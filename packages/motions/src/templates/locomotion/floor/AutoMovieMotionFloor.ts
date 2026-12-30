@@ -5,12 +5,16 @@ import type {
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
 
+import { standingAt } from "../../../internal/locomotion/standingAt";
+import { PASSAGE } from "../../../internal/statement/PASSAGE";
+import { after } from "../../../internal/statement/after";
+import { located } from "../../../internal/statement/located";
+import { sharedFrame } from "../../../internal/statement/sharedFrame";
 import { FEET } from "../../../internal/whole-body/FEET";
 import { beat } from "../../../internal/whole-body/beat";
 import { beatsOf } from "../../../internal/whole-body/beatsOf";
 import { floorWays } from "../../../internal/whole-body/floorWays";
 import { timed } from "../../../internal/whole-body/timed";
-import { underFeet } from "../../../internal/whole-body/underFeet";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
@@ -27,6 +31,9 @@ export namespace AutoMovieMotionFloor {
   /** What the body comes down on. */
   export type Onto = keyof typeof ENDS;
 
+  /** The form of a person who gets down without haste. Chosen, not measured. */
+  export const FORM: floorWays.IForm = floorWays.FORM;
+
   /** A way down. */
   export interface IDown extends IAutoMovieMotionStart {
     /** Who goes down. */
@@ -34,14 +41,14 @@ export namespace AutoMovieMotionFloor {
 
     readonly onto: Onto;
 
-    /**
-     * The level ground below the body, with `+Y` up and `+Z` ahead of it. Between both soles as
-     * they stand when absent.
-     */
-    readonly ground?: IAutoMovieFrameReference;
+    /** The level ground below the body, with `+Y` up and `+Z` ahead of it. */
+    readonly ground: IAutoMovieFrameReference;
 
-    /** The foot that steps back first, onto the front, the hands or all fours. The right one when absent. */
-    readonly side?: AutoMovieBodySide;
+    /** The foot that steps back first, onto the front, the hands or all fours. Both feet stay on the way to the seat and the back. */
+    readonly side: AutoMovieBodySide;
+
+    /** Support positions and elbow bend, such as `FORM`. Give the same form on the return to keep the same footholds. */
+    readonly form: floorWays.IForm;
 
     /** Opening hold duration before the first beat sets out. */
     readonly still: AutoMovieMotionWhen;
@@ -55,11 +62,12 @@ export namespace AutoMovieMotionFloor {
    * `fours`.
    */
   export function down(
-    { body, onto, ground, side: first, still, seconds, ...start }: IDown,
+    { body, onto, ground: surface, side: first, form, still, seconds, ...start }: IDown,
   ): IAutoMovieStagingGroup {
-    const { from: stood } = start;
-    const way: floorWays.IWay = floorWays({ body, stood, ground: ground ?? underFeet(body, stood), first })[WAYS[onto]]();
-    return AutoMovieMotionPassage.course({
+    const stood: IAutoMovieInstantReference = standingAt(start.from);
+    const ground: IAutoMovieFrameReference = sharedFrame("@Passage/ground", surface);
+    const way: floorWays.IWay = floorWays({ body, stood, form, ground, first })[WAYS[onto]]();
+    return course({
       ...start,
       balanced: way.balanced,
       contacts: [
@@ -70,14 +78,14 @@ export namespace AutoMovieMotionFloor {
         beat("still", still),
         ...beatsOf({ body, stood }, timed(way.positions, seconds)),
       ],
-    });
+    }, seconds);
   }
 
   /** The way up. */
   export interface IUp
     extends
       IAutoMovieMotionStart,
-      Pick<IDown, "body" | "ground" | "side" | "still" | "seconds"> {
+      Pick<IDown, "body" | "ground" | "side" | "form" | "still" | "seconds"> {
     /** What the body lies, sits or is propped on at the begin. */
     readonly off: Onto;
 
@@ -91,10 +99,12 @@ export namespace AutoMovieMotionFloor {
    * @returns The act with the moments `begin`, the opening floor beat, the ascending beats, `stands` and `end`.
    */
   export function up(
-    { body, off, ground, stood, side: first, still, seconds, ...start }: IUp,
+    { body, off, ground: surface, stood: origin, side: first, form, still, seconds, ...start }: IUp,
   ): IAutoMovieStagingGroup {
-    const way: floorWays.IUpWay = floorWays({ body, stood, ground: ground ?? underFeet(body, stood), lay: start.from, first })[UP_WAYS[off]]();
-    return AutoMovieMotionPassage.course({
+    const stood: IAutoMovieInstantReference = standingAt(start.from, origin);
+    const ground: IAutoMovieFrameReference = sharedFrame("@Passage/ground", surface);
+    const way: floorWays.IUpWay = floorWays({ body, stood, form, ground, lay: standingAt(start.from), first })[UP_WAYS[off]]();
+    return course({
       ...start,
       beats: [
         beat(way.start, still),
@@ -102,8 +112,33 @@ export namespace AutoMovieMotionFloor {
       ],
       contacts: way.contacts,
       balanced: way.balanced,
-    });
+    }, seconds);
   }
+}
+
+/** Bind each override to a position, excluding the opening hold and the course boundaries. */
+function course(
+  props: AutoMovieMotionPassage.ICourse,
+  seconds: timed.ISeconds<AutoMovieMotionWhen> | undefined,
+): IAutoMovieStagingGroup {
+  const group: IAutoMovieStagingGroup = AutoMovieMotionPassage.course(props);
+  const names: readonly string[] = Object.keys(seconds ?? {});
+  if (names.length === 0) return group;
+  const [, ...positions] = props.beats;
+  return {
+    ...group,
+    statements: [
+      ...group.statements,
+      ...located(props.location, [
+        {
+          type: "group",
+          id: "seconds",
+          statements: located(props.location, positions.map(({ name }) => after(name, PASSAGE.at(name), 0))),
+        },
+        ...names.map((name, index) => after(`timing${index}`, PASSAGE.at(`seconds/${name}`), 0)),
+      ]),
+    ],
+  };
 }
 
 const WAYS = {

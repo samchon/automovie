@@ -28,8 +28,20 @@ export interface IRecord {
   /** `IStore.keptIds` when `inputObjects` was last looked through. Until it grows, none of them became kept. */
   inputScanned?: number;
 
+  /** Address, input version and overlap index, independent of the payload. */
+  metadataBytes?: number;
+
   /** What was read, in order. Empty: right for every state of the declarations. */
   edges: readonly IEdge[];
+
+  /** Whether any read in this graph can expose a finding on an inline root. */
+  inlineAdmissions?: boolean;
+
+  /** The query consumes dependency identity, so equal child values alone cannot validate it. */
+  observesTrace?: boolean;
+
+  /** A recovered exception left no complete proof for a later request. */
+  retry?: boolean;
 
   /** The live invariant answers that read nothing and that its computation asked for. */
   lent: IRecord[];
@@ -52,10 +64,14 @@ export interface IRecord {
   /** Monotonic counter incremented whenever `edges` is replaced, independent of answer equality. */
   trace: number;
 
-  /** Memoized cross-process dependency summary for `(store.stamps, trace)`, cleared on close. */
+  /** Sealed dependency of a restored answer, before its reads were flattened. */
+  restoredDependency?: string;
+
+  /** A descendant may acquire new reads without changing its answer or the forest. */
   depCache?: {
     readonly stamp: number;
     readonly trace: number;
+    readonly invariant?: boolean;
     readonly complete: boolean;
     readonly digest: string | null;
   };

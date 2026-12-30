@@ -4,6 +4,7 @@ import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoM
 import type { IFrameScene } from "../frame-reading/IFrameScene";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { StatementAsk } from "./StatementAsk";
+import type { prepareSolidOwners } from "./bodyOfSolid";
 import type { prepareSolidReader } from "./prepareSolidReader";
 
 /**
@@ -43,9 +44,13 @@ export interface IMeasuringScene {
   /** The solids that keep a distance, or `null`. */
   readonly solids: AutoMovieKinematicsStatementMeasuring.ISolids | null;
 
+  /** The original pair numbers requested by one measured statement. */
+  readonly selection?: IMeasuringScene.ISelection;
+
   /** The reader belongs only to these solids, even when the scene is copied. */
   readonly clearance?: {
     readonly solids: AutoMovieKinematicsStatementMeasuring.ISolids;
+    readonly owner?: ReturnType<typeof prepareSolidOwners>;
     readonly reader: () => ReturnType<typeof prepareSolidReader>;
   };
 
@@ -60,6 +65,16 @@ export interface IMeasuringScene {
 }
 
 export namespace IMeasuringScene {
+  /** A measurement and its sweep share the same endpoints and pair order. */
+  export interface ISelection {
+    readonly statement: number;
+    readonly solids: AutoMovieKinematicsStatementMeasuring.ISolids;
+    readonly numbers: readonly number[];
+    readonly owner?: ReturnType<typeof prepareSolidOwners>;
+    /** Prepare only the ordered pairs whose two poses are available. */
+    readonly reader?: (valid: readonly number[]) => ReturnType<typeof prepareSolidReader>;
+  }
+
   /** Unknowns of one body. */
   export interface IColumns {
     /** Number of the body. */

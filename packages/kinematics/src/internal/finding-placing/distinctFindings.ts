@@ -9,6 +9,7 @@ import type { StagedFinding } from "../staged-answers/StagedFinding";
 export function distinctFindings(
   findings: readonly StagedFinding[],
 ): readonly StagedFinding[] {
+  if (findings.length <= 1) return findings;
   const found = new Map<string, StagedFinding | Set<string>>();
   const unique: StagedFinding[] = [];
   for (const finding of findings) {

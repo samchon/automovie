@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryPlanarAreaOperations,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryPlanarAreaOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieResolvedFrame,
@@ -64,17 +61,36 @@ export function prepareCover(
     base: siteOf(on),
     frame: siteOf(of),
     corners,
-    arm: Math.max(...corners.map(AutoMovieGeometryVector3.length)),
-    share: ({ place, axes }) =>
-      commonArea(
-        parts.map((part) =>
-          part.map(([x, z]): AutoMovieVector2Tuple => {
-            const at: IAutoMovieVector3 = pointAxis(axes, { x, y: 0, z });
-            return [place[0]! + at.x, place[2]! + at.z];
-          }),
-        ),
-        base,
-      ) / area,
+    share: ({ place, axes }, change) => {
+      // Keep offsets about the moving origin. Subtracting the translated
+      // corner afterwards loses the lever arm on a distant site.
+      const offsets: IAutoMovieVector3[][] | undefined = change && [];
+      const projected = parts.map((part) => {
+        const own = offsets && new Array<IAutoMovieVector3>();
+        if (own) offsets!.push(own);
+        return part.map(([x, z]): AutoMovieVector2Tuple => {
+          const at = pointAxis(axes, { x, y: 0, z });
+          own?.push(at);
+          return [place[0]! + at.x, place[2]! + at.z];
+        });
+      });
+      const shared = commonArea(projected, base, change && ((triangle, gradient) => {
+        // For a corner at r the change is g · (v + w × r).
+        for (const [index, { x, y, z }] of offsets![triangle]!.entries()) {
+          const dx = gradient[2 * index]!;
+          const dz = gradient[2 * index + 1]!;
+          change[0] = change[0]! + dx;
+          change[2] = change[2]! + dz;
+          change[3] = change[3]! + y * dz;
+          change[4] = change[4]! + z * dx - x * dz;
+          change[5] = change[5]! - y * dx;
+        }
+      }));
+      if (change)
+        for (let axis = 0; axis < change.length; ++axis)
+          change[axis] = change[axis]! / area;
+      return shared / area;
+    },
   };
 }
 
@@ -89,9 +105,6 @@ interface ICover {
   /** Its corners in its own frame. */
   readonly corners: readonly IAutoMovieVector3[];
 
-  /** Greatest distance of a corner from its origin, metres. */
-  readonly arm: number;
-
   /** The share of it that lies over the other one, seen along the normal of the other one. */
-  readonly share: (seen: Pick<ITrackEnd, "place" | "axes">) => number;
+  readonly share: (seen: Pick<ITrackEnd, "place" | "axes">, change?: Float64Array) => number;
 }

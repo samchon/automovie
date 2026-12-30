@@ -1,8 +1,10 @@
 import {
+  AutoMovieGeometryBinary64Operations as Binary,
   AutoMovieGeometryMath,
-  AutoMovieGeometryTriangleGeometryOperations,
+  AutoMovieGeometryTriangleGeometryOperations as Triangle,
 } from "@automovie/geometry";
 
+import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 
 /**
@@ -11,7 +13,7 @@ import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
  *
  * @param weights Three numbers of scratch.
  * @param out Receives the point, then its triangle normal only at zero distance.
- * @param within Give up beyond this distance.
+ * @param within Only accept distances strictly smaller than this radius.
  * @param deeperThan A signed probe cannot win if any triangle is this close.
  * @returns The distance, or `Infinity` without writing when either limit excludes it.
  */
@@ -25,11 +27,18 @@ export function nearestSurfacePoint(
   within: number = Infinity,
   deeperThan: number = -Infinity,
   stack: number[] = [],
+  work: Pick<IClearanceWorkspace, "surfaceProjection"> = {},
 ): number {
   const corners: number = SURFACE_TREE_HEADER + 8 * tree[0]!;
-  if (tree.length === corners) return Infinity;
-  let least: number = within * within;
+  if (tree.length === corners || within <= 0) return Infinity;
+  const limit = within * within;
+  const rounding = Number.EPSILON * limit + Number.MIN_VALUE;
+  let least = limit + rounding;
+  let lower = limit === Infinity ? Number.MAX_VALUE : limit - rounding;
   if (within < Infinity && outside(0) > least) return Infinity;
+  let winner: Triangle.IExactTriangleWitness | undefined;
+  let distanceSquared = Infinity;
+  let project = false;
   let nearest: number = -1;
   let a: number = 0;
   let b: number = 0;
@@ -51,32 +60,53 @@ export function nearestSurfacePoint(
         triangle < first + 9 * count;
         triangle += 9
       ) {
-        const square: number = AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
-          x,
-          y,
-          z,
-          tree[triangle]!,
-          tree[triangle + 1]!,
-          tree[triangle + 2]!,
-          tree[triangle + 3]!,
-          tree[triangle + 4]!,
-          tree[triangle + 5]!,
-          tree[triangle + 6]!,
-          tree[triangle + 7]!,
-          tree[triangle + 8]!,
-          weights,
+        const ax = tree[triangle]!, ay = tree[triangle + 1]!, az = tree[triangle + 2]!;
+        const bx = tree[triangle + 3]!, by = tree[triangle + 4]!, bz = tree[triangle + 5]!;
+        const cx = tree[triangle + 6]!, cy = tree[triangle + 7]!, cz = tree[triangle + 8]!;
+        const square = Triangle.closestPointOnTriangle(
+          x, y, z, ax, ay, az, bx, by, bz, cx, cy, cz, weights,
         );
-        if (square < least || (square === least && triangle < nearest)) {
-          // Compare in the same units as the published depth. Squaring can move a tie.
-          if (deeperThan >= 0 && Math.sqrt(square) <= deeperThan) {
-            return Infinity;
+        const error = Triangle.surfaceProjectionError(
+          x - ax, y - ay, z - az, bx - ax, by - ay, bz - az, cx - ax, cy - ay, cz - az, weights,
+        );
+        if (square - error > least) continue;
+        if (square > error && square + error < lower) {
+          least = square + error;
+          lower = square - error;
+          winner = undefined;
+        } else {
+          // A tiny residual on a wide face can lose every useful bit.
+          // Compare original projections before tightening the search.
+          const grids = work.surfaceProjection ??= { values: [], trial: [], retained: [] };
+          const candidate = resolve(triangle, grids.trial);
+          if (nearest < 0) {
+            if (within < Infinity && !Triangle.withinSurfaceRadius(candidate, within, false)) continue;
+          } else {
+            winner ??= resolve(nearest, grids.retained);
+            const left = candidate.residual * winner.denominator;
+            const right = winner.residual * candidate.denominator;
+            if (left > right || (left === right && triangle > nearest)) continue;
           }
-          least = square;
-          nearest = triangle;
-          a = weights[0]!;
-          b = weights[1]!;
-          c = weights[2]!;
+          const spare = grids.retained;
+          grids.retained = grids.trial;
+          grids.trial = spare;
+          winner = candidate;
+          const rounded = Binary.roundDyadicQuotient(
+            { significand: candidate.residual, exponent: 0 },
+            { significand: candidate.denominator, exponent: 0 },
+          );
+          const pad = Number.EPSILON * rounded + Number.MIN_VALUE;
+          least = rounded + pad;
+          lower = rounded === Infinity ? Number.MAX_VALUE : rounded - pad;
         }
+        // Signed probes compare the published length, including a rounded tie.
+        if (deeperThan >= 0 && Math.sqrt(least) <= deeperThan) return Infinity;
+        nearest = triangle;
+        distanceSquared = square;
+        a = weights[0]!;
+        b = weights[1]!;
+        c = weights[2]!;
+        project = Triangle.needsExactSurfaceWeights(square, error, a, b, c);
       }
       continue;
     }
@@ -105,15 +135,32 @@ export function nearestSurfacePoint(
   }
   if (nearest < 0) return Infinity;
   const at: number = nearest;
-  for (let axis: number = 0; axis < 3; ++axis)
-    out[axis] =
-      a * tree[at +
-      axis]! + b * tree[at +
-      3 +
-      axis]! + c * tree[at +
-      6 +
-      axis]!;
-  if (least > 0) return Math.sqrt(least);
+  for (let axis: number = 0; !project && axis < 3; ++axis) {
+    const u = a * tree[at + axis]!;
+    const v = b * tree[at + 3 + axis]!;
+    const w = c * tree[at + 6 + axis]!;
+    const sum = u + v + w;
+    // Allow for three products and two additions as in Geometry's nearest
+    // search. Recover all coordinates together when the sum loses its sign
+    // or can overflow. Keep the caller's witness intact on rejection.
+    const scale = Math.abs(u) + Math.abs(v) + Math.abs(w);
+    if (scale === Infinity || (scale > 0 && Math.abs(sum) <= 8 * Number.EPSILON * scale)) {
+      project = true;
+      break;
+    }
+    weights[axis] = sum;
+  }
+  let distance: number;
+  if (project || winner || (deeperThan >= 0 && Math.sqrt(Math.max(0, lower)) <= deeperThan)) {
+    const grids = work.surfaceProjection ??= { values: [], trial: [], retained: [] };
+    winner ??= resolve(at, grids.retained);
+    distance = Triangle.writeTriangleProjection(winner, grids.retained, weights);
+  } else distance = Math.sqrt(distanceSquared);
+  if (distance <= deeperThan) return Infinity;
+  out[0] = weights[0]!;
+  out[1] = weights[1]!;
+  out[2] = weights[2]!;
+  if (distance > 0) return distance;
   const bx: number = tree[at +
     3]! -
     tree[at]!, by: number = tree[at +
@@ -140,14 +187,20 @@ export function nearestSurfacePoint(
   out[3] = nx / length;
   out[4] = ny / length;
   out[5] = nz / length;
-  return Math.sqrt(least);
+  return distance;
 
-  /** Squared distance of the point from the box of a node. */
+  function resolve(at: number, grid: bigint[]): Triangle.IExactTriangleWitness {
+    return Triangle.exactTriangleWitness(tree, at, at + 3, at + 6, x, y, z, work.surfaceProjection!.values, grid);
+  }
+
+  /** Lower bound after one difference and a square per axis, then two sums. */
   function outside(node: number): number {
     const from: number = SURFACE_TREE_HEADER + 8 * node;
     const dx: number = Math.max(tree[from]! - x, 0, x - tree[from + 3]!);
     const dy: number = Math.max(tree[from + 1]! - y, 0, y - tree[from + 4]!);
     const dz: number = Math.max(tree[from + 2]! - z, 0, z - tree[from + 5]!);
-    return dx * dx + dy * dy + dz * dz;
+    const square = dx * dx + dy * dy + dz * dz;
+    return square === Infinity ? Number.MAX_VALUE :
+      Math.max(0, square - 8 * (Number.EPSILON * square + Number.MIN_VALUE));
   }
 }

@@ -1,3 +1,5 @@
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
@@ -30,13 +32,13 @@ const BANDED: IDetailForm.Dress = turnedForm([
 
 /** A door leaf: a frame of tube with bars across it, padded on the side of the horse, 1 for +Z. */
 const leaf = (horse: 1 | -1): IDetailForm.Dress => piecedForm(
-  { dress: A.matZ, size: [0.9, 0.94, 0.4], at: [0, 0, 0.2 * horse] },
+  { dress: A.matZ, size: [0.9, 0.94, 0.4], at: [0, 0, scaled<never>(0.2, horse)] },
   ...ENDS.flatMap((side): IDetailForm.IPiece[] => [
-    { dress: A.tubeY, size: [0.08, 1, 1], at: [0.46 * side, 0, 0] },
-    { dress: A.tubeX, size: [0.84, 0.05, 1], at: [0, 0.475 * side, 0] },
+    { dress: A.tubeY, size: [0.08, 1, 1], at: [scaled<never>(0.46, side), 0, 0] },
+    { dress: A.tubeX, size: [0.84, 0.05, 1], at: [0, scaled<never>(0.475, side), 0] },
   ]),
   ...([-0.2, 0.1] as const).map((up): IDetailForm.IPiece =>
-    ({ dress: A.tubeX, size: [0.84, 0.03, 0.8], at: [0, up, -0.1 * horse] })),
+    ({ dress: A.tubeX, size: [0.84, 0.03, 0.8], at: [0, up, scaled<never>(-0.1, horse)] })),
 );
 
 /** Teeth along the top of a rail, which hold the clamps of a starting block. */
@@ -45,7 +47,7 @@ const RACK: IDetailForm.Dress = piecedForm(
   ...Array.from({ length: 24 }, (_, tooth): IDetailForm.IPiece => ({
     dress: slabForm("x", [[-1, -1], [1, 0.4], [1, 1], [-1, 1]], [[0, 1], [1, 1]]),
     size: [0.5, 0.2, 0.026],
-    at: [0, 0.4, 0.04 * (tooth - 11.5)],
+    at: [0, 0.4, scaled<never>(0.04, difference<never>(tooth, 11.5))],
   })),
 );
 
@@ -53,7 +55,7 @@ const RACK: IDetailForm.Dress = piecedForm(
 const FOOT_FACE: IDetailForm.Dress = piecedForm(
   { dress: A.sheetZ, size: [1, 1, 0.6], at: [0, 0, -0.2] },
   ...Array.from({ length: 9 }, (_, rib): IDetailForm.IPiece => ({
-    dress: A.sheetZ, size: [0.9, 0.05, 0.5], at: [0, 0.1 * (rib - 4), 0.25],
+    dress: A.sheetZ, size: [0.9, 0.05, 0.5], at: [0, scaled<never>(0.1, difference<never>(rib, 4)), 0.25],
   })),
 );
 

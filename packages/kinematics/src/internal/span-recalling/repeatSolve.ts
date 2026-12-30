@@ -49,10 +49,11 @@ export function repeatSolve<Value>(
         now: ground,
         change: replay.before.componentsOnly ? -Infinity : firstChangedWish(prior.ground, ground),
         sameClock: sameInput(prior.ground.schedule.seconds, ground.schedule.seconds),
+        prefixes: new Map(),
       };
     const through = Math.max(until, prior.through);
     if (!replay.before.componentsOnly && through < replay.comparison.change &&
-      sameInput(prior.inputs, inputs) && samePrefix(prior.pieces, pieces, through) &&
+      sameInput(prior.inputs, inputs) && samePrefix(prior.pieces, pieces, through, replay.comparison.prefixes) &&
       poses.restore(prior.changes)) {
       const value: Value = renew(prior.value);
       saved.push({ ...prior, ground, through, inputs, pieces, value });

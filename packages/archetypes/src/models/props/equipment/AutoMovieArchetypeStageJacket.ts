@@ -174,7 +174,7 @@ export namespace AutoMovieArchetypeStageJacket {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
-    /** What was measured of the cloth of the fronts and the sleeves; absent, they are stiff. */
+    /** What was measured of the cloth panels, sleeves and pocket linings. Without it the cloth stays stiff. */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 

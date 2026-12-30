@@ -62,4 +62,26 @@ test("reuses unchanged subtrees without cloning and copies only ancestors of bou
   assert.equal(bound.keepList, staticList);
   assert.equal(bound.dynamic.nested[0], 2.5);
   assert.equal(bound.dynamic.nested[1], staticPort);
+
+  // Validates projection expressions in metres and preserves own literal __proto__ keys without mutating prototypes.
+  const projected = bindPartPayload<{ projection: number; "__proto__": number }>(
+    {
+      projection: { dimension: "span" } as unknown as number,
+      ["__proto__"]: 7,
+    },
+    { span: 0.4 },
+    { span: "m" },
+  );
+  assert.equal(projected.projection, 0.4);
+  assert.equal(Object.hasOwn(projected, "__proto__"), true);
+  assert.equal(projected["__proto__"], 7);
+  assert.throws(
+    () =>
+      bindPartPayload<{ projection: number }>(
+        { projection: { dimension: "angle" } as unknown as number },
+        { angle: 30 },
+        { angle: "deg" },
+      ),
+    /Expected unit m/,
+  );
 });

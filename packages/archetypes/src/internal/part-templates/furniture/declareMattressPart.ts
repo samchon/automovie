@@ -1,11 +1,10 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeMattress as Mattress } from "../../../models/furniture/AutoMovieArchetypeMattress";
-import { quotient } from "../../authored-measures/quotient";
 import { MATTRESS_SIZES } from "../../bed-geometry/MATTRESS_SIZES";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { blockSolid } from "../mechanism/blockSolid";
-import { catalogued } from "../mechanism/catalogued";
+import { declareDrawnPart } from "../mechanism/declareDrawnPart";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
 import { heft } from "../mechanism/heft";
@@ -26,16 +25,35 @@ const HAND: number = 0.1;
 
 /** Declare a loose mattress on the floor, whose foot section turns up where a lift is stated. */
 export function declareMattressPart(params: Mattress.IPartParams = {}): IAutoMoviePartAssembly {
-  const { size: name, footLift, mass, squeeze, drawings, ...stated } = params;
-  const { mass: usual, thickness } = Mattress.REFERENCE;
+  const { size: name, footLift } = params;
+  const { thickness } = Mattress.REFERENCE;
   const size = sized<Exclude<Mattress.Dimension, "mass">>(
-    { ...catalogued(MATTRESS_SIZES, name).figures, thickness },
-    stated,
+    { ...MATTRESS_SIZES[name ?? "single"].figures, thickness },
+    { width: params.width, length: params.length, thickness: params.thickness },
   );
+  if (footLift === undefined) return buildMattress(size, params);
+  return declareDrawnPart<"length" | "width" | "thickness" | "flap" | "rise" | "run" | "limit">({
+    family: "mattress",
+    units: {
+      length: "m", width: "m", thickness: "m", flap: "m", rise: "m", run: "m", limit: "degrees",
+    },
+    laws: {
+      flap: { operator: "*", left: FLAP, right: { dimension: "length" } },
+      run: { type: "offset", distance: "flap", perpendicular: "rise", sense: "positive" },
+      limit: { type: "inclination", rise: "rise", run: "run" },
+    },
+  }, { ...size, rise: footLift }, (drawn) => buildMattress(drawn, params, drawn.limit));
+}
+
+function buildMattress(
+  size: Readonly<Record<"width" | "length" | "thickness", PartMeasure>>,
+  { squeeze, mass, drawings }: Mattress.IPartParams,
+  limit?: PartMeasure,
+): IAutoMoviePartAssembly {
   const x: PartMeasure = times(0.5, size.width);
   const z: PartMeasure = times(0.5, size.length);
-  const crease: PartMeasure = times(0.5 - FLAP, size.length);
-  const section = (from: PartMeasure, to: PartMeasure, kg: number) => ({
+  const crease: PartMeasure = times(minus(0.5, FLAP), size.length);
+  const section = (from: PartMeasure, to: PartMeasure, kg: PartMeasure) => ({
     ...blockSolid(
       "polyurethaneFoam",
       [times(-1, x), 0, from],
@@ -53,20 +71,17 @@ export function declareMattressPart(params: Mattress.IPartParams = {}): IAutoMov
   const sites = bedContacts(size.width, size.length, size.thickness);
   return declareMechanismPart({
     members:
-      footLift === undefined
+      limit === undefined
         ? { body: { solids: { mattress: section(times(-1, z), z, 1) }, sites } }
         : {
-            body: { solids: { mattress: section(times(-1, z), crease, 1 - FLAP) }, sites },
+            body: { solids: { mattress: section(times(-1, z), crease, minus(1, FLAP)) }, sites },
             footLift: {
               // About the upper crease, so that the two sections part below it.
               joint: {
                 type: "hinge",
                 at: [0, size.thickness, crease],
                 turn: facing("-x", "+z"),
-                range: [
-                  0,
-                  { function: "asin", of: quotient(footLift, times(FLAP, size.length)) },
-                ],
+                range: [0, limit],
               },
               solids: { mattress: section(crease, z, FLAP) },
               sites: { frontLeftGrip: hand(1), frontRightGrip: hand(-1) },
@@ -74,9 +89,9 @@ export function declareMattressPart(params: Mattress.IPartParams = {}): IAutoMov
           },
     pairs: [
       ["leftSide", "rightSide"],
-      ...(footLift === undefined ? [] : [["frontLeftGrip", "frontRightGrip"] as const]),
+      ...(limit === undefined ? [] : [["frontLeftGrip", "frontRightGrip"] as const]),
     ],
-    totalKg: mass ?? usual,
+    totalKg: mass ?? Mattress.REFERENCE.mass,
     drawings,
   });
 }

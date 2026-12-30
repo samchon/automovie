@@ -48,7 +48,7 @@ export function declareBayonetPart(
   const neck: Measure = most(wall, less(crank, outer));
   /** The angle from the middle of the slot to its side, degrees. */
   const open: Measure = arcsine(over(times(0.5, size.slot), bore));
-  const height = (at: number): Measure => times(at - 1, socket);
+  const height = (at: number): Measure => times(less(at, 1), socket);
   const [foot, rim, end] = collar;
   const pieces: Readonly<Record<string, IObjectPart.IPiece>> = {
     "socket-slotted": turnedPiece(
@@ -86,11 +86,11 @@ export function declareBayonetPart(
       drawing: Sketch.loft<string>(
         taper.map(([at, left]) =>
           Sketch.section<string>(
-            times(at - 0.5, blade),
-            bladeSection.map(([across, forward]) => ({
+            times(less(at, 0.5), blade),
+            bladeSection.map(([across, forward, magnitude]) => ({
               point: [
-                times(0.5 * left * across, width),
-                less(times(left * forward, ridge), times(left * Math.abs(across), back)),
+                times(0.5, times(left, times(across, width))),
+                times(left, less(times(forward, ridge), times(magnitude, back))),
               ] as const,
               corner: true,
             })),
@@ -113,18 +113,14 @@ export function declareBayonetPart(
   });
 }
 
-/** One side of the blade's section from its edge toward its ridge. */
-const face: readonly (readonly [across: number, forward: number])[] = [
+/** The two sides share the same depth behind the ridge. Only their lateral signs differ. */
+const face: readonly (readonly [across: Measure, forward: Measure])[] = [
   [1, 0],
-  ...hollow.map(([way, left]) => [left * (1 - way), left * way] as const),
+  ...hollow.map(([way, left]) => [times(left, less(1, way)), times(left, way)] as const),
 ];
 
-/**
- * The blade's section round from its edge at `+X` over the ridge to the other edge: shares of half
- * its width across, and of the ridge forward. What lies across lies as much of the back behind.
- */
-const bladeSection: readonly (readonly [across: number, forward: number])[] = [
-  ...face,
-  [0, 1],
-  ...[...face].reverse().map(([across, forward]) => [-across, forward] as const),
+const bladeSection: readonly (readonly [across: Measure, forward: Measure, magnitude: Measure])[] = [
+  ...face.map(([across, forward]) => [across, forward, across] as const),
+  [0, 1, 0],
+  ...[...face].reverse().map(([across, forward]) => [times(-1, across), forward, across] as const),
 ];

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import type { AutoMovieArchetypeDetail } from "../../../models/core/AutoMovieArchetypeDetail";
 import { assertArchetypeDetail } from "./assertArchetypeDetail";
+import { separateModelDrawings } from "./separateModelDrawings";
 
 /** Require the public builder to replace the named rigid surface, leaving its support in place. */
 export function assertFitting<Id extends string, Dimension extends string>(
@@ -15,10 +16,10 @@ export function assertFitting<Id extends string, Dimension extends string>(
   const low = create({ detail: "low" });
   const high = create({ detail: "high" });
   assert.deepEqual(low, plain);
-  assert.equal(low.drawings?.length ?? 0, 0);
-  const { drawings, ...physical } = high;
+  assert.equal(separateModelDrawings(low).drawings.length, 0);
+  const { drawings, physical } = separateModelDrawings(high);
   assert.deepEqual(physical, plain);
-  assert.ok(drawings?.some((drawing) => drawing.part === part), part);
+  assert.ok(drawings.some((drawing) => drawing.part === part), part);
   const result = assertArchetypeDetail(low, high, states);
   assert.ok(result.drawn.has(published), published);
   const { base, detailed } = result.extent(published);

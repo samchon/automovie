@@ -16,10 +16,10 @@ import type {
 export function garmentSurfaceBinding(
   neutral: IAutoMovieModelProducts["wearer"],
   chart: Float64Array,
-): ((skin: ArrayLike<number>, output: Float32Array) => boolean) | undefined {
+): ((skin: ArrayLike<number>, output: Float32Array | Float64Array) => boolean) | undefined {
   const vector: typeof AutoMovieGeometryVector3 = AutoMovieGeometryVector3;
   let best: number = Infinity;
-  let binding: ((skin: ArrayLike<number>, output: Float32Array) => boolean) | undefined;
+  let binding: ((skin: ArrayLike<number>, output: Float32Array | Float64Array) => boolean) | undefined;
   for (let i: number = 0; i < neutral.indices.length; i += 3) {
     const a: number = 3 * neutral.indices[i]!;
     const b: number = 3 * neutral.indices[i + 1]!;
@@ -51,7 +51,7 @@ export function garmentSurfaceBinding(
       continue;
     }
     best = maximum;
-    binding = (skin: ArrayLike<number>, output: Float32Array): boolean => {
+    binding = (skin: ArrayLike<number>, output: Float32Array | Float64Array): boolean => {
       const target: IFace | undefined = frame(skin, a, b, c);
       if (!target) return false;
       for (let j: number = 0; j < rows.length; j += 3) {

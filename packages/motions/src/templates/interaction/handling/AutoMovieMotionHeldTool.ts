@@ -13,6 +13,7 @@ import { brought } from "../../../internal/statement/brought";
 import { comes } from "../../../internal/statement/comes";
 import { during } from "../../../internal/statement/during";
 import { labelled } from "../../../internal/statement/labelled";
+import { sharedNumber } from "../../../internal/statement/sharedNumber";
 import { standing } from "../../../internal/statement/standing";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
@@ -59,10 +60,10 @@ export namespace AutoMovieMotionHeldTool {
       "corner"
     > {
       /** Along `+X` of the surface. */
-      readonly x: number;
+      readonly x: IAutoMovieStagingNumber;
 
       /** Along `+Z` of the surface. */
-      readonly z: number;
+      readonly z: IAutoMovieStagingNumber;
 
       /** When the tip is there. */
       readonly when: AutoMovieMotionWhen;
@@ -103,7 +104,13 @@ export namespace AutoMovieMotionHeldTool {
                 { x, z, corner }: IWrite.IVertex,
                 index: number,
               ): IAutoMovieStagingCoursePoints.IPoint =>
-                ({ place: { x, y: 0, z }, at: at(`vertex${index}`), ...(corner === undefined ? {} : { corner }) })),
+                ({
+                  ...(typeof x === "number" && typeof z === "number"
+                    ? { place: { x, y: 0, z } }
+                    : { place: { x: 0, y: 0, z: 0 }, shift: { x, z } }),
+                  at: at(`vertex${index}`),
+                  ...(corner === undefined ? {} : { corner }),
+                })),
             },
           }),
           ...(lifts === null ? [] : [brought("lifts", location, at("strokeEnd"), lifts)]),
@@ -123,13 +130,13 @@ export namespace AutoMovieMotionHeldTool {
     /** The joint of the tool: a trigger, a blade, a button, a spray head. */
     readonly coordinate: IAutoMovieCoordinateReference;
 
-    /** Its value when it is worked, degrees or metres. */
+    /** Degrees or metres held from the end of the squeeze through the dwell. */
     readonly worked: IAutoMovieStagingNumber;
 
     /** Its value when it is let go, degrees or metres. */
     readonly released: IAutoMovieStagingNumber;
 
-    /** How time runs between them. */
+    /** How time runs from the first to the second. What comes before is an approach from the value that the joint has. */
     readonly pace: AutoMovieMotionContact.IDrive["pace"];
 
     /** When the member is at the joint, counted from the begin or from the moment at which the tool is in place. */
@@ -156,10 +163,11 @@ export namespace AutoMovieMotionHeldTool {
    */
   export function workHeld(props: IWorkHeld): IAutoMovieStagingGroup {
     const { location } = props;
+    const worked: IAutoMovieStagingNumber = sharedNumber("@HeldTool/worked", props.worked);
     return act(
       props,
       (
-        { position, by, coordinate, worked, released, pace, meets, squeezes, dwell, releases, stance },
+        { position, by, coordinate, released, pace, meets, squeezes, dwell, releases, stance },
       ) => ({
         moments: [
           after(

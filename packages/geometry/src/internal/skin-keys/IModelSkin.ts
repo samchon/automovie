@@ -14,6 +14,12 @@ export interface IModelSkin {
   /** Id of its part. */
   readonly part: string;
 
+  /** Source before the scale targets, for retaining an unchanged skin on an edit. */
+  readonly source?: IAutoMovieMesh;
+
+  /** Smooth seam representatives shared by the reach and lighting. */
+  readonly smooth?: Int32Array;
+
   /** The mesh that is solved, with the targets that scale it. */
   readonly mesh: IAutoMovieMesh;
 
@@ -29,6 +35,9 @@ export interface IModelSkin {
   /** Numbers of the coordinates that its surface reads beside its folds, such as by the weights of its targets. */
   readonly reads: readonly number[];
 
+  /** The resolved target weights shared by the skin and the clothing that rests on it. */
+  readonly weigh?: (posed: IPosedRig) => readonly number[];
+
   /** Share a track of its surfaces out to its parts. Absent for a skin that is one part. */
   readonly split?: (
     track: IAutoMovieSkinTrack,
@@ -42,6 +51,7 @@ export interface IModelSkin {
   readonly solve: (
     posed: IPosedRig,
     weights?: readonly number[],
+    bones?: readonly IAutoMovieResolvedBone[],
   ) => ISolvedSkin;
 
   /** Solve and light the surface of a pose that is drawn at once. */
@@ -51,5 +61,6 @@ export interface IModelSkin {
   readonly shade: (
     posed: IPosedRig,
     solved: ISolvedSkin,
+    bones?: readonly IAutoMovieResolvedBone[],
   ) => IAutoMovieSkinSurface;
 }

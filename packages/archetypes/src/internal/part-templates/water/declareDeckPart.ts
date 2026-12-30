@@ -1,10 +1,11 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeDeck as Deck } from "../../../models/vehicles/water/AutoMovieArchetypeDeck";
+import { product } from "../mechanism/product";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
-import type { PartPoint } from "../mechanism/PartPoint";
+import { quotient } from "../../authored-measures/quotient";
 import { boxSolid } from "../mechanism/boxSolid";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
@@ -35,13 +36,12 @@ export function declareDeckPart(params: Deck.IPartParams = {}): IAutoMoviePartAs
   } = params;
   const rail: Record<Deck.DrawnDimension, number> = { ...Deck.GUARD };
   for (const name of Object.keys(rail) as Deck.DrawnDimension[]) rail[name] = stated[name] ?? rail[name];
-  if (guard === "specimen") return laidDeck(length, rail, { ...rail, beam, plate }, drawings);
+  if (guard === "specimen") return laidDeck(length, { ...rail, beam, plate }, drawings);
   const sizes: Readonly<Record<Size, PartMeasure>> = { ...rail, beam, plate };
   const names = Object.keys(sizes) as Size[];
   return passedOn(
     laidDeck(
       length,
-      rail,
       Object.fromEntries(names.map((name) => [name, { dimension: name }])) as unknown as Readonly<
         Record<Size, PartMeasure>
       >,
@@ -61,20 +61,16 @@ export function declareDeckPart(params: Deck.IPartParams = {}): IAutoMoviePartAs
 /**
  * The deck with as many stanchions and rails as its guardrail needs.
  *
- * @param guard The sizes of the guardrail by which they are counted.
  * @param size All sizes, each a number or a named dimension.
  */
 function laidDeck(
   length: number,
-  guard: Readonly<Record<Deck.DrawnDimension, number>>,
   size: Readonly<Record<Size, PartMeasure>>,
   drawings: Deck.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const { beam, plate, height, toprail, rail, lowest, breadth, thickness } = size;
-  const bays: number = Math.ceil(length / guard.spacing);
-  const rows: number = Math.ceil(
-    (guard.height - guard.toprail - guard.lowest) / (guard.rail + guard.opening),
-  );
+  // Count bays over the whole deck before insetting the end posts by half their thickness.
+  const posts: PartMeasure = minus(1, { function: "floor", of: quotient(times(-1, length), size.spacing) });
   const top: PartMeasure = minus(height, times(0.5, toprail));
   const rise: PartMeasure = minus(height, toprail, lowest);
   const ahead = facing("+z");
@@ -85,27 +81,30 @@ function laidDeck(
     top: padContact([minus(beam, times(2, breadth)), length], [0, 0, 0], facing("+y")),
   };
   for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
-    const x: PartMeasure = times(0.5 * sign, minus(beam, breadth));
-    const posts: Record<string, PartPoint> = {};
-    for (let bay = 0; bay <= bays; bay++)
-      posts[`${bay}`] = [x, times(0.5, top), times(bay / bays - 0.5, minus(length, thickness))];
-    const rails: Record<string, PartPoint> = {};
-    for (let row = 0; row < rows; row++)
-      rails[`${row}`] = [x, plus(lowest, times(0.5, rail), times(row / rows, rise)), -0.5 * length];
-    solids[`${side}Stanchion`] = boxSolid("steel", [breadth, top, thickness], [0, 0, 0], {
-      copies: posts,
-    });
+    const x: PartMeasure = product(times(0.5, sign), minus(beam, breadth));
+    solids[`${side}Stanchion`] = {
+      ...boxSolid("steel", [breadth, top, thickness], [x, times(0.5, top), 0]),
+      course: {
+        shape: { type: "line", along: "z", align: "center", length: minus(length, thickness) },
+        count: posts,
+      },
+    };
     solids[`${side}Toprail`] = tubeSolid(
       "steel",
       [times(0.5, toprail), minus(times(0.5, toprail), size.wall)],
       length,
-      [x, top, -0.5 * length],
+      [x, top, times(-0.5, length)],
       { turn: ahead },
     );
-    solids[`${side}Rail`] = tubeSolid("steel", [times(0.5, rail), 0], length, [0, 0, 0], {
-      turn: ahead,
-      copies: rails,
-    });
+    // The tube points aft, so its local +Z points up the posts.
+    solids[`${side}Rail`] = {
+      ...tubeSolid("steel", [times(0.5, rail), 0], length,
+        [x, plus(lowest, times(0.5, rail)), times(0.5, length)], { turn: facing("-z") }),
+      course: {
+        shape: { type: "line", along: "z", align: "min", length: rise, space: "start" },
+        spacing: { most: plus(rail, size.opening) },
+      },
+    };
     sites[`${side}Rail`] = gripContact(length, times(0.5, toprail), [x, top, 0], facing("+y", "+z"));
   }
   return declareMechanismPart({

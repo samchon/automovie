@@ -2,7 +2,7 @@
 
 Report silhouette lofts as [partial](../qualification/coverage.md). Leave hidden concavities and unsupported caps unresolved.
 
-With exact calibration and masks, the visual hull contains the object but fills hollows absent from every outline. Report any clipping or increased grid spacing that limits the sampled mesh.
+Treat a visual hull as an outer bound only with exact calibration and masks. Never infer hollows absent from every outline. Report any clipping or increased grid spacing that limits the sampled mesh.
 
 Never infer girth, sex, pigmentation, tissue composition, maximum jaw excursion or hair geometry from a silhouette.
 

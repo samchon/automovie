@@ -13,12 +13,24 @@ test("construction consumes every component only after materialization and compi
     positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
     indices: [0, 1, 2],
     normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+    input: { waist: 610 },
+    boundaries: { jaw: Int32Array.of(0, 1, 2) },
+    diagnostics: [
+      { node: "jaw", contract: "width", detail: "first" },
+      { node: "jaw", contract: "width", detail: "second" },
+    ],
   };
   const phases: string[] = [];
   const edits: number[] = [];
   const build = buildHuman(<Module>(name: string): Module => {
     phases.push(name);
     return {
+      inspectHumanStageMesh(stage: string, surface: unknown) {
+        assert.equal(stage, "sealedTrimmed");
+        assert.equal(surface, mesh);
+        assert.equal(phases.at(-1), "inspect");
+        return { vertices: 3, triangles: 1, findings: [{ kind: "openEdge" }] };
+      },
       profileHumanConstruction(_: unknown, mark: (phase: string) => void, added: number) {
         edits.push(added);
         mark("preparation");
@@ -30,13 +42,21 @@ test("construction consumes every component only after materialization and compi
   }, (phase) => phases.push(phase));
   const result = build();
   assert.deepEqual(phases, [
-    "@automovie/compiler", "@automovie/human", "preparation", "materialized", "closed", "consume", "complete",
+    "@automovie/compiler", "@automovie/human", "preparation", "materialized", "closed", "consume", "inspect", "complete",
   ]);
   build();
   assert.deepEqual(edits, [0, 1], "a later call must construct another input");
   assert.equal(phases.filter((phase) => phase === "preparation").length, 2);
   assert.deepEqual([result.vertices, result.triangles, result.normals], [3, 1, 3]);
-  assert.deepEqual(consumeMesh(mesh), result);
+  const { inspection, ...consumed } = result;
+  assert.deepEqual(consumeMesh(mesh), consumed);
+  assert.deepEqual(inspection.findings, [{ kind: "openEdge" }]);
+  assert.deepEqual(result.diagnostics, mesh.diagnostics);
+  assert.notEqual(consumeMesh({ ...mesh, input: { waist: 611 } }).inputHash, result.inputHash);
+  assert.notEqual(consumeMesh({ ...mesh, boundaries: { jaw: Int32Array.of(0, 2, 1) } }).boundaryHash,
+    result.boundaryHash);
+  assert.notEqual(consumeMesh({ ...mesh, openBoundaries: new Set(["jaw"]) }).boundaryHash, result.boundaryHash);
+  assert.throws(() => consumeMesh({ ...mesh, boundaries: { jaw: Int32Array.of(0, 1, 3) } }), /boundary index/u);
   for (const key of ["positions", "indices", "normals"] as const) {
     const changed = [...mesh[key].slice(0, -1), key === "indices" ? 1 : 0.5];
     assert.notEqual(consumeMesh({ ...mesh, [key]: changed }).digest, result.digest);

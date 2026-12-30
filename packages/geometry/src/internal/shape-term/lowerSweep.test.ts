@@ -31,7 +31,12 @@ test("keeps its frame through an inflection on a hollow branch", () => {
     assert.ok(branch.success && branch.value.length > 0);
     const tight = read(0.035);
     assert.ok(!tight.success && tight.value?.length);
-    assert.ok(tight.errors.some((error) => error.segments.includes("course")));
+    assert.deepEqual(tight.errors.map((error) => error.segments), [["course"]]);
+    const finding = /itself ([\d.e+-]+) m along.*less than ([\d.e+-]+) times/.exec(tight.errors[0]!.reason);
+    assert.ok(finding);
+    const distance = Number(finding[1]);
+    assert.ok(distance >= 0 && distance < 0.03 * Math.PI / 2);
+    assert.ok(Math.abs(Number(finding[2]) - 30 / 35) < 1e-12);
     const restored = read(0.01);
     assert.ok(restored.success);
     assert.equal(restored.value.length, branch.value.length);

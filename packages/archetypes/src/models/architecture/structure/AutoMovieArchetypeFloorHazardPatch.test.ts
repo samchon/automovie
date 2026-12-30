@@ -74,4 +74,61 @@ describe("AutoMovieArchetypeFloorHazardPatch", (): void => {
       }
     }
   });
+
+  test("honours custom water footprint/thickness and custom sign size, build, fold and colors", (): void => {
+    const customFootprint = [
+      { x: -0.5, z: -0.4 },
+      { x: 0.5, z: -0.4 },
+      { x: 0.5, z: 0.4 },
+      { x: -0.5, z: 0.4 },
+    ] as const;
+    const signColors = { sign: "#eeaa00", warning: "#111111" } as const;
+    const fixture = openPartFixture({
+      puddle: AutoMovieArchetypeFloorHazardPatch.part({
+        kind: "puddle",
+        footprint: customFootprint,
+        thickness: 0.008,
+      }),
+      sign: AutoMovieArchetypeFloorHazardPatch.part({
+        kind: "wetFloorSign",
+        width: 0.36,
+        height: 0.72,
+        spread: 0.48,
+        panel: 0.012,
+        mass: 1.8,
+        build: { bar: 0.16, rise: 0.04 },
+        colors: signColors,
+      }),
+    });
+    try {
+      assert.ok(Math.abs(fixture.port("puddle", "center").at[1] - 0.008) <= 1e-6);
+      const puddleExtent = fixture.extent("puddle");
+      assert.ok(Math.abs(puddleExtent.max.x - puddleExtent.min.x - 1.0) <= 1e-4);
+      assert.ok(Math.abs(puddleExtent.max.z - puddleExtent.min.z - 0.8) <= 1e-4);
+
+      assert.ok(Math.abs(fixture.weigh("sign").mass - 1.8) <= 1e-6);
+      const signExtent = fixture.extent("sign");
+      assert.ok(Math.abs(signExtent.max.x - signExtent.min.x - 0.36) <= 1e-4);
+      const signScene = requireArchetypeFixture(
+        fixture.compiler.model.product(
+          { type: "reference", target: "part-model", id: "sign" },
+          { type: "scene" },
+        ),
+      );
+      const signHex = new Set(signScene.materials.map(({ baseColor }) => baseColor.hex));
+      assert.ok(signHex.has(signColors.sign) && signHex.has(signColors.warning));
+
+      const signReader = requireArchetypeFixture(
+        fixture.compiler.parts.prepare("sign", {
+          ports: ["signGrip"],
+          controls: ["frontFold", "backFold"],
+        }),
+      );
+      const folded = requireArchetypeFixture(signReader.pose({ frontFold: 10 }));
+      assert.ok(Math.abs(folded.values["backFold"]! - 10) <= 1e-6, "backFold follows frontFold");
+      assert.equal(signReader.pose({ frontFold: -1 }).success, false);
+    } finally {
+      fixture.close();
+    }
+  });
 });

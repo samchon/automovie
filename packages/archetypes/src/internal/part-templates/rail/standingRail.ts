@@ -1,7 +1,15 @@
-import { builtCount } from "../../authored-measures/builtCount";
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
+
 import type { IStandingFittings } from "../../vehicle-structures/IStandingFittings";
 import { STANDING_BUILD } from "../../vehicle-structures/STANDING_BUILD";
-import type { IStatedCount } from "../IStatedCount";
+import { STANDING_COLORS } from "../../vehicle-structures/STANDING_COLORS";
+import { memberGroup } from "../mechanism/memberGroup";
+import { vehicleCopies } from "../vehicleCopies";
+import type { PartMeasure } from "../mechanism/PartMeasure";
+import { product } from "../mechanism/product";
+import { minus } from "../mechanism/minus";
+import { plus } from "../mechanism/plus";
+import { times } from "../mechanism/times";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
@@ -24,96 +32,100 @@ const TUBE: number = 0.002;
  */
 export function standingRail(
   rail: Readonly<{
-    x: number;
-    start: number;
-    end: number;
-    height: number;
-    ceiling: number;
-    radius: number;
+    x: PartMeasure;
+    start: PartMeasure;
+    end: PartMeasure;
+    height: PartMeasure;
+    ceiling: PartMeasure;
+    radius: PartMeasure;
     fittings: IStandingFittings;
   }>,
 ): Readonly<{
   solids: Readonly<Record<string, IPartSolid>>;
   sites: Readonly<Record<"overheadRail", IPartContact>>;
-  members: Readonly<Record<string, IPartMember>>;
-  counts: Readonly<Record<"straps", IStatedCount>>;
+  groups: readonly IAutoMoviePartAssembly.IGroup[];
 }> {
   const { x, start, end, height, ceiling, radius, fittings } = rail;
   const { straps: stated, build } = fittings;
-  const straps: number = builtCount(stated, 1);
+  const colors = { ...STANDING_COLORS, ...fittings.colors };
+  const count = { name: "straps", value: stated, least: 1, reason: "Passengers hold on to a strap." };
   const { strap } = { ...STANDING_BUILD, ...build };
   const { drop, bar, half, shoulder, top, crown, band, collar } = strap;
-  // The rail hangs by both ends whether it has a strap or not.
-  const bays: number = straps === 0 ? 1 : straps;
-  const step: number = (end - start) / bays;
-  const outer: number = radius + collar.fit + collar.wall;
-  const grasp: number = height - drop;
-  const stays: Record<string, PartPoint> = {};
-  for (let index = 0; index <= bays; index++)
-    stays[`stay${index}`] = [x, height, start + index * step];
-  const members: Record<string, IPartMember> = {};
-  for (let index = 0; index < straps; index++) {
-    const z: number = start + (index + 0.5) * step;
-    // A place of the loop by its height over the grip bar and its way along the rail.
-    const loop = (up: number, along: number): PartPoint => [x, grasp + up, z + along];
-    const rod = (from: PartPoint, to: PartPoint): IPartSolid => barSolid("abs", [bar, 0], from, to);
-    members[`strapPendulum${index + 1}`] = {
-      joint: {
-        type: "hinge",
-        at: [x, height, z],
-        turn: facing("+z"),
-        range: [-strap.swing, strap.swing],
-      },
-      solids: {
-        collar: tubeSolid(
-          "abs",
-          [outer, radius + collar.fit],
-          collar.length,
-          [x, height, z - 0.5 * collar.length],
-          { turn: facing("+z") },
-        ),
-        band: boxSolid(
-          "nylon",
-          [band.width, drop - top - radius - collar.fit, band.depth],
-          [x, 0.5 * (grasp + top + height - radius - collar.fit), z],
-        ),
-        bar: rod(loop(0, -half), loop(0, half)),
-        front: rod(loop(0, half), loop(shoulder, half)),
-        rear: rod(loop(0, -half), loop(shoulder, -half)),
-        frontShoulder: rod(loop(shoulder, half), loop(top, crown)),
-        rearShoulder: rod(loop(shoulder, -half), loop(top, -crown)),
-        crown: rod(loop(top, -crown), loop(top, crown)),
-      },
-      sites: {
-        // The fingers go through the loop and close over its bar.
-        [`strapGrip${index + 1}`]: gripContact(
-          2 * (half - bar),
-          bar,
-          [x, grasp, z],
-          facing("+y", "+z"),
-        ),
-      },
-    };
-  }
+  const step: PartMeasure = { operator: "/", left: minus(end, start), right: stated };
+  const outer: PartMeasure = plus(plus(radius, collar.fit), collar.wall);
+  const grasp: PartMeasure = minus(height, drop);
+  const index = { dimension: "{strap}" };
+  const z: PartMeasure = plus(start, product(plus(index, 0.5), step));
+  // A place of the loop by its height over the grip bar and its way along the rail.
+  const loop = (up: PartMeasure, along: PartMeasure): PartPoint => [x, plus(grasp, up), plus(z, along)];
+  const rod = (from: PartPoint, to: PartPoint): IPartSolid => barSolid("abs", [bar, 0], from, to, { color: colors.straps });
+  const pendulum: IPartMember = {
+    joint: {
+      type: "hinge",
+      at: [x, height, z],
+      turn: facing("+z"),
+      range: [times(-1, strap.swing), strap.swing],
+    },
+    solids: {
+      collar: tubeSolid(
+        "abs",
+        [outer, plus(radius, collar.fit)],
+        collar.length,
+        [x, height, minus(z, times(0.5, collar.length))],
+        { turn: facing("+z"), color: colors.straps },
+      ),
+      band: boxSolid(
+        "nylon",
+        [band.width, minus(minus(minus(drop, top), radius), collar.fit), band.depth],
+        [x, times(0.5, minus(minus(plus(plus(grasp, top), height), radius), collar.fit)), z],
+        { color: colors.straps },
+      ),
+      bar: rod(loop(0, times(-1, half)), loop(0, half)),
+      front: rod(loop(0, half), loop(shoulder, half)),
+      rear: rod(loop(0, times(-1, half)), loop(shoulder, times(-1, half))),
+      frontShoulder: rod(loop(shoulder, half), loop(top, crown)),
+      rearShoulder: rod(loop(shoulder, times(-1, half)), loop(top, times(-1, crown))),
+      crown: rod(loop(top, times(-1, crown)), loop(top, crown)),
+    },
+    sites: {
+      // The fingers go through the loop and close over its bar.
+      "strapGrip{strap.number}": gripContact(
+        times(2, minus(half, bar)),
+        bar,
+        [x, grasp, z],
+        facing("+y", "+z"),
+      ),
+    },
+  };
   return {
     solids: {
-      overheadRail: tubeSolid("steel", [radius, radius - TUBE], end - start, [x, height, start], {
+      overheadRail: tubeSolid("steel", [radius, minus(radius, TUBE)], minus(end, start), [x, height, start], {
         turn: facing("+z"),
+        color: colors.rail,
       }),
-      stay: tubeSolid("steel", [radius, radius - TUBE], ceiling - height, [x, height, start], {
-        copies: stays,
+      stay: tubeSolid("steel", [radius, minus(radius, TUBE)], minus(ceiling, height), [x, height, start], {
+        copies: {},
+        color: colors.rail,
       }),
     },
     sites: {
       // The hand closes on the rail from below.
       overheadRail: gripContact(
-        end - start,
+        minus(end, start),
         radius,
-        [x, height, 0.5 * (start + end)],
+        [x, height, times(0.5, plus(start, end))],
         facing("-y", "+z"),
       ),
     },
-    members,
-    counts: { straps: { count: stated, least: 1, reason: "Passengers hold on to a strap." } },
+    groups: [
+      {
+        index: "stay", count, extra: 1,
+        each: vehicleCopies("stay{stay}", { stay: [x, height, plus(start, times({ dimension: "{stay}" }, step))] }),
+      },
+      {
+        index: "strap", count,
+        each: memberGroup({ members: { body: {}, "strapPendulum{strap.number}": pendulum } }),
+      },
+    ],
   };
 }

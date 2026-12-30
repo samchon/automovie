@@ -1,7 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { quantity } from "./quantity";
-
 /**
  * The part of a length along an axis that it leans from, with the sign of its side.
  *
@@ -12,10 +10,6 @@ import { quantity } from "./quantity";
 export function projected<D extends string>(
   length: D,
   angle: D,
-): IAutoMovieModelDeclaration.IArithmetic<D> {
-  return {
-    operator: "*",
-    left: quantity(length),
-    right: { function: "cos", of: quantity(angle) },
-  };
+): IAutoMovieModelDeclaration.ITriangle<D> {
+  return { type: "projection", length, angle, axis: "along" };
 }

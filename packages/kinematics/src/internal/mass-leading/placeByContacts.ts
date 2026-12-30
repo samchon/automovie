@@ -30,19 +30,24 @@ import { supportAnchor } from "./supportAnchor";
  * of it. A contact that bears the group has a way of its own (`leadsOfContacts`).
  *
  * @param pieces The movement from which the present places are read.
+ * @param shared The current group's readers for its held sites and the masses on this movement.
  */
 export function placeByContacts(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
   { body, phases }: Pick<IMassGroup, "body" | "phases">,
   groups: readonly IMassGroup[] = [],
+  shared?: {
+    readonly anchorOf: (relation: number) => ReturnType<typeof supportAnchor>;
+    readonly massOf: ReturnType<typeof prepareMassReaders>;
+  },
 ): IAutoMovieStagingResult<readonly IPlaced[]> {
   const { staging, schedule } = timed;
   const { start: begin } = phases[0]!.interval;
   const { end: last } = phases.at(-1)!.interval;
   const placed: IPlaced[] = [];
   let led: ReturnType<typeof findLed> | undefined;
-  let massOf: ReturnType<typeof prepareMassReaders> | undefined;
+  let massOf = shared?.massOf;
   for (const [relation, { statement }] of staging.statements.entries()) {
     if (
       statement.type !== "relation" ||
@@ -59,13 +64,9 @@ export function placeByContacts(
       (second) => begin < second && second <= last,
     );
     if (seconds.length === 0) continue;
-    const support: ReturnType<typeof supportAnchor> = supportAnchor(
-      timed,
-      pieces,
-      body,
-      relation,
-      begin,
-    );
+    const support = shared
+      ? shared.anchorOf(relation)
+      : supportAnchor(timed, pieces, body, relation, begin);
     if (!support.success) return support;
     if (support.value === null) continue;
     const { own, anchor, frames, read } = support.value;

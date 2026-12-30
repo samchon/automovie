@@ -91,7 +91,7 @@ export namespace AutoMovieArchetypeQuadrupedLead {
     readonly leadLength?: PartMeasure;
     readonly leadRadius?: PartMeasure;
     readonly side?: "left" | "right";
-    readonly massKg?: number;
+    readonly massKg?: PartMeasure;
     readonly material?: string;
   }
 

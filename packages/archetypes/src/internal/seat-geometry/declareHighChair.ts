@@ -83,7 +83,7 @@ export function declareHighChair(
             to: {
               part: "seat",
               align: { x, y: "min", z },
-              offset: { x: scaled(-sx, radius), z: scaled(-sz, radius) },
+              offset: { x: scaled(scaled<never>(-1, sx), radius), z: scaled(scaled<never>(-1, sz), radius) },
             },
             round: true,
           },

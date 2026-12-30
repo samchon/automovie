@@ -32,3 +32,15 @@ test("places grip below the head and face ahead of the staff", () =>
       "face",
     );
   }));
+
+test("leaves the staff below the head free for the hand", () =>
+  readObjects({
+    standard: Standard.part({
+      kind: "banner", length: 2, shaftDiameter: 0.04, headSpan: 0.68, faceDepth: 0.002,
+      crossbarDiameter: 0.03,
+    }),
+  }, ({ site }) => {
+    assertTriple(site("standard", "seam").at, [0, 1.98, 0.02], "top seam");
+    assertTriple(site("standard", "face").at, [0, 1.64, 0.022], "panel");
+    assertTriple(site("standard", "grip").at, [0, 0.65, 0], "clear staff");
+  }));

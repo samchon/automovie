@@ -3,6 +3,7 @@ import type { IStore } from "./IStore";
 import { LONG_LIST } from "./LONG_LIST";
 import { equalBinaries } from "./equalBinaries";
 import { readView } from "./inputs/readView";
+import { storageOf } from "./storageOf";
 
 /**
  * Find independently charged lists and buffers that can replace fresh data at the same path.
@@ -25,7 +26,7 @@ export function shareLists(
   const held = store.kept.get(before);
   if (!held) return undefined;
   let candidates: Set<object> | undefined;
-  for (const [item, bytes] of held.owners)
+  for (const [item, bytes] of storageOf(store.charges, held.owners))
     if (bytes > LONG_LIST && store.charges.has(item) &&
         (item instanceof ArrayBuffer || (Array.isArray(item) && bytes === item.length * 8 &&
           typeof Object.getOwnPropertyDescriptor(item, 0)?.value === "number" && Object.isFrozen(item))))
@@ -71,7 +72,7 @@ export function shareLists(
     const known: IKept | undefined = store.kept.get(next);
     if (known) {
       // Whatever it holds of storage is among its owners, and none of that is fresh.
-      for (const owner of known.owners.keys()) {
+      for (const [owner] of storageOf(store.charges, known.owners)) {
         visited.add(owner);
         if (isBinary(owner)) shown.set(owner, null);
         if (candidates!.delete(owner) && candidates!.size === 0) return false;

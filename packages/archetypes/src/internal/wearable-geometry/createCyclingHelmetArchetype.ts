@@ -130,7 +130,7 @@ export function createCyclingHelmetArchetype(
                     offset: {
                       x: {
                         operator: "*",
-                        left: scaled<Dimension>(sign / 2, domeShare),
+                        left: scaled<Dimension>(scaled<never>(0.5, sign), domeShare),
                         right: width,
                       },
                       y: dome,

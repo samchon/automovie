@@ -23,33 +23,33 @@ export function readArchetypeSources(
   const own: string = resolve(__dirname, "../../../..");
   const repository: string = resolve(own, "../..");
   const texts: Map<string, string | undefined> = new Map();
+  const readers = new Map(
+    folders.flatMap((folder: string): [string, string][] => {
+      const root: string = join(repository, folder);
+      if (!existsSync(root)) return [];
+      return readdirSync(root, {
+        recursive: true,
+        encoding: "utf8",
+      })
+        .map((file: string): string => `${folder}/${file.replaceAll("\\", "/")}`)
+        .filter((path: string): boolean => /\.(ts|tsx|mts|md|mdx)$/.test(path))
+        .filter((path: string): boolean => !AUDIT_FILES.has(path))
+        .map((path: string): [string, string] => [
+          path,
+          readFileSync(join(repository, path), "utf8"),
+        ]);
+    }),
+  );
   return {
+    readers,
     read: (path: string): string | undefined => {
+      const source = readers.get(`packages/archetypes/${path}`);
+      if (source !== undefined) return source;
       if (!texts.has(path)) {
         const file: string = join(own, path);
-        texts.set(
-          path,
-          existsSync(file) ? readFileSync(file, "utf8") : undefined,
-        );
+        texts.set(path, existsSync(file) ? readFileSync(file, "utf8") : undefined);
       }
       return texts.get(path);
     },
-    readers: new Map(
-      folders.flatMap((folder: string): [string, string][] => {
-        const root: string = join(repository, folder);
-        if (!existsSync(root)) return [];
-        return readdirSync(root, {
-          recursive: true,
-          encoding: "utf8",
-        })
-          .map((file: string): string => `${folder}/${file.replaceAll("\\", "/")}`)
-          .filter((path: string): boolean => /\.(ts|tsx|mts|md|mdx)$/.test(path))
-          .filter((path: string): boolean => !AUDIT_FILES.has(path))
-          .map((path: string): [string, string] => [
-            path,
-            readFileSync(join(repository, path), "utf8"),
-          ]);
-      }),
-    ),
   };
 }

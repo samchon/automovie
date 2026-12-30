@@ -40,16 +40,16 @@ export function fieldGunTube(
 ): IAutoMoviePartAssembly {
   const bronze = { matter: "iron", kgPerM3: CAST, color } as const;
   const front: number = tube.trunnionToFace;
-  const ring: number = tube.baseRing - front;
-  const breech: number = 0.5 * tube.breech;
-  const swell: number = 0.5 * tube.swell;
+  const ring: Measure = less(tube.baseRing, front);
+  const breech: Measure = times(0.5, tube.breech);
+  const swell: Measure = times(0.5, tube.swell);
   const bore: Measure = times(0.5, size.bore);
-  const pin: number = 0.5 * tube.trunnion;
-  const plug: number = tube.baseRing - tube.boreLength;
-  const trunnions: number = ring / tube.baseRing;
+  const pin: Measure = times(0.5, tube.trunnion);
+  const plug: Measure = less(tube.baseRing, tube.boreLength);
+  const trunnions: Measure = over(ring, tube.baseRing);
   const end: Measure = less(size.length, tube.baseRing);
   /** Where the vent enters the bore, a quarter of its width ahead of its bottom. */
-  const entry: Measure = plus(front - tube.boreLength, times(0.25, size.bore));
+  const entry: Measure = plus(less(front, tube.boreLength), times(0.25, size.bore));
   const wall: Measure = less(breech, bore);
   const orifice: IObjectPart.ISite = {
     at: [
@@ -57,11 +57,11 @@ export function fieldGunTube(
       breech,
       less(entry, times(wall, over(cosine(tube.vent), sine(tube.vent)))),
     ],
-    turn: tilted("x", tube.vent - 90),
+    turn: tilted("x", less(tube.vent, 90)),
     surface: { type: "point" },
   };
   /** From inside the breech to the trunnion's end. */
-  const reach: number = 0.5 * tube.rimbases + tube.trunnionLength - (breech - pin);
+  const reach: Measure = less(plus(times(0.5, tube.rimbases), tube.trunnionLength), less(breech, pin));
   const part: IAutoMoviePartAssembly = declareObjectPart({
     ...(kg !== undefined ? { kg } : {}),
     pieces: {
@@ -74,7 +74,7 @@ export function fieldGunTube(
         ],
         {
           ...bronze,
-          at: [0, 0, -ring],
+          at: [0, 0, times(-1, ring)],
           turn: OBJECT_TURNS.Y_TO_POS_Z,
           drawing: drawGunTube<string>({
             span: [0, trunnions],
@@ -103,9 +103,9 @@ export function fieldGunTube(
           }),
         },
       ),
-      cascabel: rodPiece(size.cascabel * breech, end, {
+      cascabel: rodPiece(times(size.cascabel, breech), end, {
         ...bronze,
-        at: [0, 0, less(-ring, times(0.5, end))],
+        at: [0, 0, less(times(-1, ring), times(0.5, end))],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
         drawing: FIELD_GUN_FORMS.cascabel,
       }),
@@ -114,7 +114,7 @@ export function fieldGunTube(
           name,
           rodPiece(pin, reach, {
             ...bronze,
-            at: [side * (breech - pin + 0.5 * reach), 0, 0],
+            at: [times(side, plus(less(breech, pin), times(0.5, reach))), 0, 0],
             turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
           }),
         ]),
@@ -127,7 +127,7 @@ export function fieldGunTube(
         surface: { type: "round", radius: bore },
         depth: tube.boreLength,
       },
-      vent: { ...orifice, depth: over(wall, sine(tube.vent)) },
+      vent: { ...orifice, depth: { operator: "/", left: wall, right: sine(tube.vent) } },
       primer: orifice,
     },
     ports: { along: { turn: OBJECT_TURNS.Y_TO_POS_Z } },
@@ -138,7 +138,7 @@ export function fieldGunTube(
     // The breech bears so much at the ring's rear while the whole hangs on the trunnions.
     balance: {
       at: part.ports!["along"]!,
-      offset: (-ring * preponderance) / kg,
+      offset: over(times(times(-1, preponderance), ring), kg),
       against: ["breech", "cascabel"],
     },
   };

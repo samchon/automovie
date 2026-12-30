@@ -123,7 +123,7 @@ export function applyPartLookMap(
       continue;
     }
 
-    let color: string | undefined = look.color;
+    let color: string | undefined = look.baseColor ? undefined : look.color;
     let opacity: number | undefined = look.opacity;
     let roughness: number | undefined = look.roughness;
     let emissive: IAutoMovieColor | undefined = look.emissive;
@@ -178,6 +178,7 @@ export function applyPartLookMap(
     const effectiveBase: IAutoMovieMaterial | undefined =
       baseMat ??
       (color !== undefined ||
+      look.baseColor !== undefined ||
       opacity !== undefined ||
       look.metallic !== undefined ||
       roughness !== undefined ||
@@ -211,7 +212,7 @@ export function applyPartLookMap(
       }
     }
 
-    const nextBaseColor: IAutoMovieColor = parsedColor ?? effectiveBase.baseColor;
+    const nextBaseColor: IAutoMovieColor = parsedColor ?? look.baseColor ?? effectiveBase.baseColor;
     const nextOpacity: number = opacity ?? effectiveBase.opacity;
     const nextRoughness: number = roughness ?? effectiveBase.roughness;
     const nextMetallic: number = look.metallic ?? effectiveBase.metallic;
@@ -226,6 +227,10 @@ export function applyPartLookMap(
 
     const changed: boolean =
       baseMat === undefined ||
+      !Object.is(nextBaseColor.r, effectiveBase.baseColor.r) ||
+      !Object.is(nextBaseColor.g, effectiveBase.baseColor.g) ||
+      !Object.is(nextBaseColor.b, effectiveBase.baseColor.b) ||
+      !Object.is(nextBaseColor.a, effectiveBase.baseColor.a) ||
       nextBaseColor.hex !== effectiveBase.baseColor.hex ||
       nextOpacity !== effectiveBase.opacity ||
       nextRoughness !== effectiveBase.roughness ||
@@ -271,7 +276,9 @@ export function applyPartLookMap(
         : JSON.stringify([
           materialTag ?? null,
           grp?.zoneId ?? grp?.face ?? null,
-          color ?? nextBaseColor.hex ?? null,
+          color ?? (look.baseColor
+            ? [nextBaseColor.r, nextBaseColor.g, nextBaseColor.b, nextBaseColor.a, nextBaseColor.hex]
+            : nextBaseColor.hex),
           nextOpacity,
           nextRoughness,
           nextEmissive === null

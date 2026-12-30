@@ -9,7 +9,7 @@ import type { IStandingBodies } from "../part-templates/IStandingBodies";
  * a deep barrel and a level back and belly on a wide one.
  */
 export function measureBarrelBend({
-  barrel: { across, along, axis, shape },
+  barrel: { axis, radius, level, upright },
 }: Pick<IQuadrupedFigure, "barrel">): {
   /** Centre of the bend beside the median plane and over the floor. */
   readonly beside: IStandingBodies.Measure;
@@ -20,12 +20,10 @@ export function measureBarrelBend({
   readonly upright: IStandingBodies.Measure;
   readonly level: IStandingBodies.Measure;
 } {
-  const upright: IStandingBodies.Measure = shape === "deep" ? M.less(along, across) : 0;
-  const level: IStandingBodies.Measure = shape === "wide" ? M.less(across, along) : 0;
   return {
     beside: level,
     height: M.plus(axis, upright),
-    radius: shape === "wide" ? along : across,
+    radius,
     upright,
     level,
   };

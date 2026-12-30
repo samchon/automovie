@@ -1,6 +1,11 @@
 import { AutoMovieArchetypeDoor, AutoMovieArchetypePart, AutoMovieArchetypeTable } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieEnvironmentOpening, AutoMovieEnvironmentRoom, AutoMovieEnvironmentSpace } from "@automovie/environments";
+import {
+  AutoMovieEnvironmentBuilding,
+  AutoMovieEnvironmentOpening,
+  AutoMovieEnvironmentRoom,
+  AutoMovieEnvironmentSpace,
+} from "@automovie/environments";
 import { AutoMovieHumanParameters } from "@automovie/human";
 import type {
   IAutoMovieEnvironmentDeclaration,
@@ -48,10 +53,10 @@ function floorPlan(levels: readonly IAutoMovieEnvironmentLevel[]): IAutoMovieEnv
     type: "environment", id: "plan",
     entries: [{
       id: "house", type: "place",
-      content: {
-        type: "building", levels, wallThickness: 0.2, slabThickness: 0.2,
+      content: AutoMovieEnvironmentBuilding.building({
+        levels, wallThickness: 0.2, slabThickness: 0.2,
         finish: { color: "#cbc1ab", metallic: 0, roughness: 0.7 },
-      },
+      }),
     }],
   };
 }
@@ -79,9 +84,19 @@ test("a supplied kitchen moves its chopping board with the counter", () => {
       const place = sound(compiler.environment.compile({
         ...plan, entries: [...plan.entries, { id: "kitchen", type: "place", content: furnishing }],
       }));
-      const at = place.placements.find(({ path }) => path.join("/") === "kitchen/board")!.frame.position;
+      const items = place.placements.filter(({ path }) => path[0] === "kitchen");
+      assert.deepEqual(items.map(({ path }) => path), [["kitchen", "counter"], ["kitchen", "board"]]);
+      const [base, top] = items;
+      assert.ok(base?.bounds && top?.bounds);
+      const at = top.frame.position;
       assert.ok(Math.abs(at.x - x) <= 0.001, JSON.stringify(at));
       assert.ok(Math.abs(at.y - 0.91) <= 0.0001, JSON.stringify(at));
+      const support = sound(compiler.environment.anchor({ environment: place, path: ["kitchen", "counter", "top"] }));
+      assert.ok(Math.abs(support.frame.position.x - x) <= 0.001);
+      assert.ok(Math.abs(top.bounds.min.y - support.frame.position.y) <= 0.0001);
+      assert.ok(Math.abs(top.bounds.min.y - base.bounds.max.y) <= 0.0001);
+      assert.deepEqual(sound(compiler.environment.display(place)).map(({ placement }) => placement)
+        .filter((id) => id.startsWith("plan/kitchen/")).sort(), [top.id, base.id]);
     }
   } finally {
     compiler.close();
@@ -92,12 +107,12 @@ test("furnishes distinct literal room paths through moves, entry reversal and a 
   const desk = AutoMovieArchetypeTable.part({ kind: "counter", height: 0.9, length: 1.6, depth: 0.6, mass: 40 });
   const wing = (id: string, floor: string, x: number, turned: boolean) => ({
     id, type: "place", place: { offset: { x, y: 0, z: 0 }, turn: turned ? { x: 0, y: 1, z: 0, w: 0 } : level },
-    content: {
-      type: "building", wallThickness: 0.2, slabThickness: 0.2, finish: { color: "#cbc1ab" },
+    content: AutoMovieEnvironmentBuilding.building({
+      wallThickness: 0.2, slabThickness: 0.2, finish: { color: "#cbc1ab" },
       levels: [{ id: floor, height: 3, rooms: [
         { id: "R", outline: { type: "rectangle", x: -2, z: -2, width: 4, depth: 4 } },
       ] }],
-    },
+    }),
   } as const);
   const office = (id: string, building: string, floor: string) => ({
     id, type: "place",
@@ -106,22 +121,26 @@ test("furnishes distinct literal room paths through moves, entry reversal and a 
       pieces: [{ id: "desk", model: desk, relation: { type: "at", at: { x: 0.5, z: 0.25 } } }],
     }),
   } as const);
-  const read = (compiler: AutoMovieCompiler, moved: boolean, reverse: boolean, missing: boolean) => {
+  const read = (compiler: AutoMovieCompiler, moved: boolean, turned: boolean, reverse: boolean, missing: boolean) => {
     const entries = [
-      wing("wing/a", "L", moved ? 4 : 0, moved), wing("wing", "a/L", 20, false),
+      wing("wing/a", "L", moved ? 4 : 0, turned), wing("wing", "a/L", 20, false),
       office("left", "wing/a", missing ? "absent" : "L"), office("right", "wing", "a/L"),
     ];
     const result = compiler.environment.compile({
       type: "environment", id: "campus", entries: reverse ? entries.reverse() : entries,
     });
-    const errors = result.success ? [] : result.errors.map(({ kind, segments }) => ({ kind, segments }));
+    const errors = result.success ? [] : result.errors.map(({ kind, segments, reason }) => ({ kind, segments, reason }));
     assert.equal(result.success, !missing, JSON.stringify(errors));
-    if (missing) {
-      assert.equal(errors.length, 1, JSON.stringify(errors));
-      assert.ok(errors[0]!.segments.includes("left") && errors[0]!.segments.includes("room"), JSON.stringify(errors));
-    }
+    assert.deepEqual(errors, missing ? [{
+      kind: "placement", segments: ["entries", "left", "content", "room"], reason: 'Unknown anchor ["wing/a","absent","R"]',
+    }] : []);
     const place = result.value;
     assert.ok(place);
+    const desks = place.placements.filter(({ path }) => path.at(-1) === "desk");
+    const expected = missing ? ["campus/right/desk"] : ["campus/left/desk", "campus/right/desk"];
+    assert.deepEqual(desks.map(({ id }) => id).sort(), expected);
+    const displayed = sound(compiler.environment.display(place)).filter(({ placement }) => placement.endsWith("/desk"));
+    assert.deepEqual(displayed.map(({ placement }) => placement).sort(), expected);
     const locate = (name: string) => place.placements.find(({ path }) => path[0] === name && path[1] === "desk");
     const right = locate("right");
     assert.ok(right);
@@ -134,32 +153,37 @@ test("furnishes distinct literal room paths through moves, entry reversal and a 
     if (missing) assert.equal(left, undefined);
     else {
       assert.ok(left);
-      assert.equal(left.frame.position.x, moved ? 3.5 : 0.5);
-      assert.equal(left.frame.position.z, moved ? -0.25 : 0.25);
+      assert.equal(left.frame.position.x, turned ? 3.5 : moved ? 4.5 : 0.5);
+      assert.equal(left.frame.position.z, turned ? -0.25 : 0.25);
     }
-    return { left: left?.frame, right: right.frame, top: surface.frame, errors, warnings: result.warnings };
+    return {
+      left: left?.frame, right: right.frame, bounds: right.bounds, top: surface.frame, errors, warnings: result.warnings,
+    };
   };
   const compiler = new AutoMovieCompiler();
   try {
-    const original = read(compiler, false, false, false);
+    const original = read(compiler, false, false, false, false);
     // A shared finish warning belongs to the first building, even as both desks keep their owners.
     const finishes = (result: typeof original) =>
       result.warnings?.filter(({ kind }) => kind === "material").map(({ segments }) => segments);
     assert.deepEqual(finishes(original), [["entries", "wing/a", "content", "finish", "roughness"]]);
-    for (const [moved, missing] of [[false, false], [true, false], [true, true]] as const) {
+    for (const [moved, turned, missing] of [
+      [false, false, false], [true, false, false], [true, true, false], [true, true, true], [true, true, false],
+    ] as const) {
       const fresh = new AutoMovieCompiler();
       try {
-        const edited = read(compiler, moved, true, missing);
+        const edited = read(compiler, moved, turned, true, missing);
         assert.deepEqual(finishes(edited), [["entries", "wing", "content", "finish", "roughness"]]);
         if (!moved) assert.deepEqual(edited.left, original.left);
         assert.deepEqual(edited.right, original.right);
+        assert.deepEqual(edited.bounds, original.bounds);
         assert.deepEqual(edited.top, original.top);
-        assert.deepEqual(edited, read(fresh, moved, true, missing));
+        assert.deepEqual(edited, read(fresh, moved, turned, true, missing));
       } finally {
         fresh.close();
       }
     }
-    assert.deepEqual(read(compiler, false, false, false), original);
+    assert.deepEqual(read(compiler, false, false, false, false), original);
   } finally {
     compiler.close();
   }

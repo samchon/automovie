@@ -139,9 +139,17 @@ export function layStart(
     const beside: readonly number[] = offset && frame
       ? turnVector(frame, offset, 1)
       : [0, 0, 0];
-    const seat: readonly number[] = place.map(
-      (value, axis) => value - beside[axis],
-    );
+    // Translate the nearer vertex by the gap at the held material point.
+    // A cord already passing through the hold must keep its rest shape.
+    const seat: readonly number[] = place.map((value, axis) => {
+      const target: number = value - beside[axis]!;
+      if (!given.along) return target;
+      const held: number = near.points.reduce(
+        (sum, point, i) => sum + near.weights[i]! * places[3 * point + axis]!,
+        0,
+      );
+      return places[3 * loose.points[0]! + axis]! + (target - held);
+    });
     // Hold directions live in `b`'s axes. Only project onto a subspace when `b`'s axes are
     // known in world space (`b` is firm, or `b` has no loose site so its axes are world axes);
     // when `b` carries a deformable loose site (such as a cord tangent frame), its final axes

@@ -10,6 +10,7 @@ import type { IMovedFrame } from "../frame-adding/IMovedFrame";
 import { simulatedIn } from "../loose-running/simulatedIn";
 import { trackLoose } from "../loose-running/trackLoose";
 import { forcesOfPhases } from "../outside-influence/forcesOfPhases";
+import { silenceStatements } from "../staging-opening/silenceStatements";
 import { strikesAt } from "../strike-resolving/strikesAt";
 import { followWays } from "../way-playing/followWays";
 import type { ILook } from "./ILook";
@@ -93,7 +94,7 @@ export function checkMovement(
   const checked: IAutoMovieStagingResult<AutoMovieKinematicsBaseChecking.IChecked> = passes.checkBase(
     staging.staging.id,
     {
-      staging,
+      staging: timed.unreadWays ? silenceStatements(staging, timed.unreadWays) : staging,
       schedule,
       reads,
       pieces,

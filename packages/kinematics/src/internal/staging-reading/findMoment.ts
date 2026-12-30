@@ -239,6 +239,12 @@ function findResolved(
       ? undefined
       : reading.resolved?.[entry.number];
     if (known !== undefined) return side === "begin" ? known.from : known.to;
+    // A forward reference must follow whichever interval the exact bounds select.
+    if (side === "end" && node.type === "base" && node.during.atCoincidence !== undefined &&
+        !reading.textual && !reading.closed)
+      return derive(ownMomentKey(entry.address, side), segments, () =>
+        addMoment(reading, entry.address, side),
+      );
     const cached: number | undefined = reading.resolvedEdges?.get(entry)?.get(side);
     if (cached !== undefined) return cached;
     const errorsBefore: number = report.errors.length;
@@ -257,7 +263,14 @@ function findResolved(
         );
     const late: boolean = node.type === "choice" && isLateChoice(node);
     let result: number;
-    if (named < 0 || (late === false &&
+    const reserved = side === "end" && node.type === "base"
+      ? reading.derived.get(ownMomentKey(entry.address, side))
+      : undefined;
+    if (named >= 0 && reserved !== undefined && !reading.named.has(reserved) && !reading.closed) {
+      addDuration(reading, entry.address, named, reserved, 0, 0);
+      reading.named.set(reserved, named);
+      result = reserved;
+    } else if (named < 0 || (late === false &&
       findCallers(entry).length === 0))
       result = named;
     else if (entry.part !== undefined) {

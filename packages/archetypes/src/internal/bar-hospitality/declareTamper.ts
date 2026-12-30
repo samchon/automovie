@@ -9,6 +9,7 @@ import type {
 import type { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { tamperProfile } from "./tamperProfile";
 
 /** A tamper standing on its face at `on`: a steel face under a wooden knob. */
 export function declareTamper(props: {
@@ -24,11 +25,8 @@ export function declareTamper(props: {
   >;
 }): ITamper {
   const { on, build, colors } = props;
-  const radius = scaled(0.5, quantity<Dimension>("tamperDiameter"));
-  const height = quantity<Dimension>("tamperHeight");
-  const knob: number = 1 - build.tamperFace;
-  const widest: number = Math.max(
-    ...build.tamperKnob.map(([, share]) => share),
+  const { radius, face, knob, stations, grip } = tamperProfile<Dimension>(
+    build, quantity("tamperDiameter"), quantity("tamperHeight"),
   );
   return {
     parts: [
@@ -37,7 +35,7 @@ export function declareTamper(props: {
         shape: {
           type: "cylinder",
           radius,
-          height: scaled(build.tamperFace, height),
+          height: face,
         },
         color: colors.tamperFace,
         surface: "steel",
@@ -46,10 +44,7 @@ export function declareTamper(props: {
         id: "tamperKnob",
         shape: {
           type: "tube",
-          stations: build.tamperKnob.map(([y, share]) => ({
-            y: scaled(knob * y, height),
-            outer: scaled(share, radius),
-          })),
+          stations,
         },
         color: colors.tamperKnob,
         surface: "wood",
@@ -70,8 +65,8 @@ export function declareTamper(props: {
         align: { y: "center" },
         facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
       },
-      aperture: scaled(2 * widest, radius),
-      length: scaled(knob, height),
+      aperture: scaled(2, grip),
+      length: knob,
     },
   };
 }

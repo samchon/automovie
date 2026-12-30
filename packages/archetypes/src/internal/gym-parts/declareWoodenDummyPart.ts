@@ -49,14 +49,6 @@ export function declareWoodenDummyPart(
   const reach: Measure = M.plus(radius, arm);
   const foot: Measure = M.plus(radius, leg);
   const bend: Measure = M.plus(radius, kneeReach);
-  const ahead: Measure = M.less(leg, kneeReach);
-  const legLowerLength: Measure = M.root(M.plus(M.times(ahead, ahead), M.times(knee, knee)));
-  // The lower leg's flat bottom cap rim meets y = 0 along its slanted axis.
-  const footCenterY: Measure = M.over(M.times(legRadius, ahead), legLowerLength);
-  const footCenterZ: Measure = M.less(
-    foot,
-    M.over(M.times(legRadius, M.times(ahead, ahead)), M.times(knee, legLowerLength)),
-  );
   const trunkBottom: Measure = M.less(knee, below);
   const armWidth: Measure = M.times(2, armRadius);
   const legWidth: Measure = M.times(2, legRadius);
@@ -84,7 +76,13 @@ export function declareWoodenDummyPart(
       material: "wood",
       color: colors.wood,
       weight: { type: "allocated" },
-      ...strutBetween([0, knee, bend], [0, footCenterY, footCenterZ], legRadius),
+      shape: {
+        type: "strut",
+        from: { part: null, offset: { x: 0, y: knee, z: bend } },
+        to: { part: null, offset: { x: 0, y: 0, z: foot } },
+        radius: legRadius,
+        rim: "to",
+      },
     },
   };
 
@@ -105,7 +103,8 @@ export function declareWoodenDummyPart(
   if (mount !== undefined) {
     const slatW: Measure = M.plus(mount.span, mount.post);
     const postH: Measure = M.plus(mount.upper, M.times(0.5, mount.slat));
-    frameSolids["slatUpper"] = {
+    const slats = gives ? trunkSolids : frameSolids;
+    slats["slatUpper"] = {
       material: "wood",
       color: colors.wood,
       weight: { type: "allocated" },
@@ -113,7 +112,7 @@ export function declareWoodenDummyPart(
       at: [0, mount.upper, 0],
       drawing: dress("slat-upper"),
     };
-    frameSolids["slatLower"] = {
+    slats["slatLower"] = {
       material: "wood",
       color: colors.wood,
       weight: { type: "allocated" },
@@ -201,7 +200,7 @@ export function declareWoodenDummyPart(
     }
   }
 
-  return declareStandingBodies({
+  const assembly = declareStandingBodies({
     base: gives ? "frame" : "trunk",
     bodies,
     joints,
@@ -223,4 +222,12 @@ export function declareWoodenDummyPart(
       ],
     },
   });
+  if (!gives) return assembly;
+  return {
+    ...assembly,
+    bends: [
+      { part: "trunk/slatUpper", by: "trunkGive", form: "cubic" },
+      { part: "trunk/slatLower", by: "trunkGive", form: "cubic" },
+    ],
+  };
 }

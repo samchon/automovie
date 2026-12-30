@@ -23,6 +23,9 @@ export function traceBearings(
     ...report.limits.flatMap(({ limit, answer }) => limit.body === body && answer.outcome.type !== "met"
       ? [{ name: limit.field, part: limit.part, interval: answer.interval, worst: answer.worst }]
       : []),
+    ...report.pairs.flatMap(({ a, b, least, answer }) => (a === body || b === body) && answer.outcome.type !== "met"
+      ? [{ name: "clearance", a, b, least, part: answer.part, interval: answer.interval, worst: answer.worst }]
+      : []),
   ].sort((a, b) => a.interval.start - b.interval.start);
   // An undecided support interval can precede the first measured miss.
   const transfer = loads && missed.find(({ name, interval }) =>

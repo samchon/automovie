@@ -34,6 +34,12 @@ export function placeBody(
   scratchRates?: Float64Array | null,
   links?: Int32Array,
   activeCoords?: Int32Array,
+  readCoords?: (
+    second: number,
+    side: AutoMovieCompilerSide,
+    values: Float64Array,
+    rates: Float64Array | null,
+  ) => void,
 ): AutoMovieKinematicsTreeSweep.ISweep {
   const width: number = rig.coordinates.length;
   // The root and each link that came off have a place and an attitude behind the coordinates.
@@ -59,7 +65,10 @@ export function placeBody(
       rates,
       offset,
     );
-  if (activeCoords !== undefined) {
+  if (readCoords !== undefined) {
+    values.set(curves.still);
+    readCoords(second, side, values, rates);
+  } else if (activeCoords !== undefined) {
     for (let i: number = 0; i < activeCoords.length; ++i) {
       const index: number = activeCoords[i]!;
       const curve: IAutoMovieStagedCurve | null = curves.coordinates[index]!;

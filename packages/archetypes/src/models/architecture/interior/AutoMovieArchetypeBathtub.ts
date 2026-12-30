@@ -57,7 +57,7 @@ export namespace AutoMovieArchetypeBathtub {
    * - `top`: the apron's top face at rim height, an unrotated surface frame at
    *   its middle, the bath's `length` along `X` by the apron's thickness along
    *   `Z`, where a bather sits to swing the legs over.
-   * - `bottom`: the well's floor at its centre, `waterDepth` below the rim, an
+   * - `bottom`: the well's floor at its centre, `wellDepth` below the rim, an
    *   unrotated surface frame `wellLength` along `X` by `wellWidth` along `Z`,
    *   where the bather stands.
    * - `seat`: the bather's seat on the well's floor, the back against the `-X`

@@ -17,22 +17,23 @@ import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IAutoMovieCompilerEdit } from "../../session";
 import { finding } from "../diagnostics/finding";
 import { report } from "../diagnostics/report";
-import { DECLARATION_KINDS } from "../session/DECLARATION_KINDS";
+import { sessionKinds } from "../session/sessionKinds";
 import { Frame } from "./Frame";
 import type { IBinding } from "./IBinding";
 import type { IDatabase } from "./IDatabase";
 import type { IFrame } from "./IFrame";
 import type { IMemory } from "./IMemory";
 import type { IPlace } from "./IPlace";
-import type { IRecord } from "./IRecord";
 import type { IRequest } from "./IRequest";
 import type { IRequestPlan } from "./IRequestPlan";
 import type { ISourcePin } from "./ISourcePin";
 import type { IStore } from "./IStore";
 import type { ITrace } from "./ITrace";
+import { NO_OWNERS } from "./NO_OWNERS";
 import { collectAdmissions } from "./collectAdmissions";
 import { createContext } from "./createContext";
 import { createStore } from "./createStore";
+import { describeSession } from "./describeSession";
 import { dropOverlays } from "./dropOverlays";
 import type { DeclarationKinds } from "./inputs/DeclarationKinds";
 import type { IForest } from "./inputs/IForest";
@@ -43,10 +44,12 @@ import { emptyForest } from "./inputs/emptyForest";
 import { snapshotRoot } from "./inputs/snapshotRoot";
 import { stage } from "./inputs/stage";
 import { layOver } from "./layOver";
+import { markHandle } from "./markHandle";
 import { matchLocalRoot } from "./matchLocalRoot";
 import { observeWork } from "./observeWork";
 import { ownerForests } from "./ownerForests";
 import { register } from "./register";
+import { replaceOwners } from "./replaceOwners";
 import { trim } from "./trim";
 
 /**
@@ -56,16 +59,17 @@ import { trim } from "./trim";
  */
 export function createDatabase(
   props: AutoMovieCompiler.IProps = {},
-  kinds: DeclarationKinds = DECLARATION_KINDS,
+  kinds: DeclarationKinds = sessionKinds([]),
 ): IDatabase {
   const store: IStore = createStore(props);
+  const identify = props.identity;
   const lifetime: AbortController = new AbortController();
   const entries: Map<string, IForest> = new Map();
   const pins: Map<ISourcePin, IForest> = new Map();
+  const overlayOwners = new Map<IForest, ReadonlyMap<object, number>>();
   let active: IRequest | undefined;
   let writing: boolean = false;
   let closed: boolean = false;
-  let bundle: string | undefined;
 
   function memory(): IMemory {
     const snapshots: Set<IForest> = new Set(pins.values());
@@ -97,10 +101,12 @@ export function createDatabase(
 
   function snapshot(entry: string): IForest | undefined {
     if (closed) return undefined;
-    if (props.identity) {
-      const current: string = props.identity(entry).compilerDigest;
-      bundle ??= current;
-      if (current !== bundle) {
+    const identity = identify?.(entry);
+    if (identity) {
+      const current: string = describeSession(identity);
+      if (closed) return undefined;
+      store.bundle ??= current;
+      if (store.changedBundle || current !== store.bundle) {
         invalidate();
         return undefined;
       }
@@ -109,6 +115,18 @@ export function createDatabase(
     if (!forest) {
       forest = emptyForest(kinds, ++store.stamps, store.brands);
       entries.set(entry, forest);
+    }
+    const digest: string | undefined = identity?.productionDigest;
+    if (digest !== undefined && digest !== forest.production?.digest) {
+      // An external module can change without submitting a declaration edit.
+      // Disconnect the previous generation before a new caller can join it.
+      const obsolete: AbortController | undefined = forest.jobs;
+      forest.production = { digest };
+      delete forest.jobs;
+      if (obsolete) {
+        obsolete.abort();
+        return entries.get(entry);
+      }
     }
     return forest;
   }
@@ -119,11 +137,15 @@ export function createDatabase(
   ): ReturnType<IDatabase["submit"]> {
     idle();
     const current: IForest | undefined = snapshot(entry);
-    if (!current) return {
-      success: false, value: null, errors: [finding("stale", [], [], entry,
-        "A live compiler session", "The session closed or its compiler bundle changed.",
-        "Open a fresh compiler session and resubmit the entry.")],
-    };
+    function stale(): ReturnType<IDatabase["submit"]> {
+      return {
+        success: false, value: null, errors: [finding("stale", [], [], entry,
+          "A live compiler session", "The session closed or its compiler bundle changed.",
+          "Open a fresh compiler session and resubmit the entry.")],
+      };
+    }
+    if (!current) return stale();
+    const generation = current.production;
     writing = true;
     try {
       const next: ReturnType<typeof stage> = stage(
@@ -131,6 +153,8 @@ export function createDatabase(
         change,
         ++store.stamps,
       );
+      if (closed || (store.codeVersion &&
+          (snapshot(entry) !== current || current.production !== generation))) return stale();
       entries.set(entry, next.value);
       if (next.value !== current) {
         store.isEdited = true;
@@ -138,6 +162,11 @@ export function createDatabase(
         if (store.requests > store.editions.present)
           store.editions =
             { before: store.editions.present, present: store.requests };
+        // Invalidate only callers which entered through the replaced
+        // generation. A joined job can still have other live subscribers.
+        current.jobs?.abort();
+        delete current.jobs;
+        retireOverlays(current);
       }
       // Edit findings can also belong to the live forest and every pin of it.
       const value = next.value !== current;
@@ -146,6 +175,7 @@ export function createDatabase(
         : { ...next, value, errors: structuredClone(next.errors) };
     } finally {
       writing = false;
+      if (closed) clearStore();
     }
   }
 
@@ -155,13 +185,27 @@ export function createDatabase(
       entry,
       release(): void {
         idle();
-        if (pins.delete(source)) store.isEdited = true;
+        const pinned: IForest | undefined = pins.get(source);
+        if (pinned) {
+          pins.delete(source);
+          store.isEdited = true;
+          if (entries.get(entry) !== pinned) retireOverlays(pinned);
+        }
       },
     };
     const current: IForest | undefined = snapshot(entry);
     if (current) pins.set(source, current);
-    store.handles.add(source);
+    markHandle(store.handles, source);
     return source;
+  }
+
+  // Edits replace the forest. A host reload can replace the production
+  // token without an edit. Pins follow only their own immutable forest.
+  function observeSource(trace: ITrace, source: string | ISourcePin, forest: IForest): void {
+    const generation = typeof source === "string" ? forest.production ?? forest.stamp : forest.stamp;
+    const previous = trace.sources.get(source);
+    if (previous === undefined) trace.sources.set(source, generation);
+    else if (previous !== generation) trace.complete = false;
   }
 
   function bind(
@@ -189,8 +233,9 @@ export function createDatabase(
       ? entries.get(source)
       : pins.get(source);
     const known: InputKinds = new WeakMap();
-    if (!admitRoot(local, segments, errors, store.brands, known)) return undefined;
-    const prior = base && matchLocalRoot(base, bound, local, known, current);
+    const name = admitRoot(local, segments, errors, store.brands, known);
+    if (!name) return undefined;
+    const prior = base && matchLocalRoot(base, bound, local, known, name, current);
     if (prior?.match !== undefined) return prior.match;
     const beforeErrors: number = errors.length;
     const localTold: IAdmission["told"] = [];
@@ -203,6 +248,7 @@ export function createDatabase(
       localTold,
       store.brands,
       known,
+      name,
     );
     if (errors.length > beforeErrors) told.push(...localTold);
     return root;
@@ -228,14 +274,23 @@ export function createDatabase(
       const base: IForest | undefined = typeof source === "string"
         ? current
         : pins.get(source);
-      if (!base || !current) {
+      function stale(): IAutoMovieResult.IFailure<null, IAutoMovieCompilerFinding<"stale">> {
+        if (active?.frame?.edges) active.frame.reads.caught = true;
         for (let i: number = 0; i < store.traces.length; ++i)
           store.traces[i]!.complete = false;
         return {
           success: false, value: null, errors: [finding("stale", site.segments ?? [], site.sources ?? [], entry,
-            "A live compiler source", "This source was released.", "Open a fresh session or pin the current source.")],
+            "A live compiler source", "This source was released or its compiler bundle changed.",
+            "Open a fresh session or pin the current source.")],
         };
       }
+      if (!base || !current) return stale();
+      const generation = current.production;
+      const trace = store.traces.at(-1);
+      if (trace?.complete) observeSource(trace, source, base);
+      const archive = store.archive;
+      if (archive && typeof source === "string" && !archive.sources.has(entry))
+        archive.sources.set(entry, generation ?? current.stamp);
       const errors: IAdmission["errors"] = admission.errors.length
         ? structuredClone(admission.errors)
         : [];
@@ -243,9 +298,11 @@ export function createDatabase(
         ? structuredClone(admission.told)
         : [];
       const outer: IRequest | undefined = active;
-      const local = site.local &&
-        take(source, bound, site.local, { errors, told }, site.segments, outer?.frame?.forest);
+      const declaration = site.local;
+      const local = declaration &&
+        take(source, bound, declaration, { errors, told }, site.segments, outer?.frame?.forest);
       if (errors.length) {
+        if (outer?.frame?.edges) outer.frame.reads.caught = true;
         for (let i: number = 0; i < store.traces.length; ++i)
           store.traces[i]!.complete = false;
         return { success: false, value: null, errors: [...errors, ...told] };
@@ -268,7 +325,7 @@ export function createDatabase(
           bound,
           local,
         );
-        return report(frame.forest, site, enter(outer, frame, operation));
+        return report(frame.forest, site, enter(outer, frame, operation), local?.node ?? null);
       }
       const request: IRequest = outer ?? {
         store, number: ++store.requests, base, bases: new Set(), running: new Map(),
@@ -278,37 +335,48 @@ export function createDatabase(
       if (!outer) {
         active = request;
         store.peak = store.bytes;
+        // After opening or complete eviction no answer predates this request.
+        // The first sparse edit is still inside the undo grace period.
+        if (!store.records.size) store.oldest = request.number;
       }
       request.bases.add(base);
+      let result: IAutoMovieResult<Value, IAutoMovieCompilerFinding<Kind | AutoMovieCompilerFindingKind>, Fallback | null>;
       try {
         const seen: IPlace = layOver(request, place, laid);
         const trackedAdmissions = seen.forest.admissions.size > 0
-          ? { roots: new Set<string>(), records: new Set<IRecord>() }
+          ? collectAdmissions(seen.forest)
           : undefined;
         const frame: IFrame = new Frame(
           seen, seen, [], frameInputScope(seen.forest.stamp, []), null, { used: false }, trackedAdmissions,
         );
-        const reported = report(frame.forest, site, enter(request, frame, operation));
-        const retained = trackedAdmissions !== undefined
-          ? collectAdmissions(frame.forest, trackedAdmissions.roots, trackedAdmissions.records)
-          : [];
+        const reported = report(frame.forest, site, enter(request, frame, operation), local?.node ?? null);
+        const retained = frame.admissions?.findings ?? [];
         // The accepted input digest does not describe a refused replacement.
         if (retained.length)
           for (const trace of store.traces) trace.complete = false;
-        return tell(retained, reported);
+        result = tell(retained, reported);
       } catch (error) {
-        if (request.refusal && error === request.refusal)
+        if (request.refusal && error === request.refusal) {
+          for (const trace of store.traces) trace.complete = false;
           return { success: false, value: null, errors: [structuredClone(request.refusal)] };
+        }
         throw error;
       } finally {
         if (!outer) finish(request);
       }
+      // An observer or a provider can replace the compiler after admission.
+      if (!outer && store.codeVersion) {
+        const latest = snapshot(entry);
+        if (!latest || (typeof source === "string" &&
+            (latest !== current || latest.production !== generation))) return stale();
+      }
+      return result;
     }
 
     return Object.assign(run, {
       entry,
       pinned: typeof source !== "string",
-      isClosed: (): boolean => false,
+      isClosed: (): boolean => closed || (typeof source !== "string" && !pins.has(source)),
       extend(local: IAutoMovieDeclaration): IBinding {
         const next: IAdmission = {
           errors: [...admission.errors],
@@ -343,15 +411,21 @@ export function createDatabase(
         const live: IForest | undefined = typeof source === "string"
           ? snapshot(entry)
           : (snapshot(entry) !== undefined ? pins.get(source) : undefined);
+        // Only a trace opened by the query itself makes the query a subscriber.
+        // An external observer must not change the reuse policy of its subjects.
+        const subscriber = active?.frame?.edges ? active.frame.reads : undefined;
+        if (subscriber) subscriber.observesTrace = true;
         const collector: ITrace = {
           depth: store.recordDepth,
           inputs: new Set(),
           recordDigests: new Set(),
+          sources: new Map(),
           complete:
             live !== undefined &&
             admission.errors.length === 0 &&
             store.providerIdentity.complete,
         };
+        if (live && collector.complete) observeSource(collector, source, live);
         const parent: ITrace | undefined = store.traces[store.traces.length - 1];
         store.traces.push(collector);
         let value: Value;
@@ -359,11 +433,40 @@ export function createDatabase(
           value = operation(owner!);
         } finally {
           store.traces.pop();
-          // A caller can catch an exception after reading part of the result.
+          // The program can change after the last read, including inside a nested trace.
+          if (collector.complete) {
+            try {
+              for (const [observed, generation] of collector.sources) {
+                const current = snapshot(typeof observed === "string" ? observed : observed.entry);
+                const latest = typeof observed === "string"
+                  ? current?.production ?? current?.stamp
+                  : pins.get(observed)?.stamp;
+                if (!current || latest !== generation) {
+                  collector.complete = false;
+                  break;
+                }
+                if (parent?.complete) {
+                  const previous = parent.sources.get(observed);
+                  if (previous === undefined) parent.sources.set(observed, generation);
+                  else if (previous !== generation) parent.complete = false;
+                }
+              }
+            } catch (error) {
+              if (subscriber) subscriber.incompleteTrace = true;
+              if (parent) parent.complete = false;
+              throw error;
+            }
+          }
+          if (subscriber && !collector.complete) subscriber.incompleteTrace = true;
+          // Nested operations at this depth share their evidence even on a throw.
+          // Across query boundaries the completed record carries those same reads.
+          // Adding them again only on a cold execution changes the outer digest.
           if (parent !== undefined) {
             if (!collector.complete) parent.complete = false;
-            for (const token of collector.inputs) parent.inputs.add(token);
-            for (const digest of collector.recordDigests) parent.recordDigests.add(digest);
+            if (parent.depth === collector.depth) {
+              for (const token of collector.inputs) parent.inputs.add(token);
+              for (const digest of collector.recordDigests) parent.recordDigests.add(digest);
+            }
           }
         }
         if (!collector.complete) {
@@ -373,7 +476,7 @@ export function createDatabase(
         const inputTokens: string[] = [...collector.inputs];
         inputTokens.sort(AutoMovieGeometryText.compareCodeUnits);
         recordDigests.sort(AutoMovieGeometryText.compareCodeUnits);
-        const codeVersion: string = store.codeVersion?.(entry) ?? "";
+        const codeVersion: string = store.bundle ?? "";
         const digest: string = Plain.digestPlainContent([
           codeVersion,
           store.providerIdentity.digest ?? "",
@@ -410,18 +513,47 @@ export function createDatabase(
     }
   }
 
+  function releaseOverlays(base: IForest, owners: ReadonlyMap<object, number>): void {
+    base.overlays.clear();
+    overlayOwners.delete(base);
+    replaceOwners(store, owners, NO_OWNERS);
+  }
+
+  /** An edited snapshot can still have several independent pins. */
+  function retireOverlays(base: IForest): void {
+    const owners = overlayOwners.get(base);
+    if (!owners) return;
+    for (const pinned of pins.values()) if (pinned === base) return;
+    releaseOverlays(base, owners);
+  }
+
   function finish(request: IRequest): void {
     request.names = undefined;
     try {
-      if (!closed) trim(request, ownerForests(entries, pins));
+      if (closed) return;
+      for (const base of request.bases) {
+        if (!base.overlays.size) continue;
+        const owners = dropOverlays(base, request.number);
+        replaceOwners(store, overlayOwners.get(base) ?? NO_OWNERS, owners);
+        overlayOwners.delete(base);
+        if (owners.size) overlayOwners.set(base, owners);
+      }
+      // A cached overlay is only a shortcut for the next inline admission.
+      // Give up the oldest ones before evicting an answer or its undo hint.
+      if (store.bytes > store.capacity)
+        for (const [base, owners] of overlayOwners) {
+          releaseOverlays(base, owners);
+          if (store.bytes <= store.capacity) break;
+        }
+      trim(request, ownerForests(entries, pins));
     } finally {
-      for (const base of request.bases) dropOverlays(base, request.number);
       active = undefined;
       if (closed) clearStore();
     }
   }
 
   function clearStore(): void {
+    overlayOwners.clear();
     store.records.clear();
     store.beside.clear();
     store.charges.clear();
@@ -434,12 +566,14 @@ export function createDatabase(
     store.immutable = new WeakSet();
     store.identities = new WeakMap();
     store.nextIdentity = 0;
+    store.keptIds = 0;
     store.bytes = 0;
     store.peak = 0;
   }
 
   function invalidate(): void {
     closed = true;
+    for (const trace of store.traces) trace.complete = false;
     lifetime.abort();
     entries.clear();
     pins.clear();
@@ -454,6 +588,7 @@ export function createDatabase(
   function install<Key, Value, Kind extends string, Fallback>(
     definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Fallback>,
     installation?: string,
+    supplied = false,
   ): ReturnType<typeof register<Key, Value, Kind, Fallback>> {
     if (writing) idle();
     // A family may be asked for the first time after the session closed. Its request
@@ -467,12 +602,13 @@ export function createDatabase(
       (): IRequest | undefined => active,
       definition,
       installation,
+      supplied,
     );
   }
 
-  function scopeRegistry(installation: string): IAutoMovieCompilerRegistry {
+  function scopeRegistry(installation: string, supplied = false): IAutoMovieCompilerRegistry {
     return {
-      register: (definition) => install(definition, installation),
+      register: (definition) => install(definition, installation, supplied),
     };
   }
 

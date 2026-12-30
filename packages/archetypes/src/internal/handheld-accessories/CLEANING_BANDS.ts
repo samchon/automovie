@@ -11,14 +11,7 @@ import { CLEANING_CLOTH_SOURCE } from "./CLEANING_CLOTH_SOURCE";
 import { CLEANING_SPONGE_SOURCE } from "./CLEANING_SPONGE_SOURCE";
 
 /** The band of each free dimension, by kind. */
-export const CLEANING_BANDS: Readonly<
-  Record<
-    AutoMovieArchetypeCleaning.Kind,
-    Readonly<
-      Partial<Record<AutoMovieArchetypeCleaning.Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
-    >
-  >
-> = {
+export const CLEANING_BANDS = {
   cloth: {
     width: AutoMovieArchetypeBand.metres(
       0.15875,
@@ -54,4 +47,11 @@ export const CLEANING_BANDS: Readonly<
       CLEANING_SPONGE_SOURCE,
     ),
   },
-};
+} satisfies Readonly<
+  Record<
+    AutoMovieArchetypeCleaning.Kind,
+    Readonly<
+      Partial<Record<AutoMovieArchetypeCleaning.Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+    >
+  >
+>;

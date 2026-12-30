@@ -19,4 +19,4 @@ Derive contacts from posed surfaces, never from bounding spheres.
 - Read a known partner's pose at the event. When both paths are free, solve for a shared meeting frame and time.
 - Split corrections only in proportions specified by the declaration or a cited source. Assign no correction to a fixed role.
 
-Use a simulated response only when declared motion and kinematic solving cannot express it. Include all coupled participants in the [Physics simulation](../mission/ownership.md).
+For the [active staging demand](../compiler/reads.md), honor [required loose-part simulations](../../../../physics/.agents/skills/mission/solvers.md#choose-the-response) even on a prescribed carrier path. For other responses, use simulation only when declared motion and kinematic solving cannot express them. Include all coupled participants in the [Physics simulation](../mission/ownership.md).

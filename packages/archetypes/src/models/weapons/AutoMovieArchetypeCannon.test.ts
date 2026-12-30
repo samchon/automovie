@@ -6,7 +6,9 @@ import { afterAll, beforeAll, describe, test } from "vitest";
 
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 import { FIELD_GUN_CARRIAGE } from "../../internal/firearm-geometry/FIELD_GUN_CARRIAGE";
+import { partPort } from "../../internal/part-templates/partPort";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { assertDetailSurface } from "../../internal/test/archetypes/assertDetailSurface";
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
@@ -26,6 +28,152 @@ function near(actual: number, expected: number, label: string, tol: number = 1e-
     `${label}: ${actual}, ${expected} expected`,
   );
 }
+
+test("meets the breech and chase at a moulding station and between stations", () => {
+  // The 52% and 52.5% mouldings stand at 97.5% and 100% of the reinforce radius.
+  for (const [trunnionToFace, scale] of [[0.72, 0.975], [0.71625, 0.9875]] as const) {
+    const build = { tube: { baseRing: 1.5, trunnionToFace } };
+    const high = AutoMovieArchetypeCannon.create({
+      kind: "fieldGun", recoil: 1.6, detail: "high", build,
+    }, 1);
+    const part = AutoMovieArchetypeCannon.part({ build });
+    const fitted = A.model("fitted", A.use(part, { detail: "high" }));
+    for (const declaration of [high, fitted]) {
+      const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+      const { model } = publication;
+      const scene = requireArchetypeFixture(compiler.model.product(declaration, { type: "scene" }));
+      const origin = AutoMovieGeometryTransform.identity();
+      const mouth = model.affordances.find(({ id }) => id === "mouth");
+      assert.ok(mouth);
+      near(mouth.frame.translation.z, trunnionToFace - 0.5 * INCH, "face ahead of the axle", 1e-6);
+      const clear = new Set(scene.materials.filter((m) => m.opacity === 0).map((m) => m.id));
+      for (const piece of ["breech", "chase"]) {
+        const radii: number[] = [];
+        for (const { id, material, geometry, transform } of scene.parts) {
+          if (!id.includes(piece) || (material !== null && clear.has(material))) continue;
+          assert.ok(geometry.type === "mesh", id);
+          assertDetailSurface(geometry.mesh, id, false);
+          const p = geometry.mesh.positions;
+          for (let i = 0; i < p.length; i += 3) {
+            const point = { x: p[i]!, y: p[i + 1]!, z: p[i + 2]! };
+            const { x, y, z } = AutoMovieGeometryTransform.compose(
+              transform ?? origin, { ...origin, translation: point },
+            ).translation;
+            if (Math.abs(z + 0.5 * INCH) < 1e-6)
+              radii.push(Math.hypot(x, y - 43.1 * INCH));
+          }
+        }
+        assert.ok(radii.length > 0, piece);
+        near(Math.min(...radii), 3.67 * INCH / 2, piece + " bore", 1e-6);
+        near(Math.max(...radii), scale * 5.15 * INCH, piece + " casting", 1e-6);
+      }
+    }
+  }
+});
+
+test("seats a mortar on the bed normal as its angle and trunnion height change", () => {
+  for (const [laid, mortar] of [[30, 0.35], [45, 0.4], [60, 0.5]] as const) {
+    const params = { kind: "mortar", model: "siege10", build: { laid, mortar } } as const;
+    const declaration = AutoMovieArchetypeCannon.create(params);
+    const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+    const { model } = publication;
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
+    const pieces = (name: string) => model.parts.filter((p) => p.name === name).map((p) => p.id);
+    const bed = archetypeExtent(reader, "y", pieces("bed"));
+    const tube = archetypeExtent(reader, "y", pieces("tube"));
+    const angle = laid * Math.PI / 180;
+    const axle = (16 + 40 * mortar) * INCH;
+    const rise = 14 * INCH * Math.sin(angle);
+    const reach = 14 * INCH * Math.cos(angle);
+    near(bed.high, 16 * INCH, "top of bed");
+    near(tube.low, axle - rise - 10 * INCH * Math.cos(angle), "bottom of casting", 1e-6);
+    assert.equal(tube.low < bed.high, laid !== 60);
+    const scene = requireArchetypeFixture(compiler.model.product(declaration, { type: "scene" }));
+    const seat = scene.fits?.find(({ parts }) =>
+      parts.some((id) => pieces("bed").includes(id)) && parts.some((id) => pieces("tube").includes(id)));
+    assert.ok(seat && seat.depth !== undefined);
+    near(seat.depth, Math.max(0, bed.high - tube.low), "permitted depth from the seated solids");
+    const mouth = model.affordances.find(({ id }) => id === "mouth");
+    assert.ok(mouth);
+    near(mouth.frame.translation.y, axle + rise, "model muzzle height");
+    near(mouth.frame.translation.z, reach, "model muzzle reach");
+    readObjects({ mortar: AutoMovieArchetypeCannon.part(params) }, ({ site }) => {
+      const { at, out } = site("mortar", "mouth");
+      near(at[1], axle + rise, "installed muzzle height");
+      near(at[2], reach, "installed muzzle reach");
+      near(out[1], Math.sin(angle), "installed muzzle direction");
+    });
+  }
+});
+
+test("identifies the missing second member of a mortar bed fit", () => {
+  const mortar = AutoMovieArchetypeCannon.create({ kind: "mortar", model: "coehorn24" });
+  const broken = compiler.model.compile({
+    ...mortar,
+    fits: [{ ...mortar.fits![0]!, parts: ["bed", "missingTube"] }],
+  });
+  assert.ok(!broken.success);
+  assert.ok(broken.errors.some(({ segments, value }) =>
+    segments.slice(-4).join(".") === "fits.0.parts.1" && value === "missingTube"),
+    JSON.stringify(broken.errors));
+});
+
+test("keeps paired and single spokes and reports the original invalid wheel count", () => {
+  for (const spokes of [14, 9, 2, 3.5, 0x1_0000_0000]) {
+    const build = { carriage: { spokes } };
+    const model = AutoMovieArchetypeCannon.create({ kind: "fieldGun", recoil: 1.6, build }, 1);
+    const part = A.model("gun", A.use(AutoMovieArchetypeCannon.part({ build })));
+    for (const source of [model, part]) {
+      const result = compiler.model.compile(source);
+      if (spokes === 14 || spokes === 9) {
+        const { model: compiled } = requireArchetypeFixture(result);
+        const bars = compiled.parts.filter(({ id }) => id.includes("spoke-"));
+        const perWheel = source === model && spokes === 14 ? 7 : spokes;
+        assert.equal(bars.length, 2 * perWheel);
+        for (const side of ["left", "right"]) {
+          const wheel = source === model ? `wheel-${side}` : `${side}WheelBody`;
+          assert.equal(bars.filter(({ id }) => id.includes(wheel)).length, perWheel, wheel);
+        }
+      } else {
+        assert.ok(!result.success);
+        assert.ok(result.errors.some(({ segments, value }) =>
+          segments.at(-1) === "spokes" && value === spokes), JSON.stringify(result.errors));
+        assert.ok(result.value);
+        const { parts, affordances } = result.value.model;
+        assert.ok(parts.every(({ id }) => !id.includes("spoke-")));
+        for (const name of ["leftWheel", "rightWheel", "mouth"])
+          assert.ok(affordances.some(({ id }) => id === name), name);
+      }
+    }
+  }
+});
+
+test("keeps the carriage's recoil and elevation in the turned deck frame", () => {
+  const gun = AutoMovieArchetypeCannon.part({ kind: "navalGun", recoil: 0.6 });
+  const mount = partPort([3, 1, -2], "both", { turns: [{ axis: "y", degrees: 90 }] });
+  const fitted = A.assemble({
+    base: "deck",
+    uses: { deck: A.use(A.frame({ seat: mount })), gun: A.use(gun) },
+    joins: { carriage: A.fixed(A.ref("deck", "seat"), A.ref("gun", "base")) },
+    ports: { base: A.ref("deck", "seat") },
+    sites: { face: A.ref("gun", "mouth") },
+    controls: { run: A.ref("gun", "recoil"), lift: A.ref("gun", "elevation") },
+  });
+  readObjects({ fitted, gun }, ({ site }) => {
+    for (const [run, lift] of [[0, -5], [0.3, 2.5], [0.6, 10]] as const) {
+      const local = site("gun", "mouth", { recoil: run, elevation: lift });
+      const world = site("fitted", "face", { run, lift });
+      near(world.at[0], 3 + local.at[2], "deck recoil");
+      near(world.at[1], 1 + local.at[1], "deck elevation");
+      near(world.at[2], -2 - local.at[0], "fixed lateral axis");
+      near(world.out[0], Math.cos(lift * Math.PI / 180), "bore along deck");
+      near(world.out[1], Math.sin(lift * Math.PI / 180), "bore above deck");
+    }
+  });
+  readPart(fitted, (part) => part.refuses({ run: 0.61 }, { lift: 11 }, { lift: -6 }));
+});
 
 test("weighs each mortar as its piece and its bed", (): void => {
   for (const [model, pounds] of [
@@ -216,6 +364,38 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
       "trail's end",
     );
     near(archetypeExtent(reader, "y").low, 0, "stock on the ground");
+  });
+
+  test("keeps the vent depth in metres when the carriage receives a named bore", () => {
+    const tube = AutoMovieArchetypeCannon.part({ bore: { dimension: "calibre" } });
+    for (const calibre of [0.09, 0.1]) {
+      const use = A.use(tube, {
+        draw: { family: "fieldGun", units: { calibre: "m" }, fixed: { calibre } },
+      });
+      const { model } = requireArchetypeFixture(compiler.model.compile(A.model("drawnGun", use)));
+      const vent = model.affordances.find(({ id }) => id === "vent");
+      const primer = model.affordances.find(({ id }) => id === "primer");
+      const mouth = model.affordances.find(({ id }) => id === "mouth");
+      assert.ok(vent && vent.depth !== undefined && primer && mouth);
+      const angle = 80 * Math.PI / 180;
+      const wall = RING - calibre / 2;
+      near(vent.depth, wall / Math.sin(angle), "length through the wall");
+      near(vent.frame.translation.z,
+        (34.91 - 0.5 - 57.5) * INCH + calibre / 4 - wall / Math.tan(angle),
+        "the vent meets the bore a quarter calibre from the bottom");
+      assert.deepEqual(primer.frame, vent.frame);
+      near(mouth.frame.translation.z, 34.41 * INCH, "unchanged muzzle");
+    }
+  });
+
+  test("translates one turn by the supplied screw pitch in either direction", () => {
+    for (const pitch of [0.002, 0.004]) {
+      const fitted = AutoMovieArchetypeCannon.part({ build: { screw: { pitch } } });
+      readPart(fitted, ({ follows }) => {
+        for (const turns of [-1, 0.5, 1])
+          near(follows("screwRise", "screw", turns * 360), pitch * turns, "head travel");
+      });
+    }
   });
 
   test("bores the vent through the breech's top at 80 degrees to the axis, a quarter bore above the bore's bottom", (): void => {

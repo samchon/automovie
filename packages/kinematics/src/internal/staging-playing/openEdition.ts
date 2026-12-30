@@ -63,25 +63,18 @@ export function openEdition(
       ? []
       : [id],
   );
-  const initialOpen: readonly string[] = [...before.open, ...others, ...unmapped];
-  let same: ReadonlySet<number> = sameBodies(before.timed, timed, initialOpen);
-  let now: ReadonlySet<string> = new Set(
+  const same: ReadonlySet<number> = sameBodies(
+    before.timed,
+    timed,
+    [...before.open, ...others, ...unmapped],
+    [
+      ...before.behind.told.map(({ bodies }) => bodies),
+      ...before.behind.rounds.map(({ bodies }) => bodies),
+    ],
+  );
+  const now: ReadonlySet<string> = new Set(
     Array.from(same, (body) => staging.bodies[body]!.id),
   );
-  const mixed: string[] = [];
-  for (const item of before.behind.told) {
-    let anyKept = false;
-    let anyOpen = false;
-    for (const id of item.bodies) {
-      if (now.has(id)) anyKept = true;
-      else anyOpen = true;
-    }
-    if (anyKept && anyOpen) mixed.push(...item.bodies);
-  }
-  if (mixed.length > 0) {
-    same = sameBodies(before.timed, timed, [...initialOpen, ...mixed]);
-    now = new Set(Array.from(same, (body) => staging.bodies[body]!.id));
-  }
   const kept: ReadonlySet<number> = new Set(
     [...opened.bodies].filter((body) => same.has(body)),
   );
@@ -187,6 +180,13 @@ function relocateSegments(
         beforeStaging.staging.statements,
         beforeStaging.statements[candidate]!.address,
       );
+      if (prefix.length === bestPrefix.length && prefix.length > 0 &&
+        prefix.every((step, index) => segments[index] === step)) {
+        // Several passes of a cycle may share this source path. Defer the
+        // decision until the longest matching path is known.
+        bestOld = -1;
+        continue;
+      }
       if (
         prefix.length > bestPrefix.length &&
         prefix.every((step, index) => segments[index] === step)

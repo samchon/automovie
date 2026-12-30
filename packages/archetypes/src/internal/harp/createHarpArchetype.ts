@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeHarp } from "../../models/music/AutoMovieArchety
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
@@ -51,7 +52,7 @@ export function createHarpArchetype(
   const flank = scaled<Dimension>(0.5, difference(boxWidth, board));
   const cavity = difference<Dimension>(boxThickness, scaled(2, board));
   /** The strings hang in the harp's middle, and the neck stands beside them. */
-  const neckX = scaled<Dimension>(-0.5 - pins.aside, neckWidth);
+  const neckX = scaled<Dimension>(difference<Dimension>(-0.5, pins.aside), neckWidth);
   const low = { y: footHeight, z: depth } as const;
   const high = { y: shoulderHeight } as const;
   /**
@@ -112,12 +113,12 @@ export function createHarpArchetype(
   /** The neck's bends from the pillar to the sound box, over a straight line. */
   const bends = [{ at: 0, rise: 0 }, ...build.neck, { at: 1, rise: 0 }];
   /** The neck's middle a share of the way from the pillar to the sound box. */
-  const course = (at: number): { y: Bind; z: Bind } => ({
+  const course = (at: Bind): { y: Bind; z: Bind } => ({
     y: sum(
-      sum(scaled(1 - at, height), scaled(at, neckEnd)),
+      sum(scaled(difference<Dimension>(1, at), height), scaled(at, neckEnd)),
       scaled(neckRise(bends, at), depth),
     ),
-    z: scaled(1 - at, depth),
+    z: scaled(difference<Dimension>(1, at), depth),
   });
   /** One edge of the neck's outline, half its width off its middle. */
   const edge = (side: 0.5 | -0.5) =>
@@ -125,17 +126,18 @@ export function createHarpArchetype(
       const { y, z } = course(at);
       return {
         x: z,
-        y: sum<Dimension>(y, scaled(side * build.neckHeight, neckWidth)),
+        y: sum<Dimension>(y, scaled(scaled<Dimension>(side, build.neckHeight), neckWidth)),
       };
     });
   /** The middle of a string's pin, `aside` of the neck's own middle. */
+  const rank = (index: number): Bind =>
+    quotient<Dimension>(index, { operator: "max", left: 1, right: difference<Dimension>(pitches.length, 1) });
   const pin = (index: number, aside: Bind = scaled(-1, neckX)): Anchor => {
-    const share = pitches.length === 1 ? 0 : index / (pitches.length - 1);
     return {
       part: null,
       offset: {
         x: sum<Dimension>(neckX, aside),
-        ...course(row.from + (row.to - row.from) * share),
+        ...course(sum(row.from, scaled(difference<Dimension>(row.to, row.from), rank(index)))),
       },
     };
   };
@@ -144,7 +146,7 @@ export function createHarpArchetype(
     turn: `pin${pitch}` as const,
     index,
     diameter: scaled<Dimension>(
-      1 - (1 - build.highest) * (index / Math.max(1, pitches.length - 1)),
+      difference<Dimension>(1, scaled(difference<Dimension>(1, build.highest), rank(index))),
       stringDiameter,
     ),
   }));
@@ -240,9 +242,9 @@ export function createHarpArchetype(
           color: colors.pins,
           shape: {
             type: "strut",
-            radius: scaled<Dimension>(pins.thick / 2, neckWidth),
-            from: pin(string.index, scaled(-0.5 - pins.out, neckWidth)),
-            to: pin(string.index, scaled(0.5 + pins.aside + pins.past, neckWidth)),
+            radius: scaled<Dimension>(scaled<Dimension>(0.5, pins.thick), neckWidth),
+            from: pin(string.index, scaled(difference<Dimension>(-0.5, pins.out), neckWidth)),
+            to: pin(string.index, scaled(sum<Dimension>(sum<Dimension>(0.5, pins.aside), pins.past), neckWidth)),
           },
         },
       ]),
@@ -272,7 +274,7 @@ export function createHarpArchetype(
           ...pin(string.index, 0),
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        radius: scaled<Dimension>(pins.thick / 2, neckWidth),
+        radius: scaled<Dimension>(scaled<Dimension>(0.5, pins.thick), neckWidth),
         carries: [`${string.id}Pin`],
         rides: null,
       }),
@@ -290,7 +292,7 @@ export function createHarpArchetype(
         parts: ["neckBlock", "soundBoard", "boxBack", "boxLeft", "boxRight", "boxTop"],
         depth: scaled(0.5, boxThickness),
       },
-      { parts: ["neck", "neckBlock"], depth: scaled(0.5 - pins.aside, neckWidth) },
+      { parts: ["neck", "neckBlock"], depth: scaled(difference<Dimension>(0.5, pins.aside), neckWidth) },
       {
         parts: ["neck", "pillar"],
         depth: {
@@ -300,7 +302,7 @@ export function createHarpArchetype(
         },
       },
       ...strings.flatMap((string) => [
-        { parts: [`${string.id}Pin`, "neck"], depth: scaled(pins.thick / 2, neckWidth) },
+        { parts: [`${string.id}Pin`, "neck"], depth: scaled(scaled<Dimension>(0.5, pins.thick), neckWidth) },
         { parts: [string.id, `${string.id}Pin`], depth: scaled(0.5, string.diameter) },
         { parts: [string.id, "soundBoard"], depth: scaled(0.5, string.diameter) },
       ]),

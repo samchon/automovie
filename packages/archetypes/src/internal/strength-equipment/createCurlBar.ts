@@ -46,7 +46,7 @@ export function createCurlBar(
     { part: null, offset: { x: scaled(side, third) } },
     {
       part: null,
-      offset: { x: scaled(side * 0.5, quantity<Dimension>("between")) },
+      offset: { x: scaled(scaled<never>(side, 0.5), quantity<Dimension>("between")) },
     },
   ];
   const left = corners(1);

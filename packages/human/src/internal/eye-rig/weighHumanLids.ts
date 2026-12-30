@@ -41,6 +41,21 @@ export function weighHumanLids(
     const surface: IHumanLidRig.ISide["surface"] =
       prepareHumanLidSurface(side, mesh, triangles);
     if (surface !== undefined) side.surface = surface;
+    if (triangles.length > 0) {
+      const own: ReadonlySet<number> = new Set(side.vertices);
+      const support: Set<number> = new Set(side.vertices);
+      for (let t: number = 0; t < triangles.length; t += 3) {
+        const a: number = triangles[t]!;
+        const b: number = triangles[t + 1]!;
+        const c: number = triangles[t + 2]!;
+        if (own.has(a) || own.has(b) || own.has(c)) {
+          support.add(a);
+          support.add(b);
+          support.add(c);
+        }
+      }
+      side.support = support;
+    }
   }
   extendHumanLidShares(rig, mesh, triangles);
   const head: number = palette.indexOf("head");

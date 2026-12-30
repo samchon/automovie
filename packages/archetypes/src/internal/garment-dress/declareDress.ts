@@ -168,6 +168,9 @@ export function declareDress(
     ...(bottom.limits ?? [])
       .filter(({ path }) => !shared(path) && !path.startsWith("allowances"))
       .map((limit) => ({ ...limit, path: skirtPath(limit.path) })),
+    ...(top.limits?.some(({ path }) => path === "allowance.hem") ? [] : [{
+      path: "allowance.hem", value: allowance.hem, minimum: 0, reason: "the skirt hem lies outside the stitch line",
+    }]),
     ...sectionLimits("skirt.hip", skirt.hip),
     ...(skirt.gather === undefined
       ? []
@@ -187,7 +190,10 @@ export function declareDress(
     fabric,
     spacing,
     parts: [
-      { sites: [wearSite(bodice.torso + skirt.length)] },
+      {
+        figures: [{ id: "dressLength", value: { type: "sum", values: [bodice.torso, skirt.length] } }],
+        sites: [wearSite({ at: 0, plus: { dressLength: 1 } })],
+      },
       { ...top, limits: [] },
       { ...bottom, limits: [] },
       ...joins,

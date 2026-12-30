@@ -1,9 +1,11 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type { IAutoMovieModelDraw, IAutoMoviePartUse } from "@automovie/interface";
 
 /** The ranges and limits that each draw of a part states, by the uses that lead to the draw. */
 export function listStatedLimits(
   use: Pick<IAutoMoviePartUse, "part" | "draw">,
   at: string = "thing",
+  expand = AutoMovieGeometryModel.createPartGroupReader(),
 ): Readonly<Record<string, unknown>> {
   const out: Record<string, unknown> = {};
   const { draw, part } = use;
@@ -20,8 +22,9 @@ export function listStatedLimits(
     };
     if (Object.keys(stated).length) out[at] = stated;
   }
+  // readPartProducts already records the compiler's findings, including rejected groups.
   if (part.type === "assembly")
-    for (const [key, child] of Object.entries(part.uses))
-      Object.assign(out, listStatedLimits(child, `${at}/${key}`));
+    for (const [key, child] of Object.entries(expand(part).uses))
+      Object.assign(out, listStatedLimits(child, `${at}/${key}`, expand));
   return out;
 }

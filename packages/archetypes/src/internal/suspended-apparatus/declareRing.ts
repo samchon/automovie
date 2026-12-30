@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
 import { quantity } from "../authored-measures/quantity";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
@@ -25,6 +26,8 @@ export function declareRing(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeRing.Dimension>,
   params: Pick<AutoMovieArchetypeRing.IParams, "id" | "location" | "give" | "colors">,
   levels: readonly number[],
+  highest: IAutoMovieModelDeclaration.IArithmetic<never>,
+  grips: readonly IAutoMovieModelDeclaration.IArithmetic<never>[],
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRing.Affordance,
   AutoMovieArchetypeRing.Dimension
@@ -92,7 +95,6 @@ export function declareRing(
       lean: -1,
     },
   ] as const;
-  const highest: number = Math.max(...levels);
   // A level rope has its own X upward, so a turn about it takes the middle sideways.
   const gives = params.give === undefined
     ? []
@@ -145,7 +147,7 @@ export function declareRing(
           level: number,
           index: number,
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeRing.Dimension>[] => {
-          const height = scaled(level / highest, topRope);
+          const height = scaled(quotient<AutoMovieArchetypeRing.Dimension>(level, highest), topRope);
           return [
             ...sides.map((side) => ({
               id: `${side.name}Rope${index + 1}`,
@@ -202,17 +204,18 @@ export function declareRing(
           facing: { out: { x: 0, y: 1, z: 0 } },
         },
       })),
-      ...sides.map((side) => ({
+      ...levels.flatMap((_, index) => sides.map((side) => ({
         id: `${side.name}Rope` as const,
+        enabled: grips[index]!,
         symmetry: "round" as const,
         at: {
-          part: `${side.name}Rope${levels.indexOf(highest) + 1}`,
+          part: `${side.name}Rope${index + 1}`,
           axes: "model" as const,
           facing: { out: side.out, along: side.along },
         },
         aperture: rope,
         length: size,
-      })),
+      }))),
       {
         id: "canvas",
         at: { part: "platform", align: { y: "max" } },

@@ -48,7 +48,11 @@ export function readPartLaw(
   // A sum keeps its bounds beside its one way, so a pose reads the bounds alone.
   const { oneWay: _, range, terms, ...plain } = coupling;
   const [first, ...others] = terms;
-  if (!first?.factor) return null;
+  if (
+    !first?.factor ||
+    (first.count && !(Number.isSafeInteger(first.factor) && first.factor > 0))
+  )
+    return null;
   const law: IJointLaw | null = others.length > 0
     ? readJointLaw(
         {

@@ -1,8 +1,11 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { AutoMovieArchetypeSeesaw } from "../../models/architecture/structure/AutoMovieArchetypeSeesaw";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { SEESAW_FIT } from "../mounted-fixtures/SEESAW_FIT";
+import { SEESAW_REFERENCE as REF } from "../mounted-fixtures/SEESAW_REFERENCE";
 import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
 import { SEESAW_UNITS } from "../mounted-fixtures/SEESAW_UNITS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -12,27 +15,10 @@ import { facing } from "../part-templates/mechanism/facing";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressOf } from "../sport-parts/dressOf";
 import type { IDeclareSeesawPartParams } from "./IDeclareSeesawPartParams";
+import { contactSite } from "./contactSite";
 import { gripSite } from "./gripSite";
 
 type Dimension = AutoMovieArchetypeSeesaw.Dimension;
-
-const REF = {
-  pivot: 0.55,
-  length: 3,
-  mass: 68,
-  beamMass: 32,
-  beamWidth: 0.12,
-  beamDepth: 0.08,
-  postWidth: 0.2,
-  seatWidth: 0.3,
-  seatDepth: 0.3,
-  seatThickness: 0.04,
-  handleRise: 0.45,
-  handleInset: 0.15,
-  handleDiameter: 0.03,
-  gripOffset: 0.12,
-  gripLength: 0.1,
-} as const;
 
 const ENDS = [
   {
@@ -82,38 +68,16 @@ export function declareSeesawPart(
         beamMass: "Rocking beam mass.",
       }),
       constraints: [
+        ...SEESAW_FIT,
         {
-          terms: { pivot: 1, beamDepth: -0.5 },
+          terms: { handleInset: 1, handleDiameter: -0.5 },
           minimum: 0,
-          open: "minimum",
-          reason: "The beam rocks above the ground.",
+          reason: "Each handle post clears the inboard edge of its seat.",
         },
         {
-          terms: { length: 1, postWidth: -1 },
+          terms: { beamWidth: 1, handleDiameter: -1 },
           minimum: 0,
-          open: "minimum",
-          reason: "The beam reaches beyond its post.",
-        },
-        {
-          terms: {
-            length: 1,
-            seatDepth: -2,
-            handleInset: -2,
-            handleDiameter: -1,
-          },
-          minimum: 0,
-          open: "minimum",
-          reason: "The two handles stand on their own sides of the pivot.",
-        },
-        {
-          terms: { gripOffset: 1, gripLength: -0.5, handleDiameter: -0.5 },
-          minimum: 0,
-          reason: "Each hand holds the bar on its own side of the post.",
-        },
-        {
-          terms: { mass: 1, beamMass: -1 },
-          minimum: 0,
-          reason: "The beam is a part of the seesaw's mass.",
+          reason: "Each handle post stands across its full diameter on the beam.",
         },
       ],
     },
@@ -161,7 +125,6 @@ export function declareSeesawPart(
       const radius = M.times(0.5, handleDiameter);
       const halfSpan = M.plus(gripOffset, M.times(0.5, gripLength));
       const inboard = M.plus(seatDepth, handleInset);
-      const maxRock = M.arcsine(M.least(1, M.over(postH, halfLen)));
       const postMass = M.less(mass, beamMass);
 
       const beamSolids: Record<string, IStandingBodies.Solid> = {
@@ -216,21 +179,11 @@ export function declareSeesawPart(
         };
 
         // Sitting surface with front edge at the inboard edge of the seat.
-        beamSites[seat] = {
-          at: [0, seatTopY, seatFrontZ],
-          turn: end > 0 ? facing("+y", "-x") : facing("+y", "+x"),
-          surface: {
-            type: "rectangle",
-            width: seatWidth,
-            depth: seatDepth,
-            frame: {
-              position: { x: 0, y: 0, z: M.times(-0.5, seatDepth) },
-              rotation: { x: 0, y: 0, z: 0, w: 1 },
-            },
-          },
-          width: seatWidth,
-          depth: seatDepth,
-        };
+        beamSites[seat] = contactSite(
+          { type: "seat", width: seatWidth, depth: seatDepth },
+          [0, seatTopY, seatFrontZ],
+          end > 0 ? facing("+y", "-x") : facing("+y", "+x"),
+        );
         beamSites[left] = gripSite(
           gripLength,
           radius,
@@ -247,6 +200,7 @@ export function declareSeesawPart(
 
       return declareStandingBodies({
         base: "post",
+        rig: { symmetries: sidesAlike([["frontLeftGrip", "frontRightGrip"], ["rearLeftGrip", "rearRightGrip"]]) },
         totalKg: mass,
         bodies: {
           post: {
@@ -278,7 +232,11 @@ export function declareSeesawPart(
             child: "beam",
             at: [0, pivot, 0],
             turn: facing("+x", "+z"),
-            range: [M.times(-1, maxRock), maxRock],
+            range: [-90, 90],
+            stops: ENDS.map(({ end }) => ({
+              point: [0, postH, M.times(end, halfLen)],
+              plane: { at: [0, 0, 0] },
+            })),
           },
         },
       });

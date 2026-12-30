@@ -19,6 +19,7 @@ import type { IPaddleBladeBuild } from "./IPaddleBladeBuild";
 import { KAYAK_PADDLE_BANDS } from "./KAYAK_PADDLE_BANDS";
 import { KAYAK_PADDLE_BUILD } from "./KAYAK_PADDLE_BUILD";
 import { KAYAK_PADDLE_COLORS } from "./KAYAK_PADDLE_COLORS";
+import { KAYAK_PADDLE_PAIRS } from "./KAYAK_PADDLE_PAIRS";
 import { KAYAK_PADDLE_REFERENCE } from "./KAYAK_PADDLE_REFERENCE";
 import { KAYAK_PADDLE_UNITS } from "./KAYAK_PADDLE_UNITS";
 import { declarePaddleBlade } from "./declarePaddleBlade";
@@ -52,7 +53,7 @@ export function createKayakPaddleArchetype(
           reason: "Each hand holds its own half of the shaft beside the ferrule.",
         },
         {
-          terms: { bladeWidth: blade.round.half, shaftDiameter: -blade.root },
+          terms: { bladeWidth: blade.round.half, shaftDiameter: scaled<never>(-1, blade.root) },
           minimum: 0,
           reason: "The blade is wider than the shaft it grows out of.",
         },
@@ -112,7 +113,7 @@ export function createKayakPaddleArchetype(
         id: "ferrule",
         shape: {
           type: "strut",
-          radius: scaled(ferrule / 2, diameter),
+          radius: scaled(scaled<never>(0.5, ferrule), diameter),
           from: at(scaled(-0.5, own("ferruleLength"))),
           to: at(scaled(0.5, own("ferruleLength"))),
         },
@@ -126,6 +127,8 @@ export function createKayakPaddleArchetype(
         depth: scaled(0.5, diameter),
       },
     ],
+    // Only the right blade can feather, so the two halves have different carriers.
+    rig: { restPairs: [...KAYAK_PADDLE_PAIRS] },
     joints: [
       {
         // The right half's turn about the shaft, which feathers its blade.
@@ -151,7 +154,7 @@ export function createKayakPaddleArchetype(
             part: `${side}-shaft`,
             align: { y: "min" },
             axes: "model",
-            offset: { x: scaled(0.5 * sign, sum(shoulder, sleeve)) },
+            offset: { x: scaled(scaled<never>(0.5, sign), sum(shoulder, sleeve)) },
             facing: {
               out: { x: 0, y: 1, z: 0 },
               along: { x: -sign, y: 0, z: 0 },
@@ -167,7 +170,7 @@ export function createKayakPaddleArchetype(
             part: `${side}-shaft`,
             align: { y: "min" },
             axes: "model",
-            offset: { x: scaled(0.5 * sign, own("gripSpacing")) },
+            offset: { x: scaled(scaled<never>(0.5, sign), own("gripSpacing")) },
             facing: {
               out: { x: 0, y: 1, z: 0 },
               along: { x: -sign, y: 0, z: 0 },
@@ -182,13 +185,13 @@ export function createKayakPaddleArchetype(
             part: `${side}-shaft`,
             align: { y: "min" },
             axes: "model",
-            offset: { x: scaled(0.5 * sign, length) },
+            offset: { x: scaled(scaled<never>(0.5, sign), length) },
             facing: {
               out: { x: sign, y: 0, z: 0 },
               along: { x: 0, y: 0, z: 1 },
             },
           },
-          width: scaled(2 * blade.tip.half, own("bladeWidth")),
+          width: scaled(scaled<never>(2, blade.tip.half), own("bladeWidth")),
           depth: own("bladeThickness"),
         },
       ],
@@ -202,7 +205,7 @@ export function createKayakPaddleArchetype(
       ...blades.flatMap((one) => drawPaddleBlade(one)),
       {
         part: "ferrule",
-        form: turnedBar(own("ferruleLength"), scaled(ferrule / 2, diameter)),
+        form: turnedBar(own("ferruleLength"), scaled(scaled<never>(0.5, ferrule), diameter)),
       },
     ],
   });

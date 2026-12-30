@@ -2,7 +2,6 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeTableware } from "../../models/props/household/AutoMovieArchetypeTableware";
-import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -10,13 +9,14 @@ import { turnedWall } from "../detail-forms/turnedWall";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
-import { composedTurn } from "../object-parts/composedTurn";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { painted } from "../object-parts/painted";
 import { product } from "../object-parts/product";
 import { taperedDrawing } from "../object-parts/taperedDrawing";
-import { tilted } from "../object-parts/tilted";
+import { catalogueAssembly } from "../part-templates/mechanism/catalogueAssembly";
+import { passedOn } from "../part-templates/mechanism/passedOn";
+import { turnedFrame } from "../part-templates/turnedFrame";
 
 type Measure = IObjectPart.Measure;
 type Sizes = Readonly<Record<Exclude<AutoMovieArchetypeTableware.Dimension, "mass">, Measure>>;
@@ -31,10 +31,20 @@ export function declareTablewarePart(
   reference: typeof AutoMovieArchetypeTableware.REFERENCE,
 ): IAutoMoviePartAssembly {
   const kind: AutoMovieArchetypeTableware.Kind = params.kind ?? "plate";
-  const matter: IObjectPart.Matter = params.matter ?? "ceramic";
+  if (kind === "saucer") return dishOf(params, kind, reference[kind]);
   const rows: Readonly<Record<string, AutoMovieArchetypeTableware.Figures>> = models[kind] ?? {};
+  return catalogueAssembly(kind, params.model ?? MODELS[kind], rows, (name) =>
+    dishOf(params, kind, { ...reference[kind], ...rows[name] }));
+}
+
+function dishOf(
+  params: AutoMovieArchetypeTableware.IPartParams,
+  kind: AutoMovieArchetypeTableware.Kind,
+  figures: AutoMovieArchetypeTableware.Figures,
+): IAutoMoviePartAssembly {
+  const matter: IObjectPart.Matter = params.matter ?? "ceramic";
   const { size, kg } = ownSizes(
-    { ...reference[kind], ...rows[params.model ?? MODELS[kind]] } as Readonly<
+    figures as Readonly<
       Record<AutoMovieArchetypeTableware.Dimension, number>
     >,
     params,
@@ -56,7 +66,7 @@ export function declareTablewarePart(
       rim,
       0,
     ],
-    turn: side > 0 ? OBJECT_TURNS.X_TO_POS_Z : X_TO_NEG_Z,
+    ...turnedFrame("y", scaled<string>(-90, side)),
     surface: {
       type: "span",
       length: scaled<string>(SHARES.held, form.reach),
@@ -64,7 +74,7 @@ export function declareTablewarePart(
     },
     matter,
   });
-  return declareObjectPart({
+  const dish = declareObjectPart({
     kg,
     pieces: painted(form.pieces, params.color),
     sites: {
@@ -74,6 +84,7 @@ export function declareTablewarePart(
       rightEdge: edge(-1),
     },
   });
+  return form.sizing ? passedOn(dish, form.sizing) : dish;
 }
 
 /** The recorded piece of each kind that its author does not choose. */
@@ -83,11 +94,9 @@ const MODELS: Readonly<Record<AutoMovieArchetypeTableware.Kind, string>> = {
   saucer: "",
 };
 
-/** The edge of the right side, seen from outside like that of the left one. */
-const X_TO_NEG_Z: IObjectPart.Turn = [0, Math.SQRT1_2, 0, Math.SQRT1_2];
-
 /** The pieces of a flat dish, its floor and foot as surfaces and half of its rim along `X`. */
 interface IForm {
+  readonly sizing?: IObjectPart.IPiece["sizing"];
   readonly pieces: Record<string, IObjectPart.IPiece>;
   readonly floor: IObjectPart.ISite["surface"];
   readonly foot: IObjectPart.ISite["surface"];
@@ -139,7 +148,7 @@ function rectangularOf(sizes: Sizes, matter: IObjectPart.Matter): IForm {
   const outX: Measure = scaled<string>(0.5, difference<string>(length, footLength));
   const outZ: Measure = scaled<string>(0.5, difference<string>(width, footWidth));
   const twice: Measure = scaled<string>(2, corner);
-  const cut: Measure = scaled<string>(Math.SQRT2, corner);
+  const cut: Measure = { dimension: "cutLength" };
   const inner: Measure = scaled<string>(0.5, corner);
   const pieces: Record<string, IObjectPart.IPiece> = {
     floor: {
@@ -150,30 +159,65 @@ function rectangularOf(sizes: Sizes, matter: IObjectPart.Matter): IForm {
       drawing: cutPlate(footLength, thickness, footWidth, corner),
     },
   };
-  for (const [index, side] of ["front", "left", "back", "right"].entries()) {
-    const along: boolean = index % 2 === 0;
+  for (const [side, bearing, cornerBearing, xSign, zSign] of [
+    ["front", 0, 45, 1, 1],
+    ["left", 90, 135, 1, -1],
+    ["back", 180, 225, -1, -1],
+    ["right", 270, 315, -1, 1],
+  ] as const) {
+    const along = side === "front" || side === "back";
     pieces[side] = leaningWall({
-      bearing: 90 * index,
-      rim: along ? [0, z] : [x, 0],
+      bearing,
+      rim: along ? [0, scaled<string>(zSign, z)] : [scaled<string>(xSign, x), 0],
       top: difference<string>(along ? length : width, twice),
       foot: difference<string>(along ? footLength : footWidth, twice),
-      run: along ? outZ : outX,
+      axis: along ? "front" : "side",
       height,
       thickness,
       matter,
     });
     pieces[`${side}Corner`] = leaningWall({
-      bearing: 90 * index + 45,
-      rim: [difference<string>(x, inner), difference<string>(z, inner)],
+      bearing: cornerBearing,
+      rim: [scaled<string>(xSign, difference<string>(x, inner)), scaled<string>(zSign, difference<string>(z, inner))],
       top: cut,
       foot: cut,
-      run: scaled<string>(Math.SQRT1_2, sum<string>(outX, outZ)),
+      axis: "corner",
       height,
       thickness,
       matter,
     });
   }
+  const sizing: NonNullable<IForm["sizing"]> = {
+    bindings: {
+      sideRun: outX,
+      frontRun: outZ,
+      bothRuns: sum<string>(outX, outZ),
+      boardHeight: height,
+      boardThickness: thickness,
+      cutInset: corner,
+      diagonal: 45,
+    },
+    draw: {
+      family: "platter",
+      units: {
+        boardHeight: "m", boardThickness: "m", bothRuns: "m",
+        cutInset: "m", cutLength: "m", diagonal: "degrees",
+        sideRun: "m", frontRun: "m", cornerRun: "m",
+        sideLean: "degrees", frontLean: "degrees", cornerLean: "degrees",
+        sideDrop: "m", frontDrop: "m", cornerDrop: "m",
+        sideDiagonal: "m", frontDiagonal: "m", cornerDiagonal: "m",
+      },
+      laws: {
+        cutLength: { type: "distance", offsets: ["cutInset", "cutInset"] },
+        cornerRun: { type: "projection", length: "bothRuns", angle: "diagonal", axis: "along" },
+        ...wallLaws("side"),
+        ...wallLaws("front"),
+        ...wallLaws("corner"),
+      },
+    },
+  };
   return {
+    sizing,
     reach: x,
     floor: {
       type: "rectangle",
@@ -183,6 +227,19 @@ function rectangularOf(sizes: Sizes, matter: IObjectPart.Matter): IForm {
     foot: { type: "rectangle", width: footLength, depth: footWidth },
     pieces,
   };
+}
+
+type Axis = "side" | "front" | "corner";
+
+/** Drop from the inner to the outer upper edge of a board with this flare. */
+function wallLaws(axis: Axis) {
+  return {
+    [`${axis}Lean`]: { type: "inclination", rise: `${axis}Run`, run: "boardHeight" },
+    [`${axis}Drop`]: {
+      type: "projection", length: "boardThickness", angle: `${axis}Lean`, axis: "across",
+    },
+    [`${axis}Diagonal`]: { type: "distance", offsets: [`${axis}Run`, "boardHeight"] },
+  } as const;
 }
 
 /** A board that leans out over its foot, its outer upper edge on the rim. */
@@ -195,44 +252,28 @@ function leaningWall(wall: {
   readonly top: Measure;
   readonly foot: Measure;
 
-  /** How far it leans out over its height. */
-  readonly run: Measure;
+  /** Which pair of walls gives its flare. */
+  readonly axis: Axis;
   readonly height: Measure;
   readonly thickness: Measure;
   readonly matter: IObjectPart.Matter;
 }): IObjectPart.IPiece {
-  const { bearing, rim, top, foot, run, height, thickness, matter } = wall;
-  const norm: number = ((bearing % 360) + 360) % 360;
-  const signX: number = norm % 180 === 0 ? 0 : norm < 180 ? 1 : -1;
-  const signZ: number = (norm + 90) % 180 === 0 ? 0 : norm < 90 || norm > 270 ? 1 : -1;
-  const signs: readonly [number, number] = [signX, signZ];
-  const outward: readonly [Measure, Measure] = [
-    signX === 0 ? 0 : MEASURE.sine(norm),
-    signZ === 0 ? 0 : MEASURE.cosine(norm),
-  ];
-  const lean: Measure = { function: "atan", of: { operator: "/", left: run, right: height } };
-  const sine: Measure = { function: "sin", of: lean };
-  const cosine: Measure = { function: "cos", of: lean };
-  // Its inner upper edge ends at the height of the rim, its outer lower one on the table.
-  const rise: Measure = difference<string>(height, product<string>(thickness, sine));
-  const slant: Measure = { operator: "/", left: rise, right: cosine };
-  const back: Measure = scaled<string>(
-    0.5,
-    sum<string>(product<string>(slant, sine), product<string>(thickness, cosine)),
+  const { bearing, rim, top, foot, axis, height, thickness, matter } = wall;
+  const lean: Measure = { dimension: `${axis}Lean` };
+  const drop: Measure = { dimension: `${axis}Drop` };
+  // The outer edge of the board spans only the rise below the rim's upper inner edge.
+  const rise: Measure = difference<string>(height, drop);
+  const slant: Measure = product<string>(
+    { dimension: `${axis}Diagonal` },
+    { operator: "/", left: rise, right: { dimension: "boardHeight" } },
   );
-  const place = (axis: 0 | 1): Measure =>
-    signs[axis] === 0
-      ? 0
-      : difference<string>(
-          scaled<string>(signs[axis], rim[axis]),
-          MEASURE.times(outward[axis], back),
-        );
   const mean: Measure = scaled<string>(0.5, sum<string>(top, foot));
   return {
     ...boxPiece([mean, slant, thickness], {
       matter,
-      at: [place(0), scaled<string>(0.5, height), place(1)],
-      turn: composedTurn(tilted("y", bearing), tilted("x", lean)),
+      at: [rim[0], rise, rim[1]],
+      mount: [0, scaled<string>(0.5, slant), scaled<string>(0.5, thickness)],
+      turns: [{ axis: "y", degrees: bearing }, { axis: "x", degrees: lean }],
     }),
     drawing: taperedDrawing([
       { y: scaled<string>(-0.5, slant), width: foot, depth: thickness },

@@ -23,7 +23,8 @@ export function isEdgeApartFromEdge(
   tolerance: number = 1e-6,
   boxes: number = 256,
 ): boolean {
-  if (boxes > 0 && isSeparatedAlongDirection(begin, end, false, separation))
+  if (boxes < 1) return false;
+  if (isSeparatedAlongDirection(begin, end, false, separation))
     return true;
   return proveApart(
     [...begin, ...end],

@@ -454,7 +454,7 @@ export function prepareGroundMembership(
     for (let c: number = 0; c < 4; ++c) {
       const cx: number = corners[c]!.x;
       const cz: number = corners[c]!.y;
-      const h: number = g.originHeight + g.slopeX * cx + g.slopeZ * cz;
+      const h: number = g.rule.height(cx, cz);
       const err: number =
         16 * Number.EPSILON * (Math.abs(g.originHeight) + Math.abs(g.slopeX * cx) + Math.abs(g.slopeZ * cz) + 1);
       if (h - err < minH) minH = h - err;

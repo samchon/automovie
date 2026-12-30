@@ -12,6 +12,8 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
+import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { tallyPartColors } from "../../../internal/test/archetypes/tallyPartColors";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeBowlingPin as BowlingPin } from "./AutoMovieArchetypeBowlingPin";
@@ -107,6 +109,47 @@ test("stands a relay baton on its open back end", () => {
     }
     near(baton.weigh().mass, 0.05, "mass");
     assertTriple(baton.weigh().centre, [0, 0.15, 0], "centre", 1e-6);
+  });
+});
+
+test("turns a plastic tee with the measured lip, seat, flare and point", () => {
+  const sizes = {
+    height: 0.025, buried: 0.03, stem: 0.002, head: 0.006, seat: 0.003,
+    lip: 0.001, lipWidth: 0.0015, flare: 0.007, point: 0.0005,
+    densityKgPerM3: 900, material: "plastic", color: "#316a78",
+  };
+  const tee = GolfTee.part(sizes);
+  const bound = A.use(GolfTee.part({
+    ...sizes, stem: { dimension: "stem" }, flare: { dimension: "flare" },
+  }), {
+    draw: { family: "profile", units: { stem: "m", flare: "m" }, fixed: { stem: 0.002, flare: 0.007 } },
+  });
+  const fixture = openPartFixture({ tee, bound, dense: GolfTee.part({ ...sizes, densityKgPerM3: 1800 }) });
+  try {
+    const solids = requireArchetypeFixture(fixture.compiler.model.product(
+      { type: "reference", target: "part-model", id: "tee" }, { type: "solids" },
+    ));
+    assert.deepEqual(new Set(Object.values(solids).flatMap((pieces) =>
+      pieces.map(({ material }) => material))), new Set(["plastic"]));
+    assert.equal(tallyPartColors(fixture, "tee")["#316a78"], 3);
+    near(fixture.weigh("dense").mass, 2 * fixture.weigh("tee").mass, "density", 1e-9);
+    near(fixture.weigh("bound").mass, fixture.weigh("tee").mass, "drawn flare volume", 1e-9);
+    assertTriple(fixture.port("bound", "seat").at, [0, 0.025, 0], "drawn cup bottom");
+    assertTriple(fixture.port("tee", "seat").at, [0, 0.025, 0], "cup bottom");
+  } finally {
+    fixture.close();
+  }
+  readPartPieces(tee, (_, points) => {
+    const ring = (piece: string, level: number, radius: number): void =>
+      assert.ok(points(piece).some(([x, y, z]) =>
+        Math.abs(y - level) <= 1e-7 && Math.abs(Math.hypot(x, z) - radius) <= 1e-7,
+      ), `${piece} radius ${radius} at ${level}`);
+    ring("spike", -0.03, 0.0005);
+    ring("tee", 0.018, 0.002);
+    ring("lip", 0.025, 0.003);
+    ring("lip", 0.025, 0.0055);
+    ring("lip", 0.026, 0.0045);
+    ring("lip", 0.026, 0.006);
   });
 });
 

@@ -27,6 +27,8 @@ import { located } from "../../internal/statement/located";
 import { measured } from "../../internal/statement/measured";
 import { placed } from "../../internal/statement/placed";
 import { posed } from "../../internal/statement/posed";
+import { sharedFrame } from "../../internal/statement/sharedFrame";
+import { sharedMoment } from "../../internal/statement/sharedMoment";
 import { shifted } from "../../internal/statement/shifted";
 import { stated } from "../../internal/statement/stated";
 import { touching } from "../../internal/statement/touching";
@@ -114,17 +116,21 @@ export namespace AutoMovieMotionStrike {
    * @returns The act with the moments `begin`, `turn`, `contact` and `end`.
    */
   export function swing(props: ISwing): IAutoMovieStagingGroup {
-    return act(props, (given) => ({
-      moments: times("contact", given),
-      lasting: [
-        ...standing(given),
-        ...given.grips.map((
-          grip: IAutoMovieMotionJoin,
-          index: number,
-        ): StatementDraft => joined(`grip${index}`, during(at("begin"), given.holds), grip.a, grip.b, grip)),
-      ],
-      way: blow(given),
-    }));
+    return act(props, (given) => {
+      const release = given.holds === null || given.grips.length === 1
+        ? given.holds : sharedMoment("@Strike/holds", given.holds);
+      return {
+        moments: times("contact", given),
+        lasting: [
+          ...standing(given),
+          ...given.grips.map((
+            grip: IAutoMovieMotionJoin,
+            index: number,
+          ): StatementDraft => joined(`grip${index}`, during(at("begin"), release), grip.a, grip.b, grip)),
+        ],
+        way: blow(given),
+      };
+    });
   }
 
   /** The release after movements of single joints. */
@@ -199,7 +205,11 @@ export namespace AutoMovieMotionStrike {
    */
   export function launch(props: ILaunch): IAutoMovieStagingGroup {
     return act(props, (given) => {
-      const { thrown, grips, windup, leaves } = given;
+      const { grips, windup, leaves } = given;
+      const thrown = windup.release === undefined
+        ? given.thrown : sharedFrame("@Strike/thrown", given.thrown);
+      const release = windup.type === "joints"
+        ? windup.release : sharedFrame("@Strike/release", windup.release);
       // Behind a turning place the way to the release goes on from there.
       const approach: IAutoMovieStagingApproach = windup.type === "joints" ? { from: at("begin") } : {};
       return {
@@ -212,8 +222,8 @@ export namespace AutoMovieMotionStrike {
           ): StatementDraft => joined(`grip${index}`, during(at("begin"), at("release")), grip.a, grip.b, grip)),
           ...(windup.type === "joints"
             ? wound(windup.joints, "release")
-            : [{ ...placed("back", at("turn"), thrown, shifted(held(windup.release, at("release")), windup.turn)), approach: { from: at("begin") } }]),
-          ...(windup.release === undefined ? [] : [{ ...placed("leaves", at("release"), thrown, windup.release), approach }]),
+            : [{ ...placed("back", at("turn"), thrown, shifted(held(release!, at("release")), windup.turn)), approach: { from: at("begin") } }]),
+          ...(release === undefined ? [] : [{ ...placed("leaves", at("release"), thrown, release), approach }]),
           leaves.type === "speed" ? { ...leaving(thrown, at("release"), leaves), approach } : reached("arrival", thrown, leaves),
           ...posed(at("release"), given, "", at("begin")),
         ],
@@ -380,23 +390,26 @@ export namespace AutoMovieMotionStrike {
   }
 
   function blow(
-    { end, target, hold, speed, windup, approach, ...stance }: Omit<IStrike, "id" | "location">,
+    { end: tip, target: mark, hold, speed, windup, approach, ...stance }: Omit<IStrike, "id" | "location">,
   ): readonly StatementDraft[] {
+    const repeated: boolean = windup.type === "place" || speed !== null;
+    const end = repeated ? sharedFrame("@Strike/end", tip) : tip;
+    const target = repeated ? sharedFrame("@Strike/target", mark) : mark;
+    const contact = at("contact");
     return [
       ...(windup.type === "joints"
         ? wound(windup.joints, "contact")
-        : [{ ...placed("back", at("turn"), end, shifted(held(target, at("contact")), windup.turn)), approach: { from: at("begin") } }]),
-      stated({
-        type: "goal" as const, id: "arrives", when: { type: "moment" as const, at: at("contact") },
+        : [{ ...placed("back", at("turn"), end, shifted(held(target, contact), windup.turn)), approach: { from: at("begin") } }]),
+      {
+        ...placed("arrives", contact, end, target, hold),
         approach: { from: at(windup.type === "joints" ? "begin" : "turn"), ...approach },
-        aim: { type: "frame" as const, in: target, frame: end, hold: { ...OPEN_TURNS, ...hold } },
-      }),
+      },
       ...(speed === null ? [] : [measured(
         // `along` may have any length, so the rate is read along +Z of the target turned that way.
-        "speed", at("contact"), { type: "rate", of: { type: "distance", from: shifted(target, undefined, { ...LEVEL, align: { ahead: speed.along, ...(speed.reflect === undefined ? {} : { reflect: speed.reflect }) } }), to: end, along: AHEAD } },
+        "speed", contact, { type: "rate", of: { type: "distance", from: shifted(target, undefined, { ...LEVEL, align: { ahead: speed.along, ...(speed.reflect === undefined ? {} : { reflect: speed.reflect }) } }), to: end, along: AHEAD } },
         { least: speed.value, most: speed.value }, speed.tolerance,
       )]),
-      ...posed(at("contact"), stance, "", at("begin")),
+      ...posed(contact, stance, "", at("begin")),
     ];
   }
 

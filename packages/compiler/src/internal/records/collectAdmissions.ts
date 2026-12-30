@@ -5,100 +5,95 @@ import type {
 
 import type { IRecord } from "./IRecord";
 import type { IForest } from "./inputs/IForest";
+import type { IRoot } from "./inputs/IRoot";
+import { overlayForest } from "./inputs/overlayForest";
 import { rootKey } from "./inputs/rootKey";
 
+type Finding = IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>;
+
 /**
- * Collect admission findings attached to roots of `forest` that were read
- * directly or transitively through `records` without being shadowed by an
- * inline overlay.
+ * Capture findings in read order, before a planned last use can release its
+ * record and edges. A shared dependency is visited once per overlay scope.
  */
-export function collectAdmissions(
-  forest: IForest,
-  directRoots: ReadonlySet<string>,
-  records: ReadonlySet<IRecord>,
-): IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] {
-  const tainted: Set<string> = new Set();
-  const innerTold: Map<string, readonly IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[]> = new Map();
-  for (const key of directRoots)
-    if (forest.admissions.has(key)) tainted.add(key);
-  if (records.size > 0) {
-    const emptyHidden: ReadonlySet<string> = new Set();
-    const seen: Map<ReadonlySet<string>, Set<IRecord>> = new Map();
-    let scopes: Map<string, ReadonlySet<string>> | undefined;
-    const visit = (record: IRecord, hidden: ReadonlySet<string>): void => {
-      let walked: Set<IRecord> | undefined = seen.get(hidden);
-      if (walked === undefined) {
-        walked = new Set();
-        seen.set(hidden, walked);
-      }
-      if (walked.has(record)) return;
-      walked.add(record);
-      for (let i: number = 0; i < record.edges.length; ++i) {
-        const edge = record.edges[i]!;
-        if (edge.type === "record") {
-          let nextHidden: ReadonlySet<string> = hidden;
-          if (edge.inner.length > 0) {
-            const added: string[] = [];
-            for (let j: number = 0; j < edge.inner.length; ++j) {
-              const key: string = edge.inner[j]!.key;
-              if (!hidden.has(key)) added.push(key);
-            }
-            if (added.length > 0) {
-              scopes ??= new Map();
-              const combined: readonly string[] =
-                hidden.size === 0 && added.length === 1
-                  ? added
-                  : [...new Set([...hidden, ...added])].sort((a, b) =>
-                      a === b ? 0 : a < b ? -1 : 1,
-                    );
-              const scopeKey: string = JSON.stringify(combined);
-              let scope: ReadonlySet<string> | undefined = scopes.get(scopeKey);
-              if (scope === undefined) {
-                scope = new Set(combined);
-                scopes.set(scopeKey, scope);
-              }
-              nextHidden = scope;
-            }
-          }
-          visit(edge.record, nextHidden);
-          continue;
-        }
-        if (edge.root !== undefined) {
-          const shadow = edge.inner.find((one) => one.key === edge.root);
-          if (shadow !== undefined) {
-            if (shadow.told !== undefined && shadow.told.length > 0 && !innerTold.has(shadow.key))
-              innerTold.set(shadow.key, shadow.told);
-          } else if (!hidden.has(edge.root) && forest.admissions.has(edge.root)) {
-            tainted.add(edge.root);
-          }
-        } else if (edge.mode === "index") {
-          const group = forest.collections.get(edge.collection);
-          if (group !== undefined) {
-            for (const member of group.members.values()) {
-              const key: string = rootKey(
-                forest.kinds,
-                member.scope[0] ?? member,
-              );
-              const shadow = edge.inner.find((one) => one.key === key);
-              if (shadow !== undefined) {
-                if (shadow.told !== undefined && shadow.told.length > 0 && !innerTold.has(shadow.key))
-                  innerTold.set(shadow.key, shadow.told);
-              } else if (!hidden.has(key) && forest.admissions.has(key)) {
-                tainted.add(key);
-              }
-            }
-          }
-        }
-      }
-    };
-    for (const record of records) visit(record, emptyHidden);
+export function collectAdmissions(forest: IForest): {
+  readonly findings: Finding[];
+  readonly root: (key: string) => boolean;
+  /** True even on a second read of a refusal already reported to an outer request. */
+  readonly record: (record: IRecord) => boolean;
+} {
+  const findings: Finding[] = [];
+  const reported = new Set<readonly Finding[]>();
+  const seen = new WeakMap<IForest, WeakMap<IRecord, boolean>>();
+  const scopes = new WeakMap<IForest, WeakMap<IRoot, IForest>>();
+  function add(scope: IForest, key: string): boolean {
+    const own = scope.admissions.get(key);
+    if (own?.length && !reported.has(own)) {
+      reported.add(own);
+      findings.push(...structuredClone(own));
+    }
+    return !!own?.length;
   }
-  if (tainted.size === 0 && innerTold.size === 0) return [];
-  const findings: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [];
-  for (const key of tainted) {
-    const own = forest.admissions.get(key);
-    if (own !== undefined) findings.push(...structuredClone(own));
+  // Reproduce the actual overlay order, including repeated names and new
+  // collection members. These views never become live verification stamps.
+  function inside(scope: IForest, inner: readonly IRoot[]): IForest {
+    for (const root of inner) {
+      let children = scopes.get(scope);
+      if (!children) scopes.set(scope, children = new WeakMap());
+      let nested = children.get(root);
+      if (!nested) {
+        nested = overlayForest(scope, root, scope.stamp);
+        children.set(root, nested);
+      }
+      scope = nested;
+    }
+    return scope;
   }
-  for (const own of innerTold.values()) findings.push(...structuredClone(own));
-  return findings;
+  interface IVisit {
+    readonly record: IRecord;
+    readonly scope: IForest;
+    readonly walked: WeakMap<IRecord, boolean>;
+    next: number;
+    refused: boolean;
+  }
+  function visit(record: IRecord, scope: IForest): boolean {
+    const pending: IVisit[] = [];
+    function enter(child: IRecord, at: IForest): boolean {
+      if (!at.admissions.size && !child.inlineAdmissions) return false;
+      let walked = seen.get(at);
+      if (!walked) seen.set(at, walked = new WeakMap());
+      const previous = walked.get(child);
+      if (previous !== undefined) return previous;
+      walked.set(child, false);
+      pending.push({ record: child, scope: at, walked, next: 0, refused: false });
+      return false;
+    }
+    const known: boolean = enter(record, scope);
+    while (pending.length) {
+      const current: IVisit = pending[pending.length - 1]!;
+      const edge = current.record.edges[current.next++];
+      if (!edge) {
+        current.walked.set(current.record, current.refused);
+        pending.pop();
+        if (!pending.length) return current.refused;
+        pending[pending.length - 1]!.refused ||= current.refused;
+        continue;
+      }
+      // Visit every edge, even after an earlier refusal, in read order.
+      const at = edge.inner.length ? inside(current.scope, edge.inner) : current.scope;
+      if (edge.type === "record") current.refused = enter(edge.record, at) || current.refused;
+      else if (edge.root !== undefined) current.refused = add(at, edge.root) || current.refused;
+      else if (edge.mode === "index" && at.admissions.size) {
+        const group = at.collections.get(edge.collection);
+        if (group)
+          for (const member of group.members.values())
+            current.refused = add(at, rootKey(at.kinds, member.scope[0] ?? member)) || current.refused;
+      }
+    }
+    return known;
+  }
+  return {
+    findings,
+    root: (key) => add(forest, key),
+    record: (record) => visit(record, forest),
+  };
 }

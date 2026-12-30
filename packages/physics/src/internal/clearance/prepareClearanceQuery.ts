@@ -1,13 +1,7 @@
-import type {
-  AutoMovieStagingFindingKind,
-  IAutoMovieCompilerRegistry,
-} from "@automovie/interface";
-
 import type { AutoMoviePhysicsClearance } from "../../services/AutoMoviePhysicsClearance";
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
-import type { IClearanceReader } from "./IClearanceReader";
 import { clearanceFault } from "./clearanceFault";
-import { clearanceFinding } from "./clearanceFinding";
+import { createClearanceExhaustion } from "./createClearanceExhaustion";
 import { prepareClearanceReader } from "./prepareClearanceReader";
 import { readClearances } from "./readClearances";
 
@@ -25,16 +19,22 @@ export function prepareClearanceQuery(
   }
   const pairs = props.pairs.map(({ type, a, b, gap }) => ({ type, a, b, gap }));
   const selected: Set<number> = new Set();
-  for (let i: number = 0; i < pairs.length; ++i) {
-    selected.add(pairs[i]!.a);
-    selected.add(pairs[i]!.b);
-  }
   const bodies: AutoMoviePhysicsClearancePreparing.IPrepared = props.bodies;
   const { links } = bodies;
   const faults: (string | null)[] = new Array(pairs.length);
-  let allValid: boolean = true;
+  let invalid: Set<number> | undefined;
+  const firstByPair: Map<string, number> | undefined = pairs.length > 1 ? new Map() : undefined;
+  // Zero denotes an original row. A duplicate stores its first index plus one.
+  let aliases: Uint32Array | undefined;
   for (let i: number = 0; i < pairs.length; ++i) {
-    const { type, a, b } = pairs[i]!;
+    const { type, a, b, gap } = pairs[i]!;
+    const key: string = firstByPair ? `${type}/${a}/${b}/${gap}` : "";
+    const initial: number | undefined = firstByPair?.get(key);
+    if (initial !== undefined) {
+      (aliases ??= new Uint32Array(pairs.length))[i] = initial + 1;
+      faults[i] = null;
+      continue;
+    }
     const first = links[a];
     const second = links[b];
     const fault: string | null =
@@ -49,42 +49,23 @@ export function prepareClearanceQuery(
       second.solids.length === 0 ||
       fault !== null
     ) {
-      allValid = false;
+      (invalid ??= new Set()).add(i);
+    } else {
+      firstByPair?.set(key, i);
+      selected.add(a);
+      selected.add(b);
     }
   }
   const requiredPlaces: number = 7 * links.length;
-  const reader: IClearanceReader = prepareClearanceReader(bodies, selected);
-  const producer: string = "AutoMoviePhysicsClearanceReading.read";
-  const exhaustion: {
-    pair: number;
-    warnings:
-      | IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[]
-      | undefined;
-    readonly onExhausted: (uncertainty: number) => void;
-  } = {
-    pair: 0,
-    warnings: undefined,
-    onExhausted: (uncertainty: number): void => {
-      exhaustion.warnings ??= [];
-      exhaustion.warnings.push({
-        ...clearanceFinding(producer, {
-          kind: "undecided",
-          segments: ["pairs", exhaustion.pair],
-          value: uncertainty,
-          expected: "Surface clearance refinement converged within the touch band",
-          reason: `Pair ${exhaustion.pair} exhausted its surface-distance refinement budget with an uncertainty gap of ${uncertainty.toPrecision(4)} m.`,
-          fix: "Subdivide the intersecting mesh faces or query with an explicit tolerance.",
-        }),
-        severity: "warning",
-      });
-    },
-  };
   const preparedState = {
-    reader,
+    reader: selected.size ? prepareClearanceReader(bodies, selected) : undefined,
+    rows: selected.size ? new Uint32Array(pairs.length) : undefined,
+    aliases,
     faults,
-    allValid,
+    allValid: invalid === undefined,
+    invalid,
     requiredPlaces,
-    exhaustion,
+    exhaustion: createClearanceExhaustion(),
   };
   const queryProps: {
     bodies: AutoMoviePhysicsClearancePreparing.IPrepared;

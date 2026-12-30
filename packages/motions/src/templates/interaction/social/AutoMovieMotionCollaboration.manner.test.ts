@@ -6,6 +6,7 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { onPart } from "../../../internal/statement/onPart";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { checkVaried } from "../../../internal/test/staging/checkVaried";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -36,8 +37,9 @@ describe("Collaboration under a manner", (): void => {
         placeBox({ id: `bucket-${who}`, half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: checkVaried.placed(who, { x: 0, y: 0.64, z: 0.42 }) }),
       ]),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.5, at: ORIGIN })),
-      act: (who, { lifts, offers, dwell, stacks, releases }) => [AutoMovieMotionCollaboration.bucketBrigadePass({
-        id: checkVaried.actOf(who), from: STAGE_START, bearings: [], balanced: [],
+      cut: ["way/item0Step0/end", "way/item0Step1/offered", "tip"],
+      act: (who, { lifts, offers, dwell, stacks, releases }, stop) => [AutoMovieMotionCollaboration.bucketBrigadePass({
+        ...stop, id: checkVaried.actOf(who), from: STAGE_START, bearings: [], balanced: [],
         items: [{
           lifts: {
             support: { a: on(`source-${who}`), b: onPart(`bucket-${who}`, "bottom"), clear: 0.03 },
@@ -63,6 +65,10 @@ describe("Collaboration under a manner", (): void => {
         releases: checkVaried.span(0.2, "placed0", "end"),
       },
       holds: (played, who) => {
+        const joins = ["way/item0Step0/contact", "way/item0Step0/end", "way/item0Step1/offered", "way/item0Step1/leaves", "placed0", "end"].map((beat) => checkVaried.actOf(who) + "/" + beat);
+        assertActJoins(played, who, ["tip"], joins);
+        assertActJoins(played, `two-${who}`, ["tip"], joins);
+        assertActJoins(played, `bucket-${who}`, ["top", "middle", "bottom"], joins);
         const contact: number = checkVaried.secondOf(played, who, "way/item0Step0/contact");
         const offered: number = checkVaried.secondOf(played, who, "way/item0Step1/offered");
         const leaves: number = checkVaried.secondOf(played, who, "way/item0Step1/leaves");

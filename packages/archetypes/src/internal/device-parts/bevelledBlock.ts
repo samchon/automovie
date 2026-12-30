@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelShapeLoft,
 } from "@automovie/interface";
 
 import { chamferedSection } from "../authored-measures/chamferedSection";
@@ -22,7 +23,7 @@ export function bevelledBlock<D extends string>(
   size: Readonly<Record<"x" | "y" | "z", Bind<D>>>,
   bevel: Bind<D>,
   color: string,
-): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D> {
+): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement & { shape: IAutoMovieModelShapeLoft }, D> {
   const x = scaled(0.5, size.x);
   const y = scaled(0.5, size.y);
   const z = scaled(0.5, size.z);

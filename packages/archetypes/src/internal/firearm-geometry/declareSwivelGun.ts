@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { CANNON_PIECES_SIZES } from "../stage-mechanisms/CANNON_PIECES_SIZES";
 import { declareBoredTube } from "./declareBoredTube";
@@ -41,7 +42,10 @@ export function declareSwivelGun(
   const radii = { ...CANNON_PIECES_SIZES.radii, ...own?.radii };
   const { iron } = colors;
   const length: Quantity = dim("length");
-  const outer: Quantity = scaled(0.5 * tube, dim("bore"));
+  const times = scaled<Dimension>;
+  const outer = times(times(0.5, tube), dim("bore"));
+  // The trunnion begins halfway between the bore and the muzzle's outer wall.
+  const seat = times(0.5, sum(times(0.5, dim("bore")), times(muzzle, outer)));
   const top = { part: "pin", align: { y: "max" } } as const;
   const trunnions = [
     { id: "trunnion-left", side: 1 },
@@ -91,7 +95,7 @@ export function declareSwivelGun(
             to: {
               ...top,
               offset: {
-                x: 0.5 * yoke.side * swivel.spread,
+                x: times(yoke.side, times(0.5, swivel.spread)),
                 y: swivel.arm,
               },
             },
@@ -109,8 +113,8 @@ export function declareSwivelGun(
           shape: {
             type: "strut",
             radius: scaled(radii.arm, outer),
-            from: across(scaled(0.25 * side * (1 + tube * muzzle), dim("bore"))),
-            to: across(0.5 * side * swivel.spread),
+            from: across(times(side, seat)),
+            to: across(times(side, times(0.5, swivel.spread))),
           },
         }),
       ),
@@ -133,7 +137,7 @@ export function declareSwivelGun(
           to: {
             part: "tube",
             align: { y: "min" },
-            offset: { y: -swivel.tiller },
+            offset: { y: times(-1, swivel.tiller) },
           },
         },
       },
@@ -146,7 +150,7 @@ export function declareSwivelGun(
       {
         parts: ["tube", "trunnion-left", "trunnion-right"],
         depth: larger(
-          scaled(0.25 * (2 * tube - 1 - tube * muzzle), dim("bore")),
+          difference(outer, seat),
           scaled(radii.arm, outer),
         ),
       },
@@ -226,7 +230,7 @@ export function declareSwivelGun(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        aperture: scaled(2 * radii.tiller, outer),
+        aperture: times(2, times(radii.tiller, outer)),
         length: swivel.tiller,
       },
     ]),

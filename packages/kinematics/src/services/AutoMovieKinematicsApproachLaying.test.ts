@@ -685,6 +685,12 @@ describe("Ways through many targets", (): void => {
     const laid = lay(pose([4, 0]), [target(1, pose([4, 1]), 0)]);
     assert.equal(laid.pieces[0]?.coordinates[0], null);
     assert.equal(laid.pieces[0]?.still[0], 4);
+    assert.ok(laid.pieces[0]?.coordinates[1] !== null);
+    // Edit and restore parity against fresh lay.
+    const edited = lay(pose([4, 0]), [target(1, pose([5, 1]), 0)]);
+    assert.ok(edited.pieces[0]?.coordinates[0] !== null);
+    const restored = lay(pose([4, 0]), [target(1, pose([4, 1]), 0)]);
+    assert.deepEqual(restored, laid);
   });
 
   test("seconds that contradict each other are told with their target, and the rest is met", (): void => {

@@ -21,7 +21,7 @@ export function declareLoadedBarPart(
   const { between, shaftDiameter, grip, hand, leftSleeve, rightSleeve } = params;
   const radius: IStandingBodies.Measure = M.times(0.5, shaftDiameter);
   const held = (side: 1 | -1): IStandingBodies.ISite => ({
-    at: [M.times(0.5 * side, grip), 0, 0],
+    at: [M.times(M.times(0.5, side), grip), 0, 0],
     turn: PART_FRAMES.Y_TO_NEG_Z,
     surface: { type: "span", length: hand, radius },
     holds: { turnX: { type: "open" } },
@@ -46,14 +46,11 @@ export function declareLoadedBarPart(
     },
     ...sleevedBar(between, leftSleeve, rightSleeve),
     // Independent sleeves may carry different loads or have different bearing limits.
-    ...(leftSleeve === rightSleeve
-      ? {
-          rig: {
-            symmetries: [
-              declareMirrorSymmetry([["leftGrip", "rightGrip"], ...SLEEVE_PAIRS], SLEEVE_SPINS),
-            ],
-          },
-        }
-      : {}),
+    rig: {
+      symmetries: [{
+        ...declareMirrorSymmetry([["leftGrip", "rightGrip"], ...SLEEVE_PAIRS], SLEEVE_SPINS),
+        sameParts: ["leftSleeve", "rightSleeve"],
+      }],
+    },
   });
 }

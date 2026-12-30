@@ -35,6 +35,116 @@ import { collectionKey } from "./inputs/collectionKey";
 import { keepOwned } from "./keepOwned";
 import { keepResult } from "./keepResult";
 
+test.each([0, 1, Infinity])("a refused mutable edit targets the original name and leaves its pins intact at %s bytes", (capacity) => {
+  const db = createDatabase({ capacity });
+  try {
+    const target = sequence("target", "A");
+    const other = sequence("other", "B");
+    assert.ok(db.submit("", [target, other]).success);
+    const label = query(db, "mutable.label", nameOf);
+    const ask = (source: string | ISourcePin, id = "target") => {
+      const view = db.bind(source, []);
+      return view.trace(() => view<string, never, string>({}, (context) => ({
+        success: true, value: label(context, id)!,
+      })));
+    };
+    const accepted = ask("");
+    const sibling = ask("", "other");
+    assert.deepEqual(accepted.value, { success: true, value: "A" });
+    assert.ok(accepted.dependency.complete);
+    const before = db.pin("");
+    try {
+      const reads = { update: 0, item: 0, type: 0, id: 0 };
+      const bad = {
+        ...target,
+        get type() { ++reads.type; return "sequence" as const; },
+        get id() { return ++reads.id === 1 ? "target" : "other"; },
+        extra: Symbol("bad"),
+      };
+      const items = [target];
+      Object.defineProperty(items, 0, {
+        get: () => ++reads.item === 1 ? bad : other,
+      });
+      const failed = db.submit("", {
+        get update() { return ++reads.update === 1 ? items : [other]; },
+      });
+      assert.ok(!failed.success);
+      assert.deepEqual(reads, { update: 1, item: 1, type: 1, id: 1 });
+      assert.deepEqual(failed.errors.map(({ kind, segments }) => [kind, segments]),
+        [["unsupported", ["update", 0, "extra"]]]);
+      const refusal = {
+        value: { success: false, value: "A", errors: structuredClone(failed.errors) },
+        dependency: { complete: false, digest: null },
+      };
+      const after = db.pin("");
+      try {
+        Object.assign(failed.errors[0], { reason: "changed by caller" });
+        assert.deepEqual(ask(""), refusal);
+        assert.deepEqual(ask("", "other"), sibling);
+        assert.deepEqual(ask(before), accepted);
+        assert.deepEqual(ask(after), refusal);
+        const repair = { ...target, name: "C" };
+        assert.ok(db.submit("", { update: [repair] }).success);
+        repair.name = "D";
+        const repaired = ask("");
+        assert.deepEqual(repaired.value, { success: true, value: "C" });
+        assert.ok(repaired.dependency.complete);
+        assert.notEqual(repaired.dependency.digest, accepted.dependency.digest);
+        assert.deepEqual(ask(after), refusal);
+        assert.deepEqual(ask(before), accepted);
+        assert.ok(db.submit("", { update: [target] }).success);
+        assert.deepEqual(ask(""), accepted);
+        assert.deepEqual(ask("", "other"), sibling);
+      } finally {
+        after.release();
+      }
+    } finally {
+      before.release();
+    }
+    assert.equal(db.memory().snapshots, 0);
+    if (capacity < 2) assert.equal(db.memory().retained, 0);
+  } finally {
+    db.close();
+  }
+});
+
+test("an inline finding keeps the admitted name through comparison, snapshot and publication", () => {
+  const db = createDatabase();
+  try {
+    const location = { file: "a.ts", line: 2, column: 3 };
+    const a = sequence("a", "A", location);
+    const b = sequence("b", "B", { ...location, file: "b.ts" });
+    assert.ok(db.submit("", [a, b]).success);
+    const view = db.bind("", []);
+    for (const name of ["A", "edited", "edited", "A"]) {
+      let sites = 0;
+      let ids = 0;
+      let types = 0;
+      const local = {
+        ...a, name,
+        get id() { return ++ids === 1 ? "a" : "b"; },
+        get type() { ++types; return "sequence" as const; },
+      };
+      const result = view({ get local() { return ++sites === 1 ? local : b; } }, (context) => ({
+        success: true,
+        value: [nameOf(context, "a"), nameOf(context, "b")],
+        warnings: [{
+          domain: "compiler", producer: "inline", kind: "range", severity: "warning",
+          path: "", segments: ["name"], sources: [], iterations: [], value: null,
+          expected: "A title", reason: "Check the title", fix: "Review it",
+        }],
+      }));
+      assert.ok(result.success);
+      assert.deepEqual(result.value, [name, "B"]);
+      assert.deepEqual(result.warnings?.map((row) => [row.value, row.sources]), [[name, [location]]]);
+      assert.deepEqual([sites, ids, types], [1, 1, 1]);
+      assert.equal(read(db, (context) => nameOf(context, "a")), "A");
+    }
+  } finally {
+    db.close();
+  }
+});
+
 const observation = "Stop at maximum durability and skip unused record lookups and observation data";
 
 test.each([0, 1, 2, 8, 16])(observation + " for %i units", (count) => {

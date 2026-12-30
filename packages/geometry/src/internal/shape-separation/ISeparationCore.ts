@@ -7,6 +7,8 @@ import type { ISeparationDisc } from "./ISeparationDisc";
  */
 export interface ISeparationCore {
   readonly count: number;
+  /** Axis of a verified polygon extrusion in the solid's original frame. */
+  readonly extrusion?: "x" | "y" | "z";
   /** Three coordinates per vertex. */
   readonly vertices: Float64Array;
   /** The outward unit normal and the offset of each face. */
@@ -33,6 +35,19 @@ export interface ISeparationCore {
    * adding large shape-transform translations (e.g. `Y = 2^54`).
    */
   readonly offsets?: Float64Array;
+  /** Original translation and turned corners when centring around a mean could round them. */
+  readonly origin?: Float64Array;
+  readonly corners?: Float64Array;
+  /** Original solid coordinates before the turn that produced the corners. */
+  readonly source?: Float64Array;
+  /** Solid quaternion in xyzw order, followed for a mesh by its link quaternion. */
+  readonly turns?: Float64Array;
+  /** Outward displacement bound from rounding a solid's rotated corners. */
+  readonly turnError?: number;
+  /** Translation-free support data when a bone-space sum can erase a feature. */
+  readonly local?: ISeparationCore;
+  /** Low components of a composed world translation for a live mesh triangle. */
+  readonly translationError?: Float64Array;
   readonly reach: number;
   /** The two ends and the radius of a capsule around the grown solid. */
   readonly axis: Float64Array;

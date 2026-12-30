@@ -67,7 +67,7 @@ export function createSuspensionTrainer(
     ({
       operator: "+",
       left: scaled(side, halfSpread),
-      right: scaled(0.5 * end, handleLength),
+      right: scaled(scaled<never>(0.5, end), handleLength),
     }) as const;
 
   return {

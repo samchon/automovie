@@ -42,6 +42,16 @@ test("opens the clip of the clipboard about its hinge", () =>
     assertTriple(site("board", "face", open).at, [0, 0.003, 0], "the board stays");
   }));
 
+test("raises the lever by a third of the drawn tail above a hinge of the same height", () =>
+  assertDrawnSizes(({ clipTail }) => Clipboard.part({
+    clipTail, clipRise: clipTail, thickness: 0.003, clipThickness: 0.001,
+  }), {
+    clipTail: {
+      band: trialBand(0.009, 0.015),
+      read: ({ site }) => (site("clipLever")[1] - site("face")[1] - 0.001) * 0.75,
+    },
+  }));
+
 test("draws the sizes of the clipboard", () =>
   assertDrawnSizes((drawn) => Clipboard.part(drawn), {
     width: { band: trialBand(0.16, 0.3), read: ({ extent }) => extent.max.x - extent.min.x },

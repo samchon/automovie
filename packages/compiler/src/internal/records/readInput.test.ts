@@ -13,6 +13,59 @@ import { collectionKey } from "./inputs/collectionKey";
 import { releaseRecord } from "./releaseRecord";
 import { versionOf } from "./versionOf";
 
+test.each([false, true])("one input access supplies identity, address and live hints (projection %s)", (projected) => {
+  const db = createDatabase();
+  try {
+    const inputs: number[] = [];
+    const registration: string[] = [];
+    const query = db.register<number, number, never>({
+      get name() { registration.push("name"); return "one.input"; },
+      get identity() { registration.push("identity"); return (value: number) => String(value); },
+      ...(projected && { key: (value: number) => value }),
+      execute(_, { input }) {
+        inputs.push(input);
+        return { success: true, value: input };
+      },
+    });
+    let reads = 0;
+    const key = { get input() { return ++reads; } };
+    const first = read(db, (context) => query(context, key));
+    const retained = read(db, (context) => query(context, { input: 1 }));
+    assert.deepEqual(first, { success: true, value: 1 });
+    assert.deepEqual(retained, first);
+    assert.deepEqual([reads, inputs, db.store.records.size], [1, [1], 1]);
+    assert.deepEqual(registration, ["name", "identity"]);
+  } finally {
+    db.close();
+  }
+});
+
+test("an alternating getter cannot put the snapshot of one unit under another unit", () => {
+  const db = createDatabase();
+  try {
+    const calls: string[] = [];
+    const query = db.register<{ id: string }, string, never>({
+      name: "alternating.unit",
+      identity: ({ id }) => id,
+      execute(_, { input }) {
+        calls.push(input.id);
+        return { success: true, value: input.id };
+      },
+    });
+    let reads = 0;
+    const unstable = { get id() { return ++reads === 2 ? "B" : "A"; } };
+    const ask = (input: { id: string }) => read(db, (context) => query(context, { input }));
+    assert.throws(() => ask(unstable), /Unstable getter/u);
+    assert.deepEqual(calls, []);
+    assert.equal(db.store.records.size, 0);
+    for (const id of ["B", "A", "B", "A"])
+      assert.deepEqual(ask({ id }), { success: true, value: id });
+    assert.deepEqual(calls, ["B", "A"]);
+  } finally {
+    db.close();
+  }
+});
+
 interface IPrepared {
   readonly shared: { readonly data: Float64Array };
   readonly own: Float64Array;

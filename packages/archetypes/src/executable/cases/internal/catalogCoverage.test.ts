@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
   IAutoMovieModel,
   IAutoMovieModelDeclaration,
@@ -52,7 +53,6 @@ import { compareDrawnDetail } from "./compareDrawnDetail";
 import { createArchetypeReach } from "./createArchetypeReach";
 import { createSourceLoader } from "./createSourceLoader";
 import { discoverPublishedArchetypes } from "./discoverPublishedArchetypes";
-import { indexArchetypeReaders } from "./indexArchetypeReaders";
 import { subjectRoutes } from "./subjectRoutes";
 import { readArchetypeMigration } from "./readArchetypeMigration";
 import { readArchetypeSources } from "./readArchetypeSources";
@@ -84,15 +84,16 @@ const WHEEL_HUB_PART_BUILDER: string =
   "internal/part-templates/wheel-service/declareServiceHubPart.ts#declareServiceHubPart";
 
 let cachedSources: IArchetypeSources | undefined;
-let cachedGraph: IArchetypePublishedGraph | undefined;
+let cachedGraph: ReturnType<typeof discoverPublishedArchetypes> | undefined;
 
 function getPublishedGraph(): {
   readonly sources: IArchetypeSources;
-  readonly graph: IArchetypePublishedGraph;
+  readonly graph: ReturnType<typeof discoverPublishedArchetypes>;
 } {
   if (cachedSources === undefined || cachedGraph === undefined) {
     cachedSources = readArchetypeSources(READERS);
-    cachedGraph = discoverPublishedArchetypes(cachedSources);
+    const { inventory } = readArchetypeMigration();
+    cachedGraph = discoverPublishedArchetypes(cachedSources, inventory.map((row) => row.exportName));
   }
   return { sources: cachedSources, graph: cachedGraph };
 }
@@ -119,8 +120,9 @@ function assertFixtureBindings(
   assert.ok(controls, fixture.id);
   const channels = new Set(fixture.channels);
   const owner = fixture.controlOwner;
-  const target = owner === undefined ? part : part.uses[owner]?.part;
-  assert.ok(target?.type === "assembly", fixture.id);
+  const source = owner === undefined ? part : part.uses[owner]?.part;
+  assert.ok(source?.type === "assembly", fixture.id);
+  const target = AutoMovieGeometryModel.expandPartGroups(source, (e) => assert.fail(e.reason));
   const physical = controls.filter((name) => !channels.has(name));
   assert.deepEqual(
     [...joints].sort(order),
@@ -257,14 +259,14 @@ describe("archetype catalog migration coverage", (): void => {
     "records each reader in %s on the exact method including grouped exports",
     (folder) => {
       const { inventory } = readArchetypeMigration();
-      const names = new Set(inventory.map(({ exportName }) => exportName));
-      const readers = indexArchetypeReaders(readArchetypeSources([folder]).readers, names);
+      const { readersOf } = getPublishedGraph().graph;
       const owner = folder.startsWith("packages/") ? folder.split("/")[1]! : folder.split("/")[0]!;
       const missing: string[] = [];
       for (const { exportName, method, uses } of inventory) {
         if (method === null) continue;
-        for (const path of readers(exportName, method))
-          if (!uses[owner]?.includes(path)) missing.push(`${exportName}.${method} ${path}`);
+        for (const path of readersOf(exportName, method))
+          if (path.startsWith(folder + "/") && !uses[owner]?.includes(path))
+            missing.push(`${exportName}.${method} ${path}`);
       }
       assert.equal(missing.length, 0, missing.join("\n"));
     },
@@ -971,7 +973,7 @@ describe("archetype catalog migration coverage", (): void => {
     assert.ok(kinds.has("unclaimed-use"));
   });
 
-  test("executes independent migration fixtures without loading registry discovery", (): void => {
+  describe("executes independent migration fixtures without loading registry discovery", (): void => {
     const { inventory } = readArchetypeMigration();
     const byKey: Map<string, IArchetypeMigrationEntry> = new Map(
       inventory.map(
@@ -981,10 +983,12 @@ describe("archetype catalog migration coverage", (): void => {
       ),
     );
 
-    assert.ok(archetypeMigrationFixtures.length >= 6);
-    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-    try {
-      for (const fixture of archetypeMigrationFixtures) {
+    test("retains the independent fixtures", () => {
+      assert.ok(archetypeMigrationFixtures.length >= 6);
+    });
+    test.each(archetypeMigrationFixtures)("$id", (fixture) => {
+      const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+      try {
         const entry: IArchetypeMigrationEntry | undefined = byKey.get(
           keyOf(fixture),
         );
@@ -1043,24 +1047,29 @@ describe("archetype catalog migration coverage", (): void => {
             compiledJoints.success ? compiledJoints.value : []
           ).map((joint): string => joint.id);
 
+          // Compile the authored declaration, then compare its published names with the fixture.
+          const assembly = record.type === "assembly"
+            ? AutoMovieGeometryModel.expandPartGroups(produced as IAutoMoviePartAssembly, (e) => assert.fail(e.reason))
+            : undefined;
+          const surface = assembly ?? record;
           actualContacts = [
-            ...Object.keys(record.ports ?? {}),
-            ...(Array.isArray(record.sites)
+            ...Object.keys(surface.ports ?? {}),
+            ...(Array.isArray(surface.sites)
               ? []
-              : Object.keys(record.sites ?? {})),
+              : Object.keys(surface.sites ?? {})),
             ...compiledSites,
-            ...Object.keys(record.bands ?? {}),
+            ...Object.keys(surface.bands ?? {}),
           ]
             .filter((id, index, all) => all.indexOf(id) === index)
             .sort(order);
-          actualControls = Object.keys(record.controls ?? {}).sort(order);
-          if (record.type === "assembly")
-            assertFixtureBindings(fixture, produced as IAutoMoviePartAssembly, compiledJointIds);
+          actualControls = Object.keys(surface.controls ?? {}).sort(order);
+          if (assembly)
+            assertFixtureBindings(fixture, assembly, compiledJointIds);
           else assert.deepEqual(compiledJointIds, []);
           requireArchetypeFixture(compiler.parts.replace([partModel]));
           const reader = requireArchetypeFixture(
             compiler.parts.prepare(partModel.id, {
-              ports: Object.keys(record.ports ?? {}),
+              ports: Object.keys(surface.ports ?? {}),
               controls: actualControls,
             }),
           );
@@ -1171,10 +1180,10 @@ describe("archetype catalog migration coverage", (): void => {
             `Unexpected controls for fixture ${fixture.id}`,
           );
         }
+      } finally {
+        compiler.close();
       }
-    } finally {
-      compiler.close();
-    }
+    });
   });
 });
 
@@ -1275,16 +1284,33 @@ describe("keeps the public surface of Drive presets", () => {
         for (let i = 1; i < 6; ++i)
           assert.equal(product.controls?.[row + i], product.controls?.[row + "0"]);
       assert.ok(open ? product.controls!.rib0! < 0 : product.controls!.rib0! > 0);
-      // Classic triangle, 0.588 m horizontal run at 75 degrees. Approach the
-      // straight linkage from inside the stop, leaving 10 micrometres of travel.
-      const stroke = 0.22892768091344018;
+      // The classic rib reaches 0.588 m from its hinge when open.
+      const opening = 75 * Math.PI / 180;
+      const length = 0.588 / Math.sin(opening);
+      const crank = 0.3 * length;
+      const rod = 0.35 * length;
+      const closed = crank + rod;
+      const opened = crank * Math.cos(opening) + Math.sqrt(rod ** 2 - (crank * Math.sin(opening)) ** 2);
+      const stroke = closed - opened;
+      const lift = product.couplings?.find(({ id }) => id.endsWith("ribLift"));
+      assert.ok(lift?.type === "table");
+      const middle = lift.rows.reduce((best, row) =>
+        Math.abs(row.leader - stroke / 2) < Math.abs(best.leader - stroke / 2) ? row : best);
       readPart(part, (frame) => {
         assert.equal(frame.sites().includes("canopy"), open);
-        for (const travel of [0, stroke / 2, stroke - 0.00001, stroke / 2]) {
+        for (const travel of [0, stroke / 2, stroke - 0.00001, middle.leader, stroke / 2]) {
           const rib = frame.follows("rib0", "runner", travel);
           assert.ok(Math.abs(frame.follows("rib5", "runner", travel) - rib) < 1e-8);
-          if (travel === stroke / 2)
-            assert.ok(Math.abs(rib - (open ? -25.7448898787 : 49.2551101213)) < 1e-6);
+          const drop = open ? opened + travel : closed - travel;
+          const angle = (open ? 75 : 0) + rib;
+          const radians = angle * Math.PI / 180;
+          // The linkage preserves the rod to 10 micrometres between exact rows.
+          const span = Math.hypot(crank * Math.sin(radians), drop - crank * Math.cos(radians));
+          assert.ok(Math.abs(span - rod) <= 1e-5, `stretcher at ${travel} m spans ${span} m`);
+          if (travel === middle.leader) {
+            const cosine = (drop ** 2 + crank ** 2 - rod ** 2) / (2 * drop * crank);
+            assert.ok(Math.abs(angle - Math.acos(cosine) * 180 / Math.PI) < 1e-6);
+          }
         }
         frame.refuses({ runner: stroke + 0.001 });
       });
@@ -1310,14 +1336,19 @@ describe("keeps the public surface of Drive presets", () => {
   });
 
   test("RowingMachine leaves the handle, seat and optional fan independent", () => {
-    const part = RowingMachine.part({ fan: RowingMachine.REFERENCE.fan });
+    const part = RowingMachine.part({
+      fan: RowingMachine.REFERENCE.fan,
+      length: 2.5, seatHeight: 0.5, seatThickness: 0.0625, handleRise: 0.3125,
+      handleInset: 0.5625, caseDepth: 0.5,
+    });
     assert.deepEqual(part.rig?.couplings ?? [], []);
-    const chain = part.webs!.chain!;
-    const lines = chain.lines.map(([handle, outlet]) => [
-      { at: Part.ref("handle", "web"), offset: handle!.offset },
-      { at: Part.ref("frame", "web"), offset: outlet!.offset },
-    ]);
-    comparePreset(part, { ...part, webs: { chain: { ...chain, lines } } },
+    const chain = part.lines?.chain;
+    assert.ok(chain);
+    comparePreset(part, { ...part, lines: { chain: {
+      ...chain,
+      from: { at: Part.ref("handle", "line/anchor"), offset: [0, 0.75, 0.6875] },
+      to: { at: Part.ref("frame", "line/anchor"), offset: [0, 0.75, 0.75] },
+    } } },
       { handleTravel: 0.55, seatTravel: 0.8, fan: 90 }, { seatTravel: 0.81 });
     readPart(part, (machine) => {
       for (const pull of [0, 0.55, 1.1, 0.55]) {
@@ -1330,8 +1361,21 @@ describe("keeps the public surface of Drive presets", () => {
   });
 });
 
-function directFollowers(part: IAutoMoviePartAssembly): IAutoMoviePartAssembly {
-  const couplings = part.rig!.couplings!.map((law) => {
+function directFollowers(source: IAutoMoviePartAssembly): IAutoMoviePartAssembly {
+  const part = AutoMovieGeometryModel.expandPartGroups(source, (e) => assert.fail(e.reason));
+  // Keep the sizing declarations around the mechanism in both compilations.
+  const drawn = part.uses.drawn;
+  if (drawn !== undefined) {
+    assert.ok(drawn.part.type === "assembly");
+    return {
+      ...part,
+      uses: { ...part.uses, drawn: { ...drawn, part: directFollowers(drawn.part) } },
+    };
+  }
+  const laws = part.rig?.couplings;
+  assert.ok(laws);
+  assert.ok(laws.some((law) => law.type === "sum" && law.id.endsWith("Follows")));
+  const couplings = laws.map((law) => {
     if (law.type !== "sum" || !law.id.endsWith("Follows")) return law;
     const follower = law.id.slice(0, -"Follows".length);
     const leader = follower.startsWith("rib") ? "rib0" :
@@ -1349,39 +1393,60 @@ function directFollowers(part: IAutoMoviePartAssembly): IAutoMoviePartAssembly {
 }
 
 describe("keeps the public surface of Skin presets", () => {
+  // An independent web of four meridians on each of four stems, at unit height.
+  function shrubWeb(width: number): NonNullable<IAutoMoviePartAssembly["webs"]>[string] {
+    return {
+      closed: true,
+      smooth: true,
+      material: "plant",
+      color: "#2f5a2a",
+      roughness: 0.8,
+      lines: Array.from({ length: 16 }, (_, i) => {
+        const bearing = (i + 0.5) * Math.PI / 8;
+        return Array.from({ length: 7 }, (_, j) => {
+          const latitude = (j - 3) * Math.PI / 6;
+          const radius = 0.5 * width * Math.cos(latitude);
+          return {
+            at: Part.ref("stem" + Math.floor(i / 4) + "/crown", "origin"),
+            offset: [radius * Math.sin(bearing), 0.46 * Math.sin(latitude), radius * Math.cos(bearing)] as const,
+          };
+        });
+      }),
+    };
+  }
+
   test("Shrub binds four meridians per sector without moving the adjacent stem", () => {
     stockGroup("Skin", ["Shrub", "Tent"], 9016);
     for (const width of [1, 1.4]) {
       const part = Shrub.part({ width, height: 1, form: { stems: 4 }, massKg: 7 });
-      const crown = part.webs!.crown!;
-      assert.equal(crown.lines.length, 16);
-      assert.ok(crown.closed && crown.smooth && crown.lines.every((line) => line.length === 7));
-      for (const [index, line] of crown.lines.entries())
-        for (const point of line) assert.deepEqual(point.at, Part.ref("stem" + Math.floor(index / 4), "web"));
-      const lines = crown.lines.map((line, i) => line.map(({ offset }) => ({
-        at: Part.ref("stem" + Math.floor(i / 4), "web"), offset,
-      })));
-      const next = comparePreset(part, { ...part, webs: { crown: { ...crown, lines } } },
+      const { covers, ...bare } = AutoMovieGeometryModel.expandPartGroups(part, (e) => assert.fail(e.reason));
+      assert.deepEqual(covers!.crown!.parts, ["stem0/crown", "stem1/crown", "stem2/crown", "stem3/crown"]);
+      assert.equal(covers!.crown!.meridians, 4);
+      assert.ok(covers!.crown!.smooth);
+      const next = comparePreset(part, { ...bare, webs: { crown: shrubWeb(width) } },
         { stem0: 45 }, { stem0: 91 });
       assert.ok(Math.abs(next.weight!.mass - 7) < 1e-8);
       const compiler = new AutoMovieCompiler();
       try {
-        const { webs, ...bare } = part;
         const rigid = readPartProducts(compiler, bare);
         assert.deepEqual(rigid.solids, next.solids);
         assert.deepEqual(rigid.weight, next.weight);
-        requireArchetypeFixture(compiler.parts.replace([Part.model("shrub", Part.use({ ...bare, webs }))]));
+        requireArchetypeFixture(compiler.parts.replace([Part.model("shrub", Part.use(part))]));
         const reader = requireArchetypeFixture(compiler.parts.prepare("shrub", { ports: [], controls: ["stem0"] }));
         try {
           assert.ok(reader.webs);
           for (const stem0 of [0, 90, 0]) {
-            const { positions } = requireArchetypeFixture(reader.webs({ stem0 })).crown!;
+            const { positions }: { positions: ArrayLike<number> } = requireArchetypeFixture(reader.webs({ stem0 })).crown!;
             const at = (i: number) => [positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!] as const;
             // The meridian starts at the lower pole and ends at the upper one.
             // A quarter turn around the foot carries height into +Z.
             const footZ = 0.03 * width * Math.SQRT1_2;
-            for (const [index, height] of [[0, 0.08], [6, 1]] as const)
-              assertTriple(at(index), stem0 ? [0, footZ, footZ + height] : [0, height, 0], "pole");
+            const strip = 2 * 7 * 2; // Two meridians, front and back.
+            assert.equal(positions.length, 16 * strip * 3);
+            for (let line = 0; line < 16; ++line)
+              for (const [index, height] of [[0, 0.08], [6, 1]] as const)
+                assertTriple(at(strip * line + index), stem0 && line < 4
+                  ? [0, footZ, footZ + height] : [0, height, 0], "pole");
             const [x, y, z] = at(3);
             assert.ok(Math.abs(Math.hypot(x, stem0 ? footZ - y : z) - width / 2) < 1e-6);
             assert.ok(Math.abs((stem0 ? z - footZ : y) - 0.54) < 1e-6);
@@ -1399,13 +1464,15 @@ describe("keeps the public surface of Skin presets", () => {
     }
   });
   test("Shrub reports the incompatible meridian while retaining its sectors", () => {
-    const part = Shrub.part({ form: { stems: 4 }, massKg: 7 });
-    const crown = part.webs!.crown!;
+    const part = Shrub.part({ width: 1, height: 1, form: { stems: 4 }, massKg: 7 });
+    const { covers, ...bare } = AutoMovieGeometryModel.expandPartGroups(part, (e) => assert.fail(e.reason));
+    assert.ok(covers?.crown);
+    const crown = shrubWeb(1);
     const lines = crown.lines.map((line, i) => i === 1 ? line.slice(1) : line);
     const compiler = new AutoMovieCompiler();
     try {
       const valid = readPartProducts(compiler, part);
-      const bad = readPartProducts(compiler, { ...part, webs: { crown: { ...crown, lines } } });
+      const bad = readPartProducts(compiler, { ...bare, webs: { crown: { ...crown, lines } } });
       assert.ok(bad.errors.some((error) => error.kind === "range" && error.value === 6 &&
         error.path.includes("crown") && error.path.endsWith("lines[1]")), JSON.stringify(bad.errors));
       assert.deepEqual(bad.solids, valid.solids);
@@ -1416,12 +1483,18 @@ describe("keeps the public surface of Skin presets", () => {
   test("Tent keeps rigid, colliding flaps independent of drawn and yielding skins", () => {
     const tent = Tent.part({ massKg: 4 });
     assert.equal(tent.webs, undefined);
-    const joins = { ...tent.joins };
+    const drawn = tent.uses.drawn!;
+    assert.ok(drawn.part.type === "assembly");
+    assert.equal(drawn.part.webs, undefined);
+    const joins = { ...drawn.part.joins };
     for (const flap of ["frontLeftFlap", "frontRightFlap", "backLeftFlap", "backRightFlap"]) {
       const port = "joint/" + flap;
       joins[flap] = Part.hinge(Part.ref("tent", port), Part.ref(flap, port), [0, 90]);
     }
-    comparePreset(tent, { ...tent, joins }, { frontLeftFlap: 90 }, { frontLeftFlap: 91 });
+    const before = { ...tent, uses: {
+      ...tent.uses, drawn: { ...drawn, part: { ...drawn.part, joins } },
+    } };
+    comparePreset(tent, before, { frontLeftFlap: 90 }, { frontLeftFlap: 91 });
     readPart(tent, (camp) => {
       assert.ok(Math.abs(camp.weigh().mass - 4) < 1e-8);
       assert.notDeepEqual(camp.port("frontLeftFlapEdge", { frontLeftFlap: 90 }).at,
@@ -1434,29 +1507,32 @@ describe("keeps the public surface of Skin presets", () => {
 describe("keeps the public surface of Growth presets", () => {
   test("Tree attaches an ordered row to the trunk and permits a bare trunk", () => {
     stockGroup("Growth", ["Tree", "Flower", "Fish", "Squid", "Jellyfish"], 9017);
-    assert.deepEqual(Tree.part({ branches: 0 }).controls, {});
+    const trunk = Tree.part({ branches: 0 });
+    assert.deepEqual(AutoMovieGeometryModel.expandPartGroups(trunk, (e) => assert.fail(e.reason)).controls, {});
     for (const branches of [1, 3]) {
       const part = Tree.part({ branches, dbh: 0.4, branchLength: 2, branchBend: 18 });
       const edges = Array.from({ length: branches }, (_, i) => {
         const id = "branch" + i + "Bend";
         return [id, "trunk", "joint/" + id, "branch" + i, "joint/" + id] as const;
       });
-      assert.deepEqual(Object.keys(part.controls!), edges.map(([id]) => id));
+      const expanded = AutoMovieGeometryModel.expandPartGroups(part, (e) => assert.fail(e.reason));
+      assert.deepEqual(Object.keys(expanded.controls!), edges.map(([id]) => id));
       readPart(part, (tree) => tree.stands("branch0Tip", [0, 2.2, 2.2]));
-      comparePreset(part, directMounts(part, edges), { branch0Bend: 18 }, { branch0Bend: 19 });
+      comparePreset(part, directMounts(expanded, edges), { branch0Bend: 18 }, { branch0Bend: 19 });
     }
   });
   test("Flower carries the bow through three equal links", () => {
     const part = Flower.part({ height: 0.5 });
     const edges = ["stem", "stemBend", "stemBend2", "stemBend3"].map((id, i) =>
       [id, i ? "stem" + (i - 1) : "ground", "joint/" + id, "stem" + i, "joint/" + id] as const);
-    const product = comparePreset(part, directMounts(part, edges), { stemBend: 30 }, { stemBend: 31 });
+    const product = comparePreset(part, directChild(part, "drawn", edges), { stemBend: 30 }, { stemBend: 31 });
     assert.equal(product.controls?.stemBend3, 30);
     assert.ok(Math.abs(product.weight!.mass - 0.00213) < 1e-8);
   });
   test("Fish keeps the fixed fins and both signed pectoral roots", () => {
     const fish = Fish.part({ finBeat: 25, pectoralLength: 0.05 });
-    const before = directMounts(fish, [
+    const expanded = AutoMovieGeometryModel.expandPartGroups(fish, (e) => assert.fail(e.reason));
+    const before = directMounts(expanded, [
       ["bodyMount", "anchor", "bodyMount", "body", "base"],
       ["caudalMount", "body", "tail", "caudal", "base"],
       ["dorsalMount", "body", "dorsalMount", "dorsal", "base"],
@@ -1469,8 +1545,10 @@ describe("keeps the public surface of Growth presets", () => {
   test("Squid keeps independent fin and limb roots as the count changes", () => {
     for (const arms of [0, 4]) {
       const squid = Squid.part({ arms });
-      const limbs = ["leftTentacle", "rightTentacle", ...Array.from({ length: arms }, (_, i) => "arm" + (i + 1))];
-      const before = directMounts(squid, [
+      const expanded = AutoMovieGeometryModel.expandPartGroups(squid, (e) => assert.fail(e.reason));
+      const armNames = Array.from({ length: arms }, (_, i) => "arm" + (i + 1));
+      const limbs = ["leftTentacle", "rightTentacle", ...armNames];
+      const before = directMounts(expanded, [
         ["mantleMount", "root", "mantleAxis", "mantle", "opening"],
         ["headMount", "root", "headMount", "head", "front"],
         ["leftFin", "mantle", "leftFinRoot", "leftFin", "root"],
@@ -1478,7 +1556,8 @@ describe("keeps the public surface of Growth presets", () => {
         ...limbs.map((name) => [name, "head", name + "Root", name, "root"] as const),
       ]);
       const product = comparePreset(squid, before, { leftFin: -35 }, { leftFin: -36 });
-      assert.equal(Object.keys(squid.controls!).filter((id) => id.startsWith("arm")).length, arms);
+      assert.deepEqual(Object.keys(expanded.controls!).filter((id) => id.startsWith("arm")).sort(), armNames);
+      assert.deepEqual(Object.keys(product.controls!).filter((id) => id.startsWith("arm")).sort(), armNames);
       assert.ok(Math.abs(product.weight!.mass - 0.45) < 1e-8);
     }
   });
@@ -1507,8 +1586,10 @@ describe("keeps the public surface of Growth presets", () => {
         animal.stands("tentacle1Root", [0.094, 0, 0]);
         animal.stands("tentacle1Tip", [0.094, 0, -0.45]);
       });
-      const tentacle = part.uses.tentacle1!.part;
-      assert.ok(tentacle.type === "assembly");
+      const expanded = AutoMovieGeometryModel.expandPartGroups(part, (e) => assert.fail(e.reason));
+      const use = expanded.uses.tentacle1!;
+      assert.ok(use.part.type === "assembly");
+      const tentacle = AutoMovieGeometryModel.expandPartGroups(use.part, (e) => assert.fail(e.reason));
       for (let i = 1; i <= tentacleLinks; ++i) {
         const link: IAutoMoviePartUse["part"] = tentacle.uses["link" + i]!.part;
         assert.ok(link.type === "leaf" && link.element.shape.type === "tube");
@@ -1518,7 +1599,10 @@ describe("keeps the public surface of Growth presets", () => {
         assert.deepEqual(root.outer, { operator: "*", left: 0.25, right: 0.012 });
         assert.deepEqual(tip.outer, { operator: "*", left: 0.85, right: root.outer });
       }
-      const strand = directChild(part, "tentacle1", Array.from({ length: tentacleLinks }, (_, i) => [
+      const strand = directChild({
+        ...expanded,
+        uses: { ...expanded.uses, tentacle1: { ...use, part: tentacle } },
+      }, "tentacle1", Array.from({ length: tentacleLinks }, (_, i) => [
         i ? "tentacle1Link" + (i + 1) : "tentacle1",
         i ? "link" + i : "root", i ? "end" : "pivot", "link" + (i + 1), "top",
       ] as const));
@@ -1527,7 +1611,9 @@ describe("keeps the public surface of Growth presets", () => {
         ["tentacle1Mount", "bell", "tentacle1Root", "tentacle1", "base"],
       ]);
       const product = comparePreset(part, before, { contraction: 1 }, { contraction: 1.1 });
-      assert.equal(Object.keys(part.controls!).filter((id) => id.startsWith("tentacle")).length, tentacleLinks);
+      const names = Array.from({ length: tentacleLinks }, (_, i) => i ? "tentacle1Link" + (i + 1) : "tentacle1");
+      assert.deepEqual(Object.keys(expanded.controls!).filter((id) => id.startsWith("tentacle")).sort(), names);
+      assert.deepEqual(Object.keys(product.controls!).filter((id) => id.startsWith("tentacle")).sort(), names);
       assert.ok(Math.abs(product.weight!.mass - 0.35) < 1e-8);
     }
   });

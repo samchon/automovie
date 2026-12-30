@@ -22,7 +22,11 @@ export function declareCleaningPart(
       body: boxPiece([width, thickness, length], {
         matter,
         ...(params.color !== undefined ? { color: params.color } : {}),
-        at: [0, scaled<string>(0.5, thickness), 0],
+        at: [0, thickness, 0],
+        mount: [0, scaled<string>(0.5, thickness), 0],
+        yields: params.kind === "sponge"
+          ? params.squeeze
+          : params.sheet && { type: "sheet", along: "z", ...params.sheet },
         bevel: scaled<string>(0.2, thickness),
       }),
     },

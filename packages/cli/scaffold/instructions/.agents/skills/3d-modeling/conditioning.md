@@ -9,33 +9,27 @@ Clean or reduce an asset only when a measured defect or cost warrants it.
 
 ## Import
 
-<!-- @reference `AutoMovieIngestGltf` in `@automovie/exchange` and `AutoMovieRenderImportedModel` in `@automovie/render`. -->
-
 1. Convert non-GLB formats such as [OpenUSD](#openusd) or FBX to GLB. Record the converter and any loss.
 2. Inspect with `AutoMovieIngestGltf.inspect` from `@automovie/exchange` and settle findings.
 3. Verify meters, right-handed axes, +Y up and +Z front. Apply only conversions the exporter missed, in one step. Place the origin at the base or, for hinged or mounted parts, the pivot.
 4. Load with Three.js's glTF loader and wrap with `AutoMovieRenderImportedModel.create` from `@automovie/render`.
-5. Register collision and measurement proxies and place contact sites on them. The engine infers neither from the mesh.
+5. Register collision and measurement proxies and place contact sites on them explicitly.
 6. Drive moving parts (doors, wheels) by node path, [separating](parts.md#parts) fused parts first.
 
 Before adopting a rigged body, check its skin follows a staged action. See [rigging](rigging.md) for new skins.
 
 ### OpenUSD
 
-<!-- @reference [NVIDIA interchange guidance](https://docs.omniverse.nvidia.com/simready/latest/exchange-simready-assets.html), [OpenUSD units](https://openusd.org/release/api/group___usd_geom_linear_units__group.html) and [axes](https://openusd.org/release/api/group___usd_geom_up_axis__group.html), the SimReady coffee mug's material bindings, circlip pliers' physics layer and [CodePawl conversion losses](https://huggingface.co/datasets/codepawl/simready-glb). -->
-
-1. Open the root layer in a USD tool. SimReady lists it in `.metadata/com.nvidia.simready.root_usds.json`.
+1. Open the root layer in a USD tool. For SimReady, find it in `.metadata/com.nvidia.simready.root_usds.json`.
 2. Resolve references, payloads and textures for the selected variant.
 3. Read the composed stage's `metersPerUnit`, `upAxis` and transforms.
 4. Export visible parts to GLB without drawing collision helpers.
 
 Compare GLB and stage under identical lighting. Check UVs, base color, normals, roughness and metalness against material bindings. Bake or rebuild required MDL shading lost in export.
 
-Use physics layers and GLB extras only as references. Declare the action's joints and proxies in AutoMovie. For example, move both plier handles through their declared range and check the tips at both limits.
+Use physics layers and GLB extras only as references. Declare the action's joints and proxies in AutoMovie. Move each mechanism through its declared range and check its working surfaces at both limits.
 
 ## Cleanup
-
-<!-- @reference [matty/agent-skills](https://github.com/matty/agent-skills): local 3D intake distinguishes seam splits and unwanted shells. -->
 
 | Repair | Where |
 | --- | --- |
@@ -50,7 +44,7 @@ Use physics layers and GLB extras only as references. Declare the action's joint
 
 ## Reduction
 
-- Before skin binding, reduce the triangle count while preserving seams and [detail](parts.md#level-of-detail) visible in the closest view.
+- Set a triangle budget only from measured costs in the required views and the production's rendering limits. If a reduction is justified, apply it before skin binding. Preserve seams and [detail](parts.md#level-of-detail) visible in the closest view.
 - Reduce other costs only when [measurement](../visual-debugging/passes.md#drawing-cost) shows they limit rendering. For fewer joints or influences, follow [rigging](rigging.md#binding).
 - Use flat cards only for distant views without depth or contact.
 

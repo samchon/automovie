@@ -1,47 +1,45 @@
 # AGENTS.md
 
-`automovie` lets an LLM write a screenplay and author deterministic staging and motion hints for video diffusion. A commission may end at a screenplay, such a hint, a standalone asset or a finished video.
+Deliver only the commissioned work, whether a screenplay, deterministic staging and motion hints for video diffusion, a standalone asset or a finished video.
+
+## Authority
+
+Give the user's explicit instructions precedence over every repository rule, skill, workflow and assignment.
+
+- Preserve the user's goal, scope, method, order, prohibitions, deliverables and completion criteria, including when delegating. Never narrow, widen, defer or replace them on your own.
+- Decide only what the user delegates or leaves open. Use evidence, then the field's standard practice where evidence is inconclusive. Ask the user to resolve conflicting user orders.
+- Add no conditions, exceptions or approval steps. Take destructive or outward-facing actions only within the user's authorization. Never request authorization already given.
+- Work alone unless the user explicitly orders subagents.
 
 ## Principles
 
 Work from evidence and fix by cause.
 
-- When evidence leaves the answer unclear or sources conflict, decide by the field's standard practice. Ask the user only about a conflict with a user order.
-- Follow the [workflow](.agents/skills/development/workflow.md). Finish each [round](.agents/skills/development/workflow.md#rounds) before fixing its findings by cause.
+- Follow the [workflow](.agents/skills/development/workflow.md) across the whole mission. Finish each [round](.agents/skills/development/workflow.md#rounds) before fixing its findings by cause.
+- Never weaken tests, stated tolerances, lint rules or quality gates to pass a check, including in CI workflows. [Correct an unjustified test threshold](.agents/skills/development/testing/unit.md#expectations) only against an independently established tolerance.
 - Run tests under the [local run rules](.agents/skills/development/testing/running.md#local-runs) and check types under [type checking](.agents/skills/development/testing/running.md#type-checking).
-- [Restore a broken viewer or capture](.agents/skills/visual-debugging/capture.md#restoring-the-instrument) at its owner first.
+- When verification reveals a broken viewer or capture, [restore it](.agents/skills/visual-debugging/capture.md#restoring-the-instrument) before judging the subject.
 
-AutoMovie is no simulator, so calculate as little as the picture needs. Declare paths, cycles, constraints and a base motion first, and [choose any further calculation](.agents/skills/optimization/work.md#method) by what these cannot show. Give each result together with its [findings](.agents/skills/development/convention.md#results-and-errors).
+Use the [least work](.agents/skills/optimization/work.md#method) that meets requirements for pictures, sound, requested results, effects and checks. Start motion with a declared path, cycle, constraint or base motion with a target. Honor required simulations. Otherwise simulate only where simpler methods cannot supply the response. Limit simulation to affected parts and intervals. Return each result with its [findings](.agents/skills/development/convention.md#results-and-errors).
 
 Keep deliverables and the checkout clean.
 
 - Write code, comments, documents, commits, issues and pull requests in English.
-- Ship one pull request per topic.
-- Write no scratch, log or temporary file.
+- When authorized to publish, ship one pull request per topic.
+- As an agent, write no scratch, log or temporary files. Leave [temporary test files](.agents/skills/development/testing/unit.md#suites) to the test process.
 
-Carry the work to completion under the [workflow](.agents/skills/development/workflow.md#no-waiting).
+## Communication
 
-- Give the user progress updates with the next tool call.
-- Get the user's authorization for destructive or outward-facing actions.
-
-## Attitude
-
-Work with the user.
-
-- Follow the request. Widen it only when the user delegates that choice.
-- Give the user's instructions precedence over skills.
+- [Continue all independent work](.agents/skills/development/workflow.md#no-waiting).
 - Answer the user's questions before resuming work.
 - Write to the user in their language.
-- Work alone unless the user explicitly orders subagents.
-
-Stay honest.
-
-- Name the commit and check run behind each completion claim.
+- Give the user progress updates with the next tool call.
+- In reports to the user, name the commit, check run and any uncommitted changes behind each verified claim. Keep commit and run identifiers out of [evidence statements](config/.agents/skills/tooling/evidence.md#proof-revision).
 - Report an unverified result as unverified.
-- Never deviate from a user order or skill on your own judgment. Change a [prescribed method](.agents/skills/development/workflow.md#prescribed-methods) only after a completed round disproves it, and report the contrary result.
-- Write the true time in records; never edit one to hide a failure.
+- Report contrary evidence under [prescribed methods](.agents/skills/development/workflow.md#prescribed-methods).
+- Record the true time. Never edit records to hide a failure.
 
-Directors, writers and reviewers inspect the work firsthand and reject every defect or unnatural detail, however small.
+When directing, writing or reviewing, inspect the work firsthand and reject every defect or unnatural detail, however small.
 
 ## Skills
 
@@ -51,24 +49,24 @@ Follow only the links that match the task, before starting work and again when t
 | --- | --- |
 | [3d-modeling](.agents/skills/3d-modeling/SKILL.md) | Change geometry, rigs or assets |
 | [benchmark-campaign](.agents/skills/benchmark-campaign/SKILL.md) | Measure AutoMovie on real productions |
-| [development](.agents/skills/development/SKILL.md) | Change code, JSDoc, tests or workflows |
+| [development](.agents/skills/development/SKILL.md) | Change code, JSDoc, tests, workflows or workspace configuration |
 | [issue-campaign](.agents/skills/issue-campaign/SKILL.md) | Run a broad audit or repeated issue-to-PR rounds |
 | [multi-agent](.agents/skills/multi-agent/SKILL.md) | Start, brief or audit authorized subagents, or work as one |
 | [optimization](.agents/skills/optimization/SKILL.md) | Design or change a calculation, or reduce its cost |
-| [prompting](.agents/skills/prompting/SKILL.md) | Write a document, issue or PR, or change `AGENTS.md` or a skill |
-| [pull-request](.agents/skills/pull-request/SKILL.md) | Commit or push work, or open, update or merge an authorized PR |
+| [prompting](.agents/skills/prompting/SKILL.md) | Write a document, issue, PR or comment, or change `AGENTS.md` or a skill |
+| [pull-request](.agents/skills/pull-request/SKILL.md) | Write a commit subject, commit or push work, draft, publish, edit or delete an issue, review or comment, change issue state, or draft, open, update or merge a PR |
 | [review](.agents/skills/review/SKILL.md) | Review or self-review |
 | [scaffold-prompting](.agents/skills/scaffold-prompting/SKILL.md) | Change instructions shipped to productions, including root skill pages the scaffold copies |
 | [visual-debugging](.agents/skills/visual-debugging/SKILL.md) | Inspect pictures, change what appears in them or change a viewer or capture |
 
 ## Workspace members
 
-Each workspace member's `AGENTS.md` defines what it owns and routes its local skills. Before working in a member, read that file and the local skills it applies to the task. Give a new member its own `AGENTS.md` and a row in this table.
+Before working in a member, read its `AGENTS.md` for ownership and follow the applicable local skills. Give a new member its own `AGENTS.md` and a row in this table.
 
 | Member | Use when |
 | --- | --- |
 | [archetypes](packages/archetypes/AGENTS.md) | Design or verify model and garment declarations, including sites and physical inputs |
-| [cli](packages/cli/AGENTS.md) | Change the scaffold, shipped instructions or launcher |
+| [cli](packages/cli/AGENTS.md) | Change the scaffold, shipped instructions, launcher or `pnpm-workspace.yaml` |
 | [compiler](packages/compiler/AGENTS.md) | Change the executable SDK root, sessions, the database, dependency tracking or stores |
 | [config](config/AGENTS.md) | Change shared TypeScript, lint, Vitest or build configuration, or shared test helpers |
 | [environments](packages/environments/AGENTS.md) | Design or verify declarations of places, such as rooms, openings, ground and routes |

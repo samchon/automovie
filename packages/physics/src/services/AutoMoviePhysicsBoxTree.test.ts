@@ -15,6 +15,19 @@ function cube(x: number, y: number, size: number): number[] {
 }
 
 describe("AutoMoviePhysicsBoxTree", () => {
+  test("rejects inverted and NaN box corners on put", () => {
+    const tree = AutoMoviePhysicsBoxTree.prepare();
+    for (const bad of [
+      [2, 0, 0, 1, 1, 1],
+      [0, 2, 0, 1, 1, 1],
+      [0, 0, 2, 1, 1, 1],
+      [NaN, 0, 0, 1, 1, 1],
+      [0, 0, 0, 1, NaN, 1],
+    ])
+      assert.throws(() => tree.put(0, bad), RangeError);
+    assert.deepEqual(meet(tree, [-10, -10, -10, 10, 10, 10]), []);
+  });
+
   test.each([8, 16])("reads six query coordinates once across %i overlapping leaves", (count) => {
     const tree = AutoMoviePhysicsBoxTree.prepare();
     for (let i = 0; i < count; ++i) {

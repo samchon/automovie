@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import type { prepareRidingPlaces } from "./prepareRidingPlaces";
+import { ridingPathId } from "./ridingPathId";
 
 /**
  * Resolve a place-bound population's member slots across declared seats/sites,
@@ -42,7 +43,7 @@ export function preparePlacePopulation(
   }
 
   const clearSet: Set<string> = new Set(
-    (binding.clearAreas ?? []).map((p) => p.join("/")),
+    (binding.clearAreas ?? []).map(ridingPathId),
   );
 
   // Active hero slots at `second` suppress the crowd member for that slot.
@@ -79,7 +80,7 @@ export function preparePlacePopulation(
   for (let slot: number = 0; slot < candidatePaths.length; ++slot) {
     if (members.length >= targetCount) break;
     const sitePath = candidatePaths[slot]!;
-    const key: string = sitePath.join("/");
+    const key: string = ridingPathId(sitePath);
     if (clearSet.has(key)) {
       excludedSites.push(key);
       continue;

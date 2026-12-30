@@ -155,11 +155,13 @@ export namespace AutoMovieArchetypeLariat {
     extends Readonly<Partial<Record<Exclude<Dimension, "mass" | "close" | "givenDiameter">, PartMeasure>>> {
     readonly turns?: number;
     readonly lengths?: number;
+    /** Measured cord hangs from the eye, with the coiled tail loose and no closing drive. */
+    readonly matter?: IAutoMovieModelLine.IMatter;
     readonly massKg?: PartMeasure;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
-  /** Declare a lariat as one part exposing `spoke`, `coils`, `hondo`, `loop`, `eye`, `tail`, `close` and `draw`. */
+  /** Declare the rope, its handholds and eye. Without measured matter, `draw` follows `close`. */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareLariatPart(params);
   }

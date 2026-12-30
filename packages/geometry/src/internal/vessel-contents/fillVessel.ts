@@ -5,16 +5,21 @@ import type { AutoMovieGeometryVesselContents } from "../../space/AutoMovieGeome
 import {
   acosBinary64,
   cbrtBinary64,
+  ceilLog2Binary64,
   cosBinary64,
+  hypotBinary64,
   writeSineCosine,
 } from "../binary64/binary64Operations";
+import { decomposeFiniteBinary64 } from "../binary64/binary64Operations/decomposeFiniteBinary64";
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
+import { roundDyadicQuotient } from "../binary64/binary64Operations/roundDyadicQuotient";
 import { searchSorted } from "../sorted-search/searchSorted";
+import type { IVesselCut } from "./IVesselCut";
 import type { IVesselFaces } from "./IVesselFaces";
 import type { IVesselRoom } from "./IVesselRoom";
 import type { IVesselSweep } from "./IVesselSweep";
 import { cutBelow } from "./cutBelow";
 import { meanTriangleDepth } from "./meanTriangleDepth";
-import { measureBelow } from "./measureBelow";
 import { solveVesselSlab } from "./solveVesselSlab";
 import { sweepVessel } from "./sweepVessel";
 
@@ -32,68 +37,71 @@ export function fillVessel({
   indices,
 }: AutoMovieGeometryVesselContents.IProps): IVesselRoom {
   const triCount: number = Math.floor(indices.length / 3);
-  const triangles: Float64Array = new Float64Array(triCount * 9);
-  for (let i: number = 0; i < triCount * 3; ++i) {
-    const point: number = indices[i]!;
-    triangles[3 * i] = positions[3 * point]!;
-    triangles[3 * i + 1] = positions[3 * point + 1]!;
-    triangles[3 * i + 2] = positions[3 * point + 2]!;
-  }
-  const signed: number = measureBelow(triangles, UP, spanOf(triangles, UP)[1]);
-  const volume: number = Math.abs(signed);
-  // A room that is stated by the faces of its vessel is seen from inside; flip winding in place.
-  if (signed < 0) {
-    for (let at: number = 0; at < triangles.length; at += 9) {
-      const bx: number = triangles[at + 3]!;
-      const by: number = triangles[at + 4]!;
-      const bz: number = triangles[at + 5]!;
-      triangles[at + 3] = triangles[at + 6]!;
-      triangles[at + 4] = triangles[at + 7]!;
-      triangles[at + 5] = triangles[at + 8]!;
-      triangles[at + 6] = bx;
-      triangles[at + 7] = by;
-      triangles[at + 8] = bz;
-    }
-  }
-
   // Pack unique referenced vertices once for fast height sorting in a sweep.
   const vertSlot: Map<number, number> = new Map();
   const triVerts: Int32Array = new Int32Array(triCount * 3);
-  for (let t: number = 0; t < triCount; ++t) {
-    const a: number = indices[3 * t]!;
-    const b: number = signed >= 0 ? indices[3 * t + 1]! : indices[3 * t + 2]!;
-    const c: number = signed >= 0 ? indices[3 * t + 2]! : indices[3 * t + 1]!;
-    const raw: readonly [number, number, number] = [a, b, c];
-    for (let k: number = 0; k < 3; ++k) {
-      const v: number = raw[k]!;
-      let slot: number | undefined = vertSlot.get(v);
-      if (slot === undefined) {
-        slot = vertSlot.size;
-        vertSlot.set(v, slot);
-      }
-      triVerts[3 * t + k] = slot;
+  for (let i: number = 0; i < triVerts.length; ++i) {
+    const v: number = indices[i]!;
+    let slot: number | undefined = vertSlot.get(v);
+    if (slot === undefined) {
+      slot = vertSlot.size;
+      vertSlot.set(v, slot);
     }
+    triVerts[i] = slot;
   }
   const vertCount: number = vertSlot.size;
   const uniqueVerts: Float64Array = new Float64Array(3 * vertCount);
-  for (const [v, slot] of vertSlot) {
-    uniqueVerts[3 * slot] = positions[3 * v]!;
-    uniqueVerts[3 * slot + 1] = positions[3 * v + 1]!;
-    uniqueVerts[3 * slot + 2] = positions[3 * v + 2]!;
-  }
+  const extent: number[] = [0, 0, 0];
+  let top: number = -Infinity;
+  for (const [v, slot] of vertSlot)
+    for (let k: number = 0; k < 3; ++k) {
+      const value: number = positions[3 * v + k]!;
+      uniqueVerts[3 * slot + k] = value;
+      if (k === 1 && value > top) top = value;
+      extent[k] = Math.max(extent[k]!, Math.abs(value));
+    }
+  const powers: number[] = extent.map((size) =>
+    size === 0 || (size >= powerOfTwo(-250) && size <= powerOfTwo(250))
+      ? 0
+      : Math.max(-1022, Math.min(1023, ceilLog2Binary64(size))),
+  );
+  const scaled: boolean = powers.some((power) => power !== 0);
+  const units: number[] = powers.map(powerOfTwo);
+  if (scaled)
+    for (let i: number = 0; i < uniqueVerts.length; ++i)
+      uniqueVerts[i]! /= units[i % 3]!;
+  top /= units[1]!;
+  let signed: number = 0;
   // Precompute oriented triangle area vectors `0.5 * ((b - a) x (c - a))`.
   const triNormals: Float64Array = new Float64Array(3 * triCount);
   for (let t: number = 0; t < triCount; ++t) {
-    const at: number = 9 * t;
-    const ux: number = triangles[at + 3]! - triangles[at]!;
-    const uy: number = triangles[at + 4]! - triangles[at + 1]!;
-    const uz: number = triangles[at + 5]! - triangles[at + 2]!;
-    const vx: number = triangles[at + 6]! - triangles[at]!;
-    const vy: number = triangles[at + 7]! - triangles[at + 1]!;
-    const vz: number = triangles[at + 8]! - triangles[at + 2]!;
+    const a: number = 3 * triVerts[3 * t]!;
+    const b: number = 3 * triVerts[3 * t + 1]!;
+    const c: number = 3 * triVerts[3 * t + 2]!;
+    const ux: number = uniqueVerts[b]! - uniqueVerts[a]!;
+    const uy: number = uniqueVerts[b + 1]! - uniqueVerts[a + 1]!;
+    const uz: number = uniqueVerts[b + 2]! - uniqueVerts[a + 2]!;
+    const vx: number = uniqueVerts[c]! - uniqueVerts[a]!;
+    const vy: number = uniqueVerts[c + 1]! - uniqueVerts[a + 1]!;
+    const vz: number = uniqueVerts[c + 2]! - uniqueVerts[a + 2]!;
     triNormals[3 * t] = 0.5 * (uy * vz - uz * vy);
     triNormals[3 * t + 1] = 0.5 * (uz * vx - ux * vz);
     triNormals[3 * t + 2] = 0.5 * (ux * vy - uy * vx);
+    // Every vertex is below or at the top. Integrate its vertical prism
+    // with the same projected face area that the lip and sweep readers use.
+    const depth: number = ((top - uniqueVerts[a + 1]!) +
+      (top - uniqueVerts[b + 1]!) + (top - uniqueVerts[c + 1]!)) / 3;
+    signed -= triNormals[3 * t + 1]! * depth;
+  }
+  const volume: number = Math.abs(signed);
+  if (signed < 0) {
+    for (let i: number = 0; i < triVerts.length; i += 3) {
+      const temp: number = triVerts[i + 1]!;
+      triVerts[i + 1] = triVerts[i + 2]!;
+      triVerts[i + 2] = temp;
+    }
+    for (let i: number = 0; i < triNormals.length; ++i)
+      triNormals[i] = -triNormals[i]!;
   }
   const faces: IVesselFaces = {
     vertices: uniqueVerts,
@@ -103,7 +111,7 @@ export function fillVessel({
   };
 
   // Call-scoped scratch and last-orientation hoist owned solely by this prepared room.
-  let scratch: IVesselSweep | undefined;
+  let scratch: IVesselProjection | undefined;
   let cachedUpX: number = 0;
   let cachedUpY: number = 0;
   let cachedUpZ: number = 0;
@@ -129,12 +137,11 @@ export function fillVessel({
       !Object.is(cachedUpZ, upZ) ||
       !Object.is(cachedRepose, rest)
     ) {
-      cachedReader = readSurfaces(
-        faces,
+      cachedReader = prepareSurfaces(
         repose === undefined
           ? { up: { x: upX, y: upY, z: upZ } }
           : { up: { x: upX, y: upY, z: upZ }, repose },
-        (scratch ??= roomForSweep(faces)),
+        (scratch ??= { heights: new Float64Array(vertCount) }),
       );
       cachedUpX = upX;
       cachedUpY = upY;
@@ -153,6 +160,18 @@ export function fillVessel({
     lz: number,
   ): number {
     if (volume === 0 || vertCount === 0) return 0;
+    if (scaled) {
+      nx *= units[0]!;
+      ny *= units[1]!;
+      nz *= units[2]!;
+      const length: number = hypotBinary64(nx, ny, nz);
+      nx /= length;
+      ny /= length;
+      nz /= length;
+      lx /= units[0]!;
+      ly /= units[1]!;
+      lz /= units[2]!;
+    }
     const height: number = nx * lx + ny * ly + nz * lz;
     const depths: Float64Array = (holdDepths ??= new Float64Array(vertCount));
     let minD: number = Infinity;
@@ -190,13 +209,51 @@ export function fillVessel({
     return holdsNormal(up.x, up.y, up.z, lip.x, lip.y, lip.z);
   }
 
+  function prepareSurfaces(
+    stands: Omit<AutoMovieGeometryVesselContents.IFilling, "share">,
+    sweep: IVesselProjection,
+  ): (share: number) => AutoMovieGeometryVesselContents.ISurface {
+    const [nx, ny, nz] = leanFrom(stands.up, stands.repose ?? 0);
+    const normal: IAutoMovieVector3 = Object.freeze({ x: nx!, y: ny!, z: nz! });
+    if (!scaled) return readSurfaces(faces, normal, sweep);
+    const x: number = nx! * units[0]!;
+    const y: number = ny! * units[1]!;
+    const z: number = nz! * units[2]!;
+    const length: number = hypotBinary64(x, y, z);
+    const read = readSurfaces(faces, {
+      x: x / length, y: y / length, z: z / length,
+    }, sweep);
+    return (share) => ({ normal, height: read(share).height * length });
+  }
+
+  function cut({ normal, height }: AutoMovieGeometryVesselContents.ISurface): IVesselCut {
+    const { x, y, z } = normal;
+    const offsets: Float64Array = (holdDepths ??= new Float64Array(vertCount));
+    if (!scaled) return cutBelow(uniqueVerts, [x, y, z], height, triVerts, offsets);
+    const nx: number = x * units[0]!;
+    const ny: number = y * units[1]!;
+    const nz: number = z * units[2]!;
+    const length: number = hypotBinary64(nx, ny, nz);
+    const result: IVesselCut = cutBelow(
+      uniqueVerts, [nx / length, ny / length, nz / length], height / length, triVerts, offsets,
+    );
+    for (const out of [result.walls, result.lid])
+      for (let i: number = 0; i < out.length; ++i)
+        out[i]! *= units[i % 3]!;
+    return result;
+  }
+
   return {
-    volume,
+    volume: scaled
+      ? roundDyadicQuotient(decomposeFiniteBinary64(volume), {
+          significand: 1n,
+          exponent: -(powers[0]! + powers[1]! + powers[2]!),
+        })
+      : volume,
     surface,
-    surfaces: (stands) => readSurfaces(faces, stands, roomForSweep(faces)),
+    surfaces: (stands) => prepareSurfaces(stands, { heights: new Float64Array(vertCount) }),
     holds,
-    cut: ({ normal: { x, y, z }, height }) =>
-      cutBelow(triangles, [x, y, z], height),
+    cut,
     tilts: (about, lip) => {
       if (volume === 0) return (share: number): number => (share > 0 ? 0 : 180);
       const ax: number = about.x;
@@ -232,35 +289,22 @@ export function fillVessel({
         rows[row] = heldAt(sine, cosine);
         rows[count - 1 - row] = heldAt(sine, -cosine);
       }
-      let monotone: boolean = true;
-      for (let row: number = 1; row < count; ++row) {
-        if (rows[row]! > rows[row - 1]!) {
-          monotone = false;
-          break;
-        }
-      }
+      // Only a new minimum can be the first row strictly below a share.
+      const minima: Uint8Array = new Uint8Array(count);
+      let length: number = 1;
+      for (let row: number = 1; row < count; ++row)
+        if (rows[row]! < rows[minima[length - 1]!]!) minima[length++] = row;
       return (share) => {
-        let row: number;
-        if (monotone) {
-          let lo: number = 0;
-          let hi: number = count;
-          while (lo < hi) {
-            const mid: number = (lo + hi) >> 1;
-            if (rows[mid]! >= share) lo = mid + 1;
-            else hi = mid;
-          }
-          row = lo < count ? lo : -1;
-        } else {
-          row = -1;
-          for (let i: number = 0; i < count; ++i) {
-            if (rows[i]! < share) {
-              row = i;
-              break;
-            }
-          }
+        let lo: number = 0;
+        let hi: number = length;
+        while (lo < hi) {
+          const mid: number = (lo + hi) >> 1;
+          if (rows[minima[mid]!]! < share) hi = mid;
+          else lo = mid + 1;
         }
+        if (lo === length) return 180;
+        const row: number = minima[lo]!;
         if (row === 0) return 0;
-        if (row < 0) return 180;
         const before: number = rows[row - 1]!;
         const after: number = rows[row]!;
         return STEP * (row - 1 + (before - share) / (before - after));
@@ -277,10 +321,16 @@ const MAX_POLISH_STEPS: number = 4;
 
 const UP: readonly number[] = [0, 1, 0];
 
-function roomForSweep({ vertices, corners }: IVesselFaces): IVesselSweep {
-  const vertCount: number = vertices.length / 3;
+/** Endpoint fills need only the projected vertex heights and their extrema. */
+interface IVesselProjection {
+  readonly heights: Float64Array;
+  sweep?: IVesselSweep;
+}
+
+function roomForSweep({ corners }: IVesselFaces, heights: Float64Array): IVesselSweep {
+  const vertCount: number = heights.length;
   return {
-    heights: new Float64Array(vertCount),
+    heights,
     levels: new Float64Array(vertCount),
     ranks: new Int32Array(vertCount),
     shown: new Float64Array(corners.length / 3),
@@ -298,13 +348,11 @@ function roomForSweep({ vertices, corners }: IVesselFaces): IVesselSweep {
  */
 function readSurfaces(
   faces: IVesselFaces,
-  { up, repose = 0 }: Omit<AutoMovieGeometryVesselContents.IFilling, "share">,
-  sweep: IVesselSweep,
+  normal: IAutoMovieVector3,
+  projection: IVesselProjection,
 ): (share: number) => AutoMovieGeometryVesselContents.ISurface {
   const { vertices, volume } = faces;
-  const { heights, reached } = sweep;
-  const [nx, ny, nz]: readonly number[] = leanFrom(up, repose);
-  const normal: IAutoMovieVector3 = { x: nx!, y: ny!, z: nz! };
+  const { heights } = projection;
   if (heights.length === 0) return () => ({ normal, height: 0 });
 
   let low: number = Infinity;
@@ -324,7 +372,7 @@ function readSurfaces(
   let poly: ReturnType<typeof solveVesselSlab> | undefined;
   const cubicOf = (k: number): ReturnType<typeof solveVesselSlab> => {
     if (poly === undefined || slab !== k) {
-      poly = solveVesselSlab(faces, sweep, k);
+      poly = solveVesselSlab(faces, projection.sweep!, k);
       slab = k;
     }
     return poly;
@@ -337,13 +385,14 @@ function readSurfaces(
     if (clamped >= 1) return { normal, height: high };
 
     const wanted: number = clamped * volume;
+    const sweep: IVesselSweep = (projection.sweep ??= roomForSweep(faces, heights));
     if (count === 0) count = sweepVessel(faces, normal, sweep, low, high - low);
     if (count <= 1) return { normal, height: low };
 
     // The rounding of the sweep can miss the slab by one, which its own cubic tells.
     let k: number = Math.min(
       count - 2,
-      searchSorted(reached, wanted, "left", count - 1),
+      searchSorted(sweep.reached, wanted, "left", count - 1),
     );
     let cubic: ReturnType<typeof solveVesselSlab> = cubicOf(k);
     while (k > 0 && cubic.c0 > wanted) cubic = cubicOf(--k);
@@ -356,14 +405,14 @@ function readSurfaces(
       cubic = cubicOf(++k);
 
     const { c0, c1, c2, c3, dz, zLo } = cubic;
-    const u: number = solveSlabCubicRoot(c0, c1, c2, c3, dz, wanted, volume);
+    const u: number = solveSlabCubicRoot(c0, c1, c2, c3, dz, wanted);
     return { normal, height: zLo + u };
   };
 }
 
 /**
  * Closed-form root of the monotone slab cubic `c0 + c1*u + c2*u^2 + c3*u^3 = wanted` on `[0, dz]`,
- * followed by at most a couple of safeguarded Newton polish steps to recover full binary64 precision.
+ * followed by safeguarded Newton steps and bisection if their residual remains unresolved.
  */
 function solveSlabCubicRoot(
   c0: number,
@@ -372,7 +421,6 @@ function solveSlabCubicRoot(
   c3: number,
   dz: number,
   wanted: number,
-  volume: number,
 ): number {
   const d0: number = c0 - wanted;
   if (d0 >= 0 || dz <= 0) return 0;
@@ -447,37 +495,24 @@ function solveSlabCubicRoot(
   let lo: number = 0;
   let hi: number = dz;
   let u: number = t * dz;
-  const uTol: number = 1e-14 * Math.max(1, dz);
-  const vTol: number = 1e-15 * volume;
-  for (let iter: number = 0; iter < MAX_POLISH_STEPS; ++iter) {
+  // The closed form only seeds the search. Accept a residual within
+  // the rounding scale of Horner's three products and three additions.
+  // Once Newton polishing ends, bisect until the endpoints are adjacent.
+  for (let iter: number = 0; ; ++iter) {
     const diff: number = d0 + u * (c1 + u * (c2 + u * c3));
-    if (Math.abs(diff) <= vTol || hi - lo <= uTol) break;
+    const terms: number = Math.abs(d0) + u * (Math.abs(c1) +
+      u * (Math.abs(c2) + u * Math.abs(c3)));
+    if (Math.abs(diff) <= 4 * Number.EPSILON * terms) return u;
     if (diff < 0) lo = u;
     else hi = u;
-    const deriv: number = c1 + u * (2 * c2 + 3 * c3 * u);
-    const next: number = deriv > 0 ? u - diff / deriv : 0.5 * (lo + hi);
-    u = next > lo && next < hi ? next : 0.5 * (lo + hi);
+    const middle: number = lo + (hi - lo) / 2;
+    if (middle === lo || middle === hi) return u;
+    if (iter < MAX_POLISH_STEPS) {
+      const deriv: number = c1 + u * (2 * c2 + 3 * c3 * u);
+      const next: number = deriv > 0 ? u - diff / deriv : middle;
+      u = next > lo && next < hi ? next : middle;
+    } else u = middle;
   }
-  return u;
-}
-
-/** The least and the greatest height of corners along a normal. */
-function spanOf(
-  triangles: ArrayLike<number>,
-  [nx, ny, nz]: readonly number[],
-): readonly [number, number] {
-  const n0: number = nx!;
-  const n1: number = ny!;
-  const n2: number = nz!;
-  let low: number = Infinity;
-  let high: number = -Infinity;
-  for (let at: number = 0; at < triangles.length; at += 3) {
-    const height: number =
-      n0 * triangles[at]! + n1 * triangles[at + 1]! + n2 * triangles[at + 2]!;
-    if (height < low) low = height;
-    if (height > high) high = height;
-  }
-  return low <= high ? [low, high] : [0, 0];
 }
 
 /**
@@ -488,10 +523,11 @@ function leanFrom(
   { x, y, z }: IAutoMovieVector3,
   repose: number,
 ): readonly number[] {
+  if (repose <= 0) return [x, y, z];
   const tilt: number = Math3.acos(Math.min(1, Math.max(-1, y)));
   const rest: number = Math3.radians(repose);
   const sine: number = Math3.sin(tilt);
-  if (rest <= 0 || sine === 0) return [x, y, z];
+  if (sine === 0) return [x, y, z];
   if (tilt <= rest) return UP;
   const own: number = Math3.sin(tilt - rest) / sine;
   const other: number = Math3.sin(rest) / sine;

@@ -18,6 +18,7 @@ import { MAGAZINE_REFERENCE } from "../../internal/stage-prop-geometry/MAGAZINE_
 import { MAGAZINE_ROUND } from "../../internal/stage-prop-geometry/MAGAZINE_ROUND";
 import { MAGAZINE_ROUNDS } from "../../internal/stage-prop-geometry/MAGAZINE_ROUNDS";
 import { MAGAZINE_UNITS } from "../../internal/stage-prop-geometry/MAGAZINE_UNITS";
+import { AutoMovieArchetypeHandgun } from "./AutoMovieArchetypeHandgun";
 import { createMagazineArchetype } from "../../internal/stage-prop-geometry/createMagazineArchetype";
 import { drawMagazine } from "../../internal/stage-prop-geometry/drawMagazine";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
@@ -86,7 +87,13 @@ export namespace AutoMovieArchetypeMagazine {
    * What a full magazine's rounds add, kilograms: the G17 Gen5's 945 less 708 g
    * with its 17 rounds, and the PMAG 30's 503 less 146 g.
    */
-  export const ROUNDS: Readonly<Record<Kind, number>> = MAGAZINE_ROUNDS;
+  export const ROUNDS: Readonly<Record<Kind, number>> = {
+    pistol: AutoMovieArchetypeHandgun.AMMUNITION.fullSize,
+    rifle: 0.357,
+  };
+
+  /** The compiler relations for the full load corresponding to {@link ROUNDS}. */
+  export const LOAD_MASSES: typeof MAGAZINE_ROUNDS = MAGAZINE_ROUNDS;
 
   /**
    * The affordance ids:
@@ -153,9 +160,10 @@ export namespace AutoMovieArchetypeMagazine {
   > = MAGAZINE_REFERENCE;
 
   /** The same for what a full magazine has more. */
-  export const ROUND: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = MAGAZINE_ROUND;
+  export const ROUND = {
+    pistol: { ...MAGAZINE_ROUND.pistol, rounds: ROUNDS.pistol },
+    rifle: { ...MAGAZINE_ROUND.rifle, rounds: ROUNDS.rifle },
+  } as const;
 
   /** Proportions of the topmost round of a full magazine. */
   export interface IBuild {

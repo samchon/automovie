@@ -2,40 +2,30 @@ import type {
   IAutoMoviePartAssembly,
   IAutoMoviePartAxis,
   IAutoMoviePartFixed,
-  IAutoMoviePartLeaf,
   IAutoMoviePartRef,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { builtCount } from "../authored-measures/builtCount";
+import type { AutoMovieArchetypeSpider } from "../../models/animals/wildlife/AutoMovieArchetypeSpider";
 import { scaled } from "../authored-measures/scaled";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
-import { statedCounts } from "../part-templates/statedCounts";
 import { partPort } from "../part-templates/partPort";
 import { SPIDER_COLORS } from "../spider-geometry/SPIDER_COLORS";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import type { PartMeasure } from "./PartMeasure";
 import { declareLimbChainPart } from "./declareLimbChainPart";
+import { walkingLegPairs } from "./walkingLegPairs";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 
 /**
  * Pure declarative ground-spider assembly with cephalothorax, hinged abdomen,
  * four pairs of articulated legs, floor foot sites, and sagittal mirror symmetry.
  */
-export function declareSpiderPart(input: {
-  readonly length?: PartMeasure;
-  readonly massKg?: number;
-  readonly legPairs?: number;
-  readonly material?: string;
-  readonly drawing?: IAutoMoviePartLeaf["drawing"];
-} = {}): IAutoMoviePartAssembly {
+export function declareSpiderPart(
+  input: AutoMovieArchetypeSpider.IPartParams = {},
+): IAutoMoviePartAssembly {
   const length = input.length ?? 0.05;
-  const massKg: number = input.massKg ?? 0.025;
-  const counts = {
-    legPairs: { count: input.legPairs ?? 4, least: 1, reason: "Walking legs come in pairs." },
-  };
-  const legPairs: number = builtCount(counts.legPairs.count, counts.legPairs.least);
+  const massKg = input.massKg ?? 0.025;
   const material: string = input.material ?? "chitin";
 
   const foreR = scaled(0.22, length);
@@ -53,11 +43,6 @@ export function declareSpiderPart(input: {
     center: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
     abdomenRoot: partPort([0, 0, scaled(-1, foreR)], "support", PART_FRAMES.Y_TO_POS_X),
   };
-  for (let i: number = 1; i <= legPairs; i += 1) {
-    const zShare: number = 0.65 - ((i - 1) / Math.max(1, legPairs - 1)) * 1.3;
-    forePorts[`leftLeg${i}Root`] = partPort([foreR, 0, scaled(zShare, foreR)], "support", PART_FRAMES.IDENTITY);
-    forePorts[`rightLeg${i}Root`] = partPort([scaled(-1, foreR), 0, scaled(zShare, foreR)], "support", PART_FRAMES.IDENTITY);
-  }
 
   const foreBody = A.leaf({
     element: {
@@ -112,52 +97,40 @@ export function declareSpiderPart(input: {
     abdomenJoint1: { joint: "abdomenJoint1" },
   };
   const ports: Record<string, IAutoMoviePartRef> = { base: A.ref("ground", "base") };
-  const sites: Record<string, IAutoMoviePartRef> = {};
-  const pairs: [string, string][] = [];
-
-  for (let i: number = 1; i <= legPairs; i += 1) {
-    for (const side of ["left", "right"] as const) {
-      const k: string = `${side}Leg${i}`;
-      uses[k] = A.use(
-        declareLimbChainPart({
-          material,
-          color: SPIDER_COLORS.legs,
-          bones: [
-            {
-              key: "femur", jointName: `${k}Joint1`, length: legLen,
-              drop: -0.12 / 0.55, toward: side,
-              radius: legR, range: [-55, 55], share: 0.02,
-            },
-            {
-              key: "tibia", jointName: `${k}Joint2`, length: scaled(1.15, legLen),
-              drop: 0.5455 / (1.15 * 0.55), toward: side,
-              radius: scaled(0.7, legR), range: [-110, 20], share: 0.015,
-            },
-          ],
-        }),
-      );
-      joins[`${k}Mount`] = A.fixed(A.ref("foreBody", `${k}Root`), A.ref(k, "base"));
-      controls[`${k}Joint1`] = A.ref(k, `${k}Joint1`);
-      controls[`${k}Joint2`] = A.ref(k, `${k}Joint2`);
-      ports[k] = A.ref(k, "tip");
-      sites[k] = A.ref(k, "foot");
-    }
-    pairs.push(
-      [`leftLeg${i}Joint1`, `rightLeg${i}Joint1`],
-      [`leftLeg${i}Joint2`, `rightLeg${i}Joint2`],
-      [`leftLeg${i}`, `rightLeg${i}`],
-    );
-  }
-
-  const assembly: IAutoMoviePartAssembly = A.assemble({
+  const makeWalkingLeg = (side: "left" | "right"): IAutoMoviePartAssembly => {
+    const k = side + "Leg{pair}";
+    return declareLimbChainPart({
+      height: standH,
+      material,
+      color: SPIDER_COLORS.legs,
+      bones: [
+        {
+          key: "femur", jointName: `${k}Joint1`, length: legLen,
+          drop: scaled(-0.12, length), toward: side,
+          radius: legR, range: [-55, 55], share: 0.02,
+        },
+        {
+          key: "tibia", jointName: `${k}Joint2`, length: scaled(1.15, legLen),
+          drop: "ground", toward: side,
+          radius: scaled(0.7, legR), range: [-110, 20], share: 0.015,
+        },
+      ],
+    });
+  };
+  return A.assemble({
     base: "ground",
     uses,
     joins,
     ports,
     controls,
-    sites,
     totalKg: massKg,
-    ...(pairs.length === 0 ? {} : { rig: { symmetries: [declareMirrorSymmetry(pairs)] } }),
+    rig: { symmetries: [declareMirrorSymmetry([])] },
+    groups: [
+      walkingLegPairs({
+        count: input.legPairs ?? 4, body: "foreBody", side: foreR,
+        height: 0, front: scaled(0.65, foreR),
+        left: makeWalkingLeg("left"), right: makeWalkingLeg("right"),
+      }),
+    ],
   });
-  return statedCounts(assembly, "spider", counts);
 }

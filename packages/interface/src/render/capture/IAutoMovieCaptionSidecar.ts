@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerFinding } from "../../errors/IAutoMovieCompilerFinding";
 import type { IAutoMovieCaptionEntry } from "./IAutoMovieCaptionEntry";
 
 /**
@@ -20,6 +21,9 @@ export interface IAutoMovieCaptionSidecar {
    * the window length after slicing.
    */
   frameCount: number;
+
+  /** Ordered findings for the whole edit, retained when a chunk takes a slice. */
+  readonly scheduleFindings?: readonly IAutoMovieCompilerFinding[];
 
   /**
    * Caption spans in play order, covering every frame in `[0, frameCount)`

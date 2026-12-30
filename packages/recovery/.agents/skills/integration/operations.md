@@ -9,4 +9,4 @@
 
 Return geometry and editable parameters as data to the compiler SDK. Leave admission and physical properties to the compiler and figure generation to `@automovie/human`.
 
-Implement missing calculations in general form in the responsible module or report them there.
+For an authorized [SDK repair](../../../../compiler/.agents/skills/mission/ownership.md#missing-capabilities), implement the general calculation at its owner. Use the result and findings in each affected recovery operation and verify them through its public caller. If repair is outside scope, report the blocker to its owner and keep the operation open.

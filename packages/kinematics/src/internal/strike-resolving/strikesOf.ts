@@ -19,6 +19,7 @@ import { rigidFrame } from "../frame-moving/rigidFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import { isRunAt } from "../loose-running/isRunAt";
 import { statementInterval } from "../schedule-setting/statementInterval";
+import { beforeCut, meetsAtCut } from "../staged-motion/beforeCut";
 import type { IStrike } from "./IStrike";
 
 /**
@@ -37,7 +38,8 @@ export function strikesOf(
   touches: readonly ITouch[] = timed.touches ?? [],
 ): readonly IStrike[] {
   const { staging, schedule: { seconds } } = timed;
-  const { statement: declared, frames } = staging.statements[statement]!;
+  const resolved = staging.statements[statement]!;
+  const { statement: declared, frames } = resolved;
   if (declared.type === "goal") {
     if (declared.aim.type !== "frame") return [];
   } else if (declared.type === "relation") {
@@ -49,6 +51,8 @@ export function strikesOf(
     seconds,
     statement,
   );
+  // A planned arrival can still shape the approach without striking at the cut.
+  if (!beforeCut(resolved, seconds, start)) return [];
   const found: readonly IStrike[] =
     declared.type === "goal"
       ? start === end
@@ -67,15 +71,18 @@ export function strikesOf(
   function touchesOf(): readonly IStrike[] {
     return touches.flatMap(
       ({ meeting, relation, second, a, b }): readonly IStrike[] => {
-        const { statement: met } = staging.statements[meeting]!;
+        const source = staging.statements[meeting]!;
+        const { statement: met } = source;
+        const at: number = relation === -1 ? second : start;
         if (
-          statement !== (relation === -1 ? meeting : relation) || met.type !== "meeting"
+          statement !== (relation === -1 ? meeting : relation) || met.type !== "meeting" ||
+          !meetsAtCut(source, seconds, at)
         )
           return [];
         return [
           {
             statement,
-            second: relation === -1 ? second : start,
+            second: at,
             kind: "touch",
             a,
             b: { body: b.body, link: b.link, frame: b },
@@ -114,7 +121,8 @@ export function strikesOf(
     if (timed.touches?.some((touch: ITouch): boolean => {
       if (touch.relation === -1 || !isTouchPair(touch, a, b)) return false;
       const held: IAutoMovieMotionInterval = statementInterval(staging, seconds, touch.relation);
-      return held.start < second && second < held.end;
+      return held.start < second && second < held.end &&
+        beforeCut(staging.statements[touch.relation]!, seconds, second);
     })) return [];
     return [
       {
@@ -205,7 +213,7 @@ export function strikesOf(
         ...base, ...answerOf(a, b, friction, 0), second: start, kind: "begin" as const, holds, parts: 0,
         stiff: coordinates.slice(own - (begin.stiff?.length ?? 0), own),
       }]),
-      ...(last?.speed === undefined || last.speed <= 0 ? [] : [{
+      ...(last?.speed === undefined || last.speed <= 0 || !beforeCut(resolved, seconds, end) ? [] : [{
         ...base, ...answerOf(a, b, friction, 0), second: end, kind: "end" as const, holds: [], parts: last.speed,
         stiff: coordinates.slice(before, behind),
       }]),

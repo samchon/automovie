@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equip
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
@@ -43,10 +44,16 @@ export function declareStethoscope(
   const radius = scaled(0.5, tubeDiameter);
   // The chestpiece narrows here between the bell and the diaphragm.
   const { heights } = build.chest;
-  const neck = scaled(build.chest.neck / 2, chestDiameter);
+  const chestRadius = scaled(0.5, chestDiameter);
+  const discRadius = scaled(build.chest.diaphragm, chestRadius);
+  const neck = scaled(build.chest.neck, chestRadius);
   /** A height of the chestpiece over its diaphragm. */
-  const over = (share: number) => scaled(share - heights.disc, chestThickness);
-  const middle = (heights.waist[0] + heights.waist[1]) / 2;
+  const disc = scaled(heights.disc, chestThickness);
+  const over = (share: number) => difference(scaled(share, chestThickness), disc);
+  const middle = scaled(0.5, sum(
+    scaled(heights.waist[0], chestThickness),
+    scaled(heights.waist[1], chestThickness),
+  ));
   const stemEnd = {
     y: radius,
     z: difference(stemLength, chestDiameter),
@@ -54,7 +61,7 @@ export function declareStethoscope(
   const elbow = {
     x: scaled(build.bow.out, earSpread),
     y: radius,
-    z: scaled(-build.bow.back, armLength),
+    z: scaled(-1, scaled(build.bow.back, armLength)),
   };
   const ear = {
     x: scaled(0.5, earSpread),
@@ -71,8 +78,8 @@ export function declareStethoscope(
     parts: [
       roundPart(
         "diaphragm",
-        scaled(build.chest.diaphragm / 2, chestDiameter),
-        scaled(heights.disc, chestThickness),
+        discRadius,
+        disc,
         colors.diaphragm,
       ),
       {
@@ -80,14 +87,14 @@ export function declareStethoscope(
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: scaled(0.5, chestDiameter) },
-            { y: over(heights.rim), outer: scaled(0.5, chestDiameter) },
+            { y: 0, outer: chestRadius },
+            { y: over(heights.rim), outer: chestRadius },
             { y: over(heights.waist[0]), outer: neck },
             { y: over(heights.waist[1]), outer: neck },
             {
               y: over(heights.bell),
-              outer: scaled(build.chest.bell / 2, chestDiameter),
-              inner: scaled(build.chest.cup / 2, chestDiameter),
+              outer: scaled(build.chest.bell, chestRadius),
+              inner: scaled(build.chest.cup, chestRadius),
             },
           ],
         },
@@ -95,10 +102,10 @@ export function declareStethoscope(
       },
       rodPart(
         "chestStem",
-        scaled(build.chestStem / 2, tubeDiameter),
+        scaled(build.chestStem, radius),
         stemEnd,
         {
-          y: scaled(middle, chestThickness),
+          y: middle,
           z: difference(stemLength, scaled(build.chest.stem, chestDiameter)),
         },
         colors.metal,
@@ -120,13 +127,13 @@ export function declareStethoscope(
       ),
       rodPart<Dimension>("leftArm", radius, { x: scaled(build.yoke.arms, tubeDiameter), y: radius },
         elbow, colors.tube, true),
-      rodPart<Dimension>("leftEarTube", scaled(build.earTube / 2, tubeDiameter), elbow, ear, colors.metal, true),
+      rodPart<Dimension>("leftEarTube", scaled(build.earTube, radius), elbow, ear, colors.metal, true),
       { id: "leftEarpiece", shape: { type: "sphere", radius: scaled(0.5, earDiameter) }, color: colors.tips },
       {
         id: "headSpring",
         shape: {
           type: "strut",
-          radius: scaled(build.spring / 2, tubeDiameter),
+          radius: scaled(build.spring, radius),
           from: { part: "rightArm", align: { y: "center" } },
           to: { part: "leftArm", align: { y: "center" } },
         },
@@ -144,14 +151,14 @@ export function declareStethoscope(
         parts: ["chest", "chestStem"],
         depth: {
           operator: "max",
-          left: scaled(build.chestStem / 2, tubeDiameter),
-          right: scaled(build.chest.neck / 2 - build.chest.stem, chestDiameter),
+          left: scaled(build.chestStem, radius),
+          right: difference(neck, scaled(build.chest.stem, chestDiameter)),
         },
       },
     ],
     connections: [
       placeAt("diaphragm", { z: stemLength }),
-      placeAt("chest", { y: scaled(heights.disc, chestThickness), z: stemLength }),
+      placeAt("chest", { y: disc, z: stemLength }),
       placeAt("yoke", { y: radius }),
       placeAt<Dimension>("leftEarpiece", ear),
     ],
@@ -163,8 +170,7 @@ export function declareStethoscope(
           align: { y: "min" },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: chestDiameter,
-        depth: chestDiameter,
+        radius: discRadius,
       },
       {
         // Fingers close round the neck between the bell and the diaphragm.
@@ -173,12 +179,14 @@ export function declareStethoscope(
         at: {
           part: "chest",
           align: { y: "min" },
-          offset: { y: over(middle) },
+          offset: { y: difference(middle, disc) },
         },
         aperture: scaled(2, neck),
+        radius: neck,
       },
       {
         id: "leftEarpiece",
+        surface: { type: "point" },
         at: {
           part: "leftEarpiece",
           align: { z: "min" as const },
@@ -187,6 +195,7 @@ export function declareStethoscope(
       },
       {
         id: "tubeRoot",
+        surface: { type: "point" },
         at: {
           part: "yoke",
           axes: "model",

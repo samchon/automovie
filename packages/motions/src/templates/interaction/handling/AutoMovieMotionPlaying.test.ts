@@ -1,6 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose, vclose } from "@automovie/config";
-import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieFrameReference,
   IAutoMovieResolvedFrame,
@@ -10,7 +10,7 @@ import type {
   IAutoMovieStagingGroup,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieKinematicsFramePlaying, AutoMovieKinematicsStagingReading } from "@automovie/kinematics";
+import { AutoMovieKinematicsFramePlaying, AutoMovieKinematicsMotionPlaying, AutoMovieKinematicsStagingReading } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
@@ -23,12 +23,16 @@ import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
+import { assertNear } from "../../../internal/test/staging/assertNear";
+import { assertRelationChange } from "../../../internal/test/staging/assertRelationChange";
 import { drawActs } from "../../../internal/test/staging/drawActs";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { playingArm } from "../../../internal/test/staging/playingArm";
 import { playingNeck } from "../../../internal/test/staging/playingNeck";
+import { playingPad as pad } from "../../../internal/test/staging/playingPad";
+import { readPlayed } from "../../../internal/test/staging/readPlayed";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
-import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionFingerActs } from "./AutoMovieMotionFingerActs";
@@ -150,34 +154,24 @@ function perform(staging: IAutoMovieStaging, frames: readonly IAutoMovieFrameRef
   return { motion, report, statements: read.value.statements, goal, sample, distance, errors: compiled.success ? [] : compiled.errors };
 }
 
-/** Read the actual slider pieces on either side of a reported or sampled miss. */
+/** Read the played slider and its rate on either side of a reported or sampled miss. */
 function dipAt({ motion, report }: ReturnType<typeof perform>, second: number) {
-  const piano = motion.bodies.find(({ id }) => id === "piano");
+  const index = motion.bodies.findIndex(({ id }) => id === "piano");
+  const piano = motion.bodies[index];
   assert.ok(piano);
   const axis = piano.rig.coordinates.findIndex(({ of }) => of === "dip");
-  const curve = motion.curves[piano.coordinates[axis]!];
-  assert.ok(curve);
-  const { times, coefficients } = curve;
-  const pieces = Array.from(times).flatMap((start, index) => {
-    const end = times[index + 1];
-    return end !== undefined && start <= second && second <= end
-      ? [{ start, end, coefficients: Array.from(coefficients.subarray(4 * index, 4 * index + 4)) }]
-      : [];
-  });
+  assert.ok(axis >= 0);
+  const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion });
+  if (!reader.success) assert.fail(JSON.stringify(reader.errors));
   const rounds = report.rounds.filter(({ interval }) => interval.start <= second && second <= interval.end);
   const sides = (["left", "right"] as const).map((side) => {
-    const at = Cubic.locateCurvePiece(times, second, side, curve.repeats?.count);
-    const offset: number = 4 * at.piece;
-    return {
-      side, piece: at.piece, local: at.seconds,
-      value: Cubic.cubicValue(coefficients, offset, at.seconds) + at.pass * (curve.repeats?.rise[0] ?? 0),
-      rate: at.outside ? 0 : Cubic.cubicRate(coefficients, offset, at.seconds),
-      acceleration: at.outside ? 0 : Cubic.cubicAcceleration(coefficients, offset, at.seconds),
-    };
+    const sample = reader.value.read({ second, side, rates: true }).bodies[index];
+    assert.ok(sample?.type === "present" && sample.rates);
+    return { side, value: sample.values[axis], rate: sample.rates[axis] };
   });
   const corrections = report.corrections?.filter(({ body, coordinate, interval }) =>
     body === "piano" && coordinate?.of === "dip" && interval.start <= second && second <= interval.end);
-  return { second, sides, pieces, rounds, corrections };
+  return { second, sides, rounds, corrections };
 }
 
 /** Keep unavailable rate evidence distinct from measured positional misses. */
@@ -188,6 +182,22 @@ function describePress(run: ReturnType<typeof perform>) {
   const witnesses = new Set(answers.flatMap(({ worst }) => worst === null ? [] : [worst]));
   return { answers, witnesses: Array.from(witnesses, (second) => dipAt(run, second)) };
 }
+
+// Seconds, metres down and metres per second. A keyed cubic with zero endpoint rates
+// covers 5/32, 1/2 and 27/32 of the 10 mm stroke at its quarters in 12.5 ms.
+const STROKE = [
+  [0.2875, 0, 0],
+  [0.290625, 0.0015625, 0.9],
+  [0.29375, 0.005, 1.2],
+  [0.296875, 0.0084375, 0.9],
+  [0.3, 0.01, 0],
+  [0.45, 0.01, 0],
+  [0.55, 0.01, 0],
+  [0.553125, 0.0084375, -0.9],
+  [0.55625, 0.005, -1.2],
+  [0.559375, 0.0015625, -0.9],
+  [0.5625, 0, 0],
+] as const;
 
 describe("Declared key contacts", (): void => {
   let moving: ReturnType<typeof perform>;
@@ -206,6 +216,32 @@ describe("Declared key contacts", (): void => {
     const touch = statements.find(({ statement }) => statement.type === "relation")?.statement;
     assert.ok(touch?.type === "relation");
     assert.deepEqual(touch.load, { type: "force", normal: 0 });
+  });
+
+  test("the fingertip stays on the travelling key throughout both partial strokes", () => {
+    const { motion } = moving;
+    const index = motion.bodies.findIndex(({ id }) => id === "piano");
+    const dip = motion.bodies[index]!.rig.coordinates.findIndex(({ of }) => of === "dip");
+    assert.ok(dip >= 0);
+    const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion });
+    if (!reader.success) assert.fail(JSON.stringify(reader.errors));
+    const { interval } = motion.relations[0]!;
+    for (const [second, down, rate] of STROKE) {
+      for (const side of ["left", "right"] as const) {
+        const [, surface, finger] = moving.sample(second, side);
+        assert.ok(surface && finger);
+        const expected = { x: 0.5 * second - 0.16, y: 1.02 - down, z: 0.32 };
+        const at = second + " s from the " + side;
+        assert.ok(vclose(surface.position, expected, 1e-12), at);
+        assert.ok(V.distance(finger.position, surface.position) <= moving.distance, at);
+        const piano = reader.value.read({ second, side, rates: true }).bodies[index];
+        assert.ok(piano?.type === "present" && piano.rates);
+        assertNear(piano.rates[dip]!, rate, "key speed at " + at, 0.001);
+      }
+    }
+    for (const [second, active] of [[interval.start, "right"], [interval.end, "left"]] as const)
+      for (const side of ["left", "right"] as const)
+        assert.equal(reader.value.read({ second, side }).relations.includes(0), side === active, "key contact at " + second + " from the " + side);
   });
 
   test("the wrist starts level, can turn about the key normal and follows the carrier without a return", (): void => {
@@ -295,15 +331,55 @@ describe("Declared fret planes", (): void => {
       stops.flatMap(([tip, fret]) => [onPart("a", tip), onPart("guitar", fret)]));
   };
 
-  test("a plane parallel to the string has no unique stop", (): void => {
-    const result = session.compiler().model.product(playingNeck(true), { type: "contacts" });
-    assert.equal(result.success, false);
-    assert.match(JSON.stringify(result.errors), /intersection|parallel/iu);
-  });
-
   describe.each([false, true])("reversed declaration order %s", (reverse): void => {
     let staged: ReturnType<typeof chord>;
     beforeAll((): void => { staged = chord(reverse); });
+    test("each voice keeps its own fret until both fingers leave together", () => {
+      const { motion, report } = staged;
+      const prepared = AutoMovieKinematicsMotionPlaying.prepare({ motion });
+      if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+      const played = readPlayed({ motion, report, reader: prepared.value });
+      const start = played.second("plays/way/indexTipRight/contact0");
+      const end = played.second("plays/way/indexTipRight/leave0");
+      assertNear(start, 0.3, "chord attack", 0.001);
+      assertNear(end, 0.8, "chord release", 0.001);
+      assertNear(end - start, 0.5, "both notes last half a second", 1e-12);
+      assert.equal(played.second("plays/end"), end);
+      const contacts = stops.map(([tip, fret]) => {
+        const voice = "plays/way/" + tip;
+        const path = voice + "/way/touch0";
+        const relation = motion.relations.find(({ statement }) => statement.path.join("/") === path);
+        assert.ok(relation, path);
+        assert.deepEqual(site(motion, relation.a).slice(0, 2), ["guitar", fret]);
+        assert.deepEqual(site(motion, relation.b), ["a", tip, tip === "indexTipRight" ? "rightIndexDistal" : "rightMiddleDistal"]);
+        assert.equal(played.second(voice + "/contact0"), start);
+        assert.equal(played.second(voice + "/leave0"), end);
+        assert.equal(relation.interval.start, start);
+        assert.equal(relation.interval.end, end);
+        assertActJoins(played, "a", [tip], [voice + "/contact0", voice + "/leave0"]);
+        return path;
+      });
+      assertRelationChange(played, start, [], contacts);
+      assertRelationChange(played, end, contacts, []);
+
+      const requests = [0.15, start, 0.4, end].flatMap((second) =>
+        (["left", "right"] as const).map((side) => ({ second, side, rates: true })));
+      const forward = played.reader.batch(requests);
+      const backward = played.reader.batch([...requests].reverse());
+      for (const [i, request] of requests.entries()) {
+        const sample = forward[i]!;
+        assert.deepEqual(sample, backward[requests.length - 1 - i]);
+        assert.deepEqual(sample, played.reader.read(request));
+        if (request.second < start) continue;
+        for (const [tip, fret, expected] of stops) {
+          const target = played.pose("guitar", sample)(fret).position;
+          const finger = played.pose("a", sample)(tip).position;
+          assert.ok(vclose(target, expected, 1e-12), fret);
+          assert.ok(V.distance(finger, target) <= staged.distance, JSON.stringify({ request, tip, fret, finger, target }));
+        }
+      }
+    });
+
     for (const [i, [tip, fret, expected]] of stops.entries()) {
       test(`the target of ${tip} is the string-plane intersection at ${fret}`, (): void => {
         const point = staged.sample(0.4)[2 * i + 1]!.position;
@@ -319,27 +395,6 @@ describe("Declared fret planes", (): void => {
     }
   });
 });
-
-/** Independent sliders exercise the clocks without an arm solver or an automatic fingering policy. */
-function pad(id: string, sites: readonly string[], moving: boolean): IAutoMovieStagingBody {
-  return {
-    id, fixed: true, start: { in: { type: "world" }, place: { position: ORIGIN, rotation: LEVEL } },
-    rig: {
-      type: "rig", id,
-      links: ["post", "bar"].map((link) => ({ id: link, mass: null, solids: [] })),
-      joints: [{
-        id: "across", parent: "post", child: "bar", frame: { position: ORIGIN, rotation: LEVEL },
-        motion: { type: "axes", axes: moving ? [
-          { id: "x", motion: "slide", direction: { x: 1, y: 0, z: 0 }, range: { least: -1, most: 1 }, rest: 0 },
-        ] : [] },
-      }],
-      sites: sites.map((name, i) => ({
-        id: name, surface: { type: "point" },
-        on: { type: "link", id: "bar", frame: { position: { x: i * 0.02, y: 0, z: 0 }, rotation: LEVEL } },
-      })),
-    },
-  };
-}
 
 describe("Carrier plan and driven key", (): void => {
   test.each(["motors", "contact", "wrist", "rates", "driven"])("the same travel and dip samples with %s", (kind): void => {
@@ -371,7 +426,15 @@ describe("Carrier plan and driven key", (): void => {
     };
     const frames = [rest, board, onPart("a", "hips"), key, onPart("a", "indexTipRight")];
     const run = perform(staging, frames);
-    const times = [0.2875, 0.3, 0.45, 0.55, 0.5625];
+    assert.equal(run.motion.relations.length, kind === "motors" ? 0 : 1);
+    if (kind !== "motors") {
+      const touch = run.motion.relations[0]!;
+      assert.deepEqual(site(run.motion, touch.a), ["piano", "key40", "key"]);
+      assert.deepEqual(site(run.motion, touch.b), ["a", "indexTipRight", "rightIndexDistal"]);
+      assert.ok(nclose(touch.interval.start, 0.2875, 1e-12));
+      assert.ok(nclose(touch.interval.end, 0.5625, 1e-12));
+    }
+    const times = STROKE.map(([second]) => second);
     const sides = ["left", "right"] as const;
     if (kind === "wrist" || kind === "rates") {
       const compiler = new AutoMovieCompiler();
@@ -386,19 +449,20 @@ describe("Carrier plan and driven key", (): void => {
         compiler.close();
       }
     }
-    const rows = times.flatMap((second) => sides.map((side) => {
+    const rows = STROKE.flatMap(([second, depth]) => sides.map((side) => {
       const [plan, base, hips, surface, finger] = run.sample(second, side);
       assert.ok(plan && base && hips && surface && finger);
       const x: number = 0.5 * second;
       const expected = { x: x - 0.16, y: 1.02, z: 0.32 };
-      const down = { ...expected, y: second >= 0.3 && second <= 0.55 ? 1.01 : 1.02 };
+      const down = { ...expected, y: 1.02 - depth };
       return {
         second, side, plan: V.distance(plan.position, expected), base: base.position.x - x, hips: hips.position.x - x,
         surface: V.distance(surface.position, down), dip: surface.position.y - down.y, tip: V.distance(finger.position, down),
       };
     }));
     const fits = (row: (typeof rows)[number]) =>
-      row.plan <= 1e-12 && Math.abs(row.base) <= 1e-12 && Math.abs(row.hips) <= 1e-12 && row.surface <= 1e-12;
+      row.plan <= 1e-12 && Math.abs(row.base) <= 1e-12 && Math.abs(row.hips) <= 1e-12 && row.surface <= 1e-12 &&
+      (kind === "motors" || row.tip <= run.distance);
     const detail = () => JSON.stringify({
       kind, first: rows.find((row) => !fits(row)), rows,
       dips: times.filter((time) => rows.some((row) => row.second === time && !fits(row))).map((second) => dipAt(run, second)),
@@ -406,26 +470,6 @@ describe("Carrier plan and driven key", (): void => {
     });
     if (!rows.every(fits)) assert.fail(detail());
     assert.deepEqual(run.errors, [], run.errors.length ? detail() : undefined);
-  });
-
-  test("both index tips already on their wires hold from the opening instant", (): void => {
-    const left = pad("left", ["indexTip"], true);
-    const { played, errors } = drawActs({
-      bodies: [
-        pad("right", ["indexTip"], true),
-        { ...left, start: { in: { type: "world" }, place: { position: { x: 0.02, y: 0, z: 0 }, rotation: LEVEL } } },
-        pad("harp", ["wire70", "wire72"], false),
-      ],
-      statements: (["right", "left"] as const).map((id, i) => AutoMovieMotionContact.rest({
-        id, from: STAGE_START, a: onPart("harp", i === 0 ? "wire70" : "wire72"), b: onPart(id, "indexTip"),
-        hold: OPEN_TURNS, lasts: 0.4, stance: UNSTATED, load: { type: "force", normal: 0 },
-      })),
-    });
-    assert.deepEqual(errors, []);
-    assert.deepEqual(played.motion.relations.map(({ a, b }) => [site(played.motion, b)[0], site(played.motion, a)[1]]),
-      [["right", "wire70"], ["left", "wire72"]]);
-    for (const { interval } of played.motion.relations)
-      assert.ok(nclose(interval.start, 0, 1e-12) && nclose(interval.end, 0.4, 1e-12));
   });
 });
 
@@ -458,11 +502,83 @@ describe("Declared contact clocks", (): void => {
       assert.ok(first.interval.start > 0.35 && first.interval.end < last.interval.start);
       assert.ok(played.second("types/end") > last.interval.end);
       assert.equal(played.motion.interval.end, played.second("types/end"));
+      const firstHand = oneHand ? "right" : "left";
+      const lastTap = oneHand ? 1 : 0;
+      const taps = "types/way/taps/way/";
+      const names = [
+        taps + firstHand + "/contact0", taps + firstHand + "/leave0",
+        taps + "right/contact" + lastTap, taps + "right/leave" + lastTap,
+      ];
+      for (const hand of new Set([firstHand, "right"])) assertActJoins(played, hand, ["indexTip"], names);
+      const typed = played.second("types/typed");
+      assertNear(first.interval.start, 0.45, "entry", 1e-12);
+      assertNear(first.interval.end, 0.55, "first release", 1e-12);
+      assertNear(last.interval.start, 0.65 + pause, "second key", 1e-12);
+      assertNear(last.interval.end, 0.75 + pause, "second release", 1e-12);
+      assert.equal(typed, last.interval.end);
+      assertNear(played.second("types/end") - typed, 0.45, "return after the last release", 1e-12);
+      // Half a percent of the 20 mm distance between the two keys.
+      const error = 0.005 * 0.02;
+      for (const [hand, x, contact] of [[firstHand, 0, first], ["right", 0.02, last]] as const) {
+        const { start, end } = contact.interval;
+        for (const [second, side] of [[start, "right"], [(start + end) / 2, "right"], [end, "left"]] as const)
+          assertNear(V.distance(played.frame(hand, "indexTip", second, side).position, { x, y: 0, z: 0 }), 0, hand + " key at " + second, error);
+      }
+      const home = played.frame("right", "indexTip", 0).position;
+      const returned = played.frame("right", "indexTip", played.second("types/end"), "left").position;
+      assertNear(V.distance(home, returned), 0, "finger returns to its starting place", error);
       return last.interval.start - first.interval.start;
     }
     const plain = typing(0, false);
     assert.ok(Math.abs(typing(0.5, false) - plain - 0.5) < 1e-12);
     assert.ok(typing(0, true) > 0);
+    assert.ok(Math.abs(typing(0.5, true) - plain - 0.5) < 1e-12);
+  });
+
+  test.each([
+    { hold: 0.3, firstUp: "left", lastUp: "right", typed: 0.8 },
+    { hold: 0.6, firstUp: "right", lastUp: "left", typed: 1 },
+  ])("a $hold s first press keeps the return waiting for the $lastUp key", ({ hold, firstUp, lastUp, typed }) => {
+    const { played, errors } = drawActs({
+      seconds: 1.8, bodies: [...hands, pad("kb", ["f", "j"], false)],
+      statements: [AutoMovieMotionFingerActs.text({
+        id: "types", from: STAGE_START, stance: UNSTATED, places: [],
+        voices: [
+          voice("left", left, [{ on: onPart("kb", "f"), when: 0.4, lasts: hold }]),
+          voice("right", right, [{ on: onPart("kb", "j"), when: 0.6, lasts: 0.2 }]),
+        ],
+        returns: [{ end: right, target: held(right, STAGE_START), arrives: 0.45, stance: UNSTATED }],
+      })],
+    });
+    assert.deepEqual(errors, []);
+    const taps = "types/way/taps/way/";
+    const beats = ["left/contact0", "right/contact0", firstUp + "/leave0", lastUp + "/leave0"].map((name) => taps + name);
+    for (const hand of ["left", "right"]) assertActJoins(played, hand, ["indexTip"], beats);
+    assertActJoins(played, "right", ["indexTip"], ["types/typed", "types/end"]);
+    const expected = [0.4, 0.6, firstUp === "left" ? 0.7 : 0.8, typed];
+    const down = [[], ["left"], ["left", "right"], [lastUp], []];
+    for (const [index, beat] of beats.entries()) {
+      const second = played.second(beat);
+      assertNear(second, expected[index]!, beat, 1e-12);
+      for (const side of ["left", "right"] as const) {
+        const active = played.reader.read({ second, side }).relations;
+        const fingers = Array.from(active, (number) => {
+          const relation = played.motion.relations[number]!;
+          const [hand, finger] = site(played.motion, relation.b);
+          assert.ok(hand === "left" || hand === "right");
+          assert.equal(finger, "indexTip");
+          assert.deepEqual(site(played.motion, relation.a).slice(0, 2), ["kb", hand === "left" ? "f" : "j"]);
+          const key = { x: hand === "left" ? 0 : 0.02, y: 0, z: 0 };
+          assertNear(V.distance(played.frame(hand, finger, second, side).position, key), 0, hand + " key", 0.0001);
+          return hand;
+        });
+        assert.deepEqual(fingers.sort(), down[index + (side === "left" ? 0 : 1)], beat + " from the " + side);
+      }
+    }
+    assertNear(played.second("types/typed"), typed, "last release", 1e-12);
+    assert.equal(played.second("types/way/returns0/begin"), played.second("types/typed"));
+    assertNear(played.second("types/end"), typed + 0.45, "right returns", 1e-12);
+    assertNear(V.distance(played.frame("right", "indexTip", typed + 0.45).position, ORIGIN), 0, "right finger home", 0.0001);
   });
 
   test("the two index tips touch separate wires together", (): void => {
@@ -508,6 +624,43 @@ describe("Declared contact clocks", (): void => {
     assert.equal(played.second("returns/end"), 2.4);
   });
 
+  test.each([
+    { early: "index", index: "string3Fret4", middle: "string2Fret5" },
+    { early: "index", index: "string2Fret5", middle: "string3Fret4" },
+    { early: "middle", index: "string3Fret4", middle: "string2Fret5" },
+  ])("with the index on $index, lifting the $early finger leaves the other contact in place", ({ early, index, middle }) => {
+    const { played, errors } = drawActs({
+      seconds: 1,
+      bodies: [...hands, pad("neck", ["string3Fret4", "string2Fret5"], false)],
+      statements: [play([
+        voice("middle", onPart("left", "middleTip"), [{ on: onPart("neck", middle), when: 0.3, lasts: early === "middle" ? 0.25 : 0.5 }]),
+        voice("index", right, [{ on: onPart("neck", index), when: 0.3, lasts: early === "index" ? 0.25 : 0.5 }]),
+      ])],
+    });
+    assert.deepEqual(errors, []);
+    const remaining = early === "index" ? "middle" : "index";
+    const touch = (name: string) => "plays/way/" + name + "/way/touch0";
+    const start = played.second("plays/way/index/contact0");
+    const lift = played.second("plays/way/" + early + "/leave0");
+    const end = played.second("plays/way/" + remaining + "/leave0");
+    assertNear(start, 0.3, "both tips arrive", 1e-12);
+    assertNear(lift, 0.55, "short note", 1e-12);
+    assertNear(end, 0.8, "long note", 1e-12);
+    assert.equal(played.second("plays/end"), end);
+    assertRelationChange(played, start, [], [touch("index"), touch("middle")]);
+    assertRelationChange(played, lift, [touch("index"), touch("middle")], [touch(remaining)]);
+    assertRelationChange(played, end, [touch(remaining)], []);
+    for (const [name, hand, fret] of [["index", "right", index], ["middle", "left", middle]] as const) {
+      const relation = played.motion.relations.find(({ statement }) => statement.path.join("/") === touch(name));
+      assert.ok(relation);
+      assert.deepEqual(site(played.motion, relation.a), ["neck", fret, "bar"]);
+      assert.deepEqual(site(played.motion, relation.b), [hand, name + "Tip", "bar"]);
+      const x = fret === "string3Fret4" ? 0 : 0.02;
+      for (const second of name === early ? [start, lift] : [start, lift, end])
+        assertNear(played.frame(hand, name + "Tip", second, "left").position.x, x, name + " at " + second, 0.0001);
+    }
+  });
+
   test("both frets are held before and throughout two crossings inside the strum window", (): void => {
     const { played, errors } = drawActs({
       bodies: [...hands, pad("neck", ["string3Fret4", "string2Fret5", "string3", "string2"], false)],
@@ -536,6 +689,9 @@ describe("Declared contact clocks", (): void => {
     for (const stop of [third, second]) {
       assert.ok(nclose(stop.interval.start, 0.58, 1e-12));
       assert.ok(stop.interval.end >= last.interval.end);
+      assertNear(stop.interval.end, 1.22, "fret release after the strum", 1e-12);
     }
+    assert.equal(played.second("plays/end"), third.interval.end);
+    assert.equal(played.second("plays/end"), second.interval.end);
   });
 });

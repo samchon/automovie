@@ -7,5 +7,5 @@ export interface ISkinSolver {
   readonly solve: (request: ISkinRequest) => ISolvedSkin;
 
   /** Add what the displacements do to the normals. Only a surface that is drawn needs them. */
-  readonly light: (request: ISkinRequest, solved: ISolvedSkin) => ISolvedSkin;
+  readonly light: (request: Pick<ISkinRequest, "bones">, solved: ISolvedSkin) => ISolvedSkin;
 }

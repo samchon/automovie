@@ -16,6 +16,7 @@ import type { IArrival } from "./IArrival";
 import type { IPosedTarget } from "./IPosedTarget";
 import { indexArrivals } from "./indexArrivals";
 import { listArrivals } from "./listArrivals";
+import { preparePeakShapes } from "./preparePeakShapes";
 import { speedAsked } from "./speedAsked";
 
 /**
@@ -34,6 +35,7 @@ export function assumeApproaches(
   plans: readonly IApproachPlan[],
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsStagingReporting.IAssumed[]> {
   const { passes, staging } = timed;
+  const shapeOf = preparePeakShapes(passes);
   const assumed: AutoMovieKinematicsStagingReporting.IAssumed[] = [];
   let lookup: ReturnType<typeof indexArrivals> | undefined;
   for (const [index, { second, statements, knot }] of targets.entries()) {
@@ -79,11 +81,8 @@ export function assumeApproaches(
       if (way === 0 || rate < 0) continue;
       if (!isBeginStated) add("start", statement, time.begin, one);
       if (time.share !== null) continue;
-      const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep(
-        {
-          peak: time.peak,
-          meets: { type: "product", product: (rate * one.seconds) / way },
-        },
+      const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = shapeOf(time.peak)(
+        { type: "product", product: (rate * one.seconds) / way },
       );
       if (!step.success) continue;
       add("share", statement, step.value.share, one);

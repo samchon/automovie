@@ -28,9 +28,14 @@ export function siegeArmForm<Dimension extends string>({
     { x: butt, y: difference(scaled(0.1, butt), short) },
     { x: butt, y: 0 },
     ...LASHED.flatMap((share) => {
-      const wood = sum(scaled(1 - share, butt), scaled(share, tip));
+      const wood = sum(scaled(difference<Dimension>(1, share), butt), scaled(share, tip));
       return Array.from({ length: TURNS + 1 }, (_, turn) => {
-        const at = (rise: number) => sum(scaled(share, long), scaled(0.12 * (turn + rise - 0.5 * TURNS), wood));
+        const at = (rise: number) => sum(
+          scaled(share, long),
+          scaled(scaled<Dimension>(0.12, difference<Dimension>(
+            sum<Dimension>(turn, rise), scaled<Dimension>(0.5, TURNS),
+          )), wood),
+        );
         return turn === TURNS
           ? [{ x: wood, y: at(0) }]
           : [{ x: wood, y: at(0) }, { x: scaled(1.05, wood), y: at(0.3) }, { x: scaled(1.05, wood), y: at(0.7) }];

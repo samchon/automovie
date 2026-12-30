@@ -1,12 +1,12 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieArchetypeGuitar as Guitar } from "../../index";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertMatterMass } from "../../internal/test/parts/assertMatterMass";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { assertTurnsAlone } from "../../internal/test/parts/assertTurnsAlone";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeGuitar as Guitar } from "./AutoMovieArchetypeGuitar";
 
 const PEGS: readonly string[] = [1, 2, 3, 4, 5, 6].map((n) => `string${n}Peg`);
 const { strings, frets } = Guitar.BUILD;
@@ -32,14 +32,14 @@ test("stops each string of the guitar part midway between two frets for either h
       const scale: number = 0.64516;
       const nut: number = 0.04445;
       const saddle: number = 0.05476875;
-      const joint: number = scale * (1 - AutoMovieGeometryMath.pow(2, -14 / 12));
+      const joint: number = scale * (1 - 2 ** (-14 / 12));
       const face: number = 0.123825 + 0.29 * 0.022;
       for (const [hand, side] of [["right", 1], ["left", -1]] as const)
         for (const n of [1, 12, frets]) {
           const share: number =
             1 -
-            (AutoMovieGeometryMath.pow(2, -(n - 1) / 12) +
-              AutoMovieGeometryMath.pow(2, -n / 12)) /
+            (2 ** (-(n - 1) / 12) +
+              2 ** (-n / 12)) /
               2;
           const x: number = joint - share * scale;
           const span: number = (1 - share) * strings.span * nut + share * saddle;
@@ -57,3 +57,15 @@ test("stops each string of the guitar part midway between two frets for either h
   ));
 
 test("turns each peg of the guitar part alone", () => assertTurnsAlone(Guitar.part(), PEGS));
+
+test("the authored lap station follows the body and reflects with the player's hand", () => {
+  const size = { kg: 2.3, bodyLength: 0.5, bodyDepth: 0.12, bodyWidth: 0.4, build: { lapStation: 0.58, waist: 0.7 } };
+  readObjects(
+    { right: Guitar.part(size), left: Guitar.part({ ...size, handed: "left" }) },
+    ({ site, weigh }) => {
+      for (const id of ["right", "left"]) assert.ok(Math.abs(weigh(id).mass - 2.3) <= 1e-9);
+      assertTriple(site("right", "lap").at, [-0.21, 0.06, 0.14], "right lap");
+      assertTriple(site("left", "lap").at, [-0.21, 0.06, -0.14], "left lap");
+    },
+  );
+});

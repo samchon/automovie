@@ -23,11 +23,11 @@ type Measure = IStandingBodies.Measure;
 export function declarePoolEdgePart(
   input: AutoMovieArchetypePoolEdge.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const wallBand = (key: keyof typeof POOL_EDGE_BANDS.wall): number => {
+  const wallBand = (key: keyof typeof POOL_EDGE_BANDS.wall): IStandingBodies.Measure => {
     const b = POOL_EDGE_BANDS.wall[key]!;
     return "value" in b ? b.value : bandMiddle(b);
   };
-  const platBand = (key: keyof typeof POOL_EDGE_BANDS.platform): number => {
+  const platBand = (key: keyof typeof POOL_EDGE_BANDS.platform): IStandingBodies.Measure => {
     const b = POOL_EDGE_BANDS.platform[key]!;
     return "value" in b ? b.value : bandMiddle(b);
   };
@@ -106,12 +106,6 @@ export function declarePoolEdgePart(
     const rise: Measure = M.less(platformHeight, freeboard);
     const halfSize: Measure = M.times(0.5, platformSize);
     const halfSlab: Measure = M.times(0.5, slab);
-    const sinSlope: Measure = M.sine(slope);
-    const cosSlope: Measure = M.cosine(slope);
-    const topCenterY: Measure = M.less(rise, M.times(halfSlab, cosSlope));
-    const topCenterZ: Measure = M.less(M.times(-1, halfSize), M.times(halfSlab, sinSlope));
-    const faceY: Measure = M.less(rise, M.times(halfSize, sinSlope));
-    const faceZ: Measure = M.plus(M.times(-1, halfSize), M.times(halfSize, cosSlope));
 
     const setback: Measure = M.plus(grip, handRoom);
     const sole: Measure = M.less(platformSize, setback);
@@ -133,8 +127,19 @@ export function declarePoolEdgePart(
       color: colors.platform,
       weight: { type: "allocated" },
       shape: { type: "box", width: platformSize, height: slab, depth: platformSize },
-      at: [0, topCenterY, topCenterZ],
+      at: [0, rise, M.times(-1, halfSize)],
+      origin: [0, halfSlab, 0],
       turn: turnedFrame("x", slope),
+      sites: {
+        platform: {
+          at: [0, halfSlab, 0],
+          surface: { type: "rectangle", width: platformSize, depth: platformSize },
+        },
+        face: {
+          at: [0, halfSlab, halfSize],
+          surface: { type: "span", length: platformSize, radius: halfSlab },
+        },
+      },
       drawing: dressOf(COURT_DRESSES.poolEdge, "top"),
     };
     solids["backstrokeGrip"] = {
@@ -144,16 +149,6 @@ export function declarePoolEdgePart(
       ...strutBetween([M.times(-1, halfSize), handY, barZ], [halfSize, handY, barZ], gripR),
     };
 
-    sites["platform"] = {
-      at: [0, rise, M.times(-1, halfSize)],
-      turn: turnedFrame("x", slope),
-      surface: { type: "rectangle", width: platformSize, depth: platformSize },
-    };
-    sites["face"] = {
-      at: [0, faceY, faceZ],
-      turn: turnedFrame("x", slope),
-      surface: { type: "span", length: platformSize, radius: halfSlab },
-    };
     sites["backstrokeGrip"] = {
       at: [0, handY, barZ],
       turn: PART_FRAMES.Y_TO_POS_Z,

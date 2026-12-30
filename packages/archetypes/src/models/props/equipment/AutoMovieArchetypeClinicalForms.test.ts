@@ -1,5 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMeshExtract, AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type { IAutoMovieMesh, IAutoMoviePartAssembly } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -18,22 +18,12 @@ const placement = {
 
 /** The flat rest canvas can span the middle without a vertex there. */
 function centreHeight({ positions, indices }: IAutoMovieMesh): number {
-  let top = -Infinity;
   const count = indices?.length ?? positions.length / 3;
+  const triangles: number[][] = [];
   for (let i = 0; i < count; i += 3)
-    for (let edge = 0; edge < 3; ++edge) {
-      const a = i + edge;
-      const b = i + (edge + 1) % 3;
-      const from = 3 * (indices?.[a] ?? a);
-      const to = 3 * (indices?.[b] ?? b);
-      const x = positions[from]!;
-      const y = positions[from + 1]!;
-      const end = positions[to]!;
-      if (x === 0) top = Math.max(top, y);
-      else if (x * end < 0)
-        top = Math.max(top, y + x / (x - end) * (positions[to + 1]! - y));
-    }
-  return top;
+    triangles.push([indices?.[i] ?? i, indices?.[i + 1] ?? i + 1, indices?.[i + 2] ?? i + 2]);
+  const midline = AutoMovieGeometryMeshExtract.projectParallelSections(positions, triangles, [0], 0);
+  return Math.max(...midline.firstAxis[0]!.map(({ right }) => right));
 }
 
 function checkForm(
@@ -41,7 +31,7 @@ function checkForm(
   piece: string,
   control: string,
   site: string,
-  expected: (value: number) => number,
+  heights: readonly [number, number, number, number, number],
   detail: "low" | "high",
 ): void {
   const work: string[] = [];
@@ -59,10 +49,12 @@ function checkForm(
       name === piece || id === piece || id === `${piece}:${piece}` || id.startsWith(`["${piece}:${piece}",`));
     assert.ok(bodies.length > 0, piece);
     work.length = 0;
-    for (const value of [0, 0.25, 0.5, 0.75, 1, 0]) {
+    // Read both limits, three intermediate poses and the return to rest.
+    for (const index of [0, 1, 2, 3, 4, 0] as const) {
+      const value = [0, 0.25, 0.5, 0.75, 1][index]!;
       const state = { [control]: [value] };
       const { frame } = requireArchetypeFixture(reader.read({ type: "site", state, id: site, placement }));
-      assertNear(frame.translation.y, expected(value), `${site} at ${value}`);
+      assertNear(frame.translation.y, heights[index], `${site} at ${value}`);
       const samples = reader.batch(bodies.map(({ id }) => ({ type: "mesh" as const, part: id, state })));
       const canvas: number[] = [];
       let bottom = Infinity;
@@ -91,7 +83,7 @@ function checkForm(
           positions: canvas, indices: null, normals: null, uvs: null, skin: null,
         });
         assert.ok(surface.watertight, JSON.stringify(surface));
-        assertNear(surface.volume, 1.9 * 0.55 * 0.008, "unbroken canvas");
+        assertNear(surface.volume, 0.00836, "unbroken canvas");
       }
       if (site === "top") assertNear(top, frame.translation.y, `${piece} bearing face`);
       else {
@@ -152,13 +144,16 @@ test("keeps two load aliases independent of each other and a mounting joint name
 for (const detail of ["low", "high"] as const) {
   test(`the ${detail} stretcher carries its patient on the sagging canvas`, () =>
     checkForm(Clinical.part({ kind: "stretcher", thickness: 0.008, sag: 0.04 }),
-      "canvas", "canvas:load", "top", (load) => 0.123 - load * 0.04, detail));
+      "canvas", "canvas:load", "top", [0.123, 0.113, 0.103, 0.093, 0.083], detail));
 
   test(`the ${detail} bandage roll stays tangent to its tail as it unwinds`, () =>
     checkForm(Clinical.part({ kind: "bandageRoll", diameter: 0.1, coreDiameter: 0.02, tailThickness: 0.002 }),
-      "roll", "unwound", "rollCore", (unwound) => 0.002 + Math.max(0.012, Math.sqrt(0.05 ** 2 - unwound * (0.05 ** 2 - 0.01 ** 2))), detail));
+      "roll", "unwound", "rollCore", [
+        // At the quarters 18, 12 and 6 square centimetres times pi remain around the 1 cm bore.
+        0.052, 0.002 + Math.sqrt(0.0019), 0.002 + Math.sqrt(0.0013), 0.002 + Math.sqrt(0.0007), 0.014,
+      ], detail));
 
   test(`the ${detail} hammock carries its load on the moving cloth`, () =>
     checkForm(Hammock.part({ barHeight: 1, bedThickness: 0.008, sag: 0.2, laden: 0.36 }),
-      "cloth", "cloth:load", "top", (load) => 0.804 - load * 0.16, detail));
+      "cloth", "cloth:load", "top", [0.804, 0.764, 0.724, 0.684, 0.644], detail));
 }

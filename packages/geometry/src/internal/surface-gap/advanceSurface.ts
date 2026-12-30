@@ -24,7 +24,7 @@ export function advanceSurface(
   still: number,
   work: ISurfaceGapWorkspace,
 ): number {
-  relatePlaced(work.placed, work.relative);
+  relatePlaced(work.placed, work.relative, work.translationErrors);
   sinkSurfaceFloors(a, b, work);
   work.mode = "advance";
   work.clear = clear;

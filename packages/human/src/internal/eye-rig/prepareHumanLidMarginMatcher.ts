@@ -29,12 +29,7 @@ export function prepareHumanLidMarginMatcher(
   mesh: Pick<IAutoMovieConstructionRealization.IMesh, "coordinates" | "owners">,
   triangles: readonly number[],
   members: ReadonlyMap<number, unknown> | ReadonlySet<number>,
-): (
-  points: ReadonlyMap<number, IHumanLidPoint>,
-  closed: ReadonlyMap<number, AutoMovieVector3Tuple>,
-  radius: (x: number, y: number, z: number) => number,
-  blink: number,
-) => Map<number, AutoMovieVector3Tuple> {
+): IMarginMatcher {
   const { clamp, cos, hypot }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
   const { coordinates, owners }: typeof mesh = mesh;
   const front: number = 2 * Math.PI * HUMAN_LID_RING.front;
@@ -259,7 +254,12 @@ export function prepareHumanLidMarginMatcher(
     ++idx;
   }
 
-  return function apply(
+  return Object.assign(apply, {
+    moved,
+    sources: new Set([...moved, ...partnerVerts]),
+  });
+
+  function apply(
     points: ReadonlyMap<number, IHumanLidPoint>,
     closed: ReadonlyMap<number, AutoMovieVector3Tuple>,
     radius: (x: number, y: number, z: number) => number,
@@ -307,7 +307,20 @@ export function prepareHumanLidMarginMatcher(
       ]);
     }
     return result;
-  };
+  }
+}
+
+interface IMarginMatcher {
+  /** Only these closed points enter a margin correction. */
+  readonly moved: ReadonlySet<number>;
+  /** Rest points consumed by the moving row and its partner triangle. */
+  readonly sources: ReadonlySet<number>;
+  (
+    points: ReadonlyMap<number, IHumanLidPoint>,
+    closed: ReadonlyMap<number, AutoMovieVector3Tuple>,
+    radius: (x: number, y: number, z: number) => number,
+    blink: number,
+  ): Map<number, AutoMovieVector3Tuple>;
 }
 
 /** Width of a margin on the chart, in stations of the ring: a lid is some twenty stations long and ten times as long as its margin is wide. */

@@ -1,7 +1,10 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryModel } from "@automovie/geometry";
+import type { IAutoMovieMesh, IAutoMoviePartAssembly } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
@@ -17,6 +20,20 @@ const [ROD, CRANK] = [0.35 * RIB, 0.3 * RIB] as const;
 
 /** The rows of the rib's law may miss a rod by a hundredth of a millimetre. */
 const LINKED: number = 2e-5;
+
+test("draws the umbrella rib to the stated canopy radius at two openings", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    for (const opening of [60, 75]) {
+      const umbrella = Umbrella.create({ ...Umbrella.REFERENCE, model: "classic", build: { opening } });
+      const { dimensions } = requireArchetypeFixture(compiler.model.compile(umbrella)).model;
+      const run = dimensions.rib! * Math.sin(opening * Math.PI / 180);
+      assert.ok(Math.abs(run - RUN) < 1e-9, `rib run at ${opening} degrees`);
+    }
+  } finally {
+    compiler.close();
+  }
+});
 
 test.each([
   ["classic", false, 0.66, 0.84],
@@ -60,7 +77,8 @@ test("opens an umbrella by its runner, which each rib follows through its stretc
 
 test("closes an umbrella that rests open, with the rain's place on its canopy", () => {
   const part: IAutoMoviePartAssembly = Umbrella.part({ open: true });
-  assert.ok(!("canopy" in (Umbrella.part().sites ?? {})), "a furled one has no canopy to stand on");
+  const furled = AutoMovieGeometryModel.expandPartGroups(Umbrella.part(), (e) => assert.fail(e.reason));
+  assert.ok(!("canopy" in (furled.sites ?? {})), "a furled one has no canopy to stand on");
   readObjects({ umbrella: part }, ({ compiler, site, port, extent }) => {
     assertTriple(site("umbrella", "canopy").at, [0, NOTCH, 0], "canopy");
     assertTriple(site("umbrella", "canopy").out, [0, 1, 0], "way of the canopy");
@@ -73,25 +91,47 @@ test("closes an umbrella that rests open, with the rain's place on its canopy", 
   });
 });
 
-test("stretches the cloth of an umbrella with its ribs", () => {
-  const part: IAutoMoviePartAssembly = Umbrella.part();
-  readObjects({ umbrella: part }, ({ compiler }) => {
+test.each([false, true])("stretches the cloth of an umbrella with its ribs from open=%s", (open) => {
+  const part = Umbrella.part({ open, colors: { canopy: "#146594" } });
+  readObjects({ umbrella: part }, ({ compiler, port }) => {
     const reader = requireArchetypeFixture(
-      compiler.parts.prepare("umbrella", { ports: [], controls: ["runner", "canopySpread", "canopyDrop", "sleeveDrop"] }),
+      compiler.parts.prepare("umbrella", { ports: [], controls: ["runner"] }),
     );
     try {
-      const { values } = requireArchetypeFixture(reader.pose({ runner: strokeOf(compiler, "umbrella") }));
-      // Furled, the cloth is a sleeve 16 mm wide round the ribs, and open it reaches over them.
-      const [cover, height] = [0.016, Math.cos(OPEN)] as const;
-      for (const [channel, size] of [
-        ["canopySpread", (cover + RUN) / cover],
-        ["canopyDrop", height],
-        ["sleeveDrop", (height * cover) / (cover + RUN)],
-      ] as const)
-        assert.ok(
-          Math.abs(1 + values[channel]! - size) <= 1e-2 * size + 1e-3,
-          `${channel}: ${values[channel]} for ${size}`,
-        );
+      const look = requireArchetypeFixture(compiler.parts.appearance("umbrella"));
+      assert.ok(look.materials.some(({ baseColor }) => baseColor.hex === "#146594"));
+      assert.ok(reader.webs);
+      const stroke = strokeOf(compiler, "umbrella");
+      for (const share of [0, 0.4, 1, 0]) {
+        const state = { runner: share * stroke };
+        const meshes: readonly IAutoMovieMesh[] = Object.values(requireArchetypeFixture(reader.webs(state)));
+        assert.equal(meshes.length, 1);
+        const { positions } = meshes[0]!;
+        const points = Array.from({ length: positions.length / 3 }, (_, i) => [
+          positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!,
+        ] as const);
+        const attached = (x: number, y: number, z: number) =>
+          assert.ok(points.some(([a, b, c]) => Math.hypot(a - x, b - y, c - z) < 1e-8),
+            `cloth at ${x},${y},${z} on stroke ${share}`);
+        attached(0, NOTCH + 0.004, 0);
+        // The pin lies 30 percent down the rib. Cloth runs 2 mm outside the axis.
+        for (let i = 0; i < 8; ++i) {
+          const angle = i * Math.PI / 4;
+          const x = Math.sin(angle);
+          const z = Math.cos(angle);
+          const pin = port("umbrella", `joint:stretcher${i}`, state).at;
+          const run = (pin[0] * x + pin[2] * z - HUB) / 0.3;
+          const drop = (NOTCH - pin[1]) / 0.3;
+          const outer = HUB + 0.002 * drop / RIB;
+          const height = NOTCH + 0.002 * run / RIB;
+          attached(outer * x, height, outer * z);
+          attached((outer + run) * x, height - drop, (outer + run) * z);
+          if (share === 0) {
+            assert.ok(Math.abs(run - (open ? RUN : 0)) < 1e-9);
+            assert.ok(Math.abs(drop - RIB * (open ? Math.cos(OPEN) : 1)) < 1e-9);
+          }
+        }
+      }
     } finally {
       reader.close();
     }
@@ -108,11 +148,24 @@ test("gives an umbrella as many ribs as its build has", () => {
 
 test.each([5, 16])("samples the laws of one rib alone in an umbrella of %d", (ribs) => {
   // Each coupling but a plain sum becomes a table of its own.
-  const sampled = Umbrella.part({ build: { ribs } }).rig?.couplings?.filter(
-    ({ type }) => type !== "sum",
+  const umbrella = AutoMovieGeometryModel.expandPartGroups(
+    Umbrella.part({ build: { ribs } }), (e) => assert.fail(e.reason),
   );
-  // The rib, its stretcher and three sizes of the cloth.
-  assert.equal(sampled?.length, 5);
+  const count = (source: IAutoMoviePartAssembly): number => {
+    const part = AutoMovieGeometryModel.expandPartGroups(source, (e) => assert.fail(e.reason));
+    return (part.rig?.couplings?.filter(({ type }) => type !== "sum").length ?? 0) +
+      Object.values(part.uses).reduce((sum, use) =>
+        sum + (use.part.type === "assembly" ? count(use.part) : 0), 0);
+  };
+  const sampled = count(umbrella);
+  const drawn = umbrella.uses.drawn!.part;
+  assert.ok(drawn.type === "assembly");
+  const frame = AutoMovieGeometryModel.expandPartGroups(drawn, (e) => assert.fail(e.reason));
+  assert.equal(frame.webs?.canopy?.lines.length, ribs);
+  assert.equal(frame.rig?.couplings?.filter(({ type }) => type === "sum").length, 2 * (ribs - 1));
+  // The rib and its stretcher. No size channel or scale law drives the cloth.
+  assert.equal(sampled, 2);
+  assert.deepEqual(Object.keys(umbrella.controls ?? {}).filter((name) => /canopy|sleeve/.test(name)), []);
 });
 
 /** How far the runner of a compiled umbrella goes, metres. */
@@ -123,7 +176,7 @@ function strokeOf(
   const joints = requireArchetypeFixture(
     compiler.model.product({ type: "reference", target: "part-model", id }, { type: "joints" }),
   );
-  const runner = joints.find((joint) => joint.id === "runner");
+  const runner = joints.find((joint) => /^(?:drawn:)*runner$/.test(joint.id));
   assert.ok(runner !== undefined, `${id} has a runner joint`);
   assert.equal(runner.axes.length, 1, `${id} runner has one axis`);
   const [axis] = runner.axes;
@@ -132,3 +185,28 @@ function strokeOf(
   assert.ok(typeof most === "number" && Number.isFinite(most), `${id} runner stroke is numeric`);
   return most;
 }
+
+test("the canopy, handle and measured mass change independently on an open umbrella", () => {
+  const base = { open: true, canopy: 1, gripDiameter: 0.032, kg: 0.54 };
+  const parts = {
+    plain: Umbrella.part(base),
+    wide: Umbrella.part({ ...base, canopy: 1.3 }),
+    thick: Umbrella.part({ ...base, gripDiameter: 0.048 }),
+    heavy: Umbrella.part({ ...base, kg: 0.8 }),
+  };
+  readObjects(parts, ({ compiler, extent, site, weigh }) => {
+    for (const id of Object.keys(parts)) {
+      const sites = requireArchetypeFixture(compiler.model.product(
+        { type: "reference", target: "part-model", id }, { type: "affordances" },
+      ));
+      assertNear(sites.find(({ id }) => id === "grip")!.aperture!, id === "thick" ? 0.048 : 0.032, id);
+      assertNear(weigh(id).mass, id === "heavy" ? 0.8 : 0.54, id);
+      assertTriple(site(id, "canopy").at, [0, NOTCH, 0], id);
+      assertTriple(site(id, "grip").at, site("plain", "grip").at, id);
+      const radius = id === "wide" ? 0.65 : 0.5;
+      const { min, max } = extent(id);
+      assert.ok(max.x >= radius && max.x <= radius + 0.002, id);
+      assert.ok(min.x <= -radius && min.x >= -radius - 0.002, id);
+    }
+  });
+});

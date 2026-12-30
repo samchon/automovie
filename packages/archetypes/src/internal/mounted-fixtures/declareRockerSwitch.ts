@@ -81,7 +81,7 @@ export function declareRockerSwitch(
         at: {
           part: "face",
           align: { z: "max" as const },
-          offset: { y: scaled<Dimension>(0.25 * up, size) },
+          offset: { y: scaled<Dimension>(scaled<never>(0.25, up), size) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         width,

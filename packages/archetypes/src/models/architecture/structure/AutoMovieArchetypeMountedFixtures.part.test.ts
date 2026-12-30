@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeAtm as Atm } from "./AutoMovieArchetypeAtm";
 import { AutoMovieArchetypeBar as Bar } from "./AutoMovieArchetypeBar";
 import { AutoMovieArchetypeBoard as Board } from "./AutoMovieArchetypeBoard";
@@ -115,8 +117,144 @@ test("articulates handhold straps, wall switches, gate valves and service cabine
   });
 });
 
+test("stops either end of a rocker at the wall and honours a shallower tilt", (): void => {
+  const rocker = {
+    kind: "rocker",
+    height: 1.2,
+    size: 0.1,
+    width: 0.045,
+    faceDepth: 0.008,
+    plateDepth: 0.025,
+    margin: 0.016,
+    mass: 0.12,
+  } as const;
+  // Each end is 50 mm from the pivot and 25 mm from the wall at rest.
+  for (const [tilt, limit] of [[45, 30], [20, 20]] as const) {
+    readPart(Switch.part({ ...rocker, tilt }), (part) => {
+      part.stands("upper", [0, 1.225, 0.033], [0, 0, 1]);
+      part.stands("lower", [0, 1.175, 0.033], [0, 0, 1]);
+      assert.ok(Math.abs(part.weigh().mass - 0.12) <= 1e-9);
+      const upper = part.port("upper", { press: limit - 0.001 }).at;
+      const lower = part.port("lower", { press: 0.001 - limit }).at;
+      assert.ok(upper[2] < 0.033);
+      assert.ok(Math.abs(upper[2] - lower[2]) <= 1e-12);
+      part.refuses({ press: limit + 0.001 }, { press: -limit - 0.001 });
+    });
+  }
+});
+
+test("places ATM slots at their stated distance on either side and presses each key independently", (): void => {
+  const keypad = { ...Atm.BUILD.keypad, height: 0.8, travel: 0.003 };
+  const slots = {
+    ...Atm.BUILD.slots,
+    cardReader: { ...Atm.BUILD.slots.cardReader, fromKey: 0.25, y: 0.95 },
+    cash: { ...Atm.BUILD.slots.cash, fromKey: 0.2, y: 0.8 },
+  };
+  readPart(Atm.part({
+    sizes: "specimen", width: 0.85, height: 1.6, depth: 0.7, mass: 295,
+    build: { keypad, slots },
+  }), (part) => {
+    part.stands("cardReader", [0.2, 0.95, 0.372], [0, 0, 1]);
+    part.stands("cash", [-0.2, 0.8, 0.372], [0, 0, 1]);
+    part.stands("side", [0.425, 0.8, 0], [1, 0, 0]);
+    assert.ok(Math.abs(part.weigh().mass - 295) <= 1e-9);
+    for (const { id } of keypad.keys) {
+      part.shifts(`${id}Face`, { [id]: 0.003 }, [0, -0.003, 0]);
+      part.shifts(id === "key5" ? "key1Face" : "key5Face", { [id]: 0.0015 }, [0, 0, 0]);
+      part.refuses({ [id]: -0.0001 }, { [id]: 0.0031 });
+    }
+  });
+});
+
 test("refuses impossible mounted fixture dimensions", (): void => {
   refusePart(ClimbingHold.part({ rise: 0 }), /positive|rise/);
   refusePart(Switch.part({ kind: "button", faceDepth: 0.001, travel: 0.005 }), /plate|travel|faceDepth/);
   refusePart(RopeStanchions.part({ height: 0.5, sag: 0.6 }), /ground|sag/);
+  refusePart(RopeStanchions.part({ length: 1.0, post: 0.08, gripLength: 1.2 }), /grip|posts/);
+  refusePart(Valve.part({ spokes: 0 }), /spoke/);
+});
+
+test("honours custom rope stanchion dimensions, gripLength and colors", (): void => {
+  const colors = { base: "#112233", post: "#445566", rope: "#991122" } as const;
+  const fixture = openPartFixture({
+    stanchions: RopeStanchions.part({
+      base: 0.42,
+      height: 1.1,
+      length: 2.1,
+      plate: 0.04,
+      post: 0.08,
+      ropeDiameter: 0.044,
+      sag: 0.18,
+      gripLength: 0.24,
+      mass: 24,
+      colors,
+    }),
+  });
+  try {
+    assert.ok(Math.abs(fixture.weigh("stanchions").mass - 24) <= 1e-6);
+    const ropeAt = fixture.port("stanchions", "rope").at;
+    assert.ok(Math.abs(ropeAt[1] - (1.1 - 0.022 - 0.18)) <= 1e-6);
+    assert.ok(Math.abs(ropeAt[2] - 0.21) <= 1e-6);
+    const leftEnd = fixture.port("stanchions", "leftEnd").at;
+    assert.ok(Math.abs(leftEnd[0] - (1.05 - 0.04)) <= 1e-6);
+    const affordances = requireArchetypeFixture(
+      fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id: "stanchions" },
+        { type: "affordances" },
+      ),
+    );
+    const rope = affordances.find(({ id }) => id === "rope")!;
+    assert.ok(Math.abs(rope.width! - 0.24) <= 1e-6);
+    const scene = requireArchetypeFixture(
+      fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id: "stanchions" },
+        { type: "scene" },
+      ),
+    );
+    const hexes = new Set(scene.materials.map(({ baseColor }) => baseColor.hex));
+    for (const hex of Object.values(colors)) assert.ok(hexes.has(hex), `missing color ${hex}`);
+  } finally {
+    fixture.close();
+  }
+});
+
+test("honours custom valve models, specimen source, spoke count, size, mass and colors", (): void => {
+  const colors = { body: "#223344", stem: "#556677", wheel: "#cc2211" } as const;
+  const fixture = openPartFixture({
+    valve6in: Valve.part({ model: "6in", spokes: 6 }),
+    specimen: Valve.part({
+      model: "4in",
+      source: "specimen",
+      bore: 0.08,
+      height: 0.55,
+      wheel: 0.24,
+      spokes: 3,
+      mass: 28,
+      colors,
+    }),
+  });
+  try {
+    const scene6 = requireArchetypeFixture(
+      fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id: "valve6in" },
+        { type: "scene" },
+      ),
+    );
+    const spokes6 = scene6.parts.filter(({ id }) => id.includes("spoke"));
+    assert.equal(spokes6.length, 6);
+
+    assert.ok(Math.abs(fixture.weigh("specimen").mass - 28) <= 1e-6);
+    const sceneSpec = requireArchetypeFixture(
+      fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id: "specimen" },
+        { type: "scene" },
+      ),
+    );
+    const spokes3 = sceneSpec.parts.filter(({ id }) => id.includes("spoke"));
+    assert.equal(spokes3.length, 3);
+    const hexes = new Set(sceneSpec.materials.map(({ baseColor }) => baseColor.hex));
+    for (const hex of Object.values(colors)) assert.ok(hexes.has(hex), `missing color ${hex}`);
+  } finally {
+    fixture.close();
+  }
 });

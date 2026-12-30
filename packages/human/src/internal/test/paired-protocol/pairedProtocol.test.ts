@@ -7,7 +7,9 @@ import { createHumanParameterExample } from "../people/createHumanParameterExamp
 import { evaluateSectionSegments } from "../stage-witness/evaluateSectionSegments";
 import type { IPairedBodyReferenceRecord } from "./IPairedBodyReferenceRecord";
 import { alignPairedLandmarksRigid } from "./alignPairedLandmarksRigid";
+import { comparePairedBodyTrials } from "./comparePairedBodyTrials";
 import { evaluatePairedBodyProtocol } from "./evaluatePairedBodyProtocol";
+import { measureBidirectionalDistanceMm } from "./measureBidirectionalDistanceMm";
 
 function syntheticReference(
   overrides?: Partial<IPairedBodyReferenceRecord>,
@@ -104,6 +106,10 @@ function syntheticReference(
       rightAcromion: [0.0, 144.1, 19.85],
       umbilicus: [11.0, 105.0, 0.0],
     },
+    scaleChecks: [
+      { between: ["leftAcromion", "rightAcromion"], lengthMm: 397, toleranceMm: 0.5 },
+      { between: ["suprasternale", "umbilicus"], lengthMm: 389, toleranceMm: 0.5 },
+    ],
     contours: [
       {
         feature: "naturalWaist",
@@ -142,7 +148,9 @@ test("paired body-control protocol verifies cm-to-mm conversion, rigid alignment
 
   const report = evaluatePairedBodyProtocol(base, head, {
     landmarksMm: humanLandmarksMm,
-    contourPointsMm: humanContourMm,
+    contoursMm: [{ ...base.contours[0]!, points: humanContourMm }],
+    posture: "T",
+    comparisonKind: "targetDriven",
   }, { expectedPosture: "T", expectedComparisonKind: "targetDriven" });
 
   // Without a licensed external asset on disk, `verified` MUST stay false even when synthetic controls pass!
@@ -209,6 +217,101 @@ test("paired body-control protocol verifies cm-to-mm conversion, rigid alignment
     [12, 24],
   );
   assert.deepEqual(sectionFindings, []);
+});
+
+test("the six-adult protocol separates target response from achieved response and rejects mixed trials", () => {
+  const head = createHumanParameterExample().head;
+  const base = syntheticReference();
+  const mm = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [10 * x, 10 * y, 10 * z];
+  const humanSurface = {
+    posture: base.frame.posture, comparisonKind: base.provenance.comparisonKind,
+    landmarksMm: Object.fromEntries(Object.entries(base.landmarks).map(([k, value]) => [k, mm(value)])),
+    contoursMm: base.contours.map((c) => ({ ...c, points: c.points.map(mm) })),
+  };
+  const pairs = (["male", "female"] as const).flatMap((sex) =>
+    (["lean", "average", "highBMI"] as const).map((population, index) => {
+      const reference = syntheticReference({
+        sex, massKg: [60, 75, 105][index]!,
+        provenance: { ...base.provenance, identityVersion: `${sex}/${population}` },
+      });
+      const original = { population, reference, head, humanSurface };
+      const edited = { ...original, reference: {
+        ...reference, constraints: reference.constraints.map((c) =>
+          c.name === "waist" ? { ...c, target: 87, readbackTarget: 87, achieved: 87.2 } : c),
+      } };
+      return { original, edited, control: "waist" };
+    }));
+  const comparison = comparePairedBodyTrials(pairs);
+  assert.deepEqual(comparison.errors, []);
+  assert.equal(comparison.verified, false);
+  for (const { responses } of comparison.results) {
+    const waist = responses.find(({ field }) => field === "waistCircumference");
+    assert.ok(waist);
+    assert.equal(waist.target, 30);
+    assert.equal(waist.achieved, 29);
+  }
+  assert.ok(comparePairedBodyTrials(pairs.slice(1)).errors.some((e) => e.includes("Missing")));
+  assert.ok(comparePairedBodyTrials(pairs.map((p) => ({ ...p, control: "hip" })))
+    .errors.some((e) => e.includes("waist")));
+});
+
+test("a matching contour distance does not hide inward offsets or a reversed normal", () => {
+  const measured = measureBidirectionalDistanceMm(
+    [[0, 0, 0], [0, 10, 0]], [[-2, 10, 0], [2, 0, 0]],
+    [[1, 0, 0], [1, 0, 0]], [[-1, 0, 0], [1, 0, 0]],
+  );
+  assert.equal(measured.symmetricMean, 2);
+  assert.deepEqual(measured.signedProfileMm, [2, -2]);
+  assert.equal(measured.minimumNormalDot, -1);
+});
+
+test("metadata alone cannot verify a paired surface and opposite contours never substitute for each other", () => {
+  const head = createHumanParameterExample().head;
+  const base = syntheticReference();
+  const record = syntheticReference({
+    provenance: {
+      ...base.provenance, licensedReferencePresent: true, syntheticControl: false,
+      pluginVersion: "control", heightScaling: false, conformedToTargetMesh: false,
+    },
+    contours: [
+      { feature: "arm", side: "left", points: [[0, 0, -2], [1, 0, -2], [0, 1, -2]] },
+      { feature: "arm", side: "right", points: [[0, 0, 2], [1, 0, 2], [0, 1, 2]] },
+    ],
+  });
+  const absent = evaluatePairedBodyProtocol(record, head);
+  assert.equal(absent.verified, false);
+  assert.ok(absent.rejections.some((r) => r.code === "missingSurface"));
+  const human = {
+    posture: "T", comparisonKind: "targetDriven",
+    landmarksMm: Object.fromEntries(Object.entries(base.landmarks).map(([name, [x, y, z]]) =>
+      [name, [10 * x, 10 * y, 10 * z] as AutoMovieVector3Tuple])),
+    contoursMm: [
+      { feature: "arm", side: "right", points: [[0, 0, -20], [10, 0, -20], [0, 10, -20]] as AutoMovieVector3Tuple[] },
+      { feature: "arm", side: "left", points: [[0, 0, 20], [10, 0, 20], [0, 10, 20]] as AutoMovieVector3Tuple[] },
+    ],
+  } as const;
+  const swapped = evaluatePairedBodyProtocol(record, head, human);
+  assert.deepEqual(swapped.contourDistancesMm.map((row) => row.side), ["left", "right"]);
+  assert.ok(Math.abs(swapped.bidirectionalDistanceMm!.symmetricMean - 40) <= 1e-6);
+  const missing = evaluatePairedBodyProtocol(record, head, { ...human, contoursMm: human.contoursMm.slice(1) });
+  assert.equal(missing.verified, false);
+  assert.equal(missing.bidirectionalDistanceMm, null);
+  const sheared = [...base.frame.rootTransform];
+  sheared[4] = 1;
+  const bad = evaluatePairedBodyProtocol({ ...record, frame: { ...base.frame, rootTransform: sheared } }, head, {
+    ...human, landmarksMm: { leftAcromion: [0, 0, -1], rightAcromion: [0, 0, 1], umbilicus: [0, 0, 0] },
+  });
+  assert.equal(bad.verified, false);
+  assert.ok(bad.rejections.some((r) => r.code === "nonRigidFrame"));
+  assert.ok(bad.rejections.some((r) => r.code === "missingLandmarks"));
+  const mislabeled = evaluatePairedBodyProtocol({
+    ...record, frame: { ...record.frame, unit: "mm", unitToMmScale: 1 },
+  }, head, human);
+  assert.ok(mislabeled.rejections.some((r) => r.code === "unitConversionMismatch"));
+  const repeated = evaluatePairedBodyProtocol({
+    ...record, scaleChecks: [record.scaleChecks[0]!, record.scaleChecks[0]!],
+  }, head, human);
+  assert.ok(repeated.rejections.some((r) => r.field === "scaleChecks"));
 });
 
 test("paired body-control protocol rejects mismatched shoulder definitions, clamped targets, inactive pins, duplicate tapes, unit/handedness mismatches and mixed presets", (): void => {

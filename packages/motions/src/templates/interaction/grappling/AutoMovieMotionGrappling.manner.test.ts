@@ -5,6 +5,7 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { checkVaried } from "../../../internal/test/staging/checkVaried";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -25,8 +26,9 @@ describe("Grappling under a manner", (): void => {
       seconds: 2.6,
       props: PAIR.map((who) => placeReacher({ id: `partner-${who}`, length: 0.45, at: checkVaried.placed(who, { x: 0, y: 0, z: 1.2 }), facing: 180, values: { turn: 20 } })),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.5, at: ORIGIN })),
-      act: (who, { arrives, loads, lasts, returns }) => [AutoMovieMotionGrappling.hold({
-        id: checkVaried.actOf(who), from: STAGE_START, arrives, loads, lasts, stance: UNSTATED,
+      cut: ["begin", "contact", "tip"],
+      act: (who, { arrives, loads, lasts, returns }, stop) => [AutoMovieMotionGrappling.hold({
+        ...stop, id: checkVaried.actOf(who), from: STAGE_START, arrives, loads, lasts, stance: UNSTATED,
         holds: [{ grip: { a: onPart(who, "tip"), b: onPart(`partner-${who}`, "tip"), hold: OPEN, lead: 0 }, closes: null }],
         returns: [{ end: onPart(who, "tip"), target: worldAt(checkVaried.placed(who, BACK)), arrives: returns, stance: UNSTATED }],
       })],
@@ -42,9 +44,11 @@ describe("Grappling under a manner", (): void => {
         const leaves: number = checkVaried.secondOf(played, who, "leaves");
         const end: number = checkVaried.secondOf(played, who, "end");
         const start: IAutoMovieVector3 = played.frame(`partner-${who}`, "tip", 0).position;
-        for (const second of [contact, closed, (closed + leaves) / 2, leaves]) {
-          assertNear(distanceOf(played.frame(who, "tip", second, "left").position, played.frame(`partner-${who}`, "tip", second, "left").position), 0, `${who} holds at ${second}`);
-          assertNear(distanceOf(played.frame(`partner-${who}`, "tip", second, "left").position, start), 0, `${who} partner stays at ${second}`);
+        const joins = ["contact", "closed", "leaves", "end"].map((name) => `${checkVaried.actOf(who)}/${name}`);
+        for (const id of [who, `partner-${who}`]) assertActJoins(played, id, ["tip"], joins);
+        for (const side of ["left", "right"] as const) for (const second of [contact, closed, (closed + leaves) / 2, leaves]) {
+          assertNear(distanceOf(played.frame(who, "tip", second, side).position, played.frame(`partner-${who}`, "tip", second, side).position), 0, `${who} holds at ${second} from the ${side}`);
+          assertNear(distanceOf(played.frame(`partner-${who}`, "tip", second, side).position, start), 0, `${who} partner stays at ${second} from the ${side}`);
         }
         assertNear(distanceOf(played.frame(who, "tip", end).position, checkVaried.placed(who, BACK)), 0, `${who} returns`);
       },

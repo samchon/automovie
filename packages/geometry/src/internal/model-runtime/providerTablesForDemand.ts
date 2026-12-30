@@ -47,6 +47,7 @@ const PROVIDER_TABLES_BY_DEMAND: Readonly<
   features: ["features"],
   joints: ["joints"],
   solids: ["solids"],
+  forms: ["forms"],
   contacts: ["contacts"],
   sites: ["sites"],
   affordances: ["affordances"],

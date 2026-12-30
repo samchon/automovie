@@ -2,7 +2,7 @@
 
 Declare each production command once in the [command table](../../../src/internal/command/HOST_COMMANDS.ts). Leave launch to the CLI and accept its original argument vector.
 
-[Verify the command](verify.md) across productions. If one production fails, fix the general command or its dependency.
+Update help, scaffold scripts and affected production callers with each command change. Update [installed guidance](../../../../cli/.agents/skills/guidance/placement.md) only when the user requests instruction changes. Otherwise report the needed revision. [Verify the command](verify.md) across productions. If one production fails, fix the general command or its dependency.
 
 ## Inputs
 
@@ -16,10 +16,10 @@ Declare each production command once in the [command table](../../../src/interna
 
 Manage browsers, encoders, files and artifact transfers in Host. Leave drawing to Render.
 
-Supply [identity inputs](../reuse/identity.md) to the compiler. Let it decide identity, planning, admission and reuse.
+Supply [identity inputs](../reuse/identity.md) to the compiler. Leave query planning, admission, identity and reuse to the SDK. Leave take and delivery admission to Film.
 
 Import the compiler SDK only from `@automovie/compiler`. Use it for film calculations without importing `@automovie/film` directly.
 
 Leave verdicts, durations, staged sample decoding, frame-grid windows, world-frame conventions and cache key descriptions to their owners.
 
-Implement a missing calculation in its owner's package for all productions or report it to that owner.
+For an authorized [SDK repair](../../../../compiler/.agents/skills/mission/ownership.md#missing-capabilities), implement the general calculation at its owner. Return the result and findings through each affected command and verify them there. If repair is outside scope, report the blocker to its owner and keep the affected command unverified.

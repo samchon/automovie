@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertDrawnSizes";
+import { prepareMobilityAid } from "../../../internal/test/equipment-parts/prepareMobilityAid";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeLongCane as LongCane } from "./AutoMovieArchetypeLongCane";
@@ -40,3 +45,33 @@ test("weighs the long cane of the reference sizes by its matter", () =>
 
 test("refuses a grip that is thinner than the shaft of the long cane", () =>
   refusePart(LongCane.part({ diameter: 0.013, gripDiameter: 0.012 }), /crosses itself/));
+
+test("ends the long cane foot at the stated height and weighs the shaft by the wall", () => {
+  const sizes = { length: 1.3, diameter: 0.014, gripLength: 0.24, gripDiameter: 0.024, foot: 0.32 };
+  const colors = { shaft: "#e9e3ea", handle: "#273831", foot: "#9e212d" };
+  const { reader, model } = prepareMobilityAid(
+    LongCane.create({ ...sizes, mass: 0.28, colors }), 0.28, colors,
+    { shaft: ["white"], handle: ["handle"], foot: ["shaft"] },
+  );
+  assertNear(archetypeExtent(reader, "y", ["shaft"]).high, 0.32, "red foot");
+  assertNear(archetypeExtent(reader, "x", ["white"]).size, 0.014, "shaft");
+  assertNear(archetypeExtent(reader, "y", ["handle"]).high, 1.3, "cap");
+  assert.equal(stationerySite(model, "grip").aperture, 0.024);
+  assert.equal(stationerySite(model, "grip").length, 0.24);
+  const thin = LongCane.part({ ...sizes, tubeWall: 0.001 });
+  readPartPieces(thin, (piece) => {
+    assertNear(piece("footTube").y.high, 0.32, "end of foot");
+    assertNear(piece("white").y.low, 0.32, "start of shaft");
+    assertNear(piece("white").x.size, 0.014, "white tube");
+    assertNear(piece("handle").x.size, 0.024, "palm");
+  });
+  readObjects({
+    thin,
+    thick: LongCane.part({ ...sizes, tubeWall: 0.002 }),
+    weighed: LongCane.part({ ...sizes, kg: 0.28 }),
+  }, ({ site, weigh }) => {
+    assertTriple(site("thin", "grip").at, [0, 1.18, 0], "grip centre");
+    assert.ok(weigh("thin").mass < weigh("thick").mass);
+    assertNear(weigh("weighed").mass, 0.28, "weighed cane");
+  });
+});

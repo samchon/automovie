@@ -174,7 +174,7 @@ export function createClayWorkpieceArchetype(
           part: null,
           offset: form.places.rimTop,
         },
-        width: scaled(0.5 - own.round, difference(rim, mouth)),
+        width: scaled(difference<never>(0.5, own.round), difference(rim, mouth)),
       },
     ]),
     stands: true,

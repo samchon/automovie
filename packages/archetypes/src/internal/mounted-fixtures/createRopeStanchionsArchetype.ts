@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRopeStanchions } from "../../models/architecture/structure/AutoMovieArchetypeRopeStanchions";
+import { pickSizes } from "../authored-measures/pickSizes";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { limitWithin } from "../authored-measures/limitWithin";
@@ -22,7 +23,7 @@ export function createRopeStanchionsArchetype(
     family: "obstacle",
     units: fixtureDrawObstacle,
     seed,
-    fixed: params,
+    fixed: pickSizes<Dimension, number>(params, Object.keys(fixtureDrawObstacle) as Dimension[]),
     limits: {
       length: authoredLimit("m", measured),
       height: authoredLimit("m", measured),

@@ -4,6 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePuttingGreen } from "../../models/sport/field/AutoMovieArchetypePuttingGreen";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { COURT_COLORS } from "./COURT_COLORS";
 import { PUTTING_GREEN_HOLE } from "./PUTTING_GREEN_HOLE";
@@ -23,11 +25,11 @@ export function declarePuttingGreen(
   const edge = (toward: number) => ({
     operator: "*",
     left: side,
-    right: toward * 0.5,
+    right: { operator: "*" as const, left: toward, right: 0.5 },
   } as const);
   const low = edge(-1);
   const high = edge(1);
-  const cup: number = diameter / 2;
+  const cup = scaled<"side">(0.5, diameter);
   return {
     type: "model",
     location: params.location,
@@ -56,7 +58,7 @@ export function declarePuttingGreen(
               },
             ],
           ],
-          depth: sunk + base,
+          depth: sum<"side">(sunk, base),
         },
       },
       {
@@ -75,7 +77,7 @@ export function declarePuttingGreen(
         child: { part: "turf", align: { z: "max" } },
       },
       {
-        parent: { part: null, offset: { y: -sunk } },
+        parent: { part: null, offset: { y: scaled<"side">(-1, sunk) } },
         child: { part: "cupBottom", align: { y: "max" } },
       },
     ],

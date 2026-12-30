@@ -18,26 +18,38 @@ export function canMeet(
   const start: number = Math.max(one.during.start, other.during.start);
   const end: number = Math.min(one.during.end, other.during.end);
   if (start > end) return false;
-  const named: AutoMoviePhysicsLooseSimulation.IContact[] = [];
-  for (let i: number = 0; i < contacts.length; ++i) {
-    const contact: AutoMoviePhysicsLooseSimulation.IContact = contacts[i]!;
-    if (
-      (concerns(contact.a, one.part) && concerns(contact.b, other.part)) ||
-      (concerns(contact.a, other.part) && concerns(contact.b, one.part))
-    )
-      named.push(contact);
-  }
-  if (start === end)
-    return reachesAt(one, other, start) && !passes(named, one.part, other.part, start);
-
-  // Collect only contact endpoints strictly inside (start, end).
+  // Inspect windows only after the first possible spatial meeting. Contact
+  // boundaries split overlapping stretches without subdividing empty ones.
+  let named: AutoMoviePhysicsLooseSimulation.IContact[] | undefined;
   const contactTimes: number[] = [];
-  for (let i: number = 0; i < named.length; ++i) {
-    const { during } = named[i]!;
-    if (during.start > start && during.start < end) contactTimes.push(during.start);
-    if (during.end > start && during.end < end) contactTimes.push(during.end);
+  let at: number = 0;
+  function reacts(from: number, to: number): boolean {
+    if (!contacts.length) return true;
+    if (named === undefined) {
+      named = [];
+      for (const contact of contacts) {
+        if (
+          (concerns(contact.a, one.part) && concerns(contact.b, other.part)) ||
+          (concerns(contact.a, other.part) && concerns(contact.b, one.part))
+        ) {
+          const { during } = contact;
+          if (during.end <= from || during.start > end) continue;
+          named.push(contact);
+          if (during.start > from && during.start < end) contactTimes.push(during.start);
+          if (during.end > from && during.end < end) contactTimes.push(during.end);
+        }
+      }
+      if (contactTimes.length > 1) contactTimes.sort((a, b) => a - b);
+    }
+    if (!passes(named, one.part, other.part, from)) return true;
+    while (at < contactTimes.length && contactTimes[at]! < to) {
+      const second: number = contactTimes[at++]!;
+      if (second > from && !passes(named, one.part, other.part, second)) return true;
+      while (at < contactTimes.length && contactTimes[at] === second) ++at;
+    }
+    return false;
   }
-  if (contactTimes.length > 1) contactTimes.sort((a, b) => a - b);
+  if (start === end) return reachesAt(one, other, start) && reacts(start, end);
 
   const timesA: Float64Array | null = one.boxes ? one.boxes.times : null;
   const timesB: Float64Array | null = other.boxes ? other.boxes.times : null;
@@ -50,48 +62,19 @@ export function canMeet(
   // Position stream cursors at the first knot strictly greater than `start`.
   let idxA: number = timesA ? upperBound(timesA, start) : 0;
   let idxB: number = timesB ? upperBound(timesB, start) : 0;
-  let idxC: number = 0;
-  // Track the active box segment covering the current midpoint.
-  let segA: number = idxA > 0 ? Math.min(idxA - 1, Math.max(0, lenA - 2)) : 0;
-  let segB: number = idxB > 0 ? Math.min(idxB - 1, Math.max(0, lenB - 2)) : 0;
-
   let prev: number = start;
   while (prev < end) {
     let next: number = end;
     while (idxA < lenA && timesA![idxA]! <= prev) ++idxA;
     while (idxB < lenB && timesB![idxB]! <= prev) ++idxB;
-    while (idxC < contactTimes.length && contactTimes[idxC]! <= prev) ++idxC;
     if (idxA < lenA && timesA![idxA]! < next) next = timesA![idxA]!;
     if (idxB < lenB && timesB![idxB]! < next) next = timesB![idxB]!;
-    if (idxC < contactTimes.length && contactTimes[idxC]! < next) next = contactTimes[idxC]!;
-    const mid: number = (prev + next) / 2;
-
-    let overlap: boolean = true;
-    if (
-      timesA !== null &&
-      boxesA !== null &&
-      lenA >= 2 &&
-      mid >= timesA[0]! &&
-      mid <= timesA[lenA - 1]! &&
-      timesB !== null &&
-      boxesB !== null &&
-      lenB >= 2 &&
-      mid >= timesB[0]! &&
-      mid <= timesB[lenB - 1]!
-    ) {
-      while (segA + 2 < lenA && timesA[segA + 1]! <= mid) ++segA;
-      while (segB + 2 < lenB && timesB[segB + 1]! <= mid) ++segB;
-      const offA: number = 6 * segA;
-      const offB: number = 6 * segB;
-      overlap =
-        boxesA[offA]! - wide <= boxesB[offB + 3]! &&
-        boxesB[offB]! - wide <= boxesA[offA + 3]! &&
-        boxesA[offA + 1]! - wide <= boxesB[offB + 4]! &&
-        boxesB[offB + 1]! - wide <= boxesA[offA + 4]! &&
-        boxesA[offA + 2]! - wide <= boxesB[offB + 5]! &&
-        boxesB[offB + 2]! - wide <= boxesA[offA + 5]!;
-    }
-    if (overlap && !passes(named, one.part, other.part, mid)) return true;
+    // Each cursor points just past the start of this stretch. A rounded
+    // midpoint can land in the next stretch when knots are adjacent.
+    const a = idxA > 0 && idxA < lenA ? boxesA : null;
+    const b = idxB > 0 && idxB < lenB ? boxesB : null;
+    if (overlap(a, 6 * (idxA - 1), b, 6 * (idxB - 1), wide) &&
+      reacts(prev, next)) return true;
     prev = next;
   }
   return false;
@@ -102,7 +85,7 @@ function upperBound(times: Float64Array, target: number): number {
   let low: number = 0;
   let high: number = times.length;
   while (low < high) {
-    const mid: number = (low + high) >> 1;
+    const mid: number = Math.floor((low + high) / 2);
     if (times[mid]! <= target) low = mid + 1;
     else high = mid;
   }
@@ -149,11 +132,25 @@ function passes(
 function reachesAt(one: IRoom, other: IRoom, second: number): boolean {
   const first: Float64Array | null = boxAt(one.boxes, second);
   const last: Float64Array | null = boxAt(other.boxes, second);
+  return overlap(first, 0, last, 0, one.wide + other.wide);
+}
+
+/** An absent solid cannot touch even an unbounded or unlocated part. */
+function overlap(
+  first: Float64Array | null,
+  a: number,
+  last: Float64Array | null,
+  b: number,
+  wide: number,
+): boolean {
+  if (first && first.length < a + 6) first = null;
+  if (last && last.length < b + 6) last = null;
+  if (first && first[a] === Infinity && first[a + 3] === -Infinity) return false;
+  if (last && last[b] === Infinity && last[b + 3] === -Infinity) return false;
   if (!first || !last) return true;
-  const wide: number = one.wide + other.wide;
   return (
-    first[0]! - wide <= last[3]! && last[0]! - wide <= first[3]! &&
-    first[1]! - wide <= last[4]! && last[1]! - wide <= first[4]! &&
-    first[2]! - wide <= last[5]! && last[2]! - wide <= first[5]!
+    first[a]! - wide <= last[b + 3]! && last[b]! - wide <= first[a + 3]! &&
+    first[a + 1]! - wide <= last[b + 4]! && last[b + 1]! - wide <= first[a + 4]! &&
+    first[a + 2]! - wide <= last[b + 5]! && last[b + 2]! - wide <= first[a + 5]!
   );
 }

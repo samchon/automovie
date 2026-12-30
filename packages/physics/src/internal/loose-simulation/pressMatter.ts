@@ -1,5 +1,6 @@
 import type { ILooseContact } from "./ILooseContact";
 import type { ILooseRule } from "./ILooseRule";
+import { comparePressure } from "./comparePressure";
 import { prepareLayers } from "./prepareLayers";
 import { prepareSides } from "./prepareSides";
 
@@ -60,17 +61,40 @@ export function pressMatter(
   }
   if (area <= 0)
     return { force: 0, give: Infinity, first: depth / 2 };
-  const own: number = (((give ?? 0) + firm) * area) / part;
-  /** Metres that the first side gives beside its layer for each pascal. */
-  const lean: number = ((sides?.[0].compliance ?? 0) * area) / part;
-  const { pressures, leastFirst, leastSum, mostFirst, mostSum } = prepared ?? preparedLayers ?? prepareLayers(layers);
+  const table = prepared ?? preparedLayers ?? prepareLayers(layers);
+  const own = (((give ?? 0) + firm) * area) / part;
+  const lean = ((sides?.[0].compliance ?? 0) * area) / part;
+  const result = pressLayers(table, own, lean, area, depth);
+  if (!sides || !give) return result;
+  // Measured matter and linear compliance are mutually exclusive per
+  // material. Only the opposite side can reach a linear compression cap.
+  const first = sides[0].compliance > 0;
+  const { most, compliance } = sides[first ? 0 : 1];
+  if (
+    most === Infinity || compliance <= 0 || depth <= most ||
+    (Number.isFinite(result.force) && comparePressure(result.force, part, most, compliance) <= 0)
+  )
+    return result;
+  // Past the cap the layer and firm backing carry the remaining depth.
+  const limited = pressLayers(table, (firm * area) / part, 0, area, depth - most);
+  return first ? { ...limited, first: most } : limited;
+}
+
+/** Invert the common-pressure curve with a linear backing on either side. */
+function pressLayers(
+  { pressures, leastFirst, leastSum, mostFirst, mostSum }: ReturnType<typeof prepareLayers>,
+  own: number,
+  lean: number,
+  area: number,
+  depth: number,
+): IPress {
   const count: number = pressures.length;
   // Binary search for the first knot whose upper depth reaches `depth`, skipping
   // degenerate zero-width knots at `depth <= 0` just as the linear scan does.
   let lo: number = 0;
   let hi: number = count;
   while (lo < hi) {
-    const mid: number = (lo + hi) >> 1;
+    const mid: number = Math.floor((lo + hi) / 2);
     const farMid: number = mostSum[mid]! + own * pressures[mid]!;
     if (depth > 0 ? farMid >= depth : farMid > 0) hi = mid;
     else lo = mid + 1;

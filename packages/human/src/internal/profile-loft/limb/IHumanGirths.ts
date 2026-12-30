@@ -13,4 +13,6 @@ export interface IHumanGirths extends Readonly<Pick<IAutoMovieHumanBodyMeasures,
   readonly elbowSkinBreadth?: number;
   /** Breadth of the foot along the line of the metatarsal heads, whose bones the stated breadth has placed. */
   readonly ballBreadth?: number;
+  /** Span along the oblique knuckle section whose projection gives the breadth of the hand. */
+  readonly knuckleBreadth?: number;
 }

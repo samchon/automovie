@@ -5,8 +5,12 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertDrawnSizes";
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
+import { assertPartColorChange } from "../../../internal/test/parts/assertPartColorChange";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeWallet as Wallet } from "./AutoMovieArchetypeWallet";
+
+test("applies the selected finish to the drawn parts at both detail levels", () =>
+  assertPartColorChange((color) => Wallet.part({ colors: { pocket: color } })));
 
 test("lays the reference wallet shut at its size and mass", () =>
   assertObjectPart(Wallet.part(), { kg: 0.08, size: [0.11, 0.018, 0.09] }));
@@ -65,3 +69,19 @@ test("weighs a wallet of the reference size by its leather", () =>
     const { mass } = weigh("same");
     assert.ok(Math.abs(mass - 0.08) <= 0.0008, `${mass} kg`);
   }));
+
+test("separates the two card mouths by their leather and their measured gaps", () => {
+  const leaves = {
+    width: 0.12, height: 0.1, thickness: 0.02, leather: 0.0015,
+    cardGap: 0.001, pocketHeight: 0.065, pocketDrop: 0.012, corner: 0.006,
+    colors: { pocket: "#894a3b" },
+  };
+  readObjects({
+    slim: Wallet.part({ ...leaves, seam: 0.002 }),
+    broad: Wallet.part({ ...leaves, seam: 0.004 }),
+  }, ({ site, weigh }) => {
+    assertTriple(site("slim", "cardMouth").at, [0.00075, 0.008, 0.0205], "lower pocket");
+    assertTriple(site("broad", "upperCardMouth").at, [0.00075, 0.012, 0.0205], "upper pocket");
+    assert.ok(weigh("broad").mass > weigh("slim").mass);
+  });
+});

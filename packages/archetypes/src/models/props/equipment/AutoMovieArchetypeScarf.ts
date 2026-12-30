@@ -203,7 +203,8 @@ export namespace AutoMovieArchetypeScarf {
     readonly length?: PartMeasure;
     readonly width?: PartMeasure;
     readonly thickness?: PartMeasure;
-    readonly arealMass?: number;
+    /** Kilograms per square metre, or the parent draw's measure of the cloth. */
+    readonly arealMass?: PartMeasure;
     readonly color?: string;
     readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
     readonly kg?: number;

@@ -61,6 +61,9 @@ export namespace AutoMovieArchetypeCameraStand {
   /** What differs from {@link REFERENCE} and {@link BUILD}. */
   export interface IPartParams
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Colours of the built-in pieces, overriding only the named entries of {@link COLORS}. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** `tripod` when absent, which has no ring light's sizes. */
     readonly kind?: Kind;
     readonly build?: Readonly<Partial<IBuild>>;

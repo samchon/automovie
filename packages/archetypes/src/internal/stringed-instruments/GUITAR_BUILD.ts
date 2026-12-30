@@ -60,4 +60,5 @@ export const GUITAR_BUILD: AutoMovieArchetypeGuitar.IBuild = {
   pegHead: [0.42, 0.15, 0.32],
   pegHeadBevel: 0.03,
   lapContact: 0.2,
+  lapStation: 0.615,
 };

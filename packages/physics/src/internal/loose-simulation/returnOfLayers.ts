@@ -1,4 +1,5 @@
 import type { ILooseLayer } from "./ILooseLayer";
+import { comparePressure } from "./comparePressure";
 import { readLayerDepth } from "./readLayerDepth";
 
 /**
@@ -12,15 +13,29 @@ import { readLayerDepth } from "./readLayerDepth";
  */
 export function returnOfLayers(layers: readonly ILooseLayer[]): number | null {
   if (!layers.some(({ pressed: { keeps } }) => (keeps ?? 0) > 0)) return null;
-  let pressure = Infinity;
-  for (const { pressed: { rows, area } } of layers)
-    pressure = Math.min(pressure, rows[rows.length - 1]!.force / area);
-  let lost = 0;
+  let force = 0;
+  let area = 0;
+  for (const { pressed } of layers) {
+    const last = pressed.rows[pressed.rows.length - 1]!.force;
+    if (area === 0 || comparePressure(last, pressed.area, force, area) < 0) {
+      force = last;
+      area = pressed.area;
+    }
+  }
+  // Scale both sums by the deepest layer so the total cannot overflow.
+  let scale = 0;
+  let returned = 0;
   let total = 0;
   for (const { pressed } of layers) {
-    const depth = readLayerDepth(pressed, pressure);
-    total += depth;
-    lost += (pressed.keeps ?? 0) * depth;
+    const depth = readLayerDepth(pressed, force, area);
+    if (depth === 0) continue;
+    if (depth > scale) {
+      returned *= scale / depth;
+      total *= scale / depth;
+      scale = depth;
+    }
+    total += depth / scale;
+    returned += (1 - (pressed.keeps ?? 0)) * (depth / scale);
   }
-  return Math.sqrt(1 - lost / total);
+  return total === 0 ? null : Math.sqrt(returned / total);
 }

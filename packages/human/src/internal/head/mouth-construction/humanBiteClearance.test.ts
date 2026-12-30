@@ -24,6 +24,24 @@ function incisor(
 }
 
 describe("humanBiteClearance", (): void => {
+  test("a reflected plane must clear the actual crowns on the other side", () => {
+    const upper = incisor("upper", 10);
+    const lower = incisor("lower", -7.5);
+    const left: IAutoMovieHumanToothPlacement[] = [
+      { ...upper, name: "upper.left.centralIncisor", side: "left", neck: [0, 10, -5] },
+      { ...lower, name: "lower.left.centralIncisor", side: "left", neck: [0, -8.5, -5] },
+    ];
+    const aligned = humanBiteClearance(left);
+    // The right pair has greater vertical overlap in both trials. Moving
+    // its lower incisor forward changes which pair sets the drop.
+    for (const x of [2, 1]) {
+      lower.neck = [x, -7.5, 5];
+      const offset = humanBiteClearance([upper, lower]);
+      assert.ok(x === 2 ? offset < aligned : offset > aligned);
+      assert.equal(humanBiteClearance([upper, lower, ...left]), Math.max(aligned, offset));
+    }
+  });
+
   test.each([4, 8])("skips %i unopposed crowns but preserves frame checks and a restored bite", (n) => {
     let bounds = 0;
     const free = Array.from({ length: n }, (_, i): IAutoMovieHumanToothPlacement => {

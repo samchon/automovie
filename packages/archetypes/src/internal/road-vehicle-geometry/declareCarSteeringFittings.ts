@@ -1,3 +1,4 @@
+import { scaled } from "../authored-measures/scaled";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { larger } from "../authored-measures/larger";
@@ -32,16 +33,16 @@ export function declareCarSteeringFittings(
     offset: { x, y, z },
   });
   // Pressed home, the pad's back is off the hub and the button's on the shroud.
-  const pad = sum(hornPress, horn.face + horn.room);
+  const pad = sum(hornPress, sum<never>(horn.face, horn.room));
   const root: Bind<number> =
-    start === "key" ? -shroud.near : sum(buttonPress, -shroud.near);
+    start === "key" ? scaled<never>(-1, shroud.near) : sum(buttonPress, scaled<never>(-1, shroud.near));
   return {
     parts: [
       ...declareBars<CarDimension>([
         {
           id: "steering-hub",
           radius: horn.hub,
-          from: along(-horn.back),
+          from: along(scaled<never>(-1, horn.back)),
           to: along(horn.face),
           ...l.looks.dark,
         },
@@ -55,8 +56,8 @@ export function declareCarSteeringFittings(
         {
           id: "turn-stalk",
           radius: stalk.radius,
-          from: along(-stalk.behind, stalk.root),
-          to: along(-stalk.behind, stalk.tip),
+          from: along(scaled<never>(-1, stalk.behind), stalk.root),
+          to: along(scaled<never>(-1, stalk.behind), stalk.tip),
           ...l.looks.dark,
         },
         {
@@ -72,8 +73,8 @@ export function declareCarSteeringFittings(
         shape: {
           type: "strut",
           section: { width: shroud.width, depth: shroud.depth },
-          from: along(-shroud.far),
-          to: along(-shroud.near),
+          from: along(scaled<never>(-1, shroud.far)),
+          to: along(scaled<never>(-1, shroud.near)),
         },
         ...l.looks.dark,
       },
@@ -81,11 +82,11 @@ export function declareCarSteeringFittings(
     fits: [
       {
         parts: ["steering-hub", "steering-spoke", "steering-column"],
-        depth: larger(0.5 * (horn.back + horn.face), horn.back),
+        depth: larger(scaled<never>(0.5, sum<never>(horn.back, horn.face)), horn.back),
       },
       {
         parts: ["column-shroud", "steering-column", "turn-stalk"],
-        depth: smaller(0.5 * shroud.width, 0.5 * shroud.depth),
+        depth: smaller(scaled<never>(0.5, shroud.width), scaled<never>(0.5, shroud.depth)),
       },
     ],
     connections: [],
@@ -103,7 +104,7 @@ export function declareCarSteeringFittings(
       {
         id: "turnSignalStalk",
         kind: "hinge",
-        at: along(-stalk.behind),
+        at: along(scaled<never>(-1, stalk.behind)),
         travel: stalk.swing,
         reverse: stalk.swing,
         carries: ["turn-stalk"],
@@ -117,7 +118,7 @@ export function declareCarSteeringFittings(
             travel: ignition.turn,
             carries: [starter],
             rides: null,
-            aperture: 2 * ignition.radius,
+            aperture: scaled<never>(2, ignition.radius),
           }
         : {
             id: "startButton",
@@ -138,10 +139,10 @@ export function declareCarSteeringFittings(
           part: "turn-stalk",
           align: { y: "max" },
           axes: "model",
-          offset: { x: -0.5 * stalk.grip },
+          offset: { x: scaled<never>(-0.5, stalk.grip) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
-        aperture: 2 * stalk.radius,
+        aperture: scaled<never>(2, stalk.radius),
         length: stalk.grip,
       },
     ],

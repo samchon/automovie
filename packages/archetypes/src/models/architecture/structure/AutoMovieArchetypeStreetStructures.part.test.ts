@@ -145,6 +145,19 @@ test("turns the hydrant nut and folds the wet floor sign symmetrically", (): voi
   });
 });
 
+test("keeps a vertical barrier face and refuses lower faces that cross", (): void => {
+  const barrier = {
+    length: 2.5, width: 0.6, top: 0.18, height: 0.85, curb: 0.075,
+    lowerFace: 0.32, massPerMetre: 700, colors: { block: "#6c6655" },
+  };
+  readPart(JerseyBarrier.part({ ...barrier, lowerAngle: 90 }), (part) => {
+    part.spans([-1.25, 0, 0], [1.25, 0.85, 0.6]);
+    part.stands("edge", [0, 0.85, 0.39], [0, 1, 0]);
+    assert.ok(Math.abs(part.weigh().mass - 1750) <= 1e-6);
+  });
+  refusePart(JerseyBarrier.part({ ...barrier, lowerAngle: 45 }), /lower faces|lowerRun/);
+});
+
 test("refuses impossible street structure dimensions", (): void => {
   refusePart(Bollard.part({ source: "specimen", diameter: 0, height: 1, mass: 10 }), /positive|diameter/);
   refusePart(Kerb.part({ kind: "kerb", height: 0.4, unitHeight: 0.255 }), /road|unitHeight/);

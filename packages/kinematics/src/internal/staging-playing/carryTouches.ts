@@ -23,12 +23,11 @@ export function carryTouches(props: {
   readonly second: number;
 }): readonly AutoMovieKinematicsTouchFinding.IFoundTouch[] {
   const { touches, from, to, second } = props;
-  const numbers: ReadonlyMap<string, number> = new Map(
-    to.bodies.map(({ id }, body) => [id, body]),
-  );
+  let numbers: ReadonlyMap<string, number> | undefined;
   const carry = (
     frame: IAutoMovieResolvedFrameFixed,
   ): IAutoMovieResolvedFrameFixed | null => {
+    numbers ??= new Map(to.bodies.map(({ id }, body) => [id, body]));
     const body: number | undefined = numbers.get(from.bodies[frame.body]!.id);
     return body === undefined
       ? null
@@ -39,8 +38,11 @@ export function carryTouches(props: {
   return touches.flatMap((
     touch,
   ): readonly AutoMovieKinematicsTouchFinding.IFoundTouch[] => {
-    const [a, b] = [carry(touch.a), carry(touch.b)];
-    if (touch.second > second || a === null || b === null) return [];
+    if (touch.second > second) return [];
+    const a = carry(touch.a);
+    if (a === null) return [];
+    const b = carry(touch.b);
+    if (b === null) return [];
     return [
       {
         ...touch,

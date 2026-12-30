@@ -1,16 +1,18 @@
+import { difference } from "../authored-measures/difference";
+import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { easedForm } from "../detail-forms/easedForm";
 import { piecedForm } from "../detail-forms/piecedForm";
 import { plateForm } from "../detail-forms/plateForm";
 
 /** A slot along the footboard between two shares of its length, beside its middle line. */
-const slot = (from: number, to: number, aside: number): IDetailForm.Outline => [
-  [from, aside - 0.07],
-  [to, aside - 0.07],
-  [to + 0.03, aside],
-  [to, aside + 0.07],
-  [from, aside + 0.07],
-  [from - 0.03, aside],
+const slot = (from: number, to: number, aside: number): IDetailForm.Cut => [
+  [from, difference<never>(aside, 0.07)],
+  [to, difference<never>(aside, 0.07)],
+  [sum<never>(to, 0.03), aside],
+  [to, sum<never>(aside, 0.07)],
+  [from, sum<never>(aside, 0.07)],
+  [difference<never>(from, 0.03), aside],
 ];
 
 /** A footboard with its slots, its hinge at the heel and its stop at the toe. */

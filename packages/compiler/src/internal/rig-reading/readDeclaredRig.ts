@@ -20,6 +20,7 @@ export function readDeclaredRig(
   const couplings = member.field("couplings");
   const shares = member.field("shares");
   const sites = member.field("sites");
+  const restPairs = member.field("restPairs");
   const ends = member.field("ends");
   const carriers = member.field("carriers");
   const symmetries = member.field("symmetries");
@@ -38,6 +39,7 @@ export function readDeclaredRig(
     ...(couplings?.value && { couplings: couplings.value }),
     ...(shares?.value && { shares: shares.value }),
     ...(sites?.value && { sites: sites.value }),
+    ...(restPairs?.value && { restPairs: restPairs.value }),
     ...(ends?.value && { ends: ends.value }),
     ...(carriers?.value && { carriers: carriers.value }),
     ...(symmetries?.value && { symmetries: symmetries.value }),

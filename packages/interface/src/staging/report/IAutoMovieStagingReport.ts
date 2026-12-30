@@ -73,7 +73,7 @@ export interface IAutoMovieStagingReport {
    */
   readonly comfort: readonly IAutoMovieStagingReportComfort[] | null;
 
-  /** Rounds that were used up before the result settled. */
+  /** Work that stalled or ran out of rounds before the result settled. */
   readonly rounds: readonly IAutoMovieStagingReportRound[];
 }
 export namespace IAutoMovieStagingReport {

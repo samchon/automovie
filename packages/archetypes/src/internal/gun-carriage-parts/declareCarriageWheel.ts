@@ -1,8 +1,10 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { builtCount } from "../authored-measures/builtCount";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
+import { difference } from "../authored-measures/difference";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { quantity } from "../authored-measures/quantity";
+import { quotient } from "../authored-measures/quotient";
 import { carvedForm } from "../detail-forms/carvedForm";
 import { ringForm } from "../detail-forms/ringForm";
 import { GUN_WHEEL_NAVE } from "../firearm-geometry/GUN_WHEEL_NAVE";
@@ -10,24 +12,25 @@ import { GUN_WHEEL_RIM } from "../firearm-geometry/GUN_WHEEL_RIM";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
-import { composedTurn } from "../object-parts/composedTurn";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { rodPiece } from "../object-parts/rodPiece";
-import { tilted } from "../object-parts/tilted";
 import { turnedPiece } from "../object-parts/turnedPiece";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import type { ICarriageWheelSizes } from "./ICarriageWheelSizes";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, sine, cosine } = MEASURE;
+const { plus, less, times } = MEASURE;
 
 /** The share of the radius at which the felloes begin. */
 const FELLOE: number = 0.86;
 
 /** The rim's section as shares of its own wall. */
 const RIM = ringForm(
-  GUN_WHEEL_RIM.map(([share, height]) => [(share - FELLOE) / (1 - FELLOE), height] as const),
+  GUN_WHEEL_RIM.map(([share, height]) => [
+    quotient<never>(difference<never>(share, FELLOE), difference<never>(1, FELLOE)),
+    height,
+  ] as const),
 );
 
 /** A spoke from the nave to the rim: square and stout at its foot, oval and slender above. */
@@ -52,7 +55,6 @@ export function declareCarriageWheel(
   kg: number | undefined,
 ): IAutoMoviePartAssembly {
   const { radius, bore, width, nave, spoke } = size;
-  const spokes: number = builtCount(size.spokes, 3);
   const felloe: Measure = times(FELLOE, radius);
   const wood = { matter: "wood", ...(size.color !== undefined ? { color: size.color } : {}) } as const;
   const long: Measure = less(felloe, nave);
@@ -93,22 +95,30 @@ export function declareCarriageWheel(
         ),
         "nave-out": half(OBJECT_TURNS.IDENTITY),
         "nave-in": half(OBJECT_TURNS.Y_TO_NEG_Y),
-        ...Object.fromEntries(
-          Array.from({ length: spokes }, (_, index): [string, IObjectPart.IPiece] => {
-            const angle: number = (360 * index) / spokes;
-            return [
-              `spoke-${index + 1}`,
-              rodPiece(spoke, long, {
-                ...wood,
-                at: [times(middle, cosine(angle)), 0, times(times(-1, middle), sine(angle))],
-                turn: composedTurn(tilted("y", angle), OBJECT_TURNS.Y_TO_POS_X),
-              }),
-            ];
-          }),
-        ),
       },
-      [[/^disc$/, RIM], GUN_WHEEL_NAVE, [/^spoke-/, SPOKE]],
+      [[/^disc$/, RIM], GUN_WHEEL_NAVE],
     ),
+    groups: [{
+      index: "spoke",
+      count: {
+        name: "spokes", value: size.spokes, least: 3, most: MOST_COPIES,
+        reason: "Three spokes hold a rim round its hub.",
+      },
+      each: {
+        pieces: {
+          "spoke-{spoke.number}": rodPiece(spoke, long, {
+            ...wood,
+            drawing: SPOKE,
+            mount: [0, times(-1, middle), 0],
+            turns: [
+              { axis: "y", degrees: MEASURE.over(times(360, { dimension: "{spoke}" }), size.spokes) },
+              { axis: "z", degrees: -90 },
+              { axis: "y", degrees: -90 },
+            ],
+          }),
+        },
+      },
+    }],
     sites: {
       rim: bodyGrip(
         [0, 0, times(0.5, plus(radius, felloe))],

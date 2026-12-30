@@ -20,6 +20,6 @@ export function waistUnderBout({
       left: { function: "cos", of: upperEnd },
       right: 2,
     },
-    waist: -waist[waist.length - 1]!.wide,
+    waist: { operator: "*", left: -1, right: waist[waist.length - 1]!.wide },
   };
 }

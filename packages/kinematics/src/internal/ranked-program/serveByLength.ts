@@ -29,14 +29,32 @@ export function serveByLength<
   solve: (props: Props) => AutoMovieKinematicsRankedProgram.IStep,
 ): AutoMovieKinematicsRankedProgram.IStep {
   const { ranks, weights, miss = 0 } = props;
+  if (ranks.length <= 1) return solve(props);
+  let maySplit: boolean = false;
+  for (let place: number = 1; place < ranks.length; ++place) {
+    const rank: IStructuredRank = ranks[place]!;
+    if (!isDamped(rank) && rank.lower.length > 1) {
+      maySplit = true;
+      break;
+    }
+  }
+  if (!maySplit) return solve(props);
   const roots: Float64Array = weights.map(Math.sqrt);
-  const original = new Map<IStructuredRank, readonly number[]>();
-  const parted: readonly (readonly IStructuredRank[])[] = ranks.map(
-    (rank, place) => (place === 0 || isDamped(rank)
-      ? [rank]
-      : partRank(rank, roots, miss / 2, original)),
-  );
-  if (parted.every(({ length }) => length === 1)) return solve(props);
+  let original: Map<IStructuredRank, readonly number[]> | undefined;
+  let parted: (readonly IStructuredRank[])[] | undefined;
+  for (let place: number = 1; place < ranks.length; ++place) {
+    const rank: IStructuredRank = ranks[place]!;
+    if (isDamped(rank) || rank.lower.length <= 1) continue;
+    original ??= new Map();
+    const pieces: readonly IStructuredRank[] = partRank(rank, roots, miss / 2, original);
+    if (pieces.length === 1) continue;
+    if (parted === undefined) {
+      parted = new Array<readonly IStructuredRank[]>(ranks.length);
+      for (let i: number = 0; i < ranks.length; ++i) parted[i] = [ranks[i]!];
+    }
+    parted[place] = pieces;
+  }
+  if (parted === undefined) return solve(props);
 
   const first: AutoMovieKinematicsRankedProgram.IStep = solve({
     ...props,
@@ -55,7 +73,7 @@ export function serveByLength<
       const residual = new Float64Array(spec.lower.length);
       const loads = new Map<number, number>();
       for (const piece of pieces) {
-        const order = original.get(piece);
+        const order = original?.get(piece);
         for (const [index, row] of first.active[part]!.entries())
           loads.set(order?.[row] ?? row, first.pressures[part]?.[index] ?? 0);
         for (const [row, value] of first.missed[part]!.entries())

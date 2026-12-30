@@ -28,6 +28,14 @@ import { prepareRigNumbers } from "./prepareRigNumbers";
  * Whoever admits the rig tells all of it.
  */
 export function numberRig(rig: IAutoMovieRig): INumberedRig {
+  return prepareNumberedRig(rig).rig;
+}
+
+/** Share the layout's coordinate index with the poser that consumes it. */
+export function prepareNumberedRig(rig: IAutoMovieRig): {
+  rig: INumberedRig;
+  numberOf: ReturnType<typeof prepareRigNumbers>;
+} {
   const names: IRigNames = numberRigNames(rig, openReport());
   const layout: IRigLayout = layRigOut(rig, names, orderLinks(rig, names));
   const { links, numbers } = layout;
@@ -46,7 +54,7 @@ export function numberRig(rig: IAutoMovieRig): INumberedRig {
     string,
     NonNullable<IAutoMovieRig["shares"]>[number]
   > = new Map((rig.shares ?? []).map((share) => [share.id, share]));
-  return {
+  const numbered: INumberedRig = {
     rig,
     links,
     coordinates,
@@ -57,6 +65,8 @@ export function numberRig(rig: IAutoMovieRig): INumberedRig {
       return read ? [read] : [];
     }),
   };
+
+  return { rig: numbered, numberOf };
 
   /** Numbers of a coordinate, or of all parts of a share. Empty when nothing has the name. */
   function find(name: IAutoMovieRigCoordinate): readonly number[] {

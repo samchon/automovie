@@ -32,3 +32,15 @@ test("declares a yielding blade sheet when sheet stiffness is given", () => {
   });
   assert.ok("blade" in part.uses);
 });
+
+test("positions the blade and opening independently and weighs the heel counter", () => {
+  const shape = { footLength: 0.28, heelReach: 0.03, roofLength: 0.105, length: 0.32 };
+  readObjects({
+    low: SwimFin.part({ ...shape, counterHeight: 0.025 }),
+    high: SwimFin.part({ ...shape, counterHeight: 0.06 }),
+  }, ({ site, weigh }) => {
+    assertTriple(site("low", "mouth").at, [0, 0.04, 0.145], "opening");
+    assertTriple(site("high", "blade").at, [0, 0.006, 0.415], "blade");
+    assert.ok(weigh("high").mass > weigh("low").mass);
+  });
+});

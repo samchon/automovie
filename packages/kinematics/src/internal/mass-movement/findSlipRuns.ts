@@ -11,9 +11,6 @@ import type { ISlipRun } from "./ISlipRun";
 /** Parts of a stretch between two knots at which a slip is read where it is no rest. */
 const PARTS: number = 8;
 
-/** Part of the whole time below which a run that begins or ends beside a knot begins or ends there. */
-const BESIDE: number = 1 / 100;
-
 /**
  * Find the times in which a contact slides on.
  *
@@ -157,7 +154,15 @@ export function findSlipRuns(
       const [low, high] = split;
       if (low !== last) (run as IOpenRun).parts.push(low);
       close(low.second);
-      if (turns) run = { first: high.second, parts: [high, sample] };
+      if (turns) {
+        // The far side of the first bracket can still be at rest. Find
+        // the first fast sample of the return before fitting its direction.
+        const back = V.length(high.slip) > still
+          ? high
+          : part(high, sample, (one) => still - V.length(one), (one) => V.length(one) <= still)?.[1];
+        if (!back) return null;
+        run = { first: back.second, parts: back === sample ? [sample] : [back, sample] };
+      }
       continue;
     }
     if (!isFast) continue;
@@ -178,19 +183,29 @@ export function findSlipRuns(
 
   // The slip rises from 0 and falls to it, and there its speed is that of a rest. A run begins where that is a knot.
   const sliding = runs.filter(({ way }) => way > 2 * distance);
-  const beside = (second: number, low: number, high: number): number =>
-    knots.find((knot) => knot >= low && knot <= high && Math.abs(knot - second) <= BESIDE * whole) ??
-      second;
+  const beside = (second: number, low: number, high: number): number => {
+    let left: number = 0;
+    let right: number = knots.length;
+    while (left < right) {
+      const middle: number = left + Math.floor((right - left) / 2);
+      if (knots[middle]! < second) left = middle + 1;
+      else right = middle;
+    }
+    const knot = knots[left] === second || second === low ? knots[left] : knots[left - 1];
+    return knot !== undefined && knot >= low && knot <= high && Math.abs(knot - second) <= time
+      ? knot
+      : second;
+  };
   const settled: ISlipRun[] = [];
   for (const [index, { first, last }] of sliding.entries()) {
     const known: ISlipRun | undefined = settled.at(-1);
     const joins: boolean = known !== undefined &&
-      first - known.last <= 2 * time;
+      first - known.last <= time;
     const from: number = joins
       ? known!.to
       : beside(first, (known?.to ?? knots[0])!, first);
     const next: number | undefined = sliding[index + 1]?.first;
-    const to: number = next !== undefined && next - last <= 2 * time
+    const to: number = next !== undefined && next - last <= time
       ? last
       : beside(last, last, (next ?? knots.at(-1))!);
     if (to > from) settled.push({ from, to, first, last });

@@ -9,6 +9,7 @@ import {
 
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { writeSineCosine } from "../../binary64/binary64Operations";
+import type { ICurvePhaseProbe } from "./ICurvePhaseProbe";
 import { assertCurve64 } from "./assertCurve64";
 import { evaluateBernstein64 } from "./evaluateBernstein64";
 
@@ -28,8 +29,8 @@ export function evaluateCurve64(
 ): IAutoMovieEvaluateCurve64.IResult {
   if (parameter < 0)
     throw new Error("A nonnegative curve parameter is required");
-  assertCurve64(curve);
   if (curve.type === "analyticOval") {
+    assertCurve64(curve);
     if (parameter > 1) throw new Error("An analytic oval uses one turn");
     const oval: IAutoMovieAnalyticOvalCurve64 = curve;
     const angle: number = 2 * Math.PI * parameter;
@@ -65,34 +66,10 @@ export function evaluateCurve64(
     return { point, tangentPerParameter: tangent };
   }
 
-  const intervals: readonly number[] = curve.phaseIntervals;
-  const pieceCount: number =
-    curve.type === "cubicBezier" ? curve.spans.length : curve.pieces.length;
-  if (pieceCount === 0 || intervals.length !== pieceCount)
-    throw new Error("Unresolved parameter partition");
-
-  // Locate the span in a single cumulative pass without building a full pieces array.
-  let sum: number = 0;
-  let index: number = -1;
-  let spanStart: number = 0;
-  for (let i: number = 0; i < pieceCount; ++i) {
-    const w: number = intervals[i]!;
-    const next: number = sum + w;
-    if (w <= 0 || next <= sum) throw new Error("Unresolved parameter partition");
-    if (index < 0 && parameter < next) {
-      index = i;
-      spanStart = sum;
-    }
-    sum = next;
-  }
-  const total: number = sum;
-  if (parameter > total) throw new Error("Unresolved parameter partition");
-  if (index < 0) {
-    index = pieceCount - 1;
-    spanStart = total - intervals[index]!;
-  }
-  const width: number = intervals[index]!;
-  const t: number = parameter === total ? 1 : (parameter - spanStart) / width;
+  const probe: ICurvePhaseProbe = { parameter, index: -1, local: 0, width: 0 };
+  assertCurve64(curve, probe);
+  const { index, local: t, width } = probe;
+  if (index < 0) throw new Error("Unresolved parameter partition");
   const piece: IAutoMovieBernsteinCurvePiece64 =
     curve.type === "cubicBezier"
       ? {

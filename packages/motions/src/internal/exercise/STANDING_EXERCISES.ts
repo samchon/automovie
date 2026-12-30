@@ -1,5 +1,4 @@
-import { facing } from "../statement/facing";
-import { shifted } from "../statement/shifted";
+import { AutoMovieMotionFrame } from "../../templates/AutoMovieMotionFrame";
 import { FINGERS } from "../whole-body/FINGERS";
 import { FOOT_PARTS } from "../whole-body/FOOT_PARTS";
 import { HANGING } from "../whole-body/HANGING";
@@ -18,7 +17,7 @@ type IPlace = NonNullable<IExerciseCourse.IHand["at"]>;
 /** Exercises on both feet, or on one, that go from a start to an effort and back. All lengths, degrees and seconds are chosen. */
 export const STANDING_EXERCISES = {
   arabesque: (p) => ({
-    tempo: [1, 0.5, 1], start: { ...overOther(p), arms: HANGING, feet: [p.floor.raised(`${p.side}Foot`, p.legs({ y: 0.172, z: -0.161 }))] },
+    tempo: [1, 0.5, 1], pause: 0.3, start: { ...overOther(p), arms: HANGING, feet: [p.floor.raised(`${p.side}Foot`, p.legs({ y: 0.172, z: -0.161 }))] },
     effort: {
       ...overOther(p), leans: 40, arms: HANGING, feet: [p.floor.raised(`${p.side}Foot`, p.legs({ y: 0.441, z: -0.849 }))],
       hands: { [p.other]: { at: { ...p.reach(0.345, 0.724, 0.862), fingers: { x: 0, y: 0.4, z: 0.9 }, palm: HEADINGS.down } }, [p.side]: { at: { ...p.reach(1.034, 0.207, -0.345), fingers: { x: 0.9, y: 0, z: -0.4 }, palm: HEADINGS.down } } },
@@ -31,26 +30,26 @@ export const STANDING_EXERCISES = {
     effort: { ...STANDS, hands: p.armed([172, 5]) }, returns: [{ ...STANDS, arrives: 0.5, hands: p.both({ ...p.reach(1.207, 0.345, -0.414), fingers: { x: 0.9, y: 0, z: -0.45 }, palm: HEADINGS.ahead }) }],
   }),
   backSquat: (p) => ({
-    tempo: [1.5, 0.2, 1.2], start: { ...STANDS, hands: p.both(yoke(p)) }, effort: { ...squat(p), arms: HANGING, hands: p.both(yoke(p)) },
+    tempo: [1.5, 0.2, 1.2], pause: 0.3, start: { ...STANDS, hands: p.both(yoke(p)) }, effort: { ...squat(p), arms: HANGING, hands: p.both(yoke(p)) },
   }),
   bentOverRow: (p) => ({
-    tempo: [0.9, 0.2, 1.1], start: { ...hinge(p), chest: p.legs({ z: 0.054 }), arms: [55, 5] }, effort: { ...hinge(p), chest: p.legs({ z: 0.054 }), arms: [-20, 75] },
+    tempo: [0.9, 0.2, 1.1], pause: 0.3, start: { ...hinge(p), chest: p.legs({ z: 0.054 }), arms: [55, 5] }, effort: { ...hinge(p), chest: p.legs({ z: 0.054 }), arms: [-20, 75] },
   }),
   calfRaise: () => ({
-    tempo: [0.8, 0.3, 1], start: STANDS, effort: { hips: null, arms: HANGING, bends: limbsBent({ knee: 0, ankle: -25 }) }, lifts: { parts: SIDES.map((
+    tempo: [0.8, 0.3, 1], pause: 0.3, start: STANDS, effort: { hips: null, arms: HANGING, bends: limbsBent({ knee: 0, ankle: -25 }) }, lifts: { parts: SIDES.map((
       foot,
     ) => `${foot}Heel`), since: "effort" },
   }),
   chestStretch: (p) => ({
-    tempo: [1, 1, 1], start: { ...STANDS, hands: p.both({ ...p.reach(0.345, 0.31, 0.948), fingers: HEADINGS.ahead, palm: HEADINGS.inward }) },
+    tempo: [1, 1, 1], pause: 0.3, start: { ...STANDS, hands: p.both({ ...p.reach(0.345, 0.31, 0.948), fingers: HEADINGS.ahead, palm: HEADINGS.inward }) },
     effort: { ...STANDS, hands: p.both({ ...p.reach(1.207, 0.31, -0.379), fingers: { x: 0.9, y: 0, z: -0.4 }, palm: HEADINGS.ahead }) },
   }),
   chestTrap: (p) => ({
-    tempo: [0.3, 0.2, 0.5], start: { ...STANDS, hands: p.both({ ...p.reach(0.724, -0.086, 0.431), fingers: HEADINGS.ahead, palm: HEADINGS.down }) },
+    tempo: [0.3, 0.2, 0.5], pause: 0.3, start: { ...STANDS, hands: p.both({ ...p.reach(0.724, -0.086, 0.431), fingers: HEADINGS.ahead, palm: HEADINGS.down }) },
     effort: { hips: p.legs({ y: -0.097, z: 0.054 }), chest: p.legs({ z: -0.054 }), arms: HANGING, hands: p.both({ ...p.reach(0.948, 0.138, 0.345), fingers: { x: 0.4, y: 0.3, z: 0.9 }, palm: HEADINGS.down }) },
   }),
   closedHold: (p) => ({
-    tempo: [0.8, 1.5, 0.8], start: STANDS,
+    tempo: [0.8, 1.5, 0.8], pause: 0.3, start: STANDS,
     effort: {
       ...STANDS,
       hands: {
@@ -60,32 +59,32 @@ export const STANDING_EXERCISES = {
     },
   }),
   curl: (p) => ({
-    tempo: [1, 0.2, 1.2], start: { ...STANDS, hands: p.both({ ...p.reach(0.379, -0.638, 0.034), fingers: HEADINGS.down, palm: HEADINGS.ahead }) },
+    tempo: [1, 0.2, 1.2], pause: 0.3, start: { ...STANDS, hands: p.both({ ...p.reach(0.379, -0.638, 0.034), fingers: HEADINGS.down, palm: HEADINGS.ahead }) },
     effort: { ...STANDS, hands: p.both({ ...p.reach(0.379, 0.259, 0.379), fingers: { x: 0, y: 0.7, z: 0.7 }, palm: { x: 0, y: 0.7, z: -0.7 } }) },
   }),
   deadlift: (p) => ({
-    tempo: [1.4, 0.2, 1.4], start: STANDS, effort: { hips: p.legs({ y: -0.409, z: -0.355 }), chest: p.legs({ z: -0.075 }), arms: [57, 3] },
+    tempo: [1.4, 0.2, 1.4], pause: 0.3, start: STANDS, effort: { hips: p.legs({ y: -0.409, z: -0.355 }), chest: p.legs({ z: -0.075 }), arms: [57, 3] },
   }),
   frontRaise: (p) => ({
-    tempo: [1, 0.2, 1.2], start: { ...STANDS, hands: p.armed([0, 3, 0, 90]) }, effort: { ...STANDS, hands: p.armed([90, 3, 0, 90]) },
+    tempo: [1, 0.2, 1.2], pause: 0.3, start: { ...STANDS, hands: p.armed([0, 3, 0, 90]) }, effort: { ...STANDS, hands: p.armed([90, 3, 0, 90]) },
   }),
   frontSquat: (p) => {
     const elbows = SIDES.map((arm) => p.onChest(`${arm}LowerArm`, arm, 0.362, 0.19, 0.431));
-    return { tempo: [1.5, 0.2, 1.2], start: { hips: {}, arms: [70, 140], feet: elbows }, effort: { ...squat(p), arms: [70, 140], feet: elbows } };
+    return { tempo: [1.5, 0.2, 1.2], pause: 0.3, start: { hips: {}, arms: [70, 140], feet: elbows }, effort: { ...squat(p), arms: [70, 140], feet: elbows } };
   },
   gobletSquat: (p) => {
     const hands = p.both({ ...p.reach(0.103, 0.103, 0.448), fingers: { x: 0, y: 0.8, z: 0.6 }, palm: HEADINGS.inward });
-    return { tempo: [1.5, 0.2, 1.2], start: { ...STANDS, hands }, effort: { ...squat(p), arms: HANGING, hands } };
+    return { tempo: [1.5, 0.2, 1.2], pause: 0.3, start: { ...STANDS, hands }, effort: { ...squat(p), arms: HANGING, hands } };
   },
   goodMorning: (p) => ({
-    tempo: [1.5, 0.2, 1.3], start: { ...STANDS, hands: p.both(yoke(p)) }, effort: { ...hinge(p), arms: HANGING, hands: p.both(yoke(p)) },
+    tempo: [1.5, 0.2, 1.3], pause: 0.3, start: { ...STANDS, hands: p.both(yoke(p)) }, effort: { ...hinge(p), arms: HANGING, hands: p.both(yoke(p)) },
   }),
   // Between the thighs, and up to the height of the chest by a push of the hips.
   kettlebellSwing: (p) => ({
     tempo: [0.7, 0, 0.7], pause: 0, wide: 0.151, start: { hips: p.legs({ y: -0.129, z: -0.269 }), chest: p.legs({ z: 0.022 }), arms: HANGING, hands: p.armed([30, 5, -14]) }, effort: { ...STANDS, hands: p.armed([86, 3, -21]) },
   }),
   lateralRaise: (p) => ({
-    tempo: [1, 0.2, 1.2], start: STANDS, effort: { ...STANDS, hands: p.both({ ...p.reach(1.31, 0.31, 0.069), fingers: HEADINGS.outward, palm: HEADINGS.down }) },
+    tempo: [1, 0.2, 1.2], pause: 0.3, start: STANDS, effort: { ...STANDS, hands: p.both({ ...p.reach(1.31, 0.31, 0.069), fingers: HEADINGS.outward, palm: HEADINGS.down }) },
   }),
   legSwings: (p) => ({
     tempo: [0.7, 0, 0.7], pause: 0, start: { ...overOther(p), arms: HANGING, feet: [p.floor.raised(`${p.side}Foot`, p.legs({ y: 0.161, z: -0.323 }))] },
@@ -95,23 +94,23 @@ export const STANDING_EXERCISES = {
   }),
   // From the other shoulder down over the front of the thigh.
   lowBlock: (p) => ({
-    tempo: [0.4, 0.4, 0.5], start: blocking(p, { ...p.reach(-0.207, 0.379, 0.31), fingers: { x: -0.7, y: 0.7, z: 0 }, palm: HEADINGS.back }),
+    tempo: [0.4, 0.4, 0.5], pause: 0.3, start: blocking(p, { ...p.reach(-0.207, 0.379, 0.31), fingers: { x: -0.7, y: 0.7, z: 0 }, palm: HEADINGS.back }),
     effort: blocking(p, { ...p.reach(0.259, -0.466, 0.483), fingers: { x: -0.1, y: -0.8, z: 0.6 }, palm: { x: 0, y: -0.6, z: -0.8 } }),
   }),
   overheadPress: (p) => {
     const hand = { fingers: HEADINGS.up, palm: HEADINGS.ahead } as const;
-    return { tempo: [1, 0.2, 1.2], start: { ...STANDS, hands: p.both({ ...p.reach(0.517, 0.466, 0.172), ...hand }) }, effort: { ...STANDS, hands: p.both({ ...p.reach(0.345, 1.31, 0.034), ...hand }) } };
+    return { tempo: [1, 0.2, 1.2], pause: 0.3, start: { ...STANDS, hands: p.both({ ...p.reach(0.517, 0.466, 0.172), ...hand }) }, effort: { ...STANDS, hands: p.both({ ...p.reach(0.345, 1.31, 0.034), ...hand }) } };
   },
   // From the hip up over the forehead, with the elbow lower and to its own side.
   risingBlock: (p) => ({
-    tempo: [0.4, 0.4, 0.5], start: blocking(p, atHip(p)), effort: blocking(p, { ...p.reach(-0.034, 0.897, 0.466), fingers: { x: -0.9, y: 0.4, z: 0 }, palm: { x: 0.1, y: 0.2, z: 1 } }),
+    tempo: [0.4, 0.4, 0.5], pause: 0.3, start: blocking(p, atHip(p)), effort: blocking(p, { ...p.reach(-0.034, 0.897, 0.466), fingers: { x: -0.9, y: 0.4, z: 0 }, palm: { x: 0.1, y: 0.2, z: 1 } }),
   }),
   romanianDeadlift: (p) => ({
-    tempo: [1.5, 0.2, 1.3], start: STANDS, effort: { ...hinge(p), arms: [60, 3] },
+    tempo: [1.5, 0.2, 1.3], pause: 0.3, start: STANDS, effort: { ...hinge(p), arms: [60, 3] },
   }),
   // Both shoulders come up from where they were, with arms that hang from them.
   shrug: (p) => ({
-    tempo: [0.5, 0.3, 0.6], start: { ...STANDS, hands: p.armed([0, 3]) }, effort: { ...STANDS, hands: p.armed([0, 3]), feet: SIDES.map((
+    tempo: [0.5, 0.3, 0.6], pause: 0.3, start: { ...STANDS, hands: p.armed([0, 3]) }, effort: { ...STANDS, hands: p.armed([0, 3]), feet: SIDES.map((
       arm,
     ) => p.gone(`${arm}UpperArm`, p.legs({ y: 0.048 }))) },
   }),
@@ -121,18 +120,18 @@ export const STANDING_EXERCISES = {
     effort: { hips: p.legs({ x: p.aside(p.other, 0.054), y: -0.032 }), arms: [10, 70], feet: [p.twisted(p.aside(p.other, 18))] },
   }),
   thighTrap: (p) => ({
-    tempo: [0.4, 0.2, 0.5], start: { ...overOther(p), arms: HANGING }, effort: { ...overOther(p), arms: [15, 20], feet: [p.floor.raised(`${p.side}Foot`, p.legs({ y: 0.559, z: 0.409 }))] },
+    tempo: [0.4, 0.2, 0.5], pause: 0.3, start: { ...overOther(p), arms: HANGING }, effort: { ...overOther(p), arms: [15, 20], feet: [p.floor.raised(`${p.side}Foot`, p.legs({ y: 0.559, z: 0.409 }))] },
     lifts: { parts: FOOT_PARTS.map((part) => `${p.side}${part}`), since: "effort" },
   }),
   // The forearms fold behind the head under upper arms that stay up.
   tricepsExtension: () => ({
-    tempo: [1, 0.2, 1.2], start: { hips: {}, arms: [170, 115] }, effort: { hips: {}, arms: [172, 5] },
+    tempo: [1, 0.2, 1.2], pause: 0.3, start: { hips: {}, arms: [170, 115] }, effort: { hips: {}, arms: [172, 5] },
   }),
   tricepsStretch: (p) => ({
-    tempo: [1, 1.5, 1], start: STANDS,
+    tempo: [1, 1.5, 1], pause: 0.3, start: STANDS,
     effort: {
       ...STANDS, hands: { [p.side]: { fingers: FINGERS.flat }, [p.other]: { fingers: FINGERS.cupped } }, feet: [p.onChest(`${p.side}LowerArm`, p.side, 0.276, 0.776, -0.034)],
-      meets: [[`${p.side}Palm`, facing(shifted(p.part("upperBack"), { x: p.leg(p.aside(p.side, 0.043)) })), tilted(35)], [`${p.other}Palm`, facing(p.part(`${p.side}Elbow`)), tilted(60)]],
+      meets: [[`${p.side}Palm`, AutoMovieMotionFrame.facing(AutoMovieMotionFrame.beside(p.part("upperBack"), { x: p.leg(p.aside(p.side, 0.043)) })), tilted(35)], [`${p.other}Palm`, AutoMovieMotionFrame.facing(p.part(`${p.side}Elbow`)), tilted(60)]],
     },
   }),
 } as const satisfies Record<string, (p: IBody) => repeatedExercise.IRow>;

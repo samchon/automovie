@@ -3,9 +3,17 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { MATTER_DENSITIES } from "../../internal/object-parts/MATTER_DENSITIES";
+import { assertPartPlay } from "../../internal/test/archetypes/assertPartPlay";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
+import { readPart } from "../../internal/test/archetypes/readPart";
+import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
+import { refusePart } from "../../internal/test/archetypes/refusePart";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { listPublicNames } from "../../internal/test/part-changes/listPublicNames";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
+import { portSites } from "../../internal/test/parts/portSites";
 import { readObjects } from "../../internal/test/parts/readObjects";
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeLongGun as LongGun } from "./AutoMovieArchetypeLongGun";
 
 const INCH = 0.0254;
@@ -60,8 +68,10 @@ test("gives each long gun every place and control of its create", () => {
   ] as const;
   for (const [kind, sites, controls] of cases) {
     const part = LongGun.part({ kind });
-    assert.deepEqual(Object.keys(part.sites!).sort(), [...PLACES, ...sites].sort(), kind);
-    assert.deepEqual(Object.keys(part.controls!).sort(), controls, kind);
+    readObjects({ gun: part }, (fixture) =>
+      assert.deepEqual([...fixture.sites("gun")].sort(), [...PLACES, ...sites].sort(), kind),
+    );
+    assert.deepEqual([...listPublicNames(part, "controls")].sort(), controls, kind);
   }
 });
 
@@ -141,6 +151,57 @@ test("lays a lever action's hammer back by its lever and leaves it cocked", () =
     assertTriple(site("gun", "action", { lever: 60 }).at, [-0.0105, 0, breech - 0.105], "block");
     assert.ok(site("gun", "lever", { lever: 60 }).at[1] < site("gun", "lever").at[1]);
   }));
+
+test("keeps the pan fixed while the cock and frizzen turn and holds full cock until release", () => {
+  const gun = LongGun.part({ kind: "musket" });
+  const rest = { cock: 0, trigger: 0 };
+  const drawn = { cock: 50, trigger: 0 };
+  readObjects({ gun }, ({ site }) => {
+    const open = { cock: 50, frizzen: 60 };
+    const pan = [-0.03, 0.015, 1.473 - 1.068 + 0.015] as const;
+    assertTriple(site("gun", "pan").at, pan, "beside the breech");
+    assertTriple(site("gun", "pan", open).at, pan, "pan stays");
+    assert.ok(site("gun", "spur", drawn).at[2] < site("gun", "spur").at[2]);
+    assert.ok(site("gun", "frizzen", open).at[2] > site("gun", "frizzen").at[2]);
+  });
+  readPart(gun, ({ refuses }) => refuses({ cock: 51 }, { frizzen: 61 }, { trigger: 0.007 }));
+  assertPartPlay(gun, [rest, drawn, rest], "cockSear");
+  assertPartPlay(gun, [rest, drawn, { ...drawn, trigger: 0.006 }, { ...rest, trigger: 0.006 }]);
+});
+
+test("locates the supporting hand along a drawn barrel at the rearmost pipe", () => {
+  const musket = LongGun.part({
+    kind: "musket", length: 1.5, barrel: { dimension: "barrel" },
+    lock: { rod: { pipe: 0.04, pipes: 4 } },
+  });
+  for (const [barrel, hold] of [[1, 0.74], [1.2, 0.59]] as const)
+    readPart(A.use(portSites(musket), {
+      draw: { family: "musket", units: { barrel: "m" }, fixed: { barrel } },
+    }), (part) => assert.ok(Math.abs(part.port("site:foreEnd").at[2] - hold) < 1e-9));
+});
+
+test("fits a rib only in the space between the barrel and its ramrod pipes", () => {
+  const musket = (below: number, pipes = 4) => LongGun.part({
+    kind: "musket",
+    build: { barrelRadius: 0.015625 },
+    lock: { rod: { band: 0.0078125, below, pipes } },
+  });
+  const clear = musket(0.02734375);
+  readObjects({ clear, touching: musket(0.0234375), overlap: musket(0.022) }, ({ compiler }) => {
+    for (const name of ["clear", "touching", "overlap"]) {
+      const scene = requireArchetypeFixture(compiler.model.product(
+        { type: "reference", target: "part-model", id: name }, { type: "scene" },
+      ));
+      assert.equal(scene.parts.some(({ id }) => id.includes("pipe-rib")), name === "clear", name);
+    }
+  });
+  readPartPieces(clear, (extent) => {
+    const rib = extent("pipe-rib");
+    assert.ok(Math.abs(rib.y.low + 0.01953125) <= 1e-9);
+    assert.ok(Math.abs(rib.y.high + 0.015625) <= 1e-9);
+  });
+  refusePart(musket(0.02734375, 2.5), /pipes|integer/i);
+});
 
 test("draws a musket's ramrod until its tail leaves the front pipe", () =>
   readObjects({ gun: LongGun.part({ kind: "musket" }) }, ({ site }) => {

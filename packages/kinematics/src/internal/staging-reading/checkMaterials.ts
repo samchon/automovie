@@ -15,10 +15,9 @@ export function checkMaterials({ rigs, report }: IReading): void {
     for (const field of ["friction", "restitution"] as const) {
       const value: number | undefined = pair[field];
       if (value === undefined) continue;
-      const key: string = JSON.stringify([field, ...[id, pair.with].sort((
-        a: string,
-        b: string,
-      ): number => (a < b ? -1 : a > b ? 1 : 0))]);
+      const firstId: string = id <= pair.with ? id : pair.with;
+      const secondId: string = id <= pair.with ? pair.with : id;
+      const key: string = `${field}:${firstId.length}:${firstId}:${secondId}`;
       const place: Reading.ReadingPath = ["bodies", body, "rig", "materials", material, "pairs", row, field];
       const first = known.get(key);
       if (first === undefined) known.set(key, [value, place]);

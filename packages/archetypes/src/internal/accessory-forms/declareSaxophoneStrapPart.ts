@@ -15,7 +15,7 @@ import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, times } = MEASURE;
+const { plus, less, times } = MEASURE;
 
 /**
  * The cord with the pad and the seams that are not declared, kg/m³. With this density the reference
@@ -73,7 +73,7 @@ export function declareSaxophoneStrapPart(
             type: "torus",
             radius: hookRadius,
             tube: wire,
-            arc: { from: 0, to: 360 - hookMouth },
+            arc: { from: 0, to: less(360, hookMouth) },
             round: true,
           },
         },
@@ -98,7 +98,7 @@ export function declareSaxophoneStrapPart(
         [0, below(low), 0],
         "y+z",
         thick(adjuster.height),
-        thick(adjuster.depth / 2),
+        times(0.5, thick(adjuster.depth)),
         { matter: "plastic" },
       ),
     },

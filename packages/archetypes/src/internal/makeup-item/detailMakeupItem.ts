@@ -1,7 +1,9 @@
 import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
-import { turnedForm } from "../detail-forms/turnedForm";
 
 type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
 
@@ -11,13 +13,25 @@ const WHORLS: readonly number[] = [
 ];
 
 /** The hairs that a wire twists into whorls round a mascara wand. */
-const BRUSH: IDetailForm.Dress = turnedForm(WHORLS.flatMap((radius, index) => {
-  const [foot, pitch]: readonly number[] = [index / WHORLS.length, 1 / WHORLS.length];
-  return [
-    [0.72 * radius, foot!], [radius, foot! + 0.3 * pitch!], [radius, foot! + 0.6 * pitch!], [0.72 * radius, foot! + 0.9 * pitch!],
-    ...(index === WHORLS.length - 1 ? [[0.3, 1] as const] : []),
-  ] as const;
-}));
+const BRUSH: IDetailForm.Dress = {
+  type: "finish",
+  unit: "x",
+  bodies: [{
+    form: {
+      type: "turned",
+      axis: "y",
+      meridian: [
+        ...WHORLS.flatMap((radius, index) =>
+          ([[0.72, 0], [1, 0.3], [1, 0.6], [0.72, 0.9]] as const).map(([out, along]) => [
+            scaled<never>(out, radius),
+            quotient<never>(sum<never>(index, along), WHORLS.length),
+          ] as const),
+        ),
+        [0.3, 1],
+      ],
+    },
+  }],
+};
 
 /**
  * The whorled brush of a bare wand whose author states no build. A coat covers the hairs,

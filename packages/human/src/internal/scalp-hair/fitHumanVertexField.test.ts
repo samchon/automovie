@@ -170,6 +170,41 @@ test("shadeHumanScalp skips triangles outside hair AABB bounds and matches unbou
   assert.ok(bounded[0]! < 0.3);
 });
 
+test("Read bone weights once per shadowed scalp vertex and skip distant skin", (): void => {
+  for (const count of [8, 16]) {
+    const positions: number[] = [];
+    const indices: number[] = [];
+    for (let i: number = 0; i < count; ++i) {
+      const x: number = i * 0.01;
+      positions.push(x, 0, 0, x + 0.001, 0, 0, x, 0, 0.001);
+      indices.push(3 * i, 3 * i + 1, 3 * i + 2);
+    }
+    // Two copies of one triangle use the same physical vertices and different colours.
+    positions.push(...positions.slice(0, 9));
+    indices.push(3 * count, 3 * count + 1, 3 * count + 2);
+    const colors: number[] = positions.map((_, i) => i < 9 ? 0.5 : 1);
+    const mesh = { positions, indices, normals: null, colors };
+    const bounds = [-0.001, -0.001, -0.001, 0.002, 0.001, 0.002] as const;
+    const shadow = Object.assign(() => 0.5, { bounds });
+    const cover = Object.assign(() => 0.25, { bounds });
+    const reads: number[] = [];
+    const out = shadeHumanScalp(mesh, shadow, (v) => {
+      reads.push(v);
+      return 0.5;
+    }, { cover, factors: [0.25, 0.25, 0.25] });
+    assert.deepEqual(reads, [0, 1, 2]);
+    for (let i: number = 0; i < out.length; ++i) {
+      const own: number = colors[i]!;
+      const expected: number = i < 9 || i >= 9 * count ? 0.75 * (own + 0.25 * (0.25 - own)) : own;
+      assert.ok(Math.abs(out[i]! - expected) <= 0.005 * own);
+    }
+    reads.length = 0;
+    const clear = shadeHumanScalp(mesh, () => 1, (v) => { reads.push(v); return 1; });
+    assert.deepEqual(clear, colors);
+    assert.deepEqual(reads, []);
+  }
+});
+
 test("Report unresolved hair field solves and share only common triangle preparation", (): void => {
   for (const count of [8, 16]) {
     const positions: number[] = [];

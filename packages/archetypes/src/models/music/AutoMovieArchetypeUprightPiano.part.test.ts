@@ -1,23 +1,53 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieArchetypeUprightPiano as Piano } from "../../index";
 import { pianoKeyPart } from "../../internal/keyboard-mechanisms/pianoKeyPart";
 import { MATTER_DENSITIES } from "../../internal/object-parts/MATTER_DENSITIES";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
+import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { portSites } from "../../internal/test/parts/portSites";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeUprightPiano as Piano } from "./AutoMovieArchetypeUprightPiano";
 
 /** An octave of 165 mm has seven white keys. */
 const STEP: number = 0.165 / 7;
 
 /** Front of the case, behind the keys. */
 const CASE: number = 0.46;
+
+test("the upright case sets the width and the free edge of its top lid", () => {
+  const build = { keys: 4, pedals: 1 } as const;
+  readObjects({
+    base: Piano.part({ build }),
+    wide: Piano.part({ build, width: 1.6 }),
+    tall: Piano.part({ build, height: 1.3 }),
+    deep: Piano.part({ build, depth: 0.66 }),
+    thick: Piano.part({ build: { ...build, panel: 0.024 } }),
+  }, ({ extent, site }) => {
+    for (const id of ["base", "wide", "tall", "deep", "thick"]) {
+      const { min, max } = extent(id);
+      assert.ok(Math.abs(max.x - min.x - (id === "wide" ? 1.6 : 1.53)) <= 1e-9, id);
+      const y = id === "tall" ? 1.29 : id === "thick" ? 1.198 : 1.2;
+      assertTriple(site(id, "topLidGrip").at, [0, y, id === "deep" ? 0.51 : 0.46], id);
+    }
+  });
+});
+
+test("reports a fractional keyboard without building a shorter run of keys", () => {
+  const piano = Piano.part({ build: { keys: 3.5 } });
+  const errors: unknown[] = [];
+  const expanded = AutoMovieGeometryModel.expandPartGroups(piano, ({ kind, segments, value }) =>
+    errors.push([kind, segments.at(-1), value]));
+  assert.deepEqual(errors, [["range", "keys", 3.5]]);
+  assert.deepEqual(Object.keys(expanded.controls ?? {}).filter((name) => /^key\d+$/.test(name)), []);
+  refusePart(piano, /keys/);
+});
 
 test("KeyField varies gap, thickness and octave independently on either side of a black key", () => {
   const compiler = new AutoMovieCompiler();
@@ -36,9 +66,28 @@ test("KeyField varies gap, thickness and octave independently on either side of 
       const shoulder = 0.095 + gap;
       // Read each complete extrusion in model space. The articulated keyboard
       // instead builds each white key from two boxes meeting at the shoulder.
-      const publication = requireArchetypeFixture(
-        compiler.model.compile(Piano.create({ ...Piano.REFERENCE, ...setup }, 23)),
-      );
+      const model = Piano.create({ ...Piano.REFERENCE, ...setup }, 23);
+      const notes = model.groups?.find(({ index }) => index === "key");
+      assert.ok(notes);
+      assert.equal(notes.count.value, 3);
+      assert.equal(notes.first, 1);
+      assert.deepEqual(model.relations?.slice(0, 2), [
+        { type: "apart", things: [], from: [] },
+        { type: "apart", things: [], from: ["key-bed"] },
+      ]);
+      const shapes = notes.each?.groups;
+      assert.ok(shapes);
+      assert.deepEqual(shapes.map(({ atFirst }) => atFirst?.parts?.[0]?.id), [
+        "whiteKeyWhole{key}", "whiteKeyLeft{key}", "whiteKeyRight{key}", "whiteKeyBoth{key}", "blackKey{key}",
+      ]);
+      for (const { atFirst } of shapes) {
+        const id = atFirst!.parts![0]!.id;
+        assert.deepEqual(atFirst!.relationThings, { 0: [id], 1: [id] });
+        assert.deepEqual(atFirst!.relationFrom, { 0: [id] });
+      }
+      const publication = requireArchetypeFixture(compiler.model.compile(model));
+      assert.deepEqual(publication.model.parts.map(({ id }) => id).filter((id) => /^(white|black)Key/.test(id)).sort(),
+        ["blackKey2", "whiteKeyLeft3", "whiteKeyRight1"]);
       const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
         tables: ["extent"], sites: [],
       }));

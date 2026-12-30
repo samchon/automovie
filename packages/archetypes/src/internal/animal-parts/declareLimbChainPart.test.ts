@@ -10,9 +10,13 @@ import { AutoMovieArchetypeFrog as Frog } from "../../models/animals/wildlife/Au
 import { AutoMovieArchetypeInsect as Insect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
 import { AutoMovieArchetypeMyriapod as Myriapod } from "../../models/animals/wildlife/AutoMovieArchetypeMyriapod";
 import { AutoMovieArchetypeSpider as Spider } from "../../models/animals/wildlife/AutoMovieArchetypeSpider";
+import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { declareLimbChainPart } from "./declareLimbChainPart";
 import { assertTriple } from "../test/archetypes/assertTriple";
 import { openPartFixture } from "../test/archetypes/openPartFixture";
 import { readPart } from "../test/archetypes/readPart";
+import { refusePart } from "../test/archetypes/refusePart";
+import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
 
 for (const [name, make, foot, joint] of [
   ["bird", Bird.part, "Foot", "Hock"],
@@ -43,6 +47,116 @@ for (const [name, make, foot, joint] of [
       fixture.close();
     }
   });
+
+test("plants the pad as the mount, knee and toe radius vary independently", () => {
+  const limb = declareLimbChainPart({
+    height: { dimension: "height" },
+    totalKg: 1,
+    material: "keratin",
+    bones: [
+      {
+        key: "thigh", jointName: "hip", length: 0.35, radius: 0.025,
+        drop: { dimension: "knee" }, toward: "back", range: [-30, 30], share: 0.6,
+      },
+      {
+        key: "shin", jointName: "ankle", length: 0.5, radius: { dimension: "pad" },
+        drop: "ground", toward: "front", range: [-30, 30], share: 0.4,
+      },
+    ],
+  });
+  for (const [height, knee, pad] of [
+    [0.6, 0.2, 0.02],
+    [0.55, 0.17, 0.03],
+    [0.35, -0.05, 0.04],
+    // The last bar can lie horizontal or stand at its full length.
+    [0.1875, 0.15625, 0.03125],
+    [0.6875, 0.15625, 0.03125],
+  ] as const)
+    readPart(A.use(limb, {
+      draw: { family: "limb", units: { height: "m", knee: "m", pad: "m" }, fixed: { height, knee, pad } },
+    }), (leg) => {
+      const drop = height - knee;
+      const run = Math.sqrt(0.5 ** 2 - (drop - pad) ** 2);
+      leg.stands("tip", [0, -height, run - Math.sqrt(0.35 ** 2 - knee ** 2)], [0, 1, 0]);
+      // The plane sets the rest frame only. The hinge remains free over its entire range.
+      for (const ankle of [-30, -15, 15, 30]) {
+        const angle = ankle * Math.PI / 180;
+        const sine = Math.sin(angle);
+        const cosine = Math.cos(angle);
+        leg.shifts("tip", { ankle }, [
+          0,
+          (1 - cosine) * drop - sine * run,
+          (cosine - 1) * run - sine * drop,
+        ]);
+      }
+    });
+});
+
+const singleLeg = (height: number) =>
+  declareLimbChainPart({
+    height,
+    material: "keratin",
+    totalKg: 1,
+    bones: [
+      {
+        key: "shin", jointName: "ankle", length: 0.5, radius: 0.02,
+        drop: "ground", toward: "front", range: [-30, 30], share: 1,
+      },
+    ],
+  });
+
+test("reports the unreachable projection of a leg that cannot meet the floor", () =>
+  refusePart(singleLeg(0.54), /signed projection/));
+
+test("plants the leg in a narrow slot under opposite projected turns", () => {
+  // The bar drops 0.30 m and reaches 0.40 m. It spans just 0.04 m across the slot.
+  const fixture = openPartFixture({ leg: singleLeg(0.32) });
+  try {
+    const environment = requireArchetypeFixture(fixture.compiler.environment.compile({
+      type: "environment",
+      id: "habitat",
+      entries: [],
+      space: {
+        type: "space",
+        id: "outside",
+        places: [],
+        children: [{
+          name: "pen",
+          frame: {
+            type: "turns",
+            xyz: [2, 0, 3],
+            turns: [{ axis: "y", length: 1, projection: 0, sense: "positive" }],
+          },
+          space: {
+            type: "space",
+            id: "inside",
+            places: [{
+              name: "leg",
+              use: {
+                part: { type: "reference", target: "part-model", id: "leg" },
+                slot: { demand: { maxSize: { z: 0.08 } } },
+              },
+              frame: {
+                type: "turns",
+                xyz: [0, 0.32, 1],
+                turns: [{ axis: "y", length: 1, projection: 0, sense: "negative" }],
+              },
+            }],
+          },
+        }],
+      },
+    }));
+    const [leg] = environment.placements;
+    assert.ok(leg?.bounds);
+    assert.deepEqual(leg.path, ["pen", "leg"]);
+    const { x, y, z } = leg.frame.position;
+    assertTriple([x, y, z], [3, 0.32, 3], "nested mount");
+    assert.ok(Math.abs(leg.bounds.min.y) < 1e-9);
+    assert.ok(Math.abs(leg.bounds.max.z - 3.42) < 1e-9);
+  } finally {
+    fixture.close();
+  }
+});
 
 test("mounts each leg bone directly at its hinge", () => {
   const fore = Frog.part().uses.leftFore!.part;
@@ -79,11 +193,23 @@ test("extends crab claws forward and bends the finger independently", () =>
     }
   }));
 
-test("folds the lash at each hinge along the stock", () =>
+test("gathers the lash at rest and opens each fold along the stock", () =>
   readPart(LungeWhip.part(), (whip) => {
-    whip.stands("popperTip", [0, 3.78, 0]);
-    for (const [joint, reach] of [["lash", 1.98], ["lashEnd", 1.08], ["popper", 0.18]] as const)
-      assertTriple(whip.port("popperTip", { [joint]: 90 }).at, [0, 3.78 - reach, reach], joint);
+    const open = { lash: 180, lashEnd: 180, popper: 180 };
+    const gathered = whip.port("popperTip").at;
+    assertTriple(gathered, [0, 1.62, -0.0195], "gathered");
+    assertTriple(whip.port("popperTip", open).at, [0, 3.78, 0], "straight lash");
+    for (const [joint, reach, offset, way] of [
+      ["lash", 1.98, -0.0045, 1],
+      ["lashEnd", 1.08, 0.003, -1],
+      ["popper", 0.18, -0.00225, 1],
+    ] as const) {
+      const folded = whip.port("popperTip", { ...open, [joint]: 0 }).at;
+      const quarter = whip.port("popperTip", { ...open, [joint]: 90 }).at;
+      assertTriple(folded, [0, 3.78 - 2 * reach, 2 * offset], joint);
+      assertTriple(quarter, [0, 3.78 - reach - way * offset, offset - way * reach], joint);
+    }
+    assertTriple(whip.port("grip").along, [0, 1, 0], "grip runs along handle");
   }));
 
 test("bends a squid arm and tentacle off their trailing axes", () =>
@@ -93,12 +219,18 @@ test("bends a squid arm and tentacle off their trailing axes", () =>
   }));
 
 test("mirrors tail bend and pectoral lift independently", () => {
-  const part = Fish.part();
-  readPart(part, (fish) => {
-    const { values } = part.rig!.symmetries![0]!;
+  const fixture = openPartFixture({ fish: Fish.part() });
+  try {
+    const rig = requireArchetypeFixture(fixture.compiler.model.product(
+      { type: "reference", target: "part-model", id: "fish" }, { type: "statedRig" },
+    ));
+    const values = rig?.symmetries?.[0]?.values;
+    assert.ok(values);
     assert.equal(values.find(({ coordinate }) => coordinate.of === "segment1")?.factor, -1);
-    const [x, y, z] = fish.port("leftPectoralTip", { leftPectoral: 25 }).at;
+    const [x, y, z] = fixture.port("fish", "leftPectoralTip", { leftPectoral: 25 }).at;
     assert.ok(y > 0);
-    assertTriple(fish.port("rightPectoralTip", { rightPectoral: 25 }).at, [-x, y, z], "fin");
-  });
+    assertTriple(fixture.port("fish", "rightPectoralTip", { rightPectoral: 25 }).at, [-x, y, z], "fin");
+  } finally {
+    fixture.close();
+  }
 });

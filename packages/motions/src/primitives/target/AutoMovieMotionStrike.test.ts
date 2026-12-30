@@ -418,7 +418,7 @@ describe("Something that is met with speed", (): void => {
     const clubStart: IAutoMovieVector3 = { x: start.x, y: start.y - 0.05, z: start.z };
     const topClear = { type: "offset" as const, from: onPart("club", "top"), by: { position: { x: 0, y: 0.02, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
     const target: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0.7 };
-    const played = playActs({
+    const swing = (peak: number) => playActs({
       seconds: 2,
       bodies: [
         placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), away("pad"),
@@ -427,7 +427,7 @@ describe("Something that is met with speed", (): void => {
       statements: [AutoMovieMotionStrike.swing({
         id: "blow", from: STAGE_START, end: onPart("club", "middle"), target: worldAt(target),
         hold: { turnY: { type: "held", value: 0 } },
-        approach: { pace: { type: "eased", peak: 0.4 } },
+        approach: { pace: { type: "eased", peak } },
         speed: { along: { x: 0, y: 0, z: 1 }, value: 0.8, tolerance: 0.08 },
         windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.2 } },
         between: { a: { bodies: ["club"] }, b: { bodies: ["pad"] } }, law: { type: "pass" },
@@ -436,7 +436,27 @@ describe("Something that is met with speed", (): void => {
         grips: [{ a: tip, b: topClear, hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } }],
       })],
     });
-    assertNear(distanceOf(played.frame("club", "middle", 0.9).position, target), 0, "club meets target");
+    const played = swing(0.4);
+    const late = swing(0.6);
+    const middle = played.frame("club", "middle", 0.7).position.z;
+    const delayed = late.frame("club", "middle", 0.7).position.z;
+    assert.ok(middle > delayed + 0.001, `earlier peak reaches ${middle} m against ${delayed} m`);
+    for (const motion of [played, late]) {
+      const contact = motion.frame("club", "middle", 0.9);
+      assertNear(distanceOf(contact.position, target), 0, "club meets target");
+      const rotation = contact.rotation;
+      const sine = Math.hypot(rotation.x, rotation.y, rotation.z);
+      const turn = sine > 0 ? 2 * Math.atan2(sine, Math.abs(rotation.w)) * rotation.y / sine : 0;
+      assertNear(turn, 0, "held vertical turn", Math.PI / 360);
+      const rates = (["left", "right"] as const).map((side) => {
+        const club = motion.reader.read({ second: 0.9, side, rates: true }).bodies[2];
+        assert.ok(club?.type === "present" && club.velocities);
+        assertNear(club.velocities[2]!, 0.8, "forward speed", 0.08);
+        return club.velocities;
+      });
+      for (let axis = 0; axis < 6; ++axis)
+        assertNear(rates[1]![axis]!, rates[0]![axis]!, `release rate ${axis}`, axis < 3 ? 0.01 : 0.5);
+    }
     // After finite holds ends at contact (0.9 s), gravity separates the club from the tip.
     assert.ok(distanceOf(played.frame("club", "middle", 1.5).position, played.frame("arm", "tip", 1.5).position) > 0.05, "finite holds releases club after contact");
   });
@@ -496,6 +516,17 @@ describe("Something that is met with speed", (): void => {
       ],
     });
     assertNear(distanceOf(speedPlayed.frame("ball", "middle", 0.9).position, releasePlace), 0, "release place met");
+    const release = speedPlayed.second("throws/release");
+    assertNear(release, 0.9, "release clock", 1e-9);
+    const released = (["left", "right"] as const).map((side) => {
+      const ball = speedPlayed.reader.read({ second: release, side, rates: true }).bodies[1];
+      assert.ok(ball?.type === "present" && ball.velocities);
+      return Array.from(ball.velocities);
+    });
+    for (const [x, y, z, wx, wy, wz] of released) {
+      assertNear(AutoMovieGeometryMath.hypot(wx!, wy! - 90, wz!), 0, "release spin " + JSON.stringify(released), 10);
+      assertNear(AutoMovieGeometryMath.hypot(x!, y! - 0.5, z! - 1.5), 0, "release velocity " + JSON.stringify(released), 0.1);
+    }
     assertNear(speedPlayed.frame("ball", "middle", 1.1).position.z, releasePlace.z + 1.5 * 0.2, "ball travels at release linear speed", 0.03);
   });
 
@@ -513,7 +544,13 @@ describe("Something that is met with speed", (): void => {
         preparation: 0.5, delivery: 0.4, finish: 0.3, ...alone,
       })],
     });
-    assertNear(distanceOf(placePlayed.frame("ball", "middle", 1.4).position, target), 0, "place arrival with hold met");
+    const arrival = placePlayed.frame("ball", "middle", 1.4);
+    assertNear(distanceOf(arrival.position, target), 0, "place arrival with hold met");
+    const { x, y, z, w } = arrival.rotation;
+    const sine = AutoMovieGeometryMath.hypot(x, y, z);
+    const angle = 2 * AutoMovieGeometryMath.atan2(sine, Math.abs(w));
+    const aboutY = sine === 0 ? 0 : (angle * y * 180) / (Math.PI * sine);
+    assertNear(aboutY, 0, "held Y component of the rotation vector", 0.5);
   });
 
   test("a throw whose release is out of reach is told", (): void => {
@@ -592,6 +629,12 @@ describe("Something that is met with speed", (): void => {
         }),
       ],
     });
+    const contact = spinSent.second("spins/begin");
+    const outgoing = spinSent.reader.read({ second: contact, side: "right", rates: true }).bodies[1];
+    assert.ok(outgoing?.type === "present" && outgoing.velocities);
+    const [x, y, z, wx, wy, wz] = outgoing.velocities;
+    assertNear(AutoMovieGeometryMath.hypot(x!, y!, z! - 1), 0, "sent velocity", 0.05);
+    assertNear(AutoMovieGeometryMath.hypot(wx!, wy! - 120, wz!), 0, "sent spin", 5);
     assertNear(spinSent.frame("ball", "middle", 1.4).position.z, STRUCK.z + 0.5, "linear speed met", 0.03);
     const { rotation: spinRot } = spinSent.frame("ball", "middle", 1.4);
     assertNear((2 * AutoMovieGeometryMath.acos(Math.min(1, Math.abs(spinRot.w))) * 180) / Math.PI, 60, "angular speed met", 5);
@@ -612,6 +655,13 @@ describe("Something that is met with speed", (): void => {
       ],
     });
     assert.ok(isMissed(missed, "stuck", "leavesWith"), "the speed is told");
+    const pinned = missed.played.reader.read({ second: 0.3, side: "right", rates: true }).bodies[0];
+    assert.ok(pinned?.type === "present" && pinned.velocities);
+    assertNear(pinned.velocities[2]!, 0, "the attachment holds the ball", 0.001);
+    const gaps = missed.played.report.statements.filter(({ statement }) => statement.path.join("/") === "stuck/way/leavesWith")
+      .flatMap(({ answers }) => answers.flatMap(({ outcome }) =>
+        (outcome.type === "nearest" || outcome.type === "impossible") && outcome.remains.unit === "m/s" ? [outcome.remains.value] : []));
+    assertNear(Math.max(...gaps), 5, "missing departure speed", 0.001);
   });
 
   test("of two things that are touched at once the first listed one decides", (): void => {
@@ -661,3 +711,50 @@ function meetTwo(props: { readonly first: number | null; readonly second: number
     ],
   });
 }
+
+test("a successful touch starts the selected branch at rest before the deadline", () => {
+  const played = meetTwo({ first: null, second: 0.82, after: 0.5 });
+  const met = played.second("hit/met");
+  assert.ok(met >= 0.5 && met < 1.5);
+  const events = played.motion.events.filter(({ kind }) => kind === "instant")
+    .map(({ second, statement }) => ({ second, path: statement.path.join("/") }));
+  const edge = (name: string) => events.find(({ path }) => path.endsWith(name));
+  assert.ok(!events.some(({ path }) => path.includes("upFirst") || path.includes("down")));
+  const begin = edge("upSecond/begin");
+  const arrival = edge("upSecond/arrival");
+  assert.ok(begin && arrival, JSON.stringify(events));
+  assertNear(begin.second, met, "branch starts at contact", 1e-9);
+  assertNear(arrival.second, met + 0.5, "branch finishes its bend", 1e-9);
+  for (const [second, angle] of [[met, -80], [arrival.second, -110]] as const) {
+    for (const side of ["left", "right"] as const) {
+      assertNear(played.value("flag", "bend", second, undefined, side), angle, "bend", 0.5);
+      const flag = played.reader.read({ second, side, rates: true }).bodies[3];
+      assert.ok(flag?.type === "present" && flag.rates);
+      assertNear(flag.rates[2]!, 0, "flag at rest", 0.001);
+    }
+  }
+  const middle = played.reader.read({ second: met + 0.25, rates: true }).bodies[3];
+  assert.ok(middle?.type === "present" && middle.rates && middle.rates[2]! < 0);
+});
+
+test("a sent box keeps its held attitude across a weightless flight", () => {
+  const start = { x: 0, y: 1, z: 0 };
+  const played = playActs({
+    seconds: 1, gravity: 0, bodies: [placeBox({ id: "box", half: small, mass: 0.2, at: start })],
+    statements: [
+      AutoMovieMotionContact.hold({
+        id: "pinned", from: STAGE_START, a: worldAt(start), b: onPart("box", "middle"),
+        lasts: { type: "instant", id: "send/begin" }, stance: UNSTATED,
+      }),
+      AutoMovieMotionStrike.send({
+        id: "send", from: { ...STAGE_START, offset: 0.25 }, thing: onPart("box", "middle"),
+        leaves: { type: "place", target: worldAt({ ...start, z: 0.5 }), hold: {}, arrives: 0.5 },
+      }),
+    ],
+  });
+  for (const second of [0.25, 0.5, 0.75]) {
+    const pose = played.frame("box", "middle", second);
+    assertNear(distanceOf(pose.position, { ...start, z: second - 0.25 }), 0, "level flight", 0.0003);
+    assertNear(2 * AutoMovieGeometryMath.acos(Math.min(1, Math.abs(pose.rotation.w))), 0, "attitude", Math.PI / 360);
+  }
+});

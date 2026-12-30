@@ -26,10 +26,9 @@ function reach(
   from: AutoMovieVector3Tuple,
   to: AutoMovieVector3Tuple,
 ): number {
-  const ends: number = Math.min(V.distance(at, from), V.distance(at, to));
   const axis: AutoMovieVector3Tuple = V.cross(from, to);
   const size: number = V.norm(axis);
-  if (size < 1e-9) return ends;
+  if (size < 1e-9) return Math.min(V.distance(at, from), V.distance(at, to));
   // The nearest place of the whole circle counts when it lies between the ends.
   const off: number = V.dot(at, axis) / size;
   const [x, y, z]: number[] = at.map(
@@ -40,6 +39,6 @@ function reach(
     V.dot(V.cross(from, flat), axis) < 0 ||
     V.dot(V.cross(flat, to), axis) < 0
   )
-    return ends;
+    return Math.min(V.distance(at, from), V.distance(at, to));
   return AutoMovieGeometryMath.hypot(off, 1 - V.norm(flat));
 }

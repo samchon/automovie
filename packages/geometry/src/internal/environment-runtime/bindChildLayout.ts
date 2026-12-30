@@ -1,6 +1,5 @@
 import type { IAutoMovieModel } from "@automovie/interface";
 
-import { copyPlainContent } from "../plain-content/copyPlainContent";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { mapEnvironmentFixtures } from "./mapEnvironmentFixtures";
 
@@ -12,6 +11,7 @@ export function bindChildLayout(
   state: IEnvironmentState,
   from: string,
   to: string,
+  layoutId: string,
 ): IEnvironmentState {
   function qualify(id: string): string {
     return to + id.slice(from.length);
@@ -38,21 +38,22 @@ export function bindChildLayout(
     };
   });
   function builtModel(source: IAutoMovieModel, id: string): IAutoMovieModel {
-    const model: IAutoMovieModel = copyPlainContent(source);
-    model.id = id;
-    model.name = id;
-    for (const part of model.parts) part.material = id;
-    for (const material of model.materials) {
-      material.id = id;
-      material.name = id;
-    }
-    return model;
+    // Only labels belong to the occurrence. Keep the local meshes and
+    // transforms shared until a public reader takes its own copy.
+    return {
+      ...source,
+      id,
+      name: id,
+      parts: source.parts.map((part) => ({ ...part, material: id })),
+      materials: source.materials.map((material) => ({ ...material, id, name: id })),
+    };
   }
 
   return {
     ...state,
     layout: {
       ...state.layout,
+      id: layoutId,
       placements,
       spaces: state.layout.spaces.map((space) => ({
         ...space, id: qualify(space.id), surfaces: space.surfaces.map(qualify),

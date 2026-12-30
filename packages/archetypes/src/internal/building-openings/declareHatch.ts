@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHatch } from "../../models/architecture/building/AutoMovieArchetypeHatch";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { HATCH_COLOR } from "./HATCH_COLOR";
 
@@ -22,15 +24,18 @@ export function declareHatch(
 > {
   const { id = "hatch", location } = params;
   const { width, length, curb, wall, cover, swing } = build;
-  const outer: number = length + 2 * wall;
-  const halfWidth: number = width / 2;
-  const halfLength: number = length / 2;
+  type Dimension = AutoMovieArchetypeHatch.Dimension;
+  type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+  const walls = scaled<Dimension>(2, wall);
+  const outer = sum<Dimension>(length, walls);
+  const halfWidth = scaled<Dimension>(0.5, width);
+  const halfLength = scaled<Dimension>(0.5, length);
   const plate = (
     name: string,
-    x: number,
-    y: number,
-    z: number,
-  ): IAutoMovieModelElement => ({
+    x: Length,
+    y: Length,
+    z: Length,
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
     id: name,
     color: params.color ?? HATCH_COLOR,
     shape: { type: "box", width: x, height: y, depth: z },
@@ -46,7 +51,7 @@ export function declareHatch(
       plate("curb-hinge", outer, curb, wall),
       plate("curb-left", wall, curb, width),
       plate("curb-right", wall, curb, width),
-      plate("cover", outer, cover, width + 2 * wall),
+      plate("cover", outer, cover, sum<Dimension>(width, walls)),
     ],
     connections: [
       {
@@ -54,7 +59,7 @@ export function declareHatch(
         child: { part: "curb-ladder", align: { y: "min", z: "min" } },
       },
       {
-        parent: { part: null, offset: { z: -halfWidth } },
+        parent: { part: null, offset: { z: scaled(-1, halfWidth) } },
         child: { part: "curb-hinge", align: { y: "min", z: "max" } },
       },
       {
@@ -62,7 +67,7 @@ export function declareHatch(
         child: { part: "curb-left", align: { x: "min", y: "min" } },
       },
       {
-        parent: { part: null, offset: { x: -halfLength } },
+        parent: { part: null, offset: { x: scaled(-1, halfLength) } },
         child: { part: "curb-right", align: { x: "max", y: "min" } },
       },
       {

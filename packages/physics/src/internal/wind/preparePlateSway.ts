@@ -10,8 +10,9 @@ import type { IBeamResponse } from "./IBeamResponse";
 import type { IPreparedWindField } from "./IPreparedWindField";
 import type { IWindFinding } from "./IWindFinding";
 import type { IWindSpectrum } from "./IWindSpectrum";
+import { assumeWind } from "./assumeWind";
+import { drawGusts } from "./drawGusts";
 import { measureBeam } from "./measureBeam";
-import { prepareWindField } from "./prepareWindField";
 import { readWind } from "./readWind";
 import { respondBeamMode } from "./respondBeamMode";
 import { windSpectrum } from "./windSpectrum";
@@ -32,43 +33,53 @@ export function preparePlateSway(
   stated: IAutoMovieWind | IPreparedWindField,
   told: IWindFinding[],
 ): AutoMoviePhysicsWind.IPlates {
-  const prepared: IPreparedWindField =
-    "at" in stated ? stated : prepareWindField(readWind(stated, told));
-  const wind: IAutoMovieWind =
-    prepared.wind ?? ("mean" in stated ? stated : { mean: prepared.at(ORIGIN, 0) });
-  const shaped: IBeamResponse = measureBeam(beam, told, prepared.density ?? wind.density);
+  const prepared: IPreparedWindField | null = "at" in stated ? stated : null;
+  const wind: IAutoMovieWind = "at" in stated
+    ? stated.wind ?? { mean: stated.at(ORIGIN, 0) }
+    : readWind(stated, told);
+  const shaped: IBeamResponse = measureBeam(beam, told, prepared?.density ?? wind.density);
   const shear: IAutoMovieWind.IShear | null =
     wind.shear === undefined || wind.shear.exponent === 0 ? null : wind.shear;
-  const spectrum: IWindSpectrum =
-    prepared[windSpectrum]?.(ORIGIN) ?? { mean: wind.mean, harmonics: [] };
+  const spectrum: IWindSpectrum | undefined = prepared?.[windSpectrum]?.(ORIGIN);
+  if (prepared !== null && spectrum === undefined)
+    assumeWind(
+      told, "wind", "field.at", 0,
+      "a prepared wind with a spatial gust spectrum",
+      "The plates use the wind at the origin at second zero as a uniform steady wind.",
+    );
   const { mean } = wind;
   const speed: number = Vector.length(mean);
   const slope: number = shaped.loadToSlope / shaped.taper;
-  const harmonics: AutoMoviePhysicsWind.IGust[] = spectrum.harmonics.map(
-    ({ amplitude, rate, phase }): AutoMoviePhysicsWind.IGust => {
-      const { gain, lag } = respondBeamMode(shaped, rate);
-      // Taylor advection: the phase moves along the wind at its mean speed.
-      return { gain: 2 * amplitude * gain, wavenumber: rate / speed, rate, phase: phase + lag };
-    },
-  );
-  const swing: number = harmonics.reduce(
-    (sum: number, { gain }: AutoMoviePhysicsWind.IGust): number => sum + Math.abs(gain),
-    1,
-  );
+  const harmonics: AutoMoviePhysicsWind.IGust[] = [];
+  let swing: number = 1;
+  const add = (amplitude: number, rate: number, phase: number): void => {
+    const { gain, lag } = respondBeamMode(shaped, rate);
+    const response: number = 2 * amplitude * gain;
+    harmonics.push({ gain: response, wavenumber: rate / speed, rate, phase: phase + lag });
+    swing += Math.abs(response);
+  };
+  if (spectrum !== undefined) {
+    const table = spectrum.harmonics;
+    for (let i: number = 0; i < table.length; i += 4)
+      add(table[i]!, table[i + 2]!, table[i + 3]!);
+  } else if (prepared === null && speed > 0 && wind.gusts && wind.gusts.intensity > 0) {
+    for (const mode of drawGusts(wind.gusts))
+      add(mode.amplitude, speed * (mode.number / wind.gusts.length), mode.phase);
+  }
   // The turn per squared growth of the mean, zero for what stands still at any height.
   const turn: number = slope * speed * speed * swing;
+  const uniform: number = shear === null && turn !== 0
+    ? (AutoMovieGeometryMath.atan2(turn, 1) * 180) / Math.PI
+    : 0;
   return {
-    mean,
+    mean: { ...mean },
     direction: speed === 0 ? { x: 0, y: 0, z: 0 } : Vector.scale(mean, 1 / speed),
-    shear,
+    shear: shear === null ? null : { ...shear },
     slope,
     harmonics,
     peak: (top: number): number => {
-      if (turn === 0) return 0;
-      const scale: number =
-        shear === null
-          ? 1
-          : powBinary64(Math.max(0, top) / shear.height, shear.exponent);
+      if (turn === 0 || shear === null) return uniform;
+      const scale: number = powBinary64(Math.max(0, top) / shear.height, shear.exponent);
       return (AutoMovieGeometryMath.atan2(turn * scale * scale, 1) * 180) / Math.PI;
     },
   };

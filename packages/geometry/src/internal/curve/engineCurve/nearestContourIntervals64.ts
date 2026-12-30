@@ -90,13 +90,20 @@ export function nearestContourIntervals64(
     }
     bucket.push(event);
   }
-  const polylines: ILoopPolyline[][] = sections.map(
-    ({ loops }: IAutoMovieContourLoft64.ISection): ILoopPolyline[] =>
-      loops.map(
-        (loop: IAutoMovieContourLoft64.ISectionLoop): ILoopPolyline =>
-          sampleLoopPolyline(loop, samples),
-      ),
+  // Sample each loop lazily only when an unpaired same-winding candidate pair needs distance.
+  const polylines: (ILoopPolyline | undefined)[][] = sections.map(
+    ({ loops }: IAutoMovieContourLoft64.ISection): (ILoopPolyline | undefined)[] =>
+      new Array<ILoopPolyline | undefined>(loops.length),
   );
+  const polylineAt = (secIdx: number, loopIdx: number): ILoopPolyline => {
+    const row = polylines[secIdx]!;
+    let poly: ILoopPolyline | undefined = row[loopIdx];
+    if (poly === undefined) {
+      poly = sampleLoopPolyline(sections[secIdx]!.loops[loopIdx]!, samples);
+      row[loopIdx] = poly;
+    }
+    return poly;
+  };
   const out: IAutoMovieContourLoft64.IInterval[] = new Array(
     Math.max(0, sections.length - 1),
   );
@@ -124,8 +131,6 @@ export function nearestContourIntervals64(
         usedAbove.add(ev.after[ai]!);
     }
     const pairs: { i: number; j: number; distance: number }[] = [];
-    const belowPolys = polylines[k]!;
-    const abovePolys = polylines[k + 1]!;
     for (let i: number = 0; i < below.loops.length; ++i) {
       if (usedBelow.has(i)) continue;
       const winding: number = below.loops[i]!.winding;
@@ -134,7 +139,7 @@ export function nearestContourIntervals64(
         pairs.push({
           i,
           j,
-          distance: separation(belowPolys[i]!, abovePolys[j]!),
+          distance: separation(polylineAt(k, i), polylineAt(k + 1, j)),
         });
       }
     }

@@ -16,7 +16,7 @@ const NC_STATE: IAutoMovieModelSource = {
 
 /** A common boxwood's (Buxus sempervirens) height, width and mass. */
 export const SHRUB_BANDS: Readonly<
-  Record<AutoMovieArchetypeShrub.Dimension, IAutoMovieModelBand>
+  Record<AutoMovieArchetypeShrub.AuthoredDimension, IAutoMovieModelBand>
 > = {
   height: AutoMovieArchetypeBand.metres(
     1.524,

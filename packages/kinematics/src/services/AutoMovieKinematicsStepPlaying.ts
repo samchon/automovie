@@ -160,36 +160,6 @@ export namespace AutoMovieKinematicsStepPlaying {
    *   answer is the same with it.
    * @param beside What another play has seen at each place, such as the one before an edit. The answer has the
    *   same bits with it. Its bodies and statements need the same numbers.
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-   *
-   * Implemented in `src/internal/leg-solving/playSteps.ts`. Compiles any rig and staging through general passes (`layBase`, `orderRequests`, `sinkContacts`, `prepareSolids`, `leadTargets`, `liftOverEdges`, `leadAround`, `hearMasses`, `playRuns`) with demand-driven `demandedBodies`/`demandedSteps` pruning and zero subject knowledge or `@automovie/human` imports.
-   *
-   * Gap: latest full Engine CI run `52459461403` at `98ac3431c2c5d71b387e19444ea44a2d1f9e0115` is red with 3/6334 Kinematics failures (`#8173`, `#8851`, `#8362`) exercised by staging play pipelines, and HEAD has no full green run. Owner: Kinematics (`leg-solving`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-   *
-   * Checklist over `playSteps.ts`:
-   * - Demand and early exits | used | Computes `demandedBodies` and backward-transitive `demandedSteps` from `timed.demand`, skips `prepareSolids` when `!needsSolids(timed.staging)`, skips `replayLoads` when `timed.requests.length === 0`, and exits immediately when a step requests retiming (`solve !== null`).
-   * - Staging and independent groups | used | Resolves steps in topological dependency order (`orderRequests`) and records `independent` marks so loose-load replay only re-runs affected downstream steps.
-   * - Shared results and proofs | used | Shares play-scoped closures via `bindChecks`, `bindClearances`, `bindPoses`, `recallPoses`, `bindSurfaces`, `bindStarts`, and `bindOrder`, reusing prior `before`/`beside`/`besideClearances` histories across legs and edits.
-   * - Cancellation and backpressure | inapplicable | Synchronous leg-compilation pipeline bounded by caller step/round limits.
-   * - Declared motion, closed forms, solving unknowns, simulation | used | Lays declared base curves first (`layBase`), solves only unmet target/contact/balance constraints (`leadTargets`, `hearMasses`), and runs loose physics simulation (`playRuns`) only for declared loose bodies.
-   * - Packing, symmetry, repetition, shared topology, selective detail, pruning, active traversal, flat expressions, copy avoidance, stable order | unresolved | Rebuilds `timed` wrapper objects multiple times across setup phases and delegates curve/pose/clearance work to inner passes carrying open optimization gaps (`K-OPT-1..9`); geometry packing/symmetry/shared topology/selective detail are inapplicable. Owner: Kinematics (`leg-solving`).
-   * - Simplify inner calculations and approximation methods (algebra, recurrences, analytic derivatives, feasible ranges, bounded search, root isolation, linear programming, block solves, shared factors, stopping at tolerance, direct extrema, adaptive subdivision, interpolation, fits, discontinuities, exact fallback) | inapplicable | Orchestrates inner kinematics and physics passes which own their respective numerical methods and tolerances.
-   * - Final error check | unresolved | Evaluates composed movement via `checkMovement`/`scoreMovement`, but Engine CI `52459461403` has 3 active Kinematics failures (`#8173`, `#8851`, `#8362`). Owner: Kinematics (`leg-solving`).
-   * - Reuse (owners, keys, lifetimes, invalidation, release, incremental edits/undo, no global caches) | used | Play-scoped closures (`bindChecks`, `bindClearances`, `bindPoses`, `bindOrder`) hold no module-level cache or `WeakMap` and are released on return.
-   * - Work counts and controls (cold/reads/edits/fallback/release, calls, distinct inputs, iterations, allocations, copies, peak/retained bytes, N vs 2N, memory layout, instancing, GPU) | unresolved | `AutoMovieKinematicsStepPlaying.test.ts` has one broad smoke test (`L22`) and lacks work-count guards bounding `solvePose`/`measureClearances` counts on `beside`/`before` reuse, `demandedSteps` pruning vs an undemanded control, or N vs 2N step scaling; instancing and GPU are inapplicable. Owner: Kinematics (`leg-solving`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-   *
-   * Compiles leg trajectories once before playback using play-scoped caches (`bindPoses`, `bindClearances`, `bindChecks`) and optional `before`/`beside` reuse without global caches. Unsatisfied because Engine CI `52459461403` is red with 3 Kinematics failures and `AutoMovieKinematicsStepPlaying.test.ts` lacks work-count and edit-reuse controls. Owner: Kinematics (`leg-solving`).
-   *
-   * - satisfied: false
    */
   export function play(
     declared: ITimed,
@@ -226,33 +196,6 @@ export namespace AutoMovieKinematicsStepPlaying {
    *
    * @param movement What is put together, with the parts of an earlier movement in
    *   `made`. They count only at the same staging and seconds.
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-   *
-   * Implemented in `src/internal/leg-solving/playMovement.ts`. Composes declared base curves, additions (`layAdded`), joint corrections (`foldAll`, `keepRanges`, `keepSwings`, `keepLocks`, `keepLed`), root carrying (`carryRoots`, `keepHolders`), loose runs (`layRuns`), and rolling (`layRolling`) uniformly across any rig without subject knowledge.
-   *
-   * Gap: HEAD has no full green Engine CI run (`52459461403` at `98ac3431c2c5d71b387e19444ea44a2d1f9e0115` is red) and lacks work-count guards proving `made` body-level reuse. Owner: Kinematics (`leg-solving`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-   *
-   * Checklist over `playMovement.ts`:
-   * - Demand, early exits, staging and independent groups | used | Partitions `joints`, `rooted`, and `laid` work per body via `layByBody`, skipping unchanged bodies whose input curve identities match `movement.made` when `isSameList(movement.made.of, of)` holds.
-   * - Shared results and proofs, copy avoidance | unresolved | Counterexample: `playMovement.ts` lines 78-183 flatten `solved`, `moved`, `free`, and reconstruct intermediate piece lists (`listPieces`, `only(...)`) across 5 sequential layer stages even when only one body changed; `beforeStops` and `ledJoints` clone entire `Map`s per call. Owner: Kinematics (`leg-solving`).
-   * - Cancellation, backpressure, solving unknowns, simulation, packing, symmetry, repetition, shared topology, selective detail, flat expressions, inner calculation simplifications, approximation methods | inapplicable | Deterministic layer composition over pre-solved piecewise cubic curves; preserves declared layer order (joints before roots before holders before rolling).
-   * - Declared motion and closed forms | used | Composes curves directly without iterative solving or simulation, delegating rolling to `layRolling`.
-   * - Final error check | unresolved | Relies on downstream movement checks; no dedicated unit test in `AutoMovieKinematicsStepPlaying.test.ts` proves bit-identical incremental `made` reuse vs fresh composition across edits and reverts. Owner: Kinematics (`leg-solving`).
-   * - Reuse (owners, keys, lifetimes, invalidation, release, incremental edits/undo, no global caches) | used | Caller-owned `made: IMadeMovement` keyed by exact reference identity `isSameList(made.of, of)` and per-body input lists; zero global caches or `WeakMap`.
-   * - Work counts and controls (cold/reads/edits/fallback/release, calls, allocations, copies, peak/retained bytes, N vs 2N, memory layout, instancing, GPU) | unresolved | No work-count guard in `AutoMovieKinematicsStepPlaying.test.ts` proves zero rebuilds of unchanged bodies under `made`, N vs 2N body scaling, or allocation bounds; instancing and GPU are inapplicable. Owner: Kinematics (`leg-solving`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-   *
-   * Compiles final layered `IAutoMovieResolvedPieces` once before playback with per-body identity reuse via caller-owned `made` and zero global caches. Unsatisfied because layer staging still clones maps and flattens piece arrays across all bodies, work-count/incremental-reuse tests are missing, and HEAD has no full green Engine CI run. Owner: Kinematics (`leg-solving`).
-   *
-   * - satisfied: false
    */
   export function move(
     timed: ITimed,
@@ -268,32 +211,6 @@ export namespace AutoMovieKinematicsStepPlaying {
    * movement is checked while it is worked out. One in a frame that moves goes with that frame as
    * `movement` has it, within the tolerance of the staging. A path that states the rate of a
    * coordinate leads no frame and is not among them.
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-   *
-   * Implemented in `src/internal/way-playing/wantedWays.ts`. Projects declared spatial paths into world coordinates using `movement.pieces` and `timed.staging` tolerance for any rig without subject knowledge, excluding rate-only coordinate paths.
-   *
-   * Gap: `AutoMovieKinematicsStepPlaying.test.ts` has no direct public unit test covering `AutoMovieKinematicsStepPlaying.ways`, and HEAD has no full green Engine CI run (`52459461403` at `98ac3431c2c5d71b387e19444ea44a2d1f9e0115` is red). Owner: Kinematics (`way-playing`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-   *
-   * Checklist over `wantedWays.ts`:
-   * - Demand and early exits | used | Skips non-path statements and coordinate-rate paths immediately; evaluates moving-frame transforms only when a path's reference frame is non-world.
-   * - Staging, shared results and proofs, independent groups, cancellation, backpressure, solving unknowns, simulation, packing, symmetry, repetition, shared topology, selective detail, pruning, active traversal, flat expressions, copy avoidance, stable order | unresolved | Projects paths independently per call without sharing world-frame transforms across multiple paths referencing the same moving body; cancellation, solving, simulation, and mesh packing methods are inapplicable. Owner: Kinematics (`way-playing`).
-   * - Declared motion, closed forms, inner calculation simplifications, approximation methods | used | Evaluates pre-laid spatial paths and carrier curves directly within `staging.tolerance` without iterative pose solves.
-   * - Final error check | unresolved | No direct public test in `AutoMovieKinematicsStepPlaying.test.ts` verifies moving-frame projection accuracy against tolerance or world-frame invariance. Owner: Kinematics (`way-playing`).
-   * - Reuse (no global caches) | used | Stateless pure projection over `timed` and `movement.pieces` with zero global cache or `WeakMap`.
-   * - Work counts and controls (cold/reads/edits/fallback/release, calls, allocations, copies, peak/retained bytes, N vs 2N, memory layout, instancing, GPU) | unresolved | Zero unit or work-count tests exist for `StepPlaying.ways` bounding world-frame evaluations or N vs 2N path scaling; instancing and GPU are inapplicable. Owner: Kinematics (`way-playing`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-   *
-   * Stateless pre-playback projection of declared ways into world curves with no global caches. Unsatisfied because `StepPlaying.ways` lacks public unit tests, work-count controls, and a full green Engine CI run on HEAD. Owner: Kinematics (`way-playing`).
-   *
-   * - satisfied: false
    */
   export function ways(
     timed: ITimed,
@@ -308,32 +225,6 @@ export namespace AutoMovieKinematicsStepPlaying {
    * Each layer is cut by itself and no value changes, so what is played up to there has the same
    * bits. What the additions lay is not touched, because it is made anew from their laws, which
    * have one value on both sides of the cut.
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-   *
-   * Implemented in `src/internal/leg-solving/finishMovement.ts`. Truncates `stated`, `corrections`, `raised`, `pieces`, `led`, `taken`, and `masses` for the requested `bodies` at `second` using exact interval cuts without subject knowledge or runtime solves.
-   *
-   * Gap: HEAD has no full green Engine CI run (`52459461403` at `98ac3431c2c5d71b387e19444ea44a2d1f9e0115` is red), and `finishMovement.ts` calls `cutPieces` unnecessarily on untouched bodies. Owner: Kinematics (`leg-solving`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-   *
-   * Checklist over `finishMovement.ts`:
-   * - Demand, early exits and copy avoidance | unresolved | Counterexample: `finishMovement.ts` lines 20-26 invoke `cutPieces(one, interval)` on every piece in `stated`, `corrections`, `raised`, and `pieces` even when `!bodies.has(one.body)` or `interval === one.interval`, unlike `shorten()` on lines 34-37 which returns `one` by reference when unchanged. Owner: Kinematics (`leg-solving`). Repair: short-circuit `interval === one.interval ? [one] : [cutPieces(one, interval)]` and skip scanning layers when `bodies.size === 0`.
-   * - Staging, independent groups, shared results and proofs, cancellation, backpressure, solving unknowns, simulation, packing, symmetry, repetition, shared topology, selective detail, pruning, active traversal, flat expressions, inner calculation simplifications, approximation methods | inapplicable | Pure structural layer truncation over pre-compiled curve intervals; preserves declared layer and piece order.
-   * - Declared motion and closed forms | used | Exact interval clipping (`before`) without re-fitting curves or altering values before `second`.
-   * - Final error check | used | Bit-identical preservation of layers before `second` and unaffected bodies verified in `AutoMovieKinematicsStepPlaying.test.ts#each layer of the bodies ends there without another value, and the others go on`, `#a leg without length keeps nothing of them`.
-   * - Reuse (no global caches) | used | Stateless pure transform returning a new `IMovement` with zero global caches or `WeakMap`.
-   * - Work counts and controls (cold/reads/edits/fallback/release, calls, allocations, copies, peak/retained bytes, N vs 2N, memory layout, instancing, GPU) | unresolved | No work-count guard verifies zero `cutPieces` allocations for unaffected bodies or N vs 2N piece scaling; instancing and GPU are inapplicable. Owner: Kinematics (`leg-solving`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-   *
-   * Stateless compile-time leg boundary truncation with zero global caches. Unsatisfied because `cut()` fails to return unchanged pieces by reference when `interval === one.interval`, lacks work-count guards, and HEAD has no full green Engine CI run. Owner: Kinematics (`leg-solving`).
-   *
-   * - satisfied: false
    */
   export function finish(
     movement: IMovement,
@@ -345,31 +236,6 @@ export namespace AutoMovieKinematicsStepPlaying {
 
   /**
    * A report that says of every statement that nobody looked at it.
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-   *
-   * Implemented in `src/internal/leg-solving/untestedReport.ts`. Emits an explicit `untested` outcome for every resolved statement in declaration order when motion reporting did not run, never misreporting uncomputed checks as success or zero.
-   *
-   * Gap: HEAD has no full green Engine CI run (`52459461403` at `98ac3431c2c5d71b387e19444ea44a2d1f9e0115` is red) and lacks work-count controls. Owner: Kinematics (`leg-solving`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-   *
-   * Checklist over `untestedReport.ts`:
-   * - Demand and early exits | used | Maps `staging.statements` directly in one `O(S)` pass with zero pose, curve, or clearance evaluation; respects `asked` flags for `corrections`/`comfort`.
-   * - Staging, independent groups, shared results and proofs, cancellation, backpressure, declared motion, closed forms, solving unknowns, simulation, packing, symmetry, repetition, shared topology, selective detail, pruning, active traversal, flat expressions, copy avoidance, inner calculation simplifications, approximation methods | inapplicable | Pure `O(S)` diagnostic record constructor preserving statement declaration order.
-   * - Final error check | used | Marks every statement `untested` with reason `"a report of this movement"` (`AutoMovieKinematicsStepPlaying.test.ts#tell, untested, move, finish, and play execute cleanly across unrelated rigs and scales`).
-   * - Reuse (no global caches) | used | Stateless pure function with zero global caches or `WeakMap`.
-   * - Work counts and controls (cold/reads/edits/fallback/release, calls, allocations, copies, peak/retained bytes, N vs 2N, memory layout, instancing, GPU) | unresolved | No work-count guard verifies zero curve/pose reads or `O(S)` N vs 2N scaling; instancing and GPU are inapplicable. Owner: Kinematics (`leg-solving`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-   *
-   * Stateless report fallback constructing `untested` entries in one linear pass with no global caches and zero playback work. Unsatisfied because HEAD has no full green Engine CI run (`52459461403` is red). Owner: Kinematics (`leg-solving`).
-   *
-   * - satisfied: false
    */
   export function untested(
     staging: IAutoMovieResolvedStaging,
@@ -385,31 +251,6 @@ export namespace AutoMovieKinematicsStepPlaying {
    * @param part Name of the part.
    * @param address The statement that it is for, or `null` when it serves several.
    * @param host Explicit progress host injected by the caller. Defaults to an empty host.
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-   *
-   * Implemented in `src/internal/leg-solving/tellWork.ts`. Reads progress telemetry strictly from injected `host.__automovieMotionProgress`, never from ambient `globalThis`, and invokes `work()` directly with zero observer overhead when absent.
-   *
-   * Gap: HEAD has no full green Engine CI run (`52459461403` at `98ac3431c2c5d71b387e19444ea44a2d1f9e0115` is red) and lacks an explicit zero-overhead work-count guard. Owner: Kinematics (`leg-solving`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-   *
-   * Checklist over `tellWork.ts`:
-   * - Demand and early exits | used | Immediately returns `work()` on line 20 when `host.__automovieMotionProgress === undefined`, skipping `event` allocation and `performance.now()` calls.
-   * - Staging, independent groups, shared results and proofs, cancellation, backpressure, declared motion, closed forms, solving unknowns, simulation, packing, symmetry, repetition, shared topology, selective detail, pruning, active traversal, flat expressions, copy avoidance, inner calculation simplifications, approximation methods | inapplicable | Thin injected-host telemetry wrapper around caller `work()`.
-   * - Final error check | used | Uses `try/finally` to emit completion timing even when `work()` throws without swallowing exceptions (`AutoMovieKinematicsStepPlaying.test.ts#tell, untested, move, finish, and play execute cleanly across unrelated rigs and scales`).
-   * - Reuse (no global caches) | used | Stateless pure wrapper holding zero module state or `globalThis` reads.
-   * - Work counts and controls (cold/reads/edits/fallback/release, calls, allocations, copies, peak/retained bytes, N vs 2N, memory layout, instancing, GPU) | unresolved | No test verifies zero event allocation/timing calls when `host` is omitted vs demanded emission when listener is supplied; instancing and GPU are inapplicable. Owner: Kinematics (`leg-solving`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-   *
-   * Compile-time progress wrapper with zero retained state and zero playback reads. Unsatisfied because HEAD has no full green Engine CI run (`52459461403` is red). Owner: Kinematics (`leg-solving`).
-   *
-   * - satisfied: false
    */
   export function tell<Value>(
     staging: string,

@@ -53,7 +53,7 @@ export namespace AutoMovieArchetypeHoseLine {
   }
 
   /**
-   * The stiff line as a composable part, the estimated attack line where the author states no
+   * The line as a composable part, the estimated attack line where the author states no
    * other.
    *
    * It lies along `+Z` with its axis at `Y` zero and has the places and controls of
@@ -71,6 +71,12 @@ export namespace AutoMovieArchetypeHoseLine {
   /** What differs from the estimated line, metres and degrees. */
   export interface IPartParams
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Colours of the built-in pieces, overriding only the named entries of {@link COLORS}. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Measured properties of the hose. Omit for a rigid line. */
+    readonly matter?: IAutoMovieModelLine.IMatter;
+
     /** Mass of the charged line, kilograms. */
     readonly kg?: number;
   }

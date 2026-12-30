@@ -1,27 +1,35 @@
 import type { AutoMovieArchetypeDeskTools } from "../../models/props/household/AutoMovieArchetypeDeskTools";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { edgedForm } from "../detail-forms/edgedForm";
 import { roundedBox } from "../detail-forms/roundedBox";
 import { slabForm } from "../detail-forms/slabForm";
 
 /** A sheet of card whose two fore corners are round, by the shares of both sides that the round takes. */
-const card = (along: number, across: number): IDetailForm.Dress => slabForm(
-  "y",
-  [
-    [-1, -1],
-    [1, -1],
-    [1, 1 - across],
-    [1 - 0.3 * along, 1 - 0.3 * across],
-    [1 - along, 1],
-    [along - 1, 1],
-    [0.3 * along - 1, 1 - 0.3 * across],
-    [-1, 1 - across],
-  ],
-  [
-    [0, 1],
-    [1, 1],
-  ],
-);
+const card = (along: number, across: number): IDetailForm.Dress => {
+  const side = difference<never>(1, across);
+  const front = difference<never>(1, along);
+  const corner = difference<never>(1, scaled<never>(0.3, along));
+  const rise = difference<never>(1, scaled<never>(0.3, across));
+  return slabForm(
+    "y",
+    [
+      [-1, -1],
+      [1, -1],
+      [1, side],
+      [corner, rise],
+      [front, 1],
+      [scaled<never>(-1, front), 1],
+      [scaled<never>(-1, corner), rise],
+      [-1, side],
+    ],
+    [
+      [0, 1],
+      [1, 1],
+    ],
+  );
+};
 
 /** The visible forms of each kind's straight parts. */
 export const DESK_TOOLS_DRESSES: Readonly<

@@ -3,11 +3,13 @@ import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
+  IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
 import { delayedSecond } from "../frame-reading/delayedSecond";
 import { firstExistence } from "../frame-reading/firstExistence";
 import { trackKnots } from "../frame-reading/trackKnots";
+import { cordDistance } from "../staged-motion/cordDistance";
 import { liveParts } from "../staged-motion/liveParts";
 import type { IFramePlayer } from "./IFramePlayer";
 import type { IMeasureContext } from "./IMeasureContext";
@@ -34,9 +36,11 @@ export function prepareTrack(
   from: IAutoMovieResolvedFrame,
   to: IAutoMovieResolvedFrame,
   interval: IAutoMovieMotionInterval,
+  along?: IAutoMovieResolvedStatement,
 ): ITrack {
   const pair: readonly IAutoMovieResolvedFrame[] = [from, to];
-  const player: IFramePlayer = prepareFramePlayer(context, pair);
+  const distance = along && cordDistance(along, context.schedule.seconds);
+  const player: IFramePlayer = prepareFramePlayer(context, pair, distance ?? undefined);
   const read = (
     second: number,
     side: AutoMovieCompilerSide,
@@ -74,7 +78,7 @@ export function prepareTrack(
     }),
   ];
   return {
-    cuts: cutsOf(from, to, interval),
+    cuts: distance ? [...cutsOf(from, to, interval), ...distance.times] : cutsOf(from, to, interval),
     read,
   };
 }

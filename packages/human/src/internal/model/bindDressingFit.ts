@@ -30,10 +30,11 @@ import { separated } from "./separated";
 
 /**
  * Bind each supported patch once. The skin carries a sewn garment into a pose,
- * and there the solver settles it on the skin and on those beneath it. Measure
- * extension, separation and coverage after rounding to the requested draw
- * buffers, including for a translation. On request a solver also measures how
- * each garment lies on the skin and on those beneath it.
+ * and there the solver settles it on the skin and on those beneath it. Preserve
+ * physical solver coordinates for extension, separation, contact and coverage
+ * verdicts, and also gate the requested binary32 draw buffers independently.
+ * On request a solver also measures how each garment lies on the skin and on
+ * those beneath it.
  *
  * A layer that cannot be drawn is left out by itself, and a region that no layer covers
  * keeps none from being bound. Both are told beside the fit.
@@ -148,15 +149,15 @@ export function bindDressingFit(
   let joined: Uint32Array | undefined;
   const bindingErrors: string[][] = [];
   const bindingWarnings: string[][] = [];
-  /** Writes a layer for a posed skin over the layers beneath it. */
+  /** Writes a layer's physical binary64 coordinates for a posed skin over the layers beneath it. */
   type Binding = (
-    skin: ArrayLike<number>, output: Float32Array, under: readonly Float64Array[],
+    skin: ArrayLike<number>, output: Float64Array, under: readonly Float64Array[],
     report: (face: number) => void, pierced: (
       face: number,
       other: number,
     ) => void,
     unresolved: (movement: number, tolerance: number) => void,
-  ) => boolean;
+  ) => Float64Array | boolean;
   const bindings: (Binding | undefined)[] = [];
   let ready = false;
   function bind(index: number, resting: Float64Array[]): Binding | undefined {
@@ -206,7 +207,7 @@ export function bindDressingFit(
       for (const [row, id] of particles.entries())
         for (let axis: number = 0; axis < 3; ++axis)
           output[3 * row + axis] = settled[3 * id + axis]!;
-      return true;
+      return settled;
     };
     bindings[index] = apply;
     return apply;
@@ -250,6 +251,10 @@ export function bindDressingFit(
     report: IAutoMovieGarmentStretchFit.IReport;
     descriptions?: string[];
     boxes: readonly IAutoMovieSoftBounds[];
+    physicalBoxes: readonly IAutoMovieSoftBounds[];
+    exactDraws: readonly boolean[];
+    physicalPoses?: (Float64Array | undefined)[];
+    physical?: readonly Float64Array[];
     cleared?: readonly number[][];
   }
   let neutralReport: IChecked | undefined;
@@ -335,9 +340,12 @@ export function bindDressingFit(
       used.add(buffer.buffer);
     }
     // A branch can move while every skin row stays fixed. Recheck just
-    // the separate surfaces against the same rounded drawing in that case.
+    // the separate surfaces against the physical coordinates and rounded drawing.
     function check(
       boxes: readonly IAutoMovieSoftBounds[],
+      physicalBoxes: readonly IAutoMovieSoftBounds[],
+      physicalLayers: readonly Float64Array[],
+      exact: readonly boolean[],
       prior?: IChecked,
     ): number[][] | undefined {
       if (!obstacles || prior?.cleared?.every((rows, i) =>
@@ -352,33 +360,110 @@ export function bindDressingFit(
       );
       const inspect = branchClearance(drawn);
       for (const [i, layer] of topology.entries()) {
-        const reasons = inspect(
+        const physicalReasons = inspect(
           {
-            positions: buffers[i]!,
+            positions: Array.from(physicalLayers[i]!),
             indices: faces![i]!,
             normals: null,
             uvs: null,
             skin: null,
           },
-          boxes[i]!,
+          physicalBoxes[i]!,
           margins![i]!,
         );
-        for (const reason of reasons) findings.push(layer.name + ": " + reason);
+        if (physicalReasons.length) {
+          for (const reason of physicalReasons) findings.push(layer.name + ": " + reason);
+        } else if (!exact[i]) {
+          const drawReasons = inspect(
+            {
+              positions: buffers[i]!,
+              indices: faces![i]!,
+              normals: null,
+              uvs: null,
+              skin: null,
+            },
+            boxes[i]!,
+            margins![i]!,
+          );
+          for (const reason of drawReasons) findings.push(layer.name + ": " + reason);
+        }
       }
       return snapshot;
     }
-    const poses: Float64Array[] = [];
+    const physicalPoses: (Float64Array | undefined)[] = [];
+    const drawnPoses: (Float64Array | undefined)[] = [];
+    const physical: Float64Array[] = [];
+    const exactDraws: boolean[] = [];
+    function weld(source: ArrayLike<number>, i: number): Float64Array | null {
+      const { masses, particles } = limits[i]!.flat;
+      const pose = new Float64Array(3 * masses.length);
+      const written = new Uint8Array(masses.length);
+      for (const [row, id] of particles.entries()) {
+        const base = 3 * id;
+        const src = 3 * row;
+        const x = source[src]!;
+        const y = source[src + 1]!;
+        const z = source[src + 2]!;
+        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z))
+          return null;
+        if (written[id] === 1) {
+          if (
+            pose[base] !== x ||
+            pose[base + 1] !== y ||
+            pose[base + 2] !== z
+          )
+            return null;
+        } else {
+          pose[base] = x;
+          pose[base + 1] = y;
+          pose[base + 2] = z;
+          written[id] = 1;
+        }
+      }
+      for (let id = 0; id < masses.length; ++id)
+        if (written[id] === 0) return null;
+      return pose;
+    }
+    function physicalPose(
+      i: number,
+      cache: (Float64Array | undefined)[] = physicalPoses,
+      source: readonly Float64Array[] = physical,
+    ): Float64Array | null {
+      if (cache[i]) return cache[i]!;
+      const pose = weld(source[i]!, i);
+      if (pose) cache[i] = pose;
+      return pose;
+    }
+    function drawnPose(i: number): Float64Array | null {
+      if (exactDraws[i]) return physicalPose(i);
+      if (drawnPoses[i]) return drawnPoses[i]!;
+      const pose = weld(buffers[i]!, i);
+      if (pose) drawnPoses[i] = pose;
+      return pose;
+    }
     function replay(prior: IChecked): IAutoMovieGarmentStretchFit.IReport {
-      // A contact request adds measurements to the same rounded drawing.
-      // It does not change the checked pose or its coverage.
+      // A contact request adds measurements from the cached physical coordinates
+      // without replaying settlement or changing the checked pose.
       let source = prior.report;
       if (touching && solver && !source.contacts) {
         const contacts: IAutoMovieGarmentStretchFit.IContact[] = [];
-        const failure = measureContacts(solver, contacts);
+        const poseCache = prior.physicalPoses ?? (prior.physicalPoses = []);
+        const failure = measureContacts(
+          solver,
+          contacts,
+          poseCache,
+          prior.physical ?? charts,
+        );
         if (failure) return failure;
         source = { ...source, contacts };
       }
-      const checked = check(prior.boxes, prior);
+      const checked = check(
+        prior.boxes,
+        prior.physicalBoxes,
+        prior.physical ?? charts,
+        prior.exactDraws,
+        prior,
+      );
       if (descriptions && prior.descriptions)
         prior.descriptions.forEach((text, index) => { descriptions[index] = text; });
       const { contacts, ...plain } = source;
@@ -451,50 +536,21 @@ export function bindDressingFit(
     }
     const body: IAutoMovieSoftBounds = bounds(skin);
     const boxes: IAutoMovieSoftBounds[] = [];
-    function welded(i: number): Float64Array | null {
-      if (poses[i]) return poses[i];
-      const { masses, particles } = limits[i]!.flat;
-      const pose = new Float64Array(3 * masses.length);
-      const written = new Uint8Array(masses.length);
-      const draw = buffers[i]!;
-      for (const [row, id] of particles.entries()) {
-        const base = 3 * id;
-        const src = 3 * row;
-        const x = draw[src]!;
-        const y = draw[src + 1]!;
-        const z = draw[src + 2]!;
-        // Detects float32 conversion overflow in draw buffers.
-        if (
-          Math.abs(x) === Infinity ||
-          Math.abs(y) === Infinity ||
-          Math.abs(z) === Infinity
-        )
-          return null;
-        if (written[id] === 1) {
-          if (pose[base] !== x || pose[base +
-            1] !== y || pose[base +
-            2] !== z)
-            return null;
-        } else {
-          pose[base] = x;
-          pose[base + 1] = y;
-          pose[base + 2] = z;
-          written[id] = 1;
-        }
-      }
-      for (let id = 0; id < masses.length; ++id)
-        if (written[id] === 0) return null;
-      poses[i] = pose;
-      return pose;
-    }
+    const physicalBoxes: IAutoMovieSoftBounds[] = [];
+    const zeroDelta: boolean = translation && delta[0] === 0 && delta[1] === 0 && delta[2] === 0;
     for (const [index, chart] of charts.entries()) {
       const buffer: Float32Array = buffers[index]!;
-      if (translation) {
+      let physicalRow: Float64Array;
+      if (zeroDelta) {
+        physicalRow = chart;
+      } else if (translation) {
+        physicalRow = new Float64Array(chart.length);
         for (let i: number = 0; i < chart.length; ++i)
-          buffer[i] = chart[i]! + delta[i %
-          3]!;
-      } else if (motion) motion(chart, buffer);
-      else {
+          physicalRow[i] = chart[i]! + delta[i % 3]!;
+      } else if (motion) {
+        physicalRow = new Float64Array(chart.length);
+        motion(chart, physicalRow);
+      } else {
         const binding = bindings[index];
         if (bindingWarnings[index]) warnings.push(...bindingWarnings[index]!);
         if (!binding)
@@ -502,45 +558,67 @@ export function bindDressingFit(
         if (bindingErrors[index]) findings.push(...bindingErrors[index]!);
         const beneath: Float64Array[] = [];
         if (limits[index]!.sewn) {
-          // The surfaces below settled before this layer, which rests on them.
+          // The surfaces below settled in binary64 before this layer rests on them.
           for (let i: number = 0; i < index; ++i) {
-            const positions: Float64Array | null = welded(i);
+            const positions: Float64Array | null = physicalPose(i);
             if (!positions) return tear(i);
             beneath.push(positions);
           }
         }
+        physicalRow = new Float64Array(chart.length);
         const pairs: string[] = [];
-        if (!binding(skin, buffer, beneath, (face) => {
+        const boundResult = binding(skin, physicalRow, beneath, (face) => {
           findings.push(`${topology[index]!.name}: collapsed skin triangle ${face} has no surviving neighbour to orient its offset.`);
         }, (face, other) => pairs.push(`${face} and ${other}`), (movement, tolerance) => {
           findings.push(`${topology[index]!.name}: settling left ${movement} m of movement above the ${tolerance} m tolerance.`);
-        }))
+        });
+        if (boundResult === false)
           return refuse(topology[index]!.name + ": cannot follow the skin.");
+        if (boundResult instanceof Float64Array) {
+          for (let i: number = 0; i < boundResult.length; ++i)
+            if (!Number.isFinite(boundResult[i]!)) return tear(index);
+          physicalPoses[index] = boundResult;
+        }
         if (pairs.length)
           findings.push(`${topology[index]!.name}: ${pairs.length} pairs of its own triangles still pierce each other, first ${pairs[0]}.`);
       }
+      physical.push(physicalRow);
+      buffer.set(physicalRow);
+      const exact: boolean = sameAsFloat32(physicalRow, buffer);
+      exactDraws.push(exact);
+
       const limit = limits[index]!;
-      if (!garmentStretchAdmitted(limit.flat, buffer, limit.stretch)) {
-        // Detects float32 conversion overflow in the draw positions.
+      if (!garmentStretchAdmitted(limit.flat, physicalRow, limit.stretch)) {
+        for (let i: number = 0; i < physicalRow.length; ++i)
+          if (!Number.isFinite(physicalRow[i]!)) return tear(index);
+        findings.push(
+          topology[index]!.name + ": collapsed or overstretched physical triangle.",
+        );
+      } else if (!exact && !garmentStretchAdmitted(limit.flat, buffer, limit.stretch)) {
+        // Detects float32 conversion overflow or collapse in the draw positions.
         for (let i: number = 0; i < buffer.length; ++i)
-          if (Math.abs(buffer[i]!) === Infinity) return tear(index);
+          if (!Number.isFinite(buffer[i]!)) return tear(index);
         findings.push(
           topology[index]!.name + ": collapsed or overstretched draw triangle.",
         );
       }
-      const box: IAutoMovieSoftBounds = bounds(buffer);
-      const under: IAutoMovieGarmentSolver.IObstacle[] = [];
+
+      const physBox: IAutoMovieSoftBounds = bounds(physicalRow);
+      const drawBox: IAutoMovieSoftBounds = exact ? physBox : bounds(buffer);
+      const underPhysical: IAutoMovieGarmentSolver.IObstacle[] = [];
+      let underDiffers: boolean = false;
       for (let i = 0; i < index; ++i) {
         const lower = limits[i]!.thickness;
         if (
-          separated(box, boxes[i]!, AutoMovieGeometryMath.midpoint(lower.maximum, limit.thickness.maximum))
+          separated(physBox, physicalBoxes[i]!, AutoMovieGeometryMath.midpoint(lower.maximum, limit.thickness.maximum))
         )
           continue;
         if (!solver)
           return refuse("Overlapping bounds require a clearance solver.");
-        const positions = welded(i);
+        const positions = physicalPose(i);
         if (!positions) return tear(i);
-        under.push({
+        if (!exactDraws[i]) underDiffers = true;
+        underPhysical.push({
           positions,
           indices: indices[i]!,
           thickness: lower,
@@ -551,33 +629,97 @@ export function bindDressingFit(
           ),
         });
       }
-      const overlap = under.length > 0 ||
-        !separated(box, body, Math.max(limit.clearance, limit.thickness.maximum / 2));
-      if (overlap || (solver && (!translation || limit.sewn))) {
+      const margin: number = Math.max(limit.clearance, limit.thickness.maximum / 2);
+      const overlapPhysical: boolean = underPhysical.length > 0 ||
+        !separated(physBox, body, margin);
+      let physicalClearanceOk: boolean = true;
+      let preparedPhysicalClear: ReturnType<IAutoMovieGarmentSolver["prepareClearance"]> | undefined;
+      if (overlapPhysical || (solver && (!translation || limit.sewn))) {
         if (!solver)
           return refuse("Overlapping bounds require a clearance solver.");
-        const pose = welded(index);
+        const pose = physicalPose(index);
         if (!pose) return tear(index);
-        const clear = solver.prepareClearance({
+        preparedPhysicalClear = solver.prepareClearance({
           support: {
             wearer: { ...joinedSkin(skin), joints: neutral.joints },
             fabric: limit.fabric,
             clearance: limit.clearance,
           },
-          under,
+          under: underPhysical,
           thickness: limit.thickness,
           indices: indices[index]!,
           count: limit.flat.masses.length,
         });
-        const errors = clear.success ? clear.value(pose) : clear.errors;
-        if (errors) for (const { reason } of errors)
-          findings.push(topology[index]!.name + ": " + reason);
+        const errors = preparedPhysicalClear.success ? preparedPhysicalClear.value(pose) : preparedPhysicalClear.errors;
+        if (errors) {
+          physicalClearanceOk = false;
+          for (const { reason } of errors)
+            findings.push(topology[index]!.name + ": " + reason);
+        }
       }
-      boxes.push(box);
+      // Independently verify the rounded draw buffer whenever binary32 rounding changed any vertex.
+      if (physicalClearanceOk && (!exact || underDiffers)) {
+        const underDrawn: IAutoMovieGarmentSolver.IObstacle[] = [];
+        let drawnUnderChanged: boolean = false;
+        for (let i = 0; i < index; ++i) {
+          const lower = limits[i]!.thickness;
+          if (
+            separated(drawBox, boxes[i]!, AutoMovieGeometryMath.midpoint(lower.maximum, limit.thickness.maximum))
+          )
+            continue;
+          if (!solver)
+            return refuse("Overlapping bounds require a clearance solver.");
+          const positions = drawnPose(i);
+          if (!positions) return tear(i);
+          if (!exactDraws[i]) drawnUnderChanged = true;
+          underDrawn.push({
+            positions,
+            indices: indices[i]!,
+            thickness: lower,
+            incidence: "indices",
+            clearance: AutoMovieGeometryMath.midpoint(
+              lower.base,
+              limit.thickness.base,
+            ),
+          });
+        }
+        const overlapDrawn: boolean = underDrawn.length > 0 ||
+          !separated(drawBox, body, margin);
+        if (overlapDrawn || (solver && (!translation || limit.sewn))) {
+          if (!solver)
+            return refuse("Overlapping bounds require a clearance solver.");
+          const pose = drawnPose(index);
+          if (!pose) return tear(index);
+          const canReuse: boolean = preparedPhysicalClear !== undefined &&
+            preparedPhysicalClear.success &&
+            !drawnUnderChanged &&
+            underDrawn.length === underPhysical.length;
+          const clearDrawn = canReuse
+            ? preparedPhysicalClear!
+            : solver.prepareClearance({
+                support: {
+                  wearer: { ...joinedSkin(skin), joints: neutral.joints },
+                  fabric: limit.fabric,
+                  clearance: limit.clearance,
+                },
+                under: underDrawn,
+                thickness: limit.thickness,
+                indices: indices[index]!,
+                count: limit.flat.masses.length,
+              });
+          const errors = clearDrawn.success ? clearDrawn.value(pose) : clearDrawn.errors;
+          if (errors) for (const { reason } of errors)
+            findings.push(topology[index]!.name + ": " + reason);
+        }
+      }
+      physicalBoxes.push(physBox);
+      boxes.push(drawBox);
     }
     function measureContacts(
       solver: IAutoMovieGarmentSolver,
       contacts: IAutoMovieGarmentStretchFit.IContact[],
+      poseCache: (Float64Array | undefined)[] = physicalPoses,
+      physicalSource: readonly Float64Array[] = physical,
     ): IAutoMovieGarmentStretchFit.IReport | undefined {
       const beneath: {
         inner: string | null; measure: ReturnType<IAutoMovieGarmentSolver["prepareGap"]>;
@@ -591,7 +733,7 @@ export function bindDressingFit(
         },
       ];
       for (const [i, { thickness }] of limits.entries()) {
-        const positions = welded(i);
+        const positions = physicalPose(i, poseCache, physicalSource);
         if (!positions) return tear(i);
         const surface: IAutoMovieGarmentSolver.ISurface = {
           positions,
@@ -621,34 +763,51 @@ export function bindDressingFit(
       const failure = measureContacts(solver, contacts);
       if (failure) return failure;
     }
-    const cleared = check(boxes);
-    // Retain only the failed faces' descriptions. A later contact read reuses this exact drawing.
+    const cleared = check(boxes, physicalBoxes, physical, exactDraws);
+    // Retain only the failed faces' descriptions. A later contact read reuses this exact pose.
     let details: string[] | undefined;
-    const covering = measureCoverage
-      ? measureCoverage(
+    const describeBare = (index: number, _face: number, _depth: number, text: string): void => {
+      const { by } = requirements!.regions[index]!;
+      const origins = topology.flatMap(({ name }, i) => {
+        if (!by.includes(name)) return [];
+        const { x, y, z } = limits[i]!.origin;
+        return [`${name} (${x}, ${y}, ${z}) m`];
+      });
+      const route = translation
+        ? delta.every((value) => value === 0)
+          ? "rest"
+          : "translation"
+        : motion
+          ? "rigid motion"
+          : "skin binding";
+      const detail = `${text} Layer origins: ${origins.join(", ")}. Draw from ${route}.`;
+      (details ??= [])[index] = detail;
+      if (descriptions) descriptions[index] = detail;
+    };
+    const anyDrawDiff: boolean = exactDraws.some((same) => !same);
+    let covering: IAutoMovieGarmentStretchFit.IReport;
+    if (measureCoverage) {
+      const physicalCovering = measureCoverage(
+        skin,
+        physical,
+        anyDrawDiff || findings.length ? undefined : covered,
+        describeBare,
+      );
+      if (physicalCovering.success && anyDrawDiff) {
+        details = undefined;
+        if (descriptions) descriptions.length = 0;
+        covering = measureCoverage(
           skin,
           buffers,
           findings.length ? undefined : covered,
-          (index, _face, _depth, text) => {
-            const { by } = requirements!.regions[index]!;
-            const origins = topology.flatMap(({ name }, i) => {
-              if (!by.includes(name)) return [];
-              const { x, y, z } = limits[i]!.origin;
-              return [`${name} (${x}, ${y}, ${z}) m`];
-            });
-            const route = translation
-              ? delta.every((value) => value === 0)
-                ? "rest"
-                : "translation"
-              : motion
-                ? "rigid motion"
-                : "skin binding";
-            const detail = `${text} Layer origins: ${origins.join(", ")}. Draw from ${route}.`;
-            (details ??= [])[index] = detail;
-            if (descriptions) descriptions[index] = detail;
-          },
-        )
-      : { success: true, regions: [] };
+          describeBare,
+        );
+      } else {
+        covering = physicalCovering;
+      }
+    } else {
+      covering = { success: true, regions: [] };
+    }
     const report: IAutoMovieGarmentStretchFit.IReport = {
       ...covering,
       ...(contacts ? { contacts } : {}),
@@ -662,12 +821,30 @@ export function bindDressingFit(
       };
     }
     if (unchanged)
-      neutralReport =
-        { report: structuredClone(report), boxes, cleared, descriptions: details };
+      neutralReport = {
+        report: structuredClone(report),
+        boxes,
+        physicalBoxes,
+        exactDraws,
+        ...(physicalPoses.some(Boolean) && { physicalPoses }),
+        cleared,
+        descriptions: details,
+      };
     else if (!covered) {
+      const cachedPoses: (Float64Array | undefined)[] | undefined = solver
+        ? charts.map((_, i) => physicalPose(i) ?? undefined)
+        : undefined;
       if (!posed) posed = {
-        skin: Float64Array.from(skin), draw: buffers.map((buffer) => buffer.slice()),
-        report: structuredClone(report), boxes, cleared, descriptions: details,
+        skin: Float64Array.from(skin),
+        draw: buffers.map((buffer) => buffer.slice()),
+        report: structuredClone(report),
+        boxes,
+        physicalBoxes,
+        exactDraws,
+        ...(cachedPoses && { physicalPoses: cachedPoses }),
+        ...(obstacles && { physical }),
+        cleared,
+        descriptions: details,
       };
       else {
         posed.skin.set(skin);
@@ -675,6 +852,10 @@ export function bindDressingFit(
         posed.report = structuredClone(report);
         posed.descriptions = details;
         posed.boxes = boxes;
+        posed.physicalBoxes = physicalBoxes;
+        posed.exactDraws = exactDraws;
+        posed.physicalPoses = cachedPoses;
+        posed.physical = obstacles ? physical : undefined;
         posed.cleared = cleared;
       }
     }
@@ -684,4 +865,11 @@ export function bindDressingFit(
   return errors.length
     ? { success: false, value, errors }
     : { success: true, value };
+}
+
+/** Whether every physical binary64 coordinate survives binary32 rounding unchanged. */
+function sameAsFloat32(physical: Float64Array, drawn: Float32Array): boolean {
+  for (let i: number = 0; i < physical.length; ++i)
+    if (physical[i] !== drawn[i]) return false;
+  return true;
 }

@@ -9,7 +9,7 @@ import type {
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { trackKnots } from "../frame-reading/trackKnots";
-import { changesDuring } from "../mass-movement/changesDuring";
+import { changesDuring, changesDuringFrom } from "../mass-movement/changesDuring";
 import type { IMeasureBounds } from "../motion-measuring/IMeasureBounds";
 import type { IMovementPart } from "./IMovementPart";
 import { carryingFrame } from "./carryingFrame";
@@ -80,20 +80,41 @@ export function movementParts(
       part,
     );
     if (typeof curves === "string") return [{ ...part, still: false }];
-    const moving: readonly IAutoMovieStagedCurve[] = [...curves, ...followed].flatMap((
-      curve,
-    ) =>
-      (curve !== null && changesDuring(curve, part) ? [curve] : []));
-    if (rests && moving.length === 0) return [{ ...part, still: true }];
+    if (!rests) {
+      const cuts: readonly number[] = cutSeconds(curves, part, []);
+      const found: IMovementPart[] = new Array<IMovementPart>(Math.max(0, cuts.length - 1));
+      for (let step: number = 0; step + 1 < cuts.length; ++step)
+        found[step] = { start: cuts[step]!, end: cuts[step + 1]!, still: false };
+      return found;
+    }
+    const moving: IAutoMovieStagedCurve[] = [];
+    for (let i: number = 0; i < curves.length; ++i) {
+      const curve: IAutoMovieStagedCurve | null = curves[i]!;
+      if (curve !== null && changesDuring(curve, part)) moving.push(curve);
+    }
+    for (let i: number = 0; i < followed.length; ++i) {
+      const curve: IAutoMovieStagedCurve | null = followed[i]!;
+      if (curve !== null && changesDuring(curve, part)) moving.push(curve);
+    }
+    if (moving.length === 0) return [{ ...part, still: true }];
     const cuts: readonly number[] = cutSeconds(curves, part, []);
+    const cursors: Int32Array = new Int32Array(moving.length);
     const found: IMovementPart[] = [];
-    for (const [step, end] of cuts.slice(1).entries()) {
+    for (let step: number = 0; step + 1 < cuts.length; ++step) {
       const start: number = cuts[step]!;
-      const still: boolean = rests && !moving.some((curve): boolean => changesDuring(curve, { start, end }));
+      const cutEnd: number = cuts[step + 1]!;
+      let moved: boolean = false;
+      for (let i: number = 0; i < moving.length; ++i) {
+        if (changesDuringFrom(moving[i]!, start, cutEnd, cursors, i)) {
+          moved = true;
+          break;
+        }
+      }
+      const still: boolean = !moved;
       const before: IMovementPart | undefined = found.at(-1);
       // Knots within a rest cut nothing.
-      if (still && before?.still) found[found.length - 1] = { ...before, end };
-      else found.push({ start, end, still });
+      if (still && before?.still) found[found.length - 1] = { ...before, end: cutEnd };
+      else found.push({ start, end: cutEnd, still });
     }
     return found;
   });

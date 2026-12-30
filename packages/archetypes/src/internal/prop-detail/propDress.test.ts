@@ -175,6 +175,11 @@ describe("props that stand, light, press and turn in high detail", (): void => {
   test("draws fans, jewels, clips and buckles by their own outlines", (): void => {
     const { create: fan, REFERENCE: fans } = AutoMovieArchetypeHandFan;
     const { radius, openAngle } = fans.folding;
+    // At the minimum the far guard is rib1. There is no interior row.
+    assertDetailNear(
+      (options: Options) => fan({ ...fans.folding, kind: "folding", ribs: 2, ...options }),
+      ["rivet", "rib0", "rib1"], 0.006, [{ spread: [openAngle] }],
+    );
     const rib = assertDetailNear(
       (options: Options) => fan({ ...fans.folding, kind: "folding", ribs: 5, ...options }),
       ["rivet", "rib0", "rib1", "rib2", "rib3", "rib4"], 0.006, [{ spread: [openAngle / 2] }, { spread: [openAngle] }],

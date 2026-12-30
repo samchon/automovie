@@ -2,12 +2,14 @@ import type { IAutoMovieResolvedStatement, IAutoMovieStagingStatement } from "@a
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { readJointValues } from "../frame-moving/readJointValues";
 import { readPose } from "../frame-moving/readPose";
 import { keyedWay } from "../least-work/keyedWay";
 import { playSteps } from "../leg-solving/playSteps";
 import { curveOfKeys } from "../motion-addition/curveOfKeys";
 import { cubicFrom } from "../motion-measuring/cubicFrom";
 import { askKeys } from "../statement-measuring/askKeys";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createReachRig } from "../test/trial/createReachRig";
@@ -15,6 +17,7 @@ import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { timeStaging } from "../test/trial/timeStaging";
 import { keyedAt } from "./keyedAt";
+import { layKeys } from "./layKeys";
 import { prepareKeyed } from "./prepareKeyed";
 
 type IKeys = Extract<IAutoMovieStagingStatement, { readonly type: "keys" }>;
@@ -38,6 +41,50 @@ const rowOf = (
   const row: IAutoMovieResolvedStatement = timed.staging.statements.find(({ statement }) => statement.id === "row")!;
   return { row, timed };
 };
+
+test.each([null, 0, 1])("a retimed key leaves only the final rate %s at the incoming cut", (rate) => {
+  const { row, timed } = rowOf([[0, 0, 3], [0.5, 3, 10], [1, 3, rate]], { type: "keyed" });
+  const seconds = timed.schedule.seconds.slice();
+  seconds[row.moments[1]!] = 1;
+  const prepared = prepareKeyed(row, seconds);
+  assert.equal(prepared.hasRate(1, 0), rate !== null);
+  assert.equal(prepared.hasRate(0.5, 0), false);
+  assert.equal(prepareKeyed(row, timed.schedule.seconds).hasRate(0.5, 0), true);
+  const statement = timed.staging.statements.indexOf(row);
+  const now = {
+    body: 0, root: TRIAL_ORIGIN, velocity: null, values: Float64Array.of(0, 0), rates: Float64Array.of(3, 0),
+  };
+  // An independently solved target supplies 3 degrees/s unless the surviving key states a rate.
+  const pose = { bodies: [{ ...now, values: Float64Array.of(3, 0) }] };
+  const open = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+  let bases = 0;
+  const laid = layKeys({
+    ...timed, schedule: { ...timed.schedule, seconds },
+    passes: {
+      ...timed.passes,
+      layBase(name, props) {
+        for (const { statement } of props.staging.statements) {
+          assert.equal(statement.type, "base");
+          ++bases;
+          assert.deepEqual(statement.keys.map(({ values }) => values[0]!.rate), [3, rate ?? 3]);
+        }
+        return timed.passes.layBase(name, props);
+      },
+    },
+  }, {
+    statement, now, coordinates: [0], added: { pieces: [], parts: [] }, start: 0, until: 1, part: "",
+    targets: [{
+      second: 1, open, laid: open, roots: [], near: pose, starts: () => "given", statements: [statement],
+      knot: { second: 1, pose, asked: [], parts: [] },
+    }],
+  });
+  assert.ok(laid.success);
+  assert.equal(bases, 1);
+  const rates = new Float64Array(2);
+  const values = readJointValues(laid.value, 1, "left", rates);
+  assert.equal(values[0], 3);
+  assert.equal(rates[0], rate ?? 3);
+});
 
 test.each([1, -1])("an explicit secant between interior keys stays linear in direction %i", (sign) => {
   const rate = 150 * sign;

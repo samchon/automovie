@@ -1,5 +1,8 @@
+import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+
 import type { IBoxTree } from "../loose-simulation/IBoxTree";
 import { buildBoxTree } from "../loose-simulation/buildBoxTree";
+import type { IIndexedCorners } from "./IIndexedCorners";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { encloseSurfaceTree } from "./encloseSurfaceTree";
 
@@ -16,7 +19,7 @@ import { encloseSurfaceTree } from "./encloseSurfaceTree";
  *
  * @param corners Nine numbers for each triangle.
  */
-export function buildSurfaceTree(corners: Float64Array): Float64Array {
+export function buildSurfaceTree(corners: IIndexedCorners): IIndexedCorners {
   const triCount: number = corners.length / 9;
   const boxes: Float64Array = new Float64Array(6 * triCount);
   for (let t: number = 0; t < triCount; ++t) {
@@ -37,6 +40,10 @@ export function buildSurfaceTree(corners: Float64Array): Float64Array {
     boxes[b + 3] = x0 > x1 ? (x0 > x2 ? x0 : x2) : (x1 > x2 ? x1 : x2);
     boxes[b + 4] = y0 > y1 ? (y0 > y2 ? y0 : y2) : (y1 > y2 ? y1 : y2);
     boxes[b + 5] = z0 > z1 ? (z0 > z2 ? z0 : z2) : (z1 > z2 ? z1 : z2);
+    // Turned coordinates were rounded once from the original grid.
+    // Include both rounding directions in every pruning and motion box.
+    if (corners.source) for (let axis = 0; axis < 6; ++axis)
+      boxes[b + axis] = Math3.adjacentFloat64(boxes[b + axis]!, axis >= 3);
   }
   const { order, nodes, nexts, firsts, counts }: IBoxTree = buildBoxTree(boxes);
   const count: number = Math.max(1, nexts.length);
@@ -55,5 +62,9 @@ export function buildSurfaceTree(corners: Float64Array): Float64Array {
   encloseSurfaceTree(tree);
   for (const [place, triangle] of order.entries())
     tree.set(corners.subarray(9 * triangle, 9 * triangle + 9), SURFACE_TREE_HEADER + 8 * count + 9 * place);
-  return tree;
+  const { source } = corners;
+  return source ? Object.assign(tree, {
+    source: Uint32Array.from(order, (i) => source[i]!),
+    ...(corners.mesh && { mesh: corners.mesh }),
+  }) : tree;
 }

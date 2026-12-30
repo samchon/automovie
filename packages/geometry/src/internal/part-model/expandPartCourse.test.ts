@@ -5,11 +5,12 @@ import { test } from "vitest";
 import { ModelIssues } from "../model-runtime/ModelIssues";
 import { courseStations } from "../model-runtime/courseStations";
 import { coursePath } from "../model-runtime/coursePath";
+import { travelPlaces } from "../model-runtime/travelPlaces";
 import { identity } from "../rigid-transforms/transform/identity";
 import { buildPartTravelChain } from "./buildPartTravelChain";
 import { expandPartCourse } from "./expandPartCourse";
 
-type Stations = Parameters<typeof buildPartTravelChain>[3];
+type Stations = Parameters<typeof travelPlaces>[0];
 
 test("Define deterministic numeric course keys and reject sibling identity conflicts", () => {
   for (const count of [8, 16]) {
@@ -79,7 +80,9 @@ test("an open uniform line needs only its ends and each copy's rest station", ()
         const stations: Stations = line.stationsOf(copy);
         rows += stations.length;
         const chain = (input: Stations): ReturnType<typeof buildPartTravelChain> =>
-          buildPartTravelChain("slide", copy, "base", input, travels, false, [], (id) => id, issues);
+          buildPartTravelChain(
+            "slide", copy, "base", travelPlaces(input, step), travels.by, false, [], (id) => id, issues,
+          );
         const full: Stations = line.frames.map((frame, i) => ({
           frame, steps: (i - copy) * (step === "distance" ? 0.25 : 1),
         }));
@@ -106,6 +109,10 @@ test("Close travelling assemblies on an open course without losing the return st
       assert.deepEqual(rows, explicit(i));
       assert.deepEqual(rows.map((row) => row.steps), step === "distance" ? [0, 3, 6] : [0, 1, 2]);
       assert.deepEqual(rows.map((row) => row.frame.translation.z), i ? [3, 0, 3] : [0, 3, 0]);
+      const { places, still } = travelPlaces(rows, step);
+      assert.equal(still, step === -1 ? 2 : 0);
+      assert.deepEqual(places.map(({ leader }) => leader || 0),
+        step === -1 ? [-2, -1, 0] : step === 1 ? [0, 1, 2] : [0, 3, 6]);
     }
     assert.deepEqual(issues.errors, []);
   }
@@ -241,4 +248,282 @@ test("course least, ordinal and shape-free chain bounds", () => {
       [["range", "course", "ordinal"]],
     );
   }
+});
+
+test("filled line course subtracts unordered exclusions, ignores zero-length exclusions, and subdivides by spacing.most", () => {
+  // Centered L = 6 with unordered overlapping exclusions and a zero-length [0, 0] exclusion
+  // that must not split the continuous [-1, 1] remainder.
+  const exclude = [[1, 2], [-2, -1], [1.5, 2.5], [0, 0]] as const;
+  {
+    const issues = new ModelIssues();
+    const cells = expandPartCourse(
+      {
+        shape: { type: "line", along: "z", align: "center", length: 6 },
+        spacing: { most: 1 },
+        fill: { length: "cell", exclude },
+      },
+      ["course"],
+      issues,
+    );
+    assert.ok(cells);
+    assert.deepEqual(issues.errors, []);
+    assert.equal(cells.count, 4);
+    assert.deepEqual(
+      cells.frames.map((f) => f.translation.z),
+      [-2.5, -0.5, 0.5, 2.75],
+    );
+    assert.deepEqual(cells.copyLengths, [1, 1, 1, 0.5]);
+  }
+  {
+    const issues = new ModelIssues();
+    const whole = expandPartCourse(
+      {
+        shape: { type: "line", along: "z", align: "center", length: 6 },
+        fill: { length: "run", exclude },
+      },
+      ["course"],
+      issues,
+    );
+    assert.ok(whole);
+    assert.deepEqual(issues.errors, []);
+    assert.equal(whole.count, 3);
+    assert.deepEqual(
+      whole.frames.map((f) => f.translation.z),
+      [-2.5, 0, 2.75],
+    );
+    assert.deepEqual(whole.copyLengths, [1, 2, 0.5]);
+  }
+  // Fully excluded line: allowed with least: 0, refused with default least: 1.
+  {
+    const issues = new ModelIssues();
+    const empty = expandPartCourse(
+      {
+        shape: { type: "line", along: "x", align: "min", length: 4 },
+        least: 0,
+        fill: { length: "run", exclude: [[-1, 5]] },
+      },
+      ["course"],
+      issues,
+    );
+    assert.ok(empty);
+    assert.equal(empty.count, 0);
+    assert.deepEqual(empty.copyLengths, []);
+    assert.deepEqual(issues.errors, []);
+  }
+  {
+    const issues = new ModelIssues();
+    assert.equal(
+      expandPartCourse(
+        {
+          shape: { type: "line", along: "x", align: "min", length: 4 },
+          fill: { length: "run", exclude: [[0, 4]] },
+        },
+        ["course"],
+        issues,
+      ),
+      null,
+    );
+    assert.deepEqual(
+      issues.errors.map(({ kind, segments }) => [kind, ...segments]),
+      [["range", "course"]],
+    );
+  }
+  // Negative controls: invalid exclude order, disallowed spacing/count/shape/empty name.
+  for (const [spec, expectedKind, expectedTail] of [
+    [
+      {
+        shape: { type: "line", along: "z", align: "center", length: 4 },
+        fill: { length: "run", exclude: [[2, 1]] },
+      },
+      "range",
+      "exclude.0",
+    ],
+    [
+      {
+        shape: { type: "line", along: "z", align: "center", length: 4 },
+        fill: { length: "" },
+      },
+      "range",
+      "length",
+    ],
+    [
+      {
+        shape: { type: "line", along: "z", align: "center", length: 4 },
+        spacing: { least: 1 },
+        fill: { length: "run" },
+      },
+      "unsupported",
+      "spacing",
+    ],
+    [
+      {
+        shape: { type: "line", along: "z", align: "center", length: 4 },
+        count: 2,
+        fill: { length: "run" },
+      },
+      "conflict",
+      "count",
+    ],
+    [
+      {
+        shape: { type: "circle" },
+        fill: { length: "run" },
+      },
+      "unsupported",
+      "shape",
+    ],
+  ] as const) {
+    const issues = new ModelIssues();
+    assert.equal(
+      expandPartCourse(spec as IAutoMoviePartCourse, ["course"], issues),
+      null,
+    );
+    assert.ok(
+      issues.errors.some(
+        (e) => e.kind === expectedKind && e.segments.join(".").endsWith(expectedTail),
+      ),
+      JSON.stringify(issues.errors),
+    );
+  }
+});
+
+test("selects positive remainders before spacing via fill.intervals only/except and diagnoses invalid selectors", (): void => {
+  // Centred L=6 with unsorted overlapping holes gives 3 remainders:
+  // r=0: [-3, -2] (1 m), r=1: [-1, 1] (2 m -> 2 cells at -0.5, 0.5 with most: 1), r=2: [2.5, 3] (0.5 m).
+  const baseShape = { type: "line" as const, along: "x" as const, align: "center" as const, length: 6 };
+  const exclude = [[1, 2], [-2, -1], [1.5, 2.5]] as const;
+
+  const onlyOneIssues = new ModelIssues();
+  const onlyOne = expandPartCourse(
+    {
+      shape: baseShape,
+      fill: { length: "span", exclude, intervals: { only: [1, 1, 99] } },
+      spacing: { most: 1 },
+    },
+    ["course"],
+    onlyOneIssues,
+  );
+  assert.deepEqual(onlyOneIssues.errors, []);
+  assert.ok(onlyOne !== null);
+  assert.deepEqual(onlyOne.keys, ["0", "1"]);
+  assert.deepEqual(onlyOne.frames.map((f) => f.translation.x), [-0.5, 0.5]);
+  assert.deepEqual(onlyOne.copyLengths, [1, 1]);
+
+  const exceptOneIssues = new ModelIssues();
+  const exceptOne = expandPartCourse(
+    {
+      shape: baseShape,
+      fill: { length: "span", exclude, intervals: { except: [1, 1, 5] } },
+      spacing: { most: 1 },
+    },
+    ["course"],
+    exceptOneIssues,
+  );
+  assert.deepEqual(exceptOneIssues.errors, []);
+  assert.ok(exceptOne !== null);
+  assert.deepEqual(exceptOne.keys, ["0", "1"]);
+  assert.deepEqual(exceptOne.frames.map((f) => f.translation.x), [-2.5, 2.75]);
+  assert.deepEqual(exceptOne.copyLengths, [1, 0.5]);
+
+  // Unsorted only: [2, 0] preserves line order (r=0 before r=2).
+  const orderedIssues = new ModelIssues();
+  const ordered = expandPartCourse(
+    {
+      shape: baseShape,
+      fill: { length: "span", exclude, intervals: { only: [2, 0] } },
+    },
+    ["course"],
+    orderedIssues,
+  );
+  assert.deepEqual(orderedIssues.errors, []);
+  assert.ok(ordered !== null);
+  assert.deepEqual(ordered.frames.map((f) => f.translation.x), [-2.5, 2.75]);
+  assert.deepEqual(ordered.copyLengths, [1, 0.5]);
+
+  // Empty only: [] produces 0 copies with least: 0, and a range finding under default least: 1.
+  const emptyAllowedIssues = new ModelIssues();
+  const emptyAllowed = expandPartCourse(
+    {
+      shape: baseShape,
+      fill: { length: "span", exclude, intervals: { only: [] } },
+      least: 0,
+    },
+    ["course"],
+    emptyAllowedIssues,
+  );
+  assert.deepEqual(emptyAllowedIssues.errors, []);
+  assert.ok(emptyAllowed !== null);
+  assert.equal(emptyAllowed.count, 0);
+  assert.deepEqual(emptyAllowed.copyLengths, []);
+
+  const emptyRejectedIssues = new ModelIssues();
+  assert.equal(
+    expandPartCourse(
+      {
+        shape: baseShape,
+        fill: { length: "span", exclude, intervals: { only: [] } },
+      },
+      ["course"],
+      emptyRejectedIssues,
+    ),
+    null,
+  );
+  assert.equal(emptyRejectedIssues.errors.length, 1);
+
+  // Empty except: [] keeps all remainders identically to omission.
+  const exceptEmptyIssues = new ModelIssues();
+  const exceptEmpty = expandPartCourse(
+    {
+      shape: baseShape,
+      fill: { length: "span", exclude, intervals: { except: [] } },
+      spacing: { most: 1 },
+    },
+    ["course"],
+    exceptEmptyIssues,
+  );
+  assert.deepEqual(exceptEmptyIssues.errors, []);
+  assert.ok(exceptEmpty !== null);
+  assert.deepEqual(exceptEmpty.frames.map((f) => f.translation.x), [-2.5, -0.5, 0.5, 2.75]);
+  assert.deepEqual(exceptEmpty.copyLengths, [1, 1, 1, 0.5]);
+
+  // Negative, fractional, and conflicting only+except interval selectors produce findings at exact paths.
+  const badIndexIssues = new ModelIssues();
+  assert.equal(
+    expandPartCourse(
+      {
+        shape: baseShape,
+        fill: { length: "span", exclude, intervals: { only: [-1, 1.5] } },
+      },
+      ["course"],
+      badIndexIssues,
+    ),
+    null,
+  );
+  assert.deepEqual(
+    badIndexIssues.errors.map((e) => e.segments.join(".")),
+    ["course.fill.intervals.only.0", "course.fill.intervals.only.1"],
+  );
+
+  const bothIssues = new ModelIssues();
+  assert.equal(
+    expandPartCourse(
+      {
+        shape: baseShape,
+        fill: {
+          length: "span",
+          exclude,
+          intervals: { only: [0], except: [1] } as never,
+        },
+      },
+      ["course"],
+      bothIssues,
+    ),
+    null,
+  );
+  assert.ok(
+    bothIssues.errors.some(
+      (e) => e.kind === "conflict" && e.segments.join(".") === "course.fill.intervals",
+    ),
+    JSON.stringify(bothIssues.errors),
+  );
 });

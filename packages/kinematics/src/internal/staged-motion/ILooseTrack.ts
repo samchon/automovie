@@ -1,5 +1,5 @@
 import type { AutoMovieGeometryLooseSiteOperations } from "@automovie/geometry";
-import type { IAutoMovieResolvedFrameLoose } from "@automovie/interface";
+import type { AutoMovieCompilerSide, IAutoMovieResolvedFrameLoose } from "@automovie/interface";
 
 import type { ILooseSpan } from "./ILooseSpan";
 
@@ -16,4 +16,10 @@ export interface ILooseTrack {
 
   /** What is read of each block, `null` where nothing at the site is left. */
   readonly sites: readonly (AutoMovieGeometryLooseSiteOperations.ILooseSite | null)[];
+
+  /** Site and change in its weights where a hold slides along a cord. */
+  readonly slide?: (block: number, second: number, side: AutoMovieCompilerSide) => {
+    readonly site: AutoMovieGeometryLooseSiteOperations.ILooseSite;
+    readonly rates: Float64Array;
+  } | null;
 }

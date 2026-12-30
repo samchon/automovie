@@ -6,7 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandwear as Hand } from "../../models/garment/AutoMovieArchetypeHandwear";
-import { declareStrip } from "../garment-assembly/declareStrip";
+import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
+import { garmentDifference } from "../garment-pattern/garmentDifference";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 
@@ -19,25 +20,28 @@ export function declareHandwear(
   params: Hand.IParams,
 ): D {
   const { kind, side, palm, thumbBase, thumb, fingers, allowance, density, fabric, spacing } = params;
-  const width: number = fingers.reduce(
-    (total, digit) => total + digit.width,
-    0,
-  );
+  const figures: D.IFigure[] = [
+    { id: "thumb.width", value: thumb.width },
+    ...fingers.map((digit, i) => ({ id: `finger${i}.width`, value: digit.width })),
+    { id: "palmWidth", value: { type: "sum", values: [0, ...fingers.map((_, i) => `finger${i}.width`)] } },
+    { id: "thumbLimit", value: garmentDifference(palm, "thumb.width") },
+    { id: "thumbEnd", value: { type: "sum", values: [thumbBase, "thumb.width"] } },
+  ];
+  const across = (id: string, times: number = 1): D.Coordinate => ({ at: 0, plus: { [id]: times } });
+  const width: D.Coordinate = across("palmWidth");
   const mirror: boolean = side === "left";
-  /** The way of the thumb across a part of this hand, which looks where the palm does. */
-  const out: number = side === "left" ? -1 : 1;
-  const hand: string = `${side}Hand`;
+  const hand: string = params.hand ?? `${side}Hand`;
   /** Before or behind a part, facing away from it. */
   const face = (
     around: string,
     before: boolean,
-    wide: number,
-    level: number,
+    wide: string,
+    level: D.Coordinate,
   ): D.IPlacement => ({
     around,
     within: true,
-    pivot: { x: wide / 2, y: 0 },
-    translation: { x: 0, y: level, z: before ? wide : -wide },
+    pivot: { x: across(wide, 0.5), y: 0 },
+    translation: { x: 0, y: level, z: across(wide, before ? 1 : -1) },
     turn: { y: before ? 0 : 180 },
   });
   const count: number = kind === "mitten" ? 1 : 4;
@@ -53,7 +57,7 @@ export function declareHandwear(
       path: "thumbBase",
       value: thumbBase,
       above: 0,
-      below: palm - thumb.width,
+      below: "thumbLimit",
       reason: "the thumb opens between wrist and knuckles",
     },
     {
@@ -65,26 +69,30 @@ export function declareHandwear(
   ];
   const runs: D.IRun[] = [
     // Each face needs a bend between its two seams, even on the coarsest cut.
-    { id: "wrist", from: { x: 0, y: 0 }, through: [{ x: width / 2, y: 0 }], opening: "wrist", allowance },
+    { id: "wrist", from: { x: 0, y: 0 }, through: [{ x: across("palmWidth", 0.5), y: 0 }], opening: "wrist", allowance },
     { id: "lower", from: { x: width, y: 0 }, allowance },
     { id: "thumb", from: { x: width, y: thumbBase }, allowance },
-    { id: "upper", from: { x: width, y: thumbBase + thumb.width }, allowance },
+    { id: "upper", from: { x: width, y: across("thumbEnd") }, allowance },
   ];
-  let x: number = width;
-  for (const [i, finger] of fingers.entries()) {
-    runs.push({ id: `finger${i}`, from: { x, y: palm }, allowance });
-    x -= finger.width;
+  for (const i of fingers.keys()) {
+    const start: string = i === 0 ? "palmWidth" : `finger${i}.start`;
+    runs.push({ id: `finger${i}`, from: { x: across(start), y: palm }, allowance });
+    if (i + 1 < fingers.length)
+      figures.push({
+        id: `finger${i + 1}.start`,
+        value: garmentDifference(start, `finger${i}.width`),
+      });
   }
   runs.push({ id: "outside", from: { x: 0, y: palm }, allowance });
   const grain = { x: 0, y: 1 };
   const pieces: D.IPiece[] = [
-    { id: "palm", grain, runs, mirror, placement: face(hand, true, width, 0) },
+    { id: "palm", grain, runs, mirror, placement: face(hand, true, "palmWidth", 0) },
     {
       id: "back",
       grain,
       runs,
       mirror: !mirror,
-      placement: face(hand, false, width, 0),
+      placement: face(hand, false, "palmWidth", 0),
     },
   ];
   const unknowns: D.IUnknown[] = [];
@@ -95,11 +103,15 @@ export function declareHandwear(
   for (const [i, digit] of [thumb, ...fingers].entries()) {
     const id: string = i ? `finger${i - 1}` : "thumb";
     const path: string = i ? `fingers[${i - 1}]` : "thumb";
-    const { width: w, length, gusset, root = 0 } = digit;
-    // The shared pouch goes on along the hand.
-    const [around, level]: readonly [string, number] = i && kind === "mitten"
-      ? [hand, palm]
-      : [`${side}${i ? FINGERS[i - 1] : "Thumb"}`, root];
+    const { length, gusset, root = 0 } = digit;
+    // A shared pouch starts at the knuckles in the hand frame.
+    const shared: boolean = i !== 0 && kind === "mitten";
+    const around: string = shared
+      ? hand
+      : digit.ring ?? `${side}${i ? FINGERS[i - 1] : "Thumb"}`;
+    if (shared)
+      figures.push({ id: `${id}.root`, value: { type: "sum", values: [palm, root] } });
+    const level: D.Coordinate = shared ? across(`${id}.root`) : root;
     limits.push(
       ...garmentLimits(path, digit, ["width", "length"], { above: 0, reason: "each digit has positive dimensions" }),
       {
@@ -110,13 +122,17 @@ export function declareHandwear(
         reason: "the gusset tapers to both ends",
       },
     );
+    figures.push(
+      { id: `${id}.gusset`, value: gusset },
+      { id: `${id}.startRise`, value: { type: "product", values: [length, 0.5] } },
+    );
     const front: string = `${id}.palm`;
     const back: string = `${id}.back`;
     for (const part of ["palm", "back"]) {
       const panel: string = `${id}.${part}`;
-      pieces.push(...declareStrip({
-        id: panel, width: w, length, allowance, mirror: part === "palm" ? mirror : !mirror,
-        placement: face(around, part === "palm", w, level),
+      pieces.push(...G.strip({
+        id: panel, width: `${id}.width`, length, allowance, mirror: part === "palm" ? mirror : !mirror,
+        placement: face(around, part === "palm", `${id}.width`, level),
         free: { top: kind === "fingerless" ? `${id}.tip` : undefined },
       }, kind === "fingerless" ? ["top"] : []).pieces);
       seams.push(sewRuns(panel, part, panel, [id], ["bottom"]));
@@ -124,9 +140,8 @@ export function declareHandwear(
     if (kind !== "fingerless")
       seams.push(sewRuns(`${id}.tip`, front, back, ["top"]));
     // Both diamonds share one rise. Fit one folded edge to its stall.
-    if (gusset >= length || gusset <= 0) continue;
     const rise: string = `${id}.rise`;
-    unknowns.push({ id: rise, from: length / 2, below: length });
+    unknowns.push({ id: rise, from: `${id}.startRise`, below: length });
     solve.push({
       unknowns: [rise],
       lengths: [{
@@ -138,7 +153,8 @@ export function declareHandwear(
     for (const edge of ["left", "right"]) {
       const panel: string = `${id}.${edge}`;
       const other: string = edge === "left" ? "right" : "left";
-      const way: number = edge === "right" ? out : -out;
+      // The thumb lies on the positive X side of the right palm, mirrored on the left.
+      const positive = edge === side;
       pieces.push({
         id: panel,
         grain,
@@ -146,20 +162,20 @@ export function declareHandwear(
         placement: {
           around,
           within: true,
-          translation: { x: way * w, y: level, z: 0 },
-          turn: { y: way * 90 },
+          translation: { x: across(`${id}.width`, positive ? 1 : -1), y: level, z: 0 },
+          turn: { y: positive ? 90 : -90 },
         },
         runs: [
           {
             id: "right",
             from: { x: 0, y: 0 },
-            through: [{ x: gusset / 2, y: middle }],
+            through: [{ x: across(`${id}.gusset`, 0.5), y: middle }],
             allowance,
           },
           {
             id: "left",
             from: { x: 0, y: { at: 0, plus: { [rise]: 1 } } },
-            through: [{ x: -gusset / 2, y: middle }],
+            through: [{ x: across(`${id}.gusset`, -0.5), y: middle }],
             allowance,
           },
         ],
@@ -170,20 +186,24 @@ export function declareHandwear(
       );
     }
   }
-  return {
-    type: "garment",
-    location,
+  return G.draft(location, {
     id: "handwear",
     name: kind,
     density,
     fabric,
     spacing,
+    figures,
     unknowns,
     solve,
-    pieces,
+    parts: pieces.map(G.panel),
     seams,
     limits,
-    holds: [{ opening: "wrist", around: hand }],
+    holds: [{
+      opening: "wrist",
+      around: hand,
+      ...(params.wristDepth !== undefined && { depth: params.wristDepth }),
+    }],
+    passages: params.passages,
     sites: [
       {
         type: "socket",
@@ -192,5 +212,5 @@ export function declareHandwear(
         depth: palm,
       },
     ],
-  };
+  });
 }

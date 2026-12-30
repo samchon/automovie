@@ -68,7 +68,8 @@ export function writeMotionContent(
     { holder, place, attitude }: IAutoMovieResolvedPieces,
     time: IAutoMovieMotionInterval,
   ): boolean {
-    if (place === null || attitude === null) return writeStanding();
+    if (place === null || attitude === null)
+      return place === null && attitude === null && writeStanding();
     const map: IRootMap | null = holder < 0
       ? {
           hand: image.hand,
@@ -79,9 +80,39 @@ export function writeMotionContent(
         }
       : heldMap(holder);
     if (map === null) return false;
-    writeCurve(mapRootCurve(coverTime(place, time), map), "m", 1);
-    writeCurve(mapRootCurve(coverTime(attitude, time), map), "share", 1);
+    const reverse: IRootMap = {
+      hand: map.hand,
+      left: inverse(map.left),
+      right: inverse(map.right),
+      origin: map.from,
+      from: map.origin,
+    };
+    writeMapped(coverTime(place, time), "m", map, reverse);
+    writeMapped(coverTime(attitude, time), "share", map, reverse);
     return true;
+  }
+
+  // A translation can round two distinct world coordinates to one local
+  // value. When inversion loses a bit, also compare the original curve
+  // and the transform that produced this local representation.
+  function writeMapped(
+    original: IAutoMovieStagedCurve,
+    unit: AutoMovieStagingUnit,
+    map: IRootMap,
+    reverse: IRootMap,
+  ): void {
+    const mapped = mapRootCurve(original, map);
+    writeCurve(mapped, unit, 1);
+    const restored = mapRootCurve(mapped, reverse);
+    if (original.coefficients.every((value, i) => Object.is(value, restored.coefficients[i])) &&
+      (!original.terminal || original.terminal.every((value, i) => Object.is(value, restored.terminal?.[i]))))
+      return;
+    content.text("original", map.hand);
+    content.place(map.from);
+    content.place(map.origin);
+    content.attitude(map.left);
+    content.attitude(map.right);
+    writeCurve(original, unit, 1);
   }
 
   /** A held root is stated in the axes of a link of its holder. */
@@ -147,24 +178,30 @@ export function writeMotionContent(
   }
 
   function writeCurve(
-    { width, times, coefficients }: IAutoMovieStagedCurve,
+    { kind, width, times, coefficients, terminal }: IAutoMovieStagedCurve,
     unit: AutoMovieStagingUnit,
     factor: number,
   ): void {
-    content.text("curve");
+    content.text("curve", kind, width, times.length);
+    if (terminal) {
+      content.text("terminal");
+      for (const value of terminal) content.values(unit, factor * value);
+    }
     for (let piece: number = 0; piece < times.length - 1; ++piece) {
       const length: number = times[piece + 1]! - times[piece]!;
-      // What is shorter than a step of time would be one more piece on one of two equal ways.
-      if (
-        length <
-        (interval.end -
-        interval.start) * AutoMovieGeometryMath.pow(2, -24)
-      )
-        continue;
       content.second(times[piece]!);
       for (let part: number = 0; part < width; ++part)
-        for (let power: number = 0; power < 4; ++power)
-          content.values(unit, factor * coefficients[4 * (width * piece + part) + power]! * AutoMovieGeometryMath.pow(length, power));
+        for (let power: number = 0; power < 4; ++power) {
+          const value: number = factor * coefficients[4 * (width * piece + part) + power]!;
+          const scale: number = AutoMovieGeometryMath.pow(length, power);
+          const local: number = value * scale;
+          if (scale > 0 && Object.is(local / scale, value)) content.values(unit, local);
+          else {
+            content.text("unscaled", length);
+            content.values(unit, value);
+          }
+        }
     }
+    content.second(times[times.length - 1]!);
   }
 }

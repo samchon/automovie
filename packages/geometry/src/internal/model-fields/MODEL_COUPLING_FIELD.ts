@@ -83,6 +83,7 @@ export const MODEL_COUPLING_FIELD: ModelField.IUnion<IAutoMovieModelRepeat.ICoup
         list: { fields: { leader: MODEL_PLACE.own, follower: MODEL_PLACE.own } },
       },
       repeats: MODEL_PLACE.fixed,
+      closed: MODEL_PLACE.fixed,
     },
     linkage: {
       ...PAIR,
@@ -105,7 +106,19 @@ export const MODEL_COUPLING_FIELD: ModelField.IUnion<IAutoMovieModelRepeat.ICoup
       gap: MODEL_PLACE.metres,
     },
     stroke: { ...PAIR, travel: MODEL_PLACE.own },
-    formula: { ...PAIR, value: TERM, within: MODEL_PLACE.own },
+    formula: {
+      ...PAIR,
+      value: {
+        number: null,
+        text: "copy",
+        fields: {
+          type: MODEL_PLACE.fixed, left: term, right: term, of: term,
+          fullRadius: MODEL_PLACE.metres, coreRadius: MODEL_PLACE.metres,
+          retained: MODEL_PLACE.ratio, unit: MODEL_PLACE.fixed,
+        },
+      },
+      within: MODEL_PLACE.own,
+    },
   },
 };
 

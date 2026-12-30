@@ -1,9 +1,13 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagingReportLimit } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertNear } from "./assertNear";
 import { drawActs } from "./drawActs";
 import { placeWalker } from "./placeWalker";
+import { platformRide } from "./platformRide";
+import { playActs } from "./playActs";
 import { traceActFailure } from "./traceActFailure";
 
 test("a failure tells the two sides of the first bad knot even on the second pass", () => {
@@ -74,5 +78,27 @@ test("a failure tells the two sides of the first bad knot even on the second pas
       side, root: Array.from(sample.frames.subarray(0, 7), String),
       velocity: Array.from(sample.velocities.subarray(0, 6), String), points: [],
     });
+  }
+});
+
+test("the support report keeps both moving platform contacts and their rotations", () => {
+  const played = playActs(platformRide("cut"));
+  const [record] = JSON.parse(traceActFailure({
+    ...played,
+    report: { ...played.report, limits: [{
+      limit: { type: "limit", body: "carrier", part: "trunk", field: "support", limit: { unit: "m", value: 0 } },
+      answer: { worst: 0.25, part: null, interval: { start: 0, end: 0.5 },
+        outcome: { type: "nearest", remains: { unit: "m", value: -0.01 }, against: [] } },
+    }] },
+  }));
+  assert.ok(record.supports.length > 0);
+  for (const { points } of record.supports) {
+    assert.equal(points.length, 2);
+    for (const point of points) {
+      assert.equal(point.surface.type, "point");
+      assert.equal(point.on.type, "link");
+      const { x, y, z, w } = point.rotation;
+      assertNear(AutoMovieGeometryMath.hypot(+x, +y, +z, +w), 1, "world contact rotation");
+    }
   }
 });

@@ -7,14 +7,24 @@ import type {
 
 import { readHumanScope } from "./readHumanScope";
 
-/** Resolve a layer's reference at its lexical owner, preserving missing reads. */
+/**
+ * Resolve the garment before requesting the sections used by this layer.
+ * Read shared supports and passages only when the layer inherits them.
+ */
 export function readLayerGarment(
   context: IAutoMovieCompilerQueryContext,
   layer: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>,
   owners: readonly IAutoMovieCompilerOwner[],
 ): IAutoMovieCompilerQueryContext.IData<IAutoMovieGarmentDeclaration> | undefined {
-  const ref: typeof layer.garment = layer.garment;
-  if (ref.type === "garment") return ref;
+  const { garment: ref, holds, passages } = layer;
+  if (ref.type === "garment") {
+    if (holds === undefined && passages === undefined) return ref;
+    return {
+      ...ref,
+      ...(holds !== undefined && { holds }),
+      ...(passages !== undefined && { passages }),
+    };
+  }
   const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieGarmentDeclaration> | undefined =
     readHumanScope(
       [...owners, { type: "layer", id: layer.id }],
@@ -27,6 +37,7 @@ export function readLayerGarment(
     type: "garment",
     id: member.id,
     name: member.field("name")!.value,
+    groups: member.field("groups")?.value,
     pieces: member.field("pieces")!.value,
     seams: member.field("seams")!.value,
     density: member.field("density")!.value,
@@ -37,8 +48,8 @@ export function readLayerGarment(
     folds: member.field("folds")?.value,
     closures: member.field("closures")?.value,
     finishes: member.field("finishes")?.value,
-    passages: member.field("passages")?.value,
-    holds: member.field("holds")?.value,
+    passages: passages ?? member.field("passages")?.value,
+    holds: holds ?? member.field("holds")?.value,
     sites: member.field("sites")?.value,
     solids: member.field("solids")?.value,
     limits: member.field("limits")?.value,

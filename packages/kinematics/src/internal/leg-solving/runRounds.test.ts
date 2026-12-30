@@ -69,7 +69,7 @@ describe("The rounds of one step", (): void => {
 
   test("a repair that breaks something stronger is not taken, and what is open is told", (): void => {
     const { kept, from, ended } = run((round) => (round === 0 ? { score: TIPS, open: openOf(TIPS, "momentum") } : { score: COLLIDES, open: openOf(COLLIDES, "clearance") }));
-    assert.deepEqual([kept, from.length, ended], ["0", 2, [{ kind: "momentum", rounds: 1 }]]);
+    assert.deepEqual([kept, from.length, ended], ["0", 2, [{ kind: "momentum", rounds: 1, termination: "stalled" }]]);
   });
 
   test("the first of two equal movements is kept", (): void => {
@@ -80,12 +80,24 @@ describe("The rounds of one step", (): void => {
   test("they end by their count while they still get better", (): void => {
     const { kept, from, ended } = run((round) => scored([{ rank: 300, misses: [9 - round] }], "momentum", "clearance"));
     assert.deepEqual([kept, from.length], ["2", 3]);
-    assert.deepEqual(ended, [{ kind: "momentum", rounds: 2 }, { kind: "clearance", rounds: 2 }]);
+    assert.deepEqual(ended, [{ kind: "momentum", rounds: 2, termination: "exhausted" }, { kind: "clearance", rounds: 2, termination: "exhausted" }]);
   });
 
   test("a round that begins in another way takes no repair away", (): void => {
     const { kept, from, ended } = run((round) => ({ ...scored([{ rank: 300, misses: [9 - round] }], "momentum"), isRenewed: round === 0 }));
-    assert.deepEqual([kept, from, ended], ["3", [null, "0", "1", "2"], [{ kind: "momentum", rounds: 2 }]]);
+    assert.deepEqual([kept, from, ended], ["3", [null, "0", "1", "2"], [{ kind: "momentum", rounds: 2, termination: "exhausted" }]]);
+  });
+
+  test("a tied or failed final repair stalls even on the last available attempt", () => {
+    for (const failed of [false, true]) {
+      const result = run((index) => failed && index === 2
+        ? null
+        : scored([{ rank: 200, misses: [index === 0 ? 5 : 3] }], "clearance"));
+      assert.deepEqual(result, {
+        kept: "1", from: [null, "0", "1"], told: failed ? 1 : 0,
+        ended: [{ kind: "clearance", rounds: 2, termination: "stalled" }],
+      });
+    }
   });
 
   test("a later round without a movement is told and leaves the best one", (): void => {
@@ -130,7 +142,7 @@ describe("The rounds of one step", (): void => {
       return scored(score, "momentum");
     });
     assert.deepEqual(trial([10], [9.99]), {
-      kept: "0", from: [null, "0"], ended: [{ kind: "momentum", rounds: 1 }], told: 0,
+      kept: "0", from: [null, "0"], ended: [{ kind: "momentum", rounds: 1, termination: "stalled" }], told: 0,
     });
     assert.deepEqual(trial([2], [1]), { kept: "1", from: [null, "0"], ended: [], told: 0 });
     assert.deepEqual(trial([10.01], [10], [1]).from, [null, "0", "1"]);
@@ -147,7 +159,7 @@ describe("The rounds of one step", (): void => {
       ],
       open: openOf(tips, "momentum"),
     }));
-    assert.deepEqual(history, { kept: "1", from: [null, "0"], ended: [{ kind: "momentum", rounds: 1 }], told: 0 });
+    assert.deepEqual(history, { kept: "1", from: [null, "0"], ended: [{ kind: "momentum", rounds: 1, termination: "stalled" }], told: 0 });
   });
 
   test("a repair that gained nothing of what is open is the last one", (): void => {
@@ -157,7 +169,7 @@ describe("The rounds of one step", (): void => {
     });
     const same: readonly IRound[] = [play([3, 3], [2, 2]), play([3, 2], [2, 2])];
     const { kept, from, ended } = run((round) => same[round]!);
-    assert.deepEqual([kept, from, ended], ["1", [null, "0"], [{ kind: "momentum", rounds: 1 }]]);
+    assert.deepEqual([kept, from, ended], ["1", [null, "0"], [{ kind: "momentum", rounds: 1, termination: "stalled" }]]);
     const nearer: readonly IRound[] = [play([3, 3], [2, 2]), play([3, 3], [2, 1]), { score: [], open: [] }];
     assert.deepEqual(run((round) => nearer[round]!).from, [null, "0", "1"]);
   });

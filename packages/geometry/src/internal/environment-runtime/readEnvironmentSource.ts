@@ -33,21 +33,34 @@ export function readEnvironmentSource(
   const faults: ReturnType<typeof familyFinding<"reference" | "unsupported" | "duplicate">>[] = [];
   const names = new Set<string>();
   const choices: Readonly<Record<string, string>> = node.field("choices")?.value ?? {};
-  const entries = node.field("entries")!.value.filter((entry, i) => {
+  const entries: IEnvironmentInput["source"]["entries"][number][] = [];
+  const placed: readEnvironmentSource.IPlan["placed"][number][] = [];
+  for (const [i, entry] of node.field("entries")!.value.entries()) {
     const stands: boolean = holdsChoice(choices, entry.when, (
       { finding },
     ) => {
       faults.push(finding("environment.source", ["entries", i]));
     });
-    if (!stands) return false;
-    if (!names.has(entry.id)) {
-      names.add(entry.id);
-      return true;
+    if (!stands) continue;
+    if (names.has(entry.id)) {
+      faults.push(familyFinding("environment.source", "duplicate", ["entries", i, "id"], entry.id,
+        "An earlier entry has this id, so this one is left out.", "Rename one entry."));
+      continue;
     }
-    faults.push(familyFinding("environment.source", "duplicate", ["entries", i, "id"], entry.id,
-      "An earlier entry has this id, so this one is left out.", "Rename one entry."));
-    return false;
-  });
+    names.add(entry.id);
+    const kind = resolveEnvironmentKind(entry.content.type, kinds);
+    let selected = entry;
+    if (entry.type === "place" && kind?.select) {
+      const content = kind.select(entry.content, (path, id, reason, fix) => {
+        faults.push(familyFinding("environment.source", "duplicate", ["entries", i, "content", ...path],
+          id, reason, fix));
+      });
+      if (content !== entry.content) selected = { ...entry, content };
+    }
+    entries.push(selected);
+    const uses = kind?.models?.(selected.content);
+    if (uses?.length) placed.push({ id: entry.id, type: entry.type, still: kind?.still, uses });
+  }
   const sights = node.field("sights")?.value;
   const openings = node.field("openings")?.value;
   const links = node.field("links")?.value;
@@ -65,12 +78,6 @@ export function readEnvironmentSource(
     ...(links?.length ? { links } : {}),
   };
 
-  const placed: readEnvironmentSource.IPlan["placed"][number][] = entries.flatMap(({ id, type, content }) => {
-    const kind = resolveEnvironmentKind(content.type, kinds);
-    if (!kind) return [];
-    const uses = kind.models?.(content) ?? [];
-    return uses.length ? [{ id, type, still: kind.still, uses }] : [];
-  });
   const fills: IEnvironmentKind.IUse[] = [];
   for (const { id, fill } of openings ?? []) {
     if (fill.type !== "model") continue;

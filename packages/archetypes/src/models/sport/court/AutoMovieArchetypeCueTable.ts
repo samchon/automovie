@@ -9,7 +9,7 @@ import type {
 import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { declareCueTablePart } from "../../../internal/sport-parts/declareCueTablePart";
-import{ CUE_TABLE_BANDS } from "../../../internal/sport-implements/CUE_TABLE_BANDS";
+import { CUE_TABLE_BANDS } from "../../../internal/sport-implements/CUE_TABLE_BANDS";
 import { CUE_TABLE_REFERENCE } from "../../../internal/sport-implements/CUE_TABLE_REFERENCE";
 import { CUE_TABLE_UNITS } from "../../../internal/sport-implements/CUE_TABLE_UNITS";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
@@ -163,8 +163,9 @@ export namespace AutoMovieArchetypeCueTable {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
-    CUE_TABLE_BANDS;
+  export const BANDS: Readonly<Partial<Record<
+    Dimension, IAutoMovieModelBand<IAutoMovieModelDeclaration.IExpression<never>>
+  >>> = CUE_TABLE_BANDS;
 
   /** A 9 ft pool table as one part, metres and kilograms. */
   export interface IPartParams

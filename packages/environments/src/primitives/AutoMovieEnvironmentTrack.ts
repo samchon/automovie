@@ -14,7 +14,7 @@ import { declareRideSection } from "../internal/primitives/declareRideSection";
 import { declareTrackedRideSpace } from "../internal/primitives/declareTrackedRideSpace";
 
 export namespace AutoMovieEnvironmentTrack {
-  /** A pair of rails swept along the supplied way. */
+  /** A rail pair named `track`. The compiler sweeps it along the supplied way. */
   export function section(input: IRail): IAutoMovieEnvironmentCarrierSection.IPaired {
     return declareRideSection(input);
   }

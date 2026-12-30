@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
+import { MEASURE as M } from "../authored-measures/MEASURE";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
@@ -17,12 +19,12 @@ import type { IQuadrupedFragment } from "./IQuadrupedFragment";
  * `headRadius` of the animal's draw.
  */
 export function declareDeerAntlers(
-  antlers: Readonly<AutoMovieArchetypeDeer.IAntlerForm>,
+  antlers: IAutoMovieModelDeclaration.IBind<Omit<AutoMovieArchetypeDeer.IAntlerForm, "tines">, string> & { readonly tines: number },
   color: string,
 ): IQuadrupedFragment<never> {
   const { curve, tipWidth, baseLong, baseShort, rootLean, tines, tineLength, tineRadius, tineLean } = antlers;
   const headRadius = quantity("headRadius");
-  const radius: number = (baseLong + baseShort) / 4;
+  const radius = M.times(0.25, M.plus(baseLong, baseShort));
   const beams = [
     ["leftAntler", 1],
     ["rightAntler", -1],
@@ -32,74 +34,67 @@ export function declareDeerAntlers(
     align: { y: "min" },
     axes: "model",
   };
-  const parts: Part[] = beams.flatMap(
-    ([id, side]): Part[] => {
+  const parts: Part[] = beams.map(
+    ([id, side]): Part => {
       const root: Anchor = {
         ...poll,
-        turn: { z: -rootLean * side },
+        turn: { z: M.times(-side, rootLean) },
         reach: { y: difference(headRadius, radius) },
       };
-      return [
-        {
-          id,
-          color,
-          shape: {
-            type: "strut",
-            radius,
-            from: root,
-            to: {
-              part: "head",
-              cast: {
-                from: { ...poll, offset: { x: (side * tipWidth) / 2 } },
-                toward: { x: 0, y: 1, z: 0 },
-                stop: { distance: curve, from: root },
-              },
+      return {
+        id,
+        color,
+        shape: {
+          type: "strut",
+          radius,
+          from: root,
+          to: {
+            part: "head",
+            cast: {
+              from: { ...poll, offset: { x: M.times(side, M.times(0.5, tipWidth)) } },
+              toward: { x: 0, y: 1, z: 0 },
+              stop: { distance: curve, from: root },
             },
           },
         },
-        ...Array.from(
-          { length: tines },
-          (_: unknown, i: number): Part => {
-            const from: IAutoMovieModelAnchor = {
-              part: id,
-              // The tines divide the beam evenly.
-              align: { y: { share: (i + 1) / (tines + 1) } },
-            };
-            return {
-              id: `${id}Tine${i + 1}`,
-              color,
-              shape: {
-                type: "strut",
-                radius: radius * tineRadius,
-                from,
-                to: {
-                  ...from,
-                  axes: "model",
-                  turn: { x: tineLean },
-                  reach: { y: curve * tineLength },
-                },
-              },
-            };
-          },
-        ),
-      ];
+      };
     },
   );
+  const branches = beams.map(([id]): Part => {
+    const from: Anchor = {
+      part: id,
+      align: { y: { share: M.over({ dimension: "{tine}" }, M.plus(quantity("tines"), 1)) } },
+    };
+    return {
+      id: id + "Tine{tine}",
+      color,
+      roughness: 0.8,
+      shape: {
+        type: "strut",
+        radius: M.times(radius, tineRadius),
+        from,
+        to: {
+          ...from,
+          axes: "model",
+          turn: { x: tineLean },
+          reach: { y: M.times(curve, tineLength) },
+        },
+      },
+    };
+  });
   return {
     parts,
-    fits: [
-      { parts: ["head", "leftAntler", "rightAntler"], depth: 2 * radius },
-      ...(tines > 0
-        ? beams.map(([id]) => ({
-            parts: [
-              id,
-              ...Array.from({ length: tines }, (_, i) => `${id}Tine${i + 1}`),
-            ],
-            depth: radius,
-          }))
-        : []),
-    ],
-    carried: { head: parts.map(({ id }): string => id) },
+    fits: [{ parts: ["head", "leftAntler", "rightAntler"], depth: M.times(2, radius) }],
+    carried: { head: parts.map(({ id }) => id) },
+    groups: [{
+      index: "tine", first: 1,
+      count: { name: "tines", value: tines, least: 0, most: MOST_COPIES, reason: "Whole branches on each antler." },
+      each: {
+        parts: branches,
+        fits: beams.map(([id]) => ({ parts: [id, id + "Tine{tine}"], depth: radius })),
+        carries: { head: branches.map(({ id }) => id) },
+      },
+    }],
   };
 }
 type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>;

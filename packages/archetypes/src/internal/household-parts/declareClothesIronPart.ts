@@ -1,4 +1,4 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeIroningSet } from "../../models/props/household/AutoMovieArchetypeIroningSet";
 import { difference } from "../authored-measures/difference";
@@ -68,19 +68,19 @@ export function declareClothesIronPart(
   const palmFront: Measure = difference<string>(buttonAt, button);
 
   /** The edge of the sole from its left heel round the nose, in shares of half its width and its length. */
-  const edge: readonly AutoMovieArchetypeIroningSet.IIronPoint[] = [
+  const edge = [
     ...form.plan,
     { across: 0, along: 1 },
-    ...form.plan.map(({ across, along }) => ({ across: -across, along })).reverse(),
+    ...form.plan.map(({ across, along }) => ({ across: scaled<never>(-1, across), along })).reverse(),
   ];
-  const across = (share: number): Measure => scaled<string>(0.5 * share, width);
+  const across = (share: IAutoMovieModelDeclaration.IExpression<never>): Measure => scaled<string>(scaled<never>(0.5, share), width);
   // The sole lies on its back, so the front is at the lower end of its own plane.
   const back = (share: number): Measure => difference<string>(half, scaled<string>(share, length));
   const level = (y: Measure, { wide, long }: AutoMovieArchetypeIroningSet.IIronLevel) =>
     edge.map((point) => ({
-      x: across(point.across * wide),
+      x: across(scaled<never>(point.across, wide)),
       y,
-      z: scaled<string>(point.along * long - form.back, length),
+      z: scaled<string>(difference<never>(scaled<never>(point.along, long), form.back), length),
     }));
   const plastic = { matter: "plastic", color: colors.shell } as const;
 
@@ -172,8 +172,8 @@ export function declareClothesIronPart(
             on: "dial",
             at: [
               0,
-              sum<string>(shoulder, scaled<string>(form.dial + 0.5 * form.mark.high, dial)),
-              sum<string>(dialAt, scaled<string>(0.5 * form.mark.long, dial)),
+              sum<string>(shoulder, scaled<string>(sum<never>(form.dial, scaled<never>(0.5, form.mark.high)), dial)),
+              sum<string>(dialAt, scaled<string>(scaled<never>(0.5, form.mark.long), dial)),
             ],
           },
         ),

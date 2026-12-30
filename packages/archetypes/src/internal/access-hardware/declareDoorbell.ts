@@ -42,10 +42,10 @@ export function declareDoorbell(
       ),
       roundPart(
         "collar",
-        scaled(0.5 * build.collarOuter, buttonDiameter),
+        scaled(build.collarOuter, scaled(0.5, buttonDiameter)),
         scaled(build.collarHeight, buttonDepth),
         colors.collar,
-        scaled(0.5 * build.collarInner, buttonDiameter),
+        scaled(build.collarInner, scaled(0.5, buttonDiameter)),
       ),
       roundPart(
         "buttonCap",

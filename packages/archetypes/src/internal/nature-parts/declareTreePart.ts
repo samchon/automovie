@@ -1,9 +1,10 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { builtCount } from "../authored-measures/builtCount";
-import { bandMiddle } from "../authored-measures/bandMiddle";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
+import { standingBodyGroup } from "../part-templates/standingBodyGroup";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
+import { bandMiddle } from "../authored-measures/bandMiddle";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { turnedForm } from "../detail-forms/turnedForm";
@@ -15,7 +16,6 @@ import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { droopingAxis } from "../part-templates/droopingAxis";
 import { leaningFrame } from "../part-templates/leaningFrame";
 import { roundRod } from "../part-templates/roundRod";
-import { turnedFrame } from "../part-templates/turnedFrame";
 import { TREE_BANDS } from "../vegetation-geometry/TREE_BANDS";
 import { TREE_BREAST_HEIGHT } from "../vegetation-geometry/TREE_BREAST_HEIGHT";
 import { TREE_FORMS } from "../vegetation-geometry/TREE_FORMS";
@@ -70,52 +70,69 @@ export function declareTreePart(
   const spreadRatio = input.form?.wood?.width ?? form.wood.width ?? 1;
   const reach = scaled(spreadRatio, crown);
   const leaf = { ...form.leaf, ...input.form?.leaf };
-  const canopy: Record<string, IStandingBodies.Solid> = {};
   const drawn = { type: "drawing" } as const;
   const bark = { material: wood, color: colors.bark, weight: drawn };
   // Four flared roots and three tiers of tapering limbs share the bole's axis.
-  for (let k = 0; k < 4; ++k) {
-    const bearing = 45 + 90 * k;
-    canopy[`root${k}`] = {
-      ...bark,
-      shape: roundRod(scaled(spread, radius), scaled(0.28, radius), scaled(0.06, radius)),
-      at: bearingPoint(bearing, scaled(0.6, radius), scaled(0.28, radius)),
-      turn: leaningFrame(bearing, 90),
-    };
-  }
-  canopy.leader = { ...bark, shape: roundRod(scaled(2, crown), radius, scaled(0.08, radius)), at: [0, base, 0] };
-  for (let k = 0; k < 12; ++k) {
-    // Four lateral boughs carry the widest tier. Upper tiers spiral toward
-    // the leader. Their terminal foliage remains inside the crown envelope.
-    const lateral = k < 4;
-    const bearing = lateral ? 90 * k : k * divergence;
-    const level = sum(base, scaled(lateral ? 1 : 0.3 + 0.09 * k, crown));
+  type Tier = NonNullable<IStandingBodies.IBody["solidGroups"]>[number];
+  const rootBearing = sum<string>(45, scaled<string>(90, { dimension: "{root}" }));
+  const roots: Tier = {
+    index: "root",
+    count: { name: "roots", value: 4, least: 1, reason: "The bole flares in four directions." },
+    solids: {
+      "root{root}": {
+        ...bark,
+        shape: roundRod(scaled(spread, radius), scaled(0.28, radius), scaled(0.06, radius)),
+        at: bearingPoint(rootBearing, scaled(0.6, radius), scaled(0.28, radius)),
+        turn: leaningFrame(rootBearing, 90),
+      },
+    },
+  };
+  const tier = (lateral: boolean): Tier => {
+    const k = { dimension: "{limb}" } as const;
+    const bearing = scaled<string>(k, lateral ? 90 : divergence);
+    const level = sum<string>(base, scaled<string>(lateral ? 1 : sum<string>(0.3, scaled<string>(0.09, k)), crown));
     const span = lateral
       ? scaled(0.62, crown)
-      : scaled((kind === "douglasFir" ? 1 - k / 18 : 0.7) * 0.75, reach);
-    const angle = lateral ? 90 : 90 - leaf.pitch;
-    canopy[`limb${k}`] = {
+      : scaled<string>(
+          scaled<string>(0.75, kind === "douglasFir" ? difference<string>(1, quotient<string>(k, 18)) : 0.7),
+          reach,
+        );
+    const angle = lateral ? 90 : difference(90, leaf.pitch);
+    const at: IStandingBodies.Point = [0, level, 0];
+    const turn = leaningFrame(bearing, angle);
+    const limb: IStandingBodies.Solid = {
       ...bark,
-      at: [0, level, 0],
+      at,
       shape: roundRod(span, scaled(0.22, radius), scaled(0.04, radius)),
-      turn: leaningFrame(bearing, angle),
+      turn,
     };
-    canopy[`leaves${k}`] = {
+    const leaves: IStandingBodies.Solid = {
       material: "plant", color: colors.leaf, weight: drawn,
-      at: bearingPoint(bearing, scaled(Math.sin(angle * Math.PI / 180), span),
-        sum(level, scaled(Math.cos(angle * Math.PI / 180), span))),
+      at,
+      turn,
+      origin: [0, scaled(-1, span), 0],
       shape: {
         type: "ellipsoid",
         radii: {
-          x: lateral ? scaled(0.38, crown) : scaled(0.21 + 0.05 * leaf.width, crown),
-          y: lateral ? scaled(0.48, crown) : scaled(0.24 + 0.04 * leaf.length, crown),
-          z: lateral ? scaled(0.38, crown) : scaled(0.2, crown),
+          x: lateral ? scaled(0.38, crown) : sum(scaled(0.21, crown), scaled(leaf.width, scaled(0.05, crown))),
+          y: lateral ? scaled(0.38, crown) : sum(scaled(0.24, crown), scaled(leaf.length, scaled(0.04, crown))),
+          z: lateral ? scaled(0.48, crown) : scaled(0.2, crown),
         },
         latitudes: 8, longitudes: 16,
       },
-      ...(lateral ? {} : { turn: leaningFrame(bearing, angle) }),
     };
-  }
+    return {
+      index: "limb",
+      first: lateral ? 0 : 4,
+      count: {
+        name: lateral ? "lateral" : "upper",
+        value: lateral ? 4 : 8,
+        least: 1,
+        reason: "Four boughs carry each tier of the crown.",
+      },
+      solids: { "limb{limb}": limb, "leaves{limb}": leaves },
+    };
+  };
 
   const { b0, b1, stemWood, stemBark } = TREE_JENKINS[kind];
   // The equations read the number of centimetres, not a length.
@@ -140,7 +157,6 @@ export function declareTreePart(
   };
 
   const stated: number = input.branches ?? 0;
-  const count: number = builtCount(stated, 0);
   const branchHeight = input.branchHeight ?? 2.2;
   const branchGap = input.branchGap ?? 0.6;
   const branchLength = input.branchLength ?? 2.4;
@@ -148,10 +164,14 @@ export function declareTreePart(
   const seatOut = input.seatOut ?? 0.5;
   const bend = input.branchBend ?? 18;
   const branchRadius = scaled(0.5, branchDiameter);
-  const green = scaled(1000 * GRAVITY[kind], wet);
+  const strength = input.rupture === undefined
+    ? {}
+    : { bears: { rupture: input.rupture, root: [0, 0, 0] as const } };
+  const green = scaled(1000, scaled(GRAVITY[kind], wet));
 
   const bodies: Record<string, IStandingBodies.IBody> = {
     trunk: {
+      solidGroups: [roots, tier(true), tier(false)],
       solids: {
         trunk: {
           shape: roundRod(base, radius),
@@ -160,7 +180,11 @@ export function declareTreePart(
           weight: { type: "measured", kg: trunkMass },
           drawing: input.drawing ?? TRUNK_DRESS,
         },
-        ...canopy,
+        leader: {
+          ...bark,
+          shape: roundRod(scaled(2, crown), radius, scaled(0.08, radius)),
+          at: [0, base, 0],
+        },
         crown: {
           opacity: 0,
           shape: { type: "sphere", radius: crown },
@@ -177,81 +201,83 @@ export function declareTreePart(
           turn: PART_FRAMES.Y_TO_POS_Z,
           surface: { type: "point" },
         },
-        bole: {
-          at: [0, scaled(0.5, base), 0],
-          turn: SITE_FRAMES.OUT_POS_Z_ALONG_POS_Y,
-          surface: { type: "span", length: base, radius },
-        },
       },
     },
   };
-  const joints: Record<string, IStandingBodies.IJoint> = {};
-  for (let k: number = 0; k < count; ++k) {
-    const bearing: number = divergence * k;
-    const level = sum(branchHeight, scaled(k, branchGap));
-    const root: IStandingBodies.Point = bearingPoint(bearing, radius, level);
-    bodies[`branch${k}`] = {
-      solids: {
-        branch: {
-          shape: roundRod(branchLength, branchRadius),
-          at: root,
-          turn: leaningFrame(bearing, 90),
-          material: wood,
-          color: colors.bark,
-          weight: { type: "density", kgPerM3: green },
-        },
-      },
-      ports: {
-        [`branch${k}Tip`]: {
-          at: bearingPoint(bearing, sum(radius, branchLength), level),
-        },
-      },
-      sites: {
-        [`branch${k}`]: {
-          at: bearingPoint(
-            bearing,
-            sum(radius, scaled(0.5, branchLength)),
-            level,
-          ),
-          turn: turnedFrame("y", bearing - 90),
-          surface: {
-            type: "span",
-            length: branchLength,
-            radius: branchRadius,
+  const tree = declareStandingBodies({ base: "trunk", bodies }, "growth");
+  const k = { dimension: "{branch}" } as const;
+  const bearing = scaled<string>(k, divergence);
+  const level = sum<string>(branchHeight, scaled<string>(k, branchGap));
+  const root = bearingPoint(bearing, radius, level);
+  const branch: IStandingBodies.IBody = {
+    solids: {
+      branch: {
+        shape: roundRod(branchLength, branchRadius),
+        at: root,
+        turn: leaningFrame(bearing, 90),
+        material: wood,
+        color: colors.bark,
+        weight: { type: "density", kgPerM3: green },
+        // Local +Y runs along the branch and -Z points upward.
+        sites: {
+          [`branch{branch}`]: {
+            ...strength,
+            at: [0, scaled(0.5, branchLength), 0],
+            turn: SITE_FRAMES.OUT_NEG_Z_ALONG_POS_Y,
+            surface: { type: "span", length: branchLength, radius: branchRadius },
           },
-        },
-        [`seat${k}`]: {
-          at: bearingPoint(
-            bearing,
-            sum(radius, seatOut),
-            sum(level, branchRadius),
-          ),
-          turn: turnedFrame("y", bearing),
-          surface: {
-            type: "rectangle",
-            width: branchDiameter,
-            depth: seatOut,
-            frame: {
-              position: { x: 0, y: 0, z: scaled(-0.5, seatOut) },
-              rotation: { x: 0, y: 0, z: 0, w: 1 },
+          [`seat{branch}`]: {
+            ...strength,
+            at: [0, seatOut, scaled(-1, branchRadius)],
+            turn: PART_FRAMES.Y_TO_NEG_Z,
+            surface: {
+              type: "rectangle",
+              width: branchDiameter,
+              depth: seatOut,
+              frame: {
+                position: { x: 0, y: 0, z: scaled(-0.5, seatOut) },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
             },
           },
         },
       },
-    };
-    joints[`branch${k}Bend`] = {
-      type: "hinge",
-      parent: "trunk",
-      child: `branch${k}`,
-      at: root,
-      turn: droopingAxis(bearing),
-      range: [scaled(-1, bend), bend],
-    };
-  }
-  return declareStandingBodies({
-    counts: {
-      branches: { count: stated, least: 0, reason: "A tree can have a bare trunk." },
     },
-    base: "trunk", bodies, joints,
-  }, "growth");
+    ports: {
+      [`branch{branch}Tip`]: {
+        at: bearingPoint(bearing, sum(radius, branchLength), level),
+      },
+    },
+  };
+  return {
+    ...tree,
+    groups: [...(tree.groups ?? []), {
+      count: { name: "branches", value: stated, least: 0, most: MOST_COPIES, reason: "A tree can have a bare trunk." },
+      index: "branch",
+      atFirst: standingBodyGroup({
+        base: "trunk",
+        bodies: {
+          trunk: {
+            sites: {
+              bole: {
+                at: [0, scaled(0.5, base), 0],
+                turn: SITE_FRAMES.OUT_POS_Z_ALONG_POS_Y,
+                surface: { type: "span", length: base, radius },
+              },
+            },
+          },
+        },
+      }),
+      each: standingBodyGroup({
+        base: "trunk",
+        bodies: { trunk: {}, "branch{branch}": branch },
+        joints: {
+          "branch{branch}Bend": {
+            type: "hinge", parent: "trunk", child: "branch{branch}",
+            at: root, turn: droopingAxis(bearing), range: [scaled(-1, bend), bend],
+          },
+        },
+      }, "growth"),
+    }],
+  };
 }

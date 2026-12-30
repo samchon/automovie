@@ -43,14 +43,14 @@ export function declareBoxerBriefs(
   const { thighs }: Underwear.IMeasures = measures;
   const sideTape: number | undefined = params.fit === "close" && cut.height !== "thigh" ? measures.waistToSeatSide : undefined;
   const shaped: boolean = sideTape !== undefined;
-  const separate: boolean = thighs?.left !== thighs?.right;
+  const separate: boolean = thighs !== undefined;
   const flanks: readonly Side[] = separate ? SIDES : ["left"];
   function turn(side: Side): string {
     return separate ? `${side}.turn` : "side.turn";
   }
   return {
     figures: figures(measures, cut, block, sideTape),
-    pieces: SIDES.flatMap((side: Side): Piece[] => pieces(params, cut, block, side, turn(side), shaped)),
+    pieces: SIDES.flatMap((side: Side): Piece[] => pieces(params, block, side, turn(side), shaped)),
     // The block adjusts the front to the inset. A measured fork fixes both
     // centre lengths, so turn the inset hem instead, preserving its width.
     unknowns: [
@@ -108,12 +108,12 @@ export function declareBoxerBriefs(
         ];
       }),
     ],
-    // The waistband sits one rise above the hips. Held at the anatomical waist,
-    // it would pull the gusset up through the wearer.
+    // Hold the rim at its drafted height. Raising only the hold on a low cut
+    // would pull the gusset up through the wearer.
     holds: [
       {
         opening: "waist",
-        level: of({ "measures.waistToUpperLeg": cut.rise, hipLevel: 1 + cut.rise }),
+        level: of({ "waistRise": 1, hipLevel: 1 }),
       },
     ],
     limits: [
@@ -123,23 +123,34 @@ export function declareBoxerBriefs(
         reason: "the front and the inset share the seam and the height",
       }),
       ...garmentLimits("block.boxerBriefs.hips", block.hips, ["front", "back"], { above: 0, reason: "a piece has a width" }),
-      { path: "block.boxerBriefs.hips", value: block.hips.front + block.hips.back, below: 1, reason: "both sides take the rest of the hips" },
+      { path: "block.boxerBriefs.hips", value: of({ hipShares: 1 }), below: 1, reason: "both sides take the rest of the hips" },
       ...garmentLimits("block.boxerBriefs.leg", block.leg, ["inset", "back"], { above: 0, reason: "a piece has a width" }),
-      { path: "block.boxerBriefs.leg", value: block.leg.inset + block.leg.back, below: 1, reason: "the side takes the rest of the leg" },
+      { path: "block.boxerBriefs.leg", value: of({ legShares: 1 }), below: 1, reason: "the side takes the rest of the leg" },
       ...garmentLimits("cut.boxerBriefs", cut, ["hips", "leg", "gusset"], {
         above: 0,
         reason: "a piece has a width",
       }),
-      ...garmentLimits("cut.boxerBriefs", cut, ["rise", "flare"], {
+      ...garmentLimits("cut.boxerBriefs", cut, ["flare"], {
         minimum: 0,
-        reason: "the waistband lies on or above the hips, and the front does not narrow",
+        reason: "the front does not narrow",
       }),
+      ...(cut.rise === "waist" ? [] : [{
+        path: "cut.boxerBriefs.rise",
+        value: cut.rise,
+        minimum: 0,
+        reason: "the waistband lies on or above the hips",
+      }]),
       ...garmentLimits(
         "measures",
         measures,
         ["hips", "seat", "upperLeg", "waistToHips"],
         { above: 0, reason: "a measure is positive" },
       ),
+      ...(shaped && cut.rise === "waist"
+        ? garmentLimits("measures", measures, ["waist"], {
+            above: 0, reason: "the measured waistband has a positive circumference",
+          })
+        : []),
       ...(measures.thighs ? SIDES.map((side: Side): IAutoMovieGarmentLimit => ({
         path: `measures.thighs.${side}`,
         value: of({ [`${side}.legSide`]: 1 }),
@@ -159,6 +170,12 @@ export function declareBoxerBriefs(
         above: measures.waistToHips,
         reason: "the side tape must reach the seat below the high hip",
       }]),
+      ...(!shaped || cut.crossSeam === undefined ? [] : [{
+        path: "cut.boxerBriefs.crossSeam",
+        value: cut.crossSeam,
+        above: 0,
+        reason: "the centre seam takes a positive share of each measured rise",
+      }]),
       ...(shaped ? [
         {
           path: "measures.crossSeamFront",
@@ -174,6 +191,11 @@ export function declareBoxerBriefs(
         },
       ] : []),
       ...(cut.height !== "thigh" ? [{
+        path: "cut.boxerBriefs.height",
+        value: cut.height,
+        above: 0,
+        reason: "the leg takes a positive share of the cross seam below the hips",
+      }, {
         path: "measures.crossSeam",
         value: of({ height: 1 }),
         above: 0,
@@ -215,8 +237,14 @@ function figures(
   sideTape: number | undefined,
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
   const { leg, inset, tusk } = block;
+  type Formula = IAutoMovieGarmentDeclaration.Formula;
+  const sum = (...values: Formula[]): Formula => ({ type: "sum", values });
+  const product = (...values: Formula[]): Formula => ({ type: "product", values });
+  const drop = sideTape === undefined ? "height" : "hipDepth";
   const { thighs }: Underwear.IMeasures = measures;
   return [
+    { id: "hipShares", value: { type: "sum", values: [block.hips.front, block.hips.back] } },
+    { id: "legShares", value: { type: "sum", values: [leg.inset, leg.back] } },
     { id: "measures.hips", value: sectionGirth(measures.hips) },
     { id: "measures.seat", value: sectionGirth(measures.seat) },
     { id: "measures.upperLeg", value: measures.upperLeg },
@@ -233,7 +261,7 @@ function figures(
             values: [
               // Divide the waist-to-waist tape between the two rises.
               // A vertical thigh level omits the turn under the seat.
-              { type: "sum", values: [measures.crossSeam / 2, "hipLevel"] },
+              { type: "sum", values: [{ type: "product", values: [measures.crossSeam, 0.5] }, "hipLevel"] },
               cut.height,
             ],
           }
@@ -248,22 +276,51 @@ function figures(
       id: "gusset",
       value: { type: "product", values: ["measures.hips", cut.gusset] },
     },
-    // The tube goes round the hips and the seat below them, so the greater of both,
-    // the least of their negatives, sets its width.
+    { id: "gusset.front", value: product("gusset", block.curve.front) },
+    ...(sideTape !== undefined && cut.rise === "waist"
+      ? [{ id: "measures.waist", value: sectionGirth(measures.waist) }]
+      : []),
+    // The held rim also has to span the waist on a high, shaped cut.
     {
-      id: "slimmest",
+      id: "outerGirth",
       value: {
-        type: "least",
+        type: "most",
         values: [
-          { type: "product", values: [-1, "measures.hips"] },
-          { type: "product", values: [-1, "measures.seat"] },
+          "measures.hips", "measures.seat",
+          ...(sideTape !== undefined && cut.rise === "waist" ? ["measures.waist"] : []),
         ],
       },
     },
-    // The girths the pieces share out.
-    { id: "girth", value: { type: "product", values: [-1, "slimmest", cut.hips] } },
-    ...(sideTape === undefined || cut.height === "thigh" ? [] : sideFigures(measures, cut.height, cut.hips, sideTape, cut.rise, block.lift)),
+    { id: "girth", value: product("outerGirth", cut.hips) },
+    { id: "hipDepth", value: sum("measures.waistToUpperLeg", "hipLevel") },
+    {
+      id: "waistRise",
+      value: cut.rise === "waist" ? measures.waistToHips : product(cut.rise, "hipDepth"),
+    },
+    { id: "standCuff", value: GARMENT_STAND.cuff },
+    ...(sideTape === undefined || cut.height === "thigh" ? [] : sideFigures(
+      measures, cut.height, cut.crossSeam ?? cut.height, cut.hips, sideTape, block.lift, cut.rise === "waist",
+    )),
+    { id: "girth.front", value: product("girth", block.hips.front, 0.5) },
+    { id: "girth.back", value: product("girth", block.hips.back, 0.5) },
+    { id: "girth.flank", value: product("girth", sum(1, product(-1, "hipShares")), 0.5) },
+    { id: "gusset.half", value: product("gusset", cut.hips, 0.5) },
+    { id: "gusset.tusk", value: product("gusset", tusk) },
+    {
+      id: "waist.top",
+      value: sideTape === undefined && cut.rise !== "waist"
+        ? product(drop, cut.rise)
+        : "waistRise",
+    },
+    ...(["centre", "side", "front"] as const).map((key) => ({
+      id: `waist.${key}`, value: sum("waist.top", product(drop, block.lift[key])),
+    })),
+    { id: "waist.length", value: sum("height", "waist.top") },
+    { id: "inset.rest", value: product("waist.length", sum(1, product(-1, inset))) },
+    { id: "inset.split", value: sum("waist.top", product(-1, "inset.rest")) },
+    { id: "inset.flare", value: product("inset.rest", cut.flare) },
     { id: "thigh", value: { type: "product", values: ["measures.upperLeg", cut.leg] } },
+    { id: "legInset", value: product("thigh", leg.inset) },
     { id: "legBack", value: { type: "product", values: ["thigh", leg.back] } },
     ...(thighs
       ? SIDES.map((side: Side): IAutoMovieGarmentDeclaration.IFigure => ({
@@ -277,16 +334,16 @@ function figures(
             ],
           },
         }))
-      : [{ id: "legSide", value: { type: "product" as const, values: ["thigh", 1 - leg.inset - leg.back] } }]),
+      : [{ id: "legSide", value: product("thigh", sum(1, product(-1, "legShares"))) }]),
     {
       id: "tipMost",
-      value: { type: "product", values: ["gusset", 1 + cut.hips / 2] },
+      value: sum("gusset", "gusset.half"),
     },
     { id: "tipShort", value: { type: "product", values: [-1, "gusset", tusk] } },
-    { id: "tuskLeast", value: { type: "product", values: [-1, "height"] } },
-    { id: "tuskMost", value: { type: "product", values: sideTape === undefined
-      ? ["height", (1 + cut.rise) * inset]
-      : ["centreLength", inset] } },
+    ...(sideTape === undefined ? [
+      { id: "tuskLeast", value: product(-1, "height") },
+      { id: "tuskMost", value: product("waist.length", inset) },
+    ] : []),
   ];
 }
 
@@ -294,38 +351,35 @@ function figures(
 function sideFigures(
   measures: Underwear.IMeasures,
   reduction: number,
+  crossSeam: number,
   hips: number,
   sideTape: number,
-  rise: number,
   lift: Underwear.IBoxerBriefsBlock["lift"],
+  atWaist: boolean,
 ): IAutoMovieGarmentDeclaration.IFigure[] {
   // A dart ending at the seat must still take the stated intake at the
   // high hip. Extend its two legs up to the middle of the lifted waistband.
-  const drop: number = reduction * (sideTape - measures.waistToHips);
-  const thighDrop: number = measures.waistToUpperLeg - measures.waistToHips;
-  const raised: number = (rise + (lift.side + lift.front) / 2) * thighDrop;
-  const waistDrop: number = measures.waistToHips - rise * thighDrop;
+  type Formula = IAutoMovieGarmentDeclaration.Formula;
+  const sum = (...values: Formula[]): Formula => ({ type: "sum", values });
+  const product = (...values: Formula[]): Formula => ({ type: "product", values });
   return [
-    // Reduce only the measured tape below the held waist. Measure the
-    // centre seams from their own chart heights, including the back lift.
-    {
-      id: "frontDepth",
-      value: (measures.crossSeamFront - waistDrop) * reduction - rise * thighDrop,
-    },
-    {
-      id: "backDepth",
-      value: (measures.crossSeam - measures.crossSeamFront - waistDrop) * reduction -
-        (rise + lift.centre) * thighDrop,
-    },
-    // The opening rises by a share of the vertical drop. Only the centre
-    // seam below the hip turns under the wearer.
-    { id: "hipDepth", value: { type: "sum", values: ["measures.waistToUpperLeg", "hipLevel"] } },
-    { id: "centreLength", value: { type: "sum", values: [
-      "height", { type: "product", values: ["hipDepth", rise] },
-    ] } },
+    { id: "rise", value: "waistRise" },
+    { id: "backRise", value: sum("rise", product(lift.centre, "hipDepth")) },
+    { id: "waistDrop", value: sum(measures.waistToHips, product(-1, "rise")) },
+    { id: "frontTape", value: measures.crossSeamFront },
+    { id: "backTape", value: sum(measures.crossSeam, product(-1, "frontTape")) },
+    // Reduce each tape below the hold before measuring down from the hip.
+    ...(["front", "back"] as const).map((face): IAutoMovieGarmentDeclaration.IFigure => ({
+      id: `${face}Depth`,
+      value: sum(
+        product(sum(`${face}Tape`, product(-1, "waistDrop")), crossSeam),
+        product(-1, face === "front" ? "rise" : "backRise"),
+      ),
+    })),
+    { id: "centreLength", value: sum("height", "rise") },
     // A quarter of the larger section projected on the diagonal bounds
     // the initial planes. Leave room for a fold between adjacent panels.
-    { id: "standDepth", value: { type: "product", values: ["slimmest", -0.25 * Math.SQRT1_2] } },
+    { id: "standDepth", value: { type: "product", values: ["outerGirth", 0.25, Math.SQRT1_2] } },
     {
       id: "hipIntake",
       value: { type: "sum", values: [
@@ -333,8 +387,19 @@ function sideFigures(
         { type: "product", values: ["measures.hips", -0.5, hips] },
       ] },
     },
-    { id: "seatDrop", value: drop },
-    { id: "rimIntake", value: { type: "product", values: ["hipIntake", (drop + raised) / drop] } },
+    { id: "seatDrop", value: product(reduction, sum(sideTape, "hipLevel")) },
+    {
+      id: "flankRise",
+      value: sum("rise", product(0.5, sum(lift.side, lift.front), "hipDepth")),
+    },
+    { id: "dartDepth", value: sum("seatDrop", "flankRise") },
+    {
+      id: "rimIntake",
+      // A full rise has a measured end. Only a low rim extrapolates from the hip.
+      value: atWaist
+        ? product(0.5, sum("girth", product(-1, hips, "measures.waist")))
+        : product("hipIntake", { type: "quotient", numerator: "dartDepth", denominator: "seatDrop" }),
+    },
     // The hem extends one gusset width below the crotch at the back.
     { id: "outside", value: { type: "sum", values: [
       "seatDrop", "gusset",
@@ -347,45 +412,31 @@ function sideFigures(
 /** The four pieces of one side, drawn as the right leg wears them. */
 function pieces(
   params: Underwear.IBlockDraft,
-  cut: Underwear.IBoxerBriefsCut,
   block: Underwear.IBoxerBriefsBlock,
   side: Side,
   turn: string,
   shaped: boolean,
 ): Piece[] {
   const { segments, allowance } = params;
-  const { lift, curve, hips, leg, inset, tusk } = block;
-  const { rise } = cut;
+  const { curve, leg } = block;
   const out: 1 | -1 = side === "left" ? 1 : -1;
   const isLeft: boolean = side === "left";
-  // Shares of the figures. Half of a piece that lies across the centre line.
-  const front: number = hips.front / 2;
-  const back: number = hips.back / 2;
-  // Each side takes half of what the front and the back leave of the hips.
-  const flank: number = (1 - (hips.front + hips.back)) / 2;
-  // The split stands below the top by the inset's rest of the
-  // whole height, and the front flares over that rest.
-  const drop = shaped ? "hipDepth" : "height";
-  const length = shaped ? "centreLength" : "height";
-  const split: Coordinate = shaped
-    ? of({ hipDepth: rise, centreLength: inset - 1 })
-    : of({ height: rise - (1 + rise) * (1 - inset) });
-  const flare: number = (shaped ? 1 : 1 + rise) * (1 - inset) * cut.flare;
+  const split: Coordinate = of({ "inset.split": 1 });
   // The inset fitting subtracts gusset * tusk. Reduce the back width
   // with the hips, but keep that same length on the front.
-  const halfGusset: Coordinate = of({ gusset: cut.hips / 2 });
+  const halfGusset: Coordinate = of({ "gusset.half": 1 });
   // Keep the width above the seat independent of the leg opening. The
   // back and flank turn together from their matching points at the seat.
   const seat: Coordinate = of({ seatDrop: -1 });
   const long: Coordinate = shaped
     ? of({ outside: 1, seatDrop: -1 })
-    : of({ height: 1 + rise });
-  const top: Coordinate = of({ [drop]: rise });
+    : of({ "waist.length": 1 });
+  const top: Coordinate = of({ "waist.top": 1 });
   const foot: Coordinate = of({ height: -1 });
   const outerFoot: Coordinate = shaped ? of({ outside: -1 }) : foot;
   // Keep the inset's outside seam as long as the flank below the split.
   const insetSplit: Coordinate = shaped
-    ? of({ hipDepth: rise, centreLength: inset - 1, height: -1, outside: 1 })
+    ? of({ "inset.split": 1, height: -1, outside: 1 })
     : split;
   const backDepth: string = shaped ? "backDepth" : "height";
   const raised: Coordinate = shaped
@@ -394,7 +445,6 @@ function pieces(
   const corner: IAutoMovieGarmentDeclaration.IPoint = { x: of({ thigh: leg.inset }), y: foot };
   const heel: IAutoMovieGarmentDeclaration.IPoint = { x: 0, y: foot };
   const insetLeg: IAutoMovieGarmentDeclaration.Point = shaped ? "leg" : corner;
-  const lifted = (share: number): Coordinate => of({ [drop]: rise + share });
   const shared = { grain: { x: 0, y: 1 } };
   const around: string | undefined = params.rings?.[`${side}Leg`];
   const ring: Pick<IAutoMovieGarmentDeclaration.IPlacement, "around"> = around === undefined
@@ -405,16 +455,17 @@ function pieces(
   const origin: IAutoMovieGarmentDeclaration.IPoint = { x: 0, y: 0 };
   const frontLeg: IAutoMovieGarmentDeclaration.IPoint = params.measures.thighs
     ? {
-        x: { ...share("x", origin, "leg", -1), plus: { girth: flank } },
+        x: { ...share("x", origin, "leg", -1), plus: { "girth.flank": 1 } },
         y: share("y", origin, "leg", 1),
       }
-    : { x: of({ girth: flank }), y: outerFoot };
+    : { x: of({ "girth.flank": 1 }), y: outerFoot };
   const bent = { segments, allowance };
   const hem = { id: "hem", opening: `${side}.leg`, ...bent };
   const waist = { id: "waist", opening: "waist", ...bent };
   // The pieces stand about the held waistband. Keep them at their hip level.
-  const level: Coordinate = of({ [drop]: -rise });
+  const level: Coordinate = of({ "waist.top": -1 });
   const flatStand = shaped && around === undefined;
+  const middle = isLeft ? GARMENT_STAND.middle : -GARMENT_STAND.middle;
   return [
     {
       ...shared,
@@ -423,9 +474,9 @@ function pieces(
       placement: {
         ...ring,
         translation: {
-          x: out * GARMENT_STAND.middle,
+          x: middle,
           y: level,
-          z: flatStand ? of({ standDepth: -1 }, -GARMENT_STAND.cuff) : GARMENT_STAND.bottoms.back,
+          z: flatStand ? of({ standDepth: -1, standCuff: -1 }) : GARMENT_STAND.bottoms.back,
         },
         turn: { y: 180 },
       },
@@ -433,15 +484,15 @@ function pieces(
         {
           type: "shift",
           id: "leg",
-          from: { x: of({ girth: back }), y: shaped ? seat : top },
+          from: { x: of({ "girth.back": 1 }), y: shaped ? seat : top },
           degrees: of({ "back.turn": 1 }, -90),
           length: long,
         },
         {
           type: "point",
           id: "side",
-          x: of({ girth: back }),
-          y: lifted(lift.side),
+          x: of({ "girth.back": 1 }),
+          y: of({ "waist.side": 1 }),
         },
       ],
       runs: [
@@ -460,17 +511,17 @@ function pieces(
         },
         {
           id: "side", from: "leg", allowance,
-          ...(shaped && { through: [{ x: of({ girth: back }), y: seat }] }),
+          ...(shaped && { through: [{ x: of({ "girth.back": 1 }), y: seat }] }),
         },
         {
           ...waist,
           from: "side",
           bend: [
             "side",
-            { x: of({ girth: back / 2 }), y: lifted(lift.centre) },
+            { x: of({ "girth.back": 0.5 }), y: of({ "waist.centre": 1 }) },
           ],
         },
-        { id: "centre", from: { x: 0, y: lifted(lift.centre) }, allowance },
+        { id: "centre", from: { x: 0, y: of({ "waist.centre": 1 }) }, allowance },
       ],
     },
     {
@@ -482,15 +533,15 @@ function pieces(
       // until the stitches draw them in.
       placement: {
         ...ring,
-        pivot: { x: of({ girth: flank }), y: 0 },
+        pivot: { x: of({ "girth.flank": 1 }), y: 0 },
         translation: {
           x: flatStand
-            ? of({ standDepth: out }, out * 2 * GARMENT_STAND.cuff)
-            : of({ girth: out * front, [length]: out * flare }, out * GARMENT_STAND.cuff),
+            ? of({ standDepth: out, standCuff: isLeft ? 2 : -2 })
+            : of({ "girth.front": out, "inset.flare": out, standCuff: out }),
           y: level,
-          z: flatStand ? of({ girth: flank / 2 }) : GARMENT_STAND.bottoms.front,
+          z: flatStand ? of({ "girth.flank": 0.5 }) : GARMENT_STAND.bottoms.front,
         },
-        ...(flatStand && { turn: { y: out * 90 } }),
+        ...(flatStand && { turn: { y: isLeft ? 90 : -90 } }),
       },
       points: [
         {
@@ -506,24 +557,24 @@ function pieces(
       ...(shaped ? {
         darts: [0.25, 0.75].map((fraction): IAutoMovieGarmentDeclaration.IDart => ({
           run: "waist",
-          when: { figure: "hipIntake", positive: true },
-          at: of({ girth: flank * fraction }),
+          when: { figure: "rimIntake", positive: true },
+          at: of({ "girth.flank": fraction }),
           intake: of({ rimIntake: 0.5 }),
-          depth: of({ seatDrop: 1, hipDepth: rise + (lift.side + lift.front) / 2 }),
+          depth: of({ dartDepth: 1 }),
         })),
       } : {}),
       runs: [
         { ...hem, from: "leg" },
         {
           id: "front", from: frontLeg, allowance,
-          ...(shaped && params.measures.thighs && { through: [{ x: of({ girth: flank }), y: seat }] }),
+          ...(shaped && params.measures.thighs && { through: [{ x: of({ "girth.flank": 1 }), y: seat }] }),
         },
         {
           ...waist,
-          from: { x: of({ girth: flank }), y: lifted(lift.front) },
+          from: { x: of({ "girth.flank": 1 }), y: of({ "waist.front": 1 }) },
         },
         {
-          id: "back", from: { x: 0, y: lifted(lift.side) }, allowance,
+          id: "back", from: { x: 0, y: of({ "waist.side": 1 }) }, allowance,
           ...(shaped && { through: [{ x: 0, y: seat }] }),
         },
       ],
@@ -535,9 +586,9 @@ function pieces(
       placement: {
         ...ring,
         translation: {
-          x: out * GARMENT_STAND.middle,
+          x: middle,
           y: level,
-          z: flatStand ? of({ standDepth: 1 }, GARMENT_STAND.cuff) : GARMENT_STAND.bottoms.front,
+          z: flatStand ? of({ standDepth: 1, standCuff: 1 }) : GARMENT_STAND.bottoms.front,
         },
       },
       runs: [
@@ -548,23 +599,23 @@ function pieces(
           // short run so the join can turn without refining the whole leg.
           ...(shaped && {
             through: [0.25, 0.5, 0.75].map((fraction) => ({
-              x: of({ gusset: tusk * fraction }), y: raised,
+              x: of({ "gusset.tusk": fraction }), y: raised,
             })),
           }),
           allowance,
         },
         {
           id: "inset",
-          from: { x: of({ gusset: tusk }), y: raised },
+          from: { x: of({ "gusset.tusk": 1 }), y: raised },
           bend: [
             {
-              x: of({ gusset: tusk }),
+              x: of({ "gusset.tusk": 1 }),
               y: shaped
-                ? of({ frontDepth: -1, gusset: curve.front })
-                : of({ height: -1, "front.tusk": 1, gusset: curve.front }),
+                ? of({ frontDepth: -1, "gusset.front": 1 })
+                : of({ height: -1, "front.tusk": 1, "gusset.front": 1 }),
             },
             {
-              x: of({ girth: front, [length]: flare, gusset: -curve.front }),
+              x: of({ "girth.front": 1, "inset.flare": 1, "gusset.front": -1 }),
               y: split,
             },
           ],
@@ -572,15 +623,15 @@ function pieces(
         },
         {
           id: "side",
-          from: { x: of({ girth: front, [length]: flare }), y: split },
+          from: { x: of({ "girth.front": 1, "inset.flare": 1 }), y: split },
           allowance,
         },
         {
           ...waist,
-          from: { x: of({ girth: front }), y: lifted(lift.front) },
+          from: { x: of({ "girth.front": 1 }), y: of({ "waist.front": 1 }) },
           bend: [
-            { x: of({ girth: front }), y: lifted(lift.front) },
-            { x: of({ girth: front / 2 }), y: top },
+            { x: of({ "girth.front": 1 }), y: of({ "waist.front": 1 }) },
+            { x: of({ "girth.front": 0.5 }), y: top },
           ],
         },
         { id: "centre", from: { x: 0, y: top }, allowance },
@@ -595,11 +646,11 @@ function pieces(
         ...ring,
         pivot: { x: share("x", { x: 0, y: 0 }, "tip", 1), y: 0 },
         translation: {
-          x: of({ gusset: out * tusk }, out * GARMENT_STAND.middle),
+          x: of({ "gusset.tusk": out }, middle),
           y: level,
           z: flatStand
-            ? of({ standDepth: 1 }, 2 * GARMENT_STAND.cuff)
-            : GARMENT_STAND.bottoms.front + GARMENT_STAND.cuff,
+            ? of({ standDepth: 1, standCuff: 2 })
+            : of({ standCuff: 1 }, GARMENT_STAND.bottoms.front),
         },
       },
       points: [
@@ -608,7 +659,7 @@ function pieces(
           id: shaped ? "laidTip" : "tip",
           from: corner,
           to: {
-            x: of({ thigh: leg.inset * curve.slant }),
+            x: of({ legInset: curve.slant }),
             y: of({ height: -1, gusset: 1 }),
           },
           length: of({ "inset.tip": 1 }),

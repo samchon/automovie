@@ -55,11 +55,7 @@ export function declareJerseyBarrierPart(
         },
       },
       laws: {
-        lowerRun: {
-          operator: "/",
-          left: quantity<Dimension>("lowerFace"),
-          right: { function: "tan", of: quantity<Dimension>("lowerAngle") },
-        },
+        lowerRun: { type: "run", rise: "lowerFace", angle: "lowerAngle" },
         mass: {
           operator: "*",
           left: quantity<Dimension>("length"),

@@ -21,6 +21,19 @@ export class ModelIssues {
   public readonly warnings: Finding[] = [];
   /** The finding for which each part was left out. */
   public readonly blocked: Map<string, Finding | undefined> = new Map();
+  private formFindings?: Set<string>;
+
+  /** A single question can visit many poses with the same defect of one form. */
+  public firstFormFinding(
+    id: string, severity: "errors" | "warnings", kind: IAutoMovieModelReader.Finding,
+    segments: Path, reason: string,
+  ): boolean {
+    const known = (this.formFindings ??= new Set<string>());
+    const key: string = JSON.stringify([id, severity, kind, segments, reason]);
+    if (known.has(key)) return false;
+    known.add(key);
+    return true;
+  }
 
   /** Tell a difference and go on. */
   public tell(

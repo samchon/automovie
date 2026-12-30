@@ -133,6 +133,7 @@ export namespace AutoMovieArchetypeRitualProps {
    * square seat inside it, `seatSide`.
    */
   export type Dimension =
+    | "tassels"
     | "faceDiameter"
     | "seatSide"
     | MeditationCushionDimension
@@ -374,6 +375,9 @@ export namespace AutoMovieArchetypeRitualProps {
   /** Sizes, making, colors and mass of a cushion. */
   export interface IMeditationCushionPartParams
     extends Readonly<Partial<Record<Exclude<MeditationCushionDimension, "mass">, PartMeasure>>> {
+    /** Measured indentation of the cushion. Omit for a rigid surface. */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
+
     /** Selects the cushion, also when absent. */
     readonly kind?: "meditationCushion";
 

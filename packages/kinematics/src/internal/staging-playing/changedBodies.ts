@@ -2,6 +2,8 @@ import type { IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import { AutoMovieKinematicsStagingNaming } from "../../services/AutoMovieKinematicsStagingNaming";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
+import { sameBindings } from "./sameBindings";
+import { changedBoundaries, intersectsCuts, movingOf } from "./sameBodies";
 import { sameDeclaration } from "./sameDeclaration";
 
 /**
@@ -69,19 +71,24 @@ export function changedBodies(props: {
   )
     add(before, number);
   tracked.forEach((statement) => add(after, statement));
+  // A choice can split a shared phase without changing a statement on
+  // this body. Its rates and common mass still read the new partition.
+  const cuts = changedBoundaries(before.schedule, after.schedule);
+  const moving = cuts.length ? new Set([...movingOf(before), ...movingOf(after)]) : undefined;
   const lives: ReadonlyMap<string, readonly number[]> = new Map(
     before.staging.bodies.map((body) => [
       body.id,
-      momentsOf(before, [body.from, body.to]),
+      momentsOf(before, [body.from, body.to, body.pickup ?? -1]),
     ]),
   );
-  for (const { id, from, to } of after.staging.bodies) {
+  for (const { id, from, to, pickup } of after.staging.bodies) {
     const life: readonly number[] | undefined = lives.get(id);
     // A kept piece must fit its new lifetime exactly, even at adjacent floating-point seconds.
-    const next: readonly number[] = momentsOf(after, [from, to]);
+    const next: readonly number[] = momentsOf(after, [from, to, pickup ?? -1]);
     if (
       life === undefined ||
-      !life.every((at, index) => Object.is(at, next[index]))
+      !life.every((at, index) => Object.is(at, next[index])) ||
+      (moving?.has(id) && next[1]! > second && intersectsCuts(cuts, next[0]!, next[1]!))
     )
       changed.add(id);
   }
@@ -170,8 +177,8 @@ export function changedBodies(props: {
     // goal moving onto the decision itself also becomes active there. Only
     // lastsBehind can discard a statement whose work is entirely over.
     const sameMoment = (x: number, y: number): boolean =>
-      Object.is(one.schedule.seconds[x] ?? Infinity, other.schedule.seconds[y] ?? Infinity);
-    return sameDeclaration(a, b) &&
+      x === -1 || y === -1 ? x === y : Object.is(one.schedule.seconds[x], other.schedule.seconds[y]);
+    return sameDeclaration(a, b) && sameBindings(one, a, other, b) &&
       sameMoment(a.from, b.from) && sameMoment(a.to, b.to) &&
       a.moments.length === b.moments.length && a.cuts.length === b.cuts.length &&
       a.moments.every((moment, i) => sameMoment(moment, b.moments[i]!)) &&

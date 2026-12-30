@@ -18,7 +18,9 @@ export interface IPartFixture {
   readonly port?: string;
 
   /** Its controls that the mechanism publishes, from the public name to the part's own. */
-  readonly controls?: Readonly<Record<string, string>>;
+  readonly controls?: Readonly<Record<
+    string, string | Pick<IAutoMoviePartAssembly.ICourseRef, "name" | "each">
+  >>;
 
   /** Its sites, by public name. A course forwards each site's copy suffix. */
   readonly sites?: Readonly<Record<
@@ -31,7 +33,9 @@ export interface IPartFixture {
   >>;
 
   /** Its bands that the mechanism publishes, from the public name to the part's own. */
-  readonly bands?: Readonly<Record<string, string>>;
+  readonly bands?: Readonly<Record<
+    string, string | Pick<IAutoMoviePartAssembly.ICourseRef, "name" | "each">
+  >>;
 
   /** The tread by which it rolls on its joint, published as the band `<name>Road`. */
   readonly tread?: IPartTread;

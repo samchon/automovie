@@ -43,7 +43,7 @@ export function declareHammerThrowPart(
   const loop: IStandingBodies.Point = [0, M.less(length, handleDepth), 0];
   /** One end of the grip, whose inside is the length's end. */
   const end = (side: 1 | -1): IStandingBodies.Point => [
-    M.times(side / 2, handleWidth),
+    M.times(side, M.times(0.5, handleWidth)),
     M.plus(length, grip),
     0,
   ];

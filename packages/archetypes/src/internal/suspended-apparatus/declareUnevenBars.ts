@@ -188,9 +188,9 @@ export function declareUnevenBars(
         to: {
           ...middle,
           offset: {
-            x: scaled(side.side * 0.5, quantity("guySpan")),
+            x: scaled(scaled<AutoMovieArchetypeUnevenBars.Dimension>(side.side, 0.5), quantity("guySpan")),
             y: guy,
-            z: scaled(bar.ahead * 0.5, quantity("guyDepth")),
+            z: scaled(scaled<AutoMovieArchetypeUnevenBars.Dimension>(bar.ahead, 0.5), quantity("guyDepth")),
           },
         },
       }))),

@@ -1,9 +1,11 @@
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieFrameReference } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertJoined } from "../../../internal/test/staging/assertJoined";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { compileActs } from "../../../internal/test/staging/compileActs";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -52,7 +54,7 @@ describe("Legged gaits through the SDK", (): void => {
       } : walker],
       statements: [AutoMovieMotionLegs.go({
         id: "crossing", from: STAGE_START, body: "carrier", trunk: onPart("carrier"),
-        feet: TRIPODS, passes: 2, stride: { z: 0.16 }, period: 2, duty: 0.75, lift: 0.02, sinks: 0.03, near: 0.015,
+        feet: TRIPODS, passes: 2, stride: { x: 0, z: 0.16 }, period: 2, duty: 0.75, lift: 0.02, sinks: 0.03, near: 0.015,
       })],
     });
     // Foot zero bears from 0.5 to 2 s, then from 2.5 to 4 s.
@@ -68,7 +70,7 @@ describe("Legged gaits through the SDK", (): void => {
   /** The declaration of a crawl of two passes. */
   const crawl = (more: Partial<AutoMovieMotionLegs.IGo> = {}) => AutoMovieMotionLegs.go({
     id: "walks", from: STAGE_START, body: "walker", trunk: onPart("walker"),
-    feet: CRAWLS, passes: 2, stride: { z: 0.16 }, period: 2, duty: 0.8, lift: 0.02, sinks: 0.03, near: 0.015, ...more,
+    feet: CRAWLS, passes: 2, stride: { x: 0, z: 0.16 }, period: 2, duty: 0.8, lift: 0.02, sinks: 0.03, near: 0.015, ...more,
   });
 
   test.each([4, 8, 16])("Build leg departure moments directly from phase and period, %i feet", (count) => {
@@ -121,6 +123,10 @@ describe("Legged gaits through the SDK", (): void => {
       // Substitute the cycle's resolved period once. No departure may need the table or draw again.
       Object.defineProperty(cycle, "period", { value: { least: 2, most: 2 } });
       const replay = secondsOf(act);
+      const { course } = findStatement(act, "way/goes", "path");
+      assert.ok(course.type === "points");
+      for (const [index, point] of course.points.slice(1, -1).entries())
+        assertNear(replay(point.at ?? assert.fail("no trunk moment")), (index + 1) / 2, "cycle quarter", 1e-12);
       for (const member of cycle.members) {
         const stand = member.before?.find((one) => one.type === "relation");
         assert.ok(stand?.type === "relation" && stand.during.to !== null);
@@ -205,7 +211,7 @@ describe("Legged gaits through the SDK", (): void => {
         bodies: [ground, placeWalker({ id: "walker", legs: 6, height: 0.52, speed: 0.08 })],
         statements: [AutoMovieMotionLegs.go({
           id: "walks", from: STAGE_START, body: "walker", trunk: onPart("walker"),
-          feet, passes: 2, stride: { z: 0.12 }, period: 2, duty: 0.75, lift: 0.02, sinks: 0.03, near: 0.015,
+          feet, passes: 2, stride: { x: 0, z: 0.12 }, period: 2, duty: 0.75, lift: 0.02, sinks: 0.03, near: 0.015,
         })],
       });
       assert.deepEqual(errors, []);
@@ -236,7 +242,7 @@ describe("Legged gaits through the SDK", (): void => {
         bodies: [ground, placeWalker({ id: "walker", legs: 4, height: 0.52, speed: 0.08 })],
         statements: [AutoMovieMotionLegs.go({
           id: "walks", from: STAGE_START, body: "walker", trunk: onPart("walker"),
-          feet, passes: 2, stride: { z: 0.16 }, period: 2, duty: 0.8, leaves: 0.125, lift: 0.02, sinks: 0.03, near: 0.015,
+          feet, passes: 2, stride: { x: 0, z: 0.16 }, period: 2, duty: 0.8, leaves: 0.125, lift: 0.02, sinks: 0.03, near: 0.015,
         })],
       });
       assert.ok(errors.length > 0, "the trunk cannot stay over a single supporting foot");
@@ -312,7 +318,7 @@ describe("Legged gaits through the SDK", (): void => {
       bodies: [ground, placeWalker({ id: "walker", legs: 6, height, speed: stride / period })],
       statements: [AutoMovieMotionLegs.go({
         id: "walks", from: STAGE_START, body: "walker", trunk: onPart("walker"),
-        feet: TRIPODS, passes: 2, stride: { z: stride }, period, duty, lift: 0.02, sinks: 0.03, near: 0.015,
+        feet: TRIPODS, passes: 2, stride: { x: 0, z: stride }, period, duty, lift: 0.02, sinks: 0.03, near: 0.015,
       })],
     });
     // 2 passes plus last foot phase 0.5 = 2.5 passes = 5 s.
@@ -326,9 +332,47 @@ describe("Legged gaits through the SDK", (): void => {
     assert.ok(first > 0.008, `foot0 lifts during swing at ${swingMid} (y=${first})`);
     // Foot1 (phase 0.5) swings half a pass later than foot0.
     assert.ok(later > 0.008, `foot1 swings in phase order (y=${later})`);
+    // Each tripod hands over at its own pass boundary. The first tripod leaves
+    // again at 2 s and the other one at 3 s, regardless of the stance fraction.
+    for (const [foot, phase] of Object.entries(TRIPODS)) {
+      const departure = period * (1 + phase);
+      const passes = played.motion.instants.filter(({ statement }) => statement.path.at(-1) === `${foot}Passed`);
+      assert.equal(passes.length, 2, `passes of ${foot}`);
+      const firstPass = passes.find(({ statement }) => statement.passes[0] === 0);
+      assert.ok(firstPass && firstPass.second !== null);
+      assertNear(firstPass.second, departure, `${foot} leaves on its phase`);
+      const contact = played.motion.relations.findIndex(({ statement }) => statement.path.at(-1) === `${foot}0` && statement.passes[0] === 0);
+      assert.ok(contact >= 0, `first stand of ${foot}`);
+      const { start, end } = played.motion.relations[contact]!.interval;
+      assertNear(start, departure - duty * period, `${foot} lands`);
+      assert.equal(end, firstPass.second);
+        const walker = played.motion.bodies.findIndex(({ id }) => id === "walker");
+        const shank = foot.replace("foot", "shank");
+        const link = played.motion.bodies[walker]!.rig.links.findIndex(({ id }) => id === shank);
+        assert.ok(link >= 0, shank);
+        for (const side of ["left", "right"] as const) {
+          const sample = played.reader.read({ second: end, side, rates: true });
+          assert.equal(sample.relations.includes(contact), side === "left", `${foot} at ${end} from the ${side}`);
+          const body = sample.bodies[walker];
+          assert.ok(body?.type === "present" && body.velocities);
+          const pose = played.pose("walker", sample);
+          const here = pose(foot).position;
+          const offset = AutoMovieGeometryVector3.subtract(here, pose(shank).position);
+          const i = 6 * link;
+          const v = body.velocities;
+          const spin = AutoMovieGeometryVector3.cross({ x: v[i + 3]!, y: v[i + 4]!, z: v[i + 5]! }, offset);
+          // Compare the shank's rigid velocity at its tip with the one-sided slope of the foot path.
+          const dt = side === "left" ? -1e-6 : 1e-6;
+          const next = played.frame("walker", foot, end + dt, side).position;
+          for (const [axis, key] of (["x", "y", "z"] as const).entries()) {
+            const speed = v[i + axis]! + AutoMovieGeometryMath.radians(spin[key]);
+            assertNear(speed, (next[key] - here[key]) / dt, `${foot} ${key} speed from the ${side}`, 0.001);
+          }
+        }
+      assertJoined(played, "walker", [null, foot], [firstPass]);
+    }
     // Continuity across pass boundary.
-    const l = played.frame("walker", null, period, "left").position;
-    const r = played.frame("walker", null, period).position;
-    assertNear(distanceOf(l, r), 0, "trunk continuity across pass join", 0.005);
+    for (const part of [null, ...Object.keys(TRIPODS)])
+      assertNear(distanceOf(played.frame("walker", part, period, "left").position, played.frame("walker", part, period).position), 0, `${part ?? "trunk"} goes on across the pass border`);
   });
 });

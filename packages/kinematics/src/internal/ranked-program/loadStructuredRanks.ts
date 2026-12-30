@@ -33,14 +33,26 @@ export function loadStructuredRanks(
   apart: boolean,
   forcedScales?: Float64Array,
   localFirst: boolean = false,
+  precomputedEnds?: Int32Array,
+  precomputedInvSqrtWeights?: Float64Array,
 ): IRankedState {
-  const ends: Int32Array = new Int32Array(ranks.length + 1);
-  for (let rank: number = 0; rank < ranks.length; ++rank)
-    ends[rank + 1] = ends[rank]! + ranks[rank]!.lower.length;
+  let ends: Int32Array;
+  if (precomputedEnds !== undefined) {
+    ends = precomputedEnds;
+  } else {
+    ends = new Int32Array(ranks.length + 1);
+    for (let rank: number = 0; rank < ranks.length; ++rank)
+      ends[rank + 1] = ends[rank]! + ranks[rank]!.lower.length;
+  }
   const count: number = ends[ranks.length]!;
-  const invSqrtWeights: Float64Array = new Float64Array(size);
-  for (let column: number = 0; column < size; ++column)
-    invSqrtWeights[column] = 1 / Math.sqrt(weights[column]!);
+  let invSqrtWeights: Float64Array;
+  if (precomputedInvSqrtWeights !== undefined) {
+    invSqrtWeights = precomputedInvSqrtWeights;
+  } else {
+    invSqrtWeights = new Float64Array(size);
+    for (let column: number = 0; column < size; ++column)
+      invSqrtWeights[column] = 1 / Math.sqrt(weights[column]!);
+  }
 
   const rows: (Float64Array | null)[] = new Array<Float64Array | null>(
     count,

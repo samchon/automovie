@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
-import { declareRotorPart } from "../templates/declareRotorPart";
+import { AutoMovieArchetypeRotor as Rotor } from "../../templates/AutoMovieArchetypeRotor";
 import { scaled } from "../authored-measures/scaled";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { WHEEL_DRESS } from "../vehicle-detail/WHEEL_DRESS";
@@ -115,7 +115,8 @@ export function declareWheelHubPart(
     drawing: EASED_ROD,
   });
 
-  return declareRotorPart({
+  return Rotor.part({
+    hubName: "flange",
     base: "carrier",
     body: carrier,
     hub: {
@@ -136,5 +137,5 @@ export function declareWheelHubPart(
       },
       sites: { liftMount: A.ref("carrier", "liftMount") },
     },
-  }, "flange");
+  });
 }

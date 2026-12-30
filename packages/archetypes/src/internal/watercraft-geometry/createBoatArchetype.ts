@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { countLimit } from "../authored-measures/countLimit";
 import { modelChoice } from "../authored-measures/modelChoice";
@@ -18,6 +19,7 @@ import { BOAT_MODELS } from "./BOAT_MODELS";
 import { BOAT_RECIPE_LAUNCH } from "./BOAT_RECIPE_LAUNCH";
 import { BOAT_RECIPE_UNITS } from "./BOAT_RECIPE_UNITS";
 import type { IBoatForm } from "./IBoatForm";
+import { boatFittings } from "./boatFittings";
 import { declareBoat } from "./declareBoat";
 import { listBoatConstraints } from "./listBoatConstraints";
 import { referBoat } from "./referBoat";
@@ -31,7 +33,7 @@ type Limits = Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>;
 const SPECIAL: Limits = {
   // The two locks may stand level.
   lockStep: { minimum: 0, maximum: null, unit: "m", source: "One lock may stand over the other." },
-  thwarts: countLimit<Dimension>(1, "The crew sits on thwarts."),
+  thwarts: countLimit<Dimension>(1, "The crew sits on thwarts.", MOST_COPIES),
 };
 
 /** What each published kind is called. */
@@ -49,7 +51,8 @@ export function createBoatArchetype(
   const form: IBoatForm = params.kind === "own"
     ? params.form
     : BOAT_FORMS[params.kind];
-  const thwarts: number = params.thwarts ?? BOAT_RECIPE_LAUNCH.thwarts;
+  const thwarts = params.thwarts ?? BOAT_RECIPE_LAUNCH.thwarts;
+  const oared = form.rowing !== "paddles" && params.oars !== "none";
   return declareBoat({
     detail,
     form,
@@ -58,7 +61,7 @@ export function createBoatArchetype(
         ? (params.name ?? "boat")
         : NAMES[params.kind],
     thwarts,
-    oared: form.rowing !== "paddles" && params.oars !== "none",
+    oared,
     colors: { ...BOAT_COLORS, ...params.colors },
     location: params.location,
     id: params.id,
@@ -66,8 +69,8 @@ export function createBoatArchetype(
       family: "boat",
       units: BOAT_RECIPE_UNITS,
       seed,
-      fixed: params,
-      constraints: listBoatConstraints(form, thwarts),
+      fixed: boatFittings<number>(params, form.rowing, oared),
+      constraints: listBoatConstraints(form, thwarts, oared),
       choices: {
         kind: {
           value: params.kind,
@@ -107,7 +110,9 @@ function optionOf(
   params: AutoMovieArchetypeBoat.IParams,
   choices: Choices,
 ): Option {
-  const reference = referBoat(form);
+  const fitted = form.rowing !== "paddles" && params.oars !== "none";
+  const reference = boatFittings(referBoat(form), form.rowing, fitted);
+  const laws = boatFittings(BOAT_LAWS[form.rowing], form.rowing, fitted);
   const sizes = new Set<Dimension>([
     "length",
     "beam",
@@ -116,14 +121,13 @@ function optionOf(
     "mass",
     "parallel",
     ...(form.stern === "sharp" ? (["endHeight"] as const) : []),
-    ...(form.rowing === "paddles"
-      ? (["seatHeight"] as const)
-      : (["bladeLength", "bladeWidth"] as const)),
+    ...(form.rowing === "paddles" ? (["seatHeight"] as const) : []),
+    ...(fitted ? (["bladeLength", "bladeWidth"] as const) : []),
     ...(Object.keys(reference) as Dimension[]),
-    ...(Object.keys(BOAT_LAWS[form.rowing]) as Dimension[]),
+    ...(Object.keys(laws) as Dimension[]),
   ]);
   return {
-    bands,
+    bands: boatFittings(bands ?? {}, form.rowing, fitted),
     fixed: Object.fromEntries(
       Object.entries(reference).filter(([key]) => params[key as Dimension] === undefined),
     ),
@@ -133,7 +137,7 @@ function optionOf(
         SPECIAL[key] ?? authoredLimit<Dimension>(BOAT_RECIPE_UNITS[key], `Measure the boat's ${key}.`),
       ]),
     ),
-    laws: BOAT_LAWS[form.rowing],
+    laws,
     choices: {
       ...choices,
       ...(form.rowing === "paddles"

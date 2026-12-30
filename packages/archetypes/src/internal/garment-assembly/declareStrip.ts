@@ -1,6 +1,5 @@
-import type { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
-import { declarePanel } from "./declarePanel";
 
 /**
  * Lower left at the chart origin.
@@ -16,24 +15,30 @@ export function declareStrip(
     x: 0,
     y: 1,
   }, free, ...piece } = params;
+  const span = typeof width === "number" ? width : { at: 0, plus: { [width]: 1 } };
+  const middle = {
+    at: 0,
+    of: [{ measure: "x" as const, from: { x: 0, y: 0 }, to: { x: span, y: 0 }, times: 0.5 }],
+  };
   return {
-    ...declarePanel({
+    ...G.panel({
       ...piece, grain,
       runs: [
         {
           id: "bottom", from: { x: 0, y: 0 }, allowance, opening: free?.bottom,
-          ...(curved.includes("bottom") && { through: [{ x: width / 2, y: 0 }] }),
+          ...(curved.includes("bottom") && { through: [{ x: middle, y: 0 }] }),
         },
-        { id: "right", from: { x: width, y: 0 }, allowance, opening: free?.right },
+        { id: "right", from: { x: span, y: 0 }, allowance, opening: free?.right },
         {
-          id: "top", from: { x: width, y: length }, allowance, opening: free?.top,
-          ...(curved.includes("top") && { through: [{ x: width / 2, y: length }] }),
+          id: "top", from: { x: span, y: length }, allowance, opening: free?.top,
+          ...(curved.includes("top") && { through: [{ x: middle, y: length }] }),
         },
         { id: "left", from: { x: 0, y: length }, allowance, opening: free?.left },
       ],
     }),
     limits: [
-      ...garmentLimits(piece.id, params, ["width", "length"], { above: 0, reason: "a strip has positive dimensions" }),
+      { path: `${piece.id}.width`, value: span, above: 0, reason: "a strip has positive width" },
+      ...garmentLimits(piece.id, params, ["length"], { above: 0, reason: "a strip has positive dimensions" }),
       ...garmentLimits(piece.id, params, ["allowance"], { minimum: 0, reason: "the cut encloses the stitch line" }),
     ],
   };

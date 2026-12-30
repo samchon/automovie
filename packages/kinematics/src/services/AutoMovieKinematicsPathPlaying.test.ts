@@ -513,3 +513,45 @@ test("a quartic journey retains a certified curve beside a zero tolerance findin
   assert.ok(miss > 0 && miss <= error.distance * (1 + 8 * Number.EPSILON));
   assert.ok(error.distance < 0.0625);
 });
+
+test("play skips attitude composition on null attitude, keeps exact piece count on linear progress, and preserves edit/restore parity", (): void => {
+  const place: IAutoMovieStagedCurve = {
+    kind: "place",
+    width: 3,
+    times: Float64Array.of(0, 1),
+    coefficients: Float64Array.of(0, 2, -1, 0.5, 1, 0, 0.5, 0, 0, -1, 0, 0),
+  };
+  const progress: IAutoMovieStagedCurve = {
+    kind: "scalar",
+    width: 1,
+    times: Float64Array.of(0, 2),
+    coefficients: Float64Array.of(0, 0.5, 0, 0),
+  };
+  const baseProps: AutoMovieKinematicsPathPlaying.IProps = {
+    place,
+    attitude: null,
+    heading: null,
+    bank: null,
+    balance: null,
+    progress,
+    begin: 0,
+    tolerance: { distance: 1e-4, angle: 0.1, time: 1e-3 },
+  };
+  const initial = acceptStaged(AutoMovieKinematicsPathPlaying.play(baseProps));
+  // Direct composeWay fast path: single cubic piece with zero attitude or roll work.
+  assert.equal(initial.place.times.length, 2);
+  assert.equal(initial.attitude, null);
+  assert.equal(initial.roll, null);
+  assert.ok(initial.error.distance <= 1e-4);
+
+  // Edit progress coefficient, verify change, then restore and verify exact bit parity.
+  const editedProgress: IAutoMovieStagedCurve = {
+    ...progress,
+    times: Float64Array.of(0, 4),
+    coefficients: Float64Array.of(0, 0.25, 0, 0),
+  };
+  const edited = acceptStaged(AutoMovieKinematicsPathPlaying.play({ ...baseProps, progress: editedProgress }));
+  assert.notDeepEqual(edited.place, initial.place);
+  const restored = acceptStaged(AutoMovieKinematicsPathPlaying.play(baseProps));
+  assert.deepEqual(restored, initial);
+});

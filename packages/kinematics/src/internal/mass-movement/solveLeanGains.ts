@@ -8,7 +8,13 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
  * Picard round and node batch sharing the same active window, avoiding repeated
  * Taylor loops and short-lived object allocations inside `aimLoads`.
  */
-export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][] {
+export function solveLeanGains(
+  props: solveLeanGains.IProps & { readonly sparse: true },
+): readonly ReadonlyMap<number, number>[];
+export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][];
+export function solveLeanGains(
+  props: solveLeanGains.IProps & { readonly sparse?: true },
+): readonly ReadonlyMap<number, number>[] | readonly number[][] {
   const {
     intervals,
     moving,
@@ -26,8 +32,16 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
   const pieceCount: number = intervals.length;
   const nodeCount: number = moving.length;
   const wishCount: number = wished.length;
-  const gains: number[][] = Array.from({ length: wishCount }, () => []);
-  if (pieceCount === 0 || nodeCount === 0 || wishCount === 0) return gains;
+  const gains = Array.from({ length: wishCount }, () => new Map<number, number>());
+  function result(): readonly ReadonlyMap<number, number>[] | readonly number[][] {
+    if (props.sparse) return gains;
+    return gains.map((row) => {
+      const values = new Array<number>(nodeCount).fill(0);
+      for (const [node, gain] of row) values[node] = gain;
+      return values;
+    });
+  }
+  if (!nodeCount || !wishCount || !pieceCount) return result();
 
   const seconds = new Float64Array(pieceCount);
   const speed = new Float64Array(pieceCount);
@@ -62,8 +76,11 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
   const fades = new Float64Array(pieceCount);
   const halfDown = new Float64Array(pieceCount);
   const invW2 = new Float64Array(pieceCount);
+  const preparedPiece = new Uint8Array(pieceCount);
 
-  for (let i = 0; i < pieceCount; ++i) {
+  const ensurePiece = (i: number): void => {
+    if (preparedPiece[i]) return;
+    preparedPiece[i] = 1;
     const item = intervals[i]!;
     const t: number = item.seconds;
     const w: number = item.speed;
@@ -105,11 +122,16 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
         if (changes !== undefined) halfDown[i] = AutoMovieGeometryMath.exp(-w * t * 0.5);
       }
     }
-  }
+  };
 
-  // Precompute each wished target's piece index and local evaluation coefficients.
+  // Precompute each wished target's piece index (lazy evaluation coefficients populated on first hit).
+  const times = wished.map(({ second }) => second);
+  const order = times.map((_, row) => row).sort((a, b) =>
+    (times[a] ?? since) - (times[b] ?? since),
+  );
   const wishPiece = new Int32Array(wishCount);
   const wishU = new Float64Array(wishCount);
+  const wishPrepared = new Uint8Array(wishCount);
   const wRise = new Float64Array(wishCount);
   const wSpan = new Float64Array(wishCount);
   const wP0 = new Float64Array(wishCount);
@@ -118,7 +140,7 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
   const wDown = new Float64Array(wishCount);
   const wUp = new Float64Array(wishCount);
   for (let r = 0; r < wishCount; ++r) {
-    const second: number | null = wished[r]!.second;
+    const second: number | null = times[r]!;
     if (second === null) {
       wishPiece[r] = -1;
       continue;
@@ -131,8 +153,15 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
       else hi = mid;
     }
     wishPiece[r] = lo;
-    const u: number = second - intervals[lo]!.begin;
-    wishU[r] = u;
+    wishU[r] = second - intervals[lo]!.begin;
+  }
+  const ensureWish = (r: number): void => {
+    if (wishPrepared[r]) return;
+    wishPrepared[r] = 1;
+    const lo = wishPiece[r]!;
+    if (lo < 0) return;
+    ensurePiece(lo);
+    const u = wishU[r]!;
     if (u > 0 && hasLoad[lo]) {
       if (isShort[lo]) {
         if (u === seconds[lo]) {
@@ -154,7 +183,7 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
         wUp[r] = AutoMovieGeometryMath.exp(speed[lo]! * (u - seconds[lo]!));
       }
     }
-  }
+  };
 
   // Scalar backward-sweep cache for the current [lower, upper) window.
   const invA = new Float64Array(pieceCount);
@@ -165,7 +194,6 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
   const longBehindB = new Float64Array(pieceCount);
   const longFadesDiff = new Float64Array(pieceCount);
   const longInvDenom = new Float64Array(pieceCount);
-  let cachedLower = -1;
   let cachedUpper = -1;
 
   // Reusable 3-column scratch buffers (zero allocations across batches and Picard rounds).
@@ -225,15 +253,25 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
     termX: number,
     termY: number,
     termZ: number,
+    lastLoad: number,
+    forwardEnd: number,
   ): void => {
     // Backward sweep for (dx, dy, dz).
     let dx = termX;
     let dy = termY;
     let dz = termZ;
-    const lastSpeed = speed[upper - 1]!;
-    let aStep = 1;
-    let bStep = 1 / lastSpeed;
-    for (let i = upper - 1; i >= lower; --i) {
+    // The unforced suffix has zero backward response at a zero terminal.
+    // A long piece can also read the response one entry past its end.
+    const end = termX || termY || termZ ? upper : lastLoad + 1;
+    if (end < upper) {
+      const after = Math.min(upper, forwardEnd + 1);
+      dxArr.fill(0, end, after);
+      dyArr.fill(0, end, after);
+      dzArr.fill(0, end, after);
+    }
+    let aStep = end < upper ? kept[end]! : 1;
+    let bStep = end < upper ? condB[end]! : 1 / speed[upper - 1]!;
+    for (let i = end - 1; i >= lower; --i) {
       const inv = invA[i]!;
       if (isShort[i]) {
         const a0x = l0x[i]!;
@@ -293,7 +331,7 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
     let atX = 0;
     let atY = 0;
     let atZ = 0;
-    for (let i = lower; i < upper; ++i) {
+    for (let i = lower; i < forwardEnd; ++i) {
       if (i > lower) {
         const k = kept[i]!;
         atX *= k;
@@ -434,6 +472,8 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
 
   let lower = 0;
   let upper = 0;
+  let firstWish = 0;
+  let afterWish = 0;
   for (let node = 0; node < nodeCount; node += 3) {
     const batch = Math.min(3, nodeCount - node);
     const farthest: number = moving[node + batch - 1]!.phase;
@@ -442,8 +482,27 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
     while (upper < pieceCount && intervals[upper]!.from <= farthest + feltSpan)
       ++upper;
 
-    if (lower !== cachedLower || upper !== cachedUpper) {
-      cachedLower = lower;
+    // Each triple shares the whole window, including spans straddling its edges.
+    // Only a batch with no target in that exact window has no gain work.
+    if (lower >= upper) continue;
+    const begins = intervals[lower]!.begin;
+    const lastItem = intervals[upper - 1]!;
+    const ends = intervals[upper]?.begin ?? over;
+    // Both window ends advance. Only rows inside the window can have nonzero
+    // gains, including velocity rows at the run's first second.
+    while (firstWish < wishCount && (times[order[firstWish]!] ?? since) < begins)
+      ++firstWish;
+    afterWish = Math.max(afterWish, firstWish);
+    while (afterWish < wishCount && (times[order[afterWish]!] ?? since) <= ends + near)
+      ++afterWish;
+    if (firstWish === afterWish) continue;
+    let forwardEnd = lower + 1;
+    for (let w = firstWish; w < afterWish; ++w)
+      forwardEnd = Math.max(forwardEnd, Math.min(upper, wishPiece[order[w]!]! + 1));
+    // Lower advances monotonically. For a fixed upper boundary the previous
+    // factorization already covers this suffix.
+    if (upper !== cachedUpper) {
+      for (let i = lower; i < upper; ++i) ensurePiece(i);
       cachedUpper = upper;
       let a = 1;
       let b = 1 / speed[upper - 1]!;
@@ -480,12 +539,15 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
     }
 
     let varies = false;
+    let lastLoad = lower - 1;
     for (let i = lower; i < upper; ++i) {
       if (!hasLoad[i]) continue;
       if (hasLift[i]) varies = true;
       const item = intervals[i]!;
       const n0 = item.node0;
       const n1 = item.node1;
+      if ((n0 >= node && n0 < node + batch) || (n1 >= node && n1 < node + batch))
+        lastLoad = i;
       const invSpan = 1 / item.spanSeconds;
       const dt = item.begin - item.spanBegin;
       const u0x = n0 === node ? 1 : 0;
@@ -514,15 +576,11 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
       l2z[i] = 0;
     }
 
-    const begins: number = intervals[lower]!.begin;
-    const lastItem = intervals[upper - 1]!;
-    const ends: number = lastItem.begin + lastItem.seconds;
     const endNode = closes && ends >= over - near ? lastItem.node1 : -1;
     const termX = endNode === node ? 1 : 0;
     const termY = endNode === node + 1 ? 1 : 0;
     const termZ = endNode === node + 2 ? 1 : 0;
-
-    solvePass(lower, upper, termX, termY, termZ);
+    solvePass(lower, upper, termX, termY, termZ, lastLoad, varies ? upper : forwardEnd);
 
     for (let round = 0; varies && round < again; ++round) {
       let tmp = prevP0x; prevP0x = p0x; p0x = tmp;
@@ -576,7 +634,7 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
         l2z[i] = bendZ * twoInvT2;
       }
 
-      solvePass(lower, upper, termX, termY, termZ);
+      solvePass(lower, upper, termX, termY, termZ, upper - 1, upper);
 
       let settled = true;
       for (let i = lower; i < upper; ++i) {
@@ -597,65 +655,64 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
       if (settled) break;
     }
 
-    for (let r = 0; r < wishCount; ++r) {
-      const second: number | null = wished[r]!.second;
-      const at: number = second ?? since;
+    for (let w = firstWish; w < afterWish; ++w) {
+      const r = order[w]!;
+      const second = times[r]!;
       let gx = 0;
       let gy = 0;
       let gz = 0;
-      if (at >= begins && at <= ends + near) {
-        if (second === null) {
-          const invPace = 1 / pace;
-          gx = r0x[lower]! * invPace;
-          gy = r0y[lower]! * invPace;
-          gz = r0z[lower]! * invPace;
-        } else if (second === begins) {
-          gx = p0x[lower]!;
-          gy = p0y[lower]!;
-          gz = p0z[lower]!;
+      if (second === null) {
+        const invPace = 1 / pace;
+        gx = r0x[lower]! * invPace;
+        gy = r0y[lower]! * invPace;
+        gz = r0z[lower]! * invPace;
+      } else if (second === begins) {
+        gx = p0x[lower]!;
+        gy = p0y[lower]!;
+        gz = p0z[lower]!;
+      } else {
+        ensureWish(r);
+        const rawP = wishPiece[r]!;
+        const p = rawP < lower ? lower : rawP >= upper ? upper - 1 : rawP;
+        const u = p === rawP ? wishU[r]! : second - intervals[p]!.begin;
+        if (u === 0) {
+          gx = p0x[p]!;
+          gy = p0y[p]!;
+          gz = p0z[p]!;
+        } else if (u === seconds[p]) {
+          gx = p1x[p]!;
+          gy = p1y[p]!;
+          gz = p1z[p]!;
+        } else if (!hasLoad[p]) {
+          gx = p0x[p]! + r0x[p]! * u;
+          gy = p0y[p]! + r0y[p]! * u;
+          gz = p0z[p]! + r0z[p]! * u;
+        } else if (isShort[p]) {
+          const flow = p === rawP ? null : shortFlowCoefficients(speed[p]!, u);
+          const rise = flow ? flow.rise : wRise[r]!;
+          const span = flow ? flow.span : wSpan[r]!;
+          const fp0 = flow ? flow.p0 : wP0[r]!;
+          const fp1 = flow ? flow.p1 : wP1[r]!;
+          const fp2 = flow ? flow.p2 : wP2[r]!;
+          gx = p0x[p]! + ((fp0 * l0x[p]! + fp1 * l1x[p]! + fp2 * l2x[p]!) + p0x[p]! * rise + r0x[p]! * span);
+          gy = p0y[p]! + ((fp0 * l0y[p]! + fp1 * l1y[p]! + fp2 * l2y[p]!) + p0y[p]! * rise + r0y[p]! * span);
+          gz = p0z[p]! + ((fp0 * l0z[p]! + fp1 * l1z[p]! + fp2 * l2z[p]!) + p0z[p]! * rise + r0z[p]! * span);
         } else {
-          const rawP = wishPiece[r]!;
-          const p = rawP < lower ? lower : rawP >= upper ? upper - 1 : rawP;
-          const u = p === rawP ? wishU[r]! : second - intervals[p]!.begin;
-          if (u === 0) {
-            gx = p0x[p]!;
-            gy = p0y[p]!;
-            gz = p0z[p]!;
-          } else if (u === seconds[p]) {
-            gx = p1x[p]!;
-            gy = p1y[p]!;
-            gz = p1z[p]!;
-          } else if (!hasLoad[p]) {
-            gx = p0x[p]! + r0x[p]! * u;
-            gy = p0y[p]! + r0y[p]! * u;
-            gz = p0z[p]! + r0z[p]! * u;
-          } else if (isShort[p]) {
-            const flow = p === rawP ? null : shortFlowCoefficients(speed[p]!, u);
-            const rise = flow ? flow.rise : wRise[r]!;
-            const span = flow ? flow.span : wSpan[r]!;
-            const fp0 = flow ? flow.p0 : wP0[r]!;
-            const fp1 = flow ? flow.p1 : wP1[r]!;
-            const fp2 = flow ? flow.p2 : wP2[r]!;
-            gx = p0x[p]! + ((fp0 * l0x[p]! + fp1 * l1x[p]! + fp2 * l2x[p]!) + p0x[p]! * rise + r0x[p]! * span);
-            gy = p0y[p]! + ((fp0 * l0y[p]! + fp1 * l1y[p]! + fp2 * l2y[p]!) + p0y[p]! * rise + r0y[p]! * span);
-            gz = p0z[p]! + ((fp0 * l0z[p]! + fp1 * l1z[p]! + fp2 * l2z[p]!) + p0z[p]! * rise + r0z[p]! * span);
-          } else {
-            const down = p === rawP ? wDown[r]! : AutoMovieGeometryMath.exp(-speed[p]! * u);
-            const up = p === rawP ? wUp[r]! : AutoMovieGeometryMath.exp(speed[p]! * (u - seconds[p]!));
-            const u2iw2 = u * u + invW2[p]!;
-            gx = l0x[p]! + l1x[p]! * u + l2x[p]! * u2iw2 + fdx[p]! * down + grx[p]! * up;
-            gy = l0y[p]! + l1y[p]! * u + l2y[p]! * u2iw2 + fdy[p]! * down + gry[p]! * up;
-            gz = l0z[p]! + l1z[p]! * u + l2z[p]! * u2iw2 + fdz[p]! * down + grz[p]! * up;
-          }
+          const down = p === rawP ? wDown[r]! : AutoMovieGeometryMath.exp(-speed[p]! * u);
+          const up = p === rawP ? wUp[r]! : AutoMovieGeometryMath.exp(speed[p]! * (u - seconds[p]!));
+          const u2iw2 = u * u + invW2[p]!;
+          gx = l0x[p]! + l1x[p]! * u + l2x[p]! * u2iw2 + fdx[p]! * down + grx[p]! * up;
+          gy = l0y[p]! + l1y[p]! * u + l2y[p]! * u2iw2 + fdy[p]! * down + gry[p]! * up;
+          gz = l0z[p]! + l1z[p]! * u + l2z[p]! * u2iw2 + fdz[p]! * down + grz[p]! * up;
         }
       }
       const row = gains[r]!;
-      row.push(Math.abs(gx) < faint ? 0 : gx);
-      if (batch > 1) row.push(Math.abs(gy) < faint ? 0 : gy);
-      if (batch > 2) row.push(Math.abs(gz) < faint ? 0 : gz);
+      if (gx !== 0 && Math.abs(gx) >= faint) row.set(node, gx);
+      if (batch > 1 && gy !== 0 && Math.abs(gy) >= faint) row.set(node + 1, gy);
+      if (batch > 2 && gz !== 0 && Math.abs(gz) >= faint) row.set(node + 2, gz);
     }
   }
-  return gains;
+  return result();
 }
 
 export namespace solveLeanGains {

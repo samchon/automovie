@@ -47,11 +47,11 @@ export function createFieldGoalArchetype(
       laws:
         pocket === null
           ? undefined
-          : { slope: { type: "distance", offsets: ["height", "lean"] } },
-      fixed:
-        pocket === null
-          ? fixed
-          : { ...fixed, lean: pocket.base - pocket.crest },
+          : {
+              lean: { operator: "-", left: pocket.base, right: pocket.crest },
+              slope: { type: "distance", offsets: ["height", "lean"] },
+            },
+      fixed,
     },
     params,
     {

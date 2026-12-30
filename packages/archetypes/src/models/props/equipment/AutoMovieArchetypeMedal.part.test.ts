@@ -1,16 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { publishedSize } from "../../../internal/authored-measures/publishedSize";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeMedal as Medal } from "./AutoMovieArchetypeMedal";
 
 test("hangs a medal along -Y from its ribbon top at published size and mass", () => {
-  const ribbon = publishedSize(Medal.BANDS.ribbon);
-  const diameter = publishedSize(Medal.BANDS.diameter);
-  const mass = publishedSize(Medal.BANDS.mass);
+  // A 16.25 inch ribbon and the midpoints of the 76.2–85 mm and 450–556 g bands.
+  const [ribbon, diameter, mass] = [0.41275, 0.0806, 0.503] as const;
   const part = Medal.part();
   assertObjectPart(part, {
     kg: mass,
@@ -27,12 +25,27 @@ test("hangs a medal along -Y from its ribbon top at published size and mass", ()
 });
 
 test("supports yielding ribbon sheet", () => {
-  const ribbon = publishedSize(Medal.BANDS.ribbon);
-  const diameter = publishedSize(Medal.BANDS.diameter);
-  const mass = publishedSize(Medal.BANDS.mass);
+  // A 16.25 inch ribbon and the midpoints of the 76.2–85 mm and 450–556 g bands.
+  const [ribbon, diameter, mass] = [0.41275, 0.0806, 0.503] as const;
   const part = Medal.part({
     sheet: { fabric: { bending: 1e-4 }, source: "polyester ribbon" },
   });
   assertObjectPart(part, { kg: mass, foot: -(ribbon + diameter), tolerance: 2e-3 });
   assert.ok("ribbon" in part.uses);
+});
+
+test("leaves the pinch above the disc and the ribbon opening behind the nape", () => {
+  const dimensions = {
+    ribbon: 0.36, diameter: 0.08, ribbonThickness: 0.0015, slack: 0.004,
+    thickness: 0.006, holdHeight: 0.045,
+  };
+  readObjects({
+    narrow: Medal.part({ ...dimensions, ribbonWidth: 0.025 }),
+    wide: Medal.part({ ...dimensions, ribbonWidth: 0.04 }),
+  }, ({ site, weigh }) => {
+    assertTriple(site("narrow", "nape").at, [0, -0.0015, 0], "nape");
+    assertTriple(site("narrow", "wear").at, [0, -0.4, -0.003], "disc");
+    assertTriple(site("wide", "grip").at, [0, -0.315, 0], "pinch");
+    assert.ok(weigh("wide").mass > weigh("narrow").mass);
+  });
 });

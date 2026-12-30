@@ -1,3 +1,6 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
+import { midpoint } from "../scalar-arithmetic/scalarArithmetic/midpoint";
 import type { ISkinRestSphere } from "./ISkinRestSphere";
 
 /**
@@ -29,17 +32,22 @@ export function prepareRestSphere(
     if (z < minZ) minZ = z;
     if (z > maxZ) maxZ = z;
   }
-  const cx: number = 0.5 * (minX + maxX);
-  const cy: number = 0.5 * (minY + maxY);
-  const cz: number = 0.5 * (minZ + maxZ);
-  let farthest: number = 0;
+  const cx: number = midpoint(minX, maxX);
+  const cy: number = midpoint(minY, maxY);
+  const cz: number = midpoint(minZ, maxZ);
+  let farthest = 0;
+  let extreme = 0;
   for (let v: number = 0; v < count; ++v) {
     const o: number = 3 * v;
     const dx: number = positions[o]! - cx;
     const dy: number = positions[o + 1]! - cy;
     const dz: number = positions[o + 2]! - cz;
     const sq: number = dx * dx + dy * dy + dz * dz;
-    if (sq > farthest) farthest = sq;
+    if (sq >= MINIMUM_NORMAL_BINARY64 && sq < Infinity) {
+      if (sq > farthest) farthest = sq;
+    } else if (dx !== 0 || dy !== 0 || dz !== 0) {
+      extreme = Math.max(extreme, hypotBinary64(dx, dy, dz));
+    }
   }
-  return { center: { x: cx, y: cy, z: cz }, radius: Math.sqrt(farthest) };
+  return { center: { x: cx, y: cy, z: cz }, radius: Math.max(extreme, Math.sqrt(farthest)) };
 }

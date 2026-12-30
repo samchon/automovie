@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -17,9 +18,11 @@ import type { IMoving } from "../frame-moving/IMoving";
 import { directionsBetween } from "../frame-moving/directionsBetween";
 import { frameFromDirections } from "../frame-moving/frameFromDirections";
 import { frameMotion } from "../frame-moving/frameMotion";
+import { relativeTo } from "../frame-moving/relativeTo";
 import { speedOfPoint } from "../frame-moving/speedOfPoint";
 import { ownersOfFrame } from "../frame-owners/ownersOfFrame";
 import type { ITimed } from "../leg-solving/ITimed";
+import { offsetFrame } from "../staging-reading/offsetFrame";
 
 /**
  * Read a support in world axes. The relation measures its second frame in its
@@ -93,16 +96,21 @@ export function supportAnchor(
     else turn[index] = value;
   }
   const { rotation } = frameFromDirections(turn);
+  const facing: Quaternion = first ? AutoMovieGeometryQuaternion.inverse(rotation) : rotation;
   const attitude: Quaternion | null = turns
     ? AutoMovieGeometryQuaternion.normalize(
         AutoMovieGeometryQuaternion.multiply(
-          first ? AutoMovieGeometryQuaternion.inverse(rotation) : rotation,
+          facing,
           AutoMovieGeometryQuaternion.inverse(own.transform.rotation),
         ),
       )
     : null;
   const separation: number = V.length(shift);
-  const turnsWithOwn: boolean = first && (separation > 0 || open.length > 0);
+  // For a rigid reversed relation, express the negative offset in the
+  // bearer's axes. The unknown pose of the supported link is not an input.
+  const rigid: boolean = turns && open.length === 0;
+  const offset: Vector = rigid && first ? AutoMovieGeometryQuaternion.rotateVector(facing, shift) : shift;
+  const turnsWithOwn: boolean = first && !rigid && (separation > 0 || open.length > 0);
   return {
     success: true,
     value: {
@@ -110,12 +118,20 @@ export function supportAnchor(
       anchor,
       separation: open.length ? null : separation,
       turns,
+      ...(rigid && statement.type === "relation" && {
+        bind: (target: IAutoMovieResolvedFrameFixed): IAutoMovieResolvedFrame =>
+          offsetFrame(
+            anchor,
+            first ? statement.b : statement.a,
+            Rigid.prepareCompose({ position: offset, rotation: facing })(relativeTo(own.transform, target.transform)),
+          ),
+      }),
       frames: turnsWithOwn ? [anchor, own] : [anchor],
       read: ([bearer, site]) => {
         const frame: IMoving = turnsWithOwn ? site! : bearer!;
         const rotate = (vector: Vector): Vector =>
           AutoMovieGeometryQuaternion.rotateVector(frame.at.rotation, vector);
-        const arm: Vector = rotate(shift);
+        const arm: Vector = rotate(offset);
         const free: readonly Vector[] = open.map(rotate);
         return {
           position: V.add(bearer!.at.position, arm),
@@ -139,6 +155,8 @@ interface ISupport {
   readonly separation: number | null;
   /** Whether the relation holds the attitude of the own link. */
   readonly turns: boolean;
+  /** Re-express another frame of this link in the bearer when all six coordinates are held. */
+  readonly bind?: (target: IAutoMovieResolvedFrameFixed) => IAutoMovieResolvedFrame;
   /** What `read` takes: the anchor, and the own site only where the offset lies in its axes. */
   readonly frames: readonly IAutoMovieResolvedFrame[];
   readonly read: (placed: readonly IMoving[]) => {

@@ -1,13 +1,14 @@
 import type {
+  IAutoMovieCountedGroup,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
-  IAutoMovieModelLine,
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSpringboard } from "../../models/gym/AutoMovieArchetypeSpringboard";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
@@ -44,29 +45,28 @@ export function declareSpringboard(
   ];
   const back = scaled(-0.5, length);
   const count = params.springs ?? SPRINGBOARD_SHARES.springs;
-  const springs = (params.rows ?? SPRINGBOARD_SHARES.rows).flatMap(
-    (share, row) =>
-      Array.from(
-        { length: count },
-        (
-          _,
-          index,
-        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, Dimension> => {
-          const x = scaled((index + 0.5) / count - 0.5, width);
-          const z = sum(back, scaled(share, crest));
-          return {
-            id: `spring-${row + 1}-${index + 1}`,
+  type Scope = Dimension | IAutoMovieCountedGroup.Index<"spring">;
+  const index = { dimension: "{spring}" } as const;
+  const fraction = quotient<Scope>(sum<Scope>(index, 0.5), count);
+  const x = scaled<Scope>(difference<Scope>(fraction, 0.5), width);
+  const springs = (params.rows ?? SPRINGBOARD_SHARES.rows).map(
+    (share, row): IAutoMovieModelDeclaration.IGroup<Dimension> => {
+      const z = sum(back, scaled(share, crest));
+      const from = { part: null, offset: { x, y: base, z } };
+      return {
+        index: "spring",
+        count: { name: "springs", value: count, least: 1, reason: "A spring in each row gives the lift." },
+        each: {
+          lines: [{
+            id: `spring-${row + 1}-{spring.next}`,
             color: colors.springs,
             radius: scaled(0.5, quantity<Dimension>("spring")),
-            from: { part: null, offset: { x, y: base, z } },
-            // Straight up to the underside of the deck.
-            to: {
-              part: "board",
-              cast: { from: { part: null, offset: { x, y: base, z } }, toward: { x: 0, y: 1, z: 0 } },
-            },
-          };
+            from,
+            to: { part: "board", cast: { from, toward: { x: 0, y: 1, z: 0 } } },
+          }],
         },
-      ),
+      };
+    },
   );
   return {
     type: "model", location: params.location, id: params.id ?? "springboard",
@@ -94,7 +94,7 @@ export function declareSpringboard(
         child: { part: "base", align: { y: "min", z: "max" } },
       },
     ],
-    lines: springs,
+    groups: springs,
     joints: [
       {
         id: "press",

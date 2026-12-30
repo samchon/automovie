@@ -1,4 +1,7 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { scaled } from "../authored-measures/scaled";
 
 /**
  * The density of each contact material that an object is made of, kilograms per cubic metre.
@@ -11,7 +14,7 @@ export const MATTER_DENSITIES = {
   aluminium: MATERIAL_DENSITIES.aluminium,
   ceramic: MATERIAL_DENSITIES.porcelain,
   concrete: MATERIAL_DENSITIES.concrete,
-  fabric: MATERIAL_DENSITIES.polyester / 2,
+  fabric: scaled<never>(0.5, MATERIAL_DENSITIES.polyester),
   foam: MATERIAL_DENSITIES.polyurethaneFoam,
   food: 1000,
   glass: MATERIAL_DENSITIES.glass,
@@ -25,4 +28,4 @@ export const MATTER_DENSITIES = {
   stone: MATERIAL_DENSITIES.granite,
   wax: 900,
   wood: MATERIAL_DENSITIES.beech,
-} as const satisfies Readonly<Record<string, number>>;
+} as const satisfies Readonly<Record<string, IAutoMovieModelDeclaration.IBind<number, never>>>;

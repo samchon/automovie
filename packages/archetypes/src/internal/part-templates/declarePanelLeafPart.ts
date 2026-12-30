@@ -1,6 +1,7 @@
 import type { IAutoMoviePartLeaf } from "@automovie/interface";
 
 import type { AutoMovieArchetypePanel } from "../../models/architecture/building/AutoMovieArchetypePanel";
+import { AutoMovieArchetypeContact as Contact } from "../../primitives/AutoMovieArchetypeContact";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -28,6 +29,7 @@ export function declarePanelLeafPart(
   const edgeSpan = difference(halfWidth, halfThickness);
   // Looking along `+Z`, `+X` is the model's own left and `-X` is right.
   const hingeX = hingeSide === "left" ? edgeSpan : scaled(-1, edgeSpan);
+  const axis = hingeSide === "left" ? PART_FRAMES.IDENTITY : PART_FRAMES.Y_TO_NEG_Y;
   const lowerY = scaled(-0.3, height);
   const upperY = scaled(0.3, height);
 
@@ -38,18 +40,16 @@ export function declarePanelLeafPart(
       weight,
     },
     ports: {
-      hinge: partPort([hingeX, lowerY, 0], "base"),
-      guide: partPort([hingeX, upperY, 0], "both"),
+      hinge: partPort([hingeX, lowerY, 0], "base", axis),
+      guide: partPort([hingeX, upperY, 0], "both", axis),
     },
     sites: {
       push: {
-        frame: partFrame([0, 0, halfThickness], PART_FRAMES.Y_TO_POS_Z),
-        surface: { type: "rectangle", width, depth: height },
+        ...Contact.of({ frame: partFrame([0, 0, halfThickness], PART_FRAMES.Y_TO_POS_Z), shape: { type: "pad", width, depth: height } }),
         material,
       },
       backPush: {
-        frame: partFrame([0, 0, negHalfThickness], PART_FRAMES.Y_TO_NEG_Z),
-        surface: { type: "rectangle", width, depth: height },
+        ...Contact.of({ frame: partFrame([0, 0, negHalfThickness], PART_FRAMES.Y_TO_NEG_Z), shape: { type: "pad", width, depth: height } }),
         material,
       },
     },

@@ -11,6 +11,7 @@ const RADIAN = Math.PI / 180;
 test("falls the reading surface of a lectern toward the speaker", (): void => {
   for (const [params, height, slope] of [
     [{}, 46 * INCH, 15],
+    [{ height: 1.1, slope: 0, mass: 30 }, 1.1, 0],
     [{ height: 1.3, slope: 25, mass: 30 }, 1.3, 25],
   ] as const)
     readPart(Lectern.part(params), (lectern) => {

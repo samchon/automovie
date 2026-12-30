@@ -11,27 +11,7 @@ import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { locateSpan } from "../../sorted-search/locateSpan";
 import { at as atViewParameter } from "../engineViewParameter/at";
 import { station as stationViewParameter } from "../engineViewParameter/station";
-
-/** Append strictly interior knot stations inside `(low, high)` in O(log N + K). */
-function pushInteriorKnots(
-  knots: IAutoMovieViewOutline.IOutline["knots"],
-  low: number,
-  high: number,
-  out: number[],
-): void {
-  let lo: number = 0;
-  let hi: number = knots.length;
-  while (lo < hi) {
-    const mid: number = (lo + hi) >>> 1;
-    if (knots[mid]!.station <= low) lo = mid + 1;
-    else hi = mid;
-  }
-  for (let i: number = lo; i < knots.length; ++i) {
-    const s: number = knots[i]!.station;
-    if (s >= high) break;
-    out.push(s);
-  }
-}
+import { pushInteriorKnots } from "./pushInteriorKnots";
 
 /**
  * Candidate support stations of `slope + valueScale * value` on a subdomain.
@@ -52,13 +32,24 @@ export function supportStations(
   const { xs, ys, curvatures }: IAutoMovieViewOutline.IOutline["spline"] =
     outline.spline;
   const result: number[] = [domain[0]];
-  pushInteriorKnots(outline.knots, domain[0], domain[1], result);
+  const adjacent: number = pushInteriorKnots(
+    outline.knots, domain[0], domain[1], result,
+  );
   result.push(domain[1]);
+  // An affine function of station has no isolated interior extrema.
+  if (valueScale === 0) return { success: true, value: result };
   const p: IAutoMovieViewOutline.IOutline["parameter"] = outline.parameter;
   const start: number = atViewParameter(p, domain[0]);
   const end: number = atViewParameter(p, domain[1]);
   const spanCount: number = xs.length - 1;
-  const firstSpan: number = spanCount > 0 ? locateSpan(xs, start) : 0;
+  // Prepared knots and parameters have the same order. Check the actual
+  // interval as a mapped station can round to its right endpoint.
+  const firstSpan: number =
+    adjacent < spanCount && xs[adjacent]! <= start && start < xs[adjacent + 1]!
+      ? adjacent
+      : spanCount > 0
+        ? locateSpan(xs, start)
+        : 0;
   for (let i: number = firstSpan; i < spanCount; i++) {
     const x0: number = xs[i]!;
     if (x0 >= end) break;

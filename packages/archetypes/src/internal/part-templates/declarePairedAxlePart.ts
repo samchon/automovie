@@ -4,12 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
+import { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
 import { scaled } from "../authored-measures/scaled";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { PART_FRAMES } from "./PART_FRAMES";
 import { asPartUse } from "./asPartUse";
-import { declareWheelModulePart } from "./declareWheelModulePart";
 import { partPort } from "./partPort";
 
 /**
@@ -21,11 +20,11 @@ export function declarePairedAxlePart(
   const leftUse =
     params.left !== undefined
       ? asPartUse(params.left)
-      : A.use(declareWheelModulePart());
+      : A.use(AutoMovieArchetypeWheelModule.compose());
   const rightUse =
     params.right !== undefined
       ? asPartUse(params.right)
-      : A.use(declareWheelModulePart());
+      : A.use(AutoMovieArchetypeWheelModule.compose());
   const track = params.track ?? 1.0;
   const carrierWidth = params.carrierWidth ?? 2.0;
   const carrierHeight = params.carrierHeight ?? 0.02;

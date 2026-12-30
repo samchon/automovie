@@ -63,7 +63,7 @@ export function transitionActs(body: string, from: IAutoMovieInstantReference): 
       ],
     }),
     rise: AutoMovieMotionKneel.crouch({
-      id: "dip", body, from, ground: level, low: "half", braced: false,
+      id: "dip", body, from, ground: level, low: "half", braced: false, still: 0.3,
       seconds: { lowers: 0.6, holds: 0.4, rises: 0.7 },
     }),
     swim: [
@@ -105,7 +105,7 @@ export function transitionActs(body: string, from: IAutoMovieInstantReference): 
         strokes: {
           period: { least: 1.5, most: 1.5 }, count: 2,
           parts: [{
-            id: "pull", phase: 0, positions: [], contacts: [],
+            id: "pull", phase: 0, overlap: 0, positions: [], contacts: [],
             joints: [{
               body, pace: { type: "keyed" },
               keys: [

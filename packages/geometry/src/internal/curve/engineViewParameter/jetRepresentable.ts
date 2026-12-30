@@ -1,5 +1,6 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 
+import { dividesBinary64 } from "./dividesBinary64";
 import { parameterJetTerms } from "./parameterJetTerms";
 
 /**
@@ -18,7 +19,6 @@ export function jetRepresentable(
 ): boolean {
   return (
     terms === null ||
-    (terms[0] >= 1 / Number.MAX_VALUE &&
-      terms[2] >= Math.abs(terms[1]) / Number.MAX_VALUE)
+    (dividesBinary64(1, terms[0]) && dividesBinary64(terms[1], terms[2]))
   );
 }

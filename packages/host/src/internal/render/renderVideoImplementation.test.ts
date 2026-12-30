@@ -15,6 +15,7 @@ import type {
   IAutoMovieDrawnPass,
   IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieSequence,
   IAutoMovieSequenceShot,
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
@@ -287,25 +288,30 @@ describe("render progress", () => {
 
 describe("published cut", () => {
   /** At 4 fps a 0.6 s cut falls between frames 2 and 3, so the entries live on [0, 3) and [3, 4). */
-  function schedule(): IAutoMovieCompilerFilm.ISchedule {
+  function schedule(withMissingCue?: Host): IAutoMovieCompilerFilm.ISchedule {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     try {
       const sequence = takeSequence(["shot:a", "shot:a"], 4);
-      const plan = compiler.film.schedule({
+      const input: IAutoMovieSequence = {
         ...sequence,
         rate: { numerator: 4, denominator: 1 },
         entries: sequence.entries.map((entry, index: number): IAutoMovieSequenceShot => {
           assert.equal(entry.type, "play");
           return {
             ...entry,
+            ...(withMissingCue && { requiredEvents: ["missing"] }),
             trim: {
               type: "seconds",
               start: index === 0 ? 0 : 2, duration: index === 0 ? 0.6 : 0.4,
             },
           };
         }),
-      });
+      };
+      const prepared = withMissingCue && compiler.film.prepare(input);
+      if (prepared) assert.ok(prepared.success);
+      const plan = compiler.film.schedule(prepared?.value ?? input);
       assert(plan.success);
+      if (withMissingCue) withMissingCue.state.scheduleFindings = plan.warnings;
       return plan.value;
     } finally {
       compiler.close();
@@ -330,6 +336,21 @@ describe("published cut", () => {
         ["play-0", "shot:a", 0, 0.6, 0, [0, 3]],
         ["play-1", "shot:a", 0.6, 0.4, 2, [3, 4]],
       ]);
+    });
+  });
+
+  test("keeps each missing cue beside the delivered cut without blocking publication", async () => {
+    await withHost(async (host: Host): Promise<void> => {
+      host.state.schedule = schedule(host);
+      const expected = host.state.scheduleFindings;
+      assert.ok(expected);
+      assert.deepEqual(expected.map((item) => item.producer), ["film.events", "film.events"]);
+      assert.notDeepEqual(expected[0]!.path, expected[1]!.path);
+      await host.render();
+      const published = await host.readReport();
+      assert.equal(published.status, "published");
+      assert.deepEqual(published.cut, host.state.schedule.deliveredCut);
+      assert.deepEqual(published.scheduleFindings, JSON.parse(JSON.stringify(expected)));
     });
   });
 

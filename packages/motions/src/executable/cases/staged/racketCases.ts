@@ -12,6 +12,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { v } from "../../../internal/statement/v";
 import { AXES } from "./AXES";
+import { TENNIS_RACKET } from "./TENNIS_RACKET";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
 import { bodySeen as seen } from "./bodySeen";
@@ -183,7 +184,7 @@ function stroke(name: string, stated: IStroke, side: AutoMovieBodySide): IStaged
 
 /** Rackets with their balls, and metres from the middle line of the handle to the palm. */
 const RACKETS = {
-  tennis: { ball: "tennis", radius: 0.016, thickness: 0.024, handleLength: 0.185, neckRadius: 0.009, rimWidth: 0.011 },
+  tennis: { ball: "tennis", radius: TENNIS_RACKET.gripRadius, ...TENNIS_RACKET.sizes },
   badminton: { ball: "shuttle", radius: 0.012, thickness: 0.01, handleLength: 0.18 },
   squash: { ball: "squash", radius: 0.016, length: 0.685, headWidth: 0.2, headLength: 0.3, handleLength: 0.19, gripDiameter: 0.032, thickness: 0.02, massKg: 0.15 },
   tableTennis: { ball: "tableTennis", radius: 0.012, thickness: 0.01, handleLength: 0.1, massKg: 0.17 },

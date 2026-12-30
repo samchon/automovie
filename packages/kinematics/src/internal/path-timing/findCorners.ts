@@ -19,36 +19,48 @@ export function findCorners(
   for (const { curve } of along) {
     const { width, times, coefficients }: IAutoMovieStagedCurve = curve;
     if (times.length < 3) continue;
-    // A cubic can have zero slope at both ends and its greatest slope in between.
-    let greatest: number = 0;
-    for (let piece: number = 0; piece < times.length - 1; ++piece) {
-      const length: number = times[piece + 1]! - times[piece]!;
-      for (let c: number = 0; c < width; ++c) {
-        const range = Cubic.cubicRange(
-          coefficients,
-          4 * (width * piece + c),
-          0,
-          length,
-          1,
-        );
-        greatest =
-          Math.max(greatest, Math.abs(range.least), Math.abs(range.greatest));
-      }
-    }
+    let restCursor: number = 0;
+    let greatest: number | undefined;
     for (let piece: number = 1; piece < times.length - 1; ++piece) {
-      const length: number = times[piece] - times[piece - 1];
-      let jumps: boolean = false;
+      const knot: number = times[piece]!;
+      while (
+        restCursor < rests.length &&
+        rests[restCursor]!.at < knot - PLACE_ROUNDING
+      )
+        ++restCursor;
+      if (
+        restCursor < rests.length &&
+        Math.abs(rests[restCursor]!.at - knot) <= PLACE_ROUNDING
+      )
+        continue;
+      const length: number = knot - times[piece - 1]!;
+      let maxJump: number = 0;
       for (let c: number = 0; c < width; ++c) {
         const before: number = 4 * (width * (piece - 1) + c);
         const slope: number = Cubic.cubicRate(coefficients, before, length);
-        jumps ||=
-          Math.abs(coefficients[before + 4 * width + 1] - slope) > angle * greatest;
+        const jump: number = Math.abs(coefficients[before + 4 * width + 1]! - slope);
+        if (!(jump <= maxJump)) maxJump = jump;
       }
-      if (
-        jumps &&
-        !rests.some(({ at }): boolean => Math.abs(at - times[piece]) <= PLACE_ROUNDING)
-      )
-        corners.push(times[piece]);
+      if (maxJump === 0) continue;
+      if (greatest === undefined) {
+        // A cubic can have zero slope at both ends and its greatest slope in between.
+        let peak: number = 0;
+        for (let span: number = 0; span < times.length - 1; ++span) {
+          const spanLength: number = times[span + 1]! - times[span]!;
+          for (let c: number = 0; c < width; ++c) {
+            const range = Cubic.cubicRange(
+              coefficients,
+              4 * (width * span + c),
+              0,
+              spanLength,
+              1,
+            );
+            peak = Math.max(peak, Math.abs(range.least), Math.abs(range.greatest));
+          }
+        }
+        greatest = peak;
+      }
+      if (maxJump > angle * greatest) corners.push(knot);
     }
   }
   corners.sort((a: number, b: number): number => a - b);

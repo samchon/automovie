@@ -48,7 +48,16 @@ function turning(curve: IAutoMovieStagedCurve, second: number, side: AutoMovieCo
   return { omega, alpha };
 }
 
-/** Read the free root on the published side. In this fixture the legs have no mass and the trunk centre is the root. */
+/** A constant translation changes neither linear nor angular derivatives. */
+function stationary(curve: IAutoMovieStagedCurve): boolean {
+  const { width, coefficients, terminal } = curve;
+  if (curve.repeats) return false;
+  for (const [i, value] of coefficients.entries())
+    if (value !== (i % 4 === 0 ? coefficients[i % (4 * width)] : 0)) return false;
+  return terminal === undefined || terminal.every((value, i) => value === coefficients[4 * i]);
+}
+
+/** The walker has massless legs and its trunk centre at the root. Read the published side in world axes. */
 export function readJumpSupport(
   played: Required<IPlayedActs>, id: string, x: number, second: number, side: AutoMovieCompilerSide,
 ) {
@@ -56,7 +65,18 @@ export function readJumpSupport(
   const body = bodies.find((b) => b.id === id)!;
   const root = body.placements.find(({ interval: { start, end } }) =>
     side === "left" ? start < second && second <= end : start <= second && second < end);
-  if (root?.type !== "free") return null;
+  if (!root) return null;
+  if (root.type === "held") {
+    // In the grounded variant the foot contact places the walker relative to
+    // the fixed, level box. Do not treat a moving or rotated holder as world.
+    const ground = bodies[root.body];
+    if (ground?.id !== "ground" || root.link !== 0) return null;
+    const base = ground.placements.find(({ interval: { start, end } }) =>
+      side === "left" ? start < second && second <= end : start <= second && second < end);
+    if (base?.type !== "free" || !stationary(curves[base.place]!) || !stationary(curves[base.attitude]!)) return null;
+    const { rotation } = played.frame(ground.id, null, second, side);
+    if (rotation.x !== 0 || rotation.y !== 0 || rotation.z !== 0 || Math.abs(rotation.w) !== 1) return null;
+  }
   const place = curves[root.place]!, attitude = curves[root.attitude]!;
   if (place.repeats || attitude.repeats) return null;
   const { piece, seconds, outside } = Cubic.locateCurvePiece(place.times, second, side);

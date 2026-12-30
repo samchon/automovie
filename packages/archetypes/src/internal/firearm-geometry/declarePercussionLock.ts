@@ -4,6 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStagePercussionRifle } from "../../models/weapons/AutoMovieArchetypeStagePercussionRifle";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { larger } from "../authored-measures/larger";
 import { caughtUntil } from "../rig-ties/caughtUntil";
 import type { StagePeriodGunConstructionDimension } from "../stage-prop-geometry/StagePeriodGunConstructionDimension";
@@ -27,25 +30,25 @@ import { declareOpenBarrel } from "./declareOpenBarrel";
  * @param freed The last travel of `trigger` at which the sear holds, metres.
  */
 export function declarePercussionLock(
-  breech: number,
+  breech: Measure,
   sizes: Readonly<IPercussionLockSizes>,
   colors: Readonly<Record<"lock" | "cap", string>>,
-  rod: Readonly<{ length: number; below: number }>,
+  rod: Readonly<{ length: Measure; below: Measure }>,
   cap: boolean,
-  freed: number,
+  freed: Measure,
 ): IFirearmMechanism<AutoMovieArchetypeStagePercussionRifle.Lock, Dimension> {
   const steel: string = colors.lock;
   const pivot = {
     part: null,
     offset: {
-      x: -sizes.side,
-      y: -sizes.pivotDrop,
-      z: breech - sizes.pivotBack,
+      x: scaled<never>(-1, sizes.side),
+      y: scaled<never>(-1, sizes.pivotDrop),
+      z: difference<Dimension>(breech, sizes.pivotBack),
     },
   } as const;
   const head = {
     part: null,
-    offset: { x: -sizes.side, y: sizes.head, z: breech - sizes.headBack },
+    offset: { x: scaled<never>(-1, sizes.side), y: sizes.head, z: difference<Dimension>(breech, sizes.headBack) },
   } as const;
   const muzzle = {
     part: "barrel",
@@ -55,8 +58,8 @@ export function declarePercussionLock(
   } as const;
   const top = { part: "nipple", align: { y: "max" } } as const;
   // A cap's closed end stands over the nipple, and the hammer rests on it.
-  const crown: number = cap ? 2 * sizes.cap : 0;
-  const bore: number = sizes.nipple + 0.5 * sizes.cap;
+  const crown = cap ? scaled<Dimension>(2, sizes.cap) : 0;
+  const bore = sum<Dimension>(sizes.nipple, scaled<Dimension>(0.5, sizes.cap));
   const caps: readonly IAutoMovieModelDeclaration.INode<
     IAutoMovieModelElement,
     Dimension
@@ -69,13 +72,13 @@ export function declarePercussionLock(
             type: "tube",
             stations: [
               {
-                y: -0.5 * sizes.nippleHeight,
-                outer: bore + sizes.cap,
+                y: scaled<Dimension>(-0.5, sizes.nippleHeight),
+                outer: sum<Dimension>(bore, sizes.cap),
                 inner: bore,
               },
-              { y: 0, outer: bore + sizes.cap, inner: bore },
-              { y: sizes.cap, outer: bore + sizes.cap },
-              { y: crown, outer: bore + sizes.cap },
+              { y: 0, outer: sum<Dimension>(bore, sizes.cap), inner: bore },
+              { y: sizes.cap, outer: sum<Dimension>(bore, sizes.cap) },
+              { y: crown, outer: sum<Dimension>(bore, sizes.cap) },
             ],
           },
         },
@@ -118,9 +121,9 @@ export function declarePercussionLock(
           to: {
             part: null,
             offset: {
-              x: -sizes.side,
-              y: sizes.head + sizes.spurRise,
-              z: breech - sizes.headBack - sizes.spurBack,
+              x: scaled<never>(-1, sizes.side),
+              y: sum<Dimension>(sizes.head, sizes.spurRise),
+              z: difference<Dimension>(difference<Dimension>(breech, sizes.headBack), sizes.spurBack),
             },
           },
         },
@@ -131,15 +134,15 @@ export function declarePercussionLock(
         shape: {
           type: "strut",
           radius: sizes.rod,
-          from: { ...muzzle, offset: { y: -rod.below, z: -rod.length } },
-          to: { ...muzzle, offset: { y: -rod.below } },
+          from: { ...muzzle, offset: { y: scaled<Dimension>(-1, rod.below), z: scaled<Dimension>(-1, rod.length) } },
+          to: { ...muzzle, offset: { y: scaled<Dimension>(-1, rod.below) } },
         },
       },
       declareOpenBarrel<Dimension>(
         "pipe",
         steel,
-        sizes.rod + sizes.play + sizes.pipe,
-        sizes.rod + sizes.play,
+        sum<Dimension>(sum<Dimension>(sizes.rod, sizes.play), sizes.pipe),
+        sum<Dimension>(sizes.rod, sizes.play),
         sizes.pipeLength,
       ),
     ],
@@ -158,9 +161,9 @@ export function declarePercussionLock(
         parent: {
           part: null,
           offset: {
-            x: -sizes.nippleSide,
+            x: scaled<never>(-1, sizes.nippleSide),
             y: sizes.nippleFoot,
-            z: breech + sizes.nippleAhead,
+            z: sum<Dimension>(breech, sizes.nippleAhead),
           },
         },
         child: { part: "nipple", align: { y: "min" } },
@@ -169,7 +172,7 @@ export function declarePercussionLock(
       {
         parent: {
           ...muzzle,
-          offset: { y: -rod.below, z: -sizes.pipeBack - sizes.pipeLength },
+          offset: { y: scaled<Dimension>(-1, rod.below), z: difference<Dimension>(scaled<never>(-1, sizes.pipeBack), sizes.pipeLength) },
         },
         child: { part: "pipe" },
       },
@@ -195,7 +198,7 @@ export function declarePercussionLock(
           axes: "model",
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        travel: rod.length - sizes.pipeBack,
+        travel: difference<Dimension>(rod.length, sizes.pipeBack),
         carries: ["ramrod"],
         rides: null,
       },
@@ -220,3 +223,4 @@ export function declarePercussionLock(
 }
 
 type Dimension = StagePeriodGunConstructionDimension;
+type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;

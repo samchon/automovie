@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { countLimit } from "../authored-measures/countLimit";
 import { ruleLimit } from "../authored-measures/ruleLimit";
@@ -22,6 +23,14 @@ export function createTreeArchetype(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeTree.Affordance, Dimension> {
   const { kind, height, dbh, moisture, crownBase, branches, source, species } =
     params;
+  const limb = "branchHeight" in params ? params : undefined;
+  const count = {
+    name: "branches",
+    value: branches ?? 0,
+    least: 0,
+    most: MOST_COPIES,
+    reason: "Lower branches are counted.",
+  };
   const option = (
     name: AutoMovieArchetypeTree.Kind,
   ): IAutoMovieModelOption<Dimension> => ({
@@ -62,7 +71,13 @@ export function createTreeArchetype(
       // A tree without lower branches has no count to state.
       ...(branches === undefined
         ? {}
-        : { branches: countLimit<Dimension>(0, "Lower branches are counted.") }),
+        : {
+            branches: countLimit<Dimension>(
+              count.least,
+              count.reason,
+              limb === undefined ? 0 : count.most,
+            ),
+          }),
       ...(species === undefined
         ? {}
         : authoredLimits<Dimension>(TREE_UNITS, {
@@ -78,31 +93,39 @@ export function createTreeArchetype(
           douglasFir: option("douglasFir"),
         },
       },
-      limbs: {
-        value: "branchHeight" in params ? "branched" : "bare",
-        options: {
-          bare: {},
-          branched: "branchHeight" in params ? {
-            figures: {
-              branchHeight: params.branchHeight,
-              branchGap: params.branchGap,
-              branchDiameter: params.branchDiameter,
-              branchLength: params.branchLength,
-            },
-          } : {},
-        },
-      },
     },
+    clauses: limb === undefined ? [] : [
+      {
+        enabled: { operator: ">", left: count.value, right: 0 },
+        fixed: {
+          branchHeight: limb.branchHeight,
+          branchGap: limb.branchGap,
+          branchDiameter: limb.branchDiameter,
+          branchLength: limb.branchLength,
+        },
+        limits: {
+          ...authoredLimits<Dimension>(TREE_UNITS, {
+            branchHeight: "The first branch starts above ground.",
+            branchDiameter: "A lower branch has a round cross section.",
+            branchLength: "The branch projects beyond the trunk.",
+          }),
+          branchGap: ruleLimit<Dimension>("m", 0, null, "The branches rise from the lowest branch."),
+        },
+        constraints: branchConstraints(limb.seatOut).map((row) => ({
+          ...row,
+          requires: [count],
+        })),
+      },
+    ],
     constraints: [
       {
         terms: { dryMass: 1, dryStem: -1 },
         minimum: 0,
         reason: "The trunk is part of the tree's mass.",
       },
-      ...("branchHeight" in params ? branchConstraints(params.seatOut) : []),
     ],
   };
-  return declareTree(params, draw);
+  return declareTree(params, draw, count);
 }
 
 type Dimension = AutoMovieArchetypeTree.Dimension;

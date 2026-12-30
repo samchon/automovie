@@ -3,14 +3,13 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
 import { MEASURE as M } from "../authored-measures/MEASURE";
-import { builtCount } from "../authored-measures/builtCount";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { placedPort } from "../part-templates/placedPort";
 import { roundRod } from "../part-templates/roundRod";
-import { statedCounts } from "../part-templates/statedCounts";
-import { strutBetween } from "../part-templates/strutBetween";
+
 import { dressOf } from "../sport-parts/dressOf";
 import { TRAINING_COLORS } from "../training-apparatus/TRAINING_COLORS";
 import { TRAINING_DRESSES } from "../training-apparatus/TRAINING_DRESSES";
@@ -39,8 +38,6 @@ export function declareTrampolinePart(
   const springRadius: Measure = input.springs?.radius ?? TRAMPOLINE_SPRINGS.radius;
   const side: number = input.springs?.side ?? TRAMPOLINE_SPRINGS.side;
   const end: number = input.springs?.end ?? TRAMPOLINE_SPRINGS.end;
-  const mostSide: number = hemRoom(end);
-  const mostEnd: number = hemRoom(side);
   const colors = { ...TRAINING_COLORS.trampoline, ...input.colors };
   const dress = (piece: string) => dressOf(TRAINING_DRESSES.trampoline, piece);
 
@@ -89,28 +86,36 @@ export function declareTrampolinePart(
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([frameX, height, negFrameZ], [frameX, height, frameZ], railRadius),
+      shape: roundRod(M.times(2, frameZ), railRadius),
+      at: [frameX, height, negFrameZ],
+      turn: PART_FRAMES.Y_TO_POS_Z,
       drawing: dress("rail-left"),
     },
     railRight: {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([negFrameX, height, negFrameZ], [negFrameX, height, frameZ], railRadius),
+      shape: roundRod(M.times(2, frameZ), railRadius),
+      at: [negFrameX, height, negFrameZ],
+      turn: PART_FRAMES.Y_TO_POS_Z,
       drawing: dress("rail-right"),
     },
     railFront: {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([negFrameX, height, frameZ], [frameX, height, frameZ], railRadius),
+      shape: roundRod(M.times(2, frameX), railRadius),
+      at: [negFrameX, height, frameZ],
+      turn: PART_FRAMES.Y_TO_POS_X,
       drawing: dress("rail-front"),
     },
     railBack: {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([negFrameX, height, negFrameZ], [frameX, height, negFrameZ], railRadius),
+      shape: roundRod(M.times(2, frameX), railRadius),
+      at: [negFrameX, height, negFrameZ],
+      turn: PART_FRAMES.Y_TO_POS_X,
       drawing: dress("rail-back"),
     },
   };
@@ -121,7 +126,8 @@ export function declareTrampolinePart(
       surface: { type: "rectangle", width, depth: length },
     },
   };
-  if (input.hemEdges === true) {
+  const { cloth } = input;
+  if (input.hemEdges === true || cloth !== undefined) {
     const hemDepth: Measure = M.times(4, springRadius);
     bedSites["leftHemEdge"] = {
       at: [halfW, height, 0],
@@ -144,42 +150,87 @@ export function declareTrampolinePart(
   }
 
   // Opposite hems share each station. Only the hooks on the bed descend with dip.
-  const lines: Record<string, NonNullable<IAutoMoviePartAssembly["lines"]>[string]> = {};
-  const bed = A.ref("bed", "top");
+  const i = { dimension: "{spring}" };
+  const bed = A.ref(cloth === undefined ? "bed" : "frame", "top");
   const rail = A.ref("frame", "base");
   const coil = { material: "steel", color: colors.springs, radius: springRadius };
   const left = M.less(halfW, springRadius);
   const right = M.times(-1, left);
   const front = M.less(halfL, springRadius);
   const back = M.times(-1, front);
-  for (let i = 0; i < builtCount(side, 2, mostSide); ++i) {
-    const z = M.times(2 * i / (side - 1) - 1, halfL);
-    lines[`spring-left-${i + 1}`] = {
-      ...coil,
-      from: { at: bed, offset: [left, 0, z] },
-      to: { at: rail, offset: [frameX, height, z] },
-    };
-    lines[`spring-right-${i + 1}`] = {
-      ...coil,
-      from: { at: bed, offset: [right, 0, z] },
-      to: { at: rail, offset: [negFrameX, height, z] },
-    };
-  }
-  for (let i = 0; i < builtCount(end, 2, mostEnd); ++i) {
-    const x = M.times(2 * i / (end - 1) - 1, halfW);
-    lines[`spring-front-${i + 1}`] = {
-      ...coil,
-      from: { at: bed, offset: [x, 0, front] },
-      to: { at: rail, offset: [x, height, frameZ] },
-    };
-    lines[`spring-back-${i + 1}`] = {
-      ...coil,
-      from: { at: bed, offset: [x, 0, back] },
-      to: { at: rail, offset: [x, height, negFrameZ] },
-    };
+  const z = M.times(M.less(M.over(M.times(2, i), M.less(side, 1)), 1), halfL);
+  const x = M.times(M.less(M.over(M.times(2, i), M.less(end, 1)), 1), halfW);
+  const groups: IAutoMoviePartAssembly.IGroup[] = [
+    {
+      index: "spring",
+      count: {
+        name: "sideSprings", value: side, least: 2, reason: CORNERS,
+        budget: { total: HALF, peer: { value: end, least: 2 } },
+      },
+      each: {
+        lines: {
+          "spring-left-{spring.next}": {
+            ...coil, from: { at: bed, offset: [left, 0, z] }, to: { at: rail, offset: [frameX, height, z] },
+          },
+          "spring-right-{spring.next}": {
+            ...coil, from: { at: bed, offset: [right, 0, z] }, to: { at: rail, offset: [negFrameX, height, z] },
+          },
+        },
+      },
+    },
+    {
+      index: "spring",
+      count: {
+        name: "endSprings", value: end, least: 2, reason: CORNERS,
+        budget: { total: HALF, peer: { value: side, least: 2 } },
+      },
+      each: {
+        lines: {
+          "spring-front-{spring.next}": {
+            ...coil, from: { at: bed, offset: [x, 0, front] }, to: { at: rail, offset: [x, height, frameZ] },
+          },
+          "spring-back-{spring.next}": {
+            ...coil, from: { at: bed, offset: [x, 0, back] }, to: { at: rail, offset: [x, height, negFrameZ] },
+          },
+        },
+      },
+    },
+  ];
+
+  if (cloth !== undefined) {
+    const frame = declareStandingBodies({
+      base: "frame",
+      bodies: { frame: { solids: frameSolids, sites: bedSites } },
+      totalKg: massKg,
+    });
+    // Each fixed join holds one edge. A centre join would pin the bed where it should yield.
+    const hems = ["leftHemEdge", "rightHemEdge", "frontHemEdge", "backHemEdge"];
+    const ports = Object.fromEntries(hems.map((name) => {
+      const { at, turn } = bedSites[name]!;
+      return [name, placedPort({
+        at: [at![0], M.times(0.5, bedThickness), at![2]], turn, accepts: "base",
+      })];
+    }));
+    const sheet = A.leaf({
+      element: {
+        material: "fabric", color: colors.bed, weight: { type: "allocated" },
+        shape: { type: "box", width, height: bedThickness, depth: length },
+      },
+      ports,
+      yields: { type: "sheet", along: "z", fabric: cloth.fabric, source: cloth.source },
+      drawing: dress("bed"),
+    });
+    return suspended({
+      ...frame,
+      uses: { ...frame.uses, bed: A.use(sheet) },
+      joins: {
+        ...frame.joins,
+        ...Object.fromEntries(hems.map((name) => [name, A.fixed(A.ref("frame", name), A.ref("bed", name))])),
+      },
+    });
   }
 
-  const assembly = declareStandingBodies({
+  return suspended(declareStandingBodies({
     base: "frame",
     bodies: {
       frame: { solids: frameSolids },
@@ -208,20 +259,14 @@ export function declareTrampolinePart(
       },
     },
     totalKg: massKg,
-  });
-  // The springs hang on the bed, so its use states their counts for the compiler to check.
-  return statedCounts({ ...assembly, lines }, "trampoline", {
-    sideSprings: { count: side, least: 2, most: mostSide, reason: CORNERS },
-    endSprings: { count: end, least: 2, most: mostEnd, reason: CORNERS },
-  }, "bed");
+  }));
+
+  function suspended(assembly: IAutoMoviePartAssembly): IAutoMoviePartAssembly {
+    return { ...assembly, groups };
+  }
 }
 
 const CORNERS: string = "Each hem has a spring at both of its corners.";
 
 /** Half the springs of an assembly, which two hems alike share with the other two. */
 const HALF: number = 0x7fffffff;
-
-/** The most springs of a hem beside `other` on the next one, or beside its corners alone. */
-function hemRoom(other: number): number {
-  return HALF - Math.max(builtCount(other, 2, HALF - 2), 2);
-}

@@ -4,7 +4,8 @@ import { AutoMovieGeometryTolerance } from "../../math/algebra/AutoMovieGeometry
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
-import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
+import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
+import { prepareNearestSurfaceSearch } from "../surface-tree/prepareNearestSurfaceSearch";
 
 const COLOR_LIMIT: number = 1e-3;
 const UV_LIMIT: number = 1e-4;
@@ -48,29 +49,15 @@ export function findAttributeViolatingVertices(
     kept[reducedVertices[i]!] = 1;
   }
 
-  const triCount: number = Math.floor(reducedIndices.length / 3);
-  const triVerts: Int32Array = new Int32Array(3 * triCount);
-  const aabb: Float64Array = new Float64Array(6 * triCount);
+  if (reducedVertices.length === vertexCount)
+    return { violating: [], maxVertexNormalAngleDegrees: 0 };
   const pos = mesh.positions;
-  for (let t: number = 0; t < triCount; ++t) {
-    const t3: number = 3 * t;
-    const va: number = reducedVertices[reducedIndices[t3]!]!;
-    const vb: number = reducedVertices[reducedIndices[t3 + 1]!]!;
-    const vc: number = reducedVertices[reducedIndices[t3 + 2]!]!;
-    triVerts[t3] = va;
-    triVerts[t3 + 1] = vb;
-    triVerts[t3 + 2] = vc;
-    const ax: number = pos[3 * va]!, ay: number = pos[3 * va + 1]!, az: number = pos[3 * va + 2]!;
-    const bx: number = pos[3 * vb]!, by: number = pos[3 * vb + 1]!, bz: number = pos[3 * vb + 2]!;
-    const cx: number = pos[3 * vc]!, cy: number = pos[3 * vc + 1]!, cz: number = pos[3 * vc + 2]!;
-    const b6: number = 6 * t;
-    aabb[b6] = Math.min(ax, bx, cx);
-    aabb[b6 + 1] = Math.min(ay, by, cy);
-    aabb[b6 + 2] = Math.min(az, bz, cz);
-    aabb[b6 + 3] = Math.max(ax, bx, cx);
-    aabb[b6 + 4] = Math.max(ay, by, cy);
-    aabb[b6 + 5] = Math.max(az, bz, cz);
-  }
+  const triVerts = Int32Array.from(reducedIndices, (i: number): number => reducedVertices[i]!);
+  // A single removed vertex only needs one scan. Otherwise share the
+  // hierarchy and nearest-point workspace across all removed vertices.
+  const nearest = prepareNearestSurfaceSearch(
+    buildRayHierarchy(pos, triVerts, vertexCount - reducedVertices.length === 1),
+  );
 
   const baseNormalDegLimit: number =
     AutoMovieGeometryTolerance.POLICY.maxRotationDegrees;
@@ -85,71 +72,24 @@ export function findAttributeViolatingVertices(
     ? Math.round(mesh.reliefWeights!.length / vertexCount)
     : 0;
 
-  const weights: Float64Array = new Float64Array(3);
-  const bestWeights: Float64Array = new Float64Array(3);
+  const point: number[] = [0, 0, 0];
   const violating: number[] = [];
   let maxVertexNormalAngleDegrees: number = 0;
-  let hintTri: number = 0;
-
   for (let v: number = 0; v < vertexCount; ++v) {
     if (kept[v]) continue;
-    const px: number = pos[3 * v]!;
-    const py: number = pos[3 * v + 1]!;
-    const pz: number = pos[3 * v + 2]!;
-    let bestTri: number = hintTri < triCount ? hintTri : 0;
-    let bestSq: number = Infinity;
-
-    const evalTri = (t: number): number => {
-      const t3: number = 3 * t;
-      const a3: number = 3 * triVerts[t3]!;
-      const b3: number = 3 * triVerts[t3 + 1]!;
-      const c3: number = 3 * triVerts[t3 + 2]!;
-      return closestPointOnTriangle(
-        px, py, pz,
-        pos[a3]!, pos[a3 + 1]!, pos[a3 + 2]!,
-        pos[b3]!, pos[b3 + 1]!, pos[b3 + 2]!,
-        pos[c3]!, pos[c3 + 1]!, pos[c3 + 2]!,
-        weights,
-      );
-    };
-
-    if (triCount > 0) {
-      bestSq = evalTri(bestTri);
-      bestWeights[0] = weights[0]!;
-      bestWeights[1] = weights[1]!;
-      bestWeights[2] = weights[2]!;
+    point[0] = pos[3 * v]!;
+    point[1] = pos[3 * v + 1]!;
+    point[2] = pos[3 * v + 2]!;
+    const hit = nearest(point);
+    if (hit === null || !(hit.distance <= localError)) {
+      violating.push(v);
+      continue;
     }
-    if (bestSq > 0) {
-      for (let t: number = 0; t < triCount; ++t) {
-        if (t === bestTri) continue;
-        const b6: number = 6 * t;
-        const dx: number =
-          px < aabb[b6]! ? aabb[b6]! - px : px > aabb[b6 + 3]! ? px - aabb[b6 + 3]! : 0;
-        const dy: number =
-          py < aabb[b6 + 1]! ? aabb[b6 + 1]! - py : py > aabb[b6 + 4]! ? py - aabb[b6 + 4]! : 0;
-        const dz: number =
-          pz < aabb[b6 + 2]! ? aabb[b6 + 2]! - pz : pz > aabb[b6 + 5]! ? pz - aabb[b6 + 5]! : 0;
-        if (dx * dx + dy * dy + dz * dz >= bestSq) continue;
-        const sq: number = evalTri(t);
-        if (sq < bestSq) {
-          bestSq = sq;
-          bestTri = t;
-          bestWeights[0] = weights[0]!;
-          bestWeights[1] = weights[1]!;
-          bestWeights[2] = weights[2]!;
-          if (bestSq === 0) break;
-        }
-      }
-    }
-    hintTri = bestTri;
-
-    const va: number = triVerts[3 * bestTri]!;
-    const vb: number = triVerts[3 * bestTri + 1]!;
-    const vc: number = triVerts[3 * bestTri + 2]!;
-    const w0: number = bestWeights[0]!;
-    const w1: number = bestWeights[1]!;
-    const w2: number = bestWeights[2]!;
-    const actualDist: number = bestSq <= 0 ? 0 : Math.sqrt(bestSq);
+    const va: number = triVerts[3 * hit.triangle]!;
+    const vb: number = triVerts[3 * hit.triangle + 1]!;
+    const vc: number = triVerts[3 * hit.triangle + 2]!;
+    const [w0, w1, w2] = hit.weights;
+    const actualDist: number = hit.distance;
     // On flat surfaces (actualDist === 0), UV tolerance stays tight (UV_LIMIT = 1e-4).
     // On genuinely curved surfaces (actualDist > 0), allow smooth UV drift proportional
     // to actual geometric chord sag times the covering triangle's UV-per-position stretch.
@@ -182,7 +122,7 @@ export function findAttributeViolatingVertices(
         w0 * normals[3 * va + 2]! + w1 * normals[3 * vb + 2]! + w2 * normals[3 * vc + 2]!;
       const nLen: number = hypotBinary64(nx, ny, nz);
       const iLen: number = hypotBinary64(ix, iy, iz);
-      if (nLen <= 0 || iLen <= 0) {
+      if (!(nLen > 0 && nLen < Infinity && iLen > 0 && iLen < Infinity)) {
         failed = true;
       } else {
         const ax: number = nx / nLen, ay: number = ny / nLen, az: number = nz / nLen;
@@ -198,7 +138,7 @@ export function findAttributeViolatingVertices(
             ? 0
             : atan2Binary64(cross, dot) * RAD2DEG * OUTWARD_SCALE;
         if (deg > maxVertexNormalAngleDegrees) maxVertexNormalAngleDegrees = deg;
-        if (deg > maxNormalDegLimit) failed = true;
+        if (!(deg <= maxNormalDegLimit)) failed = true;
       }
     }
 
@@ -217,7 +157,7 @@ export function findAttributeViolatingVertices(
       for (let k: number = 0; k < 2; ++k) {
         const interp: number =
           w0 * uvs[2 * va + k]! + w1 * uvs[2 * vb + k]! + w2 * uvs[2 * vc + k]!;
-        if (Math.abs(uvs[2 * v + k]! - interp) > uvTol) {
+        if (!(uvTol < Infinity && Math.abs(uvs[2 * v + k]! - interp) <= uvTol)) {
           failed = true;
           break;
         }
@@ -240,7 +180,7 @@ export function findAttributeViolatingVertices(
         for (let k: number = 0; k < 2; ++k) {
           const interp: number =
             w0 * layer[2 * va + k]! + w1 * layer[2 * vb + k]! + w2 * layer[2 * vc + k]!;
-          if (Math.abs(layer[2 * v + k]! - interp) > uvTol) {
+          if (!(uvTol < Infinity && Math.abs(layer[2 * v + k]! - interp) <= uvTol)) {
             failed = true;
             break;
           }

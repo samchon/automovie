@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
+import { assertDetailSelection } from "../../../internal/test/archetypes/assertDetailSelection";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
 import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
@@ -174,4 +178,46 @@ for (const params of [
       near(site("box", "top").at[1], params.height, "closed height");
     });
   });
+});
+
+test("keeps the grips on the mounts and counts the contents once", () => {
+  const bar = { radius: 0.009, stand: 0.045, length: 0.16, mount: 0.012 };
+  const params = {
+    width: 0.42, height: 0.3, depth: 0.32, mass: 0.74, rating: 3, load: 2,
+    sideHandles: true, build: { bar },
+  };
+  const { model, affordance } = prepareArchetype(AutoMovieArchetypeBox.create(params));
+  assert.ok(model.properties);
+  near(model.properties.mass, 2.74, "carton and load");
+  for (const [side, sign] of SIDES) {
+    const grip = affordance(`${side}Grip`);
+    near(grip.frame.translation.x, sign * 0.255, "bar stand");
+    near(grip.frame.translation.y, 0.15, "bar height");
+    near(grip.length!, 0.16, "usable length");
+    near(grip.aperture!, 0.018, "bar diameter");
+  }
+  for (const [edge, value] of [["height", 0.024], ["depth", 0.184]] as const) {
+    const narrow = { ...params, [edge]: value };
+    const errors = requireDrawnFaults(archetypeFamilyCompiler.model.compile(
+      AutoMovieArchetypeBox.create(narrow),
+    ));
+    assert.ok(errors.some(({ segments }) => segments.includes(edge)), edge);
+    const plain = prepareArchetype(AutoMovieArchetypeBox.create({ ...narrow, sideHandles: false }));
+    assert.equal(plain.model.dimensions[edge], value);
+    assert.ok(plain.model.parts.every(({ id }) => !id.includes("handle")));
+  }
+});
+
+test("retains physical panels and flap contacts at both ends and halfway through opening", () => {
+  const params = {
+    ...AutoMovieArchetypeBox.REFERENCE,
+    flaps: { board: 0.005, minorReach: 0.15 },
+  };
+  assertDetailSelection(
+    (options) => AutoMovieArchetypeBox.create({ ...params, ...options }),
+    "box",
+    [0, 90, 180].map((angle) => ({
+      frontFlap: [angle], backFlap: [angle], leftFlap: [angle], rightFlap: [angle],
+    })),
+  );
 });

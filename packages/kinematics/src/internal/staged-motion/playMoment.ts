@@ -30,37 +30,42 @@ export function playMoment(
 ): IPlayedMoment {
   const { motion, still, curves, begins, scratch } = playback;
   const { second, side } = momentWithin(motion.interval, asked, facing);
-  const section: ISection = playback.sections[locatePiece(
+  const index: number = locatePiece(
     begins,
     begins.length,
     second,
     side,
-  )]!;
+  );
+  const section: ISection = playback.sections[index]!;
+  const active = playback.active?.[index] ?? playback;
   const slot: number = scratch.depth++;
   try {
-    let values: Float64Array | undefined = scratch.values[slot];
-    if (values === undefined) {
-      values = new Float64Array(still.length);
-      scratch.values[slot] = values;
-    }
-    values.set(still);
+    // Every active moving column is overwritten. Only a terminal can
+    // overwrite a constant, which must be restored for a reverse seek.
+    const values: Float64Array = scratch.values[slot] ??= still.slice();
+    for (const cut of active.terminals)
+      for (let i = 0; i < cut.values.length; ++i)
+        values[cut.slot + i] = still[cut.slot + i]!;
     let rates: Float64Array | null = null;
     if (rated) {
       let r: Float64Array | undefined = scratch.rates[slot];
       if (r === undefined) {
         r = new Float64Array(still.length);
         scratch.rates[slot] = r;
-      } else r.fill(0);
+      } else if (playback.selectedPieces) {
+        // A held piece can be constant where the previous one was moving.
+        r.fill(0);
+      }
       rates = r;
     }
     const groups = playback.selectedPieces
       ? groupCurves(motion.curves, curves, values, { second, side })
-      : playback.groups;
+      : active.groups;
     evaluateGroups(groups, second, side, values, rates, cursor);
     // Existence and ordinary rates keep the inward side at the motion end.
     // Only a curve with an explicit final value can change there.
-    if (second > playback.firstTerminal || (second === playback.firstTerminal && facing === "right"))
-      for (const cut of playback.terminals)
+    if (second > active.firstTerminal || (second === active.firstTerminal && facing === "right"))
+      for (const cut of active.terminals)
         if (second > cut.second || (second === cut.second && facing === "right")) {
           values.set(cut.values, cut.slot);
           rates?.fill(0, cut.slot, cut.slot + cut.values.length);
@@ -120,7 +125,7 @@ export function playMoment(
       const swept = AutoMovieKinematicsTreeSweep.sweep({
         ...(masses && { masses }),
         rig: body.rig,
-        want: { ...playback.wants[number]!, velocities: rated },
+        want: rated ? playback.wantsRated[number]! : playback.wantsPlain[number]!,
         pose: {
           body: number,
           ...root,

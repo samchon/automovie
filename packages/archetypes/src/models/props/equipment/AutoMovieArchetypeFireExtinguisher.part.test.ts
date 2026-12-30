@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertDrawnSizes";
 import { assertHeldFrom } from "../../../internal/test/equipment-parts/assertHeldFrom";
@@ -71,3 +72,44 @@ test("weighs a fire extinguisher of the published sizes by its matter", () =>
     const { mass } = weigh("same");
     assert.ok(Math.abs(mass - 4.5) <= 0.1, `${mass} kg`);
   }));
+
+test("keeps the pressed lever above a wider handle until its new stop", () => {
+  const unit = Extinguisher.part({
+    height: 0.45, width: 0.2, diameter: 0.12,
+    head: {
+      headHeight: 0.09, valveWidth: 0.034, valveDepth: 0.048, valveHeight: 0.044,
+      barWidth: 0.028, handleThickness: 0.014, leverThickness: 0.012, leverGap: 0.016,
+      cheekWidth: 0.007, cheekDepth: 0.024, webWidth: 0.014, webDepth: 0.009,
+      pinDiameter: 0.008, pinReach: 0.025, pinSetback: 0.014, pinPull: 0.05,
+      ringDiameter: 0.026, ringWire: 0.004, hornDiameter: 0.024, hornHeight: 0.03, tipInset: 0.013,
+    },
+  });
+  readObjects({ unit }, ({ compiler, site }) => {
+    assertTriple(site("unit", "ring").at, [0.038, 0.422, -0.014], "lock ring");
+    assertTriple(site("unit", "ring", { pin: 0.05 }).at, [0.088, 0.422, -0.014], "withdrawn ring");
+    assertTriple(site("unit", "leverTip").at, [0, 0.446, -0.087], "finger pad");
+    assertTriple(site("unit", "nozzle").at, [0, 0.39, 0.1], "outlet");
+    assertHeldFrom({ compiler }, "unit", [{ pin: 0.031 }], { pin: 0.033 }, { lever: 5 });
+    // The back corner is 112 mm from the hinge and 6 mm below it.
+    const stop = (Math.asin(0.022 / Math.hypot(0.112, 0.006)) - Math.atan(0.006 / 0.112)) * 180 / Math.PI;
+    site("unit", "leverTip", { pin: 0.04, lever: stop - 1e-6 });
+    assert.throws(() => site("unit", "leverTip", { pin: 0.04, lever: stop + 0.01 }));
+  });
+  readPartPieces(unit, (extent) => {
+    for (const [piece, size] of [
+      ["valve", [0.034, 0.044, 0.048]], ["handle", [0.028, 0.014, 0.124]],
+      ["lever", [0.028, 0.012, 0.124]], ["cheekLeft", [0.007, 0.046, 0.024]],
+      ["web", [0.014, 0.008, 0.009]], ["horn", [0.024, 0.024, 0.076]],
+      ["pinRing", [0.03, 0.03, 0.004]],
+    ] as const) {
+      const { x, y, z } = extent(piece);
+      assertTriple([x.size, y.size, z.size], size, piece);
+    }
+    const handle = extent("handle");
+    for (const lever of [0, 2, 4, 6, 8]) {
+      const gap = extent("lever", { pin: 0.04, lever }).y.low - handle.y.high;
+      const radians = lever * Math.PI / 180;
+      assert.ok(gap > 0 && Math.abs(gap - (0.022 - 0.112 * Math.sin(radians) - 0.006 * Math.cos(radians))) < 1e-6);
+    }
+  });
+});

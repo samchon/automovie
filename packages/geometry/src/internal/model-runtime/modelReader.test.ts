@@ -906,7 +906,15 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
 
   test("solids, extent and crossings select named parts before posing unrelated links", (): void => {
     for (const count of [8, 16]) {
-      const base: IModelRecord = buildWalkwayRecord(count);
+      const walkway: IModelRecord = buildWalkwayRecord(count);
+      // A part without a solid would leave nothing to pose for the question about solids.
+      const base: IModelRecord = {
+        ...walkway,
+        solids: Object.fromEntries(walkway.model.parts.map(({ id }) => [id, [{
+          kind: "sphere" as const, id, material: "wood", radius: 0.1,
+          transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        }]])),
+      };
       const posedIds: Set<string> = new Set();
       const tracked: IModelRecord = {
         ...base,
@@ -1341,5 +1349,99 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
       assert.deepEqual(getterBatch[0], oracle.read({ type: "solids", state: malformedStates[0], parts: ["leaf_0"] }));
       assert.deepEqual(getterBatch[1], oracle.read({ type: "solids", state: malformedStates[0], parts: ["leaf_1"] }));
     }
+  });
+
+  test("poseModel defers joint axis-angle preparation for unmoved joints across N=16 and N=32", (): void => {
+    const directionReadsBySize: number[] = [];
+    for (const jointCount of [16, 32]) {
+      let directionReads: number = 0;
+      const parts: IAutoMovieModelElement[] = [];
+      const connections: IAutoMovieModelConnection[] = [];
+      for (let i: number = 0; i < jointCount; ++i) {
+        const partId: string = `leaf_${i}`;
+        parts.push({
+          id: partId,
+          shape: { type: "box", width: 0.1, height: 0.2, depth: 0.05 },
+        });
+        connections.push({
+          parent: { part: null, offset: { x: i, y: 0.5, z: 0 } },
+          child: { part: partId },
+        });
+      }
+      const issues: ModelIssues = new ModelIssues();
+      const base: IModelRecord = assembleModel(
+        {
+          id: `multi_hinge_${jointCount}`,
+          family: "door",
+          name: "multi_hinge",
+          stands: false,
+          dimensions: {},
+          provenance: { models: {}, bands: {}, figures: {}, units: {} },
+          parts,
+          connections,
+          joints: [],
+          sites: [],
+          materials: [],
+          images: [],
+          fragments: [],
+          lines: [],
+          physics: { mass: 10, material: "wood" },
+        },
+        (shape: IAutoMovieModelShape, physical: boolean, index: number) =>
+          issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
+        issues,
+      );
+      assert.equal(issues.errors.length, 0);
+      const joints: IModelRecord["joints"] = Array.from({ length: jointCount }, (_, i) => ({
+        id: `hinge_${i}`,
+        kind: "hinge" as const,
+        parts: [`leaf_${i}`],
+        parent: null,
+        rest: {
+          translation: { x: i, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        axes: [
+          {
+            channel: "turn",
+            unit: "deg" as const,
+            range: [-90, 90] as readonly [number, number],
+            home: 0,
+            get direction() {
+              ++directionReads;
+              return { x: 0, y: 1, z: 0 };
+            },
+          },
+        ],
+      }));
+      const links: Record<string, string> = {};
+      const restState: Record<string, readonly number[]> = {};
+      for (let i: number = 0; i < jointCount; ++i) {
+        links[`leaf_${i}`] = `hinge_${i}`;
+        restState[`hinge_${i}`] = [0];
+      }
+      const record: IModelRecord = { ...base, joints, links };
+      const pose = poseModel(record);
+      // Preparation must not eagerly prepare axis-angle functions for unmoved joints.
+      assert.equal(directionReads, 0);
+
+      // Moving only hinge_0 prepares axis-angle only for hinge_0 (1 read regardless of N=16,32).
+      const moved0 = pose({ ...restState, hinge_0: [45] });
+      assert.ok(moved0.part!(0).transform !== null);
+      directionReadsBySize.push(directionReads);
+      assert.equal(directionReads, 1);
+
+      // Repeated poses of hinge_0 reuse the cached axis-angle turn function (0 extra reads).
+      const movedAgain = pose({ ...restState, hinge_0: [60] });
+      assert.ok(movedAgain.part!(0).transform !== null);
+      assert.equal(directionReads, 1);
+
+      // Positive control: moving hinge_1 prepares hinge_1 once (1 -> 2), leaving 2..N-1 untouched.
+      const movedTwo = pose({ ...restState, hinge_0: [45], hinge_1: [30] });
+      assert.ok(movedTwo.part!(1).transform !== null);
+      assert.equal(directionReads, 2);
+    }
+    assert.equal(directionReadsBySize[0], directionReadsBySize[1]);
   });
 });

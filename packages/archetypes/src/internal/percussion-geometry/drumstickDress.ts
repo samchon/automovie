@@ -1,3 +1,5 @@
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { turnedForm } from "../detail-forms/turnedForm";
 
@@ -10,7 +12,8 @@ export const drumstickDress = (
   neckRatio: number,
 ): readonly IDetailForm.Row[] => {
   /** How far the shoulder has come from the shaft, 0, to its narrow end, 1. */
-  const taper = (share: number): number => 1 - share * (1 - neckRatio);
+  const taper = (share: number): IDetailForm.Length<never> =>
+    difference<never>(1, scaled<never>(share, difference<never>(1, neckRatio)));
   return [
     [
       /^shaft$/,

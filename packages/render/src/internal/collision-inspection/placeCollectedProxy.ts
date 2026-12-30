@@ -1,6 +1,7 @@
 import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 
+import { samePlainValue } from "../scene-assembly/samePlainValue";
 import type { ICollisionPartRead } from "./ICollisionPartRead";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 import { applyProxyBounds } from "./applyProxyBounds";
@@ -11,6 +12,10 @@ export function placeCollectedProxy(
   read: ICollisionPartRead,
 ): void {
   const geometry: IAutoMovieSceneCollision.IPart["geometry"] = read.part.geometry;
+  const prior = proxy.part.geometry;
+  const bounds = proxy.shapeBounds;
+  delete proxy.placedBox;
+  delete proxy.shapeBounds;
   proxy.part = read.part;
   proxy.surface = read.surface;
   proxy.reason = read.reason;
@@ -21,12 +26,17 @@ export function placeCollectedProxy(
     return;
   }
   try {
-    applyProxyBounds(
-      proxy,
-      AutoMovieGeometryPhysics.preparePhysicalShapeBounds(
-        geometry.collider.shape,
-      )(geometry.collider.pose),
-    );
+    const { shape, pose } = geometry.collider;
+    // Collection constructs a new local shape even for a pure translation.
+    // Scale, shear or a changed mesh can change it without changing the id.
+    const measure = bounds && prior?.kind === "shape" &&
+      samePlainValue(prior.collider.shape, shape)
+      ? bounds
+      : AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape);
+    const box = measure(pose);
+    applyProxyBounds(proxy, box);
+    proxy.shapeBounds = measure;
+    proxy.placedBox = box;
   } catch (_error) {
     proxy.bounded = false;
   }

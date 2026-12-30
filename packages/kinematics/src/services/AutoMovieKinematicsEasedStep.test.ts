@@ -79,4 +79,39 @@ describe("One rise and one fall of the speed", (): void => {
       assert.deepEqual([step.share, step.done, step.product], [1, 1, 0]);
     }
   });
+
+  test("shape matches prepareEasedStep bit-for-bit across repeated queries and refuses invalid products before solving", (): void => {
+    for (const peak of PEAKS) {
+      const queries: readonly AutoMovieKinematicsEasedStep.IProps["meets"][] = [
+        { type: "share", share: 0.25 },
+        { type: "share", share: 0.5 },
+        { type: "share", share: 0.85 },
+        { type: "product", product: 0 },
+        { type: "product", product: 0.5 },
+        { type: "product", product: 1.5 },
+        { type: "product", product: 2.5 },
+      ];
+      let peakReads: number = 0;
+      const refused = AutoMovieKinematicsEasedStep.shape({
+        get peak() {
+          ++peakReads;
+          return peak;
+        },
+        meets: { type: "product", product: 3.25 },
+      });
+      assert.equal(refuseStaged(refused).length, 1);
+      assert.equal(peakReads, 1);
+
+      const results = queries.map((meets) =>
+        acceptStaged(AutoMovieKinematicsEasedStep.shape({ peak, meets })),
+      );
+      // Repeating a query after an intervening different query gives bit-identical output (edit/restore parity).
+      const restored = acceptStaged(AutoMovieKinematicsEasedStep.shape({ peak, meets: queries[5]! }));
+      assert.deepEqual(restored, results[5]);
+      for (const result of results) {
+        assert.ok(Number.isFinite(result.share) && result.share > 0 && result.share <= 1);
+        assert.ok(Number.isFinite(result.done) && result.done > 0 && result.done <= 1);
+      }
+    }
+  });
 });

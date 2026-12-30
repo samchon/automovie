@@ -9,12 +9,10 @@ import { AutoMovieArchetypeStageWorm as Worm } from "./AutoMovieArchetypeStageWo
 
 test("stands a 6-pdr worm on its iron coil at published length and mass", () => {
   const part = Worm.part();
-  const branchR = 0.5 * FIELD_IMPLEMENTS_WORM.branchDiameter;
   assertObjectPart(part, {
     kg: FIELD_IMPLEMENTS_WORM.mass,
-    foot: -branchR,
-    size: [undefined, FIELD_IMPLEMENTS_WORM.length + branchR, undefined],
-    tolerance: 3e-3,
+    foot: 0,
+    size: [undefined, FIELD_IMPLEMENTS_WORM.length, undefined],
   });
   assert.deepEqual(Object.keys(part.sites!).sort(), ["face", "grip"]);
 });
@@ -26,5 +24,17 @@ test("places face downward at the coil origin and grip on the ash staff", () => 
     assertTriple(site("worm", "face").at, [0, 0, 0], "face");
     assertTriple(site("worm", "face").out, [0, -1, 0], "face out");
     assertTriple(site("worm", "grip").at, [0, iron + 0.5 * (length - iron), 0], "grip");
+  });
+});
+
+test("replaces the socket and the iron share without reweighing the staff", () => {
+  const ironMass = 0.6;
+  const iron = Worm.part({ ironMass });
+  const socket = Worm.part({ neckDiameter: 0.014, socketDiameter: 0.04, ironMass, kg: 1.4 });
+  readObjects({ iron, socket }, ({ weigh, site }) => {
+    const staff = FIELD_IMPLEMENTS_WORM.mass - FIELD_IMPLEMENTS_WORM.wormMass;
+    assert.ok(Math.abs(weigh("iron").mass - staff - ironMass) < 1e-9);
+    assert.ok(Math.abs(weigh("socket").mass - 1.4) < 1e-9);
+    assertTriple(site("socket", "grip").at, site("iron", "grip").at, "same staff");
   });
 });

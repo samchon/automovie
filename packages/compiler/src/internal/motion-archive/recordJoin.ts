@@ -12,10 +12,9 @@ import { readJoin } from "./readJoin";
  * Make the join one computation of the session. Every request that goes on from the same
  * second of the same motion reads one state and hears the same findings.
  *
- * The digest of a motion covers all that a player reads, so it stands for the motion in
- * the key, and no motion is encoded or retained for it. One without a digest is its own
- * key. A digest leaves out where a rig was written, so each rig comes from the motion
- * that was asked for and none is kept with the answer.
+ * Compare the playback inputs even when two callers supply the same digest.
+ * Picture history is attached after compilation and is never sampled by the
+ * state reader. Keep it out of the key so a chain does not copy every prefix.
  */
 export function recordJoin(records: IAutoMovieCompilerRecords): (
   context: IAutoMovieCompilerQueryContext,
@@ -26,7 +25,7 @@ export function recordJoin(records: IAutoMovieCompilerRecords): (
     // Held by the session alone. In a stored result it would stand for the earlier motion,
     // whose change behind the join must leave that result right.
     opaque: true,
-    key: ({ motion, second }) => [motion.digest || motion, second],
+    key: ({ motion: { history: _history, ...motion }, second }) => [motion, second],
     compute(_context, continues) {
       const { state, findings }: IJoin = readJoin(continues);
       return {

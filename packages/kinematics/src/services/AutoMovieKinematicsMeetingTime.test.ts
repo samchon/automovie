@@ -620,4 +620,38 @@ describe("The first meeting with a moving target", (): void => {
     assert.deepEqual(unreadableOpening.errors, [openingErr]);
     assert.deepEqual(unreadableOpening.warnings, [openingWarn]);
   });
+
+  test("enclose handles mixed null and certified spans across cuts without duplicate checks and preserves restore parity", (): void => {
+    const encloseCalls: (readonly [number, number])[] = [];
+    const targetReads: number[] = [];
+    const run = (boundSecondHalf: number | null) => AutoMovieKinematicsMeetingTime.find({
+      target: (second) => {
+        targetReads.push(second);
+        return { success: true, value: { at: { x: 3.0, y: 0, z: 0 }, recedes: 0 } };
+      },
+      goers: [plain({ speed: 1 })],
+      interval: { start: 0, end: 2 },
+      cuts: [1],
+      step: 0.5,
+      tolerance: 0.001,
+      certify: true,
+      enclose: (from, to) => {
+        encloseCalls.push([from, to]);
+        if (from >= 1) return boundSecondHalf;
+        return null;
+      },
+    });
+    const mixed = run(3.0);
+    assert.equal(mixed.success, false);
+    assert.equal(mixed.errors[0]?.kind, "undecided");
+    // Certified second half [1, 2] skips interior step at 1.5.
+    assert.equal(targetReads.includes(1.5), false);
+    assert.ok(encloseCalls.length > 0);
+    // Edit and restore parity against fresh call.
+    const edited = run(null);
+    assert.equal(edited.success, false);
+    targetReads.length = 0;
+    const restored = run(3.0);
+    assert.deepEqual(restored, mixed);
+  });
 });

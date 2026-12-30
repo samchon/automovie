@@ -60,14 +60,15 @@ export function storeRigids(
       k,
     ) => value === other.swings[k]);
   }
-  // The first state of a frame is the last one of the frame before, unless something that leads jumps there.
+  // Keep both rows where a law changes. Equal position and velocity at
+  // release do not let a cubic borrow acceleration from the next span.
   let next: number = 0;
   const samples: readonly ILooseSample[] = frames.flatMap(
-    ({ states, steps, cases, end }, frame) => {
+    ({ states, steps, cases, end, span }, frame) => {
       const before: readonly ILooseSample[] = frame === 0
         ? []
         : frames[frame - 1].states;
-      const start: number = before.length > 0 && !parts(states[0].second) &&
+      const start: number = before.length > 0 && states[0].second !== span.start && !parts(states[0].second) &&
         repeats(before[before.length - 1], states[0]) ? 1 : 0;
       // A frame with a mesh can omit intermediate steps from its display rows.
       // Recover only the missing impact rows from its retained rigid states.

@@ -18,6 +18,23 @@ const line: IAutoMovieViewOutline.IOutline = {
 };
 
 describe("distanceStations", () => {
+  test("finds the nearest station on the parabola y = s²", () => {
+    // For target (3/4, 0), half the squared distance has derivative
+    // 2s³ + s - 3/4, strictly increasing with its only zero at 1/2.
+    const result = distanceStations({
+      ...line,
+      knots: [{ site: "a", station: 0, value: 0 }, { site: "b", station: 2, value: 4 }],
+      spline: { xs: [0, 2], ys: [0, 4], curvatures: [2, 2] },
+    }, 0.75, 0, [0, 2]);
+    assert.ok(result.success);
+    assert.equal(result.value.length, 3);
+    const s = result.value[1]!;
+    assert.equal(result.value[0], 0);
+    assert.equal(result.value[2], 2);
+    assert.ok(Math.abs(s - 0.5) < 1e-12);
+    assert.ok(Math.abs(Math.hypot(s - 0.75, s * s) - Math.SQRT1_2 / 2) < 1e-12);
+  });
+
   test("adds the foot of the perpendicular to the domain ends", () => {
     // The nearest point of y = s to (2, 0) is (1, 1).
     assert.deepEqual(distanceStations(line, 2, 0, [0, 2]), {

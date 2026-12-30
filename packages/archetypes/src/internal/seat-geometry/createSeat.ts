@@ -39,7 +39,7 @@ export function createSeat(
       params.footHeight !== undefined,
     ),
     detail,
-    seatDress(form, places),
+    detail === "high" ? seatDress(form, places) : [],
   );
   const pairs = PAIRS.filter(([left]) =>
     seat.sites?.some(({ id }) => id === left),

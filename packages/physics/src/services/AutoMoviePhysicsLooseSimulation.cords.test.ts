@@ -666,4 +666,486 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     ));
     near(mixed[1], 0.004, 1e-3, "cord still settles onto the plate despite mixed findings");
   });
+
+  test("analytical round guides drive taut cords by moving surface friction, reverse symmetrically, and stay silent when still, frictionless, or clear", (): void => {
+    /** Smooth C1 piecewise-cubic quaternion rotation about a unit axis at angular velocity `omega` rad/s. */
+    function spinAxis(
+      axis: readonly [number, number, number],
+      omega: number,
+      duration: number,
+      pieces: number = 18,
+    ): IAutoMovieStagedCurve {
+      const dt: number = duration / pieces;
+      const times: Float64Array = Float64Array.from({ length: pieces + 1 }, (_, k) => k * dt);
+      const coefficients: Float64Array = new Float64Array(16 * pieces);
+      for (let k: number = 0; k < pieces; ++k) {
+        const t0: number = times[k]!;
+        const t1: number = times[k + 1]!;
+        const a0: number = 0.5 * omega * t0;
+        const a1: number = 0.5 * omega * t1;
+        const s0: number = Math.sin(a0);
+        const c0: number = Math.cos(a0);
+        const s1: number = Math.sin(a1);
+        const c1: number = Math.cos(a1);
+        const q0: readonly [number, number, number, number] = [axis[0] * s0, axis[1] * s0, axis[2] * s0, c0];
+        const q1: readonly [number, number, number, number] = [axis[0] * s1, axis[1] * s1, axis[2] * s1, c1];
+        const dq0: readonly [number, number, number, number] = [
+          0.5 * omega * axis[0] * c0,
+          0.5 * omega * axis[1] * c0,
+          0.5 * omega * axis[2] * c0,
+          -0.5 * omega * s0,
+        ];
+        const dq1: readonly [number, number, number, number] = [
+          0.5 * omega * axis[0] * c1,
+          0.5 * omega * axis[1] * c1,
+          0.5 * omega * axis[2] * c1,
+          -0.5 * omega * s1,
+        ];
+        for (let c: number = 0; c < 4; ++c) {
+          const p0: number = q0[c]!;
+          const p1: number = q1[c]!;
+          const m0: number = dq0[c]!;
+          const m1: number = dq1[c]!;
+          const off: number = 4 * (4 * k + c);
+          coefficients[off] = p0;
+          coefficients[off + 1] = m0;
+          coefficients[off + 2] = (3 * (p1 - p0)) / (dt * dt) - (2 * m0 + m1) / dt;
+          coefficients[off + 3] = (2 * (p0 - p1)) / (dt * dt * dt) + (m0 + m1) / (dt * dt);
+        }
+      }
+      return { kind: "attitude", width: 4, times, coefficients };
+    }
+
+    const segments: number = 16;
+    const spanLength: number = 0.4;
+    const wheelX: number = 0.1;
+    const wheelCenterY: number = -0.075;
+    const wheelSurfaceR: number = 0.08;
+    const cordRadius: number = 0.0005;
+    const guideRadius: number = wheelSurfaceR + cordRadius;
+    const apexY: number = wheelCenterY + guideRadius; // +0.0055 m lift above anchor line
+    // Wrapped polyline lifted over the round guide at x = wheelX, scaled to 99% for unstrained rest length.
+    const wrapped: [number, number, number][] = Array.from({ length: segments + 1 }, (_, k) => {
+      const x: number = (spanLength * k) / segments;
+      const dx: number = x - wheelX;
+      const linearY: number = x <= wheelX
+        ? (apexY * x) / wheelX
+        : (apexY * (spanLength - x)) / (spanLength - wheelX);
+      const circleY: number = Math.abs(dx) < guideRadius
+        ? wheelCenterY + Math.sqrt(guideRadius * guideRadius - dx * dx)
+        : -Infinity;
+      return [x, Math.max(linearY, circleY), 0];
+    });
+    const unstrained: [number, number, number][] = wrapped.map(([x, y, z]) => [0.99 * x, 0.99 * y, 0.99 * z]);
+
+    function guidedCase(options: {
+      readonly omega: number;
+      readonly spinDir?: readonly [number, number, number];
+      readonly drive?: IAutoMovieRigLooseCord.IGuide["drive"];
+      readonly centerY?: number;
+      readonly axis?: IAutoMovieRigLooseCord.IGuide["axis"];
+      readonly interval?: { readonly start: number; readonly end: number };
+      readonly start?: IProps["start"];
+    }): IProps {
+      const centerY: number = options.centerY ?? wheelCenterY;
+      const spinDir: readonly [number, number, number] = options.spinDir ?? [1, 0, 0];
+      const guide: IAutoMovieRigLooseCord.IGuide = {
+        link: "wheel",
+        center: { x: 0, y: 0, z: 0 },
+        radius: guideRadius,
+        axis: options.axis === undefined ? null : options.axis,
+        side: { x: 0, y: 1, z: 0 },
+        ...(options.drive === undefined ? {} : { drive: options.drive }),
+      };
+      const cord: IAutoMovieRigLooseCord = {
+        type: "cord",
+        id: "string",
+        closed: false,
+        radius: cordRadius,
+        density: 0.002,
+        stretch: 4_000,
+        bend: 0,
+        twist: 0,
+        damping: 0.002,
+        material: "gut",
+        rest: Float64Array.from(unstrained.flat()),
+        begin: Float64Array.from(wrapped.flat()),
+        fixed: [{
+          link: "root",
+          points: Uint32Array.of(0, segments),
+          at: Float64Array.of(0, 0, 0, spanLength, 0, 0),
+        }],
+        guides: [guide],
+      };
+      const rig: IAutoMovieResolvedRig = {
+        rig: {
+          type: "rig",
+          id: "guided",
+          links: [
+            { id: "root", mass: null, solids: [] },
+            { id: "wheel", mass: null, solids: [] },
+          ],
+          joints: [{
+            id: "axle",
+            parent: "root",
+            child: "wheel",
+            frame: { position: { x: wheelX, y: centerY, z: 0 }, rotation: still },
+            motion: {
+              type: "axes",
+              axes: [{
+                id: "spin",
+                motion: "turn",
+                direction: { x: spinDir[0], y: spinDir[1], z: spinDir[2] },
+                range: null,
+                rest: 0,
+                stiffness: 0,
+                damping: 0,
+                friction: 0,
+              }],
+            },
+          }],
+          materials: [{ id: "gut" }],
+          loose: [cord],
+        },
+        digest: "guided",
+        links: [
+          { id: "root", parent: -1, last: 1, joint: -1, first: -1, count: 0 },
+          { id: "wheel", parent: 0, last: 1, joint: 0, first: 0, count: 1 },
+        ],
+        coordinates: [{
+          of: "axle",
+          axis: "spin",
+          link: 1,
+          motion: "turn",
+          unit: "deg",
+          least: -Infinity,
+          most: Infinity,
+          rest: 0,
+          by: null,
+        }],
+        sites: [],
+        shares: [],
+        couplings: [],
+        ends: [],
+        carriers: [],
+        symmetries: [],
+        mass: null,
+      };
+      const wheelMove: AutoMoviePhysicsLooseSimulation.ILed["move"] = {
+        place: curve("place", [wheelX, centerY, 0]),
+        attitude: options.omega === 0 ? curve("attitude", [0, 0, 0, 1]) : spinAxis(spinDir, options.omega, 0.5, 30),
+      };
+      return {
+        bodies: [{
+          body: 0,
+          loose: [0],
+          shape: [],
+          rig,
+          pieces: {
+            body: 0,
+            interval: { start: 0, end: 1 },
+            holder: -1,
+            ...move([0, 0, 0]),
+            coordinates: [curve("scalar", [0])],
+            still: new Float64Array(0),
+          },
+        }],
+        led: [{ body: 0, link: 1, solid: null, material: null, move: wheelMove }],
+        holds: [],
+        contacts: [],
+        changes: [],
+        laws: [],
+        gravity: zero,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        interval: options.interval ?? { start: 0, end: 0.25 },
+        start: options.start ?? lay(wrapped),
+        most: 1e12,
+      };
+    }
+
+    function maxAbsZ(sim: ISimulated): number {
+      let peak: number = 0;
+      for (const block of sim.loose[0]!)
+        for (let i: number = 2; i < block.places.length; i += 3)
+          peak = Math.max(peak, Math.abs(block.places[i]!));
+      return peak;
+    }
+
+    // Positive control 1: rotating round wheel (axis: null, spinning about +X) excites transverse string motion & carrier load.
+    const pos = simulate(guidedCase({ omega: 4, drive: { friction: 0.6, sliding: 0.2 } }));
+    assert.ok(pos.depth <= 1e-3, `contact depth stays well within tolerance: ${pos.depth}`);
+    const peakPosZ: number = maxAbsZ(pos);
+    assert.ok(peakPosZ > 2e-4, `rotating driven guide must excite transverse cord displacement, got ${peakPosZ}`);
+    const midIndex: number = 4; // node at x = wheelX = 0.1 m
+    let minVz: number = Infinity;
+    let maxVz: number = -Infinity;
+    for (const block of pos.loose[0]!) {
+      const stride: number = 3 * block.points;
+      const samples: number = block.speeds.length / stride;
+      for (let s: number = 0; s < samples; ++s) {
+        const vz: number = block.speeds[s * stride + 3 * midIndex + 2]!;
+        if (vz < minVz) minVz = vz;
+        if (vz > maxVz) maxVz = vz;
+      }
+    }
+    assert.ok(maxVz > 0.05 && maxVz - minVz > 0.05, `expected dynamic stick-slip velocity excursion, got [${minVz}, ${maxVz}]`);
+    const wheelLoad = pos.loads.find((load) => load.body === 0 && load.link === 1);
+    assert.ok(wheelLoad !== undefined, "driven guide must report reaction load on its carrier link");
+    const wheelTorqueX: number = wheelLoad!.moment.coefficients[0]!;
+    assert.ok(wheelTorqueX < -1e-4, `carrier wheel must experience opposing braking torque about +X, got ${wheelTorqueX}`);
+
+    // Positive control 2: reversing carrier rotation reverses the transverse cord motion symmetrically.
+    const rev = simulate(guidedCase({ omega: -4, drive: { friction: 0.6, sliding: 0.2 } }));
+    const posEnd = pos.end[0]!.places;
+    const revEnd = rev.end[0]!.places;
+    for (let k: number = 0; k <= segments; ++k) {
+      near(revEnd[3 * k]!, posEnd[3 * k]!, 1e-9, `x parity at node ${k}`);
+      near(revEnd[3 * k + 1]!, posEnd[3 * k + 1]!, 1e-9, `y parity at node ${k}`);
+      near(revEnd[3 * k + 2]!, -posEnd[3 * k + 2]!, 1e-9, `antisymmetric z drive at node ${k}`);
+    }
+
+    // Positive control 3: continuation parity across a mid-interval split is bit-identical.
+    const firstHalf = simulate(guidedCase({
+      omega: 4,
+      drive: { friction: 0.6, sliding: 0.2 },
+      interval: { start: 0, end: 0.125 },
+    }));
+    const secondHalf = simulate(guidedCase({
+      omega: 4,
+      drive: { friction: 0.6, sliding: 0.2 },
+      interval: { start: 0.125, end: 0.25 },
+      start: firstHalf.end,
+    }));
+    assert.deepEqual(secondHalf.end, pos.end, "split continuation must match continuous simulation bit-for-bit");
+
+    // Positive control 4: cylindrical sheave (axis: +Z) rotating about +Z drives the cord longitudinally in -X
+    // matching exact Hooke's law displacement -mu_k * N / (EA/L1 + EA/L2) (~ -1.1e-5 m) and braking torque about +Z.
+    const cylDriven = simulate(guidedCase({
+      omega: 4,
+      spinDir: [0, 0, 1],
+      axis: { x: 0, y: 0, z: 1 },
+      drive: { friction: 0.6, sliding: 0.2 },
+      interval: { start: 0, end: 0.1 },
+    }));
+    const cylSmooth = simulate(guidedCase({
+      omega: 4,
+      spinDir: [0, 0, 1],
+      axis: { x: 0, y: 0, z: 1 },
+      interval: { start: 0, end: 0.1 },
+    }));
+    const shiftX: number = cylDriven.end[0]!.places[3 * midIndex]! - cylSmooth.end[0]!.places[3 * midIndex]!;
+    assert.ok(shiftX < -8e-6 && shiftX > -2e-5, `cylindrical sheave longitudinal shift must match Hooke's law (~ -1.1e-5 m), got ${shiftX}`);
+    assert.ok(maxAbsZ(cylDriven) < 1e-12, "planar cylindrical sheave drive stays in X-Y plane");
+    const cylLoad = cylDriven.loads.find((load) => load.body === 0 && load.link === 1);
+    assert.ok(cylLoad !== undefined && cylLoad.moment.coefficients[8]! < -1e-3, "cylindrical sheave receives opposing braking torque about +Z");
+
+    // Positive control 5: start: "settled" settles onto the stationary round guide, then wakes and excites on rotation.
+    const settledPos = simulate(guidedCase({
+      omega: 4,
+      drive: { friction: 0.6, sliding: 0.2 },
+      start: "settled",
+      interval: { start: 0, end: 0.1 },
+    }));
+    assert.ok(maxAbsZ(settledPos) > 2e-4, `settled guided cord must wake and excite when carrier rotates, got ${maxAbsZ(settledPos)}`);
+
+    // Negative controls: stationary driven guide, rotating guide without drive, zero friction, and clear passage.
+    const stationary = simulate(guidedCase({ omega: 0, drive: { friction: 0.6, sliding: 0.2 } }));
+    assert.ok(maxAbsZ(stationary) < 1e-12, `stationary guide must not excite cord, got ${maxAbsZ(stationary)}`);
+
+    const noDrive = simulate(guidedCase({ omega: 4 }));
+    assert.ok(maxAbsZ(noDrive) < 1e-12, `rotating guide without drive must not excite cord, got ${maxAbsZ(noDrive)}`);
+
+    const zeroFriction = simulate(guidedCase({ omega: 4, drive: { friction: 0 } }));
+    assert.ok(maxAbsZ(zeroFriction) < 1e-12, `rotating guide with friction=0 must not excite cord, got ${maxAbsZ(zeroFriction)}`);
+
+    const clearGuide = simulate(guidedCase({
+      omega: 4,
+      drive: { friction: 0.6, sliding: 0.2 },
+      centerY: -0.15,
+      start: "settled",
+    }));
+    assert.ok(maxAbsZ(clearGuide) < 1e-12, `clear guide must not touch or excite cord, got ${maxAbsZ(clearGuide)}`);
+    assert.equal(clearGuide.loads.find((load) => load.body === 0 && load.link === 1), undefined);
+
+    // Validation controls: malformed guide declarations emit structured findings without crashing.
+    const badBase = guidedCase({ omega: 0, start: "settled" });
+    function withGuide(guide: IAutoMovieRigLooseCord.IGuide): IProps {
+      const rig0 = badBase.bodies[0]!.rig;
+      const cord0 = rig0.rig.loose![0]! as IAutoMovieRigLooseCord;
+      return {
+        ...badBase,
+        interval: { start: 0, end: 1 / 60 },
+        bodies: [{
+          ...badBase.bodies[0]!,
+          rig: { ...rig0, rig: { ...rig0.rig, loose: [{ ...cord0, guides: [guide] }] } },
+        }],
+      };
+    }
+    told(withGuide({ link: "missing", center: zero, radius: guideRadius, axis: { x: 0, y: 0, z: 1 }, side: null }), { errors: ["reference"] }, "unknown guide link");
+    told(withGuide({ link: "wheel", center: zero, radius: cordRadius, axis: { x: 0, y: 0, z: 1 }, side: null }), { errors: ["range"] }, "guide radius not exceeding cord contact radius");
+    told(withGuide({ link: "wheel", center: zero, radius: guideRadius, axis: zero, side: null }), { errors: ["range"] }, "zero guide axis");
+    told(withGuide({ link: "wheel", center: zero, radius: guideRadius, axis: { x: 0, y: 0, z: 1 }, side: null, drive: { friction: -0.1 } }), { errors: ["range"] }, "negative drive friction");
+    told(withGuide({ link: "wheel", center: zero, radius: guideRadius, axis: { x: 0, y: 0, z: 1 }, side: null, drive: { friction: 0.3, sliding: 0.5 } }), { errors: ["conflict"] }, "sliding friction exceeding static friction");
+  });
+
+  test("a free rigid round-guide carrier experiences equal-and-opposite friction braking torque", (): void => {
+    const segments: number = 12;
+    const spanLength: number = 0.4;
+    const wheelX: number = 0.2;
+    const wheelCenterY: number = -0.075;
+    const wheelSurfaceR: number = 0.08;
+    const cordRadius: number = 0.0005;
+    const guideRadius: number = wheelSurfaceR + cordRadius;
+    const apexY: number = wheelCenterY + guideRadius;
+    const wrapped: [number, number, number][] = Array.from({ length: segments + 1 }, (_, k) => {
+      const x: number = (spanLength * k) / segments;
+      const dx: number = x - wheelX;
+      const linearY: number = x <= wheelX
+        ? (apexY * x) / wheelX
+        : (apexY * (spanLength - x)) / (spanLength - wheelX);
+      const circleY: number = Math.abs(dx) < guideRadius
+        ? wheelCenterY + Math.sqrt(guideRadius * guideRadius - dx * dx)
+        : -Infinity;
+      return [x, Math.max(linearY, circleY), 0];
+    });
+    const unstrained: [number, number, number][] = wrapped.map(([x, y, z]) => [0.99 * x, 0.99 * y, 0.99 * z]);
+
+    function runFreeWheel(drive?: IAutoMovieRigLooseCord.IGuide["drive"]): ISimulated {
+      const cord: IAutoMovieRigLooseCord = {
+        type: "cord",
+        id: "string",
+        closed: false,
+        radius: cordRadius,
+        density: 0.002,
+        stretch: 4_000,
+        bend: 0,
+        twist: 0,
+        damping: 0.002,
+        material: "gut",
+        rest: Float64Array.from(unstrained.flat()),
+        begin: Float64Array.from(wrapped.flat()),
+        fixed: [{
+          link: "root",
+          points: Uint32Array.of(0, segments),
+          at: Float64Array.of(0, 0, 0, spanLength, 0, 0),
+        }],
+        guides: [{
+          link: "wheel",
+          center: zero,
+          radius: guideRadius,
+          axis: null,
+          side: { x: 0, y: 1, z: 0 },
+          ...(drive === undefined ? {} : { drive }),
+        }],
+      };
+      const rig: IAutoMovieResolvedRig = {
+        rig: {
+          type: "rig",
+          id: "free-wheel",
+          links: [
+            { id: "root", mass: null, solids: [] },
+            {
+              id: "wheel",
+              mass: {
+                mass: 0.2,
+                centre: zero,
+                moments: { x: 6.4e-4, y: 3.2e-4, z: 3.2e-4 },
+                products: zero,
+              },
+              solids: [],
+            },
+          ],
+          joints: [{
+            id: "axle",
+            parent: "root",
+            child: "wheel",
+            frame: { position: { x: wheelX, y: wheelCenterY, z: 0 }, rotation: still },
+            motion: {
+              type: "axes",
+              axes: [{
+                id: "spin",
+                motion: "turn",
+                direction: { x: 1, y: 0, z: 0 },
+                range: null,
+                rest: 0,
+                stiffness: 0,
+                damping: 0,
+                friction: 0,
+              }],
+            },
+          }],
+          materials: [{ id: "gut" }],
+          loose: [
+            cord,
+            { type: "joints", id: "axle-loose", joints: ["axle"] },
+          ],
+        },
+        digest: "free-wheel",
+        links: [
+          { id: "root", parent: -1, last: 1, joint: -1, first: -1, count: 0 },
+          { id: "wheel", parent: 0, last: 1, joint: 0, first: 0, count: 1 },
+        ],
+        coordinates: [{
+          of: "axle",
+          axis: "spin",
+          link: 1,
+          motion: "turn",
+          unit: "deg",
+          least: -Infinity,
+          most: Infinity,
+          rest: 0,
+          by: null,
+        }],
+        sites: [],
+        shares: [],
+        couplings: [],
+        ends: [],
+        carriers: [],
+        symmetries: [],
+        mass: null,
+      };
+      return simulate({
+        bodies: [{
+          body: 0,
+          loose: [0, 1],
+          shape: [],
+          rig,
+          pieces: {
+            body: 0,
+            interval: { start: 0, end: 1 },
+            holder: -1,
+            ...move([0, 0, 0]),
+            coordinates: [null],
+            still: Float64Array.of(0),
+          },
+        }],
+        gravity: zero,
+        interval: { start: 0, end: 0.1 },
+        start: [
+          {
+            part: { body: 0, link: null, loose: 0 },
+            places: Float64Array.from(wrapped.flat()),
+            speeds: new Float64Array(3 * wrapped.length),
+            rest: null,
+            memory: new Float64Array(0),
+          },
+          {
+            part: { body: 0, link: null, loose: 1 },
+            places: Float64Array.of(wheelX, wheelCenterY, 0, 0, 0, 0, 1),
+            // 360 deg/s spin about +X on the free hinged wheel.
+            speeds: Float64Array.of(0, 0, 0, 360, 0, 0),
+            rest: null,
+            memory: new Float64Array(0),
+          },
+        ],
+      });
+    }
+
+    const braked = runFreeWheel({ friction: 0.6, sliding: 0.3 });
+    const smooth = runFreeWheel();
+    const wxBraked: number = braked.end[1]!.speeds[3]!;
+    const wxSmooth: number = smooth.end[1]!.speeds[3]!;
+    near(wxSmooth, 360, 1e-3, "frictionless guide conserves free wheel angular speed");
+    assert.ok(wxBraked < 350, `driven guide must apply braking torque slowing the free wheel, got ${wxBraked} deg/s`);
+  });
 });

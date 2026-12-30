@@ -5,6 +5,7 @@ import type {
 
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import { acosBinary64 } from "../binary64/binary64Operations/acosBinary64";
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import type { ModelIssues } from "../model-runtime/ModelIssues";
 import { invertFrame } from "../model-runtime/invertFrame";
@@ -535,7 +536,9 @@ const PHASE_ROUNDING: number = weldDistance(1);
 const ANGLE_ROUNDING: number = PHASE_ROUNDING * (180 / Math.PI);
 
 function angleBetween(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-  return acosBinary64(Math.max(-1, Math.min(1, dot(a, b)))) * (180 / Math.PI);
+  // The dot product of a rounded unit normal with itself can be below
+  // one. Its cross product with itself is zero even in that case.
+  return atan2Binary64(length(cross(a, b)), dot(a, b)) * (180 / Math.PI);
 }
 
 /** The outward normal of a side once its stations run `along`. */

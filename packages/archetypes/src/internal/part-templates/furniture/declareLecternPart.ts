@@ -4,11 +4,11 @@ import { AutoMovieArchetypeLectern as Lectern } from "../../../models/furniture/
 import { LECTERN_DRAW } from "../../table-geometry/LECTERN_DRAW";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
-import type { PartPoint } from "../mechanism/PartPoint";
 import { boxSolid } from "../mechanism/boxSolid";
 import { declareDrawnPart } from "../mechanism/declareDrawnPart";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { edgeContact } from "../mechanism/edgeContact";
+import { facing } from "../mechanism/facing";
 import { heft } from "../mechanism/heft";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
@@ -16,6 +16,8 @@ import { plus } from "../mechanism/plus";
 import { sized } from "../mechanism/sized";
 import { tilted } from "../mechanism/tilted";
 import { times } from "../mechanism/times";
+
+type Dimension = Lectern.Dimension | "fall";
 
 /**
  * Declare a hollow cabinet under a reading surface that falls toward the speaker.
@@ -27,39 +29,35 @@ export function declareLecternPart(params: Lectern.IPartParams = {}): IAutoMovie
   const { mass: usual, ...reference } = Lectern.REFERENCE;
   const size = sized<keyof typeof stated>(reference, stated);
   const kg = mass ?? usual;
-  return declareDrawnPart<Lectern.Dimension>(
-    LECTERN_DRAW,
+  return declareDrawnPart<Dimension>(
+    {
+      ...LECTERN_DRAW,
+      units: { ...LECTERN_DRAW.units, fall: "m" },
+      laws: {
+        ...LECTERN_DRAW.laws,
+        // The cut across one vertical board is measured from the upright.
+        fall: { type: "run", rise: "panel", angle: "pitch" },
+      },
+    },
     { ...size, mass: kg },
     (dimensions) => cabinet(dimensions, kg, drawings),
   );
 }
 
 function cabinet(
-  size: Readonly<Record<Lectern.Dimension, PartMeasure>>,
+  size: Readonly<Record<Dimension, PartMeasure>>,
   kg: number | undefined,
   drawings: Lectern.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
-  const { width, depth, height, slope, slab, panel, run, seat, rise } = size;
-  const sine: PartMeasure = { function: "sin", of: slope };
-  const cosine: PartMeasure = { function: "cos", of: slope };
-  const along = (length: PartMeasure, way: PartMeasure): PartMeasure => ({
-    operator: "*",
-    left: length,
-    right: way,
-  });
+  const { width, depth, height, slope, slab, panel, run, seat, rise, fall } = size;
   const x: PartMeasure = times(0.5, width);
   const z: PartMeasure = times(0.5, run);
   // The upper rear edge of the slab stands at the height, over the rear edge of the cabinet.
   const back: PartMeasure = minus(height, seat);
   const front: PartMeasure = minus(back, rise);
-  /** A point of the slab by its way down the slope and out of its lower face. */
-  const on = (down: PartMeasure, out: PartMeasure): PartPoint => [
-    0,
-    plus(minus(back, along(down, sine)), along(out, cosine)),
-    plus(plus(times(-1, z), along(down, cosine)), along(out, sine)),
-  ];
+  const halfDepth = times(0.5, depth);
+  const halfSlab = times(0.5, slab);
   const turn = tilted("x", slope);
-  const fall: PartMeasure = along(panel, { function: "tan", of: slope });
   const rear: PartMeasure = times(-1, z);
   const right: PartMeasure = times(-1, x);
   const insideLeft: PartMeasure = minus(x, panel);
@@ -94,16 +92,14 @@ function cabinet(
           sideRight: board(right, insideRight, rear, z, back, front, 4),
           back: board(insideRight, insideLeft, rear, plus(rear, panel), back, minus(back, fall), 6),
           front: board(insideRight, insideLeft, minus(z, panel), z, plus(front, fall), front, 5),
-          surface: boxSolid(
-            "oak",
-            [width, slab, depth],
-            on(times(0.5, depth), times(0.5, slab)),
-            { turn, ...heft(3.5) },
-          ),
-        },
-        sites: {
-          top: padContact([width, depth], on(times(0.5, depth), slab), turn),
-          face: edgeContact(width, on(depth, slab), turn),
+          surface: {
+            ...boxSolid("oak", [width, slab, depth], [0, back, rear], { turn, ...heft(3.5) }),
+            origin: [0, times(-1, halfSlab), times(-1, halfDepth)],
+            sites: {
+              top: padContact([width, depth], [0, halfSlab, 0], facing("+y")),
+              face: edgeContact(width, [0, halfSlab, halfDepth], facing("+y")),
+            },
+          },
         },
       },
     },

@@ -1,6 +1,4 @@
-const SMALL_STAR_LIMIT: number = 24;
-const FROM_BUF: Int32Array = new Int32Array(SMALL_STAR_LIMIT);
-const TO_BUF: Int32Array = new Int32Array(SMALL_STAR_LIMIT);
+import { SMALL_STAR_LIMIT } from "./SMALL_STAR_LIMIT";
 
 /**
  * The vertices around one vertex, in the order in which its faces run.
@@ -13,35 +11,37 @@ export function chainStar(
   faces: ArrayLike<number>,
   star: readonly number[],
   vertex: number,
+  scratch?: Int32Array,
 ): number[] | null {
   const m: number = star.length;
   if (m === 0) return null;
   if (m <= SMALL_STAR_LIMIT) {
+    const links: Int32Array = scratch ?? new Int32Array(2 * SMALL_STAR_LIMIT);
     for (let i: number = 0; i < m; ++i) {
       const f3: number = 3 * star[i]!;
       const a: number = faces[f3]!;
       const b: number = faces[f3 + 1]!;
       const c: number = faces[f3 + 2]!;
       if (a === vertex) {
-        FROM_BUF[i] = b;
-        TO_BUF[i] = c;
+        links[i] = b;
+        links[SMALL_STAR_LIMIT + i] = c;
       } else if (b === vertex) {
-        FROM_BUF[i] = c;
-        TO_BUF[i] = a;
+        links[i] = c;
+        links[SMALL_STAR_LIMIT + i] = a;
       } else {
-        FROM_BUF[i] = a;
-        TO_BUF[i] = b;
+        links[i] = a;
+        links[SMALL_STAR_LIMIT + i] = b;
       }
     }
-    const start: number = FROM_BUF[0]!;
+    const start: number = links[0]!;
     const ring: number[] = [start];
-    let cur: number = TO_BUF[0]!;
+    let cur: number = links[SMALL_STAR_LIMIT]!;
     let used: number = 1;
     while (ring.length < m) {
       if (cur === start) return null;
       let found: number = -1;
       for (let i: number = 1; i < m; ++i) {
-        if ((used & (1 << i)) === 0 && FROM_BUF[i] === cur) {
+        if ((used & (1 << i)) === 0 && links[i] === cur) {
           found = i;
           break;
         }
@@ -49,7 +49,7 @@ export function chainStar(
       if (found < 0) return null;
       used |= 1 << found;
       ring.push(cur);
-      cur = TO_BUF[found]!;
+      cur = links[SMALL_STAR_LIMIT + found]!;
     }
     return cur === start ? ring : null;
   }

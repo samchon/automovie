@@ -11,7 +11,7 @@ export interface IPhotoDetectorSpec {
   id: string;
 
   /**
-   * `blazepose` or `face-mesh`, which the packaged worker holds, or a module
+   * `blazepose` or `face-mesh` from the installed runtime, or a module
    * under the models root whose default export is an {@link IPhotoEngine},
    * such as `engines/horse.js`.
    */

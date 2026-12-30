@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSculptingStand } from "../../models/props/household/AutoMovieArchetypeSculptingStand";
 import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -16,7 +17,7 @@ import { dressPieces } from "../stage-prop-parts/dressPieces";
 type Measure = IObjectPart.Measure;
 
 /** Estimated bore of the column by its diameter, and the pinched edge by the disc's. */
-const SHARES = { bore: 0.88, rimLength: 2 / 7 } as const;
+const SHARES = { bore: 0.88, rimLength: quotient<never>(2, 7) } as const;
 
 /** The base is cast as a ribbed shell, which leaves a quarter of its outline iron, kg/m3. */
 const RIBBED: number = 1800;
@@ -59,7 +60,7 @@ export function declareSculptingStandPart(
           {
             matter: "steel",
             color: colors.column,
-            bore: scaled<string>(0.5 * SHARES.bore, columnDiameter),
+            bore: scaled<string>(scaled<never>(0.5, SHARES.bore), columnDiameter),
             at: [0, scaled<string>(0.5, sum<string>(under, baseThickness)), 0],
           },
         ),

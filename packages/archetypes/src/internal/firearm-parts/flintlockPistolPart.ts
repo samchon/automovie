@@ -21,12 +21,12 @@ const { plus, less, times } = MEASURE;
  * The stock runs under the rear of the barrel, which carries the lock at its breech. It is
  * aimed along its barrel.
  *
- * @param load The mass of its ball and charge, kilograms; 0 leaves the bore empty.
+ * @param load The mass of its ball and charge, kilograms; omission leaves the bore empty.
  */
 export function flintlockPistolPart(
   size: IHandgunSizes & { readonly barrel: Measure; readonly ball: Measure },
   build: AutoMovieArchetypeHandgun.IBuild,
-  load: number,
+  load: Measure | undefined,
 ): IObjectPart {
   const { gripDepth, barrel, ball, width } = size;
   const line: Measure = less(size.height, build.bore);
@@ -51,7 +51,7 @@ export function flintlockPistolPart(
   const lock = flintlockPieces(
     build.lock,
     { y: line, z: breech, flank: times(0.5, width) },
-    build.release * size.triggerTravel,
+    times(build.release, size.triggerTravel),
   );
   return {
     pieces: {
@@ -61,7 +61,7 @@ export function flintlockPistolPart(
       }),
       stock: boxPiece([width, build.stock, breech], {
         matter: "wood",
-        at: [0, less(line, 0.5 * build.stock), times(0.5, breech)],
+        at: [0, less(line, times(0.5, build.stock)), times(0.5, breech)],
       }),
       ...stockChannel({
         width,
@@ -72,7 +72,7 @@ export function flintlockPistolPart(
         z: breech,
       }),
       barrel: tube.piece,
-      ...(load > 0
+      ...(load !== undefined
         ? {
             rounds: ballPiece(times(0.5, ball), {
               matter: "lead",

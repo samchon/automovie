@@ -25,6 +25,7 @@ export function pieceLeaf(
       ...lookOf(piece),
     },
     ports: {
+      ...piece.ports,
       base: placedPort({ at: piece.mount }),
       ...Object.fromEntries(
         Object.entries(piece.pins ?? {}).map(([name, { own }]) => [name, placedPort({ at: own })]),
@@ -33,7 +34,13 @@ export function pieceLeaf(
     ...(piece.sites !== undefined
       ? {
           sites: Object.fromEntries(
-            Object.entries(piece.sites).map(([name, site]) => [name, placedSurface(site)]),
+            Object.entries(piece.sites).map(([name, site]) => [
+              name,
+              {
+                ...placedSurface(site),
+                ...(site.project !== undefined ? { project: site.project } : {}),
+              },
+            ]),
           ),
         }
       : {}),
@@ -62,10 +69,11 @@ function weightOf(
   if (piece.drawn) return { type: "drawing" };
   if (piece.kg !== undefined) return { type: "measured", kg: piece.kg };
   const stated = piece.kgPerM3 ?? MATTER_DENSITIES[piece.matter];
-  const density = typeof stated === "number" ? stated : stated.absolute;
+  const absolute = typeof stated !== "number" && "absolute" in stated;
+  const density = absolute ? stated.absolute : stated;
   if (piece.stock !== undefined)
     return { type: "density", kgPerM3: density, stock: piece.stock };
-  return weighed && typeof stated === "number"
+  return weighed && !absolute
     ? { type: "allocated", density }
     : { type: "density", kgPerM3: density };
 }

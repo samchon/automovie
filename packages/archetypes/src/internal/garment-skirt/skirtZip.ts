@@ -32,7 +32,7 @@ export function skirtZip(
       type: "along",
       id: names[i]!,
       curve: along,
-      fraction: up ? share : 1 - share,
+      fraction: up ? share : { at: 1, plus: { [`zip.${i}.share`]: -1 } },
     })),
     runs: [from, ...(up ? names : [...names].reverse())].map((start, i) => ({
       id: i === 0 ? `${side}.hip` : `${side}.hip.${i}`,

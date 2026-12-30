@@ -59,7 +59,7 @@ export function dropAbsentUses(
   const bandRefStands = (ref: IAutoMoviePartRef): boolean =>
     stands(ref) && !droppedFor(ref, info.childBands, info.childCopyBands);
 
-  const { ports, sites, boundaries, bands, seams, guides, controls, joins, lights, lines, outputs, webs, fragments, rig, balance, ...rest } =
+  const { ports, sites, boundaries, bands, seams, guides, controls, joins, lights, lines, outputs, webs, covers, fragments, rig, balance, ...rest } =
     assembly;
   const joined = keep(joins, ({ from, to }) => portStands(from) && portStands(to));
   const keptPorts = ports && keep(ports, (ref) => portStands(ref));
@@ -168,6 +168,14 @@ export function dropAbsentUses(
     }),
     ...(webs && {
       webs: keep(webs, (web) => web.lines.every((line) => line.every(({ at }) => portStands(at)))),
+    }),
+    ...(covers && {
+      covers: Object.fromEntries(Object.entries(covers).flatMap(([name, cover]) => {
+        // Only omit sectors removed by a choice. Empty and misspelled declarations still need validation.
+        const parts = cover.parts.filter((part) => !absent.has(part));
+        if (parts.length === cover.parts.length) return [[name, cover] as const];
+        return parts.length ? [[name, { ...cover, parts }] as const] : [];
+      })),
     }),
     ...(seams && { seams: seams.filter(({ a, b }) => boundaryRefStands(a) && boundaryRefStands(b)) }),
     ...(guides && { guides: guides.filter(({ a, b }) => portStands(a) && portStands(b)) }),
@@ -290,6 +298,9 @@ function pruneRig(
   const keptCoordinates = rig.coordinates?.filter(
     (row) => !coordDropped(row.coordinate) && (row.rangeBy === undefined || !coordDropped(row.rangeBy.coordinate)),
   );
+
+  const keptRestPairs = rig.restPairs?.filter(({ from, to }) =>
+    (!siteDropped(from) || hasAliveSite(from)) && (!siteDropped(to) || hasAliveSite(to)));
 
   // 4. Ends: prune ends whose `from` link, `site`, or `bend.joint` was dropped.
   const aliveEnds: Set<string> = new Set();
@@ -462,6 +473,7 @@ function pruneRig(
     ...(keptCouplings !== undefined && { couplings: keptCouplings }),
     ...(keptCoordinates !== undefined && { coordinates: keptCoordinates }),
     ...(keptEnds !== undefined && { ends: keptEnds }),
+    ...(keptRestPairs !== undefined && { restPairs: keptRestPairs }),
     ...(keptCarriers !== undefined && { carriers: keptCarriers }),
     ...(keptLoose !== undefined && { loose: keptLoose }),
     ...(keptRelations !== undefined && { relations: keptRelations }),

@@ -24,7 +24,7 @@ export function easedStep(
   const early: number = Math.min(peak, 1 - peak);
   // For a centred peak the squared jerk integrates to 72 / (b (1-b)^2 (1-2b)).
   // Its minimum on (0, 1/2) is the smaller root of 8b² - 7b + 1.
-  if (early === 0.5) return easedThirds(early, (7 - Math.sqrt(17)) / 16);
+  if (early === 0.5) return HALF_EASED_STEP;
   const d: number = 1 - 2 * early;
   const d2: number = d * d;
   const stop: number = tolerance > 0 ? tolerance : STEP_TOLERANCE;
@@ -69,3 +69,8 @@ const STEP_TOLERANCE: number = 1e-14;
 
 /** Iteration cap for the safeguarded convex Newton solve. */
 const MAX_ITERATIONS: number = 16;
+
+/** Pure mathematical constant for the centred eased step (`peak = 0.5`). */
+export const HALF_EASED_STEP: IEasedStep = Object.freeze(
+  easedThirds(0.5, (7 - Math.sqrt(17)) / 16),
+);

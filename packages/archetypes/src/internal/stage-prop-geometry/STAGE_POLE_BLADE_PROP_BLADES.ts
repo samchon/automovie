@@ -21,6 +21,8 @@ export const STAGE_POLE_BLADE_PROP_BLADES: Readonly<
       [1, -0.11, 0.11],
     ],
     edge: 1,
+    tip: 3,
+    rear: 5,
   },
   crescentBlade: {
     sections: [
@@ -31,6 +33,8 @@ export const STAGE_POLE_BLADE_PROP_BLADES: Readonly<
       [1, 0.53, 0.64],
     ],
     edge: 1,
+    tip: 4,
+    rear: 7,
   },
   sideBlade: {
     sections: [
@@ -39,6 +43,8 @@ export const STAGE_POLE_BLADE_PROP_BLADES: Readonly<
       [1, -0.17, 0.17],
     ],
     edge: 0,
+    tip: 2,
+    rear: 4,
   },
   serpentBlade: {
     sections: [
@@ -49,5 +55,7 @@ export const STAGE_POLE_BLADE_PROP_BLADES: Readonly<
       [1, -0.06, 0.1],
     ],
     edge: 2,
+    tip: 4,
+    rear: 6,
   },
 };

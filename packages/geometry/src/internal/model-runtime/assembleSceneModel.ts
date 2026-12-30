@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerModelProvider,
   IAutoMovieCompilerRegistry,
+  IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMovieModelReader,
   IAutoMovieResult,
@@ -24,6 +25,9 @@ export function assembleSceneModel(
   IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
   IAutoMovieModel | null
 > {
+  // Direct geometry bypasses form building. A supplied mesh can be shared by
+  // differently placed parts, each of which owns its own diagnostic path.
+  let meshes: Map<IAutoMovieMesh, ReturnType<typeof modelForms>> | undefined;
   const record: IAutoMovieResult<
     IModelRecord,
     IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
@@ -31,8 +35,16 @@ export function assembleSceneModel(
   > = modelResult("model.assembly", (issues): IModelRecord =>
     assembleModel(
       assembledModelInput(input),
-      (shape, physical, index) =>
-        issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
+      (shape, physical, index) => {
+        const mesh = shape.type === "mesh" && !physical && input.parts.length > 1
+          ? shape.mesh : undefined;
+        let result = mesh && meshes?.get(mesh);
+        if (!result) {
+          result = modelForms({ shape, physical });
+          if (mesh) (meshes ??= new Map()).set(mesh, result);
+        }
+        return issues.take(result, ["parts", index, "shape"]);
+      },
       issues,
     ),
   );

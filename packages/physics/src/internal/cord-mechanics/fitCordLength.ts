@@ -8,16 +8,26 @@ export function fitCordLength({
   apart,
   stretchable,
 }: AutoMoviePhysicsCordMechanics.IFitLengthProps): AutoMoviePhysicsCordMechanics.IFit {
+  if (
+    !(length >= 0) || length === Infinity ||
+    !(before >= 0) || before === Infinity ||
+    !(after >= 0) || after === Infinity ||
+    !(apart >= 0) || apart === Infinity
+  )
+    throw new RangeError("Cord lengths and anchor separation must be finite and nonnegative.");
   const left: number = length - before - after;
   const short: boolean = left <= 0 ||
     (!stretchable &&
     left < apart * (1 -
     ROUNDING));
+  const whole: number = short ? before + apart + after : length;
+  if (!(whole < Infinity))
+    throw new RangeError("Fitted cord length overflows binary64.");
   return {
     short,
     left,
     free: short ? apart : left,
-    whole: short ? before + apart + after : length,
+    whole,
   };
 }
 

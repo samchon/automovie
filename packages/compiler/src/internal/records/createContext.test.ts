@@ -2,7 +2,7 @@ import type { IAutoMovieCompilerQueryContext } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { DECLARATION_KINDS } from "../session/DECLARATION_KINDS";
+import { DECLARATION_KINDS } from "../test/DECLARATION_KINDS";
 import { createSession } from "../session/createSession";
 import { productionServices } from "../session/productionServices";
 import { box } from "../test/box";

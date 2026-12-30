@@ -26,9 +26,7 @@ import { collectPoseMisses } from "./collectPoseMisses";
 export function planPoseKeypointSidecar(
   props: IAutoMoviePlanPoseKeypointSidecarProps,
 ): IAutoMoviePoseKeypointSidecar {
-  const schedule: IAutoMovieCompilerFilm.ISchedule = productionSchedule(
-    props.production,
-  );
+  const { value: schedule, warnings } = productionSchedule(props.production);
   const film = statelessFilm();
   let checkedCrop: ReturnType<IAutoMovieCompilerFilm["crop"]> | undefined;
   const misses: IAutoMoviePoseKeypointMiss[] = [];
@@ -105,6 +103,7 @@ export function planPoseKeypointSidecar(
     target: props.production.sequenceId,
     fps: schedule.rate.numerator / schedule.rate.denominator,
     frameCount: frames.length,
+    ...(warnings?.length && { scheduleFindings: warnings }),
     frames,
     misses,
   };

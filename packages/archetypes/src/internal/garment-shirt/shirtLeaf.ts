@@ -23,9 +23,9 @@ export function shirtLeaf(props: {
   const origin = { x: 0, y: 0 };
   const share = (
     side: "left" | "right",
-    part: number,
+    part: IAutoMovieGarmentDeclaration.Amount,
   ): IAutoMovieGarmentDeclaration.Coordinate =>
-    ({ at: 0, plus: { [`${side}.leaf`]: side === "left" ? -part : part } });
+    ({ at: 0, plus: { [`${side}.leaf`]: part } });
   const curve = { allowance, segments };
   const edge = { ...curve, opening: "neck" };
   return {
@@ -33,45 +33,53 @@ export function shirtLeaf(props: {
     grain: { x: 0, y: 1 },
     points: (["left", "right"] as const).flatMap(
       (side): IAutoMovieGarmentDeclaration.Construction[] => {
-        const turn = (degrees: number): number =>
-          side === "left" ? 180 - degrees : degrees;
+        const turn = (angle: string): IAutoMovieGarmentDeclaration.Coordinate => ({
+          at: side === "left" ? 180 : 0,
+          plus: { [angle]: side === "left" ? -1 : 1 },
+        });
         return [
           {
             type: "point",
             id: `${side}.end`,
-            x: share(side, 1),
-            y: { at: 0, plus: { [`${side}.leaf`]: -shape.bend } },
+            x: share(side, side === "left" ? -1 : 1),
+            y: { at: 0, plus: { [`${side}.leaf`]: "collar.bend" } },
           },
           {
             type: "point",
             id: `${side}.handle`,
-            x: share(side, shape.handle),
+            x: share(side, side === "left" ? "collar.leftHandle" : shape.handle),
             y: 0,
           },
           {
             type: "point",
             id: `${side}.hinge`,
-            x: share(side, shape.hinge),
+            x: share(side, side === "left" ? "collar.leftHinge" : shape.hinge),
             y: width,
           },
           {
             type: "point",
             id: `${side}.roll`,
-            x: share(side, shape.hinge + shape.roll),
+            x: {
+              at: 0,
+              of: [
+                { measure: "x", from: origin, to: `${side}.hinge`, times: 1 },
+                { measure: "x", from: origin, to: `${side}.end`, times: shape.roll },
+              ],
+            },
             y: width,
           },
           {
             type: "shift",
             id: `${side}.flare`,
             from: `${side}.hinge`,
-            degrees: turn(shape.flare),
+            degrees: turn("collar.flare"),
             length: width,
           },
           {
             type: "shift",
             id: `${side}.lean`,
             from: `${side}.end`,
-            degrees: turn(shape.angle),
+            degrees: turn("collar.angle"),
             length: width,
           },
           {

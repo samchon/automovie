@@ -9,7 +9,6 @@ import { AutoMovieGeometryBernsteinSubdivision64 } from "../../../geometry/curve
 import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
 import { assertCurve64 } from "../../curve/engineCurve/assertCurve64";
 import { clone } from "../../curve/engineCurveMath64/clone";
-import { sub } from "../../curve/engineCurveMath64/sub";
 import { controls } from "./controls";
 import { hasArea } from "./hasArea";
 import { partition } from "./partition";
@@ -28,7 +27,7 @@ export function tessellate(
   maxLeaves: number = MAX_CONTOUR_LEAVES,
 ): IAutoMovieContourLoftCurves64.IKnot[] {
   assertCurve64(primitive);
-  if (!primitive.closed || toleranceMm <= 0)
+  if (!primitive.closed || !(toleranceMm > 0 && toleranceMm < Infinity))
     throw new Error(
       "Closed cubic and positive physical chord tolerance required",
     );
@@ -76,46 +75,31 @@ export function tessellate(
     },
   );
   const moving: typeof leaves = leaves.filter(
-    (leaf: IAutoMovieContourLoftCurves64.ILeaf): boolean =>
-      !controls(leaf).every((p: AutoMovieVector3Tuple): boolean =>
-        p.every(
-          (x: number, k: number): boolean => x === controls(leaf)[0][k],
-        ),
-      ),
+    (leaf: IAutoMovieContourLoftCurves64.ILeaf): boolean => {
+      const net: AutoMovieVector3Tuple[] = controls(leaf);
+      const first: AutoMovieVector3Tuple = net[0]!;
+      return net.some(
+        (point: AutoMovieVector3Tuple): boolean =>
+          point[0] !== first[0] || point[1] !== first[1] || point[2] !== first[2],
+      );
+    },
   );
   leaves = moving.length ? moving : leaves.slice(0, 1);
-  while (
-    !hasArea(
-      leaves.map(
-        (leaf: IAutoMovieContourLoftCurves64.ILeaf): AutoMovieVector3Tuple =>
-          controls(leaf)[0],
-      ),
-    )
-  ) {
-    const origin: AutoMovieVector3Tuple = controls(leaves[0])[0];
-    const endpoint: AutoMovieVector3Tuple | undefined = leaves
-      .map(
-        (leaf: IAutoMovieContourLoftCurves64.ILeaf): AutoMovieVector3Tuple =>
-          controls(leaf)[0],
-      )
-      .find((p: AutoMovieVector3Tuple): boolean =>
+  for (;;) {
+    const starts: AutoMovieVector3Tuple[] = leaves.map(
+      (leaf: IAutoMovieContourLoftCurves64.ILeaf): AutoMovieVector3Tuple =>
+        controls(leaf)[0]!,
+    );
+    if (hasArea(starts)) break;
+    const origin: AutoMovieVector3Tuple = starts[0]!;
+    const endpoint: AutoMovieVector3Tuple | undefined = starts.find(
+      (p: AutoMovieVector3Tuple): boolean =>
         p.some((x: number, k: number): boolean => x !== origin[k]),
-      );
-    const axis: AutoMovieVector3Tuple | undefined =
-      endpoint === undefined ? undefined : sub(endpoint, origin);
-    const at: number = leaves.findIndex(
-      (leaf: IAutoMovieContourLoftCurves64.ILeaf): boolean =>
-        controls(leaf).some((p: AutoMovieVector3Tuple): boolean => {
-          if (axis === undefined)
-            return p.some((x: number, k: number): boolean => x !== origin[k]);
-          const q: AutoMovieVector3Tuple =
-            sub(p, origin);
-          return [
-            axis[1] * q[2] - axis[2] * q[1],
-            axis[2] * q[0] - axis[0] * q[2],
-            axis[0] * q[1] - axis[1] * q[0],
-          ].some((x: number): boolean => x !== 0);
-        }),
+    );
+    const at: number = leaves.findIndex((leaf) =>
+      controls(leaf).some((p) => endpoint === undefined
+        ? p.some((x, k) => x !== origin[k])
+        : hasArea([origin, endpoint, p])),
     );
     if (at < 0) break; // The source control hull itself has no transverse extent.
     const leaf: (typeof leaves)[number] = leaves[at];

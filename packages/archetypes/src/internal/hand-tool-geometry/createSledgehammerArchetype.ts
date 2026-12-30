@@ -230,13 +230,13 @@ function pickHead(color: string): IAutoMovieModelDeclaration.INode<
     "head",
     // Along local Y through the eye, local Z down, as the connection turns it.
     ARMS.map(([side, out]) => ({
-      y: scaled(0.5 * side, toward("eye", "head", out)),
+      y: scaled(scaled<never>(0.5, side), toward("eye", "head", out)),
       width:
         side > 0
           ? toward("headWidth", "tipWidth", out)
           : quantity<Dimension>("headWidth"),
       depth: toward("headHeight", "tipHeight", out),
-      z: scaled(out * out, quantity("droop")),
+      z: scaled(scaled<never>(out, out), quantity("droop")),
     })),
     color,
   );
@@ -248,5 +248,5 @@ function toward(
   to: Dimension,
   out: number,
 ): IAutoMovieModelDeclaration.IArithmetic<Dimension> {
-  return sum(scaled(1 - out, quantity(from)), scaled(out, quantity(to)));
+  return sum(scaled(difference<never>(1, out), quantity(from)), scaled(out, quantity(to)));
 }

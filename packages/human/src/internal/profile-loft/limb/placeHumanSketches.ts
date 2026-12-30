@@ -150,32 +150,43 @@ export namespace placeHumanSketches {
    * cut it short, and one across a hollow lengthen it.
    *
    * @param stride Predict only between tapes that separate the extrema.
+   *   A numeric limit ends prediction at the last intact section.
    */
   export function across(
-    tube: Pick<IHumanLimbTube, "reach" | "at">, turns: readonly number[], step: number,
-    [from, to]: readonly [number, number], tapes: readonly number[], keep: (
+    tube: Pick<IHumanLimbTube, "reach" | "at" | "mound">, turns: readonly number[], step: number,
+    [from, to]: readonly [number, number], tapes: readonly number[], keep?: (
       place: number,
       row: AutoMovieVector3Tuple[],
     ) => void,
-    stride: boolean = false,
+    stride: boolean | number = false,
   ): number[] {
     const ends = [...tapes.filter((place) => place > from && place < to), to];
     const places = [from];
     let last: AutoMovieVector3Tuple[] | undefined;
+    const { band, crest } = tube.reach;
+    const { mound } = tube;
     for (const end of ends) {
       const start = places.at(-1)!;
       if (end === start) continue;
+      // A ray can change its supporting skin anywhere inside a
+      // contact span. An overhanging fold can cross a chord limit
+      // twice. Search these intervals in order even when the free
+      // shaft on either side admits a predicted stride.
+      const touches = (span: { readonly from: number; readonly to: number } | undefined): boolean =>
+        !!span && start < Math.max(span.from, span.to) && end > Math.min(span.from, span.to);
+      const returning: boolean = !!mound && mound.height > 0 && start < mound.place && end > mound.place - mound.fold;
+      const predict: boolean = typeof stride === "number" ? end <= stride : stride;
       const part = placeHumanSketches(
         tube,
         turns,
         step,
         [start, end],
         (place, row) => {
-          if (row !== last) keep(place, row);
+          if (row !== last) keep?.(place, row);
           last = row;
         },
         last,
-        stride,
+        predict && !returning && !touches(band) && !touches(crest),
       );
       places.push(...part.slice(1));
     }

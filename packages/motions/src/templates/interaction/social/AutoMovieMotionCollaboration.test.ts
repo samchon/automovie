@@ -10,6 +10,7 @@ import { facing } from "../../../internal/statement/facing";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { armBase } from "../../../internal/test/staging/armBase";
 import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
@@ -19,6 +20,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeJawedReacher } from "../../../internal/test/staging/placeJawedReacher";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
+import { readClosingGap } from "../../../internal/test/staging/readClosingGap";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { traceActFailure } from "../../../internal/test/staging/traceActFailure";
 import { traceContact } from "../../../internal/test/staging/traceContact";
@@ -40,9 +42,9 @@ function playRelay(props: Parameters<typeof drawActs>[0]) {
     ["offered", "leaves", "placed0", "placed1", "end"].includes(statement.path.at(-1)!));
   const seconds = [...new Set(chosen.flatMap(({ second }) =>
     second === null || second < 0 || second > played.motion.interval.end ? [] : [second]))];
-  const trace = [...new Set([...seconds, 0.8, 1.3, 1.6, 1.8, 2.2, 2.5, 3.1])].map((at) => [at, ...played.motion.bodies.flatMap(({ id }) => {
+  const trace = [...new Set([...seconds, 0.8, 1.3, 1.6, 1.8, 2.2, 2.5, 3.1])].map((at) => [at, ...played.motion.bodies.flatMap(({ id, rig }) => {
     if (id === "source" || id === "goal" || id === "finger") return [];
-    const part = ["one", "two", "three"].includes(id) ? "tip" : "middle";
+    const part = rig.rig.sites?.some((site) => site.id === "tip") ? "tip" : "middle";
     const sides = (["left", "right"] as const).map((side) => played.frame(id, part, at, side).position);
     const top = part === "middle" ? [played.frame(id, "top", at).position] : [];
     return [[id, ...sides, ...top]];
@@ -212,6 +214,74 @@ describe("Work of several bodies", (): void => {
       }
       assertNear(distanceOf(played.frame(id, "middle", 4.6).position, { x, y: 0.64, z: 0.78 }), 0, `${id} lies at its goal`);
     }
+  });
+
+  test("each holder opens at release and the receiving jaw stays closed until the stack bears the load", (): void => {
+    const jaw = { body: "two", of: "jaw" };
+    const side = (y: number, z: number): IAutoMovieFrameReference => ({
+      type: "offset", from: onPart("bucket", "middle"), by: { position: { x: 0, y, z }, rotation: turnedBy("y", 0) },
+    });
+    // Each tip stands 20 mm clear of the load. The jaw extends 50 mm past the receiving tip.
+    const { played } = playRelay({
+      seconds: 3.4,
+      bodies: [
+        both[0]!, placeJawedReacher({ id: "two", length: 0.45, at: { x: 0, y: 0, z: 1.2 }, facing: 180, values: { turn: 20, lift: 55, bend: -110 } }),
+        placeReacher({ id: "giver", length: 0.2, at: { x: -2, y: 0, z: 0 } }),
+        placeReacher({ id: "receiver", length: 0.2, at: { x: 2, y: 0, z: 0 } }),
+        tableAt("source", 0.42),
+        placeBox({ id: "bucket", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: { x: 0, y: 0.64, z: 0.42 } }),
+        placeBox({ id: "goal", half: { x: 0.25, y: 0.3, z: 0.08 }, mass: null, at: { x: 0, y: 0.51, z: 0.7 } }),
+      ],
+      statements: [AutoMovieMotionCollaboration.bucketBrigadePass({
+        id: "line", from: STAGE_START, bearings: [], balanced: [],
+        items: [{
+          lifts: {
+            ...LIFT, grip: { a: tip("one"), b: side(0.06, 0), hold: OPEN },
+            arrives: 0.8, loads: 0.2, closes: null, carry: null, stays: 0, pose: UNSTATED,
+          },
+          passes: [{
+            offers: { end: onPart("bucket", "middle"), target: worldAt({ x: 0, y: 0.85, z: 0.6 }), arrives: 0.6, stance: UNSTATED },
+            dwell: 0.3, receives: UNSTATED, returns: [],
+            takes: {
+              grip: { a: tip("two"), b: side(0, 0.06), hold: OPEN },
+              closes: {
+                on: { bodies: ["bucket"] }, depth: 0, opens: [{ coordinate: jaw, value: 0.1 }], parts: null,
+                members: [{ solid: { body: "two", part: "jaw" }, by: [jaw], later: 0, spread: 0.001 }],
+              },
+              opens: { bends: [{ coordinate: { body: "giver", of: "bend" }, value: -40 }], arrives: 0.3 },
+            },
+          }],
+          stacks: {
+            place: { a: onTable("goal", 0), b: onPart("bucket", "bottom"), clear: 0.03 },
+            arrives: 0.7, releases: 0.3, returns: null, stays: 0.4, pose: UNSTATED,
+            opens: { bends: [{ coordinate: { body: "receiver", of: "bend" }, value: -50 }], arrives: 0.3 },
+          },
+        }],
+      })],
+    });
+    const pass = "line/way/item0Step1";
+    const stack = "line/way/item0Step2";
+    const beats = ["line/way/item0Step0/contact", "line/way/item0Step0/lifts", `${pass}/offered`, `${pass}/leaves`, `${stack}/contact`, `${stack}/leaves`];
+    for (const [index, second] of [0.8, 1, 1.6, 1.9, 2.6, 2.9].entries())
+      assertNear(played.second(beats[index]!), second, beats[index]!);
+    for (const body of ["one", "two", "giver", "receiver", "bucket"])
+      assertActJoins(played, body, body === "bucket" ? ["top", "middle"] : ["tip"], beats);
+    assertNear(played.second("line/end"), 2.9, "the line ends at release");
+    assertNear(played.second(`${stack}/way/places/end`), 3.3, "the stack supports the load for another 0.4 seconds");
+    assertNear(played.value("giver", "bend", 1.6), -80, "giver before opening", 0.5);
+    assertNear(played.value("giver", "bend", 1.9), -40, "giver at release", 0.5);
+    assertNear(played.value("receiver", "bend", 2.6), -80, "receiver before opening", 0.5);
+    assertNear(played.value("receiver", "bend", 2.9), -50, "receiver at release", 0.5);
+    assertNear(played.second(`${pass}/way/closes/closed`), 1.9, "the receiver closes before the giver withdraws");
+    assertNear(played.second(`${pass}/way/closes/end`), 2.9, "the jaw holds through placement");
+    const gap = readClosingGap(played, "two", ["jaw"], "bucket");
+    const closing = gap(1.6, 1.9, 30);
+    assert.ok(closing.first.least > 0.001 && closing.shown.shown.least >= 0, JSON.stringify(closing));
+    const held = gap(1.9, 2.9, 100);
+    assert.ok(held.shown.shown.least >= 0, JSON.stringify(held));
+    for (const sample of [closing.last, held.first, held.last]) assertNear(sample.least, 0, "jaw against the load", 0.001);
+    for (const second of [2.6, 2.9, 3.1, 3.3])
+      assertNear(distanceOf(played.frame("bucket", "middle", second, "left").position, { x: 0, y: 0.85, z: 0.7 }), 0, `on the stack at ${second}`);
   });
 
   test("a holder comes at the asked second, whether or not a member closes behind it, it carries the thing on and its begin is free", (): void => {

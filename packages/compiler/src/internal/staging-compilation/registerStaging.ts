@@ -1,3 +1,4 @@
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerQueryContext,
@@ -23,6 +24,7 @@ import {
 import type { AutoMovieCompilerStagingCompilation as Compilation } from "../../services/AutoMovieCompilerStagingCompilation";
 import type { ICompilationInput } from "../motion-archive/ICompilationInput";
 import { findStaging } from "../motion-archive/findStaging";
+import { equalValues } from "../records/equalValues";
 import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
 import { withLocalEdition } from "../records/withLocalEdition";
 import { readStaging } from "../staging/readStaging";
@@ -146,15 +148,28 @@ export function registerStaging(
   const save = (played: AutoMovieKinematicsStagingPlaying.IPlayed) =>
     mapPlayback(played, ({ passes: _passes, replay: _replay, names: _names, ...plan }) => plan);
   type Played = ReturnType<typeof save>;
+  interface IEdition {
+    readonly number: number;
+    readonly supports?: readonly IAutoMovieStagingRidingSupport[];
+  }
+  // A checked report names this session's exact play, including its support graph.
+  let edition = 0;
+  const editions = new WeakMap<Played, IEdition>();
   const play = (
     context: IAutoMovieCompilerQueryContext,
     before: Played | null | undefined,
     input: Omit<AutoMovieKinematicsStagingPlaying.IProps, "passes" | "before" | "rig" | "inspect">,
   ): IAutoMovieStagingResult<Played, Played | null> => {
     const services = passes(context);
+    // A binding can disappear when a request returns to the inline path.
+    // Check both directions before lending any legs, looks or solved targets.
+    const prior = before ? editions.get(before)?.supports : undefined;
+    const supports = input.ridingSupports;
+    const compatible = prior === supports ||
+      (prior !== undefined && supports !== undefined && equalValues(prior, supports));
     const answer = AutoMovieKinematicsStagingPlaying.play({
       ...input,
-      before: before && mapPlayback(before, (plan) => ({ ...plan, passes: services })),
+      before: before && compatible ? mapPlayback(before, (plan) => ({ ...plan, passes: services })) : null,
       passes: services,
       rig: (reference, options) => props.rig(context, reference, options),
       inspect: props.inspect ? (seen) => props.inspect!(context, seen) : undefined,
@@ -183,15 +198,6 @@ export function registerStaging(
         : { ...reportBasis, staging },
     });
   };
-  interface IEdition {
-    readonly number: number;
-    readonly supports?: readonly IAutoMovieStagingRidingSupport[];
-  }
-  // The outer report already reads the played record, including all rig and
-  // declaration dependencies. Name that exact answer for as long as it lives.
-  // An edit produces a new edition. An exact undo can recover the old one.
-  let edition = 0;
-  const editions = new WeakMap<Played, IEdition>();
   interface ICheckedReportContentInput {
     readonly unit: string;
     readonly played: Played;
@@ -332,7 +338,8 @@ export function registerStaging(
           };
         const resolvedStaging = named?.value ?? staging;
         const normalizedContinues = continues ?? null;
-        const boundRiding = resolveRidingSupports?.(context, resolvedStaging);
+        const boundRiding = ("id" in request ? request.ridingSupports : undefined) ??
+          resolveRidingSupports?.(context, resolvedStaging);
         const ridingSupports =
           boundRiding !== undefined && boundRiding.length > 0
             ? boundRiding
@@ -376,7 +383,15 @@ export function registerStaging(
             if (axes) {
               if (axes.motion !== finalValue.motion) {
                 const prior = editions.get(finalValue);
-                finalValue = { ...finalValue, motion: axes.motion };
+                // Kinematics names the movement before the selected layouts are known.
+                // Both the report and the archived play must identify the completed timeline.
+                const motion: IAutoMovieStagedMotion = axes.motion.environmentStates === undefined
+                  ? axes.motion
+                  : {
+                      ...axes.motion,
+                      digest: Plain.digestPlainContent([axes.motion.digest, axes.motion.environmentStates]),
+                    };
+                finalValue = { ...finalValue, motion };
                 if (prior) editions.set(finalValue, { ...prior, number: ++edition });
               }
               axisFindings = axes.findings;

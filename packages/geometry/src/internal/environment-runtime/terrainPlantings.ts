@@ -65,19 +65,28 @@ export function terrainPlantings(
   const { y } = frame.position;
   const world = preparePoint(frame);
   const composeWorld = prepareCompose(frame);
-  const zones = exclusions.length
-    ? collisionIndex(exclusions.map(({ ring, holes = [], water }) => ({
-        water,
-        bounds: planBounds(ring, 0),
-        contains: prepareSurfaceContainsPoint(ring),
-        islands: holes.map((hole) => prepareSurfaceContainsPoint(hole)),
-        edges: collisionIndex([ring, ...holes].flatMap((loop) => loop.map((p, i) => {
-          const end = loop[(i + 1) % loop.length]!;
-          return { bounds: planBounds([p, end], 0), nearest: prepareClosestPointOnSegmentXZ(p, end) };
-        }))),
-      })))
-    : null;
+  // Only a candidate inside the parcel can reach an exclusion. Its rim and
+  // islands are needed only after the candidate reaches its bounds.
+  let zones: ReturnType<typeof prepareZones> | undefined;
+  function prepareZones() {
+    return collisionIndex(exclusions.map((zone) => {
+      let prepared: ReturnType<typeof prepareZone> | undefined;
+      return { bounds: planBounds(zone.ring, 0), read: () => prepared ??= prepareZone(zone) };
+    }));
+  }
+  function prepareZone({ ring, holes = [], water }: ITerrainExclusion) {
+    return {
+      water,
+      contains: prepareSurfaceContainsPoint(ring),
+      islands: holes.map((hole) => prepareSurfaceContainsPoint(hole)),
+      edges: collisionIndex([ring, ...holes].flatMap((loop) => loop.map((p, i) => {
+        const end = loop[(i + 1) % loop.length]!;
+        return { bounds: planBounds([p, end], 0), nearest: prepareClosestPointOnSegmentXZ(p, end) };
+      }))),
+    };
+  }
   const seen = new Set<string>();
+  const seenModels = new Set(builder.state.instanceModels?.map(({ key }) => key));
   const vertical = prepareAxisAngle({ x: 0, y: 1, z: 0 });
   for (const row of rows) builder.attempt([...field, row.id], () => plant(row));
 
@@ -170,14 +179,16 @@ export function terrainPlantings(
       if (solidEntries.some(([, list]) => list.length > 0)) {
         for (const [part, shapes] of solidEntries) {
           const partAnchored: boolean = model.joints.length === 0 || fixedSet.has(part);
-          const surface: AutoMovieModelMaterial | null = surfaces[part] ?? material;
+          const surface: AutoMovieModelMaterial | null = Object.hasOwn(surfaces, part)
+            ? surfaces[part] ?? material : material;
           for (const [index, shape] of shapes.entries())
             solids.push({ part, index, shape, anchored: partAnchored, surface, substances });
         }
       } else {
         for (const part of model.scene.parts) {
           const partAnchored: boolean = model.joints.length === 0 || fixedSet.has(part.id);
-          const surface: AutoMovieModelMaterial | null = surfaces[part.id] ?? material;
+          const surface: AutoMovieModelMaterial | null = Object.hasOwn(surfaces, part.id)
+            ? surfaces[part.id] ?? material : material;
           for (const [index, shape] of partSolids(part, model.solids).entries())
             solids.push({ part: part.id, index, shape, anchored: partAnchored, surface, substances });
         }
@@ -226,12 +237,14 @@ export function terrainPlantings(
         return false;
       const { footing } = s;
       const covers: NonNullable<ITerrainExclusion["water"]>[] = [];
-      if (zones) {
+      if (exclusions.length) {
+        zones ??= prepareZones();
         const bounds: IAutoMovieWorldBounds = {
           min: { x: q.x - radius, y: 0, z: q.z - radius },
           max: { x: q.x + radius, y: 0, z: q.z + radius },
         };
-        for (const { water, contains, islands, edges } of zones(bounds)) {
+        for (const zone of zones(bounds)) {
+          const { water, contains, islands, edges } = zone.read();
           if (edges(bounds).some(({ nearest }) => {
             const p = nearest(q);
             return hypotBinary64(q.x - p.x, q.z - p.z) <= radius;
@@ -282,28 +295,18 @@ export function terrainPlantings(
         position: translation,
         rotation,
       });
-      const plantBounds: IAutoMovieWorldBounds | null = choice.extent
-        ? placedExtent(
-            {
-              min: {
-                x: choice.extent.min.x * across,
-                y: choice.extent.min.y * up,
-                z: choice.extent.min.z * across,
-              },
-              max: {
-                x: choice.extent.max.x * across,
-                y: choice.extent.max.y * up,
-                z: choice.extent.max.z * across,
-              },
-            },
-            of(worldPlantFrame.position, worldPlantFrame.rotation),
-          )
-        : null;
+      const extent: IAutoMovieWorldBounds | null = choice.extent ? {
+        min: { x: choice.extent.min.x * across, y: choice.extent.min.y * up, z: choice.extent.min.z * across },
+        max: { x: choice.extent.max.x * across, y: choice.extent.max.y * up, z: choice.extent.max.z * across },
+      } : null;
+      if (extent) builder.state.extents?.set(plantAddress, extent);
+      const plantBounds: IAutoMovieWorldBounds | null = extent
+        ? placedExtent(extent, of(worldPlantFrame.position, worldPlantFrame.rotation)) : null;
       builder.record({
         id: plantAddress,
         entryId: entry,
         path: plantPath,
-        iterations: [],
+        iterations: [transforms.length - 1],
         frame: worldPlantFrame,
         model: choice.publication,
         bounds: plantBounds,
@@ -341,10 +344,9 @@ export function terrainPlantings(
         transforms.length ? { kind: "range", minimum: 1, maximum: transforms.length, whole: true, unit: "" } : undefined,
         "Reduce the count or expand the planting area.", count));
     if (builder.state.instanceModels) {
-      const seenKeys = new Set(builder.state.instanceModels.map(({ key }) => key));
       for (const { publication, model } of options) {
-        if (seenKeys.has(publication.key)) continue;
-        seenKeys.add(publication.key);
+        if (seenModels.has(publication.key)) continue;
+        seenModels.add(publication.key);
         builder.state.instanceModels.push({ key: publication.key, model: model.scene });
       }
     }

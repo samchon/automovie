@@ -64,17 +64,25 @@ export function prepareTetrahedra(points: Float32Array, cells: Uint32Array): {
     faces.length = out;
   }
   const tree = buildBoxTree(bounds);
+  const query: Float64Array = new Float64Array(6);
+  // Zero means unread, two means flat. The remaining signs are fixed at this pose.
+  const orientations: Int8Array = new Int8Array(cells.length / 4);
   return {
     faces,
     contains(x, y, z) {
-      for (const cell of findBoxes(tree, bounds, Float64Array.of(x, y, z, x, y, z), 0)) {
+      query[0] = query[3] = x;
+      query[1] = query[4] = y;
+      query[2] = query[5] = z;
+      for (const cell of findBoxes(tree, bounds, query, 0)) {
         const i = 4 * cell;
         const a = corners[i]!;
         const b = corners[i + 1]!;
         const c = corners[i + 2]!;
         const d = corners[i + 3]!;
-        const sign = Math.sign(side(a, b, c, points[d]!, points[d + 1]!, points[d + 2]!));
-        if (sign && sign * side(a, b, c, x, y, z) >= 0 &&
+        let sign: number = orientations[cell]!;
+        if (sign === 0)
+          orientations[cell] = sign = Math.sign(side(a, b, c, points[d]!, points[d + 1]!, points[d + 2]!)) || 2;
+        if (sign !== 2 && sign * side(a, b, c, x, y, z) >= 0 &&
           sign * side(a, d, b, x, y, z) >= 0 &&
           sign * side(a, c, d, x, y, z) >= 0 &&
           sign * side(b, d, c, x, y, z) >= 0) return true;

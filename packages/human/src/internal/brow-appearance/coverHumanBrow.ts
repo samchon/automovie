@@ -83,12 +83,8 @@ export function coverHumanBrow(
         paths[2 * at / 3 + 1] = shelf * layer + GAP + (high - rest[at + 1]!) / texel;
       }
   });
-  const height: number = LAYERS * shelf;
-  function draw(colors: ArrayLike<number>): IHumanHairPicture {
-    return drawHumanBrowHairs(paths, rows, order, colors, WIDTH, height);
-  }
   // Card trimming only needs alpha coverage, avoiding full RGB/sRGB rasterization of a white atlas.
-  const cover: Float32Array = markCover(paths, rows, order, WIDTH, height);
+  const cover: Float32Array = markCover(paths, rows, order, WIDTH, LAYERS * shelf);
 
   // Foremost triangles in front view that may show a hair.
   const near: number[] = [];
@@ -135,7 +131,9 @@ export function coverHumanBrow(
   const lifts: number[] = [];
   const uvs: number[] = [];
   const triangles: number[] = [];
+  const starts: number[] = [];
   layers.forEach((members: readonly number[], layer: number): void => {
+    starts.push(uvs.length);
     if (members.length === 0) return;
     const lift: number = members.reduce((sum: number, hair: number): number => sum + stands[hair]!, 0) / members.length;
     const known: Map<number, number> = new Map();
@@ -153,7 +151,7 @@ export function coverHumanBrow(
           known.set(vertex, own);
           sources.push(vertex);
           lifts.push(lift);
-          uvs.push(flat[2 * k]! / WIDTH, (shelf * layer + flat[2 * k + 1]!) / height);
+          uvs.push(flat[2 * k]!, flat[2 * k + 1]!);
         }
         return own;
       });
@@ -162,6 +160,51 @@ export function coverHumanBrow(
       triangles.push(a!, ...(sign * area(flat) > 0 ? [b!, c!] : [c!, b!]));
     }
   });
+  starts.push(uvs.length);
+
+  // A whole skin triangle can reach beyond the hairs it carries. Leave
+  // enough blank texels between layers for either neighbour's overhang.
+  // The blank space can be shared. Choose the smaller of the two atlases.
+  function pack(axis: number, size: number): number[] {
+    const offsets: number[] = [0];
+    let below: number = 0;
+    for (let layer: number = 0; layer < LAYERS; ++layer) {
+      let low: number = 0;
+      let high: number = size;
+      for (let i: number = starts[layer]! + axis; i < starts[layer + 1]!; i += 2) {
+        low = Math.min(low, uvs[i]!);
+        high = Math.max(high, uvs[i]!);
+      }
+      if (layer > 0) offsets.push(offsets[layer - 1]! + size + Math.ceil(Math.max(below, -low)));
+      below = high - size;
+    }
+    return offsets;
+  }
+  const across: number[] = pack(0, WIDTH);
+  const down: number[] = pack(1, shelf);
+  const wide: number = across[LAYERS - 1]! + WIDTH;
+  const tall: number = down[LAYERS - 1]! + shelf;
+  const horizontal: boolean = wide * shelf < tall * WIDTH;
+  const width: number = horizontal ? wide : WIDTH;
+  const height: number = horizontal ? shelf : tall;
+  layers.forEach((members: readonly number[], layer: number): void => {
+    const x: number = horizontal ? across[layer]! : 0;
+    const y: number = horizontal ? 0 : down[layer]!;
+    for (let i: number = starts[layer]!; i < starts[layer + 1]!; i += 2) {
+      uvs[i] = (x + uvs[i]!) / width;
+      uvs[i + 1] = (y + uvs[i + 1]!) / height;
+    }
+    // Integral translations keep the coverage used for trimming intact.
+    if (x === 0 && y === shelf * layer) return;
+    for (const hair of members)
+      for (let i: number = 4 * rows * hair; i < 4 * rows * (hair + 1); i += 2) {
+        paths[i]! += x;
+        paths[i + 1]! += y - shelf * layer;
+      }
+  });
+  function draw(colors: ArrayLike<number>): IHumanHairPicture {
+    return drawHumanBrowHairs(paths, rows, order, colors, width, height);
+  }
   const count: number = sources.length;
   return {
     count,

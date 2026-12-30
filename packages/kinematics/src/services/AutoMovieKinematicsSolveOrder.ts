@@ -6,7 +6,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import { prepareOrder } from "../internal/solve-order/prepareOrder";
+import { orderOnce } from "../internal/solve-order/prepareOrder";
 import type { AutoMovieKinematicsMotionDemand } from "./AutoMovieKinematicsMotionDemand";
 
 /** Decide what is solved together and what comes first. */
@@ -76,7 +76,7 @@ export namespace AutoMovieKinematicsSolveOrder {
   ): IAutoMovieStagingResult<IAutoMovieResolvedOrder> {
     return {
       success: true,
-      value: prepareOrder(props.staging, props.reads)(props),
+      value: orderOnce(props),
     };
   }
 }

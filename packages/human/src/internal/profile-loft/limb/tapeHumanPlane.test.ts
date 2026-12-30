@@ -5,6 +5,29 @@ import { test } from "vitest";
 
 import { tapeHumanPlane } from "./tapeHumanPlane";
 
+test("the active tape derivative includes rotation and translation of the cut through a tapered tube", () => {
+  const cut = tapeHumanPlane.over({
+    at: (y, turn) => {
+      const angle = turn * Math.PI / 180;
+      const radius = 47 + 0.13 * y + 0.0004 * y * y;
+      return [radius * Math.cos(angle), y, 0.8 * radius * Math.sin(angle)];
+    },
+  }, -50, 50, 2);
+  const angle = 0.31;
+  const motion: tapeHumanPlane.IMotion = {
+    normal: [0, -Math.sin(angle), Math.cos(angle)], point: [0, 3, 1],
+  };
+  const read = (t: number, response?: tapeHumanPlane.IMotion) => cut({
+    normal: [0, Math.cos(angle + t), Math.sin(angle + t)], point: [0, 0.4 + 3 * t, 1 + t],
+  }, undefined, response)!;
+  assert.equal(read(0, motion), read(0));
+  const h = 1e-6;
+  const rate = (read(h) - read(-h)) / (2 * h);
+  assert.ok(Math.abs(rate) > 1 && Math.abs(rate - motion.slope!) < 1e-5);
+  assert.equal(cut({ point: [0, 200, 0], normal: [0, 1, 0] }, undefined, motion), null);
+  assert.equal(motion.slope, undefined);
+});
+
 test.each([24, 48])("share the full tilted neck between cuts at %i intervals", (count) => {
   // The plane through the front reaches the nape 100 mm higher.
   // From the off-centre bone the local search stops before it.

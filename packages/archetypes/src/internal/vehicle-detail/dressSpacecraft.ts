@@ -5,6 +5,9 @@ import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieA
 import type { AutoMovieArchetypeSpacecraft as Spacecraft } from "../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
 import type { ICellDress } from "../detail-forms/ICellDress";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { block } from "../detail-forms/block";
 import { bodies } from "../detail-forms/bodies";
 import { dressModel } from "../detail-forms/dressModel";
@@ -45,7 +48,7 @@ const FULL = [-0.5, 0.5] as const;
 const plated: IDetailForm.Dress = bodies(
   block([FULL, [-0.5, 0.3], FULL], "z"),
   ...[-0.42, -0.25, -0.08, 0.08, 0.25, 0.42].map((z) =>
-    block([[-0.48, 0.48], [0, 0.5], [z - 0.07, z + 0.07]], "y", 0.3)),
+    block([[-0.48, 0.48], [0, 0.5], [difference<never>(z, 0.07), sum<never>(z, 0.07)]], "y", 0.3)),
 );
 
 /** A hatch leaf: a sunk field with a round light in it, two bars across and a hinge at its foot and head. */
@@ -94,10 +97,12 @@ const ROWS: readonly IDetailForm.Row[] = [
 function bell(
   { throat, mouth, length, wall }: Spacecraft.IBuild["engine"],
 ): IDetailForm.Form<Spacecraft.Dimension> {
+  const flare = difference<Spacecraft.Dimension>(mouth, throat);
+  const radius = (open: number) => sum(throat, scaled(open, flare));
   const outside = BELL.map(([up, open, ring]) =>
-    ({ x: throat + open * (mouth - throat) + ring * mouth, y: up * length }));
+    ({ x: sum(radius(open), scaled<Spacecraft.Dimension>(ring, mouth)), y: scaled<Spacecraft.Dimension>(up, length) }));
   const inside = BELL.filter(([, , ring]) => ring === 0).map(([up, open]) =>
-    ({ x: throat + open * (mouth - throat) - wall, y: up * length }));
+    ({ x: difference(radius(open), wall), y: scaled<Spacecraft.Dimension>(up, length) }));
   return Sketch.revolve<Spacecraft.Dimension>([
     ...outside,
     ...inside.reverse(),

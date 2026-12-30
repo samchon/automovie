@@ -22,6 +22,7 @@ import { raiseHumanNeckCords } from "../face-motion/raiseHumanNeckCords";
 import { readHumanFaceRegion } from "../face-motion/readHumanFaceRegion";
 import { shareHumanJawSkin } from "../face-motion/shareHumanJawSkin";
 import { shareHumanLidSkin } from "../face-motion/shareHumanLidSkin";
+import type { shoulderBorder } from "../figure-rig/shoulderBorder";
 import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import { HUMAN_EYE_POCKET_OWNERS } from "./HUMAN_EYE_POCKET_OWNERS";
 import type { IHumanBone } from "./IHumanBone";
@@ -42,6 +43,7 @@ import { deriveHumanJawSlides } from "./deriveHumanJawSlides";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
 import { identifyHumanBodyRows } from "./identifyHumanBodyRows";
 import { leastHumanShift } from "./leastHumanShift";
+import { pairHumanFissureSides } from "./pairHumanFissureSides";
 import { pairHumanSides } from "./pairHumanSides";
 import { prepareHumanJawPose } from "./prepareHumanJawPose";
 import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
@@ -71,6 +73,7 @@ export function prepareHumanFaceSkin(
   shape: ReturnType<typeof prepareHumanTargetShape>,
   restPositions: Float32Array = Float32Array.from(input.mesh.positions),
   sharedPartners?: Int32Array,
+  readBorder?: typeof shoulderBorder,
 ): IHumanFaceSkin {
   const {
     accuracy, mesh, normals, rig, helpers, correctives, eyeMeshes,
@@ -320,7 +323,13 @@ export function prepareHumanFaceSkin(
       },
     });
   }
-  const partners: Int32Array = sharedPartners ?? pairHumanSides(positions, indices);
+  const partners: Int32Array =
+    sharedPartners ??
+    (() => {
+      const paired: Int32Array = pairHumanSides(positions, indices);
+      pairHumanFissureSides(positions, indices, paired);
+      return paired;
+    })();
   applyHumanFaceGains(carried, gains, partners, leastHumanShift(accuracy));
   const channels = carried.map(({ name }) => name);
   const requested = gains && Object.keys(gains);
@@ -344,6 +353,7 @@ export function prepareHumanFaceSkin(
   // The rig is stated once, with all that a channel moves, so that every shape below is made in
   // the poses that are drawn.
   const skinRig: IAutoMovieSkinRig = stateHumanSkinRig({
+    readBorder,
     skeleton,
     jointAxes: rig.jointAxes,
     restFrames: rig.restFrames,
@@ -468,6 +478,17 @@ export function prepareHumanFaceSkin(
     upper: { red: mouth.upper / 1000, reach: (mouth.subnasale - mouth.stomion) / 1000 },
     lower: { red: mouth.lower / 1000, reach: (mouth.stomion - mouth.menton[1]) / 1000 },
   });
+  if (emitSubStage !== undefined) {
+    emitSubStage({
+      stage: "faceUnits",
+      subStage: "lipSeal",
+      milliseconds: performance.now() - tMouth,
+      counts: {
+        lipVertices: seal?.vertices.length ?? 0,
+        rimEdges: seal?.edges.length ?? 0,
+      },
+    });
+  }
   function listed(targets: readonly IAutoMovieMeshMorphTarget[]): number[] {
     // Fan expansion keeps the first occurrence of each seed.
     const seen: Uint8Array = new Uint8Array(vertexCount);
@@ -499,6 +520,7 @@ export function prepareHumanFaceSkin(
         gains,
         face,
         shape,
+        onSubStage: emitSubStage,
         ...(opening === undefined || full === undefined ? {} : {
           jaw: {
             corrective: opening,
@@ -566,6 +588,7 @@ export function prepareHumanFaceSkin(
         ),
         partners,
         shape,
+        onSubStage: emitSubStage,
       });
   targets.push(...mixed);
   if (emitSubStage !== undefined) {

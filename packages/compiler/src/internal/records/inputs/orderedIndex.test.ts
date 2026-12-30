@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
+import { DECLARATION_KINDS } from "../../test/DECLARATION_KINDS";
 import { box } from "../../test/box";
 import type { IForest } from "./IForest";
 import { collectionKey } from "./collectionKey";

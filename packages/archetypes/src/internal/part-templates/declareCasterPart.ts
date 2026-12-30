@@ -4,13 +4,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
+import { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { PART_FRAMES } from "./PART_FRAMES";
 import { asPartUse } from "./asPartUse";
-import { declareTyrePart } from "./declareTyrePart";
 import { partPort } from "./partPort";
 
 /**
@@ -20,7 +20,7 @@ export function declareCasterPart(
   params: AutoMovieArchetypeWheelModule.ICasterParams = {},
 ): IAutoMoviePartAssembly {
   const wheelRadius = params.wheelRadius ?? 0.06;
-  const wheelWidth = params.wheelWidth ?? 0.03;
+  const wheelWidth = params.wheel === undefined ? params.wheelWidth ?? 0.03 : params.wheelWidth;
   const trail = params.trail ?? 0.03;
   const forkDrop = params.forkDrop ?? 0.08;
   const braked: boolean = params.braked ?? true;
@@ -30,7 +30,7 @@ export function declareCasterPart(
     params.wheel !== undefined
       ? asPartUse(params.wheel)
       : A.use(
-          declareTyrePart({
+          AutoMovieArchetypeWheelModule.tyre({
             radius: wheelRadius,
             width: wheelWidth,
             boreRadius: 0.008,
@@ -105,35 +105,34 @@ export function declareCasterPart(
         material,
       },
     },
-    ...(braked
-      ? {
-          rig: {
-            channels: [
-              {
-                id: "brake",
-                unit: "share",
-                range: { least: 0, most: 1 },
-                rest: 0,
-              },
-            ],
-            couplings: [
-              {
-                type: "latch",
-                id: "brakeSwivel",
-                locked: { of: "swivel" },
-                by: { of: "brake" },
-                free: { least: 0, most: 0.5 },
-              },
-              {
-                type: "latch",
-                id: "brakeRoll",
-                locked: { of: "roll" },
-                by: { of: "brake" },
-                free: { least: 0, most: 0.5 },
-              },
-            ],
+    rig: {
+      symmetries: sidesAlike([], "x", [{ of: "swivel" }]),
+      ...(braked ? {
+        channels: [
+          {
+            id: "brake",
+            unit: "share",
+            range: { least: 0, most: 1 },
+            rest: 0,
           },
-        }
-      : {}),
+        ],
+        couplings: [
+          {
+            type: "latch",
+            id: "brakeSwivel",
+            locked: { of: "swivel" },
+            by: { of: "brake" },
+            free: { least: 0, most: 0.5 },
+          },
+          {
+            type: "latch",
+            id: "brakeRoll",
+            locked: { of: "roll" },
+            by: { of: "brake" },
+            free: { least: 0, most: 0.5 },
+          },
+        ],
+      } : {}),
+    },
   });
 }

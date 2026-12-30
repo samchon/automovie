@@ -5,6 +5,7 @@ export const MODEL_TABLES: readonly (keyof IModelTables)[] = [
   "features",
   "joints",
   "solids",
+  "forms",
   "contacts",
   "sites",
   "affordances",

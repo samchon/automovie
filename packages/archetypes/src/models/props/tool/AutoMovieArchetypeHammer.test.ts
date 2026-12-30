@@ -74,6 +74,30 @@ describe("AutoMovieArchetypeHammer", (): void => {
       );
   });
 
+  test("keeps a cylindrical grip when a draw edit removes the remaining shaft", () => {
+    const original = AutoMovieArchetypeHammer.create({
+      ...OWN, length: 0.375, headHeight: 0.03125, peenLength: PEEN, detail: "high",
+    });
+    for (const gripLength of [0.34375, 0.375]) {
+      const { model, site, affordance } = prepareArchetype({
+        ...original,
+        draw: { ...original.draw, fixed: { ...original.draw.fixed, gripLength } },
+      });
+      assert.equal(affordance("grip").length, 0.34375);
+      assert.equal(site("grip").y, 0.171875);
+      const handle = model.parts.find(({ id }) => id === "handle");
+      assert.ok(handle?.geometry.type === "mesh");
+      const { positions } = handle.geometry.mesh;
+      const sections = new Map<number, number>();
+      for (let index = 0; index < positions.length; index += 3) {
+        const y = positions[index + 1]!;
+        sections.set(y, Math.max(sections.get(y) ?? 0, positions[index + 2]!));
+      }
+      assert.ok(sections.size >= 2);
+      for (const radius of sections.values()) assert.ok(Math.abs(radius - 0.016) <= 1e-12);
+    }
+  });
+
   test("keeps the face and the full grip in high detail and tapers the handle above the grip", (): void => {
     const params = { ...OWN, peenLength: PEEN };
     const high = AutoMovieArchetypeHammer.create({ ...params, detail: "high" });

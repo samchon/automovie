@@ -79,6 +79,13 @@ export namespace IAutoMovieCompilerRequest {
     readonly selection?: IAutoMovieCompilerSelection<IAutoMovieDeclaration["type"]>;
     /** Omit each enclosing chain when the request starts at the selected root. */
     readonly sources?: readonly IAutoMovieCompilerLocation[];
+    /**
+     * Descend from the selected declaration to the authored input of this use.
+     * Omit for the declaration itself. This walk resolves sources, references
+     * and values without adding the definition's path to the occurrence path.
+     */
+    readonly sourcePath?: readonly (string | number)[];
+    /** Public occurrence prefix, independent of the definition's source path. */
     readonly segments?: readonly (string | number)[];
     readonly iterations?: readonly number[];
   }

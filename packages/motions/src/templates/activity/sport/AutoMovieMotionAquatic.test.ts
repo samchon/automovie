@@ -12,6 +12,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { rateAt } from "../../../internal/test/staging/rateAt";
 import { AutoMovieMotionAquatic } from "./AutoMovieMotionAquatic";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 
@@ -69,7 +70,7 @@ describe("A body that swims", (): void => {
       bodies: [placeReacher({ id: "arm", length: 0.3, at: { x: 2, y: 0, z: 0 } }), placeBox({ id: "trunk", half: { x: 0.2, y: 0.1, z: 0.5 }, mass: 30, at: { x: 0, y: 1, z: 0 } })],
       statements: [AutoMovieMotionAquatic.swim({
         id: "swims", from: STAGE_START,
-        strokes: { period: { least: 1, most: 1 }, count: 2, parts: [{ id: "arm", phase: 0, positions: [], contacts: [], joints: [{ body: "arm", pace: { type: "keyed" }, keys: [turn(0, 0), turn(0.5, 40), turn(1, 0)] }] }] },
+        strokes: { period: { least: 1, most: 1 }, count: 2, parts: [{ id: "arm", phase: 0, overlap: 0, positions: [], contacts: [], joints: [{ body: "arm", pace: { type: "keyed" }, keys: [turn(0, 0), turn(0.5, 40), turn(1, 0)] }] }] },
         carrier: {
           pace: { type: "even", ramp: 0.2 },
           course: { type: "points", frame: onPart("trunk"), in: { type: "world" }, points: [{ place: { x: 0, y: 1, z: 2 } }], attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } } },
@@ -98,7 +99,7 @@ describe("A body that swims", (): void => {
           period: { least: 1, most: 1 }, count: 2,
           parts: [
             {
-              id: "catch", phase: 0, positions: [], joints: [],
+              id: "catch", phase: 0, overlap: 0, positions: [], joints: [],
               contacts: [{
                 a: onPart("table", "top"), b: onPart("arm", "tip"), from: 0.4, to: 0.6, sets: 1,
                 begin: { over: 0, clear: 0.03 }, end: { over: 0, clear: 0.03 },
@@ -106,7 +107,7 @@ describe("A body that swims", (): void => {
               }],
             },
             {
-              id: "reach", phase: 0, contacts: [], joints: [],
+              id: "reach", phase: 0, overlap: 0, contacts: [], joints: [],
               positions: [{ name: "pull", share: 0.5, root: null, named: [], bends: [{ coordinate: { body: "other", of: "bend" }, value: -35 }] }],
             },
           ],
@@ -200,5 +201,11 @@ describe("A body that treads water", (): void => {
     assertNear(start, 0, "starts at rest", 0.5);
     assert.ok(mid > start + 2 && mid < steady - 2, `ramp grows between start (${start}), mid (${mid}), steady (${steady})`);
     assertNear(steady, 25, "reaches steady mean after ramp", 1);
+    // The waves are whole at 0.3 s, and no joint jumps or changes its speed at once there.
+    for (const joint of ["left-kneeFlexion", "right-kneeFlexion", "left-hipTwist", "leftArm-shoulderAbduction", "rightArm-shoulderAbduction"]) {
+      const [before, behind] = (["left", "right"] as const).map((side) => [played.value("swimmer", joint, 0.3, undefined, side), rateAt(played, "swimmer", joint, 0.3, side)]);
+      assertNear(before![0]!, behind![0]!, `${joint} as the waves are whole`, 1e-6);
+      assertNear(before![1]!, behind![1]!, `rate of ${joint} as the waves are whole`, 0.5);
+    }
   });
 });

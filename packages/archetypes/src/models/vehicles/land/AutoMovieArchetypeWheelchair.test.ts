@@ -25,6 +25,15 @@ describe("AutoMovieArchetypeWheelchair", (): void => {
     }
   });
 
+  test("keeps a six-inch caster model on its transport sheet", () => {
+    const model = "ergo3-410-6";
+    readPart(Wheelchair.part({ kind: "transport", model }), (chair) => {
+      assert.ok(Math.abs(chair.weigh().mass - 12.1) <= 1e-9);
+      assert.equal(chair.sites().includes("leftRimGrip"), false);
+    });
+    refusePart(Wheelchair.part({ kind: "selfPropelled", model }), /model|ergo3-410-6/);
+  });
+
   test("turns its two rear wheels about one axle and gives the self-propelled one handrims", (): void => {
     const fixture = openPartFixture({
       selfPropelled: Wheelchair.part({ kind: "selfPropelled" }),

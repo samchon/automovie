@@ -140,14 +140,12 @@ export function applyWearShading(
     const { at } = layer;
     const noise: string = `( 0.5 + 0.5 * autoMovieProceduralFractal( uWearSeed, ${noiseOf(layer)}, vWearPoint / uWearWidth${i} ) )`;
     function cover(share: string): string {
-      return `smoothstep( 1.0 - uWearAmount${i}, 1.0, ${share} )`;
+      return `autoMovieWearCoverage( ${share}, uWearAmount${i} )`;
     }
     if (at === "everywhere") return cover(noise);
-    return `${cover(
-      at === "facing"
-        ? `dot( normalize( vWearNormal ), uWearToward${i} )`
-        : `1.0 - autoMovieWearEdge.${at === "convex" ? "x" : "y"} / uWearWidth${i}`,
-    )} * ${noise}`;
+    if (at === "facing")
+      return `${cover(`dot( normalize( vWearNormal ), uWearToward${i} )`)} * ${noise}`;
+    return `autoMovieWearBand( autoMovieWearEdge.${at === "convex" ? "x" : "y"}, uWearAmount${i}, uWearWidth${i} ) * ${noise}`;
   }
   material.userData.wear = wear;
   addReadableVertexPatch(material, {
@@ -185,6 +183,15 @@ export function applyWearShading(
             "flat varying vec2 vWearList;",
             "varying vec3 vWearPoint;",
             "varying vec3 vWearNormal;",
+            "float autoMovieWearCoverage( float share, float amount ) {",
+            "\tif ( amount <= 0.0 || share <= 0.0 ) return 0.0;",
+            "\tif ( share >= 1.0 ) return 1.0;",
+            "\treturn smoothstep( 0.0, 1.0, amount == 1.0 ? share : 1.0 - ( 1.0 - share ) / amount );",
+            "}",
+            "float autoMovieWearBand( float d, float amount, float width ) {",
+            "\tif ( amount <= 0.0 ) return 0.0;",
+            "\treturn smoothstep( 0.0, 1.0, 1.0 - max( 0.0, d ) / amount / width );",
+            "}",
             "vec4 autoMovieWearTexel( int index ) {",
             `\treturn texelFetch( uWearEdges, ivec2( index % ${WEAR_EDGE_TEXTURE_ROW}, index / ${WEAR_EDGE_TEXTURE_ROW} ), 0 );`,
             "}",

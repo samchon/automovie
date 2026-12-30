@@ -33,16 +33,16 @@ export function declareStirrupFitting(
     takeUp,
     swing,
   }: Pick<AutoMovieArchetypeEquid.IRiding, "stirrupWidth" | "letOut" | "takeUp" | "swing">,
-  treadHeight: number,
+  treadHeight: Measure,
   ahead: number,
 ): IQuadrupedFitting {
   const { height, depth, thickness, steel, leather: cord, clear } = fit.stirrup;
   const sign: 1 | -1 = side === "left" ? 1 : -1;
-  const eye: number = fit.stirrup.eye / 2 + steel;
-  const wrap: number = steel + cord;
+  const eye: Measure = M.plus(M.times(0.5, fit.stirrup.eye), steel);
+  const wrap: Measure = M.plus(steel, cord);
   /** The eye's lower rail over the tread, on which the iron hangs. */
-  const rail: number = height - thickness - steel - 2 * wrap;
-  const half: number = (width + steel) / 2;
+  const rail: Measure = M.less(height, M.plus(thickness, steel, M.times(2, wrap)));
+  const half: Measure = M.times(0.5, M.plus(width, steel));
   const bend = measureBarrelBend(figure);
   const along: Measure = M.plus(figure.saddle, ahead);
   const flank: IStandingBodies.Point = [
@@ -61,7 +61,7 @@ export function declareStirrupFitting(
     axes: { [`${side}StirrupSwing`]: { turn: axis, range: [0, swing] } },
     solids: {
       strap: {
-        shape: { type: "box", width: 2 * cord, height: free, depth: 2 * (wrap + cord) },
+        shape: { type: "box", width: M.times(2, cord), height: free, depth: M.times(2, M.plus(wrap, cord)) },
         at: [0, M.times(-0.5, free), 0],
         ...leather,
       },
@@ -80,21 +80,22 @@ export function declareStirrupFitting(
     },
     solids: {
       tread: {
-        shape: { type: "box", width: 2 * half + steel, height: thickness, depth },
-        at: [0, -rail - thickness / 2, 0],
+        shape: { type: "box", width: M.plus(M.times(2, half), steel), height: thickness, depth },
+        at: [0, M.less(M.times(-1, rail), M.times(0.5, thickness)), 0],
         ...metal,
       },
       ...Object.fromEntries(
         ([["Outer", 1], ["Inner", -1]] as const).map(([name, end]) => [
           `branch${name}`,
-          { ...strutBetween([end * half, -rail, 0], [end * eye, 0, 0], steel), ...metal },
+          { ...strutBetween([M.times(end, half), M.times(-1, rail), 0], [M.times(end, eye), 0, 0], steel), ...metal },
         ]),
       ),
-      rail: { ...strutBetween([-eye, 0, 0], [eye, 0, 0], steel), ...metal },
+      rail: { ...strutBetween([M.times(-1, eye), 0, 0], [eye, 0, 0], steel), ...metal },
     },
     sites: {
       [`${side}Stirrup`]: {
-        at: [0, -rail, 0],
+        at: [0, M.times(-1, rail), 0],
+        holds: {},
         surface: { type: "rectangle", width, depth },
         material: "steel",
       },
@@ -108,11 +109,11 @@ export function declareStirrupFitting(
             shape: {
               type: "tube",
               stations: [-1, 1].map((edge) => ({
-                y: edge * (wrap + cord),
-                outer: M.plus(bend.radius, clear + cord),
-                inner: M.plus(bend.radius, clear - cord),
+                y: M.times(edge, M.plus(wrap, cord)),
+                outer: M.plus(bend.radius, M.plus(clear, cord)),
+                inner: M.plus(bend.radius, M.less(clear, cord)),
               })),
-              arc: sign > 0 ? { from: BAR - 90, to: 0 } : { from: 180, to: 270 - BAR },
+              arc: sign > 0 ? { from: M.less(BAR, 90), to: 0 } : { from: 180, to: M.less(270, BAR) },
             },
             at: [M.times(sign, bend.beside), bend.height, along],
             turn: PART_FRAMES.Y_TO_POS_Z,

@@ -6,6 +6,6 @@ At a jump, encode the right-hand limit at the jump time. Never shift a time to f
 
 If keys collide, a jump time has no exact float32 representation or a track violates its `CUBICSPLINE` guarantee, encode the nearest form the format supports and [report the difference](outcome.md).
 
-Probe each sampled interval at one quarter, one half and three quarters. A curve can cross its chord at the midpoint.
+Probe each sampled interval at one quarter, one half and three quarters.
 
-Check every interpolated rotation. Apply the half-turn rule to shortest-arc interpolation. A `CUBICSPLINE` rotation may exceed a half-turn. Report a cubic quaternion curve that reaches zero, where it has no orientation.
+Check every interpolated rotation. Apply the half-turn rule to shortest-arc interpolation. Allow `CUBICSPLINE` rotations beyond a half-turn. Report undefined orientation wherever a cubic quaternion curve reaches zero.

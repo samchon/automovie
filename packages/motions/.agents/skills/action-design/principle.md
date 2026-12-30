@@ -14,6 +14,8 @@ Group package primitives by moved subject under `src/primitives/` and templates 
 
 Keep production-specific declarations in the production's source.
 
+Delegate each public builder to its own implementation. Declare reusable outcomes through public primitives. Combine public primitives and public templates on one clock in a template. Never reach another builder's private implementation, even through a helper, alias or re-export that only forwards fields.
+
 ## What a template or primitive never holds
 
 Keep the following out of declarations and helpers, including in productions.
@@ -33,7 +35,11 @@ Never substitute a provisional value for a missing law or coefficient.
 
 ## Recognize a hidden calculation
 
-Trace every call, including helpers and nested templates. Pass authored values and references unchanged. Never perform arithmetic or run an algorithm anywhere in the call path, even on authored inputs.
+Trace every call through [permitted builders](#source-layout), helpers and nested templates. Pass authored values and references unchanged to the compiler, including out-of-range values and unresolved references. Never repair, replace or drop a faulty input in a builder or helper.
+
+Limit builders to assembling declarations, wiring references and grouping unchanged declarations. Preserve order, references and the identity of each draw, even for independent draws with identical settings.
+
+Never perform arithmetic or run an algorithm anywhere in the declaration call path, even on authored inputs. Leave scheduling, retiming and pose solving to Kinematics and physical response to Physics. Never compute a delay, infer support or sample a target or distribution in a builder.
 
 When the result depends on a body, support, target or neighboring action, declare that relationship. For example, refer to a landing by its named instant so a reaction follows it after retiming.
 

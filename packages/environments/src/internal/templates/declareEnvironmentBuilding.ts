@@ -38,7 +38,7 @@ export function declareEnvironmentBuilding(
           sill: opening.sill ?? 0,
           fill: opening.fill === undefined
             ? { type: "void", width: opening.width, height: opening.height }
-            : demandOpeningFill(opening.fill, opening.outline),
+            : demandOpeningFill(opening.fill),
           ...(opening.outline === undefined ? {} : { outline: opening.outline }),
         }),
       ),

@@ -72,6 +72,9 @@ export namespace AutoMovieArchetypeClipboard {
   /** What differs from the chosen catalogue entry, metres. */
   export interface IPartParams
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Colours of the built-in pieces, overriding only the named entries of {@link COLORS}. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** The catalogue entry; `56055` when absent. */
     readonly model?: StationeryDrawModel;
 

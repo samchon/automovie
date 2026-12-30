@@ -54,14 +54,11 @@ export function validateSkinInfluences(
       );
   }
 
-  for (let i: number = 0; i < influences.weights.length; ++i)
-    collector.range(
-      `${path}.weights[${i}]`,
-      influences.weights[i]!,
-      0,
-      1,
-      "weight",
-    );
+  for (let i: number = 0; i < influences.weights.length; ++i) {
+    const weight: number = influences.weights[i]!;
+    if (weight >= 0 && weight <= 1) continue;
+    collector.range(`${path}.weights[${i}]`, weight, 0, 1, "weight");
+  }
 
   for (let vertex: number = 0; vertex < vertexCount; ++vertex) {
     const offset: number = vertex * slotCount;

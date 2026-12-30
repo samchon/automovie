@@ -17,6 +17,7 @@ import { statementInterval } from "../least-work/statementInterval";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { scalePieces } from "../motion-addition/scalePieces";
+import { listAtoms } from "../staging-reading/listAtoms";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import { easeContactGap } from "./easeContactGap";
 import { fitHeldRates } from "./fitHeldRates";
@@ -93,6 +94,18 @@ export function easeHeldRates(
       const time = statementInterval(one, schedule);
       if (!time || one.statement.type === "condition") continue;
       if (
+        one.statement.type === "addition" &&
+        !listAtoms(one).some(
+          (atom) =>
+            atom.path[0] === "on" &&
+            atom.path[2] !== "in" &&
+            atom.type === "coordinate" &&
+            atom.use.body === body &&
+            atom.use.coordinates.includes(axis),
+        )
+      )
+        continue;
+      if (
         one.statement.type === "meeting" ||
         one.statement.type === "relation" ||
         one.statement.type === "base"
@@ -120,6 +133,15 @@ export function easeHeldRates(
               addEdgeWindow(axis, time.end, Infinity);
           }
         }
+      } else if (
+        one.statement.type === "goal" &&
+        one.statement.aim.type === "frame" &&
+        time.start < time.end
+      ) {
+        cuts.add(time.start);
+        cuts.add(time.end);
+        if (one.statement.approach)
+          addEdgeWindow(axis, -Infinity, time.start);
       } else if (
         overlaps(time) &&
         (time.start !== time.end ||

@@ -4,6 +4,6 @@ Regenerate the model from accepted parameters through the public API. Measure it
 
 For photo comparisons, fix the observed sites, scale and camera pose before comparing candidates. Never prefer a candidate that loses a required site.
 
-Cut the regenerated surface at each marked height. A correct width can occur at the wrong level.
+Cut the regenerated surface at each marked height. Match each width to its measured level.
 
-Test cases with known answers. Examples include scale ambiguity, coplanar capture and a caliper reading over clothing that removes the target derivative. Assert undecided results as strictly as successes.
+Test cases with known answers, including scale ambiguity, coplanar capture and a caliper reading over clothing that removes the target derivative. Assert undecided results as strictly as successes.

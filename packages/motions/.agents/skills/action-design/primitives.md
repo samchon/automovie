@@ -6,7 +6,7 @@ Express the outcome through goals, contacts, paths, cycles, constraints, freedom
 
 Take the body, moving side or surface, target and instants as inputs. Refer to the target instead of copying its position.
 
-Expose the author's remaining [choices](variation.md). Leave other freedoms open. Holding a part at zero can exclude the only feasible motion.
+Expose the author's remaining [choices](variation.md). Leave other freedoms open. Never pin an unconstrained part at zero.
 
 Locate parts through the body's sites, joints and measures. Keep props at their actual size.
 

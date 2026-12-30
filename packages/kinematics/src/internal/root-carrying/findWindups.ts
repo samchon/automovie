@@ -34,7 +34,7 @@ export function findWindups(
   timed: Pick<ITimed, "staging" | "schedule" | "reads">,
   body: number,
   parts: readonly ITurnPart[],
-  { until, isStruck, isHeld, angularOf, bearsTurn, pieceSpan }: {
+  { until, isStruck, isHeld, angularOf, bearsTurn, pieceSpan, onEdge }: {
     readonly until: number;
     readonly bearsTurn: BearsTurn;
     readonly isStruck: (second: number) => boolean;
@@ -46,6 +46,8 @@ export function findWindups(
     ) => IAutoMovieVector3 | null;
     /** Smooth single-piece duration inside `part` starting from `edge` toward `sign`. */
     readonly pieceSpan?: (part: ITurnPart, edge: number, sign: 1 | -1) => number;
+    /** Called for every unloaded borne edge adjacent to a free flight. */
+    readonly onEdge?: (edge: { readonly second: number; readonly sign: 1 | -1; readonly flight: ITurnPart }) => void;
   },
 ): readonly IWindup[] {
   const { staging, reads } = timed;
@@ -108,10 +110,19 @@ export function findWindups(
       if (inAir === null || onGround === null) return [];
       const longest: number = Math.min((end - start) / 2, roomFrom(index + sign, edge, sign));
       if (!(longest > 0)) return [];
+      onEdge?.({ second: edge, sign, flight: part });
       const rawLack: IAutoMovieVector3 = subtract(inAir, onGround);
+      const rawLackLen: number = vecLength(rawLack);
       const hasLack: boolean =
-        FARTHEST * longest * vecLength(rawLack) > UNSEEN * staging.staging.tolerance.angle;
-      const lack: IAutoMovieVector3 = hasLack ? rawLack : ZERO;
+        FARTHEST * longest * rawLackLen > UNSEEN * staging.staging.tolerance.angle;
+      const lackFloor: number = 1e-12 * rawLackLen;
+      const lack: IAutoMovieVector3 = hasLack
+        ? {
+            x: Math.abs(rawLack.x) <= lackFloor ? 0 : rawLack.x,
+            y: Math.abs(rawLack.y) <= lackFloor ? 0 : rawLack.y,
+            z: Math.abs(rawLack.z) <= lackFloor ? 0 : rawLack.z,
+          }
+        : ZERO;
       // Compute residual borne angular acceleration relative to free flight at the unloaded edge.
       const alphaOwn: IAutoMovieVector3 = edgeAccel(beside, edge, sign, onGround, longest);
       const alphaFree: IAutoMovieVector3 = edgeAccel(part, edge, (-sign) as 1 | -1, inAir, end - start);
@@ -126,33 +137,53 @@ export function findWindups(
         _,
         step,
       ) => longest * (1 - step / STEPS));
+      let knots: readonly number[] | ReadonlySet<number> | undefined;
+      const loadKnots = () => {
+        knots ??= bearsTurn.knots?.(edge, sign, longest) ?? [];
+        return knots;
+      };
       return [{
         edge,
         sign,
-        length: lengths.find((length) => isBorne({ edge, sign, length, lack, accel })) ?? longest,
+        length: lengths.find((length) => isBorne({ edge, sign, length, lack, accel }, loadKnots)) ?? longest,
         lack,
         accel,
       }];
     });
   });
 
-  /** Whether the contacts bear a windup and edge-acceleration ease at every second. */
-  function isBorne({ edge, sign, length, lack, accel }: IWindup): boolean {
+  /**
+   * A load can reach its weakest point between two evenly spaced checks.
+   * Keep the support check on the finished motion as the final authority.
+   */
+  function isBorne(
+    { edge, sign, length, lack, accel }: IWindup,
+    loadKnots: () => Iterable<number>,
+  ): boolean {
     for (let step: number = 1; step < STEPS; ++step) {
-      const u: number = step / STEPS;
-      const second: number = edge + sign * (1 - u) * length;
-      const part: ITurnPart | undefined = parts.find(
+      const u = step / STEPS;
+      if (!check(edge + sign * (1 - u) * length, u)) return false;
+    }
+    for (const second of loadKnots()) {
+      const u = 1 + sign * (edge - second) / length;
+      if (u <= 0 || u >= 1) continue;
+      if (Number.isInteger(u * STEPS) && edge + sign * (1 - u) * length === second) continue;
+      if (!check(second, u)) return false;
+    }
+    return true;
+
+    function check(second: number, u: number): boolean {
+      const part = parts.find(
         ({ phase, interval }) => phase !== null && interval.start <= second && second <= interval.end,
       );
+      if (!part?.phase) return true;
       const { accel: windA, easeAccel } = windProfile(u);
-      const change: IAutoMovieVector3 = add(
+      const change = add(
         scale(lack, (-sign * windA) / length),
         scale(accel, easeAccel),
       );
-      if (part?.phase && !bearsTurn(part.phase, second, { edge, sign }, change))
-        return false;
+      return bearsTurn(part.phase, second, { edge, sign }, change);
     }
-    return true;
   }
 
   /** Seconds from an edge to where the contacts end, to the last second that is finished, or to a goal on how it is turned. */

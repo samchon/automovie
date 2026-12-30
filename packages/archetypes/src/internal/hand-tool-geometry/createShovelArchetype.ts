@@ -46,13 +46,13 @@ export function createShovelArchetype(
   const fork = quantity<LongImplementDrawDimension>("forkHeight");
   /** One side of the yoke from the shaft out and up to the bar and back in. */
   const arm = (side: 1 | -1): readonly Point[] => {
-    const outside = scaled<LongImplementDrawDimension>(0.5 * side, crossbar);
+    const outside = scaled<LongImplementDrawDimension>(scaled<LongImplementDrawDimension>(0.5, side), crossbar);
     const inside = difference<LongImplementDrawDimension>(
       outside,
       scaled(side, quantity("armThickness")),
     );
     return [
-      { x: scaled(0.5 * side, shaftDiameter), y: 0 },
+      { x: scaled(scaled<LongImplementDrawDimension>(0.5, side), shaftDiameter), y: 0 },
       { x: outside, y: fork },
       { x: outside, y: yoke },
       { x: inside, y: yoke },
@@ -81,8 +81,8 @@ export function createShovelArchetype(
           type: "extrusion",
           outer: [1, 0.75, 0.5, 0.25, 0, -0.25, -0.5, -0.75, -1].map(
             (side): Point => ({
-              x: scaled(0.5 * side, width),
-              y: scaled(-side * side, dish),
+              x: scaled(scaled<LongImplementDrawDimension>(0.5, side), width),
+              y: scaled(scaled<LongImplementDrawDimension>(-side, side), dish),
             }),
           ),
           wall: { thickness: sheet, open: true },

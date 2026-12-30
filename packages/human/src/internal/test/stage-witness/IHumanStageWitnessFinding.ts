@@ -6,6 +6,11 @@ export interface IHumanStageWitnessFinding {
   readonly kind:
     | "missingPart"
     | "reversedFace"
+    | "invalidNormal"
+    | "duplicateFace"
+    | "degenerateFace"
+    | "componentMismatch"
+    | "missingRow"
     | "lostOpening"
     | "rimOrder"
     | "shiftedRing"

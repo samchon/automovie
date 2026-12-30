@@ -1,7 +1,8 @@
 import type { IAutoMovieCompilerNode } from "../../compiler/IAutoMovieCompilerNode";
 import type { IAutoMovieStagingStatement } from "../IAutoMovieStagingStatement";
 import type { IAutoMovieCoordinateReference } from "../term/IAutoMovieCoordinateReference";
-import type { IAutoMovieStagingWindow } from "../term/IAutoMovieStagingWindow";
+import type { IAutoMovieStagingInterval } from "../term/IAutoMovieStagingInterval";
+import type { IAutoMovieStagingMoment } from "../term/IAutoMovieStagingMoment";
 import type { IAutoMovieStagingAim } from "./IAutoMovieStagingAim";
 import type { IAutoMovieStagingApproach } from "./IAutoMovieStagingApproach";
 
@@ -31,7 +32,7 @@ export interface IAutoMovieStagingGoal
   readonly type: "goal";
 
   /** When it is wanted. */
-  readonly when: IAutoMovieStagingWindow;
+  readonly when: IAutoMovieStagingMoment | IAutoMovieStagingGoal.IInterval;
 
   /** What is wanted. */
   readonly aim: IAutoMovieStagingAim;
@@ -40,7 +41,7 @@ export interface IAutoMovieStagingGoal
    * How the coordinates come to it. Absent, they go together from the last moment
    * at which another statement decided them.
    */
-  readonly approach?: IAutoMovieStagingApproach;
+  readonly approach?: IAutoMovieStagingGoal.IApproach;
 
   /**
    * Coordinates that may move for it. Absent, all that move the wanted frame. The
@@ -60,4 +61,27 @@ export interface IAutoMovieStagingGoal
    * fail with its finding. Absent or false, the miss is only reported.
    */
   readonly required?: boolean;
+}
+export namespace IAutoMovieStagingGoal {
+  /** A common departure that may coincide with the goal. */
+  export interface IApproach extends IAutoMovieStagingApproach {
+    /**
+     * Omit the approach if its explicit departure and the goal coincide
+     * by name, stated second or exact zero durations. Omitted, or without
+     * an explicit departure, the approach applies as written.
+     */
+    readonly omitAtArrival?: true;
+  }
+
+  /** An arrival followed by a stay. */
+  export interface IInterval extends IAutoMovieStagingInterval {
+    /**
+     * Use a single goal at arrival if both ends name the same moment, state the
+     * same second or are tied by exact zero durations. When an event fixes an
+     * end, compare the two planned seconds once the event occurs. A cancellation
+     * alone cannot create a goal. The ordinary moment side applies. Omitted,
+     * the interval still needs time. An open end never opts in.
+     */
+    readonly atCoincidence?: "moment";
+  }
 }

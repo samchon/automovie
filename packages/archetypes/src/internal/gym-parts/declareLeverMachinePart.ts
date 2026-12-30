@@ -10,11 +10,12 @@ import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { roundRod } from "../part-templates/roundRod";
 import { followingJoint } from "../part-templates/followingJoint";
-import { strutBetween } from "../part-templates/strutBetween";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { STACK_GUIDE } from "../strength-equipment/STACK_GUIDE";
 import { STRENGTH_COLORS } from "../strength-equipment/STRENGTH_COLORS";
+import { floorSupport } from "./floorSupport";
 import { restingStack } from "./restingStack";
 
 type Measure = IStandingBodies.Measure;
@@ -85,28 +86,35 @@ export function declareLeverMachinePart(
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([0, halfTube, seatMidZ], [0, seatUnderY, seatMidZ], halfTube),
+      shape: roundRod(M.less(seatUnderY, halfTube), halfTube),
+      at: [0, halfTube, seatMidZ],
       drawing: A.tubeY,
     },
     crossSeat: {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([M.times(-1, outerX), halfTube, seatMidZ], [outerX, halfTube, seatMidZ], halfTube),
+      shape: roundRod(M.times(2, outerX), halfTube),
+      at: [M.times(-1, outerX), halfTube, seatMidZ],
+      turn: PART_FRAMES.Y_TO_POS_X,
       drawing: A.tubeY,
     },
     crossRear: {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([M.times(-1, outerX), halfTube, rearZ], [outerX, halfTube, rearZ], halfTube),
+      shape: roundRod(M.times(2, outerX), halfTube),
+      at: [M.times(-1, outerX), halfTube, rearZ],
+      turn: PART_FRAMES.Y_TO_POS_X,
       drawing: A.tubeY,
     },
     top: {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([M.times(-1, uprightX), beamedY, rearZ], [uprightX, beamedY, rearZ], halfTube),
+      shape: roundRod(M.times(2, uprightX), halfTube),
+      at: [M.times(-1, uprightX), beamedY, rearZ],
+      turn: PART_FRAMES.Y_TO_POS_X,
       drawing: A.tubeY,
     },
   };
@@ -118,43 +126,44 @@ export function declareLeverMachinePart(
   };
 
   if (back !== undefined) {
-    const sinLean: Measure = M.sine(back.lean);
-    const cosLean: Measure = M.cosine(back.lean);
     const halfBackL: Measure = M.times(0.5, back.length);
     const halfBackT: Measure = M.times(0.5, back.thickness);
-    const faceY: Measure = M.plus(seat.height, M.times(halfBackL, cosLean));
-    const faceZ: Measure = M.less(M.times(-1, seat.depth), M.times(halfBackL, sinLean));
-    const centerY: Measure = M.less(faceY, M.times(halfBackT, sinLean));
-    const centerZ: Measure = M.less(faceZ, M.times(halfBackT, cosLean));
-    const backRearY: Measure = M.less(faceY, M.times(back.thickness, sinLean));
-    const backRearZ: Measure = M.less(faceZ, M.times(back.thickness, cosLean));
+    const rear = floorSupport({
+      part: null,
+      offset: { y: seat.height, z: M.times(-1, seat.depth) },
+      turn: { x: M.times(-1, back.lean) },
+      reach: { y: halfBackL, z: M.times(-1, back.thickness) },
+    }, [0, halfTube, seatMidZ], halfTube);
     frameSolids["backPad"] = {
       material: "composite",
       color: colors.pads,
       weight: { type: "allocated" },
       shape: { type: "box", width: seat.width, height: back.length, depth: back.thickness },
-      at: [0, centerY, centerZ],
+      at: [0, seat.height, M.times(-1, seat.depth)],
+      origin: [0, M.times(-1, halfBackL), halfBackT],
       turn: turnedFrame("x", M.times(-1, back.lean)),
+      sites: {
+        backRest: {
+          at: [0, 0, halfBackT],
+          turn: PART_FRAMES.Y_TO_POS_Z,
+          surface: { type: "rectangle", width: seat.width, depth: back.length },
+        },
+      },
       drawing: A.cushionZ,
     };
     frameSolids["backPost"] = {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([0, halfTube, backRearZ], [0, backRearY, backRearZ], halfTube),
+      shape: rear.post,
       drawing: A.tubeY,
     };
     frameSolids["spine"] = {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([0, halfTube, backRearZ], [0, halfTube, seatMidZ], halfTube),
+      shape: rear.tube,
       drawing: A.tubeY,
-    };
-    frameSites["backRest"] = {
-      at: [0, faceY, faceZ],
-      turn: turnedFrame("x", M.less(90, back.lean)),
-      surface: { type: "rectangle", width: seat.width, depth: back.length },
     };
   }
 
@@ -167,11 +176,9 @@ export function declareLeverMachinePart(
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween(
-        [M.times(-1, halfHoldSpan), holdBarY, seatMidZ],
-        [halfHoldSpan, holdBarY, seatMidZ],
-        halfTube,
-      ),
+      shape: roundRod(holds.spacing, halfTube),
+      at: [M.times(-1, halfHoldSpan), holdBarY, seatMidZ],
+      turn: PART_FRAMES.Y_TO_POS_X,
       drawing: A.tubeY,
     };
     for (const [name, side, siteId] of [
@@ -183,18 +190,17 @@ export function declareLeverMachinePart(
         material: "steel",
         color: colors.frame,
         weight: { type: "allocated" },
-        ...strutBetween([hx, holdBarY, seatMidZ], [hx, holds.height, seatMidZ], holdR),
+        shape: roundRod(M.less(holds.height, holdBarY), holdR),
+        at: [hx, holdBarY, seatMidZ],
         drawing: ROUND_DRESSES.bar,
       };
       frameSolids[`hold-${name}`] = {
         material: "rubber",
         color: colors.pads,
         weight: { type: "allocated" },
-        ...strutBetween(
-          [hx, holds.height, M.less(seatMidZ, halfHoldL)],
-          [hx, holds.height, M.plus(seatMidZ, halfHoldL)],
-          holdR,
-        ),
+        shape: roundRod(holds.length, holdR),
+        at: [hx, holds.height, M.less(seatMidZ, halfHoldL)],
+        turn: PART_FRAMES.Y_TO_POS_Z,
         drawing: A.grip,
       };
       frameSites[siteId] = {
@@ -209,44 +215,47 @@ export function declareLeverMachinePart(
   for (const [name, side] of [["left", 1], ["right", -1]] as const) {
     const ox: Measure = M.times(side, outerX);
     const ux: Measure = M.times(side, uprightX);
-    const rx: Measure = M.times(side * 0.5, rodSpacing);
+    const rx: Measure = M.times(M.times(side, 0.5), rodSpacing);
     frameSolids[`skid-${name}`] = {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([ox, halfTube, frontZ], [ox, halfTube, rearZ], halfTube),
+      shape: roundRod(M.less(frontZ, rearZ), halfTube),
+      at: [ox, halfTube, frontZ],
+      turn: PART_FRAMES.Y_TO_NEG_Z,
       drawing: A.tubeY,
     };
     frameSolids[`pillar-${name}`] = {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([ox, halfTube, pivot.ahead], [ox, pivot.height, pivot.ahead], halfTube),
+      shape: roundRod(M.less(pivot.height, halfTube), halfTube),
+      at: [ox, halfTube, pivot.ahead],
       drawing: A.tubeY,
     };
     frameSolids[`axle-${name}`] = {
       material: "steel",
       color: colors.metal,
       weight: { type: "allocated" },
-      ...strutBetween(
-        [M.times(side, M.less(innerX, halfTube)), pivot.height, pivot.ahead],
-        [M.times(side, M.plus(outerX, halfTube)), pivot.height, pivot.ahead],
-        axleR,
-      ),
+      shape: roundRod(M.times(2, tube), axleR),
+      at: [M.times(side, M.less(innerX, halfTube)), pivot.height, pivot.ahead],
+      turn: side > 0 ? PART_FRAMES.Y_TO_POS_X : PART_FRAMES.Y_TO_NEG_X,
       drawing: ROUND_DRESSES.bar,
     };
     frameSolids[`upright-${name}`] = {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([ux, halfTube, rearZ], [ux, beamedY, rearZ], halfTube),
+      shape: roundRod(M.less(beamedY, halfTube), halfTube),
+      at: [ux, halfTube, rearZ],
       drawing: A.tubeY,
     };
     frameSolids[`rod-${name}`] = {
       material: "steel",
       color: colors.metal,
       weight: { type: "allocated" },
-      ...strutBetween([rx, tube, rearZ], [rx, M.less(stack.top, tube), rearZ], rodR),
+      shape: roundRod(M.less(stack.top, M.times(2, tube)), rodR),
+      at: [rx, tube, rearZ],
       drawing: ROUND_DRESSES.bar,
     };
   }
@@ -261,7 +270,9 @@ export function declareLeverMachinePart(
       material: "composite",
       color: colors.pads,
       weight: { type: "allocated" },
-      ...strutBetween([M.times(-1, lapX), lapY, lapZ], [lapX, lapY, lapZ], lapR),
+      shape: roundRod(M.times(2, lapX), lapR),
+      at: [M.times(-1, lapX), lapY, lapZ],
+      turn: PART_FRAMES.Y_TO_POS_X,
       drawing: A.foam,
     };
     for (const [name, side] of [["left", 1], ["right", -1]] as const) {
@@ -270,7 +281,8 @@ export function declareLeverMachinePart(
         material: "steel",
         color: colors.frame,
         weight: { type: "allocated" },
-        ...strutBetween([lx, 0, lapZ], [lx, lapY, lapZ], lapPostR),
+        shape: roundRod(lapY, lapPostR),
+        at: [lx, 0, lapZ],
         drawing: ROUND_DRESSES.bar,
       };
     }
@@ -296,33 +308,30 @@ export function declareLeverMachinePart(
     },
   };
 
-  // Moving lever body: arm tip at rest hangs down at angle `lever.start` (positive forward +Z)
-  const sinStart: Measure = M.sine(lever.start);
-  const cosStart: Measure = M.cosine(lever.start);
-  const tipY: Measure = M.less(pivot.height, M.times(lever.arm, cosStart));
-  const tipZ: Measure = M.plus(pivot.ahead, M.times(lever.arm, sinStart));
+  // Draw the arms hanging from their axle. The hinge sets their initial pitch.
+  const tipY: Measure = M.times(-1, lever.arm);
   const leverSolids: Record<string, IStandingBodies.Solid> = {
     armLeft: {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([innerX, pivot.height, pivot.ahead], [innerX, tipY, tipZ], halfTube),
+      shape: roundRod(lever.arm, halfTube),
+      at: [innerX, 0, 0],
+      turn: PART_FRAMES.Y_TO_NEG_Y,
       drawing: A.tubeY,
     },
     armRight: {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween(
-        [M.times(-1, innerX), pivot.height, pivot.ahead],
-        [M.times(-1, innerX), tipY, tipZ],
-        halfTube,
-      ),
+      shape: roundRod(lever.arm, halfTube),
+      at: [M.times(-1, innerX), 0, 0],
+      turn: PART_FRAMES.Y_TO_NEG_Y,
       drawing: A.tubeY,
     },
   };
   const leverSites: Record<string, IStandingBodies.ISite> = {};
-  const endTurn = turnedFrame("x", M.less(raises ? 90 : -90, lever.start));
+  const endTurn = raises ? PART_FRAMES.Y_TO_POS_Z : PART_FRAMES.Y_TO_NEG_Z;
 
   if (end.type === "roller") {
     const rollerR: Measure = M.times(0.5, end.diameter);
@@ -330,11 +339,13 @@ export function declareLeverMachinePart(
       material: "composite",
       color: colors.pads,
       weight: { type: "allocated" },
-      ...strutBetween([M.times(-1, innerX), tipY, tipZ], [innerX, tipY, tipZ], rollerR),
+      shape: roundRod(lever.spacing, rollerR),
+      at: [M.times(-1, innerX), tipY, 0],
+      turn: PART_FRAMES.Y_TO_POS_X,
       drawing: A.foam,
     };
     leverSites["roller"] = {
-      at: [0, tipY, tipZ],
+      at: [0, tipY, 0],
       turn: endTurn,
       surface: { type: "span", length: M.less(lever.spacing, tube), radius: rollerR },
       holds: { turnX: { type: "open" } },
@@ -350,15 +361,13 @@ export function declareLeverMachinePart(
         material: "rubber",
         color: colors.pads,
         weight: { type: "allocated" },
-        ...strutBetween(
-          [M.times(side, M.less(innerX, end.length)), tipY, tipZ],
-          [M.times(side, innerX), tipY, tipZ],
-          handleR,
-        ),
+        shape: roundRod(end.length, handleR),
+        at: [M.times(side, M.less(innerX, end.length)), tipY, 0],
+        turn: side > 0 ? PART_FRAMES.Y_TO_POS_X : PART_FRAMES.Y_TO_NEG_X,
         drawing: A.grip,
       };
       leverSites[siteId] = {
-        at: [M.times(side, heldX), tipY, tipZ],
+        at: [M.times(side, heldX), tipY, 0],
         turn: endTurn,
         surface: { type: "span", length: end.length, radius: handleR },
         holds: { turnX: { type: "open" } },
@@ -398,7 +407,13 @@ export function declareLeverMachinePart(
         parent: "frame",
         child: "lever",
         at: [0, pivot.height, pivot.ahead],
-        turn: raises ? PART_FRAMES.Y_TO_NEG_X : PART_FRAMES.Y_TO_POS_X,
+        turn: {
+          turns: [
+            { axis: "x", degrees: M.times(-1, lever.start) },
+            { axis: "z", degrees: raises ? 90 : -90 },
+          ],
+        },
+        childPlace: { turn: raises ? PART_FRAMES.Y_TO_NEG_X_ROLL : PART_FRAMES.Y_TO_POS_X_ROLL },
         range: [0, lever.travel],
       },
       stack: {
@@ -411,25 +426,19 @@ export function declareLeverMachinePart(
         drive: "follower",
       },
     },
-    webs: {
+    lines: {
       cableStack: {
         material: "steel",
         color: colors.metal,
-        lines: [
-          [
-            { on: "stack", at: [M.times(-1, cableR), liftedTopY, rearZ] },
-            { on: "frame", at: [M.times(-1, cableR), beamedY, rearZ] },
-          ],
-          [
-            { on: "stack", at: [cableR, liftedTopY, rearZ] },
-            { on: "frame", at: [cableR, beamedY, rearZ] },
-          ],
-        ],
+        radius: cableR,
+        density: 1,
+        from: { on: "stack", at: [0, liftedTopY, rearZ] },
+        to: { on: "frame", at: [0, beamedY, rearZ] },
       },
     },
     totalKg: massKg,
     rig: {
-      couplings: [followingJoint("stack", "lever", M.over(stack.rise, lever.travel))],
+      couplings: [followingJoint("stack", "lever", { operator: "/", left: stack.rise, right: lever.travel })],
       ...(symPairs.length > 0 ? { symmetries: [declareMirrorSymmetry(symPairs)] } : {}),
     },
   });

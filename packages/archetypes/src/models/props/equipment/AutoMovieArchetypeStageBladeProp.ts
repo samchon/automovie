@@ -207,12 +207,12 @@ export namespace AutoMovieArchetypeStageBladeProp {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
-    /** Mass of the complete prop, kilograms; 0.2 when absent. */
+    /** Whole mass in kilograms. The reference prop uses its stated mass and resized pieces use their foam. */
     readonly kg?: number;
   }
 
   /** Declare a padded stage blade standing along `+Y` with `grip`, `tip` and optional `edge`. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareStageBladePropPart(params);
+    return declareStageBladePropPart(params, REFERENCE);
   }
 }

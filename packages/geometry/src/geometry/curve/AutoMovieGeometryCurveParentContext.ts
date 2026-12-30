@@ -11,7 +11,7 @@ import { publishCurveParentBoundary } from "../../internal/curve/publishCurvePar
 import { readCurveParentDirection } from "../../internal/curve/readCurveParentDirection";
 import { readCurveParentFrame } from "../../internal/curve/readCurveParentFrame";
 import { readInverseCurveParentDirection } from "../../internal/curve/readInverseCurveParentDirection";
-import { transformCurveParentPoint } from "../../internal/curve/transformCurveParentPoint";
+import { transformCurveParentFramePoint } from "../../internal/curve/transformCurveParentFramePoint";
 import { transformInverseCurveParentPoint } from "../../internal/curve/transformInverseCurveParentPoint";
 
 /**
@@ -41,7 +41,7 @@ export class AutoMovieGeometryCurveParentContext {
       localFrames,
       edges,
       this.frames,
-      this.matrices,
+      undefined,
       this.edges,
     );
   }
@@ -65,7 +65,7 @@ export class AutoMovieGeometryCurveParentContext {
     bone: string,
     point: Readonly<AutoMovieVector3Tuple>,
   ): Readonly<AutoMovieVector3Tuple> {
-    return transformCurveParentPoint(this.matrices, bone, point);
+    return transformCurveParentFramePoint(this.frames, bone, point);
   }
 
   /**
@@ -143,11 +143,6 @@ export class AutoMovieGeometryCurveParentContext {
    */
   private readonly frames: Map<string, IAutoMovieCurveHierarchyFrame64> =
     new Map();
-
-  /*
-   * Column-major local-to-world matrices reused by point transforms.
-   */
-  private readonly matrices: Map<string, number[]> = new Map();
 
   /*
    * Cloned and frozen routing declarations keyed by boundary ID.

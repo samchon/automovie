@@ -34,6 +34,7 @@ export function declareCymbalPart(
   params: AutoMovieArchetypeCymbal.IPartParams,
   reference: typeof AutoMovieArchetypeCymbal.REFERENCE,
 ): IAutoMoviePartAssembly {
+  const fixed: Record<string, IObjectPart.IPlaced> = {};
   const { size, kg } = ownSizes({ ...reference, ...CYMBAL_DEFAULTS }, params, [params.feltRadius]);
   const { height, thickness, joint, leg, bellRise, mastRadius, felt, tilt } = size;
   const face: Measure = less(height, thickness);
@@ -41,6 +42,7 @@ export function declareCymbalPart(
   const radius: Measure = times(0.5, size.diameter);
   return declareObjectPart({
     kg,
+    fixed,
     pieces: dressPieces(
       {
         plate: rodPiece(radius, thickness, {
@@ -61,7 +63,7 @@ export function declareCymbalPart(
           ...TUBES,
           at: [0, times(0.5, plus(joint, mastTop)), 0],
         }),
-        ...standLegs("mast", {
+        ...standLegs(fixed, "mast", {
           at: [0, 0],
           joint,
           reach: size.reach,

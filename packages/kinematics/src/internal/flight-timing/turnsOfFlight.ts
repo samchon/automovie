@@ -14,12 +14,10 @@ import { readPose } from "../frame-moving/readPose";
 import { shortestTurn } from "../frame-moving/shortestTurn";
 import { turnsOver } from "../frame-moving/turnsOver";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
-import { framesBelow } from "../frame-owners/framesBelow";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
-import { statementInterval } from "../schedule-setting/statementInterval";
 import type { IMissingTurns } from "../target-solving/IMissingTurns";
-import { missingTurns } from "../target-solving/missingTurns";
+import { missingTurns, turnFrames } from "../target-solving/missingTurns";
 
 /**
  * Tell how many whole turns the root of a body makes in a flight beside the shortest one.
@@ -55,29 +53,19 @@ export function turnsOfFlight(
       side,
     });
   let last: { readonly statement: number; readonly second: number; readonly turns: IAutoMovieStagingAimFrame.ITurns } | null = null;
-  for (
-    const [statement, { statement: goal, frames: [, own] }] of
-    staging.statements.entries()
-  ) {
+  for (const [statement, resolved] of staging.statements.entries()) {
+    const goal = resolved.statement;
     if (
       goal.type !== "goal" ||
       goal.aim.type !== "frame" ||
       goal.aim.turns === undefined
     )
       continue;
+    const second = seconds[resolved.from]!;
+    if (!(start < second && second <= end) || (last !== null && last.second >= second)) continue;
+    const own = resolved.frames[1];
     if (own?.type !== "fixed" || own.body !== body) continue;
-    const { start: second }: IAutoMovieMotionInterval = statementInterval(
-      staging,
-      seconds,
-      statement,
-    );
-    if (
-      start < second &&
-      second <= end &&
-      (last === null ||
-      last.second < second)
-    )
-      last = { statement, second, turns: goal.aim.turns };
+    last = { statement, second, turns: goal.aim.turns };
   }
   if (last === null) {
     const attitudes: IAutoMovieStagedCurve[] = [];
@@ -96,16 +84,12 @@ export function turnsOfFlight(
       value: next < end ? null : turnsOver(attitudes, interval),
     };
   }
-  const [within, wanted] = staging.statements[last.statement]!.frames;
+  const frames = turnFrames(timed, last.statement, last.second);
   const needed: Set<number> = new Set([body]);
-  if (within !== undefined) {
-    for (const one of bodiesOfFrame(within)) needed.add(one);
-    for (const frame of framesBelow(timed, within, last.second)) needed.add(frame.body);
-  }
-  if (wanted !== undefined) {
-    for (const one of bodiesOfFrame(wanted)) needed.add(one);
-    for (const frame of framesBelow(timed, wanted, last.second)) needed.add(frame.body);
-  }
+  for (const one of bodiesOfFrame(frames.within)) needed.add(one);
+  for (const frame of frames.bearing) needed.add(frame.body);
+  for (const one of bodiesOfFrame(frames.wanted)) needed.add(one);
+  for (const frame of frames.borne) needed.add(frame.body);
   const from: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
     start,
     "right",
@@ -129,6 +113,7 @@ export function turnsOfFlight(
     from.value,
     there.value,
     last.turns,
+    frames,
   );
   if (!missing.success) return missing;
   const { axis, count: own } = missing.value;

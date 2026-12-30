@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeCrab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
+import { scaled } from "../authored-measures/scaled";
 import type { IJointedBuild } from "../jointed-legs/IJointedBuild";
 
 /**
@@ -13,12 +14,12 @@ import type { IJointedBuild } from "../jointed-legs/IJointedBuild";
  */
 const LEG: readonly IJointedBuild.ILimits[] = [
   {
-    flexion: { least: -138 / 2, most: 138 / 2 },
-    abduction: { least: -123 / 2, most: 123 / 2 },
-    twist: { least: -26 / 2, most: 26 / 2 },
+    flexion: { least: scaled<never>(-0.5, 138), most: scaled<never>(0.5, 138) },
+    abduction: { least: scaled<never>(-0.5, 123), most: scaled<never>(0.5, 123) },
+    twist: { least: scaled<never>(-0.5, 26), most: scaled<never>(0.5, 26) },
   },
   {
-    flexion: { least: -123 / 2, most: 123 / 2 },
+    flexion: { least: scaled<never>(-0.5, 123), most: scaled<never>(0.5, 123) },
     abduction: { least: 0, most: 0 },
     twist: { least: 0, most: 0 },
   },

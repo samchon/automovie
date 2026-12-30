@@ -13,9 +13,11 @@ import { findMoment } from "./findMoment";
 import { findStop } from "./findStop";
 import { momentFields } from "./momentFields";
 import { placeParts } from "./placeParts";
+import { prepareWindow } from "./prepareWindow";
 import { rankStatement } from "./rankStatement";
 import { readFields } from "./readFields";
 import { readWhole } from "./readWhole";
+import { tieMoments } from "./tieMoments";
 
 /**
  * Read one occurrence of a statement: its numbers, its symmetries, its names, what more
@@ -28,6 +30,7 @@ export function readStatement(
   reading: IReading,
   entry: IReadingEntry,
 ): IAutoMovieResolvedStatement | null {
+  if (reading.closed) prepareWindow(reading, entry)?.(tieMoments(reading));
   const { address, segments, node, part } = entry;
   const { errors } = reading.report;
   const before: number = errors.length;

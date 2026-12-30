@@ -1,3 +1,6 @@
+import { upperHypot3 } from "../clearance/upperHypot3";
+import { upperProduct } from "../clearance/upperProduct";
+import { upperSum } from "../clearance/upperSum";
 import type { IFlightCase } from "./IFlightCase";
 import type { IFlightWay } from "./IFlightWay";
 import { STATE } from "./STATE";
@@ -13,11 +16,11 @@ export function prepareFlightSweep(
   const shape = new Float64Array(15);
   body.read(from, shape);
   const [x, y, z, radius] = links!.balls;
-  const dx = x - shape[0];
-  const dy = y - shape[1];
-  const dz = z - shape[2];
+  const dx = x >= shape[0] ? upperSum(x, -shape[0]) : upperSum(shape[0], -x);
+  const dy = y >= shape[1] ? upperSum(y, -shape[1]) : upperSum(shape[1], -y);
+  const dz = z >= shape[2] ? upperSum(z, -shape[2]) : upperSum(shape[2], -z);
   const drift = body.firm ? 0 : body.centreSpeed?.(from, to) ?? 0;
-  const reach = radius + Math.sqrt(dx * dx + dy * dy + dz * dz) + drift * (to - from);
+  const reach = upperSum(upperSum(radius, upperHypot3(dx, dy, dz)), upperProduct(drift, upperSum(to, -from)));
   const speed = (state: Float64Array): number =>
     Math.sqrt(state[7] * state[7] + state[8] * state[8] + state[9] * state[9]) +
     reach * Math.sqrt(state[10] * state[10] + state[11] * state[11] + state[12] * state[12]);

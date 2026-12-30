@@ -4,6 +4,7 @@ import { landingLinks } from "../frame-reading/landingLinks";
 import { massGroup } from "../frame-reading/massGroup";
 import type { IMeasuringGround } from "./IMeasuringGround";
 import type { StatementAsk } from "./StatementAsk";
+import { visitSolidLinks } from "./bodyOfSolid";
 import { framesOfAsk } from "./framesOfAsk";
 
 /**
@@ -14,7 +15,7 @@ import { framesOfAsk } from "./framesOfAsk";
  * number below 0, names all of its bodies.
  */
 export function prepareSweepPlan(
-  { staging, placing, solids }: IMeasuringGround,
+  { staging, placing, solids, clearance, selection }: IMeasuringGround,
   asks: ReadonlyMap<number, readonly StatementAsk[]>,
 ): NonNullable<IMeasuringGround["sweepPlan"]> {
   const sweepRead: Map<number, Set<number>> = new Map();
@@ -56,16 +57,15 @@ export function prepareSweepPlan(
     for (const ask of group)
       for (const frame of framesOfAsk(ask)) visitSweepFrame(frame, number >= 0);
   if (solids !== null) {
-    for (let body: number = 0; body < solids.first.length; ++body) {
-      const first: number = solids.first[body]!;
-      if (first < 0) continue;
-      const limit: number = first + staging.bodies[body]!.rig.links.length;
-      for (let i: number = 0; i < solids.pairs.length; ++i) {
-        const { a, b } = solids.pairs[i]!.pair;
-        if (a >= first && a < limit) addSweepLink(body, a - first);
-        if (b >= first && b < limit) addSweepLink(body, b - first);
-      }
-    }
+    const measured = selection?.solids === solids ? selection : undefined;
+    if (measured?.numbers.length !== 0)
+      visitSolidLinks(
+        solids,
+        staging.bodies,
+        addSweepLink,
+        measured?.owner ?? (clearance?.solids === solids ? clearance.owner : undefined),
+        measured?.numbers,
+      );
   }
   const sweepPlan: (IMeasuringGround.ISweepBody | undefined)[] = new Array(
     staging.bodies.length,

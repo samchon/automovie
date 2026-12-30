@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
 
 import { checkPartDetailCoverage } from "../../executable/cases/internal/checkPartDetailCoverage";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
@@ -42,4 +44,42 @@ test("exposes wear, mail yokes and kind-specific controls", () => {
     "fingers",
     "thumb",
   ]);
+});
+
+test("holds the measured mail at both yokes and leaves a plate rigid", () => {
+  const mail = { fabric: { bending: 0.00003, shear: 35 }, source: "mail fixture" };
+  const shirt = Armour.part({
+    kind: "mail", width: 0.44, depth: 0.32, height: 0.68, kg: 7.2, mail: { ...mail, wall: 0.003 },
+  });
+  const compiler = new AutoMovieCompiler();
+  try {
+    for (const rigid of [Armour.part({ kind: "mail" }), Armour.part({ kind: "cuirass" })]) {
+      const result = readPartProducts(compiler, rigid);
+      assert.deepEqual(result.errors, []);
+      assert.deepEqual(result.yields, {});
+    }
+    for (const model of [shirt, Armour.create({ kind: "mail", build: { mail } })]) {
+      const result = readPartProducts(compiler, model);
+      assert.deepEqual(result.errors, []);
+      assert.ok(result.yields);
+      const walls = Object.values(result.yields);
+      assert.equal(walls.length, 1);
+      const wall = walls[0]!;
+      assert.equal(wall.type, "sheet");
+      assert.equal(wall.along, "y");
+      assert.deepEqual(wall.fabric, mail.fabric);
+      assert.equal(wall.source, mail.source);
+      assert.equal(new Set(wall.held).size, 2);
+      if (model === shirt) {
+        assert.ok(result.weight && Math.abs(result.weight.mass - 7.2) <= 1e-9);
+        for (const [side, z] of [["front", 0.16], ["back", -0.16]] as const) {
+          const yoke = result.sites?.find(({ id }) => id === `${side}Yoke`);
+          assert.ok(yoke);
+          assert.deepEqual(yoke.frame.translation, { x: 0, y: 0.34, z });
+        }
+      }
+    }
+  } finally {
+    compiler.close();
+  }
 });

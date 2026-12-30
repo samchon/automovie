@@ -7,6 +7,9 @@ import type {
 } from "../../session";
 import { finding } from "../diagnostics";
 import type { IDatabase } from "../records/IDatabase";
+import type { IForest } from "../records/inputs/IForest";
+import { bufferByteLength } from "../records/inputs/bufferByteLength";
+import { payloadView } from "../records/inputs/payloadView";
 import type { IJobOffer } from "./IJobOffer";
 import type { IPendingJob } from "./IPendingJob";
 import { jobAddress } from "./jobAddress";
@@ -18,9 +21,11 @@ export function createJobQueue(
 ): (
   entry: string,
   request: IAutoMovieCompilerJobRequest,
+  viewSignal?: AbortSignal,
 ) => ReturnType<AutoMovieCompiler["runJob"]> {
-  const maxSlots: number = limits?.concurrency ?? Infinity;
-  const maxBytes: number = limits?.maximumBytes ?? Infinity;
+  const { concurrency, maximumBytes: budget } = limits ?? {};
+  const maxSlots: number = concurrency ?? Infinity;
+  const maxBytes: number = budget ?? Infinity;
   const queues: Map<IAutoMovieCompilerStorage, Map<string, IPendingJob>> = new Map();
   let activeSlots: number = 0;
   let activeBytes: number = 0;
@@ -48,12 +53,13 @@ export function createJobQueue(
   // independent of the audience or the gate, returns these bytes.
   async function verifyCopy(
     request: IAutoMovieCompilerJobRequest,
+    verify: IAutoMovieCompilerJobRequest["verify"],
     bytes: Uint8Array,
   ): Promise<string | null> {
     const size = bytes.length;
     verifyingBytes += size;
     try {
-      return await request.verify(new Uint8Array(bytes));
+      return await verify.call(request, new Uint8Array(bytes));
     } finally {
       verifyingBytes -= size;
     }
@@ -111,14 +117,18 @@ export function createJobQueue(
   return async function enqueue(
     entry: string,
     request: IAutoMovieCompilerJobRequest,
+    viewSignal?: AbortSignal,
   ): ReturnType<AutoMovieCompiler["runJob"]> {
     const {
       name,
       identity,
+      sdkIdentity,
       storage,
       maximumBytes,
       replace,
-      signal: callerSignal,
+      run,
+      verify,
+      signal,
     }: IAutoMovieCompilerJobRequest = request;
     const sessionSignal: AbortSignal = database.signal;
     const warnings: IAutoMovieCompilerFinding<IAutoMovieCompilerJobRequest.FindingKind>[] = [];
@@ -168,13 +178,14 @@ export function createJobQueue(
       return sessionSignal.aborted || !database.snapshot(entry);
     }
 
-    if (sessionClosed()) return failure("stale", "The session is closed.");
-    if (callerSignal?.aborted) return failure("stale", "The request was aborted.");
+    const source: IForest | undefined = database.snapshot(entry);
+    if (!source || sessionSignal.aborted) return failure("stale", "The session is closed.");
+    if (signal?.aborted || viewSignal?.aborted) return failure("stale", "The request was aborted.");
     if (!Number.isSafeInteger(maximumBytes) || maximumBytes < 0)
       return failure("result", "The byte limit must be a nonnegative integer.");
-    if (limits?.concurrency !== undefined && (!Number.isSafeInteger(limits.concurrency) || limits.concurrency < 1))
+    if (concurrency !== undefined && (!Number.isSafeInteger(concurrency) || concurrency < 1))
       return failure("result", "The job concurrency limit must be a positive integer.");
-    if (limits?.maximumBytes !== undefined && (!Number.isSafeInteger(limits.maximumBytes) || limits.maximumBytes < 0))
+    if (budget !== undefined && (!Number.isSafeInteger(budget) || budget < 0))
       return failure("result", "The aggregate job byte limit must be a nonnegative integer.");
     if (maximumBytes > maxBytes)
       return failure(
@@ -182,7 +193,11 @@ export function createJobQueue(
         `The requested ${maximumBytes}-byte limit exceeds the session's ${maxBytes}-byte job budget.`,
       );
 
-    const address: string = jobAddress(name, identity, request.sdkIdentity);
+    const generation: AbortSignal = (source.jobs ??= new AbortController()).signal;
+    const callerSignal: AbortSignal = signal || viewSignal
+      ? AbortSignal.any([generation, ...(signal ? [signal] : []), ...(viewSignal ? [viewSignal] : [])])
+      : generation;
+    const address: string = jobAddress(name, identity, sdkIdentity);
     let queue: Map<string, IPendingJob> | undefined = queues.get(storage);
     if (!queue) queues.set(storage, (queue = new Map()));
     const prior: IPendingJob | undefined = queue.get(address);
@@ -198,6 +213,7 @@ export function createJobQueue(
       ? share.cohort
       : {
           controller: new AbortController(),
+          entries: new Map(),
           verdicts: new Map(),
           activeCallers: 0,
           inFlightMembers: 0,
@@ -220,20 +236,29 @@ export function createJobQueue(
     }
 
     function cohortStale(): boolean {
-      return sessionClosed() || cohort.controller.signal.aborted;
+      if (sessionSignal.aborted || cohort.controller.signal.aborted) return true;
+      // A host identity read can disconnect an entry. Another entry may
+      // still require these same bytes after the producer's caller left.
+      for (const name of cohort.entries.keys())
+        if (!database.snapshot(name)) return true;
+      return cohort.controller.signal.aborted;
     }
 
     // Storage and production are shared across verifiers. Each decision has its own audience.
-    const existing = cohort.verdicts.get(request.verify);
+    const existing = cohort.verdicts.get(verify);
     const demand: IPendingJob.IDemand = existing?.demand ?? { callers: 0 };
     ++demand.callers;
     ++cohort.activeCallers;
+    cohort.entries.set(entry, (cohort.entries.get(entry) ?? 0) + 1);
     let callerDetached: boolean = false;
     function detachCaller(): void {
       if (callerDetached) return;
       callerDetached = true;
-      if (--demand.callers === 0 && callerSignal?.aborted) {
-        cohort.verdicts.delete(request.verify);
+      const count: number = cohort.entries.get(entry)!;
+      if (count === 1) cohort.entries.delete(entry);
+      else cohort.entries.set(entry, count - 1);
+      if (--demand.callers === 0 && callerSignal.aborted) {
+        cohort.verdicts.delete(verify);
         demand.disconnect?.();
       }
       --cohort.activeCallers;
@@ -245,14 +270,7 @@ export function createJobQueue(
     async function awaitForCaller(
       sharedWork: ReturnType<AutoMovieCompiler["runJob"]>,
     ): ReturnType<AutoMovieCompiler["runJob"]> {
-      if (!callerSignal) {
-        try {
-          return handOut(await sharedWork);
-        } finally {
-          detachCaller();
-        }
-      }
-      if (callerSignal.aborted) {
+      if (callerSignal.aborted || sessionSignal.aborted) {
         detachCaller();
         // Prevent unhandled rejection if sharedWork later rejects without other callers.
         void sharedWork.catch(() => undefined);
@@ -260,27 +278,37 @@ export function createJobQueue(
       }
       return new Promise((resolve, reject) => {
         let settled: boolean = false;
-        const onAbort = (): void => {
+        const detach = (): void => {
+          callerSignal.removeEventListener("abort", onAbort);
+          sessionSignal.removeEventListener("abort", onAbort);
+          detachCaller();
+        };
+        function onAbort(): void {
           if (settled) return;
           settled = true;
-          detachCaller();
+          detach();
           void sharedWork.catch(() => undefined);
-          resolve(failure("stale", "The request was aborted."));
-        };
+          resolve(failure("stale", sessionSignal.aborted ? "The session closed." :
+            generation.aborted ? "The entry changed while the job was running." : "The request was aborted."));
+        }
         callerSignal.addEventListener("abort", onAbort, { once: true });
+        sessionSignal.addEventListener("abort", onAbort, { once: true });
         void (async (): Promise<void> => {
           try {
             const result = await sharedWork;
             if (settled) return;
+            if (sessionClosed() || callerSignal.aborted) {
+              onAbort();
+              return;
+            }
+            const answer = handOut(result);
             settled = true;
-            callerSignal.removeEventListener("abort", onAbort);
-            detachCaller();
-            resolve(handOut(result));
+            detach();
+            resolve(answer);
           } catch (error: unknown) {
             if (settled) return;
             settled = true;
-            callerSignal.removeEventListener("abort", onAbort);
-            detachCaller();
+            detach();
             reject(error);
           }
         })();
@@ -296,11 +324,11 @@ export function createJobQueue(
         cohort.reserveBytes,
         cohort.controller.signal,
       );
-      if (!admitted || cohortStale()) {
-        if (admitted) releaseGate(cohort.reserveBytes);
-        return failure("stale", "The session closed or the request was aborted.");
-      }
+      if (!admitted) return failure("stale", "The session closed or the request was aborted.");
+      // The identity callback can throw or close the session. Transfer the
+      // reservation to the cohort's finally block before invoking it.
       cohort.gateAcquired = true;
+      if (cohortStale()) return failure("stale", "The session closed or the request was aborted.");
       let stored: IAutoMovieCompilerStorage.IReadResult | null;
       try {
         stored = storage.readBounded
@@ -315,56 +343,93 @@ export function createJobQueue(
       }
       if (cohortStale())
         return failure("stale", "The session closed during the read of the store.");
+      let expected: string | null = null;
+      if (stored !== null) {
+        try {
+          expected = stored.generation;
+          if (typeof expected !== "string")
+            return failure("storage", "Missing stored job generation.");
+        } catch (error) {
+          return failure("storage", String(error));
+        }
+      }
       if (!replace && stored) {
-        if (stored.bytes === null) {
-          if (stored.size > maximumBytes) {
+        let bytes: Uint8Array | null;
+        let size: number;
+        try {
+          const payload = stored.bytes;
+          size = stored.size;
+          bytes = payload === null ? null : payloadView(payload);
+        } catch (error) {
+          warnStorage(`The stored result at ${address} has an unreadable payload: ${String(error)}; rebuilding.`);
+          return build(expected);
+        }
+        const length: number = bytes?.byteLength ?? 0;
+        if (bytes === null) {
+          if (size > maximumBytes) {
             warnStorage(
-              `The stored result at ${address} holds ${stored.size} bytes, exceeding the ${maximumBytes}-byte limit; rebuilding.`,
+              `The stored result at ${address} holds ${size} bytes, exceeding the ${maximumBytes}-byte limit; rebuilding.`,
             );
           } else {
             warnStorage(
-              `The stored result at ${address} reports ${stored.size} bytes, but no payload bytes were read; rebuilding.`,
+              `The stored result at ${address} reports ${size} bytes, but no payload bytes were read; rebuilding.`,
             );
           }
-        } else if (stored.size !== stored.bytes.length) {
+        } else if (size !== length) {
           warnStorage(
-            `The stored result at ${address} reports ${stored.size} bytes, but ${stored.bytes.length} bytes were read; rebuilding.`,
+            `The stored result at ${address} reports ${size} bytes, but ${length} bytes were read; rebuilding.`,
           );
-        } else if (stored.size > maximumBytes) {
+        } else if (size > maximumBytes) {
           warnStorage(
-            `The stored result at ${address} holds ${stored.size} bytes, exceeding the ${maximumBytes}-byte limit; rebuilding.`,
+            `The stored result at ${address} holds ${size} bytes, exceeding the ${maximumBytes}-byte limit; rebuilding.`,
           );
         } else {
           return decide({
-            product: { identity, bytes: stored.bytes },
+            product: { identity, bytes: new Uint8Array(bytes) },
             source: "stored",
-            generation: stored.generation,
+            generation: expected,
             warnings: structuredClone(warnings),
           }, "stored");
         }
       }
-      return build(stored?.generation ?? null);
+      return build(expected);
     }
     async function build(
       expected: string | null,
     ): ReturnType<AutoMovieCompiler["runJob"]> {
+      if (cohortStale()) return failure("stale", "The request was aborted before the job ran.");
       let result: IAutoMovieCompilerJobRequest.IResult | IAutoMovieCompilerJobRequest.IFailure;
       try {
-        result = await request.run(cohort.controller.signal);
+        result = await run.call(request, cohort.controller.signal);
       } catch (error) {
         return failure(cohortStale() ? "stale" : "run", String(error));
       }
       if (cohortStale())
         return failure("stale", "The session closed while the job ran.");
-      if ("stage" in result)
-        return failure("run", `${result.stage}: ${result.message}`);
-      if (result.identity !== identity)
-        return failure("result", `The job reported the identity ${result.identity}.`);
-      if (result.bytes.length > maximumBytes)
-        return failure("result", `The result holds ${result.bytes.length} bytes, and at most ${maximumBytes} are accepted.`);
+      let view: Uint8Array;
+      try {
+        if ("stage" in result)
+          return failure("run", `${result.stage}: ${result.message}`);
+        const reported = result.identity;
+        if (reported !== identity)
+          return failure("result", `The job reported the identity ${reported}.`);
+        view = payloadView(result.bytes);
+      } catch (error) {
+        return failure("result", `Unreadable job result: ${String(error)}.`);
+      }
+      if (view.byteLength > maximumBytes)
+        return failure("result", `The result holds ${view.byteLength} bytes, and at most ${maximumBytes} are accepted.`);
       return decide(
         {
-          product: { identity, bytes: result.bytes },
+          product: {
+            identity,
+            // A small view must not hold an arbitrarily large allocation
+            // through a suspended verifier or the publication queue.
+            bytes: view.byteOffset === 0 &&
+              bufferByteLength(view.buffer, "ordinary") === view.byteLength &&
+              !RESIZABLE?.call(view.buffer)
+              ? view : new Uint8Array(view),
+          },
           source: "fresh",
           generation: expected,
           warnings: structuredClone(warnings),
@@ -379,10 +444,10 @@ export function createJobQueue(
       // A verifier can write, refuse or throw, and another caller is still offered the same bytes.
       offered = candidate;
       const { product }: IJobOffer = candidate;
-      if (!demand.callers) return failure("stale", "The request was aborted.");
+      if (cohortStale() || !demand.callers) return failure("stale", "The request was aborted.");
       if (product.bytes.length > maxBytes - verifyingBytes)
         return failure("result", `The ${product.bytes.length}-byte verification copy exceeds the remaining ${maxBytes - verifyingBytes}-byte verification budget.`);
-      const verdict = verifyCopy(request, product.bytes);
+      const verdict = verifyCopy(request, verify, product.bytes);
       let refused: string | null;
       try {
         refused = await new Promise<string | null>((resolve, reject) => {
@@ -393,7 +458,6 @@ export function createJobQueue(
       } finally {
         delete demand.disconnect;
       }
-      if (!demand.callers) return failure("stale", "The request was aborted.");
       if (cohortStale()) {
         offered = undefined;
         return failure(
@@ -401,6 +465,7 @@ export function createJobQueue(
           `The session closed while verifying the ${origin} result.`,
         );
       }
+      if (!demand.callers) return failure("stale", "The request was aborted.");
       if (refused !== null) {
         if (candidate.source !== "stored") return failure("result", refused);
         warnStorage(
@@ -416,7 +481,9 @@ export function createJobQueue(
       try {
         const accepted: boolean = await storage.store({
           address,
-          bytes: product.bytes,
+          // The storage implementation owns the publication buffer.
+          // Other verifiers and callers still need the accepted candidate.
+          bytes: new Uint8Array(product.bytes),
           expected: candidate.generation,
         });
         if (!accepted || cohortStale())
@@ -461,12 +528,12 @@ export function createJobQueue(
         if (queue!.size === 0) queues.delete(storage);
       }
     });
-    cohort.verdicts.set(request.verify, { work, demand });
+    cohort.verdicts.set(verify, { work, demand });
     queue.set(address, {
       work,
       limit: maximumBytes,
       replace: share?.replace ?? !!replace,
-      verify: request.verify,
+      verify,
       cohort,
       get offered(): IJobOffer | undefined {
         return offered;
@@ -475,6 +542,9 @@ export function createJobQueue(
     return awaitForCaller(work);
   };
 }
+
+const RESIZABLE: (() => boolean) | undefined =
+  Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "resizable")?.get;
 
 interface IGateWaiter {
   previous: IGateWaiter | undefined;

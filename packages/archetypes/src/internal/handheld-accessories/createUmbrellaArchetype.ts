@@ -5,11 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
+import { scaled } from "../authored-measures/scaled";
 import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { inclined } from "../authored-measures/inclined";
 import { larger } from "../authored-measures/larger";
 import { modelChoice } from "../authored-measures/modelChoice";
+import { nonzero } from "../authored-measures/nonzero";
 import { touching } from "../contact-surfaces/touching";
 import { UMBRELLA_BUILD } from "./UMBRELLA_BUILD";
 import { UMBRELLA_COLORS } from "./UMBRELLA_COLORS";
@@ -52,7 +54,12 @@ export function createUmbrellaArchetype(
     roughness: SURFACE_ROUGHNESS.brushedSteel,
   };
   const { ribThickness: thickness, runnerRadius: hub } = build;
-  const order: number[] = Array.from({ length: build.ribs }, (_, k) => k);
+  const ferrule = nonzero<never>(build.ferrule);
+  const socketDepth = larger(build.shaftRadius, scaled<never>(0.5, thickness));
+  const panel = (next: string) => {
+    const pair = ["rib-{rib}", next];
+    return { type: "cover" as const, parts: pair, bones: pair };
+  };
 
   const gripDiameter = { dimension: "gripDiameter" } as const;
   const canopy = { dimension: "canopy" } as const;
@@ -66,7 +73,7 @@ export function createUmbrellaArchetype(
   const hinge = { part: null, offset: { z: hub } } as const;
   const joined = (of: string) =>
     ({ part: of, align: ROOT, offset: { y: crank } }) as const;
-  const held = (k: number): Node<IAutoMovieModelCoupling> => {
+  const held = (k: string): Node<IAutoMovieModelCoupling> => {
     const pair = {
       id: `stretcher-${k}`,
       leader: { of: "runner" },
@@ -162,76 +169,11 @@ export function createUmbrellaArchetype(
         },
         ...metal,
       },
-      ...(build.ferrule > 0
-        ? [
-            {
-              id: "ferrule",
-              shape: {
-                type: "cylinder" as const,
-                radius: build.ferruleRadius,
-                height: build.ferrule,
-              },
-              ...metal,
-            },
-          ]
-        : []),
       {
-        id: "runner",
-        shape: { type: "cylinder", radius: hub, height: build.runner },
+        id: "ferrule",
+        enabled: ferrule,
+        shape: { type: "cylinder", radius: build.ferruleRadius, height: build.ferrule },
         ...metal,
-      },
-      // The spokes of the notch, which hold the ribs' hinges off the shaft.
-      {
-        id: "socket",
-        shape: { type: "box", width: thickness, height: thickness, depth: hub },
-        ...metal,
-      },
-      // The lugs of the runner, which hold the stretchers' lower ends.
-      {
-        id: "lug",
-        shape: { type: "box", width: thickness, height: thickness, depth: thickness },
-        ...metal,
-      },
-      {
-        id: "rib",
-        shape: {
-          type: "strut",
-          section: {
-            width: thickness,
-            depth: thickness,
-            across: open ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 },
-          },
-          from: hinge,
-          to: {
-            ...hinge,
-            ...(open
-              ? { turn: { x: { operator: "*", left: -1, right: opening } } }
-              : {}),
-            reach: { y: { operator: "*", left: -1, right: rib } },
-          },
-        },
-        color: colors.rib,
-        roughness: SURFACE_ROUGHNESS.brushedSteel,
-      },
-      {
-        id: "canopy",
-        shape: {
-          type: "skin",
-          tubes: order.map((k) => {
-            const pair = [`rib-${k}`, `rib-${(k + 1) % build.ribs}`];
-            return { type: "cover", parts: pair, bones: pair };
-          }),
-        },
-        color: colors.canopy,
-        roughness: SURFACE_ROUGHNESS.tautNylon,
-      },
-    ],
-    repeats: [
-      {
-        parts: ["socket", "lug", "rib"],
-        at: NOTCH,
-        course: { type: "circle" },
-        count: build.ribs,
       },
     ],
     connections: [
@@ -243,97 +185,11 @@ export function createUmbrellaArchetype(
         parent: { part: "handle", align: { y: "max" } },
         child: { part: "shaft", align: { y: "min" } },
       },
-      ...(build.ferrule > 0
-        ? [
-            {
-              parent: NOTCH,
-              child: { part: "ferrule", align: { y: "min" as const } },
-            },
-          ]
-        : []),
-      { parent: hinge, child: { part: "socket", align: { z: "max" } } },
-      // Up from below, the lug comes to rest where its stretcher reaches the rib.
       {
-        parent: {
-          part: null,
-          cast: {
-            from: {
-              part: null,
-              offset: {
-                y: {
-                  operator: "*",
-                  left: -1,
-                  right: { operator: "+", left: linkage, right: rod },
-                },
-                z: hub,
-              },
-            },
-            stop: { distance: rod, from: joined("rib") },
-          },
-        },
-        child: { part: "lug" },
+        enabled: ferrule,
+        parent: NOTCH,
+        child: { part: "ferrule", align: { y: "min" } },
       },
-      {
-        parent: { part: "lug-0", offset: { z: -hub } },
-        child: { part: "runner" },
-      },
-    ],
-    lines: order.map((k) => ({
-      id: `stretcher-${k}`,
-      from: joined(`rib-${k}`),
-      to: { part: `lug-${k}` },
-      radius: build.stretcherRadius,
-      ...metal,
-    })),
-    joints: [
-      {
-        id: "runner",
-        kind: "slider",
-        at: {
-          part: "runner",
-          facing: {
-            out: { x: 0, y: 0, z: -1 },
-            along: { x: 0, y: open ? -1 : 1, z: 0 },
-          },
-        },
-        carries: ["runner", ...order.map((k) => `lug-${k}`)],
-        rides: null,
-        ...(open
-          ? {
-              travel: {
-                point: { part: "runner" },
-                plane: {
-                  ...NOTCH,
-                  offset: { y: { operator: "-", left: LINED_UP, right: linkage } },
-                } satisfies IPlace,
-              },
-            }
-          : {}),
-      },
-      ...order.map((k) => ({
-        id: `rib${k}` as const,
-        kind: "hinge" as const,
-        at: {
-          part: `socket-${k}`,
-          align: { z: "max" as const },
-          turn: { x: 90, z: 90 },
-        },
-        ...(open ? {} : { travel: opening }),
-        carries: [`rib-${k}`],
-        rides: null,
-      })),
-    ],
-    // Each stretcher keeps its length, so the runner lays its rib in or out.
-    rig: { couplings: order.map(held) },
-    relations: [{ type: "apart", things: ["runner"], from: ["handle"] }],
-    fits: [
-      { parts: ["shaft", "runner"], depth: build.shaftRadius },
-      {
-        parts: ["socket", "shaft", ...(build.ferrule > 0 ? ["ferrule"] : [])],
-        depth: larger(build.shaftRadius, thickness / 2),
-      },
-      { parts: ["runner", "lug"], depth: thickness / 2 },
-      { parts: ["socket", "rib"], depth: thickness / 2 },
     ],
     sites: touching([
       {
@@ -346,17 +202,164 @@ export function createUmbrellaArchetype(
         aperture: gripDiameter,
         length: build.handle,
       },
-      ...(open
-        ? [
-            {
-              id: "canopy" as const,
-              at: NOTCH,
-              width: canopy,
-              depth: canopy,
-            },
-          ]
-        : []),
     ]),
+    groups: [{
+      count: { name: "ribs", value: build.ribs, least: 3, reason: "Three or more ribs enclose the canopy." },
+      index: "rib",
+      atFirst: {
+        parts: [
+          {
+            id: "runner",
+            shape: { type: "cylinder", radius: hub, height: build.runner },
+            ...metal,
+          },
+          // The spokes of the notch, which hold the ribs' hinges off the shaft.
+          {
+            id: "socket",
+            shape: { type: "box", width: thickness, height: thickness, depth: hub },
+            ...metal,
+          },
+          // The lugs of the runner, which hold the stretchers' lower ends.
+          {
+            id: "lug",
+            shape: { type: "box", width: thickness, height: thickness, depth: thickness },
+            ...metal,
+          },
+          {
+            id: "rib",
+            shape: {
+              type: "strut",
+              section: {
+                width: thickness,
+                depth: thickness,
+                across: open ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 },
+              },
+              from: hinge,
+              to: {
+                ...hinge,
+                ...(open
+                  ? { turn: { x: { operator: "*", left: -1, right: opening } } }
+                  : {}),
+                reach: { y: { operator: "*", left: -1, right: rib } },
+              },
+            },
+            color: colors.rib,
+            roughness: SURFACE_ROUGHNESS.brushedSteel,
+          },
+          {
+            id: "canopy",
+            shape: {
+              type: "skin",
+              tubes: [],
+            },
+            color: colors.canopy,
+            roughness: SURFACE_ROUGHNESS.tautNylon,
+          },
+        ],
+        repeats: [
+          {
+            parts: ["socket", "lug", "rib"],
+            at: NOTCH,
+            course: { type: "circle" },
+            count: { dimension: "{rib.count}" },
+          },
+        ],
+        connections: [
+          { parent: hinge, child: { part: "socket", align: { z: "max" } } },
+          // Up from below, the lug comes to rest where its stretcher reaches the rib.
+          {
+            parent: {
+              part: null,
+              cast: {
+                from: {
+                  part: null,
+                  offset: {
+                    y: {
+                      operator: "*",
+                      left: -1,
+                      right: { operator: "+", left: linkage, right: rod },
+                    },
+                    z: hub,
+                  },
+                },
+                stop: { distance: rod, from: joined("rib") },
+              },
+            },
+            child: { part: "lug" },
+          },
+          {
+            parent: { part: "lug-0", offset: { z: scaled<never>(-1, hub) } },
+            child: { part: "runner" },
+          },
+        ],
+        joints: [
+          {
+            id: "runner",
+            kind: "slider",
+            at: {
+              part: "runner",
+              facing: {
+                out: { x: 0, y: 0, z: -1 },
+                along: { x: 0, y: open ? -1 : 1, z: 0 },
+              },
+            },
+            carries: ["runner"],
+            rides: null,
+            ...(open
+              ? {
+                  travel: {
+                    point: { part: "runner" },
+                    plane: {
+                      ...NOTCH,
+                      offset: { y: scaled<UmbrellaDimension>(-1, linkage) },
+                    } satisfies IPlace,
+                  },
+                }
+              : {}),
+          },
+        ],
+        relations: [{ type: "apart", things: ["runner"], from: ["handle"] }],
+        fits: [
+          { parts: ["shaft", "runner"], depth: build.shaftRadius },
+          { enabled: ferrule, parts: ["socket", "shaft", "ferrule"], depth: socketDepth },
+          {
+            enabled: { operator: "-", left: 1, right: ferrule },
+            parts: ["socket", "shaft"],
+            depth: socketDepth,
+          },
+          { parts: ["runner", "lug"], depth: scaled<never>(0.5, thickness) },
+          { parts: ["socket", "rib"], depth: scaled<never>(0.5, thickness) },
+        ],
+        ...(open && {
+          sites: touching([{ id: "canopy", at: NOTCH, width: canopy, depth: canopy }]),
+        }),
+      },
+      each: {
+        lines: [{
+          id: "stretcher-{rib}",
+          from: joined("rib-{rib}"),
+          to: { part: "lug-{rib}" },
+          radius: build.stretcherRadius,
+          ...metal,
+        }],
+        carries: { runner: ["lug-{rib}"] },
+        joints: [{
+          id: "rib{rib}",
+          kind: "hinge",
+          at: {
+            part: "socket-{rib}",
+            align: { z: "max" },
+            turn: { x: 90, z: 90 },
+          },
+          ...(open ? {} : { travel: opening }),
+          carries: ["rib-{rib}"],
+          rides: null,
+        }],
+        rig: { couplings: [held("{rib}")] },
+      },
+      beforeLast: { skinTubes: { canopy: [panel("rib-{rib.next}")] } },
+      atLast: { skinTubes: { canopy: [panel("rib-{rib.first}")] } },
+    }],
     physics: {
       mass: { dimension: "mass" },
       material: "composite",
@@ -364,12 +367,6 @@ export function createUmbrellaArchetype(
     },
   };
 }
-
-/**
- * How much of its way a closing runner leaves, metres. With rib and stretcher in
- * one line the ribs could turn either way, so they stop just before.
- */
-const LINED_UP: number = 1e-5;
 
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, UmbrellaDimension>;
 type IPlace = Node<IAutoMovieModelAnchor>;

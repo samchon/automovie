@@ -12,7 +12,7 @@ import { declareMixerPart } from "../../../internal/part-templates/declareMixerP
 /**
  * Reusable deck-mounted plumbing mixer and deck-fixture templates (AC33).
  *
- * The `tap` hinge turns an empty coordinate frame (`turret`, carrying zero solid
+ * The `tap` hinge turns an empty coordinate frame (carrying zero solid
  * and zero mass) which in turn carries the serial `lift` hinge and moving lever.
  * The spout and its `mouth` site stay fixed on the mixer body and never rotate
  * when `tap` turns.
@@ -62,11 +62,21 @@ export namespace AutoMovieArchetypeMixer {
     /** Lever handle length forward along +Z in metres. Default `0.11`. */
     readonly leverDepth?: Measure;
 
-    /** Symmetric turn limit in degrees (`[-leverTurn, leverTurn]`). Default `45`. */
+    /** Turn limit in degrees from the selected origin. Default `45`. */
     readonly leverTurn?: Measure;
 
     /** Upward lift limit in degrees (`[0, leverLift]`). Default `30`. */
     readonly leverLift?: Measure;
+
+    /**
+     * With `"cold"`, the lever turns from zero to `leverTurn` and publishes
+     * `lever` and `leverGrip`. The default `"center"` publishes `tap` and
+     * `grip` with equal travel in each direction.
+     */
+    readonly leverOrigin?: "center" | "cold";
+
+    /** High-detail forms keyed by member and solid, such as `lift-lever`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
 
     /** Material of the mixer. Default `"brass"`. */
     readonly material?: "aluminium" | "brass" | "stainlessSteel" | "steel";
@@ -77,7 +87,7 @@ export namespace AutoMovieArchetypeMixer {
     /** Optional water stream channel and output. Omitting produces no stream channel. */
     readonly stream?: IStream;
 
-    /** Optional high-detail replacement form for the vertical mixer body. */
+    /** High-detail body form overriding the corresponding entry in `drawings`. */
     readonly bodyDrawing?: IAutoMoviePartLeaf["drawing"];
   }
 
@@ -109,7 +119,7 @@ export namespace AutoMovieArchetypeMixer {
   }
 
   /**
-   * Declare a deck-mounted mixer with an empty `turret` pivot carrying `lift`
+   * Declare a deck-mounted mixer with an empty turning frame carrying `lift`
    * while keeping the `spout` and its `mouth` fixed on the body.
    */
   export function compose(params: IParams = {}): IAutoMoviePartAssembly {
@@ -118,6 +128,6 @@ export namespace AutoMovieArchetypeMixer {
 
   /** Mount a reusable mixer onto a basin or kitchen sink deck of stated dimensions. */
   export function deck(params: IDeckParams = {}): IAutoMoviePartAssembly {
-    return declareMixerDeckPart(params);
+    return declareMixerDeckPart(compose, params);
   }
 }

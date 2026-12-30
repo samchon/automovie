@@ -12,7 +12,7 @@ Use camelCase in the order side, part, role, as in `frontLeftWheelRest`. Omit in
 
 Name a joint and its control after the moving part. Give its site a distinct name such as `triggerFace` for `trigger`. Never add a compiler-generated suffix.
 
-For a model facing `+Z`, its own left is `+X`. Name the axis before the side on a model without a front.
+For a model facing `+Z`, use `+X` for its own left. Name the axis before the side on a model without a front.
 
 Point `+X` along the bearing surface or span. Choose `+Y` by role.
 
@@ -31,7 +31,7 @@ Point `+X` along the bearing surface or span. Choose `+Y` by role.
 | `face` | Striking, display or bearing surface | Outward |
 | `mount` | Attachment point | Outward |
 
-Center the origin on the bearing surface. Give an edge its own site. Two cases use a different origin.
+Center the origin on the bearing surface except for seats and bars. Give an edge its own site.
 
 - For a seat, use the midpoint of the top front edge. Center the bearing surface half its depth along local `-Z` from there.
 - For a bar, use the midpoint of the held length on its axis. Give the radius in the `span` surface.
@@ -42,4 +42,4 @@ Declare mirrored joints, sites and ends explicitly in `rig.symmetries`. On assem
 
 List every sign-changing coordinate in `values`, including joints on the mirror plane.
 
-Across `X = 0`, turns about the same axis on both sides keep their sign for `+X` and reverse it for `+Y` and `+Z`. Slides follow the opposite rule.
+Across `X = 0`, for turns about the same axis on both sides, keep the sign for `+X` and reverse it for `+Y` and `+Z`. Apply the opposite rule to slides.

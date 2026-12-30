@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeWindInstrument } from "../../models/music/AutoMovieArchetypeWindInstrument";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -70,26 +71,26 @@ export function declareFlute(
     { id: "rightKeyRod", ends: build.rods.right },
   ] as const;
   // It lies on its rings.
-  const axisY = scaled(0.5 * ring.width, diameter);
-  const top = scaled(0.5 * ring.width + 0.5, diameter);
+  const axisY = scaled(scaled<never>(0.5, ring.width), diameter);
+  const top = scaled(sum<never>(scaled<never>(0.5, ring.width), 0.5), diameter);
   /** The rims the keys close on, a little above the tube. */
-  const seat = scaled(0.5 * ring.width + 0.5 + pad.rim, diameter);
-  const rodRadius = scaled(0.5 * key.rod, keyDiameter);
+  const seat = scaled(sum<never>(sum<never>(scaled<never>(0.5, ring.width), 0.5), pad.rim), diameter);
+  const rodRadius = scaled(scaled<never>(0.5, key.rod), keyDiameter);
   const rodAt = (share: number) => ({
     x: scaled(share, length),
     y: sum(top, scaled(posts.over, diameter)),
-    z: scaled(-key.reach, keyDiameter),
+    z: scaled(scaled<never>(-1, key.reach), keyDiameter),
   });
   const hole = {
     depth: scaled<Dimension>(pad.depth, diameter),
     color: colors.tube,
   };
   const thumbDiameter = scaled(thumb.width, keyDiameter);
-  const thumbRodRadius = scaled(0.5 * key.rod * thumb.width, keyDiameter);
+  const thumbRodRadius = scaled(scaled<never>(scaled<never>(0.5, key.rod), thumb.width), keyDiameter);
   const thumbRodAt = (share: number) => ({
     x: scaled(share, length),
-    y: difference(axisY, scaled(key.reach * thumb.width, keyDiameter)),
-    z: scaled(-0.5 - posts.over, diameter),
+    y: difference(axisY, scaled(scaled<never>(key.reach, thumb.width), keyDiameter)),
+    z: scaled(difference<never>(-0.5, posts.over), diameter),
   });
   const thumbKey = hangKey({
     id: "leftThumbKey",
@@ -102,7 +103,7 @@ export function declareFlute(
     diameter: thumbDiameter,
     thickness: scaled(pad.thickness, diameter),
     travel: quantity<Dimension>("keyTravel"),
-    drop: scaled(posts.over - pad.rim, diameter),
+    drop: scaled(difference<never>(posts.over, pad.rim), diameter),
     color: colors.key,
     hole,
     across: { x: 0, y: 0, z: -1 },
@@ -139,12 +140,12 @@ export function declareFlute(
         scaled(0.5, diameter),
         length,
         colors.tube,
-        scaled(0.5 * bore, diameter),
+        scaled(scaled<never>(0.5, bore), diameter),
       ),
       ...rings.map(({ id }) =>
         roundPart<Dimension>(
           id,
-          scaled(0.5 * ring.width, diameter),
+          scaled(scaled<never>(0.5, ring.width), diameter),
           scaled(ring.length, length),
           colors.tube,
           scaled(0.5, diameter),
@@ -152,20 +153,20 @@ export function declareFlute(
       ),
       roundPart(
         "stopper",
-        scaled(0.5 * bore, diameter),
+        scaled(scaled<never>(0.5, bore), diameter),
         scaled(ring.length, length),
         colors.key,
       ),
       roundPart(
         "lipPlate",
-        scaled(0.5 * lip.width, diameter),
+        scaled(scaled<never>(0.5, lip.width), diameter),
         scaled(lip.height, diameter),
         colors.tube,
-        scaled(0.5 * lip.hole, diameter),
+        scaled(scaled<never>(0.5, lip.hole), diameter),
       ),
       roundPart(
         "embouchureHole",
-        scaled(0.5 * lip.hole, diameter),
+        scaled(scaled<never>(0.5, lip.hole), diameter),
         scaled(lip.depth, diameter),
         colors.hole,
       ),
@@ -182,7 +183,7 @@ export function declareFlute(
               offset: {
                 x: scaled(share, length),
                 y: sum(axisY, scaled(posts.up, diameter)),
-                z: scaled(-posts.beside, diameter),
+                z: scaled(scaled<never>(-1, posts.beside), diameter),
               },
             },
             to: { part: null, offset: rodAt(share) },
@@ -206,7 +207,7 @@ export function declareFlute(
           {
             x: scaled(share, length),
             y: difference(axisY, scaled(posts.beside, diameter)),
-            z: scaled(-posts.up, diameter),
+            z: scaled(scaled<never>(-1, posts.up), diameter),
           },
           thumbRodAt(share),
           colors.key,
@@ -261,7 +262,7 @@ export function declareFlute(
           ...rows.filter(({ covers }) => covers).map(({ id }) => `${id}Hole`),
           "leftThumbKeyHole",
         ],
-        depth: scaled(0.5 * (1 - bore), diameter),
+        depth: scaled(scaled<never>(0.5, difference<never>(1, bore)), diameter),
       },
       ...rods.flatMap(({ id }) => [
         { parts: ["tube", `${id}Post0`, `${id}Post1`], depth: rodRadius },
@@ -299,7 +300,10 @@ export function declareFlute(
         },
         rides: null,
         width: sum<Dimension>(
-          scaled(Math.abs(build.keys[first] - build.keys[last]), length),
+          scaled(larger<never>(
+            difference<never>(build.keys[first], build.keys[last]),
+            difference<never>(build.keys[last], build.keys[first]),
+          ), length),
           keyDiameter,
         ),
         depth: keyDiameter,

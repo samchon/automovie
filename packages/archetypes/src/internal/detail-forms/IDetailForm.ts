@@ -20,7 +20,7 @@ export namespace IDetailForm {
   export type Axis = IAutoMovieModelDrawingFinish.Axis;
 
   /** A finish for a part of any size, which the compiler lays out in the part's own cell. */
-  export type Dress = IAutoMovieModelDrawingFinish;
+  export type Dress = IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawingFinish, never>;
 
   /**
    * The first row whose name matches a part draws it. A part of a shape that does not fill its
@@ -32,10 +32,14 @@ export namespace IDetailForm {
    * Shares of the radius and of the height above the lower end, from bottom to top, and a
    * further rise in shares of the radius.
    */
-  export type Meridian = readonly (readonly [radius: number, height: number, rise?: number])[];
+  export type Meridian<Height = number> = readonly (readonly [radius: number, height: Height, rise?: number])[];
 
   /** Shares of the half sizes, counterclockwise about the axis. */
   export type Outline = readonly (readonly [u: number, v: number])[];
+
+  /** A cut section supplied as authored corners or a rectangle with a rounded edge. */
+  export type Cut = IAutoMovieModelDrawingFinish.IRectangle
+    | readonly (readonly [Length<never>, Length<never>])[];
 
   /** One section of a carved form, in shares of the half sizes across its axis. */
   export type Station = readonly [
@@ -51,7 +55,7 @@ export namespace IDetailForm {
   ];
 
   /** A length along one axis: a share of the cell's size there, and one of its size along X. */
-  export type Measure = number | readonly [own: number, x: number];
+  export type Measure = Length<never> | readonly [own: Length<never>, x: Length<never>];
 
   /** A cell within the cell. */
   export interface IPiece {

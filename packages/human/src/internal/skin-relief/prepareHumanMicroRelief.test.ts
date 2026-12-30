@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { beforeAll, test } from "vitest";
 
 import type { IHumanMicroRelief } from "./IHumanMicroRelief";
+import { drawHumanSkinGrain } from "./drawHumanSkinGrain";
 import { prepareHumanMicroRelief } from "./prepareHumanMicroRelief";
 
 type IRelief = IHumanMicroRelief["height"];
@@ -96,6 +97,33 @@ test("zero grain leaves the neutral normal tile without sampling either field", 
   const heightReads: number = reads;
   hollow(point, normal);
   assert.ok(heightReads > 0 && reads > heightReads);
+});
+
+test("a colour edit filters only the cavity and a wrinkle edit only the height", (): void => {
+  const raw = drawHumanSkinGrain(912811);
+  let draws: number = 0;
+  let heights: number = 0;
+  let cavities: number = 0;
+  const read = (seed: number): ReturnType<typeof drawHumanSkinGrain> => {
+    assert.equal(seed, 912811);
+    ++draws;
+    return {
+      get height() { ++heights; return raw.height; },
+      get cavity() { ++cavities; return raw.cavity; },
+      mean: raw.mean,
+    };
+  };
+  const colour = prepareHumanMicroRelief(0.00016, 912811, read);
+  const wrinkles = prepareHumanMicroRelief(0.00016, 912811, read);
+  assert.equal(draws, 0);
+  const normal = [1, 0, 0];
+  const points = [[0, -0.00005, 0], [0, 0, 0], [0, 0.0512, 0], [0, 0.05125, 0]];
+  for (const point of points)
+    assert.equal(colour.cavity(point, normal), blurred(point, normal));
+  assert.deepEqual([draws, heights, cavities], [1, 0, 1]);
+  for (const point of points)
+    assert.equal(0.00000825 * wrinkles.height(point, normal), coarse(point, normal));
+  assert.deepEqual([draws, heights, cavities], [2, 1, 1]);
 });
 
 test("a coarser image takes a gentler slope", (): void => {

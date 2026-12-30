@@ -1,6 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRailPlatform } from "../../models/vehicles/rail/AutoMovieArchetypeRailPlatform";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { RAIL_PLATFORM_BUILD } from "./RAIL_PLATFORM_BUILD";
@@ -25,17 +28,17 @@ export function createPlatformRailCarriageArchetype(
       family: "railPlatform",
       units: {},
     },
-    ...declareBoxes([
+    ...declareBoxes<never>([
       {
         id: "platform-edge-strip",
         size: [strip, height, length],
-        on: { part: null, offset: { x: 0.5 * build.vehicleWidth + build.gap } },
+        on: { part: null, offset: { x: sum<never>(scaled<never>(0.5, build.vehicleWidth), build.gap) } },
         by: { x: "min", y: "min" },
         color: colors.strip,
       },
       {
         id: "platform-deck",
-        size: [depth - strip, height, length],
+        size: [difference<never>(depth, strip), height, length],
         on: { part: "platform-edge-strip", align: { x: "max", y: "min" } },
         by: { x: "min", y: "min" },
         color: colors.deck,
@@ -47,7 +50,7 @@ export function createPlatformRailCarriageArchetype(
         at: {
           part: "platform-edge-strip",
           align: { x: "min", y: "max" },
-          offset: { x: 0.5 * depth },
+          offset: { x: scaled<never>(0.5, depth) },
         },
         width: depth,
         depth: length,

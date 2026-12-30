@@ -23,6 +23,30 @@ function open(eye: Partial<IAutoMovieHumanEye> = {}, sex: "female" | "male" = "f
   });
 }
 
+test.each([16, 32])("the lid overlap bound retains the full margin across %i rows", (n) => {
+  for (const eye of [
+    { canthalTilt: -12, creaseDepth: 0 },
+    { canthalTilt: 4, palpebralFissureHeight: 16, creaseHeight: 1 },
+    { canthalTilt: 9, creaseDepth: 1, creaseHeight: 18 },
+  ]) {
+    const { beside, lap } = open(eye);
+    assert.ok(beside.outside);
+    let skipped = 0;
+    let hits = 0;
+    for (let j = 0; j < n; ++j) for (let k = 0; k < n; ++k) {
+      const x = LENGTH * (4 * j / n - 2);
+      const y = LENGTH * (4 * k / n - 2);
+      const outside = beside.outside(x, y, lap);
+      if (outside) ++skipped;
+      if (beside(x, y) < lap) {
+        ++hits;
+        assert.ok(!outside, `lost a lid point at ${x}, ${y}`);
+      }
+    }
+    assert.ok(hits > 0 && skipped > n * n / 2);
+  }
+});
+
 /** Forward place of the skin over the middle of the eye at each of its heights over the margin, on a flat face 12 mm before the eye. */
 function skin(eye: Partial<IAutoMovieHumanEye>, plain: boolean): readonly (readonly [over: number, ahead: number])[] {
   const opening = open(eye);
@@ -371,6 +395,22 @@ describe("openHumanLids", () => {
     }
   });
 
+  test.each(["female", "male"] as const)("the %s lower lid dips on the temporal side of the pupil", (sex) => {
+    for (const tilt of [undefined, 0]) {
+      const lid = open(tilt === undefined ? {} : { canthalTilt: tilt }, sex);
+      const low = Array.from({ length: 1001 }, (_, i) => lid.margin(i / 1000, "lower"))
+        .reduce((a, b) => a[1] < b[1] ? a : b);
+      const drawn = drawHumanLids(FLAT, lid).rows.map((row) => row[2]!)
+        .reduce((a, b) => a[1] < b[1] ? a : b);
+      // Garcia et al., controls in primary gaze. Measure the actual edge as
+      // well as the curve. The loft samples the extremum less densely.
+      assert.ok(Math.abs(low[0] - 2.1) <= 1.04, `lower margin at ${low[0]} mm`);
+      assert.ok(drawn[0] > lid.eye[0], `lower loft at ${drawn[0] - lid.eye[0]} mm`);
+      const p = -lid.margin(0, "upper")[0] / (2 * lid.half[0]);
+      assert.ok(Math.abs(lid.margin(p, "upper")[1] - lid.margin(p, "lower")[1] - 11) < 1e-9);
+    }
+  });
+
   test("measures the open fissure on the pupil vertical independently of the canthi", () => {
     for (const [centre, intercanthalWidth, length, height, canthalTilt] of [
       [29, 35, 29, 9, -5], [33, 31, 31, 12, 8], [32, 33, 28, 10, 0],
@@ -434,12 +474,21 @@ describe("openHumanLids", () => {
   test("the projected margins enclose the same opening as the tilted three-dimensional edges", () => {
     const opening = open({ canthalTilt: 12 });
     // A horizontal ray continuing past a corner meets that corner first.
-    // A vertical ray over the pupil of a level eye meets the apex first.
+    // A vertical ray through either extremum of a level eye meets it first.
     const level = open({ canthalTilt: 0 });
     const pupil = -level.margin(0, "upper")[0] / (2 * level.half[0]);
+    // Locate the lower extremum independently of the arch formula.
+    let lo = 0;
+    let hi = 1;
+    for (let i = 0; i < 60; ++i) {
+      const l = (2 * lo + hi) / 3;
+      const r = (lo + 2 * hi) / 3;
+      if (level.margin(l, "lower")[1] < level.margin(r, "lower")[1]) hi = r;
+      else lo = l;
+    }
     for (const sign of [-1, 1]) {
       const [x, y] = opening.margin(sign < 0 ? 0 : 1, "upper");
-      const [a, b] = level.margin(pupil, sign < 0 ? "lower" : "upper");
+      const [a, b] = sign < 0 ? level.margin((lo + hi) / 2, "lower") : level.margin(pupil, "upper");
       for (const distance of [0.25, 2, 5]) {
         assert.ok(Math.abs(opening.beside(x + sign * distance, y) * opening.breadth(sign, 0) - distance) < 1e-9);
         assert.ok(Math.abs(level.beside(a, b + sign * distance) * level.breadth(0, sign) - distance) < 1e-9);

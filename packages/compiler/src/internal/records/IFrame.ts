@@ -2,6 +2,7 @@ import type { IEdge } from "./IEdge";
 import type { IPlace } from "./IPlace";
 import type { IRecord } from "./IRecord";
 import type { IRecordEdge } from "./IRecordEdge";
+import type { collectAdmissions } from "./collectAdmissions";
 import type { IRoot } from "./inputs/IRoot";
 
 /**
@@ -22,8 +23,16 @@ export interface IFrame extends IPlace {
   readonly reads: {
     /** Whether the computation used the request to dispatch into session providers. */
     used: boolean;
+    /** A discarded child supplied reads, but no portable dependency identity. */
+    caught?: true;
+    /** This computation called trace and can return the observed identity itself. */
+    observesTrace?: true;
+    /** Replaying this result cannot recover the missing observations. */
+    incompleteTrace?: true;
     /** Prior reads of records with dependencies, grouped by record. */
     called?: Map<IRecord, IRecordEdge[]>;
+    /** Temporary references until the frame commits its edges or unwinds. */
+    pending?: Set<IRecord>;
     /** Inputs read across the computation's forest stamps and overlays. */
     inputs?: IFrame["inputs"];
     /** Invariant answers held by the computation. */
@@ -36,9 +45,6 @@ export interface IFrame extends IPlace {
   /** Deduplication table of already-recorded input reads per forest stamp in this frame. */
   readonly inputs: Map<string, "presence" | "value" | "index">;
 
-  /** Present on outermost frames when `forest.admissions.size > 0` to collect admission errors of read roots. */
-  readonly admissions?: {
-    readonly roots: Set<string>;
-    readonly records: Set<IRecord>;
-  };
+  /** Collect refusals of the outer declarations or an overlay that a query added. */
+  admissions?: ReturnType<typeof collectAdmissions>;
 }

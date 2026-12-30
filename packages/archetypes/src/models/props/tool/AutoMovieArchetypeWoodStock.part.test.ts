@@ -3,12 +3,28 @@ import { test } from "vitest";
 
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
+import { assertRoundMass } from "../../../internal/test/parts/assertRoundMass";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeWoodStock as WoodStock } from "./AutoMovieArchetypeWoodStock";
 
 test("lays a board and stands the sawhorse that carries it", () => {
   assertObjectPart(WoodStock.part(), { kg: 1.7, size: [1.2, 0.02, 0.14] });
   assertObjectPart(WoodStock.part({ kind: "sawhorse" }), { kg: 5, size: [0.8, 0.62, undefined] });
+});
+
+test("measures each rung along the leaning legs from the floor", () => {
+  const horse = (rungDiameter: number) => WoodStock.part({
+    kind: "sawhorse", height: 0.63, beamDepth: 0.06, spread: 0.9, rungRise: 0.25, rungDiameter,
+  });
+  readObjects({ thin: horse(0.02), thick: horse(0.04) }, ({ weigh }) => {
+    // Each 750 mm leg rises 600 mm. A third of the way up, the feet are 600 mm apart.
+    const thin = weigh("thin");
+    const thick = weigh("thick");
+    const added = thick.mass - thin.mass;
+    assertRoundMass(added, 2 * 800 * 0.6 * Math.PI * (0.02 ** 2 - 0.01 ** 2));
+    const moment = thick.mass * thick.centre[1] - thin.mass * thin.centre[1];
+    assert.ok(Math.abs(moment / added - 0.2) < 1e-9);
+  });
 });
 
 test("measures the cut and the hold from the end of the same board", () =>

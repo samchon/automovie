@@ -48,10 +48,10 @@ export namespace stanceWay {
   }
 
   /** Steps into a stance. */
-  export function into({ by = null, left, right, ...stance }: IStance): IWay {
+  export function into({ by = null, left, right, first = "right", ...stance }: IStance): IWay {
     const goes = ({ turn = 0, ...place }: IFoot) => ({ ...sized.place(by, place), turn });
     // The ways hand on the hands that the pose states.
-    return WAYS.into({ ...stance, ...(left === undefined ? {} : { left: goes(left) }), ...(right === undefined ? {} : { right: goes(right) }) }) as IWay;
+    return WAYS.into({ ...stanceWays.STEPS, seconds: { ...stanceWays.STEPS.seconds, ...(left === undefined && right === undefined ? { settles: 0.8 } : {}) }, ...stance, first, ...(left === undefined ? {} : { left: goes(left) }), ...(right === undefined ? {} : { right: goes(right) }) }) as IWay;
   }
 
   /** The whole sole at a place, turned. The place counts in metres of the scene or in a length of the body. */

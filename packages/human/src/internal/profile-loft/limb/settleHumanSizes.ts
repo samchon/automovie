@@ -13,11 +13,13 @@ import { probeHumanSize } from "./probeHumanSize";
  * @param from Sizes to begin with, in millimetres.
  * @param bounds The least and the greatest of each size.
  * @param rounds Steps at most. A caller whose misses change with something else beside these sizes takes a few and comes again.
+ * @param differentiate Columns of the active residual Jacobian. A singular or changing support can request bounded probes instead.
  * @reference Marquardt (1963), "An algorithm for least-squares estimation of nonlinear parameters", J Soc Indust Appl Math 11:431-441.
  */
 export function settleHumanSizes(
   read: (sizes: readonly number[]) => readonly number[], from: readonly number[], bounds: readonly (readonly [least: number, most: number])[],
   rounds: number = ROUNDS, tolerance?: number,
+  differentiate?: (sizes: readonly number[]) => readonly (readonly number[])[] | undefined,
 ): readonly number[] {
   const inside = (sizes: readonly number[]): readonly number[] => sizes.map(
     (size, i) => Math.min(bounds[i]![1], Math.max(bounds[i]![0], size)),
@@ -34,7 +36,7 @@ export function settleHumanSizes(
   let damping: number = DAMPING;
   let scratch: Float64Array | undefined;
   for (let round: number = 0; round < rounds; ++round) {
-    const gains: (readonly number[])[] = sizes.map((size, i) => {
+    const gains: readonly (readonly number[])[] = differentiate?.(sizes) ?? sizes.map((size, i) => {
       const [low, high] = bounds[i]!;
       if (low === high) return [];
       const probe: number = probeHumanSize(size, low, high, TRIAL);

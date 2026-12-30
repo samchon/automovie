@@ -165,7 +165,17 @@ export function boundApartLinks(
     return byLink;
   };
 
-  const hasTerrainLink = createTerrainLookup(motion.bodies);
+  // Measuring a link already collected its terrain. Only whole bodies
+  // and links without a measured entry need the separate lookup.
+  let terrain: ReturnType<typeof createTerrainLookup> | undefined;
+  const hasTerrainLink = (body: number, link: number): boolean => {
+    const staged = motion.bodies[body];
+    if (staged && link >= 0) {
+      const measured = measuredCache?.get(staged.rig)?.get(link);
+      if (measured !== undefined) return measured.grounds.length > 0;
+    }
+    return (terrain ??= createTerrainLookup(motion.bodies))(body, link);
+  };
 
   return (a: number, linkA: number, b: number, linkB: number): number => {
     const terrainA: boolean = hasTerrainLink(a, linkA);

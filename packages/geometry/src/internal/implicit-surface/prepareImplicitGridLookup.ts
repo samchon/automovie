@@ -34,6 +34,11 @@ export function prepareImplicitGridLookup(
   const sz: number = (nz - 1) / (z1 - z0);
   const bnx: number = (nx + BRICK_MASK) >> BRICK_SHIFT;
   const bny: number = (ny + BRICK_MASK) >> BRICK_SHIFT;
+  // A signed shift must address every node and the packed brick key must
+  // remain an injective integer. A finer request uses the original field.
+  const direct = ![nx, ny, nz].every((n) => Number.isInteger(n) && n >= 2 && n <= 0x7ffffff8) ||
+    !Number.isSafeInteger(bnx * bny * Math.ceil(nz / BRICK_SIZE)) ||
+    ![sx, sy, sz].every((step) => step > 0 && step < Infinity);
   const bricks: Map<number, IImplicitGridBrick> = new Map();
   const normal: Float64Array = new Float64Array(3);
 
@@ -62,7 +67,9 @@ export function prepareImplicitGridLookup(
     const offset: number = local << 2;
     if ((brick.ready[word]! & bit) === 0) {
       brick.values[offset] =
-        sample(x0 + i / sx, y0 + j / sy, z0 + k / sz, normal);
+        sample(i === nx - 1 ? x1 : x0 + i / sx,
+          j === ny - 1 ? y1 : y0 + j / sy,
+          k === nz - 1 ? z1 : z0 + k / sz, normal);
       brick.values[offset + 1] = normal[0]!;
       brick.values[offset + 2] = normal[1]!;
       brick.values[offset + 3] = normal[2]!;
@@ -98,9 +105,10 @@ export function prepareImplicitGridLookup(
       }
       return 0;
     }
-    const u: number = (x - x0) * sx;
-    const v: number = (y - y0) * sy;
-    const w: number = (z - z0) * sz;
+    if (direct) return sample(x, y, z, gradient ?? normal);
+    const u = x === x1 ? nx - 1 : Math.min(nx - 1, (x - x0) * sx);
+    const v = y === y1 ? ny - 1 : Math.min(ny - 1, (y - y0) * sy);
+    const w = z === z1 ? nz - 1 : Math.min(nz - 1, (z - z0) * sz);
     const i: number = Math.min(Math.floor(u), nx - 2);
     const j: number = Math.min(Math.floor(v), ny - 2);
     const k: number = Math.min(Math.floor(w), nz - 2);

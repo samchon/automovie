@@ -4,7 +4,11 @@
  *
  * @param placed Place and unit quaternion of the first frame, then those of the second.
  */
-export function relatePlaced(placed: Float64Array, out: Float64Array): void {
+export function relatePlaced(
+  placed: Float64Array,
+  out: Float64Array,
+  errors?: readonly [Float64Array, Float64Array],
+): void {
   const ax: number = -placed[3]!, ay: number = -placed[4]!, az: number = -placed[5]!, aw: number = placed[6]!;
   const bx: number = placed[10]!, by: number = placed[11]!, bz: number = placed[12]!, bw: number = placed[13]!;
   const x: number = aw * bx + ax * bw + ay * bz - az * by;
@@ -20,10 +24,10 @@ export function relatePlaced(placed: Float64Array, out: Float64Array): void {
   out[6] = 2 * (x * z - w * y);
   out[7] = 2 * (y * z + w * x);
   out[8] = 1 - 2 * (x * x + y * y);
-  const px: number = placed[7]! -
-    placed[0]!, py: number = placed[8]! -
-    placed[1]!, pz: number = placed[9]! -
-    placed[2]!;
+  // Subtract the large common origin before adding the low components.
+  const px = placed[7]! - placed[0]! + (errors ? errors[1][0]! - errors[0][0]! : 0);
+  const py = placed[8]! - placed[1]! + (errors ? errors[1][1]! - errors[0][1]! : 0);
+  const pz = placed[9]! - placed[2]! + (errors ? errors[1][2]! - errors[0][2]! : 0);
   const hx: number = 2 *
     (ay * pz -
     az * py), hy: number = 2 *

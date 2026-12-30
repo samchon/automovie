@@ -1,12 +1,20 @@
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
+import { roundMotionKeyFraction } from "../exact-polynomials/motionKeyFraction/roundMotionKeyFraction";
 import { closestPackedSegments } from "../segment-geometry/closestPackedSegments";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
 import type { IMeshGapWitness } from "./IMeshGapWitness";
+import { exactMeshGap } from "./exactMeshGap";
+
+// The segment and face solves form fourth-degree products. Leave room for
+// differences of adjacent inputs and three-term sums before taking products.
+const MIN_COORDINATE: number = powerOfTwo(-190);
+const MAX_COORDINATE: number = powerOfTwo(240);
 
 /**
  * Squared distance between two non-crossing triangles, optionally recording
  * the winning feature and shares in `witness` in edge-pair then vertex-face
  * tie order. Deduplicates collapsed single-point triangles from 9+6 checks to
- * 3+1 while keeping bit-identical tie order.
+ * 3+1 in the packed path. Extreme coordinates use the original input grid.
  */
 export function measureTrianglePairGap(
   a: Float64Array,
@@ -14,6 +22,21 @@ export function measureTrianglePairGap(
   scratch: Float64Array,
   witness?: IMeshGapWitness,
 ): number {
+  for (let i: number = 0; i < 9; ++i) {
+    const x: number = Math.abs(a[i]!);
+    const y: number = Math.abs(b[i]!);
+    if (
+      x > MAX_COORDINATE || y > MAX_COORDINATE ||
+      (x > 0 && x < MIN_COORDINATE) || (y > 0 && y < MIN_COORDINATE)
+    ) {
+      const gap = exactMeshGap(a, b, 0, 0, witness !== undefined, true);
+      if (witness) gap.writeFeature(witness);
+      return roundMotionKeyFraction({
+        numerator: gap.squared,
+        denominator: gap.denominator * gap.denominator,
+      });
+    }
+  }
   const aIsPoint: boolean =
     a[0] === a[3] &&
     a[1] === a[4] &&

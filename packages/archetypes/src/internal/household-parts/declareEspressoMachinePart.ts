@@ -67,7 +67,7 @@ export function declareEspressoMachinePart(
   const neckStart: Measure = scaled<string>(build.portafilterNeck.from, group);
   const pipe: Measure = scaled<string>(build.spoutRadius, basketHeight);
   const pipeLength: Measure = scaled<string>(build.spoutLength, basketHeight);
-  const level: Measure = difference<string>(seat, scaled<string>(1 - build.spoutLength, basketHeight));
+  const level: Measure = difference<string>(seat, scaled<string>(difference<never>(1, build.spoutLength), basketHeight));
   const beside: Measure = scaled<string>(build.spoutPlace, group);
   const tray: Measure = scaled<string>(build.trayWidth, width);
   const grid: Measure = scaled<string>(build.gridHeight, trayHeight);
@@ -75,7 +75,7 @@ export function declareEspressoMachinePart(
   const trayAt: Measure = scaled<string>(0.5, difference<string>(depth, trayDepth));
   const wand: Measure = scaled<string>(0.5, size.wandDiameter);
   const pivot: IObjectPart.Point = [
-    scaled<string>(-build.wandPlace, width),
+    scaled<string>(scaled<never>(-1, build.wandPlace), width),
     difference<string>(under, size.wandDiameter),
     spout,
   ];
@@ -113,12 +113,12 @@ export function declareEspressoMachinePart(
       : undefined;
   const slot = (share: number) =>
     ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([x, y]) => ({
-      x: scaled<string>(share + 0.5 * x * build.slotWidth, tray),
-      y: scaled<string>(0.5 * y * build.slotLength, trayDepth),
+      x: scaled<string>(sum<never>(share, scaled<never>(scaled<never>(0.5, x), build.slotWidth)), tray),
+      y: scaled<string>(scaled<never>(scaled<never>(0.5, y), build.slotLength), trayDepth),
     }));
   const corner = (x: 1 | -1, y: 1 | -1) => ({
-    x: scaled<string>(0.5 * x, tray),
-    y: scaled<string>(0.5 * y, trayDepth),
+    x: scaled<string>(scaled<never>(0.5, x), tray),
+    y: scaled<string>(scaled<never>(0.5, y), trayDepth),
   });
 
   return declareObjectPart({

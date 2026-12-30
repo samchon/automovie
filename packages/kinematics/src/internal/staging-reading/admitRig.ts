@@ -23,6 +23,7 @@ import { placeLooseSites } from "./placeLooseSites";
 import { readMended } from "./readMended";
 import { readRigCarriers } from "./readRigCarriers";
 import { readRigEnds } from "./readRigEnds";
+import { readRigRestPairs } from "./readRigRestPairs";
 import { readRigSites } from "./readRigSites";
 import { readRigSymmetries } from "./readRigSymmetries";
 
@@ -34,6 +35,7 @@ const PARTS: readonly string[] = [
   "couplings",
   "shares",
   "sites",
+  "restPairs",
   "ends",
   "carriers",
   "symmetries",
@@ -278,6 +280,7 @@ function reindexShortRig(
     links,
     coordinates,
     sites,
+    ...(given.restPairs && { restPairs: given.restPairs }),
     shares,
     couplings,
     ends,
@@ -391,6 +394,7 @@ function readRig(rig: IAutoMovieRig): IRead {
   checkRigLinks(layout, report);
   checkRigComfort(layout, report);
   const sites: IAutoMovieResolvedRig["sites"] = readRigSites(layout, report);
+  const restPairs = rig.restPairs && readRigRestPairs(layout, report);
   const ends: readonly IAutoMovieResolvedRig.IEnd[] = readRigEnds(
     layout,
     report,
@@ -418,6 +422,7 @@ function readRig(rig: IAutoMovieRig): IRead {
     links: layout.links,
     coordinates,
     sites,
+    ...(restPairs && { restPairs }),
     shares,
     couplings,
     ends,

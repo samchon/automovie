@@ -4,7 +4,6 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
-import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { add as add64 } from "../engineCurveMath64/add";
 import { scale as scale64 } from "../engineCurveMath64/scale";
 import type { IEvaluateImplicitProjection64RaySample } from "./IEvaluateImplicitProjection64RaySample";
@@ -43,14 +42,12 @@ export function evaluateImplicitProjection64(
     throw new Error(
       "One or more implicit parameter jets, a positive physical search distance and a nonnegative curvature bound required",
     );
-  const length: number = hypotBinary64(
-    props.direction[0],
-    props.direction[1],
-    props.direction[2],
+  const unit: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+    props.direction,
   );
-  if (length <= 0)
+  if (unit === null)
     throw new Error("A non-zero implicit projection direction is required");
-  const direction: AutoMovieVector3Tuple = scale64(props.direction, 1 / length);
+  const direction: AutoMovieVector3Tuple = unit;
   type Field = ReturnType<typeof props.field>;
   const fields: Map<number, Field> = new Map();
   /** The field at an offset, which both searches, the result and a report share. */
@@ -72,14 +69,15 @@ export function evaluateImplicitProjection64(
   function search(side: number, reach: number): IImplicitRayRoot | null {
     return firstImplicitRayRoot(
       (at: number): IImplicitRayRead => {
-        const { value, gradient, hessian }: Field = fieldAt(side * at);
+        const field: Field = fieldAt(side * at);
+        const { value, gradient } = field;
         return {
           value: value - props.target.value,
           slope: side * AutoMovieGeometrySolidVector.dot(gradient, direction),
-          bend: AutoMovieGeometrySolidVector.dot(direction, [
-            AutoMovieGeometrySolidVector.dot(hessian[0]!, direction),
-            AutoMovieGeometrySolidVector.dot(hessian[1]!, direction),
-            AutoMovieGeometrySolidVector.dot(hessian[2]!, direction),
+          bend: props.maxCurvature ?? AutoMovieGeometrySolidVector.dot(direction, [
+            AutoMovieGeometrySolidVector.dot(field.hessian[0]!, direction),
+            AutoMovieGeometrySolidVector.dot(field.hessian[1]!, direction),
+            AutoMovieGeometrySolidVector.dot(field.hessian[2]!, direction),
           ]),
           noise:
             64 *
@@ -120,6 +118,15 @@ export function evaluateImplicitProjection64(
         ),
       ),
   );
+  // Column j of the second partials shares one Hessian product for every i.
+  const products: AutoMovieVector3Tuple[] | undefined =
+    props.seconds === undefined ? undefined : partials.map(
+      (partial: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
+        AutoMovieGeometrySolidVector.dot(jet.hessian[0]!, partial),
+        AutoMovieGeometrySolidVector.dot(jet.hessian[1]!, partial),
+        AutoMovieGeometrySolidVector.dot(jet.hessian[2]!, partial),
+      ],
+    );
   const seconds: AutoMovieVector3Tuple[][] =
     props.seconds === undefined
       ? []
@@ -130,11 +137,7 @@ export function evaluateImplicitProjection64(
           ): AutoMovieVector3Tuple[] =>
             row.map(
               (p: AutoMovieVector3Tuple, j: number): AutoMovieVector3Tuple => {
-                const h: AutoMovieVector3Tuple = [
-                  AutoMovieGeometrySolidVector.dot(jet.hessian[0]!, partials[j]!),
-                  AutoMovieGeometrySolidVector.dot(jet.hessian[1]!, partials[j]!),
-                  AutoMovieGeometrySolidVector.dot(jet.hessian[2]!, partials[j]!),
-                ];
+                const h: AutoMovieVector3Tuple = products![j]!;
                 const value: number =
                   (props.target.seconds![i]![j]! -
                     AutoMovieGeometrySolidVector.dot(jet.gradient, p) -

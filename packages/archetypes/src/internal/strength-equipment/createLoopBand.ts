@@ -159,18 +159,15 @@ export function createLoopBand(
         aperture: scaled(2, outside),
         length: width,
       },
-      ...(params.opening === 0
-        ? []
-        : [
-            {
-              id: hole,
-              at: {
-                part, axes: "model",
-                facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: side } },
-              },
-              radius: inside,
-            } satisfies Node<IAutoMovieModelSite<Affordance>>,
-          ]),
+      {
+        id: hole,
+        enabled: { operator: ">", left: opening, right: 0 },
+        at: {
+          part, axes: "model",
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: side } },
+        },
+        radius: inside,
+      },
       ...(grip === "near"
         ? [
             {

@@ -37,7 +37,7 @@ export namespace AutoMovieArchetypeJellyfish {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeJellyfish.Affordance,
-    AutoMovieArchetypeJellyfish.Dimension
+    AutoMovieArchetypeJellyfish.DrawKey
   > {
     return createJellyfishArchetype(params, seed);
   }
@@ -75,6 +75,9 @@ export namespace AutoMovieArchetypeJellyfish {
     | "bellWall"
     | "tentacleLength"
     | "mass";
+
+  /** Measurements and structural counts checked by the model draw. */
+  export type DrawKey = Dimension | "arms" | "armLinks" | "tentacles" | "tentacleLinks";
 
   /** Source location, optional scene ID and the measurements. */
   export interface IParams extends Record<Dimension, number>, Detail.IOptions {
@@ -179,7 +182,7 @@ export namespace AutoMovieArchetypeJellyfish {
   export const COLORS: Readonly<Record<Colored, string>> = JELLYFISH_COLORS;
 
   /** Units of every measurement. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+  export const UNITS: Readonly<Record<DrawKey, AutoMovieModelUnit>> =
     JELLYFISH_UNITS;
 
   /** One layout to pass to {@link create}. Its sizes are estimates. */
@@ -196,7 +199,7 @@ export namespace AutoMovieArchetypeJellyfish {
     readonly tentacleLinks?: number;
     readonly arms?: number;
     readonly armLinks?: number;
-    readonly massKg?: number;
+    readonly massKg?: PartMeasure;
     readonly material?: string;
     /** A rigid drawing cannot follow the bell. Leave it out for high detail. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];

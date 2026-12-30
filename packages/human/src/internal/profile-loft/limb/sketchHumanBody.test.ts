@@ -14,6 +14,7 @@ import { readHumanHip } from "../../test/skin-rig/readHumanHip";
 import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
 import { HUMAN_FINGER_FORMS } from "./HUMAN_FINGER_FORMS";
 import { HUMAN_LEG_FORM } from "./HUMAN_LEG_FORM";
+import { HUMAN_PALM_FORM } from "./HUMAN_PALM_FORM";
 import { HUMAN_TOE_FORMS } from "./HUMAN_TOE_FORMS";
 import type { IHumanDigitForm } from "./IHumanDigitForm";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
@@ -21,6 +22,7 @@ import type { IHumanTrunk } from "./IHumanTrunk";
 import { joinHumanShoulders } from "./joinHumanShoulders";
 import { drawHumanArms } from "./drawHumanArms";
 import { layHumanTrunk } from "./layHumanTrunk";
+import { placeHumanHeight } from "./placeHumanHeight";
 import { prepareHumanBodyDrawing } from "./prepareHumanBodyDrawing";
 import { readHumanShoulderWall } from "./readHumanShoulderWall";
 import { shoulderHumanTrunk } from "./shoulderHumanTrunk";
@@ -45,6 +47,71 @@ function headOf({ neck, atlas }: Readonly<Record<string, AutoMovieVector3Tuple>>
   };
 }
 const HEAD: ISketch = headOf(JOINTS);
+
+test("exchanging the two surveys exchanges the seated palm planes and all fitted leg landmarks", () => {
+  const body = humanBodyAnatomyResolve(F_AVERAGE_PARAMETERS);
+  const joints = humanCanonicalJointsOf(F_AVERAGE_PARAMETERS);
+  const bones = [joints.leftUpperLeg!, joints.leftLowerLeg!, joints.leftFoot!];
+  const survey = (rise: number, knuckle: number) => {
+    const thigh = body.glutealFurrowHeight - 5 - rise;
+    const knee = joints.leftLowerLeg![1] + rise;
+    const palm = {
+      ...HUMAN_PALM_FORM,
+      stations: HUMAN_PALM_FORM.stations.map((station) =>
+        station.girth.handCircumference === 1 ? { ...station, place: knuckle } : station),
+      reach: { ...HUMAN_PALM_FORM.reach, lean: { ...HUMAN_PALM_FORM.reach.lean!, to: knuckle } },
+    };
+    return {
+      thigh, knee, knuckle, forms: { palm },
+      measures: { inseam: thigh - joints.leftFoot![1], midpatellaHeight: knee },
+    };
+  };
+  const first = survey(0, 0.874);
+  const second = survey(6, 0.899);
+  const draw = (left: typeof first, right: typeof first) => sketchHumanBody(
+    joints, body, layHumanTrunk(joints, body), headOf(joints), [], undefined,
+    left.forms, right.forms, undefined, { left: left.measures, right: right.measures },
+  );
+  const own = draw(first, second);
+  const swapped = draw(second, first);
+  for (const [suffix, opposite, asked] of [["", ".right", first], [".right", "", second]] as const) {
+    const leg = own[`leg${suffix}`]!;
+    const arm = own[`arm${suffix}`]!;
+    const otherLeg = swapped[`leg${opposite}`]!;
+    const otherArm = swapped[`arm${opposite}`]!;
+    const stations = leg.legStations!;
+    assert.deepEqual(stations, otherLeg.legStations);
+    assert.deepEqual(leg.rows, otherLeg.rows);
+    for (const name of ["patella", "infrapatellarHollow"]) {
+      const shape = own[`${name}${suffix}`]!;
+      assert.deepEqual(shape.rows, swapped[`${name}${opposite}`]!.rows);
+      assert.notDeepEqual(shape.rows, own[`${name}${opposite}`]!.rows);
+    }
+    assert.deepEqual(arm.palmStations, otherArm.palmStations);
+    assert.equal(arm.wristEnd, otherArm.wristEnd);
+    assert.ok(arm.wristEnd !== undefined && arm.wristEnd <= arm.profile!.reach.to);
+    assert.ok(arm.places!.includes(arm.wristEnd));
+    assert.equal(leg.lowerPatella, otherLeg.lowerPatella);
+    const { wrist, knuckle } = arm.palmStations!;
+    assert.ok(Math.abs(knuckle - wrist - (asked.knuckle + 0.103)) < 1e-12);
+    for (const place of [wrist, knuckle]) {
+      const index = arm.places!.indexOf(place);
+      assert.ok(index >= 0);
+      assert.deepEqual(arm.rows[index], otherArm.rows[otherArm.places!.indexOf(place)]);
+    }
+    for (const [source, height] of [[0.252, asked.thigh], [1.015, asked.knee], [1.311, body.calfHeight]] as const)
+      assert.ok(Math.abs(stations[source]! - placeHumanHeight(bones, height)!) < 1e-10, `${source} at ${height}`);
+    const pole = leg.lowerPatella!;
+    assert.ok(stations[1.015]! < pole && pole < stations[1.128]! && stations[1.128]! < stations[1.17]!);
+    assert.ok(!leg.profile!.tapes!.includes(pole));
+    for (const place of [stations[0.252]!, stations[0.957]!, stations[1.015]!, pole, stations[1.128]!, stations[1.311]!])
+      assert.ok(leg.places!.includes(place), `missing fitted station ${place}`);
+    for (const [place, height] of [[stations[1.015]!, asked.knee], [pole, asked.knee - 0.235 * body.kneeBreadth]] as const) {
+      const row = leg.rows[leg.places!.indexOf(place)]!;
+      for (const point of row) assert.ok(Math.abs(point[1] - height) < 1e-8);
+    }
+  }
+});
 
 describe.each(Object.entries({ F1: F1_PARAMETERS, "average woman": F_AVERAGE_PARAMETERS, "average man": M_AVERAGE_PARAMETERS }))(
   "the sketches of %s", (_, parameters): void => {

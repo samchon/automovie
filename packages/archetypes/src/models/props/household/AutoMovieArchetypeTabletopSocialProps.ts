@@ -1,9 +1,12 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieArchetypeError,
+  IAutoMovieCompilerCollection,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
   IAutoMoviePartModel,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -104,26 +107,22 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
    * a fan, a card's `pivot` goes on the `pivotTop` of the one below, turned about
    * it.
    *
+   * @param collection The public compiler operation that admits and enumerates independent models.
    * @param params Source location, how many cards, the ids' beginning and one
    *   card's measurements, metres and kilograms.
    * @param seed Decides nothing here, since no size is drawn.
-   * @returns One model declaration for each card, the lowest first.
+   * @returns Model declarations in order, lowest first, and any count error.
    */
   export function createDeckOfCards(
+    collection: IAutoMovieCompilerCollection,
     params: AutoMovieArchetypeTabletopSocialProps.ISingleCardsParams,
     seed?: number,
-  ): readonly IAutoMovieModelDeclaration<
-    AutoMovieArchetypeTabletopSocialProps.Affordance,
-    AutoMovieArchetypeTabletopSocialProps.Dimension
-  >[] {
-    const { detail, ...physical } = params;
-    const cards = createSingleCards(physical, seed);
-    return detail === "high"
-      ? cards.map((card) =>
-          dressModel(card, detail, FITTING_DETAILS.tabletopSocialProps),
-        )
-      : cards;
+  ): Deck<IAutoMovieModelDeclaration<Affordance, Dimension>> {
+    return createSingleCards(collection, params, create, seed);
   }
+
+  /** A loose collection can be empty. An invalid count returns no cards and names the input. */
+  export type Deck<T> = IAutoMovieResult<readonly T[], IAutoMovieArchetypeError>;
 
   /** The props. */
   export type Kind =
@@ -269,6 +268,8 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
 
   /** Every measurement of the tabletop props. */
   export type Dimension =
+    | "cards"
+    | "matches"
     | CardDeckDimension
     | MatchboxDimension
     | ChessClockDimension;
@@ -361,7 +362,11 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
-    /** How many cards lie in the deck. */
+    /**
+     * Number of separate cards, including zero for an empty collection.
+     *
+     * @type uint32
+     */
     cards: number;
 
     /** What each card's scene ID begins with, defaulting to `card`. */
@@ -639,9 +644,13 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
    * comes first. A scene stacks them: each `rest` on the `top` below it, or each `pivot` on the
    * `pivotTop` below it for a fan.
    *
+   * @param collection The public compiler operation that admits and enumerates independent parts.
    * @param params How many cards, the ids' beginning and what differs from {@link REFERENCE}.
    */
-  export function deckOfCards(params: IDeckOfCardsPartParams): readonly IAutoMoviePartModel[] {
-    return declareDeckOfCards(params, REFERENCE.singleCard);
+  export function deckOfCards(
+    collection: IAutoMovieCompilerCollection,
+    params: IDeckOfCardsPartParams,
+  ): Deck<IAutoMoviePartModel> {
+    return declareDeckOfCards(collection, params, part);
   }
 }

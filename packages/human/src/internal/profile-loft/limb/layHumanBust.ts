@@ -11,7 +11,10 @@ import type { HumanGirthMiss } from "./HumanGirthMiss";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { carryHumanForm } from "./carryHumanForm";
+import { coupleHumanTrunkTapes } from "./coupleHumanTrunkTapes";
 import { findHumanNeckSide } from "./findHumanNeckSide";
+import type { layHumanNeckBase } from "./layHumanNeckBase";
+import { measureHumanTapeChange } from "./measureHumanTapeChange";
 import { placeHumanHeight } from "./placeHumanHeight";
 import { tapeHumanPoints } from "./tapeHumanPoints";
 
@@ -36,6 +39,11 @@ export function layHumanBust(
   body: Pick<IAutoMovieHumanBodyMeasures, "sex" | "sideNeckPointHeight">
     & Partial<Pick<IAutoMovieHumanBodyMeasures, "sideNeckToBustPoint" | "bustPointWidth">>,
   before: readonly Pick<IBust, "place" | "drawn">[] = [], missing?: HumanGirthMiss["missing"],
+  coupling?: {
+    readonly block: layHumanNeckBase.IBlock;
+    readonly previous: coupleHumanTrunkTapes.IReading | undefined;
+    readonly radius: number;
+  },
 ): IBust | undefined {
   const asked = body.sideNeckToBustPoint;
   if (asked === undefined) return undefined;
@@ -112,6 +120,7 @@ export function layHumanBust(
   const off = ([x, , z]: AutoMovieVector3Tuple): number =>
     ((x - neck[0]) * ahead - (z - neck[2]) * across) / planeSpan;
   const skin: AutoMovieVector3Tuple[] = [apex];
+  const contacts: [number, number][] | undefined = coupling ? [] : undefined;
   let prevTurn: number = turn;
   let prevStep: number = 0;
   for (let i: number = 1; i <= SECTIONS; ++i) {
@@ -139,7 +148,10 @@ export function layHumanBust(
     prevStep = met - prevTurn;
     prevTurn = met;
     const point: AutoMovieVector3Tuple = Object.is(met, lastTurn) ? lastPoint : at(place, met);
-    if (point[1] < neck[1] && point[1] > apex[1]) skin.push(point);
+    if (point[1] < neck[1] && point[1] > apex[1]) {
+      skin.push(point);
+      contacts?.push([place, met]);
+    }
   }
   const length = (point: (i: number) => AutoMovieVector3Tuple): number => {
     const [side, deep, fore] = point(0);
@@ -158,11 +170,12 @@ export function layHumanBust(
   if (Math.abs(drawn - asked) <= TAPE)
     return { place: from, drawn, turn, side, next: null };
   // What lies below the waist stays, and the notch lies on the person already.
-  const move = (bust: number | null): IBust => ({
+  const move = (bust: number | null, proposal?: readonly [number, number]): IBust => ({
     place: from,
     drawn,
     turn,
     side,
+    ...(proposal && { proposal }),
     next: bust === null || Math.abs(bust - from) < STILL
       ? null
       : carryHumanForm(form, [0, waist, from, notch], [0, waist, bust, notch]),
@@ -177,6 +190,17 @@ export function layHumanBust(
     if (one.drawn > asked && (!long || one.place > long.place)) long = one;
     if (one.drawn < asked && (!short || one.place < short.place)) short = one;
   }
+  const rate = contacts && pathEndpointRates(skin, contacts, neck, at);
+  if (coupling?.previous && rate) {
+    const margin = long && short && long.place < short.place ? 0.1 * (short.place - long.place) : 0;
+    const low = Math.max(lowest, long ? long.place + margin : lowest);
+    const high = Math.min(highest, short ? short.place - margin : highest);
+    const fit = coupleHumanTrunkTapes(
+      { block: coupling.block, place: from, path: drawn - asked },
+      coupling.previous, rate, [low, high], coupling.radius,
+    );
+    if (fit && Math.abs(fit.level - from) >= STILL) return move(fit.level, fit.neck);
+  }
   if (long && short && long.place < short.place) {
     // An end that stays while the other one creeps would stop the search, so each step leaves a tenth of the way on both sides.
     const share: number = Math.max(0.1, Math.min(0.9, (long.drawn - asked) / (long.drawn - short.drawn)));
@@ -187,14 +211,23 @@ export function layHumanBust(
     return move(Math.max(lowest, Math.min(highest, from + (asked - drawn) * (from - earlier.place) / (drawn - earlier.drawn))));
   // Only the first prediction slides the chest up and down the back.
   const back = Array.from({ length: SECTIONS + 1 }, (_, i) => at(waist + (reach.tip! - waist) * i / SECTIONS, -90));
-  const backAt = (height: number): number => {
+  const backAt = (height: number, changes?: number[]): number => {
     const next = back.findIndex(([, y]) => y > height);
-    if (next < 1) return back.at(next)![2];
+    if (next < 1) {
+      changes?.push(0);
+      return back.at(next)![2];
+    }
     const [[, y, z], [, up, on]] = [back[next - 1]!, back[next]!];
+    changes?.push((on - z) / (up - y));
     return z + (on - z) * (height - y) / (up - y);
   };
   const top = at(low, 90)[1];
-  const original = skin.map(([, y]) => y < top ? backAt(y) : 0);
+  const slopes: number[] = [];
+  const original = skin.map(([, y]) => {
+    if (y < top) return backAt(y, slopes);
+    slopes.push(0);
+    return 0;
+  });
   const tape = (rise: number): number => rise === 0 ? drawn : length((i) => {
     const [x, y, z] = skin[i]!;
     if (y >= top) return V.sub(skin[i]!, neck);
@@ -204,6 +237,31 @@ export function layHumanBust(
   const height: number = frame(from).origin[1];
   const riseTo = (place: number): number => frame(place).origin[1] - height;
   const [least, most]: [number, number] = [riseTo(lowest), riseTo(highest)];
+  if (coupling && !before.length && rate && top > apex[1]) {
+    // Differentiate the same piecewise linear back and the chord
+    // removed from the perimeter. Both the projected line of the
+    // tape and its lower endpoint move with the apex.
+    const fore = slopes[0]!;
+    const horizontal = ahead * fore / planeSpan;
+    const moving: [number, number, number, number][] = [[0, 0, 0, 0], [planeSpan, down, horizontal, 1]];
+    for (let i = 1; i < skin.length; ++i) {
+      const [x, y, z] = V.sub(skin[i]!, neck);
+      const along = (x * across + z * ahead) / planeSpan;
+      if (along * down >= planeSpan * y) continue;
+      const dy = Math.max(0, (top - skin[i]![1]) / (top - apex[1]));
+      const dx = (z * fore + ahead * dy * slopes[i]! - along * horizontal) / planeSpan;
+      moving.push([along, y, dx, dy]);
+    }
+    const slide = measureHumanTapeChange(moving).slope -
+      (planeSpan * horizontal + down) / Math.sqrt(planeSpan * planeSpan + down * down);
+    const fit = coupleHumanTrunkTapes(
+      { block: coupling.block, place: 0, path: drawn - asked }, { slide }, rate, [least, most], coupling.radius,
+    );
+    if (fit && Math.abs(tape(fit.level) - asked) <= TAPE / 10) {
+      const place = placeHumanHeight(way, height + fit.level);
+      if (place !== null) return move(place, fit.neck);
+    }
+  }
   let upper: number | undefined;
   const rise: number = AutoMovieGeometryIllinois.root((one) => {
     const value = tape(one);
@@ -212,6 +270,42 @@ export function layHumanBust(
   }, least, most, TAPE / 10, ROUNDS) ?? (asked < (upper ?? tape(most)) ? most : least);
   return move(placeHumanHeight(way, height + rise));
 }
+/**
+ * Move the side neck point outwards and forwards at fixed height,
+ * with the measured apex held. Differentiate the vertical plane at
+ * each skin crossing. Only the local section tangent requires a pair
+ * of nearby samples. Grazing contacts retain the bracketed search.
+ */
+function pathEndpointRates(
+  skin: readonly AutoMovieVector3Tuple[], contacts: readonly [number, number][],
+  neck: AutoMovieVector3Tuple, at: IHumanLimbTube["at"],
+): readonly [number, number] | undefined {
+  const [side, deep, fore] = V.sub(skin[0]!, neck);
+  const out = Math.sqrt(side * side + fore * fore);
+  const lateral = -side / out, forward = -fore / out;
+  const points: [number, number, number, number, number, number][] = [
+    [0, 0, 0, 0, 0, 0], [out, deep, lateral, 0, forward, 0],
+  ];
+  for (let i = 1; i < skin.length; ++i) {
+    const [x, y, z] = V.sub(skin[i]!, neck);
+    const along = (x * side + z * fore) / out;
+    if (along * deep >= out * y) continue;
+    const [place, turn] = contacts[i - 1]!;
+    const [dx, dy, dz] = V.sub(at(place, turn + 0.01), at(place, turn - 0.01));
+    const normal = dx * fore - dz * side;
+    if (!(Math.abs(normal) > 1e-10 * out)) return undefined;
+    const u = (fore - z) / normal, v = (x - side) / normal;
+    const tangent = dx * side + dz * fore;
+    points.push([along, y,
+      (tangent * u - side - x - along * lateral) / out, dy * u,
+      (tangent * v - fore - z - along * forward) / out, dy * v,
+    ]);
+  }
+  const { slope, second } = measureHumanTapeChange(points);
+  const chord = out / Math.sqrt(out * out + deep * deep);
+  return [slope - chord * lateral, second - chord * forward];
+}
+
 /** Sections from the bust point up over the side neck point on which the tape finds the skin. The collar bone is hardly broader than two steps. */
 const SECTIONS: number = 48;
 /** Derived from 0.1 mm skin accuracy: a tenth of it bounds each point on the upright tape plane. */
@@ -227,6 +321,8 @@ const STILL: number = 1e-5;
 
 /** The bust of a laid trunk. */
 interface IBust {
+  /** Initial neck radius and half breadth for the same proposed chest level. */
+  readonly proposal?: readonly [number, number];
   /** The two ends of the upright tape in the drawing's coordinates. */
   readonly turn: number;
   readonly side: { readonly place: number; readonly turn: number };

@@ -9,6 +9,7 @@ import type {
 export function asPartUse(
   input: IAutoMoviePart | IAutoMovieCompilerReference<"part-model"> | IAutoMoviePartUse,
 ): IAutoMoviePartUse {
-  if ("part" in input) return input;
+  // A missing source still belongs to this use for compiler diagnostics.
+  if (input && "part" in input) return input;
   return { part: input };
 }

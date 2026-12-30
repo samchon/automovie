@@ -31,7 +31,7 @@ type Value = IDetailForm.Length<Dimension>;
 const GRIP: IDetailForm.Dress = bodies(
   slab("y", [[-0.5, 0.14, 0.2], [-0.3, 0.04, 0.2], [0.3, 0.04, 0.2], [0.5, 0.14, 0.2]]),
   ...[-0.24, -0.08, 0.08, 0.24].map((y) =>
-    block([[[-0.5, 0.3], [0.5, -0.3]], [y - 0.04, y + 0.04], [-0.5, 0.5]], "x")),
+    block([[[-0.5, 0.3], [0.5, -0.3]], [difference<never>(y, 0.04), sum<never>(y, 0.04)], [-0.5, 0.5]], "x")),
 );
 
 const least = (left: Value, right: Value): Value => ({

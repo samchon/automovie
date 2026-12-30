@@ -19,7 +19,7 @@ import type { IAutoMovieFrameWorld } from "./IAutoMovieFrameWorld";
  * instant, and `IAutoMovieFrameDelayed` alone reads some seconds before. Axes are right-handed. On a site `+Y` is the outward normal of its
  * surface, and in the world `+Y` points up.
  */
-export type IAutoMovieFrameReference =
+export type IAutoMovieFrameReference = (
   | IAutoMovieFrameWorld
   | IAutoMovieFrameBody
   | IAutoMovieFrameMass
@@ -31,4 +31,18 @@ export type IAutoMovieFrameReference =
   | IAutoMovieFrameProjected
   | IAutoMovieFrameHeld
   | IAutoMovieFrameDelayed
-  | IAutoMovieFrameBase;
+  | IAutoMovieFrameBase
+) & IAutoMovieFrameReference.ISharing;
+
+export namespace IAutoMovieFrameReference {
+  /** An optional name for the numeric inputs of a moving frame. */
+  export interface ISharing {
+    /**
+     * Read the same frame declaration's numbers and scatter once per group
+     * occurrence, named as in IAutoMovieNumberShared. Each use still reads
+     * the moving frame at its own moment under its own symmetries.
+     * Absent, each statement supplies its own draws.
+     */
+    readonly shared?: string;
+  }
+}

@@ -2,11 +2,14 @@ import type { IAutoMovieStagingBody, IAutoMovieStagingNumber, IAutoMovieVector3 
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { after } from "../../internal/statement/after";
+import { at } from "../../internal/statement/at";
 import { onPart } from "../../internal/statement/onPart";
 import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
+import { assertJoined } from "../../internal/test/staging/assertJoined";
 import { assertNear } from "../../internal/test/staging/assertNear";
-import { checkManner } from "../../internal/test/staging/checkManner";
+import { checkVaried } from "../../internal/test/staging/checkVaried";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { drawActs } from "../../internal/test/staging/drawActs";
 import { placeBox } from "../../internal/test/staging/placeBox";
@@ -18,101 +21,123 @@ import { AutoMovieMotionForce } from "./AutoMovieMotionForce";
 
 useStageCompiler();
 
+const { actOf, placed, secondOf, span } = checkVaried;
 const world = { type: "world" } as const;
 const SECOND = 0.001001;
-const xOf = (who: checkManner.Who): number => (who === "named" ? 0 : 3);
+
+/** A second at which every fall onto a line is over: the longest one takes 0.4 s. */
+const TAUT = 0.7;
 
 /** A free body of 2 kg whose place follows from Newton's second law. */
-const box = (id: checkManner.Who): IAutoMovieStagingBody => placeBox({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, at: { x: xOf(id), y: 5, z: 0 } });
-const placeOf = (played: Required<IPlayedActs>, who: checkManner.Who, second: number): IAutoMovieVector3 => played.frame(who, null, second).position;
+const box = (id: checkVaried.Who): IAutoMovieStagingBody => placeBox({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, at: placed(id, { x: 0, y: 5, z: 0 }) });
+const placeOf = (played: Required<IPlayedActs>, who: checkVaried.Who, second: number): IAutoMovieVector3 => played.frame(who, null, second).position;
 
 /** Metres per second along +Z from 1.5 s to 2 s, where nothing acts any more. */
-const speedOf = (played: Required<IPlayedActs>, who: checkManner.Who): number => (placeOf(played, who, 2).z - placeOf(played, who, 1.5).z) / 0.5;
+const speedOf = (played: Required<IPlayedActs>, who: checkVaried.Who): number => (placeOf(played, who, 2).z - placeOf(played, who, 1.5).z) / 0.5;
 
-/** An even push of 2 m/s^2 at a size of 1 has given its size times twice its seconds as the speed. */
-function goesAsPushed(played: Required<IPlayedActs>, who: checkManner.Who, act: string): void {
-  const end = played.second(`${who} ${act}/end`);
+/** An even push of 2 m/s^2 at a size of 1 gives its size times twice its seconds as the speed, and no step of speed at either end. */
+function goesAsPushed(played: Required<IPlayedActs>, who: checkVaried.Who): void {
+  const end = secondOf(played, who, "end");
   assertNear(placeOf(played, who, end).z, (speedOf(played, who) * end) / 2, `${who} has gone half as far as at its last speed`, 0.003);
+  for (const [second, speed] of [[0, 0], [end, speedOf(played, who)]] as const) for (const side of ["left", "right"] as const)
+    assertNear(velocityOf(played, who, second, side), speed, `speed of ${who} on the ${side} of ${second}`, 0.005);
 }
 
-const SPAN = { size: { mean: 0.6, spread: 0.2, error: 0.01 }, lasts: { mean: 1, spread: 0.3, error: SECOND } };
+/** Metres per second along +Z on one side of a moment. */
+function velocityOf(played: Required<IPlayedActs>, who: checkVaried.Who, second: number, side: "left" | "right"): number {
+  const body = played.reader.read({ second, side, rates: true }).bodies[played.motion.bodies.findIndex(({ id }) => id === who)];
+  assert.ok(body?.type === "present" && body.velocities);
+  return body.velocities[2]!;
+}
+
+const LASTS: checkVaried.INumber = { ...span(1, "begin", "end"), spread: 0.3 };
+const SPAN = {
+  lasts: LASTS,
+  size: { mean: 0.6, spread: 0.2, error: 0.01, read: (played, who) => speedOf(played, who) / 2 / secondOf(played, who, "end") } satisfies checkVaried.INumber,
+};
 
 describe("AutoMovieMotionForce under a manner", (): void => {
-  test("a manner draws the size and the length of the push that it names", (): void => {
-    checkManner({
-      seconds: 2, gravity: 0, body: box, drawn: SPAN,
-      act: (who, { size, lasts }) => [AutoMovieMotionForce.push({ id: `${who} pushes`, from: STAGE_START, at: onPart(who, "middle"), in: world, force: { x: 0, y: 0, z: 4 }, size, lasts })],
-      read: (played, who) => {
-        const lasts = played.second(`${who} pushes/end`);
-        return { size: speedOf(played, who) / 2 / lasts, lasts };
-      },
-      holds: (played, who) => goesAsPushed(played, who, "pushes"),
+  test("a manner varies the size and the length of the push that it names", (): void => {
+    checkVaried({
+      seconds: 2, gravity: 0, body: box, numbers: SPAN,
+      act: (who, { size, lasts }) => [AutoMovieMotionForce.push({ id: actOf(who), from: STAGE_START, at: onPart(who, "middle"), in: world, force: { x: 0, y: 0, z: 4 }, size, lasts })],
+      holds: goesAsPushed,
     });
   });
 
-  test("a manner draws the moment of the jolt that it names, and its momentum is the same", (): void => {
-    checkManner({
-      seconds: 2, gravity: 0, body: box, drawn: { waits: { mean: 0.6, spread: 0.3, error: SECOND } },
-      act: (who, { waits }) => [{
+  test("a manner varies the moment and the momentum of the jolt that it names", (): void => {
+    checkVaried({
+      seconds: 2, gravity: 0, body: box,
+      numbers: {
+        waits: { mean: 0.6, spread: 0.3, error: SECOND, read: (played, who) => secondOf(played, who, "jolt/begin") },
+        impulse: { mean: 3, spread: 1, error: 0.01, read: (played, who) => 2 * speedOf(played, who) },
+      },
+      act: (who, { waits, impulse }) => [{
         type: "group",
-        id: `${who} hits`,
+        id: actOf(who),
         statements: [
-          { type: "instant", id: "comes", bounds: [{ after: STAGE_START, least: waits, most: waits }] },
-          AutoMovieMotionForce.jolt({ id: "jolt", from: { type: "instant", id: "comes" }, at: onPart(who, "middle"), in: world, impulse: { x: 0, y: 0, z: 3 } }),
+          after("comes", STAGE_START, waits),
+          AutoMovieMotionForce.jolt({ id: "jolt", from: at("comes"), at: onPart(who, "middle"), in: world, impulse: { x: 0, y: 0, z: impulse } }),
         ],
       }],
-      read: (played, who) => ({ waits: played.second(`${who} hits/jolt/begin`) }),
       holds: (played, who) => {
-        const begin = played.second(`${who} hits/jolt/begin`);
-        assertNear(played.second(`${who} hits/jolt/end`), begin, `${who} is hit at one moment`);
+        const begin = secondOf(played, who, "jolt/begin");
+        assertNear(secondOf(played, who, "jolt/end"), begin, `${who} is hit at one moment`);
         assertNear(placeOf(played, who, begin).z, 0, `${who} waits`);
-        assertNear(speedOf(played, who), 1.5, `speed of ${who}`, 0.005);
+        // The momentum arrives at once: none before the moment and all of it behind.
+        assertNear(velocityOf(played, who, begin, "left"), 0, `${who} rests before`, 0.001);
+        assertNear(velocityOf(played, who, begin, "right"), speedOf(played, who), `${who} has its speed behind`, 0.005);
       },
     });
   });
 
-  test("a manner draws the length of the line that it names and how long it holds", (): void => {
-    const hook = (who: checkManner.Who): IAutoMovieVector3 => ({ x: xOf(who), y: 5.5, z: 0 });
-    checkManner({
-      seconds: 2.4, body: box, drawn: { length: { mean: 1, spread: 0.2, error: 0.002 }, lasts: { mean: 1.8, spread: 0.2, error: SECOND } },
-      act: (who, { length, lasts }) => [AutoMovieMotionForce.pull({ id: `${who} hangs`, from: STAGE_START, a: worldAt(hook(who)), b: onPart(who, "middle"), length, stretch: null, lasts })],
-      read: (played, who) => ({ length: distanceOf(placeOf(played, who, 1.5), hook(who)), lasts: played.second(`${who} hangs/end`) }),
+  test("a manner varies the length of the line that it names and how long it holds", (): void => {
+    const hook = (who: checkVaried.Who): IAutoMovieVector3 => placed(who, { x: 0, y: 5.5, z: 0 });
+    checkVaried({
+      seconds: 2.4, body: box,
+      numbers: {
+        length: { mean: 1, spread: 0.2, error: 0.002, read: (played, who) => distanceOf(placeOf(played, who, TAUT), hook(who)) },
+        lasts: { ...span(1.8, "begin", "end"), spread: 0.2 },
+      },
+      act: (who, { length, lasts }) => [AutoMovieMotionForce.pull({ id: actOf(who), from: STAGE_START, a: worldAt(hook(who)), b: onPart(who, "middle"), length, stretch: null, lasts })],
       holds: (played, who) => {
-        const [end, length] = [played.second(`${who} hangs/end`), distanceOf(placeOf(played, who, 1.5), hook(who))];
-        for (const share of [0.1, 0.5, 0.8, 1]) assert.ok(distanceOf(placeOf(played, who, share * end), hook(who)) <= length + 0.002, `${who} is within its line at ${share} of its time`);
+        const [end, length] = [secondOf(played, who, "end"), distanceOf(placeOf(played, who, TAUT), hook(who))];
+        assert.ok(distanceOf(placeOf(played, who, 0.1), hook(who)) < length, `${who} falls before the line is taut`);
+        for (const share of [0.25, 0.5, 0.75, 1])
+          assertNear(distanceOf(placeOf(played, who, TAUT + share * (end - TAUT)), hook(who)), length, `${who} hangs at the length at ${share} of its hanging`, 0.005 * length);
         assert.ok(distanceOf(placeOf(played, who, 2.4), hook(who)) > length + 0.05, `${who} falls when it is let go`);
+        assertJoined(played, who, [null], [`${actOf(who)}/end`]);
       },
     });
   });
 
-  test("a manner draws the size of the wind that it names and how long it blows", (): void => {
+  test("a manner varies the size of the wind that it names and how long it blows", (): void => {
     // So heavy that it stays far slower than the wind, whose push grows with the square of its speed.
-    const heavy = (id: checkManner.Who): IAutoMovieStagingBody => placeBox({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 200, at: { x: xOf(id), y: 5, z: 0 } });
-    const blows = (who: checkManner.Who, size: IAutoMovieStagingNumber, lasts: AutoMovieMotionWhen) => AutoMovieMotionForce.immerse({
-      id: `${who} drifts`, from: STAGE_START, lasts,
+    const heavy = (id: checkVaried.Who): IAutoMovieStagingBody => placeBox({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 200, at: placed(id, { x: 0, y: 5, z: 0 }) });
+    const blows = (who: checkVaried.Who, size: IAutoMovieStagingNumber, lasts: AutoMovieMotionWhen) => AutoMovieMotionForce.immerse({
+      id: actOf(who), from: STAGE_START, lasts,
       fluid: { on: { bodies: [who] }, surface: worldAt({ x: 0, y: 0, z: 0 }), bounded: false, density: 1.2, viscosity: 0.00002, flow: { x: 0, y: 0, z: 10 }, size },
     });
     const whole: number = speedOf(playActs({ seconds: 2, gravity: 0, bodies: [heavy("named")], statements: [blows("named", 1, 1)] }), "named");
-    checkManner({
-      seconds: 2, gravity: 0, body: heavy, drawn: { size: { mean: 1, spread: 0.4, error: 0.01 }, lasts: { mean: 1, spread: 0.3, error: SECOND } },
-      act: (who, { size, lasts }) => [blows(who, size, lasts)],
-      read: (played, who) => {
-        const lasts = played.second(`${who} drifts/end`);
-        return { size: Math.sqrt(speedOf(played, who) / lasts / whole), lasts };
+    checkVaried({
+      seconds: 2, gravity: 0, body: heavy,
+      numbers: {
+        lasts: LASTS,
+        size: { mean: 1, spread: 0.4, error: 0.01, read: (played, who) => Math.sqrt(speedOf(played, who) / secondOf(played, who, "end") / whole) },
       },
-      holds: (played, who) => assert.ok(speedOf(played, who) > 0, `${who} goes with the wind`),
+      act: (who, { size, lasts }) => [blows(who, size, lasts)],
+      holds: (played, who) => {
+        assert.ok(speedOf(played, who) > 0, `${who} goes with the wind`);
+        assertJoined(played, who, [null], [`${actOf(who)}/end`]);
+      },
     });
   });
 
-  test("a manner draws the size and the length of the field that it names", (): void => {
-    checkManner({
-      seconds: 2, gravity: 0, body: box, drawn: SPAN,
-      act: (who, { size, lasts }) => [AutoMovieMotionForce.draw({ id: `${who} is drawn`, from: STAGE_START, lasts, field: { on: { bodies: [who] }, in: world, even: { x: 0, y: 0, z: 2 }, size } })],
-      read: (played, who) => {
-        const lasts = played.second(`${who} is drawn/end`);
-        return { size: speedOf(played, who) / 2 / lasts, lasts };
-      },
-      holds: (played, who) => goesAsPushed(played, who, "is drawn"),
+  test("a manner varies the size and the length of the field that it names", (): void => {
+    checkVaried({
+      seconds: 2, gravity: 0, body: box, numbers: SPAN,
+      act: (who, { size, lasts }) => [AutoMovieMotionForce.draw({ id: actOf(who), from: STAGE_START, lasts, field: { on: { bodies: [who] }, in: world, even: { x: 0, y: 0, z: 2 }, size } })],
+      holds: goesAsPushed,
     });
   });
 });

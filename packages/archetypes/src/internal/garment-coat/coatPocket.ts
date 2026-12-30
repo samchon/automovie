@@ -8,12 +8,12 @@ import { pocketPart } from "../garment-pattern/pocketPart";
 
 /** The level mouth in one front and the straight bag below it, drawn in the chart of that front. */
 export function coatPocket(
-  { level, centre, width, depth, gap = CHARLIE_POCKETS.gap, plies = CHARLIE_POCKETS.plies }: Coat.IPocket,
+  { level, centre, depth, gap = CHARLIE_POCKETS.gap, plies = CHARLIE_POCKETS.plies }: Coat.IPocket,
   allowance: number,
   side: "left" | "right",
 ): { readonly mouth: ReturnType<typeof pocketMouth>; readonly part: IGarmentPart } {
-  const inner: number = centre - width / 2;
-  const outer: number = centre + width / 2;
+  const inner = { at: centre, plus: { "pocket.width": -0.5 } };
+  const outer = { at: centre, plus: { "pocket.width": 0.5 } };
   const pocket: IGarmentPocket = {
     id: side === "left" ? "leftPocket" : "rightPocket",
     mouth: [
@@ -21,8 +21,8 @@ export function coatPocket(
       { x: inner, y: level },
     ],
     corners: [
-      { x: inner, y: level - depth },
-      { x: outer, y: level - depth },
+      { x: inner, y: { at: level, plus: { "pocket.depth": -1 } } },
+      { x: outer, y: { at: level, plus: { "pocket.depth": -1 } } },
     ],
     depth,
     allowance,
@@ -39,7 +39,7 @@ export function coatPocket(
         mirror: side === "right",
         placement: {
           translation: {
-            x: (side === "left" ? 1 : -1) * GARMENT_STAND.middle,
+            x: side === "left" ? GARMENT_STAND.middle : -GARMENT_STAND.middle,
             y: { at: 0, plus: { hemLevel: 1 } },
             z: GARMENT_STAND.bodice.front,
           },

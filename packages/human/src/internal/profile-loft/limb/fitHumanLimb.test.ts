@@ -3,12 +3,15 @@ import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
 import { HUMAN_SQUARE_LIMITS } from "./HUMAN_SQUARE_LIMITS";
+import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
 import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbMeasures } from "./IHumanLimbMeasures";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 import { bareHumanRibs } from "./bareHumanRibs";
 import { fitHumanLimb } from "./fitHumanLimb";
+import { prepareHumanTape } from "./prepareHumanTape";
+import * as Sizes from "./settleHumanSizes";
 import { shapeHumanLimb } from "./shapeHumanLimb";
 import { spanHumanRays } from "./spanHumanRays";
 import { spanHumanSkin } from "./spanHumanSkin";
@@ -37,12 +40,50 @@ const near = (actual: number, expected: number, tolerance: number): void =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not ${expected}`);
 const at = (skin: IHumanLimbSkin, place: number) => (direction: number): number => skin.radius(place, direction);
 
+test("the marked chest supplies all five active columns to the bounded fit", () => {
+  const solve = Sizes.settleHumanSizes;
+  let checked = false;
+  const watch = vi.spyOn(Sizes, "settleHumanSizes").mockImplementation((read, from, bounds, rounds, tolerance, differentiate) => {
+    if (!checked && from.length === 5 && differentiate) {
+      const sizes = [29.56, 96.35, 96.35, 6, 8];
+      const residual = read(sizes);
+      const columns = differentiate(sizes);
+      assert.ok(columns);
+      assert.equal(columns.length, 5);
+      assert.equal(residual.length, 10);
+      const h = 0.01;
+      for (let j = 0; j < sizes.length; ++j) {
+        const trial = (step: number) => read(sizes.map((v, i) => i === j ? v + step : v));
+        const a = trial(-h), b = trial(h);
+        for (let k = 0; k < residual.length; ++k) {
+          // A 0.01 mm probe may change the selected apex by its
+          // 2e-6 mm solve tolerance. Scale that error by the actual
+          // residual units of the tape, slope and callipers.
+          const unit = [0.002, 0.1, 0.1, 0.005, 0.1, 20, 10, 2, 1, 1][k]!;
+          const actual = columns[j]![k]! * (2 * h);
+          const error = Math.abs(actual - (b[k]! - a[k]!)) * unit;
+          assert.ok(error < 0.0001, `column ${j}, residual ${k}, error ${error}`);
+        }
+      }
+      checked = true;
+    }
+    return solve(read, from, bounds, rounds, tolerance, differentiate);
+  });
+  try {
+    fit({ chest: [255, 220], breast: { width: 130, girth: 850 } }, { ...FORM, hip: HUMAN_TRUNK_FORM.hip });
+    assert.ok(checked);
+  } finally {
+    watch.mockRestore();
+  }
+});
+
 test("a settled direct chest skips only its unchanged weighted descent", () => {
   const form = { ...FORM, hip: HUMAN_TRUNK_FORM.hip, swellings: {} };
   const measures: IHumanLimbMeasures = {
     girths: [900, 672, 797], swellings: {}, chest: [280, 239], breast: { width: 185, girth: 907 },
   };
   const cold = fitHumanLimb(form, measures);
+  assert.equal(cold.rest!.height, cold.mound!.height);
   const previous = fitHumanLimb(form, measures, undefined, cold.rest).rest!;
   // Resume once with just the original fit parameters, forcing all slope probes.
   const { rounds, trials, missed, radii, stations, height, held, relief } = previous;
@@ -148,6 +189,23 @@ test("a station without a tape keeps its stated axes through a change and undo",
   }
 });
 
+test("differentiating a moving chest follows the quartic jaw and the first-quadrant crest", () => {
+  const row = Float64Array.from(HUMAN_TAPE_DIRECTIONS, ({ cos, sin }) => 125 + 10 * cos * sin - 4 * sin);
+  const change = Float64Array.from(HUMAN_TAPE_DIRECTIONS, ({ cos, sin }) => 1 + 0.6 * cos - 0.3 * sin);
+  const gains = { columns: [change], width: [0], depth: [0], crest: [0] };
+  const tape = prepareHumanTape();
+  const read = (step: number) => {
+    const radii = row.map((value, i) => value + step * change[i]!);
+    tapeHumanSkin(radii, undefined, tape);
+    return spanHumanRays(radii, tape, step === 0 ? gains : undefined);
+  };
+  read(0);
+  const h = 1e-4;
+  const low = read(-h), high = read(h);
+  for (const [j, rate] of [gains.width, gains.depth, gains.crest].entries())
+    near(rate[0]!, (high[j]! - low[j]!) / (2 * h), 1e-6);
+});
+
 test("both chest callipers share a sweep and keep the first ray on ties", () => {
   const work = [16, 32].map((n) => {
     let reads = 0;
@@ -167,6 +225,10 @@ test("both chest callipers share a sweep and keep the first ray on ties", () => 
       const expected = [extremes(radii, 0), extremes(radii, 90)];
       assert.deepEqual(spanHumanRays(source, "both"), expected);
       assert.equal(spanHumanRays(radii, 0), expected[0]);
+      const tape = prepareHumanTape();
+      tapeHumanSkin(radii, undefined, tape);
+      const crest = Math.max(...radii.slice(0, 91).map((r, d) => r * HUMAN_TAPE_DIRECTIONS[d]!.sin));
+      assert.deepEqual(spanHumanRays(source, tape), [...expected, crest]);
     }
     return reads;
   });

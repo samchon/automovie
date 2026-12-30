@@ -37,21 +37,26 @@ export function placeGarment(
       readonly placement: ReturnType<typeof prepareGarmentPlacement>;
     }
   > = new Map();
-  for (const [id, placement] of Object.entries(placements)) {
-    const { around, within } = placement;
-    const ring: IGarmentRing | undefined = within && around !== undefined
-      ? rings?.get(around)
-      : undefined;
-    prepared.set(id, {
-      frame: ring ? frameGarmentPart(ring) : own,
-      placement: prepareGarmentPlacement(placement),
-    });
-  }
+  const frames = new Map<IGarmentRing, IGarmentRing.IFrame>();
   const positions: Float64Array = new Float64Array(3 * topology.flat.length);
   for (let i: number = 0; i < topology.flat.length; ++i) {
     const { x, y } = topology.flat[i]!;
     const id: string = topology.panels[i]!;
-    const { frame: { origin, side, along, front }, placement: p } = prepared.get(id)!;
+    let entry = prepared.get(id);
+    if (!entry) {
+      const placement = placements[id]!;
+      const { around, within } = placement;
+      const ring = within && around !== undefined ? rings?.get(around) : undefined;
+      let frame = own;
+      if (ring) {
+        const retained = frames.get(ring);
+        frame = retained ?? frameGarmentPart(ring);
+        if (!retained) frames.set(ring, frame);
+      }
+      entry = { frame, placement: prepareGarmentPlacement(placement) };
+      prepared.set(id, entry);
+    }
+    const { frame: { origin, side, along, front }, placement: p } = entry;
     const dx: number = x - p.pivotX;
     const dy: number = y - p.pivotY;
     const across: number = dx * p.cy;

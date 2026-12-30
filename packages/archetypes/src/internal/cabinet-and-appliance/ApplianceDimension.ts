@@ -5,6 +5,9 @@ import type { AutoMovieArchetypeWashingMachine } from "../../models/architecture
 
 /** The dimensions across the four appliance families. */
 export type ApplianceDimension =
+  | "drumShell"
+  | "drumHalfAngle"
+  | "drumCorner"
   | AutoMovieArchetypeRefrigerator.Dimension
   | AutoMovieArchetypeRange.Dimension
   | AutoMovieArchetypeMicrowave.Dimension

@@ -1,6 +1,7 @@
 import type { IAutoMovieCompilerSharedStore } from "@automovie/interface";
 
 import type { IAnswer } from "./IAnswer";
+import type { ICharge } from "./ICharge";
 import type { SHARED_STORE } from "./SHARED_STORE";
 
 /** Internal contract of a caller-owned bounded shared invariant store. */
@@ -29,6 +30,7 @@ export interface ISharedStore extends IAutoMovieCompilerSharedStore {
       owners: ReadonlyMap<object, number>,
       installation?: string,
       loanTrace?: string | null,
+      charges?: ReadonlyMap<object, ICharge>,
     ): void;
   };
 }

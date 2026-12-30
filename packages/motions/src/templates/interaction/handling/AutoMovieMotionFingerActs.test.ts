@@ -1,4 +1,5 @@
 import type { IAutoMovieDirections, IAutoMovieRig, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { readHeldKnots } from "../../../internal/test/staging/readHeldKnots";
 
@@ -7,13 +8,17 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { answersOf } from "../../../internal/test/staging/answersOf";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { findStatement } from "../../../internal/test/staging/findStatement";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { rateAt } from "../../../internal/test/staging/rateAt";
 import { reacherTip } from "../../../internal/test/staging/reacherTip";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
@@ -64,6 +69,8 @@ describe("Fine work on small places and light things", (): void => {
     });
     if (bearing) assertRootBearing(played, "types/way/taps", "arm", 0);
     assertNear(played.second("types/typed"), 1.5, "typed");
+    for (const body of ["arm", "pad"])
+      assertActJoins(played, body, [body === "pad" ? "top" : "tip"], ["contact0", "leave0", "contact1", "leave1"].map((name) => `types/way/taps/way/thumb/${name}`));
     assertNear(played.second("types/end"), 2, "end");
     for (const second of [0.8, 1.2, 1.5]) assertNear(distanceOf(played.frame("pad", "middle", second).position, near), 0, `the pad stays at ${second}`);
     for (const second of [1.02, 1.08, 1.42, 1.48]) assertNear(distanceOf(played.frame("arm", "tip", second).position, played.frame("pad", "top", second).position), 0, `tap at ${second}`);
@@ -74,12 +81,14 @@ describe("Fine work on small places and light things", (): void => {
       seconds: 3, gravity: 0,
       bodies: [arm, { id: "book", rig: BOOK, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0.6, z: 0.6 }, rotation: LEVEL }, values: [{ of: "hinge", value: 0 }] } }],
       statements: [AutoMovieMotionFingerActs.turnPage({
-        id: "turns", from: STAGE_START, grip: { a: tip, b: onPart("book", "edge"), hold: OPEN }, hinge: { body: "book", of: "hinge" }, angle: 170,
+        id: "turns", from: STAGE_START, grip: { a: tip, b: onPart("book", "edge"), hold: OPEN }, hinge: { body: "book", of: "hinge" }, lies: 0, angle: 170,
         arrives: 0.8, turns: 0.9, pace: { type: "eased" }, stance: bearing ? { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }] } : UNSTATED, returns: { end: tip, target: worldAt({ x: 0, y: 0.9, z: 0.45 }), arrives: 0.6, stance: UNSTATED },
       })],
     });
     for (const [name, second] of [["held", 0.8], ["turned", 1.7], ["end", 2.3]] as const) assertNear(played.second(`turns/${name}`), second, name);
     if (bearing) assertRootBearing(played, "turns", "arm", 0);
+    for (const body of ["arm", "book"])
+      assertActJoins(played, body, [body === "arm" ? "tip" : "edge"], ["turns/held", "turns/turned", "turns/end"]);
     assertNear(played.value("book", "hinge", 0.8), 0, "it lies", 0.5);
     assertNear(played.value("book", "hinge", 1.7), 170, "it is turned", 0.5);
     for (const second of [0.8, 1.1, 1.4, 1.7]) assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, played.frame("book", "edge", second, "left").position), 0, `edge at ${second}`);
@@ -99,6 +108,11 @@ describe("Fine work on small places and light things", (): void => {
       seconds: 3, bodies, statements: [waits, AutoMovieMotionFingerActs.countMoney({ id: "counts", from: STAGE_START, pieces: [deals("arm", "one", 0.1), { ...deals("other", "two", -0.1), grip: null }] })],
     });
     if (bearing) assertRootBearing(counted, "counts/way/piece0", "arm", 0);
+    const transfer = "counts/way/piece0/end";
+    assert.equal(counted.second(transfer), counted.second("counts/way/piece1/begin"));
+    assertNear(counted.second(transfer), 1.2, "the next approach starts after the return");
+    for (const body of ["arm", "other", "one", "two"])
+      assertActJoins(counted, body, [null], ["counts/counted0", transfer, "counts/counted1", "counts/end"]);
     readHeldKnots(counted, "arm", "tip", ["counts/counted0", "counts/way/piece0/end", "close"]);
     readHeldKnots(counted, "one", null, ["counts/counted0", "counts/way/piece0/end", "close"]);
     for (const [name, second] of [["counted0", 0.8], ["counted1", 2], ["end", 2.4]] as const) assertNear(counted.second(`counts/${name}`), second, name);
@@ -135,55 +149,93 @@ describe("Fine work on small places and light things", (): void => {
     assertNear(played.second("slides/regrasped"), 0.8, "it has slid");
     assertNear(played.second("changes/regrasped"), 1.5, "the other one has it");
     assertNear(played.second("changes/end"), 1.7, "the first one has let go");
+    for (const body of ["arm", "one"])
+      assertActJoins(played, body, [body === "arm" ? "tip" : "top"], ["slides/regrasped", "changes/regrasped", "changes/end"]);
     for (const second of [0.8, 1.2, 1.7]) assertNear(distanceOf(played.frame("one", null, second, "left").position, { x: -0.05, y: 0.51, z: 0.6 }), 0, `place at ${second}`);
     for (const second of [1.5, 1.7, 2.4, 3]) assertNear(distanceOf(played.frame("arm", "tip", second).position, played.frame("one", "top", second).position), 0, `new grip at ${second}`);
   });
 
-  test("two ends tap their own places, and the act ends with the last tap when none of them goes back", (): void => {
-    const played = playActs({
-      seconds: 2, gravity: 0, bodies: [arm, other, table],
-      statements: [AutoMovieMotionFingerActs.text({
-        id: "types", from: STAGE_START, stance: UNSTATED,
-        voices: [
-          { id: "left", end: tip, hold: OPEN, force: null, clear: 0.02, sites: [{ on: onTable(0.1), when: 0.6, lasts: 0.1 }] },
-          { id: "right", end: onPart("other", "tip"), hold: OPEN, force: null, clear: 0.02, sites: [{ on: onTable(-0.1), when: 0.8, lasts: 0.1 }] },
-        ],
-        places: [], returns: [],
-      })],
+  test.each([null, 2])("two ends tap their own places with the force %s, and the act ends with the last tap when none of them goes back", (force): void => {
+    const types = AutoMovieMotionFingerActs.text({
+      id: "types", from: STAGE_START, stance: UNSTATED,
+      voices: [
+        { id: "left", end: tip, hold: OPEN, force, clear: 0.02, sites: [{ on: onTable(0.1), when: 0.6, lasts: 0.1 }] },
+        { id: "right", end: onPart("other", "tip"), hold: OPEN, force, clear: 0.02, sites: [{ on: onTable(-0.1), when: 0.8, lasts: 0.1 }] },
+      ],
+      places: [], returns: [],
     });
+    for (const voice of ["left", "right"])
+      assert.deepEqual(findStatement(types, `way/taps/way/${voice}/way/touch0`, "relation").load, force === null ? undefined : { type: "force", normal: force });
+    const played = playActs({ seconds: 2, gravity: 0, bodies: [arm, other, table], statements: [types] });
+    for (const [voice, body] of [["left", "arm"], ["right", "other"]] as const)
+      assertActJoins(played, body, ["tip"], ["contact0", "leave0"].map((name) => `types/way/taps/way/${voice}/${name}`));
     assertNear(played.second("types/typed"), 0.9, "typed");
     assertNear(played.second("types/end"), 0.9, "end");
     assertNear(distanceOf(played.frame("arm", "tip", 0.65).position, { x: 0.1, y: 0.5, z: 0.6 }), 0, "first end taps");
     assertNear(distanceOf(played.frame("other", "tip", 0.85).position, { x: -0.1, y: 0.5, z: 0.6 }), 0, "second end taps");
   });
 
-  test("a leaf is turned, and the act ends with it when the end does not go back", (): void => {
+  test.each([
+    { pace: { type: "even", ramp: 0.1 } }, { pace: { type: "eased", peak: 1 / 3 } },
+  ] as const)("a leaf is turned at the pace $pace, and the act ends with it when the end does not go back", ({ pace }): void => {
     const played = playActs({
       seconds: 2.2, gravity: 0,
-      bodies: [arm, { id: "book", rig: BOOK, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0.6, z: 0.6 }, rotation: LEVEL }, values: [{ of: "hinge", value: 0 }] } }],
+      bodies: [arm, { id: "book", rig: BOOK, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0.6, z: 0.6 }, rotation: LEVEL }, values: [{ of: "hinge", value: 15 }] } }],
       statements: [AutoMovieMotionFingerActs.turnPage({
-        id: "turns", from: STAGE_START, grip: { a: tip, b: onPart("book", "edge"), hold: OPEN }, hinge: { body: "book", of: "hinge" }, angle: 120,
-        arrives: 0.6, turns: 0.8, pace: { type: "eased" }, stance: UNSTATED, returns: null,
+        id: "turns", from: STAGE_START, grip: { a: tip, b: onPart("book", "edge"), hold: OPEN }, hinge: { body: "book", of: "hinge" }, lies: 15, angle: 120,
+        arrives: 0.6, turns: 0.8, pace, stance: UNSTATED, returns: null,
       })],
     });
+    for (const second of [0, 0.3, 0.6]) assertNear(played.value("book", "hinge", second), 15, `it lies at ${second}`, 0.01);
+    for (const side of ["left", "right"] as const) assertNear(rateAt(played, "book", "hinge", 0.6, side), 0, `rate as the edge is held from the ${side}`, 0.5);
+    const passes = [0.15, 0.2, 0.4, 0.6, 0.65].map((later) => [later, played.value("book", "hinge", 0.6 + later)] as const);
+    const detail = `degrees on the way: ${JSON.stringify([passes, answersOf(played, "turns/way/turns/way/drives")])}`;
+    // 105 degrees in 0.8 s with two ramps of 0.1 s, each of which costs half its time. An eased turn is 6 degrees behind at 0.2 s.
+    if (pace.type === "even") for (const [later, value] of passes) assertNear(value, 15 + (105 / 0.7) * (later - 0.05), detail, 0.5);
+    // Its greatest speed comes early, so it is beyond the middle at half of its time.
+    else assert.ok(passes[2]![1] > 15 + 105 / 2 + 5, detail);
     assertNear(played.second("turns/turned"), 1.4, "turned");
     assertNear(played.second("turns/end"), 1.4, "end");
     assertNear(played.value("book", "hinge", 1.4), 120, "it is turned", 0.5);
   });
 
-  test("another holder takes a thing over for a stated time while a member closes", (): void => {
+  test("a piece is counted as its member opens, and it stays on its mark for a stated time", (): void => {
+    const member = placeReacher({ id: "member", length: 0.3, at: { x: 3, y: 0, z: 0 }, values: { bend: -45 } });
+    const played = playActs({
+      seconds: 2, gravity: 0, bodies: [arm, table, piece("one", HELD.z), member],
+      statements: [AutoMovieMotionFingerActs.countMoney({
+        id: "counts", from: STAGE_START, pieces: [{
+          grip: { a: tip, b: onPart("one", "top"), hold: OPEN }, place: { a: onTable(0.1), b: onPart("one", "bottom"), clear: 0.02 },
+          arrives: 0.7, releases: 0.2, stays: 0.6, stance: UNSTATED,
+          opens: { bends: [{ coordinate: { body: "member", of: "bend" }, value: -30 }], arrives: 0.2 },
+          returns: { end: tip, target: worldAt({ x: 0.1, y: 0.7, z: 0.6 }), arrives: 0.4, stance: UNSTATED },
+        }],
+      })],
+    });
+    // It stays 0.6 s from when it is let go.
+    for (const [name, second] of [["counted0", 0.9], ["way/piece0/way/places/end", 1.5], ["end", 1.3]] as const) assertNear(played.second(`counts/${name}`), second, name);
+    assertNear(played.value("member", "bend", 0.7), -45, "closed until it lies there", 0.6);
+    assertNear(played.value("member", "bend", 0.9), -30, "open as it is counted", 0.6);
+    for (const second of [0.7, 0.9, 1.5]) assertNear(distanceOf(played.frame("one", null, second, "left").position, { x: 0.1, y: 0.51, z: 0.6 }), 0, `it lies there at ${second}`);
+    for (const body of ["arm", "one", "member"]) assertActJoins(played, body, [null], ["counts/way/piece0/contact", "counts/counted0", "counts/end", "counts/way/piece0/way/places/end"]);
+  });
+
+  test.each(["the act", "another statement"])("another holder takes a thing over from %s for a stated time while a member closes", (first): void => {
     const lying = placeBox({ id: "one", half: { x: 0.03, y: 0.01, z: 0.03 }, mass: 0.01, at: { x: 0, y: 0.515, z: 0.6 } });
     const member = placeReacher({ id: "member", length: 0.3, at: { x: 2, y: 0, z: 0 } });
     const topClear = { type: "offset" as const, from: onPart("one", "top"), by: { position: { x: 0, y: 0.025, z: 0 }, rotation: LEVEL } };
     const restAt = { type: "offset" as const, from: onTable(0), by: { position: { x: 0, y: 0.005, z: 0 }, rotation: LEVEL } };
     const turned = { type: "offset" as const, from: onPart("one", "bottom"), by: { position: ORIGIN, rotation: turnedBy("z", 180) } };
+    const keeps = { a: restAt, b: turned };
     const played = playActs({
       seconds: 2.2, gravity: 0, bodies: [arm, table, lying, member],
-      statements: [AutoMovieMotionFingerActs.regrasp({
+      statements: [...(first === "the act" ? [] : [AutoMovieMotionContact.hold({
+        ...keeps, id: "keeps", from: STAGE_START, lasts: { type: "instant", id: "changes/end" }, stance: UNSTATED,
+      })]), AutoMovieMotionFingerActs.regrasp({
         id: "changes", from: STAGE_START, arrives: 0.6, stance: UNSTATED,
         move: {
           type: "changes",
-          from: { a: restAt, b: turned },
+          from: first === "the act" ? keeps : null,
           to: { a: tip, b: topClear, hold: OPEN },
           overlap: 0.2, holds: 0.6,
           closes: { bends: [{ coordinate: { body: "member", of: "bend" }, value: -45 }], arrives: 0.15 },
@@ -192,6 +244,8 @@ describe("Fine work on small places and light things", (): void => {
     });
     assertNear(played.second("changes/regrasped"), 0.6, "regrasped");
     assertNear(played.second("changes/end"), 0.8, "end after overlap");
+    for (const body of ["arm", "one"]) assertActJoins(played, body, [null], ["changes/regrasped", "changes/end"]);
+    for (const second of [0, 0.3, 0.6, 0.8]) assertNear(distanceOf(played.frame("one", null, second, "left").position, { x: 0, y: 0.515, z: 0.6 }), 0, `the first one has it at ${second}`);
     assertNear(played.value("member", "bend", 0.85), -45, "closing member reached", 0.6);
     for (const second of [0.6, 0.9, 1.35]) {
       assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, played.frame("one", "top", second, "left").position), 0.025, `held during finite holds at ${second}`);

@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
+import { scaled } from "../authored-measures/scaled";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { JOINERY_DRESSES as JOINERY } from "../detail-forms/JOINERY_DRESSES";
 import { ROUND_DRESSES as ROUND } from "../detail-forms/ROUND_DRESSES";
@@ -39,7 +40,7 @@ export function seatDress(
   const soft: boolean = upholstered || base === "column";
   return [
     [/^seat$/, soft ? seatCushions("y", places) : pan === "round" ? ROUND_PAN : JOINERY.top],
-    [/^back$/, soft ? seatCushions("z", places) : barred("z", 5 * places, 0.75, [-0.2, 0.36])],
+    [/^back$/, soft ? seatCushions("z", places) : barred("z", scaled<never>(5, places), 0.75, [-0.2, 0.36])],
     [/^leg-/, pan === "round" ? TENONED_LEG : upholstered ? JOINERY.spindle : JOINERY.turnedLeg],
     [/^foot-/, TENONED_LEG],
     [/^plinth$/, roundedBox(0.08)],

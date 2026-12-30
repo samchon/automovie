@@ -16,44 +16,45 @@ export function prepareFormationFrame(
   at: (motion: IAutoMovieFormationMotionState) => IFormationFrame;
 } {
   const back = prepareRotateFormationLocalOffset(-baseFacingDeg);
+  const { x: ax, y: ay, z: az } = anchor;
   const local = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 =>
-    back({ x: x - anchor.x, y, z: z - anchor.z });
+    back({ x: x - ax, y, z: z - az });
   const at = (motion: IAutoMovieFormationMotionState): IFormationFrame => {
     const turn = prepareRotateFormationLocalOffset(
       baseFacingDeg + motion.facingOffsetDeg,
     );
-    const level: IFormationFrame = {
-      point: (point): IAutoMovieVector3 => {
-        const { x, y, z }: IAutoMovieVector3 = turn({
-          x: point.x * motion.spacingScale.lateral,
-          y: point.y,
-          z: point.z * motion.spacingScale.depth,
-        });
-        return {
-          x: anchor.x + motion.translation.x + x,
-          y: y + motion.translation.y,
-          z: anchor.z + motion.translation.z + z,
-        };
-      },
-      offset: turn,
+    const { lateral, depth } = motion.spacingScale;
+    const { x: dx, y: dy, z: dz } = motion.translation;
+    const px: number = ax + dx;
+    const pz: number = az + dz;
+    const level = (point: IAutoMovieVector3): IAutoMovieVector3 => {
+      const { x, y, z } = turn({
+        x: point.x * lateral,
+        y: point.y,
+        z: point.z * depth,
+      });
+      return { x: px + x, y: y + dy, z: pz + z };
     };
     const tilt: IAutoMovieFormationMotionState["tilt"] = motion.tilt;
-    if (tilt === undefined) return level;
-    const pivot: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
-      anchor,
-      motion.translation,
-    );
+    if (tilt === undefined) return { point: level, offset: turn };
+    const pivot: IAutoMovieVector3 = { x: px, y: ay + dy, z: pz };
     return {
       point: (point): IAutoMovieVector3 =>
         AutoMovieGeometryVector3.add(
           pivot,
           AutoMovieGeometryQuaternion.rotateVector(
             tilt,
-            AutoMovieGeometryVector3.subtract(level.point(point), pivot),
+            // Tilt relative to the pivot before adding the world translation.
+            // A distant anchor can otherwise erase a small horizontal offset.
+            turn({
+              x: point.x * lateral,
+              y: point.y - ay,
+              z: point.z * depth,
+            }),
           ),
         ),
       offset: (offset): IAutoMovieVector3 =>
-        AutoMovieGeometryQuaternion.rotateVector(tilt, level.offset(offset)),
+        AutoMovieGeometryQuaternion.rotateVector(tilt, turn(offset)),
     };
   };
   return { local, at };

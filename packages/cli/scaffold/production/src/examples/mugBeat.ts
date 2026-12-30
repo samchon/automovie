@@ -138,6 +138,7 @@ export function mugBeat({
         loads: 0.12,
         // Each digit closes until it touches the mug. The numbers are chosen, not measured.
         closes: AutoMovieMotionGrip.closes({
+          ...AutoMovieMotionGrip.CUPPED,
           body: "ana",
           side: "right",
           on: "mug",

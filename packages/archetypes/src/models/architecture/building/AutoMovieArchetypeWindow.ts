@@ -53,6 +53,9 @@ export namespace AutoMovieArchetypeWindow {
     | "mass"
     | "fractureEnergy";
 
+  /** Opening dimensions and the minimum frame spans occupied by the sash rails. */
+  export type DrawDimension = Dimension | "stilesWidth" | "railsHeight";
+
   /**
    * Required sash kind, optional scene ID, applicable measurements and optional
    * pane fracture calibration.
@@ -174,7 +177,7 @@ export namespace AutoMovieArchetypeWindow {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeWindow.Affordance,
-    AutoMovieArchetypeWindow.Dimension
+    AutoMovieArchetypeWindow.DrawDimension
   > {
     const { detail, ...own } = params;
     return dressModel(

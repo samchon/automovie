@@ -28,4 +28,7 @@ export interface IRootSection {
 
   /** Set where the places of a `base` lie in the axes of what bears the body already. Absent, they lie in the world. */
   readonly in?: "bearer";
+
+  /** A mass leads this root throughout one unsupported interval in the world. */
+  readonly flight?: true;
 }

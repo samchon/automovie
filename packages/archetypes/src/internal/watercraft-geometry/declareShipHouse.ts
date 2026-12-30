@@ -67,7 +67,7 @@ export function declareShipHouse(
         on: {
           part: null,
           offset: {
-            x: scaled<Dimension>(0.5 * sign, width),
+            x: scaled<Dimension>(scaled<never>(0.5, sign), width),
             y: deck,
             z: difference<Dimension>(own("helmAt"), scaled<Dimension>(0.5, length)),
           },

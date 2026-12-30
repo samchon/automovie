@@ -1,5 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeStageSling } from "../../models/props/equipment/AutoMovieArchetypeStageSling";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
@@ -11,12 +12,14 @@ import { ballPiece } from "../object-parts/ballPiece";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
+import { placedPort } from "../object-parts/placedPort";
 import { rodBetween } from "../object-parts/rodBetween";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { torusPiece } from "../stand-forms/torusPiece";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, root } = MEASURE;
+const { plus, less, times } = MEASURE;
 
 /** A hand sling folded from the pouch at the origin up to its finger loop and release knot. */
 export function declareStageSlingPart(
@@ -42,9 +45,7 @@ export function declareStageSlingPart(
   const halfPouch: Measure = times(0.5, pouchLength);
   const backPouch: Measure = times(-1, halfPouch);
   const limp: boolean = params.matter !== undefined;
-  const handY: Measure = limp
-    ? reach
-    : root(less(times(reach, reach), times(halfPouch, halfPouch)));
+  const handY: Measure = { dimension: "handHeight" };
   const loopMajor: Measure = times(0.5, plus(loop, shaftDiameter));
   const knotR: Measure = times(0.5, knot);
 
@@ -81,6 +82,12 @@ export function declareStageSlingPart(
       },
       matter: "fabric",
       color: colors.cord,
+      ports: {
+        pouch: placedPort({}),
+        knot: placedPort({ at: [0, reach, backPouch] }),
+      },
+      mount: [0, reach, halfPouch],
+      at: [0, reach, halfPouch],
       yields: { type: "cord", matter: params.matter! },
     };
   } else {
@@ -94,7 +101,7 @@ export function declareStageSlingPart(
     });
   }
 
-  return declareObjectPart({
+  const sling = declareObjectPart({
     kg,
     pieces,
     sites: {
@@ -114,6 +121,27 @@ export function declareStageSlingPart(
         at: [0, cordR, 0],
         surface: { type: "rectangle", width: pouchWidth, depth: pouchLength },
         matter: "leather",
+      },
+    },
+  });
+  if (limp)
+    return A.assemble({
+      ...sling,
+      joins: {
+        ...sling.joins,
+        pouchMount: A.fixed(A.ref("cord", "pouch"), A.ref("pouch", "base")),
+        knotMount: A.fixed(A.ref("cord", "knot"), A.ref("knot", "base")),
+      },
+    });
+  return passedOn(sling, {
+    bindings: { strand: reach, endOffset: halfPouch },
+    draw: {
+      family: "foldedSling",
+      units: { strand: "m", endOffset: "m", handHeight: "m" },
+      laws: {
+        handHeight: {
+          type: "offset", distance: "strand", perpendicular: "endOffset", sense: "positive",
+        },
       },
     },
   });

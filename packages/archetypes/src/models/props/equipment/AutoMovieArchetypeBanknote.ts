@@ -39,7 +39,7 @@ export namespace AutoMovieArchetypeBanknote {
   /**
    * The note as a composable part, a United States note where the author states no other.
    *
-   * It lies as {@link create} lays it, as a stiff slab: a part has no limp sheet. Fingers take
+   * It lies as {@link create} lays it. A measured sheet hangs from the grip. Fingers take
    * it by the middle of its long edge toward `+Z`, and its port `top` carries the next note of
    * a bundle.
    */
@@ -53,6 +53,9 @@ export namespace AutoMovieArchetypeBanknote {
   /** What differs from the United States note, metres. */
   export interface IPartParams
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Measured fabric of the note. Omit for a rigid panel. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
     /** Mass of the note, kilograms. */
     readonly kg?: number;
 

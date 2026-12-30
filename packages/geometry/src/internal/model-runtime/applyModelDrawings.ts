@@ -12,9 +12,9 @@ import { modelDrawingMesh } from "../model-form/modelDrawingMesh";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathValue } from "../path-tree/pathValue";
 import type { IModelPiece } from "./IModelPiece";
-import type { ModelIssues } from "./ModelIssues";
+import { ModelIssues } from "./ModelIssues";
 import { invertFrame } from "./invertFrame";
-import { modelSurface } from "./modelSurface";
+import { drawSurface, type modelSurface } from "./modelSurface";
 
 /**
  * Replace entries in the publication array after measuring the original pieces.
@@ -32,12 +32,9 @@ export function applyModelDrawings(
   sources: IPathTree<string, ISource>,
   path: (node: object) => readonly (string | number)[],
   issues: ModelIssues,
-  { link, undrawn, surface = modelSurface }: {
+  { link, undrawn, surface: readSurface }: {
     /** Read a drawing by its content, with findings at its own occurrence. */
-    readonly surface?: (
-      input: Parameters<typeof modelSurface>[0],
-      path: readonly (string | number)[],
-    ) => IAutoMovieMesh;
+    readonly surface?: typeof modelSurface;
     /** The joint that carries a piece. */
     readonly link: (id: string) => string | undefined;
     /** Id of the clear material of the cells that a drawing of their whole part hides. */
@@ -55,18 +52,26 @@ export function applyModelDrawings(
       ],
     ),
   );
+  type Surface = ReturnType<typeof modelSurface>;
+  function localSurface(input: Parameters<typeof modelSurface>[0]): Surface {
+    const local = new ModelIssues();
+    const value = drawSurface(input, local);
+    return { success: true, value, ...(local.warnings.length && { warnings: local.warnings }) };
+  }
+  const surface = readSurface ?? localSurface;
   /** One surface for each form, and for each size of a part that a finish follows. */
-  const meshes: Map<IAutoMovieModelDrawing["form"], Map<string, IAutoMovieMesh>> = new Map();
+  const meshes = new Map<IAutoMovieModelDrawing["form"], Map<string, Surface>>();
   function shared(
     form: IAutoMovieModelDrawing["form"],
     cell: string,
-    draw: () => IAutoMovieMesh,
+    at: readonly (string | number)[],
+    draw: () => Surface,
   ): IAutoMovieMesh {
-    let drawn: Map<string, IAutoMovieMesh> | undefined = meshes.get(form);
+    let drawn = meshes.get(form);
     if (!drawn) meshes.set(form, (drawn = new Map()));
-    let mesh: IAutoMovieMesh | undefined = drawn.get(cell);
-    if (!mesh) drawn.set(cell, (mesh = draw()));
-    return mesh;
+    let result = drawn.get(cell);
+    if (!result) drawn.set(cell, (result = draw()));
+    return issues.take(result, [...at, "form"]);
   }
   for (const drawing of drawings) {
     const at: readonly (string | number)[] = path(drawing);
@@ -146,7 +151,7 @@ export function applyModelDrawings(
           if (form.type === "truncate")
             return modelDrawingMesh(form, original.cell!.hull);
           if (form.type !== "finish")
-            return shared(form, "", () => surface({ form }, [...at, "form"]));
+            return shared(form, "", at, () => surface({ form }));
           const all: boolean = !apart && targets!.length === source!.group.length;
           const cell: IFinishCell = measureFinishCell(
             whole
@@ -165,8 +170,8 @@ export function applyModelDrawings(
           const key: string = JSON.stringify(support, (_key, value: unknown) =>
             Object.is(value, -0) ? "-0" : value,
           );
-          return shared(form, key, () =>
-            surface({ form, cell: support }, [...at, "form"]),
+          return shared(form, key, at, () =>
+            surface({ form, cell: support }),
           );
         },
       );

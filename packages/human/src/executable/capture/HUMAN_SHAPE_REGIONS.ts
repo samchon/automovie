@@ -1,7 +1,10 @@
 import { sealHumanMeshLips } from "../../internal/profile-loft/face/sealHumanMeshLips";
 
-const NOSE: readonly string[] = ["nose", "noseWing", "columella"];
-const FACE: readonly string[] = ["head", "ear", "earHollow", "lids", "globe", ...NOSE, "lips"];
+const TRUNK: readonly string[] = ["trunk", "scapula", "spinalGroove"];
+const LEG: readonly string[] = ["leg", "patella", "infrapatellarHollow"];
+const NOSE: readonly string[] = ["nose", "noseTip", "noseWing", "noseRim", "columella"];
+const EAR: readonly string[] = ["ear", "conchaBack", "helix", "earHollow", "concha", "earCanal"];
+const FACE: readonly string[] = ["head", ...EAR, "lids", "globe", ...NOSE, "lips"];
 const NOSTRILS: readonly string[] = [...FACE, "nostril"];
 const SLIT: readonly string[] = [...NOSTRILS, "lipSlit"];
 const HEAD: readonly string[] = [...SLIT, "mouth.sac"];
@@ -15,7 +18,7 @@ export const HUMAN_SHAPE_REGIONS: Readonly<Record<string, {
   readonly finish?: typeof sealHumanMeshLips;
 }>> = {
   shape: {
-    parts: ["trunk", "arm", "leg", "foot", ...HEAD, ...[...DIGITS, ...TOES].flatMap((name) => [name, `${name}Nail`])],
+    parts: [...TRUNK, "arm", ...LEG, "foot", ...HEAD, ...[...DIGITS, ...TOES].flatMap((name) => [name, `${name}Nail`])],
     finish: sealHumanMeshLips,
   },
   "shape.head": { parts: HEAD, finish: sealHumanMeshLips },
@@ -25,21 +28,21 @@ export const HUMAN_SHAPE_REGIONS: Readonly<Record<string, {
   "shape.head.beforeNostrils": { parts: FACE },
   "shape.skull": { parts: ["head"] },
   "shape.skull.beforeSeat": { parts: ["head"], beforeSeat: true },
-  "shape.ear": { parts: ["ear"] },
+  "shape.ear": { parts: EAR },
   "shape.lids": { parts: ["lids"] },
   "shape.eyes": { parts: ["head", "lids", "globe"] },
   "shape.lips": { parts: ["lips"] },
   "shape.ridge": { parts: ["nose"] },
-  "shape.wings": { parts: ["noseWing"] },
+  "shape.wings": { parts: ["noseWing", "noseRim"] },
   "shape.columella": { parts: ["columella"] },
   "shape.nose": { parts: NOSE },
-  "shape.neck": { parts: ["trunk", "head"] },
-  "shape.neck.lined": { parts: ["trunk", ...HEAD] },
-  "shape.neck.sealed": { parts: ["trunk", ...HEAD], finish: sealHumanMeshLips },
+  "shape.neck": { parts: [...TRUNK, "head"] },
+  "shape.neck.lined": { parts: [...TRUNK, ...HEAD] },
+  "shape.neck.sealed": { parts: [...TRUNK, ...HEAD], finish: sealHumanMeshLips },
   "shape.arm": { parts: ["arm"] },
-  "shape.trunk": { parts: ["trunk"] },
-  "shape.shoulder": { parts: ["trunk", "arm"] },
-  "shape.torso": { parts: ["trunk", "head", "arm", "leg"] },
+  "shape.trunk": { parts: TRUNK },
+  "shape.shoulder": { parts: [...TRUNK, "arm"] },
+  "shape.torso": { parts: [...TRUNK, "head", "arm", ...LEG] },
   "shape.hand": { parts: ["arm", ...DIGITS.flatMap((name) => [name, `${name}Nail`])] },
-  "shape.foot": { parts: ["leg", "foot", ...TOES.flatMap((name) => [name, `${name}Nail`])] },
+  "shape.foot": { parts: [...LEG, "foot", ...TOES.flatMap((name) => [name, `${name}Nail`])] },
 };

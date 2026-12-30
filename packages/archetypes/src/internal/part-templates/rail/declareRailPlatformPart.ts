@@ -29,13 +29,13 @@ export function declareRailPlatformPart(
             "concrete",
             [edge, 0, times(-1, end)],
             [plus(edge, strip), height, end],
-            { weight },
+            { weight, color: RailPlatform.COLORS.strip },
           ),
           deck: blockSolid(
             "concrete",
             [plus(edge, strip), 0, times(-1, end)],
             [plus(edge, depth), height, end],
-            { weight },
+            { weight, color: RailPlatform.COLORS.deck },
           ),
         },
         sites: {

@@ -50,7 +50,7 @@ export function detailDeskTools(
       },
       {
         part: "cap",
-        form: shell(scaled(1 - high, quantity<Dimension>("armHeight")), [
+        form: shell(scaled(difference<never>(1, high), quantity<Dimension>("armHeight")), [
           [0, 0],
           [0.45, 0],
           [0.68, 0.05],
@@ -91,17 +91,17 @@ function shell(
       normal: { x: 1, y: 0, z: 0 },
     },
     stations: edge.map(([at, inset]) => {
-      const square = sum<Dimension>(back, scaled(-inset, half));
+      const square = sum<Dimension>(back, scaled(scaled<never>(-1, inset), half));
       return {
         at,
         section: {
           type: "polygon",
           points: [
             ...FRONT.map(([across, ahead]) => ({
-              x: scaled(across * (1 - inset), half), y: difference(front, scaled(ahead * (1 - inset), half)),
+              x: scaled(scaled<never>(across, difference<never>(1, inset)), half), y: difference(front, scaled(scaled<never>(ahead, difference<never>(1, inset)), half)),
             })),
-            { x: scaled(1 - inset, half), y: square },
-            { x: scaled(inset - 1, half), y: square },
+            { x: scaled(difference<never>(1, inset), half), y: square },
+            { x: scaled(difference<never>(inset, 1), half), y: square },
           ],
         },
       };

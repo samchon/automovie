@@ -44,7 +44,7 @@ export const HUMAN_EAR_FORM = {
    * cheek 1 to 3 mm before the tragion, 24 to 28 under it.
    */
   edge: {
-    reach: { places: [1.04, 0.955, 0.98, 1.095, 1.22, 1.24, 1.225, 1.15, 0.83, 0.85, 0.95, 1.02] },
+    reach: { places: [0.98, 0.98, 1.0, 1.095, 1.22, 1.24, 1.225, 1.15, 0.83, 0.85, 0.95, 0.99] },
     // Shares of plate breadth `wide` above the ear plate (adults of both sexes).
     // The superior helix forms a gentle C-curve (peaking near 0.135 * wide so the
     // plate swing in `shapeHumanEar` matches Cho et al. 2025's 8.4 / 9.8 mm top

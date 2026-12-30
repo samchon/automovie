@@ -48,7 +48,7 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
     const kept: IKept | undefined = store.kept.get(item);
     if (kept !== undefined) {
       ++elsewhere;
-      includeKept(item, kept, owners, walked);
+      includeKept(item, kept, owners);
       return item;
     }
     const known: unknown = walked.get(item);

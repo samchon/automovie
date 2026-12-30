@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
@@ -96,6 +97,9 @@ export namespace AutoMovieArchetypeInfant {
       Record<Exclude<Dimension, "back" | "neck">, number>,
       Partial<Record<"back" | "neck", number>>,
       AutoMovieArchetypeDetail.IOptions {
+    /** Measured indentation of the swaddle. Omit for a rigid surface. */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
+
     location?: IAutoMovieCompilerLocation;
     /** Scene subject id. */
     id?: string;
@@ -130,6 +134,9 @@ export namespace AutoMovieArchetypeInfant {
   /** What a swaddled infant is made of as a part. */
   export interface IPartParams
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Measured indentation of the swaddle. Omit for a rigid surface. */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
+
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 

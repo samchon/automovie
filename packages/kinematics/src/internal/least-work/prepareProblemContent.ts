@@ -20,6 +20,7 @@ import type { IProblemView } from "./IProblemView";
 import type { ISpanProblem } from "./ISpanProblem";
 import type { IWrittenProblem } from "./IWrittenProblem";
 import { createContent } from "./createContent";
+import { numberProblemRigs } from "./numberProblemRigs";
 import { readKnot } from "./readKnot";
 import { statementInterval } from "./statementInterval";
 import { writeMotionContent } from "./writeMotionContent";
@@ -38,6 +39,7 @@ export function prepareProblemContent(
   problem: ISpanProblem,
   frame: IAutoMovieRigidTransform,
   bases: ReadonlyMap<number, readonly IAutoMovieResolvedStatement[]>,
+  rigNumber: IProblemView["rigNumber"] = numberProblemRigs(),
 ): (image: IProblemImage) => IWrittenProblem | null {
   const { staging, schedule } = props;
   const { span, bodies, statements } = problem;
@@ -75,6 +77,7 @@ export function prepareProblemContent(
       ),
     );
     const view: IProblemView = {
+      rigNumber,
       props,
       problem,
       frame: { position: frame.position, rotation: signOf(image) },

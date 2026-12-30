@@ -59,7 +59,7 @@ describe("A body that repeats its stances on ends that stay", (): void => {
         AutoMovieMotionPassage.repeat({
           id: "presses", from: STAGE_START, period: { least: 2, most: 2 }, count: 3,
           parts: [{
-            id: "body", phase: 0, contacts: [], joints: [],
+            id: "body", phase: 0, overlap: 0.2, contacts: [], joints: [],
             positions: [{ name: "low", share: 0.5, root: null, named: [], bends: bends(90) }, { name: "high", share: 1, root: null, named: [], bends: bends(0) }],
           }],
         }),

@@ -19,7 +19,6 @@ import { wallBar } from "../object-parts/wallBar";
 import { weighedPieces } from "../object-parts/weighedPieces";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { POT_WALL } from "./POT_WALL";
-import { declarePotLidPart } from "./declarePotLidPart";
 
 type Measure = IObjectPart.Measure;
 
@@ -31,6 +30,7 @@ export function declareCookingPotPart(
   params: AutoMovieArchetypeCookingPot.IPartParams,
   sizes: Readonly<Record<AutoMovieArchetypeCookingPot.Kind, Readonly<Record<"diameter" | "height" | "mass", number>>>>,
   builds: typeof AutoMovieArchetypeCookingPot.BUILDS,
+  lid: typeof AutoMovieArchetypeCookingPot.lid,
 ): IAutoMoviePartAssembly {
   const kind: AutoMovieArchetypeCookingPot.Kind = params.kind ?? "saucepan";
   const build = builds[kind];
@@ -123,15 +123,7 @@ export function declareCookingPotPart(
       cover: {
         part:
           params.lid === true
-            ? declarePotLidPart(
-                {
-                  diameter: size.diameter,
-                  wall,
-                  matter,
-                  ...(params.colors !== undefined ? { colors: params.colors } : {}),
-                },
-                build.lid,
-              )
+            ? lid({ diameter: size.diameter, wall, matter, colors: params.colors })
             : params.lid,
         on: "lid",
         at: [0, difference<string>(size.height, lip), 0],

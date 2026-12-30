@@ -1,6 +1,8 @@
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
+import { MEASURE as M } from "../authored-measures/MEASURE";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
+import type { ITackForm } from "./ITackForm";
 
 /**
  * A place in the model's axes from the barrel's widest point on one side, at
@@ -15,15 +17,15 @@ import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 export function placeTackFlank(
   saddleBehind: number,
   sign: number,
-  offset: NonNullable<IAutoMovieModelAnchor["offset"]> = {},
-): IAutoMovieModelAnchor {
+  offset: NonNullable<ITackForm.Bound<IAutoMovieModelAnchor>["offset"]> = {},
+): ITackForm.Bound<IAutoMovieModelAnchor> {
   return {
     part: "trunk",
     align: { x: sign > 0 ? "max" : "min", y: "max" },
     ...UPRIGHT,
     offset: {
       ...offset,
-      z: (offset.z ?? 0) - saddleBehind,
+      z: M.less(offset.z ?? 0, saddleBehind),
     },
   };
 }

@@ -3,9 +3,9 @@ import type {
   IAutoMovieMaterial,
   IAutoMovieMesh,
   IAutoMovieModel,
-  IAutoMovieModelDrawingFinish,
   IAutoMovieModelPart,
   IAutoMovieModelReader,
+  IAutoMovieModelShapeTube,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -18,7 +18,7 @@ import { modelDrawingMesh } from "../model-form/modelDrawingMesh";
 import { ModelIssues } from "../model-runtime/ModelIssues";
 import { invertFrame } from "../model-runtime/invertFrame";
 import { modelResult } from "../model-runtime/modelResult";
-import { modelSurface } from "../model-runtime/modelSurface";
+import { drawSurface } from "../model-runtime/modelSurface";
 import { compose } from "../rigid-transforms/transform/compose";
 import type { IProvenSeam } from "./IProvenSeam";
 import { drawPartForm } from "./drawPartForm";
@@ -119,13 +119,11 @@ export function realizePartAppearance(
     const effectiveDetailByKey: Map<string, "low" | "high"> | undefined =
       hasSeams ? new Map() : undefined;
     const identify = prepareFormIdentity();
-    const drawingMeshCache = new Map<number, IAutoMovieMesh>();
+    // Keep the relative result so every hit still rebases its findings.
+    const drawings = new Map<number, ReturnType<typeof drawPartForm>>();
     // A finish can follow the generating outline as well as the measured box.
     // Share only successful drawings, so failures retain their occurrence paths.
-    const finishes = new Map<
-      IAutoMovieModelDrawingFinish,
-      Map<IFinishCell["shape"], Map<number, IAutoMovieMesh>>
-    >();
+    const finishes = new Map<number, IAutoMovieMesh>();
 
     // Step 1: Realize per-occurrence High replacement drawings where requested.
     for (const occ of compiled.occurrences) {
@@ -211,7 +209,15 @@ export function realizePartAppearance(
           const truncated: IAutoMovieMesh | undefined = issues.attempt(
             "model.drawing",
             [...occ.sourcePath, "drawing"],
-            (): IAutoMovieMesh => modelDrawingMesh(drawingForm, cell.hull),
+            (): IAutoMovieMesh => {
+              const key = identify([drawingForm, cell.hull]);
+              let mesh = finishes.get(key);
+              if (!mesh) {
+                mesh = modelDrawingMesh(drawingForm, cell.hull);
+                finishes.set(key, mesh);
+              }
+              return mesh;
+            },
           );
           if (!truncated) {
             ok = false;
@@ -231,24 +237,33 @@ export function realizePartAppearance(
         continue;
       }
 
+      const primaryIdx: number | undefined = indexByPartId.get(occ.partIds[0]!);
+      // A strut's physical pieces already share its adjusted midpoint and section axes.
+      const strut = occ.shape?.type === "strut" && primaryIdx !== undefined
+        ? parts[primaryIdx] : undefined;
       const drawingPath: readonly (string | number)[] = [...occ.sourcePath, "drawing"];
       const mesh: IAutoMovieMesh | undefined = issues.attempt(
         "model.drawing",
         drawingPath,
         (): IAutoMovieMesh => {
           if (drawingForm.type === "finish") {
-            const invRest = invertFrame(occ.restFrame);
-            const pieces = occ.partIds
-              .map((partId: string): number | undefined => indexByPartId.get(partId))
-              .filter((idx): idx is number => idx !== undefined)
-              .map((idx: number) => {
-                const part: IAutoMovieModelPart = parts[idx]!;
-                return {
+            const measured: IFinishCell = strut
+              ? strutFinishCell(strut, occ.strutWall, occ.scale)
+              : measureLeaf();
+            function measureLeaf(): IFinishCell {
+              const invRest = invertFrame(occ.restFrame);
+              const pieces = [];
+              for (const partId of occ.partIds) {
+                const index = indexByPartId.get(partId);
+                if (index === undefined) continue;
+                const part = parts[index]!;
+                pieces.push({
                   geometry: part.geometry,
                   transform: part.transform ? compose(invRest, part.transform) : null,
-                };
-              });
-            const measured = measureFinishCell(pieces, occ.shape);
+                });
+              }
+              return measureFinishCell(pieces, occ.shape);
+            }
             // The envelope is already reflected, the declared finish is
             // still in its authored frame. Reflect the whole drawing once.
             const [x, y, z] = occ.mirror ?? [1, 1, 1];
@@ -258,26 +273,22 @@ export function realizePartAppearance(
                 x: x * measured.middle.x, y: y * measured.middle.y, z: z * measured.middle.z,
               },
             };
-            let shapes = finishes.get(drawingForm);
-            if (!shapes) finishes.set(drawingForm, shapes = new Map());
-            let boxes = shapes.get(cell.shape);
-            if (!boxes) shapes.set(cell.shape, boxes = new Map());
-            const key: number = identify([cell.half, cell.middle, cell.wall]);
-            let mesh = boxes.get(key);
+            const key: number = identify([drawingForm, cell]);
+            let mesh = finishes.get(key);
             if (!mesh) {
-              mesh = modelSurface({ form: drawingForm, cell });
-              boxes.set(key, mesh);
+              // The local attempt already owns the occurrence's drawing path.
+              mesh = drawSurface({ form: drawingForm, cell }, issues);
+              finishes.set(key, mesh);
             }
             return occ.mirror ? transformMesh(mesh, { scale: { x, y, z } }) : mesh;
           }
           const key = identify(drawingForm);
-          let baseMesh = drawingMeshCache.get(key);
-          if (!baseMesh) {
-            const built = (options?.drawingOf ?? drawPartForm)(drawingForm);
-            baseMesh = issues.take(built, drawingPath);
-            if (built.success && !built.warnings?.length)
-              drawingMeshCache.set(key, baseMesh);
+          let built = drawings.get(key);
+          if (!built) {
+            built = (options?.drawingOf ?? drawPartForm)(drawingForm);
+            drawings.set(key, built);
           }
+          const baseMesh = issues.take(built, drawingPath);
           const [mx, my, mz] = occ.mirror ?? [1, 1, 1];
           const sc: number = occ.scale ?? 1;
           const sx: number = mx * sc;
@@ -293,11 +304,10 @@ export function realizePartAppearance(
       );
       if (!mesh) continue;
 
-      const primaryIdx: number | undefined = indexByPartId.get(occ.partIds[0]!);
       if (primaryIdx !== undefined) {
         parts[primaryIdx] = {
           ...parts[primaryIdx]!,
-          transform: occ.restFrame,
+          transform: strut?.transform ?? occ.restFrame,
           geometry: { type: "mesh", mesh },
         };
       }
@@ -336,4 +346,29 @@ export function realizePartAppearance(
       materials,
     };
   });
+}
+
+/** Read the centered support without rotating or scanning the convex sectors of a tube. */
+function strutFinishCell(
+  part: IAutoMovieModelPart,
+  tube: IAutoMovieModelShapeTube | undefined,
+  factor: number = 1,
+): IFinishCell {
+  if (!tube)
+    return measureFinishCell([{ geometry: part.geometry, transform: null }]);
+  const shape: IAutoMovieModelShapeTube = factor === 1 ? tube : {
+    type: "tube",
+    stations: tube.stations.map(({ y, outer, inner }) => ({
+      y: y * factor,
+      outer: outer * factor,
+      inner: (inner ?? 0) * factor,
+    })),
+  };
+  const [from, to] = shape.stations;
+  const radius: number = Math.max(from!.outer, to!.outer);
+  return {
+    shape,
+    middle: { x: 0, y: 0, z: 0 },
+    half: { x: radius, y: to!.y, z: radius },
+  };
 }

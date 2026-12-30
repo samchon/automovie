@@ -16,10 +16,10 @@ export function cabinDoor(door: ICabinDoor): IPartMember {
   const { name, sign, half, skin, front, width, low, waist, high, play, glass, handle } = door;
   const rear: PartMeasure = minus(front, width);
   const middle: PartMeasure = times(0.5, plus(rear, front));
-  const plate: PartMeasure = times(sign, minus(half, 0.5 * skin));
+  const plate: PartMeasure = times(sign, minus(half, times(0.5, skin)));
   const inside: PartMeasure = minus(half, skin);
   const grasp = (face: PartMeasure, toward: number): PartPoint => [
-    times(sign, plus(face, 0.5 * toward * handle.proud)),
+    times(sign, plus(face, times(times(0.5, toward), handle.proud))),
     minus(waist, handle.below),
     plus(rear, handle.ahead),
   ];
@@ -35,13 +35,13 @@ export function cabinDoor(door: ICabinDoor): IPartMember {
     solids: {
       leaf: boxSolid(
         "aluminium",
-        [skin, minus(waist, low, play), width - 2 * play],
+        [skin, minus(waist, low, play), minus(width, times(2, play))],
         [plate, times(0.5, plus(low, play, waist)), middle],
         heft(5),
       ),
       window: boxSolid(
         "acrylic",
-        [glass, minus(high, waist, play), width - 2 * play],
+        [glass, minus(high, waist, play), minus(width, times(2, play))],
         [plate, times(0.5, minus(plus(waist, high), play)), middle],
         { ...heft(2), ...CLEAR_PANE },
       ),
@@ -51,13 +51,13 @@ export function cabinDoor(door: ICabinDoor): IPartMember {
     sites: {
       [`${name}Grip`]: gripContact(
         handle.length,
-        0.5 * handle.height,
+        times(0.5, handle.height),
         grasp(half, 1),
         facing(sign === 1 ? "+x" : "-x", "+z"),
       ),
       [`${name}Pull`]: gripContact(
         handle.length,
-        0.5 * handle.height,
+        times(0.5, handle.height),
         grasp(inside, -1),
         facing(sign === 1 ? "-x" : "+x", "+z"),
       ),

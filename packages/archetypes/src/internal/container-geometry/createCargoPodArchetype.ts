@@ -1,12 +1,12 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCargoPod } from "../../models/props/container/AutoMovieArchetypeCargoPod";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
-import { placeAt } from "../device-parts/placeAt";
 import { CARGO_POD_BUILD } from "./CARGO_POD_BUILD";
 import { CARGO_POD_COLORS } from "./CARGO_POD_COLORS";
 import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
@@ -18,7 +18,7 @@ type Affordance = AutoMovieArchetypeCargoPod.Affordance;
 type Dimension = AutoMovieArchetypeCargoPod.Dimension;
 
 /** Where a corner of the eight-sided shell halfway between its axes lies. */
-const CORNER: number = Math.SQRT1_2 / 2;
+const CORNER = scaled<never>(0.5, Math.SQRT1_2);
 
 /**
  * A faceted fictional pod: a hollow shell whose front quarter is a hatch hinged
@@ -34,8 +34,8 @@ export function createCargoPodArchetype(
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
   const height = quantity<Dimension>("height");
-  const shell = 1 - build.base - build.cap;
-  const inner = 1 - build.wall;
+  const shell = difference<never>(difference<never>(1, build.base), build.cap);
+  const inner = difference<never>(1, build.wall);
   const stack = declareScenicStack(width, depth, height, 8, [
     {
       id: "base",
@@ -74,16 +74,32 @@ export function createCargoPodArchetype(
     left: handle.standoff,
     right: scaled<Dimension>(handle.closest, depth),
   } as const;
-  const middle = build.base + shell / 2;
-  const length = handle.length * shell;
-  const facet = {
-    x: scaled<Dimension>(CORNER * (1 - handle.inset), width),
-    z: scaled<Dimension>(CORNER + (0.5 - CORNER) * handle.inset, depth),
-  };
-  const sunk = scaled<Dimension>(build.wall / 4, depth);
+  const middle = sum<never>(build.base, scaled<never>(0.5, shell));
+  const length = scaled<never>(handle.length, shell);
+  const anchor = (part: string, at: IAutoMovieModelDeclaration.IBind<number, never>) => ({
+    parent: {
+      part: "hatch",
+      cast: {
+        from: {
+          part: null,
+          offset: {
+            x: scaled<Dimension>(scaled<never>(CORNER, difference<never>(1, handle.inset)), width),
+            y: scaled<Dimension>(sum<never>(middle, scaled<never>(at, length)), height),
+          },
+        },
+        toward: { x: 0, y: 0, z: 1 },
+        stop: "exit",
+      },
+      // The posts extend straight forward, independent of the hatch facet's normal.
+      axes: "model",
+      reach: { z: standoff },
+    },
+    child: { part, align: { z: "max" } },
+  } as const);
+  const sunk = scaled<Dimension>(scaled<never>(0.25, build.wall), depth);
   const posts = [
-    { id: "hatch-post-lower", at: -0.5 * handle.posts },
-    { id: "hatch-post-upper", at: 0.5 * handle.posts },
+    { id: "hatch-post-lower", at: scaled<never>(-0.5, handle.posts) },
+    { id: "hatch-post-upper", at: scaled<never>(0.5, handle.posts) },
   ] as const;
   return {
     type: "model",
@@ -112,26 +128,8 @@ export function createCargoPodArchetype(
     ],
     connections: [
       ...stack.connections,
-      ...posts.map(({ id, at }) =>
-        placeAt<Dimension>(
-          id,
-          {
-            x: facet.x,
-            y: scaled(middle + at * length, height),
-            z: sum(facet.z, standoff),
-          },
-          { z: "max" },
-        ),
-      ),
-      placeAt<Dimension>(
-        "hatch-grip",
-        {
-          x: facet.x,
-          y: scaled(middle, height),
-          z: sum(facet.z, standoff),
-        },
-        { z: "max" },
-      ),
+      ...posts.map(({ id, at }) => anchor(id, at)),
+      anchor("hatch-grip", 0),
     ],
     relations: [
       {
@@ -154,7 +152,7 @@ export function createCargoPodArchetype(
         at: {
           part: null,
           offset: {
-            x: scaled(-CORNER, width),
+            x: scaled(scaled<never>(-1, CORNER), width),
             y: scaled(middle, height),
             z: scaled(CORNER, depth),
           },

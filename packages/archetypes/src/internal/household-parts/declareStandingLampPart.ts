@@ -2,19 +2,15 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
-import { MEASURE } from "../authored-measures/MEASURE";
-import { builtCount } from "../authored-measures/builtCount";
 import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IObjectPart } from "../object-parts/IObjectPart";
-import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
-import { composedTurn } from "../object-parts/composedTurn";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
-import { tilted } from "../object-parts/tilted";
 import { LIGHT_COLORS } from "../practical-lighting/LIGHT_COLORS";
 
 type Measure = IObjectPart.Measure;
@@ -56,23 +52,23 @@ export function declareStandingLampPart(
   const shadeKg: number | undefined =
     params.shadeMass ?? (sameShade ? made.shadeMass : undefined);
   const stated: number = params.spokes ?? BUILD.spokes;
-  const spokes: number = builtCount(stated, 1);
-  const wires: Record<string, IObjectPart.IPiece> = {};
-  for (let index = 0; index < spokes; ++index) {
-    const degrees: number = (360 * index) / spokes;
-    wires[`spoke${index}`] = rodPiece(scaled<string>(0.5, wire), inside, {
-      ...metal,
-      at: [
-        MEASURE.times(0.5, MEASURE.times(MEASURE.sine(degrees), inside)),
-        difference<string>(stem, scaled<string>(0.5, wire)),
-        MEASURE.times(0.5, MEASURE.times(MEASURE.cosine(degrees), inside)),
-      ],
-      turn: composedTurn(tilted("y", degrees), OBJECT_TURNS.Y_TO_POS_Z),
-    });
-  }
+  const degrees = quotient<string>(scaled<string>(360, { dimension: "{spoke}" }), stated);
   return declareObjectPart({
     kg,
-    counts: { spokes: { count: stated, least: 1, reason: "A wire carries the shade." } },
+    groups: [{
+      count: { name: "spokes", value: stated, least: 1, reason: "A wire carries the shade." },
+      index: "spoke",
+      each: {
+        pieces: {
+          "spoke{spoke}": rodPiece(scaled<string>(0.5, wire), inside, {
+            ...metal,
+            at: [0, difference<string>(stem, scaled<string>(0.5, wire)), 0],
+            mount: [0, scaled<string>(-0.5, inside), 0],
+            turns: [{ axis: "y", degrees }, { axis: "x", degrees: 90 }],
+          }),
+        },
+      },
+    }],
     pieces: {
       base: {
         ...rodPiece(base, plate, {
@@ -94,7 +90,6 @@ export function declareStandingLampPart(
         bore: scaled<string>(BUILD.bore, post),
         at: [0, scaled<string>(0.5, sum<string>(stem, plate)), 0],
       }),
-      ...wires,
       shade: rodPiece(shade, height, {
         matter: "fabric",
         color: colors.shade,

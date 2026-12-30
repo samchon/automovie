@@ -480,12 +480,8 @@ export function evaluateEnvironmentAxisChanges(
     const baseDecl = envBodies.get(bodyId)?.decl;
     if (!baseDecl) return null;
     let decl: IAutoMovieEnvironmentDeclaration = baseDecl;
-    for (const { meta, choices } of entries) {
-      decl =
-        meta.subPath.length === 0
-          ? { ...decl, choices: { ...decl.choices, ...choices } }
-          : applyChoicesAtSubPath(decl, meta.subPath, choices);
-    }
+    for (const { meta, choices } of entries)
+      decl = AutoMovieGeometryEnvironment.applyChoices(decl, meta.subPath, choices);
     const result = compileEnvironment(decl);
     ++layoutCompiles;
     if (result.value === null) compiledFaultKeys.add(cacheKey);
@@ -1445,50 +1441,6 @@ function routeSegmentHitsBounds(
     if (hit) return true;
   }
   return false;
-}
-
-function applyChoicesAtSubPath(
-  decl: IAutoMovieEnvironmentDeclaration,
-  subPath: readonly string[],
-  choices: Readonly<Record<string, string>>,
-): IAutoMovieEnvironmentDeclaration {
-  if (!decl.space || subPath.length === 0) return { ...decl, choices };
-  const updateSpace = (
-    space: IAutoMoviePartSpace,
-    remaining: readonly string[],
-  ): IAutoMoviePartSpace => {
-    if (remaining.length === 0) {
-      return space.layout
-        ? { ...space, layout: { ...space.layout, choices: { ...space.layout.choices, ...choices } } }
-        : space;
-    }
-    if (!space.children?.length) return space;
-    const [head, ...tail] = remaining;
-    let changed: boolean = false;
-    const nextChildren = space.children.map((child) => {
-      if (child.name !== head) return child;
-      if ("repeat" in child && child.repeat !== undefined) {
-        const [key, ...below] = tail;
-        if (key === undefined) return child;
-        const { byKey } = child.repeat;
-        const override = byKey && Object.hasOwn(byKey, key) ? byKey[key] : undefined;
-        const original = override?.space ?? child.space;
-        const updated = updateSpace(original, below);
-        if (updated === original) return child;
-        changed = true;
-        return {
-          ...child,
-          repeat: { ...child.repeat, byKey: { ...byKey, [key]: { ...override, space: updated } } },
-        };
-      }
-      const updated = updateSpace(child.space, tail);
-      if (updated === child.space) return child;
-      changed = true;
-      return { ...child, space: updated };
-    });
-    return changed ? { ...space, children: nextChildren } : space;
-  };
-  return { ...decl, space: updateSpace(decl.space, subPath) };
 }
 
 function axisFinding(

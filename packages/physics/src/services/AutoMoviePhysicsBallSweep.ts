@@ -82,15 +82,15 @@ export namespace AutoMoviePhysicsBallSweep {
     readonly allowed?: ReadonlySet<string>;
 
     /**
-     * When `true`, exclude obstacles touched only at the sweep endpoint `to`
-     * (signed distance in `(-2 * slack, 0)`), such as a surface supporting `to`.
+     * When `true`, exclude a shallow contact at the destination after positive
+     * travel (signed distance in `(-2 * slack, 0)`). The origin always counts.
      */
     readonly ignoreEndTouch?: boolean;
   }
 
   /** Scene state and prepared clearance reader bound for repeated sweeps at one instant. */
   export interface IProps {
-    /** Minimum advancement step and endpoint safety margin (metres, `> 0`). */
+    /** Probe inflation available for advancement and endpoint support (metres, `> 0`). */
     readonly slack: number;
 
     /** Prepared clearance reader over probe-solid pairs. */
@@ -117,10 +117,12 @@ export namespace AutoMoviePhysicsBallSweep {
     readonly obstacle: string;
   }
 
-  /** An obstacle intersected the ball between `safeFraction` (certified clear) and `unsafeFraction` (in contact). */
+  /** The first unsafe sample and the preceding certified prefix, both in shares of the line. */
   export interface IHit {
     readonly type: "hit";
     readonly obstacle: string;
+    /** The distance or interpolation bound leaves contact unresolved. The safe share is zero at an unresolved origin. */
+    readonly undecided?: true;
     readonly safeFraction: number;
     readonly unsafeFraction: number;
   }

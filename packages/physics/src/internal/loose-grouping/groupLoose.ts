@@ -6,6 +6,9 @@ import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePh
 import type { IFindingReport } from "../findings/IFindingReport";
 import { answerWith } from "../findings/answerWith";
 import { createFindingReport } from "../findings/createFindingReport";
+import type { ISweptBoundedItem } from "../spatial-search/ISweptBoundedItem";
+import { sweepBipartiteBoundedPairs } from "../spatial-search/sweepBipartiteBoundedPairs";
+import { sweepBoundedPairs } from "../spatial-search/sweepBoundedPairs";
 import type { IRoom } from "./IRoom";
 import { canMeet } from "./canMeet";
 import { listRooms } from "./listRooms";
@@ -88,42 +91,25 @@ export function groupLoose(
   );
   // Uncovered seconds are unbounded. Sweep a room only when its boxes
   // cover its entire active interval, retaining touching endpoints.
-  const events: { x: number; index: number; start: boolean; leader: boolean }[] = [];
-  function enter(index: number, leader: boolean, envelope: IRoomEnvelope | null, start: number, end: number): void {
-    const covered = envelope && envelope.coverStart <= start && envelope.coverEnd >= end;
-    events.push(
-      { x: covered ? envelope.minX : -Infinity, index, start: true, leader },
-      { x: covered ? envelope.maxX : Infinity, index, start: false, leader },
-    );
-  }
+  const moving: ISweptRoom[] = [];
   let earliest = Infinity;
   let latest = -Infinity;
   for (const [index, { during }] of rooms.entries()) {
     earliest = Math.min(earliest, during.start);
     latest = Math.max(latest, during.end);
-    enter(index, false, memberEnvelopes[index]!, during.start, during.end);
+    enter(moving, index, memberEnvelopes[index]!, during.start, during.end);
   }
-  function compare(a: typeof events[number], b: typeof events[number]): number {
-    return (a.x < b.x ? -1 : a.x > b.x ? 1 : 0) || Number(b.start) - Number(a.start) || a.index - b.index;
-  }
-  events.sort(compare);
-  const active = new Set<number>();
-  for (const event of events) {
-    if (!event.start) {
-      active.delete(event.index);
-      continue;
-    }
-    for (const index of active) {
-      const one = Math.min(index, event.index);
-      const other = Math.max(index, event.index);
-      const roomA = rooms[one]!;
-      const roomB = rooms[other]!;
-      if (envelopesApart(roomA, memberEnvelopes[one]!, roomB, memberEnvelopes[other]!)) continue;
-      if (canMeet(roomA, roomB, relevantContacts(roomA.part.body, roomB.part.body)))
-        links.push([one, other]);
-    }
-    active.add(event.index);
-  }
+  sweepBoundedPairs(moving, (a, b, separated) => {
+    if (separated) return true;
+    const one = Math.min(a.index, b.index);
+    const other = Math.max(a.index, b.index);
+    const roomA = rooms[one]!;
+    const roomB = rooms[other]!;
+    if (!envelopesApart(roomA, memberEnvelopes[one]!, roomB, memberEnvelopes[other]!) &&
+      canMeet(roomA, roomB, relevantContacts(roomA.part.body, roomB.part.body)))
+      links.push([one, other]);
+    return true;
+  });
   const labels: readonly number[] = Sets.labelDisjointSet(
     members.length,
     links,
@@ -172,24 +158,14 @@ export function groupLoose(
     if (known) known.add(leader);
     else heldLeadersByLabel.set(label, new Set([leader]));
   }
-  if (leaders.length > 0 && rooms.length > 0) {
+  if (leaders.length > 0 && moving.length > 0) {
+    const fixed: ISweptRoom[] = [];
     for (let i = 0; i < leaders.length; ++i)
-      enter(i, true, leaderEnvelopes[i]!, earliest, latest);
-    events.sort(compare);
-    const activeLeaders = new Set<number>();
-    for (const { start, leader, index } of events) {
-      const own = leader ? activeLeaders : active;
-      if (!start) {
-        own.delete(index);
-        continue;
-      }
-      if (leader) {
-        for (const member of active) testLeader(member, index);
-      } else {
-        for (const other of activeLeaders) testLeader(index, other);
-      }
-      own.add(index);
-    }
+      enter(fixed, i, leaderEnvelopes[i]!, earliest, latest);
+    sweepBipartiteBoundedPairs(moving, fixed, (member, leader, separated) => {
+      if (!separated) testLeader(member.index, leader.index);
+      return true;
+    });
   }
   const groups: AutoMoviePhysicsLooseGrouping.IGroup[] = [];
   for (const [label, own] of membersByLabel) {
@@ -200,6 +176,32 @@ export function groupLoose(
 }
 
 const EMPTY_CONTACTS: readonly AutoMoviePhysicsLooseSimulation.IContact[] = [];
+
+interface ISweptRoom extends ISweptBoundedItem {
+  readonly index: number;
+}
+
+/** Holds are indexed even when a leader has no solids to enter in the sweep. */
+function enter(
+  items: ISweptRoom[],
+  index: number,
+  envelope: IRoomEnvelope | null,
+  start: number,
+  end: number,
+): void {
+  const covered = envelope && envelope.coverStart <= start && envelope.coverEnd >= end;
+  if (covered && envelope.minX === Infinity && envelope.maxX === -Infinity) return;
+  items.push({
+    key: String(index), index, margin: 0,
+    bounds: covered ? {
+      min: { x: envelope.minX, y: envelope.minY, z: envelope.minZ },
+      max: { x: envelope.maxX, y: envelope.maxY, z: envelope.maxZ },
+    } : {
+      min: { x: -Infinity, y: -Infinity, z: -Infinity },
+      max: { x: Infinity, y: Infinity, z: Infinity },
+    },
+  });
+}
 
 /** Union AABB of a room's boxes over its time coverage `[start, end]`. */
 interface IRoomEnvelope {
@@ -215,7 +217,7 @@ interface IRoomEnvelope {
 
 function computeRoomEnvelope(room: IRoom): IRoomEnvelope | null {
   const { boxes } = room;
-  if (!boxes || boxes.times.length < 2 || boxes.boxes.length < 6) return null;
+  if (!boxes || boxes.times.length < 2 || boxes.boxes.length < 6 * (boxes.times.length - 1)) return null;
   const coverStart: number = boxes.times[0]!;
   const coverEnd: number = boxes.times[boxes.times.length - 1]!;
   let minX: number = Infinity;
@@ -252,6 +254,11 @@ function envelopesApart(
   const start: number = Math.max(one.during.start, other.during.start);
   const end: number = Math.min(one.during.end, other.during.end);
   if (start > end) return true;
+  // A covered empty room excludes the pair even if the other side is unknown.
+  if (
+    (envA && envA.coverStart <= start && envA.coverEnd >= end && envA.minX > envA.maxX) ||
+    (envB && envB.coverStart <= start && envB.coverEnd >= end && envB.minX > envB.maxX)
+  ) return true;
   if (envA === null || envB === null) return false;
   // Only reject when both box sequences cover the full shared interval (no uncovered `null` window).
   if (

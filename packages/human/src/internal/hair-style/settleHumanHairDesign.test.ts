@@ -74,12 +74,15 @@ test("Index hair names and guide arcs and select stable nearest guides", (): voi
     assert.equal(guides[0]!.tie, count - 1);
     const root: Float64Array = guides[0]!.root;
     let roots: number = 0;
+    let paths: number = 0;
     const observed = guides.map((guide) => ({
       ...guide, get root(): Float64Array { ++roots; return guide.root; },
+      get ways(): Float64Array { ++paths; return guide.ways; },
     }));
     const lead = blendHumanHairGuides(observed, root, [], 0.5);
-    // One distance read per guide, then three axes for the three leaders.
-    assert.equal(roots, guides.length + 9);
+    // One distance read per guide, then one root per contributing leader.
+    assert.ok(roots <= guides.length + 3);
+    assert.ok(paths <= 3);
     const first = guides.slice(0, 4);
     assert.deepEqual(lead, blendHumanHairGuides(first, root, [], 0.5));
     const row = { ...first[0]!, row: true };
@@ -88,4 +91,25 @@ test("Index hair names and guide arcs and select stable nearest guides", (): voi
     assert.deepEqual(settle({ ties: duplicate, locks }).paths, [`hair.style.ties[${count}].name`]);
     assert.equal(prepareHumanHairGuides({ ...style, ties: duplicate, locks: [{ ...locks[0]!, tie: "0" }] }, [], 1)[0]!.tie, 0);
   }
+});
+
+test("opposed guides contribute only a direction to the winning blend", (): void => {
+  const first = prepareHumanHairGuides(style, [], 1)[0]!;
+  const away = 4 * Math.floor((first.ways.length / 4 - 1) / 4);
+  const a = new Float64Array(first.ways.length);
+  const b = a.slice();
+  a[away] = 1;
+  b[away] = -1;
+  let rejected: number = 0;
+  let paths: number = 0;
+  const guide = { ...first, tie: -1, row: false, rope: null, ways: a };
+  const opposite = {
+    ...guide,
+    get ways(): Float64Array { ++paths; return b; },
+    get rise(): number { ++rejected; return 0; },
+  };
+  const lead = blendHumanHairGuides([guide, opposite], first.root, [], 0);
+  assert.deepEqual(lead, blendHumanHairGuides([guide], first.root, [], 0));
+  assert.equal(rejected, 0);
+  assert.ok(paths <= 2);
 });

@@ -14,7 +14,7 @@ import { roundRadiiAt } from "./roundRadiiAt";
  */
 export function followRoundWall(
   wall: IRoundWall,
-  meridian: IAutoMovieModelDrawingFinish.ITurned["meridian"],
+  meridian: readonly IAutoMovieModelDrawingFinish.IMeridianPoint[],
   ruler: IFinishRuler,
   middle: number,
 ): readonly ITurnedPoint[] {

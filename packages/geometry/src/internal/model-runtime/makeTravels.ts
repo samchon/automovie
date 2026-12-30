@@ -10,6 +10,7 @@ import { copyPartName } from "./copyPartName";
 import { courseStations } from "./courseStations";
 import { followPlaces } from "./followPlaces";
 import { modelCourse } from "./modelCourse";
+import { travelPlaces } from "./travelPlaces";
 
 /**
  * Let the copies of a repeat run along their course by one coordinate.
@@ -32,8 +33,7 @@ export function makeTravels(making: IJointMaking): void {
     issues.attempt("model.assembly", path, () => {
       const { step } = travels;
       const metres = step === "distance";
-      const pitch: number = typeof step === "number" ? step : metres ? 1 : 0;
-      if (!pitch)
+      if (!metres && (typeof step !== "number" || !step))
         throw new RangeError("The copies need a step of the coordinate that moves them");
       const { course } = spec;
       const copies: ReturnType<typeof modelCourse> =
@@ -42,6 +42,7 @@ export function makeTravels(making: IJointMaking): void {
       const closed: boolean = copies.closed || !!travels.closed;
       const stationsOf = courseStations(way
         ? { path: way, closed, count, spacing: copies.step,
+            origin: () => copies.frame(-1, layout.anchor),
             copyFrame: (i) => copies.frame(i, layout.anchor), frame: (at) => copies.frameAt(at, layout.anchor) }
         : {
             places: Array.from(
@@ -55,20 +56,7 @@ export function makeTravels(making: IJointMaking): void {
         ? course.places[0]
         : spec.at;
       for (let k: number = 0; k < count; ++k) {
-        const places = stationsOf(k).map(({ steps, frame }, i, stations) => {
-          if (metres && i > 0 && steps <= stations[i - 1]!.steps)
-            throw new RangeError("Distance travel needs distinct successive frame origins");
-          const leader = steps * pitch;
-          // A long course can overflow the driving coordinate even with a bounded pitch.
-          if (Math.abs(leader) === Infinity)
-            throw new RangeError("Travel exceeds the range of the driving coordinate");
-          return { leader, frame };
-        });
-        let still: number = places.findIndex(({ leader }) => leader === 0);
-        if (pitch < 0) {
-          places.reverse();
-          still = places.length - 1 - still;
-        }
+        const { places, still } = travelPlaces(stationsOf(k), step);
         const joints: readonly IMadeJoint[] = followPlaces(
           {
             id: travels.id + copies.suffix(k),

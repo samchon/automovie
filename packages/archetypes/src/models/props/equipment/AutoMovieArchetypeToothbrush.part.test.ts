@@ -1,10 +1,14 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertHighDetailKeeps } from "../../../internal/test/archetypes/assertHighDetailKeeps";
+import { buildPart } from "../../../internal/test/archetypes/buildPart";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertDrawnSizes";
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
+import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeToothbrush as Toothbrush } from "./AutoMovieArchetypeToothbrush";
 
@@ -24,10 +28,23 @@ test("holds a toothbrush by its handle and works with the tips of its tufts", ()
   }));
 
 test("spreads the counted tufts of a toothbrush over its head", () => {
-  const names = (part: ReturnType<typeof Toothbrush.part>): number =>
-    Object.keys(part.uses).filter((name) => name.startsWith("tuft")).length;
-  assert.equal(names(Toothbrush.part()), 3 * 7);
-  assert.equal(names(Toothbrush.part({ tufts: 5, build: { rows: 2 } })), 10);
+  const compiler = new AutoMovieCompiler();
+  try {
+    for (const [part, rows, tufts] of [
+      [Toothbrush.part(), 3, 7],
+      [Toothbrush.part({ tufts: 5, build: { rows: 2 } }), 2, 5],
+    ] as const) {
+      const brush = buildPart(compiler, part);
+      assert.deepEqual(brush.told, []);
+      const names = brush.parts.filter((id) => id.includes("tuft"));
+      assert.equal(names.length, rows * tufts);
+      for (let row = 1; row <= rows; row++)
+        for (let tuft = 1; tuft <= tufts; tuft++)
+          assert.ok(names.some((id) => id.includes(`tuft${row}At${tuft}`)));
+    }
+  } finally {
+    compiler.close();
+  }
   readObjects(
     { one: Toothbrush.part({ tufts: 1 }), two: Toothbrush.part({ tufts: 2 }) },
     ({ weigh }) => {
@@ -56,3 +73,53 @@ test("weighs a toothbrush of the reference size by its plastic", () =>
     const { mass } = weigh("same");
     assert.ok(Math.abs(mass - 0.021) <= 0.00021, `${mass} kg`);
   }));
+
+test("binds measured squeeze to tuft in Toothbrush", () => {
+  const squeeze = {
+    type: "squeeze", area: 0.0002, greatest: 0.002, source: "indentation test",
+    readings: [{ load: 2, depth: 0.0005 }, { load: 5, depth: 0.001 }],
+  } as const;
+  const part = Toothbrush.part({ tufts: 2, squeeze });
+  for (const [rows, tufts] of [[1, 1], [2, 5], [3, 4]] as const) {
+    const brush = Toothbrush.part({ build: { rows }, tufts, squeeze, headHeight: 0.019 });
+    const laws = Object.values(partYields(brush));
+    assert.equal(laws.length, rows * tufts);
+    for (const law of laws) assert.deepEqual(law, squeeze);
+    readObjects({ brush }, ({ site, extent }) => {
+      assertTriple(site("brush", "face").at, [0, 0.019, 0.171], "bristle tips");
+      assert.ok(Math.abs(extent("brush").max.y - 0.019) < 1e-9);
+    });
+  }
+  const measured = Object.entries(partYields(part));
+  assert.equal(measured.length, 2 * Toothbrush.BUILD.rows);
+  for (const [name, value] of measured) {
+    assert.match(name, /tuft/);
+    assert.deepEqual(value, squeeze);
+  }
+  assert.deepEqual(Object.keys(partYields(Toothbrush.part())), []);
+});
+
+test("the rounded head has independent corner radii along its length and width", () => {
+  for (const [width, headLength] of [[0.011, 0.028], [0.014, 0.036]] as const) {
+    const brush = Toothbrush.part({ width, headLength, kg: 0.021 });
+    assertHighDetailKeeps({ brush }, (_, name, appearance) => {
+      const head = appearance.parts.find(({ id }) => id === "head" || id.startsWith("head:"));
+      assert.ok(head?.geometry.type === "mesh", name);
+      const positions = head.geometry.mesh.positions;
+      const xs: number[] = [];
+      const zs: number[] = [];
+      for (let i = 0; i < positions.length; i += 3) {
+        xs.push(positions[i]!);
+        zs.push(positions[i + 2]!);
+      }
+      const x = Math.max(...xs);
+      const z = Math.max(...zs);
+      // At the long side the end arc takes 24% of the half length.
+      // At the end of the head the arc takes 55% of the half width.
+      for (const [u, v] of [[x, z - 0.12 * headLength], [x - 0.275 * width, z]] as const)
+        assert.ok(xs.some((px, i) =>
+          Math.abs(px - u) <= 1e-9 && Math.abs(zs[i]! - v) <= 1e-9),
+        `missing head tangent at ${u}, ${v}`);
+    });
+  }
+});

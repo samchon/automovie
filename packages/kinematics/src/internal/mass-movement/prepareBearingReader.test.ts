@@ -10,6 +10,24 @@ import type { IMassLoad } from "./IMassLoad";
 import { prepareBearingReader } from "./prepareBearingReader";
 import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
 
+test.each([1, 1e200])("the friction sign is independent of force scale %s", (scale) => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const plate: AutoMovieKinematicsMassSupport.IContact = {
+    relation: 0, normal: { ...zero, y: 1 }, friction: 0.5,
+    corners: [-1, 1].flatMap((x) => [-1, 1].map((z) => ({ x, y: 0, z }))),
+    force: null, share: null, most: null, pull: null, habit: null,
+  };
+  const reader = prepareBearingReader([plate], { ...zero, y: -1 }, 1e-6);
+  for (const exact of [false, true]) {
+    const load = (x: number) => ({
+      force: { x: x * scale, y: scale, z: scale / 4 }, moment: zero,
+    });
+    const inside = acceptStaged(reader.read(load(0.25), zero, exact));
+    assert.ok(exact ? Math.abs(inside - 1) < 1e-6 : inside >= 0);
+    assert.equal(acceptStaged(reader.read(load(0.5), zero, exact)), -Infinity);
+  }
+});
+
 test("two collinear supports retain the same pressure segment across load changes and undo", (): void => {
   const zero: Vector = { x: 0, y: 0, z: 0 };
   const gravity: Vector = { x: 0, y: -8, z: 0 };

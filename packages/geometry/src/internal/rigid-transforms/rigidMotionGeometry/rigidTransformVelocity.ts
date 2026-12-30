@@ -7,11 +7,8 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryViolationCollector } from "../../../validation/AutoMovieGeometryViolationCollector";
-import { inverse } from "../../rotation/quaternion/inverse";
-import { multiply } from "../../rotation/quaternion/multiply";
-import { normalize } from "../../rotation/quaternion/normalize";
+import { relativeWorldRotation } from "../../rotation/relativeWorldRotation";
 import { rotationVectorLog } from "../../rotation/rotationVectorLog";
-import { subtract } from "../../vectors/vector3/subtract";
 
 /**
  * Finite WORLD rigid-frame velocities over a positive interval: translation
@@ -39,38 +36,44 @@ export function rigidTransformVelocity(
   admission.positive("elapsedSeconds", elapsedSeconds, "Elapsed seconds");
   if (admission.items.length !== 0)
     throw new RangeError("Rigid velocity requires positive seconds");
-  for (const frame of [previous, current]) {
-    admission.unitQuaternion("rotation", frame.rotation, "WORLD rotation");
-  }
+  const before: IAutoMovieQuaternion = previous.rotation;
+  const after: IAutoMovieQuaternion = current.rotation;
+  admission.unitQuaternion("rotation", before, "WORLD rotation");
+  admission.unitQuaternion("rotation", after, "WORLD rotation");
   if (admission.items.length !== 0)
     throw new RangeError(
       "Rigid velocity requires translations and unit rotations",
     );
 
-  // Left composition expresses the logarithm about WORLD axes, not old local axes.
-  const relative: IAutoMovieQuaternion = normalize(
-    multiply(current.rotation, inverse(previous.rotation)),
-  );
-  if (relative.w === 0)
-    throw new RangeError(
-      "Rigid velocity cannot choose an exact half-turn branch",
-    );
-  const turn: IAutoMovieVector3 = rotationVectorLog(relative);
-  const displacement: IAutoMovieVector3 = subtract(
-    current.translation,
-    previous.translation,
-  );
-
+  // Equal frames have no turn. Even a rounding residue from multiplying by
+  // the inverse would become a spurious velocity over a subnormal interval.
+  let angular: IAutoMovieVector3;
+  if (
+    (after.x === before.x && after.y === before.y &&
+      after.z === before.z && after.w === before.w) ||
+    (after.x === -before.x && after.y === -before.y &&
+      after.z === -before.z && after.w === -before.w)
+  ) {
+    angular = { x: 0, y: 0, z: 0 };
+  } else {
+    // Left composition expresses the logarithm about WORLD axes.
+    const relative: IAutoMovieQuaternion = relativeWorldRotation(after, before);
+    if (relative.w === 0)
+      throw new RangeError(
+        "Rigid velocity cannot choose an exact half-turn branch",
+      );
+    angular = rotationVectorLog(relative);
+    angular.x /= elapsedSeconds;
+    angular.y /= elapsedSeconds;
+    angular.z /= elapsedSeconds;
+  }
   // Divide components last so stationary frames also support subnormal intervals.
+  const start: IAutoMovieVector3 = previous.translation;
+  const end: IAutoMovieVector3 = current.translation;
   const linear: IAutoMovieVector3 = {
-    x: displacement.x / elapsedSeconds,
-    y: displacement.y / elapsedSeconds,
-    z: displacement.z / elapsedSeconds,
-  };
-  const angular: IAutoMovieVector3 = {
-    x: turn.x / elapsedSeconds,
-    y: turn.y / elapsedSeconds,
-    z: turn.z / elapsedSeconds,
+    x: (end.x - start.x) / elapsedSeconds,
+    y: (end.y - start.y) / elapsedSeconds,
+    z: (end.z - start.z) / elapsedSeconds,
   };
   // The displacement and the quotients by a subnormal interval can overflow.
   if (

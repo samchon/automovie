@@ -2,6 +2,7 @@ import type { IEdge } from "./IEdge";
 import type { IRecord } from "./IRecord";
 import type { IRequest } from "./IRequest";
 import { chargeEdges } from "./chargeEdges";
+import { hasInlineAdmissions } from "./hasInlineAdmissions";
 
 /** Replace what a record read, and count the readers of what it names now and named before. */
 export function linkEdges(
@@ -10,7 +11,12 @@ export function linkEdges(
   edges: readonly IEdge[],
 ): void {
   const before: readonly IEdge[] = record.edges;
-  for (const edge of edges) if (edge.type === "record") ++edge.record.readers;
+  let inline = false;
+  for (const edge of edges) {
+    if (edge.type === "record") ++edge.record.readers;
+    inline ||= hasInlineAdmissions(edge);
+  }
+  record.inlineAdmissions = inline;
   record.edges = edges;
   ++record.trace;
   chargeEdges(request.store, record);

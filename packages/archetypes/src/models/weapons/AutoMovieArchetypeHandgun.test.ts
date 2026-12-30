@@ -62,6 +62,34 @@ test("draws a pistol's slide and sights back and leaves its muzzle", (): void =>
   assertPartDetail(compact, { ports: ["base"], state: { slide: travel }, label: "compact" });
 });
 
+test("uses the same measured hammer arc for a revolver and its assembled part", (): void => {
+  const params = {
+    frame: "revolver",
+    model: "saa75",
+    build: { spur: 0.04, hammerTravel: { half: 0.008, full: 0.02 } },
+  } as const;
+  const declarations = [
+    AutoMovieArchetypeHandgun.create(params, 1),
+    A.model("measured-revolver", A.use(AutoMovieArchetypeHandgun.part(params))),
+  ];
+  for (const declaration of declarations) {
+    const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["pose"], sites: [] }),
+    );
+    const hammer = reader.joints.find(({ id }) => id === "hammer")!;
+    const full = 90 / Math.PI;
+    assert.ok(nclose(hammer.axes[0]!.range![1]!, full, 1e-9));
+    const pose = requireArchetypeFixture(
+      reader.read({ type: "pose", state: { hammer: [full] } }),
+    );
+    const before = publication.model.affordances.find(({ id }) => id === "chamber1")!;
+    const after = pose.affordances.find(({ id }) => id === "chamber2")!;
+    for (const axis of ["x", "y", "z"] as const)
+      assert.ok(nclose(after.frame.translation[axis], before.frame.translation[axis], 1e-9), axis);
+  }
+});
+
 test("brings the next chamber to the place of the last as the hammer reaches full cock", (): void => {
   const revolver = AutoMovieArchetypeHandgun.part({ frame: "revolver" });
   const publication = requireArchetypeFixture(

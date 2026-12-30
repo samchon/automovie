@@ -10,6 +10,8 @@ import { roundPart } from "../device-parts/roundPart";
 import { INFUSION_STAND } from "./INFUSION_STAND";
 import { INFUSION_STAND_COLORS } from "./INFUSION_STAND_COLORS";
 import { drawMobilityAid } from "./drawMobilityAid";
+import { infusionStandFits } from "./infusionStandFits";
+import { infusionStandMeasures } from "./infusionStandMeasures";
 
 type Dimension = AutoMovieArchetypeInfusionStand.Dimension;
 
@@ -33,21 +35,13 @@ export function createInfusionStandArchetype(
 > {
   const stand = { ...INFUSION_STAND, ...params.build };
   const colors = { ...INFUSION_STAND_COLORS, ...params.colors };
-  const { castor, leg, outer, inner, wheel, hook, hooks, legs } = stand;
+  const { outer, inner, wheel, hook, hooks, legs } = stand;
   const height = quantity<Dimension>("height");
   const diameter = quantity<Dimension>("diameter");
-  // The legs run over the castors.
-  const hub = castor + wheel.gap + leg / 2;
-  const wire = wheel.fork / 2;
-  const arm = wheel.width / 2 + wheel.gap / 2;
-  // Out to the castors' axles, whose outer sides span the base's width.
-  const axle = scaled<Dimension>(0.5, difference(quantity("width"), castor));
-  const swivel = difference<Dimension>(axle, wheel.trail);
-  const yoke = castor + wheel.gap / 2;
-  const copies = (ids: readonly string[], count: number) =>
-    Array.from({ length: count }, (_, index) =>
-      ids.map((id) => `${id}-${index}`),
-    ).flat();
+  const {
+    hub, fork: wire, arm, axle, swivel, yoke, legRadius, wheelRadius, wheelHalf,
+    bore, tube, hookRadius, hookY, hookZ, gripDrop, held,
+  } = infusionStandMeasures<Dimension>(stand, quantity("width"));
   const metal = { color: colors.metal } as const;
   return {
     type: "model",
@@ -55,39 +49,84 @@ export function createInfusionStandArchetype(
     location: params.location,
     name: "infusion stand",
     draw: drawMobilityAid("infusionStand", params, seed, [
-      {
-        terms: { height: 1 },
-        minimum: stand.lowest,
-        maximum: stand.highest,
-        reason: "The inner tube slides between its lowest and highest height.",
-      },
-      {
-        terms: { diameter: 1 },
-        minimum: inner,
-        reason: "The inner tube runs in the outer one.",
-      },
+      ...infusionStandFits(stand, held),
       {
         terms: { mass: 1 },
         minimum: stand.base,
+        open: "minimum",
         reason: "The stand weighs more than its base alone.",
       },
     ]),
-    // Pushed in as far as it goes, the tube still holds its hooks over the other.
-    relations: [
-      { type: "apart", things: copies(["hookArm"], hooks), from: ["outerTube"] },
-    ],
+    groups: [{
+      index: "hanger",
+      count: { name: "hooks", value: hooks, least: 0, reason: "The crown takes a whole number of hooks." },
+      atFirst: {
+        parts: [
+          {
+            id: "hookArm",
+            shape: {
+              type: "strut",
+              radius: hookRadius,
+              from: { part: null, offset: { y: scaled<Dimension>(-1, hook.drop) } },
+              to: { part: null, offset: { y: scaled<Dimension>(-1, hook.drop), z: hook.reach } },
+              round: true,
+            },
+            ...metal,
+          },
+          {
+            id: "hookTip",
+            shape: {
+              type: "strut",
+              radius: hookRadius,
+              from: { part: null, offset: { y: scaled<Dimension>(-1, hook.drop), z: hook.reach } },
+              to: { part: null, offset: { z: hook.reach } },
+            },
+            ...metal,
+          },
+        ],
+        repeats: [
+          {
+            parts: HOOK,
+            at: { part: null, offset: { y: height } },
+            course: { type: "circle" },
+            count: hooks,
+            sites: touching([
+              {
+                id: "bagHook",
+                surface: { type: "point" },
+                // In the corner of the bent wire, on top of its arm.
+                at: {
+                  part: null,
+                  offset: {
+                    y: hookY,
+                    z: hookZ,
+                  },
+                },
+                rides: "extension",
+              },
+            ]),
+          },
+        ],
+        carries: { extension: HOOK },
+        fits: [
+          { parts: ["innerTube", "hookArm"], depth: bore },
+          { parts: ["hookArm", "hookTip"], depth: hookRadius },
+        ],
+        relations: [{ type: "apart", things: ["hookArm"], from: ["outerTube"] }],
+      },
+    }],
     parts: [
       {
         id: "leg",
         shape: {
           type: "strut",
-          radius: leg / 2,
+          radius: legRadius,
           from: { part: null, offset: { y: hub } },
           to: { part: null, offset: { y: hub, z: axle } },
         },
         ...metal,
       },
-      roundPart<Dimension>("castor", castor / 2, wheel.width, colors.castors, wire),
+      roundPart<Dimension>("castor", wheelRadius, wheel.width, colors.castors, wire),
       {
         id: "castorYoke",
         shape: {
@@ -105,7 +144,7 @@ export function createInfusionStandArchetype(
           type: "strut",
           radius: wire,
           from: { part: null, offset: { x: arm, y: yoke, z: swivel } },
-          to: { part: null, offset: { x: arm, y: castor / 2, z: axle } },
+          to: { part: null, offset: { x: arm, y: wheelRadius, z: axle } },
           round: true,
         },
         ...metal,
@@ -115,10 +154,10 @@ export function createInfusionStandArchetype(
         shape: {
           type: "strut",
           radius: wire,
-          from: { part: null, offset: { x: arm, y: castor / 2, z: axle } },
+          from: { part: null, offset: { x: arm, y: wheelRadius, z: axle } },
           to: {
             part: null,
-            offset: { x: -wheel.width / 2, y: castor / 2, z: axle },
+            offset: { x: scaled(-1, wheelHalf), y: wheelRadius, z: axle },
           },
         },
         ...metal,
@@ -128,35 +167,14 @@ export function createInfusionStandArchetype(
         scaled(0.5, diameter),
         outer,
         colors.metal,
-        inner / 2,
+        bore,
       ),
       roundPart<Dimension>(
         "innerTube",
-        inner / 2,
-        stand.lowest - hub,
+        bore,
+        tube,
         colors.metal,
       ),
-      {
-        id: "hookArm",
-        shape: {
-          type: "strut",
-          radius: hook.wire / 2,
-          from: { part: null, offset: { y: -hook.drop } },
-          to: { part: null, offset: { y: -hook.drop, z: hook.reach } },
-          round: true,
-        },
-        ...metal,
-      },
-      {
-        id: "hookTip",
-        shape: {
-          type: "strut",
-          radius: hook.wire / 2,
-          from: { part: null, offset: { y: -hook.drop, z: hook.reach } },
-          to: { part: null, offset: { z: hook.reach } },
-        },
-        ...metal,
-      },
     ],
     repeats: [
       {
@@ -184,48 +202,25 @@ export function createInfusionStandArchetype(
             endless: true,
             at: {
               part: null,
-              offset: { y: castor / 2, z: axle },
+              offset: { y: wheelRadius, z: axle },
               facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
             },
-            rollingRadius: castor / 2,
+            rollingRadius: wheelRadius,
             carries: ["castor"],
             rides: "castorSwivel",
           },
         ],
       },
-      {
-        parts: HOOK,
-        at: { part: null, offset: { y: height } },
-        course: { type: "circle" },
-        count: hooks,
-        sites: touching([
-          {
-            id: "bagHook",
-            // In the corner of the bent wire, on top of its arm.
-            at: {
-              part: null,
-              offset: {
-                y: hook.wire / 2 - hook.drop,
-                z: hook.reach - hook.wire / 2,
-              },
-            },
-            rides: "extension",
-          },
-        ]),
-      },
     ],
-    // The legs meet in the hub, each castor's fork is one bent wire, and the hooks run
-    // out of the inner tube.
+    // The legs meet in the hub and each castor's fork is one bent wire.
     fits: [
-      { parts: ["leg", "outerTube", "innerTube"], depth: leg / 2 },
+      { parts: ["leg", "outerTube", "innerTube"], depth: legRadius },
       { parts: ["leg", "castor", ...FORK], depth: wire },
-      { parts: ["innerTube", "hookArm"], depth: inner / 2 },
-      { parts: ["hookArm", "hookTip"], depth: hook.wire / 2 },
     ],
     connections: [
       placeAt<Dimension>(
         "castor",
-        { y: castor / 2, z: axle },
+        { y: wheelRadius, z: axle },
         { y: "center" },
         { z: 90 },
       ),
@@ -242,7 +237,7 @@ export function createInfusionStandArchetype(
         },
         travel: difference<Dimension>(stand.highest, height),
         reverse: difference<Dimension>(height, stand.lowest),
-        carries: ["innerTube", ...copies(HOOK, hooks)],
+        carries: ["innerTube"],
         rides: null,
       },
     ],
@@ -266,21 +261,23 @@ export function createInfusionStandArchetype(
           part: "innerTube",
           align: { y: "max" },
           offset: {
-            y: -(hook.drop + stand.lowest - hub - outer) / 2,
+            y: scaled(-1, gripDrop),
           },
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
         rides: "extension",
         aperture: inner,
-        length: stand.lowest - hub - outer - hook.drop,
+        length: held,
       },
       {
         id: "hook",
+        surface: { type: "point" },
         at: { part: "innerTube", align: { y: "max" } },
         rides: "extension",
       },
       {
         id: "tip",
+        surface: { type: "point" },
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
     ]),
@@ -288,7 +285,7 @@ export function createInfusionStandArchetype(
       mass: quantity<Dimension>("mass"),
       // The maker weighs the base apart from the whole stand.
       shares: [
-        { parts: copies(["leg", "castor", ...FORK], legs), mass: stand.base },
+        { parts: ["leg", "castor", ...FORK], mass: stand.base },
       ],
       material: "composite",
       acoustic: "metal",

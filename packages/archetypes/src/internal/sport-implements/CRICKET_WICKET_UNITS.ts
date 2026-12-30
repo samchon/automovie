@@ -13,6 +13,8 @@ export const CRICKET_WICKET_UNITS: Readonly<
   groove: "m",
   grooveWidth: "m",
   crown: "m",
+  footRun: "m",
+  topRun: "m",
   grooveFoot: "degrees",
   grooveTop: "degrees",
   barrelLength: "m",

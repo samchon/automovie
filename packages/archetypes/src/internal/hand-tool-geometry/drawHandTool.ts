@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
+import { quotient } from "../authored-measures/quotient";
 import { figuresLeft } from "../authored-measures/figuresLeft";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -75,7 +76,7 @@ export function drawHandTool(
         ? {}
         : {
             toothDepth: scaled(
-              SHARES.saw.toothDepth / params.teeth,
+              quotient<never>(SHARES.saw.toothDepth, params.teeth),
               quantity("blade"),
             ),
           }),

@@ -152,7 +152,8 @@ export namespace AutoMovieArchetypeDoor {
    *   leaf's face.
    * - `latchTurn`: the turn that draws the latch, degrees.
    * - `swing`: the widest opening, degrees: 90 where none is stated.
-   * - `force`: the reference opening force recorded with the model, newtons.
+   * - `force`: the push at the hand that just opens the leaf, newtons. Friction in
+   *   the slide resists it, and in the hinge its moment about the pin.
    * - `mass`: the leaf with its frame, kilograms.
    */
   export type Dimension =

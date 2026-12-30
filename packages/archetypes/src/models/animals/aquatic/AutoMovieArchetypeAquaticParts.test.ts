@@ -1,6 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryModel } from "@automovie/geometry";
-import type { IAutoMoviePartUse } from "@automovie/interface";
+import type { IAutoMoviePartUse, IAutoMovieRigSymmetry } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -103,7 +103,7 @@ for (const detail of ["low", "high"] as const)
           if (id === "jelly") {
             assertTriple(at("crown"), [0, 0, length], "crown", 1e-9);
             assertTriple(at("tentacle1Root"), [radius - 0.006, 0, 0], "first root", 1e-9);
-            assertTriple(at("tentacle3Root"), [0, radius - 0.006, 0], "third root", 1e-9);
+            assertTriple(at("tentacle2Root"), [0, radius - 0.006, 0], "second root", 1e-9);
           }
           const drawn = AutoMovieGeometryModel.restExtent(moving.map(({ part, mesh, delta }) => {
             const positions = Array.from(mesh.positions, (value, i) => value + contraction * delta[i]!);
@@ -117,3 +117,115 @@ for (const detail of ["low", "high"] as const)
       fixture.close();
     }
   });
+
+test("spreads nine arms and twelve tentacles evenly through a pulse", () => {
+  const jelly = AutoMovieArchetypeJellyfish.part({
+    bellDiameter: 0.24, bellWall: 0.012, arms: 9, tentacles: 12, massKg: 0.5,
+  });
+  const squid = AutoMovieArchetypeSquid.part({
+    mantleDiameter: 0.08, arms: 10, armLength: 0.2, tentacleLength: 0.4,
+  });
+  const roots = (parent: string, count: number) => Object.fromEntries(
+    Array.from({ length: count }, (_, i) => {
+      const name = `arm${i + 1}Root`;
+      return [name, A.ref(parent, name)];
+    }),
+  );
+  const fixture = openPartFixture({
+    jelly: { ...jelly, ports: { ...jelly.ports, ...roots("bell", 9) } },
+    squid: { ...squid, ports: { ...squid.ports, ...roots("head", 10) } },
+  });
+  try {
+    for (const contraction of [0, 0.5, 1]) {
+      for (const [id, limb, count, radius] of [
+        ["jelly", "tentacle", 12, 0.114 - contraction * 0.0342],
+        ["jelly", "arm", 9, 0.042],
+        ["squid", "arm", 10, 0.018],
+      ] as const) {
+        const tips = Array.from({ length: count }, (_, i) =>
+          fixture.port(id, limb + (i + 1) + "Tip", { contraction }).at);
+        for (const [i, [x, y, z]] of tips.entries()) {
+          const name = limb + (i + 1) + "Root";
+          const height = id === "squid" ? -0.054 : limb === "arm" ? 0.018 : 0;
+          const reach = id === "squid" ? 0.2 : limb === "arm" ? 0.2475 : 0.45;
+          assertTriple(fixture.port(id, name, { contraction }).at, [x, y, height], name, 1e-9);
+          assert.ok(Math.abs(z - height + reach) < 1e-9, name);
+          const [nextX, nextY] = tips[(i + 1) % count]!;
+          assert.ok(Math.abs(Math.hypot(x, y) - radius) < 1e-9, id + limb + i);
+          assert.ok(x * nextY > y * nextX, id + limb + i);
+          assert.ok(Math.abs(Math.hypot(nextX - x, nextY - y) -
+            2 * radius * Math.sin(Math.PI / count)) < 1e-9, id + limb + i);
+        }
+      }
+    }
+    assert.ok(Math.abs(fixture.weigh("jelly").mass - 0.5) < 1e-9);
+    assertTriple(fixture.port("squid", "arm1Tip").at, [0.018, 0, -0.254], "arm reach");
+    assertTriple(fixture.port("squid", "leftTentacleTip").at, [0.0162, 0, -0.454], "tentacle reach");
+  } finally {
+    fixture.close();
+  }
+});
+
+for (const [name, make, moving] of [
+  ["jellyfish", AutoMovieArchetypeJellyfish.part, "bell"],
+  ["squid", AutoMovieArchetypeSquid.part, "mantle"],
+] as const)
+  test(`the ${name} takes a new material but refuses a rigid drawing on its moving ${moving}`, () => {
+    const drawing = { type: "bevel", width: 0.1, height: 0.05, depth: 0.08, inset: 0.005 } as const;
+    const custom = make({ material: "rubber", massKg: 0.75, drawing });
+    const natural = make({ material: "rubber", massKg: 0.75 });
+    const fixture = openPartFixture({
+      plain: natural, low: A.use(custom, { detail: "low" }),
+      high: A.use(natural, { detail: "high" }), refused: A.use(custom, { detail: "high" }),
+    });
+    try {
+      const { compiler } = fixture;
+      const appearance = (id: string) => requireArchetypeFixture(compiler.parts.appearance(id)).parts;
+      assert.deepEqual(appearance("low"), appearance("plain"));
+      const solids = requireArchetypeFixture(compiler.model.product(
+        { type: "reference", target: "part-model", id: "low" }, { type: "solids" },
+      ));
+      assert.deepEqual([...new Set(Object.values(solids).flat().map((s) => s.material))], ["rubber"]);
+      assert.ok(Math.abs(fixture.weigh("low").mass - 0.75) < 1e-9);
+      const result = compiler.parts.appearance("refused");
+      assert.equal(result.success, false);
+      assert.deepEqual(result.errors.map((error) => {
+        assert.equal(error.domain, "compiler");
+        return [error.producer, error.kind, error.value];
+      }), [["model.drawing", "unsupported", moving]]);
+      assert.ok(result.value);
+      assert.deepEqual(result.value.parts, appearance("high"));
+    } finally {
+      fixture.close();
+    }
+  });
+
+test("a squid mirrors every off-centre arm through its hinge travel", () => {
+  for (const arms of [6, 8, 10]) {
+    const squid = AutoMovieArchetypeSquid.part({ arms });
+    const fixture = openPartFixture({ squid });
+    try {
+      const rig = requireArchetypeFixture(fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id: "squid" }, { type: "statedRig" },
+      ));
+      const pairs = rig?.symmetries?.[0]?.parts;
+      assert.ok(pairs);
+      for (let i = 1; i <= arms; ++i) {
+        const name = "arm" + i;
+        const [x] = fixture.port("squid", name + "Tip").at;
+        const other: readonly IAutoMovieRigSymmetry.IPart[] = pairs.filter(({ from }) => from === name);
+        assert.equal(other.length, Math.abs(x) < 1e-9 ? 0 : 1);
+        if (!other.length) continue;
+        const peer: string = other[0]!.to;
+        assert.ok(pairs.some(({ from, to }) => from === peer && to === name));
+        for (const turn of [-90, 0, 90]) {
+          const [a, b, c] = fixture.port("squid", name + "Tip", { [name]: turn }).at;
+          assertTriple(fixture.port("squid", peer + "Tip", { [peer]: turn }).at, [-a, b, c], name, 1e-9);
+          assert.ok(Math.abs(c - (turn === 0 ? -0.234 : -0.054)) < 1e-9);
+        }
+      }
+    } finally {
+      fixture.close();
+    }
+  }
+});

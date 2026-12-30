@@ -1,7 +1,6 @@
 import type { IAutoMovieModelValue } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 import { noted } from "../authored-measures/noted";
 import { HOLSTER_BOX_SOURCE } from "./HOLSTER_BOX_SOURCE";
@@ -26,22 +25,22 @@ export const HOLSTER_BANDS: Readonly<
   pouch: {
     length: AutoMovieArchetypeBand.value(
       "m",
-      7.7 * AutoMovieArchetypeUnits.INCH,
+      0.19558,
       HOLSTER_BOX_SOURCE,
     ),
     thickness: AutoMovieArchetypeBand.value(
       "m",
-      1.6 * AutoMovieArchetypeUnits.INCH,
+      0.04064,
       HOLSTER_BOX_SOURCE,
     ),
     depth: AutoMovieArchetypeBand.value(
       "m",
-      5.8 * AutoMovieArchetypeUnits.INCH,
+      0.14732,
       HOLSTER_BOX_SOURCE,
     ),
     width: AutoMovieArchetypeBand.value(
       "m",
-      8.5 * AutoMovieArchetypeUnits.INCH,
+      0.2159,
       noted(HOLSTER_BOX_SOURCE, "the flap's width at its bottom"),
     ),
   },

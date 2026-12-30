@@ -6,9 +6,8 @@ import type {
 
 import { HUEY_HOOD } from "../../internal/garment-hoodie/HUEY_HOOD";
 import { declareHoodie } from "../../internal/garment-hoodie/declareHoodie";
-import { upperBlock } from "../../internal/garment-shirt/upperBlock";
 import type { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
-import type { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
+import { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
 
 /**
  * Hoodie with long set-in sleeves, a shaped two-piece hood and an optional kangaroo pocket. Its torso
@@ -114,25 +113,17 @@ export namespace AutoMovieArchetypeHoodie {
     params: IParams,
     options?: AutoMovieArchetypeShirt.IBlockOptions,
   ): AutoMovieArchetypeGarment.IBlock {
-    return upperBlock(
-      params,
-      (cut, attached) => declareHoodie(undefined, cut, attached),
-      options,
-    );
+    const [cut, style] = declareHoodie(params, options?.attachedWaist);
+    return AutoMovieArchetypeShirt.block(cut, options, style);
   }
 
   /**
    * Declare a hoodie with its zipper, if it has one, open.
    *
-   * Hands find these sites:
-   *
-   * - `wear`, the hoodie from below;
-   * - `hoodCrown` and `frontHoodEdge`, and `leftDrawstring` and
-   *   `rightDrawstring` at the strings' free ends, or without strings at the
-   *   lower ends of the rim;
-   * - `leftCuffEdge` and `rightCuffEdge`, plus `leftKangarooPocket` and
-   *   `rightKangarooPocket` with a pocket;
-   * - with a zipper its slider `zip`.
+   * Hands can use `wear`, `hoodCrown`, `frontHoodEdge`, `leftCuffEdge` and `rightCuffEdge`.
+   * Drawstrings add `leftDrawstring` and `rightDrawstring` at their free ends.
+   * A pocket adds `leftKangarooPocket` and `rightKangarooPocket`.
+   * A zipper adds its slider `zip`.
    *
    * A support places the hoodie by the point midway between its shoulder tips.
    *
@@ -143,6 +134,6 @@ export namespace AutoMovieArchetypeHoodie {
     location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
   ): IAutoMovieGarmentDeclaration {
-    return declareHoodie(location, params);
+    return AutoMovieArchetypeShirt.draft(location, ...declareHoodie(params));
   }
 }

@@ -11,7 +11,7 @@ import { partCourseSegment } from "./partCourseSegment";
 /**
  * Extract a map of serialized occurrence paths (`JSON.stringify(occPath)`) -> visual
  * look overrides from a bound `IAutoMoviePartUse` tree (including repeated copies,
- * course templates, nested inline assemblies, and webs) (#8822).
+ * course templates, nested inline assemblies, webs and sector covers) (#8822).
  *
  * Course children are recorded under a `\0course:<useName>` wildcard segment so every
  * course-generated occurrence (`<useName>[<key>]` or `<useName><ordinal>`) matches
@@ -35,6 +35,7 @@ export function extractPartLookMap(
     path: readonly Segment[] = bound,
   ): void => {
     const part = use.part;
+    if (part === null || part === undefined) return;
     if (part.type === "reference") {
       for (const [key, look] of reference?.(part, bound) ?? []) {
         const child = JSON.parse(key) as readonly Segment[];
@@ -49,7 +50,9 @@ export function extractPartLookMap(
       const metallic = el.metallic ?? el.substance?.appearance?.metallic;
       const entry: IPartLookEntry = {
         ...(material !== undefined ? { material } : {}),
-        ...(typeof el.color === "string" ? { color: el.color } : {}),
+        ...(el.baseColor !== undefined
+          ? { baseColor: el.baseColor as IAutoMovieColor }
+          : typeof el.color === "string" ? { color: el.color } : {}),
         ...(typeof el.opacity === "number" ? { opacity: el.opacity } : {}),
         ...(typeof el.roughness === "number" ? { roughness: el.roughness } : {}),
         ...(typeof metallic === "number" ? { metallic } : {}),
@@ -96,8 +99,9 @@ export function extractPartLookMap(
         visitUse(childUse, next, path === bound ? next : [...path, childKey]);
       }
     }
-    if (part.webs !== undefined) {
-      for (const [webKey, web] of Object.entries(part.webs)) {
+    for (const surfaces of [part.webs, part.covers]) {
+      if (surfaces === undefined) continue;
+      for (const [webKey, web] of Object.entries(surfaces)) {
         if (!canProjectLook(web)) continue;
         const entry: IPartLookEntry = {
           ...(web.material !== undefined ? { material: web.material } : {}),

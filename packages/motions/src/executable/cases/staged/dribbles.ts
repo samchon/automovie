@@ -12,7 +12,6 @@ import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { turnedBy } from "../../../internal/statement/turnedBy";
-import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionJuggling } from "../../../templates/activity/exercise/AutoMovieMotionJuggling";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
@@ -41,8 +40,8 @@ export function dribbles(side: AutoMovieBodySide, count: number): readonly IAuto
   const palmAt = (share: number, y: number): AutoMovieMotionReach.IRepeat.IPlace =>
     ({ end: palm, target: bodyWish.aimed("a", { x: 0.34 * out, y, z: 0.32 }, AXES.down, AXES.ahead), hold: LEVEL, share, sets: null });
   const { a, b, hold } = ballGrip.touch(side, on, { from: "begin", to: null, sets: null });
-  const lies: IAutoMovieMotionJoin = { a, b, ...(hold === undefined ? {} : { hold }) };
-  const grounds: IAutoMovieMotionJoin = { a: shifted(GROUND_TOP, limbs.metres({ x: 0.34 * out, z: 0.32 })), b: shifted(ball, { y: -ballAct.RADIUS.basketball }, turnedBy("z", 180)), hold: ANYWHERE };
+  const lies: AutoMovieMotionJuggling.ICatch = { a, b, ...(hold === undefined ? {} : { hold }), begin: { over: 0 } };
+  const grounds: AutoMovieMotionJuggling.ICatch = { begin: { over: 0 }, a: shifted(GROUND_TOP, limbs.metres({ x: 0.34 * out, z: 0.32 })), b: shifted(ball, { y: -ballAct.RADIUS.basketball }, turnedBy("z", 180)), hold: ANYWHERE };
   return [
     inHand.holds("ball", ballGrip.join(side, on), at("dribble/thrown")), propAct.shapes("the hand opens", STAGE_START, side, FINGERS.cupped, 0.3, null),
     AutoMovieMotionJuggling.juggle({

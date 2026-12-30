@@ -120,6 +120,34 @@ describe("prepareMorphTargetShape", (): void => {
       assert.deepEqual(target(zero, moved), prepareMorphTargetShape(mesh)(zero, moved));
     });
 
+  test("packed targets alternate dense words, distant islands and omitted slots", () => {
+    for (const size of [32, 64]) {
+      const mesh = sheet(size);
+      const solve = prepareMorphTargetShape(mesh);
+      const last = size * size - 1;
+      for (const moved of [[63, 31, 32, 31, 0], [last, 0], [32, 63], [31, 32, 0]]) {
+        const row = [...new Set(moved)];
+        const packed = new Float64Array(3 * row.length);
+        const positions = new Float64Array(mesh.positions.length);
+        row.forEach((v, i) => {
+          packed[3 * i + 1] = positions[3 * v + 1] = (i + 1) / 16;
+        });
+        const target = solve(packed, moved, undefined, (v) => {
+          const i = row.indexOf(v);
+          return i < 0 ? undefined : i;
+        });
+        const expected = new Set<number>();
+        for (let i = 0; i < mesh.indices.length; i += 3) {
+          const triangle = mesh.indices.slice(i, i + 3);
+          if (triangle.some((v) => row.includes(v)))
+            for (const v of triangle) expected.add(v);
+        }
+        assert.deepEqual(target.indices, [...expected].sort((a, b) => a - b));
+        assert.deepEqual(target, prepareMorphTargetShape(mesh)(positions, moved));
+      }
+    }
+  });
+
   test("prepares the fan once and keeps poses independent across nested and failed reads", (): void => {
     const mesh: IMesh = sheet(7);
     let reads: number = 0;

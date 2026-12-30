@@ -133,7 +133,8 @@ export namespace AutoMovieArchetypeExerciseBall {
    *
    * The sites are those of the ball that {@link create} makes. `seat` begins at the middle of
    * its front edge, half the ball's radius ahead of the crown. A `squeeze` lets it give under
-   * a body, and a `rebound` sets its restitution.
+   * a body, and a `rebound` sets its restitution. A squeezed ball has a plain surface
+   * unless the author supplies a `drawing`.
    *
    * @param params What fills it and the sizes; those of {@link REFERENCE} when absent.
    */

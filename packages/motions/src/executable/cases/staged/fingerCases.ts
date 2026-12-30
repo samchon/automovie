@@ -58,7 +58,7 @@ function turnsPage(side: AutoMovieBodySide): IStagedCase {
       id: "turns", location: here(), from: BEGIN, arrives: 0.6, turns: 0.8, pace: { type: "eased" }, stance: UNSTATED,
       // The edge runs along the +X of its site, which points ahead. The hand need not turn over with the leaf.
       grip: { ...gripOf({ side, on: onPart("book", "page-edge"), out: AXES.up, fingers: AXES.left }), hold: { turnZ: OPEN } },
-      hinge: { body: "book", of: "page" }, angle: 150, returns: goesHome({ side }),
+      hinge: { body: "book", of: "page" }, lies: 0, angle: 150, returns: goesHome({ side }),
     })],
   });
 }

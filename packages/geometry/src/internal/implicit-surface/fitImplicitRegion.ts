@@ -77,10 +77,11 @@ export function fitImplicitRegion(
   const keptCount: number = kept.length;
   const keptPos: Float64Array = new Float64Array(3 * keptCount);
   const middle: number[] = [0, 0, 0];
+  const origin = 3 * kept[0]!;
   let scale: number = 0;
   for (let at: number = 0; at < keptCount; ++at)
     for (let k: number = 0; k < 3; ++k) {
-      const place: number = positions[3 * kept[at]! + k]!;
+      const place = positions[3 * kept[at]! + k]! - positions[origin + k]!;
       keptPos[3 * at + k] = place;
       middle[k] = middle[k]! + place / keptCount;
       scale = Math.max(scale, Math.abs(place));
@@ -96,7 +97,7 @@ export function fitImplicitRegion(
       keptPos[3 * at + 1]! - middle[1]!,
       keptPos[3 * at + 2]! - middle[2]!,
     );
-    if (distance > farthest + slack) [farthest, lastIdx] = [distance, at];
+    if (farthest < 0 || distance > farthest + slack) [farthest, lastIdx] = [distance, at];
   }
   // A squared distance's rounding: twice the distance, at most twice the reach
   // from the mean, times the coordinates' rounding on both compared sides.
@@ -123,7 +124,7 @@ export function fitImplicitRegion(
         cur = distance2;
         nearest[at] = cur;
       }
-      if (cur > reach + slack2) {
+      if (farthestIdx < 0 || cur > reach + slack2) {
         reach = cur;
         farthestIdx = at;
       }
@@ -227,6 +228,7 @@ export function fitImplicitRegion(
       ),
     );
   }
+  if (!(radius > 0 && radius < Infinity)) return null;
   const bounds: number[] = [
     Infinity,
     Infinity,

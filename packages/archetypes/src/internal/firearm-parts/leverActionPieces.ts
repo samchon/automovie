@@ -2,13 +2,13 @@ import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { rodBetween } from "../object-parts/rodBetween";
+import { caughtUntil } from "../rig-ties/caughtUntil";
 import type { ILongGunLockSizes } from "../stage-mechanisms/ILongGunLockSizes";
 import type { IPropPieces } from "../stage-prop-parts/IPropPieces";
-import { caughtBy } from "../stage-prop-parts/caughtBy";
 import { pushedBy } from "../stage-prop-parts/pushedBy";
 import { breechBlockPieces } from "./breechBlockPieces";
 
-const { plus, less } = MEASURE;
+const { plus, less, times } = MEASURE;
 
 /**
  * A lever action's lever under the grip, which swings down and forward, and the hammer behind
@@ -20,15 +20,15 @@ const { plus, less } = MEASURE;
 export function leverActionPieces(
   { lever, breech }: ILongGunLockSizes,
   at: Readonly<Record<"pull" | "breech", IObjectPart.Measure>>,
-  freed: number,
+  freed: IObjectPart.Measure,
 ): IPropPieces {
   const block = breechBlockPieces(breech, at.breech, "lever");
   const { radius } = lever;
-  const pivot: IObjectPart.Point = [0, -lever.drop, plus(at.pull, lever.ahead)];
-  const loop: IObjectPart.Point = [0, -lever.depth, less(pivot[2], lever.loop)];
+  const pivot: IObjectPart.Point = [0, times(-1, lever.drop), plus(at.pull, lever.ahead)];
+  const loop: IObjectPart.Point = [0, times(-1, lever.depth), less(pivot[2], lever.loop)];
   const foot: IObjectPart.Point = [0, lever.rise, less(at.breech, lever.back)];
   const spur: IObjectPart.Point = [0, lever.spur, plus(foot[2], lever.lean)];
-  const held = { type: "span", length: 2 * radius, radius } as const;
+  const held = { type: "span", length: times(2, radius), radius } as const;
   return {
     pieces: {
       ...block.pieces,
@@ -65,7 +65,7 @@ export function leverActionPieces(
     couplings: [
       ...block.couplings,
       pushedBy({ of: "hammer", stroke: lever.hammer }, { of: "lever", stroke: lever.swing }),
-      caughtBy("hammer", "trigger", freed, [lever.hammer]),
+      caughtUntil<string>("hammer", "trigger", freed, [lever.hammer]),
     ],
   };
 }

@@ -60,7 +60,7 @@ function squat(): IStagedCase {
         set: {
           period: { least: period, most: period }, count: passes.length,
           parts: [{
-            id: "body", phase: 0, contacts: [], joints: [],
+            id: "body", phase: 0, overlap: 0.2, contacts: [], joints: [],
             positions: [
               { ...hips(-0.37, -0.32), name: "low", share: reach / period, until: (reach + hold) / period, named: [setCase.chestAt(limbs.metres({ z: -0.1 }))] },
               { ...hips(0, 0), name: "high", share: 1, named: [setCase.chestAt({})] },

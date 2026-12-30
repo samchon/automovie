@@ -4,6 +4,7 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -29,28 +30,33 @@ export function relateFrames(
   b: AutoMovieKinematicsFrameReading.IPlaced,
 ): ITrackEnd {
   const { cross, scale, subtract } = AutoMovieGeometryVector3;
-  const { x, y, z, w } = a.at.rotation;
-  const back: IAutoMovieQuaternion = { x: -x, y: -y, z: -z, w };
-  const seen = (v: IAutoMovieVector3): IAutoMovieVector3 => AutoMovieGeometryQuaternion.rotateVector(
-    back,
-    v,
-  );
+  const { place, axes, apart, directions, list } = relativePlacement(a.at, b.at);
   const [va, vb] = [a.velocity?.linear ?? NONE, b.velocity?.linear ?? NONE];
   const [wa, wb] = [a.velocity?.angular ?? NONE, b.velocity?.angular ?? NONE].map(
     (turn) => scale(turn, AutoMovieGeometryQuaternion.DEG2RAD),
   );
-  const apart: IAutoMovieVector3 = subtract(b.at.position, a.at.position);
   const spin: IAutoMovieVector3 = subtract(wb!, wa!);
-  const axes: readonly IAutoMovieVector3[] = AXES.map((axis) =>
-    AutoMovieGeometryQuaternion.rotateVector(b.at.rotation, axis),
+  return {
+    place,
+    axes,
+    placeRate: list([subtract(subtract(vb, va), cross(wa!, apart))]),
+    axesRate: list(directions.map((axis) => cross(spin, axis))),
+  };
+}
+
+/** Use the same axes for an observed pose and its motion, without recovering a rotation vector. */
+export function relativePlacement(a: IAutoMovieRigidTransform, b: IAutoMovieRigidTransform) {
+  const { x, y, z, w } = a.rotation;
+  const back: IAutoMovieQuaternion = { x: -x, y: -y, z: -z, w };
+  const apart = AutoMovieGeometryVector3.subtract(b.position, a.position);
+  const directions = AXES.map((axis) =>
+    AutoMovieGeometryQuaternion.rotateVector(b.rotation, axis),
   );
   const list = (vectors: readonly IAutoMovieVector3[]): Float64Array => Float64Array.from(
-    vectors.map(seen).flatMap((v) => [v.x, v.y, v.z]),
+    vectors.flatMap((vector) => {
+      const point = AutoMovieGeometryQuaternion.rotateVector(back, vector);
+      return [point.x, point.y, point.z];
+    }),
   );
-  return {
-    place: list([apart]),
-    placeRate: list([subtract(subtract(vb, va), cross(wa!, apart))]),
-    axes: list(axes),
-    axesRate: list(axes.map((axis) => cross(spin, axis))),
-  };
+  return { place: list([apart]), axes: list(directions), apart, directions, list };
 }

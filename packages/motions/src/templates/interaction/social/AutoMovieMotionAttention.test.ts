@@ -106,5 +106,18 @@ describe("Eyes and head attention", (): void => {
     const glance = AutoMovieMotionAttention.attend({ ...START, id: "glances", arrives: 0.2, follows: 0.2, lasts: 0 });
     assert.deepEqual(findStatement(glance, "end", "instant").bounds, [{ after: at("@Attention/turned"), least: 0, most: 0 }]);
     assert.deepEqual(findStatement(glance, "way", "group").statements.map(({ id }) => id), ["leftEye", "rightEye", "head"]);
+    for (const eye of ["leftEye", "rightEye"]) {
+      assert.deepEqual(looks(glance, eye).goal.when, { ...during(at("@Reach/arrival"), at("@Reach/end")), atCoincidence: "moment" });
+      assert.deepEqual(findStatement(glance, `way/${eye}/end`, "instant").bounds?.at(-1)?.after, at("@Attention/turned"));
+    }
+  });
+
+  test("a simultaneous glance still points both eyes when there is no hold", (): void => {
+    const glance = AutoMovieMotionAttention.attend({ ...START, id: "glances", arrives: 0.3, follows: 0, lasts: 0 });
+    const held = AutoMovieMotionAttention.attend({ ...START, id: "held", arrives: 0.3, follows: 0, lasts: 0.2 });
+    for (const part of ["leftEye", "rightEye", "head"]) {
+      assert.deepEqual(looks(glance, part).goal.when, { type: "moment", at: at("@Reach/arrival") });
+      assert.deepEqual(looks(held, part).goal.when, { ...during(at("@Reach/arrival"), at("@Reach/end")), atCoincidence: "moment" });
+    }
   });
 });

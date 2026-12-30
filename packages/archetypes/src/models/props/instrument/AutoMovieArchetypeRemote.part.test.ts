@@ -1,6 +1,7 @@
 import { test } from "vitest";
 
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeRemote as Remote } from "./AutoMovieArchetypeRemote";
@@ -30,3 +31,23 @@ test("presses one round key of a remote flush with its front", () =>
     }
     assertTriple(site("remote", "key0").at, [-0.007, 0.0748, FACE + STROKE], "key0 at rest");
   }));
+
+test("numbers a three-column remote by row and moves only its middle key", () => {
+  const keys = { columns: 3, rows: 2, y: 0.5, across: 0.3, down: 0.4, diameter: 0.2 };
+  const remote = Remote.part({
+    model: "siri", width: 0.04, height: 0.16, thickness: 0.01,
+    build: { keys, travel: 0.08 },
+  });
+  readObjects({ remote }, ({ site }) => {
+    for (const [key, x, y] of [
+      ["key0", -0.012, 0.08], ["key1", 0, 0.08], ["key2", 0.012, 0.08],
+      ["key3", -0.012, 0.064], ["key4", 0, 0.064], ["key5", 0.012, 0.064],
+    ] as const) {
+      assertTriple(site("remote", key).at, [x, y, 0.0058], key);
+      assertTriple(site("remote", key, { key4: 0.0004 }).at,
+        [x, y, key === "key4" ? 0.0054 : 0.0058], `${key} at half stroke`);
+    }
+  });
+  refusePart(Remote.part({ build: { keys: { ...keys, rows: 1.5 } } }), /rows/);
+  refusePart(Remote.part({ build: { keys: { ...keys, columns: -1 } } }), /columns/);
+});

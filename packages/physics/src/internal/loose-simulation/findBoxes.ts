@@ -27,10 +27,12 @@ export function findBoxes(
     others[at + 5]!,
   ];
   const found: number[] = [];
+  if (x! > u! || y! > v! || z! > w!) return found;
   for (let node: number = 0; node < nexts.length;) {
     const own: number = 6 * node;
     if (
       lasts[node]! < from ||
+      nodes[own]! > nodes[own + 3]! ||
       nodes[own]! > u! || nodes[own + 3]! < x! ||
       nodes[own + 1]! > v! || nodes[own + 4]! < y! ||
       nodes[own + 2]! > w! || nodes[own + 5]! < z!
@@ -45,6 +47,9 @@ export function findBoxes(
       const to: number = 6 * box;
       if (
         box >= from &&
+        boxes[to]! <= boxes[to + 3]! &&
+        boxes[to + 1]! <= boxes[to + 4]! &&
+        boxes[to + 2]! <= boxes[to + 5]! &&
         boxes[to]! <= u! && boxes[to + 3]! >= x! &&
         boxes[to + 1]! <= v! && boxes[to + 4]! >= y! &&
         boxes[to + 2]! <= w! && boxes[to + 5]! >= z!

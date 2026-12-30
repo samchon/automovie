@@ -33,7 +33,8 @@ export function createLaptopArchetype(
       draw: drawKeyboardHardware(
         "laptop",
         params,
-        { width: field.width * build.pitch, depth: field.depth * build.pitch },
+        field,
+        build.pitch,
         seed,
       ),
     },

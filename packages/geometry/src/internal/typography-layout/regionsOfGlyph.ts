@@ -7,14 +7,15 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { measurePlanarArea } from "../planar-area/measurePlanarArea";
+import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
+import { orient2d } from "../binary64/orient2d";
 import { placeInRing } from "../planar-outline/placeInRing";
-import { ringsMeet } from "../planar-outline/ringsMeet";
 import { boundCoveredRegions } from "../planar-region/boundCoveredRegions";
 import { planarRingCrossingFailure } from "../planar-region/planarRingCrossingFailure";
 import type { IRegionsOfGlyphRegionsEntry } from "./IRegionsOfGlyphRegionsEntry";
 import { codePointName } from "./codePointName";
 import { flattenQuadratic } from "./flattenQuadratic";
+import { glyphNeighbours } from "./glyphNeighbours";
 
 /**
  * Flatten the contours of a glyph and bound its ink, which is every place that
@@ -31,19 +32,53 @@ export function regionsOfGlyph(
   glyph: IAutoMovieFontGlyph,
   scale: number,
   tolerance: number,
+  placementBudget: number = 0,
 ): IAutoMovieResult<IAutoMoviePlanarRegion[], IAutoMovieConstraintError, null> {
   const rings: IAutoMovieVector2[][] = [];
   for (const contour of glyph.contours) {
     const ring: IAutoMovieVector2[] = [];
     for (const segment of contour) {
-      const points: AutoMovieVector2Tuple[] = flattenQuadratic(
-        [segment.start[0] * scale, segment.start[1] * scale],
-        [segment.control[0] * scale, segment.control[1] * scale],
-        [segment.end[0] * scale, segment.end[1] * scale],
-        tolerance,
-      );
+      let points: AutoMovieVector2Tuple[];
+      try {
+        const start: AutoMovieVector2Tuple = [segment.start[0] * scale, segment.start[1] * scale];
+        const control: AutoMovieVector2Tuple = [segment.control[0] * scale, segment.control[1] * scale];
+        const end: AutoMovieVector2Tuple = [segment.end[0] * scale, segment.end[1] * scale];
+        let budget: number = tolerance;
+        if (placementBudget !== 0 || scale !== 1) {
+          // A convex combination cannot amplify a control error. Include
+          // the two coordinates' products and the local part of adding a
+          // placement. The flattening operation bounds its own samples.
+          const size: number = Math.max(
+            Math.abs(start[0]), Math.abs(start[1]), Math.abs(control[0]),
+            Math.abs(control[1]), Math.abs(end[0]), Math.abs(end[1]),
+          );
+          const local: number = 8 * (Number.EPSILON * size + Number.MIN_VALUE);
+          if (local >= tolerance || placementBudget >= tolerance - local)
+            throw new RangeError("Scaling the contour consumes the chord tolerance.");
+          budget = adjacentFloat64(adjacentFloat64(tolerance - local, false) - placementBudget, false);
+          if (budget <= 0) throw new RangeError("The remaining chord tolerance is too small.");
+        }
+        points = flattenQuadratic(start, control, end, budget);
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        return {
+          success: false,
+          value: null,
+          errors: [{
+            domain: "constraint",
+            kind: "range",
+            severity: "error",
+            path: "$input.contours",
+            value: { glyph: glyph.codePoint, scale, tolerance },
+            expected: "A scaled outline whose chords fit in a binary64 point array",
+            reason: `Glyph ${codePointName(glyph.codePoint)} is left out: ${error.message}`,
+            fix: "Reduce the type size or increase the chord tolerance.",
+          }],
+        };
+      }
       // The end is the next segment's start; closure is implicit.
-      for (const [x, y] of points.slice(0, -1)) {
+      for (let i: number = 0; i + 1 < points.length; ++i) {
+        const [x, y] = points[i]!;
         const last: IAutoMovieVector2 | undefined = ring.at(-1);
         if (last?.x !== x || last.y !== y) ring.push({ x, y });
       }
@@ -54,24 +89,15 @@ export function regionsOfGlyph(
       ring[0]!.y === ring.at(-1)!.y
     )
       ring.pop();
-    if (ring.length >= 3) rings.push(ring);
+    if (ring.length < 3) continue;
+    const a = ring[0]!, b = ring[1]!;
+    // Signed area can vanish for a crossing contour that still has ink.
+    if (ring.some((p) => orient2d(a.x, a.y, b.x, b.y, p.x, p.y) !== 0)) rings.push(ring);
   }
-
-  let crosses: boolean = false;
-  for (let index: number = 0; index < rings.length && !crosses; ++index) {
-    const ring: IAutoMovieVector2[] = rings[index]!;
-    if (planarRingCrossingFailure(ring, "contour") !== null) {
-      crosses = true;
-      break;
-    }
-    for (let j: number = index + 1; j < rings.length; ++j) {
-      if (ringsMeet(ring, rings[j]!)) {
-        crosses = true;
-        break;
-      }
-    }
-  }
-  if (crosses) {
+  const neighbours = rings.some((ring) => planarRingCrossingFailure(ring, "contour") !== null)
+    ? null
+    : glyphNeighbours(rings);
+  if (neighbours === null) {
     const joined: ReturnType<typeof boundCoveredRegions> = boundCoveredRegions(
       rings,
       rings.map((): number => 0),
@@ -98,81 +124,47 @@ export function regionsOfGlyph(
         };
   }
 
-  // Apart from each other, a ring bounds ink when it alone has ink on one side.
-  const ringCount: number = rings.length;
-  const areas: Float64Array = new Float64Array(ringCount);
-  const boxes: Float64Array = new Float64Array(4 * ringCount);
-  for (let i: number = 0; i < ringCount; ++i) {
-    const ring: IAutoMovieVector2[] = rings[i]!;
-    areas[i] = measurePlanarArea(ring);
-    let minX: number = Infinity;
-    let maxX: number = -Infinity;
-    let minY: number = Infinity;
-    let maxY: number = -Infinity;
-    for (let k: number = 0; k < ring.length; ++k) {
-      const p: IAutoMovieVector2 = ring[k]!;
-      if (p.x < minX) minX = p.x;
-      if (p.x > maxX) maxX = p.x;
-      if (p.y < minY) minY = p.y;
-      if (p.y > maxY) maxY = p.y;
+  // For a simple ring the leftmost, then lowest corner is convex. Its
+  // turn gives the winding even when the area underflows or overflows.
+  const signs: number[] = rings.map((ring, index): number => {
+    const candidates: number[] = neighbours[index]!;
+    let count: number = 0;
+    for (const at of candidates)
+      if (placeInRing(ring[0]!, rings[at]!) > 0) candidates[count++] = at;
+    candidates.length = count;
+    let first: number = 0;
+    for (let i: number = 1; i < ring.length; ++i) {
+      const p: IAutoMovieVector2 = ring[i]!;
+      const q: IAutoMovieVector2 = ring[first]!;
+      if (p.x < q.x || (p.x === q.x && p.y < q.y)) first = i;
     }
-    const base: number = 4 * i;
-    boxes[base] = minX;
-    boxes[base + 1] = maxX;
-    boxes[base + 2] = minY;
-    boxes[base + 3] = maxY;
+    const a: IAutoMovieVector2 = ring[(first + ring.length - 1) % ring.length]!;
+    const b: IAutoMovieVector2 = ring[first]!;
+    const c: IAutoMovieVector2 = ring[(first + 1) % ring.length]!;
+    return Math.sign(orient2d(a.x, a.y, b.x, b.y, c.x, c.y));
+  });
+  const outers = new Map<number, IRegionsOfGlyphRegionsEntry>();
+  const holes: number[] = [];
+  for (const [index, ring] of rings.entries()) {
+    let outside = 0;
+    for (const at of neighbours[index]!) outside += signs[at]!;
+    if (outside === 0) outers.set(index, { outer: ring, holes: [] });
+    else if (outside + signs[index]! === 0) holes.push(index);
   }
-  const outers: { area: number; index: number; region: IRegionsOfGlyphRegionsEntry }[] = [];
-  const holes: IAutoMovieVector2[][] = [];
-  for (let index: number = 0; index < ringCount; ++index) {
-    const ring: IAutoMovieVector2[] = rings[index]!;
-    const p0: IAutoMovieVector2 = ring[0]!;
-    let outside: number = 0;
-    for (let at: number = 0; at < ringCount; ++at) {
-      if (at === index) continue;
-      const base: number = 4 * at;
-      if (
-        p0.x < boxes[base]! ||
-        p0.x > boxes[base + 1]! ||
-        p0.y < boxes[base + 2]! ||
-        p0.y > boxes[base + 3]!
-      )
-        continue;
-      if (placeInRing(p0, rings[at]!) > 0) outside += Math.sign(areas[at]!);
-    }
-    if (outside === 0)
-      outers.push({
-        area: Math.abs(areas[index]!),
-        index,
-        region: { outer: ring, holes: [] },
-      });
-    else if (outside + Math.sign(areas[index]!) === 0) holes.push(ring);
-  }
-  // A hole belongs to the smallest outer ring around it.
-  const bySize: typeof outers = [...outers].sort(
-    (a, b): number => a.area - b.area,
-  );
-  for (let h: number = 0; h < holes.length; ++h) {
-    const hole: IAutoMovieVector2[] = holes[h]!;
-    const p0: IAutoMovieVector2 = hole[0]!;
-    for (let o: number = 0; o < bySize.length; ++o) {
-      const entry = bySize[o]!;
-      const base: number = 4 * entry.index;
-      if (
-        p0.x < boxes[base]! ||
-        p0.x > boxes[base + 1]! ||
-        p0.y < boxes[base + 2]! ||
-        p0.y > boxes[base + 3]!
-      )
-        continue;
-      if (placeInRing(p0, entry.region.outer) > 0) {
-        entry.region.holes.push(hole);
-        break;
+  // Disjoint boundaries make the containers a chain. The deepest outer
+  // owns the hole, regardless of the declaration order or area scale.
+  for (const index of holes) {
+    let parent: IRegionsOfGlyphRegionsEntry | undefined;
+    let deepest: number = -1;
+    for (const at of neighbours[index]!) {
+      const candidate = outers.get(at);
+      const depth: number = neighbours[at]!.length;
+      if (candidate && depth > deepest) {
+        parent = candidate;
+        deepest = depth;
       }
     }
+    parent?.holes.push(rings[index]!);
   }
-  return {
-    success: true,
-    value: outers.map(({ region }): IAutoMoviePlanarRegion => region),
-  };
+  return { success: true, value: [...outers.values()] };
 }

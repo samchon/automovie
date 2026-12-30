@@ -29,21 +29,21 @@ export function declareHospitalBedPart(
   const { build: own, mass, drawings, ...stated } = params;
   const build = { ...HospitalBed.BUILD, ...own };
   const { mass: usual, thickness: foam } = HospitalBed.REFERENCE;
-  const listed: Record<string, number> = { thickness: foam };
+  const listed: Record<string, PartMeasure> = { thickness: foam };
   for (const [name, figure] of Object.entries(BED_BANDS.hospital)) listed[name] = middling(figure);
   const size = sized<Dimension>(listed, stated);
   const { width, length, litter, thickness } = size;
   const x: PartMeasure = times(0.5, width);
   const z: PartMeasure = times(0.5, length);
   const end: PartMeasure = times(0.5, size.overallLength);
-  const crease: PartMeasure = times(build.backrest - 0.5, length);
+  const crease: PartMeasure = times(minus(build.backrest, 0.5), length);
   const frame: PartMeasure = minus(litter, build.panel);
   const top: PartMeasure = plus(litter, thickness);
   const under = careUndercarriage(
     build,
     size,
     times(build.casterSpread, width),
-    build.panel + build.deck,
+    plus(build.panel, build.deck),
   );
   /** A panel and the mattress on it, from one place along the bed to another. */
   const section = (
@@ -51,7 +51,7 @@ export function declareHospitalBedPart(
     to: PartMeasure,
     kg: number,
   ): Readonly<Record<"panel" | "mattress", IPartSolid>> => ({
-    panel: blockSolid("steel", [times(-1, x), frame, from], [x, litter, to], heft(2 * kg)),
+    panel: blockSolid("steel", [times(-1, x), frame, from], [x, litter, to], heft(times(2, kg))),
     mattress: blockSolid(
       "polyurethaneFoam",
       [times(-1, x), litter, from],

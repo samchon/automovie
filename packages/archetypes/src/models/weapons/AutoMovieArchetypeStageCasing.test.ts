@@ -9,7 +9,25 @@ import { openPartFixture } from "../../internal/test/archetypes/openPartFixture"
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeStageCasing } from "./AutoMovieArchetypeStageCasing";
+
+test("sets the grip between the lip and shoulder on each drawn casing", () => {
+  for (const length of [0.07, 0.08]) {
+    const { site, affordance, reader } = prepareArchetype(AutoMovieArchetypeStageCasing.create({
+      model: "specimen", length, diameter: 0.016, base: 0.014, neck: 0.01, lip: 0.0015,
+      neckLength: 0.011, shoulderLength: 0.006, wall: 0.0005, head: 0.006, mass: 0.015,
+    }));
+    const shoulder = length - 0.017;
+    assertNear(site("mouth").y, length, "mouth height");
+    assertNear(site("grip").y, (shoulder + 0.0015) / 2, "grip centre");
+    assertNear(affordance("grip").length!, shoulder - 0.0015, "grip length");
+    assertNear(affordance("grip").aperture!, 0.014, "base diameter");
+    assertNear(archetypeExtent(reader, "y", ["head"]).high, 0.006, "solid end");
+    assertNear(archetypeExtent(reader, "x", ["rim"]).size, 0.016, "rim diameter");
+  }
+});
 
 function piecePoints(parts: readonly IAutoMovieModelPart[], piece: string): IAutoMovieVector3[] {
   const matched = parts.filter(

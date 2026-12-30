@@ -18,6 +18,8 @@ export interface IModelRecord {
   readonly layoutGeometry?: ReadonlyMap<number, IAutoMovieCompiledModel["parts"][number]["geometry"]>;
   readonly features: IAutoMovieModelProducts["features"];
   readonly solids: Readonly<Record<string, readonly IAutoMoviePhysicalShape[]>>;
+  /** Solids that a channel changes. Absent, every pose keeps the shapes of `solids`. */
+  readonly forms?: IAutoMovieModelProducts["forms"];
   readonly joints: IAutoMovieModelProducts["joints"];
   /** How a pose sets each joint that follows others. Absent, none does. */
   readonly laws?: readonly IJointLaw[];

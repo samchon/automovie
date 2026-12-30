@@ -1,5 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieFrameReference } from "@automovie/interface";
+import { AutoMovieKinematicsStagingReading } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -9,11 +10,14 @@ import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { after } from "../../internal/statement/after";
 import { at } from "../../internal/statement/at";
+import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
 import { located } from "../../internal/statement/located";
 import { onPart } from "../../internal/statement/onPart";
 import { shifted } from "../../internal/statement/shifted";
 import { sum } from "../../internal/statement/sum";
+import { wished } from "../../internal/statement/wished";
+import { readStillRigs } from "../../internal/test/matrix/readStillRigs";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { checkVaried } from "../../internal/test/staging/checkVaried";
@@ -25,11 +29,14 @@ import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
+import { rotatedBy } from "../../internal/test/staging/rotatedBy";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
+import { withStageCompiler } from "../../internal/test/staging/withStageCompiler";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import { floorWays } from "../../internal/whole-body/floorWays";
 import { AutoMovieMotionExpression } from "../../templates/expression/expressive/AutoMovieMotionExpression";
 import { AutoMovieMotionReaction } from "../../templates/expression/reaction/AutoMovieMotionReaction";
+import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
 import { AutoMovieMotionPassage } from "../passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../target/AutoMovieMotionReach";
@@ -76,8 +83,8 @@ test.each([8, 16])("Hold draw identity and one sided motion results across reord
 });
 
 describe("Deviations of a body and of an occasion", (): void => {
-  const NARROW = { deviation: 0.01, most: 0.02 } as const;
-  const WIDE = { deviation: 0.02, most: 0.06 } as const;
+  const NARROW = { law: "normal", deviation: 0.01, most: 0.02 } as const;
+  const WIDE = { law: "even", deviation: 0.02, most: 0.06 } as const;
 
   test.each([8, 16])("Prove each motion feature with a matching omitted act and attributed failure, %i keys", (count) => {
     const built: string[] = [];
@@ -120,13 +127,14 @@ describe("Deviations of a body and of an occasion", (): void => {
           assertNear(played.value(who, "lift", played.second("unlisted lift/end")), 40, "unlisted return", 0.5);
         } else {
           observed.push(checkVaried.secondOf(played, who, "key0"));
-          if (observed.length > 3)
-            assertNear(played.second("beside cue"), observed.length === 4 ? (count + 1) / 2 : 0, "scoped cue", 0.001);
+          // Both seeds play twice before the two table rows introduce the cue.
+          if (observed.length > 4)
+            assertNear(played.second("beside cue"), observed.length === 5 ? (count + 1) / 2 : 0, "scoped cue", 0.001);
         }
       },
     });
-    assert.equal(observed.length, 5);
-    assert.equal(unlisted.length, 5);
+    assert.equal(observed.length, 6);
+    assert.equal(unlisted.length, 6);
     for (const beat of unlisted) assertNear(beat, 0.5, "unlisted beat of the named body", 0.001);
     for (const beat of observed) assertNear(beat, 0.5, "unlisted beat", 0.001);
     assert.deepEqual(built, ["named", "beside", "named", "beside"]);
@@ -171,7 +179,7 @@ describe("Deviations of a body and of an occasion", (): void => {
     const start = { from: STAGE_START, id: "act", body };
     const times = [0.5, 0.25, 0.5] as const;
     const expression = AutoMovieMotionExpression.show({
-      ...start, face: { intensity: 1, times, shows }, intensity: 0.5, rises: 0.5, holds: 0.25, falls: 0.5,
+      ...start, face: { shows }, intensity: 0.5, rises: 0.5, holds: 0.25, falls: 0.5,
     });
     const reaction = AutoMovieMotionReaction.give({
       ...start, how: { lean: 2, goes: 0.01, face: shows, times }, way: { x: 0, z: 1 }, notices: 0.1, share: 0.5, chestAngle: 4, side: "left",
@@ -199,7 +207,7 @@ describe("Deviations of a body and of an occasion", (): void => {
       const name = i % 3 === 1 ? "shoe" : "pad";
       const body = { id: "a", names: { get leftSole() { ++soles; return name; } } };
       const before = soles;
-      const floor = floorWays({ body, stood: STAGE_START, ground });
+      const floor = floorWays({ body, stood: STAGE_START, ground, first: "right", form: floorWays.FORM });
       assert.equal(floor.flat().leans, 90);
       unused += soles - before;
       const back = floor.lying();
@@ -244,7 +252,7 @@ describe("Deviations of a body and of an occasion", (): void => {
     });
     const group = AutoMovieMotionPassage.repeat({
       id: "swing", from: STAGE_START, period: { prefers: 1 }, count: 2,
-      parts: [{ id: "arm", phase: 0, contacts: [], positions: [], joints: [{
+      parts: [{ id: "arm", phase: 0, overlap: 0, contacts: [], positions: [], joints: [{
         body: "performer", pace: { type: "keyed" },
         keys: [step(0), step(1), ...Array.from({ length: count - 2 }, (_, i) => step(i + 2))],
       }] }],
@@ -260,7 +268,7 @@ describe("Deviations of a body and of an occasion", (): void => {
   test("a place is missed along the stated axes alone, by habit and by chance as each is stated", (): void => {
     const missed = AutoMovieMotionVariation.offPlace({ target: { type: "world" }, habit: { x: NARROW }, chance: { x: WIDE, z: NARROW }, key: "mark" });
     assert.ok(missed.type === "offset" && missed.from.type === "offset");
-    const drawn = { type: "drawn", law: "normal", mean: 0 } as const;
+    const drawn = { type: "drawn", mean: 0 } as const;
     assert.deepEqual(missed.from.shift, { x: { ...drawn, ...NARROW, per: "body", key: "mark x" } });
     assert.deepEqual(missed.shift, { x: { ...drawn, ...WIDE, per: "occurrence", key: "mark x" }, z: { ...drawn, ...NARROW, per: "occurrence", key: "mark z" } });
     assert.deepEqual(missed.from.from, { type: "world" });
@@ -285,7 +293,7 @@ describe("Deviations of a body and of an occasion", (): void => {
   test.each(["habit", "chance"] as const)("offPlace keeps the same %s draws when an empty frame is absent", (per) => {
     const base = worldAt({ x: 0, y: 0.85, z: 0.65 });
     const target = AutoMovieMotionVariation.offPlace({ target: base, key: "mark", [per]: { x: NARROW } });
-    const spread = { type: "drawn", law: "normal", mean: 0, ...NARROW, key: "mark x" } as const;
+    const spread = { type: "drawn", mean: 0, ...NARROW, key: "mark x" } as const;
     const full = per === "habit"
       ? shifted(shifted(base, { x: { ...spread, per: "body" } }), {})
       : shifted(shifted(base, {}), { x: { ...spread, per: "occurrence" } });
@@ -308,7 +316,7 @@ describe("Deviations of a body and of an occasion", (): void => {
 
   test("offPlace plays its greatest miss, habit and chance, and absent axes through the public SDK", (): void => {
     const base = { x: 0, y: 0.85, z: 0.65 };
-    const playWith = (by: "habit" | "chance", miss: AutoMovieMotionVariation.ISpreadPlace) => playActs({
+    const playWith = (by: "habit" | "chance", miss: AutoMovieMotionVariation.ISpreadPlace, seed: number) => playActs({
       seconds: 2.2,
       bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
       statements: [
@@ -318,29 +326,33 @@ describe("Deviations of a body and of an occasion", (): void => {
             { end: onPart("arm", "tip"), target: AutoMovieMotionVariation.offPlace({ target: worldAt(base), [by]: miss, key: "mark" }), arrives: 0.8, stance: UNSTATED },
           ],
         }),
-        AutoMovieMotionVariation.manner({ id: "m", body: "arm", during: during(STAGE_START, null), of: ["shows"], seed: 7 }),
+        AutoMovieMotionVariation.manner({ id: "m", body: "arm", during: during(STAGE_START, null), of: ["shows"], seed }),
       ],
     });
-    const spread = { deviation: 0.03, most: 0.045 } as const;
-    const pureHabit = playWith("habit", { x: spread, z: spread });
-    const p1 = pureHabit.frame("arm", "tip", 0.8).position;
-    const p2 = pureHabit.frame("arm", "tip", 1.6).position;
-    assertNear(p1.y, base.y, "absent y axis met exactly at 0.8");
-    assertNear(p2.y, base.y, "absent y axis met exactly at 1.6");
-    assert.ok(Math.abs(p1.x - base.x) <= spread.most + 0.002, "x within the greatest miss");
-    assert.ok(Math.abs(p1.z - base.z) <= spread.most + 0.002, "z within the greatest miss");
-    assertNear(p1.x, p2.x, "habit repeats identical x offset", 0.003);
-    assertNear(p1.z, p2.z, "habit repeats identical z offset", 0.003);
-
-    const free = { deviation: 0.03, most: 0.06 } as const;
-    const pureChance = playWith("chance", { x: free, z: free });
-    const c1 = pureChance.frame("arm", "tip", 0.8).position;
-    const c2 = pureChance.frame("arm", "tip", 1.6).position;
-    assert.ok(AutoMovieGeometryMath.hypot(c1.x - c2.x, c1.z - c2.z) > 0.001, "chance varies across occurrences");
+    const spread = { law: "normal", deviation: 0.03, most: 0.045 } as const;
+    const free = { law: "normal", deviation: 0.03, most: 0.06 } as const;
+    for (const [by, width] of [["habit", spread], ["chance", free]] as const) {
+      const measure = (seed: number) => {
+        const play = playWith(by, { x: width, z: width }, seed);
+        const first = play.frame("arm", "tip", 0.8).position;
+        const next = play.frame("arm", "tip", 1.6).position;
+        for (const point of [first, next]) {
+          assertNear(point.y, base.y, "absent y axis");
+          assert.ok(Math.abs(point.x - base.x) <= width.most + 0.002, "x within the greatest miss");
+          assert.ok(Math.abs(point.z - base.z) <= width.most + 0.002, "z within the greatest miss");
+        }
+        if (by === "habit") {
+          assertNear(first.x, next.x, "habit repeats identical x offset", 0.003);
+          assertNear(first.z, next.z, "habit repeats identical z offset", 0.003);
+        } else assert.ok(AutoMovieGeometryMath.hypot(first.x - next.x, first.z - next.z) > 0.001, "chance varies across occurrences");
+        return [first, next];
+      };
+      assert.notDeepEqual(withStageCompiler.replay(7, measure), withStageCompiler.replay(19, measure));
+    }
   });
 
   test("offMoment plays its greatest miss, habit and chance through the public SDK", (): void => {
-    const run = (by: "habit" | "chance", spread: AutoMovieMotionVariation.ISpread) => playActs({
+    const run = (by: "habit" | "chance", spread: AutoMovieMotionVariation.ISpread, seed: number) => playActs({
       seconds: 2.5,
       bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
       statements: [
@@ -348,17 +360,166 @@ describe("Deviations of a body and of an occasion", (): void => {
         after("plan2", STAGE_START, 1.6),
         ...AutoMovieMotionVariation.offMoment({ id: "m1", planned: at("plan1"), [by]: spread, key: "beat" }),
         ...AutoMovieMotionVariation.offMoment({ id: "m2", planned: at("plan2"), [by]: spread, key: "beat" }),
-        AutoMovieMotionVariation.manner({ id: "m", body: "arm", during: during(STAGE_START, null), of: ["m1 by habit", "m1", "m2 by habit", "m2"], seed: 11 }),
+        AutoMovieMotionVariation.manner({ id: "m", body: "arm", during: during(STAGE_START, null), of: ["m1 by habit", "m1", "m2 by habit", "m2"], seed }),
       ],
     });
-    const byHabit = run("habit", { deviation: 0.05, most: 0.075 });
-    const d1 = byHabit.second("m1") - 0.8;
-    const d2 = byHabit.second("m2") - 1.6;
-    assert.ok(Math.abs(d1) <= 0.075 + 0.002, "moment offset within the greatest miss");
-    assertNear(d1, d2, "habit yields identical timing offset across occurrences", 0.002);
+    // An even law reaches only as far as its deviation, whatever the greatest miss allows.
+    for (const [by, law, most, farthest] of [["habit", "normal", 0.075, 0.075], ["chance", "even", 0.1, 0.05]] as const) {
+      const measure = (seed: number) => {
+        const played = run(by, { law, deviation: 0.05, most }, seed);
+        const d1 = played.second("m1") - 0.8;
+        const d2 = played.second("m2") - 1.6;
+        assert.ok(Math.max(Math.abs(d1), Math.abs(d2)) <= farthest + 0.002, "moment offset within the greatest miss");
+        if (by === "habit") assertNear(d1, d2, "habit yields identical timing offset across occurrences", 0.002);
+        else assert.ok(Math.abs(d1 - d2) > 0.001, "chance draws different offsets");
+        return [d1, d2];
+      };
+      assert.notDeepEqual(withStageCompiler.replay(11, measure), withStageCompiler.replay(19, measure));
+    }
+  });
 
-    const byChance = run("chance", { deviation: 0.05, most: 0.1 });
-    assert.ok(Math.abs((byChance.second("m1") - 0.8) - (byChance.second("m2") - 1.6)) > 0.001, "chance draws different offsets");
+  test("a habit is one draw for each key of each body, and a seed of its own needs no manner", () => {
+    const bodies = ["one", "two"] as const;
+    const habit = { law: "even", deviation: 0.1, most: 0.1 } as const;
+    const measure = (seed: number) => {
+      const played = playActs({
+        seconds: 2, gravity: 0,
+        bodies: bodies.map((id, i) => placeReacher({ id, length: 0.5, at: { ...ORIGIN, x: 2 * i } })),
+        statements: [
+          after("plan", STAGE_START, 1),
+          ...bodies.flatMap((who) => {
+            // The first two share a key, and the third has one of its own.
+            const moments = ["a", "a", "b"].flatMap((key, i) =>
+              AutoMovieMotionVariation.offMoment({ id: `${who}${i}`, planned: at("plan"), key, habit }));
+            return [...moments, AutoMovieMotionVariation.manner({
+              id: `${who} mood`, body: who, during: during(STAGE_START, null), of: moments.map(({ id }) => id), seed,
+            })];
+          }),
+          after("own", STAGE_START, { type: "drawn", law: "even", mean: 1, deviation: 0.1, per: "occurrence", key: "a", seed: 5 }),
+        ],
+      });
+      return { own: played.second("own"), late: bodies.map((who) => [0, 1, 2].map((i) => played.second(`${who}${i}`) - 1)) };
+    };
+    const [first, other] = [7, 19].map((seed) => withStageCompiler.replay(seed, measure)) as [ReturnType<typeof measure>, ReturnType<typeof measure>];
+    for (const { late } of [first, other]) {
+      for (const [same, again, next] of late as [number, number, number][]) {
+        assertNear(again, same, "one habit", 1e-9);
+        assert.ok(Math.abs(next - same) > 0.001, "another key is another habit");
+        for (const miss of [same, next]) assert.ok(Math.abs(miss) <= 0.1 + 1e-9, "within the greatest miss");
+      }
+      assert.ok(Math.abs(late[0]![0]! - late[1]![0]!) > 0.001, "another body has another habit");
+    }
+    assert.ok(Math.abs(first.late[0]![0]! - other.late[0]![0]!) > 0.001, "another seed is another body");
+    assert.equal(first.own, other.own, "no manner changes a draw with its own seed");
+    assert.ok(Math.abs(first.own - 1) > 0.001 && Math.abs(first.own - 1) <= 0.1, "it is drawn all the same");
+  });
+
+  test("a manner counts for what begins at its begin and not for what begins at its end", () => {
+    const reads = (within: number, otherwise: number) => ({ type: "table" as const, by: "skill", rows: [{ at: 1, value: within }], otherwise });
+    const show = (id: string, of: string, arrives: AutoMovieMotionWhen, value: ReturnType<typeof reads>) => AutoMovieMotionPosture.show({
+      id, from: STAGE_START, arrives, lasts: 0, bends: [{ coordinate: { body: "arm", of }, value }],
+    });
+    const play = playActs({
+      seconds: 2, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [
+        after("from", STAGE_START, 0.5), after("half", at("from"), 0.5), after("to", at("half"), 0.5),
+        show("first", "turn", at("from"), reads(30, 10)), show("middle", "bend", at("half"), reads(-100, -60)), show("last", "lift", at("to"), reads(80, 60)),
+        AutoMovieMotionVariation.manner({
+          id: "window", body: "arm", during: during(at("from"), at("to")), of: ["first", "middle", "last"], values: [{ name: "skill", value: 1 }],
+        }),
+      ],
+    });
+    assertNear(play.value("arm", "turn", 0.5), 30, "at the begin", 0.501);
+    assertNear(play.value("arm", "bend", 1), -100, "within", 0.501);
+    assertNear(play.value("arm", "lift", 1.5), 60, "at the end", 0.501);
+  });
+
+  test("a free shift varies the pose without a selected wish and returns it at both boundaries", () => {
+    const measure = (seed: number, free = 2) => {
+      const play = playActs({
+        seconds: 3,
+        bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+        statements: [
+          after("begins", STAGE_START, 0.5), after("ends", STAGE_START, 2.5),
+          AutoMovieMotionVariation.manner({
+            id: "loose", body: "arm", during: during(at("begins"), at("ends")), shift: { free }, seed,
+          }),
+        ],
+      });
+      return [0, 0.5, 1, 1.5, 2, 2.5, 3].map((second) =>
+        ["turn", "lift", "bend"].map((joint) => play.value("arm", joint, second)));
+    };
+    const rest = measure(7, 0);
+    const first = withStageCompiler.replay(7, measure);
+    const other = withStageCompiler.replay(19, measure);
+    assert.notDeepEqual(first[3], other[3]);
+    for (const result of [first, other]) {
+      for (const index of [0, 1, 5, 6]) assert.deepEqual(result[index], rest[index]);
+      for (const index of [2, 3, 4]) assert.notDeepEqual(result[index], rest[index]);
+    }
+  });
+
+  test("a place shift follows the selected target's rotated axes and leaves the next reach unchanged", () => {
+    const base = { x: 0, y: 0.85, z: 0.65 };
+    const target = shifted(worldAt(base), undefined, rotatedBy("z", 90));
+    const play = playActs({
+      seconds: 2,
+      bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [
+        after("again", STAGE_START, 1),
+        AutoMovieMotionReach.bring({ id: "first", from: STAGE_START, end: onPart("arm", "tip"), target, arrives: 0.8, stance: UNSTATED }),
+        AutoMovieMotionReach.bring({ id: "next", from: at("again"), end: onPart("arm", "tip"), target, arrives: 0.8, stance: UNSTATED }),
+        AutoMovieMotionVariation.manner({
+          id: "higher", body: "arm", during: during(STAGE_START, null), of: ["first"], shift: { place: { x: 0.04 } },
+        }),
+      ],
+    });
+    for (const [id, y] of [["first", 0.89], ["next", 0.85]] as const) {
+      const point = play.frame("arm", "tip", play.second(`${id}/arrival`)).position;
+      assertNear(point.x, base.x, id + " world x");
+      assertNear(point.y, y, id + " local x");
+      assertNear(point.z, base.z, id + " world z");
+    }
+  });
+
+  test("the first manner displaces a shared goal, but the first goal moves a shared instant", () => {
+    const bodies = ["a", "b"].map((id, i) => placeReacher({ id, length: 0.5, at: { ...ORIGIN, x: 2 * i } }));
+    const goals = located(undefined, bodies.map(({ id }, i) => wished(`goal${i}`, at("beat"), {
+      end: onPart(id, "tip"), target: worldAt({ x: 2 * i, y: 0.85, z: 0.65 }),
+    })));
+    const beat = comes("beat", STAGE_START, 0.8);
+    for (const reverse of [false, true]) {
+      const places = [0.02, 0.03].map((x, i) => AutoMovieMotionVariation.manner({
+        id: `place${i}`, body: "a", during: during(STAGE_START, null), of: ["goal0"], shift: { place: { x } },
+      }));
+      const moved = drawActs({
+        seconds: 2, bodies, statements: [beat, ...goals, ...(reverse ? places.reverse() : places)],
+      });
+      assert.deepEqual(moved.warnings, []);
+      assert.deepEqual(moved.errors.map(({ kind, path }) => [kind, path]), [["ambiguous", "$.statements[3]"]]);
+      assertNear(moved.played.frame("a", "tip", 0.8).position.x, reverse ? 0.03 : 0.02, "first manner");
+      assertNear(moved.played.frame("b", "tip", 0.8).position.x, 2, "other goal");
+      for (const equal of [false, true]) for (const swap of [false, true]) {
+        const times = [0.02, equal ? 0.02 : 0.03].map((time, i) => AutoMovieMotionVariation.manner({
+          id: `time${i}`, body: bodies[i]!.id, during: during(STAGE_START, null), of: [`goal${i}`], shift: { time },
+        }));
+        const changed = drawActs({
+          seconds: 2, bodies,
+          statements: [beat, ...(swap ? [...goals].reverse() : goals), ...(reverse ? times.reverse() : times)],
+        });
+        const shift = swap && !equal ? 0.03 : 0.02;
+        assert.deepEqual(changed.warnings.map(({ kind, path }) => [kind, path]), [["missed", "$.statements[2]"]]);
+        assertNear(Number(changed.warnings[0]!.value), shift, "gap from the preferred time");
+        assert.deepEqual(changed.errors.map(({ kind, value }) => [kind, value]), equal ? [] : [["conflict", "beat"]]);
+        assertNear(changed.played.second("beat"), 0.8 + shift, "first statement");
+        if (equal && !swap) {
+          const fixed = playActs({
+            seconds: 2, bodies, statements: [after("beat", STAGE_START, 0.8), ...goals, ...times],
+          });
+          assertNear(fixed.second("beat"), 0.8, "equal hard bounds leave no room to shift");
+        }
+      }
+    }
   });
 
   test("manner varies with seed, respects finite during and of scope", (): void => {
@@ -369,25 +530,32 @@ describe("Deviations of a body and of an occasion", (): void => {
       statements: [
         after("pIn", STAGE_START, 0.7),
         after("pOther", STAGE_START, 0.8),
-        ...AutoMovieMotionVariation.offMoment({ id: "inScope", planned: at("pIn"), chance: { deviation: 0.05, most: 0.1 }, key: "k" }),
-        ...AutoMovieMotionVariation.offMoment({ id: "unlisted", planned: at("pOther"), chance: { deviation: 0.05, most: 0.1 }, key: "k" }),
+        ...AutoMovieMotionVariation.offMoment({ id: "inScope", planned: at("pIn"), chance: { law: "normal", deviation: 0.05, most: 0.1 }, key: "k" }),
+        ...AutoMovieMotionVariation.offMoment({ id: "unlisted", planned: at("pOther"), chance: { law: "normal", deviation: 0.05, most: 0.1 }, key: "k" }),
         after("windowEnd", at("inScope"), 0.3),
         AutoMovieMotionReach.bring({
           id: "afterDuring", from: { type: "instant", id: "windowEnd", offset: 0.1 },
           end: onPart("arm", "tip"),
-          target: AutoMovieMotionVariation.offPlace({ target: worldAt(base), chance: { x: { deviation: 0.04, most: 0.08 }, z: { deviation: 0.04, most: 0.08 } }, key: "p" }),
+          target: AutoMovieMotionVariation.offPlace({ target: worldAt(base), chance: { x: { law: "normal", deviation: 0.04, most: 0.08 }, z: { law: "normal", deviation: 0.04, most: 0.08 } }, key: "p" }),
           arrives: 0.6, stance: UNSTATED,
         }),
         AutoMovieMotionVariation.manner({ id: "m", body: "arm", during: during(STAGE_START, at("windowEnd")), of: ["inScope by habit", "inScope", "afterDuring"], seed }),
       ],
     });
-    const s7 = runSeed(7);
-    const s19 = runSeed(19);
-    assert.ok(Math.abs(s7.second("inScope") - s19.second("inScope")) > 0.001, "different seeds draw differently");
-    const afterPos = s7.frame("arm", "tip", s7.second("afterDuring/arrival")).position;
-    assertNear(afterPos.x, base.x, "act outside finite during is not drawn along x");
-    assertNear(afterPos.z, base.z, "act outside finite during is not drawn along z");
-    assertNear(s7.second("unlisted"), 0.8, "id absent from of is not drawn");
+    const measure = (seed: number) => {
+      const played = runSeed(seed);
+      const afterPos = played.frame("arm", "tip", played.second("afterDuring/arrival")).position;
+      return { afterPos, unlisted: played.second("unlisted"), inScope: played.second("inScope") };
+    };
+    const s7 = withStageCompiler.replay(7, measure);
+    const s19 = withStageCompiler.replay(19, measure);
+    assert.ok(Math.abs(s7.inScope - s19.inScope) > 0.001, "different seeds draw differently");
+    for (const { afterPos, unlisted, inScope } of [s7, s19]) {
+      assert.ok(Math.abs(inScope - 0.7) <= 0.1 + 0.001);
+      assertNear(afterPos.x, base.x, "act outside finite during is not drawn along x");
+      assertNear(afterPos.z, base.z, "act outside finite during is not drawn along z");
+      assertNear(unlisted, 0.8, "id absent from of is not drawn");
+    }
   });
 
   test("manner reports the unknown statement in its scope", (): void => {
@@ -521,7 +689,7 @@ describe("Deviations of a body and of an occasion", (): void => {
         AutoMovieMotionPassage.repeat({
           id: "taps", from: STAGE_START, period: { least: 0.5, most: 0.5 }, count: 2,
           parts: [{
-            id: "both", phase: 0,
+            id: "both", phase: 0, overlap: 0,
             positions: [{ name: "still", share: 0.5, root: null, named: [], bends: [] }],
             contacts: [
               { a: worldAt({ x: f0.x, y: 0, z: f0.z }), b: onPart("walker", "foot0"), from: 0.2, to: 0.8, sets: null },
@@ -540,3 +708,270 @@ describe("Deviations of a body and of an occasion", (): void => {
     assertNear(cycle.played.frame("walker", "foot1", 0.75).position.z, f1.z + shiftZ, "cycle foot1 contact shifted along z", 0.002);
   });
 });
+
+test.each(["habit", "chance"] as const)("a change of place key affects only the selected %s draw", (kind) => {
+  const spread = { x: { law: "even", deviation: 0.05, most: 0.05 } } as const;
+  const measure = (seed: number) => {
+    const bodies = ["one", "two"].map((id, i) => placeReacher({ id, length: 0.5, at: { ...ORIGIN, x: 2 * i } }));
+    const reach = (key: string) => {
+      const played = playActs({
+        seconds: 1, gravity: 0, bodies,
+        statements: bodies.flatMap(({ id }, i) => {
+          const target = worldAt({ x: 2 * i, y: 0.85, z: 0.65 });
+          const act = AutoMovieMotionReach.through({
+            id: id + " reaches", from: STAGE_START,
+            targets: [{
+              end: onPart(id, "tip"), arrives: 0.8, stance: UNSTATED,
+              target: AutoMovieMotionVariation.offPlace({ target, key: i === 0 ? key : "mark", [kind]: spread }),
+            }],
+          });
+          return [act, AutoMovieMotionVariation.manner({ id: id + " manner", body: id, seed, of: [act.id], during: during(STAGE_START, null) })];
+        }),
+      });
+      return bodies.map(({ id }, i) => {
+        const point = played.frame(id, "tip", 0.8).position;
+        assertNear(point.y, 0.85, id);
+        assertNear(point.z, 0.65, id);
+        assert.ok(Math.abs(point.x - 2 * i) <= spread.x.most + 0.001);
+        return point.x - 2 * i;
+      });
+    };
+    const both = reach("mark");
+    const changed = reach("other");
+    if (kind === "habit") assert.ok(Math.abs(both[0]! - both[1]!) > 0.002, "one key on different bodies");
+    assert.equal(changed[1], both[1], "unchanged body");
+    // Two independent draws can be closer than the combined 2 mm targeting tolerance.
+    const third = reach("third");
+    assert.equal(third[1], both[1], "unchanged body");
+    const gaps = [changed, third].map((point) => Math.abs(both[0]! - point[0]!));
+    assert.ok(gaps.every((gap) => gap > 0) && Math.max(...gaps) > 0.002, JSON.stringify({ seed, kind, gaps }));
+    return { both, changed, third };
+  };
+  assert.notDeepEqual(withStageCompiler.replay(7, measure), withStageCompiler.replay(19, measure));
+});
+
+test("a chance key changes one moment and a selected draw keeps its own seed", () => {
+  const chance = { law: "even", deviation: 0.1, most: 0.1 } as const;
+  const measure = (seed: number) => {
+    const run = (key: string, selectBoth = true) => {
+      const moments = ["first", "second"].flatMap((id, i) => AutoMovieMotionVariation.offMoment({
+        id, planned: at("start", 1), chance, key: i === 0 ? key : "beat",
+      }));
+      const { played, errors, warnings } = drawActs({
+        seconds: 2, gravity: 0, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+        statements: [
+          ...moments,
+          after("own", STAGE_START, { type: "drawn", mean: 1, ...chance, per: "occurrence", key: "beat", seed: 5 }),
+          AutoMovieMotionVariation.manner({
+            id: "m", body: "arm", seed, during: during(STAGE_START, null),
+            of: [...(selectBoth ? moments : moments.slice(0, 2)).map(({ id }) => id), "own"],
+          }),
+        ],
+      });
+      assert.deepEqual(errors, []);
+      assert.deepEqual(warnings, []);
+      for (const id of ["first", "second"]) assert.equal(played.second(id + " by habit"), 1);
+      const result = { first: played.second("first"), second: played.second("second"), own: played.second("own") };
+      for (const value of Object.values(result)) assert.ok(value >= 0.9 && value <= 1.1);
+      return result;
+    };
+    const before = run("beat");
+    const afterKey = run("other");
+    assert.notEqual(afterKey.first, before.first);
+    assert.equal(afterKey.second, before.second);
+    assert.equal(afterKey.own, before.own);
+    assert.notEqual(before.second, 1);
+    const single = run("beat", false);
+    assert.deepEqual(single, { ...before, second: 1 });
+    return { before, afterKey, single };
+  };
+  const first = withStageCompiler.replay(7, measure);
+  const next = withStageCompiler.replay(19, measure);
+  assert.notEqual(first.before.first, next.before.first);
+  assert.notEqual(first.before.own, 1);
+  assert.equal(first.before.own, next.before.own);
+});
+
+test("a bodyless instant cannot supply the body of an independently seeded draw", () => {
+  const cases = [
+    { deviation: 0.1, most: 0.1 }, { deviation: 0, most: 0.1 }, { deviation: 0.1, most: 0 },
+  ];
+  const result = compileActs({
+    seconds: 2, gravity: 0, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+    statements: cases.map((spread, i) => after("beat" + i, STAGE_START, {
+      type: "drawn", per: "body", key: "beat", seed: 5, law: "even", mean: 1, ...spread,
+    })),
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ kind, segments, value }) => [kind, segments, value]),
+    cases.flatMap((_, i) => ["least", "most"].map((bound) =>
+      ["ambiguous", ["statements", 2 + i, "bounds", 0, bound, "per"], "body"])));
+});
+
+test("only an open manner includes the final instant of staging", () => {
+  const finalLift = (closed: boolean) => {
+    const played = playActs({
+      seconds: 1, gravity: 0, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [
+        AutoMovieMotionPosture.show({
+          id: "last", from: STAGE_START, arrives: at("close"), lasts: 0,
+          bends: [{ coordinate: { body: "arm", of: "lift" },
+            value: { type: "table", by: "skill", rows: [{ at: 1, value: 70 }], otherwise: 55 } }],
+        }),
+        AutoMovieMotionVariation.manner({
+          id: "window", body: "arm", during: during(STAGE_START, closed ? at("close") : null),
+          of: ["last"], values: [{ name: "skill", value: 1 }],
+        }),
+      ],
+    });
+    return played.value("arm", "lift", 1);
+  };
+  assertNear(finalLift(true), 55, "excluded at the stated end", 0.5);
+  assertNear(finalLift(false), 70, "included through staging", 0.5);
+});
+
+test("a place shift moves selected points but leaves a selected surface course on its patch", () => {
+  const frame = onPart("slider", "bottom");
+  const top = onPart("table", "top");
+  const attitude = { type: "free" } as const;
+  for (const type of ["surface", "points"] as const) for (const x of [0, 0.04]) {
+    const shift = type === "surface" ? 0 : x;
+    const played = playActs({
+      seconds: 1, gravity: 0,
+      bodies: [
+        placeBox({ id: "slider", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, at: { x: -0.1 + shift, y: 0.1, z: 0 } }),
+        placeBox({ id: "table", half: { x: 0.5, y: 0.1, z: 0.2 }, mass: null, at: { x: 0, y: -0.1, z: 0 } }),
+      ],
+      statements: [
+        {
+          type: "path", id: "way", during: during(STAGE_START, at("close")), pace: { type: "eased" },
+          course: type === "surface"
+            ? { type, frame, on: top, attitude, places: [{ place: { along: -0.1 } }, { place: { along: 0.1 } }] }
+            : { type, frame, in: top, attitude, points: [{ place: { ...ORIGIN, x: -0.1 } }, { place: { ...ORIGIN, x: 0.1 } }] },
+        },
+        AutoMovieMotionVariation.manner({
+          id: "move", body: "slider", during: during(STAGE_START, null), of: ["way"], shift: { place: { x } },
+        }),
+      ],
+    });
+    for (const [second, along] of [[0, -0.1], [0.5, 0], [1, 0.1]] as const) {
+      const position = played.frame("slider", "bottom", second).position;
+      assertNear(AutoMovieGeometryMath.hypot(position.x - along - shift, position.y, position.z), 0, type, 0.001);
+    }
+  }
+});
+
+test("a stated second and an event retain their times when a manner selects them", () => {
+  const result = drawActs({
+    seconds: 1, gravity: 0, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+    statements: [
+      { type: "instant", id: "fixed", at: { type: "second", second: 0.4 } },
+      { type: "instant", id: "trigger", at: { type: "event", after: STAGE_START, that: { type: "after", moment: at("fixed") } } },
+      AutoMovieMotionVariation.manner({
+        id: "delay", body: "arm", of: ["fixed", "trigger"], shift: { time: 0.1 }, during: during(STAGE_START, null),
+      }),
+    ],
+  });
+  assert.deepEqual(result.warnings.map(({ kind, value }) => [kind, value]), [["conflict", "fixed"]]);
+  assert.deepEqual(result.errors.map(({ kind, value }) => [kind, value]), [["unsupported", "trigger"]]);
+  for (const id of ["fixed", "trigger"]) assertNear(result.played.second(id), 0.4, id, 1e-9);
+});
+
+test("a time shift on a condition or a manner leaves their shared instant alone", () => {
+  for (const id of ["question", "other"]) {
+    const result = drawActs({
+      seconds: 1, gravity: 0, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [
+        comes("beat", STAGE_START, 0.5),
+        { type: "condition", id: "question", when: { type: "moment", at: at("beat") }, that: { type: "after", moment: STAGE_START } },
+        AutoMovieMotionVariation.manner({ id: "other", body: "arm", during: during(at("beat"), null), seed: 7 }),
+        AutoMovieMotionVariation.manner({
+          id: "delay", body: "arm", of: [id], shift: { time: 0.1 }, during: during(STAGE_START, null),
+        }),
+      ],
+    });
+    assert.deepEqual(result.errors.map(({ reason }) => reason), []);
+    assert.deepEqual(result.warnings.map(({ reason }) => reason), []);
+    assertNear(result.played.second("beat"), 0.5, "unselected beat", 1e-9);
+  }
+});
+
+test("a selected route uses the displaced reference frame while an unrelated route keeps its origin", () => {
+  const bodies = ["first", "other"].map((id, i) => placeBox({
+    id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, at: { x: i === 0 ? 0.04 : 1, y: 0, z: 0 },
+  }));
+  const played = playActs({
+    seconds: 1, gravity: 0, bodies,
+    statements: [
+      ...bodies.map(({ id }) => ({
+        type: "path" as const, id: id + " route", during: during(STAGE_START, at("close")), pace: { type: "eased" as const },
+        course: {
+          type: "route" as const, frame: onPart(id), in: { type: "world" as const },
+          pieces: [{ kind: "straight" as const, length: 0.2 }], attitude: { type: "free" as const },
+        },
+      })),
+      AutoMovieMotionVariation.manner({
+        id: "ahead", body: "first", of: ["first route"], shift: { place: { x: 0.04 } }, during: during(STAGE_START, null),
+      }),
+    ],
+    onStaging: (staging) => {
+      const read = AutoMovieKinematicsStagingReading.read({ staging, rigs: readStillRigs(bodies.map((body) => ({ body }))) });
+      if (!read.success) assert.fail(JSON.stringify(read.errors));
+      const frames = read.value.statements.flatMap(({ statement }) =>
+        statement.type === "path" && statement.course.type === "route" ? [statement.course.in] : []);
+      assert.deepEqual(frames, [worldAt({ ...ORIGIN, x: 0.04 }), { type: "world" }]);
+    },
+  });
+  for (const [id, x] of [["first", 0.04], ["other", 1]] as const)
+    for (const [second, z] of [[0, 0], [0.5, 0.1], [1, 0.2]] as const) {
+      const p = played.frame(id, null, second).position;
+      assertNear(AutoMovieGeometryMath.hypot(p.x - x, p.y, p.z - z), 0, "route", 0.001);
+    }
+});
+
+test.each([0, 0.25].flatMap((overlap) => [true, false].map((inside) => ({ overlap, inside }))))(
+  "a free draw protects two wishes with $overlap s overlap, window inside the holds = $inside",
+  ({ overlap, inside }) => {
+    const measure = (seed: number) => {
+      const play = playActs({
+        seconds: 3, gravity: 0, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+        statements: [
+          after("beginDraw", STAGE_START, inside ? 1 : 0.25),
+          after("endDraw", STAGE_START, inside ? 2 : 2.75),
+          AutoMovieMotionPosture.show({
+            id: "first", from: STAGE_START, arrives: 0.5, lasts: 1 + overlap,
+            bends: [{ coordinate: { body: "arm", of: "turn" }, value: 15 }],
+          }),
+          AutoMovieMotionPosture.show({
+            id: "second", from: STAGE_START, arrives: 1.5, lasts: 1,
+            bends: [{ coordinate: { body: "arm", of: "bend" }, value: -95 }],
+          }),
+          AutoMovieMotionVariation.manner({
+            id: "draw", body: "arm", during: during(at("beginDraw"), at("endDraw")), shift: { free: 2 }, seed,
+          }),
+        ],
+      });
+      const lift: number[] = [];
+      for (const second of [0.75, 1, 1.25, 1.5, 1.5 + overlap, 1.875, 2, 2.25]) {
+        if (second <= 1.5 + overlap) assertNear(play.value("arm", "turn", second), 15, "held turn", 0.5);
+        if (second >= 1.5) assertNear(play.value("arm", "bend", second), -95, "held bend", 0.5);
+        const value = play.value("arm", "lift", second);
+        if (inside) assertNear(value, 40, "outside the draw", 0.001);
+        else lift.push(value);
+        const rates = (side: "left" | "right") => {
+          const body = play.reader.read({ second, side, rates: true }).bodies[0];
+          assert.ok(body?.type === "present" && body.rates);
+          return body.rates;
+        };
+        const left = rates("left");
+        for (const [i, rate] of rates("right").entries()) assertNear(rate, left[i]!, "joint rate", 0.01);
+      }
+      return lift;
+    };
+    const first = withStageCompiler.replay(7, measure);
+    const other = withStageCompiler.replay(19, measure);
+    // A single hold crossing both edges cannot acquire a new offset partway through.
+    if (inside) assert.deepEqual(first, other);
+    else assert.ok(first.some((angle, i) => Math.abs(angle - other[i]!) > 0.01));
+  },
+);

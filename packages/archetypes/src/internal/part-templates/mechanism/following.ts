@@ -1,5 +1,3 @@
-import type { IAutoMovieModelCoupling } from "@automovie/interface";
-
 import { MEASURE } from "../../authored-measures/MEASURE";
 import type { IPartMechanism } from "./IPartMechanism";
 import type { PartMeasure } from "./PartMeasure";
@@ -13,16 +11,6 @@ type Coupling = NonNullable<IPartMechanism["couplings"]>[number];
  * @param leader The joint that leads it.
  * @param ratio The way of the follower over that of the leader. Absent, both go alike.
  */
-export function following(
-  follower: string,
-  leader: string,
-  ratio?: number,
-): IAutoMovieModelCoupling;
-export function following(
-  follower: string,
-  leader: string,
-  ratio: PartMeasure,
-): Coupling;
 export function following(
   follower: string,
   leader: string,

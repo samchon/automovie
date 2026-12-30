@@ -35,3 +35,30 @@ test("exposes halberd edge and rear, sideBlade sideEdge, and hinged flail links"
     assert.ok(Math.abs(bent[0] - rest[0]) > 0.2, "link hinge swings the ball");
   });
 });
+
+test("places measured ornaments and grips on each shaft profile", () =>
+  readObjects({
+    pole: Weapon.part({
+      kind: "halberd", height: 1.8, shaftDiameter: 0.035, shaftLength: 1.35, headLength: 0.45,
+      headWidth: 0.075, headDepth: 0.025, form: { axe: true },
+      axe: { droop: 0.2 }, axeLength: 0.3, axeReach: 0.32, axeHeight: 1.52, hookReach: 0.14,
+    }),
+    hammer: Weapon.part({
+      kind: "offsetHammer", height: 0.85, headLength: 0.12, headWidth: 0.24,
+      headOffset: 0.05, gripHeight: 0.27, gripLength: 0.16,
+    }),
+    blade: Weapon.part({
+      kind: "sideBlade", height: 1.6, shaftLength: 1.1, headLength: 0.5,
+      gripLower: 0.28, gripUpper: 0.78, sideReach: 0.18, sideLength: 0.24,
+    }),
+    linked: Weapon.part({ kind: "linked", height: 1.05, linkDiameter: 0.014 }),
+  }, ({ site }) => {
+    assertTriple(site("pole", "edge").at, [0.32, 1.52, 0], "side edge");
+    assertTriple(site("pole", "rear").at, [-0.14, 1.46, 0], "hook");
+    assertTriple(site("hammer", "face").at, [0.17, 0.79, 0], "offset face");
+    assertTriple(site("hammer", "grip").at, [0, 0.27, 0], "handle");
+    assertTriple(site("blade", "lowerGrip").at, [0, 0.28, 0], "lower hold");
+    assertTriple(site("blade", "upperGrip").at, [0, 0.78, 0], "upper hold");
+    assertTriple(site("blade", "sideEdge").at, [0.18, 1.22, 0], "short edge");
+    assertTriple(site("linked", "end").at, [0, 1.05, 0], "linked end");
+  }));

@@ -33,7 +33,7 @@ export function createGurneyArchetype(
     colors,
     track: sum(
       scaled(0.5, quantity<Dimension>("overallWidth")),
-      -build.casterWidth / 2,
+      scaled<never>(-0.5, build.casterWidth),
     ),
     under: build.deck,
     carries: ["base", "mattress"],

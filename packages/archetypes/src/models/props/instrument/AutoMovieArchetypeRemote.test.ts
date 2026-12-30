@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeRemote } from "./AutoMovieArchetypeRemote";
@@ -45,5 +46,32 @@ describe("AutoMovieArchetypeRemote", (): void => {
       near(2 * (pinch.surface.radius ?? 0), THICKNESS, "pinch over the thickness");
     });
     assertPartDualDetail({ siri: AutoMovieArchetypeRemote.part({ model: "siri" }) });
+  });
+});
+
+test("a custom keypad numbers each row across the face and presses only its selected cap", () => {
+  const build = { keys: { columns: 3, rows: 2, y: 0.55, across: 0.25, down: 0.35, diameter: 0.2 } };
+  const { create, part } = AutoMovieArchetypeRemote;
+  const remote = prepareArchetype(create({ model: "siri", build }));
+  const keys = ["key0", "key1", "key2", "key3", "key4", "key5"] as const;
+  assert.deepEqual(remote.model.affordances.map(({ id }) => id).filter((id) => /^key\d+$/.test(id)).sort(), keys);
+  readObjects({ handset: part({ model: "siri", build }) }, ({ site, sites }) => {
+    assert.deepEqual(sites("handset").filter((id) => /^key\d+$/.test(id)).sort(), keys);
+    for (const [id, x, y] of [
+      ["key0", -0.00875, 0.0748], ["key1", 0, 0.0748], ["key2", 0.00875, 0.0748],
+      ["key3", -0.00875, 0.06255], ["key4", 0, 0.06255], ["key5", 0.00875, 0.06255],
+    ] as const) {
+      for (const press of [0, STROKE, 0]) {
+        const model = remote.site(id, { key4: [press] });
+        const [across, rise, front] = site("handset", id, { key4: press }).at;
+        const z = THICKNESS / 2 - (id === "key4" ? press : 0);
+        near(model.x, x, id);
+        near(model.y, y, id);
+        near(model.z, z, id);
+        near(across, x, id);
+        near(rise, y, id);
+        near(front, z + STROKE, id);
+      }
+    }
   });
 });

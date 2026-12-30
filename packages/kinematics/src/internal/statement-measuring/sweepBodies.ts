@@ -14,6 +14,7 @@ import { sweepTree } from "../tree-sweep/sweepTree";
 import type { IMeasuringGround } from "./IMeasuringGround";
 import type { IMeasuringScene } from "./IMeasuringScene";
 import type { StatementAsk } from "./StatementAsk";
+import { visitSolidLinks } from "./bodyOfSolid";
 
 /**
  * Sweep each body of a pose once, for all links that some frames and pairs of solids read.
@@ -111,18 +112,7 @@ export function sweepBodies(
       for (const list of asks.values())
         for (let i: number = 0; i < list.length; ++i) visitAsk(list[i]!);
     }
-    if (solids !== null) {
-      for (let body: number = 0; body < solids.first.length; ++body) {
-        const first: number = solids.first[body]!;
-        if (first < 0) continue;
-        const limit: number = first + bodies[body]!.rig.links.length;
-        for (let i: number = 0; i < solids.pairs.length; ++i) {
-          const { a, b } = solids.pairs[i]!.pair;
-          if (a >= first && a < limit) add(body, a - first);
-          if (b >= first && b < limit) add(body, b - first);
-        }
-      }
-    }
+    if (solids !== null) visitSolidLinks(solids, bodies, add);
   }
 
   const links: (AutoMovieKinematicsTreeSweep.ISweep | null)[] = new Array(

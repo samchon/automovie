@@ -207,6 +207,9 @@ export namespace AutoMovieArchetypeTissueBox {
     extends Readonly<
       Partial<Record<Exclude<SharedDimension, "mass"> | Lesser, PartMeasure>>
     > {
+    /** Measured fabric of the exposed tissue. Omit for a rigid panel. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
@@ -243,7 +246,7 @@ export namespace AutoMovieArchetypeTissueBox {
    *
    * It has `rest`, `leftGrip`, `rightGrip` and `mouth`, the slot, which looks out of the box.
    * `tissuePull` draws the standing tissue with its `pullTip` up until its lower edge leaves the
-   * slot. The tissue is stiff, and the next one stays on the stack.
+   * slot. A measured tissue bends above the slot. The next one stays on the stack.
    *
    * @param params The kind and what differs from {@link REFERENCE}.
    */

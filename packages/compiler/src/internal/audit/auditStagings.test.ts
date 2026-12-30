@@ -112,6 +112,26 @@ describe("auditStagings", () => {
     assert.deepEqual(found.items.map(({ state }) => state), ["passed", "failed"]);
   });
 
+  test("counts stalled and exhausted repairs separately for an identical witness", () => {
+    const round = {
+      work: "clearance", bodies: ["cart", "horse"], interval: { start: 0.2, end: 0.4 },
+      rounds: 2, termination: "stalled", remains: { value: -0.01, unit: "m" },
+    } as const;
+    const [first] = audit({ rounds: [round] }).items;
+    assert.ok(first?.judged.type === "finding");
+    assert.equal(first.judged.entry.termination, "stalled");
+    const found = auditStagings([{
+      success: true,
+      value: compilation({ rounds: [{ ...round, termination: "exhausted" }, round, round] }),
+      warnings: [first.judged.entry],
+    }]);
+    assert.equal(found.state, "unverified");
+    assert.deepEqual(found.items.map(({ judged }) => {
+      assert.ok(judged.type === "finding");
+      return judged.entry.termination;
+    }), ["stalled", "exhausted", "stalled"]);
+  });
+
   test("deduplicates exhausted rounds strictly by structured witness without prose scraping", () => {
     const roundA: IAutoMovieStagingReportRound = {
       work: "meeting",

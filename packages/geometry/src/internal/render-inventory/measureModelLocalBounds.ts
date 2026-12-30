@@ -1,11 +1,12 @@
-import type { IAutoMovieModel, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModel,
+  IAutoMovieRealizeGeometry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import * as AutoMovieGeometryPrimitiveMeshingOperations from "../../operations/AutoMovieGeometryPrimitiveMeshingOperations";
 import type { IReducedMeshCertificate } from "../mesh-reduction/IReducedMeshCertificate";
+import { measureReductionBounds } from "../mesh-reduction/measureReductionBounds";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
-
-const realizeGeometry = AutoMovieGeometryPrimitiveMeshingOperations.realizeGeometry;
-const OUTWARD_SCALE: number = 1 + 4 * Number.EPSILON;
 
 /**
  * Compute camera-independent conservative local AABB and outward-rounded bounding
@@ -13,15 +14,15 @@ const OUTWARD_SCALE: number = 1 + 4 * Number.EPSILON;
  */
 export function measureModelLocalBounds(
   model: IAutoMovieModel,
+  parts: readonly IAutoMovieRealizeGeometry.IResult[],
 ): IReducedMeshCertificate["bounds"] {
-  let minX: number = Infinity, minY: number = Infinity, minZ: number = Infinity;
-  let maxX: number = -Infinity, maxY: number = -Infinity, maxZ: number = -Infinity;
+  if (model.parts.length === 1 && !model.parts[0]!.transform) {
+    const pos = parts[0]!.mesh.positions;
+    return measureReductionBounds(pos, pos.length / 3);
+  }
   const pts: number[] = [];
-  for (const part of model.parts) {
-    const pos =
-      part.geometry.type === "mesh"
-        ? part.geometry.mesh.positions
-        : realizeGeometry(part.geometry).mesh.positions;
+  for (const [at, part] of model.parts.entries()) {
+    const pos = parts[at]!.mesh.positions;
     const t = part.transform;
     const count: number = Math.floor(pos.length / 3);
     for (let i: number = 0; i < count; ++i) {
@@ -40,35 +41,7 @@ export function measureModelLocalBounds(
         z = rotated.z + t.translation.z;
       }
       pts.push(x, y, z);
-      if (x < minX) minX = x;
-      if (y < minY) minY = y;
-      if (z < minZ) minZ = z;
-      if (x > maxX) maxX = x;
-      if (y > maxY) maxY = y;
-      if (z > maxZ) maxZ = z;
     }
   }
-  if (pts.length === 0) {
-    const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    return { min: zero, max: zero, sphere: { center: zero, radius: 0 } };
-  }
-  const cx: number = 0.5 * (minX + maxX);
-  const cy: number = 0.5 * (minY + maxY);
-  const cz: number = 0.5 * (minZ + maxZ);
-  let radiusSq: number = 0;
-  for (let i: number = 0; i < pts.length; i += 3) {
-    const dx: number = pts[i]! - cx;
-    const dy: number = pts[i + 1]! - cy;
-    const dz: number = pts[i + 2]! - cz;
-    const sq: number = dx * dx + dy * dy + dz * dz;
-    if (sq > radiusSq) radiusSq = sq;
-  }
-  return {
-    min: { x: minX, y: minY, z: minZ },
-    max: { x: maxX, y: maxY, z: maxZ },
-    sphere: {
-      center: { x: cx, y: cy, z: cz },
-      radius: Math.sqrt(radiusSq) * OUTWARD_SCALE,
-    },
-  };
+  return measureReductionBounds(pts, pts.length / 3);
 }

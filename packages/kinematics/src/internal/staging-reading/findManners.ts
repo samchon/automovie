@@ -13,11 +13,13 @@ import { statementBodyIds } from "./statementBodyIds";
  * own, unless their time is surely another one. A manner gives to its own numbers.
  *
  * @param gives Whether a manner has what is asked for.
+ * @param bodiesOf Whose parameters an untargeted manner may supply.
  */
 export function findManners(
   reading: IReading,
   entry: IReadingEntry,
   gives: (manner: IAutoMovieStagingManner) => boolean,
+  bodiesOf: (entry: IReadingEntry) => ReadonlySet<string> = statementBodyIds,
 ): readonly IReadingEntry[] {
   if (entry.node.type === "manner") return gives(entry.node) ? [entry] : [];
   let bodies: ReadonlySet<string> | undefined;
@@ -48,7 +50,7 @@ export function findManners(
     }
     let bears: boolean;
     if (targets === null) {
-      bodies ??= statementBodyIds(entry);
+      bodies ??= bodiesOf(entry);
       bears = bodies.has(manner.node.body);
     } else {
       bears = false;

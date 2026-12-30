@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
+import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import type { IDeclareStirrupProps } from "./IDeclareStirrupProps";
@@ -40,35 +41,35 @@ export function declareStirrup({
   const { height, depth, thickness, base, steel, leather: cord, clear } = fit;
   const sign: number = side === "left" ? 1 : -1;
   const prefix: string = `stirrup-${side}`;
-  const wrap: number = steel + cord;
-  const eye: number = fit.eye / 2 + steel;
-  const above: number = height - thickness - steel;
-  const lower: number = above - 2 * wrap;
-  const turn: number = lower - wrap;
-  const arch: number = lower - steel;
-  const eyeCentre: number = eye - steel / 2;
-  const half: number = width / 2 + steel;
+  const wrap = M.plus(steel, cord);
+  const eye = M.plus(M.times(0.5, fit.eye), steel);
+  const above = M.less(M.less(height, thickness), steel);
+  const lower = M.less(above, M.times(2, wrap));
+  const turn = M.less(lower, wrap);
+  const arch = M.less(lower, steel);
+  const eyeCentre = M.less(eye, M.times(0.5, steel));
+  const half = M.plus(M.times(0.5, width), steel);
   /** The bar, over the edge of the saddle's twist. */
-  const bar = (z: number): IAutoMovieModelAnchor =>
+  const bar = (z: Measure): ITackForm.Bound<IAutoMovieModelAnchor> =>
     placeTackBack({
-      x: (sign * across) / 2,
+      x: M.times(sign, M.times(0.5, across)),
       y: barHeight,
       z,
     });
   /** The middle of the tread's top, clear of the barrel. */
-  const tread = (z: number): IAutoMovieModelAnchor =>
+  const tread = (z: Measure): ITackForm.Bound<IAutoMovieModelAnchor> =>
     placeTackBeside(placeTackBack({ y: treadHeight, z }), sign, clear);
   const metal = { color: metalColor, share: 0 } as const;
   const leather = { color, share: 0 } as const;
-  const last: number = segments - 1;
+  const last = M.less(segments, 1);
   const bearing: string = `${prefix}-bearing`;
   /** A place on the iron from the middle of the tread's top. */
-  const iron = (x: number, y: number): IAutoMovieModelAnchor => ({
+  const iron = (x: Measure, y: Measure): ITackForm.Bound<IAutoMovieModelAnchor> => ({
     part: prefix,
     align: { y: "max" },
     offset: { x, y },
   });
-  const rail = (id: string, from: IPlace, to: IPlace): IBarRow => ({
+  const rail = (id: string, from: IPlace, to: IPlace): ITackForm.Bound<IBarRow> => ({
     id,
     ...metal,
     radius: steel,
@@ -77,11 +78,11 @@ export function declareStirrup({
     to: iron(...to),
   });
   const runs = [
-    { run: `leather-${side}-aft`, z: -wrap, align: { y: "min" } },
+    { run: `leather-${side}-aft`, z: M.times(-1, wrap), align: { y: "min" } },
     { run: `leather-${side}-fore`, z: wrap, align: { y: "max" } },
   ] as const;
 
-  const hung: IAutoMovieModelElement[] = [
+  const hung: ITackForm.Bound<IAutoMovieModelElement>[] = [
     {
       id: prefix,
       ...metal,
@@ -92,30 +93,30 @@ export function declareStirrup({
       ...metal,
       shape: {
         type: "box",
-        width: 2 * half,
-        height: base * thickness,
+        width: M.times(2, half),
+        height: M.times(base, thickness),
         depth,
       },
     },
     // Each branch's half stock lies inside the rim, clear of the tread.
     ...([1, -1] as const).map(
-      (end): IAutoMovieModelElement => ({
+      (end): ITackForm.Bound<IAutoMovieModelElement> => ({
         id: `${prefix}-arch-${end}`,
         ...metal,
         shape: {
           type: "path",
-          radius: steel / 2,
+          radius: M.times(0.5, steel),
           round: true,
           points: [
             {
-              x: end * (half - steel / 2),
-              y: -steel,
+              x: M.times(end, M.less(half, M.times(0.5, steel))),
+              y: M.times(-1, steel),
               z: 0,
             },
             {
-              center: { x: end * eyeCentre, y: steel },
+              center: { x: M.times(end, eyeCentre), y: steel },
               radii: {
-                x: half - eye,
+                x: M.less(half, eye),
                 y: arch,
               },
               from: end > 0 ? 0 : 180,
@@ -130,12 +131,12 @@ export function declareStirrup({
       ...([1, -1] as const).map((end) =>
         rail(
           `${prefix}-eye-${end}`,
-          [end * eye, lower],
-          [end * eye, above],
+          [M.times(end, eye), lower],
+          [M.times(end, eye), above],
         ),
       ),
-      rail(bearing, [-eye, lower], [eye, lower]),
-      rail(`${prefix}-crown`, [-eye, above], [eye, above]),
+      rail(bearing, [M.times(-1, eye), lower], [eye, lower]),
+      rail(`${prefix}-crown`, [M.times(-1, eye), above], [eye, above]),
     ]),
     // The two runs meet under the round rail.
     {
@@ -146,8 +147,8 @@ export function declareStirrup({
         radius: cord,
         round: true,
         points: [
-          { x: 0, y: lower, z: -wrap },
-          { x: 0, y: turn, z: -wrap },
+          { x: 0, y: lower, z: M.times(-1, wrap) },
+          { x: 0, y: turn, z: M.times(-1, wrap) },
           { x: 0, y: turn, z: wrap },
           { x: 0, y: lower, z: wrap },
         ],
@@ -156,7 +157,7 @@ export function declareStirrup({
   ];
 
   /** Where the leather leaves the barrel, midway between its two runs. */
-  const leaves: IAutoMovieModelAnchor = {
+  const leaves: ITackForm.Bound<IAutoMovieModelAnchor> = {
     part: { path: [runs[0].run], feature: last },
     align: { y: "max" },
     axes: "model",
@@ -173,19 +174,19 @@ export function declareStirrup({
           ...metal,
           radius: steel,
           round: true,
-          from: bar(ahead - wrap),
-          to: bar(ahead + wrap),
+          from: bar(M.less(ahead, wrap)),
+          to: bar(M.plus(ahead, wrap)),
         },
       ]),
       ...runs.map(
-        ({ run, z, align }): IAutoMovieModelElement => ({
+        ({ run, z, align }): ITackForm.Bound<IAutoMovieModelElement> => ({
           id: run,
           ...leather,
           shape: {
             type: "strap",
             round: "trunk",
             plane: {
-              ...tread(ahead + z),
+              ...tread(M.plus(ahead, z)),
               facing: { out: { x: 0, y: 0, z: 1 } },
             },
             toward: along,
@@ -214,7 +215,7 @@ export function declareStirrup({
       ].map((part) => ({ parent: iron(0, 0), child: { part } })),
     ],
     fits: [
-      { parts: [prefix, `${prefix}-base`], depth: base * thickness },
+      { parts: [prefix, `${prefix}-base`], depth: M.times(base, thickness) },
       {
         parts: [
           prefix,
@@ -229,7 +230,7 @@ export function declareStirrup({
       },
       {
         parts: [`${prefix}-eye-1`, `${prefix}-eye--1`, bearing, `${prefix}-crown`],
-        depth: 2 * steel,
+        depth: M.times(2, steel),
       },
     ],
     lines: runs.map(({ run, z }) => ({
@@ -289,4 +290,5 @@ export function declareStirrup({
 }
 
 /** A place on the iron, metres across and above the middle of the tread's top. */
-type IPlace = readonly [x: number, y: number];
+type Measure = ITackForm.Bound<number>;
+type IPlace = readonly [x: Measure, y: Measure];

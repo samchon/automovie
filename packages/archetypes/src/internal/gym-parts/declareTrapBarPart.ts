@@ -2,8 +2,10 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrapBar } from "../../models/gym/AutoMovieArchetypeTrapBar";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { quotient } from "../authored-measures/quotient";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { roundRod } from "../part-templates/roundRod";
 import { dressOf } from "../sport-parts/dressOf";
 import { STRENGTH_COLORS } from "../strength-equipment/STRENGTH_COLORS";
 import { STRENGTH_DRESSES } from "../strength-equipment/STRENGTH_DRESSES";
@@ -43,7 +45,7 @@ export function declareTrapBarPart(
   /** Half the length of a handle. */
   const reach: Measure = M.times(
     deep,
-    M.over(M.less(between, spacing), M.less(between, flat)),
+    quotient(M.less(between, spacing), M.less(between, flat)),
   );
   const rod = (
     name: string,
@@ -63,9 +65,9 @@ export function declareTrapBarPart(
     holds: { turnX: { type: "open" } },
   });
   const half = (name: "left" | "right", side: 1 | -1) => {
-    const x: Measure = M.times(0.5 * side, spacing);
-    const corner: Measure = M.times(0.5 * side, flat);
-    const point: IStandingBodies.Point = [M.times(0.5 * side, between), 0, 0];
+    const x: Measure = M.times(M.times(0.5, side), spacing);
+    const corner: Measure = M.times(M.times(0.5, side), flat);
+    const point: IStandingBodies.Point = [M.times(M.times(0.5, side), between), 0, 0];
     const back: Measure = M.times(-1, reach);
     const levels = [
       ["handle", `${name}Grip`, 0],
@@ -77,7 +79,17 @@ export function declareTrapBarPart(
         ...rod(`frame-rear-${name}`, [corner, 0, M.times(-1, deep)], point, thick!),
         ...Object.assign(
           {},
-          ...levels.map(([kind, , y]) => rod(`${kind}-${name}`, [x, y, back], [x, y, reach], thin!)),
+          ...levels.map(([kind, , y]): Record<string, IStandingBodies.Solid> => ({
+            [`${kind}-${name}`]: {
+              material,
+              color: colors.frame,
+              weight: { type: "allocated" },
+              shape: roundRod(M.times(2, reach), thin!),
+              at: [x, y, back],
+              turn: PART_FRAMES.Y_TO_POS_Z,
+              drawing: dressOf(STRENGTH_DRESSES.trapBar, `${kind}-${name}`),
+            },
+          })),
         ),
         ...(raise === false
           ? {}

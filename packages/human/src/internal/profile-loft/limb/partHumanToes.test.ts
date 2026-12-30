@@ -11,6 +11,8 @@ import { HUMAN_SMALL_TOE_FORM } from "./HUMAN_SMALL_TOE_FORM";
 import { HUMAN_TOE_FORMS } from "./HUMAN_TOE_FORMS";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { partHumanToes } from "./partHumanToes";
+import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
+import { standHumanTube } from "./standHumanTube";
 
 const RADIUS: number = 8;
 const LENGTH: number = 20;
@@ -52,6 +54,85 @@ function facing([one, other]: readonly IHumanLimbTube[], forward: number): [numb
   return [one!.at(one!.placeOf([0, 0, forward])!, 0)[0], other!.at(other!.placeOf([0, 0, forward])!, 180)[0]];
 }
 
+test("borrowed toe contacts leave public frames, inverse points and callbacks independent", () => {
+  const fit = prepareHumanLimbFit(HUMAN_SMALL_TOE_FORM, { ballOfFootCircumference: 230 });
+  const bent = (x: number) => fit([
+    [0, 10, 0], [x, 11, 150], [x + 1, 10, 175], [x + 2, 9, 191], [x + 2, 10, 205],
+  ], [0, 1, 0]);
+  const left = bent(-8);
+  const right = bent(8);
+  const ground = (tube: IHumanLimbTube) => standHumanTube(tube, [tube.frame(1).origin, tube.frame(4).origin], "end");
+  const a = ground(left);
+  const b = ground(right);
+  const frame = a.frame(1.25);
+  const original = structuredClone(frame);
+  const retained: AutoMovieVector3Tuple[] = [];
+  const foreign = ground({
+    ...right,
+    placeOf(point) {
+      retained.push(point);
+      return right.placeOf(point);
+    },
+  });
+  assert.equal(foreign.over.borrow, undefined);
+  const pair = partHumanToes([a, b])[0]!;
+  const direct = partHumanToes([a, foreign])[0]!;
+  const out: AutoMovieVector3Tuple = [0, 0, 0];
+  const point = a.at(2.25, 30);
+  const fixed = b.over.from!(point);
+  const expected = b.over(point, 2);
+  const saved: AutoMovieVector3Tuple[] = [];
+  b.over(point, 2, (skin, centre) => {
+    saved.push(skin, centre!);
+    b.placeOf(a.at(3, 120));
+  });
+  const first = structuredClone(saved);
+  for (const place of [2.25, 1.4, 3.75, 2, 1.25]) {
+    b.over.borrow!.origin(place, out);
+    assert.deepEqual(out, b.frame(place).origin);
+    for (const turn of [0, 45, 180, 270])
+      assert.deepEqual(pair.at(place, turn), direct.at(place, turn));
+  }
+  assert.equal(new Set(retained).size, 20);
+  assert.deepEqual(frame, original);
+  assert.deepEqual(saved, first);
+  assert.equal(fixed(2), expected);
+  // A coordinate accessor can issue a second query during the inverse shear.
+  const nested = new Proxy(point, {
+    get(target, property) {
+      if (property === "1") b.over([12, 6, 160], 1.5);
+      return Reflect.get(target, property);
+    },
+  });
+  assert.equal(b.over(nested, 2), expected);
+});
+
+test.each([8, 16])("the web projects a fixed bone once across %i grounded toe bearings", (n) => {
+  const centre = toeAt(0, 0);
+  const neighbour = toeAt(15, 2);
+  const standing = standHumanTube(neighbour, [neighbour.frame(1).origin, neighbour.frame(3).origin], "end");
+  const direct = partHumanToes([centre, { ...standing, over: (point, place) => standing.over(point, place) }])[0]!;
+  let projected = 0;
+  let distances = 0;
+  const over: IHumanLimbTube["over"] = (point, place) => standing.over(point, place);
+  over.from = (point) => {
+    ++projected;
+    const gap = standing.over.from!(point);
+    return (place) => {
+      ++distances;
+      return gap(place);
+    };
+  };
+  const joined = partHumanToes([centre, { ...standing, over }])[0]!;
+  for (const place of [FREE, FREE + 0.1, FREE]) {
+    const before = projected;
+    for (let i = 0; i < n; ++i)
+      assert.deepEqual(joined.at(place, i * 360 / n), direct.at(place, i * 360 / n));
+    assert.equal(projected, before + 1);
+    assert.equal(distances, n * projected);
+  }
+});
+
 test.each([8, 16])("the web reads only bones that meet its %d sections", (count): void => {
   let frames = 0;
   let reads = 0;
@@ -76,14 +157,50 @@ test.each([8, 16])("the web reads only bones that meet its %d sections", (count)
   const joined = partHumanToes([left, centre, right])[1]!;
   for (let i = 0; i < count; ++i)
     assert.deepEqual(separate.at(WEB, i), original.at(WEB, i));
-  const unused = frames;
+  assert.deepEqual([frames, reads], [0, 0]);
   for (let i = 0; i < count; ++i) {
     const point = joined.at(FREE, 0);
     assert.ok(Math.abs(point[0] - (15 - GAP) / 2) < 0.1);
   }
-  // Two neighbours read the centre for their distance and difference.
-  // Only one more read is needed for the original skin offset.
-  assert.deepEqual([unused, frames - unused, reads], [0, count, 5 * count]);
+  // A row shares its centre. Each ray needs at most two differences,
+  // two neighbour distances and one original skin offset.
+  assert.equal(frames, 1);
+  assert.ok(reads > 0 && reads <= 5 * count, `${reads} reads for ${count} rays`);
+  for (let i = 1; i <= count; ++i) {
+    const place = FREE + i / 100;
+    for (const turn of [0, 180]) {
+      const point = joined.at(place, turn);
+      assert.ok(Math.abs(point[0] - (turn === 0 ? 1 : -1) * (15 - GAP) / 2) < 0.1);
+      assert.equal(point[2], LENGTH * place);
+    }
+  }
+  assert.equal(frames, count + 1);
+  assert.ok(reads <= 5 * 3 * count);
+});
+
+test.each([8, 16])("a closed web skips the neighbour on %d outward rays and reaches it on the inside", (count) => {
+  const toe = toeAt(0, 0);
+  const apart = 2 * RADIUS + 5;
+  const neighbour = toeAt(apart, 0);
+  let distances = 0;
+  const joined = partHumanToes([toe, {
+    ...neighbour,
+    over(...args) {
+      ++distances;
+      return neighbour.over(...args);
+    },
+  }])[0]!;
+  for (let i = 0; i < count; ++i) {
+    const place = WEB + i / 100;
+    assert.deepEqual(joined.at(place, 180), toe.at(place, 180));
+  }
+  assert.equal(distances, 0);
+  for (let i = 0; i < count; ++i) {
+    const [x] = joined.at(WEB + i / 100, 0);
+    // Each equal toe supplies half the gap plus the overlap needed for the web.
+    assert.ok(Math.abs(x - (apart + GAP) / 2) < 0.01);
+  }
+  assert.equal(distances, count);
 });
 
 test("before the web, toes that touch part by three cells, each by the same", (): void => {

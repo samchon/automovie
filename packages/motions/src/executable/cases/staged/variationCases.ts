@@ -61,10 +61,10 @@ interface ISkill {
 
 /** The sets by their names. No draw lies farther off than two deviations. */
 const SKILLS = {
-  novice: { place: { deviation: 0.014, most: 0.028 }, time: { deviation: 0.035, most: 0.07 }, farthest: 0.097 },
-  practised: { place: { deviation: 0.01, most: 0.02 }, time: { deviation: 0.025, most: 0.05 }, farthest: 0.0693 },
-  elite: { place: { deviation: 0.0056, most: 0.0112 }, time: { deviation: 0.014, most: 0.028 }, farthest: 0.0388 },
-  steady: { place: { deviation: 0, most: 0 }, time: { deviation: 0, most: 0 }, farthest: 0 },
+  novice: { place: { law: "normal", deviation: 0.014, most: 0.028 }, time: { law: "normal", deviation: 0.035, most: 0.07 }, farthest: 0.097 },
+  practised: { place: { law: "normal", deviation: 0.01, most: 0.02 }, time: { law: "normal", deviation: 0.025, most: 0.05 }, farthest: 0.0693 },
+  elite: { place: { law: "normal", deviation: 0.0056, most: 0.0112 }, time: { law: "normal", deviation: 0.014, most: 0.028 }, farthest: 0.0388 },
+  steady: { place: { law: "normal", deviation: 0, most: 0 }, time: { law: "normal", deviation: 0, most: 0 }, farthest: 0 },
 } as const satisfies Record<string, ISkill>;
 const LEVELS = ["novice", "practised", "elite", "steady"] as const;
 type ILevel = (typeof LEVELS)[number];

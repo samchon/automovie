@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeCanoePaddle as CanoePaddle } from "../../../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
+import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { barSolid } from "../mechanism/barSolid";
@@ -56,7 +57,7 @@ export function declareCanoePaddlePart(
           shaftGrip: gripContact(gripLength, radius, [plus(root, size.gripSetback), 0, 0], along),
           grip: gripContact(topGripLength, knob, [crown, 0, 0], facing("+x", "+z")),
           tip: padContact(
-            [times(2 * blade.tip.half, size.bladeWidth), size.bladeThickness],
+            [product(times(2, blade.tip.half), size.bladeWidth), size.bladeThickness],
             [tip, 0, 0],
             facing("-x"),
           ),

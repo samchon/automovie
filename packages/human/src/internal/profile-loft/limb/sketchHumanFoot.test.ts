@@ -548,6 +548,8 @@ test.each(["averageMan", "averageWoman"] as const)(
     const { rows, places, end } = parts.foot!;
     const toe = parts.indextoe!;
     const place = places!.at(-1)!;
+    assert.equal(parts.foot!.profile!.at, sole.at);
+    assert.equal(parts.foot!.profile!.reach, sole.reach);
     assert.ok(places!.at(-2)! < place && place < sole.reach.to);
     const last = rows.at(-1)!;
     for (const [k, point] of last.entries())

@@ -10,7 +10,7 @@ import { humanFinding } from "./humanFinding";
 export function admitSkinConstruction(
   construction: IAutoMovieModelProducts.ISkinPreparation["construction"],
 ): IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] {
-  if (construction.accuracy > 0) return [];
+  if (Number.isFinite(construction.accuracy) && construction.accuracy > 0) return [];
   return [
     humanFinding(
       "human.skinPreparation",

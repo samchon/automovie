@@ -290,7 +290,10 @@ export namespace AutoMovieArchetypeSiegeEngine {
     /** Pull arrangement (`"box"` counterweight or `"crew"` traction); defaults by kind. */
     readonly pull?: Pull;
 
-    /** Sling state (`"folded"` on arm or `"hung"` hinged); `"hung"` defaults `slingLength` to `3`. */
+    /**
+     * A folded sling stays on the arm and ignores its length. A hung sling turns on a hinge
+     * and defaults to 3 m. Without a state, supplying a length hangs the sling.
+     */
     readonly sling?: Sling;
 
     /** What differs from {@link COLORS}, as `#rrggbb`. */

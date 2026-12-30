@@ -24,7 +24,7 @@ export interface IBoundedSupportSolver {
     line: ILevelPoint,
   ) => IBoundedProjection;
   readonly search: (
-    question: Pick<IBearingQuestion, "contacts" | "force" | "twist">,
+    question: Pick<IBearingQuestion, "contacts" | "force" | "twist" | "tolerance">,
     about: Vector,
     length: number,
     farthest: number,

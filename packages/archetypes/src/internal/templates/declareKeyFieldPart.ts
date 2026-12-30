@@ -6,14 +6,11 @@ import type { AutoMovieArchetypeKeyField as Local } from "../../templates/AutoMo
 
 /** Independent keys pressed along the local axes of their sockets. */
 export function declareKeyFieldPart(input: Local.IInput): IAutoMoviePartAssembly {
-  const slots: Record<string, IMountedPart> = {};
-  const uses: Record<string, IAutoMoviePartUse> = {};
-  const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
-  const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
-  const sites: Record<string, IAutoMoviePartAssembly.IRef> = {};
+  const slots = new Map<string, IMountedPart>();
+  const rows: Partial<Pick<IAutoMoviePartAssembly, "uses" | "joins" | "controls" | "sites">>[] = [];
   for (const [name, key] of Object.entries(input.keys)) {
     if (key.type !== "pressed") {
-      slots[name] = { ...key, joint: { type: "slide", range: [0, key.stroke] } };
+      slots.set(name, { ...key, joint: { type: "slide", range: [0, key.stroke] } });
       continue;
     }
 
@@ -23,11 +20,13 @@ export function declareKeyFieldPart(input: Local.IInput): IAutoMoviePartAssembly
     const copies: IAutoMoviePartCopy[] = [];
     for (const { at, ...copy } of key.copies) {
       copies.push(copy);
-      joins[`key:${copy.key}`] = A.fixed(at, A.ref(name, "base", copy.key));
-      controls[copy.key] = A.ref(name, "press", copy.key);
-      sites[copy.key] = A.ref(name, "face", copy.key);
+      rows.push({
+        joins: { [`key:${copy.key}`]: A.fixed(at, A.ref(name, "base", copy.key)) },
+        controls: { [copy.key]: A.ref(name, "press", copy.key) },
+        sites: { [copy.key]: A.ref(name, "face", copy.key) },
+      });
     }
-    uses[name] = A.repeat({
+    const row = A.repeat({
       ...use,
       slot: {
         ...use.slot,
@@ -39,13 +38,7 @@ export function declareKeyFieldPart(input: Local.IInput): IAutoMoviePartAssembly
         },
       },
     }, copies);
+    rows.push({ uses: { [name]: row } });
   }
-  const field = mountParts(input.base, input.body, slots, input.publish ?? {});
-  return A.assemble({
-    ...field,
-    uses: { ...field.uses, ...uses },
-    joins: { ...field.joins, ...joins },
-    controls: { ...field.controls, ...controls },
-    sites: { ...sites, ...field.sites },
-  });
+  return mountParts(input.base, input.body, Object.fromEntries(slots), input.publish ?? {}, rows);
 }

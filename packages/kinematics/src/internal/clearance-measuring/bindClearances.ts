@@ -12,7 +12,7 @@ import { prepareMovementGround } from "./prepareMovementGround";
  * staging that was asked last is kept, because whoever changes a statement goes on with the changed ones.
  *
  * When `seen` supplies clearance looks from an earlier edition keyed by play place (matching `bindChecks`),
- * each call site reuses its matching earlier search before falling back to intra-play history.
+ * keep the matching search available even when this play has tried another movement since.
  */
 export function bindClearances(
   { measureClearances, readClearances }: Pick<IPasses, "measureClearances" | "readClearances">,
@@ -88,7 +88,6 @@ export function bindClearances(
         namedSeen && !namedSeen.findings && namedSeen.measured.searches?.size
           ? namedSeen
           : undefined;
-      const fallback = usableNamed ?? lastSeen;
       const pick = (
         entry: AutoMovieKinematicsClearanceMeasuring.ILast | undefined,
       ): AutoMovieKinematicsClearanceMeasuring.ILast | undefined =>
@@ -97,13 +96,16 @@ export function bindClearances(
             ? entry
             : { ...entry, staging: undefined }
           : undefined;
-      const candidate: AutoMovieKinematicsClearanceMeasuring.ILast | undefined =
-        search && search.measured !== last?.measured
-          ? search
-          : pick(fallback);
+      const local = pick(search);
+      const beside = pick(usableNamed);
+      const candidate = local ?? beside ?? pick(lastSeen);
       const result = measureClearances(
         unit,
-        candidate ? { ...input, lastSearch: candidate } : input,
+        candidate ? {
+          ...input,
+          lastSearch: candidate,
+          ...(beside && beside.measured !== candidate.measured && { besideSearch: beside }),
+        } : input,
       );
       if (!result.success || result.warnings?.length) search = undefined;
       else if (result.value.searches?.size) {

@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
@@ -63,4 +64,23 @@ test("ends the hair of the cello bow part at its frog and its head", () =>
       assertTriple(end.out, [0, -1, 0], "it faces the string");
       assertTriple(end.along, [1, 0, 0], "it runs to the tip");
     }
+  }));
+
+test("a stated endpin raises the cello's bouts while the bow spans the frog and head", () =>
+  readObjects({
+    cello: Cello.part({
+      kind: "cello", endpinLength: 0.24, bodyLength: 0.76, upperBout: 0.36,
+      build: { kneeContact: 0.14 }, kg: 3.9,
+    }),
+    bow: Cello.part({
+      kind: "bow", length: 0.72, stickDiameter: 0.01, hairDrop: 0.02, frogLength: 0.06,
+      build: { head: 1.1, screw: { length: 0.2, turn: 360 } }, kg: 0.082,
+    }),
+  }, ({ site, weigh }) => {
+    assertTriple(site("cello", "leftUpperBout").at, [0.18, 0.8404, 0], "left knee");
+    assertTriple(site("cello", "rightUpperBout").at, [-0.18, 0.8404, 0], "right knee");
+    assertTriple(site("bow", "hairFrog").at, [-0.288, 0, 0], "12 mm screw and 60 mm frog");
+    assertTriple(site("bow", "hairTip").at, [0.349, 0, 0], "11 mm head");
+    assert.ok(Math.abs(weigh("cello").mass - 3.9) <= 1e-9);
+    assert.ok(Math.abs(weigh("bow").mass - 0.082) <= 1e-9);
   }));

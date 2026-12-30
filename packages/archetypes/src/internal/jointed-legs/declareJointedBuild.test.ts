@@ -1,10 +1,14 @@
 import { vclose } from "@automovie/config";
+import { AutoMovieGeometryModel } from "@automovie/geometry";
+import type { IAutoMovieModelDeclaration, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { AutoMovieArchetypeCrab as Crab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
+import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
 import { declareJointedBuild } from "./declareJointedBuild";
 import type { IJointedBuild } from "./IJointedBuild";
-import { strayRides } from "./strayRides";
 
 const LIMB: IJointedBuild.ILimb = {
   id: "Leg",
@@ -24,6 +28,12 @@ const LIMB: IJointedBuild.ILimb = {
   foot: true,
 };
 
+const measure = (value: IAutoMovieModelDeclaration.IExpression<string>): number =>
+  requireArchetypeFixture(AutoMovieGeometryModel.evaluatePartExpression(value, {}, {}));
+
+const direction = ({ x, y, z }: IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, string>) =>
+  ({ x: measure(x), y: measure(y), z: measure(z) });
+
 const declare = (build: IJointedBuild) =>
   declareJointedBuild<"length", string>(build, { dimension: "length" });
 
@@ -37,15 +47,16 @@ test("bends each limb in its own upright plane and turns its mirror image alike"
     for (const number of [1, 2, 3]) {
       const joint = joints.find(({ id }) => id === `${side}LegJoint${number}`);
       assert.ok(joint?.kind === "ball");
-      const { x, y, z } = joint.lateral as { x: number; y: number; z: number };
+      const { x, y, z } = direction(joint.lateral);
       // Square to the way from the hip to the foot, and level.
       assert.ok(Math.abs(y) === 0);
       assert.ok(Math.abs(x * sign * 0.7 + z * 0.6) <= 1e-12);
       assert.ok(Math.abs(Math.hypot(x, z) - Math.hypot(0.7, 0.6)) <= 1e-12);
       if (number === 1) {
         assert.deepEqual(joint.flexion, { least: -10, most: 40 });
+        assert.ok(joint.twist);
         assert.deepEqual(
-          joint.twist,
+          { least: measure(joint.twist.least), most: measure(joint.twist.most) },
           sign > 0 ? { least: -5, most: 20 } : { least: -20, most: 5 },
         );
       } else {
@@ -64,7 +75,7 @@ test("bends a limb that stands straight under its root as one that reaches ahead
   const lateralOf = (points: IJointedBuild.ILimb["points"]) => {
     const joint = declare({ bodies: [], limbs: [{ ...LIMB, paired: false, points }] }).joints[0];
     assert.ok(joint?.kind === "ball");
-    return joint.lateral as { x: number; y: number; z: number };
+    return direction(joint.lateral);
   };
   const upright = lateralOf([[0, 1, 0], [0, 0.5, 0.1], [0, 0, 0]]);
   const ahead = lateralOf([[0, 1, 0], [0, 0.5, 0.1], [0, 0, 1]]);
@@ -93,7 +104,7 @@ test("carries a body and a limb by the joint of their own side or of the middle"
     rides: "LegJoint3",
     shape: { type: "ellipsoid", radii: [0.1, 0.1, 0.1], at: [0.9, 0, 0.7] },
   };
-  const { joints } = declare({
+  const { joints, jointReferences } = declare({
     bodies: [tail, claw],
     limbs: [{ ...LIMB, rides: "tailHinge" }],
   });
@@ -110,7 +121,13 @@ test("carries a body and a limb by the joint of their own side or of the middle"
     ["leftLegBone3", "leftClaw", "leftPad"],
     ["rightLegBone3", "rightClaw", "rightPad"],
   ]);
-  assert.deepEqual(strayRides({ bodies: [tail, claw], limbs: [{ ...LIMB, rides: "tailHinge" }] }), []);
+  assert.deepEqual(jointReferences, [
+    { part: "leftClaw", joint: "leftLegJoint3" },
+    { part: "rightClaw", joint: "rightLegJoint3" },
+    { part: "leftLeg", joint: "tailHinge" },
+    { part: "rightLeg", joint: "tailHinge" },
+  ]);
+  requireArchetypeFixture(archetypeFamilyCompiler.model.compile(Crab.create({ width: 0.12, mass: 0.18 })));
 });
 
 test("reports a part whose joint is not in the build and still draws it", (): void => {
@@ -121,13 +138,39 @@ test("reports a part whose joint is not in the build and still draws it", (): vo
     }],
     limbs: [LIMB],
   };
-  assert.deepEqual(strayRides(build).map(({ terms, minimum, reason }) => [terms, minimum, reason]), [
-    [{}, 1, "leftClaw rides ArmJoint1, which is no joint of the build."],
-    [{}, 1, "rightClaw rides ArmJoint1, which is no joint of the build."],
+  const { parts, joints, jointReferences } = declare(build);
+  assert.deepEqual(jointReferences, [
+    { part: "leftClaw", joint: "ArmJoint1" },
+    { part: "rightClaw", joint: "ArmJoint1" },
   ]);
-  const { parts, joints } = declare(build);
-  assert.ok(parts.some(({ id }) => id === "leftClaw"));
-  assert.ok(joints.every(({ carries }) => !(carries as readonly string[]).includes("leftClaw")));
+  const crab = Crab.create({
+    width: 0.12, mass: 0.18,
+    build: { bodies: Crab.BUILD.bodies.map((body) =>
+      body.id === "Claw" ? { ...body, rides: "ArmJoint1" } : body,
+    ) },
+  });
+  const result = archetypeFamilyCompiler.model.compile(crab);
+  assert.ok(!result.success);
+  assert.deepEqual(
+    result.errors.map(({ producer, kind, segments, value, reason }) =>
+      [producer, kind, segments, value, reason]),
+    ["leftClaw", "rightClaw"].map((part, index) => [
+      "model.bind", "reference", ["jointReferences", index, "joint"], "ArmJoint1",
+      `${part} rides ArmJoint1, which is no joint of the build.`,
+    ]),
+  );
+  assert.ok(result.value);
+  const reader = requireArchetypeFixture(archetypeFamilyCompiler.model.prepare(result.value, {
+    tables: ["pose"], sites: [],
+  }));
+  for (const name of ["leftClaw", "rightClaw"]) {
+    assert.ok(parts.some(({ id }) => id === name));
+    assert.ok(joints.every(({ carries }) => !(carries as readonly string[]).includes(name)));
+    const cells = result.value.model.parts.filter((part) => part.name === name);
+    assert.ok(cells.length > 0, name);
+    for (const cell of cells)
+      assert.ok(reader.joints.every((joint) => !joint.parts.includes(cell.id)), name);
+  }
 });
 
 test("declares fits only for structural attachments and never waives unrelated overlaps", (): void => {

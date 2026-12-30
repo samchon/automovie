@@ -46,7 +46,7 @@ export function declareBarPull<D extends string>(
   const radius: Value<D> = scaled<D>(0.5, size.diameter);
   const stand: Value<D> = sum<D>(size.clearance, radius);
   const moved = (from: Value<D> | undefined, shift: Value<D>): Value<D> =>
-    from === undefined ? shift : shift === 0 ? from : sum<D>(from, shift);
+    from === undefined ? shift : sum<D>(from, shift);
   const point = (shift: Value<D>, z: Value<D>) => ({
     part: on.part,
     align: { ...on.align, z: "max" as const },

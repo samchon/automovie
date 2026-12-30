@@ -9,8 +9,10 @@ import { garmentBuckle } from "./garmentBuckle";
  * Density follows typical zinc/steel hardware (~7000 kg/m³).
  * ESTIMATE: frame bar width, opening length, depth and surface finish.
  */
-export function defaultBeltBuckle(
-  beltWidth: number,
-): IAutoMovieGarmentSolid.IBody {
-  return garmentBuckle(beltWidth, 7000, GARMENT_FASTENERS.slider.material);
+export function defaultBeltBuckle(): IAutoMovieGarmentSolid.IBody {
+  return garmentBuckle(
+    { left: "buckle.left", right: "buckle.right" },
+    7000,
+    GARMENT_FASTENERS.slider.material,
+  );
 }

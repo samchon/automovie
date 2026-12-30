@@ -68,6 +68,8 @@ for (const kind of ["Layout", "Structure"] as const)
       const result = session.environment.compile(declaration);
       const errors = result.success ? [] : result.errors.map(({ kind, segments, reason }) => ({ kind, segments, reason }));
       assert.ok(result.value, JSON.stringify(errors));
+      const adjacent = result.value.placements.filter(({ path }) => path[0] === "neighbor");
+      assert.equal(adjacent.length, 1);
       const display = session.environment.display(result.value);
       assert.ok(display.value, JSON.stringify(errors));
       assert.ok(display.value.some(({ placement }) => placement === "house/neighbor"));
@@ -91,24 +93,35 @@ for (const kind of ["Layout", "Structure"] as const)
         assert.ok(Math.abs(Math.max(...xs) - Math.min(...xs) - 1) < 1e-9);
         assert.ok(Math.abs(Math.max(...ys) - Math.min(...ys) - 2) < 1e-9);
       }
-      return { paneParts, paths: result.value.placements.map(({ path }) => path), errors };
+      return {
+        paneParts, paths: result.value.placements.map(({ path }) => path), errors,
+        warnings: result.warnings ?? [],
+        neighbor: adjacent.map(({ path, frame, bounds }) => ({ path, frame, bounds })),
+      };
     };
     const before = read(owner, 0.03);
     const after = read(owner, 0.06);
     assert.notDeepEqual(after.paneParts, before.paneParts);
     assert.deepEqual(after.paths, before.paths);
+    assert.deepEqual(after.neighbor, before.neighbor);
+    assert.deepEqual(after.warnings, before.warnings);
     using fresh = new AutoMovieCompiler();
     assert.deepEqual(read(fresh, 0.06), after);
     const invalid = faults.map((fault) => read(owner, 0.03, fault));
     for (const [i, fault] of faults.entries()) {
       const bad = invalid[i]!;
-      const reason = fault === "aperture" ? /aperture/i : fault === "joint" ? /joint/i
-        : /width|height|wide|tall|fit|bound|size|exceed/i;
+      const reason = fault === "aperture" ? /Missing or unmeasured aperture/ : fault === "joint" ? /Missing panel joint/
+        : fault === "width" ? /frame width .* exceeds outline width/ : /frame height .* exceeds outline height/;
       assert.equal(bad.errors.length, 1, JSON.stringify(bad.errors));
       const finding = bad.errors[0]!;
       assert.equal(finding.kind, "placement");
-      assert.ok(finding.segments.includes("exit") && finding.segments.includes("fill"), JSON.stringify(finding));
+      const at = ["entries", "building", "content", "levels", "ground", "openings", "exit", "fill"];
+      assert.deepEqual(finding.segments, kind === "Layout" ? at : ["space", "layout", ...at]);
       assert.match(finding.reason, reason);
+      assert.deepEqual(bad.paths, before.paths);
+      assert.deepEqual(bad.neighbor, before.neighbor);
+      assert.deepEqual(bad.warnings, before.warnings);
+      if (fault === "aperture" || fault === "joint") assert.deepEqual(bad.paneParts, before.paneParts);
       assert.deepEqual(read(fresh, 0.03, fault), bad);
       assert.deepEqual(read(owner, 0.03), before);
     }

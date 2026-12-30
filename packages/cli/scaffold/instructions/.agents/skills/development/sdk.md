@@ -1,7 +1,5 @@
 # Installed SDK
 
-<!-- @reference Production and workspace manifests and published package.json exports in @automovie/archetypes, @automovie/motions, @automovie/compiler and @automovie/interface. The production starter's package.json and the catalogs AutoMovieCliScaffold.renderWorkspace writes. -->
-
 Use packages from one installation resolved beside the production's `PROJECT.md`. Before importing a package, add it to the production's `package.json`. Use `catalog:automovie` for SDK packages and `catalog:` for other default-catalog entries in `pnpm-workspace.yaml`.
 
 Restore missing capture binaries with `pnpm exec playwright-core install ffmpeg chromium-headless-shell`.
@@ -10,23 +8,38 @@ Restore missing capture binaries with `pnpm exec playwright-core install ffmpeg 
 
 Find declarations through each installed package's `exports` in `package.json`. Import only from published entries, never from `src`, `lib` or `internal`. Follow the declarations' JSDoc for units, frames, limits, defaults and findings.
 
-If no package offers a required operation, report it to the package owner and write no substitute.
+Before writing or reviewing any declaration below, resolve `<package>/AGENTS.md` from the production and follow its local design and verification skills. Apply them to custom production declarations, helpers and callbacks. Keep calculations in the SDK.
+
+| Declaration | Package |
+| --- | --- |
+| Models, parts, garments and other coverings | `@automovie/archetypes` |
+| Buildings, rooms, ground and routes | `@automovie/environments` |
+| Motion primitives, templates and interactions | `@automovie/motions` |
+
+## SDK repairs
+
+Correct faulty production inputs and custom declarations in the production. Never substitute a production calculation or patch an installed dependency.
+
+For SDK issues, identify the package, resolved version, affected caller and smallest relevant declarations.
+
+- If supported use fails, give the owner the expected behavior, actual result and findings.
+- If no public operation fits, request the missing capability from its owner immediately. Describe the required inputs, units and outcomes and explain where existing operations fall short.
+
+Change SDK source only when the user authorizes work in its repository. Follow that repository's instructions there. Migrate affected production consumers and verify results and findings in the original production against the repaired package. If the repair is outside scope, report the dependency and continue independent work.
 
 ## Compiler
 
-<!-- @reference `AutoMovieCompiler` and its `model`, `parts`, `environment`, `staging`, `motion` and `film` facades in @automovie/compiler. -->
-
 Submit declarations to an `AutoMovieCompiler` session from `@automovie/compiler`. Request results through its `model`, `parts`, `environment`, `staging`, `motion` and `film` facades. Close the session after use.
 
-Request a result only when an output, effect or check uses it. Read `success` before taking measurements. For inspection, show the errors and warnings beside the picture in their reported order.
+Request a result only when an output, effect or check uses it. Read `success` before taking measurements. Keep errors and warnings in their reported order, beside the picture when available.
 
-- A failed `stage` or `scene` has a null value. Draw its `motion` if present. It has no live handle for a verdict.
-- After `prepare`, `passage` or `appearance` fails, draw the partial value if present. A null value leaves nothing to draw.
+Apply the [human subject safeguards](../visual-debugging/capture.md#human-subjects) to every view, including partial results. Keep nonvisual findings and report omitted views as unverified.
+
+- On failed `stage` or `scene`, expect a null value and no live handle for a verdict. Draw only permitted views of its `motion` if present.
+- After `prepare`, `passage` or `appearance` fails, draw permitted views of the partial value if present. Skip drawing for a null value.
 
 Repair the findings before delivery. Never approve delivery from a failed result.
 
 ## Media exchange
-
-<!-- @reference @automovie/exchange package exports, AutoMovieIngestAudio.decodeAsset and AutoMovieExport.admit. -->
 
 Read input bytes and publish files in the production. Import decoders such as `AutoMovieIngestAudio` and the writer `AutoMovieExport` from `@automovie/exchange`.

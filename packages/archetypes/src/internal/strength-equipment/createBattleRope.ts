@@ -7,13 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBattleRope } from "../../models/gym/AutoMovieArchetypeBattleRope";
-import { authoredLimit } from "../authored-measures/authoredLimit";
-import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-import { BATTLE_ROPE_UNITS } from "./BATTLE_ROPE_UNITS";
+import { BATTLE_ROPE_DRAW } from "./BATTLE_ROPE_DRAW";
 import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 import { declareSwivel } from "./declareSwivel";
 
@@ -62,46 +60,13 @@ export function createBattleRope(
     id: params.id ?? "battleRope",
     name: "battle rope",
     draw: {
-      family: "battleRope",
-      units: BATTLE_ROPE_UNITS,
+      ...BATTLE_ROPE_DRAW,
       seed,
       fixed: {
         length: params.length, diameter: params.diameter, mass: params.mass, height: params.height,
         post: params.post, spread: params.spread, slack: params.slack,
         hand: params.hand, handleDiameter: params.handleDiameter,
       },
-      limits: {
-        ...authoredLimits<Dimension>(BATTLE_ROPE_UNITS, {
-          length: "The rope has two ends.",
-          diameter: "The rope is round.",
-          mass: "The rope is weighed.",
-          height: "The rope goes round its anchor over the floor.",
-          post: "The rope goes round something.",
-          slack: "The rope waves only while it is slack.",
-          hand: "A hand closes on the handle.",
-        }),
-        spread: {
-          ...authoredLimit<Dimension>("m", "The two handles lie apart."),
-          minimum: "post", open: undefined,
-        },
-        handleDiameter: {
-          ...authoredLimit<Dimension>("m", "The handle is the rope's end in a sleeve."),
-          minimum: "diameter", open: undefined,
-        },
-      },
-      laws: {
-        half: scaled(0.5, quantity<Dimension>("length")),
-        reach: difference(difference(quantity<Dimension>("half"), hand), quantity<Dimension>("slack")),
-        aside: difference(apart, round),
-        fall: difference(height, level),
-        taut: { type: "distance", offsets: ["aside", "fall", "reach"] },
-        pay: difference(difference(quantity<Dimension>("half"), hand), quantity<Dimension>("taut")),
-        gather: difference(reach, hand),
-      },
-      constraints: [
-        { terms: { hand: 1, reach: -1 }, maximum: 0, reason: "The handles lie before the anchor." },
-        { terms: { taut: 1, hand: 1, half: -1 }, maximum: 0, reason: "Each half reaches its handle from the anchor." },
-      ],
     },
     parts: [
       {

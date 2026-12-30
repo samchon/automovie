@@ -13,6 +13,7 @@ import { holdFindings } from "../leg-solving/holdFindings";
 import { tellWork } from "../leg-solving/tellWork";
 import { valueOrBefore } from "../leg-solving/valueOrBefore";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
+import { solvedPrefix } from "../span-correcting/solvedPrefix";
 import { repeatSolve } from "../span-recalling/repeatSolve";
 import { turnStrikes } from "../strike-resolving/turnStrikes";
 import { layWayJoints } from "../way-playing/layWayJoints";
@@ -31,6 +32,7 @@ import { poseTarget } from "./poseTarget";
 import { prepareMovement } from "./prepareMovement";
 import { preparePeakShapes } from "./preparePeakShapes";
 import { preparePostures } from "./preparePostures";
+import { prepareTargetBodies } from "./prepareTargetBodies";
 import { rankTargets } from "./rankTargets";
 import { straightWays } from "./straightWays";
 import { trackAnswers } from "./trackAnswers";
@@ -138,6 +140,7 @@ export function leadTargets(
   const moved: ReadonlySet<number> = new Set(
     Array.from(movedChanged.values()).flat(),
   );
+  const participants = targetBodies(timed, start, found, moved, heard, weighed);
   let movement: IMovement = start;
   let targets: readonly IPosedTarget[] = [];
   let plans: readonly IApproachPlan[] = [];
@@ -177,7 +180,7 @@ export function leadTargets(
   for (let pass: number = 0; pass <= last; ++pass) {
     const posed: IPosedTarget[] = [...targets];
     const solved: ISolvedKnot[] = targets.map(({ knot }) => knot);
-    const postures = preparePostures(staging, targets, earlier, solved);
+    const postures = preparePostures(staging, targets, earlier, solved, posed);
     let shared: ReturnType<typeof prepareMovement> | undefined;
     const read: readonly IAutoMovieResolvedPieces[] = movedPieces === null
       ? movement.pieces
@@ -206,7 +209,7 @@ export function leadTargets(
         () =>
           poseTarget(
             at,
-            { ...movement, pieces: read, placed: pieces },
+            { ...movement, pieces: read, placed: pieces, participants },
             target,
             targets,
             solved,
@@ -237,6 +240,7 @@ export function leadTargets(
                   ...key,
                   step,
                   target,
+                  participants,
                   masses,
                   walking,
                   earlier,
@@ -289,22 +293,24 @@ export function leadTargets(
 
   const fitted: IPosedTarget[] = [...targets];
   const slots = indexArrivals(plans);
+  // Rates read the same position pass until every arrival has been fitted.
+  // No speed question means no array of knots or moment index.
+  let positions: ReturnType<typeof solvedPrefix> | undefined;
+  const positionsOf = () => positions ??= solvedPrefix(targets.map(({ knot }) => knot));
   for (const index of targets.keys()) {
     if (handedBack.has(index)) continue;
-    const one = madeOr(
-      fitRates(timed, movement, targets, plans, index, start.pieces, slots(index), shapeOf),
-      {
-        target: targets[index]!,
-        plans,
-      },
+    const rates = fitRates(
+      timed, movement, targets, plans, index, start.pieces, slots(index), shapeOf, positionsOf, participants,
     );
-    fitted[index] = one.target;
+    const one = madeOr(rates, { target: targets[index]!, plans });
+    fitted[index] = rates.success && !rates.warnings?.length
+      ? one.target
+      : { ...one.target, reported: true };
     ({ plans } = one);
   }
-  if (fitted.some((one, index) => one !== targets[index])) {
-    targets = fitted;
-    madeOr(lay(), null);
-  }
+  const changed = fitted.some((one, index) => one.knot !== targets[index]!.knot);
+  targets = fitted;
+  if (changed) madeOr(lay(), null);
   // Each laying writes the movement itself, so the answer here is the one that is there already.
   madeOr(
     straightWays(
@@ -318,6 +324,7 @@ export function leadTargets(
         return laid.success ? { success: true, value: movement } : laid;
       },
       shapeOf,
+      participants,
     ),
     movement,
   );
@@ -333,6 +340,39 @@ export function leadTargets(
 }
 
 /**
+ * All ranks of the step share their solved knots. Keep the same bodies
+ * throughout, including holders, named moments and fixed frame owners.
+ * An undeclared touch can connect components that the staging separates.
+ */
+function targetBodies(
+  timed: ITimed,
+  movement: IMovement,
+  targets: readonly ITarget[],
+  moved: ReadonlySet<number>,
+  ...places: readonly ReadonlyMap<number, readonly AutoMovieKinematicsPoseSolve.IMassPlace[]>[]
+): Int32Array | undefined {
+  const count = timed.staging.bodies.length;
+  if (count < 2 || timed.touches?.length) return undefined;
+  const used = new Set(moved);
+  const statements = new Set<number>();
+  for (const target of targets) {
+    for (const { body } of target.open) used.add(body);
+    for (const body of target.roots) used.add(body);
+    for (const number of target.statements) statements.add(number);
+    for (const bySecond of places)
+      for (const { bodies } of bySecond.get(target.second) ?? [])
+        for (const body of bodies) used.add(body);
+  }
+  for (const { bodies } of movement.masses)
+    for (const body of bodies) used.add(body);
+  for (const { a, b } of movement.gaps ?? []) {
+    used.add(a.body);
+    used.add(b.body);
+  }
+  return (timed.targetBodies ?? prepareTargetBodies())(timed, used, statements);
+}
+
+/**
  * An isolated slide passing an instantaneous place has one outgoing
  * rate, that of its continuing base. Take it before the first laying.
  * A hold, a prescribed speed or another unknown needs the full rate solve.
@@ -344,6 +384,7 @@ function handBack(
   target: IPosedTarget,
 ): IPosedTarget | null {
   const { second, knot, statements, laid } = target;
+  if (target.reported || knot.parts.some(({ stopped }) => stopped !== "settled")) return null;
   if (freedom === "root" || until !== second || statements.length !== 1 || laid.length !== 1 ||
     laid[0]!.root || laid[0]!.coordinates.length !== 1 || knot.before || knot.carried?.length ||
     knot.asked.length !== 1 || knot.asked[0]!.statements.length !== 1 || knot.asked[0]!.statements[0] !== statements[0]) return null;

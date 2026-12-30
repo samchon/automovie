@@ -101,7 +101,7 @@ export function declareCableSeat(
             // A plate leans its top toward the column.
             parent: {
               part: null,
-              offset: { x: scaled(side * 0.5, quantity<Dimension>("plateGap")), y: plateY, z: plateZ },
+              offset: { x: scaled(scaled<never>(side, 0.5), quantity<Dimension>("plateGap")), y: plateY, z: plateZ },
               turn: { x: tilt },
             },
             child: { part, align: { x: edge, z: "min" as const } },

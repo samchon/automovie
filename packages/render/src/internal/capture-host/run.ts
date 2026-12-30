@@ -441,6 +441,9 @@ export async function run(
   // A complete folder holds what an unjournaled capture writes, nothing more.
   await journal?.clear();
   const value: IAutoMovieCaptureCompleteRecord = await folder.close({
+    ...(subject.scheduleFindings?.length && {
+      scheduleFindings: structuredClone(subject.scheduleFindings),
+    }),
     subject: {
       name: subject.name,
       durationSeconds: subject.durationSeconds,

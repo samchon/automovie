@@ -15,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../../internal/authored-measures/scaled";
+import { declareMailPart } from "../../internal/costume-fittings/declareMailPart";
 import { carvedForm } from "../../internal/detail-forms/carvedForm";
 import { easedForm } from "../../internal/detail-forms/easedForm";
 import { turnedForm } from "../../internal/detail-forms/turnedForm";
@@ -137,7 +138,7 @@ export namespace AutoMovieArchetypeArmour {
     cover?: ICover;
 
     /** Radius of an unfitted brimmed helmet's crown, of the brim's breadth. */
-    crown: number;
+    crown: IAutoMovieModelDeclaration.IExpression<never>;
 
     /** Density of a fitted helmet's lining over its plate's. */
     lining: number;
@@ -197,31 +198,31 @@ export namespace AutoMovieArchetypeArmour {
   /** The openings of a trunk piece, as shares of its size. */
   export interface ITorso {
     /** Breadth of the neck opening. */
-    neck: number;
+    neck: IAutoMovieModelDeclaration.IExpression<never>;
 
     /** Height of the neck opening. */
-    shoulder: number;
+    shoulder: IAutoMovieModelDeclaration.IExpression<never>;
 
     /** Height of the arm openings; on a mail shirt more than that of the neck. */
-    arm: number;
+    arm: IAutoMovieModelDeclaration.IExpression<never>;
 
     /** A mail shirt's trunk, of its recorded width with the sleeves. */
-    spread: number;
+    spread: IAutoMovieModelDeclaration.IExpression<never>;
   }
 
   /** A gauntlet's lengths, as shares of its own, and its bends. */
   export interface IHand {
     /** The cuff, of the height. */
-    cuff: number;
+    cuff: IAutoMovieModelDeclaration.IExpression<never>;
 
     /** The cuff and the back of the hand together, of the height. */
-    palm: number;
+    palm: IAutoMovieModelDeclaration.IExpression<never>;
 
     /** The back of the hand, of the depth; the thumb takes the rest. */
-    depth: number;
+    depth: IAutoMovieModelDeclaration.IExpression<never>;
 
     /** The thumb, of the height. */
-    thumb: number;
+    thumb: IAutoMovieModelDeclaration.IExpression<never>;
 
     /** Bend of the fingers toward the palm, degrees. */
     fingerBend: number;
@@ -469,6 +470,13 @@ export namespace AutoMovieArchetypeArmour {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     ARMOUR_UNITS;
 
+  /** Measurements of one piece, in metres and kilograms. Paired plates share a mass law. */
+  export type RecordSizes = Readonly<
+    Partial<Record<Exclude<Dimension, "mass">, number>> & {
+      mass?: number | IAutoMovieModelDeclaration.IArithmetic<never>;
+    }
+  >;
+
   /**
    * Each kind's read pieces whole, as the Metropolitan
    * Museum's records give them (H, W, D, Wt.;
@@ -495,7 +503,7 @@ export namespace AutoMovieArchetypeArmour {
    */
   export const MODELS: Readonly<{
     [K in Kind]: Readonly<
-      Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
+      Record<IKindModels[K], RecordSizes>
     >;
   }> = ARMOUR_MODELS;
 
@@ -558,6 +566,11 @@ export namespace AutoMovieArchetypeArmour {
 
     /** Measured mass in kilograms when `weight` is omitted; defaults to `2.2`. */
     readonly kg?: PartMeasure;
+
+    /** Measured fabric and equivalent wall thickness in metres for a shirt that drapes. */
+    readonly mail?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source"> & {
+      readonly wall: PartMeasure;
+    };
 
     /** Structural material; defaults to `"steel"`. */
     readonly material?: string;
@@ -662,8 +675,8 @@ export namespace AutoMovieArchetypeArmour {
       weight: shellWeight,
       ports: {
         base: partPort([0, scaled(-0.5, height), 0], "base"),
-        hinge: partPort([scaled(0.5 * sideSign, width), 0, 0], "support", PART_FRAMES.Y_TO_POS_X),
-        thumbHinge: partPort([scaled(-0.5 * sideSign, width), 0, scaled(0.25, depth)], "support", PART_FRAMES.Y_TO_POS_Z),
+        hinge: partPort([scaled(scaled<never>(0.5, sideSign), width), 0, 0], "support", PART_FRAMES.Y_TO_POS_X),
+        thumbHinge: partPort([scaled(scaled<never>(-0.5, sideSign), width), 0, scaled(0.25, depth)], "support", PART_FRAMES.Y_TO_POS_Z),
       },
       sites: {
         wear: {
@@ -686,8 +699,10 @@ export namespace AutoMovieArchetypeArmour {
             }
           : {}),
       },
-      drawing: params.drawing ?? defaultShellDrawing,
+      drawing: params.drawing ?? (kind === "mail" && params.mail ? undefined : defaultShellDrawing),
     });
+    if (kind === "mail" && params.mail !== undefined)
+      return declareMailPart(shell, { width, height, depth }, params.mail, params.totalKg);
 
     const parts: Record<string, IAutoMoviePartLeaf | IAutoMoviePartUse> = { shell };
     const joins: Record<string, IAutoMoviePartAxis> = {};
@@ -708,7 +723,7 @@ export namespace AutoMovieArchetypeArmour {
         shape: { type: "box", width, height, depth: scaled(0.5, depth) },
         material,
         weight: childWeight(1, 0.45),
-        ports: { pivot: partPort([scaled(0.5 * sideSign, width), 0, 0], "base", PART_FRAMES.Y_TO_POS_X) },
+        ports: { pivot: partPort([scaled(scaled<never>(0.5, sideSign), width), 0, 0], "base", PART_FRAMES.Y_TO_POS_X) },
         drawing: easedForm(0.14),
       });
       joins["open"] = Part.hinge(Part.ref("shell", "hinge"), Part.ref("plate", "pivot"), [0, params.openTravel ?? 90]);

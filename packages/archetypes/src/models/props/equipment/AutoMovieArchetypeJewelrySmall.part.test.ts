@@ -29,3 +29,21 @@ test("swings the earring drop fore and aft and flips left/right lobe sites", () 
     assert.ok(Math.abs(swung[2] - rest[2]) > 0.005, "drop swings along Z");
   });
 });
+
+test("fits each measured ornament at the lobe, wrist or hair", () =>
+  readObjects({
+    drop: Jewelry.part({
+      kind: "earring", side: "right", stoneDiameter: 0.008, dropLength: 0.018,
+      wire: 0.002, hoopDiameter: 0.024, swing: 35,
+    }),
+    ring: Jewelry.part({ kind: "bracelet", diameter: 0.08, wire: 0.004 }),
+    pin: Jewelry.part({
+      kind: "decorativeHairpin", length: 0.12, prongSpacing: 0.016,
+      ornamentDiameter: 0.022, wire: 0.002,
+    }),
+  }, ({ site }) => {
+    assertTriple(site("drop", "rightLobeWear").at, [0, 0.048, 0], "lobe");
+    assertTriple(site("ring", "grip").at, [0, 0.002, 0.038], "bracelet");
+    assertTriple(site("pin", "hairWear").at, [0, 0.001, 0.12], "prong tips");
+    assertTriple(site("pin", "grip").at, [0, 0.011, 0], "ornament");
+  }));

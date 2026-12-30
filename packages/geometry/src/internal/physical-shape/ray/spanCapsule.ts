@@ -1,6 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
+import { finiteBinary64Grid } from "../../binary64/finiteBinary64Grid";
+import type { ISeparationGap } from "../../shape-separation/ISeparationGap";
+import { compareSeparationGaps } from "../../shape-separation/compareSeparationGaps";
+import { rayEntryError } from "./rayEntryError";
 import type { IPhysicalShapeRaySpan } from "./IPhysicalShapeRaySpan";
 import { spanSphere } from "./spanSphere";
 
@@ -15,49 +19,104 @@ export function spanCapsule(
   along: IAutoMovieVector3,
   radius: number,
   halfLength: number,
+  reach: number = Infinity,
+  refine: boolean = false,
+  line?: readonly bigint[],
 ): IPhysicalShapeRaySpan | undefined {
+  if (line) refine = true;
+  if (halfLength === 0) return spanSphere(from, along, { x: 0, y: 0, z: 0 }, radius, reach, refine, line);
   let span: IPhysicalShapeRaySpan | undefined;
-  for (const piece of [
-    spanSphere(from, along, { x: 0, y: halfLength, z: 0 }, radius),
-    spanSphere(from, along, { x: 0, y: -halfLength, z: 0 }, radius),
-    side(),
-  ])
-    if (piece !== undefined)
-      span =
-        span === undefined
-          ? piece
-          : {
-              ...(piece.enter < span.enter ? piece : span),
-              leave: Math.max(piece.leave, span.leave),
-            };
-  return span;
+  let uncertain: boolean = false;
+  const top = spanSphere(from, along, { x: 0, y: halfLength, z: 0 }, radius, Infinity, refine, line);
+  const bottom = spanSphere(from, along, { x: 0, y: -halfLength, z: 0 }, radius, Infinity, refine, line);
+  const barrel = side();
+  if (uncertain) return spanCapsule(from, along, radius, halfLength, reach, true);
+  for (const piece of [top, bottom, barrel]) {
+    if (!piece) continue;
+    if (!span) {
+      span = piece;
+      continue;
+    }
+    let earlier: boolean = piece.enter < span.enter;
+    if (piece.entry && span.entry)
+      earlier = compareSeparationGaps(piece.entry, span.entry) < 0;
+    else if (Math.abs(piece.enter - span.enter) <= rayEntryError(piece) + rayEntryError(span))
+      return spanCapsule(from, along, radius, halfLength, reach, true);
+    const behind: boolean = (piece.behind === true || piece.leave < 0) &&
+      (span.behind === true || span.leave < 0);
+    span = {
+      ...(earlier ? piece : span),
+      leave: Math.max(piece.leave, span.leave),
+      behind,
+    };
+  }
+  if (span && reach !== Infinity && Math.abs(span.enter - reach) <= rayEntryError(span)) {
+    if (!span.entry) return spanCapsule(from, along, radius, halfLength, reach, true);
+    const [limit, unit] = finiteBinary64Grid([reach, 1]);
+    if (compareSeparationGaps(span.entry, {
+      squared: 0n, radius: -limit!, denominator: unit!, scale: 0,
+    }) > 0) return undefined;
+  }
+  return span && span.enter <= reach ? span : undefined;
 
-  /** The span in the cylinder, when the line enters it through its side. */
+  /** Intersect the transverse disk and keep only crossings between the ends. */
   function side(): IPhysicalShapeRaySpan | undefined {
-    const share: number = hypotBinary64(along.x, along.z);
-    if (share === 0) return undefined;
-    // The cylinder's cross-section is a disk, met by the line's shadow.
-    const disk: IPhysicalShapeRaySpan | undefined = spanSphere(
+    if (line ? line[3] === 0n && line[5] === 0n : along.x === 0 && along.z === 0) return undefined;
+    // The exact disk calculation accepts a nonunit direction. Using it
+    // directly keeps the same travel parameter as both cap spheres.
+    const share: number = refine ? 1 : hypotBinary64(along.x, along.z);
+    const disk = spanSphere(
       { x: from.x, y: 0, z: from.z },
       { x: along.x / share, y: 0, z: along.z / share },
       { x: 0, y: 0, z: 0 },
-      radius,
+      radius, Infinity, refine,
+      line && [line[0]!, 0n, line[2]!, line[3]!, 0n, line[5]!, line[6]!],
     );
-    if (disk === undefined) return undefined;
+    if (!disk) return undefined;
     const enter: number = disk.enter / share;
     const leave: number = disk.leave / share;
+    if (refine) {
+      const entry: ISeparationGap = disk.entry!;
+      const exit: ISeparationGap = { ...entry, interior: false };
+      const first: boolean = within(entry);
+      const last: boolean = within(exit);
+      if (!first && !last) return undefined;
+      return {
+        enter: first ? enter : leave,
+        entry: first ? entry : exit,
+        leave: last ? leave : enter,
+        normal: disk.normal,
+        behind: compareSeparationGaps(last ? exit : entry, ZERO) < 0,
+      };
+    }
     const first: number = from.y + along.y * enter;
     const last: number = from.y + along.y * leave;
-    // Where the line crosses an end disk, the ball there reaches farther.
-    const held: boolean = Math.abs(first) <= halfLength;
-    return held
-      ? {
-          enter,
-          leave: Math.abs(last) <= halfLength ? leave : enter,
-          normal: disk.normal,
-        }
-      : Math.abs(last) <= halfLength
-        ? { enter: leave, leave, normal: disk.normal }
-        : undefined;
+    const error: number = rayEntryError(disk) / share +
+      8 * Number.EPSILON * Math.max(Math.abs(enter), Math.abs(leave)) + Number.MIN_VALUE;
+    const slack: number = Math.abs(along.y) * error +
+      8 * Number.EPSILON * Math.max(halfLength, Math.abs(from.y), Math.abs(first), Math.abs(last)) +
+      8 * Number.MIN_VALUE;
+    if (disk.entry || error === Infinity ||
+        Math.min(Math.abs(Math.abs(first) - halfLength), Math.abs(Math.abs(last) - halfLength)) <= slack) {
+      uncertain = true;
+      return undefined;
+    }
+    if (Math.abs(first) <= halfLength)
+      return { enter, leave: Math.abs(last) <= halfLength ? leave : enter, normal: disk.normal, error };
+    return Math.abs(last) <= halfLength ? { enter: leave, leave, normal: disk.normal, error } : undefined;
+  }
+
+  function within(time: ISeparationGap): boolean {
+    const g = finiteBinary64Grid([from.y, along.y, halfLength, 1]);
+    const y: bigint = line ? line[1]! * g[3]! : g[0]!;
+    const rate: bigint = line ? line[4]! * g[3]! : g[1]!;
+    const half: bigint = line ? line[6]! * g[2]! : g[2]!;
+    if (rate === 0n) return -half <= y && y <= half;
+    const denominator: bigint = rate! < 0n ? -rate! : rate!;
+    const origin: bigint = rate! < 0n ? -y! : y!;
+    return compareSeparationGaps(time, { squared: 0n, radius: origin + half!, denominator, scale: 0 }) >= 0 &&
+      compareSeparationGaps(time, { squared: 0n, radius: origin - half!, denominator, scale: 0 }) <= 0;
   }
 }
+
+const ZERO: ISeparationGap = { squared: 0n, radius: 0n, denominator: 1n, scale: 0 };

@@ -103,7 +103,7 @@ export namespace AutoMovieArchetypeLungeWhip {
     readonly stockRadius?: PartMeasure;
     readonly lashRadius?: PartMeasure;
     readonly popperRadius?: PartMeasure;
-    readonly massKg?: number;
+    readonly massKg?: PartMeasure;
     readonly material?: string;
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }

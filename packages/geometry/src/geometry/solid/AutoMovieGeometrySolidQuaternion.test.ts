@@ -4,6 +4,36 @@ import { test } from "vitest";
 
 import { AutoMovieGeometrySolidQuaternion as Q } from "./AutoMovieGeometrySolidQuaternion";
 import { AutoMovieGeometrySolidVector as V } from "./AutoMovieGeometrySolidVector";
+import { AutoMovieGeometryQuaternion as RecordRotation } from "../../math/algebra/AutoMovieGeometryQuaternion";
+
+test("tuple operations match record rotations bitwise with one read per component", () => {
+  for (const n of [8, 16]) {
+    let reads: number = 0;
+    function watch<T extends AutoMovieVector3Tuple | AutoMovieQuaternionTuple>(tuple: T): T {
+      tuple.forEach((value: number, i: number) => Object.defineProperty(tuple, i, {
+        get(): number { ++reads; return value; },
+      }));
+      return tuple;
+    }
+    for (let i: number = 0; i < n; ++i) {
+      const scale: number = [1e-200, 1, 1e200, 0][i % 4]!;
+      const axis: AutoMovieVector3Tuple = [scale, -scale, 2 * scale];
+      const degrees: number = i * 30 - 45;
+      const r = RecordRotation.prepareAxisAngle({ x: scale, y: -scale, z: 2 * scale })(degrees);
+      const p = Q.fromAxisAngle(watch(axis), degrees);
+      assert.deepEqual(p, [r.x, r.y, r.z, r.w]);
+      const s = { x: 0, y: 1, z: 0, w: 0 };
+      const product = RecordRotation.multiply(r, s);
+      const q: AutoMovieQuaternionTuple = watch([0, 1, 0, 0]);
+      const actual = Q.multiply(watch(p), q);
+      assert.deepEqual(actual, [product.x, product.y, product.z, product.w]);
+      const vector: AutoMovieVector3Tuple = watch([Number.MAX_VALUE, Number.MIN_VALUE, -3]);
+      const rotated = RecordRotation.rotateVector(product, { x: Number.MAX_VALUE, y: Number.MIN_VALUE, z: -3 });
+      assert.deepEqual(Q.rotate(watch(actual), vector), [rotated.x, rotated.y, rotated.z]);
+    }
+    assert.equal(reads, 18 * n);
+  }
+});
 
 const AXES: readonly AutoMovieVector3Tuple[] = [[1, 0, 0], [0, 0, -1], [1, -2, 2], [0.3, 4, -0.2]];
 

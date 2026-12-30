@@ -19,7 +19,7 @@ import type { prepareOrder } from "./prepareOrder";
  * those that it reads.
  *
  * @param order Orders the statements of this staging.
- * @param open Everything that may move.
+ * @param open Everything that may move in the participating components.
  * @param active Numbers of the statements that hold.
  */
 export function readSet(
@@ -29,9 +29,7 @@ export function readSet(
   open: readonly IAutoMovieResolvedPart.IUnknown[],
   active: Int32Array,
 ): ISetReadings {
-  const found: readonly Set<number>[] = staging.bodies.map(
-    (): Set<number> => new Set<number>(),
-  );
+  const found = new Map<number, Set<number>>();
   const movers: Map<number, readonly number[]> = new Map<number, readonly number[]>();
   const { parts, carried, given, masses }: IAutoMovieResolvedOrder = order({
     open,
@@ -71,11 +69,26 @@ export function readSet(
     );
   }
   for (const bodies of masses) read(Array.from(bodies), Array.from(bodies));
+  // A body with no outgoing edge cannot belong to a nontrivial cycle.
+  // Keep every edge for ordering, but label only the readers of this set.
+  const readers = [...found.keys()].sort((a, b) => a - b);
+  const indices = new Map(readers.map((body, index) => [body, index]));
+  const labels = readers.length < 2 ? [] : Dependency.couple(readers.map((body) => {
+    const row: number[] = [];
+    for (const other of found.get(body)!) {
+      const index = indices.get(other);
+      if (index !== undefined) row.push(index);
+    }
+    return row;
+  }));
   return {
-    reads: found,
-    labels: Dependency.couple(
-      found.map((others): readonly number[] => Array.from(others)),
-    ),
+    reads: new Map(readers.map((body) => [body, found.get(body)!])),
+    together: (first, second) => {
+      if (first === second) return true;
+      const a = indices.get(first);
+      const b = indices.get(second);
+      return a !== undefined && b !== undefined && labels[a] === labels[b];
+    },
     movers,
   };
 
@@ -95,7 +108,13 @@ export function readSet(
   }
 
   function read(bodies: readonly number[], others: readonly number[]): void {
-    for (const body of bodies)
-      for (const other of others) if (other !== body) found[body]!.add(other);
+    for (const body of bodies) {
+      let row = found.get(body);
+      for (const other of others) {
+        if (other === body) continue;
+        if (!row) found.set(body, row = new Set());
+        row.add(other);
+      }
+    }
   }
 }

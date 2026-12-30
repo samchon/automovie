@@ -60,4 +60,37 @@ describe("When two values of a coordinate are one", (): void => {
     assert.equal(channel({ unit: "1", range: null }), 0);
     assert.equal(channel({ unit: "m", range: null }), TOLERANCE.distance);
   });
+
+  test("staging composes positive finite spatial tolerances with the 0.001 s clock policy and fails closed otherwise", (): void => {
+    assert.equal(AutoMovieKinematicsCoordinateTolerance.DEFAULT_CLOCK_TOLERANCE, 0.001);
+    assert.deepEqual(
+      AutoMovieKinematicsCoordinateTolerance.staging({ distance: 0.0025, angle: 0.5 }),
+      { distance: 0.0025, angle: 0.5, time: 0.001 },
+    );
+    assert.equal(AutoMovieKinematicsCoordinateTolerance.staging(null), null);
+    assert.equal(AutoMovieKinematicsCoordinateTolerance.staging({ distance: 0, angle: 0.5 }), null);
+    assert.equal(AutoMovieKinematicsCoordinateTolerance.staging({ distance: -0.001, angle: 0.5 }), null);
+    assert.equal(AutoMovieKinematicsCoordinateTolerance.staging({ distance: Number.NaN, angle: 0.5 }), null);
+    assert.equal(AutoMovieKinematicsCoordinateTolerance.staging({ distance: 0.001, angle: 0 }), null);
+    assert.equal(AutoMovieKinematicsCoordinateTolerance.staging({ distance: 0.001, angle: Infinity }), null);
+  });
+
+  test.each([8, 16])("%i staging edits read each measurement once and preserve prior answers", (count) => {
+    let reads = 0;
+    let scale = 1;
+    const spatial = {
+      get distance() { ++reads; return scale * 0.002; },
+      get angle() { ++reads; return scale * 0.25; },
+    };
+    const first = AutoMovieKinematicsCoordinateTolerance.staging(spatial);
+    for (let i = 0; i < count; ++i) {
+      scale = [2, 0, Infinity, 1][i % 4]!;
+      const result = AutoMovieKinematicsCoordinateTolerance.staging(spatial);
+      assert.deepEqual(result, scale === 1 || scale === 2
+        ? { distance: scale * 0.002, angle: scale * 0.25, time: 0.001 }
+        : null);
+      assert.deepEqual(first, { distance: 0.002, angle: 0.25, time: 0.001 });
+    }
+    assert.equal(reads, 2 * (count + 1));
+  });
 });

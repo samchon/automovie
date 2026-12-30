@@ -1,6 +1,6 @@
 import type { PlanarPoint } from "../planar-outline/PlanarPoint";
 import { planarSide } from "../planar-outline/planarSide";
-import { planarEdgeKey } from "./planarEdgeKey";
+import { PLANAR_EDGE_STRIDE } from "./PLANAR_EDGE_STRIDE";
 
 /**
  * Join triangles into convex pieces, by leaving out each inner edge at whose both ends the piece
@@ -22,40 +22,45 @@ export function joinConvexPieces(
 ): number[][] {
   /** The vertex before and after each directed edge in its piece. */
   const sides: Map<number, { from: number; to: number; before: number; after: number }> = new Map();
-  for (let at: number = 0; at < triangles.length; at += 3)
-    for (const k of [0, 1, 2]) {
-      const [from, to, tip] = [0, 1, 2].map(
-        (i): number => triangles[at + ((k + i) % 3)]!,
-      ) as [number, number, number];
-      sides.set(planarEdgeKey(from, to), { from, to, before: tip, after: tip });
-    }
+  for (let at: number = 0; at < triangles.length; at += 3) {
+    const a: number = triangles[at]!;
+    const b: number = triangles[at + 1]!;
+    const c: number = triangles[at + 2]!;
+    sides.set(a * PLANAR_EDGE_STRIDE + b, { from: a, to: b, before: c, after: c });
+    sides.set(b * PLANAR_EDGE_STRIDE + c, { from: b, to: c, before: a, after: a });
+    sides.set(c * PLANAR_EDGE_STRIDE + a, { from: c, to: a, before: b, after: b });
+  }
   for (const [key, { from, to, before, after }] of sides) {
-    const back = sides.get(planarEdgeKey(to, from));
+    const backKey: number = to * PLANAR_EDGE_STRIDE + from;
+    const back = sides.get(backKey);
     if (
       back === undefined ||
       !turnsLeft(before, from, back.after) ||
       !turnsLeft(back.before, to, after)
     )
       continue;
-    sides.get(planarEdgeKey(before, from))!.after = back.after;
-    sides.get(planarEdgeKey(from, back.after))!.before = before;
-    sides.get(planarEdgeKey(back.before, to))!.after = after;
-    sides.get(planarEdgeKey(to, after))!.before = back.before;
+    sides.get(before * PLANAR_EDGE_STRIDE + from)!.after = back.after;
+    sides.get(from * PLANAR_EDGE_STRIDE + back.after)!.before = before;
+    sides.get(back.before * PLANAR_EDGE_STRIDE + to)!.after = after;
+    sides.get(to * PLANAR_EDGE_STRIDE + after)!.before = back.before;
     sides.delete(key);
-    sides.delete(planarEdgeKey(to, from));
+    sides.delete(backKey);
   }
   const pieces: number[][] = [];
   for (const { from, to } of sides.values()) {
     const piece: number[] = [];
-    let [one, two]: [number, number] = [from, to];
+    let one: number = from;
+    let two: number = to;
     for (
-      let side = sides.get(planarEdgeKey(one, two));
-      side;
-      side = sides.get(planarEdgeKey(one, two))
+      let edgeKey: number = one * PLANAR_EDGE_STRIDE + two,
+        side = sides.get(edgeKey);
+      side !== undefined;
+      edgeKey = one * PLANAR_EDGE_STRIDE + two, side = sides.get(edgeKey)
     ) {
       piece.push(one);
-      sides.delete(planarEdgeKey(one, two));
-      [one, two] = [two, side.after];
+      sides.delete(edgeKey);
+      one = two;
+      two = side.after;
     }
     pieces.push(piece);
   }

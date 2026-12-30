@@ -34,10 +34,7 @@ export function declareGolfTeePart(
   const { height = 0.015, buried, densityKgPerM3 = 600, material = "wood" } = input;
   const root: Measure = M.less(height, flare);
   // The flare runs on a straight way from the stem to the edge of the lip.
-  const swell: Measure = M.over(
-    M.times(M.less(head, stem), flare),
-    M.plus(flare, lip),
-  );
+  const swell: Measure = M.times(M.less(head, stem), M.over(flare, M.plus(flare, lip)));
   const brim: Measure = M.plus(stem, swell);
   const wood = {
     material,

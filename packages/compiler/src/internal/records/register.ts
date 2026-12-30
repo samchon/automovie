@@ -16,6 +16,8 @@ import type { IRequest } from "./IRequest";
 import type { IStore } from "./IStore";
 import { besideOf } from "./besideOf";
 import { canBorrow } from "./canBorrow";
+import { chargeRecord } from "./chargeRecord";
+import { collectAdmissions } from "./collectAdmissions";
 import { createRecord } from "./createRecord";
 import { dependencyOfRecord } from "./dependencyOfRecord";
 import { findRecord } from "./findRecord";
@@ -36,38 +38,61 @@ export function register<Key, Value, Kind extends string, Fallback>(
   active: () => IRequest | undefined,
   definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Fallback>,
   installation?: string,
+  supplied = false,
 ): (
   context: IAutoMovieCompilerQueryContext,
   key: IAutoMovieCompilerContentKey<Key>,
 ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback> {
-  const query: IQuery = enter(store, definition, installation);
+  const query: IQuery = enter(store, definition, supplied, installation);
   return (context, key) => {
     const request: IRequest | undefined = active();
     if (
       !request?.frame ||
       request.context !== context ||
       store.queries.get(query.name) !== query
-    )
+    ) {
+      for (const trace of store.traces) trace.complete = false;
       throw new Error("Foreign or expired compiler context");
+    }
     const frame: IFrame = request.frame;
-    const asked: IAsked = readInput(store, query, key, request.projected);
-    const { record, answer, borrowed } = find(request, frame, query, asked);
-    noteAsked(request, record);
+    let result: ReturnType<typeof find>;
+    try {
+      const asked: IAsked = readInput(store, query, key, request.projected);
+      result = find(request, frame, query, asked);
+      noteAsked(request, result.record);
+    } catch (error) {
+      // A caller can recover from a key, observer or storage exception
+      // before an execution frame exists to carry its dependencies.
+      if (frame.edges) frame.reads.caught = true;
+      for (const trace of store.traces) trace.complete = false;
+      throw error;
+    }
+    const { record, answer, borrowed } = result;
+    if (record.retry && frame.edges) frame.reads.caught = true;
     const activeTrace = store.traces[store.traces.length - 1];
-    if (activeTrace?.complete && activeTrace.depth === store.recordDepth) {
+    const traced = activeTrace?.complete && activeTrace.depth === store.recordDepth;
+    if (record.edges.length && (!frame.edges || traced)) {
+      // A trace inside an operation can finish before that operation publishes
+      // its findings. Associate any refusal with this read, including warm hits.
+      if (record.inlineAdmissions || (traced && frame.forest.admissions.size))
+        frame.admissions ??= collectAdmissions(frame.forest);
+      if (frame.admissions?.record(record) && activeTrace && traced) activeTrace.complete = false;
+    }
+    if (activeTrace && traced && activeTrace.complete) {
       // The request can evict this record or replace its edges before the trace ends.
       const observed = dependencyOfRecord(store, record);
       if (observed.complete && observed.digest !== null) activeTrace.recordDigests.add(observed.digest);
       else activeTrace.complete = false;
     }
-    if (frame.admissions !== undefined && record.edges.length > 0)
-      frame.admissions.records.add(record);
     if (frame.edges)
       if (record.edges.length) {
         note(frame, record, borrowed);
         if (request.plan !== undefined) {
-          request.inFlightEdges ??= new Set();
-          request.inFlightEdges.add(record);
+          frame.reads.pending ??= new Set();
+          if (!frame.reads.pending.has(record)) {
+            ++record.readers;
+            frame.reads.pending.add(record);
+          }
         }
       } else {
         frame.reads.lent ??= new Set();
@@ -88,24 +113,30 @@ export function register<Key, Value, Kind extends string, Fallback>(
 function enter<Key, Value, Kind extends string, Fallback>(
   store: IStore,
   definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Fallback>,
+  supplied: boolean,
   installation?: string,
 ): IQuery {
-  const previous: IQuery | undefined = store.queries.get(definition.name);
-  if (previous && previous.definition !== definition)
-    throw new Error("Duplicate compiler query: " + definition.name);
+  const { name } = definition;
+  const previous: IQuery | undefined = store.queries.get(name);
+  if (previous && (previous.definition !== definition || previous.installation !== installation))
+    throw new Error("Duplicate compiler query: " + name);
   if (previous) return previous;
+  const { key, identity, equals } = definition;
   const query: IQuery = {
-    name: definition.name,
+    name,
     definition,
     opaque: definition.opaque ?? false,
     borrowable: definition.borrowable ?? false,
     frozen: definition.frozen ?? false,
-    settled: definition.settled ?? false,
+    // Only an owned construction path can certify the whole reachable
+    // value. A generator's version identifies its code, not its buffers,
+    // accessors or aliases. Snapshot its plain values at admission.
+    settled: !supplied && (definition.settled ?? false),
     shareable: definition.shareable ?? false,
     ...(installation !== undefined && { installation }),
-    ...(definition.key && { key: definition.key as IQuery["key"] }),
-    ...(definition.identity && { identity: definition.identity as IQuery["identity"] }),
-    ...(definition.equals && { equals: definition.equals as IQuery["equals"] }),
+    ...(key && { key: key as IQuery["key"] }),
+    ...(identity && { identity: identity as IQuery["identity"] }),
+    ...(equals && { equals: equals as IQuery["equals"] }),
     execute: definition.execute as IQuery["execute"],
   };
   store.queries.set(query.name, query);
@@ -140,26 +171,24 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
   if (!known || isLeft(request, unit, known, asked)) {
     // Undo can reuse an older version without moving it to the unit's main
     // address. Only choose the starting hint here, never the version to read.
-    let prior = known;
-    if (unit !== undefined && store.beside.size) {
-      const versions = store.beside.get(unit);
-      if (versions)
-        for (const other of versions)
-          if (!other.busy && !other.released && other.answer && (!prior || other.used > prior.used))
-            prior = other;
-    }
+    const before: IAnswer | null = previousAnswer(store, unit, known);
     const { record, input } = begin(query, frame, asked);
     record.address = unit ?? placeOf(query, frame.view, asked);
     store.records.set(record.address, record);
     return {
       record,
-      answer: runRecord(request, record, frame, input, prior?.answer),
+      answer: runRecord(request, record, frame, input, before),
     };
   }
   if (known.busy) return findAside(request, frame, query, asked, unit);
+  if (known.retry && known.used !== request.number)
+    return { record: known, answer: runRecord(request, known, frame, asked) };
   if (known.version !== asked.version) return known.used === request.number
     ? findAside(request, frame, query, asked, unit, known)
-    : { record: known, answer: runRecord(request, known, frame, asked) };
+    : {
+        record: known,
+        answer: runRecord(request, known, frame, asked, previousAnswer(store, unit, known)),
+      };
   const state: ReturnType<typeof testRecord> = testRecord(
     request,
     known,
@@ -167,8 +196,24 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
   );
   if (state === "taken") return findAside(request, frame, query, asked, unit);
   if (state === "ran" || !known.answer)
-    return { record: known, answer: known.answer ?? runRecord(request, known, frame) };
+    return { record: known, answer: known.answer ?? runRecord(request, known, frame, asked) };
   return { record: known, answer: reuse(store, known, known.answer, frame) };
+}
+
+/** Select a hint independently of the address used for exact version lookup. */
+function previousAnswer(
+  store: IStore,
+  unit: string | undefined,
+  present?: IRecord,
+): IAnswer | null {
+  let prior: IRecord | undefined = present?.answer && !present.busy && !present.released
+    ? present : undefined;
+  const versions = unit === undefined ? undefined : store.beside.get(unit);
+  if (versions)
+    for (const other of versions)
+      if (!other.busy && !other.released && other.answer && (!prior || other.used > prior.used))
+        prior = other;
+  return prior?.answer ?? null;
 }
 
 /**
@@ -182,9 +227,18 @@ function isLeft(
   known: IRecord,
   asked: IAsked,
 ): boolean {
-  return known.version !== asked.version && !known.busy &&
-    known.used < number &&
-    unit !== undefined && moveBeside(store, unit, known);
+  if (known.version === asked.version || known.busy || known.used >= number || unit === undefined)
+    return false;
+  if (moveBeside(store, unit, known)) return true;
+  // A dropped answer can still have a live key and readers. Reusing its
+  // address must not change what those readers can verify or archive.
+  if (known.readers && known.address === unit) {
+    store.records.delete(unit);
+    known.address = null;
+    chargeRecord(store, known);
+    return true;
+  }
+  return false;
 }
 
 /** A further version of a unit that an earlier request has asked for. */
@@ -227,7 +281,7 @@ function findAside(
     record,
     frame,
     input,
-    present?.answer,
+    previousAnswer(request.store, query.identity ? unit : undefined, present),
   );
   request.aside.set(place, { unit, record });
   return { record, answer };

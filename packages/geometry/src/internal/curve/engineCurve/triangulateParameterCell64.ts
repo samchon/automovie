@@ -83,14 +83,32 @@ export function triangulateParameterCell64<T>(
     j: number = 0;
   const bottomLast: number = bottom.length - 1;
   const topLast: number = top.length - 1;
+  let leftTriHint: number = -1;
+  let rightTriHint: number = -1;
   while (i < bottomLast || j < topLast) {
+    let tri: Tri;
     if (j === topLast || (i < bottomLast && bottom[i + 1]!.u <= top[j + 1]!.u)) {
-      triangles.push([bottom[i]!, bottom[i + 1]!, top[j]!]);
+      tri = [bottom[i]!, bottom[i + 1]!, top[j]!];
       i++;
     } else {
-      triangles.push([bottom[i]!, top[j + 1]!, top[j]!]);
+      tri = [bottom[i]!, top[j + 1]!, top[j]!];
       j++;
     }
+    const f: number = triangles.length;
+    triangles.push(tri);
+    if (
+      leftTriHint < 0 &&
+      ((tri[0].u === u0 && tri[2].u === u0 && tri[0].v !== tri[2].v && tri[1].u !== u0) ||
+        (tri[0].u === u0 && tri[1].u === u0 && tri[0].v !== tri[1].v && tri[2].u !== u0) ||
+        (tri[1].u === u0 && tri[2].u === u0 && tri[1].v !== tri[2].v && tri[0].u !== u0))
+    )
+      leftTriHint = f;
+    if (
+      (tri[0].u === u1 && tri[2].u === u1 && tri[0].v !== tri[2].v && tri[1].u !== u1) ||
+      (tri[0].u === u1 && tri[1].u === u1 && tri[0].v !== tri[1].v && tri[2].u !== u1) ||
+      (tri[1].u === u1 && tri[2].u === u1 && tri[1].v !== tri[2].v && tri[0].u !== u1)
+    )
+      rightTriHint = f;
   }
 
   for (let side: number = 0; side < 2; side++) {
@@ -99,8 +117,8 @@ export function triangulateParameterCell64<T>(
     const innerLen: number = inner.length;
     if (innerLen === 0) continue;
     const u: number = side === 0 ? u0 : u1;
-    let found: boolean = false;
-    for (let f: number = 0; f < triangles.length && !found; f++) {
+    const hint: number = side === 0 ? leftTriHint : rightTriHint;
+    const splitTriangle = (f: number): boolean => {
       const triangle: Tri = triangles[f]!;
       for (let k: number = 0; k < 3; k++) {
         const a: TriangulateParameterCell64Point<T> = triangle[k]!,
@@ -120,9 +138,14 @@ export function triangulateParameterCell64<T>(
             triangles.push([inner[n]!, inner[n - 1]!, c]);
           triangles.push([inner[0]!, b, c]);
         }
-        found = true;
-        break;
+        return true;
       }
+      return false;
+    };
+    let found: boolean = hint >= 0 && splitTriangle(hint);
+    for (let f: number = 0; !found && f < triangles.length; f++) {
+      if (f === hint) continue;
+      found = splitTriangle(f);
     }
     if (!found)
       throw new Error("An exterior rectangle edge could not be resolved");

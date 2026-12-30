@@ -54,9 +54,11 @@ test("every part of a whole body has an owner", (): void => {
     "thumb", "index", "middle", "ring", "pinky", "bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe",
   ];
   const pairs: string[] = [
+    "scapula", "patella", "infrapatellarHollow", "helix", "conchaBack", "concha", "earCanal", "noseRim",
     "ear", "earHollow", "lids", "globe", "noseWing", "nostril", "arm", "leg", "foot", ...digits, ...digits.map((digit) => `${digit}Nail`),
   ];
   const parts: string[] = [
+    "spinalGroove", "noseTip",
     "trunk", "head", "nose", "columella", "lips", "lipSlit", "mouth.sac", ...pairs, ...pairs.map((pair) => `${pair}.right`),
   ];
   const owners: string[] = humanSurfaceOwners(parts);
@@ -71,7 +73,8 @@ test("every part of a whole body has an owner", (): void => {
   );
   assert.deepEqual(
     parts.filter((_, i) => HUMAN_EAR_OWNERS.has(owners[i]!)).sort(),
-    ["ear", "ear.right", "earHollow", "earHollow.right"],
+    ["concha", "concha.right", "conchaBack", "conchaBack.right", "ear", "ear.right", "earCanal", "earCanal.right",
+      "earHollow", "earHollow.right", "helix", "helix.right"],
   );
 });
 
@@ -177,6 +180,33 @@ test.each([16, 32])("registration visits only one grid of corners with %i extra 
     if (!island) draws.push(reads);
   }
   assert.ok(draws.every((reads) => reads <= indices.length), JSON.stringify({ draws, corners: indices.length }));
+});
+
+test("a closed shell keeps eye and oral findings without generating separate dental meshes", () => {
+  const { registration } = gridRegistration(24);
+  const { mouth } = registration.face;
+  let reads = 0;
+  const face = {
+    ...registration.face,
+    mouth: { ...mouth, get teeth() { ++reads; return mouth.teeth; } },
+  };
+  const bound = registerHumanSurface({ ...registration, face });
+  assert.ok(reads > 0);
+  reads = 0;
+  const shell = registerHumanSurface({ ...registration, face, purpose: "surface" });
+  assert.equal(reads, 0);
+  assert.deepEqual(shell.mesh, bound.mesh);
+  assert.deepEqual(shell.options.eyePieces, bound.options.eyePieces);
+  assert.deepEqual(shell.options.diagnostics, bound.options.diagnostics);
+  assert.equal(shell.options.mouthPieces, undefined);
+  const dental = { node: "tusk", contract: "clearance", detail: "contact" };
+  const checked = registerHumanSurface({
+    ...registration, face, purpose: "surface",
+    preparedMouth: { pieces: bound.options.mouthPieces!, notes: [dental] },
+  });
+  assert.deepEqual(checked.options.diagnostics, [...bound.options.diagnostics!, dental]);
+  assert.equal(checked.options.mouthPieces, undefined);
+  assert.equal(reads, 0);
 });
 
 test("a finished surface keeps its geometry and seats one globe in each pocket", (): void => {

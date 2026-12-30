@@ -10,8 +10,9 @@ import type { IAutoMoviePartSpace, IAutoMoviePartUse } from "@automovie/interfac
 export function resolveOccurrenceScale(
   space: IAutoMoviePartSpace,
   path: readonly string[],
+  members?: ReadonlyMap<IAutoMoviePartSpace.IChildRepeat, ReadonlySet<string>>,
 ): resolveOccurrenceScale.IResult | null {
-  return walk(space, path, 1, new Set());
+  return walk(space, path, 1, new Set(), members);
 }
 
 export namespace resolveOccurrenceScale {
@@ -54,6 +55,7 @@ function walk(
   rest: readonly string[],
   spaceScale: number,
   active: Set<IAutoMoviePartSpace>,
+  members: ReadonlyMap<IAutoMoviePartSpace.IChildRepeat, ReadonlySet<string>> | undefined,
 ): resolveOccurrenceScale.IResult | null {
   if (rest.length === 0 || active.has(space)) return null;
   active.add(space);
@@ -88,13 +90,15 @@ function walk(
       const nextScale: number = spaceScale * validPositive(child.scale);
       if ("repeat" in child && child.repeat !== undefined) {
         if (tail.length < 2) continue;
-        const [memberKey, ...memberTail] = tail;
-        const memberSpace: IAutoMoviePartSpace =
-          child.repeat.byKey?.[memberKey!]?.space ?? child.space;
-        const found = walk(memberSpace, memberTail, nextScale, active);
+        const key = tail[0]!;
+        const { keys, byKey } = child.repeat;
+        // An override may remain declared after its literal member is removed.
+        if ((members?.get(child.repeat)?.has(key) ?? keys?.includes(key)) === false) continue;
+        const overrideSpace = byKey && Object.hasOwn(byKey, key) ? byKey[key]?.space : undefined;
+        const found = walk(overrideSpace ?? child.space, tail.slice(1), nextScale, active, members);
         if (found !== null) return found;
       } else {
-        const found = walk(child.space, tail, nextScale, active);
+        const found = walk(child.space, tail, nextScale, active, members);
         if (found !== null) return found;
       }
     }

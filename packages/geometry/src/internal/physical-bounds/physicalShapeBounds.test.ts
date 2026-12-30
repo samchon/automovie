@@ -16,6 +16,35 @@ import { preparePhysicalShapeBoundsLowest } from "./preparePhysicalShapeBoundsLo
 import { preparePhysicalShapeBoundsLowestFromParent } from "./preparePhysicalShapeBoundsLowestFromParent";
 
 describe("physical shape bounds", () => {
+  it("shares one frame and one radius across outward sphere queries", () => {
+    const frame = { position: { x: 1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+    let frames = 0, radii = 0;
+    const read = preparePhysicalShapeBounds({
+      id: "ball", kind: "sphere", material: "wood",
+      get transform() { ++frames; return frame; },
+      get radius() { ++radii; return 1; },
+    }, true);
+    assert.equal(read(frame).max.x, 3);
+    const turned = read({ ...frame, rotation: { x: 0, y: 0, z: 1, w: 0 } });
+    assert.ok(turned.min.x <= -1 && turned.max.x >= 1);
+    assert.deepEqual([frames, radii], [1, 1]);
+  });
+
+  it("encloses a local offset smaller than the parent translation tick in broad phase", () => {
+    const rotation = { x: 0, y: 0, z: 0, w: 1 };
+    const frame = (x: number) => ({ position: { x, y: 0, z: 0 }, rotation });
+    for (const sign of [-1, 1]) {
+      const shift = sign * 2 ** -54;
+      const ball: IAutoMoviePhysicalShape = {
+        id: "ball", material: "wood", kind: "sphere", radius: 1, transform: frame(shift),
+      };
+      const box = preparePhysicalShapeBounds(ball, true)(frame(-sign));
+      assert.ok(sign < 0 ? box.min.x <= shift : box.max.x >= shift);
+      const measured = preparePhysicalShapeBounds(ball)(frame(-sign));
+      assert.equal(sign < 0 ? measured.min.x : measured.max.x, 0);
+    }
+  });
+
   it("takes an independent vertex snapshot on preparation after an edit and undo", () => {
     const transform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
     const source = buildPhysicalHullFaces([

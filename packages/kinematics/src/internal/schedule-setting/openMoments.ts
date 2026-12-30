@@ -18,7 +18,12 @@ export function openMoments(
   const cuts: AutoMovieKinematicsMomentTimes.ICut[] = [];
   for (const [number, resolved] of staging.statements.entries()) {
     const { statement, from, to } = resolved;
-    if (statement.type === "instant" && statement.at?.type === "event") events.push({ moment: from, second: null });
+    if (statement.type === "instant") {
+      // A declared clock names the planned time even after the work that
+      // reads it is called off. Only an event still has to happen.
+      if (statement.at?.type !== "event") continue;
+      events.push({ moment: from, second: null });
+    }
     if (from === -1 || !resolved.cuts.length) continue;
     const approach = approachOf(resolved);
     // An implicit approach can already be moving at the cut. Only the

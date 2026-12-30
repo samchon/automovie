@@ -25,7 +25,7 @@ import { placeAlongGun } from "./placeAlongGun";
  */
 export function declareFlintlockPistol(
   location: IAutoMovieCompilerLocation | undefined,
-  rounds: number,
+  rounds: IAutoMovieModelDeclaration.IExpression<Dimension> | undefined,
   e: AutoMovieArchetypeHandgun.IBuild,
   colors: Readonly<Record<AutoMovieArchetypeHandgun.Colored, string>>,
   id: string | undefined,
@@ -82,8 +82,8 @@ export function declareFlintlockPistol(
           type: "extrusion",
           outer: [
             { x: scaled(-1, half), y: 0 },
-            { x: scaled(-1, half), y: -e.stock },
-            { x: half, y: -e.stock },
+            { x: scaled(-1, half), y: scaled<Dimension>(-1, e.stock) },
+            { x: half, y: scaled<Dimension>(-1, e.stock) },
             { x: half, y: 0 },
             { x: outer, y: 0 },
             { x: outer, y: scaled(-1, outer) },
@@ -101,7 +101,7 @@ export function declareFlintlockPistol(
         e.plug,
         barrel,
       ),
-      ...(rounds === 0
+      ...(rounds === undefined
         ? []
         : [
             {
@@ -122,9 +122,11 @@ export function declareFlintlockPistol(
     fits: [
       ...(hold.fits ?? []),
       ...(lock.fits ?? []),
-      ...(e.stock > e.bore
-        ? [{ parts: ["grip", "stock"], depth: e.stock - e.bore }]
-        : []),
+      {
+        parts: ["grip", "stock"],
+        enabled: { operator: ">", left: e.stock, right: e.bore },
+        depth: difference<Dimension>(e.stock, e.bore),
+      },
     ],
     connections: [
       ...hold.connections,
@@ -144,7 +146,7 @@ export function declareFlintlockPistol(
     ]),
     rig: lock.rig,
     physics: {
-      mass: { operator: "+", left: { dimension: "mass" }, right: rounds },
+      mass: { operator: "+", left: { dimension: "mass" }, right: rounds ?? 0 },
       material: "composite",
       acoustic: "metal",
     },

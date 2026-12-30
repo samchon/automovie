@@ -42,25 +42,20 @@ export function createBrimHat(
   const byBrim =
     params.width === undefined &&
     (params.brim !== undefined || bands.brim !== undefined);
-  /** So many widths and depths of the hat, in the sizes that it is given by. */
-  const terms = (
-    width: number,
-    depth: number,
-  ): Partial<Record<Dimension, number>> => {
-    const across = byBrim ? width + depth : depth;
-    const given: Partial<Record<Dimension, number>> =
-      width === 0 ? {} : byBrim ? { brim: 2 * width } : { width };
-    if (across !== 0)
-      for (const [size, share] of Object.entries(head.across))
-        given[size as Dimension] = across * share;
-    return given;
+  /** Coefficients of the crown diameter, in the size the author gives. */
+  type Factor = IAutoMovieModelDeclaration.IExpression<never>;
+  const across = (factor: Factor): Partial<Record<Dimension, Factor>> => {
+    const terms: Partial<Record<Dimension, Factor>> = {};
+    for (const [size, share] of Object.entries(head.across))
+      terms[size as Dimension] = scaled<never>(factor, share);
+    return terms;
   };
   const height = quantity("height");
   const thickness = quantity("thickness");
   const rim = scaled(0.5, quantity("width"));
   const crown = scaled(0.5, quantity("depth"));
   const inside = difference(crown, thickness);
-  const top = scaled(0.5 * build.taper, quantity("depth"));
+  const top = scaled(scaled<never>(0.5, build.taper), quantity("depth"));
   const seat = difference(height, thickness);
   const inset = difference(rim, build.pinch);
   const lip = scaled(0.5, thickness);
@@ -117,19 +112,27 @@ export function createBrimHat(
       },
       constraints: [
         ...head.constraints,
+        ...(params.width !== undefined && params.brim !== undefined
+          ? [{
+              terms: { width: 0.5, ...across(-0.5) },
+              minimum: params.brim,
+              maximum: params.brim,
+              reason: "The brim extends equally on both sides of the crown.",
+            }]
+          : []),
         ...(byBrim || bands.brim === undefined
           ? []
           : [
               {
-                terms: terms(0.5, -0.5),
+                terms: { width: 0.5, ...across(-0.5) },
                 minimum: "value" in bands.brim ? bands.brim.value : bands.brim.minimum,
                 maximum: "value" in bands.brim ? bands.brim.value : bands.brim.maximum,
                 reason: bands.brim.source,
               },
             ]),
         {
-          terms: terms(1, -1),
-          minimum: 2 * build.pinch,
+          terms: byBrim ? { brim: 2 } : { width: 1, ...across(-1) },
+          minimum: scaled<never>(2, build.pinch),
           reason: "Leave a pinch on each side of the brim.",
         },
         {
@@ -138,7 +141,7 @@ export function createBrimHat(
           reason: "The crown wall lies between brim and top.",
         },
         {
-          terms: { ...terms(0, Math.min(1, build.taper)), thickness: -2 },
+          terms: { ...across({ operator: "min", left: 1, right: build.taper }), thickness: -2 },
           minimum: 0,
           reason: "The crown wall leaves room for a head.",
         },

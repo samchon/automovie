@@ -10,7 +10,6 @@ import type {
   IAutoMoviePartPoseRequest,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
-  IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -28,11 +27,14 @@ import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
 import { multiply } from "../rotation/quaternion/multiply";
+import { normalize } from "../rotation/quaternion/normalize";
 import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { add, dot, scale } from "../vectors/vector3";
+import { prepareFormedSolids } from "./prepareFormedSolids";
 import { preparePartWebMesh } from "./preparePartWebMesh";
+import { setOwnProperty } from "./setOwnProperty";
 import { transformToPartFrame } from "./transformToPartFrame";
 
 /**
@@ -100,10 +102,20 @@ export function preparePartReader(
   const restCoords: Map<string, number> = new Map();
   for (const joint of compiled.joints) {
     jointById.set(joint.id, joint);
-    restCoords.set(joint.id, compiled.jointHomes[joint.id] ?? 0);
+    restCoords.set(
+      joint.id,
+      Object.hasOwn(compiled.jointHomes, joint.id) ? compiled.jointHomes[joint.id]! : 0,
+    );
   }
   for (const [id, channel] of Object.entries(compiled.channels))
     restCoords.set(id, channel.rest);
+  const baseMovedJoints: Set<string> = new Set();
+  for (const joint of compiled.joints) {
+    const home: number = Object.hasOwn(compiled.jointHomes, joint.id)
+      ? compiled.jointHomes[joint.id]!
+      : 0;
+    if (restCoords.get(joint.id) !== home) baseMovedJoints.add(joint.id);
+  }
   const compiledLaws: (IPreparedLaw | undefined)[] = new Array<IPreparedLaw | undefined>(
     compiled.laws.length,
   );
@@ -113,17 +125,121 @@ export function preparePartReader(
   const turnY = prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const requestedControlSet: ReadonlySet<string> = new Set(requestedControls);
   const poseTargets: Set<string> = new Set();
-  for (const portName of requestedPorts)
-    addLinkAncestors(compiled.ports[portName]!.link, poseTargets);
+  const restLinkFrames: Map<string, IAutoMovieTransform> = new Map();
+  const restLinkCache: Map<string, IAutoMovieTransform> = new Map();
+  // A link depends only on its own coordinate and the posed parent. Keep one
+  // immutable frame per moving link, independent of unrelated branch edits.
+  const latestFrames = new Map<string, {
+    readonly parent: IAutoMovieTransform | undefined;
+    readonly coordinate: number;
+    readonly frame: IAutoMovieTransform;
+  }>();
+  const ancestorsByLink: Map<string, readonly string[]> = new Map();
+  const linkPlans = new Map<string, {
+    readonly needed: ReadonlySet<string>;
+    readonly laws: readonly number[];
+  }>();
+  const poseLawPlans: Map<string, readonly number[]> = new Map();
+  let solidLawPlans: Map<string, readonly number[]> | undefined;
+  let webLawPlans: Map<string, readonly number[]> | undefined;
+
+  const preparedPorts: {
+    readonly name: string;
+    readonly link: string;
+    readonly frame: IAutoMovieTransform;
+    readonly ancestors: readonly string[];
+    restFrame: IAutoMoviePartFrame | undefined;
+  }[] = [];
+  for (const portName of requestedPorts) {
+    const port: IAutoMovieGeometryPartCompiled.IPort = compiled.ports[portName]!;
+    const ancestors: readonly string[] = linkAncestorsOf(port.link);
+    for (let i: number = 0; i < ancestors.length; ++i) poseTargets.add(ancestors[i]!);
+    preparedPorts.push({
+      name: portName,
+      link: port.link,
+      frame: port.frame,
+      ancestors,
+      restFrame: undefined,
+    });
+  }
   for (const ctrlName of requestedControls)
     poseTargets.add(compiled.controls[ctrlName]!.target);
 
-  function addLinkAncestors(linkId: string, out: Set<string>): void {
-    let cur: string | null = linkId;
-    while (cur !== null && cur !== compiled.rootLink && !out.has(cur)) {
-      if (jointById.has(cur)) out.add(cur);
-      cur = compiled.linkParents[cur] ?? null;
+  function restFrameOf(linkId: string): IAutoMovieTransform {
+    let frame: IAutoMovieTransform | undefined = restLinkFrames.get(linkId);
+    if (frame === undefined) {
+      frame = Object.hasOwn(compiled.linkFrames, linkId)
+        ? compiled.linkFrames[linkId]!
+        : identity();
+      restLinkFrames.set(linkId, frame);
     }
+    return frame;
+  }
+
+  function linkAncestorsOf(linkId: string): readonly string[] {
+    let chain: readonly string[] | undefined = ancestorsByLink.get(linkId);
+    if (chain !== undefined) return chain;
+    const list: string[] = [];
+    let cur: string | null = linkId;
+    while (cur !== null && cur !== compiled.rootLink) {
+      if (jointById.has(cur)) list.push(cur);
+      cur = Object.hasOwn(compiled.linkParents, cur) ? compiled.linkParents[cur]! : null;
+    }
+    ancestorsByLink.set(linkId, list);
+    return list;
+  }
+
+  function addLinkAncestors(linkId: string, out: Set<string>): void {
+    const chain: readonly string[] = linkAncestorsOf(linkId);
+    for (let i: number = 0; i < chain.length; ++i) out.add(chain[i]!);
+  }
+
+  function activeLawsFor(
+    needed: ReadonlySet<string>,
+    commanded: ReadonlySet<string>,
+    withLatches: boolean,
+    expandCommandedForward: boolean,
+    planCache?: Map<string, readonly number[]>,
+  ): readonly number[] {
+    if (compiled.laws.length === 0) return EMPTY_LAWS;
+    if (planCache === undefined) {
+      return collectActiveLaws(
+        needed,
+        commanded,
+        withLatches,
+        expandCommandedForward,
+      );
+    }
+    const flags: string =
+      (withLatches ? "1" : "0") + (expandCommandedForward ? "1" : "0");
+    let key: string;
+    if (commanded.size === 0) {
+      key = flags;
+    } else if (commanded.size === 1) {
+      const only: string = commanded.values().next().value!;
+      key = `${flags}:${only.length}:${only}`;
+    } else {
+      const sorted: string[] = [...commanded].sort(compareCodeUnits);
+      let encoded: string = flags;
+      for (let i: number = 0; i < sorted.length; ++i) {
+        const id: string = sorted[i]!;
+        encoded += `:${id.length}:${id}`;
+      }
+      key = encoded;
+    }
+    const cached: readonly number[] | undefined = planCache.get(key);
+    if (cached !== undefined) return cached;
+    const computed: readonly number[] = collectActiveLaws(
+      needed,
+      commanded,
+      withLatches,
+      expandCommandedForward,
+    );
+    if (planCache.size >= LAW_PLAN_CACHE_LIMIT) {
+      planCache.delete(planCache.keys().next().value!);
+    }
+    planCache.set(key, computed);
+    return computed;
   }
 
   function ensureLawsByTarget(): ReadonlyMap<string, readonly number[]> {
@@ -252,6 +368,7 @@ export function preparePartReader(
   // Pose-only readers never need the solids or their inverse rest frames.
   let solidEntries: ReturnType<typeof prepareSolids> | undefined;
   let solidTargets: Set<string> | undefined;
+  let formedSolids: ReturnType<typeof prepareFormedSolids> | undefined;
   let webEvaluators:
     | readonly {
         readonly id: string;
@@ -270,25 +387,54 @@ export function preparePartReader(
       list.push({ id: webId, evaluator: preparePartWebMesh(web) });
     }
     webTargets = targets;
+    webLawPlans = new Map();
     return list;
   }
-  function prepareSolids() {
-    const invRestByLink: Map<string, IAutoMovieTransform> = new Map();
+  interface ISolidLink {
+    readonly link: string;
+    readonly ancestors: readonly string[];
+    invRestLink?: IAutoMovieTransform;
+    posed?: IAutoMovieTransform;
+    move?: ReturnType<typeof prepareCompose>;
+  }
+  interface ISolidEntry {
+    readonly partId: string;
+    readonly linkInfo: ISolidLink | null;
+    placed?: {
+      readonly source: readonly IAutoMoviePhysicalShape[];
+      readonly frame: IAutoMovieTransform;
+      readonly shapes: readonly IAutoMoviePhysicalShape[];
+    };
+  }
+
+  function prepareSolids(): ISolidEntry[] {
+    const linkInfoByLink = new Map<string, ISolidLink>();
     const targets: Set<string> = new Set();
-    const entries = Object.entries(compiled.solids).map(([partId, shapes]) => {
-      const link: string = compiled.links[partId] ?? compiled.rootLink;
+    formedSolids = prepareFormedSolids(compiled.solids, compiled.forms, {
+      link: (link) => (link === compiled.rootLink ? null : restFrameOf(link)),
+      channel: (id) => {
+        targets.add(id);
+        return restCoords.get(id)!;
+      },
+    });
+    const entries = Object.keys(compiled.solids).filter((id) => compiled.solids[id]!.length > 0).map((partId) => {
+      const link: string = Object.hasOwn(compiled.links, partId)
+        ? compiled.links[partId]!
+        : compiled.rootLink;
       if (link === compiled.rootLink) {
-        return { link, isRoot: true, invRestLink: null, shapes };
+        return { partId, linkInfo: null };
       }
-      addLinkAncestors(link, targets);
-      let invRestLink: IAutoMovieTransform | undefined = invRestByLink.get(link);
-      if (invRestLink === undefined) {
-        invRestLink = invertRigid(compiled.linkFrames[link] ?? identity());
-        invRestByLink.set(link, invRestLink);
+      let linkInfo = linkInfoByLink.get(link);
+      if (linkInfo === undefined) {
+        const ancestors: readonly string[] = linkAncestorsOf(link);
+        for (let i: number = 0; i < ancestors.length; ++i) targets.add(ancestors[i]!);
+        linkInfo = { link, ancestors };
+        linkInfoByLink.set(link, linkInfo);
       }
-      return { link, isRoot: false, invRestLink, shapes };
+      return { partId, linkInfo };
     });
     solidTargets = targets;
+    solidLawPlans = new Map();
     return entries;
   }
 
@@ -303,7 +449,9 @@ export function preparePartReader(
       const publishedMoments = Object.entries(compiled.moments);
       if (publishedMoments.length > 0) {
         for (const [id, moment] of publishedMoments) {
-          const owner = compiled.links[id] ?? compiled.rootLink;
+          const owner = Object.hasOwn(compiled.links, id)
+            ? compiled.links[id]!
+            : compiled.rootLink;
           if (owner === compiled.rootLink) continue;
           const list = momentsByLink.get(owner);
           if (list) list.push(moment);
@@ -321,7 +469,7 @@ export function preparePartReader(
     }
     const items = pending?.get(link);
     if (!items) return momentsByLink.get(link);
-    const frame = compiled.linkFrames[link] ?? identity();
+    const frame = restFrameOf(link);
     const point = preparePoint({ position: frame.translation, rotation: frame.rotation });
     // Match the published moments' code-unit insertion order and array-index
     // enumeration order. Do not reorder the assembly's retained contributions.
@@ -367,6 +515,7 @@ export function preparePartReader(
             undefined,
             true,
             true,
+            poseLawPlans,
           );
           for (const error of fromIssues.errors)
             told.errors.push({ ...error, segments: ["from", ...error.segments] });
@@ -379,26 +528,54 @@ export function preparePartReader(
           poseTargets,
           told,
           priorCoords,
+          true,
+          priorCoords !== undefined,
+          poseLawPlans,
         );
-        const linkCache: Map<string, IAutoMovieTransform> = new Map();
+        const movedJoints: ReadonlySet<string> | null = collectMovedJoints(coords);
+        let linkCache: Map<string, IAutoMovieTransform> | undefined;
         const outPorts: Record<string, IAutoMoviePartFrame> = {};
-        for (const portName of requestedPorts) {
-          const port: IAutoMovieGeometryPartCompiled.IPort =
-            compiled.ports[portName]!;
+        for (let i: number = 0; i < preparedPorts.length; ++i) {
+          const portEntry = preparedPorts[i]!;
+          if (!anyMoved(portEntry.ancestors, movedJoints)) {
+            const restFrame: IAutoMoviePartFrame =
+              (portEntry.restFrame ??= transformToPartFrame(
+                compose(restLinkFrameOf(portEntry.link), portEntry.frame),
+              ));
+            setOwnProperty(outPorts, portEntry.name, {
+              xyz: [restFrame.xyz[0], restFrame.xyz[1], restFrame.xyz[2]],
+              xyzw: [
+                restFrame.xyzw[0],
+                restFrame.xyzw[1],
+                restFrame.xyzw[2],
+                restFrame.xyzw[3],
+              ],
+            });
+            continue;
+          }
+          linkCache ??= new Map();
           const linkTransform: IAutoMovieTransform = evalLink(
-            port.link,
+            portEntry.link,
             coords,
+            movedJoints,
             linkCache,
           );
-          outPorts[portName] = transformToPartFrame(
-            compose(linkTransform, port.frame),
+          setOwnProperty(
+            outPorts,
+            portEntry.name,
+            transformToPartFrame(compose(linkTransform, portEntry.frame)),
           );
         }
         const outValues: Record<string, number> = {};
-        for (const ctrlName of requestedControls) {
+        for (let i: number = 0; i < requestedControls.length; ++i) {
+          const ctrlName: string = requestedControls[i]!;
           const ctrl: IAutoMovieGeometryPartCompiled.IControl =
             compiled.controls[ctrlName]!;
-          outValues[ctrlName] = readCoord(coords, ctrl.target, ctrl.home);
+          setOwnProperty(
+            outValues,
+            ctrlName,
+            readCoord(coords, ctrl.target, ctrl.home),
+          );
         }
         return { ports: outPorts, values: outValues };
       });
@@ -430,17 +607,39 @@ export function preparePartReader(
           );
           throw told;
         }
-        const needed: Set<string> = new Set();
-        addLinkAncestors(link, needed);
+        // Link probes neither follow commanded neighbors nor read latch history.
+        // Their backward law closure therefore depends only on the link.
+        let plan = linkPlans.get(link);
+        if (!plan) {
+          const needed = new Set(linkAncestorsOf(link));
+          const laws = compiled.laws.length
+            ? collectActiveLaws(needed, new Set<string>(), false, false)
+            : EMPTY_LAWS;
+          linkPlans.set(link, plan = { needed, laws });
+        }
         const coords: Map<string, number> = resolveCoordinates(
           values,
           null,
-          needed,
+          plan.needed,
           told,
           undefined,
           false,
+          false,
+          undefined,
+          plan.laws,
         );
-        return evalLink(link, coords, new Map());
+        const movedJoints: ReadonlySet<string> | null = collectMovedJoints(coords);
+        const frame: IAutoMovieTransform = evalLink(
+          link,
+          coords,
+          movedJoints,
+          new Map(),
+        );
+        return {
+          translation: { ...frame.translation },
+          rotation: { ...frame.rotation },
+          scale: { ...frame.scale },
+        };
       });
     },
 
@@ -460,38 +659,42 @@ export function preparePartReader(
             null,
             solidTargets!,
             told,
+            undefined,
+            true,
+            false,
+            solidLawPlans,
           );
-          const linkCache: Map<string, IAutoMovieTransform> = new Map();
-          const moveByLink: Map<
-            string,
-            (t: IAutoMovieRigidTransform) => IAutoMovieRigidTransform
-          > = new Map();
+          const movedJoints: ReadonlySet<string> | null = collectMovedJoints(coords);
+          let linkCache: Map<string, IAutoMovieTransform> | undefined;
           const result: IAutoMoviePhysicalShape[] = [];
+          const channel = (id: string): number => readCoord(coords, id);
           for (const entry of solidEntries) {
-            if (entry.isRoot) {
-              for (const shape of entry.shapes) result.push(shape);
+            // Read the form on every question so a retained failure is still reported.
+            const shapes = formedSolids!(entry.partId, channel, told);
+            if (!shapes.length) continue;
+            const info = entry.linkInfo;
+            if (!info || !anyMoved(info.ancestors, movedJoints)) {
+              for (const shape of shapes) result.push(shape);
               continue;
             }
-            let move = moveByLink.get(entry.link);
-            if (move === undefined) {
-              const posedLink: IAutoMovieTransform = evalLink(
-                entry.link,
-                coords,
-                linkCache,
-              );
-              const delta: IAutoMovieTransform = compose(
-                posedLink,
-                entry.invRestLink!,
-              );
-              move = prepareCompose({
-                position: delta.translation,
-                rotation: delta.rotation,
+            linkCache ??= new Map();
+            const frame = evalLink(info.link, coords, movedJoints, linkCache);
+            if (entry.placed?.source !== shapes || entry.placed.frame !== frame) {
+              if (info.posed !== frame || !info.move) {
+                const delta = compose(frame, info.invRestLink ??= invertRigid(restFrameOf(info.link)));
+                info.move = prepareCompose({ position: delta.translation, rotation: delta.rotation });
+                info.posed = frame;
+              }
+              const move = info.move;
+              const placed = shapes.map((shape) => {
+                const transform = move(shape.transform);
+                Object.freeze(transform.position);
+                Object.freeze(transform.rotation);
+                return Object.freeze({ ...shape, transform: Object.freeze(transform) });
               });
-              moveByLink.set(entry.link, move);
+              entry.placed = { source: shapes, frame, shapes: placed };
             }
-            for (const shape of entry.shapes) {
-              result.push({ ...shape, transform: move(shape.transform) });
-            }
+            for (const shape of entry.placed.shapes) result.push(shape);
           }
           return result;
         },
@@ -515,19 +718,33 @@ export function preparePartReader(
             null,
             webTargets!,
             told,
+            undefined,
+            true,
+            false,
+            webLawPlans,
           );
+          const movedJoints: ReadonlySet<string> | null = collectMovedJoints(coords);
           const linkCache: Map<string, IAutoMovieTransform> = new Map();
           const linkFrameOf = (link: string): IAutoMovieTransform =>
-            evalLink(link, coords, linkCache);
+            evalLink(link, coords, movedJoints, linkCache);
           const out: Record<string, IAutoMovieMesh> = {};
+          // Notify only once every web has published its snapshot. A callback
+          // may ask this same reader about a different pose.
+          const updates: [string, number][] | undefined = onStripUpdate ? [] : undefined;
           for (const { id, evaluator } of webEvaluators) {
-            out[id] = evaluator.evaluate(
-              linkFrameOf,
-              onStripUpdate
-                ? (strip: number): void => onStripUpdate(id, strip)
-                : undefined,
+            setOwnProperty(
+              out,
+              id,
+              evaluator.evaluate(
+                linkFrameOf,
+                updates
+                  ? (strip: number): void => { updates.push([id, strip]); }
+                  : undefined,
+              ),
             );
           }
+          if (updates && onStripUpdate)
+            for (const [id, strip] of updates) onStripUpdate(id, strip);
           return out;
         },
       );
@@ -609,7 +826,9 @@ export function preparePartReader(
         const current: string = stack.pop()!;
         if (subtreeLinks.has(current)) continue;
         subtreeLinks.add(current);
-        for (const child of compiled.linkChildren[current] ?? []) {
+        for (const child of Object.hasOwn(compiled.linkChildren, current)
+          ? compiled.linkChildren[current]!
+          : []) {
           stack.push(child);
         }
       }
@@ -626,9 +845,8 @@ export function preparePartReader(
           first = add(first, scale(moment.centerOfMass, moment.mass));
         }
       }
-      const jointFrame: IAutoMovieTransform =
-        compiled.linkFrames[ctrl.target] ?? identity();
-      if (rows.length === 0) {
+      const jointFrame: IAutoMovieTransform = restFrameOf(ctrl.target);
+      if (mass === 0) {
         return keep({ mass: 0, centerOfMass: jointFrame.translation, axisInertia: 0 });
       }
       const centerOfMass: IAutoMovieVector3 =
@@ -683,13 +901,17 @@ export function preparePartReader(
     before?: ReadonlyMap<string, number>,
     expandCommandedForward: boolean = true,
     withLatches: boolean = before !== undefined,
+    planCache?: Map<string, readonly number[]>,
+    preparedLaws?: readonly number[],
   ): Map<string, number> {
     const coords: Map<string, number> = new Map();
 
     const writtenTargets: Map<string, string> = new Map();
     const commanded: Set<string> = new Set();
 
-    for (const [ctrlName, rawValue] of Object.entries(supplied)) {
+    for (const ctrlName in supplied) {
+      if (!Object.hasOwn(supplied, ctrlName)) continue;
+      const rawValue: number = supplied[ctrlName]!;
       if (!Object.hasOwn(compiled.controls, ctrlName)) {
         told.tell(
           "model.reader",
@@ -761,11 +983,12 @@ export function preparePartReader(
       commanded.add(ctrl.target);
     }
 
-    const activeLaws: readonly number[] = collectActiveLaws(
+    const activeLaws: readonly number[] = preparedLaws ?? activeLawsFor(
       neededTargets,
       commanded,
       withLatches,
       expandCommandedForward,
+      planCache,
     );
     const locks: readonly ILock[] = before
       ? listLocks(coords, commanded, before, neededTargets, activeLaws)
@@ -776,7 +999,8 @@ export function preparePartReader(
       if (commanded.has(latch.locked) && !isRounding(asked, present))
         tellLocked(latch, writtenTargets.get(latch.locked)!, asked, present);
     }
-    followLaws(coords, commanded, writtenTargets, told, activeLaws, before);
+    if (activeLaws.length > 0)
+      followLaws(coords, commanded, writtenTargets, told, activeLaws, before);
     for (const { latch, present } of locks) {
       const value: number = readCoord(coords, latch.locked);
       if (!isRounding(value, present))
@@ -790,11 +1014,13 @@ export function preparePartReader(
       value: number,
       present: number,
     ): void {
+      const [least, most] = "free" in latch ? latch.free : latch.engaged;
+      const where = "free" in latch ? "outside" : "inside";
       told.tell(
         "model.reader",
         "conflict",
         ["values", name],
-        `Latch "${latch.id}" keeps "${latch.locked}" at ${present} and not at ${value} while "${latch.by}" is outside [${latch.free[0]}, ${latch.free[1]}].`,
+        `Latch "${latch.id}" keeps "${latch.locked}" at ${present} and not at ${value} while "${latch.by}" is ${where} [${least}, ${most}].`,
         value,
       );
     }
@@ -847,7 +1073,7 @@ export function preparePartReader(
     const previewGates: Set<string> = new Set();
     for (const latch of candidates) {
       const beforeGate: number = readCoord(resolvedBefore, latch.by);
-      if (beforeGate >= latch.free[0] && beforeGate <= latch.free[1]) continue;
+      if (!isLocked(latch, beforeGate)) continue;
       shutBefore.push(latch);
       if (byTarget && byTarget.has(latch.by)) previewGates.add(latch.by);
     }
@@ -866,7 +1092,7 @@ export function preparePartReader(
     const locked: ILock[] = [];
     for (const latch of shutBefore) {
       const afterGate: number = readCoord(after, latch.by);
-      if (afterGate >= latch.free[0] && afterGate <= latch.free[1]) continue;
+      if (!isLocked(latch, afterGate)) continue;
       locked.push({ latch, present: readCoord(resolvedBefore, latch.locked) });
     }
     return locked;
@@ -929,44 +1155,132 @@ export function preparePartReader(
     }
   }
 
+  function collectMovedJoints(
+    coords: ReadonlyMap<string, number>,
+  ): ReadonlySet<string> | null {
+    let moved: Set<string> | null =
+      baseMovedJoints.size > 0 ? new Set(baseMovedJoints) : null;
+    for (const [id, val] of coords) {
+      if (!jointById.has(id)) continue;
+      const home: number = Object.hasOwn(compiled.jointHomes, id)
+        ? compiled.jointHomes[id]!
+        : 0;
+      if (val !== home) {
+        moved ??= new Set();
+        moved.add(id);
+      } else if (moved !== null) {
+        moved.delete(id);
+      }
+    }
+    return moved !== null && moved.size > 0 ? moved : null;
+  }
+
+  function restLinkFrameOf(linkId: string): IAutoMovieTransform {
+    const cached: IAutoMovieTransform | undefined = restLinkCache.get(linkId);
+    if (cached !== undefined) return cached;
+    if (linkId === compiled.rootLink) {
+      const rootTransform: IAutoMovieTransform = identity();
+      restLinkCache.set(linkId, rootTransform);
+      return rootTransform;
+    }
+    const joint: IAutoMovieModelProducts.IJoint | undefined = jointById.get(linkId);
+    if (!joint) {
+      const rest: IAutoMovieTransform = restFrameOf(linkId);
+      restLinkCache.set(linkId, rest);
+      return rest;
+    }
+    const parentId: string | null = Object.hasOwn(compiled.linkParents, linkId)
+      ? compiled.linkParents[linkId]!
+      : null;
+    const parentTransform: IAutoMovieTransform =
+      parentId === null ? identity() : restLinkFrameOf(parentId);
+    const rest: IAutoMovieTransform = compose(parentTransform, joint.rest);
+    restLinkCache.set(linkId, rest);
+    return rest;
+  }
+
   function evalLink(
     linkId: string,
     coords: ReadonlyMap<string, number>,
+    moved: ReadonlySet<string> | null,
     cache: Map<string, IAutoMovieTransform>,
   ): IAutoMovieTransform {
     const cached: IAutoMovieTransform | undefined = cache.get(linkId);
     if (cached !== undefined) return cached;
-    if (linkId === compiled.rootLink) {
-      const rootTransform: IAutoMovieTransform = identity();
-      cache.set(linkId, rootTransform);
-      return rootTransform;
-    }
-    const parentId: string | null = compiled.linkParents[linkId] ?? null;
-    const parentTransform: IAutoMovieTransform =
-      parentId === null ? identity() : evalLink(parentId, coords, cache);
+    if (linkId === compiled.rootLink) return restLinkFrameOf(linkId);
     const joint: IAutoMovieModelProducts.IJoint | undefined = jointById.get(linkId);
-    if (!joint) {
-      const rest: IAutoMovieTransform = compiled.linkFrames[linkId] ?? identity();
-      cache.set(linkId, rest);
-      return rest;
+    if (!joint) return restLinkFrameOf(linkId);
+    const ancestors: readonly string[] = linkAncestorsOf(linkId);
+    if (!anyMoved(ancestors, moved)) return restLinkFrameOf(linkId);
+    const parentId: string | null = Object.hasOwn(compiled.linkParents, linkId)
+      ? compiled.linkParents[linkId]!
+      : null;
+    let parentMoved: boolean = false;
+    if (moved !== null) {
+      for (let i: number = 1; i < ancestors.length; ++i) {
+        if (moved.has(ancestors[i]!)) {
+          parentMoved = true;
+          break;
+        }
+      }
     }
-    const baseFrame: IAutoMovieTransform = compose(parentTransform, joint.rest);
-    const home: number = compiled.jointHomes[linkId] ?? 0;
-    const current: number = readCoord(coords, linkId, home);
+    const parent = parentMoved && parentId !== null
+      ? evalLink(parentId, coords, moved, cache)
+      : undefined;
+    const home: number = Object.hasOwn(compiled.jointHomes, linkId)
+      ? compiled.jointHomes[linkId]!
+      : 0;
+    const current = readCoord(coords, linkId, home);
+    const retained = latestFrames.get(linkId);
+    if (retained && retained.parent === parent && Object.is(retained.coordinate, current)) {
+      cache.set(linkId, retained.frame);
+      return retained.frame;
+    }
+    const baseFrame = parentMoved ? compose(parent ?? identity(), joint.rest) : restLinkFrameOf(linkId);
     const delta: number = current - home;
     if (delta === 0) {
+      latestFrames.set(linkId, { parent, coordinate: current, frame: baseFrame });
       cache.set(linkId, baseFrame);
       return baseFrame;
     }
     const axis = joint.axes[0]!;
-    const motion: IAutoMovieTransform =
+    const result: IAutoMovieTransform =
       axis.unit === "deg"
-        ? { ...identity(), rotation: turnY(delta) }
-        : { ...identity(), translation: scale(axis.direction, delta) };
-    const result: IAutoMovieTransform = compose(baseFrame, motion);
+        ? {
+            translation: {
+              x: baseFrame.translation.x + 0,
+              y: baseFrame.translation.y + 0,
+              z: baseFrame.translation.z + 0,
+            },
+            rotation: normalize(multiply(baseFrame.rotation, turnY(delta))),
+            scale: { x: 1, y: 1, z: 1 },
+          }
+        : {
+            translation: add(
+              baseFrame.translation,
+              rotateVector(baseFrame.rotation, scale(axis.direction, delta)),
+            ),
+            rotation: normalize(baseFrame.rotation),
+            scale: { x: 1, y: 1, z: 1 },
+          };
+    latestFrames.set(linkId, { parent, coordinate: current, frame: result });
     cache.set(linkId, result);
     return result;
   }
+}
+
+const EMPTY_LAWS: readonly number[] = [];
+const LAW_PLAN_CACHE_LIMIT: number = 64;
+
+function anyMoved(
+  ancestors: readonly string[],
+  moved: ReadonlySet<string> | null,
+): boolean {
+  if (moved === null) return false;
+  for (let i: number = 0; i < ancestors.length; ++i) {
+    if (moved.has(ancestors[i]!)) return true;
+  }
+  return false;
 }
 
 interface IPreparedLaw {
@@ -977,6 +1291,12 @@ interface IPreparedLaw {
     read: (id: string) => number,
     readBefore?: (id: string) => number,
   ) => readonly [least: number, most: number];
+}
+
+/** Both endpoints belong to the declared interval, even for a single-value gate. */
+function isLocked(latch: IAutoMovieGeometryPartCompiled.ILatch, gate: number): boolean {
+  if ("free" in latch) return !(gate >= latch.free[0] && gate <= latch.free[1]);
+  return gate >= latch.engaged[0] && gate <= latch.engaged[1];
 }
 
 /** A latch that is shut, and the value that it keeps. */

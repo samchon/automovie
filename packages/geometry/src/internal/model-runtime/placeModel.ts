@@ -26,6 +26,7 @@ import { mountClearance } from "../model-clearance/mountClearance";
 import type { IModelForm } from "../model-form/IModelForm";
 import { extrusionRings } from "../model-form/extrusionRings";
 import { mirrorOutline } from "../model-form/mirrorOutline";
+import { orderLoft } from "../model-form/orderLoft";
 import { sizingWeight } from "../model-form/sizingWeight";
 import { torusPlan } from "../model-form/torusPlan";
 import { weighedExtrusion } from "../model-form/weighedExtrusion";
@@ -1102,11 +1103,12 @@ export function placeModel(
           : laid({ ...shape, outer: ring(shape.outer), ...holes });
       }
       case "loft": {
+        const ordered = orderLoft(shape);
         return {
-          ...shape,
-          outer: shape.outer.map(section),
-          ...(shape.inner ? { inner: shape.inner.map(section) } : {}),
-          ...(shape.holes ? { holes: shape.holes.map((hole) => hole.map(section)) } : {}),
+          ...ordered,
+          outer: ordered.outer.map(section),
+          ...(ordered.inner ? { inner: ordered.inner.map(section) } : {}),
+          ...(ordered.holes ? { holes: ordered.holes.map((hole) => hole.map(section)) } : {}),
         };
       }
       case "assembly":

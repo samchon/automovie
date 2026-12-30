@@ -7,6 +7,7 @@ import { CRANK_OFFSETS } from "../part-templates/CRANK_OFFSETS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { roundRod } from "../part-templates/roundRod";
 import { followingJoint } from "../part-templates/followingJoint";
 import { strutBetween } from "../part-templates/strutBetween";
 import { dressOf } from "../sport-parts/dressOf";
@@ -79,7 +80,8 @@ export function declareExerciseBikePart(
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([0, baseHeight, aft], [0, saddleBottomY, aft], tube),
+      shape: roundRod(M.less(saddleBottomY, baseHeight), tube),
+      at: [0, baseHeight, aft],
       drawing: dress("seatPost"),
     };
   } else {
@@ -104,7 +106,8 @@ export function declareExerciseBikePart(
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([0, baseHeight, reach], [0, handlebarHeight, reach], tube),
+      shape: roundRod(M.less(handlebarHeight, baseHeight), tube),
+      at: [0, baseHeight, reach],
       drawing: dress("stem"),
     };
   } else {
@@ -133,7 +136,9 @@ export function declareExerciseBikePart(
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([0, bracket, 0], [0, bracket, reach], tube),
+      shape: roundRod(reach, tube),
+      at: [0, bracket, 0],
+      turn: PART_FRAMES.Y_TO_POS_Z,
       drawing: dress("downTube"),
     };
   } else {
@@ -147,14 +152,18 @@ export function declareExerciseBikePart(
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([apart, bracket, 0], [apart, bracket, front], flywheel.stay),
+      shape: roundRod(front, flywheel.stay),
+      at: [apart, bracket, 0],
+      turn: PART_FRAMES.Y_TO_POS_Z,
       drawing: dress("stay-left"),
     };
     frameSolids["stayRight"] = {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
-      ...strutBetween([negApart, bracket, 0], [negApart, bracket, front], flywheel.stay),
+      shape: roundRod(front, flywheel.stay),
+      at: [negApart, bracket, 0],
+      turn: PART_FRAMES.Y_TO_POS_Z,
       drawing: dress("stay-right"),
     };
     for (const [name, z] of [
@@ -175,11 +184,9 @@ export function declareExerciseBikePart(
           material: "steel",
           color: colors.flywheel,
           weight: { type: "measured", kg: flywheel.mass },
-          ...strutBetween(
-            [M.times(-0.5, flywheel.thickness), bracket, flywheel.ahead],
-            [M.times(0.5, flywheel.thickness), bracket, flywheel.ahead],
-            M.times(0.5, flywheel.diameter),
-          ),
+          shape: roundRod(flywheel.thickness, M.times(0.5, flywheel.diameter)),
+          at: [M.times(-0.5, flywheel.thickness), bracket, flywheel.ahead],
+          turn: PART_FRAMES.Y_TO_POS_X,
           drawing: dress("flywheel"),
         },
       },
@@ -213,7 +220,8 @@ export function declareExerciseBikePart(
     material: "steel",
     color: colors.alloy,
     weight: { type: "allocated" },
-    ...strutBetween([0, baseHeight, aft], [0, saddleBottomY, aft], pin),
+    shape: roundRod(M.less(saddleBottomY, baseHeight), pin),
+    at: [0, baseHeight, aft],
     drawing: dress("saddlePin"),
   };
 
@@ -268,11 +276,9 @@ export function declareExerciseBikePart(
     material: "composite",
     color: colors.handlebar,
     weight: { type: "allocated" },
-    ...strutBetween(
-      [M.times(-1, halfBarW), handlebarHeight, reach],
-      [halfBarW, handlebarHeight, reach],
-      gripRadius,
-    ),
+    shape: roundRod(handlebarWidth, gripRadius),
+    at: [M.times(-1, halfBarW), handlebarHeight, reach],
+    turn: PART_FRAMES.Y_TO_POS_X,
     drawing: dress("handlebar"),
   };
   const barSites: Record<string, IStandingBodies.ISite> = {
@@ -291,7 +297,8 @@ export function declareExerciseBikePart(
     material: "steel",
     color: colors.alloy,
     weight: { type: "allocated" },
-    ...strutBetween([0, baseHeight, reach], [0, handlebarHeight, reach], pin),
+    shape: roundRod(M.less(handlebarHeight, baseHeight), pin),
+    at: [0, baseHeight, reach],
     drawing: dress("barPin"),
   };
   const barSlideSolid: IStandingBodies.Solid | undefined =
@@ -301,11 +308,9 @@ export function declareExerciseBikePart(
           material: "steel",
           color: colors.alloy,
           weight: { type: "allocated" },
-          ...strutBetween(
-            [0, handlebarHeight, M.less(reach, barSlide.shift)],
-            [0, handlebarHeight, M.plus(reach, barSlide.shift)],
-            pin,
-          ),
+          shape: roundRod(M.times(2, barSlide.shift), pin),
+          at: [0, handlebarHeight, M.less(reach, barSlide.shift)],
+          turn: PART_FRAMES.Y_TO_POS_Z,
           drawing: dress("barSlide"),
         };
 
@@ -368,25 +373,26 @@ export function declareExerciseBikePart(
         material: "steel",
         color: colors.frame,
         weight: { type: "allocated" },
-        ...strutBetween([M.times(-1, halfStance), bracket, 0], [halfStance, bracket, 0], crankRadius),
+        shape: roundRod(stance, crankRadius),
+        at: [M.times(-1, halfStance), bracket, 0],
+        turn: PART_FRAMES.Y_TO_POS_X,
         drawing: dress("axle"),
       },
       crankLeft: {
         material: "steel",
         color: colors.alloy,
         weight: { type: "allocated" },
-        ...strutBetween([halfStance, bracket, 0], [halfStance, M.plus(bracket, crank), 0], crankRadius),
+        shape: roundRod(crank, crankRadius),
+        at: [halfStance, bracket, 0],
         drawing: dress("crank-left"),
       },
       crankRight: {
         material: "steel",
         color: colors.alloy,
         weight: { type: "allocated" },
-        ...strutBetween(
-          [M.times(-1, halfStance), bracket, 0],
-          [M.times(-1, halfStance), M.less(bracket, crank), 0],
-          crankRadius,
-        ),
+        shape: roundRod(crank, crankRadius),
+        at: [M.times(-1, halfStance), bracket, 0],
+        turn: PART_FRAMES.Y_TO_NEG_Y,
         drawing: dress("crank-right"),
       },
     },

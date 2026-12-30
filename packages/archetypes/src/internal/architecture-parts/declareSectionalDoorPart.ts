@@ -1,15 +1,15 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSectionalDoor } from "../../models/architecture/building/AutoMovieArchetypeSectionalDoor";
+import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import { MEASURE as M } from "../authored-measures/MEASURE";
-import { authoredLimits } from "../authored-measures/authoredLimits";
-import { builtCount } from "../authored-measures/builtCount";
 import { SECTIONAL_DOOR_BUILD } from "../building-openings/SECTIONAL_DOOR_BUILD";
 import { SECTIONAL_DOOR_COLORS } from "../building-openings/SECTIONAL_DOOR_COLORS";
 import { SECTIONAL_DOOR_REFERENCE } from "../building-openings/SECTIONAL_DOOR_REFERENCE";
-import { SECTIONAL_DOOR_UNITS } from "../building-openings/SECTIONAL_DOOR_UNITS";
+import { sectionalDoorDraw } from "../building-openings/sectionalDoorDraw";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { partPort } from "../part-templates/partPort";
 import { facing } from "../part-templates/mechanism/facing";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
@@ -19,7 +19,7 @@ import { apertureSite } from "./apertureSite";
 import { gripSite } from "./gripSite";
 import { padSite } from "./padSite";
 
-type Dimension = AutoMovieArchetypeSectionalDoor.Dimension;
+type Dimension = AutoMovieArchetypeSectionalDoor.DrawDimension;
 
 /**
  * Declare a sectional door with stacked ribbed panels, low exterior handle,
@@ -35,42 +35,29 @@ export function declareSectionalDoorPart(
   };
   const colors = { ...SECTIONAL_DOOR_COLORS, ...params.colors };
   const { radius, track, side, handle } = build;
-  const panels: number = builtCount(build.panels, 1);
-  const lowest: number = handle.above + handle.height / 2;
 
+  const { draw, handleTop } = sectionalDoorDraw(handle);
   return declareDrawnPart<Dimension>(
+    draw,
     {
-      family: "sectionalDoor",
-      units: SECTIONAL_DOOR_UNITS,
-      limits: authoredLimits(SECTIONAL_DOOR_UNITS, {
-        width: "The sectional door closes an opening.",
-        height: "The sectional door closes an opening.",
-        thickness: "A sectional door panel is solid.",
-        mass: "Weigh the panels and their tracks.",
-      }),
-      constraints: panels === 0 ? [] : [
-        {
-          terms: { height: 1 / panels },
-          minimum: lowest,
-          reason: "The handle stands on the lowest panel.",
-        },
-      ],
-    },
-    {
+      panels: build.panels,
       width: params.width ?? SECTIONAL_DOOR_REFERENCE.width,
       height: params.height ?? SECTIONAL_DOOR_REFERENCE.height,
       thickness: params.thickness ?? SECTIONAL_DOOR_REFERENCE.thickness,
       mass: params.mass ?? SECTIONAL_DOOR_REFERENCE.mass,
     },
-    ({ width, height, thickness, mass }) => {
-      const panelH = M.times(1 / panels, height);
+    ({ width, height, thickness, mass, panels }) => {
+      const panelH = { operator: "/", left: height, right: panels } as const;
       const halfW = M.times(0.5, width);
       const halfT = M.times(0.5, thickness);
-      const near = M.less(thickness, track / 2);
-      const far = M.plus(thickness, track / 2);
+      const halfTrack = M.times(0.5, track);
+      const inner = M.less(radius, halfTrack);
+      const outerRadius = M.plus(radius, halfTrack);
+      const near = M.less(thickness, halfTrack);
+      const far = M.plus(thickness, halfTrack);
       const middle = M.plus(thickness, radius);
       const end = M.plus(middle, height);
-      const bend = (size: number, from: number, to: number) => ({
+      const bend = (size: IStandingBodies.Measure, from: number, to: number) => ({
         center: { x: middle, y: height },
         radii: { x: size, y: size },
         from,
@@ -81,68 +68,101 @@ export function declareSectionalDoorPart(
         outer: [
           { x: near, y: 0 },
           { x: far, y: 0 },
-          bend(radius - track / 2, 180, 90),
-          { x: end, y: M.plus(height, radius - track / 2) },
-          { x: end, y: M.plus(height, radius + track / 2) },
-          bend(radius + track / 2, 90, 180),
+          bend(inner, 180, 90),
+          { x: end, y: M.plus(height, inner) },
+          { x: end, y: M.plus(height, outerRadius) },
+          bend(outerRadius, 90, 180),
         ],
         depth: track,
       };
-      const trackX = M.plus(halfW, side + track / 2);
+      const trackX = M.plus(halfW, M.plus(side, halfTrack));
       const panelDrawing = dressOf(FITTING_DETAILS.sectionalDoor, "panel");
       const handleDrawing = dressOf(FITTING_DETAILS.sectionalDoor, "handle");
 
-      const doorSolids: Record<string, IStandingBodies.Solid> = {
-        handle: {
-          shape: {
-            type: "box",
-            width: handle.width,
-            height: handle.height,
-            depth: handle.depth,
-          },
-          at: [0, handle.above, handle.depth / 2],
-          material: "steel",
-          color: colors.handle,
-          share: 0.1,
-          drawing: handleDrawing,
+      // In the course frame +Z climbs the track, +X points inwards and +Y points right.
+      const halfPanel = M.times(0.5, panelH);
+      const outer = M.times(-1, thickness);
+      const course = {
+        shape: {
+          type: "path",
+          link: panelH,
+          sharedEnds: true,
+          pieces: [
+            { length: M.less(height, halfPanel) },
+            { radius, turn: 90 },
+            { length: height },
+          ],
         },
-      };
-      const doorSites: Record<string, IStandingBodies.ISite> = {
-        grip0: gripSite(
-          handle.width,
-          handle.height / 2,
-          [0, handle.above, handle.depth / 2],
-          facing("+z", "+x"),
-        ),
-      };
-
-      for (let i = 0; i < panels; i += 1) {
-        const cy = M.times(i + 0.5, panelH);
-        doorSolids[`panel${i}`] = {
-          shape: {
-            type: "box",
-            width: thickness,
-            height: width,
-            depth: M.less(panelH, build.joint),
+        travels: { by: "lift", step: "distance" },
+      } as const;
+      const panel = declareStandingBodies({
+        base: "sheet",
+        bodies: {
+          sheet: {
+            solids: {
+              face: {
+                shape: {
+                  type: "box", width: thickness, height: width,
+                  depth: M.less(panelH, build.joint),
+                },
+                at: [M.times(-1, halfT), 0, 0],
+                material: "steel", color: colors.panel, share: 1, drawing: panelDrawing,
+              },
+            },
+            sites: {
+              panel: padSite([width, panelH], [outer, 0, 0], facing("-x", "-y")),
+            },
           },
-          at: [0, cy, M.times(-1, halfT)],
-          turn: facing("-x", "-z"),
-          material: "steel",
-          color: colors.panel,
-          share: 1,
-          drawing: panelDrawing,
-        };
-        doorSites[`panel${i}`] = padSite(
-          [width, panelH],
-          [0, cy, 0],
-          facing("+z", "+x"),
-        );
-      }
+        },
+      });
+      const gripAt = [M.less(outer, M.times(0.5, handle.depth)), 0, M.less(handle.above, halfPanel)] as const;
+      const pull = declareStandingBodies({
+        base: "pull",
+        bodies: {
+          pull: {
+            solids: {
+              handle: {
+                shape: { type: "box", width: handle.width, height: handle.height, depth: handle.depth },
+                at: gripAt, turn: facing("+z", "-y"),
+                material: "steel", color: colors.handle, share: 0.1, drawing: handleDrawing,
+              },
+            },
+            sites: {
+              grip: gripSite(handle.width, M.times(0.5, handle.height), gripAt, facing("-x", "-y")),
+            },
+          },
+        },
+      });
+      const copies = {
+        panel: { use: "panels", name: "panel", each: "copy" },
+        grip: { use: "handle", name: "grip", each: "copy" },
+      } as const;
+      const door = A.assemble({
+        base: "origin",
+        uses: {
+          origin: A.use(A.frame({ base: partPort([0, 0, M.times(-1, halfPanel)], "base") })),
+          panels: A.use(panel, { course: { ...course, count: panels, least: 0 } }),
+          handle: A.use(pull, { course: { ...course, count: 1 } }),
+        },
+        joins: {},
+        ports: { base: A.ref("origin", "base"), ...copies },
+        sites: copies,
+        controls: { lift: { channel: "lift" } },
+        rig: {
+          channels: [{
+            id: "lift", unit: "m", range: { least: 0, most: M.less(height, handleTop) }, rest: 0,
+          }],
+        },
+      });
+      const enabled = { operator: ">", left: panels, right: 0 } as const;
+      const contacts = {
+        panel: { use: "door", name: "panel", each: "copy", enabled },
+        grip: { use: "door", name: "grip", each: "copy", enabled },
+      } as const;
 
       return declareStandingBodies({
         base: "tracks",
         totalKg: mass,
-        counts: { panels: { count: build.panels, least: 1, reason: "Panels close the opening." } },
         bodies: {
           tracks: {
             solids: {
@@ -170,17 +190,19 @@ export function declareSectionalDoorPart(
               passage: apertureSite([width, height, thickness], [0, 0, 0]),
             },
           },
-          // The handle stands on the lowest panel, so without panels nothing moves.
-          ...(panels === 0 ? {} : { door: { solids: doorSolids, sites: doorSites } }),
         },
-        joints: panels === 0 ? {} : {
-          lift: {
-            type: "slide",
-            parent: "tracks",
-            child: "door",
-            at: [0, 0, 0],
-            range: [0, M.less(height, lowest)],
+        mounts: {
+          door: {
+            body: "tracks",
+            part: A.use(door, { enabled }),
+            at: [0, 0, outer],
+            turn: facing("-x", "-z"),
           },
+        },
+        exports: {
+          ports: contacts,
+          sites: contacts,
+          controls: { lift: { ...A.ref("door", "lift"), enabled } },
         },
       });
     },

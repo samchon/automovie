@@ -16,6 +16,7 @@ import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { scaleEnvironmentLight } from "./scaleEnvironmentLight";
+import { selectLightSets } from "./selectLightSets";
 
 /** Collect the lights that stand, and the sets of them. */
 export function environmentLights(
@@ -83,22 +84,5 @@ export function environmentLights(
     entries.set(entry.id, emitter);
     state.lights.push(emitter);
   }
-  for (const [index, set] of (source.lightSets ?? []).entries()) {
-    const at = ["lightSets", index];
-    const members = new Set(set.entries);
-    const repeated: boolean = state.sets.some((s) => s.id === name(set.id));
-    if (repeated || members.size !== set.entries.length)
-      report(new EnvironmentFault(at, `Repeated light selection ${set.id}`));
-    if (repeated) continue;
-    state.sets.push({
-      id: name(set.id),
-      image: set.image,
-      lights: [...members].flatMap((id: string) => {
-        const light = entries.get(id);
-        if (!light)
-          report(new EnvironmentFault([...at, "entries"], `Missing emitter ${id}`));
-        return light ? [light] : [];
-      }),
-    });
-  }
+  if (source.lightSets?.length) selectLightSets(source, state.sets, entries, report, name);
 }

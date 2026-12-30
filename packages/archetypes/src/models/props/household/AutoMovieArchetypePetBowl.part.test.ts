@@ -5,6 +5,7 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { assertMatterMass } from "../../../internal/test/parts/assertMatterMass";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
+import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypePetBowl as PetBowl } from "./AutoMovieArchetypePetBowl";
 
@@ -46,5 +47,45 @@ test("weighs a bag alone and lets its food fall over the front", () => {
     assert.ok(room.type === "primitive" && room.shape.type === "box");
     const { width, height, depth } = room.shape;
     assertTriple([width, height, depth], [0.168, 0.279, 0.073], "room between the films");
+  });
+});
+
+test("binds measured sheet to bag in PetBowl", () => {
+  const sheet = { fabric: { bending: 0.00003, shear: 36 }, source: "sheet test" };
+  const part = PetBowl.part({ kind: "foodBag", sheet });
+  const measured = Object.entries(partYields(part));
+  assert.equal(measured.length, 4);
+  for (const [name, value] of measured) {
+    assert.match(name, /front|back|left|right/);
+    assert.equal(value.type, "sheet");
+    assert.equal(value.along, "y");
+    assert.deepEqual(value.fabric, sheet.fabric);
+    assert.equal(value.source, sheet.source);
+    assert.equal(new Set(value.held).size, 4);
+  }
+  assert.deepEqual(Object.keys(partYields(PetBowl.part({ kind: "foodBag" }))), []);
+  const squeeze = {
+    type: "squeeze", area: 0.0002, greatest: 0.002, source: "indentation test",
+    readings: [{ load: 2, depth: 0.0005 }, { load: 5, depth: 0.001 }],
+  } as const;
+  const packed = PetBowl.part({ kind: "foodBag", filled: 0.4, squeeze });
+  const combined = PetBowl.part({ kind: "foodBag", filled: 0.4, sheet, squeeze });
+  const laws = Object.values(partYields(combined));
+  assert.equal(laws.filter(({ type }) => type === "sheet").length, 4);
+  assert.deepEqual(laws.filter(({ type }) => type === "squeeze"), [squeeze]);
+  readObjects({ combined, packed }, ({ weigh, site }) => {
+    assertTriple(site("combined", "foodTop").at, [0, 0.1126, 0], "food inside the sewn bag");
+    assertTriple(site("combined", "mouth").at, [0, 0.28, 0.037], "open edge");
+    assert.ok(Math.abs(weigh("combined").mass - weigh("packed").mass) < 1e-9);
+  });
+  assert.deepEqual(Object.values(partYields(packed)), [squeeze]);
+  assert.equal("filling" in (packed.controls ?? {}), false);
+  const empty = PetBowl.part({ kind: "foodBag", filled: 0, squeeze });
+  readObjects({ packed, empty }, ({ site, weigh }) => {
+    const fill = 0.4 * 0.279;
+    assertTriple(site("packed", "foodTop").at, [0, 0.001 + fill, 0], "packed level");
+    assert.ok(Math.abs(weigh("empty").mass - 0.05) < 1e-9);
+    const foodKg = 0.168 * 0.073 * fill * 400;
+    assert.ok(Math.abs(weigh("packed").mass - 0.05 - foodKg) < 1e-9);
   });
 });

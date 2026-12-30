@@ -3,12 +3,9 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { declareCartPart } from "../../../internal/part-templates/land/declareCartPart";
-
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
-import { createChariotArchetype } from "../../../internal/wheeled-carriages/createChariotArchetype";
-import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
 /** A pair's chariot, after the six from the tomb of Tutankhamun. */
 export namespace AutoMovieArchetypeChariot {
@@ -30,7 +27,7 @@ export namespace AutoMovieArchetypeChariot {
     AutoMovieArchetypeChariot.Affordance,
     AutoMovieArchetypeCart.Dimension
   > {
-    return createChariotArchetype(params, seed);
+    return AutoMovieArchetypeCart.create({ ...params, kind: "chariot" }, seed);
   }
 
   /**
@@ -118,6 +115,6 @@ export namespace AutoMovieArchetypeChariot {
 
   /** Declare a two-wheeled chariot as a part with spoked rolling wheels and rising pole. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCartPart({ ...params, kind: "chariot" });
+    return AutoMovieArchetypeCart.part({ ...params, kind: "chariot" });
   }
 }

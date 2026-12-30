@@ -95,7 +95,7 @@ export function declareSquashCourt(
         ({ name, side }): Node<IAutoMovieModelConnection> => ({
           parent: {
             part: null,
-            offset: { x: scaled(0.5 * side, sum(width, thickness)) },
+            offset: { x: scaled(scaled<Dimension>(0.5, side), sum(width, thickness)) },
             turn: { y: -90 },
           },
           child: { part: name },

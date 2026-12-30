@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
@@ -42,3 +44,29 @@ test("gives a heavy skillet a loop opposite its long handle", () =>
       assert.ok(Math.abs(more - steel) <= 1e-9, `${more} kg of loop`);
     },
   ));
+
+test.each([0.02, 0.05])("the wood follows a %d m handle rise", (handleRise) =>
+  readObjects({ pan: FryingPan.part({ handleRise }) }, ({ site }) => {
+    const reach = 0.1993;
+    const length = Math.hypot(reach, handleRise);
+    const grip = site("pan", "grip");
+    assertTriple(grip.at, [0, 0.03 + 0.59 * handleRise, 0.1277 + 0.59 * reach], "wood centre");
+    assertTriple(grip.along, [0, handleRise / length, reach / length], "handle axis");
+    assertTriple(grip.out, [0, reach / length, -handleRise / length], "upper surface");
+  }));
+
+test.each([[0.3, 0.2, 0.03], [0.32, 0.2, 0.03], [0.32, 0.22, 0.03], [0.32, 0.22, 0.04]] as const)(
+  "a %d m pan carries a level handle %d m long and %d m wide",
+  (diameter, handleLength, handleWidth) => {
+    const pan = FryingPan.part({ diameter, handleLength, handleWidth, handleRise: 0, wallThickness: 0.004 });
+    readPartPieces(pan, (extent) => {
+      const handle = extent("handle");
+      assertNear(handle.x.size, handleWidth, "wood across");
+      assertNear(handle.z.high, diameter / 2 - 0.004 + handleLength, "end from the inner wall");
+    });
+    readObjects({ pan }, ({ site }) => {
+      assertTriple(site("pan", "grip").along, [0, 0, 1], "level handle");
+      assertTriple(site("pan", "edge").at, [0, 0.05, 0], "rim");
+    });
+  },
+);

@@ -32,6 +32,7 @@ import { takeHumanProduct } from "./takeHumanProduct";
 export function prepareArchive(
   input: unknown,
   host?: {
+    readonly digest?: (payload: Uint8Array) => Uint8Array;
     readonly divide?: IHumanWorkDivision;
     readonly keep?: IHumanStageKeeper;
     readonly onStage?: (stage: string) => void;
@@ -88,7 +89,11 @@ export function prepareArchive(
     const bound: number = construction ? performance.now() : 0;
     const archive: Uint8Array = encodeHumanSkin(
       prepared, identity, HUMAN_SKIN_ARCHIVE_LIMIT,
-      { includeCoordinates, ...(observer.onSubStage && { onSubStage: observer.onSubStage }) },
+      {
+        includeCoordinates,
+        ...(host?.digest && { digest: host.digest }),
+        ...(observer.onSubStage && { onSubStage: observer.onSubStage }),
+      },
     );
     host?.onStage?.("encode");
     if (construction)

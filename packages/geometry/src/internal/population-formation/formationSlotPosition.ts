@@ -5,7 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { assertFormationSlot } from "./assertFormationSlot";
-import { prepareFormationSlotPosition } from "./prepareFormationSlotPosition";
+import { createPreparedLayouts } from "./createPreparedLayouts";
+import { prepareFormationPositions } from "./prepareFormationPositions";
+import { prepareGroundedFormationPoint } from "./prepareGroundedFormationPoint";
 
 /**
  * One slot's world position, the ground under the member lifting it by its
@@ -20,5 +22,10 @@ export function formationSlotPosition(
   reform: IAutoMovieFormationReform | null = null,
 ): IAutoMovieVector3 {
   assertFormationSlot(formation, slot);
-  return prepareFormationSlotPosition(formation)(slot, reform);
+  const prepared = createPreparedLayouts(formation);
+  return prepareFormationPositions(
+    formation,
+    (point) => prepareGroundedFormationPoint(formation, prepared.frame)(point),
+    prepared,
+  ).place(slot, reform);
 }

@@ -10,10 +10,10 @@ export function valuesOf(
 ): readonly [IAutoMovieStagingValue, ...IAutoMovieStagingValue[]] {
   const [first, ...others] = Object.entries(shown).map(
     ([key, value]): IAutoMovieStagingValue => {
-      const [of, axis] = key.split(".") as [string, string?];
+      const [of, ...axis] = key.split(".");
       return {
-        of: bodyOf.part(body, of),
-        ...(axis === undefined ? {} : { axis }),
+        of: bodyOf.part(body, of!),
+        ...(axis.length === 0 ? {} : { axis: axis.join(".") }),
         value,
       };
     },

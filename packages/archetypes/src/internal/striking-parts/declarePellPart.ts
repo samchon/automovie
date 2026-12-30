@@ -8,13 +8,13 @@ import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
-import { tilted } from "../object-parts/tilted";
+import { spanning } from "../part-templates/mechanism/spanning";
 import { PELL_DRESS } from "../stage-prop-geometry/PELL_DRESS";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, over, root, arctangent } = MEASURE;
+const { plus, less, times } = MEASURE;
 
 const WOOD = { matter: "wood" } as const;
 
@@ -91,10 +91,6 @@ function standPieces(
   const run: Measure = less(end, radius);
   /** A brace starts its own width in from the end of its foot. */
   const start: Measure = less(end, braceWidth);
-  const across: Measure = less(start, radius);
-  const rise: Measure = less(size.braceHeight, footHeight);
-  const length: Measure = root(plus(times(across, across), times(rise, rise)));
-  const lean: Measure = arctangent(over(across, rise));
   const out = (x: number, z: number, way: Measure, y: Measure): IObjectPart.Point => [
     times(x, way),
     y,
@@ -111,16 +107,13 @@ function standPieces(
       ],
       [
         `brace${name}`,
-        boxPiece([braceWidth, length, braceWidth], {
+        {
           ...WOOD,
-          at: out(
-            x,
-            z,
-            times(0.5, plus(start, radius)),
-            times(0.5, plus(footHeight, size.braceHeight)),
-          ),
-          turn: x === 0 ? tilted("x", times(-z, lean)) : tilted("z", times(x, lean)),
-        }),
+          shape: {
+            ...spanning(out(x, z, start, footHeight), out(x, z, radius, size.braceHeight)),
+            section: { width: braceWidth, depth: braceWidth },
+          },
+        },
       ],
     ]),
   );

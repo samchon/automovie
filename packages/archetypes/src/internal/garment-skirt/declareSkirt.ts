@@ -1,22 +1,24 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentLimit,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeGarmentClosure as Closure } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
+import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
 import type { AutoMovieArchetypeSkirt as Skirt } from "../../models/garment/AutoMovieArchetypeSkirt";
 import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
+import { garmentDifference } from "../garment-pattern/garmentDifference";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { pocketMouth } from "../garment-pattern/pocketMouth";
 import { pocketMouths } from "../garment-pattern/pocketMouths";
 import { pocketPart } from "../garment-pattern/pocketPart";
 import { segmentsLimit } from "../garment-pattern/segmentsLimit";
 import { sewRuns } from "../garment-pattern/sewRuns";
-import { solidAt } from "../garment-pattern/solidAt";
 import { teethLimits } from "../garment-pattern/teethLimits";
 import { skirtBlock } from "./skirtBlock";
+import { skirtPanels } from "./skirtPanels";
 import { skirtPocket } from "./skirtPocket";
 import { skirtPockets } from "./skirtPockets";
 import { skirtPoints } from "./skirtPoints";
@@ -48,18 +50,13 @@ const QUARTER: Readonly<Record<(typeof GARMENT_QUARTERS)[number], string>> = {
  * runs out to it and no dart is left. The back is longer over the hip, and
  * its side seams are eased into the front's there.
  *
- * @param limits What the measures behind the draft must keep besides.
- * @param figures What those limits read, stated after the hip's drop.
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): waist corner raise,
  *   waist curve iteration and chino pocket layout
  */
 export function declareSkirt(
-  location: IAutoMovieCompilerLocation | undefined,
   draft: Skirt.IBlockDraft,
-  limits: readonly IAutoMovieGarmentLimit[] = [],
-  figures: readonly IAutoMovieGarmentDeclaration.IFigure[] = [],
   options?: Skirt.IBlockOptions,
-): IAutoMovieGarmentDeclaration {
+): G.IBlock {
   const attached: boolean = options?.attachedWaist ?? false;
   // A stated number is checked before the figures are read, a formula after.
   const stated = (
@@ -67,10 +64,13 @@ export function declareSkirt(
     figure: string,
   ): IAutoMovieGarmentDeclaration.Coordinate =>
     typeof value === "number" ? value : { at: 0, plus: { [figure]: 1 } };
-  const { length, hipDrop, density, fabric, segments = 8, spacing } = draft;
+  const { length, hipDrop, segments = 8, spacing } = draft;
   const { seam, hem, waist } = draft.allowances;
   const block = skirtBlock(draft);
-  const mouths = pocketMouths(draft.mouths);
+  const mouths = pocketMouths(draft.mouths, {
+    front: draft.pockets?.front !== undefined,
+    back: draft.pockets?.back !== undefined,
+  });
   const quarters = {
     front: { left: draft.frontLeft, right: draft.frontRight },
     back: { left: draft.backLeft, right: draft.backRight },
@@ -138,10 +138,10 @@ export function declareSkirt(
           x: 0,
           y: { at: 0, plus: { [`${face}.rise`]: 1 } },
         },
-        ...skirtPoints(block.side, length, face, plus, 1),
-        ...skirtPoints(block.side, length, face, minus, -1),
+        ...skirtPoints(block.side, "hemDrop", face, plus, 1),
+        ...skirtPoints(block.side, "hemDrop", face, minus, -1),
         ...pockets(face).flatMap(({ depth }, i) =>
-          skirtPockets(draft, mouths, depth, face, SIDES[i]!),
+          skirtPockets(depth, face, SIDES[i]!),
         ),
         ...zip("left").points,
       ],
@@ -259,17 +259,68 @@ export function declareSkirt(
   const bags = FACES.flatMap((face, i) =>
     pockets(face).map((pocket) => pocketPart(panels[i]!, pocket)),
   );
-  return {
-    type: "garment",
-    location,
-    id: "skirt",
-    name: "skirt",
-    density,
-    fabric,
-    spacing,
+  const slider = draft.zip?.length
+    ? Closure.hardware({
+        site: {
+          type: "ledge" as const,
+          id: "zipPull",
+          at: { type: "run" as const, piece: "front", run: "left.hip" },
+          stops: [
+            ...draft.zip.map((_, i) => ({
+              closure: `zip.${i}`,
+              at: {
+                type: "mark" as const,
+                piece: "front",
+                point: `zip.${i}`,
+                toward: "left.waist",
+              },
+            })),
+            ...(attached
+              ? []
+              : [
+                  {
+                    closure: "zip.waist",
+                    at: {
+                      type: "mark" as const,
+                      piece: "front",
+                      point: "left.waist",
+                      // At the last corner the next edge runs along the waist.
+                      toward: "centre",
+                    },
+                  },
+                ]),
+          ],
+        },
+        body: draft.slider ?? GARMENT_FASTENERS.slider,
+      })
+    : undefined;
+  const cut: G.IBlock = {
+    ports: skirtPanels(panels),
     figures: [
       { id: "hipDrop", value: hipDrop },
-      ...figures,
+      { id: "hemDrop", value: length },
+      ...(draft.zip ?? []).map((value, i) => ({ id: `zip.${i}.share`, value })),
+      ...(draft.pockets?.front === undefined ? [] : [
+        { id: "pocket.start", value: garmentDifference(1, mouths.front.side) },
+        { id: "pocket.bag", value: {
+          type: "product" as const, values: ["pocket.start", garmentDifference(1, mouths.front.bag)],
+        } },
+      ]),
+      ...(draft.pockets?.back === undefined ? [] : [
+        { id: "pocket.drop", value: { type: "product" as const, values: [-1, mouths.back.below] } },
+        { id: "pocket.outer", value: {
+          type: "sum" as const, values: [mouths.back.centre, { type: "product" as const, values: [mouths.back.width, 0.5] }],
+        } },
+        { id: "pocket.inner", value: {
+          type: "sum" as const, values: [mouths.back.centre, { type: "product" as const, values: [mouths.back.width, -0.5] }],
+        } },
+      ]),
+      ...(FACES.some((face) => draft.pockets?.[face] !== undefined) ? [{
+        id: "pocket.clear", value: { type: "most" as const, values: [seam, mouths.clear] },
+      }] : []),
+      ...(draft.pockets?.front === undefined ? [] : [{
+        id: "pocket.top", value: { type: "most" as const, values: [waist, mouths.clear] },
+      }]),
       ...FACES.flatMap((face) =>
         SIDES.flatMap((side): IAutoMovieGarmentDeclaration.IFigure[] => {
           const id: string = `${face}.${side}`;
@@ -367,46 +418,11 @@ export function declareSkirt(
     sites: [
       ...skirtSites(attached),
       ...bags.flatMap(({ sites }) => sites),
-      ...(draft.zip
-        ? [
-            {
-              type: "ledge" as const,
-              id: "zipPull",
-              at: { type: "run" as const, piece: "front", run: "left.hip" },
-              stops: [
-                ...draft.zip.map((_, i) => ({
-                  closure: `zip.${i}`,
-                  at: {
-                    type: "run" as const,
-                    piece: "front",
-                    run: i === 0 ? "left.hip" : `left.hip.${i}`,
-                    from: 0.99,
-                    to: 1,
-                  },
-                })),
-                ...(attached
-                  ? []
-                  : [
-                      {
-                        closure: "zip.waist",
-                        at: {
-                          type: "run" as const,
-                          piece: "front",
-                          run: `left.hip.${draft.zip.length}`,
-                          from: 0.99,
-                          to: 1,
-                        },
-                      },
-                    ]),
-              ],
-            },
-          ]
-        : []),
+      ...(slider?.sites ?? []),
     ],
-    ...(draft.zip && { solids: [solidAt("zipPull", draft.slider ?? GARMENT_FASTENERS.slider)] }),
+    solids: slider?.solids,
     limits: [
-      ...limits,
-      ...(draft.pockets === undefined ? [] : mouths.limits),
+      ...mouths.limits,
       ...garmentLimits("block", block, ["back"], { above: 0, reason: "the back has a length over the hip" }),
       ...garmentLimits("block.side", block.side, ["above", "below"], {
         above: 0,
@@ -463,14 +479,16 @@ export function declareSkirt(
         const { waist: arc, hip, depth } = draft[name];
         const id: string = QUARTER[name];
         const positive = { above: 0, reason: "a measure is positive" };
+        const when = { figure: `${id}.intake`, positive: true };
         return [
           { path: `${name}.waist`, value: stated(arc, `${id}.waistArc`), ...positive },
           { path: `${name}.hip`, value: stated(hip, `${id}.hipArc`), ...positive },
-          ...garmentLimits(name, draft[name], ["centre"], positive),
-          { path: `${name}.depth`, value: depth, ...positive },
+          { path: `${name}.centre`, value: draft[name].centre, when, ...positive },
+          { path: `${name}.depth`, value: depth, when, ...positive },
           {
             path: `${name}.depth`,
             value: depth,
+            when,
             below: "hipDrop",
             reason: "a dart ends above the hip",
           },
@@ -478,4 +496,5 @@ export function declareSkirt(
       }),
     ],
   };
+  return options?.id === undefined ? cut : G.block({ id: options.id, part: cut });
 }

@@ -5,12 +5,14 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { AutoMovieArchetypeBeerTap } from "../../models/architecture/interior/AutoMovieArchetypeBeerTap";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { BEER_TAP_BANDS } from "./BEER_TAP_BANDS";
 import { BEER_TAP_COLORS } from "./BEER_TAP_COLORS";
@@ -67,12 +69,13 @@ export function createBeerTap(
     z: Value,
   ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension> => ({
     part: "head",
-    align: { z: "max" },
+    // The head runs along X. Measure its front radius along the model's Z.
     axes: "model",
-    offset: { x: scaled(share, spacing), y, z },
+    offset: { x: scaled(share, spacing), y, z: sum(scaled(0.5, head), z) },
   });
   return {
     type: "model",
+    rig: { symmetries: sidesAlike([["leftPull", "rightPull"], ["leftTap", "rightTap"], ["leftMouth", "rightMouth"]]) },
     location,
     id: id ?? "beerTap",
     name: "beer tower",

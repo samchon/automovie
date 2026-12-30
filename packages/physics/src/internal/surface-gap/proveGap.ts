@@ -1,4 +1,6 @@
 import type { AutoMoviePhysicsSurfaceGap } from "../../services/AutoMoviePhysicsSurfaceGap";
+import { lowerSum } from "../clearance/lowerSum";
+import { upperSum } from "../clearance/upperSum";
 import type { ICrossingSlot } from "../surface-crossing/ICrossingSlot";
 import type { ICrossingSurface } from "../surface-crossing/ICrossingSurface";
 import type { IGapProof } from "./IGapProof";
@@ -6,8 +8,6 @@ import type { IGapSide } from "./IGapSide";
 import { boundBoxGap } from "./boundBoxGap";
 import { boundGapRounding } from "./boundGapRounding";
 import { doesPieceLieWithin } from "./doesPieceLieWithin";
-import { invertGapFrame } from "./invertGapFrame";
-import { joinGapFrames } from "./joinGapFrames";
 import { measureSurfaceGap } from "./measureSurfaceGap";
 import { readGapSide } from "./readGapSide";
 
@@ -21,38 +21,32 @@ export function proveGap({
   const other: ICrossingSlot = (b as ICrossingSurface).slot;
   if (one.shape.stated.indices.length === 0 || other.shape.stated.indices.length === 0)
     return { gap: Infinity, nested: false, a: one, b: other };
-  const unsure: number =
-    one.error +
-    other.error +
-    boundGapRounding(one.extent, one.place) +
-    boundGapRounding(other.extent, other.place);
-  const boxes: number = boundBoxGap(one.extent, one.place, other.extent, other.place);
-  if (boxes > least + unsure) return { gap: boxes - unsure, nested: false, a: one, b: other };
-  const sideA: IGapSide = readGapSide(one);
-  const sideB: IGapSide = readGapSide(other);
-  const invA: Float64Array | null = invertGapFrame(sideA.frame, PROVE_INV);
-  const betweenAB: Float64Array | null =
-    invA === null ? null : joinGapFrames(invA, sideB.frame, PROVE_BETWEEN);
-  const gap: number | null = measureSurfaceGap(
-    sideA,
-    sideB,
-    least + unsure,
-    least + unsure,
-    invA,
-    betweenAB ?? undefined,
+  const unsure: number = upperSum(
+    upperSum(one.error, other.error),
+    upperSum(boundGapRounding(one.extent, one.place), boundGapRounding(other.extent, other.place)),
   );
-  return gap === null
-    ? null
-    : {
-        gap: gap - unsure,
-        nested:
-          doesPieceLieWithin(one, sideA, other, sideB) ||
-          doesPieceLieWithin(other, sideB, one, sideA, betweenAB),
-        a: one,
-        b: other,
-      };
+  const limit: number = upperSum(least, unsure);
+  if (limit === Infinity) return null;
+  const boxes: number = lowerSum(boundBoxGap(one, other), -unsure);
+  if (boxes > least) return { gap: boxes, nested: false, a: one, b: other };
+  const sideA: IGapSide = readGapSide(one);
+  if (sideA.tree.order.length === 0)
+    return { gap: Infinity, nested: false, a: one, b: other };
+  const sideB: IGapSide = readGapSide(other);
+  if (sideB.tree.order.length === 0)
+    return { gap: Infinity, nested: false, a: one, b: other };
+  const measured = measureSurfaceGap(sideA, sideB, limit, limit);
+  if (measured === null) return null;
+  const gap: number = lowerSum(measured, -unsure);
+  if (!(gap > least)) return null;
+  const nested = doesPieceLieWithin(one, sideA, other, sideB, gap);
+  if (nested === null) return null;
+  const within = nested || doesPieceLieWithin(other, sideB, one, sideA, gap);
+  if (within === null) return null;
+  return {
+    gap,
+    nested: within,
+    a: one,
+    b: other,
+  };
 }
-
-/** Synchronous call-local scratch frames (never retained by measureSurfaceGap or doesPieceLieWithin). */
-const PROVE_INV: Float64Array = new Float64Array(12);
-const PROVE_BETWEEN: Float64Array = new Float64Array(12);

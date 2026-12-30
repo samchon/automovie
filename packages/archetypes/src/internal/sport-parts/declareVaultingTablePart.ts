@@ -1,4 +1,4 @@
-import type { IAutoMoviePartAssembly, IAutoMovieVector2 } from "@automovie/interface";
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeVaultingTable } from "../../models/sport/court/AutoMovieArchetypeVaultingTable";
@@ -15,14 +15,6 @@ import { VAULTING_TABLE_REFERENCE } from "../sport-implements/VAULTING_TABLE_REF
 import { dressOf } from "./dressOf";
 
 type Measure = IStandingBodies.Measure;
-
-const QUARTER = [
-  [1, 0],
-  [0.9239, 0.3827],
-  [0.7071, 0.7071],
-  [0.3827, 0.9239],
-  [0, 1],
-] as const;
 
 /**
  * A gymnastics vaulting table standing on its base plate at the origin with its curved nose
@@ -80,17 +72,12 @@ export function declareVaultingTablePart(
             { x: M.times(-1, inner), y: drawn },
             { x: inner, y: drawn },
             { x: inner, y: M.less(topThickness, drawn) },
-            ...[...QUARTER].reverse().map(([u, v]) => ({
-              x: M.less(
-                M.less(noseLength, halfL),
-                M.times(u, M.less(noseLength, drawn)),
-              ),
-              y: M.plus(
-                M.less(topThickness, noseDrop),
-                M.times(v, M.less(noseDrop, drawn)),
-              ),
-            })),
-          ] as readonly IAutoMovieVector2[],
+            {
+              center: { x: M.less(noseLength, halfL), y: M.less(topThickness, noseDrop) },
+              radii: { x: M.less(noseLength, drawn), y: M.less(noseDrop, drawn) },
+              from: 90, to: 180,
+            },
+          ],
         },
       };
     }),

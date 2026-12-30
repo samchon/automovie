@@ -235,4 +235,36 @@ describe("AutoMovieGeometryProceduralPattern", (): void => {
       );
     }
   });
+
+  test("omits zero-weight noise, cell, and random branches from generated pattern trees", (): void => {
+    const countType = (node: IAutoMovieProceduralPattern, kind: IAutoMovieProceduralPattern["type"]): number => {
+      let total: number = node.type === kind ? 1 : 0;
+      if ("of" in node) {
+        const children = Array.isArray(node.of) ? node.of : [node.of];
+        for (const child of children) total += countType(child, kind);
+      }
+      if ("at" in node && node.at) {
+        total += countType(node.at.x, kind) + countType(node.at.y, kind) + countType(node.at.z, kind);
+      }
+      return total;
+    };
+
+    const pureCells = AutoMovieGeometryProceduralPattern.joints({ ...BASE_FRACTAL, layer: 12, share: 0 });
+    assert.equal(countType(pureCells, "noise"), 0);
+    assert.equal(countType(pureCells, "cells"), 2);
+
+    const pureNoise = AutoMovieGeometryProceduralPattern.joints({ ...BASE_FRACTAL, layer: 12, share: 1 });
+    assert.equal(countType(pureNoise, "cells"), 0);
+    assert.equal(countType(pureNoise, "noise"), 1);
+
+    const unperturbedRings = AutoMovieGeometryProceduralPattern.rings({
+      ...BASE_FRACTAL, axis: { x: 0, y: 1, z: 0 }, amplitude: 0, wander: 4,
+    });
+    assert.equal(countType(unperturbedRings, "noise"), 0);
+
+    const cleanWeave = AutoMovieGeometryProceduralPattern.weave({
+      axis: { x: 1, y: 0, z: 0 }, jitter: 0, layer: 20,
+    });
+    assert.equal(countType(cleanWeave, "random"), 0);
+  });
 });

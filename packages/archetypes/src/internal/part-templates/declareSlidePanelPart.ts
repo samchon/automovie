@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypePanel } from "../../models/architecture/building/AutoMovieArchetypePanel";
+import { AutoMovieArchetypeContact as Contact } from "../../primitives/AutoMovieArchetypeContact";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import { scaled } from "../authored-measures/scaled";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
@@ -68,15 +69,10 @@ export function declareSlidePanelPart(
             },
             sites: {
               push: {
-                frame: partFrame(
-                  [0, 0, scaled(0.5, thickness)],
-                  PART_FRAMES.Y_TO_POS_Z,
-                ),
-                surface: {
-                  type: "rectangle",
-                  width: openingWidth,
-                  depth: openingHeight,
-                },
+                ...Contact.of({
+                  frame: partFrame([0, 0, scaled(0.5, thickness)], PART_FRAMES.Y_TO_POS_Z),
+                  shape: { type: "pad", width: openingWidth, depth: openingHeight },
+                }),
                 material,
               },
             },

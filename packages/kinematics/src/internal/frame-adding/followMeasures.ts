@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
-import { AutoMovieKinematicsMotionMeasuring } from "../../services/AutoMovieKinematicsMotionMeasuring";
 import { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { locateStatement } from "../finding-placing/locateStatement";
@@ -15,6 +14,9 @@ import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { stiffLoose } from "../loose-running/stiffLoose";
 import { findLed } from "../mass-leading/findLed";
+import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
+import { createContext } from "../motion-measuring/createContext";
+import { traceMotion } from "../motion-measuring/traceMotion";
 import { carryRoots } from "../root-carrying/carryRoots";
 import { readsForce } from "../target-solving/readsForce";
 
@@ -47,6 +49,7 @@ export function followMeasures(
   const follows: AutoMovieKinematicsMotionAddition.IFollowed[] = [];
   let surfaced: ITimed["staging"] | undefined;
   let written: IAutoMovieStagedMotion | null | undefined;
+  let measureContext: IMeasureContext | undefined;
   // A law that trails or swings on hangs on the movement below it. Every other one makes the same way over each.
   let tolerances: readonly AutoMovieKinematicsMotionAddition.IFactorTolerance[] | undefined =
     known.length > 0 && !numbers.some((number) => {
@@ -91,9 +94,14 @@ export function followMeasures(
     const allowed: number = tolerances.find(
       ({ addition }) => addition === number,
     )!.factor;
-    const traced: ReturnType<typeof AutoMovieKinematicsMotionMeasuring.trace> = AutoMovieKinematicsMotionMeasuring.trace(
+    const preparedStaging = (surfaced ??= passes.prepareSurfaces(staging));
+    measureContext ??= createContext(
+      { staging: preparedStaging, schedule, motion: written, tracks },
+      null,
+    );
+    const traced: ReturnType<typeof traceMotion> = traceMotion(
       {
-        staging: (surfaced ??= passes.prepareSurfaces(staging)),
+        staging: preparedStaging,
         schedule,
         motion: written,
         tracks,
@@ -102,6 +110,7 @@ export function followMeasures(
         interval,
         tolerance: toleranceOf(factors, allowed),
       },
+      measureContext,
     );
     findings.push(
       ...findingsOf(traced).map((one) => ({ ...one, segments: [...locateStatement(staging.staging.statements, address), "follows"] })),

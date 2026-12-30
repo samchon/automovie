@@ -25,6 +25,9 @@ import { describe, test } from "vitest";
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { searchFaults } from "../least-work/searchFaults";
+import { sizeRow } from "../least-work/sizeRow";
+import { weighRows } from "../least-work/weighRows";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { seenSeconds } from "../motion-measuring/seenSeconds";
 import { EXCAVATOR_DIGS_STAGING } from "../test/EXCAVATOR_DIGS_STAGING";
@@ -252,6 +255,66 @@ function leaning(): IAsked {
 }
 
 describe("The support of a movement at single seconds", (): void => {
+  test.each([8, 16])("%i supported translations take one reserve each and keep every failed probe", (count) => {
+    const centre = { x: 0.015, y: 0.6, z: 0.02 };
+    const base = stand(chain([{ mass: point(10, centre) }], 0.25, 0.6), [], 1);
+    const { at } = acceptStaged(AutoMovieKinematicsContactReading.read(base))[0]!;
+    const contacts = [{ at: { ...at, normal: { x: 0, y: 1, z: 0 } }, moves: null }];
+    const make = (x: readonly number[], end = 1, turn = 0): IAsked => ({
+      ...base, pieces: [base.pieces[0]!, {
+        ...base.pieces[1]!, place: curve("place", [x, [0], [0, 0.01]], end),
+        attitude: curve("attitude", [[0], [0, turn], [0], [1]], end),
+      }],
+    });
+    function run(reader: IReserveReader, fast: boolean) {
+      const probes: number[] = [];
+      const result = searchFaults({
+        parts: reader.parts,
+        side: "right",
+        ...(fast && reader.within && { within: reader.within }),
+        read: (time, side) => {
+          probes.push(time);
+          const reserve = acceptStaged(reader.read(time, side, false));
+          return weighRows(time, [sizeRow("", "m", reserve, [0, Infinity], 1e-4)]);
+        },
+      });
+      return { probes, result };
+    }
+    let worked = 0;
+    let ordinary = 0;
+    for (let i = 0; i < count; ++i) {
+      const ask = { ...make([0, 0.01, i % 2 ? 0.01 : -0.01]), contacts, moved: i % 3 === 0 };
+      const full = run(acceptStaged(prepareReserveReader(ask)), false);
+      const fast = run(acceptStaged(prepareReserveReader(ask)), true);
+      assert.deepEqual(fast.result, full.result);
+      assert.equal(fast.result.faults.length, 0);
+      worked += fast.probes.length;
+      ordinary += full.probes.length;
+    }
+    assert.equal(worked, count);
+    assert.equal(ordinary, count * seenSeconds({ start: 0, end: 1 }, []).length);
+    assert.ok(ordinary > worked);
+    // A hump between equal endpoints, rising shear, a changing attitude,
+    // a short piece and a contact limit must all retain their full search.
+    const asks = [
+      { ...make([0, 1.4, -1.4]), moved: true, contacts },
+      { ...make([0, 0, 0, 1.6]), contacts },
+      { ...make([0, 0.02], 1, 0.2), contacts },
+      { ...make([0, 0.01], 1e-5), contacts },
+      { ...make([0, 0.01]), contacts: [{ ...contacts[0]!, at: { ...contacts[0]!.at, most: 90 } }] },
+      { ...make([0, 0.01]), contacts, applied: [{
+        force: curve("place", [[0], [0], [0]], 1),
+        moment: curve("place", [[0], [0, 40], [0]], 1), statement: -1,
+      }] },
+    ];
+    for (const [i, ask] of asks.entries()) {
+      const full = run(acceptStaged(prepareReserveReader(ask)), false);
+      const fast = run(acceptStaged(prepareReserveReader(ask)), true);
+      assert.deepEqual(fast, full, String(i));
+      if (i < 2) assert.ok(full.result.faults.length > 0);
+    }
+  });
+
   test.each([8, 16])("a level carrier needs no solver for %i cold reserve readings", (count) => {
     const cold = countSupportSolvers(() => {
       for (let i = 0; i < count; ++i) {
@@ -633,6 +696,65 @@ describe("The support of a movement at single seconds", (): void => {
     assert.ok(glide(0.2 * 9.81, false, true) < 0);
   });
 
+  test.each([8, 16])("%i sliding patches change the reserve even when the bearer stands still", (count) => {
+    const top = plate(0.5, 0.6);
+    const bottom = chain([{ mass: point(8, ORIGIN.position) }], 0.5, 0.6);
+    const base = stand(bottom, [], 1, top);
+    const contact = acceptStaged(AutoMovieKinematicsContactReading.read(base))[0]!;
+    for (let index = 0; index < count; ++index) {
+      const speed = (index % 2 ? -1 : 1) * (1.25 + index / count);
+      const moving = { ...base.pieces[1]!, place: curve("place", [[0, speed], [0], [0]], 1) };
+      const patches = {
+        sites: [
+          { at: ORIGIN, site: top.sites![0]!, solid: null },
+          { at: { ...ORIGIN, rotation: { x: 1, y: 0, z: 0, w: 0 } }, site: bottom.sites![0]!, solid: null },
+        ],
+        motions: [null, moving], tolerance: base.tolerance,
+      } as const;
+      const check = (moves: IAutoMovieResolvedPieces | null) => {
+        const contacts = [{ ...contact, moves, patches }];
+        const reader = acceptStaged(prepareReserveReader({ ...base, contacts }));
+        assert.equal(reader.within, undefined);
+        return [0, 0.25, 1, 0.5, 0.25, 0].map((second) =>
+          acceptStaged(reader.read(second, second === 1 ? "left" : "right")));
+      };
+      // The two moving outlines, not a representative frame, locate the intersection.
+      const actual = check(null);
+      assert.deepEqual(actual, check(moving));
+      assert.ok(actual[0]! > 0 && actual[1]! < actual[0]!);
+      assert.equal(actual[2], -Infinity);
+      assert.equal(actual[0], actual.at(-1));
+    }
+  });
+
+  test.each([1.5, 2.1, 8])("an excursion beyond a corner keeps its radial miss after translating %s m", (shift) => {
+    const bottom = chain([{ mass: point(8, ORIGIN.position) }], 0.25, 0.6);
+    const base = stand(bottom, [], 1);
+    const { at } = acceptStaged(AutoMovieKinematicsContactReading.read(base))[0]!;
+    for (const offset of [0, shift, -shift]) {
+      const translate = { x: offset, y: 0, z: -offset };
+      const contacts = [{ moves: null, at: {
+        ...at, normal: { x: 0, y: 1, z: 0 },
+        corners: at.corners.map((p) => add(p, translate)),
+      } }];
+      const peak = 0.25 + 8e-5;
+      const row = (v: number) => [v, 4 * peak, -4 * peak];
+      const pieces = [base.pieces[0]!, {
+        ...base.pieces[1]!, place: curve("place", [row(offset), [0], row(-offset)], 1),
+      }];
+      const reader = acceptStaged(prepareReserveReader({
+        ...base, contacts, pieces, tolerance: 1e-5, moved: true,
+      }));
+      const first = acceptStaged(reader.read(0, "right"));
+      assert.ok(first > 0);
+      assert.equal(reader.within?.(reader.parts[0]!), false);
+      const miss = acceptStaged(reader.read(0.5, "right"));
+      assert.ok(miss < -1e-4 && Math.abs(miss + 8e-5 * Math.SQRT2) < 1e-12);
+      assert.ok(acceptStaged(reader.read(1, "left")) > 0);
+      assert.equal(acceptStaged(reader.read(0.5, "left")), miss);
+    }
+  });
+
   test("a driven load beyond a patch keeps its distance to the rim without a fictitious reaction", () => {
     const top = plate(0.5, 0.6);
     const bottom = chain([{ mass: point(8, ORIGIN.position) }], 0.5, 0.6);
@@ -765,6 +887,18 @@ describe("The support of a movement at single seconds", (): void => {
     for (const [second, side] of [[frame, "left"], [frame, "right"], [knot, "left"], [knot, "right"]] as const) {
       const reserve: number = acceptStaged(read(second, side));
       assert.ok(Math.abs(reserve - (0.3 - speed * frame)) < 1e-6, `${second} ${side}: ${reserve} m`);
+    }
+  });
+
+  test.each([NaN, Infinity, -Infinity])("an invalid push of %s N is distinct from a physical reserve", (push) => {
+    const base = stand(chain([{ mass: point(1, ORIGIN.position) }], 0.3, 0.8), [], 1);
+    const force = curve("place", [[push], [0], [0]], 1);
+    const reader = prepare({ ...base, applied: [{ statement: 0, force, moment: null }] });
+    for (const exact of [false, true]) {
+      const result = reader.read(0.5, "right", exact);
+      assert.ok(!result.success);
+      assert.deepEqual(result.errors.map(({ kind, value }) => [kind, value]), [["range", 0.5]]);
+      assert.deepEqual(reader.limits(0.5, "right", { body: "chain", part: "link-0" }), []);
     }
   });
 
@@ -905,40 +1039,55 @@ test("a short reversal of acceleration crosses both edges of a 60 mm support", (
   }
 });
 
-test("prepareReserveReader masks sweeps to weighted links and shares knot-boundary sweeps across steps", () => {
-  const half = 0.2;
-  const baseRig = chain([
-    { mass: point(20, { x: 0, y: 0.5, z: 0 }) },
-    // 6 massless decorative links attached in sequence
-    ...Array.from({ length: 6 }, () => ({
-      mass: point(0, ORIGIN.position),
-      joint: { motion: "turn" as const, at: { x: 0, y: 0.1, z: 0 }, direction: { x: 0, y: 0, z: 1 } },
-    })),
-  ], half, 1);
-  const props = stand(baseRig, Array.from({ length: 6 }, () => [0, 5]), 2);
-  let sweptCalls = 0;
-  let maxMaskSize = 0;
-  const original = AutoMovieKinematicsTreeSweep.sweep;
-  const spy = (AutoMovieKinematicsTreeSweep as unknown as { sweep: typeof original });
-  const saved = spy.sweep;
-  spy.sweep = ((arg) => {
-    ++sweptCalls;
-    const size = arg.want.links ? arg.want.links.length : arg.rig.links.length;
-    if (size > maxMaskSize) maxMaskSize = size;
-    return saved(arg);
-  }) as typeof original;
-  try {
-    const reader = prepare(props);
-    const r0 = acceptStaged(reader.read(0, "right", true));
-    const r1 = acceptStaged(reader.read(1, "right", true));
-    const r2 = acceptStaged(reader.read(2, "left", true));
-    assert.ok(Math.abs(r0 - half) <= 1e-6);
-    assert.ok(Math.abs(r1 - half) <= 1e-6);
-    assert.ok(Math.abs(r2 - half) <= 1e-6);
-    // Masked sweeps must only request the weighted root link (1 link instead of 7!)
-    assert.equal(maxMaskSize, 1);
-    assert.ok(sweptCalls > 0);
-  } finally {
-    spy.sweep = saved;
-  }
+test.each([8, 16])("reserve samples skip %i unrelated massless channels and reuse alternating steps", (count) => {
+  const run = (loaded: boolean, speed: number) => {
+    const rig = chain([
+      { mass: point(20, { x: 0, y: 0.5, z: 0 }) },
+      ...Array.from({ length: count }, (_, index) => ({
+        mass: point(loaded && index === count - 1 ? 2 : 0, ORIGIN.position),
+        joint: { motion: "turn" as const, at: { x: 0, y: 0.1, z: 0 }, direction: { x: 0, y: 0, z: 1 } },
+      })),
+    ], 0.25, 1);
+    const props = stand(rig, Array.from({ length: count }, () => [0, speed]), 2);
+    let reads = 0;
+    let roots = 0;
+    const pieces = props.pieces.map((piece) => {
+      const place = piece.place;
+      if (!place || piece.body !== 1) return piece;
+      return {
+        ...piece,
+        place: { ...place, get coefficients() { ++roots; return place.coefficients; } },
+        coordinates: piece.coordinates.map((curve) => curve && {
+          ...curve,
+          get coefficients() { ++reads; return curve.coefficients; },
+        }),
+      };
+    });
+    const reader = prepare({ ...props, pieces });
+    const plain = prepare(props);
+    const sample = (second: number) => {
+      const result = reader.read(second, "right", true);
+      assert.deepEqual(result, plain.read(second, "right", true));
+      return acceptStaged(result);
+    };
+    reads = roots = 0;
+    const a = sample(0.125);
+    const b = sample(0.5);
+    assert.ok(roots > 0);
+    if (loaded) assert.ok(reads > 0);
+    else {
+      assert.equal(reads, 0);
+      assert.ok(Math.abs(a - 0.25) <= props.tolerance && Math.abs(b - 0.25) <= props.tolerance);
+    }
+    reads = roots = 0;
+    assert.equal(sample(0.125), a);
+    assert.equal(sample(0.5), b);
+    assert.equal(roots, 0);
+    assert.equal(reads, 0);
+    return [a, b];
+  };
+  const first = run(false, 5);
+  assert.deepEqual(run(false, -5), first);
+  assert.notDeepEqual(run(true, 5), first);
+  assert.deepEqual(run(false, 5), first);
 });

@@ -16,12 +16,10 @@ import type { IAffordanceOutline } from "./IAffordanceOutline";
 import { outlineAffordance } from "./outlineAffordance";
 
 /** Draw an arrow out of every joint and site, and the outline of its extent. */
-export function markAffordances({
-  path,
-  affordances,
-  placement,
-  bounds,
-}: IAutoMovieMarkAffordances.IProps): IAutoMovieMark[] {
+export function markAffordances(props: IAutoMovieMarkAffordances.IProps): IAutoMovieMark[] {
+  const { affordances } = props;
+  if (!affordances.length) return [];
+  const { path, placement, bounds } = props;
   const arrow: number = arrowLength(bounds);
   const placeFrame:
     | ((child: IAutoMovieRigidTransform) => IAutoMovieRigidTransform)
@@ -138,11 +136,13 @@ function arrowLength(bounds: IAutoMovieMarkAffordances.IProps["bounds"]): number
   const dy: number = Math.max(0, maxY - minY);
   const dz: number = Math.max(0, maxZ - minZ);
   let raw: number;
-  if (dx === Infinity || dy === Infinity || dz === Infinity) {
-    const hx: number = Math.max(0, maxX * 0.5 - minX * 0.5);
-    const hy: number = Math.max(0, maxY * 0.5 - minY * 0.5);
-    const hz: number = Math.max(0, maxZ * 0.5 - minZ * 0.5);
-    raw = (ARROW_SHARE * 2) * hypotBinary64(hx, hy, hz);
+  // Even when each difference fits, the diagonal can exceed binary64.
+  // Quarter spans keep sqrt(3) * MAX_VALUE / 2 representable.
+  if (Math.max(dx, dy, dz) > Number.MAX_VALUE / 2) {
+    const hx: number = Math.max(0, maxX * 0.25 - minX * 0.25);
+    const hy: number = Math.max(0, maxY * 0.25 - minY * 0.25);
+    const hz: number = Math.max(0, maxZ * 0.25 - minZ * 0.25);
+    raw = (ARROW_SHARE * 4) * hypotBinary64(hx, hy, hz);
   } else {
     raw = ARROW_SHARE * hypotBinary64(dx, dy, dz);
   }

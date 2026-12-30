@@ -4,6 +4,7 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagedState,
   IAutoMovieStagingDemand,
+  IAutoMovieStagingRidingSupport,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
@@ -45,6 +46,7 @@ export namespace IPlayedStaging {
   export interface IAsked {
     readonly continues: IAutoMovieStagedState | null;
     readonly demand: IAutoMovieStagingDemand | null;
+    readonly ridingSupports?: readonly IAutoMovieStagingRidingSupport[];
   }
 
   /** Report inputs for a staging whose movement was played. */

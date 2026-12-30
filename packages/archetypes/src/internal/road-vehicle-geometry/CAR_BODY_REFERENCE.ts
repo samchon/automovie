@@ -1,3 +1,7 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import { difference } from "../authored-measures/difference";
+import { sum } from "../authored-measures/sum";
 import { CAR_READINGS } from "./CAR_READINGS";
 import type { CarDimension } from "./CarDimension";
 
@@ -11,11 +15,11 @@ export const CAR_BODY_REFERENCE = {
   wheelInset: 0.02,
   wheelClearance: 0.04,
   floorHeight: 0.3,
-  bonnetDrop: CAR_READINGS.rocker + CAR_READINGS.belt - 0.75,
+  bonnetDrop: difference<never>(sum<never>(CAR_READINGS.rocker, CAR_READINGS.belt), 0.75),
   bumperTop: 0.5,
   windowHeight: CAR_READINGS.window,
   doorAxle: CAR_READINGS.doorAxle,
-  footwell: CAR_READINGS.doorSpan + CAR_READINGS.doorLead - CAR_READINGS.pillarSeat,
+  footwell: difference<never>(sum<never>(CAR_READINGS.doorSpan, CAR_READINGS.doorLead), CAR_READINGS.pillarSeat),
   occupantOffset: CAR_READINGS.occupant,
   footOffset: CAR_READINGS.foot,
   footLength: CAR_READINGS.ball,
@@ -26,4 +30,4 @@ export const CAR_BODY_REFERENCE = {
   buttonPress: 0.003,
   gearSwing: 15,
   parkingSwing: 30,
-} as const satisfies Readonly<Partial<Record<CarDimension, number>>>;
+} as const satisfies Readonly<Partial<Record<CarDimension, number | IAutoMovieModelDeclaration.IArithmetic<never>>>>;

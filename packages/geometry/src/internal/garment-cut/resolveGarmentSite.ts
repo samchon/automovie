@@ -8,14 +8,14 @@ import type { IAutoMovieGarmentTopology } from "@automovie/interface";
  */
 export function resolveGarmentSite(
   site: IAutoMovieGarmentTopology.ISite,
-  fastened?: readonly string[],
+  fastened?: readonly string[] | ReadonlySet<string>,
 ): IAutoMovieGarmentTopology.ISite {
-  if (site.type !== "face" || !site.stops?.length || !fastened?.length)
-    return site;
-  const shut: ReadonlySet<string> = new Set(fastened);
+  if (site.type !== "face" || !site.stops?.length || !fastened) return site;
+  if ("has" in fastened ? !fastened.size : !fastened.length) return site;
+  const shut = "has" in fastened || site.stops.length === 1 ? fastened : new Set(fastened);
   for (let i: number = site.stops.length - 1; i >= 0; --i) {
     const stop: IAutoMovieGarmentTopology.IFaceStop = site.stops[i]!;
-    if (shut.has(stop.closure))
+    if ("has" in shut ? shut.has(stop.closure) : shut.includes(stop.closure))
       return {
         ...site,
         particles: stop.particles,

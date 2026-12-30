@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompiledModel,
   IAutoMovieGeometry,
   IAutoMovieModelShapeExtrusion,
+  IAutoMovieModelShapeTube,
   IAutoMovieMotionBranch,
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
@@ -13,6 +14,8 @@ import type { IGrowthTwigs } from "../model-vegetation/IGrowthTwigs";
 
 /** One form in element space, before any occurrence is named or placed. */
 export interface IModelForm {
+  /** The generating wall on the first sector, before placement in the leaf. */
+  readonly strutWall?: IAutoMovieModelShapeTube;
   readonly twigs?: IGrowthTwigs;
   readonly stem?: IAutoMovieMotionBranch;
   /** The line the form runs along, on the first of the forms that do. */

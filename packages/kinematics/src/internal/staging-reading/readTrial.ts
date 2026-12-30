@@ -33,6 +33,7 @@ export function readTrial(
     members: undefined,
     frames: undefined,
     operands: undefined,
+    shared: reading.shared && new Map(reading.shared),
     open: [...reading.open],
     openSet: undefined,
     cycleMembers: undefined,
@@ -71,11 +72,11 @@ export function readTrial(
     },
   );
   partRelations(trial, reading.entries.length);
-  const read: readonly IAutoMovieResolvedStatement[] = readEntries(
+  const read: IAutoMovieResolvedStatement[] = readEntries(
     trial,
     reading.entries.length,
   );
-  boundWays(trial);
+  boundWays(trial, read);
   boundTracks(trial);
   if (reading.resolved && read.length === trial.numbered.length - reading.numbered.length) {
     // Trial entries retain the numbers of the enclosing declarations.

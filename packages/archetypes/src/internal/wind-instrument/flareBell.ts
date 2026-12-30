@@ -25,7 +25,7 @@ export function flareBell(bell: {
   bore: number;
   color: string;
 }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> {
-  const wall = scaled(0.5 * (1 - bell.bore), bell.foot);
+  const wall = scaled(scaled<never>(0.5, difference<never>(1, bell.bore)), bell.foot);
   return {
     id: "bell",
     shape: {
@@ -33,8 +33,8 @@ export function flareBell(bell: {
       stations: [{ along: 0, open: 0 }, ...bell.flare, { along: 1, open: 1 }].map(
         ({ along, open }) => {
           const outer = sum(
-            scaled(0.5 * (1 - open), bell.foot),
-            scaled(0.5 * open, bell.rim),
+            scaled(scaled<never>(0.5, difference<never>(1, open)), bell.foot),
+            scaled(scaled<never>(0.5, open), bell.rim),
           );
           return {
             y: scaled(along, bell.length),

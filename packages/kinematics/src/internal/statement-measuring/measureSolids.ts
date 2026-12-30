@@ -4,6 +4,7 @@ import type { IMeasuringScene } from "./IMeasuringScene";
 import type { StatementAsk } from "./StatementAsk";
 import { boundSolids } from "./boundSolids";
 import { readSolids } from "./readSolids";
+import { statementPairs } from "./statementPairs";
 import { tellMeasured } from "./tellMeasured";
 
 /** One row for each pair of solids that a statement names and whose distance is known. */
@@ -26,9 +27,10 @@ export function measureSolids(
     );
     return [];
   }
-  const numbers: number[] = [];
-  for (let number: number = 0; number < solids.pairs.length; ++number)
-    if (solids.pairs[number]!.statement === statement) numbers.push(number);
+  const { selection } = scene;
+  const numbers: readonly number[] = selection?.solids === solids && selection.statement === statement
+    ? selection.numbers
+    : statementPairs(solids, statement);
   // Public statement measuring returns full derivatives for every reported row.
   const fullScene: IMeasuringScene =
     scene.upperOnlySolids === undefined
@@ -45,3 +47,4 @@ export function measureSolids(
     tolerance,
   );
 }
+

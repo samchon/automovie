@@ -7,7 +7,6 @@ import { placesRootAlone } from "../contact-resting/placesRootAlone";
 import { rollingEnds } from "../contact-resting/rollingEnds";
 import type { IKeyedRun } from "../joint-keeping/IKeyedRun";
 import type { IStated } from "../joint-keeping/IStated";
-import { keyedAt } from "../joint-keeping/keyedAt";
 import { keyedRuns } from "../joint-keeping/keyedRuns";
 import { statedBy } from "../joint-keeping/statedBy";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -71,6 +70,7 @@ export function planApproaches(
   /** What leads each part of a target. Each freedom asks for it again. */
   const leaders: Map<IPosedTarget, ReturnType<typeof partLeaders>> = new Map();
   const plans: IApproachPlan[] = [];
+  let keyed: ReturnType<typeof keyedRuns> | undefined;
   for (const { body, freedom, own } of freedomsOf(targets)) {
     const life: IAutoMovieMotionInterval = {
       start: seconds[staging.bodies[body]!.from]!,
@@ -102,7 +102,7 @@ export function planApproaches(
     ];
     const runs: readonly IKeyedRun[] = freedom === "root"
       ? []
-      : keyedRuns(timed, body, freedom, stated);
+      : (keyed ??= keyedRuns(timed)).runs(body, freedom, stated);
     const open: readonly IRootSection[] = sections.filter(
       (one) => one.body === body && one.by === "rest",
     );
@@ -186,8 +186,7 @@ export function planApproaches(
       // very axis there carries its pace through the cut. An unstated speed
       // still leaves the next approach to the constraint.
       const stands: boolean = keptBehindSet.has(start) && (run === undefined ||
-        freedom === "root" || (keyedAt(staging.statements[run.statement]!, seconds, start).get(freedom)?.rate ??
-          null) === null);
+        freedom === "root" || keyed!.rate(run.statement, freedom, start) === null);
       // A continuing base takes the coordinate back at the wish.
       let until: number = freedom !== "root" && stated.some((one) => one.start <= last && last < one.end)
         ? last

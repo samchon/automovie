@@ -12,10 +12,10 @@ import type {
 
 import { AutoMovieGeometryBernsteinGrid64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinGrid64";
 import { AutoMovieGeometryBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinSubdivision64";
-import { AutoMovieGeometryPchipField64 } from "../../../geometry/curve/AutoMovieGeometryPchipField64";
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { evaluateCubicScalar } from "../../bernstein-polynomials/evaluateCubicScalar";
 import { hypotBinary64 } from "../../binary64/binary64Operations";
+import { resolvePchipFieldSlopes } from "../../curve-interpolation/resolvePchipFieldSlopes";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { locateSpan } from "../../sorted-search/locateSpan";
 import { admitNormalizedPhases64 } from "../engineCurve/admitNormalizedPhases64";
@@ -349,7 +349,6 @@ export function tessellate(
     const a: number = common[index]!;
     const b: number = common[index + 1]!;
     const controls: AutoMovieBernsteinPolynomial64[] = new Array(count);
-    const values: number[][] = new Array(count);
     for (let j: number = 0; j < count; ++j) {
       const k: number = locateSpan(partitions[j]!, a);
       const start: number = partitions[j]![k]!;
@@ -361,36 +360,20 @@ export function tessellate(
           (b - start) / width,
         );
       controls[j] = poly;
-      values[j] = [
-        poly[0]![0], poly[0]![1], poly[0]![2],
-        poly[1]![0], poly[1]![1], poly[1]![2],
-        poly[2]![0], poly[2]![1], poly[2]![2],
-        poly[3]![0], poly[3]![1], poly[3]![2],
-      ];
     }
-    const field: AutoMovieGeometryPchipField64 = new AutoMovieGeometryPchipField64(
+    const derivatives: AutoMovieBernsteinPolynomial64[] = resolvePchipFieldSlopes(
       pchipCoordinates,
-      periodic ? [...values, ...values, ...values] : values,
+      periodic ? [...controls, ...controls, ...controls] : controls,
     );
     const derivOffset: number = periodic ? count : 0;
-    const derivatives: AutoMovieBernsteinPolynomial64[] = new Array(count);
-    for (let j: number = 0; j < count; ++j) {
-      const row = field.derivatives[j + derivOffset]!;
-      derivatives[j] = [
-        [row[0]!, row[1]!, row[2]!],
-        [row[3]!, row[4]!, row[5]!],
-        [row[6]!, row[7]!, row[8]!],
-        [row[9]!, row[10]!, row[11]!],
-      ];
-    }
     const grids: AutoMovieBernsteinGrid64[] = new Array(intervalCount);
     for (let j: number = 0; j < intervalCount; ++j) {
       const nextJ: number = j + 1 < count ? j + 1 : 0;
       grids[j] = AutoMovieGeometryBernsteinGrid64.hermite(
         controls[j]!,
         controls[nextJ]!,
-        derivatives[j]!,
-        derivatives[nextJ]!,
+        derivatives[j + derivOffset]!,
+        derivatives[nextJ + derivOffset]!,
         intervalWidths[j]!,
       );
     }
@@ -405,6 +388,7 @@ export function tessellate(
 
   let evaluatedSpans: number = 0;
   let uIndex: number = 0;
+  const lastCommonSpan: number = common.length - 2;
   while (uIndex < uCount) {
     const span: number = locateSpan(common, us[uIndex]!);
     const spanStart: number = common[span]!;
@@ -412,7 +396,11 @@ export function tessellate(
     const spanWidth: number = spanEnd - spanStart;
     const invSpanWidth: number = 1 / spanWidth;
     let uStop: number = uIndex + 1;
-    while (uStop < uCount && locateSpan(common, us[uStop]!) === span) ++uStop;
+    while (
+      uStop < uCount &&
+      (span === lastCommonSpan || us[uStop]! < spanEnd)
+    )
+      ++uStop;
 
     const family: CurveGrid64SpanFamily = buildSpan(span);
     evaluatedSpans++;

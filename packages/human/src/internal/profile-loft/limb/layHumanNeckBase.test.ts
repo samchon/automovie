@@ -16,6 +16,18 @@ import { sinkHumanLimb } from "./sinkHumanLimb";
 import { tapeHumanNeckBase } from "./tapeHumanNeckBase";
 import { tapeHumanPlane } from "./tapeHumanPlane";
 
+test("a pinned base preserves the selected throat residual for the whole trunk", () => {
+  const residuals: number[][] = [];
+  layHumanNeckBase(HUMAN_TRUNK_FORM, WAY,
+    { ...BODY, neckBaseCircumference: 0.8 * BODY.neckCircumference },
+    undefined, undefined, undefined, undefined, undefined,
+    (neck, base) => residuals.push([neck, base]),
+  );
+  assert.equal(residuals.length, 1);
+  const [neck, base] = residuals[0]!;
+  assert.ok(neck! <= 1 && base! > 1);
+});
+
 test("a chin clear of the same throat still changes the height of its tape", () => {
   const height = (slope: number) => placeHumanNeckTape(
     { end: [0, 100, 10], way: [0, -slope, -1] },

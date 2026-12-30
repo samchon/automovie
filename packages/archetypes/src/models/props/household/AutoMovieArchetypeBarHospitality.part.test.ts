@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertPartColorChange } from "../../../internal/test/parts/assertPartColorChange";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
+import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertMatterMass } from "../../../internal/test/parts/assertMatterMass";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
@@ -73,4 +78,67 @@ test("leaves the tamper off a machine that has none", () => {
   const { controls, sites } = Bar.part({ kind: "espressoMachine", tamper: false });
   assert.deepEqual(Object.keys(controls ?? {}), ["portafilter", "steamWand", "brewButton"]);
   assert.ok(!("tamper" in (sites ?? {})));
+});
+
+test("the widest station of a tamper fixes its grip even below the crown", () => {
+  const params = {
+    kind: "tamper", tamperDiameter: 0.06, tamperHeight: 0.1,
+    build: { tamperFace: 0.2, tamperKnob: [[0, 0.5], [0.45, 0.8], [1, 0.3]] },
+  } as const;
+  const { site, affordance } = prepareArchetype(Bar.create({ ...params, mass: 0.5 }));
+  assertNear(affordance("tamper").aperture!, 0.048, "widest point");
+  assertNear(affordance("tamper").length!, 0.08, "wood above the face");
+  assertNear(site("tamper").y, 0.06, "middle of knob");
+  const tamper = Bar.part({ ...params, kg: 0.5 });
+  readObjects({ tamper }, (fixture) => {
+    assertTriple(fixture.site("tamper", "tamper").at, [0, 0.06, 0], "hold");
+    assertNear(fixture.weigh("tamper").mass, 0.5, "weighed tamper");
+  });
+  readPartPieces(tamper, (extent) => {
+    assertNear(extent("tamperKnob").x.size, 0.048, "knob");
+    assertNear(extent("tamperFace").y.size, 0.02, "steel face");
+  });
+});
+
+test.each([0.0008, 0.0015])("matches cap and shaker seats in %d m metal", (wallThickness) => {
+  const shaker = Bar.part({ wallThickness });
+  const cap = Bar.part({ kind: "shakerCap", wallThickness });
+  readObjects({ shaker, cap }, ({ compiler, site }) => {
+    const contacts = (id: string) => requireArchetypeFixture(compiler.model.product(
+      { type: "reference", target: "part-model", id }, { type: "affordances" },
+    ));
+    const rim = contacts("shaker").find(({ id }) => id === "mouth")?.surface;
+    assert.ok(rim?.type === "patch" && rim.outline.length > 0);
+    for (const p of rim.outline)
+      assertNear(Math.hypot(p.x, p.z), 0.021 - wallThickness, "open mouth");
+    for (const [id, name] of [["shaker", "capSeat"], ["cap", "seat"]] as const) {
+      const seat = contacts(id).find((entry) => entry.id === name)?.surface;
+      assert.ok(seat?.type === "line" && seat.closed && seat.points.length > 0);
+      assertNear(seat.radius!, wallThickness / 2, "sheet half thickness");
+      for (const p of seat.points)
+        assertNear(Math.hypot(p.x, p.z), 0.021 + wallThickness / 2, "mating circle");
+    }
+    const neck = site("shaker", "mouth").at[1] - site("shaker", "capSeat").at[1];
+    assertNear(neck, 0.02, "neck above the cap seat");
+    readPartPieces(cap, (extent) => assertNear(extent("top").y.low - neck,
+      0.015 - wallThickness, "clearance above the neck"));
+  });
+});
+
+test("a turned shoulder changes the steel below the same mouth and a shorter straight cap lowers the grip", () => {
+  const full = Bar.part({ tinHeight: 0.15, build: { shoulderTurn: 0.25 } });
+  const narrow = Bar.part({ tinHeight: 0.15, build: { shoulderTurn: 0.75 } });
+  const cap = Bar.part({ kind: "shakerCap", capHeight: 0.04, build: { straight: 0.6, crown: 0.8 } });
+  readObjects({ full, narrow, cap }, ({ site, weigh }) => {
+    for (const id of ["full", "narrow"]) {
+      assertTriple(site(id, "mouth").at, [0, 0.215, 0], "mouth");
+      assertTriple(site(id, "capSeat").at, [0, 0.195, 0], "cap seat");
+    }
+    assert.ok(weigh("full").mass > weigh("narrow").mass);
+    assertTriple(site("cap", "grip").at, [0, 0.012, 0], "middle of straight wall");
+  });
+  readPartPieces(cap, (extent) => assertNear(extent("top").x.size, 0.0352, "crown diameter"));
+  assertPartColorChange((color) => Bar.part({ color }));
+  assertPartColorChange((color) => Bar.part({ kind: "shakerCap", color }));
+  assertPartColorChange((tamperKnob) => Bar.part({ kind: "tamper", colors: { tamperKnob } }));
 });

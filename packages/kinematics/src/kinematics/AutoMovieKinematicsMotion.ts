@@ -1,26 +1,32 @@
 import type { IAutoMovieCompilerMotion as Motion } from "@automovie/interface";
 import { AutoMoviePhysicsInspection } from "@automovie/physics";
 
-import { presentation } from "../internal/effect-runtime/presentation";
+import { measureContinuity } from "../internal/placed-continuity/measureContinuity";
 
 /** What a picture needs beside the played motion of a staging. */
 export namespace AutoMovieKinematicsMotion {
-  /** Bind the compiler's placed continuity check beside the physical measurements directly. */
+  /** Bind the placement audit beside physical measurements, accepting a custom check when provided. */
   export function create(
-    continuity: Motion["audit"]["inspection"]["continuity"],
+    physics: Motion["physics"],
+    continuity: Motion["audit"]["inspection"]["continuity"] = measureContinuity,
   ): Motion {
     const inspection = Object.freeze({ ...AutoMoviePhysicsInspection, continuity });
     return Object.freeze({
       audit: Object.freeze({ inspection }),
-      physics: presentation,
+      physics: Object.isFrozen(physics) ? physics : Object.freeze({
+        effects: physics.effects.bind(physics),
+        effect: physics.effect.bind(physics),
+        fluid: physics.fluid.bind(physics),
+      }),
     });
   }
 
-  /** Bind the compiler's placed continuity check beside the physical measurements. */
+  /** Prepare one immutable motion family for repeated use by an installation. */
   export function install(
-    continuity: Motion["audit"]["inspection"]["continuity"],
+    physics: Motion["physics"],
+    continuity: Motion["audit"]["inspection"]["continuity"] = measureContinuity,
   ): () => Motion {
-    const family: Motion = create(continuity);
+    const family: Motion = create(physics, continuity);
     return () => family;
   }
 }

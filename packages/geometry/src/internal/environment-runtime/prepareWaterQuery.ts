@@ -26,6 +26,7 @@ import { UnresolvedWaterDepth } from "./UnresolvedWaterDepth";
 import { checkOpenRegionWaterLevels } from "./checkOpenRegionWaterLevels";
 import { collisionIndex } from "./collisionIndex";
 import { displacedWaterDepth } from "./displacedWaterDepth";
+import { prepareWaterRegions } from "./prepareWaterRegions";
 import { prepareWaterWaves } from "./prepareWaterWaves";
 import { singleWaveDepth } from "./singleWaveDepth";
 import { stationPathKey } from "./stationPathKey";
@@ -72,12 +73,10 @@ export function prepareWaterQuery(props: {
   readonly onWavesPrepared?: (waterId: string) => void;
 }): prepareWaterQuery.IQuery {
   const faults: EnvironmentFault[] = [];
-  const regionBySpace = new Map<string, IEnvironmentRegionRecord>();
-  const regionByPath = new Map<string, IEnvironmentRegionRecord>();
-  for (const r of props.regions ?? []) {
-    regionBySpace.set(r.spaceId, r);
-    regionByPath.set(stationPathKey(r.path), r);
-  }
+  const levels = props.openPortals?.length && props.regions?.length && props.waters.length > 1
+    ? new Map<string, ICompiledWaterBody>()
+    : undefined;
+  const regionOf = prepareWaterRegions(props.regions ?? [], levels);
 
   let wavesPreparedCount: number = 0;
   const bounded: IPreparedWaterRecord[] = [];
@@ -88,9 +87,7 @@ export function prepareWaterQuery(props: {
   for (const body of props.waters) byId.set(body.id, undefined);
 
   for (const body of props.waters) {
-    const region = body.regionSpaceId
-      ? (regionBySpace.get(body.regionSpaceId) ?? regionByPath.get(body.regionSpaceId) ?? null)
-      : null;
+    const region = regionOf(body);
     const inv = inverse(region?.frame ?? body.frame);
     const toLocal = preparePoint(inv);
     const worldFlow: IAutoMovieVector3 = body.flow
@@ -134,8 +131,8 @@ export function prepareWaterQuery(props: {
   }
 
   // Report two open connected regions with differing water levels (no flow simulation).
-  if (props.openPortals?.length && props.regions?.length) {
-    faults.push(...checkOpenRegionWaterLevels(props.waters, props.regions, props.openPortals));
+  if (levels) {
+    faults.push(...checkOpenRegionWaterLevels(props.waters, props.regions!, props.openPortals!, levels));
   }
 
   const search = bounded.length ? collisionIndex(bounded) : undefined;

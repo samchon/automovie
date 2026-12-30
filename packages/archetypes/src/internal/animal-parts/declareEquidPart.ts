@@ -13,7 +13,7 @@ import { declareSpeciesPart } from "./declareSpeciesPart";
  */
 export function declareEquidPart(
   params: AutoMovieArchetypeEquid.IPartParams = {},
-  own: { readonly withersHeight: number; readonly girth: number; readonly mass: number } = {
+  own: AutoMovieArchetypeEquid.IReference = {
     withersHeight: 1.72,
     girth: 2.04,
     mass: 640,

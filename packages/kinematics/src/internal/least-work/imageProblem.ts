@@ -7,6 +7,7 @@ import type {
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
 
+import { sameInput } from "../span-recalling/sameInput";
 import type { IBodyImage } from "./IBodyImage";
 import type { IProblemImage } from "./IProblemImage";
 import type { ISpanProblem } from "./ISpanProblem";
@@ -73,7 +74,7 @@ export function imageProblem(
   /** Number of a mirror of another body: the same one for the same rig, or else its first. */
   function likeOf(body: number): number {
     const { rig } = bodies[body]!;
-    if (rig.digest === bodies[first]!.rig.digest) return symmetry;
+    if (rig.digest === bodies[first]!.rig.digest && sameInput(rig, bodies[first]!.rig)) return symmetry;
     return rig.rig.symmetries?.findIndex((one): boolean => one.map.type === "mirror") ??
       -1;
   }

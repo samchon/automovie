@@ -245,6 +245,39 @@ test("rejects a dropped limit or relation", () =>
     assert.deepEqual(changed(read(arm()), read(arm({ relation: false }))), ["relations"]);
   }));
 
+test("a counted child keeps its own draw limits under the published use name", () =>
+  withCompiler((compiler) => {
+    const read = (limit: boolean) => readPartProducts(compiler, A.assemble({
+      base: "stand",
+      flight: { use: "stand" },
+      uses: { stand: A.use(arm({ length: 0.5 })) },
+      joins: {},
+      ports: { base: A.ref("stand", "base") },
+      groups: [{
+        count: { name: "arms", value: 1, least: 1, reason: "The stand carries an arm." },
+        index: "arm",
+        each: {
+          uses: { "held{arm}": limited(0.8, limit) },
+          joins: { "mount{arm}": A.fixed(A.ref("stand", "handle"), A.ref("held{arm}", "base")) },
+          ports: { "grip{arm}": A.ref("held{arm}", "handle") },
+          controls: { "swing{arm}": A.ref("held{arm}", "travel") },
+        },
+      }],
+    }));
+    const kept = read(true);
+    const dropped = read(false);
+    assert.deepEqual([kept.errors, dropped.errors], [[], []]);
+    near(kept.ports?.grip0?.xyz, [1.3, 0.6, 0], "counted arm");
+    assert.deepEqual(kept.controls, { swing0: 0 });
+    assert.deepEqual(kept.limits, {
+      "thing/held0": {
+        limits: { reach: { minimum: 0, maximum: 1, open: "minimum", unit: "m", source: "A test limit." } },
+      },
+    });
+    assert.deepEqual(dropped.limits, {});
+    assert.deepEqual(changed(kept, dropped), ["limits"]);
+  }));
+
 test("rejects a dropped outcome of a flight", () =>
   withCompiler((compiler) => {
     const found = comparePartProducts(

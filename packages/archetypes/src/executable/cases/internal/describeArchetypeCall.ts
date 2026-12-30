@@ -38,7 +38,11 @@ export function describeArchetypeCall(props: {
       ? null
       : { ...place, node: type as ISourceNode };
   };
-  const firstParam: ISourceNode | undefined = parameterOf(inputs[0]);
+  // A model may take its source location and id before the options object.
+  // Preserve those positional arguments as well as the choices inside it.
+  const positional = inputs.map((node) => String(parameterOf(node)?.["name"] ?? "props"));
+  const options = positional.findIndex((name) => name !== "location" && name !== "id");
+  const firstParam = parameterOf(inputs[options > 0 ? options : 0]);
   const fields: Map<string, ISourcePlace[]> = new Map();
   let hasSeed: boolean = inputs.some(
     (node: ISourceNode): boolean => parameterOf(node)?.["name"] === "seed",
@@ -111,12 +115,9 @@ export function describeArchetypeCall(props: {
     exportName: props.exportName,
     method: method?.name ?? null,
     variants: variants.length === 0 ? ["default"] : variants,
-    parameters: (fields.size > 0
-      ? [...fields.keys()]
-      : inputs.map((node: ISourceNode): string =>
-          String(parameterOf(node)?.["name"] ?? "props"),
-        )
-    ).sort(order),
+    parameters: fields.size === 0
+      ? positional.sort(order)
+      : [...new Set([...(options > 0 ? positional : []), ...fields.keys()])].sort(order),
     units: units === undefined
       ? []
       : [...leaves(types, { ...place, node: units, bound: new Map() })].sort(order),
@@ -215,13 +216,31 @@ function collectModelIds(
 function builderOf(
   load: (path: string) => ISourceModule | null,
   place: ISourcePlace,
+  seen: Set<ISourceNode> = new Set(),
 ): string | null {
+  if (seen.has(place.node)) return null;
+  seen.add(place.node);
   if (
     !place.module.path.startsWith("src/models/") &&
     !place.module.path.startsWith("src/primitives/") &&
     !place.module.path.startsWith("src/templates/")
   )
     return `${place.module.path}#${wordOf(place.node["id"])}`;
+  // A preset forwarding its complete result to another public operation shares
+  // that operation's builder. Calls constructing only a child do not count.
+  const body = place.node["body"] as ISourceNode | undefined;
+  const statements = body?.["body"] as ISourceNode[] | undefined;
+  const last = Array.isArray(statements) ? statements.at(-1) : undefined;
+  const result = last?.type === "ReturnStatement" ? last["argument"] as ISourceNode : body;
+  if (result?.type === "CallExpression") {
+    const target = findSourceName(load, result["callee"] as ISourceNode, place);
+    if (
+      target?.module.path.startsWith("src/models/") &&
+      !target.module.path.startsWith("src/models/core/") &&
+      target.node.type === "FunctionDeclaration"
+    )
+      return builderOf(load, target, seen);
+  }
   const called: string[] = [];
   visitSource(place.node["body"], (node: ISourceNode): void => {
     if (node.type !== "CallExpression") return;

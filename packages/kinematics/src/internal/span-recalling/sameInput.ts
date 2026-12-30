@@ -1,5 +1,5 @@
 /** Compare ordered solver inputs iteratively, including the order of maps and the sign of zero. */
-export function sameInput(a: unknown, b: unknown): boolean {
+export function sameInput(a: unknown, b: unknown, omitLocation: boolean = false): boolean {
   const stack: unknown[] = [a, b];
   while (stack.length > 0) {
     const right: unknown = stack.pop();
@@ -49,13 +49,16 @@ export function sameInput(a: unknown, b: unknown): boolean {
     }
     const prototype: unknown = Object.getPrototypeOf(left);
     if (prototype !== null && prototype !== Object.prototype) return false;
-    const keys: readonly string[] = Object.keys(left);
-    if (keys.length !== Object.keys(right).length) return false;
+    const keys: readonly string[] = omitLocation
+      ? Object.keys(left).filter((key) => key !== "location") : Object.keys(left);
+    const otherKeys: readonly string[] = omitLocation
+      ? Object.keys(right).filter((key) => key !== "location") : Object.keys(right);
+    if (keys.length !== otherKeys.length) return false;
     const leftRecord = left as Record<string, unknown>;
     const rightRecord = right as Record<string, unknown>;
     for (let i: number = keys.length - 1; i >= 0; --i) {
       const key: string = keys[i]!;
-      if (!Object.hasOwn(right, key)) return false;
+      if (otherKeys[i] !== key) return false;
       stack.push(leftRecord[key], rightRecord[key]);
     }
   }

@@ -16,12 +16,13 @@ export function wishesAt(
   staging: IAutoMovieResolvedStaging,
   seconds: Float64Array,
   second: number,
+  activity: ReturnType<typeof prepareActivity> = prepareActivity(staging, seconds),
+  active: Int32Array = activity.at(second),
 ): {
   readonly ordered: readonly IAutoMovieResolvedStatement[];
   value(body: number, coordinate: number): number | null;
 } {
-  const activity: ReturnType<typeof prepareActivity> = prepareActivity(staging, seconds);
-  const ordered: readonly IAutoMovieResolvedStatement[] = [...activity.at(second)]
+  const ordered: readonly IAutoMovieResolvedStatement[] = [...active]
     .map((number) => staging.statements[number]!)
     .filter(({ statement }) => statement.type === "goal" || statement.type === "keys")
     .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));

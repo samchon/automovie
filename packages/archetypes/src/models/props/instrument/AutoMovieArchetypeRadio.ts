@@ -7,7 +7,6 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { workedEdge } from "../../../internal/detail-forms/workedEdge";
 import { declareRadioPart } from "../../../internal/device-forms/declareRadioPart";
 import { HANDHELD_DEVICE_UNITS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
 import { RADIO_BUILD } from "../../../internal/handheld-electronics/RADIO_BUILD";
@@ -45,17 +44,21 @@ export namespace AutoMovieArchetypeRadio {
     const { detail, ...physical } = params;
     const model = createRadioArchetype(physical, seed);
     if (detail !== "high") return model;
-    // Both bevels follow the case corner radius, independent of battery depth.
-    const bevel = (params.build?.corner ?? RADIO_BUILD.corner) / 2;
+    // A finish counts half widths. Each bevel takes half the case corner radius.
+    const corner = params.build?.corner ?? RADIO_BUILD.corner;
     return dressModel(model, detail, [
       [
         /^body$/,
-        workedEdge("x", [
-          [0, bevel],
-          [0.15, 0],
-          [0.85, 0],
-          [1, bevel],
-        ]),
+        {
+          type: "finish",
+          unit: "x",
+          bodies: [{
+            form: {
+              type: "edge",
+              stations: [[0, corner], [0.15, 0], [0.85, 0], [1, corner]],
+            },
+          }],
+        },
       ],
       ...FITTING_DETAILS.radio,
     ]);

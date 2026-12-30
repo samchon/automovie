@@ -8,7 +8,6 @@ import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 import type { IGirdleLaw } from "./IGirdleLaw";
 import { armBall } from "./armBall";
 import { readSwingRows } from "./readSwingRows";
-import { shoulderBorder } from "./shoulderBorder";
 
 /**
  * The ball of an upper arm about the hanging arm.
@@ -25,7 +24,7 @@ export function shoulderBall(
   side: "left" | "right",
   { twist, stated }: Pick<IHumanJointLimits, "twist" | "stated">,
   girdle: IGirdleLaw | null,
-  border?: IAutoMovieRigJointBall.IBorder,
+  border: IAutoMovieRigJointBall.IBorder,
 ): IAutoMovieRigJointBall {
   const { axis, side: across } = armBall(side);
   const { flexion, abduction } = stated ?? {};
@@ -56,7 +55,7 @@ export function shoulderBall(
       rest: 0,
     },
     twist: { range: sided(twist!), rest: 0 },
-    border: border ?? shoulderBorder(side, girdle),
+    border,
   };
 }
 

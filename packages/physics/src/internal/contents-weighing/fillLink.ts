@@ -37,16 +37,24 @@ export function fillLink(
   whole: IAutoMovieRigMass,
   read: (coordinate: number) => number,
   channel: (id: string) => number | undefined = findChannel(rig),
+  load: Float64Array = new Float64Array(10),
 ): IAutoMovieRigMass {
   if (!contents?.length) return whole;
-  const load: Float64Array = new Float64Array(10);
-  addMass(load, whole, 1);
+  let changed: boolean = false;
+  const atRest = (coordinate: number): number => rig.coordinates[coordinate].rest;
   for (const room of contents) {
-    if (mass !== null)
-      addRoom(load, room, shareOf(channel, room, (coordinate) => rig.coordinates[coordinate].rest), -1);
-    addRoom(load, room, shareOf(channel, room, read), 1);
+    const from = mass === null ? null : shareOf(channel, room, atRest);
+    const to = shareOf(channel, room, read);
+    if (from === to) continue;
+    if (!changed) {
+      load.fill(0);
+      addMass(load, whole, 1);
+      changed = true;
+    }
+    if (from !== null) addRoom(load, room, from, -1);
+    addRoom(load, room, to, 1);
   }
-  return massOf(load, whole.mass);
+  return changed ? massOf(load, whole.mass) : whole;
 }
 
 /** The share of a room that is full. A channel that the rig does not have adds nothing. */

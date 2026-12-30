@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
+import { HALF_EASED_STEP } from "../path-timing/easedStep";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IFacing } from "./IFacing";
 import type { IFollower } from "./IFollower";
@@ -70,11 +70,6 @@ export function turnAlong(
       one,
     ) => V.length(one) > 0.5)!
     : stated;
-  const step = AutoMovieKinematicsEasedStep.shape({
-    peak: 0.5,
-    meets: { type: "share", share: 1 },
-  });
-  if (!step.success) return step;
   const left: IAutoMovieVector3 = V.normalize(across);
   /** The upright axis of the frame that is across its forward one. */
   const upward: IAutoMovieVector3 = V.cross(forward, left);
@@ -140,7 +135,7 @@ export function turnAlong(
           begin.turn,
           waiting,
           from,
-          step.value.bends,
+          HALF_EASED_STEP.bends,
           tolerance,
         ),
       );
@@ -170,7 +165,7 @@ export function turnAlong(
     first = last;
   }
   if (waiting !== null)
-    append(turnByStep(known!, known!, waiting, exit, step.value.bends, tolerance));
+    append(turnByStep(known!, known!, waiting, exit, HALF_EASED_STEP.bends, tolerance));
   return {
     success: true,
     value: {

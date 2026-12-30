@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsMotionDemand } from "../../services/AutoMovieKinematicsMotionDemand";
+import { traceMotionDemand } from "../least-work/traceMotionDemand";
 
 /**
  * Normalize a data-only `IAutoMovieStagingDemand` into horizon, tolerance
@@ -45,6 +46,7 @@ export function resolveDemand(
   function trace(
     staging: IAutoMovieResolvedStaging,
     reads: IAutoMovieResolvedReads,
+    separated?: readonly (readonly number[])[],
   ): AutoMovieKinematicsMotionDemand.IDemand | null {
     const asked: readonly IAutoMovieStagingDemand.IOutput[] | undefined = demand?.outputs;
     if (asked === undefined) return null;
@@ -101,6 +103,7 @@ export function resolveDemand(
         to: body.to,
       });
     }
+    if (separated) return traceMotionDemand({ staging, reads, outputs }, separated);
     return AutoMovieKinematicsMotionDemand.trace({
       staging,
       reads,
@@ -131,6 +134,7 @@ export declare namespace resolveDemand {
     readonly trace: (
       staging: IAutoMovieResolvedStaging,
       reads: IAutoMovieResolvedReads,
+      separated?: readonly (readonly number[])[],
     ) => AutoMovieKinematicsMotionDemand.IDemand | null;
   }
 }

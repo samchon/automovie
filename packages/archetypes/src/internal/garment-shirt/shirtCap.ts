@@ -31,8 +31,9 @@ export function shirtCap(
     "id" | "from" | "bend" | "along"
   >[];
 } {
-  const { height, width, pitch, quadrants } = cap;
+  const { pitch, quadrants } = cap;
   const sign: number = face === "front" ? 1 : -1;
+  const turn = (direction: number): number => direction === sign ? 90 : -90;
   const point = (id: string, x: Coordinate, y: Coordinate): Construction => ({
     type: "point",
     id,
@@ -45,16 +46,15 @@ export function shirtCap(
     plus: { [girth]: share },
   });
   // 38-45.
-  const out = (side: 1 | -1, share: number): Coordinate => {
-    const half: number = (side * sign * share) / 2;
-    return {
-      at: 0,
-      plus: {
-        [girth]: half * width,
-        [tall]: (half * (1 - width)) / height,
-      },
-    };
-  };
+  const out = (side: 1 | -1, share: number): Coordinate => ({
+    at: 0,
+    of: [{
+      measure: "x",
+      from: side === sign ? { x: 0, y: 0 } : "capHalf",
+      to: side === sign ? "capHalf" : { x: 0, y: 0 },
+      times: share,
+    }],
+  });
   // 29-36.
   const rise = (share: number): Coordinate => ({
     at: 0,
@@ -67,6 +67,7 @@ export function shirtCap(
     to: "quadrant3",
   };
   const points: readonly Construction[] = [
+    point("capHalf", { at: 0, plus: { [girth]: "cap.fixed", [tall]: "cap.adjusted" } }, 0),
     point("top", 0, rise(1)),
     point("front.underarm", out(1, 1), 0),
     point("back.underarm", out(-1, 1), 0),
@@ -77,10 +78,10 @@ export function shirtCap(
     // and its handles lie along that chord, square to the way back to it.
     ...(
       [
-        ["front", "front.underarm", 90, -90],
-        ["front", "top", 90, 90],
-        ["back", "top", -90, 90],
-        ["back", "back.underarm", -90, -90],
+        ["front", "front.underarm", 1, -1],
+        ["front", "top", 1, 1],
+        ["back", "top", -1, 1],
+        ["back", "back.underarm", -1, -1],
       ] as const
     ).flatMap(([own, end, aside, along], i): Construction[] => {
       const { offset, before, after } = quadrants[i]!;
@@ -125,10 +126,10 @@ export function shirtCap(
           id,
           point: `${id}.aim`,
           about: `${id}.base`,
-          degrees: aside * sign,
+          degrees: turn(aside),
         },
-        ...handle("before", before, along * sign),
-        ...handle("after", after, -along * sign),
+        ...handle("before", before, turn(along)),
+        ...handle("after", after, turn(-along)),
       ];
     }),
     { type: "cross", id: "crown", curve: over, x: 0 },

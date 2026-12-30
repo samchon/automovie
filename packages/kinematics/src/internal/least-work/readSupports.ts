@@ -19,15 +19,16 @@ import { AutoMovieKinematicsStagingNaming } from "../../services/AutoMovieKinema
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { delayedSecond } from "../frame-reading/delayedSecond";
 import { massGroup } from "../frame-reading/massGroup";
-import { sameContent } from "../frame-reading/sameContent";
 import type { IReserveReader } from "../mass-movement/IReserveReader";
-import { listCarriers } from "../mass-movement/listCarriers";
 import { declaredMasses } from "../mass-movement/declaredMasses";
+import { listCarriers } from "../mass-movement/listCarriers";
 import { prepareReserveReader } from "../mass-movement/prepareReserveReader";
 import { statementInterval } from "../schedule-setting/statementInterval";
+import { sameInput } from "../span-recalling/sameInput";
 import { spanOf } from "../staged-motion/spanOf";
 import { rigidFrameLink } from "../way-playing/rigidFrameLink";
 import type { IBearingGroup } from "./IBearingGroup";
+import type { IFault } from "./IFault";
 import type { IFinding } from "./IFinding";
 import type { IFindings } from "./IFindings";
 import type { IPreparedCheck } from "./IPreparedCheck";
@@ -242,7 +243,7 @@ export function readSupports(
           stands: (look, oldPhase): boolean => {
             const earlier = oldPhase?.(phase) ?? phase;
             return (earlier === phase && props.forces === look.forces) ||
-              sameContent(forces, forcesFor(look.forces, earlier, bodies));
+              sameInput(forces, forcesFor(look.forces, earlier, bodies));
           },
         });
       }
@@ -552,7 +553,7 @@ function testGroup(
       faults: [],
       missing: reader.errors[0]?.reason ?? "The balance has no answer.",
     });
-  const { parts, read }: IReserveReader = reader.value;
+  const { parts, read, within }: IReserveReader = reader.value;
   const borne: Pick<IFindings, "contacts"> = contacts.success
     ? { contacts: contacts.value }
     : {};
@@ -576,31 +577,36 @@ function testGroup(
               parts: partsWithin(parts, interval),
               side: "right",
               kept,
+              ...(within && { within }),
               read: (second, side): ISampled | string => {
-                const reserve: IAutoMovieStagingResult<number> = read(
-                  second,
-                  side,
-                  false,
-                );
-                return reserve.success
-                  ? weighRows(second, [
-                      sizeRow("", "m", reserve.value, [0, Infinity], near),
-                    ])
-                  : (reserve.errors[0]?.reason ?? "The balance has no answer.");
+                const reserve: ReturnType<IReserveReader["read"]> = read(second, side, false);
+                if (!reserve.success)
+                  return reserve.errors[0]?.reason ?? "The balance has no answer.";
+                const sampled: ISampled = weighRows(second, [
+                  sizeRow("", "m", reserve.value, [0, Infinity], near),
+                ]);
+                if (sampled.weight <= 1) return sampled;
+                const { origin } = reserve;
+                return { ...sampled, reserve: { second, side, ...(origin && { origin }) } };
               },
             }),
       ),
   );
   return {
     violations: found.flatMap((one) => one.violations).map((miss): IFinding => {
-      const against: readonly IAutoMovieStagingOpponent[] = [
-        ...pathsOfRoots(bodies, miss.worst),
-        // Beside a finite miss the way to where the load is borne says more than any limit.
-        ...(Math.abs(miss.remains.value) === Infinity
-          ? reader.value.limits(miss.worst, miss.worst < miss.interval.end ? "right" : "left", { body: id, part: rig.links[0]!.id })
-          : []),
-      ];
-      return against.length === 0 ? miss : { ...miss, against };
+      const { reserve }: IFault["remains"] = miss.remains;
+      const paths: readonly IAutoMovieStagingOpponent[] = pathsOfRoots(bodies, miss.worst);
+      // A finite miss is measured toward where the load is borne. An
+      // impossible load also names the limits at the very same sided sample.
+      if (!reserve || Math.abs(miss.remains.value) !== Infinity)
+        return paths.length === 0 ? miss : { ...miss, against: paths };
+      const limits = reader.value.limits(reserve.second, reserve.side, { body: id, part: rig.links[0]!.id });
+      const remains: IFault["remains"] = { ...miss.remains, reserve: { ...reserve, limits } };
+      return {
+        ...miss,
+        remains,
+        ...(paths.length + limits.length > 0 && { against: [...paths, ...limits] }),
+      };
     }),
     untested: found.flatMap((one) => one.untested),
     parts: found.flatMap((one) => one.parts ?? []),
@@ -621,19 +627,18 @@ function supportWritableUnknowns(
   bodies: Int32Array,
   contacts: readonly AutoMovieKinematicsMassMovement.IContact[],
 ): readonly IUnknown[] {
-  const contactLinksByBody = new Map<number, Set<number>>();
+  const contactCoordinates = new Map<number, Set<number>>();
   for (let i: number = 0; i < contacts.length; ++i) {
     const rel = staging.statements[contacts[i]!.at.relation];
     if (rel === undefined) continue;
     for (let f: number = 0; f < 2; ++f) {
       const frame = rel.frames[f];
-      if (frame?.type !== "fixed" || frame.body < 0) continue;
-      let links = contactLinksByBody.get(frame.body);
-      if (links === undefined) {
-        links = new Set();
-        contactLinksByBody.set(frame.body, links);
+      if (!frame) continue;
+      for (const { body, coordinates } of frameUnknowns(staging, frame)) {
+        let known = contactCoordinates.get(body);
+        if (!known) contactCoordinates.set(body, known = new Set());
+        for (const coordinate of coordinates) known.add(coordinate);
       }
-      links.add(frame.link);
     }
   }
   return Array.from(bodies, (body: number): IUnknown => {
@@ -645,15 +650,17 @@ function supportWritableUnknowns(
       for (let at: number = link; at > 0 && !activeLinks.has(at); at = rig.links[at]!.parent)
         activeLinks.add(at);
     };
+    // Declaration order need not be parent order.
+    const filled = new Set(rig.rig.links.flatMap(({ id, contents }) => contents?.length ? [id] : []));
     for (let link: number = 1; link < rig.links.length; ++link) {
-      if (masses[link]!.mass > 0 || (rig.rig.links[link]!.contents?.length ?? 0) > 0)
+      if (masses[link]!.mass > 0 || filled.has(rig.links[link]!.id))
         markAncestors(link);
     }
-    for (const link of contactLinksByBody.get(body) ?? []) markAncestors(link);
+    const contact = contactCoordinates.get(body);
     const coords: number[] = [];
     for (let c: number = 0; c < rig.coordinates.length; ++c) {
       const link: number = rig.coordinates[c]!.link;
-      if (link > 0 && activeLinks.has(link)) coords.push(c);
+      if ((link > 0 && activeLinks.has(link)) || contact?.has(c)) coords.push(c);
     }
     return { body, root: true, coordinates: Int32Array.from(coords) };
   });

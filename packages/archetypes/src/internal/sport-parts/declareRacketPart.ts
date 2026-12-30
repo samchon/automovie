@@ -8,9 +8,11 @@ import type {
 import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
+import { ellipsePoint } from "../object-parts/ellipsePoint";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { RACKET_BANDS } from "../racquet-geometry/RACKET_BANDS";
 import { RACKET_BUILDS } from "../racquet-geometry/RACKET_BUILDS";
 import { RACKET_MODELS } from "../racquet-geometry/RACKET_MODELS";
@@ -19,6 +21,7 @@ import { RACKET_SPORTS } from "../racquet-geometry/RACKET_SPORTS";
 import { RACKET_THROATS } from "../racquet-geometry/RACKET_THROATS";
 import { RACQUET_COLORS } from "../racquet-geometry/RACQUET_COLORS";
 import { RACQUET_DRESSES } from "../racquet-geometry/RACQUET_DRESSES";
+import { racketStrings } from "../racquet-geometry/racketStrings";
 import { dressOf } from "./dressOf";
 import { roundGrip } from "./roundGrip";
 
@@ -106,7 +109,7 @@ export function declareRacketPart(
     (input.gripCircumference !== undefined
       ? M.over(input.gripCircumference, Math.PI)
       : bands.gripCircumference !== undefined && "minimum" in bands.gripCircumference
-        ? bandMiddle(bands.gripCircumference) / Math.PI
+        ? M.over(bandMiddle(bands.gripCircumference), Math.PI)
         : (ref.gripDiameter ?? fb.gripDiameter));
   const rimWidth: Measure = input.rimWidth ?? ref.rimWidth ?? fb.rimWidth;
   const neckRadius: Measure =
@@ -116,6 +119,8 @@ export function declareRacketPart(
   const rubber: Measure = input.rubberThickness ?? M.times(1 / 3, thickness);
   const pitch: Measure = input.holePitch ?? ref.holePitch ?? 0.022;
   const holeRadius: Measure = M.times(0.5, input.holeDiameter ?? ref.holeDiameter ?? 0.011);
+  const mains = input.mains ?? sport.mains ?? 16;
+  const crosses = input.crosses ?? sport.crosses ?? 19;
   const holeRings: number = input.holeRings ?? 3;
   const massKg: Measure =
     input.massKg ??
@@ -234,11 +239,20 @@ export function declareRacketPart(
       material: "nylon",
       color: colors.strings,
       weight: { type: "allocated" },
+      // The ball meets the whole bed. Its two layers of twine are drawn only once.
+      opacity: 0,
       shape: {
         type: "extrusion",
         outer: [opening],
         depth: M.times(2, gauge),
       },
+      at: [0, middle, 0],
+    };
+    solids["twine"] = {
+      material: "nylon",
+      color: colors.strings,
+      weight: { type: "drawing" },
+      shape: racketStrings<string>(opening, gauge, mains, crosses),
       at: [0, middle, 0],
     };
   } else if (build === "blade") {
@@ -275,22 +289,6 @@ export function declareRacketPart(
       at: [0, middle, M.times(-1, sideOffset)],
     };
   } else {
-    const holes: Outline[] = [];
-    for (let across: number = -holeRings; across <= holeRings; ++across) {
-      for (let along: number = -holeRings; along <= holeRings; ++along) {
-        if (across * across + along * along <= holeRings * holeRings) {
-          holes.push([
-            {
-              center: { x: M.times(across, pitch), y: M.times(along, pitch) },
-              radii: { x: holeRadius, y: holeRadius },
-              from: 0,
-              to: 360,
-              segments: 8,
-            },
-          ]);
-        }
-      }
-    }
     solids["head"] = {
       material: "composite",
       color: colors.core,
@@ -298,7 +296,8 @@ export function declareRacketPart(
       shape: {
         type: "extrusion",
         outer: body,
-        holes: [...gaps, ...holes],
+        holes: gaps,
+        holeGrid: { rings: holeRings, pitch, radius: holeRadius, segments: 8 },
         depth: thickness,
       },
       at: [0, middle, 0],
@@ -319,22 +318,31 @@ export function declareRacketPart(
     },
   };
 
+  let arm: ((part: IAutoMoviePartAssembly) => IAutoMoviePartAssembly) | undefined;
   if (throat === "split") {
+    const joint = ellipsePoint("racketThroat", radii.y, radii.x, shoulder);
     const armBottom: Measure = handleLength;
-    const armTop: Measure = M.less(middle, M.times(radii.y, M.cosine(shoulder)));
+    const armTop: Measure = M.less(middle, joint.x);
     const armRun: Measure = M.less(armTop, armBottom);
-    const armX: Measure = M.times(
-      -0.5,
-      M.plus(neckRadius, M.times(radii.x, M.sine(shoulder))),
-    );
+    const armX: Measure = M.times(-0.5, M.plus(neckRadius, joint.y));
+    const across: Measure = M.less(neckRadius, joint.y);
     sites["throat"] = roundGrip(
       [armX, M.plus(armBottom, M.times(0.5, armRun)), 0],
-      armRun,
+      { dimension: "armLength" },
       M.times(0.25, M.plus(rimWidth, thickness)),
+      { out: [0, 0, -1], along: [across, armRun, 0] },
     );
+    arm = (part) => joint.bind(passedOn(part, {
+      bindings: { across, armRun },
+      draw: {
+        family: "racketArm",
+        units: { across: "m", armRun: "m", armLength: "m" },
+        laws: { armLength: { type: "distance", offsets: ["across", "armRun"] } },
+      },
+    }));
   }
 
-  return declareStandingBodies({
+  const racket = declareStandingBodies({
     base: "racket",
     bodies: {
       racket: {
@@ -343,5 +351,16 @@ export function declareRacketPart(
       },
     },
     totalKg: massKg,
+    ...(build === "strung" ? {
+      counts: {
+        mains: { count: mains, least: 1, reason: "Main strings run along the head." },
+        crosses: { count: crosses, least: 1, reason: "Cross strings run across the head." },
+      },
+    } : build === "core" ? {
+      counts: {
+        holeRings: { count: holeRings, least: 0, reason: "Count whole rings from the centre hole." },
+      },
+    } : {}),
   });
+  return arm === undefined ? racket : arm(racket);
 }

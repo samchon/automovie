@@ -81,7 +81,8 @@ export namespace AutoMovieArchetypeMicrophone {
    * controls, the lengths in metres and the turns in degrees. The clutch and the knob free what
    * they hold only at the end of their turn. A desk stand's `neck` counts the turn of one link of
    * its gooseneck, and the others follow. A lavalier also shows the `lever` that opens its jaw and
-   * the `cableEnd`, and its cable is stiff. The reference mass holds for the reference sizes and
+   * the free `cableEnd`. It requires measured `cable` properties for the cord fixed to the capsule.
+   * The reference mass holds for the reference sizes and
    * form, and any other one weighs by its matter unless `kg` states it.
    */
   export function part(params: IPartParams): IAutoMoviePartAssembly {
@@ -129,7 +130,11 @@ export namespace AutoMovieArchetypeMicrophone {
     readonly straightStand: Partial<IStandForm> & { readonly build?: Partial<IStandBuild> };
 
     /** A lavalier. */
-    readonly lavalier: { readonly build?: Partial<ILavalierBuild> };
+    readonly lavalier: {
+      readonly build?: Partial<ILavalierBuild>;
+      /** Measured properties of the complete cable cross section. */
+      readonly cable: IAutoMovieModelLine.IMatter;
+    };
 
     /** A desk stand. */
     readonly deskStand: { readonly build?: Partial<IDeskBuild> };

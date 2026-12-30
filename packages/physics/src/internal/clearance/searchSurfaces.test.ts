@@ -49,6 +49,77 @@ function boxShell(x: number, y: number, z: number): IAutoMovieRigSolidMesh {
 }
 
 describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
+  test("a ball above a wide triangle keeps its perpendicular witnesses in either order", (): void => {
+    const extent = 1e16;
+    const transform = { position: { x: 0, y: 0, z: 0 }, rotation: STILL };
+    const plate: IAutoMovieRigSolidMesh = {
+      kind: "mesh", id: "plate", material: "stone", transform, closed: false,
+      positions: Float64Array.of(-extent, -extent, 0, extent, -extent, 0, 0, extent, 0),
+      indices: Uint32Array.of(0, 1, 2),
+    };
+    const ball: IAutoMovieRigSolid = { kind: "sphere", id: "ball", material: "stone", transform, radius: 0.25 };
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [ball, plate].map((solid) => ({ parent: -1, line: null, solids: [solid] })),
+    });
+    assert.ok(prepared.success);
+    const reader = prepareClearanceReader(prepared.value);
+    const places = Float64Array.of(0.1, 0.2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+    for (const a of [0, 1]) {
+      const hit = reader.readPair("apart", a, 1 - a, 0, places, 1);
+      assert.ok(hit.exact);
+      assert.equal(hit.distance, 0.75);
+      assert.deepEqual(hit.pointA, { x: 0.1, y: 0.2, z: a === 0 ? 0.75 : 0 });
+      assert.deepEqual(hit.pointB, { x: 0.1, y: 0.2, z: a === 0 ? 0 : 0.75 });
+      assert.equal(hit.normal.z, a === 0 ? -1 : 1);
+    }
+  });
+
+  test("a packed face competes before radius and signed depth decisions", (): void => {
+    const e = 1e16;
+    const wide = [-e, -e, 0, e, -e, 0, 0, e, 0];
+    const other = [48, 68, -0.125, 52, 68, -0.125, 50, 72, -0.125];
+    const { weights, spot } = createClearanceWorkspace([]);
+    for (const faces of [[wide], [wide, other], [other, wide]]) {
+      const tree = buildSurfaceTree(Float64Array.from(faces.flat()));
+      for (const radius of [1.25, Infinity]) {
+        assert.equal(nearestSurfacePoint(tree, 50, 70, 1, weights, spot, radius, 0.875), 1);
+        assert.deepEqual([...spot.slice(0, 3)], [50, 70, 0]);
+      }
+      spot.fill(7);
+      assert.equal(nearestSurfacePoint(tree, 50, 70, 1, weights, spot, 1), Infinity);
+      assert.equal(nearestSurfacePoint(tree, 50, 70, 1, weights, spot, Infinity, 1), Infinity);
+      assert.ok(spot.every((v) => v === 7));
+    }
+  });
+
+  test.each([8, 16])("packed projections retain the closest face and reuse two grids for %i queries", (count) => {
+    const near = [1, 0, 0, 1, 1, 0, 1, 0, 1];
+    const far = [-1, Number.EPSILON, 0, -1, 1, 0, -1, 0, 1];
+    const work = createClearanceWorkspace([]);
+    const arrays = new Set<bigint[]>();
+    const trees = [[far, near], [near, far]].map((faces) => buildSurfaceTree(Float64Array.from(faces.flat())));
+    for (let i = 0; i < count; ++i) {
+      const distance = nearestSurfacePoint(
+        trees[i % 2]!, 0, 0, 0, work.weights, work.spot, Infinity, -Infinity, work.surfaceStack, work,
+      );
+      assert.equal(distance, 1);
+      assert.deepEqual([...work.spot.slice(0, 3)], [1, 0, 0]);
+      arrays.add(work.surfaceProjection!.trial);
+      arrays.add(work.surfaceProjection!.retained);
+    }
+    assert.equal(arrays.size, 2);
+  });
+
+  test("an interior surface witness does not overflow its common coordinate", (): void => {
+    const x = Number.MAX_VALUE;
+    const tree = buildSurfaceTree(Float64Array.of(x, 0, 0, x, 1, 0, x, 0, 1));
+    assert.equal(tree[1], x);
+    assert.ok(tree[4]! >= Math.SQRT1_2 && tree[4]! < 1);
+    const { weights, spot } = createClearanceWorkspace([]);
+    assert.equal(nearestSurfacePoint(tree, x, 0.05, 0.05, weights, spot), 0);
+    assert.deepEqual([...spot.slice(0, 3)], [x, 0.05, 0.05]);
+  });
+
   test("a signed probe at the rounded depth leaves its witness intact", (): void => {
     for (const scale of [1 / 1024, 1, 1024]) {
       const tree = buildSurfaceTree(Float64Array.of(0, 0, 0, -scale, 0, 0, 0, -scale, 0));
@@ -108,6 +179,80 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
         assert.ok(warm.surfaceStack.length <= 3 * (1 + 4)); // 64 faces, 16 leaves.
         assert.ok(warm.leafBoxes.length <= 7);
       }
+    }
+  });
+
+  test.each([8, 16])("one mesh packing and one search per selected pair across %i reads", (count) => {
+    const mesh = boxShell(1, 1, 1);
+    const links = [mesh, mesh].map((solid) => ({ parent: -1, line: null, solids: [solid] }));
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({ links });
+    assert.ok(prepared.success);
+    const bodies = prepared.value;
+    const tree = bodies.trees[0]![0]!;
+    assert.equal(bodies.trees[1]![0], tree);
+    const vertices = SURFACE_TREE_HEADER + 8 * tree[0]!;
+    let views = 0, nodes = 0, linkReads = 0;
+    const observed = new Proxy(tree, {
+      get(target, key) {
+        if (key === "subarray")
+          return (from: number, to?: number) => {
+            if (from === vertices && to === undefined) ++views;
+            return target.subarray(from, to);
+          };
+        // Walks read the last word of each visited node to tell leaves
+        // from branches. Building a node ball reads only its bounds.
+        if (typeof key === "string") {
+          const index = Number(key) - SURFACE_TREE_HEADER;
+          if (index >= 0 && index < vertices - SURFACE_TREE_HEADER && index % 8 === 7) ++nodes;
+        }
+        const value = Reflect.get(target, key, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const snapshot = {
+      ...bodies, trees: [[observed], [observed]],
+      get links() { ++linkReads; return bodies.links; },
+    };
+    const pair = { type: "apart" as const, a: 0, b: 1, gap: 0.25 };
+    const pairs = [pair, { ...pair, b: 9 }, { ...pair, a: 1, b: 0 }];
+    const read = AutoMoviePhysicsClearance.prepare({ bodies: snapshot, pairs });
+    assert.equal(views, 1);
+    const places = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 3, 0, 0, 0, 0, 0, 1);
+    for (const x of [3, 64, 3]) {
+      places[7] = x;
+      const near = 1.25;
+      const index = x === 3 ? 0 : 2;
+      views = nodes = linkReads = 0;
+      const single = read(places, near, [index]);
+      assert.ok(single.success);
+      const cost = nodes;
+      if (x === 3) assert.ok(cost > 0);
+      else assert.equal(cost, 0);
+      nodes = 0;
+      const order = Array<number>(count).fill(index);
+      const repeated = read(places, near, order);
+      assert.ok(repeated.success);
+      assert.equal(nodes, cost);
+      assert.equal(linkReads, 0);
+      assert.equal(views, 0);
+      const mixed = [index, 1, index, 2 - index];
+      const fresh = AutoMoviePhysicsClearancePreparing.prepare({ links });
+      assert.ok(fresh.success);
+      assert.deepEqual(read(places, near, mixed), AutoMoviePhysicsClearanceReading.read({
+        bodies: fresh.value, places, near, pairs: mixed.map((i) => pairs[i]!),
+      }));
+      assert.equal(views, 0);
+      // Independent one-shot readers must be visible to both counters.
+      nodes = 0;
+      for (const result of repeated.value) {
+        const cold = AutoMoviePhysicsClearanceReading.read({
+          bodies: snapshot, places, near, pairs: [pairs[index]!],
+        });
+        assert.ok(cold.success);
+        assert.deepEqual(result, cold.value[0]);
+      }
+      assert.equal(views, count);
+      assert.equal(nodes, count * cost);
     }
   });
 

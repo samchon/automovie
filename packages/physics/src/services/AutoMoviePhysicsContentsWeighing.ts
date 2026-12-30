@@ -1,5 +1,6 @@
 import type {
   IAutoMovieResolvedRig,
+  IAutoMovieRigLink,
   IAutoMovieRigMass,
 } from "@automovie/interface";
 
@@ -38,12 +39,30 @@ export namespace AutoMoviePhysicsContentsWeighing {
   export function weigh(
     { rig, masses, read }: IProps,
   ): readonly IAutoMovieRigMass[] {
-    if (!rig.rig.links.some(({ contents }) => contents?.length)) return masses;
-    const byId = new Map(rig.rig.links.map((link) => [link.id, link] as const));
+    let filled: Map<string, IAutoMovieRigLink> | undefined;
+    let channelRefs: number = 0;
+    for (const link of rig.rig.links) {
+      if (!link.contents?.length) continue;
+      (filled ??= new Map()).set(link.id, link);
+      for (const room of link.contents) channelRefs += room.channels.length;
+    }
+    if (filled === undefined) return masses;
+    const byId = filled;
+    const load = new Float64Array(10);
     const channel = findChannel(rig);
+    let readCache: Map<number, number> | undefined;
+    const readCoordinate = channelRefs > 1
+      ? (coordinate: number): number => {
+          const known = readCache?.get(coordinate);
+          if (known !== undefined) return known;
+          const value = read(coordinate);
+          (readCache ??= new Map()).set(coordinate, value);
+          return value;
+        }
+      : read;
     return masses.map((whole, number) => {
       const own = byId.get(rig.links[number].id);
-      return own?.contents?.length ? fillLink(rig, own, whole, read, channel) : whole;
+      return own?.contents?.length ? fillLink(rig, own, whole, readCoordinate, channel, load) : whole;
     });
   }
 }

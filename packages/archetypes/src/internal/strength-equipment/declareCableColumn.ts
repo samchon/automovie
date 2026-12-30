@@ -98,7 +98,7 @@ export function declareCableColumn(
     part: string,
     side: 1 | -1,
   ): ICableMachineForm.Node<IAutoMovieModelElement> => {
-    const at = sum(x, scaled(side * 0.5, quantity<Dimension>("rodSpacing")));
+    const at = sum(x, scaled(scaled<never>(side, 0.5), quantity<Dimension>("rodSpacing")));
     return {
       id: id(part),
       color: colors.metal,

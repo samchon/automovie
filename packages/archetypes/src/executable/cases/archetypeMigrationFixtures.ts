@@ -447,6 +447,7 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
       sharedBuilder:
         "internal/nature-parts/declareFlowerPart.ts#declareFlowerPart",
       create: () => AutoMovieArchetypeFlower.part(),
+      controlOwner: "drawn",
       expectedAffordances: [
         "base",
         "bloom",
@@ -472,6 +473,7 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "internal/nature-parts/declareGrassPart.ts#declareGrassPart",
       create: () =>
         AutoMovieArchetypeGrass.part({ form: { blades: 2, culms: 1 } }),
+      controlOwner: "drawn",
       expectedAffordances: ["base", "blade0", "blade1", "culm0", "culm0Tip"],
       expectedContacts: ["base", "culm0Tip"],
       expectedControls: ["blade0", "blade1", "culm0"],
@@ -529,6 +531,7 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
       sharedBuilder:
         "internal/nature-parts/declareTentPart.ts#declareTentPart",
       create: () => AutoMovieArchetypeTent.part(),
+      controlOwner: "drawn",
       expectedAffordances: [
         "backDoor",
         "backInnerDoor",

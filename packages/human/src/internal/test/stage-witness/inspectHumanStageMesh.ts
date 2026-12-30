@@ -29,20 +29,45 @@ export function inspectHumanStageMesh(
   const { positions, indices } = mesh;
   const vertexCount: number = Math.floor(positions.length / 3);
   const triCount: number = Math.floor(indices.length / 3);
+  if (positions.length % 3 || indices.length % 3)
+    throw new RangeError("A stage needs complete points and triangles.");
+  const referencedRows = new Uint8Array(vertexCount);
+  for (let i = 0; i < indices.length; ++i) {
+    const v = indices[i]!;
+    if (!Number.isInteger(v) || v < 0 || v >= vertexCount)
+      throw new RangeError(`Triangle ${Math.floor(i / 3)} uses missing row ${v}.`);
+    if (referencedRows[v]) continue;
+    if (!Number.isFinite(positions[3 * v]) || !Number.isFinite(positions[3 * v + 1]) ||
+      !Number.isFinite(positions[3 * v + 2]))
+      throw new RangeError(`Triangle ${Math.floor(i / 3)} uses non-finite row ${v}.`);
+    referencedRows[v] = 1;
+  }
   const findings: IHumanStageWitnessFinding[] = [];
   const sideOf: (pt: AutoMovieVector3Tuple) => "left" | "right" | "midline" =
     mesh.sideOf ?? defaultSideOf;
 
-  // Resolve physical vertex identity: preserve explicit physicalVertices IDs without
-  // coordinate welding so touching distinct margins never merge; otherwise group
-  // chart-duplicated vertices on a 1e-9 m grid.
+  // Only an explicit correspondence identifies copies of the same physical
+  // row. Equal positions alone are also possible at a closed fissure.
   const physicalVertexOf: Int32Array = new Int32Array(vertexCount);
   const physicalPositions: AutoMovieVector3Tuple[] = [];
   let physicalVertices: number = 0;
-  if (mesh.physicalVertices !== undefined && mesh.physicalVertices.length >= vertexCount) {
+  if (mesh.physicalVertices !== undefined) {
+    if (mesh.physicalVertices.length !== vertexCount)
+      throw new RangeError("Every chart vertex needs its physical row.");
     const idMap: Map<number, number> = new Map();
+    let worst = 0;
+    let split = -1;
     for (let v: number = 0; v < vertexCount; ++v) {
+      if (!referencedRows[v]) {
+        // Crossing queries still need a valid source row for unused points.
+        // Keep each one outside the correspondence of the observed skin.
+        physicalVertexOf[v] = physicalVertices++;
+        physicalPositions.push([positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!]);
+        continue;
+      }
       const rawId: number = mesh.physicalVertices[v]!;
+      if (!Number.isSafeInteger(rawId) || rawId < 0)
+        throw new RangeError(`Missing physical identity at row ${v}.`);
       let id: number | undefined = idMap.get(rawId);
       if (id === undefined) {
         id = physicalVertices++;
@@ -52,23 +77,28 @@ export function inspectHumanStageMesh(
           positions[3 * v + 1]!,
           positions[3 * v + 2]!,
         ]);
+      } else {
+        const [x, y, z] = physicalPositions[id]!;
+        const distance = Math.hypot(
+          positions[3 * v]! - x, positions[3 * v + 1]! - y, positions[3 * v + 2]! - z,
+        );
+        if (distance > worst) {
+          worst = distance;
+          split = v;
+        }
       }
       physicalVertexOf[v] = id;
     }
+    if (split >= 0) findings.push({
+      stage, kind: "stageDrift", side: sideOf(physicalPositions[physicalVertexOf[split]!]!),
+      feature: "chart copies", measured: worst, limit: 0,
+      detail: `Chart row ${split} is ${worst} m from another copy of physical row ${mesh.physicalVertices[split]}.`,
+    });
   } else {
-    const physicalMap: Map<string, number> = new Map();
+    physicalVertices = vertexCount;
     for (let v: number = 0; v < vertexCount; ++v) {
-      const x: number = positions[3 * v]!;
-      const y: number = positions[3 * v + 1]!;
-      const z: number = positions[3 * v + 2]!;
-      const key: string = `${Math.round(x * 1e9)},${Math.round(y * 1e9)},${Math.round(z * 1e9)}`;
-      let id: number | undefined = physicalMap.get(key);
-      if (id === undefined) {
-        id = physicalVertices++;
-        physicalMap.set(key, id);
-        physicalPositions.push([x, y, z]);
-      }
-      physicalVertexOf[v] = id;
+      physicalVertexOf[v] = v;
+      physicalPositions.push([positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!]);
     }
   }
 
@@ -81,6 +111,11 @@ export function inspectHumanStageMesh(
     readonly b: number;
   }
   const edgeMap: Map<string, IEdgeSlot> = new Map();
+  const triangles = new Set<string>();
+  let duplicates = 0;
+  let firstDuplicate = -1;
+  let degenerate = 0;
+  let firstDegenerate = -1;
   const vertexFaces: number[][] = Array.from({ length: physicalVertices }, () => []);
   const parent: Int32Array = Int32Array.from({ length: triCount }, (_, t) => t);
   const find = (x: number): number => {
@@ -100,6 +135,12 @@ export function inspectHumanStageMesh(
     const v0: number = physicalVertexOf[indices[3 * t]!]!;
     const v1: number = physicalVertexOf[indices[3 * t + 1]!]!;
     const v2: number = physicalVertexOf[indices[3 * t + 2]!]!;
+    const lo = Math.min(v0, v1, v2);
+    const hi = Math.max(v0, v1, v2);
+    const key = `${lo}:${v0 + v1 + v2 - lo - hi}:${hi}`;
+    if (triangles.has(key)) {
+      if (duplicates++ === 0) firstDuplicate = t;
+    } else triangles.add(key);
     vertexFaces[v0]!.push(t);
     vertexFaces[v1]!.push(t);
     vertexFaces[v2]!.push(t);
@@ -209,6 +250,8 @@ export function inspectHumanStageMesh(
     new Map();
   let outwardReversedFaces: number = 0;
   let firstOutwardFlipPt: AutoMovieVector3Tuple | null = null;
+  const normals = stage === "sealedTrimmed" ? mesh.normals : undefined;
+  const area = normals && new Float64Array(3 * physicalVertices);
   for (let t: number = 0; t < triCount; ++t) {
     const root: number = find(t);
     const a: number = 3 * indices[3 * t]!;
@@ -223,6 +266,27 @@ export function inspectHumanStageMesh(
     const cx: number = positions[c]!;
     const cy: number = positions[c + 1]!;
     const cz: number = positions[c + 2]!;
+    const e1x: number = bx - ax;
+    const e1y: number = by - ay;
+    const e1z: number = bz - az;
+    const e2x: number = cx - ax;
+    const e2y: number = cy - ay;
+    const e2z: number = cz - az;
+    const nx: number = e1y * e2z - e1z * e2y;
+    const ny: number = e1z * e2x - e1x * e2z;
+    const nz: number = e1x * e2y - e1y * e2x;
+    if (nx === 0 && ny === 0 && nz === 0) {
+      if (degenerate++ === 0) firstDegenerate = t;
+    }
+    if (area) {
+      // Reconstruct the full fan even if each display owner took a copy.
+      for (let i = 3 * t; i < 3 * t + 3; ++i) {
+        const offset = 3 * physicalVertexOf[indices[i]!]!;
+        area[offset]! += nx;
+        area[offset + 1]! += ny;
+        area[offset + 2]! += nz;
+      }
+    }
 
     let entry = compVolumes.get(root);
     if (entry === undefined) {
@@ -249,15 +313,6 @@ export function inspectHumanStageMesh(
       ];
       const expected: AutoMovieVector3Tuple | null = spec.expectedOutward(centroid);
       if (expected !== null) {
-        const e1x: number = bx - ax;
-        const e1y: number = by - ay;
-        const e1z: number = bz - az;
-        const e2x: number = cx - ax;
-        const e2y: number = cy - ay;
-        const e2z: number = cz - az;
-        const nx: number = e1y * e2z - e1z * e2y;
-        const ny: number = e1z * e2x - e1x * e2z;
-        const nz: number = e1x * e2y - e1y * e2x;
         const dot: number = nx * expected[0] + ny * expected[1] + nz * expected[2];
         if (dot <= 0) {
           ++outwardReversedFaces;
@@ -329,20 +384,93 @@ export function inspectHumanStageMesh(
     });
   }
 
+  for (const [kind, count, first] of [
+    ["duplicateFace", duplicates, firstDuplicate],
+    ["degenerateFace", degenerate, firstDegenerate],
+  ] as const) {
+    if (count === 0) continue;
+    findings.push({
+      stage, kind, side: sideOf(triangleCentroid(positions, indices, first)),
+      feature: "surface", measured: count, limit: 0,
+      detail: `${count} ${kind === "duplicateFace" ? "repeated" : "zero-area"} triangles, first at face ${first}.`,
+    });
+  }
+  if (area && normals) {
+    let invalid = 0;
+    let first = -1;
+    // The same sum is normalized by a three-component norm and division.
+    // Allow rounding of the norm and quotient in binary64, component by component.
+    const roundoff = 8 * Number.EPSILON;
+    for (let v = 0; v < vertexCount; ++v) {
+      if (!referencedRows[v]) continue;
+      const offset = 3 * physicalVertexOf[v]!;
+      const length = Math.hypot(area[offset]!, area[offset + 1]!, area[offset + 2]!);
+      for (let k = 0; k < 3; ++k) {
+        const delta = normals[3 * v + k]! - area[offset + k]! / length;
+        if (Math.abs(delta) <= roundoff) continue;
+        if (invalid++ === 0) first = v;
+        break;
+      }
+    }
+    if (invalid || normals.length !== positions.length) findings.push({
+      stage, kind: "invalidNormal", feature: "sealed skin",
+      side: first < 0 ? "midline" : sideOf(physicalPositions[physicalVertexOf[first]!]!),
+      measured: invalid || Math.abs(normals.length - positions.length) / 3, limit: 0,
+      detail: first < 0 ? "Different numbers of normal and position components." :
+        `${invalid} normals disagree with their physical fans, first at row ${first}.`,
+    });
+  }
   let selfIntersections: number = 0;
   if (spec.checkSelfIntersections !== false) {
     const hits = inspectHumanStageIntersections(positions, indices, physicalVertexOf);
-    selfIntersections = hits.count;
-    if (hits.count > 0 && hits.first !== null) {
+    selfIntersections = hits.length;
+    const first = hits[0];
+    if (first !== undefined) {
       findings.push({
         stage,
         kind: "selfIntersection",
-        side: sideOf(hits.first.at),
+        side: sideOf(triangleCentroid(positions, indices, first.triangle)),
         feature: "surface",
-        detail: `${hits.count} non-adjacent physical triangle-triangle intersections detected (first between faces ${hits.first.a} and ${hits.first.b}).`,
-        measured: hits.count,
+        detail: `${hits.length} non-adjacent physical triangle intersections, first ${first.coplanar ? "overlap" : "piercing"} between faces ${first.triangle} and ${first.other}.`,
+        measured: hits.length,
         limit: 0,
       });
+    }
+  }
+
+  // Follow the physical edges. A vertex set alone cannot distinguish a
+  // permutation or a chord that skips an intervening refined sample.
+  for (const { name, side, closed } of spec.boundaries ?? []) {
+    const rows = mesh.boundaries?.[name];
+    const needed = closed ? 3 : 2;
+    if (!rows || rows.length < needed) {
+      findings.push({
+        stage, side, kind: "missingRow", feature: name,
+        detail: `Boundary ${name} needs at least ${needed} rows.`,
+        measured: rows?.length ?? 0, limit: needed,
+      });
+      continue;
+    }
+    if (mesh.openBoundaries && mesh.openBoundaries.has(name) === closed)
+      findings.push({
+        stage, side, kind: "rimOrder", feature: name,
+        detail: `Boundary ${name} should be ${closed ? "closed" : "open"} at this stage.`,
+        measured: Number(!closed), limit: Number(closed),
+      });
+    const seen = new Set<number>();
+    for (let i = 0; i < rows.length; ++i) {
+      const row = physicalVertexOf[rows[i]!]!;
+      const next = physicalVertexOf[rows[(i + 1) % rows.length]!]!;
+      const edge = edgeMap.get(`${Math.min(row, next)}:${Math.max(row, next)}`);
+      const hasNext = closed || i + 1 < rows.length;
+      if (row === undefined || !referencedRows[rows[i]!] || seen.has(row) || (hasNext && !edge)) {
+        findings.push({
+          stage, side, kind: "rimOrder", feature: name, measured: i, limit: rows.length,
+          detail: `Boundary ${name} leaves its physical path at sample ${i} (${row} to ${next}).`,
+        });
+        break;
+      }
+      seen.add(row);
     }
   }
 
@@ -411,7 +539,6 @@ export function inspectHumanStageMesh(
         stage,
         positions,
         indices,
-        physicalVertexOf,
         physicalPositions,
         physicalAdjacency,
         spec.openings[o]!,
@@ -437,10 +564,19 @@ export function inspectHumanStageMesh(
   }
 
   const edgesCount: number = edgeMap.size;
-  const eulerCharacteristic: number = physicalVertices - edgesCount + triCount;
+  const referenced = vertexFaces.reduce((count, faces) => count + Number(faces.length > 0), 0);
+  const eulerCharacteristic: number = referenced - edgesCount + triCount;
   const components: number = compVolumes.size;
   const closedSphereLike: boolean =
-    components === 1 && openEdges === 0 && eulerCharacteristic === 2;
+    components === 1 && openEdges === 0 && eulerCharacteristic === 2 &&
+    nonManifoldEdges === 0 && nonManifoldVertices === 0 && duplicates === 0 && degenerate === 0;
+  if (spec.expectedComponents !== undefined && components !== spec.expectedComponents) {
+    findings.push({
+      stage, kind: "componentMismatch", side: "midline", feature: "topology",
+      measured: components, limit: spec.expectedComponents,
+      detail: `Found ${components} connected sheets, expected ${spec.expectedComponents}.`,
+    });
+  }
   if (spec.expectedEuler !== undefined && eulerCharacteristic !== spec.expectedEuler) {
     findings.push({
       stage,
@@ -455,7 +591,7 @@ export function inspectHumanStageMesh(
 
   return {
     stage,
-    vertices: physicalVertices,
+    vertices: referenced,
     edges: edgesCount,
     triangles: triCount,
     eulerCharacteristic,

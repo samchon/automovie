@@ -6,7 +6,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { preparePhysicalShapeBounds } from "../physical-bounds/preparePhysicalShapeBounds";
+import { preparePhysicalShapeBoundsFromFrame } from "../physical-bounds/preparePhysicalShapeBoundsFromFrame";
 import { materialRecord } from "../physical-material/materialRecord";
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 
@@ -16,14 +16,15 @@ export function environmentShape(
   shape: IAutoMoviePhysicalShape, anchored: boolean, material: AutoMovieModelMaterial | null,
   substances?: Readonly<Record<string, IAutoMovieModelSubstance>>,
 ): IAutoMovieEnvironmentCollisionShape {
+  const frame: IAutoMovieRigidTransform = prepareCompose(parent)(shape.transform);
   return {
     id: JSON.stringify([entryId, partId, index]),
     entryId,
     partId,
     anchored,
     material: material === null ? null : materialRecord(material, substances),
-    frame: prepareCompose(parent)(shape.transform),
-    bounds: preparePhysicalShapeBounds(shape)(parent),
+    frame,
+    bounds: preparePhysicalShapeBoundsFromFrame(shape)(frame.position, frame.rotation),
     geometry: shape.kind === "box"
       ? { kind: "box", halfExtents: shape.halfExtents }
       : shape.kind === "sphere"

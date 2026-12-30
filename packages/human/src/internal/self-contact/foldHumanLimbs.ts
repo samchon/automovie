@@ -57,11 +57,12 @@ export function foldHumanLimbs(
   ];
   if (!normal || !rest || !inward[0] || !inward[1]) return null;
   return [
-    { joint, axis, along: own, inward: inward[0], normal, rest },
+    { joint, axis, along: own, restAlong: line, inward: inward[0], normal, rest },
     {
       joint,
       axis,
       along: other,
+      restAlong: other,
       inward: inward[1],
       normal: V.scale(normal, -1),
       rest: V.scale(rest, -1),

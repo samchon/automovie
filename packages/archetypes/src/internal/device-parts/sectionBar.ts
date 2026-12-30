@@ -32,7 +32,7 @@ export function sectionBar<D extends string>(
     size: Bind<D>,
     sign: 1 | -1,
   ): Bind<D> => {
-    const half: Bind<D> = scaled(0.5 * sign, size);
+    const half: Bind<D> = scaled(scaled<never>(0.5, sign), size);
     return middle === undefined ? half : sum(middle, half);
   };
   return {

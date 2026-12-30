@@ -20,7 +20,8 @@ import { sumTriangleDipoles } from "./sumTriangleDipoles";
  */
 export function prepareLoftSolid(
   sketch: ILoftSolidSketch,
-  lightweight: boolean = false,
+  lightweight: boolean | ((grid: ILoftSolid) => boolean) = false,
+  retainSections: boolean = false,
 ): ILoftSolid {
   const { rows, corners = [] } = sketch;
   const n: number = rows.length;
@@ -215,7 +216,8 @@ export function prepareLoftSolid(
     ) {
       return;
     }
-    if (!lightweight) triangles.push(i0, i1, i2);
+    if (starts) triangles.push(i0, i1, i2);
+    if (buildingIndex) return;
     volume +=
       ax * (by * cz - bz * cy) -
       ay * (bx * cz - bz * cx) +
@@ -252,23 +254,27 @@ export function prepareLoftSolid(
     strips.push(r);
   const columns: number[] = [];
   for (let c = 0; c < wide; ++c) if (vs[c]![1] !== 1) columns.push(c);
-  const starts: Int32Array | undefined = lightweight
+  let starts: Int32Array | undefined = lightweight
     ? undefined
     : new Int32Array(strips.length * columns.length + 1);
-  let quads: number = 0;
-  for (let ci: number = 0; ci < columns.length; ++ci) {
-    const c: number = columns[ci]!;
-    for (let ri: number = 0; ri < strips.length; ++ri) {
-      const r: number = strips[ri]!;
-      const v00: number = at(r, c);
-      const v01: number = at(r, c + 1);
-      const v11: number = at(r + 1, c + 1);
-      const v10: number = at(r + 1, c);
-      span(v00, v01, v11);
-      span(v00, v11, v10);
-      if (starts) starts[++quads] = triangles.length / 3;
+  let buildingIndex: boolean = false;
+  const visitCells = (): void => {
+    let quads: number = 0;
+    for (let ci: number = 0; ci < columns.length; ++ci) {
+      const c: number = columns[ci]!;
+      for (let ri: number = 0; ri < strips.length; ++ri) {
+        const r: number = strips[ri]!;
+        const v00: number = at(r, c);
+        const v01: number = at(r, c + 1);
+        const v11: number = at(r + 1, c + 1);
+        const v10: number = at(r + 1, c);
+        span(v00, v01, v11);
+        span(v00, v11, v10);
+        if (starts) starts[++quads] = triangles.length / 3;
+      }
     }
-  }
+  };
+  visitCells();
   if (volume < 0) {
     for (let i = 0; i < normals.length; ++i) normals[i]! *= -1;
   }
@@ -290,12 +296,13 @@ export function prepareLoftSolid(
       if (pz < minZ) minZ = pz;
       if (pz > maxZ) maxZ = pz;
     }
-    return {
+    const grid: ILoftSolid = {
       detail: sketch.detail,
       reversed: volume < 0,
       positions,
       normals,
       charts,
+      phases,
       ...(sketch.places && { places: sketch.places }),
       period: tips ? 0 : n,
       rise: 0,
@@ -304,6 +311,12 @@ export function prepareLoftSolid(
       bounds: Float64Array.of(minX, minY, minZ, maxX, maxY, maxZ),
       dipoles: new Float64Array(0),
     };
+    if (typeof lightweight !== "function" || lightweight(grid)) return grid;
+    // Rejected direct grid. Index its existing cubic samples, preserving
+    // the signed volume and the already oriented corner normals.
+    starts = new Int32Array(strips.length * columns.length + 1);
+    buildingIndex = true;
+    visitCells();
   }
   if (volume < 0) {
     for (let k = 0; k < triangles.length; k += 3) {
@@ -339,6 +352,8 @@ export function prepareLoftSolid(
       const absTurn: number = (turn < 0 ? -turn : turn) / 6;
       if (absTurn > rise) rise = absTurn;
     }
+  const sections: Int32Array | undefined = retainSections
+    ? new Int32Array(4 * (triangles.length / 3)).fill(-1) : undefined;
   const hierarchy: ReturnType<typeof arrangeLoftGrid> = arrangeLoftGrid({
     positions,
     rows: strips.length,
@@ -346,6 +361,16 @@ export function prepareLoftSolid(
     source: triangles,
     starts,
     corner: (r, c) => at(strips[r] ?? strips[r - 1]! + 1, columns[c] ?? wide),
+    ...(sections && {
+      placeSection: (ri: number, ci: number, slot: number): void => {
+        const r: number = strips[ri]!;
+        const c: number = columns[ci]!;
+        sections[4 * slot] = at(r, c);
+        sections[4 * slot + 1] = at(r, c + 1);
+        sections[4 * slot + 2] = at(r + 1, c + 1);
+        sections[4 * slot + 3] = at(r + 1, c);
+      },
+    }),
   });
   const nodeAreas: Float64Array = new Float64Array(hierarchy.nodes.length / 2);
   const dipoles: Float64Array = sumTriangleDipoles(
@@ -368,10 +393,12 @@ export function prepareLoftSolid(
     positions,
     normals,
     charts,
+    phases,
     ...(sketch.places && { places: sketch.places }),
     period: tips ? 0 : n,
     rise,
     ...hierarchy,
+    ...(sections && { sections }),
     dipoles,
     triangleCoeffs: prepareLoftTriangleCoeffs(positions, hierarchy.triangles),
     ...(nodeSlabs !== undefined ? { nodeSlabs } : {}),

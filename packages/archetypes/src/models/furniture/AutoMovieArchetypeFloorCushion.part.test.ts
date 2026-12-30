@@ -45,3 +45,22 @@ test("lets the crown of a bean bag down under a sitter", (): void =>
 
 test("refuses a bean bag without a height", (): void =>
   refusePart(FloorCushion.part({ kind: "beanBag", height: 0 }), /heights must increase/));
+
+test("a custom cover splits and carries at the seam below its widest ring", () =>
+  readPart(FloorCushion.part({
+    kind: "beanBag",
+    diameter: 1, height: 0.4, handleReach: 0.07, handleThickness: 0.02,
+    mass: 7.5, sink: 0.09,
+    slump: {
+      below: [{ up: 0, out: 0.8 }],
+      seam: { up: 0.25, out: 0.96 },
+      above: [{ up: 0.5, out: 1 }, { up: 1, out: 0.6 }],
+    },
+  }), (bag) => {
+    bag.stands("edgeGrip", [0.56, 0.1, 0], [1, 0, 0]);
+    bag.stands("seat", [0, 0.4, 0.3], [0, 1, 0]);
+    bag.shifts("seat", { bolsterSink: 0.09 }, [0, -0.09, 0]);
+    bag.shifts("edgeGrip", { bolsterSink: 0.09 }, [0, 0, 0]);
+    bag.refuses({ bolsterSink: 0.091 });
+    assert.ok(Math.abs(bag.weigh().mass - 7.5) <= 1e-9);
+  }));

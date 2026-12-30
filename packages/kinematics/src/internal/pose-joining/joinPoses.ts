@@ -161,10 +161,11 @@ export function joinPoses(
 
     // One pose alone stands still, in one piece that reaches beyond it.
     const still: boolean = states.length === 1;
-    const seconds: readonly number[] = states.map(({ second }) => second);
-    const times: Float64Array = Float64Array.from(
-      still ? [seconds[0]!, seconds[0]! + 1] : seconds,
-    );
+    const times: Float64Array = still
+      ? Float64Array.of(states[0]!.second, states[0]!.second + 1)
+      : new Float64Array(states.length);
+    if (!still)
+      for (let i = 0; i < states.length; ++i) times[i] = states[i]!.second;
     const write = (
       kind: IAutoMovieStagedCurve["kind"],
       span: IAutoMovieStagedCurve["width"],
@@ -212,13 +213,13 @@ export function joinPoses(
     });
     joined.push({
       body: unknown.body,
-      interval: { start: seconds[0]!, end: seconds[seconds.length - 1]! },
+      interval: { start: states[0]!.second, end: states[states.length - 1]!.second },
       holder: relation,
       place: unknown.root ? write("place", 3, 0) : null,
       attitude: unknown.root ? write("attitude", 4, 3) : null,
       coordinates,
       still: base ? new Float64Array(coordinates.length) : first!.values.slice(),
-      ...(!base && holdParted(first!, seconds[0]!)),
+      ...(!base && holdParted(first!, states[0]!.second)),
     });
   }
   return answerWith(joined, told);

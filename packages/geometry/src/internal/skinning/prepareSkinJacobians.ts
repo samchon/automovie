@@ -3,7 +3,8 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { prepareSkinEvaluation } from "./prepareSkinEvaluation";
+import { prepareJointTransforms } from "./prepareJointTransforms";
+import { prepareSkinBlend } from "./prepareSkinBlend";
 
 /**
  * Prepare the reader of skinning's linear part at chosen vertices: the 3 x 3
@@ -27,8 +28,8 @@ export function prepareSkinJacobians(
 ) => Float64Array {
   if (mesh.skin === null || mesh.skin.binds)
     throw new Error("Skin Jacobians need a mesh with a skin over a skeleton.");
-  const place: ReturnType<typeof prepareSkinEvaluation> =
-    prepareSkinEvaluation(mesh, rest);
+  const place = prepareSkinBlend(mesh, rest, undefined,
+    prepareJointTransforms(mesh.skin.joints, rest, true));
   return (
     posed: readonly IAutoMovieResolvedBone[],
     vertices: ArrayLike<number>,
@@ -36,7 +37,7 @@ export function prepareSkinJacobians(
   ): Float64Array => {
     if (out.length < 9 * vertices.length)
       throw new RangeError("Skin Jacobians need nine entries per vertex.");
-    place(posed)(vertices, out);
+    if (vertices.length) place(posed)(vertices, out);
     return out;
   };
 }

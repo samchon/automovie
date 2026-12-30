@@ -5,7 +5,6 @@ import { MEASURE as M } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import { catalogued } from "../part-templates/mechanism/catalogued";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { sized } from "../part-templates/mechanism/sized";
@@ -15,6 +14,7 @@ import { STREET_COLORS } from "../street-fixtures/STREET_COLORS";
 import { STREET_FIXTURE_BANDS } from "../street-fixtures/STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_MODELS } from "../street-fixtures/STREET_FIXTURE_MODELS";
 import { STREET_FIXTURE_UNITS } from "../street-fixtures/STREET_FIXTURE_UNITS";
+import { roundSite } from "./roundSite";
 import { gripSite } from "./gripSite";
 
 type Dimension = Bollard.Dimension;
@@ -39,7 +39,7 @@ export function declareBollardPart(
   const published =
     source === "specimen"
       ? {}
-      : catalogued(STREET_FIXTURE_MODELS.bollard, model).figures;
+      : STREET_FIXTURE_MODELS.bollard[model ?? "R-1007-06"].figures;
   const color: string = chosen?.shaft ?? STREET_COLORS.bollard.shaft;
   return declareDrawnPart<Dimension>(
     {
@@ -71,13 +71,7 @@ export function declareBollardPart(
                 [0, M.times(0.5, height), 0],
                 facing("+z", "+y"),
               ),
-              top: {
-                at: [0, height, 0],
-                surface: { type: "round", radius },
-                width: diameter,
-                depth: diameter,
-                holds: { turnY: { type: "open" } },
-              },
+              top: { ...roundSite(radius, [0, height, 0]), width: diameter, depth: diameter },
             },
           },
         },

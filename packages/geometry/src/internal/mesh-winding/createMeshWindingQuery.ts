@@ -304,6 +304,15 @@ export function createMeshWindingQuery(
       let surface: boolean = false;
       let angles: number = 0;
       const len: number = triangles.length;
+      // The direct reader still checks surface membership independently.
+      // Only the classifier may omit the numeric winding.
+      let remote = classify && !isClosed && keptTris > 1;
+      if (remote)
+        for (let at = 0; at < len; at += STRIDE)
+          if (!remoteTriangle(triangles, at, px, py, pz, keptTris)) {
+            remote = false;
+            break;
+          }
       for (let at: number = 0; at < len; at += STRIDE) {
         const ux: number = triangles[at]! - px;
         const uy: number = triangles[at + 1]! - py;
@@ -360,6 +369,7 @@ export function createMeshWindingQuery(
           }
         }
 
+        if (remote) continue;
         // Van Oosterom and Strackee: tan(omega / 2) = [u v w] / (|u||v||w| +
         // (u.v)|w| + (u.w)|v| + (v.w)|u|), with u, v, w the corners seen from
         // the point; atan2 keeps the half-angle's quadrant. Exact power-of-two
@@ -395,6 +405,7 @@ export function createMeshWindingQuery(
         if (triple !== 0 || denominator <= 0)
           angles += 2 * atan2Binary64(triple, denominator);
       }
+      if (remote) return { surface: false, inside: false };
       // Each half-angle lies in [-pi, pi], so the sum itself cannot overflow.
       const winding: number = angles * INV_FOUR_PI;
       return {
@@ -723,6 +734,12 @@ export function createMeshWindingQuery(
     }
 
     ensureFwn();
+    return sumAngles(px, py, pz, surface, classify && !isClosed);
+  };
+
+  function sumAngles(
+    px: number, py: number, pz: number, surface: boolean, mayOmit: boolean,
+  ): Classification | IAutoMovieMeshWinding {
     const fwnBuf: Float64Array = fwn!;
     const slotsBuf: Int32Array = localSlots!;
     const posBuf: Float64Array = localPositions!;
@@ -733,6 +750,8 @@ export function createMeshWindingQuery(
       queryStamp = 1;
     }
     let omega: number = 0;
+    let magnitude = 0;
+    let omitted = false;
     let sp: number = 0;
     stack[sp++] = 0;
     while (sp > 0) {
@@ -753,6 +772,7 @@ export function createMeshWindingQuery(
         );
         if (contrib !== null) {
           omega += contrib;
+          if (mayOmit) magnitude += Math.abs(contrib);
           continue;
         }
       }
@@ -761,11 +781,19 @@ export function createMeshWindingQuery(
         const s: number = bvh.start[node]!;
         for (let k: number = s; k < s + c; ++k) {
           const t: number = bvh.order[k]!;
+          if (mayOmit && magnitude < 2 &&
+            remoteTriangle(triangles, t * STRIDE, px, py, pz, keptTris)) {
+            omitted = true;
+            continue;
+          }
           const a: number = unitDirection(slotsBuf, posBuf, dirBuf, stampBuf, 3 * t, px, py, pz);
           const b: number = unitDirection(slotsBuf, posBuf, dirBuf, stampBuf, 3 * t + 1, px, py, pz);
           const ci: number = unitDirection(slotsBuf, posBuf, dirBuf, stampBuf, 3 * t + 2, px, py, pz);
-          if (a >= 0 && b >= 0 && ci >= 0)
-            omega += signedSolidAngleTriangle(dirBuf, a, b, ci);
+          if (a >= 0 && b >= 0 && ci >= 0) {
+            const angle = signedSolidAngleTriangle(dirBuf, a, b, ci);
+            omega += angle;
+            if (mayOmit) magnitude += Math.abs(angle);
+          }
         }
       } else {
         ensureStack(sp + 2);
@@ -773,13 +801,48 @@ export function createMeshWindingQuery(
         stack[sp++] = bvh.left[node]!;
       }
     }
+    if (omitted) {
+      // All omitted angles together cost at most one steradian. Include
+      // the actual multipoles, even when their signs cancel. Fewer than
+      // 2^31 terms inflate this positive sum by less than 1.000001 in
+      // either traversal. Three steradians remain strictly below 2 pi.
+      if (magnitude < 2) return { surface: false, inside: false };
+      return sumAngles(px, py, pz, surface, false);
+    }
     const winding: number = omega * INV_FOUR_PI;
     return {
       winding,
       surface,
       inside: !surface && Math.abs(winding) >= 0.5,
     };
-  };
+  }
+}
+
+/**
+ * Allocate 1/n steradians per omitted triangle. Let r be the distance
+ * to its first corner in the infinity norm and s the greatest component
+ * of either incident edge. Area is at most 3s²/2, and the box is at
+ * least r-s away. For s/r < 1/16 the flux is below 2(s/r)².
+ *
+ * The direct formulas use directions with pairwise positive dots here.
+ * After division by the product of lengths the denominator exceeds one.
+ * The triple product is at most 3(s/r)²/(1-s/r)². Allow a factor of
+ * four for the half angle and rounding, plus 4096 eps absolute for the
+ * subtractions, normalized products and atan2 near zero. The scale
+ * guard keeps squared lengths, reciprocals and triple products in range.
+ */
+function remoteTriangle(
+  data: Float64Array, at: number, x: number, y: number, z: number, total: number,
+): boolean {
+  const a = data[at]!, b = data[at + 1]!, c = data[at + 2]!;
+  const r = Math.max(Math.abs(a - x), Math.abs(b - y), Math.abs(c - z));
+  if (!(r > 1e-60 && r < 1e60)) return false;
+  const s = Math.max(
+    Math.abs(a - data[at + 3]!), Math.abs(b - data[at + 4]!), Math.abs(c - data[at + 5]!),
+    Math.abs(a - data[at + 6]!), Math.abs(b - data[at + 7]!), Math.abs(c - data[at + 8]!),
+  );
+  const ratio = s / r;
+  return ratio < 1 / 16 && total * (16 * ratio * ratio + 4096 * Number.EPSILON) < 1;
 }
 
 /** Exact sign of `(ax - px) * (by - py) - (ay - py) * (bx - px)` across all finite binary64 inputs. */

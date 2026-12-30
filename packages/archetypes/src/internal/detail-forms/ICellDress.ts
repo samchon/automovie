@@ -1,3 +1,5 @@
+import type { IDetailForm } from "./IDetailForm";
+
 /** Names for visible bodies that are laid out in the sides of the plain cell they replace. */
 export namespace ICellDress {
   export type IBody = ILofted | IStud;
@@ -8,7 +10,10 @@ export namespace ICellDress {
    * A place across the cell, from its middle: a share of that side, or such a share and a
    * distance in shares of the cell's shortest side.
    */
-  export type Place = number | readonly [side: number, shortest: number];
+  export type Place = IDetailForm.Length<never> | readonly [
+    side: IDetailForm.Length<never>,
+    shortest: IDetailForm.Length<never>,
+  ];
 
   /** From where to where along one axis. */
   export type Span = readonly [from: Place, to: Place];
@@ -24,7 +29,14 @@ export namespace ICellDress {
     readonly sections: readonly ISection[];
 
     /** Straight ones, each between its first and its last section, open where it meets a face. */
-    readonly openings?: readonly (readonly ISection[])[];
+    readonly openings?: readonly (readonly ISection[] | IOpeningRow)[];
+  }
+
+  /** A row of cuts with the step in the same axes and units as the outline. */
+  export interface IOpeningRow {
+    readonly sections: readonly ISection[];
+    readonly count: IDetailForm.Length<never>;
+    readonly step: readonly [Place, Place];
   }
 
   /** The outline at one place along the axis. */

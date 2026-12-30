@@ -1,7 +1,13 @@
+import {
+  addMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import { digestSha256Bytes } from "../picture-encoding/digestSha256Bytes";
 import { encodePlainContent } from "../plain-content/encodePlainContent";
-import { measureModelLocalBounds } from "../render-inventory/measureModelLocalBounds";
-import { measureRenderModel } from "../render-inventory/measureRenderModel";
+import { prepareRenderModelInventory } from "../render-inventory/measureRenderModel";
 import type { IProxySourceDescriptor } from "./IProxySourceDescriptor";
 import type { IProxySourceRequest } from "./IProxySourceRequest";
 
@@ -24,8 +30,7 @@ export function prepareProxySource(
     estimatedUploadBytes = 0,
   } = request;
   const rawMinUses: number = request.minUses ?? 4;
-  const fullCost = measureRenderModel(model, null);
-  const bounds = measureModelLocalBounds(model);
+  const { cost: fullCost, bounds } = prepareRenderModelInventory(model);
   const depthThickness: number = 2 * bounds.sphere.radius;
   const totalProxyBytes: number =
     estimatedBakeBytes + estimatedAtlasBytes + estimatedUploadBytes;
@@ -109,8 +114,17 @@ export function prepareProxySource(
     request.referenceGeometryBytes !== undefined
       ? Math.min(fullCost.geometryBytes, request.referenceGeometryBytes)
       : fullCost.geometryBytes;
-  const amortizedSavingsBytes: number = expectedUses * refBytes - totalProxyBytes;
-  if (amortizedSavingsBytes <= 0) {
+  // A rounded sum and a rounded product can reverse a narrow saving.
+  // Compare the original estimates, then round the reported difference.
+  const savings = subtractMotionKeyFractions(
+    multiplyMotionKeyFractions(toMotionKeyFraction(expectedUses), toMotionKeyFraction(refBytes)),
+    addMotionKeyFractions(
+      addMotionKeyFractions(toMotionKeyFraction(estimatedBakeBytes), toMotionKeyFraction(estimatedAtlasBytes)),
+      toMotionKeyFraction(estimatedUploadBytes),
+    ),
+  );
+  const amortizedSavingsBytes: number = roundMotionKeyFraction(savings);
+  if (savings.numerator <= 0n || !(amortizedSavingsBytes > 0 && amortizedSavingsBytes < Infinity)) {
     return reject("cost_unprofitable", amortizedSavingsBytes);
   }
 

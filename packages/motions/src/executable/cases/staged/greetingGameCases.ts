@@ -28,7 +28,6 @@ import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
 import { gripOf } from "./gripOf";
 import { handShown } from "./handShown";
-import { hopping } from "./hopping";
 import { knucklesOf } from "./knucklesOf";
 import { laidOn } from "./laidOn";
 import { limbs } from "./limbs";
@@ -190,8 +189,7 @@ function thumbs(side: AutoMovieBodySide): IStagedCase {
 
 /** Both jump toward each other, and the chests touch at the top. */
 function bumped(): IStagedCase {
-  const [height, crouches, pushes] = [0.25, 0.4, 0.3];
-  const flies: number = hopping.airtime(height);
+  const [flies, crouches, pushes] = [0.45152, 0.4, 0.3];
   // `a` stands at 0 and comes to 0.12, and `b` stands at 0.62 and comes to 0.5.
   const comes: number = 0.12;
   const jump = (person: string): AutoMovieMotionSocial.IChestBump.IJump => {

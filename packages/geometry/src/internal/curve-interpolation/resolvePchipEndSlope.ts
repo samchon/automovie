@@ -1,3 +1,5 @@
+import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
+
 /**
  * Resolve a PCHIP endpoint slope from the nearest two intervals.
  *
@@ -16,10 +18,11 @@ export function resolvePchipEndSlope(
   m0: number,
   m1: number,
 ): number {
+  if (m0 === m1) return m0;
   // Endpoint weights sum to at most four widths in magnitude. Their
   // common factor cancels, including when the unscaled sum would overflow.
   const largest = Math.max(h0, h1);
-  if (largest > Number.MAX_VALUE / 4) {
+  if (largest > Number.MAX_VALUE / 4 || largest < MINIMUM_NORMAL_BINARY64) {
     h0 /= largest;
     h1 /= largest;
   }
@@ -27,7 +30,11 @@ export function resolvePchipEndSlope(
   const weight = 2 * h0 + h1;
   let d: number;
   const magnitude = Math.max(Math.abs(m0), Math.abs(m1));
-  if (magnitude > Number.MAX_VALUE / 4 / Math.max(h0, h1)) {
+  if (magnitude === 0) return 0;
+  if (
+    magnitude > Number.MAX_VALUE / 4 / Math.max(h0, h1) ||
+    magnitude < MINIMUM_NORMAL_BINARY64 / Math.max(h0, h1)
+  ) {
     // Keep products bounded before subtracting two large, like-signed terms.
     d = ((weight / width) * (m0 / magnitude) - (h0 / width) * (m1 / magnitude)) * magnitude;
   } else d = (weight * m0 - h0 * m1) / width;

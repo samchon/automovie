@@ -81,11 +81,15 @@ export function restedCoordinates(
 
   const filledPrefix: Int32Array = new Int32Array(links.length + 1);
   const fills: Set<number> = new Set();
-  for (let link: number = 0; link < links.length; ++link) {
-    const own: ReadonlySet<number> = fillingCoordinates(resolved, link);
-    filledPrefix[link + 1] = filledPrefix[link]! + (own.size > 0 ? 1 : 0);
-    for (const coordinate of own) fills.add(coordinate);
-  }
+  const filled = new Set(rig.links.flatMap(({ id, contents }) => contents?.length ? [id] : []));
+  if (filled.size)
+    for (let link: number = 0; link < links.length; ++link) {
+      filledPrefix[link + 1] = filledPrefix[link]!;
+      if (!filled.has(links[link]!.id)) continue;
+      const own: ReadonlySet<number> = fillingCoordinates(resolved, link);
+      if (own.size) filledPrefix[link + 1] = filledPrefix[link]! + 1;
+      for (const coordinate of own) fills.add(coordinate);
+    }
   const rested: Set<number> = new Set();
   let sum: number = 0;
   const order: { readonly coordinate: number; readonly by: number }[] = [];

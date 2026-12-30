@@ -41,8 +41,9 @@ import { tilted } from "./tilted";
  * what bears them and from joints that are straight or bent.
  */
 export function floorWays(
-  { body, stood, act, ground, lay, first = "right" }: floorWays.IWho,
+  { body, stood, act, ground, lay, first, form }: floorWays.IWho,
 ) {
+  const { reach, palms: palmWidth, back: toeStep, shank, seat: seatShift, elbow } = form;
   const second: AutoMovieBodySide = otherOf(first);
   const { leg, legs } = limbsOf(body);
   const { footing, footRaised } = standsOn({ body, stood });
@@ -137,7 +138,7 @@ export function floorWays(
     hips: null,
     arms: HANGING,
     hands: FREE,
-    bends: limbsBent({ hip: 0, knee: 0, elbow: ARM }),
+    bends: limbsBent({ hip: 0, knee: 0, elbow }),
   });
 
   /** The body on hands and knees, with the thighs square to the trunk over straight arms. */
@@ -145,13 +146,13 @@ export function floorWays(
     hips: null,
     arms: HANGING,
     hands: FREE,
-    bends: limbsBent({ hip: 90, elbow: ARM }),
+    bends: limbsBent({ hip: 90, elbow }),
   });
 
   /** Hips over the place where the seat comes down, as high as what bears them has them. */
   let seatedHips: sized.IOpenShift | undefined;
   const seat = (): sized.IOpenShift => {
-    seatedHips ??= { ...legs({ z: SEAT }), y: null };
+    seatedHips ??= { ...legs({ z: seatShift }), y: null };
     return seatedHips;
   };
 
@@ -200,7 +201,7 @@ export function floorWays(
    * head to the heels. The palms and the toe pads bear it.
    */
   const plank = (
-    { folds, passes, pose = front(), back = leg(BACK), lift = leg(
+    { folds, passes, pose = front(), back = leg(toeStep), lift = leg(
       0.085,
     ), palms, toes }: floorWays.IPlank = {},
   ): floorWays.IWay => {
@@ -230,7 +231,7 @@ export function floorWays(
         const side: AutoMovieBodySide = sideOfPart(part);
         if (part.endsWith("Palm")) {
           const span: ISpan = { from: "folds", to, sets: "still" };
-          return palms?.(side, span) ?? palm(side, legs({ x: PALMS, z: REACH }), span);
+          return palms?.(side, span) ?? palm(side, legs({ x: palmWidth, z: reach }), span);
         }
         const span: ISpan = {
           from: side === first ? "stepped" : "plank",
@@ -249,9 +250,9 @@ export function floorWays(
       hips: null,
       arms: HANGING,
       hands: FREE,
-      bends: limbsBent({ elbow: ARM }),
+      bends: limbsBent({ elbow }),
     };
-    const half = legs({ y: 0.055, z: sum({ value: SHANK, factor: 0.5 }) });
+    const half = legs({ y: 0.055, z: sum({ value: shank, factor: 0.5 }) });
     return {
       positions: [
         FOLDS,
@@ -276,10 +277,10 @@ export function floorWays(
         const side: AutoMovieBodySide = sideOfPart(part);
         const came: string = side === first ? "stepped" : "fours";
         if (part.endsWith("Palm"))
-          return palm(side, legs({ x: 0.19, z: REACH }), { from: "folds", to, sets: "still" });
+          return palm(side, legs({ x: 0.19, z: reach }), { from: "folds", to, sets: "still" });
         return part.endsWith("Knee")
           ? knee(side, null, { from: came, to, sets: null })
-          : tucked(side, leg(SHANK), { from: came, to, sets: null });
+          : tucked(side, leg(shank), { from: came, to, sets: null });
       },
       balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "folds" }],
     };
@@ -289,11 +290,11 @@ export function floorWays(
   const seated = (): floorWays.IWay => ({
     positions: [
       { name: "crouches", arrives: 0.7, hips: { ...legs({ z: -0.215 }), y: null }, leans: 45, arms: [30, 5], bends: limbsBent({ knee: 120 }) },
-      { name: "props", arrives: 0.4, hips: { ...legs({ z: -0.43 }), y: null }, leans: -40, arms: HANGING, hands: FREE, bends: limbsBent({ elbow: ARM }) },
+      { name: "props", arrives: 0.4, hips: { ...legs({ z: -0.43 }), y: null }, leans: -40, arms: HANGING, hands: FREE, bends: limbsBent({ elbow }) },
       { ...sitting(), name: "seated", arrives: 0.4 },
     ],
     contacts: SIDES.flatMap((side) => [
-      footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), palm(side, legs({ x: 0.24, z: sum(SEAT, -0.215) }), { from: "props", to: "seated", sets: "crouches" }),
+      footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), palm(side, legs({ x: 0.24, z: sum(seatShift, -0.215) }), { from: "props", to: "seated", sets: "crouches" }),
     ]),
     on: (part, to) => part === "seat" ? lain(part, { from: "seated", to, sets: "props" })
       // The heels were up in the crouch.
@@ -342,14 +343,14 @@ export function floorWays(
   const seatedUp = (): floorWays.IUpWay => ({
     start: "seated",
     positions: [
-      { name: "props", arrives: 0.4, hips: { ...legs({ z: -0.43 }), y: null }, leans: -40, arms: HANGING, hands: FREE, bends: limbsBent({ elbow: ARM }) },
+      { name: "props", arrives: 0.4, hips: { ...legs({ z: -0.43 }), y: null }, leans: -40, arms: HANGING, hands: FREE, bends: limbsBent({ elbow }) },
       { name: "crouches", arrives: 0.4, hips: { ...legs({ z: -0.215 }), y: null }, leans: 45, arms: [30, 5], bends: limbsBent({ knee: 120 }) },
       { name: "stands", arrives: 0.7, hips: {} },
     ],
     contacts: [
       ...SIDES.flatMap((side) => [
         footing(`${side}Heel`, {}, { from: "stands", to: null, sets: "crouches" }),
-        palm(side, legs({ x: 0.24, z: sum(SEAT, -0.215) }), { from: "seated", to: "props", sets: "begin" }),
+        palm(side, legs({ x: 0.24, z: sum(seatShift, -0.215) }), { from: "seated", to: "props", sets: "begin" }),
       ]),
       lain("seat", { from: "begin", to: "seated", sets: null }),
       ...FEET.map((part) => part.endsWith("Heel")
@@ -372,7 +373,7 @@ export function floorWays(
       contacts: [
         ...SIDES.flatMap((side) => [
           footing(`${side}Heel`, {}, { from: "stands", to: null, sets: "crouches" }),
-          palm(side, legs({ x: 0.24, z: sum(SEAT, -0.215) }), { from: "seated", to: "props", sets: "rolls" }),
+          palm(side, legs({ x: 0.24, z: sum(seatShift, -0.215) }), { from: "seated", to: "props", sets: "rolls" }),
         ]),
         lain("seat", { from: "begin", to: "seated", sets: null }),
         lain("lowerBack", { from: "begin", to: "rolls", sets: null }),
@@ -387,7 +388,7 @@ export function floorWays(
 
   /** Stand up from `plank` in declared beat order. */
   const plankUp = (): floorWays.IUpWay => {
-    const back = leg(BACK);
+    const back = leg(toeStep);
     const lift = leg(0.085);
     const stepping: floorWays.IPose = { ...PASSES, hands: FREE };
     const swung = (side: AutoMovieBodySide): Pick<floorWays.IPose, "feet"> => ({
@@ -406,7 +407,7 @@ export function floorWays(
         ...SIDES.map((side) => footing(`${side}Heel`, {}, { from: "stands", to: null, sets: "folds" })),
         footing(`${first}ToePads`, {}, { from: "folds", to: null, sets: null }),
         footing(`${second}ToePads`, {}, { from: "stepped", to: null, sets: null }),
-        ...SIDES.map((side) => palm(side, legs({ x: PALMS, z: REACH }), { from: "begin", to: "folds", sets: null })),
+        ...SIDES.map((side) => palm(side, legs({ x: palmWidth, z: reach }), { from: "begin", to: "folds", sets: null })),
         tucked(first, back, { from: "begin", to: "stepped", sets: null }),
         tucked(second, back, { from: "begin", to: "plank", sets: null }),
       ],
@@ -416,7 +417,7 @@ export function floorWays(
 
   /** Stand up from `prone` in declared beat order. */
   const proneUp = (): floorWays.IUpWay => {
-    const back = leg(BACK);
+    const back = leg(toeStep);
     const upPlank: floorWays.IUpWay = plankUp();
     return {
       start: "prone",
@@ -425,7 +426,7 @@ export function floorWays(
         ...SIDES.map((side) => footing(`${side}Heel`, {}, { from: "stands", to: null, sets: "folds" })),
         footing(`${first}ToePads`, {}, { from: "folds", to: null, sets: null }),
         footing(`${second}ToePads`, {}, { from: "stepped", to: null, sets: null }),
-        ...SIDES.map((side) => palm(side, legs({ x: PALMS, z: REACH }), { from: "prone", to: "folds", sets: "begin" })),
+        ...SIDES.map((side) => palm(side, legs({ x: palmWidth, z: reach }), { from: "prone", to: "folds", sets: "begin" })),
         ...FRONTS.map((part) => lain(part, { from: "begin", to: "prone", sets: null })),
         tucked(first, back, { from: "begin", to: "stepped", sets: null }),
         tucked(second, back, { from: "begin", to: "plank", sets: null }),
@@ -440,9 +441,9 @@ export function floorWays(
       hips: null,
       arms: HANGING,
       hands: FREE,
-      bends: limbsBent({ elbow: ARM }),
+      bends: limbsBent({ elbow }),
     };
-    const half = legs({ y: 0.055, z: sum({ value: SHANK, factor: 0.5 }) });
+    const half = legs({ y: 0.055, z: sum({ value: shank, factor: 0.5 }) });
     return {
       start: "fours",
       positions: [
@@ -457,11 +458,11 @@ export function floorWays(
         ...SIDES.map((side) => footing(`${side}Heel`, {}, { from: "stands", to: null, sets: "folds" })),
         footing(`${first}ToePads`, {}, { from: "tips", to: null, sets: null }),
         footing(`${second}ToePads`, {}, { from: "stepped", to: null, sets: null }),
-        ...SIDES.map((side) => palm(side, legs({ x: 0.19, z: REACH }), { from: "begin", to: "folds", sets: null })),
+        ...SIDES.map((side) => palm(side, legs({ x: 0.19, z: reach }), { from: "begin", to: "folds", sets: null })),
         knee(first, null, { from: "begin", to: "stepped", sets: null }),
         knee(second, null, { from: "begin", to: "fours", sets: null }),
-        tucked(first, leg(SHANK), { from: "begin", to: "stepped", sets: null }),
-        tucked(second, leg(SHANK), { from: "begin", to: "fours", sets: null }),
+        tucked(first, leg(shank), { from: "begin", to: "stepped", sets: null }),
+        tucked(second, leg(shank), { from: "begin", to: "fours", sets: null }),
       ],
       balanced: [{ bodies: [bodyOf.id(body)], from: "folds", to: null }],
     };
@@ -492,8 +493,35 @@ export function floorWays(
   };
 }
 export namespace floorWays {
+  /** Placement relative to the standing feet. Signed distances use leg lengths, positive ahead. */
+  export interface IForm {
+    /** Forward reach of the palms on the front or on all fours. */
+    readonly reach: number;
+
+    /** Distance of each palm from the middle in front support. */
+    readonly palms: number;
+
+    /** Toe position in front support. */
+    readonly back: number;
+
+    /** Toe position on all fours. */
+    readonly shank: number;
+
+    /** Seated hip position. */
+    readonly seat: number;
+
+    /** Bend of a supporting elbow in degrees. */
+    readonly elbow: number;
+  }
+
+  /** A form that suits a person who gets down without haste. Chosen, not measured. */
+  export const FORM: IForm = { reach: 0.54, palms: 0.24, back: -0.92, shank: -0.53, seat: -0.54, elbow: 5 };
+
   /** Who goes down, and where. */
   export interface IWho extends standsOn.IStanding {
+    /** Where hands, feet and the seat go. {@link FORM} is one to spread. */
+    readonly form: IForm;
+
     /** Path to the course whose beats have the names of the positions, where what is stated here also stands outside it. That course when absent. */
     readonly act?: string;
 
@@ -503,8 +531,8 @@ export namespace floorWays {
     /** A moment at which the skin lay where it stays. It stays where it came down when absent. */
     readonly lay?: IAutoMovieInstantReference;
 
-    /** The foot that steps first where one steps after the other. The right one when absent. */
-    readonly first?: AutoMovieBodySide;
+    /** The foot that steps first where one steps after the other. */
+    readonly first: AutoMovieBodySide;
   }
 
   /** How the body is at a moment. Places are counted from where the same part was when it stood. */
@@ -604,20 +632,6 @@ const BACKS: readonly string[] = ["upperBack", "headBack"];
 const FRONTS: readonly string[] = ["abdomen", "sternum"];
 
 const FREE: NonNullable<floorWays.IPosition["hands"]> = { left: {}, right: {} };
-
-/** Legs ahead of the feet to the palms, and to each side of the middle. */
-const REACH: number = 0.54;
-const PALMS: number = 0.24;
-
-/** Legs by which the toes go back into a front support, and onto all fours. */
-const BACK: number = -0.92;
-const SHANK: number = -0.53;
-
-/** Legs ahead to where the seat comes down. */
-const SEAT: number = -0.54;
-
-/** Degrees of a straight arm that bears, whose little bend keeps it from standing stiff. */
-const ARM: number = 5;
 
 /** The whole palm lies flat, and the forearm stands over it as it likes. */
 const PALM: IAutoMovieDirections = {

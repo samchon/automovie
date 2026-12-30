@@ -6,6 +6,8 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { held } from "../../../internal/statement/held";
+import { shifted } from "../../../internal/statement/shifted";
+import { sum } from "../../../internal/statement/sum";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -127,10 +129,10 @@ function aims(person: string, place: IAutoMovieVector3, lead: number): readonly 
   const palm = onPart(person, "rightPalm");
   const approach = at(STAGE_START.id, 1.5);
   const reaches = { location: here(), end: palm, stance: UNSTATED };
-  const target: IAutoMovieFrameOffset = worldAt({ x: place.x - 0.15, y: 1.35, z: place.z + 0.45 });
+  const target = shifted(worldAt({ x: place.x, y: 0, z: place.z }), { x: -0.15, y: 1.35, z: 0.45 });
   return [
     standsStill(person, here()),
-    AutoMovieMotionAttention.eyes({ body: person, id: `${person}Eyes`, location: here(), from: at(STAGE_START.id, 1.5 - lead - 0.1), toward: target, arrives: 0.1, lasts: at(`${person}Reaches/end`) }),
+    AutoMovieMotionAttention.eyes({ body: person, id: `${person}Eyes`, location: here(), from: at(`${person}Reaches/begin`, sum({ value: lead, factor: -1 }, -0.1)), toward: target, arrives: 0.1, lasts: at(`${person}Reaches/end`) }),
     AutoMovieMotionReach.bring({ ...reaches, id: `${person}Reaches`, from: approach, target, arrives: 0.8, stays: 0.3 }),
     AutoMovieMotionReach.bring({ ...reaches, id: `${person}Releases`, from: at(`${person}Reaches/end`), target: held(palm, STAGE_START), arrives: 0.4 }),
   ];

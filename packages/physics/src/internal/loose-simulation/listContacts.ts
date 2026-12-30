@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
@@ -54,13 +55,13 @@ export function listContacts(
       normal: way,
       depth: -distance,
       place: [
-        (pointA.x + pointB.x) / 2,
-        (pointA.y + pointB.y) / 2,
-        (pointA.z + pointB.z) / 2,
+        AutoMovieGeometryMath.midpoint(pointA.x, pointB.x),
+        AutoMovieGeometryMath.midpoint(pointA.y, pointB.y),
+        AutoMovieGeometryMath.midpoint(pointA.z, pointB.z),
       ],
     };
     const round: number = a && b
-      ? (a.radius * b.radius) / (a.radius + b.radius || 1)
+      ? Math.min(a.radius, b.radius) / (1 + Math.min(a.radius, b.radius) / (Math.max(a.radius, b.radius) || 1))
       : ((a ?? b)?.radius ?? 0);
     singleCache = levels
       ? numberPressed(pressLine([{ ...nearest, ends: true }], round))

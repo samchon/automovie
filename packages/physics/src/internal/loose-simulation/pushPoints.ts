@@ -3,8 +3,8 @@ import { turnVector } from "../influence/turnVector";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEndReading } from "./ILooseEndReading";
 import type { ILoosePush } from "./ILoosePush";
-import { SAME } from "./SAME";
 import { gripEnd } from "./gripEnd";
+import { ownsImpulse } from "./ownsImpulse";
 import { readEnd } from "./readEnd";
 import { readGrips } from "./readGrips";
 
@@ -27,7 +27,7 @@ export function pushPoints(
     ({ law: { type: own, during: { start, end } } }) =>
       own === type &&
       (type === "impulse"
-        ? Math.abs(start - second) <= SAME
+        ? ownsImpulse(one.props.interval.start, second, start)
         : second > start && second <= end),
   );
   if (acting.length === 0) return null;

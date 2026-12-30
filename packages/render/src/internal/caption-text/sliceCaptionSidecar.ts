@@ -50,6 +50,9 @@ export function sliceCaptionSidecar(
     target: sidecar.target,
     fps: sidecar.fps,
     frameCount: end - frameStart,
+    ...(sidecar.scheduleFindings?.length && {
+      scheduleFindings: structuredClone(sidecar.scheduleFindings),
+    }),
     entries,
   };
 }

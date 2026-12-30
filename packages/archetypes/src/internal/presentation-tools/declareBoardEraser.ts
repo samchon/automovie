@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePresentationTools } from "../../models/props/instrument/AutoMovieArchetypePresentationTools";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -50,7 +51,7 @@ export function declareBoardEraser(
         "ridge",
         {
           x: ridgeLength,
-          y: scaled(1 - build.backing, bodyHeight),
+          y: scaled(difference<never>(1, build.backing), bodyHeight),
           z: ridgeWidth,
         },
         scaled(build.edge, bodyHeight),

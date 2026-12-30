@@ -2,7 +2,6 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
-  AutoMovieGeometryRigPoseOperations as RigPose,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -89,6 +88,8 @@ export function prepareHumanLidTargets(
   let directTargets: number = 0;
   let drivenTargets: number = 0;
   let reflectedTargets: number = 0;
+  let twinSidesMatched: number = 0;
+  let twinDirectMatched: number = 0;
   let surfaceProjects: number = 0;
   let surfaceExtends: number = 0;
   const vertexCount: number = positions.length / 3;
@@ -103,8 +104,20 @@ export function prepareHumanLidTargets(
   // workspace instead holds the larger eye, growing only for actual
   // carried shifts and normal neighbours encountered in prior targets.
   const support = rig.sides.reduce((n, side) => Math.max(n, side.vertices.length), 0);
-  const packed = 2 * support < vertexCount ? new Map<number, number>() : undefined;
-  const slotOfVertex = packed && ((v: number) => packed.get(v));
+  // Bound the index by the storage of the three displacement vectors
+  // (shift, previous position and normal) on the two eyes together.
+  const budget = rig.sides.reduce((bytes, side) =>
+    bytes + 3 * 3 * Float64Array.BYTES_PER_ELEMENT * side.vertices.length, 0);
+  const sparse = vertexCount * Int32Array.BYTES_PER_ELEMENT > budget
+    ? new Map<number, number>()
+    : undefined;
+  const slots = !sparse && 2 * support < vertexCount ? new Int32Array(vertexCount).fill(-1) : undefined;
+  const packed: boolean = sparse !== undefined || slots !== undefined;
+  let used: number = 0;
+  const slotOfVertex = packed ? (v: number): number | undefined => {
+    const row: number = rowOf(v);
+    return row < 0 ? undefined : row;
+  } : undefined;
   const rows = packed ? support : vertexCount;
   const shareSlot = new Int32Array(rows).fill(-1);
   const nearMask = new Uint8Array(rows);
@@ -117,16 +130,17 @@ export function prepareHumanLidTargets(
 
   /** A read outside the support is a zero displacement. */
   function rowOf(v: number): number {
-    return packed ? packed.get(v) ?? -1 : v;
+    return slots ? slots[v] ?? -1 : sparse ? sparse.get(v) ?? -1 : v;
   }
 
   /** Only writes may enlarge the arrays, never a normal query during shading. */
   function include(v: number): number {
     if (!packed) return v;
-    const known = packed.get(v);
-    if (known !== undefined) return known;
-    const row = packed.size;
-    packed.set(v, row);
+    const known: number = rowOf(v);
+    if (known >= 0) return known;
+    const row: number = used++;
+    if (slots) slots[v] = row;
+    else sparse!.set(v, row);
     if (row === priorMark.length) {
       const capacity = Math.min(vertexCount, Math.max(1, row * 2));
       const grow = (source: Float64Array) => {
@@ -148,8 +162,8 @@ export function prepareHumanLidTargets(
     for (const row of priorTouched) {
       priorMark[row] = 0;
       const start = 3 * row;
-      priorPos.fill(0, start, start + 3);
-      priorNorm.fill(0, start, start + 3);
+      priorPos[start] = priorPos[start + 1] = priorPos[start + 2] = 0;
+      priorNorm[start] = priorNorm[start + 1] = priorNorm[start + 2] = 0;
     }
     priorTouched.length = 0;
   }
@@ -157,10 +171,9 @@ export function prepareHumanLidTargets(
   function clearMoved(moved: readonly number[]): void {
     for (const v of moved) {
       const start = 3 * rowOf(v);
-      shift.fill(0, start, start + 3);
+      shift[start] = shift[start + 1] = shift[start + 2] = 0;
     }
   }
-  const still: ILidMotion = prepareMotion(STILL);
   /** The rest place of a vertex. */
   function restOf(v: number): IAutoMovieVector3 {
     return {
@@ -205,6 +218,7 @@ export function prepareHumanLidTargets(
         matchHumanLidSides(rig.sides[0]!, side, [shares[0]!, pair], input.partners, leastShift)
         ? solved[0]
         : undefined;
+    if (twin !== undefined) twinSidesMatched = 1;
     const [cx, cy, cz] = side.centre;
     const [eyeLink, upperLink, lowerLink]: number[] = [side.eye, side.upper, side.lower].map(
       linkOf,
@@ -220,9 +234,9 @@ export function prepareHumanLidTargets(
     const nearGapList: number[] = [];
     const nearConformList: number[] = [];
     const nearRadialList: number[] = [];
-    const shareUpperList: number[] = [];
-    const shareLowerList: number[] = [];
-    const shareToUniqueList: number[] = [];
+    // The blend and every clearance sample use the same pair of helper
+    // shares. Index that pair directly instead of building a second row
+    // of weights and translating it for every point of every pose.
     const uniqueUpperList: number[] = [];
     const uniqueLowerList: number[] = [];
     const pairIndex: Map<number, Map<number, number>> = new Map();
@@ -241,10 +255,6 @@ export function prepareHumanLidTargets(
       const upperW: number = pair[2 * i]!;
       const lowerW: number = pair[2 * i + 1]!;
       if (upperW + lowerW > 0) {
-        const sIdx: number = shareUpperList.length;
-        shareSlot[row] = sIdx;
-        shareUpperList.push(upperW);
-        shareLowerList.push(lowerW);
         let byLower: Map<number, number> | undefined = pairIndex.get(upperW);
         if (byLower === undefined) {
           byLower = new Map();
@@ -257,7 +267,7 @@ export function prepareHumanLidTargets(
           uniqueUpperList.push(upperW);
           uniqueLowerList.push(lowerW);
         }
-        shareToUniqueList.push(uIdx);
+        shareSlot[row] = uIdx;
       }
       faceWeight[row] = bound ? 0 : 1 - conform;
     });
@@ -267,14 +277,25 @@ export function prepareHumanLidTargets(
     const nearGap: Float64Array = Float64Array.from(nearGapList);
     const nearConform: Float64Array = Float64Array.from(nearConformList);
     const nearRadial: Uint8Array = Uint8Array.from(nearRadialList);
-    const shareUpper: Float64Array = Float64Array.from(shareUpperList);
-    const shareLower: Float64Array = Float64Array.from(shareLowerList);
-    const shareToUnique: Int32Array = Int32Array.from(shareToUniqueList);
     const uniqueCount: number = uniqueUpperList.length;
     const uniqueUpper: Float64Array = Float64Array.from(uniqueUpperList);
     const uniqueLower: Float64Array = Float64Array.from(uniqueLowerList);
-    const uniqueBlends: ILidMotion[] = new Array<ILidMotion>(uniqueCount);
-    const wantedBlends: ILidMotion[] = new Array<ILidMotion>(uniqueCount);
+    // Only the quaternion hemisphere depends on the pose. Preserve the
+    // same dominant link on ties and normalize its three weights once.
+    const dominant = new Uint8Array(uniqueCount);
+    const scales = new Float64Array(3 * uniqueCount);
+    for (let u = 0; u < uniqueCount; ++u) {
+      const upper = uniqueUpper[u]!;
+      const lower = uniqueLower[u]!;
+      const still = 1 - upper - lower;
+      const largest = Math.max(still, upper, lower);
+      dominant[u] = largest === still ? 0 : largest === upper ? 1 : 2;
+      scales[3 * u] = still / largest;
+      scales[3 * u + 1] = upper / largest;
+      scales[3 * u + 2] = lower / largest;
+    }
+    const uniqueBlends: Float64Array = new Float64Array(12 * uniqueCount);
+    const wantedBlends: Float64Array = new Float64Array(12 * uniqueCount);
     // Pre-allocate reusable per-eye sample objects and Map so `store()` avoids
     // reallocating thousands of `{ point, posed }` objects on every pose key.
     const samples: Map<number, IHumanLidSample> = new Map();
@@ -286,8 +307,8 @@ export function prepareHumanLidTargets(
       const sSlot: number = shareSlot[rowOf(v)]!;
       const entry: IHumanLidSample = {
         point: [0, 0, 0],
-        upper: sSlot >= 0 ? shareUpper[sSlot]! : 0,
-        lower: sSlot >= 0 ? shareLower[sSlot]! : 0,
+        upper: sSlot >= 0 ? uniqueUpper[sSlot]! : 0,
+        lower: sSlot >= 0 ? uniqueLower[sSlot]! : 0,
         gap: nearGap[ni]!,
         conform: nearConform[ni]!,
         posed: [0, 0, 0],
@@ -330,7 +351,7 @@ export function prepareHumanLidTargets(
     const driven: IAutoMovieMeshMorphTarget[] = [];
     // Larger groups need only the two stopped angles of a retained subgroup.
     const kept: Map<string, { upper: number; lower: number }> = new Map();
-    const read: ReturnType<typeof RigPose.prepareShapeWeights>[] = [];
+    const read: ((posed: IHumanPlacedRig["posed"]) => number)[] = [];
     const expressions: Map<string, IAutoMovieMeshMorphTarget> = new Map();
     told.push(expressions);
     /** Where a pose takes the globe's centre and its three half axes with each joint, as the right side has it. */
@@ -352,12 +373,61 @@ export function prepareHumanLidTargets(
         }),
       );
     }
+    /** Compile a target's 1-to-3 piecewise-linear driver factors directly against `poser.valueOf`. */
+    function compileWeightReader(
+      target: IAutoMovieMeshMorphTarget,
+    ): (posed: IHumanPlacedRig["posed"]) => number {
+      const factors: readonly IAutoMovieShapeWeight.IFactor[] =
+        target.weight?.factors ?? [];
+      if (factors.length === 0) return (): number => 0;
+      const compiled: readonly {
+        readonly readValue: (posed: IHumanPlacedRig["posed"]) => number;
+        readonly points: readonly IAutoMovieDrivenCurvePoint[];
+      }[] = factors.map((factor) => ({
+        readValue:
+          poser.valueOf(factor.coordinate) ?? ((): number => 0),
+        points: factor.curve.points,
+      }));
+      return (posed: IHumanPlacedRig["posed"]): number => {
+        let product: number = 1;
+        for (let fi: number = 0; fi < compiled.length; ++fi) {
+          const entry = compiled[fi]!;
+          const x: number = entry.readValue(posed);
+          const pts = entry.points;
+          const n: number = pts.length;
+          let y: number;
+          if (n === 0) {
+            y = 0;
+          } else if (x <= pts[0]!.source) {
+            y = pts[0]!.output;
+          } else if (x >= pts[n - 1]!.source) {
+            y = pts[n - 1]!.output;
+          } else {
+            y = pts[n - 1]!.output;
+            for (let pi: number = 1; pi < n; ++pi) {
+              const right = pts[pi]!;
+              if (x <= right.source) {
+                const left = pts[pi - 1]!;
+                const span: number = right.source - left.source;
+                y = span === 0
+                  ? right.output
+                  : left.output + ((x - left.source) / span) * (right.output - left.output);
+                break;
+              }
+            }
+          }
+          if (y === 0) return 0;
+          product *= y;
+        }
+        return product;
+      };
+    }
     /** Keep a shape of this eye, and let the poses after it subtract it. */
     function keep(target: IAutoMovieMeshMorphTarget): void {
       targets.push(target);
       driven.push(target);
       if (onSubStage !== undefined) ++drivenTargets;
-      read.push(RigPose.prepareShapeWeights([target], poser));
+      read.push(compileWeightReader(target));
     }
     function accumulate(
       active: Map<number, IHumanLidShift>,
@@ -463,40 +533,93 @@ export function prepareHumanLidTargets(
           Object.assign(radius, { bound });
         }
       }
-      const turn = ({ bones }: IHumanPlacedRig, blends: ILidMotion[]): void => {
-        const motions: IAutoMovieRigidTransform[] = [
-          STILL,
-          motionOf(restBones[upperLink!]!, bones[upperLink!]!),
-          motionOf(restBones[lowerLink!]!, bones[lowerLink!]!),
-        ];
+      const turn = ({ bones }: IHumanPlacedRig, blends: Float64Array): void => {
+        const m1: IAutoMovieRigidTransform = motionOf(restBones[upperLink!]!, bones[upperLink!]!);
+        const m2: IAutoMovieRigidTransform = motionOf(restBones[lowerLink!]!, bones[lowerLink!]!);
+        const q1x: number = m1.rotation.x, q1y: number = m1.rotation.y, q1z: number = m1.rotation.z, q1w: number = m1.rotation.w;
+        const t1x: number = m1.position.x, t1y: number = m1.position.y, t1z: number = m1.position.z;
+        const d1x: number = t1x * q1w + t1y * q1z - t1z * q1y;
+        const d1y: number = -t1x * q1z + t1y * q1w + t1z * q1x;
+        const d1z: number = t1x * q1y - t1y * q1x + t1z * q1w;
+        const d1w: number = -t1x * q1x - t1y * q1y - t1z * q1z;
+        const q2x: number = m2.rotation.x, q2y: number = m2.rotation.y, q2z: number = m2.rotation.z, q2w: number = m2.rotation.w;
+        const t2x: number = m2.position.x, t2y: number = m2.position.y, t2z: number = m2.position.z;
+        const d2x: number = t2x * q2w + t2y * q2z - t2z * q2y;
+        const d2y: number = -t2x * q2z + t2y * q2w + t2z * q2x;
+        const d2z: number = t2x * q2y - t2y * q2x + t2z * q2w;
+        const d2w: number = -t2x * q2x - t2y * q2y - t2z * q2z;
+        const dot12: number = q1x * q2x + q1y * q2y + q1z * q2z + q1w * q2w;
         for (let u: number = 0; u < uniqueCount; ++u) {
-          const upper: number = uniqueUpper[u]!;
-          const lower: number = uniqueLower[u]!;
-          blends[u] = prepareMotion(
-            AutoMovieGeometryRigidTransform.blend(motions, [1 - upper - lower, upper, lower]),
-          );
+          const heaviest = dominant[u]!;
+          let s0 = scales[3 * u]!;
+          let s1 = scales[3 * u + 1]!;
+          let s2 = scales[3 * u + 2]!;
+          if (heaviest === 0) {
+            if (q1w < 0) s1 = -s1;
+            if (q2w < 0) s2 = -s2;
+          } else if (heaviest === 1) {
+            if (q1w < 0) s0 = -s0;
+            if (dot12 < 0) s2 = -s2;
+          } else {
+            if (q2w < 0) s0 = -s0;
+            if (dot12 < 0) s1 = -s1;
+          }
+          const rx: number = s1 * q1x + s2 * q2x;
+          const ry: number = s1 * q1y + s2 * q2y;
+          const rz: number = s1 * q1z + s2 * q2z;
+          const rw: number = s0 + s1 * q1w + s2 * q2w;
+          const dx: number = s1 * d1x + s2 * d2x;
+          const dy: number = s1 * d1y + s2 * d2y;
+          const dz: number = s1 * d1z + s2 * d2z;
+          const dw: number = s1 * d1w + s2 * d2w;
+          const lenSq: number = rx * rx + ry * ry + rz * rz + rw * rw;
+          const invLen: number = 1 / Math.sqrt(lenSq);
+          const invSq: number = 1 / lenSq;
+          const qx: number = rx * invLen;
+          const qy: number = ry * invLen;
+          const qz: number = rz * invLen;
+          const qw: number = rw * invLen;
+          const xx: number = qx * qx;
+          const yy: number = qy * qy;
+          const zz: number = qz * qz;
+          const xy: number = qx * qy;
+          const xz: number = qx * qz;
+          const yz: number = qy * qz;
+          const wx: number = qw * qx;
+          const wy: number = qw * qy;
+          const wz: number = qw * qz;
+          const base: number = 12 * u;
+          blends[base] = 1 - 2 * (yy + zz);
+          blends[base + 1] = 2 * (xy - wz);
+          blends[base + 2] = 2 * (xz + wy);
+          blends[base + 3] = 2 * (xy + wz);
+          blends[base + 4] = 1 - 2 * (xx + zz);
+          blends[base + 5] = 2 * (yz - wx);
+          blends[base + 6] = 2 * (xz - wy);
+          blends[base + 7] = 2 * (yz + wx);
+          blends[base + 8] = 1 - 2 * (xx + yy);
+          blends[base + 9] = (rw * dx - dw * rx + ry * dz - rz * dy) * invSq;
+          blends[base + 10] = (rw * dy - dw * ry + rz * dx - rx * dz) * invSq;
+          blends[base + 11] = (rw * dz - dw * rz + rx * dy - ry * dx) * invSq;
         }
       };
       turn(placed, uniqueBlends);
       // The lids take their shape where `wanted` turns them. The placed joints
       // carry the shift there.
-      const shaped: ILidMotion[] = wanted === placed
+      const shaped: Float64Array = wanted === placed
         ? uniqueBlends
         : wantedBlends;
       if (shaped === wantedBlends) turn(wanted, wantedBlends);
-      function blendAt(
-        v: number,
-        blends: ILidMotion[] = uniqueBlends,
-      ): ILidMotion {
+      function blendBaseAt(v: number): number {
         const slot: number = shareSlot[rowOf(v)] ?? -1;
-        return slot >= 0 ? blends[shareToUnique[slot]!]! : still;
+        return slot >= 0 ? 12 * slot : -1;
       }
 
       // For each pose-space example subtract the targets already active at
       // that example, including both lid helpers for gaze and combinations.
 
       for (let i: number = 0; i < driven.length; ++i) {
-        const weight: number = read[i]!(placed.posed)[0]!;
+        const weight: number = read[i]!(placed.posed);
         if (weight === 0) continue;
         const target: IAutoMovieMeshMorphTarget = driven[i]!;
         const tIdx: readonly number[] | Uint32Array = target.indices!;
@@ -548,10 +671,25 @@ export function prepareHumanLidTargets(
       for (let ni: number = 0; ni < nearCount; ++ni) {
         const v: number = nearVerts[ni]!;
         const rest: IAutoMovieVector3 = nearRest[ni]!;
-        const posed: IAutoMovieVector3 = blendAt(v, shaped).place(rest);
-        let sx: number = posed.x - cx;
-        let sy: number = posed.y - cy;
-        let sz: number = posed.z - cz;
+        const rx: number = rest.x;
+        const ry: number = rest.y;
+        const rz: number = rest.z;
+        const b: number = blendBaseAt(v);
+        let px: number;
+        let py: number;
+        let pz: number;
+        if (b >= 0) {
+          px = shaped[b]! * rx + shaped[b + 1]! * ry + shaped[b + 2]! * rz + shaped[b + 9]!;
+          py = shaped[b + 3]! * rx + shaped[b + 4]! * ry + shaped[b + 5]! * rz + shaped[b + 10]!;
+          pz = shaped[b + 6]! * rx + shaped[b + 7]! * ry + shaped[b + 8]! * rz + shaped[b + 11]!;
+        } else {
+          px = rx;
+          py = ry;
+          pz = rz;
+        }
+        let sx: number = px - cx;
+        let sy: number = py - cy;
+        let sz: number = pz - cz;
         const gap: number = nearGap[ni]!;
         const c: number = nearConform[ni]!;
         if (nearRadial[ni] === 1) {
@@ -565,31 +703,42 @@ export function prepareHumanLidTargets(
         entry.point[0] = sx;
         entry.point[1] = sy;
         entry.point[2] = sz;
-        const placedAt: IAutoMovieVector3 = shaped === uniqueBlends
-          ? posed
-          : blendAt(v).place(rest);
-        entry.posed[0] = placedAt.x;
-        entry.posed[1] = placedAt.y;
-        entry.posed[2] = placedAt.z;
+        if (shaped === uniqueBlends || b < 0) {
+          entry.posed[0] = px;
+          entry.posed[1] = py;
+          entry.posed[2] = pz;
+        } else {
+          entry.posed[0] = uniqueBlends[b]! * rx + uniqueBlends[b + 1]! * ry + uniqueBlends[b + 2]! * rz + uniqueBlends[b + 9]!;
+          entry.posed[1] = uniqueBlends[b + 3]! * rx + uniqueBlends[b + 4]! * ry + uniqueBlends[b + 5]! * rz + uniqueBlends[b + 10]!;
+          entry.posed[2] = uniqueBlends[b + 6]! * rx + uniqueBlends[b + 7]! * ry + uniqueBlends[b + 8]! * rz + uniqueBlends[b + 11]!;
+        }
       }
       extraSampleVerts.length = 0;
       // Lids that take their shape elsewhere than their joints stand take it whole.
       if (shaped === wantedBlends)
         for (const v of side.vertices) {
           const row = rowOf(v);
-          if (shareSlot[row]! < 0 || nearMask[row] === 1) continue;
-          const rest: IAutoMovieVector3 = restOf(v);
-          const posed: IAutoMovieVector3 = blendAt(v, shaped).place(rest);
-          const origin: IAutoMovieVector3 = blendAt(v).place(rest);
           const sSlot: number = shareSlot[row]!;
+          if (sSlot < 0 || nearMask[row] === 1) continue;
+          const vOff: number = 3 * v;
+          const rx: number = positions[vOff]!;
+          const ry: number = positions[vOff + 1]!;
+          const rz: number = positions[vOff + 2]!;
+          const b: number = 12 * sSlot;
+          const px: number = shaped[b]! * rx + shaped[b + 1]! * ry + shaped[b + 2]! * rz + shaped[b + 9]!;
+          const py: number = shaped[b + 3]! * rx + shaped[b + 4]! * ry + shaped[b + 5]! * rz + shaped[b + 10]!;
+          const pz: number = shaped[b + 6]! * rx + shaped[b + 7]! * ry + shaped[b + 8]! * rz + shaped[b + 11]!;
+          const ox: number = uniqueBlends[b]! * rx + uniqueBlends[b + 1]! * ry + uniqueBlends[b + 2]! * rz + uniqueBlends[b + 9]!;
+          const oy: number = uniqueBlends[b + 3]! * rx + uniqueBlends[b + 4]! * ry + uniqueBlends[b + 5]! * rz + uniqueBlends[b + 10]!;
+          const oz: number = uniqueBlends[b + 6]! * rx + uniqueBlends[b + 7]! * ry + uniqueBlends[b + 8]! * rz + uniqueBlends[b + 11]!;
           extraSampleVerts.push(v);
           samples.set(v, {
-            point: [posed.x - cx, posed.y - cy, posed.z - cz],
-            upper: shareUpper[sSlot]!,
-            lower: shareLower[sSlot]!,
+            point: [px - cx, py - cy, pz - cz],
+            upper: uniqueUpper[sSlot]!,
+            lower: uniqueLower[sSlot]!,
             gap: Infinity,
             conform: 0,
-            posed: [origin.x, origin.y, origin.z],
+            posed: [ox, oy, oz],
           });
         }
       if (surface !== undefined) {
@@ -607,19 +756,28 @@ export function prepareHumanLidTargets(
       let greatest: number = 0;
       const hasDirect: boolean = direct.size > 0;
       for (const [v, sample] of samples) {
-        const [x, y, z]: AutoMovieVector3Tuple = sample.point;
-        const [px, py, pz]: AutoMovieVector3Tuple = sample.posed;
-        const back: IAutoMovieVector3 = blendAt(v).back({
-          x: cx + x - px,
-          y: cy + y - py,
-          z: cz + z - pz,
-        });
+        const dx: number = cx + sample.point[0] - sample.posed[0];
+        const dy: number = cy + sample.point[1] - sample.posed[1];
+        const dz: number = cz + sample.point[2] - sample.posed[2];
+        const b: number = blendBaseAt(v);
+        let bx: number;
+        let by: number;
+        let bz: number;
+        if (b >= 0) {
+          bx = uniqueBlends[b]! * dx + uniqueBlends[b + 3]! * dy + uniqueBlends[b + 6]! * dz;
+          by = uniqueBlends[b + 1]! * dx + uniqueBlends[b + 4]! * dy + uniqueBlends[b + 7]! * dz;
+          bz = uniqueBlends[b + 2]! * dx + uniqueBlends[b + 5]! * dy + uniqueBlends[b + 8]! * dz;
+        } else {
+          bx = dx;
+          by = dy;
+          bz = dz;
+        }
         const slot = rowOf(v);
         if (priorMark[slot] === 1) {
           const vOff: number = 3 * slot;
-          back.x -= priorPos[vOff]!;
-          back.y -= priorPos[vOff + 1]!;
-          back.z -= priorPos[vOff + 2]!;
+          bx -= priorPos[vOff]!;
+          by -= priorPos[vOff + 1]!;
+          bz -= priorPos[vOff + 2]!;
         }
         // Only vertices inside `surface.vertices` had `direct` incorporated by
         // `surface.project`. Outside it, subtracting `direct` would cancel the
@@ -628,21 +786,21 @@ export function prepareHumanLidTargets(
           const directShift: AutoMovieVector3Tuple | undefined =
             direct.get(v)?.position;
           if (directShift !== undefined) {
-            back.x -= directShift[0];
-            back.y -= directShift[1];
-            back.z -= directShift[2];
+            bx -= directShift[0];
+            by -= directShift[1];
+            bz -= directShift[2];
           }
         }
         // Keep globe-conforming lid vertices to a nanometre so cornea clearance
         // holds; orbital skin beyond that band uses the sparse shift cutoff
         // (`leastHumanShift`).
-        const far: number = AutoMovieGeometryMath.hypot(back.x, back.y, back.z);
-        greatest = Math.max(greatest, far);
+        const far: number = AutoMovieGeometryMath.hypot(bx, by, bz);
+        if (far > greatest) greatest = far;
         if (far <= (sample.conform === 1 ? 1e-9 : leastShift)) continue;
         const vOff: number = 3 * (slot < 0 ? include(v) : slot);
-        shift[vOff] = back.x;
-        shift[vOff + 1] = back.y;
-        shift[vOff + 2] = back.z;
+        shift[vOff] = bx;
+        shift[vOff + 1] = by;
+        shift[vOff + 2] = bz;
         moved.push(v);
       }
       for (let ei: number = 0; ei < extraSampleVerts.length; ++ei)
@@ -663,17 +821,36 @@ export function prepareHumanLidTargets(
           const faceShiftPos: AutoMovieVector3Tuple | undefined = hasDirect
             ? direct.get(v)?.position
             : undefined;
-          const rest: IAutoMovieVector3 = restOf(v);
-          rest.x += (vOff < 0 ? 0 : shift[vOff]! + priorPos[vOff]!) + (faceShiftPos?.[0] ?? 0);
-          rest.y += (vOff < 0 ? 0 : shift[vOff + 1]! + priorPos[vOff + 1]!) + (faceShiftPos?.[1] ?? 0);
-          rest.z += (vOff < 0 ? 0 : shift[vOff + 2]! + priorPos[vOff + 2]!) + (faceShiftPos?.[2] ?? 0);
-          write(blendAt(v).place(rest), out);
+          const pOff: number = 3 * v;
+          const rx: number = positions[pOff]! + (vOff < 0 ? 0 : shift[vOff]! + priorPos[vOff]!) + (faceShiftPos?.[0] ?? 0);
+          const ry: number = positions[pOff + 1]! + (vOff < 0 ? 0 : shift[vOff + 1]! + priorPos[vOff + 1]!) + (faceShiftPos?.[1] ?? 0);
+          const rz: number = positions[pOff + 2]! + (vOff < 0 ? 0 : shift[vOff + 2]! + priorPos[vOff + 2]!) + (faceShiftPos?.[2] ?? 0);
+          const b: number = blendBaseAt(v);
+          if (b >= 0) {
+            out[0] = uniqueBlends[b]! * rx + uniqueBlends[b + 1]! * ry + uniqueBlends[b + 2]! * rz + uniqueBlends[b + 9]!;
+            out[1] = uniqueBlends[b + 3]! * rx + uniqueBlends[b + 4]! * ry + uniqueBlends[b + 5]! * rz + uniqueBlends[b + 10]!;
+            out[2] = uniqueBlends[b + 6]! * rx + uniqueBlends[b + 7]! * ry + uniqueBlends[b + 8]! * rz + uniqueBlends[b + 11]!;
+          } else {
+            out[0] = rx;
+            out[1] = ry;
+            out[2] = rz;
+          }
         },
-        back: (v: number, normal: readonly number[], out: number[]): void =>
-          write(
-            blendAt(v).back({ x: normal[0]!, y: normal[1]!, z: normal[2]! }),
-            out,
-          ),
+        back: (v: number, normal: readonly number[], out: number[]): void => {
+          const nx: number = normal[0]!;
+          const ny: number = normal[1]!;
+          const nz: number = normal[2]!;
+          const b: number = blendBaseAt(v);
+          if (b >= 0) {
+            out[0] = uniqueBlends[b]! * nx + uniqueBlends[b + 3]! * ny + uniqueBlends[b + 6]! * nz;
+            out[1] = uniqueBlends[b + 1]! * nx + uniqueBlends[b + 4]! * ny + uniqueBlends[b + 7]! * nz;
+            out[2] = uniqueBlends[b + 2]! * nx + uniqueBlends[b + 5]! * ny + uniqueBlends[b + 8]! * nz;
+          } else {
+            out[0] = nx;
+            out[1] = ny;
+            out[2] = nz;
+          }
+        },
       }, slotOfVertex);
       const storedIndices: readonly number[] = stored.indices;
       const storedNormals: number[] = stored.normals;
@@ -743,7 +920,8 @@ export function prepareHumanLidTargets(
       clearMoved(moved);
     }
 
-    // The poses start from these shapes, so they have to be reflections as well.
+    // The poses start from these shapes, so they have to be reflections as well
+    // over the vertices (and 1-ring) that this eye's driven keys actually read.
     if (twin !== undefined && !listHumanLidShares().every((
       [channel],
     ): boolean => {
@@ -752,8 +930,16 @@ export function prepareHumanLidTargets(
         told[0]!.get(`${channel}${suffix === "Left" ? "Right" : "Left"}`);
       return own === undefined || other === undefined
         ? own === other
-        : matchHumanShapes(other, own, input.partners!, leastShift);
+        : matchDirectOnSupport(
+            other,
+            own,
+            input.partners!,
+            leastShift,
+            rig.sides[0]!.support,
+            side.support,
+          );
     })) twin = undefined;
+    if (twin !== undefined) twinDirectMatched = 1;
 
     const channels = [...rig.expressionJoints, ...input.gaze];
     const rows = listHumanLidStops(
@@ -932,7 +1118,9 @@ export function prepareHumanLidTargets(
       nearMask[row] = 0;
       faceWeight[row] = 1;
     }
-    packed?.clear();
+    slots?.fill(-1);
+    sparse?.clear();
+    used = 0;
   }
   if (onSubStage !== undefined) {
     onSubStage({
@@ -944,6 +1132,8 @@ export function prepareHumanLidTargets(
         directTargets,
         drivenTargets,
         reflectedTargets,
+        twinSidesMatched,
+        twinDirectMatched,
         surfaceProjects,
         surfaceExtends,
       },
@@ -1024,13 +1214,82 @@ function prepareMotion(frame: IAutoMovieRigidTransform): ILidMotion {
   };
 }
 
-function write({ x, y, z }: IAutoMovieVector3, out: number[]): void {
-  out[0] = x;
-  out[1] = y;
-  out[2] = z;
+/**
+ * Whether two carried direct targets are reflections over the eye's local
+ * support (vertices + 1-ring neighbours) in both positions and normals.
+ * Unrelated remote vertices (e.g., lip-slit rows far from the orbit) cannot
+ * affect driven lid keys and must not block right-eye reflection.
+ */
+function matchDirectOnSupport(
+  other: IAutoMovieMeshMorphTarget,
+  own: IAutoMovieMeshMorphTarget,
+  partners: Int32Array,
+  leastShift: number,
+  otherSupport: ReadonlySet<number> | undefined,
+  ownSupport: ReadonlySet<number> | undefined,
+): boolean {
+  if (otherSupport === undefined || ownSupport === undefined)
+    return matchHumanShapes(other, own, partners, leastShift);
+  const filter = (
+    target: IAutoMovieMeshMorphTarget,
+    support: ReadonlySet<number>,
+  ): { indices: number[]; positions: number[]; normals: number[] | null } => {
+    const indices: number[] = [];
+    const positions: number[] = [];
+    const normals: number[] | null = target.normals ? [] : null;
+    const srcIdx = target.indices!;
+    for (let row: number = 0; row < srcIdx.length; ++row) {
+      const v: number = srcIdx[row]!;
+      if (!support.has(v)) continue;
+      indices.push(v);
+      const off: number = 3 * row;
+      positions.push(
+        target.positions[off]!,
+        target.positions[off + 1]!,
+        target.positions[off + 2]!,
+      );
+      if (normals !== null)
+        normals.push(
+          target.normals![off]!,
+          target.normals![off + 1]!,
+          target.normals![off + 2]!,
+        );
+    }
+    return { indices, positions, normals };
+  };
+  const a = filter(other, otherSupport);
+  const b = filter(own, ownSupport);
+  if (!matchHumanShapes(a, b, partners, leastShift)) return false;
+  if (a.normals === null && b.normals === null) return true;
+  if (a.normals === null || b.normals === null) return false;
+  const rows: Map<number, number> = new Map();
+  b.indices.forEach((v: number, row: number): void => {
+    rows.set(v, row);
+  });
+  const normalTol: number = 1e-4;
+  for (let row: number = 0; row < a.indices.length; ++row) {
+    const across: number = partners[a.indices[row]!]!;
+    const bRow: number | undefined = rows.get(across);
+    const aOff: number = 3 * row;
+    const bx: number = bRow === undefined ? 0 : b.normals[3 * bRow]!;
+    const by: number = bRow === undefined ? 0 : b.normals[3 * bRow + 1]!;
+    const bz: number = bRow === undefined ? 0 : -b.normals[3 * bRow + 2]!;
+    if (
+      Math.abs(a.normals[aOff]! - bx) > normalTol ||
+      Math.abs(a.normals[aOff + 1]! - by) > normalTol ||
+      Math.abs(a.normals[aOff + 2]! - bz) > normalTol
+    )
+      return false;
+    if (bRow !== undefined) rows.delete(across);
+  }
+  for (const bRow of rows.values()) {
+    const bOff: number = 3 * bRow;
+    if (
+      Math.abs(b.normals[bOff]!) > normalTol ||
+      Math.abs(b.normals[bOff + 1]!) > normalTol ||
+      Math.abs(b.normals[bOff + 2]!) > normalTol
+    )
+      return false;
+  }
+  return true;
 }
-
-const STILL: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};

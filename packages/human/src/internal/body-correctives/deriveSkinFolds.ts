@@ -14,6 +14,8 @@ import type { IHumanAngleRange } from "../humanoid-rom/IHumanAngleRange";
 import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import type { IHumanRestAngles } from "../humanoid-rom/IHumanRestAngles";
 import type { IHumanBone } from "../skin-rig/IHumanBone";
+import { isSagittalMirrorVec } from "./isSagittalMirrorVec";
+import { mirrorBoneName } from "./mirrorBoneName";
 
 /**
  * Place the folds of a skin, one at each side to which a joint bends far enough to press
@@ -47,6 +49,7 @@ export function deriveSkinFolds(
     readonly rests: Readonly<Partial<Record<string, IHumanRestAngles>>>;
   },
   given: { has(bone: string): boolean },
+  partners?: Int32Array,
 ): IAutoMovieMeshSkinCorrectives {
   const resolved: ReadonlyMap<string, IAutoMovieResolvedBone> = new Map(
     rest.map((one): [string, IAutoMovieResolvedBone] => [one.bone, one]),
@@ -60,7 +63,15 @@ export function deriveSkinFolds(
     if (!group) children.set(parent, group = []);
     group.push(bone);
   }
-  const turns: Parameters<typeof press>[] = [];
+  const jointTurns: {
+    readonly bone: string;
+    readonly parent: string;
+    readonly joint: IAutoMovieVector3;
+    readonly along: IAutoMovieVector3;
+    readonly angledJunction: boolean;
+    readonly flexion: readonly IAutoMovieVector3[];
+    readonly abduction: readonly IAutoMovieVector3[];
+  }[] = [];
   for (const { bone, parent, constraint } of bones) {
     if (parent === null || constraint === null || given.has(bone)) continue;
     const { worldPosition: joint, worldRotation }: IAutoMovieResolvedBone =
@@ -77,6 +88,17 @@ export function deriveSkinFolds(
       line,
       V.dot(line, onward(bone) ?? away) < 0 ? -1 : 1,
     );
+    const awayLength: number = V.length(away);
+    // An angled two-axis junction (such as a limb leaving a trunk or girdle)
+    // compresses skin diagonally across the concave web beside the joint, where
+    // the ray `joint + toward * depth` shoots into the trunk interior instead of
+    // landing on the skin point that stopped the empty ball.
+    const angledJunction: boolean =
+      awayLength > 0 && V.dot(away, along) / awayLength < JUNCTION_ALIGN;
+    const axisDirections: Record<"flexion" | "abduction", IAutoMovieVector3[]> = {
+      flexion: [],
+      abduction: [],
+    };
     for (const name of ["flexion", "abduction"] as const) {
       const range: IHumanAngleRange | null = constraint[name];
       if (range === null) continue;
@@ -93,79 +115,267 @@ export function deriveSkinFolds(
           Math.sign(turn),
         );
         if (V.length(toward) <= 0) continue;
-        turns.push([bone, parent, joint, along, V.normalize(toward)]);
+        axisDirections[name].push(V.normalize(toward));
       }
     }
+    if (axisDirections.flexion.length > 0 || axisDirections.abduction.length > 0)
+      jointTurns.push({
+        bone,
+        parent,
+        joint,
+        along,
+        angledJunction,
+        flexion: axisDirections.flexion,
+        abduction: axisDirections.abduction,
+      });
   }
-  if (turns.length === 0) return { moved: new Uint32Array(0), folds: [] };
+  if (jointTurns.length === 0) return { moved: new Uint32Array(0), folds: [] };
 
   const { positions, indices } = skin;
   const vertexCount: number = positions.length / 3;
-  const cornerCount: number = indices.length;
 
-  // Snapshot flat coordinates once and build a Y-sorted spatial index for exact
-  // candidate pruning in `press` and certified outward pruning in `depthOf`.
+  // Snapshot flat coordinates once and build an O(V) Y-bucket spatial index
+  // for exact candidate pruning in `press` and certified outward pruning in `depthOf`.
   const posX: Float64Array = new Float64Array(vertexCount);
   const posY: Float64Array = new Float64Array(vertexCount);
   const posZ: Float64Array = new Float64Array(vertexCount);
+  let minY: number = Infinity;
+  let maxY: number = -Infinity;
   for (let v: number = 0; v < vertexCount; ++v) {
     const o: number = 3 * v;
+    const y: number = positions[o + 1]!;
     posX[v] = positions[o]!;
-    posY[v] = positions[o + 1]!;
+    posY[v] = y;
     posZ[v] = positions[o + 2]!;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
   }
-  const orderByY: Int32Array = new Int32Array(vertexCount);
-  const sortedY: Float64Array = new Float64Array(vertexCount);
-  if (vertexCount > 0) {
-    const order: number[] = Array.from(
-      { length: vertexCount },
-      (_, v: number): number => v,
-    );
-    order.sort((a: number, b: number): number => {
-      const diff: number = posY[a]! - posY[b]!;
-      return diff !== 0 ? diff : a - b;
-    });
-    for (let k: number = 0; k < vertexCount; ++k) {
-      const v: number = order[k]!;
-      orderByY[k] = v;
-      sortedY[k] = posY[v]!;
+  const bucketCount: number = Math.max(1, Math.min(512, vertexCount >> 4));
+  const spanY: number = maxY > minY ? maxY - minY : 1;
+  const invBinH: number = bucketCount / spanY;
+  const binStart: Int32Array = new Int32Array(bucketCount + 1);
+  for (let v: number = 0; v < vertexCount; ++v) {
+    let b: number = ((posY[v]! - minY) * invBinH) | 0;
+    if (b < 0) b = 0;
+    else if (b >= bucketCount) b = bucketCount - 1;
+    ++binStart[b + 1]!;
+  }
+  for (let b: number = 0; b < bucketCount; ++b) binStart[b + 1]! += binStart[b]!;
+  const binCursor: Int32Array = binStart.slice(0, bucketCount);
+  const binVerts: Int32Array = new Int32Array(vertexCount);
+  for (let v: number = 0; v < vertexCount; ++v) {
+    let b: number = ((posY[v]! - minY) * invBinH) | 0;
+    if (b < 0) b = 0;
+    else if (b >= bucketCount) b = bucketCount - 1;
+    binVerts[binCursor[b]!++] = v;
+  }
+
+  interface IPendingFold {
+    readonly center: IAutoMovieVector3;
+    readonly depth: number;
+    readonly inside: number[];
+    readonly swings: IAutoMovieMeshSkinCorrectives.IFold["swings"];
+  }
+  // Validate the whole reflection map once, at the first pair of turns
+  // that could share an answer. A single active side never needs it.
+  let paired: boolean | undefined;
+
+  /**
+   * Check the whole skin, since a nearer point on the other side can
+   * change the tangent even if every point in the first fold is paired.
+   * The partner map comes from topology and can survive a shape edit.
+   * A reciprocal map covering every vertex proves both directions.
+   */
+  function hasMirroredPositions(pairs: Int32Array): boolean {
+    if (pairs.length !== vertexCount) return false;
+    for (let v: number = 0; v < vertexCount; ++v) {
+      const p: number = pairs[v]!;
+      if (pairs[p] !== v) return false;
+      if (p < v) continue;
+      if (posX[v] !== posX[p] || posY[v] !== posY[p] || posZ[v] !== -posZ[p]!)
+        return false;
+    }
+    return true;
+  }
+
+  const solvedByBone: Map<string, {
+    readonly entry: (typeof jointTurns)[number];
+    readonly records: readonly {
+      readonly toward: IAutoMovieVector3;
+      readonly center: IAutoMovieVector3;
+      readonly depth: number;
+      readonly inside: readonly number[];
+    }[];
+  }> = new Map();
+  const pendingFolds: IPendingFold[] = [];
+  const moved: Uint8Array = new Uint8Array(vertexCount);
+  for (const entry of jointTurns) {
+    // When `partners` is available and the opposite side was already solved with
+    // exact sagittal mirror joint geometry, mirror its fold centers/inside sets directly.
+    const mirrorName: string | undefined =
+      partners !== undefined && paired !== false ? mirrorBoneName(entry.bone) : undefined;
+    const prior = mirrorName === undefined ? undefined : solvedByBone.get(mirrorName);
+    if (
+      prior !== undefined &&
+      partners !== undefined &&
+      prior.entry.angledJunction === entry.angledJunction &&
+      prior.entry.flexion.length === entry.flexion.length &&
+      prior.entry.abduction.length === entry.abduction.length &&
+      // Fold membership has strict boundaries. Even a joint shift smaller
+      // than the normal tolerance can move a vertex outside the fold.
+      isSagittalMirrorVec(prior.entry.joint, entry.joint, 0) &&
+      isSagittalMirrorVec(prior.entry.along, entry.along, 0) &&
+      prior.entry.flexion.every((v, i) => isSagittalMirrorVec(v, entry.flexion[i]!, 0)) &&
+      prior.entry.abduction.every((v, i) => isSagittalMirrorVec(v, entry.abduction[i]!, 0)) &&
+      (paired ??= hasMirroredPositions(partners))
+    ) {
+      const bent: IAutoMovieResolvedBone = resolved.get(entry.bone)!;
+      const parentRotInv = Q.inverse(resolved.get(entry.parent)!.worldRotation);
+      const bentRotInv = Q.inverse(bent.worldRotation);
+      for (const rec of prior.records) {
+        const inside: number[] = [];
+        for (const v of rec.inside) {
+          const p: number = partners[v]!;
+          inside.push(p);
+          moved[p] = 1;
+        }
+        const mToward: IAutoMovieVector3 = {
+          x: rec.toward.x,
+          y: rec.toward.y,
+          z: -rec.toward.z,
+        };
+        pendingFolds.push({
+          center: { x: rec.center.x, y: rec.center.y, z: -rec.center.z },
+          depth: rec.depth,
+          inside,
+          swings: [
+            {
+              bone: entry.bone,
+              parent: entry.parent,
+              axis: Q.rotateVector(bentRotInv, entry.along),
+              toward: Q.rotateVector(parentRotInv, mToward),
+            },
+          ],
+        });
+      }
+      continue;
+    }
+
+    const cardinals: readonly IAutoMovieVector3[] = [
+      ...entry.flexion,
+      ...entry.abduction,
+    ];
+    const hits = cardinals.map((toward) => ({
+      toward,
+      hit: depthOf(entry.joint, toward),
+    }));
+    // A concave limb-trunk junction (shoulder, hip) has an angled parent-to-child
+    // turn, two active bend axes, and at least one cardinal empty ball that meets
+    // the skin off-axis beside the joint rather than straight along `toward`.
+    const concaveJunction: boolean =
+      entry.angledJunction &&
+      entry.flexion.length > 0 &&
+      entry.abduction.length > 0 &&
+      hits.some(({ hit }) => hit.depth < Infinity && hit.alignment < TANGENT_ALIGN);
+    const startIdx: number = pendingFolds.length;
+    const towardList: IAutoMovieVector3[] = [];
+    for (const { toward, hit } of hits) {
+      const before: number = pendingFolds.length;
+      press(entry.bone, entry.parent, entry.joint, entry.along, toward, hit, concaveJunction);
+      if (pendingFolds.length > before) towardList.push(toward);
+    }
+    if (concaveJunction) {
+      for (const flex of entry.flexion)
+        for (const abd of entry.abduction) {
+          const diagonal: IAutoMovieVector3 = V.add(flex, abd);
+          if (V.length(diagonal) <= 0) continue;
+          const unit: IAutoMovieVector3 = V.normalize(diagonal);
+          const before: number = pendingFolds.length;
+          press(
+            entry.bone,
+            entry.parent,
+            entry.joint,
+            entry.along,
+            unit,
+            depthOf(entry.joint, unit),
+            true,
+          );
+          if (pendingFolds.length > before) towardList.push(unit);
+        }
+    }
+    if (mirrorName !== undefined && paired !== false) {
+      const records = [];
+      for (let idx: number = startIdx; idx < pendingFolds.length; ++idx) {
+        const pf: IPendingFold = pendingFolds[idx]!;
+        records.push({
+          toward: towardList[idx - startIdx]!,
+          center: pf.center,
+          depth: pf.depth,
+          inside: pf.inside,
+        });
+      }
+      solvedByBone.set(entry.bone, { entry, records });
     }
   }
 
-  // Build one directed outgoing-corner CSR in a single topology scan of `indices`.
-  // Each vertex's outgoing corners remain strictly ordered by global corner index
-  // so `edgeAt` merges selected folds in exact global corner order.
-  const cornerVertex: Int32Array = new Int32Array(cornerCount);
-  const cornerStart: Int32Array = new Int32Array(vertexCount + 1);
-  for (let i: number = 0; i < cornerCount; ++i) {
+  // A joint may bend towards empty space. Nothing then needs edge
+  // lengths, the two per-vertex accumulators or a scan of moved rows.
+  if (pendingFolds.length === 0) return { moved: new Uint32Array(0), folds: [] };
+  const cornerCount: number = indices.length;
+  // Compute outgoing edge length sum & count ONLY for vertices inside at least one fold,
+  // in one single linear pass over `indices` (eliminating 3F CSR & binary heap allocations).
+  const vertEdgeSum: Float64Array = new Float64Array(vertexCount);
+  const vertEdgeCount: Uint32Array = new Uint32Array(vertexCount);
+  for (let i: number = 0; i < cornerCount; i += 3) {
     const a: number = indices[i]!;
-    cornerVertex[i] = a;
-    ++cornerStart[a + 1]!;
-  }
-  for (let v: number = 0; v < vertexCount; ++v)
-    cornerStart[v + 1]! += cornerStart[v]!;
-  const cornerWrite: Int32Array = cornerStart.slice(0, vertexCount);
-  const cornerIndex: Int32Array = new Int32Array(cornerCount);
-  const cornerTarget: Int32Array = new Int32Array(cornerCount);
-  const cornerLength: Float64Array = new Float64Array(cornerCount);
-  cornerLength.fill(-1);
-  for (let i: number = 0; i < cornerCount; ++i) {
-    const a: number = cornerVertex[i]!;
-    const b: number = cornerVertex[i % 3 === 2 ? i - 2 : i + 1]!;
-    const slot: number = cornerWrite[a]!;
-    cornerWrite[a] = slot + 1;
-    cornerIndex[slot] = i;
-    cornerTarget[slot] = b;
+    const b: number = indices[i + 1]!;
+    const c: number = indices[i + 2]!;
+    if (moved[a] === 1) {
+      const dx: number = posX[a]! - posX[b]!;
+      const dy: number = posY[a]! - posY[b]!;
+      const dz: number = posZ[a]! - posZ[b]!;
+      vertEdgeSum[a] = vertEdgeSum[a]! + Math.sqrt(dx * dx + dy * dy + dz * dz);
+      ++vertEdgeCount[a]!;
+    }
+    if (moved[b] === 1) {
+      const dx: number = posX[b]! - posX[c]!;
+      const dy: number = posY[b]! - posY[c]!;
+      const dz: number = posZ[b]! - posZ[c]!;
+      vertEdgeSum[b] = vertEdgeSum[b]! + Math.sqrt(dx * dx + dy * dy + dz * dz);
+      ++vertEdgeCount[b]!;
+    }
+    if (moved[c] === 1) {
+      const dx: number = posX[c]! - posX[a]!;
+      const dy: number = posY[c]! - posY[a]!;
+      const dz: number = posZ[c]! - posZ[a]!;
+      vertEdgeSum[c] = vertEdgeSum[c]! + Math.sqrt(dx * dx + dy * dy + dz * dz);
+      ++vertEdgeCount[c]!;
+    }
   }
 
-  // Reusable binary min-heap scratch for k-way global-order corner merge.
-  const heapSlot: Int32Array = new Int32Array(vertexCount);
-  const heapEnd: Int32Array = new Int32Array(vertexCount);
-  const heapKey: Int32Array = new Int32Array(vertexCount);
-
-  const folds: IAutoMovieMeshSkinCorrectives.IFold[] = [];
-  const moved: Uint8Array = new Uint8Array(vertexCount);
-  for (const turn of turns) press(...turn);
+  const folds: IAutoMovieMeshSkinCorrectives.IFold[] = pendingFolds.map(
+    ({ center, depth, inside, swings }): IAutoMovieMeshSkinCorrectives.IFold => {
+      let sum: number = 0;
+      let count: number = 0;
+      for (let i: number = 0; i < inside.length; ++i) {
+        const v: number = inside[i]!;
+        sum += vertEdgeSum[v]!;
+        count += vertEdgeCount[v]!;
+      }
+      const meanEdge: number = count === 0 || sum === 0 ? Infinity : sum / count;
+      const ratio: number = depth / meanEdge;
+      return {
+        center,
+        radius: { x: depth, y: depth, z: depth },
+        plateau: PLATEAU,
+        share: SHARE,
+        passes: Math.max(1, Math.round(SPREAD * (ratio * ratio))),
+        swings,
+        from: ONSET,
+        to: WHOLE,
+      };
+    },
+  );
   let movedCount: number = 0;
   for (let v: number = 0; v < vertexCount; ++v)
     if (moved[v] === 1) ++movedCount;
@@ -193,33 +403,47 @@ export function deriveSkinFolds(
     joint: IAutoMovieVector3,
     along: IAutoMovieVector3,
     toward: IAutoMovieVector3,
+    hit: {
+      readonly depth: number;
+      readonly tangent: IAutoMovieVector3 | null;
+      readonly alignment: number;
+    },
+    useTangent: boolean,
   ): void {
-    const depth: number = depthOf(joint, toward);
-    if (depth <= 0 || depth === Infinity) return;
-    const center: IAutoMovieVector3 = V.addScaled(joint, toward, depth);
+    const depth: number = hit.depth;
+    if (depth <= 0 || depth === Infinity || hit.tangent === null) return;
+    const center: IAutoMovieVector3 = useTangent
+      ? hit.tangent
+      : V.addScaled(joint, toward, depth);
     const inside: number[] = [];
     const margin: number = depth * (1 + 1e-12);
-    const lo: number = lowerBound(sortedY, center.y - margin);
-    const hiY: number = center.y + margin;
-    for (let k: number = lo; k < vertexCount && sortedY[k]! <= hiY; ++k) {
-      const v: number = orderByY[k]!;
-      if (
-        Math.abs(posX[v]! - center.x) < depth &&
-        Math.abs(posY[v]! - center.y) < depth &&
-        Math.abs(posZ[v]! - center.z) < depth
-      )
-        inside.push(v);
+    let bLo: number = ((center.y - margin - minY) * invBinH) | 0;
+    let bHi: number = ((center.y + margin - minY) * invBinH) | 0;
+    if (bLo < 0) bLo = 0;
+    if (bHi >= bucketCount) bHi = bucketCount - 1;
+    const cx: number = center.x;
+    const cy: number = center.y;
+    const cz: number = center.z;
+    for (let b: number = bLo; b <= bHi; ++b) {
+      const start: number = binStart[b]!;
+      const end: number = binStart[b + 1]!;
+      for (let k: number = start; k < end; ++k) {
+        const v: number = binVerts[k]!;
+        if (
+          Math.abs(posX[v]! - cx) < depth &&
+          Math.abs(posY[v]! - cy) < depth &&
+          Math.abs(posZ[v]! - cz) < depth
+        )
+          inside.push(v);
+      }
     }
     if (inside.length === 0) return;
     for (let i: number = 0; i < inside.length; ++i) moved[inside[i]!] = 1;
     const bent: IAutoMovieResolvedBone = resolved.get(bone)!;
-    const ratio: number = depth / edgeAt(inside);
-    folds.push({
+    pendingFolds.push({
       center,
-      radius: { x: depth, y: depth, z: depth },
-      plateau: PLATEAU,
-      share: SHARE,
-      passes: Math.max(1, Math.round(SPREAD * (ratio * ratio))),
+      depth,
+      inside,
       swings: [
         {
           bone,
@@ -231,8 +455,6 @@ export function deriveSkinFolds(
           ),
         },
       ],
-      from: ONSET,
-      to: WHOLE,
     });
   }
 
@@ -245,7 +467,12 @@ export function deriveSkinFolds(
   function depthOf(
     joint: IAutoMovieVector3,
     toward: IAutoMovieVector3,
-  ): number {
+  ): {
+    readonly depth: number;
+    readonly tangent: IAutoMovieVector3 | null;
+    readonly alignment: number;
+  } {
+    if (vertexCount === 0) return { depth: Infinity, tangent: null, alignment: 1 };
     const jx: number = joint.x;
     const jy: number = joint.y;
     const jz: number = joint.z;
@@ -253,118 +480,72 @@ export function deriveSkinFolds(
     const ty: number = toward.y;
     const tz: number = toward.z;
     let least: number = Infinity;
-    const tBound: number = AutoMovieGeometryMath.hypot(tx, ty, tz) *
-      (1 +
-      1e-12);
-    let up: number = lowerBound(sortedY, jy);
-    let down: number = up - 1;
-    while (up < vertexCount || down >= 0) {
-      const dyUp: number = up < vertexCount ? sortedY[up]! - jy : Infinity;
-      const dyDown: number = down >= 0 ? jy - sortedY[down]! : Infinity;
+    let tieX: number = 0;
+    let tieY: number = 0;
+    let tieZ: number = 0;
+    let tieCount: number = 0;
+    const tBound: number = AutoMovieGeometryMath.hypot(tx, ty, tz) * (1 + 1e-12);
+    const binH: number = spanY / bucketCount;
+    let centerBin: number = ((jy - minY) * invBinH) | 0;
+    if (centerBin < 0) centerBin = 0;
+    else if (centerBin >= bucketCount) centerBin = bucketCount - 1;
+
+    const scanBin = (b: number): void => {
+      const start: number = binStart[b]!;
+      const end: number = binStart[b + 1]!;
+      for (let k: number = start; k < end; ++k) {
+        const v: number = binVerts[k]!;
+        const wx: number = posX[v]! - jx;
+        const wy: number = posY[v]! - jy;
+        const wz: number = posZ[v]! - jz;
+        const ahead: number = wx * tx + wy * ty + wz * tz;
+        if (ahead > 0) {
+          const candidate: number = (wx * wx + wy * wy + wz * wz) / ahead;
+          if (candidate < least * (1 - 1e-6)) {
+            least = candidate;
+            tieX = posX[v]!;
+            tieY = posY[v]!;
+            tieZ = posZ[v]!;
+            tieCount = 1;
+          } else if (candidate <= least * (1 + 1e-6)) {
+            if (candidate < least) least = candidate;
+            tieX += posX[v]!;
+            tieY += posY[v]!;
+            tieZ += posZ[v]!;
+            ++tieCount;
+          }
+        }
+      }
+    };
+
+    scanBin(centerBin);
+    let up: number = centerBin + 1;
+    let down: number = centerBin - 1;
+    while (up < bucketCount || down >= 0) {
+      const dyUp: number =
+        up < bucketCount ? Math.max(0, minY + up * binH - jy) : Infinity;
+      const dyDown: number =
+        down >= 0 ? Math.max(0, jy - (minY + (down + 1) * binH)) : Infinity;
       const nextDy: number = dyUp <= dyDown ? dyUp : dyDown;
-      if (nextDy > least * tBound) break;
-      const v: number = dyUp <= dyDown ? orderByY[up++]! : orderByY[down--]!;
-      const wx: number = posX[v]! - jx;
-      const wy: number = posY[v]! - jy;
-      const wz: number = posZ[v]! - jz;
-      const ahead: number = wx * tx + wy * ty + wz * tz;
-      if (ahead > 0) {
-        const candidate: number = (wx * wx + wy * wy + wz * wz) / ahead;
-        if (candidate < least) least = candidate;
-      }
+      if (nextDy > least * tBound * (1 + 1e-6)) break;
+      if (dyUp <= dyDown) scanBin(up++);
+      else scanBin(down--);
     }
-    return least;
+    if (tieCount === 0 || least === Infinity)
+      return { depth: Infinity, tangent: null, alignment: 1 };
+    const tangent: IAutoMovieVector3 = {
+      x: tieX / tieCount,
+      y: tieY / tieCount,
+      z: tieZ / tieCount,
+    };
+    const dx: number = tangent.x - jx;
+    const dy: number = tangent.y - jy;
+    const dz: number = tangent.z - jz;
+    const dist: number = AutoMovieGeometryMath.hypot(dx, dy, dz);
+    const alignment: number =
+      dist > 0 ? (dx * tx + dy * ty + dz * tz) / dist : 1;
+    return { depth: least, tangent, alignment };
   }
-
-  /**
-   * The mean length of the outgoing directed corners from `inside`, summed in
-   * original global corner order via k-way min-heap merge.
-   */
-  function edgeAt(inside: readonly number[]): number {
-    let heapSize: number = 0;
-    for (let i: number = 0; i < inside.length; ++i) {
-      const v: number = inside[i]!;
-      const start: number = cornerStart[v]!;
-      const end: number = cornerStart[v + 1]!;
-      if (start === end) continue;
-      let at: number = heapSize++;
-      const key: number = cornerIndex[start]!;
-      while (at > 0) {
-        const parent: number = (at - 1) >> 1;
-        if (heapKey[parent]! <= key) break;
-        heapKey[at] = heapKey[parent]!;
-        heapSlot[at] = heapSlot[parent]!;
-        heapEnd[at] = heapEnd[parent]!;
-        at = parent;
-      }
-      heapKey[at] = key;
-      heapSlot[at] = start;
-      heapEnd[at] = end;
-    }
-    let sum: number = 0;
-    let count: number = 0;
-    while (heapSize > 0) {
-      const slot: number = heapSlot[0]!;
-      const end: number = heapEnd[0]!;
-      let len: number = cornerLength[slot]!;
-      if (len < 0) {
-        const a: number = cornerVertex[cornerIndex[slot]!]!;
-        const b: number = cornerTarget[slot]!;
-        len = AutoMovieGeometryMath.hypot(
-          posX[a]! - posX[b]!,
-          posY[a]! - posY[b]!,
-          posZ[a]! - posZ[b]!,
-        );
-        cornerLength[slot] = len;
-      }
-      sum += len;
-      ++count;
-      const nextSlot: number = slot + 1;
-      let moveSlot: number;
-      let moveEnd: number;
-      let moveKey: number;
-      if (nextSlot < end) {
-        moveSlot = nextSlot;
-        moveEnd = end;
-        moveKey = cornerIndex[nextSlot]!;
-      } else {
-        --heapSize;
-        if (heapSize === 0) break;
-        moveSlot = heapSlot[heapSize]!;
-        moveEnd = heapEnd[heapSize]!;
-        moveKey = heapKey[heapSize]!;
-      }
-      let at: number = 0;
-      while (true) {
-        const left: number = (at << 1) + 1;
-        if (left >= heapSize) break;
-        const right: number = left + 1;
-        const child: number =
-          right < heapSize && heapKey[right]! < heapKey[left]! ? right : left;
-        if (moveKey <= heapKey[child]!) break;
-        heapKey[at] = heapKey[child]!;
-        heapSlot[at] = heapSlot[child]!;
-        heapEnd[at] = heapEnd[child]!;
-        at = child;
-      }
-      heapKey[at] = moveKey;
-      heapSlot[at] = moveSlot;
-      heapEnd[at] = moveEnd;
-    }
-    return count === 0 || sum === 0 ? Infinity : sum / count;
-  }
-}
-
-/** Lowest index in sorted ascending `values` with `values[i] >= target`. */
-function lowerBound(values: Float64Array, target: number): number {
-  let lo: number = 0;
-  let hi: number = values.length;
-  while (lo < hi) {
-    const mid: number = (lo + hi) >>> 1;
-    if (values[mid]! < target) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
 }
 
 /** Turn from rest at which the skin starts to press together, radians. */
@@ -384,3 +565,15 @@ const SHARE: number = 0.5;
  * of about one centimetre over its folds of about eight and a half.
  */
 const SPREAD: number = 0.25;
+
+/**
+ * Alignment threshold below which a parent-to-child segment bends into an angled
+ * junction (such as a shoulder or hip leaving a trunk), ~18 degrees.
+ */
+const JUNCTION_ALIGN: number = 0.95;
+
+/**
+ * Cosine threshold below which the empty ball's tangent skin vertex lies off-axis
+ * beside a concave limb-trunk junction rather than dead ahead along `toward`, ~28 degrees.
+ */
+const TANGENT_ALIGN: number = 0.88;

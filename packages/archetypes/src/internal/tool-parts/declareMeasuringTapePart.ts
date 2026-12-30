@@ -1,9 +1,9 @@
-import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
-import { builtCount } from "../authored-measures/builtCount";
 import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -29,38 +29,30 @@ export function declareMeasuringTapePart(
 ): IAutoMoviePartAssembly {
   const { leaves: count, ...sizes } = reference;
   const stated: number = params.leaves ?? count;
-  const leaves: number = builtCount(stated, 1);
+  const leaves = { dimension: "{leaf.count}" };
+  const index = { dimension: "{leaf}" };
   const { size, kg } = ownSizes(sizes, params, [params.leaves]);
   const { caseLength, caseWidth, caseHeight, caseWall, travel } = size;
   const { leafLength, bladeWidth, bladeThickness, bladeCurve, hookDrop, hookThickness } = size;
   const { lockLength, lockPlace, buttonRise } = size;
   const { button } = build;
   const inside: Measure = difference<string>(caseWidth, scaled<string>(2, caseWall));
-  const slot: Measure = scaled<string>(0.5 * button.slot, lockLength);
+  const slot: Measure = scaled<string>(scaled<string>(0.5, button.slot), lockLength);
   const wide: Measure = scaled<string>(button.width, inside);
   const press: Measure = sum<string>(caseWall, buttonRise);
   const top: Measure = sum<string>(caseHeight, buttonRise);
   const hook: Measure = sum<string>(sum<string>(hookDrop, bladeCurve), bladeThickness);
+  const shell = (leaves: Measure) => caseShell(size, build.back, {
+    width: inside,
+    mouthLow: difference<string>(hookDrop, bladeThickness),
+    mouthHigh: sum<string>(
+      sum<string>(hookDrop, bladeCurve),
+      scaled<string>(sum<string>(leaves, 1), bladeThickness),
+    ),
+    slotBack: difference<string>(lockPlace, slot),
+    slotFront: sum<string>(lockPlace, slot),
+  });
   const pieces: Record<string, IObjectPart.IPiece> = {
-    ...caseShell(size, build.back, {
-      width: inside,
-      mouthLow: difference<string>(hookDrop, bladeThickness),
-      mouthHigh: sum<string>(
-        sum<string>(hookDrop, bladeCurve),
-        scaled<string>(leaves + 1, bladeThickness),
-      ),
-      slotBack: difference<string>(lockPlace, slot),
-      slotFront: sum<string>(lockPlace, slot),
-    }),
-    ...(leaves === 0 ? {} : { hook: boxPiece([bladeWidth, hook, hookThickness], {
-      matter: "steel",
-      on: "bladeExtension",
-      at: [
-        0,
-        scaled<string>(0.5, hook),
-        sum<string>(caseLength, scaled<string>(0.5, hookThickness)),
-      ],
-    }) }),
     lockButton: {
       ...boxPiece([wide, press, lockLength], {
         matter: "plastic",
@@ -89,7 +81,6 @@ export function declareMeasuringTapePart(
     turn: OBJECT_TURNS.Y_TO_POS_Z,
   };
   const moves: Record<string, IObjectPart.IMove> = {
-    ...(leaves === 0 ? {} : { bladeExtension: draw }),
     bladeLock: {
       type: "slide",
       range: [0, size.lockTravel],
@@ -97,48 +88,75 @@ export function declareMeasuringTapePart(
       turn: OBJECT_TURNS.Y_TO_NEG_Y,
     },
   };
-  const couplings: IAutoMovieModelCoupling[] = leaves === 0 ? [] : [
-    {
-      type: "latch",
-      id: "bladeCatch",
-      locked: { of: "bladeExtension" },
-      by: { of: "bladeLock" },
-      free: { least: 0, most: 0 },
-    },
-  ];
-  for (let index: number = 0; index < leaves; ++index) {
-    const last: boolean = index === leaves - 1;
-    const name: string = `leaf${index}`;
-    pieces[last ? "blade" : `${name}Blade`] = {
-      ...boxPiece([bladeWidth, leafLength, bladeThickness], {
-        matter: "steel",
-        on: last ? "bladeExtension" : name,
-        at: [
-          0,
-          // The hook's leaf lies lowest.
-          sum<string>(hookDrop, scaled<string>(leaves - 0.5 - index, bladeThickness)),
-          difference<string>(caseLength, scaled<string>(0.5, leafLength)),
-        ],
-        turn: OBJECT_TURNS.Y_TO_POS_Z,
-      }),
-      drawing: bladeOf(leafLength, bladeWidth, bladeThickness, bladeCurve),
-    };
-    if (last) continue;
-    moves[name] = { ...draw, drive: "follower" };
-    couplings.push({
-      type: "sum",
-      id: `${name}Follows`,
-      terms: [
-        { coordinate: { of: name }, factor: 1 },
-        { coordinate: { of: "bladeExtension" }, factor: -(index + 1) / leaves },
+  const leaf = (on: string): IObjectPart.IPiece => ({
+    ...boxPiece([bladeWidth, leafLength, bladeThickness], {
+      matter: "steel",
+      on,
+      at: [
+        0,
+        // The hook's leaf lies lowest.
+        sum<string>(hookDrop, scaled<string>(difference<string>(leaves, sum<string>(0.5, index)), bladeThickness)),
+        difference<string>(caseLength, scaled<string>(0.5, leafLength)),
       ],
-      range: { least: 0, most: 0 },
-    });
-  }
+      turn: OBJECT_TURNS.Y_TO_POS_Z,
+    }),
+    drawing: bladeOf(leafLength, bladeWidth, bladeThickness, bladeCurve),
+  });
   return declareObjectPart({
-    counts: {
-      leaves: { count: stated, least: 1, reason: "The hook hangs on the last leaf." },
-    },
+    groups: [{
+      index: "leaf",
+      count: { name: "leaves", value: stated, least: 1, reason: "The hook hangs on the last leaf." },
+      empty: { pieces: shell(0) },
+      atFirst: { pieces: shell(leaves) },
+      beforeLast: {
+        pieces: { "leaf{leaf}Blade": leaf("leaf{leaf}") },
+        moves: { "leaf{leaf}": { ...draw, drive: "follower" } },
+        rig: {
+          couplings: [{
+            type: "sum",
+            id: "leaf{leaf}Follows",
+            terms: [
+              { coordinate: { of: "leaf{leaf}" }, factor: 1 },
+              { coordinate: { of: "bladeExtension" }, factor: quotient<string>(difference<string>(-1, index), leaves) },
+            ],
+            range: { least: 0, most: 0 },
+          }],
+        },
+      },
+      atLast: {
+        pieces: {
+          blade: leaf("bladeExtension"),
+          hook: boxPiece([bladeWidth, hook, hookThickness], {
+            matter: "steel",
+            on: "bladeExtension",
+            at: [
+              0,
+              scaled<string>(0.5, hook),
+              sum<string>(caseLength, scaled<string>(0.5, hookThickness)),
+            ],
+          }),
+        },
+        moves: { bladeExtension: draw },
+        sites: {
+          hookTip: {
+            on: "bladeExtension",
+            at: [0, 0, caseLength],
+            turn: OBJECT_TURNS.Y_TO_NEG_Z,
+            surface: { type: "point" },
+            matter: "steel",
+          },
+        },
+        rig: {
+          couplings: [{
+            type: "latch",
+            id: "bladeCatch",
+            locked: { of: "bladeExtension" },
+            by: { of: "bladeLock" },
+            free: { least: 0, most: 0 },
+          }],
+        },
+      },
+    }],
     kg,
     pieces,
     moves,
@@ -163,15 +181,7 @@ export function declareMeasuringTapePart(
         surface: { type: "rectangle", width: caseLength, depth: caseHeight },
         matter: "plastic",
       },
-      ...(leaves === 0 ? {} : { hookTip: {
-        on: "bladeExtension",
-        at: [0, 0, caseLength],
-        turn: OBJECT_TURNS.Y_TO_NEG_Z,
-        surface: { type: "point" },
-        matter: "steel",
-      } }),
     },
-    rig: { couplings },
   });
 }
 
@@ -186,7 +196,7 @@ function bladeOf(
     CURVE.map(([across, up]) => ({
       point: [
         scaled<string>(across, width),
-        difference<string>(scaled<string>(0.5 * side, thickness), scaled<string>(up, curve)),
+        difference<string>(scaled<string>(scaled<string>(0.5, side), thickness), scaled<string>(up, curve)),
       ],
       corner: true,
     }));

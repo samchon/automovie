@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
+import { difference } from "../authored-measures/difference";
 import { CAR_READINGS } from "./CAR_READINGS";
 import type { ICarClass } from "./ICarClass";
 
@@ -17,7 +18,7 @@ export const CAR_CLASSES: Readonly<Record<AutoMovieArchetypeCar.Kind, ICarClass>
       frontWheelhouse: 0.42,
       rearWheelhouse: 0.27,
       // What the measured Accord's 2835 mm wheelbase leaves of its doors.
-      rearDoorAxle: 2.835 - CAR_READINGS.doorAxle - CAR_READINGS.rearDoor,
+      rearDoorAxle: difference<never>(difference<never>(2.835, CAR_READINGS.doorAxle), CAR_READINGS.rearDoor),
       rearDoorCut: 45,
       rearWindowTravel: 0.1,
     },

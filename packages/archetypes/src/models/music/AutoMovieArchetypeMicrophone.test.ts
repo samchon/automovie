@@ -20,12 +20,16 @@ interface Microphone {
   reader: IAutoMovieModelReader;
 }
 
+const CABLE = { stretch: null, bend: 0, twist: 0, damping: 0.5, source: "limp lead test fixture" } as const;
+
 const BOOM_FREE = { heightClutch: [90], tiltKnob: [180] } as const;
 
 function sample(kind: AutoMovieArchetypeMicrophone.Kind, seed: number): Microphone {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
-      A.model(`mic-${kind}`, A.use(AutoMovieArchetypeMicrophone.part({ kind }), { seed })),
+      A.model(`mic-${kind}`, A.use(AutoMovieArchetypeMicrophone.part(
+        kind === "lavalier" ? { kind, cable: CABLE } : { kind },
+      ), { seed })),
     ),
   );
   const reader = requireArchetypeFixture(
@@ -320,7 +324,7 @@ test("reports a boom stand overlap that pushes the retracted upper tube below th
 test("keeps dual detail invariants across microphone kinds", (): void => {
   const handheld = AutoMovieArchetypeMicrophone.part({ kind: "handheld" });
   const boomStand = AutoMovieArchetypeMicrophone.part({ kind: "boomStand" });
-  const lavalier = AutoMovieArchetypeMicrophone.part({ kind: "lavalier" });
+  const lavalier = AutoMovieArchetypeMicrophone.part({ kind: "lavalier", cable: CABLE });
   const deskStand = AutoMovieArchetypeMicrophone.part({ kind: "deskStand" });
   assertPartDualDetail({ handheld, boomStand, lavalier, deskStand });
   assertPartDetail(boomStand, {

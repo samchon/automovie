@@ -119,7 +119,7 @@ export function declareServiceJackPart(
         },
       },
     },
-    couplings: [following("lift", "turn", jackRise / 360)],
+    couplings: [following("lift", "turn", quotient(jackRise, 360))],
     totalKg: params.mass ?? 3,
     drawings: params.drawings,
   });

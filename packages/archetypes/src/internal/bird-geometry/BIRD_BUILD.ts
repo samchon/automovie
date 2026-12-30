@@ -36,7 +36,7 @@ export const BIRD_BUILD: AutoMovieArchetypeBird.IBuild = {
   // 0.647 m of span and 0.064 m^2 of area in Pennycuick (1990), Predicting
   // wingbeat frequency and wavelength of birds, J. Exp. Biol. 150:171-185 (DOI
   // 10.1242/jeb.150.1.171).
-  aspectRatio: (0.647 * 0.647) / 0.064,
+  aspectRatio: { operator: "/", left: { operator: "*", left: 0.647, right: 0.647 }, right: 0.064 },
   // Estimated from here on.
   trunkRadius: 0.1,
   trunkReach: 0.21,

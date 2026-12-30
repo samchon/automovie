@@ -11,14 +11,17 @@ import type { IReadingScope } from "./IReadingScope";
 
 /** One occurrence of a declared statement. */
 export interface IReadingEntry {
-  /** The statement as it was declared. */
-  readonly node: IAutoMovieStagingStatement;
+  /** The declaration for this occurrence, with any conditional interval selected before binding. */
+  node: IAutoMovieStagingStatement;
 
   /** Its place in the staging. */
   readonly segments: Reading.ReadingPath;
 
   /** Its ids and passes. */
   readonly address: IAutoMovieStagingAddress;
+
+  /** Name of the shared input within its group or cycle member. */
+  readonly shared?: string;
 
   /** Where its names are looked up. */
   readonly scope: IReadingScope;

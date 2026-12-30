@@ -203,6 +203,19 @@ test("presses the deck of a springboard down at its run-up edge", () => {
   });
 });
 
+test("holds a spring against the underside of the deck as it moves", () => {
+  const part = Springboard.part({ springs: 2, rows: [1], deck: 0.02 });
+  assert.deepEqual(Object.keys(part.lines ?? {}), ["spring1x1", "spring1x2"]);
+  readPart(part, (board) => {
+    board.stands("spring1x1", [-0.15, 0.18, 0.25]);
+    assertTriple(
+      board.port("spring1x2", { press: 5 }).at,
+      [0.15, 0.03 + 0.15 * cosine(5) - 0.85 * sine(5), -0.6 + 0.15 * sine(5) + 0.85 * cosine(5)],
+      "underside after press",
+    );
+  });
+});
+
 test("gives a jump rope's handle its grip and its cord", () => {
   readPart(JumpRopeHandle.part(), (handle) => {
     // 6 3/4 in long and 7/8 in thick.

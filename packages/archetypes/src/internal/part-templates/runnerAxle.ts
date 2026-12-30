@@ -1,18 +1,17 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf, IAutoMoviePartPort } from "@automovie/interface";
+import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeWheelModule as Wheel } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
 import { AutoMovieArchetypeRunner as Runner } from "../../templates/AutoMovieArchetypeRunner";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import { zeroOffset } from "../vehicle-structures/zeroOffset";
+import { PART_FRAMES } from "./PART_FRAMES";
+import { partPort } from "./partPort";
 
 /** The opposed wheel mounts on a steerable or fixed beam. */
 export function runnerAxle(params: Wheel.IPairedAxleParams): IAutoMoviePartAssembly {
-  const scaled = (left: number, right: IAutoMovieModelDeclaration.IExpression<string>) =>
-    ({ operator: "*", left, right } as const);
-  const partPort = (
-    xyz: IAutoMoviePartPort["frame"]["xyz"],
-    accepts: IAutoMoviePartPort["accepts"],
-    xyzw: readonly [number, number, number, number] = [0, 0, 0, 1],
-  ): IAutoMoviePartPort => ({ frame: { xyz, xyzw }, accepts });
   const track = params.track ?? 1.0;
   const carrierWidth = params.carrierWidth ?? 2.0;
   const carrierHeight = params.carrierHeight ?? 0.02;
@@ -46,11 +45,11 @@ export function runnerAxle(params: Wheel.IPairedAxleParams): IAutoMoviePartAssem
   // The kingpin stands upright and carries a level axle that points out of the vehicle.
   const leftKnuckle = A.frame({
     kingpin: partPort([0, 0, 0], "base"),
-    axle: partPort([0, 0, 0], "support", [0, 0, -Math.SQRT1_2, Math.SQRT1_2]),
+    axle: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_X_ROLL),
   });
   const rightKnuckle = A.frame({
     kingpin: partPort([0, 0, 0], "base"),
-    axle: partPort([0, 0, 0], "support", [0, 0, Math.SQRT1_2, Math.SQRT1_2]),
+    axle: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_NEG_X_ROLL),
   });
 
   const pivot = (side: string, part: ReturnType<typeof A.frame>) => ({
@@ -70,7 +69,7 @@ export function runnerAxle(params: Wheel.IPairedAxleParams): IAutoMoviePartAssem
       ...(rolling ? { bands: { [side + "Road"]: "road" } } : {}),
     },
   });
-  return Runner.part({
+  const axle = Runner.part({
     base: "carrier",
     body: carrier,
     gear: {
@@ -81,4 +80,19 @@ export function runnerAxle(params: Wheel.IPairedAxleParams): IAutoMoviePartAssem
     },
     ports: { base: A.ref("carrier", "base"), top: A.ref("carrier", "top") },
   });
+  const pairs: [string, string][] = [["leftSpin", "rightSpin"]];
+  if (params.steerRange !== undefined) pairs.push(["leftSteer", "rightSteer"]);
+  return {
+    ...axle,
+    rig: {
+      ...axle.rig,
+      symmetries: [{
+        ...sidesAlike(pairs, "x", pairs.flat().map((of) => ({ of })))[0]!,
+        sameParts: ["left", "right"],
+        ...(params.steerRange !== undefined && {
+          enabled: zeroOffset<string>(sum<string>(params.steerRange[0], params.steerRange[1])),
+        }),
+      }],
+    },
+  };
 }

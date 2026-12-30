@@ -58,7 +58,7 @@ export function declareTightropePart({
       },
     },
   });
-  return declareStandingBodies({
+  const assembly = declareStandingBodies({
     base: "posts",
     bodies: {
       posts: {
@@ -73,6 +73,7 @@ export function declareTightropePart({
     },
     joints: wire.joints,
     totalKg: massKg,
-    ...(wire.couplings.length > 0 ? { rig: { couplings: wire.couplings } } : {}),
   });
+  const bends = wire.bends;
+  return bends.length ? { ...assembly, bends } : assembly;
 }

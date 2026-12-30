@@ -7,5 +7,5 @@ export function declareNetwork(
   props: AutoMovieEnvironmentNetwork.IProps,
 ): IAutoMoviePartSpace {
   const { id, nodes, links } = props;
-  return { ...AutoMovieEnvironmentSpace.compose({ id, places: [], children: nodes }), links };
+  return AutoMovieEnvironmentSpace.compose({ id, places: [], children: nodes, links });
 }

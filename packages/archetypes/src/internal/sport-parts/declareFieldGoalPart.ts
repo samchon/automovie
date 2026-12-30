@@ -10,11 +10,13 @@ import { FIELD_GOAL_FRAMES } from "../field-and-court/FIELD_GOAL_FRAMES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
-import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { roundRod } from "../part-templates/roundRod";
 import { strutBetween } from "../part-templates/strutBetween";
 import { turnedFrame } from "../part-templates/turnedFrame";
+import { declareNettedGoal } from "./declareNettedGoal";
 import { dressOf } from "./dressOf";
+import { netSlope } from "./netSlope";
 
 type Measure = IStandingBodies.Measure;
 
@@ -136,125 +138,178 @@ export function declareFieldGoalPart(
     },
   };
 
-  if (pocket !== null) {
-    const { base, crest, twine, stay } = pocket;
-    const negPostX: Measure = M.times(-1, postX);
-    const lean: Measure = M.less(base, crest);
-    const slope: Measure = M.root(M.plus(M.times(height, height), M.times(lean, lean)));
-    const rearTilt: Measure = M.arctangent(M.over(lean, height));
-    const sideNetShape: IStandingBodies.ISolid["shape"] = {
-      type: "extrusion",
-      outer: [
-        { x: 0, y: 0 },
-        { x: base, y: 0 },
-        { x: crest, y: height },
-        { x: 0, y: height },
-      ],
-      depth: twine,
-    };
+  const frame = {
+    solids, sites, totalKg: massKg,
+    rig: { symmetries: [declareMirrorSymmetry([["leftPost", "rightPost"]])] },
+  };
+  if (pocket === null) return declareNettedGoal(frame);
+  const { mesh } = input;
+  const { base, crest, twine, stay } = pocket;
+  const negPostX: Measure = M.times(-1, postX);
+  const slope: Measure = { dimension: "netLength" };
+  const rearTilt: Measure = { dimension: "netTilt" };
+  const sideNetShape: IStandingBodies.ISolid["shape"] = {
+    type: "extrusion",
+    outer: [
+      { x: 0, y: 0 },
+      { x: base, y: 0 },
+      { x: crest, y: height },
+      { x: 0, y: height },
+    ],
+    depth: twine,
+  };
 
-    for (const [name, side] of [["Left", 1], ["Right", -1]] as const) {
-      const px: Measure = M.times(side, postX);
-      solids[`stayTop${name}`] = {
-        material: "steel",
-        color: pocketColors.stay,
-        weight: { type: "allocated" },
-        ...strutBetween([px, height, 0], [px, height, -crest], stay),
-      };
-      solids[`stayRear${name}`] = {
-        material: "steel",
-        color: pocketColors.stay,
-        weight: { type: "allocated" },
-        ...strutBetween([px, stay, -base], [px, height, -crest], stay),
-      };
-      solids[`stayFoot${name}`] = {
-        material: "steel",
-        color: pocketColors.stay,
-        weight: { type: "allocated" },
-        ...strutBetween([px, stay, 0], [px, stay, -base], stay),
-      };
-      solids[`net${name}`] = {
-        material: "fabric",
-        color: pocketColors.net,
-        weight: { type: "allocated" },
-        shape: sideNetShape,
-        at: [px, 0, 0],
-        turn: turnedFrame("y", 90),
-      };
-    }
-
-    solids["stayCrest"] = {
+  for (const [name, side] of [["Left", 1], ["Right", -1]] as const) {
+    const px: Measure = M.times(side, postX);
+    solids[`stayTop${name}`] = {
       material: "steel",
       color: pocketColors.stay,
       weight: { type: "allocated" },
-      ...strutBetween([negPostX, height, -crest], [postX, height, -crest], stay),
+      ...strutBetween([px, height, 0], [px, height, M.times(-1, crest)], stay),
     };
-    solids["stayFootRear"] = {
+    solids[`stayRear${name}`] = {
       material: "steel",
       color: pocketColors.stay,
       weight: { type: "allocated" },
-      ...strutBetween([negPostX, stay, -base], [postX, stay, -base], stay),
+      ...strutBetween([px, stay, M.times(-1, base)], [px, height, M.times(-1, crest)], stay),
     };
-    solids["netTop"] = {
+    solids[`stayFoot${name}`] = {
+      material: "steel",
+      color: pocketColors.stay,
+      weight: { type: "allocated" },
+      ...strutBetween([px, stay, 0], [px, stay, M.times(-1, base)], stay),
+    };
+    solids[`net${name}`] = {
       material: "fabric",
       color: pocketColors.net,
       weight: { type: "allocated" },
-      shape: { type: "box", width: M.times(2, postX), height: twine, depth: crest },
-      at: [0, height, -0.5 * crest],
+      shape: sideNetShape,
+      at: [px, 0, 0],
+      turn: turnedFrame("y", 90),
     };
-    solids["netRear"] = {
-      material: "fabric",
-      color: pocketColors.net,
-      weight: { type: "allocated" },
-      shape: { type: "box", width: M.times(2, postX), height: slope, depth: twine },
-      at: [0, halfHeight, -0.5 * (base + crest)],
-      turn: turnedFrame("x", rearTilt),
-    };
-
-    if (input.hemEdges === true) {
-      const deep: number = 4 * stay;
-      sites["hemCrossbar"] = {
-        at: [0, height, 0],
-        surface: { type: "rectangle", width: M.times(2, postX), depth: deep },
-      };
-      sites["hemCrest"] = {
-        at: [0, height, -crest],
-        surface: { type: "rectangle", width: M.times(2, postX), depth: deep },
-      };
-      sites["hemFoot"] = {
-        at: [0, 0.5 * twine, -base],
-        surface: { type: "rectangle", width: M.times(2, postX), depth: deep },
-      };
-      for (const [label, side] of [["Left", 1], ["Right", -1]] as const) {
-        const px: Measure = M.times(side, postX);
-        sites[`hemPost${label}`] = {
-          at: [px, halfHeight, 0],
-          surface: { type: "rectangle", width: deep, depth: height },
-        };
-        sites[`hemTop${label}`] = {
-          at: [px, height, -0.5 * crest],
-          surface: { type: "rectangle", width: deep, depth: crest },
-        };
-        sites[`hemRear${label}`] = {
-          at: [px, halfHeight, -0.5 * (base + crest)],
-          surface: { type: "rectangle", width: deep, depth: slope },
-        };
-        sites[`hemSide${label}`] = {
-          at: [px, 0.5 * twine, -0.5 * base],
-          surface: { type: "rectangle", width: deep, depth: base },
-        };
-      }
-    }
   }
 
-  return declareStandingBodies({
-    base: "goal",
-    bodies: {
-      goal: { solids, sites },
+  solids["stayCrest"] = {
+    material: "steel",
+    color: pocketColors.stay,
+    weight: { type: "allocated" },
+    ...strutBetween([negPostX, height, M.times(-1, crest)], [postX, height, M.times(-1, crest)], stay),
+  };
+  solids["stayFootRear"] = {
+    material: "steel",
+    color: pocketColors.stay,
+    weight: { type: "allocated" },
+    ...strutBetween([negPostX, stay, M.times(-1, base)], [postX, stay, M.times(-1, base)], stay),
+  };
+  solids["netTop"] = {
+    material: "fabric",
+    color: pocketColors.net,
+    weight: { type: "allocated" },
+    shape: { type: "box", width: M.times(2, postX), height: twine, depth: crest },
+    at: [0, height, M.times(-0.5, crest)],
+  };
+  solids["netRear"] = {
+    material: "fabric",
+    color: pocketColors.net,
+    weight: { type: "allocated" },
+    shape: { type: "box", width: M.times(2, postX), height: slope, depth: twine },
+    at: [0, halfHeight, M.times(-0.5, M.plus(base, crest))],
+    turn: turnedFrame("x", rearTilt),
+  };
+
+  if (input.hemEdges === true || mesh !== undefined) {
+    const deep: Measure = M.times(4, stay);
+    sites["hemCrossbar"] = {
+      at: [0, height, 0],
+      surface: { type: "rectangle", width: M.times(2, postX), depth: deep },
+    };
+    sites["hemCrest"] = {
+      at: [0, height, M.times(-1, crest)],
+      surface: { type: "rectangle", width: M.times(2, postX), depth: deep },
+    };
+    sites["hemFoot"] = {
+      at: [0, mesh === undefined ? M.times(0.5, twine) : 0, M.times(-1, base)],
+      surface: { type: "rectangle", width: M.times(2, postX), depth: deep },
+    };
+    for (const [label, side] of [["Left", 1], ["Right", -1]] as const) {
+      const px: Measure = M.times(side, postX);
+      sites[`hemPost${label}`] = {
+        at: [px, halfHeight, 0],
+        surface: { type: "rectangle", width: deep, depth: height },
+      };
+      sites[`hemTop${label}`] = {
+        at: [px, height, M.times(-0.5, crest)],
+        surface: { type: "rectangle", width: deep, depth: crest },
+      };
+      sites[`hemRear${label}`] = {
+        at: [px, halfHeight, M.times(-0.5, M.plus(base, crest))],
+        surface: { type: "rectangle", width: deep, depth: slope },
+      };
+      sites[`hemSide${label}`] = {
+        at: [px, mesh === undefined ? M.times(0.5, twine) : 0, M.times(-0.5, base)],
+        surface: { type: "rectangle", width: deep, depth: base },
+      };
+    }
+  }
+  const side = (name: "Left" | "Right") => ({
+    along: "y" as const,
+    undo: turnedFrame("y", -90),
+    hems: {
+      [`hemPost${name}`]: [0, halfHeight, 0],
+      [`hemTop${name}`]: [M.times(0.5, crest), height, 0],
+      [`hemRear${name}`]: [M.times(0.5, M.plus(base, crest)), halfHeight, 0],
+      [`hemSide${name}`]: [M.times(0.5, base), 0, 0],
+    } as const,
+  });
+  const floorZ: Measure = M.times(-1, base);
+  const crestZ: Measure = M.times(-1, crest);
+  const wing = (x: Measure) => [
+    [x, 0, 0], [x, 0, floorZ], [x, height, 0], [x, height, crestZ],
+  ] as const;
+  const goal = declareNettedGoal({
+    ...frame,
+    netting: {
+      twine,
+      across: { pitch: pocket.pitch },
+      down: { pitch: pocket.pitch },
+      panels: {
+        netLeft: wing(postX),
+        netRight: wing(negPostX),
+        netTop: [
+          [negPostX, height, 0], [postX, height, 0],
+          [negPostX, height, crestZ], [postX, height, crestZ],
+        ],
+        netRear: [
+          [negPostX, 0, floorZ], [postX, 0, floorZ],
+          [negPostX, height, crestZ], [postX, height, crestZ],
+        ],
+      },
     },
-    totalKg: massKg,
-    rig: {
-      symmetries: [declareMirrorSymmetry([["leftPost", "rightPost"]])],
+  }, mesh === undefined ? undefined : {
+    mesh, twine, pitch: pocket.pitch,
+    panels: {
+      netLeft: side("Left"),
+      netRight: side("Right"),
+      netTop: {
+        along: "z",
+        hems: {
+          hemCrossbar: [0, 0, M.times(0.5, crest)],
+          hemCrest: [0, 0, M.times(-0.5, crest)],
+          hemTopLeft: [postX, 0, 0],
+          hemTopRight: [negPostX, 0, 0],
+        },
+      },
+      netRear: {
+        along: "y",
+        undo: turnedFrame("x", M.times(-1, rearTilt)),
+        hems: {
+          hemCrest: [0, M.times(0.5, slope), 0],
+          hemFoot: [0, M.times(-0.5, slope), 0],
+          hemRearLeft: [postX, 0, 0],
+          hemRearRight: [negPostX, 0, 0],
+        },
+      },
     },
   });
+  return passedOn(goal, netSlope(height, M.less(base, crest)));
 }

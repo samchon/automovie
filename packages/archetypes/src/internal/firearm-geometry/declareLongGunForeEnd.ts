@@ -5,6 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { circleHole } from "../device-parts/circleHole";
 import { circleOutline } from "../device-parts/circleOutline";
 import { placeAt } from "../device-parts/placeAt";
@@ -32,7 +35,7 @@ export function declareLongGunForeEnd(
   >;
 } {
   const id: string = "fore-end";
-  const radius: number = 0.5 * build.foreEndDiameter;
+  const radius = scaled<Dimension>(0.5, build.foreEndDiameter);
   if (rod === undefined)
     return {
       part: {
@@ -57,15 +60,15 @@ export function declareLongGunForeEnd(
         outer: circleOutline<Dimension>(radius),
         holes: [
           circleOutline<Dimension>(build.barrelRadius, { x: 0, y: rod.drop }),
-          circleHole<Dimension>(rod.radius + rod.play, {
+          circleHole<Dimension>(sum<Dimension>(rod.radius, rod.play), {
             x: 0,
-            y: rod.drop - rod.below,
+            y: difference<Dimension>(rod.drop, rod.below),
           }),
         ],
         depth: build.foreEndLength,
       },
     },
-    connection: placeAt<Dimension>(id, { y: -rod.drop, z: back }, { z: "min" }),
+    connection: placeAt<Dimension>(id, { y: scaled<never>(-1, rod.drop), z: back }, { z: "min" }),
   };
 }
 

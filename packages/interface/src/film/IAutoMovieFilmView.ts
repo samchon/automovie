@@ -26,6 +26,10 @@ export interface IAutoMovieFilmView {
   readonly staged: IAutoMovieFilmView.IStaged;
   /** Null for a scene without an environment. */
   readonly environment: IAutoMovieCompiledEnvironment | null;
+  /** True when a cut, pickup or joint sample can change this shot's drawn layout. */
+  readonly environmentChanges?: boolean;
+  /** Identity before the riding frames are applied, so mounted draws can follow a moving parent in place. */
+  readonly ridingLayoutKey?: string;
   /** Retained rest draws for the stage, including generated terrain and construction. */
   readonly draws: readonly IAutoMovieCompilerEnvironment.IDraw[];
   /** Retained instanced prototype sets for the stage, memoized once per compiled environment. */

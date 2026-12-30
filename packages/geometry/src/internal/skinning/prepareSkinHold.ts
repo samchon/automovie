@@ -4,11 +4,12 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IJointTransform } from "./IJointTransform";
 import type { ISkinBone } from "./ISkinBone";
 import { listHeldVertices } from "./listHeldVertices";
 import { prepareJointTransforms } from "./prepareJointTransforms";
-import { prepareSkinEvaluation } from "./prepareSkinEvaluation";
+import { prepareSkinBlend } from "./prepareSkinBlend";
 import { restoreSkinOffset } from "./restoreSkinOffset";
 
 /**
@@ -94,20 +95,16 @@ export function prepareSkinHold(
     starts.push(slots.length);
   }
 
-  const transforms: ReturnType<typeof prepareJointTransforms> = prepareJointTransforms(
-    skin.joints,
-    rest,
-  );
-  const evaluate: ReturnType<typeof prepareSkinEvaluation> = prepareSkinEvaluation(
-    { ...mesh, skin: { ...skin, correctives: undefined } },
-    rest,
-  );
+  if (!held.length) return () => {};
+  const transforms = prepareJointTransforms(skin.joints, rest);
+  let joints: readonly IJointTransform[];
+  const evaluate = prepareSkinBlend(mesh, rest, undefined,
+    (posed) => (joints = transforms(posed)));
   const points: Float64Array = new Float64Array(mesh.positions.length);
   const matrices: Float64Array = new Float64Array(9 * held.length);
 
   return (posed, offsets): void => {
     evaluate(posed)(held, matrices, points);
-    const joints: readonly IJointTransform[] = transforms(posed);
     for (let i: number = 0; i < held.length; ++i) {
       const o: number = 3 * held[i]!;
       const x: number = points[o]!;
@@ -119,7 +116,7 @@ export function prepareSkinHold(
       let backY: number = 0;
       let backZ: number = 0;
       for (let k: number = starts[i]!; k < starts[i + 1]!; ++k) {
-        const { rotation: q, translation: t }: IJointTransform = joints[slots[k]!]!;
+        const { rotation: q, translation: t }: IJointTransform = joints![slots[k]!]!;
         // The point as this bone sees it, in the rest frame.
         const ax: number = x - t.x;
         const ay: number = y - t.y;
@@ -167,27 +164,23 @@ export function prepareSkinHold(
       const dx: number = line[p + 3]!;
       const dy: number = line[p + 4]!;
       const dz: number = line[p + 5]!;
-      const square: number = dx * dx + dy * dy + dz * dz;
-      const along: number = square === 0 ? 0 : Math.min(1, Math.max(0,
-        ((x - line[p]!) * dx + (y - line[p + 1]!) * dy + (z - line[p + 2]!) * dz) / square));
+      const scale = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
+      let along = 0;
+      if (scale > 0) {
+        const a = dx / scale, b = dy / scale, c = dz / scale;
+        const dot = (x - line[p]!) * a + (y - line[p + 1]!) * b + (z - line[p + 2]!) * c;
+        along = Math.min(1, Math.max(0, (dot / scale) / (a * a + b * b + c * c)));
+      }
       const nx: number = line[p]! + along * dx;
       const ny: number = line[p + 1]! + along * dy;
       const nz: number = line[p + 2]! + along * dz;
-      const away: number = (x -
-        nx) * (x -
-        nx) +
-        (y -
-        ny) * (y -
-        ny) +
-        (z -
-        nz) * (z -
-        nz);
+      const away = hypotBinary64(x - nx, y - ny, z - nz);
       if (away >= least) continue;
       least = away;
       near[0] = nx;
       near[1] = ny;
       near[2] = nz;
     }
-    return Math.sqrt(least);
+    return least;
   }
 }

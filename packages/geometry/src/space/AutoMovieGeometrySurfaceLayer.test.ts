@@ -108,4 +108,43 @@ describe("matter over a surface", (): void => {
     assert.equal(AutoMovieGeometrySurfaceLayer.prepare({ ...wall, repose: 35 }).value.indices.length, 0);
     assert.equal(AutoMovieGeometrySurfaceLayer.prepare({ ...wall, repose: 180 }).value.indices.length, 6);
   });
+
+  test("reuses prepared rows across read probes with boundary clamping, zero source rereads and edit/undo parity", (): void => {
+    const run = (depth: number) => {
+      let posReads: number = 0;
+      const countedPos = new Proxy(FLOOR.positions, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++posReads;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      const made = AutoMovieGeometrySurfaceLayer.prepare({
+        ...FLOOR,
+        positions: countedPos,
+        repose: 45,
+        seconds: [1, 2, 3],
+        patches: [{ depth, within: null }],
+        lays: [],
+        presses: [],
+        leaves: [0, depth * 0.5, depth],
+      });
+      assert.ok(made.success);
+      const readsAfterPrepare: number = posReads;
+      assert.ok(readsAfterPrepare > 0);
+      // Clamped before first and after last second, nonnegative throughout, zero source rereads.
+      const before = made.value.read(-5);
+      const start = made.value.read(1);
+      const mid = made.value.read(2);
+      const after = made.value.read(10);
+      assert.deepEqual(before, start);
+      assert.deepEqual(after, made.value.read(3));
+      assert.ok(mid.every((v) => v >= 0));
+      assert.equal(posReads, readsAfterPrepare);
+      return { start, mid, after, taken: made.value.taken };
+    };
+    const base = run(0.04);
+    const edited = run(0.08);
+    assert.notDeepEqual(edited, base);
+    assert.deepEqual(run(0.04), base);
+  });
 });

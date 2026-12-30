@@ -1,3 +1,4 @@
+import type { IAutoMovieModelEllipticArc } from "../../model/declaration/IAutoMovieModelEllipticArc";
 import type { IAutoMovieVector3 } from "../primitive/IAutoMovieVector3";
 
 /**
@@ -8,25 +9,30 @@ import type { IAutoMovieVector3 } from "../primitive/IAutoMovieVector3";
  * = 0` at the first point and `u = 1` at the last, each point at its share of
  * the polygon's length. The curve is the centripetal Catmull-Rom spline through
  * the points, which has no cusp or loop within a segment, so a bone chain bends
- * smoothly through its joints and runs straight along its bones. Sections are
- * placed in rotation-minimizing frames transported from `normal` at the start,
- * so the path itself adds no twist. `tangents` can set the directions the path
+ * smoothly through its joints and runs straight along its bones. By default
+ * the section's base frame is transported from `normal` at the start without
+ * adding twist. A sweep can keep the initial axes fixed or rotate sections
+ * relative to either base frame. `tangents` can set the directions the path
  * leaves its first point and reaches its last, as a curve that must meet a
  * surface tangentially does. Where the path turns back on itself, its section stands
  * square at that point, and the point is told.
  */
 export interface IAutoMovieSweepSpine {
   /**
-   * Points the path passes through, in metres, at least two of them in different
-   * places. One that falls on the point before it is told and counts once.
+   * Spine points in metres, given directly or sampled from elliptic arcs.
    *
-   * @minItems 2
+   * Each arc lies in the local XY plane at Z = 0. Expand the arcs in order
+   * before measuring chord lengths. One arc can supply the entire spine.
+   * At least two distinct points must remain. Consecutive coincident
+   * points count once and produce a finding.
+   *
+   * @minItems 1
    */
-  points: IAutoMovieVector3[];
+  points: (IAutoMovieVector3 | IAutoMovieModelEllipticArc)[];
 
   /**
-   * Direction of the section plane's first axis at the start, in metres' frame;
-   * its component along the path's first tangent is removed. One that leaves nothing
+   * Direction of the base frame's first axis at the start, in model coordinates.
+   * Its component along the path's first tangent is removed. One that leaves nothing
    * is told, and a direction across the tangent takes its place.
    */
   normal: IAutoMovieVector3;

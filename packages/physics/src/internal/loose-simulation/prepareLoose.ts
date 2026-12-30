@@ -29,6 +29,8 @@ import { listMatters } from "./listMatters";
 import { loadPoints } from "./loadPoints";
 import { measurePair } from "./measurePair";
 import { namesPart } from "./namesPart";
+import { prepareFacetQueries } from "./prepareFacetQueries";
+import { prepareGuides } from "./prepareGuides";
 import { prepareHolds } from "./prepareHolds";
 import { prepareLoops } from "./prepareLoops";
 import { prepareMeshes } from "./prepareMeshes";
@@ -57,11 +59,13 @@ const [NEAR, CLOSE]: readonly [number, number] = [0.001, 0.1];
  * What cannot be read is left out, and what nobody stated is assumed. Both are told.
  *
  * @param meshes Points and cells of the parts that were cut before. All others are as their rigs declare them.
+ * @param tieLength Contact ties keep the two local radii between centres, including any clearance in the sheet.
  */
 export function prepareLoose(
   report: IFindingReport,
   given: AutoMoviePhysicsLooseSimulation.IProps,
   meshes: readonly IPartMesh[] = [],
+  tieLength: "rest" | "contact" = "rest",
 ): ILooseCase {
   // A tie that pulls points is met with them, since a light point would swing against its force.
   const stretched: readonly AutoMoviePhysicsInfluencePreparing.ILaw.ITie[] = given.laws.flatMap(
@@ -141,7 +145,8 @@ export function prepareLoose(
     (_, piece) => measurePair(rest, pieces[2 * piece + 1], pieces[2 * piece]),
   );
 
-  const tied = tieMatters(report, props, matters, movers, seatOf);
+  const tied = tieMatters(report, props, matters, movers, seatOf, tieLength === "contact" ? radii : undefined);
+  const guides = prepareGuides(report, props, cords, movers, seatOf);
   const holds: readonly ILooseHold[] = [
     ...prepareHolds(report, props, stretched, readEnd, seatOf),
     ...tied.holds,
@@ -310,11 +315,14 @@ export function prepareLoose(
     pieces: Uint32Array.from(pieces),
   };
   tellTwists(report, twisted);
+  const clearance = measured.links ? prepareClearanceReader(measured.links) : null;
+  let facets: ReturnType<typeof prepareFacetQueries> | undefined;
   return {
     report,
     props,
     matters,
     cords,
+    guides,
     meshes: prepareMeshes(
       report,
       matters,
@@ -343,7 +351,8 @@ export function prepareLoose(
     rest,
     lengths,
     ...measured,
-    clearance: measured.links ? prepareClearanceReader(measured.links) : null,
+    clearance,
+    facets: () => facets ??= prepareFacetQueries(measured, clearance),
     ...preparePoses(report, props, { rigids: loosened, joints }),
     bounds: true,
     bends,

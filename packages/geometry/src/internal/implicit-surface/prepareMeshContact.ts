@@ -178,7 +178,7 @@ export function prepareMeshContact(
     ): void {
       if (positions.length !== length)
         throw new RangeError("Expected one position per mesh vertex.");
-      place(posed)(undefined, undefined, positions, weights);
+      place(posed, undefined, offsetsOf(posed))(undefined, undefined, positions, weights);
     }
 
     function project(
@@ -197,7 +197,7 @@ export function prepareMeshContact(
         throw new RangeError("Expected one position and, if requested, one Jacobian per mesh vertex.");
       const extra: IPostStrainMorph | undefined = residual?.(driven, resolved);
       const offsets: Float64Array | undefined =
-        reconstruct && offsetsOf(posed);
+        offsetsOf(posed);
       const evaluate: ReturnType<typeof place> = place(posed, extra, offsets);
       if (reconstruct === undefined)
         evaluate(undefined, jacobians, positions, resolved);

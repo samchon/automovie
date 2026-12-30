@@ -1,15 +1,14 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { AutoMovieArchetypePanel } from "../../models/architecture/building/AutoMovieArchetypePanel";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { PART_FRAMES } from "./PART_FRAMES";
-import { declareLeavesPart } from "../templates/declareLeavesPart";
+import { AutoMovieArchetypeLeaves as Leaves } from "../../templates/AutoMovieArchetypeLeaves";
 import { asPartUse } from "./asPartUse";
-import { declarePanelLeafPart } from "./declarePanelLeafPart";
 import { partFrame } from "./partFrame";
 import { partPort } from "./partPort";
 
@@ -17,6 +16,7 @@ import { partPort } from "./partPort";
  * Declare a frameless two-leaf opposite-signed swinging opening over an empty installation frame.
  */
 export function declareDoubleSwingPanelPart(
+  leaf: typeof AutoMovieArchetypePanel.leaf,
   params: AutoMovieArchetypePanel.IDoubleSwingParams = {},
 ): IAutoMoviePartAssembly {
   const openingWidth = params.openingWidth ?? 1.2;
@@ -68,7 +68,7 @@ export function declareDoubleSwingPanelPart(
     params.leftLeaf !== undefined
       ? asPartUse(params.leftLeaf)
       : A.use(
-          declarePanelLeafPart({
+          leaf({
             width: leafWidth,
             height: leafHeight,
             thickness,
@@ -77,64 +77,42 @@ export function declareDoubleSwingPanelPart(
           }),
         );
 
-  const rightHingeX = scaled(-1, difference(scaled(0.5, leafWidth), halfThickness));
   const rightLeafUse =
     params.rightLeaf !== undefined
       ? asPartUse(params.rightLeaf)
       : A.use(
-          A.leaf({
-            element: {
-              shape: {
-                type: "box",
-                width: leafWidth,
-                height: leafHeight,
-                depth: thickness,
-              },
-              material,
-              weight: { type: "density", kgPerM3: 600 },
-            },
-            ports: {
-              hinge: partPort(
-                [rightHingeX, scaled(-0.3, leafHeight), 0],
-                "base",
-                PART_FRAMES.Y_TO_NEG_Y,
-              ),
-            },
-            sites: {
-              push: {
-                frame: partFrame([0, 0, halfThickness], PART_FRAMES.Y_TO_POS_Z),
-                surface: {
-                  type: "rectangle",
-                  width: leafWidth,
-                  depth: leafHeight,
-                },
-                material,
-              },
-            },
-            drawing: JOINERY_DRESSES.leaf,
+          leaf({
+            width: leafWidth,
+            height: leafHeight,
+            thickness,
+            hingeSide: "right",
+            material,
           }),
         );
 
-  const pair = declareLeavesPart({
+  const pair = Leaves.part({
     base: "install", body: installFrame,
     leaves: {
       leftLeaf: {
         part: leftLeafUse, at: A.ref("install", "leftJamb"), joinName: "leftSwing",
-        demand: { mount: "hinge" }, swing: [negSwing, swing],
+        joinPort: "hinge",
+        demand: { mount: leftLeafUse.slot?.demand?.mount ?? "hinge" },
+        swing: [negSwing, swing],
       },
       rightLeaf: {
         part: rightLeafUse, at: A.ref("install", "rightJamb"), joinName: "rightSwing",
-        demand: { mount: "hinge" }, swing: [negSwing, swing],
+        joinPort: "hinge",
+        demand: { mount: rightLeafUse.slot?.demand?.mount ?? "hinge" },
+        swing: [negSwing, swing],
       },
     },
   });
+  // Supplied leaves can differ in material, shape or fittings.
+  const paired = params.leftLeaf === undefined && params.rightLeaf === undefined
+    ? { symmetries: sidesAlike([["leftSwing", "rightSwing"], ["leftPush", "rightPush"]]) }
+    : undefined;
   return {
     ...pair,
-    uses: {
-      ...pair.uses,
-      ...(params.leftLeaf === undefined ? {} : { leftLeaf: leftLeafUse }),
-      ...(params.rightLeaf === undefined ? {} : { rightLeaf: rightLeafUse }),
-    },
     ports: {
       mount: A.ref("install", "mount"),
     },
@@ -146,6 +124,7 @@ export function declareDoubleSwingPanelPart(
     ...(params.spring !== undefined
       ? {
           rig: {
+            ...paired,
             coordinates: [
               {
                 coordinate: { of: "leftSwing" },
@@ -169,6 +148,6 @@ export function declareDoubleSwingPanelPart(
             ],
           },
         }
-      : {}),
+      : paired === undefined ? {} : { rig: paired }),
   };
 }

@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { ITackForm } from "./ITackForm";
 
 /** One stirrup and the saddle's bar it hangs from. */
 export interface IDeclareStirrupProps
@@ -19,7 +20,7 @@ export interface IDeclareStirrupProps
   barHeight: number;
 
   /** Height of the tread's top over the back, metres; negative below it. */
-  treadHeight: number;
+  treadHeight: ITackForm.Bound<number>;
 
   /** Where the tread and the leather's runs lie, ahead of the saddle's middle. */
   ahead: number;

@@ -31,16 +31,16 @@ export function declareBalancePolePart({
 }: AutoMovieArchetypeBalancePole.IPartParams = {}): IAutoMoviePartAssembly {
   const radius: Measure = M.times(0.5, diameter);
   const hold = (side: 1 | -1): IStandingBodies.ISite => ({
-    at: [M.times(0.5 * side, grip), 0, 0],
+    at: [M.times(M.times(0.5, side), grip), 0, 0],
     surface: { type: "span", length: hand, radius },
     holds: { turnX: { type: "open" } },
   });
-  const level = (side: 1 | -1) => ({ x: M.times(0.5 * side, grip), y: 0, z: 0 });
+  const level = (side: 1 | -1) => ({ x: M.times(M.times(0.5, side), grip), y: 0, z: 0 });
   const bow = (fall: Measure) => ({
     // Each side leaves its hand level, so its middle stands a quarter of the drop over the
     // straight way.
     falls: { bow: { x: 0, y: M.times(0.25, fall) } },
-    end: (side: 1 | -1) => ({ x: M.times(0.5 * side, length), y: M.times(-1, fall), z: 0 }),
+    end: (side: 1 | -1) => ({ x: M.times(M.times(0.5, side), length), y: M.times(-1, fall), z: 0 }),
   });
   const pole: Pick<IStandingBodies.ISolid, "shape" | "at" | "turn" | "drawing"> =
     drop === undefined

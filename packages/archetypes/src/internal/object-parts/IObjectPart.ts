@@ -1,21 +1,24 @@
 import type {
+  IAutoMovieCountedGroup,
   IAutoMovieModelDeclaration,
   IAutoMoviePart,
   IAutoMoviePartAssembly,
   IAutoMoviePartAxis,
   IAutoMoviePartLeaf,
+  IAutoMoviePartRef,
   IAutoMoviePartSurface,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import type { IStatedCount } from "../part-templates/IStatedCount";
 import type { MATTER_DENSITIES } from "./MATTER_DENSITIES";
 
 /**
  * One object stated in its own coordinates at rest: metres, `+Y` up, `+Z` to the front.
  *
- * Every piece, moving group, supplied component and site takes its place in these
- * coordinates, also on a part that moves.
+ * A moving group inherits its carrier's coordinates at rest. A fixed frame gives the
+ * pieces, joints and contacts on it their own local coordinates.
  */
 export interface IObjectPart {
   /** Total kilograms, or a share of the enclosing assembly's mass. Absent, pieces weigh by matter. */
@@ -27,7 +30,10 @@ export interface IObjectPart {
   /** Pieces that enclose a cavity, mounted together before the fittings. */
   readonly panels?: readonly string[];
 
-  /** What moves on it, by the name of its joint and its control. */
+  /** Local frames fixed to the object or to a carrier, by name. */
+  readonly fixed?: Readonly<Record<string, IObjectPart.IPlaced>>;
+
+  /** What moves on it, by joint name. */
   readonly moves?: Readonly<Record<string, IObjectPart.IMove>>;
 
   /** Parts that its author supplies. */
@@ -39,6 +45,12 @@ export interface IObjectPart {
   /** Ports beside `base`, which is the origin. */
   readonly ports?: Readonly<Record<string, IObjectPart.IPort>>;
 
+  /** Lines between ports of pieces or moving frames, drawn again at every pose. */
+  readonly lines?: IAutoMoviePartAssembly["lines"];
+
+  /** Bends declared over the named pieces and their attachments. */
+  readonly bends?: IAutoMoviePartAssembly["bends"];
+
   /** Round surfaces that can roll, such as the tread of a wheel. */
   readonly bands?: Readonly<Record<string, IObjectPart.IBand>>;
 
@@ -48,13 +60,28 @@ export interface IObjectPart {
   /** What its channels show. */
   readonly outputs?: IAutoMoviePartAssembly["outputs"];
 
-  /**
-   * The authored counts by the names of their inputs, for the compiler to check. Whoever
-   * declares the object builds what `builtCount` leaves of each.
-   */
+  /** Named groups whose indexed pieces, frames and exports the compiler expands together. */
+  readonly groups?: readonly IObjectPart.IGroup[];
+
+  /** Whole input counts that the compiler checks independently of repeated groups. */
   readonly counts?: Readonly<Record<string, IStatedCount>>;
 }
 export namespace IObjectPart {
+  /** One template in the scope of a compiler-owned ordinal. */
+  export interface IGroup extends IAutoMovieCountedGroup<IGroupBody> {
+    /** The compiler checks the count only when the group is enabled. */
+    readonly enabled?: IAutoMoviePartAssembly.IGroup["enabled"];
+  }
+
+  export interface IGroupBody extends Pick<IObjectPart,
+    "fixed" | "moves" | "components" | "sites" | "ports" | "outputs" | "rig" | "groups"
+  >, Pick<IAutoMoviePartAssembly.IGroupBody,
+    | "childHoles" | "childOutlines" | "childLoftOutlines" | "childDrawings" | "childFormPorts"
+    | "webs" | "covers" | "coverParts" | "webLines" | "lines" | "bends" | "copies" | "symmetries"
+  > {
+    readonly pieces?: IObjectPart["pieces"];
+  }
+
   /** A number or an expression over the enclosing draw. */
   export type Measure = IAutoMovieModelDeclaration.IBind<number, string>;
 
@@ -75,14 +102,20 @@ export namespace IObjectPart {
     /** The way its own axes lie; those of the object when absent. */
     readonly turn?: Turn;
 
-    /** The name of the move that carries it. Absent, it stands still. */
+    /** Turns about successive local axes, including turns to a plane. */
+    readonly turns?: IStandingBodies.ITurns["turns"];
+
+    /** Local +Y and optionally +X in the object's frame, in place of a turn. */
+    readonly facing?: { readonly out: Point; readonly along?: Point };
+
+    /** The name of the move or fixed frame that carries it. Absent, it stands still. */
     readonly on?: string;
   }
 
   /** One solid. */
   export interface IPiece extends IPlaced {
     /** Dimensions used by this solid, bound to the enclosing object's sizes. */
-    readonly sizing?: Pick<IAutoMoviePartUse, "draw" | "bindings">;
+    readonly sizing?: Pick<IAutoMoviePartUse, "draw" | "bindings" | "enabled">;
 
     readonly shape: IAutoMovieModelDeclaration.IBind<
       IAutoMoviePartLeaf.Shape,
@@ -95,7 +128,7 @@ export namespace IObjectPart {
      * mesh, a weave or a ribbed wall. Defaults to that of its matter. An absolute
      * density fixes the piece's own mass even when the assembly states a total.
      */
-    readonly kgPerM3?: number | { readonly absolute: number };
+    readonly kgPerM3?: Measure | { readonly absolute: number };
 
     /** One repeated piece of stock that supplies mass within the contact envelope. */
     readonly stock?: IAutoMovieModelDeclaration.IBind<
@@ -113,20 +146,31 @@ export namespace IObjectPart {
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
     /** The point of its own axes that comes to its place; their origin when absent. */
     readonly mount?: Point;
+    /** A port on another piece that carries this mount in its own frame. */
+    readonly from?: IAutoMoviePartRef;
+    /** Local anchors on the piece, beside its base and pins. */
+    readonly ports?: IAutoMoviePartLeaf["ports"];
+
     /** How it gives way under load; rigid when absent. */
     readonly yields?: IAutoMoviePartLeaf["yields"];
     /**
      * Further points at which a limp piece is fast to what carries it, by name: the point
-     * `own` of its own axes lies `at` this place of the object.
+     * `own` of its own axes lies `at` this place on the stated carrier or the piece's carrier.
      */
-    readonly pins?: Readonly<Record<string, { readonly own: Point; readonly at: Point }>>;
+    readonly pins?: Readonly<Record<string, {
+      readonly own: Point;
+      readonly at: Point;
+      readonly on?: string;
+    }>>;
     /** The shapes that a control takes it through. The object shows that control. */
     readonly form?: IAutoMoviePartLeaf["form"];
     /**
      * Places on the piece in its own axes, which go along with its form and where it gives
      * way. The object shows them by their names.
      */
-    readonly sites?: Readonly<Record<string, Omit<ISite, "on">>>;
+    readonly sites?: Readonly<Record<string, Omit<ISite, "on"> & {
+      readonly project?: IAutoMoviePartLeaf.IPort["project"];
+    }>>;
 
     /** Its color as `#rrggbb`; that of its matter when absent. */
     readonly color?: string;
@@ -142,6 +186,17 @@ export namespace IObjectPart {
   export interface IMove extends IPlaced {
     readonly type: IAutoMoviePartAxis["type"];
     readonly range: IAutoMoviePartAxis["range"];
+
+    /** A moving point that ends the travel on the given plane of the carrier. */
+    readonly stop?: {
+      readonly point: Point;
+      readonly plane: Omit<IPlaced, "on">;
+      /** Follow this descendant through its coupled joints until the point touches the plane. */
+      readonly coupledOn?: string;
+    };
+
+    /** Public control name when it differs from the joint name. */
+    readonly control?: string;
 
     /** The coordinate at which everything on it has its stated place; 0 when absent. */
     readonly home?: IAutoMoviePartAxis["home"];

@@ -10,6 +10,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { STAGE_FOOTWEAR_COLORS } from "./STAGE_FOOTWEAR_COLORS";
 
 type Dimension = AutoMovieArchetypeStageFootwear.Dimension;
@@ -89,6 +90,7 @@ export function declareStageFootwear(
     parts: [
       {
         id: "sole",
+        ...sheetOf(params.sheet, "y", ["wear"]),
         color,
         shape: {
           type: "extrusion",
@@ -101,9 +103,10 @@ export function declareStageFootwear(
         },
       },
       ...uppers.map(
-        ({ id }) =>
+        ({ id, grip }) =>
           ({
             id,
+            ...sheetOf(params.sheet, "y", [grip]),
             color,
             shape: {
               type: "box",
@@ -115,6 +118,7 @@ export function declareStageFootwear(
       ),
       {
         id: "toe",
+        ...sheetOf(params.sheet, "z", ["mouth"]),
         color,
         shape: {
           type: "extrusion",
@@ -127,6 +131,7 @@ export function declareStageFootwear(
       },
       {
         id: "heel",
+        ...sheetOf(params.sheet, "y", ["grip"]),
         color,
         shape: { type: "box", width, height, depth: wall },
       },

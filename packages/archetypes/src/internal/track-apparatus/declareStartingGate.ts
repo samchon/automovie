@@ -40,7 +40,7 @@ export function declareStartingGate(
   const clear = difference(pitch, partition);
   const leafWidth = scaled(0.5, clear);
   const beam = sum(scaled(stalls, pitch), partition);
-  const more = stalls + 1;
+  const more = sum<Dimension>(stalls, 1);
   const middle = ({
     operator: "*",
     left: { dimension: "depth" },

@@ -10,9 +10,10 @@ import type {
 import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
 import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
+import { sum as add } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
-import { geared } from "../rig-ties/geared";
+import { AutoMovieArchetypeDrive as Drive } from "../../templates/AutoMovieArchetypeDrive";
 import { CURTAIN_BUILD } from "./CURTAIN_BUILD";
 import { WINDOW_COVERING_COLORS } from "./WINDOW_COVERING_COLORS";
 import { drawWindowCovering } from "./drawWindowCovering";
@@ -59,11 +60,11 @@ export function createCurtainArchetype(
   // lowest point.
   const ringY = sub<Dimension>(
     mountHeight,
-    mul(ringRadius - tube - 0.5, rodDiameter),
+    mul(sub<Dimension>(sub<Dimension>(ringRadius, tube), 0.5), rodDiameter),
   );
   const hookY = sub<Dimension>(
     mountHeight,
-    mul(2 * ringRadius - 0.5, rodDiameter),
+    mul(sub<Dimension>(mul<Dimension>(2, ringRadius), 0.5), rodDiameter),
   );
 
   const parts = SIDES.flatMap(
@@ -128,7 +129,7 @@ export function createCurtainArchetype(
     >[] => [
       placeAt(
         `${name}-hem`,
-        { x: mul(0.5 * way, hemWidth), y: hookY },
+        { x: mul(mul<never>(0.5, way), hemWidth), y: hookY },
         { y: "max" },
       ),
       placeAt(`${name}-finial`, { x: mul(way, rodEnd), y: mountHeight }),
@@ -164,7 +165,7 @@ export function createCurtainArchetype(
         align: "min",
         length: sub<Dimension>({ dimension: "panelWidth" }, hemWidth),
       },
-      count: spacings + 1,
+      count: add<Dimension>({ dimension: "spacings" }, 1),
       joints: [
         {
           id: `${name}Ring`,
@@ -283,7 +284,7 @@ export function createCurtainArchetype(
     connections,
     joints,
     repeats: rings,
-    rig: { couplings: [geared<Dimension>("trackRight", "track")] },
+    rig: { couplings: [Drive.follow<Dimension>({ id: "trackRightGear", leader: "track", follower: "trackRight" })] },
     sites: touching([
       ...sites,
       {

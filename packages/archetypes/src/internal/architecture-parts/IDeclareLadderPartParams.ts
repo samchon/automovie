@@ -11,7 +11,7 @@ export interface IDeclareLadderPartParams
   readonly rungs?: number;
 
   /** Horizontal wall offset as a share of working length in `[0, 1)`. */
-  readonly lean?: number;
+  readonly lean?: PartMeasure;
 
   /** Ladder color as `#rrggbb`. */
   readonly color?: string;

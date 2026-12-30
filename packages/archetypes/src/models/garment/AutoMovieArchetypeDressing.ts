@@ -13,9 +13,26 @@ export namespace AutoMovieArchetypeDressing {
     readonly garment: D;
   }
 
-  /** Initial panel frames and opening constraints for this use of a cut. */
+  /** Support and opening requirements for one occurrence of an inline cut. */
   export interface IParams extends ILayer {
     readonly holds?: D["holds"];
+    /**
+     * Replace the passage list for this use. An empty list clears it.
+     * Name closures on the assembled cut, layers in the dressing and sections on its wearer.
+     * A fit checks a measured rectangular aperture in one state. Girth alone checks length.
+     */
+    readonly passages?: D["passages"];
+  }
+
+  /** A shared cut keeps its own openings. The compiler applies these lists after resolving it. */
+  export interface IReference extends Omit<IAutoMovieDressing.ILayer, "garment"> {
+    readonly garment: Exclude<IAutoMovieDressing.ILayer["garment"], D>;
+    /** Replace only this use's supports. An empty list releases the held rims. */
+    readonly holds?: D["holds"];
+    /**
+     * Use this occurrence's closure state and intervening layer IDs in each fit.
+     * Omission inherits the referenced list. An empty list clears it.
+     */
     readonly passages?: D["passages"];
   }
 
@@ -28,7 +45,9 @@ export namespace AutoMovieArchetypeDressing {
   }
 
   /** The original cut retains its supports, passages and placements. The layer names its own frames by piece id. */
-  export function layer(params: IParams): ILayer {
+  export function layer(params: IReference): IReference;
+  export function layer(params: IParams): ILayer;
+  export function layer(params: IParams | IReference): ILayer | IReference {
     return declareLayer(params);
   }
 

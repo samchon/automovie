@@ -13,6 +13,8 @@ import type {
 export interface IPartLookEntry {
   readonly material?: string;
   readonly color?: string;
+  /** Linear RGBA takes precedence over the element swatch, before layer colours. */
+  readonly baseColor?: IAutoMovieColor;
   readonly opacity?: number;
   readonly roughness?: number;
   readonly metallic?: number;

@@ -168,6 +168,25 @@ test.each(["smallWoman", "largeMan"] as const)("the skin under the chin has the 
     const rising = V.unit(V.sub(neck(station + 1e-5), neck(station - 1e-5)))!;
     const middle = V.unit(V.sub(rising, goal.way))!;
     const centre = skin(start.place);
+    // A one-sided Hermite return pinned at C leaves with the floor's
+    // tangent. With a nonzero turn it cannot also meet the measured
+    // bisector there. Use the actual neck and floor slopes as the control.
+    const first = station / 2;
+    const free = neck(first);
+    const reach = apart(cervical, free);
+    const entry = V.unit(V.sub(neck(first + 1e-5), neck(first - 1e-5)))!;
+    const pinned = (t: number) => {
+      const s = 1 - t;
+      return V.combine([
+        [s * s * (1 + 2 * t), free], [t * s * s * reach, entry],
+        [t * t * (1 + 2 * s), cervical], [s * t * t * reach, goal.way],
+      ]);
+    };
+    assert.ok(apart(pinned(0), free) < 1e-6 && apart(pinned(1), cervical) < 1e-6);
+    const out = V.unit(V.sub(cervical, pinned(1 - 1e-6)))!;
+    assert.ok(apart(V.unit(V.sub(pinned(1e-6), free))!, entry) < 1e-3);
+    assert.ok(apart(out, V.scale(goal.way, -1)) < 1e-3);
+    assert.ok(apart(out, middle) > 1e-3, "the pinned return must expose the tangent conflict");
     for (const h of [-1e-6, 1e-6]) {
       const tangent = V.unit(V.scale(V.sub(skin(start.place + h), centre), 1 / h))!;
       assert.ok(apart(tangent, middle) < 1e-3, JSON.stringify({ tangent, middle, cervical, station }));

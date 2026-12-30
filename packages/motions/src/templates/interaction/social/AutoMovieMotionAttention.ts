@@ -8,6 +8,9 @@ import { attentionParts } from "../../../internal/social/attentionParts";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { comes } from "../../../internal/statement/comes";
 import { labelled } from "../../../internal/statement/labelled";
+import { sharedApproach } from "../../../internal/statement/sharedApproach";
+import { sharedFrame } from "../../../internal/statement/sharedFrame";
+import { sharedNumber } from "../../../internal/statement/sharedNumber";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
@@ -37,18 +40,20 @@ export namespace AutoMovieMotionAttention {
   /**
    * Turn both eyes to a place and keep them there, while the head stays as it is.
    *
-   * @returns The act with the moments `begin`, `arrival` and `end`.
+   * @returns The act with `begin`, `arrival` and, for a finite hold, `end`.
    */
   export function eyes(props: IEyes): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ body, toward, arrives, lasts, approach, rank }) => {
+    return act(props, ({ body, toward: mark, arrives, lasts, approach, rank }) => {
+      const toward: IAutoMovieFrameReference = sharedFrame("@Attention/toward", mark);
       const { moments, end } = meets("arrival", arrives, lasts);
+      const options = stated({ approach, rank });
       return {
         moments,
         way: attentionParts.EYES.map((eye) =>
           AutoMovieMotionReach.look({
             ...attentionParts.look(body, eye, toward),
-            ...stated({ approach, rank }),
+            ...options,
             location,
             from: at("begin"),
             arrives: at("arrival"),
@@ -79,17 +84,17 @@ export namespace AutoMovieMotionAttention {
        *
        * @minimum 0
        */
-      readonly delay: number;
+      readonly delay: AutoMovieMotionTrail.ITrail["delay"];
 
       /** Share of the head lag carried into the upper carrier. */
-      readonly factor: number;
+      readonly factor: AutoMovieMotionTrail.ITrail["factor"];
 
       /**
        * Seconds over which the follow-through grows and fades.
        *
        * @minimum 0
        */
-      readonly ramp: number;
+      readonly ramp: AutoMovieMotionTrail.ITrail["ramp"];
 
       /** Part of the body that trails the head, such as `chest`. */
       readonly part: string;
@@ -101,29 +106,32 @@ export namespace AutoMovieMotionAttention {
    * When `carrier` is stated, the named upper carrier trails the head via `type: "lag"`.
    *
    * @returns The act with the moments `begin`, `arrival`, at which the eyes are there, `turned`, at
-   *   which the head has followed, and `end`.
+   *   which the head has followed, and, for a finite hold, `end`.
    */
   export function attend(props: IAttend): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, (
-      { body, toward, arrives, lasts, approach, rank, follows, carrier },
+      { body, toward: mark, arrives, lasts, approach, rank, follows, carrier },
     ) => {
+      const toward: IAutoMovieFrameReference = sharedFrame("@Attention/toward", mark);
       const { moments, end } = staying("turned", lasts);
       const on = { ...stated({ approach, rank }), location, from: at("begin"), lasts: stays(lasts, end) };
       const followLasts = lasts === 0 ? at("turned") : end;
+      // When the head arrives with the eyes, a glance is a point goal for all three.
+      const eyeLasts = follows === 0 ? on.lasts : followLasts;
       return {
         moments: [comes("arrival", at("begin"), arrives), comes("turned", at("arrival"), follows), ...moments],
         way: [
-          ...attentionParts.EYES.map((eye) => AutoMovieMotionReach.look({ ...attentionParts.look(body, eye, toward), ...on, arrives: at("arrival"), lasts: lasts === 0 ? at("turned") : on.lasts })),
+          ...attentionParts.EYES.map((eye) => AutoMovieMotionReach.look({ ...attentionParts.look(body, eye, toward), ...on, arrives: at("arrival"), lasts: eyeLasts })),
           AutoMovieMotionReach.look({ ...attentionParts.look(body, "head", toward), ...on, arrives: at("turned") }),
           ...(carrier === undefined ? [] : AXES.map((axis) => AutoMovieMotionTrail.trail({
             id: `carrier_${axis}`,
             location,
             from: at("begin"),
             chain: [bodyOf.joint(body, "head", axis), bodyOf.joint(body, carrier.part, axis)],
-            delay: carrier.delay,
-            factor: carrier.factor,
-            ramp: carrier.ramp,
+            delay: sharedNumber("@Attention/carrier.delay", carrier.delay),
+            factor: sharedNumber("@Attention/carrier.factor", carrier.factor),
+            ramp: sharedNumber("@Attention/carrier.ramp", carrier.ramp),
             lasts: followLasts,
           }))),
         ],
@@ -146,7 +154,7 @@ function stated(
   { approach, rank }: Pick<AutoMovieMotionAttention.IEyes, "approach" | "rank">,
 ): Pick<AutoMovieMotionAttention.IEyes, "approach" | "rank"> {
   return {
-    ...(approach === undefined ? {} : { approach }),
+    ...(approach === undefined ? {} : { approach: sharedApproach("@Attention/approach", approach) }),
     ...(rank === undefined ? {} : { rank }),
   };
 }

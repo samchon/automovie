@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IEnvironmentKind } from "./IEnvironmentKind";
+import { bindOpeningSizes } from "./bindOpeningSizes";
 import { carrierAnchors } from "./carrierAnchors";
 import { carrierRestControls } from "./carrierRestControls";
 import { enclosedRegionKind } from "./enclosedRegionKind";
@@ -15,6 +16,8 @@ import { environmentObject } from "./environmentObject";
 import { environmentTerrain } from "./environmentTerrain";
 import { furnishedRooms } from "./furnishedRooms";
 import { layMass } from "./layMass";
+import { prepareFurnitureMembers } from "./prepareFurnitureMembers";
+import { selectFurnishing } from "./selectFurnishing";
 
 type Content = IAutoMovieEnvironmentBuiltInContent | IAutoMovieEnvironmentPassage;
 
@@ -28,7 +31,8 @@ export const ENVIRONMENT_KINDS: {
       model: use, stands: { name: key, direct: true, path: ["model", "copies", index] },
     })) ?? [{ model }],
     anchors: (builder, id, { model, anchors = {} }) => new Map([
-      ...("part" in model && model.copies !== undefined ? [] : builder.modelSites(builder.lookup(id, model))),
+      ...(model && typeof model === "object" && "part" in model && model.copies !== undefined
+        ? [] : builder.modelSites(builder.lookup(id, model))),
       ...Object.entries(anchors).map(([name, frame]) =>
         [name, builder.unit(frame, ["entries", id, "content", "anchors", name])] as const),
     ]),
@@ -42,6 +46,7 @@ export const ENVIRONMENT_KINDS: {
     finishes: ({ finish }) => [{ finish, path: ["finish"] }],
   },
   building: {
+    select: bindOpeningSizes,
     finishes: ({ finish, floor, roofs = [], levels }) => [
       { finish, path: ["finish"] },
       { finish: floor, path: ["floor"] },
@@ -60,31 +65,42 @@ export const ENVIRONMENT_KINDS: {
   },
   furnishing: {
     obstacle: true,
-    models: ({ pieces = [], rows = [], overrides }) => [
-      ...pieces.flatMap(({ id, model, relation }) => {
-        const common = { model, stands: { name: "", path: ["pieces", id] } };
-        if ((overrides && Object.hasOwn(overrides, id)) || relation.type !== "outline") return [common];
-        const { keys, byKey } = relation;
-        if (!byKey) return keys.length ? [common] : [];
-        const uses = keys.flatMap((key) =>
-          Object.hasOwn(byKey, key) ? [{ model: byKey[key]!,
-            stands: { name: "", direct: true, path: ["pieces", id, "relation", "byKey", key] } }] : []);
-        return uses.length === keys.length ? uses : [common, ...uses];
-      }),
-      ...rows.flatMap((row) => row.keys?.length === 0 && row.count === undefined
-        ? []
-        : row.pieces.flatMap(({ id, model }) => {
+    select: (body, duplicate) => selectFurnishing(body, (index, id) =>
+      duplicate(["absent", index], id,
+        "A declared piece is also listed as absent. The declaration takes precedence.",
+        "Remove the declared piece from the list of absent pieces.")),
+    models: ({ pieces = [], rows = [], overrides }) => {
+      const membersOf = prepareFurnitureMembers(rows);
+      return [
+        ...pieces.flatMap(({ id, model, relation }) => {
+          const common = { model, stands: { name: "", path: ["pieces", id] } };
+          if (relation.type !== "outline" || (overrides && Object.hasOwn(overrides, id) && !membersOf(id).length))
+            return [common];
+          const { keys, byKey } = relation;
+          if (!byKey) return keys.length ? [common] : [];
+          const uses = keys.flatMap((key) =>
+            Object.hasOwn(byKey, key) ? [{ model: byKey[key]!,
+              stands: { name: "", direct: true, path: ["pieces", id, "relation", "byKey", key] } }] : []);
+          return uses.length === keys.length ? uses : [common, ...uses];
+        }),
+        ...rows.flatMap((row) => {
+          const keys = row.keys && [...new Set(row.keys.filter((key) => key && key.trim()))];
+          if (keys?.length === 0 && row.count === undefined) return [];
+          return row.pieces.flatMap(({ id, model }) => {
             const common = { model, stands: { name: "", path: ["rows", row.id, "pieces", id] } };
-            if (!row.byKey) return [common];
-            const uses = row.keys.flatMap((key) => {
-              const byName = Object.hasOwn(row.byKey!, key) ? row.byKey![key] : undefined;
+            const { byKey } = row;
+            if (!byKey || !keys) return [common];
+            const uses = keys.flatMap((key) => {
+              const byName = Object.hasOwn(byKey, key) ? byKey[key] : undefined;
               if (!byName || !Object.hasOwn(byName, id)) return [];
               return [{ model: byName[id]!,
                 stands: { name: "", direct: true, path: ["rows", row.id, "byKey", key, id] } }];
             });
-            return uses.length === row.keys.length ? uses : [common, ...uses];
-          })),
-    ],
+            return uses.length === keys.length ? uses : [common, ...uses];
+          });
+        }),
+      ];
+    },
     rooms: furnishedRooms,
     lay: (builder, id, body, { frame, room }) =>
       environmentFurnishing(builder, id, body, frame, room && builder.rooms.get(builder.qualify(room))),

@@ -4,6 +4,48 @@ import { describe, test } from "vitest";
 import { AutoMovieGeometryPchip64 } from "./AutoMovieGeometryPchip64";
 
 describe("AutoMovieGeometryPchip64", (): void => {
+  test("retains finite slopes when widths are subnormal or endpoint differences overflow", () => {
+    const h = Number.MIN_VALUE;
+    assert.deepEqual(AutoMovieGeometryPchip64.fromSecants([h, h], [0.5, 0.5]), [0.5, 0.5, 0.5]);
+    assert.deepEqual(AutoMovieGeometryPchip64.slopes([0, 2], [-1e308, 1e308]), [1e308, 1e308]);
+    const line = new AutoMovieGeometryPchip64([0, 1], [0, 1e308]);
+    assert.equal(line.at(0.5), 5e307);
+    assert.equal(line.at(1, true), 1e308);
+  });
+
+  test("recovers finite endpoint values across an overflowing Horner product", () => {
+    const crossing = new AutoMovieGeometryPchip64([0, 2], [-1e308, 1e308]);
+    assert.equal(crossing.at(2), 1e308);
+    assert.equal(crossing.at(1.5), 5e307);
+    const huge = Number.MAX_VALUE;
+    assert.deepEqual(AutoMovieGeometryPchip64.fromSecants([1, 1], [huge, huge]),
+      [huge, huge, huge]);
+  });
+
+  test("shares field work across components and visits each input coordinate once", () => {
+    for (const n of [8, 16]) {
+      let maps = 0, reads = 0;
+      const xs = Array.from({ length: n }, (_, i) => i);
+      const rows = new Proxy(xs.map(i => Array.from({ length: n }, (_, j) =>
+        new Proxy([i, j - i, j], {
+          get(row, key, receiver) {
+            if (key === "0" || key === "1" || key === "2") ++reads;
+            return Reflect.get(row, key, receiver);
+          },
+        }),
+      )), {
+        get(row, key, receiver) {
+          if (key === "map") ++maps;
+          return Reflect.get(row, key, receiver);
+        },
+      });
+      const result = AutoMovieGeometryPchip64.fieldSlopes(xs, rows);
+      assert.equal(reads, 3 * n * n);
+      assert.ok(maps <= 1);
+      for (const row of result) for (const d of row) assert.deepEqual(d, [1, -1, 0]);
+    }
+  });
+
   test("Scale extreme PCHIP widths and avoid overwriting a zero filled slope array", () => {
     const slopes = AutoMovieGeometryPchip64.fromSecants;
     const costs = [8, 16].map((n) => {

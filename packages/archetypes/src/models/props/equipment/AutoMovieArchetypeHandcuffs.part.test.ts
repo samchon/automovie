@@ -67,3 +67,16 @@ test("draws the chain and the boxes of the handcuffs", () =>
     },
     boxHeight: { band: trialBand(0.01, 0.016), read: ({ site }) => site("keyhole")[1] },
   }));
+
+test("centres each lock on its box and places the pivots outside both wrist openings", () =>
+  readObjects({
+    pair: Handcuffs.part({
+      perimeter: 0.06 * Math.PI, chain: 0.05, link: 0.002, boxLength: 0.016,
+      boxHeight: 0.014, boxWidth: 0.025, slotDepth: 0.01, strand: 0.004,
+      build: { tooth: 2 },
+    }),
+  }, ({ site, port }) => {
+    assertTriple(site("pair", "keyhole").at, [-0.033, 0.014, 0], "first keyhole");
+    assertTriple(site("pair", "linkedWear").at, [0.071, 0.007, -0.03], "wrist");
+    assertTriple(port("pair", "joint:swing").at, [-0.105, 0.007, 0], "pivot");
+  }));

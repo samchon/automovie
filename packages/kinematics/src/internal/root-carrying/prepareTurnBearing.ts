@@ -83,7 +83,7 @@ export function prepareTurnBearing(
     }
     return spin;
   };
-  return ({ contacts }, second, { edge, sign }, change) => {
+  const bears: BearsTurn = ({ contacts }, second, { edge, sign }, change) => {
     const side: AutoMovieCompilerSide = sign > 0 ? "right" : "left";
     const record: IAutoMovieResolvedMass | null = recordAt(second, side);
     if (!record?.load || contacts.some(({ moves }) => moves !== null))
@@ -113,6 +113,36 @@ export function prepareTurnBearing(
         0;
     return isBorne(momentOf(spin, change)) || !isBorne({ x: 0, y: 0, z: 0 });
   };
+
+  return Object.assign(bears, { knots });
+
+  function knots(edge: number, sign: 1 | -1, length: number): ReadonlySet<number> {
+    const found = new Set<number>();
+    const side = sign < 0 ? "left" : "right";
+    const far = edge + sign * length;
+    let at = edge;
+    while (sign * (far - at) > 0) {
+      const record = recordAt(at, side);
+      if (!record?.load) break;
+      const next = sign < 0 ? record.interval.start : record.interval.end;
+      if (sign * (next - at) <= 0) break;
+      const start = Math.max(record.interval.start, Math.min(edge, far));
+      const end = Math.min(record.interval.end, Math.max(edge, far));
+      for (const { times } of [record.load.force, record.load.moment]) {
+        let lo = 0;
+        let hi = times.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >>> 1;
+          if (times[mid]! <= start) lo = mid + 1;
+          else hi = mid;
+        }
+        for (let i = lo; i < times.length && times[i]! < end; ++i) found.add(times[i]!);
+      }
+      if (sign * (far - next) > 0) found.add(next);
+      at = next;
+    }
+    return found;
+  }
 }
 
 /** The moment that turns a stiff thing faster, newton metres in the world, by degrees per second squared. */

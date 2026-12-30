@@ -1,3 +1,5 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { QuadrupedProportion } from "./QuadrupedProportion";
 
 /** A straight axial bar stated by its length and its slope. */
@@ -9,5 +11,5 @@ export interface IQuadrupedProportionsRay {
    * Its direction, degrees above straight ahead: -90 points straight down and
    * -180 straight back.
    */
-  pitch: number;
+  pitch: IAutoMovieModelDeclaration.IExpression<never>;
 }

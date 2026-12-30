@@ -56,13 +56,14 @@ export function prepareRouteRoom(
   );
   const solidCount: number = solids.length;
   const flatSolids: boolean = solidCount <= FLAT_SOLID_LIMIT;
-  const solidMinX: Float64Array = new Float64Array(solidCount);
-  const solidMinY: Float64Array = new Float64Array(solidCount);
-  const solidMinZ: Float64Array = new Float64Array(solidCount);
-  const solidMaxX: Float64Array = new Float64Array(solidCount);
-  const solidMaxY: Float64Array = new Float64Array(solidCount);
-  const solidMaxZ: Float64Array = new Float64Array(solidCount);
-  for (let i: number = 0; i < solidCount; ++i) {
+  const scanCount: number = flatSolids ? solidCount : 0;
+  const solidMinX: Float64Array = new Float64Array(scanCount);
+  const solidMinY: Float64Array = new Float64Array(scanCount);
+  const solidMinZ: Float64Array = new Float64Array(scanCount);
+  const solidMaxX: Float64Array = new Float64Array(scanCount);
+  const solidMaxY: Float64Array = new Float64Array(scanCount);
+  const solidMaxZ: Float64Array = new Float64Array(scanCount);
+  for (let i: number = 0; i < scanCount; ++i) {
     const b = solids[i]!.bounds;
     solidMinX[i] = b.min.x;
     solidMinY[i] = b.min.y;

@@ -1,9 +1,9 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSwitch } from "../../models/architecture/structure/AutoMovieArchetypeSwitch";
+import { pickSizes } from "../authored-measures/pickSizes";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
-import { quantity } from "../authored-measures/quantity";
 import { SWITCH_BANDS } from "./SWITCH_BANDS";
 import { SWITCH_LIMITS } from "./SWITCH_LIMITS";
 import { SWITCH_UNITS } from "./SWITCH_UNITS";
@@ -17,7 +17,7 @@ export function drawRockerSwitch(
     family: "switch",
     units: SWITCH_UNITS,
     seed,
-    fixed: params,
+    fixed: pickSizes<Dimension, number>(params, Object.keys(SWITCH_UNITS) as Dimension[]),
     bands: SWITCH_BANDS.rocker,
     limits: {
       ...SWITCH_LIMITS,
@@ -26,11 +26,7 @@ export function drawRockerSwitch(
       tilt: authoredLimit("degrees", "The rocker tilts."),
     },
     laws: {
-      tiltDip: {
-        operator: "*",
-        left: quantity("size"),
-        right: { function: "sin", of: quantity("tilt") },
-      },
+      tiltDip: { type: "projection", length: "size", angle: "tilt", axis: "across" },
     },
     constraints: [
       {

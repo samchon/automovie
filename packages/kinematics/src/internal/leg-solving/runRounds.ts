@@ -30,26 +30,46 @@ export function runRounds<Round extends IRound>(props: {
   if (isRetimed(first.value)) return { success: true, value: first.value };
   let best: Round = first.value;
   let rounds: number = 0;
+  let renewals = 0;
+  let selected = 1;
+  let reason: IRound.IAttempts["reason"] = "limit";
   while (rounds < REPAIRS && best.score.length > 0 && best.open.length > 0) {
-    if (best.isRenewed !== true) ++rounds;
+    if (best.isRenewed === true) ++renewals;
+    else ++rounds;
     const next: IAutoMovieStagingResult<Round | IRetimed> = props.play(best);
     if (!next.success) {
       next.errors.forEach((finding) => props.tell(finding));
+      reason = "failed";
       break;
     }
     if (isRetimed(next.value)) return { success: true, value: next.value };
-    if (compareScores(next.value.score, best.score) >= 0) break;
+    const order = compareScores(next.value.score, best.score);
+    if (order >= 0) {
+      reason = order === 0 ? "tie" : "worse";
+      break;
+    }
     const before: Round = best;
     best = next.value;
+    selected = 1 + rounds + renewals;
     const isNearer: boolean = best.open.some(({ kind, misses }) => {
       const known: IRound.IOpen | undefined = before.open.find(
         (one) => one.kind === kind,
       );
       return known === undefined || compareScores(misses, known.misses) < 0;
     });
-    if (!isNearer && best.isRenewed !== true && before.isRenewed !== true)
+    if (!isNearer && best.isRenewed !== true && before.isRenewed !== true) {
+      reason = "no-progress";
       break;
+    }
   }
+  const termination: IRound.IEnded["termination"] = reason === "limit" ? "exhausted" : "stalled";
+  const last = 1 + rounds + renewals;
+  const attempts: IRound.IAttempts = {
+    selected,
+    renewals,
+    reason,
+    ...(selected !== last && { rejected: last }),
+  };
   return {
     success: true,
     value: {
@@ -57,7 +77,12 @@ export function runRounds<Round extends IRound>(props: {
       round: best,
       ended: best.score.length === 0
         ? []
-        : best.open.map(({ kind }) => ({ kind, rounds })),
+        : best.open.map(({ kind }) => ({
+            kind,
+            rounds,
+            termination,
+            attempts,
+          })),
     },
   };
 }

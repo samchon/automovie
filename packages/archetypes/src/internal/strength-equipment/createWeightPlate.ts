@@ -105,7 +105,7 @@ export function createWeightPlate(
       id,
       at: {
         part: null,
-        offset: { y: radius, z: scaled(0.5 * side, thickness) },
+        offset: { y: radius, z: scaled(scaled<never>(0.5, side), thickness) },
         facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
       },
       radius: bore,
@@ -114,7 +114,7 @@ export function createWeightPlate(
       id,
       at: {
         part: null,
-        offset: { y: radius, z: scaled(0.5 * side, thickness) },
+        offset: { y: radius, z: scaled(scaled<never>(0.5, side), thickness) },
         facing: { out: { x: 0, y: 0, z: side }, along: { x: 1, y: 0, z: 0 } },
       },
       width: diameter,

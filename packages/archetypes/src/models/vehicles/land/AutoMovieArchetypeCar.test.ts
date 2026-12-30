@@ -71,6 +71,122 @@ describe("AutoMovieArchetypeCar seat geometry", (): void => {
     }
   });
 
+  test("places the steering column, seats and openings from the stated cabin measurements", () => {
+    const part = Car.part({
+      kind: "sedan", drive: "right", wheelbase: 2.8, frontOverhang: 0.9, width: 1.8,
+      doorAxle: 0.6, frontDoor: 1.2, pillarSeat: 0.2, rearDoorAxle: 0.25, rearSeatPillar: 0.3,
+      rearWheelhouse: 0.31, floorHeight: 0.3, seatHeight: 0.3, hipAboveSeat: 0.1,
+      occupantOffset: 0.36, footOffset: 0.09, seatAft: 0.8, footwell: 0.95,
+      steeringAft: 0.38, steeringHeight: 0.6, steeringDiameter: 0.38, steeringRatio: 16,
+      lockTurns: 2.4, beltHeight: 0.95, bonnetDrop: 0.12, bumperTop: 0.56,
+      windowHeight: 0.4, rearWindowTravel: 0.125, doorSwing: 62, bonnetSwing: 55, bootSwing: 70,
+    });
+    readPart(part, (car) => {
+      car.stands("driverSeat", [-0.36, 0.5, 0.04]);
+      car.stands("rearSeat", [0, 0.5, -0.61]);
+      car.stands("leftSteeringGrip", [-0.17, 0.9, 0.22]);
+      car.stands("bonnetGrip", [0, 0.83, 2.3]);
+      car.stands("driverWindowMouth", [-0.87, 1.35, 0.2]);
+      assert.ok(Math.abs(car.port("acceleratorFace").at[0] + 0.45) < 1e-6);
+      car.shifts("rearLeftWindowMouth", { rearLeftWindow: 0.125 }, [0, -0.125, 0]);
+      for (const stop of [-432, 432])
+        assert.ok(Math.abs(car.follows("frontLeftWheel", "wheel", stop) - stop / 16) < 1e-6);
+      car.refuses({ wheel: -433 }, { wheel: 433 }, { rearLeftWindow: 0.126 });
+      for (const [name, limit] of [["driverDoor", 62], ["bonnet", 55], ["boot", 70]] as const) {
+        car.port(name + "Grip", { [name + "Release"]: 1, [name]: limit });
+        car.refuses({ [name + "Release"]: 1, [name]: limit + 1 });
+      }
+    });
+    const fixture = openPartFixture({ car: part });
+    try {
+      const scene = requireArchetypeFixture(fixture.compiler.parts.appearance("car"));
+      const bounds = (name: string) => AutoMovieGeometryModel.restExtent(
+        scene.parts.filter(({ id }) => id.endsWith("body-" + name)),
+      );
+      assert.ok(Math.abs(bounds("firewall").min.z - 0.75) < 1e-6);
+      assert.ok(Math.abs(bounds("bumper").max.y - 0.56) < 1e-6);
+      const sites = requireArchetypeFixture(fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id: "car" }, { type: "affordances" },
+      ));
+      const load = sites.find(({ id }) => id === "load")?.surface;
+      assert.ok(load?.type === "patch");
+      const edges = load.outline.map(({ x }) => x);
+      assert.ok(Math.abs(Math.max(...edges) - Math.min(...edges) - 1.18) < 1e-6);
+    } finally {
+      fixture.close();
+    }
+  });
+
+  test("fits the pickup cab and rear jamb to the clear bed behind the partition", () => {
+    const pickup = (bedLength: number) => Car.part({
+      kind: "pickup", wheelbase: 3.2, frontOverhang: 0.9, length: 5.3, bedLength,
+      bedWidth: 1.5, bedFloor: 0.75, bedDepth: 0.48, windowHeight: 0.42,
+    });
+    const fixture = openPartFixture({ short: pickup(1.4), long: pickup(1.6) });
+    try {
+      // The tailgate starts at -2.8 m and its inside face is 40 mm farther forward.
+      for (const [id, end] of [["short", -1.36], ["long", -1.16]] as const) {
+        const scene = requireArchetypeFixture(fixture.compiler.parts.appearance(id));
+        const { min, max } = AutoMovieGeometryModel.restExtent(
+          scene.parts.filter(({ id }) => id.endsWith("body-bedFloor")),
+        );
+        assertTriple([min.x, max.y, min.z], [-0.75, 0.75, -2.76], "bed behind the gate");
+        assertTriple([max.x, min.y, max.z], [0.75, 0.69, end], "front of bed");
+        assertTriple(fixture.port(id, "bed").at, [0, 0.75, (end - 2.76) / 2], "load centre");
+        assertTriple(fixture.port(id, "tailgateGrip").at, [0, 1.23, -2.8], "bed rail");
+        assert.ok(Math.abs(fixture.port(id, "driverWindowMouth").at[1] - 1.65) < 1e-6);
+        assert.ok(Math.abs(fixture.port(id, "rearLeftDoorGrip").at[2] - end - 0.18) < 1e-6);
+      }
+    } finally {
+      fixture.close();
+    }
+  });
+
+  test("builds a single-row pickup body with a custom bumper and no rear doors", () => {
+    const own = {
+      kind: "own", body: { rear: "bed", rows: 1 }, model: "specimen",
+      width: 1.9, wheelbase: 3, frontOverhang: 0.9, length: 5.1,
+      bedLength: 2.1, bedWidth: 1.55, bedFloor: 0.8, bedDepth: 0.5,
+    } as const;
+    const rounded = Car.part({
+      ...own,
+      drawings: {
+        "body-bumper": { type: "bevel", width: 1.9, height: 0.25, depth: 0.12, inset: 0.01 },
+      },
+    });
+    const fixture = openPartFixture({
+      plain: { part: Car.part(own), detail: "high" },
+      rounded: { part: rounded, detail: "high" },
+    });
+    try {
+      const bumper = (id: string) => {
+        const scene = requireArchetypeFixture(fixture.compiler.parts.appearance(id));
+        const part = scene.parts.find(({ id }) => id.endsWith("body-bumper"));
+        assert.ok(part);
+        return part.geometry;
+      };
+      assert.notDeepEqual(bumper("rounded"), bumper("plain"));
+      assert.deepEqual(fixture.weigh("rounded"), fixture.weigh("plain"));
+      assertTriple(fixture.port("rounded", "bed").at, [0, 0.8, -1.61], "single-row bed");
+      const sites = fixture.sites("rounded");
+      assert.ok(sites.includes("driverDoorGrip") && sites.includes("tailgateGrip"));
+      assert.ok(!sites.includes("rearLeftDoorGrip") && !sites.includes("rearSeat"));
+    } finally {
+      fixture.close();
+    }
+  });
+
+  test("sits the sliding van door on the cargo floor and opens it across its width", () =>
+    readPart(Car.part({
+      kind: "van", sideDoorWidth: 1.1, sideDoorHeight: 1.4, cargoFloor: 0.61,
+      width: 2, wheelbase: 3.2, doorAxle: 0.6, frontDoor: 1.2,
+    }), (car) => {
+      car.stands("slidingAperture", [-1, 0.61, -0.75]);
+      car.stands("slidingDoorGrip", [-1, 1.31, -0.35]);
+      car.shifts("slidingDoorGrip", { slidingDoorRelease: 1, slidingDoor: 1.1 }, [-0.055, 0, -1.1]);
+      car.refuses({ slidingDoorRelease: 1, slidingDoor: 1.101 });
+    }));
+
   test("builds seats whose backs do not recline without a reclining hinge", (): void => {
     readPart(Car.part({ kind: "sedan", model: "corolla", recline: 0 }), (car) => {
       assert.ok(car.sites().includes("driverSeat"));
@@ -171,6 +287,14 @@ describe("car wheel clearance and cockpit", () => {
   const manual = { transmission: "manual", start: "key", parkingBrake: "lever" } as const;
   const automatic = { transmission: "automatic", start: "key", parkingBrake: "button" } as const;
 
+  test("the horn presses along the column while the rim turns around it", () => {
+    readPart(Car.part({ cockpit: automatic, steeringAngle: 30, hornPress: 0.006 }), (car) => {
+      car.shifts("hornFace", { wheel: 90 }, [0, 0, 0]);
+      car.shifts("hornFace", { wheel: 90, hornPad: 0.006 }, [0, -0.003, 0.003 * Math.sqrt(3)]);
+      car.refuses({ hornPad: 0.007 });
+    });
+  });
+
   test("a wheel fits between the liner and the front door or reports each violated clearance", () => {
     const { compiler, close } = openPartFixture({});
     try {
@@ -197,6 +321,21 @@ describe("car wheel clearance and cockpit", () => {
     } finally {
       close();
     }
+  });
+
+  test("each wheel moves independently between its stated droop and bump limits", () => {
+    readPart(Car.part({ droopTravel: 0.065, bumpTravel: 0.085 }), (car) => {
+      const wheels = ["frontLeft", "frontRight", "rearLeft", "rearRight"];
+      for (const wheel of wheels) {
+        const slide = wheel + "Suspension";
+        const mark = wheel + "SpinMark";
+        car.shifts(mark, { [slide]: -0.065 }, [0, -0.065, 0]);
+        car.shifts(mark, { [slide]: 0.085 }, [0, 0.085, 0]);
+        car.refuses({ [slide]: -0.066 }, { [slide]: 0.086 });
+        for (const other of wheels)
+          if (other !== wheel) car.shifts(other + "SpinMark", { [slide]: -0.065 }, [0, 0, 0]);
+      }
+    });
   });
 
   test("the cut follows the rear wheel lip and keeps the leading jamb in place", () => {
@@ -253,6 +392,32 @@ describe("car wheel clearance and cockpit", () => {
       ({ driverInteriorDoorLatch, driverDoor });
     assertPartPlay(part, [pose(0, 0), pose(0.03, 0), pose(0.03, 40), pose(0, 40), pose(0, 10)]);
     assertPartPlay(part, [pose(0, 0), pose(0.01, 0), pose(0.01, 40)], "driverDoorCatch");
+  });
+
+  test("moves the console fittings with the seat and turns the grip about its own pivot", () => {
+    const part = Car.part({
+      cockpit: manual, wheelbase: 2.7, doorAxle: 0.58, frontDoor: 1.15,
+      pillarSeat: 0.21, floorHeight: 0.32, parkingSwing: 45,
+      build: {
+        console: { ...Car.BUILD.console, ahead: 0.2, height: 0.28 },
+        parking: {
+          ...Car.BUILD.parking, behind: 0.12, ahead: 0.08, rise: 0.15, sleeveStart: 0.6,
+        },
+      },
+    });
+    readPart(part, (car) => {
+      // The top stands at 600 mm, 30 mm ahead of the axle midpoint.
+      car.stands("gearKnob", [0, 0.785, 0.18], [0, 1, 0]);
+      for (const parkingBrake of [0, 30, 45]) {
+        const angle = Math.atan2(3, 4) + parkingBrake * Math.PI / 180;
+        const up = Math.sin(angle);
+        const forward = Math.cos(angle);
+        const grip = car.port("parkingBrakeGrip", { parkingBrake });
+        assertTriple(grip.at, [0.05, 0.6 + up * 0.2, -0.09 + forward * 0.2], "sleeve midpoint");
+        assertTriple(grip.along, [0, up, forward], "along the sleeve");
+        assertTriple(grip.out, [0, forward, -up], "toward the palm");
+      }
+    });
   });
 
   test("the selector turns either way while the raised lever locks both rear wheels", () => {

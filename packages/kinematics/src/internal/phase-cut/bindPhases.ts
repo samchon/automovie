@@ -1,4 +1,7 @@
 import type {
+  IAutoMovieResolvedBody,
+  IAutoMovieResolvedMoment,
+  IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
@@ -29,16 +32,14 @@ function isSame(
   one: AutoMovieKinematicsPhaseCut.IProps,
   other: AutoMovieKinematicsPhaseCut.IProps,
 ): boolean {
-  const [before, after]: readonly [IAutoMovieResolvedStaging, IAutoMovieResolvedStaging] = [
-    one.staging,
-    other.staging,
-  ];
+  const before: IAutoMovieResolvedStaging = one.staging;
+  const after: IAutoMovieResolvedStaging = other.staging;
   return before.staging === after.staging &&
     isEach(one.seconds, other.seconds, isOne) &&
-    isEach(one.missed, other.missed, isAlike) &&
+    isEach(one.missed, other.missed, isMiss) &&
     (before === after || (
-      isEach(before.moments, after.moments, isAlike) &&
-      isEach(before.bodies, after.bodies, isAlike) &&
+      isEach(before.moments, after.moments, isMoment) &&
+      isEach(before.bodies, after.bodies, isBody) &&
       isEach(before.statements, after.statements, isStated)
     ));
 }
@@ -59,33 +60,48 @@ function isOne(one: unknown, other: unknown): boolean {
   return Object.is(one, other);
 }
 
-/** Whether two records hold the same values, optionally skipping named keys. */
-function isAlike(
-  one: object,
-  other: object,
-  skipA?: string,
-  skipB?: string,
+function isMiss(
+  one: IAutoMovieResolvedSchedule.IMiss,
+  other: IAutoMovieResolvedSchedule.IMiss,
 ): boolean {
-  if (one === other) return true;
-  const [before, after]: readonly [object, object] = [one, other];
-  let count: number = 0;
-  for (const name in before) {
-    if (!Object.hasOwn(before, name) || name === skipA || name === skipB)
-      continue;
-    if (
-      !Object.hasOwn(after, name) ||
-      !Object.is(before[name as keyof object], after[name as keyof object])
-    )
-      return false;
-    ++count;
-  }
-  let otherCount: number = 0;
-  for (const name in after) {
-    if (!Object.hasOwn(after, name) || name === skipA || name === skipB)
-      continue;
-    ++otherCount;
-  }
-  return count === otherCount;
+  return one === other || (
+    Object.is(one.duration, other.duration) &&
+    Object.is(one.by, other.by)
+  );
+}
+
+function isMoment(
+  one: IAutoMovieResolvedMoment,
+  other: IAutoMovieResolvedMoment,
+): boolean {
+  return one === other || (
+    Object.is(one.statement, other.statement) &&
+    Object.is(one.side, other.side) &&
+    Object.is(one.second, other.second) &&
+    Object.is(one.between, other.between) &&
+    Object.is(one.offsetTies, other.offsetTies) &&
+    Object.is(one.shift, other.shift)
+  );
+}
+
+type BodyWithPickup = IAutoMovieResolvedBody & { readonly pickup?: unknown };
+
+function isBody(
+  one: BodyWithPickup,
+  other: BodyWithPickup,
+): boolean {
+  return one === other || (
+    Object.is(one.id, other.id) &&
+    Object.is(one.rig, other.rig) &&
+    Object.is(one.fixed, other.fixed) &&
+    Object.is(one.simulates, other.simulates) &&
+    Object.is(one.settles, other.settles) &&
+    Object.is(one.layers, other.layers) &&
+    Object.is(one.start, other.start) &&
+    Object.is(one.from, other.from) &&
+    Object.is(one.to, other.to) &&
+    Object.is(one.pickup, other.pickup)
+  );
 }
 
 /** Whether two statements say the same from and to the same moments. Only the cuts are written anew. */
@@ -96,6 +112,19 @@ function isStated(
   return one === other || (
     isEach(one.cuts, other.cuts, isOne) &&
     isEach(one.moments, other.moments, isOne) &&
-    isAlike(one, other, "cuts", "moments")
+    Object.is(one.address, other.address) &&
+    Object.is(one.location, other.location) &&
+    Object.is(one.materialFriction, other.materialFriction) &&
+    Object.is(one.statement, other.statement) &&
+    Object.is(one.from, other.from) &&
+    Object.is(one.to, other.to) &&
+    Object.is(one.continues, other.continues) &&
+    Object.is(one.frames, other.frames) &&
+    Object.is(one.bodies, other.bodies) &&
+    Object.is(one.sets, other.sets) &&
+    Object.is(one.statements, other.statements) &&
+    Object.is(one.coordinates, other.coordinates) &&
+    Object.is(one.rank, other.rank) &&
+    Object.is(one.rests, other.rests)
   );
 }

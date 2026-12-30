@@ -5,6 +5,7 @@ import {
 import type {
   IAutoMovieQuaternion,
   IAutoMovieSceneCollision,
+  IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -25,6 +26,7 @@ import { features } from "./features";
  */
 export function readCollisionMotion(
   part: IAutoMovieSceneCollision.IPart,
+  placedBox?: IAutoMovieSubjectBox,
 ): ICollisionMotionPose | null {
   const geometry: IAutoMovieSceneCollision.IPart["geometry"] = part.geometry;
   if (geometry === null) return null;
@@ -44,7 +46,7 @@ export function readCollisionMotion(
       const { x, y, z }: THREE.Vector3 = point.applyMatrix4(place);
       return { x, y, z };
     }),
-    box: AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape)(pose),
+    box: placedBox ?? AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape)(pose),
   };
 }
 

@@ -30,8 +30,9 @@ export function stateSkinArm(
   limits: Pick<IHumanJointLimits, "twist" | "stated">,
   girdle: IGirdleLaw | null,
   { bound, directionOf }: Pick<IClinicalFrame, "bound" | "directionOf">,
+  border: IAutoMovieRigJointBall.IBorder,
 ): ISkinArm {
-  const ball: IAutoMovieRigJointBall = shoulderBall(side, limits, girdle);
+  const ball: IAutoMovieRigJointBall = shoulderBall(side, limits, girdle, border);
   // The clinical twist of a left arm turns against the way to the elbow.
   const axis: IAutoMovieVector3 = V.scale(
     directionOf("twist"),

@@ -2,13 +2,12 @@ import type { IAutoMovieGarmentSite } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
-import { solidAt } from "../garment-pattern/solidAt";
-import type { IShirtStyle } from "./IShirtStyle";
 import { cuffSites } from "./cuffSites";
 import { placketButtons } from "./placketButtons";
 import { shirtCollar } from "./shirtCollar";
 import { shirtHemPlies } from "./shirtHemPlies";
 import { shirtPatch } from "./shirtPatch";
+import { shirtPocket } from "./shirtPocket";
 
 /**
  * The style of a shirt, closed T-shirt, or sleeveless vest: cuffs (buttoned on an open
@@ -22,16 +21,13 @@ import { shirtPatch } from "./shirtPatch";
 export function shirtStyle(
   params: Shirt.IDraft,
   attachedWaist: boolean = false,
-): IShirtStyle {
+): Shirt.IStyle {
   const { collar, breastPocket, button = GARMENT_FASTENERS.shirtButton } = params;
   const closed: boolean = params.closed === true;
   const sleeveless: boolean = params.sleeveless === true;
   const stations: readonly number[] = closed ? [] : (params.stations ?? []);
   const buttons = placketButtons(stations, button);
-  const sleeves: {
-    readonly sites: readonly IAutoMovieGarmentSite[];
-    readonly solids: readonly ReturnType<typeof solidAt>[];
-  } = sleeveless
+  const sleeves = params.sleeveless
     ? {
         sites: (["left", "right"] as const).map(
           (side): IAutoMovieGarmentSite => ({
@@ -43,14 +39,7 @@ export function shirtStyle(
         ),
         solids: [],
       }
-    : {
-        sites: cuffSites(params as Shirt.IParams, !closed),
-        solids: closed
-          ? []
-          : ["leftCuffButton", "rightCuffButton"].map((site) =>
-              solidAt(site, button),
-            ),
-      };
+    : cuffSites(params, closed ? undefined : button);
   return {
     name: "shirt",
     // As FreeSewing sews its shirt: cuffs of two cloths and an interlining, a button
@@ -64,9 +53,11 @@ export function shirtStyle(
     },
     ...(attachedWaist ? { attachedWaist: true } : {}),
     ...(closed ? { closed: true } : attachedWaist ? {} : { lapped: "stand" as const }),
-    ...(sleeveless ? { sleeveless: true } : {}),
-    ...(collar === undefined ? {} : { neck: shirtCollar(params, collar, closed || attachedWaist ? 0 : params.placket) }),
-    ...(breastPocket ? { parts: [shirtPatch(params)] } : {}),
+    ...(collar === undefined ? {} : { neck: shirtCollar(params, collar, closed || attachedWaist ? undefined : params.placket) }),
+    ...(breastPocket ? {
+      frontPoints: { left: shirtPocket(params) },
+      parts: [shirtPatch(params, attachedWaist)],
+    } : {}),
     sites: [...sleeves.sites, ...buttons.sites],
     solids: [...sleeves.solids, ...buttons.solids],
   };

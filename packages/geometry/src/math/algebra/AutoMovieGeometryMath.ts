@@ -185,7 +185,7 @@ export namespace AutoMovieGeometryMath {
    * and normalization.
    *
    * @param x Finite argument (`|x| <= 700` yields finite binary64 values; larger
-   *   magnitudes overflow to `Infinity`).
+   *   magnitudes can overflow to `Infinity`).
    * @returns `I₀(x)`.
    */
   export function kaiserBesselI0(x: number): number {
@@ -555,8 +555,8 @@ export namespace AutoMovieGeometryMath {
    * of Distance Between Line Segments (2023), sections 2 and 4; here the
    * clipped stationary line is minimised by its residual segment directly.
    *
-   * Local differences are scaled by their largest component before dot
-   * products. Math.hypot retains tiny residual lengths without squaring them to
+   * Local differences use a common power of two from the largest magnitude
+   * before dot products. Scaled norms retain tiny residuals without squaring them to
    * zero. Exact zero-length segments remain points. Overflowed differences, a
    * nonzero span whose scaled squared length underflows, or an unrepresentable
    * witness distance refuse rather than fabricate separation. Binary64
@@ -806,8 +806,7 @@ export namespace AutoMovieGeometryMath {
    *
    * @param matrix Nine finite components in row-major order.
    * @returns The signed determinant in cubed input units for a common unit.
-   * @throws Error for an incorrect length, or a determinant that is zero or
-   *   overflows.
+   * @throws Error for an incorrect length or a determinant that overflows.
    */
   export function determinantMatrix3(matrix: readonly number[]): number {
     return determinantMatrix3Implementation(matrix);
@@ -918,10 +917,8 @@ export namespace AutoMovieGeometryMath {
    * Binary64 midpoint of two finite coordinates, preserving the ordinary
    * summed-half expression whenever its sum is representable.
    *
-   * A same-sign pair past half the largest double can overflow on addition
-   * although its midpoint is finite. Only that case uses left plus half the
-   * difference; opposite-sign pairs cannot overflow the sum. The result is
-   * rounded arithmetic, not an exact-real enclosure.
+   * When the sum overflows, halve each operand before adding. Otherwise
+   * adding first preserves contributions from subnormal coordinates.
    */
   export function midpoint(left: number, right: number): number {
     return midpointImplementation(left, right);
@@ -1796,8 +1793,10 @@ export namespace AutoMovieGeometryMath {
   }
 
   /**
-   * Whether a product's magnitude stays within binary64, tested before the
-   * product is formed.
+   * Whether the rounded product fits in binary64.
+   *
+   * Only a tie with the rounded quotient needs the product. A zero factor
+   * always fits, including when the other factor is an infinite limit.
    *
    * @param x The first factor.
    * @param y The second factor.
@@ -1831,7 +1830,12 @@ export namespace AutoMovieGeometryMath {
     return AutoMovieCoreMathPinnedElastica.pinnedElasticaChord(m);
   }
 
-  /** Prepare the pinned elastica parameter of chord-to-arc ratios. */
+  /**
+   * Invert the first-mode chord ratio, returning zero for ratios at least one.
+   *
+   * Signed ratios must exceed the chord at PINNED_ELASTICA_HIGHEST.
+   * The lower endpoint and smaller ratios throw.
+   */
   export function preparePinnedElasticaParameter(): (ratio: number) => number {
     return AutoMovieCoreMathPinnedElastica.preparePinnedElasticaParameter();
   }
@@ -1843,7 +1847,10 @@ export namespace AutoMovieGeometryMath {
     return AutoMovieCoreMathPinnedElastica.preparePinnedElasticaSlope(m);
   }
 
-  /** The greatest curvature of a pinned elastica. */
+  /**
+   * The greatest curvature of a pinned elastica, per metre.
+   * @throws RangeError for a zero or negative arc length in metres.
+   */
   export function pinnedElasticaCurvature(m: number, length: number): number {
     return AutoMovieCoreMathPinnedElastica.pinnedElasticaCurvature(m, length);
   }
@@ -2132,8 +2139,10 @@ export namespace AutoMovieGeometryMath {
   }
 
   /**
-   * Compute the Euclidean norm of an arbitrary-length sequence identically on every
-   * IEEE 754 binary64 host using max-magnitude scaling and Kahan summation in O(1) space.
+   * Compute the Euclidean norm with constant auxiliary storage.
+   *
+   * Through four components the reader takes a direct magnitude or scaled
+   * hypot. Longer inputs use a maximum scan and compensated sum of squares.
    *
    * @param values Real components in a common unit.
    * @returns Nonnegative Euclidean norm (`0` for empty input; `Infinity` on overflow).

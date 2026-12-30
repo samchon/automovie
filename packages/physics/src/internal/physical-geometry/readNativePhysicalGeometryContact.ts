@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { admitPhysicalGeometryPrediction } from "./admitPhysicalGeometryPrediction";
+import { readPhysicalContact } from "./readPhysicalContact";
 import { readPhysicalGeometryContactReceipt } from "./readPhysicalGeometryContactReceipt";
 
 /** Read contact when both shapes are supplied at the query. */
@@ -17,9 +18,9 @@ export function readNativePhysicalGeometryContact(
 ): IAutoMovieContactReceipt | null {
   admitPhysicalGeometryPrediction(prediction);
   const boundsA: IAutoMoviePhysicalShapeBounds.IResult =
-    AutoMovieGeometryPhysics.preparePhysicalShapeBounds(a.shape)(a.pose);
+    AutoMovieGeometryPhysics.preparePhysicalShapeBounds(a.shape, true)(a.pose);
   const boundsB: IAutoMoviePhysicalShapeBounds.IResult =
-    AutoMovieGeometryPhysics.preparePhysicalShapeBounds(b.shape)(b.pose);
+    AutoMovieGeometryPhysics.preparePhysicalShapeBounds(b.shape, true)(b.pose);
   return readPhysicalGeometryContactReceipt(
     a,
     b,
@@ -27,10 +28,6 @@ export function readNativePhysicalGeometryContact(
     prediction,
     boundsA,
     boundsB,
-    () =>
-      AutoMovieGeometryPhysics.prepareShapePairContact(a.shape, b.shape)(
-        a.pose,
-        b.pose,
-      ),
+    () => readPhysicalContact(a, b, prediction),
   );
 }

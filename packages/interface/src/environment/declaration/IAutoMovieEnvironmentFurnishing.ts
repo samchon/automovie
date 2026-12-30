@@ -32,6 +32,17 @@ export interface IAutoMovieEnvironmentFurnishing {
   /** The pieces, in any order. */
   pieces?: readonly IAutoMovieEnvironmentPiece[];
 
+  /**
+   * Names of unfilled optional pieces. Omission or an empty list means none.
+   *
+   * After applying overrides, omit each piece that depends on an absent one
+   * through `piece`, `beside.across` or `outline.of`, directly or indirectly.
+   * A declared piece takes precedence over a conflicting absence and the
+   * compiler reports the conflict. Other unknown references and cycles remain
+   * errors. Row members have their own names and do not use this list.
+   */
+  absent?: readonly string[];
+
   /** Groups that stand many times, laid after every piece has its place. */
   rows?: readonly IAutoMovieEnvironmentPieceRow[];
 

@@ -13,11 +13,14 @@ import type { IMassBurden } from "./IMassBurden";
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassLaid } from "./IMassLaid";
 import type { IMassWorld } from "./IMassWorld";
+import type { appliedTerms } from "./appliedTerms";
+import { checkMassReach } from "./checkMassReach";
 import { joinSeconds } from "./joinSeconds";
 import { layMassCourse } from "./layMassCourse";
 import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
 import { prepareLevelFrame } from "./prepareLevelFrame";
-import { prepareMassBearers } from "./prepareMassBearers";
+import type { prepareMassBearers } from "./prepareMassBearers";
+import { prepareMassConnections } from "./prepareMassConnections";
 import { prepareMassTransfer } from "./prepareMassTransfer";
 import { readInstants } from "./readInstants";
 import { readMassCourses } from "./readMassCourses";
@@ -27,9 +30,6 @@ import { tellMass } from "./tellMass";
 import { tellUnknownAxles } from "./tellUnknownAxles";
 import { wantDepartures } from "./wantDepartures";
 import { writeMassRecords } from "./writeMassRecords";
-
-/** Rounding of a second that comes from a few sums. */
-const ROUNDING: number = 64 * Number.EPSILON;
 
 /**
  * Share of the tolerance of the scene within which two places are one. To take the one for the
@@ -68,13 +68,7 @@ export function moveCommonMasses(
     findings,
   );
   const fall: number = V.length(gravity);
-  const latest: number = Math.max(
-    1,
-    ...groups.flatMap(({ phases }) => phases.map(({ interval }) =>
-      Math.max(Math.abs(interval.start), Math.abs(interval.end)),
-    )),
-  );
-  const near: number = ROUNDING * latest;
+  const connections = prepareMassConnections(groups, holds);
   let solver: ReturnType<typeof prepareBoundedSupportSolver> | undefined;
   const search: ReturnType<typeof prepareBoundedSupportSolver>["search"] = (...args) => {
     solver ??= prepareBoundedSupportSolver();
@@ -88,21 +82,42 @@ export function moveCommonMasses(
     gravity,
     fall,
     tolerance,
-    near,
     close: CLOSE * tolerance,
   };
   // The precision of a second difference belongs to the places it subtracts.
   // A remote group must not remove knots from a nearby one.
   const worlds = groups.map(({ start, end }, group): IMassWorld => {
+    const { near } = connections[group]!;
     const size = Math.max(1, V.length(start.centre), end ? V.length(end.centre) : 0);
     const reported = new Set<number>();
     return {
       ...shared,
+      near,
       fine: fall > 0 ? Math.max(near, size * Math.sqrt((12 * Number.EPSILON) / (tolerance * fall))) : near,
-      unresolvedMoment: (from, to, parts) => {
+      unresolvedLift: (second) => {
+        findings.push(tellMass("undecided", second, "A common lift for pressure and reach",
+          `Group ${group} changed its lift at ${second} s after pressure was fitted.`,
+          "Give the supporting chain room to reach the requested height."));
+      },
+      unresolvedMoment: (from, to, parts, lift, error) => {
         findings.push(tellMass("undecided", from, "An applied moment within the distance budget",
-          `Group ${group} needs ${parts} subintervals from ${from} to ${to} s to bound its moment. The available samples cannot certify it.`,
-          "Split the motion or move its times closer to zero."));
+          // An open count means no positive pressure allowance could be certified.
+          parts < Infinity
+            ? `Group ${group} needs ${parts} subintervals from ${from} to ${to} s to bound its moment. The available samples cannot certify it.`
+            : `Group ${group} has a lower lift bound of ${lift} N and a moment error bound of ${error} Nm from ${from} to ${to} s.`,
+          "Split the motion at changes of support or refine the carried load."));
+      },
+      unresolvedPressure: (second) => {
+        findings.push(tellMass("undecided", second, "A recordable pressure interval",
+          `Group ${group} cannot fit the required pressure samples on the available clock or within the subdivision budget at ${second} s.`,
+          "Reduce the applied moment or move the time origin closer to this interval."));
+      },
+      unresolvedArc: (second) => {
+        if (reported.has(second)) return;
+        reported.add(second);
+        findings.push(tellMass("undecided", second, "A smooth supported swing arc",
+          `Group ${group} cannot bound the hanging radius throughout the swing at ${second} s.`,
+          "Check that the pivot continues to bear the mass and leaves room for the swing."));
       },
       unresolvedSwing: (from, to, interval) => {
         if (reported.has(from)) return;
@@ -113,23 +128,46 @@ export function moveCommonMasses(
       },
     };
   });
-  const courses: readonly (IMassCourse | null)[] = readMassCourses(
+  const courses = readMassCourses(
     groups,
     holds,
     moves,
     shared,
     findings,
+    connections,
   );
-  const graph = holds.length ? prepareMassBearers(courses) : null;
   const laid: (IMassLaid | undefined)[] = groups.map(() => undefined);
+  // Reversing holds change the available leaders, never a flight's wishes.
+  const plans = courses.map((course, group) => {
+    if (!course || course.base || !course.wants.length ||
+      !course.stretches.some((one, i) => one.law === "free" && course.stretches[i - 1]?.law === "borne"))
+      return course;
+    const { wants, departures } = wantDepartures(course, worlds[group]!.near, fall);
+    return { ...course, wants: [...wants, ...departures] };
+  });
   const written: IAutoMovieResolvedMass[][] = groups.map(() => []);
+  // Only a continuous, unchanged carrying arrangement preserves the
+  // initial arm. A release, join or reassignment starts a new relation.
+  const carriedUntil = courses.map((course) => {
+    if (!course || course.base) return null;
+    const first = course.stretches[0]!;
+    if (first.source.contacts.length || !first.holders.length) return null;
+    let until = first.end;
+    for (let i = 1; i < course.stretches.length; ++i) {
+      const next = course.stretches[i]!;
+      if (next.begin !== until || next.joins.length || next.source.contacts.length ||
+          next.holders.length !== first.holders.length ||
+          next.holders.some((group, index) => first.holders[index] !== group)) break;
+      until = next.end;
+    }
+    return { from: first.begin, until, holders: first.holders };
+  });
   const followers = groups.map((): number[] => []);
   const waiting = groups.map((_, group) => {
     const leaders = new Set<number>();
-    if (graph)
-      for (const { begin, holders } of courses[group]?.stretches ?? [])
-        if (holders.length)
-          for (const one of graph(begin).bearers[group]!) leaders.add(one);
+    for (const { source, holders } of courses[group]?.stretches ?? [])
+      if (!source.contacts.length)
+        for (const one of holders) leaders.add(one);
     for (const one of leaders) followers[one]!.push(group);
     return leaders.size;
   });
@@ -156,7 +194,7 @@ export function moveCommonMasses(
     const turns = new Map<number, Map<number, Set<number>>>();
     for (const group of changing)
       for (const { begin } of courses[group]!.stretches) {
-        const depth = graph!(begin).depth[group]!;
+        const depth = courses[group]!.graph!(begin).depth[group]!;
         if (depth === 0 || depth === Infinity) continue;
         const levels = turns.get(begin) ?? new Map<number, Set<number>>();
         const layer = levels.get(depth) ?? new Set<number>();
@@ -174,63 +212,69 @@ export function moveCommonMasses(
 
   function place(group: number): IMassLaid {
     const world = worlds[group]!;
-    const asked = courses[group]!;
-    const stretches = !graph
-      ? asked.stretches
-      : asked.stretches.map((one) =>
-          one.source.contacts.length || !one.holders.length
-            ? one
-            : { ...one, holders: graph(one.begin).bearers[group]! },
-        );
-    const { wants, departures } = wantDepartures({ ...asked, stretches }, world.near, world.fall);
-    const course: IMassCourse = {
-      ...asked,
-      stretches,
-      wants: [...wants, ...departures],
-    };
+    const course = plans[group]!;
+    const { graph } = course;
     if (!graph) return layMassCourse(course, world, laid, () => []);
     return layMassCourse(
       course,
       world,
       laid,
-      (second, side, centre) =>
-        graph(second, side).burdens[group]!.map((one) =>
-          weigh(one, group, second, side, centre),
-        ),
+      (second, side, centre) => {
+        const active = graph(second, side);
+        return active.burdens[group]!.map((one) =>
+          weigh(one, group, second, side, centre, active),
+        );
+      },
     );
   }
 
-  if (!graph) {
-    for (const group of ready) {
+  // A reversal may replace a whole preliminary course. Only the adopted law counts.
+  for (const [group, course] of laid.entries()) {
+    if (course?.unsettled === undefined) continue;
+    findings.push(tellMass("undecided", course.unsettled, "Converged pressure under a changing lift",
+      `Group ${group} could not bound the change of its pressure solution across the piece starting at ${course.unsettled} s.`,
+      "Spread the change of lift over a longer interval or reduce the change in height."));
+  }
+
+  for (const group of ready)
+    if (!courses[group]!.graph) {
       const world = worlds[group]!;
       const own = laid[group]!;
-      const seconds = joinSeconds(
-        own.stated,
+      const seconds = own.joined ?? joinSeconds(
+        own.required ? [...own.stated, ...own.required] : own.stated,
         own.seconds,
         world.near,
         world.fine,
       );
       written[group] = [...writeMassRecords(
         groups[group]!.bodies, courses[group]!.stretches, { ...own, seconds }, world,
-        () => ({ force: NONE, moment: NONE }), readInstants(seconds, own.seconds, world.fine),
+        () => ({ force: NONE, moment: NONE }),
+        own.turns && readInstants(seconds, own.turns, world.fine),
       )];
     }
-  } else {
+  if (holds.length) {
     // A load travels in the opposite direction, independently in each
     // interval. A bearer can have more cuts than the group that it holds.
-    const tasks = courses.flatMap((course, group) => course?.stretches.map((stretch, index) => {
-      const first = graph(stretch.begin);
-      return { group, index, stretch, first, depth: first.depth[group]! };
-    }) ?? []);
+    const errors = new Map<IAutoMovieResolvedMass, number>();
+    const tasks = courses.flatMap((course, group) => {
+      if (!course?.graph) return [];
+      const { graph } = course;
+      return course.stretches.map((stretch, index) => {
+        const first = graph(stretch.begin);
+        return { group, index, stretch, graph, first, depth: first.depth[group]! };
+      });
+    });
     for (
-      const { group, index, stretch, first } of
+      const { group, index, stretch, graph, first } of
       tasks.sort((a, b) => b.depth - a.depth)
     ) {
       const world = worlds[group]!;
       const { begin, end } = stretch;
       const own = laid[group]!;
       const stated = [begin, ...inside(own.stated, begin, end), end];
+      if (own.required) stated.push(...inside(own.required, begin, end));
       const all = [begin, ...inside(own.seconds, begin, end), end];
+      const transfers: appliedTerms.ITransfer[] = [];
       for (const other of first.burdens[group]!) {
         for (const second of inside(laid[other]!.stated, begin, end))
           stated.push(second);
@@ -240,22 +284,57 @@ export function moveCommonMasses(
           let i = indexAt(other, begin, "right");
           i < stretches.length && stretches[i]!.begin < end;
           ++i
-        )
-          for (const second of inside(records[i]!.centre.times, begin, end))
+        ) {
+          const record = records[i]!;
+          if (record.load) transfers.push({ record, share: 1 / first.bearers[other]!.length });
+          for (const second of inside(record.centre.times, begin, end))
             all.push(second);
+        }
       }
       const seconds = joinSeconds(stated, all, world.near, world.fine);
+      // A removed child cut can hide a change of polynomial inside
+      // the bearer's cubic. The smooth-span estimate cannot cover it.
+      if (transfers.length) {
+        const kept = new Set(seconds);
+        for (const { record } of transfers) {
+          const lost = inside(record.centre.times, begin, end).find((t) => !kept.has(t));
+          if (lost === undefined) continue;
+          findings.push(tellMass("undecided", lost, "A common interval for the transferred load",
+            `Group ${group} cannot resolve a carried load change at ${lost} s from the adjacent cuts.`,
+            "Move the adjacent changes farther apart or give them the same time."));
+          break;
+        }
+      }
       written[group]![index] = writeMassRecords(
         groups[group]!.bodies, [stretch], { ...own, seconds }, world,
         prepareMassTransfer(
           group, stretch, graph,
           (one, second, side) => written[one]![indexAt(one, second, side)]!,
           first,
+          transfers,
         ),
-        readInstants(seconds, all, world.fine),
+        own.turns && readInstants(seconds, inside(own.turns, begin, end), world.fine),
+        transfers,
+        errors,
       )[0]!;
     }
   }
+
+  // Flight smoothing and the final pressure fit can move the centre
+  // between two reachable keys. Check the very cubics returned to callers.
+  for (const [group, records] of written.entries())
+    for (const [index, record] of records.entries()) {
+      const stretch = courses[group]!.stretches[index]!;
+      if (stretch.law !== "borne" || !stretch.source.reaches) continue;
+      for (const reach of stretch.source.reaches) {
+        const at = checkMassReach(record.centre, reach, worlds[group]!);
+        if (at === undefined) continue;
+        findings.push(tellMass("undecided", at, "A recorded centre within the supporting chain's reach",
+          `Group ${group} could not keep the centre within reach of ${reach.span} m near ${at} s.`,
+          "Move the contact closer or allow the centre more room to descend.", record.phase));
+        break;
+      }
+    }
 
   function indexAt(
     group: number,
@@ -274,7 +353,6 @@ export function moveCommonMasses(
     return Math.min(low, stretches.length - 1);
   }
 
-  let byGroup: Map<number, AutoMovieKinematicsMassMovement.IHold[]> | undefined;
   const answers = groups.map((
     group,
     index,
@@ -289,11 +367,22 @@ export function moveCommonMasses(
     findings.push(...tellUnknownAxles(group, masses, fall));
     const { stretches, wants, end }: IMassCourse = courses[index]!;
     const last: number = stretches[stretches.length - 1]!.end;
-    const short: number = end ? V.distance(way.read(last, "left").place, end.place) : 0;
+    // A retained flight edge or a merged knot can differ from the preview.
+    // Measure every wish on the same inward cubic the reader receives.
+    const places = new Map<number, Vector>();
+    const recorded = (second: number): Vector => {
+      const known = places.get(second);
+      if (known) return known;
+      const record = masses[indexAt(index, second, "left")]!;
+      const point = shared.frame.enter(readVectorCurve(record.centre, second, "left"));
+      places.set(second, point);
+      return point;
+    };
+    const short: number = end ? V.distance(recorded(last), end.place) : 0;
     if (short > tolerance)
       findings.push(tellMass("missed", short, "The place that is asked of the end", `Nothing bears group ${index} on its way to its end at ${last} s, so it goes as its speed and its weight carry it, and misses the place by ${Number(short.toPrecision(3))} m.`, "Give the flight another start, or a time that fits it."));
     const missed: readonly number[] = wants.map(({ second, along }) => {
-      const at: Vector = way.read(second, "left").place;
+      const at: Vector = recorded(second);
       return Math.sqrt(along.reduce(
         (sum, { direction, place: wanted }) => {
           const difference: number = wanted - V.dot(direction, at);
@@ -319,17 +408,18 @@ export function moveCommonMasses(
     second: number,
     side: AutoMovieCompilerSide,
     centre: Vector,
+    { bearers, mass }: ReturnType<ReturnType<typeof prepareMassBearers>>,
   ): IMassBurden {
-    const { base, start, stretches }: IMassCourse = courses[group]!;
-    const isAlways = graph!(stretches[0]!.begin).bearers[group]!.includes(
-      bearer,
-    );
-    const { bearers, mass } = graph!(second, side);
+    const { base, start } = courses[group]!;
+    const initial = carriedUntil[group];
+    const follows = initial && initial.holders.includes(bearer) &&
+      courses[bearer]!.stretches[0]!.begin === initial.from &&
+      (second < initial.until || (second === initial.until && side === "left"));
     return {
       force: { x: 0, y: -mass[group]! * fall / bearers[group]!.length, z: 0 },
       place: base
         ? shared.frame.enter(readVectorCurve(base, second, side))
-        : isAlways
+        : follows
           ? V.add(centre, V.subtract(start.place, courses[bearer]!.start.place))
           : null,
     };
@@ -345,17 +435,7 @@ export function moveCommonMasses(
       if (end >= second)
         for (const { at } of source.contacts) relations.add(at.relation);
     }
-    if (!byGroup && holds.length) {
-      byGroup = new Map();
-      for (const hold of holds)
-        for (const owner of [hold.a, hold.b]) {
-          const rows = byGroup.get(owner);
-          if (rows) rows.push(hold);
-          else byGroup.set(owner, [hold]);
-          if (hold.a === hold.b) break;
-        }
-    }
-    for (const { relation, interval } of byGroup?.get(group) ?? [])
+    for (const { relation, interval } of connections[group]!.holds)
       if (interval.start <= second && second <= interval.end) relations.add(relation);
     return Int32Array.from(relations);
   }

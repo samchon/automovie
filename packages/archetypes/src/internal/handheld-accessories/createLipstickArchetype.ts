@@ -49,7 +49,7 @@ export function createLipstickArchetype(
   const outer = scaled<Dimension>(0.5, width);
   // The wall takes its share of what the bullet leaves of the case.
   const wall: number = params.wall ?? WALL;
-  const inner = sum<Dimension>(scaled(wall, bullet), scaled(1 - wall, outer));
+  const inner = sum<Dimension>(scaled(wall, bullet), scaled(difference<never>(1, wall), outer));
   const capEnd = scaled<Dimension>(0.5, difference(capLength, exposure));
   return {
     type: "model",

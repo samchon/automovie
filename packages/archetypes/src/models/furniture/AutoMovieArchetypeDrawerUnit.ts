@@ -5,10 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
-import { declareStoragePart } from "../../internal/part-templates/furniture/declareStoragePart";
 import type { STORAGE_MODELS } from "../../internal/storage-mechanisms/STORAGE_MODELS";
 import { createDrawerUnitArchetype } from "../../internal/storage-mechanisms/createDrawerUnitArchetype";
-import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
+import { AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
 
 /** Constructs chests and filing cabinets with separately sliding drawers. */
 export namespace AutoMovieArchetypeDrawerUnit {
@@ -171,6 +170,6 @@ export namespace AutoMovieArchetypeDrawerUnit {
    * the names of {@link Affordance}. Its `base` port is on the floor under its middle.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareStoragePart({ kind: "chest", ...params });
+    return AutoMovieArchetypeStorage.part({ kind: "chest", ...params });
   }
 }

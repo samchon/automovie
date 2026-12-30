@@ -90,6 +90,41 @@ for (const [first, second, end] of [[3, 5, 10], [1.5000000000000002, 1.500000000
     });
   });
 
+test.each([0.25, 0.5, 0.75])("a cancelled eased path keeps its planned clock up to %d s", (cut) => {
+  const block = createBlockRig({ id: "cart", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+  const read = (until: number) => withTimed({
+    ...TRIAL_SETTING, id: "trip", end: atMoment("end"), bodies: [placeBody("cart", block, {}, true)],
+    statements: [
+      momentAt("start", 0), momentAt("end", 1), momentAt("cut", until),
+      {
+        type: "group", id: "travel", until: atMoment("cut"),
+        statements: [{
+          type: "path", id: "way", during: spanOf(atMoment("../start"), atMoment("../end")), pace: { type: "eased" },
+          course: {
+            type: "points", frame: onBody("cart"), in: TRIAL_WORLD, attitude: { type: "free" },
+            points: [0, 0.15].map((z) => ({ place: { x: 0, y: 0, z } })),
+          },
+        }],
+      },
+    ],
+  }, ({ ways, schedule, staging }) => {
+    const path = staging.statements[ways[0]!.way.statement]!;
+    const edge = schedule.seconds[path.to]!;
+    const { place, bends } = ways[0]!;
+    assert.equal(place.times.at(-1), edge);
+    assert.equal(bends.at(-1), edge);
+    assert.ok(bends.subarray(0, -1).every((time) => time < edge));
+    return { edge, samples: [cut / 2, cut].map((t) => waysAt(ways, t, "left")[0]!) };
+  });
+  const full = read(1);
+  const stopped = read(cut);
+  assert.equal(stopped.edge, cut);
+  for (const [i, sample] of stopped.samples.entries()) {
+    near(sample.at.position.z, full.samples[i]!.at.position.z, 1e-12, "prefix distance");
+    near(sample.velocity.linear.z, full.samples[i]!.velocity.linear.z, 1e-12, "incoming speed");
+  }
+});
+
 // A cancellation on either side of the middle key must keep the incoming
 // velocity. The time of the cut belongs to the target list only once.
 for (const cut of [0.7, 0.9, 1.2, 1.6])

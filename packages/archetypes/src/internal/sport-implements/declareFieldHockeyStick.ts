@@ -59,7 +59,7 @@ export function declareFieldHockeyStick(
         { y: scaled(-1, edge), outer: bend, inner },
         { y: 0, outer: bend, inner },
       ],
-      arc: { from, to: from + 90 },
+      arc: { from, to: sum<Dimension>(from, 90) },
     },
   });
   const broad = (y: Bind): Node<IAutoMovieVector3>[] =>

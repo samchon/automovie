@@ -6,6 +6,8 @@ import { describe, test } from "vitest";
 
 import { STATIONERY_INPUTS } from "../../../executable/cases/internal/STATIONERY_INPUTS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePaper } from "./AutoMovieArchetypePaper";
@@ -70,6 +72,24 @@ describe("AutoMovieArchetypePaper", (): void => {
       assert.ok(Math.abs(out.y - 1) <= 1e-12 && Math.abs(reading.z + 1) <= 1e-12);
     } finally {
       fixture.close();
+    }
+  });
+
+  test("puts a folded map's free edge across from its final crease", () => {
+    for (const [panels, hinge, x] of [
+      [2, "fold", -0.05], [3, "fold-2", 0.05], [4, "fold-3", -0.05], [5, "fold-4", 0.05],
+    ] as const) {
+      const { reader, site, affordance } = prepareArchetype(AutoMovieArchetypePaper.create({
+        format: "foldedMap", panels, width: 0.1, length: 0.22, thickness: 0.006, mass: 0.08,
+      }));
+      assert.equal(affordance("face").rides, hinge);
+      assert.equal(affordance("foldEdge").rides, hinge);
+      assertNear(site("foldEdge").x, x, "free edge");
+      assertNear(site("face").y, 0.006, "closed stack");
+      const open = Object.fromEntries(
+        ["fold", "fold-2", "fold-3", "fold-4"].slice(0, panels - 1).map((id) => [id, [180]]),
+      );
+      assertNear(archetypeExtent(reader, "x", undefined, open).size, panels * 0.1, "opened width");
     }
   });
 

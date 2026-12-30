@@ -63,6 +63,16 @@ export function layHumanDigitSkin(
         sx = out[0] * down;
         sy = out[1] * down;
         sz = out[2] * down;
+        // The inverse bearing belongs to the original digit plane.
+        // Apply the ground shear to the buried endpoint as well.
+        // Nail normals below are already measured on the carried skin.
+        if (tube.offset) {
+          const buried = tube.offset(bare, [sx, sy, sz]);
+          if (normal === undefined) return buried;
+          sx = buried[0] - bare[0];
+          sy = buried[1] - bare[1];
+          sz = buried[2] - bare[2];
+        }
       }
       if (normal === undefined) return [bare[0] + sx, bare[1] + sy, bare[2] + sz];
       bankHeight ??= BANK.height * (1 - nail.free(share));

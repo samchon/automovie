@@ -11,8 +11,10 @@ import { triangulatePlanarParts } from "../planar-region/triangulatePlanarParts"
 import { FormFailure } from "./FormFailure";
 import type { ICoursedSections } from "./ICoursedSections";
 import { convexRing } from "./convexRing";
+import { gridHoles } from "./gridHoles";
 import { outlinePoints } from "./outlinePoints";
 import { prepareCourseFaces } from "./prepareCourseFaces";
+import { rectangularHoles } from "./rectangularHoles";
 import { scaleOutline } from "./scaleOutline";
 
 /**
@@ -25,7 +27,7 @@ import { scaleOutline } from "./scaleOutline";
  * section or snaps inner corners to the remaining offset and tells the fault.
  */
 export function sectionLayout(
-  shape: Pick<IAutoMovieModelShapeExtrusion, "outer" | "holes" | "wall" | "keyedOuter" | "keyedHoles" | "paintZones">,
+  shape: Pick<IAutoMovieModelShapeExtrusion, "outer" | "holes" | "rectangularHoles" | "holeGrid" | "wall" | "keyedOuter" | "keyedHoles" | "paintZones">,
   most: IAutoMovieVector2,
   tell?: (field: string, reason: string) => void,
 ): {
@@ -51,7 +53,11 @@ export function sectionLayout(
   if (wall === undefined) {
     const region = triangulatePlanarParts(
       run,
-      keyed?.holes ?? (holes ?? []).map(ring),
+      [
+        ...(keyed?.holes ?? (holes ?? []).map(ring)),
+        ...rectangularHoles(shape.rectangularHoles ?? []),
+        ...(shape.holeGrid ? gridHoles(shape.holeGrid) : []),
+      ],
       "extrusion",
     );
     if (!region.success) {
@@ -85,7 +91,7 @@ export function sectionLayout(
       corners: (scale) => sized(merged, scale),
     };
   }
-  if ((keyed?.holes ?? holes)?.length)
+  if ((keyed?.holes ?? holes)?.length || shape.rectangularHoles?.length || shape.holeGrid)
     tell?.("holes", "An extrusion has either a wall or holes; the holes are ignored");
   if (wall.thickness <= 0)
     throw new RangeError("A wall needs a positive thickness");

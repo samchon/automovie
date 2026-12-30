@@ -11,10 +11,13 @@ import { AutoMovieGeometryViewAxisJet } from "../../../geometry/surface/AutoMovi
 
 /** Straight axis: the station-0 plane moved along its normal `v × u`. */
 export function straight(
-  origin: AutoMovieVector3Tuple,
-  u: AutoMovieVector3Tuple,
-  v: AutoMovieVector3Tuple,
+  sourceOrigin: AutoMovieVector3Tuple,
+  sourceU: AutoMovieVector3Tuple,
+  sourceV: AutoMovieVector3Tuple,
 ): IAutoMovieViewAxis.IAxis {
+  const origin: AutoMovieVector3Tuple = [...sourceOrigin];
+  const u: AutoMovieVector3Tuple = [...sourceU];
+  const v: AutoMovieVector3Tuple = [...sourceV];
   const w: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(v, u);
   function at(station: number): IAutoMovieLoftSectionFrame {
     return {

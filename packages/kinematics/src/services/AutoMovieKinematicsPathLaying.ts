@@ -237,37 +237,6 @@ export namespace AutoMovieKinematicsPathLaying {
    *
    * The cost grows with the points and the pieces, and over a ground with the length of the
    * way over that of the body.
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-   *
-   * Implemented in `src/internal/path-laying/layWay.ts` dispatching to `layFreeEnd`, `layPoints`, `layRoute`, `laySurface`, `followHeights`, `keyTurns`, `findCorners`, `openCorners`, `turnAlong`, and `measureWay`. General across any frame/course/surface/ground declaration with no subject knowledge, delegating static ground/surface math to `@automovie/geometry` and isolating invalid tolerances or unrepresentable intervals into typed findings.
-   *
-   * Gap: HEAD has no full green Engine CI run (`52459461403` at `98ac3431c2c5d71b387e19444ea44a2d1f9e0115` is red) and `layWay` has redundant typed-array copies and no work-count guard tests. Owner: Kinematics (`path-laying`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-   *
-   * Checklist over `layWay.ts`:
-   * - Demand and early exits | used | Returns immediately on `way.type === "free"`, binary64 coefficient overflow (`overflowsBinary64`), `attitude.type === "free"` (skipping `findCorners`, `openCorners`, `turnAlong`), and `attitude.type === "keyed"`.
-   * - Staging, independent groups, shared results and proofs | used | Lays spatial geometry once over parameter `[0, 1]` before timing/playback, producing arc-length table `metres` and corner parameters once.
-   * - Cancellation and backpressure | inapplicable | Synchronous single-path geometric construction.
-   * - Declared motion, closed forms, solving unknowns, simulation | used | Uses closed-form cubic/clothoid/Bloss/free-end easing and geodesic unrolling (`layRoute`, `laySurface`, `layFreeEnd`) and tridiagonal/banded spline solves (`layPoints`) without physics simulation.
-   * - Copy avoidance | unresolved | Counterexample: `layWay.ts` lines 113, 119, 250 call `curveOf(place)` up to three times (allocating fresh `Float64Array.from(times)` and `Float64Array.from(coefficients)` each time), and `turnInPassing` lines 224-233 unpack typed arrays into JS arrays `[...attitude.times]`, `[...attitude.coefficients]` and repack back to `Float64Array`. Owner: Kinematics (`path-laying`). Repair: construct the `Float64Array` curve once and let `remapPart` operate directly on typed arrays.
-   * - Packing, symmetry, repetition, shared topology, selective detail, pruning, active traversal, flat expressions, stable order | used | Flat piecewise cubic representation preserving declared point/key order; mesh packing/symmetry/shared topology/selective detail are inapplicable.
-   * - Simplify inner calculations (algebra, recurrences, analytic derivatives, feasible ranges, bounded search, root isolation, linear programming, block solves, shared factors, stopping at tolerance) | used | Evaluates spline derivatives analytically, checks binary64 overflow directly, and fits curve pieces to `tolerance.distance` / `tolerance.angle`; linear programming and root isolation are inapplicable.
-   * - Bound approximation error (direct extrema, adaptive subdivision, interpolation, polynomial/rational fits, least squares, minimax, fitted bounds, discontinuities, exact fallback) | used | Preserves corners as explicit discontinuities (`openCorners` / `turnInPassing`), checks arc-length integration (`measureWay`) and spline rounding within declared tolerance, and reports `undecided` on unrepresentable intervals (`AutoMovieKinematicsPathLaying.test.ts#a short excursion smaller than a position step cannot certify the distance budget`, `#a clock too short even for finite acceleration gives a finding`).
-   * - Final error check | used | Reports `farthest` distance from declared points and checks scale invariance and formulas across `AutoMovieKinematicsPathLaying.test.ts`, though without a single explicit 0.5 deg / 0.5% spatial boundary guard on remapped `turnInPassing` attitudes.
-   * - Reuse (primitives, indexes, tables, prepared readers, no global caches) | used | Stateless pure pass delegating math to `@automovie/geometry`; no module-level cache or `WeakMap`.
-   * - Work counts and controls (cold/reads/edits/fallback/release, calls, allocations, copies, peak/retained bytes, N vs 2N, memory layout, instancing, GPU) | unresolved | Zero work-count guards in `AutoMovieKinematicsPathLaying.test.ts` bound N vs 2N point/piece scaling, ground-height probe counts, allocations, or prove zero corner/attitude work for `attitude.type === "free"` vs demanded control; instancing and GPU are inapplicable. Owner: Kinematics (`path-laying`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-   *
-   * Pre-compiles spatial path cubics, arc-length `metres` and corner parameters once before timing and playback with no global cache. Unsatisfied because `layWay` duplicates `Float64Array` copies across `curveOf`/`turnInPassing`, lacks work-count guards, and HEAD has no full green Engine CI run. Owner: Kinematics (`path-laying`).
-   *
-   * - satisfied: false
    */
   export function lay(
     props: IProps,
@@ -288,35 +257,6 @@ export namespace AutoMovieKinematicsPathLaying {
    * Compute continuous three-valued crossing admissibility (`"open"`, `"undecided"`, or `"refused"`)
    * inside a domain after intersecting reach/control spans and complementing proven blocked and
    * undecided bracket spans, retaining longest certain and possible spans before duration filtering (#8813).
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-   *
-   * Implemented in `src/internal/path-laying/admitLinkWindow.ts`. General interval-algebra pass over continuous reach, control, blocked, and undecided spans with zero timestamp sampling and no subject-specific logic; fails closed to `REFUSED` on non-finite domains, negative crossing durations, or corrupt blocked intervals.
-   *
-   * Gap: `admitLink` is exercised in `src/internal/path-laying/admitLinkWindow.test.ts` (lines 115-235) rather than `AutoMovieKinematicsPathLaying.test.ts`, lacks work-count guards, re-sorts already-merged spans, and HEAD has no full green Engine CI run (`52459461403` at `98ac3431c2c5d71b387e19444ea44a2d1f9e0115` is red). Owner: Kinematics (`path-laying`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-   *
-   * Checklist over `admitLinkWindow.ts`:
-   * - Demand and early exits | used | Returns frozen `REFUSED` immediately on invalid `domain`/`crossingSeconds`, non-finite `blocked`, or empty `possibleAvailable`; skips `undecided` merge when `undecided.length === 0 && possibleOpen === undefined`.
-   * - Shared results and proofs, copy avoidance | unresolved | Counterexample: `admitLinkWindow.ts` lines 74-77 re-run `clipAndMerge([...blocked, ...undecided], domain)` (allocating a combined copy and re-sorting `O((b+u) log(b+u))`) even though `mergedBlocked` and `mergedUndecided` are already sorted, clipped and disjoint and can be merged in `O(b + u)` linear time. Similarly lines 44-47 re-sort `open` inside `possibleAvailable` instead of linear-merging `certainAvailable` with clipped `possibleOpen`. Owner: Kinematics (`path-laying`).
-   * - Staging, independent groups, cancellation and backpressure | inapplicable | Pure synchronous interval-set pass on one link domain.
-   * - Declared motion, closed forms, solving unknowns, simulation | used | Exact closed-form endpoint sweep over continuous intervals with zero timestamp sampling, iterative solving, or simulation.
-   * - Pruning, active traversal, flat expressions, stable order | used | Clipped sorted disjoint interval arrays in ascending chronological order with exact earliest start selection.
-   * - Packing, symmetry, repetition, shared topology, selective detail, inner calculation simplifications, approximation methods | inapplicable | Exact interval union/subtraction algebra with no numerical approximation or iterative solver.
-   * - Final error check | used | Exact inclusive duration boundary `end - start >= crossingSeconds`, `[1.9, 2.1]` undecided bracket selection, and NaN fail-closed behavior are verified in `src/internal/path-laying/admitLinkWindow.test.ts` (lines 115-235).
-   * - Reuse (no global caches) | used | Stateless pure function reusing only frozen constant `REFUSED`; no global cache or `WeakMap`.
-   * - Work counts and controls (cold/reads/edits/fallback/release, calls, allocations, copies, peak/retained bytes, N vs 2N, memory layout, instancing, GPU) | unresolved | No work-count guard tests N vs 2N interval sweep scaling or zero-sampling proof vs a timestamp-sampled control; instancing and GPU are inapplicable. Owner: Kinematics (`path-laying`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-   *
-   * Stateless pre-playback interval admissibility pass returning immutable continuous spans without global caches so playback performs zero crossing searches. Unsatisfied because redundant re-sorts occur in `certainSpans`/`possibleAvailable`, work-count controls are absent, and HEAD has no full green Engine CI run. Owner: Kinematics (`path-laying`).
-   *
-   * - satisfied: false
    */
   export function admitLink(
     props: ILinkAdmissionProps,

@@ -142,6 +142,7 @@ export namespace AutoMovieArchetypeHandFan {
    * kilograms.
    */
   export type Dimension =
+    | "ribs"
     | "radius"
     | "ribWidth"
     | "leafWidth"

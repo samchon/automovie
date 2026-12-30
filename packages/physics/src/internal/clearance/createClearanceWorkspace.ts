@@ -1,8 +1,10 @@
 import {
+  AutoMovieGeometryBinary64Operations as Binary,
   AutoMovieGeometrySurfaceGapOperations,
   AutoMovieGeometrySeparationOperations as Separation,
 } from "@automovie/geometry";
 
+import type { IClearanceGround } from "./IClearanceGround";
 import type { IClearanceSolid } from "./IClearanceSolid";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { createClearanceReadout } from "./createClearanceReadout";
@@ -17,6 +19,9 @@ export function createClearanceWorkspace(
   if (includesTriangle) cores.push(AutoMovieGeometrySurfaceGapOperations.createSurfaceGapTriangle());
   let separation = Separation.createSeparationWorkspace(cores);
   const spot: Float64Array = new Float64Array(7);
+  let boundary: IClearanceGround["rings"] | undefined;
+  let grids: bigint[][] | undefined;
+  let retained: Map<IClearanceGround["rings"], bigint[][]> | undefined;
   return {
     surfaceStack: [],
     cornerStack: [],
@@ -37,6 +42,28 @@ export function createClearanceWorkspace(
       return separation;
     },
     surfaceTriangles: new Map(),
+    groundRing(rings, index, ground) {
+      if (boundary !== rings || !grids) {
+        boundary = rings;
+        // Only parts registered with this workspace live across poses.
+        // A moving surface can supply a new immutable ring at each pose.
+        if (ground && this.overlaps.has(ground)) {
+          retained ??= new Map();
+          grids = retained.get(rings);
+          if (!grids) retained.set(rings, grids = []);
+        } else grids = [];
+      }
+      return grids[index] ??= Binary.finiteBinary64Grid([1, ...rings[index]!.flatMap(({ x, y }) => [x, y])]);
+    },
+    releaseGround(ground) {
+      retained?.delete(ground.rings);
+      this.wallsByGround?.delete(ground);
+      if (this.groundWalls?.ground === ground) delete this.groundWalls;
+      if (boundary === ground.rings) {
+        boundary = undefined;
+        grids = undefined;
+      }
+    },
     surfaceBalls: new Map(),
     facetAxes: new Float64Array(20),
     surfaceAxes: new Map(),
@@ -44,7 +71,10 @@ export function createClearanceWorkspace(
     sunk: new Map(),
     found: Separation.createSeparation(),
     trial: createClearanceReadout(),
-    sphereCorner: -1,
+    trialGap: undefined,
+    bestGap: undefined,
+    uncertainNear: Infinity,
+    searchError: { under: 0, over: 0 },
     held: createClearanceReadout(),
     best: createClearanceReadout(),
     spot,

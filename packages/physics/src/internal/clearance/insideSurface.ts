@@ -1,3 +1,5 @@
+import { AutoMovieGeometryTriangleGeometryOperations } from "@automovie/geometry";
+
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 
 /**
@@ -17,8 +19,11 @@ export function insideSurface(
   y: number,
   z: number,
   stack: number[] = [],
+  /** A ray whose exact origin lies within the supplied coordinate error. */
+  ray?: { readonly error: number; readonly crosses: (at: number) => boolean },
 ): boolean {
   const corners: number = SURFACE_TREE_HEADER + 8 * tree[0]!;
+  const error = ray?.error ?? 0;
   let inside: boolean = false;
   let top: number = 1;
   stack[0] = 0;
@@ -26,11 +31,11 @@ export function insideSurface(
     const node: number = stack[--top]!;
     const from: number = SURFACE_TREE_HEADER + 8 * node;
     if (
-      tree[from + 3]! < x ||
-      tree[from + 1]! > y ||
-      tree[from + 4]! < y ||
-      tree[from + 2]! > z ||
-      tree[from + 5]! < z
+      tree[from + 3]! < x - error ||
+      tree[from + 1]! > y + error ||
+      tree[from + 4]! < y - error ||
+      tree[from + 2]! > z + error ||
+      tree[from + 5]! < z - error
     )
       continue;
     const count: number = tree[from + 7]!;
@@ -41,70 +46,11 @@ export function insideSurface(
     }
     const first: number = corners + 9 * tree[from + 6]!;
     for (let at: number = first; at < first + 9 * count; at += 9) {
-      // Classify each corner once. Either no edges straddle this height
-      // or exactly two do, including when a vertex lies at the ray height.
-      const ay: number = tree[at + 1]!;
-      const by: number = tree[at + 4]!;
-      const cy: number = tree[at + 7]!;
-      const a: boolean = ay <= y;
-      const b: boolean = by <= y;
-      const c: boolean = cy <= y;
-      const ab: boolean = a !== b && passes(at, at + 3, ay, by, a);
-      const bc: boolean = b !== c && passes(at + 3, at + 6, by, cy, b);
-      const ca: boolean = c !== a && passes(at + 6, at, cy, ay, c);
-      if (ab !== (bc !== ca) && beyond(at)) inside = !inside;
+      const crosses = ray
+        ? ray.crosses(at)
+        : AutoMovieGeometryTriangleGeometryOperations.crossesTriangle(tree, at, x, y, z);
+      if (crosses) inside = !inside;
     }
   }
   return inside;
-
-  /** Whether an edge passes above the point, seen along the ray. */
-  function passes(
-    from: number,
-    to: number,
-    fromY: number,
-    toY: number,
-    fromLow: boolean,
-  ): boolean {
-    const low: number = fromLow ? fromY : toY;
-    const high: number = fromLow ? toY : fromY;
-    const start: number = tree[(fromLow ? from : to) + 2]!;
-    const end: number = tree[(fromLow ? to : from) + 2]!;
-    const share: number = (y - low) / (high - low);
-    return start + share * (end - start) > z;
-  }
-
-  /** Whether the plane of a triangle lies before the point along the ray. */
-  function beyond(at: number): boolean {
-    const by: number = tree[at +
-      4]! -
-      tree[at +
-      1]!, bz: number = tree[at +
-      5]! -
-      tree[at +
-      2]!, bx: number = tree[at +
-      3]! -
-      tree[at]!;
-    const cy: number = tree[at +
-      7]! -
-      tree[at +
-      1]!, cz: number = tree[at +
-      8]! -
-      tree[at +
-      2]!, cx: number = tree[at +
-      6]! -
-      tree[at]!;
-    const nx: number = by * cz -
-      bz * cy, ny: number = bz * cx -
-      bx * cz, nz: number = bx * cy -
-      by * cx;
-    return (nx * (tree[at]! -
-      x) +
-      ny * (tree[at +
-      1]! -
-      y) +
-      nz * (tree[at +
-      2]! -
-      z)) * nx >
-      0;
-  }
 }

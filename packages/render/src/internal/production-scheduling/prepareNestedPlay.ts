@@ -3,6 +3,8 @@ import type {
   IAutoMovieSequenceDisplay,
 } from "@automovie/interface";
 
+import { statelessFilm } from "../compiler-services/statelessFilm";
+
 /** Resolve a practical screen's shot-local second in the mounted edit. */
 export function prepareNestedPlay(
   reader: Pick<IAutoMovieProductionReader, "layerClock">,
@@ -21,6 +23,11 @@ export function prepareNestedPlay(
     const entry = first(shot);
     if (!entry) return null;
     const { entryId, activeStart: start, activeEnd: end } = entry;
+    const projected = statelessFilm().screenClock(reader, entryId, sourceSecond);
+    if (projected !== undefined && projected !== null)
+      return { entryId, filmSeconds: projected, exactClock: true };
+    // Keep the existing fallback placement for an unavailable occurrence.
+    // A clamped read cannot certify an inverse rejected by the edit clock.
     let clock = clocks.get(entryId);
     if (!clock) {
       const opening = reader.layerClock(entryId, start);
@@ -41,6 +48,8 @@ export function prepareNestedPlay(
       ? start + (sourceSecond - clock.offset) / clock.rate
       : start + sourceSecond;
     const verified = reader.layerClock(entryId, filmSeconds);
-    return { entryId, filmSeconds, exactClock: verified.value?.shotSecond === sourceSecond };
+    const exactClock = projected === undefined && start <= filmSeconds && filmSeconds <= end &&
+      verified.success && verified.value.shotSecond === sourceSecond;
+    return { entryId, filmSeconds, exactClock };
   };
 }

@@ -31,7 +31,7 @@ export function nurseryPot(
   const outer: Measure = scaled<string>(0.5, size.potTopDiameter);
   const wall: Measure = difference<string>(outer, potWall);
   const band: Measure = scaled<string>(rim, potHeight);
-  const bandHeight: Measure = scaled<string>(1 - rim, potHeight);
+  const bandHeight: Measure = scaled<string>(difference<string>(1, rim), potHeight);
   const matter = { matter: "plastic" } as const;
   return {
     pieces: dressPieces({

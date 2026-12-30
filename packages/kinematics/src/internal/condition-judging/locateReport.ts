@@ -37,23 +37,33 @@ export function locateReport(
       fix: "Give the report of this staging, or the staging of this report.",
     }));
 
-  const statements: IAutoMovieStagingReportStatement[] = [];
+  let statements: IAutoMovieStagingReportStatement[] | undefined;
   const declaredAt = findDeclared(staging.statements, generates);
   let counts: Map<IAutoMovieStagingIntervalTracks, number> | undefined;
   const locations = props.locationOf ? new Map<IAutoMovieStagingStatement, IAutoMovieStagingStatement["location"]>() : null;
   let destinations: Map<IAutoMovieStagingStatement, boolean> | undefined;
-  for (const [index, entry] of report.statements.entries()) {
+  for (let index: number = 0; index < report.statements.length; ++index) {
+    const entry: IAutoMovieStagingReportStatement = report.statements[index]!;
     const declared: IAutoMovieStagingStatement | null = declaredAt(entry.statement);
     if (declared !== null) {
-      const { location: _former, ...told } = entry;
       let location = declared.location;
       if (locations && props.locationOf) {
         if (!locations.has(declared)) locations.set(declared, props.locationOf(declared));
         location = locations.get(declared);
       }
-      statements.push(location === undefined ? told : { ...told, location });
+      let next: IAutoMovieStagingReportStatement;
+      if (location === entry.location) {
+        next = entry;
+      } else if (location === undefined) {
+        const { location: _former, ...told } = entry;
+        next = told;
+      } else {
+        next = { ...entry, location };
+      }
+      if (next !== entry) statements ??= report.statements.slice(0, index);
+      if (statements) statements.push(next);
     } else {
-      statements.push(entry);
+      if (statements) statements.push(entry);
       const name: string = entry.statement.path.join("/");
       errors.push(stagedFinding(PRODUCER, {
         kind: "reference",
@@ -65,7 +75,7 @@ export function locateReport(
       }));
     }
   }
-  return answerWith({ ...report, statements }, errors);
+  return answerWith(statements ? { ...report, statements } : report, errors);
 
   function generates(
     statement: IAutoMovieStagingStatement,

@@ -1,5 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryModel } from "@automovie/geometry";
+import { readPieceBounds } from "../../../internal/test/archetypes/readPieceBounds";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -34,8 +34,9 @@ test("the rake keeps its outer span when pitch or tine count changes", () => {
     readObjects({ rake }, ({ compiler, site }) => {
       const model = requireArchetypeFixture(compiler.parts.appearance("rake"));
       const width = 0.44 / (tines + (tines - 1) * tineGap);
+      const bounds = readPieceBounds(compiler, "rake");
       const spans = Array.from({ length: tines }, (_, index) =>
-        AutoMovieGeometryModel.restExtent(model.parts.filter(({ id }) => id.includes("tine" + index))));
+        bounds(model.parts.filter(({ id }) => id.includes("tine" + index))));
       assertNear(spans[0]!.max.x, 0.22, "left tine");
       assertNear(spans[tines - 1]!.min.x, -0.22, "right tine");
       const reach = site("rake", "face").at[2];
@@ -56,8 +57,9 @@ test("the shovel fork moves both arms without moving the bar or shaft", () => {
   readObjects({ low: shovel(0.018), high: shovel(0.036) }, ({ compiler, site }) => {
     for (const [id, base] of [["low", 1.098], ["high", 1.116]] as const) {
       const model = requireArchetypeFixture(compiler.parts.appearance(id));
+      const bounds = readPieceBounds(compiler, id);
       for (const [side, x] of [["armLeft", 0.049], ["armRight", -0.049]] as const) {
-        const { min, max } = AutoMovieGeometryModel.restExtent(model.parts.filter(({ id }) => id.includes(side)));
+        const { min, max } = bounds(model.parts.filter(({ id }) => id.includes(side)));
         assertTriple([min.x, min.y, min.z], [x - 0.006, base, -0.008], side);
         assertTriple([max.x, max.y, max.z], [x + 0.006, 1.188, 0.008], side);
       }

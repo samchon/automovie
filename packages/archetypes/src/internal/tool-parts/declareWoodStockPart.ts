@@ -2,7 +2,6 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWoodStock } from "../../models/props/tool/AutoMovieArchetypeWoodStock";
 import { difference } from "../authored-measures/difference";
-import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
@@ -12,9 +11,6 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
-import { rodBetween } from "../object-parts/rodBetween";
-import { rodPiece } from "../object-parts/rodPiece";
 import { PROP_DRESSES } from "../prop-detail/PROP_DRESSES";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 
@@ -65,8 +61,30 @@ function board(
           moves: { cut: { type: "hinge", range: [0, 0], at: [line, half, 0] } },
           rig: { loose: [{ type: "joints", id: "wood", joints: ["cut"] }] },
         };
-  return declareObjectPart({
+  const grip = (distance: Measure): IObjectPart.ISite => ({
+    ...matter,
+    at: [difference<string>(end, distance), thickness, 0],
+    turn: OBJECT_TURNS.X_TO_POS_Z,
+    surface: { type: "point" },
+  });
+  // The cut line belongs to the retained board. Both carriers use the same rest frame.
+  const groups: IObjectPart.IGroup[] = [];
+  if (cut !== undefined && hold !== undefined) {
+    const onOffcut = { operator: ">", left: cut, right: hold } as const;
+    const count = { name: "grip", value: 1, least: 1, reason: "One piece carries the grip." };
+    groups.push(
+      { index: "held", count, enabled: onOffcut, each: { sites: { grip: { ...grip(hold), ...offcut } } } },
+      {
+        index: "held",
+        count,
+        enabled: difference<never>(1, onOffcut),
+        each: { sites: { grip: grip(hold) } },
+      },
+    );
+  }
+  const assembly = declareObjectPart({
     kg,
+    groups,
     pieces: dressPieces(
       {
         board: boxPiece([kept, thickness, width], { ...matter, at: [middle, half, 0] }),
@@ -101,17 +119,7 @@ function board(
             } as const,
           }
         : {}),
-      ...(hold !== undefined
-        ? {
-            grip: {
-              ...matter,
-              ...(cut !== undefined && hold < cut ? offcut : {}),
-              at: [difference<string>(end, hold), thickness, 0],
-              turn: OBJECT_TURNS.X_TO_POS_Z,
-              surface: { type: "point" },
-            } as const,
-          }
-        : {}),
+      ...(cut === undefined && hold !== undefined ? { grip: grip(hold) } : {}),
       edge: {
         ...matter,
         at: [middle, half, scaled<string>(0.5, width)],
@@ -120,6 +128,37 @@ function board(
       },
     },
   });
+  if (cut === undefined && hold === undefined) return assembly;
+  const base = assembly.uses[assembly.base]!;
+  return {
+    ...assembly,
+    uses: {
+      ...assembly.uses,
+      [assembly.base]: {
+        ...base,
+        bindings: { length },
+        draw: {
+          family: "woodStock",
+          units: { length: "m", cut: "m", hold: "m" },
+          fixed: { cut, hold },
+          limits: {
+            length: {
+              unit: "m", minimum: 0, maximum: null, open: "minimum", required: true,
+              source: "The tape runs along the board.",
+            },
+            cut: {
+              unit: "m", minimum: 0, maximum: "length", open: "both",
+              source: "The cut leaves wood on both sides.",
+            },
+            hold: {
+              unit: "m", minimum: 0, maximum: "length", open: "minimum",
+              source: "The hand holds the board in from the measured end.",
+            },
+          },
+        },
+      },
+    },
+  };
 }
 
 /** A beam along `X` on two pairs of legs that lean apart, each pair with a rung. */
@@ -142,31 +181,34 @@ function sawhorse(
   const radius: Measure = scaled<string>(0.5, legDiameter);
   const middle: Measure = difference<string>(height, scaled<string>(0.5, beamDepth));
   const half: Measure = scaled<string>(0.5, size.spread);
-  const lean: Measure = { function: "atan", of: quotient<string>(half, middle) };
-  const sine: Measure = { function: "sin", of: lean };
-  const cosine: Measure = { function: "cos", of: lean };
-  // The leg's axis ends so far along it that the low side of its end stands on the floor.
-  const lift: Measure = product<string>(radius, quotient<string>(sine, cosine));
-  /** The place on a leg's axis so far up along it from the floor. */
-  const along = (way: Measure, side: 1 | -1, x: Measure): IObjectPart.Point => [
-    x,
-    product<string>(way, cosine),
-    scaled<string>(side, difference<string>(half, product<string>(way, sine))),
-  ];
   const wood = { matter: "wood" } as const;
   const pieces: Record<string, IObjectPart.IPiece> = {
     beam: boxPiece([length, beamDepth, width], { ...wood, at: [0, middle, 0] }),
   };
   for (const [end, sign] of [["Left", 1], ["Right", -1]] as const) {
-    const x: Measure = scaled<string>(0.5 * sign, apart);
-    for (const [face, side] of [["Front", 1], ["Back", -1]] as const)
-      pieces[`leg${end}${face}`] = rodBetween(radius, along(lift, side, x), [x, middle, 0], wood);
-    const [, y, z] = along(rise, 1, x);
-    pieces[`rung${end}`] = rodPiece(rung, scaled<string>(2, z), {
-      ...wood,
-      at: [x, y, 0],
-      turn: OBJECT_TURNS.Y_TO_POS_Z,
+    const x: Measure = scaled<string>(scaled<string>(0.5, sign), apart);
+    const beam = { part: null, offset: { x, y: middle } };
+    const foot = (side: 1 | -1) => ({
+      part: null,
+      offset: { x, z: scaled<string>(side, half) },
+      facing: { out: { x: 0, y: middle, z: scaled<string>(scaled<string>(-1, side), half) } },
     });
+    const front = foot(1);
+    const back = foot(-1);
+    for (const [face, from] of [["Front", front], ["Back", back]] as const)
+      pieces[`leg${end}${face}`] = {
+        ...wood,
+        shape: { type: "strut", radius, from, to: beam, rim: "from" },
+      };
+    pieces[`rung${end}`] = {
+      ...wood,
+      shape: {
+        type: "strut",
+        radius: rung,
+        from: { ...back, reach: { y: rise } },
+        to: { ...front, reach: { y: rise } },
+      },
+    };
   }
   return declareObjectPart({
     kg,

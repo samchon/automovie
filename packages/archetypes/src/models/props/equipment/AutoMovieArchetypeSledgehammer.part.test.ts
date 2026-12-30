@@ -25,3 +25,15 @@ test("places the striking face at +Z and handle grip above the head", () =>
     assertTriple(site("sledge", "face").out, [0, 0, 1], "face forward");
     assertTriple(site("sledge", "grip").at, [0, 0.49, 0], "grip midpoint");
   }));
+
+test("turns down the end of a measured pick beyond the eye", () =>
+  readObjects({
+    pick: Sledge.part({
+      kind: "pickaxe", form: { name: "curved pick", head: "pick" }, eye: 0.07,
+      head: 0.52, headHeight: 0.09, droop: 0.03, length: 0.85,
+      tipHeight: 0.012, tipWidth: 0.015,
+    }),
+  }, ({ site }) => {
+    assertTriple(site("pick", "face").at, [0, 0.015, 0.26], "point");
+    assertTriple(site("pick", "grip").at, [0, 0.47, 0], "handle");
+  }));

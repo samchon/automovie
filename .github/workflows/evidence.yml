@@ -52,7 +52,7 @@ jobs:
               for (const file of fs.readdirSync(directory, { recursive: true })) {
                 if (!file.endsWith(".md")) continue;
                 const statement = path.join(directory, file);
-                for (const error of statementCitationErrors(api, fs.readFileSync(statement, "utf8"), local)) {
+                for (const error of await statementCitationErrors(api, fs.readFileSync(statement, "utf8"), local)) {
                   console.error(statement, error);
                   process.exitCode = 1;
                 }

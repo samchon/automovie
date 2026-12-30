@@ -64,7 +64,7 @@ describe("Clearance batch/direct diagnostics, finding-report deduplication, and 
     const reader = prepareClearanceReader(prepared.value);
     let batchCalls: number = 0;
     const countedReader = {
-      readPair: reader.readPair,
+      ...reader,
       readBatch: (...args: Parameters<typeof reader.readBatch>) => {
         ++batchCalls;
         return reader.readBatch(...args);
@@ -145,7 +145,7 @@ describe("Clearance batch/direct diagnostics, finding-report deduplication, and 
     // and verify readGaps reports each distinct pair's undecided warning with uncertainty once while deduplicating exact repeats.
     const report = createFindingReport("test.exhausted");
     const exhaustingReader = {
-      readPair: reader.readPair,
+      ...reader,
       readBatch: (
         pairs: Parameters<typeof reader.readBatch>[0],
         p: Float64Array,

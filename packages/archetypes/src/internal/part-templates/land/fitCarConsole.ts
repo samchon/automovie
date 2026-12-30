@@ -1,10 +1,11 @@
 import type { ICarBuild } from "../../road-vehicle-geometry/ICarBuild";
+import { product } from "../mechanism/product";
+import { minus } from "../mechanism/minus";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
-import { barSolid } from "../mechanism/barSolid";
 import { boxSolid } from "../mechanism/boxSolid";
 import { facing } from "../mechanism/facing";
 import { gripContact } from "../mechanism/gripContact";
@@ -20,7 +21,10 @@ export function fitCarConsole(
   members: Record<string, IPartMember>,
   build: ICarBuild,
   paint: Readonly<Record<"trim" | "metal", string>>,
-  size: Readonly<Record<"gearSwing" | "parkingSwing" | "buttonPress", PartMeasure>>,
+  size: Readonly<Record<
+    "gearSwing" | "parkingSwing" | "buttonPress" | "brakeLength" | "brakeRise" | "brakeRun",
+    PartMeasure
+  >>,
   brake: "lever" | "button",
   floor: PartMeasure,
   seat: PartMeasure,
@@ -28,59 +32,69 @@ export function fitCarConsole(
   const { console: stand, gear, parking } = build;
   const trim = { ...BY_VOLUME, color: paint.trim };
   const metal = { ...BY_VOLUME, color: paint.metal };
-  const top = plus(floor, stand.height);
-  const z = plus(seat, stand.ahead);
-  solids.console = boxSolid("abs", [stand.width, stand.height, stand.length],
-    [0, plus(floor, stand.height / 2), z], trim);
+  const top: PartPoint = [0, plus(floor, stand.height), plus(seat, stand.ahead)];
+  solids.console = {
+    ...boxSolid("abs", [stand.width, stand.height, stand.length], top, trim),
+    origin: [0, times(0.5, stand.height), 0],
+  };
+  members.consoleTop = { mount: { at: top } };
 
-  const foot: PartPoint = [0, top, plus(z, gear.ahead)];
-  const head: PartPoint = [0, plus(top, gear.height), foot[2]];
+  const foot: PartPoint = [0, 0, gear.ahead];
   members.gearSelector = {
+    on: "consoleTop",
     joint: {
       type: "hinge", at: foot, turn: facing("+x", "+y"),
       range: [times(-1, size.gearSwing), size.gearSwing], home: 0,
     },
     solids: {
       lever: tubeSolid("steel", [gear.radius, 0], gear.height, foot, metal),
-      knob: tubeSolid("abs", [gear.knob, 0], gear.knobLength, head, trim),
-    },
-    sites: {
-      gearKnob: roundContact(gear.knob, [0, plus(head[1], gear.knobLength / 2), head[2]], facing("+y")),
+      knob: {
+        ...tubeSolid("abs", [gear.knob, 0], gear.knobLength, [0, gear.height, gear.ahead], trim),
+        sites: { gearKnob: roundContact(gear.knob, [0, times(0.5, gear.knobLength), 0], facing("+y")) },
+      },
     },
   };
 
-  const x = parking.beside;
-  const pivot: PartPoint = [x, top, plus(z, -parking.behind)];
+  const pivot: PartPoint = [parking.beside, 0, times(-1, parking.behind)];
   if (brake === "button") {
     const [width, height, depth] = parking.button;
-    const face: PartPoint = [x, plus(top, size.buttonPress, height), pivot[2]];
+    const face: PartPoint = [pivot[0], plus(size.buttonPress, height), pivot[2]];
     members.parkingBrakeButton = {
+      on: "consoleTop",
       joint: { type: "slide", at: face, turn: facing("-y"), range: [0, size.buttonPress], home: 0 },
       solids: {
-        cap: boxSolid("abs", [width, height, depth], [x, plus(face[1], -height / 2), pivot[2]], metal),
+        cap: {
+          ...boxSolid("abs", [width, height, depth], face, metal),
+          origin: [0, times(0.5, height), 0],
+          sites: { parkingBrakeButtonFace: padContact([width, depth], [0, times(0.5, height), 0], facing("+y")) },
+        },
       },
-      sites: { parkingBrakeButtonFace: padContact([width, depth], face, facing("+y")) },
     };
     return;
   }
 
-  const run = parking.behind + parking.ahead;
-  const along = (share: number): PartPoint =>
-    [x, plus(top, share * parking.rise), plus(pivot[2], share * run)];
-  const start = along(parking.sleeveStart);
-  // Rotate local +X forward, then raise it to the lever's slope about -X.
-  const half = Math.atan2(parking.rise, run) / 2;
-  const a = Math.cos(half) * Math.SQRT1_2;
-  const b = Math.sin(half) * Math.SQRT1_2;
-  members.parkingBrake = {
-    joint: { type: "hinge", at: pivot, turn: facing("-x", "+y"), range: [0, size.parkingSwing], home: 0 },
-    solids: {
-      lever: barSolid("steel", [parking.radius, 0], pivot, start, metal),
-      sleeve: barSolid("rubber", [parking.sleeve, 0], start, along(1), trim),
+  members.brakeBase = {
+    on: "consoleTop",
+    mount: {
+      at: pivot,
+      turn: { along: [1, 0, 0], out: [0, size.brakeRise, size.brakeRun] },
     },
-    sites: {
-      parkingBrakeGrip: gripContact(parking.grip, parking.sleeve, along((1 + parking.sleeveStart) / 2),
-        [-b, -a, b, a]),
+  };
+  const shaft = times(parking.sleeveStart, size.brakeLength);
+  const sleeve = product(minus(1, parking.sleeveStart), size.brakeLength);
+  members.parkingBrake = {
+    on: "brakeBase",
+    joint: { type: "hinge", at: [0, 0, 0], turn: facing("-x", "+y"), range: [0, size.parkingSwing], home: 0 },
+    solids: {
+      lever: tubeSolid("steel", [parking.radius, 0], shaft, [0, 0, 0], metal),
+      sleeve: {
+        ...tubeSolid("rubber", [parking.sleeve, 0], sleeve, [0, shaft, 0], trim),
+        sites: {
+          parkingBrakeGrip: gripContact(
+            parking.grip, parking.sleeve, [0, times(0.5, sleeve), 0], facing("-z", "+y"),
+          ),
+        },
+      },
     },
   };
 }

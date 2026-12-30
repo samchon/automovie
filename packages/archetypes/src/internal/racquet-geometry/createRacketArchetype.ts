@@ -7,9 +7,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { countLimit } from "../authored-measures/countLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { roundSize } from "../authored-measures/roundSize";
+import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
 import { RACKET_BANDS } from "./RACKET_BANDS";
 import { RACKET_BUILDS } from "./RACKET_BUILDS";
@@ -35,15 +38,17 @@ export function createRacketArchetype(
       ? undefined
       : (params.throat ?? sport?.throat ?? built.throat);
   const joined = throat === undefined ? undefined : RACKET_THROATS[throat];
-  const mains = params.mains ?? sport?.mains ?? 16;
-  const crosses = params.crosses ?? sport?.crosses ?? 19;
-  const holeRings = params.holeRings ?? 3;
+  // A preset can carry counts from another build. Only bind what this head uses.
+  const {
+    mains = sport?.mains ?? 16,
+    crosses = sport?.crosses ?? 19,
+    holeRings = 3,
+    ...sizes
+  } = params;
   const [published, figures]: readonly [Bands, Figures] =
     kind === undefined || params.model === "specimen"
       ? [{}, {}]
       : [RACKET_BANDS[kind], RACKET_MODELS[kind]];
-  // A maker who publishes the head's area leaves its two axes to follow from it.
-  const byArea = figures.headArea !== undefined;
   const { gripDiameter: _, gripCircumference: __, ...bands } = published;
   const grip = roundSize<Dimension>(
     "gripDiameter",
@@ -77,6 +82,13 @@ export function createRacketArchetype(
       : {}),
     ...(kind === undefined ? {} : RACKET_RULES[kind]),
     ...grip.limits,
+    ...(build === "strung" ? {
+      mains: countLimit<Dimension>(1, "Main strings run along the head."),
+      crosses: countLimit<Dimension>(1, "Cross strings run across the head."),
+    } : {}),
+    ...(build === "core" ? {
+      holeRings: countLimit<Dimension>(0, "Count whole rings from the centre hole.", MOST_COPIES),
+    } : {}),
   };
   const constraints: IAutoMovieModelConstraint<Dimension>[] = [
     ...grip.constraints,
@@ -91,12 +103,12 @@ export function createRacketArchetype(
   if (build === "strung")
     constraints.push(
       {
-        terms: { headWidth: 1, rimWidth: -2, stringGauge: -mains },
+        terms: { headWidth: 1, rimWidth: -2, stringGauge: scaled<never>(-1, mains) },
         minimum: 0,
         reason: "The opening must accommodate all main strings.",
       },
       {
-        terms: { headLength: 1, rimWidth: -2, stringGauge: -crosses },
+        terms: { headLength: 1, rimWidth: -2, stringGauge: scaled<never>(-1, crosses) },
         minimum: 0,
         reason: "The opening must accommodate all cross strings.",
       },
@@ -110,7 +122,7 @@ export function createRacketArchetype(
   if (build === "core")
     constraints.push(
       {
-        terms: { headWidth: 0.5, holePitch: -holeRings, holeDiameter: -0.5 },
+        terms: { headWidth: 0.5, holePitch: scaled<never>(-1, holeRings), holeDiameter: -0.5 },
         minimum: 0,
         reason: "The outermost holes lie within the head.",
       },
@@ -126,15 +138,16 @@ export function createRacketArchetype(
         family: "racket",
         units: RACKET_UNITS,
         seed,
-        fixed: params,
+        fixed: {
+          ...sizes,
+          ...(build === "strung" ? { mains, crosses } : {}),
+          ...(build === "core" ? { holeRings } : {}),
+        },
         bands: { ...bands, ...grip.bands },
         laws: {
           ...joined?.laws,
           ...built.laws,
           ...grip.laws,
-          ...(byArea
-            ? { headWidth: ovalAxis("across"), headLength: ovalAxis("along") }
-            : {}),
         },
         limits,
         constraints,
@@ -164,9 +177,6 @@ export function createRacketArchetype(
       name: sport?.name ?? "racket",
       build,
       throat,
-      mains,
-      crosses,
-      holeRings,
       flats: built.flats,
       acoustic: built.acoustic,
     },
@@ -177,26 +187,3 @@ type Bands = Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovie
 type Figures = Readonly<Partial<Record<Dimension, number>>>;
 
 type Limits = Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>>;
-
-/** One axis of an elliptic head of the drawn area, as slender as the rule's. */
-function ovalAxis(
-  axis: "across" | "along",
-): IAutoMovieModelDeclaration.IFunction<Dimension> {
-  const across: boolean = axis === "across";
-  return {
-    function: "sqrt",
-    of: {
-      operator: "*",
-      left: {
-        operator: "/",
-        left: { dimension: "headArea" },
-        right: Math.PI / 4,
-      },
-      right: {
-        operator: "/",
-        left: { dimension: across ? "ruleWidth" : "ruleLength" },
-        right: { dimension: across ? "ruleLength" : "ruleWidth" },
-      },
-    },
-  };
-}

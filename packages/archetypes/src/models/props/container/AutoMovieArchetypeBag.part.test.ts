@@ -1,3 +1,4 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type { IAutoMoviePartLeaf } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -7,6 +8,70 @@ import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart"
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypePart as Part } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeBag as Bag } from "./AutoMovieArchetypeBag";
+
+test("holds measured bag walls at their seams and webbing by both ends", () => {
+  const sheet = { fabric: { bending: 0.00003, shear: 35 }, source: "panel test" };
+  const cord = { stretch: null, bend: 0.0004, twist: 0.0002, damping: 0.9, source: "strap test" };
+  assertObjectPart(Bag.part({ kind: "duffel", sheet, cord }), {
+    kg: 1.62,
+    size: [0.635, 0.433, 0.355],
+    tolerance: 1e-3,
+  });
+  const rigid = AutoMovieGeometryModel.assemblePart({
+    id: "case",
+    root: { part: Bag.part({ kind: "suitcase" }) },
+  });
+  assert.ok(rigid.success, JSON.stringify(rigid.success ? null : rigid.errors));
+  assert.deepEqual(Object.values(rigid.value.model.yields), []);
+  for (const [kind, walls, loops] of [
+    ["tote", 4, 2],
+    ["backpack", 6, 3],
+    ["duffel", 4, 1],
+    ["handbag", 4, 1],
+    ["suitcase", 6, 2],
+  ] as const) {
+    const part = Bag.part({ kind, sheet, cord, hoist: kind === "suitcase" });
+    const result = AutoMovieGeometryModel.assemblePart({ id: kind, root: { part } });
+    assert.ok(result.success, JSON.stringify(result.success ? null : result.errors));
+    const yields = Object.values(result.value.model.yields);
+    assert.equal(yields.filter((item) => item.type === "sheet").length, walls, kind);
+    // The cells of a single length of webbing share its two fixed joins.
+    const cords = yields.filter((item) => item.type === "cord");
+    assert.equal(new Set(cords.map((item) => item.held.join("/"))).size, loops, kind);
+    for (const item of yields) {
+      if (item.type === "sheet") {
+        assert.equal(item.along, "y");
+        assert.deepEqual(item.fabric, sheet.fabric);
+        assert.equal(item.source, sheet.source);
+        assert.equal(new Set(item.held).size, 4);
+      } else {
+        assert.equal(item.type, "cord");
+        assert.deepEqual(item.matter, cord);
+        assert.equal(new Set(item.held).size, 2);
+      }
+    }
+  }
+});
+
+test("carries the grip of measured webbing with the lid and leaves the pull rigid", () => {
+  const cord = { stretch: null, bend: 0.0004, twist: 0.0002, damping: 0.9, source: "strap test" };
+  readObjects({
+    duffel: Bag.part({ kind: "duffel", cord, handleDiameter: 0.02, handleClearance: 0.06 }),
+    pack: Bag.part({ kind: "backpack", cord, wear: { strapClearance: 0.06 } }),
+    tote: Bag.part({
+      kind: "tote", width: 0.4, height: 0.3, depth: 0.2, handleDiameter: 0.02,
+      handleDrop: 0.14, strapDrop: 0.4, matter: "leather", cord,
+    }),
+    case: Bag.part({ model: "iata", pullHeight: 1.08, cord }),
+  }, ({ site }) => {
+    assertTriple(site("duffel", "grip").at, [0, 0.425, 0], "closed lid");
+    assertTriple(site("duffel", "grip", { lid: 90 }).at, [0, 0.5305, -0.2495], "raised lid");
+    assertTriple(site("pack", "leftStrapGrip").at, [-0.075, 0.231, -0.1625], "worn strap");
+    assertTriple(site("tote", "grip").at, [0, 0.43, 0.097], "front handle");
+    assertTriple(site("tote", "strapGrip").at, [0, 0.69, -0.097], "back loop");
+    assertTriple(site("case", "pullGrip", { telescope: 0.5 }).at, [0, 1.08, -0.095], "pull");
+  });
+});
 
 // A hand has 5 cm under a 28 mm handle, a backpack's loop 3 cm and 25 mm. The depth of a
 // backpack has its flat straps. A tote's long strap rises 58 cm, and both of its 25 mm loops

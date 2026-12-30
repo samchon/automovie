@@ -4,5 +4,5 @@ import type { IAutoMovieGarmentSection } from "./IAutoMovieGarmentSection";
 export interface IAutoMovieGarmentSectionMeasure {
   readonly type: "section";
   readonly section: string;
-  readonly arc: Exclude<keyof IAutoMovieGarmentSection, "center">;
+  readonly arc: Exclude<keyof IAutoMovieGarmentSection, "center" | "shape">;
 }

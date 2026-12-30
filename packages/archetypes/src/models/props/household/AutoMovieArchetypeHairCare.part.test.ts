@@ -3,6 +3,10 @@ import type { IAutoMovieModelPublication, IAutoMoviePartLeaf } from "@automovie/
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
+import { readPart } from "../../../internal/test/archetypes/readPart";
+import { assertPartColorChange } from "../../../internal/test/parts/assertPartColorChange";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
@@ -110,7 +114,19 @@ for (const head of ["paddle", "round"] as const) {
         const { weight } = leaf.element;
         assert.ok(weight.type === "density");
         assert.equal(weight.kgPerM3, 925);
-        assert.equal(weight.stock?.count, count);
+        // Keep every authored count in the stock expression. The mass and the drawn
+        // pin centres above independently check the number the compiler reads.
+        assert.deepEqual(weight.stock?.count, head === "paddle"
+          ? {
+              operator: "+",
+              left: {
+                operator: "+",
+                left: { operator: "+", left: 0, right: 3 * factor },
+                right: 5 * factor,
+              },
+              right: 3 * factor,
+            }
+          : { operator: "*", left: 4, right: 8 * factor });
         assert.equal(weight.stock?.shape.type, "cylinder");
       }
     } finally {
@@ -142,6 +158,55 @@ for (const head of ["paddle", "round"] as const) {
     }
   });
 }
+
+test("a paddle with one column puts all three bristles on the centre line", () => {
+  const declaration = HairCare.create({
+    kind: "hairbrush", ...HairCare.REFERENCE.hairbrush, bristleField: [3], bristleSpacing: 0.012,
+  });
+  const { model, reader } = prepareArchetype(declaration, { tables: ["extent"] });
+  assertNear(model.properties!.mass, 0.12, "paddle mass");
+  assert.equal(Object.hasOwn(model.dimensions, "bristleField"), false);
+  const pins = model.parts.filter(({ name }) => name?.startsWith("bristle1-"));
+  assert.deepEqual([...new Set(pins.map(({ name }) => name))].sort(), ["bristle1-0", "bristle1-1", "bristle1-2"]);
+  const ids = pins.map(({ id }) => id);
+  const x = archetypeExtent(reader, "x", ids);
+  assertNear((x.low + x.high) / 2, 0, "centre of the column");
+  assertNear(archetypeExtent(reader, "z", ids).size, 0.026, "two gaps plus a pin diameter");
+});
+
+test("a single column or ring stays centred when the brush is drawn", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    for (const [part, axis, thickness] of [
+      [HairCare.part({ head: "paddle", bristleField: [3] }), 0, 0.024],
+      [HairCare.part({ head: "round", rings: 1, ringBristles: 8 }), 1, 0.01415],
+    ] as const) {
+      const leaf = part.uses.bristles!.part;
+      assert.ok(leaf.type === "leaf");
+      const { model } = requireArchetypeFixture(
+        compiler.model.compile(A.model("pins", A.use(leaf, { detail: "high" }))),
+      );
+      const count = axis === 0 ? 3 : 8;
+      assertNear(model.properties!.mass, 925 * count * Math.PI * 0.001 ** 2 * thickness, "pin stock");
+      const clear = new Set(model.materials.filter(({ opacity }) => opacity === 0).map(({ id }) => id));
+      const visible = model.parts.filter(({ material }) => material === null || !clear.has(material));
+      assert.equal(visible.length, 1);
+      const { geometry } = visible[0]!;
+      assert.ok(geometry.type === "mesh");
+      const { positions } = geometry.mesh;
+      let low = Infinity;
+      let high = -Infinity;
+      for (let i: number = axis; i < positions.length; i += 3) {
+        low = Math.min(low, positions[i]!);
+        high = Math.max(high, positions[i]!);
+      }
+      assertNear(low, -0.001, "near face");
+      assertNear(high, 0.001, "far face");
+    }
+  } finally {
+    compiler.close();
+  }
+});
 
 test("the paddle brush refuses columns that overrun the cushion, including bound spacings", () => {
   const compiler = new AutoMovieCompiler();
@@ -189,6 +254,17 @@ test("lays a paddle brush on its back with its bristles up", () => {
   readObjects({ brush: HairCare.part() }, ({ site }) =>
     assertTriple(site("brush", "bristleFace").at, [0, 0.042, 0.0986 + 0.065], "tips"),
   );
+});
+
+test("a single ring supports the round brush at the middle of the bristle field", () => {
+  const brush = HairCare.part({ head: "round", rings: 1, ringBristles: 8 });
+  readObjects({ brush }, ({ site, extent }) => {
+    const { out } = site("brush", "bristleFace");
+    // The near edge of the one ring is 1 mm short of the barrel centre.
+    const along = 0.18 - 0.001 - 0.011;
+    assertNear(0.011 - along * out[2], 0.0335 * out[1], "centre ring tangent");
+    assert.ok(Math.abs(extent("brush").min.y) < 1e-4);
+  });
 });
 
 test("lays a round brush on its butt and its first ring", () => {
@@ -242,3 +318,52 @@ test("gives a hairdryer the motor that its author weighed", () =>
       assert.ok(Math.abs(more - 0.2) < 1e-9, `${more} kg more`);
     },
   ));
+
+test.each([0.04, 0.05])("rests the bristles of a %d m round head on the first ring", (headWidth) =>
+  readObjects({ brush: HairCare.part({ head: "round", headWidth }) }, ({ site }) => {
+    const { at, out } = site("brush", "bristleFace");
+    const reach = headWidth / 2 + 0.012;
+    const sine = -out[2];
+    const cosine = out[1];
+    assertNear(0.011 + 0.12 * sine, reach * cosine, "first ring tangent");
+    assertTriple(at, [
+      0, 0.011 + 0.169 * sine + reach * cosine, 0.011 + 0.169 * cosine - reach * sine,
+    ], "bristle ends");
+  }));
+
+test("the head, handle and bristle radius set the paddle contacts independently", () => {
+  for (const bristleRadius of [0.0008, 0.0012]) {
+    const paddle = HairCare.part({
+      handleLength: 0.14, handleThickness: 0.02, headLength: 0.12, headThickness: 0.018,
+      bristleLength: 0.015, bristleRadius, build: { dome: 0.2 },
+    });
+    readObjects({ paddle }, ({ site }) => {
+      assertTriple(site("paddle", "grip").at, [0, 0.01, 0.07], "grip");
+      assertTriple(site("paddle", "bristleFace").at, [0, 0.0376 + bristleRadius, 0.2], "pin ends");
+    });
+  }
+  assertPartColorChange((head) => HairCare.part({ colors: { head } }));
+  assertPartColorChange((barrel) => HairCare.part({ head: "round", colors: { barrel } }));
+});
+
+test("a dryer keeps its nozzle fixed as the setback, grille and switch travel change", () => {
+  const build = { kind: "hairdryer", bodyLength: 0.2, handleLength: 0.14, bodyDiameter: 0.1,
+    nozzleLength: 0.06, switchTravel: 0.01 } as const;
+  const ring = HairCare.part({ ...build, handleSetback: 0.06, build: { spokes: 0 } });
+  const grille = HairCare.part({ ...build, handleSetback: 0.08, build: { spokes: 5 } });
+  readObjects({ ring, grille }, ({ site, weigh, compiler }) => {
+    for (const [id, setback, count] of [["ring", 0.06, 0], ["grille", 0.08, 5]] as const) {
+      const scene = requireArchetypeFixture(compiler.parts.appearance(id));
+      assert.equal(scene.parts.filter((p) => p.id.includes("grilleSpoke")).length, count);
+      const start = site(id, "powerSwitchPush").at;
+      assertNear(start[2], setback + 0.019 + 0.12 * 0.038, "switch on the grip");
+      for (const powerSwitch of [0, 0.005, 0.01]) {
+        assertTriple(site(id, "nozzle", { powerSwitch }).at, [0, 0.19, 0.26], "fixed nozzle");
+        assertNear(site(id, "powerSwitchPush", { powerSwitch }).at[1], 0.105 + powerSwitch, "switch");
+      }
+    }
+    assert.ok(weigh("grille").mass > weigh("ring").mass);
+  });
+  readPart(grille, (dryer) => dryer.refuses({ powerSwitch: 0.011 }));
+  assertPartColorChange((body) => HairCare.part({ kind: "hairdryer", colors: { body } }));
+});

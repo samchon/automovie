@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentHostOpening,
   IAutoMovieRigidTransform,
   IAutoMovieVector2,
@@ -28,6 +29,8 @@ export function cutHostOpening(props: {
   readonly builder: IEnvironmentBuilder;
   readonly entryId: string;
   readonly opening: IAutoMovieEnvironmentHostOpening;
+  /** Placement of this fill in the owning layout, including the region when present. */
+  readonly path?: IAutoMovieEnvironmentAnchor["path"];
   readonly hosts: readonly IHostMatter[];
   readonly hostIndex?: ReturnType<typeof prepareHostMatterIndex>;
   readonly basePath?: readonly (string | number)[];
@@ -58,12 +61,14 @@ export function cutHostOpening(props: {
     props.opening.id,
   ];
   const faults: EnvironmentFault[] = [];
+  const posed = (model: ReturnType<IEnvironmentBuilder["lookup"]>) =>
+    (props.path && props.builder.poseAt?.(props.path, model)) ?? model.poses?.get(props.opening.id);
   const fill = openingFill(
     props.builder,
     props.entryId,
     props.opening.fill,
     [...basePath, "fill"],
-    (model) => model.poses?.get(props.opening.id),
+    posed,
   );
   const { width, height, clear, leaves } = fill;
 
@@ -200,7 +205,7 @@ export function cutHostOpening(props: {
   return {
     applied: true,
     clipped: pieces,
-    model: fill.model?.poses?.get(props.opening.id) ?? fill.model,
+    model: fill.model && (posed(fill.model) ?? fill.model),
     hostId: target.id,
     frame: host.frame,
     width,

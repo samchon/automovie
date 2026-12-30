@@ -20,7 +20,6 @@ import type { IEnvironmentInput } from "./IEnvironmentInput";
 import { aroundBoxes } from "./aroundBoxes";
 import { carrierCourse } from "./carrierCourse";
 import { carrierEdge } from "./carrierEdge";
-import { carrierRestControls } from "./carrierRestControls";
 import { environmentFrame } from "./environmentFrame";
 import { resolveModelControls } from "./resolveModelControls";
 
@@ -65,9 +64,7 @@ export function readCarrier(
       model;
     const closed: IAutoMovieModelProducts.IExtent = extent(model);
     return {
-      car: car.entrances || car.joints?.length
-        ? { ...car, joints: carrierRestControls(car, body.stops ?? []) ?? [] }
-        : car,
+      car,
       model,
       opened,
       offset: runs ? inverse(runs) : environmentFrame(),

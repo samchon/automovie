@@ -35,7 +35,7 @@ export function prepareClothProperties(
     ? props.id
     : "cloth";
 
-  const density: number = props.density > 0 ? props.density : 0;
+  const density: number = props.density > 0 && props.density < Infinity ? props.density : 0;
   if (density === 0)
     report.tell(
       "range",
@@ -71,7 +71,7 @@ function resolveThickness(
   report: IFindingReport,
 ): number {
   if (props.thickness !== undefined) {
-    if (props.thickness > 0) return props.thickness;
+    if (props.thickness > 0 && props.thickness < Infinity) return props.thickness;
     report.tell(
       "range",
       props.thickness,
@@ -81,7 +81,11 @@ function resolveThickness(
     );
   }
   if (props.bulkDensity !== undefined) {
-    if (props.bulkDensity > 0) return density / props.bulkDensity;
+    if (props.bulkDensity > 0) {
+      // An extreme bulk density can make the thickness overflow or round to zero.
+      const thickness = density / props.bulkDensity;
+      if ((thickness > 0 && thickness < Infinity) || density === 0) return thickness;
+    }
     report.tell(
       "range",
       props.bulkDensity,
@@ -110,7 +114,7 @@ function resolveBending(
   report: IFindingReport,
 ): number {
   if (props.bending !== undefined) {
-    if (props.bending >= 0) return props.bending;
+    if (props.bending >= 0 && props.bending < Infinity) return props.bending;
     report.tell(
       "range",
       props.bending,

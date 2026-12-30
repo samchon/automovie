@@ -22,11 +22,14 @@ import { tetrahedronTurn } from "./tetrahedronTurn";
  * The size is then found by halving until no number lies between.
  */
 export function weighedExtrusion(
-  { weight, ...shape }: IAutoMovieModelShapeExtrusion,
+  { weight, ...declared }: IAutoMovieModelShapeExtrusion,
   mass: number,
 ): IAutoMovieModelShapeExtrusion {
   if (!weight || !(weight.density > 0 && mass > 0))
     throw new RangeError("A size is found from a positive mass and density");
+  const shape: IAutoMovieModelShapeExtrusion = declared.rectangularHoles?.length || declared.holeGrid
+    ? extrusionRings(declared)
+    : declared;
   const { depth } = shape;
   if (shape.edge)
     throw new RangeError("The size that a mass gives is that of an extrusion with sharp edges");

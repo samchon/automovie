@@ -1,3 +1,5 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { QuadrupedProportion } from "./QuadrupedProportion";
 
 /**
@@ -13,12 +15,12 @@ export interface IQuadrupedBodyProfileMeasures {
   /**
    * Shoulder landmark to rear buttock landmark along the forward axis.
    */
-  body: number;
+  body: IAutoMovieModelDeclaration.IExpression<never>;
 
   /**
    * Straight neck control length.
    */
-  neck: number;
+  neck: IAutoMovieModelDeclaration.IExpression<never>;
 
   /**
    * Neck cylinder radius, not circumference.
@@ -45,5 +47,5 @@ export interface IQuadrupedBodyProfileMeasures {
   /**
    * Straight tail control length.
    */
-  tail: number;
+  tail: IAutoMovieModelDeclaration.IExpression<never>;
 }

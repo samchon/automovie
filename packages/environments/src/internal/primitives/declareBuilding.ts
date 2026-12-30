@@ -16,6 +16,7 @@ export function declareBuilding(
         ...level,
         openings: level.openings.map((opening) => {
           const { fill } = opening;
+          // The registry leaves a missing model on its original fill.
           if (fill.type !== "model") return opening;
           const model = share(fill.model);
           return model === fill.model ? opening : { ...opening, fill: { ...fill, model } };

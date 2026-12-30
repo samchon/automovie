@@ -6,6 +6,7 @@ import type {
 import { readPhysicalShapeHull } from "../convex-hull/physical-hull/readPhysicalShapeHull";
 import { quadraticRoots } from "../polynomial-roots/quadraticRoots";
 import { squareOf } from "../scalar-arithmetic/squareOf";
+import { sumRemainder } from "../scalar-arithmetic/sumRemainder";
 import { add, dot, normalize, scale } from "../vectors/vector3";
 
 /**
@@ -16,7 +17,15 @@ import { add, dot, normalize, scale } from "../vectors/vector3";
  */
 export function solidInterval(
   shape: IAutoMoviePhysicalShape, origin: IAutoMovieVector3, direction: IAutoMovieVector3,
-): { enter: number; exit: number; entryNormal: IAutoMovieVector3; exitNormal: IAutoMovieVector3 } | null {
+): {
+  enter: number; exit: number; enterTail: number; exitTail: number;
+  entryPoint: IAutoMovieVector3; exitPoint: IAutoMovieVector3;
+  entryNormal: IAutoMovieVector3; exitNormal: IAutoMovieVector3;
+} | null {
+  // Intersect near the solid. At a distant ray origin the quadratic can
+  // lose the entire squared radius and both slab times can round alike.
+  const shift = Math.max(0, -dot(origin, direction) / dot(direction, direction));
+  if (shift > 0) origin = add(origin, scale(direction, shift));
   let enter = -Infinity;
   let exit = Infinity;
   let entryNormal: IAutoMovieVector3 = direction;
@@ -65,9 +74,17 @@ export function solidInterval(
       }
     }
   }
-  return enter < exit && exit >= 0
-    ? { enter, exit, entryNormal, exitNormal }
-    : null;
+  if (!(enter < exit && exit >= -shift)) return null;
+  const start = shift + enter;
+  const end = shift + exit;
+  return {
+    enter: start, exit: end,
+    enterTail: sumRemainder(shift, enter, start),
+    exitTail: sumRemainder(shift, exit, end),
+    entryPoint: add(origin, scale(direction, enter)),
+    exitPoint: add(origin, scale(direction, exit)),
+    entryNormal, exitNormal,
+  };
 
   function clip(normal: IAutoMovieVector3, offset: number): boolean {
     const slope: number = dot(normal, direction);
@@ -81,7 +98,7 @@ export function solidInterval(
       exit = t;
       exitNormal = normal;
     }
-    return enter < exit && exit >= 0;
+    return enter < exit && exit >= -shift;
   }
 
   function keep(t: number, normal: IAutoMovieVector3): void {

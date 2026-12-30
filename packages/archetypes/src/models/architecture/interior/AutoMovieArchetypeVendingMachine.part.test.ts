@@ -1,8 +1,13 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
+import { buildPart } from "../../../internal/test/archetypes/buildPart";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeVendingMachine as VendingMachine } from "./AutoMovieArchetypeVendingMachine";
 
 const FRONT = 0.4065;
@@ -64,3 +69,56 @@ test("empties the trays of a vending machine without goods", (): void =>
 
 test("refuses a vending machine narrower than its controls", (): void =>
   refusePart(VendingMachine.part({ width: 0.3 }), /positive/));
+
+test("places every keyed packet on its tray and removes the goods when either count vanishes", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    for (const [levels, lanes, centres] of [
+      [2, 2, [-0.29, 0.07]],
+      [2, 3, [-0.35, -0.11, 0.13]],
+      [2, 0, []],
+      [0, 3, []],
+      [2, 1.5, []],
+      [-1, 3, []],
+    ] as const) {
+      const machine = VendingMachine.part({
+        width: 1,
+        build: {
+          trays: { ...VendingMachine.BUILD.trays, count: levels },
+          goods: { columns: lanes, width: 0.06, height: 0.14, depth: 0.04 },
+        },
+      });
+      const result = buildPart(compiler, machine);
+      assert.deepEqual(result.told, levels < 0 ? [["trays", levels]] : lanes === 1.5 ? [["lanes", lanes]] : []);
+      assert.deepEqual(result.sites.filter((id) => /^tray\d+$/.test(id)),
+        levels === 2 ? ["tray1", "tray2"] : []);
+      assert.ok(result.sites.includes("key1Face") && result.sites.includes("bin"));
+      const packets = result.model.parts.filter(({ id }) => id.includes("packets"));
+      assert.equal(packets.length, 2 * centres.length);
+      if (centres.length === 0) continue;
+      const reader = requireArchetypeFixture(compiler.model.prepare(
+        { target: "part-model", id: "thing" }, { tables: ["extent"], sites: [] },
+      ));
+      // The bay runs from -0.47 to 0.25. The 12 cm chute starts 5 cm inside the front.
+      for (const [tray, top] of [[1, 0.62], [2, 1.22]] as const) {
+        for (let lane = 0; lane < centres.length; ++lane) {
+          const x: number = centres[lane]!;
+          const key: string = `tray${tray}lane${lane + 1}`;
+          const packet = packets.filter(({ id }) => id.includes(key));
+          assert.equal(packet.length, 1, key);
+          for (const [axis, low, high] of [
+            ["x", x - 0.03, x + 0.03],
+            ["y", top, top + 0.14],
+            ["z", 0.1965, 0.2365],
+          ] as const) {
+            const span = archetypeExtent(reader, axis, [packet[0]!.id]);
+            assertNear(span.low, low, key + " lower " + axis);
+            assertNear(span.high, high, key + " upper " + axis);
+          }
+        }
+      }
+    }
+  } finally {
+    compiler.close();
+  }
+});

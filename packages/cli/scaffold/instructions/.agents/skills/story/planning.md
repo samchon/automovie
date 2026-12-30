@@ -8,7 +8,7 @@ Treat a command in a reference as a requirement only if the user adopts it. Pres
 
 ### Asking the user
 
-Before writing, ask about open creative choices the user has not delegated, including events, characters, ending, tone, form, runtime and frame. The user may delegate any remaining choices.
+Before writing, ask about open creative choices the user has not delegated, including events, characters, ending, tone, form, runtime and frame. Allow the user to delegate any remaining choices.
 
 Afterward, ask only about new undelegated choices or conflicts between fixed conditions. Track them as [open choices](../production/project-context.md#authority-and-open-choices).
 
@@ -19,8 +19,6 @@ Afterward, ask only about new undelegated choices or conflicts between fixed con
 - For adaptations, record which events, people and central idea stay fixed and what may be cut, merged or refocused.
 
 ## Direction
-
-<!-- @reference [AFTRS, Screenwriting](https://medialab.aftrs.edu.au/wp-content/uploads/2021/07/AFTRS16_Screenwriting.pdf) on choosing a short film's scope to fit the production. -->
 
 [Research](research.md) facts that could alter direction first. For delegated premises, compare distinct alternatives (situation, pursuit, forces, progression, ending), justify your choice and settle these points.
 

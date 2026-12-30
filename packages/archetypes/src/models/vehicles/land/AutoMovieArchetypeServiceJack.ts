@@ -3,9 +3,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { declareServiceJackPart } from "../../../internal/part-templates/wheel-service/declareServiceJackPart";
-import { createWheelServiceJack } from "../../../internal/wheel-service/createWheelServiceJack";
-import type { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
+import { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
 
 /** Constructs the crank-driven rack jack that lifts a hub. */
 export namespace AutoMovieArchetypeServiceJack {
@@ -13,7 +11,7 @@ export namespace AutoMovieArchetypeServiceJack {
    * The affordance ids:
    *
    * - `turn`: the crank's turn about +Z, degrees, `jackRise` of lift each turn.
-   * - `handle`: the crank's round grip, carried by `turn`.
+   * - `grip`: the crank's round grip, carried by `turn`.
    * - `lift`: the rack's rise, which follows `turn` up to `jackLift`.
    * - `mount`: the top that bears on the hub's `liftMount`.
    */
@@ -37,7 +35,7 @@ export namespace AutoMovieArchetypeServiceJack {
   export function create(
     params: IParams,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createWheelServiceJack(params);
+    return AutoMovieArchetypeWheelService.createJack(params);
   }
 
   /** Reference jack mass in kilograms. */
@@ -48,6 +46,6 @@ export namespace AutoMovieArchetypeServiceJack {
 
   /** The same jack as a part, whose `turn` winds its `lift` from its port `base` on the floor. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareServiceJackPart(params);
+    return AutoMovieArchetypeWheelService.partJack(params);
   }
 }

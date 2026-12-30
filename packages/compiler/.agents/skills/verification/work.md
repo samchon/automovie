@@ -5,9 +5,17 @@
 - Import the package alone and require zero family registrations.
 - On first use, require registration and preparation of exactly the families needed by the request and its checks.
 - Request the same family from another entry in the session and require no further installation of that family.
-- Distinguish requested, executed and reused queries.
+- Distinguish requested, executed and reused queries. Count planning and validation separately from the calculations they request.
 - Vary an independent input to expose unrelated work.
 - Narrow a requested interval and require identical values, events and boundary ownership on the overlap.
+
+## Retained answers
+
+Count visits for key construction, dependency checks, comparison and copying even when no query executes. Compare reuse of the same object with a new equal value and a value that differs only at the last field.
+
+Share a frozen subtree across answers. Charge its storage once until the last record releases it. Account separately for bytes kept alive only by readers.
+
+Change a mutable child of a frozen input after publication. Verify that earlier readers keep their original values.
 
 ## Storage
 

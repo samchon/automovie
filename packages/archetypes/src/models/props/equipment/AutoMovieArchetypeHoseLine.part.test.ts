@@ -5,6 +5,7 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertDrawnSizes";
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
+import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeHoseLine as HoseLine } from "./AutoMovieArchetypeHoseLine";
 
@@ -56,3 +57,24 @@ test("weighs a hose line of the estimated sizes with its water", () =>
     const { mass } = weigh("same");
     assert.ok(Math.abs(mass - 9) <= 0.1, `${mass} kg`);
   }));
+
+test("binds measured line properties to hose in HoseLine", () => {
+  const matter = { stretch: null, bend: 0.0004, twist: 0.0002, damping: 0.9, source: "line test" };
+  const part = HoseLine.part({ matter });
+  readObjects({ soft: part, rigid: HoseLine.part() }, ({ site }) => {
+    for (const bail of [0, 45, 90]) {
+      assertTriple(site("soft", "tip", { bail }).at, [0, 0, 3], "tip stays");
+      assertTriple(site("soft", "coupling", { bail }).at, site("rigid", "coupling").at, "coupling stays");
+      const angle = (45 + bail) * Math.PI / 180;
+      assertTriple(site("soft", "bailTip", { bail }).at,
+        [0, 0.065 * Math.sin(angle), 2.92 + 0.065 * Math.cos(angle)], "bail on the measured hose");
+    }
+  });
+  for (const value of Object.values(partYields(part, "hose"))) {
+    assert.equal(value.type, "cord");
+    assert.deepEqual(value.matter, matter);
+    assert.deepEqual(value.held, ["hose:base"]);
+  }
+  assert.deepEqual(Object.keys(partYields(HoseLine.part())), []);
+  assert.deepEqual(Object.keys(part.controls!), ["bail"]);
+});

@@ -25,7 +25,7 @@ describe("Faces and blinks", (): void => {
   test("the share of a face that shows stays a declared factor, and joints are not scaled", (): void => {
     const shown = AutoMovieMotionExpression.show({
       ...START, ...TIMES, id: "smiles", intensity: 0.5,
-      face: { intensity: 1, times: [0.3, 0.8, 0.3], shows: { mouthSmileLeft: 0.8 }, turns: { "head.flexion": 6 } },
+      face: { shows: { mouthSmileLeft: 0.8 }, turns: { "head.flexion": 6 } },
     });
     const smile = { type: "sum", terms: [{ value: 0.8, factor: 0.5 }] };
     assert.deepEqual(played(shown, "way/face/way/"), { mouthSmileLeft: [0, smile, smile, 0], head: [0, 6, 6, 0] });
@@ -34,7 +34,7 @@ describe("Faces and blinks", (): void => {
   test("a face comes, stays and goes, and what follows it lags behind it and lingers after it", (): void => {
     const shown = AutoMovieMotionExpression.show({
       ...START, ...TIMES, id: "smiles", intensity: 0.5,
-      face: { intensity: 1, times: [0.3, 0.8, 0.3], shows: { mouthSmileLeft: 0.8 }, follow: { lag: 0.1, linger: 0.15, shows: { cheekSquintLeft: 0.6 } } },
+      face: { shows: { mouthSmileLeft: 0.8 }, follow: { lag: 0.1, linger: 0.15, shows: { cheekSquintLeft: 0.6 } } },
     });
     assert.deepEqual(["shown", "leaves", "gone"].map((name) => bounds(shown, name)?.[0]?.prefers), [0.3, 0.8, 0.3]);
     assert.deepEqual(bounds(shown, "end"), [{ after: at("@Expression/gone"), least: 0.15, most: 0.15 }]);
@@ -49,7 +49,7 @@ describe("Faces and blinks", (): void => {
   test("blinks start within the hold, and the eyes are on their target until the face leaves", (): void => {
     const target = worldAt({ x: 0.3, y: 1.5, z: 2 });
     const show = (more: Partial<AutoMovieMotionExpression.IShow>) => findStatement(AutoMovieMotionExpression.show({
-      ...START, ...TIMES, id: "smiles", intensity: 0.5, face: { intensity: 1, times: [0.3, 0.8, 0.3], shows: { mouthSmileLeft: 0.8 } }, ...more,
+      ...START, ...TIMES, id: "smiles", intensity: 0.5, face: { shows: { mouthSmileLeft: 0.8 } }, ...more,
     }), "way", "group");
     assert.deepEqual(show({}).statements.map(({ id }) => id), ["face"]);
     const way = show({ blinks: { at: 0.2, blinks: { count: 1, gap: 0.1, close: 0.08, dwell: 0.04, open: 0.1 } }, toward: target });
@@ -91,6 +91,16 @@ describe("Faces and blinks", (): void => {
     assert.deepEqual({ symmetry, rank, tolerance }, given);
     const plain = keys({});
     for (const property of Object.keys(given)) assert.equal(Object.hasOwn(plain, property), false, property);
+  });
+
+  test("the blink clock takes one draw and leaves the lid proportions unchanged", () => {
+    const period = { type: "drawn", law: "even", per: "occurrence", mean: 0.5, deviation: 0.05 } as const;
+    const clock = (tempo?: typeof period) => findStatement(AutoMovieMotionExpression.blink({
+      ...START, id: "blinks", blinks: { count: 3, close: 0.08, dwell: 0.04, open: 0.1, gap: 0.2, ...(tempo ? { period: tempo } : {}) },
+    }), "way/pass", "cycle");
+    const drawn = clock(period);
+    assert.equal(drawn.period.prefers, period);
+    assert.deepEqual(drawn, { ...clock(), period: { prefers: period } });
   });
 
   test("both lids close, stay shut and open once in a pass, whose rest is the gap to the next blink", (): void => {

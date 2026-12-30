@@ -6,6 +6,22 @@ import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeWheelchair as Wheelchair } from "./AutoMovieArchetypeWheelchair";
 
+test("the push grips follow the seat drop and the recline of the back", () => {
+  const chair = {
+    seatHeight: 0.5, seatDepth: 0.4, height: 1, gripDiameter: 0.04, gripLength: 0.12,
+    seatWidth: 0.42, frameTube: 0.02,
+  };
+  readPart(Wheelchair.part({ ...chair, seatTilt: 0, backAngle: 0 }), (part) =>
+    part.stands("leftGrip", [0.2, 0.98, -0.06]));
+  // A 1 in 10 fall leaves 0.52 m of rise to the handles. The canes recede 1 in 5.
+  readPart(Wheelchair.part({
+    ...chair, seatTilt: Math.atan(0.1) * 180 / Math.PI, backAngle: Math.atan(0.2) * 180 / Math.PI,
+  }), (part) => {
+    part.stands("leftGrip", [0.2, 0.98, -0.164]);
+    part.stands("rightGrip", [-0.2, 0.98, -0.164]);
+  });
+});
+
 test("stands a self-propelled wheelchair on its rear wheels and casters with handrims", (): void =>
   readPart(Wheelchair.part({ kind: "selfPropelled" }), (chair) => {
     const sites = chair.sites();
@@ -21,7 +37,7 @@ test("stands a self-propelled wheelchair on its rear wheels and casters with han
       "seat",
     ])
       assert.ok(sites.includes(id), `missing site ${id}`);
-    assert.ok(chair.weigh().mass > 0);
+    assert.ok(Math.abs(chair.weigh().mass - 14.6) <= 1e-9);
     // Both rear wheels spin endlessly and independent casters swivel and roll.
     chair.port("base", {
       leftSpin: 180,
@@ -35,6 +51,7 @@ test("stands a self-propelled wheelchair on its rear wheels and casters with han
 
 test("omits handrims on a transport wheelchair and locks rear wheels without losing spin", (): void => {
   readPart(Wheelchair.part({ kind: "transport" }), (transport) => {
+    assert.ok(Math.abs(transport.weigh().mass - 12.2) <= 1e-9);
     assert.ok(!transport.sites().includes("leftRimGrip"));
     assert.ok(!transport.sites().includes("rightRimGrip"));
   });

@@ -67,7 +67,7 @@ export function walkRolling({
   readonly isEntrySmooth?: (second: number) => boolean;
   readonly turnBudget?: ITurnBudget;
   readonly smooth?: ISmoothTolerance;
-}): IWalked | string {
+}): IWalked | IWalkUndecided | string {
   const { degrees, radians, shortestDegrees } = AutoMovieGeometryMath;
   const steps: readonly IStep[] = cuts
     .slice(1)
@@ -254,6 +254,7 @@ export function walkRolling({
       let end: number = rawEnd > second && rawEnd <= to ? rawEnd : to;
       let length: number = end - second;
       let stepSpin: number = spin;
+      let precomputedReached: IRollLook | null = null;
       if (headings.length === 0) {
         // The weighted times have first and second moments 1/2 and 1/3.
         // Thus a wheel on a straight cubic rolls the exact distance in each step.
@@ -284,26 +285,35 @@ export function walkRolling({
               AutoMovieGeometryVector3.subtract(later, first),
             );
             const half: number = second + length / 2;
-            if (
+            const exceeds: boolean =
               limit > 0 &&
-              half > second && half < end &&
               (stepSpin * length > limit * 1.05 ||
                 deltaSpin * length > limit * 0.5 ||
-                changing(still, last, length / (inside ? 2 / 3 : 1), maxReach))
-            ) {
-              // With rising speed, take the measured angular step instead
-              // of repeating a half-sized trial at every subsequent knot.
-              end = stepSpin * length > limit * 1.05
-                ? Math.max(half, second + limit / stepSpin)
-                : half;
-              if (end - second >= length) end = half;
-              length = end - second;
-              continue;
+                changing(still, last, length / (inside ? 2 / 3 : 1), maxReach));
+            if (exceeds) {
+              if (half > second && half < end) {
+                // With rising speed, take the measured angular step instead
+                // of repeating a half-sized trial at every subsequent knot.
+                end = stepSpin * length > limit * 1.05
+                  ? Math.max(half, second + limit / stepSpin)
+                  : half;
+                if (end - second >= length) end = half;
+                length = end - second;
+                continue;
+              }
+              const residual: number = Math.max(stepSpin * length, deltaSpin * length);
+              return {
+                undecided: `Rolling step [${second}, ${end}] could not meet its turn budget (${residual} > ${limit} rad) at binary64 clock precision.`,
+                second,
+                end,
+                residual,
+                limit,
+              };
             }
           }
           // Adjacent representable seconds admit only the two ends.
           const weight = inside ? 3 / 4 : 1 / 2;
-          state = advance(
+          const nextState: State = advance(
             state,
             AutoMovieGeometryVector3.add(
               AutoMovieGeometryVector3.scale(first, 1 - weight),
@@ -312,6 +322,62 @@ export function walkRolling({
             still.map((rate, slot) => (1 - weight) * rate + weight * last[slot]!),
             length,
           );
+          const isCutHere: boolean = ends && end === to;
+          const reachedHere: IRollLook | string = look(
+            end,
+            isCutHere ? "left" : "right",
+            nextState,
+          );
+          if (typeof reachedHere === "string") return reachedHere;
+          if (reachedHere.reach > maxReach) maxReach = reachedHere.reach;
+          // Check endpoint rates as well so a symmetric velocity peak where v(0) == v(2/3)
+          // still refines before slopeRows fits the cubic across the step.
+          if (inside && (turnBudget !== undefined || stepSpin > 0)) {
+            const endMove: Float64Array = reachedHere.move([]);
+            const endSpinVec = spinOf(nextState, endMove);
+            const endSpin: number = AutoMovieGeometryVector3.length(endSpinVec);
+            if (endSpin > stepSpin) stepSpin = endSpin;
+            const limit: number = turnLimitFor(
+              stepSpin,
+              second,
+              Math.max(before.reach, there.reach, reachedHere.reach),
+            );
+            const endDeltaSpin: number = Math.max(
+              AutoMovieGeometryVector3.length(
+                AutoMovieGeometryVector3.subtract(endSpinVec, first),
+              ),
+              AutoMovieGeometryVector3.length(
+                AutoMovieGeometryVector3.subtract(endSpinVec, later),
+              ),
+            );
+            const half: number = second + length / 2;
+            const endExceeds: boolean =
+              limit > 0 &&
+              (stepSpin * length > limit * 1.05 ||
+                endDeltaSpin * length > limit * 0.5 ||
+                changing(last, endMove, 3 * length, maxReach) ||
+                changing(still, endMove, length, maxReach));
+            if (endExceeds) {
+              if (half > second && half < end) {
+                end = stepSpin * length > limit * 1.05
+                  ? Math.max(half, second + limit / stepSpin)
+                  : half;
+                if (end - second >= length) end = half;
+                length = end - second;
+                continue;
+              }
+              const residual: number = Math.max(stepSpin * length, endDeltaSpin * length);
+              return {
+                undecided: `Rolling step [${second}, ${end}] could not meet its turn budget (${residual} > ${limit} rad) at binary64 clock precision.`,
+                second,
+                end,
+                residual,
+                limit,
+              };
+            }
+          }
+          state = nextState;
+          precomputedReached = reachedHere;
           break;
         }
       } else {
@@ -353,20 +419,29 @@ export function walkRolling({
               AutoMovieGeometryVector3.subtract(lastSpin, firstSpin),
             );
             const half: number = second + length / 2;
-            if (
+            const exceeds: boolean =
               limit > 0 &&
-              half > second && half < end &&
               (stepSpin * length > limit * 1.05 ||
                 deltaSpin * length > limit * 0.5 ||
                 changing(first, last, length, maxReach) ||
                 headings.some(({ trail, speed }, i) => trail > 0
                   ? Math.max(speed, there.headings[i]!.speed) * length > trail * limit
                   : speed > slow && there.headings[i]!.speed > slow &&
-                    Math.abs(align(turned[i]![1])) > limit))
-            ) {
-              end = half;
-              length = end - second;
-              continue;
+                    Math.abs(align(turned[i]![1])) > limit));
+            if (exceeds) {
+              if (half > second && half < end) {
+                end = half;
+                length = end - second;
+                continue;
+              }
+              const residual: number = Math.max(stepSpin * length, deltaSpin * length);
+              return {
+                undecided: `Steered rolling step [${second}, ${end}] could not meet its turn budget (${residual} > ${limit} rad) at binary64 clock precision.`,
+                second,
+                end,
+                residual,
+                limit,
+              };
             }
           }
           bends = turned.map(([, bend]): number => bend / length);
@@ -390,11 +465,13 @@ export function walkRolling({
       stepSize = end === to ? Infinity : 2 * length;
       second = end;
       const isCut: boolean = ends && end === to;
-      const reached: IRollLook | string = look(
-        end,
-        isCut ? "left" : "right",
-        state,
-      );
+      const reached: IRollLook | string =
+        precomputedReached ??
+        look(
+          end,
+          isCut ? "left" : "right",
+          state,
+        );
       if (typeof reached === "string") return reached;
       if (reached.reach > maxReach) maxReach = reached.reach;
       stretches.at(-1)!.push(view(end, reached));
@@ -426,6 +503,15 @@ export function walkRolling({
       );
     }
   }
+}
+
+/** Returned when binary64 clock precision prevents meeting the requested rolling step budget. */
+export interface IWalkUndecided {
+  readonly undecided: string;
+  readonly second: number;
+  readonly end: number;
+  readonly residual: number;
+  readonly limit: number;
 }
 
 /** Readings after which a direction that is set at once has settled. A leaning axis turns it by a little more or less than it asks. */

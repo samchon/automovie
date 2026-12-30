@@ -98,7 +98,7 @@ function boot(l: ICarLayout): ICarGroup {
   // The rim's height above the cabin floor.
   const height = difference(rim, floor);
   const inner = sum(z.rear, l.build.sheet.rear);
-  const inset = difference(l.d.width, 2 * l.build.boot.inset);
+  const inset = difference(l.d.width, scaled<never>(2, l.build.boot.inset));
   const body = l.looks.body;
   const panel = {
     on: shiftCarAnchor(at.rear, { y: load }),
@@ -235,13 +235,13 @@ function room(l: ICarLayout): ICarGroup {
   const grips = leaves.map(({ side, sign }) => ({
     id: `rear-door-handle-${side.toLowerCase()}`,
     sign,
-    x: sign * l.build.handle.aft,
+    x: scaled<never>(sign, l.build.handle.aft),
     y: gripHeight,
   }));
   const reach: Bind<number> = scaled(0.5, l.build.handle.length);
   // Each end mount begins at its rod's end.
   const { mount: post, depth, standoff } = l.build.cargoHandle;
-  const mount = sum(reach, 0.5 * post);
+  const mount = sum(reach, scaled<never>(0.5, post));
   // The kerb side's wall ends at a sliding door's opening.
   const walls = flanks(
     l,
@@ -326,8 +326,8 @@ function room(l: ICarLayout): ICarGroup {
         grips.map(({ id, x, y }) => ({
           id,
           radius: l.build.door.rod,
-          from: shiftCarAnchor(at.rear, { x: difference(x, reach), y, z: -standoff }),
-          to: shiftCarAnchor(at.rear, { x: sum(x, reach), y, z: -standoff }),
+          from: shiftCarAnchor(at.rear, { x: difference(x, reach), y, z: scaled<never>(-1, standoff) }),
+          to: shiftCarAnchor(at.rear, { x: sum(x, reach), y, z: scaled<never>(-1, standoff) }),
           ...l.looks.metal,
         })),
       ),
@@ -368,7 +368,7 @@ function room(l: ICarLayout): ICarGroup {
               axes: "model",
               facing: { out: AFT, along: LEFT },
             },
-            aperture: 2 * l.build.door.rod,
+            aperture: scaled<never>(2, l.build.door.rod),
             length: l.build.handle.length,
           }) as const,
       ),

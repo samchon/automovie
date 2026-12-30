@@ -169,7 +169,7 @@ export namespace AutoMovieArchetypeEquid {
        * Where the neck strap leaves the collar on each side, a share of the
        * collar's facets from its end; it takes the facet nearest to it.
        */
-      neckStrap: number;
+      neckStrap: IAutoMovieModelDeclaration.IExpression<never>;
       /** The girth's ends round the barrel, degrees above its widest point. */
       girth: number;
       /** Radius of the bit's bar, over that of the metal rings. */
@@ -394,13 +394,20 @@ export namespace AutoMovieArchetypeEquid {
     tack?: ITack;
   }
 
-  /** Declare a measured equid under the selected equipment. */
+  /** Days from birth and the last day admitted by the age-specific preset. */
+  export interface IGrowth {
+    readonly age: number;
+    readonly maximum: number;
+  }
+
+  /** Declare a measured equid under the selected equipment and optional age limits. */
   export function equid(
     family: string,
     params: IParams,
     seed?: number,
+    growth?: IGrowth,
   ): IAutoMovieModelDeclaration<Affordance> {
-    return createEquidArchetype(family, params, seed);
+    return createEquidArchetype(family, params, seed, growth);
   }
 
   /**
@@ -563,6 +570,13 @@ export namespace AutoMovieArchetypeEquid {
    */
   export const JENSEN: Readonly<IMeans> = HORSE_JENSEN_MEANS;
 
+  /** Reference cohort used for scaling. Lengths are in metres and mass in kilograms. */
+  export interface IReference {
+    readonly withersHeight: number;
+    readonly girth: number;
+    readonly mass: number;
+  }
+
   /** What an author may state of an equid that is one part. */
   export interface IPartParams
     extends AutoMovieArchetypeQuadrupedBody.IAnimalPartParams {
@@ -589,7 +603,7 @@ export namespace AutoMovieArchetypeEquid {
    * of a pack weigh. A part has no rope, so the reins and the lead are their held runs and
    * their rings, and what lies between is staged.
    */
-  export function part(params?: IPartParams): IAutoMoviePartAssembly {
-    return declareEquidPart(params);
+  export function part(params?: IPartParams, reference?: IReference): IAutoMoviePartAssembly {
+    return declareEquidPart(params, reference);
   }
 }

@@ -33,7 +33,7 @@ export function carryHandle(color: string, free: number): {
     cast: {
       from: {
         part: null,
-        offset: { x: diameter, y, z: mul<Dimension>(0.5 * side, span) },
+        offset: { x: diameter, y, z: mul<Dimension>(mul<never>(0.5, side), span) },
       },
       toward: { x: -1, y: 0, z: 0 },
       stop: "enter" as const,
@@ -48,8 +48,8 @@ export function carryHandle(color: string, free: number): {
         round: true,
         points: [
           sewn(-1),
-          { x: outer, y, z: mul<Dimension>(-0.5 * free, span) },
-          { x: outer, y, z: mul<Dimension>(0.5 * free, span) },
+          { x: outer, y, z: mul<Dimension>(mul<never>(-0.5, free), span) },
+          { x: outer, y, z: mul<Dimension>(mul<never>(0.5, free), span) },
           sewn(1),
         ],
       },

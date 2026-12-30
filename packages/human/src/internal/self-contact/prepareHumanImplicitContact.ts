@@ -2,6 +2,8 @@ import {
   AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometryMath,
   AutoMovieGeometryMeshInspectionOperations as Inspection,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
 import type {
   IAutoMovieImplicitRegion,
@@ -9,13 +11,22 @@ import type {
   IAutoMovieMeshContact,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMeshSkin,
+  IAutoMovieMeshSkinCorrectives,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRigJointMotion,
   IAutoMovieRigRange,
   IAutoMovieSkinRig,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { isMirroredSkinWeights } from "../body-correctives/isMirroredSkinWeights";
+import { isSagittalMirrorQuat } from "../body-correctives/isSagittalMirrorQuat";
+import { isSagittalMirrorVec } from "../body-correctives/isSagittalMirrorVec";
+import { mirrorBoneName } from "../body-correctives/mirrorBoneName";
+import { prepareMirroredCouplings } from "../body-correctives/prepareMirroredCouplings";
 import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
+import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
 import { skinShapeSteps } from "../skin-rig/archive/skinShapeSteps";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { listLinkParents } from "../skin-rig/listLinkParents";
@@ -70,8 +81,10 @@ export function prepareHumanImplicitContact(input: {
   owners: readonly string[];
   lining: ReadonlySet<string>;
   accuracy: number;
+  partners?: Int32Array;
   divide?: IHumanWorkDivision;
   onProgress?: (part: string) => void;
+  onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
 }): IHumanImplicitContact {
   const { mesh, rig } = input;
   const clearance: number = humanContactClearance(input.accuracy);
@@ -162,7 +175,7 @@ export function prepareHumanImplicitContact(input: {
       memberCursors[r] = at + 1;
     }
   }
-  const { poser, rest }: IHumanSkinPoser = prepareHumanSkinPoser(rig);
+  const { poser, rest, place }: IHumanSkinPoser = prepareHumanSkinPoser(rig);
   const restByBone: Map<string, IAutoMovieResolvedBone> =
     new Map(
       rest.map(
@@ -176,35 +189,110 @@ export function prepareHumanImplicitContact(input: {
     );
   const restOf = (bone: string): IAutoMovieResolvedBone =>
     restByBone.get(bone)!;
+  const partners: Int32Array | undefined =
+    input.partners !== undefined && input.partners.length === vertexCount
+      ? input.partners
+      : undefined;
+  const mirroredRegionMembers = (r: number, mirrorR: number): boolean => {
+    if (partners === undefined) return false;
+    const verts: Int32Array = members[r]!;
+    if (verts.length !== members[mirrorR]!.length) return false;
+    for (let i: number = 0; i < verts.length; ++i) {
+      const v: number = verts[i]!;
+      const w: number = partners[v]!;
+      if (w < 0 || partners[w] !== v || vertexRegions[w] !== mirrorR)
+        return false;
+      const vi: number = 3 * v;
+      const wi: number = 3 * w;
+      if (
+        Math.abs(p[vi]! - p[wi]!) > 1e-6 ||
+        Math.abs(p[vi + 1]! - p[wi + 1]!) > 1e-6 ||
+        Math.abs(p[vi + 2]! + p[wi + 2]!) > 1e-6
+      )
+        return false;
+    }
+    return true;
+  };
+  const mirroredRegionNormals = (r: number): boolean => {
+    if (partners === undefined) return false;
+    const verts: Int32Array = members[r]!;
+    for (let i: number = 0; i < verts.length; ++i) {
+      const v: number = verts[i]!;
+      const w: number = partners[v]!;
+      if (w < 0) return false;
+      const vi: number = 3 * v;
+      const wi: number = 3 * w;
+      if (
+        Math.abs(normals[vi]! - normals[wi]!) > 1e-5 ||
+        Math.abs(normals[vi + 1]! - normals[wi + 1]!) > 1e-5 ||
+        Math.abs(normals[vi + 2]! + normals[wi + 2]!) > 1e-5
+      )
+        return false;
+    }
+    return true;
+  };
   // A hinge presses its limbs flat without a field.
   const resolvedNames: ReadonlySet<string> = new Set(declared.resolved.flat());
+  const fieldTaskByRegion: Map<number, IHumanContactFieldTask> = new Map();
+  const mirroredFields: Map<number, number> = new Map();
   const fieldTasks: IHumanContactFieldTask[] = names.flatMap(
     (bone: string, r: number): IHumanContactFieldTask[] => {
       if (!resolvedNames.has(bone)) return [];
       const regionVertices: Int32Array = members[r]!;
       const { segment, joined } = carrierSegment(bone, regionVertices);
-      return [
-        {
-          region: r,
-          vertices: regionVertices,
-          segment,
-          joined,
-          samples: CENTRES,
-        },
-      ];
+      const task: IHumanContactFieldTask = {
+        region: r,
+        vertices: regionVertices,
+        segment,
+        joined,
+        samples: Math.min(
+          CENTRES,
+          Math.max(MIN_CENTRES, Math.ceil(1.8 * Math.sqrt(regionVertices.length))),
+        ),
+      };
+      if (partners !== undefined) {
+        const mirrorName: string | undefined = mirrorBoneName(bone);
+        const mirrorR: number | undefined =
+          mirrorName === undefined ? undefined : numbers.get(mirrorName);
+        const priorTask: IHumanContactFieldTask | undefined =
+          mirrorR === undefined ? undefined : fieldTaskByRegion.get(mirrorR);
+        if (
+          priorTask !== undefined &&
+          mirrorR !== undefined &&
+          joined[0] === priorTask.joined[0] &&
+          joined[1] === priorTask.joined[1] &&
+          mirroredSegments(segment, priorTask.segment) &&
+          mirroredRegionMembers(r, mirrorR) &&
+          mirroredRegionNormals(r)
+        ) {
+          mirroredFields.set(r, mirrorR);
+          return [];
+        }
+      }
+      fieldTaskByRegion.set(r, task);
+      return [task];
     },
   );
 
   const fields: (IAutoMovieImplicitRegion | null)[] = names.map(() => null);
-  work("contactField", {
-    positions: positionsF64,
-    normals,
-  })(fieldTasks).forEach((
-    field: IAutoMovieImplicitRegion | null,
-    i: number,
-  ): void => {
-    fields[fieldTasks[i]!.region] = field;
-  });
+  const tFields: number = input.onSubStage === undefined ? 0 : performance.now();
+  if (fieldTasks.length > 0) {
+    work("contactField", {
+      positions: positionsF64,
+      normals,
+    })(fieldTasks).forEach((
+      field: IAutoMovieImplicitRegion | null,
+      i: number,
+    ): void => {
+      fields[fieldTasks[i]!.region] = field;
+    });
+  }
+  const fieldsMs: number =
+    input.onSubStage === undefined ? 0 : performance.now() - tFields;
+  for (const [r, mirrorR] of mirroredFields) {
+    const source: IAutoMovieImplicitRegion | null = fields[mirrorR]!;
+    fields[r] = source === null ? null : reflectImplicitRegion(source);
+  }
   const fitted = (
     pair: readonly [string, string],
   ): boolean =>
@@ -257,6 +345,144 @@ export function prepareHumanImplicitContact(input: {
         jobs.push({ bone, pair: indexPair(pair), rest: still, range });
   }
 
+  // Identify right-side hinges that are exact sagittal mirrors of an earlier
+  // active hinge so their baked targets reflect directly without re-sampling.
+  const mirroredJobs: Map<number, number> = new Map();
+  const activeJobs: IHumanContactBakeJob[] = [];
+  const activeToOriginal: number[] = [];
+  let rejRange: number = 0;
+  let rejLimits: number = 0;
+  let rejPos: number = 0;
+  let rejMembers: number = 0;
+  let rejWeights: number = 0;
+  let rejPose: number = 0;
+  let rejFolds: number = 0;
+  if (partners !== undefined && jobs.length > 1) {
+    const pairedLimits = prepareMirroredCouplings(rig.rig.couplings ?? []);
+    const allFolds = skin.correctives?.folds;
+    const movingBones: Set<string> = new Set(jobs.map((job) => job.bone));
+    const farthestChild = new Map<string, { way: number; position: IAutoMovieVector3 }>();
+    for (const { bone: child, worldPosition: position } of rest) {
+      const parent: string | null | undefined = parents.get(child);
+      if (parent === undefined || parent === null || !movingBones.has(parent)) continue;
+      const at: IAutoMovieVector3 = restOf(parent).worldPosition;
+      const way: number = V.distance([position.x, position.y, position.z], [at.x, at.y, at.z]);
+      if (way > (farthestChild.get(parent)?.way ?? 0))
+        farthestChild.set(parent, { way, position });
+    }
+    const regionWeightsMirrored = new Map<number, boolean>();
+    const checkRegionWeights = (r: number): boolean => {
+      let ok: boolean | undefined = regionWeightsMirrored.get(r);
+      if (ok === undefined) {
+        ok = isMirroredSkinWeights(skin, partners, members[r]!);
+        regionWeightsMirrored.set(r, ok);
+      }
+      return ok;
+    };
+    const jobKey = (bone: string, back: boolean): string =>
+      `${bone}:${back ? "back" : "fwd"}`;
+    const solvedByKey: Map<string, number> = new Map();
+    const restIndexByName: Map<string, number> = new Map(
+      rest.map(({ bone }, i): [string, number] => [bone, i]),
+    );
+    for (let j: number = 0; j < jobs.length; ++j) {
+      const job: IHumanContactBakeJob = jobs[j]!;
+      const back: boolean = job.range[1] === job.rest;
+      const mirrorName: string | undefined = mirrorBoneName(job.bone);
+      const priorIdx: number | undefined =
+        mirrorName === undefined ? undefined : solvedByKey.get(jobKey(mirrorName, back));
+      let reflectedFrom: number | undefined;
+      if (priorIdx !== undefined) {
+        const prior: IHumanContactBakeJob = jobs[priorIdx]!;
+        const [turned, other] = job.pair;
+        const [priorTurned, priorOther] = prior.pair;
+        const otherName: string = names[other]!;
+        const priorOtherName: string = names[priorOther]!;
+        const turnedMirrors: boolean =
+          (mirrorBoneName(names[turned]!) ?? names[turned]!) === names[priorTurned]!;
+        const otherMirrors: boolean =
+          (mirrorBoneName(otherName) ?? otherName) === priorOtherName;
+        const endA = farthestChild.get(prior.bone)?.position;
+        const endB = farthestChild.get(job.bone)?.position;
+        const endsMirror: boolean =
+          (endA === undefined && endB === undefined) ||
+          (endA !== undefined && endB !== undefined && isSagittalMirrorVec(endA, endB));
+        if (
+          !turnedMirrors ||
+          !otherMirrors ||
+          !endsMirror ||
+          Math.abs(job.rest - prior.rest) > 1e-6 ||
+          Math.abs(job.range[0] - prior.range[0]) > 1e-6 ||
+          Math.abs(job.range[1] - prior.range[1]) > 1e-6
+        ) {
+          ++rejRange;
+        } else if (!pairedLimits(prior.bone, job.bone)) {
+          ++rejLimits;
+        } else if (
+          !isSagittalMirrorVec(restOf(prior.bone).worldPosition, restOf(job.bone).worldPosition) ||
+          !isSagittalMirrorVec(restOf(priorOtherName).worldPosition, restOf(otherName).worldPosition)
+        ) {
+          ++rejPos;
+        } else if (
+          !mirroredRegionMembers(turned, priorTurned) ||
+          !mirroredRegionMembers(other, priorOther)
+        ) {
+          ++rejMembers;
+        } else if (
+          !checkRegionWeights(turned) ||
+          !checkRegionWeights(other)
+        ) {
+          ++rejWeights;
+        } else {
+          // Verify actual posed mirror symmetry of relative bone turns at the
+          // range midpoint and symmetry of only the corrective folds that can
+          // activate when either side flexes.
+          const mid: number = (job.range[0] + job.range[1]) / 2;
+          const bonesA = place([{ coordinate: { of: prior.bone, axis: "flexion" }, value: mid }]).bones;
+          const bonesB = place([{ coordinate: { of: job.bone, axis: "flexion" }, value: mid }]).bones;
+          const movedBones: Set<string> | null = mirroredRelativePose(
+            rest,
+            restIndexByName,
+            bonesA,
+            bonesB,
+            prior.bone,
+            priorOtherName,
+          );
+          if (movedBones === null) {
+            ++rejPose;
+          } else if (
+            allFolds !== undefined &&
+            allFolds.length > 0 &&
+            !mirroredCorrectiveFolds(
+              allFolds.filter((fold) =>
+                fold.swings.some((swing) =>
+                  movedBones.has(swing.bone) || movedBones.has(swing.parent),
+                ),
+              ),
+              restByBone,
+            )
+          ) {
+            ++rejFolds;
+          } else {
+            reflectedFrom = priorIdx;
+          }
+        }
+      }
+      if (reflectedFrom !== undefined) {
+        mirroredJobs.set(j, reflectedFrom);
+      } else {
+        solvedByKey.set(jobKey(job.bone, back), j);
+        activeToOriginal.push(j);
+        activeJobs.push(job);
+      }
+    }
+  } else {
+    for (let j: number = 0; j < jobs.length; ++j) {
+      activeToOriginal.push(j);
+      activeJobs.push(jobs[j]!);
+    }
+  }
+
   const bakeContext: IHumanContactBakeContext = {
     positions: mesh.positions,
     normals: mesh.normals,
@@ -266,35 +492,77 @@ export function prepareHumanImplicitContact(input: {
     vertexRegions,
     clearance,
     rig,
-    jobs,
+    jobs: activeJobs,
   };
 
   // A step asks for every joint at once, so it holds enough for each thread.
-  const evaluate: (
-    requests: readonly IHumanContactSampleRequest[],
-  ) => IHumanContactSampleResult[] = work("contactSample", bakeContext);
   for (const { bone } of jobs) {
     input.onProgress?.(`bind.${bone}`);
     input.onProgress?.(`bake.${bone}`);
   }
-  const keptByJob: IBakedSample[][] =
-    AutoMovieGeometryImplicitSkinning.bakeInBetweensBatch(
-      jobs.map((
-        { range: [from, to] }: IHumanContactBakeJob,
-      ): AutoMovieGeometryImplicitSkinning.IInBetweenSpec => ({
-        from,
-        to,
-        tolerance: clearance / 2,
-        limit: SAMPLES,
-      })),
-      (requests): IHumanContactSampleResult[] =>
-        evaluate(
-          requests.map(({ specIndex, angle }): IHumanContactSampleRequest => ({
-            job: specIndex,
-            angle,
+  const tBake: number = input.onSubStage === undefined ? 0 : performance.now();
+  const keptByActive: IBakedSample[][] = activeJobs.length === 0
+    ? []
+    : (() => {
+        const evaluate: (
+          requests: readonly IHumanContactSampleRequest[],
+        ) => IHumanContactSampleResult[] = work("contactSample", bakeContext);
+        return AutoMovieGeometryImplicitSkinning.bakeInBetweensBatch(
+          activeJobs.map((
+            { range: [from, to] }: IHumanContactBakeJob,
+          ): AutoMovieGeometryImplicitSkinning.IInBetweenSpec => ({
+            from,
+            to,
+            tolerance: clearance / 2,
+            limit: SAMPLES,
           })),
-        ),
-    );
+          (requests): IHumanContactSampleResult[] =>
+            evaluate(
+              requests.map(({ specIndex, angle }): IHumanContactSampleRequest => ({
+                job: specIndex,
+                angle,
+              })),
+            ),
+        );
+      })();
+  if (input.onSubStage !== undefined) {
+    input.onSubStage({
+      stage: "contact",
+      subStage: "fields",
+      milliseconds: fieldsMs,
+      counts: {
+        regions: names.length,
+        fieldTasks: fieldTasks.length,
+        mirroredFields: mirroredFields.size,
+      },
+    });
+    input.onSubStage({
+      stage: "contact",
+      subStage: "bake",
+      milliseconds: performance.now() - tBake,
+      counts: {
+        jobs: jobs.length,
+        activeJobs: activeJobs.length,
+        mirroredJobs: mirroredJobs.size,
+        rejRange,
+        rejLimits,
+        rejPos,
+        rejMembers,
+        rejWeights,
+        rejPose,
+        rejFolds,
+      },
+    });
+  }
+  const keptByJob: IBakedSample[][] = new Array<IBakedSample[]>(jobs.length);
+  for (let a: number = 0; a < activeToOriginal.length; ++a)
+    keptByJob[activeToOriginal[a]!] = keptByActive[a]!;
+  if (partners !== undefined) {
+    for (const [j, priorIdx] of mirroredJobs)
+      keptByJob[j] = keptByJob[priorIdx]!.map(
+        (sample): IBakedSample => reflectBakedSample(sample, partners),
+      );
+  }
 
   // A shift counts by the whole steps in which the skin stores it.
   const steps: number = skinShapeSteps("positions");
@@ -574,9 +842,186 @@ const FOLD: number = 40;
 const SAMPLES: number = 24;
 
 /**
- * Own: field centres per region. The same number on every region spaces them in
- * proportion to its size, so a finger keeps as much of its shape as a thigh.
- * Three times the paper's order of 50 keeps each dense fit near a tenth of a
- * second.
+ * Own: maximum and minimum field centres per region. Scaling centres with
+ * `ceil(1.8 * sqrt(regionVertices))` clamped to `[MIN_CENTRES, CENTRES]` gives
+ * large regions (head, torso, thighs) 48-64 C2 HRBF centres (~2-4 ms each,
+ * matching 2-3 mm RMS surface fidelity) and small phalanges 24 centres
+ * (~0.4 ms each, < 1 mm RMS), avoiding the 9-12 mm RMS distortion seen at 18
+ * centres while keeping dense `4N x 4N` solves fast.
  */
-const CENTRES: number = 150;
+const CENTRES: number = 64;
+const MIN_CENTRES: number = 24;
+
+/** Whether two carrying segments are sagittal mirrors `(x, y, -z)`. */
+function mirroredSegments(
+  a: readonly number[] | null,
+  b: readonly number[] | null,
+): boolean {
+  if (a === null || b === null) return a === b;
+  if (a.length !== 6 || b.length !== 6) return false;
+  return (
+    isSagittalMirrorVec({ x: a[0]!, y: a[1]!, z: a[2]! }, { x: b[0]!, y: b[1]!, z: b[2]! }) &&
+    isSagittalMirrorVec({ x: a[3]!, y: a[4]!, z: a[5]! }, { x: b[3]!, y: b[4]!, z: b[5]! })
+  );
+}
+
+/** Reflect a fitted HRBF implicit region across the sagittal plane `z = 0`. */
+function reflectImplicitRegion(
+  source: IAutoMovieImplicitRegion,
+): IAutoMovieImplicitRegion {
+  const centres: number[] = new Array<number>(source.centres.length);
+  for (let i: number = 0; i < source.centres.length; i += 3) {
+    centres[i] = source.centres[i]!;
+    centres[i + 1] = source.centres[i + 1]!;
+    centres[i + 2] = -source.centres[i + 2]!;
+  }
+  const betas: number[] = new Array<number>(source.betas.length);
+  for (let i: number = 0; i < source.betas.length; i += 3) {
+    betas[i] = source.betas[i]!;
+    betas[i + 1] = source.betas[i + 1]!;
+    betas[i + 2] = -source.betas[i + 2]!;
+  }
+  const b = source.bounds;
+  return {
+    centres,
+    alphas: Array.from(source.alphas),
+    betas,
+    radius: source.radius,
+    bounds: [b[0]!, b[1]!, -b[5]!, b[3]!, b[4]!, -b[2]!],
+  };
+}
+
+/** Reflect a sparse baked hinge sample across the sagittal plane, preserving strictly ascending vertex order. */
+function reflectBakedSample(
+  sample: AutoMovieGeometryImplicitSkinning.IInBetweenSample,
+  partners: Int32Array,
+): AutoMovieGeometryImplicitSkinning.IInBetweenSample {
+  const count: number = sample.vertices.length;
+  if (count === 0)
+    return { angle: sample.angle, vertices: new Int32Array(0), shifts: new Float64Array(0) };
+  const across: Int32Array = new Int32Array(count);
+  const order: number[] = new Array<number>(count);
+  for (let i: number = 0; i < count; ++i) {
+    across[i] = partners[sample.vertices[i]!]!;
+    order[i] = i;
+  }
+  order.sort((a: number, b: number): number => across[a]! - across[b]!);
+  const vertices: Int32Array = new Int32Array(count);
+  const shifts: Float64Array = new Float64Array(3 * count);
+  for (let i: number = 0; i < count; ++i) {
+    const row: number = order[i]!;
+    vertices[i] = across[row]!;
+    const src: number = 3 * row;
+    const dst: number = 3 * i;
+    shifts[dst] = sample.shifts[src]!;
+    shifts[dst + 1] = sample.shifts[src + 1]!;
+    shifts[dst + 2] = -sample.shifts[src + 2]!;
+  }
+  return { angle: sample.angle, vertices, shifts };
+}
+
+/** Whether every skin fold patch and its driving swings have an exact sagittal mirror. */
+function mirroredCorrectiveFolds(
+  folds: readonly IAutoMovieMeshSkinCorrectives.IFold[] | undefined,
+  restByBone: ReadonlyMap<string, IAutoMovieResolvedBone>,
+): boolean {
+  if (!folds || folds.length === 0) return true;
+  const swap = (name: string): string => mirrorBoneName(name) ?? name;
+  const tol: number = 1e-5;
+  const matchSwing = (
+    a: IAutoMovieMeshSkinCorrectives.ISwing,
+    b: IAutoMovieMeshSkinCorrectives.ISwing,
+  ): boolean => {
+    if (swap(a.bone) !== b.bone || swap(a.parent) !== b.parent) return false;
+    const boneA = restByBone.get(a.bone);
+    const boneB = restByBone.get(b.bone);
+    const parentA = restByBone.get(a.parent);
+    const parentB = restByBone.get(b.parent);
+    if (!boneA || !boneB || !parentA || !parentB) return false;
+    return (
+      isSagittalMirrorVec(
+        Q.rotateVector(boneA.worldRotation, a.axis),
+        Q.rotateVector(boneB.worldRotation, b.axis),
+        tol,
+      ) &&
+      isSagittalMirrorVec(
+        Q.rotateVector(parentA.worldRotation, a.toward),
+        Q.rotateVector(parentB.worldRotation, b.toward),
+        tol,
+      )
+    );
+  };
+  const matchFold = (
+    a: IAutoMovieMeshSkinCorrectives.IFold,
+    b: IAutoMovieMeshSkinCorrectives.IFold,
+  ): boolean =>
+    a.passes === b.passes &&
+    Math.abs(a.plateau - b.plateau) <= tol &&
+    Math.abs(a.share - b.share) <= tol &&
+    Math.abs(a.from - b.from) <= tol &&
+    Math.abs(a.to - b.to) <= tol &&
+    Math.abs(a.radius.x - b.radius.x) <= tol &&
+    Math.abs(a.radius.y - b.radius.y) <= tol &&
+    Math.abs(a.radius.z - b.radius.z) <= tol &&
+    isSagittalMirrorVec(a.center, b.center, tol) &&
+    a.swings.length === b.swings.length &&
+    a.swings.every((sa) => b.swings.some((sb) => matchSwing(sa, sb)));
+  return folds.every((fold) => folds.some((other) => matchFold(fold, other)));
+}
+
+/**
+ * Whether two poses are exact sagittal mirrors in relative bone turns from rest.
+ * Returns the set of bones that moved in either pose when mirrored, or `null` on mismatch.
+ */
+function mirroredRelativePose(
+  rest: readonly IAutoMovieResolvedBone[],
+  indexByName: ReadonlyMap<string, number>,
+  bonesA: readonly IAutoMovieResolvedBone[],
+  bonesB: readonly IAutoMovieResolvedBone[],
+  turnedA: string,
+  otherA: string,
+): Set<string> | null {
+  const deltaOf = (
+    r: IAutoMovieResolvedBone,
+    p: IAutoMovieResolvedBone,
+  ): IAutoMovieQuaternion => Q.multiply(p.worldRotation, Q.inverse(r.worldRotation));
+  const isIdentity = (q: IAutoMovieQuaternion): boolean =>
+    Math.abs(q.x) <= 1e-6 && Math.abs(q.y) <= 1e-6 && Math.abs(q.z) <= 1e-6;
+  const movedBones: Set<string> = new Set();
+  for (let i: number = 0; i < rest.length; ++i) {
+    const restA: IAutoMovieResolvedBone = rest[i]!;
+    const mirrorName: string = mirrorBoneName(restA.bone) ?? restA.bone;
+    const mi: number | undefined = indexByName.get(mirrorName);
+    const deltaA: IAutoMovieQuaternion = deltaOf(restA, bonesA[i]!);
+    if (mi === undefined) {
+      if (!isIdentity(deltaA) || !isIdentity(deltaOf(restA, bonesB[i]!)))
+        return null;
+      continue;
+    }
+    const restB: IAutoMovieResolvedBone = rest[mi]!;
+    const deltaB: IAutoMovieQuaternion = deltaOf(restB, bonesB[mi]!);
+    const movedA: boolean =
+      !isIdentity(deltaA) ||
+      V.distance(
+        [restA.worldPosition.x, restA.worldPosition.y, restA.worldPosition.z],
+        [bonesA[i]!.worldPosition.x, bonesA[i]!.worldPosition.y, bonesA[i]!.worldPosition.z],
+      ) > 1e-6;
+    const movedB: boolean =
+      !isIdentity(deltaB) ||
+      V.distance(
+        [restB.worldPosition.x, restB.worldPosition.y, restB.worldPosition.z],
+        [bonesB[mi]!.worldPosition.x, bonesB[mi]!.worldPosition.y, bonesB[mi]!.worldPosition.z],
+      ) > 1e-6;
+    if (movedA) movedBones.add(restA.bone);
+    if (movedB) movedBones.add(restB.bone);
+    if (!movedA && !movedB && restA.bone !== turnedA && restA.bone !== otherA)
+      continue;
+    if (
+      !isSagittalMirrorVec(restA.worldPosition, restB.worldPosition) ||
+      !isSagittalMirrorVec(bonesA[i]!.worldPosition, bonesB[mi]!.worldPosition) ||
+      !isSagittalMirrorQuat(deltaA, deltaB)
+    )
+      return null;
+  }
+  return movedBones;
+}

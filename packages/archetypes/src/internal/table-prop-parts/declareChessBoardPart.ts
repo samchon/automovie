@@ -1,13 +1,18 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeChessBoard } from "../../models/props/equipment/AutoMovieArchetypeChessBoard";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { MEASURE } from "../authored-measures/MEASURE";
+import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { CHESS_BOARD_COLORS } from "../handheld-accessories/CHESS_BOARD_COLORS";
+import { CHESS_BOARD_COURSES } from "../handheld-accessories/CHESS_BOARD_COURSES";
 import { CHESS_BOARD_FILES } from "../handheld-accessories/CHESS_BOARD_FILES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
+import { printPiece } from "../table-prop-parts/printPiece";
 
 type Measure = IObjectPart.Measure;
 
@@ -49,7 +54,7 @@ export function declareChessBoardPart(
               type: "drawn",
               axis: "y",
               stations: MOULDING.map(([at, inset]) => {
-                const edge = [1, times(-inset, border)] as const;
+                const edge = [1, times(scaled<never>(-1, inset), border)] as const;
                 return { at, section: { type: "rectangle", half: [edge, edge] } };
               }),
             },
@@ -68,24 +73,22 @@ export function declareChessBoardPart(
 
   // White plays from -Z toward +Z: file a at +X to h at -X, rank 1 at -Z to 8 at +Z.
   CHESS_BOARD_FILES.forEach((file, fileIndex) => {
-    const x: Measure = less(half, plus(border, times(fileIndex + 0.5, square)));
-    for (let rankIndex: number = 0; rankIndex < 8; ++rankIndex) {
-      const rank: number = rankIndex + 1;
-      const z: Measure = plus(times(-1, half), plus(border, times(rankIndex + 0.5, square)));
-      const id: string = `${file}${rank}`;
-      sites[id] = {
-        at: [x, thickness, z],
-        surface: { type: "rectangle", width: square, depth: square },
-        matter: "wood",
-      };
-      // a1 (0+0=0) and h8 (7+7=14) are dark squares.
-      if ((fileIndex + rankIndex) % 2 === 0) {
-        pieces[`dark-${id}`] = boxPiece([square, 1e-4, square], {
+    const x: Measure = less(half, plus(border, times(sum<never>(fileIndex, 0.5), square)));
+    for (const { files, ranks } of CHESS_BOARD_COURSES) {
+      const dark = files.some((name) => name === file);
+      for (const rank of ranks) {
+        const z: Measure = plus(times(-1, half), border, times(sum<never>(rank, -0.5), square));
+        const id = `${file}${rank}`;
+        const at: IObjectPart.Point = [x, thickness, z];
+        sites[id] = {
+          at,
+          surface: { type: "rectangle", width: square, depth: square },
           matter: "wood",
-          color: colors.dark,
-          drawn: true,
-          at: [x, plus(thickness, 5e-5), z],
-        });
+        };
+        if (dark)
+          pieces[`dark-${id}`] = printPiece(
+            "top", at, rectangleOutline<string>(square, square), colors.dark,
+          );
       }
     }
   });

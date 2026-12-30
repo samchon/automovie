@@ -28,9 +28,9 @@ export function adoptState(
   rigs: Readonly<Record<string, IAutoMovieResolvedRig | null>>,
 ): IAutoMovieStagedState | null {
   if (state === null) return null;
-  const bodies: readonly IAutoMovieStagedState.IBody[] = state.bodies.map((
-    body,
-  ) => {
+  let bodies: IAutoMovieStagedState.IBody[] | undefined;
+  for (let index = 0; index < state.bodies.length; ++index) {
+    const body = state.bodies[index]!;
     const rig: IAutoMovieResolvedRig | null | undefined = rigs[body.id];
     if (
       !rig ||
@@ -38,13 +38,14 @@ export function adoptState(
       body.sample.type !== "present" ||
       rig.digest === body.rig.digest ||
       !sameRigStructure(rig, body.rig)
-    )
-      return body;
-    return { ...body, rig, sample: renumber(body.rig, body.sample, rig) };
-  });
-  return bodies.every((body, index) => body === state.bodies[index])
-    ? state
-    : { ...state, bodies };
+    ) {
+      if (bodies) bodies.push(body);
+      continue;
+    }
+    bodies ??= state.bodies.slice(0, index);
+    bodies.push({ ...body, rig, sample: renumber(body.rig, body.sample, rig) });
+  }
+  return bodies ? { ...state, bodies } : state;
 }
 
 function renumber(

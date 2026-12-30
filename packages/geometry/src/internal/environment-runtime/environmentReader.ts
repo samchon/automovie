@@ -47,7 +47,7 @@ export function environmentReader(
   let available: IPathTree<string, IAutoMovieEnvironmentAnchor> | undefined;
   if (!queries && demand.anchors.length) {
     available = { next: new Map() };
-    for (const anchor of state.anchors) pathNode(available, anchor.path).value = anchor;
+    for (const anchor of state.anchors) pathNode(available, anchor.path).value ??= anchor;
   }
   const anchors: IAutoMovieEnvironmentAnchor[] = demand.anchors.flatMap(
     (path, i) => {

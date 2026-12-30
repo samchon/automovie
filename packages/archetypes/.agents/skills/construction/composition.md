@@ -16,8 +16,8 @@ Give each input and public control an observable effect, such as a change to a s
 
 ## Write a preset
 
-Give each subject its own preset. For example, give a cello and a lute separate presets of one template for a hollow body with strings.
+Use no template for [garments](../garments/composition.md) or [subjects without a matching relation](files.md). For other subjects, give each its own preset even when they share a template.
 
-Supply only values the template accepts and cite their sources. Let authors override each value without copying the preset.
+In a preset, supply only values the template accepts and cite their sources. Let authors override each value without copying the preset.
 
-If a subject needs a different part, limit or relation beyond those inputs, use another template.
+If a subject needs a different part, limit or relation beyond those inputs, use another matching template if available. Otherwise declare the subject directly.

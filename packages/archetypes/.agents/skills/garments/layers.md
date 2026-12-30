@@ -16,6 +16,6 @@ Keep each face at least half its own thickness from the skin, including extra pl
 
 ## Coverage
 
-Request `coverage` explicitly on the dressing. Omission requests no judgment. Include regions specified by a patch.
+Request `coverage` explicitly on the dressing. Include regions specified by a patch. Expect no judgment when `coverage` is omitted.
 
 Define each region's bounds with its opening margins. List the layer IDs that may cover it together in `by`. Set the shared `standoff` range for all regions along the outward skin normal.

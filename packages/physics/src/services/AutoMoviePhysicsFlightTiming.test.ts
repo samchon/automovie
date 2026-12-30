@@ -35,6 +35,39 @@ describe("The time of a flight", (): void => {
   /** Speed with which it leaves for a place, by the fall alone. */
   const leave = (x: number, y: number, seconds: number): number => Math.hypot(x / seconds, y / seconds + 4.905 * seconds);
 
+  test.each([8, 16])("checks %i mass keys without fitting inertia for a stated time or height", (count) => {
+    const fixed = { type: "place" as const, statement: 1, second: 3, at: at(3, 0) };
+    const base = props(2, [fixed]);
+    const entry = base.body.shape[0]!;
+    let reads = 0;
+    const shape = Array.from({ length: count }, (_, second) => ({
+      ...entry, second, get inertia() { ++reads; return entry.inertia; },
+    }));
+    const body = { ...base.body, shape };
+    const original = AutoMoviePhysicsFlightTiming.time({ ...base, body });
+    for (const second of [3, 5, 3]) {
+      fixed.second = second;
+      const result = AutoMoviePhysicsFlightTiming.time({ ...base, body });
+      assert.deepEqual(result, AutoMoviePhysicsFlightTiming.time(props(2, [{ ...fixed }])));
+      assert.equal(result.value.prefers, second);
+      if (second === 3) assert.deepEqual(result, original);
+    }
+    const high = tell(2, [{ type: "height", statement: 2, above: 4.905 }], { body });
+    assert.equal(high.prefers, 2);
+    assert.deepEqual(high.kinds, ["missing"]);
+    shape[1]!.second = 0;
+    const invalid = AutoMoviePhysicsFlightTiming.time({
+      ...base, body, tolerance: { ...tolerance, angle: 0 },
+    });
+    assert.ok(!invalid.success);
+    assert.deepEqual(invalid.errors.map((error) => error.value), [
+      [tolerance.distance, 0], shape.map(({ second }) => second),
+    ]);
+    shape[1]!.second = 1;
+    assert.deepEqual(AutoMoviePhysicsFlightTiming.time({ ...base, body }), original);
+    assert.equal(reads, 0);
+  });
+
   test("a height fixes it for every weight", (): void => {
     for (const mass of [0.01, 900]) {
       const { least, most, prefers } = time(mass, [{ type: "height", statement: 1, above: 1.22625 }, place(3)]);

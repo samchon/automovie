@@ -6,6 +6,7 @@ import { test } from "vitest";
 import type { IHumanFigure } from "./IHumanFigure";
 import { figureRelations } from "./figureRelations";
 import { figureWarnings } from "./figureWarnings";
+import { restFrames } from "./restFrames";
 
 test("each forearm keeps its own rest overlap and a separated palm gets no allowance", () => {
   const zero = { x: 0, y: 0, z: 0 };
@@ -27,7 +28,7 @@ test("each forearm keeps its own rest overlap and a separated palm gets no allow
     frame: { position: origin, rotation: Q.identity() },
     motion: { type: "axes", axes: [] },
   }));
-  const relations = figureRelations({ solids }, joints);
+  const relations = figureRelations({ solids }, restFrames(joints));
   assert.equal(relations.length, 12);
   const expected = new Map([["leftLowerArm/hips", -1 / 512], ["rightLowerArm/hips", -1 / 32]]);
   const ids = new Set(relations.map(({ id }) => id));

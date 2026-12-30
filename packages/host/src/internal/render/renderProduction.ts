@@ -95,13 +95,14 @@ export async function renderProduction(
       (options.background === "transparent" ? "layer" : "film"),
     render.AutoMovieRenderVideo.DELIVERY_FORMATS,
   );
-  const sdkIdentity = createCaptureSdkReader(root);
+  let sdkIdentity = createCaptureSdkReader(root);
   const requested = options.checkpoint?.directory;
   const readIdentity: (() => Promise<IRenderInputs>) | undefined =
     requested === undefined
       ? undefined
       : createRenderIdentityReader({
           root,
+          includeSdk: true,
           env: props.env,
           outputs: [
             requested,
@@ -116,17 +117,39 @@ export async function renderProduction(
     maximumDays: null,
   });
   if (requested !== undefined && readIdentity !== undefined) {
+    const initial = await readIdentity();
+    const sdk = initial.sdk!;
+    // Launch the capture host under the identity measured at admission.
+    // Re-read both file generations together when certifying the candidate.
+    sdkIdentity = async () => sdk;
     const rendererIdentity: string = hashText(
       JSON.stringify([
         options.module,
         options.backend,
         options.supersample ?? null,
         props.env.CHROME_PATH ?? null,
-        await sdkIdentity(),
+        sdk,
       ]),
     );
-    inputs = await readIdentity();
-    const { identity } = inputs;
+    const { identity } = initial;
+    let changed = false;
+    inputs = {
+      ...initial,
+      current: async () => {
+        if (changed) return false;
+        try {
+          const latest = await readIdentity();
+          if (latest.identity !== identity ||
+            latest.generation !== initial.generation ||
+            latest.sdk !== sdk)
+            changed = true;
+          return !changed;
+        } catch (cause) {
+          changed = true;
+          throw cause;
+        }
+      },
+    };
     checkpoint = {
       identity,
       rendererIdentity,
@@ -210,29 +233,6 @@ export async function renderProduction(
         path: "delivery.host.close",
         release: async (): Promise<void> => {
           if (owner.host !== undefined) await closeCaptureHost(owner.host);
-        },
-      },
-      {
-        path: "delivery.checkpoint.remove",
-        // The page reads assets while it draws. An input edited meanwhile may show
-        // in some of the kept frames, so none of them may be used again.
-        release: async (): Promise<void> => {
-          if (
-            checkpoint === undefined ||
-            readIdentity === undefined ||
-            owner.host === undefined ||
-            (await readIdentity()).identity === checkpoint.identity
-          )
-            return;
-          if (inputs?.environment === null) {
-            console.error("A production file changed during live drawing. The film may show both states.");
-            return;
-          }
-          const kept: string = path.resolve(root, checkpoint.directory);
-          await fs.rm(kept, { recursive: true, force: true });
-          console.error(
-            `A file of the production changed while its frames were drawn. The film may show both states, and the kept frames in ${kept} were removed.`,
-          );
         },
       },
     ]);

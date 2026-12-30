@@ -1,12 +1,18 @@
-import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import {
+  type AutoMovieGeometryRigReadingOperations as Reading,
+  AutoMovieGeometryRigidTransform as Rigid,
+} from "@automovie/geometry";
 import type { IAutoMovieFrameReference } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { PlainFrame } from "./PlainFrame";
+import { addShift } from "./addShift";
+import { drawScatter } from "./drawScatter";
 import { filledReader } from "./filledReader";
 import { orientOffset } from "./orientOffset";
 import { readMoment } from "./readMoment";
+import { readShared } from "./readShared";
 import { readShift } from "./readShift";
 
 /** Write a declared frame with plain numbers. */
@@ -16,6 +22,12 @@ export function readFrame(
   segments: Reading.ReadingPath,
   frame: IAutoMovieFrameReference,
 ): PlainFrame {
+  if (frame.shared !== undefined) {
+    const { shared, ...source } = frame;
+    return readShared(reading, entry, segments, "frame", shared, source, (owner) =>
+      readFrame(reading, owner, segments, source),
+    ) ?? { type: "world" };
+  }
   switch (frame.type) {
     case "offset": {
       const { shift, from, by, ...rest } = frame;
@@ -29,6 +41,16 @@ export function readFrame(
           filledReader(reading, entry),
         ),
       };
+      if (entry.shared !== undefined && frame.scatter !== undefined) {
+        const position = shift === undefined
+          ? plain.by.position
+          : addShift(plain.by.position, readShift(reading, entry, [...segments, "shift"], shift));
+        return {
+          type: "offset",
+          from: plain.from,
+          by: Rigid.prepareCompose({ ...plain.by, position })(drawScatter(frame.scatter, entry.address)),
+        };
+      }
       return shift === undefined
         ? plain
         : {

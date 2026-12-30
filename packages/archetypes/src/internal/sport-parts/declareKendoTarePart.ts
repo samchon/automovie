@@ -5,7 +5,7 @@ import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import { turnedFrame } from "../part-templates/turnedFrame";
+import { leaningFrame } from "../part-templates/leaningFrame";
 import { geared } from "../rig-ties/geared";
 import { KENDO_TARE_REFERENCE } from "../sport-implements/KENDO_TARE_REFERENCE";
 import { SPORT_COLORS } from "../sport-implements/SPORT_COLORS";
@@ -97,22 +97,8 @@ export function declareKendoTarePart(
   ] as const) {
     const seamX: Measure = M.times(side, halfPanelW);
     const angle: Measure = M.times(side, beltTurn);
-    const cosT: Measure = M.cosine(angle);
-    const sinT: Measure = M.sine(angle);
-    // Point at local (lx, ly, lz) on the turned side panel in model frame.
-    const onSide = (lx: Measure, ly: Measure, lz: Measure): IStandingBodies.Point => [
-      M.plus(seamX, M.plus(M.times(lx, cosT), M.times(lz, sinT))),
-      ly,
-      M.plus(M.times(-1, M.times(lx, sinT)), M.times(lz, cosT)),
-    ];
-    const sideTurn = turnedFrame("y", angle);
-    // Axis of local -X turned by angle around +Y (hinge for flaps on the turned side panel).
-    const flapTurn: IStandingBodies.Turn = [
-      M.times(0.5, M.plus(M.cosine(M.times(0.5, angle)), M.sine(M.times(0.5, angle)))),
-      M.times(-0.5, M.less(M.cosine(M.times(0.5, angle)), M.sine(M.times(0.5, angle)))),
-      M.times(0.5, M.less(M.cosine(M.times(0.5, angle)), M.sine(M.times(0.5, angle)))),
-      M.times(0.5, M.plus(M.cosine(M.times(0.5, angle)), M.sine(M.times(0.5, angle)))),
-    ];
+    const front: IStandingBodies.Point = [seamX, 0, depth];
+    const rear: IStandingBodies.Point = [0, M.times(-1, halfBeltH), depth];
 
     bodies[`belt${cap}`] = {
       solids: {
@@ -122,8 +108,6 @@ export function declareKendoTarePart(
           weight: { type: "allocated" },
           shape: { type: "box", width: panelW, height: beltHeight, depth },
           origin: [M.times(-side, halfPanelW), 0, M.times(-1, halfDepth)],
-          at: [seamX, 0, 0],
-          turn: sideTurn,
           drawing: beltDress,
         },
       },
@@ -136,8 +120,7 @@ export function declareKendoTarePart(
           weight: { type: "allocated" },
           shape: { type: "box", width: flapWidth, height, depth: pad },
           origin: [0, halfFlapH, M.times(-1, halfPad)],
-          at: onSide(M.times(side, halfPanelW), 0, depth),
-          turn: sideTurn,
+          at: front,
           drawing: flapDress,
         },
       },
@@ -149,9 +132,8 @@ export function declareKendoTarePart(
           color: colors.pad,
           weight: { type: "allocated" },
           shape: { type: "box", width: rearFlapWidth, height: rearFlapHeight, depth: pad },
-          origin: [M.times(-side * 0.5, rearFlapWidth), halfRearH, halfPad],
-          at: onSide(0, M.times(-1, halfBeltH), depth),
-          turn: sideTurn,
+          origin: [M.times(M.times(-side, 0.5), rearFlapWidth), halfRearH, halfPad],
+          at: rear,
           drawing: flapDress,
         },
       },
@@ -162,23 +144,24 @@ export function declareKendoTarePart(
       parent: "belt",
       child: `belt${cap}`,
       at: [seamX, 0, 0],
-      turn: side > 0 ? PART_FRAMES.IDENTITY : PART_FRAMES.Y_TO_NEG_Y,
+      turn: leaningFrame(angle, side > 0 ? 0 : 180),
+      childPlace: { turn: side > 0 ? PART_FRAMES.IDENTITY : PART_FRAMES.Y_TO_NEG_Y },
       range: [M.times(-1, beltTurn), beltBend],
     };
     joints[`hang${cap}`] = {
       type: "hinge",
       parent: `belt${cap}`,
       child: `${lower}Flap`,
-      at: onSide(M.times(side, halfPanelW), 0, depth),
-      turn: flapTurn,
+      at: front,
+      turn: PART_FRAMES.Y_TO_NEG_X,
       range: [0, flapSwing],
     };
     joints[`hangRear${cap}`] = {
       type: "hinge",
       parent: `belt${cap}`,
       child: `rear${cap}Flap`,
-      at: onSide(0, M.times(-1, halfBeltH), depth),
-      turn: flapTurn,
+      at: rear,
+      turn: PART_FRAMES.Y_TO_NEG_X,
       range: [0, flapSwing],
       drive: "follower",
     };

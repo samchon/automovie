@@ -17,7 +17,9 @@ export function declareTreeSpecies(
     ...(footing === undefined ? {} : { footing }),
     ...(weight === undefined ? {} : { weight }),
     ...(scale === undefined ? {} : { scale }),
-    model: "part" in model ? AutoMovieEnvironmentFeature.demand({ model, demand: { mount: "base" } }) : model,
+    model: model && "part" in model
+      ? AutoMovieEnvironmentFeature.demand({ model, demand: { mount: "base" } })
+      : model,
     turn: varied !== undefined,
     ...(varied === undefined ? {} : {
       stature: varied.stature,

@@ -4,9 +4,18 @@ import type {
 } from "@automovie/interface";
 
 import type { IMassLoad } from "./IMassLoad";
+import type { ReserveOrigin } from "./ReserveOrigin";
 
 /** Tells how far a mass may be moved square to its weight while contacts still give a load. */
 export interface IBearingReader {
+  /** Prove a translating load with no intrinsic moment on a fixed horizontal support. */
+  readonly containsTranslation?: (
+    centre: IAutoMovieVector3,
+    across: number,
+    rise: number,
+    ratio: number,
+  ) => boolean;
+
   /**
    * Metres, never more than is true. Negative by the distance that is missing, and minus
    * infinity when no place would help.
@@ -19,5 +28,5 @@ export interface IBearingReader {
     load: IMassLoad,
     about: IAutoMovieVector3,
     exact?: boolean,
-  ) => IAutoMovieStagingResult<number>;
+  ) => IAutoMovieStagingResult<number> & { readonly origin?: ReserveOrigin };
 }

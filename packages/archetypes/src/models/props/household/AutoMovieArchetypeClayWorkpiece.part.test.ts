@@ -4,6 +4,8 @@ import type { IAutoMoviePartReader } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
@@ -98,3 +100,17 @@ for (const detail of ["low", "high"] as const)
       compiler.close();
     }
   });
+
+test.each([[0.16, 0.35], [0.17, 0.35], [0.17, 0.5]] as const)(
+  "the hands follow a %d m vessel belly at %d of the wall height",
+  (bellyDiameter, belly) => {
+    const clay = Clay.part({ kind: "vessel", bellyDiameter, profile: { belly } });
+    readObjects({ clay }, ({ site }) => {
+      const y = 0.012 + 0.118 * belly;
+      assertTriple(site("clay", "leftOuterWall").at, [bellyDiameter / 2, y, 0], "left hand");
+      assertTriple(site("clay", "rightOuterWall").at, [-bellyDiameter / 2, y, 0], "right hand");
+      assertTriple(site("clay", "inside").at, [0, 0.012, 0], "unchanged floor");
+    });
+    readPartPieces(clay, (extent) => assertNear(extent("wall").x.size, bellyDiameter, "widest ring"));
+  },
+);

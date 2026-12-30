@@ -24,19 +24,34 @@ export function prepareFoldOffsets(
   rest: readonly IAutoMovieResolvedBone[],
   topology?: ISkinFoldTopology,
 ): IPreparedFoldOffsets {
-  const groups: Int32Array = resolveFoldGroups(mesh);
+  const source = topology?.source;
+  if (source && source.indices !== mesh.indices) topology = undefined;
+  const groups = topology && source && source.positions === mesh.positions &&
+    source.physicalVertices === mesh.physicalVertices
+    ? topology.groupOf
+    : resolveFoldGroups(mesh);
   const correctives = mesh.skin!.correctives!;
   const fair: ReturnType<typeof prepareSkinFolds> =
     prepareSkinFolds(mesh, correctives, rest, groups, topology);
   const offsets: Float64Array = new Float64Array(mesh.positions.length);
-  return { groups, offsets: evaluate };
+  const written: number[] = [];
+  // A caller can edit the returned grouping before any fold has worked.
+  // Keep the graph's rest groups private until it has been built.
+  let exposed: Int32Array | undefined;
+  return {
+    get groups(): Int32Array {
+      return exposed ??= groups.slice();
+    },
+    offsets: evaluate,
+  };
 
   function evaluate(posed: readonly IAutoMovieResolvedBone[]): Float64Array {
-    for (let i: number = 0; i < correctives.moved.length; ++i) {
-      const o: number = 3 * correctives.moved[i]!;
-      offsets.fill(0, o, o + 3);
+    for (const v of written) {
+      const o: number = 3 * v;
+      offsets[o] = offsets[o + 1] = offsets[o + 2] = 0;
     }
-    fair(posed, offsets);
+    written.length = 0;
+    fair(posed, offsets, written);
     return offsets;
   }
 }

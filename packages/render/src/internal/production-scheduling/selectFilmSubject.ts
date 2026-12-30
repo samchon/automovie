@@ -30,6 +30,8 @@ import { prepareDiagnosticFrame } from "../production-admission/prepareDiagnosti
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
 import { prepareStagingReports } from "../production-admission/prepareStagingReports";
 import { projectInspectionResult } from "../production-admission/projectInspectionResult";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
+import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
 import type { IPlanarMirrorSurface } from "../surface-views/IPlanarMirrorSurface";
 import { hasPlanarMirrorCandidate } from "../surface-views/hasPlanarMirrorCandidate";
 import { preparePlanarMirrorSteps } from "../surface-views/preparePlanarMirrorSteps";
@@ -69,42 +71,49 @@ export function selectFilmSubject(
         ReturnType<typeof AutoMoviePhysicsPhysicalGeometry.prepare>
       > = await AutoMoviePhysicsPhysicalGeometry.prepare();
       const production: IAutoMovieRenderFilmProduction = await film.create();
-      let playback: IAutoMovieRenderFilmProduction["playback"];
-      let reader: IAutoMovieProductionReader | undefined;
+      const releases: (() => void)[] = [() => production.dispose()];
+      let disposed = false;
+      const dispose = restoreSceneRenderModeOnce(() => {
+        disposed = true;
+        restoreRenderModeState(releases.reverse());
+      });
       try {
-        playback = production.playback;
-        reader = playback?.production;
+        return mount();
       } catch (error) {
-        refuseFilmMount(production, error, "Played cue projection and film disposal both failed");
+        refuseFilmMount({ dispose }, error, "Film preparation and disposal both failed");
       }
-      const eventSound = production.eventSound;
-      // The film is drawn without what these lack, and its scene says so.
-      if (eventSound !== undefined && reader === undefined)
-        setDrawFault(production.scene, {
-          code: "event-sound-missing",
-          message: "The film has no sound of its events, because it supplies no playback, which says when they happen.",
-        });
 
-      let playedCues: IAutoMoviePlaybackEvent[] | undefined;
-      let events: readonly IAutoMovieRenderDrawScene.IEvent[] | undefined =
-        production.events;
-      let playbackDiagnostics: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> | undefined;
-      let layout: IAutoMovieProductionReader["layout"] | undefined;
-      let timeline: ReturnType<typeof productionTimeline> | undefined;
-      let playAt: ReturnType<typeof preparePlacedPlay> | undefined;
-      let bodies: IFilmBodies | undefined;
-      let environmentDrawGroups:
-        | ReturnType<typeof prepareFilmEnvironmentDrawGroups>
-        | undefined;
-      let sharedReadLayer:
-        | ((
-            entryId: string,
-            seconds: number,
-          ) => ReturnType<IAutoMovieProductionReader["layer"]>)
-        | undefined;
-      let staged: ReturnType<typeof listStagedPlays> | undefined;
-      if (reader !== undefined) {
-        try {
+      function mount(): IAutoMovieRenderDrawScene {
+        const playback: IAutoMovieRenderFilmProduction["playback"] = production.playback;
+        const reader: IAutoMovieProductionReader | undefined = playback?.production;
+        const eventSound = production.eventSound;
+        // The film is drawn without what these lack, and its scene says so.
+        if (eventSound !== undefined && reader === undefined)
+          setDrawFault(production.scene, {
+            code: "event-sound-missing",
+            message: "The film has no sound of its events, because it supplies no playback, which says when they happen.",
+          });
+
+        let playedCues: IAutoMoviePlaybackEvent[] | undefined;
+        let events: readonly IAutoMovieRenderDrawScene.IEvent[] | undefined =
+          production.events;
+        let playbackDiagnostics: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> | undefined;
+        let layout: IAutoMovieProductionReader["layout"] | undefined;
+        let timeline: ReturnType<typeof productionTimeline> | undefined;
+        let playAt: ReturnType<typeof preparePlacedPlay> | undefined;
+        let bodies: IFilmBodies | undefined;
+        let environmentDrawGroups:
+          | ReturnType<typeof prepareFilmEnvironmentDrawGroups>
+          | undefined;
+        let sharedReadLayer:
+          | ((
+              entryId: string,
+              seconds: number,
+            ) => ReturnType<IAutoMovieProductionReader["layer"]>)
+          | undefined;
+        let clearLayer: (() => void) | undefined;
+        let staged: ReturnType<typeof listStagedPlays> | undefined;
+        if (reader !== undefined) {
           layout = reader.layout;
           timeline = productionTimeline(layout);
           playAt = preparePlacedPlay(reader, layout);
@@ -114,11 +123,13 @@ export function selectFilmSubject(
             let lastResult:
               | ReturnType<IAutoMovieProductionReader["layer"]>
               | undefined;
+            clearLayer = () => { lastResult = undefined; };
+            releases.push(clearLayer);
             sharedReadLayer = (entryId: string, seconds: number) => {
               if (
                 lastResult !== undefined &&
                 lastEntryId === entryId &&
-                lastSeconds === seconds
+                Object.is(lastSeconds, seconds)
               ) {
                 return lastResult;
               }
@@ -153,6 +164,10 @@ export function selectFilmSubject(
             string,
             ReadonlySet<THREE.Object3D>
           > = new Map();
+          releases.push(() => {
+            cachedBodiesByEntry.clear();
+            cachedStagedObjectsByEntry.clear();
+          });
           const stagedBodyObjects =
             resolveBodies === undefined
               ? undefined
@@ -183,6 +198,7 @@ export function selectFilmSubject(
             sharedReadLayer,
             stagedBodyObjects,
           );
+          if (environmentDrawGroups) releases.push(() => environmentDrawGroups!.dispose());
           const cues: ReturnType<IAutoMovieCompilerFilm["events"]> = readEvents(statelessFilm(), reader);
           if (cues.value) {
             events = [...(events ?? []), ...cues.value.map(describeFilmEvent)];
@@ -193,317 +209,349 @@ export function selectFilmSubject(
             }
           }
           playbackDiagnostics = projectInspectionResult("playback-cue-admission", cues);
-        } catch (error) {
-          refuseFilmMount(
-            production,
-            error,
-            "Played cue projection and film disposal both failed",
-          );
         }
-      }
 
-      let projectFrame: ((second: number) => number) | undefined;
-      function diagnosticFrame(second: number): number {
-        projectFrame ??= prepareDiagnosticFrame(film.fps, film.durationSeconds);
-        return projectFrame(second);
-      }
-      const attention: IAutoMovieRenderFilmProduction["inspectionAttention"] =
-        production.inspectionAttention;
-      if (attention !== undefined && reader === undefined)
-        setDrawFault(production.scene, {
-          code: "attention-unread",
-          message: `Nothing judges where the bodies of the play "${attention.entryId}" keep still, because the film supplies no playback, which holds its motion.`,
-        });
-      let held: IReadDiagnostics | undefined;
-      const inspectAttention: (() => IReadDiagnostics) | undefined =
-        attention === undefined || reader === undefined
-          ? undefined
-          : (): IReadDiagnostics =>
-              (held ??= prepareAttentionInspection(attention, reader, diagnosticFrame, staged?.get(attention.entryId)));
-      let missed: IReadDiagnostics | undefined;
-      const stagingDiagnostics: IReadDiagnostics | undefined =
-        reader === undefined
-          ? undefined
-          : (filmTime, window, exact): ReturnType<IReadDiagnostics> =>
-              (missed ??= prepareStagingReports(reader, diagnosticFrame, layout, staged))(filmTime, window, exact);
-      function clamp(seconds: number): number {
-        return clampProductionSeconds(seconds, film.durationSeconds);
-      }
-      // Each optional member is read once, so a closure calls the member its
-      // presence test saw.
-      const voices: IAutoMovieRenderDrawScene["voices"] =
-        production.sound && bodies?.voices.bind(undefined, production.sound.speakers);
-      const optics: IAutoMovieRenderFilmProduction["optics"] =
-        production.optics?.bind(production);
-      const shading: IAutoMovieRenderFilmProduction["shading"] =
-        production.shading?.bind(production);
-      const beforeDraw: IAutoMovieRenderFilmProduction["beforeDraw"] =
-        production.beforeDraw?.bind(production);
-      const seekShot: IAutoMovieRenderFilmProduction["seekShot"] =
-        production.seekShot?.bind(production);
-      const prepareMarks: ReturnType<typeof prepareMarkFilmProduction> =
-        prepareMarkFilmProduction(production, bodies);
-      let allMarks: IAutoMovieRenderDrawScene["marks"];
-      const hasCustomMirrorStep: boolean =
-        production.placedSteps?.some(
-          (step): boolean => step.id === "planar-mirrors",
-        ) === true;
-      const hasCustomSurfaceGraphicsStep: boolean =
-        production.placedSteps?.some(
-          (step): boolean => step.id === "film-surface-graphics",
-        ) === true;
-      const planarMirrors: IPlanarMirrorSurface | undefined =
-        !hasCustomMirrorStep &&
-        (hasPlanarMirrorCandidate(production.scene) ||
-          environmentDrawGroups !== undefined)
-          ? preparePlanarMirrorSteps({
-              scene: production.scene,
-              camera: (): THREE.Camera => production.camera,
-            })
-          : undefined;
-      function placeAt(seconds: number): void {
-        production.seek(seconds);
-        environmentDrawGroups?.place(seconds);
-        planarMirrors?.sync?.();
-        bodies?.place(seconds);
-      }
-      const placeShot:
-        | ((
-            shot: string,
-            time: number,
-            seconds: number,
-            entryId?: string,
-          ) => void)
-        | undefined =
-        seekShot === undefined
-          ? undefined
-          : (
+        let projectFrame: ((second: number) => number) | undefined;
+        function diagnosticFrame(second: number): number {
+          projectFrame ??= prepareDiagnosticFrame(film.fps, film.durationSeconds);
+          return projectFrame(second);
+        }
+        const attention: IAutoMovieRenderFilmProduction["inspectionAttention"] =
+          production.inspectionAttention;
+        if (attention !== undefined && reader === undefined)
+          setDrawFault(production.scene, {
+            code: "attention-unread",
+            message: `Nothing judges where the bodies of the play "${attention.entryId}" keep still, because the film supplies no playback, which holds its motion.`,
+          });
+        let held: IReadDiagnostics | undefined;
+        const inspectAttention: (() => IReadDiagnostics) | undefined =
+          attention === undefined || reader === undefined
+            ? undefined
+            : (): IReadDiagnostics =>
+                (held ??= prepareAttentionInspection(attention, reader, diagnosticFrame, staged?.read(attention.entryId)));
+        let missed: IReadDiagnostics | undefined;
+        const stagingDiagnostics: IReadDiagnostics | undefined =
+          reader === undefined
+            ? undefined
+            : (filmTime, window, exact): ReturnType<IReadDiagnostics> =>
+                (missed ??= prepareStagingReports(reader, diagnosticFrame, layout, staged))(filmTime, window, exact);
+        function clamp(seconds: number): number {
+          return clampProductionSeconds(seconds, film.durationSeconds);
+        }
+        // Each optional member is read once, so a closure calls the member its
+        // presence test saw.
+        const voices: IAutoMovieRenderDrawScene["voices"] =
+          production.sound && bodies?.voices.bind(undefined, production.sound.speakers);
+        const optics: IAutoMovieRenderFilmProduction["optics"] =
+          production.optics?.bind(production);
+        const shading: IAutoMovieRenderFilmProduction["shading"] =
+          production.shading?.bind(production);
+        const beforeDraw: IAutoMovieRenderFilmProduction["beforeDraw"] =
+          production.beforeDraw?.bind(production);
+        const seekShot: IAutoMovieRenderFilmProduction["seekShot"] =
+          production.seekShot?.bind(production);
+        const prepareMarks: ReturnType<typeof prepareMarkFilmProduction> =
+          prepareMarkFilmProduction(production, bodies);
+        let allMarks: IAutoMovieRenderDrawScene["marks"];
+        const hasCustomMirrorStep: boolean =
+          production.placedSteps?.some(
+            (step): boolean => step.id === "planar-mirrors",
+          ) === true;
+        const hasCustomSurfaceGraphicsStep: boolean =
+          production.placedSteps?.some(
+            (step): boolean => step.id === "film-surface-graphics",
+          ) === true;
+        const planarMirrors: IPlanarMirrorSurface | undefined =
+          !hasCustomMirrorStep &&
+          (hasPlanarMirrorCandidate(production.scene) ||
+            environmentDrawGroups !== undefined)
+            ? preparePlanarMirrorSteps({
+                scene: production.scene,
+                camera: (): THREE.Camera => production.camera,
+              })
+            : undefined;
+        if (planarMirrors) releases.push(() => planarMirrors.dispose());
+        function placeAt(seconds: number): void {
+          playAt?.reset();
+          clearLayer?.();
+          production.seek(seconds);
+          environmentDrawGroups?.place(seconds);
+          planarMirrors?.sync?.();
+          bodies?.place(seconds);
+        }
+        const placeShot:
+          | ((
               shot: string,
               time: number,
               seconds: number,
               entryId?: string,
-            ): void => {
-              seekShot(shot, time, seconds);
-              environmentDrawGroups?.place(seconds, {
-                shot,
-                time,
-                ...(entryId === undefined ? {} : { entryId }),
-              });
-              planarMirrors?.sync?.();
-              bodies?.place(seconds, {
-                shot,
-                time,
-                ...(entryId === undefined ? {} : { entryId }),
-              });
-            };
-      const resolveNestedPlay = reader && playAt
-        ? prepareNestedPlay(reader, playAt.first)
-        : () => null;
-      const placeNestedShot:
-        | ((shot: string, time: number, seconds: number) => void)
-        | undefined =
-        seekShot === undefined
-          ? undefined
-          : (shot: string, time: number, seconds: number): void => {
-              seekShot(shot, time, seconds);
-              const target = resolveNestedPlay(shot, time);
-              if (target !== null) {
-                const nestedPlaced = target.exactClock
-                  ? { shot, time, entryId: target.entryId }
-                  : undefined;
-                environmentDrawGroups?.place(target.filmSeconds, nestedPlaced);
-                planarMirrors?.sync?.();
-                bodies?.place(target.filmSeconds, nestedPlaced);
-              } else {
-                planarMirrors?.sync?.();
-              }
-            };
-      const filmSurfaceGraphics:
-        | prepareFilmSurfaceGraphics.IHandle
-        | undefined =
-        reader === undefined || playAt === undefined || hasCustomSurfaceGraphicsStep
-          ? undefined
-          : prepareFilmSurfaceGraphics({
-              reader,
-              scene: production.scene,
-              camera: production.camera,
-              playAt,
-              placeAt,
-              ...(sharedReadLayer === undefined ? {} : { readLayer: sharedReadLayer }),
-              ...(placeShot === undefined ? {} : { placeShot }),
-              ...(placeNestedShot === undefined ? {} : { placeNestedShot }),
-              ...(optics === undefined
-                ? {}
-                : { optics: (seconds: number): IAutoMovieFilmOptics => optics(clamp(seconds)) }),
-            });
-      const wrappedProductionSteps:
-        | readonly IAutoMovieRenderDrawScene.IPlacedStep[]
-        | undefined = production.placedSteps?.map(
-        (
-          step: IAutoMovieRenderDrawScene.IPlacedStep,
-        ): IAutoMovieRenderDrawScene.IPlacedStep =>
-          step.phase === "observe"
-            ? step
-            : {
-                ...step,
-                run: (
-                  renderer: THREE.WebGLRenderer,
-                  seconds: number,
-                ): void => step.run(renderer, clamp(seconds)),
-              },
-      );
-      const automaticSteps: IAutoMovieRenderDrawScene.IPlacedStep[] = [];
-      if (filmSurfaceGraphics !== undefined) {
-        automaticSteps.push(filmSurfaceGraphics.step);
-      }
-      if (planarMirrors !== undefined) {
-        automaticSteps.push(
-          planarMirrors.step as unknown as IAutoMovieRenderDrawScene.IPlacedStep,
-        );
-      }
-      const placedSteps:
-        | readonly IAutoMovieRenderDrawScene.IPlacedStep[]
-        | undefined =
-        automaticSteps.length === 0
-          ? wrappedProductionSteps
-          : [...automaticSteps, ...(wrappedProductionSteps ?? [])];
-      const collisions: IFilmProductionCollisionCache =
-        createFilmProductionCollisionCache();
-      const inspectPlaced = (
-        sample: IAutoMovieRenderDrawScene.IPlacedSample,
-      ): IAutoMovieInspectionDiagnostics => {
-        const attentionDiagnostics: IReadDiagnostics | undefined =
-          sample.mode === "viewer" ? undefined : inspectAttention?.();
-        return inspectFilmProduction({
-          name,
-          production,
-          geometry,
-          collisions,
-          fps: film.fps,
-          ...(attentionDiagnostics === undefined ? {} : { attentionDiagnostics }),
-          ...(playbackDiagnostics === undefined ? {} : { playbackDiagnostics }),
-          ...(stagingDiagnostics === undefined ? {} : { stagingDiagnostics }),
-          ...(environmentDrawGroups === undefined ? {} : { environmentDiagnostics: environmentDrawGroups.diagnostics }),
-          ...(filmSurfaceGraphics === undefined ? {} : { surfaceGraphicsDiagnostics: filmSurfaceGraphics.diagnostics }),
-          ...(bodies === undefined ? {} : { bodyDiagnostics: bodies.diagnostics, bodyAllowances: bodies.allowances }),
-          sample,
-        });
-      };
-      const subject: IAutoMovieRenderDrawScene = {
-        scene: production.scene,
-        camera: production.camera,
-        durationSeconds: film.durationSeconds,
-        fps: film.fps,
-        ...readFilmRaster(film),
-        ...(production.delivery === undefined
-          ? {}
-          : { delivery: production.delivery }),
-        ...(production.sound === undefined ? {} : { sound: production.sound }),
-        ...(eventSound === undefined || reader === undefined
-          ? {}
-          : {
-              prepareSoundEvents: (): IAutoMovieMixFilmSound.IEventPreparation =>
-                lowerFilmEventSound(reader),
-            }),
-        ...(voices === undefined ? {} : { voices }),
-        ...(playback === undefined || timeline === undefined || reader === undefined
-          ? {}
-          : {
-              cut: timeline,
-              production: reader,
-              ...(playback.discontinuities === undefined
-                ? {}
-                : { trailDiscontinuities: playback.discontinuities }),
-            }),
-        ...(playedCues === undefined ? {} : { playedCues }),
-        ...(events === undefined ? {} : { events }),
-        ...(production.motionTrails === undefined
-          ? {}
-          : { motionTrails: production.motionTrails }),
-        markKinds: [
-          ...(production.markKinds ?? []),
-          ...(bodies === undefined ? [] : STAGED_MARKS),
-        ],
-        ...(production.views === undefined ? {} : { views: production.views }),
-        ...(production.labelFont === undefined
-          ? {}
-          : { labelFont: production.labelFont }),
-        ...(production.passes === undefined
-          ? {}
-          : { passes: production.passes }),
-        ...(production.costLimits === undefined
-          ? {}
-          : { costLimits: production.costLimits }),
-        ...(optics === undefined
-          ? {}
-          : {
-              optics: (seconds: number): IAutoMovieFilmOptics =>
-                optics(clamp(seconds)),
-            }),
-        ...(shading === undefined
-          ? {}
-          : {
-              shading: (seconds: number): IAutoMovieFilmShading =>
-                shading(clamp(seconds)),
-            }),
-        ...(beforeDraw === undefined
-          ? {}
-          : {
-              beforeDraw: (
-                renderer: THREE.WebGLRenderer,
-                seconds: number,
-              ): void => beforeDraw(renderer, clamp(seconds)),
-            }),
-        ...(placedSteps === undefined
-          ? {}
-          : {
-              placedSteps,
-            }),
-        ...(inspectAttention === undefined ? {} : {
-          prepareInspection(mode: "preflight" | "draw"): void {
-            if (mode === "draw") inspectAttention();
-          },
-        }),
-        inspectPlaced,
-        marks: (seconds: number): readonly IAutoMovieMark[] =>
-          (allMarks ??= prepareMarks((): boolean => true))(seconds),
-        prepareMarks,
-        seek: async (seconds: number): Promise<void> => {
-          const at: number = clamp(seconds);
-          await production.ready?.(at);
-          placeAt(at);
-          await filmSurfaceGraphics?.ready(at);
-        },
-        place: (seconds: number): void => placeAt(clamp(seconds)),
-        ...(seekShot === undefined
-          ? {}
-          : {
-              seekShot: async (
+            ) => void)
+          | undefined =
+          seekShot === undefined
+            ? undefined
+            : (
                 shot: string,
                 time: number,
                 seconds: number,
                 entryId?: string,
-              ): Promise<void> => {
-                const at: number = clamp(seconds);
-                await production.ready?.(at);
-                placeShot!(shot, time, at, entryId);
-                await filmSurfaceGraphics?.ready(at, {
+              ): void => {
+                playAt?.reset();
+                clearLayer?.();
+                seekShot(shot, time, seconds);
+                environmentDrawGroups?.place(seconds, {
                   shot,
                   time,
                   ...(entryId === undefined ? {} : { entryId }),
                 });
-              },
-            }),
-        dispose: (): void => {
-          filmSurfaceGraphics?.dispose();
-          planarMirrors?.dispose();
-          environmentDrawGroups?.dispose();
-          production.dispose();
-        },
-      };
-      return production.drawn === undefined
-        ? subject
-        : bindDrawnSources(subject, production.drawn, clamp, playAt);
+                planarMirrors?.sync?.();
+                bodies?.place(seconds, {
+                  shot,
+                  time,
+                  ...(entryId === undefined ? {} : { entryId }),
+                });
+              };
+        const resolveNestedPlay = reader && playAt
+          ? prepareNestedPlay(reader, playAt.first)
+          : () => null;
+        const placeNestedShot:
+          | ((shot: string, time: number, seconds: number) => void)
+          | undefined =
+          seekShot === undefined
+            ? undefined
+            : (shot: string, time: number, seconds: number): void => {
+                playAt?.reset();
+                clearLayer?.();
+                seekShot(shot, time, seconds);
+                const target = resolveNestedPlay(shot, time);
+                if (target !== null) {
+                  const nestedPlaced = target.exactClock
+                    ? { shot, time, entryId: target.entryId }
+                    : undefined;
+                  environmentDrawGroups?.place(target.filmSeconds, nestedPlaced);
+                  planarMirrors?.sync?.();
+                  bodies?.place(target.filmSeconds, nestedPlaced);
+                } else {
+                  planarMirrors?.sync?.();
+                }
+              };
+        const filmSurfaceGraphics:
+          | prepareFilmSurfaceGraphics.IHandle
+          | undefined =
+          reader === undefined || playAt === undefined || hasCustomSurfaceGraphicsStep
+            ? undefined
+            : prepareFilmSurfaceGraphics({
+                reader,
+                scene: production.scene,
+                camera: production.camera,
+                playAt,
+                placeAt,
+                ...(sharedReadLayer === undefined ? {} : { readLayer: sharedReadLayer }),
+                ...(placeShot === undefined ? {} : { placeShot }),
+                ...(placeNestedShot === undefined ? {} : { placeNestedShot }),
+                ...(optics === undefined
+                  ? {}
+                  : { optics: (seconds: number): IAutoMovieFilmOptics => optics(clamp(seconds)) }),
+              });
+        if (filmSurfaceGraphics) releases.push(() => filmSurfaceGraphics.dispose());
+        // A mount has one mutable scene. Finish attaching a seek's resources
+        // before the next seek examines its roots, even after a failed seek.
+        let pendingSeek: Promise<void> | undefined;
+        let placement = 0;
+        function seek(
+          at: number,
+          apply: () => void,
+          ready: () => Promise<void> | undefined,
+        ): Promise<void> {
+          const generation = placement;
+          function current(): void {
+            if (disposed) throw new Error("The film mount is closed.");
+            if (generation !== placement) throw new Error("The film placement changed during a seek.");
+          }
+          async function run(): Promise<void> {
+            current();
+            await production.ready?.(at);
+            current();
+            apply();
+            await ready();
+            current();
+          }
+          const task = pendingSeek ? pendingSeek.then(run, run) : run();
+          pendingSeek = task;
+          function release(): void {
+            if (pendingSeek === task) pendingSeek = undefined;
+          }
+          void task.then(release, release);
+          return task;
+        }
+        const wrappedProductionSteps:
+          | readonly IAutoMovieRenderDrawScene.IPlacedStep[]
+          | undefined = production.placedSteps?.map(
+          (
+            step: IAutoMovieRenderDrawScene.IPlacedStep,
+          ): IAutoMovieRenderDrawScene.IPlacedStep =>
+            step.phase === "observe"
+              ? step
+              : {
+                  ...step,
+                  run: (
+                    renderer: THREE.WebGLRenderer,
+                    seconds: number,
+                  ): void => step.run(renderer, clamp(seconds)),
+                },
+        );
+        const automaticSteps: IAutoMovieRenderDrawScene.IPlacedStep[] = [];
+        if (filmSurfaceGraphics !== undefined) {
+          automaticSteps.push(filmSurfaceGraphics.step);
+        }
+        if (planarMirrors !== undefined) {
+          automaticSteps.push(
+            planarMirrors.step as unknown as IAutoMovieRenderDrawScene.IPlacedStep,
+          );
+        }
+        const placedSteps:
+          | readonly IAutoMovieRenderDrawScene.IPlacedStep[]
+          | undefined =
+          automaticSteps.length === 0
+            ? wrappedProductionSteps
+            : [...automaticSteps, ...(wrappedProductionSteps ?? [])];
+        const collisions: IFilmProductionCollisionCache =
+          createFilmProductionCollisionCache();
+        const inspectPlaced = (
+          sample: IAutoMovieRenderDrawScene.IPlacedSample,
+        ): IAutoMovieInspectionDiagnostics => {
+          const attentionDiagnostics: IReadDiagnostics | undefined =
+            sample.mode === "viewer" ? undefined : inspectAttention?.();
+          return inspectFilmProduction({
+            name,
+            production,
+            geometry,
+            collisions,
+            fps: film.fps,
+            ...(attentionDiagnostics === undefined ? {} : { attentionDiagnostics }),
+            ...(playbackDiagnostics === undefined ? {} : { playbackDiagnostics }),
+            ...(stagingDiagnostics === undefined ? {} : { stagingDiagnostics }),
+            ...(environmentDrawGroups === undefined ? {} : { environmentDiagnostics: environmentDrawGroups.diagnostics }),
+            ...(filmSurfaceGraphics === undefined ? {} : { surfaceGraphicsDiagnostics: filmSurfaceGraphics.diagnostics }),
+            ...(bodies === undefined ? {} : { bodyDiagnostics: bodies.diagnostics, bodyAllowances: bodies.allowances }),
+            sample,
+          });
+        };
+        const subject: IAutoMovieRenderDrawScene = {
+          scene: production.scene,
+          camera: production.camera,
+          durationSeconds: film.durationSeconds,
+          fps: film.fps,
+          ...readFilmRaster(film),
+          ...(production.delivery === undefined
+            ? {}
+            : { delivery: production.delivery }),
+          ...(production.sound === undefined ? {} : { sound: production.sound }),
+          ...(eventSound === undefined || reader === undefined
+            ? {}
+            : {
+                prepareSoundEvents: (): IAutoMovieMixFilmSound.IEventPreparation =>
+                  lowerFilmEventSound(reader),
+              }),
+          ...(voices === undefined ? {} : { voices }),
+          ...(playback === undefined || timeline === undefined || reader === undefined
+            ? {}
+            : {
+                cut: timeline,
+                production: reader,
+                ...(playback.discontinuities === undefined
+                  ? {}
+                  : { trailDiscontinuities: playback.discontinuities }),
+              }),
+          ...(playedCues === undefined ? {} : { playedCues }),
+          ...(events === undefined ? {} : { events }),
+          ...(production.motionTrails === undefined
+            ? {}
+            : { motionTrails: production.motionTrails }),
+          markKinds: [
+            ...(production.markKinds ?? []),
+            ...(bodies === undefined ? [] : STAGED_MARKS),
+          ],
+          ...(production.views === undefined ? {} : { views: production.views }),
+          ...(production.labelFont === undefined
+            ? {}
+            : { labelFont: production.labelFont }),
+          ...(production.passes === undefined
+            ? {}
+            : { passes: production.passes }),
+          ...(production.costLimits === undefined
+            ? {}
+            : { costLimits: production.costLimits }),
+          ...(optics === undefined
+            ? {}
+            : {
+                optics: (seconds: number): IAutoMovieFilmOptics =>
+                  optics(clamp(seconds)),
+              }),
+          ...(shading === undefined
+            ? {}
+            : {
+                shading: (seconds: number): IAutoMovieFilmShading =>
+                  shading(clamp(seconds)),
+              }),
+          ...(beforeDraw === undefined
+            ? {}
+            : {
+                beforeDraw: (
+                  renderer: THREE.WebGLRenderer,
+                  seconds: number,
+                ): void => beforeDraw(renderer, clamp(seconds)),
+              }),
+          ...(placedSteps === undefined
+            ? {}
+            : {
+                placedSteps,
+              }),
+          ...(inspectAttention === undefined ? {} : {
+            prepareInspection(mode: "preflight" | "draw"): void {
+              if (mode === "draw") inspectAttention();
+            },
+          }),
+          inspectPlaced,
+          marks: (seconds: number): readonly IAutoMovieMark[] =>
+            (allMarks ??= prepareMarks((): boolean => true))(seconds),
+          prepareMarks,
+          seek: (seconds: number): Promise<void> => {
+            const at: number = clamp(seconds);
+            return seek(at, () => placeAt(at), () => filmSurfaceGraphics?.ready(at));
+          },
+          place: (seconds: number): void => {
+            if (disposed) throw new Error("The film mount is closed.");
+            ++placement;
+            placeAt(clamp(seconds));
+          },
+          ...(seekShot === undefined
+            ? {}
+            : {
+                seekShot: (
+                  shot: string,
+                  time: number,
+                  seconds: number,
+                  entryId?: string,
+                ): Promise<void> => {
+                  const at: number = clamp(seconds);
+                  return seek(
+                    at,
+                    () => placeShot!(shot, time, at, entryId),
+                    () => filmSurfaceGraphics?.ready(at, {
+                      shot,
+                      time,
+                      ...(entryId === undefined ? {} : { entryId }),
+                    }),
+                  );
+
+                },
+              }),
+          dispose,
+        };
+        return production.drawn === undefined
+          ? subject
+          : bindDrawnSources(subject, production.drawn, clamp, playAt);
+      }
     },
   };
 }

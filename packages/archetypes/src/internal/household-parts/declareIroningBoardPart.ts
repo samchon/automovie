@@ -2,7 +2,6 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeIroningSet } from "../../models/props/household/AutoMovieArchetypeIroningSet";
 import { difference } from "../authored-measures/difference";
-import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { IRONING_SET_COLORS } from "../ironing-set/IRONING_SET_COLORS";
@@ -14,9 +13,9 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
@@ -68,12 +67,7 @@ export function declareIroningBoardPart(
   // The outer leg from its foot: how high and how far ahead its top stands, and its length.
   const up: Measure = difference<string>(bearing, radius);
   const ahead: Measure = difference<string>(front, rear);
-  const leg: Measure = {
-    function: "sqrt",
-    of: sum<string>(product<string>(up, up), product<string>(ahead, ahead)),
-  };
-  const lean = (rise: Measure): Measure => ({ function: "asin", of: quotient<string>(rise, leg) });
-  const fold: Measure = difference<string>(lean(up), lean(difference<string>(folded, radius)));
+  const fold: Measure = difference<string>({ dimension: "openLean" }, { dimension: "foldedLean" });
 
   const steel = { matter: "steel", color: colors.frame } as const;
   const tube = { ...steel, bore: scaled<string>(MAKE.bore, radius) } as const;
@@ -93,7 +87,7 @@ export function declareIroningBoardPart(
     );
   const rubber = { matter: "rubber", color: colors.foot } as const;
 
-  return declareObjectPart({
+  const board = declareObjectPart({
     kg,
     pieces: dressPieces(
       {
@@ -192,18 +186,13 @@ export function declareIroningBoardPart(
       couplings: [
         {
           // The board slides over the top bar, which sinks as far as the board does.
-          type: "formula",
+          type: "linkage",
           id: "outerRest",
           leader: { of: "boardHeight" },
           follower: { of: "outerFrame" },
-          value: {
-            type: "-",
-            left: lean(up),
-            right: {
-              type: "asin",
-              of: { type: "/", left: { type: "-", left: up, right: "leader" }, right: leg },
-            },
-          },
+          point: { part: "outerTop" },
+          against: { part: "top" },
+          along: { x: 0, y: 1, z: 0 },
         },
         {
           type: "sum",
@@ -215,6 +204,22 @@ export function declareIroningBoardPart(
           range: { least: 0, most: 0 },
         },
       ],
+    },
+  });
+  return passedOn(board, {
+    bindings: { up, ahead, foldedRise: difference<string>(folded, radius) },
+    draw: {
+      family: "ironingBoard",
+      units: {
+        up: "m", ahead: "m", leg: "m", foldedRise: "m", foldedRun: "m",
+        openLean: "degrees", foldedLean: "degrees",
+      },
+      laws: {
+        leg: { type: "distance", offsets: ["up", "ahead"] },
+        foldedRun: { type: "offset", distance: "leg", perpendicular: "foldedRise", sense: "positive" },
+        openLean: { type: "inclination", rise: "up", run: "ahead" },
+        foldedLean: { type: "inclination", rise: "foldedRise", run: "foldedRun" },
+      },
     },
   });
 }

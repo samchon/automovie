@@ -1,6 +1,7 @@
 export type * from "./AutoMovieCompilerFindingKind";
 export type * from "./AutoMovieCompilerSide";
 export type * from "./IAutoMovieChoiceCondition";
+export type * from "./IAutoMovieCompilerCollection";
 export type * from "./IAutoMovieCompilerContentKey";
 export type * from "./IAutoMovieCompilerDependency";
 export type * from "./IAutoMovieCompilerEmpty";

@@ -13,7 +13,7 @@ import type { IBoundedValues } from "./IBoundedValues";
  * direct 6D wrench residuals with lever-amplified constraint violations.
  */
 export function measureSupportError(
-  { contacts, force, twist }: IBearingQuestion,
+  { contacts, force, twist }: Pick<IBearingQuestion, "contacts" | "force" | "twist">,
   about: Vector,
   length: number,
   system: IBoundedValues,

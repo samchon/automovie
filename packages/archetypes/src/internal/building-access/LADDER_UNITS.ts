@@ -10,6 +10,7 @@ export const LADDER_UNITS: Readonly<
   Record<AutoMovieArchetypeLadder.Dimension, AutoMovieModelUnit>
 > = {
   rungs: "",
+  lean: "",
   spacing: "m",
   width: "m",
   rungDiameter: "m",

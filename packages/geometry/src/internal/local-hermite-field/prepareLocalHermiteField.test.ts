@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 import type { AutoMovieCubicBezierControls3, IAutoMovieCubicBezierCurve64 } from "@automovie/interface";
 
+import { AutoMovieGeometryCurve } from "../../geometry/curve/AutoMovieGeometryCurve";
 import { prepareLocalHermiteField } from "./prepareLocalHermiteField";
 
 /** The line P(u) = (3u, 0, z), as one span or as two halves. */
@@ -26,6 +27,37 @@ const line = (z: number, halves: boolean = false): IAutoMovieCubicBezierCurve64 
 describe("prepareLocalHermiteField", () => {
   // Paths at z = 2s over stations s = 0, 1, 2: dP/ds = (0, 0, 2) and dP/du = (3, 0, 0).
   const paths = [line(0), line(2), line(4)];
+
+  test("retains interval partitions while returning independent grids after edits and undo", () => {
+    for (const stationInterpolation of ["quadratic", "ruled"] as const) {
+      const prepare = (z: number) => AutoMovieGeometryCurve.planLocalHermite64({
+        name: "rail", topologyDomain: "rail", stations: [0, 1, 2],
+        paths: [line(0), line(z, true), line(4)], stationInterpolation,
+        toleranceMm: 1, maxCellsPerInterval: 32, maxVerticesPerChunk: 64,
+      });
+      const original = prepare(2);
+      const sort = vi.spyOn(Array.prototype, "sort");
+      try {
+        const first = original.plan(0);
+        const builds = sort.mock.calls.length;
+        assert.ok(builds > 0);
+        assert.equal(first.cells.length, 2);
+        const baseline = structuredClone(first);
+        first.cells[0]!.grid[0]![0]![2] = 100;
+        for (const z of [2, 3, 2]) {
+          const fresh = prepare(z).plan(0);
+          assert.equal(fresh.cells[0]!.grid[3]![0]![2], z);
+          sort.mockClear();
+          const repeat = original.plan(0);
+          assert.equal(sort.mock.calls.length, 0);
+          assert.deepEqual(repeat, baseline);
+          if (z === 2) assert.deepEqual(repeat, fresh);
+        }
+      } finally {
+        sort.mockRestore();
+      }
+    }
+  });
 
   test("reads an interior quadratic station jet", () => {
     assert.deepEqual(prepareLocalHermiteField([0, 1, 2], paths).station(1, 0.5), {

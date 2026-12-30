@@ -263,6 +263,27 @@ describe("compression-driven facial wrinkles (#6065)", (): void => {
     }
   });
 
+  test("the same forehead keeps its folds when raised and a small turn of strain cannot add a ridge", (): void => {
+    const normal = [1, 0, 0];
+    const lower = prepareHumanCompressionWrinkles(1, 23, [0.09, 1.5, 0]);
+    const taller = prepareHumanCompressionWrinkles(1, 23, [0.09, 1.75, 0]);
+    let peak: number = 0;
+    let change: number = 0;
+    for (let i: number = -50; i <= 50; ++i) {
+      const point = [0.09, 1.56, i * 0.0002];
+      for (const y of [-1, -0.5, 0, 0.5, 1]) {
+        const base = lower(point, normal, 1, [0, y, 1]);
+        assert.equal(taller([0.09, 1.81, point[2]!], normal, 1, [0, y, 1]), base);
+        peak = Math.max(peak, Math.abs(base));
+        change = Math.max(change, Math.abs(base - lower(point, normal, 1, [0, y + 0.0015, 1])));
+      }
+    }
+    // At 1.6 m a direction change of 0.0015 used to move the 4.8 mm wave
+    // by half a cycle. Bound the variation against the same skin's relief.
+    assert.ok(peak > 0.0003);
+    assert.ok(change < 0.05 * peak, `${change} over ${peak}`);
+  });
+
   test("stays flat where uncompressed, deepens with wrinkles share, and ignores driven or unphysical targets", (): void => {
     const { positions, indices } = makePatch(12, 0.08);
     // Uncompressed point returns zero relief.

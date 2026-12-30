@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { it } from "vitest";
 import { nclose } from "@automovie/config";
@@ -31,6 +32,14 @@ it("changes crown sector count and adds only the requested band extensions", () 
     }));
     assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
     const { pattern, outlines, topology } = cut.value;
+    assert.ok(topology);
+    for (const [current, next] of [[0, 1], [1, 2], [2, 3], [3, 0]])
+      for (const family of ["gore", "band"]) {
+        const seam: (typeof topology.seams)[number] =
+          topology.seams.find((s) => s.id === `${family}${current}`)!;
+        assert.equal(topology.panels[seam.a[0]!], `${family}${current}`);
+        assert.equal(topology.panels[seam.b[0]!], `${family}${next}`);
+      }
     const extensions = style.brim ? ["brim"] : ["leftEar", "rightEar"];
     assert.equal(outlines.length, 8 + extensions.length);
     for (const { panel, grossArea } of outlines) {
@@ -43,8 +52,10 @@ it("changes crown sector count and adds only the requested band extensions", () 
         assert.ok(nclose(grossArea, style.brim ? 0.0075 : 0.0105, 1e-12));
       }
     }
-    assert.ok(topology);
     assert.equal(topology.rims.length, 1);
+    assert.deepEqual(cut.value.holds.map(({ opening }) => opening), ["mouth"]);
+    assert.deepEqual(cut.value.sites.map(({ id }) => id), ["mouth"]);
+    assert.ok(nclose(cut.value.sites[0]!.depth!, 0.2, 1e-12));
     assertGarmentGirth(cut.value, "mouth", style.brim ? 0.7 : 0.88);
     for (const name of extensions) {
       const seam: (typeof topology.seams)[number] = topology.seams.find((s) => s.id === name)!;
@@ -61,6 +72,16 @@ it("reports a band with no height", () => {
 });
 
 it("rejects fractional crown sectors", () => {
-  const cut = cutGarment(Head.draft(undefined, { ...params, gores: 4.5 }));
-  assert.ok(!cut.success && cut.errors.some((e) => e.path.includes("gores")));
+  for (const gores of [4.5, 3, 2 ** 32]) {
+    const draft = Head.draft(undefined, { ...params, gores, ...(gores === 4.5 ? {} : { brim: 0.06, ears: 0.08 }) });
+    assert.deepEqual(draft.pieces, []);
+    assert.deepEqual(draft.seams, []);
+    const expanded = AutoMovieCompiler.expandGarmentGroups(draft);
+    assert.ok(!expanded.success && expanded.errors.some((e) => e.value === gores));
+    assert.deepEqual(expanded.value.pieces, []);
+    assert.deepEqual(expanded.value.seams, []);
+    assert.deepEqual(expanded.value.figures!.map(({ id }) => id), ["depth"]);
+    const cut = cutGarment(draft);
+    assert.ok(!cut.success && cut.errors.some((e) => e.path === "$.gores" && e.value === gores));
+  }
 });

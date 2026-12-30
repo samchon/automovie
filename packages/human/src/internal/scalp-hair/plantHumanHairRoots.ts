@@ -37,15 +37,16 @@ export function plantHumanHairRoots(
   density: number,
   seed: number,
 ): IHumanHairRoots {
+  const { coordinates }: typeof skin = skin;
   const charts: ReadonlySet<number> = resolveHumanHeadCharts(skin.owners);
   const { positions, indices }: IAutoMovieMesh = skin.bodyMesh;
-  if (!indices || skin.coordinates.length !== positions.length)
+  if (!indices || coordinates.length !== positions.length)
     throw new Error("Scalp requires indexed skin and material coordinates.");
   const vertices: number = positions.length / 3;
   // The hairline of every vertex of the head's wall, minus infinity elsewhere.
   const inside: Float64Array = new Float64Array(vertices).fill(-Infinity);
   for (let v: number = 0; v < vertices; ++v)
-    if (charts.has(skin.coordinates[3 * v]!))
+    if (charts.has(coordinates[3 * v]!))
       inside[v] =
         hairline([positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!]);
 
@@ -57,16 +58,19 @@ export function plantHumanHairRoots(
     const b: number = indices[i + 1]!;
     const c: number = indices[i + 2]!;
     if (Math.min(inside[a]!, inside[b]!, inside[c]!) === -Infinity) continue;
-    const ux: number = positions[3 * b]! - positions[3 * a]!;
-    const uy: number = positions[3 * b + 1]! - positions[3 * a + 1]!;
-    const uz: number = positions[3 * b + 2]! - positions[3 * a + 2]!;
-    const vx: number = positions[3 * c]! - positions[3 * a]!;
-    const vy: number = positions[3 * c + 1]! - positions[3 * a + 1]!;
-    const vz: number = positions[3 * c + 2]! - positions[3 * a + 2]!;
+    const ax: number = positions[3 * a]!;
+    const ay: number = positions[3 * a + 1]!;
+    const az: number = positions[3 * a + 2]!;
+    const ux: number = positions[3 * b]! - ax;
+    const uy: number = positions[3 * b + 1]! - ay;
+    const uz: number = positions[3 * b + 2]! - az;
+    const vx: number = positions[3 * c]! - ax;
+    const vy: number = positions[3 * c + 1]! - ay;
+    const vz: number = positions[3 * c + 2]! - az;
     // The field rises about as fast as a point moves, so a triangle farther
     // outside than its own size holds no hair.
-    if (
-      Math.max(inside[a]!, inside[b]!, inside[c]!) <
+    const nearest: number = Math.max(inside[a]!, inside[b]!, inside[c]!);
+    if (nearest < -REACH && nearest <
         -REACH - Math.sqrt(ux * ux + uy * uy + uz * uz) - Math.sqrt(vx * vx + vy * vy + vz * vz)
     )
       continue;
@@ -89,6 +93,14 @@ export function plantHumanHairRoots(
   const place: AutoMovieVector3Tuple = [0, 0, 0];
   for (let f: number = 0; f < faces.length; ++f) {
     const i: number = faces[f]!;
+    const random: IHumanHairRandom = createHumanHairRandom(
+      Math.imul(i / 3 + 1, GOLDEN) ^ Math.imul(seed, GOLDEN),
+    );
+    const count: number = Math.floor(
+      0.5 * density * crosses[f]! + random.next(),
+    );
+    // Even a face without a draw contributes to its neighbours' normals above.
+    if (count === 0) continue;
     const a: number = 3 * indices[i]!;
     const b: number = 3 * indices[i + 1]!;
     const c: number = 3 * indices[i + 2]!;
@@ -110,12 +122,6 @@ export function plantHumanHairRoots(
     const ncx: number = normals[c]!;
     const ncy: number = normals[c + 1]!;
     const ncz: number = normals[c + 2]!;
-    const random: IHumanHairRandom = createHumanHairRandom(
-      Math.imul(i / 3 + 1, GOLDEN) ^ Math.imul(seed, GOLDEN),
-    );
-    const count: number = Math.floor(
-      0.5 * density * crosses[f]! + random.next(),
-    );
     for (let k: number = 0; k < count; ++k) {
       const r: number = Math.sqrt((k + random.next()) / count);
       const s: number = r * random.next();
@@ -144,10 +150,8 @@ export function plantHumanHairRoots(
   if (count === 0)
     throw new Error("The head has no scalp inside its hairline.");
 
-  const order: Uint32Array = Uint32Array.from(
-    { length: count },
-    (_: unknown, i: number): number => i,
-  );
+  const order: Uint32Array = new Uint32Array(count);
+  for (let i: number = 0; i < count; ++i) order[i] = i;
   const random: IHumanHairRandom = createHumanHairRandom(SHUFFLE);
   for (let i: number = count - 1; i > 0; --i) {
     const j: number = Math.floor(random.next() * (i + 1));
@@ -155,20 +159,23 @@ export function plantHumanHairRoots(
     order[i] = order[j]!;
     order[j] = held;
   }
-  const at = (source: readonly number[]): Float64Array => {
-    const result: Float64Array = new Float64Array(3 * count);
-    for (let i: number = 0; i < count; ++i)
-      for (let axis: number = 0; axis < 3; ++axis)
-        result[3 * i + axis] = source[3 * order[i]! + axis]!;
-    return result;
-  };
-  return {
+  const roots: IHumanHairRoots = {
     count,
-    positions: at(places),
-    normals: at(outward),
-    edges: Float64Array.from(order, (i: number): number => edges[i]!),
-    keys: Uint32Array.from(order, (i: number): number => keys[i]!),
+    positions: new Float64Array(3 * count),
+    normals: new Float64Array(3 * count),
+    edges: new Float64Array(count),
+    keys: new Uint32Array(count),
   };
+  for (let i: number = 0; i < count; ++i) {
+    const from: number = order[i]!;
+    for (let axis: number = 0; axis < 3; ++axis) {
+      roots.positions[3 * i + axis] = places[3 * from + axis]!;
+      roots.normals[3 * i + axis] = outward[3 * from + axis]!;
+    }
+    roots.edges[i] = edges[from]!;
+    roots.keys[i] = keys[from]!;
+  }
+  return roots;
 }
 
 /** Skin farther outside the hairline than this grows nothing, metres. */

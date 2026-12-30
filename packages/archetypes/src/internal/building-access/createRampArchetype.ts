@@ -32,7 +32,10 @@ export function createRampArchetype(
     family: "ramp",
     units: RAMP_UNITS,
     ...(seed === undefined ? {} : { seed }),
-    fixed: { slope, rise, width, railHeight, railDiameter, mass },
+    fixed: {
+      slope, rise, width, mass,
+      ...(rail === "none" ? {} : { railHeight, railDiameter }),
+    },
     bands: RAMP_BANDS,
     limits: {
       width: authoredLimit("m", "The ramp is clear between its rails."),

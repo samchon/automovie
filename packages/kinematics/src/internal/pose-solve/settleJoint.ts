@@ -14,13 +14,20 @@ import { nameCoordinate } from "../motion-measuring/nameCoordinate";
 import { measureCover } from "../rig-asking/measureCover";
 import { walkBetweenLinks } from "../rig-asking/walkBetweenLinks";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { bindLead } from "../staged-motion/bindLead";
+import { askKeys } from "../statement-measuring/askKeys";
 import { askStatement } from "../statement-measuring/askStatement";
-import { measureStatement } from "../statement-measuring/measureStatement";
+import { measureAsk } from "../statement-measuring/measureAsk";
+import { prepareGround } from "../statement-measuring/prepareGround";
+import { sweepScene } from "../statement-measuring/sweepScene";
 import { AT_LIMIT } from "./AT_LIMIT";
 import { prepareComfort } from "./prepareComfort";
 
 /**
- * Set one independent joint without a search.
+ * Set an independent joint or accept an exact group of frame constraints without a search.
+ *
+ * For a fresh position the unknowns of this part decide whether the root is
+ * fixed here. The body may move its root at other moments.
  *
  * The borders of all statements and the range leave one stretch of values, and the cost of a single unknown is a
  * row of squares. So its least there is known in closed form, and it is the answer of the whole solve.
@@ -38,6 +45,7 @@ export function settleJoint(
   bases: readonly number[] = [],
   tied: typeof isTied = isTied,
   freshFrame: boolean = false,
+  keys: typeof askKeys = askKeys,
 ): AutoMovieKinematicsPoseSolve.ISolved | null {
   const { staging, part, near } = props;
   const [unknown, ...others] = part.unknowns;
@@ -60,101 +68,138 @@ export function settleJoint(
   )
     return null;
 
-  const target = part.statements[0];
-  const allowFresh: boolean = freshFrame && staging.bodies[body]!.fixed;
-  if ((bases.length > 0 || allowFresh) && part.statements.length === 1 && target !== undefined) {
-    const { statement, frames, rank } = staging.statements[target]!;
-    if (statement.type === "goal" && statement.aim.type === "frame") {
-      // At the near posture, departure cost is zero and strictly positive elsewhere.
-      // When every open joint is free of ties and net comfort pull, strictly interior
-      // to its range, and every active row has exact zero residual, `near` itself is
-      // the unique global optimum without building or searching a pose problem.
-      const baseStated = bases.length > 0 ? statedBy(staging, bases) : null;
-      const habitSet: ReadonlySet<number> | null =
-        props.habits.length > 0 ? new Set(props.habits) : null;
-      let canSettleAtNear: boolean =
-        rank !== null &&
-        statement.aim.velocity === undefined &&
-        (allowFresh || props.habits.length === 0) &&
-        frames.every((frame) => frame.type === "fixed" && (frame.body === body || frame.body < 0));
-      for (let i: number = 0; canSettleAtNear && i < unknown.coordinates.length; ++i) {
-        const coord: number = unknown.coordinates[i]!;
-        const { motion: coordMotion, by: coordBy, unit: coordUnit } = rig.coordinates[coord]!;
-        if (
-          coordBy !== null ||
-          coordMotion === "swing-x" ||
-          coordMotion === "swing-y" ||
-          tied(rig, coord) ||
-          !(props.costs[i]! > 0) ||
-          (!allowFresh && (baseStated === null || !baseStated(body, coord)))
-        ) {
-          canSettleAtNear = false;
-          break;
-        }
-        const coordRoom: Room.IRigRoom = Room.roomOf(rig, coord, start.values);
-        const value: number = start.values[coord]!;
-        const margin: number = AT_LIMIT * (coordRoom.most - coordRoom.least);
-        if (!(value - coordRoom.least > margin && coordRoom.most - value > margin)) {
-          canSettleAtNear = false;
-          break;
-        }
-        if (habitSet !== null && habitSet.has(i)) {
-          const coordScale: number = coordUnit === "deg" ? DEGREE : 1;
-          const comfort = prepareComfort(coordinateFreedomOf(rig, coord), 1 / coordScale);
-          if (comfort !== null && slopeAt(comfort.parts, value) !== 0) {
-            canSettleAtNear = false;
-            break;
-          }
-        }
-      }
-      if (!canSettleAtNear) return null;
-      const measured = measureStatement({
-        staging,
-        statement: target,
-        pose: { bodies: [start] },
-        second: props.second,
-        seconds: props.seconds,
-        side: props.side,
-        unknowns: [],
-        kept: [],
-        ways: [],
-        moved: [],
-        solids: null,
-        bases: null,
-      });
-      if (
-        !measured.success ||
-        measured.warnings?.length ||
-        !measured.value.rows.length
-      )
+  // A keyed statement can prescribe several independent axes at once.
+  // This is a position question. The tangent still uses the original keys.
+  if (part.statements.length === 1) {
+    const number: number = part.statements[0]!;
+    const resolved = staging.statements[number]!;
+    const { statement } = resolved;
+    if (statement.type === "keys") {
+      const { coordinates } = unknown;
+      if (statement.pace.type !== "keyed" || resolved.rank === null ||
+        props.costs.length !== coordinates.length || start.rates !== null || start.velocity !== null)
         return null;
-      // A tolerance is enough to pass a check, but even a smaller departure
-      // might still change the best pose. Require exact zero residual on every row.
-      const { rows } = measured.value;
-      if (
-        !rows.every(
-          (row) =>
-            (row.unit === "m" || row.unit === "deg") &&
-            row.least <= row.value &&
-            row.value <= row.most &&
-            row.tolerance > 0,
-        )
-      )
-        return null;
-      return {
-        pose: { bodies: [{ ...start, velocity: null, rates: null }] },
-        answers: rows.map(({ part, pair, unit }) => ({
-          statement: target,
-          pair,
-          part,
+      const rows = keys(resolved, statement, props.seconds, props.second, props.side);
+      if (rows.length !== coordinates.length) return null;
+      const slots = new Map<number, number>();
+      for (const [index, coordinate] of coordinates.entries()) slots.set(coordinate, index);
+      const habits = props.habits.length ? new Set(props.habits) : undefined;
+      const answers: AutoMovieKinematicsPoseSolve.IAnswer[] = [];
+      for (const { use, asked, inferredRate } of rows) {
+        if (use.body !== body || use.coordinates.length !== 1 || inferredRate ||
+          (use.shares !== null && use.shares[0] !== 1)) return null;
+        const coordinate: number = use.coordinates[0]!;
+        const slot = slots.get(coordinate);
+        if (slot === undefined || !(props.costs[slot]! > 0)) return null;
+        slots.delete(coordinate);
+        const { motion, by, unit } = rig.coordinates[coordinate]!;
+        const value: number = start.values[coordinate]!;
+        if (by !== null || motion === "swing-x" || motion === "swing-y" ||
+          asked.least !== value || asked.most !== value || tied(rig, coordinate)) return null;
+        const room: Room.IRigRoom = Room.roomOf(rig, coordinate, start.values);
+        const margin: number = AT_LIMIT * (room.most - room.least);
+        if (!(value - room.least > margin && room.most - value > margin)) return null;
+        if (habits?.has(slot)) {
+          const comfort = prepareComfort(coordinateFreedomOf(rig, coordinate), unit === "deg" ? 1 / DEGREE : 1);
+          if (comfort && slopeAt(comfort.parts, value) !== 0) return null;
+        }
+        answers.push({
+          statement: number, pair: -1, part: nameCoordinate(rig, coordinate),
           outcome: { type: "met", remains: { value: 0, unit }, by: "samples" },
-        })),
-        limits: [],
-        rounds: 0,
-        stopped: "settled",
-        eased: true,
+        });
+      }
+      return {
+        pose: { bodies: [start] }, answers, limits: [], rounds: 0, stopped: "settled", eased: true,
       };
     }
+  }
+  let hasFrame = false;
+  if ((bases.length > 0 || freshFrame) && part.statements.length > 0 &&
+      part.statements.every((number) => {
+        const resolved = staging.statements[number]!;
+        const { statement, frames, rank } = resolved;
+        if (rank === null) return false;
+        if (statement.type === "goal" && statement.aim.type === "measure")
+          return statement.aim.measure.type === "coordinate";
+        hasFrame = true;
+        if (statement.type === "relation")
+          return statement.meet === "frames" &&
+            (typeof statement.lead !== "object" || bindLead(resolved, statement.lead, props.seconds) !== null) &&
+            statement.begin?.speed === undefined &&
+            statement.end?.speed === undefined && frames.every((frame) =>
+              frame.type === "fixed" && (frame.body < 0 || (frame.body === body &&
+                rig.rig.sites?.[frame.site]?.surface.type !== "patch")));
+        return statement.type === "goal" && statement.aim.type === "frame" &&
+          statement.aim.velocity === undefined &&
+          frames.every((frame) => frame.type === "fixed" && (frame.body === body || frame.body < 0));
+      }) && hasFrame) {
+    // An unstated chain can have a bend preference beyond the frame goals.
+    if (props.habits.length > 0 && (!freshFrame || rig.ends.some(({ bend }) => bend >= 0))) return null;
+    // At the near posture, departure cost is zero and strictly positive elsewhere.
+    // When every open joint is free of ties and net comfort pull, strictly interior
+    // to its range, and every active row has exact zero residual, `near` itself is
+    // the unique global optimum without building or searching a pose problem.
+    const baseStated = bases.length > 0 ? statedBy(staging, bases) : null;
+    const habitSet: ReadonlySet<number> | null =
+      props.habits.length > 0 ? new Set(props.habits) : null;
+    for (let i: number = 0; i < unknown.coordinates.length; ++i) {
+      const coord: number = unknown.coordinates[i]!;
+      const { motion: coordMotion, by: coordBy, unit: coordUnit } = rig.coordinates[coord]!;
+      if (
+        coordBy !== null ||
+        coordMotion === "swing-x" ||
+        coordMotion === "swing-y" ||
+        tied(rig, coord) ||
+        !(props.costs[i]! > 0) ||
+        (!freshFrame && (baseStated === null || !baseStated(body, coord)))
+      ) return null;
+      const coordRoom: Room.IRigRoom = Room.roomOf(rig, coord, start.values);
+      const value: number = start.values[coord]!;
+      const margin: number = AT_LIMIT * (coordRoom.most - coordRoom.least);
+      if (!(value - coordRoom.least > margin && coordRoom.most - value > margin)) return null;
+      if (habitSet !== null && habitSet.has(i)) {
+        const coordScale: number = coordUnit === "deg" ? DEGREE : 1;
+        const comfort = prepareComfort(coordinateFreedomOf(rig, coord), 1 / coordScale);
+        if (comfort !== null && slopeAt(comfort.parts, value) !== 0) return null;
+      }
+    }
+    // Prepare all the active frames on the same sweep. Keep the full solver's
+    // answer order even when the declarations interleave different ranks.
+    const ordered: number[] = [...part.statements].sort((a, b) =>
+      staging.statements[a]!.rank! - staging.statements[b]!.rank! || a - b);
+    const ground: ReturnType<typeof prepareGround> = prepareGround({
+      staging, second: props.second, seconds: props.seconds, side: props.side,
+      kept: [], ways: [], moved: [], solids: null, bases: null,
+    }, ordered, "measure");
+    if (ground.findings.length > 0) return null;
+    const scene: ReturnType<typeof sweepScene> = sweepScene(ground, { bodies: [start] }, []);
+    const findings: StagedFinding[] = [];
+    const answers: AutoMovieKinematicsPoseSolve.IAnswer[] = [];
+    for (const number of ordered) {
+      const asks = ground.asks.get(number)!;
+      const ask = asks[0];
+      if (asks.length !== 1 || !ask) return null;
+      if (ask.type === "measure") {
+        if (ask.reader.type !== "coordinate" || ask.reader.use.body !== body) return null;
+      } else if (ask.type !== "hold" ||
+          ask.directions.some((direction) => direction?.type === "kept")) return null;
+      const rows: ReturnType<typeof measureAsk> = measureAsk(staging, scene, ask, number, findings);
+      if (findings.length || !rows.length) return null;
+      for (const { asked, unit, value, tolerance, part: name, pair } of rows) {
+        // A small residual can pass a check yet still change the optimum.
+        if ((unit !== "m" && unit !== "deg") || !(tolerance > 0) ||
+            !(asked.least <= value && value <= asked.most) ||
+            asked.leastRate !== 0 || asked.mostRate !== 0) return null;
+        answers.push({
+          statement: number, pair, part: name,
+          outcome: { type: "met", remains: { value: 0, unit }, by: "samples" },
+        });
+      }
+    }
+    return {
+      pose: { bodies: [{ ...start, velocity: null, rates: null }] },
+      answers, limits: [], rounds: 0, stopped: "settled", eased: true,
+    };
   }
   if (unknown.coordinates.length !== 1) return null;
   const coordinate: number = unknown.coordinates[0]!;
@@ -168,20 +213,16 @@ export function settleJoint(
   );
   const findings: StagedFinding[] = [];
   for (const number of statements) {
-    if (staging.statements[number]!.statement.type !== "goal") return null;
+    const { statement } = staging.statements[number]!;
+    if (statement.type !== "goal") return null;
     const asks: ReturnType<typeof askStatement> = askStatement(
       { ...props, ways: [], moved: [] },
       number,
       findings,
     );
     const ask = asks[0];
-    if (
-      asks.length !== 1 ||
-      ask?.type !== "measure" ||
-      ask.reader.type !== "coordinate"
-    )
-      return null;
-    const { use } = ask.reader;
+    if (asks.length !== 1 || ask?.type !== "measure" || ask.reader.type !== "coordinate") return null;
+    const { reader: { use }, asked } = ask;
     if (
       use.body !== body ||
       use.coordinates.length !== 1 ||
@@ -189,8 +230,8 @@ export function settleJoint(
     )
       return null;
     if (use.shares !== null && use.shares[0] !== 1) return null;
-    low = Math.max(low, ask.asked.least);
-    high = Math.min(high, ask.asked.most);
+    low = Math.max(low, asked.least);
+    high = Math.min(high, asked.most);
   }
   if (findings.length > 0 || low > high) return null;
 

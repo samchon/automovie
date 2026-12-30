@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieCompilerReference,
+  IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentEntry,
   IAutoMovieEnvironmentTerrain,
   IAutoMoviePart,
@@ -95,6 +96,15 @@ export namespace AutoMovieEnvironmentSite {
     /** Optional explicit identifier for the enclosed environment layout; defaults to `${id}-layout`. */
     readonly layoutId?: string;
 
+    /** Layout frame relative to this space. Direct placements and children keep their own frames. */
+    readonly frame?: IAutoMovieEnvironmentDeclaration["frame"];
+
+    /** State axes for conditional layout entries, including connections. */
+    readonly axes?: IAutoMovieEnvironmentDeclaration["axes"];
+
+    /** Initial selection by literal axis name. Staging supplies subsequent changes. */
+    readonly choices?: IAutoMovieEnvironmentDeclaration["choices"];
+
     /** Additional environment entries placed beside the primary layout entry. */
     readonly entries?: readonly IAutoMovieEnvironmentEntry[];
 
@@ -127,6 +137,9 @@ export namespace AutoMovieEnvironmentSite {
   export interface INamedPassage {
     /** Entry identifier within the space layout. */
     readonly id: string;
+
+    /** Conditions for this connection. Mutually exclusive spans may share an id. */
+    readonly when?: IAutoMovieEnvironmentEntry["when"];
 
     /** Passage endpoints, form, clear width and optional headroom. */
     readonly passage: AutoMovieEnvironmentFeature.IPassageProps;

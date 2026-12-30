@@ -2,7 +2,6 @@ import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geo
 import type { IAutoMovieCompilerDependency } from "@automovie/interface";
 
 import type { IEdge } from "./IEdge";
-import type { IInputEdge } from "./IInputEdge";
 import type { IRecord } from "./IRecord";
 import type { IStore } from "./IStore";
 import { LOCAL_EDITION } from "./LOCAL_EDITION";
@@ -12,122 +11,113 @@ import { traceLoans } from "./traceLoans";
 import { traceProjection } from "./traceProjection";
 import { versionOf } from "./versionOf";
 
-/** Defense-in-depth check that an installation string carries no process-local token. */
+/** Unversioned object identities are local to the shared store. */
 const EPHEMERAL_TOKEN: RegExp = /(?:^|[,=:])[ro]:\d/u;
 
 /**
- * Compute the deterministic cross-process content dependency digest of a
- * compiled `IRecord` from its already-tracked `edges`, `lent` invariant
- * children, query name, and canonical input `version`.
- *
- * Memoized on `record.depCache` per `(store.stamps, record.trace)` so repeated
- * traces within the same edition answer in O(1) without re-walking edges or
- * re-serializing declarations, and invalidated automatically on any edit.
+ * Seal the ordered read graph at the observation boundary. Only digests
+ * survive release. Walk each dependency before its consumer and reject a
+ * back edge or a changed child instead of identifying it by its address.
  */
 export function dependencyOfRecord(
   store: IStore,
   record: IRecord,
   active: Set<IRecord> = new Set(),
 ): IAutoMovieCompilerDependency {
-  const cached = record.depCache;
-  if (
-    cached !== undefined &&
-    cached.stamp === store.stamps &&
-    cached.trace === record.trace
-  ) {
-    return { complete: cached.complete, digest: cached.digest };
+  const pending: IVisit[] = [];
+  function enter(next: IRecord): IAutoMovieCompilerDependency | undefined {
+    const cached = next.depCache;
+    if (cached && cached.trace === next.trace &&
+        (cached.stamp === store.graphVersion || next.edges.length === 0 && cached.invariant))
+      return { complete: cached.complete, digest: cached.digest };
+    if (next.loanTrace === null || !store.providerIdentity.complete ||
+        (!next.installation.startsWith("g:v:") && EPHEMERAL_TOKEN.test(next.installation)) ||
+        active.has(next))
+      return INCOMPLETE;
+    // A restored invariant already has a sealed identity. Its last planned
+    // use can retire the payload before its caller finishes collecting loans.
+    if (next.restoredDependency !== undefined && (!next.released || next.durability === 3))
+      return { complete: true, digest: next.restoredDependency };
+    if (next.released) return INCOMPLETE;
+    active.add(next);
+    pending.push({
+      record: next,
+      count: next.edges.length === 2 && traceProjection(next) !== next ? 1 : next.edges.length,
+      tokens: [],
+      loan: 0,
+    });
+    return undefined;
   }
-  if (record.released || record.loanTrace === null) {
-    return { complete: false, digest: null };
-  }
-  if (!store.providerIdentity.complete) {
-    return cache(store, record, false, null);
-  }
-  if (EPHEMERAL_TOKEN.test(record.installation)) {
-    return cache(store, record, false, null);
-  }
-  if (active.has(record)) {
-    return { complete: true, digest: `cycle:${record.query.name}:${record.version}` };
-  }
-  active.add(record);
+
+  const observed = enter(record);
+  if (observed) return observed;
   try {
-    const edgeTokens: unknown[] = [];
-    const count = record.edges.length === 2 && traceProjection(record) !== record
-      ? 1 : record.edges.length;
-    for (let i: number = 0; i < count; ++i) {
-      const edge: IEdge = record.edges[i]!;
-      if (edge.type === "input") {
-        edgeTokens.push([
-          "i",
-          edge.collection,
-          edge.id ?? null,
-          serializePath(edge.path),
-          edge.mode,
-          edge.digest ?? null,
-          serializeInner(edge.inner),
-        ]);
-      } else {
-        const childDep: IAutoMovieCompilerDependency = dependencyOfRecord(
-          store,
-          traceProjection(edge.record, record),
-          active,
-        );
-        if (!childDep.complete || childDep.digest === null) {
-          return cache(store, record, false, null);
+    while (pending.length) {
+      const step: IVisit = pending[pending.length - 1]!;
+      const current: IRecord = step.record;
+      if (step.tokens.length < step.count) {
+        const edge: IEdge = current.edges[step.tokens.length]!;
+        if (edge.type === "input") {
+          step.tokens.push([
+            "i", edge.collection, edge.id ?? null, edge.path,
+            edge.mode, edge.digest ?? null, serializeInner(edge.inner),
+          ]);
+        } else {
+          if (edge.version !== edge.record.version || edge.serial !== edge.record.serial)
+            return INCOMPLETE;
+          const child = enter(traceProjection(edge.record, current));
+          if (!child) continue;
+          if (!child.complete) return INCOMPLETE;
+          step.tokens.push(["r", child.digest, serializeInner(edge.inner)]);
         }
-        edgeTokens.push(["r", childDep.digest, serializeInner(edge.inner)]);
+        continue;
       }
+      if (current.loanTrace === undefined && current.lent.length) {
+        if (step.loan < current.lent.length) {
+          const child = enter(current.lent[step.loan]!);
+          if (!child) continue;
+          if (!child.complete) return INCOMPLETE;
+          ++step.loan;
+          continue;
+        }
+        current.loanTrace = traceLoans(current.lent, (child) => child.restoredDependency
+          ? { complete: true, digest: child.restoredDependency }
+          : child.depCache ?? INCOMPLETE);
+        if (current.loanTrace === null) return INCOMPLETE;
+      }
+      let version: string = current.version;
+      if (current.query.key && LOCAL_EDITION in current.query.key) {
+        const key = current.key.input;
+        if (!Array.isArray(key)) return INCOMPLETE;
+        version = versionOf(key[1]);
+      }
+      const digest: string = Plain.digestPlainContent([
+        current.query.name, current.installation, version,
+        current.edges.length > 0 ? 1 : 0, step.tokens, current.loanTrace ?? [],
+      ]);
+      current.depCache = {
+        stamp: store.graphVersion, trace: current.trace, invariant: current.edges.length === 0,
+        complete: true, digest,
+      };
+      chargeEdges(store, current);
+      pending.pop();
+      active.delete(current);
+      if (!pending.length) return { complete: true, digest };
     }
-    if (record.loanTrace === undefined && record.lent.length > 0) {
-      const loans = traceLoans(record.lent, (child) => dependencyOfRecord(store, child, active));
-      if (loans === null) return cache(store, record, false, null);
-      record.loanTrace = loans;
-      chargeEdges(store, record);
-    }
-    let version = record.version;
-    if (record.query.key && LOCAL_EDITION in record.query.key) {
-      const key = record.key.input;
-      if (!Array.isArray(key)) return cache(store, record, false, null);
-      version = versionOf(key[1]);
-    }
-    const digest: string = Plain.digestPlainContent([
-      record.query.name,
-      record.installation,
-      version,
-      record.edges.length > 0 ? 1 : 0,
-      edgeTokens,
-      record.loanTrace ?? [],
-    ]);
-    return cache(store, record, true, digest);
+    return INCOMPLETE;
   } finally {
-    active.delete(record);
+    for (const step of pending) active.delete(step.record);
   }
 }
 
-function cache(
-  store: IStore,
-  record: IRecord,
-  complete: boolean,
-  digest: string | null,
-): IAutoMovieCompilerDependency {
-  record.depCache = {
-    stamp: store.stamps,
-    trace: record.trace,
-    complete,
-    digest,
-  };
-  return { complete, digest };
+interface IVisit {
+  readonly record: IRecord;
+  readonly count: number;
+  readonly tokens: unknown[];
+  loan: number;
 }
 
-function serializePath(path: IInputEdge["path"]): readonly (string | number)[] {
-  const out: (string | number)[] = [];
-  for (let i: number = 0; i < path.length; ++i) {
-    const step = path[i]!;
-    if (typeof step === "object") out.push(`#${step.id}`);
-    else out.push(step);
-  }
-  return out;
-}
+const INCOMPLETE: IAutoMovieCompilerDependency = { complete: false, digest: null };
 
 function serializeInner(inner: readonly IRoot[]): readonly (readonly [string, string])[] {
   if (inner.length === 0) return EMPTY_INNER;

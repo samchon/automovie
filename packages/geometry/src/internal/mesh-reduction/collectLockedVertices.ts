@@ -10,11 +10,12 @@ export function collectLockedVertices(
   faceGroups?: ArrayLike<number>,
   lockedVertices?: Iterable<number>,
 ): { readonly locked: Uint8Array; readonly lockedCount: number } {
-  const faces: Int32Array = Int32Array.from(indices);
+  const faces: ArrayLike<number> = indices;
   const locked: Uint8Array = findOpenVertices(faces, vertexCount);
 
   if (faceGroups && faceGroups.length > 0) {
-    const seenGroup: Int32Array = new Int32Array(vertexCount).fill(-1);
+    // A material ID can be negative, fractional or outside the signed index range.
+    const seenGroup: (number | undefined)[] = new Array<number | undefined>(vertexCount);
     const faceCount: number = Math.floor(faces.length / 3);
     for (let f: number = 0; f < faceCount; ++f) {
       const group: number = faceGroups[f] ?? 0;
@@ -22,8 +23,8 @@ export function collectLockedVertices(
       for (let k: number = 0; k < 3; ++k) {
         const v: number = faces[f3 + k]!;
         if (v < 0 || v >= vertexCount) continue;
-        const prev: number = seenGroup[v]!;
-        if (prev < 0) seenGroup[v] = group;
+        const prev: number | undefined = seenGroup[v];
+        if (prev === undefined) seenGroup[v] = group;
         else if (prev !== group) locked[v] = 1;
       }
     }

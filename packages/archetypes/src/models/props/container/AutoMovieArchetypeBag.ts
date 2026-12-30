@@ -832,6 +832,12 @@ export namespace AutoMovieArchetypeBag {
     /** Matter of the walls; the common one of the kind when absent. */
     readonly matter?: IObjectPart.Matter;
 
+    /** Measured upright wall cloth, warp along +Y. The floor and horizontal panels stay rigid. */
+    readonly sheet?: IToteParams["sheet"];
+
+    /** Measured webbing of the handles and straps. Without it they are stiff. */
+    readonly cord?: IAutoMovieModelLine.IMatter;
+
     /**
      * Another lid. Its port `base` comes to the middle of the hinge line, its axes as those of
      * the shut bag, and it has the site `grip`: the carrying handle of a top lid, and the free

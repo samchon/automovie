@@ -3,7 +3,9 @@ import { test } from "vitest";
 
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertMatterMass } from "../../../internal/test/parts/assertMatterMass";
+import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
+import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeRitualProps as Ritual } from "./AutoMovieArchetypeRitualProps";
 
@@ -47,4 +49,40 @@ test("holds an incense stick at its bare end and plants it in the ash of its bur
 test("weighs a cushion and a mat by their matter as their references weigh", () => {
   assertMatterMass(Ritual.part({ height: 0.18 }), 1.8);
   assertMatterMass(Ritual.part({ kind: "prayerMat", width: 0.7 }), 0.8);
+});
+
+test("binds measured squeeze to body in RitualProps", () => {
+  const squeeze = {
+    type: "squeeze", area: 0.0002, greatest: 0.002, source: "indentation test",
+    readings: [{ load: 2, depth: 0.0005 }, { load: 5, depth: 0.001 }],
+  } as const;
+  const part = Ritual.part({ squeeze });
+  const mat = Ritual.part({ kind: "prayerMat", kneeDistance: 0.37 });
+  readObjects({ cushion: part, mat }, ({ site, weigh }) => {
+    assertTriple(site("cushion", "seat").at, [0, 0.18, 0.1221 / Math.SQRT2], "soft seat");
+    assertTriple(site("mat", "kneeZone").at, [0, 0.006, -0.205], "knees on the mat");
+    assert.ok(Math.abs(weigh("cushion").mass - 1.8) < 1e-9);
+  });
+  for (const value of Object.values(partYields(part, "body"))) {
+    assert.deepEqual(value, squeeze);
+  }
+  assert.deepEqual(Object.keys(partYields(Ritual.part())), []);
+});
+
+test("spaces the three burner feet around a smaller ring under a wider floor", () => {
+  const burner = Ritual.part({
+    kind: "incenseBurner", diameter: 0.12, footDiameter: 0.012,
+    footHeight: 0.01, build: { feet: 0.5 },
+  });
+  readPartPieces(burner, (extent) => {
+    const offset = 0.015 * Math.sqrt(3);
+    for (const [name, x, z] of [
+      ["footA", 0.03, 0], ["footB", -0.015, -offset], ["footC", -0.015, offset],
+    ] as const) {
+      const foot = extent(name);
+      assertTriple([(foot.x.low + foot.x.high) / 2, foot.y.low, (foot.z.low + foot.z.high) / 2],
+        [x, 0, z], name);
+      assertTriple([foot.x.size, foot.y.size, foot.z.size], [0.012, 0.01, 0.012], `${name} stock`);
+    }
+  });
 });

@@ -2,16 +2,16 @@
 
 ## Module loading
 
-- Build from current sources on every run. Disable `fsModuleCache` because an unchanged test file can reuse a bundle with outdated imports.
+- Build from current sources on every run. Disable `fsModuleCache`.
 - Share one instance of each bundled module across test files in a worker.
 - Isolate module replacements to the file that requests them.
-- Let Node load installed packages so addons share the same library instance.
+- Let Node load installed packages. Require addons and their callers to share the same library instance.
 - Declare each installed dependency in the importing package's manifest.
 - Give each run its own output folder. Remove another run's folder only after its process exits.
 
 ## Time limits
 
-When `UNIT_LEDGER` names a directory, enforce limits outside the worker. A blocked worker cannot run its timers.
+When `UNIT_LEDGER` names a directory, enforce limits outside the worker.
 
 - Enforce a separate step limit for loading, each suite's hooks and each test.
 - Honor longer finite timeouts declared by tests and suite hooks.
@@ -20,10 +20,12 @@ When `UNIT_LEDGER` names a directory, enforce limits outside the worker. A block
 
 ## Verification
 
-After a runner change, run an unchanged suite before and after editing a workspace source it uses. Check that the second run reflects the edit.
+Verify runner changes in the [whole mission's verification round](../../../../.agents/skills/development/workflow.md#rounds). Follow the [local run limits](../../../../.agents/skills/development/testing/running.md#local-runs) and run full suites in CI.
 
-Run one suite for each case.
+During test authoring, prepare a [fixture](../../../../.agents/skills/development/testing/unit.md#suites) with two versions of a workspace source used by the same suite. In CI, run the unchanged suite twice with the changed runner. Change only that source in the temporary workspace between runs. Check that the second run reflects the edit.
 
-- An addon uses the same library instance as its caller.
-- A module replacement affects only its own file.
-- A source locates files relative to its original directory.
+Run one suite for each requirement.
+
+- Verify that an addon uses the same library instance as its caller.
+- Check that a module replacement affects only its own file.
+- Verify that a source locates files relative to its original directory.

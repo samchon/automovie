@@ -7,8 +7,7 @@ import type {
 import { CHARLIE_POCKETS } from "../../internal/garment-pattern/CHARLIE_POCKETS";
 import { TITAN_BLOCK } from "../../internal/garment-trousers/TITAN_BLOCK";
 import { declareTrousers } from "../../internal/garment-trousers/declareTrousers";
-import { trouserPanels } from "../../internal/garment-trousers/trouserPanels";
-import type { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
 
 /** Four quarters with a cut-on waistband and optional waist darts. All lengths are in metres. */
 export namespace AutoMovieArchetypeTrousers {
@@ -67,6 +66,8 @@ export namespace AutoMovieArchetypeTrousers {
     readonly hem: number;
     /** Girth of the largest section that must pass the opening, such as the heel and instep. */
     readonly passage: number;
+    /** Measured hem aperture, wearer spans and intervening layers for this leg. */
+    readonly passageFit?: IAutoMovieGarmentDeclaration.IPassageFit;
     /** Finished length from the fork to this hem. */
     readonly inseam: number;
   }
@@ -286,7 +287,7 @@ export namespace AutoMovieArchetypeTrousers {
 
   /** Each waist port follows its mirrored or unmirrored panel around closed darts. */
   export function block(params: IParams, options?: IBlockOptions): G.IBlock {
-    return trouserPanels(params, options);
+    return declareTrousers(params, options);
   }
 
   /**
@@ -309,6 +310,12 @@ export namespace AutoMovieArchetypeTrousers {
     location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
   ): IAutoMovieGarmentDeclaration {
-    return declareTrousers(location, params);
+    return G.draft(location, {
+      id: "trousers",
+      density: params.density,
+      fabric: params.fabric,
+      spacing: params.spacing,
+      parts: [block(params)],
+    });
   }
 }

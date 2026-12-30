@@ -9,6 +9,9 @@ export interface IInstrumentLay {
     z: IObjectPart.Measure,
   ) => IObjectPart.Point;
 
-  /** A turn about the instrument's own axes, or how these lie when none is given. */
-  readonly turn: (own?: IObjectPart.Turn) => IObjectPart.Turn;
+  /** A direction in the instrument's axes. */
+  readonly vector: IInstrumentLay["at"];
+
+  /** The orientation of the instrument as a whole. */
+  readonly turn: IObjectPart.Turn;
 }

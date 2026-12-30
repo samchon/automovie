@@ -18,18 +18,18 @@ export function createRecording(
       context: IAutoMovieCompilerQueryContext,
       input: Input,
     ) => IAutoMovieResult<Output, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback> => {
+      const { name, opaque, borrowable, frozen, settled, shareable, key, identity, equals, compute } = definition;
       const fetch = registry.register<Input, Output, Kind, Fallback>({
-        name: definition.name,
-        ...(definition.opaque === undefined ? {} : { opaque: definition.opaque }),
-        ...(definition.borrowable === undefined ? {} : { borrowable: definition.borrowable }),
-        ...(definition.frozen === undefined ? {} : { frozen: definition.frozen }),
-        ...(definition.settled === undefined ? {} : { settled: definition.settled }),
-        ...(definition.shareable === undefined ? {} : { shareable: definition.shareable }),
-        ...(definition.key === undefined ? {} : { key: definition.key }),
-        ...(definition.identity === undefined ? {} : { identity: definition.identity }),
-        ...(definition.equals === undefined ? {} : { equals: definition.equals }),
-        execute: (context, key, before) =>
-          definition.compute(context, key.input, before),
+        name,
+        ...(opaque !== undefined && { opaque }),
+        ...(borrowable !== undefined && { borrowable }),
+        ...(frozen !== undefined && { frozen }),
+        ...(settled !== undefined && { settled }),
+        ...(shareable !== undefined && { shareable }),
+        ...(key !== undefined && { key }),
+        ...(identity !== undefined && { identity }),
+        ...(equals !== undefined && { equals }),
+        execute: (context, request, before) => compute.call(definition, context, request.input, before),
       });
       return (context, input) => fetch(context, { input });
     },

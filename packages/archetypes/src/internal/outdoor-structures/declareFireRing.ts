@@ -81,7 +81,7 @@ export function declareFireRing(
             [0.875, 0], [1, 0.003], [1, 0.997], [0.875, 1],
             [0.125, 1], [0, 0.997], [0, 0.003], [0.125, 0],
           ])
-        : { type: "truncate", share: 1 / 8 },
+        : { type: "truncate", share: 0.125 },
     }],
   });
 }
@@ -90,10 +90,10 @@ type Dimension = AutoMovieArchetypeFireRing.Dimension;
 
 /** Plates of equal width, the first beginning half its share before `+Z`. */
 function flat(plates: number) {
-  const from: number = 90 - 180 / plates;
+  const half = { operator: "/", left: 180, right: plates } as const;
   return {
     segments: plates,
-    arc: { from, to: from + 360 },
+    arc: { from: difference<Dimension>(90, half), to: difference<Dimension>(450, half) },
     radii: "face",
   } as const;
 }

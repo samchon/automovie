@@ -31,7 +31,7 @@ const STRAIGHT: number = 1e-12;
  */
 export function roundHumanJaw(
   read: ISection,
-  [over, reach]: readonly [border: number, reach: number],
+  [over, reach, contact = over]: readonly [border: number, reach: number, contact?: number],
   floor: {
     readonly border: AutoMovieVector3Tuple; readonly way: AutoMovieVector3Tuple;
     readonly room: number; readonly back: (far: number) => number;
@@ -42,7 +42,9 @@ export function roundHumanJaw(
   const tangent = V.sub(read(reach + TANGENT), limit);
   // A circle of one radius touches a corner the nearer to it the less the corner turns, by the tangent of half the turn.
   const bend: number = V.dot(way, V.unit(tangent) ?? way);
-  const to: number = over + (reach - over) * Math.min(1, Math.sqrt(Math.max(0, 1 - bend) / Math.max(STRAIGHT, 1 + bend)));
+  // At the chin the two contacts are fixed. Only the remaining
+  // interval on the flank shortens with the turn of the cheek.
+  const to: number = contact + (reach - contact) * Math.min(1, Math.sqrt(Math.max(0, 1 - bend) / Math.max(STRAIGHT, 1 + bend)));
   if (to - over <= TANGENT) return undefined;
   const end = to === reach ? limit : read(to);
   const after = to === reach ? tangent : V.sub(read(to + TANGENT), end);

@@ -692,18 +692,18 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the spout reaches out its reach from the body's axis",
+        name: "the mouth stands at the specified reach from the body's axis",
         read: {
           type: "distance", from: { at: {} },
-          to: { parts: ["spout"], align: { z: "max" } }, along: "z",
+          to: { site: "mouth" }, along: "z",
         },
         equals: { read: { type: "dimension", id: "reach" } },
         within: 1e-9,
       },
       {
-        name: "the spout runs out of the body's axis",
+        name: "the spout runs from the body's axis one radius past the mouth",
         read: { type: "extent", along: "z", parts: ["spout"] },
-        equals: 0.108,
+        equals: 0.108 + PLUMBING_INPUTS.tap.spoutDiameter / 2,
         within: 1e-9,
       },
       {

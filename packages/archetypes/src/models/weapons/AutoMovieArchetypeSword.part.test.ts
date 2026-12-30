@@ -1,16 +1,11 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { OBJECT_TURNS } from "../../internal/object-parts/OBJECT_TURNS";
-import { bodyGrip } from "../../internal/object-parts/bodyGrip";
-import { boxPiece } from "../../internal/object-parts/boxPiece";
-import { declareObjectPart } from "../../internal/object-parts/declareObjectPart";
-import { rodPiece } from "../../internal/object-parts/rodPiece";
-import { edgeLine } from "../../internal/stage-prop-parts/edgeLine";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
+import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeSword as Sword } from "./AutoMovieArchetypeSword";
 
 const FULLER = { place: -0.05, width: 0.35, depth: 0.5, full: 0.6, ends: 0.75 } as const;
@@ -35,11 +30,10 @@ test.each([
 test("gives each kind of sword every place of its create", () => {
   for (const kind of Sword.KINDS) {
     const { double, reverse } = Sword.SHAPES[kind];
-    assert.deepEqual(
-      Object.keys(Sword.part({ kind }).sites!).sort(),
-      ["edge", ...(double ? ["falseEdge"] : []), "flat", "grip", ...(reverse ? ["reverseGrip"] : []), "tip"],
-      kind,
-    );
+    const sword = Sword.part({ kind });
+    const expected = ["edge", ...(double ? ["falseEdge"] : []), "flat", "grip", ...(reverse ? ["reverseGrip"] : []), "tip"];
+    assert.deepEqual(Object.keys(sword.sites!).sort(), expected, kind);
+    readObjects({ sword }, ({ sites }) => assert.deepEqual(sites("sword").slice().sort(), expected, kind));
   }
 });
 
@@ -86,19 +80,41 @@ test("weighs a changed sword by its matter and moves its balance with its blade"
   ));
 
 test("takes another blade and another hilt for a sword", () => {
-  const blade: IAutoMoviePartAssembly = declareObjectPart({
-    pieces: { bar: boxPiece([0.006, 0.6, 0.04], { matter: "wood", at: [0, 0.3, 0], kg: 0.1 }) },
+  const line = {
+    type: "line", points: [{ x: -0.3, y: 0, z: 0 }, { x: 0.3, y: 0, z: 0 }], closed: false, radius: 0,
+  } as const;
+  const blade = A.leaf({
+    element: {
+      shape: { type: "box", width: 0.006, height: 0.6, depth: 0.04 },
+      material: "wood", weight: { type: "measured", kg: 0.1 },
+    },
+    ports: { base: { accepts: "base", frame: { xyz: [0, -0.3, 0], xyzw: [0, 0, 0, 1] } } },
     sites: {
-      edge: { at: [0, 0.3, 0.02], turn: OBJECT_TURNS.UPRIGHT_FACING_POS_Z, surface: edgeLine(0.6) },
-      falseEdge: { at: [0, 0.3, -0.02], turn: OBJECT_TURNS.UPRIGHT_FACING_NEG_Z, surface: edgeLine(0.6) },
-      flat: { at: [0.003, 0.3, 0], turn: OBJECT_TURNS.UPRIGHT_FACING_POS_X, surface: { type: "point" } },
-      tip: { at: [0, 0.6, 0], surface: { type: "point" } },
+      edge: { frame: { xyz: [0, 0, 0.02], xyzw: [0.5, 0.5, 0.5, 0.5] }, surface: line },
+      falseEdge: { frame: { xyz: [0, 0, -0.02], xyzw: [-0.5, -0.5, 0.5, 0.5] }, surface: line },
+      flat: {
+        frame: { xyz: [0.003, 0, 0], xyzw: [Math.SQRT1_2, Math.SQRT1_2, 0, 0] },
+        surface: { type: "point" },
+      },
+      tip: { frame: { xyz: [0, 0.3, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
     },
   });
-  const hilt: IAutoMoviePartAssembly = declareObjectPart({
-    pieces: { rod: rodPiece(0.015, 0.3, { matter: "wood", at: [0, 0.15, 0], kg: 0.2 }) },
-    sites: { grip: bodyGrip([0, 0.15, 0], "y-z", 0.3, 0.015, { matter: "wood" }) },
+  const hilt = A.leaf({
+    element: {
+      shape: { type: "cylinder", radius: 0.015, height: 0.3 },
+      material: "wood", weight: { type: "measured", kg: 0.2 },
+    },
+    ports: { base: { accepts: "base", frame: { xyz: [0, -0.15, 0], xyzw: [0, 0, 0, 1] } } },
+    sites: {
+      grip: {
+        frame: { xyz: [0, 0, 0], xyzw: [-0.5, -0.5, 0.5, 0.5] },
+        surface: { type: "span", radius: 0.015, length: 0.3 }, material: "wood",
+      },
+    },
   });
+  const { tip: _tip, ...withoutTip } = blade.sites!;
+  refusePart(Sword.part({ blade: { ...blade, sites: withoutTip }, hilt }), /tip/);
+  refusePart(Sword.part({ blade, hilt: { ...hilt, sites: {} } }), /grip/);
   readObjects({ practice: Sword.part({ blade, hilt }), blunt: Sword.part({ blade }) }, ({ site, weigh, extent }) => {
     assert.ok(Math.abs(weigh("practice").mass - 0.3) <= 1e-9);
     assertTriple(site("practice", "tip").at, [0, 0.6, 0], "tip");
@@ -106,5 +122,41 @@ test("takes another blade and another hilt for a sword", () => {
     assert.ok(Math.abs(extent("practice").min.y + 0.3) <= 1e-6);
     assertTriple(site("blunt", "tip").at, [0, 0.6, 0], "tip on the own hilt");
     assert.ok(Math.abs(extent("blunt").min.y + 0.168) <= 1e-6);
+  });
+  const foreign = Sword.part({
+    blade, hilt, bladeKg: 10,
+    build: { curve: 1, fuller: { ...FULLER, depth: 1 }, guardHeight: 1 },
+  });
+  readObjects({ foreign }, ({ site, weigh }) => {
+    assert.ok(Math.abs(weigh("foreign").mass - 0.3) <= 1e-9);
+    assertTriple(site("foreign", "tip").at, [0, 0.6, 0], "replacement tip");
+    assertTriple(site("foreign", "grip").at, [0, -0.15, 0], "replacement grip");
+  });
+});
+
+test("reports a foreign model and invalid hollow dimensions on the supplied blade", () => {
+  // @ts-expect-error The source of a part may arrive from outside TypeScript.
+  refusePart(Sword.part({ kind: "sabre", model: "knight" }), /model|knight/);
+  for (const [change, reason] of [
+    [{ depth: 1 }, /fullerDepth|web/],
+    [{ ends: 0.5 }, /ends|runs out/],
+    [{ place: 0.45 }, /true edge/],
+    [{ place: -0.45 }, /inside the back/],
+  ] as const)
+    refusePart(Sword.part({ build: { fuller: { ...FULLER, ...change } } }), reason);
+});
+
+test("places both edges and the flat at a stated blade's halfway section", () => {
+  const sword = Sword.part({
+    kind: "armingSword", bladeLength: 0.8, bladeWidth: 0.04,
+    build: { fuller: null, curve: 0, pointPlace: 0, pointLength: 0.2,
+      thickness: 0.008, narrowing: 0.6, thinning: 0.4 },
+  });
+  // At 400 of the 640 mm before the point the width has lost 10 mm
+  // and the thickness has lost 3 mm.
+  readObjects({ sword }, ({ site }) => {
+    assertTriple(site("sword", "edge").at, [0, 0.4, 0.015], "true edge");
+    assertTriple(site("sword", "falseEdge").at, [0, 0.4, -0.015], "false edge");
+    assertTriple(site("sword", "flat").at, [0.0025, 0.4, 0], "flat");
   });
 });

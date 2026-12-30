@@ -1,7 +1,10 @@
+import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { assertMatterMass } from "../../internal/test/parts/assertMatterMass";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
@@ -14,6 +17,41 @@ test("arches the guitar strap part over its span", () =>
     size: [0.506, 0.453, 0.05],
     tolerance: 1e-4,
   }));
+
+test("follows a guitar strap from both narrow tabs to the padded crown", () => {
+  const strap = Accessory.part({
+    kind: "guitarStrap", span: 0.6, drop: 0.4, thickness: 0.004, width: 0.06,
+  });
+  const fixture = openPartFixture({ strap: { part: strap, detail: "high" } });
+  try {
+    const model = { type: "reference", target: "part-model", id: "strap" } as const;
+    const scene = requireArchetypeFixture(fixture.compiler.model.product(model, { type: "scene" }));
+    const band = scene.parts.find(({ id }) => id.includes("band"));
+    assert.ok(band && band.geometry.type === "mesh");
+    const p = band.geometry.mesh.positions;
+    const atTab = [0, 0];
+    let crown = 0;
+    let width = 0;
+    for (let i = 0; i < p.length; i += 3) {
+      const x = p[i]!;
+      const y = p[i + 1]!;
+      const z = Math.abs(p[i + 2]!);
+      if (Math.abs(y) < 1e-8) {
+        const side = x < 0 ? 0 : 1;
+        atTab[side] = Math.max(atTab[side]!, z);
+      }
+      if (Math.abs(x) < 1e-8) {
+        crown = Math.max(crown, y);
+        width = Math.max(width, z);
+      }
+    }
+    // 78% wide at the tabs. The shoulder pad has 135% of the band's thickness.
+    assertTriple([atTab[0]!, atTab[1]!, width], [0.0234, 0.0234, 0.03], "half widths", 1e-4);
+    assert.ok(Math.abs(crown - 0.4047) < 1e-4, `strap crown ${crown}`);
+  } finally {
+    fixture.close();
+  }
+});
 
 test("weighs a guitar strap part of stated sizes by its leather", () =>
   assertMatterMass(Accessory.part({ kind: "guitarStrap", span: 0.5 }), 0.12));
@@ -43,6 +81,27 @@ test("hangs the saxophone strap part from the nape", () =>
     tolerance: 1e-4,
   }));
 
+test("fits a saxophone strap to a wider loop, thicker cord and open hook", () => {
+  const strap = {
+    kind: "saxophoneStrap", neckWidth: 0.2, neckDrop: 0.3, lead: 0.1,
+    cordDiameter: 0.008, hookRadius: 0.012,
+  } as const;
+  const build = { hookMouth: 60, hookWire: 0.75, adjuster: { width: 4, height: 3, depth: 2 } };
+  readObjects({
+    fitted: Accessory.part({ ...strap, build, kg: 0.08 }),
+    narrow: Accessory.part({ ...strap, build }),
+    wide: Accessory.part({ ...strap, build: { ...build, hookMouth: 120 } }),
+  }, ({ site, extent, weigh }) => {
+    assertTriple(site("fitted", "neck").at, [0, -0.008, 0], "under the cord");
+    assertTriple(site("fitted", "adjuster").at, [0, -0.304, 0], "below the loop");
+    assertTriple(site("fitted", "hook").at, [0, -0.416, 0], "at the hook centre");
+    const { min, max } = extent("fitted");
+    assertTriple([max.x - min.x, min.y, max.z - min.z], [0.208, -0.431, 0.016], "cord, wire and adjuster", 1e-4);
+    assert.ok(Math.abs(weigh("fitted").mass - 0.08) < 1e-9);
+    assert.ok(weigh("narrow").mass > weigh("wide").mass, "a wider mouth leaves less wire");
+  });
+});
+
 test("weighs a saxophone strap part of stated sizes by its matter", () =>
   assertMatterMass(Accessory.part({ kind: "saxophoneStrap", lead: 0.08 }), 0.06));
 
@@ -66,6 +125,23 @@ test("lays the plectrum part flat", () =>
   assertObjectPart(Accessory.part({ kind: "plectrum" }), {
     kg: 0.0005,
     size: [undefined, 0.0008, undefined],
+  }));
+
+test("cuts the plectrum to the stated outline and sets the pinch behind the tip", () =>
+  readObjects({
+    pick: Accessory.part({
+      kind: "plectrum", length: 0.04, thickness: 0.0012, width: 0.03, kg: 0.0009,
+      build: {
+        outline: [{ out: 0.05, up: 0.5 }, { out: 0.45, up: -0.2 }, { out: 0.3, up: -0.5 }],
+        pick: { up: -0.1, wide: 0.4 },
+      },
+    }),
+  }, ({ site, extent, weigh }) => {
+    const { min, max } = extent("pick");
+    assertTriple([max.x - min.x, max.y, max.z - min.z], [0.027, 0.0012, 0.04], "outline");
+    assertTriple(site("pick", "pick").at, [0, 0.0006, -0.004], "pinch");
+    assertTriple(site("pick", "pickTip").at, [0, 0.0006, 0.02], "tip");
+    assert.ok(Math.abs(weigh("pick").mass - 0.0009) < 1e-9);
   }));
 
 test("weighs a plectrum part of stated sizes by its celluloid", () =>

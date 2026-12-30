@@ -19,7 +19,7 @@ export function declareBallPart(
   input: AutoMovieArchetypeBall.IPartParams,
 ): IAutoMoviePartAssembly {
   const across = (circumference: IStandingBodies.Measure): IStandingBodies.Measure =>
-    M.times(1 / Math.PI, circumference);
+    M.over(circumference, Math.PI);
   if (input.kind === undefined)
     return declareRestingBall({
       ...input,
@@ -37,7 +37,7 @@ export function declareBallPart(
   const rebound = BALL_BUILD_REBOUNDS[kind];
   const size = (
     dimension: AutoMovieArchetypeBall.Dimension,
-  ): number | undefined => {
+  ): IStandingBodies.Measure | undefined => {
     const figure = BALL_BUILD_BANDS[kind][dimension];
     return figure !== undefined
       ? publishedSize(figure)

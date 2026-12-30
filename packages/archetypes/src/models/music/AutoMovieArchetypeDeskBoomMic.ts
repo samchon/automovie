@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypeDeskBoomMic {
 
   /** What differs from {@link REFERENCE} and {@link BUILD}. */
   export interface IPartParams
-    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    extends Readonly<Partial<Record<Exclude<AuthoredDimension, "mass">, PartMeasure>>> {
     readonly build?: Readonly<Partial<IBuild>>;
 
     /** Mass of the whole arm, kilograms. */
@@ -84,7 +84,7 @@ export namespace AutoMovieArchetypeDeskBoomMic {
     | "popRemoval";
 
   /** Sizes in metres, turns in degrees and the mass in kilograms. */
-  export type Dimension =
+  export type AuthoredDimension =
     | "clampWidth"
     | "clampDepth"
     | "jawThickness"
@@ -109,9 +109,12 @@ export namespace AutoMovieArchetypeDeskBoomMic {
     | "headUp"
     | "mass";
 
-  /** Source location, optional scene ID and every dimension. */
+  /** The stated sizes and the arm length between shoulder and elbow. */
+  export type Dimension = AuthoredDimension | "lowerLength";
+
+  /** Source location, optional scene ID and every stated dimension. */
   export interface IParams
-    extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
+    extends Record<AuthoredDimension, number>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
 
@@ -202,7 +205,7 @@ export namespace AutoMovieArchetypeDeskBoomMic {
   > = {};
 
   /** One arm; its sizes are estimates. */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
+  export const REFERENCE: Readonly<Record<AuthoredDimension, number>> = {
     clampWidth: 0.05,
     clampDepth: 0.07,
     jawThickness: 0.012,

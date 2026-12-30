@@ -1,7 +1,6 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDrawing,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
@@ -30,15 +29,6 @@ const NIPPLE: Turned = [
   [0.248, 0.45],
 ];
 
-/** A quarter turn from `+Z` to `+X` at every 22.5 degrees, in radii of the bend. */
-const QUARTER: Turned = [
-  [0, 0],
-  [0.07612, 0.382683],
-  [1 - Math.SQRT1_2, Math.SQRT1_2],
-  [0.617317, 0.92388],
-  [1, 1],
-];
-
 const FORWARD = { x: 0, y: 0, z: 1 } as const;
 const BACKWARD = { x: 0, y: 0, z: -1 } as const;
 const ACROSS = { x: 1, y: 0, z: 0 } as const;
@@ -60,52 +50,17 @@ export function drawBow<D extends string>(bow: {
   const { id, radius, tube, half, ferrules, drain } = bow;
   // Each straight run enters the bend a little way.
   const entry = scaled<D>(0.25, tube);
-  const straight = (
-    x: IDetailForm.Length<D>,
-    z: IDetailForm.Length<D>,
-    toward: IAutoMovieVector3,
-  ) =>
-    Sketch.tube<D>({
-      start: { x, y: 0, z },
-      runs: [{ toward, length: entry }],
-      radius: tube,
-    }).bodies;
-  // The wide tube fits the circle itself, but not a curve through fewer of its points.
-  const turn: Turned = half
-    ? [
-        ...QUARTER,
-        ...QUARTER.slice(0, -1).reverse().map(([out, up]) => [2 - out, up] as const),
-      ]
-    : QUARTER;
-  const bend = Sketch.sweep<D>({
-    correspondence: "parameter",
-    spine: {
-      points: turn.map(([out, up]) => ({
-        x: scaled(out, radius),
-        y: 0,
-        z: scaled(up, radius),
-      })),
-      normal: { x: 0, y: 1, z: 0 },
-      tangents: { start: FORWARD, end: half ? BACKWARD : ACROSS },
-    },
-    stations: [
-      {
-        at: 0,
-        section: {
-          type: "superellipse",
-          right: tube,
-          left: tube,
-          up: tube,
-          down: tube,
-          exponents: {
-            upperRight: 2,
-            upperLeft: 2,
-            lowerLeft: 2,
-            lowerRight: 2,
-          },
-        },
-      },
+  const approach = sum<D>(entry, radius);
+  // Two quarter turns meet at the crown of a return bend.
+  const bend = Sketch.tube<D>({
+    start: { x: 0, y: 0, z: scaled(-1, entry) },
+    runs: [
+      { toward: FORWARD, length: approach },
+      { toward: ACROSS, length: half ? scaled(2, radius) : approach },
+      ...(half ? [{ toward: BACKWARD, length: approach }] : []),
     ],
+    setback: radius,
+    radius: tube,
   });
   const turned = (meridian: Turned) =>
     Sketch.revolve<D>(
@@ -123,8 +78,6 @@ export function drawBow<D extends string>(bow: {
     part: id,
     form: Sketch.group<D>([
       { form: bend },
-      ...straight(0, scaled(-1, entry), FORWARD),
-      ...(half ? straight(scaled(2, radius), 0, BACKWARD) : straight(radius, radius, ACROSS)),
       ...(ferrules ? [{ form: ferrule, turn: { x: 90 } }] : []),
       ...(ferrules && half ? [{ form: ferrule, offset: { x: scaled(2, radius) }, turn: { x: 90 } }] : []),
       ...(drain

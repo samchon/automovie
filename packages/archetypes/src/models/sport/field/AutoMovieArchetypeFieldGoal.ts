@@ -211,6 +211,8 @@ export namespace AutoMovieArchetypeFieldGoal {
     readonly massKg?: PartMeasure;
     readonly pocket?: Partial<IPocket> | null;
     readonly hemEdges?: boolean;
+    /** Measured netting hangs from the frame's hems. Absent, the panels stay rigid. */
+    readonly mesh?: IMesh;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 

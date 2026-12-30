@@ -72,18 +72,18 @@ export function createEspressoMachine(
   const pipe = scaled(made.spoutRadius, basket);
   const pipeLevel = difference<Dimension>(
     groupBottom,
-    scaled(1 - made.spoutLength, basket),
+    scaled(difference<never>(1, made.spoutLength), basket),
   );
   const spoutLength = scaled(made.spoutLength, basket);
   const spoutLeft = scaled(made.spoutPlace, group);
-  const spoutRight = scaled(-made.spoutPlace, group);
+  const spoutRight = scaled(scaled<never>(-1, made.spoutPlace), group);
   const gripStart = scaled(made.gripStart, group);
   const trayTop = sum<Dimension>(plinth, trayHeight);
   const gridWidth = scaled(made.trayWidth, width);
   const gridHeight = scaled(made.gridHeight, trayHeight);
   const halfGrid = scaled(0.5, gridWidth);
   const halfTray = scaled(0.5, trayDepth);
-  const wandX = scaled(-made.wandPlace, width);
+  const wandX = scaled(scaled<never>(-1, made.wandPlace), width);
   const pivot = difference<Dimension>(under, scaled(2, wandRadius));
   const headMid = sum<Dimension>(under, scaled(0.5, head));
   const coffee =
@@ -146,7 +146,7 @@ export function createEspressoMachine(
       },
       constraints: [
         {
-          terms: { handleLength: 1, groupDiameter: -0.5 * made.gripStart },
+          terms: { handleLength: 1, groupDiameter: scaled<never>(-0.5, made.gripStart) },
           minimum: made.gripRoom ?? 0,
           reason: "A whole hand fits on the handle in front of the group.",
         },
@@ -213,8 +213,8 @@ export function createEspressoMachine(
                 [-1, 1],
               ] as const
             ).map(([x, y]) => ({
-              x: scaled(share + 0.5 * x * made.slotWidth, gridWidth),
-              y: scaled(y * made.slotLength, halfTray),
+              x: scaled(sum<never>(share, scaled<never>(scaled<never>(0.5, x), made.slotWidth)), gridWidth),
+              y: scaled(scaled<never>(y, made.slotLength), halfTray),
             })),
           ),
           depth: gridHeight,
@@ -247,7 +247,7 @@ export function createEspressoMachine(
           stations: [
             { y: 0, outer: cupWall, inner: cupInner },
             {
-              y: scaled(1 - foot.high, cupHeight),
+              y: scaled(difference<never>(1, foot.high), cupHeight),
               outer: cupWall,
               inner: cupInner,
             },
@@ -448,14 +448,11 @@ export function createEspressoMachine(
       // Each spout meets the round spout bar on its axis.
       { parts: ["spoutBar", "spoutLeft", "spoutRight"], depth: pipe },
       // The portafilter neck is seated inside the basket wall.
-      ...(made.cupOuter > neck.from
-        ? [
-            {
-              parts: ["basketWall", "portafilterNeck"],
-              depth: scaled(made.cupOuter - neck.from, group),
-            },
-          ]
-        : []),
+      {
+        enabled: { operator: ">", left: made.cupOuter, right: neck.from },
+        parts: ["basketWall", "portafilterNeck"],
+        depth: scaled(difference<never>(made.cupOuter, neck.from), group),
+      },
       // The wand mount and steam wand meet inside the ball joint.
       {
         parts: ["wandMount", "wandBall", "wand"],

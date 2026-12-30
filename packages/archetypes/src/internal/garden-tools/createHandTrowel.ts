@@ -49,8 +49,8 @@ export function createHandTrowel(
     form.scoop.map(({ along, size }) =>
       form.trough.map(
         ({ across, up }): Point => ({
-          x: mul(across * size, bladeWidth),
-          y: add(mul(up * size, bladeDepth), lift),
+          x: mul(mul<Dimension>(across, size), bladeWidth),
+          y: add(mul(mul<Dimension>(up, size), bladeDepth), lift),
           z: add(bladeStart, mul(along, bladeLength)),
         }),
       ),

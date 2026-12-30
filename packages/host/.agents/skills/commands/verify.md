@@ -14,4 +14,4 @@ After changing renames, links, path comparisons or process termination, run the 
 
 Use junctions for directory links.
 
-Simulate signals directly because `process.kill` ends a Windows process without running its handlers. In a shared test process, invoke only the command's listener to avoid signaling the test runner.
+Simulate signals directly. Never use `process.kill` to exercise Windows signal handlers. In a shared test process, invoke only the command's listener.

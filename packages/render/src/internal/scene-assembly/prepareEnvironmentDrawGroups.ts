@@ -20,6 +20,10 @@ import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
 import type { IEnvironmentDrawGroups } from "./IEnvironmentDrawGroups";
 import { prepareSceneModel } from "./prepareSceneModel";
 
+function occurrenceSegment(name: string): string {
+  return name.replaceAll("%", "%25").replaceAll("/", "%2F");
+}
+
 /**
  * Carry environment prototype sets (`IAutoMovieCompilerEnvironment.IInstances`)
  * and repeated rigid placement draws (`IAutoMovieCompilerEnvironment.IDraw`)
@@ -322,7 +326,7 @@ export function prepareEnvironmentDrawGroups(props: {
     // 2. Mount environment prototype instance sets preserving set frame, authored path,
     //    palette tint and slot identity, sharing one template per publication/model identity.
     for (const set of props.instances ?? []) {
-      const setPath: string = set.path.join("/");
+      const setPath: string = set.path.map(occurrenceSegment).join("/");
       let setGroup: THREE.Group | undefined = sets.get(setPath);
       if (setGroup === undefined) {
         setGroup = new THREE.Group();
@@ -338,7 +342,8 @@ export function prepareEnvironmentDrawGroups(props: {
 
       for (const item of set.transforms) {
         if (item.visible === false) continue;
-        const fullPath: string = `${setPath}/${item.id}`;
+        const slot: string = occurrenceSegment(item.id);
+        const fullPath: string = set.path.length ? `${setPath}/${slot}` : slot;
         // Guarantee each visible occurrence is mounted at most once.
         if (occurrences.has(fullPath) || existingPaths?.has(fullPath)) continue;
         const proto: IAutoMovieCompilerEnvironment.IPrototype | undefined =

@@ -11,6 +11,7 @@ export const DRAWBRIDGE_UNITS: Readonly<
   plank: "m",
   beam: "m",
   beamDepth: "m",
+  joint: "m",
   pin: "m",
   raise: "degrees",
 };

@@ -41,14 +41,26 @@ export namespace findHumanNeckSide {
     { sideNeck, low, high }: Range,
     base = false,
   ): ISide | undefined {
-    const read = (turn: number): ISide | undefined => {
+    // Each direction uses the same two section planes. Sampling a
+    // whole end ring together shares its frame and fitted coefficients.
+    const ring = (place: number): AutoMovieVector3Tuple[] => {
+      const points: AutoMovieVector3Tuple[] = [];
+      for (let turn: number = TURN - 90; turn < 90; turn += TURN)
+        points.push(at(place, turn));
+      return points;
+    };
+    const lower: AutoMovieVector3Tuple[] = ring(low);
+    const upper: AutoMovieVector3Tuple[] = ring(high);
+    const read = (turn: number, index?: number): ISide | undefined => {
       // Illinois reads both ends before it can accept the lower one.
       // Every other accepted point is its last sample, including at the limit.
       let first: AutoMovieVector3Tuple | undefined;
       let last: AutoMovieVector3Tuple | undefined;
       const place = AutoMovieGeometryIllinois.root(
         (p) => {
-          last = at(p, turn);
+          last = index !== undefined && p === low ? lower[index]!
+            : index !== undefined && p === high ? upper[index]!
+            : at(p, turn);
           if (p === low) first = last;
           return last[1] - sideNeck;
         },
@@ -67,7 +79,7 @@ export namespace findHumanNeckSide {
     let before: ISide | undefined;
     let after: ISide | undefined;
     for (let turn = TURN - 90; turn < 90; turn += TURN) {
-      const one = read(turn);
+      const one = read(turn, (turn + 90) / TURN - 1);
       if (one && one.point[0] > (best?.point[0] ?? 0)) {
         best = one;
         before = previous;

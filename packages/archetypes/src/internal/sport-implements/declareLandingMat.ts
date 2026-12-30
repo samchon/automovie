@@ -71,7 +71,7 @@ export function declareLandingMat(
         parent: {
           part: null,
           offset: {
-            x: scaled(side * 0.25, sum(width, boxGap)),
+            x: scaled(scaled<Dimension>(side, 0.25), sum(width, boxGap)),
             z: scaled(-0.5, length),
           },
         },

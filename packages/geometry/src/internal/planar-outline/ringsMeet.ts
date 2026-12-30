@@ -1,44 +1,24 @@
-import type { IAutoMovieVector2 } from "@automovie/interface";
+import type { IAutoMoviePolygonBounds, IAutoMovieVector2 } from "@automovie/interface";
 
-import { planarRounding } from "../planar-area/planarRounding";
 import { findMeetingSides } from "./findMeetingSides";
+import { placeInRing } from "./placeInRing";
+import { polygonBounds } from "./polygonBounds";
+import { ringPairRounding } from "./ringPairRounding";
 
-/** Whether any edge of one ring touches or crosses any edge of the other, but for their rounding. */
 export function ringsMeet(
   a: readonly IAutoMovieVector2[],
   b: readonly IAutoMovieVector2[],
+  includeContainment: boolean = false,
+  boundsA?: IAutoMoviePolygonBounds.IResult,
+  boundsB?: IAutoMoviePolygonBounds.IResult,
 ): boolean {
   if (a.length === 0 || b.length === 0) return false;
-  const rounding: number = planarRounding([...a, ...b], "x", "y");
+  const left: IAutoMoviePolygonBounds.IResult = boundsA ?? polygonBounds(a);
+  const right: IAutoMoviePolygonBounds.IResult = boundsB ?? polygonBounds(b);
+  const rounding: number = ringPairRounding(left, right);
   const slack: number = 3 * rounding;
-  let aMinX: number = Infinity;
-  let aMaxX: number = -Infinity;
-  let aMinY: number = Infinity;
-  let aMaxY: number = -Infinity;
-  for (let i: number = 0; i < a.length; ++i) {
-    const p: IAutoMovieVector2 = a[i]!;
-    if (p.x < aMinX) aMinX = p.x;
-    if (p.x > aMaxX) aMaxX = p.x;
-    if (p.y < aMinY) aMinY = p.y;
-    if (p.y > aMaxY) aMaxY = p.y;
-  }
-  let bMinX: number = Infinity;
-  let bMaxX: number = -Infinity;
-  let bMinY: number = Infinity;
-  let bMaxY: number = -Infinity;
-  for (let i: number = 0; i < b.length; ++i) {
-    const p: IAutoMovieVector2 = b[i]!;
-    if (p.x < bMinX) bMinX = p.x;
-    if (p.x > bMaxX) bMaxX = p.x;
-    if (p.y < bMinY) bMinY = p.y;
-    if (p.y > bMaxY) bMaxY = p.y;
-  }
-  if (
-    aMaxX + slack < bMinX ||
-    bMaxX + slack < aMinX ||
-    aMaxY + slack < bMinY ||
-    bMaxY + slack < aMinY
-  )
+  if (left.max.x + slack < right.min.x || right.max.x + slack < left.min.x ||
+      left.max.y + slack < right.min.y || right.max.y + slack < left.min.y)
     return false;
   const countA: number = a.length;
   const sides: { readonly from: IAutoMovieVector2; readonly to: IAutoMovieVector2 }[] = new Array(
@@ -48,5 +28,9 @@ export function ringsMeet(
     sides[i] = { from: a[i]!, to: a[(i + 1) % countA]! };
   for (let j: number = 0; j < b.length; ++j)
     sides[countA + j] = { from: b[j]!, to: b[(j + 1) % b.length]! };
-  return findMeetingSides(sides, rounding, (one, other) => one < countA && other >= countA) !== null;
+  if (findMeetingSides(sides, rounding, (one, other) => one < countA && other >= countA, "any"))
+    return true;
+  // With disjoint boundaries, a single corner decides containment.
+  return includeContainment &&
+    (placeInRing(a[0]!, b, rounding) >= 0 || placeInRing(b[0]!, a, rounding) >= 0);
 }

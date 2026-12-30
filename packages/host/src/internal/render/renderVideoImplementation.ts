@@ -65,6 +65,7 @@ import { auditAlphaSamples } from "./auditAlphaSamples";
 import { digestAlphaFile } from "./digestAlphaFile";
 import { listReleaseFindings } from "./listReleaseFindings";
 import { openRenderCheckpoint } from "./openRenderCheckpoint";
+import { renderDeliveryFailure } from "./renderDeliveryFailure";
 import { prepareReferenceVideo } from "./prepareReferenceVideo";
 import { publishRenderAttempt } from "./publishRenderAttempt";
 import { releaseRenderOutput } from "./releaseRenderOutput";
@@ -207,7 +208,7 @@ export async function renderVideoImplementation(
     const requested = props.checkpoint;
     if (requested !== undefined)
       checkpoint = await openRenderCheckpoint(
-        { root, subject, props: data, passes, tracks, pose, flow, background: delivery.background },
+        { root, subject, props: data, passes, tracks, pose, flow, background: delivery.background, signal: props.signal },
         requested,
         delivery.encoding,
         open,
@@ -325,6 +326,9 @@ export async function renderVideoImplementation(
       subject: name,
       revision: readProductionRevision(root),
       backend: session?.backend ?? "unavailable",
+      ...(session?.subject.scheduleFindings?.length && {
+        scheduleFindings: structuredClone(session.subject.scheduleFindings),
+      }),
       status: "failed",
       progress,
       ...(checkpoint === undefined ? {} : { checkpoint: checkpoint.receipt }),
@@ -585,8 +589,8 @@ export async function renderVideoImplementation(
         ...(silent ? { silent } : {}),
         write: (filePath: string, data: Uint8Array): Promise<void> =>
           fs.writeFile(filePath, data),
-        read: async (filePath: string): Promise<Uint8Array> =>
-          fs.readFile(path.resolve(root, filePath)),
+        read: inputs?.read ?? (async (filePath: string): Promise<Uint8Array> =>
+          fs.readFile(path.resolve(root, filePath))),
         observe,
         frameWritten: ({
           index,
@@ -881,6 +885,8 @@ export async function renderVideoImplementation(
           channels: result.controls ?? [],
         });
       await checkInterruption(props.signal);
+      if (inputs?.current && !(await inputs.current()))
+        throw new Error("The production or its SDK changed during rendering. The candidate cannot be verified.");
       await publishRenderAttempt({
         candidate,
         video,
@@ -1034,23 +1040,6 @@ function describeRedrawnFile(
     value: file,
     expected: "Stored frames that read as they were written.",
     fix: "Nothing for the film, which was drawn again there. Delete the set-aside file, and check the disk when it happens often.",
-  };
-}
-
-/** Keep the phase that failed and its original host failure. */
-function renderDeliveryFailure(
-  phase: string,
-  cause: unknown,
-): IAutoMovieVideoEncodingError {
-  return {
-    domain: "video-encoding",
-    kind: "delivery",
-    severity: "error",
-    path: `delivery.${phase}`,
-    value: cause,
-    expected: "A completed render and a releasable delivery.",
-    reason: cause instanceof Error ? cause.message : String(cause),
-    fix: "Address the reported render or delivery failure before retrying.",
   };
 }
 

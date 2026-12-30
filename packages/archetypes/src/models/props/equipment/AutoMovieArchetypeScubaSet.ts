@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
+  IAutoMovieModelYieldSheet,
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
@@ -140,6 +141,9 @@ export namespace AutoMovieArchetypeScubaSet {
 
     /** What was measured of the hose's whole cross section; stiff when absent. */
     hose?: IAutoMovieModelLine.IMatter;
+
+    /** Measured cloth of the buoyancy jacket. Without it the pieces stay rigid. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /** Units of each dimension. */
@@ -160,6 +164,9 @@ export namespace AutoMovieArchetypeScubaSet {
 
     /** Mass of the scuba set, kilograms. */
     readonly kg?: number;
+
+    /** Measured cloth of the buoyancy jacket. Without it the pieces stay rigid. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /** Declare a scuba cylinder, buoyancy jacket and regulator with `wear`, `regulator` and `hosePort`. */

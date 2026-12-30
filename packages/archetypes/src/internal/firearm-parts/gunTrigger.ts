@@ -30,7 +30,7 @@ export function gunTrigger(
       trigger: boxPiece([width, height, depth], {
         matter: "steel",
         on: "trigger",
-        at: [0, face.y, MEASURE.less(face.z, 0.5 * depth)],
+        at: [0, face.y, MEASURE.less(face.z, MEASURE.times(0.5, depth))],
       }),
     },
     moves: {

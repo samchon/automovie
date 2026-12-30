@@ -34,6 +34,7 @@ import { humanJawConstraint } from "../skin-rig/humanJawConstraint";
 import type { IHumanJawJoint } from "./IHumanJawJoint";
 import { humanFinding } from "./humanFinding";
 import type { IHumanHeadLayout } from "./IHumanHeadLayout";
+import type { installHumanJawIncisors } from "./installHumanJawIncisors";
 import { readHumanSkinJoints } from "./readHumanSkinJoints";
 
 /**
@@ -54,6 +55,7 @@ export function humanJawJoint(
   producer: string,
   factories?: IAutoMovieHumanPartFactories,
   readLayout?: IHumanHeadLayout.Read,
+  readIncisors: installHumanJawIncisors.Read = placeHumanMouthTeeth,
 ): IAutoMovieResult<IHumanJawJoint, ReturnType<typeof humanFinding>, null> {
   const read: ReturnType<typeof readHumanSkinJoints> = readHumanSkinJoints(
     bind,
@@ -127,7 +129,7 @@ export function humanJawJoint(
     const { stomion, landmarks: { labraleSuperius } } = laid;
     const accuracy: number = humanMouthAccuracy(construction.accuracy);
     const sex: number = humanBodyAnatomySexOf(parameters) === "female" ? 1 : -1;
-    const { teeth } = placeHumanMouthTeeth(
+    const { teeth } = readIncisors(
       {
         ...(head.face.mouth.dentition ? { dentition: head.face.mouth.dentition } : {}),
         sex,

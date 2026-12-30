@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeClayWorkpiece } from "./AutoMovieArchetypeClayWorkpiece";
 
@@ -33,5 +34,20 @@ test("works one lump through its later stages, the hands going along", () => {
     lump.formings?.map(({ part, rows }) => [part, rows.map(({ at }) => at)]),
     [["floor", [0, 1, 2, 3]], ["wall", [0, 1, 2, 3]]],
   );
-  prepareArchetype(lump);
+  const { site } = prepareArchetype(lump);
+  for (const [i, stage] of stages.entries()) {
+    const pose = { worked: [i] };
+    assertNear(site("rimTop", pose).y, stage.height, stage.kind + " rim");
+    assertNear(site("inside", pose).y, stage.floorThickness, stage.kind + " floor");
+    assertNear(site("leftOuterWall", pose).x, stage.bellyDiameter / 2, stage.kind + " wall");
+    if (i === 0) continue;
+    const before = stages[i - 1]!;
+    const between = { worked: [i - 0.5] };
+    assertNear(site("rimTop", between).y, (before.height + stage.height) / 2, "moving rim");
+    assertNear(
+      site("inside", between).y,
+      (before.floorThickness + stage.floorThickness) / 2,
+      "moving floor",
+    );
+  }
 });

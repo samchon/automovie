@@ -115,13 +115,18 @@ export namespace AutoMovieArchetypeWateringCan {
    * Every measurement: the authored ones, and what the compiler reads of the
    * outlet behind the spout, the body's radius, `bodyRadius`, the outlet's edge
    * in degrees from the can's side, `outletSide`, and half its width,
-   * `outletHalf`.
+   * `outletHalf`. The inside of the spout must cover both upper corners of the outlet.
    */
   export type Dimension =
     | AuthoredDimension
     | "bodyRadius"
     | "outletSide"
-    | "outletHalf";
+    | "outletHalf"
+    | "rootBore"
+    | "chordHeight"
+    | "halfChord"
+    | "cornerAngle"
+    | "cornerRise";
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

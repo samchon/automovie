@@ -1,3 +1,4 @@
+import { scaled } from "../authored-measures/scaled";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { bodies } from "../detail-forms/bodies";
 import { edgedForm } from "../detail-forms/edgedForm";
@@ -68,7 +69,7 @@ export const FIXTURE_DRESSES = {
 
   /** A wire shelf across Y. */
   rack: bodies(slab("y", [[-0.5, 0], [0.5, 0]],
-    evenSpans(14, 0.82).map(([from, to]) => pocket(-0.5, 0.5, [0.98 * from, 0.98 * to], [-0.48, 0.48])))),
+    evenSpans(14, 0.82).map(([from, to]) => pocket(-0.5, 0.5, [scaled<never>(0.98, from), scaled<never>(0.98, to)], [-0.48, 0.48])))),
 
   /** The foot of a pull that is told from its bar to the face: `rose` with its lower end up. */
   roseOnFace: turnedForm([[0.76, 0], [0.76, 1, -0.8], [0.8, 1, -0.62], [1.35, 1, -0.5], [1.6, 1, -0.3], [1.6, 1]]),

@@ -1,6 +1,7 @@
 import type { IAutoMovieEnvironmentPiece } from "@automovie/interface";
 
 import type { AutoMovieEnvironmentFixture } from "../../primitives/AutoMovieEnvironmentFixture";
+import { asPartUse } from "./asPartUse";
 
 export function declareFixture(
   props: AutoMovieEnvironmentFixture.IProps,
@@ -8,7 +9,7 @@ export function declareFixture(
   const { model, ...piece } = props;
   return {
     ...piece,
-    model: model && "part" in model ? model : { part: model },
+    model: asPartUse(model),
     prop: piece.prop ?? {},
   };
 }

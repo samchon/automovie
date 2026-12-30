@@ -1,4 +1,4 @@
-import type { IAutoMovieFrameReference, IAutoMovieStagingPath, IAutoMovieStagingRotation, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingPath, IAutoMovieStagingRotation, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
@@ -8,15 +8,16 @@ import { LEVEL } from "../../../internal/statement/LEVEL";
 import { onPart } from "../../../internal/statement/onPart";
 
 /**
- * A thing goes over places at stated seconds and keeps an attitude there: the path `<thing> goes`.
+ * A thing passes places at stated seconds or named moments and keeps an attitude there.
+ * The path is called `<thing> goes`.
  *
  * Two marks at one place say that it stands there between them.
  *
  * @param inside The frame in whose axes places and attitudes are stated.
  * @param led The frame of the thing that goes over the places. Its own one when absent.
  */
-export function goesWay(thing: string, inside: IAutoMovieFrameReference, marks: readonly [goesWay.IMark, goesWay.IMark, ...goesWay.IMark[]], led: IAutoMovieFrameReference = onPart(thing)): IAutoMovieStagingPath {
-  const when = (seconds: number) => at(STAGE_START.id, seconds);
+export function goesWay(thing: string, inside: IAutoMovieFrameReference, marks: readonly [goesWay.Mark, goesWay.Mark, ...goesWay.Mark[]], led: IAutoMovieFrameReference = onPart(thing)): IAutoMovieStagingPath {
+  const when = (time: number | IAutoMovieInstantReference) => typeof time === "number" ? at(STAGE_START.id, time) : time;
   return {
     type: "path", id: `${thing} goes`, location: here(), during: during(when(marks[0].at), when(marks.at(-1)!.at)), pace: { type: "keyed" },
     course: {
@@ -32,10 +33,12 @@ export function goesWay(thing: string, inside: IAutoMovieFrameReference, marks: 
   };
 }
 export namespace goesWay {
-  /** Where the thing is at a second. */
-  export interface IMark {
-    /** Seconds since the staging began. */
-    readonly at: number;
+  export type Mark = IMark<number | IAutoMovieInstantReference>;
+
+  /** Where the thing is at a second or at a moment of another act. */
+  export interface IMark<When extends number | IAutoMovieInstantReference = number> {
+    /** Seconds since the staging began or a reference to its clock. */
+    readonly at: When;
 
     /** Metres. */
     readonly place: IAutoMovieVector3;

@@ -52,6 +52,9 @@ export function prepareBearingMeasure(
   const phaseReaders: Map<string, IPhaseContactReader> = new Map();
   const nonSlipPhaseReaders: Map<string, IPhaseContactReader> = new Map();
   let solver: ReturnType<typeof prepareBoundedFeasibility> | undefined;
+  const bounded = { get: () => (solver ??= prepareBoundedFeasibility()) };
+  const search: ReturnType<typeof prepareBoundedFeasibility>["search"] = (...args) =>
+    bounded.get().search(...args);
   let current: IInstant | undefined;
 
   // Joint effort and contact balance both need the very same link accelerations.
@@ -129,7 +132,7 @@ export function prepareBearingMeasure(
         pieces,
         bodies: group,
         phase,
-      });
+      }, context.prepareSolids);
       phaseReaders.set(readerKey, reader);
     }
     const contacts = reader.readInstant(second, side);
@@ -144,6 +147,7 @@ export function prepareBearingMeasure(
     }
     const { add, addScaled, scale, subtract } = AutoMovieGeometryVector3;
     const mass: number = weighed.reduce((sum, one) => sum + one.mass, 0);
+    if (!(mass > 0)) return open("The supported group has no positive mass to weigh.");
     const centre: IAutoMovieVector3 = scale(
       weighed.reduce((sum, one) => addScaled(sum, one.centre, one.mass), NONE),
       1 / mass,
@@ -215,7 +219,7 @@ export function prepareBearingMeasure(
     const props: AutoMovieKinematicsMassSupport.IProps = supportOf(sample, resolution, true);
     const answer = (loads: IBearing["loads"]): IBearing => ({ bodies: sample.group, contacts: sample.placed, loads });
     if (asksSupport(sample)) {
-      const support = measureMassSupport(props, (solver ??= prepareBoundedFeasibility()).search);
+      const support = measureMassSupport(props, search);
       return support.success ? answer(support.value.loads) : openMeasure(support);
     }
     const kept: IAutoMovieStagingResult<number> = readReserve(sample, resolution, false);
@@ -239,7 +243,7 @@ export function prepareBearingMeasure(
     );
     if ("type" in sample) return sample;
     if (asksSupport(sample)) {
-      const support = measureMassSupport(supportOf(sample, resolution, false), (solver ??= prepareBoundedFeasibility()).search);
+      const support = measureMassSupport(supportOf(sample, resolution, false), search);
       return support.success ? support.value.reserve : openMeasure(support);
     }
     const found: IAutoMovieStagingResult<number> = readReserve(sample, resolution, exact);
@@ -259,7 +263,7 @@ export function prepareBearingMeasure(
     ) {
       reader = lastBearing.reader;
     } else {
-      reader = prepareBearingReader(placed, gravity, resolution, solver ??= prepareBoundedFeasibility());
+      reader = prepareBearingReader(placed, gravity, resolution, bounded);
       lastBearing = { contacts: placed, resolution, reader };
     }
     return reader.read(
@@ -269,12 +273,13 @@ export function prepareBearingMeasure(
     );
   }
 
+  /** Effort consumes the contact at this instant, without a fitted trajectory or slip trace. */
   function contactsAt(
     phase: number,
     body: number,
     second: number,
     side?: AutoMovieCompilerSide,
-  ): ReturnType<IPhaseContactReader["readAt"]> {
+  ): ReturnType<IPhaseContactReader["readInstant"]> {
     const key: string = `${phase}:${body}`;
     let reader: IPhaseContactReader | undefined = nonSlipPhaseReaders.get(key);
     if (reader === undefined) {
@@ -285,10 +290,10 @@ export function prepareBearingMeasure(
         bodies: Int32Array.of(body),
         phase,
         slips: false,
-      });
+      }, context.prepareSolids);
       nonSlipPhaseReaders.set(key, reader);
     }
-    return reader.readAt(second, side);
+    return reader.readInstant(second, side);
   }
 
   return { at, bearing, reserve, contactsAt };
@@ -331,5 +336,5 @@ interface IBearingMeasure {
     body: number,
     second: number,
     side?: AutoMovieCompilerSide,
-  ) => ReturnType<IPhaseContactReader["readAt"]>;
+  ) => ReturnType<IPhaseContactReader["readInstant"]>;
 }

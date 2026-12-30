@@ -31,3 +31,23 @@ test("a triangle drawn as a line is refused", (): void => {
   assert.ok(!admitted(0.5, [1, 0], [1, 0]));
   assert.ok(!admitted(0.5, [0, 0], [0, 1]));
 });
+
+test("physical binary64 stretch rejects 1 + 2^-26 at zero stretch and survives 2^24 translation", (): void => {
+  const topology = {
+    flat: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }],
+    indices: [0, 1, 2],
+  } as unknown as IAutoMovieGarmentTopology;
+  const eps26: number = 1 / 67_108_864;
+  const physicalOver = Float64Array.of(0, 0, 0, 1 + eps26, 0, 0, 0, 1, 0);
+  assert.equal(garmentStretchAdmitted(topology, physicalOver, 0), false);
+  assert.equal(garmentStretchAdmitted(topology, Float32Array.from(physicalOver), 0), true);
+
+  const shift24: number = 16_777_216;
+  const physicalShifted = Float64Array.of(
+    shift24, shift24, 0,
+    shift24 + 1, shift24, 0,
+    shift24, shift24 + 1, 0,
+  );
+  assert.equal(garmentStretchAdmitted(topology, physicalShifted, 0), true);
+  assert.equal(garmentStretchAdmitted(topology, Float32Array.from(physicalShifted), 0), false);
+});

@@ -2,6 +2,7 @@ export * from "./AutoMovieGeometryAffordanceMarks";
 export * from "./AutoMovieGeometryGarment";
 export * as AutoMovieGeometryGarmentPlacement from "./AutoMovieGeometryGarmentPlacement";
 export * from "./AutoMovieGeometryModel";
+export * from "./AutoMovieGeometryPartTolerance";
 export type * from "./IAutoMovieGeometryPartAppearanceOptions";
 export type * from "./IAutoMovieGeometryPartCompiled";
 export type * from "./IAutoMovieGeometryPartInput";

@@ -90,10 +90,14 @@ export function tautHumanShoulder(
     }
     return cuts;
   };
-  const courseOf = (points: readonly Point[], sign: Sign): Course => points.flatMap(([x, , z]) => {
-    const depth = sign * (z - head[2]);
-    return depth >= 0 && x >= 0 ? [[x, depth] as const] : [];
-  }).sort(([a], [b]) => a - b);
+  const courseOf = (points: readonly Point[], sign: Sign): Course => {
+    const course: [number, number][] = [];
+    for (const [x, , z] of points) {
+      const depth = sign * (z - head[2]);
+      if (depth >= 0 && x >= 0) course.push([x, depth]);
+    }
+    return course.sort((a, b) => a[0] - b[0]);
+  };
   // The pectoral and blade end on the humerus. Their support stays
   // the same with another wrist angle or another mark on the arm.
   // ESTIMATE: round the cap through the height of the humeral head.
@@ -166,17 +170,32 @@ export function tautHumanShoulder(
       const lower = under(level);
       const upper = under(level + 1);
       const depth = z - head[2];
-      const front = meetCourse(lower[0]!, upper[0]!, at - level, x, depth, out, ahead);
-      return front > 0 ? Math.min(front, meetCourse(lower[1]!, upper[1]!, at - level, x, -depth, out, -ahead)) : 0;
+      // Start on the face the ray points toward. Its first crossing
+      // bounds the search on the opposite face of the same panel.
+      const first = ahead < 0 ? 1 : 0;
+      const second = 1 - first;
+      const start = first ? -depth : depth;
+      const slope = first ? -ahead : ahead;
+      const nearest = meetCourse(lower[first]!, upper[first]!, at - level, x, start, out, slope);
+      return nearest > 0
+        ? Math.min(nearest, meetCourse(lower[second]!, upper[second]!, at - level, x, -start, out, -slope, nearest))
+        : 0;
     },
     // The deltoid ends below an inclined ridge. Smoothstep has maximum
     // slope 1.5, so this release is no steeper than the round cap.
     // The shoulder cannot pull the measured breastbone or spine. Carry
     // the pull out from that line over the breadth of the neck beside it.
-    weight: (point, above) => (high > base ? U.smoothstepBetween(0, 1.5 * fall, base - point[1]) : ridge(point))
-      * U.smoothstepBetween(0, shoulder?.half ?? half, point[0])
-      * U.smoothstepBetween(0, axillaHeight - low, point[1] - low)
-      * U.smoothstepBetween(0, half, above ?? V.dot(V.sub(pit.point, point), pit.normal)),
+    // Ease the lower axillary fold up toward the humeral head so the
+    // taut wall arches out of the hollow rather than saturating at the
+    // bottom edge of the arm and forming an overhanging horizontal shelf.
+    weight: (point, above) => {
+      const floor = Math.max(low, axillaHeight - half / 4);
+      const ceil = Math.min(head[1] - 0.2 * half, axillaHeight + 0.9 * half);
+      return (high > base ? U.smoothstepBetween(0, 1.5 * fall, base - point[1]) : ridge(point))
+        * U.smoothstepBetween(0, shoulder?.half ?? half, point[0])
+        * U.smoothstepBetween(0, Math.max(1e-6, ceil - floor), point[1] - floor)
+        * U.smoothstepBetween(0, above === undefined ? 1.1 * half : half, above ?? V.dot(V.sub(pit.point, point), pit.normal));
+    },
   };
 }
 
@@ -281,14 +300,14 @@ function sinkCourse(course: Course, dive: (out: number, depth: number) => number
  * next corner. Walk the two lists together, visiting each corner once.
  */
 function meetCourse(
-  lower: Course, upper: Course, share: number, out: number, depth: number, aside: number, up: number,
+  lower: Course, upper: Course, share: number, out: number, depth: number, aside: number, up: number, limit: number = Infinity,
 ): number {
   if (!lower.length || !upper.length) return 0;
-  let i = 0;
-  let j = 0;
+  // Locate the ray's origin on both cuts. Only corners beyond
+  // this point can bound a crossing along the outward ray.
+  let i = after(lower, out);
+  let j = after(upper, out);
   const at = (x: number): number => {
-    while (i < lower.length && lower[i]![0] <= x) ++i;
-    while (j < upper.length && upper[j]![0] <= x) ++j;
     const from = onSpan(lower, i, x);
     return from + share * (onSpan(upper, j, x) - from);
   };
@@ -298,10 +317,16 @@ function meetCourse(
   let far: number = 0;
   while (i < lower.length || j < upper.length) {
     const to = Math.min(lower[i]?.[0] ?? Infinity, upper[j]?.[0] ?? Infinity);
+    while (i < lower.length && lower[i]![0] <= to) ++i;
+    while (j < upper.length && upper[j]![0] <= to) ++j;
     const way: number = (to - out) / aside;
     const next: number = at(to) - depth - way * up;
     if (next <= 0) return far + (way - far) * gap / (gap - next);
-    [far, gap] = [way, next];
+    // The other face already stops the ray. A positive gap at
+    // both ends rules out an earlier crossing on this linear span.
+    if (way >= limit) return Infinity;
+    far = way;
+    gap = next;
   }
   const closing: number = STEEP * aside + up;
   return closing > 0 ? far + gap / closing : Infinity;
@@ -309,10 +334,20 @@ function meetCourse(
 
 function depthAt(course: Course, out: number): number {
   if (course.length === 0) return 0;
-  if (out >= course.at(-1)![0]) return onSpan(course, course.length, out);
-  let i = 0;
-  while (course[i]![0] <= out) ++i;
-  return onSpan(course, i, out);
+  return onSpan(course, after(course, out), out);
+}
+
+/** First corner strictly beyond the query, including every tie on its left. */
+function after(course: Course, out: number): number {
+  if (out >= course[course.length - 1]![0]) return course.length;
+  let low = 0;
+  let high = course.length - 1;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (course[mid]![0] <= out) low = mid + 1;
+    else high = mid;
+  }
+  return low;
 }
 
 /** Depth just before corner i, continuing the end slope past the last corner. */

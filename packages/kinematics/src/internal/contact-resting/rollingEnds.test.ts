@@ -61,17 +61,27 @@ describe("The end of what rolls", (): void => {
     assert.ok(visits <= 2 * count * (depth + 1),
       JSON.stringify({ preparation, visits }));
     assert.ok(preparation <= 4 * count, String(preparation));
+    // Approaches use the same union, with no second scan of the leads.
+    bounds = visits = 0;
+    const ends = Array.from({ length: count }, (_, i) => (4 * i + 2) / count);
+    assert.deepEqual(rollingEnds(indexed, CART, 0), ends);
+    assert.equal(bounds, 0);
+    assert.ok(visits > 0 && visits <= count);
+    assert.deepEqual(rollingEnds(base, CART, 0), ends);
+    assert.ok(bounds > 0 && bounds <= 2 * count);
   });
 
   test("a shuffled wheel keeps the holes between adjacent writes and the final closed end", () => {
-    for (const windows of [
-      [times(2, 4), times(0, 1), times(1, 2)],
-      [times(2, 4), times(0, 2), times(1, 3), times(1, 1)],
-      [times(0, 1), times(1.5, 2), times(2, 4)],
-    ]) {
+    for (const [windows, expected] of [
+      [[times(2, 4), times(0, 1), times(1, 2)], [4]],
+      [[times(2, 4), times(0, 2), times(1, 3), times(1, 1)], [4]],
+      [[times(0, 1), times(1.5, 2), times(2, 4)], [1, 4]],
+    ] as const) {
       const plain = roll(windows);
       const { layers, written } = plain.rolling;
       const indexed = { ...plain, rolling: { ...plain.rolling, index: buildRollingIndex(layers, written) } };
+      assert.deepEqual(rollingEnds(plain, CART, 0), expected);
+      assert.deepEqual(rollingEnds(indexed, CART, 0), expected);
       for (const second of [0, 0.5, 1, 1.25, 1.5, 2, 2.5, 3, 4])
         assert.equal(isRolled(indexed, CART, 0, second), isRolled(plain, CART, 0, second));
     }
@@ -88,6 +98,11 @@ describe("The end of what rolls", (): void => {
       rollingEnds({ ...timed, rates: rates as unknown as ITimed["rates"] }, CART, 0);
     assert.deepEqual(ends([run(2, 3), run(1, 2)]), [1, 2, 3]);
     assert.deepEqual([ends([run(1.5, 3)]), ends([run(1, 2, 1)])], [[1], [1]]);
+    // A written curve coasts beyond release. A stated rate starts at
+    // release, not at the end of the coasting curve.
+    const index = buildRollingIndex(timed.rolling.layers, [run(0, 4)]);
+    const rates = [run(2, 3), run(1, 2)] as unknown as ITimed["rates"];
+    assert.deepEqual(rollingEnds({ rolling: { ...timed.rolling, index }, rates }, CART, 0), [1, 2, 3]);
   });
 
   test("another body, another coordinate and the root have no end there", (): void => {

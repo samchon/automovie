@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeToothbrush {
   /**
    * The brush as a composable part, the reference brush where the author states no other.
    *
-   * It lies as {@link create} lays it and has the same places. Its tufts are stiff and counted
+   * It lies as {@link create} lays it and has the same places. Its tufts are counted
    * by `tufts`, which spreads them evenly along the head. Another brush weighs by its plastic
    * unless `kg` states it.
    */
@@ -65,6 +65,9 @@ export namespace AutoMovieArchetypeToothbrush {
     extends Readonly<
       Partial<Record<Exclude<Dimension, "mass" | "tuftGap">, PartMeasure>>
     > {
+    /** Measured indentation of the bristles of one tuft. Omit for a rigid surface. */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
+
     /**
      * How many tufts stand along a row; 7 when absent.
      *

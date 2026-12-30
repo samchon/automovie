@@ -1,8 +1,8 @@
 # Compose a cut
 
-Use a [family](../construction/family.md) of cloth pieces for any covering that must fit a surface.
+Use a family of cloth pieces for any covering that must fit a surface.
 
-Keep the cut, grain, seams and material fixed when fitting a garment to a support. Change only placement and deformation during fitting. Resizing requires a new cut.
+Keep the cut, grain, seams and material fixed when fitting a garment to a support. Change only placement and deformation during fitting. Make a new cut to resize.
 
 Combine pieces that stay sewn together with `AutoMovieArchetypeGarment.draft`. Give independently worn items separate layers.
 
@@ -21,9 +21,9 @@ Name the edges of each free opening.
 
 Give each repeated component a distinct ID with `AutoMovieArchetypeGarment.block`. Keep port keys and references to other components unchanged.
 
-Pass the returned block directly in `parts`. Wrapping it again as `{ id, part }` prefixes its local names twice.
+Pass the returned block directly in `parts`. Never prefix its local names twice by wrapping it again as `{ id, part }`.
 
-Give `AutoMovieArchetypeGarment.join` the matching ports from the named blocks in stitch-loop order. It reverses the second port's span order and each span's direction. Include the join alongside both blocks in `parts`.
+Give `AutoMovieArchetypeGarment.join` the matching ports from the named blocks in stitch-loop order. Let it reverse the second port's span order and each span's direction. Include the join alongside both blocks in `parts`.
 
 ## Choose fabric
 

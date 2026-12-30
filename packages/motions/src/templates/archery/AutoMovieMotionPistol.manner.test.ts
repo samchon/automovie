@@ -1,12 +1,21 @@
+import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { IAutoMovieRig, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { LEVEL } from "../../internal/statement/LEVEL";
 import { ORIGIN } from "../../internal/statement/ORIGIN";
+import { during } from "../../internal/statement/during";
+import { onPart } from "../../internal/statement/onPart";
+import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { checkVaried } from "../../internal/test/staging/checkVaried";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
+import { drawActs } from "../../internal/test/staging/drawActs";
+import { findStatement } from "../../internal/test/staging/findStatement";
+import { initialFrames } from "../../internal/test/staging/initialFrames";
 import { placeAthlete } from "../../internal/test/staging/placeAthlete";
 import { rotatedBy } from "../../internal/test/staging/rotatedBy";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
@@ -14,7 +23,7 @@ import { AutoMovieMotionPistol } from "./AutoMovieMotionPistol";
 
 useStageCompiler();
 
-const { actOf, aside, placed, secondOf, span } = checkVaried;
+const { actOf, aside, secondOf, span } = checkVaried;
 type Who = checkVaried.Who;
 const PAIR = ["named", "beside"] as const;
 
@@ -25,12 +34,13 @@ const KICK: AutoMovieMotionPistol.IKick = { move: { x: 0, y: 0.01, z: -0.02 }, t
 /** Fixed upper-body shooter with finger capsules so closing meets the grip hull. */
 function shooter(who: Who): IAutoMovieStagingBody {
   const base = placeAthlete(who, "m-average", "aim");
-  if (base.rig.type !== "rig") throw new Error("expected inline rig");
+  assert.ok(base.rig.type === "rig" && base.start);
   const drop = (name: string): boolean => /(Leg|Foot|Sole|Heel|Toe|Knee|Thigh)/.test(name);
   const digit = /(Thumb|Index|Middle|Ring|Little)(Proximal|Intermediate|Distal)$/;
   return aside(who, {
     ...base,
     fixed: true,
+    start: { ...base.start, values: (base.start.values ?? []).filter(({ of }) => !drop(of)) },
     rig: {
       ...base.rig,
       ends: [],
@@ -73,25 +83,101 @@ function pistolRig(id: string): IAutoMovieRig {
 }
 
 function pistol(who: Who): IAutoMovieStagingBody {
+  const id = `gun-${who}`;
+  // The middle knuckle is 100 mm down and 10 mm forward on the unscaled rig.
+  const length = Math.sqrt(0.1 * 0.1 + 0.01 * 0.01) * 1755.8 / 1695;
+  const across = Q.multiply(rotatedBy("y", 20), rotatedBy("z", 180));
   return {
-    id: `gun-${who}`, rig: pistolRig(`gun-${who}`),
-    start: { in: { type: "world" }, place: { position: placed(who, { x: -0.22, y: 0.85, z: 0.08 }), rotation: LEVEL }, values: [{ of: "trigger", value: 0 }] },
+    id, rig: pistolRig(id),
+    // The hand meets the grip after the turn around its axis, so undo that turn at the grip site.
+    start: {
+      in: onPart(who, "rightPalm"), frame: "grip",
+      place: {
+        position: { x: 0, y: GRIPS.primary.radius, z: 0.4 * length },
+        rotation: Q.multiply(across, rotatedBy("x", -GRIPS.primary.round)),
+      },
+      values: [{ of: "trigger", value: 0 }],
+    },
   };
 }
 
+/** Follow the two holds of the whole act, including the handover at the drawn sight arrival. */
+function assertHands(played: Required<IPlayedActs>, who: Who, beats: readonly string[]): void {
+  const shown = secondOf(played, who, "shown");
+  const way = actOf(who) + "/way/";
+  assert.equal(played.second(way + "helped/contact"), shown);
+  assert.equal(played.second(way + "supportHand/open"), shown);
+  const { motion, reader } = played;
+  for (const [name, start] of [["held", 0], ["helped", shown]] as const) {
+    const path = way + name + "/way/holds";
+    const indices = motion.relations.flatMap(({ statement }, i) => statement.path.join("/") === path ? [i] : []);
+    assert.equal(indices.length, 1, path);
+    const index = indices[0]!;
+    const { interval, a, b } = motion.relations[index]!;
+    assert.ok(a.type === "fixed" && b.type === "fixed");
+    assert.equal(motion.bodies[a.body]?.id, "gun-" + who);
+    assert.equal(motion.bodies[b.body]?.id, who);
+    assert.equal(interval.start, start);
+    assert.equal(interval.end, motion.interval.end);
+    for (const beat of beats) {
+      const second = played.second(beat);
+      for (const side of ["left", "right"] as const) {
+        const sample = reader.read({ second, side });
+        assert.equal(sample.relations.includes(index), second > start || side === "right", path + " at " + beat + " " + side);
+      }
+    }
+  }
+}
+
 describe("Pistol templates under a manner", (): void => {
+  test.each(PAIR)("the primary grip fits the starting palm of %s before the raise", (who): void => {
+    const body = shooter(who);
+    const tool = pistol(who);
+    const act = AutoMovieMotionPistol.carry({
+      id: actOf(who), from: STAGE_START, body: who, gun: `gun-${who}`, grips: GRIPS,
+      side: "right", how: "aim", reach: 0.45, arrives: 0.6, tolerance: 2, closing: CLOSING,
+    });
+    const grip = findStatement(act, "way/held/way/holds", "relation");
+    const { played, errors } = drawActs({
+      seconds: 0.1, gravity: 0, bodies: [tool, body],
+      statements: [{ ...grip, during: during(STAGE_START, null) }],
+    });
+    const answers = played.report.statements.find(({ statement }) => statement.path.at(-1) === grip.id)?.answers;
+    assert.deepEqual(errors.map(({ reason }) => reason), [], JSON.stringify(answers));
+    assert.ok(answers?.length && answers.every(({ outcome }) => outcome.type === "met"));
+    const rest = initialFrames(body);
+    const palm = rest("rightPalm");
+    const length = distanceOf(rest("rightHand").position, rest("rightMiddleProximal").position);
+    const start = AutoMovieGeometryRigidTransform.prepareCompose(palm)({
+      position: { x: 0, y: GRIPS.primary.radius, z: 0.4 * length }, rotation: LEVEL,
+    });
+    for (const side of ["left", "right"] as const) {
+      assertNear(distanceOf(played.frame(who, "rightPalm", 0, side).position, palm.position), 0, `${who} palm at the start from the ${side}`);
+      assertNear(distanceOf(played.frame(tool.id, "grip", 0, side).position, start.position), 0, `${who} grip at the start from the ${side}`);
+    }
+    const expected = Q.multiply(palm.rotation, Q.multiply(rotatedBy("y", 20), Q.multiply(rotatedBy("z", 180), rotatedBy("x", -65))));
+    for (const side of ["left", "right"] as const)
+      assertNear(Q.angle(played.frame(tool.id, "grip", 0, side).rotation, expected), 0, `${who} grip rotation from the ${side}`, Math.PI / 360);
+    assertNear(played.value(tool.id, "trigger", 0), 0, "trigger at rest");
+  });
+
   test("carry varies its raise time under a manner while bringing the sights on line", (): void => {
     const reach: number = 0.45;
     checkVaried({
       seconds: 1.4, gravity: 0,
       props: PAIR.map(pistol),
       body: shooter,
-      act: (who, { arrives }) => [AutoMovieMotionPistol.carry({
-        id: actOf(who), from: STAGE_START, body: who, gun: `gun-${who}`, grips: GRIPS,
-        side: "right", how: "aim", reach, arrives, tolerance: 2, closing: CLOSING,
+      cut: ["begin", "shown", "rightPalm"],
+      act: (who, { arrives }, stop) => [AutoMovieMotionPistol.carry({
+        ...stop, id: actOf(who), from: STAGE_START, body: who, gun: `gun-${who}`, grips: GRIPS,
+        side: "right", how: "aim", stood: STAGE_START, reach, arrives, tolerance: 2, closing: CLOSING,
       })],
       numbers: { arrives: span(0.6, "begin", "shown") },
       holds: (played, who) => {
+        const beats = [`${actOf(who)}/shown`];
+        assertHands(played, who, beats);
+        assertActJoins(played, who, ["rightPalm", "leftPalm", "rightEye"], beats);
+        assertActJoins(played, `gun-${who}`, ["sight", "triggerFace"], beats);
         const shown: number = secondOf(played, who, "shown");
         const eye: IAutoMovieVector3 = played.frame(who, "rightEye", 0).position;
         const aimed: IAutoMovieVector3 = { x: eye.x, y: eye.y, z: eye.z + reach };
@@ -110,9 +196,10 @@ describe("Pistol templates under a manner", (): void => {
       seconds: 2.2, gravity: 0,
       props: PAIR.map(pistol),
       body: shooter,
-      act: (who, { arrives, breaks, lock, recovers }) => [AutoMovieMotionPistol.fire({
-        id: actOf(who), from: STAGE_START, body: who, gun: `gun-${who}`, grips: GRIPS,
-        side: "right", reach, arrives, tolerance: 2, closing: CLOSING,
+      cut: ["begin", "shown", "rightPalm"],
+      act: (who, { arrives, breaks, lock, recovers }, stop) => [AutoMovieMotionPistol.fire({
+        ...stop, id: actOf(who), from: STAGE_START, body: who, gun: `gun-${who}`, grips: GRIPS,
+        side: "right", stood: STAGE_START, reach, arrives, tolerance: 2, closing: CLOSING,
         travel, lock, breaks, recovers, stays: 0.1,
         trigger: { meets: 0.1, releases: 0.15 }, kick: KICK, shots: [],
       })],
@@ -123,6 +210,10 @@ describe("Pistol templates under a manner", (): void => {
         recovers: span(0.32, "launch", "end"),
       },
       holds: (played, who) => {
+        const beats = ["shown", "break", "launch", "end"].map((beat) => `${actOf(who)}/${beat}`);
+        assertHands(played, who, beats);
+        assertActJoins(played, who, ["rightPalm", "leftPalm", "rightEye"], beats);
+        assertActJoins(played, `gun-${who}`, ["sight", "triggerFace"], beats);
         const shown: number = secondOf(played, who, "shown");
         const broke: number = secondOf(played, who, "break");
         const end: number = secondOf(played, who, "end");

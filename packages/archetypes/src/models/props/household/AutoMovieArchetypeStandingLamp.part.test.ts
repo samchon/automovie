@@ -1,6 +1,7 @@
 import { test } from "vitest";
 
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { assertRoundMass } from "../../../internal/test/parts/assertRoundMass";
 import { readObjects } from "../../../internal/test/parts/readObjects";
@@ -29,3 +30,17 @@ test("weighs another shade of a lamp by its cloth and more wires by their steel"
           7850 * 5 * 0.0015 ** 2 * 0.149 +
           675 * (0.15 ** 2 - 0.149 ** 2) * 0.15),
     )));
+
+test.each([0.28, 0.36])("carries a %s m shade on four wires to the inner wall", (shade) => {
+  const lamp = Lamp.part({ shade, wall: 0.002, spokes: 4, spoke: 0.004, stem: 0.32 });
+  readPartPieces(lamp, (extent) => {
+    const end = shade / 2 - 0.002;
+    for (const [index, x, z] of [[0, 0, end], [1, end, 0], [2, 0, -end], [3, -end, 0]] as const) {
+      const wire = extent(`spoke${index}`);
+      assertTriple([wire.x.low + wire.x.high, wire.y.high, wire.z.low + wire.z.high],
+        [x, 0.32, z], `wire ${index} starts on the stem`);
+      assertTriple([wire.x.size, wire.y.size, wire.z.size],
+        [x === 0 ? 0.004 : end, 0.004, z === 0 ? 0.004 : end], `wire ${index} reaches the shade`);
+    }
+  });
+});

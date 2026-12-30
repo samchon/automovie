@@ -2,7 +2,6 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShovel } from "../../models/props/tool/AutoMovieArchetypeShovel";
 import { difference } from "../authored-measures/difference";
-import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
@@ -14,9 +13,9 @@ import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { fitHandle } from "../object-parts/fitHandle";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { shaftPiece } from "./shaftPiece";
 
@@ -44,14 +43,8 @@ export function declareShovelPart(
   ]);
   const { width, length, crossbar, shaftDiameter, bladeHeight, gripHeight, sheet, dish, step } =
     size;
-  // The blade is a stretch of a pipe: a chord of its width that is as deep as its dish.
-  const half: Measure = scaled<string>(0.5, width);
-  const bend: Measure = {
-    operator: "/",
-    left: sum<string>(product<string>(half, half), product<string>(dish, dish)),
-    right: scaled<string>(2, dish),
-  };
-  const side: Measure = { function: "asin", of: quotient<string>(half, bend) };
+  const bend: Measure = { dimension: "dishRadius" };
+  const side: Measure = { dimension: "dishAngle" };
   const radius: Measure = scaled<string>(0.5, shaftDiameter);
   const neck: Measure = difference<string>(length, gripHeight);
   const barDiameter = params.barDiameter ?? shaftDiameter;
@@ -66,7 +59,7 @@ export function declareShovelPart(
   const armLow: Measure = sum<string>(neck, bridge);
   const armHeight: Measure = difference<string>(bar, armLow);
   const armAt = (sign: 1 | -1): IObjectPart.Point => [
-    scaled<string>(0.5 * sign, difference<string>(crossbar, arm)),
+    scaled<string>(scaled<string>(0.5, sign), difference<string>(crossbar, arm)),
     sum<string>(armLow, scaled<string>(0.5, armHeight)),
     0,
   ];
@@ -102,7 +95,7 @@ export function declareShovelPart(
       },
     },
   );
-  return declareObjectPart({
+  const shovel = declareObjectPart({
     kg,
     pieces: dressPieces(
       {
@@ -146,6 +139,22 @@ export function declareShovelPart(
         matter: "steel",
       },
       ...handle.sites,
+    },
+  });
+  // The line from the middle of the dish to its lip slopes at half the
+  // angle swept by the radius between those points.
+  return passedOn(shovel, {
+    bindings: { halfWidth: scaled<string>(0.5, width), dishDepth: dish },
+    draw: {
+      family: "shovel",
+      units: {
+        halfWidth: "m", dishDepth: "m", dishSlope: "degrees", dishAngle: "degrees", dishRadius: "m",
+      },
+      laws: {
+        dishSlope: { type: "inclination", run: "halfWidth", rise: "dishDepth" },
+        dishAngle: { operator: "*", left: 2, right: { dimension: "dishSlope" } },
+        dishRadius: { type: "incline", projection: "halfWidth", axis: "across", angle: "dishAngle" },
+      },
     },
   });
 }

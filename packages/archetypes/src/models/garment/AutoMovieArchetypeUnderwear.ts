@@ -186,11 +186,22 @@ export namespace AutoMovieArchetypeUnderwear {
      */
     readonly height: number | "thigh";
 
+    /**
+     * Share of each measured centre seam below the held waistband. Used only
+     * on a close cut with a side tape and numeric height. Defaults to `height`.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly crossSeam?: number;
+
     /** What the front widens downward, of the height it widens over. */
     readonly flare: number;
 
-    /** Height of the waistband above the hips, of the height below them. */
-    readonly rise: number;
+    /**
+     * Height of the waistband above the hips as a share of the depth below them.
+     * Use "waist" to extend the chart to the measured waist and hold it there.
+     */
+    readonly rise: number | "waist";
 
     /** Width of the crotch piece, of the hips' girth. */
     readonly gusset: number;
@@ -343,11 +354,23 @@ export namespace AutoMovieArchetypeUnderwear {
     readonly block?: { readonly [Garment in keyof IBlocks]?: Partial<IBlocks[Garment]> };
 
     /**
-     * The knitted cloth on this wearer. `at` is the centre of the waist. The
+     * The knitted cloth on this wearer. Give the centre of the waist as a point
+     * or a wearer landmark in `at`. The optional `cutFor` names the wearer whose
+     * measurements size the cut. The
      * pieces are cut narrower than the body, the legs of the block's boxer briefs for a
      * stretch of 40%. The actual fit must still respect `stretch` in every direction.
      */
-    readonly support: Omit<IAutoMovieGarmentSupport, "wearer">;
+    readonly support: Omit<IAutoMovieGarmentSupport, "wearer" | "at"> &
+      Pick<IAutoMovieDressing.ILayer, "at" | "cutFor">;
+
+    /** Bind a selected garment to its own wearer landmark, support and opening state. */
+    readonly uses?: Partial<Record<keyof ICuts, Partial<Pick<
+      IAutoMovieDressing.ILayer,
+      "at" | "cutFor" | "placements" | "fastened" | "holds" | "clearance" | "stretch"
+    >>>>;
+
+    /** Opening requirements for each selected layer, in its own cut's names. */
+    readonly passages?: Partial<Record<keyof ICuts, IAutoMovieGarmentDeclaration["passages"]>>;
 
     /**
      * Straight steps of each curved run.
@@ -373,7 +396,7 @@ export namespace AutoMovieArchetypeUnderwear {
   }
 
   /** A cut can be reused without the support or resolution of a particular dressing. */
-  export type IBlockDraft = Omit<IParams, "support" | "spacing">;
+  export type IBlockDraft = Omit<IParams, "support" | "spacing" | "passages" | "uses">;
 
   export interface IBlockOptions {
     /** Prefix local names for repeated use. */
@@ -409,6 +432,16 @@ export namespace AutoMovieArchetypeUnderwear {
   /** The source blocks' own cut and the close sports cut that `fit` names. */
   export const CUTS: Readonly<Record<"block" | "close", ICuts>> = UNDERWEAR_CUTS;
 
+  /**
+   * Close jersey for a measured wearer. Keep the armhole depth and the paths
+   * from the waistband round the fork. Shortening the latter with the sides
+   * pulls the narrow join between the thighs beyond the jersey's stretch.
+   */
+  export const SPORTS_CUT = {
+    bra: { chest: 0.94, waist: 0.94, shoulder: 0.94 },
+    boxerBriefs: { hips: 0.94, leg: 0.95, height: 0.94, crossSeam: 1, rise: "waist" },
+  } as const satisfies NonNullable<IParams["cut"]>;
+
   /** Default proportions of the bra, briefs and boxer briefs blocks. */
   export const BLOCKS: Readonly<IBlocks> = UNDERWEAR_BLOCKS;
 
@@ -427,7 +460,7 @@ export namespace AutoMovieArchetypeUnderwear {
    *
    * Draw the layers opaquely, and only in a pose whose coverage report
    * succeeds. The report covers the measured pose and not the motion between
-   * poses. A garment chosen as `none` leaves its region uncovered.
+   * poses. Choosing `none` omits the layer and its region request.
    *
    * @param params The wearer's measures and the cloth.
    * @param underwear The garments and their colour.

@@ -134,10 +134,18 @@ export function registerPasses(
   });
 
   // Per-rig clearance solid BVH preparation shared across all stagings and sessions.
-  // The digest is a lookup hint. Physics consumes declared shapes and relations
-  // in resolved link order, including the parent numbers of those links.
-  const rigKey = ({ digest, rig, links }: IAutoMovieResolvedRig) => ({
-    digest, declared: rig.links, relations: rig.relations, links,
+  // A digest is a lookup hint. Keep declared and resolved limits with the
+  // ordered solids so a different admissible motion cannot alias this rig.
+  const rigKey = ({ digest, rig, links, coordinates, couplings }: IAutoMovieResolvedRig) => ({
+    digest,
+    declared: rig.links,
+    relations: rig.relations,
+    joints: rig.joints,
+    channels: rig.channels,
+    ties: rig.couplings,
+    links,
+    coordinates,
+    couplings,
   });
   type RigKey = ReturnType<typeof rigKey>;
   const prepareRigClearance = records.record<

@@ -331,6 +331,11 @@ export namespace AutoMovieArchetypeShield {
     const material: string = params.material ?? "wood";
     const totalMass: PartMeasure = params.kg ?? (kind === "buckler" ? 1.6 : kind === "strapped" ? 0.45 : 4.2);
 
+    // The board's tube runs along its local Y. Its front faces the shield's +Z.
+    const shield = Part.frame({
+      base: partPort([0, 0, 0], "base"),
+      board: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_Z),
+    });
     const board: IAutoMoviePartLeaf = declareSolidPart({
       shape: {
         type: "tube",
@@ -343,14 +348,13 @@ export namespace AutoMovieArchetypeShield {
       weight: params.weight ?? { type: "measured", kg: scaled(0.92, totalMass) },
       ports: {
         base: partPort([0, 0, 0], "base"),
-        frontCenter: partPort([0, halfThick, 0], "support", PART_FRAMES.Y_TO_POS_Z),
-        backCenter: partPort([0, scaled(-0.5, thickness), 0], "support", PART_FRAMES.Y_TO_NEG_Z),
+        backCenter: partPort([0, scaled(-0.5, thickness), 0], "support", PART_FRAMES.Y_TO_NEG_Y),
       },
       sites: {
-        face: { frame: partFrame([0, 0, halfThick], PART_FRAMES.Y_TO_POS_Z), surface: { type: "round", radius }, material },
-        boss: { frame: partFrame([0, 0, scaled(0.06, diameter)], PART_FRAMES.Y_TO_POS_Z), surface: { type: "round", radius: scaled(0.15, diameter) }, material: "steel" },
-        edge: { frame: partFrame([0, radius, 0]), surface: { type: "round", radius: halfThick }, material: params.edge === "plain" ? material : "leather" },
-        slung: { frame: partFrame([0, 0, scaled(-0.08, diameter)], PART_FRAMES.Y_TO_NEG_Z), surface: { type: "point" } },
+        face: { frame: partFrame([0, halfThick, 0]), surface: { type: "round", radius }, material },
+        boss: { frame: partFrame([0, scaled(0.06, diameter), 0]), surface: { type: "round", radius: scaled(0.15, diameter) }, material: "steel" },
+        edge: { frame: partFrame([0, 0, scaled(-1, radius)], PART_FRAMES.Y_TO_NEG_Z), surface: { type: "round", radius: halfThick }, material: params.edge === "plain" ? material : "leather" },
+        slung: { frame: partFrame([0, scaled(-0.08, diameter), 0], PART_FRAMES.Y_TO_NEG_Y), surface: { type: "point" } },
         "rim-positive-x": { frame: partFrame([radius, 0, 0], PART_FRAMES.Y_TO_POS_X), surface: { type: "point" } },
         "rim-negative-x": { frame: partFrame([scaled(-1, radius), 0, 0], PART_FRAMES.Y_TO_NEG_X), surface: { type: "point" } },
       },
@@ -394,10 +398,13 @@ export namespace AutoMovieArchetypeShield {
     });
 
     return declareArticulatedPart({
-      base: "board",
-      parts: { board, handle },
-      joins: { mountHandle: Part.fixed(Part.ref("board", "backCenter"), Part.ref("handle", "mount")) },
-      ports: { base: Part.ref("board", "base") },
+      base: "shield",
+      parts: { shield, board, handle },
+      joins: {
+        mountBoard: Part.fixed(Part.ref("shield", "board"), Part.ref("board", "base")),
+        mountHandle: Part.fixed(Part.ref("board", "backCenter"), Part.ref("handle", "mount")),
+      },
+      ports: { base: Part.ref("shield", "base") },
       sites: {
         face: Part.ref("board", "face"),
         boss: Part.ref("board", "boss"),

@@ -21,6 +21,7 @@ import { coordinateFreedom } from "./coordinateFreedom";
 import { coordinateTolerance } from "./coordinateTolerance";
 import { mapDirection } from "./mapDirection";
 import { numbersInOrder } from "./numbersInOrder";
+import { problemValue } from "./problemValue";
 
 /**
  * Write the links and joints that are read with their lengths, axes, ranges, costs and
@@ -31,7 +32,7 @@ import { numbersInOrder } from "./numbersInOrder";
  */
 export function writeRigContent(
   content: IContent,
-  { props: { staging }, image: { hand, bodies } }: IProblemView,
+  { props: { staging }, image: { hand, bodies }, rigNumber }: IProblemView,
   { body, free, open }: ISpanProblem.IBody,
   names: IProblemNames,
 ): boolean {
@@ -108,7 +109,7 @@ export function writeRigContent(
     free ||
     open.some((one: number): boolean => rig.coordinates[one]!.unit === "m")
   )
-    content.text(rig.digest);
+    content.text("rig", rigNumber(rig));
   if (
     hand < 0 &&
     rig.couplings.some((one) => one.type === "loop" && counts(one))
@@ -313,7 +314,7 @@ export function writeRigContent(
           part.place(transform.position);
           part.attitude(transform.rotation);
         }
-        part.text(JSON.stringify(coupling.hold));
+        part.text(problemValue(coupling.hold));
     }
   }
 

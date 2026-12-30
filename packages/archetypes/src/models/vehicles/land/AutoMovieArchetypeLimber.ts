@@ -3,10 +3,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { declareCartPart } from "../../../internal/part-templates/land/declareCartPart";
-
-import { createLimberArchetype } from "../../../internal/wheeled-carriages/createLimberArchetype";
-import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
 /** An artillery limber, after the Ordnance Manual of 1861. */
 export namespace AutoMovieArchetypeLimber {
@@ -27,7 +24,7 @@ export namespace AutoMovieArchetypeLimber {
     AutoMovieArchetypeLimber.Affordance,
     AutoMovieArchetypeCart.Dimension
   > {
-    return createLimberArchetype(params, seed);
+    return AutoMovieArchetypeCart.create({ ...params, kind: "limber" }, seed);
   }
 
   /**
@@ -78,6 +75,6 @@ export namespace AutoMovieArchetypeLimber {
 
   /** Declare a two-wheeled towing limber as a part with hinged ammunition chest and spoked wheels. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCartPart({ ...params, kind: "limber" });
+    return AutoMovieArchetypeCart.part({ ...params, kind: "limber" });
   }
 }

@@ -3,13 +3,15 @@ import type {
   IAutoMovieGarmentSite,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeGarmentClosure as Closure } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
 import type { AutoMovieArchetypeCoat as Coat } from "../../models/garment/AutoMovieArchetypeCoat";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 import { defaultBeltBuckle } from "../garment-pattern/defaultBeltBuckle";
+import { BUCKLE_BAR } from "../garment-pattern/garmentBuckle";
+import { garmentDifference } from "../garment-pattern/garmentDifference";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
-import { solidAt } from "../garment-pattern/solidAt";
 
 type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
 
@@ -33,41 +35,58 @@ export function coatBelt(
   const { level, width, girth, loop = 1 / 2, buckle } = belt;
   const solid = buckle === null
     ? undefined
-    : (buckle ?? (width > 0 ? defaultBeltBuckle(width) : undefined));
+    : (buckle ?? defaultBeltBuckle());
   const open = { allowance, opening: "belt" };
-  const back = (side: string, share: number, at: number = 0): Coordinate => ({
-    at,
-    plus: { [`${side}.hem.back`]: share },
+  const back = (side: string, share: IAutoMovieGarmentDeclaration.Amount, edge: number = 0): Coordinate => ({
+    at: 0,
+    plus: { [`${side}.hem.back`]: share, "belt.width": edge },
   });
-  const height = (stand: number) => ({
+  const height = (stand: Coordinate) => ({
     y: { at: level, plus: { hemLevel: 1 } },
     z: stand,
   });
+  const sites = SIDES.map(([side]): IAutoMovieGarmentSite.ILedge => ({
+    type: "ledge",
+    id: `${side}Belt`,
+    at: { type: "run", piece: `${side}.belt`, run: "end" },
+  }));
   return {
-    figures: SIDES.map(([side]) => ({
-      id: `${side}.belt`,
-      value: {
-        type: "sum",
-        values: [girth / 2, { type: "product", values: [-1, `${side}.hem.back`] }],
-      },
-    })),
+    figures: [
+      { id: "belt.width", value: width },
+      { id: "belt.back", value: garmentDifference(GARMENT_STAND.bodice.back, GARMENT_STAND.hood) },
+      { id: "belt.leftLoop", value: { type: "product", values: [-1, loop] } },
+      { id: "belt.half", value: { type: "product", values: [girth, 0.5] } },
+      ...(buckle === undefined ? [
+        { id: "buckle.right", value: {
+          type: "sum" as const, values: [BUCKLE_BAR, { type: "product" as const, values: [width, 0.5] }],
+        } },
+        { id: "buckle.left", value: { type: "product" as const, values: [-1, "buckle.right"] } },
+      ] : []),
+      ...SIDES.map(([side]) => ({
+        id: `${side}.belt`,
+        value: {
+          type: "sum" as const,
+          values: ["belt.half", { type: "product" as const, values: [-1, `${side}.hem.back`] }],
+        },
+      })),
+    ],
     pieces: [
       // Its right end lies at positive `X`, as behind the neck in `backCollar`.
       {
         id: "belt",
         grain: { x: 1, y: 0 },
         placement: {
-          translation: { x: 0, ...height(GARMENT_STAND.bodice.back - GARMENT_STAND.hood) },
+          translation: { x: 0, ...height({ at: 0, plus: { "belt.back": 1 } }) },
           turn: { y: 180 },
           around: "trunk",
           layer: 1,
         },
         runs: [
           { id: "bottom.left", from: { x: back("left", -1), y: 0 }, ...open },
-          { id: "loop.left", from: { x: back("left", -loop, -width / 2), y: 0 }, allowance },
-          { id: "bottom", from: { x: back("left", -loop, width / 2), y: 0 }, ...open },
-          { id: "loop.right", from: { x: back("right", loop, -width / 2), y: 0 }, allowance },
-          { id: "bottom.right", from: { x: back("right", loop, width / 2), y: 0 }, ...open },
+          { id: "loop.left", from: { x: back("left", "belt.leftLoop", -0.5), y: 0 }, allowance },
+          { id: "bottom", from: { x: back("left", "belt.leftLoop", 0.5), y: 0 }, ...open },
+          { id: "loop.right", from: { x: back("right", loop, -0.5), y: 0 }, allowance },
+          { id: "bottom.right", from: { x: back("right", loop, 0.5), y: 0 }, ...open },
           { id: "right", from: { x: back("right", 1), y: 0 }, allowance },
           { id: "top", from: { x: back("right", 1), y: width }, ...open },
           { id: "left", from: { x: back("left", -1), y: width }, allowance },
@@ -81,7 +100,7 @@ export function coatBelt(
           mirror: side === "right",
           placement: {
             translation: {
-              x: (side === "left" ? 1 : -1) * GARMENT_STAND.middle,
+              x: side === "left" ? GARMENT_STAND.middle : -GARMENT_STAND.middle,
               ...height(GARMENT_STAND.lapel),
             },
             around: "trunk",
@@ -101,8 +120,8 @@ export function coatBelt(
       sewRuns("right.belt", "belt", "right.belt", ["right"], ["side"]),
     ],
     overlays: SIDES.map(([side]) => {
-      const inner = { x: back(side, loop, -width / 2), y: level };
-      const outer = { x: back(side, loop, width / 2), y: level };
+      const inner = { x: back(side, loop, -0.5), y: level };
+      const outer = { x: back(side, loop, 0.5), y: level };
       return {
         id: `${side}.loop`,
         runs: [{ panel: "belt", edge: `loop.${side}`, from: 0, to: 1 }],
@@ -115,14 +134,8 @@ export function coatBelt(
       left: { panel: "left.belt", point: { x: 0, y } },
       right: { panel: "right.belt", point: { x: 0, y } },
     })),
-    sites: SIDES.map(
-      ([side]): IAutoMovieGarmentSite => ({
-        type: "ledge",
-        id: `${side}Belt`,
-        at: { type: "run", piece: `${side}.belt`, run: "end" },
-      }),
-    ),
-    ...(solid && { solids: [solidAt("leftBelt", solid)] }),
+    sites,
+    ...(solid && { solids: Closure.hardware({ site: sites[0]!, body: solid }).solids }),
     limits: [
       ...garmentLimits("belt", belt, ["width"], {
         above: 0,
@@ -151,8 +164,8 @@ export function coatBelt(
         ...(belt.loop === undefined
           ? []
           : [
-              { path: "belt.loop", value: back(side, loop, -width / 2), above: 0, reason: "a loop lies on its own back" },
-              { path: "belt.loop", value: back(side, loop, width / 2), below: `${side}.hem.back`, reason: "a loop lies on its own back" },
+              { path: "belt.loop", value: back(side, loop, -0.5), above: 0, reason: "a loop lies on its own back" },
+              { path: "belt.loop", value: back(side, loop, 0.5), below: `${side}.hem.back`, reason: "a loop lies on its own back" },
             ]),
       ]),
     ],

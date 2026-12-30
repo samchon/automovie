@@ -1,6 +1,7 @@
 import type { ITimed } from "../leg-solving/ITimed";
 import type { ILooseRequest } from "../loose-running/ILooseRequest";
 import { goingApart } from "../staging-opening/goingApart";
+import { jointRows } from "./jointRows";
 import { releasesAt } from "./releasesAt";
 
 /**
@@ -14,7 +15,8 @@ import { releasesAt } from "./releasesAt";
 export function releasedMembers({
   staging,
   schedule,
-}: Pick<ITimed, "staging" | "schedule">): readonly ILooseRequest.IMember[] {
+  jointIndex = jointRows.prepare(),
+}: Pick<ITimed, "staging" | "schedule" | "jointIndex">): readonly ILooseRequest.IMember[] {
   const { phases, seconds } = schedule;
   return staging.bodies.flatMap(
     (
@@ -36,7 +38,7 @@ export function releasedMembers({
         if (interval.start < seconds[begin]! || seconds[end]! < interval.end)
           continue;
         const releases: ReturnType<typeof releasesAt> = releasesAt(
-          { staging, schedule },
+          { staging, schedule, jointIndex },
           body,
           interval,
         );

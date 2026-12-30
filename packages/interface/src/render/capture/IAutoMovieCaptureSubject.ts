@@ -1,5 +1,6 @@
 import type { IAutoMovieBuildup } from "../../buildup/IAutoMovieBuildup";
 import type { IAutoMovieCompilerFilm } from "../../compiler";
+import type { IAutoMovieCompilerFinding } from "../../errors/IAutoMovieCompilerFinding";
 import type { IAutoMovieFilmSound } from "../../production/delivery/IAutoMovieFilmSound";
 import type { IAutoMoviePlaybackEvent } from "../../production/timeline/IAutoMoviePlaybackEvent";
 import type { IAutoMoviePlaybackTimeline } from "../../production/timeline/IAutoMoviePlaybackTimeline";
@@ -64,6 +65,9 @@ export interface IAutoMovieCaptureSubject
    * inconsistent with the subject. Omit for a subject without a production.
    */
   readonly schedule?: IAutoMovieCompilerFilm.ISchedule;
+
+  /** Ordered preparation and scheduling findings for the whole edit. Absent when none accompany the frames. */
+  readonly scheduleFindings?: readonly IAutoMovieCompilerFinding[];
 
   /**
    * Names a named view may take: the subject's own views and the named

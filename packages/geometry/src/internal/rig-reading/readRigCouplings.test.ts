@@ -35,6 +35,19 @@ const swing: IAutoMovieRigCoupling = { type: "swing", id: "swing", ball: "ball",
 const table = (low: number, high: number): Extract<IAutoMovieRigCoupling, { type: "table" }> => (
   { type: "table", id: "table", leader: { of: "wheel" }, follower: { of: "flap" }, rows: [{ leader: 0, follower: low }, { leader: 180, follower: high }, { leader: 360, follower: low }], repeats: true });
 
+test("a closed follower must return to its initial value even when engagement is conditional", () => {
+  const cycle = { ...table(12, 36), ...engaged, closed: true } as const;
+  assert.deepEqual(faults(cycle), []);
+  const rows = [...cycle.rows.slice(0, 2), { leader: 360, follower: 11 }];
+  const report = openReport();
+  const read = readRigLaws(rigOf(rod, { ...cycle, rows }), report);
+  assert.deepEqual(report.errors.map(({ kind, segments, value }) => [kind, segments, value]), [
+    ["range", ["couplings", 1, "rows", 2, "follower"], 11],
+  ]);
+  assert.deepEqual(read.couplings.map(({ type }) => type), ["rod"]);
+  assert.deepEqual(faults({ ...table(12, 36), ...engaged, rows }), []);
+});
+
 test("a law is read alike whether it always binds, for a while or one way", (): void => {
   for (const law of [rod, swing, table(0, 40)]) {
     assert.deepEqual(faults(law), []);

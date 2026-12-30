@@ -89,8 +89,14 @@ export namespace AutoMovieArchetypeFaceMask {
     | "loopReach"
     | "mass";
 
-  /** The dimensions of a model, all of which the author states. */
-  export type Dimension = AuthoredDimension;
+  /** The stated sizes and the two chords of the cup where the loops meet its rim. */
+  export type Dimension =
+    | AuthoredDimension
+    | "halfWidth"
+    | "upperOffset"
+    | "lowerOffset"
+    | "upperSpread"
+    | "lowerSpread";
 
   /** A mask by its name, or by the author's own form. */
   export type IParams = INamedParams | IFormParams;

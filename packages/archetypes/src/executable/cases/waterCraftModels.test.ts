@@ -1,4 +1,5 @@
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { assertArchetypeDetail } from "../../internal/test/archetypes/assertArchetypeDetail";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieCompiler } from "@automovie/compiler";
@@ -12,6 +13,7 @@ import { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoM
 import { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
 import { AutoMovieArchetypeKayakPaddle } from "../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
 import { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import { requireStatedFaults } from "./internal/requireStatedFaults";
 import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
 
 const near = (
@@ -29,6 +31,29 @@ const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
 describe("hulls of one published size", (): void => {
+  test("only a fitted jib takes its clew dimensions and swing", () => {
+    const invalid = { jibClewAhead: -1, jibClewHeight: -2, jibSwing: -3 };
+    const bare = { mass: 82, jib: "none" } as const;
+    const clean = AutoMovieArchetypeDinghy.create(bare, 7);
+    const omitted = AutoMovieArchetypeDinghy.create({ ...bare, ...invalid }, 7);
+    assert.deepEqual(omitted, clean);
+    const { model } = prepareArchetype(omitted);
+    assert.ok(model.affordances.every(({ id }) => id !== "jib"));
+    const fitted = AutoMovieArchetypeDinghy.create({ mass: 82, jib: "fitted", ...invalid }, 7);
+    const faults = requireStatedFaults(compiler.model.compile(fitted));
+    for (const [key, input] of Object.entries(invalid))
+      assert.ok(faults.some(({ segments, value }) => segments.includes(key) && value === input), key);
+  });
+
+  test("elliptic chines keep the hulls' physical sections and rigging", () => {
+    assertArchetypeDetail(AutoMovieArchetypeKayak.create({}),
+      AutoMovieArchetypeKayak.create({ detail: "high" }));
+    assertArchetypeDetail(AutoMovieArchetypeDoubleScull.create({}),
+      AutoMovieArchetypeDoubleScull.create({ detail: "high" }));
+    assertArchetypeDetail(AutoMovieArchetypeDinghy.create({ ...WATERCRAFT_INPUTS.dinghy }),
+      AutoMovieArchetypeDinghy.create({ ...WATERCRAFT_INPUTS.dinghy, detail: "high" }));
+  });
+
   test("draw the Pungo 120's and the double scull's length and hang the dinghy's rudder at its stern", (): void => {
     const length = (declaration: Parameters<typeof prepareArchetype>[0]): number =>
       archetypeExtent(prepareArchetype(declaration).reader, "z").size;

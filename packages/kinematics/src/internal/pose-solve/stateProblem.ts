@@ -7,7 +7,7 @@ import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinem
 import { liveBodiesOfFrame } from "../frame-owners/liveBodiesOfFrame";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
-import { prepareGround } from "../statement-measuring/prepareGround";
+import { type IGroundReuse, prepareGround } from "../statement-measuring/prepareGround";
 import { prepareSweepPlan } from "../statement-measuring/prepareSweepPlan";
 import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IPoseProblem } from "./IPoseProblem";
@@ -36,6 +36,7 @@ import { settleQuestion } from "./settleQuestion";
 export function stateProblem(
   question: AutoMovieKinematicsPoseSolve.IProps,
   layout?: typeof preparePoseRig,
+  reuse?: IGroundReuse,
 ): IPoseProblem {
   const findings: StagedFinding[] = [];
   const props: AutoMovieKinematicsPoseSolve.IProps = settleQuestion(
@@ -60,7 +61,7 @@ export function stateProblem(
       (number: number): boolean => staging.statements[number]!.statement.type === "coupling",
     ),
   );
-  const ground = prepareGround(props, [...statements, ...ties, ...additions]);
+  const ground = prepareGround(props, [...statements, ...ties, ...additions], "solve", reuse);
   findings.push(...ground.findings);
 
   const asks: Map<number, readonly StatementAsk[]> = new Map(ground.asks);
@@ -125,10 +126,11 @@ export function stateProblem(
     statements,
     next,
     findings,
+    reuse?.questions,
   );
   const speeds: readonly IPoseProblem.ISpeed[] = [
     ...wished,
-    ...askBegun(props, statements, next - wished.length, findings),
+    ...askBegun(props, statements, next - wished.length, findings, reuse?.questions?.holds),
   ];
   for (const { number, ask } of speeds) asks.set(number, [ask]);
 
@@ -194,6 +196,8 @@ export function stateProblem(
  * the load across their faces. Prefer that over balancing on their edges.
  * A branch on its own can roll through a step. A sliding or turning support
  * and patches released at different moments get no such preference.
+ * Several pins on one branch already set its direction between them.
+ * Giving its faces separate tilt goals would resist a shift of weight.
  */
 function pairedPatches(
   { staging, seconds, second }: AutoMovieKinematicsPoseSolve.IProps,
@@ -201,7 +205,7 @@ function pairedPatches(
   asks: ReadonlyMap<number, readonly StatementAsk[]>,
 ): ReadonlySet<number> | undefined {
   if (statements.length < 2) return undefined;
-  const groups = new Map<string, { branch: number; readonly pins: number[] }>();
+  const groups = new Map<string, { readonly branches: Set<number>; readonly pins: number[] }>();
   for (const number of statements) {
     const { statement, from, to, cuts } = staging.statements[number]!;
     if (statement.type !== "relation" || from === to || cuts.length) continue;
@@ -214,7 +218,7 @@ function pairedPatches(
       if (rig.rig.sites?.[site]?.surface.type !== "patch" ||
         !ask.directions.slice(0, 3).every((one) => one?.type === "range" && one.least === 0 && one.most === 0) ||
         !ask.directions.some((one, axis) => (axis === 3 || axis === 5) &&
-          one?.type === "range" && one.most > 0 && one.least === -one.most && Number.isFinite(one.most)) ||
+          one?.type === "range" && one.most > 0 && one.least === -one.most && one.most < Infinity) ||
         liveBodiesOfFrame(ask.a, seconds, second).length)
         continue;
       let branch = link;
@@ -223,16 +227,16 @@ function pairedPatches(
       // have second zero. Group by their declared identities.
       const key = `${body}/${from}/${to}`;
       const group = groups.get(key);
-      if (!group) groups.set(key, { branch, pins: [number] });
+      if (!group) groups.set(key, { branches: new Set([branch]), pins: [number] });
       else {
-        if (group.branch !== branch) group.branch = -1;
+        group.branches.add(branch);
         group.pins.push(number);
       }
     }
   }
   let pairs: Set<number> | undefined;
-  for (const { branch, pins } of groups.values())
-    if (branch === -1) {
+  for (const { branches, pins } of groups.values())
+    if (branches.size > 1 && branches.size === pins.length) {
       pairs ??= new Set();
       for (const pin of pins) pairs.add(pin);
     }

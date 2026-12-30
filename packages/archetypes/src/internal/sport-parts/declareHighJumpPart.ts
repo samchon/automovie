@@ -6,13 +6,13 @@ import { publishedSize } from "../authored-measures/publishedSize";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { roundRod } from "../part-templates/roundRod";
 import { HIGH_JUMP_BANDS } from "../track-apparatus/HIGH_JUMP_BANDS";
 import { HIGH_JUMP_PARTS } from "../track-apparatus/HIGH_JUMP_PARTS";
 import { TRACK_COLORS } from "../track-apparatus/TRACK_COLORS";
 import { TRACK_DRESSES } from "../track-apparatus/TRACK_DRESSES";
 import { CROSSBAR_KG } from "./CROSSBAR_KG";
-import { declareCrossbarPart } from "./declareCrossbarPart";
 import { dressOf } from "./dressOf";
 import { vaultBox } from "./vaultBox";
 
@@ -40,6 +40,7 @@ const STOCK = {
  *   Technical Rules 26.7, 27.6, 27.8 and 28.10 with their figures.
  */
 export function declareHighJumpPart(
+  bar: typeof AutoMovieArchetypeHighJump.crossbarPart,
   input: AutoMovieArchetypeHighJump.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { kind = "highJump" } = input;
@@ -131,7 +132,7 @@ export function declareHighJumpPart(
   const sunk = box ? vaultBox(input, { ...matter, color: colors.box }) : undefined;
   const { crossbar = true, barKg = CROSSBAR_KG[kind] } = input;
   const place: IStandingBodies.IPlace = { at: [0, flat, setback] };
-  return declareStandingBodies({
+  const apparatus = declareStandingBodies({
     base: "apparatus",
     bodies: {
       apparatus: {
@@ -144,7 +145,7 @@ export function declareHighJumpPart(
     ...(crossbar
       ? {
           mounts: {
-            crossbar: { ...place, body: "apparatus", part: declareCrossbarPart(input) },
+            crossbar: { ...place, body: "apparatus", part: bar(input) },
           },
           exports: {
             ports: { bar: { use: "crossbar", name: "bar" } },
@@ -153,4 +154,5 @@ export function declareHighJumpPart(
         }
       : {}),
   });
+  return sunk ? passedOn(apparatus, sunk.sizing) : apparatus;
 }

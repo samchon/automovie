@@ -137,8 +137,8 @@ export function createHammockArchetype(
         rodPart<Dimension>(
           `${side}Post`,
           post,
-          { x: scaled(0.5 * sign, span) },
-          { x: scaled(0.5 * sign, span), y: anchorHeight },
+          { x: scaled(scaled<never>(0.5, sign), span) },
+          { x: scaled(scaled<never>(0.5, sign), span), y: anchorHeight },
           painted.post,
           false,
         ),
@@ -148,11 +148,11 @@ export function createHammockArchetype(
           `${side}Bar`,
           bar,
           {
-            x: scaled(0.5 * sign, bedLength),
+            x: scaled(scaled<never>(0.5, sign), bedLength),
             y: barHeight,
             z: scaled(-1, halfWidth),
           },
-          { x: scaled(0.5 * sign, bedLength), y: barHeight, z: halfWidth },
+          { x: scaled(scaled<never>(0.5, sign), bedLength), y: barHeight, z: halfWidth },
           painted.bar,
           false,
         ),
@@ -162,9 +162,9 @@ export function createHammockArchetype(
           rodPart<Dimension>(
             `${side}Rope${index + 1}`,
             rope,
-            { x: scaled(0.5 * sign, span), y: anchorHeight },
+            { x: scaled(scaled<never>(0.5, sign), span), y: anchorHeight },
             {
-              x: scaled(0.5 * sign, bedLength),
+              x: scaled(scaled<never>(0.5, sign), bedLength),
               y: barHeight,
               z: scaled(across, halfWidth),
             },

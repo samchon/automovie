@@ -11,6 +11,9 @@ export interface IHumanFoldedLimb {
   /** From the hinge along the limb's own bone. */
   readonly along: AutoMovieVector3Tuple;
 
+  /** Direction of this limb's bone in the rest pose. */
+  readonly restAlong: AutoMovieVector3Tuple;
+
   /** Square to the bone and the axis, towards the other limb. */
   readonly inward: AutoMovieVector3Tuple;
 

@@ -1,5 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
+import type { IHumanSectionResponse } from "./IHumanSectionResponse";
+
 // Normalize only positive ratios large enough to affect a radius.
 // DataView specifies byte order even on a big-endian host.
 const WORD: DataView = new DataView(new ArrayBuffer(8));
@@ -61,27 +63,72 @@ function fastExpNeg(x: number): number {
  * both axes count alike, so a broad and shallow section is the narrow one drawn out to the side.
  *
  * @param square The share where both axes count alike. The corner of the box stands out by 0.414, which no section reaches.
+ * @param derivative Read the derivative with respect to that share, from the positive side at zero.
  * @returns Radius from the middle, for the cosine of a direction over the half breadth and its sine over the half depth on
  *   that side.
  */
 export function roundHumanSection(
   square: number,
+  derivative: boolean = false,
+  response?: IHumanSectionResponse,
 ): (
   across: number,
   ahead: number,
 ) => number {
-  if (square === 0) return (across, ahead) => 1 / Math.sqrt(across * across + ahead * ahead);
+  if (square === 0 && !derivative) return (across, ahead) => 1 / Math.sqrt(across * across + ahead * ahead);
   if (square < 0) return (across, ahead) => {
     const x: number = across * across;
     const y: number = ahead * ahead;
     const sum: number = x + y;
-    return (1 + 4 * square * x * y / (sum * sum)) / Math.sqrt(sum);
+    if (!derivative) return (1 + 4 * square * x * y / (sum * sum)) / Math.sqrt(sum);
+    const wave = 4 * x * y / (sum * sum);
+    const root = Math.sqrt(sum);
+    if (response) {
+      response.radius = (1 + square * wave) / root;
+      const share = x / sum;
+      response.horizontal = share + 2 * square * wave * (2 * share - 1) / (1 + square * wave);
+    }
+    return wave / root;
   };
   // For u = min(x,y)/max(x,y), the normalized radius is
   // (1 + u^p)^(-1/p). Evaluate the requested exponent directly so
   // fitting and drawing share the same law even near the box limit.
   const power: number = 1 / (0.5 - AutoMovieGeometryMath.log(1 + square) / LN2);
   const invPower: number = 1 / power;
+  if (derivative) {
+    const scale: number = 1 / ((1 + square) * LN2);
+    // Differentiate log(r) with q = u^p. On an axis q log(q)
+    // tends to zero. Beyond 44 its magnitude is below 4e-18.
+    return (across, ahead) => {
+      const x: number = Math.abs(across);
+      const y: number = Math.abs(ahead);
+      const high: number = Math.max(x, y);
+      const u: number = Math.min(x, y) / high;
+      if (u === 1) {
+        if (response) {
+          response.radius = (1 + square) / (Math.SQRT2 * high);
+          response.horizontal = 0.5;
+        }
+        return 1 / (Math.SQRT2 * high);
+      }
+      const negativeLog: number = u <= 2e-10 ? Infinity : -power * fastLn(u);
+      if (negativeLog >= 44) {
+        if (response) {
+          response.radius = 1 / high;
+          response.horizontal = x > y ? 1 : 0;
+        }
+        return 0;
+      }
+      const q: number = fastExpNeg(negativeLog);
+      const log: number = fastLn(1 + q);
+      const factor = fastExpNeg(log * invPower);
+      if (response) {
+        response.radius = factor / high;
+        response.horizontal = (x > y ? 1 : q) / (1 + q);
+      }
+      return scale * factor * (log + negativeLog * q / (1 + q)) / high;
+    };
+  }
   // For p >= 2, u <= exp(-22) implies u^p <= exp(-44).
   // Outside the physical range retain the caller's signed power law.
   if (power < 2) return (across, ahead) => {

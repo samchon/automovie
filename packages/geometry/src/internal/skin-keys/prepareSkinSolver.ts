@@ -27,7 +27,7 @@ const NO_SHIFTS: Float64Array = new Float64Array(0);
  * holds what already touches at rest.
  */
 export function prepareSkinSolver(
-  { mesh, rest, reach, index }: ISkinSource,
+  { mesh, rest, reach, index, smooth }: ISkinSource,
 ): ISkinSolver {
   const correctives: IAutoMovieMeshSkinCorrectives | undefined = mesh.skin?.correctives;
   const size: number = mesh.positions.length;
@@ -43,8 +43,8 @@ export function prepareSkinSolver(
   let correct: ReturnType<typeof prepareSkinOffsets> | undefined;
   let press: AutoMovieGeometryImplicitSkinning.IProjectMeshContact | undefined;
   /** Where the strain writes what it adds to the normals. */
-  const strain: Float64Array | undefined =
-    mesh.skin?.strain === undefined ? undefined : new Float64Array(size);
+  let strain: Float64Array | undefined;
+  let zero: Float64Array | undefined;
   let shade: ReturnType<typeof prepareSkinNormals> | undefined;
   /** One vector per vertex of the mesh, in the layout that `shade` reads. */
   let spread: Float64Array | undefined;
@@ -73,8 +73,13 @@ export function prepareSkinSolver(
     if (presses)
       press ??=
         prepareMeshContact(mesh, rest, index && { index }).instantiate();
-    const pressed: AutoMovieGeometryImplicitSkinning.IDisplacement | undefined =
-      press?.(bones, driven, strain, () => resolved, offsets);
+    if (mesh.skin?.strain !== undefined) strain ??= new Float64Array(size);
+    // A resting link can have active morphs. Its known zero correction
+    // must not trigger another fold preparation inside the projector.
+    const supplied = press && resting && correctives
+      ? (zero ??= new Float64Array(size))
+      : offsets;
+    const pressed = press?.(bones, driven, strain, () => resolved, supplied);
     const shaded: Int32Array =
       strain === undefined
         ? NO_VERTICES
@@ -95,7 +100,7 @@ export function prepareSkinSolver(
     };
   }
 
-  function light({ bones }: ISkinRequest, solved: ISolvedSkin): ISolvedSkin {
+  function light({ bones }: Pick<ISkinRequest, "bones">, solved: ISolvedSkin): ISolvedSkin {
     const { offsets }: ISolvedSkin = solved;
     if (offsets === null) return solved;
     const { moved }: IAutoMovieMeshSkinCorrectives = correctives!;
@@ -106,7 +111,7 @@ export function prepareSkinSolver(
         k] = offsets[3 * i +
         k]!;
     added ??= new Float64Array(size);
-    (shade ??= prepareSkinNormals(mesh, reach, rest))(bones, spread, added);
+    (shade ??= prepareSkinNormals(mesh, reach, rest, smooth))(bones, spread, added);
     const shading: Float32Array = Float32Array.from(
       gather(added, reach),
       (value) => value * SKIN_TURN_STEPS,

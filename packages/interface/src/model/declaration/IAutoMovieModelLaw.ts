@@ -20,7 +20,8 @@ export interface IAutoMovieModelLaw<Dimension extends string = string> {
   /** The formula over the numbers of its inputs. */
   readonly value:
     | IAutoMovieModelDeclaration.IArithmetic<Dimension>
-    | IAutoMovieModelDeclaration.IFunction<Dimension>;
+    | IAutoMovieModelDeclaration.IFunction<Dimension>
+    | IAutoMovieModelDeclaration.IOrdered<Dimension>;
 
   /** Unit of the number that the formula gives. */
   readonly unit: AutoMovieModelUnit;

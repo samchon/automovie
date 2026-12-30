@@ -27,6 +27,24 @@ describe("AutoMovieGeometryTransform", (): void => {
     assert.equal(AutoMovieGeometryTransform.of(t, r, s).scale, s);
   });
 
+  test("facing reads its default normal once and keeps Duff's signed tangent", () => {
+    const origin = { x: -3, y: 1, z: 2 };
+    for (const sign of [-1, 1]) {
+      let reads = 0;
+      const frame = AutoMovieGeometryTransform.facing(origin, {
+        get x(): number { ++reads; return 0; },
+        get y(): number { ++reads; return 0; },
+        get z(): number { ++reads; return sign * 1e308; },
+      });
+      assert.equal(reads, 3);
+      assert.notEqual(frame.translation, origin);
+      const normal = AutoMovieGeometryTransform.axis(frame, "y");
+      const tangent = AutoMovieGeometryTransform.axis(frame, "x");
+      assert.ok(Math.abs(normal.z - sign) <= 2 * Number.EPSILON);
+      assert.ok(Math.abs(tangent.x - 1) <= 2 * Number.EPSILON);
+    }
+  });
+
   test("facing builds orthonormal frames across axes and scales and refuses zero or parallel directions", (): void => {
     for (const [at, out, along] of [
       [{ x: 1, y: 2, z: 3 }, { x: 0, y: 5, z: 0 }, { x: 2, y: 1, z: 0 }],

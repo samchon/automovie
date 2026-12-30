@@ -359,6 +359,31 @@ describe("installModel products, findings, isolation, and caching", () => {
     assert.throws(() => left!.fill(0), TypeError);
   });
 
+  test("shared sweep drawings report duplicate spine points at each mounted form", () => {
+    const harness = createCachedModelHarness();
+    const start = { x: 0, y: 0, z: 0 };
+    const section = { type: "polygon" as const, points: [{ x: 0, y: 0 }, { x: 0.1, y: 0 }, { x: 0, y: 0.1 }] };
+    const form = {
+      type: "sweep" as const,
+      sweep: {
+        spine: { normal: { x: 1, y: 0, z: 0 }, points: [start, start, { x: 0, y: 0, z: 2 }] },
+        stations: [{ at: 0.1, section }, { at: 0.3, section }, { at: 0.9, section }],
+      },
+    };
+    harness.set(widgetModel({
+      parts: ["left", "right"].map((id) => ({ id, shape: { type: "box", width: 1, height: 1, depth: 1 } })),
+      drawings: ["left", "right"].map((part) => ({ part, form })),
+    }));
+    const result = harness.view.compile("widget");
+    assert.ok(result.success);
+    assert.equal(harness.services.get("model.surface"), 1);
+    assert.deepEqual(result.warnings?.filter((item) => item.producer === "model.drawing").map((item) => {
+      const relative = item as unknown as IAutoMovieCompilerRegistry.IRelative<string>;
+      return [relative.segments, relative.via?.[0]?.segments];
+    }),
+      [0, 1].map((i) => [["sweep", "spine", "points", 1], ["drawings", i, "form"]]));
+  });
+
   test("builds equal but separately stated surfaces once and changes only the edited one", () => {
     const harness = createCachedModelHarness();
     const draw = (right: number) => {
@@ -957,7 +982,7 @@ describe("installModel products, findings, isolation, and caching", () => {
     const offeredTables: readonly (keyof IModelTables)[] = MODEL_TABLES.filter(
       (name) => name !== "convexCells",
     );
-    assert.equal(offeredTables.length, 21);
+    assert.equal(offeredTables.length, 22);
     const dispatches = new Map<string, number>();
     let totalDispatches: number = 0;
     let width: number = 1;
@@ -1015,6 +1040,7 @@ describe("installModel products, findings, isolation, and caching", () => {
         },
       ],
       solids: {},
+      forms: [],
       contacts: [],
       sites: [],
       affordances: [],
@@ -1131,7 +1157,7 @@ describe("installModel products, findings, isolation, and caching", () => {
       totalDispatches = 0;
     };
 
-    // Cold checkForm dispatches only scene (1 dispatch, 0 of the 21 MODEL_TABLES).
+    // Cold checkForm dispatches only scene (1 dispatch, 0 of the 22 MODEL_TABLES).
     const widthExpectation = (min: number, max: number): IAutoMovieFormExpectation => ({
       size: { x: { min, max } },
       matches: ["box", "hull"],
@@ -1160,12 +1186,12 @@ describe("installModel products, findings, isolation, and caching", () => {
     assert.equal(dispatches.get("statedRig"), 1);
     assert.equal(totalDispatches, 3);
 
-    // Full compile still loads scene + all 21 offered MODEL_TABLES and preserves properties table warning.
+    // Full compile still loads scene + all 22 offered MODEL_TABLES and preserves properties table warning.
     resetDispatches();
     const compiled = harness.view.compile(source);
     assert.ok(compiled.success);
     assert.equal(dispatches.get("scene"), 1);
-    assert.equal(totalDispatches, 22);
+    assert.equal(totalDispatches, 23);
     assert.ok(compiled.warnings?.some((w) => w.reason === "Properties table warning."));
 
     // Scene warning and refusal propagate cleanly on checkForm with 0 unrelated table dispatches.

@@ -16,6 +16,7 @@ import type { IMoving } from "../frame-moving/IMoving";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { lifeOfFrames } from "../frame-moving/lifeOfFrames";
 import { bendsOf } from "../frame-owners/bendsOf";
+import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { movesFrame } from "../frame-owners/movesFrame";
 import { movesIn } from "../frame-owners/movesIn";
 import type { IMovement } from "../leg-solving/IMovement";
@@ -23,6 +24,7 @@ import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { followLoose } from "../loose-running/followLoose";
 import { listMatter } from "../loose-running/listMatter";
+import { groupPieces } from "../piece-joining/groupPieces";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
 import { statementInterval } from "../schedule-setting/statementInterval";
 
@@ -45,7 +47,7 @@ export function measureStruts(
   const prepareMembers = () => requests.flatMap(({ members }) =>
     members.map((member) => ({ member, moves: movesIn(staging, [member]) })));
   let prepared: ReturnType<typeof prepareMembers> | undefined;
-  let bends: readonly number[] | undefined;
+  let groups: ReturnType<typeof groupPieces> | undefined;
   return staging.statements.flatMap((
     resolved,
     statement,
@@ -100,10 +102,18 @@ export function measureStruts(
 
     const own: Float64Array = new Float64Array(1);
     let worst: { readonly second: number; readonly over: number } | null = null;
+    const tieBodies = frames.flatMap(bodiesOfFrame);
     for (
       const second of
       secondsWithin(life, [
-        ...(bends ??= [...seconds, ...bendsOf(staging, movement.pieces, staging.bodies.keys())]),
+        ...seconds,
+        ...bendsOf(
+          staging,
+          groups ??= groupPieces(movement.pieces),
+          tieBodies,
+          null,
+          life,
+        ),
         ...matter.value.bends,
       ])
     ) {

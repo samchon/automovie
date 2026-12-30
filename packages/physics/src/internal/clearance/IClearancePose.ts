@@ -1,4 +1,5 @@
 import type { IClearancePart } from "./IClearancePart";
+import type { IResolvedLink } from "./IResolvedLink";
 
 /** One placed pose of all links. */
 export interface IClearancePose {
@@ -12,4 +13,9 @@ export interface IClearancePose {
   readonly loops: (number | undefined)[];
   /** Pose-scoped `turnsInItself` answers; released when the pose leaves the active walk. */
   turns?: Map<IClearancePart, Map<number, boolean>>;
+  /** Shared by adjacent spans and released with this internal placement. */
+  resolved?: {
+    readonly owner: symbol;
+    readonly links: Map<number, IResolvedLink | null>;
+  };
 }

@@ -18,7 +18,8 @@ export function createCrutchArchetype(
   AutoMovieArchetypeCrutch.Affordance,
   AutoMovieArchetypeCrutch.Dimension
 > {
-  const colors = { ...CRUTCH_COLORS, ...params.colors };
+  const { id, location, colors: finish } = params;
+  const colors = { ...CRUTCH_COLORS, ...finish };
   const span = {
     required: true,
     minimum: 0,
@@ -47,13 +48,31 @@ export function createCrutchArchetype(
     right: { dimension: "rise" },
   } as const;
   return {
-    type: "model", id: params.id ?? "crutch", location: params.location,
+    type: "model", id: id ?? "crutch", location,
     name: "forearm crutch",
     draw: {
-      family: "crutch", seed, fixed: { ...CRUTCH_PUBLISHED, ...params }, bands: CRUTCH_BANDS,
+      family: "crutch", seed, bands: CRUTCH_BANDS,
+      fixed: {
+        height: params.height,
+        shaft: params.shaft,
+        baseHeight: params.baseHeight,
+        baseRadius: params.baseRadius,
+        cuffSection: params.cuffSection,
+        topSetback: params.topSetback,
+        rise: params.rise ?? CRUTCH_PUBLISHED.rise,
+        handleLength: params.handleLength ?? CRUTCH_PUBLISHED.handleLength,
+        handleDiameter: params.handleDiameter ?? CRUTCH_PUBLISHED.handleDiameter,
+        cuffDiameter: params.cuffDiameter ?? CRUTCH_PUBLISHED.cuffDiameter,
+        mass: params.mass ?? CRUTCH_PUBLISHED.mass,
+        endLean: -22.5,
+      },
+      laws: {
+        endOffset: { type: "projection", length: "cuffSection", angle: "endLean", axis: "across" },
+      },
       units: {
         height: "m", shaft: "m", baseHeight: "m", baseRadius: "m", cuffSection: "m", topSetback: "m",
         rise: "m", handleLength: "m", handleDiameter: "m", cuffDiameter: "m", mass: "kg",
+        endLean: "degrees", endOffset: "m",
       },
       limits: {
         rise: span, handleLength: span, handleDiameter: span, cuffDiameter: span,
@@ -155,6 +174,7 @@ export function createCrutchArchetype(
       {
         id: "tip",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
+        radius: baseRadius,
       },
       {
         // Its radius is what the cuff and the leaning post leave clear.

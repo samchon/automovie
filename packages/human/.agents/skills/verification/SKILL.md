@@ -19,4 +19,4 @@ description: Checks human figures, preparation cost and acceptance criteria.
 
 ## Accept a change
 
-[Judge the pushed revision](acceptance.md)
+[Judge the change and its verification evidence](acceptance.md)

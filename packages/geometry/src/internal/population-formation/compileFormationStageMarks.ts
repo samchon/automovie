@@ -11,7 +11,9 @@ import { IAutoMovieGeometryIdentityFormationSlotState } from "../../constants/IA
 import type { TellPopulation } from "../population-runtime/TellPopulation";
 import { refusePopulation } from "../population-runtime/refusePopulation";
 import type { IFormationStageMarkSlot } from "./IFormationStageMarkSlot";
-import { prepareFormationPlacement } from "./prepareFormationPlacement";
+import type { PopulationPointReader } from "./PopulationPointReader";
+import { createPreparedLayouts } from "./createPreparedLayouts";
+import { prepareDesignedPoint } from "./prepareDesignedPoint";
 
 /**
  * Compile the marks that can be played. A set that begins too early begins where
@@ -25,13 +27,15 @@ export function compileFormationStageMarks(
   sets: readonly IAutoMovieFormationStageMarkSet[],
   tell: TellPopulation = refusePopulation,
 ): IAutoMovieFormationSlotMotion[] {
-  const heroes: Set<number> = new Set(design.heroes?.map((hero) => hero.slot));
+  if (sets.length === 0) return [];
+  const heroes: Set<number> = new Set();
+  for (const hero of design.heroes ?? []) heroes.add(hero.slot);
   const slots: Map<number, IFormationStageMarkSlot> = new Map();
   const ids: Set<string> = new Set();
   const motions: IAutoMovieFormationSlotMotion[] = [];
   // Marks are in the frame of the population, where its members rest before
   // heading and ground.
-  const place = prepareFormationPlacement(design, (point) => point);
+  let place: PopulationPointReader | undefined;
   let end: number = 0;
   for (const [index, set] of sets.entries()) {
     const path: string = `sets[${index}]`;
@@ -47,20 +51,19 @@ export function compileFormationStageMarks(
     }
     ids.add(id);
     const start: number = Math.max(set.start, end);
-    if (set.start < end || set.end <= set.start)
-      tell({
-        kind: "temporal",
-        path: `${path}.${set.start < end ? "start" : "end"}`,
-        message: `Stage marks "${set.id}" must have a positive interval starting at or after ${end}s.`,
-        value: set.start < end ? set.start : set.end,
-      });
-    if (set.end <= start) continue;
-    end = set.end;
+    const interval: string =
+      `Stage marks "${set.id}" must have a positive interval starting at or after ${end}s.`;
+    if (set.start < end)
+      tell({ kind: "temporal", path: `${path}.start`, message: interval, value: set.start });
+    if (set.end <= set.start)
+      tell({ kind: "temporal", path: `${path}.end`, message: interval, value: set.end });
+    const playable: boolean = set.end > start;
+    if (playable) end = set.end;
     if (set.marks.length === 0)
       tell({ kind: "coverage", path: `${path}.marks`, message: `Stage marks "${set.id}" must assign a slot.`, value: set.marks });
     const assigned: Set<number> = new Set();
     for (const [at, mark] of set.marks.entries()) {
-      const outside: boolean = mark.slot < 0 || mark.slot >= design.count;
+      const outside: boolean = !Number.isInteger(mark.slot) || mark.slot < 0 || mark.slot >= design.count;
       if (outside || assigned.has(mark.slot) || heroes.has(mark.slot)) {
         tell({
           kind: "range",
@@ -73,9 +76,19 @@ export function compileFormationStageMarks(
         continue;
       }
       assigned.add(mark.slot);
+      if (!playable) continue;
       const previous = slots.get(mark.slot);
-      const origin: IAutoMovieVector3 =
-        previous?.rest ?? place(mark.slot);
+      place ??= prepareDesignedPoint(design, createPreparedLayouts(design), true);
+      const origin: IAutoMovieVector3 | null = previous?.rest ?? place(mark.slot);
+      if (origin === null) {
+        tell({
+          kind: "coverage",
+          path: `${path}.marks[${at}].slot`,
+          message: `Population "${design.id}" slot ${mark.slot} has no place in its layout.`,
+          value: mark.slot,
+        });
+        continue;
+      }
       const before: IAutoMovieFormationSlotState =
         previous?.target ?? IAutoMovieGeometryIdentityFormationSlotState;
       const to: IAutoMovieFormationSlotState = {

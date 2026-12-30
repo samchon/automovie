@@ -77,7 +77,7 @@ export function declareCraftToolPart(
   const radius = required("radius");
   const grip = required("grip");
   const tipLength = required("tipLength");
-  const knobLength = params.knobLength ?? reference.knobLength ?? grip;
+  const knobLength = bulb === undefined ? required("knobLength") : params.knobLength ?? grip;
   const sizes: Sizes = {
     length, radius, grip, tipLength, knobLength,
     tipRadius: required("tipRadius"),
@@ -102,7 +102,7 @@ export function declareCraftToolPart(
       ? eyeOf(sizes, matter)
       : butt === "plain"
         ? { pieces: {} }
-        : { pieces: { knob: knobOf(sizes, butt.material === "cork" ? CORK : WOOD) } };
+        : { pieces: { knob: knobOf(sizes, butt) } };
   const from: Measure = rear.from ?? 0;
   const handle = fitHandle(
     params.handle,
@@ -242,25 +242,15 @@ const HEADS: Readonly<
     };
   },
   loop: ({ length, loop, wire }) => {
-    const station = (up: number, out: number) => ({
-      y: scaled<string>(up, wire),
-      radius: sum<string>(loop, scaled<string>(out, wire)),
-      bore: difference<string>(loop, scaled<string>(out, wire)),
-    });
     return {
       // The shaft ends on the centre line of the wire.
       foot: difference<string>(length, sum<string>(scaled<string>(2, loop), wire)),
       pieces: {
-        loop: turnedPiece(
-          // Eight flat sides, as wide and as high as the wire.
-          [
-            station(-1, OCTAGON),
-            station(-OCTAGON, 1),
-            station(OCTAGON, 1),
-            station(1, OCTAGON),
-          ],
-          { matter: "steel", at: [0, 0, difference<string>(length, sum<string>(loop, wire))] },
-        ),
+        loop: {
+          shape: { type: "torus", radius: loop, tube: wire, round: true },
+          matter: "steel",
+          at: [0, 0, difference<string>(length, sum<string>(loop, wire))],
+        },
       },
       tip: {
         at: [0, 0, length],
@@ -270,9 +260,6 @@ const HEADS: Readonly<
     };
   },
 };
-
-/** Half a side of an octagon, of its half width. */
-const OCTAGON: number = Math.SQRT2 - 1;
 
 /** A flattened butt with an eye for a thread, closed by a web of the shaft's radius at either end. */
 function eyeOf(
@@ -286,7 +273,7 @@ function eyeOf(
     boxPiece([wall, flat, from], {
       ...matter,
       at: [
-        scaled<string>(0.5 * sign, sum<string>(radius, scaled<string>(0.5, eyeWidth))),
+        scaled<string>(scaled<string>(0.5, sign), sum<string>(radius, scaled<string>(0.5, eyeWidth))),
         0,
         middle,
       ],
@@ -313,17 +300,17 @@ function eyeOf(
 /** A rounded knob round the butt of the shaft. */
 function knobOf(
   { radius, knob, knobLength, knobChamfer }: Sizes,
-  matter: Pick<IObjectPart.IPiece, "matter" | "kgPerM3">,
+  { material, ends = KNOB_ENDS }: AutoMovieArchetypeCraftTool.IKnob,
 ): IObjectPart.IPiece {
-  const ends: Measure = scaled<string>(KNOB_ENDS, sum<string>(radius, knob));
+  const edge = sum<string>(scaled<string>(difference<string>(1, ends), radius), scaled<string>(ends, knob));
   return turnedPiece(
     [
-      { y: 0, radius: ends, bore: radius },
+      { y: 0, radius: edge, bore: radius },
       { y: knobChamfer, radius: knob, bore: radius },
       { y: difference<string>(knobLength, knobChamfer), radius: knob, bore: radius },
-      { y: knobLength, radius: ends, bore: radius },
+      { y: knobLength, radius: edge, bore: radius },
     ],
-    { ...matter, turn: ALONG },
+    { ...(material === "cork" ? CORK : WOOD), turn: ALONG },
   );
 }
 

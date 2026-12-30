@@ -4,7 +4,7 @@ import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { sameValue } from "../motion-measuring/sameValue";
 import { sameInput } from "../span-recalling/sameInput";
-import { holdingRelations } from "../statement-measuring/holdingRelations";
+import { prepareRelations } from "../statement-measuring/holdingRelations";
 import type { IPoseHistory } from "./IPoseHistory";
 
 /**
@@ -19,6 +19,17 @@ export function recallPoses(
   replay?: ITimed["replay"],
 ): Pick<IPasses, "solvePose"> {
   const known: Map<string, IPoseHistory.IAnswer> = new Map();
+  const relations = new WeakMap<PoseAsked["staging"], {
+    readonly seconds: Float64Array;
+    readonly read: ReturnType<typeof prepareRelations>;
+  }>();
+  function relationsOf({ staging, seconds }: PoseAsked): ReturnType<typeof prepareRelations> {
+    const bound = relations.get(staging);
+    if (bound?.seconds === seconds) return bound.read;
+    const read = prepareRelations(staging, seconds);
+    relations.set(staging, { seconds, read });
+    return read;
+  }
   // Different limbs of the same body can share a unit. Retain one
   // zero-round question per limb for this play only. These calls have
   // no starting-pose history and cannot seed a later position solve.
@@ -133,7 +144,7 @@ export function recallPoses(
     const components: (IPoseHistory.IComponent | null)[] = entry.components ??= [];
     const prior = preceding?.get(unit)?.components?.[components.length];
     if (prior && Object.is(prior.second, moment.second) && prior.side === moment.side &&
-      samePoseInput(prior.asked, asked)) {
+      samePoseInput(prior.asked, asked, relationsOf)) {
       components.push(prior);
       return { success: true, value: prior.answer };
     }
@@ -154,8 +165,11 @@ type PoseAsked = Omit<AutoMovieKinematicsPoseSolve.IProps, "boundReach">;
  * referenced by the part/moved/ways/rolled/tied/solids nor active as holding
  * relations at the asked second (or any kept moment).
  */
-function samePoseInput(a: PoseAsked, b: PoseAsked): boolean {
-  if (a === b) return true;
+function samePoseInput(
+  a: PoseAsked,
+  b: PoseAsked,
+  relationsOf: (asked: PoseAsked) => ReturnType<typeof prepareRelations>,
+): boolean {
   if (!Object.is(a.second, b.second) || a.side !== b.side || !Object.is(a.rounds, b.rounds))
     return false;
   const keysA: readonly string[] = Object.keys(a);
@@ -170,7 +184,7 @@ function samePoseInput(a: PoseAsked, b: PoseAsked): boolean {
   }
   const sa = a.staging;
   const sb = b.staging;
-  if (sa === sb) return true;
+  if (sa === sb) return sameRelations(a, b, relationsOf);
   if (
     !sameInput(sa.staging.tolerance, sb.staging.tolerance) ||
     !sameInput(sa.staging.gravity, sb.staging.gravity) ||
@@ -207,26 +221,32 @@ function samePoseInput(a: PoseAsked, b: PoseAsked): boolean {
   for (const index of needed) {
     if (!sameInput(sa.statements[index], sb.statements[index])) return false;
   }
-  if (
-    !sameInput(
-      holdingRelations(sa, a.seconds, a.second, a.side),
-      holdingRelations(sb, b.seconds, b.second, b.side),
-    )
-  )
-    return false;
+  return sameRelations(a, b, relationsOf);
+}
+
+/** A fallback share may equal a valid lead but still requires a finding. */
+function sameRelations(
+  a: PoseAsked,
+  b: PoseAsked,
+  relationsOf: (asked: PoseAsked) => ReturnType<typeof prepareRelations>,
+): boolean {
+  const before = relationsOf(a);
+  const after = relationsOf(b);
+  let missing = false;
+  const mark = (): void => { missing = true; };
+  const sameAt = (second: number): boolean => {
+    const left = before(second, a.side, mark);
+    const right = before === after ? left : after(second, b.side, mark);
+    return !missing && sameInput(left, right);
+  };
+  if (!sameAt(a.second)) return false;
   if (a.kept.length > 0) {
     const checked = new Set<number>([a.second]);
     for (let i: number = 0; i < a.kept.length; ++i) {
       const at: number = a.seconds[a.kept[i]!.moment]!;
       if (checked.has(at)) continue;
       checked.add(at);
-      if (
-        !sameInput(
-          holdingRelations(sa, a.seconds, at, a.side),
-          holdingRelations(sb, b.seconds, at, b.side),
-        )
-      )
-        return false;
+      if (!sameAt(at)) return false;
     }
   }
   return true;

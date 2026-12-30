@@ -112,13 +112,16 @@ export function declareCellFront(
       {
         parts: ["flat"],
         at: { part: null, offset: { y: brace } },
-        // Every brace below the ceiling.
+        // The last brace's top edge must fit below the ceiling.
         course: {
           type: "line",
           along: "y",
           align: "min",
-          length: { operator: "-", left: height, right: brace },
-          space: "start",
+          length: {
+            operator: "-",
+            left: { operator: "-", left: height, right: brace },
+            right: { operator: "*", left: 0.5, right: { dimension: "flatWidth" } },
+          },
         },
         spacing: brace,
         first: 1,

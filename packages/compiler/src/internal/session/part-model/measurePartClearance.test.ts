@@ -10,6 +10,7 @@ import type {
   IAutoMoviePartPort,
   IAutoMoviePartScene,
   IAutoMoviePartSpace,
+  IAutoMovieRigSolid,
   IAutoMovieStagingBody,
   IAutoMovieStagingGroup,
   IAutoMovieVector3,
@@ -328,6 +329,47 @@ describe("parts.scene AC26 openings and clearance", () => {
     assert.equal(runs.filter((name) => name === "partModel.assembleUse").length, 1);
     assert.equal(runs.filter((name) => name === "partModel.space").length, 2);
     assert.equal(runs.filter((name) => name === "environment.layout").length, 2);
+  });
+
+  test("prefers the strict opening witness at a shared rounded bound and keeps the first equal proof", () => {
+    const source = SLIDING_COMPILATION.motion;
+    const body = source.bodies[0]!;
+    const link = body.rig.rig.links[0]!;
+    const sphere = (x: number, radius: number): IAutoMovieRigSolid => ({
+      kind: "sphere", id: "ball", material: "steel", radius,
+      transform: { position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    });
+    const rig = { ...body.rig.rig, links: [{ ...link, solids: [sphere(0, 0.875)] }] };
+    const motion = {
+      ...source,
+      curves: source.curves.map((curve) => curve.kind === "place"
+        ? { ...curve, coefficients: new Float64Array(curve.coefficients.length) } : curve),
+      bodies: [{ ...body, rig: { ...body.rig, rig } }],
+    };
+    // The exact gaps are 1 m and (1 - 2^-55) m. Both have the upper bound 1 m.
+    const exact = { id: "exact", solids: [sphere(2, 0.125)] };
+    const strict = { id: "strict", solids: [sphere(-2, 0.125 + 2 ** -55)] };
+    const other = { id: "other", solids: [sphere(2, 0.125 + 2 ** -55)] };
+    const ask = (rests: readonly (typeof exact)[], gap: number) => measurePartClearance(motion,
+      new Map([[JSON.stringify(SECOND), { path: SECOND, body: null, rests }]]),
+    )({ ...ALL, bodies: [body.id], gap });
+    for (const [rests, expected] of [
+      [[exact, strict], strict], [[strict, exact], strict],
+      [[strict, other], strict], [[other, strict], other],
+      [[exact, { ...exact, id: "same" }], exact],
+    ] as const) {
+      const result = ask(rests, 1.125);
+      assert.ok(result.success && result.value.type === "blocked", JSON.stringify(result));
+      assert.deepEqual(result.value.pair, [body.id, expected.id]);
+      assert.equal(result.value.gapUpperBound, 1);
+      assert.equal(result.value.gapUpperBoundExclusive, expected === exact ? undefined : true);
+      assert.equal(result.value.witness[0].xyz[0], expected === strict ? -0.875 : 0.875);
+    }
+    const boundary = ask([exact, strict], 1);
+    assert.ok(boundary.success && boundary.value.type === "blocked", JSON.stringify(boundary));
+    assert.deepEqual(boundary.value.pair, [body.id, strict.id]);
+    assert.equal(boundary.value.gapUpperBound, 1);
+    assert.equal(boundary.value.gapUpperBoundExclusive, true);
   });
 
   test.each([4, 8])("a play prepares each resting solid once across %i clearance questions", (count) => {

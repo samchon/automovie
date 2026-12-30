@@ -36,28 +36,51 @@ export function askHold(
   second: number,
   side: AutoMovieCompilerSide,
   findings: StagedFinding[],
+  plans?: askHold.Plans,
 ): readonly AskedDirection[] {
+  let plan = plans?.get(statement);
+  if (!plan) {
+    plan = prepare(resolved, statement, hold, seconds);
+    plans?.set(statement, plan);
+  }
+  if (plan.warnings.length) findings.push(...plan.warnings);
+  return plan.directions.map((read) => read(second, side));
+}
+
+export declare namespace askHold {
+  /** Per statement in one timed staging. The active side is chosen at each read. */
+  export type Plans = Map<number, ReturnType<typeof prepare>>;
+}
+
+function prepare(
+  resolved: IAutoMovieResolvedStatement,
+  statement: number,
+  hold: AutoMovieResolvedNumbers<IAutoMovieDirections>,
+  seconds: Float64Array,
+) {
   const walk: StatementWalk = new StatementWalk(resolved);
   walk.window();
-  const asked: AskedDirection[] = [];
+  const warnings: StagedFinding[] = [];
+  const directions: ((second: number, side: AutoMovieCompilerSide) => AskedDirection)[] = [];
   for (const name of Reading.DIRECTION_NAMES) {
     const direction = hold[name];
-    if (direction === undefined) asked.push(NOTHING);
-    else if (direction.type === "open") asked.push(null);
+    if (direction === undefined) directions.push(() => NOTHING);
+    else if (direction.type === "open") directions.push(() => null);
     else if (direction.type === "kept") {
       const moment: number = walk.moment();
-      asked.push(seconds[moment] === second ? null : { type: "kept", moment });
+      directions.push((second) => seconds[moment] === second ? null : { type: "kept", moment });
     } else if (direction.type === "held") {
       const { least } = walkBounds(walk, seconds, { least: direction.value });
-      asked.push({
+      directions.push((second, side) => ({
         type: "range",
         ...askRange({ least, most: least }, second, side),
-      });
-    } else if (direction.type === "bounded")
-      asked.push({ type: "range", ...askRange(walkBounds(walk, seconds, direction), second, side) });
-    else {
-      asked.push(null);
-      findings.push({
+      }));
+    } else if (direction.type === "bounded") {
+      const bounds = walkBounds(walk, seconds, direction);
+      directions.push((second, side) => ({ type: "range", ...askRange(bounds, second, side) }));
+    } else {
+      directions.push(() => null);
+      warnings.push({
         ...tellMeasured(
           statement, "missing", `The value at which ${name} stays`,
           `${name} rests at one value that is chosen for the whole time, and that value is not given. Each pose leaves it where it costs least.`,
@@ -67,5 +90,5 @@ export function askHold(
       });
     }
   }
-  return asked;
+  return { directions, warnings };
 }

@@ -3,6 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { squareNet } from "../contact-surfaces/squareNet";
 import { COURT_COLORS } from "../field-and-court/COURT_COLORS";
 import { COURT_DRESSES } from "../field-and-court/COURT_DRESSES";
 import { TENNIS_NET_BANDS } from "../field-and-court/TENNIS_NET_BANDS";
@@ -34,7 +35,7 @@ export function declareTennisNetPart(
 
   const postX: Measure = M.plus(M.times(0.5, width), offset);
   const tall: Measure = M.plus(post, build.above);
-  const binding: Measure = build.cord + build.twine;
+  const binding: Measure = M.plus(build.cord, build.twine);
   const postHem: Measure = M.less(post, build.tape);
   const centreHem: Measure = M.less(height, build.tape);
 
@@ -69,23 +70,27 @@ export function declareTennisNetPart(
       material: "steel",
       color: colors.tape,
       weight: { type: "allocated" },
-      ...strutBetween([px, post, 0], [0, height, 0], build.cord * 0.5),
+      ...strutBetween([px, post, 0], [0, height, 0], M.times(0.5, build.cord)),
       drawing: dress(`cord-${name}`),
     };
+    const corners = [
+      { x: minX, y: 0 },
+      { x: maxX, y: 0 },
+      { x: maxX, y: maxHem },
+      { x: minX, y: minHem },
+    ];
     solids[`net-${name}`] = {
       material: "fabric",
       color: colors.net,
       weight: { type: "allocated" },
-      shape: {
-        type: "extrusion",
-        outer: [
-          { x: minX, y: 0 },
-          { x: maxX, y: 0 },
-          { x: maxX, y: maxHem },
-          { x: minX, y: minHem },
-        ],
-        depth: build.panel,
-      },
+      opacity: 0,
+      shape: { type: "extrusion", outer: corners, depth: build.panel },
+    };
+    solids[`twine-${name}`] = {
+      material: "fabric",
+      color: colors.net,
+      weight: { type: "drawing" },
+      shape: squareNet<string>({ corners, pitch: build.pitch, twine: build.twine }),
     };
     solids[`tape-${name}`] = {
       material: "fabric",
@@ -107,7 +112,7 @@ export function declareTennisNetPart(
   const sites: Record<string, IStandingBodies.ISite> = {
     top: {
       at: [0, height, 0],
-      surface: { type: "span", length: build.strap, radius: build.cord * 0.5 },
+      surface: { type: "span", length: build.strap, radius: M.times(0.5, build.cord) },
     },
     leftPost: {
       at: [postX, M.times(0.5, tall), 0],
@@ -131,7 +136,7 @@ export function declareTennisNetPart(
       const px: Measure = M.times(side, postX);
       sites[`hemCord${label}`] = {
         at: [M.times(0.5, px), M.times(0.5, M.plus(post, height)), 0],
-        surface: { type: "rectangle", width: postX, depth: 2 * build.tape },
+        surface: { type: "rectangle", width: postX, depth: M.times(2, build.tape) },
       };
       sites[`hemPost${label}`] = {
         at: [px, M.times(0.5, post), 0],

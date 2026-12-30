@@ -8,21 +8,19 @@ Use [endpoint](models.md) fields for format, duration, language and speaker bind
 
 Use the exact dialogue. When writing editable lines, spell ambiguous numbers, dates and abbreviations as spoken. Use pronunciation dictionaries, aliases or phonemes where readings matter.
 
-For [direct 3D synthesis](acquisition.md#take-adoption), the text sent must match both the dialogue line and the receipt.
+For [receipt-backed dialogue](acquisition.md#eligibility-for-dialogue-lines), keep performance directions outside the exact line text.
 
 ### Voice design
 
-Describe lasting vocal traits separately from scene intonation. Reuse a designed voice's accepted audio as a cloning reference, because a seed alone cannot preserve identity.
+Describe lasting vocal traits separately from scene intonation. Reuse a designed voice's accepted audio as a cloning reference. Never rely on a seed alone for identity.
 
 ### Performance and dialogue
 
-<!-- @reference [ElevenLabs speech prompting](https://elevenlabs.io/docs/overview/capabilities/text-to-speech/best-practices), [Gemini speech generation](https://aistudio.google.com/docs/speech-generation#prompting-guide), and [scenario-labs/skills](https://github.com/scenario-labs/skills): audio prompting uses different delivery and turn syntax. -->
-
 Describe audible delivery in the documented field or inline notation. Keep directions and speaker names out of plain transcripts to avoid reading them aloud.
 
-Test the hardest line first. Cast voices using identical words and [listen](listening.md) before batching.
+During [verification](../development/workflow.md#rounds), test the hardest line first. Cast voices using identical words and [listen](listening.md) before batching.
 
-Generate exchanges together if the model supports turns. Otherwise align separate takes to the cut. [Adopt takes](acquisition.md#take-adoption) with text, controls and inputs.
+When individual receipts are required, generate each line separately unless the integration can preserve a complete original audio and receipt pair per line. For recorded exchanges, generate turns together if supported. Otherwise align separate takes to the cut. [Adopt takes](acquisition.md#take-adoption) with text, controls and inputs.
 
 ## Voice cloning
 
@@ -41,15 +39,11 @@ If the voice drifts but words and timing hold, [separate](film-sound.md#separati
 
 ## Effects and ambience
 
-<!-- @reference [ElevenLabs sound effects](https://elevenlabs.io/docs/overview/capabilities/sound-effects) distinguishes generation controls from requested repetitions. [Stable Audio prompting](https://stability.ai/guides/stable-audio-3-prompt-guide) describes sources, triggers and acoustic perspective. -->
-
 - For effects, name the source, action and sound at the listener's position. Place separate effects in the cut for exact contact times.
 - For ambience, describe the steady background sound and permitted changes.
 
 Check repetition counts against the request and inspect loop seams.
 
 ## Music
-
-<!-- @reference The [ElevenLabs composition endpoint](https://elevenlabs.io/docs/api-reference/music/compose) separates prompt and section-plan modes. -->
 
 Specify role, instruments, pulse and arrangement, using section-plan, tempo or duration fields when the cue requires them. Measure accepted passages before aligning musical hits to cuts.

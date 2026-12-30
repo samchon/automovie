@@ -8,6 +8,7 @@ import type {
 import type { IHeldFrame } from "./IHeldFrame";
 import type { IRelationSide } from "./IRelationSide";
 import { holdFrame } from "./holdFrame";
+import { relationBodies } from "./relationBodies";
 
 const LINKED: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
@@ -22,7 +23,7 @@ export function takeRelationSide(
   let base: IAutoMovieResolvedFrame = frame;
   while (base.type === "derived" && base.rule.type === "offset")
     base = base.of[0]!;
-  const bodies: readonly number[] = [...new Set(listOwners(frame))];
+  const bodies: readonly number[] = [...new Set(relationBodies(frame))];
   if (base.type !== "fixed")
     return { success: true, value: { frame, bodies, slides: true, body: bodies[0] ?? -1, link: -1, site: -1, place: LINKED, at: LINKED } };
   const held: IAutoMovieStagingResult<IHeldFrame> = holdFrame(
@@ -31,14 +32,7 @@ export function takeRelationSide(
     base,
   );
   return held.success
-    ? { success: true, value: { ...held.value, frame, bodies, slides: false } }
+    ? { ...held, value: { ...held.value, frame, bodies, slides: false } }
     : held;
 }
 
-/** Bodies that place a frame at its own second, so none for one that is read at another one. */
-function listOwners(frame: IAutoMovieResolvedFrame): readonly number[] {
-  if (frame.type !== "derived") return frame.body >= 0 ? [frame.body] : [];
-  return frame.rule.type === "held" || frame.rule.type === "delayed"
-    ? []
-    : [...frame.of.flatMap(listOwners), ...frame.bodies];
-}

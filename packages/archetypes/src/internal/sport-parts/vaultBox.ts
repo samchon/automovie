@@ -1,3 +1,5 @@
+import type { IAutoMoviePartUse } from "@automovie/interface";
+
 import type { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
@@ -7,7 +9,7 @@ import { HIGH_JUMP_BANDS } from "../track-apparatus/HIGH_JUMP_BANDS";
 type Measure = IStandingBodies.Measure;
 type Point = IStandingBodies.Point;
 
-const size = (dimension: AutoMovieArchetypeHighJump.Dimension): number =>
+const size = (dimension: AutoMovieArchetypeHighJump.Dimension): IStandingBodies.Measure =>
   publishedSize(HIGH_JUMP_BANDS.poleVault[dimension]!);
 
 /**
@@ -24,7 +26,9 @@ const size = (dimension: AutoMovieArchetypeHighJump.Dimension): number =>
 export function vaultBox(
   input: AutoMovieArchetypeHighJump.IPartParams,
   matter: Omit<IStandingBodies.IWeighed, "shape" | "at" | "turn">,
-): Required<Pick<IStandingBodies.IBody, "solids" | "sites">> {
+): Required<Pick<IStandingBodies.IBody, "solids" | "sites">> & {
+  sizing: Pick<IAutoMoviePartUse, "draw" | "bindings">;
+} {
   const {
     plateThickness = 0.02,
     boxLength = size("boxLength"),
@@ -35,13 +39,10 @@ export function vaultBox(
     boxTop = size("boxTop"),
   } = input;
   // The length of the floor is measured along its slope.
-  const footAt: Measure = M.less(
-    M.root(M.less(M.times(boxFloor, boxFloor), M.times(boxDepth, boxDepth))),
-    boxLength,
-  );
-  const front = (side: number): Point => [M.times(0.5 * side, boxWidth), 0, M.times(-1, boxLength)];
-  const foot = (side: number): Point => [M.times(0.5 * side, boxEnd), M.times(-1, boxDepth), footAt];
-  const top = (side: number): Point => [M.times(0.5 * side, boxTop), 0, 0];
+  const footAt: Measure = M.less({ dimension: "boxRun" }, boxLength);
+  const front = (side: number): Point => [M.times(M.times(0.5, side), boxWidth), 0, M.times(-1, boxLength)];
+  const foot = (side: number): Point => [M.times(M.times(0.5, side), boxEnd), M.times(-1, boxDepth), footAt];
+  const top = (side: number): Point => [M.times(M.times(0.5, side), boxTop), 0, 0];
   /** A plate between corners of its inside face and the same ones the thickness behind it. */
   const plate = (
     corners: readonly Point[],
@@ -63,6 +64,16 @@ export function vaultBox(
     },
   });
   return {
+    sizing: {
+      bindings: { boxFloor, boxDepth },
+      draw: {
+        family: "vaultBox",
+        units: { boxFloor: "m", boxDepth: "m", boxRun: "m" },
+        laws: {
+          boxRun: { type: "offset", distance: "boxFloor", perpendicular: "boxDepth", sense: "positive" },
+        },
+      },
+    },
     solids: {
       boxFloor: plate([front(1), front(-1), foot(1), foot(-1)], [0, -1, 0]),
       boxStop: plate([foot(1), foot(-1), top(1), top(-1)], [0, 0, 1]),

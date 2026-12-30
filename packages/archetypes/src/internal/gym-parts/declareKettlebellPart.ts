@@ -9,10 +9,13 @@ import { LOAD_DRESSES } from "../load-models/LOAD_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { roundRod } from "../part-templates/roundRod";
 import { dressOf } from "../sport-parts/dressOf";
 
 type Measure = IStandingBodies.Measure;
+type Dimension = "height" | "diameter" | "handleDiameter" | "window" | "base" | "massKg"
+  | "radius" | "beside" | "hornRise" | "footRadius" | "footDrop";
 
 /**
  * A ball with its lowest point over the origin and a level handle on two horns over its top.
@@ -32,19 +35,42 @@ export function declareKettlebellPart(
     massKg = 16,
     material = "steel",
   } = input;
-  const colors = { ...LOAD_COLORS.kettlebell, ...input.colors };
-  const radius: Measure = M.times(0.5, diameter);
+  return declareDrawnPart<Dimension>({
+    family: "kettlebell",
+    units: {
+      height: "m", diameter: "m", handleDiameter: "m", window: "m", massKg: "kg",
+      radius: "m", beside: "m", hornRise: "m", base: "m", footRadius: "m", footDrop: "m",
+    },
+    laws: {
+      radius: { operator: "*", left: 0.5, right: { dimension: "diameter" } },
+      beside: {
+        operator: "*", left: 0.5,
+        right: { operator: "+", left: { dimension: "window" }, right: { dimension: "handleDiameter" } },
+      },
+      hornRise: { type: "offset", distance: "radius", perpendicular: "beside", sense: "positive" },
+      ...(foot === false ? {} : {
+        footRadius: { operator: "*", left: 0.5, right: { dimension: "base" } },
+        footDrop: { type: "offset", distance: "radius", perpendicular: "footRadius", sense: "positive" },
+      }),
+    },
+  }, {
+    height, diameter, handleDiameter, window, massKg, ...(foot === false ? {} : { base: foot }),
+  }, (size) => castBell(size, material, foot !== false, input.colors));
+}
+
+function castBell(
+  { height, handleDiameter, window, massKg, radius, beside, hornRise, footRadius, footDrop }:
+    Readonly<Record<Dimension, Measure>>,
+  material: string,
+  flat: boolean,
+  paint: AutoMovieArchetypeKettlebell.IPartParams["colors"],
+): IAutoMoviePartAssembly {
+  const colors = { ...LOAD_COLORS.kettlebell, ...paint };
   const slim: Measure = M.times(0.5, handleDiameter);
   /** Heights of the handle's middle and of its underside. */
   const level: Measure = M.less(height, slim);
   const under: Measure = M.less(height, handleDiameter);
-  /** From the middle to the axis of either horn. */
-  const beside: Measure = M.times(0.5, M.plus(window, handleDiameter));
-  /** How far the ball's surface lies over or under its middle at a distance from its axis. */
-  const fall = (away: Measure): Measure =>
-    M.root(M.less(M.times(radius, radius), M.times(away, away)));
-  /** Where a horn comes out of the ball. */
-  const root: Measure = M.plus(radius, fall(beside));
+  const root: Measure = M.plus(radius, hornRise);
   const bare: Measure = M.less(under, root);
   const piece = (
     name: string,
@@ -80,7 +106,7 @@ export function declareKettlebellPart(
         } satisfies IStandingBodies.IWeighed,
       },
       sites: {
-        [`${name}Grip`]: held(M.times(0.25 * side, window), M.times(0.5, window)),
+        [`${name}Grip`]: held(M.times(M.times(0.25, side), window), M.times(0.5, window)),
         [`${name}HornGrip`]: {
           at: [x, M.plus(root, M.times(0.5, bare)), 0],
           // Out to its own side, `+X` down along the horn.
@@ -105,14 +131,11 @@ export function declareKettlebellPart(
             weight: { type: "allocated" },
             drawing: dressOf(LOAD_DRESSES.kettlebell, "body"),
           },
-          ...(foot === false
+          ...(!flat
             ? {}
             : {
                 foot: piece("foot", {
-                  shape: roundRod(
-                    M.less(radius, fall(M.times(0.5, foot))),
-                    M.times(0.5, foot),
-                  ),
+                  shape: roundRod(M.less(radius, footDrop), footRadius),
                 }),
               }),
           handle: piece("handle", {

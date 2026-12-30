@@ -27,12 +27,11 @@ import { createDatabase } from "./internal/records/createDatabase";
 import { freezePlain } from "./internal/records/freezePlain";
 import { collectionKey } from "./internal/records/inputs/collectionKey";
 import { rootKey } from "./internal/records/inputs/rootKey";
-import { DRAWN_READERS } from "./internal/rig-reading/DRAWN_READERS";
-import { RIG_READERS } from "./internal/rig-reading/RIG_READERS";
 import { createSession } from "./internal/session/createSession";
 import { productionServices } from "./internal/session/productionServices";
 import { box } from "./internal/test/box";
 import { read } from "./internal/test/read";
+import { rigBindings } from "./internal/test/rigBindings";
 import { SALOON, cubeModel, saloonModel, saloonRooms } from "./internal/test/saloonRooms";
 import { sequence } from "./internal/test/sequence";
 import { AutoMovieCompilerRecording } from "./services/AutoMovieCompilerRecording";
@@ -278,6 +277,78 @@ function postPart(sewn: boolean): IAutoMoviePartModel {
 }
 
 describe("compiler.model incremental compilation and cache guards", (): void => {
+  test.each([8, 16])("editing one of %i named models leaves the first unrelated extent read local", (count) => {
+    const events: string[] = [];
+    const session = createSession({ observe({ type }) { events.push(type); } }, productionServices);
+    const db = session.database;
+    using fresh = new AutoMovieCompiler({ capacity: 0 });
+    try {
+      const models = Array.from({ length: count }, (_, i) => ({ ...box(i + 1), id: "id" + i }));
+      assert.ok(db.submit("", models).success);
+      const view = session.open("");
+      const extent = (id: string) => view.model.product(id, { type: "restExtent" });
+      const initial = models.map(({ id }) => extent(id));
+      assert.ok(initial.every((result) => result.success));
+      const { records } = db.store;
+      const retained = records.size;
+      assert.ok(retained >= count);
+      let visits = 0;
+      let lookups = 0;
+      const get = records.get.bind(records);
+      Object.defineProperty(records, "get", { value(key: string) { ++lookups; return get(key); } });
+      for (const method of ["entries", "keys", "values", Symbol.iterator] as const) {
+        const iterate = records[method].bind(records);
+        Object.defineProperty(records, method, { *value() {
+          for (const item of iterate()) {
+            ++visits;
+            yield item;
+          }
+        } });
+      }
+      const resized = { ...box(1000), id: "id0" };
+      assert.ok(fresh.replace([resized, ...models.slice(1)]).success);
+      events.length = 0;
+      assert.ok(db.submit("", { update: [resized] }).success);
+      for (let i = 0; i < 2; ++i) {
+        const sibling = extent("id1");
+        assert.deepEqual(sibling, initial[1]);
+        assert.deepEqual(sibling, fresh.model.product("id1", { type: "restExtent" }));
+        assert.deepEqual(events.splice(0), ["reuse"]);
+        assert.equal(visits, 0, JSON.stringify({ count, retained, visits, lookups }));
+        assert.ok(lookups <= 6, JSON.stringify({ count, retained, visits, lookups }));
+        lookups = 0;
+      }
+      const changed = extent("id0");
+      assert.ok(changed.success);
+      assert.notDeepEqual(changed, initial[0]);
+      assert.deepEqual(changed, fresh.model.product("id0", { type: "restExtent" }));
+      assert.ok(events.filter((type) => type === "execute").length <= 6, JSON.stringify(events));
+      assert.ok(events.filter((type) => type === "verify").length <= 2, JSON.stringify(events));
+      assert.equal(visits, 0);
+
+      events.length = 0;
+      assert.equal(db.submit("", { update: [{ ...resized }] }).value, false);
+      assert.deepEqual(extent("id0"), changed);
+      assert.deepEqual(events.splice(0), ["reuse"]);
+      assert.equal(visits, 0);
+      const pin = session.pin("");
+      try {
+        assert.ok(db.submit("", { remove: [{ type: "model", id: "id0" }] }).success);
+        assert.ok(fresh.replace(models.slice(1)).success);
+        assert.deepEqual(extent("id0"), fresh.model.product("id0", { type: "restExtent" }));
+        assert.deepEqual(pin.model.product("id0", { type: "restExtent" }), changed);
+        assert.ok(db.submit("", [...models].reverse()).success);
+        assert.deepEqual(extent("id0"), initial[0]);
+        assert.deepEqual(extent("id1"), initial[1]);
+        assert.deepEqual(pin.model.product("id0", { type: "restExtent" }), changed);
+      } finally {
+        pin.release();
+      }
+    } finally {
+      db.close();
+    }
+  });
+
   test("defers top-level field and root digests on cold compile and sibling edits without redundant work", (): void => {
     const executed: string[] = [];
     const verified: string[] = [];
@@ -1009,8 +1080,7 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
     const records = AutoMovieCompilerRecording.create({ registry: session.database });
     const readRig = AutoMovieCompilerRigReading.install({
       records,
-      readers: RIG_READERS,
-      drawn: DRAWN_READERS,
+      ...rigBindings(session.database),
     });
     const fresh = new AutoMovieCompiler({ capacity: 0 });
     const red: IAutoMovieColor = { r: 0.8, g: 0.1, b: 0.1, a: 1, hex: "#cc1a1a" };

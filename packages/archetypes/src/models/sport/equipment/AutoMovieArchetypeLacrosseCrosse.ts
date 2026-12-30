@@ -65,6 +65,7 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
    * - `mass`: kilograms.
    */
   export type Dimension =
+    | "laces"
     | "length"
     | "head"
     | "width"
@@ -169,13 +170,17 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
     extends Readonly<
       Partial<
         Record<
-          Exclude<Dimension, "mass" | "meshFoot" | "rimReach" | "stringRun" | "ballSeat">,
+          Exclude<Dimension, "laces" | "mass" | "meshFoot" | "rimReach" | "stringRun" | "ballSeat">,
           PartMeasure
         >
       >
     > {
     readonly massKg?: PartMeasure;
     readonly laces?: number;
+    /** Measured mesh hangs as one bag, tied at three or more places around the rim. */
+    readonly mesh?: IParams["mesh"];
+    /** Radius of the closing ring of a measured bag, metres. */
+    readonly meshFoot?: PartMeasure;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 

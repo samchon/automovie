@@ -68,6 +68,7 @@ export function createState(
     jumped: false,
     give: (SINKS * distance) / (mass * Gravity.STANDARD),
     marks: new Map(),
+    guideMarks: new Map(),
     laps: [],
     parted: new Uint8Array(holds.length),
     gone: [],

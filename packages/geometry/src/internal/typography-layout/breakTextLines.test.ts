@@ -53,4 +53,20 @@ describe("breakTextLines", (): void => {
       ["ltr", "rtl"],
     );
   });
+
+  test("preserves exact ASCII punctuation/quote/hyphen/brace breaking rules across long paragraphs", (): void => {
+    assert.deepEqual(lines('(hello) [world] {ok}! "stay" a,b;c/d', 8), [
+      "(hello)",
+      "[world]",
+      "{ok}!",
+      '"stay"',
+      "a,b;c/d",
+    ]);
+    assert.deepEqual(lines("x}y", 1), ["x}", "y"]);
+    assert.deepEqual(lines("a!b", 1), ["a!", "b"]);
+    const longWords: string = Array.from({ length: 120 }, (_, i) => `w${i}`).join(" ");
+    const broken: string[] = lines(longWords, 20);
+    assert.equal(broken.join(" "), longWords);
+    assert.ok(broken.every((line) => line.length <= 20));
+  });
 });

@@ -7,6 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { squareNet } from "../contact-surfaces/squareNet";
 import { touching } from "../contact-surfaces/touching";
 import { COURT_COLORS } from "./COURT_COLORS";
@@ -40,7 +43,7 @@ export function declareTennisNet(
   const mass = { dimension: "mass" } as const;
   const across = (side: number) => ({
     operator: "+",
-    left: { operator: "*", left: { dimension: "width" }, right: side * 0.5 },
+    left: { operator: "*", left: { dimension: "width" }, right: { operator: "*" as const, left: side, right: 0.5 } },
     right: { operator: "*", left: { dimension: "offset" }, right: side },
   } as const);
   const tall = ({
@@ -50,10 +53,11 @@ export function declareTennisNet(
   } as const);
   // The tape hangs from the cord's top, and the netting ends behind it.
   /** A measure of the cord, tape and twine, metres. */
-  const fold: number = (cord - band) / 2;
-  const hem: number = cord / 2 - band + twine;
-  const foot: number = twine / 2;
-  const binding: number = cord + twine;
+  const radius = scaled<AutoMovieArchetypeTennisNet.Dimension>(0.5, cord);
+  const fold = difference(radius, scaled<AutoMovieArchetypeTennisNet.Dimension>(0.5, band));
+  const hem = sum(difference(radius, band), twine);
+  const foot = scaled<AutoMovieArchetypeTennisNet.Dimension>(0.5, twine);
+  const binding = sum<AutoMovieArchetypeTennisNet.Dimension>(cord, twine);
   const postHem = ({
     operator: "+",
     left: { dimension: "post" },
@@ -123,7 +127,7 @@ export function declareTennisNet(
           color: colors.tape,
           shape: {
             type: "strut",
-            radius: cord / 2,
+            radius,
             from: { part: null, offset: { x, y: post } },
             to: { part: null, offset: { y: height } },
           },
@@ -167,7 +171,7 @@ export function declareTennisNet(
             pitch,
             twine,
             // The upright strings stand before the level ones on both halves.
-            lap: (toward * 2 * twine) / 3,
+            lap: scaled<AutoMovieArchetypeTennisNet.Dimension>(toward, scaled(2 / 3, twine)),
           }),
         },
         tape(
@@ -190,7 +194,7 @@ export function declareTennisNet(
     fits: [
       {
         parts: ["net-strap", ...sides.flatMap(({ name }) => [`cord-${name}`, `net-twine-${name}`, `net-tape-${name}`])],
-        depth: binding / 2,
+        depth: scaled(0.5, binding),
       },
       ...sides.map(({ name }) => ({
         parts: [`post-${name}`, `cord-${name}`, `net-twine-${name}`, `net-tape-${name}`],
@@ -240,7 +244,7 @@ export function declareTennisNet(
                 { x, y: post, z: 0 },
                 { x: 0, y: height, z: 0 },
                 { x: 0, y: 0, z: 1 },
-                2 * band,
+                scaled<AutoMovieArchetypeTennisNet.Dimension>(2, band),
               ),
               netHem<AutoMovieArchetypeTennisNet.Hem, AutoMovieArchetypeTennisNet.Dimension>(
                 `hemPost${side}`,

@@ -55,6 +55,8 @@ import { sideToRate } from "./sideToRate";
 import { solvedPrefix } from "./solvedPrefix";
 import { withContactRates } from "./withContactRates";
 
+type Fold = NonNullable<ISpanWork["failedFolds"]>[number];
+
 /**
  * Solve the seconds of one span and join them to its correction.
  *
@@ -128,6 +130,12 @@ export function solveSpan(
   const targetAt = new Map<number, IPosedTarget>();
   for (const target of targets)
     if (!targetAt.has(target.second)) targetAt.set(target.second, target);
+  let generated: Set<number> | undefined;
+  let boundaries: {
+    knots: readonly ISolvedKnot[];
+    points: number[];
+    anchors: ReadonlySet<number>;
+  } | undefined;
   // A redundant chain can reach one fixed site with different folds.
   // When both adjoining cubics slip, fit the new splits and the
   // intervening excursion from the surrounding solutions together.
@@ -141,17 +149,9 @@ export function solveSpan(
       const held = staging.statements[statement]!;
       if (held.statement.type !== "relation" || held.statement.meet !== "frames" ||
         schedule.seconds[held.from]! > start || schedule.seconds[held.to]! < end) continue;
-      const inside = (t: number) => start < t && t < end;
       const run = work.knots.slice(a + 1, b);
-      if (run.some(({ second, before, kept, openings }) =>
-        !knownBySecond.has(second) || targetAt.has(second) || before || openings?.length ||
-        kept?.some(({ moment }) => inside(schedule.seconds[moment]!))) ||
-        span.seconds.some(inside) || span.bends?.some(({ second }) => inside(second)) ||
-        below.locks?.some(({ interval }) => inside(interval.start) || inside(interval.end)) ||
-        span.statements.some((n) => {
-          const active = activeInterval(staging.statements[n]!, schedule);
-          return active !== null && (inside(active.start) || inside(active.end));
-        })) continue;
+      if (run.some(({ second }) => !knownBySecond.has(second)) ||
+        protectedInside(work.knots, start, end)) continue;
       const separate = timed.reads.statements[statement]!.unknowns.some(({ body, coordinates }) => {
         const values = (knot: ISolvedKnot) => knot.pose.bodies.find((one) => one.body === body)?.values;
         const left = values(work.knots[a]!);
@@ -179,32 +179,11 @@ export function solveSpan(
       const knot = work.knots[i]!;
       const { second } = knot;
       const missed = work.missedBoth.get(second);
-      if (!missed || !knownBySecond.has(second) || targetAt.has(second) ||
-        knot.before || knot.openings?.length) continue;
+      if (!missed || !knownBySecond.has(second)) continue;
       const a = work.knots[i - 1]!;
       const b = work.knots[i + 1]!;
-      if (knot.kept?.some(({ moment }) =>
-        a.second < schedule.seconds[moment]! && schedule.seconds[moment]! < b.second)) continue;
-      if (!missed.some((index) => {
-        const one = staging.statements[index]!;
-        if (one.statement.type !== "relation" || one.statement.meet !== "frames" ||
-          schedule.seconds[one.from]! > a.second || schedule.seconds[one.to]! < b.second) return false;
-        return timed.reads.statements[index]!.unknowns.some(({ body, coordinates }) => {
-          const left = a.pose.bodies.find((part) => part.body === body);
-          const middle = knot.pose.bodies.find((part) => part.body === body);
-          const right = b.pose.bodies.find((part) => part.body === body);
-          if (!left || !middle || !right) return false;
-          const { rig } = staging.bodies[body]!;
-          return coordinates.some((axis) => {
-            const from = left.values[axis]!;
-            const through = middle.values[axis]!;
-            const to = right.values[axis]!;
-            const excursion = Math.min(Math.abs(through - from), Math.abs(through - to));
-            return excursion > Math.abs(to - from) &&
-              excursion > coordinateTolerance(rig, axis, staging.staging.tolerance);
-          });
-        });
-      })) continue;
+      if (!freeSplit(work.knots, knot, a.second, b.second)) continue;
+      if (!missed.some((index) => changesFold(index, a, knot, b))) continue;
       folds.add(second);
       knownBySecond.delete(second);
     }
@@ -218,7 +197,8 @@ export function solveSpan(
       for (const second of [start, end]) {
         const knot = knownBySecond.get(second);
         if (!knot || knot.before || knot.kept?.length || knot.openings?.length ||
-          targetAt.has(second) || !work.between.includes(second)) continue;
+          targetAt.has(second) || !isBetween(second) ||
+          protectedAt(work.knots, second)) continue;
         if (!contact) {
           // A gap beside a meeting can use a different tangent only on
           // the joint that exceeded acceleration and moves that clearance.
@@ -405,8 +385,10 @@ export function solveSpan(
         );
         if (isSameOpening && hasIncomingRates(target.knot))
           guess = target.knot.pose;
+        // The pose can seed another solve. Only a silent target can also
+        // supply its completed answer without replaying the findings.
         const replay: IAutoMovieResolvedPose | null =
-          again === undefined && isHeard && isAnswered &&
+          !target.reported && again === undefined && isHeard && isAnswered &&
           guess !== undefined && isSamePose(staging, guess, there.value)
             ? takeJoints(timed, target.knot, there.value, roots.open(span.unknowns, second), movementLocks)
             : null;
@@ -477,7 +459,7 @@ export function solveSpan(
           if (!taken.success) return taken;
           continue;
         }
-        near = nearAgain(origin!, there.value);
+        near = there.value;
       }
       const openAtSecond = (at: number): typeof span.unknowns => {
         if (at >= span.violated.start && at <= span.violated.end)
@@ -536,11 +518,11 @@ export function solveSpan(
       const left = recent && (!prior || recent.second > prior.second)
         ? recent
         : prior;
-      const reach = firsts !== null
-        ? travel?.between(second, left, fixed[next])
-        : again === undefined
-          ? undefined
-          : travel?.between(second, latest(again[0]), latest(again[1]));
+      const reach = again !== undefined && (again[0] !== undefined || again[1] !== undefined)
+        ? travel?.between(second, latest(again[0]), latest(again[1]))
+        : firsts !== null
+          ? travel?.between(second, left, fixed[next])
+          : undefined;
       const knot: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
         unit,
         second,
@@ -555,9 +537,9 @@ export function solveSpan(
         locks: movementLocks,
         ties,
         ...(near !== null
-          ? { ...(guess === undefined ? {} : { guess, isAnswer: target!.knot.parts.every((
+          ? { ...(guess === undefined ? {} : { guess, isAnswer: !target!.reported && target!.knot.parts.every((
             { stopped },
-          ) => stopped === "settled") }), near }
+          ) => stopped === "settled") }), near: nearAgain(origin!, near, openNow) }
           : interiorNear !== null
             ? { near: interiorNear }
             : {}),
@@ -650,6 +632,175 @@ export function solveSpan(
   const result = fitTogether();
   return result.success ? giveWay(result.value) : result;
 
+  /** A turn out and back larger than both the endpoint change and the joint tolerance. */
+  function changesFold(index: number, a: ISolvedKnot, knot: ISolvedKnot, b: ISolvedKnot, found?: Fold[]): boolean {
+    const one = staging.statements[index]!;
+    if (one.statement.type !== "relation" || one.statement.meet !== "frames" ||
+      schedule.seconds[one.from]! > a.second || schedule.seconds[one.to]! < b.second) return false;
+    let changed = false;
+    for (const { body, coordinates } of timed.reads.statements[index]!.unknowns) {
+      const left = a.pose.bodies.find((part) => part.body === body);
+      const middle = knot.pose.bodies.find((part) => part.body === body);
+      const right = b.pose.bodies.find((part) => part.body === body);
+      if (!left || !middle || !right) continue;
+      const { rig } = staging.bodies[body]!;
+      for (const axis of coordinates) {
+        const from = left.values[axis]!;
+        const through = middle.values[axis]!;
+        const to = right.values[axis]!;
+        const excursion = Math.min(Math.abs(through - from), Math.abs(through - to));
+        if (!(excursion > Math.abs(to - from) &&
+          excursion > coordinateTolerance(rig, axis, staging.staging.tolerance))) continue;
+        if (!found) return true;
+        found.push({ second: knot.second, statement: index, body, axis, through,
+          start: a.second, end: b.second });
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  /**
+   * A new join preserves both endpoint poses but changes every sample
+   * between them. Index retained reads and changes of law once for each
+   * set of knots, including sources read only by a later answer.
+   */
+  function protectedPoints(knots: readonly ISolvedKnot[]) {
+    if (boundaries?.knots !== knots) {
+      const points: number[] = [];
+      for (const { second } of span.bends ?? []) points.push(second);
+      for (const index of span.statements) {
+        const active = activeInterval(staging.statements[index]!, schedule);
+        if (active) points.push(active.start, active.end);
+        for (const { moment } of timed.reads.statements[index]!.values)
+          points.push(schedule.seconds[moment]!);
+      }
+      for (const { interval } of below.locks ?? []) points.push(interval.start, interval.end);
+      for (const { interval, bodies } of below.masses)
+        if (interval.start < span.interval.end && span.interval.start < interval.end &&
+          span.unknowns.some(({ body }) => bodies.includes(body))) points.push(interval.start, interval.end);
+      for (const knot of knots) {
+        if (knot.before || knot.openings?.length || knot.yields?.length || knot.carried?.length ||
+          targetAt.has(knot.second)) points.push(knot.second);
+        for (const { moment } of knot.kept ?? []) points.push(schedule.seconds[moment]!);
+        for (const { moment, solved } of knot.openings ?? [])
+          if (solved) points.push(schedule.seconds[moment]!);
+      }
+      const anchors = new Set(points);
+      for (const second of span.seconds) points.push(second);
+      boundaries = { knots, points: points.sort((a, b) => a - b), anchors };
+    }
+    return boundaries;
+  }
+
+  /** A release or a load change can own the very endpoint of a rate gap. */
+  function protectedAt(knots: readonly ISolvedKnot[], second: number): boolean {
+    return protectedPoints(knots).anchors.has(second);
+  }
+
+  function protectedInside(knots: readonly ISolvedKnot[], from: number, to: number): boolean {
+    const { points } = protectedPoints(knots);
+    let lo = 0;
+    let hi = points.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (points[mid]! <= from) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo < points.length && points[lo]! < to;
+  }
+
+  function isBetween(second: number): boolean {
+    return (generated ??= new Set(work.between)).has(second);
+  }
+
+  function freeSplit(knots: readonly ISolvedKnot[], trial: ISolvedKnot, from: number, to: number): boolean {
+    return isBetween(trial.second) && !protectedInside(knots, from, to);
+  }
+
+  function isSettled(one: ISolvedKnot): boolean {
+    return one.parts.every((part) => part.stopped === "settled");
+  }
+
+  /**
+   * The preceding split can already have turned back on this same joint.
+   * Require the failed branch to remain outside its new neighbours and the
+   * replacement cubic to have a derivative of one sign throughout.
+   */
+  function reverses(
+    { statement, body, axis, through }: Fold,
+    earlier: ISolvedKnot,
+    a: ISolvedKnot,
+    b: ISolvedKnot,
+  ): boolean {
+    if (schedule.seconds[staging.statements[statement]!.from]! > earlier.second ||
+      a.parts.length > 1 || a.yields?.length || a.carried?.length || a.supported?.length ||
+      (a.parts.length && !a.parts[0]!.answers.some((answer) => answer.statement === statement)) ||
+      !span.unknowns.some((part) => part.body === body && part.coordinates.includes(axis))) return false;
+    const prior = earlier.pose.bodies.find((part) => part.body === body);
+    const left = a.pose.bodies.find((part) => part.body === body);
+    const right = b.pose.bodies.find((part) => part.body === body);
+    if (!prior?.rates || !left?.rates || !right?.rates || b.before) return false;
+    const start = prior.values[axis]!;
+    const from = left.values[axis]!;
+    const to = right.values[axis]!;
+    const tolerance = coordinateTolerance(staging.bodies[body]!.rig, axis, staging.staging.tolerance);
+    const sign = Math.sign(to - start);
+    const u = sign * prior.rates[axis]!;
+    const v = sign * right.rates[axis]!;
+    return sign * (start - from) > tolerance && sign * (from - through) > Math.max(tolerance, Math.abs(to - from)) &&
+      u > 0 && sign * left.rates[axis]! > 0 && v > 0 &&
+      3 * Math.abs(to - start) / (b.second - earlier.second) > u + v;
+  }
+
+  /**
+   * A failed trial does not prescribe a key. Keep only the missed joint
+   * values while the same movement is refined. Later subdivisions can add
+   * a reversal beside an already rejected split without trying it again.
+   */
+  function discardSplits(knots: readonly ISolvedKnot[], omitted: Set<number>, failed: Fold[]): void {
+    const past = failed.length;
+    let consumed: Set<number> | undefined;
+    let next = 0;
+    for (let i = 1; i < knots.length; ++i) {
+      const a = knots[i - 1]!;
+      const b = knots[i]!;
+      const earlier = knots[i - 2];
+      while (next < past && failed[next]!.second < b.second) {
+        const fold = failed[next++]!;
+        // A prior rejection is evidence only within its original gap.
+        if (!earlier || fold.second <= a.second || earlier.second < fold.start || b.second > fold.end ||
+          !isSettled(earlier) || !isSettled(a) || !isSettled(b) || omitted.has(earlier.second) ||
+          !reverses(fold, earlier, a, b) || !freeSplit(knots, a, earlier.second, b.second)) continue;
+        omitted.add(a.second);
+        (consumed ??= new Set()).add(fold.second);
+      }
+      if (i + 1 === knots.length || b.parts.length !== 1 || b.parts[0]!.stopped === "settled") continue;
+      const after = knots[i + 1]!;
+      if (!isSettled(a) || !isSettled(after) || !freeSplit(knots, b, a.second, after.second)) continue;
+      const first = failed.length;
+      for (const { statement, outcome } of b.parts[0]!.answers)
+        if (outcome.type !== "met" && span.statements.includes(statement) &&
+          changesFold(statement, a, b, after, failed)) break;
+      if (failed.length === first) continue;
+      if (earlier && isSettled(earlier) && !omitted.has(earlier.second) &&
+        freeSplit(knots, a, earlier.second, after.second) &&
+        failed.slice(first).some((fold) => reverses(fold, earlier, a, after))) {
+        omitted.add(a.second);
+        failed.length = first;
+      }
+      omitted.add(b.second);
+    }
+    if (past && past < failed.length) failed.sort((a, b) => a.second - b.second);
+    // A failed trial explains at most one adjacent reversal.
+    if (consumed) {
+      let count = 0;
+      for (const fold of failed)
+        if (!consumed.has(fold.second)) failed[count++] = fold;
+      failed.length = count;
+    }
+  }
+
   function fitTogether(): IAutoMovieStagingResult<ISpanWork> {
     const result = fit();
     if (!result.success) return result;
@@ -678,14 +829,18 @@ export function solveSpan(
     )[0];
     if (first !== undefined) {
       const independent = new Set(first);
+      const firstChanged = span.seconds.some((second) => reopen.has(second));
       for (const knot of knots) {
-        if (independent.has(knot.second) && !reopen.has(knot.second) && hasRates(knot) &&
+        if ((independent.has(knot.second) || (!firstChanged && isBetween(knot.second))) &&
+          !reopen.has(knot.second) && hasRates(knot) &&
           !sources.has(knot.second) && !knot.kept?.length && !knot.openings?.length)
           knownBySecond.set(knot.second, knot);
       }
     }
     const again = fit();
-    if (!again.success || unreachable.length > 0) return again;
+    if (!again.success) return again;
+    if (!keepsContacts(knots, again.value.knots)) return result;
+    if (unreachable.length > 0) return again;
     // More time also takes away what only an acceleration misses, so no pose gives up what it
     // meets for it. Another fold of the same contact, or a free joint, costs nothing.
     return countMissed(again.value.knots) <= countMissed(knots) &&
@@ -706,9 +861,9 @@ export function solveSpan(
   function giveWay(work: ISpanWork): IAutoMovieStagingResult<ISpanWork> {
     let knots: readonly ISolvedKnot[] = work.knots;
     let grown: IMovement | null = null;
-    const isBetween = (second: number): boolean => work.between.includes(second);
     for (const { by, run } of travel?.pressed(knots, isBetween) ?? []) {
-      if (run.every((second) => settled.has(second))) continue;
+      if (run.every((second) => settled.has(second)) || protectedAt(knots, by) ||
+        run.some((second) => protectedAt(knots, second))) continue;
       // Behind the begin of a lock a leading second reads what those before it have led.
       if (!isBetween(by) && groupLockedSeconds(span, below.locks ?? holdLocks(timed, below.pieces)).length > 1) continue;
       if (grown === null) {
@@ -728,13 +883,39 @@ export function solveSpan(
         if (!own.success) return own;
         released = [...released, ...own.value].sort((a, b) => a.second - b.second);
       }
-      if (compareScores(scoreKnots(staging, released), scoreKnots(staging, knots)) < 0) knots = released;
+      if (keepsContacts(knots, released) &&
+        compareScores(scoreKnots(staging, released), scoreKnots(staging, knots)) < 0)
+        knots = released;
     }
     if (knots === work.knots) return { success: true, value: work };
     const joined: ReturnType<typeof join> = join(knots);
     return joined.success
       ? { success: true, value: { ...work, ...joined.value, knots, unreachable: travel!.unreachable(knots) } }
       : joined;
+  }
+
+  /** A smaller total miss cannot replace a settled contact with a missing or failed read. */
+  function keepsContacts(before: readonly ISolvedKnot[], after: readonly ISolvedKnot[]): boolean {
+    const at = new Map(after.map((knot) => [knot.second, knot]));
+    for (const knot of before) {
+      const current = at.get(knot.second);
+      if (current === knot) continue;
+      const met = new Map<number, number>();
+      for (const part of knot.parts)
+        for (const { statement, outcome } of part.answers)
+          if (outcome.type === "met" && staging.statements[statement]?.statement.type === "relation")
+            met.set(statement, (met.get(statement) ?? 0) + 1);
+      if (!met.size) continue;
+      for (const part of current?.parts ?? [])
+        for (const { statement, outcome } of part.answers) {
+          const count = met.get(statement);
+          if (count === undefined || outcome.type !== "met") continue;
+          if (count === 1) met.delete(statement);
+          else met.set(statement, count - 1);
+        }
+      if (met.size) return false;
+    }
+    return true;
   }
 
   function fit(): IAutoMovieStagingResult<ISpanWork> {
@@ -755,17 +936,35 @@ export function solveSpan(
         : { success: true, value: work }
       : join(knots);
     if (!joined.success) return joined;
-    if (work.between.length > 0) {
+    // A later subdivision may have retained a reading in a previously
+    // rejected gap. Only reuse the rejection between its current neighbours.
+    const unjoined = new Set<number>();
+    if (isSame && !work.copied && !reopen.size && work.unjoined?.length) {
+      let next = 0;
+      for (const at of work.unjoined) {
+        while (next < work.knots.length && work.knots[next]!.second < at) ++next;
+        const left = work.knots[next - 1];
+        const right = work.knots[next];
+        if (left && right && at < right.second && !targetAt.has(at) && isBetween(at) &&
+          !protectedInside(work.knots, left.second, right.second)) unjoined.add(at);
+      }
+    }
+    const between = unjoined.size ? work.between.filter((second) => !unjoined.has(second)) : work.between;
+    const failed = work.failedFolds?.filter(({ second, statement }) =>
+      unjoined.has(second) && span.statements.includes(statement)) ?? [];
+    if (between.length > 0) {
       const grown: IAutoMovieStagingResult<IMovement> = grow(joined.value);
       if (!grown.success) return grown;
       const others: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solve(
-        work.between,
+        between,
         grown.value,
         first.value,
       );
       if (!others.success) return others;
       knots =
         [...first.value, ...others.value].sort((a, b) => a.second - b.second);
+      discardSplits(knots, unjoined, failed);
+      if (unjoined.size) knots = knots.filter(({ second }) => !unjoined.has(second));
       joined = join(knots);
       if (!joined.success) return joined;
     }
@@ -775,6 +974,8 @@ export function solveSpan(
         ...work,
         ...joined.value,
         knots,
+        unjoined: unjoined.size ? [...unjoined].sort((a, b) => a - b) : undefined,
+        failedFolds: failed.length ? failed : undefined,
         missedBoth: undefined,
         foldRuns: work.foldRuns && [],
         rateGaps: undefined,
@@ -912,10 +1113,11 @@ function samePlaces(
     const found = current.bodies.find((other) => other.body === body);
     if (found === undefined || !sameValue(found.parted, parted)) return false;
     const { position, rotation } = found.root;
-    return root.position.x === position.x && root.position.y === position.y && root.position.z === position.z &&
-      root.rotation.x === rotation.x && root.rotation.y === rotation.y &&
-      root.rotation.z === rotation.z && root.rotation.w === rotation.w &&
-      values.length === found.values.length && values.every((value, i) => value === found.values[i]);
+    return Object.is(root.position.x, position.x) && Object.is(root.position.y, position.y) &&
+      Object.is(root.position.z, position.z) && Object.is(root.rotation.x, rotation.x) &&
+      Object.is(root.rotation.y, rotation.y) && Object.is(root.rotation.z, rotation.z) &&
+      Object.is(root.rotation.w, rotation.w) && values.length === found.values.length &&
+      values.every((value, i) => Object.is(value, found.values[i]));
   });
 }
 
@@ -988,19 +1190,19 @@ function takeJoints(
     // link. Opposite quaternion signs still give exactly the same rotation.
     const { position: a, rotation: r } = solved.root;
     const { position: b, rotation: s } = current.root;
-    if (a.x !== b.x || a.y !== b.y || a.z !== b.z) return null;
-    const sameRotation = (r.x === s.x &&
-      r.y === s.y &&
-      r.z === s.z &&
-      r.w === s.w) ||
-      (r.x === -s.x && r.y === -s.y && r.z === -s.z && r.w === -s.w);
+    if (!Object.is(a.x, b.x) || !Object.is(a.y, b.y) || !Object.is(a.z, b.z)) return null;
+    const sameRotation = (Object.is(r.x, s.x) && Object.is(r.y, s.y) &&
+      Object.is(r.z, s.z) && Object.is(r.w, s.w)) ||
+      (Object.is(r.x, -s.x) && Object.is(r.y, -s.y) &&
+        Object.is(r.z, -s.z) && Object.is(r.w, -s.w));
     if (!sameRotation) return null;
-    if (solved.values.every((value, i) => value === current.values[i]))
+    if (solved.values.length !== current.values.length) return null;
+    if (solved.values.every((value, i) => Object.is(value, current.values[i])))
       continue;
     const open = unknowns.find((one) => one.body === body);
     if (open === undefined) return null;
     for (const [i, value] of solved.values.entries()) {
-      if (value === current.values[i]) continue;
+      if (Object.is(value, current.values[i])) continue;
       if (
         !open.coordinates.includes(i) ||
         isRated(timed, body, i, second) || isRolled(timed, body, i, second) ||
@@ -1040,10 +1242,15 @@ function fromRest(
   };
 }
 
-/** The movement with what the target gave a value put back to where that solve counted from. */
+/**
+ * Count departure from the target's original start only on coordinates
+ * this span can change. A closed ancestor already follows its own path.
+ * Its descendants must see that movement when they solve their holds.
+ */
 function nearAgain(
   { laid, near }: IPosedTarget,
   there: IAutoMovieResolvedPose,
+  open: IAutoMovieResolvedSpan["unknowns"],
 ): IAutoMovieResolvedPose {
   return {
     bodies: there.bodies.map((one): IAutoMovieResolvedPose.IBody => {
@@ -1051,12 +1258,19 @@ function nearAgain(
         { body },
       ) => body === one.body);
       if (first === undefined) return one;
-      const values: Float64Array = one.values.slice();
-      for (const { body, coordinates } of laid)
-        if (body === one.body)
-          for (const coordinate of coordinates)
+      const movable = open.find(({ body }) => body === one.body)?.coordinates;
+      if (!movable?.length) return one;
+      const writable = new Set(movable);
+      let values: Float64Array | undefined;
+      for (const { body, coordinates } of laid) {
+        if (body !== one.body) continue;
+        for (const coordinate of coordinates) {
+          if (!writable.has(coordinate)) continue;
+          values ??= one.values.slice();
           values[coordinate] = first.values[coordinate]!;
-      return { ...one, values };
+        }
+      }
+      return values ? { ...one, values } : one;
     }),
   };
 }

@@ -6,14 +6,16 @@ Change `AGENTS.md` or a skill only on explicit user orders. Otherwise propose th
 
 ## What belongs in a skill
 
-Each sentence in `AGENTS.md` or a skill must pass all three tests.
+Write only concise directions to the agent in every skill, supporting guide and shared or installed page. Omit all comments, quotations, source notes, source tags, bibliographies, provenance and commentary. Keep required front matter, functional navigation, literal identifiers and essential syntax. Convert any operative requirement into a direct instruction.
 
-1. It is the field's standard practice or a recorded decision.
+Apply all three tests to each sentence in `AGENTS.md` or a skill.
+
+1. Require standard practice in the field or a recorded decision.
    - Record project decisions only where project instructions specify.
-   - User policies on agent work count as recorded decisions wherever stated. Examples include team sizes, intervals, authorizations, push and commit rules, and language or naming bans.
+   - Treat user policies on agent work as recorded decisions wherever stated. Preserve team sizes, intervals, authorizations, push and commit rules, and language or naming bans.
    - Never delete a recorded decision for being numeric or resembling a preference.
-2. It holds for every task of its kind, never for one session, campaign, incident, task list or fixture.
-3. It states what to do or check.
+2. Keep only rules valid for every task of their kind. Exclude instructions specific to a session, campaign, incident, task list or fixture.
+3. State what to do or check.
    - Remove descriptions of current implementations, such as constants, formulas, API call order, revision hashes or folder listings.
 
 When shortening, preserve every passing rule unless its [owner](structure.md#rule-ownership) already states it, an executable check enforces it or the content rules exclude it. Check that the same cases and counterexamples still lead to the same decisions.
@@ -30,7 +32,7 @@ When shortening, preserve every passing rule unless its [owner](structure.md#rul
 - State each check as one verifiable assertion with its exceptions.
 - Say whether a list of failures is exhaustive.
 - Check omission and excess together when both can cause failure.
-- Enforce machine-decidable universal rules by extending an existing hook or executable check. Update it and its instructions together.
+- When implementation is in scope, enforce machine-decidable universal rules in an existing hook or executable check. Update its instructions with it.
 - Add a new gate, approval file, hook or CI job only on the user's order.
 
 ## Model configuration

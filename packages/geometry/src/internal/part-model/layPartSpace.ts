@@ -11,6 +11,7 @@ import type { EnvironmentFault } from "../environment-runtime/EnvironmentFault";
 import type { IEnvironmentState } from "../environment-runtime/IEnvironmentState";
 import { environmentKind } from "../environment-runtime/environmentKind";
 import { environmentLayout } from "../environment-runtime/environmentLayout";
+import { faceRectangle } from "../environment-runtime/faceRectangle";
 import { holdsChoice } from "../family/holdsChoice";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
@@ -161,10 +162,9 @@ export function layPartSpace(
     walls.set(index, bare.wall);
     needed.add(entry);
     const outline: readonly IAutoMovieVector2[] = cuts.get(index)!;
-    const xs: readonly number[] = outline.map(({ x }) => x);
-    const ys: readonly number[] = outline.map(({ y }) => y);
-    const cutWidth: number = Math.max(...xs) - Math.min(...xs);
-    const cutHeight: number = Math.max(...ys) - Math.min(...ys);
+    const { left, right, bottom, top } = faceRectangle(outline);
+    const cutWidth: number = right - left;
+    const cutHeight: number = top - bottom;
     if (bare.fill.type === "void")
       return {
         ...bare,

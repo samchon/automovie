@@ -1,3 +1,4 @@
+import { scaled } from "../authored-measures/scaled";
 import { APPARATUS_DRESSES as BUILT } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { JOINERY_DRESSES as JOINERY } from "../detail-forms/JOINERY_DRESSES";
@@ -32,7 +33,10 @@ function seal(axis: "x" | "y", side: 1 | -1): IDetailForm.Dress {
   ];
   return slabForm(
     axis,
-    profile.map(([out, z]) => axis === "x" ? [side * out, z] : [z, side * out]),
+    profile.map(([out, z]) => {
+      const along = scaled<never>(side, out);
+      return axis === "x" ? [along, z] as const : [z, along] as const;
+    }),
     [
       [0, 1],
       [1, 1],
@@ -108,7 +112,7 @@ export const FITTING_DETAILS = {
   cargoPod: [[/^hatch-grip$/, BUILT.tubeY], [/^hatch-post-/, BUILT.tubeZ]],
   plankCoffer: [[/^lid$/, framed("y", 0.03, false, [1, 9])], [/^post-/, JOINERY.post], [/^hinge-/, BUILT.barSleeve]],
   pourVessel: [[/^handle$/, ROUND.contouredGrip]],
-  scenicBasket: [[/^(?:body|lid-wall|willow-panel-\d+)$/, ringForm([
+  scenicBasket: [[/^(?:body|lid-wall|willow-panel-(?:\d+|\{panel\}))$/, ringForm([
     [1, 0], ...grooves(0.04, 0.91, 12, 0.87, 1), [1, 0.93], [0.93, 0.98], [0.7, 1],
     [0.25, 1], [0, 0.97], [0, 0],
   ])]],
@@ -128,7 +132,7 @@ export const FITTING_DETAILS = {
   sculptingStand: [[/^(?:base|disc)$/, ROUND.rimmedDisc], [/^column$/, ROUND.telescope]],
   tabletopSocialProps: [
     [/^button(?:Left|Right)$/, PROP.button], [/^display(?:Left|Right)$/, FITTED.glazed],
-    [/^(?:stick|matchStick[0-9]+)$/, PROP.timberZ],
+    [/^(?:stick|matchStick[0-9]+|match\{match\})$/, PROP.timberZ],
     [/card/i, FITTED.plate],
   ],
   umbrella: [[/^handle$/, PROP.ringedGrip], [/^runner$/, ROUND.knurled], [/^ferrule$/, PROP.button]],

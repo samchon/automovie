@@ -1,9 +1,7 @@
-import {
-  AutoMovieGeometryMath,
-  type AutoMovieGeometrySeparationOperations,
-} from "@automovie/geometry";
+import type { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 import type { IAutoMovieRigSolid } from "@automovie/interface";
 
+import type { IIndexedCorners } from "./IIndexedCorners";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { centreDifference } from "./centreDifference";
 import { lowerSum } from "./lowerSum";
@@ -22,27 +20,40 @@ import { upperSum } from "./upperSum";
  */
 export function encloseLink(
   cores: readonly (AutoMovieGeometrySeparationOperations.ISeparationCore | null)[],
-  trees: readonly (Float64Array | null)[],
+  trees: readonly (IIndexedCorners | null)[],
   out: Float64Array,
   solids?: readonly IAutoMovieRigSolid[],
 ): void {
   const parts: (
     | { readonly kind: "core"; readonly core: AutoMovieGeometrySeparationOperations.ISeparationCore }
-    | { readonly kind: "points"; readonly points: Float64Array }
+    | { readonly kind: "points"; readonly points: Float64Array; readonly origin: readonly number[]; readonly error: number }
   )[] = [];
   for (let number: number = 0; number < cores.length; ++number) {
     const core = cores[number]!;
-    const tree: Float64Array | null =
+    const tree: IIndexedCorners | null =
       solids !== undefined && solids[number]!.kind === "terrain"
         ? null
         : trees[number]!;
     if (core !== null) parts.push({ kind: "core", core });
-    else if (tree !== null)
+    else if (tree !== null) {
+      const solid = solids?.[number];
+      const position = solid?.kind === "mesh" ? solid.transform.position : undefined;
+      // Each turned coordinate was rounded once. Bound the three errors
+      // together using the root box, including subnormal coordinates.
+      let error = 0;
+      if (tree.source) {
+        let largest = 0;
+        for (let i = 0; i < 6; ++i)
+          largest = Math.max(largest, Math.abs(tree[SURFACE_TREE_HEADER + i]!));
+        error = 2 * (Number.EPSILON * largest + Number.MIN_VALUE);
+      }
       parts.push({
         kind: "points",
+        error,
+        origin: position ? [position.x, position.y, position.z] : [0, 0, 0],
         points: tree.subarray(SURFACE_TREE_HEADER + 8 * tree[0]!),
       });
-    else {
+    } else {
       out[3] = Infinity;
       return;
     }
@@ -61,12 +72,16 @@ export function encloseLink(
   for (const part of parts) {
     if (part.kind === "points") {
       for (const [at, value] of part.points.entries()) {
-        low[at % 3] = Math.min(low[at % 3]!, value);
-        high[at % 3] = Math.max(high[at % 3]!, value);
+        const axis = at % 3;
+        low[axis] = Math.min(low[axis]!, lowerSum(part.origin[axis]!, value));
+        high[axis] = Math.max(high[axis]!, upperSum(part.origin[axis]!, value));
       }
       continue;
     }
-    const { centre, offsets, vertices, radius, reach } = part.core;
+    const { vertices, reach } = part.core;
+    const radius = upperSum(part.core.radius, part.core.turnError ?? 0);
+    const centre = part.core.origin ?? part.core.centre;
+    const offsets = part.core.corners ?? part.core.offsets;
     if (offsets !== undefined) {
       for (let at: number = 0; at < offsets.length; at += 3) {
         for (let axis: number = 0; axis < 3; ++axis) {
@@ -92,19 +107,22 @@ export function encloseLink(
   let reach: number = 0;
   for (const part of parts) {
     if (part.kind === "points") {
-      const { points } = part;
+      const { points, origin, error } = part;
       for (let at: number = 0; at < points.length; at += 3)
         reach = Math.max(
           reach,
-          AutoMovieGeometryMath.hypot(
-            points[at]! - out[0]!,
-            points[at + 1]! - out[1]!,
-            points[at + 2]! - out[2]!,
-          ),
+          upperSum(error, upperHypot3(
+            centreDifference(out[0]!, origin[0]!, 0, points[at]!),
+            centreDifference(out[1]!, origin[1]!, 0, points[at + 1]!),
+            centreDifference(out[2]!, origin[2]!, 0, points[at + 2]!),
+          )),
         );
       continue;
     }
-    const { centre, offsets, vertices, radius, reach: coreReach } = part.core;
+    const { vertices, reach: coreReach } = part.core;
+    const radius = upperSum(part.core.radius, part.core.turnError ?? 0);
+    const centre = part.core.origin ?? part.core.centre;
+    const offsets = part.core.corners ?? part.core.offsets;
     if (offsets !== undefined) {
       for (let at: number = 0; at < offsets.length; at += 3) {
         const dx: number = centreDifference(centre[0]!, out[0]!, offsets[at]!, 0);

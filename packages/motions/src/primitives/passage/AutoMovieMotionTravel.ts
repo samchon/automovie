@@ -11,7 +11,7 @@ import type {
   IAutoMovieStagingScalar,
   IAutoMovieStagingTolerance,
   IAutoMovieStagingValue,
-  IAutoMovieVector3,
+  IAutoMovieStagingVector3,
 } from "@automovie/interface";
 
 import { AHEAD } from "../../internal/statement/AHEAD";
@@ -19,12 +19,15 @@ import { ORIGIN } from "../../internal/statement/ORIGIN";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { UP } from "../../internal/statement/UP";
 import { after } from "../../internal/statement/after";
+import { clockNumber } from "../../internal/statement/clockNumber";
 import { during } from "../../internal/statement/during";
 import { follows } from "../../internal/statement/follows";
 import { held } from "../../internal/statement/held";
 import { joined } from "../../internal/statement/joined";
 import { labelled } from "../../internal/statement/labelled";
 import { leaning } from "../../internal/statement/leaning";
+import { sharedFrame } from "../../internal/statement/sharedFrame";
+import { sharedNumber } from "../../internal/statement/sharedNumber";
 import { shifted } from "../../internal/statement/shifted";
 import { stated } from "../../internal/statement/stated";
 import { sum } from "../../internal/statement/sum";
@@ -89,12 +92,12 @@ export namespace AutoMovieMotionTravel {
   }
 
   /** A place on the way, and degrees: nose up, to the left, and over to the right side. */
-  export interface IMark extends leaning.IAngles, IAutoMovieFrameOffset.IShift {
+  export interface IMark extends leaning.IAngles<IAutoMovieStagingNumber>, IAutoMovieFrameOffset.IShift {
     /** Seconds since the begin. */
-    readonly at: number;
+    readonly at: IAutoMovieStagingNumber;
 
     /** Metres per second there. Absent, it follows from the neighbours. */
-    readonly velocity?: IAutoMovieVector3;
+    readonly velocity?: IAutoMovieStagingVector3;
   }
 
   /** A single place is held from the beginning, without a departure velocity. */
@@ -143,7 +146,7 @@ export namespace AutoMovieMotionTravel {
      *
      * @minItems 1
      */
-    readonly values: readonly (readonly [second: number, value: IAutoMovieStagingValue["value"]])[];
+    readonly values: readonly (readonly [second: IAutoMovieStagingNumber, value: IAutoMovieStagingValue["value"]])[];
   }
 
   /** Joints of one body that beat together, or one after another as a wave runs over them. */
@@ -155,7 +158,7 @@ export namespace AutoMovieMotionTravel {
     readonly period: IAutoMovieStagingScalar;
 
     /** Seconds by which each joint is later than the one before it. Absent, all beat together. */
-    readonly trails?: number;
+    readonly trails?: IAutoMovieStagingNumber;
 
     /** Share of a period by which it is ahead. Absent, not at all. */
     readonly ahead?: IAutoMovieStagingNumber;
@@ -164,8 +167,8 @@ export namespace AutoMovieMotionTravel {
     readonly ramp: IAutoMovieStagingNumber;
 
     /** Seconds since the begin between which it beats. The whole time when absent. */
-    readonly from?: number;
-    readonly to?: number;
+    readonly from?: IAutoMovieStagingNumber;
+    readonly to?: IAutoMovieStagingNumber;
   }
 
   /** A joint of the body, and its axis where it has several. */
@@ -179,22 +182,36 @@ export namespace AutoMovieMotionTravel {
   export function go(props: IGo): IAutoMovieStagingGroup {
     const { location, body } = props;
     return act(props, (
-      { frame, marks, faces, rolls, turns = [], keys = [], beats = [], lasts: stays, tolerance },
+      { frame: moving, marks, faces, rolls, turns = [], keys = [], beats = [], lasts: stays, tolerance },
     ) => {
-      const second = (seconds?: number) => at("begin", seconds);
+      const frame = sharedFrame("@Travel/frame", moving);
+      const second = (seconds?: IAutoMovieStagingNumber) => at("begin", seconds);
       const last = marks?.at(-1);
       const staying = marks?.length === 1;
       const begin = at("begin");
       const end = last === undefined && stays === null ? null : at("end");
       const all = during(begin, end);
+      const displacement = ({ x, y, z, along }: IMark): IAutoMovieFrameOffset.IShift =>
+        stated({ x, y, z, along });
+      const clocks: StatementDraft[] = [];
+      const station = (mark: IMark, index: number): readonly [IAutoMovieInstantReference, IMark] => {
+        if (typeof mark.at === "number") return [second(mark.at), mark];
+        // Position, attitude and the path's end must name the same draw.
+        const id: string = `mark${index}`;
+        clocks.push(after(id, begin, clockNumber(`@Travel/${id}.at`, mark.at)));
+        return [at(id), mark];
+      };
       const stations: readonly (readonly [IAutoMovieInstantReference, IMark])[] = !marks
         ? []
-        : staying ? [[begin, marks[0]], [at("end"), marks[0]]] : marks.map((mark) => [second(mark.at), mark]);
+        : staying ? [[begin, marks[0]], [at("end"), marks[0]]] : marks.map(station);
       const keyed = (): IAutoMovieStagingAttitudeKeyed => {
         const [when, first] = stations[0]!;
         const { yaw = 0, pitch = 0, roll = 0 } = first;
-        const fixed = stations.every(([, mark]) => mark === first ||
-          ((mark.yaw ?? 0) === yaw && (mark.pitch ?? 0) === pitch && (mark.roll ?? 0) === roll));
+        const fixed = staying || (
+          typeof yaw === "number" && typeof pitch === "number" && typeof roll === "number" &&
+          stations.every(([, mark]) =>
+            (mark.yaw ?? 0) === yaw && (mark.pitch ?? 0) === pitch && (mark.roll ?? 0) === roll)
+        );
         return {
           type: "keyed",
           keys: fixed
@@ -203,18 +220,23 @@ export namespace AutoMovieMotionTravel {
         };
       };
       return {
-        moments: stays !== null ? [follows("end", begin, stays)] : last === undefined ? [] : [
-          after("end", staying ? edge("way/goes", "end") : stations.at(-1)![0], 0),
+        moments: [
+          ...clocks,
+          ...(stays !== null ? [follows("end", begin, stays)] : last === undefined ? [] : [
+            after("end", staying ? edge("way/goes", "end") : stations.at(-1)![0], 0),
+          ]),
         ],
         way: [
           ...(stations.length === 0 ? [] : [stated({
             type: "path" as const, id: "goes", during: during(begin, staying && stays === null ? null : stations.at(-1)![0]), pace: { type: "keyed" as const }, tolerance,
             course: {
-              type: "points" as const, frame, in: held(frame, begin),
-              points: stations.map((
-                [when, { x, y, z, along, velocity }],
-              ) => stated({ place: ORIGIN, shift: stated({ x, y, z, along }), at: when, velocity })),
-              attitude: typeof faces === "object" ? faces : staying || faces === "keyed"
+              type: "points" as const, frame,
+              // One stationary mark has one shift, including any draw in it.
+              in: staying ? shifted(held(frame, begin), displacement(marks[0])) : held(frame, begin),
+              points: stations.map(([when, mark]) => staying
+                ? { place: ORIGIN, at: when }
+                : stated({ place: ORIGIN, shift: displacement(mark), at: when, velocity: mark.velocity })),
+              attitude: typeof faces === "object" ? faces : faces === "keyed"
                 ? keyed()
                 : { type: "along" as const, axis: AHEAD, upright: UP, ...(faces === "leans" ? { balanced: true as const } : {}) },
             },
@@ -231,18 +253,28 @@ export namespace AutoMovieMotionTravel {
             index: number,
           ): StatementDraft => ({
             type: "keys", id: `keys${index}`, body, pace,
-            keys: values.map(([seconds, value]: IKeys["values"][number]) => ({ at: second(seconds), values: [{ ...joint, value } satisfies IAutoMovieStagingValue] })),
-          })),
-          ...beats.map((
-            { joints, period, trails, ahead, ramp, from, to }: IBeat,
-            index: number,
-          ): StatementDraft => AutoMovieMotionPosture.layOver({
-            id: `beats${index}`, location, from: second(from), lasts: to === undefined ? end : second(to), ramp,
-            law: stated({ type: "wave" as const, period, phase: ahead, sines: [{ amplitude: 1, phase: 0 }] }),
-            on: joints.map(({ size, ...joint }: IBeat["joints"][number], order: number) => stated({
-              type: "coordinate" as const, coordinate: { body, ...joint }, factor: size, delay: trails === undefined ? undefined : sum({ value: trails, factor: order }),
+            keys: values.map(([seconds, value]: IKeys["values"][number], order: number) => ({
+              at: second(clockNumber(`@Travel/keys${index}.time${order}`, seconds)),
+              values: [{ ...joint, value } satisfies IAutoMovieStagingValue],
             })),
           })),
+          ...beats.map((
+            { joints, period, trails: spacing, ahead, ramp, from, to }: IBeat,
+            index: number,
+          ): StatementDraft => {
+            const trails = spacing === undefined ? undefined : sharedNumber(`@Travel/trails${index}`, spacing);
+            return AutoMovieMotionPosture.layOver({
+              id: `beats${index}`,
+              location,
+              from: from === undefined ? begin : second(clockNumber(`@Travel/beats${index}.from`, from)),
+              lasts: to === undefined ? end : second(clockNumber(`@Travel/beats${index}.to`, to)),
+              ramp,
+              law: stated({ type: "wave" as const, period, phase: ahead, sines: [{ amplitude: 1, phase: 0 }] }),
+              on: joints.map(({ size, ...joint }: IBeat["joints"][number], order: number) => stated({
+                type: "coordinate" as const, coordinate: { body, ...joint }, factor: size, delay: trails === undefined ? undefined : sum({ value: trails, factor: order }),
+              })),
+            });
+          }),
         ],
       };
     });
@@ -274,7 +306,7 @@ export namespace AutoMovieMotionTravel {
      *
      * @minimum 0
      */
-    readonly later: number;
+    readonly later: IAutoMovieStagingNumber;
 
     /** Its place in the axes of the leader as this one then was. */
     readonly aside: IAutoMovieFrameOffset.IShift;
@@ -296,11 +328,13 @@ export namespace AutoMovieMotionTravel {
    * foal beside its mare are other delays and places. Nobody measures the neighbours: a gap is as
    * long as the leader goes in the time between.
    *
-   * @returns The act with the moments `begin` and `end`.
+   * @returns The act with `begin` and, for a finite duration, `end`.
    */
   export function follow(props: IFollow): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ leader, members, lasts: stays }) => {
+    return act(props, ({ leader: guide, members, lasts: stays }) => {
+      const leader: IAutoMovieFrameReference = members.length === 1
+        ? guide : sharedFrame("@Travel/leader", guide);
       const { moments, end } = lasts("begin", stays);
       return {
         moments,
@@ -319,7 +353,7 @@ export namespace AutoMovieMotionTravel {
                 aside,
               ),
               frame,
-              stated({ hold }),
+              stated({ hold, lead: 1 }),
             ),
             ...(rolls === undefined ? [] : rolling(location, rolls, end, index)),
           ],
@@ -385,12 +419,14 @@ function rolling(
   if (treads.length === 0) return [];
   // Each tread has a public contact path and end. Only the departure is common.
   const from = at("begin");
+  const ground: IAutoMovieFrameReference = treads.length === 1
+    ? on : sharedFrame(`@Travel/ground${member}`, on);
   return treads.map((tread, index) =>
     AutoMovieMotionContact.roll({
       id: `rolls${member}-${index}`,
       location,
       from,
-      a: on,
+      a: ground,
       b: tread,
       way: null,
       lasts: end,

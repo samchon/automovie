@@ -32,7 +32,7 @@ export function barrelLaws(): Required<IAutoMovieModelOption>["laws"] {
       value: { dimension: "girth" },
       // No ellipse is shorter than four times one of its semi-axes.
       minimum: 0,
-      maximum: scaled(1 / 4, { dimension: "girth" }),
+      maximum: scaled(0.25, { dimension: "girth" }),
     },
     barrelDepthRadius: along,
   };

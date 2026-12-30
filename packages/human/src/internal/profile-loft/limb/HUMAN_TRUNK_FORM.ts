@@ -61,13 +61,13 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     // groove into the upper thigh of a heavy person.
     inguinalCrease: { place: 0.05, direction: 64, tissue: "fold", height: 0.10, above: 0.22, below: 0.24, width: 20, paired: true },
     inguinalCreaseOuter: { place: 0.32, direction: 50, tissue: "fold", height: 0.08, above: 0.22, below: 0.24, width: 20, paired: true },
-    // Each gluteus maximus is a mass of its own that rounds into the cleft and upper sacrum without flattening the lower back.
-    // ESTIMATE for adults and minors of both sexes.
-    buttock: { place: 0.196, direction: 300, tissue: "muscle", height: 0.25, above: 0.5, below: 0.65, width: 35, paired: true, sex: { female: 1, male: 0.95 } },
-    // The cleft between both masses rounds smoothly out on the sacrum without pinching into a narrow slot or trenching up toward the waist.
-    // ESTIMATE for adults and minors of both sexes.
-    glutealCleft: { place: 0.145, direction: 270, tissue: "fold", height: 0.72, above: 0.78, below: 0.45, width: 15 },
-    glutealGap: { place: 0.145, direction: 270, tissue: "muscle", height: -0.15, above: 0.78, below: 0.45, width: 15 },
+    // ESTIMATE across builds. The paired maximus bellies carry the seat into
+    // the thigh. Broadening them across the median also moves the lateral
+    // support of the fold. Keep their lean separation distinct from the
+    // narrower fold in the covering fat. Both taper together on the sacrum.
+    buttock: { place: 0.196, direction: 299, tissue: "muscle", height: 0.25, above: 0.612, below: 0.65, width: 31, paired: true, sex: { female: 1, male: 0.95 } },
+    glutealCleft: { place: 0.145, direction: 270, tissue: "fold", height: 0.86, above: 1.233, below: 0.45, width: 11 },
+    glutealGap: { place: 0.145, direction: 270, tissue: "muscle", height: -0.15, above: 1.233, below: 0.45, width: 11 },
     // Hips are broadest under the seat, 1.027 (women) and 1.013 (men) of the breadth there (AIST/HQL 2003).
     // The greater trochanter stays with the femur.
     // The outer gluteal mass follows the seat towards the thigh, even when the seat falls below the bone.
@@ -130,11 +130,11 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
   // The lower pole ends on the rib tape. A longer fold adds projection to the given girth of the bare ribs.
   breast: { place: CHEST, half: 30, fold: FOLD, upper: 0.48 },
   // Behind, the floor closes in half an ellipse (power 2) so the cleft arches under without a level step behind the thighs.
-  // In front, the pubis hangs fuller (front 3.2) before turning under, avoiding a recessed dark hollow or stout-build front overhang above the crotch.
+  // The front hangs fuller than the back, then turns under into the shared crotch floor.
   // ESTIMATE for adults and minors of both sexes.
   // The sections are level up to the bust point, as the tapes and calipers are. The neck stands across its bones from its base on.
   reach: {
-    from: -0.515, root: 0.196, tip: 3.488, to: 4.086, sides: true, even: true, depth: 0.38, round: [{ from: 0.196, to: -0.526, power: 2, front: 3.2 }],
+    from: -0.515, root: 0.196, tip: 3.488, to: 4.086, sides: true, even: true, depth: 0.38, round: [{ from: 0.196, to: -0.526, power: 2, front: 2.8 }],
     level: { until: 2.068, turned: 2.744 },
   },
 };

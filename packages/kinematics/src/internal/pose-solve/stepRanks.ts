@@ -247,10 +247,19 @@ export function stepRanks(
   if (beyond === undefined) {
     const { missed, active } = answer.value;
     const step: Float64Array = stepOf(answer.value);
-    curves = rows.map((_, rank) =>
-      ranks[rank]!.phase > 2 || missed[rank + 1]!.every((miss) => Math.abs(miss) <= MET)
-        ? []
-        : curveRows(problem, state, pullsOfMiss(problem, state, { step, missed, active }, rank)));
+    const misses = rows.map((_, rank) =>
+      ranks[rank]!.phase <= 2 && missed[rank + 1]!.some((miss) => Math.abs(miss) > MET));
+    const last: number = misses.lastIndexOf(true);
+    // An angle bends across its way and never along it. A stronger angle that the step is still to close
+    // counts its own curve, or a weaker wish would lead the step aside, where the angle opens again.
+    curves = rows.map((own, rank) => {
+      if (rank > last) return [];
+      return curveRows(problem, state, misses[rank]
+        ? pullsOfMiss(problem, state, { step, missed, active }, rank)
+        : own.flatMap((row) => (row.ask?.type === "measure" && row.ask.reader.type === "angle"
+            ? [[row, row.weight * rowError(row)] as const]
+            : [])));
+    });
     if (curves.some(({ length }) => length > 0)) {
       answer = ask(turns ? sense : null);
       if (!answer.success) return answer;

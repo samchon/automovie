@@ -48,9 +48,10 @@ import { coverHumanScalp } from "../scalp-hair/coverHumanScalp";
 import { drawHumanHairStroke } from "../scalp-hair/drawHumanHairStroke";
 import { prepareHumanHairSurface } from "../scalp-hair/prepareHumanHairSurface";
 import { prepareHumanHeadHair } from "../scalp-hair/prepareHumanHeadHair";
+import { prepareHumanScalpTint } from "../scalp-hair/prepareHumanScalpTint";
+import { recolourHumanHairRibbons } from "../scalp-hair/recolourHumanHairRibbons";
 import { rideHumanBone } from "../scalp-hair/rideHumanBone";
 import { settleHumanScalpHair } from "../scalp-hair/settleHumanScalpHair";
-import { shadeHumanScalp } from "../scalp-hair/shadeHumanScalp";
 import { thickenHumanHairRibbons } from "../scalp-hair/thickenHumanHairRibbons";
 import type { IHumanTexturedSkin } from "../skin-appearance/IHumanTexturedSkin";
 import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
@@ -135,6 +136,10 @@ export function prepareHumanAppearanceModel(
   // The skin fixes these measurements for this reader. A supplied cut may
   // need only the centre for shading and never use the clearance tables.
   let surface: IHumanHairPreparedSurface | undefined;
+  let scalpMesh: {
+    readonly mesh: IAutoMovieMesh;
+    readonly fit: ReturnType<typeof prepareHumanScalpTint>;
+  } | undefined;
   let centre: IHumanHairCranium["centre"] | undefined;
 
   return (appearance: IHumanAppearanceSource): IHumanAppearanceModel => {
@@ -335,9 +340,10 @@ export function prepareHumanAppearanceModel(
     });
     if (scalp?.key === key) {
       // Another colour of the same strands changes only the skin between them.
-      if (scalp.prepared !== null && scalp.body?.color !== hair.color)
-        scalp =
-          { ...scalp, body: shade(scalp.prepared, hair.color) };
+      if (scalp.body !== null) {
+        const body: IScalpTint = shade(scalp.prepared!, hair.color, scalp.body);
+        if (body !== scalp.body) scalp = { ...scalp, body };
+      }
       return scalp.worn;
     }
     function anatomical(
@@ -374,7 +380,25 @@ export function prepareHumanAppearanceModel(
       prepared = anatomical();
     }
     let worn: IWornHair | null = null;
-    if (prepared !== null) {
+    const repeat: boolean = growth !== undefined && scalp?.growth === growth &&
+      prepared !== null && prepared === scalp.prepared;
+    const previous: IWornHair | null = repeat ? scalp!.worn : null;
+    const ribbon: IAutoMovieModelPart | undefined = previous?.parts.length === 1
+      ? previous.parts[0]
+      : undefined;
+    if (previous && ribbon?.id === "hair" && ribbon.geometry.type === "mesh" &&
+        prepared !== null && prepared.strands.count === prepared.guides &&
+        ribbon.geometry.mesh.positions.length === 12 * prepared.guides * prepared.strands.points) {
+      const mesh: IAutoMovieMesh = ribbon.geometry.mesh;
+      const colors: number[] = recolourHumanHairRibbons(prepared, blend);
+      worn = {
+        ...previous,
+        parts: [{
+          ...ribbon,
+          geometry: { type: "mesh", mesh: { ...mesh, colors } },
+        }],
+      };
+    } else if (prepared !== null) {
       const head: IAutoMovieResolvedBone | undefined =
         skin.restBones.find(
           (frame: IAutoMovieResolvedBone): boolean => frame.bone === "head",
@@ -463,7 +487,7 @@ export function prepareHumanAppearanceModel(
       worn,
       findings: [...notices, ...prepared?.findings ?? []],
       prepared,
-      body: prepared === null ? null : shade(prepared, hair.color),
+      body: prepared === null ? null : shade(prepared, hair.color, repeat ? scalp!.body : null),
     };
     return worn;
   }
@@ -472,7 +496,13 @@ export function prepareHumanAppearanceModel(
   function shade(
     { shade: { reach }, strands }: IHumanScalpHair,
     color: HumanHairColor,
-  ): { readonly color: HumanHairColor; readonly part: IAutoMovieModelPart; readonly findings: readonly IHumanAppearanceFinding[] } {
+    previous: IScalpTint | null,
+  ): IScalpTint {
+    const tint: IAutoMovieColor = averageHumanHair(color);
+    if (previous !== null &&
+        Object.is(previous.tint.r, tint.r) && Object.is(previous.tint.g, tint.g) &&
+        Object.is(previous.tint.b, tint.b))
+      return previous;
     const findings: IHumanAppearanceFinding[] = [];
     const part: IAutoMovieModelPart = dressed.model.parts.find(
       ({ id }: IAutoMovieModelPart): boolean => id === "body",
@@ -484,22 +514,30 @@ export function prepareHumanAppearanceModel(
     const base: IAutoMovieColor = dressed.model.materials.find(
       ({ id }: IAutoMovieMaterial): boolean => id === part.material,
     )!.baseColor;
-    const tint: IAutoMovieColor = averageHumanHair(color);
     centre ??= surface?.centre ?? prepareHumanHairCranium(skin).centre;
+    if (scalpMesh?.mesh !== mesh)
+      scalpMesh = { mesh, fit: prepareHumanScalpTint(mesh, rideHumanBone(skin, "head")) };
+    const paint: IScalpTint["paint"] = previous?.paint ??
+      scalpMesh.fit(reach, coverHumanScalp(strands, centre), findings);
     const shaded: IAutoMovieModelPart = {
       ...part,
       geometry: {
         type: "mesh",
         mesh: Object.assign(copyPreparedMesh(mesh), {
-          colors: shadeHumanScalp(mesh, reach, rideHumanBone(skin, "head"), {
-            cover: coverHumanScalp(strands, centre),
-            factors: [tint.r / base.r, tint.g / base.g, tint.b / base.b],
-          }, findings),
+          colors: paint([tint.r / base.r, tint.g / base.g, tint.b / base.b]),
         }),
       },
     };
-    return { color, part: shaded, findings };
+    return { tint, paint, part: shaded, findings: previous?.findings ?? findings };
   }
+}
+
+/** The immutable skin fit and the most recent root colour applied to it. */
+interface IScalpTint {
+  readonly tint: IAutoMovieColor;
+  readonly paint: ReturnType<ReturnType<typeof prepareHumanScalpTint>>;
+  readonly part: IAutoMovieModelPart;
+  readonly findings: readonly IHumanAppearanceFinding[];
 }
 
 /** Scalp hair as the model carries it. */

@@ -88,7 +88,7 @@ export function boundsOf(
   const { coordinates, factors, most: sum } = coupling;
   const own: number = factors[coordinates.indexOf(follower)]!;
   let [least, most]: [number, number] = [sum / own, sum / own];
-  const moves: IRigFollowBounds.ILeader[] = [];
+  const moves = new Map<number, { way: number; steepest: number }>();
   for (const slot of coordinates.keys()) {
     const slope: number = -factors[slot]! / own;
     // A term without a share counts for nothing, also where its coordinate has no end.
@@ -96,25 +96,16 @@ export function boundsOf(
     const term: IRigFollowBounds = boundTerm(coupling, slot, room);
     least += slope * (slope > 0 ? term.least : term.most);
     most += slope * (slope > 0 ? term.most : term.least);
-    for (const { leader, way, steepest } of term.leaders)
-      moves.push({
-        leader,
-        way: way === 0 ? 0 : Math.abs(slope) * way,
-        steepest: Math.abs(slope) * steepest,
-      });
+    for (const { leader, way, steepest } of term.leaders) {
+      const total = moves.get(leader) ?? { way: 0, steepest: 0 };
+      if (way !== 0) total.way += Math.abs(slope) * way;
+      if (steepest !== 0) total.steepest += Math.abs(slope) * steepest;
+      moves.set(leader, total);
+    }
   }
-  const leaders: readonly IRigFollowBounds.ILeader[] = leadersOf(
-    coupling,
-    follower,
-  ).map((leader) => {
-    const own: readonly IRigFollowBounds.ILeader[] = moves.filter(
-      (one) => one.leader === leader,
-    );
-    return {
-      leader,
-      way: own.reduce((all, { way }) => all + way, 0),
-      steepest: own.reduce((all, { steepest }) => all + steepest, 0),
-    };
-  });
+  const leaders = leadersOf(coupling, follower).map((leader) => ({
+    leader,
+    ...(moves.get(leader) ?? { way: 0, steepest: 0 }),
+  }));
   return { least, most, leaders };
 }

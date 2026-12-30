@@ -40,6 +40,9 @@ export interface IModelSource extends Pick<
    */
   readonly homes?: Readonly<Record<string, number>>;
 
+  /** Public part sites declare their surfaces independently of the colliders. */
+  readonly partSites?: IAutoMovieGeometryPartCompiled["sites"];
+
   /** Declared coaxial rolling bands keyed by public band name, when authored on a part-model. */
   readonly bands?: Readonly<Record<string, IAutoMovieGeometryPartCompiled.IBand>>;
 

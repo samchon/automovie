@@ -278,6 +278,9 @@ export namespace AutoMovieArchetypeGuitar {
 
     /** Length of the thigh's contact, of the body's. */
     lapContact: number;
+
+    /** Position of the lap contact from the tail as a share of body length. */
+    lapStation: number;
   }
 
   /** The round sound hole. */

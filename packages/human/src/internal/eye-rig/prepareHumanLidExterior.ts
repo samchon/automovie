@@ -49,11 +49,13 @@ export function prepareHumanLidExterior(
   points: ReadonlyMap<number, IHumanLidPoint>,
   face: ReadonlyMap<number, IHumanLidPoint>,
   field: AutoMovieGeometryHarmonicFieldOperations.IHarmonicField,
+  margin?: ReadonlySet<number>,
 ): {
   project(
     samples: ReadonlyMap<number, IHumanLidSample>,
     radius: IHumanLidRig.ISide["radius"],
     carried: ReadonlyMap<number, IHumanLidShift>,
+    marginOnly?: boolean,
   ): void;
   extend(
     carried: ReadonlyMap<number, AutoMovieVector3Tuple>,
@@ -148,6 +150,7 @@ export function prepareHumanLidExterior(
   const harmonicCoord: Float64Array = field.solve(coordRhs, 1);
   const faceCount: number = face.size;
   const faceVerts: Int32Array = new Int32Array(faceCount);
+  const marginRows: number[] = [];
   const faceUnknown: Int32Array = new Int32Array(faceCount);
   const faceRest: AutoMovieVector3Tuple[] = [];
   const faceSize: Float64Array = new Float64Array(faceCount);
@@ -158,6 +161,7 @@ export function prepareHumanLidExterior(
   for (const [v, { rest }] of face) {
     const unk: number = field.row[v]!;
     const s: number = Math.max(0, Math.min(1, harmonicCoord[unk]!));
+    if (margin?.has(v)) marginRows.push(fIdx);
     faceVerts[fIdx] = v;
     faceUnknown[fIdx] = unk;
     faceRest.push(rest);
@@ -256,7 +260,9 @@ export function prepareHumanLidExterior(
     samples: ReadonlyMap<number, IHumanLidSample>,
     radius: IHumanLidRig.ISide["radius"],
     carried: ReadonlyMap<number, IHumanLidShift>,
+    marginOnly?: boolean,
   ): void {
+    if (marginOnly && marginRows.length === 0) return;
     for (let s: number = 0; s < innerCount; ++s) {
       const v: number = innerVerts[s]!;
       const start: AutoMovieVector3Tuple = samples.get(v)!.point;
@@ -296,7 +302,12 @@ export function prepareHumanLidExterior(
     }
     const near: Float64Array = solveInner();
     const far: Float64Array | null = hasOuter ? solveOuter() : null;
-    for (let idx: number = 0; idx < faceCount; ++idx) {
+    // The closed pose needs the same harmonic field, but only the margin
+    // samples read it. The actual pose still projects every exterior row.
+    const outerRadius = radius.bound?.maxRadius ?? Infinity;
+    const count: number = marginOnly ? marginRows.length : faceCount;
+    for (let row: number = 0; row < count; ++row) {
+      const idx: number = marginOnly ? marginRows[row]! : row;
       const v: number = faceVerts[idx]!;
       const i: number = 4 * faceUnknown[idx]!;
       const inW: number = faceInW[idx]!;
@@ -312,10 +323,10 @@ export function prepareHumanLidExterior(
       );
       const p: AutoMovieVector3Tuple = samples.get(v)!.point;
       // A thin edge that comes to lie before the cornea still stays out of it.
-      const distance: number = Math.max(
-        radius(dx, dy, dz),
-        faceSize[idx]! + both(3),
-      );
+      const carriedDistance = faceSize[idx]! + both(3);
+      const distance = carriedDistance > outerRadius
+        ? carriedDistance
+        : Math.max(radius(dx, dy, dz), carriedDistance);
       p[0] = dx * distance;
       p[1] = dy * distance;
       p[2] = dz * distance;
@@ -348,6 +359,7 @@ export function prepareHumanLidExterior(
     if (!hasOuter) return result;
     const far: Float64Array = solveOuter();
     const [cx, cy, cz]: readonly [number, number, number] = side.centre;
+    const outerRadius = side.radius.bound?.maxRadius ?? Infinity;
     for (let idx: number = 0; idx < faceCount; ++idx) {
       const v: number = faceVerts[idx]!;
       const i: number = 4 * faceUnknown[idx]!;
@@ -358,8 +370,10 @@ export function prepareHumanLidExterior(
         far[i + 1]! * outW,
         far[i + 2]! * outW,
       );
-      const distance: number =
-        Math.max(side.radius(dx, dy, dz), faceSize[idx]! + far[i + 3]! * outW);
+      const carriedDistance = faceSize[idx]! + far[i + 3]! * outW;
+      const distance = carriedDistance > outerRadius
+        ? carriedDistance
+        : Math.max(side.radius(dx, dy, dz), carriedDistance);
       result.set(v, [
         cx + dx * distance - positions[3 * v]!,
         cy + dy * distance - positions[3 * v + 1]!,

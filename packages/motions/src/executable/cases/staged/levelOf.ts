@@ -17,9 +17,10 @@ export function levelOf(
   { body }: Pick<IPlacedModel, "body">,
   shift?: IAutoMovieFrameOffset.IShift,
 ): IAutoMovieFrameOffset {
-  const { x, y, z, w } = body.start!.place.rotation;
-  return shifted(
-    shifted(onPart(body.id), undefined, { x: -x, y: -y, z: -z, w }),
-    shift,
-  );
+  return shifted({
+    type: "carried",
+    frame: { type: "world" },
+    from: shifted({ type: "world" }, undefined, body.start!.place.rotation),
+    to: onPart(body.id),
+  }, shift);
 }

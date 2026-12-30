@@ -12,11 +12,15 @@ import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieVie
 import type { IAutoMovieViewParallelAxis } from "../../../geometry/loft/IAutoMovieViewParallelAxis";
 import { AutoMovieGeometryViewAxisJet } from "../../../geometry/surface/AutoMovieGeometryViewAxisJet";
 import { AutoMovieGeometryViewOutline } from "../../../geometry/surface/AutoMovieGeometryViewOutline";
-import { AutoMovieGeometryViewOutlineRead } from "../../../geometry/surface/AutoMovieGeometryViewOutlineRead";
 import { AutoMovieGeometryViewParameter } from "../../../geometry/surface/AutoMovieGeometryViewParameter";
 import { hypotBinary64 } from "../../binary64/binary64Operations";
+import type { IOutlineStation } from "../../curve/engineViewOutlineRead/IOutlineStation";
+import { applyOutlineStation } from "../../curve/engineViewOutlineRead/applyOutlineStation";
+import { readOutlinePolynomial } from "../../curve/engineViewOutlineRead/readOutlinePolynomial";
+import { valueAt } from "../../curve/engineViewOutlineRead/valueAt";
+import { mapStation } from "../../curve/engineViewParameter/mapStation";
+import { sameParameter } from "../../curve/engineViewParameter/sameParameter";
 import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
-import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 /** Admit fixed planes and their coordinate curves. */
@@ -30,28 +34,53 @@ export function create(
   const tolerance: number = 64 * Number.EPSILON;
   const normU: number = hypotBinary64(U[0], U[1], U[2]);
   const normV: number = hypotBinary64(V[0], V[1], V[2]);
-  // Check unit lengths first so products in the dot cannot overflow.
-  if (Math.abs(normU - 1) > tolerance || Math.abs(normV - 1) > tolerance)
-    return refuseGeometry("surface", "parallel chart directions must be unit and perpendicular");
-  const dotUV: number = U[0] * V[0] + U[1] * V[1] + U[2] * V[2];
-  if (Math.abs(dotUV) > tolerance)
+  // Short-circuit the dot product until both unit lengths have passed.
+  const orthonormal: boolean =
+    Math.abs(normU - 1) <= tolerance &&
+    Math.abs(normV - 1) <= tolerance &&
+    Math.abs(U[0] * V[0] + U[1] * V[1] + U[2] * V[2]) <= tolerance;
+  if (!orthonormal)
     return refuseGeometry("surface", "parallel chart directions must be unit and perpendicular");
   const curves: IAutoMovieViewOutline.IOutline[] = [];
+  const declarations: IAutoMovieViewParallelAxis.IOrigin["x"][] = [];
+  const outcomes: IAutoMovieViewOutline.IResult[] = [];
+  const warnings: IAutoMovieGeometryError[] = [];
+  const maps: number[] = [];
+  const owners: number[] = [];
   for (const coordinate of ["x", "y", "z"] as const) {
+    const declaration = origin[coordinate];
+    const prior: number = declarations.indexOf(declaration);
     const source: IAutoMovieViewOutline.IResult =
-      AutoMovieGeometryViewOutline.create(origin[coordinate]);
-    if (!source.success)
-      return mapGeometryFailureReason(source, (reason) => `parallel origin ${coordinate}: ${reason}`);
+      prior < 0 ? AutoMovieGeometryViewOutline.create(declaration) : outcomes[prior]!;
+    const describe = (reason: string): string => `parallel origin ${coordinate}: ${reason}`;
+    for (const warning of source.warnings ?? [])
+      warnings.push({ ...warning, reason: describe(warning.reason) });
+    if (!source.success) {
+      const failure = mapGeometryFailureReason(source, describe);
+      return warnings.length ? { ...failure, warnings } : failure;
+    }
+    const parameter = source.value.parameter;
+    const shared: number = curves.findIndex((other) => parameter === undefined
+      ? other.parameter === undefined : sameParameter(parameter, other.parameter));
+    maps.push(shared < 0 ? curves.length : shared);
+    owners.push(prior < 0 ? curves.length : prior);
+    declarations.push(declaration);
+    outcomes.push(source);
     curves.push(source.value);
+  }
+  function coordinateAt(c: number, station: number): number {
+    const x: number | null = mapStation(curves[c]!.parameter, station);
+    if (x === null)
+      throw new Error(`parallel origin ${c}: station ${station} overflows inside the source parameter domain`);
+    return x;
   }
   function at(station: number): IAutoMovieLoftSectionFrame {
     const point: AutoMovieVector3Tuple = [0, 0, 0];
-    for (let c: number = 0; c < 3; c++) {
-      const value: IAutoMovieResult<number, IAutoMovieGeometryError, null> =
-        AutoMovieGeometryViewOutlineRead.value(curves[c]!, station);
-      if (!value.success)
-        throw new Error(`parallel origin ${c}: ${readGeometryFailureReason(value)}`);
-      point[c] = value.value;
+    const xs: number[] = [];
+    for (let c: number = 0; c < 3; ++c) {
+      const map: number = maps[c]!;
+      if (map === c) xs[c] = coordinateAt(c, station);
+      point[c] = owners[c] === c ? valueAt(curves[c]!, station, xs[map]!) : point[owners[c]!]!;
     }
     return { origin: point, u: [...U], v: [...V] };
   }
@@ -64,29 +93,31 @@ export function create(
       const point: AutoMovieVector3Tuple = [0, 0, 0];
       const first: AutoMovieVector3Tuple = [0, 0, 0];
       const second: AutoMovieVector3Tuple = [0, 0, 0];
-      for (let c: number = 0; c < 3; c++) {
-        const result: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError, null> =
-          AutoMovieGeometryViewOutlineRead.at(curves[c]!, station);
-        if (!result.success) {
-          const value: IAutoMovieResult<number, IAutoMovieGeometryError, null> =
-            AutoMovieGeometryViewOutlineRead.value(curves[c]!, station);
-          if (!value.success)
-            throw new Error(`parallel origin ${c}: ${readGeometryFailureReason(value)}`);
-          return null;
+      const stations: IOutlineStation[] = [];
+      for (let c: number = 0; c < 3; ++c) {
+        const owner: number = owners[c]!;
+        if (owner !== c) {
+          point[c] = point[owner]!;
+          first[c] = first[owner]!;
+          second[c] = second[owner]!;
+          continue;
         }
-        const reading: IAutoMovieViewOutline.IReading = result.value;
-        const transfer: [number, number] | null =
-          AutoMovieGeometryViewParameter.transferJet(
-            curves[c]!.parameter,
-            parameter,
-            station,
-          );
-        if (transfer === null) return null;
-        point[c] = reading.value;
-        first[c] = reading.parameterJet[0] * transfer[0];
-        second[c] =
-          reading.parameterJet[1] * transfer[0] * transfer[0] +
-          reading.parameterJet[0] * transfer[1];
+        const curve: IAutoMovieViewOutline.IOutline = curves[c]!;
+        const map: number = maps[c]!;
+        if (map === c) {
+          const x: number | null = mapStation(curve.parameter, station);
+          if (x === null) return null;
+          // A transfer can be regular even at a singular station parameter.
+          const change = AutoMovieGeometryViewParameter.transferJet(curve.parameter, parameter, station);
+          if (change === null) return null;
+          stations[c] = { x, change, span: -1 };
+        }
+        const mapped: IOutlineStation = stations[map]!;
+        const sample = readOutlinePolynomial(curve, mapped.x, mapped);
+        if (!applyOutlineStation(sample, mapped)) return null;
+        point[c] = station === curve.ends.bottom || station === curve.ends.top ? 0 : sample[0];
+        first[c] = sample[1];
+        second[c] = sample[2];
       }
       return AutoMovieGeometryViewAxisJet.fixed(
         { origin: point, u: [...U], v: [...V] },
@@ -95,5 +126,5 @@ export function create(
       );
     },
   };
-  return { success: true, value };
+  return warnings.length ? { success: true, value, warnings } : { success: true, value };
 }

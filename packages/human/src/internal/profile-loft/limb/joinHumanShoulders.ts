@@ -1,4 +1,4 @@
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 
 import { swapSkinJointSide } from "../../skin-rig/swapSkinJointSide";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
@@ -37,9 +37,11 @@ export function joinHumanShoulders(
   const wide = shoulderHumanTrunk(trunk, wall, skins[0], arms.length > 1 ? skins[1] ?? null : undefined);
   return {
     trunk: wide.trunk,
-    arms: arms.map(({ rows, joints, half }, i) => {
+    arms: arms.map(({ rows, joints, half, notes }, i) => {
       const skin = skins[i];
-      return skin && rows.length ? seatHumanShoulder(rows, skin, i && wide.right ? wide.right : wide.columns, joints, body, half!) : rows;
+      return skin && rows.length
+        ? seatHumanShoulder(rows, skin, i && wide.right ? wide.right : wide.columns, joints, body, half!, notes)
+        : rows;
     }),
   };
 }
@@ -72,5 +74,7 @@ export namespace joinHumanShoulders {
     readonly joints: Readonly<Record<string, AutoMovieVector3Tuple>>;
     /** Mean radius of the arm where it joins the trunk. */
     readonly half: number | undefined;
+    /** Findings from this seat on the torso, independent of the cached arm. */
+    readonly notes?: IAutoMovieConstructionDiagnostic[];
   }
 }

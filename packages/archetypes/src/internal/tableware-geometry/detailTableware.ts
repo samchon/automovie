@@ -122,14 +122,14 @@ function platterWall(): Drawings[number]["form"] {
     },
     stations: LIP.map(([at, share, drawn]) => {
       const outer = (axis: "x" | "z") =>
-        sum(scaled(1 - share, foot[axis]), scaled(share, rim[axis]));
+        sum(scaled(difference<never>(1, share), foot[axis]), scaled(share, rim[axis]));
       return {
         at,
         section: ring((axis) =>
           difference(outer(axis), scaled(drawn, wall[axis])),
         ),
         holes: [
-          ring((axis) => difference(outer(axis), scaled(1 - drawn, wall[axis]))),
+          ring((axis) => difference(outer(axis), scaled(difference<never>(1, drawn), wall[axis]))),
         ],
       };
     }),

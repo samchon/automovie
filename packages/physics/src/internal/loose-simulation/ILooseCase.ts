@@ -8,11 +8,13 @@ import type { ILooseClamp } from "./ILooseClamp";
 import type { ILooseCord } from "./ILooseCord";
 import type { ILooseCurl } from "./ILooseCurl";
 import type { ILooseGroup } from "./ILooseGroup";
+import type { ILooseGuide } from "./ILooseGuide";
 import type { ILooseHold } from "./ILooseHold";
 import type { ILooseJoint } from "./ILooseJoint";
 import type { ILooseLaw } from "./ILooseLaw";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMeshes } from "./ILooseMeshes";
+import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import type { ILooseMover } from "./ILooseMover";
 import type { ILoosePush } from "./ILoosePush";
 import type { ILooseRigid } from "./ILooseRigid";
@@ -34,6 +36,9 @@ export interface ILooseCase extends IPreparedPoses {
 
   /** The cords among them, with the same numbers. */
   readonly cords: readonly ILooseCord[];
+
+  /** Analytical round guides fixed to rigid carriers for cords. */
+  readonly guides: readonly ILooseGuide[];
 
   /** The sheets and volumes among them, or `null` without any. */
   readonly meshes: ILooseMeshes | null;
@@ -124,6 +129,9 @@ export interface ILooseCase extends IPreparedPoses {
 
   /** Prepared clearance reader reusing staged solids and workspace across substeps. */
   readonly clearance?: IClearanceReader | null;
+
+  /** Triangle contact geometry and scratch, shared across spans of this request. */
+  readonly facets?: () => Pick<ILooseMeshSpan, "solids" | "work">;
 
   /** Holds with an end on something that is moved here: those of the request, then those of rigs. */
   readonly holds: readonly ILooseHold[];

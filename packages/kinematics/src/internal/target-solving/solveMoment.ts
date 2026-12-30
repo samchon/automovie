@@ -20,6 +20,7 @@ import { placeCarried } from "../root-carrying/placeCarried";
 import type { IRateBound } from "../schedule-setting/IRateBound";
 import type { prepareMassWriters } from "../solve-order/prepareMassWriters";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
+import type { askKeys } from "../statement-measuring/askKeys";
 import type { IHung } from "./IHung";
 import type { IPoseHistory } from "./IPoseHistory";
 import type { IPoseSolids } from "./IPoseSolids";
@@ -160,7 +161,10 @@ export function solveMoment(
           new Set(part.statements),
           { staging, reads, unknowns: part.unknowns, ...(index && { index }), ...(reserve && { reserve }) },
         );
-    const known: AutoMovieKinematicsPoseSolve.ISolved | null = props.reach === undefined && masses.length === 0 && solids === null
+    const keyed = part.statements.length === 1 &&
+      staging.statements[part.statements[0]!]?.statement.type === "keys";
+    const known: AutoMovieKinematicsPoseSolve.ISolved | null = props.reach === undefined &&
+      masses.length === 0 && solids === null && (!keyed || isFreshPosition)
       ? settleJoint(
           {
             staging,
@@ -174,6 +178,7 @@ export function solveMoment(
           independent,
           passes.isTied,
           isFreshPosition,
+          props.keys,
         )
       : null;
     if (known !== null) {
@@ -287,6 +292,8 @@ const ROUNDS: number = 20;
 
 /** What one moment is solved from. */
 interface IMomentRequest {
+  /** Position rows prepared for this solve plan and its clock. */
+  readonly keys?: typeof askKeys;
   readonly history?: IPoseHistory;
   readonly passes: Pick<IPasses, "sweepTree" | "placeFrames" | "solvePose" | "tell"> &
     Partial<Pick<IPasses, "boundReach" | "isTied">>;
@@ -299,7 +306,7 @@ interface IMomentRequest {
   readonly seconds: Float64Array;
   /** What is solved together there, and what follows without a solve. */
   readonly order: IAutoMovieResolvedOrder;
-  /** Every body, from which the answer departs as little as it can. */
+  /** Every participating body, from which the answer departs as little as it can. */
   readonly near: IAutoMovieResolvedPose;
   readonly guess: IAutoMovieResolvedPose | null;
   /** Where joints that start at their rest were solved last, for a chain that shows no side in its start. Absent, none was. */

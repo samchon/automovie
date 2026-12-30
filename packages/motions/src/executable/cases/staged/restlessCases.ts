@@ -71,7 +71,7 @@ function taps(side: AutoMovieBodySide): IStagedCase {
     playRows.once("wears", 0.3, FACES.impatient, [loads, count * cycle, 0.5]),
     ...["up0", `up${count - 1}`].map((up) => promised(`the toes are up at ${up}`, here(), at(`taps/${up}`), lifts, { least: limbs.metre(0.02) })),
     promised("the toes are down between", here(), at("taps/tap0"), lifts, { most: 0.01 }),
-  ], () => [AutoMovieMotionStance.tap({ id: "taps", location: here(), from: STAGE_START, body: "a", side, with: "toes", count, cycle, still: 0.3, loads, settles: 0.5, lifts: 0.038 })]);
+  ], () => [AutoMovieMotionStance.tap({ id: "taps", location: here(), from: STAGE_START, body: "a", side, with: "toes", heelShare: 0.25, count, cycle, overlap: 0.2, still: 0.3, loads, settles: 0.5, lifts: 0.038 })]);
 }
 
 /** Laced hands go from before the body over the head, palms up. The back arches and the trunk sways to either side. */
@@ -138,12 +138,12 @@ function cracks(): readonly IStagedCase[] {
   return [
     signCase("gesture-crack-knuckles-fist", {
       near: {
-        lead: { fingers: FINGERS.cupped }, other: { fingers: FINGERS.fist, at: { out: 0, up: 0, ahead: 0.43, fingers: { x: -0.8, y: 0, z: 0.6 }, palm: AXES.back } }, meets: [{ end: "leadPalm", on: "otherHandBack", hold: tilted(50) }],
+        lead: { fingers: FINGERS.cupped }, other: { fingers: FINGERS.fist, at: { from: "chest", surface: "Palm", out: 0, up: 0, ahead: 0.43, fingers: { x: -0.8, y: 0, z: 0.6 }, palm: AXES.back } }, meets: [{ end: "leadPalm", on: "otherHandBack", hold: tilted(50) }],
       },
       times: { arrives: 0.5, lasts: 0.9, back: 0.6 }, face: FACES.determined,
     }),
     signCase("gesture-crack-knuckles-push", "crackKnuckles", { also: ahead(0.4) }),
-    signCase("gesture-crack-knuckles-push-low", { ...push, near, far: { lead: { at: { out: 0.07, up: -0.28, ahead: 0.62, fingers: handAt.INWARD, palm: { x: 0, y: -0.5, z: 1 } } } } }, { also: ahead(0.3) }),
+    signCase("gesture-crack-knuckles-push-low", { ...push, near, far: { lead: { at: { from: "chest", surface: "Palm", out: 0.07, up: -0.28, ahead: 0.62, fingers: handAt.INWARD, palm: { x: 0, y: -0.5, z: 1 } } } } }, { also: ahead(0.3) }),
   ];
 }
 

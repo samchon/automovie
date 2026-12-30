@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
+import { UP } from "../vectors/vector3/UP";
 import { prepareFormationTurn } from "./prepareFormationTurn";
 import { prepareTransformFormationPoint } from "./prepareTransformFormationPoint";
 
@@ -22,15 +22,21 @@ export function prepareComposeFormationHeroTransform(
     anchor,
     baseFacingDeg,
   );
-  return (source, motion): IAutoMovieTransform => ({
-    translation: AutoMovieGeometryVector3.add(
-      place(motion),
-      AutoMovieGeometryVector3.subtract(source.translation, base.translation),
-    ),
-    rotation: AutoMovieGeometryQuaternion.multiply(
-      prepareFormationTurn(motion),
-      source.rotation,
-    ),
-    scale: { ...source.scale },
-  });
+  const yaw = AutoMovieGeometryQuaternion.prepareAxisAngle(UP);
+  const { x, y, z } = base.translation;
+  return (source, motion): IAutoMovieTransform => {
+    const at: IAutoMovieVector3 = place(motion);
+    return {
+      translation: {
+        x: at.x + (source.translation.x - x),
+        y: at.y + (source.translation.y - y),
+        z: at.z + (source.translation.z - z),
+      },
+      rotation: AutoMovieGeometryQuaternion.multiply(
+        prepareFormationTurn(motion, yaw),
+        source.rotation,
+      ),
+      scale: { ...source.scale },
+    };
+  };
 }

@@ -1,5 +1,7 @@
 import type {
   IAutoMovieMesh,
+  IAutoMovieModelDrawing,
+  IAutoMovieModelEllipticArc,
   IAutoMovieModelShapeTube,
 } from "@automovie/interface";
 
@@ -8,6 +10,7 @@ import type { ITurnedPoint } from "../form-geometry/ITurnedPoint";
 import { revolveProfile } from "../form-geometry/revolveProfile";
 import { FormFailure } from "./FormFailure";
 import { drawingBudget } from "./drawingBudget";
+import { meridianPoints } from "./meridianPoints";
 import { revolveArc } from "./revolveArc";
 import { roundSegments } from "./roundSegments";
 
@@ -16,20 +19,23 @@ import { roundSegments } from "./roundSegments";
  * discs, and one that returns to its start is a ring, open round the axis.
  */
 export function turnMeridian(
-  meridian: readonly ITurnedPoint[],
+  meridian: readonly (ITurnedPoint | IAutoMovieModelEllipticArc | IAutoMovieModelDrawing.IRadialSpan)[],
   arc?: IAutoMovieModelShapeTube.IArc,
+  closed = false,
 ): IAutoMovieMesh {
-  drawingBudget(meridian.length);
-  if (meridian.length < 2) throw new RangeError("A meridian needs two points.");
+  const expanded = meridianPoints(meridian, "explicit");
+  if (expanded.length < 2) throw new RangeError("A meridian needs two points.");
   let radius: number = 0;
-  for (const { x, z = x } of meridian) radius = Math.max(radius, x, z);
+  for (const { x, z = x } of expanded) radius = Math.max(radius, x, z);
   const segments: number = roundSegments(radius, arc ? arc.to - arc.from : 360);
-  drawingBudget((meridian.length + 2) * (segments + 1));
-  const profile: ITurnedPoint[] = [...meridian];
+  drawingBudget((expanded.length + 2) * (segments + 1));
+  const profile: ITurnedPoint[] = expanded;
   const first: ITurnedPoint = profile[0]!;
   const last: ITurnedPoint = profile.at(-1)!;
   // A meridian that returns to its start bounds a ring, which is open round the axis.
-  const ring: boolean = first.x === last.x && first.y === last.y;
+  const joined = first.x === last.x && first.y === last.y;
+  if (closed && !joined) profile.push(first);
+  const ring = closed || joined;
   if (!ring) {
     if (first.x !== 0) profile.unshift({ x: 0, y: first.y });
     if (last.x !== 0) profile.push({ x: 0, y: last.y });

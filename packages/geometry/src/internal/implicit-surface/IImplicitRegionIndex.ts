@@ -20,6 +20,9 @@ export interface IImplicitRegionIndex {
    */
   membersOf?(r: number): Int32Array;
 
+  /** Original directed seam edges, borrowed across coordinate-only edits. */
+  seamEdgesOf?(key: number): readonly (readonly [number, number])[];
+
   /** Rest-trilinear sampler of region `r`'s compact Hermite field. */
   gridOf(
     r: number,

@@ -113,6 +113,22 @@ describe("A free body", (): void => {
     }
   });
 
+  test("matches fresh flight pieces and findings after editing a target and restoring it", () => {
+    const at = line("place", [4, 1, 0], [0, 0, 0]);
+    const wish = { type: "place" as const, statement: 3, second: 1, at };
+    const run = () => ask({ wishes: [wish] });
+    const original = run();
+    for (const x of [4, -2, 4]) {
+      at.coefficients[0] = x;
+      const result = run();
+      assert.deepEqual(result, ask({ wishes: [{
+        ...wish, at: line("place", [x, 1, 0], [0, 0, 0]),
+      }] }));
+      near(result.value.start.linear.x, x, 1e-9);
+      if (x === 4) assert.deepEqual(result, original);
+    }
+  });
+
   test("a place at a second fixes the begin", (): void => {
     const { start } = fly({ interval: { start: 0, end: 1 }, wishes: [{ type: "place", statement: 3, second: 1, at: line("place", [4, 1, 0], [0, 0, 0]) }] });
     assert.ok(Math.abs(start.linear.x - 4) < 1e-9 && Math.abs(start.linear.y - 4.905) < 1e-9);

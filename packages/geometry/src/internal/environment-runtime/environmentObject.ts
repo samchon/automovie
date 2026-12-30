@@ -49,7 +49,7 @@ export function environmentObject(
       report(new EnvironmentFault(at, "An object with copies needs separate spaces for its ground and ways."));
     return () => { for (const place of emit) place(); };
   }
-  if ("part" in body.model && body.model.course !== undefined) {
+  if (body.model && typeof body.model === "object" && "part" in body.model && body.model.course !== undefined) {
     report(
       new EnvironmentFault(
         ["entries", id, "content", "model", "course"],
@@ -66,7 +66,7 @@ export function environmentObject(
   // Only a floor way makes a named site into walkable ground.
   const crossed: readonly string[] = (body.ways ?? []).flatMap(({ points, support = "floor" }) =>
     support !== "floor" ? [] : points.flatMap((point) => {
-      if (typeof point !== "string" || body.anchors?.[point]) return [];
+      if (typeof point !== "string" || (body.anchors && Object.hasOwn(body.anchors, point))) return [];
       const site = siteOf(point);
       return site && supportArea(site) ? [point] : [];
     }),

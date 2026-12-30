@@ -88,7 +88,7 @@ export function createHairdryer(
         {
           terms: {
             handleSetback: 1,
-            bodyLength: -form.shoulder,
+            bodyLength: scaled<never>(-1, form.shoulder),
             handleDepth: -0.5,
           },
           minimum: 0,
@@ -304,8 +304,8 @@ export function createHairdryer(
       {
         id: "nozzle",
         at: { part: "nozzle", align: { y: "max" } },
-        width: scaled(2 * form.tipBore, nozzleRadius),
-        depth: scaled(2 * form.tipBore, nozzleRadius),
+        width: scaled(scaled<never>(2, form.tipBore), nozzleRadius),
+        depth: scaled(scaled<never>(2, form.tipBore), nozzleRadius),
       },
       {
         id: "cordTail",

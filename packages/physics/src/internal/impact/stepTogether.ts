@@ -31,16 +31,27 @@ export function stepTogether(
   pushes: Float64Array,
   speeds: Float64Array,
   regularize: number = 0,
+  proximal: Float64Array | null = null,
+  work: {
+    rows?: number[];
+    matrix?: Float64Array;
+    right?: Float64Array;
+    both?: Float64Array;
+    coupled?: Uint8Array;
+  } = {},
+  next: Float64Array = new Float64Array(pushes.length),
+  lagged: boolean = false,
 ): Float64Array {
   const size: number = speeds.length;
-  const rows: readonly number[] = aims.flatMap((
+  // A workspace belongs to one group with unchanged contact rows.
+  const rows: readonly number[] = work.rows ??= aims.flatMap((
     { contact: { row, wide, friction } },
   ) =>
     (wide && friction > 0 ? [row, row + 1, row + 2] : [row]));
   const count: number = rows.length;
-  const matrix: Float64Array = new Float64Array(count * count);
-  const right: Float64Array = new Float64Array(count);
-  const coupled: Uint8Array = new Uint8Array(count);
+  const matrix = (work.matrix ??= new Float64Array(count * count)).fill(0);
+  const right = (work.right ??= new Float64Array(count)).fill(0);
+  const coupled = (work.coupled ??= new Uint8Array(count)).fill(0);
   let at: number = 0;
 
   /** Ask for a change of a speed, as a share of it. */
@@ -98,9 +109,13 @@ export function stepTogether(
       right[line] = -weight * present;
       coupled[line] = 1;
       const along: number = alongPair[side]!;
-      const push: number = Math.max(pushes[row], 0);
-      const pushShare: number = friction * (push / length);
-      right[line] += weight * friction * push * along;
+      // Differentiate the direction at the projected radius. The normal
+      // equation eliminates the change of radius, leaving the signed
+      // current impulse on the right, even for a tensile Newton trial.
+      // A stalled probe may instead lag the radius for this derivative.
+      // Both agree at a root. Acceptance always uses the projected disk.
+      const pushShare: number = (lagged ? friction * Math.max(0, pushes[row]!) : radius) / length;
+      right[line] += weight * friction * pushes[row]! * along;
       matrix[line * count + at] -= weight * friction * along;
       for (const other of [0, 1]) {
         const turn: number =
@@ -111,6 +126,15 @@ export function stepTogether(
     }
     at += 3;
   }
+  // Factor the damped matrix once. Damping the increment alone preserves
+  // every root, while damping the total can release redundant rim forces.
+  const width: number = proximal === null ? 1 : 2;
+  const rights: Float64Array = proximal === null ? right : (work.both ??= new Float64Array(2 * count));
+  if (proximal !== null)
+    for (let i: number = 0; i < count; ++i) {
+      rights[2 * i] = right[i]!;
+      rights[2 * i + 1] = right[i]!;
+    }
   if (regularize > 0) {
     for (let i: number = 0; i < count; ++i) {
       if (coupled[i] === 0) continue;
@@ -118,12 +142,16 @@ export function stepTogether(
       if (diag > 0) {
         const shift: number = regularize * diag;
         matrix[i * count + i] = diag + shift;
-        right[i]! -= shift * pushes[rows[i]!]!;
+        rights[width * i]! -= shift * pushes[rows[i]!]!;
       }
     }
   }
-  const { solution } = eliminateRows(matrix, right, count, 1);
-  const next: Float64Array = pushes.slice();
-  for (const [index, row] of rows.entries()) next[row] += solution[index];
+  const { solution } = eliminateRows(matrix, rights, count, width);
+  if (next !== pushes) next.set(pushes);
+  if (proximal !== null) proximal.set(pushes);
+  for (const [index, row] of rows.entries()) {
+    next[row] += solution[width * index]!;
+    if (proximal !== null) proximal[row] += solution[width * index + 1]!;
+  }
   return next;
 }

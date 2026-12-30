@@ -47,6 +47,8 @@ export namespace AutoMovieArchetypeSock {
     /** Ordered upward from the ankle. */
     readonly profile?: readonly ILevel[];
     readonly band?: IBand;
+    /** Check `cuff`, the footless `ankle` or the open `toe` in the selected cut. */
+    readonly passages?: IAutoMovieGarmentDeclaration["passages"];
     readonly heelGuard?: IGuard;
     readonly toeGuard?: IGuard;
     /** Circumference round the ball of the foot. */
@@ -105,8 +107,8 @@ export namespace AutoMovieArchetypeSock {
   /**
    * Declare one sock, toe toward `+Z`, held at its cuff.
    *
-   * Hands find the sites `leftCuff` and `rightCuff`, the edges that both thumbs
-   * hook, `heel`, `toe`, and `mouth`, the mouth the foot goes into.
+   * Hands hook `leftCuff` and `rightCuff` on either side of the `mouth` socket.
+   * The closed and open-toe cuts also expose the `heel` and `toe` grips.
    *
    * @param params The finished dimensions.
    * @returns The sock's halves, seam and sites for the cut.

@@ -12,6 +12,21 @@ const identity = q(0, 0, 0, 1);
 const tolerance = 1e-12;
 
 describe("quaternion algebra", () => {
+  test("axis-angle vectors resolve tiny angles, small-angle boundaries and huge turns", () => {
+    const boundary = 2 * Math.sqrt(1e-5);
+    for (const angle of [1e-200, boundary * (1 - Number.EPSILON), boundary,
+      boundary * (1 + Number.EPSILON), -Math.PI]) {
+      const result = Quaternion.fromAxisAngleVector({ x: 0, y: angle, z: 0 });
+      assert.ok(Math.abs(result.y - Math.sin(angle / 2)) <= Math.abs(angle) * Number.EPSILON);
+      assert.ok(Math.abs(result.w - Math.cos(angle / 2)) <= Number.EPSILON);
+    }
+    const h = Number.MAX_VALUE;
+    const q = Quaternion.fromAxisAngleVector({ x: h, y: -h, z: h });
+    assert.equal(q.x, -q.y);
+    assert.equal(q.x, q.z);
+    assert.ok(Math.abs(Math.hypot(q.x, q.y, q.z, q.w) - 1) <= 4 * Number.EPSILON);
+  });
+
   test("copies the four components and measures the half-turn cosine with a dot product", () => {
     const value = Quaternion.create(1, 2, 3, 4);
     assert.deepEqual(value, q(1, 2, 3, 4));
@@ -221,6 +236,102 @@ describe("rotating vectors", () => {
     assert.deepEqual(Quaternion.fromAxisAngleVector({ x: 0, y: 0, z: 0 }), id);
     assert.equal(Quaternion.averageRotationsChordal([], []), null);
     assert.equal(Quaternion.averageRotationsChordal([id, axisTurn("y", 180)], [1, 1]), null);
+  });
+
+  test("covers prepareArc, extreme axes, cancellation fallback, and prepared read counts", () => {
+    // prepareArc: constant angular speed across ordinary, tiny, identical, and slightly non-unit endpoints.
+    const start = { ...identity };
+    const end = axisTurn("z", 90);
+    const arc = Quaternion.prepareArc(start, end);
+    start.x = 1;
+    end.w = 0;
+    quaternionNear(arc(0), identity);
+    quaternionNear(arc(0.5), axisTurn("z", 45));
+    quaternionNear(arc(1), axisTurn("z", 90));
+    quaternionNear(arc(1.5), axisTurn("z", 135));
+    quaternionNear(arc(-0.5), axisTurn("z", -45));
+    quaternionNear(Quaternion.prepareArc(identity, q(0, 0, -Math.SQRT1_2, -Math.SQRT1_2))(0.5), axisTurn("z", 45));
+
+    const tinyAngle = 1e-8;
+    const tinyEnd = q(0, 0, Math.sin(tinyAngle / 2), Math.cos(tinyAngle / 2));
+    const tinyArc = Quaternion.prepareArc(identity, tinyEnd);
+    assert.ok(Math.abs(Quaternion.angle(identity, tinyArc(0.5)) - tinyAngle / 2) <= 1e-15);
+    assert.ok(Math.abs(Quaternion.angle(tinyArc(0.5), tinyEnd) - tinyAngle / 2) <= 1e-15);
+
+    quaternionNear(Quaternion.prepareArc(identity, identity)(0.3), identity);
+    const subnormalEnd = q(0, 0, Number.MIN_VALUE, 1);
+    const subnormalMid = Quaternion.prepareArc(identity, subnormalEnd)(0.5);
+    assert.ok(Number.isFinite(subnormalMid.x) && Number.isFinite(subnormalMid.w));
+    const slightlyNonUnit = q(0, 0, 1 + 1e-15, 0);
+    const clampedMid = Quaternion.prepareArc(identity, slightlyNonUnit)(0.5);
+    assert.ok(Number.isFinite(clampedMid.z) && Number.isFinite(clampedMid.w));
+
+    // prepareAxisAngle at extreme finite magnitudes and single-read preparation across 16 probes.
+    for (const s of [Number.MIN_VALUE, 1e308])
+      quaternionNear(Quaternion.prepareAxisAngle({ x: 0, y: 0, z: s })(90), axisTurn("z", 90));
+    let axisReads = 0;
+    const watchedAxis = {
+      get x(): number { ++axisReads; return 0; },
+      get y(): number { ++axisReads; return 1; },
+      get z(): number { ++axisReads; return 0; },
+    };
+    const turn = Quaternion.prepareAxisAngle(watchedAxis);
+    assert.equal(axisReads, 3);
+    for (let i = 0; i < 16; ++i) turn(i * 15);
+    assert.equal(axisReads, 3);
+
+    let endpointReads = 0;
+    const watchedQ = {
+      get x(): number { ++endpointReads; return 0; },
+      get y(): number { ++endpointReads; return 0; },
+      get z(): number { ++endpointReads; return Math.SQRT1_2; },
+      get w(): number { ++endpointReads; return Math.SQRT1_2; },
+    };
+    const slerp = Quaternion.prepareSlerp(identity, watchedQ);
+    assert.equal(endpointReads, 4);
+    for (let i = 0; i < 16; ++i) slerp(i / 15);
+    assert.equal(endpointReads, 4);
+
+    endpointReads = 0;
+    const watchedArc = Quaternion.prepareArc(identity, watchedQ);
+    assert.equal(endpointReads, 4);
+    for (let i = 0; i < 16; ++i) watchedArc(i / 15);
+    assert.equal(endpointReads, 4);
+
+    // angle micro-radian and antipodal boundary; dot and conjugate/unconjugate edit-and-undo parity.
+    assert.ok(Math.abs(Quaternion.angle(identity, tinyEnd) - tinyAngle) <= 1e-15);
+    near(Quaternion.angle(identity, axisTurn("y", 180)), Math.PI);
+    const vec = { x: 1e308, y: 0, z: Number.MIN_VALUE };
+    const halfZ = q(0, 0, 1, 0);
+    const conj = Quaternion.conjugateAxisAngle(halfZ, vec);
+    assert.deepEqual(conj, { x: -1e308, y: 0, z: Number.MIN_VALUE });
+    assert.deepEqual(Quaternion.unconjugateAxisAngle(halfZ, conj), vec);
+    const into = { x: 0, y: 0, z: 0 };
+    Quaternion.rotateVectorInto(halfZ, vec, into);
+    assert.deepEqual(into, conj);
+    assert.equal(Quaternion.dot(identity, halfZ), 0);
+
+    // averageRotationsChordal: exact-expansion cancellation path normalizes each active rotation only once.
+    // The four Klein-group rotations I, Rx(180), Ry(180), Rz(180) sum to the zero 3x3 matrix,
+    // leaving 32 * 2^-48 = 2^-43 < 256 * EPS * 4 (triggers exact expansion) and > 2 * EPS * 4.
+    let chordReads = 0;
+    const watchedTarget = {
+      get x(): number { ++chordReads; return 0; },
+      get y(): number { ++chordReads; return Math.SQRT1_2; },
+      get z(): number { ++chordReads; return 0; },
+      get w(): number { ++chordReads; return Math.SQRT1_2; },
+    };
+    assert.ok(Quaternion.averageRotationsChordal([watchedTarget], [1]) !== null);
+    const singleNormalizeReads = chordReads;
+    chordReads = 0;
+    const bigWeight = 2 ** 48;
+    const cancelled = Quaternion.averageRotationsChordal(
+      [identity, q(1, 0, 0, 0), q(0, 1, 0, 0), q(0, 0, 1, 0), watchedTarget],
+      [bigWeight, bigWeight, bigWeight, bigWeight, 32],
+    );
+    assert.ok(cancelled !== null);
+    near(Quaternion.angle(cancelled!, axisTurn("y", 90)), 0);
+    assert.equal(chordReads, singleNormalizeReads);
   });
 });
 

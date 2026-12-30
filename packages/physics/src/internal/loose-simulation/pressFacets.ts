@@ -7,7 +7,10 @@ import type { IClearanceSolid } from "../clearance/IClearanceSolid";
 import type { ISurfaceFrontier } from "../clearance/ISurfaceFrontier";
 import type { ISurfaceWitness } from "../clearance/ISurfaceWitness";
 import { collectSurfaceFrontier } from "../clearance/collectSurfaceFrontier";
+import { lowerSum } from "../clearance/lowerSum";
 import { readSolidDistance } from "../clearance/readSolidDistance";
+import { upperProduct } from "../clearance/upperProduct";
+import { upperSum } from "../clearance/upperSum";
 import { readPoint } from "../influence/readPoint";
 import { turnInto } from "../influence/turnInto";
 import type { IBoxTree } from "./IBoxTree";
@@ -27,6 +30,7 @@ import { holdSlip } from "./holdSlip";
 import { placeLooseLinks } from "./placeLooseLinks";
 import { pressDepth } from "./pressDepth";
 import { pushLever } from "./pushLever";
+import { upperLooseTravel } from "./upperLooseTravel";
 import { readFacetRoom } from "./readFacetRoom";
 import { readRoom } from "./readRoom";
 import { refitBoxTree } from "./refitBoxTree";
@@ -69,12 +73,15 @@ const TRIANGLE = {
  * @reference Jung, Ueber die kleinste Kugel, die eine räumliche Figur einschliesst, J. reine angew. Math. 123, 1901
  */
 export function pressFacets(run: ILooseRun): void {
-  const { one, meshes: { walls, solids: shapes, work, solidTreeCache }, sweep, from, frames, radii, room, left, glues, touches, end } = run;
-  const { solids, owners, meshes, links: declared, distance: tolerance, props: { gravity } } = one;
+  const { one, meshes: { walls, solidTreeCache }, sweep, from, frames, radii, room, left, glues, touches, end } = run;
+  const { solids, owners, meshes, distance: tolerance, props: { gravity } } = one;
   const { places, before, states, length, moved } = sweep;
   /** Metres that a triangle may lack to a solid and is still told. */
   const beyond: number = run.leans?.within ?? 0;
-  if (walls.size === 0 || shapes.every((shape) => shape === null)) return;
+  if (walls.size === 0) return;
+  const { solids: shapes } = run.meshes;
+  if (shapes.every((shape) => shape === null)) return;
+  const { work } = run.meshes;
   const weight: number = Math.sqrt(
     gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
@@ -170,7 +177,7 @@ export function pressFacets(run: ILooseRun): void {
       radii[facets[start + 1]],
       radii[facets[start + 2]],
     );
-    boundCorners(places, facets, start, full + beyond, box);
+    boundCorners(places, facets, start, upperSum(full, beyond), box);
     for (const solid of findBoxes(tree, around, box, 0)) {
       const whole: ILooseWall | undefined = walls.get(
         owners[facets[start]] * solids.length + solid,
@@ -190,21 +197,15 @@ export function pressFacets(run: ILooseRun): void {
           (stuck === null ||
           !stuck.has(slot)) && from.marks.get(slot)?.mark !== 2;
         // What is known is told of the ball around the point.
-        const ball: number = declared!.balls[4 * (solids.length + point) + 3];
-        apart =
-          Math.min(apart, readRoom(room, slot, links, solid, places, point, here) + Math.max(ball, clearance));
+        const ball: number = one.radii[point]!;
+        const known = readRoom(room, slot, links, solid, places, point, here);
+        apart = Math.min(apart, lowerSum(known, Math.max(ball, clearance)));
         deepest = Math.max(deepest, left.get(slot) ?? 0);
-        let square: number = 0;
         for (let axis: number = 0; axis < 3; ++axis) {
           lies[3 * corner + axis] = here[axis];
           corners[3 * corner + axis] = places[3 * point + axis];
-          const delta: number = places[3 * point +
-            axis] -
-            before[3 * point +
-            axis];
-          square += delta * delta;
         }
-        way = Math.max(way, Math.sqrt(square));
+        way = Math.max(way, upperLooseTravel(places, 3 * point, before, 3 * point));
       }
       if (!free) continue;
       const ux: number = corners[3] - corners[0];
@@ -213,19 +214,17 @@ export function pressFacets(run: ILooseRun): void {
       const vx: number = corners[6] - corners[0];
       const vy: number = corners[7] - corners[1];
       const vz: number = corners[8] - corners[2];
-      const wx: number = ux - vx;
-      const wy: number = uy - vy;
-      const wz: number = uz - vz;
-      const reach: number = Math.sqrt(Math.max(
-        ux * ux + uy * uy + uz * uz,
-        vx * vx + vy * vy + vz * vz,
-        wx * wx + wy * wy + wz * wz,
-      ) / 3);
-      if (apart >= radius + reach + beyond) continue;
+      // Jung's planar bound with the next binary64 above 1 / sqrt(3).
+      const reach = upperProduct(Math.max(
+        upperLooseTravel(corners, 0, corners, 3),
+        upperLooseTravel(corners, 0, corners, 6),
+        upperLooseTravel(corners, 3, corners, 6),
+      ), 0.5773502691896258);
+      if (apart >= upperSum(upperSum(radius, reach), beyond)) continue;
       const own: number = facet * solids.length + solid;
       if (
         !goesOn(moved, rigid) &&
-        readFacetRoom(room, own, lies) >= radius - deepest + beyond
+        readFacetRoom(room, own, lies) >= upperSum(upperSum(radius, -deepest), beyond)
       )
         continue;
       const nx: number = uy * vz - uz * vy;
@@ -240,8 +239,8 @@ export function pressFacets(run: ILooseRun): void {
       const restingStatic: boolean =
         rigid < 0 && facetEntry !== undefined && facetEntry[0]! <= radius;
       const within: number = restingStatic
-        ? Math.max(0, radius - deepest) + beyond
-        : radius + Math.max(beyond, Math.min(reach, SERVES * way));
+        ? upperSum(Math.max(0, upperSum(radius, -deepest)), beyond)
+        : upperSum(radius, Math.max(beyond, Math.min(reach, upperProduct(SERVES, way))));
       if (packedFacet !== facet) {
         fillSurfaceGapTriangle(triCore, corners, 0, null, 0);
         packedFacet = facet;
@@ -289,7 +288,7 @@ export function pressFacets(run: ILooseRun): void {
         facetEntry = new Float64Array(10);
         room.facets.set(own, facetEntry);
       }
-      facetEntry[0] = nearer ? work.trial.near : within;
+      facetEntry[0] = nearer ? lowerSum(work.trial.near, -work.trial.under) : within;
       facetEntry.set(lies, 1);
       if (!nearer) continue;
       const { normal, pointA, pointB } = work.trial;
@@ -300,12 +299,8 @@ export function pressFacets(run: ILooseRun): void {
       ];
       const at: readonly number[] = [pointB.x, pointB.y, pointB.z];
       const carried: readonly number[] = carryPlace(sweep, rigid, at);
-      // Use the witnessed signed distance `(pointB - pointA) · normal` (matching readClearances)
-      // rather than the conservative `trial.near` lower bound, which can over-push grazing triangles.
-      const witnessed: number =
-        (pointB.x - pointA.x) * normal.x +
-        (pointB.y - pointA.y) * normal.y +
-        (pointB.z - pointA.z) * normal.z;
+      // Geometry measures the witness before separately rounding its world points.
+      const witnessed = work.trial.distance;
       const depth: number = radius - witnessed + up[0] * carried[0] + up[1] * carried[1] + up[2] * carried[2] -
         deepest;
       const leans: boolean = run.leans !== undefined &&
@@ -352,7 +347,7 @@ export function pressFacets(run: ILooseRun): void {
           line.set(spot, 0);
           line.set(spot, 3);
           if (
-            !readSolidDistance("apart", spotSolid, 7 * solids.length, shape, 7 * solid, poses, radius + beyond, work)
+            !readSolidDistance("apart", spotSolid, 7 * solids.length, shape, 7 * solid, poses, upperSum(radius, beyond), work)
           )
             continue;
           const { normal: { x, y, z }, pointB: { x: a, y: b, z: c } } = work.trial;
@@ -383,6 +378,8 @@ export function pressFacets(run: ILooseRun): void {
         depth,
         light,
         length,
+        tolerance,
+        one.report,
       );
       pushLever(
         sweep,
@@ -450,7 +447,7 @@ function boundCorners(
     const a: number = places[3 * facets[start] + axis];
     const b: number = places[3 * facets[start + 1] + axis];
     const c: number = places[3 * facets[start + 2] + axis];
-    box[axis] = Math.min(a, b, c) - wide;
-    box[3 + axis] = Math.max(a, b, c) + wide;
+    box[axis] = lowerSum(Math.min(a, b, c), -wide);
+    box[3 + axis] = upperSum(Math.max(a, b, c), wide);
   }
 }

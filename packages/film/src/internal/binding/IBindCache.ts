@@ -13,6 +13,8 @@ import type { IFilmResult } from "./IFilmResult";
  * projections across one immutable compiler snapshot.
  */
 export interface IBindCache {
+  /** Keep a shared projection's reads with the value reused by later shots. */
+  readonly capture?: <T extends object>(read: () => T, owner?: (value: T) => object) => T;
   readonly shots: Map<
     string,
     IFilmResult<IBinding.IProjected, IBinding.IProjected | null>

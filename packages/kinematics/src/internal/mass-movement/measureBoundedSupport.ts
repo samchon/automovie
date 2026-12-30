@@ -9,16 +9,19 @@ import type { IBoundedSupportSolver } from "./IBoundedSupportSolver";
 import type { ILoadPlace } from "./ILoadPlace";
 import type { ILoadRegion } from "./ILoadRegion";
 import { boundLoadPlaces } from "./boundLoadPlaces";
+import { excludesRoundSupport } from "./excludesRoundSupport";
 import { findBoundedFeasiblePlace } from "./findBoundedFeasiblePlace";
 import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
 import { probeUnboxedDirection } from "./probeUnboxedDirection";
+import { supportExtent } from "./supportExtent";
 
 /**
  * Outline what contacts with limits bear on any planes.
  *
  * It begins with the farthest places in four directions and looks along the direction of
- * each side that it has, until none is passed by more than the tolerance. The region is
- * convex, so the outline lies inside it.
+ * each side that it has. It reduces the permitted side gap at each vertex by
+ * the cosine of half the angle between the incident normals. This bounds
+ * the distance of points beyond a corner as well as those across a side.
  *
  * Whenever a boxed side reaches the artificial `±box` search limit, unboxed directional
  * probes (`farthest = Infinity`) verify whether the region actually extends to a finite
@@ -35,13 +38,14 @@ export function measureBoundedSupport(
   witnesses: boolean = true,
   prepareSearch: IBoundedSupportSolver["search"] = prepareBoundedSupportSolver().search,
 ): ILoadRegion | undefined {
-  const { contacts, height, near } = question;
+  const { contacts, height } = question;
+  const near = Math.min(question.near, tolerance);
+  const bounded = question.tolerance === tolerance ? question : { ...question, tolerance };
   const corners: readonly Vector[] = contacts.flatMap(
     (contact) => contact.corners,
   );
   const initialAbout: Vector = { ...V.mean(corners), y: height };
-  const initialLength: number =
-    Math.max(...corners.map((corner) => V.distance(corner, initialAbout))) || 1;
+  const initialLength: number = supportExtent(corners, initialAbout);
 
   const outlineFrom = (
     about: Vector,
@@ -50,7 +54,7 @@ export function measureBoundedSupport(
     allowRecenter: boolean,
     expandLeft: number,
   ): ILoadRegion | undefined => {
-    const search = prepareSearch(question, about, length, box, witnesses);
+    const search = prepareSearch(bounded, about, length, box, witnesses);
     // Exact-direction lookup preserving `Object.is` semantics including signed zero (-0 vs +0).
     const searched: Map<string, ReturnType<typeof search>> = new Map();
     const reach = (x: number, z: number): ReturnType<typeof search> => {
@@ -69,29 +73,28 @@ export function measureBoundedSupport(
       [-1, 0, -Infinity],
       [0, -1, -Infinity],
     ];
-    const wantGap: number = Math.max(tolerance, near);
+    let uncertainty = 0;
     let region: ILoadRegion = { bears: false, sides: [], corners: [] };
     for (let round: number = 0; round < MAX_ROUNDS; ++round) {
       const known: number = places.length;
       let unmetGap: boolean = false;
-      for (const [x, z, most] of ways) {
-        const { type, place } = reach(x, z);
+      for (const [side, [x, z, most]] of ways.entries()) {
+        const { type, place, error = 0 } = reach(x, z);
         if (type === "none") {
           if (!allowRecenter) return undefined;
           // Verify global emptiness without artificial `±box` bounds before reporting `bears: false`.
           const unboxed = findBoundedFeasiblePlace(question, about, length);
           if (unboxed.type === "empty")
-            return { bears: false, sides: [], corners: [] };
+            return excludesRoundSupport(question, about, length)
+              ? { bears: false, sides: [], corners: [] }
+              : undefined;
           if (unboxed.type === "stalled") return undefined;
           const recentered: Vector = {
             x: about.x + unboxed.x,
             y: height,
             z: about.z + unboxed.z,
           };
-          const recenteredLength: number =
-            Math.max(
-              ...corners.map((corner) => V.distance(corner, recentered)),
-            ) || 1;
+          const recenteredLength: number = supportExtent(corners, recentered);
           return outlineFrom(
             recentered,
             recenteredLength,
@@ -101,10 +104,13 @@ export function measureBoundedSupport(
           );
         }
         if (type === "stalled") return undefined;
-        // Separate requested geometric accuracy `wantGap` from large-coordinate scale:
-        // never skip refinement by inflating `wantGap` with `1e-6 * Math.abs(most)`.
+        // At a corner the nearest normal may bisect the angle between
+        // two sides. Either side sees at least cos(half that angle) of
+        // the miss. Include the displacement of computed witnesses too.
+        const wantGap = most === -Infinity ? tolerance :
+          (tolerance - uncertainty) * cornerFactor(region, side);
         const gap: number =
-          most === -Infinity ? Infinity : x * place.x + z * place.z - most;
+          most === -Infinity ? Infinity : x * place.x + z * place.z - most + error;
         if (gap > wantGap) {
           let duplicate: boolean = false;
           for (let i: number = 0; i < places.length; ++i) {
@@ -117,12 +123,14 @@ export function measureBoundedSupport(
               break;
             }
           }
-          if (!duplicate || places.length === 0) places.push(place);
-          else if (most !== -Infinity) unmetGap = true;
+          if (!duplicate || places.length === 0) {
+            places.push(place);
+            uncertainty = Math.max(uncertainty, error);
+          } else if (most !== -Infinity) unmetGap = true;
         }
       }
-      region = boundLoadPlaces(places, near);
       if (places.length > known) {
+        region = boundLoadPlaces(places, near);
         ways = region.sides.map(({ x, z, most }) => [x, z, most]);
         continue;
       }
@@ -240,6 +248,18 @@ export function measureBoundedSupport(
     true,
     MAX_BOX_EXPANDS,
   );
+}
+
+/** Half the length of the sum of adjacent unit normals is the half-angle cosine. */
+function cornerFactor({ sides, corners }: ILoadRegion, side: number): number {
+  // A point and a segment have perpendicular end caps, in no cyclic order.
+  if (corners.length <= 2) return Math.SQRT1_2;
+  const { x, z } = sides[side]!;
+  const half = (other: number): number => {
+    const next = sides[(other + sides.length) % sides.length]!;
+    return 0.5 * AutoMovieGeometryMath.hypot(x + next.x, z + next.z);
+  };
+  return Math.min(1, half(side - 1), half(side + 1));
 }
 
 /**

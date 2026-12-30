@@ -52,7 +52,7 @@ export const FIXTURE_DETAILS = {
     [/^(handle|oven-handle|door-handle|.*Grip-bar)$/, JOINERY.pull],
     [/^(handle-post|oven-handle-mount)-/, JOINERY.rose],
     [/Grip-mount-/, FITTED.roseOnFace],
-    [/^key$/, FITTED.keyFront],
+    [/^(key|key\{column\.number\}-cap)$/, FITTED.keyFront],
     [/^(knob-\d+|dial)$/, FITTED.dial],
     [/^rack$/, FITTED.rack],
     [/^shelf$/, JOINERY.board],
@@ -189,7 +189,7 @@ export const FIXTURE_DETAILS = {
     ],
     [/^(screen|display|window)$/, pane("z")],
     [/^key(Plus|Minus|Cancel|Ok)-cap$/, FITTED.disc],
-    [/^(key|(key\w*|cancel|clear|enter|blank)-cap)$/, FITTED.keyFront],
+    [/^(key|(key\w*|key\{column\.number\}|cancel|clear|enter|blank)-cap)$/, FITTED.keyFront],
     [/^keypad$/, FITTED.sheet],
   ],
   shower: [

@@ -51,17 +51,21 @@ export async function publishRenderAttempt(
   let installedFilm: boolean = false;
   let installedControls: boolean = false;
   try {
+    signal?.throwIfAborted();
     if (paths.controls !== undefined)
       keptControls = await keep(
         paths.controls.installed,
         paths.controls.previous,
       );
+    signal?.throwIfAborted();
     await fs.rename(paths.candidate, paths.video);
     installedFilm = true;
     if (paths.controls !== undefined) {
+      signal?.throwIfAborted();
       await fs.rename(paths.controls.candidate, paths.controls.installed);
       installedControls = true;
     }
+    signal?.throwIfAborted();
     await fs.rename(paths.pendingReport, paths.report);
   } catch (cause) {
     const failures: unknown[] = [cause];

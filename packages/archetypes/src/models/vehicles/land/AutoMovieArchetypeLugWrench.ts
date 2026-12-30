@@ -3,9 +3,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { heldWrench } from "../../../internal/part-templates/wheel-service/heldWrench";
-import { createWheelServiceWrench } from "../../../internal/wheel-service/createWheelServiceWrench";
-import type { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
+import { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
 
 /** Constructs the socket wrench that turns a wheel's fastener. */
 export namespace AutoMovieArchetypeLugWrench {
@@ -35,7 +33,7 @@ export namespace AutoMovieArchetypeLugWrench {
   export function create(
     params: IParams,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createWheelServiceWrench(params);
+    return AutoMovieArchetypeWheelService.createWrench(params);
   }
 
   /** Reference wrench mass in kilograms. */
@@ -46,6 +44,6 @@ export namespace AutoMovieArchetypeLugWrench {
 
   /** The HeldTool preset whose port `drive` joins the `drive` of a fastener. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return heldWrench(params);
+    return AutoMovieArchetypeWheelService.partWrench(params);
   }
 }

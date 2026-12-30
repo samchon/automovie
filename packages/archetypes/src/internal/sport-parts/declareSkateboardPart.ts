@@ -1,28 +1,23 @@
-import type { IAutoMoviePartAssembly, IAutoMovieVector2 } from "@automovie/interface";
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeSkateboard } from "../../models/sport/equipment/AutoMovieArchetypeSkateboard";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { projected } from "../authored-measures/projected";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { SKATEBOARD_MODELS } from "../sport-implements/SKATEBOARD_MODELS";
 import { SKATEBOARD_REFERENCE } from "../sport-implements/SKATEBOARD_REFERENCE";
+import { SKATEBOARD_UNITS } from "../sport-implements/SKATEBOARD_UNITS";
 import { SPORT_COLORS } from "../sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../sport-implements/SPORT_DRESSES";
 import { dressOf } from "./dressOf";
 
 type Measure = IStandingBodies.Measure;
-
-/** A quarter of a round corner from its first side to its second. */
-const QUARTER = [
-  [1, 0],
-  [0.9239, 0.3827],
-  [0.7071, 0.7071],
-  [0.3827, 0.9239],
-  [0, 1],
-] as const;
+type Dimension = AutoMovieArchetypeSkateboard.Dimension;
 
 /**
  * A skateboard standing on its four wheels at `y = 0`, nose toward `-Z`, with two leaning
@@ -50,13 +45,36 @@ export function declareSkateboardPart(
     pivot,
     massKg = 3,
   } = { ...SKATEBOARD_REFERENCE, ...input };
-  const colors = { ...SPORT_COLORS.skateboard, ...input.colors };
+  return declareDrawnPart<Dimension>(
+    {
+      family: "skateboard",
+      units: SKATEBOARD_UNITS,
+      laws: {
+        noseReach: projected("nose", "kick"),
+        tailReach: projected("tail", "kick"),
+      },
+    },
+    {
+      width, length, wheelbase, thickness, truck, wheel, tread, baseplate, nose, tail,
+      kick, corner, pop, lean, pivot, mass: massKg,
+    },
+    (size) => build(size, input.colors),
+  );
+}
+
+function build(
+  size: Readonly<Record<Dimension, Measure>>,
+  paint: AutoMovieArchetypeSkateboard.IPartParams["colors"],
+): IAutoMoviePartAssembly {
+  const {
+    width, length, wheelbase, thickness, truck, wheel, tread, baseplate, nose, tail,
+    kick, corner, pop, lean, pivot, mass, noseReach, tailReach,
+  } = size;
+  const colors = { ...SPORT_COLORS.skateboard, ...paint };
 
   const wheelR: Measure = M.times(0.5, wheel);
   const deckBottom: Measure = M.plus(wheelR, truck);
   const deckTop: Measure = M.plus(deckBottom, thickness);
-  const noseReach: Measure = M.times(nose, M.cosine(kick));
-  const tailReach: Measure = M.times(tail, M.cosine(kick));
   const flat: Measure = M.less(M.less(length, noseReach), tailReach);
   const halfFlat: Measure = M.times(0.5, flat);
   const tip: Measure = M.less(width, M.times(2, corner));
@@ -101,20 +119,17 @@ export function declareSkateboardPart(
         const round: Measure = M.less(corner, M.times(cut, thickness));
         const inward: Measure = M.less(M.times(0.5, width), corner);
         const rise: Measure = M.less(run, corner);
-        const right = QUARTER.map(([u, v]) => ({
-          x: M.plus(inward, M.times(u, round)),
-          y: M.plus(rise, M.times(v, round)),
-        }));
+        const radii = { x: round, y: round };
         return {
           at,
           section: {
             type: "polygon" as const,
             points: [
               { x: half, y: 0 },
-              ...right,
-              ...[...right].reverse().map(({ x, y }) => ({ x: M.times(-1, x), y })),
+              { center: { x: inward, y: rise }, radii, from: 0, to: 90 },
+              { center: { x: M.times(-1, inward), y: rise }, radii, from: 90, to: 180 },
               { x: M.times(-1, half), y: 0 },
-            ] as readonly IAutoMovieVector2[],
+            ],
           },
         };
       }),
@@ -123,8 +138,7 @@ export function declareSkateboardPart(
   // Nose kick: hinged at z = -halfFlat, y = deckBottom, tilted up by kick toward -Z.
   const noseAngle: Measure = M.less(kick, 90);
   const tailAngle: Measure = M.less(90, kick);
-  const sinKick: Measure = M.sine(kick);
-  const cosKick: Measure = M.cosine(kick);
+  const end = { type: "span", length: tip, radius: halfThick } as const;
 
   const bodies: Record<string, IStandingBodies.IBody> = {
     deck: {
@@ -146,6 +160,9 @@ export function declareSkateboardPart(
           at: [0, deckBottom, M.times(-1, halfFlat)],
           turn: turnedFrame("x", noseAngle),
           drawing: kickDrawing(nose),
+          sites: {
+            nose: { at: [0, nose, halfThick], turn: PART_FRAMES.Y_TO_POS_Z, surface: end },
+          },
         },
         tailKick: {
           material: "wood",
@@ -156,6 +173,15 @@ export function declareSkateboardPart(
           at: [0, deckBottom, halfFlat],
           turn: turnedFrame("x", tailAngle),
           drawing: kickDrawing(tail),
+          sites: {
+            tail: { at: [0, tail, M.times(-1, halfThick)], turn: PART_FRAMES.Y_TO_NEG_Z, surface: end },
+            tailFace: { at: [0, tail, halfThick], turn: PART_FRAMES.Y_TO_NEG_Z, surface: end },
+            tailStance: {
+              at: [0, M.less(tail, pop), M.times(-1, halfThick)],
+              turn: PART_FRAMES.Y_TO_NEG_Z,
+              surface: { type: "rectangle", width: tip, depth: M.times(2, pop) },
+            },
+          },
         },
       },
       sites: {
@@ -170,42 +196,6 @@ export function declareSkateboardPart(
         rearStance: {
           at: [0, deckTop, M.times(0.5, wheelbase)],
           surface: { type: "rectangle", width, depth: baseplate },
-        },
-        nose: {
-          at: [
-            0,
-            M.plus(deckBottom, M.plus(M.times(nose, sinKick), M.times(thickness, cosKick))),
-            M.less(M.times(-1, halfFlat), M.less(noseReach, M.times(thickness, sinKick))),
-          ],
-          turn: turnedFrame("x", kick),
-          surface: { type: "span", length: tip, radius: halfThick },
-        },
-        tail: {
-          at: [
-            0,
-            M.plus(deckBottom, M.plus(M.times(tail, sinKick), M.times(thickness, cosKick))),
-            M.plus(halfFlat, M.less(tailReach, M.times(thickness, sinKick))),
-          ],
-          turn: turnedFrame("x", M.times(-1, kick)),
-          surface: { type: "span", length: tip, radius: halfThick },
-        },
-        tailFace: {
-          at: [
-            0,
-            M.plus(deckBottom, M.times(tail, sinKick)),
-            M.plus(halfFlat, tailReach),
-          ],
-          turn: turnedFrame("x", M.times(-1, kick)),
-          surface: { type: "span", length: tip, radius: halfThick },
-        },
-        tailStance: {
-          at: [
-            0,
-            M.plus(deckBottom, M.plus(M.times(M.less(tail, pop), sinKick), M.times(thickness, cosKick))),
-            M.plus(halfFlat, M.less(M.times(M.less(tail, pop), cosKick), M.times(thickness, sinKick))),
-          ],
-          turn: turnedFrame("x", M.times(-1, kick)),
-          surface: { type: "rectangle", width: tip, depth: M.times(2, pop) },
         },
       },
     },
@@ -290,6 +280,6 @@ export function declareSkateboardPart(
     base: "deck",
     bodies,
     joints,
-    totalKg: massKg,
+    totalKg: mass,
   });
 }

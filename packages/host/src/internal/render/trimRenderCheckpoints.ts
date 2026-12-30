@@ -32,29 +32,42 @@ export async function trimRenderCheckpoints(
   limit: IStorageLimit,
   now: number = Date.now(),
 ): Promise<IRenderCheckpointTrim> {
-  const checkpoints: readonly IStoredRenderCheckpoint[] =
+  const checkpoints: readonly ICandidate[] =
     await listCheckpoints(directory);
-  const { dropped }: IDropped<IStoredRenderCheckpoint> = await dropUnused(
+  const { dropped }: IDropped<ICandidate> = await dropUnused(
     checkpoints,
     limit,
     now,
-    async (checkpoint: IStoredRenderCheckpoint): Promise<boolean> =>
+    async (checkpoint: ICandidate): Promise<boolean> =>
       checkpoint.folder !== current && (await drop(checkpoint)),
   );
-  return { dropped, former: formerRenderCheckpoints(checkpoints, current, dropped) };
+  function describe({ folder, files, bytes, usedAt }: IStoredRenderCheckpoint): IStoredRenderCheckpoint {
+    return { folder, files, bytes, usedAt };
+  }
+  return {
+    dropped: dropped.map(describe),
+    former: formerRenderCheckpoints(checkpoints, current, dropped).map(describe),
+  };
+}
+
+interface ICandidate extends IStoredRenderCheckpoint {
+  readonly digest: string;
 }
 
 async function listCheckpoints(
   directory: string,
-): Promise<readonly IStoredRenderCheckpoint[]> {
-  const found: IStoredRenderCheckpoint[] = [];
+): Promise<readonly ICandidate[]> {
+  const found: ICandidate[] = [];
   for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
     if (!entry.isDirectory() || !CHECKPOINT_FOLDER.test(entry.name)) continue;
     const folder: string = path.join(directory, entry.name);
     try {
       const manifest: string = path.join(folder, MANIFEST);
+      const manifestStat = await fs.lstat(manifest);
+      if (!manifestStat.isFile()) continue;
       const text: Buffer = await fs.readFile(manifest);
-      if (hashBytes(text.subarray(64)) !== text.subarray(0, 64).toString())
+      const digest = text.subarray(0, 64).toString();
+      if (hashBytes(text.subarray(64)) !== digest)
         continue;
       const otherFiles: string[] = (
         await fs.readdir(folder, { withFileTypes: true })
@@ -64,13 +77,12 @@ async function listCheckpoints(
             file.isFile() && CHECKPOINT_FILE.test(file.name),
         )
         .map((file: Dirent): string => file.name);
-      const manifestStat: Awaited<ReturnType<typeof fs.lstat>> =
-        await fs.lstat(manifest);
       let bytes: number = manifestStat.size;
       for (const file of otherFiles)
         bytes += (await fs.lstat(path.join(folder, file))).size;
       found.push({
         folder,
+        digest,
         files: [...otherFiles, MANIFEST],
         bytes,
         usedAt: manifestStat.mtimeMs,
@@ -88,7 +100,8 @@ async function drop({
   folder,
   files,
   usedAt,
-}: IStoredRenderCheckpoint): Promise<boolean> {
+  digest,
+}: ICandidate): Promise<boolean> {
   const lock: string = path.join(folder, ".render-checkpoint");
   let staging: string | undefined;
   let ticket: string | undefined;
@@ -96,7 +109,20 @@ async function drop({
   try {
     staging = await fs.mkdtemp(path.join(folder, ".render-"));
     ticket = await reserveRenderOutput(staging, lock, folder);
-    if ((await fs.lstat(path.join(folder, MANIFEST))).mtimeMs === usedAt) {
+    const manifest = path.join(folder, MANIFEST);
+    const state = await fs.lstat(manifest);
+    if (state.isFile() && state.mtimeMs === usedAt) {
+      // A new manifest can have the same modification time. Recheck the
+      // generation and file set under the lock before removing any part.
+      const text = await fs.readFile(manifest);
+      if (text.subarray(0, 64).toString() !== digest ||
+          hashBytes(text.subarray(64)) !== digest) return false;
+      const names = new Set(files);
+      for (const entry of await fs.readdir(folder, { withFileTypes: true })) {
+        if (entry.name !== MANIFEST && !CHECKPOINT_FILE.test(entry.name)) continue;
+        if (!entry.isFile() || !names.delete(entry.name)) return false;
+      }
+      if (names.size) return false;
       // The manifest goes last, so a trim that stops leaves a checkpoint that
       // lacks frames and is found again.
       for (const file of files) await fs.rm(path.join(folder, file));
@@ -111,9 +137,11 @@ async function drop({
     )
       throw error;
   } finally {
-    if (ticket !== undefined) await releaseRenderOutput(lock, ticket);
-    if (staging !== undefined)
-      await fs.rm(staging, { recursive: true, force: true });
+    try {
+      if (ticket !== undefined) await releaseRenderOutput(lock, ticket);
+    } finally {
+      if (staging !== undefined) await fs.rm(staging, { recursive: true });
+    }
   }
   if (gone)
     await fs.rmdir(folder).catch((error: unknown): void => {
@@ -134,4 +162,4 @@ const CHECKPOINT_FOLDER: RegExp = /^[0-9a-f]{16}$/u;
 
 /** Owned frame, flow or damaged checkpoint file name beside the manifest. */
 const CHECKPOINT_FILE: RegExp =
-  /^(?:(?:frame|flow)-(?:0|[1-9]\d*)\.(?:bin|damaged)|manifest\.damaged)$/u;
+  /^(?:(?:frame|flow)-(?:0|[1-9]\d*)\.bin|(?:(?:frame|flow)-(?:0|[1-9]\d*)|manifest)\.damaged(?:\.[1-9]\d*)?)$/u;

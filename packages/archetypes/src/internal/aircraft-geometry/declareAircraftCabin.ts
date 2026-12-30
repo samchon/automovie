@@ -78,7 +78,7 @@ export function declareAircraftCabin(props: {
   };
   const bar = (
     id: string,
-    radius: number,
+    radius: AircraftLength,
     from: Readonly<{ x: AircraftLength; y: AircraftLength; z: AircraftLength }>,
     to: Readonly<{ x: AircraftLength; y: AircraftLength; z: AircraftLength }>,
   ): void => {
@@ -192,7 +192,7 @@ export function declareAircraftCabin(props: {
     // ---- the door
     const waist = sum<Dimension>(
       low,
-      scaled(1 - door.window, difference<Dimension>(high, low)),
+      scaled(difference<never>(1, door.window), difference<Dimension>(high, low)),
     );
     const { leaf, handle } = fittings;
     const pane = frame(rear, front, waist, high, leaf.rail);
@@ -271,7 +271,7 @@ export function declareAircraftCabin(props: {
     });
 
     // ---- the seat
-    const place = sign * seat.across;
+    const place = scaled<never>(sign, seat.across);
     const brow = difference<Dimension>(front, seat.behind);
     const top = sum<Dimension>(floor, seat.height);
     const { cushion, back, base } = fittings.seat;
@@ -284,14 +284,14 @@ export function declareAircraftCabin(props: {
     );
     box(
       `${side}-seat-base`,
-      [base.width, seat.height - cushion, base.depth],
-      { x: place, y: floor, z: difference<Dimension>(brow, 0.5 * seat.depth) },
+      [base.width, difference<never>(seat.height, cushion), base.depth],
+      { x: place, y: floor, z: difference<Dimension>(brow, scaled<never>(0.5, seat.depth)) },
       { y: "min" },
       trim,
     );
     box(
       `${side}-seat-back`,
-      [seat.width, seat.back + cushion, back],
+      [seat.width, sum<never>(seat.back, cushion), back],
       {
         x: place,
         y: difference<Dimension>(top, cushion),
@@ -313,34 +313,34 @@ export function declareAircraftCabin(props: {
     const face = sum<Dimension>(front, panel.ahead);
     const wheel = {
       y: sum<Dimension>(floor, yoke.height),
-      z: difference<Dimension>(face, yoke.push + fittings.yoke.clear),
+      z: difference<Dimension>(face, sum<never>(yoke.push, fittings.yoke.clear)),
     };
     const { grip } = fittings.yoke;
     // The column reaches through the panel as far as it is ever drawn out.
     bar(
       `${side}-column`,
-      0.5 * fittings.yoke.column,
+      scaled<never>(0.5, fittings.yoke.column),
       { x: place, ...wheel },
       {
         x: place,
         y: wheel.y,
-        z: sum<Dimension>(face, yoke.pull + fittings.yoke.spare),
+        z: sum<Dimension>(face, sum<never>(yoke.pull, fittings.yoke.spare)),
       },
     );
     bar(
       `${side}-yoke`,
-      0.5 * fittings.yoke.bar,
-      { x: place - yoke.width / 2, ...wheel },
-      { x: place + yoke.width / 2, ...wheel },
+      scaled<never>(0.5, fittings.yoke.bar),
+      { x: difference<never>(place, scaled<never>(0.5, yoke.width)), ...wheel },
+      { x: sum<never>(place, scaled<never>(0.5, yoke.width)), ...wheel },
     );
     const horns = [
-      { horn: "left", x: place + yoke.width / 2 },
-      { horn: "right", x: place - yoke.width / 2 },
+      { horn: "left", x: sum<never>(place, scaled<never>(0.5, yoke.width)) },
+      { horn: "right", x: difference<never>(place, scaled<never>(0.5, yoke.width)) },
     ] as const;
     for (const { horn, x: end } of horns) {
       bar(
         `${side}-yoke-${horn}-grip`,
-        0.5 * grip.diameter,
+        scaled<never>(0.5, grip.diameter),
         { x: end, y: difference<Dimension>(wheel.y, grip.below), z: wheel.z },
         { x: end, y: sum<Dimension>(wheel.y, grip.above), z: wheel.z },
       );
@@ -353,7 +353,7 @@ export function declareAircraftCabin(props: {
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         aperture: grip.diameter,
-        length: grip.below + grip.above,
+        length: sum<never>(grip.below, grip.above),
       });
     }
     const wheelParts = [
@@ -391,15 +391,15 @@ export function declareAircraftCabin(props: {
     // ---- the pedals
     const { pedal } = fittings;
     for (const [foot, across] of [
-      ["left", pedals.apart / 2],
-      ["right", -pedals.apart / 2],
+      ["left", scaled<never>(0.5, pedals.apart)],
+      ["right", scaled<never>(0.5, scaled<never>(-1, pedals.apart))],
     ] as const) {
       const id = `${side}-seat-${foot}-pedal`;
       box(
         id,
         [pedal.width, pedal.height, pedal.thickness],
         {
-          x: place + across,
+          x: sum<never>(place, across),
           y: floor,
           z: sum<Dimension>(front, pedals.ahead),
         },
@@ -440,7 +440,7 @@ export function declareAircraftCabin(props: {
   const face = sum<Dimension>(front, panel.ahead);
   box(
     "panel",
-    [breadth, panel.height - fittings.panel.shield, fittings.panel.thickness],
+    [breadth, difference<never>(panel.height, fittings.panel.shield), fittings.panel.thickness],
     { y: difference<Dimension>(cowl, fittings.panel.shield), z: face },
     { y: "max", z: "min" },
     dark,
@@ -456,18 +456,18 @@ export function declareAircraftCabin(props: {
   const shelf = difference<Dimension>(cowl, knob.below);
   for (const [id, across] of [
     ["throttle", knob.across],
-    ["flap-lever", -knob.across],
+    ["flap-lever", scaled<never>(-1, knob.across)],
   ] as const) {
     const tip = {
       x: across,
       y: shelf,
       z: difference<Dimension>(face, knob.reach),
     };
-    bar(id, 0.5 * knob.stem, { x: across, y: shelf, z: face }, tip);
+    bar(id, scaled<never>(0.5, knob.stem), { x: across, y: shelf, z: face }, tip);
     parts.push({
       id: `${id}-knob`,
       ...dark,
-      shape: { type: "sphere", radius: 0.5 * knob.diameter },
+      shape: { type: "sphere", radius: scaled<never>(0.5, knob.diameter) },
     });
     connections.push({
       parent: { part: null, offset: tip },
@@ -502,7 +502,7 @@ export function declareAircraftCabin(props: {
       kind: "hinge",
       at: {
         part: null,
-        offset: { x: -knob.across, y: shelf, z: face },
+        offset: { x: scaled<never>(-1, knob.across), y: shelf, z: face },
         facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: -1 } },
       },
       travel: knob.turn,
@@ -515,11 +515,11 @@ export function declareAircraftCabin(props: {
     fits: [
       {
         parts: ["windshield", "cowling", "glare-shield", "cabin-roof"],
-        depth: 0.5 * fittings.glass.windshield,
+        depth: scaled<never>(0.5, fittings.glass.windshield),
       },
       {
         parts: ["panel", "left-column", "right-column"],
-        depth: smaller(0.5 * fittings.panel.thickness, 0.5 * fittings.yoke.column),
+        depth: smaller(scaled<never>(0.5, fittings.panel.thickness), scaled<never>(0.5, fittings.yoke.column)),
       },
       ...SIDES.map(({ side }) => ({
         parts: [
@@ -529,17 +529,17 @@ export function declareAircraftCabin(props: {
           `${side}-yoke-right-grip`,
         ],
         depth: larger(
-          0.5 * fittings.yoke.column,
-          larger(0.5 * fittings.yoke.bar, 0.5 * fittings.yoke.grip.diameter),
+          scaled<never>(0.5, fittings.yoke.column),
+          larger(scaled<never>(0.5, fittings.yoke.bar), scaled<never>(0.5, fittings.yoke.grip.diameter)),
         ),
       })),
       {
         parts: ["throttle", "throttle-knob"],
-        depth: larger(0.5 * knob.diameter, 0.5 * knob.stem),
+        depth: larger(scaled<never>(0.5, knob.diameter), scaled<never>(0.5, knob.stem)),
       },
       {
         parts: ["flap-lever", "flap-lever-knob"],
-        depth: larger(0.5 * knob.diameter, 0.5 * knob.stem),
+        depth: larger(scaled<never>(0.5, knob.diameter), scaled<never>(0.5, knob.stem)),
       },
     ],
     connections,

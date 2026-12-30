@@ -179,6 +179,7 @@ export namespace AutoMovieArchetypeWindowCovering {
     | CurtainDimension
     | CurtainPanelDimension
     | BlindsDimension
+    | "spacings"
     | "mass";
 
   /** Units of every measurement. */
@@ -412,6 +413,9 @@ export namespace AutoMovieArchetypeWindowCovering {
      * @minimum 1
      */
     readonly spacings?: number;
+
+    /** The measured fabric; without it the cloth stays flat and stiff. */
+    readonly cloth?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /** What a venetian blind part is made to: any size over {@link REFERENCE}. */
@@ -456,7 +460,8 @@ export namespace AutoMovieArchetypeWindowCovering {
    * {@link Affordance}. Its `base` port is on the floor under the middle of a rod or a blind, or
    * in the middle of the heading of a cloth.
    *
-   * The cloth is stiff. In a blind `lift` leads and `cordPull` goes with it.
+   * The cloth drapes as a fabric sheet when `cloth` states its measured fabric, and stays
+   * stiff when absent. In a blind `lift` leads and `cordPull` goes with it.
    */
   export function part(params: IPartParams): IAutoMoviePartAssembly {
     return declareWindowCoveringPart(params);

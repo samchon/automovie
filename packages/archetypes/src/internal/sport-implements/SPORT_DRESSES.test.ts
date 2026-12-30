@@ -1,6 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { SPORT_INPUTS } from "../../executable/cases/internal/SPORT_INPUTS";
 import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeShuttlecock as Shuttlecock } from "../../models/sport/ball/AutoMovieArchetypeShuttlecock";
@@ -35,6 +37,7 @@ import { AutoMovieArchetypeSnowboard as Snowboard } from "../../models/sport/equ
 import { AutoMovieArchetypeSurfboard as Surfboard } from "../../models/sport/equipment/AutoMovieArchetypeSurfboard";
 import { AutoMovieArchetypeTransitionRack as TransitionRack } from "../../models/sport/equipment/AutoMovieArchetypeTransitionRack";
 import { AutoMovieArchetypeTarget as Target } from "../../models/sport/field/AutoMovieArchetypeTarget";
+import { prepareArchetype } from "../test/archetypes/prepareArchetype";
 import { assertDetailReach } from "../test/archetypes/assertDetailReach";
 
 const ONE_OF_EACH: readonly (readonly [
@@ -82,4 +85,31 @@ const ONE_OF_EACH: readonly (readonly [
 describe("high detail of the implements of the sports", (): void => {
   for (const [name, create, part, limit] of ONE_OF_EACH)
     test(name, (): void => assertDetailReach(create, part, limit));
+});
+
+test("a glove folds each requested web strap beside its named stalls", () => {
+  for (const webStraps of [0, 1, 4]) {
+    const glove = prepareArchetype(Glove.create({
+      kind: "fielder", ...SPORT_INPUTS.fielder, webStraps,
+      stalls: [{ id: "firstPair", length: "length" }, { id: "secondPair", length: "ringLength" }],
+    }, 1));
+    const carried = glove.affordance("fold").parts!;
+    assert.deepEqual(carried.filter((id) => id.startsWith("web-")).sort(),
+      Array.from({ length: webStraps }, (_, i) => `web-${i}`));
+    const names = new Set(glove.model.parts.flatMap(({ name, id }) => [name, id]));
+    for (const name of ["firstPair", "firstPairTip", "secondPair", "secondPairTip"])
+      assert.ok(names.has(name), name);
+    assert.ok(glove.affordance("pocket").width! > 0);
+  }
+});
+
+test("Glove reports the original webStraps count before expanding its members", () => {
+  for (const webStraps of [-1, 2.5, 0x1_0000_0000]) {
+    const result = compiler.model.compile(
+      Glove.create({ ...SPORT_INPUTS.fielder, kind: "fielder", webStraps }, 1),
+    );
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ kind, segments, value }) =>
+      kind === "range" && segments.at(-1) === "webStraps" && value === webStraps), JSON.stringify(result.errors));
+  }
 });

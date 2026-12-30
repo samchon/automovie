@@ -106,7 +106,7 @@ export namespace AutoMovieKinematicsMotionMeasuring {
     /** Its value over the interval. */
     readonly values: IAutoMovieStagedCurve;
 
-    /** Greatest difference between both that was found, in this unit. */
+    /** Upper bound on the greatest observed difference, including measurement uncertainty, in this unit. */
     readonly error: number;
   }
 
@@ -115,7 +115,8 @@ export namespace AutoMovieKinematicsMotionMeasuring {
    *
    * The curve has a knot wherever something that the measure reads is not smooth, and more until
    * it lies within the tolerance at the quarter points and every observation used to reach
-   * them. A warning reports excess error at the time limit. A turn
+   * them. A warning reports when the time resolution or the measurement
+   * uncertainty leaves an error bound above the tolerance. A turn
    * goes on beyond half a turn. Where the measure jumps, as a load does at a new contact, the
    * curve jumps at that knot.
    *

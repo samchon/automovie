@@ -3,25 +3,20 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeQuadrupedEars } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEars";
 import { scaled } from "../authored-measures/scaled";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import type { PartMeasure } from "./PartMeasure";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 
 /**
  * Pure declarative paired quadruped ear assembly (`leftEar`/`rightEar` hinges + symmetry).
  */
-export function declareQuadrupedEarsPart(input: {
-  readonly length?: PartMeasure;
-  readonly width?: PartMeasure;
-  readonly plateThickness?: PartMeasure;
-  readonly spacing?: PartMeasure;
-  readonly massKg?: number;
-  readonly material?: string;
-} = {}): IAutoMoviePartAssembly {
+export function declareQuadrupedEarsPart(
+  input: AutoMovieArchetypeQuadrupedEars.IPartParams = {},
+): IAutoMoviePartAssembly {
   const length = input.length ?? 0.14;
   const width = input.width ?? 0.06;
   const thickness = input.plateThickness ?? 0.012;

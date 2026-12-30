@@ -1,3 +1,4 @@
+import { quotient } from "../authored-measures/quotient";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ringForm } from "../detail-forms/ringForm";
 import { turnedForm } from "../detail-forms/turnedForm";
@@ -39,7 +40,10 @@ const ASSEMBLY: readonly IDetailForm.Row[] = [
   ],
   [
     /^guard$/,
-    ringForm([[0, 0], [1, 1 / 6], [1, 5 / 6], [2 / 7, 1], [0, 1]]),
+    ringForm([
+      [0, 0], [1, quotient<never>(1, 6)], [1, quotient<never>(5, 6)],
+      [quotient<never>(2, 7), 1], [0, 1],
+    ]),
   ],
   ...ENDS,
 ];

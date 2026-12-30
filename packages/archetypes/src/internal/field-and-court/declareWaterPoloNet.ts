@@ -21,9 +21,9 @@ import { netHem } from "./netHem";
 export function declareWaterPoloNet({ mesh, color, twine, rear, deep, post }: {
   readonly mesh: AutoMovieArchetypeWaterPoloGoal.IMesh;
   readonly color: string;
-  readonly twine: number;
+  readonly twine: Bound<number>;
   readonly rear: number;
-  readonly deep: number;
+  readonly deep: Bound<number>;
   readonly post: (side: number) => Bound<number>;
 }): {
   readonly parts: Node<IAutoMovieModelElement>[];

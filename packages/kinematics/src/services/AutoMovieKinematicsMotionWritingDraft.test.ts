@@ -78,6 +78,16 @@ describe("AutoMovieKinematicsMotionWriting.draft and AutoMovieKinematicsMotionPl
       }
       // When no rig lacks a link, whole returns the same motion object.
       assert.equal(AutoMovieKinematicsMotionPlaying.whole({ motion: written }), written);
+
+      // draft skips digest hashing, group listing, and seam checking compared to write, and matches restore parity.
+      assert.equal(drafted.digest, "");
+      assert.equal(drafted.groups, undefined);
+      assert.ok(written.digest.length > 0);
+      const editedPieces = pieces.map((p, i) => (i === 0 ? { ...p, place: constantCurve("place", [5, 0, 0], end) } : p));
+      const editedDraft = acceptStaged(AutoMovieKinematicsMotionWriting.draft({ staging, schedule, pieces: editedPieces, loose: [], events: [] }));
+      const restoredDraft = acceptStaged(AutoMovieKinematicsMotionWriting.draft({ staging, schedule, pieces, loose: [], events: [] }));
+      assert.notDeepEqual(editedDraft.curves, drafted.curves);
+      assert.deepEqual(restoredDraft, drafted);
     }
   });
 
@@ -184,6 +194,105 @@ describe("AutoMovieKinematicsMotionWriting.draft and AutoMovieKinematicsMotionPl
       assert.equal(body.values.length, 2);
       assert.ok(Math.abs(body.values[0]! - 40) < 1e-9);
       assert.ok(Math.abs(body.values[1]! - 20) < 1e-9);
+    }
+  });
+
+  test("whole skips prepareWholeRig on already-whole motions, deduplicates shared pruned rigs, and expands an unrelated multi-branch rig", (): void => {
+    const yaw = AutoMovieGeometryQuaternion.fromAxisAngleVector({ x: 0, y: -Math.PI / 4, z: 0 });
+    const emptyMass = { mass: 0, centre: { x: 0, y: 0, z: 0 }, moments: { x: 0, y: 0, z: 0 }, products: { x: 0, y: 0, z: 0 } };
+    for (const scale of [0.05, 20]) {
+      // Unrelated two-branch rig with two independent leader->follower couplings and non-zero rests.
+      const multiRig: IAutoMovieRig = {
+        type: "rig",
+        id: `twin-arm-${scale}`,
+        links: [
+          { id: "hub", mass: emptyMass, solids: [] },
+          { id: "left-a", mass: emptyMass, solids: [] },
+          { id: "left-b", mass: emptyMass, solids: [] },
+          { id: "right-a", mass: emptyMass, solids: [] },
+          { id: "right-b", mass: emptyMass, solids: [] },
+        ],
+        joints: [
+          { id: "jl-a", parent: "hub", child: "left-a", frame: { position: { x: -scale, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: -90, most: 90 }, rest: 10 }] } },
+          { id: "jl-b", parent: "left-a", child: "left-b", frame: { position: { x: -scale, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 5 }] } },
+          { id: "jr-a", parent: "hub", child: "right-a", frame: { position: { x: scale, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: -90, most: 90 }, rest: -10 }] } },
+          { id: "jr-b", parent: "right-a", child: "right-b", frame: { position: { x: scale, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: null, rest: -5 }] } },
+        ],
+        couplings: [
+          { type: "table", id: "cl", leader: { of: "jl-a", axis: "turn" }, follower: { of: "jl-b", axis: "turn" }, rows: [{ leader: -90, follower: -45 }, { leader: 90, follower: 45 }] },
+          { type: "table", id: "cr", leader: { of: "jr-a", axis: "turn" }, follower: { of: "jr-b", axis: "turn" }, rows: [{ leader: -90, follower: -45 }, { leader: 90, follower: 45 }] },
+        ],
+      };
+      const pruned = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: multiRig, keep: ["jl-a", "jr-a"] }));
+      assert.equal(pruned.links.length, 3);
+      const declared: IAutoMovieStaging = {
+        type: "staging",
+        id: `shared-whole-${scale}`,
+        tolerance: { distance: 1e-3 * scale, angle: 0.1, time: 1e-3 },
+        gravity: { x: 0, y: -9.81, z: 0 },
+        clearance: null,
+        end: { type: "instant", id: "end" },
+        bodies: ["a", "b", "c"].map((id, i) => ({
+          id, rig: multiRig, start: { in: { type: "world" }, place: { position: { x: i * 4 * scale, y: 0, z: 0 }, rotation: yaw } },
+        })),
+        statements: [
+          { type: "instant", id: "start", at: { type: "second", second: 0 } },
+          { type: "instant", id: "end", at: { type: "second", second: 2 } },
+        ],
+      };
+      const staging = acceptStaged(AutoMovieKinematicsStagingReading.read({ staging: declared, rigs: { a: pruned, b: pruned, c: pruned } }));
+      const schedule = acceptStaged(AutoMovieKinematicsPhaseCut.cut({ staging, seconds: Float64Array.of(0, 2, 0, 2), missed: [] }));
+      const pieces: readonly IAutoMovieResolvedPieces[] = [0, 1, 2].map((body) => ({
+        body,
+        interval: { start: 0, end: 2 },
+        holder: -1,
+        place: constantCurve("place", [body * 4 * scale, 0, 0], 2),
+        attitude: constantCurve("attitude", [yaw.x, yaw.y, yaw.z, yaw.w], 2),
+        coordinates: [constantCurve("scalar", [20 * (body + 1)], 2), constantCurve("scalar", [-10 * (body + 1)], 2)],
+        still: Float64Array.of(20 * (body + 1), -10 * (body + 1)),
+      }));
+      const compact = acceptStaged(AutoMovieKinematicsMotionWriting.write({ staging, schedule, pieces, loose: [], events: [] }));
+      const spyRig = (base: typeof pruned, onExpand: () => void): typeof pruned => ({
+        ...base,
+        whole: base.whole
+          ? new Proxy(base.whole, {
+              get(target, prop, receiver) {
+                if (prop === "rig") onExpand();
+                return Reflect.get(target, prop, receiver);
+              },
+            })
+          : undefined,
+      });
+      let oneBodyExpands: number = 0;
+      let threeBodyExpands: number = 0;
+      const singleRig = spyRig(pruned, () => { ++oneBodyExpands; });
+      const sharedRig = spyRig(pruned, () => { ++threeBodyExpands; });
+      const singleCompact = { ...compact, bodies: [{ ...compact.bodies[0]!, rig: singleRig }] };
+      const sharedCompact = { ...compact, bodies: compact.bodies.map((b) => ({ ...b, rig: sharedRig })) };
+
+      const expandedOne = AutoMovieKinematicsMotionPlaying.whole({ motion: singleCompact });
+      const expanded = AutoMovieKinematicsMotionPlaying.whole({ motion: sharedCompact });
+      // Three bodies sharing one pruned rig invoke prepareWholeRig once (identical work to 1 body) and share the expanded rig.
+      assert.ok(oneBodyExpands > 0);
+      assert.equal(threeBodyExpands, oneBodyExpands);
+      assert.equal(expanded.bodies.length, 3);
+      assert.equal(expanded.bodies[0]!.rig, expanded.bodies[1]!.rig);
+      assert.equal(expanded.bodies[1]!.rig, expanded.bodies[2]!.rig);
+      assert.equal(expanded.bodies[0]!.rig.links.length, 5);
+      assert.equal(expandedOne.bodies[0]!.rig.links.length, 5);
+      // Calling whole() on an already-whole motion returns it unchanged by reference with zero additional expansion.
+      const beforeAlreadyWhole: number = threeBodyExpands;
+      assert.equal(AutoMovieKinematicsMotionPlaying.whole({ motion: expanded }), expanded);
+      assert.equal(threeBodyExpands, beforeAlreadyWhole);
+      // Verify playback on expanded multi-branch followers.
+      const sample = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion: expanded })).read({ second: 1, side: "right" });
+      for (let b: number = 0; b < 3; ++b) {
+        const got = sample.bodies[b]!;
+        assert.ok(got.type === "present");
+        assert.equal(got.values.length, 4);
+        assert.ok(Math.abs(got.values[2]! - 10 * (b + 1)) < 1e-9);
+        assert.ok(Math.abs(got.values[3]! - (-5 * (b + 1))) < 1e-9);
+      }
     }
   });
 });

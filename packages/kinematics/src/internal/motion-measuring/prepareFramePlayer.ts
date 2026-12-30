@@ -3,6 +3,7 @@ import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
+  IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
@@ -39,6 +40,7 @@ import { prepareFrameReaders } from "./prepareFrameReaders";
 export function prepareFramePlayer(
   context: IMeasureContext,
   frames: readonly IAutoMovieResolvedFrame[],
+  along?: IAutoMovieStagedCurve,
 ): IFramePlayer {
   const parts: readonly IAutoMovieResolvedFrame[] = frames.flatMap(frameParts);
   const rules: readonly IAutoMovieResolvedFrameDerived[] = parts.filter(
@@ -75,7 +77,7 @@ export function prepareFramePlayer(
     : null;
   const defaultLooseTracks: readonly ILooseTrack[] =
     played.playback !== undefined && parts.some((part) => part.type === "loose")
-      ? trackLoose(played.playback, parts)
+      ? trackLoose(played.playback, parts, along)
       : [];
   const bodies: readonly AutoMovieKinematicsFrameReading.IBody[] = holdLines(
     context.motion.bodies,

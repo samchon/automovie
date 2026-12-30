@@ -17,7 +17,6 @@ import { chestChannel } from "./chestChannel";
 import { eyeSite } from "./eyeSite";
 import { figureChannels } from "./figureChannels";
 import { figureCouplings } from "./figureCouplings";
-import { figureEnds } from "./figureEnds";
 import { figureEyes } from "./figureEyes";
 import { figureGirdle } from "./figureGirdle";
 import { figureJaw } from "./figureJaw";
@@ -26,12 +25,13 @@ import { figureLandmarks } from "./figureLandmarks";
 import { figureLinks } from "./figureLinks";
 import { figureMirror } from "./figureMirror";
 import { figurePart } from "./figurePart";
-import { figureRelations } from "./figureRelations";
+import { figureRest } from "./figureRest";
 import { figureShares } from "./figureShares";
 import { footSites } from "./footSites";
 import { handSites } from "./handSites";
 import { hullPoints } from "./hullPoints";
 import { regionSites } from "./regionSites";
+import type { shoulderBorder } from "./shoulderBorder";
 
 /**
  * Write the rig of a person: the rigid parts of the polygon figure, the clinical ranges
@@ -44,6 +44,7 @@ import { regionSites } from "./regionSites";
 export function figureRig(
   id: string,
   figure: IHumanFigure,
+  readBorder: typeof shoulderBorder,
 ): IAutoMovieModelProducts["rig"] {
   const { ENDS, SKIN } = AutoMovieHumanRigIds;
   const eyes = figureEyes(figure);
@@ -59,7 +60,7 @@ export function figureRig(
   ];
   const prepared: PreparedFigureTurns = new Map();
   const joints: readonly IAutoMovieRigJoint[] = [
-    ...figureJoints(figure, girdles, prepared),
+    ...figureJoints(figure, girdles, prepared, readBorder),
     ...eyes.joints,
     ...jaw.joints,
   ];
@@ -71,7 +72,7 @@ export function figureRig(
     ...own,
     ...regionSites(figure, new Set(own.map((site) => site.id))),
   ];
-  const ends = figureEnds(joints, sites);
+  const { ends, relations }: ReturnType<typeof figureRest> = figureRest(figure, joints, sites);
   const channels: readonly IAutoMovieRigChannel[] = [
     ...figureChannels(eyes.joints.length > 0),
     chestChannel(hullPoints(figurePart(figure.solids, "chest")).map(({ z }) => z)),
@@ -90,7 +91,7 @@ export function figureRig(
       ...jaw.couplings,
     ],
     shares: figureShares(figure),
-    relations: figureRelations(figure, joints),
+    relations,
     carriers: [
       {
         link: "hips",

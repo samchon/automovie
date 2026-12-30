@@ -5,34 +5,46 @@ import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { roundRod } from "../part-templates/roundRod";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import { strutBetween } from "../part-templates/strutBetween";
+
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { dressOf } from "../sport-parts/dressOf";
 import { ROWING_MACHINE_LEGS } from "../training-apparatus/ROWING_MACHINE_LEGS";
 import { ROWING_MACHINE_REFERENCE } from "../training-apparatus/ROWING_MACHINE_REFERENCE";
 import { TRAINING_COLORS } from "../training-apparatus/TRAINING_COLORS";
 import { TRAINING_DRESSES } from "../training-apparatus/TRAINING_DRESSES";
+import { specimenPart } from "./specimenPart";
 
 type Measure = IStandingBodies.Measure;
 
 /**
  * A rowing machine (ergometer) running along `Z` centred over the origin with its flywheel
  * housing toward `+Z`, sliding seat, tilted foot stretchers, optional turning fan, and handle
- * drawn back on a chain web.
+ * drawn back on a chain.
  */
 export function declareRowingMachinePart(
   input: AutoMovieArchetypeRowingMachine.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const legsKey: AutoMovieArchetypeRowingMachine.Legs =
-    input.legs !== undefined && input.legs !== "specimen" ? input.legs : "standard";
+  if (input.legs === "specimen")
+    return specimenPart<"seatHeight" | "massKg">(
+      "rowingMachine", { seatHeight: "m", massKg: "kg" }, input,
+      (sizes) => build(input, sizes.seatHeight, sizes.massKg),
+    );
+  const legsKey = input.legs ?? "standard";
   const legSpec = ROWING_MACHINE_LEGS[legsKey];
+  return build(input, input.seatHeight ?? legSpec.seatHeight, input.massKg ?? legSpec.mass);
+}
+
+function build(
+  input: AutoMovieArchetypeRowingMachine.IPartParams,
+  seatHeight: Measure,
+  massKg: Measure,
+): IAutoMoviePartAssembly {
   const {
     length = ROWING_MACHINE_REFERENCE.length,
     width = ROWING_MACHINE_REFERENCE.width,
     chain = ROWING_MACHINE_REFERENCE.chain,
-    seatHeight = legSpec.seatHeight,
-    massKg = legSpec.mass,
     handleWidth = 0.5,
     rail = 0.08,
     seatWidth = 0.3,
@@ -156,25 +168,25 @@ export function declareRowingMachinePart(
       material: "steel",
       color: colors.metal,
       weight: { type: "allocated" },
-      ...strutBetween([M.times(-1, stayAt), axleY, axleZ], [stayAt, axleY, axleZ], stayRadius),
+      shape: roundRod(M.times(2, stayAt), stayRadius),
+      at: [M.times(-1, stayAt), axleY, axleZ],
+      turn: PART_FRAMES.Y_TO_POS_X,
       drawing: dress("fanAxle"),
     };
     frameSolids["fanStayLeft"] = {
       material: "steel",
       color: colors.metal,
       weight: { type: "allocated" },
-      ...strutBetween([stayAt, railTopY, axleZ], [stayAt, axleY, axleZ], stayRadius),
+      shape: roundRod(M.times(0.5, caseHeight), stayRadius),
+      at: [stayAt, railTopY, axleZ],
       drawing: dress("fanStay-left"),
     };
     frameSolids["fanStayRight"] = {
       material: "steel",
       color: colors.metal,
       weight: { type: "allocated" },
-      ...strutBetween(
-        [M.times(-1, stayAt), railTopY, axleZ],
-        [M.times(-1, stayAt), axleY, axleZ],
-        stayRadius,
-      ),
+      shape: roundRod(M.times(0.5, caseHeight), stayRadius),
+      at: [M.times(-1, stayAt), railTopY, axleZ],
       drawing: dress("fanStay-right"),
     };
 
@@ -184,11 +196,9 @@ export function declareRowingMachinePart(
           material: "composite",
           color: colors.fan,
           weight: { type: "allocated" },
-          ...strutBetween(
-            [M.times(-0.5, fan.thickness), axleY, axleZ],
-            [M.times(0.5, fan.thickness), axleY, axleZ],
-            fanRadius,
-          ),
+          shape: roundRod(fan.thickness, fanRadius),
+          at: [M.times(-0.5, fan.thickness), axleY, axleZ],
+          turn: PART_FRAMES.Y_TO_POS_X,
           drawing: dress("fan"),
         },
       },
@@ -205,18 +215,10 @@ export function declareRowingMachinePart(
 
   // Tilted foot stretcher plates
   const plateBaseZ: Measure = M.less(halfLen, plateInset);
-  const sinTilt: Measure = M.sine(tilt);
-  const cosTilt: Measure = M.cosine(tilt);
   const halfPlateH: Measure = M.times(0.5, plateHeight);
   const halfPlateT: Measure = M.times(0.5, plateThickness);
-  const plateCenterY: Measure = M.plus(railTopY, M.times(halfPlateH, cosTilt));
-  const plateCenterZ: Measure = M.plus(plateBaseZ, M.times(halfPlateH, sinTilt));
-  const plateFaceY: Measure = M.plus(plateCenterY, M.times(halfPlateT, sinTilt));
-  const plateFaceZ: Measure = M.less(plateCenterZ, M.times(halfPlateT, cosTilt));
   const plateTurn = turnedFrame("x", tilt);
-  const plateSiteTurn = turnedFrame("x", M.less(tilt, 90));
 
-  const frameSites: Record<string, IStandingBodies.ISite> = {};
   for (const [name, side] of [["leftFoot", 1], ["rightFoot", -1]] as const) {
     const px: Measure = M.times(side, M.plus(M.times(0.5, plateGap), M.times(0.5, plateWidth)));
     frameSolids[`${name}Plate`] = {
@@ -224,14 +226,17 @@ export function declareRowingMachinePart(
       color: colors.metal,
       weight: { type: "allocated" },
       shape: { type: "box", width: plateWidth, height: plateHeight, depth: plateThickness },
-      at: [px, plateCenterY, plateCenterZ],
+      at: [px, railTopY, plateBaseZ],
+      origin: [0, M.times(-1, halfPlateH), 0],
       turn: plateTurn,
       drawing: dress(`${name}Plate`),
-    };
-    frameSites[name] = {
-      at: [px, plateFaceY, plateFaceZ],
-      turn: plateSiteTurn,
-      surface: { type: "rectangle", width: plateWidth, depth: plateHeight },
+      sites: {
+        [name]: {
+          at: [0, 0, M.times(-1, halfPlateT)],
+          turn: PART_FRAMES.Y_TO_NEG_Z,
+          surface: { type: "rectangle", width: plateWidth, depth: plateHeight },
+        },
+      },
     };
   }
 
@@ -268,11 +273,9 @@ export function declareRowingMachinePart(
         material: "composite",
         color: colors.handle,
         weight: { type: "allocated" },
-        ...strutBetween(
-          [M.times(-1, halfHandleW), handleY, handleZ],
-          [halfHandleW, handleY, handleZ],
-          gripRadius,
-        ),
+        shape: roundRod(handleWidth, gripRadius),
+        at: [M.times(-1, halfHandleW), handleY, handleZ],
+        turn: PART_FRAMES.Y_TO_POS_X,
         drawing: dress("handle"),
       },
     },
@@ -312,24 +315,18 @@ export function declareRowingMachinePart(
   return declareStandingBodies({
     base: "frame",
     bodies: {
-      frame: { solids: frameSolids, sites: frameSites },
+      frame: { solids: frameSolids },
       ...bodies,
     },
     joints,
-    webs: {
+    lines: {
       chain: {
         material: "steel",
         color: colors.chain,
-        lines: [
-          [
-            { on: "handle", at: [M.times(-1, chainRadius), handleY, handleZ] },
-            { on: "frame", at: [M.times(-1, chainRadius), chainOutletY, chainOutletZ] },
-          ],
-          [
-            { on: "handle", at: [chainRadius, handleY, handleZ] },
-            { on: "frame", at: [chainRadius, chainOutletY, chainOutletZ] },
-          ],
-        ],
+        radius: chainRadius,
+        density: 1,
+        from: { on: "handle", at: [0, handleY, handleZ] },
+        to: { on: "frame", at: [0, chainOutletY, chainOutletZ] },
       },
     },
     totalKg: massKg,

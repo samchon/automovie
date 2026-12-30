@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { readPart } from "../../../internal/test/archetypes/readPart";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypePart as Part } from "../../core/AutoMovieArchetypePart";
@@ -39,6 +40,21 @@ test("turns the tip of each earbud inward and its touch face outward", () =>
       }
     },
   ));
+
+test("a deeper case lifts the thumb rest through the chosen angle without lifting the pockets", () => {
+  const box = Earbuds.part({
+    kind: "chargingCase", caseHeight: 0.05, caseDepth: 0.03, lidHeight: 0.016, lidAngle: 90,
+    build: { wall: 0.125 },
+  });
+  readObjects({ box }, ({ site }) => {
+    const open = { lid: 90 };
+    assertTriple(site("box", "lidPush").at, [0, 0.041, 0.015], "shut");
+    assertTriple(site("box", "lidPush", open).at, [0, 0.064, -0.022], "open");
+    assertTriple(site("box", "leftMouth", open).at, [0.017, 0.034, 0], "pocket");
+  });
+  readPart(box, (part) => part.refuses({ lid: 91 }));
+  readPart(Earbuds.part({ kind: "earbud" }), (bud) => bud.omits("lid"));
+});
 
 test("holds both earbuds in the pockets of the case under its lid", () => {
   const loaded = Part.assemble({

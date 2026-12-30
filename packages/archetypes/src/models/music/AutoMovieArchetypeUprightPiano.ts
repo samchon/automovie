@@ -93,6 +93,7 @@ export namespace AutoMovieArchetypeUprightPiano {
     | "height"
     | "keyHeight"
     | "keyLength"
+    | "keys"
     | "mass"
     | "octave"
     | "width";
@@ -140,7 +141,7 @@ export namespace AutoMovieArchetypeUprightPiano {
     | `key${number}`;
 
   /** Authored sizes in metres, mass in kilograms and angles in degrees. */
-  export type IParams = AutoMovieArchetypeDetail.IOptions & Record<Dimension, number> & {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & Record<Exclude<Dimension, "keys">, number> & {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     white: number;

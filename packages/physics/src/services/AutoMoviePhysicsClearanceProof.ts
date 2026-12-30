@@ -121,29 +121,6 @@ export namespace AutoMoviePhysicsClearanceProof {
      * Read the solids of a link at one point of the domain, or `null` when that link
      * keeps its static solids from `bodies`. Returning the same immutable array reference
      * for equal control values lets the proof reuse prepared shapes without rebuilding.
-     *
-     * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-     *
-     * Owned by `@automovie/physics` (`src/services/AutoMoviePhysicsClearanceProof.ts:125-128`, consumed by `src/internal/clearance/prepareChangingShapes.ts`). Caller-supplied callback contract for time- or parameter-varying link solids with no subject knowledge, reaction coupling, `node:` or `three` imports. Implementation revision `5211413ce70` had 0 Physics failures in `unit (engine)` run `52459461403` job `162284694691` (at `98ac3431c2c5`), but that lane was red (3 Kinematics failures) so no full green engine CI pass verifies it.
-     *
-     * - satisfied: false
-     *
-     * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-     *
-     * Checked against `src/services/AutoMoviePhysicsClearanceProof.ts:125-128` and `src/internal/clearance/proveClearance.ts:289-292`:
-     * - Demand, early exits | used | Returning `null` lets the link retain its static solids from `bodies` with no dynamic shape rebuild.
-     * - Staging, reuse, shared results and proofs | used | Returning the same immutable `readonly IAutoMovieRigSolid[]` reference for equal control values enables identity-based reuse inside `prepareChangingShapes`.
-     * - Pruning | unresolved | Supplying any `shapes` callback sets `cancels = false` globally for every solid pair in `proveClearance.ts:289-292`, disabling common-ancestor motion cancellation even for pairs whose links return `null` (static solids with no terrain); owner `@automovie/physics`, evaluate per-pair or lazily when a link yields dynamic terrain.
-     * - Independent groups, cancellation, backpressure, declared motion, closed forms, solving, simulation, packing, symmetry, repetition, shared topology, selective detail, active traversal, flat expressions, copy avoidance, stable order, algebra, shared factors, recurrences, analytic derivatives, feasible ranges, bounded search, root isolation, linear programming, block solves, stopping at tolerance, direct extrema, adaptive subdivision, interpolation, polynomial and rational fits, least squares, minimax, fitted bounds, discontinuities, exact fallback, final error check once, instancing, GPU costs | inapplicable | Interface callback signature invoked by `proveClearance`; solver work is audited on `prove` and `prepare`.
-     * - Count | unresolved | `AutoMoviePhysicsClearanceProof.test.ts` has no public work-count guard proving zero `solids()` rebuilds on repeated identical array references or measuring pose inflation when `shapes` disables common-ancestor cancellation on static pairs; owner `@automovie/physics`, add public `shapes` reuse and cancellation controls.
-     *
-     * - satisfied: false
-     *
-     * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-     *
-     * Request-scoped callback passed via `IAsked.shapes` with no global cache or `WeakMap`. Prepared dynamic shapes are retained only within the active `proveClearance` walk via `prepareChangingShapes`. Unsatisfied because supplying `shapes` disables common-ancestor cancellation on unaffected static pairs (`proveClearance.ts:289-292`), public `shapes` reuse controls are absent in `AutoMoviePhysicsClearanceProof.test.ts`, and implementation revision `5211413ce70` has no full green `unit (engine)` CI pass.
-     *
-     * - satisfied: false
      */
     readonly solids: (
       link: number,
@@ -159,27 +136,6 @@ export namespace AutoMoviePhysicsClearanceProof {
      * exceed this bound. Endpoint differences alone do not bound an intermediate bulge or
      * reversal. Returns `0` for links whose shape is constant throughout `[from, to]`, or
      * `Infinity` when no bound exists.
-     *
-     * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-     *
-     * Owned by `@automovie/physics` (`src/services/AutoMoviePhysicsClearanceProof.ts:140-144`, consumed by `src/internal/clearance/prepareChangingShapes.ts` and `proveOverTime.ts:127-137`). Caller-supplied monotone surface-travel bound contract over `[from, to]` with no subject knowledge, reaction coupling, `node:` or `three` imports. Implementation revision `5211413ce70` had 0 Physics failures in `unit (engine)` run `52459461403` job `162284694691` (at `98ac3431c2c5`), but that lane was red (3 Kinematics failures) so no full green engine CI pass verifies it.
-     *
-     * - satisfied: false
-     *
-     * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-     *
-     * Checked against `src/services/AutoMoviePhysicsClearanceProof.ts:140-144`, `proveClearance.ts:289-292` and `proveOverTime.ts:127-137,178-190`:
-     * - Demand, early exits, pruning | used | Returning `0` allows `proveOverTime.ts:178-190` to treat constant-shape spans as static (`!shapes.isDynamic(...)`) and prune without dynamic shape reads; returning `Infinity` keeps the pair undecided/untested safely.
-     * - Independent groups, staging, shared results and proofs, cancellation, backpressure, declared motion, closed forms, solving, simulation, packing, symmetry, repetition, shared topology, selective detail, active traversal, flat expressions, copy avoidance, stable order, algebra, shared factors, recurrences, analytic derivatives, feasible ranges, bounded search, root isolation, linear programming, block solves, stopping at tolerance, direct extrema, adaptive subdivision, interpolation, polynomial and rational fits, least squares, minimax, fitted bounds, discontinuities, exact fallback, final error check once, reuse, instancing, GPU costs | inapplicable | Interface callback signature supplying caller deformation travel bounds to `proveClearance`.
-     * - Count | unresolved | `AutoMoviePhysicsClearanceProof.test.ts` has no public work-count guard proving that `change() === 0` avoids dynamic `solids()` queries vs nonzero `change()` control; owner `@automovie/physics`, add public `shapes.change` pruning control.
-     *
-     * - satisfied: false
-     *
-     * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-     *
-     * Request-scoped callback contract evaluated only while `proveClearance` walks active spans; no global cache or `WeakMap`. Unsatisfied because no public work-count test guards `change() === 0` skip behavior and implementation revision `5211413ce70` has no full green `unit (engine)` CI pass.
-     *
-     * - satisfied: false
      */
     readonly change: (
       link: number,
@@ -346,6 +302,12 @@ export namespace AutoMoviePhysicsClearanceProof {
     /** Metres, negative for a depth. */
     readonly distance: number;
 
+    /** Upper bound on clearance at this pose, including rounding, in metres. */
+    readonly gapUpperBound: number;
+
+    /** True when the exact projection is strictly below this rounded upper bound. */
+    readonly gapUpperBoundExclusive?: true;
+
     /** Nearest point of `a`, or its deepest one, in the world. */
     readonly pointA: IAutoMovieVector3;
 
@@ -381,36 +343,6 @@ export namespace AutoMoviePhysicsClearanceProof {
    * It moves nothing. Answers stand in the order of the pairs. The cost grows with
    * the pairs that are near each other and with the logarithm of the slack, and
    * not with the length of time in which they are far apart.
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-   *
-   * Owned by `@automovie/physics` (`src/internal/clearance/proveClearance.ts:44-354`, `proveOverTime.ts`, `proveOverBox.ts`). Certifies continuous clearance over caller-supplied 1D time or multi-parameter joint domains strictly from caller `bodies`, `pairs`, `place`, `vary`, optional `bend`/`empty`/`closed`/`close`/`shapes`, `slack`, `resolution` and `most`, with no subject knowledge, reaction coupling, `node:` or `three` imports. Reports bad link indices, nonpositive `slack`/`resolution`, reversed domains and multi-parameter `until`/`bend` conflicts while returning usable answers (`AutoMoviePhysicsClearanceProof.test.ts:453-539`). Implementation revision `5211413ce70` had 0 Physics failures in `unit (engine)` run `52459461403` job `162284694691` (at `98ac3431c2c5`), but that lane was red (3 Kinematics failures) so no full green engine CI pass verifies it.
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-   *
-   * Checked against `proveClearance.ts:44-354`, `proveOverTime.ts:49-235`, `prepareClearanceGrounds.ts`, and `AutoMoviePhysicsClearanceProof.test.ts`:
-   * - Demand, early exits | used | Defers bound/rate allocations when `most < 1` (`proveOverTime.ts:53-67`), skips `end` read on static invariant-clear pairs (`lines 178-190`), drops `empty` boxes (`AutoMoviePhysicsClearanceProof.test.ts:397-402`), stops at first breach for `until: "first"` (`lines 601-618`), and caches static-chain `turnsInItself` across the root domain (`proveOverTime.ts:76-119`).
-   * - Staging | unresolved | One-shot `prove()` calls `prepareClearanceGrounds()(props.bodies)` (`AutoMoviePhysicsClearanceProof.ts:344`), building nested `shapes`/`parts` `Map`s and recomputing `workspace()` even for a single proof; callers running multiple proofs must use `prepare()`. Also `buildPair` allocates `new Float64Array(8)` per pair (`proveClearance.ts:276`); owner `@automovie/physics`, streamline one-shot grounds/workspace setup and pair ball packing.
-   * - Independent groups, cancellation, backpressure, declared motion, simulation, repetition, shared topology, selective detail, linear programming, block solves, interpolation, polynomial and rational fits, least squares, minimax, instancing, GPU costs | inapplicable | Deterministic continuous interval branch-and-bound clearance prover over caller pose callbacks with no time-stepped simulation or surrogate fitting.
-   * - Shared results and proofs | used | Shares endpoint pose readings across sibling halves and shares `(part, common)` travel/acceleration slots (`preparePartBounds`, `proveOverTime.ts:124-150`).
-   * - Closed forms, solving | used | Uses closed-form motion travel `L`, second-order bend `h^2 K / 8`, swept-box separation and axial-symmetry exclusion before narrowphase convex/surface solves (`AutoMoviePhysicsClearanceProof.test.ts:126-345`).
-   * - Packing, flat expressions, stable order | used | Packs link poses in `Float64Array(7*L)` and motion bounds in `Float64Array(3*L)`, returning answers in declared pair order (`AutoMoviePhysicsClearanceProof.test.ts:278-291`).
-   * - Symmetry | used | Cancels spin around a link's symmetry axis (`turnsInItself`), verified equal poses to rest vs unaligned control (`AutoMoviePhysicsClearanceProof.test.ts:311-334`).
-   * - Pruning, active traversal | unresolved | Cancels common-ancestor motion (`walkToCommonLink`, verified equal poses under large carrier travel in `AutoMoviePhysicsClearanceProof.test.ts:135-139`), prunes with `bend` speeds (`lines 222-254`), and sweeps disjoint boxes (`lines 256-273`), but sets `cancels = false` for every solid pair whenever `props.shapes !== undefined` (`proveClearance.ts:289-292`) even for pairs with static solids; owner `@automovie/physics`, keep common-ancestor cancellation for pairs unaffected by dynamic terrain.
-   * - Copy avoidance | unresolved | Allocates `new Float64Array(8)` per pair (`proveClearance.ts:276`), per-span `pairs.filter(...)` and `{ ...span, pairs: kept }` copies in `walkOver` (`proveOverTime.ts:224-230`), and nested `Map`s in `domainTurnsCache`; owner `@automovie/physics`, avoid per-span array/map churn.
-   * - Algebra, shared factors, analytic derivatives, feasible ranges, bounded search, root isolation, stopping at tolerance, direct extrema, adaptive subdivision, fitted bounds, discontinuities, exact fallback, final error check once | used | Outward-rounded binary64 travel and bend bounds, adaptive halving only on undecided spans down to `resolution`/`slack` (bounded by `most`), loop closure within `0.1 * slack`, exact endpoint/cut witness preservation and unit-rescaling invariance (`AutoMoviePhysicsClearanceProof.test.ts:141-598,795-830`).
-   * - Reuse | used | Shares caller-prepared `bodies` directly with no global cache.
-   * - Count | unresolved | `AutoMoviePhysicsClearanceProof.test.ts` verifies pose counts for common-carrier cancellation (`lines 135-139`), unit rescaling (`lines 141-150`), `bend` speedup (`lines 222-254`), axial symmetry vs unaligned control (`lines 311-334`), multi-hinge slack scaling (`lines 364-395`) and `most = 1,2,3` (`lines 515-558`), but has no N vs 2N pair-count scaling or allocation guard, and `proveOverBox` / `shapes` work-count controls are incomplete; owner `@automovie/physics`, add N vs 2N pair/allocation guards and `shapes` cancellation control.
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-   *
-   * Reuses caller-prepared `bodies` (`balls`, `trees`, `cores`) with a fresh request-local `prepareClearanceGrounds()` discarded when `prove()` returns; no global cache or `WeakMap`. Unsatisfied because one-shot `prove()` still allocates memoization maps via `prepareClearanceGrounds()`, `props.shapes` disables common-ancestor cancellation for static pairs (`proveClearance.ts:289-292`), N vs 2N allocation guards are missing, and implementation revision `5211413ce70` has no full green `unit (engine)` CI pass.
-   *
-   * - satisfied: false
    */
   export function prove(
     props: IProps,
@@ -424,30 +356,6 @@ export namespace AutoMoviePhysicsClearanceProof {
    * What a proof reads of the solids of a link is made once for each slack. Another set whose links
    * have the same lists of solids takes it over, whatever carries them there. All proofs over one set
    * share their buffers. The solids stay as they are for as long as the proofs are asked.
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-   *
-   * Owned by `@automovie/physics` (`src/services/AutoMoviePhysicsClearanceProof.ts:354-370`, `src/internal/clearance/prepareClearanceGrounds.ts:18-74`). Returns a request-scoped proof factory reusing prepared per-link solid parts across slacks and bodies with identical solid lists, isolating re-entrant calls (`if (active)`) with no subject knowledge, reaction coupling, `node:` or `three` imports. Implementation revision `5211413ce70` had 0 Physics failures in `unit (engine)` run `52459461403` job `162284694691` (at `98ac3431c2c5`), but that lane was red (3 Kinematics failures) so no full green engine CI pass verifies it.
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-   *
-   * Checked against `AutoMoviePhysicsClearanceProof.ts:354-370`, `prepareClearanceGrounds.ts:18-74`, and `AutoMoviePhysicsClearanceProof.test.ts`:
-   * - Demand, early exits | used | Builds `partOf(link, slack)` and `still` buffer lazily on first proof demand rather than eagerly for unused links (`prepareClearanceGrounds.ts:33-59`).
-   * - Staging, shared results and proofs | used | Shares `prepareClearancePart` results by `(slack, solids)` identity across body sets and reuses one `IClearanceWorkspace` across sequential proofs on the same body set.
-   * - Independent groups, cancellation, backpressure, declared motion, closed forms, solving, simulation, packing, symmetry, repetition, shared topology, selective detail, pruning, active traversal, flat expressions, stable order, algebra, shared factors, recurrences, analytic derivatives, feasible ranges, bounded search, root isolation, linear programming, block solves, stopping at tolerance, direct extrema, adaptive subdivision, interpolation, polynomial and rational fits, least squares, minimax, fitted bounds, discontinuities, exact fallback, final error check once, instancing, GPU costs | inapplicable | Request-scoped factory caching `IClearanceGrounds` and delegating actual proof execution to `proveClearance`.
-   * - Copy avoidance | unresolved | Adding any new `(link, slack)` entry sets `work = null` (`prepareClearanceGrounds.ts:57`), and the next `workspace()` call rebuilds `IClearanceWorkspace` from scratch by flattening ALL slacks and ALL links via `[...parts.values()].flatMap(...)` (`lines 62-68`), even when existing workspace capacity already covers the new link; owner `@automovie/physics`, grow or keep workspace when capacity suffices without quadratic cross-slack flattening.
-   * - Reuse | unresolved | `shapes` (`Map<number, Map<readonly IAutoMovieRigSolid[], IShape>>`) and `parts` (`Map<number, Map<number, IClearancePart>>`) have no capacity bound or eviction across varying slacks or solid lists (`prepareClearanceGrounds.ts:20-23`), risking unbounded retention over long requests; also re-entrant `if (active)` creates a fresh `groundsOf(bodies)` which allocates new `parents` and `still` arrays every nested call (`AutoMoviePhysicsClearanceProof.ts:363`); owner `@automovie/physics`, bound retention and test re-entrancy isolation.
-   * - Count | unresolved | `AutoMoviePhysicsClearanceProof.test.ts` has zero tests targeting `AutoMoviePhysicsClearanceProof.prepare()` directly (no work-count guard proving zero `prepareClearancePart` rebuilds across repeated proofs vs one-shot `prove()`, no re-entrancy test, and no retention-bound test); owner `@automovie/physics`, add public `prepare()` reuse, re-entrancy and retention controls.
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-   *
-   * Holds request-scoped `shapes` and `parts` maps and `IClearanceWorkspace` inside the returned closures with no global cache or `WeakMap`, released when the caller drops the closures; re-entrant calls isolate buffers via `active` guard (`AutoMoviePhysicsClearanceProof.ts:360-369`). Unsatisfied because `shapes`/`parts` lack capacity bounds, `workspace()` rebuilds across all accumulated slacks on every new entry (`prepareClearanceGrounds.ts:57-68`), no public unit test verifies `prepare()` reuse or re-entrancy, and implementation revision `5211413ce70` has no full green `unit (engine)` CI pass.
-   *
-   * - satisfied: false
    */
   export function prepare(): (
     bodies: AutoMoviePhysicsClearancePreparing.IPrepared,
@@ -512,27 +420,6 @@ export namespace AutoMoviePhysicsClearanceProof {
 
     /**
      * Optional pose budget per refined interval; defaults to `4 * ceil(span / resolution) + 1024`.
-     *
-     * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-     *
-     * Owned by `@automovie/physics` (`src/services/AutoMoviePhysicsClearanceProof.ts:416`, consumed by `src/internal/clearance/proveOpeningPieces.ts:75-77`). Caller-supplied pose-budget callback per refined opening interval with no subject knowledge, reaction coupling, `node:` or `three` imports (`proveOpeningPieces.test.ts:124-140`). Implementation revision `5211413ce70` had 0 Physics failures in `unit (engine)` run `52459461403` job `162284694691` (at `98ac3431c2c5`), but that lane was red (3 Kinematics failures) so no full green engine CI pass verifies it.
-     *
-     * - satisfied: false
-     *
-     * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-     *
-     * Checked against `src/internal/clearance/proveOpeningPieces.ts:75-96` and `proveOpeningPieces.test.ts:124-140`:
-     * - Demand, bounded search, stopping at tolerance | used | Caps `ask()` poses on each refined interval and flags exhaustion as `reason: "budget"` rather than falsely reporting clear (`proveOpeningPieces.test.ts:124-140`).
-     * - Independent groups, early exits, staging, shared results and proofs, cancellation, backpressure, declared motion, closed forms, solving, simulation, packing, symmetry, repetition, shared topology, selective detail, pruning, active traversal, flat expressions, copy avoidance, stable order, algebra, shared factors, recurrences, analytic derivatives, feasible ranges, root isolation, linear programming, block solves, direct extrema, adaptive subdivision, interpolation, polynomial and rational fits, least squares, minimax, fitted bounds, discontinuities, exact fallback, final error check once, reuse, instancing, GPU costs | inapplicable | Optional caller callback interface property returning an integer pose limit for one interval.
-     * - Count | unresolved | `proveOpeningPieces.test.ts:124-140` checks `most: () => 2` yields `reason: "budget"`, but does not assert actual `place` call count `<= 2` or test default budget scaling across interval widths; owner `@automovie/physics`, assert exact pose-count cap on custom and default `most`.
-     *
-     * - satisfied: false
-     *
-     * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-     *
-     * Stateless caller callback invoked per active interval during `proveOpeningPieces`; no state retained and no global cache or `WeakMap`. Unsatisfied because pose-count enforcement is not asserted in `proveOpeningPieces.test.ts` and implementation revision `5211413ce70` has no full green `unit (engine)` CI pass.
-     *
-     * - satisfied: false
      */
     readonly most?: (interval: IAutoMovieMotionInterval) => number;
   }
@@ -542,10 +429,10 @@ export namespace AutoMoviePhysicsClearanceProof {
     /** Index of the breaching pair in `props.pairs`. */
     readonly pair: number;
 
-    /** Deepest witnessed breach on this span (`worst.distance < gap`). */
+    /** Deepest witness strictly below the gap, including an exclusive upper bound equal to it. */
     readonly worst: IWorst;
 
-    /** Upper bound on clearance at the witness (`worst.distance`), in metres. */
+    /** Upper bound on clearance at the witness, in metres. */
     readonly gapUpperBound: number;
   }
 
@@ -573,33 +460,6 @@ export namespace AutoMoviePhysicsClearanceProof {
   /**
    * Prove ordered continuous opening clearance pieces over a 1D time domain before
    * crossing-duration filtering or three-valued verdict reduction (#8813).
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-   *
-   * Owned by `@automovie/physics` (`src/internal/clearance/proveOpeningPieces.ts:13-159`). Orchestrates coarse-to-fine continuous clearance intervals over caller-supplied `ask`, `pairs`, `domain`, `gap`, `slacks`, `resolution`, `place`, `vary` and optional `bend`/`shapes`/`most` with no subject knowledge, reaction coupling, `node:` or `three` imports. Isolates unsupported/invalid inputs and budget exhaustion into ordered `undecided` brackets without collapsing distinct interruptions (`proveOpeningPieces.test.ts:19-141`). Implementation revision `5211413ce70` had 0 Physics failures in `unit (engine)` run `52459461403` job `162284694691` (at `98ac3431c2c5`), but that lane was red (3 Kinematics failures) so no full green engine CI pass verifies it.
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-   *
-   * Checked against `src/internal/clearance/proveOpeningPieces.ts:13-159` and `proveOpeningPieces.test.ts:19-141`:
-   * - Demand, early exits | used | Returns immediately with 0 `ask` calls when `pairs.length === 0` (`proveOpeningPieces.test.ts:75-100`) and rejects invalid domains/gaps/slacks without calling `ask` (`proveOpeningPieces.ts:20-39`).
-   * - Staging, adaptive subdivision, pruning | used | Refines only spans remaining unresolved between coarse and fine `slacks` (`until: "each"` with `gap + 2 * slack`), leaving proven-clear and already-blocked spans untouched on finer turns (`proveOpeningPieces.ts:61-147`).
-   * - Independent groups, cancellation, backpressure, declared motion, closed forms, simulation, packing, symmetry, repetition, shared topology, selective detail, algebra, shared factors, recurrences, analytic derivatives, feasible ranges, linear programming, block solves, direct extrema, interpolation, polynomial and rational fits, least squares, minimax, instancing, GPU costs | inapplicable | Multi-slack driver over `AutoMoviePhysicsClearanceProof.Prove` delegating geometry and continuous proofs to `ask`.
-   * - Shared results and proofs | used | Coalesces pairs sharing the same unresolved `[start, end]` interval into one batched `ask()` call so pose placement is shared across those pairs (`proveOpeningPieces.ts:65-71`).
-   * - Solving, active traversal, bounded search, root isolation, stopping at tolerance, fitted bounds, discontinuities, exact fallback, final error check once | used | Delegates interval root/breach isolation to `ask` with `gap + 2 * slack` margin, preserving separate ordered blocked witnesses (`< gap`) and undecided brackets (`proveOpeningPieces.test.ts:19-60`).
-   * - Flat expressions, stable order | used | Sorts output `blocked` and `undecided` deterministically by `(start, end, pair)` (`proveOpeningPieces.ts:150-151`).
-   * - Copy avoidance | unresolved | Builds string map keys `` `${interval.start}\0${interval.end}` `` per unresolved span (`proveOpeningPieces.ts:67`), allocates `active.map(...)`, a fresh `place` wrapper closure and `Float64Array.of(resolution)` inside every interval iteration (`lines 81-91`); owner `@automovie/physics`, hoist reusable `Float64Array(1)` resolution buffer and avoid per-interval string-key and closure churn.
-   * - Reuse | used | Consumes caller-supplied prepared `ask: Prove` directly with no global cache.
-   * - Count | unresolved | `proveOpeningPieces.test.ts:75-100` proves 0 `ask` calls for empty `pairs`, but has zero work-count guard proving coarse-to-fine `slacks` uses fewer poses than fine-slack-only control, zero guard proving pair coalescing shares `place` calls across pairs, and zero N vs 2N scaling/allocation guard; owner `@automovie/physics`, add coarse-to-fine and pair-batching work-count controls.
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-   *
-   * Reuses caller's prepared `ask: Prove` closure across refinement turns with request-local interval queues discarded on return and no global cache or `WeakMap`. Unsatisfied because each turn allocates string keys, `active.map(...)`, `Float64Array.of(resolution)` and per-interval `place` wrappers (`proveOpeningPieces.ts:67-91`), coarse-to-fine / batching work-count controls are missing, and implementation revision `5211413ce70` has no full green `unit (engine)` CI pass.
-   *
-   * - satisfied: false
    */
   export function proveOpeningPieces(props: IOpeningPiecesProps): IOpeningPieces {
     return runOpeningPieces(props);

@@ -780,4 +780,99 @@ describe("Admission of a rig", (): void => {
         else assert.ok(answer.value.links.length > 0, name);
       }
   });
+
+  test("admits valid cord guides and rejects or mends faulty guide links, radii, directions and drives (#8853)", (): void => {
+    const base = drawRig([-1, 0]);
+    const soundCord: IAutoMovieRigLoose = {
+      type: "cord",
+      id: "belt",
+      closed: false,
+      rest: Float64Array.of(-1, 0, 0.18, 0, 0, 0.2, 1, 0, 0.18),
+      begin: Float64Array.of(-1, 0, 0.18, 0, 0, 0.2, 1, 0, 0.18),
+      fixed: [{ link: "l0", points: Uint32Array.of(0, 2) }],
+      material: "rubber",
+      radius: 0.002,
+      density: 0.05,
+      stretch: 250,
+      bend: 0,
+      twist: 0.001,
+      damping: 0.1,
+      guides: [
+        {
+          link: "l1",
+          center: { x: 0, y: 0, z: 0 },
+          radius: 0.2,
+          axis: { x: 0, y: 1, z: 0 },
+          side: { x: 0, y: 0, z: 1 },
+          drive: { friction: 0.4, sliding: 0.3 },
+        },
+        {
+          link: "l1",
+          center: { x: 0.1, y: 0, z: 0 },
+          radius: 0.15,
+          axis: null,
+          side: null,
+        },
+      ],
+    };
+    const soundRig: IAutoMovieRig = {
+      ...base,
+      materials: [{ id: "rubber" }],
+      loose: [soundCord],
+    };
+    const admitted = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: soundRig }));
+    assert.equal(admitted.rig.loose?.length, 1);
+
+    const checkFault = (
+      cordPatch: Partial<Extract<IAutoMovieRigLoose, { readonly type: "cord" }>>,
+      expectedPath: readonly (string | number)[],
+    ): void => {
+      const result = mended({
+        ...soundRig,
+        loose: [{ ...soundCord, ...cordPatch }],
+      });
+      assert.ok(
+        result.errors.some((err) => JSON.stringify(err.segments) === JSON.stringify(expectedPath)),
+        `Expected error at ${expectedPath.join(".")}, got ${JSON.stringify(result.errors.map((e) => e.segments))}`,
+      );
+      const again = AutoMovieKinematicsRigAdmission.admit({ rig: result.value.rig });
+      assert.ok(again.success);
+    };
+
+    checkFault(
+      { guides: [{ ...soundCord.guides![0]!, link: "missing-link" }] },
+      ["loose", 0, "guides", 0, "link"],
+    );
+    checkFault(
+      { guides: [{ ...soundCord.guides![0]!, radius: 0.002 }] },
+      ["loose", 0, "guides", 0, "radius"],
+    );
+    checkFault(
+      {
+        flat: { out: Float64Array.of(0, 0, 1, 0, 0, 1), thickness: 0.01, bend: 0 },
+        guides: [{ ...soundCord.guides![0]!, radius: 0.005 }],
+      },
+      ["loose", 0, "guides", 0, "radius"],
+    );
+    checkFault(
+      { guides: [{ ...soundCord.guides![0]!, axis: { x: 0, y: 2, z: 0 } }] },
+      ["loose", 0, "guides", 0, "axis"],
+    );
+    checkFault(
+      { guides: [{ ...soundCord.guides![0]!, side: { x: 0, y: 0, z: 0 } }] },
+      ["loose", 0, "guides", 0, "side"],
+    );
+    checkFault(
+      { guides: [{ ...soundCord.guides![0]!, drive: { friction: -0.1 } }] },
+      ["loose", 0, "guides", 0, "drive", "friction"],
+    );
+    checkFault(
+      { guides: [{ ...soundCord.guides![0]!, drive: { friction: 0.2, sliding: 0.3 } }] },
+      ["loose", 0, "guides", 0, "drive", "sliding"],
+    );
+    checkFault(
+      { guides: [{ ...soundCord.guides![0]!, center: { x: Number.NaN, y: 0, z: 0 } }] },
+      ["loose", 0, "guides", 0, "center", "x"],
+    );
+  });
 });

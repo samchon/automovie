@@ -8,8 +8,7 @@ import type { IPhotoEngineMask } from "../../../photo/runtime/structures/IPhotoE
  *
  * The TensorFlow.js packages pack the probability p of each pixel as RGBA
  * (p, 0, 0, p); the first channel is kept. The values are copied into a
- * buffer of their own, so the page can take it by transfer, and the mask
- * tensor is disposed.
+ * buffer of their own before the mask tensor is disposed.
  *
  * @param packed The package's mask of one instance.
  * @returns The probabilities over the image that was read.

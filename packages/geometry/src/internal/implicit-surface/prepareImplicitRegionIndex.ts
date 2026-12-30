@@ -27,15 +27,17 @@ import { weldImplicitRegionVertices } from "./weldImplicitRegionVertices";
  */
 export function prepareImplicitRegionIndex(
   input: IImplicitRegionIndexInput,
+  topology?: IImplicitRegionIndex,
 ): IImplicitRegionIndex {
   const { regions, restPositions, vertexRegions, deviation = DRAWN_DEVIATION } = input;
-  if (deviation <= 0 || deviation === Infinity)
+  if (!(deviation > 0 && deviation < Infinity))
     throw new Error("A sampled contact field needs a deviation above zero.");
   const regionCount: number = regions.length;
   const indices: ArrayLike<number> | null | undefined = input.indices;
 
   let memberLists: Int32Array[] | undefined;
   function membersOf(r: number): Int32Array {
+    if (topology?.membersOf) return topology.membersOf(r);
     memberLists ??= collectImplicitMembers(vertexRegions, regionCount);
     return memberLists[r]!;
   }
@@ -111,6 +113,7 @@ export function prepareImplicitRegionIndex(
     scanned = true;
   }
   function regionTrisOf(r: number): Int32Array | null {
+    if (topology) return topology.regionTrisOf(r);
     if (!scanned) scanTriangles();
     return regionTris[r]!;
   }
@@ -159,6 +162,7 @@ export function prepareImplicitRegionIndex(
   // from one pass over the triangles between regions.
   let seamEdges: Map<number, (readonly [number, number])[]> | undefined;
   function seamEdgesOf(key: number): readonly (readonly [number, number])[] {
+    if (topology?.seamEdgesOf) return topology.seamEdgesOf(key);
     if (seamEdges === undefined) {
       if (!scanned) scanTriangles();
       const edges: Map<number, (readonly [number, number])[]> = new Map();
@@ -327,6 +331,7 @@ export function prepareImplicitRegionIndex(
 
   return {
     membersOf,
+    seamEdgesOf,
     gridOf,
     surfaceFactoryOf,
     restSurfaceOf,

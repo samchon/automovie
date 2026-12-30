@@ -24,7 +24,7 @@ function lowerBoundPhase(
   let lo: number = 0;
   let hi: number = phases.length;
   while (lo < hi) {
-    const mid: number = (lo + hi) >>> 1;
+    const mid: number = lo + ((hi - lo) >>> 1);
     if (compareCanonicalPhase64(phases[mid]!, target) < 0) lo = mid + 1;
     else hi = mid;
   }

@@ -15,7 +15,7 @@ import type { IReadingEntry } from "./IReadingEntry";
 import { admitManner } from "./admitManner";
 import { canonicalValue } from "./canonicalValue";
 import { findManners } from "./findManners";
-import { statementBodyIds } from "./statementBodyIds";
+import { numberBodyIds } from "./statementBodyIds";
 
 /**
  * Draw a number by its law.
@@ -55,6 +55,7 @@ export function drawNumber(
           reading,
           entry,
           ({ seed: own }): boolean => own !== undefined,
+          numberBodyIds,
         )
       : [];
   const manner: IReadingEntry | null = holder.node.type === "manner"
@@ -101,12 +102,12 @@ export function drawNumber(
   /** The one body to which the number belongs. */
   function bodyNames(known: string | undefined): readonly string[] | null {
     const { node } = entry;
-    // Among what reads numbers only a body itself stands as a group.
+    // A body start uses its body id as a group id. A shared input belongs to a real group.
     const stated: string | undefined = known ??
-      ("body" in node ? node.body : node.type === "group" ? node.id : undefined);
-    if (stated !== undefined) return [stated];
-    const ids: readonly string[] = Array.from(statementBodyIds(entry));
-    if (ids.length === 1) return ids;
+      ("body" in node ? node.body : node.type === "group" && entry.shared === undefined ? node.id : undefined);
+    if (stated !== undefined) return identify(stated);
+    const ids: readonly string[] = Array.from(numberBodyIds(entry));
+    if (ids.length === 1) return identify(ids[0]!);
     Reading.addFinding(report, {
       kind: "ambiguous",
       segments: [...segments, "per"],
@@ -116,5 +117,9 @@ export function drawNumber(
       fix: "Draw for each occurrence, or give the seed by a manner of the body.",
     });
     return null;
+
+    function identify(id: string): readonly string[] {
+      return entry.shared === undefined ? [id] : [id, entry.shared];
+    }
   }
 }

@@ -37,7 +37,7 @@ export function declarePhone(
   const face = scaled(0.5, thickness);
   const plate = scaled(build.glass, thickness);
   const plateZ = difference(face, scaled(0.5, plate));
-  const frame = scaled(1 - 2 * build.glass, thickness);
+  const frame = scaled(difference<never>(1, scaled<never>(2, build.glass)), thickness);
   const middle = scaled(0.5, height);
   const key = declareDeviceEdgeButton(
     "sideKey",
@@ -56,10 +56,10 @@ export function declarePhone(
   const receiver = roundedOutline<Dimension>(
     scaled(earpiece.width, width),
     scaled(earpiece.height, height),
-    scaled(earpiece.corner * earpiece.height, height),
-    { x: 0, y: scaled(earpiece.y - 0.5, height) },
+    scaled(scaled<never>(earpiece.corner, earpiece.height), height),
+    { x: 0, y: scaled(difference<never>(earpiece.y, 0.5), height) },
   );
-  const lensRadius = scaled(lens.diameter / 2, width);
+  const lensRadius = scaled(scaled<never>(0.5, lens.diameter), width);
   const lensX = scaled(lens.x ?? 0, width);
   const marks = [
     paintedMark<Dimension>(
@@ -69,7 +69,7 @@ export function declarePhone(
       roundedOutline(
         scaled(display.width, width),
         scaled(display.height, height),
-        scaled(build.corner * display.width, width),
+        scaled(scaled<never>(build.corner, display.width), width),
       ),
       colors.display,
       [receiver],
@@ -88,7 +88,7 @@ export function declarePhone(
       roundedOutline(
         scaled(build.microphone.width, width),
         scaled(build.microphone.depth, frame),
-        scaled(build.microphone.corner * build.microphone.depth, frame),
+        scaled(scaled<never>(build.microphone.corner, build.microphone.depth), frame),
       ),
       colors.microphone,
     ),
@@ -109,7 +109,7 @@ export function declarePhone(
       { ...extrudedPart("glass", deviceOutline(build.corner), plate, colors.glass), roughness: POLISHED },
       {
         ...extrudedPart("back", deviceOutline(build.corner), plate, colors.back, [
-          circleOutline(lensRadius, { x: lensX, y: scaled(lens.y - 0.5, height) }),
+          circleOutline(lensRadius, { x: lensX, y: scaled(difference<never>(lens.y, 0.5), height) }),
         ]),
         roughness: ETCHED,
       },

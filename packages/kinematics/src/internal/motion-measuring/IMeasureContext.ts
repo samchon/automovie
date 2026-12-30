@@ -26,7 +26,7 @@ export interface IMeasureContext {
   readonly relationAt?: (statement: number) => IAutoMovieStagedRelation | null;
 
   /** Prepare shared collision shapes once for the measures that need them. */
-  readonly prepareSolids?: typeof AutoMoviePhysicsClearancePreparing.prepare;
+  readonly prepareSolids?: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections>;
 
   /** Raw ranges indexed once per report, by body, coordinate, start and derivative. */
   readonly ranges?: ReadonlyMap<string, ICubicEvidence>;

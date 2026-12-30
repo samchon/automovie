@@ -14,12 +14,12 @@ import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
-import { turnAlong } from "./turnAlong";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, over } = MEASURE;
+const { plus, less, times } = MEASURE;
 
 const FRAME = { matter: "wood", kgPerM3: MATERIAL_DENSITIES.maple } as const;
 
@@ -45,17 +45,19 @@ export function declareHarpPart(
   const { pitches, row, pins } = build;
   const { height, depth, shoulderHeight, footHeight, boxWidth, boxThickness, neckWidth } = size;
   const neckEnd: Measure = plus(shoulderHeight, size.neckRise);
-  const necks = (value: number): Measure => times(value, neckWidth);
+  const necks = (value: Measure): Measure => times(value, neckWidth);
 
   // The box leans back from the foot under the pillar to its top over the origin.
   const climb: Measure = less(shoulderHeight, footHeight);
-  const { length, turn } = turnAlong([0, climb, times(-1, depth)]);
-  /** A place of the box out of its soundboard, toward `+X` and up from its lower end. */
-  const onBox = (out: Measure, side: Measure, up: Measure): IObjectPart.Point => [
-    side,
-    plus(footHeight, over(plus(times(up, climb), times(out, depth)), length)),
-    plus(depth, over(less(times(out, climb), times(up, depth)), length)),
-  ];
+  const length = { dimension: "boardLength" };
+  // Every panel shares the board's lower end and lean. Its mount is in the panel's own frame.
+  const onBox = (out: Measure, side: Measure, up: Measure): IObjectPart.IPlaced & {
+    mount: IObjectPart.Point;
+  } => ({
+    at: [side, footHeight, depth],
+    mount: [0, times(-1, up), times(-1, out)],
+    turns: [{ axis: "x", degrees: times(-1, { dimension: "boardLean" }) }],
+  });
   const board: Measure = times(build.board, boxThickness);
   const face: Measure = times(0.5, less(boxThickness, board));
   const flank: Measure = times(0.5, less(boxWidth, board));
@@ -67,27 +69,26 @@ export function declareHarpPart(
     side: Measure,
     more: Pick<IObjectPart.IPiece, "matter" | "kgPerM3">,
   ): IObjectPart.IPiece =>
-    boxPiece([width, length, thick], { ...more, at: onBox(out, side, times(0.5, length)), turn });
+    boxPiece([width, length, thick], { ...more, ...onBox(out, side, times(0.5, length)) });
   const end = (up: Measure): IObjectPart.IPiece =>
     boxPiece([less(boxWidth, times(2, board)), board, cavity], {
       ...FRAME,
-      at: onBox(0, 0, up),
-      turn,
+      ...onBox(0, 0, up),
     });
 
   /** The neck's bends from the pillar to the sound box, over a straight line. */
   const bends = [{ at: 0, rise: 0 }, ...build.neck, { at: 1, rise: 0 }];
   /** Height of the neck's middle a share of the way from the pillar to the sound box. */
-  const course = (at: number): Measure =>
-    plus(times(1 - at, height), times(at, neckEnd), times(neckRise(bends, at), depth));
+  const course = (at: Measure): Measure =>
+    plus(times(less(1, at), height), times(at, neckEnd), times(neckRise(bends, at), depth));
   /** One edge of the neck's outline, half its height off its middle. */
   const edge = (side: 0.5 | -0.5) =>
     bends.map(({ at }) => ({
-      x: times(1 - at, depth),
-      y: plus(course(at), necks(side * build.neckHeight)),
+      x: times(less(1, at), depth),
+      y: plus(course(at), necks(times(side, build.neckHeight))),
     }));
   /** The strings hang in the harp's middle, and the neck stands beside them. */
-  const neckX: Measure = necks(-0.5 - pins.aside);
+  const neckX: Measure = necks(less(-0.5, pins.aside));
   const pillar: Measure = less(height, footHeight);
   const pieces: Record<string, IObjectPart.IPiece> = {
     foot: boxPiece([boxWidth, footHeight, depth], {
@@ -131,26 +132,26 @@ export function declareHarpPart(
     },
   };
   for (const [index, pitch] of pitches.entries()) {
-    const rank: number = index / Math.max(1, pitches.length - 1);
-    const at: number = row.from + (row.to - row.from) * rank;
-    const z: Measure = times(1 - at, depth);
+    const rank: Measure = MEASURE.over(index, MEASURE.most(1, less(pitches.length, 1)));
+    const at: Measure = plus(row.from, times(less(row.to, row.from), rank));
+    const z: Measure = times(less(1, at), depth);
     const top: Measure = course(at);
     // Each string hangs plumb from its pin to the outer face of the leaning soundboard.
     const bottom: Measure = plus(
       footHeight,
       times(at, climb),
-      times(0.5, over(times(boxThickness, length), depth)),
+      { dimension: "faceRise" },
     );
-    const radius: Measure = times((1 - (1 - build.highest) * rank) / 2, size.stringDiameter);
+    const radius: Measure = times(times(0.5, less(1, times(less(1, build.highest), rank))), size.stringDiameter);
     const long: Measure = less(top, bottom);
     const middle: IObjectPart.Point = [0, times(0.5, plus(bottom, top)), z];
     pieces[`string${pitch}`] = rodPiece(radius, long, { ...NYLON, at: middle });
     pieces[`string${pitch}Pin`] = rodPiece(
-      necks(pins.thick / 2),
-      necks(1 + pins.out + pins.aside + pins.past),
+      necks(times(0.5, pins.thick)),
+      necks(plus(1, pins.out, pins.aside, pins.past)),
       {
         matter: "steel",
-        at: [plus(neckX, necks((pins.aside + pins.past - pins.out) / 2)), top, z],
+        at: [plus(neckX, necks(times(0.5, less(plus(pins.aside, pins.past), pins.out)))), top, z],
         turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
         on: `pin${pitch}`,
       },
@@ -164,5 +165,18 @@ export function declareHarpPart(
     };
     sites[`string${pitch}`] = bodyGrip(middle, "y+x", long, radius, { matter: "plastic" });
   }
-  return declareObjectPart({ kg, pieces: dressPieces(pieces, HARP_DRESS), moves, sites });
+  return passedOn(declareObjectPart({ kg, pieces: dressPieces(pieces, HARP_DRESS), moves, sites }), {
+    bindings: { climb, depth, faceOffset: times(0.5, boxThickness) },
+    draw: {
+      family: "harpSoundboard",
+      units: {
+        climb: "m", depth: "m", faceOffset: "m", boardLength: "m", boardLean: "degrees", faceRise: "m",
+      },
+      laws: {
+        boardLength: { type: "distance", offsets: ["depth", "climb"] },
+        boardLean: { type: "inclination", rise: "depth", run: "climb" },
+        faceRise: { type: "incline", projection: "faceOffset", angle: "boardLean", axis: "across" },
+      },
+    },
+  });
 }

@@ -136,14 +136,23 @@ export function prepareDressingCoverage(
       roots: readonly IAutoMovieMeshQueryHierarchy<IClothFace>[],
     ): (face: readonly number[]) => number {
       // An empty panel has no support. Reject distant rows using the same
-      // closed differences as near(), without expanding rounded bounds.
-      let low: number = Infinity;
-      let high: number = -Infinity;
+      // closed differences as near(), checking X first so remote rows still
+      // read only their first separated coordinate.
+      let lowX: number = Infinity;
+      let highX: number = -Infinity;
+      let lowY: number = Infinity;
+      let highY: number = -Infinity;
+      let lowZ: number = Infinity;
+      let highZ: number = -Infinity;
       for (const root of roots) {
-        low = Math.min(low, root.low[0]!);
-        high = Math.max(high, root.high[0]!);
+        lowX = Math.min(lowX, root.low[0]!);
+        highX = Math.max(highX, root.high[0]!);
+        lowY = Math.min(lowY, root.low[1]!);
+        highY = Math.max(highY, root.high[1]!);
+        lowZ = Math.min(lowZ, root.low[2]!);
+        highZ = Math.max(highZ, root.high[2]!);
       }
-      if (low > high) return () => 0;
+      if (lowX > highX) return () => 0;
       const worn: number[] = [];
       const at: number[] = [0, 0, 0];
       const point: Box = { low: at, high: at };
@@ -151,13 +160,17 @@ export function prepareDressingCoverage(
       const pending: IAutoMovieMeshQueryHierarchy<IClothFace>[] = [];
       for (let i: number = 0; i < skin.length; i += 3) {
         const x: number = skin[i]!;
-        if (low - x > maximum || x - high > maximum) continue;
+        if (lowX - x > maximum || x - highX > maximum) continue;
+        const y: number = skin[i + 1]!;
+        if (lowY - y > maximum || y - highY > maximum) continue;
+        const z: number = skin[i + 2]!;
+        if (lowZ - z > maximum || z - highZ > maximum) continue;
         at[0] = x;
-        at[1] = skin[i + 1]!;
-        at[2] = skin[i + 2]!;
+        at[1] = y;
+        at[2] = z;
         for (const root of roots)
           if (touches(root, point, maximum, pending, weights)) {
-            worn.push(x, at[1]!, at[2]!);
+            worn.push(x, y, z);
             break;
           }
       }
@@ -263,9 +276,11 @@ export function prepareDressingCoverage(
         const u: number = face[6]! - face[0]!;
         const v: number = face[7]! - face[1]!;
         const w: number = face[8]! - face[2]!;
-        const area: number =
-          AutoMovieGeometryMath.hypot(y * w - z * v, z * u - x * w, x * v - y * u) /
-            2;
+        const fnx: number = y * w - z * v;
+        const fny: number = z * u - x * w;
+        const fnz: number = x * v - y * u;
+        const twiceArea: number = AutoMovieGeometryMath.hypot(fnx, fny, fnz);
+        const area: number = twiceArea / 2;
         // Detects arithmetic overflow in the posed triangle area.
         if (area <= 0 || area === Infinity)
           return refuse("Degenerate posed skin face.");
@@ -273,10 +288,21 @@ export function prepareDressingCoverage(
         const pending: IPossible[] = [];
         let direct: Project | undefined;
         const bounds = box(face);
+        const directPrism: Box | null = prismBounds(
+          bounds,
+          fnx / twiceArea,
+          fny / twiceArea,
+          fnz / twiceArea,
+          minimum,
+          maximum,
+        );
         for (const layer of eligible) {
           const root = panel(layer);
           if (!root) return refuse("Nonfinite garment triangle.");
-          for (const candidate of candidates(root, bounds, maximum)) {
+          const list: IClothFace[] = directPrism
+            ? candidatesInBox(root, directPrism)
+            : candidates(root, bounds, maximum);
+          for (const candidate of list) {
             if (
               patches.every((patch: GarmentCoverageMask): boolean => patch.empty())
             )
@@ -317,19 +343,27 @@ export function prepareDressingCoverage(
               minimum,
               maximum: maximum + extra,
             };
+            const hollowPrism: Box | null = prismBounds(
+              bounds,
+              fnx / twiceArea,
+              fny / twiceArea,
+              fnz / twiceArea,
+              minimum,
+              range.maximum,
+            );
             let bridge: Project | undefined;
-            for (const [at, layer] of eligible.entries())
-              for (
-                const candidate of
-                candidates(roots[at]!, bounds, range.maximum)
-              ) {
+            for (const [at, layer] of eligible.entries()) {
+              const list: IClothFace[] = hollowPrism
+                ? candidatesInBox(roots[at]!, hollowPrism)
+                : candidates(roots[at]!, bounds, range.maximum);
+              for (const candidate of list) {
                 if (
                   patches.every((patch: GarmentCoverageMask): boolean => patch.empty())
                 )
                   break;
                 // Across a hollow, cloth that shows its inside covers another
                 // limb.
-                if (facing(face, candidate.cloth) <= 0) continue;
+                if (facingWithNormal(fnx, fny, fnz, candidate.cloth) <= 0) continue;
                 bridge ??= garmentProjection(face, range);
                 const projection: ReturnType<Project> = bridge(
                   candidate.cloth,
@@ -345,6 +379,7 @@ export function prepareDressingCoverage(
                   if (!patch.take(projection.planes).empty())
                     covered?.(i / 3, layers[layer]!.name);
               }
+            }
           }
         }
         const before: number = uncovered;
@@ -585,31 +620,124 @@ function triangle(
   indices: ArrayLike<number>,
   at: number,
 ): number[] {
-  const values: number[] = [];
-  for (let j: number = 0; j < 3; ++j) {
-    const offset: number = 3 * indices[at + j]!;
-    values.push(
-      positions[offset]!,
-      positions[offset + 1]!,
-      positions[offset + 2]!,
-    );
-  }
-  return values;
+  const a: number = 3 * indices[at]!;
+  const b: number = 3 * indices[at + 1]!;
+  const c: number = 3 * indices[at + 2]!;
+  return [
+    positions[a]!,
+    positions[a + 1]!,
+    positions[a + 2]!,
+    positions[b]!,
+    positions[b + 1]!,
+    positions[b + 2]!,
+    positions[c]!,
+    positions[c + 1]!,
+    positions[c + 2]!,
+  ];
 }
 
 function box(xyz: number[]): Box {
+  const x0: number = xyz[0]!;
+  const y0: number = xyz[1]!;
+  const z0: number = xyz[2]!;
+  const x1: number = xyz[3]!;
+  const y1: number = xyz[4]!;
+  const z1: number = xyz[5]!;
+  const x2: number = xyz[6]!;
+  const y2: number = xyz[7]!;
+  const z2: number = xyz[8]!;
   return {
-    low: [0, 1, 2].map((i) => Math.min(xyz[i]!, xyz[i + 3]!, xyz[i + 6]!)),
-    high: [0, 1, 2].map((i) => Math.max(xyz[i]!, xyz[i + 3]!, xyz[i + 6]!)),
+    low: [Math.min(x0, x1, x2), Math.min(y0, y1, y2), Math.min(z0, z1, z2)],
+    high: [Math.max(x0, x1, x2), Math.max(y0, y1, y2), Math.max(z0, z1, z2)],
   };
+}
+
+/**
+ * Conservative AABB of the extruded ray prism `{ Q + t * n : Q in face, t in [min, max] }`.
+ * Any cloth triangle intersecting the prism must overlap this box. Returns null if
+ * any bound would overflow or become non-finite, falling back to isotropic culling.
+ */
+function prismBounds(
+  faceBox: Box,
+  nx: number,
+  ny: number,
+  nz: number,
+  minimum: number,
+  maximum: number,
+): Box | null {
+  if (
+    !Number.isFinite(nx) ||
+    !Number.isFinite(ny) ||
+    !Number.isFinite(nz) ||
+    !Number.isFinite(minimum) ||
+    !Number.isFinite(maximum)
+  )
+    return null;
+  const lx: number = faceBox.low[0]!;
+  const ly: number = faceBox.low[1]!;
+  const lz: number = faceBox.low[2]!;
+  const hx: number = faceBox.high[0]!;
+  const hy: number = faceBox.high[1]!;
+  const hz: number = faceBox.high[2]!;
+  const scale: number =
+    Math.abs(lx) +
+    Math.abs(hx) +
+    Math.abs(ly) +
+    Math.abs(hy) +
+    Math.abs(lz) +
+    Math.abs(hz) +
+    Math.abs(maximum) +
+    1;
+  const pad: number = 64 * Number.EPSILON * scale;
+  const ax0: number = minimum * nx;
+  const ax1: number = maximum * nx;
+  const ay0: number = minimum * ny;
+  const ay1: number = maximum * ny;
+  const az0: number = minimum * nz;
+  const az1: number = maximum * nz;
+  const lowX: number = lx + Math.min(ax0, ax1) - pad;
+  const lowY: number = ly + Math.min(ay0, ay1) - pad;
+  const lowZ: number = lz + Math.min(az0, az1) - pad;
+  const highX: number = hx + Math.max(ax0, ax1) + pad;
+  const highY: number = hy + Math.max(ay0, ay1) + pad;
+  const highZ: number = hz + Math.max(az0, az1) + pad;
+  if (
+    !Number.isFinite(lowX) ||
+    !Number.isFinite(lowY) ||
+    !Number.isFinite(lowZ) ||
+    !Number.isFinite(highX) ||
+    !Number.isFinite(highY) ||
+    !Number.isFinite(highZ)
+  )
+    return null;
+  return {
+    low: [lowX, lowY, lowZ],
+    high: [highX, highY, highZ],
+  };
+}
+
+/** Whether two boxes overlap along every axis. */
+function overlaps(a: Box, b: Box): boolean {
+  return (
+    a.low[0]! <= b.high[0]! &&
+    b.low[0]! <= a.high[0]! &&
+    a.low[1]! <= b.high[1]! &&
+    b.low[1]! <= a.high[1]! &&
+    a.low[2]! <= b.high[2]! &&
+    b.low[2]! <= a.high[2]!
+  );
 }
 
 /** Whether two boxes come within a distance along every axis. */
 function near(a: Box, b: Box, maximum: number): boolean {
-  for (let i: number = 0; i < 3; ++i)
-    if (a.low[i]! - b.high[i]! > maximum || b.low[i]! - a.high[i]! > maximum)
-      return false;
-  return true;
+  return (
+    a.low[0]! - b.high[0]! <= maximum &&
+    b.low[0]! - a.high[0]! <= maximum &&
+    a.low[1]! - b.high[1]! <= maximum &&
+    b.low[1]! - a.high[1]! <= maximum &&
+    a.low[2]! - b.high[2]! <= maximum &&
+    b.low[2]! - a.high[2]! <= maximum
+  );
 }
 
 /**
@@ -623,6 +751,7 @@ function touches(
   weights: Float64Array,
 ): boolean {
   const at = skin.low;
+  const maxSq: number = maximum * maximum;
   pending.push(root);
   while (pending.length) {
     const node = pending.pop()!;
@@ -639,7 +768,7 @@ function touches(
           cloth[6]!, cloth[7]!, cloth[8]!,
           weights,
         );
-        if (squared <= maximum * maximum) {
+        if (squared <= maxSq) {
           pending.length = 0;
           return true;
         }
@@ -648,18 +777,55 @@ function touches(
   return false;
 }
 
+/** Positive where a cloth face looks the same way as a skin face with normal (mx, my, mz). */
+function facingWithNormal(
+  mx: number,
+  my: number,
+  mz: number,
+  b: readonly number[],
+): number {
+  const ux: number = b[3]! - b[0]!;
+  const uy: number = b[4]! - b[1]!;
+  const uz: number = b[5]! - b[2]!;
+  const vx: number = b[6]! - b[0]!;
+  const vy: number = b[7]! - b[1]!;
+  const vz: number = b[8]! - b[2]!;
+  return mx * (uy * vz - uz * vy) + my * (uz * vx - ux * vz) + mz * (ux * vy - uy * vx);
+}
+
 /** Positive where two faces look the same way. */
 function facing(a: readonly number[], b: readonly number[]): number {
-  const [m, n] = [a, b].map((face): number[] => {
-    const u: number[] = [0, 1, 2].map((k) => face[3 + k]! - face[k]!);
-    const v: number[] = [0, 1, 2].map((k) => face[6 + k]! - face[k]!);
-    return [
-      u[1]! * v[2]! - u[2]! * v[1]!,
-      u[2]! * v[0]! - u[0]! * v[2]!,
-      u[0]! * v[1]! - u[1]! * v[0]!,
-    ];
-  }) as [number[], number[]];
-  return m[0]! * n[0]! + m[1]! * n[1]! + m[2]! * n[2]!;
+  const ux: number = a[3]! - a[0]!;
+  const uy: number = a[4]! - a[1]!;
+  const uz: number = a[5]! - a[2]!;
+  const vx: number = a[6]! - a[0]!;
+  const vy: number = a[7]! - a[1]!;
+  const vz: number = a[8]! - a[2]!;
+  return facingWithNormal(
+    uy * vz - uz * vy,
+    uz * vx - ux * vz,
+    ux * vy - uy * vx,
+    b,
+  );
+}
+
+/** Cull a whole branch by an extruded prism box, preserving declaration order. */
+function candidatesInBox(
+  root: IAutoMovieMeshQueryHierarchy<IClothFace>,
+  prism: Box,
+): IClothFace[] {
+  const found: IClothFace[] = [];
+  const pending: IAutoMovieMeshQueryHierarchy<IClothFace>[] = [root];
+  while (pending.length) {
+    const node = pending.pop()!;
+    if (!overlaps(node, prism)) continue;
+    if (node.type === "branch") pending.push(node.left, node.right);
+    else
+      for (const face of node.triangles)
+        if (overlaps(face, prism)) found.push(face);
+  }
+  if (found.length > 1) found.sort((a, b) => a.ordinal - b.ordinal);
+  return found;
 }
 
 /** Cull a whole branch by the same closed standoff as one face, then
@@ -677,5 +843,6 @@ function candidates(
       for (const face of node.triangles)
         if (near(face, skin, maximum)) found.push(face);
   }
-  return found.sort((a, b) => a.ordinal - b.ordinal);
+  if (found.length > 1) found.sort((a, b) => a.ordinal - b.ordinal);
+  return found;
 }

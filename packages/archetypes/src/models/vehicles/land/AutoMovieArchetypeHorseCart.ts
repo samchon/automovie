@@ -3,12 +3,9 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { declareCartPart } from "../../../internal/part-templates/land/declareCartPart";
-
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
-import { createHorseCartArchetype } from "../../../internal/wheeled-carriages/createHorseCartArchetype";
-import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
 /** A two-wheeled cart drawn by one horse, or another animal in a harness. */
 export namespace AutoMovieArchetypeHorseCart {
@@ -31,7 +28,7 @@ export namespace AutoMovieArchetypeHorseCart {
     AutoMovieArchetypeHorseCart.Affordance,
     AutoMovieArchetypeCart.Dimension
   > {
-    return createHorseCartArchetype(params, seed);
+    return AutoMovieArchetypeCart.create({ ...params, kind: "cart" }, seed);
   }
 
   /**
@@ -139,6 +136,6 @@ export namespace AutoMovieArchetypeHorseCart {
 
   /** Declare a two-wheeled horse cart as a part with spoked wheels and harness shafts. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCartPart({ ...params, kind: "cart" });
+    return AutoMovieArchetypeCart.part({ ...params, kind: "cart" });
   }
 }

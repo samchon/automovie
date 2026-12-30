@@ -5,9 +5,9 @@ import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetyp
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { declareLeavesPart } from "../templates/declareLeavesPart";
+import { AutoMovieArchetypeLeaves as Leaves } from "../../templates/AutoMovieArchetypeLeaves";
+import { PART_FRAMES } from "./PART_FRAMES";
 import { asPartUse } from "./asPartUse";
-import { declarePanelLeafPart } from "./declarePanelLeafPart";
 import { partFrame } from "./partFrame";
 import { partPort } from "./partPort";
 
@@ -15,6 +15,7 @@ import { partPort } from "./partPort";
  * Declare a single pivoting panel over an installation frame with optional coaxial guide and return spring.
  */
 export function declarePivotPanelPart(
+  leaf: typeof AutoMovieArchetypePanel.leaf,
   params: AutoMovieArchetypePanel.IPivotParams = {},
 ): IAutoMoviePartAssembly {
   const openingWidth = params.openingWidth ?? 0.9;
@@ -29,6 +30,7 @@ export function declarePivotPanelPart(
   const halfThickness = scaled(0.5, thickness);
   const edgeSpan = difference(halfWidth, halfThickness);
   const jambX = hingeSide === "left" ? edgeSpan : scaled(-1, edgeSpan);
+  const axis = hingeSide === "left" ? PART_FRAMES.IDENTITY : PART_FRAMES.Y_TO_NEG_Y;
   const leafCenterY = sum(bottomGap, scaled(0.5, leafHeight));
   const jambY = difference(leafCenterY, scaled(0.3, leafHeight));
   const guideY = sum(leafCenterY, scaled(0.3, leafHeight));
@@ -40,8 +42,8 @@ export function declarePivotPanelPart(
           A.frame(
             {
               mount: partPort([0, 0, 0], "base"),
-              jamb: partPort([jambX, jambY, 0], "support"),
-              guide: partPort([jambX, guideY, 0], "both"),
+              jamb: partPort([jambX, jambY, 0], "support", axis),
+              guide: partPort([jambX, guideY, 0], "both", axis),
             },
             {
               passage: {
@@ -62,7 +64,7 @@ export function declarePivotPanelPart(
     params.leaf !== undefined
       ? asPartUse(params.leaf)
       : A.use(
-          declarePanelLeafPart({
+          leaf({
             width: openingWidth,
             height: leafHeight,
             thickness,
@@ -72,19 +74,19 @@ export function declarePivotPanelPart(
 
   const guideGap = params.guideGap === undefined ? 0.001 : params.guideGap;
 
-  const pivot = declareLeavesPart({
+  const pivot = Leaves.part({
     base: "frame", body: frameUse,
     leaves: {
       leaf: {
         part: leafUse, at: A.ref("frame", "jamb"), joinName: "swing",
-        demand: { mount: "hinge" }, swing: range,
+        joinPort: "hinge",
+        demand: { mount: leafUse.slot?.demand?.mount ?? "hinge" },
+        swing: range,
       },
     },
   });
   return {
     ...pivot,
-    // A supplied leaf already states its own names and fit checks.
-    ...(params.leaf === undefined ? {} : { uses: { ...pivot.uses, leaf: leafUse } }),
     ...(guideGap !== null
       ? {
           guides: [

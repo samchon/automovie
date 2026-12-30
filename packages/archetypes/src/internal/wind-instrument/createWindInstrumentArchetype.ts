@@ -1,6 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindInstrument } from "../../models/music/AutoMovieArchetypeWindInstrument";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { smaller } from "../authored-measures/smaller";
+import { sum } from "../authored-measures/sum";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import type { IWindBuild } from "./IWindBuild";
 import { WIND_BUILD } from "./WIND_BUILD";
@@ -59,6 +63,10 @@ export function createWindInstrumentArchetype(
     trumpet: { ...WIND_COLORS.trumpet, ...params.colors?.trumpet },
   };
   const { saxophone, trumpet } = build;
+  const { leftKey1, leftKey2, leftKey3, rightKey1, rightKey2, rightKey3 } = saxophone.keys;
+  const lowestLeft = smaller<never>(leftKey1, smaller<never>(leftKey2, leftKey3));
+  const lowestRight = smaller<never>(rightKey1, smaller<never>(rightKey2, rightKey3));
+  const bend = sum<never>(trumpet.bend, 0.5);
   const draw = authoredKindDraw<
     Dimension,
     AutoMovieArchetypeWindInstrument.Kind
@@ -80,7 +88,7 @@ export function createWindInstrumentArchetype(
     },
     {
       terms: {
-        bodyLength: Math.min(...Object.values(saxophone.keys)),
+        bodyLength: smaller<never>(lowestLeft, lowestRight),
         bellLength: -1,
         keyDiameter: -0.5,
       },
@@ -113,14 +121,14 @@ export function createWindInstrumentArchetype(
       reason: "A pressed piston stays guided in its casing.",
     },
     {
-      terms: { valveHeight: 0.5, tubeDiameter: -(trumpet.bend + 0.5) },
+      terms: { valveHeight: 0.5, tubeDiameter: scaled<never>(-1, bend) },
       minimum: 0,
       reason: "The tubes meet the valves between their caps.",
     },
     {
       terms: {
-        length: 0.5 - trumpet.rear,
-        tubeDiameter: -(trumpet.mouthpiece.length + trumpet.bend + 0.5),
+        length: difference<never>(0.5, trumpet.rear),
+        tubeDiameter: scaled<never>(-1, sum<never>(sum<never>(trumpet.mouthpiece.length, trumpet.bend), 0.5)),
       },
       minimum: 0,
       reason: "The bell's rear bend stays ahead of the mouthpiece.",

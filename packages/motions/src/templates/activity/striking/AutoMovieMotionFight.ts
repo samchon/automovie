@@ -22,11 +22,10 @@ import { after } from "../../../internal/statement/after";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { comes } from "../../../internal/statement/comes";
 import { comesLast } from "../../../internal/statement/comesLast";
-import { held } from "../../../internal/statement/held";
 import { labelled } from "../../../internal/statement/labelled";
 import { leaning } from "../../../internal/statement/leaning";
-import { onPart } from "../../../internal/statement/onPart";
-import { shifted } from "../../../internal/statement/shifted";
+import { sharedFrame } from "../../../internal/statement/sharedFrame";
+import { sharedMoment } from "../../../internal/statement/sharedMoment";
 import { sum } from "../../../internal/statement/sum";
 import { valued } from "../../../internal/statement/valued";
 import { SIDES } from "../../../internal/whole-body/SIDES";
@@ -34,17 +33,19 @@ import { levelAt } from "../../../internal/whole-body/levelAt";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
-import { sized } from "../../../internal/whole-body/sized";
+import type { sized } from "../../../internal/whole-body/sized";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionImpact } from "../../../primitives/act/IAutoMovieMotionImpact";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { AutoMovieMotionFrame } from "../../AutoMovieMotionFrame";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import { AutoMovieMotionStriking } from "./AutoMovieMotionStriking";
 
 const { act, at } = labelled("Fight");
+const striking = labelled("Fight", "FightWay");
 
 /**
  * Blows by authored data, from a person who stands: punches, elbows, a headbutt, knees and kicks.
@@ -70,7 +71,7 @@ export namespace AutoMovieMotionFight {
     /** Seconds in which each hand closes into its shape. */
     readonly handArrives: AutoMovieMotionWhen;
 
-    /** Authored fist raise duration and arm-share offsets from the jaw. */
+    /** Duration of the return to guard and arm-share offsets from the jaw. The first raise follows the stance. */
     readonly fist: {
       readonly arrives: AutoMovieMotionWhen;
       readonly out: number;
@@ -99,7 +100,7 @@ export namespace AutoMovieMotionFight {
    * Step into a fighting stance with both fists before the jaw, and keep it until the act is called
    * off.
    *
-   * @returns The act with the moments `begin`, `arrival` and `end`, which come together.
+   * @returns The act with the moments `begin`, `arrival` and `end`. The last two coincide at the guard beat.
    */
   export function guard(props: IGuard): IAutoMovieStagingGroup {
     const { location } = props;
@@ -112,7 +113,11 @@ export namespace AutoMovieMotionFight {
         ],
         way: [
           AutoMovieMotionPassage.course({
-            ...fightCourse({ body, stood, ground, lead, stance }),
+            ...fightCourse({
+              body, lead, stance,
+              stood: sharedMoment("@Fight/stood", stood),
+              ground: sharedFrame("@Fight/ground", ground),
+            }),
             id: "goes",
             location,
             from: at("begin"),
@@ -129,10 +134,9 @@ export namespace AutoMovieMotionFight {
     readonly finish: AutoMovieMotionWhen;
     readonly settles: AutoMovieMotionWhen;
     readonly elbowSpread: number;
-    readonly push: number;
 
-    /** Legs by which the hips are down in a blow, unless the blow says how far they sink before it. */
-    readonly sinks: number;
+    /** Legs by which the hips are down through a change of the feet and where a blow lands that is no kick. */
+    readonly lowers: number;
     readonly hopTimes: { readonly hops: AutoMovieMotionWhen; readonly swapped: AutoMovieMotionWhen };
     readonly kickTimes: { readonly bears: AutoMovieMotionWhen; readonly draws: AutoMovieMotionWhen; readonly lands: AutoMovieMotionWhen; readonly stands: AutoMovieMotionWhen; readonly drawLift: number };
   }
@@ -171,10 +175,17 @@ export namespace AutoMovieMotionFight {
    */
   export function strike(props: IStrike): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, (
-      { body, blow, timing, lead, against, speed, stood = at("begin"), ground, stance },
+    const cut = props.until === undefined ? {} : {
+      until: sharedMoment("@Fight/cut", props.until),
+    };
+    return striking.act({ ...props, ...cut }, (
+      { body, blow, timing, lead, against, speed, stood: origin, ground: surface, stance },
     ) => {
-      const { own, end: name, ends, back, along, drives, chest, elbow, shape = "fist", kicks = false, switches, faces, draws, push = timing.push, sinks = timing.sinks }: IBlow = blow;
+      const stood: IAutoMovieInstantReference = origin === undefined
+        ? at("begin")
+        : sharedMoment("@Fight/stood", origin);
+      const ground: IAutoMovieFrameReference = sharedFrame("@Fight/ground", surface);
+      const { own, end: name, ends, back, along, drives, chest, elbow, shape, kicks, switches, faces, push, sinks }: IBlow = blow;
       const { legs } = limbsOf(body);
       const side: AutoMovieBodySide = own === "lead" ? lead : otherOf(lead);
       // The table is that of a left foot ahead. A right one ahead turns every length and every degree to the left into one to the right.
@@ -187,9 +198,11 @@ export namespace AutoMovieMotionFight {
       ): readonly [sized.IShare, sized.IShare] => [sided(winds), sided(lands)];
       const end: IAutoMovieFrameReference = strikingEnd(body, side, name);
       const target: IAutoMovieFrameReference = against === null
-        ? shifted(held(onPart(body), stood), legs(mirrored(ends)))
-        : levelAt(typeof against.on === "object" ? against.on : onPart(against.body, against.on), { body, stood });
-      const from: IAutoMovieInstantReference = at(kicks ? "goes/bears" : "goes/guard");
+        ? AutoMovieMotionFrame.beside(AutoMovieMotionFrame.held(AutoMovieMotionFrame.on(body), stood), legs(mirrored(ends)))
+        : levelAt(typeof against.on === "object" ? against.on : AutoMovieMotionFrame.on(against.body, against.on), { body, stood });
+      const from: IAutoMovieInstantReference = at(kicks === null ? "goes/guard" : "goes/bears");
+      // The blow releases its own hand. Reach keeps the arrival goal even when both beats coincide.
+      const handStays = at("blow/begin");
       // A head, a knee and a foot leave both fists where they are.
       const fists = chest === undefined ? [] : [fistRaised(body, side, stance.fist)];
       const [turn, contact] = against === null ? ["blow/arrival0", "blow/arrival1"] : ["blow/turn", "blow/contact"];
@@ -203,34 +216,34 @@ export namespace AutoMovieMotionFight {
             ...fightCourse({
               body, stood, ground, lead, stance,
               blow: {
-                kicks: kicks ? side : null, switches, winds: timing.winds, drives, settles: timing.settles,
+                kicks: kicks === null ? null : { foot: side, bears: sided(kicks.bears), draws: sided(kicks.draws) }, switches, winds: timing.winds, drives, settles: timing.settles,
                 hopTimes: timing.hopTimes, kickTimes: timing.kickTimes,
-                faces: degrees(faces), draws: draws === undefined ? sized.times(sided(faces[1]), 0.5) : sided(draws), push, sinks, lowers: timing.sinks,
+                faces: degrees(faces), push, sinks, lowers: timing.lowers,
               },
             }),
-            id: "goes", location, from: at("begin"),
+            ...cut, id: "goes", location, from: at("begin"),
           }),
           against === null
             ? AutoMovieMotionReach.through({
-              id: "blow", location, from, targets: [
-                { end, target: shifted(target, legs(mirrored(back))), arrives: at("goes/winds"), stance: UNSTATED }, { end, target, arrives: at("goes/drives"), stance: UNSTATED },
+              ...cut, id: "blow", location, from, targets: [
+                { end, target: AutoMovieMotionFrame.beside(target, legs(mirrored(back))), arrives: at("goes/winds"), stance: UNSTATED }, { end, target, arrives: at("goes/drives"), stance: UNSTATED },
                 ...fists.map((place) => ({ ...place, arrives: at("fistBack") })),
               ],
             })
             : AutoMovieMotionStriking.blow({
-              id: "blow", location, from, end, target, speed: speed === null ? null : { ...speed, along, ...(lead === "left" ? {} : { reflect: "x" }) }, windup: { type: "place", turn: legs(mirrored(back)) },
+              ...cut, id: "blow", location, from, end, target, speed: speed === null ? null : { ...speed, along, ...(lead === "left" ? {} : { reflect: "x" }) }, windup: { type: "place", turn: legs(mirrored(back)) },
               between: { a: { bodies: [bodyOf.id(body)] }, b: { bodies: [bodyOf.id(against.body)] } }, law: { type: "solid" }, preparation: at("goes/winds"), delivery: at("goes/drives"), finish: timing.finish,
               grips: [], holds: null, goes: null, raises: [], returns: fists, bearings: [], balanced: [], root: null, named: [], free: [],
             }),
         ],
         way: [
-          ...SIDES.flatMap((hand) => fist({ location, body, side: hand, shape, lasts: chest !== undefined && hand === side ? at("blow/begin") : null, stance })),
+          ...SIDES.flatMap((hand) => fist({ location, body, side: hand, shape, lasts: chest !== undefined && hand === side ? handStays : null, stance })),
           ...(chest === undefined ? [] : degrees(chest).map((
             turned,
             index,
           ): StatementDraft => ({
             type: "goal", id: index === 0 ? "chestWinds" : "chestComes", when: { type: "moment", at: at(index === 0 ? "turn" : "contact") }, approach: { from: index === 0 ? from : at("turn") },
-            aim: { type: "frame", in: shifted(held(onPart(body), stood), undefined, leaning({ yaw: turned })), frame: onPart(body, "chest"), hold: { ...OPEN_PLACE, ...OPEN_TURNS, turnY: ZERO } },
+            aim: { type: "frame", in: AutoMovieMotionFrame.beside(AutoMovieMotionFrame.held(AutoMovieMotionFrame.on(body), stood), undefined, leaning({ yaw: turned })), frame: AutoMovieMotionFrame.on(body, "chest"), hold: { ...OPEN_PLACE, ...OPEN_TURNS, turnY: ZERO } },
           }))),
           ...(elbow === undefined ? [] : [{ ...valued("elbowBends", at("contact"), { coordinate: bodyOf.joint(body, `${side}LowerArm`, "flexion"), value: elbow, spread: timing.elbowSpread }), approach: { from: at("turn") } }]),
         ],
@@ -240,7 +253,7 @@ export namespace AutoMovieMotionFight {
 }
 
 /** A hand before the jaw from the moment of the stance on, in its shape. */
-function fist({ location, body, side, shape, lasts, stance }: Pick<IAutoMovieMotionStart, "location"> & Required<Pick<Blow, "shape">> & {
+function fist({ location, body, side, shape, lasts, stance }: Pick<IAutoMovieMotionStart, "location"> & Pick<Blow, "shape"> & {
   readonly body: IAutoMovieMotionBody;
   readonly side: AutoMovieBodySide;
   readonly lasts: AutoMovieMotionWhen | null;
@@ -253,7 +266,7 @@ function fist({ location, body, side, shape, lasts, stance }: Pick<IAutoMovieMot
       location,
       from: at("begin"),
       goes: null,
-      raises: [{ ...fistRaised(body, side, stance.fist), arrives }],
+      raises: [{ ...fistRaised(body, side, stance.fist), arrives: "guard" }],
       arrives,
       lasts,
       sways: [],

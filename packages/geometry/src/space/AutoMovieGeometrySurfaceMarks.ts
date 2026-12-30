@@ -65,7 +65,9 @@ export namespace AutoMovieGeometrySurfaceMarks {
     /** The corners that move at some second. */
     readonly moved: Uint32Array;
 
-    /** Read how deep each moved corner lies below its place at a second, metres. */
+    /**
+     * Read how deep each moved corner lies below its place at a second, metres.
+     */
     readonly read: (second: number) => Float32Array;
   }
 

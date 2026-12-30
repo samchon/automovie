@@ -11,6 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { geared } from "../rig-ties/geared";
 import { dressHelicopter } from "../vehicle-detail/dressHelicopter";
@@ -21,7 +22,9 @@ import { tieHandledDoors } from "../vehicle-structures/tieHandledDoors";
 import { HELICOPTER_BANDS } from "./HELICOPTER_BANDS";
 import { HELICOPTER_BUILD } from "./HELICOPTER_BUILD";
 import { HELICOPTER_COLORS } from "./HELICOPTER_COLORS";
+import { HELICOPTER_SIDES } from "./HELICOPTER_SIDES";
 import { HELICOPTER_UNITS } from "./HELICOPTER_UNITS";
+import { mainBladeMirror } from "./mainBladeMirror";
 import type { HelicopterLength } from "./HelicopterLength";
 import { declareHelicopterBlades } from "./declareHelicopterBlades";
 import { declareHelicopterCabin } from "./declareHelicopterCabin";
@@ -323,6 +326,21 @@ export function createHelicopter(
       tailBlades.part,
     ],
     repeats: [blades.repeat, tailBlades.repeat],
+    groups: [
+      mainBladeMirror(
+        { name: "mainBlades", value: main.blades, least: 2, reason: "A rotor's blades balance each other." },
+        rear.gearing,
+      ),
+      {
+        index: "blade",
+        count: { name: "tailBlades", value: rear.blades, least: 2, reason: "A rotor's blades balance each other." },
+        each: {
+          symmetries: {
+            sides: { values: [{ coordinate: { of: "tailBlade{blade}" }, factor: -1, offset: 0 }] },
+          },
+        },
+      },
+    ],
     fits: [
       ...(cabin.fits ?? []),
       {
@@ -427,6 +445,11 @@ export function createHelicopter(
     sites: touching(cabin.sites),
     rig: {
       channels: doors.channels,
+      symmetries: sidesAlike(
+        HELICOPTER_SIDES.pairs,
+        "x",
+        HELICOPTER_SIDES.opposed.map((of) => ({ of })),
+      ),
       couplings: [
         ...(doors.couplings ?? []),
         geared<Dimension>("tailRotor", "mainRotor", rear.gearing),

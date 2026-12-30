@@ -14,7 +14,7 @@ Limit [canon records](#canon-records) to facets planned scenes use. Document fac
 | `cinematography` | Framing, camera motion, medium or rendering style, lighting, lens character and grade |
 | `sound` | Ambience and music palettes |
 
-Voices belong in `cast`. Put animals and machines in `cast` if they decide or react and in `props` if performers only use them.
+Record voices in `cast`. Put animals and machines in `cast` if they decide or react and in `props` if performers only use them.
 
 When later layers or staging establish a persistent fact, record it and cite that beat before dependent work resumes. After acceptance, follow [closed passes](repair.md#closed-passes).
 
@@ -36,10 +36,12 @@ Give each subject one file (H1 subject, H2 facet group, anchored H3 per fact) ci
 
 On the long route, state in settings what the commissioned [representation](../production/project-context.md#what-to-record) cannot show.
 
-In `outline/index.md`, list domains as H2s and files as H3s in reading order. For each anchor, take the settings-relative path without `.md` and replace `/` with `--`. Have each record cite its entry.
+In `outline/index.md`, use one H1, an anchored H2 per populated domain and an H3 per settings record. Match each H3 title to the record's single H1. Derive its unique anchor from the settings-relative path without `.md` by replacing `/` with `--`.
+
+List each record once in reading order. Keep numbered siblings in ascending order with distinct numbers. Keep facts in the records. Link each record to its entry and follow the configured [outline citation scope](../production/citations.md#settings-outline).
 
 ## Brief
 
-Before the short-route screenplay, record every named character, location, recurring or plot-driving prop, subject with commissioned appearance references and crowd. One brief may serve several shorts.
+Before the short-route screenplay, record every named character, location, recurring or plot-driving prop, subject with commissioned appearance references and crowd. Allow a shared brief to cover several shorts.
 
 Settle premise-critical rules, group roles, layouts and prop behavior. Leave events to the screenplay.

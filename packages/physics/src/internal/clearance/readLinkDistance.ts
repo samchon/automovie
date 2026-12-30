@@ -17,7 +17,8 @@ import { upperSum } from "./upperSum";
  *
  * @param work Its `best` receives the reading. Of equal ones the first in the order
  *   of the solids counts.
- * @returns Whether they are nearer than `within`. If not, `best` says no more.
+ * @returns Whether they are nearer than `within`. On rejection a single
+ *   certified core pair can still supply both bounds, without witnesses.
  */
 export function readLinkDistance(
   type: "apart" | "inside",
@@ -31,31 +32,49 @@ export function readLinkDistance(
   skipBall: boolean = false,
 ): boolean {
   const { trial, held, best } = work;
+  work.bestGap = undefined;
+  work.uncertainNear = Infinity;
   best.near = Infinity;
   best.far = Infinity;
+  best.under = best.over = 0;
   best.exhausted = false;
-  let chosenA: IClearanceSolid | undefined;
-  let chosenB: IClearanceSolid | undefined;
-  let chosenCorner: number = -1;
+  let selected = false;
+  let chosenGap: AutoMovieGeometrySeparationOperations.ISeparationGap | undefined;
   let chosenNear: number = Infinity;
+  let chosenFar: number = Infinity;
   if (type === "apart") {
+    const rank: boolean = a.length > 1 || b.length > 1;
     let known: boolean = false;
     for (const first of a)
       for (const second of b) {
         trial.exhausted = false;
         trial.near = -Infinity;
         if (
-          !readSolidDistance(type, first, atA, second, atB, places, Math.min(within, best.far), work, undefined, -Infinity, skipBall)
-        )
+          !readSolidDistance(type, first, atA, second, atB, places,
+            Math.min(within, upperSum(best.far, best.over)), work, undefined, -Infinity, skipBall, rank)
+        ) {
+          // Only a single unexpanded core pair bounds the whole link here.
+          if (!rank && first.type === "convex" && second.type === "convex" &&
+            trial.far !== Infinity && !first.spread && !second.spread &&
+            !first.enclosure && !second.enclosure) {
+            best.near = trial.near;
+            best.far = trial.far;
+          }
           continue;
+        }
         // Shrinking either outer hull can only increase separation. Widen
         // each candidate before choosing a witness or pruning the next one.
-        if (first.type === "convex" && first.enclosure)
+        if (first.type === "convex" && first.enclosure) {
           trial.far = upperSum(trial.far, first.enclosure);
-        if (second.type === "convex" && second.enclosure)
+          work.trialGap = undefined;
+        }
+        if (second.type === "convex" && second.enclosure) {
           trial.far = upperSum(trial.far, second.enclosure);
-        consider(first, second);
+          work.trialGap = undefined;
+        }
+        consider();
         best.near = Math.min(best.near, trial.near);
+        best.under = Math.max(best.under, trial.under);
         if (trial.exhausted) best.exhausted = true;
         known = true;
       }
@@ -64,6 +83,7 @@ export function readLinkDistance(
   const convex: boolean = b.every((wall) => wall.type === "convex");
   inner: for (const first of a) {
     let widest: number = -Infinity;
+    let widestGap: AutoMovieGeometrySeparationOperations.ISeparationGap | undefined;
     const bounded: boolean = convex && first.type === "convex";
     const previous = b.length === 1 ? best.far : best.near;
     const limit: number = bounded ? Math.min(within, previous) : previous;
@@ -81,60 +101,86 @@ export function readLinkDistance(
         undefined,
         bounded ? widest : -Infinity,
       );
+      best.under = Math.max(best.under, trial.under);
       // For containment, shrinking the wall reduces the margin, while
       // shrinking the object inside increases it.
-      if (second.type === "convex" && second.enclosure)
+      if (second.type === "convex" && second.enclosure) {
         trial.near = lowerSum(trial.near, -second.enclosure);
+        work.trialGap = undefined;
+      }
       if (first.type === "convex" && first.enclosure) {
         trial.far = upperSum(trial.far, first.enclosure);
-        work.sphereCorner = -1;
+        work.trialGap = undefined;
       }
       // Another wall can only increase this maximum. An equal reading leaves the first witness.
-      if (bounded && trial.near >= limit) continue inner;
-      if (trial.near <= widest) continue;
+      if (bounded && (trial.near > limit ||
+        (trial.near === limit && (limit === within || b.length === 1 || !chosenGap)))) continue inner;
+      if (trial.near < widest || (trial.near === widest && (widest === -Infinity ||
+        compareMargins(widest, work.trialGap, trial.far, widestGap, held.far) <= 0))) continue;
       widest = trial.near;
+      widestGap = work.trialGap;
       // The next solid writes over the reading of this one.
-      if (b.length > 1) copyReadout(trial, held);
+      if (b.length > 1) {
+        held.far = trial.far;
+        copyReadout(trial, held);
+      }
     }
-    if (widest >= limit) continue;
-    if (b.length > 1) take(held, Infinity);
-    else consider(first, b[0]!);
+    if (widest > limit || (widest === limit && (b.length === 1 || !chosenGap ||
+      compareMargins(widest, widestGap, held.far, chosenGap, chosenFar) >= 0))) continue;
+    if (b.length > 1) {
+      // The union still gives only a lower bound. Keep the selected
+      // wall's own margin to break ties with the next inner solid.
+      chosenGap = widestGap;
+      chosenFar = held.far;
+      take(held, Infinity);
+      // This answer is a bound on the union. A nearest-rounded margin
+      // can exceed the true margin even for two identical walls.
+      best.distance = widest;
+    } else consider();
     best.near = Math.min(best.near, widest);
   }
   return best.near < within;
 
-  function consider(first: IClearanceSolid, second: IClearanceSolid): void {
-    if (trial.far > best.far || (trial.far === best.far && !closer(first, second))) return;
-    chosenNear = trial.near;
-    chosenCorner = work.sphereCorner;
-    chosenA = first;
-    chosenB = second;
-    take(trial, trial.far);
+  // Compare two margins sharing a lower endpoint. An exact projection
+  // between adjacent endpoints beats a point margin at the lower one.
+  // Wider uncertainty intervals supply no such ordering.
+  function compareMargins(
+    lower: number,
+    left: AutoMovieGeometrySeparationOperations.ISeparationGap | undefined,
+    leftFar: number,
+    right: AutoMovieGeometrySeparationOperations.ISeparationGap | undefined,
+    rightFar: number,
+  ): number {
+    if (left && right) return AutoMovieGeometrySeparationOperations.compareSeparationGaps(left, right);
+    if (left && rightFar === lower) return 1;
+    if (right && leftFar === lower) return -1;
+    return 0;
   }
 
-  // Equal upper endpoints need not mean equal gaps. Compare the
-  // selected pair's bounds, since best.near also covers other solids.
-  function closer(first: IClearanceSolid, second: IClearanceSolid): boolean {
-    if (!chosenA || !chosenB) return true;
-    const corner = work.sphereCorner;
-    if (corner < 0 || chosenCorner < 0 || first.type === "ground" || second.type === "ground" ||
-      chosenA.type === "ground" || chosenB.type === "ground") return false;
-    if (trial.near !== chosenNear) return trial.near < chosenNear;
-    if (trial.near === trial.far) return false;
-    if (trial.distance !== best.distance) return trial.distance < best.distance;
-    const left = first.corners, right = second.corners;
-    const previous = chosenA.corners, wall = chosenB.corners;
-    const sign = type === "inside" ? -1 : 1;
-    const order = AutoMovieGeometrySeparationOperations.compareSphereSeparations(
-      places, atA, places, atB,
-      left.vertices, corner, sign * left.radius, right.vertices, 0, right.radius,
-      previous.vertices, chosenCorner, sign * previous.radius, wall.vertices, 0, wall.radius,
-    );
-    return sign * order < 0;
+  function consider(): void {
+    // A rival interval can start below the winning witness. Its lower
+    // bound still applies when the winner's exact excess is resolved.
+    if (!work.trialGap && trial.near !== trial.far)
+      work.uncertainNear = Math.min(work.uncertainNear, trial.near);
+    if (trial.far > best.far) return;
+    if (selected && trial.far === best.far) {
+      // The lower endpoint of the link may come from a different solid.
+      // Compare only the bounds of these two competing witnesses.
+      if (!work.trialGap) return;
+      if (chosenGap
+        ? AutoMovieGeometrySeparationOperations.compareSeparationGaps(work.trialGap, chosenGap) >= 0
+        : chosenNear !== best.far) return;
+    }
+    selected = true;
+    chosenNear = trial.near;
+    chosenGap = work.trialGap;
+    work.bestGap = chosenGap;
+    take(trial, trial.far);
   }
 
   function take(from: IClearanceReadout, far: number): void {
     best.far = far;
+    best.over = from.over;
     copyReadout(from, best);
   }
 }

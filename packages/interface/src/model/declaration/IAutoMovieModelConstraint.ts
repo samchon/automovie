@@ -1,3 +1,4 @@
+import type { IAutoMovieCountedGroup } from "./IAutoMovieCountedGroup";
 import type { IAutoMovieModelDeclaration } from "./IAutoMovieModelDeclaration";
 import type { IAutoMovieModelSource } from "./IAutoMovieModelSource";
 
@@ -7,11 +8,19 @@ import type { IAutoMovieModelSource } from "./IAutoMovieModelSource";
  *
  * Rows on independent dimensions constrain the draw as earlier values become
  * known. Rows involving derived dimensions check the resolved result. A row
- * may mix units only through its coefficients.
+ * may mix units only through its coefficients. Each bound can be a formula
+ * over constants. It reads no dimensions, so the row stays linear.
  *
  * @template Dimension The family's dimensions.
  */
 export interface IAutoMovieModelConstraint<Dimension extends string = string> {
+  /**
+   * Apply this row only if every listed count meets its bounds, budget
+   * and divisibility rule. Reuse the groups' count declarations so each invalid
+   * input is reported by its group. An absent or empty list always applies.
+   */
+  readonly requires?: readonly IAutoMovieCountedGroup.ICount[];
+
   /**
    * Finite coefficient of each coupled dimension, as a number or as a formula over
    * numbers, such as the cosine of a stated angle. The row stays linear, so the
@@ -20,10 +29,10 @@ export interface IAutoMovieModelConstraint<Dimension extends string = string> {
   terms: Readonly<Partial<Record<Dimension, number | IAutoMovieModelDeclaration.IExpression<never>>>>;
 
   /** Least value of the sum; absent when unbounded below. */
-  minimum?: number;
+  minimum?: IAutoMovieModelDeclaration.IExpression<never>;
 
   /** Greatest value of the sum; absent when unbounded above. */
-  maximum?: number;
+  maximum?: IAutoMovieModelDeclaration.IExpression<never>;
 
   /** Excluded bounds, as a gap that must stay above zero; both are included when absent. */
   open?: "minimum" | "maximum" | "both";

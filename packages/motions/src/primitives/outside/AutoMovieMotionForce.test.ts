@@ -1,4 +1,4 @@
-import type { IAutoMovieRig, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieEnvironmentDeclaration, IAutoMovieFluidWavesGerstner, IAutoMovieRig, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -12,6 +12,8 @@ import { placeBox } from "../../internal/test/staging/placeBox";
 import { playActs } from "../../internal/test/staging/playActs";
 import { rotatedBy } from "../../internal/test/staging/rotatedBy";
 import { turnedBy } from "../../internal/statement/turnedBy";
+import { drawActs } from "../../internal/test/staging/drawActs";
+import { withStageCompiler } from "../../internal/test/staging/withStageCompiler";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import { AutoMovieMotionForce } from "./AutoMovieMotionForce";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
@@ -170,6 +172,19 @@ describe("What acts on a body from outside", (): void => {
     });
     // Weight (19.62 N) exceeds breaking load (5 N), so the box continues falling past 4 m.
     assert.ok(snapping.frame("box", null, 1).position.y < 3, "broken tie released the falling mass");
+    const speed = (second: number) => {
+      const body = snapping.reader.read({ second, rates: true }).bodies[0];
+      assert.ok(body?.type === "present" && body.velocities);
+      return body.velocities[1]!;
+    };
+    // Stretch is force per unit strain. At a rest length of 0.5 m this
+    // gives 400 N/m, so 12.5 mm of extension reaches the 5 N limit.
+    const frequency = Math.sqrt(400 / 2);
+    const falling = (second: number) => -9.81 * Math.sin(frequency * second) / frequency;
+    const broken = Math.acos(1 - (0.0125 * frequency ** 2) / 9.81) / frequency;
+    assertNear(speed(0.05), falling(0.05), "elastic fall", 0.005);
+    assertNear(speed(0.5), falling(broken) - 9.81 * (0.5 - broken), "after breaking", 0.01);
+    assertNear(speed(1) - speed(0.5), -9.81 / 2, "free acceleration", 0.001);
   });
 
   test("wind shear, viscosity and a seeded gust each change the leaf's displacement", () => {
@@ -269,4 +284,144 @@ describe("What acts on a body from outside", (): void => {
     assert.ok(played.frame("box", null, 1).position.z > 0.2, "central field pulled box toward centre");
     assert.ok(played.frame("box", null, 1.5).position.z > played.frame("box", null, 1).position.z + 0.15, "body coasts after finite field ends");
   });
+});
+
+test.each(["push", "draw"] as const)("a rising %s in a turned frame coasts after its end", (kind) => {
+  const size = { keys: [{ at: STAGE_START, value: 0, rate: 1 }, { at: { ...STAGE_START, offset: 1 }, value: 1, rate: 1 }] };
+  const axes = { type: "offset", from: world, by: { position: ORIGIN, rotation: turnedBy("y", 90) } } as const;
+  const start = { id: "rises", from: STAGE_START, lasts: 1 };
+  const played = playActs({
+    seconds: 1.5, gravity: 0, bodies: [box(2)],
+    statements: [kind === "push" ? AutoMovieMotionForce.push({
+      ...start, at: onPart("box", "middle"), in: axes, force: { ...ORIGIN, z: 12 }, size,
+    }) : AutoMovieMotionForce.draw({
+      ...start, field: { on: { bodies: ["box"] }, in: axes, even: { ...ORIGIN, z: 6 }, size },
+    })],
+  });
+  // Both accelerations are 6t along world X until 1 s. Integrating twice gives x = t³.
+  for (const [second, x, speed] of [[0.5, 0.125, 0.75], [1, 1, 3], [1.5, 2.5, 3]] as const) {
+    for (const side of ["left", "right"] as const) {
+      const sample = played.reader.read({ second, side, rates: true });
+      const body = sample.bodies[0];
+      assert.ok(body?.type === "present" && body.velocities);
+      assertNear(body.velocities[0]!, speed, "speed", 0.001);
+      assertNear(distanceOf(played.pose("box", sample)(null).position, { ...at, x }), 0, "turned trajectory", 0.001);
+    }
+  }
+});
+
+test.each(["push", "jolt"] as const)("a %s on a fixed box cannot displace it", (kind) => {
+  const start = { id: "acts", from: { ...STAGE_START, offset: 0.25 }, at: onPart("box", "middle"), in: world };
+  const { played, errors, warnings } = drawActs({
+    seconds: 1, gravity: 0, bodies: [{ ...box(2), fixed: true }],
+    statements: [kind === "push" ? AutoMovieMotionForce.push({ ...start, force: { ...ORIGIN, x: 4 }, lasts: 0.5 })
+      : AutoMovieMotionForce.jolt({ ...start, impulse: { ...ORIGIN, x: 4 } })],
+  });
+  for (const second of [0.25, 0.5, 0.75, 1]) for (const side of ["left", "right"] as const) {
+    const sample = played.reader.read({ second, side, rates: true });
+    const body = sample.bodies[0];
+    assert.ok(body?.type === "present" && body.velocities);
+    assert.deepEqual(played.pose("box", sample)(null).position, at);
+    assert.ok(body.velocities.every((speed) => speed === 0));
+  }
+  assert.deepEqual([...errors, ...warnings].map(({ kind, path }) => [kind, path]), []);
+});
+
+test("a gust replays in a fresh session and responds to the order of the flow keys", () => {
+  const measure = (seed: number) => {
+    const travel = (first: number, last: number) => playActs({
+      seconds: 1, gravity: 0, bodies: [box(1)],
+      statements: [AutoMovieMotionForce.immerse({
+        id: "wind", from: STAGE_START, lasts: 1,
+        fluid: {
+          on: { bodies: ["box"] }, surface: worldAt(ORIGIN), bounded: false, density: 1.2, viscosity: 0.00002,
+          flow: { ...ORIGIN, z: 12 }, gusts: { intensity: 0.1, length: 2, seed: String(seed) },
+          size: { keys: [{ at: STAGE_START, value: first }, { at: { ...STAGE_START, offset: 1 }, value: last }] },
+        },
+      })],
+    }).frame("box", null, 0.5).position;
+    const rising = travel(0, 1);
+    const falling = travel(1, 0);
+    assert.ok(falling.z > rising.z + 0.002 && rising.z > 0);
+    return { rising, falling };
+  };
+  assert.notDeepEqual(withStageCompiler.replay(7, measure), withStageCompiler.replay(19, measure));
+});
+
+test("an inextensible line arrests a falling box when it first becomes taut", () => {
+  const played = playActs({
+    seconds: 1.5, gravity: 4, bodies: [box(1)],
+    statements: [AutoMovieMotionForce.pull({
+      id: "line", from: STAGE_START, a: worldAt({ ...at, y: 5.5 }), b: onPart("box", "middle"),
+      length: 1, stretch: null, lasts: 1,
+    })],
+  });
+  // Half a metre of slack is gone at 0.5 s. The line releases from rest at 1 s.
+  for (const [second, y, speed] of [[0.45, 4.595, -1.8], [0.55, 4.5, 0], [1, 4.5, 0], [1.25, 4.375, -1]] as const) {
+    const sample = played.reader.read({ second, rates: true });
+    const state = sample.bodies[0];
+    assert.ok(state?.type === "present" && state.velocities);
+    assertNear(played.pose("box", sample)(null).position.y, y, "fall distance", 0.001);
+    assertNear(state.velocities[1]!, speed, "vertical speed", 0.001);
+  }
+});
+
+test("a named water body moves a box as the same surface, current and waves stated directly", () => {
+  const flow = { ...ORIGIN, x: 0.4 };
+  const waves: IAutoMovieFluidWavesGerstner = { type: "gerstner", level: 0, waves: [{ amplitude: 0.04, length: 4, direction: { ...ORIGIN, x: 1 }, steepness: 0.1, phase: 0 }] };
+  const harbor: IAutoMovieEnvironmentDeclaration = {
+    type: "environment", id: "harbor",
+    entries: [{
+      type: "place", id: "basin", place: { offset: { x: -8, y: 0, z: -8 } },
+      content: {
+        type: "terrain", width: 20, depth: 20, tolerance: 0.1, relief: { type: "plane", height: -2 }, finish: { color: "#887766", roughness: 0.9 },
+        water: [{
+          id: "pond", outline: { type: "rectangle", x: 2, z: 2, width: 16, depth: 16 }, height: 1.5, depth: 3,
+          grade: { cut: 0.5, fill: 0.5 }, finish: { color: "#225588", roughness: 0.1 }, flow, waves,
+        }],
+      },
+    }],
+  };
+  const ways = ([["named", 0], ["direct", 1.5], ["named", 0.3], ["direct", 1.8]] as const).map(([kind, height]) => {
+    const played = playActs({
+      seconds: 1, declarations: [harbor],
+      bodies: [placeBox({ id: "buoy", half: { x: 0.25, y: 0.25, z: 0.25 }, mass: 62.5, at: { x: 0, y: 1, z: 0 } })],
+      statements: [AutoMovieMotionForce.immerse({
+        id: "floats", from: STAGE_START, lasts: null,
+        fluid: {
+          on: { bodies: ["buoy"] }, bounded: true, density: 1000, viscosity: 0.001,
+          ...(kind === "named" ? { surface: world, flow: ORIGIN, water: { environment: "harbor", path: ["basin", "pond"], level: height } }
+            : { surface: worldAt({ x: -8, y: height, z: -8 }), flow, waves }),
+        },
+      })],
+    });
+    return [0.25, 0.5, 0.75, 1].map((second) => played.frame("buoy", null, second));
+  });
+  const [named, direct, raised, high] = ways;
+  assert.deepEqual(named, direct);
+  assert.deepEqual(raised, high);
+  // Water of twice its density lifts the box, the current takes it along, and a higher level lifts it farther.
+  const [low, top] = [named!.at(-1)!.position, raised!.at(-1)!.position];
+  assert.ok(low.y > 1.1 && low.x > 0.01, JSON.stringify(low));
+  assert.ok(top.y > low.y + 0.05, JSON.stringify({ low, top }));
+});
+
+test("a seeded sea replays the floating box and changes it for a new seed", () => {
+  const buoy = (seed: number) => {
+    const played = playActs({
+      seconds: 1, bodies: [box(4)],
+      statements: [AutoMovieMotionForce.immerse({
+        id: "sea", from: STAGE_START, lasts: null,
+        fluid: {
+          on: { bodies: ["box"] }, surface: worldAt(at), bounded: true,
+          density: 1000, viscosity: 0.001, flow: ORIGIN,
+          waves: { type: "sea", level: 5, wind: { ...ORIGIN, z: 6 }, shortest: 1, count: 8, choppiness: 0.25, seed: String(seed) },
+        },
+      })],
+    });
+    return [0.3, 0.6, 0.9].map((second) => played.frame("box", null, second).position);
+  };
+  const first = withStageCompiler.replay(7, buoy);
+  const second = withStageCompiler.replay(19, buoy);
+  assert.ok(first.some((place, index) => distanceOf(place, second[index]!) > 0.001));
 });

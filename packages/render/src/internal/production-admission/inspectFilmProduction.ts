@@ -351,6 +351,9 @@ export function inspectFilmProduction(
     stated.length === 1 && stated[0]!.shotPath !== undefined
       ? { path: stated[0]!.shotPath, time: stated[0]!.localSeconds }
       : undefined;
+  // The inspection packet can outlive a seek. Its consumer must not change
+  // the retained cue findings used for subsequent placements.
+  const playback = props.playbackDiagnostics && structuredClone(props.playbackDiagnostics);
   return {
     scope:
       authored?.scope ??
@@ -367,7 +370,7 @@ export function inspectFilmProduction(
       ...collision.findings,
       ...motion.findings,
       ...camera.findings,
-      ...(props.playbackDiagnostics?.findings ?? []),
+      ...(playback?.findings ?? []),
       ...(environmentDrawFindings?.findings ?? []),
       ...(surfaceGraphicsFindings?.findings ?? []),
       ...(bodies?.findings ?? []),
@@ -381,7 +384,7 @@ export function inspectFilmProduction(
       ...untested,
       ...motion.coverage,
       ...camera.coverage,
-      ...(props.playbackDiagnostics?.coverage ?? []),
+      ...(playback?.coverage ?? []),
       ...(environmentDrawFindings?.coverage ?? []),
       ...(surfaceGraphicsFindings?.coverage ?? []),
       ...(bodies?.coverage ?? []),

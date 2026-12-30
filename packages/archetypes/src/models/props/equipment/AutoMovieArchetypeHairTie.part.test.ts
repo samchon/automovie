@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeHairTie as HairTie } from "./AutoMovieArchetypeHairTie";
@@ -22,6 +24,49 @@ test.each(HairTie.CHOICES.kind)(
     );
   },
 );
+
+test.each(HairTie.CHOICES.kind)("keeps both %s strands on the bends through stretch", (kind) => {
+  const { diameter, thickness, stretch } = HairTie.REFERENCE[kind];
+  const radius = (diameter - thickness) / 2;
+  // Each missing 15 degree side of the circumscribed polygon spans the two arc ends.
+  const half = radius * Math.tan(Math.PI / 24);
+  readObjects({ tie: HairTie.part({ kind }) }, ({ compiler }) => {
+    const reader = requireArchetypeFixture(compiler.model.prepare(
+      { target: "part-model", id: "tie" },
+      { tables: ["span"], sites: [] },
+    ));
+    for (const [line, z] of [["strandFront", radius], ["strandBack", -radius]] as const)
+      for (const travel of [0, stretch / 2, stretch]) {
+        const { span } = requireArchetypeFixture(reader.read({
+          type: "span", line, state: { stretch: [travel] },
+        }));
+        const { from, to } = span;
+        assertTriple([from.x, from.y, from.z], [half + travel, thickness / 2, z], line);
+        assertTriple([to.x, to.y, to.z], [-half - travel, thickness / 2, z], line);
+        assert.ok(Math.abs(span.length - 2 * (half + travel)) < 1e-9);
+        assert.equal(span.slack, false);
+      }
+  });
+});
+
+test.each(HairTie.CHOICES.kind)("a resized %s lengthens both model spans by twice the stroke", (kind) => {
+  for (const [diameter, thickness] of [[0.09, 0.006], [0.12, 0.006], [0.12, 0.012]] as const) {
+    const size = { kind, diameter, thickness, stretch: 0.03 };
+    const model = prepareArchetype(HairTie.create(size));
+    readObjects({ tie: HairTie.part(size) }, ({ site }) => {
+      for (const line of ["strandFront", "strandBack"]) {
+        const rest = model.line(line);
+        for (const stretch of [0, 0.015, 0.03]) {
+          const span = model.line(line, { stretch: [stretch] });
+          assert.ok(Math.abs(span.length - rest.length - 2 * stretch) < 1e-9);
+          assert.equal(span.slack, false);
+          const x = site("tie", "leftStretchGrip", { stretch }).at[0];
+          assert.ok(Math.abs(x - site("tie", "leftStretchGrip").at[0] - stretch) < 1e-9);
+        }
+      }
+    });
+  }
+});
 
 test("stretches both sides of the loop symmetrically along X", () =>
   readObjects({ tie: HairTie.part({ kind: "elasticBand" }) }, ({ site }) => {

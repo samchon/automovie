@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 
 /**
- * A flat board that runs from one anchor to another and lies on the line between
+ * A flat or curved plate that runs from one anchor to another and lies on the line between
  * them: a gun's stock, a ramp, a shelf between two edges.
  *
  * The anchors give its length and place, so no connection places it. Its local
@@ -23,11 +23,23 @@ export interface IAutoMovieModelShapePlate {
   width: number;
 
   /**
-   * Size along local Y, metres.
+   * Thickness in metres, along local Y when flat and radial when curved.
    *
    * @exclusiveMinimum 0
    */
   thickness: number;
+
+  /**
+   * Bend the width into a circular arc. The outer arc has chord `width`
+   * and its midpoint lies on the line from `from` to `to`. The sagitta
+   * is the distance in metres from that midpoint to the chord, at most
+   * half the width. The centre of curvature lies on the side given by
+   * `lies`. The thickness must be less than the outer radius.
+   * Absent, the plate is flat.
+   *
+   * @exclusiveMinimum 0
+   */
+  sagitta?: number;
 
   /** Where the line starts; its orientation is ignored. */
   from: IAutoMovieModelAnchor;

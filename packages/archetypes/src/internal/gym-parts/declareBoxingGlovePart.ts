@@ -8,11 +8,11 @@ import { turnedForm } from "../detail-forms/turnedForm";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import { strutBetween } from "../part-templates/strutBetween";
 import { BOXING_GLOVE_BANDS } from "../training-apparatus/BOXING_GLOVE_BANDS";
 import { BOXING_GLOVE_FORM } from "../training-apparatus/BOXING_GLOVE_FORM";
 import { BOXING_GLOVE_WEIGHTS } from "../training-apparatus/BOXING_GLOVE_WEIGHTS";
 import { TRAINING_COLORS } from "../training-apparatus/TRAINING_COLORS";
+import { specimenPart } from "./specimenPart";
 
 type Measure = IStandingBodies.Measure;
 type Corner = {
@@ -57,13 +57,20 @@ const THUMB_DRESS = turnedForm([
 export function declareBoxingGlovePart(
   input: AutoMovieArchetypeBoxingGlove.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const weightKey: AutoMovieArchetypeBoxingGlove.Weight =
-    input.weight !== undefined && input.weight !== "specimen" ? input.weight : "10oz";
+  if (input.weight === "specimen")
+    return specimenPart<"massKg">(
+      "boxingGlove", { massKg: "kg" }, input,
+      (sizes) => build(input, sizes.massKg),
+    );
+  const weightKey = input.weight ?? "10oz";
+  return build(input, input.massKg ?? BOXING_GLOVE_WEIGHTS[weightKey].mass);
+}
+
+function build(input: AutoMovieArchetypeBoxingGlove.IPartParams, massKg: Measure): IAutoMoviePartAssembly {
   const width: Measure = input.width ?? 0.13;
   const length: Measure = input.length ?? ("value" in BOXING_GLOVE_BANDS.length ? BOXING_GLOVE_BANDS.length.value : bandMiddle(BOXING_GLOVE_BANDS.length));
   const height: Measure = input.height ?? ("value" in BOXING_GLOVE_BANDS.height ? BOXING_GLOVE_BANDS.height.value : bandMiddle(BOXING_GLOVE_BANDS.height));
   const cuff: Measure = input.cuff ?? ("value" in BOXING_GLOVE_BANDS.cuff ? BOXING_GLOVE_BANDS.cuff.value : bandMiddle(BOXING_GLOVE_BANDS.cuff));
-  const massKg: Measure = input.massKg ?? BOXING_GLOVE_WEIGHTS[weightKey].mass;
   const cuffShare: Measure = input.cuffShare ?? BOXING_GLOVE_FORM.cuffShare;
   const swell: Measure = input.swell ?? BOXING_GLOVE_FORM.swell;
   const bevel: Measure = input.bevel ?? BOXING_GLOVE_FORM.bevel;
@@ -204,11 +211,13 @@ export function declareBoxingGlovePart(
             material: "composite",
             color: colors.leather,
             weight: { type: "allocated" },
-            ...strutBetween(
-              [thumbX, halfH, M.less(halfL, halfStraight)],
-              [thumbX, halfH, M.plus(halfL, halfStraight)],
-              thumbR,
-            ),
+            shape: {
+              type: "strut",
+              from: { part: null, offset: { x: thumbX, y: halfH, z: M.less(halfL, halfStraight) } },
+              to: { part: null, offset: { x: thumbX, y: halfH, z: M.plus(halfL, halfStraight) } },
+              radius: thumbR,
+              round: true,
+            },
             drawing: THUMB_DRESS,
           },
         },

@@ -1,13 +1,11 @@
 import type { AutoMovieArchetypeDrape as Cover } from "../../models/garment/AutoMovieArchetypeDrape";
-import type { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
-import { declarePanel } from "../garment-assembly/declarePanel";
-import { declareStrap } from "../garment-assembly/declareStrap";
+import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
 
 export function declareSling(
   { panel, straps, sites }: Cover.IParams,
 ): G.IBlock {
-  const sheet: G.IBlock = declarePanel(panel);
-  const bands: G.IBlock[] = straps.map(declareStrap);
+  const sheet: G.IBlock = G.panel(panel);
+  const bands: G.IBlock[] = straps.map(G.strap);
   const ports: Record<string, G.IPort> = { ...sheet.ports };
   for (const band of bands)
     for (const [key, port] of Object.entries(band.ports))

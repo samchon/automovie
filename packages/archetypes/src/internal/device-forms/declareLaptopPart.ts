@@ -78,12 +78,12 @@ export function declareLaptopPart(
         matter: "glass",
         drawn: true,
         on: "hinge",
-        at: [0, minus(height, 0.5 * RELIEF), 0],
+        at: [0, minus(height, half(RELIEF)), 0],
       }),
       powerKey: boxPiece([side, scaled<string>(power.depth, height), side], {
         matter: "plastic",
         on: "powerButton",
-        at: [keyAt[0], minus(height, scaled<string>(0.5 * power.depth, height)), keyAt[2]],
+        at: [keyAt[0], minus(height, scaled<string>(scaled<never>(0.5, power.depth), height)), keyAt[2]],
       }),
       ...(palmRest === undefined
         ? {}
@@ -91,7 +91,7 @@ export function declareLaptopPart(
             trackpad: boxPiece([palmRest.trackpadWidth, RELIEF, palmRest.trackpadDepth], {
               matter: "glass",
               drawn: true,
-              at: [0, plus(height, 0.5 * RELIEF), stripMiddle(palmRest.depth)],
+              at: [0, plus(height, half(RELIEF)), stripMiddle(palmRest.depth)],
             }),
           }),
     },

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
@@ -45,6 +47,21 @@ test("counts a deck's stanchions and rails by the greatest openings between them
 });
 
 test("checks a guardrail against the standard that it answers to", (): void => {
+  const colors = { plate: "#133057", guard: "#b8cc1a" };
+  const { model, site } = prepareArchetype(Deck.create({
+    ...STRETCH, plate: 0.02, height: 0.9, guard: "specimen", colors,
+  }));
+  const palette = new Map(model.materials.map((material) => [material.id, material.baseColor.hex]));
+  for (const [id, color] of [
+    ["plate", colors.plate], ["toprail-left", colors.guard], ["toprail-right", colors.guard],
+  ] as const) {
+    const piece = model.parts.find((part) => part.id === id);
+    assert.ok(piece, id);
+    assert.equal(palette.get(piece.material ?? ""), color);
+  }
+  assertNear(site("leftRail").y, 0.883, "left rail");
+  assertNear(site("rightRail").y, 0.883, "right rail");
+  assertNear(site("top").y, 0, "walking surface");
   refusePart(Deck.part({ ...STRETCH, height: 0.9 }), /ISO 5480/);
   refusePart(Deck.part({ ...STRETCH, lowest: 0.24 }), /ISO 5480/);
   readPart(Deck.part({ ...STRETCH, height: 0.9, guard: "specimen" }), (deck) =>

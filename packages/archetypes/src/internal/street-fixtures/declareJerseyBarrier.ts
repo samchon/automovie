@@ -48,7 +48,7 @@ export function declareJerseyBarrier(
   // Half the top's depth, from the barrier's middle to each top edge.
   const edge = (side: 1 | -1) => ({
     operator: "*",
-    left: side * 0.5,
+    left: { operator: "*" as const, left: 0.5, right: side },
     right: top,
   } as const);
   const crown = (

@@ -79,6 +79,8 @@ export function prepareMorphTargetShape(mesh: {
     size: Float64Array;
     out: number[];
     inBuf: number[];
+    ordered: Uint32Array;
+    slots?: (number | undefined)[];
   }
   const idle: IScratch[] = [];
   function scratch(): IScratch {
@@ -92,6 +94,7 @@ export function prepareMorphTargetShape(mesh: {
       size: new Float64Array(count),
       out: [0, 0, 0],
       inBuf: [0, 0, 0],
+      ordered: new Uint32Array(Math.ceil(count / 32)),
     };
   }
 
@@ -142,7 +145,9 @@ export function prepareMorphTargetShape(mesh: {
 
     // The pose supplies complete points. Otherwise remember just the occupied
     // output slots encountered while laying the incident triangles.
-    const packed = slot && !pose ? new Map<number, number>() : undefined;
+    const packed = slot && !pose
+      ? work.slots ??= new Array<number | undefined>(count)
+      : undefined;
 
     /** The offset of a vertex's place, laid once in a call. */
     function lay(v: number): number {
@@ -154,7 +159,7 @@ export function prepareMorphTargetShape(mesh: {
         for (let k: number = 0; k < 3; ++k) place[o + k] = out[k]!;
       } else if (slot) {
         const row = slot(v);
-        if (row !== undefined && turned[v] === call) packed!.set(v, row);
+        packed![v] = row;
         for (let k = 0; k < 3; ++k)
           place[o + k] = positions[o + k]! + (row === undefined ? 0 : shift[3 * row + k]!);
       } else
@@ -196,8 +201,34 @@ export function prepareMorphTargetShape(mesh: {
         }
       }
 
+    // Preserve first-visit order through every pose read and sum. Only
+    // the final arrays use mesh order. A dense support can enumerate its
+    // bits in at most one word read per corner. For distant islands keep
+    // the work local to the listed corners.
+    const { ordered } = work;
+    let first = ordered.length;
+    let last = -1;
+    for (const v of vertices) {
+      const word = v >>> 5;
+      first = Math.min(first, word);
+      last = Math.max(last, word);
+    }
+    if (last - first + 1 > vertices.length)
+      vertices.sort((a, b) => a - b);
+    else {
+      for (const v of vertices) ordered[v >>> 5]! |= 1 << (v & 31);
+      let cursor = 0;
+      for (let i = first; i <= last; ++i) {
+        let bits = ordered[i]!;
+        ordered[i] = 0;
+        while (bits) {
+          vertices[cursor++] = i * 32 + 31 - Math.clz32(bits & -bits);
+          bits &= bits - 1;
+        }
+      }
+    }
     const shape: IMorphTargetShape = {
-      indices: vertices.sort((a: number, b: number): number => a - b),
+      indices: vertices,
       positions: new Array<number>(3 * vertices.length),
       normals: new Array<number>(3 * vertices.length),
     };
@@ -216,7 +247,7 @@ export function prepareMorphTargetShape(mesh: {
         pose.back(v, inBuf, out);
         length = hypotBinary64(out[0]!, out[1]!, out[2]!);
       }
-      const row = !slot ? v : packed ? packed.get(v) : slot(v);
+      const row = !slot ? v : packed ? packed[v] : slot(v);
       for (let k: number = 0; k < 3; ++k, ++write) {
         shape.positions[write] = row === undefined ? 0 : shift[3 * row + k]!;
         shape.normals[write] =

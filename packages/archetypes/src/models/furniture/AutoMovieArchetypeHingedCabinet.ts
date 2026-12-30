@@ -5,10 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
-import { declareStoragePart } from "../../internal/part-templates/furniture/declareStoragePart";
 import type { STORAGE_MODELS } from "../../internal/storage-mechanisms/STORAGE_MODELS";
 import { createHingedCabinetArchetype } from "../../internal/storage-mechanisms/createHingedCabinetArchetype";
-import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
+import { AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
 
 /** Constructs wardrobes and lockers whose doors swing and carry pulls. */
 export namespace AutoMovieArchetypeHingedCabinet {
@@ -198,6 +197,6 @@ export namespace AutoMovieArchetypeHingedCabinet {
    * {@link Affordance}. Its `base` port is on the floor under its middle.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareStoragePart({ kind: "wardrobe", ...params });
+    return AutoMovieArchetypeStorage.part({ kind: "wardrobe", ...params });
   }
 }

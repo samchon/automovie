@@ -16,6 +16,9 @@ export interface ISkinSource {
   /** Vertices whose position or normal the correctives can change, increasing. */
   readonly reach: Int32Array;
 
+  /** Seam representatives already computed for reach. */
+  readonly smooth?: Int32Array;
+
   /** The queries of the contact's regions, when it has any. */
   readonly index?: IImplicitRegionIndex;
 }

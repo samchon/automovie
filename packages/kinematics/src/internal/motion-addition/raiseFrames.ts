@@ -55,8 +55,23 @@ export function raiseFrames(
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]> {
   const told: StagedFinding[] = [];
   const raised: IAutoMovieResolvedPieces[] = [];
+  const solvePoseBound = AutoMovieKinematicsPoseSolve.bind({ kept: true });
+  const statementBodies = new Map<number, readonly number[]>();
+  const bodiesOfStatement = (number: number): readonly number[] => {
+    let cached = statementBodies.get(number);
+    if (cached === undefined) {
+      const { bodies: named, frames } = props.staging.statements[number]!;
+      const list: number[] = [];
+      for (let i: number = 0; i < named.length; ++i) list.push(named[i]!);
+      for (let i: number = 0; i < frames.length; ++i)
+        for (const b of frameBodies(frames[i]!)) list.push(b);
+      statementBodies.set(number, cached = list);
+    }
+    return cached;
+  };
   for (const one of props.parts) {
     const { unknowns } = one.part;
+    const passingBodies: Int32Array = Int32Array.from(unknowns, ({ body }) => body);
     const affected = new Set<number>();
     for (const { body } of unknowns) affected.add(body);
     const held: AutoMovieKinematicsMotionAddition.IRaising["held"] = props.held.filter(
@@ -72,6 +87,19 @@ export function raiseFrames(
       for (const { body } of unknowns)
         holders[body] =
           findPieces(props.pieces, body, run.start, "right")?.holder ?? -1;
+      const runBodiesSet: Set<number> = new Set();
+      for (let i: number = 0; i < unknowns.length; ++i) {
+        const { body, root } = unknowns[i]!;
+        runBodiesSet.add(body);
+        if (root) {
+          const holder: number = holders[body] ?? -1;
+          const carrier: number = holder >= 0 ? (holderLink(props.staging, body, holder)?.body ?? -1) : -1;
+          if (carrier >= 0) runBodiesSet.add(carrier);
+        }
+      }
+      for (let i: number = 0; i < one.part.statements.length; ++i)
+        for (const b of bodiesOfStatement(one.part.statements[i]!)) runBodiesSet.add(b);
+      const runBodies: readonly number[] = [...runBodiesSet];
       const edges = new Set(held.flatMap(({ interval }) => [interval.start, interval.end]));
       const known = new Map<number, Partial<Record<AutoMovieCompilerSide, INear>>>();
       const near = (
@@ -80,7 +108,7 @@ export function raiseFrames(
       ): INear | null => {
         const previous = known.get(second);
         if (previous?.[side]) return previous[side];
-        const result = readNear(props, one, holders, second, side, told);
+        const result = readNear(props, one, runBodies, bodiesOfStatement, second, side, told);
         if (result && edges.has(second)) {
           if (previous) previous[side] = result;
           else known.set(second, { [side]: result });
@@ -163,7 +191,7 @@ export function raiseFrames(
           side: AutoMovieCompilerSide,
         ): IAutoMovieResolvedPose | null =>
           entry &&
-            solveKey(props, one, { second, side, near: entry.pose, wanted: entry.wanted, held, passes }, missed, told);
+            solveKey(props, one, { second, side, near: entry.pose, wanted: entry.wanted, held, passes }, passingBodies, solvePoseBound, missed, told);
         // Each solve ends anywhere within its share of the tolerance, so two of them would leave a jump. One pose is enough where it serves both.
         const meet = (
           own: IAutoMovieResolvedPose | null,
@@ -189,11 +217,23 @@ export function raiseFrames(
         // What is held or a limit can leave less than what is asked. Then the joined pose is good enough where it brings the frames as near.
         if (stood !== null && !isServed(right!, second, after!) &&
           isServed(stood, second, { ...after!, wanted: [] }) && isAsNear(props, stood, right!, after!.wanted)) return false;
-        knots.push({
+        const knot: AutoMovieKinematicsPoseJoining.IKnot = {
           second,
           before: right === null ? null : left,
           after: (right ?? left)!,
-        });
+        };
+        if (knots.length === 0 || knots[knots.length - 1]!.second <= second) {
+          knots.push(knot);
+        } else {
+          let lo: number = 0;
+          let hi: number = knots.length;
+          while (lo < hi) {
+            const mid: number = (lo + hi) >>> 1;
+            if (knots[mid]!.second <= second) lo = mid + 1;
+            else hi = mid;
+          }
+          knots.splice(lo, 0, knot);
+        }
         return true;
       };
       // At a border the piece of the other holder states the root in other axes.
@@ -203,6 +243,9 @@ export function raiseFrames(
         run.start === run.end || (interval.start < run.end && run.start < interval.end));
       const join = (
         findings: StagedFinding[],
+        sliceKnots: readonly AutoMovieKinematicsPoseJoining.IKnot[] = knots,
+        startFade: boolean = fadeStart,
+        endFade: boolean = fadeEnd,
       ): readonly IAutoMovieResolvedPieces[] =>
         takeStaged(
           AutoMovieKinematicsPoseJoining.join({
@@ -210,12 +253,12 @@ export function raiseFrames(
             base,
             unknowns,
             holders,
-            knots: [...knots].sort((a, b) => a.second - b.second),
+            knots: sliceKnots,
             ends: [
-              fadeStart
+              startFade
                 ? { type: "nothing", second: run.start }
                 : { type: "kept" },
-              fadeEnd ? { type: "nothing", second: run.end } : { type: "kept" },
+              endFade ? { type: "nothing", second: run.end } : { type: "kept" },
             ],
           }),
           findings,
@@ -223,16 +266,33 @@ export function raiseFrames(
       let own: IAutoMovieResolvedPieces[] | undefined;
       const others: IAutoMovieResolvedPieces[] = [];
       /** The movement with the poses that are solved so far, as it is played: a joint rests where its curve would pass its range. */
-      const readJoined = (): readonly IAutoMovieResolvedPieces[] | null => {
+      const readJoined = (
+        openStart?: number,
+        openEnd?: number,
+      ): readonly IAutoMovieResolvedPieces[] | null => {
         if (knots.length === 0) return base;
         if (own === undefined) {
           own = [];
           for (const piece of base)
             (affected.has(piece.body) ? own : others).push(piece);
         }
+        let sliceKnots: readonly AutoMovieKinematicsPoseJoining.IKnot[] = knots;
+        let startFade: boolean = fadeStart;
+        let endFade: boolean = fadeEnd;
+        if (openStart !== undefined && openEnd !== undefined && knots.length > 2) {
+          let lo: number = 0;
+          while (lo + 1 < knots.length && knots[lo + 1]!.second <= openStart) ++lo;
+          let hi: number = knots.length - 1;
+          while (hi - 1 > lo && knots[hi - 1]!.second >= openEnd) --hi;
+          if (lo > 0 || hi < knots.length - 1) {
+            sliceKnots = knots.slice(lo, hi + 1);
+            startFade = fadeStart && lo === 0;
+            endFade = fadeEnd && hi === knots.length - 1;
+          }
+        }
         const folded = AutoMovieKinematicsMotionFolding.fold({
           pieces: own,
-          corrections: join([]),
+          corrections: join([], sliceKnots, startFade, endFade),
           demand: null,
           tolerance: props.staging.staging.tolerance,
         });
@@ -287,7 +347,7 @@ export function raiseFrames(
           wanted,
           held,
           passes: true,
-        }),
+        }, passingBodies),
         pose,
         ADDITION_SHARE,
       );
@@ -344,7 +404,15 @@ export function raiseFrames(
       while (open.length > 0) {
         if (joinedAt !== knots.length) {
           joinedAt = knots.length;
-          joined = readJoined();
+          let openStart: number = Infinity;
+          let openEnd: number = -Infinity;
+          for (let i: number = 0; i < open.length; ++i) {
+            const marks = open[i]!.seconds;
+            if (marks[0]! < openStart) openStart = marks[0]!;
+            const lastMark = marks[marks.length - 1]!;
+            if (lastMark > openEnd) openEnd = lastMark;
+          }
+          joined = readJoined(openStart, openEnd);
         }
         open = open.flatMap(({ fades, seconds: marks }) => {
           const solved: readonly number[] = pairsOf(marks).filter(([a, b]) => b - a >= 2 * props.staging.staging.tolerance.time)
@@ -427,8 +495,9 @@ function holderRuns(
 /** Read every body that a part needs from the finished movement, along with its exact `moved` demands. */
 function readNear(
   { staging, pieces }: AutoMovieKinematicsMotionAddition.IRaising,
-  { part, moved }: AutoMovieKinematicsMotionAddition.IRaisedPart,
-  holders: Int32Array,
+  { moved }: AutoMovieKinematicsMotionAddition.IRaisedPart,
+  runBodies: readonly number[],
+  bodiesOfStatement: (statement: number) => readonly number[],
   second: number,
   side: AutoMovieCompilerSide,
   told: StagedFinding[],
@@ -437,22 +506,9 @@ function readNear(
     second,
     side,
   );
-  const bodies: ReadonlySet<number> = new Set([
-    ...part.unknowns.flatMap(({ body, root }) => {
-      if (!root) return [body];
-      const holder: number = holders[body] ?? -1;
-      const carrier: number = holder >= 0 ? (holderLink(staging, body, holder)?.body ?? -1) : -1;
-      return carrier >= 0 ? [body, carrier] : [body];
-    }),
-    ...[...part.statements, ...wanted.map(({ statement }) => statement)].flatMap((
-      number,
-    ) => {
-      const { bodies: named, frames } = staging.statements[number]!;
-      return [...named, ...frames.flatMap(frameBodies)];
-    }),
-  ]);
   const seen: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
-  for (const body of bodies) {
+  const readOne = (body: number): boolean => {
+    if (seen.has(body)) return true;
     const read: IAutoMovieResolvedPose.IBody | string = poseBody(
       staging,
       pieces,
@@ -461,7 +517,7 @@ function readNear(
       side,
       seen,
     );
-    if (typeof read !== "string") continue;
+    if (typeof read !== "string") return true;
     told.push(tellRaised(["bodies", body], {
       kind: "missing",
       value: second,
@@ -469,16 +525,27 @@ function readNear(
       reason: `${read} So no addition leads a frame there, and its movement passes this second.`,
       fix: "Finish the movement of this body before the additions on frames are laid over it.",
     }));
-    return null;
+    return false;
+  };
+  for (let i: number = 0; i < runBodies.length; ++i)
+    if (!readOne(runBodies[i]!)) return null;
+  for (let i: number = 0; i < wanted.length; ++i) {
+    const extra: readonly number[] = bodiesOfStatement(wanted[i]!.statement);
+    for (let j: number = 0; j < extra.length; ++j)
+      if (!readOne(extra[j]!)) return null;
   }
   return { pose: { bodies: [...seen.values()] }, wanted };
 }
+
+const EMPTY_HABITS: Int32Array = new Int32Array(0);
+const EMPTY_STAYS: readonly AutoMovieKinematicsPoseSolve.IStay[] = [];
 
 /** What one part is asked at one second. */
 function questionOf(
   { staging, seconds }: AutoMovieKinematicsMotionAddition.IRaising,
   { part, costs }: AutoMovieKinematicsMotionAddition.IRaisedPart,
   { second, side, near, wanted, held, passes }: IKey,
+  passingBodies: Int32Array,
 ): AutoMovieKinematicsPoseSolve.IProps {
   return {
     staging,
@@ -492,16 +559,18 @@ function questionOf(
     kept: [],
     ways: [],
     moved: wanted,
-    stays: held.filter(
-      ({ interval }) => interval.start <= second && second <= interval.end,
-    ),
+    stays: held.length === 0
+      ? EMPTY_STAYS
+      : held.filter(
+          ({ interval }) => interval.start <= second && second <= interval.end,
+        ),
     solids: null,
     bases: null,
-    habits: new Int32Array(),
+    habits: EMPTY_HABITS,
     masses: [],
     reach: null,
     rates: null,
-    ...(passes && { passing: Int32Array.from(part.unknowns, ({ body }) => body) }),
+    ...(passes && { passing: passingBodies }),
     rounds: ROUNDS,
   };
 }
@@ -511,12 +580,14 @@ function solveKey(
   props: AutoMovieKinematicsMotionAddition.IRaising,
   one: AutoMovieKinematicsMotionAddition.IRaisedPart,
   key: IKey,
+  passingBodies: Int32Array,
+  solvePoseBound: typeof AutoMovieKinematicsPoseSolve.solve,
   missed: Map<number, IMissed>,
   told: StagedFinding[],
 ): IAutoMovieResolvedPose {
   const { second, near, wanted } = key;
   const { pose, answers } = takeStaged(
-    AutoMovieKinematicsPoseSolve.solve(questionOf(props, one, key)),
+    solvePoseBound(questionOf(props, one, key, passingBodies)),
     told,
   );
   for (const { statement, outcome } of answers) {
@@ -539,10 +610,20 @@ function solveKey(
         : known.degrees,
     });
   }
+  if (pose.bodies.length === 0) return near;
+  if (pose.bodies.length === 1) {
+    const solvedBody = pose.bodies[0]!;
+    return {
+      bodies: near.bodies.map((one) => (one.body === solvedBody.body ? solvedBody : one)),
+    };
+  }
+  const byBody = new Map<number, IAutoMovieResolvedPose.IBody>();
+  for (let i: number = 0; i < pose.bodies.length; ++i) {
+    const one = pose.bodies[i]!;
+    byBody.set(one.body, one);
+  }
   return {
-    bodies: near.bodies.map(
-      (one) => pose.bodies.find((other) => other.body === one.body) ?? one,
-    ),
+    bodies: near.bodies.map((one) => byBody.get(one.body) ?? one),
   };
 }
 

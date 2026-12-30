@@ -6,7 +6,7 @@ import { turnedForm } from "../detail-forms/turnedForm";
 import { windings } from "../detail-forms/windings";
 
 /** A knuckle across the arm at one of its ends, as wide and as thick as the arm. */
-const knuckle = (end: 1 | -1): IDetailForm.IPiece => ({
+const knuckle = (at: readonly [number, number]): IDetailForm.IPiece => ({
   dress: carvedForm("x", [
     [0, 0.86, 0.86],
     [0.12, 1, 1],
@@ -14,7 +14,7 @@ const knuckle = (end: 1 | -1): IDetailForm.IPiece => ({
     [1, 0.86, 0.86],
   ]),
   size: [1, [0, 1], 1],
-  at: [0, [0.5 * end, -0.5 * end], 0],
+  at: [0, at, 0],
 });
 
 /** The arms of two parallel bars, the coils of the gooseneck, the capsule and the pop screen. */
@@ -22,11 +22,11 @@ export const BOOM_MIC_DRESS: readonly IDetailForm.Row[] = [
   [/^post$/, turnedForm([
     [0.9, 0], [1, 0, 0.1], [1, 0.3], [0.8, 0.36], [0.8, 0.8], [0.94, 0.86], [0.94, 1],
   ])],
-  [/^(lower|upper)Arm$/, piecedForm(knuckle(-1), knuckle(1), ...([1, -1] as const).map(
+  [/^(lower|upper)Arm$/, piecedForm(knuckle([-0.5, 0.5]), knuckle([0.5, -0.5]), ...([0.32, -0.32] as const).map(
     (side): IDetailForm.IPiece => ({
       dress: carvedForm("y", [[0, 1, 1, 8], [1, 1, 1, 8]]),
       size: [0.36, [1, -1], 0.3],
-      at: [0, 0, 0.32 * side],
+      at: [0, 0, side],
     }),
   ))],
   [/^microphone$/, piecedForm(

@@ -15,6 +15,47 @@ import { AutoMovieArchetypeMovingWalkway as MovingWalkway } from "./AutoMovieArc
 import { AutoMovieArchetypeStairs as Stairs } from "./AutoMovieArchetypeStairs";
 
 describe("vertical access, conveyance and drawbridge part families (AC32)", () => {
+  for (const family of ["escalator", "walkway"] as const)
+    for (const kind of ["model", "part"] as const)
+      test(`keeps both ${family} panels at their stated opacity on the ${kind}`, () => {
+        const compiler = new AutoMovieCompiler();
+        try {
+          const read = (detail: "low" | "high", opacity: number) => {
+            const balustrade = { thickness: 0.012, opacity };
+            const colors = { panels: "#85a4bd" };
+            const incline = { ...Escalator.REFERENCE, width: 1, handrail: 1, colors, build: { balustrade } };
+            const level = { ...MovingWalkway.REFERENCE, length: 6, width: 1, handrail: 1, colors, sides: { balustrade } };
+            const declaration = kind === "model"
+              ? family === "escalator"
+                ? Escalator.create({ ...incline, detail }, 6)
+                : MovingWalkway.create({ ...level, detail }, 6)
+              : A.model(family, A.use(family === "escalator" ? Escalator.part(incline) : MovingWalkway.part(level), { detail }));
+            const model = requireArchetypeFixture(compiler.model.compile(declaration));
+            const scene = requireArchetypeFixture(compiler.model.product(model, { type: "scene" }));
+            const materials = new Map(scene.materials.map((row) => [row.id, row]));
+            for (const side of ["left", "right"]) {
+              const panels = scene.parts.filter(({ id }) => id.includes(side + "Panel"));
+              // The compiler partitions curved panels into several cells along the incline.
+              assert.ok(family === "walkway" ? panels.length === 1 : panels.length > 1, side);
+              for (const panel of panels) {
+                const material = materials.get(panel.material!);
+                assert.equal(material?.baseColor.hex, colors.panels, panel.id);
+                assert.equal(material?.opacity, opacity, panel.id);
+              }
+            }
+            const properties = requireArchetypeFixture(compiler.model.product(model, { type: "properties" }));
+            assert.ok(properties && Math.abs(properties.mass - 7500) < 1e-6);
+            return { properties, sites: model.model.affordances };
+          };
+          const clear = read("low", 0);
+          assert.deepEqual(read("low", 0.625), clear);
+          assert.deepEqual(read("high", 0.625), clear);
+          assert.deepEqual(read("high", 1), clear);
+        } finally {
+          compiler.close();
+        }
+      });
+
   test("preserves physics, sites, and joints while adding distinct high-detail geometry", () => {
     assertPartDualDetail({
       "stairs-both": Stairs.part({ steps: 5, rail: "both" }),

@@ -23,7 +23,8 @@ export function watchHost<Answer>(
   Object.defineProperty(owner, name, {
     ...own,
     value(this: unknown, ...values: unknown[]): unknown {
-      calls.push(values);
+      // Recording Array.prototype.push must not call the watched method.
+      calls[calls.length] = values;
       return Reflect.apply(answer, this, values);
     },
   });

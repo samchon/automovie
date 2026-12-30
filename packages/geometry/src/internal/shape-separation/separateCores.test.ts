@@ -10,6 +10,7 @@ import type { ISeparation } from "./ISeparation";
 import type { ISeparationCore } from "./ISeparationCore";
 import type { ISeparationWorkspace } from "./ISeparationWorkspace";
 import { boundSphereSeparation } from "./boundSphereSeparation";
+import { compareSeparationGaps } from "./compareSeparationGaps";
 import { compareSphereSeparations } from "./compareSphereSeparations";
 import { createSeparation } from "./createSeparation";
 import { createSeparationWorkspace } from "./createSeparationWorkspace";
@@ -138,6 +139,224 @@ describe("separateCores", () => {
       faults.push(`${exponent}: ${largest},${girth / h},${reach / h}`);
     }
     assert.deepEqual(faults, []);
+  });
+
+  it("bounds a signed irrational depth and ranks opposite signed roots", () => {
+    const far = powerOfTwo(54);
+    const solid = place({
+      ...hull([at(0, 0, 0), at(4, 0, 0), at(0, 4, 0), at(0, 0, 4)]),
+      transform: { position: at(far, 0, 0), rotation: STILL },
+    }, at(-far, 0, 0));
+    const a = prepareSeparationCore(solid.shape);
+    const b = prepareSeparationCore(sphere(0.25));
+    const work = createSeparationWorkspace([a, b]);
+    const out = createSeparation();
+    const read = (x: number, within: number) => separateCores(
+      a, pack(solid), 0, b, pack(place(sphere(0.25), at(x, 1, 1))), 0, within, work, out,
+    );
+    assert.ok(read(1, 0));
+    const depth = work.exact;
+    assert.ok(depth?.interior);
+    const { near: low, far: high } = work.sphere;
+    // Distance to x+y+z=4 from (1,1,1) is 1/sqrt(3).
+    const units = 1n << 53n;
+    const square = (d: number) => 3n * BigInt((-d - 0.25) * Number(units)) ** 2n;
+    assert.ok(square(low) > units * units && square(high) < units * units);
+    nearPoint(out.pointA, at(4 / 3, 4 / 3, 4 / 3));
+    assert.equal(read(1, low), false);
+    assert.equal(read(1, high), true);
+    assert.ok(read(3, Infinity));
+    const external = work.exact;
+    assert.ok(external && !external.interior);
+    assert.equal(compareSeparationGaps(depth, external), -1);
+    assert.equal(compareSeparationGaps(external, depth), 1);
+    assert.equal(compareSeparationGaps(depth, depth), 0);
+  });
+
+  it("classifies degenerate hulls before moving their local origin", () => {
+    const far = powerOfTwo(54);
+    const solid = place({
+      ...hull([at(0, -1, 0), at(0, 1, 0)]),
+      transform: { position: at(far, 0, 0), rotation: STILL },
+    }, at(-far, 0, 0));
+    const out = separate(solid, place(sphere(0.25), at(0, 2, 0)));
+    assert.ok(out);
+    assert.equal(out.distance, 0.75);
+    nearPoint(out.pointA, at(0, 1, 0));
+  });
+
+  it("uses the nearest supporting direction on a translated face or a medial tie", () => {
+    const far = powerOfTwo(54);
+    const solid = place({
+      ...box(1, 1, 1), transform: { position: at(far, 0, 0), rotation: STILL },
+    }, at(-far, 0, 0));
+    for (const x of [0, 1]) {
+      const read = separate(solid, place(sphere(0.25), at(x, 0, 0)));
+      assert.ok(read);
+      assert.equal(read.only, x === 1);
+      assert.equal(read.distance, x - 1.25);
+      nearPoint(read.pointA, at(1, 0, 0));
+      nearPoint(read.pointB, at(x - 0.25, 0, 0));
+    }
+  });
+
+  it("retains translated box penetration and a coincident capsule axis in either order", () => {
+    const far = powerOfTwo(54);
+    for (const [shape, offset, centre, r, gap] of [
+      [box(1, 1, 1), at(far, 0, 0), at(0.5, 0, 0), 0.25, -0.75],
+      [capsule(1, 0.125), at(0, far, 0), at(0, 0.5, 0), 0.125, -0.25],
+    ] as const) {
+      const solid = place({ ...shape, transform: { position: offset, rotation: STILL } },
+        at(-offset.x, -offset.y, -offset.z));
+      const ball = place(sphere(r), centre);
+      for (const reverse of [false, true]) {
+        const a = reverse ? ball : solid;
+        const b = reverse ? solid : ball;
+        const out = separate(a, b, 0);
+        assert.ok(out);
+        assert.equal(out.distance, gap);
+        assert.equal(separate(a, b, gap), null);
+        const normal = reverse ? V.scale(out.normal, -1) : out.normal;
+        assert.equal(out.only, shape.kind === "box");
+        if (shape.kind === "box") nearPoint(normal, at(1, 0, 0));
+        else near(normal.y, 0);
+        near(V.distance(normal, at(0, 0, 0)), 1);
+        nearPoint(reverse ? out.pointA : out.pointB, V.subtract(centre, V.scale(normal, r)));
+        nearPoint(reverse ? out.pointB : out.pointA, V.subtract(centre, V.scale(normal, r + gap)));
+      }
+    }
+  });
+
+  it("preserves a hull's nonzero mean in its bounds and its sphere projection", () => {
+    const far = powerOfTwo(54);
+    const shape = {
+      ...hull([at(0, 0, 0), at(2, 0, 0), at(0, 1, 0), at(0, 0, 1)]),
+      transform: { position: at(far, 0, 0), rotation: STILL },
+    };
+    const core = prepareSeparationCore(shape);
+    assert.ok(core.reach >= Math.hypot(2, 0.25, 0.25));
+    const solid = place(shape, at(-far, 0, 0));
+    const ball = place(sphere(0.25), at(3, 0, 0));
+    const out = separate(solid, ball);
+    assert.ok(out);
+    assert.equal(out.distance, 0.75);
+    nearPoint(out.pointA, at(2, 0, 0));
+    assert.equal(separate(ball, solid, 0.75), null);
+  });
+
+  it("leaves rejected sphere witnesses untouched on axial and diagonal readings", () => {
+    const core = prepareSeparationCore(sphere(1));
+    const work = createSeparationWorkspace([core]);
+    const a: Float64Array = pack(place(sphere(1)));
+    for (const point of [at(5, 0, 0), at(3, 4, 0)]) {
+      const b: Float64Array = pack(place(sphere(1), point));
+      work.found.fill(42);
+      assert.equal(separateCores(core, a, 0, core, b, 0, 3, work, createSeparation()), false);
+      assert.ok(work.found.every((value) => value === 42));
+      assert.equal(work.sphere.near, 3);
+    }
+  });
+
+  it("places each capsule end before comparing signed sphere gaps", () => {
+    const zero = new Float64Array(3);
+    const origin = pack(place(sphere(1)));
+    const points = new Float64Array(10);
+    const gap = { near: 0, far: 0, distance: 0 };
+    const far: number = powerOfTwo(54);
+    for (const [y, h, shift, radius, expected] of [
+      [far, 1, -far, 1, 0.5], [1, powerOfTwo(-53), 0, 1.5, powerOfTwo(-53)],
+    ] as const) {
+      const centre = Float64Array.of(0, y, 0);
+      const ends = Float64Array.of(0, -h, 0, 0, h, 0);
+      const pose = pack(place(sphere(1), at(0, 0, shift), { x: 0.5, y: 0.5, z: 0.5, w: 0.5 }));
+      boundSphereSeparation(pose, 0, origin, 0, ends, 3, zero, 0, -0.5, radius, gap, undefined, points, centre);
+      assert.deepEqual(gap, { near: expected, far: expected, distance: expected });
+      assert.equal(points[2], -1);
+      assert.equal(points[6], 1.5);
+      assert.equal(compareSphereSeparations(
+        pose, 0, origin, 0, ends, 3, -0.5, zero, 0, radius, ends, 0, -0.5, zero, 0, radius,
+        centre, undefined, centre,
+      ), shift === 0 ? 1 : 0);
+    }
+  });
+
+  it("retains the order of two projections separated inside one residual tick", () => {
+    const d = powerOfTwo(-54);
+    const origin = pack(place(sphere(0.5)));
+    const zero = new Float64Array(3);
+    const bounds = { distance: 0, near: 0, far: 0 };
+    for (const reverse of [false, true]) {
+      const read = (tilted: boolean, radius: number) => {
+        const pose = pack(place(sphere(radius), tilted ? at(2, 0, 0) : at(0, 2, 0)));
+        const offset = tilted ? Float64Array.of(d, d / 2, 0) : Float64Array.of(0, d, 0);
+        return reverse
+          ? boundSphereSeparation(pose, 0, origin, 0, offset, 0, zero, 0, radius, radius, bounds)
+          : boundSphereSeparation(origin, 0, pose, 0, zero, 0, offset, 0, radius, radius, bounds);
+      };
+      // Both gaps round to 1. The first distance squared exceeds
+      // (2 + d)^2 by (d/2)^2, even after the scratch bounds are reused.
+      const a = read(true, 0.5);
+      assert.ok(a);
+      assert.equal(bounds.distance, 1);
+      const b = read(false, 0.5);
+      assert.ok(b);
+      assert.equal(bounds.distance, 1);
+      // Increasing the radius sum by 1 isolates the original residual.
+      read(true, 1);
+      assert.deepEqual(bounds, { distance: d, near: d, far: d + powerOfTwo(-106) });
+      read(false, 1);
+      assert.deepEqual(bounds, { distance: d, near: d, far: d });
+      assert.equal(compareSeparationGaps(a, b), 1);
+      assert.equal(compareSeparationGaps(b, a), -1);
+      assert.equal(compareSeparationGaps(a, read(true, 0.5)!), 0);
+    }
+  });
+
+  it("orders admitted mixed sphere gaps which round to their strict cutoff", () => {
+    const far: number = powerOfTwo(54);
+    const ball = place(sphere(0.25));
+    const one = prepareSeparationCore(ball.shape);
+    for (const shape of [box(0.25, 1, 1), capsule(1, 0.25)]) {
+      const two = prepareSeparationCore(shape);
+      const work = createSeparationWorkspace([one, two]);
+      const out = createSeparation();
+      const read = (x: number) => {
+        const first = place(shape, at(far, 0, 0));
+        const second = place(ball.shape, at(x, 0, 0));
+        assert.equal(separateCores(two, pack(first), 0, one, pack(second), 0, far, work, out), true);
+        assert.equal(out.pointB.x, x + 0.25);
+        assert.equal(out.distance, far);
+        assert.deepEqual(work.sphere, { near: far - 2, far, distance: far });
+        assert.ok(work.certified && work.exact);
+        return work.exact;
+      };
+      const left = read(0);
+      const right = read(0.125);
+      assert.equal(compareSeparationGaps(left, right), 1);
+      assert.equal(compareSeparationGaps(right, left), -1);
+      assert.equal(compareSeparationGaps(left, read(0)), 0);
+    }
+  });
+
+  it("preserves both mixed sphere supports before a strict cutoff", () => {
+    for (const distance of [8, powerOfTwo(54)])
+      for (const shape of [box(1, 1, 1), capsule(1, 1)]) {
+        const far = place(shape, at(distance, 0, 0));
+        const ball = place(sphere(1));
+        for (const [a, b] of [[far, ball], [ball, far]] as const) {
+          const one = prepareSeparationCore(a.shape), two = prepareSeparationCore(b.shape);
+          const work = createSeparationWorkspace([one, two]);
+          const gap: number = distance - 2;
+          for (const out of [null, createSeparation()]) {
+            assert.equal(separateCores(one, pack(a), 0, two, pack(b), 0, gap, work, out), false);
+            assert.equal(separateCores(one, pack(a), 0, two, pack(b), 0, distance, work, out), true);
+            if (!out) continue;
+            assert.equal(out.distance, gap);
+            assert.deepEqual(a === ball ? out.pointA : out.pointB, at(1, 0, 0));
+            assert.deepEqual(a === far ? out.pointA : out.pointB, at(distance - 1, 0, 0));
+          }
+        }
+      }
   });
 
   it("orders sphere gaps inside one rounding interval before breaking a tie", () => {
@@ -531,6 +750,28 @@ describe("separateCores", () => {
     }
   });
 
+  it("certifies a slight overlap of finely sided prisms without pairing all their edges", () => {
+    const depth = powerOfTwo(-40);
+    for (const sides of [64, 256]) {
+      const rim = Array.from({ length: sides }, (_, i) => 2 * Math.PI * (i + 0.5) / sides);
+      const prism = hull(rim.flatMap((turn) => [-1, 1].map((z) => at(Math.cos(turn), Math.sin(turn), z))));
+      const flat = Math.cos(Math.PI / sides);
+      for (const [other, reach] of [[prism, flat], [box(1, 1, 1), 1]] as const) {
+        const cores = [prism, other].map((shape) => prepareSeparationCore(shape)) as [ISeparationCore, ISeparationCore];
+        const work = createSeparationWorkspace(cores), out = createSeparation();
+        const frames = [place(prism), place(other, at(flat + reach - depth, 0, 0))].map(pack) as [Float64Array, Float64Array];
+        const within = (limit: number): boolean =>
+          separateCores(cores[0], frames[0], 0, cores[1], frames[1], 0, limit, work, out);
+        assert.ok(within(0));
+        assert.ok(work.certified);
+        near(out.distance, -depth, 1e-15);
+        nearPoint(out.normal, at(1, 0, 0));
+        assert.ok(work.sphere.near <= out.distance && out.distance <= work.sphere.far);
+        assert.equal(within(-2 * depth), false);
+      }
+    }
+  });
+
   it("reads a hull that spans no volume as its flat face", () => {
     const read = separate(place(hull([at(0, 0, 0), at(1, 0, 0), at(0, 1, 0), at(1, 1, 0)])), place(sphere(0.1), at(0.5, 0.5, 0.4)))!;
     near(read.distance, 0.3);
@@ -607,7 +848,7 @@ describe("separateCores", () => {
     assert.deepEqual(out, exact);
   });
 
-  it("never excludes an overlapping capsule at huge rotated local centre under finite within", () => {
+  it("orders a sphere and a rotated capsule using the exact perpendicular distance", () => {
     const aShape: IAutoMoviePhysicalShape = {
       id: "sphere_a",
       material: "skin",
@@ -633,21 +874,50 @@ describe("separateCores", () => {
     const freeBA = createSeparation();
     const cutBA = createSeparation();
 
-    assert.equal(separateCores(aCore, boneA, 0, bCore, boneB, 0, Infinity, work, freeAB), true);
-    assert.equal(separateCores(aCore, boneA, 0, bCore, boneB, 0, 0.5, work, cutAB), true);
-    assert.equal(separateCores(aCore, boneA, 0, bCore, boneB, 0, 0.5, work, null), true);
-    assert.ok(freeAB.distance < 0 && Math.abs(freeAB.distance + 0.25) <= 1e-9);
-    assert.deepEqual(cutAB, freeAB);
+    // Compute the perpendicular clearance independently. The given binary64
+    // quaternion turns +Y to (x,y,0) / unit². The foot lies on the segment,
+    // but rounding the turn before translation would lose the normal offset.
+    const unit: bigint = 1n << 53n;
+    const q: bigint = BigInt(boneB[5]! * Number(unit));
+    const w: bigint = BigInt(boneB[6]! * Number(unit));
+    const x: bigint = -2n * q * w;
+    const y: bigint = unit * unit - 2n * q * q;
+    const square: bigint = x * x + y * y;
+    const px: bigint = BigInt(aShape.transform.position.x);
+    const py: bigint = BigInt(aShape.transform.position.y);
+    const along: bigint = (px * x + py * y) * unit * unit - BigInt(bShape.transform.position.y) * square;
+    const across: bigint = px * y - py * x;
+    assert.ok(along >= -32n * square && along <= 32n * square);
+    assert.ok(16n * across * across > 9n * square);
+    const gap: number = Math.abs(Number(across)) / Math.sqrt(Number(square)) - 0.25;
+    for (const [a, pa, b, pb, free, cut] of [
+      [aCore, boneA, bCore, boneB, freeAB, cutAB],
+      [bCore, boneB, aCore, boneA, freeBA, cutBA],
+    ] as const) {
+      assert.ok(separateCores(a, pa, 0, b, pb, 0, Infinity, work, free));
+      near(free.distance, gap, 4 * Number.EPSILON);
+      for (const out of [null, cut]) {
+        assert.equal(separateCores(a, pa, 0, b, pb, 0, 0.5, work, out), false);
+        assert.equal(separateCores(a, pa, 0, b, pb, 0, 0.75, work, out), true);
+      }
+      assert.deepEqual(cut, free);
+    }
+  });
 
-    assert.equal(separateCores(bCore, boneB, 0, aCore, boneA, 0, Infinity, work, freeBA), true);
-    const baAbove: number = freeBA.distance + 0.1;
-    const baBelow: number = freeBA.distance - 0.1;
-    assert.equal(separateCores(bCore, boneB, 0, aCore, boneA, 0, baAbove, work, cutBA), true);
-    assert.equal(separateCores(bCore, boneB, 0, aCore, boneA, 0, baAbove, work, null), true);
-    assert.deepEqual(cutBA, freeBA);
-    assert.equal(separateCores(bCore, boneB, 0, aCore, boneA, 0, baBelow, work, cutBA), false);
-    assert.equal(separateCores(bCore, boneB, 0, aCore, boneA, 0, baBelow, work, null), false);
-    assert.equal(separateCores(bCore, boneB, 0, aCore, boneA, 0, 0.5, work, cutBA), freeBA.distance < 0.5);
+  it("keeps an overlapping capsule at a translated and rotated local centre", () => {
+    const far: number = powerOfTwo(54);
+    const rod = place({
+      ...capsule(0.25, 0.125), transform: { rotation: STILL, position: at(far, 1, 0) },
+    }, at(0, -far, -1), { x: 0.5, y: 0.5, z: 0.5, w: 0.5 });
+    const ball = place(sphere(0.125), at(0, 0, 0.375));
+    for (const [a, b] of [[rod, ball], [ball, rod]] as const) {
+      assert.equal(separate(a, b, -0.125), null);
+      const hit = separate(a, b, 0)!;
+      assert.equal(hit.distance, -0.125);
+      assert.deepEqual(hit.normal, at(0, 0, a === rod ? 1 : -1));
+      assert.deepEqual(hit.pointA, at(0, 0, a === rod ? 0.375 : 0.25));
+      assert.deepEqual(hit.pointB, at(0, 0, a === rod ? 0.25 : 0.375));
+    }
   });
 
   it("preserves local capsule offsets, extent, edges, and girth at a 2^54 local origin", () => {

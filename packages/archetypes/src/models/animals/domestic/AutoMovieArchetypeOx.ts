@@ -110,7 +110,7 @@ export namespace AutoMovieArchetypeOx {
     length: number;
 
     /** Each horn's radius, metres. */
-    radius: number;
+    radius: IAutoMovieModelDeclaration.IExpression<never>;
 
     /** How far each leans out, degrees from straight up. */
     lean: number;
@@ -128,7 +128,7 @@ export namespace AutoMovieArchetypeOx {
     length: number;
 
     /** Each ear's radius, metres. */
-    radius: number;
+    radius: IAutoMovieModelDeclaration.IExpression<never>;
   }
 
   /**

@@ -7,6 +7,7 @@ import { UNSTATED } from "../../statement/UNSTATED";
 import { onPart } from "../../statement/onPart";
 import { GROUND } from "./GROUND";
 import { STAGE_START } from "./STAGE_START";
+import { assertPositionWish } from "./assertPositionWish";
 import { drawActs } from "./drawActs";
 import { placeBox } from "./placeBox";
 import { placeWalker } from "./placeWalker";
@@ -78,14 +79,44 @@ for (const count of [4, 8]) {
       assert.deepEqual(errors, []);
       const compiled = calls;
       const samples = () => work.totals().sample ?? 0;
+      assert.equal(played.second("bring/begin"), 0);
       assert.equal(played.second("bring/arrival"), 1);
+      assert.equal(played.second("bring/end"), 1);
       assert.deepEqual([preparations, samples()], [0, 0]);
       const last = "parcel" + (count - 1);
       const finish = played.frame("parcel0", null, 1);
       // With no support or force a wish alone cannot accelerate the parcel.
       assert.ok(Math.abs(finish.position.z - speed) <= 0.001);
-      assert.deepEqual(warnings.map(({ kind, value }) => [kind, value]), speed === 0 ? [["missed", 0.25]] : []);
-      if (speed === 0) assert.match(warnings[0]!.reason, /bring\/way\/arrives/);
+      assert.deepEqual(warnings.map(({ kind, severity, value }) => [kind, severity, value]), speed === 0 ? [["missed", "warning", 0.25]] : []);
+      if (speed === 0) {
+        const arrival = played.report.statements.find(({ statement }) => statement.path.join("/") === "bring/way/arrives");
+        assert.ok(arrival?.wish);
+        assert.deepEqual(arrival.answers.map(({ part }) => part), ["x", "y", "z"]);
+        for (const { interval } of arrival.answers) assert.deepEqual(interval, { start: 1, end: 1 });
+        assert.match(warnings[0]!.reason, /bring\/way\/arrives/);
+        const misses = arrival.answers.filter(({ outcome }) => outcome.type !== "met");
+        assert.equal(misses.length, 1);
+        const { part, outcome } = misses[0]!;
+        assert.equal(part, "z");
+        // With zero initial speed, no gravity and no outside contact, the centre cannot move.
+        assert.ok(outcome.type === "nearest" || outcome.type === "impossible");
+        assert.equal(outcome.remains.unit, "m");
+        assert.equal(outcome.remains.value, warnings[0]!.value);
+        assert.ok(Math.abs(outcome.remains.value - (0.25 - finish.position.z)) <= 0.001);
+      } else assertPositionWish(played, "bring/way/arrives", 1);
+      // One prepared shape can serve several occurrences. All their placements and
+      // extents must survive the edit, its undo and replay in a fresh compiler.
+      assert.equal(played.motion.bodies.length, count);
+      for (const [i, { id, rig }] of played.motion.bodies.entries()) {
+        assert.equal(id, "parcel" + i);
+        const hull = rig.rig.links[0]?.solids[0];
+        assert.ok(hull?.kind === "box");
+        assert.deepEqual(hull.halfExtents, { x: wide && i === count - 1 ? 0.5 : 0.125, y: 0.125, z: 0.125 });
+        const point = played.frame(id, null, 1).position;
+        assert.equal(point.x, i * 2);
+        assert.equal(point.y, 1);
+        if (i !== 0) assert.equal(point.z, 0);
+      }
       const neighbour = played.frame(last, null, 1);
       assert.equal(neighbour.position.x, (count - 1) * 2);
       assert.deepEqual([preparations, samples()], [1, 1]);
@@ -111,8 +142,10 @@ for (const count of [4, 8]) {
         }
       }
       const repeated = { rigs: 0, bodies: 0, widths: [] };
-      const start = { rigs: 1, bodies: 1, widths: [count] };
-      assert.deepEqual(workByPlay, [start, repeated, start, repeated, { ...start, rigs: 2 }, start], JSON.stringify(workByPlay));
+      // Each distinct shape is looked up once, however many parcels share it.
+      const start = { rigs: 1, bodies: 1, widths: [1] };
+      const mixed = { ...start, widths: [2] };
+      assert.deepEqual(workByPlay, [start, repeated, mixed, repeated, { ...mixed, rigs: 2 }, start], JSON.stringify(workByPlay));
     } finally {
       stageWork.bind(previous);
       session.close();

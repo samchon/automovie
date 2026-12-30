@@ -1,10 +1,12 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieCaptureSubject } from "@automovie/interface";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import { hashText } from "../file/hashText";
+import { hashBytes } from "../file/hashBytes";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
 import type { IRenderInputs } from "./IRenderInputs";
+import { renderPartition } from "./renderPartition";
 
 /**
  * Bind each tracked span to the same renderer, clock, delivery and asset
@@ -19,12 +21,10 @@ export async function renderSpanKeys(
   subject: IAutoMovieCaptureSubject,
 ): Promise<readonly (string | null)[] | undefined> {
   const schedule = subject.schedule;
-  if (inputs.environment === null || !schedule || !Array.isArray(schedule.frameDependencies)) return;
-  const common = hashText(JSON.stringify([
-    2, inputs.environment, request, backend, subject.name, subject.width,
-    subject.height, subject.fps, subject.durationSeconds, schedule.rate,
-    subject.delivery, subject.sound, subject.passes, subject.labelFont,
-  ]));
+  const spans = renderPartition(schedule);
+  if (!inputs.environment || !schedule || !spans) return;
+  // A file used during construction is part of the environment even when
+  // a shot also reads it. Include every file outside the projection too.
   const directory: string = await fs.realpath(root);
   const checked = new Map<string, string | null>();
   async function asset(file: string): Promise<string | null> {
@@ -33,42 +33,57 @@ export async function renderSpanKeys(
     // Cache refusals too. Many spans may name the same missing file.
     checked.set(file, null);
     if (
-      /[\\:]/u.test(file) ||
+      /[\\:]/u.test(file) || file.includes("\0") ||
       file.split("/").some((part) => !part || part === "." || part === "..")
     ) return null;
     const digest = inputs.files.get(file);
     if (digest === undefined || !/^[a-f0-9]{64}$/u.test(digest)) return null;
     const actual = await fs.realpath(path.join(root, file)).catch(() => null);
-    const value = actual !== null && isProductionCheckPathWithin(directory, actual)
+    const value = actual !== null && isProductionCheckPathWithin(directory, actual) &&
+      path.relative(directory, actual).split(path.sep).join("/") === file
       ? digest : null;
     checked.set(file, value);
     return value;
   }
 
-  const keys: (string | null)[] = [];
-  let cursor = 0;
-  for (const span of schedule.frameDependencies) {
-    if (!span || span.startFrame !== cursor ||
-        !Number.isSafeInteger(span.endFrame) ||
-        span.endFrame <= cursor || span.endFrame > schedule.frames.length) return;
-    const { startFrame, endFrame, identity, files } = span;
-    cursor = endFrame;
+  // The owner can prove an immutable asset has no consumer in this edit.
+  // The span list alone cannot prove that, nor rule out a construction read.
+  const projected = new Set<string>();
+  for (const file of inputs.projectedAssets ?? [])
+    if (await asset(file) !== null) projected.add(file);
+  const dependencies: ([string, string][] | null)[] = [];
+  for (const span of spans) {
+    const { identity, files } = span;
     if (span.complete !== true || typeof identity !== "string" ||
         !/^sha256:[a-f0-9]{64}$/u.test(identity) || !Array.isArray(files)) {
-      keys.push(null);
+      dependencies.push(null);
       continue;
     }
     const assets: [string, string][] = [];
     for (const file of files) {
-      if (typeof file !== "string") break;
+      if (typeof file !== "string" || (assets.length && assets[assets.length - 1]![0] >= file)) break;
       const digest = await asset(file);
       if (digest === null) break;
       assets.push([file, digest]);
     }
-    keys.push(assets.length === files.length
-      ? hashText(JSON.stringify([common, startFrame, endFrame, identity, assets]))
-      : null);
+    if (assets.length !== files.length) {
+      dependencies.push(null);
+      continue;
+    }
+    dependencies.push(assets);
   }
-  return cursor === schedule.frames.length && keys.some((key) => key !== null)
-    ? keys : undefined;
+  const commonFiles = [...inputs.files].filter(([file]) => !projected.has(file));
+  const common = hashBytes(AutoMovieCompiler.encode([
+    4, inputs.environment, commonFiles, request, backend,
+    // The delivered cut is reported from the new subject. Its play clocks
+    // are already bound by Film at the frames and nested edges they affect.
+    { ...subject, cut: undefined, schedule: undefined }, schedule.rate, schedule.terminal,
+  ]));
+  const keys = spans.map(({ startFrame, endFrame, identity }, index) =>
+    dependencies[index] === null ? null : hashBytes(AutoMovieCompiler.encode([
+      common, startFrame, endFrame, identity, dependencies[index],
+      schedule.frames.slice(startFrame, endFrame),
+    ])),
+  );
+  return keys.some((key) => key !== null) ? keys : undefined;
 }

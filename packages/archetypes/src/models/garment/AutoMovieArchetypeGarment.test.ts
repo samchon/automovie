@@ -1,13 +1,165 @@
+import type { IAutoMovieGarmentCut } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { it } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieCompilerModel } from "@automovie/compiler";
+import { AutoMovieCompiler, AutoMovieCompilerModel } from "@automovie/compiler";
 
 import { assertGarmentGirth } from "../../internal/test/archetypes/assertGarmentGirth";
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
 import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
 
 const square = { id: "blank", width: 0.2, length: 0.2, allowance: 0.005 };
+
+it("keeps section ports on each block while assembling two rows of patches", () => {
+  const rim = "rim.{i}";
+  const column = (width: number) => {
+    const patch = G.strip({
+      ...square, width, id: "pad.{i.row}.{i.column}",
+      free: { left: rim, right: rim, top: rim, bottom: rim },
+    });
+    const pin = "pin.{i.row}.{i.column}";
+    return {
+      pieces: [{
+        ...patch.pieces[0]!,
+        points: [{ type: "point" as const, id: pin, x: 0.05, y: 0.1 }],
+        placement: {
+          around: "support.{i.row}", within: true as const, pivot: pin,
+          translation: { x: { at: 0, plus: { step: "{i.column}" } }, y: 0, z: 0.02 },
+        },
+      }],
+      ports: { "top.{i.row}.{i.column}": patch.ports.top! },
+    };
+  };
+  const part: G.IPart = {
+    figures: [{ id: "step", value: 0.25 }],
+    groups: [{
+      index: "i",
+      count: { name: "pads", value: 3, least: 1, reason: "each block carries patches" },
+      sections: [{
+        count: { name: "rows", value: 2, least: 1, reason: "rows hold two patches each" },
+        each: [column(0.2), column(0.1)],
+      }],
+    }],
+  };
+  const faces = ["front", "back"];
+  const blocks = faces.map((id) => G.block({ id, part }));
+  const keys = ["0.0", "0.1", "1.0"];
+  for (const [i, block] of blocks.entries()) {
+    const face = faces[i]!;
+    assert.equal(block.groups![0]!.count.name, `${face}.pads`);
+    assert.equal(block.groups![0]!.sections![0]!.count.name, `${face}.rows`);
+    const expanded = AutoMovieCompiler.expandGarmentGroups(block);
+    assert.ok(expanded.success, expanded.success ? "" : JSON.stringify(expanded.errors));
+    const ports: G.IBlock["ports"] = expanded.value.ports!;
+    assert.deepEqual(Object.keys(ports).sort(), keys.map((key) => `top.${key}`));
+    for (const key of keys) {
+      const port: G.IPort = ports[`top.${key}`]!;
+      assert.deepEqual(port.runs.map(({ piece, run }) => [piece, run]),
+        [[`${face}.pad.${key}`, `${face}.top`]]);
+    }
+  }
+  const cut = cutGarment(G.draft(undefined, { id: "pair", density: 0.2, parts: blocks }));
+  assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+  assert.deepEqual(cut.value.pattern.panels.map(({ id }) => id),
+    faces.flatMap((face) => keys.map((key) => `${face}.pad.${key}`)));
+  for (const face of faces)
+    for (const [key, area] of [["0.0", 0.04], ["0.1", 0.02], ["1.0", 0.04]] as const) {
+      const outline = cut.value.outlines.find((o) => o.panel === `${face}.pad.${key}`);
+      assert.ok(outline && nclose(outline.grossArea, area, 1e-10), `${face}.${key}`);
+      const place = cut.value.placements[outline.panel]!;
+      assert.equal(place.around, key === "1.0" ? "support.1" : "support.0");
+      assert.equal(place.within, true);
+      assert.deepEqual(place.pivot, { x: 0.05, y: 0.1 });
+      assert.deepEqual(place.translation, { x: key === "0.1" ? 0.25 : 0, y: 0, z: 0.02 });
+    }
+  assert.deepEqual(cut.value.topology!.rims.map(({ names }) => names[0]).sort(),
+    faces.flatMap((face) => keys.map((_, index) => `${face}.rim.${index}`)).sort());
+});
+
+it("keeps reversed ports in the block and reports a fractional row count in an unused section", () => {
+  const patch = G.strip({ ...square, id: "pad.{i}" });
+  const opposite = G.strip({ ...square, id: "pad.{i.reverse}" });
+  const block = G.block({
+    id: "bib", part: {
+      groups: [{
+        index: "i", first: 1,
+        count: { name: "pads", value: 2, least: 1, reason: "one pad per side" },
+        sections: [{
+          count: { name: "rows", value: 2, least: 1, reason: "rows of pads" },
+          each: [{ pieces: patch.pieces, ports: { "opposite.{i}": opposite.ports.top! } }],
+        }, {
+          count: { name: "spares", value: 1.5, least: 0, reason: "whole rows of spares" },
+          each: [{ pieces: patch.pieces }],
+        }],
+      }],
+    },
+  });
+  const result = AutoMovieCompiler.expandGarmentGroups(block);
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ kind, segments, value }) => [kind, segments, value]),
+    [["range", ["bib", "spares"], 1.5]]);
+  assert.deepEqual(result.value!.pieces!.map(({ id }) => id), ["bib.pad.1", "bib.pad.2"]);
+  for (const [key, panel] of [["opposite.1", "bib.pad.2"], ["opposite.2", "bib.pad.1"]] as const) {
+    const port: G.IPort = result.value!.ports![key]!;
+    assert.deepEqual(port.runs.map(({ piece, run }) => [piece, run]), [[panel, "bib.top"]]);
+    assert.deepEqual(port.spans.map(({ panel, edge }) => [panel, edge]), [[panel, "bib.top"]]);
+  }
+});
+
+it("scopes both sides of a ratio, chart factors and plate corners while preserving an external tape", () => {
+  const strap = G.strip({
+    ...square, width: "width",
+    free: { top: "rim", bottom: "rim", left: "rim", right: "rim" },
+    placement: { translation: {
+      x: { at: 0, plus: { width: "factor" } },
+      y: { at: 0, of: [{ measure: "y", from: { x: 0, y: 0 }, to: { x: 0, y: 0.2 }, times: "factor" }] },
+      z: 0,
+    } },
+  }, ["top"]);
+  const part = (divisor: number): G.IPart => ({
+    ...strap,
+    figures: [
+      { id: "tape", value: "body" },
+      { id: "count", value: divisor },
+      { id: "width", value: { type: "quotient", numerator: "tape", denominator: "count" } },
+      { id: "factor", value: { type: "quotient", numerator: 1, denominator: "count" } },
+      { id: "edge", value: { type: "product", values: [0.1, "width"] } },
+      { id: "offset", value: 0.002 },
+    ],
+    sites: [{ type: "ledge", id: "stop", at: { type: "run", piece: "blank", run: "right" } }],
+    solids: [{
+      id: "tab", site: "stop", density: 1000, offset: { z: "offset" },
+      shape: { type: "extrusion", depth: 0.004, outer: [
+        { x: 0, y: 0 }, { x: "edge", y: 0 }, { x: "edge", y: 0.01 }, { x: 0, y: 0.01 },
+      ] },
+    }],
+  });
+  const draft = G.draft(undefined, {
+    id: "pair", density: 0.2, parts: [
+      { figures: [{ id: "body", value: 0.4 }] },
+      { id: "wide", part: part(2) }, { id: "narrow", part: part(4) },
+    ],
+  });
+  const restored: typeof draft = JSON.parse(JSON.stringify(draft));
+  const cut = cutGarment(restored);
+  assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+  const sewn: IAutoMovieGarmentCut = cut.value;
+  for (const [id, width, x, y, mass] of [
+    ["wide", 0.2, 0.1, 0.1, 0.0008], ["narrow", 0.1, 0.025, 0.05, 0.0004],
+  ] as const) {
+    const panel: IAutoMovieGarmentCut["pattern"]["panels"][number] = sewn.pattern.panels.find((p) => p.id === `${id}.blank`)!;
+    const rim = panel.edges.find((edge) => edge.id === `${id}.top`)!.points;
+    assert.equal(rim.length, 3);
+    assert.ok(nclose(rim[1]!.x, width / 2, 1e-12));
+    const place = sewn.placements[panel.id]!;
+    assert.ok(nclose(place.translation.x, x, 1e-12));
+    assert.ok(nclose(place.translation.y, y, 1e-12));
+    const tab: IAutoMovieGarmentCut.ISolid = sewn.solids!.find((solid) => solid.id === `${id}.tab`)!;
+    assert.equal(tab.site, `${id}.stop`);
+    assert.ok(nclose(tab.mass, mass, 1e-10));
+    assert.ok(tab.line.every((end) => nclose(end.z, 0.002, 1e-10)));
+  }
+});
 
 it("fits a local run to an external port and carries conditional references through the cut", () => {
   const host = G.strip({ ...square, id: "host", free: { bottom: "base", left: "side", right: "side" } });
@@ -63,7 +215,23 @@ it("sews scoped halves of a two-colour pennant, including an external overlay", 
   assert.deepEqual(outlines.map((o) => o.panel), ["red.blank", "blue.blank", "loop"]);
   assert.ok(nclose(outlines[1]!.cutArea, 0.0441, 1e-10));
   assert.equal(topology!.seams.length, 1);
-  assert.ok(topology!.overlays![0]!.above.length >= 2);
+  assert.ok(topology);
+  assert.equal(topology.overlays!.length, 1);
+  const { above, below } = topology.overlays![0]!;
+  assert.ok(above.length >= 2);
+  assert.equal(above.length, below.length);
+  for (const [i, draw] of above.entries()) {
+    const support = below[i]!;
+    assert.equal(topology.panels[draw], "loop");
+    assert.equal(topology.panels[support], "red.blank");
+    assert.notEqual(topology.particles[draw], topology.particles[support]);
+    assert.ok(nclose(topology.flat[draw]!.y, 0, 1e-10));
+    assert.ok(nclose(topology.flat[support]!.y, 0.1, 1e-10));
+  }
+  const mount = below.map((draw) => topology.flat[draw]!.x);
+  assert.ok(nclose(Math.min(...mount), 0.06, 1e-10));
+  assert.ok(nclose(Math.max(...mount), 0.08, 1e-10));
+  assert.ok(topology.rims.some((rim) => rim.names.includes("tip")));
   assert.ok(topology!.rims.some((rim) => rim.names.includes("blue.hem")));
   assert.equal(cut.value.holds[0]!.opening, "red.rim");
 });
@@ -150,6 +318,21 @@ it("keeps the ridge and valley on the drawn lines and refuses an impossible turn
     for (const draw of fold.edges.flat())
       assert.ok(nclose(topology.flat[draw]!.x, i === 0 ? 0.05 : 0.15, 1e-10));
   }
+  const scoped = cutGarment(G.draft(undefined, {
+    id: "fanPair", density: 0.2, spacing: 0.04,
+    parts: [45, 120].map((angle, i) => G.block({
+      id: i === 0 ? "narrow" : "wide",
+      part: {
+        ...G.pleat({ id: "fan", piece: "blank", ridge: line(0.05), valley: line(0.15), angle }),
+        pieces: sheet.pieces,
+      },
+    })),
+  }));
+  assert.ok(scoped.success, scoped.success ? "" : JSON.stringify(scoped.errors));
+  assert.deepEqual(scoped.value.topology!.folds!.map(({ id, degrees }) => [id, degrees]), [
+    ["narrow.fan.ridge", -45], ["narrow.fan.valley", 45],
+    ["wide.fan.ridge", -120], ["wide.fan.valley", 120],
+  ]);
   for (const angle of [0, 181]) {
     const invalid = pleated(angle);
     assert.ok(!invalid.success && invalid.errors.some(({ path }) => path.includes("fan.angle")));

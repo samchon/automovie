@@ -66,7 +66,7 @@ export function createHandMirror(
           reason: "The frame leaves a glass inside it.",
         },
         {
-          terms: { frameWidth: 1, thickness: -2 * edge },
+          terms: { frameWidth: 1, thickness: scaled<never>(-2, edge) },
           minimum: 0,
           reason: "The frame is wide beside its bevelled edge.",
         },

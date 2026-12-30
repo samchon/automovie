@@ -10,6 +10,7 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { openBoxPieces } from "../object-parts/openBoxPieces";
 import { ownSizes } from "../object-parts/ownSizes";
 import { painted } from "../object-parts/painted";
+import { catalogueAssembly } from "../part-templates/mechanism/catalogueAssembly";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 /** What each recorded tray is made of. */
@@ -25,10 +26,19 @@ export function declareServingTrayPart(
   models: typeof AutoMovieArchetypeServingTray.MODELS,
   reference: typeof AutoMovieArchetypeServingTray.REFERENCE,
 ): IAutoMoviePartAssembly {
-  const model = params.model ?? "smorling";
+  return catalogueAssembly("servingTray", params.model ?? "smorling", models, (model) =>
+    tray(params, model, models[model], reference));
+}
+
+function tray(
+  params: AutoMovieArchetypeServingTray.IPartParams,
+  model: keyof typeof MATTERS,
+  figures: AutoMovieArchetypeServingTray.Figures,
+  reference: typeof AutoMovieArchetypeServingTray.REFERENCE,
+): IAutoMoviePartAssembly {
   const matter: IObjectPart.Matter = params.matter ?? MATTERS[model];
   const { size, kg } = ownSizes(
-    { ...reference, ...models[model] } as Readonly<
+    { ...reference, ...figures } as Readonly<
       Record<AutoMovieArchetypeServingTray.Dimension, number>
     >,
     params,
@@ -37,7 +47,7 @@ export function declareServingTrayPart(
   const { width, height, depth } = size;
   const { rest: push, inside, mouth } = boxSites(size, matter);
   const end = (side: 1 | -1): IObjectPart.ISite => ({
-    at: [scaled<string>(0.5 * side, width), scaled<string>(0.5, height), 0],
+    at: [scaled<string>(scaled<never>(0.5, side), width), scaled<string>(0.5, height), 0],
     turn: BAR_LAYS[side > 0 ? "z+x" : "z-x"].site,
     surface: { type: "rectangle", width: scaled<string>(0.6, depth), depth: height },
     matter,

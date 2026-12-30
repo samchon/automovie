@@ -6,9 +6,9 @@ Assign work by responsibility. If existing code belongs elsewhere, flag it for m
 
 | Area | Responsibilities |
 | --- | --- |
-| Math | Binary64 arithmetic, exact predicates, certified numerics, root isolation, linear systems, linear and quadratic programming |
+| Math | Binary64 arithmetic, exact predicates, certified numerics, root isolation, linear systems, linear and quadratic programming, reproducible draws and general samplers |
 | Shapes | Curves, lofts, constructive solid geometry, mesh winding, skinning, garment cuts, surface binding and static pattern wrapping |
-| Models and spaces | Model runtime, part and space assembly, joint ranges, mass properties, static layouts, support loads and dependency planning |
+| Models and spaces | Model runtime, part and space assembly, joint ranges, mass properties, static layouts, static support loads and model dependency planning |
 | Queries | Static spatial queries and closed-form steady stream profiles |
 | Records | Headless codecs, digests, text ordering and retained capture record readers needed below `@automovie/render` |
 
@@ -17,8 +17,8 @@ Assign work by responsibility. If existing code belongs elsewhere, flag it for m
 | Package | Responsibilities |
 | --- | --- |
 | `@automovie/human` | Anatomical modeling |
-| `@automovie/kinematics` | Motion compilation and timing |
-| `@automovie/physics` | Clearance over time, contact mechanics, coupled dynamics and simulation |
+| `@automovie/kinematics` | Rig construction, pose solving, scheduling and balance over compiled motion |
+| `@automovie/physics` | Clearance over time, contact mechanics, physical durations, coupled dynamics and simulation |
 | `@automovie/render` | GPU pass planning and irradiance probe shading |
 | `@automovie/film` | Broadcast loudness targets |
-| `@automovie/compiler` | Sessions and cross-request stores |
+| `@automovie/compiler` | SDK query planning, sessions and cross-request stores |

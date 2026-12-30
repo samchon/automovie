@@ -1,3 +1,4 @@
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerDependency,
   IAutoMovieCompilerRequest,
@@ -49,10 +50,7 @@ export function compileScenes(
     at: IBinding.IEarlier["at"] | undefined,
   ): IPlan {
     const siblings = earlier?.later ?? first;
-    const key = JSON.stringify([eachOwner(scene), eachOwner(staging), at],
-      (_, value: unknown) => typeof value === "number"
-        ? Object.is(value, -0) ? "-0" : String(value)
-        : value);
+    const key = Plain.digestPlainContent([eachOwner(scene), eachOwner(staging), at]);
     const known = siblings.get(key);
     if (known) return known;
     const plan: IPlan = { earlier, later: new Map(), staging, at, full: false };

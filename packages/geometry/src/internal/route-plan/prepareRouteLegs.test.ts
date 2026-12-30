@@ -64,6 +64,34 @@ function prepare() {
 const PIECES: readonly IRoutePiece[] = [[0, 1], [90, 0.4], [180, 1], [270, 1]].map(([course, length]) =>
   ({ course: course!, length: length!, turn: 0 }));
 
+test("prepares contact offsets once and omits skip checks during full measurements", () => {
+  for (const n of [16, 32]) {
+    let reads: number = 0;
+    let checks: number = 0;
+    const contacts = [-0.25, 0.25].map((x) => ({
+      get x(): number { ++reads; return x; },
+      get z(): number { ++reads; return 0; },
+    }));
+    const ground = prepareRouteGround(SCENE);
+    const body = prepareRouteBody({ ...WALKER, contacts }, ground, 1);
+    const room = prepareRouteRoom(SCENE, body, WALKER);
+    const start = body.settle({ x: -1, z: 0, heading: 0 }, 0);
+    const leg = prepareRouteLegs(body, {
+      ...ground,
+      even(index) { ++checks; return ground.even(index); },
+    }, room, 0, 1, 2 / n, 0);
+    const measured = leg(start, PIECES[0]!, Infinity, false);
+    assert.ok(measured !== null);
+    assert.equal(measured.breach, null);
+    assert.deepEqual(measured.to.feet.map(({ x, z }) => [x, z]), [[-1.25, 1], [-0.75, 1]]);
+    assert.deepEqual({ reads, checks }, { reads: 2 * contacts.length, checks: 0 });
+    const trial = leg(start, PIECES[0]!, Infinity);
+    assert.deepEqual(trial, measured);
+    assert.ok(checks > 0);
+    assert.equal(reads, 2 * contacts.length);
+  }
+});
+
 test("the room round a place is read once for all pieces that begin there", (): void => {
   const { legs, seen, stands: [here, there] } = prepare();
   for (const piece of PIECES) legs(here!, piece, Infinity);

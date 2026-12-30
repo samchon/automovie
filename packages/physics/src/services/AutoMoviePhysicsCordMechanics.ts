@@ -84,7 +84,16 @@ export namespace AutoMoviePhysicsCordMechanics {
 
   /** Kilograms per metre of a cord with positive rest length. */
   export function density({ mass, spread, length }: IDensityProps): number {
-    return (mass + spread) / length;
+    if (
+      !(mass >= 0) || mass === Infinity ||
+      !(spread >= 0) || spread === Infinity ||
+      !(length > 0) || length === Infinity
+    )
+      throw new RangeError("Cord mass and spread must be finite nonnegative numbers and length must be finite and positive.");
+    const value: number = (mass + spread) / length;
+    if (!(value < Infinity))
+      throw new RangeError("Cord linear mass density overflows binary64.");
+    return value;
   }
 
   /** Count particles for the caller to check before expanding the spans. */

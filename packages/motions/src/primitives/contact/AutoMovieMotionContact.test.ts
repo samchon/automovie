@@ -9,6 +9,7 @@ import { turnedBy } from "../../internal/statement/turnedBy";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
+import { assertRelationGap } from "../../internal/test/staging/assertRelationGap";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { drawActs } from "../../internal/test/staging/drawActs";
 import { findStatement } from "../../internal/test/staging/findStatement";
@@ -19,11 +20,13 @@ import { placeExcavator } from "../../internal/test/staging/placeExcavator";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
+import { reacherTip } from "../../internal/test/staging/reacherTip";
 import { rotatedBy } from "../../internal/test/staging/rotatedBy";
 import { walkerHips } from "../../internal/test/staging/walkerHips";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionWay } from "../act/IAutoMovieMotionWay";
 import type { IAutoMovieMotionJoin } from "../act/IAutoMovieMotionJoin";
+import { AutoMovieMotionForce } from "../outside/AutoMovieMotionForce";
 import { AutoMovieMotionPassage } from "../passage/AutoMovieMotionPassage";
 import { AutoMovieMotionReach } from "../target/AutoMovieMotionReach";
 import { AutoMovieMotionContact } from "./AutoMovieMotionContact";
@@ -219,15 +222,21 @@ describe("Frames that meet and stay together", (): void => {
       })],
     });
     assert.ok(listMissed(played).includes("far/way/way"), JSON.stringify(listMissed(played)));
+    const answers = played.report.statements.find(({ statement }) => statement.path.join("/") === "far/way/way")?.answers;
+    assert.ok(answers);
+    const gaps = answers.flatMap(({ outcome }) =>
+      (outcome.type === "nearest" || outcome.type === "impossible") && outcome.remains.unit === "m" ? [outcome.remains.value] : []);
+    const last = played.frame("arm", "tip", 2, "left").position;
+    assertNear(Math.max(...gaps), distanceOf(last, { x: 3, y: 0.6, z: 0.65 }), "missed path end", 0.001);
   });
 
-  test("an end touches several places in turn and leaves each", (): void => {
+  test.each([0.015, 0.03, 0.045])("an end touches several places in turn and leaves each by %d m", (clear): void => {
     const places: readonly number[] = [-0.1, 0, 0.12];
     const site = (x: number) => ({ type: "offset" as const, from: onPart("table", "top"), by: { position: { x, y: 0, z: 0 }, rotation: STILL } });
     const played = playActs({
       seconds: 3, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), table],
       statements: [AutoMovieMotionContact.press({
-        id: "types", from: STAGE_START, end: tip, hold: OPEN, force: null, clear: 0.03,
+        id: "types", from: STAGE_START, end: tip, hold: OPEN, force: null, clear,
         sites: [{ on: site(-0.1), when: 1, lasts: 0.1 }, { on: site(0), when: 0.4, lasts: 0.1 }, { on: site(0.12), when: 0.4, lasts: 0.1 }],
       })],
     });
@@ -237,7 +246,11 @@ describe("Frames that meet and stay together", (): void => {
       assertNear(played.second(`types/leave${index}`), contact + 0.1, `leave ${index}`);
       for (const second of [contact, contact + 0.05]) assertNear(distanceOf(played.frame("arm", "tip", second).position, { x, y: 0.6, z: 0.65 }), 0, `place at ${second}`);
     });
-    for (const second of [1.3, 1.8]) assert.ok(played.frame("arm", "tip", second).position.y > 0.61, `it is lifted at ${second}`);
+    for (const second of [1.3, 1.8]) {
+      const height = played.frame("arm", "tip", second).position.y;
+      assert.ok(height > 0.61, `it is lifted at ${second}`);
+      assertNear(height, 0.6 + clear, "clearance above the table", 0.0025);
+    }
   });
 
   test("a joint of a thing goes to its values and takes the end along", (): void => {
@@ -483,9 +496,23 @@ describe("Frames that meet and stay together", (): void => {
       kind: "press", missed: "reaches/way/touch0",
       act: AutoMovieMotionContact.press({ id: "reaches", from: STAGE_START, end: tip, hold: OPEN, force: null, clear: 0.02, sites: [{ on: beyond, when: 0.5, lasts: 0.1 }] }),
     },
-  ])("a $kind beyond the length of the arm is told as missed", ({ act, missed }): void => {
+  ])("a $kind beyond the length of the arm is told as missed", ({ kind, act, missed }): void => {
     const { played } = drawActs({ seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.4, at: ORIGIN })], statements: [act] });
     assert.ok(listMissed(played).includes(missed));
+    const answers = played.report.statements.find(({ statement }) => statement.path.join("/") === missed)?.answers;
+    assert.ok(answers, missed);
+    const gaps = answers.flatMap(({ outcome, worst }) =>
+      (outcome.type === "nearest" || outcome.type === "impossible") && outcome.remains.unit === "m"
+        ? [{ value: outcome.remains.value, worst }] : []);
+    const largest = gaps.sort((a, b) => b.value - a.value)[0];
+    assert.ok(largest && largest.worst !== null, JSON.stringify(answers));
+    const { position: p, rotation: q } = played.frame("arm", "tip", largest.worst);
+    const delta = { x: -p.x, y: 0.6 - p.y, z: 3 - p.z };
+    // Hold states the tip first. Rest and press express the gap in the target's axes.
+    const local = kind === "hold"
+      ? AutoMovieGeometryQuaternion.rotateVector({ x: -q.x, y: -q.y, z: -q.z, w: q.w }, delta)
+      : delta;
+    assertNear(largest.value, Math.max(Math.abs(local.x), Math.abs(local.y), Math.abs(local.z)), "largest local gap", 0.001);
   });
 
   const ground: IAutoMovieStagingBody = placeBox({ id: "ground", half: { x: 4, y: 0.5, z: 4 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
@@ -617,6 +644,9 @@ describe("Frames that meet and stay together", (): void => {
       ],
     });
     assert.ok(listMissed(played).includes("gives/way/taken"));
+    assertRelationGap(played, ["gives/way/taken"],
+      (time, _, side) => played.frame("far", "tip", time, side),
+      (time, _, side) => played.frame("cube", "bottom", time, side).position);
   });
 
   test("a thing that slides over a surface on a rounded way turns along it", (): void => {
@@ -769,5 +799,235 @@ describe("Frames that meet and stay together", (): void => {
       })],
     });
     assert.ok(listMissed(played).includes("tooFar/way/holds"));
+    assertRelationGap(played, ["tooFar/way/holds"],
+      (time, _, side) => played.frame("arm", "tip", time, side),
+      (time, _, side) => played.frame("door", "handle", time, side).position);
   });
+});
+
+test("a cube rests against a vertical table with the two site normals opposed", () => {
+  const rotation = rotatedBy("z", 90);
+  const placed = (body: IAutoMovieStagingBody, x: number) => ({
+    ...body, start: { in: { type: "world" as const }, place: { position: { ...ORIGIN, x }, rotation } },
+  });
+  const played = playActs({
+    seconds: 1, gravity: 0, bodies: [placed(table, 0), placed(cube(ORIGIN), -0.34)],
+    statements: [AutoMovieMotionContact.rest({
+      id: "onSide", from: STAGE_START, a: onPart("table", "top"), b: onPart("cube", "bottom"), lasts: null, stance: UNSTATED,
+    })],
+  });
+  for (const second of [0, 0.5, 1]) for (const [id, site, direction] of [["table", "top", -1], ["cube", "bottom", 1]] as const) {
+    const frame = played.frame(id, site, second);
+    const normal = AutoMovieGeometryQuaternion.rotateVector(frame.rotation, { ...ORIGIN, y: 1 });
+    assertNear(distanceOf(frame.position, { ...ORIGIN, x: -0.3 }), 0, "face centre", 0.0004);
+    assertNear(normal.x * direction, 1, "site normal", 1 - Math.cos(Math.PI / 360));
+  }
+});
+
+test("the door waits for contact, reverses at a driven key and keeps the tip with it", () => {
+  const played = playActs({
+    seconds: 3, bodies: [
+      placeReacher({ id: "arm", length: 0.6, at: ORIGIN }),
+      { id: "door", rig: DOOR, fixed: true, start: { in: { type: "world" }, place: { position: { x: -0.5, y: 0.8, z: 1 }, rotation: STILL }, values: [{ of: "hinge", value: 0 }] } },
+    ],
+    statements: [AutoMovieMotionContact.drive({
+      id: "opens", from: STAGE_START, a: tip, b: onPart("door", "handle"), hold: OPEN, arrives: 1, lasts: 0.2, stance: UNSTATED,
+      lead: 0, coordinate: { body: "door", of: "hinge" }, values: [{ value: 0, when: 0 }, { value: 30, when: 0.8 }, { value: 10, when: 0.7 }], pace: { type: "eased" },
+    })],
+  });
+  for (const [name, second] of [["contact", 1], ["value0", 1], ["value1", 1.8], ["value2", 2.5]] as const)
+    assertNear(played.second("opens/" + name), second, name, 1e-9);
+  for (let index = 0; index <= 64; index++) {
+    const second = index / 64;
+    assertNear(played.value("door", "hinge", second), 0, "waiting for contact", 0.001);
+    const state = played.reader.read({ second, rates: true }).bodies[1];
+    assert.ok(state?.type === "present" && state.rates);
+    assertNear(state.rates[0]!, 0, "stationary before contact", 0.001);
+  }
+  for (const [second, angle] of [[1, 0], [1.4, 15], [1.8, 30], [2.15, 20], [2.5, 10]] as const) {
+    assertNear(played.value("door", "hinge", second), angle, "driven angle", 0.5);
+    for (const side of ["left", "right"] as const) {
+      assertNear(distanceOf(played.frame("arm", "tip", second, side).position, played.frame("door", "handle", second, side).position), 0, "handle", 0.001);
+      const state = played.reader.read({ second, side, rates: true }).bodies[1];
+      assert.ok(state?.type === "present" && state.rates);
+      if (second === 1.4) assert.ok(state.rates[0]! > 0);
+      else if (second === 2.15) assert.ok(state.rates[0]! < 0);
+      else assertNear(state.rates[0]!, 0, "at rest", 0.001);
+    }
+  }
+});
+
+test("a hold lets the tip go for its exclusion and has it again afterwards", () => {
+  const place = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
+  const aside = { ...place, x: 0.15, y: place.y + 0.1 };
+  const played = playActs({
+    seconds: 2, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+    statements: [
+      AutoMovieMotionContact.hold({
+        id: "keeps", from: STAGE_START, a: worldAt(place), b: tip, hold: OPEN, lasts: null, stance: UNSTATED,
+        except: [{
+          type: "interval", from: { ...STAGE_START, offset: 0.5 }, to: { ...STAGE_START, offset: 1.5 },
+          begin: { over: 0, approach: { from: { ...STAGE_START, offset: 1 } } },
+        }],
+      }),
+      AutoMovieMotionReach.bring({ id: "leaves", from: { ...STAGE_START, offset: 0.5 }, end: tip, target: worldAt(aside), arrives: 0.5, stance: UNSTATED }),
+    ],
+  });
+  for (const [second, target, holds] of [[0, place, 1], [0.25, place, 1], [0.5, place, 0], [1, aside, 0], [1.5, place, 1], [2, place, 1]] as const) {
+    assertNear(distanceOf(played.frame("arm", "tip", second).position, target), 0, `tip at ${second}`);
+    assert.equal(played.reader.read({ second, side: second === 2 ? "left" : "right" }).relations.length, holds, `holds at ${second}`);
+  }
+});
+
+/** A cord of 0.7 m in two pieces that hangs from the origin. */
+const CORD: IAutoMovieStagingBody = {
+  id: "rope", fixed: true, start: { in: { type: "world" }, place: { position: ORIGIN, rotation: STILL } },
+  rig: {
+    type: "rig", id: "rope", materials: [{ id: "hemp", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+    links: [{ id: "anchor", mass: null, solids: [] }],
+    loose: [{
+      type: "cord", id: "line", material: "hemp", damping: 0.1, closed: false,
+      radius: 0.015, density: 0.2, stretch: 200, bend: 0.001, twist: 0.001,
+      rest: Float64Array.of(0, 0, 0, 0, -0.35, 0, 0, -0.7, 0), fixed: [{ link: "anchor", points: Uint32Array.of(0) }],
+    }],
+    sites: [{ id: "tip", surface: { type: "point" }, on: { type: "loose", id: "line", points: [{ index: 2, weight: 1 }] } }],
+  },
+};
+function cordPoint(played: ReturnType<typeof playActs>, second: number, index: number): IAutoMovieVector3 {
+  const body = played.reader.read({ second, side: "right" }).bodies[0];
+  assert.ok(body?.type === "present" && body.loose[0]);
+  const [x, y, z] = body.loose[0].slice(3 * index, 3 * index + 3);
+  return { x: x!, y: y!, z: z! };
+}
+
+test("a hold along a cord keeps the stated length while its loose tip swings", () => {
+  const place = { ...ORIGIN, y: -0.525 };
+  const played = playActs({
+    seconds: 0.8, gravity: 0, bodies: [CORD],
+    statements: [
+      AutoMovieMotionContact.hold({
+        id: "grips", from: STAGE_START, a: worldAt(place), b: onPart("rope", "tip"), hold: OPEN, cord: { at: 0.525 }, lasts: null, stance: UNSTATED,
+      }),
+      AutoMovieMotionForce.jolt({ id: "kicks", from: { ...STAGE_START, offset: 0.2 }, at: onPart("rope", "tip"), in: { type: "world" }, impulse: { ...ORIGIN, z: 0.02 } }),
+    ],
+  });
+  for (const second of [0, 0.2, 0.3, 0.5, 0.8]) {
+    const [above, end] = [cordPoint(played, second, 1), cordPoint(played, second, 2)];
+    // The place lies half way along the second piece.
+    assertNear(distanceOf({ x: (above.x + end.x) / 2, y: (above.y + end.y) / 2, z: (above.z + end.z) / 2 }, place), 0, `held length at ${second}`);
+  }
+  assert.ok(distanceOf(cordPoint(played, 0.3, 2), { ...ORIGIN, y: -0.7 }) > 0.01, "the tip is free");
+});
+
+test("a sliding hold reads the moving material point of a cord", () => {
+  const place = { ...ORIGIN, y: -0.525 };
+  const played = playActs({
+    seconds: 1, gravity: 0, bodies: [CORD],
+    statements: [AutoMovieMotionContact.hold({
+      id: "slides", from: STAGE_START, a: worldAt(place), b: onPart("rope", "tip"), hold: OPEN,
+      cord: { at: { keys: [
+        { at: STAGE_START, value: 0.525, rate: 0 },
+        { at: { ...STAGE_START, offset: 1 }, value: 0.49, rate: 0 },
+      ] } },
+      lasts: null, stance: UNSTATED,
+    })],
+  });
+  for (const second of [0, 0.25, 0.5, 0.75, 1]) {
+    const share = 0.5 - 0.1 * second ** 2 * (3 - 2 * second);
+    const above = cordPoint(played, second, 1);
+    const tip = cordPoint(played, second, 2);
+    for (const axis of ["x", "y", "z"] as const)
+      assertNear(above[axis] + share * (tip[axis] - above[axis]), place[axis], `sliding ${axis} at ${second}`, 0.001);
+  }
+});
+
+test.each([0.2, 0.4])("a hold on a loose tip closes its gap in %d s", (closes) => {
+  const target = { x: 0, y: -0.65, z: 0.15 };
+  const played = playActs({
+    seconds: 1, gravity: 0, bodies: [CORD],
+    statements: [AutoMovieMotionContact.hold({
+      id: "ties", from: { ...STAGE_START, offset: 0.2 }, a: worldAt(target), b: onPart("rope", "tip"), hold: OPEN, closes, lasts: null, stance: UNSTATED,
+    })],
+  });
+  const gap = distanceOf({ ...ORIGIN, y: -0.7 }, target);
+  // It leaves and arrives at rest, so a cubic with zero end speeds gives the open share.
+  for (const share of [0, 0.25, 0.5, 0.75, 1])
+    assertNear(distanceOf(cordPoint(played, 0.2 + share * closes, 2), target), gap * (1 - share) ** 2 * (1 + 2 * share), `gap after ${share}`, 0.002);
+  assertNear(distanceOf(cordPoint(played, 1, 2), target), 0, "stays closed");
+});
+
+/** The wheel, resting on the table at the place from which it rolls. */
+const ROLLER: IAutoMovieStagingBody = { id: "wheel", rig: WHEEL, start: { in: { type: "world" }, place: { position: { x: 0, y: 0.7, z: 0.55 }, rotation: STILL } } };
+
+test("a wheel whose roll is cut keeps the speed and spin of that moment", () => {
+  const played = playActs({
+    seconds: 1, bodies: [table, ROLLER],
+    statements: [AutoMovieMotionContact.roll({
+      id: "rolls", from: STAGE_START, until: { ...STAGE_START, offset: 0.5 }, a: onPart("table", "top"), b: onPart("wheel", "roll"), lasts: 1,
+      way: { points: [{ place: { x: 0, y: 0.1, z: -0.1 } }, { place: { x: 0, y: 0.1, z: 0.05 } }], attitude: { type: "free" }, pace: { type: "eased" } },
+    })],
+  });
+  const rates = (second: number, side: "left" | "right") => {
+    const sample = played.reader.read({ second, side, rates: true });
+    const wheel = sample.bodies[1];
+    assert.ok(wheel?.type === "present" && wheel.velocities);
+    return { relations: sample.relations.length, velocities: wheel.velocities };
+  };
+  const [before, after, last] = [rates(0.5, "left"), rates(0.5, "right"), rates(0.9, "left")];
+  assert.deepEqual([before.relations, after.relations], [1, 0]);
+  const speed = before.velocities[2]!;
+  assert.ok(speed > 0.15, `it is cut at ${speed} m/s`);
+  assertNear(before.velocities[3]!, speed / 0.1 / AutoMovieGeometryQuaternion.DEG2RAD, "it rolls until then", 0.5);
+  // The prescribed way ends while the wheel still has table under it.
+  for (const sample of [after, last])
+    for (const [axis, rate] of sample.velocities.entries())
+      assertNear(rate, before.velocities[axis]!, `coasting rate ${axis}`, axis < 3 ? 0.001 : 0.5);
+  const half = played.frame("wheel", null, 0.5).position;
+  assertNear(half.z, 0.625, "half of the way at half of its time");
+  assertNear(distanceOf(played.frame("wheel", null, 0.9).position, { ...half, z: half.z + 0.4 * speed }), 0, "rolls on along the table");
+});
+
+test("a pushed wheel without a prescribed way rolls at the acceleration of its mass and inertia", () => {
+  const played = playActs({
+    seconds: 1, bodies: [table, ROLLER],
+    statements: [
+      AutoMovieMotionContact.roll({ id: "rolls", from: STAGE_START, a: onPart("table", "top"), b: onPart("wheel", "roll"), way: null, lasts: null }),
+      AutoMovieMotionForce.push({ id: "pushes", from: STAGE_START, at: onPart("wheel"), in: { type: "world" }, force: { ...ORIGIN, z: 0.56 }, lasts: null }),
+    ],
+  });
+  // Without slip a force on the centre moves m + I / r² = 2.8 kg, so it gives 0.2 m/s².
+  for (const second of [0.5, 1]) {
+    const { position, rotation } = played.frame("wheel", null, second);
+    const way = 0.1 * second * second;
+    assertNear(distanceOf(position, { x: 0, y: 0.7, z: 0.55 + way }), 0, `place at ${second}`);
+    assertNear(AutoMovieGeometryQuaternion.angle(rotation, rotatedBy("x", way / 0.1 / AutoMovieGeometryQuaternion.DEG2RAD)), 0, `turn at ${second}`, 0.5 * AutoMovieGeometryQuaternion.DEG2RAD);
+    const wheel = played.reader.read({ second, side: "left", rates: true }).bodies[1];
+    assert.ok(wheel?.type === "present" && wheel.velocities);
+    assertNear(wheel.velocities[2]!, 0.2 * second, `speed at ${second}`, 0.001);
+    assertNear(wheel.velocities[3]!, 2 * second / AutoMovieGeometryQuaternion.DEG2RAD, `spin at ${second}`, 0.5);
+  }
+});
+
+test("a transfer between coasting holders leaves the cargo at their speed", () => {
+  const boxAt = (id: string, y: number) => placeBox({
+    id, mass: 1, half: { x: 0.1, y: 0.1, z: 0.1 }, at: { x: 0, y, z: 0 }, velocity: { x: 0.2, y: 0, z: 0 },
+  });
+  const played = playActs({
+    seconds: 2, gravity: 0, bodies: [boxAt("giver", 0.8), boxAt("cargo", 1), boxAt("receiver", 1.2)],
+    statements: [AutoMovieMotionContact.handOver({
+      id: "passes", from: STAGE_START, arrives: 0.75, overlap: 0.25, lasts: 0.5, stance: UNSTATED,
+      giver: { a: onPart("giver", "top"), b: onPart("cargo", "bottom"), hold: OPEN },
+      receiver: { a: onPart("receiver", "bottom"), b: onPart("cargo", "top"), hold: OPEN },
+      place: null,
+    })],
+  });
+  assertNear(played.second("passes/contact"), 0.75, "contact", 1e-9);
+  assertNear(played.second("passes/parts"), 1, "handover", 1e-9);
+  for (const second of [0.75, 0.875, 1, 1.5]) for (const side of ["left", "right"] as const) {
+    const sample = played.reader.read({ second, side, rates: true });
+    const cargo = sample.bodies[1];
+    assert.ok(cargo?.type === "present" && cargo.velocities);
+    assertNear(distanceOf(played.pose("cargo", sample)(null).position, { x: 0.2 * second, y: 1, z: 0 }), 0, "free coast", 0.001);
+    for (const [axis, speed] of cargo.velocities.entries()) assertNear(speed, axis === 0 ? 0.2 : 0, "transfer rate", 0.001);
+  }
 });

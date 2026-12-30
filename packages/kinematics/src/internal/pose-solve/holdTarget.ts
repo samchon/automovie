@@ -25,16 +25,18 @@ const DEGREE: number = 180 / Math.PI;
 /**
  * Where one side of a hold has to go while the other one stands.
  *
- * What the hold leaves open stays as it is. Its attitude is told where all three turns are asked for 0. A flat
+ * What the hold leaves open stays as it is. A complete rotation vector fixes the relative attitude. A flat
  * surface over another flat one lies in the plane of its frame then, so the height is that of the frame.
  *
  * @param moving The side that goes.
- * @returns `null` where no place is asked, or where it follows from a round surface or from a missing pose.
+ * @param attitude Whether the caller can use a turn alone without a requested place.
+ * @returns `null` where no usable target is asked, or where it follows from a round surface or from a missing pose.
  */
 export function holdTarget(
   scene: IMeasuringScene,
   ask: Extract<StatementAsk, { readonly type: "hold" }>,
   moving: "a" | "b",
+  attitude: boolean = false,
 ): IHoldTarget | null {
   const { surfaces, directions } = ask;
   if (
@@ -47,6 +49,7 @@ export function holdTarget(
   )
     return null;
   if (
+    !attitude &&
     directions[0] === null &&
     directions[1] === null &&
     directions[2] === null
@@ -118,7 +121,7 @@ export function holdTarget(
       ? null
       : { least: kept[axis]! - zero, most: kept[axis]! - zero, leastRate: 0, mostRate: 0 };
   }
-  if (asked[0] === null && asked[1] === null && asked[2] === null) return null;
+  if (!attitude && asked[0] === null && asked[1] === null && asked[2] === null) return null;
 
   const bounded = ({ least, most }: IAskedRange, value: number): number =>
     Math.min(most, Math.max(least, value));
@@ -131,15 +134,32 @@ export function holdTarget(
     bounded(asked[5], 0) === 0;
   // A tilted surface is as high as its lowest corner, which its frame does not show.
   if (surfaces !== null && surfaces.height !== null && !isTurned) return null;
-  const facing: IAutoMovieQuaternion = surfaces === null
-    ? { x: 0, y: 0, z: 0, w: 1 }
-    : FACES;
-  const rotation: IAutoMovieQuaternion | null = !isTurned
-    ? null
-    : moving === "b"
+  let rotation: IAutoMovieQuaternion | null = null;
+  if (isTurned) {
+    const facing: IAutoMovieQuaternion = surfaces === null
+      ? { x: 0, y: 0, z: 0, w: 1 }
+      : FACES;
+    rotation = moving === "b"
       ? Q.multiply(a.rotation, Q.inverse(facing))
       : Q.multiply(b.rotation, facing);
+  } else if (surfaces === null) {
+    // The rotation vector belongs to A's frame. When A moves, remove
+    // that relative turn before expressing the offset in the new frame.
+    const x = asked[3];
+    const y = asked[4];
+    const z = asked[5];
+    if (x && y && z && x.least === x.most && y.least === y.most && z.least === z.most) {
+      const relative = Q.fromAxisAngleVector({
+        x: x.least / DEGREE, y: y.least / DEGREE, z: z.least / DEGREE,
+      });
+      rotation = moving === "b"
+        ? Q.multiply(a.rotation, relative)
+        : Q.multiply(b.rotation, Q.inverse(relative));
+    }
+  }
 
+  if (asked[0] === null && asked[1] === null && asked[2] === null)
+    return rotation === null ? null : { position: (moving === "b" ? b : a).position, rotation };
   const base: IAutoMovieQuaternion = moving === "b" || rotation === null
     ? a.rotation
     : rotation;
@@ -147,10 +167,11 @@ export function holdTarget(
     Q.inverse(a.rotation),
     V.subtract(b.position, a.position),
   );
-  const current: Float64Array = relativeValues(a, b, surfaces, false);
+  const current: Float64Array | null = surfaces === null ? null : relativeValues(a, b, surfaces, false);
   const place = (axis: 0 | 1 | 2, part: "x" | "y" | "z"): number => {
     const range: IAskedRange | null = asked[axis]!;
     if (range === null) return relative[part];
+    if (current === null) return bounded(range, relative[part]);
     const value: number = current[axis]! - origin(axis)!;
     return axis === 1 && surfaces !== null
       ? bounded(range, value)

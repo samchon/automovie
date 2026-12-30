@@ -15,6 +15,7 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionViewError,
   IAutoMovieProductionAudioProbe,
+  IAutoMovieProductionReader,
   IAutoMovieProductionProfileFinding,
   IAutoMovieProductionVideoProfile,
   IAutoMovieRenderSpec,
@@ -35,6 +36,7 @@ import type { IAutoMovieHostCaptureSessionInput } from "../capture/IAutoMovieHos
 import type { AutoMovieHostFfmpeg } from "../ffmpeg/AutoMovieHostFfmpeg";
 import type { DeliveryLoudnessMeter } from "../internal/delivery/DeliveryLoudnessMeter";
 import { renderProduction } from "../internal/render/renderProduction";
+import { renderPlateVideo } from "../internal/render/renderPlateVideo";
 import { renderVideoImplementation } from "../internal/render/renderVideoImplementation";
 
 /** Public operations for the `automovie render` command. */
@@ -238,6 +240,25 @@ export namespace AutoMovieHostRender {
      * that encoded no film. The owner of `host` closes the browser.
      */
     signal?: AbortSignal;
+  }
+
+  /**
+   * Deliver a hard cut of full-raster PNG plates on a retained Film clock.
+   *
+   * Each played entry names its own production-relative plate. The SDK owns
+   * placement and measures the renderer and asset identities for checkpointing.
+   */
+  export interface IPlateVideoInput extends Pick<IRenderVideoInput,
+    "root" | "out" | "ffmpeg" | "delivery" | "background" | "observe" | "signal"
+  > {
+    readonly subject: string;
+    readonly production: IAutoMovieProductionReader;
+    readonly plates: Readonly<Record<string, string>>;
+    /** Mix the retained edit's event sounds during delivery. */
+    readonly eventSound?: true;
+    readonly width: number;
+    readonly height: number;
+    readonly checkpoint?: ICheckpointRequest;
   }
 
   /** Identity and location of an opt-in render checkpoint. */
@@ -517,7 +538,7 @@ export namespace AutoMovieHostRender {
    * transparent render writes a silent straight-alpha layer in its own folder.
    */
   export function renderVideo(
-    props: AutoMovieHostRender.IRenderVideoInput,
+    props: AutoMovieHostRender.IRenderVideoInput | AutoMovieHostRender.IPlateVideoInput,
     run: AutoMovieHostFfmpeg.IRun | undefined = undefined,
   ): Promise<
     IAutoMovieResult<
@@ -526,7 +547,9 @@ export namespace AutoMovieHostRender {
       IRenderFailureOutput | null
     >
   > {
-    return renderVideoImplementation(props, run);
+    return "host" in props
+      ? renderVideoImplementation(props, run)
+      : renderPlateVideo(props, run);
   }
 
   /** A bounded preview that has not been published. */

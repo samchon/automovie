@@ -6,13 +6,13 @@ import type {
   IAutoMovieModelDrawing,
   IAutoMovieModelProducts,
   IAutoMovieModelShape,
+  IAutoMovieModelShapeTube,
   IAutoMoviePartBoundary,
   IAutoMoviePartFrame,
   IAutoMoviePartPort,
   IAutoMoviePartSeamPolicy,
   IAutoMoviePartSurface,
   IAutoMoviePhysicalShape,
-  IAutoMovieRigForm,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -103,7 +103,13 @@ export interface IAutoMovieGeometryPartCompiled {
   readonly ports: Readonly<Record<string, IAutoMovieGeometryPartCompiled.IPort>>;
 
   /** Exact suffixes of public course groups, in authored order, for assembly forwarding. */
-  readonly courseKeys?: Readonly<Partial<Record<"ports" | "sites", Readonly<Record<string, readonly string[]>>>>>;
+  readonly courseKeys?: Readonly<Partial<Record<"ports" | "sites" | "controls" | "bands", Readonly<Record<string, readonly string[]>>>>>;
+
+  /** Declared export groups without copies, by field. Omission means none. */
+  readonly absentCourseKeys?: Readonly<Partial<Record<"ports" | "sites" | "controls" | "bands", readonly string[]>>>;
+
+  /** Individual names omitted by a condition, so parents can forward the omission through aliases. */
+  readonly absentExports?: Readonly<Partial<Record<"ports" | "sites" | "controls" | "bands" | "boundaries", readonly string[]>>>;
 
   /** Whether at least one declared course built zero copies (valid `least: 0` or refused count). */
   readonly absentCourse?: true;
@@ -141,7 +147,7 @@ export interface IAutoMovieGeometryPartCompiled {
    */
   readonly laws: readonly IAutoMovieGeometryPartCompiled.ILaw[];
 
-  /** Resolved latch couplings locking a joint while a channel lies outside its free range. */
+  /** Resolved locks with a closed interval for either release or engagement. */
   readonly latches: readonly IAutoMovieGeometryPartCompiled.ILatch[];
 
   /** Stated rig data forwarded to downstream kinematics and physics consumers. */
@@ -276,6 +282,9 @@ export namespace IAutoMovieGeometryPartCompiled {
     /** Optional contact hold constraints. */
     readonly holds?: IAutoMoviePartSurface["holds"];
 
+    /** Optional transverse breaking load limit in newtons derived from `bears`. */
+    readonly load?: number;
+
     /** Optional surface material identifier. */
     readonly material?: string;
 
@@ -283,62 +292,8 @@ export namespace IAutoMovieGeometryPartCompiled {
     readonly occurrence: readonly string[];
   }
 
-  /** Validated rolling contact band transformed into its turning link frame. */
-  export interface IBand {
-    /** Link identifier carrying the band surface. */
-    readonly link: string;
-
-    /** Internal hinge joint identifier turning the band. */
-    readonly joint: string;
-
-    /** Band port frame in its owning link's local coordinates. */
-    readonly frame: IAutoMovieTransform;
-
-    /** Tuple-encoded band port frame in its owning link's local coordinates. */
-    readonly partFrame: IAutoMoviePartFrame;
-
-    /** Unit band axis vector (`+Y` of band port) in its owning link's local coordinates. */
-    readonly axisInLink: IAutoMovieVector3;
-
-    /** Band port frame in the turning joint's local coordinates. */
-    readonly jointFrame: IAutoMovieTransform;
-
-    /** Band port frame in model rest coordinates. */
-    readonly restFrame: IAutoMovieTransform;
-
-    /** Effective rolling radius in metres. */
-    readonly radius: number;
-
-    /** Ordered `[low, high]` axial offsets in metres along band port `+Y`. */
-    readonly interval: readonly [number, number];
-
-    /** Midpoint offset `(low + high) / 2` in metres along band port `+Y`. */
-    readonly centerOffset: number;
-
-    /** Axial band width `high - low` in metres. */
-    readonly width: number;
-
-    /** Center of the band in the turning joint's frame. */
-    readonly centerInJoint: IAutoMovieVector3;
-
-    /** Material identifier of the rolling face. */
-    readonly material: string;
-
-    /** Maximum permitted perpendicular axis separation in metres. */
-    readonly coaxialGap: number;
-
-    /** Maximum permitted directed angular separation in degrees. */
-    readonly coaxialAngle: number;
-
-    /** Measured perpendicular axis separation over `interval` in metres. */
-    readonly measuredGap: number;
-
-    /** Measured directed angular separation in degrees. */
-    readonly measuredAngle: number;
-
-    /** Stable occurrence path owning the band surface. */
-    readonly occurrence: readonly string[];
-  }
+  /** Resolved rolling contact in the public model product. */
+  export type IBand = IAutoMovieModelProducts.IRollingBand;
 
   /** Resolved exportable visual boundary on one part occurrence. */
   export interface IBoundary {
@@ -431,6 +386,9 @@ export namespace IAutoMovieGeometryPartCompiled {
 
     /** Bound shape in the drawing frame, for finishes that follow the generating outline. */
     readonly shape?: IAutoMovieModelShape;
+
+    /** The centered tube of a walled strut, including overlap, before occurrence scaling. */
+    readonly strutWall?: IAutoMovieModelShapeTube;
 
     /** Whether a high-detail drawing is required by declared boundaries on this occurrence. */
     readonly requiresDrawing: boolean;
@@ -532,8 +490,8 @@ export namespace IAutoMovieGeometryPartCompiled {
     readonly pitch?: number;
   }
 
-  /** Resolved latch/brake coupling locking a joint when a channel lies outside its free range. */
-  export interface ILatch {
+  /** A pose keeps a coordinate if the lock is engaged at both ends of the move. */
+  export type ILatch = {
     /** Coupling identifier. */
     readonly id: string;
 
@@ -542,22 +500,18 @@ export namespace IAutoMovieGeometryPartCompiled {
 
     /** Internal channel or joint identifier controlling the latch. */
     readonly by: string;
-
-    /** Closed interval `[least, most]` of `by` values where `locked` is free to move. */
-    readonly free: readonly [number, number];
-  }
+  } & (
+    /** An ordinary latch releases inside the closed range. */
+    | { readonly free: readonly [number, number] }
+    /** A zero-slack sum holds its engagement value inside the closed range. */
+    | { readonly engaged: readonly [number, number] }
+  );
 
   /** Posed frame representation in public tuple form. */
   export type PartFrame = IAutoMoviePartFrame;
 
   /** Changing solid descriptor attached to one compiled link. */
-  export interface IForm {
-    /** Owning link identifier in the compiled model. */
-    readonly link: string;
-
-    /** Changing solid descriptor in the owning link's frame. */
-    readonly form: IAutoMovieRigForm;
-  }
+  export type IForm = IAutoMovieModelProducts.IForm;
 
   /** Drawn-only surface anchored to moving links, with no solid, mass or contact. */
   export interface IWeb {

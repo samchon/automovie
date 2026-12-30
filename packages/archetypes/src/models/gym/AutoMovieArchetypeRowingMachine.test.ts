@@ -6,6 +6,8 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
+import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
+import { tallyPartColors } from "../../internal/test/archetypes/tallyPartColors";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeRowingMachine } from "./AutoMovieArchetypeRowingMachine";
 
@@ -47,12 +49,13 @@ describe("AutoMovieArchetypeRowingMachine", (): void => {
   test("stands at standard and authored sizes, slides seat and handle, and turns its fan", (): void => {
     const parts = {
       standard: AutoMovieArchetypeRowingMachine.part(gym),
-      short: AutoMovieArchetypeRowingMachine.part(short),
+      short: AutoMovieArchetypeRowingMachine.part({ ...short, colors: { housing: "#184e61" } }),
       raised: AutoMovieArchetypeRowingMachine.part({ ...gym, seatHeight: 0.45 }),
       closed: AutoMovieArchetypeRowingMachine.part({ ...gym, fan: undefined }),
     };
     const fixture = openPartFixture(parts);
     try {
+      assert.equal(tallyPartColors(fixture, "short")["#184e61"], 1);
       for (const [key, params, length, width, seat, mass] of [
         ["standard", gym, 2.4384, 0.6096, STANDARD.seatHeight, STANDARD.mass],
         ["short", short, 1.7, 0.5, 0.28, 18],
@@ -64,6 +67,18 @@ describe("AutoMovieArchetypeRowingMachine", (): void => {
         assertNear(fixture.port(key, "seat").at[1], seat, `${key} seat height`);
         assertNear(fixture.weigh(key).mass, mass, `${key} mass`);
         const front = length / 2;
+        const pitch = (params.tilt * Math.PI) / 180;
+        const halfHeight = params.plateHeight / 2;
+        const halfDepth = params.plateThickness / 2;
+        for (const [name, side] of [["leftFoot", 1], ["rightFoot", -1]] as const) {
+          const sole = fixture.port(key, name);
+          assertTriple(sole.at, [
+            side * (params.plateGap + params.plateWidth) / 2,
+            seat - params.seatThickness + halfHeight * Math.cos(pitch) + halfDepth * Math.sin(pitch),
+            front - params.plateInset + halfHeight * Math.sin(pitch) - halfDepth * Math.cos(pitch),
+          ], `${key} ${name} touches the tilted face`);
+          assertTriple(sole.out, [0, Math.sin(pitch), -Math.cos(pitch)], `${key} ${name} normal`);
+        }
         assertNear(fixture.port(key, "seat").at[2], front - params.reach, `${key} seat catch`);
         assertNear(fixture.port(key, "handle").at[2], front - params.handleInset, `${key} handle rest`);
         assertNear(fixture.port(key, "leftGrip").at[0], params.handleWidth / 4, `${key} leftGrip`);
@@ -91,6 +106,11 @@ describe("AutoMovieArchetypeRowingMachine", (): void => {
     } finally {
       fixture.close();
     }
+    readPartPieces(parts.short, (extent) => {
+      const box = extent("flywheel");
+      assertTriple([box.x.size, box.y.size, box.z.size], [0.2, 0.3, 0.3], "closed housing");
+      assertNear(box.z.high, 0.85, "front edge of the housing");
+    });
     assertPartDualDetail({
       standard: parts.standard,
       short: parts.short,

@@ -1,10 +1,8 @@
 import { difference } from "../authored-measures/difference";
-import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IObjectPart } from "./IObjectPart";
 import { OBJECT_TURNS } from "./OBJECT_TURNS";
-import { tilted } from "./tilted";
 import { vesselPiece } from "./vesselPiece";
 
 /**
@@ -42,10 +40,7 @@ export function roundVessel(vessel: {
   const upper = outline[held + 1]!;
   const lift = (y: IObjectPart.Measure): IObjectPart.Measure => sum<string>(stand, y);
   const rise: IObjectPart.Measure = difference<string>(upper.y, lower.y);
-  const flare: IObjectPart.Measure = {
-    function: "atan",
-    of: quotient<string>(difference<string>(upper.radius, lower.radius), rise),
-  };
+  const flare: IObjectPart.Measure = difference<string>(upper.radius, lower.radius);
   const mean: IObjectPart.Measure = scaled<string>(
     0.5,
     sum<string>(lower.radius, upper.radius),
@@ -56,8 +51,11 @@ export function roundVessel(vessel: {
       lift(sum<string>(lower.y, scaled<string>(0.5, rise))),
       0,
     ],
-    // The wall's outward side leans down by the angle at which it flares.
-    turn: tilted("z", scaled<string>(-side, sum<string>(90, flare))),
+    // The grip follows the sloping edge with +Y pointing out of the wall.
+    facing: {
+      out: [scaled<string>(side, rise), scaled<string>(-1, flare), 0],
+      along: [scaled<string>(-1, flare), scaled<string>(-side, rise), 0],
+    },
     surface: {
       type: "rectangle",
       width: scaled<string>(0.6, rise),

@@ -1,3 +1,7 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+type Share = IAutoMovieModelDeclaration.IBind<number, never>;
+
 /** One tapered layer of a stack, its sizes as shares of the whole. */
 export interface IScenicLayer {
   /** Id of its plate, or of its wall where it has no plate. */
@@ -5,14 +9,14 @@ export interface IScenicLayer {
   color: string;
 
   /** Height, as a share of the whole. */
-  height: number;
+  height: Share;
 
   /** Width and depth of the lower and the upper face, as shares. */
-  lower: number;
-  upper: number;
+  lower: Share;
+  upper: Share;
 
   /** The hollow's width at every height as a share of the layer's there. */
-  inner: number;
+  inner: Share;
 
   /**
    * The plate that closes the hollow, in the layer's id, and its thickness as a

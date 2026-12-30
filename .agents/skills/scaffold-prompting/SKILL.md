@@ -5,20 +5,16 @@ description: Guides writing instructions shipped to productions.
 
 # Scaffold prompting
 
-Write shipped instructions under [prompting](../prompting/SKILL.md) and [installed guidance](../../../packages/cli/.agents/skills/guidance/SKILL.md).
-
-After changing the scaffold, a shared skill or `pnpm-workspace.yaml`, run `pnpm --filter automovie prepare`.
+Follow [prompting](../prompting/SKILL.md) and [choose the owner](../../../packages/cli/.agents/skills/guidance/placement.md) before editing. Write for a production with only its installed packages and instructions. Follow the [installation checks](../../../packages/cli/.agents/skills/scaffold/verification.md) during verification.
 
 ## Shared skills
 
 Share only rules valid for every recipient. Leave project decisions and paths to local instructions.
 
-Name tools, owners and records by role. Preserve tool and runtime names on pages whose closing note forbids edits.
+Name tools, owners and records by role. Retain the exact runtime and tool names when the procedure depends on them.
 
-Put rules common to this repository and productions only in root skills. Ship a page or folder via an empty `$<name>` placeholder at the same path in the scaffold's `.agents/skills`.
-
-Keep links from shared skills and scaffold pages within the installed tree. Keep links from a published package's `AGENTS.md` and `.agents/` within that package's shipped tree.
+Author shared pages in the repository's root skills. Under `packages/cli/scaffold/instructions/.agents/skills/`, use an empty `$<name>` file in the corresponding parent folder to select a page or an entire folder. When moving a shared page, update its selector and all incoming links in both trees. Keep a single source per installed path.
 
 ## References
 
-Put each section's sources in one `<!-- @reference ... -->` note below its heading between blank lines. The installer removes it. Keep required limits and links in the instructions.
+State required limits directly under the [skill writing rules](../prompting/instructions.md#what-belongs-in-a-skill). Link to each rule where the reader needs it. Use [installed paths and public names](../../../packages/cli/.agents/skills/guidance/references.md). Never cite a skill as implementation evidence.

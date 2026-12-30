@@ -1,31 +1,42 @@
+import { AutoMovieGeometryBinary64Operations as Binary } from "@automovie/geometry";
 import type { IAutoMovieRigMaterial } from "@automovie/interface";
 
-/** Greatest depth of one measured layer, without building a table for a single query. */
+import { comparePressure } from "./comparePressure";
+
+/** Deepest indentation at this load, including the far end of a pressure plateau. */
 export function readLayerDepth(
   { rows, area: face, greatest }: IAutoMovieRigMaterial.IPressed,
-  pressure: number,
-  most: number = rows[rows.length - 1]!.force / face,
+  force: number,
+  area: number,
 ): number {
-  // Locate the first pressure strictly beyond the load so a plateau yields its deepest row.
+  if (area <= 0) return greatest;
   let lo = 0;
   let hi = rows.length;
   while (lo < hi) {
     const mid = Math.floor((lo + hi) / 2);
-    if (rows[mid]!.force / face <= pressure) lo = mid + 1;
+    if (comparePressure(force, area, rows[mid]!.force, face) >= 0) lo = mid + 1;
     else hi = mid;
   }
-  const near = lo === 0 ? 0 : rows[lo - 1]!.depth;
-  const from = lo === 0 ? 0 : rows[lo - 1]!.force / face;
-  let depth = near;
-  if (lo < rows.length) {
-    const next = rows[lo]!;
-    if (pressure !== from) depth += ((next.depth - near) * (pressure - from)) / (next.force / face - from);
-  } else if (greatest > near) {
-    const previous = rows[lo - 2];
-    const before = previous ? previous.force / face : 0;
-    const cap = most + ((most - before) / (near - (previous?.depth ?? 0))) * (greatest - near);
-    if (pressure >= cap) depth = greatest;
-    else if (pressure !== from) depth += ((greatest - near) * (pressure - from)) / (cap - from);
-  }
-  return depth;
+  const last = lo === rows.length;
+  const end = last ? lo - 1 : lo;
+  const right = rows[end]!;
+  if (last && right.depth === greatest) return greatest;
+  const left = rows[end - 1];
+  const from = left?.force ?? 0;
+  const to = right.force;
+  // Continue the final segment to the hard stop, including a flat final row.
+  if (to === from) return greatest;
+  const near = left?.depth ?? 0;
+  if (comparePressure(force, area, from, face) === 0) return near;
+  // Round depth once. Neither pressure nor the slope needs to fit in a double.
+  const [unit, load, contact, test, low, high, a, b] = Binary.finiteBinary64Grid([
+    1, force, area, face, from, to, near, right.depth,
+  ]);
+  const width = (high! - low!) * contact!;
+  const offset = load! * test! - low! * contact!;
+  const depth = Binary.roundDyadicQuotient(
+    { significand: a! * width + (b! - a!) * offset, exponent: 0 },
+    { significand: width * unit!, exponent: 0 },
+  );
+  return Math.min(depth, greatest);
 }

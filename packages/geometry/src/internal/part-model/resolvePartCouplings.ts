@@ -5,6 +5,7 @@ import type {
 
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import { lawLeaders } from "../articulated-rig/lawLeaders";
+import { tableClosureFault } from "../articulated-rig/tableClosureFault";
 import type { ModelIssues } from "../model-runtime/ModelIssues";
 import { readPartLaw } from "./readPartLaw";
 
@@ -65,10 +66,52 @@ export function resolvePartCouplings(
       rigCouplings.push(row);
       continue;
     }
-    if (row.type === "sum" && !(row.range.least <= row.range.most)) {
-      const { least, most } = row.range;
-      disordered(row.id, "range", least, most, [...path, "range"]);
-      continue;
+    if (row.type === "sum") {
+      if (!(row.range.least <= row.range.most)) {
+        const { least, most } = row.range;
+        disordered(row.id, "range", least, most, [...path, "range"]);
+        continue;
+      }
+      let invalidCount: boolean = false;
+      for (const [i, term] of row.terms.entries()) {
+        if (term.count && !(Number.isSafeInteger(term.factor) && term.factor > 0)) {
+          issues.tell(
+            "model.assembly",
+            "range",
+            [...path, "terms", i, "factor"],
+            "A counted coupling factor must be a positive safe integer.",
+            term.factor,
+          );
+          invalidCount = true;
+        }
+      }
+      if (invalidCount) continue;
+      // With one untransformed term and zero slack the factor cancels.
+      // Preserve the closed engagement interval, including both bounds.
+      const term = row.terms[0];
+      const gate = row.while?.[0];
+      if (row.at === "engaged" && gate && row.while?.length === 1 &&
+          row.range.least === 0 && row.range.most === 0 && row.terms.length === 1 &&
+          term && term.factor !== 0 && !term.table && !term.times) {
+        const { least, most } = gate.range;
+        if (!(least <= most)) {
+          disordered(row.id, "engagement range", least, most, [...path, "while", 0, "range"]);
+          continue;
+        }
+        const locked = name(term.coordinate);
+        const by = name(gate.coordinate);
+        if (locked !== null && by !== null)
+          latches.push({ id: row.id, locked, by, engaged: [least, most] });
+      }
+    }
+    if (row.type === "table" && row.closed) {
+      const fault = tableClosureFault(row, path);
+      if (fault) {
+        issues.tell("model.assembly", fault.kind, fault.segments, fault.reason, fault.value);
+        // The follower has a declared driver. Its invalid table already explains the missing law.
+        moved.add(row.follower.of);
+        continue;
+      }
     }
     const law: Law | null = row.type === "sum" || row.type === "table"
       ? readPartLaw(row, name)

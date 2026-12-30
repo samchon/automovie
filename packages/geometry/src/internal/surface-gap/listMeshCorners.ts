@@ -6,10 +6,11 @@ import type {
 
 import { missGeometry } from "../geometry-result/missGeometry";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
+import { hasTriangleArea } from "../triangle-geometry/hasTriangleArea";
 import type { ISurfaceGapBody } from "./ISurfaceGapBody";
 
 /**
- * Read the triangles of a solid in the frame of its link.
+ * Read the triangles in mesh coordinates, or place them in the link for line queries.
  *
  * A triangle that names a corner which does not exist is left out, and told. One without an
  * area has no side, and its edges belong to its neighbours too, so it is left out as well.
@@ -21,23 +22,25 @@ import type { ISurfaceGapBody } from "./ISurfaceGapBody";
 export function listMeshCorners(
   solid: IAutoMovieRigSolidMesh,
   tell: (finding: IAutoMovieGeometryError) => void,
+  local: boolean = false,
 ): IMeshCorners {
   const { positions, indices, closed, transform } = solid;
-  const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = preparePoint(
-    transform,
-  );
   const count: number = Math.floor(positions.length / 3);
-  const placed: Float64Array = new Float64Array(3 * count);
+  const place = local ? undefined : preparePoint(transform);
+  const placed = local ? positions : new Float64Array(3 * count);
   /** The first corner at the same place as each one. */
   const own: Int32Array = new Int32Array(count);
   const places: Map<string, number> = new Map();
   for (let corner: number = 0; corner < count; ++corner) {
-    const { x, y, z }: IAutoMovieVector3 = place({
-      x: positions[3 * corner]!,
-      y: positions[3 * corner + 1]!,
-      z: positions[3 * corner + 2]!,
-    });
-    placed.set([x, y, z], 3 * corner);
+    const x = positions[3 * corner]!;
+    const y = positions[3 * corner + 1]!;
+    const z = positions[3 * corner + 2]!;
+    if (place) {
+      const p: IAutoMovieVector3 = place({ x, y, z });
+      placed[3 * corner] = p.x;
+      placed[3 * corner + 1] = p.y;
+      placed[3 * corner + 2] = p.z;
+    }
     // Adding 0 makes one place of 0 and -0.
     const key: string = `${x + 0},${y + 0},${z + 0}`;
     const first: number | undefined = places.get(key);
@@ -80,7 +83,7 @@ export function listMeshCorners(
       );
       group[rootOf(from)] = rootOf(to);
     }
-    if (isFlat(triangle)) continue;
+    if (!hasTriangleArea(positions, 3 * a, 3 * b, 3 * c)) continue;
     kept.push(triangle[0]);
     for (const corner of triangle)
       corners.push(placed[3 * corner]!, placed[3 * corner + 1]!, placed[3 * corner + 2]!);
@@ -117,23 +120,10 @@ export function listMeshCorners(
     }
     return root;
   }
-  function isFlat([a, b, c]: readonly [number, number, number]): boolean {
-    const [bx, by, bz]: readonly [number, number, number] = [
-      placed[3 * b]! - placed[3 * a]!,
-      placed[3 * b + 1]! - placed[3 * a + 1]!,
-      placed[3 * b + 2]! - placed[3 * a + 2]!,
-    ];
-    const [cx, cy, cz]: readonly [number, number, number] = [
-      placed[3 * c]! - placed[3 * a]!,
-      placed[3 * c + 1]! - placed[3 * a + 1]!,
-      placed[3 * c + 2]! - placed[3 * a + 2]!,
-    ];
-    return by * cz === bz * cy && bz * cx === bx * cz && bx * cy === by * cx;
-  }
 }
 
 /** What the triangles of a mesh give for a gap. */
 interface IMeshCorners extends Pick<ISurfaceGapBody, "holds" | "seeds"> {
-  /** Nine numbers for each triangle, in the frame of the link. */
+  /** Nine numbers for each triangle in the requested frame. */
   readonly corners: Float64Array;
 }

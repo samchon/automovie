@@ -8,8 +8,8 @@ State which edges each closure joins and which opening stays free. Choose the cl
 
 Give every fastener site its rigid part in `solids`. Attach buttons, sliders, buckles and rivets to their sites so a hand takes the hardware.
 
-Declare shape, offset, turn and material in `IAutoMovieGarmentSolid`. Give the mass directly or supply the density for the compiler to derive it.
+Declare shape, offset, turn and material in `IAutoMovieGarmentSolid`. Apply the [physical input rules](../construction/materials.md) to each fastener. Leave mass unrequested unless a use reads it. When required, give measured mass or actual material density for the compiler to derive mass. Keep mass unknown if neither is available.
 
-For moving hardware, use a `ledge` site and list its `stops` in closing order. Give each stop its `closure` and `at`. The site and its solids follow the last shut stop or stay at the initial position if none is shut.
+For moving hardware, use a `ledge` site and list its `stops` in closing order. Give each stop its `closure` and `at`. Require the site and its solids to follow the last shut stop or stay at the initial position if none is shut.
 
-Mark unmeasured fastener sizes, densities and finishes as `ESTIMATE`. Let authors replace them through family parameters.
+Mark unmeasured fastener sizes, densities and finishes as `ESTIMATE` and let authors replace them through family parameters. Keep estimates as design data only. Never use them to supply or derive physical mass.

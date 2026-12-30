@@ -1,136 +1,158 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelShapeLoft } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
+import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
+import { smaller } from "../authored-measures/smaller";
 import { sum } from "../authored-measures/sum";
+import { product } from "../object-parts/product";
 import type { ISwordBladeSection } from "./ISwordBladeSection";
 
-/** Shares of the blade below its point at which a curved one is laid. */
-const BENDS: readonly number[] = [0, 0.2, 0.4, 0.6, 0.8, 1];
+/** Shares of the body between the shoulder and the foot of the point. */
+const BENDS = [0.2, 0.4, 0.6, 0.8] as const;
+
+type Ratio = IAutoMovieModelDeclaration.IExpression<never>;
+
+/** A line along one flat, with its corresponding place across the blunt end. */
+interface ILine {
+  readonly share: Ratio;
+  readonly tip: Ratio;
+  readonly face: "edge" | "back" | "ridge" | "rim" | "bottom";
+  readonly enabled?: Ratio;
+}
+
+const above = (left: Ratio, right: Ratio): Ratio => ({ operator: ">", left, right });
 
 /**
- * A blade from its shoulder at the origin to its point on `+Y`, the true edge
- * toward `+Z`.
- *
- * Every section is ground from its thickest place to the edge, and to the back
- * or to a second edge. A curved blade bulges toward its edge over the straight
- * line from shoulder to point, as a parabola that leaves the shoulder at the
- * slope of the turn that lays the point back.
- *
- * A `fuller` hollows both flats alike. Where the ridge lies in it, the ridge is its
- * bottom, so a blade keeps its section wherever the fuller has run out.
- *
- * @param shape The kind's shape with the author's changes.
- * @param width The blade's width at the guard.
- * @returns The sections from the shoulder to the point, each with equally many corners.
+ * Declare the candidate sections and their correspondence. The solid goes from the true
+ * edge to the back on the positive X flat. The drawing winds in the opposite direction.
+ * Geometry selects and orders both axes of the loft after binding the measurements.
  */
 export function swordBladeSections<D extends string>(
   shape: AutoMovieArchetypeSword.IShape,
-  width: IAutoMovieModelDeclaration.IBind<number, D>,
-): readonly ISwordBladeSection<D>[] {
-  const start: number = 1 - shape.pointLength;
-  const half: number = 0.5 * shape.edgeThickness;
-  const { fuller, ridge: crest } = shape;
-
-  /** Half the thickness and the place across of one flat's corners, from the edge to the back. */
-  const flat = (at: number, ridge: number, back: number): readonly Corner[] => {
-    const edges: readonly [Corner, Corner] = [
-      [half, 0.5],
-      [back, -0.5],
-    ];
-    if (fuller === null) return [edges[0], [ridge, crest], edges[1]];
-    const thick = (share: number): number =>
-      share >= crest
-        ? half + ((ridge - half) * (0.5 - share)) / (0.5 - crest)
-        : back + ((ridge - back) * (share + 0.5)) / (crest + 0.5);
-    const front: number = fuller.place + 0.5 * fuller.width;
-    const rear: number = fuller.place - 0.5 * fuller.width;
-    const bottom: number = crest < front && crest > rear ? crest : fuller.place;
-    const left: number =
-      at >= fuller.ends
-        ? 0
-        : at <= fuller.full
-          ? 1
-          : (fuller.ends - at) / (fuller.ends - fuller.full);
+  width: IAutoMovieModelDeclaration.IExpression<D>,
+  winding: 1 | -1,
+): {
+  readonly sections: readonly ISwordBladeSection<D>[];
+  readonly order: IAutoMovieModelDeclaration.IBind<IAutoMovieModelShapeLoft.IOrder, D>;
+} {
+  const { fuller, ridge, narrowing, thinning, pointLength } = shape;
+  const foot = difference<never>(1, pointLength);
+  const half = scaled<never>(0.5, shape.edgeThickness);
+  const edge: ILine = { share: 0.5, tip: 1, face: "edge" };
+  const back: ILine = { share: -0.5, tip: -1, face: "back" };
+  const lines = (): readonly ILine[] => {
+    if (fuller === null) return [edge, { share: ridge, tip: 0, face: "ridge" }, back];
+    const radius = scaled<never>(0.5, fuller.width);
+    const front = sum<never>(fuller.place, radius);
+    const rear = difference<never>(fuller.place, radius);
+    const ahead = above(ridge, front);
+    const behind = above(rear, ridge);
+    const outside = sum<never>(ahead, behind);
+    const inside = scaled<never>(above(front, ridge), above(ridge, rear));
+    // A ridge inside the hollow becomes its bottom. A ridge on a rim belongs to that rim.
+    const bottom = sum<never>(fuller.place, scaled<never>(inside, difference<never>(ridge, fuller.place)));
+    // Five lines and a possible sixth share the blunt end at equal pitches.
+    const pitch = quotient<never>(2, sum<never>(4, outside));
+    const tip = (step: number): Ratio =>
+      difference<never>(1, scaled<never>(pitch, sum<never>(step, ahead)));
     return [
-      edges[0],
-      ...(crest > front ? [[ridge, crest] as const] : []),
-      [thick(front), front],
-      [thick(bottom) * (1 - fuller.depth * left), bottom],
-      [thick(rear), rear],
-      ...(crest < rear ? [[ridge, crest] as const] : []),
-      edges[1],
+      edge,
+      { share: front, tip: tip(1), face: "rim" },
+      { share: bottom, tip: tip(2), face: "bottom" },
+      { share: rear, tip: tip(3), face: "rim" },
+      back,
+      {
+        share: ridge,
+        tip: scaled<never>(difference<never>(ahead, behind), difference<never>(1, pitch)),
+        face: "ridge",
+        enabled: outside,
+      },
     ];
   };
+  const flat = lines();
+  const outline = ([1, -1] as const).flatMap((side) => flat.map((line) => ({ side, line })));
+  const knots = outline.map(({ side, line: { share, enabled } }) => ({
+    at: scaled<never>(winding, side === 1 ? difference<never>(0.5, share) : sum<never>(2.5, share)),
+    ...(enabled === undefined ? {} : { enabled }),
+  }));
 
-  /** A section at a share of the length, its sizes shares of the shoulder's. */
   const section = (
-    at: number,
-    broad: number,
-    thick: number,
-    lean: number,
+    at: Ratio,
+    broad: Ratio,
+    thick: Ratio,
+    lean: Ratio,
+    enabled?: Ratio,
   ): ISwordBladeSection<D> => {
-    const middle: IAutoMovieModelDeclaration.IBind<number, D> = sum<D>(
-      shape.curve * at * (1 - at),
-      scaled(0.5 * shape.pointPlace * lean, width),
+    const middle = sum<D>(
+      product<D>(shape.curve, at, difference<never>(1, at)),
+      product<D>(0.5, shape.pointPlace, lean, width),
     );
-    const ridge: number = 0.5 * shape.thickness * thick;
-    const back: number = shape.double ? half : ridge * shape.spine;
-    const corners: readonly Corner[] = flat(at, ridge, back);
+    const peak = product<never>(0.5, shape.thickness, thick);
+    const spine = shape.double ? half : scaled<never>(shape.spine, peak);
+    const thickness = ({ face, share }: ILine): Ratio => {
+      if (face === "edge") return half;
+      if (face === "back") return spine;
+      if (face === "ridge") return peak;
+      // Each plane loses thickness only on its side of the ridge.
+      const fall = (from: Ratio, to: Ratio, side: number, end: Ratio): Ratio =>
+        product<never>(
+          larger<never>(0, difference<never>(from, to)),
+          quotient<never>(difference<never>(peak, end), difference<never>(0.5, scaled<never>(side, ridge))),
+        );
+      const ground = difference<never>(peak, sum<never>(
+        fall(share, ridge, 1, half),
+        fall(ridge, share, -1, spine),
+      ));
+      if (face !== "bottom" || fuller === null) return ground;
+      const runout = quotient<never>(
+        difference<never>(fuller.ends, at),
+        difference<never>(fuller.ends, fuller.full),
+      );
+      const depth = scaled<never>(fuller.depth, smaller<never>(1, larger<never>(0, runout)));
+      return scaled<never>(difference<never>(1, depth), ground);
+    };
     return {
       at,
-      corners: [
-        ...corners,
-        ...corners.map(([x, share]): Corner => [-x, share]).reverse(),
-      ].map(([x, share]) => ({ x, z: sum<D>(middle, scaled(share * broad, width)) })),
+      ...(enabled === undefined ? {} : { enabled }),
+      corners: outline.map(({ side, line }) => ({
+        x: scaled<never>(side, thickness(line)),
+        z: sum<D>(middle, product<D>(line.share, broad, width)),
+      })),
     };
   };
-
-  const { narrowing, thinning, pointFullness } = shape;
-  const rounded: number = narrowing * pointFullness;
-  const bends: readonly number[] = shape.curve > 0 ? BENDS : [0, 1];
-  const shares: readonly number[] =
-    fuller === null
-      ? bends
-      : [
-          ...new Set([
-            ...bends,
-            ...[fuller.full, fuller.ends]
-              .map((at) => at / start)
-              .filter((share) => share > 0 && share < 1),
-          ]),
-        ].sort((a, b) => a - b);
-  const corners: number = flat(1, half, half).length;
-  /** Places over the point's thickness, as many as one flat has corners. */
-  const blunt: readonly number[] = Array.from(
-    { length: corners },
-    (_, k) => half * (1 - (2 * k) / (corners - 1)),
-  );
-  return [
-    ...shares.map((share) =>
-      section(
-        share * start,
-        1 - (1 - narrowing) * share,
-        1 - (1 - thinning) * share,
-        share * narrowing,
-      ),
-    ),
+  const body = (at: Ratio, share: Ratio, enabled?: Ratio): ISwordBladeSection<D> =>
     section(
-      start + 0.5 * shape.pointLength,
-      rounded,
-      thinning,
-      rounded,
-    ),
-    // The very point is as blunt as an edge.
+      at,
+      difference<never>(1, scaled<never>(share, difference<never>(1, narrowing))),
+      difference<never>(1, scaled<never>(share, difference<never>(1, thinning))),
+      scaled<never>(share, narrowing),
+      enabled,
+    );
+  const rounded = scaled<never>(narrowing, shape.pointFullness);
+  const sections: readonly ISwordBladeSection<D>[] = [
+    body(0, 0),
+    body(foot, 1),
+    ...BENDS.map((share) => body(scaled<never>(share, foot), share, above(shape.curve, 0))),
+    ...(fuller === null ? [] : [fuller.full, fuller.ends].map((at) =>
+      body(at, quotient<never>(at, foot), scaled<never>(above(at, 0), above(foot, at))),
+    )),
+    section(difference<never>(1, scaled<never>(0.5, pointLength)), rounded, thinning, rounded),
     {
       at: 1,
-      corners: [
-        ...blunt.map((z) => ({ x: half, z })),
-        ...blunt.map((z) => ({ x: -half, z })).reverse(),
-      ],
+      corners: outline.map(({ side, line }) => ({
+        x: scaled<never>(side, half),
+        z: scaled<never>(line.tip, half),
+      })),
     },
   ];
+  return {
+    sections,
+    order: {
+      sections: sections.map(({ at, enabled }) => ({ at, ...(enabled === undefined ? {} : { enabled }) })),
+      knots,
+    },
+  };
 }
-
-/** Half the thickness, and the place across as a share of the width from the middle line. */
-type Corner = readonly [half: number, share: number];

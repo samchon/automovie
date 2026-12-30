@@ -50,7 +50,8 @@ export function collisionFreeStepSize(
 
   if (undecided !== undefined) {
     return {
-      alphaMax: earliestToi,
+      // No lower bound was supplied by the unresolved candidate.
+      alphaMax: 0,
       status: "undecided",
       ...(hitIndex !== undefined ? { hitIndex } : {}),
       undecided,

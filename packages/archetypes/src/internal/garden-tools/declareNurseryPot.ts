@@ -109,7 +109,7 @@ export function declareNurseryPot(
         reason: "The pot's wall rises above its floor.",
       },
       {
-        terms: { potHeight: 1 - rim },
+        terms: { potHeight: difference<never>(1, rim) },
         minimum: 0,
         reason: "The rim band ends at the pot's top.",
       },

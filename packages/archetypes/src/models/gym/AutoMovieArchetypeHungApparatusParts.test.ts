@@ -3,11 +3,14 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IPartFixture } from "../../internal/test/archetypes/IPartFixture";
+import { assertBoundPart } from "../../internal/test/archetypes/assertBoundPart";
 import { assertDrawnSizes } from "../../internal/test/archetypes/assertDrawnSizes";
 import { assertHighDetailKeeps } from "../../internal/test/archetypes/assertHighDetailKeeps";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../internal/test/archetypes/readPart";
+import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
+import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { tallyPartColors } from "../../internal/test/archetypes/tallyPartColors";
 import { AutoMovieArchetypeLandmine as Landmine } from "./AutoMovieArchetypeLandmine";
 import { AutoMovieArchetypeParallelBars as ParallelBars } from "./AutoMovieArchetypeParallelBars";
@@ -63,6 +66,41 @@ test("stands two bars side by side, open on feet or closed by crossbars", () => 
   } finally {
     fixture.close();
   }
+});
+
+test("keeps each uneven bar guy at its floor anchor when the posts and feet change", () => {
+  const bars = UnevenBars.part({
+    length: 2.5, between: 2.2, lowHeight: 1.7, highHeight: 2.6, diameter: 0.04,
+    diagonal: 1.46, post: 0.06, foot: 0.04, footWidth: 0.16, overhang: 0.35,
+    guySpan: 4, guyDepth: 3.6, guyDiameter: 0.012, sag: false,
+  });
+  readPartPieces(bars, (extent, points) => {
+    for (const [name, cap, sign] of [["left", "Left", 1], ["right", "Right", -1]] as const) {
+      const foot = extent(`${name}Foot`);
+      assertTriple([foot.x.size, foot.y.size, foot.z.size], [0.16, 0.04, 1.9], name);
+      for (const [bar, ahead, top] of [["highBar", 1, 2.58], ["lowBar", -1, 1.68]] as const) {
+        const post = extent(`${bar}${cap}Post`);
+        near(post.x.size, 0.06, "post diameter");
+        near(post.y.high, top, "rail axis");
+        near((post.x.low + post.x.high) / 2, sign * 1.1, "post centre");
+        const cable = points(`${bar}${cap}Guy`);
+        const distances = cable.map(([x, y, z]) => Math.hypot(x - sign * 2, y - 0.006, z - ahead * 1.8));
+        assert.ok(distances.filter((r) => Math.abs(r - 0.006) <= 1e-6).length >= 3, bar);
+      }
+    }
+  });
+});
+
+test("a bound diagonal leaves a 1.2 m run between rails 0.9 m apart in height", () => {
+  const setup = { lowHeight: 1.7, highHeight: 2.6, diameter: 0.04, sag: false } as const;
+  assertBoundPart("m", 1.46, (diagonal) => UnevenBars.part({ ...setup, diagonal }), {
+    mass: 110,
+    sites: {
+      lowBar: { at: [0, 1.68, -0.6], out: [0, 1, 0] },
+      highBar: { at: [0, 2.58, 0.6], out: [0, 1, 0] },
+    },
+  });
+  refusePart(UnevenBars.part({ ...setup, diagonal: 0.5 }), /perpendicular offset exceeds the distance/);
 });
 
 test("sets uneven bars apart by their inner diagonal", () => {

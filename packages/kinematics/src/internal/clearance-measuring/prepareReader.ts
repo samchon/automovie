@@ -17,6 +17,7 @@ import { listStages } from "./listStages";
 import { pairsNear } from "./pairsNear";
 import { prepareMovementGround } from "./prepareMovementGround";
 import { preparePairTable } from "./preparePairTable";
+import { prepareSpanIndex } from "./prepareSpanIndex";
 import { readerCuts } from "./readerCuts";
 
 /**
@@ -40,6 +41,7 @@ export function prepareReader(
   );
   const turnsCache: Map<IAutoMovieStagedCurve, (readonly number[] | undefined)[]> = new Map();
   const stagePairs: (readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[] | undefined)[] = new Array(table.times.length);
+  let last: { start: number; end: number; seconds: readonly number[] } | undefined;
   const stages: Pick<AutoMovieKinematicsClearanceMeasuring.IReader, "during" | "seconds"> = {
     during: (
       interval: IAutoMovieMotionInterval,
@@ -52,8 +54,13 @@ export function prepareReader(
           (stagePairs[index] ??= table.pairsOf(table.during(table.times[index]!), table.moves)),
         interval,
       ),
-    seconds: (interval) =>
-      seenSeconds(interval, readerCuts(pieces, table.times, interval, turnsCache)),
+    seconds: (interval) => {
+      const { start, end } = interval;
+      if (!last || !Object.is(start, last.start) || !Object.is(end, last.end))
+        last = { start, end, seconds: seenSeconds(interval, readerCuts(pieces, table.times, interval, turnsCache)) };
+      // The caller owns its list, even for two identical windows.
+      return last.seconds.slice();
+    },
   };
   if (need === "stages") return stages;
   const timed = table.all.some(({ until }) => until !== undefined);
@@ -64,13 +71,20 @@ export function prepareReader(
     ({ fixed, rig }, body) =>
       !fixed || rig.coordinates.length > 0 || table.moves[body]!,
   );
-  const instants: Set<number> = new Set();
+  const instants = new Map<number, number[]>();
   const pieceEdgeSet: Set<number> = new Set();
-  for (const { interval: { start, end } } of pieces) {
-    if (start === end) instants.add(start);
+  const windows = pieces.map(({ interval }, index) => {
+    const { start, end } = interval;
+    if (start === end) {
+      const at = instants.get(start);
+      if (at) at.push(index);
+      else instants.set(start, [index]);
+    }
     pieceEdgeSet.add(start);
     pieceEdgeSet.add(end);
-  }
+    return { index, interval };
+  });
+  const covering = prepareSpanIndex(windows, (one) => one.index);
   const pieceEdges: readonly number[] = [...pieceEdgeSet].sort((a, b) => a - b);
 
   const slices: readonly ISlice[] = table.times.flatMap((
@@ -79,9 +93,14 @@ export function prepareReader(
     let previous: { readonly pieces: Pieces; readonly span: ITravelSlice } | undefined;
     const prepare = (
       interval: IAutoMovieMotionInterval,
-      covers: (one: IAutoMovieMotionInterval) => boolean,
+      window: IAutoMovieMotionInterval = interval,
     ): (() => ITravelSlice) => once(() => {
-      const overlap: Pieces = pieces.filter((one) => covers(one.interval));
+      // A point piece belongs to both adjacent sides. All other pieces must cover
+      // the requested side in full. Restore declaration order before placing links.
+      const indices = [...covering(window)];
+      if (window !== interval)
+        for (const index of instants.get(interval.start)!) indices.push(index);
+      const overlap: Pieces = indices.sort((a, b) => a - b).map((index) => pieces[index]!);
       const spanOfTime: boolean = interval.start < interval.end;
       if (spanOfTime && previous && samePieces(previous.pieces, overlap))
         return { ...previous.span, interval };
@@ -138,21 +157,16 @@ export function prepareReader(
       }
       sorted.push(time.end);
     }
-    if (sorted.length === 1)
-      return [{ ...time, span: prepare(time, ({ start, end }) => start <= time.start && time.end <= end) }];
+    if (sorted.length === 1) return [{ ...time, span: prepare(time) }];
     return sorted.slice(1).map((end, index): ISlice => {
       const start: number = sorted[index]!;
-      const covers = (interval: IAutoMovieMotionInterval): boolean =>
-        interval.start <= start && end <= interval.end;
+      const window = { start, end };
       const instant = (second: number): (() => ITravelSlice) =>
-        prepare(
-          { start: second, end: second },
-          (interval) => covers(interval) || (interval.start === second && interval.end === second),
-        );
+        prepare({ start: second, end: second }, window);
       return {
         start,
         end,
-        span: prepare({ start, end }, covers),
+        span: prepare(window),
         ...(instants.has(start) ? { begin: instant(start) } : {}),
         ...(instants.has(end) ? { finish: instant(end) } : {}),
       };

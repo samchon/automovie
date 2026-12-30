@@ -3,6 +3,7 @@ import type {
   AutoMovieEnvironmentFindingKind,
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerModelProvider,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieResult,
@@ -11,6 +12,7 @@ import type {
 
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IDatabase } from "../records/IDatabase";
+import type { IRegisteredKind } from "./IRegisteredKind";
 import type { IPartModelQueries } from "./part-model/IPartModelQueries";
 
 /** What a session lends to the installer of a family beside its registry. */
@@ -21,14 +23,14 @@ export interface IServiceHost {
   };
   readonly database: IDatabase;
   readonly identity: AutoMovieCompiler.IProps["identity"];
-  readonly generators: NonNullable<AutoMovieCompiler.IProps["generators"]>;
-  readonly modelFactories?: AutoMovieCompiler.IProps["modelFactories"];
+  readonly kinds: ReadonlyMap<string, IRegisteredKind>;
+  readonly providers: () => readonly IAutoMovieCompilerModelProvider[];
   readonly environmentKinds?: AutoMovieCompiler.IProps["environmentKinds"];
 
   /** Return a registry whose registered queries share only within `installation`. */
   readonly scopeRegistry: (installation: string) => IAutoMovieCompilerRegistry;
 
-  /** Compute a shared-store installation token for optional generators, model factories or environment kinds. */
+  /** Compute the installation token for a shared-store provider. */
   readonly identify: (
     generators?: readonly unknown[],
     modelFactories?: object,

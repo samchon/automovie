@@ -12,6 +12,44 @@ import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
 import { prepareKeyed } from "./prepareKeyed";
 
+test.each([8, 16])("activity ignores %i disjoint key rows outside their reachable interval", (count) => {
+  const instants: Record<string, number> = { start: 0, last: count * 2 };
+  for (let i = 0; i < count * 2; ++i) instants["t" + i] = i;
+  const { staging, seconds, numbers } = stateBodies({
+    bodies: [{ rig: createReachRig("axis", ["x"], 1, 0), fixed: true }],
+    instants,
+    statements: Array.from({ length: count }, (_, i) => ({
+      type: "keys" as const, id: "row" + i, body: "axis", rank: 0, pace: { type: "keyed" as const },
+      keys: [2 * i, 2 * i + 1].map((time) => ({
+        at: atMoment("t" + time), values: [{ of: "h0", value: time }],
+      })),
+    })),
+  });
+  const selected = Array.from({ length: count }, (_, i) => numbers.get("row" + i)!);
+  let visits: number = 0;
+  const statements = new Proxy(staging.statements, {
+    get(target, field, receiver) {
+      if (typeof field === "string" && /^\d+$/.test(field)) ++visits;
+      return Reflect.get(target, field, receiver);
+    },
+  });
+  const edited = seconds.slice();
+  const last = staging.statements[selected[count - 1]!]!;
+  edited[last.moments[1]!] = Infinity;
+  for (const clock of [seconds, edited, seconds]) {
+    visits = 0;
+    const activity = prepareActivity({ ...staging, statements }, clock);
+    for (let i = count - 1; i >= 0; --i) {
+      const active = clock === edited && i === count - 1 ? [] : [selected[i]!];
+      assert.deepEqual([...activity.at(2 * i + 1.5)], []);
+      assert.deepEqual([...activity.at(2 * i + 1)], active);
+      assert.deepEqual([...activity.at(2 * i + 0.5)], active);
+      assert.deepEqual([...activity.at(2 * i)], [selected[i]!]);
+    }
+    assert.ok(visits <= statements.length + 3 * count, String(visits));
+  }
+});
+
 test.each([{ type: "even", ramp: 0.25 }, { type: "eased" }] as const)(
   "an intervening contact reads the position and speed of the %s row",
   (pace) => {

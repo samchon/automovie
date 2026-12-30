@@ -53,31 +53,44 @@ export function prepareHumanFeatures(
       side ? region + "." + side : region,
     );
     if (!selection) return anatomical();
-    const builder: Factories.IFeatureBuilder<K> = humanFeatureFactory(
+    const builder: Factories.IFeatureBuilder<K> | undefined = humanFeatureFactory(
       region,
       selection.factory,
       factories,
-    )!;
+    );
     const node: string = side === "right" ? region + ".right" : region;
     const report = (note: IAutoMovieConstructionDiagnostic): void => {
       destination.push({ ...note, node });
     };
+    const unavailable = (reason: string): void => report({
+      node,
+      contract: "requested facial profile",
+      detail: `${selection.factory}@${selection.revision} could not draw ${node}. ${reason} Kept the measured profile.`,
+    });
+    if (!builder || builder.revision !== selection.revision) {
+      unavailable(builder ? `The registered revision is ${builder.revision}.` : "No matching builder is registered.");
+      return anatomical();
+    }
     let original: Factories.IFeatureParts[K] | undefined;
+    let measuring: boolean = false;
     const measured = (): Factories.IFeatureParts[K] => {
+      measuring = true;
       original ??= anatomical();
+      measuring = false;
       return original;
     };
-    const result: Factories.IFeatureParts[K] = builder.prepare({
-      selection,
-      side,
-      measurements,
-      identity,
-      frame,
-      sites,
-      anatomical: measured,
-      report,
-    });
-    if (!valid || valid(result)) return result;
+    try {
+      const result: Factories.IFeatureParts[K] = builder.prepare({
+        selection, side, measurements, identity, frame, sites, anatomical: measured, report,
+      });
+      if (!valid || valid(result)) return result;
+    } catch (error) {
+      // A failure in the underlying anatomy belongs to the head fit.
+      // Only the selected feature can be omitted independently.
+      if (measuring || !(error instanceof RangeError)) throw error;
+      unavailable(error.message);
+      return measured();
+    }
     report({
       node,
       contract: "compatible facial joins",

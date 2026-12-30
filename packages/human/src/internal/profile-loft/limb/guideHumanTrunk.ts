@@ -17,6 +17,26 @@ import type { frameHumanLimb } from "./frameHumanLimb";
 import { layHumanBack } from "./layHumanBack";
 import { lineHumanStations } from "./lineHumanStations";
 
+const EXP_SCALE: number = 64;
+const EXP_MAX: number = 16;
+const EXP_NEG_TABLE: Float64Array = (() => {
+  const n: number = EXP_MAX * EXP_SCALE + 1;
+  const t: Float64Array = new Float64Array(n);
+  const step: number = M.exp(-1 / EXP_SCALE);
+  t[0] = 1;
+  for (let i: number = 1; i < n; ++i) t[i] = t[i - 1]! * step;
+  return t;
+})();
+
+function fastExpNeg(x: number): number {
+  if (x <= 0) return 1;
+  if (x >= EXP_MAX) return 0;
+  const s: number = x * EXP_SCALE;
+  const k: number = s | 0;
+  const r: number = (k - s) / EXP_SCALE;
+  return EXP_NEG_TABLE[k]! * (1 + r * (1 + r * (0.5 + r * (1 / 6))));
+}
+
 /**
  * Carry the trunk's medians between their measured sections in the standing frame.
  *
@@ -154,7 +174,7 @@ export function guideHumanTrunk(
         returned = undefined;
       }
       if (lift === 0) return 0;
-      const raised = lift * M.exp(-off * off);
+      const raised = lift * fastExpNeg(off * off);
       if (!level || place >= rib || off === 0) return raised;
       if (returned === undefined) {
         balance ??= waistBalance(skin, waist);

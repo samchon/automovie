@@ -1,11 +1,17 @@
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieRig, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { shifted } from "../../../internal/statement/shifted";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertJoined } from "../../../internal/test/staging/assertJoined";
+import { assertMovingCut } from "../../../internal/test/staging/assertMovingCut";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
+import { assertThrown } from "../../../internal/test/staging/assertThrown";
 import { deliveryStand } from "../../../internal/test/staging/deliveryStand";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { onPart } from "../../../internal/statement/onPart";
@@ -71,6 +77,42 @@ describe("A thing that is thrown and caught", (): void => {
     assertNear(distanceOf(played.frame("arm", "tip", 0.89).position, played.frame("ball", "middle", 0.89).position), 0, "it is held until the release");
     assertNear(distanceOf(played.frame("ball", "middle", 1.5).position, TARGET), 0, "target");
     assertNear(distanceOf(played.frame("arm", "tip", 1.8).position, BACK), 0, "back");
+    assertJoined(played, "arm", [null, "tip"], ["throws/turn", "throws/lets0", "throws/release", "throws/finish", "throws/end"]);
+    assertJoined(played, "ball", [null], ["throws/turn", "throws/lets0", "throws/release"]);
+  });
+
+  test("a thing that is let go flies on with the speed that the hand gave it", (): void => {
+    const played = playActs({
+      seconds: 2, bodies: [placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } }), placeBox({ id: "ball", half: SMALL, mass: 0.2, at: START })],
+      statements: [AutoMovieMotionThrowing.throwObject({ ...THROW, delivery: 0.4, goes: null, guides: [], returns: [] })],
+    });
+    const release = played.second("throws/release");
+    const arrival = played.second("throws/arrival");
+    assertNear(release, 0.9, "release");
+    assertNear(arrival, 1.5, "arrival");
+    for (const { coordinate: { of }, begins, turn, at } of THROW.windup.joints) {
+      assertNear(played.value("arm", of, release - begins), turn, `windup of ${of}`, 0.5);
+      assertNear(played.value("arm", of, release), at, `${of} at release`, 0.5);
+    }
+    assertNear(distanceOf(played.frame("ball", "middle", arrival).position, TARGET), 0, "target");
+    assertThrown(played, "arm", "ball", release, 0.02);
+  });
+
+  test("a windup by place brings the ball through the release at the speed of the hand", () => {
+    const release = { x: 0, y: 0.75, z: 0.65 };
+    const turn = { x: 0, y: 0, z: -0.15 };
+    const played = playActs({
+      seconds: 2, bodies: [placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } }), placeBox({ id: "ball", half: SMALL, mass: 0.2, at: START })],
+      statements: [AutoMovieMotionThrowing.throwObject({
+        ...THROW, delivery: 0.4, goes: null, guides: [], returns: [],
+        windup: { type: "place", turn, release: worldAt(release) },
+      })],
+    });
+    const at = (moment: string) => played.frame("ball", "middle", played.second(`throws/${moment}`)).position;
+    assertNear(distanceOf(at("turn"), { ...release, z: release.z + turn.z }), 0, "turn");
+    assertNear(distanceOf(at("release"), release), 0, "release");
+    assertNear(distanceOf(at("arrival"), TARGET), 0, "target");
+    assertThrown(played, "arm", "ball", played.second("throws/release"), 0.02);
   });
 
   test("a beat of the way that the body goes may give the release", (): void => {
@@ -86,9 +128,11 @@ describe("A thing that is thrown and caught", (): void => {
     assertNear(distanceOf(played.frame("ball", "middle", 1.55).position, TARGET), 0, "target");
   });
 
-  test("a flying thing is met where it flies and drawn with the catch", (): void => {
+  test.each([null, 0.4])("a flying thing is met where it flies and drawn with the catch, lasts %s", (lasts): void => {
     const met: IAutoMovieVector3 = { x: 0, y: 0.9, z: 0.7 };
     const drawn: IAutoMovieVector3 = { x: 0, y: 0.85, z: 0.55 };
+    // A ball dropped beside the bar has room to fall past its solid end.
+    const offset = { x: lasts === null ? 0 : 0.06, y: 0, z: 0 };
     const speed: IAutoMovieVector3 = { x: 0, y: 2, z: -2 };
     /** Where it flies, so that it comes to the place of the catch after 0.6 s. */
     const flies = (second: number): IAutoMovieVector3 => {
@@ -98,15 +142,95 @@ describe("A thing that is thrown and caught", (): void => {
     const played = playActs({
       seconds: 1.3, bodies: [placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } }), placeBox({ id: "ball", half: SMALL, mass: 0.2, at: flies(0), velocity: speed })],
       statements: [AutoMovieMotionThrowing.catchObject({
-        id: "catches", from: STAGE_START, goes: null, arrives: 0.6, loads: 0.1, lasts: null, stance: UNSTATED,
-        holds: [{ grip: { a: onPart("arm", "tip"), b: middle, hold: OPEN }, closes: null }],
+        id: "catches", from: STAGE_START, goes: null, arrives: 0.6, loads: 0.1, lasts, stance: UNSTATED,
+        holds: [{ grip: { a: lasts === null ? onPart("arm", "tip") : shifted(onPart("arm", "tip"), offset), b: middle, hold: OPEN }, closes: null }],
         gives: { end: middle, target: worldAt(drawn), arrives: 0.3, stance: UNSTATED },
       })],
     });
     for (const [name, second] of [["contact", 0.6], ["closed", 0.7], ["end", 0.9]] as const) assertNear(played.second(`catches/${name}`), second, name);
     for (const second of [0.2, 0.4, 0.6]) assertNear(distanceOf(played.frame("ball", "middle", second).position, flies(second)), 0, `it flies at ${second}`);
-    for (const second of [0.6, 0.75, 0.9, 1.3]) assertNear(distanceOf(played.frame("ball", "middle", second).position, played.frame("arm", "tip", second).position), 0, `it is held at ${second}`);
+    const contact = played.second("catches/contact");
+    const incoming = played.reader.read({ second: contact, side: "left", rates: true }).bodies[1];
+    const caught = played.reader.read({ second: contact, side: "right", rates: true }).bodies[1];
+    assert.ok(incoming?.type === "present" && incoming.velocities && caught?.type === "present" && caught.velocities);
+    const grip = (time: number) => AutoMovieGeometryRigidTransform.prepareCompose(played.frame("arm", "tip", time))({ position: offset, rotation: LEVEL }).position;
+    const tip = grip(contact);
+    const after = grip(contact + 0.00001);
+    for (const [axis, key] of (["x", "y", "z"] as const).entries()) {
+      assertNear(incoming.velocities[axis]!, speed[key] - (key === "y" ? 9.81 * 0.6 : 0), `flight along ${key}`, 0.001);
+      assertNear(caught.velocities[axis]!, (after[key] - tip[key]) / 0.00001, `held speed along ${key}`, 0.02);
+    }
+    if (lasts !== null) {
+      assertNear(played.second("catches/leaves"), 1.1, "hold lasts from closure");
+      for (const side of ["left", "right"] as const) {
+        const leaving = played.reader.read({ second: played.second("catches/leaves"), side, rates: true }).bodies[1];
+        assert.ok(leaving?.type === "present" && leaving.velocities);
+        for (const speed of leaving.velocities.slice(0, 3)) assertNear(speed, 0, `dropped from rest on the ${side}`, 0.001);
+      }
+      assertNear(played.frame("ball", "middle", 1.3).position.y, drawn.y - 9.81 * 0.2 * 0.2 / 2, "falls after release");
+    }
+    for (const second of [0.6, 0.75, 0.9, lasts === null ? 1.3 : 1.1]) assertNear(distanceOf(played.frame("ball", "middle", second).position, grip(second)), 0, `it is held at ${second}`);
     assertNear(distanceOf(played.frame("ball", "middle", 0.9).position, drawn), 0, "drawn");
+    assertJoined(played, "arm", [null, "tip"], ["catches/contact", "catches/closed", "catches/end"]);
+    assertJoined(played, "ball", [null], ["catches/contact", "catches/closed", "catches/end"]);
+  });
+
+  test.each([0.45, 0.5])("an interrupted draw releases the catch in motion, bar length %s", (length) => {
+    const offset = { x: 0.06, y: 0, z: 0 };
+    const played = playActs({
+      seconds: 1, gravity: 0,
+      bodies: [
+        placeReacher({ id: "arm", length, at: { x: 0, y: 0, z: 0 } }),
+        placeBox({ id: "ball", half: SMALL, mass: 0.2, at: { x: 0, y: 0.9, z: 1.3 }, velocity: { x: 0, y: 0, z: -1 } }),
+      ],
+      statements: [
+        { type: "instant", id: "cut", at: { type: "second", second: 0.75 } },
+        AutoMovieMotionThrowing.catchObject({
+          id: "catches", from: STAGE_START, until: { type: "instant", id: "cut" }, goes: null,
+          arrives: 0.6, loads: 0.1, lasts: null, stance: UNSTATED,
+          holds: [{ grip: { a: shifted(onPart("arm", "tip"), offset), b: middle, hold: OPEN }, closes: null }],
+          gives: { end: middle, target: worldAt({ x: 0, y: 0.85, z: 0.55 }), arrives: 0.3, stance: UNSTATED },
+        }),
+      ],
+    });
+    assertMovingCut(played, "arm", "tip", 0.75);
+    const contact = played.motion.relations.find(({ statement }) => statement.path[0] === "catches");
+    assert.ok(contact);
+    assertNear(contact.interval.start, 0.6, "catch");
+    assertNear(contact.interval.end, 0.75, "grip is interrupted");
+    const caught = played.frame("ball", "middle", 0.75, "left").position;
+    assertNear(distanceOf(caught, played.frame("ball", "middle", 0.75).position), 0, "ball joins");
+    const free = played.reader.read({ second: 0.75, side: "right", rates: true }).bodies[1];
+    assert.ok(free?.type === "present" && free.velocities);
+    assert.ok(free.velocities[2]! < -0.01, "ball continues along the draw");
+    const flown = played.frame("ball", "middle", 0.85).position;
+    for (const [index, axis] of (["x", "y", "z"] as const).entries())
+      assertNear(flown[axis], caught[axis] + 0.1 * free.velocities[index]!, `coasts along ${axis}`);
+  });
+
+  test.each([0.45, 0.5])("an interruption while opening the hand leaves the throw in flight, bar length %s", (length) => {
+    const start = reacherTip(length, { turn: 0, lift: 40, bend: -80 });
+    const played = playActs({
+      seconds: 1.8,
+      bodies: [placeReacher({ id: "arm", length, at: { x: 0, y: 0, z: 0 } }), placeBox({ id: "ball", half: SMALL, mass: 0.2, at: start })],
+      statements: [
+        { type: "instant", id: "cut", at: { type: "second", second: 1.025 } },
+        AutoMovieMotionThrowing.throwObject({
+          ...THROW, delivery: 0.4, goes: null, guides: [], returns: [], until: { type: "instant", id: "cut" },
+          leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: 0, y: 0.5, z: 2 } }, speedTolerance: 0.1 },
+          opens: { bends: [{ coordinate: { body: "arm", of: "turn" }, value: 15 }], arrives: 0.25 },
+        }),
+      ],
+    });
+    assertMovingCut(played, "arm", "tip", 1.025);
+    assert.ok(played.value("arm", "turn", 1.15) < 14.5, "hand stopped short of its opening angle");
+    const released = played.frame("ball", "middle", 0.9).position;
+    for (const time of [1.025, 1.1]) {
+      const dt = time - 0.9;
+      const position = played.frame("ball", "middle", time).position;
+      assertNear(position.z, released.z + 2 * dt, "forward flight");
+      assertNear(position.y, released.y + 0.5 * dt - 9.81 * dt ** 2 / 2, "vertical flight");
+    }
   });
 
   test("throwObject covers opens members and speed leaves", (): void => {
@@ -119,7 +243,22 @@ describe("A thing that is thrown and caught", (): void => {
         opens: { bends: [{ coordinate: { body: "arm", of: "turn" }, value: 15 }], arrives: 0.25 },
       })],
     });
-    assertNear(played.second("throws/release"), 0.9, "release");
+    const release = played.second("throws/release");
+    assertNear(release, 0.9, "release");
+    for (const [body, part] of [["arm", "tip"], ["ball", "middle"]] as const)
+      assertJoined(played, body, [null, part], ["throws/release"]);
+    // A stated departure speed applies on the free side. The held side follows the tip.
+    const held = played.reader.read({ second: release, side: "left", rates: true }).bodies[1];
+    assert.ok(held?.type === "present" && held.velocities);
+    const tip = played.frame("arm", "tip", release, "left").position;
+    const before = played.frame("arm", "tip", release - 0.00001).position;
+    assertNear(distanceOf(played.frame("ball", "middle", release, "left").position, tip), 0, "in the hand at release");
+    for (const [axis, key] of (["x", "y", "z"] as const).entries())
+      assertNear(held.velocities[axis]!, (tip[key] - before[key]) / 0.00001, `incoming grip speed along ${key}`, 0.02);
+    const free = played.reader.read({ second: release, side: "right", rates: true }).bodies[1];
+    assert.ok(free?.type === "present" && free.velocities);
+    const [x, y, z] = free.velocities;
+    assertNear(distanceOf({ x: x!, y: y!, z: z! }, { x: 0, y: 0.5, z: 2 }), 0, "world velocity at release", 0.1);
     assertNear(played.frame("ball", "middle", 1.1).position.z, played.frame("ball", "middle", 0.9).position.z + 2 * 0.2, "speed leaves along Z", 0.03);
     assertNear(played.value("arm", "turn", 1.15), 15, "opens bend after release", 1);
   });

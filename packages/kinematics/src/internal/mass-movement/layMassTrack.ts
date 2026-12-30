@@ -23,11 +23,14 @@ import type { IMovingContact } from "./IMovingContact";
 import { boundUnilateralFall } from "./boundUnilateralFall";
 import { breakFall } from "./breakFall";
 import { clampMassPlace } from "./clampMassPlace";
+import { cutVectorTerms } from "./cutVectorTerms";
 import { easeMassKeys } from "./easeMassKeys";
 import { foldedHeight } from "./foldedHeight";
 import { followMassLeads } from "./followMassLeads";
 import { groupMassWants } from "./groupMassWants";
 import { joinMass } from "./joinMass";
+import { joinSeconds } from "./joinSeconds";
+import { landingHeight } from "./landingHeight";
 import { listCurveKnots } from "./listCurveKnots";
 import { listSwingKnots } from "./listSwingKnots";
 import { nearestOf } from "./nearestOf";
@@ -37,6 +40,7 @@ import { raiseMassPlace } from "./raiseMassPlace";
 import { reachedHeights } from "./reachedHeights";
 import { readInnerRate } from "./readInnerRate";
 import { readMassBase } from "./readMassBase";
+import { readPressure } from "./readPressure";
 import { solveMassRate } from "./solveMassRate";
 import { sortSeconds } from "./sortSeconds";
 import { stepMassDrive } from "./stepMassDrive";
@@ -111,20 +115,21 @@ export function layMassTrack(
   const { frame, fall, near, close } = world;
   const from: number = stretches[0]!.begin;
   const to: number = stretches[stretches.length - 1]!.end;
-  const seconds: readonly number[] = sortSeconds(
+  const seconds: readonly number[] = joinSeconds(
     [
       from,
       ...stretches.map((one) => one.end),
       ...wants.map(({ second }) => second),
       ...(base ? listCurveKnots(base, from, to) : []),
-      ...lowered,
     ].filter((second) => second >= from && second <= to),
+    lowered.filter((second) => second > from && second < to),
+    near,
     near,
   );
   const count: number = seconds.length - 1;
-  const inside: readonly number[] = seconds.slice(0, -1).map((second, index) =>
-    findStretch((second + seconds[index + 1]!) / 2),
-  );
+  // Every stretch boundary is present. Its outgoing side owns the
+  // interval even when there is no representable interior second.
+  const inside: readonly number[] = seconds.slice(0, -1).map(findStretch);
   const lawOf = (key: number): IMassStretch["law"] | undefined => stretches[inside[key]!]?.law;
   const isDriven = (key: number): boolean => {
     const law: IMassStretch["law"] | undefined = lawOf(key);
@@ -293,16 +298,52 @@ export function layMassTrack(
    * Count each second once, even for several pins on the same support. */
   function reachSamples(track: IMassTrack): readonly number[] {
     const samples = new Set(track.seconds);
-    for (const lean of leans)
-      if (lean) for (const second of lean.seconds) samples.add(second);
+    for (const [index, lean] of leans.entries()) {
+      if (!lean) continue;
+      const { begin, end, source: { reaches } } = stretches[index]!;
+      if (!reaches?.length) continue;
+      // A fixed chain can be longest between two reachable ends as
+      // the centre turns over the pressure track.
+      const fixed: boolean = reaches.some((reach) => reach.fixed);
+      let before: number = begin;
+      for (const second of lean.seconds) {
+        if (fixed) samples.add(before + (second - before) / 2);
+        samples.add(second);
+        before = second;
+      }
+      if (fixed) samples.add(before + (end - before) / 2);
+    }
     for (const [index, { begin, end, law, source: { reaches, rise } }] of stretches.entries()) {
       if (law !== "borne" || !reaches?.length) continue;
       const carried = rise && !leads[index]?.some(({ upright }) => upright)
         ? new Set(listCurveKnots(rise, begin, end))
         : null;
-      for (const { middle } of reaches)
-        for (const second of listCurveKnots(middle, begin, end))
+      const centres = new Map<typeof reaches[number]["middle"], boolean>();
+      for (const { middle, fixed } of reaches)
+        centres.set(middle, fixed || centres.get(middle) === true);
+      for (const [middle, fixed] of centres) {
+        const knots = listCurveKnots(middle, begin, end).filter((at) => begin < at && at < end);
+        for (const second of knots)
           if (!carried?.has(second)) samples.add(second);
+        // A cubic can dip and recover with equal values at both ends
+        // and the midpoint. A fixed chain also shortens as its middle
+        // moves to either side. The written curve is checked separately.
+        let from = begin;
+        for (const to of [...knots, end]) {
+          if (to <= from) continue;
+          const terms = cutVectorTerms(middle, { begin: from, end: to }).map(frame.enter);
+          for (const axis of ["y", "x", "z"] as const) {
+            if (!fixed && axis !== "y") break;
+            if (terms[2]![axis] === 0 && terms[3]![axis] === 0) continue;
+            const component = Float64Array.from(terms, (one) => one[axis]);
+            const { leastAt, greatestAt } = Cubic.cubicRange(component, 0, 0, 1);
+            if (0 < leastAt && leastAt < 1) samples.add(from + (to - from) * leastAt);
+            if (axis !== "y" && 0 < greatestAt && greatestAt < 1)
+              samples.add(from + (to - from) * greatestAt);
+          }
+          from = to;
+        }
+      }
     }
     return [...samples].sort((a, b) => a - b);
   }
@@ -578,8 +619,13 @@ export function layMassTrack(
   ): number {
     const reaches = stretches[inside[key]!]!.source.reaches;
     if (!reaches?.length) return Infinity;
-    return heightsAt(inside[key]!, seconds[at]!, side, level!.read(seconds[at]!, side).place)?.[1] ??
-      Infinity;
+    const point = level!.read(seconds[at]!, side);
+    const high = heightsAt(inside[key]!, seconds[at]!, side, point.place)?.[1] ?? Infinity;
+    if (side !== "right" || !entered[key] || isDriven(key - 1) || high === Infinity)
+      return high;
+    return landingHeight(
+      reaches, stretches[inside[key - 1]!]!.source.reaches, seconds[at]!, point, frame, high,
+    );
   }
 
   /** How far the mass gets down between a key and the next one, from rest to rest, by what it leaves of its weight and what pulls it. */
@@ -861,16 +907,11 @@ export function layMassTrack(
         1 / beside,
       );
     }
+    const turning: Vector = frame.enter(readInnerRate(stretch.source.inner, second, side));
+    const carried: readonly IMassBurden[] = burdens(second, side, centre);
+    const pressure = readPressure(stretch, second, side, centre, carried, frame);
     const outline = (habit: boolean) => outlineMassRegion(
-      stretch,
-      second,
-      side,
-      centre,
-      change,
-      frame.enter(readInnerRate(stretch.source.inner, second, side)),
-      burdens(second, side, centre),
-      habit,
-      world,
+      stretch, second, side, centre, change, turning, carried, habit, world, undefined, pressure,
     );
     const whole = outline(false);
     return whole && {
@@ -1019,7 +1060,7 @@ export function layMassTrack(
           moves?.attitude ?? null,
         ],
       ),
-    ].flatMap((curve) => (curve ? listCurveKnots(curve, begin + near, finish - near) : []));
+    ].flatMap((curve) => (curve ? listCurveKnots(curve, begin, finish) : []));
     const swings = law === "swings"
       ? listSwingKnots(
           begin,
@@ -1031,9 +1072,10 @@ export function layMassTrack(
     return sortSeconds(
       [
         begin,
-        ...[...curves, ...swings].filter((second) => second > begin + near && second < finish - near),
+        ...curves.filter((second) => begin < second && second < finish),
+        ...swings,
       ],
-      near,
+      0,
     );
   }
 

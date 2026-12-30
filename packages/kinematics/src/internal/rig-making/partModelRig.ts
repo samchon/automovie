@@ -84,14 +84,20 @@ export function partModelRig(
     statedRig: compiled.statedRig,
     homes: compiled.jointHomes,
     bands: compiled.bands,
+    partSites: compiled.sites,
     ...(compiled.forms && { forms: compiled.forms }),
   });
-  const controls = Object.entries(compiled.controls);
-  const value = controls.length === 0 ? made.value : {
-    ...made.value,
-    controls: Object.fromEntries(controls.map(([name, { target, axisId }]) =>
-      [name, axisId === undefined ? { target } : { target, axisId }])),
-  };
+  let controls: Record<string, { readonly target: string; readonly axisId?: string }> | undefined;
+  for (const name in compiled.controls) {
+    if (!Object.hasOwn(compiled.controls, name)) continue;
+    const { target, axisId } = compiled.controls[name]!;
+    const control = axisId === undefined ? { target } : { target, axisId };
+    controls ??= {};
+    if (name === "__proto__")
+      Object.defineProperty(controls, name, { value: control, enumerable: true, writable: true, configurable: true });
+    else controls[name] = control;
+  }
+  const value = controls === undefined ? made.value : { ...made.value, controls };
   if (fillErrors.length === 0 && fillWarnings.length === 0) return { ...made, value };
   return rigAnswer(
     value,

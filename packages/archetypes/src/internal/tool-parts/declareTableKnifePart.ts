@@ -10,7 +10,6 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { buttHandle } from "./buttHandle";
 
 type Measure = IObjectPart.Measure;
@@ -80,25 +79,16 @@ function bladeOf(
   thickness: Measure,
 ): IObjectPart.IPiece["drawing"] {
   const back: Measure = scaled<string>(-0.5, width);
-  const section = (y: Measure, edge: Measure): Sketch.ISection =>
+  const section = (y: Measure, edge: Measure, curve?: Sketch.ISection["curve"]): Sketch.ISection =>
     Sketch.section<string>(y, [
       { point: [scaled<string>(0.5, thickness), back], corner: true },
       { point: [0, edge], corner: true },
       { point: [scaled<string>(-0.5, thickness), back], corner: true },
-    ]);
+    ], curve);
   const shoulder: Measure = difference<string>(scaled<string>(0.5, blade), width);
   return Sketch.loft<string>([
     section(scaled<string>(-0.5, blade), scaled<string>(0.5, width)),
-    section(shoulder, scaled<string>(0.5, width)),
-    ...Array.from({ length: ROUNDING }, (_, step) => {
-      const turn: number = (90 * (step + 1)) / ROUNDING;
-      return section(
-        sum<string>(shoulder, product<string>({ function: "sin", of: turn }, width)),
-        sum<string>(
-          sum<string>(back, thickness),
-          product<string>({ function: "cos", of: turn }, difference<string>(width, thickness)),
-        ),
-      );
-    }),
+    section(shoulder, scaled<string>(0.5, width), { quarter: "start", segments: ROUNDING }),
+    section(scaled<string>(0.5, blade), sum<string>(back, thickness)),
   ]);
 }

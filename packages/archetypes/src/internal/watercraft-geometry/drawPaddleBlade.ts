@@ -25,7 +25,7 @@ export function drawPaddleBlade<D extends string>(
     ] as const
   ).flatMap(([side, sign]) => {
     const sections = stations.map(({ x, half, rise }) => {
-      const across = (share: number) => scaled(sign * share, half);
+      const across = (share: number) => scaled(scaled<never>(sign, share), half);
       return Sketch.section<D>(x, [
         { point: [0, rise], corner: true },
         { point: [across(0.5), difference(scaled(0.75, rise), scaled(0.15, thickness))] },

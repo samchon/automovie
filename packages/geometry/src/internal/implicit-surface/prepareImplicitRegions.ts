@@ -5,6 +5,8 @@ import type {
 
 import type { AutoMovieGeometryImplicitSkinning } from "../../skinning/AutoMovieGeometryImplicitSkinning";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { midpoint } from "../scalar-arithmetic/scalarArithmetic/midpoint";
+import { upperSum } from "../shape-separation/upperSum";
 import { inverse } from "../rotation/quaternion/inverse";
 import { multiply } from "../rotation/quaternion/multiply";
 import type { IImplicitContactRings } from "./IImplicitContactRings";
@@ -163,6 +165,11 @@ export function prepareImplicitRegions(
     restExcess[v] = excess;
     return excess;
   }
+  // Pose-invariant rest queries of `(v, r)`, each filled when a pose first
+  // needs it: the partner field's distance at rest, which costs one grid
+  // read, and the signed distance to the partner's watertight surface.
+  const restFields: Map<number, number> = new Map();
+  const restDistances: Map<number, number> = new Map();
   return { members: lists, instantiate };
 
   function instantiate(): IImplicitProjector {
@@ -294,11 +301,6 @@ export function prepareImplicitRegions(
       out: Float64Array,
     ): number => grids[callbackRegion]!(qx, qy, qz, out);
 
-    // Pose-invariant rest queries of `(v, r)`, each filled when a pose first
-    // needs it: the partner field's distance at rest, which costs one grid
-    // read, and the signed distance to the partner's watertight surface.
-    const restFields: Map<number, number> = new Map();
-    const restDistances: Map<number, number> = new Map();
     function restFieldOf(v: number, r: number): number {
       const key: number = v * regionCount + r;
       let distance: number | undefined = restFields.get(key);
@@ -416,12 +418,12 @@ export function prepareImplicitRegions(
       const ao: number = 6 * a;
       const bo: number = 6 * b;
       return (
-        skinBounds[ao + 3]! + gap < skinBounds[bo]! ||
-        skinBounds[bo + 3]! + gap < skinBounds[ao]! ||
-        skinBounds[ao + 4]! + gap < skinBounds[bo + 1]! ||
-        skinBounds[bo + 4]! + gap < skinBounds[ao + 1]! ||
-        skinBounds[ao + 5]! + gap < skinBounds[bo + 2]! ||
-        skinBounds[bo + 5]! + gap < skinBounds[ao + 2]!
+        upperSum(skinBounds[ao + 3]!, gap) < skinBounds[bo]! ||
+        upperSum(skinBounds[bo + 3]!, gap) < skinBounds[ao]! ||
+        upperSum(skinBounds[ao + 4]!, gap) < skinBounds[bo + 1]! ||
+        upperSum(skinBounds[bo + 4]!, gap) < skinBounds[ao + 1]! ||
+        upperSum(skinBounds[ao + 5]!, gap) < skinBounds[bo + 2]! ||
+        upperSum(skinBounds[bo + 5]!, gap) < skinBounds[ao + 2]!
       );
     }
 
@@ -451,20 +453,28 @@ export function prepareImplicitRegions(
         const lx: number = m0 * px + m3 * py + m6 * pz;
         const ly: number = m1 * px + m4 * py + m7 * pz;
         const lz: number = m2 * px + m5 * py + m8 * pz;
-        if (lx < minX) minX = lx;
-        if (lx > maxX) maxX = lx;
-        if (ly < minY) minY = ly;
-        if (ly > maxY) maxY = ly;
-        if (lz < minZ) minZ = lz;
-        if (lz > maxZ) maxZ = lz;
+        const error = projectionError(px, py, pz);
+        minX = Math.min(minX, lx - error);
+        maxX = Math.max(maxX, lx + error);
+        minY = Math.min(minY, ly - error);
+        maxY = Math.max(maxY, ly + error);
+        minZ = Math.min(minZ, lz - error);
+        maxZ = Math.max(maxZ, lz + error);
       }
       const start: number = 6 * r;
-      slabs[start] = minX - gap;
-      slabs[start + 1] = minY - gap;
-      slabs[start + 2] = minZ - gap;
-      slabs[start + 3] = maxX + gap;
-      slabs[start + 4] = maxY + gap;
-      slabs[start + 5] = maxZ + gap;
+      slabs[start] = -upperSum(-minX, gap);
+      slabs[start + 1] = -upperSum(-minY, gap);
+      slabs[start + 2] = -upperSum(-minZ, gap);
+      slabs[start + 3] = upperSum(maxX, gap);
+      slabs[start + 4] = upperSum(maxY, gap);
+      slabs[start + 5] = upperSum(maxZ, gap);
+    }
+
+    // Three products, two additions and the final endpoint rounding.
+    // The columns of a rigid rotation are unit vectors.
+    function projectionError(x: number, y: number, z: number): number {
+      return 16 * Number.EPSILON * Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) +
+        8 * Number.MIN_VALUE;
     }
 
     /** Each set bit denotes a plane all members so far lie outside. */
@@ -506,12 +516,13 @@ export function prepareImplicitRegions(
         const lx: number = m0 * px + m3 * py + m6 * pz;
         const ly: number = m1 * px + m4 * py + m7 * pz;
         const lz: number = m2 * px + m5 * py + m8 * pz;
-        if (lx >= s0) outside &= ~1;
-        if (lx <= s3) outside &= ~8;
-        if (ly >= s1) outside &= ~2;
-        if (ly <= s4) outside &= ~16;
-        if (lz >= s2) outside &= ~4;
-        if (lz <= s5) outside &= ~32;
+        const error = projectionError(px, py, pz);
+        if (lx + error >= s0) outside &= ~1;
+        if (lx - error <= s3) outside &= ~8;
+        if (ly + error >= s1) outside &= ~2;
+        if (ly - error <= s4) outside &= ~16;
+        if (lz + error >= s2) outside &= ~4;
+        if (lz - error <= s5) outside &= ~32;
         if (outside === 0) return false;
       }
       return true;
@@ -614,15 +625,18 @@ export function prepareImplicitRegions(
       while (nodes.length !== 0) {
         const c: number = nodes.pop()!;
         const o: number = 6 * c;
-        const x: number = boxes[o + 3]! - boxes[o]!;
-        const y: number = boxes[o + 4]! - boxes[o + 1]!;
-        const z: number = boxes[o + 5]! - boxes[o + 2]!;
         if (left[c] === -1 && !pending(c).has(r)) continue;
+        const x = midpoint(boxes[o]!, boxes[o + 3]!);
+        const y = midpoint(boxes[o + 1]!, boxes[o + 4]!);
+        const z = midpoint(boxes[o + 2]!, boxes[o + 5]!);
+        const radius = hypotBinary64(
+          Math.max(x - boxes[o]!, boxes[o + 3]! - x),
+          Math.max(y - boxes[o + 1]!, boxes[o + 4]! - y),
+          Math.max(z - boxes[o + 2]!, boxes[o + 5]! - z),
+        );
         if (!surface.clears(
-          boxes[o]! + 0.5 * x,
-          boxes[o + 1]! + 0.5 * y,
-          boxes[o + 2]! + 0.5 * z,
-          0.5 * Math.sqrt(x * x + y * y + z * z),
+          x, y, z,
+          radius * (1 + 8 * Number.EPSILON) + 4 * Number.MIN_VALUE,
           positions,
           clearance,
         )) {
@@ -856,12 +870,8 @@ export function prepareImplicitRegions(
           if (count === 0) continue;
           // Fast implicit pre-check before touching posed surface BVHs.
           const d0: number = excess(self, by, count, x0, y0, z0, slopeOf);
-          const norm20: number =
-            slopeOf[0]! * slopeOf[0]! +
-            slopeOf[1]! * slopeOf[1]! +
-            slopeOf[2]! * slopeOf[2]!;
-          if (norm20 <= 0) continue;
-          const norm0: number = Math.sqrt(norm20);
+          const norm0 = hypotBinary64(slopeOf[0]!, slopeOf[1]!, slopeOf[2]!);
+          if (norm0 <= 0) continue;
           if (d0 <= -clearance * norm0 || d0 <= restExcessOf(self, v)) continue;
 
           // For one partner the maximum is its field and "other" still
@@ -1064,22 +1074,22 @@ export function prepareImplicitRegions(
             const gx: number = initial ? entry.gx : slopeOf[0]!;
             const gy: number = initial ? entry.gy : slopeOf[1]!;
             const gz: number = initial ? entry.gz : slopeOf[2]!;
-            const norm2: number = gx * gx + gy * gy + gz * gz;
-            if (norm2 <= 0) break;
+            const norm = hypotBinary64(gx, gy, gz);
+            if (norm <= 0) break;
             // Newton's step on d down to the larger of its rest value and
             // `clearance` short of the crease, bounded by per-step cap and
             // remaining geometric penetration budget.
-            const norm: number = Math.sqrt(norm2);
             const target: number = d - Math.max(rest, -clearance * norm);
             if (target <= 0) break;
             let length: number = target / norm;
             if (length > cap) length = cap;
             if (length > remaining) length = remaining;
-            const scale: number = length / norm;
-            x -= scale * gx;
-            y -= scale * gy;
-            z -= scale * gz;
-            remaining -= length;
+            x -= length * (gx / norm);
+            y -= length * (gy / norm);
+            z -= length * (gz / norm);
+            const next = remaining - length;
+            if (next === remaining) break;
+            remaining = next;
             if (length < CONVERGED) break;
           }
           if (x === x0 && y === y0 && z === z0) continue;

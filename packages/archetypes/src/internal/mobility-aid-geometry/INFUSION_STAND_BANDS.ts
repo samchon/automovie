@@ -9,7 +9,7 @@ import { INFUSION_STAND_SOURCE } from "./INFUSION_STAND_SOURCE";
 
 /** The band of each dimension of the published infusion stand. */
 export const INFUSION_STAND_BANDS: Readonly<
-  Record<"height" | "diameter" | "width" | "mass", IAutoMovieModelBand | IAutoMovieModelValue>
+  { height: IAutoMovieModelBand } & Record<"diameter" | "width" | "mass", IAutoMovieModelValue>
 > = {
   height: AutoMovieArchetypeBand.metres(
     INFUSION_STAND.lowest,

@@ -5,7 +5,6 @@ import { ANIMAL_DETAILS } from "../animal-detail/ANIMAL_DETAILS";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { dressModel } from "../detail-forms/dressModel";
 import { declareJointedBuild } from "../jointed-legs/declareJointedBuild";
-import { strayRides } from "../jointed-legs/strayRides";
 import { CRAB_BUILD } from "./CRAB_BUILD";
 import { CRAB_COLORS } from "./CRAB_COLORS";
 import { CRAB_UNITS } from "./CRAB_UNITS";
@@ -34,7 +33,6 @@ export function createCrabArchetype(
         width: "The shell is broad.",
         mass: "The crab weighs something.",
       }),
-      constraints: strayRides(made),
     },
     ...declareJointedBuild<
       AutoMovieArchetypeCrab.Dimension,

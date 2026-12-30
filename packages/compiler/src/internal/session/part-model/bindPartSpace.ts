@@ -90,7 +90,7 @@ export function bindPartSpace(
   function bindOwn(
     one: IAutoMoviePartSpace,
     source: Path,
-    spacePath: readonly string[],
+    spacePath: readonly (string | null)[],
     inheritedScale: number,
   ): IOwn {
     const spaceKey: string = JSON.stringify(spacePath);
@@ -136,9 +136,6 @@ export function bindPartSpace(
         copy,
         enclosing,
       );
-      const scaledRoot: IAutoMoviePartUse = scaleBoundSlotMaxSize(tree.root, spaceScale);
-      const storedTree: IBoundPartTree =
-        scaledRoot === tree.root ? tree : { ...tree, root: scaledRoot };
       const place = (segments: Path): Path => [...at, "use", ...segments.slice(1)];
       const from = (finding: Finding): Finding => ({
         ...finding,
@@ -146,6 +143,11 @@ export function bindPartSpace(
       });
       errors.push(...tree.errors.map(from));
       warnings.push(...tree.warnings.map(from));
+      // Keep the authored index and opening path, but publish no binding for a missing source.
+      if (tree.root.part === undefined || tree.root.part === null) return declared;
+      const scaledRoot: IAutoMoviePartUse = scaleBoundSlotMaxSize(tree.root, spaceScale);
+      const storedTree: IBoundPartTree =
+        scaledRoot === tree.root ? tree : { ...tree, root: scaledRoot };
       uses.push({
         path,
         root,
@@ -161,7 +163,8 @@ export function bindPartSpace(
       places: one.places.map((place, i) => {
         const { name, use: declared } = place;
         const at = [...source, "places", i];
-        if (declared.copies === undefined) return { ...place, use: use([name], declared, at) };
+        if (declared.copies === undefined || declared.part === undefined || declared.part === null)
+          return { ...place, use: use([name], declared, at) };
         // Geometry places each key and validates its frame. Resolve each copy's inputs here
         // so that its nested references and draws keep the same path when siblings move.
         const { copies, ...base } = declared;
@@ -184,34 +187,37 @@ export function bindPartSpace(
           }
           const nextScale: number = inheritedScale * validChildScale(child.scale);
           const childAt = [...source, "children", i];
-          const bindMember = (space: IAutoMoviePartSpace, path: readonly string[], at: Path) => {
-            const member = bindOwn(space, at, [...spacePath, ...path], nextScale);
-            children.push({ path, member });
-            return member.space;
-          };
+          const templatePath = [...spacePath, child.name];
           if (!("repeat" in child) || child.repeat === undefined) {
-            return { ...child, space: bindMember(child.space, [child.name], [...childAt, "space"]) };
+            const member = bindOwn(child.space, [...childAt, "space"], templatePath, nextScale);
+            children.push({ path: [child.name], member });
+            return { ...child, space: member.space };
           }
           const { keys } = AutoMovieGeometryEnvironment.expandPartSpaceRepeat(child.repeat);
           const { byKey } = child.repeat;
-          let template = child.space;
+          // Geometry reserves null for the template so its child cannot alias a member key.
+          // The published path always contains the actual key.
+          let template: IOwn | undefined;
           let overrides: Record<string, IAutoMoviePartSpace.IChildRepeatOverride> | undefined;
           for (const key of keys) {
             const override = byKey && Object.hasOwn(byKey, key) ? byKey[key] : undefined;
             const path = [child.name, key];
             if (override?.space === undefined) {
-              template = bindMember(child.space, path, [...childAt, "space"]);
+              template ??= bindOwn(child.space, [...childAt, "space"], [...templatePath, null], nextScale);
+              children.push({ path, member: template });
             } else {
-              const space = bindMember(override.space, path, [...childAt, "repeat", "byKey", key, "space"]);
+              const member = bindOwn(override.space, [...childAt, "repeat", "byKey", key, "space"],
+                [...templatePath, key], nextScale);
+              children.push({ path, member });
               overrides ??= { ...byKey };
               Object.defineProperty(overrides, key, {
-                value: { ...override, space }, enumerable: true, configurable: true, writable: true,
+                value: { ...override, space: member.space }, enumerable: true, configurable: true, writable: true,
               });
             }
           }
           return {
             ...child,
-            space: template,
+            space: template?.space ?? child.space,
             repeat: overrides ? { ...child.repeat, byKey: overrides } : child.repeat,
           };
         }),

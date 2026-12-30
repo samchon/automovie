@@ -1,9 +1,13 @@
 import type {
+  IAutoMovieHeightRule,
   IAutoMoviePopulationLayoutGrid,
+  IAutoMoviePopulationLayoutPath,
   IAutoMoviePopulationLayoutScatter,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IPopulationCourse } from "./IPopulationCourse";
+import type { preparePopulationFrame } from "./preparePopulationFrame";
+import type { strewPlace } from "./strewPlace";
 import type { prepareScatter } from "./prepareScatter";
 
 /**
@@ -11,21 +15,19 @@ import type { prepareScatter } from "./prepareScatter";
  * chunk summary, hero slot reading, and reform slot preparation within one call.
  */
 export interface IPopulationPreparedLayouts {
-  /** Prepared region sampler per `over` object, including `null` for invalid or zero-area regions. */
-  readonly places: Map<
-    IAutoMoviePopulationLayoutScatter["over"],
-    ((draw: (salt: number) => number) => IAutoMovieVector3) | null
-  >;
-  /** Prepared region sampler per scatter layout object to avoid re-reading `layout.over`. */
-  readonly layoutPlaces: Map<
-    IAutoMoviePopulationLayoutScatter,
-    ((draw: (salt: number) => number) => IAutoMovieVector3) | null
-  >;
-  /** Lazy seeded scatter prefix state per scatter layout and effective seed when `apart` is set. */
-  readonly scatters: Map<
-    IAutoMoviePopulationLayoutScatter,
-    Map<number, NonNullable<ReturnType<typeof prepareScatter>>>
-  >;
-  /** Prepared grid places per grid layout object. */
-  readonly grids: Map<IAutoMoviePopulationLayoutGrid, number[] | null>;
+  /** Repeated scatter blocks may use a single ground rule. */
+  readonly height: (rule: IAutoMovieHeightRule) => (x: number, z: number) => number;
+  /** A placement and every block within it use one population frame. */
+  readonly frame?: ReturnType<typeof preparePopulationFrame>;
+  /** Admission, placement and heading need the same path in that frame. */
+  readonly course?: (along: IAutoMoviePopulationLayoutPath["along"]) => IPopulationCourse | null;
+  /** One outline per grid, with its permitted base layer in declared order. */
+  readonly grid: (layout: IAutoMoviePopulationLayoutGrid) => readonly number[] | null;
+  /** Each region is triangulated only when a layout needs it. */
+  readonly region: (layout: IAutoMoviePopulationLayoutScatter) => ReturnType<typeof strewPlace>;
+  /** Crowding and placement consume the same seeded prefix. */
+  readonly scatter: (
+    layout: IAutoMoviePopulationLayoutScatter,
+    seed: number,
+  ) => ReturnType<typeof prepareScatter>;
 }

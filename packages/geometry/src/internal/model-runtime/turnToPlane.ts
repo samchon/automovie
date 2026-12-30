@@ -13,6 +13,7 @@ import {
 } from "../binary64/binary64Operations";
 import { axis } from "../rigid-transforms/transform";
 import { cross, dot, length, normalize, subtract } from "../vectors/vector3";
+import { MissedPlane } from "./MissedPlane";
 
 /** Project Rodrigues' rotation on the plane normal. Only roots, extrema and interval ends can win. */
 export function turnToPlane(
@@ -57,7 +58,7 @@ export function turnToPlane(
   }
   if (!radius) {
     if (within) return start;
-    throw new RangeError("The point's circle misses the plane");
+    throw new MissedPlane();
   }
   const phase = atan2Binary64(b, a) * (180 / Math.PI);
   let best = Infinity;
@@ -69,7 +70,7 @@ export function turnToPlane(
           best = angle;
     if (best !== Infinity) return best;
   }
-  if (!within) throw new RangeError("The point's circle misses the plane");
+  if (!within) throw new MissedPlane();
   let distance = Infinity;
   for (
     const angle of

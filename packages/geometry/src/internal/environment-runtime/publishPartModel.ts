@@ -23,7 +23,7 @@ export function publishPartModel(
   };
   if (!service[PUBLISH_PART])
     throw new Error("Missing installed model service");
-  const { scene, fixedParts, joints, solids, model: physical, features, contacts, moments, unweighed, statedRig } =
+  const { scene, fixedParts, joints, solids, forms, model: physical, features, contacts, moments, unweighed, statedRig } =
     finishPartMass(compiled, "model");
   const laws = statedLaws(joints, statedRig);
   const record: IModelRecord = {
@@ -32,6 +32,7 @@ export function publishPartModel(
     features,
     joints,
     solids,
+    ...(forms && { forms }),
     contacts,
     moments,
     unweighed,

@@ -84,6 +84,7 @@ export function mergeSkinRigs(
   const couplings = [...(base.rig.couplings ?? [])];
   const shares = [...(base.rig.shares ?? [])];
   const sites = [...(base.rig.sites ?? [])];
+  const restPairs = [...(base.rig.restPairs ?? [])];
   const ends = [...(base.rig.ends ?? [])];
   const carriers = [...(base.rig.carriers ?? [])];
   const symmetries = [...(base.rig.symmetries ?? [])];
@@ -134,6 +135,7 @@ export function mergeSkinRigs(
     if (child.rig.rig.couplings) couplings.push(...child.rig.rig.couplings);
     if (child.rig.rig.shares) shares.push(...child.rig.rig.shares);
     if (child.rig.rig.sites) sites.push(...child.rig.rig.sites);
+    if (child.rig.rig.restPairs) restPairs.push(...child.rig.rig.restPairs);
     if (child.rig.rig.ends) ends.push(...child.rig.rig.ends);
     if (child.rig.rig.carriers) carriers.push(...child.rig.rig.carriers);
     if (child.rig.rig.symmetries) symmetries.push(...child.rig.rig.symmetries);
@@ -158,6 +160,7 @@ export function mergeSkinRigs(
     ...(couplings.length > 0 && { couplings }),
     ...(shares.length > 0 && { shares }),
     ...(sites.length > 0 && { sites }),
+    ...(restPairs.length > 0 && { restPairs }),
     ...(ends.length > 0 && { ends }),
     ...(carriers.length > 0 && { carriers }),
     ...(symmetries.length > 0 && { symmetries }),

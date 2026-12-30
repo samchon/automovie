@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
@@ -23,3 +24,20 @@ test("keeps the frog of the violin bow part behind its hair in a longer bow", ()
       assertTriple(site(id, "grip").at, [length - 0.649 + 0.021, 0.019, 0], `${id} grip`);
     }
   }));
+
+test("the bow keeps both stated lengths in the frog contact before compilation", () => {
+  const bow = Bow.part({
+    length: 0.8, hair: 0.64, grip: 0.06, head: 0.028, radius: 0.004,
+    frogWidth: 0.05, frogDepth: 0.012, tipWidth: 0.01, ribbonThickness: 0.001,
+    ribbonWidth: 0.01, kg: 0.068,
+  });
+  const carrier = bow.uses[bow.sites!.hairFrog!.use]!.part;
+  assert.ok(carrier.type === "frame");
+  assert.deepEqual(carrier.sites!.hairFrog!.frame.xyz[0], { operator: "-", left: 0.8, right: 0.64 });
+  readObjects({ bow }, ({ site, weigh }) => {
+    assert.ok(Math.abs(weigh("bow").mass - 0.068) <= 1e-9);
+    assertTriple(site("bow", "hairFrog").at, [0.16, 0, 0], "hair starts at frog");
+    assertTriple(site("bow", "grip").at, [0.19, 0.024, 0], "grip centre");
+    assertTriple(site("bow", "hairTip").at, [0.8, 0, 0], "hair ends at head");
+  });
+});

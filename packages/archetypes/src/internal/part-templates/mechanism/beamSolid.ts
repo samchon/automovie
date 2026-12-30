@@ -2,10 +2,7 @@ import type { IPartSolid } from "./IPartSolid";
 import type { PartFinish } from "./PartFinish";
 import type { PartMeasure } from "./PartMeasure";
 import type { PartPoint } from "./PartPoint";
-import { boxSolid } from "./boxSolid";
-import { plus } from "./plus";
 import { spanning } from "./spanning";
-import { times } from "./times";
 
 /**
  * A plank or a pane from the middle of one end to that of the other, the lower one first.
@@ -19,12 +16,10 @@ export function beamSolid(
   to: PartPoint,
   options: PartFinish = {},
 ): IPartSolid {
-  const { length, turn } = spanning(from, to);
-  const middle = (axis: 0 | 1 | 2): PartMeasure => times(0.5, plus(from[axis], to[axis]));
-  return boxSolid(
+  return {
+    ...options,
     material,
-    [section[0], length, section[1]],
-    [middle(0), middle(1), middle(2)],
-    { ...options, turn },
-  );
+    at: [0, 0, 0],
+    shape: { ...spanning(from, to), section: { width: section[0], depth: section[1] } },
+  };
 }

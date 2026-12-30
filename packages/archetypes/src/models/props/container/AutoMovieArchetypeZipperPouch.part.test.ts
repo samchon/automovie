@@ -1,3 +1,4 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -6,6 +7,26 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeZipperPouch as ZipperPouch } from "./AutoMovieArchetypeZipperPouch";
+
+test("holds only the four measured pouch panels between the base and the mouth", () => {
+  const sheet = { fabric: { bending: 0.000015, damping: 0.05 }, source: "panel test" };
+  assertObjectPart(ZipperPouch.part({ sheet }), { kg: 0.06, size: [0.21, undefined, 0.1] });
+  for (const cloth of [sheet, undefined]) {
+    const part = ZipperPouch.part({ sheet: cloth });
+    const result = AutoMovieGeometryModel.assemblePart({ id: "pouch", root: { part } });
+    assert.ok(result.success, JSON.stringify(result.success ? null : result.errors));
+    const yields = Object.values(result.value.model.yields);
+    assert.equal(yields.length, cloth === undefined ? 0 : 4);
+    for (const panel of yields) {
+      assert.equal(panel.type, "sheet");
+      assert.deepEqual(panel.fabric, sheet.fabric);
+      assert.equal(panel.source, sheet.source);
+      assert.equal(panel.along, "y");
+      assert.equal(new Set(panel.held).size, 4);
+    }
+    assert.ok(Math.abs(result.value.model.properties!.mass - 0.06) < 1e-9);
+  }
+});
 
 test("parts a pouch's lips one pair after the other behind its tab", () => {
   assertObjectPart(ZipperPouch.part(), { kg: 0.06, size: [0.21, undefined, 0.1] });

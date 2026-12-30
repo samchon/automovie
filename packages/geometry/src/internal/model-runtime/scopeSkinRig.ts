@@ -132,6 +132,9 @@ export function scopeSkinRig(
         }),
       })),
     }),
+    ...(rig.restPairs && {
+      restPairs: rig.restPairs.map(({ from, to }) => ({ from: memberName(from), to: memberName(to) })),
+    }),
     ...(rig.ends && {
       ends: rig.ends.map((end) => ({
         ...end,
@@ -297,6 +300,17 @@ export function scopeSkinRig(
         link: linkName(fixed.link),
       })),
     };
+    if (row.type === "cord")
+      return {
+        ...row,
+        ...common,
+        ...(row.guides && {
+          guides: row.guides.map((guide) => ({
+            ...guide,
+            link: linkName(guide.link),
+          })),
+        }),
+      };
     if (row.type === "sheet")
       return {
         ...row,

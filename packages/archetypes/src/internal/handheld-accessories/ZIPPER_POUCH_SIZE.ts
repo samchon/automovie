@@ -1,5 +1,8 @@
 import type { AutoMovieArchetypeZipperPouch } from "../../models/props/container/AutoMovieArchetypeZipperPouch";
 
+/** Paired lips along the mouth of the pouch. */
+export const ZIPPER_POUCH_LIPS = 4;
+
 /**
  * Size of a pouch whose author states no other. The opening, the height and the
  * gusset are the cited pattern's; the rest is estimated.

@@ -1,5 +1,7 @@
 import { test } from "vitest";
 
+import { assertPartColorChange } from "../../../internal/test/parts/assertPartColorChange";
+import { readPart } from "../../../internal/test/archetypes/readPart";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
@@ -57,3 +59,42 @@ test("folds the frames of an ironing board under its falling top", () =>
       assertTriple(joint("innerFrame").along, [0, Math.cos(turn), -Math.sin(turn)], "inner frame", 1e-4);
     }
   }));
+
+test.each([[0.025, 0.04], [0.03, 0.04], [0.03, 0.035]] as const)(
+  "folds %d m tubes under a %d m top",
+  (legDiameter, boardThickness) => {
+    const board = IroningSet.part({ kind: "ironingBoard", legDiameter, boardThickness });
+    const drop = 0.9 - boardThickness - 3 * legDiameter;
+    readObjects({ board }, ({ site, port }) => {
+      for (const boardHeight of [0, drop / 2, drop - 1e-8]) {
+        assertTriple(site("board", "boardTop", { boardHeight }).at,
+          [0, 0.9 - boardHeight, -0.15], "working height");
+        assertTriple(port("board", "joint:outerFrame", { boardHeight }).at,
+          [0, legDiameter / 2, -0.528], "fixed foot");
+      }
+    });
+    readPart(board, (part) => part.refuses({ boardHeight: drop + 0.001 }));
+  },
+);
+
+test("the iron controls stay on the shell while the lowered board carries the rest", () => {
+  const iron = IroningSet.part({
+    buttonAhead: 0.025, dialBehind: 0.03, buttonTravel: 0.005, dialTurn: 95,
+    build: { button: 1.6, dial: 0.4 },
+  });
+  const board = IroningSet.part({
+    kind: "ironingBoard", restWidth: 0.24, restLength: 0.28, build: { rest: 0.5 },
+  });
+  readObjects({ iron, board }, ({ site, port }) => {
+    for (const share of [0, 0.5, 1]) {
+      const state = { steamButton: 0.005 * share, dial: 95 * share };
+      assertTriple(site("iron", "steamButtonPush", state).at, [0, 0.15 - 0.005 * share, 0.025], "steam");
+      assertTriple(port("iron", "joint:dial", state).at, [0, 0.081, -0.03], "dial pivot");
+      const boardHeight = 0.1 * share;
+      assertTriple(site("board", "ironRest", { boardHeight }).at, [0, 0.885 - boardHeight, -0.74], "rest");
+    }
+  });
+  readPart(iron, (held) => held.refuses({ steamButton: 0.0051 }, { dial: 96 }));
+  assertPartColorChange((sole) => IroningSet.part({ colors: { sole } }));
+  assertPartColorChange((cloth) => IroningSet.part({ kind: "ironingBoard", colors: { cloth } }));
+});

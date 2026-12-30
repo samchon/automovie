@@ -23,6 +23,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieArchetypePart as PublicPart } from "../../index";
+import { readPart } from "../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeBand } from "./AutoMovieArchetypeBand";
 import { AutoMovieArchetypePart as A } from "./AutoMovieArchetypePart";
@@ -775,6 +776,7 @@ test("resolves nested poses, rejects duplicate copy keys, cyclic references and 
         eastRhs: A.ref("east", "rhs"),
       },
     });
+    const duplicateSource = { file: "panel.ts", line: 12, column: 3 };
     const duplicateCopyKeys: IAutoMoviePartAssembly = A.assemble({
       base: "rail",
       uses: {
@@ -830,7 +832,7 @@ test("resolves nested poses, rejects duplicate copy keys, cyclic references and 
     requireArchetypeFixture(
       compiler.parts.replace([
         A.model("twin-console", A.use(twinConsole)),
-        A.model("dup-keys", A.use(duplicateCopyKeys)),
+        A.model("dup-keys", A.use(duplicateCopyKeys), duplicateSource),
         A.model("cyclic", A.use(cyclicSelf)),
         A.model("jaw-mount", A.use(mountedOnJaw)),
       ]),
@@ -861,7 +863,11 @@ test("resolves nested poses, rejects duplicate copy keys, cyclic references and 
       ports: [],
       controls: ["turn"],
     });
-    assert.equal(dupResult.success, false);
+    assert.ok(!dupResult.success);
+    assert.ok(dupResult.errors.some((error) =>
+      error.domain === "compiler" && error.sources.some(({ file, line, column }) =>
+        file === duplicateSource.file && line === duplicateSource.line && column === duplicateSource.column)),
+    JSON.stringify(dupResult.errors));
 
     const cycleResult = compiler.parts.prepare("cyclic", {
       ports: [],
@@ -1617,4 +1623,89 @@ test("realizes coaxial cylinder G1 seam at zero strip and rejects 45-degree tape
   } finally {
     compiler.close();
   }
+});
+
+test("repeat preserves an existing course for conflict diagnosis even with empty copies", () => {
+  const post = PublicPart.leaf({
+    element: {
+      shape: { type: "box", width: 0.04, height: 0.2, depth: 0.04 },
+      material: "wood", weight: { type: "measured", kg: 0.5 },
+    },
+    ports: { base: port(0, -0.1, 0) },
+  });
+  const line = PublicPart.use(post, {
+    course: {
+      shape: { type: "line", along: "x", align: "center" },
+      count: 2, spacing: 0.4, keys: ["west", "east"],
+    },
+  });
+  const rack = (posts: IAutoMoviePartUse) => PublicPart.assemble({
+    base: "rail",
+    uses: { rail: PublicPart.use(PublicPart.frame({ root: port(0, 0, 0) })), posts },
+    joins: {},
+  });
+  const compiler = new AutoMovieCompiler();
+  try {
+    for (const copies of [[], [{ key: "third" }]]) {
+      const both = PublicPart.repeat(line, copies);
+      assert.deepEqual(both.course, line.course);
+      assert.deepEqual(both.copies, copies);
+      const root = PublicPart.use(rack(both));
+      const model = PublicPart.model("rack", root);
+      assert.deepEqual(model, { type: "part-model", id: "rack", root });
+      const result = compiler.model.compile(model);
+      assert.ok(!result.success);
+      assert.ok(result.errors.some((error) =>
+        error.domain === "compiler" && error.kind === "conflict" &&
+        error.segments.slice(-3).join(".") === "uses.posts.course" && error.value === "posts"),
+      JSON.stringify(result.errors));
+    }
+  } finally {
+    compiler.close();
+  }
+  assert.equal(line.copies, undefined);
+  readPart(rack(line), (row) => assert.equal(row.weigh().mass, 1));
+});
+
+test("sets separate nonzero homes for a pivot and a carriage carrying the same arm", () => {
+  const rail = A.frame({ pivot: port(0, 0, 0), track: port(1, 0, 0) });
+  const arm = A.leaf({
+    element: {
+      shape: { type: "box", width: 0.04, height: 0.04, depth: 0.4 },
+      material: "wood", weight: { type: "measured", kg: 0.75 },
+    },
+    ports: { base: port(0, 0, -0.2), tip: port(0, 0, 0.2) },
+  });
+  const original = A.repeat(A.use(arm), [{ key: "old" }]);
+  for (const copies of [[{ key: "swing" }, { key: "slide" }], [{ key: "slide" }, { key: "swing" }]]) {
+    const pair = A.assemble({
+      base: "rail",
+      uses: { rail: A.use(rail), arms: A.repeat(original, copies) },
+      joins: {
+        turn: PublicPart.hinge(A.ref("rail", "pivot"), A.ref("arms", "base", "swing"), [0, 180], { home: 90 }),
+        lift: PublicPart.slide(A.ref("rail", "track"), A.ref("arms", "base", "slide"), [0, 0.5], { home: 0.2 }),
+      },
+      ports: { left: A.ref("arms", "tip", "swing"), right: A.ref("arms", "tip", "slide") },
+      controls: { turn: { joint: "turn" }, lift: { joint: "lift" } },
+    });
+    assert.deepEqual(pair.joins.turn, {
+      type: "hinge", from: { use: "rail", name: "pivot" }, to: { use: "arms", name: "base", key: "swing" },
+      range: [0, 180], home: 90,
+    });
+    assert.deepEqual(pair.joins.lift, {
+      type: "slide", from: { use: "rail", name: "track" }, to: { use: "arms", name: "base", key: "slide" },
+      range: [0, 0.5], home: 0.2,
+    });
+    readPart(pair, (body) => {
+      assert.equal(body.weigh().mass, 1.5);
+      body.stands("left", [0, 0, 0.4]);
+      body.stands("right", [1, 0, 0.4]);
+      body.shifts("left", { turn: 0 }, [-0.4, 0, -0.4]);
+      body.shifts("left", { turn: 180 }, [0.4, 0, -0.4]);
+      body.shifts("right", { lift: 0 }, [0, -0.2, 0]);
+      body.shifts("right", { lift: 0.5 }, [0, 0.3, 0]);
+      body.refuses({ turn: -1 }, { turn: 181 }, { lift: -0.01 }, { lift: 0.51 });
+    });
+  }
+  assert.deepEqual(original.copies, [{ key: "old" }]);
 });

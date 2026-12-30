@@ -73,6 +73,9 @@ export namespace AutoMovieArchetypeTorch {
     extends Readonly<
       Partial<Record<Exclude<Dimension, "radius" | "mass">, PartMeasure>>
     > {
+    /** Colours of the built-in pieces, overriding only the named entries of {@link COLORS}. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** The Maglite model; `twoCellD` when absent. */
     readonly model?: Model;
 

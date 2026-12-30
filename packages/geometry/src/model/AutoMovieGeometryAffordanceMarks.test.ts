@@ -57,5 +57,51 @@ describe("AutoMovieGeometryAffordanceMarks", (): void => {
     assert.ok(marks.some((m) => m.path === "rig/prop/affordance/grip" && m.kind === "affordance/site" && m.color === 0x1a1a1a));
     assert.ok(marks.some((m) => m.path === "rig/prop/affordance/pivot" && m.kind === "affordance/hinge" && m.color === 0xe377c2));
     assert.ok(marks.some((m) => m.path === "rig/prop/affordance/rail" && m.kind === "affordance/slider" && m.color === 0x7f7f7f));
+
+    // Non-null contact outlines and extreme scales emit finite closed outline marks.
+    for (const scale of [1e-3, 1, 1e3]) {
+      const scaledBounds = {
+        min: { x: -2 * scale, y: 0, z: -2 * scale },
+        max: { x: 2 * scale, y: 2 * scale, z: 2 * scale },
+      };
+      const outlined = AutoMovieGeometryAffordanceMarks.of({
+        path: "scaled",
+        bounds: scaledBounds,
+        affordances: [
+          {
+            id: "pad",
+            frame: { translation: { x: scale, y: 0, z: 0 }, rotation: identity, scale: unitScale },
+            extent: [
+              { x: -0.2 * scale, y: 0, z: -0.1 * scale },
+              { x: 0.2 * scale, y: 0, z: -0.1 * scale },
+              { x: 0.2 * scale, y: 0, z: 0.1 * scale },
+              { x: -0.2 * scale, y: 0, z: 0.1 * scale },
+            ],
+          },
+          {
+            id: "tiny",
+            frame: { translation: { x: 0, y: 0, z: 0 }, rotation: identity, scale: unitScale },
+            extent: null,
+          },
+        ],
+      });
+      assert.ok(outlined.length >= 3);
+      assert.ok(
+        outlined.some(
+          (m) =>
+            m.path === "scaled/affordance/pad" &&
+            (m.shape.type === "polyline" || m.shape.type === "segments"),
+        ),
+      );
+      for (const mark of outlined) {
+        const coords: readonly number[] =
+          mark.shape.type === "arrows"
+            ? [...mark.shape.origins, ...mark.shape.vectors]
+            : mark.shape.type === "polyline" || mark.shape.type === "segments"
+              ? mark.shape.points
+              : [];
+        assert.ok(coords.length > 0 && coords.every(Number.isFinite));
+      }
+    }
   });
 });

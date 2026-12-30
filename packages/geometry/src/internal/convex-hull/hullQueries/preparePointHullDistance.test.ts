@@ -8,6 +8,15 @@ describe("preparePointHullDistance", () => {
   const p = (x: number, z: number, y: number = 0): IAutoMovieVector3 => ({ x, y, z });
   const distance = preparePointHullDistance([p(0, 0), p(2, 0), p(2, 2), p(0, 2)]);
 
+  test("projects onto segments whose squared length overflows or vanishes", () => {
+    for (const h of [Number.MIN_VALUE, 1e-200, 1e200, Number.MAX_VALUE]) {
+      const read = preparePointHullDistance([p(-h, 0), p(h, 0)]);
+      assert.equal(read(p(0, h)), h);
+      assert.equal(read(p(h, 0)), 0);
+      assert.equal(read(p(0, 1)), 1);
+    }
+  });
+
   test("is zero inside and the boundary distance outside", () => {
     assert.equal(distance(p(1, 1)), 0);
     assert.equal(distance(p(5, 1)), 3);

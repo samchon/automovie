@@ -40,6 +40,7 @@ import { MODEL_CONNECTION_FIELD } from "../model-fields/MODEL_CONNECTION_FIELD";
 import { MODEL_DRAWING_FIELD } from "../model-fields/MODEL_DRAWING_FIELD";
 import { MODEL_ELEMENT_FIELD } from "../model-fields/MODEL_ELEMENT_FIELD";
 import { MODEL_EQUATION_FIELD } from "../model-fields/MODEL_EQUATION_FIELD";
+import { MODEL_FINISH_FIELD } from "../model-fields/MODEL_FINISH_FIELD";
 import { MODEL_FIT_FIELD } from "../model-fields/MODEL_FIT_FIELD";
 import { MODEL_FORMING_FIELD } from "../model-fields/MODEL_FORMING_FIELD";
 import { MODEL_FRAGMENT_FIELD } from "../model-fields/MODEL_FRAGMENT_FIELD";
@@ -47,6 +48,7 @@ import { MODEL_JOINT_FIELD } from "../model-fields/MODEL_JOINT_FIELD";
 import { MODEL_LIGHT_FIELD } from "../model-fields/MODEL_LIGHT_FIELD";
 import { MODEL_LINE_FIELD } from "../model-fields/MODEL_LINE_FIELD";
 import { MODEL_MIRROR_FIELD } from "../model-fields/MODEL_MIRROR_FIELD";
+import { MODEL_PLACE } from "../model-fields/MODEL_PLACE";
 import { MODEL_OUTPUT_FIELD } from "../model-fields/MODEL_OUTPUT_FIELD";
 import { MODEL_PHYSICS_FIELD } from "../model-fields/MODEL_PHYSICS_FIELD";
 import { MODEL_RELATION_FIELD } from "../model-fields/MODEL_RELATION_FIELD";
@@ -62,6 +64,15 @@ import { pathNode } from "../path-tree/pathNode";
 import type { IModelInput } from "./IModelInput";
 import type { ModelIssues } from "./ModelIssues";
 import { detachModelData } from "./detachModelData";
+import { expandModelGroups } from "./expandModelGroups";
+
+// Only the symmetry values within a rig have per-coordinate draw conditions.
+const PLAIN = { record: "plain" } as const;
+const SYMMETRY_VALUES = { list: PLAIN };
+const RIG = {
+  ...PLAIN,
+  fields: { symmetries: { list: { ...PLAIN, fields: { values: SYMMETRY_VALUES } } } },
+} as const;
 
 /**
  * Resolve every expression of a declaration to its number.
@@ -101,59 +112,82 @@ export function bindModel(
     { next: new Map() };
   const partIndices: number[] = [];
   const indices: { -readonly [Key in keyof Indices]: Indices[Key] } = {};
+  const groups = member.field("groups")?.value;
+  const expanded = groups?.length
+    ? expandModelGroups(member, groups, draw.provenance.models, active, issues)
+    : undefined;
   const origin = member.field("origin")?.value;
-  const drawings = member.field("drawings")?.value;
-  const rig = member.field("rig")?.value;
+  const drawings = expanded?.drawings ?? member.field("drawings")?.value;
+  const rig = expanded?.rig ?? member.field("rig")?.value;
   const mirrors = member.field("mirrors")?.value;
   const lights = member.field("lights")?.value;
-  const fits = member.field("fits")?.value;
-  const formings = member.field("formings")?.value;
-  const outputs = member.field("outputs")?.value;
+  const fits = expanded?.fits ?? member.field("fits")?.value;
+  const formings = expanded?.formings ?? member.field("formings")?.value;
+  const outputs = expanded?.outputs ?? member.field("outputs")?.value;
   const unknowns = member.field("unknowns")?.value;
   const equations = member.field("equations")?.value;
   const correction = member.field("correction")?.value;
-  const physics = member.field("physics")?.value;
+  const physics = expanded?.physics ?? member.field("physics")?.value;
   if (mount === undefined && member.field("attachment")?.value)
     issues.errors.push(familyFinding("model.bind", "unsupported", ["attachment"], null,
       "The assembly supplies its own placement.", "Mount the attached model independently."));
+  const declared = expanded?.parts ?? member.field("parts")!.value;
+  const parts = list<IAutoMovieModelElement>("parts", MODEL_ELEMENT_FIELD, declared);
+  const coats = member.field("coats")?.value;
+  if (coats) {
+    const ids = new Set(declared.map(({ id }) => id));
+    for (const id of Object.keys(coats))
+      if (!ids.has(id))
+        issues.tell("model.bind", "reference", ["coats", id], `No declared part named ${id}.`, id);
+    for (const [index, part] of parts.entries()) {
+      if (!Object.hasOwn(coats, part.id)) continue;
+      const coat = coats[part.id]!;
+      if (typeof coat === "string") parts[index] = { ...part, color: coat };
+      else {
+        const { color, roughness, opacity } = coat;
+        parts[index] = {
+          ...part,
+          ...(color !== undefined && { color }),
+          ...(roughness !== undefined && { roughness }),
+          ...(opacity !== undefined && { opacity }),
+        };
+      }
+    }
+  }
   const lists = {
-    parts: list<IAutoMovieModelElement>(
-      "parts",
-      MODEL_ELEMENT_FIELD,
-      member.field("parts")!.value,
-    ),
+    parts,
     partIndices,
     ...(drawings?.length && { drawings: list<IAutoMovieModelDrawing>("drawings", MODEL_DRAWING_FIELD, drawings) }),
     repeats: list<IAutoMovieModelRepeat>(
       "repeats",
       MODEL_REPEAT_FIELD,
-      member.field("repeats")?.value,
+      expanded?.repeats ?? member.field("repeats")?.value,
     ),
     ...(mirrors && { mirrors: list<IAutoMovieModelMirror>("mirrors", MODEL_MIRROR_FIELD, mirrors) }),
     bends: list<IAutoMovieModelBend>(
       "bends",
       MODEL_BEND_FIELD,
-      member.field("bends")?.value,
+      expanded?.bends ?? member.field("bends")?.value,
     ),
     relations: list<IAutoMovieModelRelation>(
       "relations",
       MODEL_RELATION_FIELD,
-      member.field("relations")?.value,
+      expanded?.relations ?? member.field("relations")?.value,
     ),
     sites: list<IAutoMovieModelSite>(
       "sites",
       MODEL_SITE_FIELD,
-      member.field("sites")?.value,
+      expanded?.sites ?? member.field("sites")?.value,
     ),
     joints: list<IAutoMovieModelJoint>(
       "joints",
       MODEL_JOINT_FIELD,
-      member.field("joints")?.value,
+      expanded?.joints ?? member.field("joints")?.value,
     ),
     connections: list<IAutoMovieModelConnection>(
       "connections",
       MODEL_CONNECTION_FIELD,
-      member.field("connections")?.value,
+      expanded?.connections ?? member.field("connections")?.value,
     ),
     fragments: list<IAutoMovieModelFragment>(
       "fragments",
@@ -163,15 +197,39 @@ export function bindModel(
     lines: list<IAutoMovieModelLine>(
       "lines",
       MODEL_LINE_FIELD,
-      member.field("lines")?.value,
+      expanded?.lines ?? member.field("lines")?.value,
     ),
     ...(unknowns && { unknowns: list<IAutoMovieModelUnknown>("unknowns", MODEL_UNKNOWN_FIELD, unknowns) }),
     ...(equations && { equations: list<IAutoMovieModelEquation>("equations", MODEL_EQUATION_FIELD, equations) }),
-    ...(fits && { fits: list<IAutoMovieModelFit>("fits", MODEL_FIT_FIELD, fits) }),
+    ...(fits && { fits: list<IAutoMovieModelFit.IDeclared>("fits", MODEL_FIT_FIELD, fits) }),
     ...(formings && { formings: list<IAutoMovieModelForming>("formings", MODEL_FORMING_FIELD, formings) }),
     ...(lights && { lights: list<IAutoMovieModelLight>("lights", MODEL_LIGHT_FIELD, lights) }),
     ...(outputs && { outputs: list<IAutoMovieModelOutput.IDeclared>("outputs", MODEL_OUTPUT_FIELD, outputs) }),
   };
+  const riders = member.field("jointReferences")?.value;
+  if (riders?.length) {
+    const names = new Set(lists.joints.map(({ id }) => id));
+    for (const [index, { part, joint }] of riders.entries())
+      if (!names.has(joint))
+        issues.tell("model.bind", "reference", ["jointReferences", index, "joint"],
+          `${part} rides ${joint}, which is no joint of the build.`, joint);
+  }
+  // Keep empty or unknown swatches for repeat validation. A stated color
+  // override takes precedence over the entire cycle on its own template.
+  if (coats) for (const [index, repeat] of lists.repeats.entries()) {
+    if (!repeat.colors) continue;
+    let colors: Record<string, readonly string[]> | undefined;
+    for (const [id, cycle] of Object.entries(repeat.colors)) {
+      if (!cycle.length || !Object.hasOwn(coats, id)) continue;
+      const coat = coats[id]!;
+      const color = typeof coat === "string" ? coat : coat.color;
+      if (color !== undefined) {
+        colors ??= { ...repeat.colors };
+        colors[id] = [color];
+      }
+    }
+    if (colors) lists.repeats[index] = { ...repeat, colors };
+  }
   const weighed: IAutoMovieModelPhysics | null = physics && active(physics, ["physics"])
     ? bindPhysics(physics)
     : null;
@@ -192,7 +250,7 @@ export function bindModel(
     ),
     physics: weighed,
     ...(origin && active(origin, ["origin"]) ? { origin: bind<IAutoMovieModelAnchor>(origin, "origin", MODEL_ANCHOR_FIELD) } : {}),
-    ...(rig && active(rig, ["rig"]) ? { rig: bind<IAutoMovieModelRig>(rig, "rig", { record: "plain" }) } : {}),
+    ...(rig && active(rig, ["rig"]) ? { rig: bind<IAutoMovieModelRig>(rig, "rig", RIG) } : {}),
     ...(mount && { mount }),
     ...(correction ? { correction } : {}),
     ...(Object.keys(indices).length ? { indices } : {}),
@@ -201,9 +259,10 @@ export function bindModel(
 
   function active(
     node: IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IOccurrence>,
-    path: Path
+    path: Path,
+    condition?: (value: unknown) => unknown,
   ): boolean {
-    return holdsChoice(
+    const selected = holdsChoice(
       draw.provenance.models,
       node.when,
       ({ axis, finding }) => {
@@ -213,6 +272,20 @@ export function bindModel(
         });
       },
     );
+    return selected && enabledAt(node, path, condition);
+  }
+
+  function enabledAt(node: object, path: Path, condition?: (value: unknown) => unknown): boolean {
+    if (!("enabled" in node)) return true;
+    const value = node.enabled;
+    if (value === undefined) return true;
+    const at = [...path, "enabled"];
+    const enabled = visit(condition ? condition(value) : value, MODEL_PLACE.ratio, at);
+    if (enabled === 0 || enabled === undefined) return false;
+    if (enabled === 1) return true;
+    issues.tell("model.bind", "range", at, "An occurrence condition must give 0 or 1.",
+      typeof enabled === "number" ? enabled : null);
+    return false;
   }
 
   function list<Value>(field: string, item: ModelField<Value>, nodes?: readonly IAutoMovieCompilerQueryContext.IData<
@@ -313,7 +386,9 @@ export function bindModel(
 
   /** What a node declares, without the selection that admits it. */
   function occurrence(
-    { when: _when, ...node }: IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IOccurrence>
+    { when: _when, enabled: _enabled, ...node }: IAutoMovieCompilerQueryContext.IData<
+      IAutoMovieModelDeclaration.IOccurrence
+    > & { readonly enabled?: unknown },
   ): object {
     return node;
   }
@@ -367,6 +442,35 @@ export function bindModel(
       const item = field.record === "plain" ? field : field.list;
       if (!item)
         return issues.fail("model.bind", "unsupported", path, "No list is declared here.");
+      if (field === SYMMETRY_VALUES) {
+        const values: unknown[] = [];
+        for (const [index, value] of (node as readonly object[]).entries()) {
+          const at = [...path, index];
+          if (!enabledAt(value, at)) continue;
+          if ("enabled" in value) {
+            const { enabled: _enabled, ...payload } = value;
+            values.push(visit(payload, item, at));
+          } else values.push(visit(value, item, at));
+        }
+        return values;
+      }
+      if (field === MODEL_FINISH_FIELD.bodies) {
+        const bodies: unknown[] = [];
+        for (const [i, body] of (node as readonly unknown[]).entries()) {
+          const at = [...path, i];
+          if (!body || typeof body !== "object" || !("enabled" in body) || body.enabled === undefined)
+            bodies.push(visit(body, item, at));
+          else {
+            const condition = [...at, "enabled"];
+            const enabled = visit(body.enabled, MODEL_PLACE.ratio, condition);
+            if (enabled === 1) bodies.push(visit({ ...body, enabled }, item, at));
+            else if (enabled !== 0 && enabled !== undefined)
+              issues.tell("model.bind", "range", condition, "A finish body condition must give 0 or 1.",
+                typeof enabled === "number" ? enabled : null);
+          }
+        }
+        return bodies;
+      }
       return node.map((value: unknown, i: number): unknown =>
         visit(value, i === 0 && field.head ? field.head : item, [...path, i]),
       );
@@ -389,11 +493,11 @@ export function bindModel(
       return measure.value;
     }
     if (field.record === "plain" || field.entries) {
-      const each: IModelField.Reference = field.entries ?? field;
+      const each: IModelField.Reference = field.entries ?? (field.fields ? PLAIN : field);
       return Object.fromEntries(
         Object.entries(node).map(([name, value]) => [
           name,
-          held(value, each, [...path, name]),
+          held(value, field.fields && Object.hasOwn(field.fields, name) ? field.fields[name]! : each, [...path, name]),
         ]),
       );
     }
@@ -420,7 +524,7 @@ export function bindModel(
       return true;
     }
     return ("operator" in node && "left" in node && "right" in node) ||
-      ("function" in node && "of" in node);
+      ("function" in node && (node.function === "ordered" || "of" in node));
   }
 
   function read(

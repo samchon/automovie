@@ -22,7 +22,7 @@ export function declareCrossbarPart(
   input: AutoMovieArchetypeHighJump.IBarParams = {},
 ): IAutoMoviePartAssembly {
   const { kind = "highJump" } = input;
-  const size = (dimension: AutoMovieArchetypeHighJump.Dimension): number =>
+  const size = (dimension: AutoMovieArchetypeHighJump.Dimension): IStandingBodies.Measure =>
     publishedSize(HIGH_JUMP_BANDS[kind][dimension]!);
   const {
     length = size("length"),
@@ -43,7 +43,7 @@ export function declareCrossbarPart(
       outer: [{ center: { x: 0, y: 0 }, radii: { x: half, y: half }, from: 0, to: 180 }],
       depth: endLength,
     },
-    at: [M.times(0.5 * side, M.less(length, endLength)), 0, 0],
+    at: [M.times(M.times(0.5, side), M.less(length, endLength)), 0, 0],
     turn: SITE_FRAMES.OUT_POS_Y_ALONG_POS_Z,
   });
   return declareStandingBodies({

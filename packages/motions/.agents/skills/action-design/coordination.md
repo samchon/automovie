@@ -1,6 +1,6 @@
 # Combine movements
 
-Give each requirement its interval. Declare dependencies between simultaneous movements, such as two hands holding one prop. This lets the engine solve only the coupled constraints together.
+Give each requirement its interval. Declare dependencies between simultaneous movements, such as two hands holding one prop. Leave the coupled solve to the engine.
 
 Layer incidental motion as an addition that yields to every contact and goal.
 

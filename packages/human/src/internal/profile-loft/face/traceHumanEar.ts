@@ -48,9 +48,9 @@ const DEEP: number = 0.3468;
  * that lie almost flat on each other join in crumbs.
  */
 const RUN: readonly (readonly [share: number, stand: number, root: number])[] = [
-  [0.3, 0.7, 0.35],
-  [0.62, 0.45, 0.8],
-  [0.95, 0.15, 0.45],
+  [0.25, 0.55, 0.2],
+  [0.58, 0.22, 0.22],
+  [0.9, 0.02, 0.05],
 ];
 /** Before the crest of the helix sinks into the skin of the head its mound runs out over this height. A sunk crest lifts nothing. */
 const FADE: number = 0.0867;
@@ -61,9 +61,9 @@ const SOFT: number = 0.0723;
 /** Where the crus lifts the floor to this height under the rim, the foot goes back to this share of the way to the rim, for no wall is left. */
 const WALL = { height: 0.1445, foot: 0.9 } as const;
 /** Before the edge the mound of the helix still stands this share of its height over the head's skin. */
-const SLOPE: number = 0.16;
+const SLOPE: number = 0.02;
 /** The skin goes under that of the head this far outside the edge, and this deep there and under the edge. */
-const DIVE = { aside: 0.0434, first: 0.0578, last: 0.2023 } as const;
+const DIVE = { aside: 0.0434, first: 0.04, last: 0.2023 } as const;
 
 /**
  * Trace one radial section of the left ear at a turn, from the floor of the
@@ -85,6 +85,8 @@ export function traceHumanEar(
 ): {
   readonly section: readonly AutoMovieVector3Tuple[];
   readonly outward: AutoMovieVector3Tuple;
+  /** Tangent from the concha to the outer margin in the plane of the plate. */
+  readonly across: AutoMovieVector3Tuple;
   readonly edge: AutoMovieVector3Tuple;
   readonly middleHeight: number;
   readonly low: number;
@@ -95,6 +97,7 @@ export function traceHumanEar(
   const { middle, wide, helix, crus } = ear;
   const base: AutoMovieVector3Tuple = ear.foot(turn);
   const rim: AutoMovieVector3Tuple = ear.rim(turn);
+  const across = V.unit([edge[0] - rim[0], edge[1] - rim[1], 0]) ?? outward;
   // A supplied profile can report findings at any section. Read its
   // curves in plate order, even where the attached margin hides them.
   const measured = supplied ? ear.furrow(turn) : undefined;
@@ -138,8 +141,18 @@ export function traceHumanEar(
 
   // The free edge carries the helix. On the head the skin runs out into that of the head instead.
   const free = (): readonly AutoMovieVector3Tuple[] => {
-    const furrow = measured ?? ear.furrow(turn);
-    const crest: AutoMovieVector3Tuple = V.sub(edge!, V.scale(outward, helix));
+    const rawFurrow = measured ?? ear.furrow(turn);
+    // Where the upper-anterior fossa enters the temple (`root > 0`), keep the
+    // visible furrow outside the head skin so `head` cannot poke through inside
+    // the anterior helix root before `rootHumanEar.seen` reaches 1.
+    const floorLift: number = root > 0
+      ? Math.max(0, ear.head(rawFurrow[0], rawFurrow[1]) + 0.03 * wide - rawFurrow[2])
+        * U.smoothstepBetween(0, 0.5, root)
+      : 0;
+    const furrow: AutoMovieVector3Tuple = floorLift > 0
+      ? [rawFurrow[0], rawFurrow[1], rawFurrow[2] + floorLift]
+      : rawFurrow;
+    const crest: AutoMovieVector3Tuple = V.sub(edge!, V.scale(across, helix));
     const step: number = Math.min(
       INNER * helix,
       Math.max(0, edge![2] - furrow[2]),
@@ -226,6 +239,7 @@ export function traceHumanEar(
   ];
   return {
     outward,
+    across,
     edge: edge!,
     low,
     base: base!,

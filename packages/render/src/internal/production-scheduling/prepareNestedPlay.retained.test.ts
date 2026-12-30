@@ -5,7 +5,12 @@ import * as THREE from "three";
 import { test } from "vitest";
 
 import { AutoMovieRenderFilm } from "../../film/AutoMovieRenderFilm";
+import { planCaptionSidecar } from "../caption-text/planCaptionSidecar";
+import { sliceCaptionSidecar } from "../caption-text/sliceCaptionSidecar";
+import { planPoseKeypointSidecar } from "../capture-evidence/planPoseKeypointSidecar";
+import { planRenderSequence } from "../chunked-sequence/planRenderSequence";
 import { statelessFilm } from "../compiler-services/statelessFilm";
+import { describeDrawScene } from "../draw-session/describeDrawScene";
 import { preparePlacedPlay } from "../draw-session/preparePlacedPlay";
 import { createTestProduction } from "../test/engine/createTestProduction";
 import { prepareNestedPlay } from "./prepareNestedPlay";
@@ -131,14 +136,46 @@ test("retains binding and preparation findings through edits, close and an exact
     }),
   }).create();
   try {
+    const subject = describeDrawScene("retained", mounted);
+    const sidecar = planPoseKeypointSidecar({ production: reader });
+    const captions = planCaptionSidecar({
+      production: reader,
+      script: { logline: "Arrival", theme: "Arrival", beats: [] },
+    });
+    const chunk = sliceCaptionSidecar(captions, 1, 3);
+    const plan = planRenderSequence({
+      production: reader,
+      spec: {
+        target: reader.sequenceId,
+        frameFormat: { fps: 24000 / 1001, width: 64, height: 36 },
+        toneMapping: "none", codec: "h264", pixelFormat: "yuv420p", crf: 20,
+      },
+    });
+    assert.equal(sidecar.frameCount, subject.schedule!.frames.length);
+    assert.ok(sidecar.frames.length > 0);
+    assert.equal(captions.frameCount, sidecar.frameCount);
+    assert.equal(plan.frameCount, sidecar.frameCount);
+    assert.equal(chunk.frameCount, 2);
+    assert.deepEqual(chunk.scheduleFindings, retained.warnings);
+    Reflect.set(chunk.scheduleFindings![0]!, "reason", "changed after slicing");
+    assert.deepEqual(captions.scheduleFindings, retained.warnings);
+    assert.deepEqual(plan.scheduleFindings, retained.warnings);
+    assert.deepEqual(subject.scheduleFindings, retained.warnings);
+    assert.deepEqual(sidecar.scheduleFindings, retained.warnings);
+    Reflect.set(subject.scheduleFindings![0]!, "reason", "changed after capture");
+    assert.deepEqual(sidecar.scheduleFindings, retained.warnings);
+    assert.deepEqual(describeDrawScene("retained", mounted).scheduleFindings, retained.warnings);
     await mounted.seek(0.5625);
     assert.equal(seeks.at(-1), 0.5625);
     const inspected = mounted.inspectPlaced?.({
       time: { filmTime: 0.5625 }, scene: mounted.scene, camera: mounted.camera,
       width: mounted.width, height: mounted.height, mode: "viewer",
     });
-    assert.deepEqual(inspected?.findings.filter((row) => row.check === "playback-cue-admission")
-      .map((row) => row.source), retained.warnings);
+    const cues = inspected?.findings.filter((row) => row.check === "playback-cue-admission");
+    assert.deepEqual(cues?.map((row) => row.source), retained.warnings);
+    assert.deepEqual(cues?.map((row) => row.blocks), [false, false]);
+    assert.deepEqual(inspected?.coverage.filter((row) => row.check === "playback-cue-admission")
+      .map((row) => row.key), cues?.map((row) => row.key));
   } finally {
     mounted.dispose();
   }

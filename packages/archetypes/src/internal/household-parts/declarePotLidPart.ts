@@ -33,7 +33,7 @@ export function declarePotLidPart(
   );
   const top: Measure = sum<string>(lip, plate);
   const stem: Measure = sum<string>(top, knob.stem);
-  const grip: Measure = sum<string>(stem, 0.5 * knob.height);
+  const grip: Measure = sum<string>(stem, scaled<never>(0.5, knob.height));
   return declareObjectPart({
     ...(params.kg !== undefined ? { kg: params.kg } : {}),
     pieces: {
@@ -53,11 +53,11 @@ export function declarePotLidPart(
       ),
       ...painted(
         {
-          stem: rodPiece(0.5 * knob.neck * knob.diameter, knob.stem, {
+          stem: rodPiece(scaled<string>(scaled<never>(0.5, knob.neck), knob.diameter), knob.stem, {
             matter: "plastic",
-            at: [0, sum<string>(top, 0.5 * knob.stem), 0],
+            at: [0, sum<string>(top, scaled<never>(0.5, knob.stem)), 0],
           }),
-          knob: rodPiece(0.5 * knob.diameter, knob.height, {
+          knob: rodPiece(scaled<string>(0.5, knob.diameter), knob.height, {
             matter: "plastic",
             at: [0, grip, 0],
           }),
@@ -66,7 +66,7 @@ export function declarePotLidPart(
       ),
     },
     sites: {
-      lidGrip: bodyGrip([0, grip, 0], "y+z", knob.height, 0.5 * knob.diameter, {
+      lidGrip: bodyGrip([0, grip, 0], "y+z", knob.height, scaled<string>(0.5, knob.diameter), {
         matter: "plastic",
       }),
       seat: {

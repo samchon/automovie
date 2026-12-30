@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeSafe as Safe } from "../../../models/furniture/AutoMovieArchetypeSafe";
-import { builtCount } from "../../authored-measures/builtCount";
+import { MOST_COPIES } from "../../authored-measures/MOST_COPIES";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -13,6 +13,7 @@ import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
 import { gripContact } from "../mechanism/gripContact";
 import { heft } from "../mechanism/heft";
+import { memberGroup } from "../mechanism/memberGroup";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
 import { plus } from "../mechanism/plus";
@@ -31,7 +32,6 @@ import { tubeSolid } from "../mechanism/tubeSolid";
 export function declareSafePart(params: Safe.IPartParams = {}): IAutoMoviePartAssembly {
   const { hinge = "left", shelves: asked = 0, build, handleTurn, mass, drawings, ...stated } =
     params;
-  const shelves: number = builtCount(asked, 0);
   const { mass: usual, handleTurn: turn, ...reference } = Safe.REFERENCE;
   const size = sized<Exclude<Safe.Dimension, "mass" | "handleTurn">>(reference, stated);
   const { height, width, depth, clearHeight, clearWidth, door, wall } = size;
@@ -53,25 +53,23 @@ export function declareSafePart(params: Safe.IPartParams = {}): IAutoMoviePartAs
   const dial: PartPoint = [line, size.dialHeight, plus(depth, size.dialDepth)];
   const thrown: number = handleTurn ?? turn;
 
-  const boards: Record<string, IPartSolid> = {};
   const sites: Record<string, IPartContact> = {
     inside: padContact([inner, hollow], [0, wall, middle], facing("+y")),
     top: padContact([inner, hollow], [0, height, middle], facing("+y")),
   };
   const room: PartMeasure = minus(height, times(2, wall));
-  for (let shelf = 1; shelf <= shelves; ++shelf) {
-    const over: PartMeasure = plus(
-      plus(wall, times(shelf / (shelves + 1), room)),
-      times(0.5, size.shelfThickness),
-    );
-    boards[`shelf${shelf}`] = blockSolid(
-      "steel",
-      [times(-0.5, inner), minus(over, size.shelfThickness), wall],
-      [times(0.5, inner), over, back],
-      heft(20),
-    );
-    sites[`shelf${shelf}`] = padContact([inner, hollow], [0, over, middle], facing("+y"));
-  }
+  const shelf = { dimension: "{shelf}" } as const;
+  const over: PartMeasure = plus(
+    plus(wall, times({ operator: "/", left: shelf, right: plus(asked, 1) }, room)),
+    times(0.5, size.shelfThickness),
+  );
+  const board = blockSolid(
+    "steel",
+    [times(-0.5, inner), minus(over, size.shelfThickness), wall],
+    [times(0.5, inner), over, back],
+    heft(20),
+  );
+  const top = padContact([inner, hollow], [0, over, middle], facing("+y"));
   const frame = (low: PartPoint, high: PartPoint, kg: number): IPartSolid =>
     blockSolid("steel", low, high, heft(kg));
   return declareMechanismPart({
@@ -90,7 +88,6 @@ export function declareSafePart(params: Safe.IPartParams = {}): IAutoMoviePartAs
           stileRight: frame([times(-1, x), 0, back], [times(-1, stile), height, depth], 25),
           railTop: frame([times(-1, stile), crown, back], [stile, height, depth], 13),
           railBottom: frame([times(-1, stile), 0, back], [stile, rail, depth], 13),
-          ...boards,
         },
         sites,
       },
@@ -129,7 +126,7 @@ export function declareSafePart(params: Safe.IPartParams = {}): IAutoMoviePartAs
           handleGrip: gripContact(
             size.handleLength,
             radius,
-            [plus(line, times(0.5 * sign, size.handleLength)), size.handleHeight, stand],
+            [plus(line, times(0.5, times(sign, size.handleLength))), size.handleHeight, stand],
             facing("+z", "+x"),
           ),
         },
@@ -151,11 +148,17 @@ export function declareSafePart(params: Safe.IPartParams = {}): IAutoMoviePartAs
     },
     channels: [releasing("combination")],
     couplings: [
-      catching("door", "handle", (build?.release ?? Safe.BUILD.release) * thrown),
+      catching("door", "handle", times(build?.release ?? Safe.BUILD.release, thrown)),
       catching("handle", "combination"),
     ],
     totalKg: mass ?? usual,
     drawings,
-    counts: { shelves: { count: asked, least: 0, reason: "A safe can be one space." } },
+    groups: [{
+      count: { name: "shelves", value: asked, least: 0, most: MOST_COPIES, reason: "A safe can be one space." },
+      index: "shelf", first: 1,
+      each: memberGroup({
+        members: { body: { solids: { "shelf{shelf}": board }, sites: { "shelf{shelf}": top } } },
+      }),
+    }],
   });
 }

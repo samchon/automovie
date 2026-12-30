@@ -58,6 +58,7 @@ import { verifyHumanPreparation } from "./verifyHumanPreparation";
 type IPreparation = IAutoMovieModelProducts.ISkinPreparation;
 
 interface IFixture extends ReturnType<typeof installModelSkin> {
+  readonly context: IAutoMovieCompilerQueryContext;
   generate: ReturnType<typeof installHumanParameters>["generate"];
   /** What each drawing of the arms was asked for. */
   readonly arms: readonly unknown[];
@@ -69,13 +70,21 @@ const context: IAutoMovieCompilerQueryContext = {
   size: () => assert.fail(),
   member: () => assert.fail(),
   index: () => assert.fail(),
-  service: () => assert.fail(),
+  service: (_name, run, input) => run(input),
 };
 
 // Exercise the same isolation boundary as a top-level compiler read. A
 // retained function fails the clone, and a second query would repeat work.
 function recordingRegistry(onArm?: (input: unknown) => void) {
   const counts = new Map<string, number>();
+  const observed: IAutoMovieCompilerQueryContext = {
+    ...context,
+    service(name, run, input) {
+      if (name === "human.armSketches") onArm?.(input);
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+      return run(input);
+    },
+  };
   const registry: IAutoMovieCompilerRegistry = {
     register(definition) {
       const memo: Map<string, ReturnType<typeof definition.execute>> = new Map();
@@ -83,7 +92,6 @@ function recordingRegistry(onArm?: (input: unknown) => void) {
         const digest: string = current.digest(key.input);
         let result: ReturnType<typeof definition.execute> | undefined = memo.get(digest);
         if (!result) {
-          if (definition.name === "human.armSketches") onArm?.(key.input);
           counts.set(definition.name, (counts.get(definition.name) ?? 0) + 1);
           result = definition.execute(current, structuredClone(key));
           memo.set(digest, result);
@@ -94,6 +102,7 @@ function recordingRegistry(onArm?: (input: unknown) => void) {
   };
   return {
     registry,
+    context: observed,
     executions: (name?: string): number => name === undefined
       ? [...counts.values()].reduce((a, b) => a + b, 0) : counts.get(name) ?? 0,
   };
@@ -101,16 +110,17 @@ function recordingRegistry(onArm?: (input: unknown) => void) {
 
 function fixture(): IFixture {
   const arms: unknown[] = [];
-  const { registry, executions } = recordingRegistry((input) => arms.push(input));
+  const { registry, executions, context: observed } = recordingRegistry((input) => arms.push(input));
   return {
     ...installModelSkin(registry),
     generate: installHumanParameters(registry, () => assert.fail()).generate,
     arms,
+    context: observed,
     executions,
   };
 }
 
-test("settled skin queries freeze physical rows and preserve archive bytes without duplicating the body mesh", (): void => {
+test("fresh skin construction keeps physical rows off the archived body", (): void => {
   const settledByName: Map<string, boolean> = new Map();
   const registry: IAutoMovieCompilerRegistry = {
     register(definition) {
@@ -119,8 +129,8 @@ test("settled skin queries freeze physical rows and preserve archive bytes witho
     },
   };
   installModelSkin(registry);
-  for (const name of ["human.skinSurface", "human.boundSkin", "human.skinBodyMesh", "human.drawSkin"])
-    assert.equal(settledByName.get(name), true, `${name} must be settled`);
+  for (const name of ["human.skinSurface", "human.armSketches", "human.boundSkin", "human.skinBodyMesh", "human.drawSkin"])
+    assert.ok(!settledByName.has(name), `${name} must run for each construction`);
 
   const construction = createHumanTubeConstruction(1, { contact: false });
   const id = AutoMovieGeometryPlainContentOperations.digestPlainContent({ tube: 1 });
@@ -144,8 +154,8 @@ test("settled skin queries freeze physical rows and preserve archive bytes witho
 });
 
 test("arm drawings follow their own joints and finger tapes across edits and undo", () => {
-  const { registry, executions } = recordingRegistry();
-  const read = installHumanArms(registry)(context);
+  const { context: observed, executions } = recordingRegistry();
+  const read = installHumanArms(observed);
   const params = HUMAN_TEST_PEOPLE.smallMan.params;
   const body = humanBodyAnatomyResolve(params);
   const own = humanCanonicalJointsOf(params);
@@ -161,7 +171,7 @@ test("arm drawings follow their own joints and finger tapes across edits and und
     [{ own: { ...own, leftFoot: [42, 70, 20] } }], same, fingers,
   );
   assert.deepEqual(read(foot), cold);
-  assert.equal(executions("human.armSketches"), 1);
+  assert.equal(executions("human.armSketches"), 2);
   for (const side of ["left", "right"] as const) {
     const changed = drawHumanArms.input(
       body, [{ own }, { own }], { ...same, hand: true },
@@ -179,16 +189,16 @@ test("arm drawings follow their own joints and finger tapes across edits and und
   const moved = drawHumanArms.input(body, [{ own: { ...own, leftHand: wrist } }], same, fingers);
   assert.deepEqual(read(moved), drawHumanArms(moved));
   assert.deepEqual(read(structuredClone(base)), cold);
-  assert.equal(executions("human.armSketches"), 4);
+  assert.equal(executions("human.armSketches"), 6);
 });
 
 function identify(input: Omit<IPreparation, "identity">): IPreparation {
   return { ...input, identity: humanSkinIdentity(context, input) };
 }
 
-test("arm cache keys keep fitted width, turn and standing depth through undo", (): void => {
-  const { registry, executions } = recordingRegistry();
-  const read = installHumanArms(registry)(context);
+test("arm drawings keep fitted width, turn and standing depth through undo", (): void => {
+  const { context: observed, executions } = recordingRegistry();
+  const read = installHumanArms(observed);
   const person = HUMAN_TEST_PEOPLE.averageWoman.params;
   const body = humanBodyAnatomyResolve(person);
   const own = humanCanonicalJointsOf(person);
@@ -210,7 +220,7 @@ test("arm cache keys keep fitted width, turn and standing depth through undo", (
     assert.deepEqual(request.ridge, line);
     assert.deepEqual(read(input(structuredClone(ridge))), original);
   }
-  assert.equal(executions("human.armSketches"), 4);
+  assert.equal(executions("human.armSketches"), 7);
 });
 
 test("abdominal observations invalidate detached preparations before any surface is drawn", (): void => {
@@ -242,7 +252,7 @@ test("abdominal observations invalidate detached preparations before any surface
       assert.notEqual(spec(changed), spec(original));
       const stale = { ...changed, identity: original.identity };
       assert.ok(!verifyHumanPreparation(stale, context.digest));
-      const result = queries.encode(context, stale);
+      const result = queries.encode(queries.context, stale);
       assert.ok(!result.success);
       assert.deepEqual(result.errors.map(({ segments }) => segments), [["identity"]]);
       assert.equal(queries.executions(), 0);
@@ -280,17 +290,17 @@ for (const count of [16, 32])
         construction: { ...plain.construction, detail: i % 2 ? "coordinates" : "contact" },
       });
       assert.notEqual(plain.identity, edited.identity);
-      assert.deepEqual(queries.skin(context, edited), expected);
-      assert.deepEqual(queries.skin(context, plain), expected);
+      assert.deepEqual(queries.skin(queries.context, edited), expected);
+      assert.deepEqual(queries.skin(queries.context, plain), expected);
     }
-    assert.equal(queries.executions("human.boundSkin"), count + 1);
-    assert.equal(queries.executions("human.skinSurface"), 1);
+    assert.equal(queries.executions("human.boundSkin"), 2 * count);
+    assert.equal(queries.executions("human.skinSurface"), 2 * count);
     const finer = identify({ ...plain, construction: { ...plain.construction, accuracy: 0.00005 } });
-    assert.deepEqual(queries.skin(context, finer), expected);
+    assert.deepEqual(queries.skin(queries.context, finer), expected);
     const absent = identify({ ...plain, bind: [] });
-    assert.deepEqual(queries.skin(context, absent), expected);
-    assert.deepEqual(queries.skin(context, plain), expected);
-    assert.equal(queries.executions("human.skinSurface"), 3);
+    assert.deepEqual(queries.skin(queries.context, absent), expected);
+    assert.deepEqual(queries.skin(queries.context, plain), expected);
+    assert.equal(queries.executions("human.skinSurface"), 2 * count + 3);
     assert.equal(queries.executions("human.armSketches"), 0);
     assert.deepEqual(fixture().skin(context, plain), expected);
   });
@@ -318,7 +328,7 @@ test("branch edits invalidate detached bindings and removal restores the origina
     const stale = { ...changed, identity: added.identity };
     assert.ok(!verifyHumanPreparation(stale, context.digest));
     const queries = fixture();
-    const encoded = queries.encode(context, stale);
+    const encoded = queries.encode(queries.context, stale);
     assert.ok(!encoded.success);
     assert.deepEqual(encoded.errors.map(({ segments }) => segments), [["identity"]]);
     assert.equal(queries.executions(), 0);
@@ -339,7 +349,7 @@ test("a missing bind keeps the earlier deviation warning", () => {
     parameters: createHumanParameterExample(),
   });
   for (const deviation of [-0.001, 0.001, -0.001]) {
-    const result = queries.wearerSkin(context, input, deviation);
+    const result = queries.wearerSkin(queries.context, input, deviation);
     assert.ok(!result.success && result.errors.some(({ reason }) => reason.includes("native bind")));
     assert.deepEqual((result.warnings ?? []).map(({ segments, value }) => [segments, value]),
       deviation < 0 ? [[["deviation"], deviation]] : []);
@@ -348,6 +358,15 @@ test("a missing bind keeps the earlier deviation warning", () => {
 
 test("a missing bind separates only the selected attachment revisions across installations", () => {
   const keys = new Map<string, string[]>();
+  const capture: IAutoMovieCompilerQueryContext = {
+    ...context,
+    service(name, run, input) {
+      const seen = keys.get(name) ?? [];
+      seen.push(context.digest(input));
+      keys.set(name, seen);
+      return run(input);
+    },
+  };
   const registry: IAutoMovieCompilerRegistry = {
     register(definition) {
       return (current, key) => {
@@ -370,7 +389,7 @@ test("a missing bind separates only the selected attachment revisions across ins
       unused: { revision: unrelated, region: "scalp", prepare },
     };
     const queries = installModelSkin(registry, { attachments });
-    const result = queries.appearance(context, input, {
+    const result = queries.appearance(capture, input, {
       appearance: { attachments: [{ region: "lash", side: "right", factory: "curve", revision: "one" }] },
     }, 256);
     assert.ok(!result.success && result.errors.some((error) => error.reason.includes("native bind")));
@@ -385,25 +404,25 @@ test("a missing bind separates only the selected attachment revisions across ins
   }
 });
 
-test("neutral drawings reuse the projected binding, including an unavailable body", () => {
+test("neutral drawings repeat the projected binding, including an unavailable body", () => {
   const queries = fixture();
   const input = identify({
     construction: { accuracy: 0.0001, detail: "draw" },
     skeleton: { bones: [], centerlines: [], helpers: [] },
     parameters: createHumanParameterExample(),
   });
-  const first = queries.drawing(context, input);
+  const first = queries.drawing(queries.context, input);
   assert.ok(!first.success && first.errors.some(({ reason }) => reason.includes("native bind")));
-  assert.deepEqual(queries.drawing(context, input), first);
-  assert.equal(queries.executions("human.drawSkin"), 1);
-  assert.equal(queries.executions("human.boundSkin"), 1);
-  const edited = identify({ ...input, bind: [] });
-  assert.ok(!queries.drawing(context, edited).success);
-  assert.deepEqual(queries.drawing(context, input), first);
+  assert.deepEqual(queries.drawing(queries.context, input), first);
   assert.equal(queries.executions("human.drawSkin"), 2);
+  assert.equal(queries.executions("human.boundSkin"), 2);
+  const edited = identify({ ...input, bind: [] });
+  assert.ok(!queries.drawing(queries.context, edited).success);
+  assert.deepEqual(queries.drawing(queries.context, input), first);
+  assert.equal(queries.executions("human.drawSkin"), 4);
 });
 
-test("paint revisions request one coordinate binding and separate appearance keys", (): void => {
+test("paint revisions draw fresh bindings and separate appearance keys", (): void => {
   const queries: IFixture = fixture();
   const input: IPreparation = identify({
     construction: { accuracy: 0.0001, detail: "draw" },
@@ -414,15 +433,15 @@ test("paint revisions request one coordinate binding and separate appearance key
   // Empty bones stop at the native bind check. Observe the actual keys up
   // to this boundary without building another full body just to count them.
   for (const b of [0, 1, 0]) {
-    const result = queries.appearance(context, input, {
+    const result = queries.appearance(queries.context, input, {
       appearance: { skin: { oiliness: 0, wrinkles: 0, paint: { base: { r: 0, g: 1, b, a: 1, hex: null } } } },
     });
     assert.ok(!result.success && result.errors.some((error) => error.reason.includes("native bind")));
   }
-  assert.ok(!queries.skin(context, charted).success);
+  assert.ok(!queries.skin(queries.context, charted).success);
   assert.equal(queries.executions("human.appearance"), 2);
-  assert.equal(queries.executions("human.boundSkin"), 1);
-  assert.equal(queries.executions("human.skinSurface"), 1);
+  assert.equal(queries.executions("human.boundSkin"), 4);
+  assert.equal(queries.executions("human.skinSurface"), 4);
 });
 
 test("detached edits refuse before construction, while missing registration reports the actual evidence", (): void => {
@@ -438,16 +457,16 @@ test("detached edits refuse before construction, while missing registration repo
     { ...input, parameters: { ...input.parameters, head: { ...input.parameters.head, mouthOpening: 48 } } },
   ];
   for (const edit of edits) {
-    const stale: ReturnType<typeof queries.encode> = queries.encode(context, edit);
+    const stale: ReturnType<typeof queries.encode> = queries.encode(queries.context, edit);
     assert.ok(!stale.success);
     assert.deepEqual(stale.errors.map((error) => error.segments), [["identity"]]);
   }
   assert.equal(queries.executions(), 0);
 
-  const missing: ReturnType<typeof queries.skin> = queries.skin(context, input);
+  const missing: ReturnType<typeof queries.skin> = queries.skin(queries.context, input);
   assert.ok(!missing.success);
   assert.ok(missing.errors.some((error) => error.reason.includes("native bind")));
-  const encoded: ReturnType<typeof queries.encode> = queries.encode(context, input);
+  const encoded: ReturnType<typeof queries.encode> = queries.encode(queries.context, input);
   assert.ok(!encoded.success);
   assert.ok(encoded.errors.every((error) => error.producer === "human.encodeSkin"));
   assert.deepEqual(encoded.errors.map(({ segments, reason }) => ({ segments, reason })),
@@ -598,7 +617,7 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
       queries.executions("human.skinArchive"),
     ];
     const fresh: IPreparation = identify({ ...again.value, parameters: shape, construction });
-    const surfaceRead: ReturnType<IFixture["wearer"]> = queries.wearer(context, fresh);
+    const surfaceRead: ReturnType<IFixture["wearer"]> = queries.wearer(queries.context, fresh);
     assert.ok(surfaceRead.success, surfaceRead.success ? "" : JSON.stringify(surfaceRead.errors));
     const countsAfterWearer: readonly [number, number, number, number] = [
       queries.executions("human.skinSurface"),
@@ -621,12 +640,12 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
 
   beforeAll((): void => {
     assert.ok(state);
-    const fitted = state.queries.wearer(context, state.fresh, stance);
+    const fitted = state.queries.wearer(state.queries.context, state.fresh, stance);
     assert.ok(fitted.success, fitted.success ? "" : JSON.stringify(fitted.errors));
     assert.equal(state.queries.executions("human.boundSkin"), 1);
     assert.equal(state.queries.executions("human.posedWearer"), 1);
     assert.equal(state.queries.executions("human.skinArchive"), 0);
-    const drawn: ReturnType<IFixture["skin"]> = state.queries.skin(context, state.fresh);
+    const drawn: ReturnType<IFixture["skin"]> = state.queries.skin(state.queries.context, state.fresh);
     assert.ok(drawn.success, drawn.success ? "" : JSON.stringify(drawn.errors));
     state.drawnSummary = {
       skeleton: drawn.value.skeleton,
@@ -642,7 +661,7 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
 
   beforeAll((): void => {
     assert.ok(state);
-    const encoded: ReturnType<IFixture["encode"]> = state.queries.encode(context, structuredClone(state.fresh));
+    const encoded: ReturnType<IFixture["encode"]> = state.queries.encode(state.queries.context, structuredClone(state.fresh));
     assert.ok(encoded.success, encoded.success ? "" : JSON.stringify(encoded.errors));
     state.encodedSummary = {
       identity: encoded.value.identity,
@@ -690,11 +709,11 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     assert.equal(drawnSummary.skeleton, again.value.skeleton);
     assert.equal(drawnSummary.bind, fresh.identity);
     assert.equal(drawnSummary.hasCoordinates, true);
-    // Same-session skin reads bind once without encoding an archive.
-    assert.deepEqual(countsAfterSkin, [1, 1, 0]);
+    // The posed wearer and the skin each bind their own fresh surface.
+    assert.deepEqual(countsAfterSkin, [3, 2, 0]);
     assert.equal(encodedSummary.archiveValid, true);
     assert.equal(drawnSummary.bind, encodedSummary.identity);
-    assert.deepEqual(countsAfterEncode, [1, 1, 1]);
+    assert.deepEqual(countsAfterEncode, [4, 3, 1]);
   });
 
   test("the direct surface and installed archive agree on bind geometry and construction findings", (): void => {
@@ -702,7 +721,8 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     const { queries, fresh } = state;
     const direct = prepareHumanSkinSurface(fresh);
     assert.ok(direct.success, direct.success ? "" : JSON.stringify(direct.errors));
-    const encoded = queries.encode(context, fresh);
+    const start = queries.executions("human.skinSurface");
+    const encoded = queries.encode(queries.context, fresh);
     assert.ok(encoded.success, encoded.success ? "" : JSON.stringify(encoded.errors));
     const { archive, identity } = encoded.value;
     const restored = decodeHumanSkin(archive, identity, archive.length);
@@ -719,14 +739,14 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     // Binding appends its own notes after the original construction's.
     const notes = options.diagnostics ?? [];
     assert.deepEqual(restored.constructionDiagnostics.slice(0, notes.length), notes);
-    assert.equal(queries.executions("human.armSketches"), 1);
-    assert.equal(queries.executions("human.skinSurface"), 1);
+    for (const name of ["human.armSketches", "human.headLayout", "human.skinSurface"])
+      assert.equal(queries.executions(name), start + 1, name);
   });
 
   test("a seated trace follows the same archived abdominal vertices through each stage and back", (): void => {
     assert.ok(state);
     const { queries, fresh } = state;
-    const encoded = queries.encode(context, fresh);
+    const encoded = queries.encode(queries.context, fresh);
     assert.ok(encoded.success);
     const { archive, identity } = encoded.value;
     const prepared = decodeHumanSkin(archive, identity, archive.length);
@@ -752,13 +772,14 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     assert.deepEqual(read("neutral"), before);
   });
 
-  test("one registered binding supplies detached archives, anatomical toes and material readers", (): void => {
+  test("fresh bindings agree on detached archives, anatomical toes and material readers", (): void => {
     assert.ok(state);
-    const { queries, fresh: input } = state;
-    const encodedRead: ReturnType<typeof queries.encode> = queries.encode(context, structuredClone(input));
+    const { fresh: input } = state;
+    const queries = fixture();
+    const encodedRead: ReturnType<typeof queries.encode> = queries.encode(queries.context, structuredClone(input));
     assert.ok(encodedRead.success, encodedRead.success ? "" : JSON.stringify(encodedRead.errors));
     const { archive, identity } = encodedRead.value;
-    const wearer = queries.wearer(context, input);
+    const wearer = queries.wearer(queries.context, input);
     assert.ok(wearer.success, wearer.success ? "" : JSON.stringify(wearer.errors));
     assert.ok(wearer.value.vertices.length > 0);
     assert.ok(wearer.value.vertices.length < wearer.value.neutral.positions.length / 3);
@@ -784,10 +805,10 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
       assert.ok(V.distance(V.add(knee, shin), ankle) < 1e-9, side);
     }
     const drawOnly = identify({ ...input, construction: { ...input.construction, detail: "draw" } });
-    assert.ok(queries.wearer(context, drawOnly).success);
-    assert.equal(queries.executions("human.skinWearer"), 1);
+    assert.ok(queries.wearer(queries.context, drawOnly).success);
+    assert.equal(queries.executions("human.skinWearer"), 2);
     // Between hips and chest the trunk is one closed outline inside the whole one.
-    const sections = queries.sections(context, input);
+    const sections = queries.sections(queries.context, input);
     assert.ok(sections.success, sections.success ? "" : JSON.stringify(sections.errors));
     const { floor, crown, cut } = sections.value;
     const [hips, chest] = ["hips", "chest"].map((name) => 1000 * input.bind!.flatMap(({ stations }) => stations)
@@ -796,7 +817,7 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     const [torso, whole] = [true, false].map((selected) => cut((hips! + chest!) / 2 - floor, selected, [[1, 0]]));
     assert.deepEqual([torso!.outer.length, torso!.flags], [1, []]);
     assert.ok(torso!.extremes![0]!.reach <= whole!.extremes![0]!.reach);
-    assert.equal(queries.executions("human.skinSurface"), 1);
+    assert.equal(queries.executions("human.skinSurface"), 4);
     assert.equal(queries.executions("human.boundSkin"), 1);
     assert.equal(queries.executions("human.skinArchive"), 1);
     assert.equal(identity, input.identity);
@@ -812,7 +833,7 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     assert.deepEqual(Uint32Array.from(restored.bodyMesh.indices!), wearer.value.neutral.indices);
     assert.deepEqual(encodeHumanSkin(restored, identity, archive.length), archive);
     // A garment is fitted on the same bent person that the archive gives back.
-    const fitted = queries.wearer(context, input, stance);
+    const fitted = queries.wearer(queries.context, input, stance);
     assert.ok(fitted.success, fitted.success ? "" : JSON.stringify(fitted.errors));
     const { neutral: bent } = fitted.value;
     const instance = restored.instantiate();
@@ -831,11 +852,14 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     assert.ok(Math.abs(span(landmarks) - span(bent.joints)) < 1e-12);
     // A posed skin has live joints, and its frames come from the pose.
     assert.equal(bent.frames, undefined);
-    const refitted = queries.wearer(context, structuredClone(input), structuredClone(stance));
+    const refitted = queries.wearer(queries.context, structuredClone(input), structuredClone(stance));
     assert.ok(refitted.success);
     assert.deepEqual(refitted.value.neutral.positions, bent.positions);
-    for (const name of ["human.armSketches", "human.skinSurface", "human.boundSkin", "human.posedWearer", "human.skinArchive"])
-      assert.equal(queries.executions(name), 1, name);
+    for (const name of ["human.armSketches", "human.headLayout", "human.skinSurface"])
+      assert.equal(queries.executions(name), 6, name);
+    assert.equal(queries.executions("human.boundSkin"), 3);
+    assert.equal(queries.executions("human.posedWearer"), 2);
+    assert.equal(queries.executions("human.skinArchive"), 1);
     const stripped: Uint8Array = encodeHumanSkin(restored, identity, archive.length, { includeCoordinates: false });
     assert.equal(verifyHumanArchive(input, stripped), false);
     const contact: IPreparation = identify({
@@ -845,7 +869,7 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
       { ...restored, revision: contact.identity }, contact.identity, archive.length,
     )), false);
     archive.fill(0);
-    const result: ReturnType<typeof queries.skin> = queries.skin(context, input);
+    const result: ReturnType<typeof queries.skin> = queries.skin(queries.context, input);
     assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
     const { bodyMesh, bind, model, joints, meshes, skeleton, coordinates } = result.value;
     const driven: IAutoMovieMeshMorphTarget[] = bodyMesh.targets!.filter(
@@ -893,18 +917,18 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     assert.equal(correctives.folds, drawing.correctives!.folds);
     const share: number = correctives.folds[0]!.share;
     correctives.folds[0]!.share = share / 2;
-    const againRead: ReturnType<typeof queries.skin> = queries.skin(context, input);
+    const againRead: ReturnType<typeof queries.skin> = queries.skin(queries.context, input);
     assert.ok(againRead.success);
     assert.equal(againRead.value.bodyMesh.skin!.correctives!.folds[0]!.share, share);
-    const copy: ReturnType<typeof queries.encode> = queries.encode(context, input);
+    const copy: ReturnType<typeof queries.encode> = queries.encode(queries.context, input);
     assert.ok(copy.success && verifyHumanArchive(input, copy.value.archive));
-    const neutral = queries.appearance(context, input, {});
+    const neutral = queries.appearance(queries.context, input, {});
     assert.ok(neutral.success);
     assert.equal(neutral.value.model.id, model.id);
     assert.deepEqual(neutral.value.losses, []);
     const draw = identify({ ...input, construction: { ...input.construction, detail: "draw" } });
     function portrait(melanin: number, size?: number, told: readonly string[] = []): IAutoMovieModelProducts.IAppearance {
-      const appearanceResult = queries.appearance(context, draw, {
+      const appearanceResult = queries.appearance(queries.context, draw, {
         pigmentation: { melanin, eumelaninShare: 0.7, haemoglobin: 0.02, iris: "green" },
       }, size);
       assert.ok(appearanceResult.success, appearanceResult.success ? "" : JSON.stringify(appearanceResult.errors));
@@ -934,26 +958,25 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     assert.equal(c.mesh.colors![0], colour);
     assert.equal(repeated.model.id, first.model.id);
     // A drawing without coordinates is the same binding under its own name.
-    const plain: ReturnType<typeof queries.skin> = queries.skin(context, draw);
+    const plain: ReturnType<typeof queries.skin> = queries.skin(queries.context, draw);
     assert.ok(plain.success);
     assert.equal(plain.value.coordinates, null);
     assert.deepEqual([plain.value.bind, plain.value.model.id], [draw.identity, `human.skin.${draw.identity}`]);
     assert.deepEqual(plain.value.bodyMesh.positions, bodyMesh.positions);
-    assert.equal(queries.executions("human.boundSkin"), 1);
-    assert.equal(queries.executions("human.skinArchive"), 1);
+    assert.equal(queries.executions("human.boundSkin"), 11);
+    assert.equal(queries.executions("human.skinArchive"), 2);
     assert.equal(queries.executions("human.appearance"), 2);
-    assert.equal(queries.executions("human.armSketches"), 1);
+    for (const name of ["human.armSketches", "human.headLayout", "human.skinSurface"])
+      assert.equal(queries.executions(name), 14, name);
     assert.ok(c.mesh.physicalVertices);
     assert.equal(c.mesh.physicalVertices.vertices.length, meshes[0]!.rows.length);
   });
 
-  // Each edit draws one more person beside the one of the suite, so no case
-  // draws a second whole surface only to have something to compare with.
   test.each([
     ["neckBaseCircumference", 1.04],
     ["rectusAbdominisThickness", 14],
     ["abdominalSubcutaneousFatThickness", 28],
-  ] as const)("an edited %s draws one new surface, and its undo finds the first one again", (key, edit): void => {
+  ] as const)("editing %s and undoing it each draw the whole surface", (key, edit): void => {
     assert.ok(state);
     const { queries, fresh } = state;
     const { parameters } = fresh;
@@ -971,7 +994,7 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     assert.notEqual(changed.identity, fresh.identity);
     assert.notEqual(spec(changed), spec(fresh));
     function read(input: IPreparation) {
-      const result = queries.wearer(context, input);
+      const result = queries.wearer(queries.context, input);
       assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
       return result.value.neutral;
     }
@@ -979,7 +1002,7 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
       ["human.skinSurface", "human.boundSkin", "human.skinArchive"].map((name) => queries.executions(name));
     const [surfaces, bound, archives] = counts();
     const original = read(fresh);
-    assert.deepEqual(counts(), [surfaces, bound, archives]);
+    assert.deepEqual(counts(), [surfaces! + 1, bound, archives]);
     const drawn = queries.arms.length;
     const edited = read(changed);
     assert.notDeepEqual(edited.positions, original.positions);
@@ -993,10 +1016,12 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
       assert.notDeepEqual(ridge(queries.arms.at(-1)), ridge(queries.arms[0]));
     }
     assert.deepEqual(read(structuredClone(fresh)), original);
-    assert.deepEqual(counts(), [surfaces! + 1, bound, archives]);
+    assert.equal(queries.arms.length, drawn + 2);
+    assert.equal(queries.executions("human.headLayout"), surfaces! + 3);
+    assert.deepEqual(counts(), [surfaces! + 3, bound, archives]);
   });
 
-  test("a crest adds obstacles without redrawing the surface for contact or undo", (): void => {
+  test("a crest adds obstacles while contact and undo redraw the same surface", (): void => {
     assert.ok(state);
     const { queries, fresh } = state;
     const contact = identify({
@@ -1004,7 +1029,7 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     });
     const extended = identify({ ...contact, branches: [crest()] });
     const read = (input: IPreparation) => {
-      const result = queries.wearer(context, input);
+      const result = queries.wearer(queries.context, input);
       assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
       return result.value.neutral;
     };
@@ -1017,6 +1042,6 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     assert.deepEqual(added.indices, original.indices);
     assert.deepEqual(added.rings, original.rings);
     assert.deepEqual(read(fresh), original);
-    assert.equal(queries.executions("human.skinSurface"), start);
+    assert.equal(queries.executions("human.skinSurface"), start + 4);
   });
 });

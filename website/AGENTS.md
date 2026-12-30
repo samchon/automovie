@@ -1,6 +1,6 @@
 # Website
 
-`@automovie/website` presents the SDK on a public, statically exported Next.js site. Fix package behavior at its owner.
+Use `@automovie/website` to present the SDK on a public, statically exported Next.js site. Report [incorrect SDK results](.agents/skills/site/results.md) to the package owner.
 
 - Follow [Site pages](.agents/skills/site/SKILL.md) for copy, examples, browser code, export and verification.
 - Follow [Design](DESIGN.md) for layout and appearance.

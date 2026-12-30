@@ -21,6 +21,15 @@ export function catalogReading(
     : subject.type === "space"
       ? { type: "environment", id: "site", entries: [], space: subject }
       : { type: "environment", id: "site", seed: 5, entries: [{ type: "place", id: "unit", content: subject }] };
+  if (option === "absent") {
+    const result = api.compile(declaration);
+    assert.ok(result.value);
+    assert.deepEqual(result.warnings ?? [], []);
+    return [
+      result.success ? [] : result.errors.map(({ kind, segments, value }) => [kind, segments, value]),
+      result.value.placements.map(({ path }) => path),
+    ];
+  }
   const finding = option === "borders" ? /missing neighbor "pier"/
     : option === "hollows" ? /^Unknown hollowing region \["cellar"\]$/
     : option === "footing" ? /degrees of slope/

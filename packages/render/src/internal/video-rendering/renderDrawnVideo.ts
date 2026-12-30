@@ -652,6 +652,9 @@ export async function renderDrawnVideo(
             args,
             frameRate,
             audio: plan.audio,
+            ...(subject.scheduleFindings?.length && {
+              scheduleFindings: structuredClone(subject.scheduleFindings),
+            }),
             ...(diagnostics === undefined ? {} : { diagnostics }),
           },
       errors,
@@ -692,6 +695,7 @@ export async function renderDrawnVideo(
   const drawn: Pick<
     IAutoMovieDrawnVideoResult,
     | "frames"
+    | "scheduleFindings"
     | "diagnostics"
     | "sound"
     | "cut"
@@ -701,6 +705,9 @@ export async function renderDrawnVideo(
     | "flow"
   > = {
     frames,
+    ...(subject.scheduleFindings?.length && {
+      scheduleFindings: structuredClone(subject.scheduleFindings),
+    }),
     ...(diagnostics === undefined ? {} : { diagnostics }),
     ...(sound === undefined ? {} : { sound }),
     ...(cut === undefined ? {} : { cut }),

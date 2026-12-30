@@ -1,6 +1,7 @@
-import type { IAutoMovieResolvedStaging } from "@automovie/interface";
+import type { IAutoMovieResolvedStaging, IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import { muteStatement } from "../staging-opening/muteStatement";
+import { arrivalGoal } from "../staging-reading/arrivalGoal";
 
 /**
  * A staging as it is played once its moments have their seconds.
@@ -18,6 +19,14 @@ export function settleMoments(
   taken?: (moment: number) => boolean,
 ): IAutoMovieResolvedStaging {
   const isNever = (moment: number): boolean => seconds[moment] === Infinity;
+  // Compare the planned moments. A cut can shorten a live interval independently.
+  function atArrival({ statement, moments }: IAutoMovieResolvedStatement): boolean {
+    if (statement.type !== "goal" || statement.when.type !== "interval" ||
+        statement.when.to === null || statement.when.atCoincidence !== "moment") return false;
+    const first: number = moments[0]!;
+    const last: number = moments[1]!;
+    return !isNever(first) && seconds[first] === seconds[last];
+  }
   let bodiesChanged: boolean = false;
   for (let i: number = 0; i < staging.bodies.length; ++i) {
     const body = staging.bodies[i]!;
@@ -31,6 +40,7 @@ export function settleMoments(
     const declared = staging.statements[i]!;
     if (
       isNever(declared.from) ||
+      atArrival(declared) ||
       (taken !== undefined && declared.cuts.length > 0) ||
       (declared.statement.type === "instant" ? declared.to !== declared.from : isNever(declared.to))
     ) {
@@ -51,14 +61,19 @@ export function settleMoments(
     statements: !statementsChanged
       ? staging.statements
       : staging.statements.map((declared) => {
-          if (isNever(declared.from))
-            return { ...muteStatement(declared), from: -1, to: -1, cuts: empty, moments: empty };
+          if (isNever(declared.from)) {
+            // Keep the number of an unreached instant for the motion's
+            // clock table. A cancelled action has no instant of its own.
+            const from = declared.statement.type === "instant" ? declared.from : -1;
+            return { ...muteStatement(declared), from, to: from, cuts: empty, moments: empty };
+          }
           const one = taken === undefined || declared.cuts.length === 0
             ? declared
             : { ...declared, cuts: declared.cuts.filter(taken) };
           // What asks for nothing needs no time, and may not be refused for having none.
           if (one.statement.type === "instant")
             return one.to === one.from ? one : { ...one, to: one.from };
+          if (atArrival(one)) return arrivalGoal(one);
           return isNever(one.to) ? { ...one, to: 1 } : one;
         }),
   };

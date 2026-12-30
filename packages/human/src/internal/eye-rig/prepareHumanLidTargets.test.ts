@@ -428,3 +428,270 @@ test("Limit eyelid scratch storage and gain validation to the active support —
   assert.ok(work.every((bytes) => bytes <= 3 * vertexCount * Float64Array.BYTES_PER_ELEMENT),
     JSON.stringify({ vertexCount, work }));
 });
+
+test("symmetric curved almond lids keep identical column binning and reflect all right-eye driven targets", (): void => {
+  const rig: IHumanDerivedSkinRig = deriveHumanTubeRig();
+  const radius: number = 0.012;
+  const globe: number[] = [];
+  for (let i: number = 0; i <= 24; ++i) {
+    for (let j: number = 0; j < 24; ++j) {
+      const a: number = (i * Math.PI) / 24;
+      const b: number = (j * 2 * Math.PI) / 24;
+      const cosA: number = AutoMovieGeometryMath.cos(a);
+      const bulge: number = cosA > 0.85 ? 0.0018 * ((cosA - 0.85) / 0.15) : 0;
+      const r: number = radius + bulge;
+      globe.push(
+        r * cosA,
+        r * AutoMovieGeometryMath.sin(a) * AutoMovieGeometryMath.cos(b),
+        r * AutoMovieGeometryMath.sin(a) * AutoMovieGeometryMath.sin(b),
+      );
+    }
+  }
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+  const upper: number[] = [];
+  const lower: number[] = [];
+  // Asymmetric medial/lateral span (width not an integer multiple of 0.8 mm COLUMN)
+  // with curved almond margin elevations so unreflected dz binning breaks left/right parity.
+  const lateralOffsets: readonly number[] = [-0.0073, -0.0051, -0.0029, -0.0007, 0.0015, 0.0037, 0.0061, 0.0086];
+  const eyes: Parameters<typeof deriveHumanLidRig>[0]["eyes"] = (["leftEye", "rightEye"] as const).map((bone) => {
+    const centre: readonly [number, number, number] = rig.jointPositions.get(bone)!;
+    const out: number = centre[2] < 0 ? -1 : 1;
+    const baseVertex: number = positions.length / 3;
+    const phiRows: readonly number[] = [-48, -36, -24, -14, 14, 24, 36, 48];
+    const cols: number = lateralOffsets.length;
+    for (const basePhi of phiRows) {
+      for (const lat of lateralOffsets) {
+        // Curve the fissure narrower toward the canthi and asymmetric medially vs laterally.
+        const curve: number = 6 * (lat / 0.0086) * (lat / 0.0086) + 2.5 * (lat / 0.0086);
+        const phi: number = basePhi > 0 ? basePhi - curve : basePhi + curve;
+        const p: number = (phi * Math.PI) / 180;
+        const sinT: number = lat / radius;
+        const cosT: number = Math.sqrt(Math.max(0, 1 - sinT * sinT));
+        const nx: number = AutoMovieGeometryMath.cos(p) * cosT;
+        const ny: number = AutoMovieGeometryMath.sin(p);
+        const nz: number = out * sinT;
+        const r: number = radius + 0.0002;
+        positions.push(centre[0] + r * nx, centre[1] + r * ny, centre[2] + r * nz);
+        normals.push(nx, ny, nz);
+        upper.push(basePhi > 0 ? 0.9 * Math.max(0, 1 - (basePhi - 14) / 45) : 0);
+        lower.push(basePhi < 0 ? 0.9 * Math.max(0, 1 - (-14 - basePhi) / 45) : 0);
+      }
+    }
+    for (let rIdx: number = 0; rIdx + 1 < phiRows.length; ++rIdx) {
+      if (phiRows[rIdx]! < 0 && phiRows[rIdx + 1]! > 0) continue;
+      for (let cIdx: number = 0; cIdx + 1 < cols; ++cIdx) {
+        const a: number = baseVertex + rIdx * cols + cIdx;
+        const b: number = a + 1;
+        const c: number = a + cols;
+        const d: number = c + 1;
+        indices.push(...(bone === "leftEye" ? [a, b, d, a, d, c] : [a, d, b, a, c, d]));
+      }
+    }
+    return {
+      bone,
+      rest: rig.skeleton.bones.find((entry: IHumanBone): boolean => entry.bone === bone)!.rest,
+      centre,
+      globe,
+    };
+  });
+  const lidRig: IHumanLidRig | null = deriveHumanLidRig({
+    positions,
+    upper: Float64Array.from(upper),
+    lower: Float64Array.from(lower),
+    eyes,
+  });
+  assert.ok(lidRig !== null);
+  const partners: Int32Array = pairHumanSides(positions, indices);
+  for (let v: number = 0; v < lidRig.upper.length; ++v) {
+    const w: number = partners[v]!;
+    assert.ok(w >= 0);
+    assert.ok(Math.abs(lidRig.upper[v]! - lidRig.upper[w]!) <= 1e-12);
+    assert.ok(Math.abs(lidRig.lower[v]! - lidRig.lower[w]!) <= 1e-12);
+  }
+  const skin: IHumanSkinPoser = prepareHumanSkinPoser(stateHumanSkinRig({
+    skeleton: { ...rig.skeleton, helpers: lidRig.helpers, floors: [] },
+    jointAxes: rig.jointAxes,
+    restFrames: rig.restFrames,
+    expressionJoints: [...lidRig.expressionJoints, ...humanGazeJoints()],
+    channels: [],
+  }));
+  const palette: string[] = [
+    "head",
+    ...lidRig.sides.flatMap((side): readonly string[] => [side.upper, side.lower]),
+  ];
+  const vertexCount: number = positions.length / 3;
+  const boneIndices: number[] = new Array<number>(4 * vertexCount).fill(0);
+  const weights: number[] = new Array<number>(4 * vertexCount).fill(0);
+  for (let v: number = 0; v < vertexCount; ++v) weights[4 * v] = 1;
+  lidRig.sides.forEach((side, sideIndex): void => {
+    const upperSlot: number = 1 + 2 * sideIndex;
+    const lowerSlot: number = upperSlot + 1;
+    for (const v of side.vertices) {
+      const u: number = lidRig.upper[v]!;
+      const l: number = lidRig.lower[v]!;
+      const base: number = 4 * v;
+      boneIndices[base] = 0;
+      boneIndices[base + 1] = upperSlot;
+      boneIndices[base + 2] = lowerSlot;
+      weights[base] = Math.max(0, 1 - u - l);
+      weights[base + 1] = u;
+      weights[base + 2] = l;
+    }
+  });
+  const shape = AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape({ positions, normals, indices });
+  let reflected: number = 0;
+  const [alone, paired] = [undefined, partners].map(
+    (p: Int32Array | undefined): IAutoMovieMeshMorphTarget[] =>
+      prepareHumanLidTargets({
+        accuracy: HUMAN_SKIN_ACCURACY,
+        rig: lidRig,
+        skin,
+        positions,
+        palette,
+        boneIndices,
+        weights,
+        carried: [],
+        gaze: humanGazeJoints(),
+        shape,
+        ...(p === undefined ? {} : { partners: p }),
+        onSubStage: ({ counts }): void => {
+          reflected = counts!.reflectedTargets!;
+        },
+      }),
+  ) as [IAutoMovieMeshMorphTarget[], IAutoMovieMeshMorphTarget[]];
+  const second: number = paired.filter(({ name }): boolean => /^right/u.test(name)).length;
+  assert.ok(second > 0 && reflected >= second && reflected * 2 === paired.length,
+    `expected all ${paired.length / 2} right-eye targets reflected (>= ${second}), got ${reflected}`);
+  assert.deepEqual(
+    paired.map(({ name, weight, indices: rows }) => [name, weight, rows]),
+    alone.map(({ name, weight, indices: rows }) => [name, weight, rows]),
+  );
+
+  // An unrelated remote vertex with no sagittal partner (e.g. a closed lip-slit row)
+  // carried by cheekSquint must not disable right-eye driven target reflection when
+  // the eye's own local support + 1-ring matches, whereas an asymmetric shift inside
+  // the eye's support (with nonzero faceWeight) must disable reflection.
+  // Add a triangulated orbital-rim ring vertex (gap = 5 mm > conform band, so faceWeight = 1)
+  // on both eyes and include it in side.support, plus a triangulated unmatched remote lip vertex.
+  const leftCentre = lidRig.sides[0]!.centre;
+  const rightCentre = lidRig.sides[1]!.centre;
+  const rimDist: number = radius + 0.005;
+  const rimLeftV: number = vertexCount;
+  const rimRightV: number = vertexCount + 1;
+  const remoteVLeft: number = vertexCount + 2;
+  const remoteVRight: number = vertexCount + 3;
+  const remotePos: number[] = [
+    ...positions,
+    leftCentre[0] + rimDist, leftCentre[1], leftCentre[2],
+    rightCentre[0] + rimDist, rightCentre[1], rightCentre[2],
+    0.09, -0.05, -0.015,
+    0.09, -0.05, 0.014,
+  ];
+  const remoteNorm: number[] = [...normals, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0];
+  const l0: number = lidRig.sides[0]!.vertices[0]!;
+  const l1: number = lidRig.sides[0]!.vertices[1]!;
+  const r0: number = partners[l0]!;
+  const r1: number = partners[l1]!;
+  const remoteIndices: number[] = [
+    ...indices,
+    l0, l1, rimLeftV,
+    r0, rimRightV, r1,
+    rimLeftV, l1, remoteVLeft,
+    rimRightV, remoteVRight, r1,
+  ];
+  lidRig.sides[0]!.support = new Set([...lidRig.sides[0]!.vertices, rimLeftV]);
+  lidRig.sides[1]!.support = new Set([...lidRig.sides[1]!.vertices, rimRightV]);
+  const remotePartners: Int32Array = pairHumanSides(remotePos, remoteIndices);
+  assert.equal(remotePartners[rimLeftV], -1);
+  // Make the rim triangle symmetric while keeping remoteVLeft/remoteVRight disconnected from it.
+  const cleanRemoteIndices: number[] = [
+    ...indices,
+    l0, l1, rimLeftV,
+    r0, rimRightV, r1,
+  ];
+  const cleanRemotePartners: Int32Array = pairHumanSides(remotePos, cleanRemoteIndices);
+  assert.equal(cleanRemotePartners[rimLeftV], rimRightV);
+  assert.equal(cleanRemotePartners[remoteVLeft], -1);
+  assert.equal(cleanRemotePartners[remoteVRight], -1);
+  const remoteShape = AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape({
+    positions: remotePos,
+    normals: remoteNorm,
+    indices: cleanRemoteIndices,
+  });
+  const remoteCarried: IAutoMovieMeshMorphTarget[] = [
+    {
+      name: "eyeSquintLeft",
+      indices: [rimLeftV, remoteVLeft],
+      positions: [0, 0.001, 0, 0, 0.002, 0],
+      normals: null,
+    },
+    {
+      name: "eyeSquintRight",
+      indices: [rimRightV, remoteVRight],
+      positions: [0, 0.001, 0, 0, 0.0025, 0],
+      normals: null,
+    },
+  ];
+  let remoteReflected: number = 0;
+  let remoteDriven: number = 0;
+  const remoteTargets: IAutoMovieMeshMorphTarget[] = prepareHumanLidTargets({
+    accuracy: HUMAN_SKIN_ACCURACY,
+    rig: lidRig,
+    skin,
+    positions: remotePos,
+    palette,
+    boneIndices: [...boneIndices, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    weights: [...weights, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+    carried: remoteCarried,
+    gaze: humanGazeJoints(),
+    shape: remoteShape,
+    partners: cleanRemotePartners,
+    onSubStage: ({ counts }): void => {
+      remoteReflected = counts!.reflectedTargets!;
+      remoteDriven = counts!.drivenTargets!;
+    },
+  });
+  assert.ok(remoteDriven > 0 && remoteReflected * 2 === remoteDriven,
+    `expected all right-eye driven targets reflected despite remote unmatched row: ${remoteReflected}/${remoteDriven}`);
+  const remoteAlone: IAutoMovieMeshMorphTarget[] = prepareHumanLidTargets({
+    accuracy: HUMAN_SKIN_ACCURACY,
+    rig: lidRig,
+    skin,
+    positions: remotePos,
+    palette,
+    boneIndices: [...boneIndices, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    weights: [...weights, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+    carried: remoteCarried,
+    gaze: humanGazeJoints(),
+    shape: remoteShape,
+  });
+  assert.deepEqual(
+    remoteTargets.map(({ name, weight, indices: rows }) => [name, weight, rows]),
+    remoteAlone.map(({ name, weight, indices: rows }) => [name, weight, rows]),
+  );
+
+  // Asymmetric carried shift inside the eye's support must disable reflection.
+  let asymReflected: number = -1;
+  prepareHumanLidTargets({
+    accuracy: HUMAN_SKIN_ACCURACY,
+    rig: lidRig,
+    skin,
+    positions: remotePos,
+    palette,
+    boneIndices: [...boneIndices, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    weights: [...weights, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+    carried: [
+      remoteCarried[0]!,
+      { ...remoteCarried[1]!, positions: [0, 0.0025, 0, 0, 0.0025, 0] },
+    ],
+    gaze: humanGazeJoints(),
+    shape: remoteShape,
+    partners: cleanRemotePartners,
+    onSubStage: ({ counts }): void => {
+      asymReflected = counts!.reflectedTargets!;
+    },
+  });
+  assert.equal(asymReflected, 0);
+});

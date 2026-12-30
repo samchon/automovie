@@ -20,6 +20,7 @@ import {
   AutoMovieEnvironmentBuilding,
   AutoMovieEnvironmentFeature,
   AutoMovieEnvironmentGround,
+  AutoMovieEnvironmentLayout,
   AutoMovieEnvironmentRoom,
   AutoMovieEnvironmentSpace,
   AutoMovieEnvironmentWorkLine,
@@ -190,15 +191,13 @@ function office(
   const { names, doors } = props;
   const room = (id: string, x: number, width: number) =>
     ({ id, outline: { type: "rectangle", x, z: 0, width, depth: 8 } }) as const;
-  return {
-    type: "environment",
+  return AutoMovieEnvironmentLayout.create({
     id: "town",
     entries: [
       {
         type: "place",
         id: names.building,
-        content: {
-          type: "building",
+        content: AutoMovieEnvironmentBuilding.building({
           wallThickness: 0.2,
           slabThickness: 0.2,
           finish: FINISH,
@@ -222,7 +221,7 @@ function office(
               })),
             },
           ],
-        },
+        }),
       },
       {
         type: "place",
@@ -234,7 +233,7 @@ function office(
         },
       },
     ],
-  };
+  });
 }
 
 /** The relations that hold however the office stands, by the names of its request. */
@@ -497,7 +496,7 @@ describe("relations of a changed place", (): void => {
 
   test("furnishes distinct literal room paths under a turn and entry reorder", () => {
     using kept = new AutoMovieCompiler();
-    const read = (owner: AutoMovieCompiler, turned: boolean, reversed: boolean, missing: boolean) => {
+    const read = (owner: AutoMovieCompiler, degrees: 0 | 90 | 180, reversed: boolean, missing: boolean) => {
       const building = (id: string, level: string, x: number) => ({
         type: "place" as const, id, place: { offset: { x, y: 0, z: 0 } },
         content: AutoMovieEnvironmentBuilding.building({
@@ -517,32 +516,58 @@ describe("relations of a changed place", (): void => {
         building("wing/a", "L", 0), building("wing", "a/L", 20),
         desk("left", "wing/a", missing ? "absent" : "L"), desk("right", "wing", "a/L"),
       ];
+      const rotation = degrees === 90
+        ? { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 }
+        : { x: 0, y: degrees === 180 ? 1 : 0, z: 0, w: degrees === 180 ? 0 : 1 };
       const result = owner.environment.compile({
         type: "environment", id: "yard", entries: reversed ? entries.reverse() : entries,
-        frame: { position: { x: 3, y: 0, z: 1 }, rotation: { x: 0, y: turned ? 1 : 0, z: 0, w: turned ? 0 : 1 } },
+        frame: { position: { x: 3, y: 0, z: 1 }, rotation },
       });
       assert.ok(result.value);
       const errors = result.success ? [] : result.errors;
-      assert.equal(errors.length, missing ? 1 : 0, JSON.stringify(errors));
-      if (missing) assert.ok(errors[0]!.segments.includes("left") && errors[0]!.segments.includes("room"));
+      assert.deepEqual(errors.map(({ kind, segments, reason }) => [kind, segments, reason]), missing
+        ? [["placement", ["entries", "left", "content", "room"], 'Unknown anchor ["wing/a","absent","R"]']]
+        : [], JSON.stringify(errors));
+      assert.deepEqual(result.warnings ?? [], []);
       const desks = result.value.placements.filter(({ path }) => path.at(-1) === "desk");
-      for (const [name, x] of [["left", 1], ["right", 21]] as const) {
-        if (missing && name === "left") continue;
-        const found = desks.find(({ path }) => path[0] === name);
-        assert.ok(found);
-        assert.ok(nclose(found.frame.position.x, 3 + (turned ? -x : x), 1e-9));
-        assert.ok(nclose(found.frame.position.z, 1, 1e-9));
+      const names = missing ? ["right"] : reversed ? ["right", "left"] : ["left", "right"];
+      assert.deepEqual(desks.map(({ path }) => path), names.map((id) => [id, "desk"]));
+      const world = requireFixture(owner.environment.collisionWorld(result.value));
+      const solids = world.movable.filter(({ entryId }) => entryId.endsWith("/desk"));
+      const display = requireFixture(owner.environment.display(result.value));
+      const draws = display.filter(({ placement }) => placement.endsWith("/desk"));
+      const expected = names.map((name) => "yard/" + name + "/desk").sort();
+      assert.deepEqual(solids.map(({ entryId }) => entryId).sort(), expected);
+      assert.deepEqual(draws.map(({ placement }) => placement).sort(), expected);
+      for (const { id, path, frame, bounds } of desks) {
+        const offset = path[0] === "left" ? 1 : 21;
+        const x = degrees === 90 ? 3 : 3 + (degrees === 0 ? offset : -offset);
+        const z = degrees === 90 ? 1 - offset : 1;
+        const [dx, dz] = degrees === 90 ? [0.3, 0.5] : [0.5, 0.3];
+        near([frame.position.x, frame.position.z], [x, z]);
+        const solid = solids.find(({ entryId }) => entryId === id);
+        assert.ok(bounds && solid);
+        for (const { min, max } of [bounds, solid.bounds])
+          near([min.x, max.x, min.z, max.z], [x - dx, x + dx, z - dz, z + dz]);
       }
-      return { desks, errors, warnings: result.warnings ?? [] };
+      return { desks, solids, draws, errors, warnings: result.warnings ?? [] };
     };
-    const original = read(kept, false, false, false);
-    for (const [turned, reversed, missing] of [
-      [false, true, false], [true, true, false], [true, true, true], [false, false, false],
+    const original = read(kept, 0, false, false);
+    let previous = original;
+    for (const [degrees, reversed, missing] of [
+      [0, true, false], [90, true, false], [90, true, true], [90, true, false],
+      [180, true, false], [180, true, true], [180, true, false], [0, true, false], [0, false, false],
     ] as const) {
       using fresh = new AutoMovieCompiler();
-      const changed = read(kept, turned, reversed, missing);
-      assert.deepEqual(changed, read(fresh, turned, reversed, missing));
+      const changed = read(kept, degrees, reversed, missing);
+      assert.deepEqual(changed, read(fresh, degrees, reversed, missing));
+      if (missing) {
+        assert.deepEqual(changed.desks, previous.desks.filter(({ path }) => path[0] === "right"));
+        assert.deepEqual(changed.solids, previous.solids.filter(({ entryId }) => entryId === "yard/right/desk"));
+        assert.deepEqual(changed.draws, previous.draws.filter(({ placement }) => placement === "yard/right/desk"));
+      }
       if (!reversed) assert.deepEqual(changed, original);
+      previous = changed;
     }
   });
 
@@ -611,13 +636,12 @@ describe("relations of a changed place", (): void => {
       });
       assert.ok(result.value);
       const errors = result.success ? [] : result.errors;
-      if (missing && keys.includes("B/C")) {
-        assert.ok(errors.some(({ segments }) => {
-          const index = segments.indexOf("byKey");
-          return index >= 0 && segments[index + 1] === "B/C" && segments[index + 2] === "cabinet" &&
-            !segments.slice(index + 3).includes("model");
-        }), JSON.stringify(errors));
-      } else assert.deepEqual(errors, []);
+      assert.deepEqual(errors.map(({ kind, segments, value, reason }) => [kind, segments, value, reason]),
+        missing && keys.includes("B/C") ? [[
+          "reference", ["entries", "room", "content", "rows", "bank", "byKey", "B/C", "cabinet"],
+          "absent", "Missing placed model.",
+        ]] : [], JSON.stringify(errors));
+      assert.deepEqual(result.warnings ?? [], []);
       const cabinets = result.value.placements.map(({ path, frame }) => ({ path, frame }));
       assert.deepEqual(cabinets.map(({ path }) => path), keys
         .filter((key) => !missing || key !== "B/C").map((key) => ["room", "bank-" + key]));
@@ -625,7 +649,9 @@ describe("relations of a changed place", (): void => {
     };
     const keys = ["__proto__", "B/C", "constructor"];
     const original = read(kept, keys, false);
-    for (const [selected, missing] of [[keys, true], [[keys[0]!, keys[2]!], true], [keys, false]] as const) {
+    for (const [selected, missing] of [
+      [keys, true], [[keys[0]!, keys[2]!], true], [keys, true], [keys, false],
+    ] as const) {
       using fresh = new AutoMovieCompiler();
       const edit = read(kept, [...selected], missing);
       assert.deepEqual(edit, read(fresh, [...selected], missing));

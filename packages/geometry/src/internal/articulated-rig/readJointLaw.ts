@@ -37,13 +37,15 @@ export function readJointLaw<Coordinate, Id>(
     first.table ||
     first.times !== undefined ||
     !first.factor ||
+    (first.count && !(Number.isSafeInteger(first.factor) && first.factor > 0)) ||
     least !== 0 ||
     most !== 0 ||
     !others.length
   )
     return null;
   const terms: IJointLaw.ITerm<Id>[] = [];
-  for (const { coordinate, factor, table, times: by } of others) {
+  for (const { coordinate, factor, count, table, times: by } of others) {
+    if (count && !(Number.isSafeInteger(factor) && factor > 0)) return null;
     const leader: Id | null = name(coordinate);
     const times: Id | null | undefined = by === undefined
       ? undefined

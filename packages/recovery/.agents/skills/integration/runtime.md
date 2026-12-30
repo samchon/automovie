@@ -1,6 +1,6 @@
 # Integrate the recovery runtime
 
-Limit runtime dependencies in `src/` to `@automovie/geometry` and `@automovie/interface`. Exclude `node:` modules and `three` even from dynamic imports. Use the compiler SDK only in tests.
+Limit external package dependencies of the published entries to `@automovie/geometry` and `@automovie/interface`, including dynamic imports. Bundle inference libraries with the [photo assets](assets.md). Apply the [runtime import rules](../../../../../.agents/skills/development/implementation.md#determinism). Use the compiler SDK only in tests.
 
 Delegate mesh distance, winding, outlines on parallel planes, tetrahedral cell cuts and array numerics to `@automovie/geometry`.
 

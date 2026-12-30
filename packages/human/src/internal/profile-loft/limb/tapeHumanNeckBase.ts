@@ -37,7 +37,9 @@ export function tapeHumanNeckBase(
   const middle: AutoMovieVector3Tuple = [0, side[1], side[2]];
   if (reach === 0 || side[0] === 0)
     return { girth: null, back, middle, missing: 0 };
-  const normal: AutoMovieVector3Tuple = [0, way[2] / reach, -way[1] / reach];
+  const ny: number = way[2] / reach;
+  const nz: number = -way[1] / reach;
+  const offset = (p: AutoMovieVector3Tuple): number => ny * (p[1] - back[1]) + nz * (p[2] - back[2]);
   const points: [number, number][] = [
     [0, 0],
     [side[0], reach],
@@ -53,7 +55,7 @@ export function tapeHumanNeckBase(
     const off = (place: number): number => {
       lastPlace = place;
       lastPoint = at(place, turn);
-      return V.dot(normal, V.sub(lastPoint, back));
+      return offset(lastPoint);
     };
     const guess: number = Math.max(low, Math.min(high, prevMet + prevStep));
     let met: number | null;
@@ -68,9 +70,9 @@ export function tapeHumanNeckBase(
     prevMet = met;
     const point: AutoMovieVector3Tuple = Object.is(met, lastPlace) ? lastPoint : at(met, turn);
     // Under the side neck points the shoulders stand out beside the neck.
-    if (Math.abs(V.dot(normal, V.sub(point, back))) > PLANE)
+    if (Math.abs(offset(point)) > PLANE)
       return { girth: null, back, middle, missing: turn };
-    const along: number = V.dot(way, V.sub(point, back)) / reach;
+    const along: number = (way[1] * (point[1] - back[1]) + way[2] * (point[2] - back[2])) / reach;
     // Clip the chord, not just its endpoints. As a shoulder grows
     // through a sampled ray the last supported point then moves
     // continuously along the edge instead of jumping a whole ray.

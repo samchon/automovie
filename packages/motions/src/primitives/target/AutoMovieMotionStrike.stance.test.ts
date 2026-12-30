@@ -5,7 +5,7 @@ import { test } from "vitest";
 import { at } from "../../internal/statement/at";
 import { onPart } from "../../internal/statement/onPart";
 import { handStrike } from "../../internal/test/staging/handStrike";
-import { hoofStrike } from "../../internal/test/staging/hoofStrike";
+import { hindTarget, hoofStrike } from "../../internal/test/staging/hoofStrike";
 import { worldAt } from "../../internal/test/staging/worldAt";
 
 const ZERO = { x: 0, y: 0, z: 0 };
@@ -39,16 +39,16 @@ function parts({ statements }: IAutoMovieStagingGroup, body: string, delivery: n
   return { bearings: statements.slice(5, -1), goals: way.statements };
 }
 
-test.each([0, 0.4])("the palm strike keeps its windup and the support intervals for a %d m step", (ahead): void => {
+test.each([0, 0.2, 0.4])("the palm strike keeps its windup and the support intervals for a %d m step", (ahead): void => {
   const front = { x: 0.09, y: 0.01, z: 0.125 };
   const rear = { x: -0.09, y: 0.02, z: -0.125 };
   const target = { x: -0.15, y: 1.3, z: 0.6 };
-  const { bearings, goals } = parts(handStrike(front, rear, ahead, target), "person", 0.4);
+  const { bearings, goals } = parts(handStrike(front, rear, ahead, worldAt(target)), "person", 0.4);
   const supports = ahead === 0
     ? [["leftSole", 0.09, 0.125, at("start"), null], ["rightSole", -0.09, -0.125, at("start"), null]] as const
     : [
         ["leftSole", 0.09, 0.125, at("start"), at("start", 0.3)],
-        ["leftSole", 0.09, 0.525, at("blow/turn"), null],
+        ["leftSole", 0.09, { type: "sum", terms: [{ value: 0.125 }, { value: ahead }] }, at("blow/turn"), null],
         ["rightSole", -0.09, -0.125, at("start"), null],
       ] as const;
   assert.deepEqual(bearings, supports.map(([end, x, z, from, to], i) => ({
@@ -74,12 +74,63 @@ test.each([0, 0.4])("the palm strike keeps its windup and the support intervals 
       type: "goal", id: "arrives", when: { type: "moment", at: CONTACT }, approach: { from: at("@Strike/begin") },
       aim: { type: "frame", frame: onPart("person", "rightPalm"), in: worldAt(target), hold: HOLD },
     },
+    ...(ahead === 0 ? [] : [{
+      type: "goal", id: "swing", required: true,
+      when: { type: "moment", at: { type: "between", from: at("start", 0.3), to: at("blow/turn"), share: 0.5 } },
+      approach: { from: at("start", 0.3) },
+      aim: {
+        type: "frame", frame: sole("person", "leftSole"), in: FLOOR,
+        tolerance: { distance: 0.001, angle: 0.5 },
+        hold: {
+          x: { type: "held", value: 0.09 }, y: { type: "held", value: 0.025 },
+          z: { type: "held", value: { type: "sum", terms: [{ value: 0.125 }, { value: ahead, factor: 0.5 }] } },
+          turnX: { type: "held", value: 0 }, turnY: { type: "held", value: 0 }, turnZ: { type: "held", value: 0 },
+        },
+      },
+    }, {
+      type: "goal", id: "clear", required: true,
+      when: { type: "interval", from: at("start", 0.3), to: at("blow/turn") },
+      aim: {
+        type: "frame", frame: sole("person", "leftSole"), in: FLOOR,
+        tolerance: { distance: 0.001, angle: 0.5 },
+        hold: {
+          x: { type: "held", value: 0.09 }, z: OPEN,
+          y: { type: "bounded", least: { keys: [
+            { at: at("start", 0.3), value: 0, rate: 0 },
+            { at: { type: "between", from: at("start", 0.3), to: at("blow/turn"), share: 0.5 }, value: 0.025, rate: 0 },
+            { at: at("blow/turn"), value: 0, rate: 0 },
+          ] } },
+          turnX: { type: "held", value: 0 }, turnY: { type: "held", value: 0 }, turnZ: { type: "held", value: 0 },
+        },
+      },
+    }]),
   ]);
+});
+
+test.each([0.52, 1.42])("the kick uses the initial hoof in world axes at height %s", (height) => {
+  const target = hindTarget(height);
+  assert.deepEqual(target, {
+    type: "offset",
+    from: {
+      type: "aligned", place: { type: "held", frame: onPart("horse", "leftHind"), at: at("start") },
+      attitude: { type: "world" },
+    },
+    by: { position: ZERO, rotation: LEVEL },
+    shift: {
+      y: { type: "sum", terms: [{ value: height, factor: 0.35 }] },
+      z: { type: "sum", terms: [{ value: height, factor: -0.5 }] },
+    },
+  });
+  const { goals: [back, hit] } = parts(hoofStrike(target), "horse", 0.2);
+  assert.ok(back?.type === "goal" && back.aim.type === "frame" && back.aim.in.type === "offset");
+  assert.deepEqual(back.aim.in.from, { type: "held", frame: target, at: CONTACT });
+  assert.ok(hit?.type === "goal" && hit.aim.type === "frame");
+  assert.equal(hit.aim.in, target);
 });
 
 test("the hind hoof approaches backwards at 4 m/s while three hooves keep all six axes", (): void => {
   const target = { x: 0.1, y: 0.35, z: -0.75 };
-  const { bearings, goals } = parts(hoofStrike(target), "horse", 0.2);
+  const { bearings, goals } = parts(hoofStrike(worldAt(target)), "horse", 0.2);
   const kept = { type: "kept", at: at("@Strike/begin") };
   assert.deepEqual(bearings, ["leftFore", "rightFore", "rightHind"].map((end, i) => ({
     type: "relation", id: `bearing${i}`, meet: "frames", a: FLOOR, b: sole("horse", end),

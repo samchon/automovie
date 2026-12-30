@@ -1,5 +1,6 @@
 import type {
   IAutoMoviePhysicalHullFaces,
+  IAutoMoviePhysicalShape,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -24,9 +25,13 @@ import { prepareSeparationFace } from "./prepareSeparationFace";
  * @param points One point at least, metres.
  * @param radius Metres by which the hull is grown.
  * @param disc The disc that grows it before the radius.
+ * @param transform Placement after classifying the points in their own frame.
  */
 export function prepareSeparationHull(
-  points: readonly IAutoMovieVector3[], radius: number, disc: ISeparationDisc | null = null,
+  points: readonly IAutoMovieVector3[],
+  radius: number,
+  disc: ISeparationDisc | null = null,
+  transform?: IAutoMoviePhysicalShape["transform"],
 ): ISeparationCore {
   const { translation: position, rotation } = identity();
   const near: number = weldDistance(
@@ -42,7 +47,7 @@ export function prepareSeparationHull(
       false,
     );
     if (faces.length > 0)
-      return assembleSeparationCore({ position, rotation }, vertices,
+      return assembleSeparationCore(transform ?? { position, rotation }, vertices,
         faces.map(({ loop }) => loop.map((corner) => vertices.indexOf(corner))), faces.map((
           { normal },
         ) => normal), radius, disc);
@@ -51,7 +56,7 @@ export function prepareSeparationHull(
   const last: IAutoMovieVector3 = furthest((point) => distance(point, first));
   const long: number = distance(first, last);
   if (long <= near)
-    return assembleSeparationCore({ position, rotation }, [first], [], [], radius, disc);
+    return assembleSeparationCore(transform ?? { position, rotation }, [first], [], [], radius, disc);
   const along: IAutoMovieVector3 = scale(subtract(last, first), 1 / long);
   const square = (point: IAutoMovieVector3): IAutoMovieVector3 => cross(
     along,
@@ -62,13 +67,13 @@ export function prepareSeparationHull(
   );
   const wide: number = length(side);
   if (wide > near)
-    return prepareSeparationFace(points, scale(side, 1 / wide), radius, disc);
+    return prepareSeparationFace(points, scale(side, 1 / wide), radius, disc, transform);
   const ends: readonly IAutoMovieVector3[] = [
     furthest((point) => -dot(point, along)),
     furthest((point) => dot(point, along)),
   ];
   return assembleSeparationCore(
-    { position, rotation },
+    transform ?? { position, rotation },
     ends,
     [],
     [],

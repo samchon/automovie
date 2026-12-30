@@ -46,8 +46,8 @@ export namespace AutoMovieArchetypeMoldedCrate {
     );
   }
 
-  /** Outer width, depth and height, metres, and the crate's mass, kilograms. */
-  export type Dimension = "depth" | "height" | "mass" | "width";
+  /** The outside sizes and mass, plus the rib height and spare hand clearance in metres for open sides. */
+  export type Dimension = IScenicContainerInputs.Dimension | "ribHeight" | "handSpace";
 
   /**
    * `inside` is the upward rectangle supported by the crate floor within its
@@ -131,7 +131,7 @@ export namespace AutoMovieArchetypeMoldedCrate {
 
   /** The unit of each dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
-    SCENIC_CONTAINER_UNITS;
+    { ...SCENIC_CONTAINER_UNITS, ribHeight: "m", handSpace: "m" };
 
   /** The published crate's outside sizes and mass. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =

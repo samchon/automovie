@@ -272,7 +272,63 @@ describe("bindPartSpace AC26", () => {
     assertMember(bind(keys, false), keys[0]!, true);
   });
 
-  test("resolves the seat mount before dependent anchors", () => {
+  test.each(["b", "null"])("keeps a repeated template child separate from the member key %s", (key) => {
+    const room = (span: number): IAutoMoviePartSpace => ({
+      type: "space", id: "room", values: { span },
+      places: [cube("box", {
+        bindings: { size: { dimension: "span" } },
+        slot: { demand: { maxSize: { x: 1 } } },
+      })],
+    });
+    const relation = { type: "grid", columns: 2, stepX: 10, stepZ: 10 } as const;
+    const template: IAutoMoviePartSpace = {
+      type: "space", id: "template", places: [],
+      children: [{ name: key, frame: CUBE_FRAME, scale: 3, space: room(4) }],
+    };
+    for (const keys of [["a", key], [key, "a"], ["a"], ["a", key]]) {
+      const bound = bindPartSpace({
+        type: "space", id: "market", places: [],
+        children: [{
+          name: "wing", repeat: { keys: ["west", "east"], relation },
+          space: {
+            type: "space", id: "wing", places: [],
+            children: [{
+              name: "row", space: template, scale: 2,
+              repeat: { keys, relation, byKey: { [key]: { space: room(7) } } },
+            }],
+          },
+        }],
+      }, MODELS);
+      assert.deepEqual(bound.errors, []);
+      assert.deepEqual(bound.warnings, []);
+      const row = bound.space.children![0]!.space.children![0]!;
+      const nested = row.space.children![0]!.space;
+      assert.equal(nested.places[0]!.use.slot?.demand?.maxSize?.x, 6);
+      const active = keys.includes(key);
+      if (active) {
+        const override = row.repeat?.byKey?.[key]?.space;
+        assert.equal(override?.places[0]!.use.slot?.demand?.maxSize?.x, 2);
+      }
+      for (const wing of ["west", "east"]) {
+        const path = ["wing", wing, "row"];
+        const child = [...path, "a", key, "box"];
+        const member = [...path, key, "box"];
+        assert.equal(bound.scaleAt(child), 6);
+        assert.equal(bound.scaleAt(member), active ? 2 : undefined);
+        const a = bound.referenceAt([JSON.stringify(child)]);
+        const b = bound.referenceAt([JSON.stringify(member)]);
+        assert.equal(a?.given?.values.size, 4);
+        assert.equal(b?.given?.values.size, active ? 7 : undefined);
+        const source = ["children", 0, "space", "children", 0];
+        assert.deepEqual(a?.at, [...source, "space", "children", 0, "space", "places", 0, "use", "part"]);
+        assert.deepEqual(b?.at, active
+          ? [...source, "repeat", "byKey", key, "space", "places", 0, "use", "part"]
+          : undefined);
+      }
+    }
+  });
+
+  test.each([false, true])("resolves the seat mount before dependent anchors (bound ports %s)", (bound) => {
     using retained = new AutoMovieCompiler();
     for (const reference of [false, true]) {
       for (const [height, mounted, turned] of [
@@ -282,8 +338,14 @@ describe("bindPartSpace AC26", () => {
           type: "leaf",
           element: { shape: { type: "box", width: 0.65, height, depth: 0.4 }, weight: { type: "measured", kg: 8 } },
           ports: {
-            foot: { frame: { ...CUBE_FRAME, xyz: [0, -height / 2, 0] }, accepts: "base" },
-            top: { frame: { ...CUBE_FRAME, xyz: [0, height / 2, 0] }, accepts: "support" },
+            foot: {
+              frame: { ...CUBE_FRAME, xyz: [0, bound ? { operator: "/", left: height, right: -2 } : -height / 2, 0] },
+              accepts: "base",
+            },
+            top: {
+              frame: { ...CUBE_FRAME, xyz: [0, bound ? { operator: "/", left: height, right: 2 } : height / 2, 0] },
+              accepts: "support",
+            },
           },
         };
         const seat: IAutoMoviePartModel = { type: "part-model", id: "seat", root: { part } };
@@ -317,7 +379,7 @@ describe("bindPartSpace AC26", () => {
     }
   });
 
-  test("enforces the exact slot maximum and keeps the filling drawable", () => {
+  test.each([false, true])("enforces the exact slot maximum and keeps the filling drawable (outline span %s)", (span) => {
     using compiler = new AutoMovieCompiler();
     const part: IAutoMoviePart = {
       type: "leaf",
@@ -325,10 +387,15 @@ describe("bindPartSpace AC26", () => {
       element: { shape: { type: "box", width: 1, height: 1, depth: 1 }, weight: { type: "measured", kg: 1 } },
     };
     const check = (x: number) => {
+      const width = span ? {
+        operator: "-" as const,
+        left: { operator: "max" as const, left: -x / 2, right: x / 2 },
+        right: { operator: "min" as const, left: x / 2, right: -x / 2 },
+      } : x;
       const result = compiler.environment.compile({
         type: "environment", id: "room", entries: [],
         space: { type: "space", id: "inside", places: [
-          { name: "item", frame: CUBE_FRAME, use: { part, slot: { demand: { maxSize: { x } } } } },
+          { name: "item", frame: CUBE_FRAME, use: { part, slot: { demand: { maxSize: { x: width } } } } },
         ] },
       });
       assert.ok(result.value);
@@ -902,6 +969,44 @@ describe("bindPartSpace AC26", () => {
       );
     }
     assert.equal(geometryReads, 2, "Negative control without shared cache must read geometry twice");
+  });
+
+  test("reports an unsupported placement course beside a replaced keyed copy and recovers on repair", () => {
+    using compiler = new AutoMovieCompiler();
+    assert.ok(compiler.parts.replace([cubeModel("cube", 0.1)]).success);
+    const course = { shape: { type: "line", along: "z", align: "min", length: 2 }, count: 2 } as const;
+    const scene = (invalid: boolean): IAutoMoviePartScene => ({
+      space: {
+        type: "space", id: "hall", places: [
+          cube("pair", invalid ? { course } : {}),
+          cube("side", { copies: [{ key: "a/b", frame: { ...CUBE_FRAME, xyz: [3, 0, 0] } }] }),
+        ],
+      },
+      bodies: [{
+        id: "box", fixed: true, rig: { type: "reference", target: "part-model", id: "cube" },
+        replaces: { path: ["side", "a/b"], iterations: [] },
+      }],
+      body: "box", seconds: 1, bindings: [], attachments: [], statements: [],
+      request: { ports: ["middle"], controls: [] },
+    });
+    for (const invalid of [false, true, true, false]) {
+      const result = compiler.parts.scene(scene(invalid));
+      try {
+        assert.equal(result.success, !invalid);
+        if (!result.success) {
+          assert.deepEqual(result.errors.map(({ kind, path }) => [kind, path]), [
+            ["unsupported", "$.space.places[0].use.course"],
+          ]);
+          assert.ok(result.motion);
+        } else {
+          const world = result.value.world("box", 0);
+          assert.ok(world.success);
+          assert.deepEqual(world.value.frame.xyz, [3, 0, 0]);
+        }
+      } finally {
+        result.value?.close();
+      }
+    }
   });
 
   test("keeps the other slots beside a missing filling", () => {
@@ -1487,6 +1592,70 @@ describe("bindPartSpace AC26", () => {
     assert.ok(lampBounds !== undefined && lampBounds !== null);
     assert.ok(Math.abs(lampBounds.min.y - 0.8) < 1e-6, `Expected lamp min.y=0.8, got ${lampBounds.min.y}`);
     assert.ok(Math.abs(lampBounds.max.y - 1.2) < 1e-6, `Expected lamp max.y=1.2, got ${lampBounds.max.y}`);
+  });
+
+  test("measures projected turns of placements and copies in the receiving room", () => {
+    using compiler = new AutoMovieCompiler();
+    const rail: IAutoMoviePart = {
+      type: "leaf",
+      ports: {},
+      element: {
+        shape: { type: "box", width: 0.04, height: 0.1, depth: 0.432 },
+        weight: { type: "measured", kg: 1 },
+      },
+    };
+    const build = (projected: boolean, axis: "x" | "z") => {
+      const turn = (sense: "positive" | "negative") => projected
+        ? { axis: "y", length: 1, projection: 0, sense } as const
+        : { axis: "y", degrees: sense === "positive" ? 90 : -90 } as const;
+      const frame = { type: "turns", xyz: [0, 0.32, 1], turns: [turn("negative")] } as const;
+      const slot = { demand: { maxSize: { [axis]: 0.08 } } };
+      return compiler.environment.compile({
+        type: "environment",
+        id: "hall",
+        entries: [],
+        space: {
+          type: "space",
+          id: "hall",
+          places: [],
+          children: [{
+            name: "room",
+            frame: { type: "turns", xyz: [2, 0, 3], turns: [turn("positive")] },
+            space: {
+              type: "space",
+              id: "room",
+              places: [
+                { name: "rail", frame, use: { part: rail, slot } },
+                {
+                  name: "row",
+                  frame: { xyz: [1, 0, 0], xyzw: [0, 0, 0, 1] },
+                  use: { part: rail, slot, copies: [{ key: "end", frame }] },
+                },
+              ],
+            },
+          }],
+        },
+      });
+    };
+    // The turns cancel in world space. The rails run along room X and world Z.
+    const results = [false, true].map((projected) => ({
+      fits: build(projected, "z"),
+      exceeds: build(projected, "x"),
+    }));
+    for (const { fits, exceeds } of results) {
+      assert.ok(fits.success, JSON.stringify(fits.success || fits.errors));
+      assert.equal(fits.value.placements.length, 2);
+      for (const { bounds } of fits.value.placements) {
+        assert.ok(bounds);
+        assert.ok(Math.abs(bounds.max.x - bounds.min.x - 0.04) < 1e-9);
+        assert.ok(Math.abs(bounds.max.z - bounds.min.z - 0.432) < 1e-9);
+      }
+      assert.equal(exceeds.success, false);
+      assert.deepEqual(exceeds.errors.map((error) => error.path), [
+        "$.space.children[0].space.places[0].use.slot.demand.maxSize.x",
+        "$.space.children[0].space.places[1].use.copies[0].slot.demand.maxSize.x",
+      ]);
+    }
   });
 
   test("measures slot maxSize in receiving space coordinates and shifts colon-named static parts", () => {

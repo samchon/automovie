@@ -12,6 +12,7 @@ import { delivered } from "../../../internal/statement/delivered";
 import { during } from "../../../internal/statement/during";
 import { labelled } from "../../../internal/statement/labelled";
 import { returned } from "../../../internal/statement/returned";
+import { sharedMoment } from "../../../internal/statement/sharedMoment";
 import { stood } from "../../../internal/statement/stood";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieMotionStance";
@@ -54,8 +55,9 @@ export namespace AutoMovieMotionStriking {
    *
    * @returns The act with the moments `begin`, `turn`, `contact`, `finish` and `end`.
    */
-  export function blow(props: IBlow): IAutoMovieStagingGroup {
-    return act(props, (given) => delivered(props.location, given, own));
+  export function blow({ until, ...props }: IBlow): IAutoMovieStagingGroup {
+    const cut = until === undefined ? {} : { until: sharedMoment("@Striking/cut", until) };
+    return act({ ...props, ...cut }, (given) => delivered(props.location, given, own));
   }
 
   /** A body that is on guard. */
@@ -68,18 +70,18 @@ export namespace AutoMovieMotionStriking {
 
     /**
      * What is held up, such as two fists, the hilt and the point of a blade, a shield or the horns.
-     * Each is counted from the begin and follows its target until the act ends. A body that guards
+     * Each follows its target until the act ends. A body that guards
      * something has its root here, and its target is of the type `between`: the opponent and what is
      * guarded, with weights that say how near to each.
      *
      * @minItems 1
      */
-    readonly raises: readonly [AutoMovieMotionReach.IThrough.IPlace, ...AutoMovieMotionReach.IThrough.IPlace[]];
+    readonly raises: readonly [IGuard.IRaise, ...IGuard.IRaise[]];
 
     /** When the guard is taken, counted from the begin. */
     readonly arrives: AutoMovieMotionWhen;
 
-    /** How long it is kept. `null`, to the end of the staging. */
+    /** How long it is kept. A zero dwell keeps the arrival goal alone. `null` keeps the guard open. */
     readonly lasts: AutoMovieMotionWhen | null;
 
     /** Movements that lie over the kept guard, such as hips that bounce. */
@@ -90,6 +92,13 @@ export namespace AutoMovieMotionStriking {
 
     /** What bears the body where `goes` does not, and how it stands at `arrival`. */
     readonly stance: IAutoMovieMotionStance;
+  }
+  export namespace IGuard {
+    /** An end raised with the guard or ahead of it. */
+    export interface IRaise extends Omit<AutoMovieMotionReach.IThrough.IPlace, "arrives"> {
+      /** Use `"guard"` to share the guard's arrival, including a guard with no dwell. An earlier raise counts from the begin. */
+      readonly arrives: "guard" | AutoMovieMotionWhen;
+    }
   }
 
   /**
@@ -113,6 +122,9 @@ export namespace AutoMovieMotionStriking {
       { goes, raises, arrives, lasts: stays, sways, looks, stance },
     ) => {
       const { moments, end } = meets("arrival", arrives, stays);
+      const arrival = at("arrival");
+      // Reach declares atCoincidence for a named end. Only a literal zero is already a point.
+      const guardStay = stays === 0 ? 0 : end;
       return {
         moments,
         lasting: [
@@ -121,20 +133,22 @@ export namespace AutoMovieMotionStriking {
         ],
         way: [
           ...raises.map((
-            place: AutoMovieMotionReach.IThrough.IPlace,
+            { arrives: when, ...place }: IGuard.IRaise,
             index: number,
-          ): StatementDraft => brought(`raises${index}`, location, at("begin"), place, end)),
-          ...stood(leading("arrival", arrives, end), at("arrival"), stance),
+          ): StatementDraft => brought(`raises${index}`, location, at("begin"), {
+            ...place, arrives: when === "guard" ? arrival : when,
+          }, when === "guard" ? guardStay : end)),
+          ...stood(leading("arrival", arrives, end), arrival, stance),
           ...looks.map((
             look: AutoMovieMotionSocial.IAttends,
             index: number,
           ): StatementDraft =>
-            AutoMovieMotionReach.look({ ...look, id: `looks${index}`, location, from: at("begin"), arrives: at("arrival"), lasts: end })),
+            AutoMovieMotionReach.look({ ...look, id: `looks${index}`, location, from: at("begin"), arrives: arrival, lasts: guardStay })),
           ...sways.map((
             sway: IGuard["sways"][number],
             index: number,
           ): StatementDraft =>
-            AutoMovieMotionPosture.layOver({ ...sway, id: `sways${index}`, location, from: at("arrival"), lasts: end })),
+            AutoMovieMotionPosture.layOver({ ...sway, id: `sways${index}`, location, from: arrival, lasts: end })),
         ],
       };
     });
@@ -252,27 +266,29 @@ export namespace AutoMovieMotionStriking {
    * @returns The act with the moments `begin`, `set0`, `contact0` and so on for each blow, and `end`,
    *   which comes with the end of the last blow.
    */
-  export function exchange(props: IExchange): IAutoMovieStagingGroup {
+  export function exchange({ until, ...props }: IExchange): IAutoMovieStagingGroup {
     const { location } = props;
     const { act, at } = exchanges;
-    return act(props, ({ blows }) => ({
-      moments: [
-        ...blows.flatMap((
-          { when }: IExchange.ITurn,
-          index: number,
-        ): readonly StatementDraft[] => [
-          comes(`set${index}`, at(index === 0 ? "begin" : `contact${index - 1}`), when), after(`contact${index}`, at(`blow${index}/contact`), 0),
-        ]),
-        after("end", at(`blow${blows.length - 1}/end`), 0),
-      ],
-      lasting: blows.flatMap((
-        { blow: given, answers }: IExchange.ITurn,
-        index: number,
-      ): readonly StatementDraft[] => [
-        blow({ ...given, id: `blow${index}`, location, from: at(`set${index}`) }),
-        ...answers.map((answer, which): StatementDraft => defend({ ...answer, id: `answer${index}x${which}`, location, from: at(`set${index}`), contact: at(`contact${index}`) })),
-      ]),
-      way: [],
-    }));
+    // Each child owns its interruptible motion and its continuing supports.
+    const cut = until === undefined ? {} : { until: sharedMoment("@StrikingExchange/cut", until) };
+    return act(props, ({ blows }) => {
+      const moments: StatementDraft[] = [];
+      const lasting: StatementDraft[] = [];
+      for (const [index, { when, blow: given, answers }] of blows.entries()) {
+        const from = at(`set${index}`);
+        const contact = at(`contact${index}`);
+        moments.push(
+          comes(`set${index}`, at(index === 0 ? "begin" : `contact${index - 1}`), when),
+          after(`contact${index}`, at(`blow${index}/contact`), 0),
+        );
+        lasting.push(
+          blow({ ...given, ...cut, id: `blow${index}`, location, from }),
+          ...answers.map((answer, which) =>
+            defend({ ...answer, ...cut, id: `answer${index}x${which}`, location, from, contact })),
+        );
+      }
+      moments.push(after("end", at(`blow${blows.length - 1}/end`), 0));
+      return { moments, lasting, way: [] };
+    });
   }
 }

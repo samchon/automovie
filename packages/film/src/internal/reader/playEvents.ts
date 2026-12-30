@@ -9,6 +9,7 @@ import type { IFindings } from "../diagnostics/IFindings";
 import { conclude } from "../diagnostics/conclude";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { gather } from "../diagnostics/gather";
+import { gatherCauses } from "../diagnostics/gatherCauses";
 import type { IEdit } from "../edit-clock/IEdit";
 import type { IRatio } from "../edit-clock/IRatio";
 import type { ISpan } from "../edit-clock/ISpan";
@@ -57,9 +58,7 @@ export function playEvents(
     const stage: ReturnType<IStages["environment"]> = stages.environment(
       binding.environment,
     );
-    for (const { reason, fix } of stage.success ? [] : stage.errors)
-      fault("service", segments, id, "A resolved stage", reason, fix);
-    environment = stage.value;
+    environment = gatherCauses(found, "film.events", { segments, value: id }, stage);
     return environment;
   }
   let staged: IStagedScene | null = prepared?.staged ?? null;

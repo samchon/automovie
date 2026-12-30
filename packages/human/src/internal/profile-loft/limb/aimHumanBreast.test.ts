@@ -13,6 +13,51 @@ const HEIGHT: number = 40;
 /** Round ribs, from which every breast falls away to the side. */
 const RIBS: IHumanLimbSkin = { middle: () => [0, 0], radius: () => 130 };
 
+test("eliminating the apex follows separate height and rib changes on the same slope stencil", () => {
+  const cage = (change: number): IHumanLimbSkin => ({ ...RIBS, radius: () => 130 + change, angular: () => 0 });
+  const evaluate = (height: number, change: number) => aimHumanBreast(cage(change), BASE, 130, HEIGHT + height);
+  const fitted = evaluate(0, 0);
+  const rates = aimHumanBreast.differentiate(cage(0), {
+    ...BASE, direction: fitted.direction, height: HEIGHT,
+  }, fitted.point, [{ ...RIBS, radius: () => 0 }, { ...RIBS, radius: () => 1 }], 1);
+  assert.ok(rates);
+  for (const [j, h, change] of [[0, 0.01, 0], [1, 0, 0.01]] as const) {
+    const a = evaluate(h, change), b = evaluate(-h, -change);
+    for (const key of ["direction", "ahead", "slant"] as const) {
+      const slope = (a[key] - b[key]) / 0.02;
+      // Two independent apex readings each have a 2e-6 slope budget.
+      assert.ok(Math.abs(rates[j]![key] - slope) < 0.001, key);
+    }
+  }
+  assert.equal(aimHumanBreast.differentiate(cage(0), {
+    ...BASE, direction: 60, height: 0,
+  }, 60, [RIBS], 1), undefined);
+});
+
+test("the coupled apex Jacobian retains the finite slope and handed spacing on a moving rib", () => {
+  const rad = Math.PI / 180;
+  const cage: IHumanLimbSkin = {
+    ...RIBS, radius: (_, d) => 130 + 4 * AutoMovieGeometryMath.cos(2 * d * rad),
+  };
+  let reads = 0;
+  const slopes: IHumanLimbSkin = {
+    ...cage,
+    angular: (_, d) => {
+      ++reads;
+      return -8 * rad * AutoMovieGeometryMath.sin(2 * d * rad);
+    },
+  };
+  for (const width of [65, 100, 130, 220, 400]) {
+    const reference = aimHumanBreast(cage, BASE, width, HEIGHT);
+    const fitted = aimHumanBreast(slopes, BASE, width, HEIGHT);
+    assert.ok(Math.abs(fitted.point - reference.point) < 0.01);
+    assert.ok(Math.abs(fitted.direction - reference.direction) < 0.01);
+    assert.ok(Math.abs(fitted.ahead - reference.ahead) < 0.01);
+    assert.ok(Math.abs(fitted.slant - reference.slant) < 0.005);
+  }
+  assert.ok(reads > 0);
+});
+
 const sectionOf = (direction: number): number[] => {
   const mound: IHumanMound = { ...BASE, direction, height: HEIGHT };
   return Array.from({ length: 360 }, (_, degree) => raiseHumanBust(130, mound, degree, 0));

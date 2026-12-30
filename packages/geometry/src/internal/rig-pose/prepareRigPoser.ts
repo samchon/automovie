@@ -9,7 +9,6 @@ import type {
 
 import { inverse, multiply } from "../rotation/quaternion";
 import type { IFollowerOrder } from "./IFollowerOrder";
-import type { INumberedRig } from "./INumberedRig";
 import type { IPosedRig } from "./IPosedRig";
 import type { IPreparedRigPoser } from "./IPreparedRigPoser";
 import type { IRigPoseInspection } from "./IRigPoseInspection";
@@ -17,11 +16,10 @@ import type { IRigTwist } from "./IRigTwist";
 import type { IRigValueReader } from "./IRigValueReader";
 import { inspectRigPose } from "./inspectRigPose";
 import { linkTurn } from "./linkTurn";
-import { numberRig } from "./numberRig";
+import { prepareNumberedRig } from "./numberRig";
 import { placeLinks } from "./placeLinks";
 import { prepareFollowerOrder } from "./prepareFollowerOrder";
 import { prepareRigFloor } from "./prepareRigFloor";
-import { prepareRigNumbers } from "./prepareRigNumbers";
 import { prepareRigTwist } from "./prepareRigTwist";
 import { readAxisTurns } from "./readAxisTurns";
 import { settleRigValues } from "./settleRigValues";
@@ -39,10 +37,7 @@ export function prepareRigPoser(
   { rig: declared, root, twists: spread = [], floors: stops = [], readings = [] }: IAutoMovieSkinRig,
 ): IPreparedRigPoser {
   // Keep the same joint table for numbering, readings and every placement.
-  const rig: INumberedRig = numberRig({ ...declared });
-  const numberOf: (name: IAutoMovieRigCoordinate) => number = prepareRigNumbers(
-    rig.coordinates,
-  );
+  const { rig, numberOf } = prepareNumberedRig({ ...declared });
   const orderOf: (stated: ReadonlySet<number>) => IFollowerOrder = prepareFollowerOrder(
     rig,
   );
@@ -53,13 +48,14 @@ export function prepareRigPoser(
     (_, index) => ({ values }: IPosedRig): number => values[index]!,
   );
   const jointById: Map<string, IAutoMovieRigJoint> = new Map();
-  for (const joint of rig.rig.joints ?? []) {
-    if (!jointById.has(joint.id)) jointById.set(joint.id, joint);
-  }
   const linkIndexById: Map<string, number> = new Map();
-  for (let index: number = 0; index < rig.links.length; ++index) {
-    const id: string = rig.links[index]!.id;
-    if (!linkIndexById.has(id)) linkIndexById.set(id, index);
+  if (readings.length) {
+    for (const joint of rig.rig.joints ?? [])
+      if (!jointById.has(joint.id)) jointById.set(joint.id, joint);
+    for (let index = 0; index < rig.links.length; ++index) {
+      const id = rig.links[index]!.id;
+      if (!linkIndexById.has(id)) linkIndexById.set(id, index);
+    }
   }
   const readingReaders: Map<string, Map<string | undefined, IRigValueReader>> = new Map();
   const seenReadings: Set<string> = new Set();
@@ -166,10 +162,10 @@ export function prepareRigPoser(
     rest,
     numberOf,
     pose: (pose, held): IPosedRig => {
-      const values: Float64Array = settleRigValues(rig, pose, numberOf, orderOf);
-      const stated: Set<number> | null = twists.length ? new Set() : null;
-      if (stated)
-        for (const entry of pose.values) stated.add(numberOf(entry.coordinate));
+      const stated = twists.length ? new Set<number>() : null;
+      const values = settleRigValues(rig, pose, numberOf, orderOf, stated
+        ? (number) => { if (number >= 0) stated.add(number); }
+        : undefined);
       return place(values, pose.root ?? root, stated, held ?? null);
     },
     inspect: (pose): IRigPoseInspection => {

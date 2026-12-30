@@ -14,13 +14,25 @@ export function tintedFitting(
   color: string,
   metal?: string,
 ): IQuadrupedFitting {
-  const painted = <Bone extends Pick<IBoneTree.IBone, "solids">>(
+  const painted = <Bone extends Pick<IBoneTree.IBone, "solids" | "solidGroups">>(
     bones: Readonly<Record<string, Bone>>,
   ): Record<string, Bone> =>
     Object.fromEntries(
       Object.entries(bones).map(([name, bone]) => [
         name,
-        { ...bone, solids: tinted(bone.solids ?? {}, color, metal) },
+        {
+          ...bone,
+          solids: tinted(bone.solids ?? {}, color, metal),
+          ...(bone.solidGroups && {
+            solidGroups: bone.solidGroups.map((group) => ({
+              ...group,
+              ...(group.solids && { solids: tinted(group.solids, color, metal) }),
+              ...(group.atFirst && { atFirst: tinted(group.atFirst, color, metal) }),
+              ...(group.even && { even: tinted(group.even, color, metal) }),
+              ...(group.odd && { odd: tinted(group.odd, color, metal) }),
+            })),
+          }),
+        },
       ]),
     );
   return {

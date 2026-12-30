@@ -2,7 +2,6 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { publishedSize } from "../../../internal/authored-measures/publishedSize";
 import { quantity } from "../../../internal/authored-measures/quantity";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
@@ -16,8 +15,8 @@ import { AutoMovieArchetypeNecklace as Necklace } from "./AutoMovieArchetypeNeck
 test.each(Necklace.KINDS)(
   "declares a %s necklace lying in XZ at its published mass and sites",
   (kind) => {
-    const mass = publishedSize(Necklace.BANDS[kind].mass);
-    const disc = publishedSize(Necklace.BANDS[kind].disc);
+    const mass = kind === "chain" ? 0.025 : 0.503;
+    const disc = kind === "chain" ? 0.012 : 0.0806;
     const part = Necklace.part({ kind });
     assertObjectPart(part, {
       kg: mass,
@@ -33,8 +32,8 @@ test.each(Necklace.KINDS)(
 );
 
 test("supports yielding cord matter and forward wear/face sockets", () => {
-  const mass = publishedSize(Necklace.BANDS.ribbon.mass);
-  const disc = publishedSize(Necklace.BANDS.ribbon.disc);
+  const mass = 0.503;
+  const disc = 0.0806;
   const part = Necklace.part({
     kind: "ribbon",
     matter: { stretch: 1e3, bend: 1e-4, twist: 1e-4, damping: 0.05, source: "silk ribbon" },
@@ -97,7 +96,7 @@ test("solves the same ellipse for numeric and bound perimeter and breadth at bot
       const zs = mouth.surface.outline.map(({ z }) => z);
       const mouthDepth = Math.max(...zs) - Math.min(...zs);
       const thread = Necklace.SIZES.chain.thread!;
-      const disc = publishedSize(Necklace.BANDS.chain.disc);
+      const disc = 0.012;
       // For a = 0.10 m and perimeter 0.50 m, exact semi-depth b is ~0.05604 m (not 0.5/pi - 0.1 = 0.05915 m).
       const semiDepth = (mouthDepth + 2 * thread) / 2;
       const aSemi = 0.1;
@@ -178,4 +177,18 @@ test("reports a perimeter shorter than twice the breadth instead of clamping the
   } finally {
     compiler.close();
   }
+});
+
+test("moves the clasp hinge with the chosen body and weighs the pendant thickness", () => {
+  const chain = {
+    kind: "chain", length: 0.5, breadth: 0.2, claspLength: 0.02,
+    form: { clasp: { body: 0.15, gate: 0.05, hinge: -0.25, tip: 0.4, opening: 50 } },
+  } as const;
+  readObjects({
+    thin: Necklace.part({ ...chain, discThickness: 0.001 }),
+    thick: Necklace.part({ ...chain, discThickness: 0.003 }),
+  }, ({ port, weigh }) => {
+    assertTriple(port("thin", "joint:clasp").at, [-0.005, 0.003, 0], "hinge");
+    assert.ok(weigh("thick").mass > weigh("thin").mass);
+  });
 });

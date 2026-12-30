@@ -19,7 +19,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
+import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import type { IAutoMovieGeometryPartPoseReader } from "../../model/IAutoMovieGeometryPartPoseReader";
+import { asinBinary64 } from "../binary64/binary64Operations/asinBinary64";
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
@@ -32,9 +35,12 @@ import { modelReader } from "../model-runtime/modelReader";
 import { prepareRigPoser } from "../rig-pose/prepareRigPoser";
 import { modelTree } from "../rig-reading/modelTree";
 import { identity } from "../rigid-transforms/transform/identity";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { ModelIssues } from "../model-runtime/ModelIssues";
+import { checkPartFit } from "./checkPartFit";
 import { measureFormRowTravel } from "./measureFormRowTravel";
+import { preparePartReader } from "./preparePartReader";
 import { resolvePartCouplings } from "./resolvePartCouplings";
 
 const port = (x: number, y: number, z: number): IAutoMoviePartPort => ({
@@ -43,7 +49,7 @@ const port = (x: number, y: number, z: number): IAutoMoviePartPort => ({
 });
 
 const block = (
-  ports: Readonly<Record<string, IAutoMoviePartPort>>,
+  ports: IAutoMoviePartLeaf["ports"],
 ): IAutoMoviePartLeaf => ({
   type: "leaf",
   element: {
@@ -87,6 +93,689 @@ const doors = (
 });
 
 const zero = { least: 0, most: 0 } as const;
+
+test("grouped children assemble like independently named leaves and keep their producing ports", () => {
+  const root = block({});
+  const fixed = (id: string) => ({
+    type: "fixed", from: { use: "root", name: id }, to: { use: id, name: "seat" },
+  }) as const;
+  const seat = block({ seat: port(0, 0, 0) });
+  const collect = (assembly: IAutoMoviePartAssembly) => AutoMovieGeometryModel.assemblePart({
+    id: "shelf", root: { part: assembly },
+  });
+  for (const count of [2, 4, 2]) {
+    const group: IAutoMoviePartAssembly.IGroup = {
+      index: "i", first: 1, count: { name: "shelves", value: count, least: 1, reason: "Whole shelves." },
+      each: {
+        uses: { "slot{i}": { part: seat } },
+        joins: { "slot{i}": fixed("slot{i}") },
+        childPorts: { root: { "slot{i}": {
+          frame: { xyz: [0, { dimension: "{i}" }, 0], xyzw: [0, 0, 0, 1] }, accepts: "both",
+        } } },
+      },
+      atLast: { ports: { top: { use: "slot{i.last}", name: "seat" } } },
+    };
+    const assembly: IAutoMoviePartAssembly = {
+      type: "assembly", base: "root", uses: { root: { part: root } }, joins: {}, groups: [group],
+    };
+    const names = Array.from({ length: count }, (_, i) => "slot" + (i + 1));
+    const explicit: IAutoMoviePartAssembly = {
+      type: "assembly", base: "root", uses: {
+        root: { part: block(Object.fromEntries(names.map((name, i) => [name, port(0, i + 1, 0)]))) },
+        ...Object.fromEntries(names.map((name) => [name, { part: seat }])),
+      },
+      joins: Object.fromEntries(names.map((name) => [name, fixed(name)])),
+      ports: { top: { use: names.at(-1)!, name: "seat" } },
+    };
+    const expanded = AutoMovieGeometryModel.expandPartGroups(assembly, (error) => assert.fail(error.reason));
+    assert.deepEqual(expanded, explicit);
+    assert.equal(AutoMovieGeometryModel.expandPartGroups(expanded, () => assert.fail()), expanded);
+    const grouped = collect(assembly);
+    const control = collect(explicit);
+    assert.ok(grouped.success && control.success);
+    assert.deepEqual(grouped.value.occurrences, control.value.occurrences);
+    assert.deepEqual(grouped.value.ports, control.value.ports);
+    assert.deepEqual(root.ports, {});
+  }
+});
+
+test("assembly mass, web lines and cover sectors extend only active declarations", () => {
+  const count = { name: "ribs", value: 3, least: 1, reason: "Whole ribs." };
+  const root: IAutoMoviePartAssembly = {
+    type: "assembly", base: "root", uses: { root: { part: block({}) } }, joins: {},
+    groups: [{ index: "i", count, each: {
+      coverParts: { canopy: ["rib{i}/sector"] },
+      webLines: { cloth: [[{ at: { use: "rib{i}", name: "end" } }]] },
+      groups: [{
+        index: "inner", count, enabled: { operator: ">", left: 1, right: { operator: "^",
+          left: { operator: "-", left: { dimension: "{i}" }, right: 1 }, right: 2 } },
+        atFirst: { totalKg: 3 },
+      }, { index: "invalid", count: { ...count, value: -1 },
+        enabled: { operator: ">", left: { dimension: "{i}" }, right: 2 } }],
+    }, atLast: {
+      covers: { canopy: { parts: ["centre"] } },
+      webs: { cloth: { lines: [[{ at: { use: "centre", name: "base" } }]] } },
+    } }],
+  };
+  const errors: IAutoMovieCompilerFinding[] = [];
+  const expand = (part: IAutoMoviePartAssembly) =>
+    AutoMovieGeometryModel.expandPartGroups(part, (finding) => errors.push(finding));
+  const result = expand(root);
+  assert.deepEqual(errors, []);
+  assert.equal(result.totalKg, 3);
+  assert.deepEqual(result.covers!.canopy!.parts, ["centre", "rib0/sector", "rib1/sector", "rib2/sector"]);
+  assert.deepEqual(result.webs!.cloth!.lines.map((line) => line[0]!.at.use), ["centre", "rib0", "rib1", "rib2"]);
+  assert.equal(expand({ ...root, totalKg: 2 }).totalKg, 2);
+  assert.equal(expand({ ...root, groups: [{ index: "i", count, atFirst: { totalKg: 4 },
+    atLast: { totalKg: 5, coverParts: { missing: ["rib"] }, webLines: { gone: [] } } }] }).totalKg, 4);
+  assert.deepEqual(errors.map(({ kind, segments }) => [kind, segments]), [
+    ["duplicate", ["groups", 0, "each", "groups", 0, "atFirst", "totalKg"]],
+    ["duplicate", ["groups", 0, "atLast", "totalKg"]],
+    ["reference", ["groups", "coverParts", "missing"]],
+    ["reference", ["groups", "webLines", "gone"]],
+  ]);
+  const empty = expand({ ...root, groups: [{ ...root.groups![0]!, count: { ...count, value: 0 } }] });
+  assert.equal(empty.totalKg, undefined);
+  assert.equal(empty.webs, undefined);
+  assert.equal(empty.covers, undefined);
+  assert.deepEqual(errors.slice(4).map(({ kind }) => kind), ["range"]);
+});
+
+test("generated child keys merge in canonical order while reverse indices respect the selected interval", () => {
+  for (const [value, mates] of [[2, []], [3, [2]], [4, [3]], [5, [4, 3]]] as const) {
+    const result = AutoMovieGeometryModel.expandPartGroups({
+      type: "assembly", base: "head", uses: { head: { part: block({}) } }, joins: {},
+      groups: [{ index: "i", first: 1, extra: -1, count: { name: "arms", value, least: 1, reason: "Whole arms." },
+        each: { uses: { "arm{i}": { part: block({}) } } },
+        firstHalf: { childPorts: { head: { "port{i.reverse}": {
+          frame: { xyz: [{ dimension: "{i.reverse}" }, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both",
+        } } } },
+      }],
+    }, (error) => assert.fail(error.reason));
+    assert.deepEqual(Object.keys(result.uses), [...Array.from({ length: value - 1 }, (_, i) => "arm" + (i + 1)), "head"]);
+    const leaf = result.uses.head!.part;
+    assert.ok(leaf.type === "leaf");
+    assert.deepEqual(leaf.ports, Object.fromEntries(mates.map((i) => ["port" + i, port(i, 0, 0)])));
+  }
+});
+
+test("a fractional root count reports once before naming or drawing any rejected member", () => {
+  const count = { name: "pins", value: 3.5, least: 1, reason: "Whole pins." };
+  const made = AutoMovieGeometryModel.assemblePart({
+    id: "rack", root: { part: {
+      type: "assembly", base: "beam", uses: { beam: { part: block({}) } }, joins: {},
+      groups: [
+        { index: "i", count, each: { uses: { "pin{i}": { part: block({}) } } } },
+        { index: "j", count, each: { childPorts: { missing: { "tip{j}": port(0, 0, 0) } } } },
+      ],
+    } },
+  });
+  assert.ok(!made.success);
+  assert.deepEqual(made.errors.map(({ producer, kind, segments, value }) => [producer, kind, segments, value]),
+    [["partModel.bind", "range", ["root", "part", "groups", 0, "count", "pins"], 3.5]]);
+  assert.equal(made.value?.model.parts.length, 1);
+});
+
+test("sectioned groups take a global prefix and restart local rows across empty and rejected sections", () => {
+  const column = (side: string): IAutoMoviePartAssembly.IGroupBody => ({
+    copies: { peg: [{ key: side + "{i.number}/{i.section}/{i.row}/{i.column}" }] },
+  });
+  const run = (value: number, last: number) => {
+    const errors: IAutoMovieCompilerFinding[] = [];
+    const result = AutoMovieGeometryModel.expandPartGroups({
+      type: "assembly", base: "peg", uses: { peg: { part: block({}) } }, joins: {},
+      groups: [{
+        index: "i", count: { name: "slots", value, least: 1, reason: "Inside the available rows." },
+        sections: [1, 0, 1.5, last, -1].map((rows, i) => ({
+          count: { name: "rows" + i, value: rows, least: 0, reason: "Whole rows." },
+          each: i === 0 ? [column("a")] : [column("b"), column("c")],
+        })),
+      }],
+    }, (error) => errors.push(error));
+    return { keys: result.uses.peg!.copies?.map(({ key }) => key), errors };
+  };
+  for (const last of [2, 0xffff_ffff, 2]) {
+    const { keys, errors } = run(4, last);
+    assert.deepEqual(keys, ["a1/0/0/0", "b2/3/0/0", "c3/3/0/1", "b4/3/1/0"]);
+    assert.deepEqual(errors.map(({ segments }) => segments), [
+      ["groups", 0, "sections", 2, "count", "rows2"], ["groups", 0, "sections", 4, "count", "rows4"],
+    ]);
+  }
+  const overflow = run(6, 2);
+  assert.equal(overflow.keys, undefined);
+  assert.equal(overflow.errors.length, 3);
+  assert.deepEqual(overflow.errors[2]!.segments, ["groups", 0, "count", "slots"]);
+  assert.deepEqual(overflow.errors[2]!.feasible,
+    { kind: "range", minimum: 1, maximum: 5, unit: "", whole: true });
+});
+
+test("nested groups keep row-major copies, reflected partners and distinct partial findings", () => {
+  const bad = { name: "bad", value: 2.5, least: 1, reason: "A whole count." };
+  const pair = { name: "pairs", value: 2, least: 1, reason: "Whole pairs." };
+  const source: IAutoMoviePartAssembly = {
+    type: "assembly", base: "root", uses: { root: { part: block({}) }, peg: { part: block({}) } },
+    joins: {},
+    groups: [{
+      index: "row", count: pair, first: 1, each: { groups: [{
+        index: "col", count: pair, first: 1,
+        each: { copies: { peg: [{ key: "r{row}c{col}-{col.flat}-{col.number}" }] } },
+        whenReflected: { ports: { "r{row}c{col}": { use: "peg", key: "r{row}c{col.reflected}", name: "top" } } },
+      }, { index: "rejected", count: bad, each: { uses: { never: { part: block({}) } } } }] },
+      atLast: { uses: { root: { part: block({}) } }, childPorts: { unknown: { top: port(0, 0, 0) } } },
+    }],
+  };
+  const errors: IAutoMovieCompilerFinding[] = [];
+  const result = AutoMovieGeometryModel.expandPartGroups(source, (finding) => errors.push(finding));
+  assert.deepEqual(result.uses.peg!.copies?.map(({ key }) => key),
+    ["r1c1-0-1", "r1c2-1-2", "r2c1-2-3", "r2c2-3-4"]);
+  assert.equal(result.ports!.r2c1!.key, "r2c2");
+  assert.deepEqual(Object.keys(result.uses), ["root", "peg"]);
+  assert.deepEqual(errors.map(({ kind, value }) => [kind, value]),
+    [["range", 2.5], ["duplicate", "root"], ["reference", "unknown"]]);
+});
+
+test("a row splits around its middle independently of the cycle and its first index", () => {
+  const copy = (key: string) => ({ copies: { peg: [{ key }] } });
+  const peg = block({});
+  for (const [value, expected] of [
+    [4, ["even-2-2", "left1", "a1", "left2", "b2", "right3", "a3", "right4", "b4"]],
+    [3, ["odd-1-2", "left1", "a1", "middle2", "b2", "right3", "a3"]],
+    [0, ["even-0-0", "empty"]],
+  ] as const) {
+    const result = AutoMovieGeometryModel.expandPartGroups({
+      type: "assembly", base: "peg", uses: { peg: { part: peg } }, joins: {},
+      groups: [{
+        index: "i", first: 1, count: { name: "pegs", value, least: 0, reason: "Whole pegs." },
+        firstHalf: copy("left{i}"), atMiddle: copy("middle{i}"), lastHalf: copy("right{i}"),
+        evenCount: copy("even-{i.half}-{i.middle}"), oddCount: copy("odd-{i.half}-{i.middle}"),
+        cycle: [copy("a{i}"), copy("b{i}")], empty: copy("empty"),
+      }],
+    }, (error) => assert.fail(error.reason));
+    assert.deepEqual(result.uses.peg!.copies!.map(({ key }) => key), expected);
+  }
+});
+
+test("a name collision inside one indexed map keeps its first member and its siblings", () => {
+  const errors: IAutoMovieCompilerFinding[] = [];
+  const first = block({ kept: port(0, 0, 0) });
+  const other = block({});
+  const result = AutoMovieGeometryModel.expandPartGroups({
+    type: "assembly", base: "peg0", uses: {}, joins: {},
+    groups: [{
+      index: "i", count: { name: "pegs", value: 1, least: 1, reason: "Whole pegs." },
+      each: { uses: { "peg{i}": { part: first }, peg0: { part: other }, "next{i}": { part: other } } },
+    }],
+  }, (error) => errors.push(error));
+  assert.deepEqual(errors.map(({ kind, value }) => [kind, value]), [["duplicate", "peg0"]]);
+  assert.equal(result.uses.peg0!.part, first);
+  assert.equal(result.uses.next0!.part, other);
+});
+
+test("constant group guards select before admission and duplicate member checks", () => {
+  const count = { name: "rows", value: 1, least: 1, reason: "Whole rows." };
+  for (const angle of [1, 0, 1]) {
+    const source: IAutoMoviePartAssembly = {
+      type: "assembly", base: "root", uses: {}, joins: {},
+      groups: [
+        {
+          index: "i", count, enabled: { operator: ">", left: angle, right: 0 },
+          each: { uses: { root: { part: block({ moving: port(0, 0, 0) }) } } },
+        },
+        {
+          index: "i", count, enabled: { operator: ">", left: 1, right: angle },
+          each: { uses: { root: { part: block({ fixed: port(0, 0, 0) }) } } },
+        },
+        { index: "i", count: { ...count, value: -1 }, enabled: 0 },
+        { index: "i", count: { ...count, value: -2 }, enabled: 2 },
+      ],
+    };
+    const errors: IAutoMovieCompilerFinding[] = [];
+    const result = AutoMovieGeometryModel.expandPartGroups(source, (error) => errors.push(error));
+    const root = result.uses.root!.part;
+    assert.ok(root.type === "leaf");
+    assert.deepEqual(Object.keys(root.ports), [angle ? "moving" : "fixed"]);
+    assert.deepEqual(errors.map(({ kind, value }) => [kind, value]), [["range", 2]]);
+  }
+});
+
+test("an embedded assembly can reuse a local index and still refer to the outer row", () => {
+  const count = { name: "rows", value: 2, least: 1, reason: "Whole rows." };
+  const child: IAutoMoviePartAssembly = {
+    type: "assembly", base: "beam", uses: { beam: { part: block({}) } }, joins: {},
+    groups: [{
+      index: "i", count, first: 4, each: { copies: { beam: [{ key: "{row}-{i}-{i.last}" }] } },
+    }],
+  };
+  const read = AutoMovieGeometryModel.createPartGroupReader();
+  const fail = (error: IAutoMovieCompilerFinding): never => assert.fail(error.reason);
+  const outer = read({
+    type: "assembly", base: "root", uses: { root: { part: block({}) } }, joins: {},
+    groups: [{
+      index: "row", count, each: { groups: [{
+        index: "i", count, each: { uses: { "r{row}-{i}": { part: child } } },
+      }] },
+    }],
+  }, fail);
+  for (const row of [0, 1]) for (const i of [0, 1]) {
+    const embedded = outer.uses["r" + row + "-" + i]!.part;
+    assert.ok(embedded.type === "assembly");
+    assert.deepEqual(read(embedded, fail).uses.beam!.copies, [{ key: row + "-4-5" }, { key: row + "-5-5" }]);
+  }
+});
+
+test("nested wrappers pass generated ports, sites and undriven bend controls without repeating count errors", () => {
+  const count = { name: "links", value: 2, least: 1, reason: "Whole links." };
+  const inner: IAutoMoviePartAssembly = {
+    type: "assembly", base: "beam", uses: { beam: { part: block({}) } }, joins: {},
+    ports: { static: { use: "beam", name: "base" } },
+    groups: [{
+      index: "i", count,
+      each: {
+        ports: { "end{i}": { use: "beam", name: "port{i}" } },
+        sites: { "patch{i}": { use: "beam", name: "patch{i}" } },
+        controls: { "pin{i}": { joint: "pin{i}" } },
+      },
+      atSecond: { bends: [{
+        form: "free", part: "beam", bend: {
+          id: "bend", about: { x: 1, y: 0, z: 0 }, turn: 30, links: 2, longest: 1, halvings: 3,
+        },
+      }] },
+    }, { index: "k", count: { ...count, name: "slots", value: 2.5 } }],
+  };
+  const wrap = (part: IAutoMoviePartAssembly): IAutoMoviePartAssembly => ({
+    type: "assembly", base: "drawn", uses: { drawn: { part } }, joins: {}, forwardGroups: ["drawn"],
+  });
+  const middle = wrap(inner);
+  const outer = wrap(middle);
+  const read = AutoMovieGeometryModel.createPartGroupReader();
+  const failed = (error: IAutoMovieCompilerFinding): never => assert.fail(error.reason);
+  const raised = read(outer, failed);
+  assert.deepEqual(raised.ports, {
+    end0: { use: "drawn", name: "end0" }, end1: { use: "drawn", name: "end1" },
+  });
+  assert.deepEqual(raised.sites, {
+    patch0: { use: "drawn", name: "patch0" }, patch1: { use: "drawn", name: "patch1" },
+  });
+  assert.deepEqual(raised.controls, {
+    pin0: { use: "drawn", name: "pin0" }, pin1: { use: "drawn", name: "pin1" },
+    bend: { use: "drawn", name: "bend", each: "copy" },
+  });
+  assert.equal(raised.forwardGroups, undefined);
+  assert.deepEqual(read(middle, failed).controls, raised.controls);
+  const first = read(inner);
+  for (let occurrence = 0; occurrence < 2; ++occurrence) {
+    const errors: IAutoMovieCompilerFinding[] = [];
+    assert.equal(read(inner, (finding) => errors.push(finding)), first);
+    assert.deepEqual(errors.map(({ kind, value }) => [kind, value]), [["range", 2.5]]);
+  }
+});
+
+test("a wrapper forwards only the occupied cells of a leaf's last row", () => {
+  const pad = block({});
+  const frame = {
+    xyz: [
+      { operator: "*", left: 0.05, right: { dimension: "{slot.column}" } },
+      0.1,
+      { operator: "*", left: 0.05, right: { dimension: "{slot.row}" } },
+    ],
+    xyzw: [0, 0, 0, 1],
+  } as const;
+  const pin = "pin{slot.row}-{slot.column}";
+  const cell: IAutoMoviePartAssembly.IGroupBody = {
+    childPorts: { pad: { [pin]: { frame, accepts: "support" } } },
+    childSites: { pad: { [pin]: { frame, surface: { type: "rectangle", width: 0.04, depth: 0.04 } } } },
+    ports: { "slot{slot.number}": { use: "pad", name: pin } },
+    sites: { "slot{slot.number}": { use: "pad", name: pin } },
+  };
+  const tray: IAutoMoviePartAssembly = {
+    type: "assembly", base: "pad", uses: { pad: { part: pad } }, joins: {},
+    groups: [{
+      index: "slot", count: { name: "slots", value: 3, least: 1, reason: "Three occupied cells." },
+      sections: [{
+        count: { name: "rows", value: 2, least: 1, reason: "Two rows of two cells." },
+        each: [cell, cell],
+      }],
+    }],
+  };
+  const made = AutoMovieGeometryModel.assemblePart({
+    id: "rack", root: { part: {
+      type: "assembly", base: "tray", uses: { tray: { part: tray } }, joins: {}, forwardGroups: ["tray"],
+    } },
+  });
+  assert.ok(made.success);
+  const { ports, sites } = made.value;
+  assert.deepEqual(Object.keys(ports).sort(), ["slot1", "slot2", "slot3"]);
+  assert.deepEqual(Object.keys(sites).sort(), ["slot1", "slot2", "slot3"]);
+  for (const [name, x, z] of [["slot1", 0, 0], ["slot2", 0.05, 0], ["slot3", 0, 0.05]] as const) {
+    assert.deepEqual(ports[name]!.restFrame.translation, { x, y: 0.1, z });
+    assert.deepEqual(sites[name]!.restFrame.translation, { x, y: 0.1, z });
+  }
+  assert.deepEqual(pad.ports, {});
+  assert.equal(pad.sites, undefined);
+});
+
+test("child outlines extend the selected drawing and shape without replacing their mounting join", () => {
+  const root = block({ mount: port(0, 0, 0) });
+  const base = block({ seat: port(0, 0, 0) });
+  const outer = [{ x: 0, y: 0 }, { x: 3, y: 0 }];
+  const strip: IAutoMoviePartLeaf = {
+    ...base, element: { ...base.element, shape: { type: "extrusion", depth: 1, outer } },
+  };
+  const mount = {
+    type: "fixed", from: { use: "root", name: "mount" }, to: { use: "strip", name: "seat" },
+  } as const;
+  const outline = [{ point: [0, 0], corner: true }, { point: [3, 0], corner: true }] as const;
+  const drawing = {
+    type: "loft", name: "profile", axis: { type: "level", origin: null },
+    loops: [{ name: "outer", sections: [{ station: -0.5, outline }, { station: 0.5, outline }] }],
+  } as const;
+  for (const value of [2, 0, 2]) {
+    const errors: IAutoMovieCompilerFinding[] = [];
+    const result = AutoMovieGeometryModel.expandPartGroups({
+      type: "assembly", base: "root", uses: { root: { part: root } }, joins: {},
+      groups: [{
+        index: "i", first: 1, count: { name: "corners", value, least: 1, reason: "A corner." },
+        atFirst: {
+          uses: { strip: { part: strip } }, joins: { mount }, childDrawings: { root: drawing },
+        },
+        each: {
+          childOutlines: { strip: [{ x: { operator: "-", left: 3, right: { dimension: "{i}" } }, y: 1 }] },
+          childLoftOutlines: { root: [{
+            point: [{ operator: "-", left: 3, right: { dimension: "{i}" } }, 1], mark: "tip{i}",
+          }] },
+        },
+        atLast: {
+          childOutlines: { strip: [{ x: 0, y: 1 }] },
+          childLoftOutlines: { root: [{ point: [0, 1], corner: true }] },
+        },
+      }],
+    }, (error) => errors.push(error));
+    assert.equal(root.drawing, undefined);
+    if (!value) {
+      assert.deepEqual(errors.map((error) => error.value), [0]);
+      assert.deepEqual(result.uses, { root: { part: root } });
+      assert.deepEqual(result.joins, {});
+      continue;
+    }
+    assert.deepEqual(errors, []);
+    assert.deepEqual(result.joins, { mount });
+    const child = result.uses.strip!.part;
+    assert.ok(child.type === "leaf" && child.element.shape.type === "extrusion");
+    assert.deepEqual(child.element.shape.outer, [...outer,
+      { x: { operator: "-", left: 3, right: 1 }, y: 1 },
+      { x: { operator: "-", left: 3, right: 2 }, y: 1 }, { x: 0, y: 1 }]);
+    const plate = result.uses.root!.part;
+    assert.ok(plate.type === "leaf" && plate.drawing?.type === "loft");
+    assert.deepEqual(plate.drawing.loops[0]!.sections, [-0.5, 0.5].map((station) => ({
+      station, outline: [...outline, { point: [{ operator: "-", left: 3, right: 1 }, 1], mark: "tip1" },
+        { point: [{ operator: "-", left: 3, right: 2 }, 1], mark: "tip2" }, { point: [0, 1], corner: true }],
+    })));
+  }
+});
+
+test("paired line counts reserve valid stations or the rejected peer's minimum", () => {
+  const row = (name: string, value: number, peer: number): IAutoMoviePartAssembly.IGroup => ({
+    index: "i", count: {
+      name, value, least: 2, reason: "Two corners.", budget: { total: 7, peer: { value: peer, least: 2 } },
+    },
+    each: { lines: { [name + "{i}"]: {
+      from: { at: { use: "root", name: "base" }, offset: [{ dimension: "{i}" }, 0, 0] },
+      to: { at: { use: "root", name: "top" } }, radius: 0.01,
+    } } },
+  });
+  for (const [side, end, nSide, nEnd, ceilings] of [
+    [4, 3, 4, 3, []], [4, 4, 0, 0, [3, 3]], [1, 5, 0, 5, [2]],
+    [5, 2.5, 5, 0, [2]], [0xffff_ffff, 3, 0, 3, [4]],
+  ] as const) {
+    const errors: IAutoMovieCompilerFinding[] = [];
+    const result = AutoMovieGeometryModel.expandPartGroups({
+      type: "assembly", base: "root", joins: {},
+      uses: { root: { part: block({ base: port(0, 0, 0), top: port(0, 1, 0) }) } },
+      groups: [row("side", side, end), row("end", end, side)],
+    }, (error) => errors.push(error));
+    assert.deepEqual(errors.map(({ feasible }) => feasible?.kind === "range" && feasible.maximum), ceilings);
+    assert.deepEqual(Object.keys(result.lines ?? {}), [
+      ...Array.from({ length: nSide }, (_, i) => "side" + i),
+      ...Array.from({ length: nEnd }, (_, i) => "end" + i),
+    ]);
+    if (nSide) assert.deepEqual(result.lines!.side1!.from.offset, [1, 0, 0]);
+  }
+});
+
+test("one-shot group branches apply once even when second, middle or last coincide", () => {
+  for (const value of [1, 2, 3, 4, 0xffff_ffff]) {
+    const result = AutoMovieGeometryModel.expandPartGroups({
+      type: "assembly", base: "root", uses: { root: { part: block({}) } }, joins: {},
+      groups: [{
+        count: { name: "links", value, least: 1, reason: "At least one link." }, index: "i",
+        atFirst: { groups: [{
+          count: { name: "ends", value: 2, least: 2, reason: "Both ends." }, index: "j",
+          each: { childPorts: { root: { "end{j.flat}": port(0, 0, 0) } } },
+        }] },
+        atSecond: { bends: [{ part: "root", by: "slide{i}", form: "cubic" }] },
+        atMiddle: { copies: { root: [{ key: "middle{i}" }] } },
+        atLast: { copies: { root: [{ key: "last{i}" }] } },
+      }],
+    }, (error) => assert.fail(error.reason));
+    assert.deepEqual(result.bends, value === 1 ? undefined : [{ part: "root", by: "slide1", form: "cubic" }]);
+    const root = result.uses.root!.part;
+    assert.ok(root.type === "leaf");
+    assert.deepEqual(Object.keys(root.ports), ["end0", "end1"]);
+    assert.deepEqual(result.uses.root!.copies!.map(({ key }) => key), [
+      ...(value % 2 ? ["middle" + Math.floor(value / 2)] : []), "last" + (value - 1),
+    ]);
+  }
+});
+
+test("indexed holes, moving ports and symmetry pairs extend their own children without changing the template", () => {
+  const shape: IAutoMovieModelShapeExtrusion = {
+    type: "extrusion", depth: 1, outer: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 4 }, { x: 0, y: 4 }],
+  };
+  const leaf = block({});
+  const child: IAutoMoviePartLeaf = {
+    ...leaf, element: { ...leaf.element, shape },
+    form: { control: "press", rows: [{ at: 0 }, { at: 1, shape: { ...shape, depth: 0.5 } }] },
+  };
+  const index = { dimension: "{i}" };
+  const result = AutoMovieGeometryModel.expandPartGroups({
+    type: "assembly", base: "plate", uses: { plate: { part: child }, plain: { part: child } }, joins: {},
+    groups: [{
+      index: "i", first: 1, count: { name: "rows", value: 2, least: 1, reason: "Whole rows." },
+      each: {
+        childPorts: { plate: { "pin{i}": port(0, 0, 0) } },
+        childFormPorts: { plate: { 1: { "pin{i}": [index, 1, 0] } } },
+        childHoles: { plate: [[{ x: index, y: 1 }, { x: index, y: 2 },
+          { x: { operator: "+", left: index, right: 0.5 }, y: 1.5 }]] },
+      },
+      whenReflected: { symmetries: { mirror: {
+        parts: [{ from: "pin{i}", to: "pin{i.reflected}" }],
+        values: [{ coordinate: { of: "press{i}" }, factor: -1, offset: 0 }],
+      } } },
+      atLast: { rig: { symmetries: [{
+        id: "mirror", map: { type: "mirror", point: { x: 0, y: 0, z: 0 }, normal: { x: 1, y: 0, z: 0 } },
+        parts: [], values: [],
+      }] } },
+    }],
+  }, (error) => assert.fail(error.reason));
+  const plate = result.uses.plate!.part;
+  assert.ok(plate.type === "leaf" && plate.element.shape.type === "extrusion");
+  assert.deepEqual(plate.element.shape.holes!.map((hole) => hole[0]), [{ x: 1, y: 1 }, { x: 2, y: 1 }]);
+  assert.deepEqual(plate.form!.rows[1]!.ports, { pin1: [1, 1, 0], pin2: [2, 1, 0] });
+  assert.equal(plate.form!.rows[0]!.ports, undefined);
+  assert.deepEqual(result.rig!.symmetries![0]!.parts, [
+    { from: "pin1", to: "pin2" }, { from: "pin2", to: "pin1" },
+  ]);
+  assert.deepEqual(result.rig!.symmetries![0]!.values.map(({ coordinate }) => coordinate.of), ["press1", "press2"]);
+  assert.equal(result.uses.plain!.part, child);
+  assert.equal(child.form!.rows[1]!.ports, undefined);
+  assert.equal(shape.holes, undefined);
+});
+
+test("closed radial tolerances compare the exact difference of the two radii", () => {
+  for (const extra of [0, 2 ** -54, -(2 ** -55)])
+    for (const reverse of [false, true]) {
+      const issues = new ModelIssues();
+      const common = { spec: "A", clearance: [0.75, 0.75] as const };
+      const pilot = { ...port(0, 0, 0), fit: { ...common, radius: 0.25 + extra, role: "pilot" as const } };
+      const bore = { ...port(0, 0, 0), fit: { ...common, radius: 1, role: "bore" as const } };
+      assert.equal(checkPartFit(reverse ? bore : pilot, reverse ? pilot : bore, [], issues), extra === 0);
+      assert.equal(issues.errors.length, extra === 0 ? 0 : 1);
+    }
+});
+
+test("a distant ray keeps distinct entry and exit points after both times round alike", () => {
+  for (const [shape, reach, start] of [
+    [{ type: "sphere", radius: 1 }, 1, 2 ** 30],
+    [{ type: "box", width: 1, height: 1, depth: 1 }, 0.5, 2 ** 54],
+  ] as const) {
+    const leaf = block({
+      near: { ...port(-start, 0, 0), project: { type: "enter", toward: [1, 0, 0], normal: true } },
+      far: { ...port(-start, 0, 0), project: { type: "exit", toward: [1, 0, 0], normal: true } },
+    });
+    const built = AutoMovieGeometryModel.assemblePart({
+      id: "far", root: { part: { ...leaf, element: { ...leaf.element, shape } } },
+    });
+    assert.ok(built.success);
+    assert.equal(built.value.ports.near!.restFrame.translation.x, -reach);
+    assert.equal(built.value.ports.far!.restFrame.translation.x, reach);
+  }
+});
+
+test("a nested finish chooses only the active bodies before validating repeats and preserves the solid", () => {
+  const span = { dimension: "span" };
+  const part: IAutoMoviePartLeaf = {
+    ...block({}),
+    drawing: { type: "finish", bodies: [
+      { enabled: { operator: ">", left: span, right: 1 },
+        form: { type: "finish", bodies: [{ form: { type: "block", edge: 0.01 } }] },
+        repeat: { type: "round", count: 0 } },
+      { enabled: { operator: ">", left: 1, right: span }, form: { type: "block", edge: 0.02 } },
+    ] },
+  };
+  const build = (value: number) => AutoMovieGeometryModel.assemblePart({
+    id: "panel", detail: "high", root: { part }, bindings: { span: value }, units: { span: "" },
+  });
+  const plain = AutoMovieGeometryModel.assemblePart({ id: "panel", root: { part: block({}) } });
+  const chosen = build(0.5);
+  assert.ok(chosen.success && plain.success);
+  const drawn = AutoMovieGeometryModel.realizePartAppearance(chosen.value);
+  assert.ok(drawn.success);
+  assert.equal(drawn.value.parts[0]!.id, plain.value.model.parts[0]!.id);
+  assert.notDeepEqual(drawn.value.parts[0]!.geometry, plain.value.model.parts[0]!.geometry);
+  assert.deepEqual(chosen.value.solids, plain.value.solids);
+  assert.deepEqual(chosen.value.masses, plain.value.masses);
+  const rejected = build(2);
+  assert.ok(!rejected.success);
+  assert.ok(rejected.errors.some(({ segments }) => segments.slice(-2).join(".") === "repeat.count"));
+});
+
+test("a conditional spacer has no solid, drawing or mass until the gap is positive", () => {
+  const gap = { operator: "-", left: { dimension: "span" }, right: { dimension: "seat" } } as const;
+  const part: IAutoMoviePartAssembly = {
+    type: "assembly", base: "base",
+    uses: {
+      base: { part: block({ mount: port(0, 0.1, 0) }) },
+      spacer: {
+        enabled: { operator: ">", left: gap, right: 0 },
+        part: {
+          type: "leaf", ports: { foot: port(0, 0, 0) },
+          element: {
+            shape: { type: "box", width: 0.1, height: gap, depth: 0.1 },
+            weight: { type: "measured", kg: 0.25 }, color: "#808080", roughness: 0.5,
+          },
+        },
+      },
+    },
+    joins: {
+      fit: { type: "fixed", from: { use: "base", name: "mount" }, to: { use: "spacer", name: "foot" } },
+    },
+  };
+  for (const span of [0.125, 0.25, 0.5, 0.25]) {
+    const result = AutoMovieGeometryModel.assemblePart({
+      id: "stack", root: { part }, bindings: { span, seat: 0.25 }, units: { span: "m", seat: "m" },
+    });
+    assert.ok(result.success, JSON.stringify(result.success || result.errors));
+    const count = span > 0.25 ? 2 : 1;
+    assert.equal(result.value.model.parts.length, count);
+    assert.equal(result.value.scene.parts.length, count);
+    assert.equal(Object.values(result.value.solids).flat().length, count);
+    assert.equal(result.value.model.properties!.mass, count === 2 ? 1.25 : 1);
+  }
+});
+
+test("disabled exports stay absent through renamed uses but a spelling error stays visible", () => {
+  const inner: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "body",
+    uses: { body: { part: block({ top: port(0, 0.1, 0) }) } },
+    joins: {},
+    ports: {
+      top: { use: "body", name: "top", enabled: 0 },
+      top1: { use: "body", name: "top" },
+    },
+    sites: {
+      grip: { use: "body", name: "handle", enabled: 0 },
+      edge: { use: "body", name: "edge", each: "copy", enabled: 0 },
+    },
+    controls: { turn: { joint: "hinge", enabled: 0 } },
+    bands: { tread: { use: "body", name: "tread", enabled: 0 } },
+    boundaries: { rim: { use: "body", name: "rim", enabled: 0 } },
+  };
+  const nested = AutoMovieGeometryModel.assemblePart({ id: "nested", root: { part: inner } });
+  assert.ok(nested.success);
+  const wrap = (part: IAutoMoviePartUse["part"]): IAutoMoviePartAssembly => ({
+    type: "assembly",
+    base: "child",
+    uses: { child: { part } },
+    joins: {},
+    ports: { pin: { use: "child", name: "top" }, keep: { use: "child", name: "top1" } },
+    sites: {
+      palm: { use: "child", name: "grip" },
+      rail: { use: "child", name: "edge", each: "copy" },
+    },
+    controls: { lift: { use: "child", name: "turn" } },
+    bands: { tire: { use: "child", name: "tread" } },
+    boundaries: { seam: { use: "child", name: "rim" } },
+  });
+  const prepared = nested.value;
+  for (const child of [inner, { type: "reference", target: "part-model", id: "nested" }] as const) {
+    const part: IAutoMoviePartAssembly = {
+      type: "assembly",
+      base: "frame",
+      uses: { frame: { part: wrap(child) } },
+      joins: {},
+      ports: { omitted: { use: "frame", name: "pin" }, active: { use: "frame", name: "keep" } },
+      sites: {
+        touch: { use: "frame", name: "palm" },
+        row: { use: "frame", name: "rail", each: "copy" },
+      },
+      controls: { raise: { use: "frame", name: "lift" } },
+      bands: { track: { use: "frame", name: "tire" } },
+      boundaries: { border: { use: "frame", name: "seam" } },
+    };
+    const resolveCompiled = (id: string) => id === "nested" ? prepared : null;
+    const result = AutoMovieGeometryModel.assemblePart({ id: "outer", root: { part }, resolveCompiled });
+    assert.ok(result.success, JSON.stringify(result.success || result.errors));
+    assert.deepEqual(Object.keys(result.value.ports), ["active"]);
+    for (const field of ["sites", "controls", "bands", "boundaries"] as const)
+      assert.deepEqual(Object.keys(result.value[field]), [], field);
+    assert.deepEqual(result.value.absentExports, {
+      ports: ["omitted"],
+      sites: ["touch"],
+      controls: ["raise"],
+      bands: ["track"],
+      boundaries: ["border"],
+    });
+    assert.deepEqual(result.value.absentCourseKeys?.sites, ["row"]);
+    const bad = AutoMovieGeometryModel.assemblePart({
+      id: "misspelled",
+      root: { part: { ...part, ports: { ...part.ports, wrong: { use: "frame", name: "pinn" } } } },
+      resolveCompiled,
+    });
+    assert.ok(!bad.success);
+    assert.deepEqual(bad.errors.map(({ segments }) => segments.join(".")), ["root.ports.wrong.name"]);
+  }
+});
 
 test("deferred mass leaves no transformed rows until requested and restores all products", () => {
   const counts = [4, 8].map((n) => {
@@ -440,6 +1129,31 @@ test("publishes every entry of a stated rig or tells it where it stands", (): vo
   assert.deepEqual(missing, []);
 });
 
+test("symmetry conditions precede references and leave only active statements on the rig", () => {
+  const map = { type: "mirror" as const, point: { x: 0, y: 0, z: 0 }, normal: { x: 1, y: 0, z: 0 } };
+  const part: IAutoMoviePartAssembly = {
+    type: "assembly", base: "post", uses: { post: { part: block({}) } }, joins: {},
+    rig: { symmetries: [
+      { id: "off", enabled: 0, map, parts: [{ from: "absent", to: "missing" }], values: [] },
+      { id: "on", enabled: { dimension: "show" }, map, parts: [], values: [] },
+    ] },
+  };
+  const build = (show: number, unit = "") => AutoMovieGeometryModel.assemblePart({
+    id: "guard", root: { part }, bindings: { show }, units: { show: unit },
+  });
+  for (const value of [0, 1, 0]) {
+    const result = build(value);
+    assert.ok(result.success);
+    const rows = result.value.statedRig?.symmetries ?? [];
+    assert.equal(rows.length, value);
+    if (value) assert.ok(!("enabled" in rows[0]!));
+  }
+  for (const bad of [build(2), build(1, "m")]) {
+    assert.ok(!bad.success);
+    assert.ok(bad.errors.some(({ segments }) => segments.slice(-3).join(".") === "symmetries.1.enabled"));
+  }
+});
+
 test("a reflected use carries its stated plane and directed turn into the new root frame", () => {
   const point = { x: 2, y: 3, z: 4 };
   const direction = { x: 0, y: 0.6, z: 0.8 };
@@ -556,6 +1270,33 @@ test("a door with one-sided travel needs no invented mirror, and paired axes kee
     assert.ok(pair.success);
     assert.deepEqual(pair.value.statedRig!.symmetries![0]!.values, values);
   }
+});
+
+test("a mirror omits inactive coordinates before binding and keeps original factor and condition paths", () => {
+  const expected = ["left", "right"].map((of) => ({ coordinate: { of }, factor: -1, offset: 0 }));
+  const build = (show: number, factor: number) => AutoMovieGeometryModel.assemblePart({
+    id: "pair", root: { part: {
+      ...doors({}),
+      rig: { symmetries: [{ ...everything.symmetries![0]!, values: [
+        { enabled: { dimension: "show" }, coordinate: { of: "missing" }, factor: { dimension: "absent" }, offset: 0 },
+        { ...expected[0]!, enabled: { operator: ">", left: 1, right: 0 }, factor },
+      ] }] },
+      groups: [{
+        index: "i", count: { name: "leaves", value: 1, least: 1, reason: "One partner." },
+        each: { symmetries: { mirror: { values: [{ ...expected[1]!, enabled: 1 }] } } },
+      }],
+    } },
+    bindings: { show }, units: { show: "" },
+  });
+  const kept = build(0, -1);
+  assert.ok(kept.success);
+  assert.deepEqual(kept.value.statedRig!.symmetries![0]!.values, expected);
+  const bad = build(2, 1);
+  assert.ok(!bad.success);
+  assert.deepEqual(bad.errors.map(({ kind, segments }) => [kind, ...segments.slice(-5)]), [
+    ["range", "symmetries", 0, "values", 0, "enabled"],
+    ["conflict", "symmetries", 0, "values", 1, "factor"],
+  ]);
 });
 
 test("a stated mirror reports wrong hinge and slide signs while preserving channels", () => {
@@ -806,14 +1547,57 @@ test("tells an output that it cannot follow and keeps those of a compiled part",
     id: "lost",
     root: { part: { ...lit, outputs: [
       { channel: "absent", factor: 1, to: { type: "morph", target: "bend" } },
-      { channel: "key", factor: 1, to: { type: "fill", part: "post", depth: 0.1 } },
+      { channel: "key", factor: 1, to: { type: "fill", part: "post", depth: -0.1 } },
+      { channel: "key", factor: { operator: "/", left: 1, right: 0 }, to: { type: "morph", target: "bend" } },
     ] } },
   });
   assert.ok(!lost.success);
   assert.deepEqual(
     lost.errors.map(({ kind, segments }) => [kind, segments]),
-    [["reference", ["root", "outputs", 0, "channel"]], ["unsupported", ["root", "outputs", 1, "to"]]],
+    [
+      ["reference", ["root", "outputs", 0, "channel"]],
+      ["range", ["root", "outputs", 1, "to", "depth"]],
+      ["range", ["root", "outputs", 2, "factor"]],
+    ],
   );
+});
+
+test("binds output factors and resolves depth for each placed room", () => {
+  const tank = (height: number): IAutoMoviePartLeaf => ({
+    ...block({}),
+    element: {
+      ...block({}).element,
+      shape: { type: "box", width: 0.2, height, depth: 0.2 },
+    },
+  });
+  const made = AutoMovieGeometryModel.assemblePart({
+    id: "fill",
+    bindings: { level: 0.1, gain: 2 },
+    units: { level: "m", gain: "" },
+    root: { part: {
+      type: "assembly", base: "post", joins: {},
+      uses: {
+        post: { part: tank(0.2) },
+        vessels: { part: tank(0.4), copies: ["a", "b"].map((key, x) => ({
+          key, frame: { xyz: [x, 1, 0], xyzw: [0, 0, 0, 1] },
+        })) },
+      },
+      rig: { channels: everything.channels! },
+      outputs: ["post", "vessels"].map((part) => ({
+        channel: "key", factor: { operator: "/", left: 1, right: { dimension: "gain" } },
+        to: { type: "fill", part, depth: { dimension: "level" } },
+      })),
+    } },
+  });
+  assert.ok(made.success, JSON.stringify(made.success || made.errors));
+  const rows = made.value.scene.outputs!;
+  assert.equal(rows.length, 3);
+  for (const [i, { factor, to }] of rows.entries()) {
+    assert.equal(factor, 0.5);
+    assert.equal(to.type, "fill");
+    assert.ok(nclose(to.share, i === 0 ? 0.5 : 0.25, 1e-12));
+    assert.ok(!("depth" in to));
+  }
 });
 
 /** A room of 0.2 m each way holds 8 kg of water. Half full, 4 kg lie 0.05 m below its middle. */
@@ -1212,6 +1996,31 @@ test("compiles squeeze, cord and sheet yields with held ports and carried parts"
     ports: { left: port(-0.5, 0, 0), right: port(0.5, 0, 0) },
     yields: { type: "sheet", fabric: { bending: 1e-4 }, along: "x", source: "test" },
   };
+  const loose = AutoMovieGeometryModel.assemblePart({ id: "loose", root: { part: clothLeaf } });
+  assert.ok(!loose.success && loose.value);
+  assert.deepEqual(loose.errors.map(({ producer, kind, segments }) => [producer, kind, segments]), [
+    ["model.yields", "reference", ["root", "yields", "held"]],
+  ]);
+  assert.deepEqual(loose.value.model.yields, {});
+  assert.equal(loose.value.model.parts.length, 1);
+  const insert = AutoMovieGeometryModel.assemblePart({ id: "sheet", root: { part: clothLeaf }, reference: true });
+  assert.ok(insert.success);
+  const hung = AutoMovieGeometryModel.assemblePart({
+    id: "hung",
+    root: { part: {
+      type: "assembly", base: "rail",
+      uses: {
+        rail: { part: block({ eye: port(0, 1, 0) }) },
+        sheet: { part: { type: "reference", target: "part-model", id: "sheet" } },
+      },
+      joins: { tie: { type: "fixed", from: { use: "rail", name: "eye" }, to: { use: "sheet", name: "left" } } },
+    } },
+    resolveCompiled: () => insert.value,
+  });
+  assert.ok(hung.success);
+  const attached = Object.values(hung.value.model.yields)[0]!;
+  assert.ok(attached.type === "sheet" && attached.held.length === 1);
+  assert.deepEqual(hung.value.sites[attached.held[0]!]!.restFrame.translation, { x: 0, y: 1, z: 0 });
   const hammock = AutoMovieGeometryModel.assemblePart({
     id: "hammock",
     root: {
@@ -2198,6 +3007,119 @@ test("prepares repeated compiled geometry once and scopes mirrored copies indepe
   }
 });
 
+test("shared ends carry the same pin through an elbow in part poses", () => {
+  const made = AutoMovieGeometryModel.assemblePart({
+    id: "train",
+    root: { part: {
+      type: "assembly", base: "frame", joins: {},
+      uses: {
+        frame: { part: block({}) },
+        bar: { part: block({ rear: port(0, 0, -0.25), front: port(0, 0, 0.25) }), course: {
+          shape: {
+            type: "path", link: 0.5, sharedEnds: true,
+            pieces: [{ length: 0.75 }, { radius: 0.2, turn: -90 }, { length: 1 }],
+          },
+          count: 2, travels: { by: "run", step: "distance" },
+        } },
+      },
+      rig: { channels: [{ id: "run", unit: "m", range: null, rest: 0 }] },
+      controls: { run: { channel: "run" } },
+      ports: {
+        first: { use: "bar", key: "0", name: "front" },
+        second: { use: "bar", key: "1", name: "rear" },
+      },
+    } },
+  });
+  assert.ok(made.success);
+  const read = AutoMovieGeometryModel.preparePart(made.value, { ports: ["first", "second"], controls: ["run"] });
+  assert.ok(read.success);
+  for (const run of [0.687, 0, 0.32, 0.71, 1.25]) {
+    const pose = read.value.pose({ run });
+    assert.ok(pose.success);
+    const a = pose.value.ports.first!.xyz;
+    const b = pose.value.ports.second!.xyz;
+    assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-6);
+    if (run < 0.5) assert.ok(nclose(a[2], 0.25 + run, 1e-12));
+    if (run > 1) assert.ok(a[0] < -0.2 && nclose(a[2], 0.95, 1e-6));
+  }
+});
+
+test("course travel rejects a zero chord or an overflowing leader without stopping a sibling", () => {
+  for (const step of [90, -90]) {
+    const circle = { type: "circle" } as const;
+    const made = AutoMovieGeometryModel.assemblePart({
+      id: "turns",
+      root: { part: {
+        type: "assembly", base: "base", joins: {},
+        uses: {
+          base: { part: block({}) },
+          coincident: { part: block({}), course: {
+            shape: circle, count: 4, travels: { by: "drive", step: "distance" },
+          } },
+          overflow: { part: block({}), course: {
+            shape: { type: "line", along: "z", align: "min", length: 1 }, count: 3,
+            travels: { by: "drive", step: Math.sign(step) * Number.MAX_VALUE },
+          } },
+          wheel: { part: block({ rim: port(1, 0, 0) }), course: {
+            shape: circle, count: 4, travels: { by: "drive", step },
+          } },
+        },
+        rig: { channels: [{ id: "drive", unit: "deg", range: null, rest: 0 }] },
+        controls: { drive: { channel: "drive" } },
+        ports: { last: { use: "wheel", key: "3", name: "rim" } },
+      } },
+    });
+    assert.ok(!made.success && made.value);
+    assert.deepEqual(made.errors.map(({ kind, segments }) => [kind, ...segments]), [
+      ["range", "root", "uses", "coincident", "course", "travels"],
+      ["range", "root", "uses", "overflow", "course", "travels"],
+    ]);
+    assert.equal(made.value.joints.length, 4);
+    assert.equal(made.value.fixedParts.length, 8);
+    const read = AutoMovieGeometryModel.preparePart(made.value, { ports: ["last"], controls: ["drive"] });
+    assert.ok(read.success);
+    for (const [drive, x] of [[0, 0], [step, 1], [-step, -1]] as const) {
+      const pose = read.value.pose({ drive });
+      assert.ok(pose.success);
+      assert.ok(nclose(pose.value.ports.last!.xyz[0], x, 1e-12));
+    }
+  }
+});
+
+test("course travel crosses the short last interval of a fixed pitch oval in either direction", () => {
+  const lap = 2 + Math.PI;
+  for (const step of [90, -90]) {
+    const made = AutoMovieGeometryModel.assemblePart({
+      id: "oval",
+      root: { part: {
+        type: "assembly", base: "base", joins: {},
+        uses: {
+          base: { part: block({}) },
+          link: { part: block({ center: port(0, 0, 0) }), course: {
+            shape: { type: "oval", lap, radius: 0.5 },
+            spacing: 0.5, travels: { by: "drive", step },
+          } },
+        },
+        rig: { channels: [{ id: "drive", unit: "deg", range: null, rest: 0 }] },
+        controls: { drive: { channel: "drive" } },
+        ports: { last: { use: "link", key: "10", name: "center" } },
+      } },
+    });
+    assert.ok(made.success);
+    const read = AutoMovieGeometryModel.preparePart(made.value, { ports: ["last"], controls: ["drive"] });
+    assert.ok(read.success);
+    // Copy ten starts at 5 m. Only the remainder of the lap precedes the next straight.
+    const seam = (lap - 5) * 2 * step;
+    for (const [drive, z] of [[seam, -0.5], [step, 5 - lap], [-10 * step, -0.5]] as const) {
+      const pose = read.value.pose({ drive });
+      assert.ok(pose.success);
+      const [x, , along] = pose.value.ports.last!.xyz;
+      assert.ok(nclose(x, -0.5, 1e-12));
+      assert.ok(nclose(along, z, 1e-12));
+    }
+  }
+});
+
 test("advances by metres independently of copy pitch and keeps the landing stationary", () => {
   for (const pitch of [0.4, 0.5]) {
     const made = AutoMovieGeometryModel.assemblePart({
@@ -2402,6 +3324,60 @@ test("publishes moving course ports and surfaces through a compiled assembly by 
     const pose = reader.value.pose({ run });
     assert.ok(pose.success);
     assert.ok(nclose(pose.value.ports.pada!.xyz[0], run * 0.2, 1e-9));
+  }
+});
+
+test("forwards a course's joint controls and rolling bands through a compiled child", () => {
+  const center = port(0, 0, 0);
+  const wheel: IAutoMoviePartAssembly = {
+    type: "assembly", base: "hub",
+    uses: {
+      hub: { part: block({ axis: center }) },
+      tyre: { part: block({ center }) },
+    },
+    joins: { spin: {
+      type: "hinge", range: "endless",
+      from: { use: "hub", name: "axis" }, to: { use: "tyre", name: "center" },
+    } },
+    controls: { spin: { joint: "spin" } },
+    bands: { tread: {
+      at: { use: "tyre", name: "center" }, axis: { joint: "spin" },
+      coaxialGap: 0.001, coaxialAngle: 0.1, radius: 0.1, interval: [-0.08, 0.08], material: "rubber",
+    } },
+  };
+  for (const count of [2, 0]) {
+    const axle = AutoMovieGeometryModel.assemblePart({
+      id: "axle", root: { part: {
+        type: "assembly", base: "body", joins: {},
+        uses: {
+          body: { part: block({}) },
+          wheel: { part: wheel, course: {
+            shape: { type: "line", along: "x", align: "min" },
+            count, least: 0, spacing: 1, keys: ["east", "west"].slice(0, count),
+          } },
+        },
+        controls: { turn: { use: "wheel", name: "spin", each: "copy" } },
+        bands: { roll: { use: "wheel", name: "tread", each: "copy" } },
+      } },
+    });
+    assert.ok(axle.success, JSON.stringify(axle.success || axle.errors));
+    const outer = AutoMovieGeometryModel.assemblePart({
+      id: "car", root: { part: {
+        type: "assembly", base: "axle", joins: {},
+        uses: { axle: { part: { type: "reference", target: "part-model", id: "axle" } } },
+        controls: { steer: { use: "axle", name: "turn", each: "copy" } },
+        bands: { tyre: { use: "axle", name: "roll", each: "copy" } },
+      } },
+      resolveCompiled: () => axle.value,
+    });
+    assert.ok(outer.success, JSON.stringify(outer.success || outer.errors));
+    const { controls, bands } = outer.value;
+    const keys = ["east", "west"].slice(0, count);
+    assert.deepEqual(Object.keys(controls), keys.map((key) => "steer" + key));
+    assert.deepEqual(Object.keys(bands), keys.map((key) => "tyre" + key));
+    assert.equal(new Set(Object.values(controls).map(({ target }) => target)).size, count);
+    for (const key of keys)
+      assert.equal(bands["tyre" + key]!.joint, controls["steer" + key]!.target);
   }
 });
 
@@ -3967,6 +4943,92 @@ test("leaves out a group of copies whose count is invalid", () => {
     assert.equal(badOutcome.errors.length, 1);
     assert.equal(badOutcome.errors[0]!.segments.at(-1), "fracture");
   }
+});
+
+test("shared ends distinguish zero capacity from a negative part course", () => {
+  const build = (length: number) => AutoMovieGeometryModel.assemblePart({
+    id: "linked",
+    root: { part: {
+      type: "assembly", base: "host", joins: {},
+      uses: {
+        host: { part: block({}) },
+        bar: {
+          part: block({}),
+          course: { count: 3, shape: { type: "path", sharedEnds: true, link: 0.5, pieces: [{ length }] } },
+        },
+      },
+    } },
+  });
+  const good = build(1);
+  assert.ok(good.success);
+  assert.equal(good.value.model.parts.length, 4);
+  const bad = build(1 - Number.EPSILON / 2);
+  assert.ok(!bad.success && bad.value);
+  assert.deepEqual(bad.errors.map(({ kind, segments }) => [kind, segments]), [
+    ["range", ["root", "uses", "bar", "course"]],
+  ]);
+  assert.equal(bad.value.model.parts.length, 1);
+});
+
+test("an unmet mount keeps local geometry and descendants without creating its joint", () => {
+  for (const role of ["post", "pin"]) {
+    const build = (source: string) => AutoMovieGeometryModel.assemblePart({
+      id: "rack",
+      root: { part: {
+        type: "assembly",
+        base: "rack",
+        uses: {
+          rack: { part: block({ east: port(3, 0, 0), west: port(-3, 0, 0) }) },
+          arm: {
+            part: block({ pin: port(-0.25, 0, 0), end: port(0.25, 0, 0) }),
+            slot: { demand: { mount: role }, names: { ports: { [role]: source } } },
+          },
+          tip: { part: block({ root: port(-0.125, 0, 0) }) },
+          other: { part: block({ root: port(0, 0, 0) }) },
+        },
+        joins: {
+          end: { type: "fixed", from: { use: "arm", name: "end" }, to: { use: "tip", name: "root" } },
+          hinge: { type: "hinge", range: [0, 90], from: { use: "rack", name: "east" }, to: { use: "arm", name: role } },
+          west: { type: "fixed", from: { use: "rack", name: "west" }, to: { use: "other", name: "root" } },
+        },
+        ports: { tip: { use: "tip", name: "root" }, other: { use: "other", name: "root" } },
+      } },
+    });
+    const good = build("pin");
+    assert.ok(good.success);
+    assert.deepEqual(good.value.ownLinks, ["hinge"]);
+    assert.equal(good.value.ports.tip!.restFrame.translation.x, 3.5);
+    const bad = build("absent");
+    assert.ok(!bad.success && bad.value);
+    assert.deepEqual(bad.errors.slice(0, 2).map(({ kind, segments, value }) => [kind, segments, value]), [
+      ["reference", ["root", "uses", "arm", "slot", "demand", "mount"], "absent"],
+      ["reference", ["root", "joins", "hinge", "to", "name"], role],
+    ]);
+    assert.equal(bad.value.ownLinks, undefined);
+    assert.deepEqual(bad.value.ports.other, good.value.ports.other);
+    assert.equal(bad.value.model.parts.length, 4);
+    const arm = bad.value.model.parts.find(({ id }) => id.startsWith("arm:"));
+    assert.ok(arm);
+    assert.deepEqual(arm.geometry, good.value.model.parts.find(({ id }) => id === arm.id)!.geometry);
+    assert.deepEqual(arm.transform?.translation ?? { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 });
+    assert.equal(bad.value.ports.tip!.restFrame.translation.x, 0.25);
+  }
+});
+
+test("a missing ordinary join port does not anchor a disconnected member", () => {
+  const result = AutoMovieGeometryModel.assemblePart({
+    id: "ordinary",
+    root: { part: {
+      type: "assembly", base: "host",
+      uses: { host: { part: block({ eye: port(1, 0, 0) }) }, loose: { part: block({}) } },
+      joins: { bad: { type: "fixed", from: { use: "host", name: "eye" }, to: { use: "loose", name: "absent" } } },
+    } },
+  });
+  assert.ok(!result.success && result.value);
+  assert.deepEqual(result.errors.map(({ kind, value }) => [kind, value]), [
+    ["reference", "absent"], ["reference", "loose"],
+  ]);
+  assert.equal(result.value.model.parts.length, 1);
 });
 
 test("reports an unmet slot demand and keeps the other members", () => {
@@ -5836,6 +6898,7 @@ test("rolling band radius resolves from a same-link port mark across shifts, rot
       | { readonly dimension: string }
       | { readonly use: string; readonly name: string };
     readonly markOverride?: readonly [number, number, number];
+    readonly interval?: { readonly middle: { use: string; name: string }; readonly fractions: readonly [number, number] };
     readonly extraValidBand?: boolean;
     readonly mirrorTyre?: "x";
     readonly omitBand?: boolean;
@@ -5924,7 +6987,7 @@ test("rolling band radius resolves from a same-link port mark across shifts, rot
                     coaxialGap: 0.001,
                     coaxialAngle: 0.1,
                     radius: radiusField,
-                    interval: [-opts.widthM * 0.5, opts.widthM * 0.5],
+                    interval: opts.interval ?? [-opts.widthM * 0.5, opts.widthM * 0.5],
                     material: "rubber",
                   },
                   ...(opts.extraValidBand
@@ -5950,6 +7013,22 @@ test("rolling band radius resolves from a same-link port mark across shifts, rot
   // 1. Standard Wheel.tyre mark at [R, width/2, 0] resolves exact R across fixed subassembly (rim -> tyre),
   //    excluding axial width, and tracks tyre replacement immediately.
   const r30w20 = wheelWithMark({ radiusM: 0.3, widthM: 0.2 });
+  const interval = { middle: { use: "tyre", name: "mark" }, fractions: [0.2, 1.8] as const };
+  for (const widthM of [0.2, 0.34, 0.2]) {
+    const result = wheelWithMark({ radiusM: 0.3, widthM, interval });
+    assert.ok(result.success);
+    assert.deepEqual(result.value.bands.tread!.interval, [0.2 * (widthM / 2), 1.8 * (widthM / 2)]);
+  }
+  for (const bad of [
+    { ...interval, fractions: [1, 0] as const },
+    { ...interval, middle: { use: "tyre", name: "lost" } },
+    { ...interval, middle: { use: "axle", name: "spindle" } },
+  ]) {
+    const result = wheelWithMark({ radiusM: 0.3, widthM: 0.2, interval: bad, extraValidBand: true });
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ segments }) => segments.includes("interval")));
+    assert.ok(result.value?.bands.backup);
+  }
   const r30w34 = wheelWithMark({ radiusM: 0.3, widthM: 0.34 });
   const r38w20 = wheelWithMark({ radiusM: 0.38, widthM: 0.2 });
   assert.ok(r30w20.success && r30w34.success && r38w20.success);
@@ -7332,4 +8411,1927 @@ test("realizePartAppearance fast-paths all-low seam-free assemblies with zero pa
       false,
     );
   }
+});
+
+test("preserves literal __proto__ and constructor own keys on compiled ports, controls, sites, and pose reads", () => {
+  const names = ["__proto__", "constructor"] as const;
+  const clean = AutoMovieGeometryModel.assemblePart({
+    id: "literal-own-keys-clean",
+    root: {
+      part: {
+        type: "assembly",
+        base: "base",
+        uses: {
+          base: { part: block({ pin: port(0.25, 0, 0) }) },
+          armA: { part: block({ in: port(-0.25, 0, 0), tip: port(0.25, 0, 0) }) },
+          armB: { part: block({ in: port(-0.25, 0, 0), tip: port(0.25, 0, 0) }) },
+        },
+        joins: {
+          swingA: {
+            type: "hinge",
+            from: { use: "base", name: "pin" },
+            to: { use: "armA", name: "in" },
+            range: [-90, 90],
+          },
+          swingB: {
+            type: "hinge",
+            from: { use: "base", name: "pin" },
+            to: { use: "armB", name: "in" },
+            range: [-90, 90],
+          },
+        },
+        ports: Object.fromEntries(names.map((name) => [name, { use: "armA", name: "tip" }])),
+        controls: Object.fromEntries([
+          ["__proto__", { joint: "swingA" }],
+          ["constructor", { joint: "swingB" }],
+        ]),
+      },
+    },
+  });
+  assert.equal(clean.success, true, JSON.stringify(clean.success ? [] : clean.errors));
+  assert.equal(Object.getPrototypeOf(clean.value.ports), Object.prototype);
+  assert.equal(Object.getPrototypeOf(clean.value.controls), Object.prototype);
+  assert.deepEqual(Object.keys(clean.value.ports), [...names]);
+  assert.deepEqual(Object.keys(clean.value.controls), [...names]);
+
+  const prepared = preparePartReader(clean.value, {
+    ports: [...names],
+    controls: [...names],
+  });
+  assert.equal(prepared.success, true, JSON.stringify(prepared.success ? [] : prepared.errors));
+  const pose = prepared.value.pose(
+    Object.fromEntries([["__proto__", 45], ["constructor", -15]]),
+  );
+  assert.equal(pose.success, true, JSON.stringify(pose.success ? [] : pose.errors));
+  assert.equal(Object.getPrototypeOf(pose.value.ports), Object.prototype);
+  assert.equal(Object.getPrototypeOf(pose.value.values), Object.prototype);
+  assert.deepEqual(Object.keys(pose.value.ports), [...names]);
+  assert.deepEqual(Object.keys(pose.value.values), [...names]);
+  assert.deepEqual(pose.value.ports["__proto__"], pose.value.ports["constructor"]);
+  assert.equal(pose.value.values["__proto__"], 45);
+  assert.equal(pose.value.values["constructor"], -15);
+});
+
+test("publishes free hinges through a parent and carries the fixed tip on the last segment", () => {
+  const end = port(0, 0, 0);
+  const rod: IAutoMoviePartAssembly = {
+    type: "assembly", base: "grip",
+    uses: {
+      grip: { part: block({ end }) },
+      shaft: { part: {
+        ...block({ start: port(0, -1, 0), tip: port(0, 1, 0) }),
+        element: {
+          ...block({}).element,
+          shape: { type: "box", width: 0.04, height: 2, depth: 0.03 },
+          weight: { type: "measured", kg: 4 },
+        },
+      } },
+      cap: { part: block({ end }) },
+    },
+    joins: {
+      grip: { type: "fixed", from: { use: "grip", name: "end" }, to: { use: "shaft", name: "start" } },
+      cap: { type: "fixed", from: { use: "shaft", name: "tip" }, to: { use: "cap", name: "end" } },
+    },
+    ports: { tip: { use: "shaft", name: "tip" }, cap: { use: "cap", name: "end" } },
+    bends: [{ form: "free", part: "shaft", bend: {
+      id: "fold", held: "first", about: { x: 0, y: 0, z: 1 },
+      length: 1.5, longest: 0.5, halvings: 2, links: 3, turn: 30, turnPerLink: true,
+      carries: ["cap"],
+    } }],
+  };
+  const result = AutoMovieGeometryModel.assemblePart({
+    id: "handle", root: { part: {
+      type: "assembly", base: "rod", uses: { rod: { part: rod } }, joins: {},
+      controls: { bend: { use: "rod", name: "fold", each: "copy" } },
+      ports: { cap: { use: "rod", name: "cap" }, tip: { use: "rod", name: "tip" } },
+    } },
+  });
+  assert.ok(result.success, JSON.stringify(result.success || result.errors));
+  const { ports, controls, masses } = result.value;
+  assert.deepEqual(Object.keys(controls), ["bend1", "bend2"]);
+  assert.deepEqual(controls.bend2!.range, [-10, 10]);
+  assert.equal(ports.cap!.link, controls.bend2!.target);
+  assert.equal(ports.tip!.link, ports.cap!.link);
+  assert.deepEqual(ports.cap!.restFrame.translation, ports.tip!.restFrame.translation);
+  const pieces = Object.entries(masses).filter(([name]) => name.includes("shaft#"));
+  assert.equal(pieces.length, 3);
+  for (const [i, value] of pieces.map(([, mass]) => mass).sort((a, b) => a - b).entries())
+    assert.ok(nclose(value, i === 2 ? 2 : 1, 1e-12));
+});
+
+test("lowers assembly bends for linear wires, cubic bars, shared-slide slats, and collision-safe slash keys", () => {
+  const yToNegY = [0, 0, 1, 0] as const;
+  const yToPosX = [0, 0, -Math.SQRT1_2, Math.SQRT1_2] as const;
+  const yToNegZ = [-Math.SQRT1_2, 0, 0, Math.SQRT1_2] as const;
+
+  // 1. Linear wire (2 links) and cubic bar (8 links) with mirrored endpoints, preserved length,
+  // midpoint site on slide, and separate rigid overhangs.
+  for (const [form, expectedLinks, length, travel] of [
+    ["linear", 2, 4.0, 0.3],
+    ["cubic", 8, 2.0, 0.09],
+  ] as const) {
+    const wire = AutoMovieGeometryModel.assemblePart({
+      id: `bend-${form}`,
+      root: {
+        part: {
+          type: "assembly",
+          base: "frame",
+          totalKg: 20,
+          uses: {
+            frame: {
+              part: {
+                type: "leaf",
+                element: {
+                  shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 },
+                  color: "#444444",
+                  roughness: 0.6,
+                  weight: { type: "allocated", share: 1 },
+                },
+                ports: {
+                  mid: { frame: { xyz: [0, 1.2, 0], xyzw: [...yToNegY] }, accepts: "both" },
+                },
+              },
+            },
+            "barMiddle/bar": {
+              part: {
+                type: "leaf",
+                element: {
+                  shape: {
+                    type: "tube",
+                    stations: [
+                      { y: 0, outer: 0.015 },
+                      { y: length, outer: 0.015 },
+                    ],
+                  },
+                  color: "#cccccc",
+                  roughness: 0.4,
+                  weight: { type: "allocated", share: 1 },
+                },
+                ports: {
+                  mount: {
+                    frame: { xyz: [0, length / 2, 0], xyzw: [...yToPosX] },
+                    accepts: "both",
+                  },
+                  leftEnd: { frame: { xyz: [0, length, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+                  rightEnd: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+                  center: { frame: { xyz: [0, length / 2, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+                },
+                sites: {
+                  grip: {
+                    frame: { xyz: [0, length / 2, 0], xyzw: [0, 0, 0, 1] },
+                    surface: { type: "point" },
+                  },
+                },
+              },
+            },
+          },
+          joins: {
+            barSag: {
+              type: "slide",
+              from: { use: "frame", name: "mid" },
+              to: { use: "barMiddle/bar", name: "mount" },
+              range: [0, travel],
+            },
+          },
+          bends: [{ part: "barMiddle/bar", by: "barSag", form }],
+          ports: {
+            leftEnd: { use: "barMiddle/bar", name: "leftEnd" },
+            rightEnd: { use: "barMiddle/bar", name: "rightEnd" },
+            center: { use: "barMiddle/bar", name: "center" },
+          },
+          sites: { grip: { use: "barMiddle/bar", name: "grip" } },
+          controls: { barSag: { joint: "barSag" } },
+        },
+      },
+    });
+    assert.equal(wire.success, true, JSON.stringify(wire.success ? [] : wire.errors));
+    const bendJoints = wire.value.joints.filter((j) => j.id.endsWith("Bend"));
+    assert.equal(bendJoints.length, expectedLinks);
+    assert.ok(bendJoints.some((j) => j.id === "barLeft1Bend"));
+    assert.ok(bendJoints.some((j) => j.id === "barRight1Bend"));
+    assert.equal(wire.value.sites["grip"]!.link, "barSag");
+    assert.ok(Math.abs((wire.value.model.properties?.mass ?? 0) - 20) <= 1e-6);
+
+    const reader = preparePartReader(wire.value, {
+      ports: ["leftEnd", "rightEnd", "center"],
+      controls: ["barSag"],
+    });
+    assert.equal(reader.success, true);
+    const rest = reader.value.pose({ barSag: 0 });
+    assert.equal(rest.success, true);
+    for (const q of [travel * 0.5, travel]) {
+      const bent = reader.value.pose({ barSag: q });
+      assert.equal(bent.success, true);
+      // Center moves full slide travel along -Y; both ends stay on y = 1.2 and draw in equally.
+      assert.ok(Math.abs(bent.value.ports["center"]!.xyz[1] - (1.2 - q)) <= 1e-6);
+      assert.ok(Math.abs(bent.value.ports["leftEnd"]!.xyz[1] - 1.2) <= 1e-5);
+      assert.ok(Math.abs(bent.value.ports["rightEnd"]!.xyz[1] - 1.2) <= 1e-5);
+      const drawLeft = rest.value.ports["leftEnd"]!.xyz[0] - bent.value.ports["leftEnd"]!.xyz[0];
+      const drawRight = bent.value.ports["rightEnd"]!.xyz[0] - rest.value.ports["rightEnd"]!.xyz[0];
+      assert.ok(drawLeft > 0, `expected positive draw-in, got ${drawLeft}`);
+      assert.ok(Math.abs(drawLeft - drawRight) <= 1e-6, `asymmetric draw-in ${drawLeft} vs ${drawRight}`);
+    }
+  }
+
+  // 2. WoodenDummy shared slide across two box slats rigidly fixed to trunk + duplicate stripped suffix ("a/rod", "b/rod").
+  const makeSlat = (name: string): IAutoMoviePartLeaf => ({
+    type: "leaf",
+    element: {
+      shape: { type: "box", width: 1.4, height: 0.08, depth: 0.04 },
+      color: "#8b5a2b",
+      roughness: 0.7,
+      weight: { type: "measured", kg: 2 },
+    },
+    ports: {
+      mid: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      leftEnd: { frame: { xyz: [0.7, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      rightEnd: { frame: { xyz: [-0.7, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+    },
+    sites: {
+      [name]: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
+    },
+  });
+  const dummy = AutoMovieGeometryModel.assemblePart({
+    id: "shared-slat-bend",
+    root: {
+      part: {
+        type: "assembly",
+        base: "frame",
+        uses: {
+          frame: {
+            part: {
+              type: "leaf",
+              element: {
+                shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 },
+                color: "#333333",
+                roughness: 0.7,
+                weight: { type: "measured", kg: 10 },
+              },
+              ports: { give: { frame: { xyz: [0, 1.3, 0], xyzw: [...yToNegZ] }, accepts: "both" } },
+            },
+          },
+          trunk: {
+            part: {
+              type: "leaf",
+              element: {
+                shape: { type: "cylinder", radius: 0.1, height: 1.4 },
+                color: "#8b5a2b",
+                roughness: 0.7,
+                weight: { type: "measured", kg: 20 },
+              },
+              ports: {
+                give: { frame: { xyz: [0, 0, 0], xyzw: [...yToNegZ] }, accepts: "both" },
+                upper: { frame: { xyz: [0, 0.2, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+                lower: { frame: { xyz: [0, -0.2, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+              },
+            },
+          },
+          "a/rod": { part: makeSlat("upper") },
+          "b/rod": { part: makeSlat("lower") },
+        },
+        joins: {
+          trunkGive: {
+            type: "slide",
+            from: { use: "frame", name: "give" },
+            to: { use: "trunk", name: "give" },
+            range: [0, 0.03],
+          },
+          mountUpper: {
+            type: "fixed",
+            from: { use: "trunk", name: "upper" },
+            to: { use: "a/rod", name: "mid" },
+          },
+          mountLower: {
+            type: "fixed",
+            from: { use: "trunk", name: "lower" },
+            to: { use: "b/rod", name: "mid" },
+          },
+        },
+        bends: [
+          { part: "a/rod", by: "trunkGive", form: "cubic" },
+          { part: "b/rod", by: "trunkGive", form: "cubic" },
+        ],
+        ports: {
+          upperLeft: { use: "a/rod", name: "leftEnd" },
+          upperRight: { use: "a/rod", name: "rightEnd" },
+          lowerLeft: { use: "b/rod", name: "leftEnd" },
+          lowerRight: { use: "b/rod", name: "rightEnd" },
+        },
+        controls: { trunkGive: { joint: "trunkGive" } },
+      },
+    },
+  });
+  assert.equal(dummy.success, true, JSON.stringify(dummy.success ? [] : dummy.errors));
+  // Duplicate stripped suffix preserves full verbatim keys deterministically.
+  assert.ok(dummy.value.joints.some((j) => j.id === "a/rodLeft1Bend"));
+  assert.ok(dummy.value.joints.some((j) => j.id === "b/rodLeft1Bend"));
+  const dummyReader = preparePartReader(dummy.value, {
+    ports: ["upperLeft", "upperRight", "lowerLeft", "lowerRight"],
+    controls: ["trunkGive"],
+  });
+  assert.equal(dummyReader.success, true);
+  const gave = dummyReader.value.pose({ trunkGive: 0.03 });
+  assert.equal(gave.success, true);
+  for (const key of ["upperLeft", "upperRight", "lowerLeft", "lowerRight"] as const) {
+    assert.ok(Math.abs(gave.value.ports[key]!.xyz[2]) <= 1e-5, `${key} z stayed at 0`);
+  }
+  assert.ok(
+    Math.abs(
+      gave.value.ports["upperLeft"]!.xyz[0] + gave.value.ports["upperRight"]!.xyz[0],
+    ) <= 1e-6,
+  );
+
+  // 3. Negative controls: missing part, duplicate part, cube box (tied longest), non-perpendicular slide, excessive travel.
+  const badBend = AutoMovieGeometryModel.assemblePart({
+    id: "bad-bends",
+    root: {
+      part: {
+        type: "assembly",
+        base: "base",
+        uses: {
+          base: { part: block({ s: port(0, 0, 0) }) },
+          cube: {
+            part: {
+              type: "leaf",
+              element: {
+                shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+                color: "#888888",
+                roughness: 0.5,
+                weight: { type: "measured", kg: 1 },
+              },
+              ports: { m: port(0, 0, 0) },
+            },
+          },
+        },
+        joins: {
+          slide: {
+            type: "slide",
+            from: { use: "base", name: "s" },
+            to: { use: "cube", name: "m" },
+            range: [0, 0.05],
+          },
+        },
+        bends: [
+          { part: "missing", by: "slide", form: "linear" },
+          { part: "cube", by: "slide", form: "linear" },
+          { part: "cube", by: "slide", form: "linear" },
+        ],
+      },
+    },
+  });
+  assert.equal(badBend.success, false);
+  assert.ok(badBend.errors.some((e) => e.kind === "reference" && e.segments.join(".") === "root.bends.0.part"));
+  assert.ok(badBend.errors.some((e) => e.kind === "range" && e.segments.join(".") === "root.bends.1.part"));
+  assert.ok(badBend.errors.some((e) => e.kind === "duplicate" && e.segments.join(".") === "root.bends.2.part"));
+
+  // Zero-travel bend [0, 0] compiles cleanly, while non-perpendicular slide and excessive travel fail.
+  const zeroTravel = AutoMovieGeometryModel.assemblePart({
+    id: "zero-travel-bend",
+    root: {
+      part: {
+        type: "assembly",
+        base: "frame",
+        uses: {
+          frame: { part: block({ s: { frame: { xyz: [0, 1, 0], xyzw: [...yToNegY] }, accepts: "both" } }) },
+          bar: { part: makeSlat("bar") },
+        },
+        joins: {
+          barSag: { type: "slide", from: { use: "frame", name: "s" }, to: { use: "bar", name: "mid" }, range: [0, 0] },
+        },
+        bends: [{ part: "bar", by: "barSag", form: "cubic" }],
+        controls: { barSag: { joint: "barSag" } },
+      },
+    },
+  });
+  assert.equal(zeroTravel.success, true, JSON.stringify(zeroTravel.success ? [] : zeroTravel.errors));
+  const excessTravel = AutoMovieGeometryModel.assemblePart({
+    id: "excess-travel-bend",
+    root: {
+      part: {
+        type: "assembly",
+        base: "frame",
+        uses: {
+          frame: { part: block({ s: { frame: { xyz: [0, 1, 0], xyzw: [...yToNegY] }, accepts: "both" } }) },
+          bar: { part: makeSlat("bar") },
+        },
+        joins: {
+          barSag: { type: "slide", from: { use: "frame", name: "s" }, to: { use: "bar", name: "mid" }, range: [0, 2.0] },
+        },
+        bends: [{ part: "bar", by: "barSag", form: "linear" }],
+      },
+    },
+  });
+  assert.equal(excessTravel.success, false);
+  assert.ok(excessTravel.errors.some((e) => e.kind === "range" && e.segments.join(".") === "root.bends.0"));
+});
+
+test("copies of a coated cylinder keep distinct drawing groups and a single contact carrier each", () => {
+  const post: IAutoMoviePartLeaf = {
+    ...block({}),
+    element: { ...block({}).element, shape: { type: "cylinder", height: 1, radius: 0.125 } },
+    layers: [{ type: "coat", order: 1, faces: ["side"], color: "#2244cc" }],
+    sites: {
+      top: {
+        frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+        surface: { type: "point" }, project: { type: "exit", toward: [0, 1, 0] },
+      },
+    },
+  };
+  const part: IAutoMoviePartAssembly = {
+    type: "assembly", base: "base", joins: {},
+    uses: {
+      base: { part: block({}) },
+      post: {
+        part: {
+          type: "assembly", base: "shaft", joins: {}, uses: { shaft: { part: post } },
+          sites: { top: { use: "shaft", name: "top" } },
+        },
+        course: { shape: { type: "line", along: "x", align: "min" }, spacing: 1, count: 2, first: 1 },
+      },
+    },
+    sites: { top: { use: "post", name: "top", each: "copy" } },
+  };
+  const input = { id: "row", root: { part } };
+  const reused = AutoMovieGeometryModel.assemblePart(input);
+  const fresh = AutoMovieGeometryModel.assemblePart({ ...input, resolveCopy: () => null });
+  assert.ok(reused.success && fresh.success);
+  const { drawingGroups, contacts, solids, scene } = reused.value;
+  assert.deepEqual(contacts, fresh.value.contacts);
+  const groups = drawingGroups!.map(({ partId, occurrence, face }) => ({ partId, occurrence, face }));
+  assert.deepEqual(groups, fresh.value.drawingGroups!.map(({ partId, occurrence, face }) => ({ partId, occurrence, face })));
+  assert.equal(new Set(scene.parts.map(({ id }) => id)).size, scene.parts.length);
+  for (const i of [1, 2]) {
+    const pieces = groups.filter(({ occurrence }) => occurrence.at(-2) === "post" + i);
+    assert.ok(pieces.length > 1);
+    for (const { partId } of pieces) assert.ok(scene.parts.some(({ id }) => id === partId));
+    const carriers = pieces.filter(({ partId }) => solids[partId]?.length);
+    assert.equal(carriers.length, 1);
+    assert.equal(contacts.find(({ id }) => id === "top" + i)?.part, carriers[0]!.partId);
+  }
+});
+
+test("scaled course copies keep their projected cap, bearing load and hit cell through fixed assembly", () => {
+  const radius = { dimension: "radius" };
+  const shaft: IAutoMoviePartLeaf = {
+    ...block({}),
+    element: {
+      ...block({}).element,
+      shape: {
+        type: "tube", segments: 8, arc: { from: 0, to: 360 },
+        stations: [-1, 0, 1].map((y) => ({ y, outer: radius })),
+      },
+    },
+    ports: {
+      cap: {
+        ...port(0, 2, 0), project: { type: "enter", toward: [0, -1, 0], normal: true },
+        fit: { spec: "pin", role: "pilot", radius, clearance: [0, { dimension: "gap" }] },
+      },
+    },
+    sites: {
+      tip: {
+        frame: { xyz: [0, 0.25, 0], xyzw: [0, 0, 0, 1] },
+        surface: { type: "point" }, project: { type: "exit", toward: [0, 1, 0], normal: true },
+        bears: { rupture: { dimension: "stress" }, root: [0, -1, 0] },
+      },
+    },
+  };
+  const part: IAutoMoviePartAssembly = {
+    type: "assembly", base: "base", joins: {},
+    uses: {
+      base: { part: block({}) },
+      shaft: { part: shaft, scale: 2, course: {
+        shape: { type: "line", along: "x", align: "min" }, spacing: 2, count: 3, first: 1,
+      } },
+    },
+    ports: { cap: { use: "shaft", name: "cap", each: "copy" } },
+    sites: { tip: { use: "shaft", name: "tip", each: "copy" } },
+  };
+  const input = {
+    id: "rail", root: { part }, bindings: { radius: 0.125, stress: 1024, gap: 0.03125 },
+    units: { radius: "m", stress: "kg/m/s2", gap: "m" },
+  } as const;
+  const reused = AutoMovieGeometryModel.assemblePart(input);
+  const fresh = AutoMovieGeometryModel.assemblePart({ ...input, resolveCopy: () => null });
+  assert.ok(reused.success, JSON.stringify(reused.success || reused.errors));
+  assert.ok(fresh.success, JSON.stringify(fresh.success || fresh.errors));
+  const result = reused.value;
+  assert.deepEqual(result.ports, fresh.value.ports);
+  assert.deepEqual(result.sites, fresh.value.sites);
+  assert.deepEqual(result.contacts, fresh.value.contacts);
+  assert.deepEqual(result.solids, fresh.value.solids);
+  assert.equal(result.model.properties!.mass, 1 + 3 * 8);
+  for (const i of [1, 2, 3]) {
+    const name = "tip" + i;
+    const site = result.sites[name]!;
+    const cap = result.ports["cap" + i]!;
+    assert.deepEqual(cap.occurrence, site.occurrence);
+    assert.equal(site.occurrence.at(-1), "shaft" + i);
+    assert.deepEqual(cap.restFrame, site.restFrame);
+    assert.deepEqual(cap.restFrame.translation, { x: (i - 1) * 2, y: 2, z: 0 });
+    assert.deepEqual(cap.fit, { spec: "pin", role: "pilot", radius: 0.25, clearance: [0, 0.0625] });
+    const occurrence = result.occurrences.find(({ path }) => path.join("/") === site.occurrence.join("/"))!;
+    assert.equal(occurrence.partIds.length, 2);
+    const hit = result.contacts.find(({ id }) => id === name)!;
+    assert.equal(hit.part, occurrence.partIds[1]);
+    assert.deepEqual(hit.point, site.restFrame.translation);
+    assert.deepEqual(hit.normal, { x: 0, y: 1, z: 0 });
+    assert.ok(result.solids[hit.part]!.length > 0);
+    // At scale two the bar has radius 1/4 m and a four metre bending arm.
+    assert.ok(Math.abs(site.load! - 1024 * Math.PI * 0.25 ** 3 / (4 * 4)) < 1e-12);
+    assert.equal(result.statedRig?.sites?.find(({ id }) => id === name)?.load, site.load);
+    assert.equal(result.model.affordances.find(({ id }) => id === name)?.load, site.load);
+  }
+  const join = (active: number, gap: number, unit: "m" | "kg") => AutoMovieGeometryModel.assemblePart({
+    ...input, bindings: { ...input.bindings, gap, active }, units: { ...input.units, gap: unit, active: "" },
+    root: { part: {
+      type: "assembly", base: "socket",
+      uses: {
+        socket: { part: block({ bore: {
+          ...port(0, 0, 0), fit: { spec: "pin", role: "bore", radius: 0.15625, clearance: [0, 0.03125] },
+        } }) },
+        shaft: { enabled: { dimension: "active" }, part: shaft },
+      },
+      joins: { mate: { type: "fixed", from: { use: "socket", name: "bore" }, to: { use: "shaft", name: "cap" } } },
+    } },
+  });
+  assert.ok(join(0, 0, "kg").success);
+  assert.ok(join(1, 0.03125, "m").success);
+  const narrow = join(1, 0.015625, "m");
+  assert.ok(!narrow.success && narrow.errors.some(({ kind, segments }) =>
+    kind === "range" && segments.join(".") === "root.joins.mate"));
+  const wrong = join(1, 0.03125, "kg");
+  assert.ok(!wrong.success && wrong.errors.some(({ segments }) => segments.slice(-2).join(".") === "ports.cap"));
+  assert.ok(join(0, 0, "kg").success);
+});
+
+test("evaluates leaf project (farthest/enter/exit), bears loads, assembly covers, and filled line courses", () => {
+  // 1. Seeded stone hull: farthest +Y top and +Z exit side match actual hull mesh and preserve rotation.
+  const stoneLeaf: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: { type: "stone", diameter: 0.8, height: 0.6, breadth: 0.7, seed: "0123456789abcdef" },
+      color: "#777777",
+      roughness: 0.9,
+      weight: { type: "density", kgPerM3: 2600 },
+    },
+    ports: {
+      top: {
+        frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+        project: { type: "farthest", toward: [0, 1, 0] },
+        accepts: "both",
+      },
+      side: {
+        frame: { type: "facing", xyz: [0, 0.3, 0], out: [0, 0, 1], along: [1, 0, 0] },
+        project: { type: "exit", toward: [0, 0, 1] },
+        accepts: "both",
+      },
+    },
+    sites: {
+      top: {
+        frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+        project: { type: "farthest", toward: [0, 1, 0] },
+        surface: { type: "point" },
+      },
+      side: {
+        frame: { type: "facing", xyz: [0, 0.3, 0], out: [0, 0, 1], along: [1, 0, 0] },
+        project: { type: "exit", toward: [0, 0, 1] },
+        surface: { type: "point" },
+      },
+    },
+  };
+  const rock = AutoMovieGeometryModel.assemblePart({
+    id: "projected-rock",
+    root: { part: stoneLeaf },
+  });
+  assert.equal(rock.success, true, JSON.stringify(rock.success ? [] : rock.errors));
+  const rockMesh = rock.value.scene.parts[0]!.geometry;
+  assert.equal(rockMesh.type, "mesh");
+  let maxY: number = -Infinity;
+  for (let i: number = 1; i < rockMesh.mesh.positions.length; i += 3) {
+    if (rockMesh.mesh.positions[i]! > maxY) maxY = rockMesh.mesh.positions[i]!;
+  }
+  assert.ok(Math.abs(rock.value.ports["top"]!.restFrame.translation.y - maxY) <= 1e-6);
+  assert.ok(Math.abs(rock.value.sites["top"]!.restFrame.translation.y - maxY) <= 1e-6);
+  assert.ok(rock.value.sites["side"]!.restFrame.translation.z > 0.1);
+  assert.ok(rock.value.sites["side"]!.restFrame.translation.z <= 0.7);
+  // Preserves facing +Z rotation on projected side site.
+  assert.ok(Math.abs(rock.value.sites["side"]!.restFrame.translation.y - 0.3) <= 1e-6);
+
+  // Enter projection from outside box + negative controls (miss / enter inside).
+  const shell = AutoMovieGeometryModel.assemblePart({
+    id: "enter-shell",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "box", width: 0.2, height: 0.4, depth: 0.4 },
+          color: "#888888",
+          roughness: 0.5,
+          weight: { type: "measured", kg: 2 },
+        },
+        ports: {
+          inner: {
+            frame: { xyz: [-0.5, 0.05, 0], xyzw: [0, 0, 0, 1] },
+            project: { type: "enter", toward: [1, 0, 0] },
+            accepts: "both",
+          },
+        },
+      },
+    },
+  });
+  assert.equal(shell.success, true, JSON.stringify(shell.success ? [] : shell.errors));
+  assert.ok(Math.abs(shell.value.ports["inner"]!.restFrame.translation.x - -0.1) <= 1e-6);
+
+  const missed = AutoMovieGeometryModel.assemblePart({
+    id: "missed-ray",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+          color: "#888888",
+          roughness: 0.5,
+          weight: { type: "measured", kg: 1 },
+        },
+        ports: {
+          miss: {
+            frame: { xyz: [0, 5, 0], xyzw: [0, 0, 0, 1] },
+            project: { type: "enter", toward: [1, 0, 0] },
+            accepts: "both",
+          },
+          inside: {
+            frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+            project: { type: "enter", toward: [1, 0, 0] },
+            accepts: "both",
+          },
+        },
+      },
+    },
+  });
+  assert.equal(missed.success, false);
+  assert.ok(missed.errors.some((e) => e.segments.join(".") === "root.ports.miss.project"));
+  assert.ok(missed.errors.some((e) => e.segments.join(".") === "root.ports.inside.project"));
+
+  // 2. Leaf site bears on uniform solid tube (roundRod) + scale^2 scaling + negative controls.
+  const branchRadius: number = 0.07;
+  const rupture: number = 5e7;
+  const arm: number = 1.2;
+  const expectedLoad: number = (rupture * Math.PI * branchRadius * branchRadius * branchRadius) / (4 * arm);
+  const branchLeaf: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: {
+        type: "tube",
+        stations: [
+          { y: 0, outer: branchRadius },
+          { y: 2.4, outer: branchRadius },
+        ],
+      },
+      color: "#6b4423",
+      roughness: 0.8,
+      weight: { type: "density", kgPerM3: 600 },
+    },
+    ports: { root: port(0, 0, 0) },
+    sites: {
+      branch: {
+        frame: { xyz: [0, arm, 0], xyzw: [0, 0, 0, 1] },
+        surface: { type: "span", length: 2.4, radius: branchRadius },
+        bears: { rupture, root: [0, 0, 0] },
+      },
+    },
+  };
+  const branchCompiled = AutoMovieGeometryModel.assemblePart({
+    id: "bears-branch",
+    root: { part: branchLeaf },
+  });
+  assert.equal(branchCompiled.success, true, JSON.stringify(branchCompiled.success ? [] : branchCompiled.errors));
+  assert.ok(Math.abs((branchCompiled.value.sites["branch"]!.load ?? 0) - expectedLoad) <= 1e-6);
+  const branchAffordance = branchCompiled.value.model.affordances.find((a) => a.id === "branch");
+  assert.ok(Math.abs((branchAffordance?.load ?? 0) - expectedLoad) <= 1e-6);
+
+  const statedSite = branchCompiled.value.statedRig?.sites?.find(({ id }) => id === "branch");
+  assert.equal(statedSite?.load, branchCompiled.value.sites.branch!.load);
+
+  const wrongUnit = AutoMovieGeometryModel.assemblePart({
+    id: "wrong-stress",
+    root: { part: {
+      ...branchLeaf,
+      sites: {
+        branch: {
+          ...branchLeaf.sites!.branch!,
+          bears: { rupture: { dimension: "size" }, root: [0, 0, 0] },
+        },
+      },
+    } },
+    bindings: { size: 1 }, units: { size: "m" },
+  });
+  assert.ok(!wrongUnit.success);
+  assert.deepEqual(wrongUnit.errors.map(({ segments }) => segments), [["root", "sites", "branch", "bears"]]);
+  assert.ok(wrongUnit.value?.sites.branch);
+  assert.equal(wrongUnit.value.sites.branch.load, undefined);
+
+  // A mesh welding tolerance cannot turn a tapered section into a uniform rod.
+  const taper = AutoMovieGeometryModel.assemblePart({
+    id: "taper",
+    root: { part: {
+      ...branchLeaf,
+      element: {
+        ...branchLeaf.element,
+        shape: {
+          type: "tube",
+          stations: [
+            { y: 0, outer: branchRadius },
+            { y: 2.4, outer: branchRadius + Number.EPSILON },
+          ],
+        },
+      },
+    } },
+  });
+  assert.ok(!taper.success);
+  assert.ok(taper.errors.some(({ segments }) => segments.join(".") === "root.sites.branch.bears"));
+  assert.ok(taper.value?.sites.branch);
+  assert.equal(taper.value.sites.branch.load, undefined);
+
+  // Uniform scale 2x scales load by 4x.
+  const scaledBranch = AutoMovieGeometryModel.assemblePart({
+    id: "bears-scaled",
+    root: { part: branchLeaf, scale: 2 },
+  });
+  assert.equal(scaledBranch.success, true);
+  assert.ok(Math.abs((scaledBranch.value.sites["branch"]!.load ?? 0) - expectedLoad * 4) <= 1e-5);
+
+  const badBears = AutoMovieGeometryModel.assemblePart({
+    id: "bears-invalid",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "box", width: 0.2, height: 1, depth: 0.2 },
+          color: "#6b4423",
+          roughness: 0.8,
+          weight: { type: "measured", kg: 2 },
+        },
+        ports: { base: port(0, 0, 0) },
+        sites: {
+          s: {
+            frame: { xyz: [0, 0.5, 0], xyzw: [0, 0, 0, 1] },
+            surface: { type: "point" },
+            bears: { rupture, root: [0, 0, 0] },
+          },
+        },
+      },
+    },
+  });
+  assert.equal(badBears.success, false);
+  assert.ok(badBears.errors.some((e) => e.segments.join(".") === "root.sites.s.bears"));
+
+  // 3. Assembly covers over 3 moving ellipsoid arc sectors (Shrub pattern: 4 meridians x 7 stations, sector 0 first).
+  const makeSector = (from: number, to: number): IAutoMoviePartLeaf => ({
+    type: "leaf",
+    element: {
+      shape: {
+        type: "ellipsoid",
+        radii: { x: 1.0, y: 0.8, z: 1.0 },
+        latitudes: 6,
+        longitudes: 16,
+        arc: { from, to },
+      },
+      color: "#2d5a27",
+      roughness: 0.8,
+      opacity: 0,
+      weight: { type: "measured", kg: 3 },
+    },
+    ports: { base: port(0, -1, 0) },
+  });
+  const shrub = AutoMovieGeometryModel.assemblePart({
+    id: "cover-shrub",
+    root: {
+      part: {
+        type: "assembly",
+        base: "ground",
+        uses: {
+          ground: {
+            part: {
+              type: "frame",
+              ports: {
+                s0: port(0, 0, 0),
+                s1: port(0, 0, 0),
+                s2: port(0, 0, 0),
+              },
+            },
+          },
+          "stem0/crown": { part: makeSector(-30, 90) },
+          "stem1/crown": { part: makeSector(-150, -30) },
+          "stem2/crown": { part: makeSector(-270, -150) },
+        },
+        joins: {
+          stem0: { type: "hinge", from: { use: "ground", name: "s0" }, to: { use: "stem0/crown", name: "base" }, range: [-45, 45] },
+          stem1: { type: "hinge", from: { use: "ground", name: "s1" }, to: { use: "stem1/crown", name: "base" }, range: [-45, 45] },
+          stem2: { type: "hinge", from: { use: "ground", name: "s2" }, to: { use: "stem2/crown", name: "base" }, range: [-45, 45] },
+        },
+        controls: {
+          stem0: { joint: "stem0" },
+          stem1: { joint: "stem1" },
+          stem2: { joint: "stem2" },
+        },
+        covers: {
+          crown: {
+            parts: ["stem0/crown", "stem1/crown", "stem2/crown"],
+            meridians: 4,
+            smooth: true,
+            material: "plant",
+            color: "#2d5a27",
+          },
+        },
+      },
+    },
+  });
+  assert.equal(shrub.success, true, JSON.stringify(shrub.success ? [] : shrub.errors));
+  const crownWeb = shrub.value.webs?.["crown"];
+  assert.ok(crownWeb);
+  assert.equal(crownWeb.rows, 12);
+  assert.equal(crownWeb.cols, 7);
+  assert.equal(crownWeb.closed, true);
+  assert.equal(crownWeb.smooth, true);
+  // First meridian belongs to stem0 and equator lies on ellipsoid radius 1.0 within 1e-6.
+  assert.equal(crownWeb.anchors[0]!.link, "stem0");
+  const eq = crownWeb.anchors[3]!.localPoint;
+  assert.ok(Math.abs(hypotBinary64(eq.x, eq.z) - 1.0) <= 1e-6);
+
+  const shrubReader = preparePartReader(shrub.value, { ports: [], controls: ["stem0"] });
+  assert.equal(shrubReader.success, true);
+  const restWeb = shrubReader.value.webs({});
+  const movedWeb = shrubReader.value.webs({ stem0: 30 });
+  assert.equal(restWeb.success, true);
+  assert.equal(movedWeb.success, true);
+  // Vertex 3 (equator of meridian 0 on stem0) moves when stem0 bends.
+  const p0 = restWeb.value["crown"]!.positions;
+  const p1 = movedWeb.value["crown"]!.positions;
+  assert.ok(hypotBinary64(p1[9]! - p0[9]!, p1[10]! - p0[10]!, p1[11]! - p0[11]!) > 0.1);
+
+  // 4. Assembly filled line course (RailCarriage post+pane bay pattern) binds cell length in metres.
+  const bayAssembly: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "post",
+    uses: {
+      post: {
+        part: {
+          type: "leaf",
+          element: {
+            shape: { type: "box", width: 0.1, height: 1.0, depth: 0.1 },
+            color: "#333333",
+            roughness: 0.5,
+            weight: { type: "measured", kg: 1 },
+          },
+          ports: {
+            edge: {
+              frame: {
+                xyz: [0, 0, { operator: "*", left: -0.5, right: { operator: "-", left: { dimension: "cell" }, right: 0.1 } }],
+                xyzw: [0, 0, 0, 1],
+              },
+              accepts: "both",
+            },
+          },
+        },
+      },
+      pane: {
+        part: {
+          type: "leaf",
+          element: {
+            shape: {
+              type: "box",
+              width: 0.01,
+              height: 1.0,
+              depth: { operator: "-", left: { dimension: "cell" }, right: 0.1 },
+            },
+            color: "#aaccff",
+            roughness: 0.1,
+            weight: { type: "measured", kg: 1 },
+          },
+          ports: {
+            edge: {
+              frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+              accepts: "both",
+            },
+          },
+        },
+      },
+    },
+    joins: {
+      j: { type: "fixed", from: { use: "post", name: "edge" }, to: { use: "pane", name: "edge" } },
+    },
+  };
+  const wall = AutoMovieGeometryModel.assemblePart({
+    id: "filled-wall",
+    root: {
+      part: {
+        type: "assembly",
+        base: "frame",
+        uses: {
+          frame: { part: { type: "frame", ports: { base: port(0, 0, 0) } } },
+          bays: {
+            part: bayAssembly,
+            course: {
+              shape: { type: "line", along: "z", align: "center", length: 6 },
+              spacing: { most: 1 },
+              fill: { length: "cell", exclude: [[1, 2], [-2, -1], [1.5, 2.5], [0, 0]] },
+            },
+          },
+        },
+        joins: {},
+      },
+    },
+  });
+  assert.equal(wall.success, true, JSON.stringify(wall.success ? [] : wall.errors));
+  // 4 bays x (1 post + 1 pane) = 8 parts.
+  assert.equal(wall.value.scene.parts.length, 8);
+
+  // Negative cover control: non-radial leaf rejected cleanly.
+  const badCover = AutoMovieGeometryModel.assemblePart({
+    id: "bad-cover",
+    root: {
+      part: {
+        type: "assembly",
+        base: "box",
+        uses: { box: { part: block({ base: port(0, 0, 0) }) } },
+        joins: {},
+        covers: { crown: { parts: ["box"], meridians: 4, color: "#2d5a27", roughness: 0.8 } },
+      },
+    },
+  });
+  assert.equal(badCover.success, false);
+  assert.ok(badCover.errors.some((e) => e.kind === "unsupported" && e.segments.join(".") === "root.covers.crown.parts.0"));
+
+  // End-to-end signed projection rest frame on a hinged bar + free hinge motion afterward.
+  const limb = AutoMovieGeometryModel.assemblePart({
+    id: "projected-limb",
+    root: {
+      part: {
+        type: "assembly",
+        base: "socket",
+        uses: {
+          socket: {
+            part: {
+              type: "frame",
+              ports: {
+                base: port(0, 0, 0),
+                hinge: {
+                  frame: {
+                    type: "turns",
+                    xyz: [0, 0.5, 0],
+                    turns: [
+                      { axis: "x", degrees: -90 },
+                      { axis: "z", degrees: -90 },
+                    ],
+                  },
+                  accepts: "support",
+                },
+              },
+            },
+          },
+          bar: {
+            part: {
+              type: "leaf",
+              element: {
+                shape: {
+                  type: "tube",
+                  stations: [
+                    { y: 0, outer: 0.04, inner: 0 },
+                    { y: { dimension: "barLength" }, outer: 0.04, inner: 0 },
+                  ],
+                },
+                material: "steel",
+                color: "#808080",
+                roughness: 0.4,
+                weight: { type: "measured", kg: 1 },
+              },
+              ports: {
+                top: {
+                  frame: {
+                    type: "turns",
+                    xyz: [0, 0, 0],
+                    turns: [
+                      {
+                        axis: "x",
+                        length: { dimension: "barLength" },
+                        projection: { operator: "-", left: { dimension: "padRadius" }, right: { dimension: "rootHeight" } },
+                        sense: "positive",
+                      },
+                      { axis: "x", degrees: -90 },
+                      { axis: "z", degrees: -90 },
+                    ],
+                  },
+                  accepts: "base",
+                },
+                tip: port(0, { dimension: "barLength" } as unknown as number, 0),
+              },
+            },
+          },
+        },
+        joins: {
+          ankle: {
+            type: "hinge",
+            from: { use: "socket", name: "hinge" },
+            to: { use: "bar", name: "top" },
+            range: [-60, 60],
+          },
+        },
+        ports: { tip: { use: "bar", name: "tip" } },
+        controls: { ankle: { joint: "ankle" } },
+      },
+    },
+    bindings: { barLength: 0.5, padRadius: 0.1, rootHeight: 0.5 },
+    units: { barLength: "m", padRadius: "m", rootHeight: "m" },
+  });
+  assert.equal(limb.success, true, JSON.stringify(limb.success ? [] : limb.errors));
+  // At rest, bar tip sits at y = padRadius (0.1 m) and z = -sqrt(0.5^2 - 0.4^2) = -0.3 m (or +0.3 depending on sign).
+  const tipRest = limb.value.ports.tip!.restFrame.translation;
+  assert.ok(Math.abs(tipRest.y - 0.1) <= 1e-12, `expected tipRest.y=0.1, got ${tipRest.y}`);
+  assert.ok(Math.abs(Math.abs(tipRest.z) - 0.3) <= 1e-12, `expected |tipRest.z|=0.3, got ${tipRest.z}`);
+  // Hinge remains free across [-60, 60] deg after rest placement.
+  const limbReader = preparePartReader(limb.value, { ports: ["tip"], controls: ["ankle"] });
+  assert.equal(limbReader.success, true);
+  const flexed = limbReader.value.pose({ ankle: 30 });
+  assert.equal(flexed.success, true);
+  const flexedTip = flexed.value.ports["tip"]!.xyz;
+  assert.ok(Math.abs(flexedTip[1] - tipRest.y) > 0.05, "hinge must move freely away from rest");
+
+  // End-to-end fill.intervals splits wall into overridden gap 1 vs remaining gaps without overlap.
+  const splitWall = AutoMovieGeometryModel.assemblePart({
+    id: "split-filled-wall",
+    root: {
+      part: {
+        type: "assembly",
+        base: "frame",
+        uses: {
+          frame: { part: { type: "frame", ports: { base: port(0, 0, 0) } } },
+          overrideGap1: {
+            part: bayAssembly,
+            course: {
+              shape: { type: "line", along: "z", align: "center", length: 6 },
+              spacing: { most: 1 },
+              fill: {
+                length: "cell",
+                exclude: [[1, 2], [-2, -1], [1.5, 2.5]],
+                intervals: { only: [1] },
+              },
+              least: 0,
+            },
+          },
+          otherGaps: {
+            part: bayAssembly,
+            course: {
+              shape: { type: "line", along: "z", align: "center", length: 6 },
+              spacing: { most: 1 },
+              fill: {
+                length: "cell",
+                exclude: [[1, 2], [-2, -1], [1.5, 2.5]],
+                intervals: { except: [1] },
+              },
+              least: 0,
+            },
+          },
+        },
+        joins: {},
+      },
+    },
+  });
+  assert.equal(splitWall.success, true, JSON.stringify(splitWall.success ? [] : splitWall.errors));
+  // 2 bays from gap 1 + 2 bays from gaps 0 & 2 = 4 bays x (1 post + 1 pane) = 8 parts.
+  assert.equal(splitWall.value.scene.parts.length, 8);
+
+  // Optimization guard: equal-length fill cells across N vs 2N subdivided bays bind expressions
+  // once per distinct cell length (not O(N)).
+  const fillReadCounts: number[] = [];
+  for (const pitch of [0.5, 0.25]) {
+    let spanReads = 0;
+    const paneDepth = {
+      get operator() {
+        ++spanReads;
+        return "-" as const;
+      },
+      left: { dimension: "cell" },
+      right: 0.05,
+    };
+    const countedPane: IAutoMoviePartLeaf = {
+      type: "leaf",
+      element: {
+        shape: { type: "box", width: 0.01, height: 1, depth: paneDepth },
+        material: "glass",
+        color: "#aaddff",
+        roughness: 0.1,
+        weight: { type: "measured", kg: 2 },
+      },
+      ports: { base: port(0, 0, 0) },
+    };
+    const symWall = AutoMovieGeometryModel.assemblePart({
+      id: `fill-reuse-${pitch}`,
+      root: {
+        part: {
+          type: "assembly",
+          base: "frame",
+          uses: {
+            frame: { part: { type: "frame", ports: { base: port(0, 0, 0) } } },
+            // Symmetric gaps: [-5,-3] (2m), [-1,1] (2m), [3,5] (2m) plus [-2.5,-1.5] (1m).
+            bays: {
+              part: countedPane,
+              course: {
+                shape: { type: "line", along: "z", align: "center", length: 10 },
+                spacing: { most: pitch },
+                fill: { length: "cell", exclude: [[-3, -2.5], [-1.5, -1], [1, 3]] },
+              },
+            },
+          },
+          joins: {},
+        },
+      },
+    });
+    assert.equal(symWall.success, true, JSON.stringify(symWall.success ? [] : symWall.errors));
+    const expectedCopies = pitch === 0.5 ? 14 : 28;
+    assert.equal(symWall.value.scene.parts.length, expectedCopies);
+    fillReadCounts.push(spanReads);
+  }
+  // Exact O(1) across 14 vs 28 copies: identical read count for N and 2N, well below N.
+  assert.equal(fillReadCounts[0], fillReadCounts[1], `expected constant reads across 14 vs 28 copies, got ${fillReadCounts.join(" vs ")}`);
+  assert.ok(fillReadCounts[0]! <= 6, `expected O(distinct lengths) binds, got ${fillReadCounts[0]}`);
+
+  // Optimization guard: repeated nested-assembly courses reuse clean subtrees O(1) across N=12 vs 2N=24 copies
+  // while preserving exact per-copy occurrence paths, port/site frames, and world positions.
+  for (const copies of [12, 24]) {
+    let portReads = 0;
+    const countedLeaf: IAutoMoviePartLeaf = {
+      type: "leaf",
+      element: {
+        shape: { type: "box", width: 0.08, height: 0.4, depth: 0.08 },
+        material: "steel",
+        color: "#667788",
+        roughness: 0.4,
+        weight: { type: "measured", kg: 1.5 },
+      },
+      ports: {
+        get base() {
+          ++portReads;
+          return port(0, 0, 0);
+        },
+        top: port(0, 0.4, 0),
+      },
+      sites: {
+        seat: { frame: { xyz: [0, 0.4, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
+      },
+    };
+    const countedUnit: IAutoMoviePartAssembly = {
+      type: "assembly",
+      base: "post",
+      uses: {
+        post: { part: countedLeaf },
+        cap: {
+          part: {
+            type: "leaf",
+            element: {
+              shape: { type: "box", width: 0.12, height: 0.04, depth: 0.12 },
+              material: "steel",
+              color: "#445566",
+              roughness: 0.4,
+              weight: { type: "measured", kg: 0.5 },
+            },
+            ports: { base: port(0, 0, 0) },
+          },
+        },
+      },
+      joins: {
+        capOnPost: {
+          type: "fixed",
+          from: { use: "post", name: "top" },
+          to: { use: "cap", name: "base" },
+        },
+      },
+      ports: { base: { use: "post", name: "base" } },
+      sites: { seat: { use: "post", name: "seat" } },
+    };
+    const row = AutoMovieGeometryModel.assemblePart({
+      id: `course-reuse-${copies}`,
+      root: {
+        part: {
+          type: "assembly",
+          base: "rail",
+          uses: {
+            rail: { part: { type: "frame", ports: { base: port(0, 0, 0) } } },
+            units: {
+              part: countedUnit,
+              course: {
+                shape: { type: "line", along: "x", align: "min", length: (copies - 1) * 0.5 },
+                count: copies,
+              },
+            },
+          },
+          joins: {},
+          sites: { seat: { each: "copy", use: "units", name: "seat" } },
+        },
+      },
+    });
+    assert.equal(row.success, true, JSON.stringify(row.success ? [] : row.errors));
+    assert.equal(row.value.scene.parts.length, copies * 2);
+    // Single build of countedUnit + O(1) prefix rebasing for remaining copies -> portReads independent of N.
+    assert.ok(portReads <= 2, `expected O(1) nested course leaf reads for ${copies} copies, got ${portReads}`);
+    // Verify exact per-copy occurrence paths and translated world frames at first, mid, and last copy.
+    for (const idx of [0, Math.floor(copies / 2), copies - 1]) {
+      const site: IAutoMovieGeometryPartCompiled.ISite | undefined = row.value.sites[`seat${idx}`];
+      assert.ok(site !== undefined, `missing site seat${idx}`);
+      assert.deepEqual(site.occurrence, [`course-reuse-${copies}`, `units[${idx}]`, "post"]);
+      assert.ok(Math.abs(site.restFrame.translation.x - idx * 0.5) <= 1e-12);
+      assert.ok(Math.abs(site.restFrame.translation.y - 0.4) <= 1e-12);
+    }
+    assert.ok(Math.abs(row.value.model.properties!.mass - copies * 2) <= 1e-9);
+  }
+});
+
+test("lowers ShapePath.inner, IRevolve arc profiles, PartAxis.stops, and leaf arc/normal projections", (): void => {
+  // 1. Hollow ShapePath.inner preserves annular volume (pi*(R^2 - r^2)*L) and rejects invalid bores.
+  const hollowArch = AutoMovieGeometryModel.assemblePart({
+    id: "hollow-sleeve",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: {
+            type: "path",
+            points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }],
+            radius: 0.05,
+            inner: 0.03,
+          },
+          material: "rubber",
+          color: "#222222",
+          roughness: 0.8,
+          weight: { type: "density", kgPerM3: 1000 },
+        },
+        ports: { base: port(0, 0, 0) },
+      },
+    },
+  });
+  assert.equal(hollowArch.success, true, JSON.stringify(hollowArch.success ? [] : hollowArch.errors));
+  const expectedAnnularMass = 1000 * Math.PI * (0.05 * 0.05 - 0.03 * 0.03) * 1;
+  assert.ok(
+    Math.abs(hollowArch.value.model.properties!.mass - expectedAnnularMass) <= 1e-5,
+    `expected annular mass ${expectedAnnularMass}, got ${hollowArch.value.model.properties!.mass}`,
+  );
+  // Rejects inner >= radius and round:true with inner > 0.
+  const badInner = AutoMovieGeometryModel.assemblePart({
+    id: "bad-inner",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: {
+            type: "path",
+            points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }],
+            radius: 0.05,
+            inner: 0.05,
+          },
+          material: "rubber",
+          color: "#222222",
+          roughness: 0.8,
+          weight: { type: "measured", kg: 1 },
+        },
+        ports: { base: port(0, 0, 0) },
+      },
+    },
+  });
+  assert.equal(badInner.success, false);
+  const badRoundInner = AutoMovieGeometryModel.assemblePart({
+    id: "bad-round-inner",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: {
+            type: "path",
+            points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }],
+            radius: 0.05,
+            inner: 0.02,
+            round: true,
+          },
+          material: "rubber",
+          color: "#222222",
+          roughness: 0.8,
+          weight: { type: "measured", kg: 1 },
+        },
+        ports: { base: port(0, 0, 0) },
+      },
+    },
+  });
+  assert.equal(badRoundInner.success, false);
+
+  // 2. IRevolve.profile with IAutoMovieModelEllipticArc expands cleanly in high detail.
+  const cup = AutoMovieGeometryModel.assemblePart({
+    id: "revolve-arc-cup",
+    detail: "high",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "cylinder", radius: 0.1, height: 0.2 },
+          material: "ceramic",
+          color: "#eeeeee",
+          roughness: 0.3,
+          weight: { type: "measured", kg: 0.5 },
+        },
+        drawing: {
+          type: "revolve",
+          profile: [
+            { x: 0.08, y: 0 },
+            { center: { x: 0.08, y: 0.1 }, radii: { x: 0.02, y: 0.1 }, from: -90, to: 90 },
+          ],
+        },
+        ports: { base: port(0, 0, 0) },
+      },
+    },
+  });
+  assert.equal(cup.success, true, JSON.stringify(cup.success ? [] : cup.errors));
+  const cupDrawn = AutoMovieGeometryModel.realizePartAppearance(cup.value, { detail: "high" });
+  assert.equal(cupDrawn.success, true, JSON.stringify(cupDrawn.success ? [] : cupDrawn.errors));
+
+  // 3. Leaf project: arc station * authored frame AND ray normal: true (including +X parallel fallback to +Z).
+  const arcLeaf = AutoMovieGeometryModel.assemblePart({
+    id: "arc-and-normal-leaf",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: {
+            type: "path",
+            points: [
+              { center: { x: 0, y: 0 }, radii: { x: 0.1, y: 0.1 }, from: 0, to: 180 },
+            ],
+            radius: 0.01,
+          },
+          material: "plastic",
+          color: "#333333",
+          roughness: 0.5,
+          weight: { type: "measured", kg: 0.2 },
+        },
+        ports: {
+          base: port(0, 0, 0),
+          sight: {
+            frame: { type: "facing", xyz: [0, 0, 0], out: { to: "crown" }, along: [0, 0, 1] },
+            accepts: "support",
+            project: { type: "arc", arc: 0, angle: 0 },
+          },
+          crown: {
+            frame: { xyz: [0, 0.01, 0], xyzw: [0, 0, 0, 1] },
+            accepts: "support",
+            project: { type: "arc", arc: 0, angle: 90 },
+          },
+        },
+      },
+    },
+  });
+  assert.equal(arcLeaf.success, true, JSON.stringify(arcLeaf.success ? [] : arcLeaf.errors));
+  const crownPos = arcLeaf.value.ports.crown!.restFrame.translation;
+  const sight = arcLeaf.value.ports.sight!.restFrame;
+  const aim = rotateVector(sight.rotation, { x: 0, y: 1, z: 0 });
+  const distance = Math.hypot(0.1, 0.11);
+  assert.ok(nclose(aim.x, -0.1 / distance, 1e-12));
+  assert.ok(nclose(aim.y, 0.11 / distance, 1e-12));
+  assert.ok(Math.abs(crownPos.x) <= 1e-9);
+  assert.ok(Math.abs(crownPos.y - 0.11) <= 1e-3, `expected crown y~0.11, got ${crownPos.y}`);
+
+  const boxNormal = AutoMovieGeometryModel.assemblePart({
+    id: "ray-normal-box",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "box", width: 2, height: 2, depth: 2 },
+          material: "steel",
+          color: "#888888",
+          roughness: 0.5,
+          weight: { type: "measured", kg: 10 },
+        },
+        ports: {
+          base: port(0, 0, 0),
+          // Ray toward -X hits +X face (outward normal +X, parallel to authored +X -> must preserve authored +Z).
+          sideX: {
+            frame: { xyz: [3, 0, 0], xyzw: [0, 0, 0, 1] },
+            accepts: "support",
+            project: { type: "enter", toward: [-1, 0, 0], normal: true },
+          },
+          // Ray toward -Z hits +Z face (outward normal +Z -> +Y=+Z, preserves authored +X).
+          sideZ: {
+            frame: { xyz: [0, 0, 3], xyzw: [0, 0, 0, 1] },
+            accepts: "support",
+            project: { type: "enter", toward: [0, 0, -1], normal: true },
+          },
+        },
+      },
+    },
+  });
+  assert.equal(boxNormal.success, true, JSON.stringify(boxNormal.success ? [] : boxNormal.errors));
+  const sxFrame = boxNormal.value.ports.sideX!.restFrame;
+  assert.ok(Math.abs(sxFrame.translation.x - 1) <= 1e-12);
+  // Outward +Y is +X, preserved +Z is +Z.
+  const sxY = rotateVector(sxFrame.rotation, { x: 0, y: 1, z: 0 });
+  const sxZ = rotateVector(sxFrame.rotation, { x: 0, y: 0, z: 1 });
+  assert.ok(Math.abs(sxY.x - 1) <= 1e-12 && Math.abs(sxZ.z - 1) <= 1e-12);
+  const szFrame = boxNormal.value.ports.sideZ!.restFrame;
+  const szY = rotateVector(szFrame.rotation, { x: 0, y: 1, z: 0 });
+  const szX = rotateVector(szFrame.rotation, { x: 1, y: 0, z: 0 });
+  assert.ok(Math.abs(szY.z - 1) <= 1e-12 && Math.abs(szX.x - 1) <= 1e-12);
+
+  // 4. PartAxis.stops trims bounded hinge range to exact beam-corner ground contact (Seesaw).
+  const postH = 0.6;
+  const halfLen = 1.5;
+  const halfDepth = 0.05;
+  const seesaw = AutoMovieGeometryModel.assemblePart({
+    id: "stopped-seesaw",
+    root: {
+      part: {
+        type: "assembly",
+        base: "post",
+        uses: {
+          post: {
+            part: {
+              type: "frame",
+              ports: {
+                base: port(0, 0, 0),
+                ground: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "support" },
+                pivot: {
+                  frame: {
+                    type: "turns",
+                    xyz: [0, postH, 0],
+                    turns: [{ axis: "z", degrees: -90 }],
+                  },
+                  accepts: "support",
+                },
+              },
+            },
+          },
+          beam: {
+            part: {
+              type: "leaf",
+              element: {
+                shape: { type: "box", width: 0.2, height: 2 * halfDepth, depth: 2 * halfLen },
+                material: "wood",
+                color: "#aa8855",
+                roughness: 0.6,
+                weight: { type: "measured", kg: 20 },
+              },
+              ports: {
+                pivot: {
+                  frame: {
+                    type: "turns",
+                    xyz: [0, 0, 0],
+                    turns: [{ axis: "z", degrees: -90 }],
+                  },
+                  accepts: "base",
+                },
+                frontCorner: port(0, -halfDepth, halfLen),
+                backCorner: port(0, -halfDepth, -halfLen),
+              },
+            },
+          },
+        },
+        joins: {
+          tilt: {
+            type: "hinge",
+            from: { use: "post", name: "pivot" },
+            to: { use: "beam", name: "pivot" },
+            range: [-60, 60],
+            stops: [
+              { point: { use: "beam", name: "frontCorner" }, plane: { use: "post", name: "ground" } },
+              { point: { use: "beam", name: "backCorner" }, plane: { use: "post", name: "ground" } },
+            ],
+          },
+        },
+        controls: { tilt: { joint: "tilt" } },
+      },
+    },
+  });
+  assert.equal(seesaw.success, true, JSON.stringify(seesaw.success ? [] : seesaw.errors));
+  const tiltRange = seesaw.value.controls.tilt!.range!;
+  // Exact corner contact: halfLen * sin(theta) + halfDepth * cos(theta) = postH.
+  const exactDeg =
+    (asinBinary64(postH / hypotBinary64(halfLen, halfDepth)) - atan2Binary64(halfDepth, halfLen)) *
+    (180 / Math.PI);
+  assert.ok(Math.abs(tiltRange[1] - exactDeg) <= 1e-9, `expected +${exactDeg}, got ${tiltRange[1]}`);
+  assert.ok(Math.abs(tiltRange[0] + exactDeg) <= 1e-9, `expected -${exactDeg}, got ${tiltRange[0]}`);
+
+  // Rejects stop whose point is not on the joint's moving subtree.
+  const badStop = AutoMovieGeometryModel.assemblePart({
+    id: "bad-stop",
+    root: {
+      part: {
+        type: "assembly",
+        base: "post",
+        uses: {
+          post: {
+            part: {
+              type: "frame",
+              ports: {
+                base: port(0, 0, 0),
+                ground: port(0, 0, 0),
+                pivot: port(0, 0.6, 0),
+              },
+            },
+          },
+          beam: {
+            part: {
+              type: "frame",
+              ports: { pivot: port(0, 0, 0) },
+            },
+          },
+        },
+        joins: {
+          tilt: {
+            type: "hinge",
+            from: { use: "post", name: "pivot" },
+            to: { use: "beam", name: "pivot" },
+            range: [-60, 60],
+            stops: [{ point: { use: "post", name: "ground" }, plane: { use: "post", name: "ground" } }],
+          },
+        },
+      },
+    },
+  });
+  assert.equal(badStop.success, false);
+  assert.ok(badStop.errors.some((e) => e.segments.join(".") === "root.joins.tilt.stops.0.point"));
+
+  // 5. Single full 360° ellipse in IRevolve.profile closes into a ring.
+  const torusCup = AutoMovieGeometryModel.assemblePart({
+    id: "revolve-full-ellipse",
+    detail: "high",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "cylinder", radius: 0.1, height: 0.1 },
+          material: "rubber",
+          color: "#222222",
+          roughness: 0.7,
+          weight: { type: "measured", kg: 0.4 },
+        },
+        drawing: {
+          type: "revolve",
+          profile: [{ center: { x: 0.08, y: 0.05 }, radii: { x: 0.02, y: 0.02 }, from: 0, to: 360 }],
+        },
+        ports: { base: port(0, 0, 0) },
+      },
+    },
+  });
+  assert.equal(torusCup.success, true, JSON.stringify(torusCup.success ? [] : torusCup.errors));
+  const torusDrawn = AutoMovieGeometryModel.realizePartAppearance(torusCup.value, { detail: "high" });
+  assert.equal(torusDrawn.success, true, JSON.stringify(torusDrawn.success ? [] : torusDrawn.errors));
+
+  // 6. Plate.sagitta builds a minor cylindrical shell of exact annular sector volume and rejects invalid sagitta/thickness.
+  const sag = 0.04;
+  const plateW = 0.24;
+  const plateT = 0.005;
+  const plateL = 0.3;
+  const curvedPlate = AutoMovieGeometryModel.assemblePart({
+    id: "curved-shovel-blade",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: {
+            type: "plate",
+            width: plateW,
+            thickness: plateT,
+            sagitta: sag,
+            from: { part: null, offset: { x: 0, y: 0, z: 0 } },
+            to: { part: null, offset: { x: 0, y: 0, z: plateL } },
+            lies: "above",
+          },
+          material: "steel",
+          color: "#666666",
+          roughness: 0.4,
+          weight: { type: "density", kgPerM3: 1000 },
+        },
+        ports: { base: port(0, 0, 0) },
+      },
+    },
+  });
+  assert.equal(curvedPlate.success, true, JSON.stringify(curvedPlate.success ? [] : curvedPlate.errors));
+  const outerR = (sag * sag + (plateW / 2) * (plateW / 2)) / (2 * sag);
+  const innerR = outerR - plateT;
+  const arcRad = 4 * atan2Binary64(sag, plateW / 2);
+  const expectedCurvedMass = 1000 * 0.5 * (outerR * outerR - innerR * innerR) * arcRad * plateL;
+  assert.ok(
+    Math.abs(curvedPlate.value.model.properties!.mass - expectedCurvedMass) <= 1e-5,
+    `expected curved plate mass ${expectedCurvedMass}, got ${curvedPlate.value.model.properties!.mass}`,
+  );
+  const badSagitta = AutoMovieGeometryModel.assemblePart({
+    id: "bad-sagitta",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: {
+            type: "plate",
+            width: 0.2,
+            thickness: 0.01,
+            sagitta: 0.15,
+            from: { part: null, offset: { x: 0, y: 0, z: 0 } },
+            to: { part: null, offset: { x: 0, y: 0, z: 0.3 } },
+            lies: "above",
+          },
+          material: "steel",
+          color: "#666666",
+          roughness: 0.4,
+          weight: { type: "measured", kg: 1 },
+        },
+        ports: { base: port(0, 0, 0) },
+      },
+    },
+  });
+  assert.equal(badSagitta.success, false);
+
+  // 7. Strut.wall tapered hollow tube with overlap plane back-extension + Strut.rim "both" on rectangular section.
+  const spout = AutoMovieGeometryModel.assemblePart({
+    id: "walled-tapered-spout",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: {
+            type: "strut",
+            wall: {
+              from: { outer: 0.03, inner: 0.025 },
+              to: { outer: 0.015, inner: 0.012 },
+              overlap: { normal: { x: 0, y: 0, z: 1 }, depth: 0.01 },
+            },
+            from: { part: null, offset: { x: 0, y: 0, z: 0 } },
+            to: { part: null, offset: { x: 0, y: 0.2, z: 0.2 } },
+          },
+          material: "steel",
+          color: "#557755",
+          roughness: 0.4,
+          weight: { type: "density", kgPerM3: 1000 },
+        },
+        ports: { base: port(0, 0, 0) },
+      },
+    },
+  });
+  assert.equal(spout.success, true, JSON.stringify(spout.success ? [] : spout.errors));
+  // 45° angle -> extend = 0.03 * 1 + 0.01 = 0.04; total L = sqrt(0.08) + 0.04.
+  const spoutL = hypotBinary64(0.2, 0.2) + 0.03 + 0.01;
+  const frustum = (r0: number, r1: number) => (Math.PI * spoutL / 3) * (r0 * r0 + r0 * r1 + r1 * r1);
+  const expectedSpoutMass = 1000 * (frustum(0.03, 0.015) - frustum(0.025, 0.012));
+  assert.ok(
+    Math.abs(spout.value.model.properties!.mass - expectedSpoutMass) <= 1e-5,
+    `expected spout mass ${expectedSpoutMass}, got ${spout.value.model.properties!.mass}`,
+  );
+  const badWallCombo = AutoMovieGeometryModel.assemblePart({
+    id: "bad-wall-combo",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: {
+            type: "strut",
+            wall: { from: { outer: 0.03, inner: 0.02 }, to: { outer: 0.02, inner: 0.01 } },
+            rim: "from",
+            from: { part: null, offset: { x: 0, y: 0, z: 0 } },
+            to: { part: null, offset: { x: 0, y: 0.2, z: 0.2 } },
+          },
+          material: "steel",
+          color: "#557755",
+          roughness: 0.4,
+          weight: { type: "measured", kg: 1 },
+        },
+        ports: { base: port(0, 0, 0) },
+      },
+    },
+  });
+  assert.equal(badWallCombo.success, false);
+
+  const rectRimBoth = AutoMovieGeometryModel.assemblePart({
+    id: "rect-rim-both",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: {
+            type: "strut",
+            section: { width: 0.04, depth: 0.02, across: { x: 1, y: 0, z: 0 } },
+            rim: "both",
+            from: { part: null, offset: { x: 0, y: 0, z: 0 } },
+            to: { part: null, offset: { x: 0, y: 0.3, z: 0.4 } },
+          },
+          material: "steel",
+          color: "#555555",
+          roughness: 0.4,
+          weight: { type: "measured", kg: 1 },
+        },
+        ports: { base: port(0, 0, 0) },
+      },
+    },
+  });
+  assert.equal(rectRimBoth.success, true, JSON.stringify(rectRimBoth.success ? [] : rectRimBoth.errors));
+  // 3-4-5 lean: offset = (0.5 * 0.02 * 4/5) / (3/5) = 0.04/3; trimmed height = 0.5 - 2 * 0.04/3.
+  const rectPart = rectRimBoth.value.scene.parts[0]!;
+  assert.equal(rectPart.geometry.type, "primitive");
+  if (rectPart.geometry.type === "primitive" && rectPart.geometry.shape.type === "box") {
+    assert.ok(Math.abs(rectPart.geometry.shape.height - (0.5 - 0.08 / 3)) <= 1e-12);
+  }
+  // rim + length validates totalTrim against the length-adjusted span (both valid larger and invalid shorter).
+  const rimWithLongerSpan = AutoMovieGeometryModel.assemblePart({
+    id: "rim-length-longer",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: {
+            type: "strut",
+            radius: 0.05,
+            length: { radii: 10 },
+            rim: "both",
+            from: { part: null, offset: { x: 0, y: 0, z: 0 } },
+            to: { part: null, offset: { x: 0, y: 0.06, z: 0.08 } },
+          },
+          material: "steel",
+          color: "#555555",
+          roughness: 0.4,
+          weight: { type: "measured", kg: 1 },
+        },
+        ports: { base: port(0, 0, 0) },
+      },
+    },
+  });
+  assert.equal(rimWithLongerSpan.success, true, JSON.stringify(rimWithLongerSpan.success ? [] : rimWithLongerSpan.errors));
+  const rimWithShorterSpan = AutoMovieGeometryModel.assemblePart({
+    id: "rim-length-shorter",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: {
+            type: "strut",
+            radius: 0.05,
+            length: { radii: 2 },
+            rim: "both",
+            from: { part: null, offset: { x: 0, y: 0, z: 0 } },
+            to: { part: null, offset: { x: 0, y: 0.6, z: 0.8 } },
+          },
+          material: "steel",
+          color: "#555555",
+          roughness: 0.4,
+          weight: { type: "measured", kg: 1 },
+        },
+        ports: { base: port(0, 0, 0) },
+      },
+    },
+  });
+  assert.equal(rimWithShorterSpan.success, false);
+  // Shallow finite overlap angle (cosTheta = 1e-10) succeeds without false cutoff.
+  const shallowWall = AutoMovieGeometryModel.assemblePart({
+    id: "shallow-wall-overlap",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: {
+            type: "strut",
+            wall: {
+              from: { outer: 0.01, inner: 0.005 },
+              to: { outer: 0.01, inner: 0.005 },
+              overlap: { normal: { x: 1, y: 1e-10, z: 0 }, depth: 0 },
+            },
+            from: { part: null, offset: { x: 0, y: 0, z: 0 } },
+            to: { part: null, offset: { x: 0, y: 1, z: 0 } },
+          },
+          material: "steel",
+          color: "#555555",
+          roughness: 0.4,
+          weight: { type: "measured", kg: 1 },
+        },
+        ports: { base: port(0, 0, 0) },
+      },
+    },
+  });
+  assert.equal(shallowWall.success, true, JSON.stringify(shallowWall.success ? [] : shallowWall.errors));
+
+  // 8. ILoft drawing-only section.curve (both bow and quarter) builds valid high-detail loft meshes and rejects invalid curves.
+  const curvedLoft = AutoMovieGeometryModel.assemblePart({
+    id: "curved-loft-drawing",
+    detail: "high",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "box", width: 0.1, height: 0.2, depth: 0.1 },
+          material: "steel",
+          color: "#999999",
+          roughness: 0.4,
+          weight: { type: "measured", kg: 1 },
+        },
+        drawing: {
+          type: "loft",
+          name: "blade",
+          axis: {
+            type: "straight",
+            origin: { x: 0, y: 0, z: 0 },
+            u: { x: 1, y: 0, z: 0 },
+            v: { x: 0, y: 0, z: 1 },
+          },
+          loops: [
+            {
+              name: "blade",
+              sections: [
+                {
+                  station: 0,
+                  outline: [
+                    { point: [-0.02, -0.02], corner: true },
+                    { point: [0.02, -0.02], corner: true },
+                    { point: [0.02, 0.02], corner: true },
+                    { point: [-0.02, 0.02], corner: true },
+                  ],
+                  curve: { segments: 4, bow: [0, 0.01] },
+                },
+                {
+                  station: 0.1,
+                  outline: [
+                    { point: [-0.02, -0.02], corner: true },
+                    { point: [0.02, -0.02], corner: true },
+                    { point: [0.02, 0.02], corner: true },
+                    { point: [-0.02, 0.02], corner: true },
+                  ],
+                  curve: { segments: 4, quarter: "start" },
+                },
+                {
+                  station: 0.2,
+                  outline: [
+                    { point: [-0.005, -0.005], corner: true },
+                    { point: [0.005, -0.005], corner: true },
+                    { point: [0.005, 0.005], corner: true },
+                    { point: [-0.005, 0.005], corner: true },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        ports: { base: port(0, 0, 0) },
+      },
+    },
+  });
+  assert.equal(curvedLoft.success, true, JSON.stringify(curvedLoft.success ? [] : curvedLoft.errors));
+  const curvedLoftDrawn = AutoMovieGeometryModel.realizePartAppearance(curvedLoft.value, { detail: "high" });
+  assert.equal(curvedLoftDrawn.success, true, JSON.stringify(curvedLoftDrawn.success ? [] : curvedLoftDrawn.errors));
+  // Rejects curve on last section.
+  const badCurveLast = AutoMovieGeometryModel.assemblePart({
+    id: "bad-loft-curve-last",
+    detail: "high",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "box", width: 0.1, height: 0.2, depth: 0.1 },
+          material: "steel",
+          color: "#999999",
+          roughness: 0.4,
+          weight: { type: "measured", kg: 1 },
+        },
+        drawing: {
+          type: "loft",
+          name: "blade",
+          axis: {
+            type: "straight",
+            origin: { x: 0, y: 0, z: 0 },
+            u: { x: 1, y: 0, z: 0 },
+            v: { x: 0, y: 0, z: 1 },
+          },
+          loops: [
+            {
+              name: "bad",
+              sections: [
+                {
+                  station: 0,
+                  outline: [
+                    { point: [-0.02, -0.02], corner: true },
+                    { point: [0.02, -0.02], corner: true },
+                    { point: [0.02, 0.02], corner: true },
+                    { point: [-0.02, 0.02], corner: true },
+                  ],
+                },
+                {
+                  station: 0.1,
+                  outline: [
+                    { point: [-0.02, -0.02], corner: true },
+                    { point: [0.02, -0.02], corner: true },
+                    { point: [0.02, 0.02], corner: true },
+                    { point: [-0.02, 0.02], corner: true },
+                  ],
+                  curve: { segments: 3, quarter: "end" },
+                },
+              ],
+            },
+          ],
+        },
+        ports: { base: port(0, 0, 0) },
+      },
+    },
+  });
+  assert.equal(badCurveLast.success, true);
+  const badCurveDrawn = AutoMovieGeometryModel.realizePartAppearance(badCurveLast.value, { detail: "high" });
+  assert.equal(badCurveDrawn.success, false);
 });

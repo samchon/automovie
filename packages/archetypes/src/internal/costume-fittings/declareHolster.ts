@@ -75,7 +75,7 @@ export function declareHolster(
             width: strap.leather,
             height: sum(difference(rise, strap.leather), strap.lap),
             side: "max" as const,
-            up: -strap.lap,
+            up: scaled<never>(-1, strap.lap),
           },
         ];
   return {

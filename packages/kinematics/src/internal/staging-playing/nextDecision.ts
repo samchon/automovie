@@ -11,6 +11,7 @@ import type {
 import { AutoMovieKinematicsFindingPlacing } from "../../services/AutoMovieKinematicsFindingPlacing";
 import { AutoMovieKinematicsStagingNaming } from "../../services/AutoMovieKinematicsStagingNaming";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
+import { judgeScheduledEvent } from "../condition-judging/judgeScheduledEvent";
 import { prepareConditionJudge } from "../condition-judging/prepareConditionJudge";
 import { nextLocks } from "./nextLocks";
 import { nextTies } from "./nextTies";
@@ -201,24 +202,27 @@ export function nextDecision(props: {
     if (start > end) return [];
     const previous = props.missed?.get(event);
     if (previous && previous.start === start && previous.end === end) return [];
-    const measured: IAutoMovieStagedMotion | null = motion();
-    if (measured === null) return [];
-    const answer: IAutoMovieStagingResult<IAutoMovieJudgement, IAutoMovieJudgement> = judgeOn(
-      {
+    const interval = { start, end };
+    const scheduled = judgeScheduledEvent(timed, event, interval);
+    let answer: IAutoMovieStagingResult<IAutoMovieJudgement, IAutoMovieJudgement>;
+    if (scheduled) answer = { success: true, value: scheduled };
+    else {
+      const measured = motion();
+      if (measured === null) return [];
+      answer = judgeOn({
         staging: timed.staging,
         schedule: timed.schedule,
         motion: measured,
         tracks,
         statement: event,
-        interval: { start, end },
+        interval,
         side: "right",
         first: true,
-      },
-    );
-    if (props.missed && answer.success && answer.value.first === null &&
-      onSchedule(statement.at.that) && answer.value.windows.length > 0) {
+      });
+    }
+    if (props.missed && scheduled && scheduled.first === null && scheduled.windows.length > 0) {
       let until: number = start;
-      const complete = answer.value.windows.every(({ interval, outcome }) => {
+      const complete = scheduled.windows.every(({ interval, outcome }) => {
         if (
           outcome.type !== "nearest" || interval.start !== until || interval.end < until
         )
@@ -281,23 +285,4 @@ interface IJudged {
   readonly event: IAutoMovieResolvedStatement;
   readonly judgement: IAutoMovieJudgement;
   readonly errors: readonly AutoMovieKinematicsStepPlaying.IFinding[];
-}
-
-/** A proof on these leaves survives every further change to the movement. */
-function onSchedule(
-  predicate: { readonly type: string; readonly of?: unknown },
-): boolean {
-  switch (predicate.type) {
-    case "active":
-    case "after":
-      return true;
-    case "not":
-      return !!predicate.of && typeof predicate.of === "object" && "type" in predicate.of &&
-        typeof predicate.of.type === "string" && onSchedule({ ...predicate.of, type: predicate.of.type });
-    case "any":
-    case "all":
-      return Array.isArray(predicate.of) && predicate.of.every(onSchedule);
-    default:
-      return false;
-  }
 }

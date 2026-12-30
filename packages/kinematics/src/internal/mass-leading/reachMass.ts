@@ -15,6 +15,7 @@ import type {
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReach";
+import { placesOfHold } from "../contact-resting/placesOfHold";
 import { fitCurve } from "../curve-writing/fitCurve";
 import type { IMoving } from "../frame-moving/IMoving";
 import { frameMotion } from "../frame-moving/frameMotion";
@@ -23,6 +24,7 @@ import { bendsOf } from "../frame-owners/bendsOf";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { liveBodiesOfFrame } from "../frame-owners/liveBodiesOfFrame";
 import { movesLink } from "../frame-owners/movesLink";
+import { couplingCoordinates } from "../least-work/couplingCoordinates";
 import type { ITimed } from "../leg-solving/ITimed";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
 import type { IMassGroup } from "./IMassGroup";
@@ -159,6 +161,13 @@ export function reachMass(
         }
       }
     }
+    if (!pinned && base === support && !support.turns && support.separation === 0) {
+      const arc = jointArc(support, relation);
+      if (arc) {
+        chain = arc.chain;
+        added = arc.radius;
+      }
+    }
     const reach = reachBetween(rig, chain.from, chain.to);
     if (!reach.success) return reach;
     const middle: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitCurve({
@@ -176,14 +185,18 @@ export function reachMass(
     if (!middle.success) return middle;
     if (open) continue;
     const folded: number = reach.value.least - added;
-    const bars = !pinned && base === support && over && support.separation !== null
+    const bars = !pinned && added === 0 && base === support && over && support.separation !== null
       ? rigidBars(staging.bodies[body]!.rig, chain)
       : null;
+    const hinge = bars ? rig.rig.joints![rig.links[chain.from.link]!.joint]!.motion : null;
+    const axis = hinge?.type === "axes" ? hinge.axes[0] : undefined;
     reaches.push({
       branch: chain.branch,
       middle: middle.value,
       span: reach.value.most + added,
       ...(bars ? { bars } : {}),
+      ...(axis?.speed !== undefined && { bendSpeed: axis.speed }),
+      ...(axis?.acceleration !== undefined && { bendAcceleration: axis.acceleration }),
       ...(over && folded > 0 ? { folded } : {}),
       fixed: support.separation !== null,
     });
@@ -233,6 +246,47 @@ export function reachMass(
         return { centre: V.addScaled(one, V.subtract(two, one), along / total), radius };
     }
     return null;
+  }
+
+  /**
+   * A bounded turn about one axis sweeps the last joint along a circular arc.
+   * Up to a half turn, its chord is a diameter of the smallest enclosing ball.
+   * On the axis the joint stays fixed even though the contact can turn.
+   */
+  function jointArc(support: Support, relation: number): { chain: IChain; radius: number } | null {
+    const { statement, frames } = staging.statements[relation]!;
+    if (statement.type !== "relation" || statement.meet !== "frames") return null;
+    const hold = placesOfHold(staging, relation);
+    const axes = ["turnX", "turnY", "turnZ"] as const;
+    let turn: ReturnType<typeof AutoMovieGeometryQuaternion.prepareAxisAngle> | undefined;
+    let least = 0;
+    let most = 0;
+    for (const name of axes) {
+      const rule = hold[name];
+      if (!rule || (rule.type === "held" && rule.value === 0)) continue;
+      if (turn || rule.type !== "bounded" || typeof rule.least !== "number" ||
+        typeof rule.most !== "number" || rule.most < rule.least || rule.most - rule.least > 180)
+        return null;
+      turn = AutoMovieGeometryQuaternion.prepareAxisAngle({
+        x: Number(name === "turnX"), y: Number(name === "turnY"), z: Number(name === "turnZ"),
+      });
+      const sign = frames[0] === support.own ? -1 : 1;
+      least = sign * rule.least;
+      most = sign * rule.most;
+    }
+    if (!turn) return null;
+    const placed = chainOf({ ...support, turns: true });
+    if (!placed.last) return null;
+    const V = AutoMovieGeometryVector3;
+    const Q = AutoMovieGeometryQuaternion;
+    const local = Q.rotateVector(Q.inverse(support.own.transform.rotation), placed.last);
+    const a = Q.rotateVector(turn(least), local);
+    const b = Q.rotateVector(turn(most), local);
+    const radius = V.distance(a, b) / 2;
+    return {
+      chain: { ...placed, last: null, pivot: V.scale(V.add(a, b), 0.5) },
+      radius: radius <= Number.EPSILON * V.length(local) ? 0 : radius,
+    };
   }
 
   /** The joints between the root and a contact, from their last centre to their first one. */
@@ -291,7 +345,7 @@ export function reachMass(
   /** Where the mass is when the first joint of the chain lies at its last one. */
   function readMiddle(
     support: Support,
-    { arm, last }: IChain,
+    { arm, last, pivot }: IChain,
     pinned: IAutoMovieVector3 | undefined,
     second: number,
     side: AutoMovieCompilerSide,
@@ -317,9 +371,11 @@ export function reachMass(
       ? { position: pinned, rotation: null, velocity: STILL.position, angular: STILL.position, holds: () => true }
       : support.read(placed.value);
     const begin: IAutoMovieVector3 = rotateVector(root.rotation, arm);
-    const end: IAutoMovieVector3 = last && anchor.rotation
-      ? rotateVector(anchor.rotation, last)
-      : STILL.position;
+    const end: IAutoMovieVector3 = pivot
+      ? rotateVector(placed.value[0]!.at.rotation, pivot)
+      : last && anchor.rotation
+        ? rotateVector(anchor.rotation, last)
+        : STILL.position;
     const at: IAutoMovieVector3 = add(
       subtract(mass.centre, add(root.position, begin)),
       add(anchor.position, end),
@@ -348,7 +404,8 @@ function rigidBars(
   { from, to }: IChain,
 ): readonly [number, number] | null {
   const hinge = rig.links[from.link]!;
-  if (to.link <= 0 || hinge.parent !== to.link || hinge.count !== 1 || rig.couplings.length)
+  if (to.link <= 0 || hinge.parent !== to.link || hinge.count !== 1 ||
+    rig.couplings.some((law) => couplingCoordinates(rig, law).includes(hinge.first)))
     return null;
   const turn = rig.coordinates[hinge.first]!;
   if (turn.motion !== "turn" || turn.by || turn.least >= turn.most) return null;
@@ -373,4 +430,7 @@ interface IChain {
 
   /** From the place of contact to the last joint, metres in the axes of its link, or null for the place itself. */
   readonly last: IAutoMovieVector3 | null;
+
+  /** Centre of the last joint's allowed arc, in the bearing frame. */
+  readonly pivot?: IAutoMovieVector3;
 }

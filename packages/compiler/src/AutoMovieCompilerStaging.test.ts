@@ -22,6 +22,8 @@ import { describe, test, vi } from "vitest";
 
 import { AutoMovieCompiler } from "./AutoMovieCompiler";
 import { AutoMovieCompilerStaging } from "./AutoMovieCompilerStaging";
+import { AutoMovieCompilerMotionLoading } from "./services/AutoMovieCompilerMotionLoading";
+import { AutoMovieCompilerMotionStoring } from "./services/AutoMovieCompilerMotionStoring";
 import { AutoMovieCompilerRecording } from "./services/AutoMovieCompilerRecording";
 import { AutoMovieCompilerStagingCompilation } from "./services/AutoMovieCompilerStagingCompilation";
 import { createDatabase } from "./internal/records/createDatabase";
@@ -30,7 +32,7 @@ import { createSession } from "./internal/session/createSession";
 import { productionServices } from "./internal/session/productionServices";
 import { createStorage } from "./internal/test/createStorage";
 import { read } from "./internal/test/read";
-import { saloonModel } from "./internal/test/saloonRooms";
+import { cubeModel, saloonModel } from "./internal/test/saloonRooms";
 import { createRowRig } from "./internal/test/trial/createRowRig";
 import { stageLimbWalk } from "./internal/test/trial/stageLimbWalk";
 import { evaluateEnvironmentAxisChanges } from "./internal/staging-compilation/evaluateEnvironmentAxisChanges";
@@ -1398,6 +1400,335 @@ describe("What a staging wants to have reported", (): void => {
 
     const switchAt = (to: string, at: string = "crash"): IAutoMovieStagingChangeSet => ({
       type: "set", id: "switch", occurrence: ["market"], axis: "stall", to, at: { type: "instant", id: at },
+    });
+
+    test("identifies a later layout change in the motion, report, archive and film", () => {
+      using compiler = new AutoMovieCompiler();
+      const sequence: IAutoMovieSequence = {
+        type: "sequence", id: "edit", name: null, rate: { numerator: 24, denominator: 1 },
+        entries: [{ type: "play", id: "play", shot: makeShot("market-view", "layout", "market", 3),
+          playbackRate: 1, trim: null, transition: null }],
+      };
+      const run = (option: string) => {
+        const stage = makeMarketStaging("layout", 1, [switchAt(option)]);
+        assert.ok(compiler.replace([stage, marketDecl(), sequence]).success);
+        const ask = { staging: stage.id };
+        const compiled = compiler.staging.compile(ask);
+        assert.ok(compiled.success, JSON.stringify(compiled.success ? [] : compiled.errors));
+        const { motion, report } = compiled.value;
+        assert.equal(report.motion, motion.digest);
+        assert.equal(compiler.staging.motion(ask).value?.digest, motion.digest);
+        assert.equal(compiler.staging.report(ask).value?.motion, motion.digest);
+        assert.equal(motion.environmentStates?.at(-1)?.choices['["market"]']!.stall, option);
+        const stored = AutoMovieCompilerMotionStoring.store({ compilation: compiled.value, identity: "layout" });
+        assert.ok(stored.success);
+        const restored = AutoMovieCompilerMotionLoading.load({ bytes: stored.value, identity: "layout" });
+        assert.ok(restored.success);
+        assert.deepEqual(restored.value.motion.environmentStates, motion.environmentStates);
+        assert.equal(restored.value.report.motion, motion.digest);
+        const film = compiler.film.prepare(sequence.id);
+        assert.ok(film.success);
+        const schedule = compiler.film.schedule(film.value);
+        assert.ok(schedule.success);
+        const frame = (side: "left" | "right") => {
+          const read = film.value.present(1, side);
+          assert.ok(read.success && read.value.picture.type === "play");
+          return read.value.picture.view.environment!.placements.map((p) => p.path[0]);
+        };
+        return {
+          curves: motion.curves, digest: motion.digest, bytes: stored.value,
+          before: frame("left"), after: frame("right"), dependencies: schedule.value.frameDependencies,
+          findings: compiled.warnings,
+        };
+      };
+      const original = run("open");
+      const changed = run("wrecked");
+      assert.deepEqual(changed.curves, original.curves);
+      assert.deepEqual(changed.before, original.before);
+      assert.ok(original.after.includes("stall_open") && changed.after.includes("stall_rubble"));
+      assert.notEqual(changed.digest, original.digest);
+      assert.notDeepEqual(changed.bytes, original.bytes);
+      assert.notDeepEqual(changed.dependencies, original.dependencies);
+      assert.deepEqual(run("open"), original);
+    });
+
+    test("retains a solved slab pickup across edits, undo and compiler close", () => {
+      const environment: IAutoMovieEnvironmentDeclaration = {
+        type: "environment", id: "market", entries: [{
+          type: "place", id: "hall", content: {
+            type: "building", wallThickness: 0.2, slabThickness: 0.2, finish,
+            levels: [{
+              id: "ground", height: 3,
+              rooms: [{ id: "room", outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 } }],
+              floor: { releases: [{
+                id: "panel", densityKgPerM3: 2000,
+                outline: [{ x: 1, y: 1 }, { x: 3, y: 1 }, { x: 3, y: 2 }, { x: 1, y: 2 }],
+              }] },
+            }],
+          },
+        }],
+      };
+      const sequence: IAutoMovieSequence = {
+        type: "sequence", id: "edit", name: null, rate: { numerator: 24, denominator: 1 },
+        entries: [{ type: "play", id: "play", shot: makeShot("lift", "pickup", "market", 3),
+          playbackRate: 1, trim: null, transition: null }],
+      };
+      const prepare = () => {
+        using compiler = new AutoMovieCompiler({ capacity: 0 });
+        assert.ok(compiler.add(environment).success);
+        const rest = compiler.environment.compile("market").value!;
+        const piece = rest.placements.find((p) => p.release)!;
+        assert.equal(piece.release!.massKg, 800);
+        const run = (second: number) => {
+          const staging = makeMarketStaging("pickup", second, [], [{
+            id: "piece", fixed: true, start: { in: { type: "world" }, place: piece.frame },
+            rig: { type: "rig", id: "lifted", links: [{ id: "panel", mass: null, solids: [] }] },
+            replaces: { path: piece.path, iterations: piece.iterations, from: { type: "instant", id: "crash" } },
+          }]);
+          assert.ok(compiler.replace([environment, staging, sequence]).success);
+          const film = compiler.film.prepare(sequence.id);
+          assert.ok(film.success, JSON.stringify(film.success ? [] : film.errors));
+          return film.value;
+        };
+        return { id: piece.id, readers: [run(1), run(1.5), run(1)] };
+      };
+      const { id, readers } = prepare();
+      for (const [i, reader] of readers.entries()) {
+        const cut = i === 1 ? 1.5 : 1;
+        for (const [time, side, lifted] of [
+          [cut, "right", true], [cut, "left", false], [1.25, "right", i !== 1], [cut, "right", true],
+        ] as const) {
+          const sample = reader.present(time, side);
+          assert.ok(sample.success && sample.value.picture.type === "play");
+          const { staged, draws, environment: snapshot } = sample.value.picture.view;
+          assert.equal(staged.motion.bodies[1]!.rig.rig.links[0]!.mass?.mass, 800);
+          assert.equal(staged.sample.bodies[1]!.type, lifted ? "present" : "absent");
+          assert.equal(snapshot!.placements.some((p) => p.id === id), !lifted);
+          assert.equal(draws.filter((draw) => draw.placement === id).length, lifted ? 0 : 1);
+          assert.ok(!sample.warnings?.some((finding) => finding.kind === "stale"));
+        }
+      }
+    });
+
+    test("seeks an animated placement and a wall pickup after editing and closing the owner", () => {
+      const door = saloonModel();
+      const environment: IAutoMovieEnvironmentDeclaration = {
+        type: "environment", id: "market",
+        space: {
+          type: "space", id: "yard",
+          places: [{
+            name: "gate", frame: { xyz: [12, 0, 0], xyzw: [0, 0, 0, 1] },
+            use: { part: { type: "reference", target: "part-model", id: door.id } },
+          }],
+        },
+        entries: [{
+          type: "place", id: "hall", content: {
+            type: "building", wallThickness: 0.2, slabThickness: 0.1, finish,
+            levels: [{
+              id: "ground", height: 3, rooms: [
+                { id: "a", outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 } },
+                { id: "b", outline: { type: "rectangle", x: 4, z: 0, width: 4, depth: 4 } },
+              ],
+              walls: [{ from: "a", to: "b", releases: [{
+                id: "panel", densityKgPerM3: 1000,
+                outline: [{ x: 1, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 2 }, { x: 1, y: 2 }],
+              }] }],
+            }],
+          },
+        }, ...[2, 6].map((x) => ({
+          type: "place", id: "mark" + x, content: {
+            type: "mass", height: 1, finish,
+            outline: { type: "rectangle", x, z: 2, width: 0.1, depth: 0.1 },
+          },
+        } as const))],
+        sights: [{ id: "across", from: ["mark2"], to: ["mark6"], bound: "at-least", share: 0 }],
+      };
+      const sequence: IAutoMovieSequence = {
+        type: "sequence", id: "edit", name: null, rate: { numerator: 24, denominator: 1 },
+        entries: [{ type: "play", id: "play", shot: makeShot("lift", "pickup", "market", 3),
+          playbackRate: 1, trim: null, transition: null }],
+      };
+      const work: string[] = [];
+      const retained = (() => {
+        using compiler = new AutoMovieCompiler({
+          capacity: 0,
+          observe({ type, name }) { if (type === "execute") work.push(name); },
+        });
+        const api = compiler.environment;
+        assert.ok(compiler.replace([door, environment]).success);
+        const rest = api.compile("market").value!;
+        const panel = rest.placements.find((item) => item.release)!;
+        const gate = rest.placements.find((item) => item.path[0] === "gate")!;
+        function run(from: number) {
+          const stage = makeMarketStaging("pickup", from, [
+            { type: "instant", id: "start", at: { type: "second", second: 0 } },
+            { type: "keys", id: "swing", body: "gate", pace: { type: "keyed" },
+              keys: ["start", "stop"].map((id, i) => ({
+                at: { type: "instant", id }, values: [{ of: "left", value: 80 * i, rate: 0 }],
+              })) },
+          ], [{
+            id: "panel", fixed: true, start: { in: { type: "world" }, place: panel.frame },
+            rig: { type: "rig", id: "lifted", links: [{ id: "panel", mass: null, solids: [] }] },
+            replaces: { path: panel.path, iterations: panel.iterations, from: { type: "instant", id: "crash" } },
+          }, {
+            id: "gate", fixed: true, start: { in: { type: "world" }, place: gate.frame },
+            rig: { type: "reference", target: "part-model", id: door.id },
+            replaces: { path: gate.path, iterations: gate.iterations },
+          }]);
+          assert.ok(compiler.replace([door, environment, stage, sequence]).success);
+          const film = compiler.film.prepare(sequence.id);
+          assert.ok(film.success, JSON.stringify(film.success ? [] : film.errors));
+          return film.value;
+        }
+        const first = run(1);
+        const pin = compiler.pin();
+        const pinned = pin.film.prepare(sequence.id);
+        assert.ok(pinned.success);
+        const edited = run(1.5);
+        pin.release();
+        const entered = work.length;
+        const old = pinned.value.present(1.25, "right");
+        assert.ok(old.success && old.value.picture.type === "play");
+        assert.equal(old.value.picture.view.draws.some((draw) => draw.placement === panel.id), false);
+        assert.equal(work.length, entered);
+        const live = edited.present(1.25, "right");
+        assert.ok(live.success && live.value.picture.type === "play");
+        assert.equal(live.value.picture.view.draws.some((draw) => draw.placement === panel.id), true);
+        const readers = [first, edited, run(1)];
+        assert.ok(compiler.replace([]).success);
+        return { api, panel, gate, readers };
+      })();
+      const { api, panel, gate, readers } = retained;
+      const before = work.length;
+      using fresh = new AutoMovieCompiler({ capacity: 0 });
+      assert.ok(fresh.replace([door, environment]).success);
+      const rest = fresh.environment.compile("market").value!;
+      const keys: string[][] = [];
+      for (const [i, reader] of readers.entries()) {
+        const cut = i === 1 ? 1.5 : 1;
+        const seen: string[] = [];
+        for (const [time, side] of [
+          [1.25, "right"], [cut, "left"], [cut, "right"], [2.25, "right"], [0.25, "left"], [1.25, "right"],
+        ] as const) {
+          const open = time > cut || (time === cut && side === "right");
+          const sample = reader.present(time, side);
+          assert.ok(sample.success && sample.value.picture.type === "play",
+            JSON.stringify(sample.success ? [] : sample.errors));
+          const { staged, draws, environment: snapshot } = sample.value.picture.view;
+          assert.ok(snapshot);
+          const moved = staged.sample.bodies[2]!;
+          assert.ok(moved.type === "present");
+          const expected = fresh.environment.pose({
+            environment: rest,
+            states: [{ path: gate.path, state: { leftSwing: [moved.values[0]!], rightSwing: [moved.values[1]!] } }],
+            released: open ? [panel.id] : [],
+          });
+          assert.ok(expected.value);
+          assert.equal(snapshot.key, expected.value.key);
+          assert.equal(staged.sample.bodies[1]!.type, open ? "present" : "absent");
+          assert.equal(staged.motion.bodies[1]!.rig.rig.links[0]!.mass?.mass, 800);
+          assert.equal(draws.filter((draw) => draw.placement === panel.id).length, open ? 0 : 1);
+          const world = api.collisionWorld(snapshot);
+          assert.ok(world.success);
+          assert.equal(world.value.anchored.filter((shape) => shape.entryId === panel.id).length, open ? 0 : 1);
+          assert.deepEqual(world, fresh.environment.collisionWorld(expected.value));
+          assert.equal(api.routeGraph(snapshot).value!.links.length, open ? 2 : 0);
+          assert.equal(api.sights(snapshot).value![0]!.share, open ? 1 : 0);
+          seen.push(snapshot.key);
+        }
+        assert.equal(seen[0], seen.at(-1));
+        assert.notEqual(seen[2], seen[3]);
+        keys.push(seen);
+      }
+      assert.deepEqual(keys[0], keys[2]);
+      assert.notEqual(keys[0]![0], keys[1]![0]);
+      assert.equal(work.length, before);
+    });
+
+    test("publishes the moved repeated child and its surviving lamp across pickup, edit and undo", () => {
+      const model = (id: string) => ({ type: "reference", target: "part-model", id } as const);
+      const frame = (x: number, y = 0) => ({ xyz: [x, y, 0], xyzw: [0, 0, 0, 1] } as const);
+      const world = (x: number, y = 0) => ({
+        in: { type: "world" }, place: { position: { x, y, z: 0 }, rotation: still },
+      } as const);
+      const dock = (carrier: string): IAutoMovieEnvironmentDeclaration => ({
+        type: "environment", id: "market", entries: [],
+        space: {
+          type: "space", id: "dock",
+          places: [
+            { name: "left", frame: frame(-2), use: { part: model("lift") } },
+            { name: "right", frame: frame(2), use: { part: model("lift") } },
+          ],
+          children: [{
+            name: "deck", ride: { part: [carrier] },
+            repeat: { keys: ["near", "far/end"], relation: { type: "grid", columns: 2, stepX: 4, stepZ: 4 } },
+            space: {
+              type: "space", id: "bay",
+              places: [
+                { name: "box", frame: frame(0, 1), use: { part: model("crate") } },
+                { name: "lamp", frame: frame(1, 2), use: { part: model("crate") } },
+              ],
+            },
+          }],
+        },
+      });
+      const stage = makeMarketStaging("pickup", 1, [], [
+        { id: "left", rig: model("lift"), start: world(-1), fixed: true, replaces: { path: ["left"], iterations: [] } },
+        { id: "right", rig: model("lift"), start: world(2), fixed: true, replaces: { path: ["right"], iterations: [] } },
+        { id: "cargo", rig: model("crate"), start: world(5, 1), fixed: true,
+          replaces: { path: ["deck", "box"], iterations: [1], from: { type: "instant", id: "crash" } } },
+      ]);
+      const sequence: IAutoMovieSequence = {
+        type: "sequence", id: "edit", name: null, rate: { numerator: 24, denominator: 1 },
+        entries: [{ type: "play", id: "play", shot: makeShot("lift-shot", "pickup", "market", 3),
+          playbackRate: 1, trim: null, transition: null }],
+      };
+      const { api, readers } = (() => {
+        using compiler = new AutoMovieCompiler({ capacity: 0 });
+        const api = compiler.environment;
+        function compile(carrier: string, width: number) {
+          assert.ok(compiler.replace([cubeModel("lift", 1), cubeModel("crate", width), dock(carrier), stage, sequence]).success);
+          const rest = api.compile("market").value!;
+          const film = compiler.film.prepare(sequence.id);
+          assert.ok(film.success, JSON.stringify(film.success ? [] : film.errors));
+          assert.equal(film.warnings?.some(({ reason }) => reason.includes("does not have") ||
+            reason.includes("missing reference")) ?? false, false);
+          return { reader: film.value, rest, width, shift: carrier === "left" ? 1 : 0 };
+        }
+        const readers = [compile("left", 0.25), compile("right", 0.5), compile("left", 0.25)];
+        return { api, readers };
+      })();
+      const keys: string[][] = [];
+      for (const { reader, rest, width, shift } of readers) {
+        const seen: string[] = [];
+        for (const side of ["right", "left", "right"] as const) {
+          const answer = reader.present(1, side);
+          assert.ok(answer.success && answer.value.picture.type === "play");
+          const { draws, environment, ridingPlacementDeltas } = answer.value.picture.view;
+          assert.ok(environment && ridingPlacementDeltas);
+          const lamp = environment.placements.find((item) => item.path[1] === "far/end" && item.path[2] === "lamp")!;
+          const box = environment.placements.find((item) => item.path[1] === "far/end" && item.path[2] === "box")!;
+          const initial = rest.placements.find((item) => item.id === lamp.id)!;
+          assert.equal(lamp.frame.position.x, initial.frame.position.x + shift);
+          assert.equal(lamp.bounds!.max.x - lamp.bounds!.min.x, width);
+          assert.equal(ridingPlacementDeltas[lamp.id]?.position.x ?? 0, shift);
+          assert.equal(ridingPlacementDeltas[box.id]?.position.x ?? 0, side === "left" ? shift : 0);
+          assert.equal(draws.some((draw) => draw.placement === box.id), side === "left");
+          assert.ok(draws.some((draw) => draw.placement === lamp.id));
+          assert.equal(api.anchor({ environment, path: lamp.path }).value!.frame.position.x, lamp.frame.position.x);
+          const world = api.collisionWorld(environment);
+          assert.ok(world.success);
+          assert.equal(world.value.anchored.find((shape) => shape.entryId === lamp.id)!.bounds.min.x, lamp.bounds!.min.x);
+          assert.ok(api.display(environment).success);
+          assert.ok(api.routeGraph(environment).success);
+          assert.ok(api.sights(environment).success);
+          seen.push(environment.key);
+        }
+        assert.equal(seen[0], seen[2]);
+        keys.push(seen);
+      }
+      assert.deepEqual(keys[0], keys[2]);
+      assert.notDeepEqual(keys[0], keys[1]);
     });
 
     test("orders nearby solved changes before continuation", () => {

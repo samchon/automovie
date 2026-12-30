@@ -1,55 +1,67 @@
 import type { IAutoMoviePartSpace } from "@automovie/interface";
 
+import { prepareRepeatSelection } from "./prepareRepeatSelection";
+
 /** Order belongs to a use of a space. Keep its ordinals separate from the literal occurrence path. */
-export function preparePlacementIterations(root: IAutoMoviePartSpace) {
-  const owners = new Map<IAutoMoviePartSpace, Map<string, IAutoMoviePartSpace.IChild>>();
-  const members = new Map<IAutoMoviePartSpace.IChildRepeat, Map<string, number>>();
-  const copies = new Map<IAutoMoviePartSpace, Map<string, Map<string, number>>>();
-  return (path: readonly string[]): number[] => {
+export function preparePlacementIterations(root: IAutoMoviePartSpace, repeats = prepareRepeatSelection(root)) {
+  const owners = new Map<IAutoMoviePartSpace, Map<string, number>>();
+  type Place = IAutoMoviePartSpace["places"][number];
+  const places = new Map<IAutoMoviePartSpace, Map<string, Place>>();
+  const copies = new Map<Place, Map<string, number>>();
+  return (path: readonly string[], source?: (string | number)[]): number[] => {
     const result: number[] = [];
     let space = root;
     for (let i = 0; i < path.length; ++i) {
       let names = owners.get(space);
       if (!names) {
         names = new Map();
-        for (const child of space.children ?? []) if (!names.has(child.name)) names.set(child.name, child);
+        for (const [index, child] of (space.children ?? []).entries())
+          if (!names.has(child.name)) names.set(child.name, index);
         owners.set(space, names);
       }
       const name = path[i]!;
-      const child = names.get(name);
-      if (!child) {
+      const index = names.get(name);
+      if (index === undefined) {
         if (i + 2 !== path.length) break;
-        let byName = copies.get(space);
+        let byName = places.get(space);
         if (!byName) {
           byName = new Map();
-          for (const place of space.places) if (place.use.copies)
-            byName.set(place.name, new Map(place.use.copies.map(({ key }, index) => [key, index])));
-          copies.set(space, byName);
+          for (const place of space.places)
+            if (!byName.has(place.name)) byName.set(place.name, place);
+          places.set(space, byName);
         }
-        const ordinal = byName.get(name)?.get(path[i + 1]!);
+        const place = byName.get(name);
+        if (!place?.use?.copies) break;
+        let byKey = copies.get(place);
+        if (!byKey) {
+          byKey = new Map();
+          for (const [ordinal, { key }] of place.use.copies.entries())
+            if (!byKey.has(key)) byKey.set(key, ordinal);
+          copies.set(place, byKey);
+        }
+        const ordinal = byKey.get(path[i + 1]!);
         if (ordinal !== undefined) result.push(ordinal);
         break;
       }
+      const child: IAutoMoviePartSpace.IChild = space.children![index]!;
+      source?.push("children", index);
       space = child.space;
       const repeat = child.repeat;
-      if (!repeat) continue;
+      if (!repeat) {
+        source?.push("space");
+        continue;
+      }
       const key = path[++i];
       if (key === undefined) break;
-      if (repeat.keys) {
-        let byKey = members.get(repeat);
-        if (!byKey) {
-          byKey = new Map();
-          for (const [index, label] of repeat.keys.entries()) if (!byKey.has(label)) byKey.set(label, index);
-          members.set(repeat, byKey);
-        }
-        const index = byKey.get(key);
-        if (index !== undefined) result.push(index);
-      } else {
-        // Count and span expansions append a decimal ordinal after the literal prefix.
-        const ordinal = Number(key.slice(repeat.keyPrefix?.length ?? 0));
-        if (Number.isSafeInteger(ordinal) && ordinal >= 0) result.push(ordinal);
+      const ordinal: number | undefined = repeats.ordinal(repeat, path, i - 1, key);
+      if (ordinal === undefined) break;
+      result.push(ordinal);
+      const replacement = repeat.byKey && Object.hasOwn(repeat.byKey, key) ? repeat.byKey[key]?.space : undefined;
+      if (replacement) {
+        source?.push("repeat", "byKey", key);
+        space = replacement;
       }
-      if (repeat.byKey && Object.hasOwn(repeat.byKey, key)) space = repeat.byKey[key]!.space ?? space;
+      source?.push("space");
     }
     return result;
   };

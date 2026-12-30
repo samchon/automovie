@@ -1,32 +1,28 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScarf } from "../../models/props/equipment/AutoMovieArchetypeScarf";
+import { difference } from "../authored-measures/difference";
+import { sum } from "../authored-measures/sum";
+import { quantity } from "../authored-measures/quantity";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
+import { ellipsePoint } from "../object-parts/ellipsePoint";
 import { product } from "../object-parts/product";
-import { tilted } from "../object-parts/tilted";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { SCARF_LOOK } from "./SCARF_LOOK";
 import { SCARF_TURNS } from "./SCARF_TURNS";
+import { rollSection } from "./rollSection";
+import { FLAT_SCARF_DRAW, scarfDraw } from "./scarfDraw";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, sine, cosine } = MEASURE;
-
-const SIDE: number = Math.SQRT2 - 1;
-const SECTION = [
-  { x: 1, y: -SIDE },
-  { x: 1, y: SIDE },
-  { x: SIDE, y: 1 },
-  { x: -SIDE, y: 1 },
-  { x: -1, y: SIDE },
-  { x: -1, y: -SIDE },
-  { x: -SIDE, y: -1 },
-  { x: SIDE, y: -1 },
-] as const;
+const { plus, less, times } = MEASURE;
 
 /** Declare a woven scarf lying flat or worn round a neck (`drapedOpen`, `singleLoop`, `parisKnot`). */
 export function declareScarfPart(
@@ -34,67 +30,70 @@ export function declareScarfPart(
   reference: typeof AutoMovieArchetypeScarf.REFERENCE,
 ): IAutoMoviePartAssembly {
   const color: string = params.color ?? SCARF_LOOK.color;
+  const cloth = reference[params.drape ?? "flat"];
+  const bindings = {
+    length: params.length ?? cloth.length,
+    width: params.width ?? cloth.width,
+    thickness: params.thickness ?? cloth.thickness,
+    arealMass: params.arealMass ?? cloth.arealMass,
+  };
+  const length = quantity("length");
+  const width = quantity("width");
+  const thickness = quantity("thickness");
+  const kg: Measure = params.kg ?? product<string>(length, width, quantity("arealMass"));
   if (
     params.drape !== "drapedOpen" &&
     params.drape !== "singleLoop" &&
     params.drape !== "parisKnot"
   ) {
-    const ref = reference.flat;
-    const length: Measure = params.length ?? ref.length;
-    const width: Measure = params.width ?? ref.width;
-    const thickness: Measure = params.thickness ?? ref.thickness;
-    const arealMass: number = params.arealMass ?? ref.arealMass;
-    const kg: number | undefined =
-      params.kg ??
-      (typeof length === "number" && typeof width === "number"
-        ? length * width * arealMass
-        : undefined);
     const halfT: Measure = times(0.5, thickness);
-    return declareObjectPart({
+    const flat = declareObjectPart({
       kg,
+      rig: { symmetries: sidesAlike([["leftTail", "rightTail"]], "z") },
       pieces: {
         panel: boxPiece([width, thickness, length], {
           matter: "fabric",
           color,
-          at: [0, halfT, 0],
+          mount: [0, times(-1, halfT), 0],
+          sites: {
+            wear: {
+              at: [0, times(-1, halfT), 0],
+              facing: { out: [0, -1, 0], along: [0, 0, 1] },
+              surface: { type: "point" },
+              matter: "fabric",
+            },
+            neckFront: {
+              at: [times(0.5, width), 0, times(0.25, length)],
+              facing: { out: [1, 0, 0], along: [0, 0, 1] },
+              surface: { type: "span", length: thickness, radius: halfT },
+              matter: "fabric",
+            },
+            knot: {
+              at: [times(0.5, width), 0, times(-0.25, length)],
+              facing: { out: [1, 0, 0], along: [0, 0, 1] },
+              surface: { type: "span", length: thickness, radius: halfT },
+              matter: "fabric",
+            },
+            leftTail: {
+              at: [0, 0, times(0.5, length)],
+              turn: OBJECT_TURNS.Y_TO_POS_Z,
+              surface: { type: "span", length: width, radius: halfT },
+              matter: "fabric",
+            },
+            rightTail: {
+              at: [0, 0, times(-0.5, length)],
+              facing: { out: [0, 0, -1], along: [-1, 0, 0] },
+              surface: { type: "span", length: width, radius: halfT },
+              matter: "fabric",
+            },
+          },
           ...(params.sheet !== undefined
             ? { yields: { type: "sheet", along: "z", ...params.sheet } }
             : {}),
         }),
       },
-      sites: {
-        wear: {
-          at: [0, 0, 0],
-          turn: OBJECT_TURNS.Y_TO_NEG_Y,
-          surface: { type: "point" },
-          matter: "fabric",
-        },
-        neckFront: {
-          at: [times(0.5, width), halfT, times(0.25, length)],
-          turn: OBJECT_TURNS.Y_TO_POS_X,
-          surface: { type: "span", length: thickness, radius: halfT },
-          matter: "fabric",
-        },
-        knot: {
-          at: [times(0.5, width), halfT, times(-0.25, length)],
-          turn: OBJECT_TURNS.Y_TO_POS_X,
-          surface: { type: "span", length: thickness, radius: halfT },
-          matter: "fabric",
-        },
-        leftTail: {
-          at: [0, halfT, times(0.5, length)],
-          turn: OBJECT_TURNS.Y_TO_POS_Z,
-          surface: { type: "span", length: width, radius: halfT },
-          matter: "fabric",
-        },
-        rightTail: {
-          at: [0, halfT, times(-0.5, length)],
-          turn: OBJECT_TURNS.Y_TO_NEG_Z,
-          surface: { type: "span", length: width, radius: halfT },
-          matter: "fabric",
-        },
-      },
     });
+    return passedOn(flat, { draw: FLAT_SCARF_DRAW, bindings });
   }
 
   const drape = params.drape;
@@ -102,24 +101,15 @@ export function declareScarfPart(
   const open: boolean = drape === "drapedOpen";
   const knotted: boolean = drape === "parisKnot";
   const turn: number = params.turn ?? SCARF_TURNS[drape];
-  const length: Measure = params.length ?? ref.length;
-  const width: Measure = params.width ?? ref.width;
-  const thickness: Measure = params.thickness ?? ref.thickness;
-  const arealMass: number = params.arealMass ?? ref.arealMass;
-  const neckRadius: Measure = params.neckRadius ?? ref.neckRadius;
-  const gatherDiameter: Measure = params.gatherDiameter ?? ref.gatherDiameter;
-  const tailWidth: Measure = params.tailWidth ?? ref.tailWidth;
-  const leftTailLength: Measure = params.leftTailLength ?? ref.leftTailLength;
-  const knotSize: Measure =
-    (params.drape === "parisKnot" ? params.knotSize : undefined) ??
-    (drape === "parisKnot" ? reference.parisKnot.knotSize : 0.06);
-  const knotCut: Measure =
-    (params.drape === "parisKnot" ? params.knotCut : undefined) ?? times(0.125, knotSize);
-
+  const neckRadius = quantity("neckRadius");
+  const gatherDiameter = quantity("gatherDiameter");
+  const tailWidth = quantity("tailWidth");
+  const leftTailLength = quantity("leftTailLength");
+  const knotSize = quantity("knotSize");
+  const knotCut = quantity("knotCut");
   const roll: Measure = times(0.5, gatherDiameter);
-  const round: Measure = plus(neckRadius, roll);
-  const wound: Measure = times(turn * (Math.PI / 180), round);
-  const rightTailLength: Measure = less(less(length, wound), leftTailLength);
+  const round = quantity("wrapRadius");
+  const rightTailLength = quantity("rightTailLength");
   const tailDepth: Measure = {
     operator: "/",
     left: product<string>(width, thickness),
@@ -131,24 +121,17 @@ export function declareScarfPart(
   const longestTail: Measure = { operator: "max", left: leftTailLength, right: rightTailLength };
   const rollY: Measure = plus(underOffset, longestTail);
   const rootY: Measure = less(rollY, underOffset);
-  const opening: number = 180 - turn / 2;
-  const kg: number | undefined =
-    params.kg ??
-    (typeof length === "number" && typeof width === "number"
-      ? length * width * arealMass
-      : undefined);
+  const opening = difference<never>(180, scaled<never>(0.5, turn));
 
+  const end = ellipsePoint("openScarf", round, round, opening);
   const pieces: Record<string, IObjectPart.IPiece> = {
     roll: {
       shape: {
         type: "ring",
-        profile: SECTION.map(({ x, y }) => ({
-          x: plus(round, times(x, roll)),
-          y: times(y, roll),
-        })),
+        profile: [rollSection<string>(round, roll)],
         segments: 24,
         radii: "face",
-        ...(open ? { arc: { from: 90 + opening, to: 450 - opening } } : {}),
+        ...(open ? { arc: { from: sum<never>(90, opening), to: difference<never>(450, opening) } } : {}),
       },
       matter: "fabric",
       color,
@@ -183,23 +166,30 @@ export function declareScarfPart(
     { side: "left", sign: 1 as const, tailLen: leftTailLength },
     { side: "right", sign: -1 as const, tailLen: rightTailLength },
   ]) {
-    const degrees: number = sign * opening;
     const tailX: Measure = open
-      ? times(sine(degrees), round)
+      ? times(sign, end.y)
       : knotted
         ? 0
-        : times(0.5 * sign, tailWidth);
+        : times(scaled<never>(0.5, sign), tailWidth);
     const tailZ: Measure = open
-      ? times(cosine(degrees), round)
+      ? end.x
       : knotted
-        ? plus(front, times(0.5 * sign, tailDepth))
+        ? plus(front, times(scaled<never>(0.5, sign), tailDepth))
         : front;
-    const centerY: Measure = less(rootY, times(0.5, tailLen));
+    const halfTail: Measure = times(0.5, tailLen);
     pieces[`${side}-tail`] = boxPiece([tailWidth, tailLen, tailDepth], {
       matter: "fabric",
       color,
-      at: [tailX, centerY, tailZ],
-      ...(open ? { turn: tilted("y", sign * opening) } : {}),
+      at: [tailX, rootY, tailZ],
+      mount: [0, halfTail, 0],
+      sites: {
+        [`${side}Tail`]: {
+          at: [0, times(-1, halfTail), 0],
+          turn: OBJECT_TURNS.Y_TO_NEG_Y,
+          surface: { type: "span", length: tailWidth, radius: times(0.5, tailDepth) },
+          matter: "fabric",
+        },
+      },
       ...(params.sheet !== undefined
         ? { yields: { type: "sheet", along: "y", ...params.sheet } }
         : {}),
@@ -209,18 +199,12 @@ export function declareScarfPart(
       surface: { type: "point" },
       matter: "fabric",
     };
-    sites[`${side}Tail`] = {
-      at: [tailX, less(rootY, tailLen), tailZ],
-      turn: OBJECT_TURNS.Y_TO_NEG_Y,
-      surface: { type: "span", length: tailWidth, radius: times(0.5, tailDepth) },
-      matter: "fabric",
-    };
   }
 
   if (knotted) {
     sites["knot"] = {
       at: [0, rollY, plus(front, halfKnot)],
-      turn: OBJECT_TURNS.Y_TO_POS_Z,
+      turn: OBJECT_TURNS.UPRIGHT_FACING_POS_Z,
       surface: { type: "span", length: knotSize, radius: halfKnot },
       matter: "fabric",
     };
@@ -233,5 +217,19 @@ export function declareScarfPart(
     };
   }
 
-  return declareObjectPart({ kg, pieces, sites });
+  const scarf = declareObjectPart({ kg, pieces, sites });
+  return passedOn(open ? end.bind(scarf) : scarf, {
+    draw: scarfDraw(knotted, turn),
+    bindings: {
+      ...bindings,
+      neckRadius: params.neckRadius ?? ref.neckRadius,
+      gatherDiameter: params.gatherDiameter ?? ref.gatherDiameter,
+      tailWidth: params.tailWidth ?? ref.tailWidth,
+      leftTailLength: params.leftTailLength ?? ref.leftTailLength,
+      ...(params.drape === "parisKnot" ? {
+        knotSize: params.knotSize ?? reference.parisKnot.knotSize,
+        ...(params.knotCut === undefined ? {} : { knotCut: params.knotCut }),
+      } : {}),
+    },
+  });
 }

@@ -35,6 +35,9 @@ export function placeSectionSpans(
       frames.length,
     );
   for (const [index, frame] of frames.entries()) {
+    if (![frame.origin, frame.u, frame.v, frame.n].every((axis) =>
+      axis.every((value) => Math.abs(value) < Infinity)))
+      return refuse("finite frame coordinates required", `$input.frames[${index}]`, frame);
     const normal: AutoMovieVector3Tuple = V.cross(frame.u, frame.v);
     // A unit axis, a right angle and their cross each round a few times.
     if (

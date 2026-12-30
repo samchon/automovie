@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetail";
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { portSites } from "../../internal/test/parts/portSites";
@@ -12,6 +13,13 @@ const black = (key: number): boolean =>
   [1, 3, 6, 8, 10].includes((key + 8) % 12);
 
 describe("AutoMovieArchetypeUprightPiano", (): void => {
+  it("rejects a fractional number of keys on the instrument draw", () => {
+    assertArchetypeFault(AutoMovieArchetypeUprightPiano.create({
+      ...AutoMovieArchetypeUprightPiano.REFERENCE,
+      build: { keys: 12.5 },
+    }), /whole number.*key/i);
+  });
+
   it("lays 88 keys from the bass at -X, the white ones a seventh of an octave apart and each black one between its neighbours", (): void => {
     readObjects(
       { piano: AutoMovieArchetypeUprightPiano.part({ octave: 0.164 }) },

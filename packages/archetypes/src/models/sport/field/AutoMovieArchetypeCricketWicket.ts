@@ -86,6 +86,7 @@ export namespace AutoMovieArchetypeCricketWicket {
    *   wide it is; 0.34 of a stump's diameter when absent.
    * - `crown`: how wide the dome still is at its top; 0.8 of a stump's diameter when
    *   absent.
+   * - `footRun`, `topRun`: the widths of the stump and crown at the groove edge.
    * - `grooveFoot`, `grooveTop`: at which angle from `X` the groove cuts the stump's
    *   round and the dome's top, degrees, which follow from the others.
    * - `barrelLength`, `barrelDiameter`: a bail's thick middle.
@@ -101,6 +102,8 @@ export namespace AutoMovieArchetypeCricketWicket {
     | "groove"
     | "grooveWidth"
     | "crown"
+    | "footRun"
+    | "topRun"
     | "grooveFoot"
     | "grooveTop"
     | "barrelLength"
@@ -137,7 +140,7 @@ export namespace AutoMovieArchetypeCricketWicket {
   /** The parameters: the kind, and any dimension that kind leaves open. */
   export interface IParams
     extends
-      Partial<Record<Exclude<Dimension, "grooveFoot" | "grooveTop">, number>>,
+      Partial<Record<Exclude<Dimension, "footRun" | "topRun" | "grooveFoot" | "grooveTop">, number>>,
       AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
@@ -163,7 +166,7 @@ export namespace AutoMovieArchetypeCricketWicket {
   /** A cricket wicket as one part, metres and kilograms. */
   export interface IPartParams
     extends Readonly<
-      Partial<Record<Exclude<Dimension, "grooveFoot" | "grooveTop" | "mass">, PartMeasure>>
+      Partial<Record<Exclude<Dimension, "footRun" | "topRun" | "grooveFoot" | "grooveTop" | "mass">, PartMeasure>>
     > {
     readonly massKg?: PartMeasure;
     readonly bails?: boolean;

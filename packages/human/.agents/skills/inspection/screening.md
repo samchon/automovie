@@ -2,17 +2,15 @@
 
 ## Coverage
 
-Check each person's age before rendering or capturing any view. Never render photorealistic nudity. Only adults may appear without clothing.
+Apply the [age and coverage safeguards](../../../../../.agents/skills/visual-debugging/capture.md#human-subjects) before every view.
 
-For anyone under 18, verify before drawing that age-appropriate opaque sportswear covers the torso and legs in every pose. Include intermediate frames, portraits, isolated parts, diagnostic passes and marks.
+Use `pnpm capture:shape` only for authorized nonphotorealistic adult construction views. Treat its output as bare even for a dressed character. For minors, use only verified covered poses in `pnpm capture`. Inspect outfits only on explicit assignment.
 
-Use covered poses in `pnpm capture` for minors. Never draw them with `pnpm capture:shape`, which omits clothing. Isolate and assess covered surfaces only by geometric measurements.
-
-If age or coverage is unknown or a pass would expose a covered surface, stop before drawing. [Restore the instrument](../../../../../.agents/skills/visual-debugging/capture.md#restoring-the-instrument) and verify age and coverage before resuming.
+For a failed selection or coverage control, [restore the instrument](../../../../../.agents/skills/visual-debugging/capture.md#restoring-the-instrument) before resuming.
 
 ## Screening
 
-Start with hairless matte gray clay under the coverage rules above. Check the [modeled skin](../construction/regions.md) in a neutral portrait and a head-to-toe view of each person.
+During authorized visual verification, start with a neutral portrait and a head-to-toe view of each person. For adult anatomical inspection, expose the [modeled skin](../construction/regions.md) in isolation, including the trunk. Confirm that the clay view shows the body surface itself. Never substitute a dressed figure, even with every garment shaded gray.
 
 Inspect the front, back, both profiles and oblique views at a fixed scale per person and framing.
 

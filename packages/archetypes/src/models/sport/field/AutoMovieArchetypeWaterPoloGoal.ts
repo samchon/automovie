@@ -171,6 +171,8 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
     readonly massKg?: PartMeasure;
     readonly build?: Partial<IBuild>;
     readonly hemEdges?: boolean;
+    /** Measured netting hangs from the frame's hems. Absent, the panels stay rigid. */
+    readonly mesh?: IMesh;
     readonly colors?: Readonly<Partial<Record<"frame" | "net", string>>>;
   }
 

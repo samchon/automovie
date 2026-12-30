@@ -7,17 +7,19 @@ import type { IComparedRow } from "./IComparedRow";
 import type { IMeasuringGround } from "./IMeasuringGround";
 import type { IMeasuringScene } from "./IMeasuringScene";
 import { measureAsk } from "./measureAsk";
-import { prepareGround } from "./prepareGround";
+import { createGroundReuse, type IGroundReuse, prepareGround } from "./prepareGround";
 import { sweepScene } from "./sweepScene";
 
 /** Read one statement on one pose, as far as it can be read. */
 export function measureStatement(
   props: AutoMovieKinematicsStatementMeasuring.IProps,
+  reuse?: IGroundReuse,
 ): IAutoMovieStagingResult<AutoMovieKinematicsStatementMeasuring.IMeasured, AutoMovieKinematicsStatementMeasuring.IMeasured> {
   const { staging, statement, pose, unknowns } = props;
-  const ground: IMeasuringGround = prepareGround(props, [statement], "measure");
+  const ground: IMeasuringGround = prepareGround(props, [statement], "measure", reuse);
   const asks = ground.asks.get(statement)!;
-  if (asks.length === 0)
+  if (asks.length === 0 || (ground.selection?.numbers.length === 0 &&
+    asks.every((ask) => ask.type === "solids")))
     return answerWith(
       { rows: [], derivative: new Float64Array(), drift: new Float64Array() },
       ground.findings,
@@ -29,31 +31,46 @@ export function measureStatement(
   );
 
   const { width } = scene;
-  const derivative: Float64Array = new Float64Array(width * compared.length);
-  compared.forEach(({ change }, row: number): void =>
-    derivative.set(change.subarray(0, width), width * row),
-  );
+  const derivative: Float64Array = width === 0
+    ? new Float64Array(0)
+    : new Float64Array(width * compared.length);
+  if (width > 0) {
+    for (let row: number = 0; row < compared.length; ++row)
+      derivative.set(compared[row]!.change.subarray(0, width), width * row);
+  }
+  let allDrift: boolean = true;
+  const rows: AutoMovieKinematicsStatementMeasuring.IRow[] = new Array(compared.length);
+  for (let row: number = 0; row < compared.length; ++row) {
+    const entry = compared[row]!;
+    if (!entry.drifts) allDrift = false;
+    const { part, pair, value, unit, tolerance, asked: { least, most, leastRate, mostRate } } = entry;
+    rows[row] = {
+      part,
+      pair,
+      value,
+      unit,
+      least,
+      most,
+      tolerance,
+      rate: value - least <= most - value ? leastRate : mostRate,
+    };
+  }
+  let drift: Float64Array | null = null;
+  if (allDrift) {
+    drift = new Float64Array(compared.length);
+    for (let row: number = 0; row < compared.length; ++row)
+      drift[row] = compared[row]!.change[width]!;
+  }
   return answerWith(
-    {
-      rows: compared.map(
-        (
-          { part, pair, value, unit, tolerance, asked: { least, most, leastRate, mostRate } },
-        ): AutoMovieKinematicsStatementMeasuring.IRow => ({
-          part,
-          pair,
-          value,
-          unit,
-          least,
-          most,
-          tolerance,
-          rate: value - least <= most - value ? leastRate : mostRate,
-        }),
-      ),
-      derivative,
-      drift: compared.every(({ drifts }) => drifts)
-        ? Float64Array.from(compared, ({ change }) => change[width]!)
-        : null,
-    },
+    { rows, derivative, drift },
     findings,
   );
+}
+
+export namespace measureStatement {
+  /** Reuse invariant ground preparation, kept-moment sweeps, and sweep plans across one statement's sample sweep. */
+  export function prepare(): typeof AutoMovieKinematicsStatementMeasuring.measure {
+    const reuse: IGroundReuse = createGroundReuse();
+    return (props) => measureStatement(props, reuse);
+  }
 }

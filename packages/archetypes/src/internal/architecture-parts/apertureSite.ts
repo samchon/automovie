@@ -8,7 +8,7 @@ export function apertureSite(
     depth?: IStandingBodies.Measure,
   ],
   at: IStandingBodies.Point = [0, 0, 0],
-  turn?: IStandingBodies.Turn,
+  turn?: IStandingBodies.IPlace["turn"],
 ): IStandingBodies.ISite {
   const [width, height, depth = 0.04] = size;
   return {

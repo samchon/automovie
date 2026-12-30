@@ -3,14 +3,9 @@ import type {
   IAutoMovieError,
   IAutoMovieMotionInterval,
   IAutoMoviePartPlay,
-  IAutoMovieRigSolid,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
-import { AutoMovieKinematicsPathLaying } from "@automovie/kinematics";
-import {
-  AutoMoviePhysicsClearancePreparing,
-  AutoMoviePhysicsClearanceProof,
-} from "@automovie/physics";
+import { AutoMovieKinematicsOpeningClearance, AutoMovieKinematicsPathLaying } from "@automovie/kinematics";
 
 import type { IPlayedOpening } from "./IPlayedOpening";
 import type { IPlayedOpenings } from "./IPlayedOpenings";
@@ -56,13 +51,7 @@ export function prepareCompilerCrossingRoute(
     IAutoMovieStagedMotion,
     ReadonlyMap<string, number>
   > = new WeakMap();
-  const extents = new WeakMap<readonly IAutoMovieRigSolid[], number>();
-  let prepareSolids:
-    | ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections>
-    | undefined;
-  let prepareProof:
-    | ReturnType<typeof AutoMoviePhysicsClearanceProof.prepare>
-    | undefined;
+  const measure = AutoMovieKinematicsOpeningClearance.prepare();
 
   const verdictCache: Map<string, ICachedLinkVerdict> = new Map();
   const durations = new Map<string, number>();
@@ -105,12 +94,7 @@ export function prepareCompilerCrossingRoute(
         motion: binding.motion,
         openings: binding.openings,
         numbers,
-        extents,
-        getPrepareSolids: () =>
-          (prepareSolids ??=
-            AutoMoviePhysicsClearancePreparing.prepareSelections()),
-        getPrepareProof: () =>
-          (prepareProof ??= AutoMoviePhysicsClearanceProof.prepare()),
+        measure,
         input,
       });
       if (pieces.errors.length > 0) findings.push(...pieces.errors);

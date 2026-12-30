@@ -5,6 +5,8 @@ import { MEASURE as M } from "../authored-measures/MEASURE";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { countLimit } from "../authored-measures/countLimit";
+import { ROUNDABOUT_FIT } from "../mounted-fixtures/ROUNDABOUT_FIT";
+import { ROUNDABOUT_REFERENCE as REF } from "../mounted-fixtures/ROUNDABOUT_REFERENCE";
 import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
 import { ROUNDABOUT_UNITS } from "../mounted-fixtures/ROUNDABOUT_UNITS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -18,22 +20,6 @@ import type { IDeclareRoundaboutPartParams } from "./IDeclareRoundaboutPartParam
 import { gripSite } from "./gripSite";
 
 type Dimension = AutoMovieArchetypeRoundabout.Dimension | "bars";
-
-const REF = {
-  height: 0.2,
-  radius: 1.5,
-  mass: 290,
-  discMass: 235,
-  spindleRadius: 0.06,
-  deck: 0.03,
-  inboard: 0.1,
-  barHeight: 0.8,
-  barDiameter: 0.03,
-  gripLength: 0.2,
-} as const;
-
-/** How far two things that meet may miss each other, metres. */
-const TOUCH: number = 1e-6;
 
 /**
  * Declare a playground roundabout with fixed spindle, endless rotating `disc`
@@ -50,13 +36,7 @@ export function declareRoundaboutPart(
     {
       family: "roundabout",
       units: { ...ROUNDABOUT_UNITS, bars: "" },
-      laws: {
-        barReach: {
-          operator: "-",
-          left: { dimension: "radius" },
-          right: { dimension: "inboard" },
-        },
-      },
+      laws: ROUNDABOUT_FIT.laws,
       limits: {
         bars: countLimit(1, "A roundabout has a bar to hold.", MOST_COPIES),
         ...authoredLimits<AutoMovieArchetypeRoundabout.Dimension>(ROUNDABOUT_UNITS, {
@@ -65,6 +45,7 @@ export function declareRoundaboutPart(
           deck: "Deck thickness.",
           spindleRadius: "Spindle radius.",
           inboard: "Bar inset from rim.",
+          barReach: "The grab bars stand away from the spindle axis.",
           barHeight: "Grab bar height.",
           barDiameter: "Grab bar diameter.",
           gripLength: "Grab grip length.",
@@ -72,34 +53,7 @@ export function declareRoundaboutPart(
           discMass: "Rotating disc mass.",
         }),
       },
-      constraints: [
-        {
-          terms: { height: 1, deck: -1 },
-          minimum: 0,
-          open: "minimum",
-          reason: "The platform turns above the ground.",
-        },
-        {
-          terms: { radius: 1, spindleRadius: -1 },
-          minimum: 0,
-          reason: "The spindle stands inside the platform.",
-        },
-        {
-          terms: { radius: 1, inboard: -1 },
-          minimum: 0,
-          reason: "The grab bars stand on their own side of the spindle.",
-        },
-        {
-          terms: { barHeight: 1, gripLength: -1 },
-          minimum: 0,
-          reason: "A hand's hold lies on its bar.",
-        },
-        {
-          terms: { mass: 1, discMass: -1 },
-          minimum: 0,
-          reason: "The disc is a part of the roundabout's mass.",
-        },
-      ],
+      constraints: ROUNDABOUT_FIT.constraints,
     },
     {
       radius: params.radius ?? REF.radius,
@@ -112,7 +66,7 @@ export function declareRoundaboutPart(
       gripLength: params.gripLength ?? REF.gripLength,
       mass: params.mass ?? REF.mass,
       discMass: params.discMass ?? REF.discMass,
-      bars: params.bars ?? 4,
+      bars: params.bars ?? ROUNDABOUT_FIT.bars,
     },
     (q) => {
       const {
@@ -222,8 +176,8 @@ export function declareRoundaboutPart(
                 id: "barsApart",
                 a: ["disc/bar"],
                 b: ["disc/bar"],
+                // Touching is allowed. Omit tolerance to use the compiler's placement accuracy.
                 gap: 0,
-                tolerance: TOUCH,
               }],
             }),
           },
@@ -235,7 +189,6 @@ export function declareRoundaboutPart(
             id: "barsStand",
             of: "foot",
             on: "platform",
-            tolerance: TOUCH,
           }],
         },
         joints: {

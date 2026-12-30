@@ -842,6 +842,61 @@ describe("Forces along a known movement", (): void => {
       assert.equal(plainPoints[i]!.span, wavedPoints[i]!.span);
     }
 
+    // Reusing caller-provided scratch eliminates Float64Array allocations on waved flow reads.
+    const scratch: ReturnType<typeof readFlowPoints>[number][] = [];
+    readFlowPoints(solid, frames, 0, carrier, { read: noopRead, wave: () => undefined }, 0, scratch);
+    const OrigF64 = Float64Array;
+    let scratchAllocs = 0;
+    try {
+      globalThis.Float64Array = new Proxy(OrigF64, {
+        construct(target, args) {
+          ++scratchAllocs;
+          return Reflect.construct(target, args);
+        },
+      });
+      const reused = readFlowPoints(solid, frames, 0, carrier, { read: noopRead, wave: () => undefined }, 0, scratch);
+      for (let i: number = 0; i < 8; ++i) {
+        assert.equal(reused[i]!.height, wavedPoints[i]!.height);
+        assert.equal(reused[i]!.share, wavedPoints[i]!.share);
+        assert.equal(reused[i]!.span, wavedPoints[i]!.span);
+      }
+    } finally {
+      globalThis.Float64Array = OrigF64;
+    }
+    assert.equal(scratchAllocs, 0);
+
+    // Shared IFrameTold frames in measure() are read once per probe when referenced by both at and in.
+    let sharedToldCalls = 0;
+    let distinctToldCalls = 0;
+    const makeTold = (bump: () => void): AutoMoviePhysicsInfluencePreparing.IFrameTold => ({
+      type: "told",
+      read: (_, out) => {
+        bump();
+        out.fill(0);
+        out[3] = out[7] = out[11] = 1;
+      },
+    });
+    const sharedTold = makeTold(() => ++sharedToldCalls);
+    const sharedAt: AutoMoviePhysicsInfluencePreparing.IFrameMade = {
+      type: "made",
+      at: { position: zero, rotation: still },
+      members: [{ frame: end, weight: 0.5 }, { frame: sharedTold, weight: 0.5 }],
+    };
+    const distinctAt: AutoMoviePhysicsInfluencePreparing.IFrameMade = {
+      type: "made",
+      at: { position: zero, rotation: still },
+      members: [{ frame: end, weight: 0.5 }, { frame: makeTold(() => ++distinctToldCalls), weight: 0.5 }],
+    };
+    measure({ ...base, type: "force", at: sharedAt, in: sharedTold, force: { x: 2, y: 0, z: 0 }, moment: null }, 0);
+    measure({
+      ...base, type: "force",
+      at: distinctAt,
+      in: makeTold(() => ++distinctToldCalls),
+      force: { x: 2, y: 0, z: 0 }, moment: null,
+    }, 0);
+    assert.ok(sharedToldCalls > 0);
+    assert.equal(distinctToldCalls, 2 * sharedToldCalls);
+
     // IF5: createReader.read skips root/link placement on inactive seconds at N = 8 and N = 16 links.
     const pose: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
     const out: Float64Array = new Float64Array(6);

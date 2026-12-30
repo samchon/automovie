@@ -1,4 +1,3 @@
-import type { ILooseCase } from "./ILooseCase";
 import type { ILooseGrowth } from "./ILooseGrowth";
 import type { ILooseMark } from "./ILooseMark";
 import type { ILooseState } from "./ILooseState";
@@ -10,7 +9,7 @@ import type { ILooseState } from "./ILooseState";
  * holds at the mean of their places. A part of a piece keeps what the whole had.
  */
 export function traceMarks(
-  { masses, solids: { length: solids } }: Pick<ILooseCase, "masses" | "solids">,
+  { masses, solids: { length: solids } }: { readonly masses: Float64Array; readonly solids: { readonly length: number } },
   { marks }: Pick<ILooseState, "marks">,
   { points, weights, pieces }: ILooseGrowth,
 ): Pick<ILooseState, "marks"> {

@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerFilm,
   IAutoMoviePlanSequenceRenderProps,
   IAutoMovieSequenceRenderPlan,
 } from "@automovie/interface";
@@ -28,12 +27,10 @@ export function planRenderSequence(
   const id: string = props.production.sequenceId;
   if (props.spec.target !== id)
     throw new Error(`render spec target "${props.spec.target}" must equal sequence "${id}"`);
-  const schedule: IAutoMovieCompilerFilm.ISchedule = readSchedule(
-    props.production,
-  );
+  const { value: schedule, warnings } = readSchedule(props.production);
   const fps: number = schedule.rate.numerator / schedule.rate.denominator;
   if (props.spec.frameFormat.fps !== fps)
-    throw new Error("Render fps must match the retained production rate.");
+    throw new Error("Render fps must match the retained production rate.", { cause: warnings });
   const times: number[] = schedule.frames.map(
     (frame) => frame.productionSecond,
   );
@@ -66,6 +63,7 @@ export function planRenderSequence(
     renderFps: fps,
     durationSeconds: schedule.terminal,
     frameCount: times.length,
+    ...(warnings?.length && { scheduleFindings: warnings }),
     times,
     shots,
     transitionSpans: [...schedule.transitionSpans],

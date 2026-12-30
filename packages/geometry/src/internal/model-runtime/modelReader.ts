@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelPlace,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
+  IAutoMoviePhysicalShape,
   IAutoMovieResult,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -210,14 +211,24 @@ export function modelReader(
     }
     return realized.value.mesh;
   }
-  const indexed: Map<number, ReturnType<typeof support>> = new Map();
-  function support(part: IAutoMovieModelPart) {
-    return {
-      inverse: invertFrame(part.transform ?? identity()),
-      spans: (Object.hasOwn(record.solids, part.id) ? record.solids[part.id]! : []).map(
-        preparePhysicalShapeSpan,
-      ),
-    };
+  const inverses: Map<number, IAutoMovieTransform> = new Map();
+  /** Undo where a part stands at rest, where its solids are stored. */
+  function inverseOf(index: number): IAutoMovieTransform {
+    let inverse: IAutoMovieTransform | undefined = inverses.get(index);
+    if (!inverse) {
+      inverse = invertFrame(record.model.parts[index]!.transform ?? identity());
+      inverses.set(index, inverse);
+    }
+    return inverse;
+  }
+  const spanned: WeakMap<
+    readonly IAutoMoviePhysicalShape[],
+    readonly ReturnType<typeof preparePhysicalShapeSpan>[]
+  > = new WeakMap();
+  function spansOf(shapes: readonly IAutoMoviePhysicalShape[]) {
+    let spans = spanned.get(shapes);
+    if (!spans) spanned.set(shapes, (spans = shapes.map(preparePhysicalShapeSpan)));
+    return spans;
   }
   const joints: IAutoMovieModelProducts["joints"] = copyPlainContent(
     record.joints,
@@ -476,6 +487,7 @@ export function modelReader(
               lost("parts"),
               partIndex,
               featureIndex,
+              told,
             ),
           };
         case "siteExtent": {
@@ -583,12 +595,8 @@ export function modelReader(
           for (const i of indices) {
             const part: IAutoMovieModelPart = posed.part ? posed.part(i) : posed.parts[i]!;
             const frame: IAutoMovieTransform = part.transform ?? identity();
-            let row = indexed.get(i);
-            if (!row) {
-              row = support(record.model.parts[i]!);
-              indexed.set(i, row);
-            }
-            if (!row.spans.length) {
+            const spans = spansOf(posed.solids(i, told));
+            if (!spans.length) {
               if (request.geometry === "solids") {
                 if (request.parts !== null)
                   lost("parts")(`Missing collider on ${part.id}`, part.id);
@@ -598,8 +606,8 @@ export function modelReader(
               min = Math.min(min, a);
               max = Math.max(max, b);
             } else {
-              const delta: IAutoMovieTransform = compose(frame, row.inverse);
-              for (const project of row.spans) {
+              const delta: IAutoMovieTransform = compose(frame, inverseOf(i));
+              for (const project of spans) {
                 const [a, b] = project(
                   { position: delta.translation, rotation: delta.rotation },
                   along,

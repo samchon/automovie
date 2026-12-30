@@ -10,6 +10,7 @@ import type { IHumanFold } from "./IHumanFold";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { bendHumanThigh } from "./bendHumanThigh";
 import { doubleHumanRing } from "./doubleHumanRing";
+import { measureHumanThighWall } from "./measureHumanThighWall";
 import { prepareHumanRing } from "./prepareHumanRing";
 import { reachHumanHalf } from "./reachHumanHalf";
 import { roundHumanLess } from "./roundHumanLess";
@@ -17,8 +18,6 @@ import { runHumanFold } from "./runHumanFold";
 
 /** Two sections this far apart, in bones, tell how the skin runs on. */
 const NEAR: number = 1e-3;
-/** Directions round the thigh, in degrees, in which its way past the plane is read. */
-const ROUND: readonly number[] = Array.from({ length: 24 }, (_, i) => 15 * i);
 /**
  * Directions in which the outline of the fold is read. Every second one is a point that sized the fold (`shapeHumanFold`), and between
  * them `doubleHumanRing` leads a cubic, which reads the fold again only at the corner beside the other thigh.
@@ -240,14 +239,9 @@ export function layHumanThigh(
     const { clear, bone, between } = row;
     const point = between(turn);
     if (row.past === undefined) {
-      let past = 0;
-      const check = (one: number): void => {
-        const x: number = one === turn ? point[0] : between(one)[0];
-        past = Math.max(past, clear - x);
-      };
-      for (const one of ROUND) check(one);
-      if (!ROUND.includes(inmost)) check(inmost);
-      row.past = past;
+      const distance = (one: number): number =>
+        clear - (one === turn ? point[0] : between(one)[0]);
+      row.past = measureHumanThighWall(distance, inmost, place !== tape && place !== tape + NEAR);
     }
     const excess = Math.max(row.past, clear - point[0]);
     if (excess === 0 || point[0] >= bone) return point;
@@ -339,13 +333,12 @@ export function layHumanThigh(
         [step * step, first ? upper : lower],
       ]);
       if (pull === 0 && extra === 0) return point;
-      // ESTIMATE: at halfway a fully held column retains a quarter
-      // of the depth it has lost since the seat. The weight 8t²(1-t)³
-      // peaks below 0.28, so the arch stays between the two depths.
+      // ESTIMATE: moderate posterior fullness over the lower buttock so
+      // the gluteal fold rounds smoothly into the thigh without a shelf.
       // Both end tangents and the curvature at the fold survive.
       const z = point[2] + extra;
       const rest = 1 - t;
-      const arch = 8 * pull * t * t * rest * rest * rest;
+      const arch = 5 * pull * t * t * rest * rest * rest;
       return [point[0], point[1], z + arch * (from[2] - z)];
     },
   };

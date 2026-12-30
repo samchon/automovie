@@ -18,6 +18,7 @@ import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematics
 import type { IPlaceState } from "../least-work/IPlaceState";
 import { poseBody } from "../least-work/poseBody";
 import { coordinateFreedomOf } from "../motion-measuring/coordinateFreedomOf";
+import { holdsAt } from "../staged-motion/holdsAt";
 import type { IRoller } from "../surface-rolling/IRoller";
 import { placeFixed } from "../surface-rolling/placeFixed";
 import { readRoller } from "../surface-rolling/readRoller";
@@ -25,7 +26,6 @@ import { weighFilled } from "../tree-sweep/weighFilled";
 import type { IMovementSource } from "./IMovementSource";
 import { cutCurveNumbers } from "./cutCurveNumbers";
 import { drawStraight } from "./drawStraight";
-import { findBodyPieces } from "./findBodyPieces";
 import { measureSpinInertia } from "./measureSpinInertia";
 import { readPolynomial } from "./readPolynomial";
 import { seeRolling } from "./seeRolling";
@@ -54,6 +54,7 @@ export function readContactPass(
   relation: number,
   roundBorne: boolean,
   knots: readonly number[],
+  undecided?: () => void,
 ): AutoMovieKinematicsMassMovement.IPass | undefined {
   const { staging, pieces } = source;
   const roller: IRoller | string | null = readRoller(staging, relation);
@@ -61,16 +62,14 @@ export function readContactPass(
     return undefined;
   const { pair, spin } = roller;
   const { body, link } = pair.round;
-  const own: IAutoMovieResolvedPieces | undefined = findBodyPieces(
-    pieces,
-    body,
-    interval,
+  const placements: readonly IAutoMovieResolvedPieces[] = pieces.filter((one) =>
+    one.body === body && one.interval.start < interval.end && one.interval.end > interval.start,
   );
   const { rig } = staging.bodies[body]!;
   const freedom: IAutoMovieRigFreedom | null = coordinateFreedomOf(rig, spin);
   const motion = rig.rig.joints![rig.links[link]!.joint]!.motion;
   if (
-    !own ||
+    !placements.length ||
     !freedom ||
     motion.type !== "axes" ||
     (freedom.range &&
@@ -127,7 +126,7 @@ export function readContactPass(
       ? { along: V.scale(way, 1 / part), arm: seen.radius * part }
       : null;
   };
-  const { angle, time } = staging.staging.tolerance;
+  const { angle, time } = source.tolerance ?? staging.staging.tolerance;
   const along: IAutoMovieStagedCurve | null = drawStraight(
     (stretch, second) => {
       const lever: ILever | null = seeLever(stretch, second);
@@ -138,7 +137,10 @@ export function readContactPass(
     AutoMovieGeometryMath.radians(angle),
     time,
   );
-  if (!along) return undefined;
+  if (!along) {
+    undecided?.();
+    return undefined;
+  }
   if (!strength) return { along, least: null, most: null };
 
   const pose: IAutoMovieResolvedPose.IBody | string = poseBody(
@@ -150,9 +152,15 @@ export function readContactPass(
     new Map(),
   );
   const axis: Vector | null = spinAt(interval, interval.start);
-  if (typeof pose === "string" || !axis) return undefined;
+  if (typeof pose === "string" || !axis) {
+    undecided?.();
+    return undefined;
+  }
   const swept = AutoMovieKinematicsTreeSweep.sweep({ rig, pose, want: {} });
-  if (!swept.success) return undefined;
+  if (!swept.success) {
+    undecided?.();
+    return undefined;
+  }
   const { frames } = swept.value;
   const origin: Vector = {
     x: frames[7 * link]!,
@@ -168,7 +176,21 @@ export function readContactPass(
     axis,
     origin,
   );
-  const curve: IAutoMovieStagedCurve | null = own.coordinates[spin] ?? null;
+  // Every cut of the wheel's placement belongs to the knot grid. The
+  // outgoing piece gives both limits of this stretch, even on a jump.
+  const spins = new Map<number, readonly number[]>();
+  const coefficients = (stretch: IAutoMovieMotionInterval): readonly number[] | null => {
+    const known = spins.get(stretch.start);
+    if (known) return known;
+    const own = placements.find((one) => holdsAt(one.interval, stretch.start, "right"));
+    if (!own) return null;
+    const curve = own.coordinates[spin];
+    const values = curve
+      ? cutCurveNumbers(curve, { begin: stretch.start, end: stretch.end })[0]!
+      : [own.still[spin]!, 0, 0, 0];
+    spins.set(stretch.start, values);
+    return values;
+  };
   const allowed: number = DRAWN * masses.reduce((
     sum,
     { mass },
@@ -178,9 +200,9 @@ export function readContactPass(
     (stretch, second) => {
       const lever: ILever | null = seeLever(stretch, second);
       if (!lever) return null;
-      const [a, b, c, d]: readonly number[] = curve
-        ? cutCurveNumbers(curve, { begin: stretch.start, end: stretch.end })[0]!
-        : [own.still[spin]!, 0, 0, 0];
+      const values = coefficients(stretch);
+      if (!values) return null;
+      const [a, b, c, d] = values;
       const at: number = second - stretch.start;
       const given: number = AutoMovieGeometryRigRoomOperations.strengthOf(strength, readPolynomial([a!, b!, c!, d!], at), readPolynomial([b!, 2 * c!, 3 * d!], at), raises) + friction;
       const taken: number = inertia * AutoMovieGeometryMath.radians(readPolynomial([2 * c!, 6 * d!], at));
@@ -195,7 +217,9 @@ export function readContactPass(
     draw(false),
     draw(true),
   ];
-  return least && most ? { along, least, most } : undefined;
+  if (least && most) return { along, least, most };
+  undecided?.();
+  return undefined;
 }
 
 /**

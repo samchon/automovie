@@ -115,7 +115,7 @@ export namespace AutoMovieArchetypeFrog {
   /** Parameters for the pure declarative frog part template. */
   export interface IPartParams {
     readonly length?: PartMeasure;
-    readonly massKg?: number;
+    readonly massKg?: PartMeasure;
     readonly material?: string;
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }

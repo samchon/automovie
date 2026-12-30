@@ -1,15 +1,15 @@
-import type {
-  IAutoMovieModelConstraint,
-  IAutoMovieModelDraw,
-} from "@automovie/interface";
+import type { IAutoMovieModelDraw } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMirror } from "../../models/architecture/interior/AutoMovieArchetypeMirror";
+import { pickSizes } from "../authored-measures/pickSizes";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { optionalLimit } from "../authored-measures/optionalLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { FIXTURE_SIZES } from "./FIXTURE_SIZES";
 import { MIRROR_BANDS } from "./MIRROR_BANDS";
+import { MIRROR_BUILD } from "./MIRROR_BUILD";
+import { standingMirrorFit } from "./standingMirrorFit";
 import { MIRROR_UNITS } from "./MIRROR_UNITS";
 
 /** The sizes of a standing mirror: its maker's, or its author's own. */
@@ -21,7 +21,10 @@ export function drawStandingMirror(
     family: "mirror",
     units: MIRROR_UNITS,
     seed,
-    fixed: { ...params, glass: params.glass ?? FIXTURE_SIZES.mirror.glass },
+    fixed: {
+      ...pickSizes<Dimension, number>(params, Object.keys(MIRROR_UNITS) as Dimension[]),
+      glass: params.glass ?? FIXTURE_SIZES.mirror.glass,
+    },
     limits: {
       mass: authoredLimit("kg", "The complete mirror has a weight."),
       glass: authoredLimit("m", "The glass has a thickness."),
@@ -31,20 +34,11 @@ export function drawStandingMirror(
       pivot: optionalLimit("m", "The panel hangs on pins above the floor."),
       tilt: optionalLimit("degrees", "The panel tilts so far to either side."),
     },
-    constraints: [
-      {
-        // A post without a width of its own is as wide as the panel is thick.
-        terms:
-          params.post === undefined
-            ? { width: 1, panel: -2 }
-            : { width: 1, post: -2 },
-        minimum: 0,
-        open: "minimum",
-        reason: "The two posts leave room for a glass between them.",
-      },
-      ...ROWS,
-      ...(params.pivot === undefined ? [] : PIVOT_ROWS),
-    ],
+    constraints: standingMirrorFit(
+      params.post !== undefined,
+      params.pivot !== undefined,
+      params.build?.play ?? MIRROR_BUILD.play,
+    ),
     choices: {
       source: specimenChoice<Dimension>(
         params.source,
@@ -60,40 +54,3 @@ export function drawStandingMirror(
 }
 
 type Dimension = AutoMovieArchetypeMirror.Dimension;
-
-/** What keeps the glass and the feet at a positive size. */
-const ROWS: readonly IAutoMovieModelConstraint<Dimension>[] = [
-  {
-    terms: { depth: 1, panel: -1 },
-    minimum: 0,
-    reason: "The feet reach before and behind the panel.",
-  },
-  {
-    terms: { height: 1, foot: -1 },
-    minimum: 0,
-    open: "minimum",
-    reason: "The panel stands over its feet.",
-  },
-  {
-    terms: { panel: 1, glass: -1 },
-    minimum: 0,
-    open: "minimum",
-    reason: "The glass has a board behind it.",
-  },
-];
-
-/** What holds for pins at a height of the author's. */
-const PIVOT_ROWS: readonly IAutoMovieModelConstraint<Dimension>[] = [
-  {
-    terms: { pivot: 1, foot: -1 },
-    minimum: 0,
-    open: "minimum",
-    reason: "The panel hangs on pins over its lower edge.",
-  },
-  {
-    terms: { height: 1, pivot: -1 },
-    minimum: 0,
-    open: "minimum",
-    reason: "The panel hangs on pins under its upper edge.",
-  },
-];

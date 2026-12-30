@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeChessPiece } from "../../models/props/equipment/AutoMovieArchetypeChessPiece";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { roundSection } from "../container-geometry/roundSection";
@@ -48,13 +49,13 @@ export function drawChessPiece(
       const [flare, waist, neck, ring, top] = shape.stations;
       return [{ part: id, form: Sketch.revolve<Dimension>([
         ...HOLLOW.map(([up, share]) => ({
-          x: sum(scaled<Dimension>(share, flare!.outer), scaled<Dimension>(1 - share, waist!.outer)),
+          x: sum(scaled<Dimension>(share, flare!.outer), scaled<Dimension>(difference<never>(1, share), waist!.outer)),
           y: scaled<Dimension>(up, waist!.y),
         })),
         { x: neck!.outer, y: neck!.y },
         ...COLLAR.map(([up, share]) => ({
           x: scaled<Dimension>(share, top!.outer),
-          y: sum(scaled<Dimension>(1 - up, ring!.y), scaled<Dimension>(up, top!.y)),
+          y: sum(scaled<Dimension>(difference<never>(1, up), ring!.y), scaled<Dimension>(up, top!.y)),
         })),
       ]) }];
     }

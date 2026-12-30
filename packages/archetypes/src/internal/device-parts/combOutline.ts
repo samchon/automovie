@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
+import { tineRow } from "./tineRow";
 
 /**
  * The outline of a comb: teeth of one width along local Y on a whole bridge, as
@@ -14,7 +15,7 @@ import { scaled } from "../authored-measures/scaled";
  * @param width The comb's width along local X, from its first tooth to its last.
  * @param root Where the teeth leave the bridge, from the bridge's back at zero.
  * @param end Where the teeth end.
- * @returns The ring, for an `extrusion`.
+ * @returns The bridge edge and the remaining edges of the extrusion, one group per row.
  */
 export function combOutline<D extends string>(
   teeth: number,
@@ -22,28 +23,20 @@ export function combOutline<D extends string>(
   width: Bind<D>,
   root: Bind<D>,
   end: Bind<D>,
-): readonly IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, D>[] {
-  // The width in teeth: every tooth and the gaps between them.
-  const run: number = teeth + (teeth - 1) * gap;
-  const place = (
-    teethFromLeft: number,
-    y: Bind<D>,
-  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, D> => ({
-    x: scaled(teethFromLeft / run - 0.5, width),
-    y,
-  });
-  return [
-    place(0, 0),
-    place(run, 0),
-    // Down each gap from the tooth at `+X` to the one at `-X`.
-    ...Array.from({ length: teeth }, (_, back) => {
-      const left: number = (teeth - 1 - back) * (1 + gap);
-      const tooth = [place(left + 1, end), place(left, end)];
-      return left === 0
-        ? tooth
-        : [...tooth, place(left, root), place(left - gap, root)];
-    }).flat(),
-  ];
+): {
+  outer: readonly IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, D>[];
+  group: IAutoMovieModelDeclaration.IGroup<D>;
+} {
+  const { count, index, place } = tineRow<D>(teeth, gap, width);
+  return {
+    outer: [{ x: scaled<D>(-0.5, width), y: 0 }, { x: scaled<D>(0.5, width), y: 0 }],
+    group: {
+      count,
+      index,
+      each: { outlines: { tines: [place(1, end), place(0, end)] } },
+      beforeLast: { outlines: { tines: [place(0, root), place(scaled<never>(-1, gap), root)] } },
+    },
+  };
 }
 
 type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

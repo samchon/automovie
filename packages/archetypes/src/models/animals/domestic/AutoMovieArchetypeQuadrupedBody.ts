@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelDeclaration,
   IAutoMoviePart,
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
@@ -201,13 +202,13 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     chains?: Readonly<Record<"fore" | "hind", Readonly<IQuadrupedProportionsChain>>>;
 
     /** The back's height as a fraction of the height at the withers. */
-    back: number;
+    back: IAutoMovieModelDeclaration.IExpression<never>;
 
     /**
      * The point of buttock behind the point of shoulder, as a fraction of the
      * height at the withers.
      */
-    buttock: number;
+    buttock: IAutoMovieModelDeclaration.IExpression<never>;
 
     /**
      * The hindquarters' rounded end on a croup shorter than the barrel is deep.
@@ -227,7 +228,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      * The withers' ball's radius as a fraction of the height at the withers;
      * its top stands at the withers height, just behind the neck's root.
      */
-    withers: number;
+    withers: IAutoMovieModelDeclaration.IExpression<never>;
 
     /**
      * The neck's root below the back and the neck bar's radius, fractions of
@@ -298,7 +299,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      * The point it turns about, down from its upper end, a fraction of its
      * length.
      */
-    centre: number;
+    centre: IAutoMovieModelDeclaration.IExpression<never>;
   }
 
   /**
@@ -309,7 +310,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
   export const SCAPULA: Readonly<IScapula> = {
     length: 0.311,
     slope: 45,
-    centre: 1 / 3,
+    centre: { operator: "/", left: 1, right: 3 },
   };
 
   /** A body whose neck is stated by its own length and pitch. */
@@ -381,7 +382,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      * The planes from the median plane, as a fraction of the height at the
      * withers.
      */
-    shoulders: number;
+    shoulders: IAutoMovieModelDeclaration.IExpression<never>;
   }
 
   /** The limbs' planes placed inside the barrel. */
@@ -390,7 +391,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      * The planes from the median plane, as a fraction of the barrel's half
      * width.
      */
-    flank: number;
+    flank: IAutoMovieModelDeclaration.IExpression<never>;
   }
 
   /** What an author may state of any four-legged animal that is one part. */

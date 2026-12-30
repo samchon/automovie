@@ -10,26 +10,27 @@ export function findShotScreenCycle(
   rootId: string,
   startTarget: string,
 ): readonly string[] | null {
-  const stack: string[] = [rootId];
-  const visited: Set<string> = new Set();
-
-  function dfs(current: string): readonly string[] | null {
-    if (current === rootId) return [...stack, rootId];
-    if (visited.has(current)) return null;
-    visited.add(current);
-    stack.push(current);
-    const decl: resolveShotScreenLayers.IShotDeclaration | undefined =
-      shots.get(current);
-    if (decl !== undefined) {
-      for (const layer of decl.layers) {
-        if (layer.kind !== "shot") continue;
-        const hit = dfs(layer.shot);
-        if (hit !== null) return hit;
-      }
-    }
-    stack.pop();
-    return null;
+  interface IVisit {
+    readonly id: string;
+    next: number;
   }
-
-  return dfs(startTarget);
+  const root = shots.get(rootId)?.entryId;
+  const visited = new Set<string>();
+  const stack: IVisit[] = [{ id: startTarget, next: 0 }];
+  while (stack.length) {
+    const current: IVisit = stack[stack.length - 1]!;
+    const shot = shots.get(current.id);
+    if (current.id === rootId || (root !== undefined && shot?.entryId === root))
+      return [rootId, ...stack.map(({ id }) => id)];
+    const key = shot?.entryId === undefined ? "shot:" + current.id : "entry:" + shot.entryId;
+    if (!shot || (current.next === 0 && visited.has(key))) {
+      stack.pop();
+      continue;
+    }
+    if (current.next === 0) visited.add(key);
+    const layer = shot.layers[current.next++];
+    if (!layer) stack.pop();
+    else if (layer.kind === "shot") stack.push({ id: layer.shot, next: 0 });
+  }
+  return null;
 }

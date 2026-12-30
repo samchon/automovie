@@ -127,6 +127,6 @@ export function createRockArchetype(
   if (detail !== "high" || form === "ball") return model;
   return AutoMovieArchetypeDetail.apply(model, {
     detail,
-    drawings: [{ part: "stone", form: { type: "truncate", share: 1 / 8 } }],
+    drawings: [{ part: "stone", form: { type: "truncate", share: 0.125 } }],
   });
 }

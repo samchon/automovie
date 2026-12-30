@@ -28,6 +28,7 @@ const PRODUCT_PROJECTORS: ProductProjectors = {
   freedoms: AutoMovieGeometryModel.partFreedoms,
   fixedParts: (compiled) => compiled.fixedParts,
   solids: (compiled) => compiled.solids,
+  forms: (compiled) => compiled.forms ?? [],
   affordances: (compiled) => compiled.model.affordances,
   sites: ({ sites, model }) =>
     model.affordances.map((affordance) => {
@@ -35,6 +36,7 @@ const PRODUCT_PROJECTORS: ProductProjectors = {
       return { id: affordance.id, link, affordance: { ...affordance, frame } };
     }),
   contacts: (compiled) => compiled.contacts,
+  rollingBands: (compiled) => compiled.bands,
   entity: () => null,
   masses: (compiled) => compiled.masses,
   moments: (compiled) => compiled.moments,
@@ -159,7 +161,8 @@ export function partModelProvider(
               const mass =
                 demand.type === "dimensions"
                   ? "body"
-                  : demand.type === "properties" || demand.type === "masses" || demand.type === "moments"
+                  : demand.type === "properties" || demand.type === "masses" ||
+                      demand.type === "moments" || demand.type === "forms"
                     ? "model"
                     : "omit";
               const compiled = open().compile(context, key, mass);

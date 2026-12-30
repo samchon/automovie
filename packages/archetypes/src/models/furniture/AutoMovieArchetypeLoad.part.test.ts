@@ -48,3 +48,8 @@ test("refuses a crate too low for its holes and a sack too thin for its edges", 
   refusePart(Load.part({ height: 0.06 }), /positive/);
   refusePart(Load.part({ kind: "sack", edge: 0.08 }), /positive/);
 });
+
+test("the crate rejects negative contents and a filled sack rejects a second load", () => {
+  refusePart(Load.part({ kind: "crate", load: -1 }), /Crate contents mass must not be negative/);
+  refusePart(Load.part({ kind: "sack", load: 1 }), /A filled sack carries its contents in mass/);
+});

@@ -39,23 +39,31 @@ export function readerCuts(
       add(part.attitude, clip);
     }
   }
+  // Different pieces can carry the same curve. Its knots and reversals
+  // belong to the union of those windows. Keep every piece edge above.
+  for (const [curve, spans] of seenCurveIntervals) {
+    if (spans.length > 1) spans.sort((a, b) => a.start - b.start);
+    let { start, end } = spans[0]!;
+    for (let i = 1; i < spans.length; ++i) {
+      const next = spans[i]!;
+      if (next.start > end) {
+        scan(curve, start, end);
+        start = next.start;
+      }
+      end = Math.max(end, next.end);
+    }
+    scan(curve, start, end);
+  }
   return [...cuts];
 
-  function add(
-    curve: IAutoMovieStagedCurve,
-    { start, end }: IAutoMovieMotionInterval,
-  ): void {
-    if (start >= end) return;
-    const covered: IAutoMovieMotionInterval[] | undefined = seenCurveIntervals.get(curve);
-    if (covered !== undefined) {
-      for (let i: number = 0; i < covered.length; ++i) {
-        const one: IAutoMovieMotionInterval = covered[i]!;
-        if (one.start <= start && end <= one.end) return;
-      }
-      covered.push({ start, end });
-    } else {
-      seenCurveIntervals.set(curve, [{ start, end }]);
-    }
+  function add(curve: IAutoMovieStagedCurve, span: IAutoMovieMotionInterval): void {
+    if (span.start >= span.end) return;
+    const spans = seenCurveIntervals.get(curve);
+    if (spans === undefined) seenCurveIntervals.set(curve, [span]);
+    else spans.push(span);
+  }
+
+  function scan(curve: IAutoMovieStagedCurve, start: number, end: number): void {
     const { repeats, times, width } = curve;
     const passes: number = repeats?.count ?? 1;
     const period: number = times[times.length - 1]! - times[0]!;

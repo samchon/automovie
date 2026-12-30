@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { MUG_INPUTS } from "../../../executable/cases/internal/MUG_INPUTS";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
+import { assertArchetypeDetail } from "../../../internal/test/archetypes/assertArchetypeDetail";
 import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
@@ -17,6 +20,18 @@ function close(actual: number, expected: number, label: string): void {
 }
 
 describe("AutoMovieArchetypeDrinkware", (): void => {
+test("turns the mug heel at its bearing without shifting the solid or the grip", () => {
+  const mug = { ...MUG_INPUTS, height: 0.11, diameter: 0.08, floorDiameter: 0.066, wall: 0.005 };
+  const { drawn, after } = assertArchetypeDetail(
+    AutoMovieArchetypeDrinkware.create(mug),
+    AutoMovieArchetypeDrinkware.create({ ...mug, detail: "high" }),
+  );
+  assert.ok(drawn.has("bottom"));
+  const heel = after("bottom").filter(({ x, y, z }) => Math.abs(y) < 1e-8 && Math.hypot(x, z) > 1e-8);
+  assert.ok(heel.length > 0);
+  for (const { x, z } of heel) assert.ok(Math.abs(Math.hypot(x, z) - 0.02925) < 1e-7);
+});
+
 test("declares stemmed wine glasses, stock and specimen beer bottles, and mug handles", (): void => {
   const wineRef = AutoMovieArchetypeDrinkware.REFERENCE.wineGlass;
   readObjects(
@@ -216,4 +231,66 @@ test("wine glass keeps its bowl hollow and stations across low and high detail",
     close(site("wine", "mouth").at[1], sizes.height!, "bowl mouth");
   });
 });
+});
+
+test("the mug takes a stated liquid level before its usual serving height", () => {
+  const mug = { ...MUG_INPUTS, height: 0.11, diameter: 0.08, fullContents: 0.4 };
+  const usual = prepareArchetype(AutoMovieArchetypeDrinkware.create({ ...mug, fill: 0.5 }));
+  const high = prepareArchetype(AutoMovieArchetypeDrinkware.create({ ...mug, fill: 0.5, level: 0.65 }));
+  const empty = prepareArchetype(AutoMovieArchetypeDrinkware.create({ ...mug, fill: 0, level: 0.65 }));
+  close(usual.model.dimensions.level!, 0.4, "usual level");
+  close(high.model.dimensions.level!, 0.65, "stated level");
+  assert.equal(empty.model.dimensions.level, undefined);
+  assert.ok(!empty.model.parts.some(({ id }) => id.startsWith("drinkRoom")));
+});
+
+test("a stemmed glass holds its drink inside both bows of the bowl", () => {
+  const glass = {
+    height: 0.22, diameter: 0.09, floorDiameter: 0.024, rimDiameter: 0.065,
+    stemLength: 0.09, stemDiameter: 0.008, baseDiameter: 0.075, wall: 0.0015,
+    mass: 0.16, belly: 0.45, level: 0.45, fill: 0.5, fullContents: 0.35,
+  };
+  const forms = [
+    { opens: 0, closes: 90 },
+    {},
+    { opens: 89.999999, closes: 0.000001 },
+    { opens: 90, closes: 90 },
+    { opens: 0, closes: 0 },
+  ];
+  const shares: number[] = [];
+  for (const angles of forms) {
+    const form = { ...AutoMovieArchetypeDrinkware.FORMS.wineGlass, ...angles };
+    const model = AutoMovieArchetypeDrinkware.create({ form, ...glass });
+    const { before, after } = assertArchetypeDetail(
+      model, AutoMovieArchetypeDrinkware.create({ ...glass, form, detail: "high" }),
+    );
+    const waist = 0.0915 + 0.45 * (0.22 - 0.0915);
+    for (const points of [before, after]) {
+      const bowl = points("body");
+      const widest = Math.max(...bowl.map(({ x, z }) => Math.hypot(x, z)));
+      close(widest, 0.045, "widest diameter");
+      assert.ok(bowl.some(({ x, y, z }) =>
+        Math.abs(y - waist) < 1e-9 && Math.abs(Math.hypot(x, z) - 0.045) < 1e-9));
+    }
+    const { publication, site, reader } = prepareArchetype(model, { tables: ["crossings"] });
+    close(site("lip").y, 0.22, "mouth");
+    close(site("lip").z, 0.0325, "rim radius");
+    for (const y of [0.115, 0.18]) {
+      const { count } = requireArchetypeFixture(reader.read({
+        type: "crossings", state: {}, parts: ["body"],
+        from: { at: { y } }, to: { at: { x: 0.09, y, z: 0.013 } },
+      }));
+      assert.equal(count, 2, "one hollow wall at either side of the belly");
+    }
+    const rooms = requireArchetypeFixture(compiler.model.product(publication, { type: "fills" }));
+    assert.equal(rooms.length, 1);
+    const [room] = rooms;
+    assert.ok(room && room.share > 0 && room.share < 1);
+    shares.push(room.share);
+    assert.deepEqual(room.channels, [{ id: "filling", factor: 1 }]);
+    for (const row of room.rows)
+      close(row.mass.mass, 0.175 * row.share / room.share, "served drink");
+  }
+  assert.ok(shares[0]! > shares[3]!, "rounding the lower bowl holds more below the waist");
+  assert.ok(shares[0]! < shares[4]!, "rounding the upper bowl leaves more space above the drink");
 });

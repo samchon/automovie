@@ -81,4 +81,96 @@ describe("AutoMovieGeometryViewOutline", (): void => {
       ),
     );
   });
+
+  test("prunes subdomain queries in O(log N + K), reads knots once on create, and preserves edit/undo parity", (): void => {
+    for (const count of [32, 64]) {
+      const knots = Array.from({ length: count }, (_, i: number) => ({
+        site: `k${i}`,
+        station: i * 10,
+        value: 20 + 5 * Math.sin(i * 0.6),
+      }));
+      let createReads: number = 0;
+      const observedRaw: IAutoMovieViewPart.IOutline = {
+        knots: new Proxy(knots, {
+          get(target, prop, receiver) {
+            if (typeof prop === "string" && /^\d+$/.test(prop)) ++createReads;
+            return Reflect.get(target, prop, receiver);
+          },
+        }),
+      };
+      const created = AutoMovieGeometryViewOutline.create(observedRaw);
+      assert.equal(created.success, true);
+      if (!created.success) continue;
+      assert.equal(createReads, count);
+
+      // Subdomain queries over one narrow interior span read O(log N) knots/xs, not all N.
+      let knotReads: number = 0;
+      let xsReads: number = 0;
+      const monitored = {
+        ...created.value,
+        knots: new Proxy(created.value.knots, {
+          get(target, prop, receiver) {
+            if (typeof prop === "string" && /^\d+$/.test(prop)) ++knotReads;
+            return Reflect.get(target, prop, receiver);
+          },
+        }),
+        spline: {
+          ...created.value.spline,
+          xs: new Proxy(created.value.spline.xs, {
+            get(target, prop, receiver) {
+              if (typeof prop === "string" && /^\d+$/.test(prop)) ++xsReads;
+              return Reflect.get(target, prop, receiver);
+            },
+          }),
+        },
+      };
+      const subDomain: readonly [number, number] = [102, 108];
+      const sup = AutoMovieGeometryViewOutline.supportStations(monitored, 0, 1, subDomain);
+      assert.equal(sup.success, true);
+      assert.ok(knotReads <= Math.ceil(Math.log2(count)) + 4);
+      assert.ok(xsReads <= Math.ceil(Math.log2(count)) + 8);
+
+      knotReads = 0;
+      xsReads = 0;
+      const dist = AutoMovieGeometryViewOutline.distanceStations(monitored, 105, 25, subDomain);
+      assert.equal(dist.success, true);
+      assert.ok(knotReads <= Math.ceil(Math.log2(count)) + 4);
+      assert.ok(xsReads <= Math.ceil(Math.log2(count)) + 8);
+
+      const crits = AutoMovieGeometryViewOutline.criticalStations(created.value);
+      assert.ok(crits.length > 0);
+
+      // Edit-then-undo parity across create, criticalStations, supportStations, distanceStations, and scale.
+      const editedKnots = knots.map((k, i: number) =>
+        i === 10 ? { ...k, value: k.value + 15 } : k,
+      );
+      const edited = AutoMovieGeometryViewOutline.create({ knots: editedKnots });
+      const restored = AutoMovieGeometryViewOutline.create({ knots });
+      assert.equal(edited.success, true);
+      assert.equal(restored.success, true);
+      if (edited.success && restored.success) {
+        assert.notDeepEqual(
+          AutoMovieGeometryViewOutline.criticalStations(edited.value),
+          crits,
+        );
+        assert.deepEqual(
+          AutoMovieGeometryViewOutline.criticalStations(restored.value),
+          crits,
+        );
+        assert.deepEqual(
+          AutoMovieGeometryViewOutline.supportStations(restored.value, 0, 1, subDomain),
+          sup,
+        );
+        assert.deepEqual(
+          AutoMovieGeometryViewOutline.distanceStations(restored.value, 105, 25, subDomain),
+          dist,
+        );
+      }
+
+      // scale() leaves original outline untouched and matches edit/undo roundtrip.
+      const scaled = AutoMovieGeometryViewOutline.scale({ knots }, 2, 0.5);
+      const unscaled = AutoMovieGeometryViewOutline.scale(scaled, 0.5, 2);
+      assert.deepEqual(unscaled.knots, knots);
+    }
+  });
 });

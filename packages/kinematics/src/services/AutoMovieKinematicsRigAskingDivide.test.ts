@@ -126,4 +126,90 @@ describe("AutoMovieKinematicsRigAsking.divide", (): void => {
       assert.ok(Math.abs(equal[1]! - 3 * scale) < 1e-9 * scale);
     }
   });
+
+  test("stated shares and single coordinates skip comfort reads and water-filling touches only used coordinates", (): void => {
+    for (const totalCoords of [8, 16]) {
+      const rig: IAutoMovieRig = {
+        type: "rig",
+        id: `chain-${totalCoords}`,
+        links: Array.from({ length: totalCoords + 1 }, (_, i) => ({ id: `l${i}`, mass: null, solids: [] })),
+        joints: Array.from({ length: totalCoords }, (_, i) => ({
+          id: `j${i}`,
+          parent: `l${i}`,
+          child: `l${i + 1}`,
+          frame: { position: { x: 1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          motion: {
+            type: "axes" as const,
+            axes: [{
+              id: "turn",
+              motion: "turn" as const,
+              direction: { x: 0, y: 0, z: 1 },
+              range: { least: -60, most: 60 },
+              rest: 0,
+              comfort: { type: "square" as const, below: i === 0 ? 4 : 1, above: i === 0 ? 4 : 1 },
+            }],
+          },
+        })),
+      };
+      const admitted = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig }));
+      let usedReads = 0;
+      let unusedReads = 0;
+      const watchedJoints = admitted.rig.joints!.map((joint, idx) => {
+        assert.equal(joint.motion.type, "axes");
+        const axis = joint.motion.axes[0]!;
+        const comfort = axis.comfort;
+        return {
+          ...joint,
+          motion: {
+            ...joint.motion,
+            axes: [{
+              ...axis,
+              get comfort() {
+                if (idx < 2) ++usedReads;
+                else ++unusedReads;
+                return comfort;
+              },
+            }],
+          },
+        };
+      });
+      const watched = { ...admitted, rig: { ...admitted.rig, joints: watchedJoints } };
+      // Single coordinate and explicit shares skip comfort lookups completely.
+      assert.deepEqual(
+        AutoMovieKinematicsRigAsking.divide({ rig: watched, use: { coordinates: Int32Array.of(0), shares: null }, total: 20 }),
+        [20],
+      );
+      assert.deepEqual(
+        AutoMovieKinematicsRigAsking.divide({
+          rig: watched,
+          use: { coordinates: Int32Array.of(0, 1), shares: Float64Array.of(0.25, 0.75) },
+          total: 40,
+        }),
+        [10, 30],
+      );
+      assert.equal(usedReads, 0);
+      assert.equal(unusedReads, 0);
+
+      // Comfort water-filling reads only the 2 used coordinates regardless of rig size (8 vs 16).
+      const first = AutoMovieKinematicsRigAsking.divide({
+        rig: watched,
+        use: { coordinates: Int32Array.of(0, 1), shares: null },
+        total: 45,
+      });
+      assert.ok(usedReads > 0 && usedReads <= 4);
+      assert.equal(unusedReads, 0);
+      assert.ok(Math.abs(first[0]! - 9) < 1e-6 && Math.abs(first[1]! - 36) < 1e-6);
+      const edited = AutoMovieKinematicsRigAsking.divide({
+        rig: watched,
+        use: { coordinates: Int32Array.of(0, 1), shares: null },
+        total: 25,
+      });
+      assert.ok(Math.abs(edited[0]! - 5) < 1e-6 && Math.abs(edited[1]! - 20) < 1e-6);
+      assert.deepEqual(
+        AutoMovieKinematicsRigAsking.divide({ rig: watched, use: { coordinates: Int32Array.of(0, 1), shares: null }, total: 45 }),
+        first,
+      );
+      assert.equal(unusedReads, 0);
+    }
+  });
 });

@@ -418,6 +418,13 @@ describe("boneHeat", () => {
       });
       try {
         assert.deepEqual(read(count), direct);
+        work.push([projections, distances, count, copies * 4]);
+        projections = distances = 0;
+        // Place the other near bar and the closest joint last. A search
+        // over consecutive declaration groups would visit the distant rows.
+        bars.push(bars.splice(1, 1)[0]!);
+        joints.reverse();
+        assert.deepEqual(read(count), direct);
       } finally {
         globalThis.Float64Array = Native;
       }

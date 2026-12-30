@@ -56,14 +56,22 @@ export function flyBody(
   const { arrival, sway } = aimed;
   const given: IFlightCase = { ...known, sway };
   let { state, decides, chosen } = aimed;
-  const places = wishes.filter((wish) => wish.type === "place");
-  const last = places.find(({ second }) => second !== null) ??
-    places[places.length - 1];
+  let last: AutoMoviePhysicsFlight.IWishPlace | undefined;
+  let touch: AutoMoviePhysicsFlight.IWishTouch | undefined;
+  let touchFirst: boolean = false;
+  let height: boolean = false;
+  for (const wish of wishes) {
+    if (wish.type === "height") height = true;
+    if (wish.type === "touch") touch ??= wish;
+    if (wish.type === "place" && (!last || last.second === null)) {
+      last = wish;
+      touchFirst = touch !== undefined;
+    }
+  }
   // The timing does not know the end, so its flights may differ by the time that counts as met.
   if (last && arrival !== null && begins + arrival > end + tolerance.time)
     report.tell("range", [last.statement, begins + arrival, end], `an arrival up to second ${end}`, `Body ${number} gets to its last place at second ${begins + arrival}, and the flight ends at ${end}, on the way.`, "Let the flight last as long as its timing says, or state the second of the arrival.", [last.statement]);
 
-  const touch = wishes.find((wish) => wish.type === "touch");
   if (touch && last && arrival !== null && start.velocity === null) {
     const bounced = aimBounce(
       given,
@@ -72,7 +80,7 @@ export function flyBody(
       touch,
       last,
       arrival,
-      wishes.indexOf(touch) < wishes.indexOf(last),
+      touchFirst,
     );
     if (bounced) {
       ({ state } = bounced);
@@ -86,14 +94,16 @@ export function flyBody(
   const { body, gravity } = given;
   let top: number = 0;
   const weight: number = Vector.length(gravity);
-  if (weight > 0 && wishes.some(({ type }) => type === "height")) {
+  if (weight > 0 && height) {
     // The height is that of the free flight, whatever it meets on the way up.
     const up: IAutoMovieVector3 = Vector.scale(gravity, -1 / weight);
     const rise: number = state[7] * up.x + state[8] * up.y + state[9] * up.z;
-    top = readTop(
-      fallFreely(given, state, begins, Math.max(end, begins + (2 * rise) / weight)),
-      up,
-    );
+    top = given.outside === null
+      ? rise > 0 ? (rise / weight) * (rise / 2) : 0
+      : readTop(
+          fallFreely(given, state, begins, Math.max(end, begins + (2 * rise) / weight)),
+          up,
+        );
   }
   checkFlight(given, wishes, decides, state, begins, top, flown);
   const [, , , , , , , x, y, z, a, b, c] = writeRoot(

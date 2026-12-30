@@ -2,11 +2,106 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieGeometryVesselContents } from "../../space/AutoMovieGeometryVesselContents";
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
+import { atanBinary64, tanBinary64 } from "../binary64/binary64Operations";
 import { cutBelow } from "./cutBelow";
 import { fillVessel } from "./fillVessel";
 import { measureBelow } from "./measureBelow";
 
 describe("fillVessel.surfaces", (): void => {
+  test("the first strict loss uses adjacent five-degree rows even if capacity recovers", () => {
+    const about = { x: 0, y: 0, z: 1 };
+    const box = (width: number) => AutoMovieGeometryVesselContents.prepare({
+      positions: Array.from({ length: 8 }, (_, i) => [
+        i & 1 ? width : 0, i & 2 ? 1 : 0, i & 4 ? 1 : 0,
+      ]).flat(),
+      indices: [
+        0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5, 0, 1, 5, 0, 5, 4,
+        2, 6, 7, 2, 7, 3, 0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6,
+      ],
+    });
+    const room = box(1);
+    const tangent = (degrees: number) => tanBinary64(degrees * Math.PI / 180);
+    assert.equal(room.tilts(about, { x: 0, y: 2.5, z: 0 })(1), 55);
+    const tilt = room.tilts(about, { x: 0.25, y: 0.75, z: 0 });
+    const crossed: number = 100 + 5 * (0.2 - tangent(10)) / (tangent(15) - tangent(10));
+    assert.ok(Math.abs(tilt(0.2) - crossed) <= 1e-11);
+    assert.equal(tilt(0), 180);
+    assert.equal(tilt(1), 0);
+    assert.ok(Math.abs(tilt(0.2) - crossed) <= 1e-11);
+    const lip = { x: 0, y: 1, z: 0 };
+    const smooth: number = room.tilts(about, lip)(2 / 3);
+    assert.ok(Math.abs(smooth - atanBinary64(2 / 3) * 180 / Math.PI) < 0.164);
+    // At five degrees the retained cross section is a triangle of width cot(5°).
+    const wide: number = box(64).tilts(about, lip)(0.5);
+    assert.ok(Math.abs(wide - 2.5 / (1 - 1 / (128 * tangent(5)))) < 1e-11);
+    assert.ok(wide - atanBinary64(1 / 64) * 180 / Math.PI > 0.5);
+  });
+
+  test("indexed boxes retain volume, fill and cuts when projected areas leave binary64", () => {
+    const outward = [
+      0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5, 0, 1, 5, 0, 5, 4,
+      2, 6, 7, 2, 7, 3, 0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6,
+    ];
+    const up = { x: 0, y: 1, z: 0 };
+    for (const width of [powerOfTwo(-600), powerOfTwo(600)])
+      for (const faces of [outward, outward.slice().reverse()]) {
+        const height: number = 1 / width;
+        const vertices = Array.from({ length: 8 }, (_, i) => [
+          i & 1 ? width : 0, i & 2 ? height : 0, i & 4 ? width : 0,
+        ]).flat();
+        const room = AutoMovieGeometryVesselContents.prepare({ positions: vertices, indices: faces });
+        assert.equal(room.volume, width);
+        const plane = room.surface({ share: 0.5, up });
+        assert.equal(plane.height, height / 2);
+        assert.equal(room.holds(up, { x: 0, y: height / 2, z: 0 }), 0.5);
+        const { lid } = room.cut(plane);
+        assert.equal(lid.length, 72);
+        for (let i: number = 1; i < lid.length; i += 3)
+          assert.equal(lid[i], height / 2);
+      }
+  });
+
+  test("preparation reads each shared corner once across cuts and orientations", () => {
+    for (const n of [4, 8]) {
+      const vertices: number[] = [];
+      const faces: number[] = [0, 1, 2, 0, 2, 3];
+      for (let level: number = 0; level <= n; ++level) {
+        vertices.push(-1, level, -1, 1, level, -1, 1, level, 1, -1, level, 1);
+        if (level === n) break;
+        for (let side: number = 0; side < 4; ++side) {
+          const a: number = 4 * level + side;
+          const b: number = 4 * level + (side + 1) % 4;
+          faces.push(a, a + 4, b + 4, a, b + 4, b);
+        }
+      }
+      const top: number = 4 * n;
+      faces.push(top, top + 3, top + 2, top, top + 2, top + 1);
+      let reads: number = 0;
+      const source = new Proxy(vertices, {
+        get(target, key) {
+          if (typeof key === "string" && Number.isInteger(Number(key))) ++reads;
+          return Reflect.get(target, key);
+        },
+      });
+      const room = AutoMovieGeometryVesselContents.prepare({
+        positions: source, indices: faces,
+      });
+      assert.equal(room.volume, 4 * n);
+      for (const up of [{ x: 0, y: 1, z: 0 }, { x: 1, y: 0, z: 0 }]) {
+        const plane = room.surface({ share: 0.5, up });
+        assert.ok(Math.abs(plane.height - up.y * n / 2) < 1e-12);
+        assert.ok(room.cut(plane).lid.length > 0);
+      }
+      assert.equal(reads, vertices.length);
+      reads = 0;
+      for (const index of faces)
+        assert.equal(source[3 * index], vertices[3 * index]);
+      assert.ok(reads > vertices.length);
+    }
+  });
+
   const positions: readonly number[] = [
     // Tapered frustum-like multi-slab prism: bottom square at y=0 ([-1,1]^2), mid at y=1, top at y=2
     -1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1,

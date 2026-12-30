@@ -11,6 +11,7 @@ export function scalePartSolids(
   solids: readonly IAutoMoviePhysicalShape[],
   factor: number,
   cell?: IAutoMovieCompiledModel.ICell | null,
+  scaledCell?: ReturnType<typeof scalePartHull> | null,
 ): readonly IAutoMoviePhysicalShape[] {
   const scaleVec = (v: IAutoMovieVector3): IAutoMovieVector3 => ({
     x: v.x * factor,
@@ -44,6 +45,21 @@ export function scalePartSolids(
             halfExtents: scaleVec(solid.halfExtents),
           };
         case "hull": {
+          if (
+            cell !== null &&
+            cell !== undefined &&
+            scaledCell !== null &&
+            scaledCell !== undefined &&
+            solid.points === cell.points &&
+            (solid.hull === undefined || solid.hull === cell.hull)
+          ) {
+            return {
+              ...solid,
+              transform,
+              points: scaledCell.points,
+              ...(scaledCell.hull !== undefined ? { hull: scaledCell.hull } : {}),
+            };
+          }
           const { points, hull } = scalePartHull(
             solid.points,
             solid.hull ?? cell?.hull,

@@ -1,5 +1,8 @@
 import type { ICarBuild } from "../../road-vehicle-geometry/ICarBuild";
 import { SEATBELT_TONGUE_REFERENCE } from "../../seatbelt-tongue/SEATBELT_TONGUE_REFERENCE";
+import type { PartMeasure } from "../mechanism/PartMeasure";
+import { product } from "../mechanism/product";
+import { times } from "../mechanism/times";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
@@ -38,21 +41,21 @@ export function fitCarBelt(
   const inward = facing(seat.side === 1 ? "-x" : "+x", "+y");
   const trim = { ...BY_VOLUME, color: colors.trim };
   const guideY = plus(y, held.guideHeight);
-  const lowerZ = plus(z, 0.5 * (reel[2] + lower[2]));
-  solids[name + "Reel"] = boxSolid("abs", reel, [x, plus(y, 0.5 * reel[1]), z], trim);
-  solids[name + "Lower"] = boxSolid("steel", lower, [x, plus(y, 0.5 * lower[1]), lowerZ], {
+  const lowerZ = plus(z, times(0.5, plus(reel[2], lower[2])));
+  solids[name + "Reel"] = boxSolid("abs", reel, [x, plus(y, times(0.5, reel[1])), z], trim);
+  solids[name + "Lower"] = boxSolid("steel", lower, [x, plus(y, times(0.5, lower[1])), lowerZ], {
     ...BY_VOLUME, color: colors.metal,
   });
   solids[name + "Guide"] = boxSolid("abs", guide, [x, guideY, z], trim);
   sites[name + "LowerAnchor"] = pointContact([x, plus(y, lower[1]), lowerZ], inward);
-  sites[name + "Anchor"] = pointContact([minus(x, seat.side * 0.5 * guide[0]), guideY, z], inward);
+  sites[name + "Anchor"] = pointContact([minus(x, product(product(seat.side, 0.5), guide[0])), guideY, z], inward);
   sites[name + "Tongue"] = pointContact([x, minus(guideY, held.rest), z], inward);
 
-  const slot = (center: number, width: number, depth: number) => [
-    { x: center - width / 2, y: -depth / 2 },
-    { x: center + width / 2, y: -depth / 2 },
-    { x: center + width / 2, y: depth / 2 },
-    { x: center - width / 2, y: depth / 2 },
+  const slot = (center: number, width: PartMeasure, depth: PartMeasure) => [
+    { x: minus(center, times(0.5, width)), y: times(-0.5, depth) },
+    { x: plus(center, times(0.5, width)), y: times(-0.5, depth) },
+    { x: plus(center, times(0.5, width)), y: times(0.5, depth) },
+    { x: minus(center, times(0.5, width)), y: times(0.5, depth) },
   ];
   const tongue = SEATBELT_TONGUE_REFERENCE;
   const top = plus(by, buckle.height);
@@ -64,12 +67,12 @@ export function fitCarBelt(
       type: "extrusion",
       outer: slot(0, buckle.width, buckle.depth),
       holes: [
-        slot(0, tongue.thickness + 2 * fit, tongue.bladeWidth + 2 * fit),
-        slot(button.x, button.width + 2 * fit, button.depth + 2 * fit),
+        slot(0, plus(tongue.thickness, times(2, fit)), plus(tongue.bladeWidth, times(2, fit))),
+        slot(button.x, plus(button.width, times(2, fit)), plus(button.depth, times(2, fit))),
       ],
       depth: buckle.height,
     },
-    at: [bx, plus(by, 0.5 * buckle.height), bz],
+    at: [bx, plus(by, times(0.5, buckle.height)), bz],
     turn: facing("-z"),
   };
   sites[name + "Buckle"] = pointContact([bx, top, bz], facing("+y"));
@@ -81,7 +84,7 @@ export function fitCarBelt(
       button: boxSolid(
         "abs",
         [button.width, button.height, button.depth],
-        [press[0], minus(press[1], 0.5 * button.height), bz],
+        [press[0], minus(press[1], times(0.5, button.height)), bz],
         { ...BY_VOLUME, color: colors.buckleButtons },
       ),
     },

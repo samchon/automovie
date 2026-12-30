@@ -11,5 +11,10 @@ export const FACE_MASK_UNITS: Readonly<
   depth: "m",
   thickness: "m",
   loopReach: "m",
+  halfWidth: "m",
+  upperOffset: "m",
+  lowerOffset: "m",
+  upperSpread: "m",
+  lowerSpread: "m",
   mass: "kg",
 };

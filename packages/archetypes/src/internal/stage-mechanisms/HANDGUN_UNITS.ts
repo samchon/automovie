@@ -15,5 +15,6 @@ export const HANDGUN_UNITS: Readonly<
   gripDepth: "m",
   barrel: "m",
   ball: "m",
+  load: "kg",
   mass: "kg",
 };

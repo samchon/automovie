@@ -19,6 +19,37 @@ function parabola(
 }
 
 describe("criticalStations", () => {
+  test("inverts all four stationary points of a quintic about its bottom pole", () => {
+    // p'(x) = 15(8x - 1)(8x - 3)(8x - 5)(8x - 7).
+    // In the centred coordinate u = 8x - 4 the product is u^4 - 10u² + 9.
+    const roots = criticalStations({
+      ...parabola({ type: "root", pole: 0, end: "bottom" }),
+      hermite: {
+        xs: [0, 1], ys: [0, 103], first: [1575, 1575], second: [-21120, 21120],
+        coefficients: [[1575, -10560, 27520, -30720, 12288]],
+      },
+    });
+    assert.equal(roots.length, 4);
+    for (const [i, x] of [1, 3, 5, 7].entries())
+      assert.ok(Math.abs(roots[i]! - x * x / 64) < 1e-12);
+  });
+
+  test("returns all named knots and all isolated roots exactly once in station order", () => {
+    const knots = [{ site: "a", station: 0, value: 0 }, { site: "b", station: 1, value: 0 }];
+    const turning = { ...parabola(undefined), knots };
+    assert.deepEqual(criticalStations(turning), [0, 0.5, 1]);
+    assert.deepEqual(criticalStations({
+      ...turning, spline: { xs: [0, 1], ys: [0, 0], curvatures: [0, 0] },
+    }), [0, 1]);
+    assert.deepEqual(criticalStations({
+      ...turning,
+      hermite: {
+        xs: [0, 1], ys: [0, 0], first: [1, -1], second: [-2, -2],
+        coefficients: [[1, -1, 0, 0, 0]],
+      },
+    }), [0, 0.5, 1]);
+  });
+
   test("finds the interior zero slope of a natural-spline span", () => {
     assert.deepEqual(criticalStations(parabola(undefined)), [0.5]);
   });

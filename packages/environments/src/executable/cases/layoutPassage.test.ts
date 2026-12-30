@@ -1,21 +1,19 @@
-import { AutoMovieEnvironmentFeature,AutoMovieEnvironmentLayout } from "../../index";
-import { environmentAnchor } from "./environmentAnchor";
-import { environmentCompiler } from "./environmentCompiler";
-import { walkablePatches } from "./walkablePatches";
-import { compileEnvironment } from "./compileEnvironment";
-import assert from "node:assert/strict";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  afterAll,
-  describe,
-  test,
-} from "vitest";
+import assert from "node:assert/strict";
+import { afterAll, describe, test } from "vitest";
+
+import { AutoMovieEnvironmentFeature, AutoMovieEnvironmentLayout, AutoMovieEnvironmentSite } from "../../index";
+import { routeCart } from "../../internal/test/place-changes/routeCart";
+import { compileEnvironment } from "./compileEnvironment";
+import { environmentAnchor } from "./environmentAnchor";
+import { environmentCompiler } from "./environmentCompiler";
+import { requireDrawnFaults } from "./requireDrawnFaults";
+import { requireFixture } from "./requireFixture";
+import { walkablePatches } from "./walkablePatches";
 
 afterAll(() => environmentCompiler.close());
-
-import { requireFixture } from "./requireFixture";
-import { requireDrawnFaults } from "./requireDrawnFaults";
 
 /** A block out of the way, at whose origin a passage lands. */
 const POST = {
@@ -56,6 +54,21 @@ test("publishes the stated support in both directions of a passage", () => {
     return graph.links.map(({ from, to, length, sections }) => {
       assert.ok(sections.length > 0);
       for (const section of sections) assert.equal(section.support ?? "floor", support ?? "floor");
+      const route = environmentCompiler.environment.linkRoute({
+        environment: place, from, to, body: routeCart(0.375, 1),
+      });
+      assert.deepEqual(route.warnings ?? [], []);
+      if (support === "none" || support === "holds") {
+        assert.ok(!route.success && route.value === null);
+        assert.deepEqual(route.errors.map((error) => {
+          assert.ok(error.domain === "route");
+          return [error.kind, error.support];
+        }), [["missing-manner", support]]);
+      } else {
+        assert.ok(route.success, JSON.stringify(!route.success && route.errors));
+        assert.equal(route.value.length, 4);
+        assert.deepEqual(route.value.pieces.map((piece) => piece.support), ["floor"]);
+      }
       return { from, to, length };
     });
   };
@@ -327,6 +340,62 @@ describe("AutoMovieEnvironmentFeature.passage spans", (): void => {
     const stated = AutoMovieEnvironmentFeature.passage({ ...ENDS, form: BRIDGE, over, direction: "from-to" });
     assert.deepEqual(stated.over, over);
     assert.equal(stated.direction, "from-to");
+    const bank = AutoMovieEnvironmentFeature.terrain({
+      width: 2, depth: 2, relief: { type: "plane" }, tolerance: 0.01, finish: POST.finish,
+    });
+    const read = (owner: Pick<AutoMovieCompiler, "environment">, elbow: boolean) => {
+      const space = AutoMovieEnvironmentSite.passage({
+        id: "walk",
+        entries: [
+          { id: "near", type: "place", content: bank },
+          { id: "corner", type: "place", content: POST, place: { offset: { x: 3, y: 0, z: 4 } } },
+          { id: "far", type: "place", content: bank, place: { offset: { x: 0, y: 0, z: 8 } } },
+        ],
+        passages: [{
+          id: "span",
+          passage: {
+            ...ENDS, form: BRIDGE, direction: "from-to", clearHeight: 2,
+            over: elbow ? over : [],
+          },
+        }],
+      });
+      const place = requireFixture(owner.environment.compile(
+        AutoMovieEnvironmentLayout.create({ id: "town", entries: [], space }),
+      ));
+      const graph = requireFixture(owner.environment.routeGraph(place));
+      assert.equal(graph.links.length, 1);
+      const [link] = graph.links;
+      assert.ok(link);
+      assert.equal(link.connectorId, "town/span");
+      assert.ok(link.sections.every(({ width, height }) => width === 1 && height === 2));
+      const points = link.sections.flatMap(({ points }) => points);
+      assert.equal(points.some(({ x, z }) => nclose(x, 3, 1e-9) && nclose(z, 4, 1e-9)), elbow);
+      const trip = (halfWidth: number, halfHeight: number, reverse = false) =>
+        owner.environment.linkRoute({
+          environment: place,
+          from: reverse ? "town/far" : "town/near",
+          to: reverse ? "town/near" : "town/far",
+          body: routeCart(halfWidth, halfHeight),
+        });
+      const result = trip(0.5, 1);
+      assert.ok(result.success, JSON.stringify(!result.success && result.errors));
+      assert.deepEqual(result.warnings ?? [], []);
+      const exact = result.value;
+      assert.ok(nclose(exact.length, elbow ? 10 : 8, 1e-9));
+      assert.deepEqual(exact.pieces.map(({ connectorId }) => connectorId), ["town/span"]);
+      const faults = [trip(0.5, 1, true), trip(0.625, 1), trip(0.5, 1.125)].map((result) => {
+        assert.ok(!result.success);
+        assert.equal(result.value, null);
+        assert.deepEqual(result.warnings ?? [], []);
+        return result.errors.map(({ kind, value }) => [kind, value]);
+      });
+      assert.deepEqual(faults, [[["disconnected", null]], [["width", 1]], [["headroom", 2]]]);
+      return { points, exact, faults };
+    };
+    const before = read(environmentCompiler, true);
+    using fresh = new AutoMovieCompiler();
+    assert.deepEqual(read(environmentCompiler, false), read(fresh, false));
+    assert.deepEqual(read(environmentCompiler, true), before);
   });
 
   test("fits an opening named as one and lands a plain anchor as it stands", (): void => {

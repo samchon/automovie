@@ -1,52 +1,35 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { derivative } from "./derivative";
+import { roundDyadicQuotient } from "../../binary64/binary64Operations/roundDyadicQuotient";
+import { finiteBinary64Grid } from "../../binary64/finiteBinary64Grid";
+import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 
-/**
- * Read an admitted cubic's endpoint derivative.
- *
- * Ordinary endpoint evaluation runs first; endpoint-specific quotient orders
- * run only for unresolved components, so inactive zero-times-overflow terms
- * do not reject a finite difference. A remaining overflow, or a nonzero
- * difference lost to zero, refuses. The public conversion owns its Evidence.
- */
+/** Only the two incident controls contribute to a cubic endpoint rate. */
 export function endpointDerivative(
   span: readonly AutoMovieVector3Tuple[],
   endpoint: 0 | 1,
   dy: number,
+  strict: boolean = true,
 ): AutoMovieVector3Tuple {
-  // The ordinary formula differences the controls and weights them by up to
-  // 24 / dy in total; past either bound an inactive term can overflow, so
-  // the endpoint difference is read directly instead.
-  const largest: number = Math.max(
-    ...span.map((control: AutoMovieVector3Tuple): number =>
-      Math.max(...control.map(Math.abs)),
-    ),
-  );
-  const ordinary: AutoMovieVector3Tuple | null =
-    largest < Number.MAX_VALUE / 24 && largest / dy < Number.MAX_VALUE / 24
-      ? derivative(span, endpoint, dy)
-      : null;
-  const a: AutoMovieVector3Tuple = span[endpoint === 0 ? 0 : 2]!,
-    b: AutoMovieVector3Tuple = span[endpoint === 0 ? 1 : 3]!;
-  return [0, 1, 2].map((axis: number): number => {
-    const delta: number = b[axis]! - a[axis]!;
-    // An intermediate difference or quotient can overflow to Infinity, or
-    // a tiny width underflow a nonzero difference to zero; each later form
-    // reorders the same arithmetic to avoid that rounding.
-    function unresolved(candidate: number): boolean {
-      return (
-        Math.abs(candidate) === Infinity ||
-        (candidate === 0 && a[axis] !== b[axis])
-      );
-    }
-    let value: number =
-      ordinary === null ? (3 * delta) / dy : ordinary[axis]!;
-    if (unresolved(value)) value = (3 * delta) / dy;
-    if (unresolved(value)) value = 3 * (delta / dy);
-    if (unresolved(value)) value = 3 * (b[axis]! / dy - a[axis]! / dy);
-    if (unresolved(value))
+  const a: AutoMovieVector3Tuple = span[2 * endpoint]!;
+  const b: AutoMovieVector3Tuple = span[2 * endpoint + 1]!;
+  const scale: number = 3 / dy;
+  function component(first: number, last: number): number {
+    const delta: number = last - first;
+    // A tiny chart can overflow the scale even for a constant component.
+    if (delta === 0) return delta / dy;
+    const ordinary: number = scale * delta;
+    if (ordinary !== 0 && !overflowsBinary64(ordinary)) return ordinary;
+    const grid: bigint[] = finiteBinary64Grid([first, last, dy]);
+    const rise: bigint = 3n * (grid[1]! - grid[0]!);
+    const width: bigint = grid[2]!;
+    const magnitude: number = roundDyadicQuotient(
+      { significand: rise < 0n ? -rise : rise, exponent: 0 },
+      { significand: width < 0n ? -width : width, exponent: 0 },
+    );
+    if (strict && (magnitude === 0 || magnitude === Infinity))
       throw new Error("Cubic endpoint derivative is unresolved in binary64");
-    return value;
-  }) as AutoMovieVector3Tuple;
+    return (rise < 0n) !== (width < 0n) ? -magnitude : magnitude;
+  }
+  return [component(a[0], b[0]), component(a[1], b[1]), component(a[2], b[2])];
 }

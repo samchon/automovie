@@ -22,6 +22,7 @@ import type { imageBody } from "./imageBody";
 import { imageProblem } from "./imageProblem";
 import { mapDirection } from "./mapDirection";
 import { movementIndex } from "./movementIndex";
+import { numberProblemRigs } from "./numberProblemRigs";
 import { prepareImages } from "./prepareImages";
 import { prepareSpanIndex } from "./prepareSpanIndex";
 import { prepareProblemContent } from "./prepareProblemContent";
@@ -66,6 +67,7 @@ export function shareSpans(
   const imageOf: typeof imageBody = prepareImages();
   let movement: ReturnType<typeof movementIndex> | undefined;
   const known: Map<string, IKnown> = new Map();
+  const rigNumber: ReturnType<typeof numberProblemRigs> = numberProblemRigs();
   return problems.map((problem, number): ISource => {
     const form: string | null = forms[number]!;
     if (problem === null || form === null || !repeated.has(form))
@@ -79,7 +81,7 @@ export function shareSpans(
     if (frame === null) return { type: "own" };
     const { byBody } = movement;
     const pieces = problem.bodies.flatMap(({ body }) => byBody.get(body) ?? []);
-    const write = prepareProblemContent({ ...props, pieces }, problem, frame, index.bases);
+    const write = prepareProblemContent({ ...props, pieces }, problem, frame, index.bases, rigNumber);
     const written: IWrittenProblem | null = write(imageProblem(staging, problem, -1, imageOf)!);
     if (written === null) return { type: "own" };
     const found: IKnown | undefined = known.get(written.text);
@@ -113,11 +115,28 @@ export function shareSpans(
       first.problem.span.interval,
       view.problem.span.interval,
     ];
+    const later = after.start - before.start;
+    const pace = (after.end - after.start) / (before.end - before.start);
+    // Equality of normalized phase fractions is only a candidate. Carrying
+    // the solution uses the actual affine clock in both directions.
+    const matches = (a: number, b: number): boolean =>
+      Object.is(after.start + pace * (a - before.start), b) &&
+      Object.is(before.start + (b - after.start) / pace, a);
+    const source = first.problem.span;
+    const target = view.problem.span;
+    if (!(pace > 0 && Number.isFinite(pace)) ||
+      !Object.is(before.start + later, after.start) || !Object.is(after.start - later, before.start) ||
+      !matches(before.end, after.end) ||
+      !matches(source.violated.start, target.violated.start) ||
+      !matches(source.violated.end, target.violated.end) ||
+      source.seconds.length !== target.seconds.length ||
+      !source.seconds.every((second, i) => matches(second, target.seconds[i]!)))
+      return { type: "own" };
     return {
       type: "copy",
       span,
-      later: after.start - before.start,
-      pace: (after.end - after.start) / (before.end - before.start),
+      later,
+      pace,
       reflected: hand < 0,
       by: {
         position: AutoMovieGeometryVector3.subtract(

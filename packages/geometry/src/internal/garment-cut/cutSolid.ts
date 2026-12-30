@@ -1,9 +1,12 @@
 import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieGarmentCut,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentSolid,
+  IAutoMovieModelEllipticArc,
   IAutoMovieModelReader,
   IAutoMovieTransform,
+  IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -26,9 +29,19 @@ export function cutSolid(
   tell: (
     finding: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
   ) => void,
+  amount: (value: IAutoMovieGarmentDeclaration.Amount) => number,
 ): IAutoMovieGarmentCut.ISolid {
+  function vertex(
+    point: IAutoMovieGarmentSolid.IVertex | IAutoMovieModelEllipticArc,
+  ): IAutoMovieVector2 | IAutoMovieModelEllipticArc {
+    return "center" in point ? point : { x: amount(point.x), y: amount(point.y) };
+  }
   const built: ReturnType<typeof modelForms> = modelForms({
-    shape,
+    shape: shape.type === "extrusion" ? {
+      ...shape,
+      outer: shape.outer.map(vertex),
+      holes: shape.holes?.map((hole) => hole.map(vertex)),
+    } : shape,
     physical: true,
   });
   if (!built.success) built.errors.forEach(tell);
@@ -45,7 +58,7 @@ export function cutSolid(
       ? volume * density
       : 0;
   const placed: IAutoMovieTransform = of(
-    { x: 0, y: 0, z: 0, ...offset },
+    { x: amount(offset?.x ?? 0), y: amount(offset?.y ?? 0), z: amount(offset?.z ?? 0) },
     turnXYZ(turn ?? {}),
   );
   const forms: IAutoMovieGarmentCut.ISolidForm[] = built.value.map(

@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryHarmonicFieldOperations,
   AutoMovieGeometryMath,
+  AutoMovieGeometryHarmonicFieldOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -129,6 +129,10 @@ export function prepareHumanLidSurface(
       free: skin,
     });
   for (const v of face) if (cheek.row[v]! < 0) face.delete(v);
+  const matchMargins: ReturnType<typeof prepareHumanLidMarginMatcher> | null =
+    outside.size > 0
+      ? prepareHumanLidMarginMatcher(mesh, indices, outside)
+      : null;
   const outer: ReturnType<typeof prepareHumanLidExterior> | null = cheek.vertices.length === 0
     ? null
     : prepareHumanLidExterior(
@@ -142,6 +146,7 @@ export function prepareHumanLidSurface(
           ]),
         ),
         cheek,
+        matchMargins?.moved,
       );
   const pierced: Set<number> = new Set();
   const chords: ReturnType<typeof prepareHumanLidChords> =
@@ -152,7 +157,7 @@ export function prepareHumanLidSurface(
     first,
     last,
   );
-  const { cos, hypot, sin }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
+  const { cos, hypot, sin } = AutoMovieGeometryMath;
   // PBRT 4e §6.8. Estimate the interval from the two affine row
   // products and one inverse linear product in the skin round trip.
   // The two margins of a closed eye stay that far apart.
@@ -163,10 +168,24 @@ export function prepareHumanLidSurface(
     nu);
   // The blink brings the back edges together. The margins' skin before them
   // then takes what it still lacks to meet that of the other lid.
-  const matchMargins: ReturnType<typeof prepareHumanLidMarginMatcher> | null =
-    outside.size > 0
-      ? prepareHumanLidMarginMatcher(mesh, indices, outside)
-      : null;
+
+  // Every margin fit uses the same full blink before pitch and gaze.
+  // Keep its raw directions so division still follows the pitch rotation.
+  const blinkRays = matchMargins ? new Float64Array(5 * points.size) : undefined;
+  if (blinkRays) {
+    let cursor = 0;
+    for (const [v, point] of points) {
+      if (shared.has(v)) continue;
+      const [x, y, z] = turnHumanLidRay(point.rest, ...point.turn);
+      const size = hypot(x, y, z);
+      blinkRays[cursor++] = x;
+      blinkRays[cursor++] = y;
+      blinkRays[cursor++] = z;
+      blinkRays[cursor++] = size;
+      blinkRays[cursor++] = turn(z / size);
+    }
+  }
+
   const meeting: Map<number, AutoMovieVector3Tuple> = new Map();
   if (matchMargins !== null) {
     const samples: Map<number, IHumanLidSample> = new Map([...points.keys(), ...outside.keys()].map(
@@ -174,7 +193,7 @@ export function prepareHumanLidSurface(
         const point: AutoMovieVector3Tuple = [0, 1, 2].map((k) => positions[3 * v + k]! - side.centre[k]!) as AutoMovieVector3Tuple;
         return [v, { posed: point, point: [...point], gap: 0, upper: 0, lower: 0, conform: 0 }];
       }));
-    poseCore(samples, side.radius, 1, blinkPitch, new Map());
+    poseCore(samples, side.radius, 1, blinkPitch, new Map(), true);
     const closed: Map<number, AutoMovieVector3Tuple> = new Map(
       [...samples].map(([v, { point }]): [number, AutoMovieVector3Tuple] => [
         v,
@@ -193,21 +212,33 @@ export function prepareHumanLidSurface(
     closure: number,
     pitch: number,
     carried: ReadonlyMap<number, IHumanLidShift>,
+    marginOnly: boolean = false,
   ): void {
     const close: number = Math.max(0, closure);
     const common: number = pitch - closure * blinkPitch;
+    const rays = closure === 1 ? blinkRays : undefined;
+    let cursor = 0;
     for (const [v, point] of points) {
       if (closure === 1 && shared.has(v)) continue;
       const p: AutoMovieVector3Tuple = samples.get(v)!.point;
-      const [x, y, z]: AutoMovieVector3Tuple =
-        turnHumanLidRay(
+      let x: number, y: number, z: number, size: number, share: number;
+      if (rays) {
+        x = rays[cursor++]!;
+        y = rays[cursor++]!;
+        z = rays[cursor++]!;
+        size = rays[cursor++]!;
+        share = rays[cursor++]!;
+      } else {
+        [x, y, z] = turnHumanLidRay(
           point.rest,
           closure * point.turn[0],
           closure * point.turn[1],
           closure * point.turn[2],
         );
-      const size: number = hypot(x, y, z);
-      const angle: number = -common * turn(z / size);
+        size = hypot(x, y, z);
+        share = turn(z / size);
+      }
+      const angle: number = -common * share;
       const [c, s]: [number, number] = [cos(angle) / size, sin(angle) / size];
       p[0] = c * x - s * y;
       p[1] = s * x + c * y;
@@ -237,8 +268,41 @@ export function prepareHumanLidSurface(
       }
     }
     chords(samples, radius);
-    outer?.project(samples, radius, carried);
+    outer?.project(samples, radius, carried, marginOnly);
   }
+  // Keep the closed-seam scratch separate from the actual pose. All
+  // lining rows are overwritten by poseCore, including paired rows and
+  // splits. Exterior rows are read only at the boundary or the margin.
+  const posedOutside: Map<number, IHumanLidPoint> = new Map();
+  const posedClosed: Map<number, AutoMovieVector3Tuple> = new Map();
+  const closedSamples: Map<number, IHumanLidSample> = new Map();
+  const turnsOf: Map<number, number> = new Map();
+  const boundary: number[] = [];
+  if (matchMargins) {
+    for (const v of outside.keys()) if (!face.has(v)) boundary.push(v);
+    const sources = new Set(matchMargins.sources);
+    for (const v of boundary) sources.add(v);
+    for (const v of sources) {
+      const point: IHumanLidPoint = outside.get(v)!;
+      posedOutside.set(v, { ...point, rest: [...point.rest] });
+      const [x, y, z] = point.rest;
+      const size: number = hypot(x, y, z);
+      turnsOf.set(v, size > 0 ? turn(z / size) : 0);
+    }
+    for (const [v, point] of [...points, ...outside])
+      closedSamples.set(v, {
+        posed: [...point.rest],
+        point: [...point.rest],
+        gap: point.gap,
+        upper: 0,
+        lower: 0,
+        conform: 0,
+      });
+  }
+  let lastMatchCommon: number | undefined;
+  let lastMatchRadius: ((x: number, y: number, z: number) => number) | undefined;
+  let lastMatchShifts: ReadonlyMap<number, AutoMovieVector3Tuple> | undefined;
+
   function project(
     samples: ReadonlyMap<number, IHumanLidSample>,
     radius: (x: number, y: number, z: number) => number,
@@ -256,62 +320,47 @@ export function prepareHumanLidSurface(
     if (close > 0 && matchMargins !== null) {
       let shifts: ReadonlyMap<number, AutoMovieVector3Tuple> = meeting;
       if (Math.abs(common) > 1e-6 || carried.size > 0) {
-        const posedOutside: Map<number, IHumanLidPoint> = new Map();
-        for (const [v, point] of outside) {
-          const [rx, ry, rz] = point.rest;
-          const rSize: number = hypot(rx, ry, rz);
-          const angle: number = rSize > 0 ? -common * turn(rz / rSize) : 0;
-          const [c, s]: [number, number] = [cos(angle), sin(angle)];
-          const carriedShift: AutoMovieVector3Tuple | undefined = carried.get(
-            v,
-          )?.position;
-          const sx: number = c * rx - s * ry + (carriedShift?.[0] ?? 0);
-          const sy: number = s * rx + c * ry + (carriedShift?.[1] ?? 0);
-          const sz: number = rz + (carriedShift?.[2] ?? 0);
-          posedOutside.set(v, { ...point, rest: [sx, sy, sz] });
-        }
-        const posedClosed: Map<number, AutoMovieVector3Tuple> = new Map();
-        if (closure === 1) {
-          for (const [v, point] of posedOutside) {
-            const sp: IHumanLidSample | undefined = samples.get(v);
-            posedClosed.set(v, sp !== undefined ? sp.point : point.rest);
-          }
+        if (
+          carried.size === 0 &&
+          lastMatchShifts !== undefined &&
+          common === lastMatchCommon &&
+          radius === lastMatchRadius
+        ) {
+          shifts = lastMatchShifts;
         } else {
-          const closedSamples: Map<number, IHumanLidSample> = new Map();
-          for (const [v, sample] of samples) {
-            closedSamples.set(v, { ...sample, point: [...sample.point] });
-          }
-          for (const [v, point] of points) {
-            if (!closedSamples.has(v)) {
-              closedSamples.set(v, {
-                posed: [...point.rest],
-                point: [...point.rest],
-                gap: point.gap,
-                upper: 0,
-                lower: 0,
-                conform: 0,
-              });
-            }
-          }
           for (const [v, point] of posedOutside) {
-            if (!closedSamples.has(v)) {
-              closedSamples.set(v, {
-                posed: [...point.rest],
-                point: [...point.rest],
-                gap: point.gap,
-                upper: 0,
-                lower: 0,
-                conform: 0,
-              });
-            }
+            const [rx, ry, rz] = outside.get(v)!.rest;
+            const angle: number = -common * turnsOf.get(v)!;
+            const [c, s]: [number, number] = [cos(angle), sin(angle)];
+            const carriedShift: AutoMovieVector3Tuple | undefined = carried.get(
+              v,
+            )?.position;
+            const dst = point.rest;
+            dst[0] = c * rx - s * ry + (carriedShift?.[0] ?? 0);
+            dst[1] = s * rx + c * ry + (carriedShift?.[1] ?? 0);
+            dst[2] = rz + (carriedShift?.[2] ?? 0);
           }
-          poseCore(closedSamples, radius, 1, blinkPitch + common, carried);
-          for (const [v, point] of posedOutside) {
-            const sp: IHumanLidSample | undefined = closedSamples.get(v);
-            posedClosed.set(v, sp !== undefined ? sp.point : point.rest);
+          if (closure !== 1) {
+            for (const v of boundary) {
+              const source: AutoMovieVector3Tuple =
+                samples.get(v)?.point ?? posedOutside.get(v)!.rest;
+              const dst: AutoMovieVector3Tuple = closedSamples.get(v)!.point;
+              dst[0] = source[0];
+              dst[1] = source[1];
+              dst[2] = source[2];
+            }
+            poseCore(closedSamples, radius, 1, blinkPitch + common, carried, true);
+          }
+          const closed = closure === 1 ? samples : closedSamples;
+          for (const v of matchMargins.moved)
+            posedClosed.set(v, closed.get(v)?.point ?? posedOutside.get(v)!.rest);
+          shifts = matchMargins(posedOutside, posedClosed, radius, blink);
+          if (carried.size === 0) {
+            lastMatchCommon = common;
+            lastMatchRadius = radius;
+            lastMatchShifts = shifts;
           }
         }
-        shifts = matchMargins(posedOutside, posedClosed, radius, blink);
       }
       for (const [v, shift] of shifts) {
         if (!face.has(v)) continue;

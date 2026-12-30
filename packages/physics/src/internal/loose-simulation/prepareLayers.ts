@@ -1,3 +1,4 @@
+import { AutoMovieGeometryBinary64Operations as Binary } from "@automovie/geometry";
 import type { IAutoMovieRigMaterial } from "@automovie/interface";
 
 import type { ILooseLayer } from "./ILooseLayer";
@@ -51,12 +52,32 @@ export function prepareLayers(layers: readonly ILooseLayer[]): ILayers {
     mostFirst[i] = m0;
     mostSum[i] = m0 + m1;
   }
+  let levels: readonly number[] | undefined;
   return {
     pressures,
     leastFirst,
     leastSum,
     mostFirst,
     mostSum,
+    get levels() {
+      if (levels) return levels;
+      // A pressure plateau contributes both depths, in increasing order.
+      // Only clipped rigid contacts need this list.
+      const ordered: number[] = [];
+      let previous = 0;
+      for (let i = 0; i < count; ++i) {
+        if (leastSum[i]! > previous) {
+          previous = leastSum[i]!;
+          ordered.push(previous);
+        }
+        if (mostSum[i]! > previous) {
+          previous = mostSum[i]!;
+          ordered.push(previous);
+        }
+      }
+      levels = ordered;
+      return levels;
+    },
     reach: (pressure, last) => {
       const depths: [number, number] = [0, 0];
       for (const { side, knots } of all)
@@ -71,6 +92,9 @@ type IKnots = readonly (readonly [pressure: number, depth: number])[];
 
 /** What layers that are pressed one behind the other do together. */
 interface ILayers {
+  /** Positive depths at changes of slope, shared by the rigid contact patches. */
+  readonly levels: readonly number[];
+
   /** Every pressure at which one of them changes, rising, in pascals. */
   readonly pressures: Float64Array;
 
@@ -109,8 +133,18 @@ function listKnots(
     knots[knots.length - 2],
     knots[knots.length - 1],
   ];
-  if (greatest > far)
-    knots.push([last + ((last - before) / (far - near)) * (greatest - far), greatest]);
+  if (greatest > far) {
+    const rise = last - before;
+    const slope = rise / (far - near);
+    const extra = !Number.isFinite(last) || rise === 0
+      ? 0
+      : far === near
+        ? Infinity
+        : slope >= MIN_NORMAL && Number.isFinite(slope)
+          ? slope * (greatest - far)
+          : scaledIncrement(rise, greatest - far, far - near);
+    knots.push([last + extra, greatest]);
+  }
   return knots;
 }
 
@@ -134,5 +168,22 @@ function depthAt(knots: IKnots, pressure: number, at: number): number {
   if (at === 0 || pressure === to) return far;
   const [from, near] = knots[at - 1];
   if (pressure === from) return near;
-  return near + ((far - near) * (pressure - from)) / (to - from);
+  if (to === Infinity) return near;
+  const product = (far - near) * (pressure - from);
+  const extra = product >= MIN_NORMAL && Number.isFinite(product)
+    ? product / (to - from)
+    : scaledIncrement(far - near, pressure - from, to - from);
+  return Math.min(far, near + extra);
+}
+
+/** Smallest normal binary64 value. Below it relative rounding is no longer uniform. */
+const MIN_NORMAL: number = 2.2250738585072014e-308;
+
+/** Recover a finite increment when a slope or product left the normal range. */
+function scaledIncrement(a: number, b: number, c: number): number {
+  const [unit, x, y, z] = Binary.finiteBinary64Grid([1, a, b, c]);
+  return Binary.roundDyadicQuotient(
+    { significand: x! * y!, exponent: 0 },
+    { significand: unit! * z!, exponent: 0 },
+  );
 }

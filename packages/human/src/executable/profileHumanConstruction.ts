@@ -1,8 +1,10 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieConstructionDiagnostic, IAutoMovieHumanParameters } from "@automovie/interface";
 
 import { prepareHumanSkinSurface } from "../internal/model/prepareHumanSkinSurface";
 import { smoothSkinNormals } from "../internal/skin-rig/smoothSkinNormals";
 import { trimHumanSkin } from "../internal/skin-rig/trimHumanSkin";
+import { bareHumanParameters } from "./capture/bareHumanParameters";
 import { HUMAN_CAST } from "./capture/people/HUMAN_CAST";
 import { takeHumanProduct } from "./takeHumanProduct";
 
@@ -19,10 +21,18 @@ export function profileHumanConstruction(
   Compiler: typeof AutoMovieCompiler,
   phase: (name: string) => void,
   added: number = 0,
-): { positions: number[]; indices: number[]; normals: number[] } {
-  const parameters = structuredClone(HUMAN_CAST.hana!.parameters);
-  parameters.body.anatomy!.waistCircumference! += added;
+): {
+  positions: number[];
+  indices: number[];
+  normals: number[];
+  input: IAutoMovieHumanParameters;
+  diagnostics: readonly IAutoMovieConstructionDiagnostic[];
+  boundaries?: Readonly<Record<string, Int32Array>>;
+  openBoundaries?: ReadonlySet<string>;
+} {
   phase("preparation");
+  const parameters = structuredClone(bareHumanParameters(HUMAN_CAST.hana!.parameters));
+  parameters.body.anatomy!.waistCircumference! += added;
   const compiler = new Compiler();
   try {
     const id = "survey-adult";
@@ -31,15 +41,21 @@ export function profileHumanConstruction(
       human: { type: "human", id, parameters },
     }, { type: "skinPreparation" }), true);
     phase("surface");
-    const surface = prepareHumanSkinSurface(preparation);
+    const surface = prepareHumanSkinSurface.shell(preparation, {
+      constructionPhase: phase,
+      observe(name, construct) {
+        phase(name);
+        return construct();
+      },
+    });
     if (!surface.success)
-      throw new Error("Cannot construct the neutral skin", { cause: surface.errors });
+      throw new Error("Cannot construct the neutral skin", { cause: surface });
     phase("trim");
-    const { positions, indices } = trimHumanSkin(surface.value.mesh);
+    const mesh = trimHumanSkin(surface.value.mesh, "geometry");
     phase("normals");
-    const normals = smoothSkinNormals(positions, indices);
+    const normals = smoothSkinNormals(mesh.positions, mesh.indices);
     phase("materialized");
-    return { positions, indices, normals };
+    return { ...mesh, input: parameters, normals, diagnostics: surface.value.options.diagnostics ?? [] };
   } finally {
     compiler.close();
   }

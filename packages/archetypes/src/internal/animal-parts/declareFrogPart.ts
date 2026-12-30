@@ -1,15 +1,15 @@
 import type {
   IAutoMoviePartAssembly,
-  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeFrog } from "../../models/animals/wildlife/AutoMovieArchetypeFrog";
+import { sum } from "../authored-measures/sum";
 import { scaled } from "../authored-measures/scaled";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { FROG_COLORS } from "../frog-geometry/FROG_COLORS";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import type { PartMeasure } from "./PartMeasure";
 import { declareLimbChainPart } from "./declareLimbChainPart";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 
@@ -17,20 +17,19 @@ import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
  * Pure declarative frog assembly with round trunk/head, three-segment articulated hind legs,
  * two-segment forelegs, floor foot sites, and sagittal symmetry.
  */
-export function declareFrogPart(input: {
-  readonly length?: PartMeasure;
-  readonly massKg?: number;
-  readonly material?: string;
-  readonly drawing?: IAutoMoviePartLeaf["drawing"];
-} = {}): IAutoMoviePartAssembly {
+export function declareFrogPart(
+  input: AutoMovieArchetypeFrog.IPartParams = {},
+): IAutoMoviePartAssembly {
   const length = input.length ?? 0.08;
-  const massKg: number = input.massKg ?? 0.05;
+  const massKg = input.massKg ?? 0.05;
   const material: string = input.material ?? "skin";
 
   const bodyR = scaled(0.28, length);
   const standH = scaled(0.32, length);
   const legR = scaled(0.075, length);
 
+  const foreRoot = scaled(-0.25, bodyR);
+  const hindRoot = scaled(-0.2, bodyR);
   const ground = A.frame({
     base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
     bodyOrigin: partPort([0, standH, 0], "support", PART_FRAMES.IDENTITY),
@@ -46,10 +45,10 @@ export function declareFrogPart(input: {
     ports: {
       center: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
       headRoot: partPort([0, scaled(0.15, bodyR), scaled(0.35, length)], "support", PART_FRAMES.IDENTITY),
-      leftForeRoot: partPort([scaled(0.65, bodyR), scaled(-0.25, bodyR), scaled(0.22, length)], "support", PART_FRAMES.IDENTITY),
-      rightForeRoot: partPort([scaled(-0.65, bodyR), scaled(-0.25, bodyR), scaled(0.22, length)], "support", PART_FRAMES.IDENTITY),
-      leftHindRoot: partPort([scaled(0.65, bodyR), scaled(-0.2, bodyR), scaled(-0.28, length)], "support", PART_FRAMES.IDENTITY),
-      rightHindRoot: partPort([scaled(-0.65, bodyR), scaled(-0.2, bodyR), scaled(-0.28, length)], "support", PART_FRAMES.IDENTITY),
+      leftForeRoot: partPort([scaled(0.65, bodyR), foreRoot, scaled(0.22, length)], "support", PART_FRAMES.IDENTITY),
+      rightForeRoot: partPort([scaled(-0.65, bodyR), foreRoot, scaled(0.22, length)], "support", PART_FRAMES.IDENTITY),
+      leftHindRoot: partPort([scaled(0.65, bodyR), hindRoot, scaled(-0.28, length)], "support", PART_FRAMES.IDENTITY),
+      rightHindRoot: partPort([scaled(-0.65, bodyR), hindRoot, scaled(-0.28, length)], "support", PART_FRAMES.IDENTITY),
     },
     drawing: input.drawing ?? APPARATUS_DRESSES.cushionY,
   });
@@ -68,22 +67,23 @@ export function declareFrogPart(input: {
 
   const makeHind = (side: "left" | "right"): IAutoMoviePartAssembly =>
     declareLimbChainPart({
+      height: sum(standH, hindRoot),
       material,
       color: FROG_COLORS.skin,
       bones: [
         {
           key: "thigh", jointName: `${side}HindJoint1`, length: scaled(0.42, length),
-          drop: 0.09 / 0.42, toward: "front",
+          drop: scaled(0.09, length), toward: "front",
           radius: legR, range: [-80, 60], share: 0.06,
         },
         {
           key: "shank", jointName: `${side}HindJoint2`, length: scaled(0.44, length),
-          drop: 0.105 / 0.44, toward: "back",
+          drop: scaled(0.105, length), toward: "back",
           radius: scaled(0.8, legR), range: [-130, 15], share: 0.05,
         },
         {
           key: "foot", jointName: `${side}HindJoint3`, length: scaled(0.36, length),
-          drop: 0.02025 / 0.36, toward: "front",
+          drop: "ground", toward: "front",
           radius: scaled(0.65, legR), range: [-45, 90], share: 0.03,
         },
       ],
@@ -91,17 +91,18 @@ export function declareFrogPart(input: {
 
   const makeFore = (side: "left" | "right"): IAutoMoviePartAssembly =>
     declareLimbChainPart({
+      height: sum(standH, foreRoot),
       material,
       color: FROG_COLORS.skin,
       bones: [
         {
           key: "arm", jointName: `${side}ForeJoint1`, length: scaled(0.24, length),
-          drop: 0.125 / 0.24, toward: "back",
+          drop: scaled(0.125, length), toward: "back",
           radius: scaled(0.65, legR), range: [-60, 60], share: 0.025,
         },
         {
           key: "hand", jointName: `${side}ForeJoint2`, length: scaled(0.22, length),
-          drop: 0.08375 / 0.22, toward: "front",
+          drop: "ground", toward: "front",
           radius: scaled(0.55, legR), range: [-80, 30], share: 0.015,
         },
       ],

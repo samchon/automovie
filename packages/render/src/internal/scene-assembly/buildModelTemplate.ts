@@ -99,6 +99,8 @@ export function buildModelTemplate(
   let morphBytes: number = 0;
   const repeats: Int32Array =
     AutoMovieGeometryRenderInventoryOperations.listRepeatedParts(model);
+  const scaleTargets: ReturnType<typeof AutoMovieGeometrySkinKeys.prepareScaleTargets> =
+    AutoMovieGeometrySkinKeys.prepareScaleTargets(model.outputs ?? []);
   for (const [at, declared] of model.parts.entries()) {
     const declaredGroup: IAutoMovieRenderDrawingGroup | undefined =
       groupByPartId?.get(declared.id);
@@ -135,10 +137,7 @@ export function buildModelTemplate(
         continue;
       }
     }
-    const part: IAutoMovieModelPart = AutoMovieGeometrySkinKeys.addScaleTargets(
-      declared,
-      model.outputs ?? [],
-    );
+    const part: IAutoMovieModelPart = scaleTargets(declared);
     const bound: IAutoMovieMeshSkin | null =
       part.attachedBone === null && part.geometry.type === "mesh"
         ? part.geometry.mesh.skin

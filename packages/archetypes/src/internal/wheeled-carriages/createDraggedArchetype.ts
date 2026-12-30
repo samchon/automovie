@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCountedGroup,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
@@ -14,6 +15,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { dressModel } from "../detail-forms/dressModel";
 import { DRAGGED_DRESS } from "../vehicle-detail/DRAGGED_DRESS";
@@ -34,6 +36,7 @@ type Site = IAutoMovieModelDeclaration.INode<
 >;
 
 interface IForm {
+  groups?: readonly IAutoMovieModelDeclaration.IGroup<Dimension>[];
   parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[];
   fits?: IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, Dimension>[];
   connections: IAutoMovieModelDeclaration.INode<
@@ -94,10 +97,12 @@ export function createDraggedArchetype(
       },
       DRAGGED_REFERENCE[kind],
     ),
+    groups: form.groups,
     parts: paintSlots(form.parts, { ...DRAGGED_COLORS, ...params.colors }),
     repeats: form.repeats,
     fits: form.fits,
     connections: form.connections,
+    ...(kind === "plough" && { rig: { symmetries: sidesAlike([["leftGrip", "rightGrip"]]) } }),
     sites: touching([
       ...(form.sites ?? []),
       {
@@ -115,7 +120,7 @@ function declareForm(params: AutoMovieArchetypeDragged.IParams): IForm {
     case "plough":
       return declarePlough();
     case "harrow":
-      return declareHarrow(params.tines ?? { bars: 5, each: 4 });
+      return declareHarrow(params.tines ?? { bars: 5, each: 4 }, params.colors);
     case "log":
       return declareLog();
     case "sledge":
@@ -134,7 +139,7 @@ function declarePlough(): IForm {
   const handle = quantity<Dimension>("handleDiameter");
   const standard = quantity<Dimension>("standardWidth");
   const grip = (sign: number) => ({
-    x: scaled(sign / 2, quantity<Dimension>("handleSpread")),
+    x: scaled(scaled<never>(0.5, sign), quantity<Dimension>("handleSpread")),
     y: quantity<Dimension>("handleHeight"),
     z: scaled(-0.5, LENGTH),
   });
@@ -196,7 +201,7 @@ function declarePlough(): IForm {
         ...SIDES.map(({ side, sign }) => ({
           id: `handle-${side}`,
           radius: scaled<Dimension>(0.5, handle),
-          from: { part: null, offset: { x: scaled<Dimension>(sign / 2, standard), y: rise } },
+          from: { part: null, offset: { x: scaled<Dimension>(scaled<never>(0.5, sign), standard), y: rise } },
           to: { part: null, offset: grip(sign) },
           ...WOOD,
         })),
@@ -226,7 +231,7 @@ function declarePlough(): IForm {
  * A frame of bars along the harrow between one across its front and one across
  * its rear, with iron tines through each bar down to the ground.
  */
-function declareHarrow(tines: AutoMovieArchetypeDragged.ITines): IForm {
+function declareHarrow(tines: AutoMovieArchetypeDragged.ITines, colors: AutoMovieArchetypeDragged.IParams["colors"]): IForm {
   const barWidth = quantity<Dimension>("barWidth");
   const barHeight = quantity<Dimension>("barHeight");
   const { parts, connections } = declareBoxes<Dimension>([
@@ -249,45 +254,37 @@ function declareHarrow(tines: AutoMovieArchetypeDragged.ITines): IForm {
   ]);
   const top = sum(HEIGHT, scaled(0.5, barHeight));
   // Each tine in the middle of its share of the bar.
-  const rows = Array.from({ length: tines.each }, (_, index) => ({
-    id: `tine-${index}`,
-    spread: {
-      index,
-      count: tines.each,
-      course: {
-        type: "line", along: "z", align: "center",
-        length: difference(LENGTH, scaled(2, barWidth)), space: "around",
-      },
-    } as const,
-  }));
+  type Scoped = Dimension | IAutoMovieCountedGroup.Index;
+  const id = "tine-{tine}";
+  const spread = {
+    index: { dimension: "{tine}" },
+    count: tines.each,
+    course: {
+      type: "line", along: "z", align: "center",
+      length: difference(LENGTH, scaled(2, barWidth)), space: "around",
+    },
+  } as const;
+  const course = { type: "line", along: "x", align: "center", length: WIDTH, space: "around" } as const;
   return {
-    // The tines go through the bars.
-    fits: [
-      { parts: ["frame-bar", ...rows.map(({ id }) => id)], depth: scaled(0.5, quantity<Dimension>("tineDiameter")) },
-    ],
     hitch: HEIGHT,
     connections,
-    parts: [
-      ...parts,
-      ...declareBars<Dimension>(
-        rows.map(({ id, spread }) => ({
+    parts,
+    repeats: [{ parts: ["frame-bar"], course, count: tines.bars }],
+    groups: [{
+      index: "tine",
+      count: { name: "each", value: tines.each, least: 1, reason: "A bar has a tine to rake with." },
+      each: {
+        parts: paintSlots<Scoped>(declareBars<Scoped>([{
           id,
           radius: scaled<Dimension>(0.5, quantity<Dimension>("tineDiameter")),
           from: { part: null, spread, offset: { y: top } },
           to: { part: null, spread },
           ...IRON,
-        })),
-      ),
-    ],
-    repeats: [
-      {
-        parts: ["frame-bar", ...rows.map(({ id }) => id)],
-        course: {
-          type: "line", along: "x", align: "center", length: WIDTH, space: "around",
-        },
-        count: tines.bars,
+        }]), { ...DRAGGED_COLORS, ...colors }),
+        repeats: [{ parts: [id], course, count: tines.bars }],
+        fits: [{ parts: ["frame-bar", id], depth: scaled(0.5, quantity<Dimension>("tineDiameter")) }],
       },
-    ],
+    }],
   };
 }
 
@@ -331,7 +328,7 @@ function declareSledge(): IForm {
         size: [runnerWidth, support, BED_LENGTH] as const,
         on: {
           part: null,
-          offset: { x: scaled<Dimension>(sign / 2, WIDTH), y: runnerHeight },
+          offset: { x: scaled<Dimension>(scaled<never>(0.5, sign), WIDTH), y: runnerHeight },
         },
         by: { x: edge, y: "min" as const },
         ...WOOD,
@@ -339,7 +336,7 @@ function declareSledge(): IForm {
       ...SIDES.map(({ side, sign, edge }) => ({
         id: `runner-${side}`,
         size: [runnerWidth, runnerHeight, LENGTH] as const,
-        on: { part: null, offset: { x: scaled<Dimension>(sign / 2, WIDTH) } },
+        on: { part: null, offset: { x: scaled<Dimension>(scaled<never>(0.5, sign), WIDTH) } },
         by: { x: edge, y: "min" as const },
         ...WOOD,
       })),

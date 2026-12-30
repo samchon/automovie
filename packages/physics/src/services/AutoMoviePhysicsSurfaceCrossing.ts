@@ -244,7 +244,9 @@ export namespace AutoMoviePhysicsSurfaceCrossing {
 
   /** The surfaces at hand. */
   export interface ISession {
-    /** Judge all pairs at one moment. */
+    /**
+     * Judge all pairs at one moment.
+     */
     readonly read: (reading: IReading) => IRead;
   }
 
@@ -272,7 +274,9 @@ export namespace AutoMoviePhysicsSurfaceCrossing {
     return prepareSurfaceCrossing(props);
   }
 
-  /** Take triangles, which any number of parts and surfaces may then share. */
+  /**
+   * Take triangles, which any number of parts and surfaces may then share.
+   */
   export function prepareShape(props: IShapeProps): IShape {
     return prepareCrossingShape(props);
   }
@@ -308,7 +312,9 @@ export namespace AutoMoviePhysicsSurfaceCrossing {
     readonly shape: IShape;
   }
 
-  /** Put a shape at a place. Its vertices are carried there when a pair first comes near. */
+  /**
+   * Put a shape at a place. Its vertices are carried there when a pair first comes near.
+   */
   export function place(props: IPlaceProps): ISurface {
     return placeCrossingShape(props);
   }

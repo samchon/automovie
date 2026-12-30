@@ -64,6 +64,17 @@ test("stands every named table on the floor at its height and mass", (): void =>
   }
 });
 
+test("rejects a size from another table catalogue", () => {
+  for (const [kind, size] of [["dining", "length30"], ["serviceCounter", "height19"]] as const) {
+    assert.throws(
+      () => readPart(Table.part({ kind, size }), (table) => void table.weigh()),
+      (error: unknown) => error instanceof Error && Array.isArray(error.cause) &&
+        error.cause.some((finding) =>
+          finding.reason === "Unknown option on size" && finding.value === size),
+    );
+  }
+});
+
 test("takes the listed length of a counter and the listed height of a pupil desk", (): void => {
   readPart(Table.part({ kind: "serviceCounter", size: "length50" }), (counter) =>
     counter.spans([-25 * INCH, 0, -15 * INCH], [25 * INCH, 36 * INCH, 15 * INCH]),

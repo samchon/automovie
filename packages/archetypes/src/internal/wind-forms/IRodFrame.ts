@@ -10,7 +10,4 @@ export interface IRodFrame {
 
   /** From the rod to the pads: `out` crossed with `along`. */
   readonly across: IObjectPart.Point;
-
-  /** Lays `+X`, `+Y` and `+Z` along `out`, `along` and `across`. */
-  readonly turn: IObjectPart.Turn;
 }

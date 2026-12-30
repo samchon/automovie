@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { MEASURE as M } from "../authored-measures/MEASURE";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -32,6 +33,7 @@ import { declareQuadrupedFrame } from "./declareQuadrupedFrame";
 import { declareQuadrupedLead } from "./declareQuadrupedLead";
 import { drawQuadrupedHead } from "./drawQuadrupedHead";
 import { measureQuadruped } from "./measureQuadruped";
+import { noseMeasures } from "./noseMeasures";
 import { reshapesQuadruped } from "./reshapesQuadruped";
 import { sharedQuadrupedSites } from "./sharedQuadrupedSites";
 
@@ -56,9 +58,21 @@ export function declareQuadrupedAnimal<Id extends string>(
   props: IDeclareQuadrupedAnimalProps<Id>,
 ): IAutoMovieModelDeclaration<Id | CreateCohortQuadrupedAffordance> {
   const { lead, equipment, tack, build } = props;
-  // A named cohort stands alone. One that no row has leaves every row, so that the draw names them.
-  const named = props.rows.filter(({ key }) => key === props.cohort);
-  const rows = named.length > 0 ? named : props.rows;
+  const rows = props.cohort === undefined
+    ? props.rows
+    : props.rows.filter(({ key }) => key === props.cohort);
+  if (rows.length === 0)
+    return {
+      type: "model", location: props.location, id: props.id ?? props.family, name: props.name,
+      draw: {
+        family: props.family, seed: props.seed, units: {},
+        choices: { cohort: {
+          value: props.cohort,
+          options: Object.fromEntries(props.rows.map(({ key }) => [key, {}])),
+        } },
+      },
+      parts: [], physics: null,
+    };
   const fitted = declareEquipmentDraw(lead, equipment);
   const bent = bendQuadrupedJoints(props.joints, build?.angles);
   // The cohort's measured weight is that of its own bare body only.
@@ -69,7 +83,7 @@ export function declareQuadrupedAnimal<Id extends string>(
     const built = changeQuadrupedBody(row.body, build?.body);
     const body = { ...built, colors: { ...built.colors, ...props.colors } };
     const withers: number = build?.withers ?? row.withers;
-    const scale: number = withers / row.withers;
+    const scale = M.over({ dimension: "withersHeight" }, row.withers);
     const { ears } = body.head;
     const own = row.fragments({ body, withers, scale });
     const leadFragments = lead ? [declareQuadrupedLead(lead)] : [];
@@ -104,21 +118,26 @@ export function declareQuadrupedAnimal<Id extends string>(
     const fore = radiusOf("fore", quantity("foreRadius"), withers, scaledGirth(row.girths?.fore, scale));
     const when = { axis: "cohort", option: key };
     const option: IAutoMovieModelOption = {
+      ...row.measurements,
       figures: {
         ...(build?.withers === undefined ? { withersHeight: withers } : {}),
-        ...(build?.girth === undefined ? { girth: row.girth * scale } : {}),
-        backHeight: body.back * withers,
         ...reach.figures,
         ...neck.figures,
         ...head.figures,
         ...fore.figures,
         torsoAcross: body.section.across, torsoAlong: body.section.along,
         ...(bare ? { mass: row.bareMass! } : {}),
-        ...(ears ? { earWidth: ears.width * withers, earThickness: ears.plateThickness * withers } : {}),
       },
       laws: {
+        ...(build?.girth === undefined ? { girth: scaled(row.girth, scale) } : {}),
+        backHeight: scaled(body.back, { dimension: "withersHeight" }),
+        ...(ears ? {
+          earWidth: scaled(ears.width, { dimension: "withersHeight" }),
+          earThickness: scaled(ears.plateThickness, { dimension: "withersHeight" }),
+        } : {}),
         ...barrelLaws(),
         ...reach.laws,
+        ...noseMeasures(body.head),
         ...neck.laws,
         ...head.laws,
         ...fore.laws,
@@ -129,6 +148,7 @@ export function declareQuadrupedAnimal<Id extends string>(
     };
     return {
       key, option, contacts: skeleton.contacts,
+      groups: own.flatMap((fragment) => fragment.groups ?? []).map((group) => ({ ...group, when })),
       drawings: props.detail === "high"
         ? drawQuadrupedHead(body.head, withers).map((drawing) => ({ ...drawing, when }))
         : [],
@@ -166,6 +186,7 @@ export function declareQuadrupedAnimal<Id extends string>(
       family: props.family, seed: props.seed,
       units: {
         ...QUADRUPED_UNITS, ...fitted.units, ...worn.units, ...props.units,
+        noseDrop: "m", noseAhead: "m", noseLength: "m",
         neckLength: "m", neckPitch: "degrees", neckRise: "m", neckRun: "m", foreGirth: "m", foreRadius: "m",
         neckRadius: "m", neckGirth: "m", headGirth: "m", trunkLength: "m", limbTrack: "m", backHeight: "m", headRadius: "m",
         torsoAcross: "", torsoAlong: "", barrelWidthRadius: "m", barrelDepthRadius: "m",
@@ -190,6 +211,7 @@ export function declareQuadrupedAnimal<Id extends string>(
       laws: fitted.laws,
     },
     parts: variants.flatMap((v) => v.parts),
+    groups: variants.flatMap((v) => v.groups),
     connections: variants.flatMap((v) => v.connections),
     fits: variants.flatMap((v) => v.fits),
     unknowns: variants.flatMap((v) => v.unknowns),
@@ -230,19 +252,19 @@ function neckOf(
 ): Required<Pick<IAutoMovieModelOption, "figures" | "laws">> {
   if (!("length" in poll))
     return {
-      figures: {
-        neckRise: (poll.rise + neck.root) * withers,
-        neckRun: poll.ahead * withers,
+      figures: {},
+      laws: {
+        neckRise: scaled(M.plus(poll.rise, neck.root), withers),
+        neckRun: scaled(poll.ahead, withers),
+        neckLength: { type: "distance", offsets: ["neckRise", "neckRun"] },
+        neckPitch: { type: "inclination", rise: "neckRise", run: "neckRun" },
       },
-      laws: { neckLength: { type: "distance", offsets: ["neckRise", "neckRun"] } },
     };
   const length = measureQuadruped(poll.length, withers);
-  return typeof length === "number"
-    ? { figures: { neckPitch: poll.pitch, neckLength: length }, laws: {} }
-    : {
-        figures: { neckPitch: poll.pitch },
-        laws: { neckLength: scaled(1, length) },
-      };
+  return {
+    figures: {},
+    laws: { neckPitch: scaled(1, poll.pitch), neckLength: scaled(1, length) },
+  };
 }
 
 /**
@@ -253,10 +275,10 @@ function radiusOf(
   bar: "neck" | "head" | "fore",
   radius: QuadrupedProportion,
   withers: number,
-  girth: number | undefined,
+  girth: IAutoMovieModelDeclaration.IExpression<string> | undefined,
 ): Required<Pick<IAutoMovieModelOption, "figures" | "laws">> {
   if (typeof radius === "number")
-    return { figures: { [`${bar}Radius`]: radius * withers }, laws: {} };
+    return { figures: {}, laws: { [`${bar}Radius`]: scaled(radius, withers) } };
   if (girth === undefined)
     return {
       figures: {},
@@ -265,12 +287,13 @@ function radiusOf(
         : { [`${bar}Radius`]: scaled(1, radius) },
     };
   return {
-    figures: { [`${bar}Girth`]: girth },
+    figures: {},
     laws: {
+      [`${bar}Girth`]: scaled(1, girth),
       [`${bar}Radius`]: {
         operator: "/",
         left: { dimension: `${bar}Girth` },
-        right: 2 * Math.PI,
+        right: scaled(2, Math.PI),
       },
     },
   };
@@ -279,7 +302,7 @@ function radiusOf(
 /** A cohort's measured girth on an animal of another height. */
 function scaledGirth(
   girth: number | undefined,
-  scale: number,
-): number | undefined {
-  return girth === undefined ? undefined : girth * scale;
+  scale: IAutoMovieModelDeclaration.IExpression<string>,
+): IAutoMovieModelDeclaration.IExpression<string> | undefined {
+  return girth === undefined ? undefined : M.times(girth, scale);
 }

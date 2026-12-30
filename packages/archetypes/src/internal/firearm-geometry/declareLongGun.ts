@@ -84,7 +84,7 @@ export function declareLongGun(
   const foreEnd = declareLongGunForeEnd(
     build,
     colors.foreEnd,
-    difference(hold, 0.5 * build.foreEndLength),
+    difference(hold, scaled<Dimension>(0.5, build.foreEndLength)),
     muzzleLoaded ? lock.rod : undefined,
   );
   const grip: Quantity = { operator: "-", left: pull, right: build.gripBack };
@@ -107,8 +107,8 @@ export function declareLongGun(
             at: {
               part: null,
               offset: {
-                x: -0.5 * build.receiverWidth,
-                z: difference(breech, 0.5 * lock.breech.port),
+                x: scaled<Dimension>(-0.5, build.receiverWidth),
+                z: difference(breech, scaled<Dimension>(0.5, lock.breech.port)),
               },
               facing: {
                 out: { x: -1, y: 0, z: 0 },
@@ -118,12 +118,35 @@ export function declareLongGun(
           },
         ]
       : [];
+  const support = touching([
+    {
+      id: "foreEnd",
+      symmetry: "none",
+      at: {
+        part: "fore-end",
+        align: { x: "center", y: "center", z: "center" },
+        axes: "model",
+        facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+      },
+      aperture: build.foreEndDiameter,
+      length: build.foreEndLength,
+    },
+  ]);
   return {
     type: "model",
     location,
     id,
     name: form.name,
     draw,
+    groups: action.pipes === undefined ? [] : [{
+      ...action.pipes,
+      atFirst: {
+        ...action.pipes.atFirst,
+        parts: [foreEnd.part],
+        connections: [foreEnd.connection],
+        sites: [...(action.pipes.atFirst?.sites ?? []), ...support],
+      },
+    }],
     parts: [
       {
         id: "stock",
@@ -136,16 +159,16 @@ export function declareLongGun(
             chamferedSection<Dimension>(
               "xy",
               0,
-              0.5 * build.stockWidth,
-              0.5 * build.stockHeight,
-              build.stockBevel * build.stockWidth,
+              scaled<Dimension>(0.5, build.stockWidth),
+              scaled<Dimension>(0.5, build.stockHeight),
+              scaled<Dimension>(build.stockBevel, build.stockWidth),
             ),
             chamferedSection<Dimension>(
               "xy",
               neck,
               build.stockNeck,
               build.stockNeck,
-              0.5 * build.stockNeck,
+              scaled<Dimension>(0.5, build.stockNeck),
               { x: 0, other: build.stockDrop },
             ),
           ],
@@ -178,17 +201,17 @@ export function declareLongGun(
             scaled(0.5, calibre),
             barrel,
           ),
-      foreEnd.part,
+      ...(action.pipes === undefined ? [foreEnd.part] : []),
       {
         id: "grip",
         color: colors.stock,
         shape: {
           type: "strut",
           radius: build.gripRadius,
-          from: { part: null, offset: { y: -build.gripDrop, z: grip } },
+          from: { part: null, offset: { y: scaled<never>(-1, build.gripDrop), z: grip } },
           to: {
             part: null,
-            offset: { y: -build.gripDrop - build.gripLength, z: grip },
+            offset: { y: difference<Dimension>(scaled<never>(-1, build.gripDrop), build.gripLength), z: grip },
           },
         },
       },
@@ -205,7 +228,7 @@ export function declareLongGun(
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: -build.stockDrop } },
+        parent: { part: null, offset: { y: scaled<never>(-1, build.stockDrop) } },
         child: { part: "stock" },
       },
       placeAlongGun<Dimension>("barrel", 0, breech),
@@ -215,9 +238,9 @@ export function declareLongGun(
         child: { part: "receiver", align: { z: "max" } },
       },
       ...receiver.connections,
-      foreEnd.connection,
+      ...(action.pipes === undefined ? [foreEnd.connection] : []),
       {
-        parent: { part: null, offset: { y: -build.triggerDrop, z: pull } },
+        parent: { part: null, offset: { y: scaled<never>(-1, build.triggerDrop), z: pull } },
         child: { part: "trigger", align: { z: "max" } },
       },
       ...action.connections,
@@ -248,21 +271,10 @@ export function declareLongGun(
           axes: "model",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        aperture: 2 * build.gripRadius,
+        aperture: scaled<Dimension>(2, build.gripRadius),
         length: build.gripLength,
       },
-      {
-        id: "foreEnd",
-        symmetry: "none",
-        at: {
-          part: "fore-end",
-          align: { x: "center", y: "center", z: "center" },
-          axes: "model",
-          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        },
-        aperture: build.foreEndDiameter,
-        length: build.foreEndLength,
-      },
+      ...(action.pipes === undefined ? support : []),
       {
         id: "butt",
         at: {

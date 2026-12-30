@@ -40,7 +40,7 @@ export function declareEnvironmentLift(
   const plate = call && {
     ...call,
     id: "call",
-    model: "part" in call.model ? AutoMovieEnvironmentFeature.demand({ model: call.model, demand: {
+    model: call.model && "part" in call.model ? AutoMovieEnvironmentFeature.demand({ model: call.model, demand: {
       mount: "mount",
       ...(call.site === undefined ? {} : { sites: { [call.site]: {} } }),
     } }) : call.model,
@@ -111,7 +111,7 @@ export function declareEnvironmentLift(
     }),
   });
   const cab = carrier.cars[0]!;
-  if (!("part" in cab.model)) return carrier;
+  if (!cab.model || !("part" in cab.model)) return carrier;
   const model = AutoMovieEnvironmentFeature.demand({
     model: cab.model,
     demand: {

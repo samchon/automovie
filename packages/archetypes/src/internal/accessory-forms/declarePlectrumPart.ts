@@ -34,7 +34,7 @@ export function declarePlectrumPart(
   const corner =
     (side: 1 | -1) =>
     ({ out, up }: AutoMovieArchetypeInstrumentAccessory.IEdgePoint) => ({
-      x: times(side * out, width),
+      x: times(side, times(out, width)),
       y: times(up, length),
     });
   const points = [...outline.map(corner(1)), ...[...outline].reverse().map(corner(-1))];

@@ -1,7 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDeskMonitor } from "../../models/props/instrument/AutoMovieArchetypeDeskMonitor";
-import { builtCount } from "../authored-measures/builtCount";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -39,19 +38,18 @@ export function declareDeskMonitorPart(
   );
   const { panelWidth, panelHeight, panelThickness, bezel, columnWidth, buttonDiameter } = size;
   const { panel, edge } = build;
-  const stated: number = params.panels ?? (kind === "single" ? 1 : 2);
-  const count: number = builtCount(stated, PANELS);
+  const count: number = params.panels ?? (kind === "single" ? 1 : 2);
 
   const minus = (left: Measure, right: Measure): Measure => difference<string>(left, right);
   const plus = (left: Measure, right: Measure): Measure => sum<string>(left, right);
   const half = (value: Measure): Measure => scaled<string>(0.5, value);
-  const ofColumn = (share: number): Measure => scaled<string>(share, columnWidth);
+  const ofColumn = (share: Measure): Measure => scaled<string>(share, columnWidth);
 
   const middle: Measure = plus(size.baseThickness, size.standHeight);
   const pitch: Measure = plus(panelWidth, size.screenGap);
   const [side, rise] = [half(panelWidth), half(panelHeight)] as const;
   /** The depth of a place before the back of the panels, as a share of their thickness. */
-  const at = (share: number): Measure => plus(columnWidth, scaled<string>(share, panelThickness));
+  const at = (share: Measure): Measure => plus(columnWidth, scaled<string>(share, panelThickness));
   const screen: Measure[] = [
     minus(panelWidth, scaled<string>(2, bezel)),
     minus(panelHeight, scaled<string>(2, bezel)),
@@ -67,9 +65,9 @@ export function declareDeskMonitorPart(
     sleeve: rodPiece(half(columnWidth), size.sleeveHeight, {
       matter: "aluminium",
       at: [0, plus(size.baseThickness, half(size.sleeveHeight)), 0],
-      bore: ofColumn(0.5 * build.bore),
+      bore: ofColumn(half(build.bore)),
     }),
-    column: rodPiece(ofColumn(0.5 * build.column), size.standHeight, {
+    column: rodPiece(ofColumn(half(build.column)), size.standHeight, {
       matter: "aluminium",
       on: "height",
       at: [0, plus(size.baseThickness, half(size.standHeight)), 0],
@@ -81,16 +79,6 @@ export function declareDeskMonitorPart(
       bevel: ofColumn(edge.head),
     }),
   };
-  if (count > 1)
-    pieces["crossbar"] = boxPiece(
-      [scaled<string>(count - 1, pitch), ofColumn(build.bar.height), ofColumn(build.bar.depth)],
-      {
-        matter: "aluminium",
-        on: "tilt",
-        at: [0, middle, ofColumn(1 - 0.5 * build.bar.depth)],
-        bevel: ofColumn(edge.bar),
-      },
-    );
   const moves: Record<string, IObjectPart.IMove> = {
     height: { type: "slide", range: [0, size.columnTravel], at: [0, middle, 0] },
     tilt: {
@@ -108,40 +96,49 @@ export function declareDeskMonitorPart(
       matter: "steel",
     },
   };
-  const ports: Record<string, IObjectPart.IPort> = {};
-
-  for (let index = 0; index < count; ++index) {
-    const named = (name: string): string =>
-      index === 0
-        ? name
-        : index === 1
-          ? `second${name[0]!.toUpperCase()}${name.slice(1)}`
-          : `${name}${index + 1}`;
-    const x: Measure = scaled<string>((count - 1) / 2 - index, pitch);
+  const crossbar = boxPiece(
+    [scaled<string>(difference<never>(count, 1), pitch), ofColumn(build.bar.height), ofColumn(build.bar.depth)],
+    {
+      matter: "aluminium",
+      on: "tilt",
+      at: [0, middle, ofColumn(minus(1, half(build.bar.depth)))],
+      bevel: ofColumn(edge.bar),
+    },
+  );
+  const offset = (index: Measure): Measure =>
+    scaled<string>(minus(half(minus(count, 1)), index), pitch);
+  const screenGroup = (
+    named: (name: string) => string,
+    x: Measure,
+  ): IObjectPart.IGroupBody => {
+    const pieces: Record<string, IObjectPart.IPiece> = {};
+    const moves: Record<string, IObjectPart.IMove> = {};
+    const sites: Record<string, IObjectPart.ISite> = {};
+    const ports: Record<string, IObjectPart.IPort> = {};
     /** A piece before the housing's back, between two shares of the panel's thickness. */
     const layer = (
       size2: readonly [Measure, Measure],
-      from: number,
-      to: number,
+      from: Measure,
+      to: Measure,
       matter: IObjectPart.Matter,
       dx: Measure = 0,
       dy: Measure = 0,
     ): IObjectPart.IPiece =>
-      boxPiece([size2[0], size2[1], scaled<string>(to - from, panelThickness)], {
+      boxPiece([size2[0], size2[1], scaled<string>(minus(to, from), panelThickness)], {
         matter,
         on: "tilt",
-        at: [plus(x, dx), plus(middle, dy), at(0.5 * (from + to))],
+        at: [plus(x, dx), plus(middle, dy), at(half(plus(from, to)))],
       });
     const [dx, dy] = [minus(side, half(bezel)), minus(rise, half(bezel))] as const;
     pieces[named("panel")] = layer([panelWidth, panelHeight], 0, panel.back, "plastic");
     pieces[named("glass")] = layer(
       [screen[0]!, screen[1]!],
       panel.back,
-      panel.back + panel.glass,
+      plus(panel.back, panel.glass),
       "glass",
     );
     for (const sign of [1, -1]) {
-      const name: string = sign > 0 ? "" : "2";
+      const name: string = sign > 0 ? "" : "Opposite";
       pieces[`${named("rail")}${name}`] = layer(
         [panelWidth, bezel], panel.back, 1, "plastic", 0, scaled<string>(sign, dy),
       );
@@ -174,7 +171,7 @@ export function declareDeskMonitorPart(
       on: named("powerButton"),
     };
     sites[named("face")] = {
-      at: [x, middle, at(panel.back + panel.glass)],
+      at: [x, middle, at(plus(panel.back, panel.glass))],
       turn: OBJECT_TURNS.Y_TO_POS_Z,
       surface: { type: "rectangle", width: screen[0]!, depth: screen[1]! },
       matter: "glass",
@@ -191,13 +188,37 @@ export function declareDeskMonitorPart(
     };
     ports[named("powerInlet")] = inlet;
     sites[named("powerInlet")] = { ...inlet, surface: { type: "point" } };
-  }
+    return { pieces, moves, sites, ports };
+  };
+  const panels = { name: "panels", value: count, least: PANELS, reason: "The stand carries a panel." };
+  const row = { operator: ">", left: count, right: 1 } as const;
+  const second = screenGroup((name) => `second${name[0]!.toUpperCase()}${name.slice(1)}`, offset(1));
   return declareObjectPart({
     kg,
-    counts: { panels: { count: stated, least: PANELS, reason: "The stand carries a panel." } },
     pieces,
     moves,
     sites,
-    ports,
+    groups: [{
+      index: "head",
+      count: panels,
+      enabled: difference<never>(1, row),
+      atFirst: screenGroup((name) => name, 0),
+    }, {
+      index: "head",
+      count: panels,
+      enabled: row,
+      atFirst: screenGroup((name) => name, offset(0)),
+      atSecond: {
+        ...second,
+        pieces: { crossbar, ...second.pieces },
+        groups: [{
+          index: "panel",
+          count: panels,
+          first: 3,
+          extra: -2,
+          each: screenGroup((name) => `${name}{panel}`, offset({ dimension: "{panel.previous}" })),
+        }],
+      },
+    }],
   });
 }

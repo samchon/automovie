@@ -1,3 +1,4 @@
+import { scaled } from "../authored-measures/scaled";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { easedForm } from "../detail-forms/easedForm";
 import { piecedForm } from "../detail-forms/piecedForm";
@@ -43,7 +44,7 @@ export const CANNON_PIECES_DRESS: readonly IDetailForm.Row[] = [
     ...[-1, 1].flatMap((side) => [-1, 1].map((end) => ({
       dress: BED_BOLT,
       size: [0.08, [0, 0.08], [0, 0.08]],
-      at: [0.46 * side, -0.2, 0.4 * end],
+      at: [scaled<never>(0.46, side), -0.2, scaled<never>(0.4, end)],
       turn: { z: 90 },
     } as const))),
   )],

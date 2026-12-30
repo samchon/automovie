@@ -208,3 +208,33 @@ test("C10: readerCuts skips curves outside the requested window and solves share
   readerCuts(pieces, laws, { start: 0, end: 2 }, cache);
   assert.ok(lateReads > 0);
 });
+
+test.each([8, 16])("one curve across %i adjacent pieces needs one knot scan, including reversed input", (count) => {
+  const piece = pass("release").pieces[0]!;
+  const times = Float64Array.of(0, 1);
+  let scans = 0;
+  const place: IAutoMovieStagedCurve = {
+    kind: "place", width: 3,
+    get times() { ++scans; return times; },
+    coefficients: Float64Array.of(0, 15 / 16, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+  };
+  const pieces = Array.from({ length: count }, (_, i) => ({
+    ...piece, place, attitude: null, coordinates: [], parted: [],
+    interval: { start: i / count, end: (i + 1) / count },
+  }));
+  const edges = Array.from({ length: count + 1 }, (_, i) => i / count);
+  const expected = new Set([...edges, 15 / 32]);
+  const read = (some: typeof pieces) => new Set(readerCuts(some, []));
+  assert.deepEqual(read(pieces), expected);
+  const first = scans;
+  scans = 0;
+  const gap = pieces.filter(({ interval }) => interval.end <= 3 / 8 || interval.start >= 1 / 2);
+  assert.deepEqual(read(gap), new Set(edges.filter((t) => t <= 3 / 8 || t >= 1 / 2)));
+  const split = scans;
+  scans = 0;
+  assert.deepEqual(read([...pieces].reverse()), expected);
+  const reverse = scans;
+  scans = 0;
+  assert.deepEqual(read([...gap, ...pieces]), expected);
+  assert.deepEqual([first, split, reverse, scans], [1, 2, 1, 1]);
+});

@@ -118,6 +118,41 @@ function depth(place: number): number {
   return 11.5 * Math.sqrt((1.17 - place) / 0.23) * (1 + t);
 }
 
+test("a direct forefoot centre skips the dorsal construction on the sole", () => {
+  const foot = broadFoot(() => 3);
+  const reference = leadHumanForefoot(foot, 0.68, 0.94, 1.17);
+  let tops = 0;
+  let projections = 0;
+  const over: IHumanLimbTube["over"] = (point, place, contact) => {
+    ++projections;
+    return foot.over(point, place, contact);
+  };
+  over.centre = (place) => [-7, place, 3];
+  const led = leadHumanForefoot({
+    ...foot, over,
+    at: (place, turn) => {
+      if (turn === 90) ++tops;
+      return foot.at(place, turn);
+    },
+  }, 0.68, 0.94, 1.17);
+  for (const place of [0.81, 1.08]) {
+    tops = projections = 0;
+    for (const z of [-2, 3, 5, 8, 1]) {
+      const point: AutoMovieVector3Tuple = [-7, place, z];
+      const actual: AutoMovieVector3Tuple[] = [];
+      const expected: AutoMovieVector3Tuple[] = [];
+      assert.equal(
+        led.over(point, place, (skin) => actual.push(skin)),
+        reference.over(point, place, (skin) => expected.push(skin)),
+      );
+      assert.deepEqual(actual, expected);
+      if (z === 3) assert.equal(tops, 0);
+    }
+    assert.equal(tops, 1);
+    assert.equal(projections, 3);
+  }
+});
+
 test("a broad offset forefoot stays convex through both sides and reports the same signed rays near the pole", () => {
   const foot: IHumanLimbTube = broadFoot(() => 3);
   let probes: number = 0;
@@ -207,6 +242,7 @@ test("tilted forefoot relief keeps both side tangents and inherited dorsal turns
     let centre: AutoMovieVector3Tuple | undefined;
     fitted.over(top, place, (_, middle) => { centre = middle; });
     assert.ok(centre);
+    assert.deepEqual(fitted.over.centre?.(place), centre);
     const depth: number = V.distance(top, centre);
     const scale: number = V.distance(led.at(place, 90), centre) / depth;
     assert.ok(scale > 0 && scale < 1);

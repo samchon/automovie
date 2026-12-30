@@ -10,6 +10,7 @@ import type {
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentReader,
+  IAutoMovieEnvironmentRouteGraph,
   IAutoMovieEnvironmentWalkable,
   IAutoMovieGeometryError,
   IAutoMovieJointClearance,
@@ -27,11 +28,14 @@ import type {
 import { beside } from "../family/beside";
 import { familyFinding } from "../family/familyFinding";
 import { unanswered } from "../family/unanswered";
+import { preparePartOpeningPassage } from "../part-model/preparePartOpeningPassage";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import { pathValue } from "../path-tree/pathValue";
 import { pathValues } from "../path-tree/pathValues";
+import { edgeCrossesRay } from "../planar-intersection/edgeCrossesRay";
 import { copyPlainContent } from "../plain-content/copyPlainContent";
+import { digestPlainContent } from "../plain-content/digestPlainContent";
 import { askRoute } from "../route-plan/askRoute";
 import { firstTouch } from "../solid-travel/firstTouch";
 import { EnvironmentFault } from "./EnvironmentFault";
@@ -60,15 +64,19 @@ import { groundShape } from "./groundShape";
 import { jointClearances } from "./jointClearances";
 import { layGround } from "./layGround";
 import { mechanismMoves } from "./mechanismMoves";
+import { moveRidingInputs } from "./moveRidingInputs";
 import { planLinkRoute } from "./planLinkRoute";
+import { poseModelPaths } from "./poseModelPaths";
 import { prepareLinkRouteGraph } from "./prepareLinkRouteGraph";
 import { prepareWaterQuery } from "./prepareWaterQuery";
+import { publishPoseLayout } from "./publishPoseLayout";
 import { readEnvironmentSource } from "./readEnvironmentSource";
 import type { readEnvironmentSpace } from "./readEnvironmentSpace";
 import { prepareRoomFaces } from "./prepareRoomFaces";
 import { releaseWallPlacements } from "./releaseWallPlacements";
 import { roomViews } from "./roomViews";
 import { sameImage } from "./sameImage";
+import { stationPathKey } from "./stationPathKey";
 import { terrainDrawing } from "./terrainDrawing";
 import { walkableRegions } from "./walkableRegions";
 
@@ -95,7 +103,10 @@ export function installEnvironment(
       states: readonly IAutoMovieCompilerEnvironment.IState[],
       at: number,
       tell: (fault: EnvironmentFault) => void,
+      paths?: ReadonlySet<string>,
     ) => ReturnType<ReturnType<typeof mechanismMoves>>;
+    /** Share the placement index and mechanical laws, but keep each reader's event history private. */
+    readonly prepareMoves: () => IPlace["moves"];
     /** Its solids near a box, indexed at the first question for them. */
     readonly solids: ReturnType<typeof collisionIndex.retained<IAutoMovieEnvironmentCollisionShape>>;
     /** Compiled spaces indexed by id on first space-scoped demand. */
@@ -125,8 +136,8 @@ export function installEnvironment(
     readonly staticDrawings: () => ReadonlyMap<string, IAutoMovieCompilerEnvironment.IDraw>;
     /** Shared water query prepared lazily once per retained state when `state.waters` is present (#8931). */
     readonly waterQueryOf: () => ReturnType<typeof prepareWaterQuery> | undefined;
-    /** Static link-route graph prepared lazily once per retained state for repeated `linkRoute` calls. */
-    readonly linkRouteGraphOf: () => ReturnType<typeof prepareLinkRouteGraph>;
+    /** Topology and passage clearances of this occurrence, shared by reads and route searches. */
+    readonly routes: () => ReturnType<typeof bindRoutes>;
     /** Carriers may name a state, but only their cars have placements. */
     readonly placementOf: ReturnType<typeof environmentStates>["placementOf"];
     /** Only routes need the grounds of moved models. A pose uses the layout's own ground pass. */
@@ -135,6 +146,12 @@ export function installEnvironment(
   interface IRetained extends IPlace {
     /** Always re-sample the original occurrence, including on a reverse seek. */
     readonly original?: IRetained;
+    /** Keep joint and pickup choices before the absolute riding transform. */
+    readonly beforeRide?: IRetained;
+    /** Carry this exact set through a change in the parent space frame. */
+    readonly released?: readonly string[];
+    /** Prepared poses draw their terrain without re-entering a compiler request. */
+    readonly drawTerrain?: (input: IEnvironmentState.ITerrain) => Result<IAutoMovieCompilerEnvironment.IDraw>;
     readonly input: IEnvironmentInput;
     readonly dependencies: Result<null>;
     /**
@@ -218,6 +235,10 @@ export function installEnvironment(
         prev.frameKey !== next.frameKey) return false;
     }
     return (
+      sameList(before.state.layout.placements, after.state.layout.placements) &&
+      sameList(before.state.layout.spaces, after.state.layout.spaces) &&
+      sameList(before.state.anchors, after.state.anchors) &&
+      sameList(before.state.instances, after.state.instances) &&
       sameList(before.state.drawings, after.state.drawings) &&
       sameList(before.state.terrain, after.state.terrain) &&
       sameList(before.state.patches, after.state.patches) &&
@@ -241,22 +262,26 @@ export function installEnvironment(
     borrowable: true,
     equals: sameSnapshot,
     execute(context, { input: { input } }, before) {
-      const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] = [];
-      const tell = (fault: EnvironmentFault): void => { errors.push(environmentFinding("environment.layout", fault)); };
-      try {
-        const snapshot = environmentElementResults.evaluate(
-          input,
-          (content: unknown): string => context.digest(content),
-          before ?? undefined,
-        );
-        for (const fault of snapshot.faults) tell(fault);
-        return errors.length ? { success: false, value: snapshot, errors } : { success: true, value: snapshot };
-      } catch (error) {
-        environmentFaults(error, []).forEach(tell);
-        return { success: false, value: null, errors };
-      }
+      return buildElements(input, (value) => context.digest(value), before ?? undefined);
     },
   });
+  type Relative<T> = IAutoMovieResult<T, IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>, T | null>;
+  function buildElements(
+    input: IEnvironmentInput,
+    digest: (value: unknown) => string,
+    before?: environmentElementResults.ISnapshot,
+  ): Relative<environmentElementResults.ISnapshot> {
+    const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] = [];
+    const tell = (fault: EnvironmentFault): void => { errors.push(environmentFinding("environment.layout", fault)); };
+    try {
+      const snapshot = environmentElementResults.evaluate(input, digest, before);
+      for (const fault of snapshot.faults) tell(fault);
+      return errors.length ? { success: false, value: snapshot, errors } : { success: true, value: snapshot };
+    } catch (error) {
+      environmentFaults(error, []).forEach(tell);
+      return { success: false, value: null, errors };
+    }
+  }
   const layout = registry.register<IAsked, IEnvironmentState, AutoMovieEnvironmentFindingKind,
     IEnvironmentState | null>({
     name: "environment.layout",
@@ -265,35 +290,46 @@ export function installEnvironment(
     frozen: true,
     execute(context, asked) {
       const { input, release } = asked.input;
-      if (release?.retained) {
-        const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] = [];
-        const state = releaseWallPlacements(release.retained, release.ids, (data) => context.digest(data),
-          (fault) => errors.push(environmentFinding("environment.pose", fault)));
-        const sights = evaluateDeclaredSights(input, state, errors);
-        const value = sights.length ? { ...state, sights } : state;
-        return errors.length ? { success: false, value, errors } : { success: true, value };
-      }
-      const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] =
-        checkEnvironmentFinishes(input.source, input.kinds);
-      for (const { path, input: child } of input.layouts ?? [])
-        for (const error of checkEnvironmentFinishes(child.source, child.kinds))
-          errors.push({ ...error, segments: ["space", ...path, "layout", ...error.segments] });
-      const warnings = environmentLooks(input.source, input.kinds);
-      for (const { path, input: child } of input.layouts ?? [])
-        for (const warning of environmentLooks(child.source, child.kinds))
-          warnings.push({ ...warning, segments: ["space", ...path, "layout", ...warning.segments] });
-      const heard = warnings.length ? { warnings } : {};
-      const built = elements(context, release ? { input: { input, key: release.baseKey } } : asked);
-      if (!built.success) errors.push(...built.errors);
-      if (built.value === null)
-        return { success: false, value: null, errors, ...heard };
-      const state = release ? releaseWallPlacements(built.value.state, release.ids, (data) => context.digest(data),
-        (fault) => errors.push(environmentFinding("environment.pose", fault))) : built.value.state;
-      const sights = evaluateDeclaredSights(input, state, errors);
-      const value: IEnvironmentState = sights.length > 0 ? { ...state, sights } : state;
-      return errors.length ? { success: false, value, errors, ...heard } : { success: true, value, ...heard };
+      return buildLayout(input, release, (value) => context.digest(value), () =>
+        elements(context, release ? { input: { input, key: release.baseKey } } : asked));
     },
   });
+
+  /** A retained read and a registered layout apply the same cuts before measuring visibility. */
+  function buildLayout(
+    input: IEnvironmentInput,
+    release: Pick<NonNullable<IAsked["release"]>, "ids" | "retained"> | undefined,
+    digest: (value: unknown) => string,
+    build: () => Relative<environmentElementResults.ISnapshot>,
+  ): Relative<IEnvironmentState> {
+    if (release?.retained) {
+      const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] = [];
+      const state = releaseWallPlacements(release.retained, release.ids, digest,
+        (fault) => errors.push(environmentFinding("environment.pose", fault)));
+      const sights = evaluateDeclaredSights(input, state, errors);
+      const value = sights.length ? { ...state, sights } : state;
+      return errors.length ? { success: false, value, errors } : { success: true, value };
+    }
+    const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] =
+      checkEnvironmentFinishes(input.source, input.kinds);
+    for (const { path, input: child } of input.layouts ?? [])
+      for (const error of checkEnvironmentFinishes(child.source, child.kinds))
+        errors.push({ ...error, segments: ["space", ...path, "layout", ...error.segments] });
+    const warnings = environmentLooks(input.source, input.kinds);
+    for (const { path, input: child } of input.layouts ?? [])
+      for (const warning of environmentLooks(child.source, child.kinds))
+        warnings.push({ ...warning, segments: ["space", ...path, "layout", ...warning.segments] });
+    const heard = warnings.length ? { warnings } : {};
+    const built = build();
+    if (!built.success) errors.push(...built.errors);
+    if (built.value === null)
+      return { success: false, value: null, errors, ...heard };
+    const state = release ? releaseWallPlacements(built.value.state, release.ids, digest,
+      (fault) => errors.push(environmentFinding("environment.pose", fault))) : built.value.state;
+    const sights = evaluateDeclaredSights(input, state, errors);
+    const value: IEnvironmentState = sights.length > 0 ? { ...state, sights } : state;
+    return errors.length ? { success: false, value, errors, ...heard } : { success: true, value, ...heard };
+  }
   const place = registry.register<IAsked, IPlace, AutoMovieEnvironmentFindingKind, IPlace | null>(
     {
       name: "environment.place",
@@ -303,182 +339,390 @@ export function installEnvironment(
       execute(context, key) {
         const laid = layout(context, key);
         if (laid.value === null) return unanswered(laid);
-        const state: IEnvironmentState = laid.value;
-        let preparedMoves: ReturnType<typeof mechanismMoves> | undefined;
-        let targets: ReturnType<typeof environmentStates> | undefined;
-        // The retained layout owns the index. Reverse seeks on posed snapshots use the original layout.
-        function stateTargets(): ReturnType<typeof environmentStates> {
-          targets ??= environmentStates(state.layout.placements, state.mechanism.ways);
-          return targets;
-        }
-        let anchorTree: IPathTree<string, IAutoMovieEnvironmentAnchor> | undefined;
-        let partitionedCollisions:
-          | {
-              readonly key: string;
-              readonly anchored: readonly IAutoMovieEnvironmentCollisionShape[];
-              readonly movable: readonly IAutoMovieEnvironmentCollisionShape[];
-            }
-          | undefined;
-        let spacesById:
-          | Map<string, IEnvironmentState["layout"]["spaces"][number]>
-          | undefined;
-        let patchesBySpace:
-          | Map<string, readonly IEnvironmentState.IPatch[]>
-          | undefined;
-        let portalsBySpace:
-          | Map<string, readonly IEnvironmentState["portals"][number][]>
-          | undefined;
-        let supportsBySpace:
-          | Map<string, readonly IEnvironmentState.IPatch["support"][]>
-          | undefined;
-        let drawingsByPlacement:
-          | Map<string, IAutoMovieCompilerEnvironment.IDraw>
-          | undefined;
-        let preparedWater: ReturnType<typeof prepareWaterQuery> | null | undefined;
-        let preparedLinkRouteGraph: ReturnType<typeof prepareLinkRouteGraph> | undefined;
-        let roomFacesReader: ReturnType<typeof prepareRoomFaces> | undefined;
-        let groundsByEntry: Map<string, IEnvironmentState.IGround[]> | undefined;
-        const grounds: Map<string, ReturnType<IPlace["groundOf"]>> = new Map();
-        // The first layer query builds this index for both direct queries and prepared readers.
-        // Ground queries here use world-space patches. Only a local-height request needs layer frames.
-        function spaceOf(spaceId: string): IEnvironmentState["layout"]["spaces"][number] | undefined {
-          if (!spacesById) {
-            spacesById = new Map();
-            for (const space of state.layout.spaces) spacesById.set(space.id, space);
-          }
-          return spacesById.get(spaceId);
-        }
-        const getPatchesBySpace = (): Map<string, readonly IEnvironmentState.IPatch[]> => {
-          if (!patchesBySpace) {
-            const grouped: Map<string, IEnvironmentState.IPatch[]> = new Map();
-            for (const patch of state.patches) {
-              const sid: string = patch.support.spaceId;
-              let bucket: IEnvironmentState.IPatch[] | undefined = grouped.get(sid);
-              if (!bucket) grouped.set(sid, (bucket = []));
-              bucket.push(patch);
-            }
-            patchesBySpace = grouped;
-          }
-          return patchesBySpace;
-        };
-        const getPortalsBySpace = (): Map<string, readonly IEnvironmentState["portals"][number][]> => {
-          if (!portalsBySpace) {
-            const grouped = new Map<string, IEnvironmentState["portals"][number][]>();
-            for (const portal of state.portals) {
-              let bucket = grouped.get(portal.spaceId);
-              if (!bucket) grouped.set(portal.spaceId, (bucket = []));
-              bucket.push(portal);
-            }
-            portalsBySpace = grouped;
-          }
-          return portalsBySpace;
-        };
-        const value: IPlace = {
-          state,
-          readRoomFaces: (spaceId) => (roomFacesReader ??= prepareRoomFaces(state))(spaceId),
-          moves: (states, at, tell) => {
-            if (!states.length) return [];
-            const asked: readonly IAutoMovieCompilerEnvironment.IState[] = stateTargets().select(
-              states,
-              at,
-              (i, reason) => tell(new EnvironmentFault(["states", i, "path"], reason)),
-            );
-            if (!asked.length) return [];
-            preparedMoves ??= mechanismMoves(state.mechanism);
-            return preparedMoves(asked, tell);
-          },
-          solids: collisionIndex.retained(() => state.collisions),
-          spaceOf,
-          patchesOf: (spaceId) => getPatchesBySpace().get(spaceId) ?? [],
-          portalsOf: (spaceId) => getPortalsBySpace().get(spaceId) ?? [],
-          groundOf: (spaceId) => {
-            let known: ReturnType<typeof environmentGround> | undefined = grounds.get(spaceId);
-            if (!known)
-              grounds.set(
-                spaceId,
-                (known = environmentGround(
-                  getPatchesBySpace().get(spaceId) ?? [],
-                  new Set([spaceId]),
-                )),
-              );
-            return known;
-          },
-          anchorOf: (path) => {
-            if (!anchorTree) {
-              anchorTree = { next: new Map() };
-              for (const anchor of state.anchors) {
-                const node = pathNode(anchorTree, anchor.path);
-                if (node.value === undefined) node.value = anchor;
-              }
-            }
-            return pathValue(anchorTree, path);
-          },
-          collisionWorldOf: () => {
-            if (!partitionedCollisions) {
-              const anchored: IAutoMovieEnvironmentCollisionShape[] = [];
-              const movable: IAutoMovieEnvironmentCollisionShape[] = [];
-              for (const s of state.collisions) {
-                if (s.anchored) anchored.push(s);
-                else movable.push(s);
-              }
-              partitionedCollisions = {
-                key: state.worldKey,
-                anchored,
-                movable,
-              };
-            }
-            return partitionedCollisions;
-          },
-          supportsOf: (spaceId, kind) => {
-            supportsBySpace ??= new Map();
-            let list = supportsBySpace.get(spaceId);
-            if (!list) {
-              list = (getPatchesBySpace().get(spaceId) ?? []).map((patch) => patch.support);
-              supportsBySpace.set(spaceId, list);
-            }
-            return kind ? list.filter((s) => s.kind === kind) : list;
-          },
-          staticDrawings: () => {
-            if (!drawingsByPlacement) {
-              drawingsByPlacement = new Map(
-                state.drawings.map((row) => [row.placement, row]),
-              );
-            }
-            return drawingsByPlacement;
-          },
-          waterQueryOf: () => {
-            if (preparedWater === undefined) {
-              const waters = state.waters;
-              preparedWater = waters?.length
-                ? prepareWaterQuery({ waters, regions: state.regions })
-                : null;
-            }
-            return preparedWater ?? undefined;
-          },
-          linkRouteGraphOf: () => {
-            preparedLinkRouteGraph ??= prepareLinkRouteGraph({
-              portals: state.portals,
-              get links() { return state.links; },
-            });
-            return preparedLinkRouteGraph;
-          },
-          placementOf: (path) => stateTargets().placementOf(path),
-          movingGrounds: (id) => {
-            if (!groundsByEntry) {
-              groundsByEntry = new Map();
-              for (const ground of state.grounds) {
-                let row = groundsByEntry.get(ground.entryId);
-                if (!row) groundsByEntry.set(ground.entryId, (row = []));
-                row.push(ground);
-              }
-            }
-            return groundsByEntry.get(id) ?? [];
-          },
-        };
-        return { ...laid, value };
+        return { ...laid, value: preparePlace(laid.value, key.input.input) };
       },
     },
   );
+
+  /** Bind the measured openings and controls of this occurrence after all children have been placed. */
+  function bindRoutes(state: IEnvironmentState, input: IEnvironmentInput) {
+    type Link = IAutoMovieEnvironmentRouteGraph.ILink;
+    type Installation = NonNullable<IEnvironmentInput.IPart["installation"]>;
+    type Joints = IEnvironmentInput.IModel["joints"];
+    interface IClearance {
+      readonly width: number;
+      readonly height: number;
+    }
+    const errors: Told[] = [];
+    const warnings: Told[] = [];
+    const installed = new Map<string, Installation>();
+    const sections = new Map<string, (height: number) => IClearance>();
+    const openingAt = new Map<string, string>();
+    const closed = new Map<string, string>();
+    let joints: Map<string, Joints> | undefined;
+    let openingsByPlacement: Map<string, IEnvironmentState.IFixture> | undefined;
+    if (state.fixtures.next.size) {
+      for (const { installation } of input.parts ?? [])
+        if (installation) installed.set(stationPathKey([state.layout.id, ...installation.path]), installation);
+      for (const { id, control } of state.spaceLinks ?? []) {
+        if (!control) continue;
+        const fixture = pathValue(state.fixtures, control);
+        if (!fixture) continue;
+        // A link may name a panel drive instead of the entire doorway. Movement
+        // alone cannot admit traffic while the leaf still covers the threshold.
+        if (!open(doorOf(fixture) ?? fixture)) closed.set(id, fixture.id);
+      }
+      if (installed.size) {
+        // The threshold through the wall and a deck meeting it share one opening.
+        for (const id of installed.keys()) {
+          openingAt.set(id + "/from", id);
+          openingAt.set(id + "/to", id);
+        }
+        fit(input, []);
+        for (const child of input.layouts ?? []) fit(child.input, child.path);
+      }
+    }
+
+    // A link names one primary fixture. Each fitted end still has its own
+    // clearance, even when two different doors guard a single deck section.
+    function fit(member: IEnvironmentInput, prefix: readonly string[]): void {
+      for (const entry of member.source.entries) {
+        if (entry.type !== "connect") continue;
+        for (const side of entry.content.fit ?? (["from", "to"] as const)) {
+          const fixture = pathValue(state.fixtures, [...prefix, ...entry.content[side]]);
+          if (!fixture || !installed.has(fixture.id)) continue;
+          const id: string = stationPathKey([state.layout.id, ...prefix, entry.id, side]);
+          openingAt.set(id, fixture.id);
+        }
+      }
+    }
+
+    function doorOf(fixture: IEnvironmentState.IFixture): IEnvironmentState.IFixture | undefined {
+      if (fixture.stops || fixture.passageWidth !== undefined || fixture.id === fixture.entryId) return undefined;
+      // A stop publishes its opening and its door placement under different paths.
+      if (!openingsByPlacement) {
+        openingsByPlacement = new Map();
+        for (const opening of pathValues(state.fixtures))
+          if (opening.passageWidth !== undefined) openingsByPlacement.set(opening.entryId, opening);
+      }
+      const door = openingsByPlacement.get(fixture.entryId);
+      return door && fixture.jointIds.some((joint) => door.jointIds.includes(joint)) ? door : undefined;
+    }
+
+    function open(fixture: IEnvironmentState.IFixture): boolean {
+      if (fixture.stops) return fixture.stops.some((stop) => stop.occupied && stop.open);
+      if (fixture.passageWidth === 0) return false;
+      if (installed.has(fixture.id)) return section(fixture.id)(Infinity).width > 0;
+      if (fixture.passageWidth !== undefined || !fixture.jointIds.length) return true;
+      // A bare control has no aperture geometry. Its home coordinate closes it.
+      // Only the joint table is shared between instances, never their state.
+      const pose = input.postures?.get(fixture.entryId)?.sample.state;
+      if (!pose) return false;
+      if (!joints) {
+        const tables = new Map<string, Joints>();
+        for (const member of [input, ...(input.layouts ?? []).map((child) => child.input)]) {
+          for (const model of pathValues(member.models)) tables.set(model.publication.key, model.joints);
+          for (const { model } of member.parts ?? []) tables.set(model.publication.key, model.joints);
+        }
+        joints = new Map();
+        for (const { id, model } of state.layout.placements) {
+          if (!model || !input.postures?.has(id)) continue;
+          const table = tables.get(model.key);
+          if (table) joints.set(id, table);
+        }
+      }
+      const table = joints.get(fixture.entryId);
+      return fixture.jointIds.some((id) => {
+        if (!Object.hasOwn(pose, id)) return false;
+        const values = pose[id];
+        return values && table?.find((joint) => joint.id === id)?.axes.some((axis, index) => {
+          const value: number | undefined = values[index];
+          if (value === undefined) return false;
+          const delta: number = value - (axis.home ?? 0);
+          return axis.unit === "deg" ? delta % 360 !== 0 : delta !== 0;
+        });
+      });
+    }
+
+    /** Read the opening's free rings once in wall coordinates, including holes left by blockers. */
+    function section(id: string): (height: number) => IClearance {
+      const known = sections.get(id);
+      if (known) return known;
+      const opening = installed.get(id)!;
+      const pose = input.postures?.get(id)?.sample.state;
+      const values = Object.fromEntries(opening.controls.flatMap(({ name, writable, target, axisId }) => {
+        if (!writable || !pose || !Object.hasOwn(pose, target)) return [];
+        const axis: number = axisId === undefined ? 0 :
+          opening.compiled.joints.find((joint) => joint.id === target)?.axes.findIndex(
+            (item) => item.channel === axisId,
+          ) ?? -1;
+        const value = pose[target]?.[axis];
+        return value === undefined ? [] : [[name, value] as const];
+      }));
+      const free = preparePartOpeningPassage(opening)(values);
+      const dependency = (cause: IAutoMovieCompilerFinding): Told => ({
+        ...cause, kind: "dependency", segments: ["space", ...opening.path, ...cause.segments], causes: [cause],
+      });
+      if (!free.success) errors.push(...free.errors.map(dependency));
+      if (free.warnings) warnings.push(...free.warnings.map(dependency));
+      const rings = free.value ?? [];
+      // Cast upwards from the foot. The first boundary above it caps the
+      // height only when the centreline starts inside the free region.
+      let inside: boolean = false;
+      let top: number = Infinity;
+      for (const ring of rings) for (const [i, [x, y]] of ring.entries()) {
+        const [u, v] = ring[(i + 1) % ring.length]!;
+        if (!edgeCrossesRay(y, x, v, u, 0, 0)) continue;
+        inside = !inside;
+        top = Math.min(top, y === v ? y : y + (v - y) * (-x / (u - x)));
+      }
+      sections.set(id, read);
+      return read;
+
+      function read(requested: number): IClearance {
+        if (!inside) return { width: 0, height: 0 };
+        const height: number = Math.min(top, requested);
+        // Across the open vertical interval an edge is linear. Its nearest
+        // point lies at a clipped end or where it crosses the centreline.
+        let half: number = Infinity;
+        for (const ring of rings) for (const [i, [x, y]] of ring.entries()) {
+          const [u, v] = ring[(i + 1) % ring.length]!;
+          if (Math.max(y, v) <= 0 || Math.min(y, v) >= height) continue;
+          const at = (level: number): number => x + (u - x) * ((level - y) / (v - y));
+          const a: number = y < 0 ? at(0) : y > height ? at(height) : x;
+          const b: number = v < 0 ? at(0) : v > height ? at(height) : u;
+          if ((a < 0) !== (b < 0)) return { width: 0, height };
+          half = Math.min(half, Math.abs(a), Math.abs(b));
+        }
+        return { width: 2 * half, height };
+      }
+    }
+
+    function narrow<T extends Pick<IAutoMovieEnvironmentRouteGraph.IPortal, "width" | "height">>(
+      original: T, limit: IClearance | undefined,
+    ): T {
+      if (!limit) return original;
+      const width: number = Math.min(original.width, limit.width);
+      const height: number = Math.min(original.height ?? Infinity, limit.height);
+      return width === original.width && height === original.height ? original : { ...original, width, height };
+    }
+
+    const ends = new Map<string, IClearance>();
+    const portals = openingAt.size ? state.portals.map((portal) => {
+      const id = openingAt.get(portal.id);
+      if (!id) return portal;
+      const limit = section(id)(portal.height ?? Infinity);
+      ends.set(portal.id, limit);
+      return narrow(portal, limit);
+    }) : state.portals;
+    let links: readonly Link[] | undefined;
+    const graph: IAutoMovieEnvironmentRouteGraph = {
+      portals,
+      get links() {
+        return links ??= ends.size ? state.links.map((link) => {
+          const from = ends.get(link.from);
+          const to = ends.get(link.to);
+          if (!from && !to) return link;
+          const sections = link.sections.slice();
+          const last: number = sections.length - 1;
+          sections[0] = narrow(sections[0]!, from);
+          sections[last] = narrow(sections[last]!, to);
+          return { ...link, sections };
+        }) : state.links;
+      },
+    };
+    let prepared: ReturnType<typeof prepareLinkRouteGraph> | undefined;
+    const findings: Result<null> = errors.length
+      ? { success: false, value: null, errors, warnings }
+      : { success: true, value: null, ...(warnings.length > 0 && { warnings }) };
+    return {
+      graph,
+      get findings() {
+        return errors.length || warnings.length ? copyPlainContent(findings) : findings;
+      },
+      prepare: () => prepared ??= prepareLinkRouteGraph(graph),
+      isAvailable: (link: Link): boolean =>
+        closed.get(link.connectorId) !== link.fixtureId &&
+        link.sections[0]?.width !== 0 && link.sections.at(-1)?.width !== 0,
+    };
+  }
+
+  function preparePlace(state: IEnvironmentState, input: IEnvironmentInput): IPlace {
+    let preparedMoves: ReturnType<typeof mechanismMoves> | undefined;
+    let targets: ReturnType<typeof environmentStates> | undefined;
+    // The retained layout owns the index. Reverse seeks on posed snapshots use the original layout.
+    function stateTargets(): ReturnType<typeof environmentStates> {
+      targets ??= environmentStates(state.layout.placements, state.mechanism.ways);
+      return targets;
+    }
+    type Select = ReturnType<typeof environmentStates>["select"];
+    function bindMoves(create: () => Select): IPlace["moves"] {
+      let select: Select | undefined;
+      return (states, at, tell, paths) => {
+        if (!states.length) return [];
+        select ??= create();
+        const asked = select(
+          states,
+          at,
+          (i, reason) => tell(new EnvironmentFault(["states", i, "path"], reason)),
+          paths,
+        );
+        if (!asked.length) return [];
+        preparedMoves ??= mechanismMoves(state.mechanism);
+        return preparedMoves(asked, tell);
+      };
+    }
+    let anchorTree: IPathTree<string, IAutoMovieEnvironmentAnchor> | undefined;
+    let partitionedCollisions:
+      | {
+          readonly key: string;
+          readonly anchored: readonly IAutoMovieEnvironmentCollisionShape[];
+          readonly movable: readonly IAutoMovieEnvironmentCollisionShape[];
+        }
+      | undefined;
+    let spacesById:
+      | Map<string, IEnvironmentState["layout"]["spaces"][number]>
+      | undefined;
+    let patchesBySpace:
+      | Map<string, readonly IEnvironmentState.IPatch[]>
+      | undefined;
+    let portalsBySpace:
+      | Map<string, readonly IEnvironmentState["portals"][number][]>
+      | undefined;
+    let supportsBySpace:
+      | Map<string, readonly IEnvironmentState.IPatch["support"][]>
+      | undefined;
+    let drawingsByPlacement:
+      | Map<string, IAutoMovieCompilerEnvironment.IDraw>
+      | undefined;
+    let preparedWater: ReturnType<typeof prepareWaterQuery> | null | undefined;
+    let bound: ReturnType<typeof bindRoutes> | undefined;
+    const routes = (): ReturnType<typeof bindRoutes> => bound ??= bindRoutes(state, input);
+    let roomFacesReader: ReturnType<typeof prepareRoomFaces> | undefined;
+    let groundsByEntry: Map<string, IEnvironmentState.IGround[]> | undefined;
+    const grounds: Map<string, ReturnType<IPlace["groundOf"]>> = new Map();
+    // The first layer query builds this index for both direct queries and prepared readers.
+    // Ground queries here use world-space patches. Only a local-height request needs layer frames.
+    function spaceOf(spaceId: string): IEnvironmentState["layout"]["spaces"][number] | undefined {
+      if (!spacesById) {
+        spacesById = new Map();
+        for (const space of state.layout.spaces) spacesById.set(space.id, space);
+      }
+      return spacesById.get(spaceId);
+    }
+    const getPatchesBySpace = (): Map<string, readonly IEnvironmentState.IPatch[]> => {
+      if (!patchesBySpace) {
+        const grouped: Map<string, IEnvironmentState.IPatch[]> = new Map();
+        for (const patch of state.patches) {
+          const sid: string = patch.support.spaceId;
+          let bucket: IEnvironmentState.IPatch[] | undefined = grouped.get(sid);
+          if (!bucket) grouped.set(sid, (bucket = []));
+          bucket.push(patch);
+        }
+        patchesBySpace = grouped;
+      }
+      return patchesBySpace;
+    };
+    const getPortalsBySpace = (): Map<string, readonly IEnvironmentState["portals"][number][]> => {
+      if (!portalsBySpace) {
+        const grouped = new Map<string, IEnvironmentState["portals"][number][]>();
+        for (const portal of routes().graph.portals) {
+          let bucket = grouped.get(portal.spaceId);
+          if (!bucket) grouped.set(portal.spaceId, (bucket = []));
+          bucket.push(portal);
+        }
+        portalsBySpace = grouped;
+      }
+      return portalsBySpace;
+    };
+    return {
+      state,
+      readRoomFaces: (spaceId) => (roomFacesReader ??= prepareRoomFaces(state))(spaceId),
+      moves: bindMoves(() => stateTargets().select),
+      prepareMoves: () => bindMoves(() => stateTargets().prepare()),
+      solids: collisionIndex.retained(() => state.collisions),
+      spaceOf,
+      patchesOf: (spaceId) => getPatchesBySpace().get(spaceId) ?? [],
+      portalsOf: (spaceId) => getPortalsBySpace().get(spaceId) ?? [],
+      groundOf: (spaceId) => {
+        let known: ReturnType<typeof environmentGround> | undefined = grounds.get(spaceId);
+        if (!known)
+          grounds.set(
+            spaceId,
+            (known = environmentGround(
+              getPatchesBySpace().get(spaceId) ?? [],
+              new Set([spaceId]),
+            )),
+          );
+        return known;
+      },
+      anchorOf: (path) => {
+        if (!anchorTree) {
+          anchorTree = { next: new Map() };
+          for (const anchor of state.anchors) {
+            const node = pathNode(anchorTree, anchor.path);
+            if (node.value === undefined) node.value = anchor;
+          }
+        }
+        return pathValue(anchorTree, path);
+      },
+      collisionWorldOf: () => {
+        if (!partitionedCollisions) {
+          const anchored: IAutoMovieEnvironmentCollisionShape[] = [];
+          const movable: IAutoMovieEnvironmentCollisionShape[] = [];
+          for (const s of state.collisions) {
+            if (s.anchored) anchored.push(s);
+            else movable.push(s);
+          }
+          partitionedCollisions = {
+            key: state.worldKey,
+            anchored,
+            movable,
+          };
+        }
+        return partitionedCollisions;
+      },
+      supportsOf: (spaceId, kind) => {
+        supportsBySpace ??= new Map();
+        let list = supportsBySpace.get(spaceId);
+        if (!list) {
+          list = (getPatchesBySpace().get(spaceId) ?? []).map((patch) => patch.support);
+          supportsBySpace.set(spaceId, list);
+        }
+        return kind ? list.filter((s) => s.kind === kind) : list;
+      },
+      staticDrawings: () => {
+        if (!drawingsByPlacement) {
+          drawingsByPlacement = new Map(
+            state.drawings.map((row) => [row.placement, row]),
+          );
+        }
+        return drawingsByPlacement;
+      },
+      waterQueryOf: () => {
+        if (preparedWater === undefined) {
+          const waters = state.waters;
+          preparedWater = waters?.length
+            ? prepareWaterQuery({ waters, regions: state.regions })
+            : null;
+        }
+        return preparedWater ?? undefined;
+      },
+      routes,
+      placementOf: (path) => stateTargets().placementOf(path),
+      movingGrounds: (id) => {
+        if (!groundsByEntry) {
+          groundsByEntry = new Map();
+          for (const ground of state.grounds) {
+            let row = groundsByEntry.get(ground.entryId);
+            if (!row) groundsByEntry.set(ground.entryId, (row = []));
+            row.push(ground);
+          }
+        }
+        return groundsByEntry.get(id) ?? [];
+      },
+    };
+  }
   const navigation = registry.register<Pick<IEnvironmentState, "patches" | "portals"> &
     { spaceId: string; agent: IAutoMovieEnvironmentWalkable.IAgent; frame?: IAutoMovieRigidTransform }, IAutoMovieEnvironmentWalkable,
     AutoMovieEnvironmentFindingKind, IAutoMovieEnvironmentWalkable | null>({
@@ -565,7 +809,9 @@ export function installEnvironment(
   function open(request: IAutoMovieCompilerRequest) {
     const environment: IAutoMovieCompilerEnvironment = {
       compile,
-      pose,
+      pose: (input) => pose(input),
+      preparePose,
+      prepareRiding,
       sights: (key) => read(key, (state) => state.sights ?? []),
       firstBlock: (input) => request.run({}, (context) => passage(context, { input })),
       firstTouch: (input) => request.run({}, (context) => touch(context, { input })),
@@ -584,13 +830,13 @@ export function installEnvironment(
       props: (key) => read(key, (state) => state.props),
       mounts: (key) => read(key, (state) => state.mounts),
       display: (key) => ask(key, (
-        { state, staticDrawings },
+        { state, staticDrawings, drawTerrain },
       ): Result<readonly IAutoMovieCompilerEnvironment.IDraw[]> => {
         const baseDrawings = staticDrawings();
         let terrainDrawings: Map<string, IAutoMovieCompilerEnvironment.IDraw> | undefined;
         const errors: Told[] = [];
         for (const input of state.terrain) {
-          const draw = request.run({}, (context) => terrain(context, { input }));
+          const draw = drawTerrain ? drawTerrain(input) : request.run({}, (context) => terrain(context, { input }));
           if (draw.value !== null) {
             terrainDrawings ??= new Map();
             terrainDrawings.set(input.placement, draw.value);
@@ -665,21 +911,27 @@ export function installEnvironment(
         });
         const input = selected.value;
         if (input === null) return unanswered(selected);
-        return request.run({}, (context) => navigation(context, { input }));
+        return beside<IAutoMovieEnvironmentWalkable, Told>(
+          view.routes().findings, request.run({}, (context) => navigation(context, { input })),
+        );
       }),
-      routeGraph: (key) => read(key, (state) => ({ portals: state.portals, links: state.links })),
+      routeGraph: (key) => ask<IAutoMovieEnvironmentRouteGraph>(key, (view) => {
+        const { graph: { portals, links }, findings } = view.routes();
+        return { ...findings, value: copyPlainContent({ portals, links }) };
+      }),
       linkRoute({ environment, from, to, body, resolveSite, fluidDepth, onLinkOpened }) {
         const resolved = resolve(environment);
         if (resolved.value === null) return unanswered(resolved);
-        const { anchorOf, waterQueryOf, linkRouteGraphOf } = resolved.value;
-        const prepared = linkRouteGraphOf();
+        const { anchorOf, waterQueryOf, routes } = resolved.value;
+        const { graph, prepare, isAvailable, findings } = routes();
         const lookupSite =
           resolveSite ??
           ((ref): IAutoMovieVector3 | null =>
             anchorOf([...ref.thing, ref.site])?.frame.position ?? null);
         const planned = planLinkRoute(
           {
-            graph: prepared.graph,
+            graph,
+            isAvailable,
             from,
             to,
             body,
@@ -687,9 +939,11 @@ export function installEnvironment(
             fluidDepth: fluidDepth ?? ((section, link) => waterQueryOf()?.fluidDepth(section, link) ?? null),
             ...(onLinkOpened ? { onLinkOpened } : {}),
           },
-          prepared,
+          prepare(),
         );
-        return beside<planLinkRoute.IRoute, Told | planLinkRoute.IError>(resolved, planned);
+        return beside<planLinkRoute.IRoute, Told | planLinkRoute.IError>(
+          resolved, beside<planLinkRoute.IRoute, Told | planLinkRoute.IError>(findings, planned),
+        );
       },
       route({ environment, at = 0, states = [], ...asked }) {
         const result = resolve(environment);
@@ -727,7 +981,8 @@ export function installEnvironment(
       fixture: ({ environment, path }) => read(environment, (state) => {
         const fixture = pathValue(state.fixtures, path);
         if (!fixture) throw new RangeError("Unknown fixture path");
-        return fixture;
+        const { passageWidth: _passageWidth, ...mechanism } = fixture;
+        return mechanism;
       }),
       track: ({ environment, path }) => read(environment, (state) => {
         const track = pathValue(state.tracks, path);
@@ -750,59 +1005,195 @@ export function installEnvironment(
       return snapshotOf(kept);
     }
 
+    interface IPreparedPose {
+      readonly current: Result<IRetained>;
+      readonly moves: IPlace["moves"];
+      readonly paths: ReadonlySet<string>;
+      readonly readers: ReadonlyMap<IAutoMovieModelPublication, ReturnType<IAutoMovieCompilerRequest["model"]["prepare"]>>;
+      readonly drawTerrain: NonNullable<IRetained["drawTerrain"]>;
+      previous?: environmentElementResults.ISnapshot;
+    }
+
+    /** Bind the model tables while the selection and its trace are still live. */
+    function preparePose(
+      environment: IAutoMovieCompiledEnvironment,
+      paths: readonly IAutoMovieEnvironmentAnchor["path"][],
+    ): ReturnType<NonNullable<IAutoMovieCompilerEnvironment["preparePose"]>> {
+      const current = resolve(environment);
+      if (!current.value) return () => structuredClone(unanswered(current));
+      const original = current.value.original ?? current.value;
+      const prepared = bindPose(current, original, paths);
+      return (input) => pose({ ...input, environment }, prepared);
+    }
+
+    function bindPose(
+      current: Result<IRetained>,
+      original: IRetained,
+      paths: readonly IAutoMovieEnvironmentAnchor["path"][],
+    ): IPreparedPose {
+      const readers = new Map<IAutoMovieModelPublication, ReturnType<IAutoMovieCompilerRequest["model"]["prepare"]>>();
+      for (const path of poseModelPaths(original.state.mechanism, paths)) {
+        const kept = original.placementOf(path)?.model;
+        if (!kept) continue;
+        const model = original.modelOf(kept);
+        if (readers.has(model)) continue;
+        const reader = request.model.prepare(model, { tables: ["pose"], sites: [] });
+        readers.set(model, reader);
+      }
+      const terrainByPlacement = new Map<string, {
+        key: string;
+        result: Result<IAutoMovieCompilerEnvironment.IDraw>;
+      }>();
+      const prepared: IPreparedPose = {
+        current,
+        moves: original.prepareMoves(),
+        paths: new Set(paths.map((path) => JSON.stringify(path))),
+        readers,
+        drawTerrain(input) {
+          const key = digestPlainContent(input);
+          const previous = terrainByPlacement.get(input.placement);
+          if (previous?.key === key) return previous.result;
+          const result = publishPoseLayout(environmentAttempt("environment.terrain", (tell) =>
+            terrainDrawing(input, tell)));
+          terrainByPlacement.set(input.placement, { key, result });
+          return result;
+        },
+      };
+      // Bind the original immutable elements while the request is still live.
+      // Every sample, including the first, then reuses static siblings. The
+      // sampled layout owns at most one prior and replays its own findings.
+      const { input } = original;
+      if (readers.size && environmentElementResults.separatesPoses(input)) {
+        const rest = request.run({}, (context) => elements(context, {
+          input: { input, key: input.key ?? context.digest(environmentKey(input)) },
+        }));
+        if (rest.value) prepared.previous = rest.value;
+      }
+      return prepared;
+    }
+
+    /** Reuse the session's resolved parts, including ports on referenced models. */
+    function prepareRiding(
+      environment: IAutoMovieCompiledEnvironment,
+    ): ReturnType<NonNullable<IAutoMovieCompilerEnvironment["prepareRiding"]>> {
+      const current = resolve(environment);
+      if (!current.value) return unanswered(current);
+      const original = current.value.original ?? current.value;
+      const prepared = bindPose(current, original, []);
+      const reader: IAutoMovieCompilerEnvironment.IRidingReader = {
+        bindings: copyPlainContent(original.input.riding ?? []),
+        read(snapshot, delta) {
+          const selected = resolve(snapshot);
+          if (!selected.value) return unanswered(selected);
+          const held = selected.value.beforeRide ?? selected.value;
+          if ((held.original ?? held) !== original)
+            return { success: false, value: null, errors: [
+              familyFinding("environment.snapshot", "reference", [], null,
+                "The riding layout belongs to another publication.",
+                "Use a pose of the environment bound to this reader."),
+            ] };
+          const input = moveRidingInputs(held.input, held.state.layout, delta);
+          if (input === held.input) return snapshotOf({ success: true, value: held });
+          const result = preparedLayout(prepared, input, held.released ?? [], original, true);
+          if (!result.value) return unanswered(result);
+          const value: IRetained = {
+            ...held, ...result.value, original, input, beforeRide: held, drawTerrain: prepared.drawTerrain,
+          };
+          return snapshotOf({ ...result, value });
+        },
+      };
+      return { success: true, value: reader };
+    }
+
     function pose(
       { environment, states = [], at = 0, released = [] }: IAutoMovieCompilerEnvironment.IPose,
+      prepared?: IPreparedPose,
     ): Result<IAutoMovieCompiledEnvironment> {
-      const current = resolve(environment);
+      const current = prepared?.current ?? resolve(environment);
       if (current.value === null) return unanswered(current);
       const original = current.value.original ?? current.value;
       const selected = environmentAttempt("environment.pose", (tell) => {
         if (!Number.isFinite(at)) throw new EnvironmentFault(["at"], "Expected a finite scene second.");
-        return original.moves(states, at, tell);
+        return (prepared?.moves ?? original.moves)(states, at, tell, prepared?.paths);
       });
       const errors: Told[] = selected.success ? [] : [...selected.errors];
       const warnings: Told[] = [];
       const postures = new Map<string, IEnvironmentInput.IPosture>();
       if (selected.value?.length) {
-        for (const { path, state, frame } of selected.value) {
+        for (const { path, state, frame, slide } of selected.value) {
           const placement = original.placementOf(path);
           if (!placement?.model) continue;
-          const reader = request.model.prepare(original.modelOf(placement.model), { tables: ["pose"], sites: [] });
+          const model = original.modelOf(placement.model);
+          const reader = prepared
+            ? prepared.readers.get(model)
+            : request.model.prepare(model, { tables: ["pose"], sites: [] });
+          if (!reader) {
+            errors.push(familyFinding("environment.pose", "reference", [], placement.id,
+              "The placement has no prepared model.", "Select the placement and its driving mechanism."));
+            continue;
+          }
           hear(reader);
           if (!reader.value) continue;
           const sample = reader.value.read({ type: "pose", state });
           hear(sample);
-          if (sample.value) postures.set(placement.id, { sample: sample.value, frame });
+          if (sample.value) postures.set(placement.id, { sample: sample.value, frame, slide });
         }
       }
       const heard: Result<null> = errors.length
         ? { success: false, value: null, errors, warnings }
         : { success: true, value: null, warnings };
       if (!postures.size && !released.length)
-        return snapshotOf(beside<IRetained, Told>(heard, { ...current, value: original }));
+        return snapshotOf(beside<IRetained, Told>(heard, {
+          ...current,
+          value: prepared ? { ...original, original, drawTerrain: prepared.drawTerrain } : original,
+        }));
       const input = postures.size ? { ...original.input, postures } : original.input;
-      const result = request.run({}, (context) => {
-        const baseKey = !postures.size && input.key !== undefined ? input.key : context.digest(environmentKey(input));
-        if (!released.length) return place(context, { input: { input, key: baseKey } });
-        const retained = !postures.size && typeof environment === "object" && "key" in environment;
-        const key = context.digest({ baseKey, released, retained });
-        return place(context, { input: { input, key,
-          release: { baseKey, ids: released, ...(retained && { retained: original.state }) },
-        } });
-      });
+      const result = prepared
+        ? preparedLayout(prepared, input, released, original, postures.size > 0)
+        : request.run({}, (context) => {
+            const baseKey = !postures.size && input.key !== undefined ? input.key : context.digest(environmentKey(input));
+            if (!released.length) return place(context, { input: { input, key: baseKey } });
+            const retained = !postures.size && typeof environment === "object" && "key" in environment;
+            const key = context.digest({ baseKey, released, retained });
+            return place(context, { input: { input, key,
+              release: { baseKey, ids: released, ...(retained && { retained: original.state }) },
+            } });
+          });
       if (result.value === null)
         return beside<IAutoMovieCompiledEnvironment, Told>(heard, unanswered(result));
-      const value: IRetained = { ...original, ...result.value, original };
+      const value: IRetained = {
+        ...original, ...result.value, original, input,
+        ...(released.length && { released: [...released] }),
+        ...(prepared && { drawTerrain: prepared.drawTerrain }),
+      };
       const updated = beside<IRetained, Told>(heard, { ...result, value });
       return snapshotOf(typeof environment === "object" && "key" in environment
         ? updated : beside<IRetained, Told>(original.dependencies, updated));
 
       function hear(result: IAutoMovieResult<unknown, IAutoMovieCompilerFinding, unknown>): void {
-        const dependency = (cause: IAutoMovieCompilerFinding): Told =>
-          ({ ...cause, kind: "dependency", causes: [cause] });
+        const dependency = (finding: IAutoMovieCompilerFinding): Told => {
+          const cause = prepared ? structuredClone(finding) : finding;
+          return { ...cause, kind: "dependency", causes: [cause] };
+        };
         if (!result.success) errors.push(...result.errors.map(dependency));
         if (result.warnings) warnings.push(...result.warnings.map(dependency));
       }
+    }
+
+    function preparedLayout(
+      prepared: IPreparedPose,
+      input: IEnvironmentInput,
+      released: readonly string[],
+      original: IRetained,
+      moved: boolean,
+    ): Result<IPlace> {
+      const release = released.length ? { ids: released, ...(!moved && { retained: original.state }) } : undefined;
+      const laid = publishPoseLayout(buildLayout(input, release, digestPlainContent, () => {
+        const built = buildElements(input, digestPlainContent, prepared.previous);
+        if (built.value) prepared.previous = built.value;
+        return built;
+      }));
+      return laid.value === null ? unanswered(laid) : { ...laid, value: preparePlace(laid.value, input) };
     }
 
     function snapshotOf(kept: Result<IRetained>): Result<IAutoMovieCompiledEnvironment> {
@@ -824,6 +1215,44 @@ export function installEnvironment(
         kept.value,
       );
       return { ...kept, value: snapshot };
+    }
+
+    /**
+     * The same layout can move from a template to a keyed override without
+     * changing its content. Bind its findings to the current declaration
+     * after the memo read, keeping the literal path for publication.
+     */
+    function locateLayouts(input: IEnvironmentInput, answer: Relative<IPlace>): Relative<IPlace> {
+      if (!input.layouts?.length || (answer.success && !answer.warnings?.length)) return answer;
+      let tree: IPathTree<string, IEnvironmentInput.ILayout> | undefined;
+      type Finding = IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>;
+      function locate(finding: Finding): Finding {
+        const { segments } = finding;
+        if (segments[0] !== "space" || finding.via?.length) return finding;
+        if (!tree) {
+          tree = { next: new Map() };
+          for (const child of input.layouts!) pathNode(tree, child.path).value ??= child;
+        }
+        let node: typeof tree | undefined = tree;
+        let owner: IEnvironmentInput.ILayout | undefined;
+        for (let i = 1; node && i < segments.length; ++i) {
+          const segment = segments[i];
+          if (typeof segment !== "string") break;
+          if (segment === "layout" && node.value) owner = node.value;
+          node = node.next.get(segment);
+        }
+        if (!owner?.sourcePath) return finding;
+        const end = owner.path.length + 2;
+        const via: IAutoMovieCompilerRegistry.IHop[] = [{
+          segments: segments.slice(0, end), sourcePath: owner.sourcePath,
+        }];
+        for (const iteration of owner.iterations ?? []) via.push({ segments: [], iteration });
+        return { ...finding, via, segments: segments.slice(end) };
+      }
+      const warnings = answer.warnings?.map(locate);
+      return answer.success
+        ? { ...answer, warnings }
+        : { ...answer, warnings, errors: answer.errors.map(locate) };
     }
 
     /** Lay out within one request, so that the store gives up no model before the layout has read it. */
@@ -861,9 +1290,9 @@ export function installEnvironment(
         };
       const input = data.value;
       const result = bound.run({ selection }, (context) =>
-        place(context, {
+        locateLayouts(input, place(context, {
           input: { input, key: input.key ?? context.digest(environmentKey(input)) },
-        }),
+        })),
       );
       const errors = [
         ...data.success ? [] : data.errors,
@@ -881,11 +1310,14 @@ export function installEnvironment(
         modelOf: (kept) => {
           if (!models) {
             models = { next: new Map() };
-            for (const member of [input, ...(input.layouts ?? []).map((layout) => layout.input)])
+            const pending: IEnvironmentInput[] = [input];
+            for (const member of pending) {
               for (const { publication } of pathValues(member.models))
                 pathNode(models, handleOf(publication)).value = publication;
-            for (const { model: { publication } } of input.parts ?? [])
-              pathNode(models, handleOf(publication)).value = publication;
+              for (const { model: { publication } } of member.parts ?? [])
+                pathNode(models, handleOf(publication)).value = publication;
+              for (const layout of member.layouts ?? []) pending.push(layout.input);
+            }
           }
           return pathValue(models, handleOf(kept))!;
         },

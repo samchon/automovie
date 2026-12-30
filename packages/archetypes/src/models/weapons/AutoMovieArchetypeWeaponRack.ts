@@ -6,10 +6,9 @@ import type {
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
   IAutoMoviePartPort,
-  IAutoMoviePartRef,
-  IAutoMoviePartSurface,
 } from "@automovie/interface";
 
+import { MEASURE as M } from "../../internal/authored-measures/MEASURE";
 import { scaled } from "../../internal/authored-measures/scaled";
 import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
 import { declareArticulatedPart } from "../../internal/part-templates/declareArticulatedPart";
@@ -213,47 +212,23 @@ export namespace AutoMovieArchetypeWeaponRack {
     const width: PartMeasure = params.width ?? model.width;
     const depth: PartMeasure = params.depth ?? model.depth;
     const height: PartMeasure = params.height ?? model.height;
-    const slotCount: number = params.slots ?? 6;
+    const slots: number = params.slots ?? BUILD.slots;
     const material: string = params.material ?? "wood";
 
     const basePorts: Record<string, IAutoMoviePartPort> = {
       base: partPort([0, -0.015, 0], "base"),
       railMount: partPort([0, 0.015, 0], "support"),
     };
-    const baseSites: Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartSurface, string>> = {};
-    const railSites: Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartSurface, string>> = {};
-    const exportedPorts: Record<string, IAutoMoviePartRef> = {
-      base: Part.ref("baseBoard", "base"),
-    };
-    const exportedSites: Record<string, IAutoMoviePartRef> = {};
-
-    for (let i: number = 0; i < slotCount; i += 1) {
-      const slotName: string = `slot${i + 1}`;
-      const railName: string = `rail${i + 1}`;
-      const frac: number = slotCount <= 1 ? 0 : -0.4 + (0.8 * i) / (slotCount - 1);
-      const xPos: PartMeasure = scaled(frac, width);
-      basePorts[slotName] = partPort([xPos, 0.015, 0], "support");
-      baseSites[slotName] = {
-        frame: partFrame([xPos, 0.015, 0]),
-        surface: { type: "rectangle", width: 0.06, depth: 0.06 },
-        material,
-      };
-      railSites[railName] = {
-        frame: partFrame([xPos, 0, 0.02], PART_FRAMES.Y_TO_POS_Z),
-        surface: { type: "rectangle", width: 0.05, depth: 0.04 },
-        material,
-      };
-      exportedPorts[slotName] = Part.ref("baseBoard", slotName);
-      exportedSites[slotName] = Part.ref("baseBoard", slotName);
-      exportedSites[railName] = Part.ref("topRail", railName);
-    }
-
+    const slot = "slot{slot.next}";
+    const rail = "rail{slot.next}";
+    const offset = M.less({ dimension: "{slot}" }, M.times(0.5, M.less(slots, 1)));
+    const fraction = M.over(M.times(0.8, offset), M.most(1, M.less(slots, 1)));
+    const x = scaled<string>(fraction, width);
     const baseBoard: IAutoMoviePartLeaf = declareSolidPart({
       shape: { type: "box", width, height: 0.03, depth },
       material,
       weight: params.weight ?? { type: "measured", kg: params.kg ?? 14 },
       ports: basePorts,
-      sites: baseSites,
       drawing: WEAPON_RACK_DRESS[0]![1],
     });
 
@@ -264,16 +239,42 @@ export namespace AutoMovieArchetypeWeaponRack {
       ports: {
         mount: partPort([0, scaled(-1, height), 0], "base"),
       },
-      sites: railSites,
       drawing: WEAPON_RACK_DRESS[2]![1],
     });
 
-    return declareArticulatedPart({
+    const rack: IAutoMoviePartAssembly = declareArticulatedPart({
       base: "baseBoard",
       parts: { baseBoard, topRail },
       joins: { supportRail: Part.fixed(Part.ref("baseBoard", "railMount"), Part.ref("topRail", "mount")) },
-      ports: exportedPorts,
-      sites: exportedSites,
+      ports: { base: Part.ref("baseBoard", "base") },
     });
+    return {
+      ...rack,
+      groups: [{
+        index: "slot",
+        count: { name: "slots", value: slots, least: 1, reason: "Each weapon has its slot." },
+        each: {
+          childPorts: { baseBoard: { [slot]: partPort([x, 0.015, 0], "support") } },
+          childSites: {
+            baseBoard: {
+              [slot]: {
+                frame: partFrame([x, 0.015, 0]),
+                surface: { type: "rectangle", width: 0.06, depth: 0.06 },
+                material,
+              },
+            },
+            topRail: {
+              [rail]: {
+                frame: partFrame([x, 0, 0.02], PART_FRAMES.Y_TO_POS_Z),
+                surface: { type: "rectangle", width: 0.05, depth: 0.04 },
+                material,
+              },
+            },
+          },
+          ports: { [slot]: Part.ref("baseBoard", slot) },
+          sites: { [slot]: Part.ref("baseBoard", slot), [rail]: Part.ref("topRail", rail) },
+        },
+      }],
+    };
   }
 }

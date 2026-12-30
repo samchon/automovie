@@ -26,13 +26,8 @@ export function rebaseCompiledPart(
 ): IAutoMovieGeometryPartCompiled {
   const { translation: t, rotation: r } = mountPort.restFrame;
   if (
-    Math.abs(t.x) <= 1e-12 &&
-    Math.abs(t.y) <= 1e-12 &&
-    Math.abs(t.z) <= 1e-12 &&
-    Math.abs(r.x) <= 1e-12 &&
-    Math.abs(r.y) <= 1e-12 &&
-    Math.abs(r.z) <= 1e-12 &&
-    Math.abs(Math.abs(r.w) - 1) <= 1e-12
+    t.x === 0 && t.y === 0 && t.z === 0 &&
+    r.x === 0 && r.y === 0 && r.z === 0 && Math.abs(r.w) === 1
   )
     return compiled;
 

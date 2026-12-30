@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,21 +21,21 @@ export namespace AutoMovieArchetypeQuadrupedEars {
      *
      * @exclusiveMinimum 0
      */
-    length: number;
+    length: IAutoMovieModelDeclaration.IExpression<never>;
 
     /**
      * Breadth.
      *
      * @exclusiveMinimum 0
      */
-    width: number;
+    width: IAutoMovieModelDeclaration.IExpression<never>;
 
     /**
      * Thickness.
      *
      * @exclusiveMinimum 0
      */
-    plateThickness: number;
+    plateThickness: IAutoMovieModelDeclaration.IExpression<never>;
 
     /**
      * Authored direction of the left ear at rest, of any nonzero length, in the
@@ -49,6 +50,8 @@ export namespace AutoMovieArchetypeQuadrupedEars {
     readonly width?: PartMeasure;
     readonly plateThickness?: PartMeasure;
     readonly spacing?: PartMeasure;
+    /** Combined ear mass in kilograms, 0.15 when omitted. */
+    readonly massKg?: PartMeasure;
     readonly material?: string;
   }
 

@@ -17,7 +17,9 @@ export function alignPairedLandmarksRigid(
   readonly rmsErrorMm: number;
   readonly transformPoint: (pt: AutoMovieVector3Tuple) => AutoMovieVector3Tuple;
 } {
-  const n: number = Math.min(source.length, target.length);
+  if (source.length !== target.length)
+    throw new RangeError("Rigid landmark alignment requires corresponding landmark sets.");
+  const n: number = source.length;
   if (n < 3) {
     throw new RangeError("Rigid landmark alignment requires at least 3 paired landmarks.");
   }

@@ -5,9 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import {
-  cosBinary64,
   powBinary64,
-  sinBinary64,
+  writeSineCosine,
 } from "../binary64/binary64Operations";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
 import { strewTriangles } from "./strewTriangles";
@@ -23,16 +22,18 @@ export function strewPlace(
 ): ((draw: (salt: number) => number) => IAutoMovieVector3) | null {
   if ("radii" in over) {
     const { x, y, z } = over.radii;
+    const trig: Float64Array = new Float64Array(2);
     return (draw): IAutoMovieVector3 => {
       // The volume within a radius grows with its cube, and a ball's area evenly with the height.
       const radius: number = powBinary64(draw(RADIUS), 1 / 3);
       const height: number = draw(HEIGHT) * 2 - 1;
       const ring: number = radius * Math.sqrt(1 - height * height);
       const angle: number = draw(ANGLE) * Math.PI * 2;
+      writeSineCosine(angle, trig, 0);
       return {
-        x: cosBinary64(angle) * ring * x,
+        x: trig[1]! * ring * x,
         y: height * radius * y,
-        z: sinBinary64(angle) * ring * z,
+        z: trig[0]! * ring * z,
       };
     };
   }
@@ -41,17 +42,17 @@ export function strewPlace(
   function rise(draw: (salt: number) => number): number {
     return height === 0 ? 0 : draw(HEIGHT) * height;
   }
-  if ("radius" in over)
+  if ("radius" in over) {
+    const trig: Float64Array = new Float64Array(2);
     return (draw): IAutoMovieVector3 => {
-      // The root spreads the members evenly over the area of the disk.
-    const radius: number = Math.sqrt(draw(RADIUS)) * over.radius;
-    const angle: number = draw(ANGLE) * Math.PI * 2;
-    return {
-      x: cosBinary64(angle) * radius,
-      y: rise(draw),
-      z: sinBinary64(angle) * radius,
+      // The root spreads members evenly over the area of the disk.
+      const radius: number = Math.sqrt(draw(RADIUS)) * over.radius;
+      writeSineCosine(draw(ANGLE) * Math.PI * 2, trig, 0);
+      const x: number = trig[1]! * radius;
+      const z: number = trig[0]! * radius;
+      return { x, y: rise(draw), z };
     };
-  };
+  }
   const plan = (
     ring: readonly IAutoMoviePopulationLayoutScatter.ICorner[],
   ): IAutoMovieVector2[] => ring.map(({ x, z }) => ({ x, y: z }));

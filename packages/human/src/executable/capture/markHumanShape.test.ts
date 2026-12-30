@@ -29,6 +29,35 @@ test("section marks distinguish a reflected occurrence from a measured right sid
   compare("ear.right/0/0", [-0.25, 1.75, 0.125]);
 });
 
+test("final boundary marks keep the actual physical rows on opposing lip sheets", () => {
+  const mesh = {
+    positions: Float64Array.of(1, 2, -3, 2, 3, 1, 2, 3, 1, 3, 4, 4),
+    boundaries: {
+      "lip.upper": Int32Array.of(0, 1, 3), "lip.lower": Int32Array.of(0, 2, 3),
+      "lid.front.right": Int32Array.of(0, 1, 3),
+      "index.web.right": Int32Array.of(0, 1, 3),
+      "ring.bank.first": Int32Array.of(0, 1, 3),
+    },
+    openBoundaries: new Set(["lip.upper", "lip.lower", "index.web.right", "ring.bank.first"]),
+  };
+  const select = (wanted: string) => markHumanShape([], {}, (kind) => kind === wanted, mesh);
+  const curves = select("boundary");
+  assert.equal(curves.count, 0);
+  assert.equal(curves.marks.length, 5);
+  for (const mark of curves.marks) {
+    assert.ok(mark.shape.type === "polyline");
+    assert.equal(mark.shape.closed, mark.path === "lid.front.right");
+    assert.deepEqual(mark.shape.points, [3, 2, 1, -1, 3, 2, -4, 4, 3]);
+  }
+  const points = select("boundary/point").marks;
+  assert.equal(points[1]!.path, "lip.upper/1/1");
+  assert.equal(points[4]!.path, "lip.lower/1/2");
+  assert.deepEqual(points[1]!.shape, points[4]!.shape);
+  mesh.boundaries["lip.upper"][1] = -1;
+  assert.deepEqual(select("sketch").marks, []);
+  assert.throws(() => select("boundary"), /Missing physical row/u);
+});
+
 test("only capped lofts have end controls and every section closes exactly once", (): void => {
   const sections = {
     arm: {

@@ -1,14 +1,17 @@
 import {
   AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryMath,
+  AutoMovieGeometrySeparationOperations as Separation,
 } from "@automovie/geometry";
 
+import type { IClearanceBreach } from "./IClearanceBreach";
 import type { IClearanceEnd } from "./IClearanceEnd";
 import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePose } from "./IClearancePose";
 import type { IClearanceReadout } from "./IClearanceReadout";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { readBallDistance } from "./readBallDistance";
+import { readGapResidual } from "./readGapResidual";
 import { readLinkDistance } from "./readLinkDistance";
 import { lowerSum } from "./lowerSum";
 import type { sweptApart } from "./sweptApart";
@@ -41,6 +44,7 @@ export function readClearanceEnd(
       return { near: -Infinity, far: Infinity, normal: directionOf(best), breach: null };
     best.near = distance;
     best.far = distance;
+    best.under = best.over = 0;
     best.distance = distance;
   } else {
     const cutoff: number = upperSum(gap, enough);
@@ -52,8 +56,10 @@ export function readClearanceEnd(
     const singlePair: boolean =
       type === "apart" && a.solids.length === 1 && b.solids.length === 1;
     trial.near = -Infinity;
+    trial.under = 0;
+    const excluded = type === "apart" && gap >= 0 && enough >= 0 && excludes?.(a, b, places, cutoff);
     if (
-      (type === "apart" && gap >= 0 && enough >= 0 && excludes?.(a, b, places, cutoff)) ||
+      excluded ||
       !readLinkDistance(
         type === "inside" ? "inside" : "apart",
         a.solids,
@@ -68,37 +74,71 @@ export function readClearanceEnd(
     ) {
       const betweenExcess: number = lowerSum(between, -gap);
       const prunedNear: number = singlePair
-        ? Math.max(enough, betweenExcess, lowerSum(trial.near, -gap))
+        ? Math.max(enough, betweenExcess, lowerSum(lowerSum(trial.near, -trial.under), -gap))
         : Math.max(enough, betweenExcess);
-      return { near: prunedNear, far: Infinity, normal: directionOf(trial), breach: null };
+      const far = singlePair && !excluded && best.far !== Infinity
+        ? upperSum(best.far, -gap) : Infinity;
+      return { near: prunedNear, far, normal: directionOf(trial), breach: null };
     }
   }
-  const { near, far, pointA, pointB } = best;
+  const { far, pointA, pointB } = best;
   const normal: Float64Array = directionOf(best);
-  const nearExcess: number = lowerSum(near, -gap);
-  const farExcess: number = upperSum(far, -gap);
-  const breached: boolean =
-    counts && isStrictBreach(far, gap, slack, open, farExcess);
-  return {
-    near: nearExcess,
-    far: farExcess,
-    normal,
-    breach: breached
-      ? {
-          at,
-          distance: far,
-          pointA: { ...pointA },
-          pointB: { ...pointB },
-          normal: { ...best.normal },
-        }
-      : null,
-  };
+  // The verdict follows from the true distance, wherever rounding left the one that was read.
+  const most: number = upperSum(far, best.over);
+  let nearExcess: number = lowerSum(lowerSum(best.near, -best.under), -gap);
+  let farExcess: number = upperSum(most, -gap);
+  const projection = read === null && best.over === 0 ? work.bestGap : undefined;
+  let breached = counts && isStrictBreach(most, gap, slack, open, farExcess);
+  if (projection && nearExcess < -slack && (!breached || farExcess - nearExcess > slack) &&
+    !AutoMovieGeometryMath.overflowsBinary64(gap)) {
+    // The exact distance can lie just below a cutoff it rounds up to.
+    // Subtract the requested gap on the projection grid first. A different
+    // solid with an uncertain distance still limits the whole link.
+    const residual = readGapResidual(projection, gap);
+    if (best.under === 0)
+      nearExcess = Math.max(nearExcess, Math.min(residual.near, lowerSum(work.uncertainNear, -gap)));
+    farExcess = Math.min(farExcess, residual.far);
+    // The greatest float no larger than the excess decides comparison
+    // with a single float. Two margins require the original dyadics.
+    breached ||= counts && residual.near < -slack &&
+      (open === 0 || belowLoopLimit(projection, gap, slack, open));
+  }
+  let breach: IClearanceBreach | null = null;
+  if (breached) {
+    breach = {
+      at, distance: far, gapUpperBound: most,
+      ...(projection && { gapUpperBoundExclusive: true as const }),
+      pointA: { ...pointA }, pointB: { ...pointB }, normal: { ...best.normal },
+    };
+    if (projection) {
+      // A projected triangle may own a large scratch grid. Ordering needs
+      // only the root, radius, scale and denominator across later poses.
+      const { squared, radius, scale, denominator, interior } = projection;
+      Object.defineProperty(breach, "projection", {
+        value: { squared, radius, scale, denominator, interior },
+      });
+    }
+  }
+  return { near: nearExcess, far: farExcess, normal, breach };
 
   function directionOf(
     { normal: { x, y, z } }: IClearanceReadout,
   ): Float64Array {
     return Float64Array.of(x, y, z);
   }
+}
+
+function belowLoopLimit(
+  projection: Separation.ISeparationGap,
+  gap: number,
+  slack: number,
+  open: number,
+): boolean {
+  const terms = AutoMovieGeometryBinary64Operations.finiteBinary64Grid([1, gap, slack, open]);
+  return Separation.compareSeparationGaps(projection, {
+    squared: 0n, radius: terms[2]! + terms[3]! - terms[1]!,
+    scale: 1 - terms[0]!.toString(2).length, denominator: 1n,
+  }) < 0;
 }
 
 /**

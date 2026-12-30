@@ -50,17 +50,20 @@ export function sketchHumanHand(
     );
   // The knuckles lie on a line, and the back of the hand holds it and the metacarpal.
   const line: AutoMovieVector3Tuple = V.sub(index!, little!);
-  const along = V.sub(middle!, wrist!);
+  const along: AutoMovieVector3Tuple = V.sub(middle!, wrist!);
   const back: AutoMovieVector3Tuple = V.cross(line, along);
+  const { form: palmForm, sizes } = forms?.palm
+    ? { form: forms.palm, sizes: body }
+    : fitPalm(body, line, along, back, notes);
   const own: IHumanLimbTube = prepareHumanLimbTube(
-    forms?.palm ?? fitPalm(body, line, along, back, notes),
+    palmForm,
     [wrist!, middle!],
     back,
-    body,
+    sizes,
     noteHumanGirths(notes, "palm"),
     line,
   );
-  const palm: IHumanLimbTube = arm ? leadHumanPalm(own, arm) : own;
+  const palm: IHumanLimbTube = arm ? leadHumanPalm(own, arm, notes) : own;
   const digitDetail: number = HUMAN_DIGIT_DETAIL *
     Math.min(1.2, Math.max(0.7, body.handCircumference / HAND_SCALE_REF));
   const digits: Record<string, IHumanSkinSketch> = {};
@@ -81,8 +84,10 @@ export function sketchHumanHand(
             note(measure === "thumbBreadth" ? measure : field, ...rest),
     );
     const tube: IHumanLimbTube = raiseHumanDigit(bare, palm);
-    const { skin, nail } = drawHumanDigit(form, tube, digitDetail);
+    const { skin, nail, extensor, crease } = drawHumanDigit(form, tube, digitDetail, { node: name, notes });
     digits[name] = skin;
+    digits[`${name}Extensor`] = extensor;
+    digits[`${name}Crease`] = crease;
     digits[`${name}Nail`] = nail;
   }
   return { palm, digits };
@@ -96,37 +101,46 @@ export function sketchHumanHand(
  * Without lean its width is 87.54 mm. At slope 1/4 it is 85.34 mm, a loss
  * of 0.37 times the girth times the loss in the projected knuckle span.
  * Halving the relief there takes 3.15 mm off the width at the same girth.
- * Use those ratios once, before fitting, without a trial skin or a second fit.
+ * These ratios seed the pads. The fit measures the actual section and
+ * corrects its remaining breadth error together with the tape error.
  */
-function fitPalm(
-  body: Pick<IAutoMovieHumanBodyMeasures, "handCircumference"> & Partial<IHumanGirths>,
+function fitPalm<Body extends Pick<IAutoMovieHumanBodyMeasures, "handCircumference"> & Partial<IHumanGirths>>(
+  body: Body,
   line: AutoMovieVector3Tuple,
   along: AutoMovieVector3Tuple,
   back: AutoMovieVector3Tuple,
   notes: IAutoMovieConstructionDiagnostic[],
-): IHumanLimbForm {
-  if (!body.sex) return HUMAN_PALM_FORM;
-  const across = V.norm(back) / V.norm(along);
-  const breadth = humanKnuckleWidths.breadth(body.sex, across);
-  const girth = body.handCircumference;
-  const projected = 0.4377 - 0.37 * (1 - across / V.norm(line));
-  const scale = 1 + (breadth / girth - projected) / 0.031;
-  if (!(scale >= 0 && breadth < girth / 2)) {
+): { readonly form: IHumanLimbForm; readonly sizes: Body } {
+  if (!body.sex) return { form: HUMAN_PALM_FORM, sizes: body };
+  const across: number = V.norm(back) / V.norm(along);
+  const breadth: number = humanKnuckleWidths.breadth(body.sex, across);
+  const girth: number = body.handCircumference;
+  // The front axis is perpendicular to both the knuckle line and the
+  // metacarpal. Only the side component shortens in this projection.
+  const cosine: number = across / V.norm(line);
+  const span: number = breadth / cosine;
+  if (!(span > 0 && span < girth / 2)) {
     notes.push({
       node: "palm",
       contract: "a hand breadth attainable at the stated girth",
       detail: `Cannot place the knuckle pads at ${breadth} mm across a ${girth} mm tape. Kept the original pads.`,
     });
-    return HUMAN_PALM_FORM;
+    return { form: HUMAN_PALM_FORM, sizes: body };
   }
+  const sizes: Body = Object.create(body, { knuckleBreadth: { value: span } });
+  const projected: number = 0.4377 - 0.37 * (1 - cosine);
+  const scale: number = Math.max(0, 1 + (breadth / girth - projected) / 0.031);
   const swellings = HUMAN_PALM_FORM.swellings;
   const pad = (key: string): IHumanLimbForm.ISwelling => {
     const head = swellings[key]!;
     return { ...head, height: head.height * scale };
   };
   return {
-    ...HUMAN_PALM_FORM,
-    swellings: { ...swellings, indexHead: pad("indexHead"), littleHead: pad("littleHead") },
+    sizes,
+    form: {
+      ...HUMAN_PALM_FORM,
+      swellings: { ...swellings, indexHead: pad("indexHead"), littleHead: pad("littleHead") },
+    },
   };
 }
 

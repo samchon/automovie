@@ -7,10 +7,11 @@ import type {
 
 import type { ILinePose } from "../model-lines/ILinePose";
 import { prepareLines } from "../model-lines/prepareLines";
+import { prepareFormedSolids } from "../part-model/prepareFormedSolids";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
-import { prepareAxisAngle } from "../rotation/quaternion";
-import { scale } from "../vectors/vector3";
+import { multiply, normalize, prepareAxisAngle, rotateVector } from "../rotation/quaternion";
+import { add, scale } from "../vectors/vector3";
 import type { IModelPose } from "./IModelPose";
 import type { IModelRecord } from "./IModelRecord";
 import { invertFrame } from "./invertFrame";
@@ -43,7 +44,21 @@ export function poseModel(
     (site) => site,
   );
   const rest: Map<string, IAutoMovieTransform> = new Map();
+  const homes: ReadonlyMap<string, number> = new Map(
+    record.statedRig?.channels?.map((channel) => [channel.id, channel.rest]),
+  );
+  const shape: ReturnType<typeof prepareFormedSolids> = prepareFormedSolids(
+    record.solids,
+    record.forms,
+    {
+      // The model's own frame carries what no joint does.
+      link: (id) => rest.get(id) ?? null,
+      channel: (id) => homes.get(id)!,
+    },
+  );
   const atRest: IModelPose = {
+    solids: (index, issues) =>
+      shape(model.parts[index]!.id, (id) => homes.get(id)!, issues),
     parts: model.parts,
     affordances: model.affordances,
     part: (index) => model.parts[index]!,
@@ -60,17 +75,35 @@ export function poseModel(
       ? compose(rest.get(joint.parent)!, joint.rest)
       : joint.rest;
     rest.set(joint.id, frame);
-    const turns = joint.axes.map((axis) => prepareAxisAngle(axis.direction));
     const parentIndex: number =
       joint.parent !== null ? (order.get(joint.parent) ?? -1) : -1;
-    return { joint, frame, inverse: invertFrame(frame), turns, parentIndex };
+    return {
+      joint,
+      frame,
+      inverse: undefined as IAutoMovieTransform | undefined,
+      turns: undefined as
+        | (ReturnType<typeof prepareAxisAngle> | undefined)[]
+        | undefined,
+      parentIndex,
+    };
   });
   return (state: IAutoMovieModelReader.IState): IModelPose => {
-    if (
-      !channels.size &&
-      record.joints.every(({ id, axes }) => axes.every(({ home = 0 }, i) => state[id]![i] === home))
-    )
-      return atRest;
+    if (!channels.size) {
+      let allAtRest: boolean = true;
+      for (let j: number = 0; j < record.joints.length && allAtRest; ++j) {
+        const joint = record.joints[j]!;
+        const row: readonly number[] = state[joint.id]!;
+        const axes = joint.axes;
+        for (let a: number = 0; a < axes.length; ++a) {
+          const home: number = axes[a]!.home ?? 0;
+          if (row[a] !== home) {
+            allAtRest = false;
+            break;
+          }
+        }
+      }
+      if (allAtRest) return atRest;
+    }
     /** How far each joint has moved from rest, solved with the joints above it when first asked. */
     const deltas: (IAutoMovieTransform | null | undefined)[] = new Array(steps.length);
     const jointFrames: (IAutoMovieTransform | undefined)[] = new Array(steps.length);
@@ -87,8 +120,11 @@ export function poseModel(
     };
     const formed = channels.size ? new Map<IAutoMovieModelPart, IAutoMovieModelPart>() : undefined;
     let draw: ReturnType<typeof prepareDrawing> | undefined;
+    const solids: IModelPose["solids"] = (index, issues) =>
+      shape(model.parts[index]!.id, (id) => state[id]![0]!, issues);
     // The tables of a pose with lines are read when they are asked, so its object is kept.
-    if (lines) return Object.assign(lines(movePart, moveBase, moveSite), { joint });
+    if (lines)
+      return Object.assign(lines(movePart, moveBase, moveSite), { joint, solids });
     let parts: IAutoMovieModelPart[] | undefined;
     let affordances: IAutoMovieModelPlace[] | undefined;
     let sparseParts: (IAutoMovieModelPart | undefined)[] | undefined;
@@ -115,18 +151,23 @@ export function poseModel(
     };
     return {
       joint,
+      solids,
       part: partAt,
       site: siteAt,
       get parts(): IAutoMovieModelPart[] {
         if (!parts) {
-          parts = model.parts.map((p, i) => sparseParts?.[i] ?? movePart(p));
+          parts = new Array<IAutoMovieModelPart>(model.parts.length);
+          for (let i: number = 0; i < model.parts.length; ++i)
+            parts[i] = sparseParts?.[i] ?? movePart(model.parts[i]!);
           sparseParts = undefined;
         }
         return parts;
       },
       get affordances(): IAutoMovieModelPlace[] {
         if (!affordances) {
-          affordances = model.affordances.map((s, i) => sparseSites?.[i] ?? moveSite(s));
+          affordances = new Array<IAutoMovieModelPlace>(model.affordances.length);
+          for (let i: number = 0; i < model.affordances.length; ++i)
+            affordances[i] = sparseSites?.[i] ?? moveSite(model.affordances[i]!);
           sparseSites = undefined;
         }
         return affordances;
@@ -137,21 +178,43 @@ export function poseModel(
     function deltaAt(k: number): IAutoMovieTransform | null {
       const known: IAutoMovieTransform | null | undefined = deltas[k];
       if (known !== undefined) return known;
-      const { joint: own, frame, inverse, turns, parentIndex } = steps[k]!;
+      const step = steps[k]!;
+      const { joint: own, frame, parentIndex } = step;
       const parent: IAutoMovieTransform | null =
         parentIndex >= 0 ? deltaAt(parentIndex) : null;
       let value: IAutoMovieTransform | undefined;
-      for (const [i, axis] of own.axes.entries()) {
-        const coordinate: number = state[own.id]![i]! - (axis.home ?? 0);
+      const row: readonly number[] = state[own.id]!;
+      const axes = own.axes;
+      for (let i: number = 0; i < axes.length; ++i) {
+        const axis = axes[i]!;
+        const coordinate: number = row[i]! - (axis.home ?? 0);
         if (!coordinate) continue;
         value ??= parent ? compose(parent, frame) : frame;
-        const offset: IAutoMovieTransform = identity();
-        if (axis.unit === "deg") offset.rotation = turns[i]!(coordinate);
-        else offset.translation = scale(axis.direction, coordinate);
-        value = compose(value, offset);
+        if (axis.unit === "deg") {
+          const turns = (step.turns ??= new Array(axes.length));
+          const turn = (turns[i] ??= prepareAxisAngle(axis.direction));
+          value = {
+            translation: {
+              x: value.translation.x + 0,
+              y: value.translation.y + 0,
+              z: value.translation.z + 0,
+            },
+            rotation: normalize(multiply(value.rotation, turn(coordinate))),
+            scale: { x: 1, y: 1, z: 1 },
+          };
+        } else {
+          value = {
+            translation: add(
+              value.translation,
+              rotateVector(value.rotation, scale(axis.direction, coordinate)),
+            ),
+            rotation: normalize(value.rotation),
+            scale: { x: 1, y: 1, z: 1 },
+          };
+        }
       }
       const delta: IAutoMovieTransform | null = value
-        ? compose(value, inverse)
+        ? compose(value, (step.inverse ??= invertFrame(frame)))
         : parent;
       deltas[k] = delta;
       return delta;

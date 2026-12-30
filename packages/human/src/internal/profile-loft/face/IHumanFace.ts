@@ -6,6 +6,8 @@ import type { IHumanMouth } from "./IHumanMouth";
 
 /** Head of one person with its lids, lips and ears, in millimetres: left, up and forward. */
 export interface IHumanFace {
+  /** False when the head field was refused. Its form remains drawable with unmeasured landmarks. */
+  readonly mapped?: boolean;
   /** Parts by name. Paired parts are the left ones, and a right one that differs stands beside its left one as `<name>.right`. */
   readonly sketches: Readonly<Record<string, IHumanSkinSketch>>;
   readonly landmarks: Readonly<Record<HumanFaceLandmark, AutoMovieVector3Tuple>>;

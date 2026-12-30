@@ -72,14 +72,14 @@ export function layoutCar(
   // most, just clears it: from the back's upper rear corner a gap ahead of the
   // partition's cab face, back down its length to the hinge, and down to the
   // floor's plane.
-  const face = station(sum(cab, build.sheet.partition + build.seat.gap));
+  const face = station(sum(cab, sum<never>(build.sheet.partition, build.seat.gap)));
   const reclined: Bind<IAutoMovieModelAnchor> = {
     part: null,
     cast: {
       from: {
         ...face,
         turn: { x: scaled(-1, d.recline) },
-        reach: { y: -build.seat.backHeight, z: build.seat.backDepth },
+        reach: { y: scaled<never>(-1, build.seat.backHeight), z: build.seat.backDepth },
       },
       toward: { x: 0, y: 1, z: 0 },
       stop: { plane: face, behind: true },

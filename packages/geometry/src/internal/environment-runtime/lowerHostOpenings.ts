@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPathTree } from "../path-tree/IPathTree";
+import { pathNode } from "../path-tree/pathNode";
 import { detachModelData } from "../model-runtime/detachModelData";
 import { placeInRing } from "../planar-outline/placeInRing";
 import { combineHostPlans } from "./combineHostPlans";
@@ -241,8 +242,9 @@ export function lowerHostOpenings(
       if (missing) continue;
       const opening = raw.host ? { ...raw, host: { ...raw.host,
         frame: prepareCompose(region?.frame ?? root)(raw.host.frame) } } : raw;
+      const path: Path = region ? [region.path[0], "openings", opening.id] : ["openings", opening.id];
       const cut = builder.attempt([...at, "fill"], () => cutHostOpening({
-        builder, entryId, opening, hosts: layouts, hostIndex: index, basePath: at,
+        builder, entryId, opening, path, hosts: layouts, hostIndex: index, basePath: at,
       }));
       if (!cut) continue;
       for (const fault of cut.faults) report(fault);
@@ -254,7 +256,6 @@ export function lowerHostOpenings(
       const frame = cut.frame;
       const world = preparePoint(frame);
       const half = ((opening.host && opening.cutDepth) ?? opening.host?.thickness ?? host?.thickness ?? 0) / 2;
-      const path: Path = region ? [region.path[0], "openings", opening.id] : ["openings", opening.id];
       const key = qualify(path);
       reverse.set(key, from);
       let start = world({ x: 0, y: 0, z: -half });
@@ -408,7 +409,15 @@ export function lowerHostOpenings(
           radius: Math.sqrt(width * width + height * height) / 2 });
       }
       state.anchors.push({ path, frame: anchor });
-      if (cut.model) builder.place(path, anchor, cut.model, undefined, [], false, true);
+      if (cut.model) {
+        builder.place(path, anchor, cut.model, undefined, [], false, true);
+        const passageWidth = cut.passage && height > 0
+          ? Math.max(0, Math.min(width, cut.passage.x - 2 * Math.abs(cut.passage.z))) : 0;
+        pathNode(state.fixtures, path).value = {
+          id: key, entryId: key, frame: anchor, jointIds: cut.leaves.map((leaf) => leaf.id),
+          stops: null, passageWidth,
+        };
+      }
       if (!cut.passage || width <= 0 || height <= 0) continue;
       const owner = id ? qualify([id]) : region?.spaceId ?? source.id;
       const first = from ?? owner;
@@ -435,7 +444,8 @@ export function lowerHostOpenings(
         }
         if (first === second) state.portals.push(a);
         else routeLink(state, key, a, b, [{ kind: start.y === end.y ? "level" : "grade",
-          width, height, points: [start, end], availableStart: null, spaceId: second, surfaceId: null }]);
+          width, height, points: [start, end], availableStart: null, spaceId: second, surfaceId: null }],
+          "both", cut.leaves.length ? key : null);
       });
     }
   }

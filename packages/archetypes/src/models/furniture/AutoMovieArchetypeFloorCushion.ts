@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { BEAN_BAG_PROFILE } from "../../internal/floor-cushion/BEAN_BAG_PROFILE";
 import { BEAN_BAG_SLUMP } from "../../internal/floor-cushion/BEAN_BAG_SLUMP";
 import { FLOOR_CUSHION_BUILD } from "../../internal/floor-cushion/FLOOR_CUSHION_BUILD";
 import { FLOOR_CUSHION_COLORS } from "../../internal/floor-cushion/FLOOR_CUSHION_COLORS";
@@ -181,6 +182,16 @@ export namespace AutoMovieArchetypeFloorCushion {
   /** The stock outline of a well filled bag. It is an estimate that an author can state over. */
   export const SLUMP: readonly ISlump[] = BEAN_BAG_SLUMP;
 
+  /** The stationary cover and movable crown meet at the handle seam. */
+  export interface IProfile {
+    readonly below: readonly [ISlump, ...ISlump[]];
+    readonly seam: ISlump;
+    readonly above: readonly [ISlump, ...ISlump[]];
+  }
+
+  /** The reference cover split at the handle seam. */
+  export const PROFILE: IProfile = BEAN_BAG_PROFILE;
+
   /** Source location, required kind and the measurements of that kind. */
   export type IParams = IZabutonParams | IPoufParams | IBeanBagParams;
 
@@ -239,8 +250,8 @@ export namespace AutoMovieArchetypeFloorCushion {
     /** Default `zabuton`. */
     readonly kind?: Kind;
 
-    /** Outline of a settled bean bag. Default {@link SLUMP}. */
-    readonly slump?: readonly ISlump[];
+    /** Settled cover split at its handle seam. Default {@link PROFILE}. */
+    readonly slump?: IProfile;
 
     /**
      * How far the crown, the seat and the bolster of a bean bag go down under a sitter, metres.

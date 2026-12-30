@@ -10,7 +10,7 @@ Correct the declared property or the step that misreads it. Never add an offset,
 
 Use the same prepared attributes for the unsplit mesh, morph region pieces, live edits and export. Shade before splitting so every copy of a seam vertex receives the same value.
 
-When normals are omitted, match the installed Three release's `BufferGeometry.computeVertexNormals` on binary32 positions. A binary64 sum can retain a small face contribution that binary32 partial sums lose.
+When normals are omitted, match the installed Three release's `BufferGeometry.computeVertexNormals` on binary32 positions. Preserve binary32 rounding in partial sums, including the loss of small face contributions.
 
 [Verify the exported attributes](verification.md#exported-geometry).
 

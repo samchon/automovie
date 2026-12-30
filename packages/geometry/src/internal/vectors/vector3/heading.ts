@@ -15,5 +15,5 @@ import { atan2Binary64 } from "../../binary64/binary64Operations/atan2Binary64";
  * spherical coordinates
  */
 export function heading(a: IAutoMovieVector3): number {
-  return (atan2Binary64(a.x, a.z) * 180) / Math.PI;
+  return (atan2Binary64(a.x + 0, a.z) * 180) / Math.PI;
 }

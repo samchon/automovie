@@ -1,3 +1,5 @@
+import { orient2d } from "../binary64/orient2d";
+
 /**
  * Prepare Andrew's monotone chain walk over a sorted planar projection.
  *
@@ -17,7 +19,7 @@ export function prepareSortedPlanarHull<
 
   /** Cross the two projected displacements from the first point. */
   function turn(o: Corner, a: Corner, b: Corner): number {
-    return (a[x] - o[x]) * (b[y] - o[y]) - (a[y] - o[y]) * (b[x] - o[x]);
+    return orient2d(o[x], o[y], a[x], a[y], b[x], b[y]);
   }
 
   /** Walk one side of the hull, leaving its last corner for the other. */

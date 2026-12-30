@@ -7,6 +7,7 @@ import { describe, it } from "vitest";
 
 import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { assertGarmentFields } from "../../internal/test/archetypes/assertGarmentFields";
+import { assertGarmentTranslation } from "../../internal/test/archetypes/assertGarmentTranslation";
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
 import { strayFromCubic } from "../../internal/test/archetypes/strayFromCubic";
 import { AutoMovieArchetypeDressing as Dressing } from "./AutoMovieArchetypeDressing";
@@ -123,6 +124,25 @@ function vestCut() {
   return { fabric, garment: G.draft(undefined, { id: "vest", density: fabric.density, spacing: 0.044, parts: [vest] }) };
 }
 
+/** A closed button brings two folded plackets into contact. It must not sew them into one point. */
+function assertVestButton(cut: IAutoMovieGarmentCut, positions: ArrayLike<number>, thickness: number): void {
+  const topology = cut.topology!;
+  const button = topology.closures?.find(({ id }) => id === "shell.placket.0");
+  assert.ok(button);
+  const { left, right } = button;
+  assert.deepEqual([topology.panels[left], topology.panels[right]], ["shell.left.placket", "shell.right.placket"]);
+  for (const draw of [left, right]) assert.ok(nclose(topology.flat[draw]!.y, 0.1, 1e-12));
+  assert.notEqual(topology.particles[left], topology.particles[right]);
+  const gap = GeometryMath.hypot(
+    positions[3 * left]! - positions[3 * right]!,
+    positions[3 * left + 1]! - positions[3 * right + 1]!,
+    positions[3 * left + 2]! - positions[3 * right + 2]!,
+  );
+  // Three plies at the button. Each surface stays within a quarter ply
+  // of contact, on the outside of the other placket.
+  assert.ok(gap >= 3 * thickness && gap <= 3.5 * thickness, JSON.stringify({ gap, thickness }));
+}
+
 /** The same patch on the stand and on a flat wearer with a known separation. */
 function vestPatch(fabric: Dressing.ILayer["fabric"]) {
   const patch = AutoMovieArchetypePatch.draft(undefined, {
@@ -166,7 +186,17 @@ describe("AutoMovieArchetypeShirt", (): void => {
       const vest = AutoMovieArchetypeShirt.block({
         ...body, placket, sleeveless: true, left: { shoulder: 0.19 },
       }, { id: name });
-      const result = cutGarment(G.draft(undefined, { id: "vest", density: body.density, parts: [vest] }));
+      const garment = G.draft(undefined, { id: "vest", density: body.density, parts: [vest] });
+      const fabric = Fabric.declare({ preset: "interlock", density: body.density, thickness: 0.001 });
+      const support = { garment, fabric, stretch: 0.05, at: { x: 0, y: 0.8, z: 0 }, color: "#aabbcc" };
+      const inner = Dressing.layer({
+        ...support, id: "inner", clearance: 0.003, fastened: [`${name}.placket.1`, `${name}.placket.3`],
+      });
+      const outer = Dressing.layer({ ...support, id: "outer", clearance: 0.005, fastened: [] });
+      const stack = Dressing.draft(undefined, { id: "stand", wearer: stand(0.18, 0.07), layers: [inner, outer] });
+      assert.deepEqual(stack.layers.map(({ fastened }) => fastened), [[`${name}.placket.1`, `${name}.placket.3`], []]);
+      assert.deepEqual(inner.garment, outer.garment);
+      const result = cutGarment(inner.garment);
       assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
       const { topology, placements, pattern } = result.value;
       assert.ok(topology);
@@ -184,10 +214,24 @@ describe("AutoMovieArchetypeShirt", (): void => {
         return { start: Math.min(...xs), end: Math.max(...xs), center: place.translation.x };
       });
       const [a, b] = ranges;
+      assert.equal(a!.center, 0.005);
+      assert.equal(b!.center, -0.005);
+      for (const side of ["left", "right"]) {
+        const front = placements[`${name}.${side}.front`]!;
+        const back = placements[`${name}.${side}.back`]!;
+        assert.deepEqual(front.translation, placements[`${name}.${side}.placket`]!.translation);
+        assert.equal(back.translation.x, 0);
+        assert.equal(back.turn.y, 180);
+        assert.equal(back.around, "trunk");
+      }
       const lap = b!.end - a!.start;
       assert.ok(nclose(lap, 2 * placket - (a!.center - b!.center), 1e-12));
       assert.ok(lap > 0 && lap < 2 * placket);
       assert.equal(topology.closures!.length, body.stations.length);
+      const shut = topology.closures!.filter(({ id }) => inner.fastened!.includes(id));
+      assert.deepEqual(shut.map(({ id }) => id), inner.fastened);
+      for (const [i, { left, right }] of shut.entries())
+        for (const draw of [left, right]) assert.ok(nclose(topology.flat[draw]!.y, [0.25, 0.55][i]!, 1e-12));
       for (const [i, { id, left, right }] of topology.closures!.entries()) {
         assert.equal(id, `${name}.placket.${i}`);
         assert.deepEqual([topology.panels[left], topology.panels[right]], sides);
@@ -386,10 +430,12 @@ describe("AutoMovieArchetypeShirt", (): void => {
     const layers = archetypeFamilyCompiler.model.product(single, { type: "layers" });
     assert.ok(layers.success, layers.success ? "" : JSON.stringify(layers.errors));
     const layer = layers.value[0]!;
+    assert.equal(layer.support.stretch, 0.05);
     assert.deepEqual(layer.support.fastened, id === "inner" ? ["shell.placket.0"] : []);
     const fit = archetypeFamilyCompiler.model.product(single, { type: "fit" });
     assert.ok(fit.success, fit.success ? "" : JSON.stringify(fit.errors));
     const { positions, indices } = fit.value.layers[0]!;
+    if (fastened.length) assertVestButton(layer.cut, positions, fabric.thickness);
     const draw = new Float32Array(positions.length);
     const report = fit.value.update(wearer.positions, [draw], true);
     if (!report.success) {
@@ -401,14 +447,25 @@ describe("AutoMovieArchetypeShirt", (): void => {
         [face(triangle), face(other)]);
       assert.fail(JSON.stringify({ report, physical: crossings(positions), draw: crossings(draw) }));
     }
+    if (fastened.length) assertVestButton(layer.cut, draw, fabric.thickness);
     assert.equal(report.regions.length, 1);
     const area = report.regions[0]!;
     assert.equal(area.name, id);
+    assert.equal(area.reason, null);
+    assert.equal(area.success, true);
+    assert.deepEqual(report.findings ?? [], []);
+    assert.deepEqual(report.warnings ?? [], []);
     assert.ok(nclose(area.required, 0.16 * 0.304, 1e-6));
     assert.equal(area.uncovered, 0);
     assert.equal(area.unresolved, 0);
+    assert.equal(area.bare, undefined);
     assert.deepEqual(report.contacts?.map(({ inner, outer }) => [inner, outer]), [[null, id]]);
     assert.ok(report.contacts![0]!.gap >= 0, JSON.stringify(report.contacts));
+    const moved = assertGarmentTranslation(fit.value, wearer.positions, report);
+    if (fastened.length) assertVestButton(layer.cut, moved[0]!, fabric.thickness);
+    // A successful coverage read can still come from cloth that never settled.
+    assert.deepEqual(layers.warnings ?? [], []);
+    assert.deepEqual(fit.warnings ?? [], []);
   });
 
   it.each([
@@ -437,6 +494,8 @@ describe("AutoMovieArchetypeShirt", (): void => {
     assert.deepEqual(layers.value.map(({ id }) => id), ["patch", "inner", "outer"]);
     assert.ok(patchLayer!.cut.topology!.rims[0]!.names.includes("gauze.rim"));
     assert.deepEqual(inner!.cut.outlines, outer!.cut.outlines);
+    assert.equal(inner!.support.stretch, 0.05);
+    assert.equal(outer!.support.stretch, 0.05);
     assert.deepEqual(inner!.support.fastened, ["shell.placket.0"]);
     assert.deepEqual(outer!.support.fastened, []);
     const rims = inner!.cut.topology!.rims.map(({ names }) => [...new Set(names)].sort());
@@ -445,13 +504,21 @@ describe("AutoMovieArchetypeShirt", (): void => {
     assert.ok(rims.some((names) => names.includes("shell.hem") && names.includes("shell.neck")));
     const fit = archetypeFamilyCompiler.model.product(stack, { type: "fit" });
     assert.ok(fit.success, fit.success ? "" : JSON.stringify(fit.errors));
-    const report = fit.value.update(wearer.positions, fit.value.layers.map((l) => new Float32Array(l.positions.length)), true);
+    assertVestButton(inner!.cut, fit.value.layers[1]!.positions, fabric.thickness);
+    const draws = fit.value.layers.map(({ positions }) => new Float32Array(positions.length));
+    const report = fit.value.update(wearer.positions, draws, true);
     assert.ok(report.success, report.success ? "" : JSON.stringify(report));
+    assertVestButton(inner!.cut, draws[1]!, fabric.thickness);
     assert.equal(report.regions.length, 3);
+    assert.deepEqual(report.findings ?? [], []);
+    assert.deepEqual(report.warnings ?? [], []);
     for (const area of report.regions) {
+      assert.equal(area.reason, null);
+      assert.equal(area.success, true);
       assert.ok(nclose(area.required, area.name === "patch" ? 0.04 * 0.076 : 0.16 * 0.304, 1e-6));
       assert.equal(area.uncovered, 0);
       assert.equal(area.unresolved, 0);
+      assert.equal(area.bare, undefined);
     }
     assert.deepEqual(report.regions.map(({ name }) => name).sort(), ["inner", "outer", "patch"]);
     assert.deepEqual(report.contacts!.map(({ inner, outer }) => [inner, outer].join("/")).sort(), [
@@ -460,6 +527,10 @@ describe("AutoMovieArchetypeShirt", (): void => {
     for (const contact of report.contacts!) assert.ok(contact.gap >= 0, JSON.stringify(contact));
     const skin = report.contacts!.find(({ inner, outer }) => inner === null && outer === "patch")!;
     assert.ok(nclose(skin.gap, clearance, 1e-6));
+    const moved = assertGarmentTranslation(fit.value, wearer.positions, report);
+    assertVestButton(inner!.cut, moved[1]!, fabric.thickness);
+    assert.deepEqual(layers.warnings ?? [], []);
+    assert.deepEqual(fit.warnings ?? [], []);
   });
 
   it("tells how far the outer vest must stretch over shoulders that are as deep as the chest", () => {
@@ -477,6 +548,7 @@ describe("AutoMovieArchetypeShirt", (): void => {
     // The cloth is at rest there, so its fit is known.
     assert.match(result.errors[0]!.reason, /^stretch: .+ must stretch by .+ to fit/u);
     assert.deepEqual(result.value?.map(({ id }) => id), ["inner", "outer"]);
+    assert.deepEqual(result.warnings ?? [], []);
   });
 
   it("cuts a shirt from a body's measures", (): void => {
@@ -954,6 +1026,46 @@ describe("AutoMovieArchetypeShirt", (): void => {
     assert.equal(result.value.solids, undefined);
     assert.deepEqual(result.value.sites.map(({ id }) => id).sort(), ["leftCuffEdge", "rightCuffEdge"]);
     assert.ok(result.value.seams.some(({ id }) => id === "front"));
+  });
+
+  it("replaces the shirt trim as a unit on a torso sewn to another garment", () => {
+    const body = params();
+    const style: AutoMovieArchetypeShirt.IStyle = {
+      name: "bodice", closed: true, attachedWaist: true, sites: [],
+      plies: { cuff: 2, hem: 2, placket: 1 },
+    };
+    const draft = AutoMovieArchetypeShirt.draft(undefined, {
+      ...body, hemBand: -1, breastPocket: { width: -1 }, stations: [-1],
+    }, style);
+    assert.equal(draft.id, "bodice");
+    assert.deepEqual(draft, AutoMovieArchetypeShirt.draft(undefined, body, style));
+    assert.ok(draft.pieces.every(({ id }) => id !== "breastPocket" && !id.endsWith(".hem")));
+    assert.deepEqual(draft.closures, []);
+    assert.deepEqual(draft.sites, []);
+    assert.deepEqual(draft.solids, []);
+  });
+
+  it("leaves unused sleeves and fasteners out of a scoped pullover but checks a band used for its hem", () => {
+    const { cuffFabric: _cuff, ...body } = params();
+    const { BLOCK } = AutoMovieArchetypeShirt;
+    const vest = {
+      ...body, closed: true as const, sleeveless: true as const, left: { shoulder: 0.19 },
+      stations: [-1], allowance: { ...body.allowance, cuff: -1 },
+      band: -0.01, block: { ...BLOCK, cap: { ...BLOCK.cap, height: 0, width: 2 } },
+      button: { shape: { type: "sphere" as const, radius: -1 }, mass: -1 },
+    };
+    const block = AutoMovieArchetypeShirt.block(vest, { id: "pull" });
+    const cut = cutGarment(G.draft(undefined, { id: "outer", parts: [block], density: body.density }));
+    assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+    assert.deepEqual(cut.warnings ?? [], []);
+    assert.deepEqual(cut.value.closures, []);
+    assert.deepEqual(cut.value.solids ?? [], []);
+    assert.deepEqual(cut.value.sites.map(({ id }) => id).sort(), ["pull.leftArmhole", "pull.rightArmhole"]);
+    assert.ok(!Object.keys(cut.value.solution).some((name) => name.includes("cap") || name.includes("sleeve")));
+    assert.deepEqual(Object.keys(block.ports).sort(), G.QUARTERS.map((key) => `hem.${key}`).sort());
+    const rib = Fabric.declare({ preset: "interlock", thickness: 0.001 });
+    const bad = cutGarment(AutoMovieArchetypeShirt.draft(undefined, { ...vest, hemFabric: rib }));
+    assert.ok(!bad.success && bad.errors.some(({ path, value }) => path === "$.band" && value === -0.01));
   });
 
   it("cuts a sleeveless vest, either closed pullover or open with buttons and no sleeves", (): void => {

@@ -12,6 +12,8 @@ export namespace AutoMovieArchetypeHeadwear {
     readonly girth: number;
     readonly band: number;
     readonly bandFabric?: D.IPiece["fabric"];
+    /** Passage through `mouth`, including the free edges of any brim or ear panels. */
+    readonly passages?: D["passages"];
     /** Height of each flat gore. */
     readonly crown: number;
     /** @type uint32 @minimum 4 */

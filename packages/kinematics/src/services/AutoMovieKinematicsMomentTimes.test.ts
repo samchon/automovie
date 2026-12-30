@@ -888,4 +888,53 @@ describe("Seconds of all moments", (): void => {
       near(value.seconds, [0, 1]);
     }
   });
+
+  test("no-op cuts and unaffected components avoid re-solving and match fresh calls across edits and restore", () => {
+    // Component A: moments 0 -> 3 (ends at 2s) and cut moment 2 (event at 5s > 2s, so cutting [0, 3] is a no-op).
+    // Component B: moments 4 -> 5 disconnected from A.
+    const baseMoments = [moment(0), moment(10), moment(null), moment(null), moment(2), moment(null)];
+    const runWithCut = (cuts: readonly AutoMovieKinematicsMomentTimes.ICut[]) => {
+      let reads = 0;
+      const rawB = bound(4, 5, 3, 3);
+      const watchedB: IAutoMovieResolvedDuration = {
+        ...rawB,
+        get least() {
+          ++reads;
+          return rawB.least;
+        },
+      };
+      const result = acceptStaged(AutoMovieKinematicsMomentTimes.solve({
+        moments: baseMoments,
+        durations: [bound(0, 3, 2, 2), watchedB],
+        tolerance: 1e-3,
+        events: [{ moment: 2, second: 5 }],
+        wanted: [],
+        cuts,
+      }));
+      return { result, reads };
+    };
+    const baseline = runWithCut([]);
+    const withNoOpCut = runWithCut([{ moment: 2, from: 0, to: 3 }]);
+    // A no-op cut adds zero extra reads on the disconnected component B.
+    assert.equal(withNoOpCut.reads, baseline.reads);
+    near(withNoOpCut.result.seconds, [0, 10, 5, 2, 2, 5]);
+    const edited = acceptStaged(AutoMovieKinematicsMomentTimes.solve({
+      moments: baseMoments,
+      durations: [bound(0, 3, 4, 4), bound(4, 5, 3, 3)],
+      tolerance: 1e-3,
+      events: [{ moment: 2, second: 5 }],
+      wanted: [],
+      cuts: [],
+    }));
+    near(edited.seconds, [0, 10, 5, 4, 2, 5]);
+    const restored = acceptStaged(AutoMovieKinematicsMomentTimes.solve({
+      moments: baseMoments,
+      durations: [bound(0, 3, 2, 2), bound(4, 5, 3, 3)],
+      tolerance: 1e-3,
+      events: [{ moment: 2, second: 5 }],
+      wanted: [],
+      cuts: [{ moment: 2, from: 0, to: 3 }],
+    }));
+    near(restored.seconds, [...withNoOpCut.result.seconds]);
+  });
 });

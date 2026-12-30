@@ -21,7 +21,7 @@ type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 
 /** The corner cut that turns a square into a regular octagon, of its side. */
-const OCTAGON: number = 1 - Math.SQRT1_2;
+const OCTAGON = difference<never>(1, Math.SQRT1_2);
 
 /**
  * A padded blade standing on its handle's end: the handle, its guard, a blade that
@@ -51,6 +51,11 @@ export function declareStageBladeProp(
   const root: Bind = guard === "bell" ? gripLength : sum(gripLength, wall);
   const section = (y: Bind, across: Bind) => {
     const through: Bind = { operator: "min", left: thickness, right: across };
+    if (kind !== "sabre" && kind !== "longsword")
+      return {
+        y: difference<Dimension>(y, root),
+        radius: { x: scaled<Dimension>(0.5, through), z: scaled<Dimension>(0.5, across) },
+      };
     return chamferedSection<Dimension>(
       "xz",
       difference(y, root),

@@ -92,6 +92,7 @@ export function compileStagingMotion(
   const asked: IPlayedStaging.IAsked = {
     continues: props.continues,
     demand: demand ?? null,
+    ...(props.ridingSupports?.length && { ridingSupports: props.ridingSupports }),
   };
   const played: ReturnType<typeof playStagingMotion> = playStagingMotion(
     passes,

@@ -4,6 +4,23 @@ import { describe, test } from "vitest";
 import { listImprintEvents } from "./listImprintEvents";
 
 describe("listImprintEvents", () => {
+  test("midpoint motion survives large timestamps and tiny diagonal displacements", () => {
+    const start: number = Number.MAX_VALUE / 2;
+    const span: number = Number.MAX_VALUE / 4;
+    const spacing: number = 1e-200;
+    const events = listImprintEvents({
+      start, end: start + span,
+      surface: (time) => {
+        const distance: number = 2 * spacing * ((time - start) / span);
+        return { positions: [distance, 0, distance], indices: [] };
+      },
+    }, 0, spacing);
+    const moving = events.filter(({ surface }) => surface !== null);
+    assert.equal(moving.length, 5);
+    for (let i: number = 0; i < moving.length; ++i)
+      assert.ok(Math.abs((moving[i]!.time - start) / span - i / 4) <= 4 * Number.EPSILON);
+  });
+
   test("presses a body that stands still once and then lets it leave", () => {
     const events = listImprintEvents({ start: 1, end: 3, surface: () => ({ positions: [0, 0, 0], indices: [] }) }, 4, 0.1);
     assert.deepEqual(events.map(({ time, contact, surface }) => [time, contact, surface === null]), [[1, 4, false], [3, 4, true]]);

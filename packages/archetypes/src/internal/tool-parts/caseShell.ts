@@ -1,14 +1,11 @@
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
 import { difference } from "../authored-measures/difference";
-import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
-import { product } from "../object-parts/product";
-import { tilted } from "../object-parts/tilted";
 
 type Measure = IObjectPart.Measure;
 
@@ -63,22 +60,22 @@ export function caseShell(
     [toAlong, toUp]: readonly [Measure, Measure],
     inward: 1 | -1,
   ): IObjectPart.IPiece => {
-    const run: Measure = difference<string>(toAlong, fromAlong);
     const rise: Measure = difference<string>(toUp, fromUp);
-    const length: Measure = {
-      function: "sqrt",
-      of: sum<string>(product<string>(run, run), product<string>(rise, rise)),
-    };
-    const into = (way: Measure, sign: 1 | -1): Measure =>
-      scaled<string>(inward * sign, product<string>(half, quotient<string>(way, length)));
-    return boxPiece([width, length, caseWall], {
+    const run: Measure = difference<string>(toAlong, fromAlong);
+    const length: Measure = { dimension: "length" };
+    return boxPiece([{ dimension: "width" }, length, { dimension: "wall" }], {
       ...plastic,
-      at: [
-        0,
-        sum<string>(scaled<string>(0.5, sum<string>(fromUp, toUp)), into(run, -1)),
-        sum<string>(scaled<string>(0.5, sum<string>(fromAlong, toAlong)), into(rise, 1)),
-      ],
-      turn: tilted("x", { function: "atan", of: quotient<string>(run, rise) }),
+      sizing: {
+        draw: {
+          family: "caseWall",
+          units: { rise: "m", run: "m", width: "m", wall: "m", length: "m" },
+          laws: { length: { type: "distance", offsets: ["rise", "run"] } },
+        },
+        bindings: { rise, run, width, wall: caseWall },
+      },
+      at: [0, fromUp, fromAlong],
+      facing: { out: [0, rise, run], along: [1, 0, 0] },
+      mount: [0, scaled<string>(-0.5, length), scaled<string>(scaled<string>(-0.5, inward), { dimension: "wall" })],
     });
   };
   pieces["caseLowCorner"] = leaning([frontCorner, 0], [caseLength, cornerHeight], -1);
@@ -109,7 +106,7 @@ export function caseShell(
       ...boxPiece([caseHeight, caseWall, caseLength], {
         ...plastic,
         at: [
-          scaled<string>(0.5 * sign, difference<string>(size.caseWidth, caseWall)),
+          scaled<string>(scaled<string>(0.5, sign), difference<string>(size.caseWidth, caseWall)),
           scaled<string>(0.5, caseHeight),
           scaled<string>(0.5, caseLength),
         ],

@@ -16,5 +16,11 @@ export function supportSlackRounding(
   scale: number,
   determinant: number,
 ): number {
-  return roundingBound(177, scale) / (determinant * determinant);
+  const sine = Math.abs(determinant);
+  // A small squared sine may vanish even when the allowance is finite.
+  // Divide once before applying the rounding factor on tiny charts.
+  const first = scale < 1
+    ? roundingBound(177, scale / sine)
+    : roundingBound(177, scale) / sine;
+  return first / sine;
 }

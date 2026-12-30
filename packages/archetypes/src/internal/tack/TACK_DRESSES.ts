@@ -1,3 +1,6 @@
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
@@ -37,7 +40,6 @@ const TUFTS: IDetailForm.Dress = edgedForm("y", "z", 0.3, [
   [0.7, 0.1],
   [1, 0.12],
 ]);
-const ROWS = 12;
 
 /** Rigid fittings follow their parts. Straps, draped pads and cords keep their own curves. */
 export const TACK_DRESSES = {
@@ -75,13 +77,28 @@ export const TACK_DRESSES = {
   ])]],
   lungeWhip: [
     // A bound grip between a butt cap and a collar.
-    [/^handle$/, turnedForm([
-      [0.7, 0], [1, 0.02], [1, 0.06], [0.86, 0.08],
-      ...Array.from({ length: 16 }, (_, ring): IDetailForm.Meridian =>
-        // The middle of the grip lies on the ninth wrap, at the declared radius.
-        [[1, 0.1 + 0.049 * ring], [1, 0.12 + 0.049 * ring], [0.86, 0.135 + 0.049 * ring]]).flat(),
-      [1, 0.94], [1, 0.98], [0.7, 1],
-    ])],
+    [/^handle$/, {
+      type: "finish",
+      unit: "x",
+      bodies: [{
+        form: {
+          type: "turned",
+          axis: "y",
+          meridian: [
+            [0.7, 0], [1, 0.02], [1, 0.06], [0.86, 0.08],
+            ...Array.from({ length: 16 }, (_, ring) => {
+              const offset = scaled<never>(0.049, ring);
+              return [
+                [1, sum<never>(0.1, offset)],
+                [1, sum<never>(0.12, offset)],
+                [0.86, sum<never>(0.135, offset)],
+              ] as const;
+            }).flat(),
+            [1, 0.94], [1, 0.98], [0.7, 1],
+          ],
+        },
+      }],
+    }],
     // The stock tapers to the keeper that holds the lash.
     [/^stock$/, turnedForm([[1, 0], [0.55, 0.98], [0.8, 0.984], [0.8, 1]])],
     [/^lash$/, turnedForm([[1, 0], [0.86, 1]])],
@@ -92,13 +109,23 @@ export const TACK_DRESSES = {
   groomingBrush: [
     [/^back$/, edgedForm("y", "x", 0.25, [[0, 0.02], [0.15, 0], [0.55, 0], [0.85, 0.02], [1, 0.06]])],
     // The first and the last row follow the round ends of the back.
-    [/^bristles$/, piecedForm(...Array.from({ length: ROWS }, (
-      _,
-      row,
-    ): IDetailForm.IPiece => ({
-      dress: TUFTS,
-      size: [row === 0 || row === ROWS - 1 ? 0.8 : 0.96, 1, 0.9 / ROWS],
-      at: [0, 0, (row + 0.5) / ROWS - 0.5],
-    })))],
+    [/^bristles$/, {
+      type: "finish",
+      unit: "x",
+      bodies: [
+        {
+          form: TUFTS,
+          size: { x: 0.8, z: quotient<never>(0.9, 12) },
+          at: { z: quotient<never>(-11, 12) },
+          repeat: { type: "row", count: 2, step: { z: quotient<never>(22, 12) } },
+        },
+        {
+          form: TUFTS,
+          size: { x: 0.96, z: quotient<never>(0.9, 12) },
+          at: { z: -0.75 },
+          repeat: { type: "row", count: 10, step: { z: quotient<never>(2, 12) } },
+        },
+      ],
+    }],
   ],
 } as const satisfies Readonly<Record<string, readonly IDetailForm.Row[]>>;

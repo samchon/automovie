@@ -6,7 +6,6 @@ import type {
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { prepareTrackComparison } from "../frame-reading/prepareTrackComparison";
-import { sameContent } from "../frame-reading/sameContent";
 import { groupPieces } from "../piece-joining/groupPieces";
 import { sameInput } from "../span-recalling/sameInput";
 import type { IBodyChanges } from "./IBodyChanges";
@@ -15,6 +14,7 @@ import type { ILookLikeness } from "./ILookLikeness";
 import type { IPartFaults } from "./IPartFaults";
 import type { IRequirement } from "./IRequirement";
 import type { KeptPart } from "./KeptPart";
+import { changedCheckClock } from "./changedCheckClock";
 import { changesOfReads } from "./changesOfReads";
 import { compareLooks } from "./compareLooks";
 import { curveChanges } from "./curveChanges";
@@ -119,6 +119,7 @@ function keepFrom(
         staging.bodies.some(({ id }, index) => id !== before[index]!.id)))
     return () => null;
   const likeness: ILookLikeness = compareLooks(props, last);
+  const clock = changedCheckClock(last, props);
   const shorten = cutAnswer();
   const alike = prepareTrackComparison(last.tracks ?? [], props.tracks ?? []);
   const changes: readonly IBodyChanges[] = findChanges(
@@ -231,27 +232,27 @@ function keepFrom(
     { statement, interval, anchors, flights: flies, struck, reads }: IRead,
     { interval: asked, anchors: held }: NonNullable<IFindings["asked"]>,
   ): boolean => {
-    if (!sameContent(anchors, held)) return false;
+    if (!sameInput(anchors, held)) return false;
     if (
       flies === true &&
       !(flown ??=
-      sameContent(flights(last.masses), flights(masses)))
+      sameInput(flights(last.masses), flights(masses)))
     )
       return false;
     // What a simulation moves may change its speed at once.
     if (struck !== undefined && last.loose !== props.loose && reads.some((
       { root, body },
     ): boolean =>
-      root && !sameContent(loosePhases(last.loose, body), loosePhases(props.loose, body)))) return false;
+      root && !sameInput(loosePhases(last.loose, body), loosePhases(props.loose, body)))) return false;
     // So may what a blow of this movement reaches.
     if (
       struck !== undefined &&
       last.blows !== props.blows &&
-      !sameContent(blowsOn(last.blows, struck), blowsOn(props.blows, struck))
+      !sameInput(blowsOn(last.blows, struck), blowsOn(props.blows, struck))
     )
       return false;
     if (list === "supports") {
-      simulated ??= sameContent(last.loose ?? [], props.loose ?? []);
+      simulated ??= sameInput(last.loose ?? [], props.loose ?? []);
       return simulated;
     }
     return statement < 0 || (
@@ -338,12 +339,15 @@ function keepFrom(
       list !== "supports" && window.start < window.end &&
       (read.struck === undefined ||
         !parts.some((part) => part.start < window.end && window.end < part.end)));
-    const usesGlobalCuts: boolean = list === "supports" ||
-      (statement >= 0 && staging.statements[statement]!.frames.some(readsMass));
+    const massFrame = statement >= 0 && staging.statements[statement]!.frames.some(readsMass);
+    const usesGlobalCuts: boolean = list === "supports" || massFrame;
     const hasPieceCut: boolean = likeness.cuts.length > 0 && (usesGlobalCuts
       ? likeness.cuts.some((second): boolean => window.start < second && second < window.end)
       : reads.some(({ body }) => bodyCuts(body).some((second): boolean => window.start < second && second < window.end)));
     const stands: boolean = canKeepEnd &&
+      !(massFrame && clock.mass(window)) &&
+      !(read.readsRates && (clock.allowance(window) ||
+        (known.violations.length > 0 && clock.joins(window)))) &&
       wished.length === 0 && window.end <= until &&
       Object.is(looked.start, window.start) &&
       !hasPieceCut &&
@@ -389,6 +393,7 @@ function keepFrom(
           !Object.is(before.start, time.start) || !Object.is(before.end, time.end)
         )
           return null;
+        if (read.readsRates && clock.allowance(time)) return null;
         return time.end <= until && !wished.some((one): boolean => touches(one, time)) && standsWithin(time) ? before : null;
       },
     };
@@ -478,7 +483,7 @@ type IWanted = AutoMovieKinematicsBaseChecking.IWanted;
 /** What a requirement reads of what is handed to a look. */
 interface IRead extends Pick<
   IRequirement,
-  "statement" | "reads" | "interval" | "anchors" | "target" | "flights" | "struck"
+  "statement" | "reads" | "interval" | "anchors" | "target" | "flights" | "struck" | "readsRates"
 > {
   /** Whether what it reads beside the movement and the statements was the same at an earlier look. Absent, it reads nothing else. */
   readonly stands?: (last: ILast, oldPhase: ILookLikeness["oldPhase"]) => boolean;

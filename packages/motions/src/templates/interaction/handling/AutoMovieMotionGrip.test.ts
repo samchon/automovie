@@ -1,16 +1,17 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, expectTypeOf, test } from "vitest";
 
-import { graspOf } from "../../../executable/cases/staged/graspOf";
-import { grip } from "../../../internal/handling/grip";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { checkVaried } from "../../../internal/test/staging/checkVaried";
+import { gripOpening } from "../../../internal/test/staging/gripOpening";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeGesturer } from "../../../internal/test/staging/placeGesturer";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
+import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionGrip } from "./AutoMovieMotionGrip";
 
 useStageCompiler();
@@ -23,17 +24,20 @@ test("a manner changes when one grip closes and keeps the selected finger shape 
     })),
     body: (id) => checkVaried.aside(id, placeGesturer(id)),
     numbers: { closes: checkVaried.span(0.7, "open", "closed") },
-    act: (who, { closes }) => [AutoMovieMotionClosing.close({
+    cut: ["open", "closed", "rightIndexTip"],
+    act: (who, { closes }, stop) => [AutoMovieMotionClosing.close({
       ...AutoMovieMotionGrip.closes({
-        body: who, side: who === "named" ? "right" : "left", on: who + " handle", digits: ["Index"],
+        ...AutoMovieMotionGrip.CUPPED, body: who, side: who === "named" ? "right" : "left", on: who + " handle", digits: ["Index"],
         open: "flat", closed: "fist", depth: 0, spread: 0.001, parts: null,
       }),
-      id: checkVaried.actOf(who), from: STAGE_START, arrives: 0.5, closes, lasts: null,
+      ...stop, id: checkVaried.actOf(who), from: STAGE_START, arrives: 0.5, closes, lasts: null,
     })],
     holds: (played, who) => {
       const side = who === "named" ? "right" : "left";
       const open = checkVaried.secondOf(played, who, "open");
       const closed = checkVaried.secondOf(played, who, "closed");
+      const id = checkVaried.actOf(who);
+      assertActJoins(played, who, [side + "IndexTip", side + "MiddleTip"], [id + "/open", id + "/closed"]);
       for (const [part, degrees] of [["Proximal", 85], ["Intermediate", 95], ["Distal", 60]] as const) {
         const name = side + "Index" + part;
         assertNear(played.value(who, name, open, "flexion"), 0, "opens flat", 0.5);
@@ -56,7 +60,7 @@ test("changing only the closed shape bends the selected finger at the same times
       seconds: 2, gravity: 0, bodies,
       statements: [AutoMovieMotionClosing.close({
         ...AutoMovieMotionGrip.closes({
-          body: "a", side: "right", on: "handle", digits: ["Index"],
+          ...AutoMovieMotionGrip.CUPPED, body: "a", side: "right", on: "handle", digits: ["Index"],
           open: "flat", closed, depth: 0, spread: 0.001, parts: null,
         }),
         id: "holds", from: STAGE_START, arrives: 0.5, closes: 0.7, lasts: null,
@@ -74,8 +78,50 @@ test("changing only the closed shape bends the selected finger at the same times
   }
 });
 
+test.each([0.4, 0.8])("only the selected index opens over the last %d seconds of a finite grip", (begins) => {
+  const played = playActs({
+    seconds: 2.5, gravity: 0,
+    bodies: [
+      placeGesturer("a"),
+      placeBox({ id: "handle", half: { x: 0.01, y: 0.06, z: 0.01 }, at: { x: 0, y: 1, z: 0.5 }, mass: null }),
+    ],
+    statements: [
+      AutoMovieMotionPosture.show({
+        id: "keeps", from: STAGE_START, arrives: 0.4, lasts: null,
+        bends: [{ coordinate: { body: "a", of: "rightMiddleIntermediate", axis: "flexion" }, value: 30 }],
+      }),
+      AutoMovieMotionClosing.close({
+        ...AutoMovieMotionGrip.closes({
+          ...AutoMovieMotionGrip.CUPPED, body: "a", side: "right", on: "handle", digits: ["Index"],
+          open: "flat", closed: "fist", depth: 0, spread: 0.001, parts: { begins, solid: 0 },
+        }),
+        id: "holds", from: STAGE_START, arrives: 0.5, closes: 0.7, lasts: 1,
+      }),
+    ],
+  });
+  assertActJoins(played, "a", ["rightIndexTip", "rightMiddleTip"], ["holds/open", "holds/closed", "holds/end"]);
+  assertNear(played.second("holds/closed"), 1.2, "closed");
+  assertNear(played.second("holds/end"), 2.2, "released");
+  const parts = 2.2 - begins;
+  for (const [part, degrees] of [["Proximal", 85], ["Intermediate", 95], ["Distal", 60]] as const) {
+    const bend = (second: number, side: "left" | "right" = "right") => played.value("a", "rightIndex" + part, second, "flexion", side);
+    assertNear(bend(0.5), 0, "index straight at entry", 0.5);
+    for (const side of ["left", "right"] as const) {
+      for (const second of [1.2, parts]) assertNear(bend(second, side), degrees, part + " held from the " + side, 0.5);
+      assertNear(bend(played.second("holds/end"), side), 0, part + " released from the " + side, 0.5);
+    }
+    const atShortOpening = bend(1.8);
+    if (begins === 0.8) assert.ok(atShortOpening > 0.5 && atShortOpening < degrees - 0.5, part + " already opening");
+    else assertNear(atShortOpening, degrees, part + " still closed", 0.5);
+    assertNear(bend(2.2), 0, part + " released", 0.5);
+  }
+  for (const second of [0.5, 1.2, parts, 1.8, 2.2, 2.5])
+    for (const side of ["left", "right"] as const)
+      assertNear(played.value("a", "rightMiddleIntermediate", second, "flexion", side), 30, "independent middle finger from the " + side, 0.5);
+});
+
 const FINGERS = ["Index", "Middle", "Ring", "Little"] as const;
-const TOUCH = { depth: 0.003, spread: 0.012, parts: { begins: 0.2, solid: 0.04 } } as const;
+const TOUCH = { ...AutoMovieMotionGrip.CUPPED, depth: 0.003, spread: 0.012, parts: { begins: 0.2, solid: 0.04 } } as const;
 
 /** Joints by which the middle phalanx and the tip of each digit come to a thing, by the bones of a hand: a thumb has one joint between its phalanges, a finger two. */
 const joints = (side: "left" | "right"): ReadonlyMap<string, readonly string[]> => new Map<string, readonly string[]>([
@@ -123,7 +169,7 @@ describe("A hand that closes on a thing in its palm", (): void => {
   });
 
   test("leaves a digit alone that holds something else, and lets a named one come later", (): void => {
-    const { members } = AutoMovieMotionGrip.closes({ ...TOUCH, body: "a", side: "right", on: "grip", digits: ["Thumb", "Middle"], later: { Thumb: 0.1 } });
+    const { members } = AutoMovieMotionGrip.closes({ ...TOUCH, body: "a", side: "right", on: "grip", digits: ["Thumb", "Middle"], later: { ...TOUCH.later, Thumb: 0.1 } });
     assert.deepEqual(members.map(({ solid, later }) => [solid.part, later]), [
       ["rightThumbProximal", 0.1], ["rightThumbDistal", 0.1], ["rightMiddleIntermediate", 0], ["rightMiddleDistal", 0],
     ]);
@@ -139,30 +185,46 @@ describe("A hand that closes on a thing in its palm", (): void => {
 
   test.each(["left", "right"] as const)("a selected grip leaves other digits available on the %s hand", (side): void => {
     const hand = { body: "a", side };
-    const cup = grip.shape(hand, "cupped");
+    const cup = gripOpening(side, "cupped");
     const asked = { ...TOUCH, ...hand, on: "bar", digits: ["Thumb", "Middle"] as const };
     for (const close of [AutoMovieMotionGrip.closes(asked), AutoMovieMotionGrip.closes({ ...asked, closed: "fist" })]) {
       assert.deepEqual(close.opens, cup.filter(({ coordinate }) => /Thumb|Middle/.test(coordinate.of)));
       assert.deepEqual(close.parts?.bends, close.opens);
     }
+    const flat = { ...asked, open: "flat", opening: "digits" } as const;
+    const selected = AutoMovieMotionGrip.closes(flat);
+    assert.deepEqual(selected.opens, gripOpening(side, "flat").filter(({ coordinate }) => /Thumb|Middle/.test(coordinate.of)));
+    assert.deepEqual(selected.parts?.bends, selected.opens);
+    assert.deepEqual(AutoMovieMotionGrip.closes({ ...flat, opening: "hand" }).opens, gripOpening(side, "flat"));
     const pistol = AutoMovieMotionGrip.closes({ ...TOUCH, ...hand, on: "gun", digits: ["Thumb", "Middle", "Ring", "Little"] });
     assert.deepEqual(pistol.opens, cup.filter(({ coordinate }) => !coordinate.of.includes("Index")));
-    const promise = AutoMovieMotionGrip.closes({ ...TOUCH, ...hand, on: "b", digits: ["Little"], open: "horns" });
-    assert.deepEqual(promise.opens, grip.shape(hand, "horns"));
+    const promise = AutoMovieMotionGrip.closes({ ...TOUCH, ...hand, on: "b", digits: ["Little"], open: "horns", opening: "hand" });
+    assert.deepEqual(promise.opens, gripOpening(side, "horns"));
     assert.deepEqual(promise.parts?.bends, promise.opens);
     assert.equal(promise.members.length, 2);
   });
 
-  test.each(["left", "right"] as const)("the %s hand searches for contact outside the fitted bar sizes", (side): void => {
-    for (const [radius, name] of [[0.005, "gripped"], [0.01, "gripped"], [0.0125, "grippedThick"], [0.015, "grippedThick"], [0.02, "grippedWide"]] as const) {
-      const close = graspOf({ on: "bar", side, radius });
-      assert.deepEqual(close.stands, grip.shape({ body: "a", side }, name));
-      assert.deepEqual(close.members, []);
-    }
-    const contact = graspOf({ on: "bar", side });
-    assert.equal(contact.members.length, 10);
-    for (const radius of [0.0049, 0.0201, 0.022, 0.0254])
-      assert.deepEqual(graspOf({ on: "bar", side, radius }), contact);
+  test("a ring keeps the index free for contact after opening both named digits", () => {
+    expectTypeOf<"ring">().not.toExtend<AutoMovieMotionGrip.ICloses["open"]>();
+    expectTypeOf<readonly []>().not.toExtend<AutoMovieMotionGrip.ICloses["digits"]>();
+    const hand = {
+      ...TOUCH, side: "right", on: "handle", open: "flat", digits: ["Index", "Middle"],
+      body: { id: "robot", names: { rightIndexIntermediate: "hook", rightMiddleDistal: "pad" } },
+    } as const;
+    const touch = AutoMovieMotionGrip.closes(hand);
+    const ring = AutoMovieMotionGrip.closes({ ...hand, closed: "ring" });
+    assert.deepEqual(touch.members.map(({ solid }) => solid.part), ["hook", "rightIndexDistal", "rightMiddleIntermediate", "pad"]);
+    assert.deepEqual(touch.members[1]!.by.map(({ of }) => of), ["hook", "rightIndexDistal"]);
+    assert.deepEqual(ring.members, []);
+    assert.deepEqual(ring.opens, touch.opens);
+    assert.deepEqual(ring.parts?.bends, ring.opens);
+    assert.deepEqual(ring.opens.map(({ coordinate }) => [coordinate.body, coordinate.of]), [
+      ["robot", "rightIndexProximal"], ["robot", "hook"], ["robot", "rightIndexDistal"],
+      ["robot", "rightMiddleProximal"], ["robot", "rightMiddleIntermediate"], ["robot", "pad"],
+    ]);
+    assert.deepEqual(ring.stands?.map(({ coordinate, value }) => [coordinate.of, value]), [
+      ["rightMiddleProximal", 0], ["rightMiddleIntermediate", 0], ["pad", 0],
+    ]);
   });
 
   test("opens in the asked shape before it closes", (): void => {

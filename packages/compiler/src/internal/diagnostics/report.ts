@@ -25,16 +25,18 @@ export function report<Value, Kind extends string, Fallback>(
   forest: IDeclared,
   site: IAutoMovieCompilerRequest.ISite,
   result: IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>,
+  admitted?: Pick<IMember, "type" | "id"> | null,
 ): IAutoMovieResult<Value, IAutoMovieCompilerFinding<Kind>, Fallback> {
   if (result.success && !result.warnings) return result;
   const selection: ISelection = {};
+  const local = admitted === undefined ? site.local : admitted;
   const address: IAutoMovieCompilerRequest.ISite["selection"] = site.selection
-    ?? (site.local && { target: site.local.type, id: site.local.id });
+    ?? (local ? { target: local.type, id: local.id } : undefined);
   const member: IMember | undefined = address && forest.collections
     .get(collectionKey(address.target, address.scope))?.members.get(address.id);
   const root: ICursor["root"] = member &&
     forest.roots.get(rootKey(forest.kinds, member.scope[0] ?? member));
-  const origin: ICursor = {
+  const selected: ICursor = {
     root,
     data: member?.data,
     scope: member ? [...member.scope, { type: member.type, id: member.id }] : [],
@@ -42,15 +44,16 @@ export function report<Value, Kind extends string, Fallback>(
     segments: site.segments ?? [],
     iterations: site.iterations ?? [],
   };
+  const origin: ICursor = site.sourcePath?.length
+    ? advance(forest, selected, [], selection, undefined, site.sourcePath)
+    : selected;
   function locate<K extends string>(
     input: IAutoMovieCompilerRegistry.IRelative<K>, parent: ICursor,
   ): IAutoMovieCompilerFinding<K> {
     const { via, causes, ...relative } = input;
     let cursor: ICursor = parent;
-    for (const hop of via ??
-      [])
-      cursor =
-      advance(forest, cursor, hop.segments, selection, hop.iteration);
+    for (const hop of via ?? [])
+      cursor = advance(forest, cursor, hop.segments, selection, hop.iteration, hop.sourcePath);
     const at: ICursor = advance(forest, cursor, input.segments, selection);
     return {
       ...relative,

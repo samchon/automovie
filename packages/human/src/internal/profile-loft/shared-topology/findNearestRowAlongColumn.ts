@@ -1,4 +1,5 @@
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
+import { sampleSketchInto } from "./sampleSketchInto";
 
 /**
  * Find the continuous row index in `[minRow, maxRow]` along column `colF` of `sketch`
@@ -15,24 +16,36 @@ export function findNearestRowAlongColumn(
   maxRow: number,
   mirrorX: boolean,
 ): number {
-  const rows = sketch.rows;
-  const r0: number = Math.max(0, Math.floor(minRow));
-  const r1: number = Math.min(rows.length - 1, Math.ceil(maxRow));
-  const cCount: number = rows[0]!.length;
-  const cIdx: number = ((Math.round(colF) % cCount) + cCount) % cCount;
-  const signX: number = mirrorX ? -1 : 1;
+  const r0: number = Math.max(0, minRow);
+  const r1: number = Math.min(sketch.rows.length - 1, maxRow);
+  // At a fixed fractional bearing the loft guide is a polyline. Clip
+  // each segment to the anatomical interval before projecting onto it.
+  const point: Float64Array = new Float64Array(3);
+  sampleSketchInto(sketch, r0, colF, mirrorX, point, 0);
+  let x: number = point[0]! - tx;
+  let y: number = point[1]! - ty;
+  let z: number = point[2]! - tz;
   let bestR: number = r0;
-  let bestD2: number = Infinity;
-  for (let r: number = r0; r <= r1; ++r) {
-    const p = rows[r]![cIdx]!;
-    const dx: number = signX * p[0] - tx;
-    const dy: number = p[1] - ty;
-    const dz: number = p[2] - tz;
-    const d2: number = dx * dx + dy * dy + dz * dz;
+  let bestD2: number = x * x + y * y + z * z;
+  for (let r: number = r0; r < r1;) {
+    const end: number = Math.min(r1, Math.floor(r) + 1);
+    sampleSketchInto(sketch, end, colF, mirrorX, point, 0);
+    const a: number = point[0]! - tx;
+    const b: number = point[1]! - ty;
+    const c: number = point[2]! - tz;
+    const dx: number = a - x, dy: number = b - y, dz: number = c - z;
+    const length2: number = dx * dx + dy * dy + dz * dz;
+    const t: number = length2 === 0 ? 0 : Math.max(0, Math.min(1, -(x * dx + y * dy + z * dz) / length2));
+    const u: number = x + t * dx, v: number = y + t * dy, w: number = z + t * dz;
+    const d2: number = u * u + v * v + w * w;
     if (d2 < bestD2) {
       bestD2 = d2;
-      bestR = r;
+      bestR = r + t * (end - r);
     }
+    x = a;
+    y = b;
+    z = c;
+    r = end;
   }
   return bestR;
 }

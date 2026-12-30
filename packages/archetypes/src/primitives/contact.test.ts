@@ -68,3 +68,88 @@ test("states one grip in two unrelated compositions", () => {
     compiler.close();
   }
 });
+
+test("places each contact from a frame and preserves the free turn of a grip or rim", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const frame = { xyz: [0, 0.1, 0], xyzw: [0, 0, 0, 1] } as const;
+    const mount = { frame: { ...frame, xyz: [0, 0, 0] }, accepts: "both" } as const;
+    const body = A.leaf({
+      element: {
+        shape: { type: "box", width: 0.5, height: 0.2, depth: 0.5 },
+        material: "wood", weight: { type: "measured", kg: 1 },
+      },
+      ports: { root: mount },
+    });
+    for (const length of [0.25, { operator: "*", left: 2, right: 0.125 }] as const) {
+      const contact = (shape: Contact.IInput["shape"]) => Contact.of({ frame, shape });
+      const sites = {
+        grip: contact({ type: "grip", length, radius: 0.02 }),
+        edge: contact({ type: "edge", length }),
+        ledge: contact({ type: "ledge", length, thickness: 0.06 }),
+        face: contact({ type: "round", radius: length }),
+        rim: contact({ type: "round", radius: length, thickness: 0.04 }),
+        pad: contact({ type: "pad", width: 0.4, depth: length }),
+        seat: contact({ type: "seat", width: 0.4, depth: length }),
+      };
+      assert.deepEqual(sites.ledge.surface, {
+        type: "span", length, radius: { operator: "*", left: 0.5, right: 0.06 },
+      });
+      assert.deepEqual(sites.seat.surface, {
+        type: "rectangle", width: 0.4, depth: length,
+        frame: {
+          position: { x: 0, y: 0, z: { operator: "*", left: -0.5, right: length } },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      });
+      const contacts = A.frame({ root: mount }, sites);
+      assert.deepEqual(contacts, { type: "frame", ports: { root: mount }, sites });
+      const assembly = A.assemble({
+        base: "body",
+        uses: { body: A.use(body), contacts: A.use(contacts) },
+        joins: { fixed: A.fixed(A.ref("body", "root"), A.ref("contacts", "root")) },
+        sites: Object.fromEntries(Object.keys(sites).map((id) => [id, A.ref("contacts", id)])),
+      });
+      const result = readPartProducts(compiler, assembly);
+      assert.deepEqual(result.errors, []);
+      const place = (id: string) => {
+        const site = result.sites?.find((one) => one.id === id);
+        assert.ok(site, id);
+        assert.deepEqual(site.frame.translation, { x: 0, y: 0.1, z: 0 });
+        return site;
+      };
+      for (const id of ["grip", "edge", "ledge"]) {
+        const { surface, holds } = place(id);
+        assert.ok(surface?.type === "line");
+        assert.deepEqual(surface.points.map(({ x }) => x), [-0.125, 0.125]);
+        assert.equal(surface.radius, id === "grip" ? 0.02 : id === "ledge" ? 0.03 : 0);
+        assert.deepEqual(holds, id === "grip" ? { turnX: { type: "open" } } : undefined);
+      }
+      for (const id of ["face", "rim"]) {
+        const { surface, holds } = place(id);
+        assert.deepEqual(holds, { turnY: { type: "open" } });
+        assert.ok(surface?.type === "patch" || surface?.type === "line");
+        assert.equal(surface.type, id === "face" ? "patch" : "line");
+        const points = surface.type === "patch" ? surface.outline : surface.points;
+        assert.equal(points.length, 24);
+        for (const point of points) assert.ok(Math.abs(Math.hypot(point.x, point.z) - 0.25) < 1e-9);
+        if (surface.type === "line") assert.equal(surface.radius, 0.02);
+      }
+      for (const id of ["pad", "seat"]) {
+        const { surface } = place(id);
+        assert.ok(surface?.type === "patch");
+        const z = surface.outline.map((p) => p.z + (surface.frame?.position.z ?? 0));
+        assert.equal(Math.min(...z), id === "seat" ? -0.25 : -0.125);
+        assert.equal(Math.max(...z), id === "seat" ? 0 : 0.125);
+        assert.deepEqual(surface.outline.map((p) => p.x).sort((a, b) => a - b), [-0.2, -0.2, 0.2, 0.2]);
+      }
+    }
+    const invalid = A.leaf({
+      ...body, sites: { edge: Contact.of({ frame, shape: { type: "edge", length: -0.1 } }) },
+    });
+    const error = readPartProducts(compiler, invalid).errors;
+    assert.ok(error.some(({ path }) => path.includes("edge")), JSON.stringify(error));
+  } finally {
+    compiler.close();
+  }
+});

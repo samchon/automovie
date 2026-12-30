@@ -664,4 +664,193 @@ describe("AutoMovieGeometryWorld prepared surface heights", (): void => {
     assert.equal(overflowedSample.success, false);
     assert.equal(overflowedSample.value, null);
   });
+
+  test("refuses NaN ramp heights, builds ground index once across N and 2N surfaces with zero probe rebuilds, and preserves edit/undo parity", (): void => {
+    for (const bad of [
+      { id: "nan-base", from: { x: 0, z: 0 }, to: { x: 4, z: 0 }, width: 2, baseHeight: NaN, rise: 1, walkable: true },
+      { id: "nan-rise", from: { x: 0, z: 0 }, to: { x: 4, z: 0 }, width: 2, baseHeight: 0, rise: NaN, walkable: true },
+    ] as const) {
+      const res = AutoMovieGeometryWorld.prepareRamp(bad);
+      assert.equal(res.success, false);
+      assert.equal(res.value, null);
+    }
+
+    // terrain clones polygon so caller mutation never aliases the built surface.
+    const poly = [{ x: 0, z: 0 }, { x: 2, z: 0 }, { x: 2, z: 2 }, { x: 0, z: 2 }];
+    const flat = AutoMovieGeometryWorld.terrain({ id: "t", polygon: poly, height: 1, walkable: true });
+    poly[0]!.x = 99;
+    assert.equal(flat.polygon[0]!.x, 0);
+
+    // Spatial ground index builds once for N and 2N surfaces and reuses across probes with 0 rebuilds.
+    for (const n of [16, 32] as const) {
+      const makeSurfaces = (shiftY: number): IAutoMovieWorldSurface[] =>
+        Array.from({ length: n }, (_, i) =>
+          AutoMovieGeometryWorld.terrain({
+            id: `tile-${i}`,
+            polygon: [
+              { x: 4 * i, z: 0 },
+              { x: 4 * i + 2, z: 0 },
+              { x: 4 * i + 2, z: 2 },
+              { x: 4 * i, z: 2 },
+            ],
+            height: i + shiftY,
+            walkable: true,
+          }),
+        );
+      const OrigF64 = globalThis.Float64Array;
+      let hierarchyBuilds: number = 0;
+      globalThis.Float64Array = new Proxy(OrigF64, {
+        construct(target, args) {
+          if (args[0] === 9 * n) ++hierarchyBuilds;
+          return Reflect.construct(target, args);
+        },
+      });
+      try {
+        const baseSurfaces = makeSurfaces(0);
+        const idxReader = AutoMovieGeometryWorld.prepareGroundSurfaceIndex(baseSurfaces);
+        const surfReader = AutoMovieGeometryWorld.prepareGroundSurface(baseSurfaces);
+        const heightReader = AutoMovieGeometryWorld.prepareGroundHeight(baseSurfaces);
+        const sampleReader = AutoMovieGeometryWorld.prepareGroundSample(baseSurfaces);
+        const buildsAfterPrepare = hierarchyBuilds;
+        assert.equal(buildsAfterPrepare, 4);
+        for (let i = 0; i < n; ++i) {
+          const p = { x: 4 * i + 1, z: 1 };
+          assert.equal(idxReader(p), i);
+          assert.equal(surfReader(p)?.id, `tile-${i}`);
+          assert.equal(heightReader(p), i);
+          assert.equal(sampleReader(p)?.height, i);
+        }
+        // Edge-inclusive containment and miss outside all tiles.
+        assert.equal(idxReader({ x: 0, z: 0 }), 0);
+        assert.equal(idxReader({ x: -10, z: -10 }), -1);
+        assert.equal(hierarchyBuilds, buildsAfterPrepare);
+
+        // Edit -> undo matches fresh ground queries bit-for-bit.
+        const editedH = AutoMovieGeometryWorld.prepareGroundHeight(makeSurfaces(5));
+        assert.equal(editedH({ x: 1, z: 1 }), 5);
+        const restoredH = AutoMovieGeometryWorld.prepareGroundHeight(makeSurfaces(0));
+        assert.equal(restoredH({ x: 1, z: 1 }), heightReader({ x: 1, z: 1 }));
+      } finally {
+        globalThis.Float64Array = OrigF64;
+      }
+    }
+
+    // prepareSurfaceHeight clamps beyond lattice and never replays height callback.
+    let cbCalls = 0;
+    const hf = AutoMovieGeometryWorld.heightfield({
+      id: "hf",
+      polygon: [{ x: 0, z: 0 }, { x: 2, z: 0 }, { x: 2, z: 2 }, { x: 0, z: 2 }],
+      origin: { x: 0, z: 0 },
+      spacing: { x: 2, z: 2 },
+      columns: 2,
+      rows: 2,
+      height: ({ x, z }) => { ++cbCalls; return x + z; },
+      walkable: true,
+    });
+    assert.equal(cbCalls, 4);
+    const readH = AutoMovieGeometryWorld.prepareSurfaceHeight(hf);
+    assert.equal(readH({ x: -10, z: -10 }), 0);
+    assert.equal(readH({ x: 10, z: 10 }), 4);
+    assert.equal(cbCalls, 4);
+  });
+
+  test("verifies all 10 World operations for single-pass work bounds, snapshot isolation, seam normal accuracy, and edit/undo parity", (): void => {
+    // heightfield & prepareHeightfield: exact rows*cols callback count across 4x4 and 8x8 + snapshot isolation + edit/undo parity.
+    for (const dim of [4, 8]) {
+      let calls: number = 0;
+      const origin = { x: 0, z: 0 };
+      const spacing = { x: 1, z: 1 };
+      const poly = [{ x: 0, z: 0 }, { x: dim, z: 0 }, { x: dim, z: dim }, { x: 0, z: dim }];
+      const res = AutoMovieGeometryWorld.prepareHeightfield({
+        id: `hf-${dim}`,
+        polygon: poly,
+        origin,
+        spacing,
+        columns: dim,
+        rows: dim,
+        height: ({ x, z }): number => {
+          ++calls;
+          return 0.5 * x + 0.25 * z;
+        },
+        walkable: true,
+      });
+      assert.equal(res.success, true);
+      assert.equal(calls, dim * dim);
+      if (!res.success) continue;
+      origin.x = 999;
+      poly[0]!.x = 999;
+      const reader = AutoMovieGeometryWorld.prepareSurfaceHeight(res.value);
+      assert.equal(reader({ x: 0, z: 0 }), 0);
+      assert.equal(reader({ x: 2, z: 2 }), 1.5);
+    }
+
+    // prepareGroundSurface snapshots surfaces array; prepareGroundSample preserves unit normals and clamped-axis zero slope.
+    const hfSurf = AutoMovieGeometryWorld.heightfield({
+      id: "hf-seam",
+      polygon: [{ x: -2, z: -2 }, { x: 4, z: -2 }, { x: 4, z: 4 }, { x: -2, z: 4 }],
+      origin: { x: 0, z: 0 },
+      spacing: { x: 1, z: 1 },
+      columns: 3,
+      rows: 3,
+      height: ({ x, z }): number => x + 2 * z,
+      walkable: true,
+    });
+    const list: IAutoMovieWorldSurface[] = [hfSurf];
+    const groundSurf = AutoMovieGeometryWorld.prepareGroundSurface(list);
+    const groundSample = AutoMovieGeometryWorld.prepareGroundSample(list);
+    // Mutating caller array after prepare never affects prepared reader.
+    list.push(AutoMovieGeometryWorld.terrain({
+      id: "late",
+      polygon: [{ x: -2, z: -2 }, { x: 4, z: -2 }, { x: 4, z: 4 }, { x: -2, z: 4 }],
+      height: 50,
+      walkable: true,
+    }));
+    assert.equal(groundSurf({ x: 1, z: 1 })?.id, "hf-seam");
+
+    const seamSample = groundSample({ x: 1, z: 1 });
+    assert.ok(seamSample !== null && seamSample.normal !== null);
+    assert.equal(seamSample.height, 3);
+    const nLen: number = Math.hypot(seamSample.normal.x, seamSample.normal.y, seamSample.normal.z);
+    assert.ok(Math.abs(nLen - 1) <= 1e-12);
+    assert.ok(seamSample.normal.y > 0);
+    // Beyond both clamped axes, slope is zero so normal points straight up [0, 1, 0].
+    const clampedSample = groundSample({ x: -1, z: -1 });
+    assert.ok(clampedSample !== null && clampedSample.normal !== null);
+    assert.deepEqual(clampedSample.normal, { x: 0, y: 1, z: 0 });
+
+    // Edit -> undo parity for ramp, terrain, prepareGroundSurfaceIndex/Surface/Height/Sample/SurfaceHeight.
+    const rampA = AutoMovieGeometryWorld.ramp({
+      id: "r",
+      from: { x: 0, z: 0 },
+      to: { x: 4, z: 0 },
+      width: 2,
+      baseHeight: 0,
+      rise: 2,
+      walkable: true,
+    });
+    const rampEdit = AutoMovieGeometryWorld.ramp({
+      id: "r",
+      from: { x: 0, z: 0 },
+      to: { x: 4, z: 0 },
+      width: 2,
+      baseHeight: 5,
+      rise: 2,
+      walkable: true,
+    });
+    const rampUndo = AutoMovieGeometryWorld.ramp({
+      id: "r",
+      from: { x: 0, z: 0 },
+      to: { x: 4, z: 0 },
+      width: 2,
+      baseHeight: 0,
+      rise: 2,
+      walkable: true,
+    });
+    assert.notDeepEqual(rampEdit, rampA);
+    assert.deepEqual(rampUndo, rampA);
+    assert.deepEqual(
+      AutoMovieGeometryWorld.prepareGroundSample([rampUndo])({ x: 2, z: 0 }),
+      AutoMovieGeometryWorld.prepareGroundSample([rampA])({ x: 2, z: 0 }),
+    );
+  });
 });

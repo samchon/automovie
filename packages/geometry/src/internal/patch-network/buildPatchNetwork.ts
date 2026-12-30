@@ -5,6 +5,8 @@ import type {
 
 import type { AutoMovieGeometryPatchNetwork as Network } from "../../geometry/surface/AutoMovieGeometryPatchNetwork";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { hypotBinary64 } from "../binary64/binary64Operations";
+import { HOLD_LENGTH_TOLERANCE } from "./HOLD_LENGTH_TOLERANCE";
 import { evenPatchCounts } from "./evenPatchCounts";
 import { fillPatch } from "./fillPatch";
 import { holdPatchLengths } from "./holdPatchLengths";
@@ -102,15 +104,17 @@ export function buildPatchNetwork(
   for (const [i, { path, metres }] of holds.entries())
     if (metres <= 0 || !connected(path, false))
       return fail(`$input.holds[${i}]`, "A held length needs a connected path and a positive length in metres.");
-  const missed = holdPatchLengths(
-    points,
-    holds.map(({ path }) =>
-      path.flatMap((side, i) => read(side).slice(i ? 1 : 0)),
-    ),
-    holds.map(({ metres }) => metres),
-  );
-  if (missed >= 0)
-    return fail(`$input.holds[${missed}]`, "The path missed its prescribed length by more than 1e-5 metres.");
+  if (holds.length > 0) {
+    const missed = holdPatchLengths(
+      points,
+      holds.map(({ path }) =>
+        path.flatMap((side, i) => read(side).slice(i ? 1 : 0)),
+      ),
+      holds.map(({ metres }) => metres),
+    );
+    if (missed >= 0)
+      return fail(`$input.holds[${missed}]`, "The path missed its prescribed length by more than 1e-9 metres.");
+  }
   let faces: number[][] = [];
   for (const [i, patch] of patches.entries()) {
     const first = points.length;
@@ -131,6 +135,21 @@ export function buildPatchNetwork(
   }
   for (let level = 0; level < levels; ++level)
     faces = refinePatchNetwork(points, faces, sampled);
+  // Refinement inserts rounded midpoints on held borders. Check the chord
+  // lengths on the final published rows, including each side's last edge.
+  if (levels > 0) for (const [i, { path, metres }] of holds.entries()) {
+    let length: number = 0;
+    for (const side of path) {
+      const ids: number[] = read(side);
+      for (let j: number = 1; j < ids.length; ++j) {
+        const a: number[] = points[ids[j - 1]!]!;
+        const b: number[] = points[ids[j]!]!;
+        length += hypotBinary64(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+      }
+    }
+    if (Math.abs(length - metres) <= HOLD_LENGTH_TOLERANCE) continue;
+    return fail(`$input.holds[${i}]`, "The refined path missed its prescribed length by more than 1e-9 metres.");
+  }
   const border = new Set(sampled.flat());
   const vertices: Network.IMesh["vertices"][number][] = [];
   for (const [i, row] of points.entries()) {

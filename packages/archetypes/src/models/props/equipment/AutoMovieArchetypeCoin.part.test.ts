@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertDrawnSizes";
 import { assertStacks } from "../../../internal/test/equipment-parts/assertStacks";
@@ -54,3 +55,26 @@ test("weighs coins of the issued sizes nearly as their issuers do", () =>
       }
     },
   ));
+
+test("strikes a smaller field and a deeper bevel at both edges", () => {
+  const coin = Coin.part({
+    diameter: 0.03, thickness: 0.003,
+    build: { face: 0.8, relief: 0.15, edge: { inset: 0.08, height: 0.2 } },
+  });
+  readObjects({ coin }, ({ site }) => {
+    assertTriple(site("coin", "faceReverse").at, [0, 0.00045, 0], "recess below");
+    assertTriple(site("coin", "faceObverse").at, [0, 0.00255, 0], "recess above");
+  });
+  readPartPieces(coin, (extent, points) => {
+    const face = extent("face");
+    assertTriple([face.x.size, face.y.low, face.y.high], [0.024, 0.00045, 0.00255], "field");
+    const rim = points("rim");
+    for (const [height, radius] of [
+      [0, 0.0138], [0.0006, 0.015], [0.0024, 0.015], [0.003, 0.0138],
+    ] as const) {
+      const ring = rim.filter(([, y]) => Math.abs(y - height) < 1e-7);
+      assert.ok(ring.length > 0, `bevel at ${height}`);
+      assert.ok(Math.abs(Math.max(...ring.map(([x, , z]) => Math.hypot(x, z))) - radius) < 1e-7);
+    }
+  });
+});

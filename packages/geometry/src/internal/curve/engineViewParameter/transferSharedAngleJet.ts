@@ -1,5 +1,6 @@
-import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
-import { dividesBinary64 } from "./dividesBinary64";
+import { MINIMUM_NORMAL_BINARY64 } from "../../binary64/MINIMUM_NORMAL_BINARY64";
+import { finiteBinary64Grid } from "../../binary64/finiteBinary64Grid";
+import { roundMotionKeyFraction } from "../../exact-polynomials/motionKeyFraction/roundMotionKeyFraction";
 
 /**
  * Read the transfer jet of two angle maps sharing an endpoint.
@@ -17,15 +18,24 @@ export function transferSharedAngleJet(
 ): [number, number] | null {
   if (other <= 0 || reach < 0 || common < 0) return null;
   const root: number = Math.sqrt(other);
-  if (!dividesBinary64(Math.sqrt(reach), root)) return null;
-  if (common === 0) return [Math.sqrt(reach) / root, 0];
-  if (
-    !dividesBinary64(shift, other) ||
-    !dividesBinary64(Math.sqrt(common), root)
-  )
-    return null;
+  const targetRoot: number = Math.sqrt(reach);
+  const first: number = targetRoot / root;
+  if (first === Infinity) return null;
+  if (common === 0) return [first, 0];
+  const commonRoot: number = Math.sqrt(common);
   const ratio: number = shift / other / 2;
-  const roots: number = Math.sqrt(common) / root;
-  if (!AutoMovieGeometryMath.fitsBinary64Product(ratio, roots)) return null;
-  return [Math.sqrt(reach) / root, ratio * roots];
+  const roots: number = commonRoot / root;
+  if (Math.abs(ratio) >= MINIMUM_NORMAL_BINARY64 && Math.abs(ratio) < Infinity &&
+      roots >= MINIMUM_NORMAL_BINARY64 && roots < Infinity) {
+    const second: number = ratio * roots;
+    return Math.abs(second) === Infinity ? null : [first, second];
+  }
+  // The separate ratios can have opposite extreme exponents. Their product
+  // has no remaining grid units, so round the combined quotient once.
+  const grid: bigint[] = finiteBinary64Grid([shift, commonRoot, other, root]);
+  const second: number = roundMotionKeyFraction({
+    numerator: grid[0]! * grid[1]!,
+    denominator: 2n * grid[2]! * grid[3]!,
+  });
+  return Math.abs(second) === Infinity ? null : [first, second];
 }

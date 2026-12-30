@@ -24,6 +24,31 @@ test("holds a baton by the bulb that its author asks for", () => {
   assertObjectPart(baton, { kg: 0.03, size: [0.024, 0.024, 0.4], foot: -0.012 });
 });
 
+test("a custom knob changes both end radii without changing the shaft or its grip", () => {
+  const form = (ends: number): CraftTool.IForm => ({
+    name: "pointer", material: "wood", end: "point", stitch: false,
+    butt: { material: "cork", held: true, ends },
+  });
+  const shaft = { kind: "baton", radius: 0.004, grip: 0.04, knob: 0.012 } as const;
+  const pointer = (ends: number) => CraftTool.part({
+    ...shaft, form: form(ends), knobLength: 0.04, knobChamfer: 0.01,
+  });
+  readObjects({
+    narrow: pointer(0.25), wide: pointer(0.75), baton: CraftTool.part(shaft),
+  }, ({ weigh, site }) => {
+    // Only the two 10 mm frusta change. The 4 mm bore and 12 mm middle cancel.
+    const added = (edge: number) => 225 * 2 * Math.PI * 10 / 3 * (edge - 6) * (edge + 6 + 12) * 1e-9;
+    const base = weigh("narrow").mass;
+    assertRoundMass(weigh("wide").mass - base, added(10));
+    assertRoundMass(weigh("baton").mass - base, added(8));
+    for (const id of ["narrow", "wide", "baton"]) {
+      assertTriple(site(id, "grip").at, [0, 0, 0.02], id);
+      assertTriple(site(id, "tip").at, [0, 0, 0.4], id);
+    }
+  });
+  refusePart(CraftTool.part({ ...shaft, form: form(0.25) }), /knobLength/);
+});
+
 test("gives the hairs of a brush way to either side while its handle stays", () =>
   readObjects({ brush: CraftTool.part({ give: 0.011 }) }, ({ site }) => {
     // Half of the tuft's 22 mm aside is a lean of 30 degrees at the ferrule.
@@ -48,6 +73,15 @@ test("threads a needle behind its shaft and catches a stitch behind the point", 
       assertTriple(site("knit", "stitch").at, [0, 0.0025, 0.28], "stitch");
     },
   ));
+
+test("weighs the round wire of a longer loop on the same shaft", () => {
+  const small = CraftTool.part({ kind: "loopTool", length: 0.2, loop: 0.013, wire: 0.001 });
+  const large = CraftTool.part({ kind: "loopTool", length: 0.21, loop: 0.018, wire: 0.001 });
+  readObjects({ small, large }, ({ weigh }) => {
+    // Ten more millimetres of diameter add 10 pi millimetres of steel wire.
+    assertRoundMass(weigh("large").mass - weigh("small").mass, 7850 * Math.PI * Math.PI * 1e-8);
+  });
+});
 
 test("a loop and an eye take their own sizes on a brush shaft", () => {
   const form = { name: "threading loop", material: "wood", end: "loop", butt: "eye" } as const;

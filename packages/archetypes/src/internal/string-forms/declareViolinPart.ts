@@ -15,7 +15,7 @@ import { layInstrument } from "./layInstrument";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times } = MEASURE;
+const { plus, less, times, over } = MEASURE;
 
 /**
  * A violin lying on its back, its belly up: the hollow body from its tail at `-X` to the neck's
@@ -39,7 +39,7 @@ export function declareViolinPart(
   const neckWidth: Measure = size.fingerboard;
   const boardThickness: Measure = times(build.neck.board, neckWidth);
   /** The ribs with the two plates on them, each its share of the whole. */
-  const depth: Measure = times(1 / (1 - 2 * build.plate), size.rib);
+  const depth: Measure = times(MEASURE.over(1, less(1, times(2, build.plate))), size.rib);
   const middle: Measure = times(0.5, depth);
   /** The scroll's own turn is as wide as the neck. */
   const pegboxLength: Measure = less(size.scroll, neckWidth);
@@ -69,8 +69,8 @@ export function declareViolinPart(
       flare: build.neck.flare,
       bridgeHeight,
       projection: times(build.neck.projection, bridgeHeight),
-      spacing: times(1 / 3, bridgeSpacing),
-      nutSpacing: times(1 / 3, size.nutSpacing),
+      spacing: times(over(1, 3), bridgeSpacing),
+      nutSpacing: times(over(1, 3), size.nutSpacing),
       string: build.string,
       pegboxLength,
       pegboxLean: build.pegboxLean,
@@ -81,12 +81,13 @@ export function declareViolinPart(
   return declareObjectPart({
     kg,
     panels: bowed.panels,
+    groups: bowed.groups,
     pieces: {
       ...bowed.pieces,
       endButton: rodBetween(
         times(radius, bridgeSpacing),
-        [times(-1 - out, bodyLength), middle, 0],
-        [times(tuck - 1, bodyLength), middle, 0],
+        [times(less(-1, out), bodyLength), middle, 0],
+        [times(less(tuck, 1), bodyLength), middle, 0],
         { matter: "wood", kgPerM3: MATERIAL_DENSITIES.ebony },
       ),
     },

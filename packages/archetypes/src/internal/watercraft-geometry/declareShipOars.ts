@@ -5,10 +5,13 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
+import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { ShipFittings } from "./ShipFittings";
+import { benchStations } from "./benchStations";
 import { declareOar } from "./declareOar";
 
 /**
@@ -42,15 +45,8 @@ export function declareShipOars(
       scaled<Dimension>(0.5, own("gripLength")),
     ),
   );
-  const astern: number = Math.floor(benches / 2);
-  const places: Expr[] = Array.from({ length: benches }, (_, k): Expr => {
-    const beyond: number = k < astern ? astern - 1 - k : k - astern;
-    const from: Expr = sum<Dimension>(
-      own("benchFirst"),
-      scaled<Dimension>(beyond, own("benchPitch")),
-    );
-    return k < astern ? scaled<Dimension>(-1, from) : from;
-  });
+  type Scoped = Dimension | "{bench}" | "{bench.half}";
+  const z = benchStations<Dimension>(own("benchFirst"), own("benchPitch"));
   // A rower faces aft, so the lock stands astern of the bench.
   const lockOf = (z: Expr): Expr =>
     difference<Dimension>(
@@ -113,7 +109,42 @@ export function declareShipOars(
       },
     ]),
   );
+  const posts = (key: string, station: IAutoMovieModelDeclaration.IBind<number, Scoped>) => {
+    const parts = declareBars<Scoped>(rows.map(({ side, x: _seat }, index) => {
+      const x = scaled<Dimension>(index === 0 ? 1 : -1, edge);
+      return {
+        id: `post-${side}-${key}`,
+        radius: own("railRadius"),
+        color: colors.rail,
+        from: { part: null, offset: { x, y: deck, z: station } },
+        to: { part: null, offset: { x, y: sum<Dimension>(deck, own("railHeight")), z: station } },
+      };
+    }));
+    return { parts, fitParts: { 0: parts.map(({ id }) => id) } };
+  };
+  const count = { name: "benches", value: benches, least: 1, reason: "Rowers sit on a bench." };
+  const between = sum<Scoped>(z, sum<Dimension>(lockOf(0), scaled<Dimension>(0.5, own("benchPitch"))));
   return {
+    groups: [
+      {
+        index: "bench", count,
+        each: {
+          ...posts("{bench.next}", between),
+          symmetries: {
+            sides: {
+              parts: sidesAlike(["rower", "oar", "oarTip", "oarSweep", "oarDip", "oarFeather"].map(
+                (role) => [`${role}-port-{bench}`, `${role}-starboard-{bench}`] as const,
+              ))[0]!.parts,
+            },
+          },
+          places: {
+            "bench-port": [{ part: null, offset: { z } }],
+            "bench-starboard": [{ part: null, offset: { z } }],
+          },
+        },
+      },
+      { index: "end", count, first: 1, atLast: posts("{end.next}", scaled<Dimension>(0.5, own("straight"))) },
+    ],
     parts: [...seats.parts, ...rows.flatMap(({ oar }) => oar.parts)],
     fits: rows.flatMap(({ oar }) => oar.fits),
     connections: [...seats.connections, ...rows.flatMap(({ oar }) => oar.connections)],
@@ -121,7 +152,7 @@ export function declareShipOars(
       parts: [`bench-${side}`, `bench-support-${side}`, ...oar.parts.map((
         { id },
       ) => id)],
-      course: { type: "places", places: places.map((z) => ({ part: null, offset: { z } })) },
+      course: { type: "places", places: [] },
       joints: oar.joints,
       sites: touching([
         sitting({
@@ -150,14 +181,7 @@ export function declareShipOars(
         from: ["rail-starboard", "rail-port-aft", "rail-port-fore"],
       },
     ],
-    posts: [
-      scaled<Dimension>(-0.5, own("straight")),
-      // Half a bench's step ahead of every lock.
-      ...places.map((z) =>
-        sum<Dimension>(lockOf(z), scaled<Dimension>(0.5, own("benchPitch"))),
-      ),
-      scaled<Dimension>(0.5, own("straight")),
-    ],
+    posts: [scaled<Dimension>(-0.5, own("straight"))],
   };
 }
 type Dimension = AutoMovieArchetypeScenicShip.Dimension;

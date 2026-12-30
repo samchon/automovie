@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { RAMP_BUILD } from "../../../internal/building-access/RAMP_BUILD";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeRamp } from "./AutoMovieArchetypeRamp";
 
 // An ADA 405.2 steepest ramp, 1:12, rising 0.6 m over a 7.2 m run.
@@ -70,4 +72,40 @@ test("builds a stated width under ADA 405.5's 915 mm and reports a nonpositive m
     assert.ok(Math.abs(narrow.port("leftRail").at[0] - 0.02 - 0.3) <= 1e-6);
   });
   refusePart(AutoMovieArchetypeRamp.part({ ...RAMP, mass: 0 }), /positive|mass/i);
+});
+
+test("honours one-sided rails, custom build and custom colors", (): void => {
+  readPart(AutoMovieArchetypeRamp.part({ ...RAMP, rail: "left" }), (leftOnly) => {
+    assert.ok(leftOnly.sites().includes("leftRail"));
+    assert.ok(leftOnly.sites().includes("leftHandrail"));
+    assert.ok(!leftOnly.sites().includes("rightRail"));
+    assert.ok(!leftOnly.sites().includes("rightHandrail"));
+  });
+  readPart(AutoMovieArchetypeRamp.part({ ...RAMP, rail: "right" }), (rightOnly) => {
+    assert.ok(rightOnly.sites().includes("rightRail"));
+    assert.ok(rightOnly.sites().includes("rightHandrail"));
+    assert.ok(!rightOnly.sites().includes("leftRail"));
+    assert.ok(!rightOnly.sites().includes("leftHandrail"));
+  });
+  const colors = { ramp: "#887766", rail: "#223344" } as const;
+  const fixture = openPartFixture({
+    custom: AutoMovieArchetypeRamp.part({
+      ...RAMP,
+      build: { landing: 2.1, extension: 0.45 },
+      colors,
+    }),
+  });
+  try {
+    near(fixture.port("custom", "landing").at, [0, 0.6, RUN + 1.05]);
+    const scene = requireArchetypeFixture(
+      fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id: "custom" },
+        { type: "scene" },
+      ),
+    );
+    const hexes = new Set(scene.materials.map(({ baseColor }) => baseColor.hex));
+    assert.ok(hexes.has(colors.ramp) && hexes.has(colors.rail));
+  } finally {
+    fixture.close();
+  }
 });

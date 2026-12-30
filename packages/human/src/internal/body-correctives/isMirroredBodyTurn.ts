@@ -24,6 +24,7 @@ export function isMirroredBodyTurn(
   sign: number,
   vertices: ArrayLike<number>,
   skin: IAutoMovieMeshSkin,
+  positions: ArrayLike<number>,
   normals: ArrayLike<number>,
   partners: Int32Array,
 ): boolean {
@@ -36,19 +37,25 @@ export function isMirroredBodyTurn(
   const support = new Set(prior.vertices);
   for (let i = 0; i < vertices.length; ++i) {
     const v: number = vertices[i]!;
-    if (!support.delete(partners[v]!) || !mirroredNormal(v)) return false;
+    const p: number = partners[v]!;
+    if (p < 0 || !support.delete(p) || !mirroredVertex(v)) return false;
   }
   for (const target of prior.targets) {
     const rows = target.indices!;
     for (let i = 0; i < rows.length; ++i)
-      if (!mirroredNormal(rows[i]!)) return false;
+      if (!mirroredVertex(rows[i]!)) return false;
   }
   return isMirroredSkinWeights(skin, partners, prior.vertices);
 
-  function mirroredNormal(v: number): boolean {
+  function mirroredVertex(v: number): boolean {
+    const p: number = partners[v]!;
+    if (p < 0 || partners[p] !== v) return false;
     const i: number = 3 * v;
-    const j: number = 3 * partners[v]!;
-    return Math.abs(normals[i]! - normals[j]!) <= MIRROR_TOLERANCE &&
+    const j: number = 3 * p;
+    return positions[i] === positions[j] &&
+      positions[i + 1] === positions[j + 1] &&
+      positions[i + 2] === -positions[j + 2]! &&
+      Math.abs(normals[i]! - normals[j]!) <= MIRROR_TOLERANCE &&
       Math.abs(normals[i + 1]! - normals[j + 1]!) <= MIRROR_TOLERANCE &&
       Math.abs(normals[i + 2]! + normals[j + 2]!) <= MIRROR_TOLERANCE;
   }

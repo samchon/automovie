@@ -29,8 +29,11 @@ import { activeLayers } from "../edit-clock/activeLayers";
 import { activeSpans } from "../edit-clock/activeSpans";
 import { addTime } from "../edit-clock/addTime";
 import { displayTime } from "../edit-clock/displayTime";
+import { exactSeconds } from "../edit-clock/exactSeconds";
 import { frameTime } from "../edit-clock/frameTime";
 import { localTime } from "../edit-clock/localTime";
+import { orderTime } from "../edit-clock/orderTime";
+import { outputTime } from "../edit-clock/outputTime";
 import { pictureIdentity } from "../edit-clock/pictureIdentity";
 import { scheduleEdit } from "../edit-clock/scheduleEdit";
 import { spanAt } from "../edit-clock/spanAt";
@@ -90,9 +93,14 @@ interface IShutter extends IAutoMovieProductionReader.ILayerClock {
 
 /** The schedule contains only records and arrays built by the edit clock. */
 function freezeSchedule(value: unknown): void {
-  if (value === null || typeof value !== "object" || Object.isFrozen(value)) return;
-  Object.freeze(value);
-  for (const child of Object.values(value)) freezeSchedule(child);
+  const pending: unknown[] = [value];
+  while (pending.length) {
+    const row = pending.pop();
+    if (!row || typeof row !== "object") continue;
+    Object.freeze(row);
+    for (const child of Array.isArray(row) ? row : Object.values(row))
+      if (child && typeof child === "object") pending.push(child);
+  }
 }
 
 export class ProductionReader implements IAutoMovieProductionReader {
@@ -110,7 +118,9 @@ export class ProductionReader implements IAutoMovieProductionReader {
   }
 
   public get preparationFindings(): IFindings {
-    return structuredClone(this.preparation);
+    return this.preparation.errors.length || this.preparation.warnings.length
+      ? structuredClone(this.preparation)
+      : { errors: [], warnings: [] };
   }
 
   public readSchedule(): ReturnType<IAutoMovieCompilerFilm["schedule"]> {
@@ -178,7 +188,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
       [...bound.edit.spans, ...bound.edit.layers].entries()
     )
       this.indices.set(span.entry.entryId, i);
-    this.rate = { ...bound.edit.display.rate };
+    this.rate = Object.freeze({ ...bound.edit.display.rate });
     this.duration = bound.edit.display.duration;
   }
 
@@ -319,6 +329,28 @@ export class ProductionReader implements IAutoMovieProductionReader {
     if (!at.success) return at;
     const { filmSecond, shotSecond } = at.value;
     return { success: true, value: { filmSecond, shotSecond } };
+  }
+
+  /** Invert a screen's shot time before the shutter can clamp it to a cut. */
+  public screenClock(entryId: string, source: number): number | null {
+    const index = this.entryIndex(entryId);
+    const span = index === undefined ? undefined : spanAt(this.bound.edit, index);
+    if (!span?.entry.play || !this.plays.has(entryId)) return null;
+    const first = localTime(span, span.activeStart);
+    const last = localTime(span, span.activeEnd);
+    // A held screen can show the closing left limit. Recover the published
+    // ratios at both cuts instead of inverting their rounded display times.
+    const time = source === displayTime(first) ? span.activeStart
+      : source === displayTime(last) ? span.activeEnd
+      : outputTime(span, exactSeconds(source));
+    if (orderTime(time, span.activeStart) < 0n || orderTime(time, span.activeEnd) > 0n)
+      return null;
+    const second = displayTime(time);
+    if ((second === span.entry.activeEnd && orderTime(time, span.activeEnd) !== 0n) ||
+        (second === span.entry.activeStart && orderTime(time, span.activeStart) !== 0n))
+      return null;
+    const placed = this.layerClock(entryId, second);
+    return placed.success && placed.value.shotSecond === source ? second : null;
   }
 
   public layerCamera(

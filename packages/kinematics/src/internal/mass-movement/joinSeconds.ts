@@ -8,7 +8,7 @@ import { sortSeconds } from "./sortSeconds";
  *
  * @param stated Seconds of the declaration. Each of them stays as it is.
  * @param found Seconds that were calculated. One that is nearer than `fine` to another one is left out.
- * @param near Seconds below which two are one.
+ * @param near Rounding allowance for calculated seconds only.
  */
 export function joinSeconds(
   stated: readonly number[],
@@ -16,7 +16,8 @@ export function joinSeconds(
   near: number,
   fine: number,
 ): readonly number[] {
-  const fixed: readonly number[] = sortSeconds(stated, near);
+  const fixed: readonly number[] = sortSeconds(stated, 0);
+  const gap: number = Math.max(near, fine);
   const joined: number[] = [];
   let next: number = 0;
   for (const second of [...found].sort((a, b) => a - b)) {
@@ -25,9 +26,9 @@ export function joinSeconds(
     if (
       second - (joined[joined.length -
       1] ??
-      -Infinity) > fine &&
+      -Infinity) > gap &&
       (fixed[next] ??
-      Infinity) - second > fine
+      Infinity) - second > gap
     )
       joined.push(second);
   }

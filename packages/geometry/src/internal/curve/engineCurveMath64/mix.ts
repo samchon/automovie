@@ -1,8 +1,7 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { add } from "./add";
-import { scale } from "./scale";
-import { sub } from "./sub";
+import { clone } from "./clone";
+import { mixCoordinate } from "./mixCoordinate";
 
 /** Interpolate `a + (b - a) t` without clamping. */
 export function mix(
@@ -10,5 +9,11 @@ export function mix(
   b: AutoMovieVector3Tuple,
   t: number,
 ): AutoMovieVector3Tuple {
-  return add(a, scale(sub(b, a), t));
+  if (t === 0) return clone(a);
+  if (t === 1) return clone(b);
+  return [
+    mixCoordinate(a[0], b[0], t),
+    mixCoordinate(a[1], b[1], t),
+    mixCoordinate(a[2], b[2], t),
+  ];
 }

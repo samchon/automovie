@@ -1,3 +1,7 @@
+import { lowerSum } from "../clearance/lowerSum";
+import { upperHypot3 } from "../clearance/upperHypot3";
+import { upperProduct } from "../clearance/upperProduct";
+import { upperSum } from "../clearance/upperSum";
 import { STATE } from "../free-flight/STATE";
 import { readPoint } from "../influence/readPoint";
 import type { IBoxTree } from "./IBoxTree";
@@ -73,9 +77,11 @@ export function listNearPairs(
       }
     }
     if (count > 0) {
-      cx /= count;
-      cy /= count;
-      cz /= count;
+      // Any reference point works for the triangle inequality. If the sum
+      // overflowed, use a finite reference instead of propagating NaN.
+      cx = Number.isFinite(cx) ? cx / count : 0;
+      cy = Number.isFinite(cy) ? cy / count : 0;
+      cz = Number.isFinite(cz) ? cz / count : 0;
     }
     const center: readonly [number, number, number] = [cx, cy, cz];
 
@@ -86,12 +92,12 @@ export function listNearPairs(
       const vx: number = speeds[idx]!;
       const vy: number = speeds[idx + 1]!;
       const vz: number = speeds[idx + 2]!;
-      const spd: number = Math.sqrt(vx * vx + vy * vy + vz * vz);
+      const spd: number = upperHypot3(vx, vy, vz);
       if (spd > maxPointSpeed) maxPointSpeed = spd;
       const dx: number = places[idx]! - cx;
       const dy: number = places[idx + 1]! - cy;
       const dz: number = places[idx + 2]! - cz;
-      const dist: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      const dist: number = upperHypot3(dx, dy, dz);
       if (dist > maxPointDist) maxPointDist = dist;
     }
 
@@ -117,18 +123,17 @@ export function listNearPairs(
           const wy: number = states[at + 11]!;
           const wz: number = states[at + 12]!;
           const spd: number =
-            Math.sqrt(vx * vx + vy * vy + vz * vz) +
-            reach * Math.sqrt(wx * wx + wy * wy + wz * wz);
+            upperSum(upperHypot3(vx, vy, vz), upperProduct(reach, upperHypot3(wx, wy, wz)));
           if (spd > maxRigidSpeed) maxRigidSpeed = spd;
           const dx: number = states[at]! - cx;
           const dy: number = states[at + 1]! - cy;
           const dz: number = states[at + 2]! - cz;
-          const rd: number = Math.sqrt(dx * dx + dy * dy + dz * dz) + reach;
+          const rd: number = upperSum(upperHypot3(dx, dy, dz), reach);
           if (rd > maxRigidReachDist) maxRigidReachDist = rd;
         }
         for (let number: number = 0; number < solids.length; ++number) {
           const rigid: number = solids[number]!.rigid;
-          if (rigid < 0 || rigids[rigid]!.shape.firm) continue;
+          if (rigid < 0 || rigids[rigid]!.shape.firm || !links!.links[number]!.solids.length) continue;
           hasMovedSolid = true;
           const own: Float64Array = frames[number]!;
           const x: number = links!.balls[4 * number]!;
@@ -141,13 +146,12 @@ export function listNearPairs(
           const wy: number = own[16]!;
           const wz: number = own[17]!;
           const spd: number =
-            Math.sqrt(to[0]! * to[0]! + to[1]! * to[1]! + to[2]! * to[2]!) +
-            radius * Math.sqrt(wx * wx + wy * wy + wz * wz);
+            upperSum(upperHypot3(to[0]!, to[1]!, to[2]!), upperProduct(radius, upperHypot3(wx, wy, wz)));
           if (spd > maxMovedSpeed) maxMovedSpeed = spd;
           const dx: number = middle[0]! - cx;
           const dy: number = middle[1]! - cy;
           const dz: number = middle[2]! - cz;
-          const rd: number = Math.sqrt(dx * dx + dy * dy + dz * dz) + radius;
+          const rd: number = upperSum(upperHypot3(dx, dy, dz), radius);
           if (rd > maxMovedReachDist) maxMovedReachDist = rd;
         }
       }
@@ -155,35 +159,34 @@ export function listNearPairs(
 
     const hasPoints: boolean = pointEnd > pointStart;
     for (let solid: number = 0; solid < frames.length; ++solid) {
+      if (links?.links[solid]?.solids.length === 0) continue;
       const frame: Float64Array = frames[solid]!;
       const vc: readonly number[] = readSpeed(frame, center);
-      const vFrame: number = Math.sqrt(
-        vc[0]! * vc[0]! + vc[1]! * vc[1]! + vc[2]! * vc[2]!,
-      );
+      const vFrame = upperHypot3(vc[0]!, vc[1]!, vc[2]!);
       const wx: number = frame[15]!;
       const wy: number = frame[16]!;
       const wz: number = frame[17]!;
-      const wFrame: number = Math.sqrt(wx * wx + wy * wy + wz * wz);
+      const wFrame: number = upperHypot3(wx, wy, wz);
       if (hasPoints) {
-        const bound: number = maxPointSpeed + vFrame + wFrame * maxPointDist;
+        const bound: number = upperSum(upperSum(maxPointSpeed, vFrame), upperProduct(wFrame, maxPointDist));
         if (bound > fast) fast = bound;
       }
       if (hasRigidCandidate) {
         const bound: number =
-          maxRigidSpeed + vFrame + wFrame * maxRigidReachDist;
+          upperSum(upperSum(maxRigidSpeed, vFrame), upperProduct(wFrame, maxRigidReachDist));
         if (bound > fast) fast = bound;
       }
       if (hasMovedSolid) {
         const bound: number =
-          maxMovedSpeed + vFrame + wFrame * maxMovedReachDist;
+          upperSum(upperSum(maxMovedSpeed, vFrame), upperProduct(wFrame, maxMovedReachDist));
         if (bound > fast) fast = bound;
       }
     }
   }
 
-  const near: number = 2 * length * fast +
-    length * length * Math.sqrt(gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z) +
-    distance;
+  const acceleration = upperHypot3(gravity.x, gravity.y, gravity.z);
+  const travel = upperProduct(length, upperSum(2 * fast, upperProduct(length, acceleration)));
+  const near = upperSum(travel, distance);
   if (pairs.length + meets.length === 0 || !links)
     return { pairs: [], meets: [], near, poses: null };
   const poses: Float64Array = placeLooseLinks(
@@ -201,14 +204,17 @@ export function listNearPairs(
     poses,
   );
   const wide: Float64Array = new Float64Array(boxes.length);
-  const pad: number = near * (1 + WIDER);
+  const pad = upperProduct(near, 1 + WIDER);
   for (let k: number = 0; k < boxes.length; k += 6) {
-    wide[k] = boxes[k]! - pad;
-    wide[k + 1] = boxes[k + 1]! - pad;
-    wide[k + 2] = boxes[k + 2]! - pad;
-    wide[k + 3] = boxes[k + 3]! + pad;
-    wide[k + 4] = boxes[k + 4]! + pad;
-    wide[k + 5] = boxes[k + 5]! + pad;
+    if (boxes[k]! > boxes[k + 3]!) {
+      wide.fill(Infinity, k, k + 3);
+      wide.fill(-Infinity, k + 3, k + 6);
+      continue;
+    }
+    for (let axis = k; axis < k + 3; ++axis) {
+      wide[axis] = lowerSum(boxes[axis]!, -pad);
+      wide[axis + 3] = upperSum(boxes[axis + 3]!, pad);
+    }
   }
   const around: Float64Array = boxes.subarray(0, 6 * solids.length);
   let tree: IBoxTree;
@@ -235,7 +241,7 @@ export function listNearPairs(
   const nearMeets = meets.filter(({ a, b }) => isNear(a, b));
   const read = readPairs(one, close, places, states, second, near, poses);
   return {
-    pairs: close.flatMap((pair, index) => (read[index]!.distance < near
+    pairs: close.flatMap((pair, index) => (read[index]!.near < near
       ? [{ pair, gap: read[index]!.distance }]
       : [])),
     meets: searched

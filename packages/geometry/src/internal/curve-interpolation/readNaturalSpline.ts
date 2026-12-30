@@ -1,13 +1,12 @@
-import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
-
 import { locateSpan } from "../sorted-search/locateSpan";
+import type { INaturalSplineSpans } from "./INaturalSplineSpans";
 import { naturalSplineSpanSlope } from "./naturalSplineSpanSlope";
 import { readNaturalSplineDerivative } from "./readNaturalSplineDerivative";
 import { readNaturalSplineValue } from "./readNaturalSplineValue";
 
 /** Read a natural spline's value and two derivatives with one span lookup. */
 export function readNaturalSpline(
-  spline: IAutoMovieNaturalCubicSpline,
+  spline: INaturalSplineSpans,
   x: number,
   hint?: { span: number },
 ): [number, number, number] {
@@ -32,7 +31,8 @@ export function readNaturalSpline(
     const a: number = spline.curvatures[k]!;
     const b: number = spline.curvatures[k + 1]!;
     const delta: number = b - a;
-    const slope: number = (spline.ys[k + 1]! - y) / h - (h * (2 * a + b)) / 6;
+    const slope: number = spline.leftTangents?.[k] ??
+      ((spline.ys[k + 1]! - y) / h - (h * (2 * a + b)) / 6);
     return [
       y + t * (slope + t * (a / 2 + (t * delta) / (6 * h))),
       slope + a * t + (delta * t * t) / (2 * h),

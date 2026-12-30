@@ -13,19 +13,14 @@ const rise = authoredLimit<AutoMovieArchetypeEscalator.Dimension>(
 
 /**
  * Only the low-rise 0.5 m/s configuration permits a 35 degree incline.
- *
- * @param pitch How deep a step is, metres.
  */
 export function inclinesEscalator(
   speed: AutoMovieArchetypeEscalator.Speed,
-  pitch: number,
 ): Readonly<Record<string, Option>> {
   // EN 115-1 horizontal run and transition radii (KONE 5.7 and 5.9).
-  const landing = (run: AutoMovieArchetypeEscalator.ITransition) =>
-    ({ ...run, flat: run.level * pitch });
   const low: Option = {
     limits: { rise: { ...rise, maximum: runs.threshold } },
-    figures: landing(runs.low),
+    figures: runs.low,
   };
   const ratings: Readonly<Record<string, Option>> = {
     "0.5": {
@@ -35,14 +30,14 @@ export function inclinesEscalator(
             low,
             high: {
               limits: { rise: { ...rise, minimum: runs.threshold, open: "minimum" } },
-              figures: landing(runs.high),
+              figures: runs.high,
             },
           },
         },
       },
     },
-    "0.65": { limits: { rise }, figures: landing(runs[0.65]) },
-    "0.75": { limits: { rise }, figures: landing(runs[0.75]) },
+    "0.65": { limits: { rise }, figures: runs[0.65] },
+    "0.75": { limits: { rise }, figures: runs[0.75] },
   };
   const value = String(speed);
   const choices = { speed: { value, options: ratings } };

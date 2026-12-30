@@ -1,6 +1,11 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
+import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
+import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeRadio as Radio } from "./AutoMovieArchetypeRadio";
@@ -32,3 +37,25 @@ test("presses the talk key of a radio and turns one of its knobs", () =>
     assertTriple(volume.along, [0, 0, -1], "volume knob turned");
     assertTriple(site("radio", "channel", used).along, [1, 0, 0], "channel knob stays");
   }));
+
+test("centres three radio slots about the stated grille height and rejects a fractional row", () => {
+  const grille = { slots: 3, y: 0.5, pitch: 0.06, width: 0.5, slot: 0.02 };
+  const radio = Radio.part({ width: 0.06, height: 0.15, build: { grille } });
+  readPartPieces(radio, (_, points) => {
+    for (const [id, y] of [["slot1", 0.066], ["slot2", 0.075], ["slot3", 0.084]] as const) {
+      const vertices = points(id);
+      const ys = vertices.map((point) => point[1]);
+      const xs = vertices.map((point) => point[0]);
+      assertTriple([Math.min(...ys), Math.max(...ys), Math.max(...xs)], [y - 0.0015, y + 0.0015, 0.015], id);
+    }
+  });
+  const build = { grille: { ...grille, slots: 2.5 } };
+  const invalid = Radio.part({ build });
+  const errors: unknown[] = [];
+  const expanded = AutoMovieGeometryModel.expandPartGroups(invalid, ({ kind, segments, value }) =>
+    errors.push([kind, segments.at(-1), value]));
+  assert.deepEqual(errors, [["range", "slots", 2.5]]);
+  assert.deepEqual(Object.keys(expanded.uses).filter((name) => name.startsWith("slot")), []);
+  refusePart(invalid, /slots/);
+  assertArchetypeFault(Radio.create({ model: "nimh1400", build }), "The grille shows whole slots.");
+});

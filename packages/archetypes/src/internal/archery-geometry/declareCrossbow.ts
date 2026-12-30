@@ -9,13 +9,16 @@ import type {
 
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 import { larger } from "../authored-measures/larger";
+import { difference } from "../authored-measures/difference";
+import { sum } from "../authored-measures/sum";
 import { scaled } from "../authored-measures/scaled";
 import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { caughtUntil } from "../rig-ties/caughtUntil";
 import { pushedBy } from "../rig-ties/pushedBy";
-import type { IBowLimbPlace } from "./IBowLimbPlace";
-import { bowLimbCurve } from "./bowLimbCurve";
+
+type Dimension = AutoMovieArchetypeBow.Dimension;
+type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /**
  * A crossbow lying on its stock, the butt at the origin and the fore-end toward
@@ -50,11 +53,13 @@ export function declareCrossbow(
   const top = build.fore;
   const bow = { operator: "+", left: build.rest, right: brace } as const;
   const middle = { operator: "*", left: 0.5, right: bow } as const;
-  const turn = 360 * build.turns;
-  const thickness = build.thickness / 2;
-  const trigger = build.triggerDiameter / 2;
+  const turn = scaled<Dimension>(360, build.turns);
+  const thickness = scaled<Dimension>(0.5, build.thickness);
+  const trigger = scaled<Dimension>(0.5, build.triggerDiameter);
   const iron = build.thickness;
-  const foot = build.stirrupWidth / 2;
+  const foot = scaled<Dimension>(0.5, build.stirrupWidth);
+  const outer = sum<Dimension>(foot, iron);
+  const front = sum<Dimension>(build.stirrupReach, iron);
   const tip = { operator: "*", left: 0.5, right: length } as const;
   const steel = { color: colors.steel, surface: "steel" } as const;
   const stock = { color: colors.stock, surface: "wood" } as const;
@@ -69,7 +74,7 @@ export function declareCrossbow(
   } as const;
   const armEnd = {
     ...arm,
-    offset: { y: thickness, z: -build.handle },
+    offset: { y: thickness, z: scaled<never>(-1, build.handle) },
   } as const;
   const limbs = [
     {
@@ -87,26 +92,23 @@ export function declareCrossbow(
       face: "min",
     },
   ] as const;
-  const curve = bowLimbCurve<AutoMovieArchetypeBow.Dimension>(
-    tip,
-    brace,
-    { operator: "+", left: brace, right: build.travel },
-    { operator: "*", left: 0.5, right: depth },
-  );
-  const place = (
-    side: number,
-    { out, back }: IBowLimbPlace<AutoMovieArchetypeBow.Dimension>,
-  ) => ({ x: scaled(side, out), y: 0, z: scaled(-1, back) });
-  const bent = (
-    side: number,
-    places: readonly IBowLimbPlace<AutoMovieArchetypeBow.Dimension>[],
-  ) =>
-    ({
-      type: "path",
-      radius: thickness,
-      round: true,
-      points: places.map((at) => place(side, at)),
-    }) as const;
+  const hinge = scaled<Dimension>(0.5, depth);
+  const reach = difference<Dimension>(tip, hinge);
+  const end = (side: 1 | -1) => ({
+    x: scaled<Dimension>(side, reach), y: 0, z: scaled<Dimension>(-1, brace),
+  });
+  const bent = (side: 1 | -1, travel: Measure) => ({
+    type: "path",
+    radius: thickness,
+    round: true,
+    points: [{ x: 0, y: 0, z: 0 }, end(side)],
+    fixedEnds: {
+      pull: { x: 0, y: 0, z: -1 },
+      offset: hinge,
+      travel,
+      segments: 8,
+    },
+  }) as const;
   const held = {
     out: { x: 1, y: 0, z: 0 },
     along: { x: 0, y: 0, z: 1 },
@@ -129,7 +131,7 @@ export function declareCrossbow(
           type: "box",
           width: depth,
           height: top,
-          depth: build.stock - build.nut,
+          depth: difference<Dimension>(build.stock, build.nut),
         },
       },
       {
@@ -149,7 +151,7 @@ export function declareCrossbow(
           id: limb.id,
           ...steel,
           // From the stock's side, in the model's axes.
-          shape: bent(limb.side, curve.braced),
+          shape: bent(limb.side, 0),
         }),
       ),
       {
@@ -167,7 +169,7 @@ export function declareCrossbow(
           to: {
             part: "stock",
             align: { y: "min", z: "max" },
-            offset: { z: -build.trigger },
+            offset: { z: scaled<never>(-1, build.trigger) },
           },
         },
       },
@@ -178,17 +180,17 @@ export function declareCrossbow(
         shape: {
           type: "extrusion",
           outer: [
-            { x: -foot - iron, y: -iron },
-            { x: foot + iron, y: -iron },
-            { x: foot + iron, y: build.stirrupReach + iron },
-            { x: -foot - iron, y: build.stirrupReach + iron },
+            { x: scaled<Dimension>(-1, outer), y: scaled<Dimension>(-1, iron) },
+            { x: outer, y: scaled<Dimension>(-1, iron) },
+            { x: outer, y: front },
+            { x: scaled<Dimension>(-1, outer), y: front },
           ],
           holes: [
             [
-              { x: -foot, y: 0 },
+              { x: scaled<Dimension>(-1, foot), y: 0 },
               { x: foot, y: 0 },
               { x: foot, y: build.stirrupReach },
-              { x: -foot, y: build.stirrupReach },
+              { x: scaled<Dimension>(-1, foot), y: build.stirrupReach },
             ],
           ],
           depth: build.stirrup,
@@ -219,7 +221,7 @@ export function declareCrossbow(
                 from: armEnd,
                 to: {
                   ...arm,
-                  offset: { y: thickness + build.crankGrip, z: -build.handle },
+                  offset: { y: sum<Dimension>(thickness, build.crankGrip), z: scaled<never>(-1, build.handle) },
                 },
               },
             },
@@ -271,7 +273,7 @@ export function declareCrossbow(
       ...(cranked
         ? ([
             {
-              parent: { ...nut, offset: { z: -build.axle } },
+              parent: { ...nut, offset: { z: scaled<never>(-1, build.axle) } },
               child: { part: "gearCase", align: { y: "min" } },
             },
           ] as const)
@@ -283,7 +285,7 @@ export function declareCrossbow(
       by: { of: "string" },
       rows: [
         { at: 0 },
-        { at: build.travel, shape: bent(limb.side, curve.drawn) },
+        { at: build.travel, shape: bent(limb.side, build.travel) },
       ],
     })),
     joints: [
@@ -297,7 +299,7 @@ export function declareCrossbow(
               at: {
                 ...arm,
                 // The middle of the grip, where the hand holds it.
-                offset: { y: thickness + 0.5 * build.crankGrip },
+                offset: { y: sum<Dimension>(thickness, scaled<Dimension>(0.5, build.crankGrip)) },
                 facing: {
                   out: { x: 0, y: 1, z: 0 },
                   along: { x: 0, y: 0, z: -1 },
@@ -346,7 +348,7 @@ export function declareCrossbow(
         at: {
           part: "trigger",
           axes: "model",
-          offset: { y: -trigger },
+          offset: { y: scaled<Dimension>(-1, trigger) },
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
         travel: triggerTravel,
@@ -361,7 +363,7 @@ export function declareCrossbow(
         id: limb.line,
         color: colors.string,
         radius: build.string,
-        from: { part: limb.id, offset: place(limb.side, curve.braced.at(-1)!) },
+        from: { part: limb.id, offset: end(limb.side) },
         to: { part: "nockingPoint", contact: "nock" },
       }),
     ),
@@ -376,7 +378,7 @@ export function declareCrossbow(
         at: {
           part: "stock",
           align: { z: "max" },
-          offset: { z: -build.trigger },
+          offset: { z: scaled<never>(-1, build.trigger) },
           facing: held,
         },
         aperture: depth,
@@ -415,7 +417,7 @@ export function declareCrossbow(
           part: "stirrup",
           align: { y: "max" },
           axes: "model",
-          offset: { z: -iron },
+          offset: { z: scaled<Dimension>(-1, iron) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
         },
         width: build.stirrupWidth,

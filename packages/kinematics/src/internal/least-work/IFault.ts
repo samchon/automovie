@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import type { IReserveWitness } from "./IReserveWitness";
 
 /** A time in which something that is asked does not hold. */
 export interface IFault {
@@ -18,7 +19,7 @@ export interface IFault {
   readonly local?: IAutoMovieStagingOutcomeUndecided.ILocal;
 
   /** What is missing there, above a greatest value and negative below a least one. */
-  readonly remains: IAutoMovieQuantity;
+  readonly remains: IAutoMovieQuantity & { readonly reserve?: IReserveWitness };
 
   /** The same as a count of tolerances, so that lengths and turns can be compared. */
   readonly weight: number;

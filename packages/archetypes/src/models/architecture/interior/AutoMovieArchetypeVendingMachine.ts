@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeVendingMachine {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeVendingMachine.Affordance,
-    AutoMovieArchetypeVendingMachine.Dimension
+    AutoMovieArchetypeVendingMachine.Dimension | "lanes" | "trays"
   > {
     const { detail, ...own } = params;
     return dressModel(

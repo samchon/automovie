@@ -4,6 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
+import { difference } from "../authored-measures/difference";
+import { sum } from "../authored-measures/sum";
 import { scaled } from "../authored-measures/scaled";
 import { BOUT_ENDS } from "./BOUT_ENDS";
 
@@ -22,35 +24,35 @@ export function bowedOutline<D extends string>(
     Record<"bodyLength" | "lowerBout" | "waist" | "upperBout", Bind<D>>
   >,
   form: AutoMovieArchetypeCello.IOutline,
-  grow: number,
+  grow: Bind<D>,
 ): readonly Point<D>[] {
-  const up = (share: number) =>
-    scaled(0.5 + grow * (share - 0.5), size.bodyLength);
+  const up = (share: Bind<D>) =>
+    scaled(sum<D>(0.5, scaled<D>(grow, difference<D>(share, 0.5))), size.bodyLength);
   const bout = (
     width: Bind<D>,
-    middle: number,
+    middle: Bind<D>,
     half: number,
-    from: number,
-    to: number,
+    from: Bind<D>,
+    to: Bind<D>,
   ): Point<D> => ({
     center: { x: 0, y: up(middle) },
     radii: {
-      x: scaled(0.5 * grow, width),
-      y: scaled(half * grow, size.bodyLength),
+      x: scaled(scaled<D>(0.5, grow), width),
+      y: scaled(scaled<D>(half, grow), size.bodyLength),
     },
     from,
     to,
   });
   const waist = (side: 1 | -1): Point<D>[] =>
     form.waist.map((point) => ({
-      x: scaled(side * grow * point.wide, size.waist),
+      x: scaled(scaled<D>(side, scaled<D>(grow, point.wide)), size.waist),
       y: up(point.up),
     }));
   const { lowerEnd = BOUT_ENDS.lower, upperEnd = BOUT_ENDS.upper } = form;
   return [
-    bout(size.lowerBout, form.lower, form.lower, -180 - lowerEnd, lowerEnd),
+    bout(size.lowerBout, form.lower, form.lower, difference<D>(-180, lowerEnd), lowerEnd),
     ...waist(1),
-    bout(size.upperBout, 1 - form.upper, form.upper, -upperEnd, 180 + upperEnd),
+    bout(size.upperBout, difference<D>(1, form.upper), form.upper, scaled<D>(-1, upperEnd), sum<D>(180, upperEnd)),
     ...waist(-1).reverse(),
   ];
 }

@@ -9,7 +9,7 @@ import { OX_CONSTRUCTION } from "./OX_CONSTRUCTION";
  */
 export const OX_HORNS: Readonly<AutoMovieArchetypeOx.IHorns> = {
   length: OX_BODY_MEASURES.horn,
-  radius: OX_BODY_MEASURES.horn * OX_CONSTRUCTION.hornRadius,
+  radius: { operator: "*", left: OX_BODY_MEASURES.horn, right: OX_CONSTRUCTION.hornRadius },
   lean: 45,
   apart: 0.5,
   rise: 0.5,

@@ -24,7 +24,7 @@ export function declareCarSideFrame(l: ICarLayout): ICarGroup {
   const foot = shiftCarAnchor(l.at.firewall, { y: difference(belt, l.floor) });
   const crown = shiftCarAnchor(l.at.firewall, {
     y: difference(eaves, l.floor),
-    z: -pillar.lean,
+    z: difference<CarDimension>(0, pillar.lean),
   });
   // Where the windscreen's pillar passes the rail's lower edge.
   const crossing: Bind<IAutoMovieModelAnchor> = {

@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTableTennisTable } from "../../models/sport/court/AutoMovieArchetypeTableTennisTable";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { squareNet } from "../contact-surfaces/squareNet";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { roundRod } from "../part-templates/roundRod";
@@ -26,6 +27,9 @@ export function declareTableTennisTablePart(
     net = TABLE_TENNIS_TABLE_REFERENCE.net,
     overhang = TABLE_TENNIS_TABLE_REFERENCE.overhang,
     netThickness = TABLE_TENNIS_TABLE_REFERENCE.netThickness,
+    netMesh = TABLE_TENNIS_TABLE_REFERENCE.netMesh,
+    twine = TABLE_TENNIS_TABLE_REFERENCE.twine,
+    netDensity = TABLE_TENNIS_TABLE_REFERENCE.netDensity,
     netBand = TABLE_TENNIS_TABLE_REFERENCE.netBand,
     post = TABLE_TENNIS_TABLE_REFERENCE.post,
     clamp = TABLE_TENNIS_TABLE_REFERENCE.clamp,
@@ -61,14 +65,31 @@ export function declareTableTennisTablePart(
     net: {
       material: "fabric",
       color: colors.net,
-      weight: { type: "allocated" },
+      opacity: 0,
+      weight: { type: "allocated", density: netDensity },
       shape: { type: "box", width: M.times(2, reach), height: hem, depth: netThickness },
       at: [0, M.plus(height, M.times(0.5, hem)), 0],
+    },
+    netMesh: {
+      material: "fabric",
+      color: colors.net,
+      weight: { type: "drawing" },
+      shape: squareNet<string>({
+        corners: [
+          { x: M.times(-1, reach), y: 0 },
+          { x: reach, y: 0 },
+          { x: reach, y: hem },
+          { x: M.times(-1, reach), y: hem },
+        ],
+        pitch: netMesh,
+        twine,
+      }),
+      at: [0, height, 0],
     },
     netBand: {
       material: "fabric",
       color: colors.band,
-      weight: { type: "allocated" },
+      weight: { type: "allocated", density: netDensity },
       shape: { type: "box", width: M.times(2, reach), height: netBand, depth: netThickness },
       at: [0, M.plus(height, hem, M.times(0.5, netBand)), 0],
     },

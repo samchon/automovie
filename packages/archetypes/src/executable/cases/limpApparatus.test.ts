@@ -9,10 +9,16 @@ import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent"
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
 import { AutoMovieArchetypeClimbingRope } from "../../models/gym/AutoMovieArchetypeClimbingRope";
+import { AutoMovieArchetypeHeavyBag } from "../../models/gym/AutoMovieArchetypeHeavyBag";
+import { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieArchetypeParallelBars";
+import { AutoMovieArchetypePlyoBox } from "../../models/gym/AutoMovieArchetypePlyoBox";
 import { AutoMovieArchetypeResistanceBand } from "../../models/gym/AutoMovieArchetypeResistanceBand";
+import { AutoMovieArchetypeSpringboard } from "../../models/gym/AutoMovieArchetypeSpringboard";
 import { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetypeStillRings";
 import { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
+import { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMovieArchetypeBall";
 import { AutoMovieArchetypeLariat } from "../../models/sport/equipment/AutoMovieArchetypeLariat";
 import { GYM_INPUTS } from "./internal/GYM_INPUTS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
@@ -116,4 +122,129 @@ test("a lariat's loop closes as its hondo runs in, and the hand takes the rope",
   const rest = archetypeExtent(reader, "z", ["hondo"]);
   const run = archetypeExtent(reader, "z", ["hondo"], { close: [0.1] });
   assertNear(run.high, rest.high - 0.1, "the hondo runs in");
+});
+
+test("springboard rows project each spring from its own base station to the turning deck", () => {
+  const board = prepareArchetype(AutoMovieArchetypeSpringboard.create({
+    ...GYM_INPUTS.springboard, rows: [0.75, 1], springs: 2, press: 3,
+  }, 1));
+  const { length, width, base, crest } = board.model.dimensions as Record<string, number>;
+  assert.equal(board.model.spans.length, 4);
+  for (const [row, share] of [0.75, 1].entries())
+    for (const [column, offset] of [-0.25, 0.25].entries()) {
+      const id = `spring-${row + 1}-${column + 1}`;
+      const rest = board.line(id);
+      const pressed = board.line(id, { press: [3] });
+      assertNear(rest.from.x, offset * width!, "column across the board");
+      assertNear(rest.from.y, base!, "foot on the base");
+      assertNear(rest.from.z, share * crest! - length! / 2, "row from the run-up edge");
+      assert.deepEqual(pressed.from, rest.from);
+      assertNear(pressed.to.x, rest.from.x, "vertical cast across");
+      assertNear(pressed.to.z, rest.from.z, "vertical cast along");
+      assert.ok(pressed.length > 0 && pressed.length < rest.length);
+    }
+});
+
+test("a trampoline uses the requested number of springs on each hem", () => {
+  const springs = { side: 5, end: 3, radius: 0.007 };
+  const bed = prepareArchetype(AutoMovieArchetypeTrampoline.create({
+    ...GYM_INPUTS.trampoline, springs,
+  }, 1));
+  const lines = requireArchetypeFixture(compiler.model.product(bed.publication, { type: "lines" }));
+  assert.equal(lines.length, 16);
+  for (const [edge, count] of [["left", 5], ["right", 5], ["front", 3], ["back", 3]] as const) {
+    for (let i = 1; i <= count; ++i) {
+      const name = `spring-${edge}-${i}`;
+      assert.equal(lines.find(({ id }) => id === name)?.radius, springs.radius);
+      const rest = bed.line(name);
+      const moved = bed.line(name, { dip: [0.1] });
+      assertNear(rest.from.y - moved.from.y, 0.1, "bed hook");
+      assert.deepEqual(moved.to, rest.to);
+    }
+  }
+});
+
+test("the rope starts lying on the ground only beyond its anchor height", () => {
+  const input = { ...GYM_INPUTS.climbingRope, anchor: 4 };
+  for (const length of [3, 4, 5]) {
+    const rope = prepareArchetype(AutoMovieArchetypeClimbingRope.create({ ...input, length }));
+    const lies = length > input.anchor;
+    const foot = lies ? input.diameter / 2 : input.anchor - length;
+    assertNear(rope.site("line").y, (input.anchor + foot) / 2, "middle of the hanging span");
+    assertNear(rope.affordance("line").length!, input.anchor - foot, "length in reach");
+    assert.equal(rope.model.parts.some(({ id }) => id === "tail"), lies);
+    for (const joint of ["swing", "sway"])
+      assert.equal(rope.model.affordances.some(({ id }) => id === joint), !lies);
+  }
+});
+
+test("a measured squeeze follows only the pad or the suspended bag", () => {
+  const squeeze = {
+    type: "squeeze", area: 0.02, readings: [{ load: 50, depth: 0.01 }],
+    greatest: 0.02, source: "Authored for this test.",
+  } as const;
+  const bench = prepareArchetype(AutoMovieArchetypeBench.create({ ...GYM_INPUTS.bench, squeeze }, 1));
+  assert.deepEqual(requireArchetypeFixture(compiler.model.product(bench.publication, { type: "yields" })), {
+    pad: squeeze,
+  });
+  const bag = prepareArchetype(AutoMovieArchetypeHeavyBag.create({
+    ...GYM_INPUTS.heavyBag, squeeze, chain: { strands: 3, length: 0.5, diameter: 0.01, mass: 2.4 },
+  }, 1));
+  assert.deepEqual(requireArchetypeFixture(compiler.model.product(bag.publication, { type: "yields" })), {
+    bag: squeeze,
+  });
+  assertNear(bag.model.properties!.mass, 45, "bag including its three chains");
+  const chain = Object.entries(bag.model.masses).filter(([id]) => /^chain-\d+$/.test(id));
+  assert.equal(chain.length, 3);
+  for (const [, mass] of chain) assertNear(mass, 0.8, "one third of the hanging hardware");
+});
+
+test("a box's board thickness reaches both caps and leaves room inside the walls", () => {
+  const box = prepareArchetype(AutoMovieArchetypePlyoBox.create({ ...GYM_INPUTS.plyo, board: 0.024 }, 1));
+  for (const cap of ["lid", "bottom"]) {
+    assertNear(archetypeExtent(box.reader, "y", [cap]).size, 0.024, "board thickness");
+    assertNear(archetypeExtent(box.reader, "x", [cap]).size, GYM_INPUTS.plyo.width - 0.048, "inside width");
+  }
+});
+
+test("parallel bars publish the rail's impact sound and keep the hand spacing", () => {
+  for (const rail of ["wood", "metal"] as const) {
+    const input = GYM_INPUTS.parallel.parallelBars;
+    const bars = prepareArchetype(AutoMovieArchetypeParallelBars.create({ ...input, rail }, 1));
+    assert.equal(requireArchetypeFixture(compiler.model.product(bars.publication, { type: "acoustic" })), rail);
+    assertNear(Math.abs(bars.site("leftGrip").x - bars.site("rightGrip").x), input.spacing, "grip spacing");
+  }
+});
+
+test("a supplied ball form carries its own impact and rolling response", () => {
+  const ball = prepareArchetype(AutoMovieArchetypeBall.create({
+    diameter: 0.21, mass: 0.45, form: { shape: "sphere", material: "rubber", restitution: 0.42 },
+    restitution: 0.7, rolling: 0.008,
+  }));
+  assertNear(ball.affordance("grip").aperture!, 0.21, "grip across the sphere");
+  assert.equal(requireArchetypeFixture(compiler.model.product(ball.publication, { type: "restitution" })), 0.7);
+  const contact = requireArchetypeFixture(compiler.model.product(ball.publication, { type: "outcome" }));
+  assert.equal(contact?.rolling, 0.008);
+});
+
+test("Springboard reports the original springs count before expanding its members", () => {
+  for (const springs of [0, 2.5, 0x1_0000_0000]) {
+    const result = compiler.model.compile(
+      AutoMovieArchetypeSpringboard.create({ ...GYM_INPUTS.springboard, springs }, 1),
+    );
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ kind, segments, value }) =>
+      kind === "range" && segments.at(-1) === "springs" && value === springs), JSON.stringify(result.errors));
+  }
+});
+
+test("Trampoline reports the original sideSprings count before expanding its members", () => {
+  for (const sideSprings of [0, 2.5, 0x1_0000_0000]) {
+    const result = compiler.model.compile(
+      AutoMovieArchetypeTrampoline.create({ ...GYM_INPUTS.trampoline, springs: { side: sideSprings, end: 3 } }, 1),
+    );
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ kind, segments, value }) =>
+      kind === "range" && segments.at(-1) === "sideSprings" && value === sideSprings), JSON.stringify(result.errors));
+  }
 });

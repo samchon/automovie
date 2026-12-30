@@ -4,6 +4,7 @@ import { describe, it } from "vitest";
 
 import { LIDDED_CASE_MODELS } from "../../../internal/container-geometry/LIDDED_CASE_MODELS";
 import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeLiddedCase } from "./AutoMovieArchetypeLiddedCase";
@@ -11,6 +12,29 @@ import { AutoMovieArchetypeLiddedCase } from "./AutoMovieArchetypeLiddedCase";
 const UNLOCKED = { leftLatch: 120, rightLatch: 120 } as const;
 
 describe("AutoMovieArchetypeLiddedCase", () => {
+  it("opens the model lid on its back hinge while the cargo floor stays down", () => {
+    for (const params of [
+      { model: "thon60" },
+      { model: "flyht120" },
+      { model: "specimen", width: 0.8, depth: 0.45, height: 0.5, wall: 0.012, mass: 15 },
+    ] as const) {
+      const { model, site } = prepareArchetype(AutoMovieArchetypeLiddedCase.create(params));
+      const sizes = params.model === "specimen" ? params : LIDDED_CASE_MODELS[params.model];
+      assert.ok(Math.abs(model.properties!.mass - sizes.mass) < 1e-9);
+      const rest = site("top");
+      assert.ok(Math.abs(rest.y - sizes.height) < 1e-9);
+      for (const lid of [0, 45, 95]) {
+        const state = { leftLatch: [120], rightLatch: [120], lid: [lid] };
+        const floor = site("inside", state);
+        assert.ok(Math.abs(floor.y - sizes.wall) < 1e-9);
+        const angle = lid * Math.PI / 180;
+        const top = site("top", state);
+        const rise = sizes.depth / 2 * Math.sin(angle) + sizes.wall * Math.cos(angle);
+        assert.ok(Math.abs(top.y - (sizes.height - sizes.wall + rise)) < 1e-9);
+      }
+    }
+  });
+
   it("leaves the room its maker states between its boards", () => {
     const outside = { width: 0.614, height: 0.414, depth: 0.414 };
     readObjects(

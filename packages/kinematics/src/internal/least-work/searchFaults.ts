@@ -255,7 +255,7 @@ function gatherFaults(samples: readonly ISampled[]): readonly IFault[] {
     const from: number = Math.max(index - 1, 0);
     while (index < samples.length && samples[index]!.weight > 1) ++index;
     const run: readonly ISampled[] = samples.slice(from, index + 1);
-    const { remains, second, weight, worst } = run.reduce((a, b) =>
+    const { remains, second, weight, worst, reserve } = run.reduce((a, b) =>
       b.weight > a.weight ? b : a,
     );
     const interval = { start: run[0]!.second, end: run.at(-1)!.second };
@@ -263,7 +263,7 @@ function gatherFaults(samples: readonly ISampled[]): readonly IFault[] {
     faults.push({
       interval,
       worst: second,
-      remains: { value: remains, unit: worst!.unit },
+      remains: { value: remains, unit: worst!.unit, ...(reserve && { reserve }) },
       weight,
       // A cell has the greatest miss at its borders and between them.
       cells: fillCells(interval, (begin, end): number => {

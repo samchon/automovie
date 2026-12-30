@@ -13,4 +13,6 @@ In the findings, name each surface the hair penetrates at rest or after head tur
 
 Order roots so every prefix covers the scalp evenly. Draw fewer roots at a distance.
 
-Reuse guides when only dye, hair cards or camera distance changes.
+Keep roots on the same rest surface through changes to length, style, lift, curl or fiber thickness. Replant when the surface, hairline, density or effective seed changes. Compare authored hairline points and recession by value.
+
+Reuse guides when only dye, hair cards or camera distance changes. For a color change alone, preserve scalp coverage, shadows and their findings. Compare the edited cut and its undo with fresh preparations.

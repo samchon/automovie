@@ -60,7 +60,7 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
     return declareDesktopKeyboardPart(
-      { margin: REFERENCE.margin, blocks: BLOCKS.main, ...params },
+      { ...params, margin: params.margin ?? REFERENCE.margin, blocks: params.blocks ?? BLOCKS.main },
       MODELS,
       { ...BUILD, ...params.build },
     );
@@ -102,6 +102,7 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
   export type Model = keyof typeof DESKTOP_KEYBOARD_MODELS;
 
   /**
+   * `keyPitch` is the centre spacing of two adjacent single keys in metres.
    * The board's outside dimensions and its margin in metres and the whole mass in
    * kilograms. A keyboard reads `width`, `depth`, `height`, `mass` and `margin`; the
    * others belong to a laptop, whose deck is the same keyboard.
@@ -112,6 +113,7 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
     | "height"
     | "mass"
     | "margin"
+    | "keyPitch"
     | "closedHeight"
     | "lidThickness"
     | "lidMass"

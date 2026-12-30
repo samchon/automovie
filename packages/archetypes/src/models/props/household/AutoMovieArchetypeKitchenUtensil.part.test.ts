@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
+import { assertPartColorChange } from "../../../internal/test/parts/assertPartColorChange";
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
@@ -85,5 +92,93 @@ test("closes both arms of the tongs until their tips meet", () => {
     assertTriple(site("tongs", "leftTip", { leftArm }).at, shut, "left tip shut");
     assertTriple(site("tongs", "rightTip", { leftArm }).at, shut, "right tip shut");
     assert.throws(() => site("tongs", "leftTip", { leftArm: leftArm + 1 }));
+  });
+});
+
+test.each([[2, 3], [4, 2]] as const)("spaces %d columns by %d rows across the grater", (columns, rows) => {
+  const size = { width: 0.15, height: 0.24, depth: 0.09, handleRise: 0.06 };
+  const options = { kind: "grater", ...size, columns, rows } as const;
+  const grater = prepareArchetype(KitchenUtensil.create({
+    ...KitchenUtensil.REFERENCE.grater, ...options,
+  }), { tables: ["extent"], sites: [] });
+  const teeth = grater.model.parts.filter(({ id }) => id.startsWith("tooth"));
+  assert.equal(teeth.length, columns * rows);
+  for (let column = 0; column < columns; ++column) {
+    const x = size.width * ((column + 1) / (columns + 1) - 0.5);
+    let previous: number | undefined;
+    for (let row = 0; row < rows; ++row) {
+      const id = `tooth${column}-${row}`;
+      const span = archetypeExtent(grater.reader, "x", [id]);
+      assertNear((span.high + span.low) / 2, x, id);
+      const y = archetypeExtent(grater.reader, "y", [id]).low;
+      if (previous !== undefined) assertNear(y - previous, size.height / (rows + 1), id);
+      previous = y;
+    }
+  }
+  readObjects({ grate: KitchenUtensil.part(options) }, ({ compiler, site }) => {
+    const scene = requireArchetypeFixture(compiler.model.product(
+      { type: "reference", target: "part-model", id: "grate" }, { type: "scene" },
+    ));
+    const cutters = scene.parts.flatMap(({ id }) => id.match(/tooth\d+Row\d+/g) ?? []);
+    const names = new Set(cutters);
+    assert.equal(names.size, rows * columns);
+    for (let i = 0; i < columns; ++i)
+      for (let j = 0; j < rows; ++j) assert.ok(names.has(`tooth${i}Row${j}`));
+    assertTriple(site("grate", "grip").at, [0, 0.3, 0], "handle above the box");
+    assertTriple(site("grate", "grateFace").at, [0, 0.12, 0.045], "cutting face");
+    assertNear(grater.affordance("grip").frame.translation.y, 0.3, "handle height");
+    assertNear(grater.affordance("grateFace").frame.translation.z, 0.045, "face depth");
+  });
+});
+
+test("reports the supplied fractional count on each kitchen model", () => {
+  const { grater, spatula, whisk } = KitchenUtensil.REFERENCE;
+  for (const [field, params] of [
+    ["rows", { kind: "grater", ...grater, rows: 2.5 }],
+    ["columns", { kind: "grater", ...grater, columns: 2.5 }],
+    ["slots", { kind: "spatula", ...spatula, slots: 2.5 }],
+    ["loops", { kind: "whisk", ...whisk, loops: 2.5 }],
+  ] as const) {
+    const result = archetypeFamilyCompiler.model.compile(KitchenUtensil.create(params));
+    assert.ok(!result.success, field);
+    assert.ok(result.errors.some((error) =>
+      error.segments.includes(field) && error.value === 2.5,
+    ), field);
+  }
+});
+
+test("each slot removes one measured strip of steel from the blade", () => {
+  const blade = { kind: "spatula", bladeWidth: 0.08, bladeLength: 0.12, bladeThickness: 0.002,
+    slotWidth: 0.004, slotLength: 0.05 } as const;
+  readObjects({
+    plain: KitchenUtensil.part({ ...blade, slots: 0 }),
+    pair: KitchenUtensil.part({ ...blade, slots: 2 }),
+    four: KitchenUtensil.part({ ...blade, slots: 4 }),
+  }, ({ weigh, site }) => {
+    const removed = 7850 * 0.004 * 0.05 * 0.002;
+    for (const [id, slots] of [["pair", 2], ["four", 4]] as const) {
+      assertNear(weigh("plain").mass - weigh(id).mass, slots * removed, id);
+      assertTriple(site(id, "workingFace").at, [0, 0.002, 0.26], "blade centre");
+    }
+  });
+  assertPartColorChange((steel) => KitchenUtensil.part({ kind: "spatula", colors: { steel } }));
+});
+
+test("the supplied turning sets the two handles outside the revolving barrel", () => {
+  const pin = KitchenUtensil.part({
+    kind: "rollingPin", handleLength: 0.09, handleDiameter: 0.04, barrelDiameter: 0.08,
+    handle: [{ at: 0, radius: 0.5 }, { at: 0.5, radius: 0.8 }, { at: 1, radius: 0.6 }],
+  });
+  readPartPieces(pin, (extent) => {
+    for (const side of ["leftHandle", "rightHandle"]) {
+      assertNear(extent(side).x.size, 0.09, "handle length");
+      assertNear(extent(side).y.size, 0.032, "widest turning");
+    }
+  });
+  readObjects({ pin }, ({ site }) => {
+    for (const roll of [-180, 0, 90, 360]) {
+      assertTriple(site("pin", "leftGrip", { roll }).at, [0.17, 0.04, 0], "left handle");
+      assertTriple(site("pin", "rightGrip", { roll }).at, [-0.17, 0.04, 0], "right handle");
+    }
   });
 });

@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
+import { upperHypot3 } from "../clearance/upperHypot3";
+import { upperSum } from "../clearance/upperSum";
 import type { IFindingReport } from "../findings/IFindingReport";
 import { FRAME } from "../influence/FRAME";
 import { listFrameSeconds } from "../influence/listFrameSeconds";
@@ -16,9 +18,7 @@ import type { ILooseCase } from "./ILooseCase";
 import type { ILooseRigid } from "./ILooseRigid";
 import type { ILooseShift } from "./ILooseShift";
 import type { ILooseSolid } from "./ILooseSolid";
-import { createUpright } from "./createUpright";
 import { readInner } from "./readInner";
-import { squared } from "./squared";
 
 /** A place that is no other one. What it holds is moved by the link. */
 const HERE = {
@@ -53,13 +53,13 @@ export function prepareSolids(
     shape.read(-Infinity, read);
     return Math.sqrt((read[6] + read[7] + read[8]) / 2 / mass);
   }
-  const none: IPrepared = {
-    links: null,
-    solids: [],
-    carriers: [],
-    rigids: bodies.map((one) => ({ ...one, reach: gyrates(one) })),
-  };
-  if (given.length === 0) return none;
+  if (given.length === 0)
+    return {
+      links: null,
+      solids: [],
+      carriers: [],
+      rigids: bodies.map((one) => ({ ...one, reach: gyrates(one) })),
+    };
 
   const links: AutoMoviePhysicsClearancePreparing.IPrepared = prepareLinks(
     report,
@@ -76,7 +76,8 @@ export function prepareSolids(
   );
   for (let solid: number = 0; solid < given.length; ++solid) {
     const { rigid: own, shift } = given[solid]!;
-    if (own >= 0) solidsByRigid[own]!.push({ solid, shift });
+    if (own >= 0 && links.links[solid]!.solids.length > 0)
+      solidsByRigid[own]!.push({ solid, shift });
   }
   const shiftsByRigid: ILooseShift[][] = Array.from({ length: bodies.length }, () => []);
   for (let i: number = 0; i < shifts.length; ++i) {
@@ -84,6 +85,9 @@ export function prepareSolids(
     if (s.rigid >= 0) shiftsByRigid[s.rigid]!.push(s);
   }
   const shapeBuf: Float64Array = new Float64Array(15);
+  let frame: Float64Array | undefined;
+  let values: Float64Array | undefined;
+  let rates: Float64Array | undefined;
   return {
     links,
     carriers: given.map(({ mover }) => mover),
@@ -96,8 +100,8 @@ export function prepareSolids(
         rigid,
         shift,
         inner: readInner(cores[index][0] ?? null),
-        sheet: bodies.length > 0
-          ? prepareSheet(links.links[index].solids[0] ?? solid)
+        sheet: bodies.length > 0 && links.links[index]!.solids.length > 0
+          ? prepareSheet(links.links[index]!.solids[0]!)
           : null,
       }),
     ),
@@ -112,20 +116,26 @@ export function prepareSolids(
       for (let si: number = 0; si < seconds.length; ++si) {
         const second: number = seconds[si]!;
         one.shape.read(second, shapeBuf);
+        let lastShift: number = -1;
         for (let oi: number = 0; oi < ownSolids.length; ++oi) {
           const { solid, shift } = ownSolids[oi]!;
-          const frame: Float64Array = createUpright();
-          if (shift >= 0) readMoveFrame(shifts[shift]!.move, second, frame, 0);
-          const middle: readonly number[] = readPoint(frame, 0, {
-            x: balls[4 * solid]!,
-            y: balls[4 * solid + 1]!,
-            z: balls[4 * solid + 2]!,
-          });
-          const reach: number = balls[4 * solid + 3]! + Math.sqrt(
-            squared(middle[0]! - shapeBuf[0]!) +
-            squared(middle[1]! - shapeBuf[1]!) +
-            squared(middle[2]! - shapeBuf[2]!),
-          );
+          let x = balls[4 * solid]!;
+          let y = balls[4 * solid + 1]!;
+          let z = balls[4 * solid + 2]!;
+          if (shift >= 0) {
+            frame ??= new Float64Array(FRAME);
+            if (lastShift !== shift) {
+              readMoveFrame(
+                shifts[shift]!.move, second, frame, 0, "right",
+                values ??= new Float64Array(7), rates ??= new Float64Array(7),
+              );
+              lastShift = shift;
+            }
+            [x, y, z] = readPoint(frame, 0, { x, y, z });
+          }
+          const reach = upperSum(balls[4 * solid + 3]!, upperHypot3(
+            x - shapeBuf[0]!, y - shapeBuf[1]!, z - shapeBuf[2]!,
+          ));
           if (reach > maxReach) maxReach = reach;
         }
       }
@@ -161,10 +171,17 @@ function prepareLinks(
   function isSurface({ solid: { kind } }: IGiven): boolean {
     return kind === "mesh" || kind === "terrain";
   }
+  const byRadius = new Map<number, AutoMoviePhysicsClearancePreparing.ILink>();
   const prepared = report.take(AutoMoviePhysicsClearancePreparing.prepare({
     links: [
       ...given.map(({ solid }) => wrap(solid)),
-      ...points.map((radius) => wrap({ kind: "sphere", id: "point", material: "", transform: HERE, radius })),
+      ...points.map((radius) => {
+        const known = byRadius.get(radius);
+        if (known) return known;
+        const point = wrap({ kind: "sphere", id: "point", material: "", transform: HERE, radius });
+        byRadius.set(radius, point);
+        return point;
+      }),
       ...pieces.map(([radius, length]) => wrap({ kind: "capsule", id: "piece", material: "", transform: HERE, radius, halfLength: length / 2 })),
     ],
   }));
@@ -174,17 +191,16 @@ function prepareLinks(
     if (!isSurface(one))
       corners = Math.max(corners, prepared.cores[index]![0]?.count ?? 0);
   if (corners === 0) return prepared;
+  const corner = wrap({
+    kind: "sphere",
+    id: "corner",
+    material: "",
+    transform: HERE,
+    radius: CORNER,
+  });
   const extra = report.take(
     AutoMoviePhysicsClearancePreparing.prepare({
-      links: Array.from({ length: corners }, () =>
-        wrap({
-          kind: "sphere",
-          id: "corner",
-          material: "",
-          transform: HERE,
-          radius: CORNER,
-        }),
-      ),
+      links: Array.from({ length: corners }, () => corner),
     }),
   );
   return AutoMoviePhysicsClearancePreparing.join({ parts: [prepared, extra] });

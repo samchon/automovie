@@ -29,7 +29,7 @@ export function cardPieces(
   size: Readonly<
     Record<"cardWidth" | "cardLength" | "cardThickness" | "corner" | "margin", Measure>
   >,
-  number: number,
+  number: number | string,
   colors: AutoMovieArchetypeTabletopSocialProps.IColored["colors"],
   level: Measure = 0,
   on?: string,

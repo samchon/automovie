@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { FISHING_INPUTS } from "../../../executable/cases/internal/FISHING_INPUTS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
@@ -54,4 +56,37 @@ describe("AutoMovieArchetypeSpinningRod", (): void => {
     same(turned.y, hub.frame.translation.y, "turned level");
     same(turned.z, hub.frame.translation.z + own.crank, "turned ahead");
   });
+});
+
+test("the fishing line passes through the carried guides as the blank bends", () => {
+  const bow = 0.12;
+  const rod = prepareArchetype(AutoMovieArchetypeSpinningRod.create({
+    ...FISHING_INPUTS.rod, guides: 4, bow,
+  }));
+  const lines = ["line-spool", "line-rod-1", "line-rod-2", "line-rod-3"];
+  assert.deepEqual(rod.model.spans.map(({ id }) => id).sort(), [...lines].sort());
+  for (const amount of [0, bow, 0]) {
+    const state = { bow: [amount] };
+    const spans = lines.map((id) => rod.line(id, state));
+    for (const [i, span] of spans.entries()) {
+      if (i > 0) assert.deepEqual(span.from, spans[i - 1]!.to);
+      for (const axis of ["y", "z"] as const) {
+        const ring = archetypeExtent(rod.reader, axis, [`guide-${i}`], state);
+        assert.ok(span.to[axis] >= ring.low && span.to[axis] <= ring.high, `guide ${i} on ${axis}`);
+      }
+    }
+    if (amount === 0) assert.ok(Math.abs(rod.site("tip", state).z) < 1e-9);
+    else assert.ok(rod.site("tip", state).z < 0);
+  }
+});
+
+test("SpinningRod reports the original guides count before expanding its members", () => {
+  for (const guides of [0, 2.5, 0x1_0000_0000]) {
+    const result = compiler.model.compile(
+      AutoMovieArchetypeSpinningRod.create({ ...FISHING_INPUTS.rod, guides, bow: 0.12 }),
+    );
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ kind, segments, value }) =>
+      kind === "range" && segments.at(-1) === "guides" && value === guides), JSON.stringify(result.errors));
+  }
 });

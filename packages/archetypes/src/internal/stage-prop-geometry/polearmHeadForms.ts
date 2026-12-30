@@ -71,7 +71,7 @@ export function polearmHeadForms<D extends string>(
     share: number,
     from: IDetailForm.Length<D>,
     to: IDetailForm.Length<D>,
-  ): IDetailForm.Length<D> => sum<D>(scaled<D>(1 - share, from), scaled<D>(share, to));
+  ): IDetailForm.Length<D> => sum<D>(scaled<D>(difference<D>(1, share), from), scaled<D>(share, to));
   const station = (at: IDetailForm.Length<D>, wide: IDetailForm.Length<D>) => ({
     at,
     section: bladeSection<D>(
@@ -85,7 +85,7 @@ export function polearmHeadForms<D extends string>(
     ),
   });
   const profile = SOCKET.map(([height, taper, proud]) => ({
-    outer: scaled<D>(0.5 * proud, between(taper, diameter, neckWidth)),
+    outer: scaled<D>(scaled<D>(0.5, proud), between(taper, diameter, neckWidth)),
     y: scaled<D>(height, socketLength),
   }));
   return {

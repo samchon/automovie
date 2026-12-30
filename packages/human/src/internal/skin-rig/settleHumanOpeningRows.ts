@@ -1,5 +1,6 @@
 import type { IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 
+import type { IHumanSurface } from "../profile-loft/IHumanSurface";
 import { addressHumanSkinVertices } from "./addressHumanSkinVertices";
 import { keepHumanOpeningPatches } from "./keepHumanOpeningPatches";
 import { trimHumanOpeningRims } from "./trimHumanOpeningRims";
@@ -11,11 +12,12 @@ import { trimHumanOpeningRims } from "./trimHumanOpeningRims";
  * skin at a shallow angle, single vertices change sides. A vertex that changes
  * here takes an address of its own on its new side (`addressHumanSkinVertices`).
  *
- * @param mesh Closed skin with newly packed chart rows, consumed in place.
+ * @param mesh Closed skin with owned chart rows. With a drawing, pack those rows while labelling them.
  * @param openings Owners of the surface that each opening shows. The cuts of one
  *   opening can leave several.
  * @param notes Takes an entry for each opening that the skin does not have and
  *   one for the vertices without an address of their own.
+ * @param openingRows Receives the final opening vertices in source order for clearance checks.
  * @returns Settled rows and candidate corner triples in the original drawing order.
  */
 export function settleHumanOpeningRows(
@@ -24,23 +26,29 @@ export function settleHumanOpeningRows(
     readonly indices: ArrayLike<number>;
     readonly coordinates: Float64Array;
     readonly owners: readonly string[];
+    readonly drawing?: Pick<IHumanSurface, "owners" | "charts">;
   },
   openings: readonly (readonly string[])[],
   notes: IAutoMovieConstructionDiagnostic[] = [],
+  openingRows: number[] = [],
 ): { coordinates: Float64Array; incident: ArrayLike<number> } {
-  const { positions, indices, owners, coordinates } = mesh;
+  const { positions, indices, owners, coordinates, drawing } = mesh;
   const numbers: number[] = owners.map(
     (name) => openings.findIndex((parts) => parts.includes(name)) + 1,
   );
   const labels = new Int32Array(coordinates.length / 3);
-  const present = new Uint8Array(openings.length + 1);
+  const used = new Uint8Array(labels.length);
   for (let v = 0; v < labels.length; ++v) {
-    const label = numbers[coordinates[3 * v]!]!;
-    labels[v] = label;
-    present[label] = 1;
+    const owner = drawing ? drawing.owners[v]! : coordinates[3 * v]!;
+    if (drawing) {
+      coordinates[3 * v] = owner;
+      coordinates[3 * v + 1] = drawing.charts[2 * v]!;
+      coordinates[3 * v + 2] = 2 * Math.PI * drawing.charts[2 * v + 1]!;
+    }
+    labels[v] = numbers[owner]!;
   }
   const near: number[] = [];
-  const filled = keepHumanOpeningPatches(indices, labels, near);
+  const filled = keepHumanOpeningPatches(indices, labels, near, used, openingRows);
   // Filling a skin island may introduce triangles outside the original rings.
   const trimmed = trimHumanOpeningRims(indices, labels, filled ? undefined : near);
   let reassigned: boolean = false;
@@ -48,19 +56,17 @@ export function settleHumanOpeningRows(
     // Refresh incidence in drawing order during the required second pass.
     // A filled island can contain faces with no original opening corner.
     near.length = 0;
-    reassigned = keepHumanOpeningPatches(indices, labels, near);
+    reassigned = keepHumanOpeningPatches(indices, labels, near, used, openingRows);
   }
 
   const changed: Set<number> = new Set();
-  if (filled || trimmed) {
-    // Chart owners still hold the original labels until the address pass.
-    present.fill(0);
-    for (let v = 0; v < labels.length; ++v) {
-      const label = labels[v]!;
-      present[label] = 1;
-      if (label !== numbers[coordinates[3 * v]!]!) changed.add(v);
-    }
-  }
+  // A control point left over from a cut cannot supply an opening, obstruct
+  // the globe or receive an address. Only triangle corners survive trimming.
+  const present = new Uint8Array(openings.length + 1);
+  for (const v of openingRows) present[labels[v]!] = 1;
+  if (filled || trimmed)
+    for (let v = 0; v < labels.length; ++v)
+      if (used[v] && labels[v] !== numbers[coordinates[3 * v]!]!) changed.add(v);
   openings.forEach((parts, i) => {
     if (!present[i + 1]) notes.push({
       node: parts[0]!,
@@ -74,6 +80,13 @@ export function settleHumanOpeningRows(
     changed,
     coordinates,
   );
+  // A vertex with no address can retain its original chart despite a new
+  // patch label. Rebuild this exceptional list from the actual ownership.
+  if (alone.length) {
+    openingRows.length = 0;
+    for (let v = 0; v < labels.length; ++v)
+      if (used[v] && numbers[coordinates[3 * v]!]) openingRows.push(v);
+  }
   if (alone.length) notes.push({
     node: "skin",
     contract: "an address names one vertex",

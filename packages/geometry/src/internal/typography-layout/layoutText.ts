@@ -21,7 +21,7 @@ import { needsShaping } from "./needsShaping";
  */
 export function layoutText(
   props: IAutoMovieLayoutText.IProps,
-  preparedFaces?: readonly IFontFace[],
+  onFaces?: (faces: readonly IFontFace[]) => void,
 ): IAutoMovieResult<
   IAutoMovieLayoutText.IResult,
   IAutoMovieConstraintError,
@@ -67,15 +67,16 @@ export function layoutText(
     ));
   if (errors.length !== 0) return { success: false, value: null, errors };
 
-  if (needsShaping(props.text))
+  const composed: string = composeMarks(props.text);
+  if (needsShaping(props.text, composed))
     errors.push(finding("type", "text", props.text,
       "A writing that needs no shaping",
       "The text has letters that join, run from right to left or carry separate marks; each is set as its own glyph from left to right",
       "Draw this text as a layer of a surface graphic, where the browser shapes it in the same font, or write it in another script.",
     ));
-  const faces: readonly IFontFace[] = preparedFaces ?? fontFaces(props);
+  const faces: readonly IFontFace[] = fontFaces(props);
+  onFaces?.(faces);
   const lines: ISetLine[] = [];
-  const composed: string = composeMarks(props.text);
   const paragraphs: string[] = composed.split(
     /\r\n|[\n\r\v\f\u0085\u2028\u2029]/u,
   );
@@ -145,13 +146,15 @@ export function layoutText(
         let checkCount: number = trimmedGlyphCount;
         let checkWidth: number = trimmedWidth;
         if (endsSoftHyphen) {
+          // Only the preceding glyph can kern with the visible hyphen.
+          const previous = full.glyphs[trimmedGlyphCount - 1];
           const probe: ISetLine = {
-            glyphs: full.glyphs.slice(0, trimmedGlyphCount),
+            glyphs: previous ? [previous] : [],
             width: trimmedWidth,
             missing: [],
           };
           appendText(probe, "\u2010", faces);
-          checkCount = probe.glyphs.length;
+          checkCount += probe.glyphs.length - (previous ? 1 : 0);
           checkWidth = probe.width;
         }
         if (!fitsCounts(checkCount, checkWidth, box.width)) {
@@ -250,9 +253,10 @@ export function layoutText(
       ));
     lines.push(full);
   }
-  for (const codePoint of new Set(
-    lines.flatMap(({ missing }: ISetLine): readonly number[] => missing),
-  ))
+  const missing = new Set<number>();
+  for (const line of lines)
+    for (const codePoint of line.missing) missing.add(codePoint);
+  for (const codePoint of missing)
     errors.push(finding("type", "text",
       { character: String.fromCodePoint(codePoint), codePoint },
       "A glyph for each authored code point",
@@ -322,31 +326,41 @@ function appendText(
   text: string,
   faces: readonly IFontFace[],
 ): void {
+  const faceCount: number = faces.length;
   for (const character of text) {
-    // A joiner, a soft hyphen or a variation selector has no picture of its own.
-    if (DEFAULT_IGNORABLE.test(character)) continue;
     const codePoint: number = character.codePointAt(0)!;
-    let font: number = -1;
-    for (let f: number = 0; f < faces.length; ++f) {
-      if (faces[f]!.glyphs.has(codePoint)) {
+    // Printable ASCII code points are never Default_Ignorable_Code_Point.
+    if (
+      (codePoint < 0x20 || codePoint > 0x7e) &&
+      DEFAULT_IGNORABLE.test(character)
+    )
+      continue;
+    let font: number = 0;
+    let entry: ReturnType<IFontFace["glyphs"]["get"]>;
+    for (let f: number = 0; f < faceCount; ++f) {
+      entry = faces[f]!.glyphs.get(codePoint);
+      if (entry !== undefined) {
         font = f;
         break;
       }
     }
-    if (font === -1) {
+    if (entry === undefined) {
       line.missing.push(codePoint);
       continue;
     }
-    const { glyphs, kerning, scale }: IFontFace = faces[font]!;
+    const { kerning, scale }: IFontFace = faces[font]!;
     const before: ISetLine["glyphs"][number] | undefined =
       line.glyphs.length > 0 ? line.glyphs[line.glyphs.length - 1] : undefined;
-    if (before !== undefined && before.font === font) {
-      const kern: number | undefined = kerning.get(`${before.codePoint},${codePoint}`);
+    if (before !== undefined && before.font === font && kerning.size > 0) {
+      const kern: number | undefined = kerning.get(
+        before.codePoint * KERNING_STRIDE + codePoint,
+      );
       if (kern !== undefined) line.width += kern * scale;
     }
     line.glyphs.push({ codePoint, font, x: line.width });
-    line.width += glyphs.get(codePoint)!.glyph.advance * scale;
+    line.width += entry.glyph.advance * scale;
   }
 }
 
+const KERNING_STRIDE: number = 0x110000;
 const DEFAULT_IGNORABLE: RegExp = /\p{Default_Ignorable_Code_Point}/u;

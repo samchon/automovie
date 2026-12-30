@@ -122,6 +122,12 @@ export namespace AutoMovieArchetypeRopeStanchions {
     extends Readonly<
       Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
     > {
+    /**
+     * Grippable length at the middle of the rope, metres. Defaults to the clear span
+     * between the posts when taut, or a single hand's grip breadth (`0.1` m) when sagging.
+     */
+    readonly gripLength?: IAutoMovieModelDeclaration.IBind<number, string>;
+
     /** Colors in place of the authored ones, by part. */
     readonly colors?: Readonly<Partial<Record<"base" | "post" | "rope", string>>>;
   }

@@ -20,26 +20,19 @@ export function createClothesHangerArchetype(
   params: AutoMovieArchetypeGarmentStorage.IClothesHangerParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { arm: rows, flat } = { ...CLOTHES_HANGER_BUILD, ...params.build };
+  const { arm: rows, flat, support } = { ...CLOTHES_HANGER_BUILD, ...params.build };
   const painted = { ...GARMENT_STORAGE_COLORS, ...params.colors };
   /** Corners of an arm's section, as shares of its half sizes. */
   const round = [
-    { y: -1, z: -flat.across },
+    { y: -1, z: mul<Dimension>(-1, flat.across) },
     { y: -1, z: flat.across },
-    { y: -flat.up, z: 1 },
+    { y: mul<Dimension>(-1, flat.up), z: 1 },
     { y: flat.up, z: 1 },
     { y: 1, z: flat.across },
-    { y: 1, z: -flat.across },
+    { y: 1, z: mul<Dimension>(-1, flat.across) },
     { y: flat.up, z: -1 },
-    { y: -flat.up, z: -1 },
+    { y: mul<Dimension>(-1, flat.up), z: -1 },
   ];
-  /** The place on an arm's sections halfway out to its tip. */
-  const next: number = rows.findIndex(({ out }) => out >= 0.5);
-  const before = rows[next - 1];
-  const halfway: number =
-    before === undefined
-      ? 0
-      : next - 1 + (0.5 - before.out) / (rows[next]!.out - before.out);
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const thickness = { dimension: "thickness" } as const;
@@ -68,15 +61,15 @@ export function createClothesHangerArchetype(
       type: "loft",
       outer: rows.map(({ out, fall, joint, tip }): readonly Point[] =>
         round.map(({ y, z }) => ({
-          x: mul(side * out, halfWidth),
+          x: mul<Dimension>(mul<Dimension>(side, out), halfWidth),
           y: add(
             sub(jointY, mul(fall, sub(jointY, barY))),
             mul(
-              0.5 * y,
+              mul<Dimension>(0.5, y),
               add(mul(joint, { dimension: "shoulderStock" }), mul(tip, stock)),
             ),
           ),
-          z: mul(0.5 * z, thickness),
+          z: mul<Dimension>(mul<Dimension>(0.5, z), thickness),
         })),
       ),
     },
@@ -90,7 +83,7 @@ export function createClothesHangerArchetype(
     at: {
       part,
       station: {
-        section: halfway,
+        section: add<Dimension>(support, 0.5),
         angle: 0,
         axes: [
           { x: 0, y: 1, z: 0 },

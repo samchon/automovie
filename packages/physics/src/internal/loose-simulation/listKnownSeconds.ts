@@ -9,12 +9,14 @@ import { listChanges } from "./listChanges";
  */
 export function listKnownSeconds(one: ILooseCase): readonly number[] {
   const { start, end } = one.props.interval;
-  const seconds: readonly number[] = listChanges(one).filter((second) => second > start + SAME && second < end - SAME).sort(
-    (a, b) => a - b,
-  );
-  return [
-    start,
-    ...seconds.filter((second, at) => at === 0 || second > seconds[at - 1] + SAME),
-    end,
-  ];
+  const seconds: number[] = listChanges(one)
+    .filter((second) => second - start > SAME && end - second > SAME)
+    .sort((a, b) => a - b);
+  // Each span owns the changes within SAME of its start. Comparing with
+  // the last discarded time instead can lose the end of a chain of jumps.
+  const known: number[] = [start];
+  for (const second of seconds)
+    if (second - known[known.length - 1]! > SAME) known.push(second);
+  known.push(end);
+  return known;
 }

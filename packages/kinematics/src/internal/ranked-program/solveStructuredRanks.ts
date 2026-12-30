@@ -70,6 +70,22 @@ function solveComponents(
   const totalRowCount: number = ends[rankCount]!;
 
   if (size === 0) return finalizeEmpty(ranks, ends);
+  if (totalRowCount === 0) {
+    const emptyInt: Int32Array[] = new Array<Int32Array>(rankCount);
+    const emptyFloat: Float64Array[] = new Array<Float64Array>(rankCount);
+    for (let r: number = 0; r < rankCount; ++r) {
+      emptyInt[r] = new Int32Array(0);
+      emptyFloat[r] = new Float64Array(0);
+    }
+    return {
+      step: new Float64Array(size),
+      missed: emptyFloat,
+      active: emptyInt,
+      pressures: pressures ? emptyFloat.map(() => new Float64Array(0)) : [],
+      rounds: 0,
+      stopped: "settled",
+    };
+  }
 
   const invSqrtWeights: Float64Array = new Float64Array(size);
   for (let c: number = 0; c < size; ++c)
@@ -92,7 +108,7 @@ function solveComponents(
     ranks[0]?.kind === "room" &&
     !ranks.some((rank) => rank.kind === "rows" && rank.damp))
   )
-    return solveSingleComponent(props, ends, origFirst, origLast, compColsList[0]!);
+    return solveSingleComponent(props, ends, invSqrtWeights, origFirst, origLast, compColsList[0]!);
 
   const compCount: number = compColsList.length;
 
@@ -433,13 +449,14 @@ function solveComponents(
 function solveSingleComponent(
   props: IStructuredProps,
   ends: Int32Array,
+  invSqrtWeights: Float64Array,
   origFirst: Int32Array,
   origLast: Int32Array,
   columns: readonly number[],
 ): AutoMovieKinematicsRankedProgram.IStep {
   const { size, ranks } = props;
   const rankCount: number = ranks.length;
-  let state: IRankedState = loadStructuredRanks(props, true);
+  let state: IRankedState = loadStructuredRanks(props, true, undefined, false, ends, invSqrtWeights);
   if (props.start?.[0]) startFirst(state, props.start[0]);
   let stopped: "settled" | "rounds" = "settled";
   let open: number = 0;
@@ -469,7 +486,7 @@ function solveSingleComponent(
         : serveRank(state, start, end, spec.kind === "rows" && spec.damp?.(columns, end - start), sidesOf(spec));
       if (ended === "none") {
         const { changes } = state;
-        state = loadStructuredRanks(props, false);
+        state = loadStructuredRanks(props, false, undefined, false, ends, invSqrtWeights);
         state.changes = changes;
         start = 0;
         ended = serveRank(state, start, end);

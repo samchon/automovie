@@ -4,6 +4,26 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
 import { createPeriodicCubic } from "./createPeriodicCubic";
 
 describe("createPeriodicCubic", () => {
+  test("reads each periodic control once for both phase and range queries", () => {
+    for (const n of [8, 16]) {
+      const values: number[] = new Array<number>(n);
+      let reads: number = 0;
+      let first: number = 3;
+      for (let i: number = 0; i < n; ++i)
+        Object.defineProperty(values, i, {
+          get(): number { ++reads; return i === 0 ? first : 2; },
+        });
+      const cubic = createPeriodicCubic(values);
+      first = 99;
+      assert.equal(cubic.at(0), 3);
+      const bounds = cubic.range();
+      assert.ok(bounds[0] <= 2 && bounds[1] >= 3 && bounds[1] < 4);
+      assert.deepEqual(cubic.range(), bounds);
+      assert.equal(cubic.at(2 * Math.PI), 3);
+      assert.equal(reads, n);
+    }
+  });
+
   test("reads a constant cycle as that constant with an exact range", () => {
     const cubic = createPeriodicCubic([2, 2, 2]);
     assert.equal(cubic.at(1.234), 2);

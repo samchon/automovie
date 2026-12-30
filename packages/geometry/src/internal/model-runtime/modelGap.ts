@@ -62,6 +62,7 @@ export function modelGap(
           reason,
           id,
         ),
+      issues,
       partIndex,
       featureIndex,
     );

@@ -28,8 +28,9 @@ export interface IAutoMovieMotionImpact extends Omit<
   readonly hold?: IAutoMovieDirections;
 
   /**
-   * Speed of the end against the target. `null` where a wish on what is struck states how
-   * it leaves; the engine then finds this one.
+   * Speed of the end against the target. `null`, the windup and further statements decide it,
+   * and an end that comes from a turning place to its target rests there. How the struck thing
+   * leaves changes nothing about it.
    */
   readonly speed: IAutoMovieMotionImpact.ISpeed | null;
 

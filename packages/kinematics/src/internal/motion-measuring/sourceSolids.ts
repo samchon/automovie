@@ -20,6 +20,7 @@ import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMeasureRange } from "./IMeasureRange";
 import type { IMeasureSource } from "./IMeasureSource";
 import type { ISetLink } from "./ISetLink";
+import { boundDifference } from "./boundDifference";
 import { carriedBodies } from "./carriedBodies";
 import { carryingTimes } from "./carryingTimes";
 import { cutFrames } from "./cutFrames";
@@ -29,6 +30,9 @@ import { prepareFramePlayer } from "./prepareFramePlayer";
 import { rangeOf } from "./rangeOf";
 import { sampleSeen } from "./sampleSeen";
 import { setLinks } from "./setLinks";
+
+/** Preserve directed subtraction even when the gap itself is representable. */
+const EXACT_OFFSETS = [[0, 0]] as const;
 
 /**
  * The least distance between two groups of solids, or how far one stays inside the other.
@@ -138,23 +142,43 @@ export function sourceSolids(
         ...(witness && { witness }),
       };
     }
-    let value = Infinity;
-    if (groups === null) {
-      for (const { distance } of read.value) value = Math.min(value, distance);
-    } else {
-      for (const group of groups) {
-        let best = -Infinity;
-        for (const pair of group)
-          best =
-          Math.max(best, read.value[pair]!.distance);
-        value = Math.min(value, best);
+    const readings = read.value;
+    // Both extrema are monotone. Apply them to each endpoint separately,
+    // including when several contenders round to the same distance.
+    const select = (get: (one: AutoMoviePhysicsClearanceReading.IReading) => number): number => {
+      let result = Infinity;
+      if (groups === null) {
+        for (const one of readings) result = Math.min(result, get(one));
+      } else {
+        for (const group of groups) {
+          let best = -Infinity;
+          for (const pair of group) best = Math.max(best, get(readings[pair]!));
+          result = Math.min(result, best);
+        }
       }
-    }
+      return result;
+    };
+    const value = select((one) => one.distance);
+    const least = select((one) => one.near);
+    const most = select((one) => one.far);
     const range = rangeOf(
-      { least: value, most: value, first: value, last: value },
-      !sampled && read.value.every(({ exact }) => exact) ? "proof" : "samples",
+      { least, most, first: value, last: value },
+      !sampled && readings.every(({ exact }) => exact) ? "proof" : "samples",
     );
-    return readFindings.length > 0 ? { ...range, findings: readFindings } : range;
+    const offset = (upper: boolean): number => select((one) => {
+      const key = upper ? "far" : "near";
+      const residual = one.near <= most && one.far >= least ? one.residual : undefined;
+      return residual
+        ? boundDifference(one.distance, value, residual[key], upper)
+        : boundDifference(one[key], value, 0, upper);
+    });
+    return {
+      ...range,
+      offsets: least !== value || most !== value
+        ? [[offset(false), offset(true)] as const]
+        : EXACT_OFFSETS,
+      ...(readFindings.length > 0 && { findings: readFindings }),
+    };
   };
   const { enclose } = sampleSeen((second, side) => measure(second, side, true));
   const knots = new Set<number>();

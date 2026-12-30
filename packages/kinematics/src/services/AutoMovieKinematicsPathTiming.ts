@@ -199,37 +199,6 @@ export namespace AutoMovieKinematicsPathTiming {
    * `least` is known without a second of any moment. So a path is timed once,
    * before the moments are solved, and is timed again for the duration that it
    * was given. The cost grows with the pieces of the curves.
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-   *
-   * Implemented in `src/internal/path-timing/timePath.ts` orchestrating `checkPace`, `findCorners`, `boundTracks`, `timeStretch`, `shareDuration`, `shortenRuns`, and `joinTiming`. General over any track curve (place, attitude, scalar) and rig limits without subject knowledge, returning ordered typed findings (`missing`, `missed`, `undecided`, `conflict`) beside a usable fallback timing whenever `asked > 0`.
-   *
-   * Gap: HEAD has no full green Engine CI run (`52459461403` at `98ac3431c2c5d71b387e19444ea44a2d1f9e0115` is red), and `timePath` lacks certified outward-rounded bounds on curved jerk/pace checks and work-count guards. Owner: Kinematics (`path-timing`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-   *
-   * Checklist over `timePath.ts`:
-   * - Demand and early exits | used | Exits early with `value: null` when `duration === null && loose` or `asked <= 0`; emits `scales: true` so callers can rescale longer rest-to-rest timings without re-solving (`AutoMovieKinematicsPathTiming.test.ts#a longer time from rest to rest is the same course at a slower pace`).
-   * - Staging and independent groups | used | Splits the path at interior rests/corners into independent stretches (`stretches.map(timeStretch)`) solved separately and recombined via `shareDuration`/`joinTiming`.
-   * - Shared results and proofs, copy avoidance | unresolved | Counterexample: `timePath.ts` lines 48-55 map every track through `unrollPieces(track.curve)` and allocate wrapper track objects even for non-periodic curves, and `tell()` lines 38-44 deduplicate findings via `O(E^2)` linear scan over `reason` strings. Owner: Kinematics (`path-timing`).
-   * - Cancellation and backpressure | inapplicable | Synchronous compile-time path timing pass.
-   * - Declared motion, closed forms, solving unknowns, simulation | used | Uses closed-form S-curve/trapezoidal/eased profiles on straight and single-limit tracks (`AutoMovieKinematicsPathTiming.test.ts#a change of acceleration on a straight way follows its closed form`, `#a place that alone has limits takes the time of its length`) and falls back to stretch search only under coupled curved/multi-track limits; runs no physics simulation.
-   * - Packing, symmetry, repetition, shared topology, selective detail, pruning, active traversal, flat expressions, stable order | used | Flat piecewise cubic `progress` output preserving stretch and mark order; mesh/packing/symmetry/topology methods are inapplicable.
-   * - Simplify inner calculations (algebra, recurrences, analytic derivatives, feasible ranges, bounded search, root isolation, linear programming, block solves, shared factors, stopping at tolerance) | used | Computes stretch `[least, most]` feasible bounds before duration allocation (`shareDuration`), uses analytic derivatives on cubic tracks, and stops within `tolerance`; linear programming and root isolation are inapplicable at top level.
-   * - Bound approximation error (direct extrema, adaptive subdivision, interpolation, polynomial/rational fits, least squares, minimax, fitted bounds, discontinuities, exact fallback) | unresolved | Counterexample: as documented in `AutoMovieKinematicsPathTiming.ts`, stated-pace and curved-path jerk limit verification samples even steps and midpoints rather than certifying intervals with outward-rounded bounds, and uses a hardcoded `1e-4` relative time slack ("one part in ten thousand") rather than deriving solely from caller `tolerance`. Owner: Kinematics (`path-timing`).
-   * - Final error check | used | Distinguishes `missed` (proven `asked < proven`) from `undecided` (unproven shorter duration) and checks scale invariance and limit obedience across `AutoMovieKinematicsPathTiming.test.ts`.
-   * - Reuse (primitives, indexes, tables, prepared readers, no global caches) | used | Stateless per call with zero global cache or `WeakMap`; provides `scales` witness to skip re-timing for longer rest-to-rest durations.
-   * - Work counts and controls (cold/reads/edits/fallback/release, calls, allocations, copies, peak/retained bytes, N vs 2N, memory layout, instancing, GPU) | unresolved | No work-count guard in `AutoMovieKinematicsPathTiming.test.ts` bounds stretch evaluations, `N` vs `2N` curve-piece scaling, allocations, or proves `scales` skips re-timing vs an unoptimized control; instancing and GPU are inapplicable. Owner: Kinematics (`path-timing`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-   *
-   * Pre-compiles `progress` cubic curve and `least`/`most`/`scales` bounds once before playback without global caches so playback reads never re-time paths. Unsatisfied because `unrollPieces` runs unconditionally, curved jerk checking relies on sampling with hardcoded `1e-4` slack rather than certified bounds, work-count guards are missing, and HEAD has no full green Engine CI run. Owner: Kinematics (`path-timing`).
-   *
-   * - satisfied: false
    */
   export function time(
     props: IProps,
@@ -284,36 +253,6 @@ export namespace AutoMovieKinematicsPathTiming {
    *
    * No limit is read here. How fast the stated speed itself changes between two of its keys
    * follows from its curve before any number does. The cost grows with the pieces.
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-   *
-   * Implemented in `src/internal/path-timing/integrateRate.ts`. General closed-form scalar integration of any piecewise cubic rate curve over `[start, end]` with optional start/end ramps, delegating cubic piece reads/writes to `AutoMovieGeometryCubicPieceOperations` and reporting clipped ramps or unrepresentable quartic remainders as ordered warnings.
-   *
-   * Gap: HEAD has no full green Engine CI run (`52459461403` at `98ac3431c2c5d71b387e19444ea44a2d1f9e0115` is red), and `integrateRate` performs avoidable per-knot scratch allocations and lacks work-count guard tests. Owner: Kinematics (`path-timing`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-   *
-   * Checklist over `integrateRate.ts`:
-   * - Demand, early exits and staging | used | Pre-computes exact subdivision count `parts = ceil((missed / tolerance)^(1/4))` directly from quartic remainder `|c3| h^4 / 64` without iterative search; keeps `parts = 1` whenever degree `<= 3` (`missed <= tolerance`).
-   * - Independent groups, shared results and proofs, cancellation and backpressure | inapplicable | Single-channel sequential integral over ordered knots with no coupling or async stream.
-   * - Declared motion, closed forms, solving unknowns, simulation | used | Closed-form quartic antiderivative `gone(u)` and exact Hermite cubic remainder bound (Burden & Faires Theorem 3.9); zero solving or simulation.
-   * - Copy avoidance and memory layout | unresolved | Counterexample: `integrateRate.ts` lines 106, 148-151 allocate a fresh `Float64Array(4)` per knot (`piece`), two `Float64Array(1)` per `speedAt()` call (up to 4 typed arrays per knot), and spread into dynamic JS arrays `times: number[]` / `coefficients: number[]` before copying via `Float64Array.from(...)` instead of reusing one scratch `piece` and `values`/`changes` pair. Owner: Kinematics (`path-timing`).
-   * - Packing, symmetry, repetition, shared topology, selective detail, pruning, active traversal, flat expressions, stable order | used | Flat piecewise cubic output in chronological knot order; geometry representation methods are inapplicable.
-   * - Simplify inner calculations (algebra, recurrences, analytic derivatives, feasible ranges, bounded search, root isolation, linear programming, block solves, shared factors, stopping at tolerance) | used | Horner evaluation of `gone(u)` and `speedIn(u)`, exact fourth-root piece count from `|c3| h^4 / 64`, and clock-resolution guard `Math.max(|from|, |to|) * EPSILON`; iterative solvers are inapplicable.
-   * - Bound approximation error (direct extrema, adaptive subdivision, interpolation, polynomial/rational fits, least squares, minimax, fitted bounds, discontinuities, exact fallback) | used | Exact cubic Hermite remainder `|c3| h^4 / 64` bounds max error globally without sampling; splits at ramp boundaries and all interior rate knots; reports `worst` warning when `tolerance === 0` or sub-ULP clock spacing prevents subdivision (`AutoMovieKinematicsPathTiming.test.ts#zero allowance keeps exact integrals and reports only quartic errors`, `#unrepresentable subdivisions keep the interval and name the requested error`, `#a coarse clock keeps its one representable interior knot`).
-   * - Final error check | used | Exact knot values and speeds plus certified `|c3| h^4 / 64 <= tolerance` verified across magnitudes in `AutoMovieKinematicsPathTiming.test.ts#integration preserves exact values and error bounds across speed, value, and time magnitudes`.
-   * - Reuse (shared primitives, no global caches) | used | Calls `AutoMovieGeometryCubicPieceOperations.writeCubicPiece` and `readStagedCurve` directly with zero global caches.
-   * - Work counts and controls (cold/reads/edits/fallback/release, calls, allocations, copies, peak/retained bytes, N vs 2N, memory layout, instancing, GPU) | unresolved | No work-count guard in `AutoMovieKinematicsPathTiming.test.ts` bounds output piece count against the closed-form fourth-root formula, checks N vs 2N knot scaling, or bounds scratch allocations vs an unoptimized adaptive-bisection control; instancing and GPU are inapplicable. Owner: Kinematics (`path-timing`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-   *
-   * Compiles a directly playable scalar cubic curve once before playback with no global caches so playback reads only locate and evaluate cubic segments. Unsatisfied because `integrateRate` allocates per-knot scratch typed arrays, lacks work-count guards, and HEAD has no full green Engine CI run. Owner: Kinematics (`path-timing`).
-   *
-   * - satisfied: false
    */
   export function integrate(props: IRated): IIntegrated {
     return integrateRate(props);

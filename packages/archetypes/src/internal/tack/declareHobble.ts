@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHobble } from "../../models/animals/equid/AutoMovieArchetypeHobble";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { dressModel } from "../detail-forms/dressModel";
 import { HOBBLE_BUILD } from "./HOBBLE_BUILD";
 import { HOBBLE_COLORS } from "./HOBBLE_COLORS";
@@ -22,11 +24,11 @@ export function declareHobble(
     ...params.build,
   };
   const colors = { ...HOBBLE_COLORS, ...params.colors };
-  const ring = cannon + thickness;
-  const half = strap / 2;
+  const ring = sum<AutoMovieArchetypeHobble.Dimension>({ dimension: "cannon" }, thickness);
+  const half = scaled<AutoMovieArchetypeHobble.Dimension>(0.5, { dimension: "strap" });
   const cuffs = [
     { part: "leftCuff", x: half },
-    { part: "rightCuff", x: -half },
+    { part: "rightCuff", x: scaled(-1, half) },
   ] as const;
   return dressModel<never, AutoMovieArchetypeHobble.Dimension>({
     type: "model",
@@ -59,23 +61,19 @@ export function declareHobble(
         cuffDiameter: {
           operator: "*",
           left: 2,
-          right: {
-            operator: "+",
-            left: { dimension: "cannon" },
-            right: thickness,
-          },
+          right: ring,
         },
       },
     },
     parts: cuffs.map(
-      ({ part }): IAutoMovieModelElement => ({
+      ({ part }): IAutoMovieModelDeclaration.IBind<IAutoMovieModelElement, AutoMovieArchetypeHobble.Dimension> => ({
         id: part,
         color: colors.cuff,
-        shape: shapeAnnularFitting(cannon, ring, width),
+        shape: shapeAnnularFitting({ dimension: "cannon" }, ring, width),
       }),
     ),
     connections: cuffs.map(
-      ({ part, x }): IAutoMovieModelConnection => ({
+      ({ part, x }): IAutoMovieModelDeclaration.IBind<IAutoMovieModelConnection, AutoMovieArchetypeHobble.Dimension> => ({
         parent: { part: null, offset: { x } },
         child: { part },
       }),
@@ -85,7 +83,7 @@ export function declareHobble(
         id: "strap",
         color: colors.strap,
         radius: cord,
-        from: { part: "leftCuff", offset: { x: -ring } },
+        from: { part: "leftCuff", offset: { x: scaled(-1, ring) } },
         to: { part: "rightCuff", offset: { x: ring } },
       },
     ],

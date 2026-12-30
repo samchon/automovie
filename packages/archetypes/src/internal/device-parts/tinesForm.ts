@@ -7,9 +7,9 @@ import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieA
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { tineRow } from "./tineRow";
 
 type Length<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-type Corner<D extends string> = readonly [Length<D>, Length<D>];
 
 /** How a neck widens to the bridge: shares of the way to the roots, and of the widening. */
 const SHOULDER: readonly (readonly [up: number, wide: number])[] = [
@@ -41,40 +41,20 @@ export function tinesForm<D extends string>(
     neck?: number;
     hollow?: number;
   }>,
-): IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.ISweep, D> {
-  // The width in tines: every tine and the gaps between them.
-  const run: number = teeth + (teeth - 1) * gap;
-  const place = (fromLeft: number, y: Length<D>): Corner<D> => [
-    scaled(fromLeft / run - 0.5, width),
-    y,
-  ];
-  const along = (share: number): Length<D> => sum(
-    scaled(1 - share, root),
-    scaled(share, end),
-  );
-  const shoulder = (side: 1 | -1): Corner<D>[] => SHOULDER.map(([up, wide]) =>
-    place(0.5 * run * (1 + side * (neck + (1 - neck) * wide)), scaled(up, root)),
-  );
-  const tines = Array.from({ length: teeth }, (_, back): Corner<D>[] => {
-    const left: number = (teeth - 1 - back) * (1 + gap);
-    const middle: number = left + 0.5;
-    const half: number = 0.5 * tip;
-    return [
-      place(left + 1, root),
-      place(middle + half, along(0.94)),
-      place(middle + 0.5 * half, end),
-      place(middle - 0.5 * half, end),
-      place(middle - half, along(0.94)),
-      place(left, root),
-      ...(left === 0 || hollow === 0
-        ? []
-        : [place(left - 0.5 * gap, difference(root, scaled((0.5 * hollow * gap) / run, width)))]),
-    ];
-  }).flat();
-  const outline = [...shoulder(1), ...tines, ...shoulder(-1).reverse()].map(
-    ([x, y]) => ({ x, y }),
-  );
-  return Sketch.sweep<D>({
+): {
+  form: IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.ISweep, D>;
+  group: IAutoMovieModelDeclaration.IGroup<D>;
+} {
+  const { count, index, pitch, place } = tineRow<D>(teeth, gap, width);
+  const half = scaled<never>(0.5, tip);
+  const quarter = scaled<never>(0.25, tip);
+  const tipRoot = sum<D>(scaled<D>(0.06, root), scaled<D>(0.94, end));
+  const shoulder = (side: 1 | -1) => SHOULDER.map(([up, wide]) => ({
+    x: scaled<D>(scaled<never>(scaled<never>(0.5, side),
+      sum<never>(neck, scaled<never>(difference<never>(1, neck), wide))), width),
+    y: scaled<D>(up, root),
+  }));
+  const form = Sketch.sweep<D>({
     correspondence: "parameter",
     spine: {
       points: ([-0.5, 0.5] as const).map((side) => ({
@@ -84,6 +64,36 @@ export function tinesForm<D extends string>(
       })),
       normal: { x: 1, y: 0, z: 0 },
     },
-    stations: [{ at: 0, section: { type: "polygon", points: outline } }],
+    stations: [{ at: 0, section: { type: "polygon", points: shoulder(1) } }],
   });
+  return {
+    form,
+    group: {
+      count,
+      index,
+      each: {
+        sweepOutlines: {
+          tines: [
+            place(1, root),
+            place(sum<never>(0.5, half), tipRoot),
+            place(sum<never>(0.5, quarter), end),
+            place(difference<never>(0.5, quarter), end),
+            place(difference<never>(0.5, half), tipRoot),
+            place(0, root),
+          ],
+        },
+      },
+      ...(hollow === 0 ? {} : {
+        beforeLast: {
+          sweepOutlines: {
+            tines: [place(
+              scaled<never>(-0.5, gap),
+              difference<D>(root, scaled<D>(scaled<never>(scaled<never>(0.5, hollow), gap), pitch)),
+            )],
+          },
+        },
+      }),
+      atLast: { sweepOutlines: { tines: shoulder(-1).reverse() } },
+    },
+  };
 }

@@ -23,6 +23,27 @@ export function packHumanBodySkinWeights({ palette, rows, slots }: {
   for (let v: number = 0; v < count; ++v) {
     const start: number = rows.starts[v]!;
     const listed: number = start < 0 ? 0 : rows.counts[v]!;
+    if (listed > 0 && listed <= slots) {
+      let sum: number = 0;
+      let ok: boolean = true;
+      for (let k: number = 0; k < listed; ++k) {
+        const w: number = rows.weights[start + k]!;
+        if (!(w >= 0)) {
+          ok = false;
+          break;
+        }
+        sum += w;
+      }
+      if (ok && sum > 0) {
+        const inv: number = Math.abs(sum - 1) <= 1e-12 ? 1 : 1 / sum;
+        const base: number = slots * v;
+        for (let k: number = 0; k < listed; ++k) {
+          boneIndices[base + k] = rows.slots[start + k]!;
+          weights[base + k] = rows.weights[start + k]! * inv;
+        }
+        continue;
+      }
+    }
     for (let k: number = 0; k < listed; ++k) {
       const slot: number = rows.slots[start + k]!;
       used[k] = slot;

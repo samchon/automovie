@@ -2,9 +2,7 @@
 
 ## Files
 
-<!-- @reference `automovie.layout` as the host's readProductionLayout reads it. -->
-
-Commit redistributable images and generation requests. Keep audio and video ignored by Git. Before saving a restricted asset, ignore `private/` beside its kind and document how to restore it.
+Include redistributable images and generation requests in authorized commits. Keep audio and video ignored by Git. Before saving a restricted asset, ignore `private/` beside its kind and document how to restore it.
 
 | Location | Holds |
 | --- | --- |
@@ -19,7 +17,7 @@ Commit redistributable images and generation requests. Keep audio and video igno
 
 Match `<domain>` to the subject's [record](../story/settings.md), using `cast` for every performer. Keep each frozen 3D form or motion clip beside its sidecar.
 
-If `automovie.layout` in `package.json` moves these paths, update `.gitignore` and `package.json` scripts. Keep media and records outside `cache`, which may disappear at any time.
+If `automovie.layout` in `package.json` moves these paths, update `.gitignore` and `package.json` scripts. Keep media and records outside `cache`.
 
 ## Records
 
@@ -31,16 +29,12 @@ Preserve original bytes. Record these details for each request and media file, o
 
 ### Fonts and stills
 
-<!-- @reference `IAutoMovieFontSource` and `IAutoMovieSurfaceGraphicLayerImage` in `@automovie/interface`, with the asset ledger's `IAutoMovieAssetProvenance`. -->
-
 - For a production-synthesized font, use an `"embedded"` font source. Name its source file and builder function in `origin`.
-- Record licensed font files and each surface graphic still as project assets with provenance `license`. For fonts, use `"font"` under the font source's ID. Commit font files only with that record.
+- Record licensed font files and each surface graphic still as project assets with provenance `license`. For fonts, use `"font"` under the font source's ID. Include font files in authorized commits only when the license permits redistribution and the record accompanies them.
 
 ## Render reports
 
-<!-- @reference `IRenderReport` and `renderVideoImplementation` in `@automovie/host` define publication, findings and guide passes. -->
-
-Failed runs can leave stale videos and guide passes. Before using any output, verify `render-report.json`. Re-render on mismatch.
+Before using a video or guide pass, verify `render-report.json`. Re-render on mismatch.
 
 1. Require `status: published`.
 2. Match `source.sha256` to the video's SHA-256.

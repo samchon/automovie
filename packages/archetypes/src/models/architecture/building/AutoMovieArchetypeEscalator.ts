@@ -171,7 +171,19 @@ export namespace AutoMovieArchetypeEscalator {
     | "incline"
     | "level"
     | "upperRadius"
-    | "lowerRadius";
+    | "lowerRadius"
+    | "halfIncline"
+    | "lowerAdvance"
+    | "upperAdvance"
+    | "lowerProjection"
+    | "upperProjection"
+    | "lowerHalfChord"
+    | "upperHalfChord"
+    | "lowerApothem"
+    | "upperApothem"
+    | "tangentRise"
+    | "tangentLength"
+    | "tangentRun";
 
   /** KONE's offered inclinations, degrees (KONE 5.5). */
   export type Incline = 27.3 | 30 | 35;

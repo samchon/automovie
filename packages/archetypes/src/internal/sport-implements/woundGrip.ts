@@ -1,3 +1,6 @@
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { turnedForm } from "../detail-forms/turnedForm";
 
@@ -5,8 +8,8 @@ import { turnedForm } from "../detail-forms/turnedForm";
 export function woundGrip(turns: number): IDetailForm.Dress {
   return turnedForm([
     [0.9, 0], [1, 0, 0.1], [1, 0, 0.5], [0.95, 0, 0.55],
-    ...Array.from({ length: turns }, (_, turn): IDetailForm.Meridian =>
-      [[1, 0.06 + (0.88 * turn) / turns], [0.95, 0.06 + (0.88 * (turn + 0.92)) / turns]]).flat(),
+    ...Array.from({ length: turns }, (_, turn): IDetailForm.Meridian<IDetailForm.Length<never>> =>
+      [[1, sum<never>(0.06, quotient<never>(scaled<never>(0.88, turn), turns))], [0.95, sum<never>(0.06, quotient<never>(scaled<never>(0.88, sum<never>(turn, 0.92)), turns))]]).flat(),
     [1, 1, -0.5], [1, 1, -0.1], [0.9, 1],
   ]);
 }

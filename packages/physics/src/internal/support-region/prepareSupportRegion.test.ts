@@ -910,4 +910,73 @@ describe("prepareSupportRegion", () => {
     const narrowRes = prepareLoadSearch(narrowBearings, push, demand, extent, warm).carry();
     assert.equal(narrowRes.success, false, "warm basis from mu=0.8 must not certify mu=0.05 under push.x=0.5");
   });
+
+  test("twisted coplanar infeasibility returns exact O(1) Farkas limit with zero cone prep, while feasible twist preserves outline/region parity", (): void => {
+    for (const n of [8, 16]) {
+      let normalReads: number = 0;
+      let frictionReads: number = 0;
+      const contacts: Contact[] = Array.from({ length: n }, (_, i) => {
+        const angle: number = (2 * Math.PI * i) / n;
+        return {
+          point: V.create(0.2 * Math3.cos(angle), 0, 0.15 * Math3.sin(angle)),
+          normal: {
+            get x(): number {
+              ++normalReads;
+              return 0;
+            },
+            y: 1,
+            z: 0,
+          },
+          get friction(): number {
+            ++frictionReads;
+            return 0.6;
+          },
+          pull: 0,
+        };
+      });
+      const props: Balance.ISupportRegionProps = { contacts, tolerance: TOLERANCE };
+      const region = Balance.prepareSupportRegion(props);
+      const outline = Balance.prepareSupportOutline(props);
+      const distance = Balance.prepareSupportDistance(props);
+
+      // Out-of-cone force with non-zero twist: exact O(1) analytical certificate, zero query-time reads.
+      const accOut: Vector = V.create(8, 0, 0);
+      const fOut: Vector = demanded(accOut);
+      normalReads = 0;
+      frictionReads = 0;
+      const refusedReg = region(fOut, 15);
+      const refusedOut = outline(fOut, 15);
+      const refusedDist = distance(fOut, 15, V.create(0, 1, 0));
+      assert.equal(refusedReg.success, false);
+      assert.equal(refusedOut.success, false);
+      assert.equal(refusedDist.success, false);
+      assert.equal(normalReads, 0, `expected 0 query normal reads at N=${n}, got ${normalReads}`);
+      assert.equal(frictionReads, 0, `expected 0 query friction reads at N=${n}, got ${frictionReads}`);
+      assert.equal(refusedReg.load, Infinity);
+      assert.deepEqual(refusedOut, refusedReg);
+      assert.deepEqual(refusedDist, refusedReg);
+      for (const place of [REST, V.create(0.2, 1, -0.1), V.create(-3, 2, 4)])
+        assert.ok(separates(contacts, refusedReg.limit, place, accOut));
+
+      // Feasible curved twisted positive control: exact outline/region parity, load headroom, and exact normal-read delta.
+      const fIn: Vector = demanded(REST);
+      normalReads = 0;
+      frictionReads = 0;
+      const full = region(fIn, -60);
+      const visits: number = normalReads;
+      const fullFriction: number = frictionReads;
+      assert.ok(full.success);
+      assert.ok(full.edges.length >= 8, `expected curved boundary at N=${n}, got ${full.edges.length} edges`);
+      assert.ok(full.load > 1e3 * WEIGHT, `load=${full.load} <= 1e3*WEIGHT`);
+      assert.ok(fullFriction >= n, "feasible twisted load must lazily prepare cones");
+      normalReads = 0;
+      const partial = outline(fIn, -60);
+      assert.equal(visits - normalReads, full.edges.length * n);
+      assert.deepEqual(partial, {
+        success: true,
+        edges: full.edges.map(({ normal, offset }) => ({ normal, offset })),
+        corners: full.corners.map(({ point }) => ({ point })),
+      });
+    }
+  });
 });

@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
+import { difference } from "../authored-measures/difference";
 import type { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
 import { scaled } from "../authored-measures/scaled";
 import { stroked } from "../rig-ties/stroked";
@@ -42,7 +43,7 @@ export function declareHelicopterBlades(props: {
   repeat: Node<IAutoMovieModelRepeat>;
 } {
   const { part, joint, chord, thickness, trailing, thickest } = props;
-  const back = scaled<Dimension>(PITCH_AXIS - 1, chord);
+  const back = scaled<Dimension>(difference<never>(PITCH_AXIS, 1), chord);
   return {
     part: {
       id: part,
@@ -52,13 +53,13 @@ export function declareHelicopterBlades(props: {
         // A round nose from the thickest place on, then flat to the thin tail.
         outer: [
           {
-            center: { x: scaled<Dimension>(PITCH_AXIS - thickest, chord), y: 0 },
+            center: { x: scaled<Dimension>(difference<never>(PITCH_AXIS, thickest), chord), y: 0 },
             radii: { x: scaled<Dimension>(thickest, chord), y: scaled<Dimension>(0.5, thickness) },
             from: -90,
             to: 90,
           },
-          { x: back, y: 0.5 * trailing },
-          { x: back, y: -0.5 * trailing },
+          { x: back, y: scaled<never>(0.5, trailing) },
+          { x: back, y: scaled<never>(-0.5, trailing) },
         ],
         depth: props.radius,
       },

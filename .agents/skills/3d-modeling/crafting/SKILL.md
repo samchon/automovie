@@ -1,6 +1,6 @@
 ---
 name: 3d-modeling-crafting
-description: Builds forms in code by lofting or mesh recovery.
+description: Builds parametric forms in code or recovers them from meshes.
 ---
 
 # Crafting

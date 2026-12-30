@@ -154,7 +154,9 @@ export function layPassage(
   const { direction = "both" } = body;
   const patches: IEnvironmentState.IPatch[] = [];
   const sections: IAutoMovieEnvironmentRouteGraph.ISection[] = [];
-  const portals = [portal("from"), portal("to")] as const;
+  const fixtures: Partial<Record<"from" | "to", string>> = {};
+  const departure = portal("from");
+  const arrival = portal("to");
   let steps: number = 0;
   for (const [i, { run }] of legs.entries()) {
     const leg = prepareWayLeg(run, turns[i]!, turns[i + 1]!);
@@ -185,7 +187,28 @@ export function layPassage(
   }
   builder.space(owner, [id], patches);
   if (body.support === "holds" && stations.length !== over.length + 2) return;
-  routeLink(state, owner, portals[0], portals[1], sections, direction);
+  if (!departure || !arrival) return;
+  // Keep the authored deck. Only its terminal sections pass through the openings.
+  // A single section must clear both ends, including on the reverse trip.
+  fitSection(0, departure);
+  fitSection(sections.length - 1, arrival);
+  // Each directed arc identifies the moving fixture encountered first.
+  // Both terminal sections still constrain that trip.
+  const forward: string | null = fixtures.from ?? fixtures.to ?? null;
+  const backward: string | null = fixtures.to ?? fixtures.from ?? null;
+  if (direction === "both" && forward !== backward) {
+    routeLink(state, owner, departure, arrival, sections, "from-to", forward);
+    routeLink(state, owner, departure, arrival, sections, "to-from", backward);
+  } else routeLink(state, owner, departure, arrival, sections, direction, direction === "to-from" ? backward : forward);
+
+  function fitSection(index: number, end: IAutoMovieEnvironmentRouteGraph.IPortal): void {
+    const section = sections[index]!;
+    const width: number = Math.min(section.width, end.width);
+    const height: number | null = end.height === null ? section.height
+      : Math.min(section.height ?? end.height, end.height);
+    if (width !== section.width || height !== section.height)
+      sections[index] = { ...section, width, height };
+  }
 
   /** Whether a stated place lies over or under its neighbour, where it leads nowhere and is passed over. */
   function repeats(
@@ -381,16 +404,17 @@ export function layPassage(
 
   function portal(
     side: "from" | "to",
-  ): IAutoMovieEnvironmentRouteGraph.IPortal {
+  ): IAutoMovieEnvironmentRouteGraph.IPortal | undefined {
     const path = body[side];
     const land: IAutoMovieRigidTransform = anchor(path);
     const key: string = qualify(path);
     // What opens and stays in its place is an opening.
-    const opens: boolean = pathValue(state.fixtures, path)?.stops === null;
-    const check = body.fit ? body.fit.includes(side) : opens;
+    const fixture = pathValue(state.fixtures, path);
+    const check: boolean = body.fit ? body.fit.includes(side) : fixture?.stops === null;
     const { dx, dz, run, own } = side === "from" ? legs[0]! : legs.at(-1)!;
-    if (check) builder.attempt(["entries", id, "content", side], () => {
-      if (!opens) throw at([side], "Expected a passage opening");
+    const landing: string | undefined = builder.landings.get(key);
+    const clear = check ? builder.attempt(["entries", id, "content", side], () => {
+      if (fixture?.stops !== null) throw at([side], "Expected a passage opening");
       const opening = layerFrame ? prepareRelative(layerFrame)(land) : land;
       const across = rotateVector(opening.rotation, { x: 1, y: 0, z: 0 });
       const deviation: number = Math.abs(dx * across.x + dz * across.z);
@@ -399,19 +423,28 @@ export function layPassage(
       const left = local(anchor([...path, "clear", "left"]).position);
       const right = local(anchor([...path, "clear", "right"]).position);
       const head = local(anchor([...path, "clear", "head"]).position);
-      const span: number = hypotBinary64(right.x - left.x, right.z - left.z);
+      // The deck centre stays on the anchor even when the aperture is offset.
+      const distance = (point: IAutoMovieVector3): number =>
+        (point.x - opening.position.x) * across.x + (point.z - opening.position.z) * across.z;
+      const span: number = 2 * Math.max(0, Math.min(-distance(left), distance(right)));
+      const height: number = head.y - opening.position.y;
       if (span + placeWeldDistance([left, right]) < width)
         builder.report(at(["width"], "Passage exceeds the " + side + " opening width"));
-      if (head.y - opening.position.y < (headroom ?? 0))
+      if (height < (headroom ?? 0))
         builder.report(at(["headroom"], "Passage exceeds the " + side + " opening height"));
-    });
+      if (fixture.jointIds.length) fixtures[side] = fixture.id;
+      return {
+        width: Math.min(width, span, fixture.passageWidth ?? span),
+        height: Math.min(headroom ?? height, height),
+      };
+    }) : { width, height: headroom ?? null };
+    if (!clear || (clear.height !== null && clear.height <= 0)) return undefined;
     return {
       id: owner + "/" + side,
-      spaceId: builder.landings.get(key) ?? ((body.support ?? "floor") === "floor" ? owner : key),
+      spaceId: landing ?? (!check && (body.support ?? "floor") === "floor" ? owner : key),
       kind: "landing",
       frame: { position: land.position, rotation: own.rotation },
-      width,
-      height: headroom ?? null,
+      ...clear,
     };
   }
 

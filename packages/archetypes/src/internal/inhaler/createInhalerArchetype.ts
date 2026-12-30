@@ -7,6 +7,7 @@ import { INHALER_BUILD } from "./INHALER_BUILD";
 import { INHALER_REFERENCE } from "./INHALER_REFERENCE";
 import { INHALER_UNITS } from "./INHALER_UNITS";
 import { declareInhaler } from "./declareInhaler";
+import { inhalerFits } from "./inhalerFits";
 
 /** Declare a metered-dose inhaler. */
 export function createInhalerArchetype(
@@ -24,18 +25,7 @@ export function createInhalerArchetype(
         limits: authoredLimits<Dimension>(INHALER_UNITS, {
           mass: "Weigh the inhaler with its canister.",
         }),
-        constraints: [
-          {
-            terms: { reach: 1, width: -(1 + build.canister) / 2 },
-            minimum: 0,
-            reason: "The mouthpiece begins at the canister's side.",
-          },
-          {
-            terms: { height: 1 - build.sleeve, travel: -1 },
-            minimum: 0,
-            reason: "The pressed canister still stands out of the sleeve.",
-          },
-        ],
+        constraints: inhalerFits(build),
       },
       INHALER_REFERENCE,
     ),

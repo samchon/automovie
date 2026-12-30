@@ -65,7 +65,7 @@ export function rollBody({
   const { distance, angle, time } = staging.staging.tolerance;
   const findings: StagedFinding[] = [];
   const tell = (
-    kind: "conflict" | "missing",
+    kind: "conflict" | "missing" | "undecided",
     value: number | null,
     expected: string,
     reason: string,
@@ -315,7 +315,7 @@ export function rollBody({
       wholeDuration > 0
         ? Math.max(1e-6, (interval.end - interval.start) / wholeDuration)
         : 1;
-    const walked: IWalked | string = walkRolling({
+    const walked = walkRolling({
       rig,
       look,
       begin: state,
@@ -337,6 +337,16 @@ export function rollBody({
       },
     });
     if (typeof walked === "string") return stop(walked);
+    if ("undecided" in walked) {
+      tell(
+        "undecided",
+        walked.residual,
+        "A rolling step within the requested tolerance at binary64 clock precision",
+        walked.undecided,
+        "Increase the tolerance or slow the rolling motion across that interval.",
+      );
+      return answerWith({ corrections: [] }, findings);
+    }
     if (interval.start > begin)
       for (const [coordinate, lacks] of walked.set) {
         if (Math.abs(lacks) <= angle) continue;

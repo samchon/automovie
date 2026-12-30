@@ -545,7 +545,7 @@ export namespace AutoMovieArchetypeBoat {
     /** The read hull whose sizes it takes; the Discovery 169 when absent. */
     readonly model?: keyof typeof BOAT_MODELS.canoe;
 
-    /** Layup of that hull, which gives its mass; the middle one of its list when absent. */
+    /** Layup supplying the hull mass. Omission uses the selected hull's reference layup. */
     readonly layup?: Layup;
   }
 

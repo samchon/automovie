@@ -135,3 +135,45 @@ test("matches un-boxed relief sampling bit-for-bit on adult jaws while pruning e
     assert.ok(refWallReads > 40_000, `${jaw}: baseline wall queries ${refWallReads}`);
   }
 });
+
+test.each([4, 8])("the lip and %i overlapping and missing crowns visit only their grid spans", (count) => {
+  const { mouth } = HUMAN_TEST_FACES.middle;
+  const point = ([x, y, z]: AutoMovieVector3Tuple) => ({ x, y, z });
+  for (const jaw of ["upper", "lower"] as const) {
+    const plane = mouth.stomion + (jaw === "upper" ? 20 : -20);
+    const sample = mouth.teeth.find((tooth) => tooth.jaw === jaw && tooth.crown.kind === "molar")!;
+    const teeth = Array.from({ length: count }, (_, i): IAutoMovieHumanToothPlacement => ({
+      ...sample,
+      neck: [mouth.front - 6 - 4 * (i >> 1), sample.neck[1] + i, i - 2],
+      along: [0, 0, 1],
+      out: i === count - 1 ? [0, 0, 1] : [1, 0, 0],
+      crown: { ...sample.crown, ...(i === 1 && { missing: true }) },
+    }));
+    const probes = teeth.map(() => 0);
+    const measured = teeth.map((tooth, i) => new Proxy(tooth, {
+      get(target, prop, receiver) {
+        if (prop === "along") ++probes[i]!;
+        return Reflect.get(target, prop, receiver);
+      },
+    }));
+    const fast = deriveHumanMouthRelief({
+      mouth: { ...mouth, teeth: measured }, jaw, plane, resting: [], place: point, turn: point,
+    });
+    const visits = probes.slice();
+    probes.fill(0);
+    const reference = bruteForceRelief({ ...mouth, teeth: measured }, jaw, plane, []);
+    assert.deepEqual(fast.heights, reference.heights);
+    assert.equal(visits[1], 0);
+    // The regular crowns are axis aligned. Allow two boundary samples on
+    // each quarter-millimetre grid axis and two reads for the projection.
+    const { width, depth } = sample.crown;
+    const bound = 2 + (Math.ceil(width * 4) + 2) * (Math.ceil(depth * 4) + 2);
+    for (let i = 0; i < count - 1; ++i) {
+      if (i === 1) continue;
+      assert.ok(visits[i]! <= bound, String(visits));
+      assert.ok(probes[i]! > bound, String(probes));
+    }
+    // The parallel axes of the final crown require the entire grid.
+    assert.ok(visits[count - 1]! > bound, String(visits));
+  }
+});

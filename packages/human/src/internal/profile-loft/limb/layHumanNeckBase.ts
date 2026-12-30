@@ -99,6 +99,8 @@ const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
 export function layHumanNeckBase(
   form: IHumanLimbForm, way: readonly AutoMovieVector3Tuple[], body: IHumanGirths & IPoints, miss?: HumanGirthMiss, floor?: IFloor, earlier?: IHumanLimbForm,
   backArc?: layHumanBack.IArc, effort?: layHumanNeckBase.IEffort,
+  residuals?: (neck: number, base: number, block?: layHumanNeckBase.IBlock) => void,
+  proposal?: readonly [size: number, wide: number],
 ): IHumanLimbForm {
   const [low, side, back] = (["suprasternale", "sideNeck", "cervicale"] as const)
     .map((level) => form.stations.findIndex((station) => station.level === level)) as [number, number, number];
@@ -335,6 +337,7 @@ export function layHumanNeckBase(
     const tube: IHumanLimbTube = prepareHumanLimbTube(
       {
         ...form,
+        breast: undefined,
         swellings,
         stations: [
           ...form.stations.slice(0, back).filter(({ place }) => place < stem.place),
@@ -348,7 +351,7 @@ export function layHumanNeckBase(
       undefined,
       undefined,
       true,
-      low - 1,
+      low,
       standRest,
     );
     standRest = tube.rest;
@@ -632,14 +635,14 @@ export function layHumanNeckBase(
     const laid: IHumanLimbForm = shape();
     // Behind the jaw the skin of the head goes on where the trunk dives, so the tapes are read on a neck without its dive.
     const skin: IHumanLimbTube = prepareHumanLimbTube(
-      { ...laid, reach: { ...reach, tipDepth: 0 } },
+      { ...laid, breast: undefined, reach: { ...reach, tipDepth: 0 } },
       way,
       AHEAD,
       body,
       undefined,
       undefined,
       true,
-      laid.stations.findIndex(({ place }) => place >= chest),
+      laid.stations.findIndex(({ place }) => place >= suprasternale),
       neckRest,
     );
     neckRest = skin.rest;
@@ -664,14 +667,27 @@ export function layHumanNeckBase(
     // reach the nape almost at the atlas on the opposite side.
     const cut = tapeHumanPlane.over(skin, suprasternale, end, STEP);
     const girth = squareHumanNeckTape(
-      (normal) => cut({ point, normal }, (turn) => {
+      (normal, motion) => cut({ point, normal }, (turn) => {
         missing ??= turn;
-      }),
+      }, motion),
       leanHumanNeckTape(point, atlas, body.neckCircumference),
+      true,
     );
+    // The side neck landmark has fixed height but its fore-aft
+    // position moves with the throat. Carry its measured secant on
+    // the same free steps as the two neck tapes.
+    let depthRate: readonly [number, number] = [0, 0];
+    if (prior && prior.end === 0 && prior.base !== null && base.girth !== null) {
+      const [dr, dw] = prior.depthRate;
+      const x = size - prior.size, y = wide - prior.wide;
+      const length = x * x + y * y;
+      const change = base.middle[2] - prior.middle[2] - dr * x - dw * y;
+      depthRate = length < 1e-6 ? prior.depthRate : [dr + change * x / length, dw + change * y / length];
+    }
     return {
       laid,
       measured,
+      depthRate,
       size,
       wide,
       ridge,
@@ -692,11 +708,20 @@ export function layHumanNeckBase(
     draw,
     body,
     radius,
-    [share! * radius, 2 * share! * radius / (1 + ratio)],
+    proposal ?? [share! * radius, 2 * share! * radius / (1 + ratio)],
     TAPE,
     ROUNDS,
   );
   const drawn: IDrawn = fit.drawn;
+  residuals?.(
+    drawn.girth === null ? Infinity : Math.abs(drawn.girth - body.neckCircumference) / TAPE,
+    drawn.base === null ? Infinity : Math.abs(drawn.base - body.neckBaseCircumference) / TAPE,
+    drawn.girth === null || drawn.base === null || drawn.end !== 0 ? undefined : {
+      size: drawn.size, wide: drawn.wide, slopes: fit.slopes, depthRate: drawn.depthRate,
+      girth: drawn.girth - body.neckCircumference,
+      base: drawn.base - body.neckBaseCircumference,
+    },
+  );
   const detail = (): string => `Trial ${fit.selected}/${fit.trials} (${fit.stop}), radius ${drawn.size}, half breadth ${drawn.wide} mm`
     + ` (${drawn.end < 0 ? "neck" : drawn.end > 0 ? "shoulders" : "free"}). Throat ${drawn.point}, back ${drawn.back}, middle ${drawn.middle} mm.`;
   if (drawn.girth === null) miss?.missing?.("neckCircumference", stem.place, body.neckCircumference,
@@ -711,6 +736,16 @@ export function layHumanNeckBase(
 }
 
 export namespace layHumanNeckBase {
+  /** Signed tape residuals in mm at a free side-neck section. */
+  export interface IBlock {
+    readonly depthRate: readonly [number, number];
+    readonly size: number;
+    readonly wide: number;
+    readonly girth: number;
+    readonly base: number;
+    readonly slopes: readonly [readonly [number, number], readonly [number, number]];
+  }
+
   /**
    * How far the shortest chin floor descends below the side neck points.
    * ESTIMATE: the neck uses its full depth and posterior reach after a
@@ -744,6 +779,7 @@ interface IOwn {
 
 /** A neck drawn round one own section. */
 interface IDrawn {
+  readonly depthRate: readonly [number, number];
   readonly measured: IOwn;
   readonly point: AutoMovieVector3Tuple;
   readonly back: AutoMovieVector3Tuple;

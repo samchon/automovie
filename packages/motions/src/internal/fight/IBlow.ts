@@ -40,11 +40,13 @@ export interface IBlow {
   /** Degrees by which the elbow is bent at the contact. */
   readonly elbow?: number;
 
-  /** Shape of both hands. A fist when absent. */
-  readonly shape?: keyof typeof FINGERS;
+  /** Shape of both hands. */
+  readonly shape: keyof typeof FINGERS;
 
-  /** Whether the foot of that side leaves the ground, and whether the feet change their places in a hop before. */
-  readonly kicks?: boolean;
+  /** How the hips go with a foot of that side that leaves the ground. `null`, both feet stay on it. */
+  readonly kicks: IBlow.IKick | null;
+
+  /** Whether the feet change their places in a hop before. */
   readonly switches?: boolean;
 
   /**
@@ -53,14 +55,17 @@ export interface IBlow {
    */
   readonly faces: readonly [winds: number, drives: number];
 
-  /** Degrees by which the hips face to the left as a kicking foot is drawn back. Half of those at the contact when absent. */
-  readonly draws?: number;
-
   /** By how much the hips go ahead with the blow, and sink before it. */
-  readonly push?: number;
-  readonly sinks?: number;
+  readonly push: number;
+  readonly sinks: number;
 }
 export namespace IBlow {
   /** What strikes: a part of a fist, a palm, the forehead, or a site of an arm or a leg. */
   export type End = "Knuckles" | "FistBottom" | "Palm" | "HandBack" | "Elbow" | "forehead" | "Knee" | "Shin" | "Heel" | "Sole" | "ToePads";
+
+  /** Degrees by which the hips face to the left as the foot has left the ground and as it is drawn back. */
+  export interface IKick {
+    readonly bears: number;
+    readonly draws: number;
+  }
 }

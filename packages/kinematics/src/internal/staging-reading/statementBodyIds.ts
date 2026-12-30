@@ -17,11 +17,37 @@ export function statementBodyIds(
   return ids;
 }
 
-function collectBodyIds(entry: IReadingEntry, ids: Set<string>): void {
+/**
+ * A planned instant may carry a group's numbers without naming the body itself.
+ * Keep the instant's own address and time for explicit manners and occurrence draws.
+ * Lifetime bounds and shifts still belong to the statements that name the body.
+ */
+export function numberBodyIds(entry: IReadingEntry): ReadonlySet<string> {
+  const own: ReadonlySet<string> = statementBodyIds(entry);
+  const { scope, node } = entry;
+  if (own.size !== 0 || node.type !== "instant" || scope.holder?.node.type !== "group")
+    return own;
+  if (scope.numberBodies === undefined) {
+    const ids: Set<string> = new Set();
+    collectBodyIds(scope.holder, ids, true);
+    scope.numberBodies = ids.size === 1 ? ids : own;
+  }
+  return scope.numberBodies;
+}
+
+function collectBodyIds(
+  entry: IReadingEntry,
+  ids: Set<string>,
+  soleParticipant: boolean = false,
+): void {
   const { node, inside } = entry;
+  // A manner supplies parameters. It cannot make its own body participate.
+  if (soleParticipant && node.type === "manner") return;
   for (let i: number = 0; i < inside.length; ++i)
-    for (const held of inside[i]!.entries.values())
-      collectBodyIds(held, ids);
+    for (const held of inside[i]!.entries.values()) {
+      collectBodyIds(held, ids, soleParticipant);
+      if (soleParticipant && ids.size > 1) return;
+    }
   if (node.type === "group" || node.type === "cycle" || node.type === "choice")
     return;
   mapStatement.walk(node, null, ({ field: { type }, value }): void => {

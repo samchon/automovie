@@ -6,10 +6,10 @@ Use only weighted, two-sided measurement rows. Exclude priors, damping and one-s
 
 For a ratio, include the common scale of the two lengths as a nuisance column.
 
-Bound the smallest residual that nuisance changes can leave. Rank and condition numbers alone prove neither separation nor compensation.
+Bound the smallest residual that nuisance changes can leave. Never decide separation or compensation from rank and condition numbers alone.
 
-- Compute the lower bound by dual projection following [Boyd and Vandenberghe, §5.1](https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf).
-- Compute the upper bound by bounded least squares following [Stark and Parker](https://www.stat.berkeley.edu/~stark/Preprints/bvls.pdf).
+- Compute the lower bound by dual projection.
+- Compute the upper bound by bounded least squares.
 
 With no two-sided measurements or no known precision threshold, leave detectability undecided. Otherwise use the bounds on the original weighted rows.
 

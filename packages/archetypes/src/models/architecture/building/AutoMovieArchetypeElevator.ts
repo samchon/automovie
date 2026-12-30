@@ -14,6 +14,7 @@ import { declareElevatorPart } from "../../../internal/architecture-parts/declar
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import { ELEVATOR_BANDS } from "../../../internal/passenger-conveyance/ELEVATOR_BANDS";
+import { ELEVATOR_BUILD } from "../../../internal/passenger-conveyance/ELEVATOR_BUILD";
 import { ELEVATOR_CARS } from "../../../internal/passenger-conveyance/ELEVATOR_CARS";
 import { ELEVATOR_COLORS } from "../../../internal/passenger-conveyance/ELEVATOR_COLORS";
 import { ELEVATOR_DOORS } from "../../../internal/passenger-conveyance/ELEVATOR_DOORS";
@@ -329,7 +330,7 @@ export namespace AutoMovieArchetypeElevator {
    * What has a colour of its own:
    *
    * - `walls`: the car's walls, roof and front returns.
-   * - `inside`: the car's floor.
+   * - `floor`: the car's floor.
    * - `doors`: the leaves, and the frame of a landing door.
    * - `landing`: the landing's wall round the doorway.
    * - `plates`: the faceplates of the call station and the riders' panel.
@@ -351,9 +352,7 @@ export namespace AutoMovieArchetypeElevator {
     Partial<Record<Dimension | "wall" | "leaf" | "mass", number>>
   > = {
     ...ELEVATOR_REFERENCE,
-    wall: 0.05,
-    leaf: 0.03,
-    mass: 750,
+    ...ELEVATOR_BUILD,
   };
 
   /** Parameters for declaring an elevator car and landing doors as a reusable part. */

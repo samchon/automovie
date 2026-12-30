@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/A
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
+import { squareNet } from "../contact-surfaces/squareNet";
 import { COURT_COLORS } from "../field-and-court/COURT_COLORS";
 import { COURT_DRESSES } from "../field-and-court/COURT_DRESSES";
 import { VOLLEYBALL_NET_BANDS } from "../field-and-court/VOLLEYBALL_NET_BANDS";
@@ -28,7 +29,7 @@ const CLASS_HEIGHT: Readonly<Record<AutoMovieArchetypeVolleyballNet.Net, number>
 export function declareVolleyballNetPart(
   input: AutoMovieArchetypeVolleyballNet.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const bandOf = (key: keyof typeof VOLLEYBALL_NET_BANDS): number => {
+  const bandOf = (key: keyof typeof VOLLEYBALL_NET_BANDS): IStandingBodies.Measure => {
     const b = VOLLEYBALL_NET_BANDS[key]!;
     return "value" in b ? b.value : bandMiddle(b);
   };
@@ -72,8 +73,24 @@ export function declareVolleyballNetPart(
       material: "fabric",
       color: colors.net,
       weight: { type: "allocated" },
+      opacity: 0,
       shape: { type: "box", width, height: board, depth: meshDepth },
       at: [0, M.less(height, M.times(0.5, board)), 0],
+    },
+    twine: {
+      material: "fabric",
+      color: colors.net,
+      weight: { type: "drawing" },
+      shape: squareNet<string>({
+        corners: [
+          { x: M.times(-0.5, width), y: footY },
+          { x: M.times(0.5, width), y: footY },
+          { x: M.times(0.5, width), y: M.less(height, build.band) },
+          { x: M.times(-0.5, width), y: M.less(height, build.band) },
+        ],
+        pitch: build.pitch,
+        twine: build.twine,
+      }),
     },
     netBand: {
       material: "fabric",
@@ -83,9 +100,9 @@ export function declareVolleyballNetPart(
         type: "box",
         width,
         height: build.band,
-        depth: M.plus(meshDepth, 2 * build.twine),
+        depth: M.plus(meshDepth, M.times(2, build.twine)),
       },
-      at: [0, M.less(height, build.band * 0.5), 0],
+      at: [0, M.less(height, M.times(0.5, build.band)), 0],
     },
     antennaLeft: {
       material: "composite",
@@ -99,7 +116,7 @@ export function declareVolleyballNetPart(
       color: colors.antenna,
       weight: { type: "allocated" },
       shape: roundRod(antennaLen, antennaRadius),
-      at: [-build.side, footY, 0],
+      at: [M.times(-1, build.side), footY, 0],
     },
   };
 
@@ -125,14 +142,14 @@ export function declareVolleyballNetPart(
   if (input.hemEdges === true) {
     sites["hemTop"] = {
       at: [0, height, 0],
-      surface: { type: "rectangle", width, depth: 2 * build.band },
+      surface: { type: "rectangle", width, depth: M.times(2, build.band) },
     };
     sites["hemFootLeft"] = {
-      at: [M.times(0.5, width), M.plus(footY, 0.5 * build.pitch), 0],
+      at: [M.times(0.5, width), M.plus(footY, M.times(0.5, build.pitch)), 0],
       surface: { type: "rectangle", width: build.pitch, depth: build.pitch },
     };
     sites["hemFootRight"] = {
-      at: [M.times(-0.5, width), M.plus(footY, 0.5 * build.pitch), 0],
+      at: [M.times(-0.5, width), M.plus(footY, M.times(0.5, build.pitch)), 0],
       surface: { type: "rectangle", width: build.pitch, depth: build.pitch },
     };
   }

@@ -2,8 +2,7 @@ import type { IMetaballSupport } from "./IMetaballSupport";
 
 /**
  * Immutable tile-level extraction frontier retained by a prepared metaball revision
- * so local edits only re-traverse tiles affected by changed support boxes and their
- * one-cell `isOutermost` face halo.
+ * so each tile retains the findings from its own cell and edge checks.
  */
 export interface IMetaballFrontier {
   readonly spacing: number;
@@ -30,12 +29,12 @@ export namespace IMetaballFrontier {
     readonly normal: readonly [number, number, number];
   }
 
-  /** Retained per-tile triangles, border outside-corners and tile diagnostics. */
+  /** Retained per-tile triangles and tile diagnostics. */
   export interface ITile {
     readonly vertices: readonly IVertex[];
     readonly triangles: readonly (readonly [number, number, number])[];
-    /** Lattice corner IDs near this tile's boundary whose level is `<= 0`. */
-    readonly boundaryZero: readonly number[];
+    /** Largest absolute density residual bound over cells that emitted faces. */
+    readonly densityErrorBound: number;
     readonly unresolved: number;
     readonly meshComplete: boolean;
   }

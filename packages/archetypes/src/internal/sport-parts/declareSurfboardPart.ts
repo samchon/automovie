@@ -5,6 +5,7 @@ import { MEASURE as M } from "../authored-measures/MEASURE";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import { specimenPart } from "../gym-parts/specimenPart";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -24,14 +25,37 @@ type Measure = IStandingBodies.Measure;
 export function declareSurfboardPart(
   input: AutoMovieArchetypeSurfboard.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const modelKey: Exclude<AutoMovieArchetypeSurfboard.Model, "specimen"> =
-    input.model !== undefined && input.model !== "specimen" ? input.model : "6'0";
-  const model = SURFBOARD_MODELS[modelKey];
-  const fins: AutoMovieArchetypeSurfboard.Fins = input.fins ?? "none";
+  if (input.palmAhead !== undefined || input.palmSpacing !== undefined)
+    return specimenPart<"palmAhead" | "palmSpacing">(
+      "surfboardPalms",
+      { palmAhead: "m", palmSpacing: "m" },
+      input,
+      (palms) => sizedBoard({ ...input, ...palms }),
+    );
+  return sizedBoard(input);
+}
 
-  const length: Measure = input.length ?? model.length;
-  const width: Measure = input.width ?? model.width;
-  const thickness: Measure = input.thickness ?? model.thickness;
+function sizedBoard(input: AutoMovieArchetypeSurfboard.IPartParams): IAutoMoviePartAssembly {
+  if (input.model === "specimen")
+    return specimenPart<"length" | "width" | "thickness">(
+      "surfboard",
+      { length: "m", width: "m", thickness: "m" },
+      input,
+      (sizes) => buildBoard(input, sizes),
+    );
+  const model = SURFBOARD_MODELS[input.model ?? "6'0"];
+  return buildBoard(input, {
+    length: input.length ?? model.length,
+    width: input.width ?? model.width,
+    thickness: input.thickness ?? model.thickness,
+  });
+}
+
+function buildBoard(
+  input: AutoMovieArchetypeSurfboard.IPartParams,
+  { length, width, thickness }: Readonly<Record<"length" | "width" | "thickness", Measure>>,
+): IAutoMoviePartAssembly {
+  const fins: AutoMovieArchetypeSurfboard.Fins = input.fins ?? "none";
   const massKg: Measure = input.massKg ?? 3;
 
   const deckLength: Measure = input.deckLength ?? M.times(0.5, length);
@@ -158,16 +182,14 @@ export function declareSurfboardPart(
     totalKg = M.plus(massKg, M.times(placements.length, finMass));
     for (const { id, x, inset } of placements) {
       const fz: Measure = M.less(M.less(end, inset), halfBase);
-      // Approximate tail underside rise linearly from level (0) to measured (tailRise).
-      const tailSpan: Measure = M.less(measured, level);
-      const frac: Measure = M.over(M.less(fz, level), tailSpan);
-      const underY: Measure = M.times(tailRise, frac);
       solids[id] = {
         material: "composite",
         color: colors.fins,
         weight: { type: "measured", kg: finMass },
         shape: finShape,
-        at: [x, underY, fz],
+        // Cast from below the board to the physical tail, including the rocker beyond the gauge.
+        at: [x, M.times(-1, length), fz],
+        mount: { solid: "tail", project: { type: "enter", toward: [0, 1, 0] } },
         turn: SITE_FRAMES.OUT_NEG_Y_ALONG_POS_Z,
         drawing: dressOf(SPORT_DRESSES.surfboard, "fin-middle"),
       };
@@ -202,11 +224,9 @@ export function declareSurfboardPart(
       surface: { type: "rectangle", width: deckWidth, depth: trunkLength },
     };
   }
-  const hasPalms: boolean =
-    input.palmAhead !== undefined || input.palmSpacing !== undefined;
+  const { palmAhead, palmSpacing } = input;
+  const hasPalms = palmAhead !== undefined && palmSpacing !== undefined;
   if (hasPalms) {
-    const palmAhead: Measure = input.palmAhead ?? 0.3;
-    const palmSpacing: Measure = input.palmSpacing ?? 0.3;
     sites["leftPush"] = {
       at: [M.times(-0.5, palmSpacing), thickness, M.times(-1, palmAhead)],
       surface: { type: "rectangle", width: palmWidth, depth: palmLength },

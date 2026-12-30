@@ -66,7 +66,7 @@ export function declareDinghyHull({
     scaled(hind.half, beam),
     height(hind.keel),
   );
-  const quarter: ISection = middle(scaled(-flat.aft, length));
+  const quarter: ISection = middle(scaled(scaled<never>(-1, flat.aft), length));
   const shoulder: ISection = middle(scaled(flat.fore, length));
   const entry: ISection = closing(
     scaled(closes.along, length),
@@ -109,11 +109,11 @@ export function declareDinghyHull({
       place(sign, scaled(shape.inner, half), own("rim"), z),
       place(
         sign,
-        scaled(shape.inner * shape.chine, half),
+        scaled(scaled<never>(shape.inner, shape.chine), half),
         sum(inside, own("bilge")),
         z,
       ),
-      place(sign, scaled(shape.inner * shape.flat, half), inside, z),
+      place(sign, scaled(scaled<never>(shape.inner, shape.flat), half), inside, z),
       place(sign, strip, inside, z),
     ]);
   };
@@ -129,7 +129,7 @@ export function declareDinghyHull({
   };
   const paint = { color: colors.hull };
   const caseHeight: Expr = sum(own("draft"), own("trunkTop"));
-  const caseLength: Expr = sum(own("boardChord"), 2 * slide);
+  const caseLength: Expr = sum(own("boardChord"), scaled<never>(2, slide));
   const boxes = declareBoxes<Dimension>([
     ...([1, -1] as const).map((sign) => ({
       id: sign > 0 ? "trunk-left" : "trunk-right",
@@ -173,7 +173,7 @@ export function declareDinghyHull({
   const floorAt = (z: Expr, share: number) =>
     [z, scaled<Dimension>(share, product("floorWidth", beam))] as const;
   const edge = [
-    floorAt(scaled(-floor.aft.along, length), floor.aft.half),
+    floorAt(scaled(scaled<never>(-1, floor.aft.along), length), floor.aft.half),
     floorAt(quarter.z, 0.5),
     floorAt(shoulder.z, 0.5),
     floorAt(scaled(floor.fore.along, length), floor.fore.half),

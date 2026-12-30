@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePillow } from "../../models/props/household/AutoMovieArchetypePillow";
+import { difference } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
@@ -28,7 +29,7 @@ export function createPillowArchetype(
     id: "leftCornerGrip" | "rightCornerGrip",
     side: 1 | -1,
   ): Node<IAutoMovieModelSite<Affordance>> => {
-    const x = mul<Dimension>(side * build.corner, width);
+    const x = mul<Dimension>(mul<never>(side, build.corner), width);
     const z = mul<Dimension>(build.corner, length);
     return {
       id,
@@ -39,11 +40,11 @@ export function createPillowArchetype(
         offset: { x, z },
         facing: {
           out: { x: side, y: 0, z: 1 },
-          along: { x: -side, y: 0, z: 1 },
+          along: { x: mul<never>(-1, side), y: 0, z: 1 },
         },
       },
       aperture: thicknessAt<Dimension>("cushion", x, z),
-      length: mul(0.5 - build.corner, add<Dimension>(width, length)),
+      length: mul(difference<never>(0.5, build.corner), add<Dimension>(width, length)),
     };
   };
   const face = (

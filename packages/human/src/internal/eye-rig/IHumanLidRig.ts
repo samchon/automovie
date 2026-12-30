@@ -62,6 +62,12 @@ export namespace IHumanLidRig {
     /** The vertices within reach of the lids, ascending. */
     vertices: number[];
 
+    /**
+     * Vertices in `vertices` plus their 1-ring triangle neighbours: every vertex
+     * whose carried direct shift or normal can affect this eye's driven lid keys.
+     */
+    support?: ReadonlySet<number>;
+
     /** Each of `vertices`' rest clearance off the globe, metres. */
     gaps: Float64Array;
   }

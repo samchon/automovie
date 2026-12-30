@@ -140,6 +140,12 @@ describe("AutoMovieEnvironmentLayout.building openings", (): void => {
     building.openings.find((entry) => entry.id === `ground/${id}`)!;
 
   test("moves the door's leaf by the one joint of the model that fills it", (): void => {
+    assert.deepEqual(building.openings.map(({ id, fill }) => [id, fill]), [
+      ["ground/door", "ground/door"], ["ground/view", null], ["ground/way", null],
+    ]);
+    assert.deepEqual(environment.placements.filter(({ path }) =>
+      path[0] === "house" && path[1] === "ground" && ["door", "view", "way"].includes(path[2]!))
+      .map(({ path }) => path), [["house", "ground", "door"]]);
     assert.equal(opening("door").fill, "ground/door");
     assert.deepEqual(leaves(environment, "door"), [{ id: "drawn:hinge", unit: "deg" }]);
     assert.equal(building.elements.filter(({ id }) => id === "ground/door").length, 1);
@@ -310,7 +316,29 @@ describe("AutoMovieEnvironmentLayout.building openings", (): void => {
     };
     const connectors = (environment: IAutoMovieCompiledEnvironment) =>
       requireFixture(environmentCompiler.environment.spaceLayers(environment))[0]!.connectors;
+    const crossing = (environment: IAutoMovieCompiledEnvironment, open: boolean) => {
+      const route = environmentCompiler.environment.linkRoute({
+        environment, from: "town/house/ground/hall", to: "town/house/ground/office",
+        body: {
+          shapes: [{
+            id: "cart", kind: "box", material: "wood", halfExtents: { x: 0.2, y: 0.5, z: 0.2 },
+            transform: { position: { x: 0, y: 0.5, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          }],
+          contacts: [{ x: 0, z: 0 }], turning: { radius: 0, courses: [0] }, slope: 0, step: 0, gap: 0,
+        },
+      });
+      assert.deepEqual(route.warnings ?? [], []);
+      if (open) {
+        assert.ok(route.success, JSON.stringify(!route.success && route.errors));
+        assert.deepEqual(route.value.pieces.map(({ connectorId }) => connectorId), ["town/house/ground/door"]);
+      } else {
+        assert.ok(!route.success && route.value === null);
+        assert.deepEqual(route.errors.map(({ kind }) => kind), ["disconnected"]);
+      }
+      return connectors(environment);
+    };
     const open = built(90);
+    const original = crossing(open, true);
     assert.deepEqual(
       connectors(open).map(({ id, spaces }) => [id, ...spaces]),
       [
@@ -318,11 +346,11 @@ describe("AutoMovieEnvironmentLayout.building openings", (): void => {
         ["stairs/main", "ground/hall", "upper/hall"],
       ],
     );
-    assert.deepEqual(
-      connectors(built()).map(({ id }) => id),
-      ["stairs/main"],
-    );
     assert.deepEqual(leaves(open, "door"), [{ id: "drawn:hinge", unit: "deg" }]);
+    const closed = crossing(built(), false);
+    assert.deepEqual(closed.map(({ id }) => id), ["stairs/main"]);
+    assert.deepEqual(closed, original.filter(({ id }) => id === "stairs/main"));
+    assert.deepEqual(crossing(built(90), true), original);
   });
 });
 
@@ -570,6 +598,20 @@ describe("AutoMovieEnvironmentLayout.building faults", (): void => {
     assert.deepEqual(vent!.fill, { type: "void", width: 1, height: 1.2 });
     assert.deepEqual(vent!.outline, outline);
     assert.equal(step!.sill, 0.2);
+    const placed = requireFixture(compose([{ id: "house", type: "place", content }]));
+    const layer = requireFixture(environmentCompiler.environment.spaceLayers(placed))[0]!;
+    assert.deepEqual(layer.openings.map(({ id, kind, fill }) => [id, kind, fill]), [
+      ["ground/door", "hatch", "ground/door"],
+      ["ground/view", "vent", null],
+      ["ground/way", "passage", null],
+    ]);
+    const rim = layer.openings[1]!.profile!.outline;
+    assert.equal(rim.length, 3);
+    const xs = rim.map(({ x }) => x);
+    assert.ok(nclose(Math.max(...xs) - Math.min(...xs), 1, 1e-9));
+    assert.deepEqual(rim.map(({ y }) => y).sort((a, b) => a - b), [0.9, 0.9, 1.9]);
+    assert.ok(nclose(environmentAnchor(placed, "house", "ground", "way").position.y, 0.2, 1e-9));
+    assert.deepEqual(leaves(placed, "door"), [{ id: "drawn:hinge", unit: "deg" }]);
   });
 
   test("keeps the hole of a polygon footprint, as of a ring round a court", (): void => {

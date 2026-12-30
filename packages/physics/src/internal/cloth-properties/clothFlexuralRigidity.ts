@@ -11,6 +11,7 @@ import { measureProperty } from "../findings/measureProperty";
 
 // Five factors within this symmetric exponent range keep every product normal.
 const DIRECT_LIMIT: number = AutoMovieGeometryMath.pow(2, Math.floor(1022 / 5));
+const INV_DIRECT_LIMIT: number = 1 / DIRECT_LIMIT;
 
 /**
  * Compute flexural rigidity per unit width from areal density, gravity, and
@@ -29,6 +30,16 @@ export function clothFlexuralRigidity(
   gravity: number,
   bendingLength: number,
 ): IAutoMovieStagingResult<number> {
+  if (density > 0 && density < Infinity && gravity > 0 && gravity < Infinity) {
+    if (bendingLength === 0) return { success: true, value: 0 };
+    if (
+      bendingLength > 0 &&
+      density >= INV_DIRECT_LIMIT && density <= DIRECT_LIMIT &&
+      gravity >= INV_DIRECT_LIMIT && gravity <= DIRECT_LIMIT &&
+      bendingLength >= INV_DIRECT_LIMIT && bendingLength <= DIRECT_LIMIT
+    )
+      return { success: true, value: density * gravity * bendingLength * bendingLength * bendingLength };
+  }
   return measureProperty(
     "AutoMoviePhysicsClothProperties.flexuralRigidity",
     [
@@ -39,7 +50,7 @@ export function clothFlexuralRigidity(
     () => {
       if (bendingLength === 0) return 0;
       if (
-        Math.min(density, gravity, bendingLength) >= 1 / DIRECT_LIMIT &&
+        Math.min(density, gravity, bendingLength) >= INV_DIRECT_LIMIT &&
         Math.max(density, gravity, bendingLength) <= DIRECT_LIMIT
       )
         return density * gravity * bendingLength * bendingLength * bendingLength;

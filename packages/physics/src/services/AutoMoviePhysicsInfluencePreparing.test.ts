@@ -392,14 +392,118 @@ describe("Forces as a function of the state", (): void => {
         out[11] = 1;
       },
     };
+    const build = (direction: number) => prepare([], [1, 2].map((statement): Law => ({
+      ...base,
+      statement,
+      type: "force",
+      in: {
+        type: "told",
+        read: (_, out) => {
+          out.fill(0);
+          out[3] = out[7] = direction;
+          out[11] = 1;
+        },
+      },
+      at: link(0, 0, 0),
+      force: vector(1),
+      moment: null,
+    })));
     const reader = prepare([], [1, 2].map((statement): Law => ({
       ...base, statement, type: "force", in: axes, at: link(0, 0, 0), force: vector(1), moment: null,
     })));
-    assert.equal(read(reader, state(), 1)[0], 2);
+    const first = read(reader, state(), 1);
+    assert.equal(first[0], 2);
     assert.equal(calls, 1);
-    sign = -1;
-    assert.equal(read(reader, state(), 1)[0], -2);
-    assert.equal(calls, 2);
+    for (const next of [-1, 1]) {
+      sign = next;
+      const measured = read(reader, state(), 1);
+      assert.deepEqual(measured, read(build(next), state(), 1));
+      if (next === 1) assert.deepEqual(measured, first);
+    }
+    assert.equal(calls, 3);
+  });
+
+  test("shares placements across read and IPush.read without limits, reuses scratch on release and restores undecided doubts", () => {
+    let placements = 0;
+    const motion = moves([0, 0, 0], [1, 0, 0]).move;
+    const pushLaw: Law = {
+      ...base, statement: 9, type: "impulse", during: { start: 2, end: 2 },
+      at: link(0, 1, 0), in: world, impulse: vector(3), moment: null,
+    };
+    const forceLaw: Law = {
+      ...base, statement: 3, type: "force", at: link(0, 0, 0), in: world, force: vector(2), moment: null,
+    };
+    const prepared = AutoMoviePhysicsInfluencePreparing.prepare({
+      gravity: vector(0, -9.81, 0), interval, tolerance: 0.001,
+      body: {
+        body: 0,
+        links: [{
+          mass: 1, centre: vector(), solids: [], flow: null,
+          get moves() {
+            ++placements;
+            return motion;
+          },
+        }],
+      },
+      laws: [forceLaw, pushLaw],
+    });
+    assert.ok(prepared.success);
+    placements = 0;
+    const root = state();
+    const out = new Float64Array(6);
+    prepared.value.read(2, root, out);
+    prepared.value.pushes[0]!.read(root, out);
+    assert.equal(placements, 1);
+
+    const Original = Float64Array;
+    let f64Allocs = 0;
+    let released: AutoMoviePhysicsInfluencePreparing.IReader;
+    try {
+      globalThis.Float64Array = new Proxy(Original, {
+        construct(target, args) {
+          ++f64Allocs;
+          return Reflect.construct(target, args);
+        },
+      });
+      released = prepared.value.release(9);
+    } finally {
+      globalThis.Float64Array = Original;
+    }
+    assert.equal(f64Allocs, 0);
+    assert.deepEqual(released.pushes, []);
+    const fresh = prepare([], [forceLaw]);
+    assert.deepEqual(read(released, root, 2), read(fresh, root, 2));
+
+    // Edit/restore parity for IFrameMade.undecided doubts and findings against fresh preparation.
+    const makeAimed = (
+      x: number,
+      onDoubt: (second: number, doubt: string) => void,
+    ): Law => ({
+      ...base,
+      type: "force",
+      at: link(0, 0, 0),
+      in: {
+        type: "made",
+        rule: { type: "aimed", axis: vector(1), upright: null },
+        at: { position: vector(), rotation: still },
+        members: [{ frame: world, weight: 1 }, { frame: moves([x, 0, 0]), weight: 0 }],
+        undecided: onDoubt,
+      },
+      force: vector(4),
+      moment: null,
+    });
+    const runAimed = (x: number) => {
+      const doubts: [number, string][] = [];
+      const res = ask([], [makeAimed(x, (s, d) => void doubts.push([s, d]))]);
+      assert.ok(res.success);
+      return { force: read(res.value, state(), 1), doubts, warnings: res.warnings };
+    };
+    const firstDoubt = runAimed(0);
+    assert.ok(firstDoubt.doubts.length > 0);
+    const clearAim = runAimed(2);
+    assert.deepEqual(clearAim.doubts, []);
+    const restoredDoubt = runAimed(0);
+    assert.deepEqual(restoredDoubt, firstDoubt);
   });
 
   test("a push is told with its second and is in none of the forces", (): void => {

@@ -4,7 +4,9 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieModelChoice,
   IAutoMovieModelCoupling,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieModelDrawingFinish,
   IAutoMovieModelLimit,
   IAutoMovieModelOption,
   IAutoMovieModelReader,
@@ -29,7 +31,13 @@ import { deriveSeed } from "../counter-random/deriveSeed";
 import { familyFinding } from "../family/familyFinding";
 import { holdsChoice } from "../family/holdsChoice";
 import { chooseModelOptions } from "../model-draw/chooseModelOptions";
+import { drawModel } from "../model-draw/drawModel";
+import { prepareModelRows } from "../model-draw/prepareModelRows";
+import { selectModelClauses } from "../model-draw/selectModelClauses";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { evaluatePartExpression } from "./evaluatePartExpression";
+import { createPartGroupReader } from "./createPartGroupReader";
+import { samePartInputs } from "./samePartInputs";
 
 type Path = readonly (string | number)[];
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
@@ -50,7 +58,14 @@ interface ISizeNode {
   readonly deps: number[];
 }
 
+interface IQuantities {
+  readonly values: Readonly<Record<string, number>>;
+  readonly units: Readonly<Record<string, string>>;
+}
+
 interface ISizeScope {
+  /** Resolve the draw only for a numerical condition on an assembly entry. */
+  readonly quantities?: () => IQuantities;
   readonly parent: ISizeScope | null;
   readonly own: Map<string, number>;
   readonly shadowed?: ReadonlySet<string>;
@@ -111,6 +126,7 @@ export function findUnreadNames(
   Finding,
   IAutoMovieGeometryUnreadNames | null
 > {
+  const expandPartGroups = createPartGroupReader();
   const sizeNodes: ISizeNode[] = [];
   const coordNodes: ICoordNode[] = [];
   const candidates: IDeclaredCandidate[] = [];
@@ -118,6 +134,9 @@ export function findUnreadNames(
   const activeRefs: Set<string> = new Set();
   if (input.id !== "") activeRefs.add(input.id);
   const refMemo: Map<string, IRefAnalysis> = new Map();
+  const declarations = new Map<string, IAutoMoviePartUse | null>();
+  // A choice group is reusable only while no visited guard reads occurrence values.
+  let guardedReads = 0;
 
   const rootScope: ISizeScope | null = createRootGivenScope(input.values);
   const rootExports: IPartExports = visitUse({
@@ -142,14 +161,22 @@ export function findUnreadNames(
   propagateCoordReach(coordNodes);
 
   const items: IAutoMovieGeometryUnreadNames.IItem[] = [];
-  const reportedSizes: Set<number> = new Set();
+  // Copies may select different bodies for the same declaration. Its size is
+  // read if any active copy reads it. Copy overrides have their own paths.
+  const usedPaths = new Set<string>();
+  if (guardedReads > 0)
+    for (const node of sizeNodes)
+      if (node.consumed && node.reportable) usedPaths.add(JSON.stringify(node.segments));
   const reportedCoords: Set<number> = new Set();
   for (const candidate of candidates) {
     if (candidate.kind === "size") {
-      if (reportedSizes.has(candidate.nodeId)) continue;
       const node: ISizeNode = sizeNodes[candidate.nodeId]!;
       if (!node.reportable || node.consumed) continue;
-      reportedSizes.add(candidate.nodeId);
+      if (guardedReads > 0) {
+        const path = JSON.stringify(node.segments);
+        if (usedPaths.has(path)) continue;
+        usedPaths.add(path);
+      }
       items.push({ kind: "size", name: node.name, segments: node.segments });
       warnings.push(
         unreadWarning(
@@ -216,7 +243,9 @@ export function findUnreadNames(
       const id: number = addSizeNode(key, ["values", key], false);
       own.set(key, id);
     }
-    return own.size > 0 ? { parent: null, own } : null;
+    return own.size > 0
+      ? { parent: null, own, quantities: () => ({ values, units: input.units ?? {} }) }
+      : null;
   }
 
   function addSizeNode(name: string, segments: Path, reportable: boolean): number {
@@ -291,6 +320,39 @@ export function findUnreadNames(
     collectExpressionDims(payload, (dim) => markSizeRead(scope, dim));
   }
 
+  function enabled(expression: IAutoMoviePartUse["enabled"], scope: ISizeScope): boolean {
+    if (expression === undefined) return true;
+    if (typeof expression === "number") return expression === 1;
+    ++guardedReads;
+    readPayload(expression, scope);
+    const quantities = scope.quantities?.();
+    if (!quantities) return true;
+    try {
+      return evaluatePartExpression(expression, quantities.values, quantities.units, "") === 1;
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      // Binding owns the finding. An unresolved copy ordinal may select this entry.
+      return true;
+    }
+  }
+
+  function readDrawing(
+    form: NonNullable<IAutoMoviePartLeaf["drawing"]> |
+      IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawingFinish.IForm, string>,
+    scope: ISizeScope,
+  ): void {
+    if (form.type !== "finish") {
+      readPayload(form, scope);
+      return;
+    }
+    for (const body of form.bodies) {
+      if (!enabled(body.enabled, scope)) continue;
+      const { form: child, ...placement } = body;
+      readPayload(placement, scope);
+      readDrawing(child, scope);
+    }
+  }
+
   function testWhen(
     choices: Readonly<Record<string, string>>,
     when: When,
@@ -313,6 +375,7 @@ export function findUnreadNames(
     readonly choices: Readonly<Record<string, string>>;
     readonly seed: () => number | undefined;
     readonly givenValues?: Readonly<Record<string, number>>;
+    readonly passed?: () => IQuantities;
     readonly givenChoices?: Readonly<Record<string, string>>;
     readonly copy?: { readonly value: IAutoMoviePartCopy; readonly at: Path };
     readonly freeReadsCollector?: Set<string>;
@@ -354,7 +417,43 @@ export function findUnreadNames(
 
     const ownMap: Map<string, number> = new Map();
     const isRef: boolean = use.part.type === "reference";
+    const selection = use.draw?.clauses?.length ? selectModelClauses(use.draw) : undefined;
+    const selectedDraw = selection?.draw ?? use.draw;
+    let resolved: IQuantities | undefined;
+    function quantities(): IQuantities {
+      if (resolved) return resolved;
+      const outer = sizeScope?.quantities?.();
+      const passed = occurrence.passed?.();
+      const fixed = { ...statedValues, ...passed?.values };
+      if (outer && use.bindings)
+        for (const [name, expression] of Object.entries(use.bindings)) {
+          if (use.values?.[name] !== undefined || copy?.value.values?.[name] !== undefined ||
+              givenValues?.[name] !== undefined) continue;
+          try {
+            fixed[name] = evaluatePartExpression(expression, outer.values, outer.units, use.draw?.units[name]);
+          } catch (error) {
+            if (!(error instanceof RangeError)) throw error;
+          }
+        }
+      const enclosing = isRef ? undefined : outer;
+      const values: Record<string, number> = { ...enclosing?.values, ...fixed };
+      const draw = use.draw;
+      if (draw) {
+        const answer = drawModel({
+          ...draw, seed: seed(), fixed,
+          ...(draw.choices && { choices: applyChoiceOverrides(draw.choices, explicitChoices) }),
+        });
+        for (const [name, value] of Object.entries(answer.value?.dimensions ?? {}))
+          if (value !== undefined) values[name] = value;
+      }
+      resolved = {
+        values,
+        units: { ...enclosing?.units, ...passed?.units, ...draw?.units },
+      };
+      return resolved;
+    }
     const localScope: ISizeScope = {
+      quantities,
       parent: isRef ? null : sizeScope,
       own: ownMap,
       ...(freeReadsCollector !== undefined
@@ -362,7 +461,7 @@ export function findUnreadNames(
         : {}),
     };
 
-    // Collect explicit values stated on use/copy/given for draw option eligibility and active-size detection.
+    // Collect explicit values stated on the use/copy/given for draw option eligibility and active-size detection.
     const statedValues: Record<string, number> = {};
     const statedPlaces: Map<string, Path> = new Map();
     const recordStated = (
@@ -376,15 +475,15 @@ export function findUnreadNames(
         if (basePath !== null) statedPlaces.set(k, [...basePath, k]);
       }
     };
-    recordStated(use.draw?.fixed, [...at, "draw", "fixed"]);
+    recordStated(selectedDraw?.fixed, [...at, "draw", "fixed"]);
     recordStated(use.values, [...at, "values"]);
     if (copy !== undefined) recordStated(copy.value.values, [...copy.at, "values"]);
     recordStated(givenValues, null);
 
     // Resolve active draw choices and active declared dimensions before discarding draw metadata.
     let activeChoices: Readonly<Record<string, string>> = aroundChoices;
-    if (use.draw !== undefined) {
-      const draw: IAutoMovieModelDraw = use.draw;
+    if (selectedDraw !== undefined) {
+      const draw: IAutoMovieModelDraw = selectedDraw;
       const selectedOptions: {
         readonly axis: string;
         readonly name: string;
@@ -488,7 +587,10 @@ export function findUnreadNames(
           givenValues === undefined ||
           !Object.hasOwn(givenValues, dim) ||
           hasLocalDrawDeclaration(draw, dim, optionDeclaredPath);
-        const id: number = addSizeNode(dim, declPath, reportable);
+        const path: Path = selection && declPath[at.length] === "draw"
+          ? [...at, "draw", ...selection.source(declPath.slice(at.length + 1))]
+          : declPath;
+        const id: number = addSizeNode(dim, path, reportable);
         ownMap.set(dim, id);
         if (rootInputOut !== undefined) rootInputOut.set(dim, id);
       }
@@ -508,20 +610,9 @@ export function findUnreadNames(
       }
 
       // Active constraint rows count as checks consuming every participating nonzero term.
-      for (const row of draw.constraints ?? []) {
-        const termEntries: readonly (readonly [string, unknown])[] = Object.entries(row.terms);
-        let rowActive: boolean = termEntries.length > 0;
-        const activeTerms: string[] = [];
-        for (const [termDim, coeff] of termEntries) {
-          if (coeff === undefined || coeff === 0) continue;
-          if (!activeDims.has(termDim)) {
-            rowActive = false;
-            break;
-          }
-          activeTerms.push(termDim);
-        }
-        if (!rowActive) continue;
-        for (const termDim of activeTerms) {
+      for (const row of prepareModelRows(draw)) {
+        if (!row?.entries?.every(([name]) => activeDims.has(name))) continue;
+        for (const [termDim] of row.entries) {
           const termId: number | undefined = ownMap.get(termDim);
           if (termId !== undefined) sizeNodes[termId]!.consumed = true;
         }
@@ -591,7 +682,7 @@ export function findUnreadNames(
       copy === undefined ? use.course?.ordinal : undefined;
     const innerScope: ISizeScope =
       ordinal !== undefined
-        ? { parent: localScope, own: new Map(), shadowed: new Set([ordinal]) }
+        ? { parent: localScope, own: new Map(), quantities, shadowed: new Set([ordinal]) }
         : localScope;
 
     const { part } = use;
@@ -600,6 +691,7 @@ export function findUnreadNames(
         refId: part.id,
         at,
         bridgeOwn: ownMap,
+        passed: quantities,
         givenValues: statedValues,
         givenChoices: explicitChoices,
         seed,
@@ -611,13 +703,16 @@ export function findUnreadNames(
       return visitFrame(part, [...at, "part"], innerScope, activeChoices);
     if (part.type === "import")
       return visitImport(part, [...at, "part"], innerScope, activeChoices);
-    return visitAssembly(part, path, [...at, "part"], innerScope, activeChoices, seed);
+    // Count findings belong to binding. Inspect exactly the names that survive it.
+    return visitAssembly(expandPartGroups(part), path,
+      [...at, "part"], innerScope, activeChoices, seed);
   }
 
   function visitReference(params: {
     readonly refId: string;
     readonly at: Path;
     readonly bridgeOwn: ReadonlyMap<string, number>;
+    readonly passed: () => IQuantities;
     readonly givenValues: Readonly<Record<string, number>>;
     readonly givenChoices: Readonly<Record<string, string>>;
     readonly seed: () => number | undefined;
@@ -625,7 +720,11 @@ export function findUnreadNames(
     const { refId, bridgeOwn, givenValues, givenChoices, seed } = params;
     if (refId === "" || input.resolve === undefined)
       return EMPTY_EXPORTS;
-    const target: IAutoMoviePartUse | null = input.resolve(refId);
+    let target = declarations.get(refId);
+    if (target === undefined) {
+      target = input.resolve(refId);
+      declarations.set(refId, target);
+    }
     if (target === null) {
       // Unresolved reference: cannot prove its passed bindings/values are unused.
       for (const nodeId of bridgeOwn.values()) sizeNodes[nodeId]!.consumed = true;
@@ -642,6 +741,7 @@ export function findUnreadNames(
     if (analysis === undefined) {
       activeRefs.add(refId);
       try {
+        const before = guardedReads;
         const rootInputNodes: Map<string, number> = new Map();
         const freeReads: Set<string> = new Set();
         const exports: IPartExports = visitUse({
@@ -653,11 +753,12 @@ export function findUnreadNames(
           seed,
           givenValues,
           givenChoices,
+          passed: params.passed,
           freeReadsCollector: freeReads,
           rootInputOut: rootInputNodes,
         });
         analysis = { rootInputNodes, freeReads, exports };
-        refMemo.set(memoKey, analysis);
+        if (before === guardedReads) refMemo.set(memoKey, analysis);
       } finally {
         activeRefs.delete(refId);
       }
@@ -685,10 +786,9 @@ export function findUnreadNames(
     readPayload(leaf.element, scope);
     for (const [portName, port] of Object.entries(leaf.ports)) {
       if (!testWhen(choices, port.when, [...at, "ports", portName])) continue;
-      readPayload(port.frame, scope);
-      if (port.fit !== undefined) readPayload(port.fit, scope);
+      readPayload(port, scope);
     }
-    if (leaf.drawing !== undefined) readPayload(leaf.drawing, scope);
+    if (leaf.drawing !== undefined) readDrawing(leaf.drawing, scope);
     const sites: Map<string, string> = new Map();
     if (leaf.sites !== undefined) {
       for (const [siteName, site] of Object.entries(leaf.sites)) {
@@ -794,6 +894,7 @@ export function findUnreadNames(
     // Collect active base clauses and active variants in declaration order, preserving exact paths.
     let activeBase: string = assembly.base;
     let activeBalance: IAutoMoviePartAssembly["balance"] = assembly.balance;
+    const uses = new Map<string, IJoinedEntry<IAutoMoviePartUse>>();
     const joins: Map<string, IJoinedEntry<JoinSpec>> = new Map();
     const controlSpecs: Map<string, IJoinedEntry<IAutoMoviePartAssembly.Control>> = new Map();
     const siteSpecs: Map<
@@ -812,7 +913,10 @@ export function findUnreadNames(
     const ingestClauses = (
       source: Pick<
         IAutoMoviePartAssembly,
+        | "uses"
         | "joins"
+        | "ports"
+        | "boundaries"
         | "controls"
         | "sites"
         | "webs"
@@ -826,17 +930,25 @@ export function findUnreadNames(
       >,
       sourceAt: Path,
     ): void => {
+      for (const [key, use] of Object.entries(source.uses))
+        uses.set(key, { value: use, path: [...sourceAt, "uses", key] });
       for (const [k, j] of Object.entries(source.joins ?? {})) {
         if (!testWhen(choices, j.when, [...sourceAt, "joins", k])) continue;
         joins.set(k, { value: j, path: [...sourceAt, "joins", k] });
       }
+      for (const field of ["ports", "boundaries"] as const)
+        for (const [name, ref] of Object.entries(source[field] ?? {}))
+          if (ref.enabled !== undefined && testWhen(choices, ref.when, [...sourceAt, field, name]))
+            readPayload(ref.enabled, scope);
       for (const [k, c] of Object.entries(source.controls ?? {})) {
         if (!testWhen(choices, c.when, [...sourceAt, "controls", k])) continue;
-        controlSpecs.set(k, { value: c, path: [...sourceAt, "controls", k] });
+        if (enabled(c.enabled, scope))
+          controlSpecs.set(k, { value: c, path: [...sourceAt, "controls", k] });
       }
       for (const [k, s] of Object.entries(source.sites ?? {})) {
         if (!testWhen(choices, s.when, [...sourceAt, "sites", k])) continue;
-        siteSpecs.set(k, { value: s, path: [...sourceAt, "sites", k] });
+        if (enabled(s.enabled, scope))
+          siteSpecs.set(k, { value: s, path: [...sourceAt, "sites", k] });
       }
       for (const [k, w] of Object.entries(source.webs ?? {})) {
         const wWhen: When = (w as { readonly when?: When }).when;
@@ -856,7 +968,8 @@ export function findUnreadNames(
       for (const [k, b] of Object.entries(source.bands ?? {})) {
         const bWhen: When = (b as { readonly when?: When }).when;
         if (!testWhen(choices, bWhen, [...sourceAt, "bands", k])) continue;
-        bands.push({ value: b, path: [...sourceAt, "bands", k] });
+        if (!("use" in b) || enabled(b.enabled, scope))
+          bands.push({ value: b, path: [...sourceAt, "bands", k] });
       }
       for (let i: number = 0; i < (source.seams?.length ?? 0); ++i) {
         const s = source.seams![i]!;
@@ -890,7 +1003,10 @@ export function findUnreadNames(
         if (variant.balance !== undefined) activeBalance = variant.balance;
         ingestClauses(
           {
+            uses: variant.uses ?? {},
             joins: variant.joins ?? EMPTY_JOINS,
+            ports: variant.ports,
+            boundaries: variant.boundaries,
             ...(variant.controls !== undefined ? { controls: variant.controls } : {}),
             ...(variant.sites !== undefined ? { sites: variant.sites } : {}),
             ...(variant.webs !== undefined ? { webs: variant.webs } : {}),
@@ -909,6 +1025,8 @@ export function findUnreadNames(
 
     // Read assembly-level scalar & payload expressions.
     if (assembly.totalKg !== undefined) readPayload(assembly.totalKg, scope);
+    for (const bend of assembly.bends ?? [])
+      if (bend.form === "free") readPayload(bend.bend, scope);
     if (activeBalance?.offset !== undefined) readPayload(activeBalance.offset, scope);
     if (assembly.flight !== undefined && !("use" in assembly.flight))
       readPayload(assembly.flight, scope);
@@ -921,7 +1039,6 @@ export function findUnreadNames(
     for (const s of seams) readPayload(s.value, scope);
     for (const g of guides) readPayload(g.value, scope);
     for (const o of outputs) readPayload(o.value, scope);
-    for (const r of rigs) readPayload(r.value, scope);
 
     // Visit active child uses once (grouping keyed copies by distinct choice override).
     const absentUses: Set<string> = new Set();
@@ -930,9 +1047,8 @@ export function findUnreadNames(
     const courseTravelDrivers: string[] = [];
     const publishedChainControls: { readonly name: string; readonly coordId: number; readonly path: Path }[] = [];
 
-    for (const [useName, childUse] of Object.entries(assembly.uses)) {
-      const useAt: Path = [...at, "uses", useName];
-      const stands: boolean = testWhen(choices, childUse.when, useAt);
+    for (const [useName, { value: childUse, path: useAt }] of uses) {
+      const stands = testWhen(choices, childUse.when, useAt) && enabled(childUse.enabled, scope);
       if (!stands || (childUse.copies?.length === 0 && childUse.course === undefined)) {
         absentUses.add(useName);
         continue;
@@ -955,6 +1071,7 @@ export function findUnreadNames(
           let copyGroup = visitedChoiceGroups.get(groupKey);
           if (copyGroup === undefined) {
             const ownNodes: Map<string, number> = new Map();
+            const before = guardedReads;
             const copyExports: IPartExports = visitUse({
               use: childUse,
               path: [...path, `${useName}[${copyEntry.key}]`],
@@ -966,7 +1083,7 @@ export function findUnreadNames(
               ownNodesOut: ownNodes,
             });
             copyGroup = { exports: copyExports, ownNodes };
-            visitedChoiceGroups.set(groupKey, copyGroup);
+            if (before === guardedReads) visitedChoiceGroups.set(groupKey, copyGroup);
           } else if (copyEntry.values !== undefined) {
             // Copy shares the choice variant; link its values to the shared group's own nodes
             // or enclosing scope so used values are marked consumed and unused extras are reported.
@@ -1034,6 +1151,28 @@ export function findUnreadNames(
                 path: [...useAt, "course", "chain", "control"],
               });
             }
+          }
+        }
+      }
+    }
+
+    for (const { value: rig } of rigs) {
+      const { symmetries, ...others } = rig;
+      readPayload(others, scope);
+      for (const row of symmetries ?? []) {
+        const { enabled: guard, sameParts, values, ...payload } = row as IAutoMoviePartAssembly.ISymmetry;
+        if (!enabled(guard, scope)) continue;
+        if (sameParts) {
+          const [left, right] = sameParts;
+          if (absentUses.has(left) || absentUses.has(right) ||
+              !samePartInputs(uses.get(left)?.value, uses.get(right)?.value)) continue;
+        }
+        readPayload(payload, scope);
+        for (const entry of values) {
+          if (!("enabled" in entry)) readPayload(entry, scope);
+          else if (enabled(entry.enabled, scope)) {
+            const { enabled: _enabled, ...value } = entry;
+            readPayload(value, scope);
           }
         }
       }
@@ -1135,6 +1274,22 @@ export function findUnreadNames(
           coordNodes[partId]!.consumerDeps.push(shareId);
           shareNode.reachTargets.push(partId);
         }
+      }
+    }
+
+    // A bend consumes its driver even if no separate rig row names it.
+    for (const bend of assembly.bends ?? []) {
+      const name = bend.form === "free" ? bend.bend.by?.coordinate.of : bend.by;
+      const driver = name === undefined ? undefined : resolveLocalCoordinate(name);
+      if (driver !== undefined) coordNodes[driver]!.hasConsumer = true;
+    }
+    for (const { value: line } of lines) {
+      if (!line.tension) continue;
+      const leader = localJoinCoords.get(line.tension.leader);
+      const follower = localJoinCoords.get(line.tension.follower);
+      if (leader !== undefined && follower !== undefined) {
+        coordNodes[leader]!.hasConsumer = true;
+        coordNodes[leader]!.reachTargets.push(follower);
       }
     }
 
@@ -1322,12 +1477,13 @@ function activeDrawDimensionPath(
 function collectExpressionDims(
   node: unknown,
   onDim: (name: string) => void,
+  visited?: Set<object>,
 ): void {
   if (node === null || typeof node !== "object") return;
   if (ArrayBuffer.isView(node)) return;
   if (Array.isArray(node)) {
     for (let i: number = 0; i < node.length; ++i)
-      collectExpressionDims(node[i], onDim);
+      collectExpressionDims(node[i], onDim, visited);
     return;
   }
   const record: Readonly<Record<string, unknown>> = node as Readonly<
@@ -1337,17 +1493,31 @@ function collectExpressionDims(
     if (record.model === undefined) onDim(record.dimension);
     return;
   }
+  // A shared expression has the same dependencies within one lexical
+  // read. Never merge reads from different uses, bindings or draw laws.
+  if (typeof record.operator === "string" || typeof record.function === "string") {
+    visited ??= new Set<object>();
+    if (visited.has(node)) return;
+    visited.add(node);
+  }
+  if (record.function === "ordered") {
+    // Rank selection reads every key and value, even for an end rank.
+    collectExpressionDims(record.by, onDim, visited);
+    collectExpressionDims(record.values, onDim, visited);
+    collectExpressionDims(record.index, onDim, visited);
+    return;
+  }
   if (
     typeof record.operator === "string" &&
     "left" in record &&
     "right" in record
   ) {
-    collectExpressionDims(record.left, onDim);
-    collectExpressionDims(record.right, onDim);
+    collectExpressionDims(record.left, onDim, visited);
+    collectExpressionDims(record.right, onDim, visited);
     return;
   }
   if (typeof record.function === "string" && "of" in record) {
-    collectExpressionDims(record.of, onDim);
+    collectExpressionDims(record.of, onDim, visited);
     return;
   }
   if (
@@ -1359,7 +1529,7 @@ function collectExpressionDims(
     return;
   for (const [key, value] of Object.entries(record)) {
     if (key === "location" || key === "when") continue;
-    collectExpressionDims(value, onDim);
+    collectExpressionDims(value, onDim, visited);
   }
 }
 
@@ -1377,6 +1547,28 @@ function collectDrawLawDims(
     if (law.type === "distance") {
       for (const offset of law.offsets) onDim(offset);
       return;
+    }
+    switch (law.type) {
+      case "projection":
+        onDim(law.length);
+        onDim(law.angle);
+        return;
+      case "incline":
+        onDim(law.projection);
+        onDim(law.angle);
+        return;
+      case "inclination":
+        onDim(law.rise);
+        onDim(law.run);
+        return;
+      case "run":
+        onDim(law.rise);
+        onDim(law.angle);
+        return;
+      case "offset":
+        onDim(law.distance);
+        onDim(law.perpendicular);
+        return;
     }
     collectExpressionDims(law.measure, onDim);
     collectExpressionDims(law.value, onDim);

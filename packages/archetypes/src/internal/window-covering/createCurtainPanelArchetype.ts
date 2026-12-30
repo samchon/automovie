@@ -1,6 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
@@ -24,20 +26,6 @@ export function createCurtainPanelArchetype(
   const width = { dimension: "width" } as const;
   const thickness = { dimension: "thickness" } as const;
   const spacings = params.spacings ?? CURTAIN_BUILD.spacings;
-  const eyelets = Array.from(
-    { length: spacings + 1 },
-    (_, index) =>
-      ({
-        id: `eyelet${index}` as const,
-        at: {
-          part: "panel",
-          align: { z: "min" },
-          offset: { x: scaled<Dimension>(0.5 - index / spacings, width) },
-          axes: "model",
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
-        },
-      }) as const,
-  );
   const corners = (["left", "right"] as const).map(
     (side) =>
       ({
@@ -67,7 +55,7 @@ export function createCurtainPanelArchetype(
         },
         surface: "fabric",
         color: colors.cloth,
-        ...sheetOf(params.cloth, "z", eyelets.map(({ id }) => id)),
+        ...sheetOf(params.cloth, "z", []),
       },
     ],
     connections: [placeAt("panel", {}, { z: "min" }, { x: 90 })],
@@ -96,9 +84,28 @@ export function createCurtainPanelArchetype(
         aperture: thickness,
         length: width,
       },
-      ...eyelets,
       ...corners,
     ]),
+    groups: [{
+      count: { name: "spacings", value: spacings, least: 1, most: MOST_COPIES - 1,
+        reason: "Every side needs two end eyelets." },
+      index: "eye", extra: 1,
+      each: {
+        sites: touching([{
+          id: "eyelet{eye}",
+          at: {
+            part: "panel", align: { z: "min" }, axes: "model",
+            offset: {
+              x: scaled<Dimension | "{eye}">(difference<Dimension | "{eye}">(0.5, {
+                operator: "/", left: { dimension: "{eye}" }, right: { dimension: "spacings" },
+              }), width),
+            },
+            facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          },
+        }]),
+        ...(params.cloth && { held: { panel: ["eyelet{eye}"] } }),
+      },
+    }],
     physics: {
       massPer: {
         squareMetre: { dimension: "arealMass" },

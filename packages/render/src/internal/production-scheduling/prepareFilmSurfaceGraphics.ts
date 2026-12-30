@@ -23,6 +23,7 @@ import type { IFilmResponseStage } from "../film-compositing/IFilmResponseStage"
 import { createFilmResponseStage } from "../film-compositing/createFilmResponseStage";
 import { disposeFilmResponseStage } from "../film-compositing/disposeFilmResponseStage";
 import { drawFilmResponseStage } from "../film-compositing/drawFilmResponseStage";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { surfaceGraphicNodeName } from "../semantic-mask/surfaceGraphicNodeName";
 import { prepare as prepareSurfaceGraphics } from "../surface-graphics/prepare";
 import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
@@ -130,8 +131,6 @@ export function prepareFilmSurfaceGraphics(
   const mounts: Map<string, IMountedFilmGraphics> = new Map();
   const ownedRoots: Set<THREE.Object3D> = new Set();
   const shotStages: Map<string, IFilmResponseStage> = new Map();
-  const noGraphicsEntries: Set<string> = new Set();
-  const hasGraphicsEntries: Set<string> = new Set();
   const modelTokens: WeakMap<IAutoMovieModel, number> = new WeakMap();
   let nextModelToken: number = 0;
   const fetchLayer:
@@ -161,35 +160,6 @@ export function prepareFilmSurfaceGraphics(
       modelTokens.set(model, token);
     }
     return token;
-  }
-
-  function probeEntryHasNoGraphics(
-    span: IAutoMovieSequenceDisplay.ISpan,
-    sampledSecond: number,
-  ): boolean {
-    const { entryId } = span;
-    if (hasGraphicsEntries.has(entryId)) return false;
-    if (
-      typeof props.reader.layer !== "function" ||
-      span.activeEnd <= span.activeStart
-    ) {
-      return false;
-    }
-    const endProbe: number = Math.max(
-      span.activeStart,
-      span.activeEnd - 1e-3,
-    );
-    const probeSecond: number =
-      Math.abs(sampledSecond - endProbe) <= 1e-6 ? span.activeStart : endProbe;
-    if (probeSecond === sampledSecond) return true;
-    const probeResult = props.reader.layer(entryId, probeSecond);
-    if (!probeResult.success || probeResult.value === null) return false;
-    const probeGraphics = probeResult.value.view.surfaceGraphics;
-    if (probeGraphics === undefined || probeGraphics.length === 0) {
-      return true;
-    }
-    hasGraphicsEntries.add(entryId);
-    return false;
   }
 
   function findPropRoot(
@@ -307,6 +277,24 @@ export function prepareFilmSurfaceGraphics(
       ? props.camera
       : null;
     const savedAspect: number | undefined = perspective?.aspect;
+    const restore = [
+      (): void => {
+        if (perspective !== null && savedAspect !== undefined) {
+          perspective.aspect = savedAspect;
+          perspective.updateProjectionMatrix();
+        }
+      },
+      (): void => {
+        if (savedPlacement.shot === undefined) props.placeAt(savedPlacement.seconds);
+        else props.placeShot?.(
+          savedPlacement.shot.shot,
+          savedPlacement.shot.time,
+          savedPlacement.seconds,
+          savedPlacement.shot.entryId,
+        );
+      },
+      (): void => { inNestedShotRender = false; },
+    ];
     try {
       props.placeNestedShot!(
         request.shot,
@@ -347,24 +335,11 @@ export function prepareFilmSurfaceGraphics(
           height: request.target.height,
         });
       }
-      return true;
-    } finally {
-      if (perspective !== null && savedAspect !== undefined) {
-        perspective.aspect = savedAspect;
-        perspective.updateProjectionMatrix();
-      }
-      if (savedPlacement.shot === undefined) {
-        props.placeAt(savedPlacement.seconds);
-      } else {
-        props.placeShot?.(
-          savedPlacement.shot.shot,
-          savedPlacement.shot.time,
-          savedPlacement.seconds,
-          savedPlacement.shot.entryId,
-        );
-      }
-      inNestedShotRender = false;
+    } catch (error) {
+      restoreRenderModeState(restore, { error });
     }
+    restoreRenderModeState(restore);
+    return true;
   }
 
   return {
@@ -373,11 +348,7 @@ export function prepareFilmSurfaceGraphics(
       lastPlacement =
         placed === undefined ? { seconds } : { seconds, shot: placed };
       const span = props.playAt(seconds, placed);
-      if (
-        !span ||
-        fetchLayer === undefined ||
-        noGraphicsEntries.has(span.entryId)
-      ) {
+      if (!span || fetchLayer === undefined) {
         setActive(null);
         return;
       }
@@ -388,30 +359,18 @@ export function prepareFilmSurfaceGraphics(
         return;
       }
       const view: IAutoMovieFilmView = layerResult.value.view;
-      if (view.surfaceGraphics === undefined) {
-        noGraphicsEntries.add(entryId);
+      const surfaceGraphicsList = view.surfaceGraphics;
+      // Two empty samples cannot rule out an intervening graphic.
+      if (!surfaceGraphicsList?.length) {
         setActive(null);
         return;
       }
-      const surfaceGraphicsList: readonly IAutoMovieFilmView.IGraphic[] =
-        view.surfaceGraphics;
-      if (surfaceGraphicsList.length === 0) {
-        if (probeEntryHasNoGraphics(span, seconds)) {
-          noGraphicsEntries.add(entryId);
-        }
-        setActive(null);
-        return;
-      }
-      hasGraphicsEntries.add(entryId);
 
-      // Warm cache lookup BEFORE iterating view.draws (#8995).
-      const rawSignature: string = surfaceGraphicsList
-        .map(
-          (entry: IAutoMovieFilmView.IGraphic): string =>
-            `${entry.node}/${entry.surface}@${entry.key}`,
-        )
-        .join("|");
-      const cacheKey: string = `${entryId}::${view.shotId}::${rawSignature}`;
+      // Ids may contain delimiters. A mounted key belongs to one retained
+      // entry and its ordered choices of graphic tracks.
+      const cacheKey = JSON.stringify([
+        entryId, view.shotId, surfaceGraphicsList.map(({ node, surface, key }) => [node, surface, key]),
+      ]);
       let mount: IMountedFilmGraphics | undefined = mounts.get(cacheKey);
       if (mount !== undefined && !isWarmMountValid(mount)) {
         mounts.delete(cacheKey);
@@ -621,17 +580,15 @@ export function prepareFilmSurfaceGraphics(
       active = null;
       lastDiagnostics = EMPTY_DIAGNOSTICS;
       lastPlacement = null;
-      for (const mount of mounts.values()) {
-        mount.graphics.dispose();
-      }
+      const releases: (() => void)[] = [];
+      for (const mount of mounts.values())
+        releases.push(() => mount.graphics.dispose());
       mounts.clear();
       ownedRoots.clear();
-      noGraphicsEntries.clear();
-      hasGraphicsEntries.clear();
-      for (const stage of shotStages.values()) {
-        disposeFilmResponseStage(stage);
-      }
+      for (const stage of shotStages.values())
+        releases.push(() => disposeFilmResponseStage(stage));
       shotStages.clear();
+      restoreRenderModeState(releases);
     },
   };
 }

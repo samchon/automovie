@@ -29,12 +29,12 @@ const EDGE: number = 0.0015;
  * slide lies over the barrel with both sights and leaves a port over the breech in its right
  * wall. The raised stop holds a slide that is all the way back.
  *
- * @param load The mass of its rounds, kilograms; 0 leaves the magazine empty.
+ * @param load The mass of its rounds, kilograms; omission leaves the magazine empty.
  */
 export function pistolPart(
   size: IHandgunSizes,
   build: AutoMovieArchetypeHandgun.IBuild,
-  load: number,
+  load: Measure | undefined,
 ): IObjectPart {
   const { slide, grip, rail, well, sheet } = build;
   const { length, height, width, gripDepth } = size;
@@ -42,7 +42,7 @@ export function pistolPart(
   const middle: Measure = times(0.5, tall);
   const hand: Measure = times(0.5, gripDepth);
   const line: Measure = less(height, build.bore);
-  const breech: number = slide.face - slide.behind;
+  const breech: Measure = less(slide.face, slide.behind);
   const half: Measure = times(0.5, width);
   const barrelLength: Measure = less(length, slide.face);
   const trigger = gunTrigger(
@@ -51,51 +51,51 @@ export function pistolPart(
     build.trigger,
   );
 
-  const inner: number = grip - 2 * well;
-  const deep: Measure = less(gripDepth, 2 * well);
+  const inner: Measure = less(grip, times(2, well));
+  const deep: Measure = less(gripDepth, times(2, well));
   const steel = { matter: "steel", on: "slide" } as const;
   // The barrel's top lies under the slide's roof, and its sides between the slide's walls.
-  const roof: number = build.bore - build.barrel;
-  const side: number = slide.height - roof;
+  const roof: Measure = less(build.bore, build.barrel);
+  const side: Measure = less(slide.height, roof);
   const wall: Measure = less(half, build.barrel);
-  const beside = (x: 1 | -1, from: number, long: Measure): IObjectPart.IPiece =>
+  const beside = (x: 1 | -1, from: Measure, long: Measure): IObjectPart.IPiece =>
     boxPiece([wall, side, long], {
       ...steel,
       at: [
-        times(0.5 * x, plus(half, build.barrel)),
-        plus(tall, 0.5 * side),
-        plus(from - slide.behind, times(0.5, long)),
+        times(times(0.5, x), plus(half, build.barrel)),
+        plus(tall, times(0.5, side)),
+        plus(less(from, slide.behind), times(0.5, long)),
       ],
     });
   const bar = (from: Measure, long: Measure): Measure => plus(from, times(0.5, long));
-  const railLength: Measure = less(length, plus(slide.behind + rail.short, gripDepth));
+  const railLength: Measure = less(length, plus(plus(slide.behind, rail.short), gripDepth));
   const magazine = { matter: "steel", on: "magazineDrop" } as const;
   return {
     pieces: {
       gripLeft: boxPiece([well, tall, gripDepth], {
         matter: "plastic",
-        at: [0.5 * (grip - well), middle, hand],
+        at: [times(0.5, less(grip, well)), middle, hand],
       }),
       gripRight: boxPiece([well, tall, gripDepth], {
         matter: "plastic",
-        at: [-0.5 * (grip - well), middle, hand],
+        at: [times(-0.5, less(grip, well)), middle, hand],
       }),
       backStrap: boxPiece([inner, tall, well], {
         matter: "plastic",
-        at: [0, middle, 0.5 * well],
+        at: [0, middle, times(0.5, well)],
       }),
       frontStrap: boxPiece([inner, tall, well], {
         matter: "plastic",
-        at: [0, middle, less(gripDepth, 0.5 * well)],
+        at: [0, middle, less(gripDepth, times(0.5, well))],
       }),
       magazine: boxPiece([inner, tall, deep], {
         ...magazine,
         kgPerM3: MAGAZINE,
         at: [0, middle, hand],
       }),
-      ...(load > 0
+      ...(load !== undefined
         ? {
-            rounds: boxPiece([inner - 2 * sheet, less(tall, 2 * sheet), less(deep, 2 * sheet)], {
+            rounds: boxPiece([less(inner, times(2, sheet)), less(tall, times(2, sheet)), less(deep, times(2, sheet))], {
               ...magazine,
               kg: load,
               at: [0, middle, hand],
@@ -104,27 +104,27 @@ export function pistolPart(
         : {}),
       frame: boxPiece([grip, rail.height, railLength], {
         matter: "plastic",
-        at: [0, less(tall, 0.5 * rail.height), bar(gripDepth, railLength)],
+        at: [0, less(tall, times(0.5, rail.height)), bar(gripDepth, railLength)],
       }),
       barrel: rodPiece(build.barrel, barrelLength, {
         matter: "steel",
-        bore: 0.5 * build.calibre,
+        bore: times(0.5, build.calibre),
         at: [0, line, bar(breech, barrelLength)],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
       }),
       slide: {
         ...boxPiece([width, roof, length], {
           ...steel,
-          at: [0, less(height, 0.5 * roof), bar(-slide.behind, length)],
+          at: [0, less(height, times(0.5, roof)), bar(times(-1, slide.behind), length)],
         }),
         drawing: sighted(size, roof, slide.sight),
       },
       "slide-left": beside(1, 0, length),
       "slide-rear": beside(-1, 0, slide.face),
-      "slide-fore": beside(-1, slide.face + slide.port, less(length, slide.face + slide.port)),
-      "breech-block": boxPiece([2 * build.barrel, side, slide.face], {
+      "slide-fore": beside(-1, plus(slide.face, slide.port), less(length, plus(slide.face, slide.port))),
+      "breech-block": boxPiece([times(2, build.barrel), side, slide.face], {
         ...steel,
-        at: [0, plus(tall, 0.5 * side), 0.5 * slide.face - slide.behind],
+        at: [0, plus(tall, times(0.5, side)), less(times(0.5, slide.face), slide.behind)],
       }),
       ...trigger.pieces,
     },
@@ -132,7 +132,7 @@ export function pistolPart(
       ...trigger.moves,
       slide: {
         type: "slide",
-        at: [0, line, slide.pinch - slide.behind],
+        at: [0, line, less(slide.pinch, slide.behind)],
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
         range: [0, slide.rack],
       },
@@ -149,32 +149,32 @@ export function pistolPart(
       slide: {
         ...steel,
         // Taken from above, the thumb toward the shooter.
-        at: [0, less(height, 0.5 * slide.height), slide.pinch - slide.behind],
+        at: [0, less(height, times(0.5, slide.height)), less(slide.pinch, slide.behind)],
         turn: tilted("y", 90),
         surface: { type: "span", length: slide.pinch, radius: half },
       },
       sight: {
         ...steel,
-        at: [0, height, slide.sight - slide.behind],
+        at: [0, height, less(slide.sight, slide.behind)],
         surface: { type: "point" },
       },
       frontSight: {
         ...steel,
-        at: [0, height, plus(slide.sight - slide.behind, size.sightRadius)],
+        at: [0, height, plus(less(slide.sight, slide.behind), size.sightRadius)],
         surface: { type: "point" },
       },
       mouth: {
         at: [0, line, less(length, slide.behind)],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
-        surface: { type: "round", radius: 0.5 * build.calibre },
+        surface: { type: "round", radius: times(0.5, build.calibre) },
       },
       chamber: {
         at: [0, line, breech],
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
-        surface: { type: "round", radius: 0.5 * build.calibre },
+        surface: { type: "round", radius: times(0.5, build.calibre) },
       },
       ejection: {
-        at: [times(-1, half), line, breech - slide.rack + 0.5 * slide.port],
+        at: [times(-1, half), line, plus(less(breech, slide.rack), times(0.5, slide.port))],
         turn: OBJECT_TURNS.Y_TO_NEG_X,
         surface: { type: "rectangle", width: slide.port, depth: side },
       },
@@ -208,17 +208,17 @@ export function pistolPart(
 /** The slide's roof with cut edges, and on it a sight at each end of the line of aim. */
 function sighted(
   { width, length, sightRadius }: IHandgunSizes,
-  roof: number,
+  roof: Measure,
   rear: number,
 ): IObjectPart.IPiece["drawing"] {
   const sight = (wide: number, z: Measure) => ({
-    form: Sketch.bevel<string>({ width: wide, height: 2 * SIGHT, depth: 0.003, inset: 0.0003 }),
-    offset: { x: 0, y: 0.5 * roof - SIGHT, z: less(z, times(0.5, length)) },
+    form: Sketch.bevel<string>({ width: wide, height: times(2, SIGHT), depth: 0.003, inset: 0.0003 }),
+    offset: { x: 0, y: less(times(0.5, roof), SIGHT), z: less(z, times(0.5, length)) },
   });
   return Sketch.group<string>([
     {
-      form: Sketch.bevel<string>({ width, height: roof - SIGHT, depth: length, inset: EDGE }),
-      offset: { x: 0, y: -0.5 * SIGHT, z: 0 },
+      form: Sketch.bevel<string>({ width, height: less(roof, SIGHT), depth: length, inset: EDGE }),
+      offset: { x: 0, y: times(-0.5, SIGHT), z: 0 },
     },
     sight(0.016, rear),
     sight(0.0036, plus(rear, sightRadius)),

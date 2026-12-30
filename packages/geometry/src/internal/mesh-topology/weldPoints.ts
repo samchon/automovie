@@ -14,6 +14,9 @@ export function weldPoints(
   distance: number,
 ): Int32Array {
   const count: number = positions.length / 3;
+  // IDs run from zero to count - 1. A negative ID marks an empty slot.
+  if (count > 0x80000000)
+    throw new RangeError("Mesh vertex identities exceed signed 32-bit storage.");
   const welded: Int32Array = new Int32Array(count);
   let size: number = 32;
   while (size < 2 * count) size *= 2;
@@ -32,7 +35,7 @@ export function weldPoints(
   }
   function start(x: number, y: number, z: number): number {
     const hash: number = Math.imul(mix(mix(mix(0, x), y), z), 0xc2b2ae35);
-    return (hash ^ (hash >>> 16)) & mask;
+    return ((hash ^ (hash >>> 16)) & mask) >>> 0;
   }
   /** The other cell a coordinate reaches, or its own. */
   function beside(at: number, own: number): number {
@@ -76,10 +79,14 @@ export function weldPoints(
           Math.abs(kept[3 * id]! - x) <= distance &&
           Math.abs(kept[3 * id + 1]! - y) <= distance &&
           Math.abs(kept[3 * id + 2]! - z) <= distance
-        )
+        ) {
           found = id;
-        slot = (slot + 1) & mask;
+          if (found === 0) break;
+        }
+        slot = ((slot + 1) & mask) >>> 0;
       }
+      // No earlier representative can displace identity zero.
+      if (found === 0) break;
       if (side === 0) free = slot;
     }
     if (found === -1) {

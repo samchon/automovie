@@ -59,28 +59,38 @@ export function createShavingRazorArchetype(
         },
         color: colors.cartridge,
       },
-      {
-        id: "blade",
-        shape: {
-          type: "box",
-          width: { operator: "*", left: build.bladeLength, right: headWidth },
-          height: bladeRise,
-          depth: { operator: "*", left: build.bladeDepth, right: headLength },
-        },
-        color: colors.blades,
-      },
     ],
-    repeats: [
-      {
-        parts: ["blade"],
-        at: { part: "head", align: { y: "max" } },
-        course: {
-          type: "line", along: "z", align: "center", space: "around",
-          length: { operator: "*", left: build.bladeField, right: headLength },
-        },
-        count: blades,
+    groups: [{
+      index: "blade",
+      count: { name: "blades", value: blades, least: 1, reason: "The cartridge has a cutting edge." },
+      atFirst: {
+        parts: [
+          {
+            id: "blade",
+            shape: {
+              type: "box",
+              width: { operator: "*", left: build.bladeLength, right: headWidth },
+              height: bladeRise,
+              depth: { operator: "*", left: build.bladeDepth, right: headLength },
+            },
+            color: colors.blades,
+          },
+        ],
+        repeats: [
+          {
+            parts: ["blade"],
+            at: { part: "head", align: { y: "max" } },
+            course: {
+              type: "line", along: "z", align: "center", space: "around",
+              length: { operator: "*", left: build.bladeField, right: headLength },
+            },
+            count: blades,
+          },
+        ],
+        connections: [{ parent: { part: null }, child: { part: "blade", align: { y: "min" } } }],
       },
-    ],
+      each: { carries: { pivot: ["blade-{blade}"] } },
+    }],
     joints: [
       {
         // A staging turns the cartridge back when it leaves the skin.
@@ -92,12 +102,11 @@ export function createShavingRazorArchetype(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         travel: { dimension: "pivot" },
-        carries: ["head", ...Array.from({ length: blades }, (_, index) => `blade-${index}`)],
+        carries: ["head"],
         rides: null,
       },
     ],
     connections: [
-      { parent: { part: null }, child: { part: "blade", align: { y: "min" } } },
       {
         parent: { part: null, offset: { z: length } },
         child: { part: "head", align: { y: "min", z: "max" } },

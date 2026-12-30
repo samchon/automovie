@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
@@ -43,6 +44,29 @@ test("stands every named cart family on the ground with its published mass and c
       assert.ok(Math.abs(min.y) <= 1e-5, `${id} rests at y=${min.y}`);
       assert.ok(fixture.weigh(id).mass > 0, `${id} has positive mass`);
       assert.deepEqual([...fixture.sites(id)].sort(), [...expectedSites].sort(), id);
+    }
+    // Multi-use cart, Edo 90360001, Carter 122 and Miner & Stevens, in metres.
+    for (const [id, left, right, radius, axle] of [
+      ["cart", "leftSpin", "rightSpin", 0.5461, 0],
+      ["rickshaw", "leftSpin", "rightSpin", 0.535, 0],
+      ["chariot", "leftSpin", "rightSpin", 0.46, 0],
+      ["carriage", "rearLeftSpin", "rearRightSpin", 0.635, 0],
+      ["carriage", "frontLeftSpin", "frontRightSpin", 0.5334, 2.667],
+    ] as const) {
+      const mark = left + "Mark";
+      const other = right + "Mark";
+      const [x, y, z] = fixture.port(id, mark).at;
+      assertNear(y, radius, id);
+      assertNear(z, axle + radius, id);
+      assertNear(fixture.port(id, other).at[0], -x, right);
+      for (const [angle, height] of [[90, 0], [-90, 2 * radius]] as const) {
+        const state = { [left]: angle };
+        const turned = fixture.port(id, mark, state).at;
+        assertNear(turned[0], x, left);
+        assertNear(turned[1], height, left);
+        assertNear(turned[2], axle, left);
+        assert.deepEqual(fixture.port(id, other, state), fixture.port(id, other));
+      }
     }
   } finally {
     fixture.close();
@@ -123,6 +147,13 @@ test("folds a rickshaw's hood when ordered and builds an own handcart and wagone
     Cart.part({ kind: "rickshaw", hood: { radius: 0.55, height: 0.25, cover: 110 } }),
     (rickshaw) => {
       assert.ok(Math.abs(rickshaw.follows("hoodFold", "hood", 60) - 30) <= 1e-6);
+      // The rear-facing hood folds from 110 to 50 degrees, with a 534 mm inner radius.
+      const radians = Math.PI / 180;
+      rickshaw.shifts("hoodEdge", { hood: 60 }, [
+        0,
+        0.534 * (Math.sin(50 * radians) - Math.sin(110 * radians)),
+        0.534 * (Math.cos(110 * radians) - Math.cos(50 * radians)),
+      ]);
       rickshaw.refuses({ hood: -1 });
     },
   );

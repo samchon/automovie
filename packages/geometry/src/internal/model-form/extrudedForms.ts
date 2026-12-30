@@ -47,13 +47,14 @@ export function extrudedForms(
       tell?.("keyedOuter", fault.message);
     }
     outerPoints = sampledOuter.points;
-    holePoints = (shape.keyedHoles ?? []).map((hole, idx) => {
+    const keyed = (shape.keyedHoles ?? []).map((hole, idx) => {
       const sampledHole = sampleKeyedChain(hole, ["keyedHoles", idx]);
       for (const fault of sampledHole.faults) {
         tell?.("keyedHoles", fault.message);
       }
       return sampledHole.points;
     });
+    holePoints = [...keyed, ...(extrusionRings(shape).holes ?? []).map(outlinePoints)];
     if (shape.paintZones?.length) {
       const resolvedZones = resolveKeyedPaintZones(
         sampledOuter,

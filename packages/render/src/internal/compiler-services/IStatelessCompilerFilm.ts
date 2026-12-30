@@ -28,6 +28,11 @@ export type IStatelessCompilerFilm = Pick<
   | "attention"
   | "sound"
 > & {
+  readonly screenClock: (
+    production: Pick<IAutoMovieProductionReader, "layerClock">,
+    entryId: string,
+    source: number,
+  ) => number | null | undefined;
   readonly viewKeypoints: (
     view: Pick<IAutoMovieFilmView, "camera" | "projection" | "staged">,
     window?: IAutoMovieDeliveryCrop,

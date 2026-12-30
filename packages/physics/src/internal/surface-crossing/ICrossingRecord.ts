@@ -5,7 +5,11 @@ export interface ICrossingRecord {
   /** Metres to which the verdict is asked. */
   readonly tolerance: number;
 
-  /** Metres by which a measured depth may be wrong. */
+  /** Original error allowances for resolving ties without rounding their sum. */
+  readonly errorA: number;
+  readonly errorB: number;
+
+  /** Upper bound on their sum, in metres. */
   readonly error: number;
 
   /** The place farthest beyond what is admitted, or `null`. */

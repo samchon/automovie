@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import path from "node:path";
 import { describe, test } from "vitest";
 import { parse } from "yaml";
 
+import { PACKAGE_ROOT } from "../internal/PACKAGE_ROOT";
+import type { IScaffoldFile } from "../internal/scaffold/IScaffoldFile";
 import { instructionNavigation } from "../internal/test/scaffold/instructionNavigation";
 import { AutoMovieCliScaffold } from "./AutoMovieCliScaffold";
 
@@ -32,6 +35,12 @@ describe("AutoMovieCliScaffold.create", (): void => {
   };
 
   test("offers every SDK package its pages name, and leaves no source note or token in them", (): void => {
+    const { instructions }: { instructions: IScaffoldFile[] } = JSON.parse(
+      fs.readFileSync(path.join(PACKAGE_ROOT, "generated/scaffold.json"), "utf8"),
+    );
+    for (const { source, target } of instructions)
+      if (target.endsWith(".md"))
+        assert.doesNotMatch(fs.readFileSync(path.join(PACKAGE_ROOT, source), "utf8"), /@reference\b/u, source);
     for (const kind of ["production", "workspace"] as const) {
       const files = fixtures[kind];
       const settings: { catalogs: { automovie: Record<string, string> } } =
@@ -42,7 +51,7 @@ describe("AutoMovieCliScaffold.create", (): void => {
         for (const [name] of text.matchAll(/@automovie\/[a-z-]+/gu))
           if (!Object.hasOwn(settings.catalogs.automovie, name))
             defects.push(`${file}: ${name} is in no catalog`);
-        if (/<!-- @reference|\{\{\w+\}\}/u.test(text))
+        if (/<!-- (?:Source:|@reference)|\{\{\w+\}\}/u.test(text))
           defects.push(`${file}: a source note or token remains`);
       }
       assert.deepEqual(defects, []);

@@ -1,4 +1,7 @@
 import type { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
+import { lowerSum } from "../clearance/lowerSum";
+import { readGapResidual, readShiftedGap, shiftGapProjection } from "../clearance/readGapResidual";
+import { upperSum } from "../clearance/upperSum";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILoosePair } from "./ILoosePair";
 import { placeLooseLinks } from "./placeLooseLinks";
@@ -28,7 +31,7 @@ export function readPairs(
     // What passes through a solid touches nothing, so it keeps no clearance.
     const gap: number = clearance === 0 || rule.kind === "passes"
       ? 0
-      : Math.max(0, clearance - (points.length > 1 ? cords[cord]!.radius : radii[item]!));
+      : Math.max(0, upperSum(clearance, -(points.length > 1 ? cords[cord]!.radius : radii[item]!)));
     return { type: "apart", a: solid, b: solids.length + item, gap };
   });
   const readings = readGaps(one, {
@@ -43,15 +46,39 @@ export function readPairs(
   return readings.map((hit, index) => {
     const { gap } = requests[index]!;
     if (gap === 0) return hit;
-    const { distance, pointB, normal } = hit;
-    return {
-      ...hit,
-      distance: distance - gap,
+    const { item, points, solid, cord } = pairs[index]!;
+    const clearance = solids[solid]!.clearance;
+    const radius = points.length > 1 ? cords[cord]!.radius : radii[item]!;
+    // Pruning required the upper endpoint. FastTwoSum recovers both parts
+    // of the actual change in radius, since clearance exceeds radius.
+    const shift = clearance - radius;
+    const correction = (clearance - shift) - radius;
+    const { distance, pointA, pointB, normal, exact } = hit;
+    const projection = hit.projection && Number.isFinite(shift)
+      ? shiftGapProjection(hit.projection, shift, correction)
+      : undefined;
+    const shifted = projection && readShiftedGap(projection, 0);
+    const low = shifted?.near ?? lowerSum(hit.near, -gap);
+    const high = shifted?.far ?? upperSum(hit.far, -lowerSum(clearance, -radius));
+    const reading: AutoMoviePhysicsClearanceReading.IReading = {
+      exact, pointA, normal,
+      near: low,
+      far: high,
+      distance: shifted?.distance ?? Math.max(low, Math.min(high, (distance - shift) - correction)),
       pointB: {
-        x: pointB.x - normal.x * gap,
-        y: pointB.y - normal.y * gap,
-        z: pointB.z - normal.z * gap,
+        x: (pointB.x - normal.x * shift) - normal.x * correction,
+        y: (pointB.y - normal.y * shift) - normal.y * correction,
+        z: (pointB.z - normal.z * shift) - normal.z * correction,
       },
     };
+    if (!projection || !Number.isFinite(reading.distance)) return reading;
+    let residual: AutoMoviePhysicsClearanceReading.IReading["residual"];
+    return Object.defineProperties(reading, {
+      projection: { value: projection },
+      residual: {
+        enumerable: true,
+        get: () => residual ??= readGapResidual(projection, reading.distance),
+      },
+    });
   });
 }

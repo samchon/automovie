@@ -196,6 +196,37 @@ describe("what runs out", () => {
     });
 });
 
+test("binds the flow to each declared shower outlet and rejects fractional thread counts", () => {
+  const stream = { flow: 0.00014, speed: 1.3, falls: 0.24, color: "#5a3a20" };
+  const head = (threads: number) => AutoMovieArchetypeShower.create({
+    ...SANITARY_INPUTS.shower, build: { threads, ring: 0.6 }, stream,
+  }, 6);
+  for (const threads of [1, 7]) {
+    const jets = outputs(head(threads));
+    assert.equal(jets.length, threads);
+    const names = new Set<string>();
+    for (const { to, factor } of jets) {
+      assert.ok(to.type === "stream");
+      names.add(to.part);
+      near(factor, stream.flow / threads);
+      near(to.speed, stream.speed);
+      near(to.falls, stream.falls);
+    }
+    assert.deepEqual(names, new Set(Array.from({ length: threads }, (_, i) => `water-${i}`)));
+  }
+  for (const threads of [0, -1, 2.5, 0x1_0000_0000]) {
+    const rejected = compiler.model.compile(head(threads));
+    assert.ok(!rejected.success);
+    assert.ok(
+      rejected.errors.some(({ segments, reason }) =>
+        segments.includes("repeats") && segments.at(-1) === 0 && reason.includes("whole number of copies"),
+      ),
+      JSON.stringify(rejected.errors),
+    );
+    assert.ok(!rejected.errors.some(({ reason }) => /division by zero/i.test(reason)));
+  }
+});
+
 test("the holes of a shower head stand on one ring under it and let the water straight down", () => {
   const { shower } = SANITARY_INPUTS;
   const ring = 0.65;

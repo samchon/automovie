@@ -150,6 +150,9 @@ export namespace AutoMovieArchetypeSqueezeTube {
     /** Matter of the barrel; a plastic laminate when absent. */
     readonly matter?: IObjectPart.Matter;
 
+    /** Measured indentation of the filled barrel. Without it the barrel is firm. */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
+
     /**
      * Mass of the filled tube, kilograms. Absent, the default tube has the mass of
      * {@link REFERENCE} and any other one weighs by its volume.

@@ -1,6 +1,11 @@
 import type { IAutoMovieGroundQueryPoint } from "@automovie/interface";
 
-import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
+import { weldDistance } from "../mesh-topology/weldDistance";
+import type { IPlanEntry } from "../space-footprint/IPlanEntry";
+import { preparePlanSearch } from "../space-footprint/preparePlanSearch";
+import type { IGroundRule } from "./IGroundRule";
+
+type GroundProbe = ReturnType<NonNullable<IGroundRule["probe"]>>;
 
 /**
  * Prepare the ground under a point of a list of surfaces: the topmost one at or below the
@@ -8,27 +13,43 @@ import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
  */
 export function prepareGroundUnder(
   surfaces: readonly {
+    readonly bounds: IPlanEntry;
     readonly contains: (point: IAutoMovieGroundQueryPoint) => boolean;
-    readonly height: (x: number, z: number) => number;
+    readonly height: IGroundRule["height"];
+    readonly probe?: IGroundRule["probe"];
   }[],
+  world: boolean = false,
 ): (
   point: IAutoMovieGroundQueryPoint,
-) => { readonly index: number; readonly height: number } | null {
-  return (point) => {
+  withNormal?: boolean,
+) => { readonly index: number; readonly height: number; readonly normal?: GroundProbe["normal"] } | null {
+  if (surfaces.length === 0) return () => null;
+  const search = preparePlanSearch(surfaces.map(({ bounds }) => bounds), world);
+  return (point, withNormal = false) => {
     const { x, z, below } = point;
-    let best: { readonly index: number; readonly height: number } | null = null;
-    for (const [index, surface] of surfaces.entries()) {
-      if (!surface.contains(point)) continue;
-      const height: number = surface.height(x, z);
-      if (best !== null && height <= best.height) continue;
+    let winner: number = -1;
+    let highest: number = -Infinity;
+    let normal: GroundProbe["normal"] | undefined;
+    search(x, z, (index: number): boolean => {
+      const surface = surfaces[index]!;
+      if (!surface.contains(point)) return false;
+      const hit: GroundProbe | undefined = withNormal ? surface.probe?.(x, z) : undefined;
+      const height: number = hit?.height ?? surface.height(x, z);
+      if (height < highest || (height === highest && index > winner)) return false;
       // What stands on a surface may state its height with another rounding.
       if (
         below !== undefined &&
-        height > below + placeWeldDistance([{ x, y: height, z }])
+        height > below + weldDistance(Math.max(Math.abs(x), Math.abs(height), Math.abs(z)))
       )
-        continue;
-      best = { index, height };
-    }
-    return best;
+        return false;
+      winner = index;
+      highest = height;
+      normal = hit?.normal;
+      return false;
+    });
+    if (winner < 0) return null;
+    return normal === undefined
+      ? { index: winner, height: highest }
+      : { index: winner, height: highest, normal };
   };
 }

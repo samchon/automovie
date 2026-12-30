@@ -1,12 +1,13 @@
 import type {
   IAutoMovieGarmentControl,
   IAutoMovieGarmentTopology,
-  IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { hypotBinary64 } from "../binary64/binary64Operations";
-import { segmentShare } from "../segment-geometry/segmentShare";
-import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
+import { createMeshEdgeKey } from "../mesh-topology/physicalMeshPartition/createMeshEdgeKey";
+import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
+import { prepareNearestSurfaceSearch } from "../surface-tree/prepareNearestSurfaceSearch";
+
+type Edge = [number, number];
 
 /**
  * Find where each particle of one mesh of a garment lies on another mesh of the same cut.
@@ -16,32 +17,79 @@ import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTrian
  * and the two sides of a seam stay on the seam. The copies of a sewn particle share its
  * place evenly.
  *
- * Both meshes are one flat cloth, so a place has no distance from its triangle.
+ * Keep the nearest point if resampling a curved edge moved the chart boundary.
  */
 export function placeGarmentParticles(
+  full: IAutoMovieGarmentTopology,
+  coarse: IAutoMovieGarmentTopology,
+): Pick<IAutoMovieGarmentControl, "shown" | "taken"> {
+  const source: Edge[] = outline(full);
+  const target: Edge[] = outline(coarse);
+  return {
+    shown: transfer(full, coarse, source, target),
+    taken: transfer(coarse, full, target, source),
+  };
+}
+
+/** Each outline supplies source membership in one direction and candidate sides in the other. */
+function transfer(
   from: IAutoMovieGarmentTopology,
   onto: IAutoMovieGarmentTopology,
+  source: readonly Edge[],
+  targetSides: readonly Edge[],
 ): IAutoMovieGarmentControl.IPlace[] {
-  const faces: Map<string, number[]> = new Map();
-  for (let i: number = 0; i < onto.indices.length; i += 3)
-    add(faces, onto.panels[onto.indices[i]!]!, i);
-  const sides: Map<string, [number, number][]> = new Map();
-  for (const side of outline(onto)) add(sides, onto.panels[side[0]]!, side);
-  const edging: ReadonlySet<number> = new Set(outline(from).flat());
+  // A panel may have no interior probes at all. Keep separate plans for
+  // interiors and hems so a side never jumps to an adjacent face.
+  const edging = new Uint8Array(from.flat.length);
+  for (const [a, b] of source) edging[a] = edging[b] = 1;
+  const faces = new Map<string, IPanelSearch>();
+  const sides = new Map<string, IPanelSearch>();
+  const copies = new Uint32Array(from.masses.length);
+  for (let i = 0; i < from.flat.length; ++i) {
+    ++copies[from.particles[i]!]!;
+    const plans = edging[i] ? sides : faces;
+    const id = from.panels[i]!;
+    const plan = plans.get(id);
+    if (plan) ++plan.probes;
+    else plans.set(id, { probes: 1, indices: [] });
+  }
+  if (faces.size)
+    for (let i = 0; i < onto.indices.length; i += 3) {
+      const a = onto.indices[i]!;
+      faces.get(onto.panels[a]!)?.indices.push(a, onto.indices[i + 1]!, onto.indices[i + 2]!);
+    }
+  // A triangle with two equal endpoints is the closed segment. The surface
+  // reader handles this degeneracy and breaks exact ties by source ordinal.
+  for (const [a, b] of targetSides) sides.get(onto.panels[a]!)?.indices.push(a, b, b);
 
+  const positions = new Float64Array(3 * onto.flat.length);
+  for (let i = 0; i < onto.flat.length; ++i) {
+    const point = onto.flat[i]!;
+    positions[3 * i] = point.x;
+    positions[3 * i + 1] = point.y;
+  }
+  const probe = new Float64Array(3);
   const shares: Map<number, number>[] = from.masses.map(() => new Map());
-  const copies: number[] = from.masses.map(() => 0);
-  for (const particle of from.particles) ++copies[particle]!;
-  for (const [vertex, point] of from.flat.entries()) {
-    const particle: number = from.particles[vertex]!;
-    const panel: string = from.panels[vertex]!;
-    const place = edging.has(vertex)
-      ? besides(point, sides.get(panel)!, onto.flat)
-      : within(point, faces.get(panel)!, onto);
-    for (const [corner, weight] of place) {
-      const target: number = onto.particles[corner]!;
-      if (weight > 0)
-        shares[particle]!.set(target, (shares[particle]!.get(target) ?? 0) + weight / copies[particle]!);
+  for (let i = 0; i < from.flat.length; ++i) {
+    const id = from.panels[i]!;
+    const plan = (edging[i] ? sides : faces).get(id)!;
+    const { indices } = plan;
+    const search = plan.search ??= prepareNearestSurfaceSearch(
+      buildRayHierarchy(positions, indices, plan.probes === 1),
+    );
+    const point = from.flat[i]!;
+    probe[0] = point.x;
+    probe[1] = point.y;
+    const hit = search(probe);
+    if (!hit) throw new RangeError(`Panel "${id}" has no matching cloth at the new spacing.`);
+    const particle = from.particles[i]!;
+    const row = shares[particle]!;
+    for (let j = 0; j < 3; ++j) {
+      const weight = hit.weights[j]!;
+      if (weight <= 0) continue;
+      const corner = indices[3 * hit.triangle + j]!;
+      const target = onto.particles[corner]!;
+      row.set(target, (row.get(target) ?? 0) + weight / copies[particle]!);
     }
   }
   return shares.map((row) => ({
@@ -50,89 +98,23 @@ export function placeGarmentParticles(
   }));
 }
 
-function add<T>(rows: Map<string, T[]>, key: string, value: T): void {
-  const row: T[] | undefined = rows.get(key);
-  if (row) row.push(value);
-  else rows.set(key, [value]);
+interface IPanelSearch {
+  probes: number;
+  readonly indices: number[];
+  search?: ReturnType<typeof prepareNearestSurfaceSearch>;
 }
 
 /** Sides of the flat pieces that belong to one face, as draw vertices. */
 function outline(
   { indices, flat }: IAutoMovieGarmentTopology,
 ): [number, number][] {
-  const sides: Map<number, [number, number]> = new Map();
+  const key = createMeshEdgeKey(flat.length);
+  const sides: Map<number | string, Edge> = new Map();
   for (let i: number = 0; i < indices.length; ++i) {
     const a: number = indices[i]!;
     const b: number = indices[i % 3 === 2 ? i - 2 : i + 1]!;
-    if (!sides.delete(b * flat.length + a))
-      sides.set(a * flat.length + b, [a, b]);
+    if (!sides.delete(key(b, a)))
+      sides.set(key(a, b), [a, b]);
   }
   return [...sides.values()];
-}
-
-/** The nearest place on an outline. */
-function besides(
-  { x, y }: IAutoMovieVector2,
-  sides: readonly (readonly [number, number])[],
-  flat: readonly IAutoMovieVector2[],
-): [number, number][] {
-  let least: number = Infinity;
-  let place: [number, number][] = [];
-  for (const [u, v] of sides) {
-    const [a, b] = [flat[u]!, flat[v]!];
-    const [dx, dy] = [b.x - a.x, b.y - a.y];
-    const share: number = segmentShare(
-      dx * (x - a.x) + dy * (y - a.y),
-      dx * dx + dy * dy,
-    );
-    const distance: number = hypotBinary64(
-      a.x + share * dx - x,
-      a.y + share * dy - y,
-    );
-    if (distance >= least) continue;
-    least = distance;
-    place = [[u, 1 - share], [v, share]];
-  }
-  return place;
-}
-
-/** The nearest place on a face. */
-function within(
-  { x, y }: IAutoMovieVector2,
-  faces: readonly number[],
-  { flat, indices }: IAutoMovieGarmentTopology,
-): [number, number][] {
-  const weights: Float64Array = new Float64Array(3);
-  let least: number = Infinity;
-  let place: [number, number][] = [];
-  for (const face of faces) {
-    const corners: number[] = [
-      indices[face]!,
-      indices[face + 1]!,
-      indices[face + 2]!,
-    ];
-    const [a, b, c] = corners.map(
-      (corner) => flat[corner]!,
-    ) as [IAutoMovieVector2, IAutoMovieVector2, IAutoMovieVector2];
-    const distance: number = closestPointOnTriangle(
-      x,
-      y,
-      0,
-      a.x,
-      a.y,
-      0,
-      b.x,
-      b.y,
-      0,
-      c.x,
-      c.y,
-      0,
-      weights,
-    );
-    if (distance >= least) continue;
-    least = distance;
-    place = corners.map((corner, i) => [corner, weights[i]!]);
-    if (distance === 0) break;
-  }
-  return place;
 }

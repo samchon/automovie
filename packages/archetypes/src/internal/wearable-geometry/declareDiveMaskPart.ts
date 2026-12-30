@@ -2,15 +2,19 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDiveMask } from "../../models/props/equipment/AutoMovieArchetypeDiveMask";
 import { MEASURE } from "../authored-measures/MEASURE";
+import { quantity } from "../authored-measures/quantity";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { tilted } from "../object-parts/tilted";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { DIVE_MASK_COLORS } from "./DIVE_MASK_COLORS";
+import { DIVE_MASK_DRAW } from "./DIVE_MASK_DRAW";
 
 type Measure = IObjectPart.Measure;
 
@@ -23,18 +27,17 @@ export function declareDiveMaskPart(
 ): IAutoMoviePartAssembly {
   const { size, kg } = ownSizes(reference, params);
   const colors = { ...DIVE_MASK_COLORS, ...params.colors };
-  const {
-    width,
-    height,
-    lensDepth,
-    skirtDepth,
-    skirtThickness,
-    strapReach,
-    strapHeight,
-    strapThickness,
-    seatDepth,
-    noseReach,
-  } = size;
+  const { mass: _referenceMass, ...bindings } = size;
+  const width = quantity("width");
+  const height = quantity("height");
+  const lensDepth = quantity("lensDepth");
+  const skirtDepth = quantity("skirtDepth");
+  const skirtThickness = quantity("skirtThickness");
+  const strapReach = quantity("strapReach");
+  const strapHeight = quantity("strapHeight");
+  const strapThickness = quantity("strapThickness");
+  const seatDepth = quantity("seatDepth");
+  const noseReach = quantity("noseReach");
 
   const halfW: Measure = times(0.5, width);
   const halfH: Measure = times(0.5, height);
@@ -46,7 +49,11 @@ export function declareDiveMaskPart(
   const beside: Measure = plus(halfW, times(0.5, strapThickness));
   const strapDepth: Measure = plus(strapReach, times(0.5, strapThickness));
 
-  return declareObjectPart({
+  const left: IObjectPart.Point = [beside, 0, skirtZ];
+  const right: IObjectPart.Point = [times(-1, beside), 0, skirtZ];
+
+  const mask = declareObjectPart({
+    rig: { symmetries: sidesAlike([["leftStrapMount", "rightStrapMount"]]) },
     kg,
     pieces: dressPieces(
       {
@@ -94,10 +101,16 @@ export function declareDiveMaskPart(
           },
           matter: "rubber",
           color: colors.strap,
-          at: [0, 0, skirtZ],
+          at: left,
+          mount: [beside, 0, 0],
           turn: tilted("x", -90),
           ...(params.matter !== undefined
-            ? { yields: { type: "cord", matter: params.matter } }
+            ? {
+                yields: { type: "cord", matter: params.matter },
+                pins: {
+                  rightStrapMount: { own: [times(-1, beside), 0, 0], at: right },
+                },
+              }
             : {}),
         },
       },
@@ -116,17 +129,18 @@ export function declareDiveMaskPart(
         matter: "rubber",
       },
       leftStrapMount: {
-        at: [beside, 0, skirtZ],
-        turn: OBJECT_TURNS.Y_TO_NEG_Z,
+        at: left,
+        turn: OBJECT_TURNS.UPRIGHT_FACING_NEG_Z,
         surface: { type: "point" },
         matter: "rubber",
       },
       rightStrapMount: {
-        at: [times(-1, beside), 0, skirtZ],
-        turn: OBJECT_TURNS.Y_TO_NEG_Z,
+        at: right,
+        turn: OBJECT_TURNS.UPRIGHT_FACING_NEG_Z,
         surface: { type: "point" },
         matter: "rubber",
       },
     },
   });
+  return passedOn(mask, { draw: DIVE_MASK_DRAW, bindings });
 }

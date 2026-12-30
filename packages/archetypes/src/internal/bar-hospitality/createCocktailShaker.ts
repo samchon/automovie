@@ -41,7 +41,7 @@ export function createCocktailShaker(
   const top = sum<Dimension>(height, shoulder);
   // The strainer half way up its shoulder.
   const waist = sum<Dimension>(
-    scaled(1 - made.shoulderTurn, tin),
+    scaled(difference<never>(1, made.shoulderTurn), tin),
     scaled(made.shoulderTurn, neck),
   );
   const circle = (x: Bind, y: Bind, radius: Bind, segments: number) => [

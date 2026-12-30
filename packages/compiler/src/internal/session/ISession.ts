@@ -20,6 +20,7 @@ export interface ISession {
   runJob(
     entry: string,
     request: IAutoMovieCompilerJobRequest,
+    viewSignal?: AbortSignal,
   ): ReturnType<AutoMovieCompiler["runJob"]>;
   keep<Value, Finding extends IAutoMovieError, Fallback>(
     entry: string,

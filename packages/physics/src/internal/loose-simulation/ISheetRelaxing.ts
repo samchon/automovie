@@ -64,6 +64,9 @@ export namespace ISheetRelaxing {
   export interface IGap {
     readonly nodes: readonly number[];
 
+    /** Number of nodes of the first feature for a two-feature contact. */
+    readonly own?: number;
+
     /** Share of each place. Their sum is 0 for a distance between places, and 1 from the origin. */
     readonly shares: readonly number[];
 

@@ -7,11 +7,13 @@ import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { chosenBySize } from "../part-templates/chosenBySize";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { roundRod } from "../part-templates/roundRod";
 import { passedOn } from "../part-templates/mechanism/passedOn";
 import { strutBetween } from "../part-templates/strutBetween";
 import { dressOf } from "../sport-parts/dressOf";
 import { STRENGTH_COLORS } from "../strength-equipment/STRENGTH_COLORS";
 import { STRENGTH_DRESSES } from "../strength-equipment/STRENGTH_DRESSES";
+import { checkEquipmentOptions } from "./checkEquipmentOptions";
 
 type Measure = IStandingBodies.Measure;
 
@@ -25,7 +27,7 @@ export function declareResistanceBandPart(
   const colors = { ...STRENGTH_COLORS.resistanceBand, ...input.colors };
   const dress = (piece: string) => dressOf(STRENGTH_DRESSES.resistanceBand, piece);
 
-  if (input.kind === "tube" || input.handleLength !== undefined) {
+  if (input.kind === "tube" || (input.kind === undefined && input.handleLength !== undefined)) {
     const length: Measure = input.length ?? 1.2;
     const stretch: Measure = input.stretch ?? 1.5;
     const diameter: Measure = input.diameter ?? 0.012;
@@ -53,7 +55,7 @@ export function declareResistanceBandPart(
       },
     };
     const joints: Record<string, IStandingBodies.IJoint> = {};
-    const webs: Record<string, IStandingBodies.IWeb> = {};
+    const lines: Record<string, IStandingBodies.ILine> = {};
     const halves = [
       { name: "left", side: 1, aimTurn: PART_FRAMES.Y_TO_POS_Z, twistTurn: PART_FRAMES.Y_TO_POS_X },
       { name: "right", side: -1, aimTurn: PART_FRAMES.Y_TO_NEG_Z, twistTurn: PART_FRAMES.Y_TO_NEG_X },
@@ -71,11 +73,9 @@ export function declareResistanceBandPart(
             material: "rubber",
             color: colors.handles,
             weight: { type: "allocated" },
-            ...strutBetween(
-              [hx, level, M.times(-1, halfHandle)],
-              [hx, level, halfHandle],
-              handleRadius,
-            ),
+            shape: roundRod(handleLength, handleRadius),
+            at: [hx, level, M.times(-1, halfHandle)],
+            turn: PART_FRAMES.Y_TO_POS_Z,
             drawing: dress(`handle-${name}`),
           },
           strapMin: {
@@ -138,19 +138,13 @@ export function declareResistanceBandPart(
         range: [0, stretch],
       };
 
-      webs[`tube-${name}`] = {
+      lines[`tube-${name}`] = {
         material: "rubber",
         color: colors.band,
-        lines: [
-          [
-            { on: "center", at: [0, level, M.times(-1, radius)] },
-            { on: `${name}Handle`, at: [joinX, level, M.times(-1, radius)] },
-          ],
-          [
-            { on: "center", at: [0, level, radius] },
-            { on: `${name}Handle`, at: [joinX, level, radius] },
-          ],
-        ],
+        density: 1,
+        radius,
+        from: { on: "center", at: [0, level, 0] },
+        to: { on: `${name}Handle`, at: [joinX, level, 0] },
       };
     }
 
@@ -158,7 +152,7 @@ export function declareResistanceBandPart(
       base: "center",
       bodies,
       joints,
-      webs,
+      lines,
       totalKg: massKg,
       rig: {
         symmetries: [
@@ -219,21 +213,15 @@ export function declareResistanceBandPart(
     },
   };
 
-  const runWeb = (side: 1 | -1): IStandingBodies.IWeb => {
+  const bandRun = (side: 1 | -1): IStandingBodies.ILine => {
     const y: Measure = M.plus(outside, M.times(side, run));
     return {
       material: "rubber",
       color: colors.band,
-      lines: [
-        [
-          { on: "nearBend", at: [M.times(-1, halfWidth), y, 0] },
-          { on: "farBend", at: [M.times(-1, halfWidth), y, length] },
-        ],
-        [
-          { on: "nearBend", at: [halfWidth, y, 0] },
-          { on: "farBend", at: [halfWidth, y, length] },
-        ],
-      ],
+      density: 1,
+      section: { width, thickness, across: { x: 1, y: 0, z: 0 } },
+      from: { on: "nearBend", at: [0, y, 0] },
+      to: { on: "farBend", at: [0, y, length] },
     };
   };
 
@@ -320,13 +308,13 @@ export function declareResistanceBandPart(
         range: [0, stretch],
       },
     },
-    webs: {
-      runLower: runWeb(-1),
-      runUpper: runWeb(1),
+    lines: {
+      runLower: bandRun(-1),
+      runUpper: bandRun(1),
     },
     totalKg: massKg,
   });
-  return passedOn(band, chosenBySize({
+  return passedOn(band, checkEquipmentOptions(chosenBySize({
     family: "resistanceBand",
     axis: open.axis,
     zero: "closed",
@@ -335,5 +323,7 @@ export function declareResistanceBandPart(
     unit: "m",
     size: opening,
     source: "The two runs of a flat band lie on each other or stand apart.",
-  }));
+  }), "kind", "loop", { loop: [], tube: ["handleLength", "handleDiameter", "diameter", "strap", "strapDiameter"] },
+    { handleLength: input.handleLength, handleDiameter: input.handleDiameter, diameter: input.diameter,
+      strap: input.strap, strapDiameter: input.strapDiameter }));
 }

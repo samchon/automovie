@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -5,6 +6,7 @@ import { ZERO } from "../../../internal/statement/ZERO";
 import { during } from "../../../internal/statement/during";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { checkVaried } from "../../../internal/test/staging/checkVaried";
 import { placeBox } from "../../../internal/test/staging/placeBox";
@@ -24,13 +26,14 @@ describe("Legged gaits under a manner", (): void => {
       seconds: 3.5, props: [GROUND],
       body: (who) => placeWalker({ id: who, legs: 6, height: 0.52, speed: 0.05, x: who === "named" ? 0 : 4 }),
       numbers: { period: { ...span(2, "begin", "end", 1.5), per: "body" } },
-      act: (who, { period }) => {
+      cut: ["begin", "end", "foot0", 1 / 12],
+      act: (who, { period }, stop) => {
         const end = { type: "instant" as const, id: `${actOf(who)}/end` };
         const kept = { type: "kept" as const, at: end };
         return [
           AutoMovieMotionLegs.go({
-            id: actOf(who), from: STAGE_START, body: who, trunk: onPart(who),
-            feet: TRIPODS, passes: 1, stride: { z: 0.1 }, period, duty: 0.75, lift: 0.02, sinks: 0.03, near: 0.015,
+            ...stop, id: actOf(who), from: STAGE_START, body: who, trunk: onPart(who),
+            feet: TRIPODS, passes: 1, stride: { x: 0, z: 0.1 }, period, duty: 0.75, lift: 0.02, sinks: 0.03, near: 0.015,
           }),
           // Keep the first tripod on the ground after this body finishes so it stays supported while the second tripod completes its end clearance.
           ...(["foot0", "foot3", "foot4"] as const).map((foot) => ({
@@ -46,6 +49,25 @@ describe("Legged gaits under a manner", (): void => {
       },
       holds: (played, who) => {
         const end = secondOf(played, who, "end");
+        const first = ["foot0", "foot3", "foot4"];
+        const other = ["foot1", "foot2", "foot5"];
+        const all = [...first, ...other].sort();
+        assertActJoins(played, who, [null, ...all], [`${actOf(who)}/end`]);
+        // The late tripod stays down through half a period. The early one lands at a quarter.
+        const feet = (phase: number) => {
+          const sample = played.reader.read({ second: end * phase / 1.5, side: "right" });
+          return Array.from(sample.relations).flatMap((index) => {
+            const { b } = played.motion.relations[index]!;
+            assert.equal(b.type, "fixed");
+            const owner = played.motion.bodies[b.body]!;
+            return owner.id === who ? [owner.rig.rig.sites?.[b.site]?.id] : [];
+          }).sort();
+        };
+        assert.deepEqual(feet(0.125), other);
+        assert.deepEqual(feet(0.375), all);
+        assert.deepEqual(feet(0.625), first);
+        assert.deepEqual(feet(0.875), all);
+        assert.deepEqual(feet(1.25), all);
         const start = played.frame(who, "foot0", 0).position;
         const landed = played.frame(who, "foot0", end).position;
         // Half way through its 0.75-pass stand the trunk is over foot0 as at rest, so in 1 pass foot0 advances (1 - 0.375) * stride = 0.0625 m and the trunk 1.5 * stride = 0.15 m.

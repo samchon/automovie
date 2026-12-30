@@ -124,3 +124,51 @@ test("C96: cutPhases computes each statement span once across checks", (): void 
   // Each body's span is computed once in cutPhases instead of 3 times across dividePhases, checkIntervals, and checkLifetimes.
   assert.equal(bodyFromReads, staging.bodies.length);
 });
+
+test("bindPhases compares cloned records directly without reflective ownKeys enumeration and tracks pickup edits", (): void => {
+  const block = (id: string) => createBlockRig({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+  const { staging, seconds } = stateBodies({
+    bodies: [{ id: "a", rig: block("a") }, { id: "b", rig: block("b") }],
+    statements: [],
+    instants: { start: 0, mid: 0.5, last: 1 },
+  });
+  let ownKeysCalls: number = 0;
+  let cuts: number = 0;
+  const wrap = <T extends object>(record: T): T =>
+    new Proxy(record, {
+      ownKeys(target) {
+        ++ownKeysCalls;
+        return Reflect.ownKeys(target);
+      },
+    });
+  const cut = bindPhases((props) => {
+    ++cuts;
+    return cutPhases(props);
+  });
+  const first = cut({ staging, seconds, missed: [{ duration: 0, by: 0.1 }] });
+  assert.equal(cuts, 1);
+
+  const cloned = {
+    ...staging,
+    moments: staging.moments.map((m) => wrap({ ...m })),
+    bodies: staging.bodies.map((b) => wrap({ ...b })),
+    statements: staging.statements.map((s) => wrap({ ...s, cuts: s.cuts.slice(), moments: s.moments.slice() })),
+  };
+  const hit = cut({ staging: cloned, seconds: seconds.slice(), missed: [wrap({ duration: 0, by: 0.1 })] });
+  assert.equal(hit, first);
+  assert.equal(cuts, 1);
+  assert.equal(ownKeysCalls, 0);
+
+  // Editing an optional runtime pickup field on a body must invalidate the cached cut, and undo restores parity.
+  const withPickup = {
+    ...cloned,
+    bodies: staging.bodies.map((b, i) => (i === 1 ? wrap({ ...b, pickup: 2 }) : cloned.bodies[i]!)),
+  };
+  const edited = cut({ staging: withPickup, seconds, missed: [{ duration: 0, by: 0.1 }] });
+  assert.equal(cuts, 2);
+  assert.deepEqual(edited, cutPhases({ staging: withPickup, seconds, missed: [{ duration: 0, by: 0.1 }] }));
+  const undone = cut({ staging: cloned, seconds, missed: [{ duration: 0, by: 0.1 }] });
+  assert.equal(cuts, 3);
+  assert.deepEqual(undone, first);
+  assert.equal(ownKeysCalls, 0);
+});

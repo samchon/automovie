@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type { IAutoMoviePartLeaf } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -51,7 +52,9 @@ for (const count of [8, 16]) {
   };
 
   test(`a comb draws ${count} bevels from one tooth and one contact envelope`, () => {
-    const leaf = Comb.part(sizes).uses.teeth!.part;
+    const leaf = AutoMovieGeometryModel.expandPartGroups(
+      Comb.part(sizes), (error) => assert.fail(error.reason),
+    ).uses.teeth!.part;
     assert.ok(leaf.type === "leaf");
     let forms = 0;
     const compiler = new AutoMovieCompiler({
@@ -96,12 +99,21 @@ for (const count of [8, 16]) {
 
   test(`a measured comb shares its mass with ${count} teeth in proportion to solid stock`, () => {
     const part = Comb.part({ ...sizes, kg: 0.01 });
-    const teeth = part.uses.teeth!.part;
+    const teeth = AutoMovieGeometryModel.expandPartGroups(
+      part, (error) => assert.fail(error.reason),
+    ).uses.teeth!.part;
     assert.ok(teeth.type === "leaf" && teeth.element.weight.type === "allocated");
     const { density } = teeth.element.weight;
-    assert.ok(typeof density === "number");
-    assertNear(density, 925 * count / (2 * count - 1), "relative density");
-    readObjects({ part }, ({ weigh }) => assertNear(weigh("part").mass, 0.01, "whole comb"));
+    assert.ok(density !== undefined);
+    const value = requireArchetypeFixture(AutoMovieGeometryModel.evaluatePartExpression(density, {}, {}));
+    assertNear(value, 925 * count / (2 * count - 1), "relative density");
+    readObjects({ part }, ({ weigh }) => {
+      const { mass, centre } = weigh("part");
+      const row = count * 0.002 * 0.002 * 0.02;
+      const spine = length * 0.0035 * 0.006;
+      assertNear(mass, 0.01, "whole comb");
+      assertNear(centre[1], (row * 0.01 + spine * 0.023) / (row + spine), "allocated stock");
+    });
   });
 }
 
@@ -109,14 +121,16 @@ test("a comb refuses fractional teeth before drawing even with a stated mass", (
   const compiler = new AutoMovieCompiler();
   try {
     const part = Comb.part({ teeth: 3.5, kg: 0.01 });
-    // The invalid row has no drawing. Its count belongs to the comb's surviving frame.
-    assert.equal(Object.hasOwn(part.uses, "teeth"), false);
+    const rejected: unknown[] = [];
+    const expanded = AutoMovieGeometryModel.expandPartGroups(part, (error) => rejected.push(error.value));
+    assert.deepEqual(rejected, [3.5]);
+    assert.equal(Object.hasOwn(expanded.uses, "teeth"), false);
     for (const detail of ["low", "high"] as const) {
       const result = compiler.model.compile(A.model("comb", A.use(part, { detail })));
       assert.ok(!result.success);
       assert.deepEqual(
         result.errors.map(({ producer, kind, path, value }) => [producer, kind, path, value]),
-        [["model.draw", "range", "$.root.part.uses.object.draw.fixed.teeth", 3.5]],
+        [["partModel.bind", "range", "$.root.part.groups[0].count.teeth", 3.5]],
       );
       assert.ok(result.value);
       const { model } = result.value;

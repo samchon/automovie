@@ -1,3 +1,5 @@
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import type { IDetailForm } from "./IDetailForm";
 import { easedRound } from "./easedRound";
 import { flutedKnob } from "./flutedKnob";
@@ -6,27 +8,8 @@ import { plateForm } from "./plateForm";
 import { ringForm } from "./ringForm";
 import { turnedForm } from "./turnedForm";
 
-/** Half a ball below the straight part of a bar, in shares of its radius. */
-const ROUND_FOOT: IDetailForm.Meridian = [
-  [0, 0],
-  [0.26, 0, 0.034],
-  [0.5, 0, 0.134],
-  [0.71, 0, 0.29],
-  [0.87, 0, 0.5],
-  [0.97, 0, 0.74],
-  [1, 0, 1],
-];
-
-/** The same meridian with its lower end up. */
-const upturned = (meridian: IDetailForm.Meridian): IDetailForm.Meridian =>
-  [...meridian].reverse().map(([radius, height, rise = 0]) => [
-    radius,
-    1 - height,
-    -rise,
-  ]);
-
+/** Straight sides between the hemispherical foot and the tube. */
 const RUBBER: IDetailForm.Meridian = [
-  ...ROUND_FOOT,
   [1, 0, 4],
   [0.92, 0, 4.4],
   [0.74, 0, 4.4],
@@ -40,11 +23,15 @@ export const ROUND_DRESSES = {
 
   /** A round-ended leg from its hub down to a rubber foot. */
   leg: turnedForm([
-    [0, 0], [0.5, 0, 0.134], [0.7, 0, 0.4], [0.72, 0, 0.7], ...upturned(RUBBER),
+    [0, 0], [0.5, 0, 0.134], [0.7, 0, 0.4], [0.72, 0, 0.7],
+    ...[...RUBBER].reverse().map(([radius, height, rise = 0]) =>
+      [radius, difference<never>(1, height), scaled<never>(-1, rise)] as const),
+    { center: [0, [1, -1]], radius: 1, from: 0, to: 90 },
   ]),
 
   /** The same leg from its foot up. */
   legFromFoot: turnedForm([
+    { center: [0, [0, 1]], radius: 1, from: -90, to: 0 },
     ...RUBBER, [0.72, 1, -0.7], [0.7, 1, -0.4], [0.5, 1, -0.134], [0, 1],
   ]),
 

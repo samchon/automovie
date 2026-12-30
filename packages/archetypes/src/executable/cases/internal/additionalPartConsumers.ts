@@ -68,7 +68,7 @@ export function additionalPartConsumers(): Readonly<Record<string, IAutoMoviePar
     "Chain.arm": Chain.arm({ ...base, socket: "socket", links: { first: link, second: link } }),
     "Chain.growth": Chain.growth(base, { branch: { ...slot, joint: link.joint } }),
     "Chain.bodyPlan": Chain.bodyPlan({
-      ...base, limb: link, places: { leg: { at, side: "left", phase: 0 } },
+      ...base, limb: link, places: { leg: { at, side: "left" } },
     }).part,
     "LoadMount.loadBox": load,
     "LoadMount.create": Load.create({ halfSpan: 0.28, padLength: 0.55, leftLoad: load }),

@@ -14,6 +14,7 @@ import type { IForest } from "./inputs/IForest";
 import type { IMember } from "./inputs/IMember";
 import { collectionKey } from "./inputs/collectionKey";
 import { rootKey } from "./inputs/rootKey";
+import { markHandle } from "./markHandle";
 import { observeWork } from "./observeWork";
 import { projectMember } from "./projectMember";
 
@@ -25,8 +26,10 @@ export function createContext(
   const { store }: IRequest = request;
   const { kinds }: IForest = frame.forest;
   function check(): void {
-    if (request.context !== context)
+    if (request.context !== context) {
+      for (const trace of store.traces) trace.complete = false;
       throw new Error("Expired compiler context");
+    }
   }
   function member<Type extends IAutoMovieDeclaration["type"]>(
     type: Type, id: string, scope?: readonly IAutoMovieCompilerOwner[],
@@ -60,8 +63,11 @@ export function createContext(
         `m|${collection.length}:${collection}|${id.length}:${id}|${node === undefined ? "0" : "1"}`,
       );
     }
-    if (frame.admissions !== undefined && node !== undefined && frame.forest.admissions.has(root))
-      frame.admissions.roots.add(root);
+    // A missing member can be scoped under a retained, refused parent.
+    if (frame.admissions?.root(root) ?? (frame.edges && frame.forest.admissions.size &&
+        activeTrace && frame.forest.admissions.has(root))) {
+      if (activeTrace && activeTrace.depth === store.recordDepth) activeTrace.complete = false;
+    }
     return node && projectMember(request, frame, check, { collection, root, node }) as
       IAutoMovieCompilerQueryContext.IMember<Extract<IAutoMovieDeclaration, Record<"type", Type>>>;
   }
@@ -100,16 +106,14 @@ export function createContext(
         `i|${collection.length}:${collection}|${idsDigest ?? digestIds(group)}`,
       );
     }
-    if (frame.admissions !== undefined && group !== undefined) {
-      if (scope?.[0] !== undefined) {
-        const key: string = rootKey(kinds, scope[0]);
-        if (frame.forest.admissions.has(key)) frame.admissions.roots.add(key);
-      } else {
-        for (const node of group.members.values()) {
-          const key: string = rootKey(kinds, node.scope[0] ?? node);
-          if (frame.forest.admissions.has(key)) frame.admissions.roots.add(key);
-        }
-      }
+    if (frame.forest.admissions.size && (frame.admissions || shouldTrace)) {
+      const observeRoot = (key: string): void => {
+        const refused = frame.admissions?.root(key) ?? frame.forest.admissions.has(key);
+        if (refused && shouldTrace) activeTrace!.complete = false;
+      };
+      if (scope?.[0] !== undefined) observeRoot(rootKey(kinds, scope[0]));
+      else if (group)
+        for (const node of group.members.values()) observeRoot(rootKey(kinds, node.scope[0] ?? node));
     }
     return [...group?.members.values() ?? []].map((node) =>
       projectMember(request, frame, check, {
@@ -173,6 +177,6 @@ export function createContext(
       },
     });
   }
-  store.handles.add(context);
+  markHandle(store.handles, context);
   return context;
 }

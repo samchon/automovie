@@ -130,9 +130,66 @@ export function boundUnilateralFall<T extends IKey>(
     return out;
   };
 
+  // With rates fixed, each span permits a closed interval of displacements.
+  // Propagate reachable heights backwards from hard keys. In the forward
+  // pass, move a passing key only as far as its feasible interval requires.
+  const solveHeights = (): Float64Array | null => {
+    const least = new Float64Array(n - 1).fill(-Infinity);
+    const most = new Float64Array(n - 1).fill(Infinity);
+    const low = ys.slice();
+    const high = ys.slice();
+    for (let i = n - 2; i >= 0; --i) {
+      const h = keys[i + 1]!.second - keys[i]!.second;
+      const cap = caps[i]!;
+      if (h > 0 && cap >= 0 && cap < Infinity) {
+        const u = guide[i]!;
+        const v = guide[i + 1]!;
+        least[i] = (4 * u + 2 * v - cap * h) * h / 6;
+        most[i] = (2 * u + 4 * v + cap * h) * h / 6;
+        if (least[i]! > most[i]!) return null;
+      }
+      const from = low[i + 1]! - most[i]!;
+      const to = high[i + 1]! - least[i]!;
+      if (i > 0 && keys[i]!.passes) {
+        low[i] = from;
+        high[i] = to;
+      } else if (ys[i]! < from || ys[i]! > to) return null;
+    }
+    const next = ys.slice();
+    for (let i = 1; i < n - 1; ++i) {
+      if (!keys[i]!.passes) continue;
+      const from = Math.max(low[i]!, next[i - 1]! + least[i - 1]!);
+      const to = Math.min(high[i]!, next[i - 1]! + most[i - 1]!);
+      if (from > to) return null;
+      next[i] = Math.max(from, Math.min(to, ys[i]!));
+    }
+    return next;
+  };
+
+  function supported(heights: Float64Array, rates: Float64Array): boolean {
+    for (let i = 0; i + 1 < n; ++i) {
+      const cap = caps[i]!;
+      const h = keys[i + 1]!.second - keys[i]!.second;
+      if (!(h > 0 && cap >= 0 && cap < Infinity)) continue;
+      const m = (heights[i + 1]! - heights[i]!) / h;
+      const u = rates[i]!;
+      const v = rates[i + 1]!;
+      const minimum = Math.min(6 * m - 4 * u - 2 * v, -6 * m + 2 * u + 4 * v) / h;
+      if (!(minimum >= -cap - 1e-9)) return false;
+    }
+    return true;
+  }
+
   let solved = solveRates(ys);
-  // If no rate adjustment alone can close a short span because an adjacent free passing key
-  // drops too steeply, minimally relax free passing interior heights toward their neighbor chord.
+  if (!solved && keys.some((key, i) => i > 0 && i + 1 < n && key.passes)) {
+    const heights = solveHeights();
+    if (heights && supported(heights, guide)) {
+      ys.set(heights);
+      solved = guide;
+    }
+  }
+  // Both rates and passing heights may need to change together. Try the
+  // neighbouring chords and check the resulting cubics on the original caps.
   if (solved === null) {
     const adjusted = ys.slice();
     let hasPassing: boolean = false;
@@ -167,7 +224,7 @@ export function boundUnilateralFall<T extends IKey>(
       }
     }
   }
-  if (solved === null) return keys;
+  if (solved === null || !supported(ys, solved)) return keys;
 
   let changed: boolean = false;
   const result = keys.map((key, i): T => {

@@ -4,6 +4,8 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
+import { lowerSum } from "../clearance/lowerSum";
+import { upperSum } from "../clearance/upperSum";
 import type { IFlightWay } from "./IFlightWay";
 
 /**
@@ -97,11 +99,11 @@ export function prepareArc({ state, start, end, pull, twist, sway = NONE, shift 
         }
         if (hasShift) {
           // Ease `3s^2 - 2s^3` lies in `[0, 1]` on `[0, 1]`, so adding `[min(0, f), max(0, f)]` encloses it.
-          if (f < 0) lo += f;
-          else hi += f;
+          if (f < 0) lo = lowerSum(lo, f);
+          else hi = upperSum(hi, f);
         }
-        out[axis] = lo - reach;
-        out[axis + 3] = hi + reach;
+        out[axis] = lowerSum(lo, -reach);
+        out[axis + 3] = upperSum(hi, reach);
       }
     },
     read: (second, out): void => {

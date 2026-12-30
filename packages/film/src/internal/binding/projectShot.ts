@@ -134,13 +134,14 @@ export function projectShot(
   let projectedStaging: Pick<IBinding.IProjected, "staging" | "models"> | undefined =
     stagingKey === undefined ? undefined : cache?.stagings.get(stagingKey);
   if (projectedStaging === undefined) {
-    projectedStaging = projectStaging(
+    const read = () => projectStaging(
       context,
       staging,
       source,
       environment,
       clockOnly,
     );
+    projectedStaging = cache?.capture ? cache.capture(read, (value) => value.staging) : read();
     if (stagingKey !== undefined) cache?.stagings.set(stagingKey, projectedStaging);
   }
   const value: IBinding.IProjected = {

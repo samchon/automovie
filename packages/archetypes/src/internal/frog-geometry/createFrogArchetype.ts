@@ -5,7 +5,6 @@ import { ANIMAL_DETAILS } from "../animal-detail/ANIMAL_DETAILS";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { dressModel } from "../detail-forms/dressModel";
 import { declareJointedBuild } from "../jointed-legs/declareJointedBuild";
-import { strayRides } from "../jointed-legs/strayRides";
 import { FROG_BUILD } from "./FROG_BUILD";
 import { FROG_COLORS } from "./FROG_COLORS";
 import { FROG_UNITS } from "./FROG_UNITS";
@@ -34,7 +33,6 @@ export function createFrogArchetype(
         length: "The frog has a body.",
         mass: "The frog weighs something.",
       }),
-      constraints: strayRides(made),
     },
     ...declareJointedBuild<
       AutoMovieArchetypeFrog.Dimension,

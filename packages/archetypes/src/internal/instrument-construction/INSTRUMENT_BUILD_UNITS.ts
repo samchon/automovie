@@ -10,6 +10,7 @@ export const INSTRUMENT_BUILD_UNITS: Readonly<
   width: "m",
   depth: "m",
   keyHeight: "m",
+  keys: "",
   octave: "m",
   keyLength: "m",
   blackLength: "m",

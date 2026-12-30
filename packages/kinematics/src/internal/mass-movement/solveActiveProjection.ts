@@ -10,6 +10,7 @@ import type { IBoundedProjection } from "./IBoundedProjection";
 import type { IBoundedValues } from "./IBoundedValues";
 import type { ILevelPoint } from "./ILevelPoint";
 import { measureSupportError } from "./measureSupportError";
+import { measureSupportRowSizes } from "./measureSupportRowSizes";
 import { projectContactBlocks } from "./projectContactBlocks";
 
 /**
@@ -47,7 +48,7 @@ export function solveActiveProjection(
   const active: Int8Array = new Int8Array(rows);
   const face = state.face && sameMatrix(state.face.matrix, matrix)
     ? state.face : undefined;
-  const sizes: IRowSizes = face?.sizes ?? measureRows(matrix);
+  const sizes = face?.sizes ?? measureSupportRowSizes(matrix);
   function attempt(base: Float64Array, fixed: Uint8Array | null) {
     const { x, rows, sides, bounds, dual, basis } = projectContactBlocks(
       system,
@@ -194,31 +195,6 @@ function sameMatrix(a: Quadratic.IMatrix, b: Quadratic.IMatrix): boolean {
   return true;
 }
 
-interface IRowSizes {
-  readonly most: Float64Array;
-  readonly length: Float64Array;
-}
-
-/** Measure the rows of a matrix, which every attempt on it shares. */
-function measureRows(
-  { rows, columns, start, index, value }: Quadratic.IMatrix,
-): IRowSizes {
-  const most: Float64Array = new Float64Array(rows);
-  const end: number = start[columns]!;
-  for (let at: number = 0; at < end; ++at)
-    most[index[at]!] = Math.max(most[index[at]!]!, Math.abs(value[at]!));
-  const length: Float64Array = new Float64Array(rows);
-  for (let at: number = 0; at < end; ++at) {
-    const row: number = index[at]!;
-    if (most[row] === 0) continue;
-    const share: number = value[at]! / most[row]!;
-    length[row] = length[row]! + share * share;
-  }
-  for (let row: number = 0; row < rows; ++row)
-    length[row] = most[row]! * Math.sqrt(length[row]!);
-  return { most, length };
-}
-
 function multiply(
   { rows, columns, start, index, value }: Quadratic.IMatrix,
   x: Float64Array,
@@ -249,7 +225,7 @@ function verifyFiveChecks(
   targetZ: number,
   system: IBoundedValues,
   matrix: Quadratic.IMatrix,
-  sizes: IRowSizes,
+  sizes: ReturnType<typeof measureSupportRowSizes>,
   x: Float64Array,
   ax: Float64Array,
   basisRows: readonly number[],
@@ -422,11 +398,12 @@ function verifyFiveChecks(
     question.near,
     DISTANCE_ENCLOSURE_SHARE * dHigh,
   );
-  const close = Math.abs(dHigh - dLow) <= distTol;
+  const gap = Math.abs(dHigh - dLow);
+  const close = gap <= distTol && gap + posErr <= (question.tolerance ?? Infinity);
   if (!close) return null;
 
   if (dHigh <= question.near) {
-    return dHigh + posErr <= question.near
+    return dHigh + posErr <= Math.min(question.near, question.tolerance ?? Infinity)
       ? { type: "certified", reserve: 0 }
       : null;
   }

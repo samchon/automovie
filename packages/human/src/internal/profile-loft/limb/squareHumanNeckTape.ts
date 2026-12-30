@@ -1,6 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { tapeHumanPlane } from "./tapeHumanPlane";
+
 /** Leans of the plane that are tried, in degrees forward from upright, and the ends between which the least one is taken. */
 const LEAN: { readonly middle: number; readonly step: number; readonly most: number } = {
   middle: 25,
@@ -18,24 +20,27 @@ const LEAN: { readonly middle: number; readonly step: number; readonly most: num
  *
  * @param read Tape in the plane of a normal: left, up and forward.
  * @param limit Greatest lean in degrees before the tape reaches the skull.
+ * @param differentiate Use the angular derivative on closed cuts to bracket a stationary plane.
  */
 export function squareHumanNeckTape(
-  read: (normal: AutoMovieVector3Tuple) => number | null,
+  read: (normal: AutoMovieVector3Tuple, motion?: tapeHumanPlane.IMotion) => number | null,
   limit: number = LEAN.most,
+  differentiate: boolean = false,
 ): number | null {
   const most: number = Math.max(0, Math.min(LEAN.most, limit));
   let best: number | null = null;
   let direction: number = 0;
   const trials = new Map<number, number | null>();
+  const slopes = differentiate ? new Map<number, number>() : undefined;
   const at = (degrees: number): number | null => {
     const old = trials.get(degrees);
     if (old !== undefined) return old;
     const lean: number = degrees * Math.PI / 180;
-    const tape = read([
-      0,
-      AutoMovieGeometryMath.cos(lean),
-      AutoMovieGeometryMath.sin(lean),
-    ]);
+    const c = AutoMovieGeometryMath.cos(lean), s = AutoMovieGeometryMath.sin(lean);
+    const motion: tapeHumanPlane.IMotion | undefined = slopes
+      ? { normal: [0, -s * Math.PI / 180, c * Math.PI / 180] } : undefined;
+    const tape = read([0, c, s], motion);
+    if (tape !== null && motion?.slope !== undefined) slopes!.set(degrees, motion.slope);
     trials.set(degrees, tape);
     if (tape !== null && (best === null || tape < best)) {
       best = tape;
@@ -63,6 +68,32 @@ export function squareHumanNeckTape(
   };
   const first: number = least(LEAN.middle, LEAN.step);
   if (best === null) return null;
+  if (slopes) {
+    // Keep a minimum bracket on a single closed branch. Re-evaluate
+    // the predicted zero on the actual tape, including its active hull.
+    // A missing, grazing or unbracketed cut retains the value search.
+    const apart = Math.min(LEAN.step, most / 2);
+    const centre = Math.max(apart, Math.min(most - apart, LEAN.middle));
+    let left = centre - apart, right = centre + apart;
+    const mid = slopes.get(centre);
+    if (mid !== undefined) {
+      if (mid < 0) left = centre;
+      else right = centre;
+      for (let i = 0; i < 3; ++i) {
+        const a = slopes.get(left), b = slopes.get(right);
+        if (a === undefined || b === undefined || a > 0 || b < 0 || a === b) break;
+        const angle = left - a * (right - left) / (b - a);
+        if (at(angle) === null) break;
+        const slope = slopes.get(angle);
+        if (slope === undefined) break;
+        // Bound remaining angular movement by the secant curvature.
+        if (Math.abs(slope) * (right - left) <= 0.01 * (b - a) && direction === angle)
+          return best;
+        if (slope < 0) left = angle;
+        else right = angle;
+      }
+    }
+  }
   const last: number = most <= 2 * NEAR ? first : least(first, NEAR);
   at(last);
   // A second parabola can still include the occiput. Its steep

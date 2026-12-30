@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { difference } from "../authored-measures/difference";
 import type { IBoneTree } from "./IBoneTree";
 import { asPartUse } from "./asPartUse";
 import { layBody } from "./layBody";
@@ -17,11 +18,12 @@ import { placedPort } from "./placedPort";
  * Join bones into one assembly.
  *
  * A bone with more than one axis hangs on a chain of empty frames, one for each axis before
- * its last. All of them share the bone's origin and its axes at rest. Every bone and every
- * site is also a public port of its name.
+ * its last. All of them share the bone's origin and its axes at rest. Each exposed bone
+ * and every site is also a public port of its name.
  */
 export function declareBoneTree(input: IBoneTree): IAutoMoviePartAssembly {
   const uses: Record<string, IAutoMoviePartUse> = {};
+  const groups: IAutoMoviePartAssembly.IGroup[] = [];
   const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {};
   const ports: Record<string, IAutoMoviePartRef> = {
     base: A.ref(input.base, "base"),
@@ -39,7 +41,15 @@ export function declareBoneTree(input: IBoneTree): IAutoMoviePartAssembly {
       attached = {};
       children.set(parent, attached);
     }
-    attached[`bone/${child}`] = placedPort({ at: bone.at, turn: bone.turn });
+    attached[`bone/${child}`] = placedPort(bone.basis ?? bone);
+    if (bone.basis !== undefined) {
+      const basis = `${child}/basis`;
+      uses[basis] = A.use(A.frame({
+        in: placedPort({ accepts: "base" }),
+        out: placedPort(bone),
+      }));
+      joins[basis] = A.fixed(A.ref(parent, `bone/${child}`), A.ref(basis, "in"));
+    }
   }
 
   for (const [name, bone] of bones) {
@@ -76,7 +86,7 @@ export function declareBoneTree(input: IBoneTree): IAutoMoviePartAssembly {
         }),
       );
       if (last) own["in"] = placedPort({ turn: axis.turn, accepts: "base" });
-      joins[key] = {
+      const joint: IAutoMoviePartAxis = {
         type: axis.type ?? "hinge",
         from: A.ref(seat, "out"),
         to: A.ref(moved, "in"),
@@ -84,23 +94,45 @@ export function declareBoneTree(input: IBoneTree): IAutoMoviePartAssembly {
         ...(axis.home !== undefined ? { home: axis.home } : {}),
         ...(axis.drive !== undefined ? { drive: axis.drive } : {}),
       };
-      controls[key] = { joint: key };
+      if (axis.enabled === undefined) {
+        joins[key] = joint;
+        controls[key] = { joint: key };
+      } else {
+        const count = { name: key, value: 1, least: 1, reason: "Each axis joins two frames." };
+        groups.push(
+          {
+            index: "axis",
+            count,
+            enabled: axis.enabled,
+            atFirst: { joins: { [key]: joint }, controls: { [key]: { joint: key } } },
+          },
+          {
+            index: "axis",
+            count,
+            enabled: difference<never>(1, axis.enabled),
+            atFirst: { joins: { [key]: A.fixed(joint.from, joint.to) } },
+          },
+        );
+      }
     });
     if (bone.parent !== undefined)
       joins[`bone/${name}`] = A.fixed(
-        A.ref(bone.parent, `bone/${name}`),
+        bone.basis === undefined ? A.ref(bone.parent, `bone/${name}`) : A.ref(`${name}/basis`, "out"),
         axes.length > 0 ? A.ref(`${name}/0`, "in") : A.ref(name, name),
       );
 
     const laid = layBody(name, bone, own);
     Object.assign(uses, laid.uses);
+    groups.push(...laid.groups);
     Object.assign(joins, laid.joins);
-    Object.assign(ports, { [name]: A.ref(name, name) }, laid.ports);
+    if (!bone.internal) ports[name] = A.ref(name, name);
+    Object.assign(ports, laid.ports);
     Object.assign(sites, laid.sites);
   }
 
   return A.assemble({
     base: input.base,
+    ...(groups.length ? { groups } : {}),
     uses,
     joins,
     ports: { ...ports, ...input.exports?.ports },

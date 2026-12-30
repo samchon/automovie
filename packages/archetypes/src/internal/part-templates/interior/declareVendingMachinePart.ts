@@ -1,7 +1,9 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeVendingMachine as VendingMachine } from "../../../models/architecture/interior/AutoMovieArchetypeVendingMachine";
-import { builtCount } from "../../authored-measures/builtCount";
+import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { rectangleOutline } from "../../device-parts/rectangleOutline";
+import { placedPort } from "../placedPort";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -9,10 +11,10 @@ import type { PartPoint } from "../mechanism/PartPoint";
 import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
 import { caseSolids } from "../mechanism/caseSolids";
-import { catalogued } from "../mechanism/catalogued";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
 import { heft } from "../mechanism/heft";
+import { memberGroup } from "../mechanism/memberGroup";
 import { middled } from "../mechanism/middled";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
@@ -40,15 +42,12 @@ export function declareVendingMachinePart(
     ...VendingMachine.BUILD,
     ...own,
   };
-  const levels: number = builtCount(trays.count, 0);
-  const lanes: number = builtCount(goods.columns, 0);
-  const columns: number = builtCount(keypad.columns, 1);
-  const rows: number = builtCount(keypad.rows, 1);
-  const keyed: boolean = columns > 0 && rows > 0;
+  const levels = { name: "trays", value: trays.count, least: 0, reason: "A machine can stand without its trays." };
+  const lanes = { name: "lanes", value: goods.columns, least: 0, reason: "A tray can be sold out." };
   const { width, height, depth } = sized<Dimension>(
     {
       ...middled<VendingMachine.Dimension>(VendingMachine.BANDS),
-      ...catalogued<Readonly<Partial<Record<Dimension, number>>>>(VendingMachine.MODELS, model),
+      ...VendingMachine.MODELS[model ?? "Merchant 4"],
     },
     stated,
   );
@@ -60,66 +59,80 @@ export function declareVendingMachinePart(
   const start: PartMeasure = minus(wall, x);
   const split: PartMeasure = minus(x, controls);
   const rim: PartMeasure = minus(window.margin, x);
-  const bay: PartMeasure = minus(width, wall + controls);
-  const pane: PartMeasure = minus(width, window.margin + controls);
-  const paneAt: PartMeasure = 0.5 * (window.margin - controls);
-  const bayAt: PartMeasure = 0.5 * (wall - controls);
-  const column: PartMeasure = minus(x, 0.5 * controls);
-  const lintel: number = bin.bottom + bin.height;
+  const bay: PartMeasure = minus(width, plus(wall, controls));
+  const pane: PartMeasure = minus(width, plus(window.margin, controls));
+  const paneAt: PartMeasure = times(0.5, minus(window.margin, controls));
+  const bayAt: PartMeasure = times(0.5, minus(wall, controls));
+  const column: PartMeasure = minus(x, times(0.5, controls));
+  const lintel = plus(bin.bottom, bin.height);
   const paneTop: PartMeasure = minus(height, window.margin);
   const steel = (low: PartPoint, high: PartPoint, kg: number): IPartSolid =>
     blockSolid("steel", low, high, heft(kg));
 
-  const shelves: Record<string, IPartSolid> = {};
-  const packets: Record<string, PartPoint> = {};
   const places: Record<string, IPartContact> = {};
-  const run: PartMeasure = minus(depth, door + wall + trays.chute);
-  const lip: PartMeasure = minus(inside, trays.chute);
-  for (let tray = 0; tray < levels; ++tray) {
-    const low: PartMeasure = plus(
-      window.bottom,
-      times(tray / levels, minus(height, window.bottom + wall)),
-    );
-    const top: PartMeasure = plus(low, trays.thickness);
-    shelves[`tray${tray + 1}`] = steel([start, low, plus(back, wall)], [split, top, lip], 6);
-    places[`tray${tray + 1}`] = padContact(
-      [bay, run],
-      [bayAt, top, minus(lip, times(0.5, run))],
-      facing("+y"),
-    );
-    for (let lane = 0; lane < lanes; ++lane)
-      packets[`tray${tray + 1}lane${lane + 1}`] = [
-        plus(start, times((lane + 0.5) / lanes, bay)),
-        plus(top, 0.5 * goods.height),
-        minus(lip, 0.5 * goods.depth),
-      ];
-  }
+  const run = minus(depth, plus(door, wall, trays.chute));
+  const lip = minus(inside, trays.chute);
+  const low = plus(window.bottom, times(
+    { operator: "/", left: minus({ dimension: "{level}" }, 1), right: trays.count },
+    minus(height, window.bottom, wall),
+  ));
+  const top = plus(low, trays.thickness);
+  const packetKey = "tray{level}lane{lane}";
+  const packetMount = `solid-packets-${packetKey}`;
+  const packet: PartPoint = [
+    plus(start, times({ operator: "/", left: minus({ dimension: "{lane}" }, 0.5), right: goods.columns }, bay)),
+    plus(top, times(0.5, goods.height)),
+    minus(lip, times(0.5, goods.depth)),
+  ];
   for (const slot of SLOTS)
     places[slot] = pointContact([column, slots[slot].y, front], facing("+z"));
 
-  const board = { width: columns * keypad.pitch, height: rows * keypad.pitch };
-  const openings = [
-    ...(keyed ? [{ ...board, y: keypad.y }] : []),
-    display,
-    ...SLOTS.map((slot) => slots[slot]),
-  ]
-    .sort((a, b) => a.y - b.y)
-    .map(({ y, height, width }) => ({ y, height, across: { x: column, width } }));
+  const board = { width: times(keypad.columns, keypad.pitch), height: times(keypad.rows, keypad.pitch) };
+  // The compiler cuts each opening in the same panel, independent of the order of the slots.
+  const columnPanel = (keyed: boolean): IPartSolid => {
+    const openings = [
+      display,
+      ...SLOTS.map((slot) => slots[slot]),
+      ...(keyed ? [{ ...board, y: keypad.y }] : []),
+    ];
+    return {
+      material: "steel",
+      at: [column, 0, minus(front, times(0.5, door))],
+      shape: {
+        type: "extrusion",
+        depth: door,
+        outer: rectangleOutline<string>(controls, height, { x: 0, y: times(0.5, height) }),
+        holes: openings.map(({ width, height, y }) =>
+          rectangleOutline<string>(width, height, { x: 0, y }),
+        ),
+      },
+      // One bottom rail and two stiles and a head per opening share the cabinet allocation.
+      ...heft(times(1.5, plus(1, times(3, openings.length)))),
+    };
+  };
   /** What stands behind an opening of the front and ends a little within it. */
   const backed = (
     material: IPartSolid["material"],
     y: number,
-    size: Readonly<{ width: number; height: number }>,
-    thick: number,
+    size: Readonly<{ width: PartMeasure; height: PartMeasure }>,
+    thick: PartMeasure,
   ): IPartSolid =>
     boxSolid(
       material,
       [size.width, size.height, thick],
-      [column, y, plus(inside, 0.5 * thick)],
+      [column, y, plus(inside, times(0.5, thick))],
       heft(0.3),
     );
-  const leaf: PartMeasure = minus(pane, 2 * flap.gap);
-  const drop: number = bin.height - flap.gap;
+  const panel = (keyed: boolean) => memberGroup({
+    members: { body: {
+      solids: {
+        column: columnPanel(keyed),
+        ...(keyed ? { keypad: backed("abs", keypad.y, board, minus(door, keypad.depth)) } : {}),
+      },
+    } },
+  });
+  const leaf: PartMeasure = minus(pane, times(2, flap.gap));
+  const drop = minus(bin.height, flap.gap);
   return declareMechanismPart({
     members: {
       body: {
@@ -144,7 +157,7 @@ export function declareVendingMachinePart(
             [rim, 0, inside],
             [split, height, front],
             [
-              { y: bin.bottom + 0.5 * bin.height, height: bin.height },
+              { y: plus(bin.bottom, times(0.5, bin.height)), height: bin.height },
               {
                 y: times(0.5, plus(window.bottom, paneTop)),
                 height: minus(paneTop, window.bottom),
@@ -152,40 +165,23 @@ export function declareVendingMachinePart(
             ],
             heft(6),
           ),
-          ...piercedBoard(
-            "steel",
-            "column",
-            [split, 0, inside],
-            [x, height, front],
-            openings,
-            heft(1.5),
-          ),
           window: blockSolid(
             "glass",
             [rim, window.bottom, inside],
             [split, paneTop, plus(inside, window.glass)],
             heft(12),
           ),
-          display: backed("glass", display.y, display, door - display.recess),
-          ...(keyed ? { keypad: backed("abs", keypad.y, board, door - keypad.depth) } : {}),
-          ...shelves,
-          ...(levels === 0 || lanes === 0
-            ? {}
-            : {
-                packets: boxSolid(
-                  "cardboard",
-                  [goods.width, goods.height, goods.depth],
-                  [0, 0, 0],
-                  { copies: packets, ...heft(0.07) },
-                ),
-              }),
+          packets: boxSolid("cardboard", [goods.width, goods.height, goods.depth], [0, 0, 0], {
+            ...heft(0.07), copies: {},
+          }),
+          display: backed("glass", display.y, display, minus(door, display.recess)),
           binFloor: steel(
-            [start, bin.bottom - wall, minus(inside, bin.depth)],
+            [start, minus(bin.bottom, wall), minus(inside, bin.depth)],
             [split, bin.bottom, inside],
             2,
           ),
           binBack: steel(
-            [start, bin.bottom, minus(inside, bin.depth + wall)],
+            [start, bin.bottom, minus(inside, plus(bin.depth, wall))],
             [split, window.bottom, minus(inside, bin.depth)],
             2,
           ),
@@ -200,10 +196,10 @@ export function declareVendingMachinePart(
           bin: {
             ...padContact(
               [bay, bin.depth],
-              [bayAt, bin.bottom, minus(inside, 0.5 * bin.depth)],
+              [bayAt, bin.bottom, minus(inside, times(0.5, bin.depth))],
               facing("+y"),
             ),
-            height: window.bottom - bin.bottom,
+            height: minus(window.bottom, bin.bottom),
           },
           ...places,
         },
@@ -220,27 +216,47 @@ export function declareVendingMachinePart(
           leaf: boxSolid(
             "abs",
             [leaf, drop, flap.thickness],
-            [paneAt, lintel - 0.5 * drop, minus(front, 0.5 * flap.thickness)],
+            [paneAt, minus(lintel, times(0.5, drop)), minus(front, times(0.5, flap.thickness))],
             heft(1),
           ),
         },
         sites: {
-          flapFace: padContact([leaf, drop], [paneAt, lintel - 0.5 * drop, front], facing("+z")),
+          flapFace: padContact([leaf, drop], [paneAt, minus(lintel, times(0.5, drop)), front], facing("+z")),
         },
       },
-      ...keyField({ ...keypad, columns, rows, size: keypad.cap }, [
-        column,
-        keypad.y,
-        minus(front, keypad.depth),
-      ]),
     },
+    groups: [
+      keyField({ ...keypad, size: keypad.cap }, [column, keypad.y, minus(front, keypad.depth)], {
+        fitted: panel(true), empty: panel(false),
+      }),
+      {
+        count: levels, index: "level", first: 1,
+        empty: { groups: [{ count: lanes, index: "lane" }] },
+        each: {
+          ...memberGroup({ members: { body: {
+            solids: { "tray{level}": steel([start, low, plus(back, wall)], [split, top, lip], 6) },
+            sites: {
+              "tray{level}": padContact(
+                [bay, run], [bayAt, top, minus(lip, times(0.5, run))], facing("+y"),
+              ),
+            },
+          } } }),
+          groups: [{
+            count: lanes, index: "lane", first: 1,
+            each: {
+              copies: { "body-packets": [{ key: packetKey }] },
+              childPorts: { body: { [packetMount]: placedPort({ at: packet }) } },
+              joins: {
+                [`body-packets-${packetKey}`]: A.fixed(
+                  A.ref("body", packetMount), A.ref("body-packets", "origin", packetKey),
+                ),
+              },
+            },
+          }],
+        },
+      },
+    ],
     totalKg: mass ?? VendingMachine.REFERENCE.mass,
     drawings,
-    counts: {
-      trays: { count: trays.count, least: 0, reason: "A machine can stand without its trays." },
-      lanes: { count: goods.columns, least: 0, reason: "A tray can be sold out." },
-      keypadColumns: { count: keypad.columns, least: 1, reason: "A keypad has a key." },
-      keypadRows: { count: keypad.rows, least: 1, reason: "A keypad has a key." },
-    },
   });
 }

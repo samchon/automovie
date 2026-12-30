@@ -1,4 +1,4 @@
-import type { IAutoMoviePartAssembly, IAutoMovieVector2 } from "@automovie/interface";
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeBalanceBeam } from "../../models/gym/AutoMovieArchetypeBalanceBeam";
@@ -26,7 +26,7 @@ export function declareBalanceBeamPart(
 ): IAutoMoviePartAssembly {
   const rule = (
     dimension: "length" | "height" | "width" | "sectionWidth" | "sectionDepth",
-  ): number => bandMiddle(BALANCE_BEAM_BANDS[dimension]!);
+  ): Measure => bandMiddle(BALANCE_BEAM_BANDS[dimension]!);
   const {
     length = rule("length"),
     height = rule("height"),
@@ -55,11 +55,11 @@ export function declareBalanceBeamPart(
     span: Measure,
     endScale: number,
   ): IStandingBodies.ISolid["drawing"] => {
-    const ring = (scale: number): readonly IAutoMovieVector2[] =>
+    const ring = (scale: number) =>
       outer.map(({ x, y }) => ({
         x: M.times(scale, x),
         y: M.times(scale, y),
-      })) as readonly IAutoMovieVector2[];
+      }));
     return Sketch.sweep<string>({
       correspondence: "parameter",
       spine: {
@@ -91,14 +91,14 @@ export function declareBalanceBeamPart(
   const middle: Measure = M.less(height, M.times(0.5, sectionDepth));
   const tall: Measure = M.less(M.less(height, sectionDepth), baseHeight);
   const end = (name: string, side: 1 | -1): Record<string, IStandingBodies.Solid> => {
-    const z: Measure = M.times(0.5 * side, stands);
+    const z: Measure = M.times(M.times(0.5, side), stands);
     const post: IStandingBodies.Point = [0, M.plus(baseHeight, M.times(0.5, tall)), z];
     // From a brace's own thickness inside the end of the base into the middle of the post.
     const toe: Measure = M.less(M.times(0.5, baseWidth), brace);
     return {
       [`${name}Pad`]: piece(`pad-${name}`, "pads", {
         shape: { type: "extrusion", outer, depth: padding },
-        at: [0, middle, M.times(0.5 * side, M.less(length, padding))],
+        at: [0, middle, M.times(M.times(0.5, side), M.less(length, padding))],
         material: "foam",
         drawing: beamSweep(padding, 0.9),
       }),

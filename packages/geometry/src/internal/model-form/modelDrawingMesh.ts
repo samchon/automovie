@@ -1,5 +1,6 @@
 import type {
   IAutoMovieConstructionLoft,
+  IAutoMovieGeometryError,
   IAutoMovieMesh,
   IAutoMovieModelDrawing,
   IAutoMoviePhysicalHullFaces,
@@ -23,18 +24,26 @@ import { validateMesh } from "../shape-validation/validateMesh";
 import { meshSweep } from "../sweep-form/meshSweep";
 import { add } from "../vectors/vector3";
 import { FormFailure } from "./FormFailure";
+import { arcSegments } from "./arcSegments";
 import { drawingBudget } from "./drawingBudget";
+import { ellipseAxes } from "./ellipseAxes";
+import { orderDrawingLoop } from "./orderLoft";
+import { paddedDrawing } from "./paddedDrawing";
+import { quarterStep } from "./quarterStep";
+import { sectionKnots } from "./sectionKnots";
 import { truncateHull } from "./truncateHull";
+import { tubeDrawing } from "./tubeDrawing";
 import { turnMeridian } from "./turnMeridian";
 
 /** Realize a rigid visual surface without asking the solid compiler for a decomposition. */
 export function modelDrawingMesh(
   form: IAutoMovieModelDrawing.IForm,
   hull?: IAutoMoviePhysicalHullFaces.IHull,
+  warnings?: IAutoMovieGeometryError[],
 ): IAutoMovieMesh {
-  if (form.type === "group") return groupedMesh(form);
+  if (form.type === "group") return groupedMesh(form, warnings);
   try {
-    const mesh: IAutoMovieMesh = draw(form, hull);
+    const mesh: IAutoMovieMesh = draw(form, hull, warnings);
     const topology = inspectMeshTopology(mesh);
     if (!topology.triangles || topology.degenerate || topology.nonManifoldEdges)
       throw new RangeError("A drawing needs nondegenerate manifold triangles.");
@@ -55,18 +64,28 @@ export function modelDrawingMesh(
 /** Each body is closed by itself, so bodies that touch or overlap need no common surface. */
 function groupedMesh(
   { bodies }: IAutoMovieModelDrawing.IGroup,
+  warnings?: IAutoMovieGeometryError[],
 ): IAutoMovieMesh {
   if (!bodies.length) throw new RangeError("A group needs a body.");
   const drawn: Map<IAutoMovieModelDrawing.IForm, IAutoMovieMesh> = new Map();
+  let reports: Map<IAutoMovieModelDrawing.IForm, IAutoMovieGeometryError[]> | undefined;
   let vertices: number = 0;
   let indices: number = 0;
   return mergeMeshes(
     bodies.map(
       (
         { form, offset, turn, reach }: IAutoMovieModelDrawing.IBody,
+        index: number,
       ): IAutoMovieMesh => {
         let mesh: IAutoMovieMesh | undefined = drawn.get(form);
-        if (!mesh) drawn.set(form, (mesh = modelDrawingMesh(form)));
+        if (!mesh) {
+          const own: IAutoMovieGeometryError[] = [];
+          drawn.set(form, (mesh = modelDrawingMesh(form, undefined, own)));
+          if (own.length) (reports ??= new Map()).set(form, own);
+        }
+        if (reports && warnings)
+          for (const warning of reports.get(form) ?? [])
+            warnings.push({ ...warning, path: warning.path.replace("$input", `$input.bodies[${index}].form`) });
         drawingBudget(vertices += mesh.positions.length / 3);
         drawingBudget((indices += mesh.indices?.length ?? 0) / 6);
         if (!offset && !turn && !reach) return mesh;
@@ -89,6 +108,7 @@ function groupedMesh(
 function draw(
   form: Exclude<IAutoMovieModelDrawing.IForm, IAutoMovieModelDrawing.IGroup>,
   hull?: IAutoMoviePhysicalHullFaces.IHull,
+  warnings?: IAutoMovieGeometryError[],
 ): IAutoMovieMesh {
   switch (form.type) {
     case "truncate":
@@ -98,6 +118,10 @@ function draw(
       return truncateHull(hull, form.share);
     case "loft":
       return loft(form);
+    case "padded":
+      return paddedDrawing(form);
+    case "tube":
+      return tubeDrawing(form);
     case "bevel": {
       const { width, height, depth, inset } = form;
       if (inset <= 0 || 2 * inset >= Math.min(width, height, depth))
@@ -121,13 +145,13 @@ function draw(
       return buildConvexHull(points);
     }
     case "revolve":
-      return turnMeridian(form.profile, form.arc);
+      return turnMeridian(form.profile, form.arc, form.closed);
     case "sweep": {
       const { sweep } = form;
-      const rows: number = sweep.spine.points.length +
-        sweep.stations.length +
-        (sweep.scale?.length ??
-        0);
+      let rows = sweep.stations.length + (sweep.scale?.length ?? 0);
+      for (const point of sweep.spine.points)
+        rows += "x" in point ? 1
+          : arcSegments(point, ellipseAxes(point)) + Number(Math.abs(point.to - point.from) !== 360);
       let width: number = 0;
       for (const { section, holes = [] } of sweep.stations) {
         let own: number = 0;
@@ -139,6 +163,9 @@ function draw(
       // The stated rows and corners alone, before any of them is divided.
       drawingBudget(rows * width);
       const result = meshSweep({ sweep, shading: "smooth" });
+      if (result.warnings && warnings)
+        for (const warning of result.warnings)
+          warnings.push({ ...warning, path: warning.path.replace("$input.spine", "$input.sweep.spine") });
       if (!result.success)
         throw new FormFailure("model.drawing", result.errors);
       drawingBudget(result.value.positions.length / 3);
@@ -175,30 +202,19 @@ function draw(
   }
 }
 
-function loft(form: IAutoMovieConstructionLoft): IAutoMovieMesh {
-  if (form.axis.type === "curved") {
-    const { knots, step } = form.axis;
+function loft(form: IAutoMovieModelDrawing.ILoft): IAutoMovieMesh {
+  const expanded: IAutoMovieConstructionLoft = expandLoftCurves(form);
+  if (expanded.axis.type === "curved") {
+    const { knots, step } = expanded.axis;
     if (step <= 0 || knots.length < 2)
       throw new RangeError("A curved axis needs a positive step and two knots.");
     drawingBudget(
       knots.length + Math.ceil((knots.at(-1)!.station - knots[0]!.station) / step),
     );
   }
-  drawingBudget(form.loops.length);
-  let cells: number = 0;
-  for (const loop of form.loops) {
-    let rows: number = loop.sections.length;
-    drawingBudget(rows * rows);
-    for (const guide of loop.guides ?? []) rows += guide.points.length;
-    let phases: number = 0;
-    for (const section of loop.sections) phases += section.outline.length;
-    // The station interpolator also prepares one basis spline per section.
-    cells += rows * phases + loop.sections.length * loop.sections.length;
-    drawingBudget(cells);
-  }
   // The lines round the walls and the rings each take half, because what they miss adds up.
   const deviation: number = DRAWN_DEVIATION / 2;
-  const prepared = prepareLoftForm(form, deviation);
+  const prepared = prepareLoftForm(expanded, deviation);
   if (!prepared.success)
     throw new FormFailure("model.drawing", prepared.errors);
   const result = meshSections(prepared.value, deviation);
@@ -207,4 +223,111 @@ function loft(form: IAutoMovieConstructionLoft): IAutoMovieMesh {
   drawingBudget(positions.length / 3);
   drawingBudget(indices.length / 6);
   return meshOf(positions, indices);
+}
+
+/** Expand optional drawing-only section curves into intermediate loft sections before construction. */
+function expandLoftCurves(form: IAutoMovieModelDrawing.ILoft): IAutoMovieConstructionLoft {
+  drawingBudget(form.loops.length);
+  let cells = 0;
+  const loops: IAutoMovieConstructionLoft.ILoop[] = form.loops.map((source) => {
+    const loop = orderDrawingLoop(source);
+    let totalRows: number = loop.sections.length;
+    for (let i: number = 0; i < loop.sections.length; ++i) {
+      const curve = loop.sections[i]!.curve;
+      if (curve === undefined) continue;
+      if (i + 1 >= loop.sections.length)
+        throw new RangeError("A loft section curve cannot appear on the last section.");
+      if (
+        !Number.isSafeInteger(curve.segments) ||
+        curve.segments < 2 ||
+        curve.segments > 0xffffffff
+      )
+        throw new RangeError("A loft section curve requires at least two whole segments.");
+      totalRows += curve.segments - 1;
+      drawingBudget(totalRows * totalRows);
+    }
+
+    // Charge the station basis and all guide rows before allocating curve knots.
+    cells += totalRows * totalRows;
+    drawingBudget(cells);
+    let rows = totalRows;
+    for (const guide of loop.guides ?? []) rows += guide.points.length;
+    const sections = loop.sections.map(({ station, outline, curve }) => {
+      const copies = rows * (curve?.segments ?? 1);
+      const knots = sectionKnots(outline, cells, copies);
+      cells += copies * knots.length;
+      drawingBudget(cells);
+      return { station, outline: knots };
+    });
+    if (totalRows === sections.length) return { ...loop, sections };
+
+    const outSections: IAutoMovieConstructionLoft.ISection[] = [];
+    for (let i: number = 0; i < loop.sections.length; ++i) {
+      const secA = sections[i]!;
+      const { curve } = loop.sections[i]!;
+      outSections.push(secA);
+      if (curve === undefined) continue;
+
+      const secB = sections[i + 1]!;
+      const hasBow: boolean = "bow" in curve && curve.bow !== undefined;
+      const hasQuarter: boolean = "quarter" in curve && curve.quarter !== undefined;
+      if (hasBow === hasQuarter)
+        throw new RangeError("A loft section curve must state either bow or quarter.");
+      if (hasBow) {
+        const bow = curve.bow!;
+        if (
+          !Array.isArray(bow) ||
+          bow.length !== 2 ||
+          !Number.isFinite(bow[0]) ||
+          !Number.isFinite(bow[1])
+        )
+          throw new RangeError("A loft curve bow must be a finite 2D offset.");
+      } else if (curve.quarter !== "start" && curve.quarter !== "end") {
+        throw new RangeError('A loft curve quarter must be "start" or "end".');
+      }
+      if (secA.outline.length !== secB.outline.length)
+        throw new RangeError("A loft section curve requires equal knot counts on adjacent sections.");
+      for (let k: number = 0; k < secA.outline.length; ++k) {
+        const ka = secA.outline[k]!;
+        const kb = secB.outline[k]!;
+        if (ka.corner !== kb.corner || ka.mark !== kb.mark)
+          throw new RangeError("A loft section curve requires matching corners and marks in order.");
+      }
+
+      const dStation: number = secB.station - secA.station;
+      const segments: number = curve.segments;
+      for (let step: number = 1; step < segments; ++step) {
+        const t: number = step / segments;
+        let stationFrac: number;
+        let blend: number;
+        let bowU: number = 0;
+        let bowV: number = 0;
+        if (hasBow) {
+          stationFrac = t;
+          blend = t;
+          const lift: number = 4 * t * (1 - t);
+          bowU = lift * curve.bow![0];
+          bowV = lift * curve.bow![1];
+        } else {
+          [stationFrac, blend] = quarterStep(curve.quarter!, t);
+        }
+        const outline: IAutoMovieConstructionLoft.IKnot[] = secA.outline.map((ka, k) => {
+          const kb = secB.outline[k]!;
+          return {
+            ...ka,
+            point: [
+              ka.point[0] + blend * (kb.point[0] - ka.point[0]) + bowU,
+              ka.point[1] + blend * (kb.point[1] - ka.point[1]) + bowV,
+            ] as const,
+          };
+        });
+        outSections.push({
+          station: secA.station + stationFrac * dStation,
+          outline,
+        });
+      }
+    }
+    return { ...loop, sections: outSections };
+  });
+  return { ...form, loops };
 }

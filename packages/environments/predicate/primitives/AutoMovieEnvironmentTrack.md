@@ -2,9 +2,11 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#api-composition
 
-`section` calls only `src/internal/primitives/declareRideSection.ts`, with `segments` and `finish` defaulting to `RIDE_RAIL`. The catalog case varies `finish` and `segments`.
+`section` calls only `src/internal/primitives/declareRideSection.ts`, which now declares the rails as `pair: { gauge, width, height }` and computes no vertex, with `segments` and `finish` defaulting to `RIDE_RAIL`. Geometry lowers the pair in `packages/geometry/src/internal/environment-runtime/carrierPairOutlines.ts`, which reports a nonpositive or non-finite dimension and a gauge no wider than a rail at its field. The catalog case varies `segments` and `finish`. The rail pair case in `src/internal/test/carrierProfiles.test.ts` builds its section through this function inside `Track.carrier`, changes each dimension, compares with a fresh compiler and reads each faulty field beside a sound neighbor. The local vertex derivation is repaired.
 
-Defect: the helper computes the section vertices in the package. It halves `width`, offsets two rectangles by minus and plus half the `gauge`, and returns eight points; a gauge of 1.25 with a width of 0.125 puts a rail edge at x = 0.5625. The clause names section vertices as a result that must not be derived locally. The compiler receives no `gauge`, so a gauge no wider than one rail yields overlapping outlines that it cannot diagnose by cause. Cause: `IAutoMovieEnvironmentCarrierSection` can state numeric outlines only. Owner: the interface and compiler owners together with Environments. Repair: add a declared rail pair carrying gauge, width and height, let the compiler derive the outlines and report the gauge, and map to it here.
+In earlier checks the compiler produced separate rail outlines for the stated gauge and section size and reported each invalid dimension at its own field.
+
+The exported `AutoMovieEnvironmentDefaults.RAIL` and this builder refer to the same `RIDE_RAIL.ts` table. Omission supplies 32 segments and steel with color `#696f7d`, metallic 0.55 and roughness 0.52. The fixed section id `track` links `Ride.trackedRideSpace` car and stop relations to their way. The existing pair observations precede the changes to both ride source paths. Verification must compare those two consumers and a direct carrier with the same dimensions and neighboring platform on the reviewed revision.
 
 - satisfied: false
 
@@ -12,9 +14,15 @@ Defect: the helper computes the section vertices in the package. It halves `widt
 
 ## @evidence .agents/skills/contracts/clauses.md#api-composition
 
-`carrier` calls only `src/internal/primitives/declareCarrier.ts`, which adds `type: "carrier"` and wraps a raw part or part-model reference of each car as `{ part }`, while keeping a use, a model declaration, a supplied model or another reference. It lays no rail and locates no car itself. `src/primitives/AutoMovieEnvironmentTrack.test.ts` runs a different vehicle on one way by its running site, and the catalog case varies the way slope, `casing`, `stops`, `sections` and `couplings`.
+`carrier` calls only `src/internal/primitives/declareCarrier.ts`, which adds `type: "carrier"`, wraps each car model with the neutral `src/internal/primitives/asCarModel.ts`, and passes sections through as stated. `src/internal/test/catalogCoverage.test.ts` checks named entrances and direct joints at open poses, an unknown entrance, and an inline model declaration, a supplied model and both of their references retained as given. `src/internal/test/carrierProfiles.test.ts` runs a raw part as a car beside a declared rail pair through this function. The earlier untraced supplied-model branch is covered.
 
-Missing proof: the car's `entrances`, `open`, joints and values are not varied, and the two branches of the model wrapping that keep a model declaration or a non-part reference have no case. Owner: Environments tests. Repair: run those source forms and car fields through this function and read the compiled cars. A related note for the same owner: `src/internal/templates/declareLift.ts` repeats this wrapping expression.
+`src/internal/primitives/declareCarrier.ts` passes the normalized cars, door fills and fittings through one `src/internal/primitives/shareModels.ts` function per carrier. It keeps the first definition and each occurrence's location and leaves conflicting definitions for diagnosis. In `src/internal/test/declarationFaults.test.ts`, `Track.carrier shares one supplied model across the car and both call plates` and `Track.carrier keeps reused landing doors distinct from a conflicting definition` formerly reported duplicate ids for equal uses. Both matched explicit references at low and high stops after the change, while the wider jamb under the same id still failed.
+
+Config previously rejected calls outside the permitted declaration layers. The carrier now owns the model registry. The inventory and layer checks subsequently passed. Earlier registry checks covered car, door and plate reuse and a conflicting definition.
+
+In those checks the car and both plates shared a definition while their placements stayed distinct. Replacing a door with a conflicting model still failed.
+
+A missing car reaches `asCarModel.ts` before `shareModels.ts`. A missing stop door or fitting reaches the registry directly. The two membership tests could throw before independent cars or stops reached compilation. The conversion and registry now forward a missing model without wrapping it, registering an id or changing the other occurrences. The shared door and plate cases above use definitions or references. Missing sources and unchanged neighboring stops remain unverified.
 
 - satisfied: false
 
@@ -22,8 +30,10 @@ Missing proof: the car's `entrances`, `open`, joints and values are not varied, 
 
 ## @evidence .agents/skills/contracts/clauses.md#api-composition
 
-`trackedRideSpace` calls `src/internal/primitives/declareTrackedRideSpace.ts`, which uses only the public `AutoMovieEnvironmentFixture.placementSet` and `AutoMovieEnvironmentSpace.compose`. Each car becomes one placement along its named way with an optional running site, the platforms stay as given, and `ways` is assigned as stated. `src/primitives/AutoMovieEnvironmentTrack.test.ts#follows the named running site without a second frame at the platform` checks the running site through it. The catalog case varies nothing because every input is required.
+`trackedRideSpace` calls `src/internal/primitives/declareTrackedRideSpace.ts`, which uses only the public `Fixture.placementSet` and `Space.compose` and assigns `ways` as stated. `Track.trackedRideSpace handles keyed car and platform edits beside a missing way` in `src/internal/test/editedSpaces.test.ts` adds, removes and reorders cars, turns the way, moves a platform and reads a missing way reported while another car stands.
 
-Missing proof: no case adds, removes or reorders cars, changes `ways` or `platforms` in a controlled pair, or names a way that does not exist. Owner: Environments tests. Repair: add those edits and one missing-way fault through this function and check that the other cars stand.
+In earlier checks car edits and a platform move followed the rotated way. A missing way left the independent car standing.
+
+Each car keeps its name, part, way, rest distance and optional running site. Moving placements precede fixed platforms. A missing part previously interrupted `Fixture.placementSet` before the platforms reached `Space.compose`. The common `asPartUse.ts` mapping keeps the missing part at the car's path and leaves the platform list intact. `bindPartSpace.ts` attributes the missing source to `places[i].use.part` in car order. The compiler skips assembly of the bad use independently of binding the following fixed platform. The missing-way control in `src/internal/test/editedSpaces.test.ts` keeps a valid car source. It does not cover a platform retained beside a missing car source.
 
 - satisfied: false

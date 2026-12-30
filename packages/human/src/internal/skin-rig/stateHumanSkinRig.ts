@@ -16,6 +16,7 @@ import { clinicalAxes } from "../figure-rig/clinicalAxes";
 import { encloseRange } from "../figure-rig/encloseRange";
 import { figureCouplings } from "../figure-rig/figureCouplings";
 import { girdleLaw } from "../figure-rig/girdleLaw";
+import { shoulderBorder } from "../figure-rig/shoulderBorder";
 import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
 import { DEFAULT_JOINT_AXES } from "../humanoid-rom/DEFAULT_JOINT_AXES";
 import { HUMAN_JOINT_LIMITS } from "../humanoid-rom/HUMAN_JOINT_LIMITS";
@@ -50,7 +51,8 @@ import { stateSkinHelper } from "./stateSkinHelper";
  *
  * @param channels Channels that move a shape of this skin and no joint.
  */
-export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJoints, channels = [] }: {
+export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJoints, channels = [], readBorder = shoulderBorder }: {
+  readonly readBorder?: typeof shoulderBorder;
   readonly skeleton: IHumanSkeleton;
   readonly jointAxes: Readonly<Partial<Record<string, IHumanJointAxes>>>;
   readonly restFrames: Readonly<Partial<Record<string, IHumanRestAngles>>>;
@@ -97,7 +99,7 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
       return [
         [
           bone.bone,
-          { frame, ...stateSkinArm(side, bone.constraint, law, frame) },
+          { frame, ...stateSkinArm(side, bone.constraint, law, frame, readBorder(side, law)) },
         ],
       ];
     }),

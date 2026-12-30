@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { withReference } from "../authored-measures/withReference";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { dressModel } from "../detail-forms/dressModel";
 import { CART_DRESS } from "../vehicle-detail/CART_DRESS";
@@ -75,7 +76,14 @@ export function declareCart(
     fits: forms.flatMap((form) => form.fits ?? []),
     connections: forms.flatMap((form) => form.connections ?? []),
     joints: forms.flatMap((form) => form.joints ?? []),
-    rig: { couplings: forms.flatMap((form) => form.couplings ?? []) },
+    rig: {
+      couplings: forms.flatMap((form) => form.couplings ?? []),
+      symmetries: sidesAlike(
+        forms.flatMap((form) => form.pairs ?? []),
+        "x",
+        forms.flatMap((form) => form.opposed ?? []).map((of) => ({ of })),
+      ),
+    },
     sites: touching(forms.flatMap((form) => form.sites ?? [])),
     repeats: forms.flatMap((form) => form.repeats ?? []),
     relations: forms.flatMap((form) => form.relations ?? []),

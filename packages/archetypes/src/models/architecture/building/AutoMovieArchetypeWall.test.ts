@@ -46,6 +46,34 @@ for (const kind of ["low", "full"] as const)
     }
   });
 
+test("keeps the ledge but offers a seat only on the chosen wall forms", () => {
+  const size = { length: 2.4, height: 0.55, thickness: 0.4, mass: 520 };
+  for (const [choice, seated] of [
+    [{ kind: "full" }, false],
+    [{ kind: "low" }, true],
+    [{ form: { name: "partition", seat: false } }, false],
+    [{ form: { name: "parapet", seat: true } }, true],
+  ] as const) {
+    const params = { ...size, ...choice };
+    const model = prepareArchetype(AutoMovieArchetypeWall.create(params, 4));
+    const fixture = openPartFixture({ wall: AutoMovieArchetypeWall.part(params) });
+    try {
+      const sites = model.model.affordances.map(({ id }) => id);
+      assert.equal(sites.includes("seat"), seated);
+      assert.equal(fixture.sites("wall").includes("seat"), seated);
+      assert.equal(model.affordance("top").length, size.length);
+      for (const site of ["top", "seat"] as const) {
+        if (site === "seat" && !seated) continue;
+        const { x, y, z } = model.site(site);
+        assert.deepEqual([x, y, z], [0, 0.55, 0.2]);
+        assert.deepEqual(fixture.port("wall", site).at, [x, y, z]);
+      }
+    } finally {
+      fixture.close();
+    }
+  }
+});
+
 const masonry = {
   length: 1, height: 0.5, thickness: 0.2, mass: 80, fractureEnergy: 71,
   breach: {
@@ -74,6 +102,16 @@ test("selects only the block inside each breach and reports a miss", () => {
     assert.equal(max.x, centre + 0.125);
     assert.equal(min.y, 0);
     assert.equal(max.y, 0.25);
+    const finished = prepareArchetype(AutoMovieArchetypeWall.create({
+      ...masonry, kind: "full", breach: { ...masonry.breach, centre },
+    }));
+    assert.equal(finished.model.fractures.length, 1);
+    const released = finished.model.fractures[0]!.parts;
+    assert.equal(released.length, 1);
+    const blockPart = finished.model.parts.find(({ id }) => id === released[0]);
+    assert.ok(blockPart);
+    assert.deepEqual(AutoMovieGeometryModel.restExtent([blockPart]), { min, max });
+    assert.equal(finished.model.contact?.fracture, 71);
   }
   const miss = hit(3);
   assert.equal(miss.success, false);

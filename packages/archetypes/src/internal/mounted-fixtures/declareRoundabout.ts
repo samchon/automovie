@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
+import { ROUNDABOUT_FIT } from "./ROUNDABOUT_FIT";
 import { ROUNDABOUT_UNITS } from "./ROUNDABOUT_UNITS";
 import { declareRoundaboutDisc } from "./declareRoundaboutDisc";
 
@@ -15,7 +16,7 @@ export function declareRoundabout(
   AutoMovieArchetypeRoundabout.Affordance,
   Dimension
 > {
-  const { location, id, bars = BARS, colors: chosen, ...sizes } = params;
+  const { location, id, bars = ROUNDABOUT_FIT.bars, colors: chosen, ...sizes } = params;
   const colors = { ...FIXTURE_COLORS.roundabout, ...chosen };
   const disc = declareRoundaboutDisc(bars, colors);
   return {
@@ -28,43 +29,11 @@ export function declareRoundabout(
       ROUNDABOUT_UNITS,
       sizes,
       undefined,
-      [
-        {
-          terms: { height: 1, deck: -1 },
-          minimum: 0,
-          open: "minimum",
-          reason: "The platform turns above the ground.",
-        },
-        {
-          terms: { radius: 1, spindleRadius: -1 },
-          minimum: 0,
-          reason: "The spindle stands inside the platform.",
-        },
-        {
-          terms: { radius: 1, inboard: -1 },
-          minimum: 0,
-          reason: "The grab bars stand on their own side of the spindle.",
-        },
-        {
-          terms: { barHeight: 1, gripLength: -1 },
-          minimum: 0,
-          reason: "A hand's hold lies on its bar.",
-        },
-        {
-          terms: { mass: 1, discMass: -1 },
-          minimum: 0,
-          reason: "The disc is a part of the roundabout's mass.",
-        },
-      ],
+      ROUNDABOUT_FIT.constraints,
       undefined,
-      {
-        barReach: difference(
-          quantity<Dimension>("radius"),
-          quantity<Dimension>("inboard"),
-        ),
-      },
+      ROUNDABOUT_FIT.laws,
     ),
-    relations: disc.relations,
+    groups: disc.groups,
     parts: [
       {
         id: "spindle",
@@ -87,23 +56,19 @@ export function declareRoundabout(
       ...disc.parts,
     ],
     connections: disc.connections,
-    repeats: disc.repeats,
     joints: disc.joints,
     sites: disc.sites,
+    // The spindle stays fixed. The rest of the mass belongs to the deck and
+    // whichever posts the compiler places, even when a choice omits the row.
     physics: {
       mass: quantity<Dimension>("mass"),
-      shares: [
-        {
-          parts: disc.joints.flatMap(({ carries }) => carries),
-          mass: quantity<Dimension>("discMass"),
-        },
-      ],
+      shares: [{
+        parts: ["spindle"],
+        mass: difference(quantity<Dimension>("mass"), quantity<Dimension>("discMass")),
+      }],
       material: "steel",
     },
   };
 }
-
-/** Grab bars of a disc whose author states no count: estimated. */
-const BARS: number = 4;
 
 type Dimension = AutoMovieArchetypeRoundabout.Dimension;

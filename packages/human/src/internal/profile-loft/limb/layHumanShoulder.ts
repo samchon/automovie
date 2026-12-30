@@ -80,6 +80,20 @@ export function layHumanShoulder(
   ) =>
     ({ ...station, ratio: station.ratio * (sex && body.sex ? sex[body.sex] : 1) }));
   const upper: IHumanLimbForm.IStation = stations[middle]!;
+  // The stylion offset is a physical length. Project the actual survey
+  // point into the fitted frame before the forearm runs on under the palm.
+  if (form === HUMAN_ARM_FORM && joints.length > 3) {
+    const index: number = stations.findIndex(({ girth }) => girth.wristCircumference === 1);
+    const bone: AutoMovieVector3Tuple = V.sub(joints[3]!, elbow);
+    const length: number = V.norm(bone);
+    if (index > 0 && length > HUMAN_ARM_BONES_STYLION_WRIST) {
+      const stylion: AutoMovieVector3Tuple = V.sub(joints[3]!, V.scale(bone, HUMAN_ARM_BONES_STYLION_WRIST / length));
+      const from: number = stations[index - 1]!.place + APART;
+      const to: number = stations[index + 1]!.place - APART;
+      const place: number = placeOf(stylion, [from, to]);
+      if (place > from && place < to) stations[index] = { ...stations[index]!, place };
+    }
+  }
   // Calipers close one fifth of the way from radiale to stylion.
   // The station follows the curved centreline, the tape the straight bone.
   if (form === HUMAN_ARM_FORM && joints.length > 3 && body.forearmLength !== undefined &&

@@ -46,9 +46,10 @@ export function declarePourVesselPart(
     matter,
   });
   const middle: Measure = scaled<string>(0.5, size.height);
-  const waist: Measure = scaled<string>(0.5 + 0.5 * build.base, radius);
+  const waist: Measure = scaled<string>(sum<never>(0.5, scaled<never>(0.5, build.base)), radius);
   const reach: Measure = scaled<string>(build.spout.reach, radius);
-  const spouted: boolean = build.spout.reach > 0;
+  const spouted: boolean = params.kind !== "cup";
+  const outlet: Measure = spouted ? sum<string>(radius, reach) : difference<string>(radius, wall);
   const bar =
     params.handle === undefined
       ? barHandle("handle", {
@@ -56,10 +57,10 @@ export function declarePourVesselPart(
           // The posts begin inside the wall, so they also meet one that leans away.
           at: [0, middle, difference<string>(wall, waist)],
           // The loop is clear between its posts, and as far behind the rim as it opens.
-          length: build.loop + 4 * build.bar,
+          length: sum<never>(build.loop, scaled<never>(4, build.bar)),
           radius: build.bar,
           stand: difference<string>(
-            sum<string>(radius, build.opening + build.bar),
+            sum<string>(radius, sum<never>(build.opening, build.bar)),
             difference<string>(waist, wall),
           ),
           matter,
@@ -90,7 +91,7 @@ export function declarePourVesselPart(
           { color: held.color, ...held.stream },
           {
             stream: {
-              at: [0, difference<string>(size.height, 0.0005), sum<string>(radius, reach)],
+              at: [0, size.height, outlet],
               turn: OBJECT_TURNS.Y_TO_POS_Z,
             },
           },
@@ -118,7 +119,7 @@ export function declarePourVesselPart(
                 // Its open half lies on the wall, so only the outer half stands out.
                 spout: turnedPiece(
                   [
-                    { y: scaled<string>(-build.spout.shoulder, size.height), radius: wall },
+                    { y: scaled<string>(scaled<never>(-1, build.spout.shoulder), size.height), radius: wall },
                     { y: 0, radius: reach, bore: difference<string>(reach, wall) },
                   ],
                   { matter, at: [0, size.height, radius], arc: { from: 0, to: 180 } },
@@ -153,11 +154,7 @@ export function declarePourVesselPart(
       ...vessel.sites,
       ...(bar !== undefined ? { grip: bar.site } : {}),
       lip: {
-        at: [
-          0,
-          size.height,
-          difference<string>(sum<string>(radius, reach), scaled<string>(0.5, wall)),
-        ],
+        at: [0, size.height, outlet],
         surface: {
           type: "span",
           length: spouted ? reach : scaled<string>(0.5, radius),

@@ -35,3 +35,22 @@ test("slides the necktie knot and blades down by knotDrop and supports yielding 
     );
   });
 });
+
+test("separates the two blade ends and places the bow grips at the wing tips", () =>
+  readObjects({
+    long: Necktie.part({
+      kind: "necktie", length: 0.52, bladeWidth: 0.08, tailWidth: 0.035, thickness: 0.002,
+      knotSize: 0.04, knotBase: 0.024, tailRise: 0.09, collarRadius: 0.07,
+    }),
+    bow: Necktie.part({
+      kind: "bowtie", wingHeight: 0.06, wingSpan: 0.14, knotHeight: 0.032,
+      wingNeck: 0.016, collarRadius: 0.065, thickness: 0.003,
+    }),
+  }, ({ site }) => {
+    assertTriple(site("long", "wideBlade").at, [0, 0.052, 0.001], "wide end");
+    assertTriple(site("long", "narrowBlade").at, [0, 0.102, -0.003], "tail");
+    assertTriple(site("long", "wear").at, [0, 0.5, -0.07], "neck");
+    assertTriple(site("bow", "wear").at, [0, 0.03, -0.068], "bow collar");
+    assertTriple(site("bow", "leftWingGrip").at, [0.07, 0.03, 0], "left wing");
+    assertTriple(site("bow", "rightWingGrip").at, [-0.07, 0.03, 0], "right wing");
+  }));

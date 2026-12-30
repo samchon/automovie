@@ -10,6 +10,7 @@ import type {
 
 import type { AutoMovieKinematicsMotionBounding } from "../../services/AutoMovieKinematicsMotionBounding";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { prepareScalarCurveGroupReader } from "../least-work/prepareScalarCurveGroupReader";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import { clipInterval } from "../staged-answers/clipInterval";
@@ -28,6 +29,7 @@ import { leapLoose } from "./leapLoose";
 import { longestImage } from "./longestImage";
 import { matrixSize } from "./matrixSize";
 import { measureSolid } from "./measureSolid";
+import { placeBody } from "./placeBody";
 import { pointsAt } from "./pointsAt";
 import { stagedFinding } from "./stagedFinding";
 import type { unrollCurve } from "./unrollCurve";
@@ -161,6 +163,7 @@ export function boundMotion(
       }
       const cuts: readonly number[] = cutChain(chain, span.interval);
       const sectionCount: number = cuts.length - 1;
+      const placeAt = prepareChainPlacer(chain, requestedInt32, lastActiveCoords);
       let prevEndSweep: AutoMovieKinematicsTreeSweep.ISweep | undefined;
       for (let index: number = 0; index < sectionCount; ++index) {
         const begin: number = cuts[index]!;
@@ -176,7 +179,7 @@ export function boundMotion(
           // Between two sections a knot is read from inside on both of its sides.
           [index === 0 ? span.sides[0] : "right", index === sectionCount - 1 ? span.sides[1] : "left"], boxes, free,
           undefined, boxesOnly, beginsOverride,
-          requestedList, requestedInt32, lastActiveCoords,
+          requestedList, requestedInt32, lastActiveCoords, placeAt,
         );
         prevEndSweep = failed ? undefined : endSweep;
         if (
@@ -239,6 +242,96 @@ export function boundMotion(
 }
 
 const EMPTY_SIZES: readonly ISolidSize[] = [];
+
+/**
+ * Prepare a per-span chain placer that shares per-link scratch buffers and grouped scalar curve
+ * readers across all section endpoints and halvings of one span.
+ */
+function prepareChainPlacer(
+  chain: readonly IBoundChain[],
+  lastSweepLinks?: Int32Array,
+  lastActiveCoords?: Int32Array,
+): (second: number, side: "left" | "right") => AutoMovieKinematicsTreeSweep.ISweep {
+  const lastIndex: number = chain.length - 1;
+  const entries = chain.map(({ rig, curves }, index) => {
+    const next: IBoundChain | undefined = chain[index + 1];
+    const isLast: boolean = index === lastIndex;
+    const links: Int32Array | undefined = next
+      ? Int32Array.of(next.curves.link)
+      : lastSweepLinks;
+    const width: number = rig.coordinates.length;
+    const size: number = width + 7 * (1 + (curves.parted?.length ?? 0));
+    const activeIndices: number[] = [];
+    const activeCurves: IAutoMovieStagedCurve[] = [];
+    if (isLast && lastActiveCoords !== undefined) {
+      for (let i: number = 0; i < lastActiveCoords.length; ++i) {
+        const coord: number = lastActiveCoords[i]!;
+        const curve: IAutoMovieStagedCurve | null = curves.coordinates[coord]!;
+        if (curve !== null) {
+          activeIndices.push(coord);
+          activeCurves.push(curve);
+        }
+      }
+    } else if (links !== undefined) {
+      const visited: Uint8Array = new Uint8Array(rig.links.length);
+      for (let i: number = 0; i < links.length; ++i) {
+        for (
+          let at: number = links[i]!;
+          at >= 0 && !visited[at];
+          at = rig.links[at]!.parent
+        ) {
+          visited[at] = 1;
+          const { first, count } = rig.links[at]!;
+          if (first < 0) continue;
+          for (let c: number = first; c < first + count; ++c) {
+            const curve: IAutoMovieStagedCurve | null = curves.coordinates[c]!;
+            if (curve !== null) {
+              activeIndices.push(c);
+              activeCurves.push(curve);
+            }
+          }
+        }
+      }
+    } else {
+      for (let c: number = 0; c < curves.coordinates.length; ++c) {
+        const curve: IAutoMovieStagedCurve | null = curves.coordinates[c]!;
+        if (curve !== null) {
+          activeIndices.push(c);
+          activeCurves.push(curve);
+        }
+      }
+    }
+    return {
+      rig,
+      curves,
+      links,
+      scratchValues: new Float64Array(size),
+      scratchRates: new Float64Array(size),
+      readCoords: prepareScalarCurveGroupReader(activeIndices, activeCurves),
+    };
+  });
+
+  return (second, side) => {
+    let holder: AutoMovieKinematicsTreeSweep.ISweep | null = null;
+    for (let i: number = 0; i < entries.length; ++i) {
+      const entry = entries[i]!;
+      holder = placeBody(
+        entry.rig,
+        entry.curves,
+        second,
+        side,
+        true,
+        holder,
+        entry.scratchValues,
+        entry.scratchRates,
+        entry.links,
+        undefined,
+        entry.readCoords,
+      );
+    }
+    return holder!;
+  };
+}
 
 /** The solids of each link, its origin with them, and the grounds that stand in the world. */
 function measureLinks(

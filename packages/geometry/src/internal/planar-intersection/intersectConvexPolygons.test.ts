@@ -74,5 +74,26 @@ describe("intersectConvexPolygons", () => {
     assert.deepEqual(sorted(intersectConvexPolygons(inner, [[0, 0], [4, 0], [4, 4], [0, 4]])), sorted(inner));
     assert.deepEqual(intersectConvexPolygons(inner, [[5, 5], [6, 5], [6, 6], [5, 6]]), []);
     assert.deepEqual(intersectConvexPolygons(inner, [[0, 0], [1, 1], [2, 2]]), []);
+    assert.deepEqual(intersectConvexPolygons([], [[0, 0], [4, 0], [4, 4], [0, 4]]), []);
+  });
+
+  test("clips high-vertex convex polygons accurately across contained, partial, and disjoint cases", () => {
+    const circle = (cx: number, cy: number, r: number, sides: number): P[] =>
+      Array.from({ length: sides }, (_, i): P => [
+        cx + r * Math.cos((2 * Math.PI * i) / sides),
+        cy + r * Math.sin((2 * Math.PI * i) / sides),
+      ]);
+    for (const sides of [32, 64]) {
+      const inner = circle(0, 0, 1, sides);
+      const outer = circle(0, 0, 3, sides);
+      const kept = intersectConvexPolygons(inner, outer);
+      assert.deepEqual(kept, inner);
+      const shifted = circle(1, 0, 1, sides);
+      const overlap = intersectConvexPolygons(inner, shifted);
+      assert.ok(overlap.length >= 4);
+      // Analytic lens area of two unit circles separated by d=1 is 2*pi/3 - sqrt(3)/2.
+      const analytic: number = (2 * Math.PI) / 3 - Math.sqrt(3) / 2;
+      assert.ok(Math.abs(area(overlap) - analytic) < 0.02);
+    }
   });
 });

@@ -6,6 +6,7 @@ import type { ICartOutfit } from "./ICartOutfit";
 
 /** What a carrier is built of, and the sizes that it has where its author states none. */
 export interface ICartPlan {
+  readonly choices?: IAutoMovieModelDraw<CartName>["choices"];
   readonly outfits: readonly ICartOutfit[];
   readonly sizes: Readonly<Partial<Record<CartName, PartMeasure>>>;
 

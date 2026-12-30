@@ -9,11 +9,7 @@ import type { IHumanHeadLayout } from "./IHumanHeadLayout";
 import type { IHumanHeadLayoutKey } from "./IHumanHeadLayoutKey";
 import { layHumanHeadLayout } from "./layHumanHeadLayout";
 
-/**
- * Register the shared opaque `human.headLayout` query so `human.jaw` (for `human.rig`)
- * and `human.skinSurface` (for `human.skin`) compute `layHumanTrunk` and `layHumanHead`
- * once per person per session.
- */
+/** Isolated jaw queries share their layout. Each skin lays out its own head and trunk. */
 export function installHumanHeadLayout(
   registry: IAutoMovieCompilerRegistry,
   factories?: IAutoMovieHumanPartFactories,
@@ -32,6 +28,14 @@ export function installHumanHeadLayout(
     }),
   });
   return (current) => (input) => {
+    // The anatomical layout ends at the lips. A selected feature builder,
+    // however, receives the whole identity and may look at the teeth.
+    if (!input.features?.length && input.head.face.mouth.dentition !== undefined) {
+      const { head } = input;
+      const mouth = { ...head.face.mouth };
+      delete mouth.dentition;
+      input = { ...input, head: { ...head, face: { ...head.face, mouth } } };
+    }
     const result = layout(current, { input });
     if (!result.success)
       throw new RangeError(result.errors.map(({ reason }) => reason).join("; "));

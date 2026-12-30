@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -25,12 +26,11 @@ export function declareRoundHead(
   form: AutoMovieArchetypeHairCare.IRoundBuild,
   colors: Readonly<Record<AutoMovieArchetypeHairCare.RoundColored, string>>,
 ): IHairbrushHead {
-  const rings = Array.from(
-    { length: count },
-    (_, index) => `bristle${index + 1}`,
-  );
   const handleLength = quantity<Dimension>("handleLength");
   const headLength = quantity<Dimension>("headLength");
+  const pin = quantity<Dimension>("bristleRadius");
+  const centre = scaled<never>(0.5, sum<never>(form.first, form.last));
+  const span = scaled<Dimension>(difference<never>(form.last, form.first), headLength);
   const barrel = scaled(0.5, quantity<Dimension>("headWidth"));
   const reach = sum<Dimension>(barrel, quantity<Dimension>("bristleLength"));
   const butt = scaled(0.5, quantity<Dimension>("handleThickness"));
@@ -68,45 +68,49 @@ export function declareRoundHead(
         color: colors.barrel,
         surface: "wood",
       },
-      ...rings.map((ring) =>
-        declareHairbrushPin(
-          ring,
-          { part: null, offset: { x: scaled(form.root, barrel) } },
-          { part: null, offset: { x: reach } },
-          colors.bristle,
-        ),
-      ),
     ],
-    repeats: rings.map((ring, index) => ({
-      parts: [ring],
-      at: {
-        part: "barrel",
-        align: { y: { share: form.first } },
-        spread: {
-          index,
-          count: rings.length,
-          to: { part: "barrel", align: { y: { share: form.last } } },
-        },
+    repeats: [],
+    groups: [{
+      index: "ring",
+      first: 1,
+      count: { name: "rings", value: count, least: 2, reason: "Two rings span the barrel." },
+      each: {
+        parts: [
+          declareHairbrushPin(
+            "bristle{ring}",
+            { part: null, offset: { x: scaled(form.root, barrel) } },
+            { part: null, offset: { x: reach } },
+            colors.bristle,
+          ),
+        ],
+        repeats: [{
+          parts: ["bristle{ring}"],
+          at: {
+            part: "barrel",
+            align: { y: { share: form.first } },
+            spread: {
+              index: { dimension: "{ring.previous}" },
+              count,
+              to: { part: "barrel", align: { y: { share: form.last } } },
+            },
+          },
+          course: { type: "circle" },
+          count: bristles,
+        }],
       },
-      course: { type: "circle" },
-      count: bristles,
-    })),
+    }],
     connections: [],
     face: {
       id: "bristleFace",
       // The bar's own axes: +Y runs along it and -Z is its upper side.
       at: {
         part: "barrel",
-        offset: {
-          z: scaled(
-            -1,
-            sum<Dimension>(reach, quantity<Dimension>("bristleRadius")),
-          ),
-        },
+        align: { y: { share: centre } },
+        offset: { z: scaled(-1, sum<Dimension>(reach, pin)) },
         facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
       },
       width: quantity<Dimension>("headWidth"),
-      depth: headLength,
+      depth: sum<Dimension>(span, scaled<Dimension>(2, pin)),
     },
   };
 }

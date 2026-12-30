@@ -84,6 +84,13 @@ describe("Cord catenary curvature bounds, bending length, and chord deviation", 
       bend: 1e-320, width: 1e300, thickness: 1e-10,
     }));
     assert.ok(nclose(hard / 1e300, (1e-320 * 1e300) * 1e20, 1e-12));
+    const tinyRatio = acceptedProperty(AutoMoviePhysicsCordMechanics.inPlaneBendingRigidity({
+      bend: 1e300, width: 1e-100, thickness: 1e100,
+    }));
+    assert.ok(nclose(tinyRatio, 1e-100, 1e-12));
+    refused(AutoMoviePhysicsCordMechanics.inPlaneBendingRigidity({
+      bend: 1e300, width: 1e-200, thickness: 1e200,
+    }), null);
     refused(AutoMoviePhysicsCordMechanics.inPlaneBendingRigidity({
       bend: 1e-200, width: 1e-100, thickness: 1,
     }), null);

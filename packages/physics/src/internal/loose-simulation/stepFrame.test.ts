@@ -11,10 +11,15 @@ import { createFindingReport } from "../findings/createFindingReport";
 import { STATE } from "../free-flight/STATE";
 import { collectLoads } from "./collectLoads";
 import { createState } from "./createState";
+import { fitReach } from "./fitReach";
+import { flyFrame } from "./flyFrame";
 import { layStart } from "./layStart";
 import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
+import { readMomenta } from "./readMomenta";
 import { stepFrame } from "./stepFrame";
+import { turnsEvenly } from "./turnsEvenly";
+import { unpackMemory } from "./unpackMemory";
 
 describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guards", (): void => {
   const zero = { x: 0, y: 0, z: 0 };
@@ -162,6 +167,41 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
     const dPy: number = mass * (frame.state.rigids[8]! - state.rigids[8]!);
     const impulseY: number = (-mass * g - fy) * dt;
     assert.ok(Math.abs(dPy - impulseY) < 1e-9, `dPy=${dPy} vs impulseY=${impulseY} (fy=${fy})`);
+  });
+
+  test("free flight reads no collision frames or cord endpoints without candidate pairs or cords", (): void => {
+    for (const count of [8, 16]) {
+      const box = makeBoxRig("box", 2, true);
+      const link = box.rig.links[0]!;
+      const solids = Array.from({ length: count }, (_, i) => ({ ...link.solids[0]!, id: String(i) }));
+      const rig = { ...box, rig: { ...box.rig, links: [{ ...link, solids }] } };
+      const end: number = 1 / 60;
+      const one = prepareLoose(createFindingReport("free-flight"), {
+        bodies: [{ body: 0, rig, loose: [], shape: [], pieces: null }],
+        led: [], holds: [], contacts: [], changes: [], laws: [],
+        gravity: { ...zero, y: -9 }, interval: { start: 0, end },
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, start: [], most: 1e9,
+      });
+      const state = createState(one, layStart(one, 0), 0, one.rest);
+      const span = prepareSpan(one, 0, end, state);
+      assert.equal(one.solids.length, count);
+      assert.equal(span.meets.length, 0);
+      let visits: number = 0;
+      const watched = new Proxy(one.solids, {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++visits;
+          return Reflect.get(target, key);
+        },
+      });
+      const frame = flyFrame({ ...one, solids: watched }, span, state, 0, end, { left: 1e9 });
+      assert.ok(frame);
+      assert.ok(Math.abs(frame.state.rigids[1]! + 4.5 * end * end) < 1e-12);
+      let reads: number = 0;
+      const times = Array.from({ length: count }, (_, i) => i * end / count);
+      const points = { ...state, get places(): Float64Array { ++reads; return state.places; } };
+      assert.equal(fitReach(one, span, points, times), state.lengths);
+      assert.deepEqual({ visits, reads }, { visits: 0, reads: 0 });
+    }
   });
 
   test("regression guard C: skips startup speculation on initial impulse, distinguishes budget exhaustion, and matches nominal turn counts", (): void => {
@@ -646,5 +686,59 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
     const parted = frame!.steps.filter((step) => step.parted.length > 0).map(({ second }) => second - parts!);
     assert.equal(parted.length, 1);
     assert.ok(parted[0]! >= 0 && parted[0]! <= time!, `${parted[0]} s behind`);
+  });
+
+  test("restarts via 2nd-order TR-BDF2 on >2x step-size increases and keeps rotated principal-axis spins in turnsEvenly (#8853)", (): void => {
+    const g: number = 9.81;
+    const fineDt: number = 1 / 960;
+    const coarseDt: number = 1 / 240;
+    const one = prepareLoose(createFindingReport("step-ratio-restart"), {
+      bodies: [{ body: 0, rig: makeBoxRig("ball", 0.5), loose: [], shape: [{ second: 0, centre: zero, inertia: Float64Array.of(5e-4, 5e-4, 5e-4, 0, 0, 0), inner: zero }], pieces: null }],
+      led: [],
+      holds: [],
+      contacts: [],
+      changes: [],
+      laws: [],
+      gravity: { x: 0, y: -g, z: 0 },
+      tolerance: { distance: 1e-5, angle: 1e-3, time: 1e-4 },
+      interval: { start: 0, end: 0.1 },
+      start: [{ part: { body: 0, link: null, loose: null }, places: Float64Array.of(0, 1, 0, -0.2705980500730985, -0.2705980500730985, -0.6532814824381883, 0.6532814824381883), speeds: Float64Array.of(0, 4.665, -4.665, -360, 0, 0), rest: null, memory: new Float64Array(0) }],
+      most: 1e9,
+    });
+    const baseState = unpackMemory(one, one.props.start as readonly AutoMoviePhysicsLooseSimulation.IState[]).state;
+    const span = prepareSpan(one, 0, 0.1, baseState);
+    assert.ok(Math.abs(baseState.rigids[10]!) > 6, "sphere starts spinning at -2*pi rad/s");
+    // 1. Rotated isotropic sphere has non-zero binary64 rounding in R*I*R^T*omega but still turns evenly.
+    assert.equal(turnsEvenly(one, baseState, 0, 1 / 60), true, "rotated isotropic sphere turns evenly");
+    // Off-axis asymmetric inertia must remain false so Euler precession is integrated.
+    const asym = prepareLoose(createFindingReport("asym-precess"), {
+      bodies: [{ body: 0, rig: makeBoxRig("asym", 1), loose: [], shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.01, 0.02, 0.03, 0, 0, 0), inner: zero }], pieces: null }],
+      led: [], holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+      tolerance: { distance: 1e-4, angle: 1e-3, time: 1e-4 }, interval: { start: 0, end: 0.1 },
+      start: [{ part: { body: 0, link: null, loose: null }, places: Float64Array.of(0, 0, 0, 0, 0, 0, 1), speeds: Float64Array.of(0, 0, 0, 10, 200, 5), rest: null, memory: new Float64Array(0) }],
+      most: 1e9,
+    });
+    const asymState = unpackMemory(asym, asym.props.start as readonly AutoMoviePhysicsLooseSimulation.IState[]).state;
+    assert.equal(turnsEvenly(asym, asymState, 0, 1 / 60), false, "off-axis asymmetric spin does not turn evenly");
+
+    // 2. Transition from a 1/960 s prior step to a 1/240 s frame (4x > 2x BDF-2 ratio) must restart
+    // via TR-BDF2 and stay exact under constant gravity instead of dropping ~8.5e-5 m in BDF-1.
+    const fine = stepFrame(one, span, baseState, 0, fineDt, false, { left: 1e9 });
+    assert.ok(fine !== null);
+    const fineEnd = fine.state;
+    const coarse = stepFrame(one, span, fineEnd, fineDt, fineDt + coarseDt, false, { left: 1e9 });
+    assert.ok(coarse !== null);
+    assert.equal(coarse.steps.length, 2, "4x step-size jump splits first turn into 2 TR-BDF2 halves");
+    const totalT = fineDt + coarseDt;
+    const expectedY = 1 + 4.665 * totalT - 0.5 * g * totalT * totalT;
+    assert.ok(Math.abs(coarse.state.rigids[1]! - expectedY) < 1e-11, `y=${coarse.state.rigids[1]} vs ${expectedY}`);
+    // Steady follow-up step of the same 1/240 s (ratio = 2 <= MAX_BDF2_RATIO) takes 1 BDF-2 step.
+    const steady = stepFrame(one, span, coarse.state, totalT, totalT + coarseDt, false, { left: 1e9 });
+    assert.ok(steady !== null);
+    assert.equal(steady.steps.length, 1, "steady follow-up at ratio 2 takes 1 BDF-2 step");
+    const nextT = totalT + coarseDt;
+    const expectedNextY = 1 + 4.665 * nextT - 0.5 * g * nextT * nextT;
+    assert.ok(Math.abs(steady.state.rigids[1]! - expectedNextY) < 1e-11, `next y=${steady.state.rigids[1]} vs ${expectedNextY}`);
+    assert.ok(readMomenta(one.rigids, steady.state.rigids, nextT).length === 3);
   });
 });

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { Page, Worker } from "playwright-core";
+import type { Page } from "playwright-core";
 
 /** Exercise the public action with both textured and tied synthetic pixels. */
 export async function checkPhotoHair(page: Page, root: URL, timeout: number): Promise<void> {
@@ -43,13 +43,13 @@ async function checkMask(page: Page, root: URL, timeout: number, texture: boolea
   await page.getByRole("combobox", { name: "Front view", exact: true }).selectOption({ label: name });
   await page.getByRole("checkbox", { name: /Edit hair and include/ }).check();
   const start = performance.now();
-  const finished: Promise<void> = page.waitForEvent("worker", {
-    predicate: (worker: Worker): boolean => worker.url() === new URL("PhotoSegmentWorker.js", root).href, timeout,
-  }).then((worker: Worker) => worker.waitForEvent("close", { timeout })).then(() => undefined);
-  await Promise.all([
-    finished,
+  const [model] = await Promise.all([
+    page.waitForResponse((response) =>
+      response.url() === new URL("image_segmenter/hair_segmenter/float32/1/hair_segmenter.tflite", root).href,
+    { timeout }),
     page.getByRole("button", { name: "Find hair and estimate color" }).click({ timeout }),
   ]);
+  assert.ok(model.ok(), "The hair model failed to load.");
   const reading = page.getByText("Check the cyan region.", { exact: false });
   await reading.waitFor({ timeout });
   if (!texture) {

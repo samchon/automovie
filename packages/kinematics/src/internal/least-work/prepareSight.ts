@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
-import { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
+import { measureStatement } from "../statement-measuring/measureStatement";
 import type { IPlaceState } from "./IPlaceState";
 import { prepareStatementPose } from "./prepareStatementPose";
 
@@ -71,10 +71,11 @@ export function prepareSight(
     return { ...staging, statements: [...staging.statements, asked] };
   };
   let seen: IAutoMovieResolvedStaging | undefined;
+  const measure = measureStatement.prepare();
   return (second, side, stood = poseAt(second, side)) => {
     if (typeof stood === "string") return stood;
     seen ??= askSight();
-    const measured = AutoMovieKinematicsStatementMeasuring.measure({
+    const measured = measure({
       staging: seen,
       statement: staging.statements.length,
       ...stood,

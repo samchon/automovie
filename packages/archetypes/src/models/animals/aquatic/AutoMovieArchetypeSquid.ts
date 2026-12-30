@@ -38,7 +38,7 @@ export namespace AutoMovieArchetypeSquid {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSquid.Affordance,
-    AutoMovieArchetypeSquid.Dimension
+    AutoMovieArchetypeSquid.DrawKey
   > {
     return createSquidArchetype(params, seed);
   }
@@ -78,6 +78,9 @@ export namespace AutoMovieArchetypeSquid {
     | "armLength"
     | "tentacleLength"
     | "mass";
+
+  /** Measurements and structural counts checked by the model draw. */
+  export type DrawKey = Dimension | "arms" | "armLinks" | "tentacleLinks" | "mantleStations";
 
   /** Source location, optional scene ID and the measurements. */
   export interface IParams
@@ -221,7 +224,7 @@ export namespace AutoMovieArchetypeSquid {
   export const COLORS: Readonly<Record<Colored, string>> = SQUID_COLORS;
 
   /** Units of every measurement. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+  export const UNITS: Readonly<Record<DrawKey, AutoMovieModelUnit>> =
     SQUID_UNITS;
 
   /** One layout to pass to {@link create}; its sizes are estimates. */
@@ -237,7 +240,7 @@ export namespace AutoMovieArchetypeSquid {
     readonly tentacleLength?: PartMeasure;
     readonly arms?: number;
     readonly finBeat?: PartMeasure;
-    readonly massKg?: number;
+    readonly massKg?: PartMeasure;
     readonly material?: string;
     /** A rigid drawing cannot follow the mantle. Leave it out for high detail. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];

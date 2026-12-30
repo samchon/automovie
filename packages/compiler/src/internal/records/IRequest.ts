@@ -52,9 +52,6 @@ export interface IRequest extends ISelection {
   /** Planned records whose remaining use count reached zero in this request. */
   exhausted?: Set<IRecord>;
 
-  /** Records currently referenced by an in-flight parent frame's `edges` before `linkEdges`. */
-  inFlightEdges?: Set<IRecord>;
-
   /** Eviction events deferred from mid-request planned releases until `trim` finishes. */
   evicted?: IAutoMovieCompilerExecution[];
 

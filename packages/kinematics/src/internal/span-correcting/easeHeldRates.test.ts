@@ -469,4 +469,108 @@ describe("easeHeldRates", (): void => {
       part,
     );
   });
+
+  test("eases nullspace rates inside an interval goal with a read-only lag addition while blocking targeted additions", (): void => {
+    const accelLimit = 100;
+    const limits = { least: -170, most: 170, speed: Infinity, acceleration: accelLimit };
+    const makeTimed = (targetSelf: boolean) => timeStaging({
+      ...TRIAL_SETTING,
+      id: targetSelf ? "ease-goal-target" : "ease-goal-read",
+      end: atMoment("end"),
+      bodies: [placeBody("limb", limitedRig(accelLimit), {}, true)],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("end", 2),
+        {
+          type: "goal",
+          id: "aim",
+          when: spanOf(atMoment("begin"), atMoment("end")),
+          aim: {
+            type: "frame",
+            in: { type: "world" },
+            frame: onBody("limb", "tip"),
+            hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+          },
+        },
+        {
+          type: "addition",
+          id: "trail",
+          during: spanOf(atMoment("begin"), atMoment("end")),
+          ramp: 0,
+          law: { type: "lag", of: { body: "limb", of: targetSelf ? "h1" : "h0", axis: "turn" }, delay: 0.1 },
+          on: [
+            targetSelf
+              ? { type: "coordinate", coordinate: { body: "limb", of: "h0", axis: "turn" }, factor: 0.2 }
+              : { type: "frame", frame: onBody("limb", "tip"), in: { type: "world" }, move: { x: 0.1, y: 0, z: 0 } },
+          ],
+        },
+      ],
+    });
+    const life = { start: 0, end: 2 };
+    const part: IAutoMovieResolvedPieces = {
+      body: 0,
+      interval: life,
+      holder: -1,
+      place: null,
+      attitude: null,
+      coordinates: [
+        cubicThrough([0, 1, 2], [0, 10, 20], [10, -30, 10]),
+        cubicThrough([0, 1, 2], [0, 0, 0], [0, 0, 0]),
+      ],
+      still: new Float64Array(2),
+    };
+    const knot = (second: number, q0: number, v0: number, tied: boolean): ISolvedKnot => ({
+      second,
+      pose: {
+        bodies: [{
+          body: 0,
+          root: TRIAL_ORIGIN,
+          values: Float64Array.of(q0, 0),
+          rates: Float64Array.of(v0, 0),
+          velocity: { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } },
+        }],
+      },
+      asked: [{
+        statements: Int32Array.of(2),
+        after: new Int32Array(0),
+        unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
+      }],
+      parts: [{
+        pose: { bodies: [] },
+        answers: [],
+        limits: [],
+        rounds: 1,
+        stopped: "settled",
+        eased: true,
+        ...(tied ? { rateTies: [[[0, 1], [1, 1]]] } : {}),
+      }],
+    });
+    const knots = [knot(0, 0, 10, false), knot(1, 10, -30, true), knot(2, 20, 10, false)];
+
+    const readOnly = makeTimed(false);
+    const belowRead: readonly IAutoMovieResolvedPieces[] = [{
+      ...acceptStaged(layBase(readOnly)).pieces[0]!,
+      place: standCurve("place", [0, 0, 0], life),
+      attitude: standCurve("attitude", [0, 0, 0, 1], life),
+      coordinates: [null, null],
+      still: new Float64Array(2),
+    }];
+    const eased = easeHeldRates(readOnly, belowRead, part, knots);
+    assert.notEqual(eased, part);
+    assert.equal(countPassed(eased.coordinates[0]!, limits, 0.5), 0);
+    assert.equal(countPassed(eased.coordinates[1]!, limits, 0.5), 0);
+    const v0 = Cubic.cubicRate(eased.coordinates[0]!.coefficients, 4, 0);
+    const v1 = Cubic.cubicRate(eased.coordinates[1]!.coefficients, 4, 0);
+    assert.ok(Math.abs(v0 + v1 - -30) < 1e-12);
+
+    const targeted = makeTimed(true);
+    const belowTargeted: readonly IAutoMovieResolvedPieces[] = [{
+      ...acceptStaged(layBase(targeted)).pieces[0]!,
+      place: standCurve("place", [0, 0, 0], life),
+      attitude: standCurve("attitude", [0, 0, 0, 1], life),
+      coordinates: [null, null],
+      still: new Float64Array(2),
+    }];
+    assert.equal(easeHeldRates(targeted, belowTargeted, part, knots), part);
+  });
 });

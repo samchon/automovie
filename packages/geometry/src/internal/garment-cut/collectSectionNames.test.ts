@@ -4,6 +4,18 @@ import { test } from "vitest";
 
 import { collectSectionNames } from "./collectSectionNames";
 
+test("collects both sections of a ratio before later uses", () => {
+  const names = collectSectionNames([
+    { id: "share", value: {
+      type: "quotient",
+      numerator: { type: "section", section: "top", arc: "frontLeft" },
+      denominator: { type: "section-height", section: "base" },
+    } },
+    { id: "again", value: { type: "section-height", section: "top" } },
+  ]);
+  assert.deepEqual([...names], ["top", "base"]);
+});
+
 test("a shared formula contributes each measured section once in first-use order", () => {
   let reads = 0;
   let value: Garment.Formula = {

@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieGeometryMetaball } from "../../geometry/surface/AutoMovieGeometryMetaball";
 import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import { weldDistance } from "../mesh-topology/weldDistance";
+import { upperSum } from "../shape-separation/upperSum";
 import type { IMetaballCorner } from "./IMetaballCorner";
 import type { IMetaballFrontier } from "./IMetaballFrontier";
 import type { IMetaballSupport } from "./IMetaballSupport";
@@ -17,6 +18,8 @@ import { evaluateMetaball } from "./evaluateMetaball";
 import { inspectMetaballMesh } from "./inspectMetaballMesh";
 import { marchMetaballCell } from "./marchMetaballCell";
 import { narrowMetaball } from "./narrowMetaball";
+import { orientMetaballFace } from "./orientMetaballFace";
+import { outsideMetaballLevel } from "./outsideMetaballLevel";
 import { sampleMetaball } from "./sampleMetaball";
 
 /** Entries that one JavaScript map holds in V8. */
@@ -38,6 +41,7 @@ export function extractMetaball(
 ): IAutoMovieResult<IAutoMovieMesh, AutoMovieGeometryMetaball.IError, IAutoMovieMesh | null> {
   const {
     spacing,
+    maxDensityError = Infinity,
     maxCells = Infinity,
     maxEvaluations = Infinity,
     maxVertices = Infinity,
@@ -45,6 +49,8 @@ export function extractMetaball(
     maxBytes = Infinity,
   } = options;
   if (spacing <= 0) throw new RangeError("Metaball spacing must be positive.");
+  if (maxDensityError < 0)
+    throw new RangeError("Metaball density tolerance must be nonnegative.");
   for (
     const count of
     [maxCells, maxEvaluations, maxVertices, maxTriangles, maxBytes]
@@ -76,19 +82,21 @@ export function extractMetaball(
   const vertexKeys: number[] = [];
   let evaluations: number = 0;
   let bytes: number = 0;
+  let densityErrorBound: number = 0;
   let unresolved: number = 0;
   let meshComplete: boolean = true;
   let aborted: boolean = false;
   let activeCellNode: IAutoMovieMeshQueryHierarchy<IMetaballSupport> = root;
   let recordingTile: IRecordingTile | null = null;
   // The normalized distance, cubic and subtraction can move a regular
-  // endpoint a few ulps across the threshold. Use the same band for the
-  // corner and its interval certificate so adjacent cells agree.
+  // endpoint a few ulps across the threshold. Use one corner convention
+  // across adjacent cells and certify the box independently.
   const endpoint: number = 16 * Number.EPSILON;
   const findings: AutoMovieGeometryMetaball.IError[] = [];
   function report(
     type: AutoMovieGeometryMetaball.IError["type"],
     message: string,
+    bound?: number,
   ): void {
     findings.push({
       domain: "geometry",
@@ -96,9 +104,11 @@ export function extractMetaball(
       severity: "error",
       type,
       message,
-      path: type === "budget" ? "options" : "balls",
-      value: spacing,
-      expected: "A resolved regular level set within the extraction limits.",
+      path: bound !== undefined ? "options.maxDensityError" : type === "budget" ? "options" : "balls",
+      value: bound ?? spacing,
+      expected: bound !== undefined
+        ? `An absolute density residual at most ${maxDensityError}.`
+        : "A resolved regular level set within the extraction limits.",
       reason: message,
       fix: type === "budget"
         ? "Increase the named budget or coarsen the grid."
@@ -194,10 +204,15 @@ export function extractMetaball(
     reserve(512);
     const p: AutoMovieVector3Tuple = [...(atCorner ? near : lo).point];
     if (!atCorner) {
-      for (let axis: number = 0; axis < 3; ++axis)
-        p[axis] =
-          lo.point[axis]! + fraction * (hi.point[axis]! -
-          lo.point[axis]!);
+      for (let axis: number = 0; axis < 3; ++axis) {
+        const low: number = lo.point[axis]!;
+        const high: number = hi.point[axis]!;
+        const span: number = high - low;
+        const value: number = low + fraction * span;
+        // If cancellation would leave the certified box, interpolate
+        // from the nearer high endpoint instead.
+        p[axis] = value > high ? high - (1 - fraction) * span : value;
+      }
     }
     const { normal } = evaluate(p, activeCellNode);
     // evaluate rejects stationary points on the level set. A linear edge
@@ -241,20 +256,9 @@ export function extractMetaball(
     if (a === b || b === c || c === a) return;
     if (indices.length / 3 >= maxTriangles || indices.length > 0xffff_ffff - 3)
       abort("budget", `The surface needs more triangles than maxTriangles, ${maxTriangles}, or one index buffer holds.`);
-    // Winding follows the inside-to-outside direction of the affine cell.
-    let dot: number = 0;
-    for (let axis: number = 0; axis < 3; ++axis) {
-      const i: number = (axis + 1) % 3;
-      const j: number = (axis + 2) % 3;
-      const u: number = positions[3 * b + i]! - positions[3 * a + i]!;
-      const v: number = positions[3 * b + j]! - positions[3 * a + j]!;
-      const s: number = positions[3 * c + i]! - positions[3 * a + i]!;
-      const t: number = positions[3 * c + j]! - positions[3 * a + j]!;
-      dot += (u * t - v * s) * (to.point[axis]! - from.point[axis]!);
-    }
-    // Own orientation determinant can overflow binary64 on huge triangles.
-    if (dot === 0 || Math.abs(dot) > Number.MAX_VALUE)
-      abort("invalid-mesh", "A triangle has zero or unrepresentable orientation.");
+    const dot: number = orientMetaballFace(positions, 3 * a, 3 * b, 3 * c, from.point, to.point);
+    if (dot === 0)
+      abort("invalid-mesh", "A triangle has zero orientation along its crossing edge.");
     reserve(2048);
     const i1: number = dot > 0 ? b : c;
     const i2: number = dot > 0 ? c : b;
@@ -336,16 +340,9 @@ export function extractMetaball(
     const dirtyBoxes: readonly IBox3[] = canReuseFrontier
       ? diffSupportBoxes(prev!.supports, supports)
       : [];
-    const tileHalo: number = 2 * spacing;
-    const expandedDirtyBoxes: readonly IBox3[] = canReuseFrontier
-      ? dirtyBoxes.map((b) => ({
-          low: [b.low[0] - tileHalo, b.low[1] - tileHalo, b.low[2] - tileHalo],
-          high: [b.high[0] + tileHalo, b.high[1] + tileHalo, b.high[2] + tileHalo],
-        }))
-      : [];
     const dirtyTileSet: Set<number> | null = canReuseFrontier
       ? collectDirtyTileIndices(
-          expandedDirtyBoxes,
+          dirtyBoxes,
           anchor,
           start,
           size,
@@ -394,30 +391,6 @@ export function extractMetaball(
       lattice.set(id, entry);
       return entry;
     }
-    const reusedZeroCorners: Set<number> = new Set();
-    /**
-     * Whether a cell shares a face with one that is not wholly inside.
-     *
-     * The corners of every cell that the bounds left open are in the lattice, and a cell that they
-     * proved outside cannot touch this one.
-     */
-    function isOutermost({ x, y, z }: IFullCell): boolean {
-      for (let axis: number = 0; axis < 3; ++axis)
-        for (const beyond of [-1, 2])
-          for (let k: number = 0; k < 4; ++k) {
-            const at: number[] = [x, y, z];
-            at[axis] = at[axis]! + beyond;
-            at[(axis + 1) % 3] = at[(axis + 1) % 3]! + (k & 1);
-            at[(axis + 2) % 3] = at[(axis + 2) % 3]! + (k >> 1);
-            const id: number = at[0]! + (size[0]! + 1) * (at[1]! + (size[1]! + 1) * at[2]!);
-            const level: number | undefined = lattice.get(id)?.level;
-            if ((level !== undefined && level <= 0) || reusedZeroCorners.has(id))
-              return true;
-          }
-      return false;
-    }
-    // Cells whose eight corners are inside though the bounds do not prove the rest.
-    const full: IFullCell[] = [];
     // The march is synchronous and no callback retains the corner array.
     const corners: IMetaballCorner[] = [];
     function cell(
@@ -425,8 +398,6 @@ export function extractMetaball(
       y: number,
       z: number,
       tile: IAutoMovieMeshQueryHierarchy<IMetaballSupport>,
-      tileIndex: number,
-      tileBounds: readonly [number, number, number, number, number, number],
     ): void {
       const low: AutoMovieVector3Tuple = point(x, y, z);
       const high: AutoMovieVector3Tuple = point(x + 1, y + 1, z + 1);
@@ -444,25 +415,15 @@ export function extractMetaball(
         const cz: number = z + (k >> 2);
         const c: IMetaballCorner = corner(cx, cy, cz, node);
         if (c.level > 0) mask |= 1 << k;
-        else if (
-          recordingTile !== null &&
-          (cx <= tileBounds[0] + 1 ||
-            cx >= tileBounds[3] - 1 ||
-            cy <= tileBounds[1] + 1 ||
-            cy >= tileBounds[4] - 1 ||
-            cz <= tileBounds[2] + 1 ||
-            cz >= tileBounds[5] - 1)
-        ) {
-          recordingTile.boundaryZero.add(c.id);
-        }
         corners[k] = c;
       }
-      if (mask === 255) {
-        reserve(256);
-        full.push({ x, y, z, node, low, high, interval, tileIndex });
-      } else if (mask === 0) {
-        if (max <= 1 + endpoint && corners.some((c) => c.level === 0)) return;
-        if (!certifyMetaballCell(node, low, high, "outside", bounds, 0, interval)) {
+      if (mask === 255 || mask === 0) {
+        // A full set of corners can surround a hollow. Certify the interior
+        // while its narrowed support list and interval are still available.
+        if (mask === 0 && max > 1 && corners.some((c) => c.level === 0) &&
+            outsideMetaballLevel(reached, low, high)) return;
+        const domain: "inside" | "outside" = mask === 255 ? "inside" : "outside";
+        if (!certifyMetaballCell(node, low, high, domain, bounds, 0, interval)) {
           ++unresolved;
           if (recordingTile !== null) ++recordingTile.unresolved;
         }
@@ -480,6 +441,7 @@ export function extractMetaball(
             }
         // A failed crossing invalidates every triangle, including earlier
         // closed components. Later cells can still reveal hidden gaps.
+        const before: number = indices.length;
         if (meshComplete && !marchMetaballCell(corners, mask, vertex, face)) {
           meshComplete = false;
           if (recordingTile !== null) recordingTile.meshComplete = false;
@@ -487,6 +449,14 @@ export function extractMetaball(
             "unresolved",
             "An interpolated crossing has no surface normal.",
           );
+        }
+        if (indices.length > before) {
+          // Faces are convex combinations of edge points in this cell.
+          // The same ordered positive kernels bound density throughout it.
+          const bound: number = Math.max(upperSum(1, -min), upperSum(max, -1));
+          densityErrorBound = Math.max(densityErrorBound, bound);
+          if (recordingTile !== null)
+            recordingTile.densityErrorBound = Math.max(recordingTile.densityErrorBound, bound);
         }
       }
     }
@@ -575,8 +545,6 @@ export function extractMetaball(
           if (reused !== undefined) {
             if (nextTiles !== null && nextTiles.size < MAP_ENTRIES)
               nextTiles.set(tileIndex, reused);
-            for (const cornerId of reused.boundaryZero)
-              reusedZeroCorners.add(cornerId);
             const localToGlobal: number[] = new Array<number>(reused.vertices.length);
             for (let vi: number = 0; vi < reused.vertices.length; ++vi) {
               const v: IMetaballFrontier.IVertex = reused.vertices[vi]!;
@@ -593,6 +561,7 @@ export function extractMetaball(
             for (const [a, b, c] of reused.triangles) {
               indices.push(localToGlobal[a]!, localToGlobal[b]!, localToGlobal[c]!);
             }
+            densityErrorBound = Math.max(densityErrorBound, reused.densityErrorBound);
             unresolved += reused.unresolved;
             if (!reused.meshComplete) {
               meshComplete = false;
@@ -628,18 +597,16 @@ export function extractMetaball(
               vertices: [],
               vertexMap: new Map(),
               triangles: [],
-              boundaryZero: new Set(),
+              densityErrorBound: 0,
               unresolved: 0,
               meshComplete: true,
             }
           : null;
         recordingTile = tileRec;
-        const tileBounds: readonly [number, number, number, number, number, number] =
-          [x, y, z, ex, ey, ez];
         for (let k: number = z; k < ez; ++k)
           for (let j: number = y; j < ey; ++j)
             for (let i: number = x; i < ex; ++i)
-              cell(i, j, k, tile, tileIndex, tileBounds);
+              cell(i, j, k, tile);
         recordingTile = null;
         if (tileRec !== null && recordingByTile !== null)
           recordingByTile.set(tileIndex, tileRec);
@@ -672,18 +639,16 @@ export function extractMetaball(
                   vertices: [],
                   vertexMap: new Map(),
                   triangles: [],
-                  boundaryZero: new Set(),
+                  densityErrorBound: 0,
                   unresolved: 0,
                   meshComplete: true,
                 }
               : null;
             recordingTile = tileRec;
-            const tileBounds: readonly [number, number, number, number, number, number] =
-              [x, y, z, ex, ey, ez];
             for (let k: number = z; k < ez; ++k)
               for (let j: number = y; j < ey; ++j)
                 for (let i: number = x; i < ex; ++i)
-                  cell(i, j, k, tile, currentTileIndex, tileBounds);
+                  cell(i, j, k, tile);
             recordingTile = null;
             if (tileRec !== null && recordingByTile !== null)
               recordingByTile.set(currentTileIndex, tileRec);
@@ -691,18 +656,6 @@ export function extractMetaball(
         }
       }
     }
-    activeCellNode = root;
-    // A gap in the outer surface that no corner sees enters the cells within by one of the
-    // outermost. What lies deeper is a closed hollow, which nothing outside shows.
-    for (const found of full)
-      if (
-        isOutermost(found) &&
-        !certifyMetaballCell(found.node, found.low, found.high, "inside", bounds, 0, found.interval)
-      ) {
-        ++unresolved;
-        const rec: IRecordingTile | undefined = recordingByTile?.get(found.tileIndex);
-        if (rec !== undefined) ++rec.unresolved;
-      }
     if (meshComplete && indices.length) {
       const defect: string | null = inspectMetaballMesh(mesh);
       if (defect) abort("invalid-mesh", defect);
@@ -726,7 +679,7 @@ export function extractMetaball(
         nextTiles.set(idx, {
           vertices: rec.vertices,
           triangles: rec.triangles,
-          boundaryZero: [...rec.boundaryZero],
+          densityErrorBound: rec.densityErrorBound,
           unresolved: rec.unresolved,
           meshComplete: rec.meshComplete,
         });
@@ -752,6 +705,12 @@ export function extractMetaball(
   } catch (error) {
     if (error !== stop) throw error;
   }
+  if (output !== null && densityErrorBound > maxDensityError)
+    report(
+      "unresolved",
+      `The surface density error bound ${densityErrorBound} exceeds maxDensityError ${maxDensityError}.`,
+      densityErrorBound,
+    );
   if (unresolved)
     report("unresolved", `${unresolved} cells or edges cannot exclude a hidden crossing.`);
   if (output === null && !findings.length)
@@ -761,23 +720,11 @@ export function extractMetaball(
     : { success: true, value: output };
 }
 
-/** A lattice cell with all corners inside, the elements that reach it and its density bounds. */
-interface IFullCell {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-  readonly node: IAutoMovieMeshQueryHierarchy<IMetaballSupport>;
-  readonly low: AutoMovieVector3Tuple;
-  readonly high: AutoMovieVector3Tuple;
-  readonly interval: [number, number];
-  readonly tileIndex: number;
-}
-
 interface IRecordingTile {
   readonly vertices: IMetaballFrontier.IVertex[];
   readonly vertexMap: Map<number, number>;
   readonly triangles: (readonly [number, number, number])[];
-  readonly boundaryZero: Set<number>;
+  densityErrorBound: number;
   unresolved: number;
   meshComplete: boolean;
 }
@@ -803,9 +750,9 @@ function diffSupportBoxes(
     } else if (
       oldSup.radius !== newSup.radius ||
       oldSup.strength !== newSup.strength ||
-      oldSup.centre[0] !== newSup.centre[0] ||
-      oldSup.centre[1] !== newSup.centre[1] ||
-      oldSup.centre[2] !== newSup.centre[2]
+      !Object.is(oldSup.centre[0], newSup.centre[0]) ||
+      !Object.is(oldSup.centre[1], newSup.centre[1]) ||
+      !Object.is(oldSup.centre[2], newSup.centre[2])
     ) {
       dirty.push(boxOfSupport(oldSup), boxOfSupport(newSup));
     }
@@ -854,20 +801,27 @@ function collectDirtyTileIndices(
 ): Set<number> {
   const out: Set<number> = new Set();
   const strideZ: number = tilesX * tilesY;
+  // Compare the rounded endpoints used by point(). Both tiles own
+  // a shared face, even if several endpoints round to the same value.
+  function edge(axis: number, tiles: number, value: number, last: boolean): number {
+    let low: number = 0;
+    let high: number = tiles;
+    while (low < high) {
+      const mid: number = Math.floor((low + high) / 2);
+      const cell: number = last ? mid * 8 : Math.min(size[axis]!, (mid + 1) * 8);
+      const bound: number = anchor[axis]! + (start[axis]! + cell) * spacing;
+      if (last ? bound <= value : bound < value) low = mid + 1;
+      else high = mid;
+    }
+    return last ? low - 1 : low;
+  }
   for (const b of boxes) {
-    const x0: number = Math.max(0, Math.floor((b.low[0] - anchor[0]) / spacing) - start[0]!);
-    const y0: number = Math.max(0, Math.floor((b.low[1] - anchor[1]) / spacing) - start[1]!);
-    const z0: number = Math.max(0, Math.floor((b.low[2] - anchor[2]) / spacing) - start[2]!);
-    const x1: number = Math.min(size[0]! - 1, Math.ceil((b.high[0] - anchor[0]) / spacing) - start[0]!);
-    const y1: number = Math.min(size[1]! - 1, Math.ceil((b.high[1] - anchor[1]) / spacing) - start[1]!);
-    const z1: number = Math.min(size[2]! - 1, Math.ceil((b.high[2] - anchor[2]) / spacing) - start[2]!);
-    if (x0 > x1 || y0 > y1 || z0 > z1) continue;
-    const tx0: number = Math.max(0, Math.floor(x0 / 8));
-    const ty0: number = Math.max(0, Math.floor(y0 / 8));
-    const tz0: number = Math.max(0, Math.floor(z0 / 8));
-    const tx1: number = Math.min(tilesX - 1, Math.floor(x1 / 8));
-    const ty1: number = Math.min(tilesY - 1, Math.floor(y1 / 8));
-    const tz1: number = Math.min(tilesZ - 1, Math.floor(z1 / 8));
+    const tx0: number = edge(0, tilesX, b.low[0], false);
+    const ty0: number = edge(1, tilesY, b.low[1], false);
+    const tz0: number = edge(2, tilesZ, b.low[2], false);
+    const tx1: number = edge(0, tilesX, b.high[0], true);
+    const ty1: number = edge(1, tilesY, b.high[1], true);
+    const tz1: number = edge(2, tilesZ, b.high[2], true);
     for (let tz: number = tz0; tz <= tz1; ++tz)
       for (let ty: number = ty0; ty <= ty1; ++ty)
         for (let tx: number = tx0; tx <= tx1; ++tx)

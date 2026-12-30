@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsStagingOpening } from "../../services/AutoMovieKinematicsStagingOpening";
+import { sameRigStructure } from "../staging-opening/sameRigStructure";
 
 /**
  * Let a staging go on from the state of an earlier motion.
@@ -30,7 +31,8 @@ export function continueStaging(
     const index = earlier.get(body.id);
     if (index === undefined) return body;
     const before = state.bodies[index]!;
-    if (before.partial || before.rig.digest !== body.rig.digest || before.sample.type !== "present") return body;
+    if (before.partial || before.sample.type !== "present" ||
+      before.rig.digest !== body.rig.digest || !sameRigStructure(before.rig, body.rig)) return body;
     const pose = AutoMovieKinematicsStagingOpening.start(before);
     if (pose === null) return body;
     const start = before.sample.ties ? { ...pose, ties: before.sample.ties } : pose;

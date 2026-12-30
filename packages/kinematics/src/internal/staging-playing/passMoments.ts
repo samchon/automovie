@@ -31,7 +31,7 @@ export function passMoments(props: {
     if (!passed.has(key)) passed.set(key, second);
   };
   for (const { moment } of decision.moments)
-    add(keys[moment]!, decision.second);
+    if (moment !== 1) add(keys[moment]!, decision.second);
   for (const [moment, key] of keys.entries())
     if (moment !== 1 && seconds[moment]! <= decision.second)
       add(key, seconds[moment]!);

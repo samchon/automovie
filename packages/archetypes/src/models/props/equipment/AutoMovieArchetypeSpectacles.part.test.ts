@@ -50,3 +50,16 @@ test("weighs longer temples by their acetate", () =>
       assert.ok(Math.abs(read - more) <= 1e-9, `${read} kg, not ${more}`);
     },
   ));
+
+test("carries both temple tips from measured hinges and leaves the pads on the nose", () =>
+  readObjects({
+    glasses: Spectacles.part({
+      style: "reading", width: 0.15, thickness: 0.004, depth: 0.145, height: 0.04,
+      bridge: 0.02, lensHeight: 0.025, noseHeight: 0.016, padHeight: 0.009,
+      templeBend: 0.095, templeHeight: 0.031, tipHeight: 0.013, templeHold: 0.06,
+    }),
+  }, ({ site }) => {
+    assertTriple(site("glasses", "leftTempleTip").at, [0.073, 0.013, -0.145], "left");
+    assertTriple(site("glasses", "rightTempleTip").at, [-0.073, 0.013, -0.145], "right");
+    assertTriple(site("glasses", "wear", { leftTemple: 90 }).at, [0, 0.016, 0], "nose");
+  }));

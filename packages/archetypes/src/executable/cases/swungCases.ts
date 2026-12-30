@@ -262,7 +262,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       racketOf({ model: "published", length: 0.7, mass: 0.3, gripDiameter: 0.034 }),
     promises: [
       {
-        name: "the head is as wide as stated, not as the maker's head area makes it",
+        name: "the head is as wide as stated, not as the published racket's",
         read: { type: "extent", along: "x", parts: ["head"] },
         equals: CHILD_RACKET.headWidth,
         within: 1e-3,

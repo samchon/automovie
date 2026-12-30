@@ -1,18 +1,19 @@
 import type {
   IAutoMovieGarmentDeclaration as D,
+  IAutoMovieGarmentSolid,
   IAutoMovieCompilerLocation,
 } from "@automovie/interface";
 
-import { assembleGarment } from "../../internal/garment-assembly/assembleGarment";
 import { declareWrap } from "../../internal/garment-cover/declareWrap";
-import type { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
 
 /** Towels, sashes and bandages wound around a named ring. */
 export namespace AutoMovieArchetypeWrap {
   export interface IParams extends Omit<
     G.IStrip,
-    "free" | "placement" | "mirror"
+    "free" | "placement" | "mirror" | "width"
   > {
+    readonly width: number;
     /** Each course runs lengthwise around this wearer ring. */
     readonly ring: string;
     /** Start of the first course in the garment frame. */
@@ -23,8 +24,11 @@ export namespace AutoMovieArchetypeWrap {
     readonly courses: number;
     /** Omit to leave both ends free. */
     readonly fastening?: "tie" | "button";
+    /** Body for each course button. Omission uses the estimated shirt button. */
+    readonly button?: IAutoMovieGarmentSolid.IBody;
   }
 
+  /** Read top, bottom, start.i and end.i with AutoMovieCompiler.expandGarmentGroups before joining. */
   export function wrap(params: IParams): G.IBlock {
     return declareWrap(params);
   }
@@ -40,12 +44,12 @@ export namespace AutoMovieArchetypeWrap {
     location: IAutoMovieCompilerLocation | undefined,
     params: IDraft,
   ): D {
-    return assembleGarment(location, {
+    return G.draft(location, {
       id: params.cut.id,
       density: params.density,
       fabric: params.fabric,
       spacing: params.spacing,
-      parts: [declareWrap(params.cut)],
+      parts: [wrap(params.cut)],
     });
   }
 }

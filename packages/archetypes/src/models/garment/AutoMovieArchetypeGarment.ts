@@ -4,7 +4,6 @@ import type {
   IAutoMovieGarmentFold,
   IAutoMovieGarmentOverlay,
   IAutoMovieGarmentSeam,
-  IAutoMovieGarmentSpan,
 } from "@automovie/interface";
 
 import { addDart } from "../../internal/garment-assembly/addDart";
@@ -28,13 +27,11 @@ export namespace AutoMovieArchetypeGarment {
   export interface IPart extends Partial<Omit<D, "type" | "id" | "location" | "name" | "density" | "fabric" | "spacing">> {}
 
   /** Directed intervals for sewing and whole run names for length constraints. */
-  export interface IPort {
-    readonly spans: readonly IAutoMovieGarmentSpan[];
-    readonly runs: readonly D.IRunName[];
-  }
+  export type IPort = D.IPort;
 
   export interface IBlock extends IPart {
     readonly pieces: readonly D.IPiece[];
+    /** Static ports. Read indexed ports with AutoMovieCompiler.expandGarmentGroups on this block. */
     readonly ports: Readonly<Record<string, IPort>>;
   }
 
@@ -62,7 +59,8 @@ export namespace AutoMovieArchetypeGarment {
     D.IPiece,
     "id" | "fabric" | "plies" | "placement" | "spacing" | "mirror"
   > {
-    readonly width: number;
+    /** Metres or the name of a width figure in the assembly. */
+    readonly width: D.Amount;
     readonly length: number;
     readonly allowance: number;
     readonly grain?: D.IPiece["grain"];
@@ -70,7 +68,8 @@ export namespace AutoMovieArchetypeGarment {
   }
 
   /** Two equal charts joined at both sides. The width is the full girth. */
-  export interface ITube extends Omit<IStrip, "free" | "placement" | "mirror"> {
+  export interface ITube extends Omit<IStrip, "free" | "placement" | "mirror" | "width"> {
+    readonly width: number;
     readonly top?: string;
     readonly bottom?: string;
     readonly front?: D.IPlacement;
@@ -124,8 +123,9 @@ export namespace AutoMovieArchetypeGarment {
     return declarePanel(params);
   }
 
-  export function strip(params: IStrip): IBlock {
-    return declareStrip(params);
+  /** Give each named end an interior station so it can turn around a support. */
+  export function strip(params: IStrip, curved?: readonly ("bottom" | "top")[]): IBlock {
+    return declareStrip(params, curved);
   }
 
   export function tube(params: ITube): IBlock {

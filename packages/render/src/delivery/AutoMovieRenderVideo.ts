@@ -17,6 +17,7 @@ import type {
 import type { IAutoMovieRenderDrawnVideoProps } from "../draw/IAutoMovieRenderDrawnVideoProps";
 import type { IAutoMovieRenderPreviewProps } from "../draw/IAutoMovieRenderPreviewProps";
 import { DELIVERY_FORMATS as SHIPPED_FORMATS } from "../internal/encoded-media/DELIVERY_FORMATS";
+import { mountFilmPlates } from "../internal/video-rendering/mountFilmPlates";
 import { planVideoAlphaWrap } from "../internal/video-rendering/planVideoAlphaWrap";
 import { planVideoEncoding as planVideoEncodingInternal } from "../internal/video-rendering/planVideoEncoding";
 import { readVideoFrameRate } from "../internal/video-rendering/readVideoFrameRate";
@@ -27,6 +28,13 @@ import { renderVideoSpecAndSee as renderAndSeeInternal } from "../internal/video
 
 /** Public operations for Auto Movie Render Video. */
 export namespace AutoMovieRenderVideo {
+  /** Mount an edit of full-frame PNG plates on the retained production clock. */
+  export function mountPlates(
+    ...args: Parameters<typeof mountFilmPlates>
+  ): ReturnType<typeof mountFilmPlates> {
+    return mountFilmPlates(...args);
+  }
+
   /**
    * Render a clip and return the encoded output plus explicit frame artifacts.
    * The function still performs only deterministic orchestration over injected

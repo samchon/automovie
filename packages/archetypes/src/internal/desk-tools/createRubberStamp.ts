@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDeskTools } from "../../models/props/household/AutoMovieArchetypeDeskTools";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -59,7 +60,7 @@ export function createRubberStamp(
       },
       constraints: [
         {
-          terms: { faceDepth: 1, handleDiameter: -build.handle[0]!.radius },
+          terms: { faceDepth: 1, handleDiameter: scaled<never>(-1, build.handle[0]!.radius) },
           minimum: 0,
           reason: "The handle's foot stands on the mount.",
         },
@@ -77,7 +78,7 @@ export function createRubberStamp(
         shape: {
           type: "box",
           width,
-          height: scaled(1 - build.die, base),
+          height: scaled(difference<never>(1, build.die), base),
           depth,
         },
         color: colors.mount,

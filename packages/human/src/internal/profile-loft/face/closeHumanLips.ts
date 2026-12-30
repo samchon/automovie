@@ -100,8 +100,17 @@ export function closeHumanLips(
       (1 - TUBERCLE_TAIL) -
       side * side;
   };
-  const middle = (side: number): number =>
-    stomion - commissureDrop * side * side + tubercleHeight * tubercleWave(side);
+  // On [0, 1] the squared side lies in [0, 1] and the exponential
+  // numerator in [0, 1]. Bound both signs of the two authored terms.
+  // The bound belongs to this curve alone. An authored replacement
+  // must never inherit it by copying the rest of the profile.
+  const wave = Math.abs(tubercleHeight) / (1 - TUBERCLE_TAIL);
+  const middle = Object.assign(
+    (side: number): number =>
+      stomion - commissureDrop * side * side + tubercleHeight * tubercleWave(side),
+    { range: [stomion - Math.max(0, commissureDrop) - wave,
+      stomion - Math.min(0, commissureDrop) + wave] as const },
+  );
   const course = (
     side: number,
     { power, fullness }: { readonly power: number; readonly fullness: number },
@@ -205,21 +214,7 @@ export function closeHumanLips(
       if (height > line) upperRim ??= rim("upper");
       else lowerRim ??= rim("lower");
       const rims = height > line ? upperRim! : lowerRim!;
-      let least: number = Infinity;
-      for (let i: number = 1; i < rims.length; ++i) {
-        const [[x, y], [to, end]] = [rims[i - 1]!, rims[i]!];
-        const [across, up]: [number, number] = [to - x, end - y];
-        const share: number = Math.min(1, Math.max(0, ((left - x) * across + (height - y) * up) / (across * across + up * up)));
-        const [off, over]: [number, number] = [left - x - share * across, height - y - share * up];
-        // Between the border and the line lies the red.
-        const rise: number = y + up * (left - x) / (across || 1);
-        if (
-          left >= x && left < to && Math.abs(height - line) <= Math.abs(rise - line)
-        )
-          return 0;
-        least = Math.min(least, AutoMovieGeometryMath.hypot(off, over));
-      }
-      return least;
+      return distanceToLip(rims, left, height, line);
     },
     contact: (side) => {
       if (side === 0) return [stomion, landmarks.stomion[2]];
@@ -242,3 +237,38 @@ const UNDER: number = 0.07;
 
 /** Points of a border at which the distance to it is looked for. */
 const POINTS: number = 24;
+
+/** The red is bounded by the seal and a polyline ordered from midline to corner. */
+function distanceToLip(
+  rim: readonly (readonly [number, number])[], left: number, height: number, line: number,
+): number {
+  let low = 0, high = rim.length - 1;
+  while (low + 1 < high) {
+    const mid = (low + high) >>> 1;
+    if (rim[mid]![0] <= left) low = mid;
+    else high = mid;
+  }
+  const [x, y] = rim[low]!;
+  const [to, end] = rim[high]!;
+  if (left >= x && left < to) {
+    const rise = y + (end - y) * (left - x) / (to - x);
+    if (Math.abs(height - line) <= Math.abs(rise - line)) return 0;
+  }
+  let least = distance(low);
+  // The bow need not be convex. Stop only when the horizontal
+  // separation alone rules out every remaining chord on this side.
+  for (let i = low - 1; i >= 0 && left - rim[i + 1]![0] <= least; --i)
+    least = Math.min(least, distance(i));
+  for (let i = high; i + 1 < rim.length && rim[i]![0] - left <= least; ++i)
+    least = Math.min(least, distance(i));
+  return least;
+
+  function distance(i: number): number {
+    const [a, b] = rim[i]!;
+    const dx = rim[i + 1]![0] - a;
+    const dy = rim[i + 1]![1] - b;
+    const h = left - a, k = height - b;
+    const t = Math.min(1, Math.max(0, (h * dx + k * dy) / (dx * dx + dy * dy)));
+    return AutoMovieGeometryMath.hypot(h - t * dx, k - t * dy);
+  }
+}

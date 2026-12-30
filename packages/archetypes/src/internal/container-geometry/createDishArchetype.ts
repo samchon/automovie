@@ -7,7 +7,7 @@ import type { IVesselInputs } from "./IVesselInputs";
 import { VESSEL_BUILDS } from "./VESSEL_BUILDS";
 import { VESSEL_COLORS } from "./VESSEL_COLORS";
 import { declareVesselWell } from "./declareVesselWell";
-import { detailVesselWell } from "./detailVesselWell";
+import { detailNotches, detailVesselWell } from "./detailVesselWell";
 import { drawVessel } from "./drawVessel";
 
 /** A ceramic bowl held from beneath in two hands. */
@@ -59,10 +59,10 @@ export function createDishArchetype(
     name: kind,
     draw: drawVessel(kind, params, seed),
     parts: well.parts,
+    groups: well.groups,
     connections: well.connections,
     sites: touching([
       ...well.sites,
-      ...well.rests,
       {
         id: "body",
         symmetry: "round",
@@ -79,7 +79,19 @@ export function createDishArchetype(
     },
   };
   // A bowl swells above its foot ring. The upright side of an ashtray only stands on a rounded heel.
-  return dressModel(
+  if (params.detail !== "high") return model;
+  const plain = detailVesselWell(build, {
+    rows: [
+      [0, 0],
+      [0.08, 0.13],
+      [0.2, 0.3],
+      [0.35, 0.46],
+      [0.5, 0.61],
+      [0.65, 0.74],
+      [0.8, 0.86],
+    ],
+  });
+  const dressed = dressModel(
     model,
     params.detail,
     [
@@ -95,17 +107,10 @@ export function createDishArchetype(
         ]),
       ],
     ],
-    () =>
-      detailVesselWell(build, {
-        rows: [
-          [0, 0],
-          [0.08, 0.13],
-          [0.2, 0.3],
-          [0.35, 0.46],
-          [0.5, 0.61],
-          [0.65, 0.74],
-          [0.8, 0.86],
-        ],
-      }),
+    () => build.notches ? [] : plain,
   );
+  return build.notches ? {
+    ...dressed,
+    groups: [...(dressed.groups ?? []), detailNotches(build, build.notches, plain)],
+  } : dressed;
 }

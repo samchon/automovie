@@ -19,16 +19,17 @@ export function prepareDeepestHullSegment(
   return (a: IAutoMovieVector3, b: IAutoMovieVector3): number | null => {
     if (count === 0) return 0;
     if (planes === undefined) {
-      planes = new Float64Array(count * 4);
+      const packed: Float64Array = new Float64Array(count * 4);
       for (let f: number = 0, o: number = 0; f < count; ++f, o += 4) {
         const face = faces[f]!;
-        planes[o] = face.normal.x;
-        planes[o + 1] = face.normal.y;
-        planes[o + 2] = face.normal.z;
-        planes[o + 3] = face.offset;
+        packed[o] = face.normal.x;
+        packed[o + 1] = face.normal.y;
+        packed[o + 2] = face.normal.z;
+        packed[o + 3] = face.offset;
       }
-      sharedLevel = new Float64Array(count);
-      sharedSlope = new Float64Array(count);
+      sharedLevel ??= new Float64Array(count);
+      sharedSlope ??= new Float64Array(count);
+      planes ??= packed;
     }
     const ownShared: boolean = !sharedBusy;
     if (ownShared) sharedBusy = true;

@@ -9,6 +9,7 @@ import type {
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { shortestArcBetween } from "../rotation/shortestArcBetween";
 import type { IFlatGroundPatch } from "./IFlatGroundPatch";
+import { planeHeight } from "./planeHeight";
 
 /**
  * Derive the centered tilted plane frame and 2D patch outline for a hole-free flat
@@ -35,7 +36,7 @@ export function flatGroundPatch(
   const originHeight: number =
     rule.kind === "plane" ? rule.originHeight : rule.value;
   const height = ({ x, z }: IAutoMovieEnvironmentPlanPoint): number =>
-    originHeight + slopeX * x + slopeZ * z;
+    planeHeight(originHeight, slopeX, slopeZ, x, z);
   const xs: readonly number[] = boundary.map(
     (corner: IAutoMovieEnvironmentPlanPoint): number => corner.x,
   );

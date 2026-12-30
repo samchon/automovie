@@ -1,4 +1,4 @@
-import { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
+import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
@@ -10,6 +10,7 @@ import type {
 import type { IHumanSkinPiece } from "../../skin-rig/IHumanSkinPiece";
 import { humanMouthAccuracy } from "../mouth/humanMouthAccuracy";
 import { checkHumanTuskSpace } from "./checkHumanTuskSpace";
+import { meshClosedLoftSketch } from "./meshClosedLoftSketch";
 import { meshHumanCrowns } from "./meshHumanCrowns";
 import { reflectHumanTooth } from "./reflectHumanTooth";
 import { sketchHumanGum } from "./sketchHumanGum";
@@ -158,15 +159,7 @@ function loft(
   sketch: AutoMovieGeometryLoftAssembly.ISketch,
 ): IHumanMouthPiece {
   const piece: IHumanMouthPiece = { ...carried, positions: [], indices: [] };
-  append(
-    piece,
-    AutoMovieGeometryLoftAssembly.mesh({
-      type: "part",
-      name: carried.name,
-      sketch,
-    }),
-    false,
-  );
+  append(piece, meshClosedLoftSketch(sketch), false);
   return piece;
 }
 

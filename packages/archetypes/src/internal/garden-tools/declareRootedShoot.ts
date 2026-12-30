@@ -47,8 +47,8 @@ export function declareRootedShoot(
     side: 1 | -1,
   ): Readonly<{ x: Value; y: Value }>[] =>
     form.leaf.map(({ along, across }) => ({
-      x: scaled(along * size, leafLength),
-      y: scaled(side * across * size, leafWidth),
+      x: scaled(scaled<Dimension>(along, size), leafLength),
+      y: scaled(scaled<Dimension>(scaled<Dimension>(side, across), size), leafWidth),
     }));
   return {
     parts: [
@@ -121,7 +121,7 @@ export function declareRootedShoot(
       at: {
         part: "stem",
         align: { y: "min" },
-        offset: { y: scaled(0.5 * form.hold, stemHeight) },
+        offset: { y: scaled(scaled<Dimension>(0.5, form.hold), stemHeight) },
         axes: "model",
         facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
       },

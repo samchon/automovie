@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -9,63 +10,65 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeSaloonDoor as SaloonDoor } from "./AutoMovieArchetypeSaloonDoor";
 
-test("returns both saloon leaves after release from opposite sides of the opening", () => {
-  const params = {
-    size: "32in", gap: 0.4, mass: 10,
-    build: { spring: { stiffness: 12, damping: 2.5, friction: 0.02 } },
-  } as const;
-  const fixture = openPartFixture({ pair: SaloonDoor.part(params) });
-  try {
-    const { compiler } = fixture;
-    const model = SaloonDoor.create({ ...params, id: "doors" }, 17);
-    requireArchetypeFixture(compiler.add(model));
-    for (const rig of [
-      { type: "reference", target: "model", id: model.id },
-      { type: "reference", target: "part-model", id: "pair" },
-    ] as const) {
-      const stated = requireArchetypeFixture(compiler.model.product(rig, { type: "statedRig" }));
-      const springs = stated?.loose?.find((group) => group.type === "joints" && group.id.endsWith("leaves"));
-      assert.ok(springs?.type === "joints");
-      const values = [{ of: "leftLeaf", value: 55 }, { of: "rightLeaf", value: -40 }];
-      const motion = requireArchetypeFixture(compiler.staging.motion({ staging: {
-        type: "staging", id: "release-" + rig.id, end: { type: "instant", id: "end" },
-        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
-        gravity: { x: 0, y: -9.80665, z: 0 }, clearance: null,
-        bodies: [{
-          id: "door", rig, fixed: true, simulates: [springs.id],
-          start: {
-            in: { type: "world" }, values,
-            place: { position: { x: 1, y: 0, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-          },
-        }],
-        statements: [{ type: "instant", id: "end", at: { type: "second", second: 3 } }],
-      } }));
-      const body = motion.bodies[0]!;
-      for (const { of, value } of values) {
-        const joint = springs.joints.find((id) => id.endsWith(of));
-        assert.ok(joint);
-        const index = body.rig.coordinates.findIndex((axis) => axis.of === joint);
-        assert.ok(index >= 0);
-        const curve = motion.curves[body.coordinates[index]!];
-        assert.ok(curve, `${rig.id} ${of} stays at ${body.still[index]} degrees`);
-        assert.equal(curve.kind, "scalar");
-        const angle = (second: number): number => {
-          const piece = curve.times.findIndex((time) => time > second) - 1;
-          assert.ok(piece >= 0);
-          const t = second - curve.times[piece]!;
-          const k = curve.coefficients;
-          const i = 4 * piece;
-          return k[i]! + t * (k[i + 1]! + t * (k[i + 2]! + t * k[i + 3]!));
-        };
-        assertNear(angle(0), value, "angle at release");
-        assert.ok(angle(0.15) / value > 0 && angle(0.15) / value < 0.9, "moves towards the jamb plane");
-        assert.ok(Math.abs(angle(2.9)) < 0.5, `${of} ends at ${angle(2.9)} degrees`);
+for (const [title, left, right] of [
+  ["returns both saloon leaves after release from opposite sides of the opening", 55, -40],
+  ["returns both saloon leaves after release with reversed deflections", -38, 62],
+] as const)
+  test(title, () => {
+    const params = {
+      size: "32in", gap: 0.4, mass: 10,
+      build: { spring: { stiffness: 12, damping: 2.5, friction: 0.02 } },
+    } as const;
+    const fixture = openPartFixture({ pair: SaloonDoor.part(params) });
+    try {
+      const { compiler } = fixture;
+      const model = SaloonDoor.create({ ...params, id: "doors" }, 17);
+      requireArchetypeFixture(compiler.add(model));
+      for (const rig of [
+        { type: "reference", target: "model", id: model.id },
+        { type: "reference", target: "part-model", id: "pair" },
+      ] as const) {
+        const stated = requireArchetypeFixture(compiler.model.product(rig, { type: "statedRig" }));
+        const springs = stated?.loose?.find((group) => group.type === "joints" && group.id.endsWith("leaves"));
+        assert.ok(springs?.type === "joints");
+        const values = [{ of: "leftLeaf", value: left }, { of: "rightLeaf", value: right }];
+        const motion = requireArchetypeFixture(compiler.staging.motion({ staging: {
+          type: "staging", id: "release-" + rig.id, end: { type: "instant", id: "end" },
+          tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+          gravity: { x: 0, y: -9.80665, z: 0 }, clearance: null,
+          bodies: [{
+            id: "door", rig, fixed: true, simulates: [springs.id],
+            start: {
+              in: { type: "world" }, values,
+              place: { position: { x: 1, y: 0, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            },
+          }],
+          statements: [{ type: "instant", id: "end", at: { type: "second", second: 3 } }],
+        } }));
+        const body = motion.bodies[0]!;
+        for (const { of, value } of values) {
+          const joint = springs.joints.find((id) => id.endsWith(of));
+          assert.ok(joint);
+          const index = body.rig.coordinates.findIndex((axis) => axis.of === joint);
+          assert.ok(index >= 0);
+          const curve = motion.curves[body.coordinates[index]!];
+          assert.ok(curve, `${rig.id} ${of} stays at ${body.still[index]} degrees`);
+          assert.equal(curve.kind, "scalar");
+          const angle = (second: number): number => {
+            assert.ok(second >= curve.times[0]! && second < curve.times[curve.times.length - 1]!);
+            const sample = new Float64Array(1);
+            AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, "right", sample);
+            return sample[0]!;
+          };
+          assertNear(angle(0), value, "angle at release");
+          assert.ok(angle(0.15) / value > 0 && angle(0.15) / value < 0.9, "moves towards the jamb plane");
+          assert.ok(Math.abs(angle(2.9)) < 0.5, `${of} ends at ${angle(2.9)} degrees`);
+        }
       }
+    } finally {
+      fixture.close();
     }
-  } finally {
-    fixture.close();
-  }
-});
+  });
 
 test("swings both finished saloon leaves to either stop and centres each spring", () => {
   const inch = AutoMovieArchetypeUnits.INCH;

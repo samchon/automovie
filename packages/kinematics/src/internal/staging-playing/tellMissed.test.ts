@@ -136,6 +136,21 @@ describe("What the played motion does not reach", (): void => {
     }
   });
 
+  test("a stalled repair reports the selected movement and keeps the signed residual", () => {
+    for (const work of ["clearance", "momentum"] as const) {
+      const round = {
+        work, bodies: ["first"], interval: { start: 1, end: 2 },
+        rounds: 1, termination: "stalled", remains: { value: -0.003, unit: "m" },
+      } as const;
+      const [entry] = tell({ rounds: [round] });
+      assert.equal(entry!.termination, "stalled");
+      assert.equal(entry!.kind, "undecided");
+      assert.equal(entry!.witness?.measured, -0.003);
+      assert.match(entry!.reason, /-0\.003 m remaining in the selected movement/);
+      assert.doesNotMatch(entry!.reason, /last attempt/);
+    }
+  });
+
   test("a rejected refinement reports the last attempt separately from the selected movement", (): void => {
     const limit = { type: "limit", body: "second", part: "box", field: "support", limit: { value: 0, unit: "m" } } as const;
     const [selected, last] = tell({

@@ -1,11 +1,8 @@
-import type { IAutoMovieGeometryPartCompiled } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerRequest,
-  IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 
 import type { IDeclarationKey } from "../../rig-reading/IDeclarationKey";
 import type { IMadeRig } from "../../rig-reading/IMadeRig";
@@ -34,7 +31,7 @@ export function createPartModelRigReader(
     };
     const site: IAutoMovieCompilerRequest.ISite = { selection: key };
     // Keep both reads in one request. Even a zero-capacity session keeps the assembly until it returns.
-    const result = request.run<IRigInputs, IAutoMovieModelReader.Finding, IRigInputs | null>(site, (context) => {
+    const result = request.run<Rig, IAutoMovieModelReader.Finding, Rig | null>(site, (context) => {
       // `AutoMovieKinematicsRigMaking.partModel` consumes per-part masses and moments (`"model"`)
       // and aggregates link inertia itself, so per-link inertia tables (`"full"`) are unnecessary.
       const compiled = queries.compile(context, input, "model");
@@ -47,15 +44,13 @@ export function createPartModelRigReader(
       // The fill query includes the compilation's findings.
       return {
         ...(fills ?? compiled),
-        value: { compiled: compiled.value, fills: fills?.value ?? [] },
+        value: queries.rig(context, compiled.value, fills?.value ?? []),
       };
     });
     const { errors, warnings } = queryFindings([result]);
     if (result.value === null)
       return { success: false, value: null, errors, warnings };
-    const rig = AutoMovieKinematicsRigMaking.partModel(result.value.compiled, {
-      fills: result.value.fills,
-    });
+    const rig = result.value;
     return rigAnswer(
       rig.value,
       [...errors, ...errorsOf(rig)],
@@ -64,7 +59,4 @@ export function createPartModelRigReader(
   };
 }
 
-interface IRigInputs {
-  readonly compiled: IAutoMovieGeometryPartCompiled;
-  readonly fills: IAutoMovieModelProducts["fills"];
-}
+type Rig = ReturnType<IPartModelQueries["rig"]>;

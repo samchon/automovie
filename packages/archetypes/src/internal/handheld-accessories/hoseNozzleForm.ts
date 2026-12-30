@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 
@@ -39,7 +40,7 @@ export function hoseNozzleForm<D extends string>(
   // The passage narrows evenly from the hose's bore to the outlet.
   const profile = OUTSIDE.map(([up, share]) => ({
     x: sum(
-      scaled<D>(1 - share, sum(scaled(1 - up, bore), scaled(up, outlet))),
+      scaled<D>(difference<never>(1, share), sum(scaled(difference<never>(1, up), bore), scaled(up, outlet))),
       scaled<D>(share, outer),
     ),
     y: scaled<D>(up, length),

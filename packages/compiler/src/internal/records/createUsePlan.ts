@@ -42,11 +42,11 @@ export function createUsePlan(props: {
       throw new RangeError(
         `Planned query "${entry.query}" requires a non-negative safe integer extraReaders count.`,
       );
-    const total: number = entry.uses + extra;
-    if (!Number.isSafeInteger(total))
+    if (entry.uses > Number.MAX_SAFE_INTEGER - extra)
       throw new RangeError(
         `Planned query "${entry.query}" use count exceeds Number.MAX_SAFE_INTEGER.`,
       );
+    const total: number = entry.uses + extra;
     let spec = queries.get(entry.query);
     if (spec === undefined) {
       spec = {};
@@ -62,23 +62,21 @@ export function createUsePlan(props: {
       } else {
         const prior = spec.byInput.get(version);
         if (prior !== "retain") {
-          const sum: number = (prior ?? 0) + total;
-          if (!Number.isSafeInteger(sum))
+          if ((prior ?? 0) > Number.MAX_SAFE_INTEGER - total)
             throw new RangeError(
               `Planned query "${entry.query}" accumulated use count exceeds Number.MAX_SAFE_INTEGER.`,
             );
-          spec.byInput.set(version, sum);
+          spec.byInput.set(version, (prior ?? 0) + total);
         }
       }
     } else if (entry.retained === true) {
       spec.defaultUses = "retain";
     } else if (spec.defaultUses !== "retain") {
-      const sum: number = (spec.defaultUses ?? 0) + total;
-      if (!Number.isSafeInteger(sum))
+      if ((spec.defaultUses ?? 0) > Number.MAX_SAFE_INTEGER - total)
         throw new RangeError(
           `Planned query "${entry.query}" accumulated default use count exceeds Number.MAX_SAFE_INTEGER.`,
         );
-      spec.defaultUses = sum;
+      spec.defaultUses = (spec.defaultUses ?? 0) + total;
     }
   }
   let hasReleasable: boolean = false;

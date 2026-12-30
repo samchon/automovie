@@ -8,7 +8,7 @@ Use one file per continuous place and time. On the long route, use one file per 
 
 On a short with passes, derive events, consequences, setups, payoffs, ending and reveal timing from instructions and cite the [brief](settings.md#brief).
 
-On long work with passes, note identities, choices, states, chronology, space and audience knowledge from treatments and scripts. Draft new visuals, sound and dialogue in a [fresh context](../multi-agent/assignments.md#independent-review). Preserve event order and fixed quotations. Verify against both layers.
+On long work with passes, give the writer a fresh drafting context with the treatments and scripts. Note identities, choices, states, chronology, space and audience knowledge from both layers. Draft new visuals, sound and dialogue. Preserve event order and fixed quotations. Verify against both layers.
 
 ## Beats
 
@@ -22,7 +22,7 @@ Reread the film in viewing order before review.
 
 ## Format
 
-Format only authored scripts and screenplays, never fixed text. Use [BBC](https://downloads.bbc.co.uk/writersroom/scripts/screenplay.pdf) or [Final Draft](https://www.finaldraft.com/learn/screenplay-formatting-elements/) blocks unless commissioned otherwise.
+Format only authored scripts and screenplays, never fixed text. Use BBC or Final Draft screenplay blocks unless commissioned otherwise.
 
 - Mark actions continuing into the next paragraph.
 - Name the clock of a fixed cue when screen time, story time and replay differ.

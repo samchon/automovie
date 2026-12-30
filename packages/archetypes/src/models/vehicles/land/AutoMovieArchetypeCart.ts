@@ -13,8 +13,6 @@ import type {
 } from "@automovie/interface";
 
 import { declareCartPart } from "../../../internal/part-templates/land/declareCartPart";
-import { declareShoppingTrolleyPart } from "../../../internal/part-templates/land/declareShoppingTrolleyPart";
-import { declareWheelbarrowPart } from "../../../internal/part-templates/land/declareWheelbarrowPart";
 
 import type { MATERIAL_DENSITIES } from "../../../internal/authored-measures/MATERIAL_DENSITIES";
 import { createCartArchetype } from "../../../internal/seeded-parameters/createCartArchetype";
@@ -37,6 +35,7 @@ import type { ICartLimber } from "../../../internal/wheeled-carriages/ICartLimbe
 import type { ICartModels } from "../../../internal/wheeled-carriages/ICartModels";
 import type { ICartWagon } from "../../../internal/wheeled-carriages/ICartWagon";
 import { cartHarnessLines } from "../../../internal/wheeled-carriages/cartHarnessLines";
+import { AutoMovieArchetypeRunner as Runner } from "../../../templates/AutoMovieArchetypeRunner";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeCarriage } from "./AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeChariot } from "./AutoMovieArchetypeChariot";
@@ -1038,8 +1037,7 @@ export namespace AutoMovieArchetypeCart {
     readonly kind: "cart";
 
     /**
-     * Which read cart, or a `specimen`, whose sizes the author states. Absent, the middle one of
-     * the list.
+     * Which read cart, or a `specimen` whose sizes the author states. The default is `multiUse`.
      */
     readonly model?: keyof typeof CART_MODELS.figures.cart | "specimen";
 
@@ -1055,8 +1053,7 @@ export namespace AutoMovieArchetypeCart {
     readonly kind: "rickshaw";
 
     /**
-     * Which read rickshaw, or a `specimen`, whose sizes the author states. Absent, the middle one
-     * of the list.
+     * Which read rickshaw, or a `specimen` whose sizes the author states. The default is `edo90360001`.
      */
     readonly model?: keyof typeof CART_MODELS.figures.rickshaw | "specimen";
 
@@ -1069,8 +1066,7 @@ export namespace AutoMovieArchetypeCart {
     readonly kind: "chariot";
 
     /**
-     * Which read chariot, or a `specimen`, whose sizes the author states. Absent, the middle one
-     * of the list.
+     * Which read chariot, or a `specimen` whose sizes the author states. The default is `carter122`.
      */
     readonly model?: keyof typeof CART_MODELS.figures.chariot | "specimen";
 
@@ -1086,8 +1082,7 @@ export namespace AutoMovieArchetypeCart {
     readonly kind: "carriage";
 
     /**
-     * Which read carriage, or a `specimen`, whose sizes the author states. Absent, the middle one
-     * of the list.
+     * Which read carriage, or a `specimen` whose sizes the author states. The default is `minerStevens`.
      */
     readonly model?: keyof typeof CART_MODELS.figures.carriage | "specimen";
   }
@@ -1130,11 +1125,12 @@ export namespace AutoMovieArchetypeCart {
   export function part(params: IPartParams = { kind: "cart" }): IAutoMoviePartAssembly {
     switch (params.kind) {
       case "trolley":
-        return declareShoppingTrolleyPart(params);
+        return AutoMovieArchetypeShoppingTrolley.part(params);
       case "wheelbarrow":
-        return declareWheelbarrowPart(params);
-      case "cart":
+        return AutoMovieArchetypeWheelbarrow.part(params);
       case "rickshaw":
+        return declareCartPart(params, Runner.part);
+      case "cart":
       case "chariot":
       case "limber":
       case "wagon":

@@ -2,7 +2,9 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypePadelCourt } from "../../models/sport/court/AutoMovieArchetypePadelCourt";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { squareNet } from "../contact-surfaces/squareNet";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
+import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { PADEL_COURT_REFERENCE } from "../sport-implements/PADEL_COURT_REFERENCE";
 import { SPORT_COLORS } from "../sport-implements/SPORT_COLORS";
@@ -24,6 +26,10 @@ export function declarePadelCourtPart(
     width = PADEL_COURT_REFERENCE.width,
     net = PADEL_COURT_REFERENCE.net,
     netEnd = PADEL_COURT_REFERENCE.netEnd,
+    netMesh = PADEL_COURT_REFERENCE.netMesh,
+    mesh = PADEL_COURT_REFERENCE.mesh,
+    netDensity = PADEL_COURT_REFERENCE.netDensity,
+    fenceDensity = PADEL_COURT_REFERENCE.fenceDensity,
     netBand = PADEL_COURT_REFERENCE.netBand,
     netBandThickness = PADEL_COURT_REFERENCE.netBandThickness,
     twine = PADEL_COURT_REFERENCE.twine,
@@ -61,7 +67,8 @@ export function declarePadelCourtPart(
     net: {
       material: "fabric",
       color: colors.net,
-      weight: { type: "allocated" },
+      opacity: 0,
+      weight: { type: "allocated", density: netDensity },
       shape: {
         type: "extrusion",
         outer: [
@@ -77,7 +84,7 @@ export function declarePadelCourtPart(
     netBand: {
       material: "fabric",
       color: colors.band,
-      weight: { type: "allocated" },
+      weight: { type: "allocated", density: netDensity },
       shape: {
         type: "extrusion",
         outer: [
@@ -109,6 +116,62 @@ export function declarePadelCourtPart(
     },
   };
 
+  const toe: Measure = M.times(0.5, twine);
+  for (const [name, to] of [["netMeshLeft", reach], ["netMeshRight", M.times(-1, reach)]] as const) {
+    solids[name] = {
+      material: "fabric",
+      color: colors.net,
+      weight: { type: "drawing" },
+      shape: squareNet<string>({
+        corners: [
+          { x: 0, y: toe },
+          { x: to, y: toe },
+          { x: to, y: endHem },
+          { x: 0, y: hem },
+        ],
+        pitch: netMesh,
+        twine,
+      }),
+    };
+  }
+
+  const meshFence = (
+    name: string,
+    run: Measure,
+    rise: Measure,
+    at: IStandingBodies.Point,
+    sidePanel: boolean,
+  ): void => {
+    const halfRun: Measure = M.times(0.5, M.less(run, wire));
+    const halfRise: Measure = M.times(0.5, M.less(rise, wire));
+    const place = { at, ...(sidePanel && { turn: SITE_FRAMES.OUT_POS_Y_ALONG_POS_Z }) };
+    solids[name] = {
+      ...place,
+      material: "steel",
+      color: colors.steel,
+      opacity: 0,
+      weight: { type: "allocated", density: fenceDensity },
+      shape: { type: "box", width: run, height: rise, depth: fenceThick },
+    };
+    solids[`${name}Mesh`] = {
+      ...place,
+      material: "steel",
+      color: colors.steel,
+      weight: { type: "drawing" },
+      shape: squareNet<string>({
+        corners: [
+          { x: M.times(-1, halfRun), y: M.times(-1, halfRise) },
+          { x: halfRun, y: M.times(-1, halfRise) },
+          { x: halfRun, y: halfRise },
+          { x: M.times(-1, halfRun), y: halfRise },
+        ],
+        pitch: mesh,
+        twine: wire,
+        lap: wire,
+      }),
+    };
+  };
+
   for (const [name, toward] of [["near", -1], ["far", 1]] as const) {
     const wallZ: Measure = M.times(toward, M.plus(end, halfSheet));
     solids[`${name}BackWall`] = {
@@ -119,13 +182,7 @@ export function declarePadelCourtPart(
       at: [0, M.times(0.5, wall), wallZ],
     };
     const rise: Measure = M.less(endFence, wall);
-    solids[`${name}BackFence`] = {
-      material: "steel",
-      color: colors.steel,
-      weight: { type: "allocated" },
-      shape: { type: "box", width, height: rise, depth: fenceThick },
-      at: [0, M.plus(wall, M.times(0.5, rise)), M.times(toward, M.plus(end, wire))],
-    };
+    meshFence(`${name}BackFence`, width, rise, [0, M.plus(wall, M.times(0.5, rise)), M.times(toward, M.plus(end, wire))], false);
   }
 
   for (const [name, across, toward] of [
@@ -158,27 +215,9 @@ export function declarePadelCourtPart(
 
     const highFenceH: Measure = M.less(endFence, wall);
     const lowFenceH: Measure = M.less(fence, step);
-    solids[`${name}HighFence`] = {
-      material: "steel",
-      color: colors.steel,
-      weight: { type: "allocated" },
-      shape: { type: "box", width: fenceThick, height: highFenceH, depth: panel },
-      at: [fenceX, M.plus(wall, M.times(0.5, highFenceH)), highZ],
-    };
-    solids[`${name}LowFence`] = {
-      material: "steel",
-      color: colors.steel,
-      weight: { type: "allocated" },
-      shape: { type: "box", width: fenceThick, height: lowFenceH, depth: panel },
-      at: [fenceX, M.plus(step, M.times(0.5, lowFenceH)), lowZ],
-    };
-    solids[`${name}Fence`] = {
-      material: "steel",
-      color: colors.steel,
-      weight: { type: "allocated" },
-      shape: { type: "box", width: fenceThick, height: fence, depth: open },
-      at: [fenceX, M.times(0.5, fence), openZ],
-    };
+    meshFence(`${name}HighFence`, panel, highFenceH, [fenceX, M.plus(wall, M.times(0.5, highFenceH)), highZ], true);
+    meshFence(`${name}LowFence`, panel, lowFenceH, [fenceX, M.plus(step, M.times(0.5, lowFenceH)), lowZ], true);
+    meshFence(`${name}Fence`, open, fence, [fenceX, M.times(0.5, fence), openZ], true);
 
     for (const [kind, z, tall] of [
       ["CornerPost", M.times(toward, end), endFence],
@@ -199,13 +238,7 @@ export function declarePadelCourtPart(
 
   const lintelH: Measure = M.less(fence, openingHeight);
   for (const [name, across] of [["leftLintelFence", 1], ["rightLintelFence", -1]] as const) {
-    solids[name] = {
-      material: "steel",
-      color: colors.steel,
-      weight: { type: "allocated" },
-      shape: { type: "box", width: fenceThick, height: lintelH, depth: openingWidth },
-      at: [M.times(across, M.plus(side, wire)), M.plus(openingHeight, M.times(0.5, lintelH)), 0],
-    };
+    meshFence(name, openingWidth, lintelH, [M.times(across, M.plus(side, wire)), M.plus(openingHeight, M.times(0.5, lintelH)), 0], true);
   }
 
   return declareStandingBodies({

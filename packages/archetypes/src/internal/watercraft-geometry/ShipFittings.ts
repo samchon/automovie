@@ -12,7 +12,7 @@ export type ShipFittings = Pick<
     AutoMovieArchetypeScenicShip.Affordance,
     AutoMovieArchetypeScenicShip.Dimension
   >,
-  "parts" | "fits" | "connections" | "joints" | "relations" | "sites" | "repeats"
+  "groups" | "parts" | "fits" | "connections" | "joints" | "relations" | "sites" | "repeats"
 > & {
   /** What its parts show in high detail where a share of their cell cannot tell it. */
   readonly drawings?: () => readonly IAutoMovieModelDeclaration.INode<

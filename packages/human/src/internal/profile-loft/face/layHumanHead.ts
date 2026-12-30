@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryScatteredFieldOperations,
   AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
 import type {
@@ -34,20 +33,11 @@ import { layHumanNose } from "./layHumanNose";
 import { layHumanSkull } from "./layHumanSkull";
 import { measureHumanHead } from "./measureHumanHead";
 import { prepareHumanHeadLookup } from "./prepareHumanHeadLookup";
+import { prepareHumanHeadMap } from "./prepareHumanHeadMap";
+import { prepareHumanThroatSupports } from "./prepareHumanThroatSupports";
 
 type ISites = Omit<IHumanHead["landmarks"], "pronasale" | "alare">;
-/** `along` places it on the outline of the median plane, up the front and down the back. A place beside that plane has none. */
-type IPair = readonly [from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple, along?: number, label?: string];
-
-/**
- * How far a held place moves the skin round it, as a share of the widest gap between two that
- * follow each other on the median outline.
- *
- * Halfway across that gap each of the two then still moves the skin by a third of its own way, so
- * that it runs over from one to the other. A shorter reach would leave the skin between them where
- * it was and bend it at both. No skin turns over while the longest way stays below 0.23 of the reach.
- */
-const REACH: number = 1.5;
+type IPair = Parameters<typeof prepareHumanHeadMap>[0][number];
 /** Place of the form between the pogonion and the menton, and the drop of a circle's 45-degree point under its foremost one, per radius. */
 const CHIN: { readonly place: number; readonly drop: number } = {
   place: HUMAN_HEAD_SITES.chin,
@@ -108,10 +98,12 @@ const SPAN_BOUNDS: readonly [min: number, max: number] = [0.3, 0.8];
  * @param joints Joints of the person, in millimetres: left, up and forward.
  * @param neck Skin of the person's neck, which the head follows up to the jaw.
  * @param notes Takes what the head does not reach.
+ * @param prepare Fits the sections used by both the vault and the closed face.
  */
 export function layHumanHead(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity,
   neck: IHumanNeck, notes: IAutoMovieConstructionDiagnostic[], form: IHumanLimbForm = HUMAN_HEAD_FORM,
+  prepare: typeof prepareHumanLimbTube = prepareHumanLimbTube,
 ): IHumanHead {
   const left: AutoMovieVector3Tuple = readHumanJoint(joints, "leftEye");
   const right: AutoMovieVector3Tuple = readHumanJoint(joints, "rightEye");
@@ -186,7 +178,7 @@ export function layHumanHead(
       : arc - HAIR[measures.sex === "female" ? 0 : 1],
     notes,
   );
-  const sections: IHumanLimbTube = prepareHumanLimbTube(
+  const sections: IHumanLimbTube = prepare(
     laid,
     bones,
     [0, 0, 1],
@@ -230,7 +222,7 @@ export function layHumanHead(
     cervical: goals.cervical!,
     throatPlace,
   });
-  const tube: IHumanLimbTube = { ...sections, at: closed((point) => point) };
+  const tube: IHumanLimbTube = { ...sections, at: closed() };
   // C is the intersection of the anterior neck and submental tangents
   // (https://pmc.ncbi.nlm.nih.gov/articles/PMC5083688/). Keep it fixed
   // in the fit. The skin at its station lies on the intervening arc.
@@ -263,31 +255,16 @@ export function layHumanHead(
     tube.at(place, 90),
     90,
   );
-  const low: AutoMovieVector3Tuple = throat(0);
-  const high: AutoMovieVector3Tuple = throat(0.7);
-  // ESTIMATE: sample stationary skin no more closely than the span
-  // of one slope reading. Below that scale the cervical landmark alone
-  // represents the throat. Neither the section grid nor the solve's
-  // accuracy changes when the neck is short.
-  const room: number = own.cervical[1] - low[1];
-  const rise: number = Math.min(room, high[1] - low[1]);
-  if (room >= span) pairs.push([low, low, 0, "throat(0)"]);
-  if (rise >= span && room - rise >= span) pairs.push([high, high, 0.7, "throat(0.7)"]);
+  const supports = prepareHumanThroatSupports(throat, own.cervical, span, SECTION);
+  for (const { point, station, label, weight } of supports)
+    if (station === 0 || station === 0.7) pairs.push([point, point, station, label, weight]);
   for (const [turn, places] of STAY) for (const place of places) {
     const at: AutoMovieVector3Tuple = median(tube.at(place, turn), turn);
     pairs.push([at, at, along(place, turn), `stay(${turn},${place})`]);
   }
-  if (rise >= 2 * span) {
-    const middle: number = (low[1] + Math.min(own.cervical[1], high[1])) / 2;
-    const held: number = AutoMovieGeometryMath.bracketedRoot(
-      (place) => throat(place)[1] - middle,
-      0,
-      0.7,
-      SECTION,
-    );
-    const point: AutoMovieVector3Tuple = throat(held);
-    pairs.push([point, point, held, "throat(mid)"]);
-  }
+  // Preserve the factorisation order on necks with all three holds.
+  for (const { point, station, label, weight } of supports)
+    if (station > 0 && station < 0.7) pairs.push([point, point, station, label, weight]);
   // The chin turns from the pogonion to the menton in a quarter circle.
   const [, chinUp, chinAhead] = goals.pogonion!;
   const radius: number = chinUp - goals.menton![1];
@@ -319,7 +296,7 @@ export function layHumanHead(
   // closeHumanHead draws the median floor along the measured tangent
   // after mapping the chin. Its interior has no independent shifts. On a
   // short floor, sampling it again here makes the field nearly singular.
-  const map: IMap = prepareCarry(pairs, names, REACH * widestGap(pairs), notes);
+  const map = prepareHumanHeadMap(pairs, names, notes);
   // The control polygon locates the cheek before the map exists. A
   // measured tape follows the convex part of the final section, where
   // the skin can stand well outside the polygon between its vertices.
@@ -329,14 +306,14 @@ export function layHumanHead(
   let firstMap: IHumanHead["carry"] | undefined;
   let lastMap: IHumanHead["carry"] | undefined;
   const fitted = fit?.((sites) => {
-    lastMap = map(sites);
+    lastMap = map.fit(sites);
     if (!firstSites) {
       firstSites = sites;
       firstMap = lastMap;
     }
     return sectionOf(closed(lastMap), tragion, goals.subnasale!);
   });
-  const carry: IHumanHead["carry"] = (fitted === firstSites ? firstMap : lastMap) ?? map();
+  const carry: IHumanHead["carry"] = (fitted === firstSites ? firstMap : lastMap) ?? map.fit();
   const at: IHumanHead["at"] = closed(carry);
   const frontLookup = prepareHumanHeadLookup(at, "front");
   const front: IHumanHead["front"] = frontLookup.at;
@@ -367,9 +344,11 @@ export function layHumanHead(
     head.face.nose,
     front,
     notes,
+    frontLookup.nasalSupport,
   );
   return {
     tube,
+    mapped: !map.refused,
     jaw: borderHumanJaw,
     carry,
     at,
@@ -388,6 +367,19 @@ export function layHumanHead(
         // At the mirror plane the side tangents of a smooth reflected graph cancel exactly.
         AutoMovieGeometryMath.hypot(1, left === 0 ? 0 : aside, up),
       );
+    },
+    steepAt: (place, direction, point) => {
+      const byPlace: AutoMovieVector3Tuple = V.scale(V.sub(at(place + 1e-4, direction), point), 1e4);
+      if (point[0] === 0) {
+        const up: number = Math.abs(byPlace[1]) > 1e-9 ? byPlace[2] / byPlace[1] : 0;
+        return Math.min(STEEPEST, AutoMovieGeometryMath.hypot(1, up));
+      }
+      const byTurn: AutoMovieVector3Tuple = V.scale(V.sub(at(place, direction + 1e-2), point), 1e2);
+      const area: number = byPlace[0] * byTurn[1] - byPlace[1] * byTurn[0];
+      if (Math.abs(area) < 1e-9) return 1;
+      const aside: number = (byPlace[2] * byTurn[1] - byTurn[2] * byPlace[1]) / area;
+      const up: number = (byTurn[2] * byPlace[0] - byPlace[2] * byTurn[0]) / area;
+      return Math.min(STEEPEST, AutoMovieGeometryMath.hypot(1, aside, up));
     },
     side: prepareHumanHeadLookup(at, "side").at,
   };
@@ -445,83 +437,4 @@ function median(
   turn: number,
 ): AutoMovieVector3Tuple {
   return Math.abs(turn) === 90 ? [0, point[1], point[2]] : point;
-}
-
-/** Widest way between two held places that follow each other on the median outline of the form. */
-function widestGap(pairs: readonly IPair[]): number {
-  const outline: AutoMovieVector3Tuple[] = pairs
-    .flatMap(([from, , along]) => along === undefined ? [] : [{ from, along }])
-    .sort((a, b) => a.along - b.along).map(({ from }) => from);
-  return Math.max(
-    ...outline.slice(1).map((from, i) => V.norm(V.sub(from, outline[i]!))),
-  );
-}
-
-/** The map with the named sites taken to other places than those of their pairs, if any are given. */
-type IMap = (sites?: Partial<ISites>) => IHumanHead["carry"];
-
-/** The smooth map that takes the first place of each pair and its reflection to the second one, and nothing beyond the reach. */
-function prepareCarry(
-  pairs: readonly IPair[],
-  names: readonly (keyof ISites)[],
-  reach: number,
-  notes: IAutoMovieConstructionDiagnostic[],
-): IMap {
-  const places: AutoMovieVector3Tuple[] = [];
-  const shifts: AutoMovieVector3Tuple[] = [];
-  const labels: string[] = [];
-  for (const [from, to, , label = "site"] of pairs) {
-    const [x, y, z]: AutoMovieVector3Tuple = V.sub(to, from);
-    for (const side of Math.abs(from[0]) < 1e-6 ? [1] : [1, -1]) {
-      places.push([side * from[0], from[1], from[2]]);
-      shifts.push([side * x, y, z]);
-      labels.push(side < 0 ? `${label}.right` : label);
-    }
-  }
-  const prepared = AutoMovieGeometryScatteredFieldOperations.prepareScatteredField(
-    { places, reach },
-  );
-  const indices = places.map((_, i) => i);
-  // Refitting the cheek changes only the right-hand sides. The sites,
-  // reach, index order and Cholesky factor stay fixed for every trial.
-  let refused = false;
-  return (sites) => {
-    if (refused) return (point) => point;
-    if (sites) {
-      let i = 0;
-      for (const [k, name] of names.entries()) {
-        const from = pairs[k]![0];
-        const to = sites[name];
-        const both = Math.abs(from[0]) >= 1e-6;
-        if (to) {
-          const shift = V.sub(to, from);
-          shifts[i] = shift;
-          if (both) shifts[i + 1] = [-shift[0], shift[1], shift[2]];
-        }
-        i += both ? 2 : 1;
-      }
-    }
-    const solved = prepared.success
-      ? prepared.value.solve(indices, shifts)
-      : prepared;
-    if (solved.success) return (point) => V.add(point, solved.value.at(point));
-    refused = true;
-    // Only a refused solve needs the closest pair. Record the requested
-    // shifts and site names too, since coincident sites can prescribe different motions.
-    let closest: number = Infinity;
-    let pair: string = "";
-    for (let i = 1; i < places.length; ++i) for (let j = 0; j < i; ++j) {
-      const gap = V.norm(V.sub(places[i]!, places[j]!));
-      if (gap < closest) {
-        closest = gap;
-        pair =
-          `#${j} (${labels[j]}) ${places[j]} and #${i} (${labels[i]}) ${places[i]}, shifts ${shifts[j]} and ${shifts[i]}`;
-      }
-    }
-    notes.push(...solved.errors.map(({ reason }) => ({
-      node: "head", contract: "a map from the form to the person",
-      detail: `${reason} The form is drawn without the map. Reach ${reach} mm, closest sites ${closest} mm apart: ${pair}.`,
-    })));
-    return (point) => point;
-  };
 }

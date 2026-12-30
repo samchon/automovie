@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypePlayingCard {
   /**
    * The card as a composable part, a poker card where the author states no other.
    *
-   * It lies as {@link create} lays it, as a stiff card: a part has no limp sheet. Fingers take
+   * It lies as {@link create} lays it. A measured sheet hangs from the grip. Fingers take
    * it by the middle of its short edge toward `+Z`, and its port `top` carries the next card.
    * Another card weighs by its coated stock unless `kg` states it.
    */
@@ -59,6 +59,9 @@ export namespace AutoMovieArchetypePlayingCard {
   /** What differs from the poker card, metres. */
   export interface IPartParams
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Measured fabric of the card stock. Omit for a rigid panel. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
     /** The suit whose ace the card is; hearts when absent. */
     readonly suit?: Suit;
 

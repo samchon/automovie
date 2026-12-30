@@ -2,9 +2,11 @@ import type { AutoMoviePhysicsBoxTree } from "../../services/AutoMoviePhysicsBox
 import type { AutoMoviePhysicsSurfaceCrossing } from "../../services/AutoMoviePhysicsSurfaceCrossing";
 import type { ICrossingAnswer } from "./ICrossingAnswer";
 import type { ICrossingBudget } from "./ICrossingBudget";
+import type { ICrossingLaw } from "./ICrossingLaw";
 import type { ICrossingSlot } from "./ICrossingSlot";
 import { boxCrossingPart } from "./boxCrossingPart";
 import { doCrossingBoxesMeet } from "./doCrossingBoxesMeet";
+import { isTouchByBoxes } from "./isTouchByBoxes";
 import { measureCrossingExtent } from "./measureCrossingExtent";
 import { poseCrossingPart } from "./poseCrossingPart";
 import { prepareBoxTree } from "./prepareBoxTree";
@@ -15,7 +17,8 @@ import { takeCrossingPart } from "./takeCrossingPart";
 /**
  * Keep surfaces with their boxes in one tree and the last answer of each pair whose boxes meet.
  *
- * A part that moved looks for its partners anew and its pairs lose their answers. A pair also
+ * Only a new box, an expansion or a group change can add a neighbour. A pair
+ * loses its answer when a part moves or changes shape. A pair also
  * loses it when its allowances change. A pair that the budget cut off has none and is read
  * again.
  */
@@ -26,32 +29,46 @@ export function prepareSurfaceCrossing(
     (part): ICrossingSlot => takeCrossingPart(part),
   );
   const count: number = slots.length;
-  /** One number for a pair in either order. */
-  function keyOf(a: number, b: number): number {
-    return Math.min(a, b) * count + Math.max(a, b);
+  const tolerance: number = props.tolerance;
+  // Keys must preserve lexicographic order both for reporting and for the
+  // round-robin cursor. Use wider ordinals only beyond the exact range.
+  type Pair = number | bigint;
+  const stride = count * count > Number.MAX_SAFE_INTEGER ? BigInt(count) : null;
+  function keyOf(a: number, b: number): Pair {
+    const low = Math.min(a, b), high = Math.max(a, b);
+    return stride === null ? low * count + high : BigInt(low) * stride + BigInt(high);
   }
-  const excluded = new Set<number>();
+  function firstOf(key: Pair): number {
+    return typeof key === "number" ? Math.floor(key / count) : Number(key / stride!);
+  }
+  function secondOf(key: Pair): number {
+    return typeof key === "number" ? key % count : Number(key % stride!);
+  }
+  const excluded = new Set<Pair>();
   for (const [a, b] of props.exclusions) excluded.add(keyOf(a, b));
-  const gives: Map<number, number> = new Map();
+  const gives: Map<Pair, number> = new Map();
   for (const { a, b, depth } of props.gives)
     gives.set(keyOf(a, b), Math.max(gives.get(keyOf(a, b)) ?? 0, depth));
   const tree: AutoMoviePhysicsBoxTree.ITree = prepareBoxTree();
   /** Lazily allocated partners of each part whose boxes meet its own. */
   const partners: (Set<number> | null)[] = new Array(count).fill(null);
-  const answers: Map<number, ICrossingAnswer | null> = new Map();
-  let present: Map<number, AutoMoviePhysicsSurfaceCrossing.IAllowance[]> = new Map();
+  const answers: Map<Pair, ICrossingAnswer | null> = new Map();
+  /** Pending pairs whose current boxes already failed the touch proof. */
+  const needGeometry = new Set<Pair>();
+  let present: Map<Pair, AutoMoviePhysicsSurfaceCrossing.IAllowance[]> = new Map();
   let snapshot: AutoMoviePhysicsSurfaceCrossing.IAllowance[] = [];
-  const laws = new Map<number, ReturnType<typeof prepareCrossingLaw>>();
+  const laws: Map<Pair, ICrossingLaw> = new Map();
+  let zeroAllowance: ICrossingLaw | undefined;
   /** Reusable set of parts modified during a single read(). */
   const moved: Set<number> = new Set();
   /** Cached sorted keys of `answers` to avoid sorting on unchanged/rest frames. */
-  const sortedKeys: number[] = [];
+  const sortedKeys: Pair[] = [];
   let keysDirty: boolean = false;
   /** Reusable list of pending pair keys for `judge()`. */
-  const waiting: number[] = [];
+  const waiting: Pair[] = [];
   let pendingCount: number = 0;
   /** The pair that was judged or cut off last. */
-  let tried: number = -1;
+  let tried: Pair = -1;
 
   function partnerSet(index: number): Set<number> {
     let set = partners[index];
@@ -62,7 +79,7 @@ export function prepareSurfaceCrossing(
     return set;
   }
 
-  function setAnswer(key: number, value: ICrossingAnswer | null): void {
+  function setAnswer(key: Pair, value: ICrossingAnswer | null): void {
     const prev = answers.get(key);
     if (prev === undefined) {
       keysDirty = true;
@@ -75,12 +92,28 @@ export function prepareSurfaceCrossing(
     answers.set(key, value);
   }
 
-  function deleteAnswer(key: number): void {
+  function deleteAnswer(key: Pair): void {
     const prev = answers.get(key);
     if (prev === undefined) return;
     if (prev === null) --pendingCount;
     answers.delete(key);
+    needGeometry.delete(key);
     keysDirty = true;
+  }
+
+  /** A pair without a give or a window shares the session's zero allowance. */
+  function lawFor(key: Pair, first: number): ICrossingLaw {
+    const known: ICrossingLaw | undefined = laws.get(key);
+    if (known !== undefined) return known;
+    const pair = present.get(key);
+    const give: number = gives.get(key) ?? 0;
+    if (pair === undefined && give === 0)
+      return (zeroAllowance ??= prepareCrossingLaw(0, EMPTY_PAIR_ALLOWANCES));
+    const law: ICrossingLaw = prepareCrossingLaw(
+      give, pair ?? EMPTY_PAIR_ALLOWANCES, undefined, undefined, first,
+    );
+    laws.set(key, law);
+    return law;
   }
 
   function meet({ boxed, box }: ICrossingSlot, other: ICrossingSlot): boolean {
@@ -102,6 +135,17 @@ export function prepareSurfaceCrossing(
     bent,
   }: AutoMoviePhysicsSurfaceCrossing.IReading): void {
     moved.clear();
+    // A failed bend must leave the previous poses, tree and answers together.
+    if (bent !== undefined && bent.length > 0) {
+      const lengths: Map<number, number> | undefined =
+        replaced?.length ? new Map<number, number>() : undefined;
+      if (lengths !== undefined && replaced !== undefined)
+        for (const { part, by } of replaced)
+          lengths.set(part, 3 * by.shape.vertices);
+      for (const { part, positions } of bent)
+        if (positions.length !== (lengths?.get(part) ?? slots[part]!.shape.stated.positions.length))
+          throw new RangeError("A bent surface must retain its vertex count.");
+    }
     if (replaced !== undefined) {
       for (let i: number = 0; i < replaced.length; ++i) {
         const { part, by } = replaced[i]!;
@@ -113,32 +157,32 @@ export function prepareSurfaceCrossing(
       for (let i: number = 0; i < bent.length; ++i) {
         const { part, positions, error } = bent[i]!;
         const slot: ICrossingSlot = slots[part]!;
-        if (positions.length !== slot.shape.stated.positions.length)
-          throw new RangeError("A bent surface must retain its vertex count.");
-        if (slot.local !== slot.shape.stated.positions && slot.local instanceof Float64Array)
-          slot.local.set(positions);
-        else slot.local = Float64Array.from(positions);
-        slot.extent = measureCrossingExtent(
-          slot.local,
-          slot.shape.stated.indices,
-          slot.shape.usedVertices,
-        );
+        const copy: Float64Array =
+          slot.local !== slot.shape.stated.positions && slot.local instanceof Float64Array
+            ? slot.local
+            : new Float64Array(positions.length);
+        slot.extent = measureCrossingExtent(positions, slot.shape.usedVertices, copy);
+        slot.local = copy;
         slot.error = error ?? slot.error;
         moved.add(part);
       }
     }
     for (let index: number = 0; index < count; ++index) {
-      const { place, boxed }: ICrossingSlot = slots[index]!;
+      const { place, boxed, shape }: ICrossingSlot = slots[index]!;
+      if (shape.stated.indices.length === 0) continue;
       const base: number = 12 * index;
       let same: boolean = boxed;
       for (let i: number = 0; i < 12; ++i) {
         const v: number = places[base + i]!;
-        if (place[i] !== v) {
+        if (!Object.is(place[i], v)) {
           same = false;
           place[i] = v;
         }
       }
-      if (!same) moved.add(index);
+      if (!same) {
+        delete slots[index]!.inverse;
+        moved.add(index);
+      }
     }
   }
 
@@ -152,7 +196,7 @@ export function prepareSurfaceCrossing(
         slot.boxed = false;
         continue;
       }
-      boxCrossingPart(slot);
+      if (boxCrossingPart(slot) || !slot.boxed) slot.search = true;
       tree.put(index, slot.box);
       slot.boxed = true;
     }
@@ -161,8 +205,9 @@ export function prepareSurfaceCrossing(
       const ownPartners = partners[index];
       if (ownPartners !== null && ownPartners !== undefined) {
         for (const other of ownPartners) {
-          const key: number = keyOf(index, other);
-          if (meet(slot, slots[other]!)) setAnswer(key, null);
+          const key: Pair = keyOf(index, other);
+          needGeometry.delete(key);
+          if (mayJudge(index, other) && meet(slot, slots[other]!)) setAnswer(key, null);
           else {
             deleteAnswer(key);
             ownPartners.delete(other);
@@ -170,7 +215,10 @@ export function prepareSurfaceCrossing(
           }
         }
       }
-      if (!slot.boxed) continue;
+      // If both boxes shrank, every current overlap was already a partner.
+      // An expanding neighbour discovers this pair from its own visit.
+      if (!slot.boxed || !slot.search) continue;
+      slot.search = false;
       tree.visit(slot.box, (other: number): void => {
         const existing = partners[index];
         if (existing?.has(other) || !mayJudge(index, other)) return;
@@ -188,10 +236,10 @@ export function prepareSurfaceCrossing(
     if (allowances === undefined || allowances.length === 0) {
       if (present.size === 0) return;
       for (const key of present.keys()) {
+        laws.delete(key);
         if (answers.has(key)) setAnswer(key, null);
       }
       present.clear();
-      laws.clear();
       snapshot = [];
       return;
     }
@@ -202,25 +250,24 @@ export function prepareSurfaceCrossing(
       b: { part: b.part, ...(b.labels && { labels: b.labels.slice() }) },
       depth,
     }));
-    laws.clear();
-    const next: Map<number, AutoMoviePhysicsSurfaceCrossing.IAllowance[]> = new Map();
+    const next: Map<Pair, AutoMoviePhysicsSurfaceCrossing.IAllowance[]> = new Map();
     for (let i: number = 0; i < snapshot.length; ++i) {
       const allowance = snapshot[i]!;
-      const key: number = keyOf(allowance.a.part, allowance.b.part);
+      const key: Pair = keyOf(allowance.a.part, allowance.b.part);
       const held: AutoMoviePhysicsSurfaceCrossing.IAllowance[] | undefined = next.get(key);
       if (held === undefined) next.set(key, [allowance]);
       else held.push(allowance);
     }
     for (const [key, prevList] of present) {
-      if (answers.has(key)) {
-        const nextList = next.get(key);
-        if (nextList === undefined || !areAlike(prevList, nextList))
-          setAnswer(key, null);
-      }
+      const nextList = next.get(key);
+      if (nextList !== undefined && areAlike(prevList, nextList)) continue;
+      laws.delete(key);
+      if (answers.has(key)) setAnswer(key, null);
     }
     for (const [key, nextList] of next) {
-      if (answers.has(key) && !present.has(key) && nextList.length > 0)
-        setAnswer(key, null);
+      if (present.has(key) || nextList.length === 0) continue;
+      laws.delete(key);
+      if (answers.has(key)) setAnswer(key, null);
     }
     present = next;
   }
@@ -231,12 +278,12 @@ export function prepareSurfaceCrossing(
    *
    * @returns How many got an answer.
    */
-  function judge(keys: readonly number[], budget: ICrossingBudget): number {
+  function judge(keys: readonly Pair[], budget: ICrossingBudget): number {
     if (pendingCount === 0) return 0;
     waiting.length = 0;
     let start: number = 0;
     for (let i: number = 0; i < keys.length; ++i) {
-      const key: number = keys[i]!;
+      const key: Pair = keys[i]!;
       if (answers.get(key) === null) {
         waiting.push(key);
         if (key <= tried) ++start;
@@ -244,25 +291,31 @@ export function prepareSurfaceCrossing(
     }
     const waitCount: number = waiting.length;
     let judged: number = 0;
-    for (let i: number = 0; i < waitCount && budget.left > 0; ++i) {
-      const key: number = waiting[(start + i) % waitCount]!;
-      const a: number = Math.floor(key / count);
-      let law = laws.get(key);
-      if (law === undefined) {
-        const pair = present.get(key);
-        law = prepareCrossingLaw(gives.get(key) ?? 0, pair ?? EMPTY_PAIR_ALLOWANCES, undefined, undefined, a);
-        if (pair !== undefined) laws.set(key, law);
+    for (let i: number = 0; i < waitCount; ++i) {
+      const key: Pair = waiting[(start + i) % waitCount]!;
+      const a: number = firstOf(key);
+      const one: ICrossingSlot = slots[a]!;
+      const other: ICrossingSlot = slots[secondOf(key)]!;
+      const clear = !needGeometry.has(key) && isTouchByBoxes(one, other, tolerance);
+      if (!clear && budget.left <= 0) {
+        needGeometry.add(key);
+        continue;
       }
-      const answer: ICrossingAnswer | null = readCrossingPair(
-        poseCrossingPart(slots[a]!),
-        poseCrossingPart(slots[key % count]!),
-        law,
-        props.tolerance,
-        budget,
-      );
-      if (answer !== null) ++judged;
+      const answer: ICrossingAnswer | null = clear
+        ? { type: "clear" }
+        : readCrossingPair(
+            poseCrossingPart(one),
+            poseCrossingPart(other),
+            lawFor(key, a),
+            tolerance,
+            budget,
+          );
+      if (answer !== null) {
+        needGeometry.delete(key);
+        ++judged;
+      } else needGeometry.add(key);
       setAnswer(key, answer);
-      tried = key;
+      if (!clear) tried = key;
     }
     return judged;
   }
@@ -275,17 +328,21 @@ export function prepareSurfaceCrossing(
       if (keysDirty) {
         sortedKeys.length = 0;
         for (const key of answers.keys()) sortedKeys.push(key);
-        sortedKeys.sort((a: number, b: number): number => a - b);
+        sortedKeys.sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
         keysDirty = false;
       }
-      const budget: ICrossingBudget = { left: reading.budget };
+      // As in a standalone judgment, count from an exactly decrementable limit.
+      const whole: number = reading.budget > 0
+        ? Math.min(Math.floor(reading.budget), Number.MAX_SAFE_INTEGER)
+        : 0;
+      const budget: ICrossingBudget = { left: whole };
       const judged: number = judge(sortedKeys, budget);
       const findings: AutoMoviePhysicsSurfaceCrossing.IFinding[] = [];
       const left: AutoMoviePhysicsSurfaceCrossing.ILeft[] = [];
       for (let i: number = 0; i < sortedKeys.length; ++i) {
-        const key: number = sortedKeys[i]!;
-        const a: number = Math.floor(key / count);
-        const b: number = key % count;
+        const key: Pair = sortedKeys[i]!;
+        const a: number = firstOf(key);
+        const b: number = secondOf(key);
         const answer: ICrossingAnswer | null = answers.get(key)!;
         if (answer === null) left.push({ a, b, reason: "budget" });
         else if (answer.type === "open") left.push({ a, b, reason: "error" });
@@ -308,7 +365,7 @@ export function prepareSurfaceCrossing(
         coverage: {
           pairs: answers.size,
           judged,
-          tests: reading.budget - Math.max(0, budget.left),
+          tests: whole - Math.max(0, budget.left),
         },
       };
     },

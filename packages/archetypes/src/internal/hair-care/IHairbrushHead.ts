@@ -23,6 +23,9 @@ export interface IHairbrushHead {
   /** The rows of bristles. */
   repeats: readonly Node<IAutoMovieModelRepeat>[];
 
+  /** Axial rings with a repeated pin around each station. */
+  groups?: readonly IAutoMovieModelDeclaration.IGroup<Dimension>[];
+
   /** What places the head. */
   connections: readonly Node<IAutoMovieModelConnection>[];
 

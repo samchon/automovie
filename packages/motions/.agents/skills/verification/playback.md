@@ -1,9 +1,11 @@
 # Check playback
 
-Play the act under a [manner](../action-design/variation.md#characterization) with two seeds and two sets of values. Verify the [required outcomes and shift reports](../action-design/variation.md#required-outcomes) in each performance.
+During authorized verification, check the [performance](performance.md) and each [variation](variation.md) before inspecting playback. Report any uninspected playback as unverified.
+
+In a production, follow the installed `visual-debugging` skill for playback inspection.
 
 Inspect the approach, weight transfer, contact and recovery at playback speed and frame by frame.
 
-Interrupt the action in motion at each permitted cut. Compare pose, rates and events on both sides. A cut at rest can conceal a loss of velocity.
+Interrupt the action in motion at each permitted cut. Compare pose, rates and events on both sides.
 
 For a garment, verify continuous support as the load passes from hanger to grip to wearer.

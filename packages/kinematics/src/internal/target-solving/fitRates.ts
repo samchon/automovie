@@ -17,7 +17,9 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IRateBound } from "../schedule-setting/IRateBound";
 import { borderSpeed } from "../schedule-setting/borderSpeed";
+import { prepareSolvePlan } from "../solve-order/prepareSolvePlan";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
+import { solvedPrefix } from "../span-correcting/solvedPrefix";
 import { nameSecond } from "../staging-opening/nameSecond";
 import { stillStaging } from "../staging-opening/stillStaging";
 import { lengthOfWay } from "../way-playing/lengthOfWay";
@@ -74,6 +76,8 @@ export function fitRates(
   based: readonly IAutoMovieResolvedPieces[] = [],
   slots = indexArrivals(plans)(index),
   shapeOf: ReturnType<typeof preparePeakShapes> = preparePeakShapes(timed.passes),
+  positionsOf: () => ReturnType<typeof solvedPrefix> = () => solvedPrefix(targets.map(({ knot }) => knot)),
+  participants?: Int32Array,
 ): IAutoMovieStagingResult<IFitted> {
   const { pieces, added } = movement;
   const target: IPosedTarget = targets[index]!;
@@ -159,6 +163,19 @@ export function fitRates(
   const isTouched: boolean = statements.some((statement) =>
     (borderSpeed(staging.statements[statement]!, timed.schedule.seconds, second, "left") ?? 0) !== 0);
   const unit: string = `${staging.staging.id}/${nameSecond(timed, second)}/rates`;
+  const positions = positionsOf();
+  const plan = prepareSolvePlan((asked) => passes.orderSolve(asked));
+  const written = statedUntil(timed, second);
+  let reported = target.reported;
+  const tell: ITimed["passes"]["tell"] = (...args) => {
+    reported = true;
+    passes.tell(...args);
+  };
+  const fitted = (knot: ISolvedKnot): IPosedTarget => ({
+    ...target,
+    knot,
+    ...(reported && { reported: true as const }),
+  });
   const solve = (
     at: ITimed,
     bound: IRateBound | null,
@@ -166,26 +183,22 @@ export function fitRates(
     rated: IAutoMovieResolvedPose = goesOn,
   ): IAutoMovieStagingResult<ISolvedKnot> =>
     solveSecond(
-      {
-        ...at,
-        passes: {
-          ...at.passes,
-          // Without a round the pose that is given stays, and its rates are found all the same.
-          solvePose: (name, asked) =>
-            at.passes.solvePose(name, { ...asked, rounds: 0 }),
-        },
-      },
+      { ...at, passes: { ...at.passes, tell } },
       {
         unit,
         second,
         pieces,
         open: side === "right" ? target.open : open,
-        stated: statedUntil(timed, second),
-        solved: targets.map((one) => one.knot),
+        stated: written,
+        ...positions,
+        participants,
+        plan,
         needed,
         near: rated,
         guess: knot.pose,
-        ...(side === null ? {} : { rated: side }),
+        // The common tangent also uses the solved contact as its anchor.
+        // A zero-round position request would still reopen the incoming hold.
+        rated: side ?? "both",
         ...(bound === null ? {} : { rates: bound }),
       },
     );
@@ -317,7 +330,7 @@ export function fitRates(
     (later ??= plans.slice())[number] = { ...plan, meets };
   }
   if (!isTouched)
-    return { success: true, value: { target: { ...target, knot: answer }, plans: later ?? plans } };
+    return { success: true, value: { target: fitted(answer), plans: later ?? plans } };
   const behind: IAutoMovieStagingResult<ISolvedKnot> = solve(
     timed,
     null,
@@ -333,7 +346,7 @@ export function fitRates(
   return {
     success: true,
     value: {
-      target: { ...target, knot: { ...behind.value, before: answer.pose } },
+      target: fitted({ ...behind.value, before: answer.pose }),
       plans: later ?? plans,
     },
   };

@@ -5,25 +5,17 @@ import type {
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
+import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { SOCKET_BAYONET_FORM } from "./SOCKET_BAYONET_FORM";
 
 type Dimension = AutoMovieArchetypeStageBayonet.Dimension;
 type Drawing = IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension>;
-type Point = readonly [out: number, along: number];
+type Point = readonly [out: Angle, along: Angle];
 
-/** The cosine and sine of 0, 15, 30 and 45 degrees. */
-const EIGHTH: readonly Point[] = [
-  [1, 0],
-  [0.9659, 0.2588],
-  [0.866, 0.5],
-  [Math.SQRT1_2, Math.SQRT1_2],
-];
-
-/** A quarter about the direction in which its wall stands. */
-const QUARTER: readonly Point[] = [
-  ...EIGHTH.slice(1).reverse().map(([out, along]): Point => [out, -along]),
-  ...EIGHTH,
-];
+type Angle = IAutoMovieModelDeclaration.IExpression<Dimension>;
 
 const { collar: COLLAR, hollow: HOLLOW, taper: TAPER } = SOCKET_BAYONET_FORM;
 
@@ -32,105 +24,73 @@ export function drawSocketBayonet(
   barrelRadius: number,
   { blade, socket, width, back, ridge, wall, gap, slot, slotEnd }: Readonly<AutoMovieArchetypeStageBayonet.IBuild>,
 ): readonly Drawing[] {
-  const bore: number = barrelRadius + gap;
-  const middle: number = bore + 0.5 * wall;
-  /** A piece of the tube over an arc, seen along the socket, in the frame of a wall that stands along an axis. */
-  const piece = (
-    [z, x]: Point,
-    arcs: readonly [inner: readonly Point[], outer: readonly Point[]],
-    [from, to]: readonly [number, number],
-    stations: readonly (readonly [at: number, proud: number])[],
-  ) => {
-    const place = (radius: number, [out, along]: Point) => ({
-      x: z * (radius * out - middle) - x * radius * along,
-      y: x * (radius * out - middle) + z * radius * along,
-    });
-    return Sketch.sweep<Dimension>({
-      correspondence: "parameter",
-      spine: {
-        points: [
-          { x: 0, y: from, z: 0 },
-          { x: 0, y: to, z: 0 },
-        ],
-        normal: { x: 0, y: 0, z: 1 },
-      },
-      stations: stations.map(([at, proud]) => ({
-        at,
-        section: {
-          type: "polygon",
-          points: [
-            ...arcs[1].map((point) => place(bore + wall * (1 + proud), point)),
-            ...[...arcs[0]].reverse().map((point) => place(bore, point)),
-          ],
-        },
-      })),
-    });
-  };
-  const half: number = 0.5 * socket;
-  const whole = (axis: Point) => piece(
-    axis,
-    [QUARTER, QUARTER],
-    [-half, half],
-    COLLAR,
+  const times = scaled<Dimension>;
+  const plus = sum<Dimension>;
+  const less = difference<Dimension>;
+  const bore = plus(barrelRadius, gap);
+  const middle = plus(bore, times(0.5, wall));
+  const ring = (at: number, proud: number) => ({
+    y: times(less(at, 1), socket),
+    outer: plus(bore, times(plus(1, proud), wall)),
+  });
+  const rings = COLLAR.map(([at, proud]) => ring(at, proud));
+  const upper = { x: 0, y: middle };
+  // The slot has parallel sides. Its angle changes at each radius, including the collar.
+  const opening = (radius: Angle): Angle => ({
+    function: "asin", of: quotient<Dimension>(times(0.5, slot), radius),
+  });
+  const wallForm = (
+    center: { x: Angle; y: Angle },
+    rows: readonly { y: Angle; outer: Angle }[],
+    sector: (radius: Angle) => readonly [Angle, Angle],
+    segments: number,
+  ) => Sketch.loft<Dimension>(rows.map(({ y, outer }) => {
+    const arc = (radius: Angle, inside: boolean) => {
+      const [start, end] = sector(radius);
+      return {
+        center,
+        radii: { x: radius, y: radius },
+        from: inside ? end : start,
+        to: inside ? start : end,
+        segments,
+        start: { corner: true },
+        end: { corner: true },
+      };
+    };
+    return Sketch.section<Dimension>(y, [arc(outer, false), arc(bore, true)]);
+  }));
+  // The three rectangular support cells are centred halfway up the socket.
+  const whole = (x: Angle, z: Angle, angle: number) => wallForm(
+    { x, y: z },
+    rings.map(({ y, outer }) => ({ y: plus(y, times(0.5, socket)), outer })),
+    () => [less(angle, 45), plus(angle, 45)],
+    6,
   );
-  /** The arc from the slot's edge to the end of the quarter. */
-  const beside = (radius: number): Point[] => {
-    const edge: number = (0.5 * slot) / radius;
-    const start: Point = [Math.sqrt(1 - edge * edge), edge];
-    const end = EIGHTH.at(-1)!;
-    const sum: Point = [start[0] + end[0], start[1] + end[1]];
-    const size: number = Math.sqrt(sum[0] * sum[0] + sum[1] * sum[1]);
-    return [start, [sum[0] / size, sum[1] / size], end];
-  };
-  const mirrored = (arc: readonly Point[]): Point[] => [...arc].reverse().map(
-    ([out, along]) => [out, -along],
-  );
-  const arcs = [beside(bore), beside(bore + wall)] as const;
-  const upper: Point = [-1, 0];
-  const share: number = COLLAR[2][0] * socket / (socket - slotEnd);
-  const slotted = COLLAR.map(([at, proud], index) => [
-    index === 1 ? at * socket / (socket - slotEnd) : index === 2 ? share : at, proud,
-  ] as const);
-  const side: number = 0.5 * width;
+  // The upper extrusion's origin is at the mouth, level with the shoulder.
+  const slotted = [...rings.slice(0, -1), { y: times(-1, slotEnd), outer: plus(bore, wall) }];
+  const side = times(0.5, width);
   /** Edge, ridge, edge, with a hollow in both faces between them. */
   const section: readonly Point[] = [
-    [-back, -side],
-    ...HOLLOW.map(([way, left]): Point => [left * (way * ridge - (1 - way) * back), -left * (1 - way) * side]),
+    [times(-1, back), times(-1, side)],
+    ...HOLLOW.map(([way, left]): Point => [times(left, less(times(way, ridge), times(less(1, way), back))), times(-left, times(less(1, way), side))]),
     [ridge, 0],
-    ...[...HOLLOW].reverse().map(([way, left]): Point => [left * (way * ridge - (1 - way) * back), left * (1 - way) * side]),
-    [-back, side],
+    ...[...HOLLOW].reverse().map(([way, left]): Point => [times(left, less(times(way, ridge), times(less(1, way), back))), times(left, times(less(1, way), side))]),
+    [times(-1, back), side],
   ];
   return [
-    { part: "socket-left", form: whole([0, 1]) },
-    { part: "socket-right", form: whole([0, -1]) },
-    { part: "socket-lower", form: whole([1, 0]) },
+    { part: "socket-left", form: whole(times(-1, middle), 0, 0) },
+    { part: "socket-right", form: whole(middle, 0, 180) },
+    { part: "socket-lower", form: whole(0, times(-1, middle), 90) },
     {
       part: "socket-upper",
-      form: {
-        type: "group",
-        bodies: [
-          {
-            form: piece(
-              upper,
-              [QUARTER, QUARTER],
-              [-slotEnd, 0],
-              [
-                [0, 0],
-                [1, 0],
-              ],
-            ),
-          },
-          { form: piece(upper, arcs, [-socket, -slotEnd], slotted) },
-          {
-            form: piece(
-              upper,
-              [mirrored(arcs[0]), mirrored(arcs[1])],
-              [-socket, -slotEnd],
-              slotted,
-            ),
-          },
-        ],
-      },
+      form: Sketch.group<Dimension>([
+        {
+          form: wallForm(upper, [{ y: times(-1, slotEnd), outer: plus(bore, wall) }, ring(1, 0)],
+            () => [-135, -45], 6),
+        },
+        { form: wallForm(upper, slotted, (r) => [-135, difference<Dimension>(-90, opening(r))], 3) },
+        { form: wallForm(upper, slotted, (r) => [sum<Dimension>(-90, opening(r)), -45], 3) },
+      ]),
     },
     {
       part: "blade",
@@ -147,7 +107,7 @@ export function drawSocketBayonet(
           at,
           section: {
             type: "polygon",
-            points: section.map(([z, x]) => ({ x: left * z, y: left * x })),
+            points: section.map(([z, x]) => ({ x: times(left, z), y: times(left, x) })),
           },
         })),
       }),

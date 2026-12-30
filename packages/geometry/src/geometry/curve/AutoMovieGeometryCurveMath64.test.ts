@@ -9,6 +9,15 @@ import { AutoMovieGeometryCurveMath64 } from "./AutoMovieGeometryCurveMath64";
 import { AutoMovieGeometryPchip64 } from "./AutoMovieGeometryPchip64";
 
 describe("AutoMovieGeometryCurveMath64", (): void => {
+  test("mix preserves endpoints and a finite midpoint across an overflowing difference", () => {
+    const a: AutoMovieVector3Tuple = [-Number.MAX_VALUE, 2, 4];
+    const b: AutoMovieVector3Tuple = [Number.MAX_VALUE, 4, 6];
+    const mix = AutoMovieGeometryCurveMath64.mix;
+    assert.deepEqual(mix(a, b, 0), a);
+    assert.deepEqual(mix(a, b, 1), b);
+    assert.deepEqual(mix(a, b, 0.5), [0, 3, 5]);
+  });
+
   test("performs detached vector arithmetic and unclamped affine mixing across scales", (): void => {
     for (const scale of [1e-3, 1, 1e3]) {
       const a: AutoMovieVector3Tuple = [1 * scale, -2 * scale, 3 * scale];
@@ -215,5 +224,19 @@ describe("AutoMovieGeometryCurveMath64", (): void => {
       for (let k: number = 0; k < 3; ++k)
         assert.ok(Math.abs(endDeriv[k]! - startDeriv[k]!) <= 1e-11);
     }
+
+    // Signed zero, extreme scale, partition split count, and edit-undo parity.
+    assert.deepEqual(AutoMovieGeometryCurveMath64.add([0, -0, 1e308], [0, -0, 1e308]), [0, -0, Infinity]);
+    assert.deepEqual(AutoMovieGeometryCurveMath64.sub([1, 2, 3], [1, 2, 3]), [0, 0, 0]);
+    assert.deepEqual(AutoMovieGeometryCurveMath64.scale([1, -2, 3], 0), [0, -0, 0]);
+    const single = AutoMovieGeometryCurveMath64.partition(loop[0]!, [5], true);
+    assert.equal(single.length, 1);
+    assert.deepEqual(single[0], loop[0]);
+    // Edit-and-undo parity for add/sub/scale/angular/spans.
+    const editedPts: AutoMovieVector3Tuple[] = points.map((p) => [p[0], p[1], p[2]]);
+    editedPts[0]![0] = 10;
+    assert.notDeepEqual(AutoMovieGeometryCurveMath64.angular(editedPts, widths), handles);
+    editedPts[0]![0] = points[0]![0];
+    assert.deepEqual(AutoMovieGeometryCurveMath64.angular(editedPts, widths), handles);
   });
 });

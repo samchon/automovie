@@ -13,7 +13,7 @@ import type { IMassSpan } from "./IMassSpan";
  * @returns The four coefficients of each component.
  */
 export function cutCurveNumbers(
-  { times, coefficients, width, repeats }: IAutoMovieStagedCurve,
+  { times, coefficients, width, repeats, terminal }: IAutoMovieStagedCurve,
   { begin, end, side }: IMassSpan,
 ): readonly (readonly number[])[] {
   const middle = begin + (end - begin) / 2;
@@ -23,16 +23,25 @@ export function cutCurveNumbers(
     begin === end ? side ?? "right" : middle === end ? "left" : "right",
     repeats?.count ?? 1,
   );
+  // A jump after the final pass belongs only to the outgoing hold.
+  // Its value is stored before the last repeat rise, like the pieces.
+  if (outside) return Array.from({ length: width }, (_, component) => {
+    const value = seconds > 0 && terminal
+      ? terminal[component]!
+      : Cubic.cubicValue(coefficients, 4 * (width * piece + component), seconds);
+    return [value + (repeats ? pass * repeats.rise[component]! : 0), 0, 0, 0];
+  });
   const read: Float64Array = new Float64Array(4);
+  const offset = begin - Cubic.curveKnotSecond(times, piece, pass);
   return Array.from({ length: width }, (_, component): readonly number[] => {
     Cubic.restartCubicPiece(
       read,
       0,
       coefficients,
       4 * (width * piece + component),
-      outside ? seconds : begin - Cubic.curveKnotSecond(times, piece, pass),
+      offset,
     );
     if (repeats) read[0]! += pass * repeats.rise[component]!;
-    return outside ? [read[0]!, 0, 0, 0] : Array.from(read);
+    return Array.from(read);
   });
 }

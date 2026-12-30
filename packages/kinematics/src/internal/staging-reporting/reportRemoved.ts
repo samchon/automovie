@@ -11,19 +11,21 @@ import { takenFrames } from "./takenFrames";
 import { takenValues } from "./takenValues";
 
 /**
- * Find for every addition of a staging which part of it the corrections took away.
+ * Find for every addition of a staging which part of it the corrections and the stops took away.
  *
- * What each addition brought is handed on as it was laid. On a coordinate the corrections are
- * read against it, and draws on the same coordinate bear their share of them. On a frame it is
- * what the frame lacks of the place to which the additions led it. The most that was taken is
- * divided by the greatest size and not by the size at that second, so a small correction where a
- * wave passes 0 is a small share.
+ * What each addition brought is handed on as it was laid. On a coordinate the corrections and the
+ * end of its range are read against it, and draws on the same coordinate bear their share of them.
+ * On a frame it is what the frame lacks of the place to which the additions led it. The most that
+ * was taken is divided by the greatest size and not by the size at that second, so a small
+ * correction where a wave passes 0 is a small share.
  *
  * @returns The answers by number of the statement.
  */
 export function reportRemoved(
   context: IMeasureContext,
-  { added, wanted = [] }: Pick<AutoMovieKinematicsStagingReporting.IProps, "added" | "wanted">,
+  { added, unstopped = [], wanted = [] }: Pick<
+    AutoMovieKinematicsStagingReporting.IProps, "added" | "unstopped" | "wanted"
+  >,
 ): ReadonlyMap<number, IRemoved> {
   const { laid, motion, staging } = context;
   const answers: Map<number, IRemoved> = new Map();
@@ -54,8 +56,9 @@ export function reportRemoved(
     else curves.set(key, [part]);
   }
   const { time } = staging.staging.tolerance;
-  for (const parts of curves.values())
-    for (const one of takenValues(motion, laid, parts, time)) keep(one);
+  const asked = new Map(unstopped.map(({ body, coordinate, curve }) => [`${body} ${coordinate}`, curve]));
+  for (const [key, parts] of curves)
+    for (const one of takenValues(motion, laid, parts, time, asked.get(key))) keep(one);
 
   const goals = new Map<string, AutoMovieKinematicsBaseChecking.IWanted[]>();
   for (const one of wanted) {

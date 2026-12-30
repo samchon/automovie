@@ -4,27 +4,34 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IClearanceReadout } from "./IClearanceReadout";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
+import type { IIndexedCorners } from "./IIndexedCorners";
 import type { ISurfaceFrontier } from "./ISurfaceFrontier";
 import type { ISurfaceWitness } from "./ISurfaceWitness";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { carryPoint } from "./carryPoint";
+import { copyReadout } from "./copyReadout";
 import { facetAxisGap } from "./facetAxisGap";
+import { lowerSum } from "./lowerSum";
 import { readSurfaceTriangle } from "./readSurfaceTriangle";
+import { turnDirection } from "./turnDirection";
 import { writeFacetAxes } from "./writeFacetAxes";
 
 /**
  * Find the triangle of a surface that is nearest to a convex solid.
  *
  * @param within Give up beyond this distance. It lies above `touch`.
- * @param touch Search no further once they are as near as this.
- * @param work Its `found` receives the separation, from the solid to the surface.
- * @returns The distance, or `Infinity` when none is nearer than `within`.
+ * @param touch Search no further once they are as near as this. Use negative infinity for the deepest face.
+ * @param work Its `found` receives the separation, from the solid to the surface, and its
+ *   `searchError` how far rounding may move the distance.
+ * @param cut Retain signed bounds and witnesses of the deepest open-face cut.
+ * @returns The distance (its lower bound for a signed cut), or `Infinity` when none is nearer than `within`.
  */
 export function searchSurface(
   core: Separation.ISeparationCore,
   atA: number,
-  tree: Float64Array,
+  tree: IIndexedCorners,
   atB: number,
   places: Float64Array,
   within: number,
@@ -32,6 +39,8 @@ export function searchSurface(
   work: IClearanceWorkspace,
   frontier?: ISurfaceFrontier,
   witness?: ISurfaceWitness,
+  cut?: IClearanceReadout,
+  origin?: Float64Array,
 ): number {
   const { surfaceSeparation: separation, found, point, surfaceStack: stack } = work;
   const corners: number = SURFACE_TREE_HEADER + 8 * tree[0]!;
@@ -41,11 +50,14 @@ export function searchSurface(
   let high0: number = -Infinity;
   let high1: number = -Infinity;
   let high2: number = -Infinity;
+  let magnitude = 0;
   for (let at: number = 0; at < 3 * core.count; at += 3) {
+    magnitude = Math.max(magnitude, Math.abs(core.vertices[at]!) +
+      Math.abs(core.vertices[at + 1]!) + Math.abs(core.vertices[at + 2]!));
     carryPoint(places, atA, core.vertices, at, atB, point);
-    const px: number = point[0]!;
-    const py: number = point[1]!;
-    const pz: number = point[2]!;
+    const px: number = point[0]! - (origin?.[0] ?? 0);
+    const py: number = point[1]! - (origin?.[1] ?? 0);
+    const pz: number = point[2]! - (origin?.[2] ?? 0);
     if (px < low0) low0 = px;
     if (px > high0) high0 = px;
     if (py < low1) low1 = py;
@@ -53,12 +65,25 @@ export function searchSurface(
     if (pz < low2) low2 = pz;
     if (pz > high2) high2 = pz;
   }
+  // Include both quaternion turns, the relative translation and the
+  // final coordinate sums. The leaf and branch tests share this box.
+  for (let k = 0; k < 3; ++k)
+    magnitude += Math.abs(places[atA + k]! - places[atB + k]!) + Math.abs(origin?.[k] ?? 0) +
+      Math.abs(core.origin?.[k] ?? 0);
+  const displacement = (core.turnError ?? 0) + (tree.mesh?.turnError ?? 0);
+  const error = 128 * (Number.EPSILON * magnitude + Number.MIN_VALUE) + displacement;
+  low0 -= error;
+  low1 -= error;
+  low2 -= error;
+  high0 += error;
+  high1 += error;
+  high2 += error;
   const coreRadius: number = core.radius;
   // For triangles in a common frame the projection test also works during
   // wide probes, where rebuilding a persistent frontier would cost more.
   let planeError: number = Infinity;
   let axes: (Float64Array | undefined)[] | undefined;
-  if (core.count === 3 && coreRadius === 0 && core.disc === null && within > 0 &&
+  if (!origin && core.count === 3 && coreRadius === 0 && core.disc === null && within > 0 &&
     places[atA] === places[atB] && places[atA + 1] === places[atB + 1] &&
     places[atA +
       2] === places[atB +
@@ -78,7 +103,7 @@ export function searchSurface(
     for (let k: number = 0; k < 6; ++k)
       scale = Math.max(scale, Math.abs(tree[SURFACE_TREE_HEADER + k]!));
     // Two three-term dot products, normalization and the interval difference.
-    planeError = 32 * (Number.EPSILON * scale + Number.MIN_VALUE);
+    planeError = 32 * (Number.EPSILON * scale + Number.MIN_VALUE) + displacement;
     axes = work.surfaceAxes.get(tree);
     if (!axes) {
       axes = [];
@@ -118,32 +143,53 @@ export function searchSurface(
       : low2 > maxZ
         ? low2 - maxZ
         : 0;
-    if (dx === 0) {
-      if (dy === 0) return dz - coreRadius;
-      if (dz === 0) return dy - coreRadius;
-    } else if (dy === 0 && dz === 0) {
-      return dx - coreRadius;
-    }
-    return Math.sqrt(dx * dx + dy * dy + dz * dz) - coreRadius;
+    // Overlapping boxes certify no lower bound on signed penetration.
+    const largest = Math.max(dx, dy, dz);
+    if (largest === 0) return touch === -Infinity ? -Infinity : -coreRadius;
+    if (largest === Infinity) return -Infinity;
+    const sx = dx / largest, sy = dy / largest, sz = dz / largest;
+    const d = (dx > 0 ? 1 : 0) + (dy > 0 ? 1 : 0) + (dz > 0 ? 1 : 0) === 1
+      ? largest
+      : largest * Math.sqrt(sx * sx + sy * sy + sz * sz);
+    // Scale before squaring. Round down through the norm and the final
+    // subtraction, including when the true difference is subnormal.
+    return d < Infinity ? lowerSum(d - 8 * (Number.EPSILON * d + Number.MIN_VALUE), -coreRadius) : -Infinity;
   };
   let least: number = Infinity;
   let winner: number = -1;
+  // Each accepted face may lie nearer than it was read, also one that a later face replaced.
+  const { searchError } = work;
+  searchError.under = searchError.over = 0;
   if (frontier) {
     if (frontier.root !== null) visit(frontier.branches, frontier.root);
     // Through-cuts need the original first intersecting leaf and its witnesses.
-    if (least <= touch)
-      return searchSurface(core, atA, tree, atB, places, within, touch, work);
+    if (least <= touch || (touch === -Infinity && least <= 0))
+      return searchSurface(core, atA, tree, atB, places, within, touch, work, undefined, undefined, cut, origin);
   } else if (between(0) < within) descend(0);
   // Require a real narrowphase result within the bound before trusting any
   // omissions. A numerically inconclusive search replays the original traversal.
   if (upper < within && least > upper)
-    return searchSurface(core, atA, tree, atB, places, within, touch, work);
+    return searchSurface(core, atA, tree, atB, places, within, touch, work, undefined, undefined, cut, origin);
   if (prior && winner >= 0 && least > touch) {
     prior.triangle = corners + 9 * winner;
-    project(found.pointA, core.vertices, 0, prior.weights, 0);
-    project(found.pointB, tree, prior.triangle, prior.weights, 3);
+    project((cut ?? found).pointA, core.vertices, 0, prior.weights, 0);
+    project((cut ?? found).pointB, tree, prior.triangle, prior.weights, 3);
   }
-  return least;
+  if (!cut || winner < 0) return least;
+  // A face on a root support plane separates the whole mesh by the
+  // same translation. Its signed depth remains valid on a closed mesh
+  // even if the two rounded world witnesses have identical coordinates.
+  const { normal } = cut;
+  turnDirection(places, atB, -1, normal.x, normal.y, normal.z, point);
+  work.supportingFace = false;
+  const base = corners + 9 * winner;
+  for (let axis = 0; axis < 3; ++axis) {
+    if (Math.abs(point[axis]!) !== 1 || point[(axis + 1) % 3] !== 0 || point[(axis + 2) % 3] !== 0) continue;
+    const plane = tree[SURFACE_TREE_HEADER + axis + (point[axis]! < 0 ? 3 : 0)];
+    work.supportingFace = tree[base + axis] === plane && tree[base + axis + 3] === plane &&
+      tree[base + axis + 6] === plane;
+  }
+  return cut.near;
 
   function project(
     point: IAutoMovieVector3,
@@ -407,7 +453,7 @@ export function searchSurface(
           core,
           places,
           atA,
-          triangle,
+          origin ? { ...triangle, origin, corners: triangle.vertices, local: triangle } : triangle,
           places,
           atB,
           bestLimit,
@@ -415,7 +461,30 @@ export function searchSurface(
           found,
         )
       ) {
-        least = found.distance;
+        searchError.under = Math.max(searchError.under, separation.under);
+        if (cut) {
+          const near = separation.certified ? separation.sphere.near : found.distance;
+          const far = separation.certified ? separation.sphere.far : found.distance;
+          const gap = separation.exact;
+          if (winner >= 0 && far === least && gap && work.trialGap &&
+            Separation.compareSeparationGaps(gap, work.trialGap) >= 0) continue;
+          // The next trial can overwrite both Geometry scratch buffers.
+          // Prune it by the upper endpoint, never the rounded witness.
+          cut.near = near;
+          cut.far = far;
+          searchError.over = separation.over;
+          work.trialGap = gap;
+          copyReadout(found, cut);
+          least = far;
+        } else {
+          least = found.distance;
+          searchError.over = separation.over;
+          if (separation.certified) {
+            const { near, far } = separation.sphere;
+            searchError.under = Math.max(searchError.under, least - near);
+            searchError.over = far - least;
+          }
+        }
         winner = triIndex;
         if (least <= touch) return;
       }

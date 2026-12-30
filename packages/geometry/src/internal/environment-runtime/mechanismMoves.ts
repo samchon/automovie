@@ -113,9 +113,11 @@ export function mechanismMoves(
         course = carrierCourse(slide)!;
         courses.set(slide, course);
       }
-      const on = course.car(read[slide.id]![0]!);
+      const at = read[slide.id]![0]!;
+      const on = course.car(at);
       moves.set(key, {
         path: slide.car,
+        slide: at,
         state: moves.get(key)?.state ?? slide.state,
         frame: prepareCompose(prepareCompose(slide.frame)(on))(slide.offset),
       });
@@ -134,6 +136,8 @@ export function mechanismMoves(
 interface IMove {
   readonly path: IAutoMovieEnvironmentAnchor["path"];
   readonly state: IAutoMovieModelReader.IState;
+  /** Metres on the carrier way, before composition with its world frame. */
+  readonly slide?: number;
 
   /** Its frame, where it is not the declared one. */
   readonly frame?: IAutoMovieRigidTransform;

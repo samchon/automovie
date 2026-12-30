@@ -15,7 +15,7 @@ import { types } from "node:util";
 import vm from "node:vm";
 import { test, vi } from "vitest";
 
-import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
+import { DECLARATION_KINDS } from "../../test/DECLARATION_KINDS";
 import { box } from "../../test/box";
 import { stillBall } from "../../test/stillBall";
 import { createDatabase } from "../createDatabase";
@@ -463,6 +463,26 @@ test("unsupported collection rows keep the previous declaration and all ordered 
       rows.map((_, i) => ["unsupported", [0, "entries", i]]),
     );
   }
+});
+
+test("a nested row has the same name and tag in its scope, fields and duplicate findings", () => {
+  let names = 0;
+  let tags = 0;
+  const first = {
+    get type() { return ++tags === 1 ? "place" : "reference"; },
+    get id() { return ++names === 1 ? "gate" : "other"; },
+  };
+  const yard = {
+    type: "environment", id: "yard", entries: [first, { type: "place", id: "gate" }],
+  } as unknown as IAutoMovieEnvironmentDeclaration;
+  const taken = stage(emptyForest(DECLARATION_KINDS, 1), [yard], 2);
+  assert.ok(!taken.success);
+  assert.deepEqual(taken.errors.map(({ kind, path }) => [kind, path]), [["duplicate", "$[0].entries[1].id"]]);
+  assert.deepEqual([names, tags], [1, 1]);
+  const root = [...taken.value.roots.values()][0]!;
+  const entries = root.node.data.entries as readonly object[];
+  assert.deepEqual(entries[0], { type: "place", id: "gate" });
+  assert.deepEqual(root.scopes.get(entries[0]!)?.at(-1), entries[0]);
 });
 
 test("a row without an id or a kind is told and left out by itself", (): void => {
@@ -952,6 +972,60 @@ test.each([32, 64])("incremental edit bounds visits across roots, collections an
     mixed.value.roots.get("5:scene:scene-a")!.positions,
     freshMixed.value.roots.get("5:scene:scene-a")!.positions,
   );
+});
+
+test.each([8, 16])("changing one refusal among %i keeps the other diagnostics and the accepted roots", (count) => {
+  const rows = Array.from({ length: count }, (_, i) => ({ ...sequence, id: "seq-" + i }));
+  const accepted = stage(emptyForest(DECLARATION_KINDS, 1), rows, 2);
+  assert.ok(accepted.success);
+  const refused = stage(accepted.value, {
+    update: rows.map((row) => ({ ...row, first: Symbol("bad") })),
+  }, 3);
+  assert.ok(!refused.success);
+  const before = refused.value;
+  assert.equal(before.admissions.size, count);
+  const names = [...before.roots.keys()];
+  const key = names[0]!;
+  const previous = before.admissions.get(key)!;
+  let visits = 0;
+  let reads = 0;
+  const get = before.admissions.get.bind(before.admissions);
+  Object.defineProperty(before.admissions, "get", {
+    value(name: string) { ++reads; return get(name); },
+  });
+  for (const method of ["entries", "keys", "values", Symbol.iterator] as const) {
+    const iterate = before.admissions[method].bind(before.admissions);
+    Object.defineProperty(before.admissions, method, { *value() {
+      for (const item of iterate()) {
+        ++visits;
+        yield item;
+      }
+    } });
+  }
+  const bad = { ...rows[0]!, second: Symbol("bad") };
+  const changed = stage(before, { update: [bad] }, 4);
+  assert.ok(!changed.success);
+  const next = changed.value;
+  assert.equal(next.roots, accepted.value.roots);
+  assert.equal(next.revision, accepted.value.revision);
+  assert.equal(next.changedAt, accepted.value.changedAt);
+  assert.deepEqual(next.admissions.get(key), changed.errors);
+  assert.notDeepEqual(next.admissions.get(key), previous);
+  assert.equal(visits, 0);
+  assert.ok(reads <= 1);
+  assert.deepEqual([...next.admissions.keys()], names);
+  for (const name of names.slice(1)) assert.equal(next.admissions.get(name), get(name));
+  assert.equal(get(key), previous);
+  assert.equal(stage(next, { update: [bad] }, 5).value, next);
+  const repaired = stage(next, { update: [rows[0]!] }, 6);
+  assert.ok(repaired.success);
+  assert.equal(repaired.value.roots, next.roots);
+  assert.deepEqual([...repaired.value.admissions.keys()], names.slice(1));
+  assert.equal(next.admissions.size, count);
+  const replaced = stage(next, rows, 7);
+  assert.ok(replaced.success);
+  assert.equal(replaced.value.admissions.size, 0);
+  assert.equal(replaced.value.revision, next.revision);
 });
 
 test("rejected edit with invalid symbol preserves prior revision while attaching admission findings until repaired", (): void => {

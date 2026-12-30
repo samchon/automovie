@@ -1,3 +1,5 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { ELEVATOR_REFERENCE } from "../../internal/passenger-conveyance/ELEVATOR_REFERENCE";
 import { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -241,6 +243,24 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the fifth floor's button stands four pitches above the first's",
         read: { type: "distance", from: { site: "floorButton1" }, to: { site: "floorButton5" }, along: "y" },
         equals: 0.24,
+      },
+    ],
+  },
+  "elevator-landing-doors-in-their-frame": {
+    create: () => AutoMovieArchetypeElevator.lift({ ...HOME, frame: 0.07 })
+      .entrances.front.doors.model as IAutoMovieModelDeclaration,
+    promises: [
+      {
+        name: "the frame stands its author's width beyond both sides of the door",
+        read: { type: "extent", along: "x" },
+        equals: HOME.door + 2 * 0.07,
+        within: PLACED,
+      },
+      {
+        name: "the frame closes its author's width above the door",
+        read: { type: "extent", along: "y" },
+        equals: HOME.heights.door + 0.07,
+        within: PLACED,
       },
     ],
   },

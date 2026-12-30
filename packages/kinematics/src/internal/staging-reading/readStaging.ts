@@ -94,7 +94,9 @@ function readText(
     listNodes(staging.statements).flatMap((node): readonly string[] =>
       (node.type === "replace" ? node.begins.map(({ body }): string => body) : [])),
   );
-  for (;;) {
+  let pass: number = 0;
+  let baseWarnings: Reading.IReadingReport["warnings"] | undefined;
+  for (;; ++pass) {
     const reading: IReading = createReading(
       "AutoMovieKinematicsStagingReading.read",
       staging,
@@ -102,56 +104,60 @@ function readText(
       readDecisions(decided, needed),
     );
     const { report, entries, moments, durations } = reading;
-    const { tolerance, clearance } = staging;
-    for (const field of ["distance", "angle", "time"] as const)
-      Reading.checkNumber(report, ["tolerance", field], tolerance[field], { above: 0 });
-    Reading.checkNumber(report, ["clearance", "margin"], clearance?.margin, {
-      least: 0,
-      unit: "m",
-    });
-    Reading.checkNumber(
-      report,
-      ["clearance", "tolerance"],
-      clearance?.tolerance,
-      {
-        above: 0,
+    if (pass === 0) {
+      const { tolerance, clearance } = staging;
+      for (const field of ["distance", "angle", "time"] as const)
+        Reading.checkNumber(report, ["tolerance", field], tolerance[field], { above: 0 });
+      Reading.checkNumber(report, ["clearance", "margin"], clearance?.margin, {
+        least: 0,
         unit: "m",
-      },
-    );
-    checkMaterials(reading);
+      });
+      Reading.checkNumber(
+        report,
+        ["clearance", "tolerance"],
+        clearance?.tolerance,
+        {
+          above: 0,
+          unit: "m",
+        },
+      );
+      checkMaterials(reading);
+      if (report.warnings.length > 0) baseWarnings = report.warnings.slice();
+    } else if (baseWarnings !== undefined) {
+      for (let i: number = 0; i < baseWarnings.length; ++i)
+        report.warnings.push(baseWarnings[i]!);
+    }
     listStatements(reading, staging.statements, ["statements"]);
     partRelations(reading);
     if (reading.manners.length > 0) reading.pendingManners = new Map();
-    const statements: readonly IAutoMovieResolvedStatement[] = readEntries(
+    const statements: IAutoMovieResolvedStatement[] = readEntries(
       reading,
     );
     const changes = indexChanges(statements);
-    const bodies: readonly IAutoMovieResolvedBody[] = staging.bodies.flatMap(
-      (body, index: number): readonly IAutoMovieResolvedBody[] => {
-        if (reading.bodies.get(body.id) !== index) return [];
-        const read: IAutoMovieResolvedBody | null = readBody(
-          reading,
-          body,
-          index,
-          changes.get(body.id) ?? [],
-          begins,
-        );
-        return read === null ? [] : [read];
-      },
-    );
+    const bodies: IAutoMovieResolvedBody[] = [];
+    for (let index: number = 0; index < staging.bodies.length; ++index) {
+      const body = staging.bodies[index]!;
+      if (reading.bodies.get(body.id) !== index) continue;
+      const read: IAutoMovieResolvedBody | null = readBody(
+        reading,
+        body,
+        index,
+        changes.get(body.id) ?? [],
+        begins,
+      );
+      if (read !== null) bodies.push(read);
+    }
     // What an earlier motion left counts at the begin alone.
-    checkPlaced(
-      reading,
-      bodies.flatMap(
-        ({ id, from }): readonly string[] => (from === 0 && goesOn.includes(id)
-          ? [id]
-          : []),
-      ),
-    );
+    const continuing: string[] = [];
+    for (let i: number = 0; i < bodies.length; ++i) {
+      const { id, from } = bodies[i]!;
+      if (from === 0 && goesOn.includes(id)) continuing.push(id);
+    }
+    checkPlaced(reading, continuing);
     const end: number = staging.end === undefined
       ? 1
       : endMoment(reading, staging.end);
-    boundWays(reading);
+    boundWays(reading, statements);
     boundTracks(reading);
     const choices: readonly IReadingChoice[] = readChoices(
       statements.length === reading.numbered.length ? { ...reading, resolved: statements } : reading,
@@ -160,7 +166,6 @@ function readText(
       ({ node, open }): boolean => node.type === "cycle" && open,
     );
     if (report.errors.length === 0) {
-      warnUnused(reading, bodies, statements, choices, end);
       boundMoments(reading, bodies, statements, end);
       let counted: boolean = false;
       if (cycles.length) {
@@ -169,6 +174,7 @@ function readText(
           if (count(reading, entry, needed, distances)) counted = true;
       }
       if (counted && report.errors.length === 0) continue;
+      warnUnused(reading, bodies, statements, choices, end);
       refuseRings(reading, statements, choices);
       shiftTimes(reading, statements);
       admitManner.confirm(reading, statements);

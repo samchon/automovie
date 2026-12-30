@@ -79,6 +79,8 @@ test("a sports set is fitted on an adult without a fault and covers its wearer a
         assert.equal(region.uncovered, 0);
         assert.equal(region.unresolved, 0);
       }
+      // Even a fully covered pose can carry an undecided sewing or settling result.
+      assert.deepEqual(fit.warnings ?? [], []);
     } finally {
       instance.dispose();
     }

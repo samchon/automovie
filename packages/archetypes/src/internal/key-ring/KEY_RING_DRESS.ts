@@ -4,7 +4,7 @@ import { workedEdge } from "../detail-forms/workedEdge";
 /** The keys cut to their outlines with their edges broken. */
 export const KEY_RING_DRESS: readonly IDetailForm.Row[] = [
   [
-    /^key\d+(Bow|Blade)$/,
+    /^key(?:\d+|\{key\})(Bow|Blade)$/,
     workedEdge("x", [
       [0, 0.01],
       [0.2, 0],

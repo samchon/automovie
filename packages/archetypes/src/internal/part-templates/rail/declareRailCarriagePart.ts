@@ -1,12 +1,14 @@
-import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeRailCarriage as RailCarriage } from "../../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
-import { builtCount } from "../../authored-measures/builtCount";
+import { RAIL_DOOR_PAIRS } from "../../road-vehicle-geometry/RAIL_DOOR_PAIRS";
+import { memberGroup } from "../mechanism/memberGroup";
 import { RAIL_CARRIAGE_BANDS } from "../../road-vehicle-geometry/RAIL_CARRIAGE_BANDS";
-import { stretchesBetween } from "../../vehicle-structures/stretchesBetween";
-import type { IStatedCount } from "../IStatedCount";
+import { vehicleCopies } from "../vehicleCopies";
+import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartContact } from "../mechanism/IPartContact";
+import type { IPartFixture } from "../mechanism/IPartFixture";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -25,6 +27,7 @@ import { plus } from "../mechanism/plus";
 import { seatContact } from "../mechanism/seatContact";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
+import { repeatedRow } from "../repeatedRow";
 import { railTruck } from "./railTruck";
 import { standingRail } from "./standingRail";
 import { stopButton } from "./stopButton";
@@ -49,41 +52,46 @@ export function declareRailCarriagePart(
   const seatHeight: PartMeasure = params.seatHeight ?? middling(RAIL_CARRIAGE_BANDS.seatHeight);
   const build: RailCarriage.IBuild = { ...RailCarriage.BUILD, ...params.build };
   const { door, window, wall, floor, seat, pole, overhead, threshold, coupler } = build;
-  const half: number = 0.5 * build.width;
-  const end: number = 0.5 * build.length - coupler.length;
-  const under: number = floor - build.floorThickness;
-  const ceiling: number = floor + build.ceiling;
-  const head: number = floor + door.height;
-  const aisle: number = half - wall - 2 * seat.width;
+  const half: PartMeasure = times(0.5, build.width);
+  const end: PartMeasure = minus(times(0.5, build.length), coupler.length);
+  const under: PartMeasure = minus(floor, build.floorThickness);
+  const ceiling: PartMeasure = plus(floor, build.ceiling);
+  const head: PartMeasure = plus(floor, door.height);
+  const aisle: PartMeasure = minus(minus(half, wall), times(2, seat.width));
   const solids: Record<string, IPartSolid> = {
     floor: blockSolid(
       "steel",
-      [threshold - half, under, -end],
-      [half - threshold, floor, end],
+      [minus(threshold, half), under, times(-1, end)],
+      [minus(half, threshold), floor, end],
       BY_VOLUME,
     ),
-    roof: blockSolid("steel", [-half, ceiling, -end], [half, build.height, end], BY_VOLUME),
+    roof: blockSolid("steel", [times(-1, half), ceiling, times(-1, end)], [half, build.height, end], BY_VOLUME),
   };
   const sites: Record<string, IPartContact> = {
-    aisle: padContact([2 * aisle, 2 * (end - build.endWall)], [0, floor, 0], facing("+y")),
+    aisle: padContact([times(2, aisle), times(2, minus(end, build.endWall))], [0, floor, 0], facing("+y")),
   };
   const members: Record<string, IPartMember> = {};
-  const couplings: IAutoMovieModelCoupling[] = [];
-  const counts: Record<string, IStatedCount> = {};
+  const fixtures: Record<string, IPartFixture> = {};
+  // Wall gap drawings belong to their repeated section. Forward only remaining
+  // names to the root, where the compiler resolves repeated seats and straps.
+  const rootDrawings = { ...drawings };
+  const couplings: IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, string>[] = [];
+  const groups: IAutoMoviePartAssembly.IGroup[] = [];
+  let occupied: IAutoMoviePartAssembly.IGroup[] = [];
   for (const [name, way] of [
     ["front", 1],
     ["rear", -1],
   ] as const) {
     solids[`${name}Coupler`] = boxSolid(
       "steel",
-      [coupler.width, coupler.height, coupler.length + coupler.shank],
-      [0, under - 0.5 * coupler.height, way * (end + 0.5 * (coupler.length - coupler.shank))],
+      [coupler.width, coupler.height, plus(coupler.length, coupler.shank)],
+      [0, minus(under, times(0.5, coupler.height)), times(way, plus(end, times(0.5, minus(coupler.length, coupler.shank))))],
       BY_VOLUME,
     );
     // The gangway between them is as wide as the aisle.
     solids[`${name}Wall`] = boxSolid(
       "steel",
-      [half - aisle, build.ceiling, build.endWall],
+      [minus(half, aisle), build.ceiling, build.endWall],
       [0, 0, 0],
       {
         ...BY_VOLUME,
@@ -91,9 +99,9 @@ export function declareRailCarriagePart(
           SIDES.map(([side, sign]): [string, PartPoint] => [
             side,
             [
-              0.5 * sign * (half + aisle),
-              floor + 0.5 * build.ceiling,
-              way * (end - 0.5 * build.endWall),
+              product(times(0.5, sign), plus(half, aisle)),
+              plus(floor, times(0.5, build.ceiling)),
+              times(way, minus(end, times(0.5, build.endWall))),
             ],
           ]),
         ),
@@ -104,75 +112,112 @@ export function declareRailCarriagePart(
   for (const [side, sign] of SIDES) {
     /** A wall of this side between two distances from the middle of the car. */
     const plate = (
-      [inner, outer]: readonly [number, number],
-      [low, high]: readonly [number, number],
-      [aft, fore]: readonly [number, number],
+      [inner, outer]: readonly [PartMeasure, PartMeasure],
+      [low, high]: readonly [PartMeasure, PartMeasure],
+      [aft, fore]: readonly [PartMeasure, PartMeasure],
     ): IPartSolid =>
       boxSolid(
         "steel",
-        [outer - inner, high - low, fore - aft],
-        [0.5 * sign * (inner + outer), 0.5 * (low + high), 0.5 * (aft + fore)],
+        [minus(outer, inner), minus(high, low), minus(fore, aft)],
+        [product(times(0.5, sign), plus(inner, outer)), times(0.5, plus(low, high)), times(0.5, plus(aft, fore))],
         BY_VOLUME,
       );
-    const skin = [half - wall, half] as const;
-    const glazing = [floor + window.sill, head - window.lintel] as const;
-    solids[`${side}Edge`] = plate([half - threshold, half], [under, floor], [-end, end]);
-    solids[`${side}Header`] = plate(skin, [head, ceiling], [-end, end]);
+    const skin = [minus(half, wall), half] as const;
+    const glazing = [plus(floor, window.sill), minus(head, window.lintel)] as const;
+    solids[`${side}Edge`] = plate([minus(half, threshold), half], [under, floor], [times(-1, end), end]);
+    solids[`${side}Header`] = plate(skin, [head, ceiling], [times(-1, end), end]);
     const doorways = build.doorways[side];
-    stretchesBetween(
-      -end,
-      end,
-      doorways.map(({ station }) => [station - door.leaf, station + door.leaf] as const),
-    ).forEach(([aft, fore], run) => {
-      solids[`${side}Sill${run}`] = plate(skin, [floor, glazing[0]], [aft, fore]);
-      solids[`${side}Lintel${run}`] = plate(skin, [glazing[1], head], [aft, fore]);
-      // The fewest equal steps no longer than the pitch, each a post and then its pane.
-      const steps: number = Math.ceil((fore - aft) / window.pitch);
-      const step: number = (fore - aft) / steps;
-      const row = (from: number): Readonly<Record<string, PartPoint>> =>
-        Object.fromEntries(
-          Array.from({ length: steps }, (_, index): [string, PartPoint] => [
-            `step${index}`,
-            [
-              sign * (half - 0.5 * wall),
-              0.5 * (glazing[0] + glazing[1]),
-              aft + index * step + from,
-            ],
+    // A continuous sill and lintel between openings. Only the glazing divides at the post pitch.
+    const exclude = doorways.map(
+      ({ station }) => [minus(station, door.leaf), plus(station, door.leaf)] as const,
+    );
+    const span: PartMeasure = { dimension: "wallSpan" };
+    // Each drawing names a continuous gap, even when the pitch subdivides it into cells.
+    const fill = (
+      name: string,
+      pieces: Readonly<Record<string, IPartSolid>>,
+      pitch?: number,
+    ): void => {
+      const keys = Object.keys(pieces);
+      const keyFor = (key: string, gap: number) =>
+        `body-${side}${key[0]!.toUpperCase()}${key.slice(1)}${gap}`;
+      const custom: number[] = [];
+      if (drawings !== undefined) {
+        for (const key of keys) delete rootDrawings[`body-${key}`];
+        for (let gap = 0; gap <= doorways.length; ++gap) {
+          const names = keys.map((key) => keyFor(key, gap));
+          if (!names.some((name) => drawings[name] !== undefined)) continue;
+          custom.push(gap);
+          for (const name of names) delete rootDrawings[name];
+        }
+      }
+      const row = (gap?: number): IPartFixture => {
+        const overrides = gap === undefined ? drawings : Object.fromEntries(
+          keys.map((key) => [
+            `body-${key}`,
+            drawings?.[keyFor(key, gap)] ?? drawings?.[`body-${key}`],
           ]),
         );
-      const height: number = glazing[1] - glazing[0];
-      solids[`${side}Post${run}`] = boxSolid("steel", [wall, height, window.post], [0, 0, 0], {
-        ...BY_VOLUME,
-        copies: row(0.5 * window.post),
-      });
-      solids[`${side}Pane${run}`] = boxSolid(
-        "glass",
-        [PANE, height, step - window.post],
-        [0, 0, 0],
-        { copies: row(0.5 * (step + window.post)) },
-      );
+        return {
+          by: { at: [times(sign, minus(half, times(0.5, wall))), 0, 0] },
+          part: repeatedRow(
+            "section",
+            declareMechanismPart({ members: { body: { solids: pieces } }, drawings: overrides }),
+            {
+              shape: { type: "line", along: "z", align: "center", length: times(2, end) },
+              fill: {
+                length: "wallSpan",
+                exclude,
+                ...(custom.length === 0 ? {} : {
+                  intervals: gap === undefined ? { except: custom } : { only: [gap] },
+                }),
+              },
+              least: 0,
+              ...(pitch === undefined ? {} : { spacing: { most: pitch } }),
+            },
+            [],
+          ),
+        };
+      };
+      fixtures[`${side}${name}`] = row();
+      for (const gap of custom) fixtures[`${side}${name}${gap}`] = row(gap);
+    };
+    fill("Wall", {
+      sill: boxSolid("steel", [wall, window.sill, span], [0, plus(floor, times(0.5, window.sill)), 0], BY_VOLUME),
+      lintel: boxSolid("steel", [wall, window.lintel, span], [0, minus(head, times(0.5, window.lintel)), 0], BY_VOLUME),
     });
+    const height: PartMeasure = minus(glazing[1], glazing[0]);
+    const middle: PartMeasure = times(0.5, plus(glazing[0], glazing[1]));
+    const clear: PartMeasure = minus(span, window.post);
+    fill(
+      "Windows",
+      {
+        post: boxSolid("steel", [wall, height, window.post], [0, middle, times(-0.5, clear)], BY_VOLUME),
+        pane: boxSolid("glass", [PANE, height, clear], [0, middle, times(0.5, window.post)]),
+      },
+      window.pitch,
+    );
     for (const { id, station } of doorways) {
       // The leaves slide between the skin and a liner inside it.
-      const outer: number = half - door.inset;
-      const lining: number = half - door.linerInset;
+      const outer: PartMeasure = minus(half, door.inset);
+      const lining: PartMeasure = minus(half, door.linerInset);
       for (const [leaf, way] of [
         [id, 1],
         [`${id}Follower`, -1],
       ] as const) {
-        const span = (from: number): readonly [number, number] =>
+        const span = (from: number): readonly [PartMeasure, PartMeasure] =>
           way === 1
-            ? [station + from, station + from + door.leaf]
-            : [station - from - door.leaf, station - from];
-        const sheet = (low: number, high: number): IPartSolid =>
-          plate([outer - door.thickness, outer], [floor + low, floor + high], span(0));
+            ? [plus(station, from), plus(plus(station, from), door.leaf)]
+            : [minus(minus(station, from), door.leaf), minus(station, from)];
+        const sheet = (low: PartMeasure, high: PartMeasure): IPartSolid =>
+          plate([minus(outer, door.thickness), outer], [plus(floor, low), plus(floor, high)], span(0));
         solids[`${leaf}Liner`] = plate(
-          [lining - door.liner, lining],
-          [floor, floor + door.lower],
+          [minus(lining, door.liner), lining],
+          [floor, plus(floor, door.lower)],
           span(door.leaf),
         );
-        const middle: number = sign * (outer - 0.5 * door.thickness);
-        const mark: PartPoint = [middle, floor + 0.5 * door.height, station];
+        const middle: PartMeasure = times(sign, minus(outer, times(0.5, door.thickness)));
+        const mark: PartPoint = [middle, plus(floor, times(0.5, door.height)), station];
         members[leaf] = {
           joint: {
             type: "slide",
@@ -183,14 +228,14 @@ export function declareRailCarriagePart(
           },
           solids: {
             lower: sheet(0, door.lower),
-            cap: sheet(door.height - door.cap, door.height),
+            cap: sheet(minus(door.height, door.cap), door.height),
             pane: boxSolid(
               "glass",
-              [PANE, door.height - door.lower - door.cap, door.leaf],
+              [PANE, minus(minus(door.height, door.lower), door.cap), door.leaf],
               [
                 middle,
-                floor + 0.5 * (door.lower + door.height - door.cap),
-                station + 0.5 * way * door.leaf,
+                plus(floor, times(0.5, minus(plus(door.lower, door.height), door.cap))),
+                plus(station, product(times(0.5, way), door.leaf)),
               ],
             ),
           },
@@ -201,49 +246,45 @@ export function declareRailCarriagePart(
       couplings.push(following(`${id}Follower`, id));
       solids[`${id}Pole`] = tubeSolid(
         "steel",
-        [0.5 * pole.diameter, 0.5 * pole.diameter - TUBE],
+        [times(0.5, pole.diameter), minus(times(0.5, pole.diameter), TUBE)],
         build.ceiling,
-        [sign * (half - pole.inboard), floor, station + door.leaf + pole.beyondDoor],
+        [times(sign, minus(half, pole.inboard)), floor, plus(plus(station, door.leaf), pole.beyondDoor)],
       );
     }
     build.rows.forEach(({ station, count: rows, side: only }, stretch) => {
-      const count: number = builtCount(rows, 0);
-      counts[`rows${stretch}`] = { count: rows, least: 0, reason: "A stretch can be without seats." };
-      if (count === 0 || (only !== undefined && only !== side)) return;
-      const x: number = sign * (half - wall - seat.width);
-      const width: number = 2 * seat.width;
-      const row = (y: PartMeasure, z: number): Readonly<Record<string, PartPoint>> =>
-        Object.fromEntries(
-          Array.from({ length: count }, (_, index): [string, PartPoint] => [
-            `row${index}`,
-            [x, y, station + index * seat.pitch + z],
-          ]),
-        );
+      if (only !== undefined && only !== side) return;
+      const x: PartMeasure = times(sign, minus(minus(half, wall), seat.width));
+      const width: PartMeasure = times(2, seat.width);
+      const row = (y: PartMeasure, z: PartMeasure): PartPoint =>
+        [x, y, plus(station, times({ dimension: "{row}" }, seat.pitch), z)];
       const base: PartMeasure = minus(seatHeight, seat.pad);
       const pad: PartMeasure = plus(floor, seatHeight);
       const key: string = `${side}Seat${stretch}`;
-      solids[`${key}Base`] = boxSolid("steel", [width, base, seat.depth], [0, 0, 0], {
-        ...BY_VOLUME,
-        copies: row(plus(floor, times(0.5, base)), 0.5 * seat.depth),
+      solids[`${key}Base`] = boxSolid("steel", [width, base, seat.depth], [0, 0, 0], { ...BY_VOLUME, copies: {} });
+      solids[`${key}Pad`] = boxSolid("polyurethaneFoam", [width, seat.pad, seat.depth], [0, 0, 0], { copies: {} });
+      solids[`${key}Back`] = boxSolid("polyurethaneFoam", [width, seat.back, seat.backThickness], [0, 0, 0], { copies: {} });
+      groups.push({
+        index: "row",
+        count: { name: `rows${stretch}`, value: rows, least: 0, reason: "A stretch can be without seats." },
+        each: vehicleCopies("row{row}", {
+          [`${key}Base`]: row(plus(floor, times(0.5, base)), times(0.5, seat.depth)),
+          [`${key}Pad`]: row(minus(pad, times(0.5, seat.pad)), times(0.5, seat.depth)),
+          [`${key}Back`]: row(plus(pad, times(0.5, seat.back)), times(-0.5, seat.backThickness)),
+        }),
       });
-      solids[`${key}Pad`] = boxSolid(
-        "polyurethaneFoam",
-        [width, seat.pad, seat.depth],
-        [0, 0, 0],
-        { copies: row(minus(pad, 0.5 * seat.pad), 0.5 * seat.depth) },
-      );
-      solids[`${key}Back`] = boxSolid(
-        "polyurethaneFoam",
-        [width, seat.back, seat.backThickness],
-        [0, 0, 0],
-        { copies: row(plus(pad, 0.5 * seat.back), -0.5 * seat.backThickness) },
-      );
-      // The aisle seat of the rearmost row of the last stretch on the far side.
-      if (side === "far")
-        sites.seat = seatContact(
+      // An empty stretch leaves the preceding stretch's aisle seat in service.
+      if (side === "far") {
+        const contact = seatContact(
           [seat.width, seat.depth],
-          [-aisle - 0.5 * seat.width, pad, station + seat.depth],
+          [minus(times(-1, aisle), times(0.5, seat.width)), pad, plus(station, seat.depth)],
         );
+        occupied = [{
+          index: `aisleSeat${stretch}`,
+          count: { name: `rows${stretch}`, value: rows, least: 0, reason: "A stretch can be without seats." },
+          atFirst: memberGroup({ members: { body: { sites: { seat: contact } } } }),
+          empty: { groups: occupied },
+        }];
+      }
     });
   }
   for (const place of build.trucks)
@@ -252,55 +293,59 @@ export function declareRailCarriagePart(
   if (fittings !== undefined) {
     const rail = standingRail({
       x: aisle,
-      start: -0.5 * overhead.length,
-      end: 0.5 * overhead.length,
-      height: floor + overhead.height,
+      start: times(-0.5, overhead.length),
+      end: times(0.5, overhead.length),
+      height: plus(floor, overhead.height),
       ceiling,
-      radius: 0.5 * pole.diameter,
+      radius: times(0.5, pole.diameter),
       fittings,
     });
     Object.assign(solids, rail.solids);
     Object.assign(sites, rail.sites);
-    Object.assign(members, rail.members);
-    Object.assign(counts, rail.counts);
+    groups.push(...rail.groups);
   }
   const { platform } = build.doorways;
-  const principal = platform[Math.floor(0.5 * platform.length)];
+  const principal = platform.find(({ id }) => id === (params.principal ?? "door"));
   if (principal !== undefined) {
     const { station } = principal;
     const grasp = [
-      half - pole.inboard,
-      floor + 0.5 * build.ceiling,
-      station + door.leaf + pole.beyondDoor,
+      minus(half, pole.inboard),
+      plus(floor, times(0.5, build.ceiling)),
+      plus(plus(station, door.leaf), pole.beyondDoor),
     ] as const;
     sites.grabRail = gripContact(
       build.ceiling,
-      0.5 * pole.diameter,
+      times(0.5, pole.diameter),
       grasp,
       facing("-x", "+y"),
     );
     sites.threshold = padContact(
-      [threshold, 2 * door.leaf],
-      [half - 0.5 * threshold, floor, station],
+      [threshold, times(2, door.leaf)],
+      [minus(half, times(0.5, threshold)), floor, station],
       facing("+y"),
     );
     sites.doorway = passageContact(
-      [2 * door.leaf, door.height],
+      [times(2, door.leaf), door.height],
       [half, floor, station],
       facing("+y", "-z"),
     );
     if (fittings !== undefined) {
       // It faces the aisle.
-      const button = stopButton({ at: grasp, radius: 0.5 * pole.diameter, out: -1, fittings });
+      const button = stopButton({ at: grasp, radius: times(0.5, pole.diameter), out: -1, fittings });
       Object.assign(solids, button.solids);
       members.stopButton = button.member;
     }
   }
   return declareMechanismPart({
     members: { body: { solids, sites }, ...members },
+    fixtures,
     couplings,
-    counts,
+    ...(fittings === undefined && params.build?.doorways === undefined && {
+      pairs: RAIL_DOOR_PAIRS,
+      opposed: build.trucks.map(({ id }) => id),
+    }),
+    groups: [...groups, ...occupied],
     totalKg: build.mass,
-    drawings,
+    ...(drawings === undefined ? {} : { drawings: rootDrawings }),
   });
 }

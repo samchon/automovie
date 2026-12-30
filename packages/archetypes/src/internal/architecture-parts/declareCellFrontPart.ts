@@ -1,11 +1,13 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCellFront } from "../../models/architecture/building/AutoMovieArchetypeCellFront";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import { CELL_FRONT_BANDS } from "../mounted-fixtures/CELL_FRONT_BANDS";
+import { CELL_FRONT_FIT } from "../mounted-fixtures/CELL_FRONT_FIT";
+import { CELL_FRONT_REFERENCE } from "../mounted-fixtures/CELL_FRONT_REFERENCE";
 import { CELL_FRONT_UNITS } from "../mounted-fixtures/CELL_FRONT_UNITS";
 import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
 import { FIXTURE_SIZES } from "../mounted-fixtures/FIXTURE_SIZES";
@@ -19,12 +21,7 @@ import { gripSite } from "./gripSite";
 
 type Dimension = AutoMovieArchetypeCellFront.Dimension | "barCount";
 
-const { FOOT, INCH } = AutoMovieArchetypeUnits;
-const DEFAULT_WIDTH: number = 2 * FOOT + 4 * INCH;
-const DEFAULT_HEIGHT: number = 8 * FOOT;
-const DEFAULT_DIAMETER: number = (7 / 8) * INCH;
-const DEFAULT_SPACING: number = 4 * INCH;
-const DEFAULT_BRACE: number = 12 * INCH;
+const UNITS = { ...CELL_FRONT_UNITS, barCount: "" } as const;
 
 /**
  * Declare a barred prison cell front with upright round bars (`bar1..barN`)
@@ -39,7 +36,7 @@ export function declareCellFrontPart(
   return declareDrawnPart<Dimension>(
     {
       family: "cellFront",
-      units: { ...CELL_FRONT_UNITS, barCount: "" },
+      units: UNITS,
       laws: {
         barCount: {
           source: "One end bar and one more for each full centre spacing inside the grille.",
@@ -63,51 +60,25 @@ export function declareCellFrontPart(
           unit: "",
         },
       },
-      bands: specimen ? {} : CELL_FRONT_BANDS,
+      choices: {
+        source: specimenChoice<Dimension>(params.source, CELL_FRONT_BANDS, UNITS),
+      },
       limits: {
         width: authoredLimit("m", "The cell has a width."),
-        height: authoredLimit("m", "The grille has a height."),
-        diameter: authoredLimit("m", "Each bar has a diameter."),
-        spacing: authoredLimit("m", "Neighbouring bars have a centre spacing."),
-        brace: authoredLimit("m", "Horizontal braces have a vertical spacing."),
-        flat: authoredLimit("m", "The flat bars have a thickness."),
         flatWidth: authoredLimit("m", "The flat bars have a width."),
         mass: authoredLimit("kg", "Each bar has a weight."),
       },
-      constraints: [
-        {
-          terms: { width: 1, spacing: -1, diameter: -1 },
-          minimum: 0,
-          reason: "A cell front holds at least two bars within the cell's width.",
-        },
-        {
-          terms: { spacing: 1, diameter: -1 },
-          minimum: 0,
-          open: "minimum",
-          reason: "Neighbouring bars stand apart.",
-        },
-        {
-          terms: { brace: 1, flatWidth: -1 },
-          minimum: 0,
-          open: "minimum",
-          reason: "Neighbouring flat bars lie apart.",
-        },
-        {
-          terms: { height: 1, brace: -1 },
-          minimum: 0,
-          reason: "A flat bar braces the grille below the ceiling.",
-        },
-      ],
+      constraints: CELL_FRONT_FIT,
     },
     {
-      width: params.width ?? DEFAULT_WIDTH,
-      height: params.height ?? (specimen ? DEFAULT_HEIGHT : undefined),
-      diameter: params.diameter ?? (specimen ? DEFAULT_DIAMETER : undefined),
-      spacing: params.spacing ?? (specimen ? DEFAULT_SPACING : undefined),
-      brace: params.brace ?? (specimen ? DEFAULT_BRACE : undefined),
-      flat: params.flat ?? (specimen ? (3 / 16) * INCH : undefined),
+      width: params.width ?? CELL_FRONT_REFERENCE.width,
+      height: params.height ?? (specimen ? CELL_FRONT_BANDS.height!.value : undefined),
+      diameter: params.diameter ?? (specimen ? CELL_FRONT_BANDS.diameter!.value : undefined),
+      spacing: params.spacing ?? (specimen ? CELL_FRONT_BANDS.spacing!.value : undefined),
+      brace: params.brace ?? (specimen ? CELL_FRONT_BANDS.brace!.value : undefined),
+      flat: params.flat ?? (specimen ? CELL_FRONT_BANDS.flat!.value : undefined),
       flatWidth: params.flatWidth ?? FIXTURE_SIZES.cellFront.flatWidth,
-      mass: params.mass ?? 7.5,
+      mass: params.mass ?? CELL_FRONT_REFERENCE.mass,
     },
     ({ height, diameter, spacing, brace, flat, flatWidth, mass, barCount }) => {
       const radius = M.times(0.5, diameter);
@@ -144,8 +115,10 @@ export function declareCellFrontPart(
             body: "grille",
             at: [0, brace, flatZ],
             part: standingRow("grille", "flat", {
-              shape: { type: "line", along: "y", align: "min" },
-              count: { function: "floor", of: { operator: "/", left: height, right: brace } },
+              shape: {
+                type: "line", along: "y", align: "min",
+                length: M.less(M.less(height, brace), M.times(0.5, flatWidth)),
+              },
               spacing: brace,
               first: 1,
             }, {

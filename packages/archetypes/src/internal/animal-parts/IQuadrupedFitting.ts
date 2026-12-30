@@ -13,7 +13,7 @@ export interface IQuadrupedFitting {
     Partial<
       Record<
         AutoMovieArchetypeQuadrupedBody.Bone,
-        Pick<IBoneTree.IBone, "solids" | "ports" | "sites" | "mounts">
+        Pick<IBoneTree.IBone, "solids" | "solidGroups" | "ports" | "sites" | "mounts">
       >
     >
   >;

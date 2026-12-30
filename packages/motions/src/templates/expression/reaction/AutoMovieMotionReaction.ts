@@ -4,15 +4,21 @@ import type {
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
 import { expressionKeys } from "../../../internal/expression/expressionKeys";
+import { footfallsOf } from "../../../internal/locomotion/footfallsOf";
+import { standingAt } from "../../../internal/locomotion/standingAt";
 import { GIVINGS } from "../../../internal/reaction/GIVINGS";
 import type { IGiving as Giving } from "../../../internal/reaction/IGiving";
 import { after } from "../../../internal/statement/after";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { held } from "../../../internal/statement/held";
 import { labelled } from "../../../internal/statement/labelled";
+import { sharedFrame } from "../../../internal/statement/sharedFrame";
+import { sharedMoment } from "../../../internal/statement/sharedMoment";
+import { sharedNumber } from "../../../internal/statement/sharedNumber";
 import { shifted } from "../../../internal/statement/shifted";
 import { sum } from "../../../internal/statement/sum";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
@@ -24,9 +30,7 @@ import { limbsBent } from "../../../internal/whole-body/limbsBent";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import { sized } from "../../../internal/whole-body/sized";
 import { spreadsOf } from "../../../internal/whole-body/spreadsOf";
-import { stanceWays } from "../../../internal/whole-body/stanceWays";
 import { standsOn } from "../../../internal/whole-body/standsOn";
-import { underFeet } from "../../../internal/whole-body/underFeet";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
@@ -71,7 +75,7 @@ export namespace AutoMovieMotionReaction {
     readonly way: IWay;
 
     /** How strongly, as a share of the degrees, lengths and weights. */
-    readonly share: number;
+    readonly share: IAutoMovieStagingNumber;
 
     /** Angular spread of the chest lean goal, in degrees. */
     readonly chestAngle: number;
@@ -79,7 +83,7 @@ export namespace AutoMovieMotionReaction {
     /** Side for any paired hand sign triggered by `how`. */
     readonly side: AutoMovieBodySide;
 
-    /** Until it has given way, how long it stays, and until it stands again, each counted from the one before. Those of its kind when absent. */
+    /** Until it has given way, how long it stays, and until it stands again, each counted from the one before. Each replaces that of `how`, whose times are data of the way to give. */
     readonly rises?: AutoMovieMotionWhen;
     readonly holds?: AutoMovieMotionWhen;
     readonly recovers?: AutoMovieMotionWhen;
@@ -93,12 +97,18 @@ export namespace AutoMovieMotionReaction {
   export function give(props: IGive): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, (
-      { body, how, way, share, chestAngle, side, stood = at("begin"), notices, rises, holds, recovers },
+      { body, how, way, share: strength, chestAngle, side, stood: origin = at("begin"), notices, rises, holds, recovers },
     ) => {
+      const stood = sharedMoment("@Reaction/stood", origin);
+      const share = sharedNumber("@Reaction/strength", strength);
       const { lean, goes, sinks = 0, bends = {}, hands, face = {}, times }: IGiving = typeof how === "string" ? GIVINGS[how] : how;
       const who = { body, stood };
       const { trunkAt } = standsOn(who);
-      const there = limbsOf(body).legs({ x: sum({ value: goes, factor: [share, way.x] }), y: sum({ value: sinks, factor: [share, -1] }), z: sum({ value: goes, factor: [share, way.z] }) });
+      const there = sized.place(limbsOf(body).legSpan, {
+        x: sum({ value: goes, factor: [share, way.x] }),
+        y: sum({ value: sinks, factor: [share, -1] }),
+        z: sum({ value: goes, factor: [share, way.z] }),
+      });
       // A positive tip leans to the right (-X); `way.x` goes to the left (+X).
       const leant: IAutoMovieMotionPlacing = {
         ...trunkAt(sum({ value: lean, factor: [share, way.z] }), sum({ value: lean, factor: [share, way.x, -1] })),
@@ -125,7 +135,7 @@ export namespace AutoMovieMotionReaction {
           })]),
           ...(hands === undefined ? [] : [AutoMovieMotionSign.give({
             id: "hands", location, from: at("goes/still"), body, side, sign: hands, face: null, stood,
-            times: { arrives: at("goes/given"), passes: 0, cycle: 0, keep: 1, lasts: at("goes/leaves"), back: at("goes/stands") },
+            times: { arrives: at("goes/given"), passes: 0, cycle: 0, keep: 1, overlap: 0, lasts: at("goes/leaves"), back: at("goes/stands") },
           })]),
         ],
       };
@@ -137,7 +147,7 @@ export namespace AutoMovieMotionReaction {
     readonly side: AutoMovieBodySide;
 
     /** Legs along the way from where that foot stood at first. */
-    readonly goes: number;
+    readonly goes: IAutoMovieStagingNumber;
   }
 
   /** Who is pushed off balance, and which steps catch the weight. */
@@ -158,10 +168,10 @@ export namespace AutoMovieMotionReaction {
     readonly settles: AutoMovieMotionWhen;
 
     /** Share of the first step by which the centre of mass tips before the foot leaves. */
-    readonly tipShare: number;
+    readonly tipShare: IAutoMovieStagingNumber;
 
     /** Legs by which a swinging foot is lifted above the ground. */
-    readonly lift: number;
+    readonly lift: IAutoMovieStagingNumber;
   }
 
   /**
@@ -173,12 +183,11 @@ export namespace AutoMovieMotionReaction {
   export function stagger(
     { body, way, steps, tips, swings, settles, tipShare, lift, stood, notices, ...start }: IStagger,
   ): IAutoMovieStagingGroup {
-    const who = { body, stood: stood ?? start.from };
-    const { legs } = limbsOf(body);
+    const who = { body, stood: standingAt(start.from, stood) };
+    const { legSpan } = limbsOf(body);
     const { footing, footRaised, massOver, trunkAt } = standsOn(who);
-    const { placed } = stanceWays(who);
     /** So many legs along the way, and up when stated. */
-    const along = (far: sized.IShare, y?: number): sized.IShift => legs({
+    const along = (far: IAutoMovieStagingNumber, y?: IAutoMovieStagingNumber): sized.IShift => sized.place(legSpan, {
       x: sized.times(way.x, far),
       z: sized.times(way.z, far),
       ...(y === undefined ? {} : { y }),
@@ -187,42 +196,35 @@ export namespace AutoMovieMotionReaction {
       type: "mass",
       bodies: [bodyOf.id(body)],
     };
-    const landings: Record<AutoMovieBodySide, number[]> = { left: [], right: [] };
-    const strides: (IStep & { readonly before: number })[] = [];
-    for (const [index, { side, goes }] of steps.entries()) {
-      const own = landings[side];
-      const previous = own.at(-1);
-      own.push(index);
-      strides.push({ side, goes, before: previous === undefined ? 0 : strides[previous]!.goes });
-    }
-    const leaving = (index: number): string => (index === 0
-      ? "tipped"
-      : `caught${index - 1}`);
+    const strides = steps.map(({ side, goes }, index) => ({
+      side, step: sharedNumber(`@Passage/catch${index}`, goes),
+      departure: index === 0 ? "tipped" : `caught${index - 1}`, landing: `caught${index}`,
+    }));
+    const feet = footfallsOf(strides);
     const open = { x: null, y: null, z: null } as const;
     return AutoMovieMotionPassage.course({
       ...start,
       beats: [beat("still", notices), ...beatsOf(who, [
-        { name: "tipped", arrives: tips, hips: open, chest: null, feet: [{ frame: weight, in: shifted(held(weight, who.stood), along(sum({ value: strides[0]!.goes, factor: tipShare }))), place: { x: 0, z: 0 }, spread: spreadsOf(body).hips }] },
-        ...strides.flatMap(({ side, goes, before }, index) => [
-          { name: `lifts${index}`, arrives: swings, hips: null, chest: null, feet: [footRaised(side, along(sum({ value: before, factor: 0.5 }, { value: goes, factor: 0.5 }), lift))] },
-          { name: `caught${index}`, arrives: swings, hips: open, chest: null, feet: [
-            massOver({ leftSole: 0.5, rightSole: 0.5 }),
-            // A foot that leaves again immediately touches down at one beat only.
-            ...(strides[index + 1]?.side === side ? [footRaised(side, along(goes, 0))] : []),
-          ] },
-        ]),
+        { name: "tipped", arrives: tips, hips: open, chest: null, feet: [{ frame: weight, in: shifted(held(weight, who.stood), along(sum({ value: strides[0]!.step, factor: tipShare }))), place: { x: 0, z: 0 }, spread: spreadsOf(body).hips }] },
+        ...strides.flatMap(({ side, step: goes, departure, landing }, index) => {
+          const previous = feet.after[index]![side].step;
+          const before = previous === null ? 0 : previous;
+          return [
+            { name: `lifts${index}`, arrives: swings, sets: departure, hips: null, chest: null, feet: [footRaised(side, along(sum({ value: before, factor: 0.5 }, { value: goes, factor: 0.5 }), lift))] },
+            { name: landing, arrives: swings, hips: open, chest: null, feet: [
+              massOver({ leftSole: 0.5, rightSole: 0.5 }),
+              // A foot that leaves again immediately touches down at one beat only.
+              ...(feet.after[index + 1]![side].to === landing ? [footRaised(side, along(goes, 0))] : []),
+            ] },
+          ];
+        }),
         { name: "stands", arrives: settles, hips: open, chest: null, feet: [massOver({ leftSole: 0.5, rightSole: 0.5 }), trunkAt(0)] },
       ])],
-      contacts: SIDES.flatMap((side): readonly IContact[] => {
-        const own = landings[side];
-        const leaves = (order: number): string | null => (own[order] === undefined ? null : leaving(own[order]));
-        return [
-          ...FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: leaves(0), sets: null })),
-          ...own.flatMap((index, order) => own[order + 1] === index + 1
-            ? []
-            : [placed(side, along(strides[index]!.goes), { from: `caught${index}`, to: leaves(order + 1), sets: null })]),
-        ];
-      }),
+      contacts: SIDES.flatMap((side) => feet.stands.flatMap(({ side: foot, step, from, to }): readonly IContact[] => {
+        if (foot !== side || from === to) return [];
+        if (step === null) return FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from, to, sets: null }));
+        return [footing(`${side}Sole`, along(step), { from, to, sets: null })];
+      })),
       balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "still" }, { bodies: [bodyOf.id(body)], from: "stands", to: null }],
     });
   }
@@ -233,7 +235,10 @@ export namespace AutoMovieMotionReaction {
     readonly seated: AutoMovieMotionWhen;
     readonly rolls: AutoMovieMotionWhen;
     readonly supine: AutoMovieMotionWhen;
-    readonly rollLean: number;
+    readonly rollLean: IAutoMovieStagingNumber;
+
+    /** Leg lengths from the standing feet to the hips on the ground, negative behind them. */
+    readonly seat: number;
   }
 
   /** Authored beat durations, leans, bends, and knee/palm places of a fall onto the front. */
@@ -242,19 +247,19 @@ export namespace AutoMovieMotionReaction {
     readonly kneels: AutoMovieMotionWhen;
     readonly braced: AutoMovieMotionWhen;
     readonly prone: AutoMovieMotionWhen;
-    readonly kneelLean: number;
-    readonly kneelHip: number;
-    readonly braceLean: number;
-    readonly braceElbow: number;
-    readonly kneeAhead: number;
-    readonly palmOut: number;
-    readonly palmAhead: number;
+    readonly kneelLean: IAutoMovieStagingNumber;
+    readonly kneelHip: IAutoMovieStagingNumber;
+    readonly braceLean: IAutoMovieStagingNumber;
+    readonly braceElbow: IAutoMovieStagingNumber;
+    readonly kneeAhead: IAutoMovieStagingNumber;
+    readonly palmOut: IAutoMovieStagingNumber;
+    readonly palmAhead: IAutoMovieStagingNumber;
   }
 
   /** Who falls. */
   export type IFall = IStands & (IBackFall | IFrontFall) & {
-    /** The level ground below the body, with `+Y` up and `+Z` ahead of it. Between both soles as they stood when absent. */
-    readonly ground?: IAutoMovieFrameReference;
+    /** The level ground below the body, with `+Y` up and `+Z` ahead of it. */
+    readonly ground: IAutoMovieFrameReference;
   };
 
   /**
@@ -271,12 +276,15 @@ export namespace AutoMovieMotionReaction {
       from,
       ...(until === undefined ? {} : { until }),
     };
-    const who = { body, stood: stood ?? start.from };
-    const { leg, legs } = limbsOf(body);
+    const who = { body, stood: standingAt(start.from, stood) };
+    const { legSpan } = limbsOf(body);
     const { footing } = standsOn(who);
+    // A fall takes no steps, so no first foot and no other place of the form enters it.
     const ways = floorWays({
       ...who,
-      ground: ground ?? underFeet(body, who.stood),
+      ground: sharedFrame("@Passage/ground", ground),
+      first: "right",
+      form: props.onto === "back" ? { ...floorWays.FORM, seat: props.seat } : floorWays.FORM,
     });
     let falls: Pick<floorWays.IWay, "contacts"> & { readonly positions: readonly beatsOf.IPosition[] };
     if (props.onto === "back") {
@@ -293,16 +301,21 @@ export namespace AutoMovieMotionReaction {
         ],
       };
     } else {
+      const knee = sized.of(legSpan, sharedNumber("@Passage/kneeAhead", props.kneeAhead));
+      const palm = sized.place(legSpan, {
+        x: sharedNumber("@Passage/palmOut", props.palmOut),
+        z: sharedNumber("@Passage/palmAhead", props.palmAhead),
+      });
       falls = {
         positions: [
-          { name: "kneels", arrives: props.kneels, hips: null, leans: props.kneelLean, bends: limbsBent({ hip: props.kneelHip }) },
-          { name: "braced", arrives: props.braced, hips: null, leans: props.braceLean, bends: limbsBent({ elbow: props.braceElbow }) },
+          { name: "kneels", arrives: props.kneels, hips: null, leans: props.kneelLean, bends: limbsBent({ hip: sharedNumber("@Passage/kneelHip", props.kneelHip) }) },
+          { name: "braced", arrives: props.braced, hips: null, leans: props.braceLean, bends: limbsBent({ elbow: sharedNumber("@Passage/braceElbow", props.braceElbow) }) },
           { ...ways.flat(), name: "prone", arrives: props.prone },
         ],
         contacts: [
           ...SIDES.flatMap((side) => [
-            footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), ways.tucked(side, 0, { from: "begin", to: null, sets: null }), ways.knee(side, leg(props.kneeAhead), { from: "kneels", to: "braced", sets: "still" }),
-            ways.palm(side, legs({ x: props.palmOut, z: props.palmAhead }), { from: "braced", to: null, sets: "kneels" }),
+            footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), ways.tucked(side, 0, { from: "begin", to: null, sets: null }), ways.knee(side, knee, { from: "kneels", to: "braced", sets: "still" }),
+            ways.palm(side, palm, { from: "braced", to: null, sets: "kneels" }),
           ]),
           ...["abdomen", "sternum"].map((part) => ways.lain(part, { from: "prone", to: null, sets: "braced" })),
         ],

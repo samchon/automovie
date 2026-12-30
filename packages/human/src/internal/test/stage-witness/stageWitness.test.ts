@@ -19,6 +19,9 @@ import { bindHumanTube } from "../skin-rig/bindHumanTube";
 import type { IHumanStageWitnessMesh } from "./IHumanStageWitnessMesh";
 import type { IHumanStageWitnessSpec } from "./IHumanStageWitnessSpec";
 import { compareHumanStages } from "./compareHumanStages";
+import { evaluateSectionSegments } from "./evaluateSectionSegments";
+import { inspectHumanSketchStage } from "./inspectHumanSketchStage";
+import { inspectHumanStageIntersections } from "./inspectHumanStageIntersections";
 import { inspectHumanStageMesh } from "./inspectHumanStageMesh";
 
 /**
@@ -429,6 +432,145 @@ test("injecting a missing digit, reversed face, lost opening, shifted ring and e
     creaseReport.findings.filter((f) => f.kind === "extraShelf"),
     [],
   );
+});
+
+test("an adjacent digit cannot supply a missing owner or a section at the same height", () => {
+  const sketches = { thumb: sketchCylinder(10, 20, [75, 0, 0]), index: sketchCylinder(8, 20, [35, 0, 0]) };
+  const report = inspectHumanSketchStage("sampledRing", sketches, {
+    parts: [
+      { feature: "middle", owner: "middle", side: "left", probe: [0, 0, -0.035], radius: 0.03 },
+      { feature: "right index", requireSideMatch: true, side: "right", probe: [0, 0, 0], radius: 0.1 },
+    ],
+    sections: [{
+      feature: "index", side: "left", origin: [0, 0, -0.035], normal: [0, 1, 0],
+      uAxis: [1, 0, 0], vAxis: [0, 0, 1], maxRadius: 0.012,
+      expectedRadius: () => 0.008, positionTolerance: 0.001,
+    }],
+  });
+  assert.deepEqual(report.findings.map(({ feature }) => feature), ["middle", "right index"]);
+});
+
+test("a section without a radius law still needs a complete contour at both spacings", () => {
+  const findings = evaluateSectionSegments("sealedTrimmed", [[1, -1, 1, 1]], {
+    feature: "wrist", side: "left", origin: [0, 0, 0], normal: [0, 1, 0],
+    uAxis: [1, 0, 0], vAxis: [0, 0, 1], positionTolerance: 0, slopeTolerance: 0,
+  }, [8, 16]);
+  assert.deepEqual(findings.map(({ kind }) => kind), ["missingPart"]);
+});
+
+test("sealed normals come from both physical faces across a split chart", () => {
+  const u = Math.SQRT1_2;
+  const mesh = {
+    positions: [0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 1],
+    indices: [0, 1, 2, 5, 4, 3],
+    physicalVertices: [0, 1, 2, 3, 0, 1],
+    normals: [0, u, u, 0, u, u, 0, 0, 1, 0, 1, 0, 0, u, u, 0, u, u],
+  };
+  const inspect = () => inspectHumanStageMesh("sealedTrimmed", mesh, { expectClosed: false });
+  assert.deepEqual(inspect().findings, []);
+  for (const vector of [[0, 1, 0], [0, -u, -u], [0, 0, 0], [0, NaN, u]]) {
+    mesh.normals.splice(12, 3, ...vector);
+    assert.deepEqual(inspect().findings.map(({ kind, side, measured }) =>
+      [kind, side, measured]), [["invalidNormal", "right", 1]]);
+  }
+  mesh.indices[0] = 6;
+  assert.throws(inspect, /missing row 6/u);
+  mesh.indices[0] = 0;
+  mesh.positions[2] = Infinity;
+  assert.throws(inspect, /non-finite row 0/u);
+});
+
+test("physical witnesses follow referenced rows through chart splits, compaction and loss", () => {
+  const original = {
+    positions: [9, 9, 9, 0, 0, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1],
+    indices: [1, 2, 3, 2, 4, 3],
+  };
+  const compacted = {
+    positions: [...original.positions.slice(3), 1, 0, 1],
+    indices: [0, 1, 2, 4, 3, 2],
+    physicalVertices: [1, 2, 3, 4, 2],
+  };
+  const check = (sealedTrimmed: IHumanStageWitnessMesh) => compareHumanStages(
+    { outerSkin: original, sealedTrimmed },
+    { stageDriftTolerance: 0, expectClosed: false },
+  );
+  assert.deepEqual(check(compacted).findings, []);
+  const lost = check({ ...compacted, indices: [0, 1, 2] });
+  assert.equal(lost.earliestFailure?.kind, "missingRow");
+  assert.equal(lost.earliestFailure?.measured, 1);
+  assert.equal(lost.earliestFailure?.side, "right");
+  compacted.positions[3] = 1.25;
+  assert.equal(check(compacted).earliestFailure?.kind, "stageDrift");
+  assert.equal(check(compacted).earliestFailure?.measured, 0.25);
+});
+
+test("unreferenced and duplicate chart points cannot supply a missing cavity sample", () => {
+  const mesh = buildSyntheticClosedTube({
+    radius: 0.04, halfHeight: 0.08, rings: 4, segments: 8,
+    cavityDepth: 0.02, cavityRadius: 0.015,
+  });
+  const count = mesh.positions.length / 3;
+  const indices = Array.from(mesh.indices);
+  indices[indices.indexOf(1)] = count;
+  const report = inspectHumanStageMesh("sealedTrimmed", {
+    indices, positions: [...Array.from(mesh.positions), 0, 0.06, 0, 0, 0.06, 0],
+    physicalVertices: [...Array.from({ length: count }, (_, i) => i), 1, count],
+  }, {
+    expectedEuler: 2, openings: [{
+      feature: "pocket", side: "midline", center: [0, 0.08, 0], axis: [0, -1, 0],
+      minDepth: 0.015, radius: 0.01, minInteriorSamples: 2,
+    }],
+  });
+  assert.equal(report.vertices, count);
+  assert.deepEqual(report.findings.map(({ kind }) => kind), ["lostOpening"]);
+});
+
+test("a physical join must traverse every edge of a subdivided rim in order", () => {
+  const mesh = {
+    positions: [0, 0, 0, 1, 0, 0, 2, 0, 0, 1, 1, 0],
+    indices: [0, 1, 3, 1, 2, 3],
+  };
+  const inspect = (wrist: number[]) => inspectHumanStageMesh("sealedTrimmed", {
+    ...mesh, boundaries: { wrist },
+  }, {
+    expectClosed: false, boundaries: [{ name: "wrist", side: "left", closed: true }],
+  }).findings;
+  assert.deepEqual(inspect([0, 1, 2, 3]), []);
+  const mislabeled = inspectHumanStageMesh("sealedTrimmed", {
+    ...mesh, boundaries: { wrist: [0, 1, 2, 3] }, openBoundaries: new Set(["wrist"]),
+  }, {
+    expectClosed: false, boundaries: [{ name: "wrist", side: "left", closed: true }],
+  });
+  assert.deepEqual(mislabeled.findings.map(({ kind, feature }) => [kind, feature]), [["rimOrder", "wrist"]]);
+  assert.equal(inspect([0, 2, 3])[0]?.kind, "rimOrder");
+  assert.equal(inspect([0, 1, 3, 1, 2, 3])[0]?.kind, "rimOrder");
+  assert.equal(inspect([])[0]?.kind, "missingRow");
+});
+
+test("a repeated triangle, a collapsed triangle and detached sheets fail independently", () => {
+  const mesh = {
+    positions: [0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 2, 0, 1],
+    indices: [0, 1, 2, 2, 1, 0, 3, 4, 5],
+  };
+  const report = inspectHumanStageMesh("outerSkin", mesh, {
+    expectClosed: false, expectedComponents: 1,
+  });
+  assert.equal(report.components, 2);
+  for (const kind of ["duplicateFace", "degenerateFace", "componentMismatch"])
+    assert.ok(report.findings.some((row) => row.kind === kind));
+  assert.equal(report.closedSphereLike, false);
+});
+
+test("coplanar containment is a crossing while corner contact and chart neighbours are not", () => {
+  const inspect = (point: number, shared: boolean) =>
+    inspectHumanStageIntersections(
+      [0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 0, point, 1, 0, point, 2, 0],
+      [0, 1, 2, 3, 4, 5],
+      Int32Array.of(0, 1, 2, shared ? 0 : 3, 4, 5),
+    );
+  assert.deepEqual(inspect(1, false), [{ triangle: 0, other: 1, coplanar: true }]);
+  assert.deepEqual(inspect(-1, false), []);
+  assert.deepEqual(inspect(1, true), []);
 });
 
 test("physical edge incidence, non-manifold vertex fans and self-intersections are caught independently", (): void => {

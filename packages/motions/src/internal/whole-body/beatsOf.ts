@@ -17,19 +17,19 @@ export function beatsOf(
   carries?: readonly string[],
 ): readonly AutoMovieMotionPassage.ICourse.IBeat[] {
   const standing = standsOn(who);
-  return positions.map(({ name, arrives, sets = null, ...pose }, index) =>
+  return positions.map(({ name, arrives, after, sets = null, ...pose }, index) =>
     beat(name, arrives, {
       ...stanceOf(who, pose, carries, standing),
+      ...(after === undefined ? {} : { after }),
       sets: index === 0 ? first : sets,
     }),
   );
 }
 export namespace beatsOf {
-  /** How the body is at a beat, and when, counted from the one before. What its arms and hands do is a further act. */
-  export interface IPosition extends Omit<
-    floorWays.IPosition,
-    "arrives" | "arms" | "hands"
-  > {
+  /** A stance timed from the preceding beat unless the course names another origin. */
+  export interface IPosition extends stanceOf.IPose,
+    Pick<floorWays.IPosition, "name" | "sets">,
+    Pick<AutoMovieMotionPassage.ICourse.IBeat, "after"> {
     readonly arrives: AutoMovieMotionWhen;
   }
 }

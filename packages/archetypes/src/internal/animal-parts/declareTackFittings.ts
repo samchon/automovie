@@ -46,7 +46,7 @@ export function declareTackFittings(
               trunk: {
                 sites: {
                   seat: frontEdgeSeat(
-                    placeOnBack(figure, 0, 0, bareback.seatSize / 2),
+                    placeOnBack(figure, 0, 0, M.times(0.5, bareback.seatSize)),
                     bareback.seatWidth,
                     bareback.seatSize,
                   ),

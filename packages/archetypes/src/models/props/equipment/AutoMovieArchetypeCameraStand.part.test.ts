@@ -1,3 +1,5 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
+import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
@@ -76,3 +78,38 @@ test("folds and shortens each leg of the camera stand apart from the others", ()
       }
     }
   }));
+
+test("keeps contact materials when sites and controls have the same names", () => {
+  const part = Stand.part({ kind: "tripod" });
+  const result = AutoMovieGeometryModel.assemblePart({ id: "stand", root: { part } });
+  assert.ok(result.success, JSON.stringify(result.success ? null : result.errors));
+  const sites = result.value.statedRig?.sites ?? [];
+  for (const [name, material] of [
+    ["powerSwitch", "plastic"],
+  ] as const) {
+    assert.ok(part.controls?.[name]);
+    assert.equal(sites.find(({ id }) => id === name)?.material, material);
+  }
+});
+
+test("raises a ring and a plain clamp from the same measured column", () => {
+  const column = {
+    spread: 0.62, hubHeight: 0.36, legDiameter: 0.02, columnDiameter: 0.03,
+    columnHeight: 1.2, columnTravel: 0.22, overlap: 0.26,
+    plateWidth: 0.08, plateDepth: 0.055, plateThickness: 0.01, clampHeight: 0.07,
+    clampTravel: 0.045, switchDiameter: 0.016, switchTravel: 0.002,
+    panTravel: 150, tiltUp: 55, tiltDown: 40,
+    build: { knob: 0.5, knobBelow: 1.5, sleeve: 1.4 },
+  };
+  readObjects({
+    plain: Stand.part({ ...column, kind: "tripod" }),
+    lamp: Stand.part({ ...column, kind: "ringLightStand", ringDiameter: 0.36, ringThickness: 0.04 }),
+  }, ({ site }) => {
+    assertTriple(site("plain", "heightCollar").at, [0, 0.81, 0], "collar");
+    assertTriple(site("plain", "mount").at, [0, 1.225, 0], "clamp");
+    assertTriple(site("lamp", "lensTarget", { height: 0.22 }).at, [0, 1.635, 0], "ring");
+    assertTriple(site("lamp", "powerSwitch").at, [0, 0.656, 0.029], "switch");
+    const tilted = site("plain", "mount", { pan: 90, tilt: 30 });
+    assertTriple(tilted.at, [0.0125, 1.2 + 0.0125 * Math.sqrt(3), 0], "tilt");
+  });
+});

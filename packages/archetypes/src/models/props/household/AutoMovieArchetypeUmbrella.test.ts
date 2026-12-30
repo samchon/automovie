@@ -1,3 +1,4 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -10,10 +11,30 @@ import { AutoMovieArchetypeUmbrella } from "./AutoMovieArchetypeUmbrella";
 
 describe("AutoMovieArchetypeUmbrella", (): void => {
   test("a furled umbrella takes its author's sizes, ribs and handle", (): void => {
-    const { reader, model } = prepareStationery(AutoMovieArchetypeUmbrella.create({
+    const umbrella = AutoMovieArchetypeUmbrella.create({
       model: "specimen", open: false, length: 0.6, canopy: 0.7, mass: 0.25,
       gripDiameter: 0.025, build: { ribs: 6, handle: 0.09 },
-    }));
+    });
+    const { reader, model } = prepareStationery(umbrella);
+    const panels: unknown[] = [];
+    const stretchers: string[] = [];
+    const lugs: string[] = [];
+    AutoMovieGeometryModel.visitModelGroups(
+      umbrella.groups!, model.provenance.models, (e) => assert.fail(e.reason),
+      ({ skinTubes, lines, carries }) => {
+        panels.push(...(skinTubes?.canopy ?? []));
+        stretchers.push(...(lines ?? []).map(({ id }) => id));
+        lugs.push(...(carries?.runner ?? []));
+      },
+    );
+    assert.deepEqual(stretchers, [
+      "stretcher-0", "stretcher-1", "stretcher-2", "stretcher-3", "stretcher-4", "stretcher-5",
+    ]);
+    assert.deepEqual(lugs, ["lug-0", "lug-1", "lug-2", "lug-3", "lug-4", "lug-5"]);
+    assert.deepEqual(panels, [
+      ["rib-0", "rib-1"], ["rib-1", "rib-2"], ["rib-2", "rib-3"],
+      ["rib-3", "rib-4"], ["rib-4", "rib-5"], ["rib-5", "rib-0"],
+    ].map((pair) => ({ type: "cover", parts: pair, bones: pair })));
     const y = archetypeExtent(reader, "y");
     assert.ok(Math.abs(y.low) <= 1e-12 && Math.abs(y.high - 0.6) <= 1e-12);
     assert.ok(Math.abs(archetypeExtent(reader, "x", ["handle"]).size - 0.025) <= 1e-12);

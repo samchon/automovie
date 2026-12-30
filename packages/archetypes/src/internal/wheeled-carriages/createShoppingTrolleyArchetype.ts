@@ -237,6 +237,14 @@ function declareTrolley(free: boolean): ICartForm {
       ...castors.connections,
     ],
     joints: castors.joints,
+    pairs: [
+      ["leftGrip", "rightGrip"],
+      ["frontLeftSpin", "frontRightSpin"],
+      ["rearLeftSpin", "rearRightSpin"],
+      ["frontLeftSwivel", "frontRightSwivel"],
+      ...(free ? [["rearLeftSwivel", "rearRightSwivel"] as const] : []),
+    ],
+    opposed: ["frontLeftSwivel", "frontRightSwivel", ...(free ? ["rearLeftSwivel", "rearRightSwivel"] : [])],
     sites: [
       {
         id: "grip",
@@ -248,7 +256,7 @@ function declareTrolley(free: boolean): ICartForm {
       ...CART_SIDES.map(({ side, sign }) => ({
         id: `${side}Grip` as const,
         symmetry: "round" as const,
-        at: placeCart(scaled(sign / 4, handleSpacing), handleHeight, bar),
+        at: placeCart(scaled(scaled<never>(0.25, sign), handleSpacing), handleHeight, bar),
         aperture: gripDiameter,
         length: scaled(0.5, handleSpacing),
       })),

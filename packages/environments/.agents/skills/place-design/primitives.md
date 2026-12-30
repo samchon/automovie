@@ -8,7 +8,7 @@ Publish only the names of rooms, supports, openings, stops and regions that othe
 
 | Outcome | Declare | Caller supplies |
 | --- | --- | --- |
-| Opening | Wall, position and cut shape | Part that fills it |
+| Opening | Wall, position and cut shape | One part when a fill is required, none for a deliberate void |
 | Route | Ends, course and clear section | Vehicle or walker |
 
 State required clear space explicitly. Never move or remove a piece to create it.

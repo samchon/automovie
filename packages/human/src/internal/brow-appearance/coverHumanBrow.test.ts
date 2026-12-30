@@ -4,6 +4,50 @@ import { test } from "vitest";
 import { bindHumanBrowHairs } from "./bindHumanBrowHairs";
 import { coverHumanBrow } from "./coverHumanBrow";
 
+test("a brow card never repeats the next layer on bare forehead skin", (): void => {
+  for (const sign of [1, -1]) {
+    const surface = {
+      positions: [0.02, 0, 0, 0.02, 0, sign * 0.03, 0.02, 0.012, 0],
+      indices: [0, 1, 2],
+    };
+    // Three stands, one level ribbon at each of three distinct heights.
+    // The same large moving triangle carries all three.
+    const places = Float64Array.from([0.003, 0.004, 0.005].flatMap((y, i) =>
+      [0.001, 0.014].flatMap((x) =>
+        [x, y - 0.0001, (1 + i) * 0.0001, x, y + 0.0001, (1 + i) * 0.0001])));
+    const support = bindHumanBrowHairs(surface, places, sign, 0.02);
+    const rest = places.map((_, i) => i % 3 === 0 ? 0.02 + places[i + 2]!
+      : i % 3 === 1 ? places[i]! : sign * places[i - 2]!);
+    const cards = coverHumanBrow(surface, rest, support, 2, sign, 0.02);
+    const { width, height, shade } = cards.draw(new Float32Array(9).fill(1));
+    // Sample the actual atlas through each triangle at 4 mm lateral.
+    function hits(y: number): number {
+      let count = 0;
+      for (let face = 0; face < cards.indices.length; face += 3) {
+        let u = 0;
+        let v = 0;
+        for (let i = face; i < face + 3; ++i) {
+          const corner = cards.indices[i]!;
+          const source = cards.sources[corner]!;
+          const share = source === 1 ? 4 / 30 : source === 2 ? y / 12 : 1 - 4 / 30 - y / 12;
+          u += share * cards.uvs[2 * corner]!;
+          v += share * cards.uvs[2 * corner + 1]!;
+        }
+        const row = Math.max(0, Math.min(height - 1, Math.floor(v * height)));
+        if (shade[4 * (width * row + Math.floor(u * width)) + 3]! > 0) ++count;
+      }
+      return count;
+    }
+    for (const y of [3, 4, 5]) assert.equal(hits(y), 1);
+    let repeated = 0;
+    for (let i = 10; i < 200; ++i) {
+      const y = i / 20;
+      if (y < 2.8 || y > 5.2) repeated += hits(y);
+    }
+    assert.equal(repeated, 0);
+  }
+});
+
 test("a raised ribbon on a single flat skin face retains its card and stand", () => {
   for (const sign of [1, -1]) {
     const surface = {

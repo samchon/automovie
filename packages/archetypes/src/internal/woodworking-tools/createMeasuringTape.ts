@@ -1,14 +1,15 @@
 import type {
+  IAutoMovieCountedGroup,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
-  IAutoMovieModelJoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { PRESSED } from "../contact-surfaces/PRESSED";
@@ -67,14 +68,14 @@ export function createMeasuringTape(
   const mouthLow = difference(hookDrop, bladeThickness);
   const mouthHigh = sum(
     sum(hookDrop, bladeCurve),
-    scaled(leaves + 1, bladeThickness),
+    scaled(sum<Dimension>(leaves, 1), bladeThickness),
   );
   const slotBack = difference(
     lockCenter,
-    scaled(0.5 * button.slot, lockLength),
+    scaled(scaled<Dimension>(0.5, button.slot), lockLength),
   );
-  const slotFront = sum(lockCenter, scaled(0.5 * button.slot, lockLength));
-  const buttonHalf = scaled(0.5 * button.width, innerWidth);
+  const slotFront = sum(lockCenter, scaled(scaled<Dimension>(0.5, button.slot), lockLength));
+  const buttonHalf = scaled(scaled<Dimension>(0.5, button.width), innerWidth);
   /** The round back of the case, from its flat bottom to its flat top. */
   const round: readonly Corner[] = back.map(({ along, up }) => ({
     x: scaled(along, caseLength),
@@ -133,7 +134,6 @@ export function createMeasuringTape(
     parent: { part: null, offset: { x }, facing: sideView },
     child: { part: name, align: { z: align } },
   });
-  const order: readonly number[] = Array.from({ length: leaves }, (_, i) => i);
   // The hook's leaf lies lowest, and each leaf before it one thickness higher.
   const draw = {
     kind: "slider",
@@ -173,13 +173,13 @@ export function createMeasuringTape(
             caseLength: 1,
             cornerLength: -1,
             lockPlace: -1,
-            lockLength: -0.5 * button.slot,
+            lockLength: scaled<never>(-0.5, button.slot),
           },
           minimum: 0,
           reason: "The lock button ends before the case's front corner.",
         },
         {
-          terms: { lockPlace: 1, caseLength: -back.at(-1)!.along, lockLength: -0.5 * button.slot },
+          terms: { lockPlace: 1, caseLength: scaled<never>(-1, back.at(-1)!.along), lockLength: scaled<never>(-0.5, button.slot) },
           minimum: 0,
           reason: "The lock button starts on the flat of the case's top.",
         },
@@ -194,7 +194,7 @@ export function createMeasuringTape(
             cornerHeight: -1,
             hookDrop: -1,
             bladeCurve: -1,
-            bladeThickness: -leaves - 1,
+            bladeThickness: difference<never>(-1, leaves),
           },
           minimum: 0,
           reason: "The mouth opens below the case's upper corner.",
@@ -219,19 +219,6 @@ export function createMeasuringTape(
         { x: caseLength, y: cornerLow },
         { x: caseLength, y: mouthLow },
       ]),
-      ...order.map(
-        (i): Node<IAutoMovieModelElement> => ({
-          id: `leaf${i}`,
-          shape: {
-            type: "extrusion",
-            outer: bladeOutline,
-            depth: leafLength,
-          },
-          color: painted.tape,
-          density: MATERIAL_DENSITIES.steel,
-          surface: "steel",
-        }),
-      ),
       {
         id: "hook",
         shape: {
@@ -267,7 +254,7 @@ export function createMeasuringTape(
               "xz",
               sum(wall, buttonRise),
               scaled(button.topWidth, buttonHalf),
-              scaled(button.topLength / 2, lockLength),
+              scaled(scaled<Dimension>(button.topLength, 0.5), lockLength),
               scaled(button.edge, lockLength),
             ),
           ],
@@ -282,18 +269,6 @@ export function createMeasuringTape(
       hang("caseRight", scaled(-1, halfWidth), "max"),
       hang("caseFront", 0, "center"),
       hang("caseBack", 0, "center"),
-      ...order.map(
-        (i): Node<IAutoMovieModelConnection> => ({
-          parent: {
-            part: null,
-            offset: {
-              y: sum(hookDrop, scaled(leaves - 1 - i, bladeThickness)),
-              z: caseLength,
-            },
-          },
-          child: { part: `leaf${i}`, align: { y: "min", z: "max" } },
-        }),
-      ),
       {
         parent: { part: null, offset: { z: caseLength } },
         child: { part: "hook", align: { y: "min", z: "min" } },
@@ -303,28 +278,61 @@ export function createMeasuringTape(
         child: { part: "lockButton", align: { y: "min" } },
       },
     ],
-    relations: [
-      {
-        // Every leaf lies between the lowest and the highest one.
-        type: "apart",
-        things: ["leaf0", `leaf${leaves - 1}`],
-        from: ["caseLeft", "caseRight", "caseFront", "caseBack"],
+    groups: [{
+      index: "leaf",
+      count: { name: "leaves", value: leaves, least: 1, reason: "The hook hangs on the last leaf." },
+      each: {
+        parts: [{
+          id: "leaf{leaf}",
+          shape: {
+            type: "extrusion",
+            outer: bladeOutline,
+            depth: leafLength,
+          },
+          color: painted.tape,
+          density: MATERIAL_DENSITIES.steel,
+          surface: "steel",
+        }],
+        connections: [{
+          parent: {
+            part: null,
+            offset: {
+              y: sum<Scope>(hookDrop, scaled<Scope>(
+                difference<Scope>({ dimension: "{leaf.last}" }, { dimension: "{leaf}" }),
+                bladeThickness,
+              )),
+              z: caseLength,
+            },
+          },
+          child: { part: "leaf{leaf}", align: { y: "min", z: "max" } },
+        }],
       },
-    ],
+      beforeLast: {
+        joints: [{ ...draw, id: "leaf{leaf}", carries: ["leaf{leaf}"] }],
+        rig: {
+          couplings: [geared<Scope>(
+            "leaf{leaf}", "bladeExtension",
+            quotient<Scope>({ dimension: "{leaf.next}" }, { dimension: "{leaf.count}" }),
+          )],
+        },
+      },
+      atLast: {
+        carries: { bladeExtension: ["leaf{leaf}"] },
+        relations: [{
+          // Every leaf lies between the lowest and the highest one.
+          type: "apart",
+          things: ["leaf0", "leaf{leaf}"],
+          from: ["caseLeft", "caseRight", "caseFront", "caseBack"],
+        }],
+      },
+    }],
     joints: [
       {
         ...draw,
         id: "bladeExtension",
         travel,
-        carries: [`leaf${leaves - 1}`, "hook"],
+        carries: ["hook"],
       },
-      ...order.slice(0, -1).map(
-        (i): Node<IAutoMovieModelJoint<Affordance>> => ({
-          ...draw,
-          id: `leaf${i}`,
-          carries: [`leaf${i}`],
-        }),
-      ),
       {
         id: "bladeLock",
         kind: "slider",
@@ -339,7 +347,7 @@ export function createMeasuringTape(
       {
         id: "bladeLockPush",
         at: { part: "lockButton", align: { y: "max" } },
-        width: scaled(2 * button.topWidth, buttonHalf),
+        width: scaled(scaled<Dimension>(2, button.topWidth), buttonHalf),
         depth: scaled(button.topLength, lockLength),
       },
       {
@@ -365,7 +373,6 @@ export function createMeasuringTape(
     ]),
     rig: {
       couplings: [
-        ...order.slice(0, -1).map((i) => geared<Dimension>(`leaf${i}`, "bladeExtension", (i + 1) / leaves)),
         {
           type: "latch",
           id: "bladeCatch",
@@ -380,6 +387,7 @@ export function createMeasuringTape(
 }
 type Affordance = AutoMovieArchetypeWoodworkingTool.Affordance;
 type Dimension = AutoMovieArchetypeWoodworkingTool.Dimension;
+type Scope = Dimension | IAutoMovieCountedGroup.Index<"leaf">;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Corner = Readonly<{ x: Value; y: Value }>;
 

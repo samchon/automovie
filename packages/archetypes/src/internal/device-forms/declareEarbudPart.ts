@@ -1,6 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEarbuds } from "../../models/props/instrument/AutoMovieArchetypeEarbuds";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { MATTER_DENSITIES } from "../object-parts/MATTER_DENSITIES";
@@ -36,14 +38,14 @@ export function declareEarbudPart(
   const head: Measure = times(0.5, size.headDiameter);
   const tip: Measure = times(0.5, size.tipDiameter);
   const stem: Measure = times(0.5, size.stemDiameter);
-  const centre: Measure = plus(size.stemLength, times(1 - build.neck, head));
+  const centre: Measure = plus(size.stemLength, times(difference<never>(1, build.neck), head));
   // The left bud's tip points to the middle of the head, `-X`.
   const [medial, inward, outward] =
     params.side === "right"
       ? ([1, OBJECT_TURNS.Y_TO_POS_X, OBJECT_TURNS.Y_TO_NEG_X] as const)
       : ([-1, OBJECT_TURNS.Y_TO_NEG_X, OBJECT_TURNS.Y_TO_POS_X] as const);
   const { depth, seat, density } = build.tip;
-  const out = (share: number): IObjectPart.Point => [
+  const out = (share: Measure): IObjectPart.Point => [
     times(medial, plus(head, times(share, tip))),
     centre,
     0,
@@ -66,7 +68,7 @@ export function declareEarbudPart(
         tip: {
           shape: { type: "ellipsoid", radii: { x: tip, y: times(depth, tip), z: tip } },
           matter: "rubber",
-          kgPerM3: density * MATTER_DENSITIES.rubber,
+          kgPerM3: scaled<never>(density, MATTER_DENSITIES.rubber),
           at: out(seat),
           turn: inward,
         },
@@ -82,13 +84,13 @@ export function declareEarbudPart(
         { matter: "plastic" },
       ),
       wear: {
-        at: out(seat + depth),
+        at: out(plus(seat, depth)),
         turn: inward,
         surface: { type: "point" },
         matter: "rubber",
       },
       touchPush: {
-        at: [times(-medial, head), centre, 0],
+        at: [times(scaled<never>(-1, medial), head), centre, 0],
         turn: outward,
         surface: { type: "rectangle", width: head, depth: head },
         matter: "plastic",

@@ -6,6 +6,7 @@ import { test } from "vitest";
 import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassLaid } from "./IMassLaid";
+import { changedLift } from "./changedLift";
 import { layMassCourse } from "./layMassCourse";
 import { leanMass } from "./leanMass";
 import { prepareLevelFrame } from "./prepareLevelFrame";
@@ -33,6 +34,32 @@ function carried(leaders: IMassLaid[]): IMassLaid {
     }],
   }, world, leaders, () => []);
 }
+
+test.each([-1, 1])("a short rise with unchanged endpoint rates moves pressure under shear of sign %i", (sign) => {
+  const duration = 0.005;
+  const seconds = [0, duration];
+  const track = (rise: number, shear: number, floor: number) => ({
+    seconds,
+    read: (t: number) => {
+      const u = t / duration;
+      return {
+        place: { x: shear * t * t / 2, y: floor + 1 + rise * u * u * (3 - 2 * u), z: 0 },
+        rate: { x: shear * t, y: 6 * rise * u * (1 - u) / duration, z: 0 },
+      };
+    },
+  });
+  for (const floor of [0, -1, 10]) {
+    const prior = track(0, sign, floor);
+    const actual = track(1e-5, sign, floor);
+    // The 10 micrometre displacement changes the initial lift from 10
+    // to 12.4 m/s². The load therefore shifts by more than 19 mm.
+    assert.equal(changedLift(seconds, prior, actual, world, () => floor), 0);
+    assert.equal(changedLift(seconds, prior, actual, world, () => null), undefined);
+    assert.equal(changedLift(seconds, prior, track(1e-5, 0, floor), world, () => floor), undefined);
+    assert.equal(changedLift(seconds, actual, actual, world, () => assert.fail("unchanged lift")), undefined);
+    assert.equal(changedLift(seconds, prior, track(5e-5, 0, floor), world, () => floor), duration);
+  }
+});
 
 test("captured holders keep their original way after a supporting group is laid again", () => {
   const floor = (direction: number): IMassLaid => ({

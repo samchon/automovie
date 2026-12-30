@@ -22,37 +22,49 @@ import { upwardNormal } from "./upwardNormal";
  * Prepare one height rule for its height and its normal.
  */
 export function prepareGroundRule(rule: IAutoMovieHeightRule): IGroundRule {
-  if (rule.kind === "constant")
+  if (rule.kind === "constant") {
+    const { value } = rule;
     return {
-      height: (): number => rule.value,
+      height: (): number => value,
       sample: (): IAutoMovieWorldGroundSample => ({
-        height: rule.value,
+        height: value,
         normal: { x: 0, y: 1, z: 0 },
       }),
     };
+  }
   if (rule.kind === "plane") {
     const { originHeight, slopeX, slopeZ } = rule;
     function height(x: number, z: number): number {
       return planeHeight(originHeight, slopeX, slopeZ, x, z);
     }
-    const normal: IAutoMovieVector3 | null = upwardNormal(-slopeX, 1, -slopeZ);
+    let normal: IAutoMovieVector3 | null | undefined;
     return {
       height,
-      sample: (x: number, z: number): IAutoMovieWorldGroundSample => ({
-        height: height(x, z),
-        normal: normal === null ? null : { ...normal },
-      }),
+      sample: (x: number, z: number, selected?: number): IAutoMovieWorldGroundSample => {
+        if (normal === undefined) normal = upwardNormal(-slopeX, 1, -slopeZ);
+        return {
+          height: selected ?? height(x, z),
+          normal: normal === null ? null : { ...normal },
+        };
+      },
     };
   }
   if (rule.kind === "graded") {
     const { at }: IGradedGround = prepareGradedGround(rule);
+    function normal(slope: IGroundSlope): IAutoMovieVector3 | null {
+      return slope.sides ? null : upwardNormal(-slope.x, 1, -slope.z);
+    }
     return {
       height: (x: number, z: number): number => at(x, z).value,
+      probe: (x, z) => {
+        const slope: IGroundSlope = at(x, z);
+        return { height: slope.value, normal: () => normal(slope) };
+      },
       sample: (x: number, z: number): IAutoMovieWorldGroundSample => {
         const slope: IGroundSlope = at(x, z);
         return {
           height: slope.value,
-          normal: slope.sides ? null : upwardNormal(-slope.x, 1, -slope.z),
+          normal: normal(slope),
         };
       },
     };
@@ -96,7 +108,23 @@ export function prepareGroundRule(rule: IAutoMovieHeightRule): IGroundRule {
     if (column.fraction === 1) return stored(column.index + 1, row);
     return mixGroundHeight(stored(column.index, row), stored(column.index + 1, row), column.fraction);
   }
+  function probe(x: number, z: number) {
+    const column: ILatticeCellResult = columnAt(x);
+    const row: ILatticeCellResult = rowAt(z);
+    const corners = cornersOf(column, row);
+    return {
+      height: bilinearHeight(corners, column, row),
+      normal: (): IAutoMovieVector3 | null => heightfieldNormal(
+        corners,
+        column.fraction,
+        row.fraction,
+        widthX(x, column.index),
+        widthZ(z, row.index),
+      ),
+    };
+  }
   return {
+    probe,
     height: (x: number, z: number): number => {
       const column: ILatticeCellResult = columnAt(x);
       const row: ILatticeCellResult = rowAt(z);
@@ -105,22 +133,8 @@ export function prepareGroundRule(rule: IAutoMovieHeightRule): IGroundRule {
       return mixGroundHeight(rowHeight(column, row.index), rowHeight(column, row.index + 1), row.fraction);
     },
     sample: (x: number, z: number): IAutoMovieWorldGroundSample => {
-      const column: ILatticeCellResult = columnAt(x);
-      const row: ILatticeCellResult = rowAt(z);
-      const corners: readonly [number, number, number, number] = cornersOf(
-        column,
-        row,
-      );
-      return {
-        height: bilinearHeight(corners, column, row),
-        normal: heightfieldNormal(
-          corners,
-          column.fraction,
-          row.fraction,
-          widthX(x, column.index),
-          widthZ(z, row.index),
-        ),
-      };
+      const hit = probe(x, z);
+      return { height: hit.height, normal: hit.normal() };
     },
   };
 }

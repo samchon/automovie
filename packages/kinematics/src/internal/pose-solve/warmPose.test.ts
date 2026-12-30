@@ -21,8 +21,10 @@ import { wishFrame } from "../test/wishFrame";
 import type { IPoseProblem } from "./IPoseProblem";
 import { beginPose } from "./beginPose";
 import { readState } from "./readState";
+import { searchPose } from "./searchPose";
 import { solvePose } from "./solvePose";
 import { stateProblem } from "./stateProblem";
+import { tryDirect } from "./tryDirect";
 import { warmPose } from "./warmPose";
 
 const STILL = { x: 0, y: 0, z: 0, w: 1 } as const;
@@ -419,6 +421,179 @@ describe("warmPose", (): void => {
     const begun: IAutoMovieResolvedPose = beginPose(problem);
     assert.equal(warmPose(problem, begun), null);
   });
+
+  test.each([false, true])("a leg with three hip axes takes a direct turn only for a stated sole attitude (%s)", (turned): void => {
+    const legRig: IAutoMovieRig = {
+      type: "rig",
+      id: "axes-leg",
+      links: ["hips", "thigh", "shin", "foot"].map((id) => ({ id, mass: null, solids: [] })),
+      joints: [
+        {
+          id: "hip",
+          parent: "hips",
+          child: "thigh",
+          frame: { position: { x: 0.1, y: 0, z: 0 }, rotation: STILL },
+          motion: {
+            type: "axes",
+            axes: [
+              { id: "flex", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -120, most: 120 }, rest: 0 },
+              { id: "abd", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -60, most: 60 }, rest: 0 },
+              { id: "rot", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: -60, most: 60 }, rest: 0 },
+            ],
+          },
+        },
+        {
+          id: "knee",
+          parent: "thigh",
+          child: "shin",
+          frame: { position: { x: 0, y: -0.45, z: 0 }, rotation: STILL },
+          motion: {
+            type: "axes",
+            axes: [
+              { id: "bend", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: 0, most: 145 }, rest: 0 },
+            ],
+          },
+        },
+        {
+          id: "ankle",
+          parent: "shin",
+          child: "foot",
+          frame: { position: { x: 0, y: -0.45, z: 0 }, rotation: STILL },
+          motion: {
+            type: "axes",
+            axes: [
+              { id: "flex", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -60, most: 60 }, rest: 0 },
+              { id: "inv", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -40, most: 40 }, rest: 0 },
+            ],
+          },
+        },
+      ],
+      sites: [
+        {
+          id: "sole",
+          surface: { type: "point" },
+          on: { type: "link", id: "foot", frame: { position: { x: 0, y: -0.06, z: 0.05 }, rotation: STILL } },
+        },
+      ],
+      ends: [
+        {
+          id: "leg",
+          from: "hips",
+          site: "sole",
+          rest: { position: { x: 0.1, y: -0.96, z: 0.05 }, rotation: STILL },
+          bend: { type: "toward", joint: "knee", direction: { x: 0, y: 0, z: 1 } },
+        },
+      ],
+    };
+    const stated: stateBodies.IStated = stateBodies({
+      bodies: [{ rig: legRig, fixed: true, place: { position: { x: 0, y: 0.85, z: 0 }, rotation: STILL } }],
+      statements: [
+        wishFrame({
+          id: "step",
+          of: { type: "body", body: "axes-leg", frame: "sole" },
+          hold: {
+            x: 0.22, y: 0.04, z: 0.28,
+            ...(turned && { turnX: 0, turnY: 0, turnZ: 0 }),
+          },
+          rank: 1,
+        }),
+      ],
+    });
+    const poseProps = askPose(stated);
+    const request: AutoMovieKinematicsPoseSolve.IProps = {
+      ...poseProps,
+      habits: Int32Array.from(poseProps.costs.keys()),
+    };
+    const problem: IPoseProblem = stateProblem(request);
+    const begun: IAutoMovieResolvedPose = beginPose(problem);
+    const warmed: IAutoMovieResolvedPose | null = warmPose(problem, begun);
+    if (!turned) {
+      // A point leaves the bend plane to the declared knee direction.
+      const values = (warmed ?? begun).bodies[0]!.values;
+      assert.equal(values[2], begun.bodies[0]!.values[2]);
+      return;
+    }
+    assert.ok(warmed !== null, "3-orthogonal-axis upper leg must warm-start analytically in 3D");
+    const state = readState(problem, warmed);
+    assert.ok(
+      state.misses[1]!.most <= 1,
+      `expected analytic warm start to meet 3D sole target directly, got misses=${JSON.stringify(state.misses)}`,
+    );
+  });
+});
+
+test("one free hinge reaches past fixed links from the first sweep", (): void => {
+  const at = { type: "instant", id: "start" } as const;
+  const tip = { type: "body", body: "arm", frame: "tip" } as const;
+  for (const count of [4, 8]) {
+    const half = count / 2;
+    const rig = drawChain("arm", Array.from({ length: count }, () => ({ length: 1 / count })));
+    const stated = stateBodies({
+      bodies: [{ rig, fixed: true }],
+      statements: [goalOnPlace("place", at, tip, { x: 0, y: 0.9, z: 0.3 })],
+    });
+    const question = askPose({
+      ...stated, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(half) }],
+    });
+    const original = stateProblem(question);
+    let sweeps = 0;
+    const ground = { ...original.ground, get sweepPlan() {
+      ++sweeps;
+      return original.ground.sweepPlan!;
+    } };
+    const problem = { ...original, ground };
+    const start = readState(problem, beginPose(problem), undefined, true);
+    const control = tryDirect(problem, start, question.rounds);
+    assert.ok(control.state);
+    const cold = sweeps;
+    sweeps = 0;
+    const solved = searchPose(problem);
+    const values = solved.state.pose.bodies[0]!.values;
+    assert.equal(solved.stopped, "settled");
+    assert.deepEqual(solved.state.findings, []);
+    assert.deepEqual(problem.findings, []);
+    assert.ok(solved.state.misses.every(({ most }) => most <= 1));
+    for (const [axis, value] of values.entries()) {
+      if (axis !== half) assert.equal(value, 0);
+      else {
+        assert.ok(Math.abs(value - 36.86989765) < 0.001);
+        assert.ok(Math.abs(value - control.state.pose.bodies[0]!.values[axis]!) < 0.001);
+      }
+    }
+    assert.equal(solved.rounds, 0);
+    assert.ok(cold > 2);
+    assert.ok(sweeps <= 2, `${sweeps} sweeps, ${cold} without an analytic start`);
+  }
+});
+
+test("a point selects only an allowed hinge turn and all components still count", (): void => {
+  const place = (x: number, most: number, rest: number) => {
+    const stated = stateBodies({
+      bodies: [{ rig: drawChain("arm", [{
+        length: 0.5, freedom: { range: { least: -170, most }, rest },
+      }]), fixed: true }],
+      statements: [goalOnPlace("reach", { type: "instant", id: "start" },
+        { type: "body", body: "arm", frame: "tip" }, { x, y: 0, z: 0.5 })],
+    });
+    return acceptStaged(AutoMovieKinematicsPoseSolve.solve(askPose(stated)));
+  };
+  // The shorter route from -150 degrees would cross the lower stop.
+  const full = place(0, 170, -150);
+  assert.equal(full.rounds, 0);
+  assert.ok(Math.abs(full.pose.bodies[0]!.values[0]! - 90) < 0.001);
+  assert.equal(full.answers.length, 3);
+  assert.ok(full.answers.every(({ outcome }) => outcome.type === "met"));
+  assert.deepEqual(full.limits, []);
+  const stopped = place(0, 45, 0);
+  assert.ok(stopped.rounds > 0);
+  assert.equal(stopped.pose.bodies[0]!.values[0], 45);
+  assert.ok(stopped.answers.some(({ outcome }) => outcome.type !== "met"));
+  assert.ok(stopped.limits.some(({ field }) => field === "range"));
+  // This target has the correct radial projection, but lies outside the plane.
+  const offset = place(0.02, 170, 0);
+  assert.ok(offset.answers.some(({ outcome }) =>
+    (outcome.type === "nearest" || outcome.type === "impossible") &&
+    Math.abs(outcome.remains.value - 0.02) < 1e-8));
 });
 
 test("a hinge angle alone needs no sweep and two requests for the tip share one", (): void => {
@@ -444,6 +619,10 @@ test("a hinge angle alone needs no sweep and two requests for the tip share one"
     const warmed = warmPose({ ...problem, ground }, begun);
     if (places === 0) assert.equal(warmed, null);
     assert.equal(sweeps, places === 0 ? 0 : 1);
+    const { scene } = readState(problem, begun);
+    const before = sweeps;
+    assert.deepEqual(warmPose({ ...problem, ground }, begun, scene), warmed);
+    assert.equal(sweeps, before);
     const solved = acceptStaged(AutoMovieKinematicsPoseSolve.solve(askPose(stated)));
     assert.ok(Math.abs(solved.pose.bodies[0]!.values[0]! - 90) <= 0.1);
   }

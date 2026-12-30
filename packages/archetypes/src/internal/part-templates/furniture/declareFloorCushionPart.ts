@@ -32,7 +32,7 @@ export function declareFloorCushionPart(
 ): IAutoMoviePartAssembly {
   const {
     kind = "zabuton",
-    slump = FloorCushion.SLUMP,
+    slump = FloorCushion.PROFILE,
     sink,
     build: own,
     mass,
@@ -128,15 +128,13 @@ function pouf(
 function beanBag(
   size: Size,
   free: number,
-  slump: readonly FloorCushion.ISlump[],
+  { below, seam, above }: FloorCushion.IProfile,
   sink: PartMeasure | undefined,
   squeeze: IAutoMovieModelYieldSqueeze | undefined,
 ): Members {
   const { height } = size;
   const radius: PartMeasure = times(0.5, size.diameter);
-  const widest: number = Math.max(...slump.map(({ out }) => out));
-  const belly: number = slump.findIndex(({ out }) => out === widest);
-  const brim: PartMeasure = times(slump.at(-1)!.out, radius);
+  const brim: PartMeasure = times(above.at(-1)!.out, radius);
   const roll: PartMeasure = times(0.5, size.bolsterDepth);
   const axis: PartPoint = [
     0,
@@ -153,10 +151,10 @@ function beanBag(
     ...heft(kg),
   });
   const soft = { radius: times(0.5, roll) };
-  const handle = carryHandle(size, times(slump[belly]!.up, height), free);
+  const handle = carryHandle(size, times(seam.up, height), free);
   const solids: Readonly<Record<string, IPartSolid>> = {
     crown: {
-      ...bag(slump.slice(belly), 3),
+      ...bag([seam, ...above], 3),
       ...(squeeze === undefined ? {} : { yields: squeeze }),
     },
     bolster: {
@@ -185,7 +183,7 @@ function beanBag(
     ),
   };
   const body: IPartMember = {
-    solids: { belly: bag(slump.slice(0, belly + 1), 3), ...handle.solids },
+    solids: { belly: bag([...below, seam], 3), ...handle.solids },
     sites: { edgeGrip: handle.site },
   };
   return sink === undefined
@@ -210,7 +208,7 @@ function carryHandle(
   const thick: PartMeasure = times(0.5, size.handleThickness);
   const out: PartMeasure = minus(plus(radius, size.handleReach), thick);
   const sewn: PartMeasure = times(0.9, radius);
-  const end: PartMeasure = times(0.5 * free, size.handleSpan);
+  const end: PartMeasure = times(0.5, times(free, size.handleSpan));
   const root: PartMeasure = times(0.5, size.handleSpan);
   const bar = (from: PartPoint, to: PartPoint): IPartSolid =>
     barSolid("polyester", [thick, 0], from, to, heft(0.05));

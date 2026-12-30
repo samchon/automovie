@@ -23,8 +23,8 @@ export function bladeSection<D extends string>(
   return {
     type: "polygon",
     points: BLADE_CORNERS.map(([z, x]) => {
-      const share: number = 0.5 * (z !== 0 && x !== 0 ? hollow : 1);
-      return { x: scaled(z * share, wide), y: scaled(x * share, thick) };
+      const share = scaled<D>(0.5, z !== 0 && x !== 0 ? hollow : 1);
+      return { x: scaled(scaled<D>(z, share), wide), y: scaled(scaled<D>(x, share), thick) };
     }),
   };
 }

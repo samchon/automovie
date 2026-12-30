@@ -1,4 +1,7 @@
 import { test } from "vitest";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
+import { portSites } from "../../../internal/test/parts/portSites";
+import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
@@ -43,3 +46,25 @@ test("bows from guide to guide toward the reel", () =>
     assertTriple(site("rod", "tip", { bow: 10 }).at, tip, "tip");
     assertTriple(site("rod", "grip", { bow: 10 }).at, [0, 0.06, 0], "grip");
   }));
+
+test("draws the same retrieve against two spool circumferences", () => {
+  const rod = portSites(SpinningRod.part({
+    spool: { dimension: "diameter" }, retrieve: { dimension: "advance" },
+  }));
+  for (const diameter of [0.05, 0.1]) {
+    const fixture = openPartFixture({
+      rod: A.use(rod, {
+        draw: {
+          family: "reel", units: { diameter: "m", advance: "m" },
+          fixed: { diameter, advance: 0.05 * Math.PI },
+        },
+      }),
+    });
+    try {
+      assertTriple(fixture.port("rod", "joint:rotor", { crank: 180 }).along,
+        diameter === 0.05 ? [-1, 0, 0] : [0, 0, -1], "rotor at half a crank");
+    } finally {
+      fixture.close();
+    }
+  }
+});

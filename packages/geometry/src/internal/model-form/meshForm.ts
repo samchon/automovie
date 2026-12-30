@@ -9,9 +9,11 @@ import { revolveProfile } from "../form-geometry/revolveProfile";
 import { meshOf } from "../mesh-building/meshOf";
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 import { createMeshEdgeKey } from "../mesh-topology/physicalMeshPartition/createMeshEdgeKey";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { weldMeshCorners } from "../mesh-topology/weldMeshCorners";
 import { triangulatePlanarParts } from "../planar-region/triangulatePlanarParts";
 import { identity } from "../rigid-transforms/transform/identity";
+import { hasTriangleArea } from "../triangle-geometry/hasTriangleArea";
 import { FormFailure } from "./FormFailure";
 import type { IModelForm } from "./IModelForm";
 import { convexForm } from "./convexForm";
@@ -77,6 +79,26 @@ export function meshForm(
   let hadOutOfRange: boolean = false;
   let hadDegenerate: boolean = false;
   const pos = mesh.positions;
+  let separated: boolean = (!solid || shape.type !== "mesh") &&
+    mesh.physicalVertices === undefined;
+  let span: number = 0;
+  if (separated) {
+    let reach: number = 0;
+    for (let i: number = 0; i < pos.length; ++i)
+      reach = Math.max(reach, Math.abs(pos[i]!));
+    // Retain the exact signed volume check wherever its direct sum could overflow.
+    separated = 12 * reach * reach * reach * triCount < Infinity;
+    // Two points welded to one representative differ by at most two
+    // weld distances on each axis. Double that bound to cover subtraction
+    // rounding, including a subnormal distance.
+    span = 4 * weldDistance(reach);
+  }
+  function drop(t: number): void {
+    if (dropped++ !== 0) return;
+    for (let i: number = 0; i < 3 * t; ++i)
+      keptIndices.push(mesh.indices?.[i] ?? i);
+    for (let i: number = 0; i < t; ++i) keptOriginals.push(i);
+  }
   for (let t: number = 0; t < triCount; ++t) {
     const a: number = mesh.indices ? mesh.indices[3 * t]! : 3 * t;
     const b: number = mesh.indices ? mesh.indices[3 * t + 1]! : 3 * t + 1;
@@ -87,32 +109,23 @@ export function meshForm(
       !Number.isInteger(c) || c < 0 || c >= n
     ) {
       hadOutOfRange = true;
-      ++dropped;
+      drop(t);
       tell?.("mesh", `Triangle ${t} has an index outside the mesh, so it is skipped`);
       continue;
     }
-    const ax: number = pos[3 * a]!;
-    const ay: number = pos[3 * a + 1]!;
-    const az: number = pos[3 * a + 2]!;
-    const abx: number = pos[3 * b]! - ax;
-    const aby: number = pos[3 * b + 1]! - ay;
-    const abz: number = pos[3 * b + 2]! - az;
-    const acx: number = pos[3 * c]! - ax;
-    const acy: number = pos[3 * c + 1]! - ay;
-    const acz: number = pos[3 * c + 2]! - az;
-    const cx: number = aby * acz - abz * acy;
-    const cy: number = abz * acx - abx * acz;
-    const cz: number = abx * acy - aby * acx;
-    if (a === b || b === c || c === a || (cx === 0 && cy === 0 && cz === 0)) {
+    if (a === b || b === c || c === a || !hasTriangleArea(pos, 3 * a, 3 * b, 3 * c)) {
       hadDegenerate = true;
-      ++dropped;
+      drop(t);
       tell?.("mesh", `Triangle ${t} is degenerate, so it is skipped`);
       continue;
     }
-    keptIndices.push(a, b, c);
-    keptOriginals.push(t);
+    if (separated) separated = apart(a, b) && apart(a, c) && apart(b, c);
+    if (dropped > 0) {
+      keptIndices.push(a, b, c);
+      keptOriginals.push(t);
+    }
   }
-  if (keptIndices.length === 0)
+  if (triCount === dropped)
     throw new RangeError(
       hadOutOfRange && !hadDegenerate
         ? "Triangle index outside mesh"
@@ -120,18 +133,19 @@ export function meshForm(
     );
   if (dropped > 0)
     mesh = { ...mesh, indices: Uint32Array.from(keptIndices) };
+  if (separated && dropped === 0) return drawingOf(mesh);
   let welded = weldMeshCorners(mesh, "model form");
   let topology: IAutoMovieMeshTopology = inspectMeshTopology(mesh, welded);
   if (topology.degenerate > 0) {
     const badSet: ReadonlySet<number> = new Set(topology.degenerateTriangles);
     const cleanIndices: number[] = [];
-    for (let i: number = 0; i < keptOriginals.length; ++i) {
+    for (let i: number = 0; i < topology.triangles; ++i) {
       if (badSet.has(i)) {
         ++dropped;
-        tell?.("mesh", `Triangle ${keptOriginals[i]!} is degenerate, so it is skipped`);
+        tell?.("mesh", `Triangle ${keptOriginals[i] ?? i} is degenerate, so it is skipped`);
         continue;
       }
-      cleanIndices.push(keptIndices[3 * i]!, keptIndices[3 * i + 1]!, keptIndices[3 * i + 2]!);
+      cleanIndices.push(welded.indices[3 * i]!, welded.indices[3 * i + 1]!, welded.indices[3 * i + 2]!);
     }
     if (cleanIndices.length === 0)
       throw new RangeError("A surface needs triangles with an area");
@@ -141,15 +155,7 @@ export function meshForm(
   }
   if (!topology.triangles)
     throw new RangeError("A surface needs triangles with an area");
-  const frame = identity();
-  const drawing: IModelForm = {
-    geometry: { type: "mesh", mesh },
-    frame,
-    volume: 0,
-    centroid: frame.translation,
-    unit: { x: 0, y: 0, z: 0 },
-    inertiaRotation: frame.rotation,
-  };
+  const drawing: IModelForm = drawingOf(mesh);
   if (dropped > 0 || !solid || shape.type !== "mesh") return drawing;
   const only = (reason: string): IModelForm => {
     solid("mesh", `${reason}, so the mesh is drawn and has no solid`);
@@ -187,4 +193,22 @@ export function meshForm(
     ))) return only("Its shell is not convex, and only convex shells are solids");
   }
   return { ...form, geometry: { type: "mesh", mesh } };
+
+  function apart(i: number, j: number): boolean {
+    return Math.abs(pos[3 * i]! - pos[3 * j]!) > span ||
+      Math.abs(pos[3 * i + 1]! - pos[3 * j + 1]!) > span ||
+      Math.abs(pos[3 * i + 2]! - pos[3 * j + 2]!) > span;
+  }
+}
+
+function drawingOf(mesh: IAutoMovieMesh): IModelForm {
+  const frame = identity();
+  return {
+    geometry: { type: "mesh", mesh },
+    frame,
+    volume: 0,
+    centroid: frame.translation,
+    unit: { x: 0, y: 0, z: 0 },
+    inertiaRotation: frame.rotation,
+  };
 }

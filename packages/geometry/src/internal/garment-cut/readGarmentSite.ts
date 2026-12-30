@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { garmentProductScale } from "./garmentProductScale";
 import { quaternionFromBasis } from "../rotation/rotationOperations/quaternionFromBasis";
 import { resolveGarmentSite } from "./resolveGarmentSite";
 
@@ -17,20 +18,37 @@ import { resolveGarmentSite } from "./resolveGarmentSite";
 export function readGarmentSite(
   site: IAutoMovieGarmentTopology.ISite,
   at: (particle: number) => IAutoMovieVector3,
-  fastened?: readonly string[],
+  fastened?: readonly string[] | ReadonlySet<string>,
 ): IAutoMovieRigidTransform | null {
   const active: IAutoMovieGarmentTopology.ISite = resolveGarmentSite(
     site,
     fastened,
   );
-  if (active.type === "mouth")
-    return mouth(
-      active.particles.map(at),
-      active.beside?.map((corner) => (corner === null ? null : at(corner))) ?? [],
-    );
-  const [a, b, c] = active.particles.map(
-    at,
-  ) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
+  const points = active.particles.map(at);
+  const beside = active.type === "mouth" && active.beside
+    ? active.beside.map((corner) => corner === null ? null : at(corner))
+    : [];
+  // Areas and first moments are quadratic. At extreme scales, work in units
+  // that keep those products normal, then return the centre in metres.
+  let largest = 0;
+  for (const list of [points, beside])
+    for (const p of list)
+      if (p) largest = Math.max(largest, Math.abs(p.x), Math.abs(p.y), Math.abs(p.z));
+  const scale = garmentProductScale(largest);
+  if (scale !== 1) {
+    for (let i = 0; i < points.length; ++i) points[i] = V.scale(points[i]!, scale);
+    for (let i = 0; i < beside.length; ++i)
+      if (beside[i]) beside[i] = V.scale(beside[i]!, scale);
+  }
+  const result = active.type === "mouth" ? mouth(points, beside) : face(active, points);
+  return result && scale !== 1 ? { ...result, position: V.scale(result.position, 1 / scale) } : result;
+}
+
+function face(
+  active: IAutoMovieGarmentTopology.IFaceSite,
+  points: readonly IAutoMovieVector3[],
+): IAutoMovieRigidTransform | null {
+  const a = points[0]!, b = points[1]!, c = points[2]!;
   const u: IAutoMovieVector3 = V.subtract(b, a);
   const v: IAutoMovieVector3 = V.subtract(c, a);
   // The outer normal and the direction drawn on the flat face, where the cloth took them.
@@ -74,26 +92,29 @@ function mouth(
   const start: IAutoMovieVector3 = points[0]!;
   for (const [i, from] of points.entries()) {
     const to: IAutoMovieVector3 = points[(i + 1) % points.length]!;
-    const chord: number = V.distance(from, to);
+    const edge: IAutoMovieVector3 = V.subtract(to, from);
+    const chord: number = V.length(edge);
     length += chord;
     sum = V.add(sum, V.scale(V.add(from, to), chord / 2));
     area = V.add(area, V.cross(V.subtract(from, start), V.subtract(to, start)));
     const corner: IAutoMovieVector3 | null = beside[i] ?? null;
-    const along: IAutoMovieVector3 | null = unit(V.subtract(to, from));
-    if (!corner || !along) continue;
+    if (!corner || chord === 0) continue;
+    const along: IAutoMovieVector3 = V.scale(edge, 1 / chord);
     const back: IAutoMovieVector3 = V.subtract(from, corner);
     const across: IAutoMovieVector3 = V.subtract(
       back,
       V.scale(along, V.dot(back, along)),
     );
-    covered += chord * V.length(across);
-    away = V.add(away, V.scale(unit(across) ?? across, chord));
+    const height: number = V.length(across);
+    covered += chord * height;
+    if (height > 0) away = V.add(away, V.scale(V.scale(across, 1 / height), chord));
   }
-  const open: IAutoMovieVector3 | null = unit(V.scale(area, -1));
   // Faces all round a hole lead nowhere together.
-  const isShut: boolean = V.length(area) < covered &&
-    V.length(away) > length / 2;
-  const out: IAutoMovieVector3 | null = isShut ? unit(away) : open;
+  const areaSize: number = V.length(area);
+  const awaySize: number = areaSize < covered ? V.length(away) : 0;
+  const out: IAutoMovieVector3 | null = awaySize > length / 2
+    ? V.scale(away, 1 / awaySize)
+    : areaSize > 0 ? V.scale(area, -1 / areaSize) : null;
   if (!out) return null;
   const centre: IAutoMovieVector3 = V.scale(sum, 1 / length);
   for (const point of points) {

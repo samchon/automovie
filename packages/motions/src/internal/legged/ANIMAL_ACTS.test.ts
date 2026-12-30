@@ -40,7 +40,7 @@ test("every animal act closes each foothold before a later stand of the same foo
     for (const [foot, stands] of Object.entries(act.stands ?? {})) {
       let ended = -1;
       for (let index = 0; index < stands.length; ++index) {
-        const { from = "begin", to = null } = stands[index]!;
+        const { from, to } = stands[index]!;
         const start = order.get(from);
         assert.notEqual(start, undefined, `${name}.${foot}[${index}] from "${from}"`);
         assert.ok(start! >= ended, `${name}.${foot}[${index}] overlaps previous stand`);

@@ -226,6 +226,69 @@ test("prepareModelSkins indexes rig readings and coordinates once across many co
   assert.ok(listReadsCount <= count, `expected <= ${count} listReads reading.id reads, got ${listReadsCount}`);
 });
 
+test("interleaved riders keep the first nearest face and its weights across poses and new bindings", (): void => {
+  // The unindexed patch has coincident faces with different first edges.
+  // The band has more corners than vertices and the lining carries nothing.
+  const first: number[] = [-1, 1, 0, 1, 1, 0, 0, 2, 0];
+  const other: number[] = [1, 1, 0, -1, 1, 0, 0, 2, 0];
+  const onBand: IAutoMovieMesh = {
+    ...flat([...first, 0, 0, 0]), indices: [0, 1, 2, 0, 3, 1],
+  };
+  const bare: IModelSkins = prepareModelSkins(model);
+  const posed: IPosedRig = pose(bare, 0);
+  const color = { r: 1, g: 1, b: 1, a: 1, hex: null };
+  for (const count of [0, 1, 8, 16]) {
+    for (const reversed of [false, true]) {
+      const cloth: IAutoMovieMesh = {
+        ...flat(reversed ? [...other, ...first] : [...first, ...other]), indices: null,
+      };
+      const fabrics = [["band", onBand], ["lining", band], ["patch", cloth]] as const;
+      const buttons = Array.from({ length: count }, (_, i) => {
+        const layer: string = i % 3 === 1 ? "band" : "patch";
+        const id: string = `layer.${layer}/strip/stud${i}`;
+        const y: number = i % 3 === 0 ? 1.25 : 1.5;
+        const face: IAutoMovieMesh = flat([-0.1, y - 0.1, 0.1, 0.1, y - 0.1, 0.1, 0, y + 0.2, 0.1]);
+        return { id, layer, y, solid: part(id, hang(face, { x: 0, y, z: 0 })) };
+      });
+      if (reversed) buttons.reverse();
+      const parts = [
+        part("body", skin),
+        ...fabrics.map(([name, mesh]) => part("layer." + name, hang(mesh))),
+        ...buttons.map(({ solid }) => solid),
+      ];
+      let collapse: boolean = false;
+      const dressed: IModelSkins = dressModelSkins({ ...model, parts }, bare, {
+        wearer: { skin: "body", obstacles: [] },
+        layers: fabrics.map(([name, { positions, indices }]) => ({
+          name, color, positions: Float64Array.from(positions),
+          indices: indices ? Array.from(indices) : [0, 1, 2, 3, 4, 5],
+        })),
+        update: (_, [belt, , top]) => {
+          for (let i: number = 2; i < belt!.length; i += 3) belt![i] = 0.25;
+          // Stretch the first face about its bottom edge and send the
+          // coincident one away. Only the attachment point should stretch.
+          for (let i: number = 0; i < 9; i += 3) {
+            top![i + 1] = collapse ? 1 : 2 * top![i + 1]! - 1;
+            top![i + 2] = reversed ? 0.5 : 0;
+            top![i + 11] = 1;
+          }
+          return MET;
+        },
+      });
+      for (collapse of [false, true, false]) {
+        const tracks = dressed.solve(posed).slice(fabrics.length);
+        assert.deepEqual(tracks.map(({ part }) => part), buttons.map(({ id }) => id));
+        for (const [i, { id, layer, y }] of buttons.entries()) {
+          const { shifts, turns } = tracks[i]!.keys[0]!.surface;
+          const delta: number[] = layer === "band" ? [0, 0, 0.25] : [0, collapse ? 0 : y - 1, !collapse && reversed ? 0.5 : 0];
+          close(shifts, [...delta, ...delta, ...delta], id);
+          close(turns, new Array<number>(9).fill(0), id);
+        }
+      }
+    }
+  }
+});
+
 test("prepareRider keeps multi-vertex solid riders locked to their cloth face across repeated poses", (): void => {
   const bare: IModelSkins = prepareModelSkins(model);
   const color = { r: 1, g: 1, b: 1, a: 1, hex: null };

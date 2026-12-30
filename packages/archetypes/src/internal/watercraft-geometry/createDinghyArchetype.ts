@@ -13,6 +13,7 @@ import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { dressModel } from "../detail-forms/dressModel";
 import { BOAT_DRESS } from "../vehicle-detail/BOAT_DRESS";
@@ -84,7 +85,7 @@ export function createDinghyArchetype(
     id: part,
     shape: {
       type: "loft",
-      outer: [-rig.cloth / 2, rig.cloth / 2].map((x) =>
+      outer: [scaled<never>(0.5, scaled<never>(-1, rig.cloth)), scaled<never>(0.5, rig.cloth)].map((x) =>
         corners.map(
           (corner): DinghyAnchor => ({
             ...corner,
@@ -102,7 +103,7 @@ export function createDinghyArchetype(
   };
   const pivot: DinghyAnchor = { part: null, offset: { y: rim, z: stern } };
   // The rudder hangs astern of its pivot, clear of the transom at full turn.
-  const behind = (up: Expr, back: number): DinghyAnchor => ({
+  const behind = (up: Expr, back: Expr): DinghyAnchor => ({
     part: null,
     offset: {
       y: up,
@@ -141,14 +142,14 @@ export function createDinghyArchetype(
     to: number,
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension>["form"] =>
     Sketch.loft<Dimension>([0, 0.5, 1].map((share) => {
-      const up = from + share * (to - from);
+      const up = sum<never>(from, scaled<never>(share, difference<never>(to, from)));
       // The free edge runs straight from the clew to the head.
-      const chord: Expr = scaled(1 - up, boom);
+      const chord: Expr = scaled(difference<never>(1, up), boom);
       return Sketch.section<Dimension>(sum(own("gooseneck"), scaled(up, luff)), BELLY.map((
         [aft, out, face, corner],
       ) => ({
         point: [
-          sum(scaled(out, chord), 0.5 * face * rig.cloth),
+          sum(scaled(out, chord), scaled<never>(scaled<never>(0.5, face), rig.cloth)),
           difference(mast, scaled(aft, chord)),
         ],
         ...(corner ? { corner } : {}),
@@ -172,7 +173,7 @@ export function createDinghyArchetype(
           id: `rudder-pin-${order}`,
           shape: {
             type: "strut",
-            radius: rudder.pin / 2,
+            radius: scaled<never>(0.5, rudder.pin),
             from: { part: null, offset: { y: up, z: stern } },
             to: behind(up, rudder.lap),
           },
@@ -211,7 +212,7 @@ export function createDinghyArchetype(
         envelope: true,
         shape: {
           type: "strut",
-          radius: rig.cloth / 2,
+          radius: scaled<never>(0.5, rig.cloth),
           from: rigged(boom, 0),
           to: rigged(0, luff),
         },
@@ -232,7 +233,7 @@ export function createDinghyArchetype(
         id: "forestay",
         shape: {
           type: "strut",
-          radius: rig.stay / 2,
+          radius: scaled<never>(0.5, rig.stay),
           from: { part: "stem", align: { y: "max", z: "center" } },
           to: hounds,
         },
@@ -247,7 +248,7 @@ export function createDinghyArchetype(
           id: `shroud-${side}`,
           shape: {
             type: "strut",
-            radius: rig.stay / 2,
+            radius: scaled<never>(0.5, rig.stay),
             from: {
               part: `shell-${side}`,
               cast: {
@@ -280,7 +281,7 @@ export function createDinghyArchetype(
         : []),
       {
         id: "sheet-block",
-        shape: { type: "sphere", radius: sheet.block / 2 },
+        shape: { type: "sphere", radius: scaled<never>(0.5, sheet.block) },
         color: colors.spars,
       },
       {
@@ -288,7 +289,7 @@ export function createDinghyArchetype(
         id: "sheet-post",
         shape: {
           type: "strut",
-          radius: sheet.post / 2,
+          radius: scaled<never>(0.5, sheet.post),
           from: { part: null, offset: { y: floor, z: sheet.ahead } },
           to: block,
         },
@@ -298,7 +299,7 @@ export function createDinghyArchetype(
         id: "tiller",
         shape: {
           type: "strut",
-          radius: helm.thick / 2,
+          radius: scaled<never>(0.5, helm.thick),
           from: behind(sum(rim, helm.root), helm.lap),
           to: tiller,
         },
@@ -327,15 +328,15 @@ export function createDinghyArchetype(
           "rudder-head",
           ...rudder.pins.map((_, order) => `rudder-pin-${order}`),
         ],
-        depth: larger(rudder.lap, rudder.pin / 2),
+        depth: larger(rudder.lap, scaled<never>(0.5, rudder.pin)),
       },
       {
         parts: ["rudder-head", "tiller"],
-        depth: larger(helm.lap, helm.thick / 2),
+        depth: larger(helm.lap, scaled<never>(0.5, helm.thick)),
       },
       {
         parts: ["tiller", "tiller-extension"],
-        depth: larger(helm.thick / 2, scaled(0.5, own("gripDiameter"))),
+        depth: larger(scaled<never>(0.5, helm.thick), scaled(0.5, own("gripDiameter"))),
       },
       {
         parts: [
@@ -361,19 +362,19 @@ export function createDinghyArchetype(
           "shell-right",
           "shroud-right",
         ],
-        depth: rig.stay / 2,
+        depth: scaled<never>(0.5, rig.stay),
       },
       ...(jib
         ? [
             {
               parts: ["forestay", "jib"],
-              depth: larger(rig.stay / 2, rig.cloth / 2),
+              depth: larger(scaled<never>(0.5, rig.stay), scaled<never>(0.5, rig.cloth)),
             },
           ]
         : []),
       {
         parts: ["sheet-post", "sheet-block"],
-        depth: larger(sheet.block / 2, sheet.post / 2),
+        depth: larger(scaled<never>(0.5, sheet.block), scaled<never>(0.5, sheet.post)),
       },
     ],
     connections: [
@@ -381,6 +382,12 @@ export function createDinghyArchetype(
       ...boxes.connections,
       { parent: block, child: { part: "sheet-block" } },
     ],
+    rig: {
+      symmetries: sidesAlike([], "x", [
+        { of: "boom" }, { of: "rudder" }, { of: "extensionSwing" }, { of: "sheetSwing" },
+        ...(jib ? [{ of: "jib" }] : []),
+      ]),
+    },
     joints: [
       {
         id: "boom",
@@ -529,13 +536,13 @@ export function createDinghyArchetype(
           facing: {
             out: {
               x: 0,
-              y: sheet.handAhead - sheet.ahead,
-              z: sheet.up - sheet.handUp,
+              y: difference<never>(sheet.handAhead, sheet.ahead),
+              z: difference<never>(sheet.up, sheet.handUp),
             },
             along: {
               x: 0,
-              y: sheet.handUp - sheet.up,
-              z: sheet.handAhead - sheet.ahead,
+              y: difference<never>(sheet.handUp, sheet.up),
+              z: difference<never>(sheet.handAhead, sheet.ahead),
             },
           },
         },
@@ -553,7 +560,7 @@ export function createDinghyArchetype(
         symmetry: "round",
         at: {
           part: "tiller-extension",
-          offset: { z: scaled(extension.grip - 0.5, own("extension")) },
+          offset: { z: scaled(difference<never>(extension.grip, 0.5), own("extension")) },
           ...FORWARD,
         },
         aperture: own("gripDiameter"),

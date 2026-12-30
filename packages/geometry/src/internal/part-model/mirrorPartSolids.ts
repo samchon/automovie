@@ -8,6 +8,7 @@ export function mirrorPartSolids(
   solids: readonly IAutoMoviePhysicalShape[],
   across: "x" | "y" | "z",
   cell?: IAutoMovieCompiledModel.ICell | null,
+  mirroredCell?: ReturnType<typeof mirrorPartHull> | null,
 ): readonly IAutoMoviePhysicalShape[] {
   const plane = {
     point: { x: 0, y: 0, z: 0 },
@@ -34,6 +35,21 @@ export function mirrorPartSolids(
       };
       if (solid.kind !== "hull") {
         return { ...solid, transform };
+      }
+      if (
+        cell !== null &&
+        cell !== undefined &&
+        mirroredCell !== null &&
+        mirroredCell !== undefined &&
+        solid.points === cell.points &&
+        (solid.hull === undefined || solid.hull === cell.hull)
+      ) {
+        return {
+          ...solid,
+          transform,
+          points: mirroredCell.points,
+          ...(mirroredCell.hull !== undefined ? { hull: mirroredCell.hull } : {}),
+        };
       }
       const { points, hull } = mirrorPartHull(
         solid.points,

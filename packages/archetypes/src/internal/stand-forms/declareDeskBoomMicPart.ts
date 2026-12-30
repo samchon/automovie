@@ -3,6 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeDeskBoomMic } from "../../models/music/AutoMovieArchetypeDeskBoomMic";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { BOOM_MIC_BUILD } from "../desk-boom-mic/BOOM_MIC_BUILD";
+import { BOOM_MIC_LAWS } from "../desk-boom-mic/BOOM_MIC_LAWS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { ballPiece } from "../object-parts/ballPiece";
@@ -11,11 +12,12 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { torusPiece } from "./torusPiece";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, over, root, sine, cosine, arctangent } = MEASURE;
+const { plus, less, times } = MEASURE;
 
 /** The post and both arms, thin steel tubes drawn as full rods, kg/m³. */
 const TUBES = { matter: "steel", kgPerM3: 800 } as const;
@@ -60,15 +62,7 @@ export function declareDeskBoomMicPart(
     less(elbow[1], size.upperDrop),
     plus(elbow[2], size.upperReach),
   ];
-  const lowerLength: Measure = root(
-    plus(times(size.lowerRise, size.lowerRise), times(size.lowerReach, size.lowerReach)),
-  );
-  // Half the lean of the lower arm from upright toward the desk.
-  const lean: Measure = times(0.5, arctangent(over(size.lowerReach, size.lowerRise)));
-  const [sine2, cosine2] = [sine(lean), cosine(lean)].map((value) =>
-    times(Math.SQRT1_2, value),
-  );
-
+  const lowerLength: Measure = { dimension: "lowerLength" };
   const ringRadius: Measure = times(ring.radius, micDiameter);
   const mic: IObjectPart.Point = [0, less(head[1], ringRadius), head[2]];
   const popBack: Measure = plus(head[2], times(0.5, micLength), size.popGap);
@@ -118,7 +112,7 @@ export function declareDeskBoomMicPart(
     turn: OBJECT_TURNS.Y_TO_POS_X,
     on,
   });
-  return declareObjectPart({
+  const boom = declareObjectPart({
     kg,
     pieces: {
       topJaw: jaw(times(0.5, jawThickness)),
@@ -148,10 +142,10 @@ export function declareDeskBoomMicPart(
       }),
       ...Object.fromEntries(
         CORDS.map(([name, x, y]) => {
-          const middle: Measure = times(0.5 * (ring.radius + 0.5), micDiameter);
+          const middle: Measure = times(times(0.5, plus(ring.radius, 0.5)), micDiameter);
           return [
             name,
-            rodPiece(times(ring.cord, micDiameter), times(ring.radius - 0.5, micDiameter), {
+            rodPiece(times(ring.cord, micDiameter), times(less(ring.radius, 0.5), micDiameter), {
               matter: "rubber",
               at: [times(x, middle), plus(mic[1], times(y, middle)), mic[2]],
               turn: x === 0 ? OBJECT_TURNS.IDENTITY : OBJECT_TURNS.Y_TO_POS_X_ROLL,
@@ -206,10 +200,10 @@ export function declareDeskBoomMicPart(
       armGrip: {
         at: [
           0,
-          plus(shoulder[1], times(springs.lower.from / 2, size.lowerRise)),
-          plus(shoulder[2], times(springs.lower.from / 2, size.lowerReach)),
+          plus(shoulder[1], times(times(0.5, springs.lower.from), size.lowerRise)),
+          plus(shoulder[2], times(times(0.5, springs.lower.from), size.lowerReach)),
         ],
-        turn: [cosine2!, cosine2!, sine2!, times(-1, sine2!)],
+        facing: { out: [1, 0, 0], along: [0, size.lowerRise, size.lowerReach] },
         surface: { type: "span", length: times(springs.lower.from, lowerLength), radius: arm },
         matter: "steel",
         on: "lowerPitch",
@@ -227,6 +221,14 @@ export function declareDeskBoomMicPart(
         matter: "fabric",
         on: "popRemoval",
       },
+    },
+  });
+  return passedOn(boom, {
+    bindings: { lowerRise: size.lowerRise, lowerReach: size.lowerReach },
+    draw: {
+      family: "deskBoomMic",
+      units: { lowerRise: "m", lowerReach: "m", lowerLength: "m" },
+      laws: BOOM_MIC_LAWS,
     },
   });
 }

@@ -5,9 +5,9 @@ import type {
   IAutoMovieDirections,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
-  IAutoMovieNumberSum,
   IAutoMovieStagingApproach,
   IAutoMovieStagingCycle,
+  IAutoMovieStagingGoal,
   IAutoMovieStagingGroup,
   IAutoMovieStagingInterval,
   IAutoMovieStagingMeetingClear,
@@ -18,11 +18,16 @@ import type {
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { after } from "../../internal/statement/after";
 import { based } from "../../internal/statement/based";
+import { clockNumber } from "../../internal/statement/clockNumber";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
+import { goalInterval } from "../../internal/statement/goalInterval";
 import { labelled } from "../../internal/statement/labelled";
 import { located } from "../../internal/statement/located";
 import { posed } from "../../internal/statement/posed";
+import { sharedFrame } from "../../internal/statement/sharedFrame";
+import { sharedMoment } from "../../internal/statement/sharedMoment";
+import { sharedNumber } from "../../internal/statement/sharedNumber";
 import { stated } from "../../internal/statement/stated";
 import { stood } from "../../internal/statement/stood";
 import { windowOf } from "../../internal/statement/windowOf";
@@ -38,7 +43,6 @@ const {
   at,
   borne,
   edge,
-  keeping,
   label,
   lasts,
   leading,
@@ -46,6 +50,15 @@ const {
   shareOf,
   touchesOf,
 } = labelled("Reach");
+
+/** A finite stay still asks for the target at arrival when its end resolves to that same instant. */
+function atArrival(
+  stays: AutoMovieMotionWhen | null,
+  end: IAutoMovieInstantReference | null,
+): IAutoMovieInstantReference | IAutoMovieStagingGoal.IInterval {
+  const arrival = at("arrival");
+  return stays === 0 ? arrival : goalInterval(arrival, end);
+}
 
 /**
  * An end that comes to a target, passes several, or points at one.
@@ -92,7 +105,7 @@ export namespace AutoMovieMotionReach {
    * It is a wish and no hold, so it gives way to contacts and balance, and what is
    * missing is reported.
    *
-   * @returns The act with the moments `begin`, `arrival` and `end`.
+   * @returns The moments `begin` and `arrival`, plus `end` for a finite stay.
    */
   export function bring(props: IBring): IAutoMovieStagingGroup {
     return act(props, ({ arrives, stays, stance, ...target }) => {
@@ -102,7 +115,7 @@ export namespace AutoMovieMotionReach {
         moments,
         lasting: borne(stance, end),
         way: [
-          wished("arrives", keeping("arrival", kept, end), target, at("begin")),
+          wished("arrives", atArrival(kept, end), target, at("begin")),
           ...stood(leading("arrival", arrives, end), at("arrival"), stance),
         ],
       };
@@ -120,8 +133,8 @@ export namespace AutoMovieMotionReach {
   }
   export namespace IThrough {
     /**
-     * One target. The first one sets out at the begin of the act. An end that comes later and
-     * that nothing led before states the begin of its `approach`, else it may set out earlier.
+     * The first target starts with the act unless it names a departure. A later end
+     * that nothing led before may set out earlier unless its approach names a start.
      */
     export interface IPlace extends ITarget {
       /** When it is met, counted from the one before. */
@@ -155,12 +168,20 @@ export namespace AutoMovieMotionReach {
         way: targets.flatMap((
           { stance, approach, ...target }: IThrough.IPlace,
           index: number,
-        ): readonly StatementDraft[] => [
-          // A stated begin would end the overlap with the target before, so only the first ones have it.
-          wished(`arrives${index}`, at(`arrival${index}`), { ...target, approach: approach ?? {} }, index === 0 ? at("begin") : undefined),
-          ...based(during(before(index), at(`arrival${index}`)), at(`arrival${index}`), stance.joints, `at${index}`),
-          ...posed(at(`arrival${index}`), stance, `at${index}`, index === 0 ? at("begin") : approach?.from),
-        ]),
+        ): readonly StatementDraft[] => {
+          const arrival = at(`arrival${index}`);
+          const start = index === 0 ? at("begin") : undefined;
+          const placesBody: boolean = stance.root !== null || stance.named.length !== 0;
+          const motion: IAutoMovieStagingApproach = placesBody && approach?.from !== undefined
+            ? { ...approach, from: sharedMoment(`@Reach/from${index}`, approach.from) }
+            : approach ?? {};
+          // An omitted departure lets the next approach overlap the preceding one.
+          return [
+            wished(`arrives${index}`, arrival, { ...target, approach: motion }, start),
+            ...based(during(before(index), arrival), arrival, stance.joints, `at${index}`),
+            ...posed(arrival, stance, `at${index}`, motion.from ?? start, true),
+          ];
+        }),
       };
     });
   }
@@ -202,7 +223,7 @@ export namespace AutoMovieMotionReach {
        * @minimum 0
        * @maximum 1
        */
-      readonly sets: number | null;
+      readonly sets: IAutoMovieStagingNumber | null;
     }
 
     /** One place in the pass. */
@@ -213,7 +234,7 @@ export namespace AutoMovieMotionReach {
        * @minimum 0
        * @maximum 1
        */
-      readonly share: number;
+      readonly share: IAutoMovieStagingNumber;
 
       /**
        * Share until which it stays there. Absent, it only comes there.
@@ -221,7 +242,7 @@ export namespace AutoMovieMotionReach {
        * @minimum 0
        * @maximum 1
        */
-      readonly until?: number;
+      readonly until?: IAutoMovieStagingNumber;
     }
 
     /** One contact in the pass. Both sites face each other. */
@@ -232,7 +253,7 @@ export namespace AutoMovieMotionReach {
        * @minimum 0
        * @maximum 1
        */
-      readonly from: number | IAutoMovieNumberSum | IAutoMovieInstantReference;
+      readonly from: IAutoMovieStagingNumber | IAutoMovieInstantReference;
 
       /**
        * Share at which it ends. Beyond the total that `of` states it lasts into the next pass, and
@@ -240,7 +261,7 @@ export namespace AutoMovieMotionReach {
        *
        * @minimum 0
        */
-      readonly to: number | IAutoMovieNumberSum | IAutoMovieInstantReference;
+      readonly to: IAutoMovieStagingNumber | IAutoMovieInstantReference;
 
       /**
        * Total of which all shares but `sets` are parts, such as the seconds of the pass where they
@@ -248,7 +269,7 @@ export namespace AutoMovieMotionReach {
        *
        * @exclusiveMinimum 0
        */
-      readonly of?: number | IAutoMovieNumberSum;
+      readonly of?: IAutoMovieStagingNumber;
 
       /**
        * Share of this very pass at which the end sets out, where the pass has led it elsewhere
@@ -257,7 +278,7 @@ export namespace AutoMovieMotionReach {
        *
        * @minimum 0
        */
-      readonly comes?: number | IAutoMovieNumberSum | IAutoMovieInstantReference;
+      readonly comes?: IAutoMovieStagingNumber | IAutoMovieInstantReference;
     }
   }
 
@@ -271,11 +292,13 @@ export namespace AutoMovieMotionReach {
     const { location } = props;
     return act(props, ({ places, touches, period, count }) => {
       // Every share lies in the present pass, so no moment behind it is asked for.
-      const share = (value: number): IAutoMovieInstantReference => shareOf("pass", value);
+      const share = (value: IAutoMovieStagingNumber): IAutoMovieInstantReference => shareOf("pass", value);
       const sets = (
         id: string,
-        value: number | null,
-      ): readonly StatementDraft[] => (value === null ? [] : [after(id, share(value), 0)]);
+        value: IAutoMovieStagingNumber | null,
+      ): readonly StatementDraft[] => value === null
+        ? []
+        : [after(id, share(sharedNumber(`@Reach/${id}`, value, true)), 0)];
       // Where no pass was before, this moment is the begin of the act.
       const before = (id: string): IAutoMovieInstantReference => ({ ...at(id), later: -1 });
       return {
@@ -288,10 +311,21 @@ export namespace AutoMovieMotionReach {
               ...places.flatMap((
                 { share: from, until, sets: leaves, ...target }: IRepeat.IPlace,
                 index: number,
-              ): readonly StatementDraft[] => [
-                ...sets(`placeSets${index}`, leaves),
-                wished(`place${index}`, until === undefined ? share(from) : during(share(from), share(until)), target, leaves === null ? undefined : before(`placeSets${index}`)),
-              ]),
+              ): readonly StatementDraft[] => {
+                const arrival = share(clockNumber(`@Reach/place${index}.from`, from, true));
+                return [
+                  ...sets(`placeSets${index}`, leaves),
+                  wished(
+                    `place${index}`,
+                    until === undefined ? arrival : goalInterval(
+                      arrival,
+                      share(clockNumber(`@Reach/place${index}.until`, until, true)),
+                    ),
+                    target,
+                    leaves === null ? undefined : before(`placeSets${index}`),
+                  ),
+                ];
+              }),
               ...touchesOf("touch", touches),
             ]),
           }],
@@ -340,14 +374,15 @@ export namespace AutoMovieMotionReach {
    * Eyes and head are two acts, each with its own time and spread. To look around, to look back
    * and to glance at a clock are one or more such acts.
    *
-   * @returns The act with the moments `begin`, `arrival` and `end`.
+   * @returns The moments `begin` and `arrival`, plus `end` for a finite look.
    */
   export function look(props: ILook): IAutoMovieStagingGroup {
     return act(
       props,
       (
-        { frame, axis, toward, within, arrives, lasts: stays, approach, by, rank },
+        { frame: source, axis, toward, within, arrives, lasts: stays, approach, by, rank },
       ) => {
+        const frame = sharedFrame("@Reach/frame", source);
         const { moments, end } = meets("arrival", arrives, stays);
         return {
           moments,
@@ -355,7 +390,7 @@ export namespace AutoMovieMotionReach {
             stated({
               type: "goal" as const,
               id: "points",
-              when: windowOf(keeping("arrival", stays, end)),
+              when: windowOf(atArrival(stays, end)),
               by,
               rank,
               approach: { from: at("begin"), ...approach },

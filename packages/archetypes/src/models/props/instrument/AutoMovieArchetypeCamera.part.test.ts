@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { readPart } from "../../../internal/test/archetypes/readPart";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
@@ -52,3 +53,27 @@ test("weighs a camera of the author's own sizes by its matter", () =>
       assert.ok(Math.abs(weigh("stated").mass - 0.3) <= 1e-9);
     },
   ));
+
+test.each([[0.026, 0.041], [0.03, 0.041], [0.03, 0.047]] as const)(
+  "the %d m body sets shutter travel independently of the %d m camera depth",
+  (thickness, depth) => {
+    const camera = Camera.part({
+      width: 0.12, height: 0.07, thickness, depth,
+      build: {
+        lens: { ...Camera.BUILD.lens, x: 0.08, y: -0.04 },
+        shutter: { ...Camera.BUILD.shutter, travel: 0.05 },
+      },
+    });
+    readObjects({ camera }, ({ site }) => {
+      for (const button of [0, 0.025 * thickness, 0.05 * thickness]) {
+        assertTriple(site("camera", "button", { button }).at,
+          [(thickness - 0.12) / 2, 0.07 - button, 0], "shutter");
+        assertTriple(site("camera", "lens", { button }).at,
+          [thickness / 2 + 0.0096, 0.0322, depth - thickness / 2], "offset lens");
+        assertTriple(site("camera", "face", { button }).at,
+          [thickness / 2, 0.035, -thickness / 2], "screen");
+      }
+    });
+    readPart(camera, (held) => held.refuses({ button: 0.05 * thickness + 0.0001 }));
+  },
+);

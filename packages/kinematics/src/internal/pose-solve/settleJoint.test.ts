@@ -233,6 +233,68 @@ describe("A joint of which nothing but its own value is asked", (): void => {
       assert.equal(settleJoint(question), null, name);
   });
 
+  test.each([true, false])("coincident frame goals and a pinned contact need no pose search with the root closed, fixed %s", (fixed) => {
+    const rig = drawChain("arm", [{ length: 0.5, freedom: { range: { least: -90, most: 90 }, rest: 0 } }]);
+    const tip = onBody("arm", "tip");
+    const run = (count: number, offset: number, speed: boolean = false, angle?: number) => {
+      const stated = stateBodies({
+        bodies: [{ rig, fixed }],
+        statements: [
+          {
+            type: "relation", id: "pin", meet: "frames", during: spanOf(atMoment("start"), atMoment("last")),
+            a: { type: "world" }, b: tip, hold: { y: { type: "held", value: 0.5 } },
+          },
+          ...(angle === undefined ? [] : [goalOnValue({
+            id: "rest", at: atMoment("start"), body: "arm", of: "joint-1", axis: "turn",
+            value: angle, spread: 1,
+          })]),
+          ...Array.from({ length: count }, (_, i) => wishFrame({
+            id: "reach" + i, of: tip, rank: count - i,
+            hold: { x: i === count - 1 ? offset : 0, y: { type: "bounded", least: 0.4, most: 0.6 } },
+            ...(speed && i === count - 1 && {
+              speed: { velocity: { linear: { x: 1, y: 0, z: 0 } }, speedTolerance: 0.001 },
+            }),
+          })),
+        ],
+      });
+      const question = askPose({
+        ...stated, unknowns: stated.unknowns.map((one) => ({ ...one, root: false })),
+      }, { habits: Int32Array.of(0) });
+      const { staging, part, near, second, side, seconds } = question;
+      const passes = bindPasses();
+      let calls: number = 0;
+      const knot = acceptStaged(solveMoment({
+        passes: { ...passes, solvePose: (unit, props) => {
+          ++calls;
+          return passes.solvePose(unit, props);
+        } },
+        staging, reads: findReads(staging), unit: "pin", second, side, seconds,
+        order: { parts: [part], carried: [], shared: [], given: new Int32Array(), masses: [] },
+        near, guess: null, kept: [], ways: [], rolled: [], tied: [], masses: [], solids: null,
+        stated: () => false, bases: [], tracks: [],
+      }));
+      return { calls, solved: knot.parts[0]!, question };
+    };
+    for (const count of [4, 8]) {
+      const exact = run(count, 0);
+      assert.equal(exact.calls, 0);
+      const full = acceptStaged(solvePose(exact.question));
+      assert.deepEqual(exact.solved, { ...full, rounds: 0 });
+      if (!fixed) {
+        const { part } = exact.question;
+        const open = { ...part, unknowns: part.unknowns.map((one) => ({ ...one, root: true })) };
+        assert.equal(settleJoint({ ...exact.question, part: open }, [], undefined, true), null);
+      }
+      assert.equal(run(count, 0.0005).calls, 1);
+      assert.equal(run(count, 0.02).calls, 1);
+      assert.equal(run(count, 0, true).calls, 1);
+      const mixed = run(count, 0, false, 1);
+      assert.deepEqual(mixed.solved, { ...acceptStaged(solvePose(mixed.question)), rounds: 0 });
+      assert.equal(mixed.calls, 0);
+      assert.equal(run(count, 0, false, 2).calls, 1);
+    }
+  });
+
   test("a hinge whose stated base meets a frame goal with zero residual settles with zero solvePose calls (#8558)", (): void => {
     const craneRig = drawChain("crane", [
       {

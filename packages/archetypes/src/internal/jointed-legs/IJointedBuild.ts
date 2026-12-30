@@ -1,4 +1,4 @@
-import type { IAutoMovieRigRange } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieRigRange } from "@automovie/interface";
 
 /**
  * What an animal of rounded bodies and jointed limbs is made of. Every length
@@ -130,9 +130,9 @@ export namespace IJointedBuild {
    * image.
    */
   export interface ILimits {
-    flexion?: IAutoMovieRigRange;
-    abduction?: IAutoMovieRigRange;
-    twist?: IAutoMovieRigRange;
+    flexion?: IAutoMovieModelDeclaration.IBind<IAutoMovieRigRange, never>;
+    abduction?: IAutoMovieModelDeclaration.IBind<IAutoMovieRigRange, never>;
+    twist?: IAutoMovieModelDeclaration.IBind<IAutoMovieRigRange, never>;
   }
 
   /** Round bones from joint to joint. */

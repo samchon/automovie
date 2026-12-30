@@ -35,9 +35,12 @@ export function boundStatement(
   }
   const single: boolean = "when" in statement &&
     statement.when.type === "moment";
+  // A named release can coincide with arrival through a later statement.
+  const deferred: boolean = statement.type === "goal" && statement.when.type === "interval" &&
+    statement.when.to !== null && statement.when.atCoincidence === "moment";
   const { node, part } = entry;
   if (part !== undefined) boundPart(part);
-  else if (single === false && statement.type !== "replace" && statement.type !== "set") {
+  else if (!single && !deferred && statement.type !== "replace" && statement.type !== "set") {
     const least: number = Math.max(time, rampOf(statement));
     // One key alone takes no time.
     if (statement.type !== "keys" || from !== to || rampOf(statement) > time) {
@@ -58,7 +61,7 @@ export function boundStatement(
   } else if (part === undefined || part.whole.entries[0] === entry)
     boundRows(statement, []);
   if (statement.type === "goal")
-    boundApproach(statement.approach as IAutoMovieStagingApproach | undefined, to, ["approach"]);
+    boundApproach(statement.approach as IAutoMovieStagingApproach | undefined, from, ["approach"]);
   if (statement.type === "relation")
     boundApproach(statement.begin?.approach as IAutoMovieStagingApproach | undefined, from, ["begin", "approach"]);
 

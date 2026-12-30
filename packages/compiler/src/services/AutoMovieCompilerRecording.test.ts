@@ -20,6 +20,23 @@ describe("Records of a session", (): void => {
     },
   });
 
+  test("a registered computation keeps its definition across hits and misses", () => {
+    const db = createDatabase();
+    try {
+      const runs: number[] = [];
+      const definition = { ...sum(runs) };
+      const add = AutoMovieCompilerRecording.create({ registry: db }).record(definition);
+      const ask = (a: number) => read(db, (context) => add(context, { a, b: 1 }));
+      assert.equal(ask(1).value, 2);
+      definition.compute = () => ({ success: true, value: -1 });
+      assert.equal(ask(1).value, 2);
+      assert.equal(ask(2).value, 3);
+      assert.deepEqual(runs, [1, 2]);
+    } finally {
+      db.close();
+    }
+  });
+
   test("an equal input is answered without a second run", (): void => {
     const db = createDatabase();
     const runs: number[] = [];

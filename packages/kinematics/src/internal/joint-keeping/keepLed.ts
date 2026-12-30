@@ -12,6 +12,7 @@ import type { IMadeMovement } from "../leg-solving/IMadeMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { ILedCoordinate } from "../rig-asking/ILedCoordinate";
 import { listLedCoordinates } from "../rig-asking/listLedCoordinates";
+import { jointRows } from "./jointRows";
 import { keepOpened } from "./keepOpened";
 import { keepSums } from "./keepSums";
 import { prescribedAt } from "./prescribedAt";
@@ -34,7 +35,7 @@ import { stopSlack } from "./stopSlack";
  * @param tellStopped Receives the curves of a body before they were held at such a stop.
  */
 export function keepLed(
-  timed: Pick<ITimed, "staging" | "reads" | "schedule">,
+  timed: Pick<ITimed, "staging" | "reads" | "schedule" | "jointIndex">,
   pieces: readonly IAutoMovieResolvedPieces[],
   tellStopped: (
     body: number,
@@ -45,9 +46,7 @@ export function keepLed(
 ): readonly IAutoMovieResolvedPieces[] {
   const { staging } = timed;
   const { tolerance } = staging.staging;
-  const named: Set<number>[] = [];
-  const drivers: Set<number>[] = [];
-  let indexed = false;
+  let uses: ReturnType<ReturnType<typeof jointRows>["uses"]> | undefined;
   interface IBodyPlan {
     readonly laws: ReadonlyMap<number, ILedCoordinate>;
     readonly opened: readonly number[];
@@ -138,21 +137,9 @@ export function keepLed(
       if (laws.size === 0 && opened.length === 0 && !sums) {
         plan = { laws, opened, sums, driven: undefined, active: false };
       } else {
-        if (!indexed) {
-          indexed = true;
-          for (const { statement, coordinates } of staging.statements) {
-            if (statement.type === "relation") continue;
-            for (const use of coordinates)
-              for (const coordinate of use.coordinates) {
-                (named[use.body] ??= new Set()).add(coordinate);
-                if (statement.type === "keys" ||
-                    (statement.type === "path" && statement.course.type === "rate" && use === coordinates[0]))
-                  (drivers[use.body] ??= new Set()).add(coordinate);
-              }
-          }
-        }
-        for (const coordinate of named[body] ?? []) laws.delete(coordinate);
-        const driven = drivers[body];
+        uses ??= jointRows(timed).uses();
+        for (const coordinate of uses.named[body] ?? []) laws.delete(coordinate);
+        const driven = uses.drivers[body];
         plan = {
           laws,
           opened,
@@ -167,7 +154,7 @@ export function keepLed(
     const { laws, opened, sums, driven } = plan;
 
     const joints = { coordinates: [...one.coordinates], still: one.still.slice() };
-    if (sums && driven) keepSums(staging, one, joints, driven, named[body]!, laws);
+    if (sums && driven) keepSums(staging, one, joints, driven, uses!.named[body]!, laws);
     const preSettle: IAutoMovieResolvedPieces = {
       ...one,
       coordinates: [...joints.coordinates],

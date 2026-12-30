@@ -1,3 +1,6 @@
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
@@ -16,9 +19,15 @@ const TURNS = 14;
 const BEVELLED: IDetailForm.Dress = ribbedForm(8, [[0.5, 1]], ([
   [0, 1.04], [0.012, 1.12], [0.05, 1.12], [0.1, 1.02],
   ...Array.from({ length: TURNS }, (_, turn) =>
-    [[0.12 + (0.84 * turn) / TURNS, 1], [0.12 + (0.84 * (turn + 0.94)) / TURNS, 0.955]] as const).flat(),
+    [
+      [sum<never>(0.12, quotient<never>(scaled<never>(0.84, turn), TURNS)), 1],
+      [sum<never>(0.12, quotient<never>(scaled<never>(0.84, sum<never>(turn, 0.94)), TURNS)), 0.955],
+    ] as const).flat(),
   [0.962, 1.03], [1, 1.03],
-] as const).map(([at, share]) => [at, share * CORNER, share * CORNER]));
+] as const).map(([at, share]) => {
+  const radius = scaled<never>(share, CORNER);
+  return [at, radius, radius] as const;
+}));
 
 /** Two wooden scales of a bat: flatter than wide, flared toward the butt and swelling under the palm. */
 const SCALES: IDetailForm.Dress = carvedForm("y", [

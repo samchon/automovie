@@ -14,6 +14,7 @@ import type { IClearanceSolid } from "./IClearanceSolid";
 import { createClearanceWorkspace } from "./createClearanceWorkspace";
 import { gatherClearanceSolids } from "./gatherClearanceSolids";
 import { readSolidDistance } from "./readSolidDistance";
+import { upperSum } from "./upperSum";
 
 const HERE: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 /** Each solid lies beside the origin of its link, so that its ball does too. */
@@ -214,6 +215,86 @@ test.each([8, 16])("a retained core does not retain %i pose-local overlaps", (co
     assert.ok(fresh.overlaps.get(a)!.has(temporary));
     assert.deepEqual([...work.overlaps.get(a)!], [b]);
   }
+});
+
+/** The faces of a cube whose corner `i` stands on the upper side of axis `k` where bit `k` is set. */
+const CUBE_FACES = Uint32Array.of(
+  0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5, 0, 1, 5, 0, 5, 4, 2, 6, 7, 2, 7, 3, 0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6,
+);
+
+test.each([
+  ["box", "box"], ["box", "closed mesh"], ["closed mesh", "box"], ["closed mesh", "closed mesh"], ["open mesh", "box"],
+] as const)("a proof of a %s and a turned %s allows for the rounding of their gap", (lower, upper): void => {
+  const cube = (half: number, form: typeof lower | typeof upper): IAutoMovieRigSolid => form === "box"
+    ? { ...PLACED, id: "cube", kind: "box", transform: HERE, halfExtents: { x: half, y: half, z: half } }
+    : {
+      ...PLACED, id: "cube", kind: "mesh", transform: HERE, closed: form === "closed mesh",
+      positions: Float64Array.from({ length: 24 }, (_, i) => Math.floor(i / 3) >> i % 3 & 1 ? half : -half),
+      // The open one keeps the two triangles of its upper face.
+      indices: form === "closed mesh" ? CUBE_FACES : CUBE_FACES.slice(18, 24),
+    };
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+    links: [cube(1, lower), cube(0.5, upper)].map((solid) => ({ parent: -1, line: null, solids: [solid] })),
+  });
+  assert.ok(prepared.success);
+  const bodies = prepared.value;
+  // The lowest corner of the turned box stands over the upper face, so the
+  // gap is t - |1 / 2 - s^2| - s c - 1. Every term lies on a 2^-120 grid.
+  const fixed = (value: number): bigint => BigInt(value * 2 ** 60);
+  const wide = (value: number): bigint => fixed(value) << 60n;
+  let above = 0, below = 0;
+  const wrong = { clear: 0, below: 0, blocked: 0, bound: 0, solid: 0 };
+  const solids = [gatherClearanceSolids(bodies, 0)[0]!, gatherClearanceSolids(bodies, 1)[0]!] as const;
+  const work = createClearanceWorkspace(solids);
+  const ask = Proof.prepare()(bodies);
+  for (let i = 1; i <= 64; ++i) {
+    const s = AutoMovieGeometryMath.sin(i / 100), c = AutoMovieGeometryMath.cos(i / 100);
+    const places = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 1.75, 0, 0, 0, s, c);
+    const exact = wide(1.75) - ((1n << 119n) - fixed(s) * fixed(s)) - fixed(s) * fixed(c) - (1n << 120n);
+    for (const [a, b] of [[0, 1], [1, 0]] as const) {
+      const reading = Reading.read({ bodies, places, pairs: [{ type: "apart", a, b, gap: 0 }] });
+      assert.ok(reading.success);
+      const read = reading.value[0]!.distance;
+      const prove = (gap: number, slide: number): Proof.IAnswer => {
+        const proof = Proof.prove({
+          bodies, pairs: [{ type: "apart", a, b, gap }], domain: [{ from: 0, to: 1 }],
+          resolution: Float64Array.of(1), slack: 1e-20, most: 2, until: "whole",
+          place: (_, out) => out.set(places), vary: (_, __, out) => { out.fill(0); out[3] = slide; },
+        });
+        assert.ok(proof.success);
+        return proof.value[0]!;
+      };
+      // The slack of an opening leaves a breach of the wider gap to prove, whose witness answers for this one.
+      const open = (gap: number): Proof.IOpeningPieces => Proof.proveOpeningPieces({
+        ask, pairs: [{ a, b }], domain: { from: 0, to: 1 }, gap, slacks: [1e-3], resolution: 1,
+        place: (_, out) => out.set(places), vary: (_, __, out) => { out.fill(0); },
+      });
+      // A slide of twice this length can bring the boxes into each other.
+      const over = AutoMovieGeometryMath.adjacentFloat64(read, false);
+      if (wide(over) - exact > 1n << 60n) {
+        ++above;
+        if (prove(0, 2 * over).type === "clear") ++wrong.clear;
+      }
+      // The boxes keep this gap in the pose that was read.
+      const kept = AutoMovieGeometryMath.adjacentFloat64(read, true);
+      if (wide(kept) <= exact) {
+        ++below;
+        if (prove(kept, 1).type === "below") ++wrong.below;
+        if (open(kept).blocked.length > 0) ++wrong.blocked;
+      }
+      const shut = open(read + 1e-9);
+      assert.equal(shut.blocked.length, 1);
+      if (wide(shut.blocked[0]!.gapUpperBound) < exact) ++wrong.bound;
+      assert.ok(readSolidDistance("apart", solids[a], 7 * a, solids[b], 7 * b, places, read + 1e-9 + 1e-3, work));
+      if (wide(upperSum(work.trial.far, work.trial.over)) < exact) ++wrong.solid;
+      // Beyond the rounding, a short slide leaves no doubt either way.
+      assert.equal(prove(read - 1e-9, 1e-12).type, "clear");
+      assert.equal(prove(read + 1e-9, 1e-12).type, "below");
+    }
+  }
+  assert.deepEqual(wrong, { clear: 0, below: 0, blocked: 0, bound: 0, solid: 0 }, `${above} readings above and ${below} below`);
+  // The faces of a mesh happen to be read from below in every one of these poses.
+  assert.ok(below > 0 && (above > 0 || lower !== "box" || upper !== "box"), `${above} readings above and ${below} below`);
 });
 
 test("two solids whose balls lie further apart than the limit are not read, and nearer ones are", (): void => {

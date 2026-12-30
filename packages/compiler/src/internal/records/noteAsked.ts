@@ -5,6 +5,7 @@ import type { IRecord } from "./IRecord";
 import type { IRequest } from "./IRequest";
 import type { IStore } from "./IStore";
 import { collectInputs } from "./collectInputs";
+import { dependencyOfRecord } from "./dependencyOfRecord";
 import { rowKey } from "./rowKey";
 
 /**
@@ -20,27 +21,42 @@ export function noteAsked({ store, running, frame }: IRequest, record: IRecord):
     if (!store.queries.get(name)?.opaque) return;
   // Over other declarations a record may have read other places for an equal answer.
   const stamp: number = frame!.forest.stamp;
-  if (archive.bases.stamp !== stamp)
-    archive.bases = { stamp, known: new Map() };
-  note(archive, record);
+  const traced: boolean = store.traces.at(-1)?.complete === true;
+  if (archive.bases.stamp !== stamp || archive.bases.graphVersion !== store.graphVersion ||
+      archive.bases.traced !== traced) {
+    archive.bases = { stamp, graphVersion: store.graphVersion, traced, known: new Map() };
+    archive.noted.clear();
+  }
+  const pending: IRecord[] = [record];
+  while (pending.length) {
+    const current: IRecord = pending.pop()!;
+    if (!current.answer || archive.noted.get(current) === current.trace) continue;
+    archive.noted.set(current, current.trace);
+    if (current.query.opaque) {
+      for (let i: number = current.edges.length - 1; i >= 0; --i) {
+        const edge = current.edges[i]!;
+        if (edge.type === "record") pending.push(edge.record);
+      }
+    } else note(store, archive, current, current.answer);
+  }
 }
 
-function note(archive: IArchive, record: IRecord): void {
-  const { query, version, answer }: IRecord = record;
-  if (!answer || archive.noted.get(record) === version) return;
-  archive.noted.set(record, version);
-  if (query.opaque) {
-    for (const edge of record.edges)
-      if (edge.type === "record") note(archive, edge.record);
-    return;
-  }
+function note(store: IStore, archive: IArchive, record: IRecord, answer: IAnswer): void {
+  const { query, version }: IRecord = record;
   const reads = collectInputs(record, archive.bases.known);
   if (reads === null) return;
+  const dependency = store.traces.at(-1)?.complete
+    ? dependencyOfRecord(store, record).digest
+    : record.restoredDependency;
   const row: Omit<IArchiveRow, "answer"> & { readonly answer: IAnswer } = {
     name: query.name,
     version,
     reads,
     answer,
+    ...(dependency && { dependency }),
   };
-  archive.asked.set(rowKey(row), row);
+  const key: string = rowKey(row);
+  // An untraced repeat must not erase the original graph sealed for a
+  // traced occurrence of these same dependencies.
+  if (dependency || !archive.asked.get(key)?.dependency) archive.asked.set(key, row);
 }

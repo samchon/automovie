@@ -3,6 +3,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeFootballFlag } from "../../models/sport/equipment/AutoMovieArchetypeFootballFlag";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
+import { countLimit } from "../authored-measures/countLimit";
 import { withReference } from "../authored-measures/withReference";
 import { FOOTBALL_FLAG_BANDS } from "./FOOTBALL_FLAG_BANDS";
 import { declareFootballFlag } from "./declareFootballFlag";
@@ -33,6 +35,7 @@ export function createFootballFlagArchetype(
     width: "m",
     thickness: "m",
     fold: "degrees",
+    lengths: "",
     mass: "kg",
   } as const;
   return declareFootballFlag(
@@ -42,9 +45,10 @@ export function createFootballFlagArchetype(
         units,
         seed,
         bands: FOOTBALL_FLAG_BANDS,
-        fixed: params,
+        fixed: { ...params, lengths: params.lengths ?? 5 },
         limits: {
           ...authoredLimits<Dimension>(units, { mass: "Weigh the flag." }),
+          lengths: countLimit(1, "A flag hangs in one length at least.", MOST_COPIES),
           fold: {
             unit: "degrees",
             minimum: 0,

@@ -78,9 +78,65 @@ describe("prepared clearance", (): void => {
       });
       assert.ok(!direct.success);
       assert.deepEqual(direct.value, [null]);
+      const broken = AutoMoviePhysicsClearance.prepare({
+        bodies, pairs: [{ type: "apart", a: 0, b: 5, gap: 0 }],
+      });
+      assert.deepEqual(broken(places), direct);
+      const repeated = broken(places, undefined, [0, 0]);
+      assert.ok(!repeated.success);
+      assert.deepEqual(repeated.value, [null, null]);
+      assert.deepEqual(repeated.errors.map((error) => error.segments),
+        [["pairs", 0, "b"], ["pairs", 1, "b"]]);
       assert.equal(allocations, 0);
     } finally {
       globalThis.Float64Array = Original;
+    }
+  });
+
+  test.each([8, 16])("searches each distinct pair once among %i selected rows", (count) => {
+    const bodies = prepare(sphere(0.5, 0), [sphere(0.5, 2 ** -54)]);
+    const core = bodies.cores[1]![0]!;
+    let visits = 0;
+    const measured = {
+      ...bodies,
+      cores: [bodies.cores[0]!, [{ ...core, get radius() { ++visits; return core.radius; } }]],
+    };
+    const pairs = [
+      { type: "apart", a: 0, b: 1, gap: 2 },
+      { type: "apart", a: 1, b: 0, gap: 2 },
+    ] as const;
+    const places = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 1);
+    const read = AutoMoviePhysicsClearance.prepare({ bodies: measured, pairs });
+    for (const [x, start] of [[2, 0], [1, 1], [2, 0]] as const) {
+      places[7] = x;
+      const selection = Array.from({ length: count }, (_, i) => (start + i) % 2);
+      visits = 0;
+      const unique = read(places, 0, selection.slice(0, 2));
+      assert.ok(unique.success && visits > 0);
+      const cost = visits;
+      visits = 0;
+      const repeated = read(places, 0, selection);
+      assert.ok(repeated.success);
+      assert.equal(visits, cost);
+      const first = repeated.value[0]!, again = repeated.value[2]!;
+      assert.notEqual(first, again);
+      assert.notEqual(first.normal, again.normal);
+      assert.notEqual(first.pointA, again.pointA);
+      assert.notEqual(first.pointB, again.pointB);
+      if (x === 2) {
+        assert.ok(first.projection && again.projection);
+        assert.deepEqual(again.residual, { near: 2 ** -54, far: 2 ** -54 });
+      }
+      visits = 0;
+      const reference = selection.map((i) => read(places, 0, [i]).value[0]);
+      assert.equal(visits, cost * count / 2);
+      assert.deepEqual(repeated.value, reference);
+      visits = 0;
+      const mixed = read(places, 0, [start, 7, 1 - start, start]);
+      assert.ok(!mixed.success);
+      assert.deepEqual(mixed.value, [unique.value[0], null, unique.value[1], unique.value[0]]);
+      assert.deepEqual(mixed.errors.map((e) => e.segments), [["pairs", 1]]);
+      assert.equal(visits, cost);
     }
   });
 

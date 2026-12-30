@@ -21,6 +21,7 @@ import { upperSum } from "./upperSum";
  * @param atA First number of A's link in `places`.
  * @param work Its `trial` receives the reading.
  * @param widerThan For containment, a wall that leaves this much or less need only report that bound.
+ * @param rank Whether the distance will order competing witnesses on a compound link.
  * @returns Whether they are nearer than `within`. Only then is the reading whole.
  */
 export function readSolidDistance(
@@ -41,19 +42,16 @@ export function readSolidDistance(
   },
   widerThan: number = -Infinity,
   skipBall: boolean = false,
+  rank: boolean = false,
 ): boolean {
   const { trial, found } = work;
-  work.sphereCorner = -1;
-  const spherePair: boolean =
-    type === "apart" &&
-    a.type === "convex" &&
-    b.type === "convex" &&
-    a.corners.count === 1 &&
-    b.corners.count === 1 &&
-    a.corners.disc === null &&
-    b.corners.disc === null;
-  if (type === "apart" && !skipBall && within !== Infinity && isBeyond(a, atA, b, atB, places, within, work, spherePair))
+  work.trialGap = undefined;
+  trial.under = trial.over = 0;
+  if (type === "apart" && !skipBall && within !== Infinity && isBeyond(a, atA, b, atB, places, within, work)) {
+    // The upper endpoint for the enclosing balls says nothing about the solids.
+    trial.far = Infinity;
     return false;
+  }
   if (a.type === "convex" && b.type === "convex" && type === "apart") {
     const { separation } = work;
     const known: Set<IClearanceSolid> | undefined = work.overlaps.get(a);
@@ -70,16 +68,16 @@ export function readSolidDistance(
         separation,
         found,
         met,
+        rank,
       );
-    // A rejected pair still supplies its certified lower bound to the
-    // interval proof, even though no surface witness was requested.
-    if (spherePair) {
+    // A direct rejection can still supply both certified endpoints.
+    if (separation.certified) {
       trial.near = separation.sphere.near;
       trial.far = separation.sphere.far;
       trial.distance = separation.sphere.distance;
-      if (!a.spread && !b.spread && !a.enclosure && !b.enclosure)
-        work.sphereCorner = 0;
-    }
+      if (separated && !a.spread && !b.spread && !a.enclosure && !b.enclosure)
+        work.trialGap = separation.exact;
+    } else if (!separated) trial.far = Infinity;
     if (!separated) return false;
     const meets: boolean = found.distance + a.corners.radius + b.corners.radius <
       0;
@@ -89,9 +87,13 @@ export function readSolidDistance(
         if (known !== undefined && work.overlaps.has(b)) known.add(b);
       } else known!.delete(b);
     }
-    if (!spherePair) {
+    if (!separation.certified) {
+      // Solids are still chosen by the distance that was read. Only the
+      // decisions on the gap allow for its error.
       trial.near = found.distance;
       trial.far = found.distance;
+      trial.under = separation.under;
+      trial.over = separation.over;
     }
     if (a.spread !== 0 || b.spread !== 0)
       trial.far = upperSum(upperSum(trial.far, a.spread), b.spread);
@@ -100,8 +102,7 @@ export function readSolidDistance(
   }
   if (a.type !== "ground" && b.type === "convex" && type === "inside") {
     readWithinConvex(
-      a.corners,
-      a.type === "convex" ? a.spread : 0,
+      a,
       atA,
       b,
       atB,
@@ -145,7 +146,6 @@ function isBeyond(
   places: Float64Array,
   within: number,
   { point, way, trial }: IClearanceWorkspace,
-  spherePair: boolean,
 ): boolean {
   if (
     a.solid.kind === "terrain" ||
@@ -154,26 +154,28 @@ function isBeyond(
     b.type === "ground"
   )
     return false;
-  const apart = upperSum(upperSum(within, a.corners.reach), b.corners.reach);
-  if (!spherePair && apart <= 0) return true;
+  const left = a.corners, right = b.corners;
+  const apart = upperSum(upperSum(within, left.reach), right.reach);
   if (apart === Infinity) return false;
-  const first = a.corners.centre;
-  const second = b.corners.centre;
+  const hasSphere = (a.type === "convex" && left.count === 1 && a.corners.disc === null) ||
+    (b.type === "convex" && right.count === 1 && b.corners.disc === null);
+  if (!hasSphere && apart <= 0) return true;
+  const first = left.centre, second = right.centre;
   turnDirection(places, atA, 1, first[0]!, first[1]!, first[2]!, point);
   turnDirection(places, atB, 1, second[0]!, second[1]!, second[2]!, way);
-  // As shares of the limit, so that no square leaves the numbers in any unit.
   const dx = centreDifference(places[atA]!, places[atB]!, point[0]!, way[0]!);
   const dy = centreDifference(places[atA + 1]!, places[atB + 1]!, point[1]!, way[1]!);
   const dz = centreDifference(places[atA + 2]!, places[atB + 2]!, point[2]!, way[2]!);
-  if (spherePair) {
+  if (hasSphere || left.local || right.local) {
     // A compound link can rule out individual balls before reading their
     // vertices. Include turn and translation error in the lower bound.
     AutoMovieGeometrySeparationOperations.boundSphereSeparation(
-      places, atA, places, atB, first, 0, second, 0, a.corners.reach, b.corners.reach,
+      places, atA, places, atB, first, 0, second, 0, left.reach, right.reach,
       trial, AutoMovieGeometryMath.hypot(dx, dy, dz),
     );
     return trial.near >= within;
   }
+  // As shares of the limit, so that no square leaves the numbers in any unit.
   const x = dx / apart, y = dy / apart, z = dz / apart;
   // Each scaled square contains the rounding of a difference and a
   // division twice, then a product and at most two additions. At the

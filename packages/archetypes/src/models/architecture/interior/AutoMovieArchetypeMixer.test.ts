@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { readPart } from "../../../internal/test/archetypes/readPart";
+import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeMixer as M } from "./AutoMovieArchetypeMixer";
@@ -133,4 +134,23 @@ test("changes one deck without its sibling", (): void => {
     );
   // The slab grows by 0.3 by 0.04 by 0.55 m of 2400 kilograms per cubic metre.
   assert.ok(Math.abs(weights[1]! - weights[0]! - 15.84) <= 1e-9);
+});
+
+test("binds a replacement mixer to a changed slab and reports the missing connection", () => {
+  const mixer = M.compose({
+    leverTurn: 54, leverLift: 20, spoutReach: 0.19, outletHeight: 0.13,
+    stream: { flow: 0.00009, speed: 1.1, falls: 0.3 },
+  });
+  const deck = M.deck({
+    mixer, depth: 0.56, thickness: 0.08, mixerInset: 0.07, hasStream: true,
+  });
+  readPart(deck, (part) => {
+    part.stands("mouth", [0, 0.17, -0.02], [0, -1, 0]);
+    for (const tap of [-54, 0, 54])
+      part.shifts("mouth", { tap, lift: 20, pouring: 0.5 }, [0, 0, 0]);
+    part.refuses({ tap: 54.01 }, { lift: 20.01 }, { pouring: 1.01 });
+  });
+  const { mount: _mount, ...ports } = mixer.ports!;
+  refusePart(M.deck({ mixer: { ...mixer, ports } }), /mount/);
+  refusePart(M.deck({ mixer: M.compose(), hasStream: true }), /pouring/);
 });

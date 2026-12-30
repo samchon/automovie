@@ -1,4 +1,11 @@
-import type { IAutoMovieModelShapeTube } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelShapeTube } from "@automovie/interface";
+
+import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
+import { sum } from "../authored-measures/sum";
+import type { IArmourShell } from "./IArmourShell";
+
+type Dimension = IArmourShell.Dimension;
 
 /**
  * Flat faces over a part of the circle, at least one.
@@ -11,8 +18,12 @@ import type { IAutoMovieModelShapeTube } from "@automovie/interface";
  */
 export function armourFacets(
   facet: number,
-  arc: IAutoMovieModelShapeTube.IArc | null,
-): number {
-  const turn: number = arc === null ? 360 : arc.to - arc.from;
-  return Math.max(1, Math.round(turn / facet));
+  arc: IAutoMovieModelDeclaration.IBind<IAutoMovieModelShapeTube.IArc, Dimension> | null,
+): IAutoMovieModelDeclaration.IExpression<Dimension> {
+  const turn = arc === null ? 360 : difference<Dimension>(arc.to, arc.from);
+  return {
+    operator: "max",
+    left: 1,
+    right: { function: "floor", of: sum<Dimension>(0.5, quotient<Dimension>(turn, facet)) },
+  };
 }

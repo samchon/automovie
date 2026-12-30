@@ -1,5 +1,7 @@
 import type { AutoMovieArchetypeHoodie as Hoodie } from "../../models/garment/AutoMovieArchetypeHoodie";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
+import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
+import { garmentDifference } from "../garment-pattern/garmentDifference";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import { neckReach } from "../garment-shirt/neckReach";
@@ -23,6 +25,10 @@ export function hoodieHood(params: Hoodie.IParams): IGarmentPart {
   return {
     figures: [
       { id: "head", value: params.head },
+      ...(up ? [] : [{ id: "hood.back", value: garmentDifference(GARMENT_STAND.bodice.back, GARMENT_STAND.hood) }]),
+      ...(strings?.figures ?? []),
+      { id: "hood.chin", value: { type: "sum", values: [90, hood.angle] } },
+      { id: "hood.pitch", value: { type: "product", values: ["head", hood.height, hood.pitch] } },
       ...neckReach(params),
     ],
     unknowns: SIDES.map((side) => ({
@@ -96,19 +102,7 @@ export function hoodieHood(params: Hoodie.IParams): IGarmentPart {
         id: "frontHoodEdge",
         at: { type: "run", piece: "left.hood", run: "face", to: 1 / 4 },
       },
-      ...(strings?.sites ??
-        ([
-          {
-            type: "ledge",
-            id: "leftDrawstring",
-            at: { type: "run", piece: "left.hood", run: "face", from: 3 / 4 },
-          },
-          {
-            type: "ledge",
-            id: "rightDrawstring",
-            at: { type: "run", piece: "right.hood", run: "face", from: 3 / 4 },
-          },
-        ] as const)),
+      ...(strings?.sites ?? []),
     ],
     limits: [
       ...(strings?.limits ?? []),
@@ -125,7 +119,7 @@ export function hoodieHood(params: Hoodie.IParams): IGarmentPart {
               path: "head",
               value: { at: 0, plus: { "left.hoodBase": 1, "right.hoodBase": 1 } },
               minimum: params.head,
-              reason: "the head passes the neck of a pullover",
+              reason: "the pullover neckline must be at least as long as the head girth",
             },
           ]
         : []),

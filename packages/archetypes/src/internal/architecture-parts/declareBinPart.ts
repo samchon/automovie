@@ -1,5 +1,6 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import { MEASURE as M } from "../authored-measures/MEASURE";
@@ -11,7 +12,6 @@ import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
-import { turnedFrame } from "../part-templates/turnedFrame";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressOf } from "../sport-parts/dressOf";
 import { BIN_MODELS } from "../street-fixtures/BIN_MODELS";
@@ -52,9 +52,9 @@ function declareWheelieBinPart(
   params: IDeclareBinPartParams,
 ): IAutoMoviePartAssembly {
   const colors = { ...FIXTURE_COLORS.wheelieBin, ...params.colors };
-  const modelKey =
-    params.model === "240L" || params.model === "360L" ? params.model : "240L";
-  const stock = BIN_MODELS.wheelieBin[modelKey];
+  const modelOptions = Object.fromEntries(
+    Object.entries(BIN_MODELS.wheelieBin).map(([name, figures]) => [name, { figures }]),
+  );
 
   type WDim =
     | "width"
@@ -91,6 +91,12 @@ function declareWheelieBinPart(
     {
       family: "bin",
       units,
+      choices: {
+        model: {
+          value: params.model ?? "240L",
+          options: modelOptions,
+        },
+      },
       laws: {
         ...(params.axle === undefined
           ? { axle: { operator: "*", left: 0.5, right: { dimension: "bar" } } }
@@ -116,14 +122,14 @@ function declareWheelieBinPart(
       },
     },
     {
-      width: params.width ?? stock.width,
-      depth: params.depth ?? stock.depth,
-      height: params.height ?? stock.height,
-      top: params.top ?? stock.top,
-      overallDepth: params.overallDepth ?? stock.overallDepth,
-      handle: params.handle ?? stock.handle,
-      wheel: params.wheel ?? stock.wheel,
-      mass: params.mass ?? stock.mass,
+      width: params.width,
+      depth: params.depth,
+      height: params.height,
+      top: params.top,
+      overallDepth: params.overallDepth,
+      handle: params.handle,
+      wheel: params.wheel,
+      mass: params.mass,
       wall: params.wall ?? WHEELIE_BUILD.wall,
       bar: params.bar ?? WHEELIE_BUILD.bar,
       axle: params.axle,
@@ -317,8 +323,8 @@ function declareWheelieBinPart(
         bands[wheelId] = {
           at: A.ref(wheelId, `joint/${wheelId}`),
           axis: { joint: wheelId },
-          coaxialGap: 0.001,
-          coaxialAngle: 0.5,
+          coaxialGap: 0,
+          coaxialAngle: 0,
           radius: hub,
           interval: [M.times(-1, wheelHalf), wheelHalf],
           material: "rubber",
@@ -327,11 +333,12 @@ function declareWheelieBinPart(
 
       return declareStandingBodies({
         base: "body",
+        rig: { symmetries: sidesAlike([["wheel-left", "wheel-right"]]) },
         totalKg: mass,
         bodies,
         joints,
         exports: { bands },
-      });
+      }, { leaf: "lid" });
     },
   );
 }
@@ -340,11 +347,13 @@ function declareDumpsterPart(
   params: IDeclareBinPartParams,
 ): IAutoMoviePartAssembly {
   const colors = { ...FIXTURE_COLORS.dumpster, ...params.colors };
-  const modelKey =
-    params.model === "2yd" || params.model === "3yd" ? params.model : "2yd";
-  const stock = BIN_MODELS.dumpster[modelKey];
+  const modelOptions = Object.fromEntries(
+    Object.entries(BIN_MODELS.dumpster).map(([name, figures]) => [name, { figures }]),
+  );
 
   type DDim =
+    | "lidRise"
+    | "lidLength"
     | "width"
     | "depth"
     | "height"
@@ -358,7 +367,9 @@ function declareDumpsterPart(
     | "pocketHeight"
     | "lidTravel";
 
-  const units: Readonly<Record<DDim, typeof BIN_UNITS[DDim]>> = {
+  const units: Readonly<Record<DDim, AutoMovieModelUnit>> = {
+    lidRise: "m",
+    lidLength: "m",
     width: BIN_UNITS.width,
     depth: BIN_UNITS.depth,
     height: BIN_UNITS.height,
@@ -377,7 +388,15 @@ function declareDumpsterPart(
     {
       family: "bin",
       units,
+      choices: {
+        model: {
+          value: params.model ?? "2yd",
+          options: modelOptions,
+        },
+      },
       laws: {
+        lidRise: { operator: "-", left: { dimension: "top" }, right: { dimension: "height" } },
+        lidLength: { type: "distance", offsets: ["depth", "lidRise"] },
         ...(params.waist === undefined
           ? {
               waist: {
@@ -431,12 +450,12 @@ function declareDumpsterPart(
       ],
     },
     {
-      width: params.width ?? stock.width,
-      depth: params.depth ?? stock.depth,
-      height: params.height ?? stock.height,
-      top: params.top ?? stock.top,
-      baseDepth: params.baseDepth ?? stock.baseDepth,
-      mass: params.mass ?? stock.mass,
+      width: params.width,
+      depth: params.depth,
+      height: params.height,
+      top: params.top,
+      baseDepth: params.baseDepth,
+      mass: params.mass,
       wall: params.wall ?? DUMPSTER_BUILD.wall,
       waist: params.waist,
       lidThickness: params.lidThickness ?? DUMPSTER_BUILD.lidThickness,
@@ -475,9 +494,6 @@ function declareDumpsterPart(
         { x: front, y: waist },
         { x: front, y: frontTop },
       ];
-      const slopeRise = M.less(backTop, frontTop);
-      const lidLen = M.root(M.plus(M.times(depth, depth), M.times(slopeRise, slopeRise)));
-      const slopeDeg = M.arctangent(M.over(slopeRise, depth));
       const lidMidY = M.plus(M.times(0.5, M.plus(backTop, frontTop)), M.times(0.5, lidThickness));
 
       const pocketInnerW = M.less(pocketWidth, M.times(2, wall));
@@ -493,6 +509,7 @@ function declareDumpsterPart(
 
       return declareStandingBodies({
         base: "body",
+        rig: { symmetries: sidesAlike([["pocket-left", "pocket-right"]]) },
         totalKg: mass,
         bodies: {
           body: {
@@ -569,10 +586,10 @@ function declareDumpsterPart(
                   type: "box",
                   width: bodyW,
                   height: lidThickness,
-                  depth: lidLen,
+                  depth: q.lidLength,
                 },
                 at: [0, lidMidY, 0],
-                turn: turnedFrame("x", slopeDeg),
+                turn: { out: [0, depth, q.lidRise] },
                 material: "plastic",
                 color: colors.lid,
                 share: 1.5,
@@ -591,7 +608,7 @@ function declareDumpsterPart(
             range: [0, lidTravel],
           },
         },
-      });
+      }, { leaf: "lid" });
     },
   );
 }

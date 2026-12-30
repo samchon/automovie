@@ -1,6 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDrumstick } from "../../models/music/AutoMovieArchetypeDrumstick";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { DRUMSTICK_5A } from "./DRUMSTICK_5A";
 import { DRUMSTICK_COLOR } from "./DRUMSTICK_COLOR";
@@ -17,7 +19,8 @@ export function createDrumstick(
   params: AutoMovieArchetypeDrumstick.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeDrumstick.Affordance, never> {
   const { bead, length = DRUMSTICK_5A.length, diameter = DRUMSTICK_5A.diameter } = params;
-  const shaft: number = params.shaftFraction * length;
+  const shaft = scaled<never>(params.shaftFraction, length);
+  const radius = scaled<never>(0.5, diameter);
   const color: string = params.color ?? DRUMSTICK_COLOR;
   return {
     type: "model",
@@ -30,7 +33,7 @@ export function createDrumstick(
         id: "shaft",
         shape: {
           type: "strut",
-          radius: diameter / 2,
+          radius,
           from: { part: null },
           to: { part: null, offset: { y: shaft } },
         },
@@ -42,8 +45,11 @@ export function createDrumstick(
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: diameter / 2 },
-            { y: length - bead - shaft, outer: (diameter / 2) * params.neckRatio },
+            { y: 0, outer: radius },
+            {
+              y: difference<never>(difference<never>(length, bead), shaft),
+              outer: scaled<never>(params.neckRatio, radius),
+            },
           ],
         },
         color,

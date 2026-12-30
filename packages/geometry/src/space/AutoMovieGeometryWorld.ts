@@ -10,6 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../internal/binary64/binary64Operations";
+import { representableBinary64 } from "../internal/binary64/representableBinary64";
+import { planeHeight } from "../internal/surface-ground/planeHeight";
 import { prepareReadGroundHeight } from "../internal/world-surface-height/prepareReadGroundHeight";
 import { prepareReadGroundSample } from "../internal/world-surface-height/prepareReadGroundSample";
 import { prepareWorldGround } from "../internal/world-surface-height/prepareWorldGround";
@@ -104,6 +106,11 @@ export namespace AutoMovieGeometryWorld {
       fail("$input.to", { from: input.from, to: input.to }, "Distinct endpoints a representable distance apart", basicReason, "Place the ramp endpoints a positive representable distance apart.");
     if (!(halfWidth > 0 && halfWidth < Infinity))
       fail("$input.width", input.width, "A positive bounded width in metres", basicReason, "Set the ramp width to a positive representable number of metres.");
+    const planeReason: string = `World ramp "${input.id}" requires representable footprint widths and plane heights.`;
+    if (!representableBinary64(input.rise))
+      fail("$input.rise", input.rise, "A representable ramp rise", planeReason, "Keep the ramp rise within representable range.");
+    if (!representableBinary64(input.baseHeight))
+      fail("$input.baseHeight", input.baseHeight, "A representable base height", planeReason, "Keep the base height within representable range.");
     if (errors.length > 0) return { success: false, value: null, errors };
 
     // Unit directions keep the width and slope independent of a squared span
@@ -134,23 +141,36 @@ export namespace AutoMovieGeometryWorld {
     const toWidth: number =
       (toRight.x - toLeft.x) * uz + (toLeft.z - toRight.z) * ux;
     const grade: number = input.rise / length;
-    const planeReason: string = `World ramp "${input.id}" requires representable footprint widths and plane heights.`;
     if (!(fromWidth > 0 && fromWidth < Infinity && toWidth > 0 && toWidth < Infinity))
       fail("$input.width", input.width, "Representable footprint widths at both ramp ends", planeReason, "Increase the width or move the ramp closer to the origin.");
-    if (Math.abs(grade) === Infinity || (grade === 0 && input.rise !== 0))
+    // A nonzero rise needs a representable grade with the same sign.
+    const representedGrade: boolean = Math.abs(grade) < Infinity &&
+      (input.rise === 0 || Math.abs(grade) > 0);
+    if (representedGrade === false)
       fail("$input.rise", input.rise, "A representable ramp grade", planeReason, "Keep the ramp rise proportional to its span.");
     const slopeX: number = grade * ux;
     const slopeZ: number = grade * uz;
-    const xRise: number = slopeX * input.from.x;
-    const zRise: number = slopeZ * input.from.z;
-    const originHeight: number = input.baseHeight - (xRise + zRise);
-    if (
-      Math.abs(xRise) === Infinity ||
-      Math.abs(zRise) === Infinity ||
-      Math.abs(originHeight) === Infinity ||
-      Math.abs(input.baseHeight + input.rise) === Infinity
-    )
+    const top: number = input.baseHeight + input.rise;
+    // Adding the requested rise can overflow before the plane is evaluated.
+    if (!representableBinary64(top))
       fail("$input.baseHeight", input.baseHeight, "Representable ramp plane heights", planeReason, "Keep baseHeight, rise and coordinates within representable range.");
+    if (errors.length > 0) return { success: false, value: null, errors };
+    const originHeight: number = planeHeight(input.baseHeight, -slopeX, -slopeZ, input.from.x, input.from.z);
+    const limit: number = 0.005 * Math.abs(input.rise);
+    const represents = (point: IAutoMovieWorldRamp.IInput["from"], expected: number): boolean =>
+      Math.abs(planeHeight(originHeight, slopeX, slopeZ, point.x, point.z) - expected) <= limit;
+    // Translating the plane to the world origin can overflow.
+    if (!representableBinary64(originHeight))
+      fail("$input.baseHeight", input.baseHeight, "Representable ramp plane heights", planeReason, "Keep baseHeight, rise and coordinates within representable range.");
+    else {
+      const represented: boolean =
+        represents(input.from, input.baseHeight) && represents(input.to, top) &&
+        represents(fromLeft, input.baseHeight) && represents(fromRight, input.baseHeight) &&
+        represents(toLeft, top) && represents(toRight, top) &&
+        Math.abs((top - input.baseHeight) - input.rise) <= limit;
+      if (represented === false)
+        fail("$input.baseHeight", input.baseHeight, "A plane retaining both end heights and the rise", planeReason, "Move the ramp closer to the origin so the plane can represent its heights.");
+    }
     if (errors.length > 0) return { success: false, value: null, errors };
 
     return {
@@ -169,13 +189,15 @@ export namespace AutoMovieGeometryWorld {
     };
   }
 
-  /** Build a flat surface at the supplied height, cloning its XZ footprint. */
+  /**
+   * Build a flat surface at the supplied height, cloning its XZ footprint.
+   */
   export function terrain(
     input: IAutoMovieWorldTerrain.IInput,
   ): IAutoMovieWorldSurface {
     return {
       id: input.id,
-      polygon: structuredClone(input.polygon),
+      polygon: input.polygon.map(({ x, z }) => ({ x, z })),
       height: { kind: "constant", value: input.height },
       walkable: input.walkable,
     };
@@ -201,9 +223,10 @@ export namespace AutoMovieGeometryWorld {
   export function prepareGroundSurface(
     surfaces: readonly IAutoMovieWorldSurface[],
   ): (point: IAutoMovieGroundQueryPoint) => IAutoMovieWorldSurface | null {
-    const index = prepareGroundSurfaceIndex(surfaces);
+    const ordered: readonly IAutoMovieWorldSurface[] = surfaces.slice();
+    const index = prepareGroundSurfaceIndex(ordered);
     return (point: IAutoMovieGroundQueryPoint): IAutoMovieWorldSurface | null =>
-      surfaces[index(point)] ?? null;
+      ordered[index(point)] ?? null;
   }
 
   /**

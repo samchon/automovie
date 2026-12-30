@@ -555,10 +555,11 @@ export namespace AutoMovieGeometryCurve {
   /**
    * Approximate the isolated roots of four finite scalar cubic Bernstein
    * coefficients on [0,1]. Critical points partition sign-monotone intervals;
-   * near-zero values use 64 epsilon times max(1, coefficient magnitude), sign
-   * changes receive 58 bisections, and roots within 1e-10 merge. The
-   * identically zero polynomial returns no discrete roots. These are binary64
-   * construction rules, not interval certificates.
+   * near-zero values use `roundingBound(15, ...q)` matching de Casteljau
+   * rounding noise, strict sign-changing intervals refine via bracketed Newton,
+   * and consecutive near-zero critical cuts collapse to the minimum-residual
+   * cut. The identically zero polynomial returns no discrete roots. These are
+   * binary64 construction rules, not interval certificates.
    */
   export function rootsCubicBernstein64(q: readonly number[]): number[] {
     return implementation.rootsCubicBernstein64(q);

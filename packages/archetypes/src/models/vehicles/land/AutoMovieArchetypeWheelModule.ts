@@ -175,13 +175,13 @@ export namespace AutoMovieArchetypeWheelModule {
     /** Replaceable hub exposing `base`, `mount`, `spin` control and optional `liftMount` site. */
     readonly hub?: IAutoMoviePart | IAutoMoviePartUse;
 
-    /** Replaceable wheel exposing `seat`, a point `mark` on its rolling circle and the `tread` axis. */
+    /** Replaceable wheel exposing `seat`, the `tread` axis at one edge and `mark` midway across the tread. */
     readonly wheel?: IAutoMoviePart | IAutoMoviePartUse;
 
     /**
      * Rolling band specification, or `null` to omit rolling contact (for a free-spinning hub).
      * When omitted, the radius is the perpendicular distance from the tread axis to the
-     * wheel's mark. The default rubber band spans 0.02 to 0.18 m along that axis.
+     * wheel's mark. The default rubber band covers the middle 80% of the tread.
      */
     readonly band?: IBandSpec | null;
 
@@ -193,15 +193,9 @@ export namespace AutoMovieArchetypeWheelModule {
   }
 
   /** Independent swivel-and-roll caster assembly with optional brake latch preserving both axes. */
-  export interface ICasterParams {
-    /** Replaceable wheel exposing `seat`, the `tread` axis and a point `mark` on its rolling circle. */
-    readonly wheel?: IAutoMoviePart | IAutoMoviePartUse;
-
+  export type ICasterParams = {
     /** Effective rolling radius in metres. Omit to measure the rim. The default wheel has radius 0.06 m. */
     readonly wheelRadius?: Measure;
-
-    /** Wheel width along axle in metres. Default `0.03`. */
-    readonly wheelWidth?: Measure;
 
     /** Horizontal trail offset between swivel axis and wheel axle in metres. Default `0.03`. */
     readonly trail?: Measure;
@@ -214,7 +208,15 @@ export namespace AutoMovieArchetypeWheelModule {
 
     /** Rolling band material. Default `"rubber"`. */
     readonly material?: string;
-  }
+  } & (
+    | { readonly wheel?: undefined; readonly wheelWidth?: Measure }
+    | {
+        /** Replacement with a near-face seat and tread origin, and a mid-tread mark. */
+        readonly wheel: IAutoMoviePart | IAutoMoviePartUse;
+        /** Axial width in metres, used to centre the fork over the supplied wheel. */
+        readonly wheelWidth: Measure;
+      }
+  );
 
   /** Carrier beam mounting two independent wheel modules with optional asymmetric steering. */
   export interface IPairedAxleParams {

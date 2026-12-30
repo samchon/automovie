@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindInstrument } from "../../models/music/AutoMovieArchetypeWindInstrument";
+import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -122,8 +123,8 @@ export function declareSaxophone(
   const wallAt = (share: number, out: Side) => wall(up(share), out);
   /** What is rooted in the wall ends half as deep as it is thick at its thinnest. */
   const rooted = (out: Side) => ({
-    x: scaled<Dimension>(-0.25 * (1 - bore) * out.x, neckDiameter),
-    z: scaled<Dimension>(-0.25 * (1 - bore) * out.z, neckDiameter),
+    x: scaled<Dimension>(scaled<never>(scaled<never>(-0.25, difference<never>(1, bore)), out.x), neckDiameter),
+    z: scaled<Dimension>(scaled<never>(scaled<never>(-0.25, difference<never>(1, bore)), out.z), neckDiameter),
   });
   const braceY = sum<Dimension>(bodyY, scaled(brace.at, bellLength));
   const bend = scaled(build.neck.bend, neckLength);
@@ -182,8 +183,8 @@ export function declareSaxophone(
   const sideRodAt = (share: number, out: Side) => ({
     ...wallAt(share, out),
     offset: {
-      x: scaled(pad.out * out.x, keyDiameter),
-      z: scaled(pad.out * out.z, keyDiameter),
+      x: scaled(scaled<never>(pad.out, out.x), keyDiameter),
+      z: scaled(scaled<never>(pad.out, out.z), keyDiameter),
     },
   });
   const sideKeys = SIDE_ROWS.flatMap((row) =>
@@ -234,12 +235,12 @@ export function declareSaxophone(
             {
               y: 0,
               outer: scaled(0.5, bodyDiameter),
-              inner: scaled(0.5 * bore, bodyDiameter),
+              inner: scaled(scaled<never>(0.5, bore), bodyDiameter),
             },
             {
               y: bodyLength,
               outer: scaled(0.5, neckDiameter),
-              inner: scaled(0.5 * bore, neckDiameter),
+              inner: scaled(scaled<never>(0.5, bore), neckDiameter),
             },
           ],
         },
@@ -259,13 +260,13 @@ export function declareSaxophone(
         id: "bellBrace",
         shape: {
           type: "strut",
-          radius: scaled(0.5 * brace.width, neckDiameter),
+          radius: scaled(scaled<never>(0.5, brace.width), neckDiameter),
           from: { ...wall(braceY, FRONT), offset: rooted(FRONT) },
           to: {
             part: null,
             offset: {
               y: braceY,
-              z: sum(bellZ, scaled(-0.25 * (1 + bore), bodyDiameter)),
+              z: sum(bellZ, scaled(scaled<never>(-0.25, sum<never>(1, bore)), bodyDiameter)),
             },
           },
         },
@@ -273,7 +274,7 @@ export function declareSaxophone(
       },
       roundPart(
         "neckCollar",
-        scaled(0.5 * collar.width, neckDiameter),
+        scaled(scaled<never>(0.5, collar.width), neckDiameter),
         scaled(collar.length, neckDiameter),
         colors.body,
         scaled(0.5, neckDiameter),
@@ -282,23 +283,23 @@ export function declareSaxophone(
       roundPart(
         "neck",
         scaled(0.5, neckDiameter),
-        scaled(1 - build.neck.bend, neckLength),
+        scaled(difference<never>(1, build.neck.bend), neckLength),
         colors.body,
-        scaled(0.5 * bore, neckDiameter),
+        scaled(scaled<never>(0.5, bore), neckDiameter),
       ),
       {
         id: "mouthpiece",
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: scaled(0.5 * mouthpiece.width, neckDiameter) },
+            { y: 0, outer: scaled(scaled<never>(0.5, mouthpiece.width), neckDiameter) },
             {
               y: scaled(mouthpiece.shoulder, neckLength),
-              outer: scaled(0.5 * mouthpiece.width, neckDiameter),
+              outer: scaled(scaled<never>(0.5, mouthpiece.width), neckDiameter),
             },
             {
               y: scaled(mouthpiece.length, neckLength),
-              outer: scaled(0.5 * mouthpiece.tip, neckDiameter),
+              outer: scaled(scaled<never>(0.5, mouthpiece.tip), neckDiameter),
             },
           ],
         },
@@ -318,7 +319,7 @@ export function declareSaxophone(
         id: "keyRod",
         shape: {
           type: "strut",
-          radius: scaled(0.5 * key.rod, keyDiameter),
+          radius: scaled(scaled<never>(0.5, key.rod), keyDiameter),
           from: rodAt(posts.at[0]),
           to: rodAt(posts.at[2]),
           round: true,
@@ -329,7 +330,7 @@ export function declareSaxophone(
         id: `keyPost${index}`,
         shape: {
           type: "strut" as const,
-          radius: scaled(0.5 * posts.width, keyDiameter),
+          radius: scaled(scaled<never>(0.5, posts.width), keyDiameter),
           from: { ...wallAt(share, FRONT), offset: rooted(FRONT) },
           to: rodAt(share),
         },
@@ -342,7 +343,7 @@ export function declareSaxophone(
             id: `${id}Rod`,
             shape: {
               type: "strut" as const,
-              radius: scaled<Dimension>(0.5 * key.rod, keyDiameter),
+              radius: scaled<Dimension>(scaled<never>(0.5, key.rod), keyDiameter),
               from: sideRodAt(low, out),
               to: sideRodAt(high, out),
               round: true,
@@ -353,7 +354,7 @@ export function declareSaxophone(
             id: `${id}Post${index}`,
             shape: {
               type: "strut" as const,
-              radius: scaled<Dimension>(0.5 * posts.width, keyDiameter),
+              radius: scaled<Dimension>(scaled<never>(0.5, posts.width), keyDiameter),
               from: { ...wallAt(share, out), offset: rooted(out) },
               to: sideRodAt(share, out),
             },
@@ -366,7 +367,7 @@ export function declareSaxophone(
       placeAt("body", { y: bodyY }),
       bow.connection,
       placeAt("bell", { y: bodyY, z: bellZ }),
-      placeAt("neckCollar", { y: sum(up(1), scaled(-collar.over, neckDiameter)) }),
+      placeAt("neckCollar", { y: sum(up(1), scaled(scaled<never>(-1, collar.over), neckDiameter)) }),
       neckBend.connection,
       placeAt(
         "neck",
@@ -409,33 +410,33 @@ export function declareSaxophone(
     fits: [
       {
         parts: ["bellBrace", "body", "bell"],
-        depth: scaled(0.5 * brace.width, neckDiameter),
+        depth: scaled(scaled<never>(0.5, brace.width), neckDiameter),
       },
       {
         parts: ["body", "keyPost0", "keyPost1", "keyPost2"],
-        depth: scaled(0.5 * posts.width, keyDiameter),
+        depth: scaled(scaled<never>(0.5, posts.width), keyDiameter),
       },
       {
         parts: ["keyRod", "keyPost0", "keyPost1", "keyPost2"],
-        depth: larger(scaled(0.5 * posts.width, keyDiameter), scaled(0.5 * key.rod, keyDiameter)),
+        depth: larger(scaled(scaled<never>(0.5, posts.width), keyDiameter), scaled(scaled<never>(0.5, key.rod), keyDiameter)),
       },
       ...SIDE_ROWS.flatMap(({ id }) => [
         {
           parts: ["body", `${id}Post0`, `${id}Post1`],
-          depth: scaled(0.5 * posts.width, keyDiameter),
+          depth: scaled(scaled<never>(0.5, posts.width), keyDiameter),
         },
         {
           parts: [`${id}Rod`, `${id}Post0`, `${id}Post1`],
-          depth: larger(scaled(0.5 * posts.width, keyDiameter), scaled(0.5 * key.rod, keyDiameter)),
+          depth: larger(scaled(scaled<never>(0.5, posts.width), keyDiameter), scaled(scaled<never>(0.5, key.rod), keyDiameter)),
         },
       ]),
       {
         parts: ["body", ...rows.map(({ id }) => `${id}Hole`)],
-        depth: scaled(0.5 * (1 - bore), bodyDiameter),
+        depth: scaled(scaled<never>(0.5, difference<never>(1, bore)), bodyDiameter),
       },
       {
         parts: ["neckCollar", "neckBend"],
-        depth: scaled(0.5 * (collar.width - 1), neckDiameter),
+        depth: scaled(scaled<never>(0.5, difference<never>(collar.width, 1)), neckDiameter),
       },
       { parts: ["body", "strapRing"], depth: scaled(strap.wire, neckDiameter) },
     ],
@@ -470,7 +471,10 @@ export function declareSaxophone(
         rides: null,
         width: keyDiameter,
         depth: sum<Dimension>(
-          scaled(Math.abs(build.keys[first] - build.keys[last]), bodyLength),
+          scaled(larger<never>(
+            difference<never>(build.keys[first], build.keys[last]),
+            difference<never>(build.keys[last], build.keys[first]),
+          ), bodyLength),
           keyDiameter,
         ),
       })),

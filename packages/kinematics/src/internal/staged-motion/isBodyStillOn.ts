@@ -21,7 +21,7 @@ export function isBodyStillOn(
   start: number,
   end: number,
 ): boolean {
-  if (body.placements.length === 0) return false;
+  if (start > end || body.placements.length === 0) return false;
   for (let i: number = 0; i < body.loose.length; ++i) {
     const loose = body.loose[i]!;
     if (loose.interval.end >= start && loose.interval.start <= end)
@@ -46,6 +46,7 @@ export function isBodyStillOn(
     if (body.placements[middle]!.interval.end < start) first = middle + 1;
     else after = middle;
   }
+  let covered = start;
   let priorPlace: IAutoMovieStagedCurve | undefined;
   let priorAttitude: IAutoMovieStagedCurve | undefined;
   let scratch: Float64Array | undefined;
@@ -53,7 +54,8 @@ export function isBodyStillOn(
     const placement = body.placements[i]!;
     const interval = placement.interval;
     if (interval.start > end) break;
-    if (placement.type !== "free") return false;
+    if (interval.start > covered || placement.type !== "free") return false;
+    covered = interval.end;
     const placeCurve: IAutoMovieStagedCurve | undefined =
       motion.curves[placement.place];
     const attitudeCurve: IAutoMovieStagedCurve | undefined =
@@ -74,7 +76,7 @@ export function isBodyStillOn(
     priorPlace = placeCurve;
     priorAttitude = attitudeCurve;
   }
-  if (!priorPlace) return false;
+  if (!priorPlace || covered < end) return false;
   for (let i: number = 0; i < body.coordinates.length; ++i) {
     const curveIndex: number = body.coordinates[i]!;
     if (curveIndex < 0) continue;
@@ -106,21 +108,17 @@ function isCurveStillOn(
   const { times, coefficients, width, repeats } = curve;
   const pieces: number = times.length - 1;
   if (pieces <= 0) return true;
-  let firstPiece: number = 0;
-  let lastPiece: number = pieces - 1;
-  const finish = times[pieces]!;
-  const period = finish - times[0]!;
-  const last = repeats ? finish + period * (repeats.count - 1) : finish;
+  const passes = repeats?.count ?? 1;
+  const last = Cubic.curveKnotSecond(times, pieces, passes - 1);
   if (end < times[0]! || start > last) return true;
-  if (repeats === undefined) {
-    firstPiece = findCurvePiece(times, start);
-    if (firstPiece > 0 && times[firstPiece] === start) --firstPiece;
-    lastPiece = findCurvePiece(times, end);
-  } else if (repeats.count > 1 && repeats.rise.some((rise) => rise !== 0)) {
-    const pass = Math.floor((start - times[0]!) / period);
-    if (start <= times[0]! + period * pass || end >= finish + period * pass)
-      return false;
-  }
+  // Compare shifted knots in motion seconds on both sides. Subtracting
+  // the pass duration can round an endpoint past a moving neighbour.
+  const first = Cubic.locateCurvePiece(times, start, "left", passes);
+  const final = Cubic.locateCurvePiece(times, end, "right", passes);
+  const across = first.pass !== final.pass;
+  if (across && repeats?.rise.some((rise) => rise !== 0)) return false;
+  const firstPiece = across ? 0 : first.piece;
+  const lastPiece = across ? pieces - 1 : final.piece;
   for (let piece: number = firstPiece; piece <= lastPiece; ++piece) {
     for (let c: number = 0; c < width; ++c) {
       const base: number = 4 * (width * piece + c);
@@ -135,18 +133,4 @@ function isCurveStillOn(
     }
   }
   return true;
-}
-
-function findCurvePiece(times: Float64Array, second: number): number {
-  const pieces: number = times.length - 1;
-  if (second <= times[0]!) return 0;
-  if (second >= times[pieces]!) return pieces - 1;
-  let lo: number = 0;
-  let hi: number = pieces;
-  while (hi - lo > 1) {
-    const mid: number = (lo + hi) >> 1;
-    if (times[mid]! <= second) lo = mid;
-    else hi = mid;
-  }
-  return lo;
 }

@@ -4,8 +4,8 @@ import type {
   IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
+import { AutoMovieMotionFrame } from "../../templates/AutoMovieMotionFrame";
 import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
-import { onPart } from "../statement/onPart";
 import { sum } from "../statement/sum";
 
 /**
@@ -59,8 +59,8 @@ export namespace sized {
   ): IAutoMovieNumberLength {
     return {
       type: "length",
-      from: onPart(body, from),
-      to: onPart(body, to),
+      from: AutoMovieMotionFrame.on(body, from),
+      to: AutoMovieMotionFrame.on(body, to),
       share,
     };
   }

@@ -52,6 +52,7 @@ export function restoreHumanSkin(
         mesh.skin?.strain === undefined ? [] : [[name, lazyProjection(mesh)]],
     ),
   );
+  let locator: IAutoMovieHumanPreparedSkin["locate"] | undefined;
   const prepared: IAutoMovieHumanPreparedSkin = {
     ...data,
     coordinate(vertex: number): IAutoMovieHumanMaterialCoordinate {
@@ -70,11 +71,14 @@ export function restoreHumanSkin(
               "Prepared skin archive omitted material coordinates.",
             );
           }
-        : prepareLocateHumanSkinPoint({
-            coordinates,
-            owners,
-            indices: bodyIndices,
-          }),
+        : (point) => {
+            locator ??= prepareLocateHumanSkinPoint({
+              coordinates,
+              owners,
+              indices: bodyIndices,
+            });
+            return locator(point);
+          },
     instantiate(): IAutoMovieHumanSkinInstance {
       return createHumanSkinInstance(prepared, contact, strained, solveBody);
     },

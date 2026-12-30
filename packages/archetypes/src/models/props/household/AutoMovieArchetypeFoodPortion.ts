@@ -109,6 +109,9 @@ export namespace AutoMovieArchetypeFoodPortion {
   /** Kind, sizes and mass of a portion. */
   export interface IPartParams
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Measured indentation of the food. Omit for a rigid surface. */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
+
     /** A whole steak when absent. */
     readonly kind?: Kind;
 

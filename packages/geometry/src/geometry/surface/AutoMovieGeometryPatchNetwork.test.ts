@@ -133,3 +133,75 @@ test("two held paths reach 0.60 and 0.85 metres together while conflicting lengt
   }
   assert.equal(Network.build({ ...input, holds: [...holds, { ...holds[0]!, metres: 1 }] }).success, false);
 });
+
+test("samples each shared seam curve once, skips hold solver when holds omitted, and preserves edit/undo parity", () => {
+  const base = belt(false);
+  let controlReads: number = 0;
+  const countedCurves = base.curves.map((c) => {
+    const mid: Network.IPoint = {
+      position: [
+        0.5 * (base.corners[c.from]!.position[0] + base.corners[c.to]!.position[0]),
+        0.5 * (base.corners[c.from]!.position[1] + base.corners[c.to]!.position[1]),
+        0.5 * (base.corners[c.from]!.position[2] + base.corners[c.to]!.position[2]),
+      ],
+      weights: base.corners[c.from]!.weights,
+    };
+    const controls = [mid];
+    return {
+      ...c,
+      get controls() {
+        ++controlReads;
+        return controls;
+      },
+    };
+  });
+
+  // Track hold-mode Int32Array(12) allocations from holdPatchLengths (zero when holds is omitted).
+  const OrigI32 = globalThis.Int32Array;
+  let holdModeAllocs: number = 0;
+  globalThis.Int32Array = new Proxy(OrigI32, {
+    construct(target, args) {
+      if (args[0] === 12) ++holdModeAllocs;
+      return Reflect.construct(target, args);
+    },
+  });
+  let noHoldsMesh: Network.IMesh;
+  try {
+    noHoldsMesh = build({ ...base, curves: countedCurves });
+  } finally {
+    globalThis.Int32Array = OrigI32;
+  }
+  // Each curve's controls are read once for validation and once for single-pass sampling (2 * curves.length,
+  // independent of how many patches share each seam).
+  assert.equal(controlReads, 2 * base.curves.length);
+  assert.equal(holdModeAllocs, 0);
+
+  // Positive control: adding a 12-vertex length hold runs holdPatchLengths and allocates mode buffers.
+  holdModeAllocs = 0;
+  globalThis.Int32Array = new Proxy(OrigI32, {
+    construct(target, args) {
+      if (args[0] === 12) ++holdModeAllocs;
+      return Reflect.construct(target, args);
+    },
+  });
+  try {
+    build({
+      ...base,
+      holds: [{ metres: 0.6, path: Array.from({ length: 6 }, (_, j) => ({ curve: j })) }],
+    });
+  } finally {
+    globalThis.Int32Array = OrigI32;
+  }
+  assert.equal(holdModeAllocs, 2);
+
+  // Edit -> undo parity against fresh build.
+  const editedCorners = base.corners.map((corner, i) =>
+    i === 0 ? { ...corner, position: [corner.position[0] + 0.1, corner.position[1], corner.position[2]] as const } : corner,
+  );
+  const edited = Network.build({ ...base, corners: editedCorners });
+  assert.equal(edited.success, true);
+  assert.notDeepEqual(edited.value.vertices, noHoldsMesh.vertices);
+  const restored = Network.build({ ...base, curves: countedCurves });
+  assert.equal(restored.success, true);
+  assert.deepEqual(restored.value, noHoldsMesh);
+});

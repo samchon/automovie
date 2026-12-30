@@ -34,7 +34,12 @@ export function compileActs(props: {
 }): ReturnType<AutoMovieCompilerStaging["compile"]> {
   const { bodies, declarations = [], statements, seconds, gravity = STAGE_GRAVITY, report = [], compiler } = props;
   const work = stageWork.current();
-  work?.mark("setup", { bodies: bodies.map(({ id }) => id), seconds, statements: statements.length });
+  work?.mark("setup", {
+    bodies: bodies.map(({ id }) => id), seconds, statements: statements.length,
+    manners: statements.flatMap((one) => one.type === "manner"
+      ? [{ id: one.id, body: one.body, seed: one.seed, values: one.values }]
+      : []),
+  });
   assure(isPlain(statements), "a builder returned something that is no plain data");
   const staging: IAutoMovieStaging = {
     type: "staging", id: "acts", tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },

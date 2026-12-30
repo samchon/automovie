@@ -113,6 +113,37 @@ export function moundHumanBreast(
 }
 
 export namespace moundHumanBreast {
+  /** Partial derivatives of the horizontal profile, per degree of
+   * offset and per degree of medial span. Use the same cubic pieces
+   * and exponent reduction as the drawn mound, including the join
+   * where the two profiles share their second derivative. */
+  export function slopeZero(
+    half: number, inner: number, across: number,
+  ): readonly [offset: number, span: number] {
+    const medial = across > 0;
+    const width = medial ? inner : half;
+    const x = across / width;
+    const off = x * x;
+    if (off >= 1 || off === 0) return [0, 0];
+    const table = medial ? POW_265 : POW_21;
+    const sample = (1 - off) * POW_STEPS;
+    const i = Math.min(POW_STEPS - 1, Math.floor(sample));
+    const t = sample - i;
+    const value = evalPowTable(table, 1 - off);
+    const slope = POW_STEPS * (6 * t * (1 - t) * (table.f[i + 1]! - table.f[i]!) +
+      (3 * t * t - 4 * t + 1) * table.m[i]! + t * (3 * t - 2) * table.m[i + 1]!);
+    const sampleX = 14 * off * EXP_STEPS;
+    const index = Math.floor(sampleX);
+    const r = (index - sampleX) / EXP_STEPS;
+    const fx = fastExpNeg(14 * off);
+    const fall = -14 * EXP_NEG_TABLE[index]! * (1 + r * (1 + r / 2));
+    const curvature = 0.5 * (2.1 / (half * half) + 2.65 / (inner * inner));
+    const k = (medial ? 2.65 : 2.1) - curvature * width * width;
+    const dk = 2.65 * width * width / (inner * inner * inner) - (medial ? 2 * curvature * width : 0);
+    const rate = value * k * (fx + off * fall) - slope * (1 + k * off * fx);
+    return [2 * x * rate / width, value * dk * off * fx - (medial ? 2 * off * rate / width : 0)];
+  }
+
   /**
    * Prepare a hoisted `up === 0` evaluator for fixed `(half, inner)` widths, matching
    * `moundHumanBreast({ half, fold, upper }, across, 0, inner)` bit-identically without

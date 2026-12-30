@@ -14,6 +14,7 @@ const DISALLOWED_OPERATORS: ReadonlySet<string> = new Set([
 ]);
 
 const DISALLOWED_FUNCTIONS: ReadonlySet<string> = new Set([
+  "ordered",
   "floor",
   "ceil",
   "round",
@@ -79,7 +80,11 @@ export function validateLawExpression(
           message: `Disallowed non-smooth function "${fn}" in parametric law on segment "${segmentKey}"`,
         });
       }
-      visit(node.of, [...path, "of"]);
+      if (node.function === "ordered") {
+        node.by.forEach((key, i) => visit(key, [...path, "by", i]));
+        node.values.forEach((value, i) => visit(value, [...path, "values", i]));
+        visit(node.index, [...path, "index"]);
+      } else visit(node.of, [...path, "of"]);
     }
   }
 }

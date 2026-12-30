@@ -19,15 +19,12 @@ export function inspectRigPose(
   numberOf: (name: IAutoMovieRigCoordinate) => number,
   orderOf?: (stated: ReadonlySet<number>) => IFollowerOrder,
 ): ISettledPose {
-  const values: Float64Array = settleRigValues(rig, pose, numberOf, orderOf);
-  const last: Map<number, number> = new Map();
-  const numbers: readonly number[] = pose.values.map(
-    ({ coordinate }, index): number => {
-      const number: number = numberOf(coordinate);
-      if (number >= 0) last.set(number, index);
-      return number;
-    },
-  );
+  const last = new Map<number, number>();
+  const numbers: number[] = [];
+  const values = settleRigValues(rig, pose, numberOf, orderOf, (number, index) => {
+    numbers.push(number);
+    if (number >= 0) last.set(number, index);
+  });
   const told = pose.values.flatMap((
     { coordinate, value },
     index,

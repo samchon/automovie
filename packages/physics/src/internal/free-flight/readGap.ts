@@ -1,6 +1,5 @@
 import { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
-import { clearanceFault } from "../clearance/clearanceFault";
 import type { IFlightCase } from "./IFlightCase";
 import type { IFlightTouch } from "./IFlightTouch";
 import { placeMove } from "./placeMove";
@@ -20,18 +19,10 @@ export function readGap(
   side: "left" | "right" = "right",
 ): IFlightTouch {
   if (gapReader && gapPlaces && links) {
-    const first = links.links[solid + 1];
-    const secondLink = links.links[0];
-    if (
-      first !== undefined &&
-      secondLink !== undefined &&
-      first.solids.length > 0 &&
-      secondLink.solids.length > 0 &&
-      clearanceFault("apart", first.solids, secondLink.solids) === null
-    ) {
+    if (gapReader.isValidPair("apart", solid + 1, 0, gapPlaces.length)) {
       placeMove(move, second, gapPlaces, 0);
       placeMove(solids[solid]!, second, gapPlaces, 7 * (solid + 1), side);
-      const { distance, pointB, normal } = gapReader.readPair(
+      const read = gapReader.readPair(
         "apart",
         solid + 1,
         0,
@@ -48,13 +39,7 @@ export function readGap(
           );
         },
       );
-      return {
-        second,
-        solid,
-        gap: distance,
-        point: [pointB.x, pointB.y, pointB.z],
-        normal: [normal.x, normal.y, normal.z],
-      };
+      return touch(read);
     }
   }
   const places: Float64Array = new Float64Array(7 * (solids.length + 1));
@@ -71,12 +56,19 @@ export function readGap(
   );
   if (!read)
     return { second, solid, gap: Infinity, point: [places[0]!, places[1]!, places[2]!], normal: [0, 1, 0] };
-  const { distance, pointB, normal } = read;
-  return {
-    second,
-    solid,
-    gap: distance,
-    point: [pointB.x, pointB.y, pointB.z],
-    normal: [normal.x, normal.y, normal.z],
-  };
+  return touch(read);
+
+  function touch({
+    distance, near, far, projection, pointB, normal,
+  }: AutoMoviePhysicsClearanceReading.IReading): IFlightTouch {
+    return {
+      second, solid,
+      gap: distance,
+      lower: near,
+      upper: far,
+      projected: projection !== undefined,
+      point: [pointB.x, pointB.y, pointB.z],
+      normal: [normal.x, normal.y, normal.z],
+    };
+  }
 }

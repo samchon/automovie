@@ -21,7 +21,7 @@ import type {
   IAutoMovieCompilerStorage,
 } from "./index";
 import { rootKey } from "./internal/records/inputs/rootKey";
-import { DECLARATION_KINDS } from "./internal/session/DECLARATION_KINDS";
+import { DECLARATION_KINDS } from "./internal/test/DECLARATION_KINDS";
 import type { ISession, IView } from "./internal/session";
 import { box } from "./internal/test/box";
 import { countInstalls } from "./internal/test/countInstalls";
@@ -473,6 +473,85 @@ test("a trace keeps a nested read even when the outer operation catches an excep
     assert.equal(direct.value, size);
     assert.ok(direct.dependency.complete);
     assert.deepEqual(caught(), direct);
+  }
+});
+
+test("a refused close during a model read leaves edits, snapshots and later closure consistent", async () => {
+  const { AutoMovieCompiler } = await import("./index");
+  let attempted = false;
+  using compiler = new AutoMovieCompiler({
+    observe({ type }) {
+      if (type !== "execute" || attempted) return;
+      attempted = true;
+      assert.throws(() => compiler.close(), /active transaction/u);
+    },
+  });
+  assert.ok(compiler.add(box()).success);
+  assert.equal(width(compiler.model), 1);
+  assert.ok(attempted);
+  const pin = compiler.pin();
+  try {
+    assert.ok(compiler.update(box(3)).success);
+    assert.equal(width(pin.model), 1);
+    assert.equal(width(compiler.model), 3);
+    compiler.close();
+    assert.ok(!compiler.trace(() => 1).dependency.complete);
+    for (const model of [pin.model, compiler.model]) {
+      const result = model.product("box", { type: "restExtent" });
+      assert.ok(!result.success);
+      assert.equal(result.errors[0].kind, "stale");
+    }
+  } finally {
+    pin.release();
+  }
+});
+
+test.each([0, 1, Infinity])("a mutable replacement cannot switch accepted models under the same name at %s bytes", async (capacity) => {
+  const { AutoMovieCompiler } = await import("./index");
+  using compiler = new AutoMovieCompiler({ capacity });
+  assert.ok(compiler.replace([box(), stage()]).success);
+  const live = compiler.open("");
+  const read = (view: AutoMovieCompiler | IAutoMovieCompilerPin) =>
+    view.model.product("box", { type: "restExtent" });
+  const accepted = compiler.trace(() => read(live));
+  assert.ok(accepted.value.success && accepted.dependency.complete);
+  const before = compiler.pin();
+  try {
+    const bad = { ...box(2), extra: Symbol("refused") };
+    let accesses = 0;
+    const incoming = [box(), stage()];
+    Object.defineProperty(incoming, 0, { get: () => ++accesses === 1 ? bad : box(7) });
+    const failed = live.replace(incoming);
+    assert.ok(!failed.success);
+    assert.equal(accesses, 1);
+    const retained = compiler.trace(() => read(live));
+    assert.ok(!retained.value.success);
+    assert.deepEqual(retained.value.value, accepted.value.value);
+    assert.deepEqual(retained.value.errors.map(({ path }) => path), ["$[0].extra"]);
+    assert.deepEqual(retained.dependency, { complete: false, digest: null });
+    const rejected = live.pin();
+    try {
+      assert.ok(compiler.replace([box(4), stage()]).success);
+      assert.equal(placedWidth(live.environment), 4);
+      assert.deepEqual(read(before), accepted.value);
+      assert.deepEqual(compiler.trace(() => read(rejected)), retained);
+      assert.ok(live.replace([box(), stage()]).success);
+      assert.deepEqual(compiler.trace(() => read(live)), accepted);
+      const ending = compiler.trace(() => live.trace(() => {
+        const answer = read(live);
+        live.close();
+        return answer;
+      }));
+      assert.deepEqual(ending.value.value, accepted.value);
+      assert.deepEqual(ending.value.dependency, retained.dependency);
+      assert.deepEqual(ending.dependency, retained.dependency);
+      assert.deepEqual(compiler.trace(() => read(compiler)), accepted);
+    } finally {
+      rejected.release();
+    }
+  } finally {
+    before.release();
+    live.close();
   }
 });
 

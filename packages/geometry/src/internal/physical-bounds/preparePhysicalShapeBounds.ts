@@ -8,25 +8,77 @@ import type {
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
 import { writeRotationMatrix } from "../rotation/writeRotationMatrix";
+import { upperSum } from "../shape-separation/upperSum";
 import { boundTurnedBox } from "./boundTurnedBox";
 import { boundTurnedPoints } from "./boundTurnedPoints";
 import { physicalBoundsYAxis } from "./physicalBoundsYAxis";
 import { packSafeHullVertices } from "./packSafeHullVertices";
 import { preparePhysicalShapeBoundsFromFrame } from "./preparePhysicalShapeBoundsFromFrame";
 
-/** Compose the parent and local frames before reading world-axis bounds. */
+/**
+ * Compose the parent and local frames before reading world-axis bounds.
+ * With `outward`, include placement rounding for broad-phase rejection.
+ */
 export function preparePhysicalShapeBounds(
   shape: IAutoMoviePhysicalShape,
+  outward: boolean = false,
+): (pose: IAutoMovieRigidTransform) => IAutoMoviePhysicalShapeBounds.IResult {
+  const own = shape.transform;
+  const radius = shape.kind === "sphere" ? shape.radius : undefined;
+  const read = prepareBounds(shape, own, radius);
+  if (!outward) return read;
+  const { x, y, z } = own.position;
+  const offset = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
+  return (pose) => {
+    const { position: p, rotation: q } = pose;
+    if (radius !== undefined && (!offset || (q.x === 0 && q.y === 0 && q.z === 0))) {
+      // Two directed sums suffice even when subtracting the radius exposes
+      // a bit lost by adding the local offset to the parent translation.
+      return {
+        min: {
+          x: -upperSum(upperSum(-p.x, -x), radius),
+          y: -upperSum(upperSum(-p.y, -y), radius),
+          z: -upperSum(upperSum(-p.z, -z), radius),
+        },
+        max: {
+          x: upperSum(upperSum(p.x, x), radius),
+          y: upperSum(upperSum(p.y, y), radius),
+          z: upperSum(upperSum(p.z, z), radius),
+        },
+      };
+    }
+    const { min, max } = read(pose);
+    // Unit turns preserve length. Even if the translations cancel, each
+    // local coordinate is bounded by sqrt(3) times the sum of the world,
+    // parent and local offset maxima. No second hull traversal is needed.
+    const size = Math.max(
+      offset, Math.abs(p.x), Math.abs(p.y), Math.abs(p.z),
+      -min.x, max.x, -min.y, max.y, -min.z, max.z,
+    );
+    // Allow 16 eps per input one-norm per turn, plus frame composition,
+    // extent sums, translations and gradual underflow.
+    const error = 1024 * (Number.EPSILON * size + Number.MIN_VALUE);
+    for (const axis of ["x", "y", "z"] as const) {
+      min[axis] = -upperSum(-min[axis], error);
+      max[axis] = upperSum(max[axis], error);
+    }
+    return { min, max };
+  };
+}
+
+function prepareBounds(
+  shape: IAutoMoviePhysicalShape,
+  own: IAutoMovieRigidTransform,
+  sphereRadius: number | undefined,
 ): (pose: IAutoMovieRigidTransform) => IAutoMoviePhysicalShapeBounds.IResult {
   const matrix: Float64Array = new Float64Array(9);
-  const own: IAutoMovieRigidTransform = shape.transform;
   const ox: number = own.position.x;
   const oy: number = own.position.y;
   const oz: number = own.position.z;
   const ownSafe: boolean =
     Math.abs(ox) < 1e150 && Math.abs(oy) < 1e150 && Math.abs(oz) < 1e150;
-  if (shape.kind === "sphere" && ownSafe && Math.abs(shape.radius) < 1e150) {
-    const { radius } = shape;
+  if (sphereRadius !== undefined && ownSafe && Math.abs(sphereRadius) < 1e150) {
+    const radius = sphereRadius;
     const hasOffset: boolean = ox !== 0 || oy !== 0 || oz !== 0;
     return (pose) => {
       const origin: IAutoMovieVector3 = pose.position;

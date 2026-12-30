@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { authoredLimit } from "./authoredLimit";
+import { quotient } from "./quotient";
 import { quantity } from "./quantity";
 import { scaled } from "./scaled";
 
@@ -49,7 +50,7 @@ export function roundSize<D extends string>(
     constraints: [],
     across: {},
   };
-  size.across[given] = given === across ? 1 : 1 / Math.PI;
+  size.across[given] = given === across ? 1 : quotient<never>(1, Math.PI);
   if (given === across) size.laws[girth] = scaled(Math.PI, quantity<D>(across));
   else
     size.laws[across] = {
@@ -70,9 +71,7 @@ export function roundSize<D extends string>(
   const rule = band === undefined ? limit : "value" in band ? undefined : band;
   if (given !== ruled && rule !== undefined)
     size.constraints.push({
-      terms: { [given]: given === across ? Math.PI : 1 / Math.PI } as Partial<
-        Record<D, number>
-      >,
+      terms: { [given]: given === across ? Math.PI : quotient<never>(1, Math.PI) } as IAutoMovieModelConstraint<D>["terms"],
       ...(typeof rule.minimum === "number" ? { minimum: rule.minimum } : {}),
       ...(typeof rule.maximum === "number" ? { maximum: rule.maximum } : {}),
       reason: rule.source,
@@ -102,5 +101,5 @@ interface IRoundSize<D extends string> {
   constraints: IAutoMovieModelConstraint<D>[];
 
   /** The width across in a constraint's terms, by the size that is given. */
-  across: Partial<Record<D, number>>;
+  across: Partial<Record<D, IAutoMovieModelDeclaration.IExpression<never>>>;
 }

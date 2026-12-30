@@ -1,12 +1,15 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeMirror as Mirror } from "../../../models/architecture/interior/AutoMovieArchetypeMirror";
+import { authoredLimits } from "../../authored-measures/authoredLimits";
+import { MIRROR_WALL_FIT } from "../../mounted-fixtures/MIRROR_WALL_FIT";
+import { standingMirrorFit } from "../../mounted-fixtures/standingMirrorFit";
 import { FIXTURE_SIZES } from "../../mounted-fixtures/FIXTURE_SIZES";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { blockSolid } from "../mechanism/blockSolid";
-import { catalogued } from "../mechanism/catalogued";
+import { declareDrawnPart } from "../mechanism/declareDrawnPart";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
 import { heft } from "../mechanism/heft";
@@ -30,17 +33,41 @@ export function declareMirrorPart(params: Mirror.IPartParams): IAutoMoviePartAss
 /** A glass that lies flush in its frame. */
 function wallMirror(params: Mirror.IWallPartParams): IAutoMoviePartAssembly {
   const { kind: _kind, size: model, mass, drawings, ...stated } = params;
-  const { width, height, bottom, frame, offset, glass } = sized<
-    "width" | "height" | "bottom" | "frame" | "offset" | "glass"
-  >(
+  const size = sized<Mirror.Dimension>(
     {
       ...middled<Mirror.Dimension>(Mirror.BANDS.wall),
-      ...catalogued(Mirror.SIZES.wall!, model),
+      ...Mirror.SIZES.wall![model ?? "24x36"],
       bottom: Mirror.REFERENCE.wall.bottom,
       glass: FIXTURE_SIZES.mirror.glass,
     },
-    stated,
+    { ...stated, mass: mass ?? Mirror.REFERENCE.wall.mass },
   );
+  return declareDrawnPart<Mirror.Dimension>(
+    {
+      family: "mirror",
+      units: Mirror.UNITS,
+      limits: authoredLimits<Mirror.Dimension>(Mirror.UNITS, {
+        width: "The frame has a width.",
+        height: "The frame has a height.",
+        bottom: "The glass hangs above the floor.",
+        frame: "The frame surrounds the glass.",
+        offset: "The face stands off the wall.",
+        glass: "The pane has a thickness.",
+        mass: "The mirror has a mass.",
+      }),
+      constraints: MIRROR_WALL_FIT,
+    },
+    size,
+    (bound) => wallAssembly(bound, drawings),
+  );
+}
+
+/** The frame opening and reflecting face share the same clear spans. */
+function wallAssembly(
+  size: Readonly<Record<Mirror.Dimension, PartMeasure>>,
+  drawings: Mirror.IPartOptions["drawings"],
+): IAutoMoviePartAssembly {
+  const { width, height, bottom, frame, offset, glass } = size;
   const x: PartMeasure = times(0.5, width);
   const across: PartMeasure = minus(width, times(2, frame));
   const up: PartMeasure = minus(height, times(2, frame));
@@ -68,7 +95,7 @@ function wallMirror(params: Mirror.IWallPartParams): IAutoMoviePartAssembly {
         sites: { face: padContact([across, up], [0, middle, offset], facing("+z")) },
       },
     },
-    totalKg: mass ?? Mirror.REFERENCE.wall.mass,
+    totalKg: size.mass,
     drawings,
   });
 }
@@ -81,22 +108,51 @@ const SIDES = [
 /** A glass on a board that hangs by two pins, or stands fixed where no tilt is stated. */
 function standingMirror(params: Mirror.IChevalPartParams): IAutoMoviePartAssembly {
   const { kind: _kind, tilt, mass, build, drawings, ...stated } = params;
-  const { play, pin, rail } = { ...Mirror.BUILD, ...build };
-  const size = sized<
-    "width" | "height" | "depth" | "panel" | "foot" | "post" | "pivot" | "glass"
-  >(
+  const frame = { ...Mirror.BUILD, ...build };
+  const size = sized<Mirror.Dimension>(
     {
       ...middled<Mirror.Dimension>(Mirror.BANDS.cheval),
       panel: Mirror.REFERENCE.cheval.panel,
       foot: Mirror.REFERENCE.cheval.foot,
       glass: FIXTURE_SIZES.mirror.glass,
     },
-    stated,
+    { ...stated, mass: mass ?? Mirror.REFERENCE.cheval.mass, tilt },
   );
+  return declareDrawnPart<Mirror.Dimension>(
+    {
+      family: "mirror",
+      units: Mirror.UNITS,
+      limits: authoredLimits<Mirror.Dimension>(Mirror.UNITS, {
+        width: "The stand has a width.",
+        height: "The stand has a height.",
+        depth: "The feet have a depth.",
+        panel: "The panel has a thickness.",
+        foot: "The feet have a height.",
+        glass: "The pane has a thickness.",
+        mass: "The mirror has a mass.",
+        ...(stated.post === undefined ? {} : { post: "The posts have a width." }),
+        ...(stated.pivot === undefined ? {} : { pivot: "The pins stand above the floor." }),
+        ...(tilt === undefined ? {} : { tilt: "The panel tilts about its pins." }),
+      }),
+      constraints: standingMirrorFit(stated.post !== undefined, stated.pivot !== undefined, frame.play),
+    },
+    size,
+    (bound) => standingAssembly(bound, params, frame, drawings),
+  );
+}
+
+/** Mount the panel between its two pins, fixed when the author omits tilt. */
+function standingAssembly(
+  size: Readonly<Record<Mirror.Dimension, PartMeasure>>,
+  params: Mirror.IChevalPartParams,
+  { play, pin, rail }: Mirror.IBuild,
+  drawings: Mirror.IPartOptions["drawings"],
+): IAutoMoviePartAssembly {
   const { width, height, depth, panel, foot, glass } = size;
+  const tilt = params.tilt === undefined ? undefined : size.tilt;
   // A post is as wide as the panel is thick, and the pins hold the middle of the panel.
-  const post: PartMeasure = stated.post ?? panel;
-  const pivot: PartMeasure = stated.pivot ?? times(0.5, plus(height, foot));
+  const post: PartMeasure = params.post === undefined ? panel : size.post;
+  const pivot: PartMeasure = params.pivot === undefined ? times(0.5, plus(height, foot)) : size.pivot;
   const x: PartMeasure = times(0.5, width);
   const half: PartMeasure = times(0.5, panel);
   const edge: PartMeasure = minus(x, post, play);
@@ -104,7 +160,7 @@ function standingMirror(params: Mirror.IChevalPartParams): IAutoMoviePartAssembl
   const stand: Record<string, IPartSolid> = {
     rail: tubeSolid(
       "beech",
-      [times(0.5 * rail, foot), 0],
+      [times(rail, times(0.5, foot)), 0],
       minus(width, times(2, post)),
       [minus(post, x), times(0.5, foot), 0],
       { turn: facing("+x"), ...heft(0.6) },
@@ -127,7 +183,7 @@ function standingMirror(params: Mirror.IChevalPartParams): IAutoMoviePartAssembl
     );
     stand[`${side}Pin`] = tubeSolid(
       "steel",
-      [times(0.5 * pin, panel), 0],
+      [times(pin, times(0.5, panel)), 0],
       plus(times(0.5, post), play),
       [sign === 1 ? edge : minus(times(0.5, post), x), pivot, 0],
       { turn: facing("+x"), ...heft(0.02) },
@@ -168,7 +224,7 @@ function standingMirror(params: Mirror.IChevalPartParams): IAutoMoviePartAssembl
   };
   return declareMechanismPart({
     members: { body: { solids: stand }, [tilt === undefined ? "panel" : "tilt"]: hanging },
-    totalKg: mass ?? Mirror.REFERENCE.cheval.mass,
+    totalKg: size.mass,
     drawings,
   });
 }

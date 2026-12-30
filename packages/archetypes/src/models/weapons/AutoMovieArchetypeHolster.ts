@@ -258,7 +258,7 @@ export namespace AutoMovieArchetypeHolster {
 
   /** The range of a scabbard's length for a blade whose source gives a range. */
   export const BLADE_BANDS: Readonly<
-    Record<"sabre" | "katana", Readonly<Record<"length", IAutoMovieModelBand | IAutoMovieModelValue>>>
+    Record<"sabre" | "katana", Readonly<Record<"length", IAutoMovieModelBand<IAutoMovieModelDeclaration.IExpression<never>> | IAutoMovieModelValue>>>
   > = HOLSTER_BLADE_BANDS;
 
   /**

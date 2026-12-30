@@ -3,6 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeFishingRod } from "../../models/props/tool/AutoMovieArchetypeFishingRod";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
@@ -41,7 +42,7 @@ export function declareFishingRodPart(
   const free: IObjectPart.Measure = difference<string>(length, gripLength);
   const blank = bendingRod("bend", {
     stations: Array.from({ length: BEND.links + 1 }, (_, index) => ({
-      y: sum<string>(gripLength, scaled<string>(index / BEND.links, free)),
+      y: sum<string>(gripLength, scaled<string>(quotient<string>(index, BEND.links), free)),
       radius: scaled<string>(0.5, size.blankDiameter),
     })),
     bend: { most: params.bend ?? BEND.most, bothWays: true },

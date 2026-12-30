@@ -32,6 +32,33 @@ export namespace AutoMovieKinematicsCoordinateTolerance {
     return coordinateTolerance(rig, coordinate, tolerance);
   }
 
+  /** Default staging clock tolerance (seconds), independent of local spatial extent. */
+  export const DEFAULT_CLOCK_TOLERANCE: number = 0.001;
+
+  /**
+   * Compose Geometry-measured spatial and angular tolerances with the default staging clock
+   * tolerance into a complete {@link IAutoMovieTolerance}.
+   *
+   * Returns `null` when the spatial measurement is `null` or either component is non-finite
+   * or non-positive so callers report a `missing` tolerance finding instead of inventing one.
+   */
+  export function staging(
+    spatial: Pick<IAutoMovieTolerance, "distance" | "angle"> | null,
+  ): IAutoMovieTolerance | null {
+    if (spatial === null) return null;
+    const { distance, angle } = spatial;
+    if (
+      !(Number.isFinite(distance) && distance > 0) ||
+      !(Number.isFinite(angle) && angle > 0)
+    )
+      return null;
+    return {
+      distance,
+      angle,
+      time: DEFAULT_CLOCK_TOLERANCE,
+    };
+  }
+
   /**
    * Give the greatest way past the end of its range that counts as none, in the unit of the
    * coordinate.

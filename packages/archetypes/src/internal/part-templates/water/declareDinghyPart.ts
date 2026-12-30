@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeDinghy as Dinghy } from "../../../models/vehicles/water/AutoMovieArchetypeDinghy";
-import { quotient } from "../../authored-measures/quotient";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
+import type { IPartLine } from "../mechanism/IPartLine";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -16,13 +16,14 @@ import { gripContact } from "../mechanism/gripContact";
 import { middled } from "../mechanism/middled";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
+import { passedOn } from "../mechanism/passedOn";
 import { plus } from "../mechanism/plus";
 import { pointContact } from "../mechanism/pointContact";
 import { product } from "../mechanism/product";
 import { sized } from "../mechanism/sized";
 import { tilted } from "../mechanism/tilted";
 import { times } from "../mechanism/times";
-import { turning } from "../mechanism/turning";
+import { tubeSolid } from "../mechanism/tubeSolid";
 import { dinghyHull } from "./dinghyHull";
 
 /**
@@ -50,7 +51,7 @@ export function declareDinghyPart(params: Dinghy.IPartParams = {}): IAutoMoviePa
   );
   const boom: PartMeasure = stated.boom ?? times(0.64, given.length);
   const mast: PartMeasure = stated.mastAhead ?? times(0.25, given.length);
-  const luff: PartMeasure = luffOf(given.mainArea, boom);
+  const luff = { dimension: "sailLuff" };
   const size: typeof given = { ...given, boom, luff, mastAhead: mast };
   const { rim, floorHeight, gooseneck, rudderGap, rudderThickness, rudderDepth, beam } = size;
   const hull = dinghyHull(form, size);
@@ -72,30 +73,33 @@ export function declareDinghyPart(params: Dinghy.IPartParams = {}): IAutoMoviePa
     at: [0, 0, 0],
     shape: {
       type: "loft",
-      outer: [-0.5 * rig.cloth, 0.5 * rig.cloth].map((x) => corners.map(([y, z]) => ({ x, y, z }))),
+      outer: [times(-0.5, rig.cloth), times(0.5, rig.cloth)].map((x) => corners.map(([y, z]) => ({ x, y, z }))),
     },
   });
   // The free edge of the mainsail runs straight from the clew to the head.
-  const seamed = rigged(times(1 - rig.seam, boom), times(rig.seam, luff));
+  const seamed = rigged(product(minus(1, rig.seam), boom), times(rig.seam, luff));
   const seam = rigged(0, times(rig.seam, luff));
 
   const hounds: PartPoint = [0, plus(gooseneck, times(rig.hounds, luff)), mast];
   const foot: PartPoint = [0, rim, minus(times(0.5, size.length), times(0.5, size.plank))];
   const stay = (from: PartPoint): IPartSolid =>
-    barSolid("stainlessSteel", [0.5 * rig.stay, 0], from, hounds, BY_VOLUME);
+    barSolid("stainlessSteel", [times(0.5, rig.stay), 0], from, hounds, BY_VOLUME);
   const forestay = (share: number): readonly [PartMeasure, PartMeasure] => [
-    plus(times(1 - share, foot[1]), times(share, hounds[1])),
-    plus(times(1 - share, foot[2]), times(share, mast)),
+    plus(product(minus(1, share), foot[1]), times(share, hounds[1])),
+    plus(product(minus(1, share), foot[2]), times(share, mast)),
   ];
-  const abaft: PartMeasure = minus(mast, rig.abaft);
-  const chain: PartMeasure = minus(rim, rig.under);
-  const side: PartMeasure = hull.side(abaft, chain);
+  const shroud = (shell: string): IPartLine => ({
+    from: { port: { use: shell, name: "chainplate" } },
+    to: { at: hounds },
+    radius: times(0.5, rig.stay),
+    material: "stainlessSteel",
+  });
 
   const block: PartPoint = [0, plus(floorHeight, sheet.up), sheet.ahead];
   // From the block to the hand that holds the tail.
-  const rise: number = sheet.handUp - sheet.up;
-  const run: number = sheet.handAhead - sheet.ahead;
-  const beyond: number = 1 + sheet.spare / Math.sqrt(rise * rise + run * run);
+  const rise: PartMeasure = minus(sheet.handUp, sheet.up);
+  const run: PartMeasure = minus(sheet.handAhead, sheet.ahead);
+  const free = { dimension: "sheetReach" };
 
   const hinge: PartMeasure = minus(stern, rudderGap);
   const tillerEnd: PartPoint = [0, plus(rim, helm.tip), plus(stern, size.tillerLength)];
@@ -121,22 +125,20 @@ export function declareDinghyPart(params: Dinghy.IPartParams = {}): IAutoMoviePa
           BY_VOLUME,
         ),
         forestay: stay(foot),
-        leftShroud: stay([side, chain, abaft]),
-        rightShroud: stay([times(-1, side), chain, abaft]),
         sheetPost: barSolid(
           "stainlessSteel",
-          [0.5 * sheet.post, 0],
+          [times(0.5, sheet.post), 0],
           [0, floorHeight, sheet.ahead],
           block,
           BY_VOLUME,
         ),
-        sheetBlock: ballSolid("nylon", 0.5 * sheet.block, block, BY_VOLUME),
+        sheetBlock: ballSolid("nylon", times(0.5, sheet.block), block, BY_VOLUME),
         ...Object.fromEntries(
           rudder.pins.map((up, order) => [
             `rudderPin${order}`,
             barSolid(
               "stainlessSteel",
-              [0.5 * rudder.pin, 0],
+              [times(0.5, rudder.pin), 0],
               [0, up, stern],
               [0, up, minus(hinge, rudder.lap)],
               BY_VOLUME,
@@ -212,12 +214,12 @@ export function declareDinghyPart(params: Dinghy.IPartParams = {}): IAutoMoviePa
         head: boxSolid(
           "epoxyGlassFibre",
           [rudderThickness, rim, rudder.deep],
-          [0, plus(rudder.low, times(0.5, rim)), minus(hinge, 0.5 * rudder.deep)],
+          [0, plus(rudder.low, times(0.5, rim)), minus(hinge, times(0.5, rudder.deep))],
           BY_VOLUME,
         ),
         tiller: barSolid(
           "aluminium",
-          [0.5 * helm.thick, 0],
+          [times(0.5, helm.thick), 0],
           [0, plus(rim, helm.root), minus(hinge, helm.lap)],
           tillerEnd,
           BY_VOLUME,
@@ -232,7 +234,7 @@ export function declareDinghyPart(params: Dinghy.IPartParams = {}): IAutoMoviePa
         type: "hinge",
         at: tillerEnd,
         turn: FORWARD,
-        range: [-extension.swing, extension.swing],
+        range: [times(-1, extension.swing), extension.swing],
         home: 0,
       },
     },
@@ -242,7 +244,7 @@ export function declareDinghyPart(params: Dinghy.IPartParams = {}): IAutoMoviePa
         type: "hinge",
         at: tillerEnd,
         turn: LIFTING,
-        range: [-extension.lower, extension.raise],
+        range: [times(-1, extension.lower), extension.raise],
         home: 0,
       },
       solids: {
@@ -269,7 +271,7 @@ export function declareDinghyPart(params: Dinghy.IPartParams = {}): IAutoMoviePa
         type: "hinge",
         at: block,
         turn: FORWARD,
-        range: [-sheet.swing, sheet.swing],
+        range: [times(-1, sheet.swing), sheet.swing],
         home: 0,
       },
     },
@@ -279,26 +281,28 @@ export function declareDinghyPart(params: Dinghy.IPartParams = {}): IAutoMoviePa
         type: "hinge",
         at: block,
         turn: LIFTING,
-        range: [-sheet.lower, sheet.raise],
+        range: [times(-1, sheet.lower), sheet.raise],
         home: 0,
       },
       solids: {
-        tail: barSolid(
-          "polyester",
-          [times(0.5, size.sheetDiameter), 0],
-          block,
-          [0, plus(block[1], beyond * rise), sheet.ahead + beyond * run],
-          BY_VOLUME,
-        ),
-      },
-      sites: {
-        // The palm looks along the tail toward the stern.
-        mainSheet: gripContact(
-          size.sheetTail,
-          times(0.5, size.sheetDiameter),
-          [0, plus(floorHeight, sheet.handUp), sheet.handAhead],
-          turning("x", { function: "atan", of: -rise / run }, FORWARD),
-        ),
+        tail: {
+          ...tubeSolid(
+            "polyester",
+            [times(0.5, size.sheetDiameter), 0],
+            plus(free, sheet.spare),
+            block,
+            BY_VOLUME,
+          ),
+          out: [0, rise, run],
+          sites: {
+            mainSheet: gripContact(
+              size.sheetTail,
+              times(0.5, size.sheetDiameter),
+              [0, free, 0],
+              facing("-z", "+y"),
+            ),
+          },
+        },
       },
     },
   };
@@ -308,13 +312,7 @@ export function declareDinghyPart(params: Dinghy.IPartParams = {}): IAutoMoviePa
       joint: {
         type: "hinge",
         at: foot,
-        turn: tilted(
-          "x",
-          times(-1, {
-            function: "atan",
-            of: quotient(minus(foot[2], mast), minus(hounds[1], foot[1])),
-          }),
-        ),
+        turn: tilted("x", { dimension: "stayLean" }),
         range: [times(-1, size.jibSwing), size.jibSwing],
         home: 0,
       },
@@ -327,9 +325,13 @@ export function declareDinghyPart(params: Dinghy.IPartParams = {}): IAutoMoviePa
       },
       ports: { jibClew: { at: [0, size.jibClewHeight, plus(mast, size.jibClewAhead)] } },
     };
-  return declareMechanismPart({
+  const boat = declareMechanismPart({
+    pairs: [],
+    opposed: ["boom", "rudder", "extensionSwing", "sheetSwing", ...(jib === "fitted" ? ["jib"] : [])],
     members,
     lines: {
+      leftShroud: shroud("body-leftShell"),
+      rightShroud: shroud("body-rightShell"),
       mainSheetReturn: {
         from: { on: "boom", at: [0, gooseneck, minus(mast, boom)] },
         to: { at: block },
@@ -340,10 +342,33 @@ export function declareDinghyPart(params: Dinghy.IPartParams = {}): IAutoMoviePa
     totalKg: size.mass,
     drawings,
   });
-}
-
-/** The height of a mainsail, which is half the rectangle of its boom and its luff. */
-function luffOf(area: PartMeasure, boom: PartMeasure): PartMeasure {
-  // Compare the sail to a square on its boom so both operands carry area.
-  return product(times(2, boom), quotient(area, product(boom, boom)));
+  // The forestay runs from the bow back to the hounds on the mast.
+  const riggedBoat = jib === "fitted" ? passedOn(boat, {
+    bindings: {
+      stayBack: minus(mast, foot[2]), stayUp: minus(hounds[1], foot[1]),
+    },
+    draw: {
+      family: "dinghyForestay",
+      units: { stayBack: "m", stayUp: "m", stayLean: "degrees" },
+      laws: { stayLean: { type: "inclination", rise: "stayBack", run: "stayUp" } },
+    },
+  }) : boat;
+  return passedOn(riggedBoat, {
+    bindings: { sheetRise: rise, sheetRun: run, sailArea: given.mainArea, sailFoot: boom },
+    draw: {
+      family: "dinghyMain",
+      units: {
+        sheetRise: "m", sheetRun: "m", sheetReach: "m",
+        sailArea: "m2", sailFoot: "m", sailLuff: "m",
+      },
+      laws: {
+        sheetReach: { type: "distance", offsets: ["sheetRise", "sheetRun"] },
+        sailLuff: {
+          operator: "/",
+          left: times(2, { dimension: "sailArea" }),
+          right: { dimension: "sailFoot" },
+        },
+      },
+    },
+  });
 }

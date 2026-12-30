@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
 import { weighedCordOf } from "../yielding-parts/weighedCordOf";
@@ -35,7 +36,7 @@ export function declareHeldCord(props: {
 }): ITackForm {
   const { id, site, held, cord, hand, ring, out, diameter, grip, color } = props;
   const run: string = `${id}-run`;
-  const radius: number = diameter / 2;
+  const radius = M.times(0.5, diameter);
   return {
     parts: [
       {
@@ -51,7 +52,7 @@ export function declareHeldCord(props: {
         shape: {
           type: "strut",
           radius,
-          from: { part: run, align: { y: "min" }, offset: { y: -grip / 2 } },
+          from: { part: run, align: { y: "min" }, offset: { y: M.times(-0.5, grip) } },
           to: ring,
         },
       },
@@ -65,7 +66,7 @@ export function declareHeldCord(props: {
           align: { y: "min" },
           axes: "model",
           facing: { out, along: "y" },
-          reach: { x: grip / 2 },
+          reach: { x: M.times(0.5, grip) },
         },
         aperture: diameter,
         length: grip,

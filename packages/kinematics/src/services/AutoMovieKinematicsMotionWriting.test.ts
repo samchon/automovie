@@ -821,4 +821,28 @@ describe("The written motion", (): void => {
     assert.equal(siblingFaults.length, 1);
     assert.equal(siblingFaults[0]!.kind, "conflict");
   });
+
+  test("write deduplicates identical curves across bodies, places relation events, and preserves edit/restore digest parity", (): void => {
+    const related: relateBodies.IRelated = relateBodies({
+      end: 2,
+      bodies: [{ rig: GROUND_RIG, id: "a" }, { rig: GROUND_RIG, id: "b" }, { rig: GROUND_RIG, id: "c" }],
+      relations: [{ id: "touch", a: on(0), b: on(1), from: 0.5, to: 1.5, lead: 1 }],
+    });
+    const shared = standBodies(related, [still, still, still]);
+    const initial = acceptStaged(write(related, shared));
+    // Identical standing bodies 0 and 2 share deduplicated place/attitude curve indices.
+    assert.equal(initial.bodies[0]!.placements[0]!.place, initial.bodies[2]!.placements[0]!.place);
+    assert.equal(initial.bodies[0]!.placements[0]!.attitude, initial.bodies[2]!.placements[0]!.attitude);
+    assert.equal(initial.events.filter((e) => e.kind === "begin" || e.kind === "end").length, 2);
+
+    const moved = shared.map((p) => (p.body === 2
+      ? { ...p, place: curveOf("place", [0, 2], [[[2, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]]) }
+      : p));
+    const edited = acceptStaged(write(related, moved));
+    assert.ok(edited.curves.length > initial.curves.length);
+    assert.notEqual(edited.digest, initial.digest);
+    const restored = acceptStaged(write(related, shared));
+    assert.equal(restored.digest, initial.digest);
+    assert.deepEqual(restored, initial);
+  });
 });

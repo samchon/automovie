@@ -12,11 +12,13 @@ export function sumCoordinates(
   scene: IMeasuringScene,
   { body, coordinates }: IAutoMovieResolvedCoordinateUse,
 ): IComparison | null {
-  const state = scene.pose.bodies.find((one) => one.body === body);
+  const state = scene.poseByBody === undefined
+    ? scene.pose.bodies.find((one) => one.body === body)
+    : scene.poseByBody[body];
   if (state === undefined) return null;
-  const own: IMeasuringScene.IColumns | undefined = scene.columns.find(
-    (one) => one.body === body,
-  );
+  const own: IMeasuringScene.IColumns | undefined = scene.columnsByBody === undefined
+    ? scene.columns.find((one) => one.body === body)
+    : scene.columnsByBody[body];
   const change: Float64Array = new Float64Array(scene.width + 1);
   let value: number = 0;
   for (const coordinate of coordinates) {

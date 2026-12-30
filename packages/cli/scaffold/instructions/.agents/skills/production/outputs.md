@@ -1,6 +1,6 @@
 # Commissioned outputs
 
-Record the output and limits in [project context](project-context.md#commissioned-scope). Define required [checks](checks.md) before starting. Complete the commissioned route.
+Record the output and limits in [project context](project-context.md#commissioned-scope). Identify acceptance criteria at intake and follow the [production checks](checks.md) for implementation and verification. Complete the commissioned route.
 
 | Output | Route |
 | --- | --- |
@@ -22,4 +22,4 @@ Before programming the whole film, complete the screenplay's [acceptance or hand
 
 Start with the director's [first programming assignment](director.md#first-programming-assignment) and return findings to [their owners](director.md#repair-owners).
 
-A motion hint or direct 3D film is silent by default. Follow [commissioned soundtrack](../audio/soundtrack.md) when the commission includes sound.
+Keep motion hints and direct 3D films silent by default. Follow [commissioned soundtrack](../audio/soundtrack.md) when the commission includes sound.

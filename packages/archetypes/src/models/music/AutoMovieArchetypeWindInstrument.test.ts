@@ -16,6 +16,18 @@ describe("AutoMovieArchetypeWindInstrument", (): void => {
     assert.equal(parts.find(({ id }) => id === "leadPipe")!.color, "#d8dbe0");
   });
 
+  test("keeps every main key clear when a different finger lies closest to the bell", () => {
+    const { keys } = AutoMovieArchetypeWindInstrument.BUILD.saxophone;
+    for (const name of ["leftKey1", "leftKey2", "leftKey3", "rightKey1", "rightKey2", "rightKey3"]) {
+      const saxophone = create({
+        kind: "saxophone",
+        ...REFERENCE.saxophone,
+        build: { saxophone: { keys: { ...keys, [name]: 0.45 } } },
+      });
+      assertArchetypeFault(saxophone, "The keys lie above the bell.");
+    }
+  });
+
   test("reports valves that overlap", (): void => {
     assertArchetypeFault(
       create({ kind: "trumpet", ...REFERENCE.trumpet, valveSpacing: 0.01 }), /[Vv]alve\S* enters .* into \S*[Vv]alve/,

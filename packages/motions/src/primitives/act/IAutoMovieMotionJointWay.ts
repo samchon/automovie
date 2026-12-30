@@ -14,7 +14,7 @@ export interface IAutoMovieMotionJointWay {
    *
    * @exclusiveMinimum 0
    */
-  readonly begins: number;
+  readonly begins: IAutoMovieStagingNumber;
 
   /** Where it turns, degrees or metres. */
   readonly turn: IAutoMovieStagingNumber;

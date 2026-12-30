@@ -74,7 +74,7 @@ export function drawDoubleScull(
           reason: "The two footplates stand side by side.",
         },
         {
-          terms: { span: 0.5, beam: -section.rim / 2 },
+          terms: { span: 0.5, beam: scaled<never>(0.5, scaled<never>(-1, section.rim)) },
           minimum: 0,
           reason: "The locks stand outboard of the hull.",
         },

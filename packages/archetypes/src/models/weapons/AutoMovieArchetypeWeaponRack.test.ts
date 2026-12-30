@@ -8,7 +8,36 @@ import { openPartFixture } from "../../internal/test/archetypes/openPartFixture"
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { assertNear } from "../../internal/test/archetypes/assertNear";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeWeaponRack } from "./AutoMovieArchetypeWeaponRack";
+
+test("matches the centres of every seat and notch on a rack of stated sizes", () => {
+  for (const slots of [3, 4, 6]) {
+    const { site, model, affordance, reader } = prepareArchetype(AutoMovieArchetypeWeaponRack.create({
+      sizes: "specimen", width: 0.82, depth: 0.3, height: 0.9, base: 0.04, post: 0.05,
+      slots, mass: 10,
+      build: {
+        seat: { width: 0.06, depth: 0.08, recess: 0.012 },
+        notch: { width: 0.04, depth: 0.014 },
+      },
+    }));
+    assert.equal(model.affordances.length, 2 * slots);
+    assertNear(archetypeExtent(reader, "z", ["base"]).size, 0.3, "base depth");
+    for (let i = 1; i <= slots; ++i) {
+      const slot = site(`slot${i}`);
+      const rail = site(`rail${i}`);
+      assertNear(slot.x, ((i - 0.5) / slots - 0.5) * 0.72, "seat between posts");
+      assertNear(slot.y, 0.028, "seat floor");
+      assertNear(affordance(`slot${i}`).width!, 0.06, "seat width");
+      assertNear(affordance(`slot${i}`).depth!, 0.08, "seat depth");
+      assertNear(rail.x, slot.x, "aligned notch");
+      assertNear(rail.y, 0.875, "rail middle");
+      assertNear(rail.z, 0.011, "notch back");
+    }
+  }
+});
 
 function near(got: number, wanted: number, label: string): void {
   assert.ok(

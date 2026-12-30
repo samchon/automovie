@@ -1,4 +1,8 @@
 import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
+import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { carvedForm } from "../detail-forms/carvedForm";
 import { easedForm } from "../detail-forms/easedForm";
@@ -14,44 +18,48 @@ const wound = (
   floor: number,
   waist: Waist,
 ): IDetailForm.Dress => {
-  const flat = (at: number): number => {
-    const upper: number = waist.findIndex(
-      ([place], index) => index > 0 && place >= at,
-    );
-    const [[from, low], [to, high]] = [waist[upper - 1]!, waist[upper]!];
-    return low + ((at - from) / (to - from)) * (high - low);
-  };
-  const round = (at: number, share: number): IDetailForm.Station => [
+  const round = (at: IDetailForm.Length<never>, share: number) => ({
     at,
-    share,
-    share * flat(at),
-  ];
-  return carvedForm("y", [
-    round(0, 1),
-    round(0.03, 1),
-    ...Array.from({ length: rings }, (_, ring) => [
-      round(0.04 + (0.92 * ring) / rings, floor),
-      round(0.04 + (0.92 * (ring + 0.3)) / rings, 0.98),
-      round(0.04 + (0.92 * (ring + 0.7)) / rings, 0.98),
-    ]).flat(),
-    round(0.96, floor),
-    round(0.97, 1),
-    round(1, 1),
-  ]);
+    section: { type: "ellipse", half: [share, share] },
+  } as const);
+  const band = (ring: number, phase: number) =>
+    sum<never>(0.04, scaled<never>(0.92, quotient<never>(sum<never>(ring, phase), rings)));
+  return {
+    type: "finish",
+    bodies: [{
+      form: {
+        type: "drawn",
+        axis: "y",
+        scale: { axis: "v", samples: waist },
+        stations: [
+          round(0, 1),
+          round(0.03, 1),
+          ...Array.from({ length: rings }, (_, ring) => [
+            round(band(ring, 0), floor),
+            round(band(ring, 0.3), 0.98),
+            round(band(ring, 0.7), 0.98),
+          ]).flat(),
+          round(0.96, floor),
+          round(0.97, 1),
+          round(1, 1),
+        ],
+      },
+    }],
+  };
 };
 
 /** A flat haft wound crosswise, which leaves a diamond between every two bands. */
 const CROSSED = piecedForm(
   { dress: carvedForm("y", [[0, 0.95, 0.8, 3], [0.35, 0.9, 0.76, 3], [1, 0.98, 0.82, 3]]), size: [1, 1, 1] },
   { dress: carvedForm("y", [[0, 1, 0.94, 3], [1, 1, 0.96, 3]]), size: [1, 0.05, 1], at: [0, 0.475, 0] },
-  ...[-1, 1].flatMap((side) => [-1, 1].flatMap((lean) => Array.from({ length: 12 }, (
+  ...[-0.4, 0.4].flatMap((side) => [-38, 38].flatMap((lean) => Array.from({ length: 12 }, (
     _,
     index,
   ) => ({
     dress: easedForm(0.3),
     size: [0.16, [0, 0.2], 0.95],
-    at: [0.4 * side, -0.46 + (0.9 * (index + 0.5)) / 12, 0],
-    turn: { x: 38 * lean },
+    at: [side, sum<never>(-0.46, scaled<never>(0.9, quotient<never>(sum<never>(index, 0.5), 12))), 0],
+    turn: { x: lean },
   } as const)))),
 );
 
@@ -67,11 +75,25 @@ const ARM: readonly IDetailForm.Station[] = [
   [0.43, 0.98, 1, 6],
 ];
 
-const CROSS = carvedForm("z", [
-  ...ARM,
-  [0.5, 1, 1, 6],
-  ...[...ARM].reverse().map(([at, u, v, power]): IDetailForm.Station => [1 - at, u, v, power]),
-]);
+const arm = (outer: boolean) => (outer ? [...ARM].reverse() : ARM).map(([at, u, v, power]) => ({
+  at: outer ? difference<never>(1, at) : at,
+  section: { type: "ellipse", half: [u, v], power },
+} as const));
+
+const CROSS: IDetailForm.Dress = {
+  type: "finish",
+  bodies: [{
+    form: {
+      type: "drawn",
+      axis: "z",
+      stations: [
+        ...arm(false),
+        { at: 0.5, section: { type: "ellipse", half: [1, 1], power: 6 } },
+        ...arm(true),
+      ],
+    },
+  }],
+};
 
 /** An oval plate for a guard that is broad for its length. */
 const PLATE = carvedForm("y", [
@@ -175,11 +197,19 @@ export function swordDress(
   kind: AutoMovieArchetypeSword.Kind,
   { guard, guardForm, guardWidth }: Readonly<AutoMovieArchetypeSword.IShape>,
 ): readonly IDetailForm.Row[] {
+  const wide = { operator: ">", left: guard, right: scaled<never>(4, guardWidth) } as const;
+  const bar: IDetailForm.Dress = {
+    type: "finish",
+    bodies: [
+      { form: CROSS, enabled: wide },
+      { form: PLATE, enabled: difference<never>(1, wide) },
+    ],
+  };
   return [
     [/^grip$/, HILTS[kind].grip],
     [/^pommel$/, HILTS[kind].pommel],
     ...(guardForm === "cup"
       ? []
-      : [[/^guard$/, guardForm === "disc" ? DISC : guard > 4 * guardWidth ? CROSS : PLATE] as const]),
+      : [[/^guard$/, guardForm === "disc" ? DISC : bar] as const]),
   ];
 }

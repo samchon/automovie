@@ -14,6 +14,32 @@ import { drawHumanArms } from "../../profile-loft/limb/drawHumanArms";
 import { HUMAN_TEST_PEOPLE } from "../people/HUMAN_TEST_PEOPLE";
 import { createHumanConstructionLedger } from "./createHumanConstructionLedger";
 
+test("construction counts distinguish completed work from reuse and reject crossed stage boundaries", () => {
+  const ledger = createHumanConstructionLedger("registered", "repeat");
+  ledger.enter("surface", "host");
+  ledger.enter("registration", "host");
+  assert.throws(() => ledger.complete("surface"), /registration/u);
+  ledger.complete("registration");
+  ledger.complete("surface");
+  for (const type of ["service", "execute", "reuse", "service"])
+    ledger.observeCompiler({ type, name: "human.buildSurface" });
+  assert.equal(ledger.calls("service", "human.buildSurface"), 2);
+  assert.equal(ledger.calls("execute", "human.buildSurface"), 1);
+  assert.equal(ledger.calls("reuse", "human.buildSurface"), 1);
+  assert.equal(ledger.snapshot().surfaces, 3);
+  assert.equal(ledger.snapshot().sketchFits, 0);
+  assert.equal(ledger.snapshot().cacheHits, 1);
+  const close: (() => void)[] = [];
+  for (const name of ["human.skinSurface", "human.sketchSkin"])
+    ledger.observeCompiler({ type: "service", name }, (finish) => close.push(finish));
+  assert.equal(ledger.lastBoundary()?.status, "entered");
+  assert.equal(ledger.interrupt("aborted")?.stage, "human.sketchSkin");
+  close.pop()!();
+  assert.equal(ledger.interrupt("outer")?.stage, "human.skinSurface");
+  close.pop()!();
+  assert.equal(ledger.lastBoundary()?.status, "completed");
+});
+
 test("stage accounting distinguishes host builds from cache and archive hits, retains last boundary on interruption, and prevents double-charging", (): void => {
   const ledger = createHumanConstructionLedger("registered", "cold");
   ledger.enter("preparation", "host", "human.skinPreparation");
@@ -117,8 +143,8 @@ test("detached vs registered query accounting compares cold, repeat, unilateral 
   };
   let active = createHumanConstructionLedger("registered", "cold");
   const compiler = new AutoMovieCompiler({
-    observe(event): void {
-      active.observeCompiler(event);
+    observe(event, onComplete): void {
+      active.observeCompiler(event, onComplete);
     },
   });
   try {

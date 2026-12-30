@@ -140,7 +140,7 @@ test("a late hold keeps its own solved posture until release, across an unrelate
   near(read(2, prior).knot.pose.bodies[0]!.values[0]!, -40, TRIAL_SETTING.tolerance.angle, "held posture");
   near(read(1.75, [earlier(0.5, 25, true)]).near.bodies[0]!.values[0]!, 0,
     TRIAL_SETTING.tolerance.angle, "disjoint posture");
-  assert.equal(calls, 3, "one pose solve per target");
+  assert.equal(calls, 0, "each posture already holds the tip, so none is searched");
 });
 
 test("a hold keeps its posture where another body has met the held one behind it", (): void => {
@@ -761,7 +761,7 @@ test("a held chain keeps its stated opening and a posture at the opposite end", 
         first, { second, statements: [relation], open, roots: [] }, [], [], [],
       ));
       assert.ok(target);
-      assert.equal(calls, 1, "no separate solve to obtain the endpoint preference");
+      assert.ok(calls <= 1, "no separate solve to obtain the endpoint preference");
       if (second === 0 && extra.length === 0)
         near(target.knot.pose.bodies[0]!.values[0]!, opening, TRIAL_SETTING.tolerance.angle, "solved opening");
       return target.near.bodies[0]!.values[0]!;
@@ -822,11 +822,12 @@ test("a held tip asks again after a small turn of the root", () => {
     near(AutoMovieGeometryMath.cos(angle), 1, 0.001, "tip z");
     return { found, calls };
   };
-  const first = ask(1, 0, []);
+  // The root starts turned, because a tip that is already on its place needs no solve.
+  const first = ask(1, 0.5, []);
   assert.equal(first.calls, 1);
-  assert.equal(ask(1, 0, [first.found]).calls, 1);
-  assert.equal(ask(2, 0, [first.found]).calls, 0);
-  for (const turn of [-0.25, 0.25]) {
+  assert.equal(ask(1, 0.5, [first.found]).calls, 1);
+  assert.equal(ask(2, 0.5, [first.found]).calls, 0);
+  for (const turn of [0.25, 0.75]) {
     const next = ask(2, turn, [first.found]);
     assert.equal(next.calls, 1);
     assert.deepEqual(next.found.knot, ask(2, turn, []).found.knot);

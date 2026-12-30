@@ -2,6 +2,10 @@ import { AutoMovieGeometrySurfaceGapOperations } from "@automovie/geometry";
 
 import type { IClearanceSurfaceCache } from "./IClearanceSurfaceCache";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
+import type { IIndexedCorners } from "./IIndexedCorners";
+import { originalMeshCorners } from "./originalMeshCorners";
+
+const ZERO = new Float64Array(3);
 
 /**
  * Return the immutable `ISurfaceGapTriangle` coefficients for `triangleIndex` of `tree`,
@@ -9,7 +13,7 @@ import type { IClearanceWorkspace } from "./IClearanceWorkspace";
  */
 export function readSurfaceTriangle(
   work: IClearanceWorkspace,
-  tree: Float64Array,
+  tree: IIndexedCorners,
   corners: number,
   triangleIndex: number,
 ): AutoMovieGeometrySurfaceGapOperations.ISurfaceGapTriangle {
@@ -59,6 +63,14 @@ export function readSurfaceTriangle(
     null,
     0,
   );
+  // The rounded coefficients seed the search. Refinement must use the
+  // original supports about the mesh origin, never about the face centre.
+  if (tree.mesh) {
+    slot.source = originalMeshCorners(tree, triangleIndex, 1);
+    slot.origin = ZERO;
+    slot.turns = tree.mesh.turns;
+    slot.turnError = tree.mesh.turnError;
+  }
   cache.entries[triangleIndex] = slot;
   return slot;
 }

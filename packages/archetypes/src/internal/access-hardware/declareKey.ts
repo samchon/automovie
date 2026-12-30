@@ -43,7 +43,7 @@ export function declareKey(
         colors.bow,
         [
           circleOutline(scaled(build.bowHole, bowSize), {
-            x: scaled(-build.bowHolePlace, bowSize),
+            x: scaled(-1, scaled(build.bowHolePlace, bowSize)),
             y: 0,
           }),
         ],

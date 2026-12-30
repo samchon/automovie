@@ -51,6 +51,7 @@ export function declareStandPart(
 ): IAutoMoviePartAssembly {
   const usual: AutoMovieArchetypeMicrophone.IStandForm = MICROPHONE_STANDS[params.kind];
   const { top = usual.top, foot = usual.foot } = params;
+  const fixed: Record<string, IObjectPart.IPlaced> = {};
   const { size, kg } = ownSizes(reference, params, [
     params.build,
     // The reference mass is that of the usual form.
@@ -83,7 +84,7 @@ export function declareStandPart(
 
   const pieces: Record<string, IObjectPart.IPiece> = {
     ...(legged
-      ? standLegs("stand", {
+      ? standLegs(fixed, "stand", {
           at: [0, 0],
           joint: hub,
           reach: times(0.5, size.spread),
@@ -145,6 +146,7 @@ export function declareStandPart(
   }
   return declareObjectPart({
     kg,
+    fixed,
     pieces: dressPieces(pieces, [
       // A leg runs up from its foot here.
       [/^standLeg\d$/, ROUND_DRESSES.legFromFoot],

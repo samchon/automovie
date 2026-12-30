@@ -1,11 +1,14 @@
+import { wheelLockRelease } from "../../wheeled-carriages/wheelLockRelease";
 import type {
   IAutoMovieModelConstraint,
   IAutoMovieModelCoupling,
+  IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWheelchair as Wheelchair } from "../../../models/vehicles/land/AutoMovieArchetypeWheelchair";
-import { builtCount } from "../../authored-measures/builtCount";
+import { difference } from "../../authored-measures/difference";
+import { scaled } from "../../authored-measures/scaled";
 import { WHEELCHAIR_COLORS } from "../../wheeled-carriages/WHEELCHAIR_COLORS";
 import { WHEELCHAIR_RECIPE_MODELS } from "../../wheeled-carriages/WHEELCHAIR_RECIPE_MODELS";
 import { WHEELCHAIR_RECIPE_RANGES } from "../../wheeled-carriages/WHEELCHAIR_RECIPE_RANGES";
@@ -22,12 +25,10 @@ import { barSolid } from "../mechanism/barSolid";
 import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
 import { braking } from "../mechanism/braking";
-import { catalogued } from "../mechanism/catalogued";
 import { declareDrawnPart } from "../mechanism/declareDrawnPart";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
 import { gripContact } from "../mechanism/gripContact";
-import { leaning } from "../mechanism/leaning";
 import { least } from "../mechanism/least";
 import { middled } from "../mechanism/middled";
 import { minus } from "../mechanism/minus";
@@ -46,11 +47,12 @@ import { tubeSolid } from "../mechanism/tubeSolid";
 import { trailingCastor } from "./trailingCastor";
 
 type Dimension = Wheelchair.Dimension;
-type Size = Readonly<Record<Dimension, PartMeasure>>;
+type Drawn = Dimension | "seatPitch" | "seatDrop" | "seatRear" | "casterDrop" | "braceRise"
+  | "backPitch" | "caneRise" | "caneSetback";
+type Size = Readonly<Record<Drawn, PartMeasure>>;
 type Paint = Readonly<Record<Wheelchair.Colored, string>>;
 
 const SIDES = [["left", 1], ["right", -1]] as const;
-const LOCK_TRAVEL = 35;
 
 /** Constraints that keep a wheelchair's frame, footplates, casters and rear wheels clear. */
 function constraintsOf(
@@ -77,7 +79,8 @@ function constraintsOf(
     },
     {
       terms: { footDrop: 1 },
-      minimum: 1e-6,
+      minimum: 0,
+      open: "minimum",
       reason: "The footDrop must be positive so the footplates hang below the seat.",
     },
     {
@@ -156,10 +159,11 @@ export function declareWheelchairPart(params: Wheelchair.IPartParams = {}): IAut
   const models = WHEELCHAIR_RECIPE_MODELS[kind];
   const ranges = WHEELCHAIR_RECIPE_RANGES[kind];
   const keys = Object.keys(models) as Wheelchair.Model[];
-  const chosenKey: Wheelchair.Model | undefined =
-    model === "specimen" ? undefined : model ?? keys[Math.floor(keys.length / 2)];
-  const listed = chosenKey === undefined ? {} : catalogued(models, chosenKey);
-  const ranged = chosenKey === undefined ? {} : middled<Dimension>(ranges[chosenKey]);
+  const reference: Wheelchair.IKindModels = { selfPropelled: "sErgo125-400-7", transport: "ergo2-410-7" };
+  const chosenKey = model === "specimen" ? undefined : model ?? reference[kind];
+  const listed = chosenKey === undefined ? {} : models[chosenKey];
+  const range = chosenKey === undefined ? undefined : ranges[chosenKey];
+  const ranged = range === undefined ? {} : middled<Dimension>(range);
   const defaults = {
     ...WHEELCHAIR_REFERENCE.chair,
     ...(rims ? WHEELCHAIR_REFERENCE.rims : {}),
@@ -168,10 +172,36 @@ export function declareWheelchairPart(params: Wheelchair.IPartParams = {}): IAut
     ...ranged,
     ...listed,
   };
-  return declareDrawnPart<Dimension>(
+  return declareDrawnPart<Drawn>(
     {
       family: "wheelchair",
-      units: WHEELCHAIR_RECIPE_UNITS,
+      ...(model === undefined ? {} : {
+        choices: {
+          model: {
+            value: model,
+            options: Object.fromEntries([...keys, "specimen"].map((key) => [key, {}])),
+          },
+        },
+      }),
+      units: {
+        ...WHEELCHAIR_RECIPE_UNITS,
+        seatPitch: "degrees", seatDrop: "m", seatRear: "m", casterDrop: "m", braceRise: "m",
+        backPitch: "degrees", caneRise: "m", caneSetback: "m",
+      },
+      laws: {
+        // Heights along the upper rails are measured from the front of the seat.
+        seatPitch: difference<Drawn>(90, { dimension: "seatTilt" }),
+        seatDrop: { type: "run", rise: "seatDepth", angle: "seatPitch" },
+        seatRear: difference<Drawn>({ dimension: "seatHeight" }, { dimension: "seatDrop" }),
+        casterDrop: { type: "run", rise: "casterSetback", angle: "seatPitch" },
+        braceRise: { type: "run", rise: "hangerTube", angle: "seatPitch" },
+        backPitch: difference<Drawn>(90, { dimension: "backAngle" }),
+        caneRise: difference<Drawn>(
+          difference<Drawn>({ dimension: "height" }, scaled<Drawn>(0.5, { dimension: "gripDiameter" })),
+          { dimension: "seatRear" },
+        ),
+        caneSetback: { type: "run", rise: "caneRise", angle: "backPitch" },
+      },
       constraints: constraintsOf(rims, wheelLocks),
     },
     sized<Dimension>(defaults, stated),
@@ -206,7 +236,6 @@ function wheelchair(
   drawings: Wheelchair.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const { rims, locks, swingAway, mounted, wheelSpokes, rimStays } = options;
-  const stays: number = builtCount(rimStays, 1);
   const wheel: PartMeasure = times(0.5, S.wheelDiameter);
   const halfSeat: PartMeasure = times(0.5, S.seatWidth);
   const tube: PartMeasure = times(0.5, S.frameTube);
@@ -223,29 +252,14 @@ function wheelchair(
   const footFront: PartMeasure = minus(S.length, wheel);
   const footBack: PartMeasure = minus(footFront, S.plateDepth);
 
-  // The seat falls rearward from its front edge by seatTilt to the plane over the rear axle.
-  const seatSlope: PartMeasure = {
-    operator: "/",
-    left: { function: "sin", of: S.seatTilt },
-    right: { function: "cos", of: S.seatTilt },
-  };
-  const seatDrop: PartMeasure = product(S.seatDepth, seatSlope);
-  const seatRear: PartMeasure = minus(S.seatHeight, seatDrop);
+  const { seatRear } = S;
   const seatTurn = tilted("x", times(-1, S.seatTilt));
   const backTurn = tilted("x", times(-1, S.backAngle));
-  const backSpan = leaning(S.backHeight, S.backAngle);
-  const caneTopY: PartMeasure = minus(S.height, grip);
-  const caneRise: PartMeasure = minus(caneTopY, seatRear);
-  const backSlope: PartMeasure = {
-    operator: "/",
-    left: { function: "sin", of: S.backAngle },
-    right: { function: "cos", of: S.backAngle },
-  };
-  const caneTopZ: PartMeasure = times(-1, product(caneRise, backSlope));
+  const caneTopY: PartMeasure = plus(seatRear, S.caneRise);
+  const caneTopZ: PartMeasure = times(-1, S.caneSetback);
   const railFrontY: PartMeasure = minus(S.seatHeight, S.seatThickness, tube);
   const railRearY: PartMeasure = minus(seatRear, S.seatThickness, tube);
-  const railYAt = (z: PartMeasure): PartMeasure =>
-    plus(railRearY, product(z, seatSlope));
+  const pinY = minus(railFrontY, S.casterDrop);
 
   const frameFinish = { ...BY_VOLUME, color: paint.frame };
   const clothFinish = { ...BY_VOLUME, color: paint.cloth };
@@ -255,25 +269,31 @@ function wheelchair(
   const leverFinish = { ...BY_VOLUME, color: paint.lever };
   const axleFinish = { ...BY_VOLUME, color: paint.axle };
 
+  const front = [0, times(0.5, S.seatThickness), times(0.5, S.seatDepth)] as const;
   const solids: Record<string, IPartSolid> = {
-    seat: boxSolid(
-      "foamRubber",
-      [S.seatWidth, S.seatThickness, S.seatDepth],
-      [0, minus(S.seatHeight, times(0.5, seatDrop), times(0.5, S.seatThickness)), times(0.5, S.seatDepth)],
-      { ...clothFinish, turn: seatTurn },
-    ),
-    back: boxSolid(
-      "foamRubber",
-      [S.seatWidth, S.backHeight, S.backThickness],
-      [0, plus(seatRear, times(0.5, backSpan.up)), times(-0.5, backSpan.aside)],
-      { ...clothFinish, turn: backTurn },
-    ),
+    seat: {
+      ...boxSolid(
+        "foamRubber",
+        [S.seatWidth, S.seatThickness, S.seatDepth],
+        [0, S.seatHeight, S.seatDepth],
+        { ...clothFinish, turn: seatTurn },
+      ),
+      origin: front,
+      sites: { seat: seatContact([S.seatWidth, S.seatDepth], front) },
+    },
+    back: {
+      ...boxSolid(
+        "foamRubber",
+        [S.seatWidth, S.backHeight, S.backThickness],
+        [0, seatRear, 0],
+        { ...clothFinish, turn: backTurn },
+      ),
+      origin: [0, times(-0.5, S.backHeight), 0],
+    },
   };
-  const sites: Record<string, IPartContact> = {
-    seat: seatContact([S.seatWidth, S.seatDepth], [0, S.seatHeight, S.seatDepth], seatTurn),
-  };
+  const sites: Record<string, IPartContact> = {};
   const members: Record<string, IPartMember> = {};
-  const couplings: IAutoMovieModelCoupling[] = [];
+  const couplings: IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, string>[] = [];
   const pairs: (readonly [string, string])[] = [
     ...sidePairs("Spin", "Grip", "Footplate", "Arm", "CasterSwivel", "CasterSpin"),
   ];
@@ -301,7 +321,7 @@ function wheelchair(
     );
     const footplateSite: IPartContact = padContact(
       [halfSeat, S.plateDepth],
-      [times(0.5 * sign, halfSeat), plus(footY, times(0.5, S.plateThickness)), times(0.5, plus(footBack, footFront))],
+      [times(times(0.5, sign), halfSeat), plus(footY, times(0.5, S.plateThickness)), times(0.5, plus(footBack, footFront))],
       facing("+y"),
     );
     if (swingAway) {
@@ -358,7 +378,7 @@ function wheelchair(
       "steel",
       [tube, minus(tube, S.frameWall)],
       [xFrame, under, pin],
-      [xFrame, railYAt(pin), pin],
+      [xFrame, pinY, pin],
       frameFinish,
     );
     solids[`railUpper${side}`] = barSolid(
@@ -383,11 +403,12 @@ function wheelchair(
       axleFinish,
     );
     const braceZ: PartMeasure = plus(times(0.5, pin), times(sign, cross));
+    const braceY = plus(times(0.5, plus(railRearY, pinY)), times(times(0.5, sign), S.braceRise));
     solids[`brace${side}`] = barSolid(
       "steel",
       [cross, 0],
       [xFrame, lower, braceZ],
-      [times(-1, xFrame), railYAt(braceZ), braceZ],
+      [times(-1, xFrame), braceY, braceZ],
       frameFinish,
     );
 
@@ -412,14 +433,14 @@ function wheelchair(
       solids[`armPostRear${side}`] = barSolid(
         "steel",
         [cross, 0],
-        [xSeat, railYAt(armRearZ), armRearZ],
+        [xSeat, plus(railRearY, product(S.armRear, S.seatDrop)), armRearZ],
         [xSeat, arm, armRearZ],
         frameFinish,
       );
       solids[`armPostFront${side}`] = barSolid(
         "steel",
         [cross, 0],
-        [xSeat, railYAt(armFrontZ), armFrontZ],
+        [xSeat, plus(railRearY, product(S.armFront, S.seatDrop)), armFrontZ],
         [xSeat, arm, armFrontZ],
         frameFinish,
       );
@@ -505,19 +526,19 @@ function wheelchair(
           [minus(rimX, rimTubeRadius), wheel, 0],
           { ...alloyFinish, turn: facing("+x", "+z") },
         ),
+        stay: {
+          ...barSolid(
+            "aluminium",
+            [times(0.5, S.rimStay), 0],
+            [stayRoot, stayEdgeX, 0],
+            [rimRadius, rimX, 0],
+            alloyFinish,
+          ),
+          at: [0, wheel, 0],
+          turn: facing("+x", "+z"),
+          course: { shape: { type: "circle", clockwise: true }, count: rimStays, least: 1, first: 0 },
+        },
       };
-      for (let i = 0; i < stays; ++i) {
-        const angle: number = (i * 360) / stays;
-        const stayEnd = leaning(stayRoot, angle);
-        const rimEnd = leaning(rimRadius, angle);
-        rimSolids[`stay${i}`] = barSolid(
-          "aluminium",
-          [times(0.5, S.rimStay), 0],
-          [stayEdgeX, plus(wheel, stayEnd.aside), stayEnd.up],
-          [rimX, plus(wheel, rimEnd.aside), rimEnd.up],
-          alloyFinish,
-        );
-      }
       members[spinName] = {
         ...wheelMember,
         solids: { ...wheelMember.solids, ...rimSolids },
@@ -558,7 +579,12 @@ function wheelchair(
     if (locks) {
       const shoeRadius: PartMeasure = times(0.5, S.lockShoe);
       const station: PartMeasure = plus(wheel, shoeRadius, S.lockThrow);
-      const pivotY: PartMeasure = plus(wheel, S.lockReach);
+      // At the stop the shoe centre is level with the wheel axle.
+      const pivotY: PartMeasure = plus(wheel, {
+        function: "sqrt",
+        of: minus(product(S.lockReach, S.lockReach), product(S.lockThrow, S.lockThrow)),
+      });
+      const shoeY: PartMeasure = minus(pivotY, S.lockReach);
       const topY: PartMeasure = plus(S.seatHeight, S.lockRise);
       const lockPivot: PartPoint = [xTyre, pivotY, station];
       solids[`lockBracket${side}`] = barSolid(
@@ -574,22 +600,22 @@ function wheelchair(
           type: "hinge",
           at: lockPivot,
           turn: facing("+x", "+y"),
-          range: [0, LOCK_TRAVEL],
+          range: [0, { function: "asin", of: { operator: "/", left: S.lockThrow, right: S.lockReach } }],
           home: 0,
         },
         solids: {
           lever: barSolid(
             "steel",
             [times(0.5, S.lockLever), 0],
-            [xTyre, wheel, station],
+            [xTyre, shoeY, station],
             [xTyre, topY, station],
             leverFinish,
           ),
           shoe: barSolid(
             "steel",
             [shoeRadius, 0],
-            [minus(xTyre, times(0.5, S.tyreWidth)), wheel, station],
-            [plus(xTyre, times(0.5, S.tyreWidth)), wheel, station],
+            [minus(xTyre, times(0.5, S.tyreWidth)), shoeY, station],
+            [plus(xTyre, times(0.5, S.tyreWidth)), shoeY, station],
             leverFinish,
           ),
           grip: barSolid(
@@ -609,7 +635,7 @@ function wheelchair(
           ),
         },
       };
-      couplings.push(braking(spinName, lockName, 0.5 * LOCK_TRAVEL));
+      couplings.push(braking(spinName, lockName, wheelLockRelease(S.lockThrow, S.lockReach)));
     }
   }
 

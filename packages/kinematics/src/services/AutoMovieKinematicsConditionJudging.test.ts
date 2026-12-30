@@ -74,9 +74,29 @@ describe("A predicate over a motion", (): void => {
 
   test("a statement that asks nothing is untested", (): void => {
     const { staging, schedule, motion } = writeBoom(30);
-    const answer = AutoMovieKinematicsConditionJudging.judge({ staging, schedule, motion, first: true, side: "right", interval: { start: 1, end: 2 }, statement: 1e6 });
+    let curveReads = 0;
+    const watchedMotion = {
+      ...motion,
+      get curves() {
+        ++curveReads;
+        return motion.curves;
+      },
+    };
+    const answer = AutoMovieKinematicsConditionJudging.judge({ staging, schedule, motion: watchedMotion, first: true, side: "right", interval: { start: 1, end: 2 }, statement: 1e6 });
     assert.deepEqual(refuseStaged(answer).map(({ kind }) => kind), ["reference"]);
     assert.deepEqual(answer.value.windows.map(({ interval, outcome }) => [interval, outcome.type]), [[{ start: 1, end: 2 }, "untested"]]);
     assert.equal(answer.value.first, null);
+    assert.equal(curveReads, 0);
+
+    // Edit and restore parity against fresh judge, and first:true stops early compared to full-interval judging.
+    const pred = reaches(20);
+    const stmt = askBoom(staging, pred);
+    const initial = acceptStaged(AutoMovieKinematicsConditionJudging.judge({ staging, schedule, motion, first: false, side: "right", interval: { start: 0, end: 6 }, statement: stmt }));
+    const edited = acceptStaged(AutoMovieKinematicsConditionJudging.judge({ staging, schedule, motion, first: false, side: "right", interval: { start: 0, end: 6 }, statement: askBoom(staging, reaches(25)) }));
+    const restored = acceptStaged(AutoMovieKinematicsConditionJudging.judge({ staging, schedule, motion, first: false, side: "right", interval: { start: 0, end: 6 }, statement: stmt }));
+    assert.notDeepEqual(edited, initial);
+    assert.deepEqual(restored, initial);
+    const firstOnly = acceptStaged(AutoMovieKinematicsConditionJudging.judge({ staging, schedule, motion, first: true, side: "right", interval: { start: 0, end: 6 }, statement: stmt }));
+    assert.ok(firstOnly.first !== null && firstOnly.windows.length < initial.windows.length);
   });
 });

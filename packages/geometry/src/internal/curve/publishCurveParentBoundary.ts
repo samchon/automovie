@@ -24,7 +24,6 @@ export function publishCurveParentBoundary(
     edge === undefined ||
     edge.ownerRegion !== region ||
     edge.ownerBone !== bone ||
-    boundary.section.name !== boundary.id ||
     published.has(boundary.id)
   )
     throw new Error("Wrong or repeated parent boundary owner");

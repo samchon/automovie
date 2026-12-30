@@ -1,8 +1,9 @@
 /**
  * The existing periodic cubic's value reader and a local outward range.
- * The cyclic system's diagonal is twice the sum of its row, so each Jacobi
- * sweep at least halves the error and 64 sweeps end below binary64 rounding. Range conversion encloses that computed reader, not an exact
- * solution of the infinite-precision cyclic equations or tight extrema.
+ * The cyclic tridiagonal `1, 4, 1` system is solved directly in `O(m)` via
+ * Unser's two-pass recursive inverse filter (`z = sqrt(3) - 2`). Range
+ * conversion encloses that computed reader, not an exact solution of the
+ * infinite-precision cyclic equations or tight extrema.
  */
 export namespace IAutoMoviePeriodicCubic {
   /** One preparation shared by value reads and optional range admission. */

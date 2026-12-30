@@ -76,7 +76,15 @@ describe("the pockets of a coat, a skirt and trousers", (): void => {
     const { overlays, pattern: { panels }, seams, sites, topology } = result.value;
     for (const id of ids) {
       const panel = panels.find(({ openings }) => openings?.some((one) => one.id === id))!;
-      const upper = panel.openings!.find((one) => one.id === id)!.lips.find((lip) => lip.id === `${id}.upper`)!.points;
+      const { lips } = panel.openings!.find((one) => one.id === id)!;
+      const upper = lips.find((lip) => lip.id === `${id}.upper`)!.points;
+      const lower = lips.find((lip) => lip.id === `${id}.lower`)!.points;
+      const first: IAutoMovieVector2 = upper[0]!;
+      const last: IAutoMovieVector2 = upper.at(-1)!;
+      // The midpoint lies to the left of the upper lip by 2% of its length.
+      assert.equal(lower.length, 3);
+      assert.ok(Math.abs(lower[1]!.x - (first.x + last.x) / 2 + 0.02 * (last.y - first.y)) < 1e-9, id);
+      assert.ok(Math.abs(lower[1]!.y - (first.y + last.y) / 2 - 0.02 * (last.x - first.x)) < 1e-9, id);
       const bag = panels.find((one) => one.id === `${id}.bag`)!;
       const sewn = bag.edges.find((edge) => edge.id === "mouth")!.points;
       // The bag hangs from the upper lip, whose whole length its own edge has.

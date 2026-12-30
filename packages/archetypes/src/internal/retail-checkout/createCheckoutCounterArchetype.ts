@@ -241,7 +241,7 @@ export function createCheckoutCounterArchetype(
         },
         // Equal steps over the whole way round, by a hair closer than their pitch.
         spacing: { most: BELT_RIB.pitch },
-        travels: { id: "band", by: { of: "run" }, step: BELT_RIB.pitch },
+        travels: { id: "band", by: { of: "run" }, step: "distance" },
         sites: touching([
           {
             id: "slat",

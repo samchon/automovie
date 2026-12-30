@@ -4,6 +4,7 @@ import { weldDistance } from "../mesh-topology/weldDistance";
 import { searchSorted } from "../sorted-search/searchSorted";
 import { distance } from "../vectors/vector3/distance";
 import type { ICoursePath } from "./ICoursePath";
+import { sharedCourseStations } from "./sharedCourseStations";
 
 interface IStation {
   readonly steps: number;
@@ -20,6 +21,7 @@ export function courseStations(
     readonly copyFrame: (index: number) => IAutoMovieTransform;
     readonly spacing: number;
     readonly frame: (way: number) => IAutoMovieTransform;
+    readonly origin?: () => IAutoMovieTransform;
   } | {
     readonly places: readonly IAutoMovieTransform[];
     readonly closed: boolean;
@@ -55,6 +57,15 @@ export function courseStations(
     };
   }
   const { path, spacing, frame, closed, count, copyFrame } = course;
+  if (path.chain) {
+    const chain = path.chain;
+    let rows: readonly (readonly IStation[])[] | undefined;
+    return (copy) => {
+      if (closed) throw new RangeError("Shared link ends require open travel");
+      rows ??= sharedCourseStations(path, chain, count, spacing, metres, copyFrame, course.origin?.());
+      return rows[copy]!;
+    };
+  }
   const unit = metres ? 1 : spacing;
   // Travel can close an open path. Its last copy returns straight to the
   // first, in one step or by the chord in metres. The unoccupied tail of

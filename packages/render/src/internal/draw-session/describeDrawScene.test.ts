@@ -512,7 +512,7 @@ describe("stable identities", (): void => {
     assert.ok(prepared.success && prepared.value !== null);
     const prod = prepared.value;
 
-    const source = productionSchedule(prod).frameDependencies;
+    const source = productionSchedule(prod).value.frameDependencies;
     assert.deepEqual(source?.map(({ complete, files }) => [complete, files]), [
       [true, ["fonts/title.ttf"]], [true, []],
     ]);
@@ -541,7 +541,7 @@ describe("stable identities", (): void => {
     } finally {
       mounted.dispose();
     }
-    assert.deepEqual(productionSchedule(prod).frameDependencies, source);
+    assert.deepEqual(productionSchedule(prod).value.frameDependencies, source);
 
     const customBeforeDrawScene = await AutoMovieRenderFilm.subject("custom-before-draw", {
       durationSeconds: 2,

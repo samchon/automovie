@@ -23,6 +23,38 @@ const box: IAutoMovieModelDraw = {
   laws: { sum: { operator: "+", left: { dimension: "width" }, right: { dimension: "height" } } },
 };
 
+test("a constraint on repeated members applies precisely when their count is admitted", () => {
+  for (const value of [2, 0, -1, 2.5, Number.NaN, 5, 4]) {
+    const result = drawModel({
+      family: "rail", units: { pitch: "m" }, fixed: { pitch: 2 },
+      constraints: [{
+        requires: [{ name: "posts", value, least: 1, most: 4, reason: "Whole posts." }],
+        terms: { pitch: value }, maximum: 3, reason: "The row must fit the opening.",
+      }, { terms: { pitch: 1 }, maximum: 1, reason: "The pitch has its own limit." }],
+    });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map((finding) => finding.segments),
+      value === 2 || value === 4 ? [["constraints", 0], ["constraints", 1]] : [["constraints", 1]]);
+  }
+});
+
+test("a row that depends on two counts uses their shared ceiling before reading coefficients", () => {
+  for (const peer of [3, 4, 1, 6, 2.5]) {
+    const result = drawModel({
+      family: "frame", units: { pitch: "m" }, fixed: { pitch: 1 },
+      constraints: [{
+        requires: [{
+          name: "stations", value: 4, least: 2, reason: "Whole stations.",
+          budget: { total: 7, peer: { least: 2, value: peer } },
+        }],
+        terms: { pitch: 4 }, maximum: 3, reason: "The stations must fit.",
+      }],
+    });
+    assert.equal(result.success, peer === 4);
+    if (!result.success) assert.deepEqual(result.errors.map(({ segments }) => segments), [["constraints", 0]]);
+  }
+});
+
 test("a strict comparison jumps at the first representable greater size and returns a number", () => {
   for (const rise of [6 - 4 * Number.EPSILON, 6, 6 + 4 * Number.EPSILON]) {
     const result: ReturnType<typeof drawModel> = drawModel({
@@ -414,6 +446,32 @@ test("constraints on arithmetic results are checked after resolving their inputs
   });
   assert.ok(!result.success);
   assert.deepEqual(result.errors[0]!.segments, ["constraints", 0]);
+});
+
+test("constant formulas on either bound narrow a draw and check the completed row", () => {
+  const minimum = { operator: "+", left: 1, right: 0.5 } as const;
+  const maximum = { operator: "*", left: 1.25, right: 2 } as const;
+  for (const fixed of [{}, { width: 1 }, { width: 2 }, { width: 3 }]) {
+    const base = { ...box, fixed, seed: 3 };
+    const terms = { width: 1 };
+    const reason = "interval";
+    assert.deepEqual(
+      drawModel({ ...base, constraints: [{ terms, minimum, maximum, reason }] }),
+      drawModel({ ...base, constraints: [{ terms, minimum: 1.5, maximum: 2.5, reason }] }),
+    );
+  }
+  const broken = { operator: "/", left: 1, right: 0 } as const;
+  const result = drawModel({
+    ...box, fixed: { width: 2, height: 3 },
+    constraints: [
+      { terms: { width: 1 }, minimum: broken, maximum: broken, reason: "ratio" },
+      { terms: { height: 1 }, maximum, reason: "clearance" },
+    ],
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ segments }) => segments), [
+    ["constraints", 0, "minimum"], ["constraints", 0, "maximum"], ["constraints", 1],
+  ]);
 });
 
 test("a coefficient stated as a formula binds a draw as its number does", (): void => {

@@ -6,6 +6,7 @@ import type { AutoMovieArchetypeRitualProps } from "../../models/props/household
 export const RITUAL_PROPS_UNITS: Readonly<
   Record<AutoMovieArchetypeRitualProps.Dimension, AutoMovieModelUnit>
 > = {
+  tassels: "",
   diameter: "m",
   faceDiameter: "m",
   seatSide: "m",

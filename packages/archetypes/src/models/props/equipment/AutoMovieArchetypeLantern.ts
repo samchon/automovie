@@ -83,6 +83,9 @@ export namespace AutoMovieArchetypeLantern {
         >
       >
     > {
+    /** Colours of the built-in pieces, overriding only the named entries of {@link COLORS}. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Mass of the whole lantern, kilograms. */
     readonly kg?: number;
   }

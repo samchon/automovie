@@ -1,9 +1,12 @@
-import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { LEVEL } from "../../../internal/statement/LEVEL";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { onPart } from "../../../internal/statement/onPart";
@@ -11,14 +14,21 @@ import { shifted } from "../../../internal/statement/shifted";
 import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
+import { assertCutParity } from "../../../internal/test/staging/assertCutParity";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { assertRelationChange } from "../../../internal/test/staging/assertRelationChange";
+import { assertSupportRate } from "../../../internal/test/staging/assertSupportRate";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { drawActs } from "../../../internal/test/staging/drawActs";
 import { findStatement } from "../../../internal/test/staging/findStatement";
+import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { playInterrupted } from "../../../internal/test/staging/playInterrupted";
 import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+import { velocityAt } from "../../../internal/test/staging/velocityAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
 
@@ -42,9 +52,9 @@ test.each(["left", "right"] as const)("transfer off the %s foot preserves the ot
     const group = AutoMovieMotionWalk.onMarks({
       ...motion, body: "actor", ground, rests: { [side]: rest },
       marks: [
-        { side, lift: 0.05, to: mark, waits: 0.4 },
-        { side, lift: 0.05, to: shifted(mark, { z: 0.1 }) },
-        { side: other, lift: 0.05, to: shifted(mark, { x: -sign * 0.2 }) },
+        { side, lift: 0.05, leans: 0.5, to: mark, waits: 0.4 },
+        { side, lift: 0.05, leans: 0.5, to: shifted(mark, { z: 0.1 }) },
+        { side: other, lift: 0.05, leans: 0.5, to: shifted(mark, { x: -sign * 0.2 }) },
       ],
     });
     const release = findStatement(group, "way/named0At0", "goal");
@@ -106,7 +116,7 @@ test.each([1, 2])("public courses keep planted material through a repeated step 
       { side: "left", z: 0.08 }, { side: "left", z: 0.16 }, { side: "right", z: 0.16 },
     ] as const;
     const target = ({ side, z }: typeof steps[number]) => ({
-      side, lift: 0.04, to: shifted(ground, { x: i * 1.5 + (side === "left" ? 0.1 : -0.1), z }),
+      side, lift: 0.04, leans: 0.5, to: shifted(ground, { x: i * 1.5 + (side === "left" ? 0.1 : -0.1), z }),
     });
     const course = i === 0
       ? AutoMovieMotionWalk.onMarks({ ...props, ground, marks: [target(steps[0]), target(steps[1]), target(steps[2])] })
@@ -196,5 +206,150 @@ test("the shanks meet the floor before the delayed transfer without declared con
       assertNear(sole, -fall, "sole " + leg + " at " + t, 0.001);
       assertNear(gap, drop - fall, "shank " + leg + " at " + t, 0.001);
     }
+  }
+});
+
+test.each([0.15, 0.85])("a moving platform carries both footholds when the hips land at share %s", (leans) => {
+  const ground = onPart("platform", "top");
+  const speed = { ...ORIGIN, z: 0.04 };
+  const { played, errors, warnings } = drawActs({
+    seconds: 1.5, gravity: 0,
+    bodies: [
+      placeBox({ id: "platform", half: { x: 1, y: 0.1, z: 1 }, mass: 25, at: { ...ORIGIN, y: -0.1 }, velocity: speed }),
+      placeWalker({ id: "walker", legs: 2, height: 0.52, speed: speed.z, sole: { x: 0.03, z: 0.06 } }),
+    ],
+    statements: [
+      {
+        type: "path", id: "ride", during: during(STAGE_START, { ...STAGE_START, offset: 1.5 }), pace: { type: "keyed" },
+        course: {
+          type: "points", frame: ground, in: { type: "world" },
+          points: [
+            { at: STAGE_START, place: ORIGIN, velocity: speed },
+            { at: { ...STAGE_START, offset: 0.75 }, place: { ...ORIGIN, z: 0.03 }, velocity: speed },
+            { at: { ...STAGE_START, offset: 1.5 }, place: { ...ORIGIN, z: 0.06 }, velocity: speed },
+          ],
+          attitude: { type: "keyed", keys: [{ at: STAGE_START, rotation: LEVEL }] },
+        },
+      },
+      AutoMovieMotionWalk.onMarks({
+        id: "cross", from: STAGE_START, ground, body: { id: "walker", names: { leftSole: "foot0", rightSole: "foot1" } },
+        seconds: 0.6, shared: 0.25, loads: 0.4,
+        marks: [{ side: "left", to: shifted(ground, { x: 0.1, z: 0.12 }), lift: 0.04, leans }],
+      }),
+    ],
+  });
+  assert.deepEqual(errors, []);
+  assertActJoins(played, "walker", [null, "foot0", "foot1"], ["cross/off1", "cross/mid1", "cross/land1"]);
+  const off = played.second("cross/off1");
+  const mid = played.second("cross/mid1");
+  const land = played.second("cross/land1");
+  assertNear(land - off, 0.45, "swing");
+  assert.ok(played.frame("walker", "foot0", mid).position.y > 0.02);
+  for (const t of [off, mid, land, 1.25]) {
+    const deck = played.frame("platform", "top", t).position.z;
+    assertNear(deck, 0.04 * t, "platform at " + t);
+    assertNear(played.frame("walker", "foot1", t).position.z, deck, "standing foot at " + t);
+    if (t >= land) assertNear(played.frame("walker", "foot0", t).position.z, deck + 0.12, "landed foot at " + t);
+  }
+  // With no weight or pull the feet cannot accelerate the trunk sideways on the deck.
+  const root = played.frame("walker", null, land).position;
+  assertNear(root.x, 0, "the trunk keeps its lateral speed of zero");
+  const goal = played.report.statements.find(({ statement }) => statement.path.join("/") === "cross/way/rootAt2");
+  const x = goal?.answers.find(({ part }) => part === "x")?.outcome;
+  assert.ok(x?.type === "nearest" && x.remains.unit === "m", JSON.stringify(goal));
+  assertNear(Math.abs(x.remains.value), Math.abs(root.x - (leans === 0.15 ? -0.07 : 0.07)), "reported lateral miss");
+  assert.ok(warnings.some(({ kind, reason }) => kind === "missed" && reason.includes("rootAt2")),
+    JSON.stringify(warnings.map(({ kind, path, reason }) => ({ kind, path, reason }))));
+  assertNear(distanceOf(velocityAt(played, "walker", "foot0", off, "left"), speed), 0, "departs with platform", 0.001);
+  assertNear(distanceOf(velocityAt(played, "walker", "foot0", land, "right"), speed), 0, "lands with platform", 0.001);
+});
+
+test.each([
+  [0.15, "left"], [0.85, "left"],
+  [0.15, "right"], [0.85, "right"],
+] as const)("a loaded walker shifts the hips between the same marks at share %s stepping %s", (leans, side) => {
+  const sign = side === "left" ? 1 : -1;
+  const foot = side === "left" ? "foot0" : "foot1";
+  const bodies = [GROUND, placeWalker({ id: "walker", legs: 2, height: 0.52, speed: 0, sole: { x: 0.03, z: 0.06 } })];
+  const course: AutoMovieMotionWalk.IMarks = {
+    id: "cross", from: STAGE_START, ground, body: { id: "walker", names: { leftSole: "foot0", rightSole: "foot1" } },
+    seconds: 0.6, shared: 0.25, loads: 0.4,
+    marks: [{ side, to: shifted(ground, { x: 0.1 * sign, z: 0.12 }), lift: 0.04, leans }],
+  };
+  const played = playActs({ seconds: 1.5, bodies, statements: [AutoMovieMotionWalk.onMarks(course)] });
+  assertActJoins(played, "walker", [null, "foot0", "foot1"], ["cross/off1", "cross/mid1", "cross/land1"]);
+  const off = played.second("cross/off1");
+  const mid = played.second("cross/mid1");
+  const land = played.second("cross/land1");
+  assertNear(off, 0.4, "weight transfer", 0.001);
+  assertNear(mid, 0.625, "swing midpoint", 0.001);
+  assertNear(land, 0.85, "touchdown", 0.001);
+  const supporting = side === "left" ? "foot1" : "foot0";
+  const stays = side === "left" ? "touch1" : "touch0";
+  const support = ["cross/way/" + stays];
+  assertRelationChange(played, off, ["cross/way/touch0", "cross/way/touch1"], support);
+  assertRelationChange(played, land, support, [...support, "cross/way/touch2"]);
+  for (const second of [off, mid, land, 1.25]) {
+    const plant = played.frame("walker", supporting, second).position;
+    assertNear(distanceOf(plant, { x: -0.1 * sign, y: 0, z: 0 }), 0, "bearing at " + second, 0.001);
+    if (second >= land)
+      assertNear(distanceOf(played.frame("walker", foot, second).position, { x: 0.1 * sign, y: 0, z: 0.12 }), 0, "landed at " + second, 0.001);
+  }
+  const hips = played.frame("walker", null, land).position;
+  const root = played.report.statements.find(({ statement }) => statement.path.join("/") === "cross/way/rootAt2");
+  const release = played.report.statements.find(({ statement }) => statement.path.join("/") === "cross/way/named0At0");
+  const details = () => JSON.stringify({
+    leans, side, answers: root?.answers, release: release?.answers,
+    path: [played.second("cross/off1"), played.second("cross/mid1"), land, 1.25].map((second) => ({
+      second, hips: played.frame("walker", null, second).position,
+      leftFoot: played.frame("walker", "foot0", second).position,
+      rightFoot: played.frame("walker", "foot1", second).position,
+    })),
+  });
+  // The massless legs leave the mass at the root. Its departure spread is 4.3% of the leg span.
+  const span = AutoMovieGeometryMath.hypot(0.52, 0.1);
+  const mass = played.frame("walker", null, off).position;
+  assertNear(mass.x, -0.1 * sign, details, 0.043 * span);
+  assertNear(mass.z, 0, details, 0.043 * span);
+  // The targets are 0.14 m apart. Each allows 10.8% of the root-to-foot distance.
+  assertNear(hips.x, sign * (leans === 0.15 ? -0.07 : 0.07), details, 0.108 * span);
+  assertNear(hips.z, 0.12 * leans, details, 0.108 * span);
+  for (const direction of ["x", "z"])
+    assert.equal(root?.answers.find(({ part }) => part === direction)?.outcome.type, "met", JSON.stringify(root));
+  for (const direction of ["x", "z"])
+    if (release?.answers.find(({ part }) => part === direction)?.outcome.type !== "met") assert.fail(details());
+  assertSupportRate(played, "walker", foot, "cross/off1", "leaves");
+  assertSupportRate(played, "walker", foot, "cross/land1", "lands");
+
+  // Stop between the lift and the midpoint, with only the opposite sole still bearing.
+  const stop = 0.55;
+  const cut = playInterrupted(AutoMovieMotionWalk.onMarks({ ...course, until: { type: "instant", id: "cut" } }),
+    bodies, "walker", foot, stop, [stays], 1.5);
+  assertCutParity(played, cut, "cross", stop);
+  for (const site of [foot, supporting]) {
+    const incoming = velocityAt(played, "walker", site, stop, "left");
+    for (const limit of ["left", "right"] as const) {
+      const where = `${site} at cancellation from the ${limit}`;
+      const pose = cut.frame("walker", site, stop, limit);
+      assertNear(distanceOf(pose.position, played.frame("walker", site, stop, "left").position), 0, where, 0.001);
+      assertNear(distanceOf(velocityAt(cut, "walker", site, stop, limit), incoming), 0, where + " speed", 0.001);
+    }
+  }
+  assertActJoins(cut, "walker", [null, foot, supporting], ["cross/off1", "cut"]);
+  assertSupportRate(cut, "walker", foot, "cross/off1", "leaves");
+  assertRelationChange(played, stop, support, support);
+  const departure = cut.second("cross/off1");
+  assertRelationChange(cut, departure, ["cross/way/touch0", "cross/way/touch1"], support);
+  const transfer = cut.report.statements.find(({ statement }) => statement.path.join("/") === "cross/way/named0At0");
+  const weight = cut.frame("walker", null, departure).position;
+  assertNear(weight.x, -0.1 * sign, "mass before cancellation", 0.043 * span);
+  assertNear(weight.z, 0, "mass before cancellation", 0.043 * span);
+  for (const axis of ["x", "z"])
+    assert.equal(transfer?.answers.find(({ part }) => part === axis)?.outcome.type, "met", JSON.stringify(transfer));
+  for (const play of [played, cut]) {
+    const plant = play.frame("walker", supporting, stop, "left").position;
+    assertNear(distanceOf(plant, { x: -0.1 * sign, y: 0, z: 0 }), 0, "support into the cut", 0.001);
+    const swing = play.frame("walker", foot, stop, "left").position;
+    assert.ok(swing.y > 0.001 && swing.z > 0 && swing.z < 0.12, "the other foot is advancing in the air");
   }
 });

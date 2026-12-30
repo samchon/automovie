@@ -20,6 +20,25 @@ const seat = (factor: number = 1) => {
 };
 const { rows, skin, over, seated } = seat();
 
+test("an anterior shoulder support meets a projecting chest once with matching end slopes", () => {
+  const { trunk } = createHumanTestShoulder(1);
+  const depth = (projection: number): number => {
+    const wall: readHumanShoulderWall.IWall = {
+      chest: 0, bust: 0,
+      columns: [[{ ribs: [5, 1, 0], skin: [5, 1, projection], out: [0, 0, 1] }]],
+    };
+    return shoulderHumanTrunk(trunk, wall, { base: 2, way: () => 10, weight: () => 1 }).columns[0]![0]![2];
+  };
+  assert.equal(depth(2), 10);
+  assert.equal(depth(20), 20);
+  const h = 1e-5;
+  for (const at of [5, 15]) {
+    const left = (depth(at) - depth(at - h)) / h;
+    const right = (depth(at + h) - depth(at)) / h;
+    assert.ok(Math.abs(left - right) < 1e-5);
+  }
+});
+
 /** Points of the front (1) or the back (-1) of the seated arm that look straight there, where the whole taut skin counts. */
 const facing = (sign: 1 | -1): Point[] => seated.flatMap((row, i) => row.filter((point, k) =>
   sign * rows[i]![k]![2] > 30 && skin.weight(point) === 1));

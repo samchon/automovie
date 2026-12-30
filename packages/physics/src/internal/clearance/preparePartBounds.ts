@@ -46,7 +46,7 @@ export function preparePartBounds(
   ): IPartBounds {
     const values: Float64Array = new Float64Array(parts.length);
     /** The span for which a value was worked out. */
-    const spans: Int32Array = new Int32Array(parts.length);
+    const spans: Uint32Array = new Uint32Array(parts.length);
     let span: number = 1;
     const read = (slot: number): number => {
       if (spans[slot] !== span) {
@@ -62,7 +62,11 @@ export function preparePartBounds(
         return a < 0 || b < 0 ? -1 : upperSum(a, b);
       },
       renew: () => {
-        ++span;
+        // Zero is the unread marker. Retire all tags before reusing one.
+        if (span === 0xffff_ffff) {
+          spans.fill(0);
+          span = 1;
+        } else ++span;
       },
       fork: (nextBound) => bind(nextBound),
     };

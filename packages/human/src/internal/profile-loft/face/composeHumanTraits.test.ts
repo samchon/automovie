@@ -90,7 +90,7 @@ test("traits of every kind on one person keep their own dimensions and attachmen
   const compiler: AutoMovieCompiler = new AutoMovieCompiler({
     modelFactories: { human: factories },
     observe: (event) => {
-      if (event.name === "human.admittedParameters" && event.type === "execute") ++admissions;
+      if (event.name === "human.admittedParameters" && event.type === "service") ++admissions;
     },
   });
   try {
@@ -108,18 +108,18 @@ test("traits of every kind on one person keep their own dimensions and attachmen
     const again = () => compiler.model.product(skin, { type: "skinPreparation" });
     assert.equal(admissions, 1);
     assert.deepEqual(again(), result);
-    assert.equal(admissions, 1);
+    assert.equal(admissions, 2);
     const partsWithEar = { ...design.parts, ears: { ...design.parts!.ears, right: ear(69, 18, 39) } };
     const changed = compiler.model.product({
       ...skin, human: { ...human, parameters: { ...parameters, design: { ...design, parts: partsWithEar } } },
     }, { type: "skinPreparation" });
     assert.ok(changed.success);
-    assert.equal(admissions, 2);
+    assert.equal(admissions, 3);
     assert.notEqual(changed.value.identity, preparation.identity);
     assert.deepEqual(changed.value.parameters.design?.parts, partsWithEar);
     assert.deepEqual(changed.value.bind, preparation.bind);
     assert.deepEqual(again(), result);
-    assert.equal(admissions, 2);
+    assert.equal(admissions, 4);
 
     const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(effective);
     const identity: ReturnType<typeof humanHeadAnatomyResolve> = humanHeadAnatomyResolve(effective, measures);

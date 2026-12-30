@@ -75,6 +75,9 @@ describe("AutoMovieArchetypePattern", (): void => {
           assert.ok(nclose(dart.to * 0.388, 0.216, 1e-12));
           assert.ok(nclose(dart.apex.x, 0, 1e-12));
           assert.ok(nclose(dart.apex.y, 0.4, 1e-12));
+          const waist = panel.edges.find(({ id }) => id === dart.edge)!.points;
+          const span = Math.abs(waist[0]!.x - waist.at(-1)!.x);
+          assert.ok(nclose(span * (1 - (dart.to - dart.from)), 0.344, 1e-12));
         }
       }
     }
@@ -109,7 +112,7 @@ describe("AutoMovieArchetypePattern", (): void => {
       const result = cutGarment(AutoMovieArchetypePattern.draft(undefined, [{ ...BLOCK, ...change }]));
       assert.ok(!result.success, field);
       assert.ok(
-        result.errors.some((error) => error.path.includes(field)),
+        result.errors.some((error) => error.path === `$.${field}`),
         `${field}: ${result.errors.map((error) => error.path).join(", ")}`,
       );
     }

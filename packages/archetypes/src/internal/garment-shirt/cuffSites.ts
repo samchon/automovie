@@ -1,38 +1,41 @@
-import type { IAutoMovieGarmentSite } from "@automovie/interface";
+import type { IAutoMovieGarmentSite, IAutoMovieGarmentSolid } from "@automovie/interface";
 
+import { AutoMovieArchetypeGarmentClosure as Closure } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
 import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
 
-/**
- * The places on both cuffs: `<side>CuffEdge` in the front of the rim, and
- * `<side>CuffButton` along the outer seam, where a buttoned cuff closes. A
- * rolled cuff shows its inner side, so its sites are stated there.
- */
+/** A rolled cuff exposes the inner side of its rim and any attached button. */
 export function cuffSites(
   params: Pick<Shirt.IParams, "left" | "right">,
-  buttoned: boolean,
-): readonly IAutoMovieGarmentSite[] {
-  return (["left", "right"] as const).flatMap(
-    (side): IAutoMovieGarmentSite[] => {
-      const { rolled } = params[side] ?? params.left;
-      const face = rolled === undefined ? {} : ({ side: "inner" } as const);
-      return [
-        {
+  button?: IAutoMovieGarmentSolid.IBody,
+): {
+  readonly sites: readonly IAutoMovieGarmentSite[];
+  readonly solids: readonly IAutoMovieGarmentSolid[];
+} {
+  const sites: IAutoMovieGarmentSite[] = [];
+  const solids: IAutoMovieGarmentSolid[] = [];
+  for (const side of ["left", "right"] as const) {
+    const { rolled } = params[side] ?? params.left;
+    const face = rolled === undefined ? {} : { side: "inner" as const };
+    const piece = `${side}.front.cuff`;
+    sites.push({
+      type: "ledge",
+      id: `${side}CuffEdge`,
+      ...face,
+      at: { type: "run", piece, run: "rim" },
+    });
+    if (button !== undefined) {
+      const mount = Closure.hardware({
+        site: {
           type: "ledge",
-          id: `${side}CuffEdge`,
+          id: `${side}CuffButton`,
           ...face,
-          at: { type: "run", piece: `${side}.front.cuff`, run: "rim" },
+          at: { type: "run", piece, run: "outer" },
         },
-        ...(buttoned
-          ? [
-              {
-                type: "ledge",
-                id: `${side}CuffButton`,
-                ...face,
-                at: { type: "run", piece: `${side}.front.cuff`, run: "outer" },
-              } as const,
-            ]
-          : []),
-      ];
-    },
-  );
+        body: button,
+      });
+      sites.push(...mount.sites!);
+      solids.push(...mount.solids!);
+    }
+  }
+  return { sites, solids };
 }

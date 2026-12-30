@@ -44,6 +44,7 @@ export function declareInfantPart(
       {
         bundle: boxPiece([width, body, depth], {
           matter: "fabric",
+          yields: params.squeeze,
           color: colors.bundle,
           kg: bundleKg,
           at: [0, times(0.5, body), 0],

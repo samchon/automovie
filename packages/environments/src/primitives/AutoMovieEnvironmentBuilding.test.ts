@@ -5,6 +5,129 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieEnvironmentBuilding, AutoMovieEnvironmentLayout } from "../index";
+import { plainDoor } from "../internal/test/place-changes/plainDoor";
+import { routeCart } from "../internal/test/place-changes/routeCart";
+
+test("editing a cut after assembly keeps the frame and routes only through open doors", () => {
+  const cut = (x: number) => [{ x: -x, y: 0 }, { x, y: 0 }, { x, y: 2 }, { x: -x, y: 2 }];
+  const door = plainDoor();
+  const building = AutoMovieEnvironmentLayout.building({
+    color: "#887766", wallThickness: 0.25, slabThickness: 0.1,
+    levels: [{
+      id: "floor", height: 3,
+      rooms: {
+        hall: { type: "rectangle", value: { x: 0, z: 0, width: 4, depth: 4 } },
+        study: { type: "rectangle", value: { x: 4, z: 0, width: 4, depth: 4 } },
+        annex: { type: "rectangle", value: { x: 8, z: 0, width: 4, depth: 4 } },
+      },
+      openings: [
+        {
+          id: "panel", kind: "door", between: { from: "hall", to: "study" },
+          offset: 0, outline: cut(0.375),
+          fill: { type: "model", model: { part: door }, aperture: "way", joints: ["swing"] },
+        },
+        {
+          id: "arch", kind: "passage", between: { from: "study", to: "annex" },
+          offset: 0, width: 1, height: 2,
+        },
+      ],
+    }],
+  });
+  const level = building.levels[0]!;
+  const [panel, arch] = level.openings!;
+  assert.ok(panel && panel.fill.type === "model" && arch);
+  const fill = panel.fill;
+  const read = (owner: AutoMovieCompiler, halfWidth: number, angle: number) => {
+    const content = AutoMovieEnvironmentBuilding.building({
+      ...building, levels: [{ ...level, openings: [
+        { ...panel, outline: cut(halfWidth), fill: { ...fill, values: { swing: angle } } },
+        arch,
+      ] }],
+    });
+    const result = owner.environment.compile(AutoMovieEnvironmentLayout.create({
+      id: "lot", entries: [{ type: "place", id: "house", content }],
+    }));
+    const errors = result.success ? [] : result.errors;
+    assert.deepEqual(errors.map(({ kind, segments }) => [kind, segments.slice(-2)]),
+      halfWidth < 0.5 ? [["dependency", ["maxSize", "x"]]] : [], JSON.stringify(errors));
+    assert.deepEqual(result.warnings ?? [], []);
+    const environment = result.value;
+    assert.ok(environment);
+    const layers = owner.environment.spaceLayers(environment);
+    assert.ok(layers.success);
+    const openings = layers.value[0]!.openings;
+    assert.deepEqual(openings.map(({ id, fill }) => [id, fill]),
+      [["floor/panel", "floor/panel"], ["floor/arch", null]]);
+    const xs = openings[0]!.profile!.outline.map(({ x }) => x);
+    assert.equal(Math.max(...xs) - Math.min(...xs), 2 * halfWidth);
+    const frames = environment.placements.filter(({ path }) => path.at(-1) === "panel");
+    assert.equal(frames.length, 1);
+    const bounds = frames[0]!.bounds!;
+    assert.ok(nclose(bounds.max.z - bounds.min.z, 1, 1e-9));
+    const graph = owner.environment.routeGraph(environment);
+    assert.ok(graph.success);
+    const links = graph.value.links.filter(({ connectorId }) => connectorId === "lot/house/floor/panel");
+    assert.equal(links.length, angle === 0 ? 0 : 2);
+    // The open leaf occupies 2 cm at the hinge side of the 90 cm aperture.
+    // A centred load loses that much clearance on both sides, unless the cut is narrower.
+    const width = halfWidth === 0.375 ? 0.75 : 0.86;
+    for (const link of links) {
+      assert.equal(link.sections.length, 1);
+      const section = link.sections[0]!;
+      assert.ok(section.surfaceId !== null);
+      assert.ok(nclose(section.width, width, 1e-9));
+      assert.equal(section.height, 2);
+    }
+    const trip = (from: string, to: string, halfLoad: number) =>
+      owner.environment.linkRoute({
+        environment, from: "lot/house/floor/" + from, to: "lot/house/floor/" + to,
+        body: routeCart(halfLoad, 1),
+      });
+    const through = trip("hall", "study", 0.375);
+    const between = trip("hall", "study", 0.40625);
+    const wide = trip("hall", "study", 0.4375);
+    const other = trip("study", "annex", 0.5);
+    for (const route of [through, between, wide, other]) assert.deepEqual(route.warnings ?? [], []);
+    assert.ok(other.success, JSON.stringify(!other.success && other.errors));
+    assert.deepEqual(other.value.pieces.map(({ connectorId }) => connectorId), ["lot/house/floor/arch"]);
+    if (angle === 0) {
+      for (const route of [through, between, wide]) {
+        assert.ok(!route.success && route.value === null);
+        assert.deepEqual(route.errors.map(({ kind }) => kind), ["disconnected"]);
+      }
+    } else {
+      assert.ok(through.success);
+      assert.deepEqual(through.value.pieces.map(({ connectorId }) => connectorId), ["lot/house/floor/panel"]);
+      if (halfWidth === 0.5) {
+        assert.ok(between.success);
+        assert.deepEqual(between.value.pieces.map(({ connectorId }) => connectorId), ["lot/house/floor/panel"]);
+      }
+      for (const [route, load] of [[wide, 0.875], [between, 0.8125]] as const) {
+        if (load === 0.8125 && halfWidth === 0.5) continue;
+        assert.ok(!route.success && route.value === null);
+        assert.deepEqual(route.errors.map(({ kind }) => kind), ["width"]);
+        const failure = route.errors[0]!;
+        assert.ok(failure.domain === "route" && failure.measured !== null);
+        assert.equal(failure.connectorId, "lot/house/floor/panel");
+        assert.ok(nclose(failure.measured, width, 1e-9));
+        assert.equal(failure.bound, load);
+      }
+    }
+    return { openings, frame: frames[0]!.frame, errors, links, through, between, wide, other };
+  };
+  using owner = new AutoMovieCompiler();
+  const open = read(owner, 0.5, 90);
+  for (const [width, angle] of [
+    [0.5, 0], [0.5, 90], [0.375, 90], [0.375, 0], [0.375, 90], [0.5, 90],
+  ] as const) {
+    using fresh = new AutoMovieCompiler();
+    const edited = read(owner, width, angle);
+    assert.deepEqual(edited, read(fresh, width, angle));
+    assert.deepEqual(edited.other, open.other);
+    assert.deepEqual(edited.frame, open.frame);
+    if (width === 0.5 && angle === 90) assert.deepEqual(edited, open);
+  }
+});
 
 test("keeps a shared opening on a named plan edge when two rooms identify it", () => {
   using kept = new AutoMovieCompiler();

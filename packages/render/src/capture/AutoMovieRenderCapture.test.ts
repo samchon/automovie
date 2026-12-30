@@ -39,6 +39,7 @@ import { drawScreenView } from "../internal/raster-processing/drawScreenView";
 import { writePngChunk } from "../internal/raster-processing/writePngChunk";
 import { writePngFile } from "../internal/raster-processing/writePngFile";
 import { createCaptureMemory } from "../internal/test/render/capture/createCaptureMemory";
+import { createTestScheduleFinding } from "../internal/test/engine/createTestScheduleFinding";
 import { requireVideoValue } from "../internal/test/requireVideoValue";
 
 describe("motion trails", (): void => {
@@ -1297,8 +1298,10 @@ describe("graphics plate", (): void => {
 
     // 3. The capture writes the graphics still with its alpha and beauty without.
     const memory: createCaptureMemory.IMemory = createCaptureMemory();
+    const finding = createTestScheduleFinding();
     const subject: IAutoMovieCaptureSubject = {
       name: "plate",
+      scheduleFindings: [finding],
       durationSeconds: 1,
       fps: 10,
       width: 2,
@@ -1314,7 +1317,7 @@ describe("graphics plate", (): void => {
       subject,
       cuts: [],
     }));
-    await AutoMovieRenderCapture.run({
+    const record = await AutoMovieRenderCapture.run({
       plan,
       draw: async (): Promise<IAutoMovieCaptureDrawing> => ({
         picture: { ...plate, pixels: plate.pixels.slice() },
@@ -1330,6 +1333,8 @@ describe("graphics plate", (): void => {
       revision: "r",
       match: "cell",
     }).then(requireVideoValue);
+    assert.deepEqual(record.scheduleFindings, [finding]);
+    assert.notEqual(record.scheduleFindings![0], finding);
     function still(pass: string): Uint8Array {
       return [...memory.files].find(([path]: [string, Uint8Array]): boolean =>
         path.endsWith(`-${pass}.png`),

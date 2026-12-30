@@ -51,9 +51,9 @@ export namespace AutoMovieArchetypeFootballFlag {
 
   /**
    * The dimensions: a {@link Size}; `fold`, how far the strip turns at a hinge
-   * either way, degrees; and `mass`, kilograms.
+   * either way, degrees; `lengths`, the number of strips; and `mass`, kilograms.
    */
-  export type Dimension = Size | "fold" | "mass";
+  export type Dimension = Size | "fold" | "mass" | "lengths";
 
   /** What the rules allow of each size, which binds no stated one. */
   export const BANDS: Readonly<Record<Size, IAutoMovieModelBand>> =

@@ -1,4 +1,6 @@
 import type { AutoMoviePhysicsLooseGrouping } from "../../services/AutoMoviePhysicsLooseGrouping";
+import { lowerSum } from "../clearance/lowerSum";
+import { upperSum } from "../clearance/upperSum";
 import type { IRoom } from "./IRoom";
 import { meetBoxes } from "./meetBoxes";
 
@@ -77,7 +79,7 @@ export function listRooms(
   }
   function hold(member: number, length: number, boxes: IBoxes, reach: number = 0): void {
     if (length > lengths[member]!) return;
-    if (length < lengths[member]!) {
+    if (length < lengths[member]! || holders[member]!.size === 0) {
       holders[member]!.clear();
       enqueue({ member, length });
     }
@@ -105,7 +107,7 @@ export function listRooms(
       const neighbors: readonly number[] = heldByMember[member]!;
       for (let i: number = 0; i < neighbors.length; ++i) {
         const other: number = neighbors[i]!;
-        if (rooms[other] !== null || length + members[other]!.reach !== length)
+        if (rooms[other] !== null || members[other]!.reach !== 0)
           continue;
         const before: number = lengths[other] === length
           ? holders[other]!.size
@@ -118,14 +120,13 @@ export function listRooms(
     }
 
     for (const member of level)
-      rooms[member] =
-      meetBoxes([...holders[member]!]);
+      rooms[member] = meetBoxes([...holders[member]!]);
     for (const member of level) {
       const neighbors: readonly number[] = heldByMember[member]!;
       for (let i: number = 0; i < neighbors.length; ++i) {
         const other: number = neighbors[i]!;
         if (rooms[other] === null)
-          hold(other, length + members[other]!.reach, rooms[member]!, members[other]!.reach);
+          hold(other, upperSum(length, members[other]!.reach), rooms[member]!, members[other]!.reach);
       }
     }
   }
@@ -147,8 +148,10 @@ function widen(
 ): AutoMoviePhysicsLooseGrouping.IBoxes {
   return {
     times,
-    boxes: boxes.map((value, at) => (at % 6 < 3
-      ? value - reach
-      : value + reach)),
+    boxes: boxes.map((value, at) => {
+      // An empty stretch remains empty even for unlimited reach.
+      if (at % 6 < 3) return value === Infinity ? value : lowerSum(value, -reach);
+      return value === -Infinity ? value : upperSum(value, reach);
+    }),
   };
 }

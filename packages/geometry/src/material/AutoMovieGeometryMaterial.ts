@@ -15,6 +15,7 @@ import { proceduralHash as proceduralHashInternal } from "../internal/procedural
 import { proceduralNoise as proceduralNoiseInternal } from "../internal/procedural-material/proceduralNoise";
 import { proceduralPattern as proceduralPatternInternal } from "../internal/procedural-material/proceduralPattern";
 import { proceduralPieceOffset as proceduralPieceOffsetInternal } from "../internal/procedural-material/proceduralPieceOffset";
+import { sampleProceduralPiece as sampleProceduralPieceInternal } from "../internal/procedural-material/sampleProceduralPiece";
 import { sampleProceduralSurface as sampleProceduralSurfaceInternal } from "../internal/procedural-material/sampleProceduralSurface";
 import { wearWeight as wearWeightInternal } from "../internal/procedural-material/wearWeight";
 
@@ -148,8 +149,9 @@ export namespace AutoMovieGeometryMaterial {
     return proceduralPieceOffsetInternal(seed, id, scale);
   }
 
-  /** The noise `wearWeight` breaks up a layer with that states none. */
-  export const wearNoise: IAutoMovieProceduralPattern.IFractal = WEAR_NOISE;
+  /** Default noise for wear layers that omit their own fractal. */
+  export const wearNoise: Readonly<IAutoMovieProceduralPattern.IFractal> =
+    WEAR_NOISE;
 
   /**
    * Weight an admitted wear layer at a bind-pose object-space point.
@@ -187,6 +189,29 @@ export namespace AutoMovieGeometryMaterial {
     props: IAutoMovieSampleProceduralSurface.IProps,
   ): IAutoMovieSampleProceduralSurface.IResult {
     return sampleProceduralSurfaceInternal(props);
+  }
+
+  /**
+   * Sample one admitted piece at several points in input order.
+   *
+   * The points share the sheet transform, module occurrence offset and
+   * demanded lattice keys. A pattern that reads no coordinates skips sheet
+   * setup. An empty list needs no preparation.
+   */
+  export function sampleProceduralPiece(
+    surface: IAutoMovieSampleProceduralSurface.IPieceSurface,
+    points: readonly IPiecePoint[],
+  ): IAutoMovieSampleProceduralSurface.IResult[] {
+    return sampleProceduralPieceInternal(surface, points);
+  }
+
+  /** One bind-pose sample on the piece. */
+  export interface IPiecePoint {
+    /** Mesh UV0 coordinates. */
+    uv: IAutoMovieSampleProceduralSurface.IPieceUv;
+
+    /** Object-space normal offset in metres. */
+    offset: number;
   }
 
   /** A directional material's sample-space frame: unit `[x, y, z]` vectors. */

@@ -1,3 +1,5 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeIroningSet } from "../../models/props/household/AutoMovieArchetypeIroningSet";
@@ -43,18 +45,19 @@ export function detailIroningSet(
   const outline = [
     ...plan.map(({ across, along }) => [across, along] as const),
     [0, 1] as const,
-    ...[...plan].reverse().map(({ across, along }) => [-across, along] as const),
+    ...[...plan].reverse().map(({ across, along }) => [scaled<never>(-1, across), along] as const),
   ];
+  type Share = IAutoMovieModelDeclaration.IExpression<never>;
   const level = (
-    at: number,
+    at: Share,
     share: number,
-  ): readonly [at: number, wide: number, long: number] =>
+  ): readonly [at: Share, wide: Share, long: Share] =>
     [
       at,
-      waist.wide + (top.wide - waist.wide) * share,
-      waist.long + (top.long - waist.long) * share,
+      sum<never>(waist.wide, scaled<never>(difference<never>(top.wide, waist.wide), share)),
+      sum<never>(waist.long, scaled<never>(difference<never>(top.long, waist.long), share)),
     ];
-  const rest: number = 1 - waist.up;
+  const rest = difference<never>(1, waist.up);
   return [
     {
       part: "soleplate",
@@ -71,7 +74,7 @@ export function detailIroningSet(
           section: {
             type: "polygon",
             points: outline.map(([across, along]) => ({
-              x: scaled(share * across, half), y: scaled(share * (0.5 - along), length),
+              x: scaled(scaled<never>(share, across), half), y: scaled(scaled<never>(share, difference<never>(0.5, along)), length),
             })),
           },
           holes: VENTS.flatMap(([across, along]) => [1, -1].map((side) => {
@@ -80,7 +83,7 @@ export function detailIroningSet(
               type: "superellipse" as const,
               right: radius, left: radius, up: radius, down: radius,
               exponents: { upperRight: 2, upperLeft: 2, lowerLeft: 2, lowerRight: 2 },
-              centre: { x: scaled(side * across, half), y: scaled(0.5 - along, length) },
+              centre: { x: scaled(scaled<never>(side, across), half), y: scaled(difference<never>(0.5, along), length) },
             };
           })),
         })),
@@ -96,12 +99,12 @@ export function detailIroningSet(
           normal: { x: 0, y: 0, z: 1 },
         },
         stations: [
-          [0, 0.98 * foot.wide, 0.99 * foot.long] as const,
+          [0, scaled<never>(0.98, foot.wide), scaled<never>(0.99, foot.long)] as const,
           [0.05, foot.wide, foot.long] as const,
           level(waist.up, 0),
-          level(waist.up + 0.4 * rest, 0.24),
-          level(waist.up + 0.7 * rest, 0.52),
-          level(waist.up + 0.9 * rest, 0.8),
+          level(sum<never>(waist.up, scaled<never>(0.4, rest)), 0.24),
+          level(sum<never>(waist.up, scaled<never>(0.7, rest)), 0.52),
+          level(sum<never>(waist.up, scaled<never>(0.9, rest)), 0.8),
           level(1, 1),
         ].map(([at, wide, long]) => ({
           at,
@@ -110,7 +113,7 @@ export function detailIroningSet(
             points: [...outline].reverse().map((
               [across, along],
             ): Readonly<Record<"x" | "y", Length>> => ({
-              x: difference(scaled(along * long, length), scaled(back, length)), y: scaled(across * wide, half),
+              x: difference(scaled(scaled<never>(along, long), length), scaled(back, length)), y: scaled(scaled<never>(across, wide), half),
             })),
           },
         })),

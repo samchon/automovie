@@ -16,4 +16,7 @@ export type IFirearmMechanism<
     "parts" | "connections" | "joints" | "sites"
   >
 > &
-  Pick<IAutoMovieModelDeclaration<Id, Dimension>, "fits" | "rig">;
+  Pick<IAutoMovieModelDeclaration<Id, Dimension>, "fits" | "rig"> & {
+    /** The ramrod pipes that also set the fore-end's place on a musket. */
+    readonly pipes?: IAutoMovieModelDeclaration.IGroup<Dimension>;
+  };

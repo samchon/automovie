@@ -43,7 +43,7 @@ export function createBeanBagArchetype(
       })),
     }) as const;
   /** How far the seat goes down under its whole load. */
-  const sunk = mul<Dimension>(1 - (laden?.at(-1)?.up ?? 1), height);
+  const sunk = mul<Dimension>(sub<Dimension>(1, laden?.at(-1)?.up ?? 1), height);
   return {
     type: "model",
     location: params.location,

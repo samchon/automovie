@@ -3,7 +3,7 @@ import type { IStore } from "./IStore";
 import { NO_OWNERS } from "./NO_OWNERS";
 import { charge } from "./charge";
 import { chargeEdges } from "./chargeEdges";
-import { releaseAnswer } from "./releaseAnswer";
+import { chargeRecord } from "./chargeRecord";
 
 /** Frozen empty key placeholder so released records never retain input payloads. */
 const RELEASED_KEY: IRecord["key"] = Object.freeze({ input: undefined });
@@ -18,8 +18,12 @@ export function releaseRecord(store: IStore, record: IRecord): void {
   for (let next: IRecord | undefined = left.pop(); next; next = left.pop()) {
     if (next.released) continue;
     next.released = true;
-    releaseAnswer(store, next);
-    // The digest of an answer that was dropped earlier goes with it.
+    chargeRecord(store, next);
+    // No reader can verify a released record again. During a full
+    // collection some unreachable readers may still be in the worklist.
+    // Encoding the disappearing answer for those readers would be wasted.
+    next.answer = null;
+    next.spine = null;
     next.digest = null;
     charge(store, next, "answer", NO_OWNERS);
     if (next.address !== null) store.records.delete(next.address);

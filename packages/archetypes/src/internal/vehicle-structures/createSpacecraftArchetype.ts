@@ -51,7 +51,7 @@ export function createSpacecraftArchetype(
   const hatchWidth = { dimension: "hatchWidth" } as const;
   const hatchHeight = { dimension: "hatchHeight" } as const;
   const walkwayLength = { dimension: "walkwayLength" } as const;
-  const cabin: Bind<number> = scaled(1 - snout.length, length);
+  const cabin: Bind<number> = scaled(difference<never>(1, snout.length), length);
   const noseWidth: Bind<number> = scaled(snout.width, width);
   const sill: Bind<number> = scaled(snout.sill, cabinHeight);
   const windscreen: Bind<number> = scaled(snout.windscreen, cabinHeight);
@@ -159,11 +159,11 @@ export function createSpacecraftArchetype(
     ).map(
       ([bracket, end]): Bind<IBoxRow> => ({
         id: bracket,
-        size: [2 * grip, 2 * grip, 2 * grip],
+        size: [scaled<never>(2, grip), scaled<never>(2, grip), scaled<never>(2, grip)],
         on: {
           part: "hatch-leaf",
           align: { x: "max", y: "min", z: "min" },
-          offset: { x: -hatch.gripInset, y: hatch.gripHeight + (end * hatch.grip) / 2 },
+          offset: { x: scaled<never>(-1, hatch.gripInset), y: sum<never>(hatch.gripHeight, scaled<never>(0.5, scaled<never>(end, hatch.grip))) },
         },
         by: { z: "max" },
         color: colors.glass,
@@ -186,14 +186,14 @@ export function createSpacecraftArchetype(
       on: {
         part: "cabin-deck",
         align: { y: "max", z: "max" },
-        offset: { x: station, y: seat.height, z: -seat.behindNose },
+        offset: { x: station, y: seat.height, z: scaled<never>(-1, seat.behindNose) },
       },
       by: { y: "max", z: "max" },
       color: colors.glass,
     },
     {
       id: "seat-base",
-      size: [seat.base, seat.height - skin, seat.base],
+      size: [seat.base, difference<never>(seat.height, skin), seat.base],
       on: { part: "seat-pan", align: { y: "min" } },
       by: { y: "max" },
       color: colors.deck,
@@ -218,7 +218,7 @@ export function createSpacecraftArchetype(
     },
     {
       id: "console-base",
-      size: [desk.base, desk.height - skin, desk.base],
+      size: [desk.base, difference<never>(desk.height, skin), desk.base],
       on: { part: "console-top", align: { y: "min" } },
       by: { y: "max" },
       color: colors.deck,
@@ -232,11 +232,11 @@ export function createSpacecraftArchetype(
       ).map(
         ([end, sign]): Bind<IBoxRow> => ({
           id: `${rail}-${end}-bracket`,
-          size: [handrail.standoff, 2 * grip, 2 * grip],
+          size: [handrail.standoff, scaled<never>(2, grip), scaled<never>(2, grip)],
           on: {
             part: "cabin-starboard",
             align: { x: "max", y: "min", z: "min" },
-            offset: { y: handrail.height, z: setback + (sign * handrail.length) / 2 },
+            offset: { y: handrail.height, z: sum<never>(setback, scaled<never>(0.5, scaled<never>(sign, handrail.length))) },
           },
           by: { x: "min" },
           color: colors.rails,
@@ -245,19 +245,19 @@ export function createSpacecraftArchetype(
     ),
   ];
   /** A place over the console, aside from its middle and above its top. */
-  const over = (aside: number, y: number) => ({
+  const over = (aside: Bind<number>, y: Bind<number>) => ({
     part: "console-top",
     align: { y: "max" as const },
-    offset: { x: aside, y, z: -controls.aft },
+    offset: { x: aside, y, z: scaled<never>(-1, controls.aft) },
   });
   // The seated crew faces the nose, so the right hand lies toward starboard.
-  const right: number = -0.5 * controls.apart;
-  const left: number = 0.5 * controls.apart;
-  const neck: number = controls.length - controls.grip;
+  const right = scaled<never>(-0.5, controls.apart);
+  const left = scaled<never>(0.5, controls.apart);
+  const neck = difference<never>(controls.length, controls.grip);
   const bars: Bind<IBarRow>[] = [
     {
       id: "attitude-stem",
-      radius: 0.5 * controls.radius,
+      radius: scaled<never>(0.5, controls.radius),
       from: over(right, 0),
       to: over(right, neck),
       color: colors.deck,
@@ -271,7 +271,7 @@ export function createSpacecraftArchetype(
     },
     {
       id: "thrust-stem",
-      radius: 0.5 * controls.radius,
+      radius: scaled<never>(0.5, controls.radius),
       from: over(left, 0),
       to: over(left, neck),
       color: colors.deck,
@@ -312,7 +312,7 @@ export function createSpacecraftArchetype(
       id: "nose-deck",
       cabin: [port, half],
       tip: [tipPort, tip],
-      low: -skin,
+      low: scaled<never>(-1, skin),
       high: 0,
       color: colors.deck,
     },
@@ -376,7 +376,7 @@ export function createSpacecraftArchetype(
         },
         {
           terms: { width: 1, hatchWidth: -1 },
-          minimum: 2 * skin,
+          minimum: scaled<never>(2, skin),
           reason: "The hatch lies between the side walls.",
         },
       ],
@@ -405,8 +405,8 @@ export function createSpacecraftArchetype(
             shape: {
               type: "tube",
               stations: [
-                { y: 0, outer: engine.throat, inner: engine.throat - engine.wall },
-                { y: engine.length, outer: engine.mouth, inner: engine.mouth - engine.wall },
+                { y: 0, outer: engine.throat, inner: difference<never>(engine.throat, engine.wall) },
+                { y: engine.length, outer: engine.mouth, inner: difference<never>(engine.mouth, engine.wall) },
               ],
             },
             color: colors.deck,
@@ -416,7 +416,7 @@ export function createSpacecraftArchetype(
     fits: [
       {
         parts: ["nose-port", "nose-starboard", "nose-sill", "windscreen", "nose-brow"],
-        depth: 0.5 * skin,
+        depth: scaled<never>(0.5, skin),
       },
       {
         parts: ["hatch-grip", "hatch-grip-bottom", "hatch-grip-top"],
@@ -509,7 +509,7 @@ export function createSpacecraftArchetype(
           axes: "model" as const,
           facing: { out: { x: 0, y: 0, z: -1 }, along: UP },
         },
-        aperture: 2 * controls.radius,
+        aperture: scaled<never>(2, controls.radius),
         length: controls.grip,
       })),
       ...handrails.map(({ rail }) => ({
@@ -520,7 +520,7 @@ export function createSpacecraftArchetype(
           axes: "model" as const,
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        aperture: 2 * grip,
+        aperture: scaled<never>(2, grip),
         length: handrail.length,
       })),
       ...(walkway === false
@@ -547,7 +547,7 @@ export function createSpacecraftArchetype(
           axes: "model",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        aperture: 2 * grip,
+        aperture: scaled<never>(2, grip),
         length: hatch.grip,
       },
       {

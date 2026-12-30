@@ -54,7 +54,7 @@ export function declareStageSpongeRammer(
         color: colors.rammer,
         density: FIELD_IMPLEMENTS_HEAD_WOODS.rammer,
         radius: scaled(0.5, quantity("rammerDiameter")),
-        height: scaled(1 - build.neck, rammerLength),
+        height: scaled(difference<LongImplementDrawDimension>(1, build.neck), rammerLength),
       },
       {
         id: "neck",
@@ -66,6 +66,7 @@ export function declareStageSpongeRammer(
       staff,
       {
         id: "sponge",
+        ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
         color: colors.sponge,
         mass: quantity("woolMass"),
         radius: sum(spongeRadius, quantity("loops")),

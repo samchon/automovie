@@ -114,6 +114,55 @@ test("prunes 400 disjoint groups on any axis in linear comparisons and preserves
   assert.equal(zeroBudget.compared.groups, 0);
 });
 
+test.each([8, 16])("one overlap fits the sweep budget among %i translated groups", (count) => {
+  for (const x of [0, 2 ** 54]) {
+    const parts = Array.from({ length: count }, (_, i) => part(String(i), x + 12 * Math.max(0, i - 1)));
+    // One hit plus at most one stopping comparison for each nonfinal group.
+    const request = { seconds: 0, tolerance: 0, parts, refinement: "region" as const, maxComparisons: count + 3 };
+    const result = measureScene(request);
+    assert.equal(result.budgetExhausted, false);
+    assert.ok(result.compared.groups <= count);
+    assert.equal(result.compared.regions, 1);
+    assert.equal(result.compared.parts, 1);
+    assert.equal(result.compared.shapes, 1);
+    assert.deepEqual(result.findings.map(({ first, second, separation }) => [first, second, separation]),
+      [["0", "1", -2]]);
+    assert.deepEqual(measureScene({ ...request, parts: [...parts].reverse() }), result);
+  }
+});
+
+test("an envelope compares the original tolerance even when half a step is lost", () => {
+  const tiny = Number.MIN_VALUE;
+  for (const [high, low, limit, hits] of [
+    [0, tiny, tiny, 1], [0, 2 * tiny, tiny, 0],
+    [0, 3 * tiny, 3 * tiny, 1], [0, 4 * tiny, 3 * tiny, 0],
+    [-(2 ** -54), 1, 1, 0], [0, 1, 1, 1], [2 ** -54, 1, 1, 1],
+  ] as const) {
+    const parts = [envelope("a", [high, 0, 0], [high, 1, 1]), envelope("b", [low, 0, 0], [low, 1, 1])];
+    for (const refinement of [undefined, "region"] as const) {
+      const report = measureScene({ seconds: 0, tolerance: limit, parts, refinement, maxComparisons: 3 });
+      assert.equal(report.budgetExhausted, false);
+      assert.equal(report.findings.length, hits);
+      assert.equal(report.compared.parts, hits);
+      assert.equal(report.compared.shapes, 0);
+    }
+  }
+});
+
+test("keeps the prediction boundary through group, region and part pruning", () => {
+  const parts = [part("a", 4.25), part("b", 5.25)];
+  for (const entry of parts) {
+    assert.ok(entry.geometry?.kind === "shape" && entry.geometry.collider.shape.kind === "sphere");
+    entry.geometry.collider.shape.radius = 0.1;
+  }
+  for (const gap of [0.8, 0.8 - Number.EPSILON]) {
+    const report = measureScene({
+      seconds: 1, tolerance: gap, maxComparisons: 100, parts, refinement: "region",
+    });
+    assert.deepEqual(report.findings.map((hit) => hit.separation), gap === 0.8 ? [0.8] : []);
+  }
+});
+
 test("one gap has one verdict wherever the parts stand and however large they are", () => {
   const boxes = (at: number, size: number, gap: number): Scene.IPart[] => [
     envelope("a", [at, 0, 0], [at + size, 1, 1]),

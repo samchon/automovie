@@ -1,10 +1,12 @@
 import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
 
+import { findPieces } from "../pose-joining/findPieces";
 import { findBodyPieces } from "./findBodyPieces";
 
 /**
@@ -19,20 +21,19 @@ export function readBodyValues(
   body: number,
   interval: IAutoMovieMotionInterval,
   second: number,
+  side?: AutoMovieCompilerSide,
 ): Float64Array {
   const { rig, start } = bodies[body]!;
-  const own: IAutoMovieResolvedPieces | undefined = findBodyPieces(
-    pieces,
-    body,
-    interval,
-  );
+  const own: IAutoMovieResolvedPieces | null | undefined = side
+    ? findPieces(pieces, body, second, side)
+    : findBodyPieces(pieces, body, interval);
   if (!own)
     return start?.values ??
       Float64Array.from(rig.coordinates, ({ rest }) => rest);
   const values: Float64Array = own.still.slice();
   own.coordinates.forEach((curve, coordinate) => {
     if (curve)
-      Cubic.readStagedCurve(curve, second, second < interval.end ? "right" : "left", values, null, coordinate);
+      Cubic.readStagedCurve(curve, second, side ?? (second < interval.end ? "right" : "left"), values, null, coordinate);
   });
   return values;
 }

@@ -31,7 +31,7 @@ export function declareSandingBlockPart(
       at: [
         0,
         sum<string>(sheetThickness, scaled<string>(0.5, sheetRise)),
-        scaled<string>(0.5 * side, difference<string>(blockLength, sheetThickness)),
+        scaled<string>(scaled<string>(0.5, side), difference<string>(blockLength, sheetThickness)),
       ],
     });
   return declareObjectPart({

@@ -30,12 +30,24 @@ export namespace AutoMovieKinematicsStatementResolving {
    * A part that cannot be read is told and left out, as in the reading of a
    * staging, and the rest is given with the finding. There is no value when the
    * statement as a whole cannot be read, or when it names a moment that the
-   * staging does not have, because nothing gives that moment a second. The cost
-   * is that of one statement.
+   * staging does not have, because nothing gives that moment a second. This
+   * rebuilds the staging context. Use {@link prepare} for several questions.
    */
   export function resolve(
     props: IProps,
   ): IAutoMovieStagingResult<IAutoMovieResolvedStatement, IAutoMovieResolvedStatement | null> {
     return resolveStatement(props);
+  }
+
+  /**
+   * Ask successive questions of one unchanged staging. The first question
+   * reconstructs its names, moments and bounds. Each question reads its own
+   * operands and returns its own findings. Prepare again after editing the staging.
+   */
+  export function prepare(
+    staging: IAutoMovieResolvedStaging,
+  ): (statement: IAutoMovieStagingStatement) => ReturnType<typeof resolve> {
+    let ask: ReturnType<typeof resolveStatement.prepare> | undefined;
+    return (statement) => (ask ??= resolveStatement.prepare(staging))(statement);
   }
 }

@@ -1,9 +1,10 @@
-import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeBicycle as Bicycle } from "../../../models/vehicles/land/AutoMovieArchetypeBicycle";
-import { quotient } from "../../authored-measures/quotient";
+import { ellipsePoints } from "../../object-parts/ellipsePoints";
 import { BICYCLE_REFERENCE } from "../../vehicle-structures/BICYCLE_REFERENCE";
 import { CRANK_OFFSETS } from "../CRANK_OFFSETS";
+import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
@@ -19,7 +20,7 @@ import { gripContact } from "../mechanism/gripContact";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
 import { plus } from "../mechanism/plus";
-import { product } from "../mechanism/product";
+import { passedOn } from "../mechanism/passedOn";
 import { rollingWheel } from "../mechanism/rollingWheel";
 import { seatContact } from "../mechanism/seatContact";
 import { sized } from "../mechanism/sized";
@@ -29,7 +30,6 @@ import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 import { bicycleChain } from "./bicycleChain";
 
-type Direction = Readonly<Record<"up" | "ahead", PartMeasure>>;
 
 /**
  * Declare a bicycle on its wheels with its front toward `+Z` and its bottom bracket over the
@@ -52,64 +52,43 @@ export function declareBicyclePart(params: Bicycle.IPartParams = {}): IAutoMovie
   // The clear way beside a tyre, and the middle of a stay that passes one.
   const clear: PartMeasure = plus(times(0.5, size.tyreWidth), size.tyreGap);
   const beside: PartMeasure = plus(clear, stay);
-  const along = (from: PartPoint, way: Direction, distance: PartMeasure): PartPoint => [
-    from[0],
-    plus(from[1], product(distance, way.up)),
-    plus(from[2], product(distance, way.ahead)),
-  ];
+  const fit = ellipsePoints("bicycleFit");
+  const fork = ellipsePoints("bicycleFork");
   const aside = (at: PartPoint, x: PartMeasure): PartPoint => [plus(at[0], x), at[1], at[2]];
 
   const bracket: PartPoint = [0, bottomBracket, 0];
-  const seated: Direction = {
-    up: { function: "sin", of: seatAngle },
-    ahead: times(-1, { function: "cos", of: seatAngle }),
+  const seated = (id: string, distance: PartMeasure): PartPoint => {
+    const { x, y } = fit.at(id, distance, distance, seatAngle);
+    return [0, plus(bottomBracket, y), times(-1, x)];
   };
-  const seat: PartPoint = along(bracket, seated, seatTube);
-  /** The middle of the saddle's top. */
-  const saddled: PartPoint = along(bracket, seated, size.saddleHeight);
+  const seat = seated("post", seatTube);
+  const saddled = seated("saddle", size.saddleHeight);
   const nose: PartPoint = [0, saddled[1], plus(saddled[2], times(0.5, saddleLength))];
   const bars: PartPoint = [0, nose[1], plus(nose[2], size.reach)];
 
-  // Up the steering axis, and square to it ahead.
-  const raked: Direction = {
-    up: { function: "sin", of: headAngle },
-    ahead: times(-1, { function: "cos", of: headAngle }),
+  // The fork blades stand one fork offset ahead of the steering axis, square to it.
+  const stem = fit.at("stem", size.stem, size.stem, minus(plus(90, form.stemRise), headAngle));
+  const steerer: PartPoint = [0, minus(bars[1], stem.y), minus(bars[2], stem.x)];
+  const offset = fit.at("offset", forkOffset, forkOffset, headAngle);
+  const column = { dimension: "columnLength" };
+  const frontAxle: PartPoint = [
+    0, radius, plus(steerer[2], offset.y, { dimension: "columnRun" }),
+  ];
+  const up = (id: string, distance: PartMeasure): PartPoint => {
+    const height = minus(distance, column);
+    const { x, y } = fork.at(id, height, height, headAngle);
+    return [0, plus(steerer[1], y), minus(steerer[2], x)];
   };
-  const square: Direction = {
-    up: { function: "cos", of: headAngle },
-    ahead: { function: "sin", of: headAngle },
-  };
-  const stemUp: PartMeasure = minus(90 + form.stemRise, headAngle);
-  const steerer: PartPoint = along(
-    bars,
-    { up: { function: "sin", of: stemUp }, ahead: { function: "cos", of: stemUp } },
-    times(-1, size.stem),
-  );
-  // Down beside that axis, the offset of the fork ahead of it, to the height of the axle.
-  const dropout: PartPoint = along(steerer, square, forkOffset);
-  const column: PartMeasure = product(minus(dropout[1], radius), quotient(1, raked.up));
-  const frontAxle: PartPoint = [0, radius, along(dropout, raked, times(-1, column))[2]];
-  /** A place on the steering axis, so far up from the front axle. */
-  const up = (distance: PartMeasure): PartPoint =>
-    along(steerer, raked, minus(distance, column));
   const crown: PartMeasure = plus(radius, size.tyreGap, stay);
-  const foot: PartMeasure = plus(crown, times(2 * tubes.foot, stay));
+  const crownPoint = up("crown", crown);
+  const foot: PartMeasure = plus(crown, product(times(2, tubes.foot), stay));
   const neck: PartMeasure = minus(column, times(tubes.neck, tube));
 
   // Back at the height of the axle until the length of the stay.
-  const drop: PartMeasure = minus(bottomBracket, radius);
-  const rearAxle: PartPoint = [
-    0,
-    radius,
-    times(-1, {
-      function: "sqrt",
-      of: minus(product(chainstay, chainstay), product(drop, drop)),
-    }),
-  ];
-  // The middle of what holds an axle, outside its hub.
+  const rearAxle: PartPoint = [0, radius, { dimension: "rearRun" }];
   const rearOut: PartMeasure = plus(times(0.5, size.rearHub), stay);
   const frontOut: PartMeasure = plus(times(0.5, size.frontHub), stay);
-  const arm: PartMeasure = minus(times(0.5, size.stance), 0.5 * form.crank);
+  const arm: PartMeasure = minus(times(0.5, size.stance), times(0.5, form.crank));
   const across = facing("+x");
 
   const framed = (outer: PartMeasure, from: PartPoint, to: PartPoint): IPartSolid =>
@@ -122,7 +101,7 @@ export function declareBicyclePart(params: Bicycle.IPartParams = {}): IAutoMovie
     half: PartMeasure,
   ): IPartSolid =>
     tubeSolid(material, radii, times(2, half), aside(at, times(-1, half)), { turn: across });
-  const axle: number = 0.5 * form.axle;
+  const axle: PartMeasure = times(0.5, form.axle);
   const wheel = (centre: PartPoint, hub: PartMeasure) => ({
     centre,
     radius,
@@ -151,7 +130,6 @@ export function declareBicyclePart(params: Bicycle.IPartParams = {}): IAutoMovie
           form.chain,
           aside(bracket, chainline),
           aside(rearAxle, chainline),
-          chainstay,
         );
 
   const stays: Record<string, IPartSolid> = {};
@@ -164,19 +142,19 @@ export function declareBicyclePart(params: Bicycle.IPartParams = {}): IAutoMovie
     // Closer together at the bracket, where the chainring passes outside.
     stays[`${side}ChainStay`] = framed(
       stay,
-      aside(bracket, times(tubes.stays * sign, clear)),
+      aside(bracket, product(product(tubes.stays, sign), clear)),
       end,
     );
     stays[`${side}SeatStay`] = framed(stay, end, aside(seat, times(sign, clear)));
     legs[`${side}Fork`] = framed(
       stay,
       aside(frontAxle, times(sign, frontOut)),
-      aside(up(crown), times(sign, beside)),
+      aside(crownPoint, times(sign, beside)),
     );
     grips[`${side}Grip`] = gripContact(
       form.grip,
       times(0.5, size.gripDiameter),
-      aside(bars, times(sign, minus(times(0.5, handlebarWidth), 0.5 * form.grip))),
+      aside(bars, times(sign, minus(times(0.5, handlebarWidth), times(0.5, form.grip)))),
       facing("+y", sign > 0 ? "+x" : "-x"),
     );
     // The left crank stands upright at rest.
@@ -184,13 +162,13 @@ export function declareBicyclePart(params: Bicycle.IPartParams = {}): IAutoMovie
     const root: PartPoint = aside(bracket, times(sign, arm));
     cranks[`${side}Crank`] = barSolid(
       "aluminium",
-      [0.5 * form.crank, 0],
+      [times(0.5, form.crank), 0],
       sign > 0 ? root : pin,
       sign > 0 ? pin : root,
     );
     const middle: PartPoint = aside(
       [0, pin[1], 0],
-      times(0.5 * sign, plus(size.stance, pedalWidth)),
+      product(times(0.5, sign), plus(size.stance, pedalWidth)),
     );
     pedals[`${side}Spindle`] = {
       on: "crank",
@@ -199,7 +177,7 @@ export function declareBicyclePart(params: Bicycle.IPartParams = {}): IAutoMovie
         pedal: boxSolid(
           "nylon",
           [pedalWidth, form.pedal, size.pedalDepth],
-          [middle[0], minus(middle[1], 0.5 * form.pedal), 0],
+          [middle[0], minus(middle[1], times(0.5, form.pedal)), 0],
         ),
       },
       sites: { [`${side}Pedal`]: padContact([pedalWidth, size.pedalDepth], middle, facing("+y")) },
@@ -207,7 +185,7 @@ export function declareBicyclePart(params: Bicycle.IPartParams = {}): IAutoMovie
   }
 
   const rear = rollingWheel("rearSpin", wheel(rearAxle, size.rearHub));
-  return declareMechanismPart({
+  const bicycleFrame = declareMechanismPart({
     members: {
       body: {
         solids: {
@@ -224,34 +202,34 @@ export function declareBicyclePart(params: Bicycle.IPartParams = {}): IAutoMovie
             seat,
             [0, minus(saddled[1], saddle.thick), saddled[2]],
           ),
-          headTube: framed(times(tubes.head, tube), up(foot), up(neck)),
+          headTube: framed(times(tubes.head, tube), up("foot", foot), up("neck", neck)),
           // High enough on the head tube to pass over the front tyre.
-          downTube: framed(tube, bracket, up(plus(foot, times(tubes.down, tube)))),
+          downTube: framed(tube, bracket, up("downTube", plus(foot, times(tubes.down, tube)))),
           topTube: framed(
             tube,
             seat,
-            up(plus(times(1 - tubes.top, foot), times(tubes.top, neck))),
+            up("topTube", plus(product(minus(1, tubes.top), foot), times(tubes.top, neck))),
           ),
           ...stays,
           rearAxle: crossing("aluminium", [axle, 0], rearAxle, plus(rearOut, stay)),
           saddle: {
             // Wide under the sitting bones, narrow between the thighs.
             material: "foamRubber",
-            at: [0, minus(saddled[1], 0.5 * saddle.thick), saddled[2]],
+            at: [0, minus(saddled[1], times(0.5, saddle.thick)), saddled[2]],
             shape: {
               type: "convex",
-              points: [-0.5 * saddle.thick, 0.5 * saddle.thick].flatMap((y) =>
+              points: [times(-0.5, saddle.thick), times(0.5, saddle.thick)].flatMap((y) =>
                 (
                   [
                     [0.5, -0.5],
-                    [0.5, saddle.wide - 0.5],
-                    [0.5 * saddle.nose, 0.5],
+                    [0.5, minus(saddle.wide, 0.5)],
+                    [times(0.5, saddle.nose), 0.5],
                   ] as const
                 ).flatMap(([x, z]) =>
                   [-1, 1].map((sign) => ({
-                    x: times(sign * x, saddleWidth),
+                    x: product(times(sign, x), saddleWidth),
                     y,
-                    z: times(z, saddleLength),
+                    z: product(z, saddleLength),
                   })),
                 ),
               ),
@@ -272,8 +250,8 @@ export function declareBicyclePart(params: Bicycle.IPartParams = {}): IAutoMovie
         solids: {
           ...legs,
           frontAxle: crossing("aluminium", [axle, 0], frontAxle, plus(frontOut, stay)),
-          forkCrown: crossing("steel", [stay, inside(stay)], up(crown), beside),
-          steerer: framed(times(tubes.steerer, tube), up(crown), steerer),
+          forkCrown: crossing("steel", [stay, inside(stay)], crownPoint, beside),
+          steerer: framed(times(tubes.steerer, tube), crownPoint, steerer),
           stem: barSolid("aluminium", [stay, 0], steerer, bars),
           handlebar: crossing(
             "aluminium",
@@ -300,14 +278,6 @@ export function declareBicyclePart(params: Bicycle.IPartParams = {}): IAutoMovie
       ...pedals,
     },
     ...(chain === undefined ? {} : { fixtures: { chain: chain.fixture } }),
-    // The places of `gears`, counted from 0. A single gear needs no choice.
-    ...(gears.length < 2
-      ? {}
-      : {
-          channels: [
-            { id: "gear", unit: "1", range: { least: 0, most: gears.length - 1 }, rest: 0 },
-          ],
-        }),
     couplings: [
       // Each pedal stays level as the crank turns.
       Drive.follow({ id: "leftSpindleFollows", follower: "leftSpindle", leader: "crank" }, -1),
@@ -328,6 +298,41 @@ export function declareBicyclePart(params: Bicycle.IPartParams = {}): IAutoMovie
     totalKg: size.mass,
     drawings,
   });
+  // The selector addresses the same zero-based positions as the freewheel tables.
+  const bicycle: IAutoMoviePartAssembly = gears.length < 2 ? bicycleFrame : {
+    ...bicycleFrame,
+    controls: { ...bicycleFrame.controls, gear: { channel: "gear" } },
+    rig: {
+      ...bicycleFrame.rig,
+      channels: [
+        ...(bicycleFrame.rig?.channels ?? []),
+        { id: "gear", unit: "1", range: { least: 0, most: minus(gears.length, 1) }, rest: 0 },
+      ],
+    },
+  };
+  return fit.bind(passedOn(fork.bind(bicycle), {
+    bindings: {
+      columnRise: minus(plus(steerer[1], offset.x), radius),
+      columnAngle: headAngle,
+      stayLength: chainstay,
+      bracketDrop: minus(bottomBracket, radius),
+      ...chain?.bindings,
+    },
+    draw: {
+      family: "bicycleAxles",
+      units: {
+        columnRise: "m", columnAngle: "degrees", columnLength: "m", columnRun: "m",
+        stayLength: "m", bracketDrop: "m", rearRun: "m",
+        ...chain?.units,
+      },
+      laws: {
+        columnLength: { type: "incline", projection: "columnRise", angle: "columnAngle", axis: "across" },
+        columnRun: { type: "run", rise: "columnRise", angle: "columnAngle" },
+        rearRun: { type: "offset", distance: "stayLength", perpendicular: "bracketDrop", sense: "negative" },
+        ...chain?.laws,
+      },
+    },
+  }));
 }
 
 /**
@@ -339,7 +344,7 @@ function freewheel(
   { chainring, sprocket }: Bicycle.IGear,
   place: number,
   count: number,
-): IAutoMovieModelCoupling {
+): IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, string> {
   return {
     type: "table",
     id: `freewheel${place}`,
@@ -347,7 +352,7 @@ function freewheel(
     follower: { of: "rearSpin" },
     rows: [
       { leader: 0, follower: 0 },
-      { leader: 360, follower: (360 * chainring) / sprocket },
+      { leader: 360, follower: { operator: "/", left: times(360, chainring), right: sprocket } },
     ],
     repeats: true,
     at: "engaged",

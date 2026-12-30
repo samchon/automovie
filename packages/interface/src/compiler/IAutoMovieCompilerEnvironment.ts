@@ -100,6 +100,30 @@ export interface IAutoMovieCompilerEnvironment {
   >;
 
   /**
+   * Prepare poses of the selected placement paths and their mechanical followers.
+   *
+   * A reader always starts at the supplied publication's original layout, even after
+   * edits or session close. It takes the same finite scene seconds, states and released
+   * pieces as `pose`. An unselected path gives a finding beside any usable placements.
+   * Preparation findings travel with each affected read. Custom environments without
+   * prepared poses provide only the live `pose` operation.
+   */
+  preparePose?(
+    environment: IAutoMovieCompiledEnvironment,
+    paths: readonly IAutoMovieEnvironmentAnchor["path"][],
+  ): (input: Omit<IAutoMovieCompilerEnvironment.IPose, "environment">) =>
+    ReturnType<IAutoMovieCompilerEnvironment["pose"]>;
+
+  /** Bind resolved child spaces and their carrier ports to this layout revision. */
+  prepareRiding?(
+    environment: IAutoMovieCompiledEnvironment,
+  ): IAutoMovieResult<
+    IAutoMovieCompilerEnvironment.IRidingReader,
+    IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">,
+    null
+  >;
+
+  /**
    * Read active sight demands in declaration and occurrence order.
    *
    * No active demands gives an empty list. A lookup by name repeats layout
@@ -408,6 +432,31 @@ export declare namespace IAutoMovieCompilerEnvironment {
 
   /** A retained compilation is never looked up again by its authored id. */
   export type IKey = string | IAutoMovieCompiledEnvironment | IAutoMovieCompilerSelection<"environment">;
+
+  /** One resolved link in parent-before-child order, before the environment frame. */
+  export interface IRidingBinding {
+    readonly path: IAutoMovieEnvironmentAnchor["path"];
+    readonly parentPath: IAutoMovieEnvironmentAnchor["path"] | null;
+    readonly part: IAutoMovieEnvironmentAnchor["path"];
+    readonly port: string | null;
+    readonly restOffset: IAutoMovieRigidTransform;
+    readonly carrier: IAutoMovieRigidTransform;
+    readonly portFrame: IAutoMovieRigidTransform | null;
+  }
+
+  /** Read a moved layout on the same retained revision, including any joint pose and pickups. */
+  export interface IRidingReader {
+    readonly bindings: readonly IRidingBinding[];
+
+    /**
+     * Apply each occurrence's world-space change once. An absent change leaves
+     * the occurrence fixed. The callback is used only during this read.
+     */
+    read(
+      environment: IAutoMovieCompiledEnvironment,
+      delta: (path: readonly string[]) => IAutoMovieRigidTransform | undefined,
+    ): ReturnType<IAutoMovieCompilerEnvironment["pose"]>;
+  }
 
   /** Select the placement states that hold at one scene instant. */
   export interface IPose {

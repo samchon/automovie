@@ -20,26 +20,6 @@ export interface IAutoMovieGeometryPartAppearanceOptions {
    * Supply the mesh of one bound drawing that reads no part under it, for a caller that
    * keeps such meshes. It answers as `AutoMovieGeometryModel.drawForm` does, and its answer
    * is only read. Absent, the mesh is drawn here.
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-   *
-   * Caller-supplied display-mesh lookup hook on `IAutoMovieGeometryPartAppearanceOptions` consumed by `realizePartAppearance` (`src/internal/part-model/realizePartAppearance.ts:231`), delegating cross-request display mesh caching to the compiler without subject rules. Unverified at HEAD (`a1d017bdfc6`) on green CI. Owner: Geometry implementation. Repair: verify on green CI.
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-   *
-   * Consumer: `realizePartAppearance`.
-   * - Demand, early exits, reuse | used | Invoked only for `"high"` detail occurrences on cache miss of call-local `drawingMeshCache` keyed by `prepareFormIdentity`.
-   * - Staging, independent groups, shared results, cancellation, declared motion, closed forms, solving, simulation, representation, simplify, approximation, final errors, count, instancing, GPU | inapplicable | Caller mesh-store hook verified through `realizePartAppearance.test.ts` (HEAD unverified on green CI).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-   *
-   * Delegates cross-request display mesh reuse to the caller/compiler with zero Geometry global cache, never touching physical rigs or mass. Unverified at HEAD (`a1d017bdfc6`) on green CI. Owner: Geometry implementation. Repair: verify on green CI.
-   *
-   * - satisfied: false
    */
   readonly drawingOf?: (
     form: Parameters<typeof drawPartForm>[0],

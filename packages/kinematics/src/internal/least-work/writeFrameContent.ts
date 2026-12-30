@@ -117,7 +117,7 @@ export function writeFrameContent(
         writeAxis(rotateVector(inverse(own.rotation), rule.direction ?? { x: 0, y: -1, z: 0 }));
       for (const body of frame.bodies) {
         const { rig, start, fixed } = staging.bodies[body]!;
-        content.text(rig.digest, names.get(body)?.place ?? -1);
+        content.text(view.rigNumber(rig), names.get(body)?.place ?? -1);
         if (names.has(body)) continue;
         if (
           !fixed ||

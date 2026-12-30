@@ -197,10 +197,10 @@ export namespace AutoMovieArchetypeSpinningRod {
       >
     > {
     /** Diameter of the spool, metres. With `retrieve` it gives the turns of the rotor. */
-    readonly spool?: number;
+    readonly spool?: PartMeasure;
 
     /** Line that one turn of the crank takes up, metres; that of {@link REFERENCE} when absent. */
-    readonly retrieve?: number;
+    readonly retrieve?: PartMeasure;
 
     /**
      * Greatest turn of each joint of the blank toward the line, degrees. The blank has a joint

@@ -17,7 +17,11 @@ export function projectAxisDirection(
 ): IAutoMovieAxisDirection.IProjection {
   // A component past a quarter of the largest double overflows the
   // projection's difference, so such a direction is scaled before it.
-  const magnitude: number = Math.max(...up.map(Math.abs));
+  const magnitude: number = Math.max(
+    Math.abs(up[0]),
+    Math.abs(up[1]),
+    Math.abs(up[2]),
+  );
   const huge: boolean = magnitude > Number.MAX_VALUE / 4;
   let vector: AutoMovieVector3Tuple = huge
     ? up
@@ -33,9 +37,11 @@ export function projectAxisDirection(
     : hypotBinary64(vector[0], vector[1], vector[2]);
   if (huge || normalNorm < MINIMUM_NORMAL_BINARY64) {
     if (magnitude > 0) {
-      const scaled: AutoMovieVector3Tuple = up.map(
-        (value: number): number => value / magnitude,
-      ) as AutoMovieVector3Tuple;
+      const scaled: AutoMovieVector3Tuple = [
+        up[0] / magnitude,
+        up[1] / magnitude,
+        up[2] / magnitude,
+      ];
       const scaledVector: AutoMovieVector3Tuple =
         AutoMovieGeometrySolidVector.sub(
           scaled,

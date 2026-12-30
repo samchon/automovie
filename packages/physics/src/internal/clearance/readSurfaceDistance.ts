@@ -1,4 +1,7 @@
-import { AutoMovieGeometryTriangleGeometryOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySeparationOperations,
+  AutoMovieGeometryTriangleGeometryOperations,
+} from "@automovie/geometry";
 
 import type { IClearanceConvex } from "./IClearanceConvex";
 import type { IClearanceReadout } from "./IClearanceReadout";
@@ -10,6 +13,8 @@ import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { carryPoint } from "./carryPoint";
 import { centreDifference } from "./centreDifference";
 import { copyReadout } from "./copyReadout";
+import { localConvex } from "./localConvex";
+import { lowerSum } from "./lowerSum";
 import { placePoint } from "./placePoint";
 import { readBallDistanceToSurface } from "./readBallDistanceToSurface";
 import { readMargin } from "./readMargin";
@@ -17,6 +22,7 @@ import { readSurfaceSpot } from "./readSurfaceSpot";
 import { searchSurface } from "./searchSurface";
 import { searchSurfaces } from "./searchSurfaces";
 import { turnDirection } from "./turnDirection";
+import { upperSum } from "./upperSum";
 import { visitSurfaceCorners } from "./visitSurfaceCorners";
 import { writeWitness } from "./writeWitness";
 
@@ -32,7 +38,7 @@ import { writeWitness } from "./writeWitness";
  * (`<= 40` halvings down to `edge`) or local refinement (`<= 16` steps) ends,
  * the function retains the deepest witnessed A-side point in `out.far` and a
  * conservative certified lower bound `out.near <= out.far` (`exact: false`
- * whenever `out.near < out.far`).
+ * whenever `out.near < out.far`). Both hold up to the rounding in `out.under` and `out.over`.
  *
  * The distance of a volume is that of its points: outward positive, and within the
  * volume negative by the way to the nearest wall. For A it is the least over all points
@@ -47,7 +53,8 @@ import { writeWitness } from "./writeWitness";
  * deepest corner, and then both numbers are one. They differ where another way out is
  * shorter than the depth that a corner tells, or where only edges cross.
  *
- * An open surface has no inside. Its distance is never below 0 less the radius of A.
+ * An open mesh has no inside. A convex solid can still cut its faces.
+ * Its signed depth is the deepest separation needed against any one face.
  *
  * @returns Whether they are nearer than `within`.
  */
@@ -86,20 +93,63 @@ export function readSurfaceDistance(
       work,
       out,
     );
-  const { found, point, spot, way, weights } = work;
   const { corners } = a;
   const { radius } = corners;
-  const spread: number = a.type === "convex" ? a.spread : 0;
-  const edge: number = TOUCH * (corners.reach + b.corners.reach);
-  const touch: number = edge - radius;
+  const spread = a.type === "convex" ? a.spread : 0;
+  const edge = TOUCH * (corners.reach + b.corners.reach);
+  const touch = edge - radius;
+  let initial: number | undefined;
+  out.under = out.over = 0;
+  if (a.type === "convex" && type === "apart" && b.solid.kind === "mesh") {
+    // Keep both original placements until Geometry has compared the
+    // supports. A rounded relative pose alone can erase the whole gap.
+    const origin = b.corners.origin;
+    initial = searchSurface(
+      a.corners, atA, b.tree, atB, places, b.closed ? Math.max(within, touch + edge) : within,
+      b.closed ? touch : -Infinity, work, origin ? undefined : options?.frontier,
+      origin ? undefined : options?.witness, out, origin,
+    );
+    ({ under: out.under, over: out.over } = work.searchError);
+    if (!b.closed || (initial < Infinity && work.supportingFace)) {
+      if (lowerSum(initial, -out.under) >= within) return false;
+      if (spread > 0) {
+        out.far = upperSum(out.far, spread);
+        work.trialGap = undefined;
+      }
+      return true;
+    }
+    // The closest sheet alone does not decide containment.
+    work.trialGap = undefined;
+  }
+  if (a.corners.local || b.corners.local) {
+    // Rebase once for the whole tree walk, including containment scans,
+    // depth refinement and both witnesses. Frontiers belong to the old frame.
+    const poses = work.surfacePoses ??= new Float64Array(14);
+    const restore = AutoMovieGeometrySeparationOperations.rebaseSeparation(
+      { centre: a.corners.origin ?? a.corners.centre, local: !!a.corners.local }, places, atA,
+      { centre: b.corners.origin ?? b.corners.centre, local: !!b.corners.local }, places, atB, poses,
+    );
+    const hit = readSurfaceDistance(
+      type, a.type === "convex" ? localConvex(a) : localSurface(a), 0,
+      localSurface(b), 7, poses, within, work, out,
+      options && { ...options, frontier: undefined, witness: undefined },
+    );
+    if (hit) restore(out);
+    return hit;
+  }
+  const { found, point, spot, way, weights } = work;
+  function localSurface(surface: IClearanceSurface): IClearanceSurface {
+    return surface.corners.local ? { ...surface, corners: surface.corners.local } : surface;
+  }
   // Whether the hull cuts the surface has to be known however deep a pair may lie. So the
   // search reaches past a touch, or two flat solids in each other would not be looked at.
-  const least: number = search(
+  const least: number = initial ?? search(
     places,
     atA,
     atB,
     Math.max(within, touch + edge),
   );
+  if (initial === undefined) ({ under: out.under, over: out.over } = work.searchError);
   const cut: boolean = least <= touch;
   const wrong: boolean =
     cut ||
@@ -110,13 +160,26 @@ export function readSurfaceDistance(
       misplaced(places, atA, atB));
   if (!wrong && least === Infinity) return false;
   out.near = Math.max(least, -radius);
-  out.far = out.near + spread;
-  copyReadout(found, out);
+  // The signed face search returned its lower endpoint and stored both.
+  // A containment check cannot collapse that interval to the lower one.
+  const far: number = initial === undefined ? out.near : Math.max(out.far, -radius);
+  out.far = upperSum(far, spread);
+  if (initial === undefined) copyReadout(found, out);
   if (!wrong || (!b.closed &&
     !(a.type === "surface" &&
     a.closed)))
-    return out.near <
-    within;
+    return lowerSum(out.near, -out.under) < within;
+
+  // Below, points are carried from one body into the other, and two depths a touch band
+  // apart are taken for one.
+  let size: number = corners.reach + b.corners.reach;
+  for (let k: number = 0; k < 3; ++k)
+    size += Math.abs(places[atA + k]!) + Math.abs(places[atB + k]!) +
+      Math.abs(corners.centre[k]!) + Math.abs(b.corners.centre[k]!);
+  const carried: number = 128 * (Number.EPSILON * size + Number.MIN_VALUE) +
+    (a.type === "convex" ? a.corners.turnError ?? 0 : 0);
+  out.over = Math.max(out.over, carried);
+  out.under = Math.max(out.under, carried) + edge;
 
   // The corners of A in the volume of B.
   const sign: 1 | -1 = type === "inside" ? -1 : 1;
@@ -132,7 +195,11 @@ export function readSurfaceDistance(
     const direct: boolean = sign === 1 && radius === 0 && spread === 0;
     out.near = centreSigned - corners.reach;
     let witnessed: boolean = false;
+    // Only the first occurrence of a vertex can improve the incumbent.
+    // Preserve packed order even when adjacent faces have different normals.
+    const firsts = a.type === "surface" ? a.firsts() : undefined;
     for (let at: number = 0; at < 3 * corners.count; at += 3) {
+      if (firsts && firsts[at / 3] !== at / 3) continue;
       carryPoint(places, atA, corners.vertices, at, atB, point);
       const distance: number = sign * readSurfaceSpot(b, point, work, direct ? -out.far : -Infinity) -
         radius;
@@ -420,7 +487,7 @@ export function readSurfaceDistance(
     carryPoint(places, atA, corners.centre, 0, atB, middle);
     visitSurfaceCorners(b.tree, middle, corners.reach + edge, (at): void => {
       carryPoint(places, atB, b.corners.vertices, at, atA, point);
-      const distance: number = outOfA();
+      const distance: number = outOfA(Math.max(0, -out.far));
       if (distance >= 0 || distance + spread >= out.far) return;
       out.far = distance + spread;
       if (a.type === "convex")
@@ -438,12 +505,12 @@ export function readSurfaceDistance(
     else out.exhausted = true;
   }
   if (depth - out.near <= edge) out.near = depth;
-  return out.near < within;
+  return lowerSum(out.near, -out.under) < within;
 
-  function outOfA(): number {
+  function outOfA(deeperThan: number = -Infinity): number {
     return a.type === "convex"
-      ? -readMargin(a, point, spot)
-      : readSurfaceSpot(a, point, work);
+      ? -readMargin(a.solid, a.corners, point, spot)
+      : readSurfaceSpot(a, point, work, deeperThan);
   }
 
   /** Least distance of the grown hull from the triangles, or `Infinity` beyond the limit. */
@@ -580,7 +647,8 @@ export function readSurfaceDistance(
     const last: number = 4 * edge - out.near;
     for (
       let shift: number = Math.max(-depth, cut ? -least : 0, radius) - radius +
-      2 * edge;;
+      2 * edge;
+      shift > 0 && shift < Infinity;
       shift *= 2
     ) {
       poses[0] = centreDifference(0, relX, shift * normal.x, 0);
@@ -591,6 +659,7 @@ export function readSurfaceDistance(
       const free: number = Math.min(limit, search(poses, 0, 7, limit));
       if (free > touch && !misplaced(poses, 0, 7)) {
         out.near = Math.min(depth, Math.max(out.near, free - shift));
+        out.under = Math.max(out.under, work.searchError.under + carried + edge);
         return;
       }
       if (shift > last) {
@@ -598,6 +667,9 @@ export function readSurfaceDistance(
         return;
       }
     }
+    // Underflow to zero or overflow leaves no new finite pose to test.
+    // Keep the unresolved interval and its original witness.
+    out.exhausted = true;
   }
 }
 

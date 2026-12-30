@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
   IAutoMovieErrorBase,
   IAutoMovieMesh,
@@ -139,11 +140,12 @@ export function checkPartDetailCoverage(
             highFindings: high.findings,
           }),
         );
+        const expand = AutoMovieGeometryModel.createPartGroupReader();
         for (const { kind, detail } of compareDrawnDetail({
           plain: low.extent,
           low: low.appearance,
           high: high.appearance,
-          joined: (id) => drawsJoinedBodies(part, id),
+          joined: (id) => drawsJoinedBodies(part, id, expand),
           ...(subject.open === undefined ? {} : { open: subject.open }),
           closed: closed.of,
         }))

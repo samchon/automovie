@@ -11,7 +11,6 @@ import { rodPiece } from "../object-parts/rodPiece";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { WIND_BUILD } from "../wind-instrument/WIND_BUILD";
 import { WIND_DRESS } from "../wind-instrument/WIND_DRESS";
-import { axisTurn } from "./axisTurn";
 import { bellPiece } from "./bellPiece";
 import { bowPiece } from "./bowPiece";
 import { cupPiece } from "./cupPiece";
@@ -52,8 +51,8 @@ export function declareTrumpetPart(
     ...params.build,
   };
   const { bore, hook, mouthpiece, valve } = build;
-  const tubes = (share: number): Measure => times(share, tubeDiameter);
-  const valves = (share: number): Measure => times(share, valveDiameter);
+  const tubes = (share: Measure): Measure => times(share, tubeDiameter);
+  const valves = (share: Measure): Measure => times(share, valveDiameter);
 
   const cap: Measure = valves(valve.cap.length);
   const casingTop: Measure = plus(cap, valveHeight);
@@ -68,7 +67,7 @@ export function declareTrumpetPart(
   const pipeStart: Measure = plus(times(-0.5, length), tubes(mouthpiece.length));
   const tuningZ: Measure = less(front, times(build.slide, bellLength));
   const draught: Measure = tubes(build.draw);
-  const rearZ: Measure = times(-build.rear, length);
+  const rearZ: Measure = times(times(-1, build.rear), length);
   const bellZ: Measure = less(front, bellLength);
 
   /** A straight pipe, or a rod without a bore, along `Z`. */
@@ -86,7 +85,7 @@ export function declareTrumpetPart(
       turn: OBJECT_TURNS.Y_TO_POS_Z,
     });
   };
-  const inside: Measure = tubes(0.5 * bore);
+  const inside: Measure = tubes(times(0.5, bore));
   const bow = { radius: bend, tube: tubes(0.5), bore, half: true } as const;
   const leg = (y: Measure): IObjectPart.IPiece =>
     run([right, y], less(tuningZ, draught), tuningZ, { radius: inside, on: "tuningSlide" });
@@ -96,7 +95,7 @@ export function declareTrumpetPart(
     tuningSlide: bowPiece(bow, {
       ...BRASS,
       at: [right, upper, tuningZ],
-      turn: axisTurn([0, -1, 0], [1, 0, 0]),
+      facing: { out: [1, 0, 0], along: [0, -1, 0] },
       on: "tuningSlide",
       ferrules: true,
       drain: true,
@@ -110,7 +109,7 @@ export function declareTrumpetPart(
     bellBow: bowPiece(bow, {
       ...BRASS,
       at: [left, upper, rearZ],
-      turn: axisTurn([0, -1, 0], [-1, 0, 0]),
+      facing: { out: [-1, 0, 0], along: [0, -1, 0] },
       ferrules: true,
     }),
     bellTail: run([left, upper], rearZ, bellZ, { bore: inside }),
@@ -119,23 +118,23 @@ export function declareTrumpetPart(
         foot: tubes(0.5),
         rim: times(0.5, bellDiameter),
         length: bellLength,
-        wall: tubes(0.5 * (1 - bore)),
+        wall: tubes(times(0.5, less(1, bore))),
         flare: build.bell,
       },
       { ...BRASS, at: [left, upper, bellZ], turn: OBJECT_TURNS.Y_TO_POS_Z, rim: "bead" },
     ),
     mouthpiece: cupPiece(
       [
-        { y: 0, radius: tubes(0.5 * mouthpiece.shank) },
+        { y: 0, radius: tubes(times(0.5, mouthpiece.shank)) },
         {
-          y: tubes(mouthpiece.narrows * mouthpiece.length),
-          radius: tubes(0.5 * mouthpiece.throat),
+          y: tubes(times(mouthpiece.narrows, mouthpiece.length)),
+          radius: tubes(times(0.5, mouthpiece.throat)),
         },
-        { y: tubes(mouthpiece.opens * mouthpiece.length), radius: tubes(0.5 * mouthpiece.back) },
+        { y: tubes(times(mouthpiece.opens, mouthpiece.length)), radius: tubes(times(0.5, mouthpiece.back)) },
         {
           y: tubes(mouthpiece.length),
-          radius: tubes(0.5 * mouthpiece.rim),
-          bore: tubes(0.5 * mouthpiece.cup),
+          radius: tubes(times(0.5, mouthpiece.rim)),
+          bore: tubes(times(0.5, mouthpiece.cup)),
         },
       ],
       { ...BRASS, at: [right, upper, pipeStart], turn: OBJECT_TURNS.Y_TO_NEG_Z },
@@ -165,7 +164,7 @@ export function declareTrumpetPart(
     mouthpiece: {
       at: [right, upper, times(-0.5, length)],
       turn: OBJECT_TURNS.Y_TO_NEG_Z,
-      surface: { type: "round", radius: tubes(0.5 * mouthpiece.rim) },
+      surface: { type: "round", radius: tubes(times(0.5, mouthpiece.rim)) },
       matter: "steel",
     },
     leftGrip: bodyGrip(
@@ -195,15 +194,15 @@ export function declareTrumpetPart(
       more: Pick<Parameters<typeof rodPiece>[2], "bore" | "on"> &
         Partial<Pick<IObjectPart.IPiece, "matter" | "kgPerM3">> = {},
     ): IObjectPart.IPiece =>
-      rodPiece(valves(wide / 2), high, {
+      rodPiece(valves(times(0.5, wide)), high, {
         ...BRASS,
         ...more,
         at: [0, plus(from, times(0.5, high)), z],
       });
     Object.assign(pieces, {
-      [`${id}Casing`]: round(1, cap, valveHeight, { bore: valves(valve.bore / 2) }),
+      [`${id}Casing`]: round(1, cap, valveHeight, { bore: valves(times(0.5, valve.bore)) }),
       [`${id}BottomCap`]: round(valve.cap.width, 0, cap),
-      [`${id}TopCap`]: round(valve.cap.width, casingTop, cap, { bore: valves(valve.cap.bore / 2) }),
+      [`${id}TopCap`]: round(valve.cap.width, casingTop, cap, { bore: valves(times(0.5, valve.cap.bore)) }),
       [`${id}Piston`]: round(valve.piston, plus(cap, valveTravel), less(valveHeight, valveTravel), {
         on: id,
       }),
@@ -218,7 +217,7 @@ export function declareTrumpetPart(
     };
     sites[id] = {
       at: [0, buttonTop, z],
-      surface: { type: "round", radius: valves(valve.button.width / 2) },
+      surface: { type: "round", radius: valves(times(0.5, valve.button.width)) },
       matter: "steel",
       on: id,
     };

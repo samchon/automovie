@@ -336,3 +336,91 @@ for (const remote of [64, 128])
         pose(10, [[next, 1]]).skin.subarray(0, 3),
       );
   });
+
+test("skips building corrective fold offsets when jaw flexion leaves body folds at rest", (): void => {
+  let movedReads: number = 0;
+  const moved = new Proxy([0, 1], {
+    get(target, key) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) ++movedReads;
+      return Reflect.get(target, key);
+    },
+  });
+  const mesh: IAutoMovieMesh = {
+    positions: [0.08, 0.01, 0, 0.08, -0.05, 0.01, 0.08, -0.02, -0.02],
+    indices: [0, 1, 2],
+    normals: null,
+    uvs: null,
+    skin: {
+      joints: ["head", "jaw", "leftUpperArm", "leftLowerArm"],
+      method: "dual-quaternion",
+      boneIndices: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0],
+      weights: [1, 0, 0, 0, 1, 0, 0, 0, 0.4, 0.6, 0, 0],
+      correctives: {
+        moved,
+        folds: [{
+          center: { x: 0, y: -0.3, z: 0.2 },
+          radius: { x: 0.05, y: 0.05, z: 0.05 },
+          plateau: 0.5,
+          share: 0.5,
+          passes: 2,
+          from: 0.5,
+          to: 1.5,
+          swings: [{
+            bone: "leftLowerArm",
+            parent: "leftUpperArm",
+            axis: { x: 0, y: -1, z: 0 },
+            toward: { x: 1, y: 0, z: 0 },
+          }],
+        }],
+      },
+    },
+  };
+  const rig = prepareHumanSkinPoser({
+    rig: {
+      type: "rig",
+      id: "body",
+      links: ["head", "jaw", "leftUpperArm", "leftLowerArm"].map((id) => ({ id, mass: null, solids: [] })),
+      joints: [
+        {
+          id: "jaw",
+          parent: "head",
+          child: "jaw",
+          frame: { position: { x: 0, y: -0.02, z: 0 }, rotation: STILL },
+          motion: {
+            type: "axes",
+            axes: [{ id: "flexion", motion: "turn", direction: { x: 0, y: 0, z: -1 }, range: null, rest: 0 }],
+          },
+        },
+        {
+          id: "leftUpperArm",
+          parent: "head",
+          child: "leftUpperArm",
+          frame: { position: { x: 0, y: -0.2, z: 0.2 }, rotation: STILL },
+          motion: {
+            type: "axes",
+            axes: [{ id: "flexion", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0 }],
+          },
+        },
+        {
+          id: "leftLowerArm",
+          parent: "leftUpperArm",
+          child: "leftLowerArm",
+          frame: { position: { x: 0, y: -0.3, z: 0 }, rotation: STILL },
+          motion: {
+            type: "axes",
+            axes: [{ id: "flexion", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0 }],
+          },
+        },
+      ],
+    },
+    root: { position: { x: 0, y: 0, z: 0 }, rotation: STILL },
+  });
+  const pose = prepareHumanJawPose({ mesh, rig, vertices: [0, 1, 2] });
+  const posed = pose(30, [], Int32Array.of(0, 1, 2));
+  const reference = AutoMovieGeometrySkinning.prepareSkinMeshInto(
+    { ...mesh, skin: { ...mesh.skin!, correctives: undefined } },
+    rig.rest,
+  )(rig.place([{ coordinate: { of: "jaw", axis: "flexion" }, value: 30 }]).bones, new Float64Array(9));
+  assert.deepEqual(posed.skin, reference);
+  assert.equal(movedReads, 0);
+});

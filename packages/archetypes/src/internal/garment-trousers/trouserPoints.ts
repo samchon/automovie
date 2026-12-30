@@ -27,9 +27,6 @@ export function trouserPoints(
   const block: Trousers.IBlock = trouserBlock(params);
   const seam: Trousers.ICentre = block.centre[face];
   const id: string = `${side}.${face}`;
-  const balance: number = (face === "front" ? block.leg : 1 - block.leg) / 2;
-  // The leg's axis, a share of the seat.
-  const axis: number = 1 - block.grainline * (1 + block.fork);
   const shin = { figure: `${side}.shin`, positive: true };
   const point = (id: string, x: Coordinate, y: Coordinate): Construction => ({
     type: "point",
@@ -44,8 +41,8 @@ export function trouserPoints(
   const seat = of({ [`${id}.seat`]: 1 });
   const across = (girth: string, sign: 1 | -1): Coordinate =>
     of({
-      [`${id}.seat`]: axis,
-      [`${side}.${girth}`]: sign * balance,
+      [`${id}.axis`]: 1,
+      [`${id}.${girth}`]: sign,
     });
   // The whole leg of the front moves to meet the back's.
   const height = (

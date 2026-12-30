@@ -1,9 +1,4 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { AutoMovieGeometryMatrix4 } from "../../math/algebra/AutoMovieGeometryMatrix4";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
  * Carry a bone-frame point into the world.
@@ -17,22 +12,13 @@ export function transformCurveParentPoint(
 ): Readonly<AutoMovieVector3Tuple> {
   const matrix = matrices.get(bone);
   if (!matrix) throw new Error("Unknown bone");
-  const pointWorld: IAutoMovieVector3 = AutoMovieGeometryMatrix4.transformPoint(
-    matrix,
-    {
-      x: point[0],
-      y: point[1],
-      z: point[2],
-    },
-  );
-  const world: AutoMovieVector3Tuple = [
-    pointWorld.x,
-    pointWorld.y,
-    pointWorld.z,
-  ];
-  // Detects overflow of this code's own affine transform, not an invalid
-  // input.
-  if (world.some((value: number): boolean => Math.abs(value) === Infinity))
+  const x: number = point[0];
+  const y: number = point[1];
+  const z: number = point[2];
+  const wx: number = matrix[0]! * x + matrix[4]! * y + matrix[8]! * z + matrix[12]!;
+  const wy: number = matrix[1]! * x + matrix[5]! * y + matrix[9]! * z + matrix[13]!;
+  const wz: number = matrix[2]! * x + matrix[6]! * y + matrix[10]! * z + matrix[14]!;
+  if (!Number.isFinite(wx) || !Number.isFinite(wy) || !Number.isFinite(wz))
     throw new Error("Transformed curve point must remain finite");
-  return world;
+  return [wx, wy, wz];
 }

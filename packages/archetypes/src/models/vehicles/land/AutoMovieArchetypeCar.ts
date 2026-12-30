@@ -728,7 +728,8 @@ export namespace AutoMovieArchetypeCar {
    *
    * Supports sedan, hatchback, van, pickup and authored `own` bodies with latched side doors,
    * windows, bonnet, rear closure, four rolling suspended wheels, coupled front steering and
-   * optional cockpit controls.
+   * optional cockpit controls. The contacts `driverSeatBackTop` and `passengerSeatBackTop`
+   * stay on the top faces of the front backrests, including when recline is zero.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
     return declareCarPart(params);

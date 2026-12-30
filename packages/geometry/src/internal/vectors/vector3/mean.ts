@@ -1,8 +1,8 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieBinary64Dyadic, IAutoMovieVector3 } from "@automovie/interface";
 
-import { powerOfTwo } from "../../binary64/binary64Operations/powerOfTwo";
-
-const DOWN: number = powerOfTwo(-64);
+import { decomposeFiniteBinary64 } from "../../binary64/binary64Operations/decomposeFiniteBinary64";
+import { roundDyadicQuotient } from "../../binary64/binary64Operations/roundDyadicQuotient";
+import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 
 /** Average at least one point with equal weights. */
 export function mean(
@@ -17,23 +17,27 @@ export function mean(
     z += point.z;
   }
   const share: number = 1 / points.length;
-  let mx: number = x * share;
-  let my: number = y * share;
-  let mz: number = z * share;
-  if (Math.abs(x) === Infinity) {
-    let sx: number = 0;
-    for (const point of points) sx += point.x * DOWN;
-    mx = (sx * share) / DOWN;
+  // Recover only overflowing coordinate sums, retaining even subnormal residuals.
+  return {
+    x: overflowsBinary64(x) ? exactMean(points, "x") : x * share,
+    y: overflowsBinary64(y) ? exactMean(points, "y") : y * share,
+    z: overflowsBinary64(z) ? exactMean(points, "z") : z * share,
+  };
+}
+
+/** Accumulate in units of the smallest subnormal before rounding once. */
+function exactMean(
+  points: readonly IAutoMovieVector3[],
+  axis: "x" | "y" | "z",
+): number {
+  let sum: bigint = 0n;
+  for (const point of points) {
+    const term: IAutoMovieBinary64Dyadic = decomposeFiniteBinary64(point[axis]);
+    sum += term.significand << BigInt(term.exponent + 1074);
   }
-  if (Math.abs(y) === Infinity) {
-    let sy: number = 0;
-    for (const point of points) sy += point.y * DOWN;
-    my = (sy * share) / DOWN;
-  }
-  if (Math.abs(z) === Infinity) {
-    let sz: number = 0;
-    for (const point of points) sz += point.z * DOWN;
-    mz = (sz * share) / DOWN;
-  }
-  return { x: mx, y: my, z: mz };
+  const magnitude: number = roundDyadicQuotient(
+    { significand: sum < 0n ? -sum : sum, exponent: -1074 },
+    { significand: BigInt(points.length), exponent: 0 },
+  );
+  return sum < 0n ? -magnitude : magnitude;
 }

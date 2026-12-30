@@ -91,10 +91,27 @@ export function createPageArchivePlugin(
     resolvedRoot,
     readPageArchiveLimit(resolvedRoot),
   );
-  const storage: IAutoMovieCompilerStorage = createCompilerStorage(
-    resolvedRoot,
-    trimmer,
-  );
+  const shutdown = new AbortController();
+  const signal = shutdown.signal;
+  // Closing the compiler can settle an HTTP caller before its child,
+  // verifier or storage operation releases the last borrowed resource.
+  const running = new Set<Promise<unknown>>();
+  async function own<T>(start: () => Promise<T>): Promise<T> {
+    signal.throwIfAborted();
+    const result = start();
+    running.add(result);
+    try {
+      return await result;
+    } finally {
+      running.delete(result);
+    }
+  }
+  const objects = createCompilerStorage(resolvedRoot, trimmer, signal);
+  const storage: IAutoMovieCompilerStorage = {
+    read: (address) => own(() => objects.read(address)),
+    readBounded: (address, options) => own(() => objects.readBounded!(address, options)),
+    store: (request) => own(() => objects.store(request)),
+  };
   let compiler: AutoMovieCompiler | undefined;
   const archives = options?.archives;
   const sdkIdentity = options?.sdkIdentity ??
@@ -120,9 +137,10 @@ export function createPageArchivePlugin(
     folder: stagesFolder,
     wrote: (bytes: number): void => void stageTrimmer.stored(bytes),
   };
-  const shutdown: AbortController = new AbortController();
-  const signal: AbortSignal = shutdown.signal;
   const acquire = createPageArchiveAdmission(signal);
+  // A preparation keeps its parsed input while it waits for output space.
+  // Never make it compete with its own output for the last reservation.
+  const acquireInput = createPageArchiveAdmission(signal);
   const deliver = createResolvedArchiveDelivery(acquire, signal);
   const writing: Set<ServerResponse> = new Set();
   const stderr: ((chunk: string) => void) | undefined = options?.stderr;
@@ -140,7 +158,7 @@ export function createPageArchivePlugin(
     );
     const pending: Promise<string> = mkdir(programsFolder, { recursive: true })
       .then(async (): Promise<string> => {
-        await writeFile(file, script);
+        await writeFile(file, script, { signal });
         writtenScripts.add(file);
         return file;
       })
@@ -161,6 +179,7 @@ export function createPageArchivePlugin(
     if (!bundle.success) return bundle;
     if (signal.aborted) return abortedPageArchivePreparation();
     const scriptFile: string = await prepareScriptFile(identity, bundle.script);
+    if (signal.aborted) return abortedPageArchivePreparation();
     return runPageArchivePreparation({
       root: bundle.root,
       entry: request.entry,
@@ -262,11 +281,21 @@ export function createPageArchivePlugin(
 
   async function drain(): Promise<void> {
     // An interrupted client cannot cancel a shared run. Only the server owns it.
+    const failures: unknown[] = [];
+    function finish(release: () => void): void {
+      try {
+        release();
+      } catch (cause) {
+        failures.push(cause);
+      }
+    }
     shutdown.abort();
-    compiler?.close();
-    for (const response of writing) response.destroy();
-    for (const req of active.keys()) if (!req.complete) req.destroy();
-    await Promise.all(active.values());
+    finish(() => compiler?.close());
+    for (const response of writing) finish(() => response.destroy());
+    for (const req of active.keys()) if (!req.complete) finish(() => req.destroy());
+    for (const result of await Promise.allSettled(active.values()))
+      if (result.status === "rejected") failures.push(result.reason);
+    await Promise.allSettled(running);
     const results = await Promise.allSettled([
       // The last trim must still see the archives this server holds.
       trimmer.close().finally(() => holds.release()),
@@ -277,9 +306,12 @@ export function createPageArchivePlugin(
     ]);
     writtenScripts.clear();
     scriptFiles.clear();
-    bundles.close();
+    finish(() => bundles.close());
     for (const result of results)
-      if (result.status === "rejected") throw result.reason;
+      if (result.status === "rejected") failures.push(result.reason);
+    if (failures.length === 1) throw failures[0];
+    if (failures.length)
+      throw new AggregateError(failures, "Archive server shutdown failed.", { cause: failures[0] });
   }
 
   /** Keep the backing bytes reserved until Node has flushed or lost this response. */
@@ -447,7 +479,25 @@ export function createPageArchivePlugin(
       res.end();
       return;
     }
+    const release = await acquireInput(length);
+    try {
+      signal.throwIfAborted();
+      if (res.destroyed) return;
+      await prepareBody(req, res, resolved, producer, length);
+    } finally {
+      release();
+    }
+  }
+
+  async function prepareBody(
+    req: IncomingMessage,
+    res: ServerResponse,
+    resolved: boolean,
+    producer: string,
+    length: number,
+  ): Promise<void> {
     const text: string | null = await readBody(req, length);
+    signal.throwIfAborted();
     let body: unknown;
     try {
       body = text === null ? null : JSON.parse(text);
@@ -476,22 +526,26 @@ export function createPageArchivePlugin(
         return refuse(res, 400, "Expected a resolved preparation with its identity.");
       const session: AutoMovieCompiler = compiler ??= new AutoMovieCompiler({ brands: types });
       const replace: boolean = record.replace === true;
+      // The claimed identity is checked by the child. A request with new
+      // content and an old claim must reach that check, even on a store hit.
+      const preparation = record.preparation;
+      const jobIdentity = AutoMovieCompiler.digest(preparation);
       const { identity: program, bundle }: IPageArchiveProgram =
         await programOf(RESOLVED_ARCHIVE_ENTRY, replace);
       return deliver(
-        JSON.stringify([producer, input, program]),
+        JSON.stringify([producer, jobIdentity, program]),
         replace,
         () => session.runJob({
           name: producer,
-          identity: input,
+          identity: jobIdentity,
           sdkIdentity: program,
           maximumBytes: PAGE_ARCHIVE_BYTES,
           replace,
           storage,
           verify: (bytes: Uint8Array): Promise<string | null> =>
-            refusalOf(producer, bytes, input),
-          run: async (cancellation: AbortSignal) =>
-            runResolvedArchive(bundle, producer, record.preparation, {
+            own(() => refusalOf(producer, bytes, input)),
+          run: (cancellation: AbortSignal) => own(async () => {
+            const archive = await runResolvedArchive(bundle, producer, preparation, {
               output: layout.cache(randomUUID()),
               ...(bundle.success
                 ? { scriptFile: await prepareScriptFile(program, bundle.script) }
@@ -500,12 +554,30 @@ export function createPageArchivePlugin(
               stages,
               timeoutMs,
               ...(stderr === undefined ? {} : { stderr }),
-            }),
+            });
+            if ("stage" in archive) return archive;
+            if (archive.identity !== input)
+              return { stage: "report", message: "The archive belongs to a different resolved input." };
+            // The job owns the complete request. The archive envelope and
+            // HTTP response retain the producer's verified subject identity.
+            return { identity: jobIdentity, bytes: archive.bytes };
+          }),
+        }).then((result) => {
+          // Report the run once. Each joined writer gets its own response.
+          if (!signal.aborted) {
+            for (const warning of result.warnings ?? []) {
+              const line = JSON.stringify(warning) + "\n";
+              if (stderr === undefined) process.stderr.write(line);
+              else stderr(line);
+            }
+            if (!result.success)
+              for (const { kind, reason } of result.errors)
+                tell(producer, { subject: input, stage: kind, error: reason });
+          }
+          return result;
         }),
         async (result) => {
           if (!result.success) {
-            for (const { kind, reason } of result.errors)
-              tell(producer, { subject: input, stage: kind, error: reason });
             res.statusCode = result.errors[0]?.kind === "result" ? 422 : 500;
             res.setHeader("Content-Type", "application/json");
             return send(res, JSON.stringify(result.errors));
@@ -513,7 +585,7 @@ export function createPageArchivePlugin(
           res.statusCode = 200;
           res.setHeader("Content-Type", "application/octet-stream");
           res.setHeader("Content-Length", result.value.bytes.byteLength);
-          res.setHeader("X-AutoMovie-Identity", result.value.identity);
+          res.setHeader("X-AutoMovie-Identity", input);
           return send(res, result.value.bytes);
         },
       );
@@ -583,12 +655,17 @@ export function createPageArchivePlugin(
       },
     );
     const { invocation, listeners }: IPreparationProgress = active.progress;
-    if (req.headers.accept === "application/json-seq") listeners.add(res);
+    const detach = (): void => { listeners.delete(res); };
+    if (req.headers.accept === "application/json-seq" && !res.destroyed) {
+      listeners.add(res);
+      res.once("close", detach);
+    }
     let outcome: IPageArchiveOutcome | IPageArchiveStoreFailure;
     try {
       outcome = await active.promise;
     } finally {
-      listeners.delete(res);
+      res.off("close", detach);
+      detach();
     }
     signal.throwIfAborted();
     if (res.destroyed) return;
@@ -732,14 +809,16 @@ export function createPageArchivePlugin(
     req: IncomingMessage,
     maximum: number,
   ): Promise<string | null> {
-    const chunks: Buffer[] = [];
+    const bytes = Buffer.allocUnsafeSlow(maximum);
     let total: number = 0;
     for await (const chunk of req) {
-      total += (chunk as Buffer).byteLength;
-      if (total > maximum) return null;
-      chunks.push(chunk as Buffer);
+      signal.throwIfAborted();
+      const part = chunk as Buffer;
+      if (total + part.byteLength > maximum) return null;
+      bytes.set(part, total);
+      total += part.byteLength;
     }
-    return Buffer.concat(chunks).toString("utf8");
+    return total === maximum ? bytes.toString("utf8") : null;
   }
 
   return {

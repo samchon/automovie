@@ -53,7 +53,10 @@ export function declareShakerCapPart(
           wall,
           height: under,
           rows: [[0, 0], ...CROWN.map(([at, share]) =>
-            [build.straight + (1 - build.straight) * at, share] as const)],
+            [
+              sum<never>(build.straight, scaled<never>(difference<never>(1, build.straight), at)),
+              share,
+            ] as const)],
         }),
       },
       top: rodPiece(crown, wall, {

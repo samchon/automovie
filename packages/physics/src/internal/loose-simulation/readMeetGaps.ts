@@ -30,7 +30,7 @@ export function readMeetGaps(
     if (
       reading.distance === Infinity ||
       (near !== undefined &&
-      reading.distance >= near)
+      reading.near >= near)
     )
       continue;
     found.push({ meet: meets[index]!, gap: reading.distance, reading });

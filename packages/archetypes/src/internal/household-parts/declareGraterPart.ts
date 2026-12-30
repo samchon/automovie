@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
-import { builtCount } from "../authored-measures/builtCount";
 import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { KITCHEN_UTENSIL_COLORS } from "../kitchen-utensil/KITCHEN_UTENSIL_COLORS";
@@ -38,8 +38,6 @@ export function declareGraterPart(
     columns: params.columns ?? OPENINGS.columns,
     rows: params.rows ?? OPENINGS.rows,
   } as const;
-  const columns: number = builtCount(stated.columns, 1);
-  const rows: number = builtCount(stated.rows, 1);
   const toothRise: Measure = params.toothRise ?? scaled<string>(0.2, holeHeight);
   const toothWidth: Measure = params.toothWidth ?? scaled<string>(0.8, holeWidth);
   const steel = { matter: "steel", color: colors.steel } as const;
@@ -56,17 +54,55 @@ export function declareGraterPart(
     scaled<string>(0.5, holeWidth),
     scaled<string>(0.5, holeHeight),
   ];
-  const openings = Array.from({ length: columns * rows }, (_, index) => ({
-    name: `tooth${index % columns}Row${Math.floor(index / columns)}`,
-    x: scaled<string>(((index % columns) + 1) / (columns + 1) - 0.5, width),
-    y: scaled<string>((Math.floor(index / columns) + 1) / (rows + 1), height),
-  }));
+  const column = {
+    name: "columns", value: stated.columns, least: 1, reason: "A grater has a column of openings.",
+  };
+  const x = scaled<string>(
+    difference<string>(quotient<string>({ dimension: "{column.next}" }, sum<never>(stated.columns, 1)), 0.5),
+    width,
+  );
+  const y = scaled<string>(
+    quotient<string>({ dimension: "{row.next}" }, sum<never>(stated.rows, 1)),
+    height,
+  );
   return declareObjectPart({
     kg,
-    counts: {
-      columns: { count: stated.columns, least: 1, reason: "A grater has a column of openings." },
-      rows: { count: stated.rows, least: 1, reason: "A grater has a row of openings." },
-    },
+    groups: [{
+      index: "row",
+      count: { name: "rows", value: stated.rows, least: 1, reason: "A grater has a row of openings." },
+      empty: { groups: [{ index: "column", count: column }] },
+      each: {
+        groups: [{
+          index: "column",
+          count: column,
+          each: {
+            childHoles: {
+              grateFace: [[
+                { x: difference<string>(x, reachX), y: difference<string>(y, reachY) },
+                { x: sum<string>(x, reachX), y: difference<string>(y, reachY) },
+                { x: sum<string>(x, reachX), y: sum<string>(y, reachY) },
+                { x: difference<string>(x, reachX), y: sum<string>(y, reachY) },
+              ]],
+            },
+            pieces: {
+              // Each tooth leans out from the lower edge of its opening.
+              "tooth{column}Row{row}": {
+                ...steel,
+                at: [x, difference<string>(y, reachY), face],
+                shape: {
+                  type: "plate",
+                  width: toothWidth,
+                  thickness: wall,
+                  from: { part: null },
+                  to: { part: null, offset: { y: reachY, z: toothRise } },
+                  lies: "above",
+                },
+              },
+            },
+          },
+        }],
+      },
+    }],
     pieces: dressPieces(
       {
         grateFace: {
@@ -80,33 +116,9 @@ export function declareGraterPart(
               { x: halfWidth, y: height },
               { x: scaled<string>(-1, halfWidth), y: height },
             ],
-            holes: openings.map(({ x, y }) => [
-              { x: difference<string>(x, reachX), y: difference<string>(y, reachY) },
-              { x: sum<string>(x, reachX), y: difference<string>(y, reachY) },
-              { x: sum<string>(x, reachX), y: sum<string>(y, reachY) },
-              { x: difference<string>(x, reachX), y: sum<string>(y, reachY) },
-            ]),
             depth: wall,
           },
         },
-        // Each tooth leans out from the lower edge of its opening.
-        ...Object.fromEntries(
-          openings.map(({ name, x, y }): readonly [string, IObjectPart.IPiece] => [
-            name,
-            {
-              ...steel,
-              at: [x, difference<string>(y, reachY), face],
-              shape: {
-                type: "plate",
-                width: toothWidth,
-                thickness: wall,
-                from: { part: null },
-                to: { part: null, offset: { y: reachY, z: toothRise } },
-                lies: "above",
-              },
-            },
-          ]),
-        ),
         back: boxPiece([width, height, wall], {
           ...steel,
           at: [0, middle, scaled<string>(-1, face)],

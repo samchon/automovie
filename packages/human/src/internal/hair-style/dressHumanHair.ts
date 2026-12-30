@@ -8,6 +8,7 @@ import type {
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import { HUMAN_HAIR_RADIUS } from "../scalp-hair/HUMAN_HAIR_RADIUS";
 import type { IHumanHairHelix } from "../scalp-hair/IHumanHairHelix";
+import type { IHumanHairPreparedSurface } from "../scalp-hair/IHumanHairPreparedSurface";
 import type { IHumanHairRoots } from "../scalp-hair/IHumanHairRoots";
 import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
 import type { IHumanHairStrands } from "../scalp-hair/IHumanHairStrands";
@@ -17,6 +18,7 @@ import { gatherHumanHairRoots } from "../scalp-hair/gatherHumanHairRoots";
 import { pickHumanHairRoots } from "../scalp-hair/pickHumanHairRoots";
 import { HUMAN_HAIR_STANDING } from "./HUMAN_HAIR_STANDING";
 import type { IHumanHairBody } from "./IHumanHairBody";
+import type { IHumanHairGrowth } from "./IHumanHairGrowth";
 import { countHumanHairDesignPoints } from "./countHumanHairDesignPoints";
 import { growHumanHairDesign } from "./growHumanHairDesign";
 import { prepareHumanHairBody } from "./prepareHumanHairBody";
@@ -52,6 +54,7 @@ export function dressHumanHair(
   share: number,
   fibre: number = HUMAN_HAIR_RADIUS,
   preparedBody?: IHumanHairBody,
+  ribbons?: IHumanHairPreparedSurface["ribbons"],
 ): IHumanHairStrands {
   const centre: AutoMovieVector3Tuple = cranium.centre;
   const body: IHumanHairBody = preparedBody ??
@@ -71,6 +74,7 @@ export function dressHumanHair(
   const grow = (
     picked: IHumanPickedHairRoots,
     prior?: IHumanHairStrands,
+    retain?: (draw: IHumanHairGrowth) => void,
   ): IHumanHairStrands =>
     growHumanHairDesign(
       design,
@@ -83,22 +87,32 @@ export function dressHumanHair(
       helix,
       fibre,
       prior,
+      retain,
     );
-  return full
-    ? fillHumanHair(
-        roots,
-        Math.min(Math.round(roots.count / Math.min(1, share)), budget),
-        showHumanHairDesign(design, roots, centre),
-        centre,
-        Math.min(1, share),
-        grow,
-      )
-    : grow(
-        gatherHumanHairRoots(
-          roots,
-          pickHumanHairRoots(roots, Math.min(roots.count, budget)),
-        ),
-      );
+  if (full)
+    return fillHumanHair(
+      roots,
+      Math.min(Math.round(roots.count / Math.min(1, share)), budget),
+      showHumanHairDesign(design, roots, centre),
+      centre,
+      Math.min(1, share),
+      grow,
+    );
+  const count: number = Math.min(roots.count, budget);
+  if (ribbons === undefined) return uniform();
+  return ribbons(roots, count, design, points, length, helix, fibre, uniform);
+
+  function uniform(retain?: (draw: IHumanHairGrowth) => void): IHumanHairStrands {
+    const picked: IHumanPickedHairRoots = pickHumanHairRoots(roots, count);
+    let neighbours: IHumanPickedHairRoots | undefined;
+    return grow({
+      ...picked,
+      get others(): NonNullable<IHumanPickedHairRoots["others"]> {
+        neighbours ??= gatherHumanHairRoots(roots, picked);
+        return neighbours.others!;
+      },
+    }, undefined, retain);
+  }
 }
 
 /** Shortest hair that lies over other hair as a sheet, metres. */

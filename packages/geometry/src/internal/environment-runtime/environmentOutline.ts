@@ -18,6 +18,7 @@ export function environmentOutline(
       ring,
     ) => ring.map(world)),
   };
+  if (outline.type !== "rectangle") throw new RangeError("Unknown outline type");
   const { x, z, width, depth } = outline;
   if (width <= 0 || depth <= 0)
     throw new RangeError("A rectangle needs positive spans");

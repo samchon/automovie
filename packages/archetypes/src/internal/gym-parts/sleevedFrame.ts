@@ -67,8 +67,11 @@ export function sleevedFrame(
       ports: { ...held, ...exports?.ports },
       sites: { ...held, ...exports?.sites },
     },
-    ...(leftSleeve === rightSleeve
-      ? { rig: { symmetries: [declareMirrorSymmetry([...pairs, ...SLEEVE_PAIRS], SLEEVE_SPINS)] } }
-      : {}),
+    rig: {
+      symmetries: [{
+        ...declareMirrorSymmetry([...pairs, ...SLEEVE_PAIRS], SLEEVE_SPINS),
+        sameParts: ["leftSleeve", "rightSleeve"],
+      }],
+    },
   });
 }

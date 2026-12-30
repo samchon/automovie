@@ -2,6 +2,7 @@ import { describe, test } from "vitest";
 
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { checkVaried } from "../../../internal/test/staging/checkVaried";
 import { placeBox } from "../../../internal/test/staging/placeBox";
@@ -35,6 +36,7 @@ describe("Animal acts under a manner", (): void => {
           size: 0.45,
           feet: ["foot0", "foot1"],
           what: {
+            others: [{ from: "begin", to: null }],
             openTrunk: true,
             beats: [
               { name: "low", arrives: lowers, trunk: { y: -0.05 } },
@@ -44,6 +46,8 @@ describe("Animal acts under a manner", (): void => {
         }),
       ],
       holds: (played, who) => {
+        const joins = ["low", "back"].map((beat) => actOf(who) + "/" + beat);
+        assertActJoins(played, who, [null, "foot0", "foot1"], joins);
         const restY = played.frame(who, null, 0).position.y;
         const low = secondOf(played, who, "low");
         const back = secondOf(played, who, "back");

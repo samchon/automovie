@@ -18,3 +18,14 @@ test("a ring counts its seam once and an open cord counts both ends", () => {
   assert.deepEqual(Cord.divide({ ...spans, type: "open" }), { counts: [1, 1], points: 3 });
   assert.equal(Cord.divide({ ...spans, type: "open", bending: 1e-12 }).points, 750000000001);
 });
+
+test("rejects NaN segment bounds and negative or non-finite span lengths", () => {
+  for (const bad of [
+    { type: "open" as const, lengths: [1], bending: NaN, limit: 1 },
+    { type: "open" as const, lengths: [1], bending: 1, limit: NaN },
+    { type: "open" as const, lengths: [-1], bending: 1, limit: 1 },
+    { type: "open" as const, lengths: [NaN], bending: 1, limit: 1 },
+    { type: "open" as const, lengths: [Infinity], bending: 1, limit: 1 },
+  ])
+    assert.throws(() => Cord.divide(bad), RangeError);
+});

@@ -30,7 +30,7 @@ export function declareDart(
   const span = quantity<Dimension>("flightWidth");
   const front = difference(length, point);
   const rear = difference(front, barrel);
-  const root = scaled<Dimension>(0.5 * needle, diameter);
+  const root = scaled<Dimension>(scaled<Dimension>(0.5, needle), diameter);
   return {
     type: "model",
     location: params.location,
@@ -38,7 +38,7 @@ export function declareDart(
     name: "dart",
     draw,
     parts: [
-      roundPart<Dimension>("stem", scaled(0.5 * stem, diameter), rear, colors.stem),
+      roundPart<Dimension>("stem", scaled(scaled<Dimension>(0.5, stem), diameter), rear, colors.stem),
       {
         id: "vane",
         color: colors.flight,
@@ -48,8 +48,8 @@ export function declareDart(
           outer: [
             { x: 0, y: 0 },
             ...flight.edge.map(({ out, up }) => ({
-              x: scaled<Dimension>(0.5 * out, span),
-              y: scaled<Dimension>(up * flight.long, span),
+              x: scaled<Dimension>(scaled<Dimension>(0.5, out), span),
+              y: scaled<Dimension>(scaled<Dimension>(up, flight.long), span),
             })),
             { x: 0, y: scaled<Dimension>(flight.long, span) },
           ],

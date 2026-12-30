@@ -2,10 +2,12 @@ import { AutoMovieArchetypeInfant } from "@automovie/archetypes";
 import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
+import { sum } from "../../../internal/statement/sum";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -125,9 +127,9 @@ function offers(): IStagedCase {
 }
 
 /** The infant of the cases on the flat left hand, with its root at a place, and what else happens. */
-function carried(name: string, seconds: number, lies: IAutoMovieFrameOffset, does: () => readonly IAutoMovieStagingStatement[]): IStagedCase {
+function carried(name: string, lies: IAutoMovieFrameOffset, does: () => readonly IAutoMovieStagingStatement[]): IStagedCase {
   return companyCase(name, {
-    seconds, things: () => [infant()],
+    things: () => [infant()],
     does: () => [
       inHand.pinched("infant", { side: "left", out: AXES.down, fingers: AXES.ahead, before: {} }), handShown({ side: "left", shape: "cupped", from: STAGE_START, arrives: 0.3, lasts: null }),
       AutoMovieMotionReach.bring({ ...comesTo(onPart("infant"), lies, 0.7), id: "lies", location: here(), from: at(STAGE_START.id, 0.2), stays: null, stance: UNSTATED }), ...does(),
@@ -144,7 +146,7 @@ function burped(): IStagedCase {
   const [count, cycle] = [4, 0.5];
   const back = onPart("infant", "back");
   const palm = onPart("a", "rightPalm");
-  return carried("social-act-burp", 0.2 + 0.7 + 0.1 + count * cycle + 0.6 + 0.3, shifted(worldAt({ x: 0.1, y: 1.06, z: 0.19 }), undefined, turnedBy("y", 180)), () => [
+  return carried("social-act-burp", shifted(worldAt({ x: 0.1, y: 1.06, z: 0.19 }), undefined, turnedBy("y", 180)), () => [
     AutoMovieMotionTouch.touch({
       id: "comes", location: here(), from: at(STAGE_START.id, 0.2), arrives: 0.7, lasts: 0.1, stance: UNSTATED,
       ends: [{ type: "rests", strokes: null, touch: { a: back, b: palm, hold: tilted(40) }, shape: null, returns: null }],
@@ -156,6 +158,7 @@ function burped(): IStagedCase {
         taps: { places: [{ end: palm, target: facing(shifted(back, { y: 0.04 })), hold: tilted(40), share: 0.5, sets: 1 }], touches: [{ a: back, b: palm, hold: tilted(40), from: 0.85, to: 1, sets: null }], period: { least: cycle, most: cycle }, count },
       }],
     }),
+    { ...after("settled", at("pats/end"), 0.3), location: here() },
     seen.apart(onPart("infant", "mouth"), "leftShoulderTop", "comes/contact", { most: limbs.metre(0.15) }),
   ]);
 }
@@ -167,13 +170,14 @@ function rocked(): IStagedCase {
   const lies = shifted(shifted(worldAt({ x: -0.1, y: 1.1, z: 0.27 }), undefined, turnedBy("z", -70)), undefined, turnedBy("y", -110));
   const nape = onPart("infant", "nape");
   const sideways: IAutoMovieVector3 = AXES.left;
-  return carried("social-act-rock", 0.2 + 0.7 + lasts + 0.4, lies, () => [
+  return carried("social-act-rock", lies, () => [
     AutoMovieMotionReach.bring({ id: "cradles", location: here(), from: at(STAGE_START.id, 0.2), arrives: 0.7, stays: null, stance: UNSTATED, end: onPart("a", "rightPalm"), target: facing(nape), hold: ROUND }),
     AutoMovieMotionPosture.layOver({
       id: "sways", location: here(), from: at("lies/arrival"), lasts, ramp: 0.3, law: { type: "wave", period, sines: [{ amplitude: 0.04, phase: 0 }] },
       on: [onPart("infant"), onPart("a", "chest")].map((frame) => ({ type: "frame", frame, in: { type: "world" }, move: sideways })),
     }),
-    seen.moved(nape, "sways/begin", at("sways/begin", period / 4), { least: limbs.metre(0.02) }, sideways),
+    { ...after("settled", at("sways/end"), 0.4), location: here() },
+    seen.moved(nape, "sways/begin", at("sways/begin", sum({ value: period, factor: 0.25 })), { least: limbs.metre(0.02) }, sideways),
   ]);
 }
 

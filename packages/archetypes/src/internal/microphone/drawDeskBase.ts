@@ -19,7 +19,7 @@ export function drawDeskBase<D extends string>(base: {
   const { foot, top, low } = base;
   const rise = difference<D>(base.high, low);
   const point = (toTop: number, share: number, up: number) => ({
-    x: scaled<D>(share, sum<D>(scaled<D>(1 - toTop, foot), scaled<D>(toTop, top))),
+    x: scaled<D>(share, sum<D>(scaled<D>(difference<D>(1, toTop), foot), scaled<D>(toTop, top))),
     y: sum<D>(low, scaled<D>(up, rise)),
   });
   return Sketch.revolve<D>([

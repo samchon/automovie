@@ -3,7 +3,6 @@ import type { IQuadrupedFitting } from "../animal-parts/IQuadrupedFitting";
 import { turnAgainst } from "../animal-parts/turnAgainst";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
-import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { aheadFrame } from "../part-templates/aheadFrame";
 import type { ITackBearer } from "./ITackBearer";
 import { placeAtMouth } from "./placeAtMouth";
@@ -30,7 +29,7 @@ export function declareReinsFitting(
       M.times(sign, bitted ?? M.times(ring, figure.withers)),
     );
     const hand: IStandingBodies.Point = [
-      sign * apart,
+      M.times(sign, apart),
       M.plus(figure.back, rise),
       M.less(M.times(0.5, figure.barrel.trunk), short),
     ];
@@ -45,7 +44,8 @@ export function declareReinsFitting(
             {
               at: hand,
               turn: aheadFrame(hand, bit.model),
-              surface: { type: "span", length: grip, radius: width / 2 },
+              holds: { turnX: { type: "open" } },
+              surface: { type: "span", length: grip, radius: M.times(0.5, width) },
               material: "leather",
             },
           ]),
@@ -60,7 +60,8 @@ export function declareReinsFitting(
                   `${side}Bit`,
                   {
                     at: bit.head,
-                    turn: turnAgainst(figure.head.lean, PART_FRAMES.IDENTITY),
+                    turn: turnAgainst(figure.head.lean),
+                    holds: {},
                     surface: { type: "point" },
                   },
                 ]),

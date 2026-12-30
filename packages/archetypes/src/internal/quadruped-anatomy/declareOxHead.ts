@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
+import { MEASURE as M } from "../authored-measures/MEASURE";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -23,8 +24,8 @@ import type { IQuadrupedFragment } from "./IQuadrupedFragment";
  * @param colors The color of either.
  */
 export function declareOxHead(
-  horns: Readonly<AutoMovieArchetypeOx.IHorns> | undefined,
-  ears: Readonly<AutoMovieArchetypeOx.IEars> | undefined,
+  horns: IAutoMovieModelDeclaration.IBind<AutoMovieArchetypeOx.IHorns, string> | undefined,
+  ears: IAutoMovieModelDeclaration.IBind<AutoMovieArchetypeOx.IEars, string> | undefined,
   colors: Readonly<Record<"horns" | "ears", string>>,
 ): IQuadrupedFragment<"poll" | "horns" | "hind"> {
   const headRadius = quantity("headRadius");
@@ -45,7 +46,7 @@ export function declareOxHead(
           const base: Anchor = {
             ...poll,
             offset: {
-              x: scaled(sign * horns.apart, headRadius),
+              x: scaled(M.times(sign, horns.apart), headRadius),
               y: scaled(horns.rise, headRadius),
             },
           };
@@ -58,7 +59,7 @@ export function declareOxHead(
               from: base,
               to: {
                 ...base,
-                turn: { z: -horns.lean * sign },
+                turn: { z: M.times(-sign, horns.lean) },
                 reach: { y: horns.length },
               },
             },
@@ -72,7 +73,7 @@ export function declareOxHead(
           const root: Anchor = {
             ...poll,
             offset: { x: scaled(sign, headRadius) },
-            reach: { x: -sign * ears.radius },
+            reach: { x: M.times(-sign, ears.radius) },
           };
           return {
             id: `${side}Ear`,
@@ -122,7 +123,7 @@ export function declareOxHead(
             {
               id: "horns",
               at: { ...poll, offset: { y: scaled(horns.rise, headRadius) } },
-              width: scaled(2 * horns.apart, headRadius),
+              width: scaled(M.times(2, horns.apart), headRadius),
             } as const,
           ]),
       {

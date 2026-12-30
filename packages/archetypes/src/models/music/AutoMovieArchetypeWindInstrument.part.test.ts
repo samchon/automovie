@@ -152,3 +152,36 @@ test("presses each valve of the trumpet part alone and leaves its lips and bell"
     }
     assert.throws(() => site("it", "bell", { tuningSlide: 0.025 }));
   }));
+
+test("custom woodwinds place the lip plate and bell from independent tube sizes", () =>
+  readObjects({
+    flute: Wind.part({
+      kind: "flute", length: 0.67, diameter: 0.02, keyDiameter: 0.014, kg: 0.46,
+      build: { lip: { ...Wind.BUILD.flute.lip, at: 0.32, height: 0.16 } },
+    }),
+    sax: Wind.part({
+      kind: "saxophone", bodyDiameter: 0.06, bodyLength: 0.47,
+      bellDiameter: 0.14, bellLength: 0.19, neckLength: 0.14, kg: 2.7,
+      build: { neck: { ...Wind.BUILD.saxophone.neck, bend: 0.25 } },
+    }),
+  }, ({ site, weigh }) => {
+    assertTriple(site("flute", "embouchure").at, [0.2144, 0.0244, 0], "lip plate");
+    assertTriple(site("sax", "bell").at, [0, 0.27, 0.1], "bell");
+    assertTriple(site("sax", "mouthpiece").at, [0, 0.585, -0.21], "neck and mouthpiece");
+    assert.ok(Math.abs(weigh("flute").mass - 0.46) <= 1e-9);
+    assert.ok(Math.abs(weigh("sax").mass - 2.7) <= 1e-9);
+  }));
+
+test("a trumpet valve stops on its cap at the specified travel", () =>
+  readObjects({
+    trumpet: Wind.part({
+      kind: "trumpet", length: 0.5, tubeDiameter: 0.012, valveDiameter: 0.02,
+      valveHeight: 0.09, valveSpacing: 0.03, valveTravel: 0.016, kg: 1.16,
+      build: { bend: 1.9 },
+    }),
+  }, ({ site, weigh }) => {
+    assertTriple(site("trumpet", "valve3").at, [0, 0.114, 0.03], "button up");
+    assertTriple(site("trumpet", "valve3", { valve3: 0.016 }).at, [0, 0.098, 0.03], "button down");
+    assertTriple(site("trumpet", "mouthpiece").at, [-0.016, 0.0698, -0.25], "bent lead pipe");
+    assert.ok(Math.abs(weigh("trumpet").mass - 1.16) <= 1e-9);
+  }));

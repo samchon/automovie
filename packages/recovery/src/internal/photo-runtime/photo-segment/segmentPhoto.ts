@@ -5,6 +5,7 @@ import type { IPhotoSegmentation } from "../../../photo/runtime/structures/IPhot
 import type { IPhotoDetectors } from "../photo-detector/IPhotoDetectors";
 import { closePhotoDetectors } from "../photo-detector/closePhotoDetectors";
 import { openPhotoDetectors } from "../photo-detector/openPhotoDetectors";
+import { yieldPhotoTask } from "../photo-detector/yieldPhotoTask";
 import type { IPhotoSegmentRequest } from "./IPhotoSegmentRequest";
 import { readPhotoSegmentation } from "./readPhotoSegmentation";
 
@@ -15,13 +16,15 @@ import { readPhotoSegmentation } from "./readPhotoSegmentation";
  * page's origin and verified before the engine sees them.
  *
  * @param request The photo and the model.
- * @param packaged The engines this worker holds, by name.
+ * @param packaged The installed engines, by name.
  * @param base The page URL.
+ * @param signal Cancels downloads and remaining inference stages.
  */
 export async function segmentPhoto(
   request: IPhotoSegmentRequest,
   packaged: Readonly<Record<string, IPhotoEngine>>,
   base: string,
+  signal: AbortSignal = new AbortController().signal,
 ): Promise<IPhotoDetectorResult<IPhotoSegmentation>> {
   const { id, engine, graphs, options, classes } = request.spec;
   const opened: IPhotoDetectorResult<IPhotoDetectors> = await openPhotoDetectors(
@@ -32,18 +35,18 @@ export async function segmentPhoto(
     },
     packaged,
     base,
-    new AbortController().signal,
+    signal,
   );
   if (!opened.success) return opened;
   try {
+    await yieldPhotoTask(signal);
     const found: IPhotoDetectorResult<IPhotoEngineInstance[]> =
       await opened.value.open[0]!.session.detect(request.image);
-    return found.success
-      ? {
-          success: true,
-          value: readPhotoSegmentation(request.image, classes, found.value),
-        }
-      : found;
+    await yieldPhotoTask(signal);
+    if (!found.success) return found;
+    const value: IPhotoSegmentation = readPhotoSegmentation(request.image, classes, found.value);
+    await yieldPhotoTask(signal);
+    return { success: true, value };
   } catch (error: unknown) {
     return {
       success: false,

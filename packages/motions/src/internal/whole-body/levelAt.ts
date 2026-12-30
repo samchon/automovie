@@ -1,7 +1,6 @@
 import type { IAutoMovieFrameReference } from "@automovie/interface";
 
-import { held } from "../statement/held";
-import { onPart } from "../statement/onPart";
+import { AutoMovieMotionFrame } from "../../templates/AutoMovieMotionFrame";
 import type { standsOn } from "./standsOn";
 
 /**
@@ -12,5 +11,5 @@ export function levelAt(
   place: IAutoMovieFrameReference,
   { body, stood }: standsOn.IStanding,
 ): IAutoMovieFrameReference {
-  return { type: "aligned", place, attitude: held(onPart(body), stood) };
+  return { type: "aligned", place, attitude: AutoMovieMotionFrame.held(AutoMovieMotionFrame.on(body), stood) };
 }

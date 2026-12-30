@@ -58,7 +58,7 @@ export function readMeets(
     const head: Separation.ISeparationCore | null = links.cores[a][0];
     const tail: Separation.ISeparationCore | null = links.cores[b][0];
     const levels: readonly number[] | null = meet.rule.layers.length > 0
-      ? listLevels(meet.rule.layers)
+      ? meet.rule.preparedLayers?.levels ?? listLevels(meet.rule.layers)
       : null;
     const contacts: readonly ILooseContact[] = listContacts(
       head,

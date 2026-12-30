@@ -7,6 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
 import { touching } from "../contact-surfaces/touching";
 import { STAIRS_COLORS } from "./STAIRS_COLORS";
@@ -151,7 +152,7 @@ export function declareStairs(
     if (rail !== "both" && rail !== side) continue;
     const x: Length = {
       operator: "-",
-      left: -sign * build.clearance,
+      left: { operator: "*", left: -sign, right: build.clearance },
       right: { operator: "*", left: sign, right: radius },
     };
     const foot = {
@@ -231,6 +232,7 @@ export function declareStairs(
   }
   return {
     type: "model",
+    ...(rail === "both" ? { rig: { symmetries: sidesAlike([["leftRail", "rightRail"], ["leftHandrail", "rightHandrail"]]) } } : {}),
     id,
     location,
     name: "stairs",

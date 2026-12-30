@@ -8,6 +8,7 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { onPart } from "../../../internal/statement/onPart";
 import { REACHER_HEIGHT } from "../../../internal/test/staging/REACHER_HEIGHT";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { checkVaried } from "../../../internal/test/staging/checkVaried";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -16,6 +17,7 @@ import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { worldAt } from "../../../internal/test/staging/worldAt";
+import { underFeet } from "../../../internal/whole-body/underFeet";
 import { AutoMovieMotionExercise } from "./AutoMovieMotionExercise";
 import { AutoMovieMotionJuggling } from "./AutoMovieMotionJuggling";
 import { AutoMovieMotionWorkout } from "./AutoMovieMotionWorkout";
@@ -39,14 +41,17 @@ describe("Repetitions under a manner", (): void => {
       act: (who, { prepares, period, lasts }) => {
         const join = { a: onPart(who, "tip"), b: { type: "offset", from: onPart(`ball of ${who}`, "top"), by: { position: { x: 0, y: 0.02, z: 0 }, rotation: LEVEL } }, hold: OPEN, lead: 1 } as const;
         return [AutoMovieMotionJuggling.juggle({
-          id: actOf(who), from: STAGE_START, prepares, lasts, stance: UNSTATED, before: [join], after: [join],
+          id: actOf(who), from: STAGE_START, prepares, lasts, stance: UNSTATED, before: [join], after: [{ ...join, begin: { over: 0 } }],
           pattern: {
             places: [{ end: onPart(who, "tip"), target: worldAt(placed(who, TIP)), share: 0, until: 1, sets: null }],
-            period: { least: period, most: period }, count: 2, touches: [{ ...join, from: 0, to: 0.5, sets: null }],
+            period: { least: period, most: period }, count: 2, touches: [{ ...join, begin: { over: 0 }, from: 0, to: 0.5, sets: null }],
           },
         })];
       },
       holds: (played, who) => {
+        const joins = ["thrown", "caught", "end"].map((beat) => actOf(who) + "/" + beat);
+        assertActJoins(played, who, ["tip"], joins);
+        assertActJoins(played, `ball of ${who}`, [null, "top"], joins);
         const [thrown, caught, end] = (["thrown", "caught", "end"] as const).map((name) => secondOf(played, who, name)) as [number, number, number];
         const period = (caught - thrown) / 2;
         const height = (second: number): number => played.frame(`ball of ${who}`, "top", second).position.y;
@@ -69,7 +74,7 @@ describe("Repetitions under a manner", (): void => {
         const bent = (name: string, share: number, value: IAutoMovieStagingNumber) => ({ name, share, root: null, named: [], bends: [{ coordinate: { body: who, of: "bend" }, value }] });
         return [AutoMovieMotionWorkout.workout({
           id: actOf(who), from: STAGE_START, arrives: comes, holds: [], stance: UNSTATED,
-          set: { period: { least: period, most: period }, count: 2, parts: [{ id: "arm", phase: 0, contacts: [], joints: [], positions: [bent("low", 0.5, low), bent("high", 1, -80)] }] },
+          set: { period: { least: period, most: period }, count: 2, parts: [{ id: "arm", phase: 0, overlap: 0.2, contacts: [], joints: [], positions: [bent("low", 0.5, low), bent("high", 1, -80)] }] },
           returns: [{ end: onPart(who, "tip"), target: worldAt(placed(who, back)), arrives: returns, stance: UNSTATED }],
         })];
       },
@@ -92,6 +97,7 @@ describe("Repetitions under a manner", (): void => {
           id: actOf(who),
           from: STAGE_START,
           body: who,
+          ground: underFeet(who, STAGE_START),
           kind: "quietStand",
           side: "right",
           still,
@@ -99,6 +105,8 @@ describe("Repetitions under a manner", (): void => {
         }),
       ],
       holds: (played, who) => {
+        const joins = ["still", "settled", "end"].map((beat) => actOf(who) + "/" + beat);
+        assertActJoins(played, who, [null, "leftSole", "rightSole"], joins);
         const stillAt = secondOf(played, who, "still");
         const settled = secondOf(played, who, "settled");
         const end = secondOf(played, who, "end");

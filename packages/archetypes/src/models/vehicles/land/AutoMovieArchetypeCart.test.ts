@@ -73,6 +73,25 @@ describe("AutoMovieArchetypeCart of an author's own parts", (): void => {
     shaftLength: 0.9,
   };
 
+  test("a handcart repeats one set of spoke declarations around each axle", () => {
+    const sizes: number[] = [];
+    for (const spokes of [4, 8]) {
+      const cart = AutoMovieArchetypeCart.part({ ...handcart, spokes });
+      sizes.push(JSON.stringify(cart).length);
+      const fixture = openPartFixture({ cart });
+      try {
+        const appearance = requireArchetypeFixture(fixture.compiler.parts.appearance("cart"));
+        const wheels = appearance.parts.filter(({ id }) => /spoke\d+/.test(id));
+        assert.equal(wheels.length, 2 * spokes);
+        assert.ok(Math.abs(fixture.extent("cart").min.y) < 1e-9);
+      } finally {
+        fixture.close();
+      }
+    }
+    assert.equal(sizes[1], sizes[0], "one digit of count changes in each course");
+    refusePart(AutoMovieArchetypeCart.part({ ...handcart, spokes: 2 }), /spokes/i);
+  });
+
   test("a handcart has a bed on one axle and shafts for the hands", (): void => {
     readPart(AutoMovieArchetypeCart.part(handcart), (cart) => {
       for (const id of ["inside", "leftGrip", "rightGrip", "coupling"])

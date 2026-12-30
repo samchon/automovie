@@ -1,23 +1,24 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryRotationOperations as Rotation } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieStagingRelation, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
-import { onPart } from "../../../internal/statement/onPart";
 import { ZERO } from "../../../internal/statement/ZERO";
+import { onPart } from "../../../internal/statement/onPart";
 import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
-import { playActs } from "../../../internal/test/staging/playActs";
-import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { initialFrames as sweep } from "../../../internal/test/staging/initialFrames";
 import { numberOf } from "../../../internal/test/staging/numberOf";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
+import { playActs } from "../../../internal/test/staging/playActs";
+import { playInterrupted } from "../../../internal/test/staging/playInterrupted";
 import { reactionDetails } from "../../../internal/test/staging/reactionDetails";
 import { readSupports } from "../../../internal/test/staging/readSupports";
 import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AutoMovieMotionReaction } from "./AutoMovieMotionReaction";
 
@@ -97,14 +98,12 @@ function pose(body: IAutoMovieStagingBody, position: IAutoMovieVector3, pitch: n
 /** Match the two bounded components of the rotation vector after opposing the normals. */
 function onFloor(frame: IAutoMovieRigidTransform, contact: IAutoMovieStagingRelation): void {
   assert.ok(Math.abs(frame.position.y) <= DISTANCE, JSON.stringify(frame.position));
-  const q = Q.multiply(frame.rotation, rotatedBy("z", 180));
-  const sine = M.hypot(q.x, q.y, q.z);
-  const factor = sine === 0 ? 0 : M.degrees(2 * M.atan2(sine, Math.abs(q.w))) / sine;
-  for (const [name, component] of [["turnX", q.x], ["turnZ", q.z]] as const) {
+  const turn = Rotation.rotationVectorLog(Q.multiply(frame.rotation, rotatedBy("z", 180)));
+  for (const [name, component] of [["turnX", turn.x], ["turnZ", turn.z]] as const) {
     const bound = contact.hold?.[name];
     assert.ok(bound?.type === "bounded");
     assert.equal(numberOf(bound.least), -numberOf(bound.most));
-    assert.ok(Math.abs(component * factor) <= numberOf(bound.most) + ANGLE, `${name} at ${component * factor} degrees`);
+    assert.ok(Math.abs(M.degrees(component)) <= numberOf(bound.most) + ANGLE, `${name} at ${M.degrees(component)} degrees`);
   }
 }
 
@@ -112,10 +111,12 @@ test("the back needs a seat whose normal lets it roll to the lower back", () => 
   roundedSeat();
 });
 
+const backFall = {
+  ...START, id: "fallsBack", onto: "back", seated: 0.5, rolls: 0.4, supine: 0.4, rollLean: -45, seat: -0.54,
+} as const;
+
 function buildSeat() {
-  const fall = AutoMovieMotionReaction.fall({
-    ...START, id: "fallsBack", onto: "back", seated: 0.5, rolls: 0.4, supine: 0.4, rollLean: -45,
-  });
+  const fall = AutoMovieMotionReaction.fall(backFall);
   const support = supportsOf(fall);
   const seat = support("rolls", "seat");
   const back = support("rolls", "lowerBack");
@@ -146,39 +147,24 @@ function buildSeat() {
 
   // Control: the same points on a rounded pelvis. The seat points away
   // from the hip centre, with its forward axis tangent to the surface.
-  const pitch = -M.degrees(M.atan2(up, behind));
-  const radial = M.degrees(M.atan2(-a.z, -a.y));
-  const rotation = Q.multiply(rotatedBy("x", radial), rotatedBy("z", 180));
-  const sites = rig.sites!.map((site) => {
-    if (site.id !== "seat") return site;
-    const { on } = site;
-    assert.ok(on.type === "link");
-    return { ...site, on: { ...on, frame: { ...on.frame, rotation } } };
-  });
-  const height = -Q.rotateVector(rotatedBy("x", pitch), a).y;
-  const rounded = { ...body, rig: { ...rig, sites } };
+  const rounded = placeAthlete("a", "f-average", "floor", "rounded");
   const stood = initialFrames(rounded);
-  const ankle = stood("leftFoot").position;
-  const z = -0.54 * distanceOf(rest(null).position, rest("leftSole").position);
-  const run = ankle.z - z;
-  const drop = height - ankle.y;
-  const thigh = distanceOf(rest("leftUpperLeg").position, rest("leftLowerLeg").position);
-  const slope = M.degrees(M.atan2(run, drop));
-  // Equal thigh and shank lengths put the knee on the perpendicular bisector.
-  const half = M.degrees(M.acos(M.hypot(run, drop) / (2 * thigh)));
-  const legs = { UpperLeg: pitch + slope + half, LowerLeg: 2 * half, Foot: half - slope };
-  const position = { x: 0, y: height, z };
-  const rolled = pose(rounded, position, pitch, { ...legs, waist: -45 - pitch, UpperArm: 45 });
+  const normal = Q.rotateVector(stood("seat").rotation, { ...ORIGIN, y: 1 });
+  assertNear(M.atan2(normal.z, normal.y), M.atan2(a.z, a.y), "radial seat normal", 1e-10);
+  // Explicit f-average poses for the 0.42 m thigh and shank before stature scaling.
+  // The seat trails the feet by 0.54 legs. The two back sites share the floor
+  // with the seat after the second pose. Check these places by forward playback.
+  const position = { x: 0, y: 0.0627200085, z: -0.4697791309 };
+  const pitch = -72.4744316263;
+  const legs = { UpperLeg: 71.3326636958, LowerLeg: 108.8440529051, Foot: -34.963042417 };
+  const rolled = pose(rounded, position, pitch, { ...legs, waist: 27.4744316263, UpperArm: 45 });
+  assertNear(position.z, -0.54 * distanceOf(rest(null).position, rest("leftSole").position), "seat behind the feet", 1e-9);
   onFloor(rolled("seat"), seat);
   assert.throws(() => onFloor({ ...rolled("seat"), rotation: rotatedBy("x", 90) }, seat), /degrees/);
   onFloor(rolled("lowerBack"), back);
 
   // Keep both points and the feet in place while the chest settles flat.
-  const waist = rest("waist").position.y;
-  const chest = rest("chest").position.y;
-  const rise = -rest("upperBack").position.z - height - waist * M.cos(M.radians(pitch));
-  const lean = -M.degrees(M.acos(rise / (chest - waist)));
-  const lying = pose(rounded, position, pitch, { ...legs, waist: lean - pitch, chest: -90 - lean });
+  const lying = pose(rounded, position, pitch, { ...legs, waist: -13.0063657292, chest: -4.5192026445 });
   for (const part of ["seat", "lowerBack", "upperBack", "headBack"])
     onFloor(lying(part), support("supine", part));
   for (const side of SIDES) for (const part of ["Heel", "ToePads"]) {
@@ -194,11 +180,13 @@ test("a knee target counts from the ground origin while the toe pads stay where 
   shiftedFeet();
 });
 
+const frontFall = {
+  ...START, id: "fallsFront", onto: "front", kneels: 0.5, braced: 0.4, prone: 0.5,
+  kneelLean: 30, kneelHip: 100, braceLean: 70, braceElbow: 30, kneeAhead: 0.2, palmOut: 0.22, palmAhead: 0.55,
+} as const;
+
 function buildFeet() {
-  const fall = AutoMovieMotionReaction.fall({
-    ...START, id: "fallsFront", onto: "front", kneels: 0.5, braced: 0.4, prone: 0.5,
-    kneelLean: 30, kneelHip: 100, braceLean: 70, braceElbow: 30, kneeAhead: 0.2, palmOut: 0.22, palmAhead: 0.55,
-  });
+  const fall = AutoMovieMotionReaction.fall(frontFall);
   const body = placeAthlete("a", "f-average", "floor");
   const rest = pose(body, ORIGIN, 0, {});
   const stood = initialFrames(body);
@@ -226,20 +214,16 @@ function buildFeet() {
     assert.ok(asked + 2 * Math.sqrt(3) * DISTANCE < minimum, `${asked} m requested, at least ${minimum} m possible`);
   }
 
-  // Control: put the same feet farther back on the same ground. With the
-  // toes level and the heel raised, close the vertical triangle at the ankle.
-  const foot = 75;
-  const ankle = rest("leftFoot").position;
-  const toes = rest("leftToes").position;
-  const height = (ankle.y - toes.y) * M.cos(M.radians(foot)) + (toes.z - ankle.z) * M.sin(M.radians(foot));
-  const knee = rest("leftKnee").position;
-  const shank = M.degrees(M.acos(-height / reach) - M.atan2(knee.z - ankle.z, knee.y - ankle.y));
-  const bends = { UpperLeg: 100, LowerLeg: shank + 40, Foot: shank - foot, Toes: foot, waist: -15, chest: -15 };
+  // The same f-average rig kneels over level toes with its heels lifted.
+  // Keep this control independent of the target and check the translated pose.
+  const bends = { UpperLeg: 100, LowerLeg: 141.3159796062, Foot: 26.3159796062, Toes: 75, waist: -15, chest: -15 };
   const local = pose(body, ORIGIN, 60, bends);
-  const at = local("leftKnee").position;
-  const position = { x: 0, y: -at.y, z: target("left").z - at.z };
+  const position = { x: 0, y: 0.3564172292, z: -0.076098822 };
+  assertNear(local("leftKnee").position.y, -position.y, "knee below the hips", 1e-9);
+  assertNear(local("leftKnee").position.z + position.z, target("left").z, "knee ahead of the hips", 1e-9);
   const down = pose(body, position, 60, bends);
-  const shift = down("leftToePads").position.z - stood("leftToePads").position.z;
+  const shift = -0.3536848058;
+  assertNear(down("leftToePads").position.z - stood("leftToePads").position.z, shift, "initial stance shift", 1e-9);
   assert.ok(shift < 0);
   const { start } = body;
   assert.ok(start);
@@ -259,6 +243,19 @@ function buildFeet() {
   }
   return { body: shifted, fall, support };
 }
+
+test.each(["back", "front"] as const)("calling off a fall onto the %s releases only the parts still bearing", (onto) => {
+  const back = onto === "back";
+  const { body } = back ? roundedSeat() : shiftedFeet();
+  const fall = AutoMovieMotionReaction.fall({
+    ...(back ? backFall : frontFall), until: { type: "instant", id: "cut" },
+  });
+  // The heels have already lifted in a forward fall. Neither knee has touched yet.
+  const contacts = back ? ["touch0", "touch1", "touch2", "touch3"] : ["touch1", "touch5"];
+  const played = playInterrupted(fall, [GROUND, body], "a", "chest", 0.45, contacts);
+  assertNear(played.second(back ? "fallsBack/seated" : "fallsFront/kneels"), 0.7, "planned first landing");
+  assertNear(played.second(fall.id + "/end"), back ? 1.5 : 1.6, "planned end of fall");
+});
 
 test("the rounded seat control plays through the roll and the final supports", () => {
   const { body, fall, support } = roundedSeat();

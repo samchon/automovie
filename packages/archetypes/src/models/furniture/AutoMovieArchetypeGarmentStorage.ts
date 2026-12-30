@@ -54,7 +54,7 @@ export namespace AutoMovieArchetypeGarmentStorage {
    *
    * - `hook`: the inside top of a clothes hanger's bent hook, facing down onto
    *   the rail it hangs from.
-   * - `leftShoulder`, `rightShoulder`: the middle of a hanger's two sloping arms
+   * - `leftShoulder`, `rightShoulder`: the garment supports on a hanger's two sloping arms
    *   toward `+X` and `-X`, each a surface facing up and outward.
    * - `trouserBar`: the horizontal bar of a hanger, a round bar along `X`.
    * - `rail`: the top rail of a rack, a round bar along `X`.
@@ -122,6 +122,9 @@ export namespace AutoMovieArchetypeGarmentStorage {
   export interface IHangerBuild {
     /** The sections of an arm from the joint to its tip. */
     arm: readonly IArmSection[];
+
+    /** Zero-based span whose upper face supports the garment, starting at the neck. */
+    support: number;
 
     /** The flat of an arm's sides, the rest of which is cut round. */
     flat: IFlat;
@@ -250,7 +253,7 @@ export namespace AutoMovieArchetypeGarmentStorage {
     readonly mass?: number;
 
     /** What of a hanger's arms differs from {@link BUILD}. */
-    readonly build?: Readonly<Partial<Pick<IHangerBuild, "arm">>>;
+    readonly build?: Readonly<Partial<Pick<IHangerBuild, "arm" | "support">>>;
 
     /** High-detail forms of single solids, keyed `<member>-<solid>`. */
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;

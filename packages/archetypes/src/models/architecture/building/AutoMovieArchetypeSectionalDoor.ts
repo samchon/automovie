@@ -40,7 +40,7 @@ export namespace AutoMovieArchetypeSectionalDoor {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSectionalDoor.Affordance,
-    AutoMovieArchetypeSectionalDoor.Dimension
+    AutoMovieArchetypeSectionalDoor.DrawDimension
   > {
     const { detail, ...physical } = params;
     return dressModel(
@@ -64,6 +64,9 @@ export namespace AutoMovieArchetypeSectionalDoor {
    * `thickness` of a panel, metres, and `mass` of the whole door, kilograms.
    */
   export type Dimension = "width" | "height" | "thickness" | "mass";
+
+  /** Opening dimensions and the number of panels sharing the opening. */
+  export type DrawDimension = Dimension | "panels";
 
   /** Source location, optional scene ID and every dimension. */
   export interface IParams extends Record<Dimension, number>, Detail.IOptions {

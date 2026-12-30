@@ -5,7 +5,7 @@ import { rodPiece } from "../object-parts/rodPiece";
 import type { ILongGunLockSizesBreech } from "../stage-mechanisms/ILongGunLockSizesBreech";
 import type { IPropPieces } from "../stage-prop-parts/IPropPieces";
 
-const { less } = MEASURE;
+const { less, times, plus } = MEASURE;
 
 /**
  * The block that closes a breech-loader's barrel and runs back in the receiver, which opens the
@@ -22,9 +22,9 @@ export function breechBlockPieces(
   const steel = { matter: "steel", on: "action" } as const;
   return {
     pieces: {
-      "breech-block": rodPiece(radius, port + body, {
+      "breech-block": rodPiece(radius, plus(port, body), {
         ...steel,
-        at: [0, 0, less(breech, 0.5 * (port + body))],
+        at: [0, 0, less(breech, times(0.5, plus(port, body)))],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
       }),
     },
@@ -41,9 +41,9 @@ export function breechBlockPieces(
       // The flank that is seen through the closed port.
       action: {
         ...steel,
-        at: [-radius, 0, less(breech, 0.5 * port)],
+        at: [times(-1, radius), 0, less(breech, times(0.5, port))],
         turn: OBJECT_TURNS.Y_TO_NEG_X,
-        surface: { type: "rectangle", width: port, depth: 2 * radius },
+        surface: { type: "rectangle", width: port, depth: times(2, radius) },
       },
     },
     couplings:

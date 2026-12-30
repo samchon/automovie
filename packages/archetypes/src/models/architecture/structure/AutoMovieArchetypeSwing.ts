@@ -8,6 +8,7 @@ import type {
 import type { IDeclareSwingPartParams } from "../../../internal/architecture-parts/IDeclareSwingPartParams";
 import { declareSwingPart } from "../../../internal/architecture-parts/declareSwingPart";
 
+import { SWING_REFERENCE } from "../../../internal/mounted-fixtures/SWING_REFERENCE";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SWING_UNITS } from "../../../internal/mounted-fixtures/SWING_UNITS";
 import { createSwingArchetype } from "../../../internal/mounted-fixtures/createSwingArchetype";
@@ -96,21 +97,7 @@ export namespace AutoMovieArchetypeSwing {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = SWING_UNITS;
 
   /** Reference measurements in metres and kilograms. */
-  export const REFERENCE = {
-    pivot: 2.4,
-    clearance: 0.4,
-    seatWidth: 0.45,
-    seatDepth: 0.17,
-    grip: 0.6,
-    sideAllowance: 0.3,
-    postDiameter: 0.08,
-    beamDiameter: 0.1,
-    seatMass: 4,
-    mass: 104,
-    thickness: 0.03,
-    chainDiameter: 0.02,
-    gripLength: 0.2,
-  } as const;
+  export const REFERENCE = SWING_REFERENCE;
 
   /** Parameters for declaring a playground swing as a reusable part. */
   export type IPartParams = IDeclareSwingPartParams;

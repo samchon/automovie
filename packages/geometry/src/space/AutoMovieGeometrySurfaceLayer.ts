@@ -84,7 +84,9 @@ export namespace AutoMovieGeometrySurfaceLayer {
     /** Three corners for each triangle. */
     readonly indices: Uint32Array;
 
-    /** Read the depth over each corner at a second, metres. */
+    /**
+     * Read the depth over each corner at a second, metres.
+     */
     readonly read: (second: number) => Float32Array;
 
     /** Cubic metres that were laid down. Less than was asked where there was no place for it. */

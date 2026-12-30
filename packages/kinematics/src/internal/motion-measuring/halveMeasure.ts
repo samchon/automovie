@@ -51,6 +51,7 @@ export function halveMeasure(
   let before: IMeasureRange | null = null;
   let first: number = 0;
   let run: (readonly [number, number])[] | null = null;
+  let offsets: (readonly [number, number])[] | null = null;
   const visit = (
     from: number,
     to: number,
@@ -78,6 +79,7 @@ export function halveMeasure(
       }
       before = span.value.type === "range" ? span.value : null;
       run = null;
+      offsets = null;
       return;
     }
     if (
@@ -104,11 +106,15 @@ export function halveMeasure(
     ) {
       // The two children share one endpoint. Copy a run's first samples only once.
       run ??= [...last.value.samples];
+      if (value.offsets || last.value.offsets) {
+        offsets ??= last.value.offsets ? [...last.value.offsets] : run.map(() => [0, 0] as const);
+        for (let i = 1; i < value.samples.length; ++i) offsets.push(value.offsets?.[i] ?? [0, 0]);
+      }
       for (let i: number = 1; i < value.samples.length; ++i)
         run.push(value.samples[i]!);
       found[found.length - 1] = {
         interval: { start: last.interval.start, end: to },
-        value: { ...value, ...cover(last.value, value), samples: run },
+        value: { ...value, ...cover(last.value, value), samples: run, ...(offsets && { offsets }) },
         keeps,
         above: last.above && span.above && cover(last.above, span.above),
         below: last.below && span.below && cover(last.below, span.below),
@@ -116,6 +122,7 @@ export function halveMeasure(
       return;
     }
     run = null;
+    offsets = null;
     found.push(span);
   };
   for (const [index, to] of borders.slice(1).entries()) {

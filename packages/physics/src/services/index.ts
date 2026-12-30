@@ -10,6 +10,7 @@ export * from "./AutoMoviePhysicsClearanceReading";
 export * from "./AutoMoviePhysicsClothProperties";
 export * from "./AutoMoviePhysicsContentsWeighing";
 export * from "./AutoMoviePhysicsCordMechanics";
+export * from "./AutoMoviePhysicsEffect";
 export * from "./AutoMoviePhysicsFlight";
 export * from "./AutoMoviePhysicsFlightTiming";
 export * from "./AutoMoviePhysicsFluidDrag";

@@ -15,6 +15,7 @@ import { shutUntilAny } from "../rig-ties/shutUntilAny";
 import { WALKER_FRAME_BUILD } from "./WALKER_FRAME_BUILD";
 import { WALKER_FRAME_COLORS } from "./WALKER_FRAME_COLORS";
 import { drawMobilityAid } from "./drawMobilityAid";
+import { walkingFrameFits } from "./walkingFrameFits";
 
 type Dimension = AutoMovieArchetypeWalker.Dimension;
 
@@ -59,7 +60,7 @@ export function createWalkerArchetype(
   // A grip's top stands at the handle height.
   const top = difference<Dimension>(
     quantity("height"),
-    scaled(thick / 2, diameter),
+    scaled(thick, radius),
   );
   const upright = (
     id: string,
@@ -80,18 +81,7 @@ export function createWalkerArchetype(
     id: params.id ?? "mobilityAid",
     location: params.location,
     name: "walking frame",
-    draw: drawMobilityAid("walker", params, seed, [
-      {
-        terms: { width: 1, diameter: -2, wheelWidth: -2 },
-        minimum: 0,
-        reason: "The wheels fit inside the front legs.",
-      },
-      {
-        terms: { depth: 1, diameter: -1, wheelDiameter: -1 },
-        minimum: 0,
-        reason: "The rear feet stand clear of the front wheels.",
-      },
-    ]),
+    draw: drawMobilityAid("walker", params, seed, walkingFrameFits(thick)),
     // The rear legs fold in behind the front bar.
     relations: [
       { type: "apart", things: SIDES.map(({ back }) => back), from: ["front"] },
@@ -104,7 +94,7 @@ export function createWalkerArchetype(
           id: grip,
           shape: {
             type: "strut" as const,
-            radius: scaled<Dimension>(thick / 2, diameter),
+            radius: scaled<Dimension>(thick, radius),
             from: { part: back, align: { y: "max" as const } },
             to: { part: front, align: { y: "max" as const } },
           },
@@ -120,13 +110,13 @@ export function createWalkerArchetype(
               part: front,
               align: { y: "min" as const },
               axes: "model" as const,
-              offset: { x: scaled(-sign, radius) },
+              offset: { x: scaled(sign, scaled(-1, radius)) },
             },
             to: {
               part: front,
               align: { y: "min" as const },
               axes: "model" as const,
-              offset: { x: scaled(-sign, sum(radius, wheelWidth)) },
+              offset: { x: scaled(sign, scaled(-1, sum(radius, wheelWidth))) },
             },
           },
         },
@@ -146,7 +136,7 @@ export function createWalkerArchetype(
     fits: [
       {
         parts: [...SIDES.flatMap(({ grip, back, front }) => [grip, back, front]), "front"],
-        depth: larger(scaled<Dimension>(thick / 2, diameter), radius),
+        depth: larger(scaled<Dimension>(thick, radius), radius),
       },
     ],
     joints: SIDES.flatMap(({ side, grip, back, front, sign }) => [
@@ -193,6 +183,7 @@ export function createWalkerArchetype(
       })),
       {
         id: "tip",
+        surface: { type: "point" },
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
     ]),
@@ -204,6 +195,7 @@ export function createWalkerArchetype(
       symmetries: sidesAlike([
         ["leftGrip", "rightGrip"],
         ["leftFold", "rightFold"],
+        ["leftRelease", "rightRelease"],
         ["leftWheelSpin", "rightWheelSpin"],
       ]),
     },

@@ -1,6 +1,6 @@
 # Viewer
 
-`@automovie/viewer` owns the interactive inspector: its controls, canvas mount, transport and Web Audio scheduling over compiler playback plans.
+Keep the interactive inspector's controls, canvas mount, transport and Web Audio scheduling over compiler playback plans in `@automovie/viewer`.
 
 See [ownership and exclusions](.agents/skills/mission/ownership.md) for model editing limits and work delegated to Compiler, Film and Render.
 

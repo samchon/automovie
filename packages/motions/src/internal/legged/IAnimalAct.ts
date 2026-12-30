@@ -13,8 +13,11 @@ export interface IAnimalAct {
   /** The beats in order, at least one. */
   readonly beats: readonly IAnimalAct.IBeat[];
 
-  /** When and where each foot stands. One that is not named stays where it was, and one with an empty list never stands. */
+  /** When and where each foot stands by its site. One with an empty list never stands. */
   readonly stands?: Readonly<Record<string, readonly IAnimalAct.IStand[]>>;
+
+  /** When and where every foot stands that `stands` does not name. None of them stands with an empty list. */
+  readonly others: readonly IAnimalAct.IStand[];
 
   /** Further sites that rest on something, such as a chest on the ground. */
   readonly rests?: readonly IAnimalAct.IRest[];
@@ -77,8 +80,11 @@ export namespace IAnimalAct {
 
   /** A foot that stands between two beats. */
   export interface IStand {
-    readonly from?: string;
-    readonly to?: string | null;
+    /** Beat from which it stands, or `begin`. */
+    readonly from: string;
+
+    /** Beat at which it leaves. `null`, it stands to the end of the act. */
+    readonly to: string | null;
 
     /** Counted from where it stood at the begin. */
     readonly at?: IPlace;
@@ -97,10 +103,12 @@ export namespace IAnimalAct {
   export interface IRest {
     readonly site: string;
 
-    /** What bears it. What the feet stand on when absent. */
-    readonly on?: IAutoMovieFrameReference;
+    /** What bears it. `null`, what the feet stand on. */
+    readonly on: IAutoMovieFrameReference | null;
     readonly from: string;
-    readonly to?: string | null;
+
+    /** Beat at which it leaves. `null`, it rests to the end of the act. */
+    readonly to: string | null;
     readonly sets?: string;
   }
 }

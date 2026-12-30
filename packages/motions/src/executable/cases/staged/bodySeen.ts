@@ -60,6 +60,8 @@ export namespace bodySeen {
   }
 
   function nameOf(part: IPart): string {
+    if (typeof part !== "string" && part.type === "carried" && part.frame.type === "world")
+      return `beside ${nameOf(part.to)}`;
     return typeof part === "string" ? part : part.type === "body" ? [part.body, part.frame ?? "root"].join(" ") : part.type === "held" ? `the place of ${nameOf(part.frame)}` : part.type === "offset" ? `beside ${nameOf(part.from)}` : part.type;
   }
 

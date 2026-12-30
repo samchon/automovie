@@ -5,6 +5,7 @@ import type {
 
 import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { missGeometry } from "../geometry-result/missGeometry";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
@@ -12,6 +13,17 @@ import { cubicHermiteBasis } from "../interpolation/interpolation/cubicHermiteBa
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { locateSpan } from "../sorted-search/locateSpan";
 import { TRANSPORT_SWEEP_SPINE_DENSITY } from "./TRANSPORT_SWEEP_SPINE_DENSITY";
+
+// Keep the welded chord and its square in range, including the shortest
+// subnormal input. Power-of-two scaling preserves ordinary chord shares.
+const LOW: number = powerOfTwo(-400);
+const HIGH: number = powerOfTwo(400);
+const UP: number = powerOfTwo(650);
+const DOWN: number = powerOfTwo(-650);
+
+function coordinateScale(reach: number): number {
+  return reach > HIGH ? DOWN : reach > 0 && reach < LOW ? UP : 1;
+}
 
 /**
  * Allocate a spine transport for at least two points.
@@ -23,6 +35,7 @@ import { TRANSPORT_SWEEP_SPINE_DENSITY } from "./TRANSPORT_SWEEP_SPINE_DENSITY";
 export function transportSweepSpine(
   count: number,
   frames: boolean,
+  sources?: readonly number[],
 ): IAutoMovieSweepTransport {
   if (!Number.isSafeInteger(count) || count < 2)
     throw new Error("sweep spine needs at least two points");
@@ -43,49 +56,33 @@ export function transportSweepSpine(
   const places: Int32Array = new Int32Array(n);
   let m: number = n;
   let length: number = 0;
+  let scale: number = 1;
   // distance within which two places of the path are one
   let near: number = 0;
 
   function control(k: number, axis: number): number {
-    return points[3 * places[k]! + axis]!;
+    return points[3 * places[k]! + axis]! * scale;
   }
-  // the point k, or a phantom point beyond either end
-  function at(k: number, axis: number): number {
-    return k < 0
-      ? 2 * control(0, axis) - control(1, axis)
-      : k >= m
-        ? 2 * control(m - 1, axis) - control(m - 2, axis)
-        : control(k, axis);
-  }
-  // centripetal spacing: the square root of a chord, phantom chords included
-  function spacing(k: number): number {
-    return Math.sqrt(
-      hypotBinary64(
-        at(k + 1, 0) - at(k, 0),
-        at(k + 1, 1) - at(k, 1),
-        at(k + 1, 2) - at(k, 2),
-      ),
-    );
-  }
-  // the spline's derivative at point k per unit of centripetal parameter, one axis
-  function slope(
-    k: number,
-    axis: number,
-    before: number,
-    after: number,
-  ): number {
-    return (
-      (at(k, axis) - at(k - 1, axis)) / before -
-      (at(k + 1, axis) - at(k - 1, axis)) / (before + after) +
-      (at(k + 1, axis) - at(k, axis)) / after
-    );
+  // The endpoint phantom chord repeats the adjacent chord. Evaluate its
+  // slope directly so extrapolating an absolute coordinate cannot overflow.
+  function slope(k: number, axis: number, before: number, after: number): number {
+    const current: number = control(k, axis);
+    if (k === 0) return (control(1, axis) - current) / after;
+    if (k === m - 1) return (current - control(k - 1, axis)) / before;
+    const last: number = control(k - 1, axis);
+    const next: number = control(k + 1, axis);
+    return (current - last) / before - (next - last) / (before + after) +
+      (next - current) / after;
   }
   // a declared end direction replaces the derivative's own and keeps its speed
   function steer(base: number, direction: Float64Array): void {
+    const factor: number = coordinateScale(
+      Math.max(Math.abs(direction[0]!), Math.abs(direction[1]!), Math.abs(direction[2]!)),
+    );
     const size: number = hypotBinary64(
-      direction[0]!,
-      direction[1]!,
-      direction[2]!,
+      direction[0]! * factor,
+      direction[1]! * factor,
+      direction[2]! * factor,
     );
     if (size === 0) return;
     const speed: number = hypotBinary64(
@@ -94,15 +91,17 @@ export function transportSweepSpine(
       segments[base + 2]!,
     );
     for (let a: number = 0; a < 3; ++a)
-      segments[base + a] = (direction[a]! * speed) / size;
+      segments[base + a] = ((direction[a]! * factor) / size) * speed;
   }
   function clamp(u: number): number {
     return Math.min(1, Math.max(0, u));
   }
-  function point(u: number, out: Float64Array, offset: number): void {
-    const c: number = clamp(u);
-    const k: number = locateSpan(knots, c, m - 1);
-    const s: number = (c - knots[k]!) / (knots[k + 1]! - knots[k]!);
+  function pointAtSpan(
+    k: number,
+    s: number,
+    out: Float64Array,
+    offset: number,
+  ): void {
     const g: number = 12 * k;
     if (s === 0 || s === 1) {
       for (let a: number = 0; a < 3; ++a)
@@ -110,20 +109,31 @@ export function transportSweepSpine(
       return;
     }
     cubicHermiteBasis(s, 0, weights);
-    for (let a: number = 0; a < 3; ++a) out[offset + a] = mix(g, a);
+    for (let a: number = 0; a < 3; ++a) out[offset + a] = segments[g + a]! + mix(g, a);
   }
-  // one axis of the segment at g, by the weights last written
-  function mix(g: number, a: number): number {
-    return (
-      segments[g + a]! * weights[0] +
-      segments[g + 6 + a]! * weights[1] +
-      (segments[g + 3 + a]! * weights[2] + segments[g + 9 + a]! * weights[3])
-    );
-  }
-  function tangent(u: number, out: Float64Array, offset: number): void {
+  function point(u: number, out: Float64Array, offset: number): void {
     const c: number = clamp(u);
     const k: number = locateSpan(knots, c, m - 1);
     const s: number = (c - knots[k]!) / (knots[k + 1]! - knots[k]!);
+    pointAtSpan(k, s, out, offset);
+    restorePoint(out, offset);
+  }
+  function restorePoint(out: Float64Array, offset: number): void {
+    if (scale === 1) return;
+    for (let a: number = 0; a < 3; ++a) out[offset + a]! /= scale;
+  }
+  // Relative coordinates keep a translated planar span exactly planar.
+  // The two position weights sum to one for values and zero for derivatives.
+  function mix(g: number, a: number): number {
+    return (segments[g + 3 + a]! - segments[g + a]!) * weights[2] +
+      (segments[g + 6 + a]! * weights[1] + segments[g + 9 + a]! * weights[3]);
+  }
+  function tangentAtSpan(
+    k: number,
+    s: number,
+    out: Float64Array,
+    offset: number,
+  ): void {
     const g: number = 12 * k;
     cubicHermiteBasis(s, 1, weights);
     if (direct(g, 1, out, offset)) return;
@@ -137,6 +147,12 @@ export function transportSweepSpine(
     weights[2] = 1;
     weights[3] = 0;
     direct(g, 1, out, offset, 0);
+  }
+  function tangent(u: number, out: Float64Array, offset: number): void {
+    const c: number = clamp(u);
+    const k: number = locateSpan(knots, c, m - 1);
+    const s: number = (c - knots[k]!) / (knots[k + 1]! - knots[k]!);
+    tangentAtSpan(k, s, out, offset);
   }
   // write the unit direction of the segment at g by the weights last written, unless it is no longer than its rounding
   function direct(
@@ -221,16 +237,19 @@ export function transportSweepSpine(
       });
     }
     function told(k: number): void {
-      const place: number = places[k]!;
+      const place = sources?.[places[k]!] ?? places[k]!;
       tell(
         `sweep spine doubles back at point ${place}, where its section stands square`,
         `$input.spine.points[${place}]`,
-        [control(k, 0), control(k, 1), control(k, 2)],
+        [points[3 * places[k]!], points[3 * places[k]! + 1], points[3 * places[k]! + 2]],
       );
     }
     let reach: number = 0;
     for (const value of points) reach = Math.max(reach, Math.abs(value));
-    near = weldDistance(reach);
+    const priorScale: number = scale;
+    scale = coordinateScale(reach);
+    const tolerance: number = weldDistance(reach * scale);
+    const priorCount: number = m;
     let total: number = 0;
     places[0] = 0;
     knots[0] = 0;
@@ -241,14 +260,14 @@ export function transportSweepSpine(
     let bz: number = 0;
     let before: number = 0;
     for (let k: number = 1; k < n; ++k) {
-      const ax: number = points[3 * k]! - control(m - 1, 0);
-      const ay: number = points[3 * k + 1]! - control(m - 1, 1);
-      const az: number = points[3 * k + 2]! - control(m - 1, 2);
+      const ax: number = points[3 * k]! * scale - control(m - 1, 0);
+      const ay: number = points[3 * k + 1]! * scale - control(m - 1, 1);
+      const az: number = points[3 * k + 2]! * scale - control(m - 1, 2);
       const chord: number = hypotBinary64(ax, ay, az);
-      if (chord <= near) {
+      if (chord <= tolerance) {
         tell(
-          `sweep spine points ${places[m - 1]} and ${k} coincide and count once`,
-          `$input.spine.points[${k}]`,
+          `sweep spine points ${sources?.[places[m - 1]!] ?? places[m - 1]} and ${sources?.[k] ?? k} coincide and count once`,
+          `$input.spine.points[${sources?.[k] ?? k}]`,
           [points[3 * k], points[3 * k + 1], points[3 * k + 2]],
         );
         continue;
@@ -259,6 +278,8 @@ export function transportSweepSpine(
           -(1 - REVERSAL_ROUNDING) * before * chord
       )
         told(m - 1);
+      // Borrow the outgoing slope slot until this span is assembled.
+      segments[12 * (m - 1) + 6] = Math.sqrt(chord);
       total += chord;
       knots[m] = total;
       places[m] = k;
@@ -268,32 +289,41 @@ export function transportSweepSpine(
       bz = az;
       before = chord;
     }
-    if (m < 2)
+    if (m < 2) {
+      m = priorCount;
+      scale = priorScale;
       return refuseGeometry("surface", "sweep spine points all coincide", {
         path: "$input.spine.points",
         value: [...points],
       });
-    length = total;
+    }
+    near = tolerance;
+    length = total / scale;
     for (let k: number = 0; k < m; ++k) knots[k] = knots[k]! / total;
-    let b0: number = spacing(-1);
-    let span: number = spacing(0);
+    let span: number = segments[6]!;
+    let previousSpan: number = span;
     for (let k: number = 0; k + 1 < m; ++k) {
       const g: number = 12 * k;
-      const b1: number = spacing(k + 1);
+      const next: number = k + 2 < m ? segments[g + 18]! : span;
       for (let a: number = 0; a < 3; ++a) {
-        segments[g + a] = at(k, a);
-        segments[g + 3 + a] = at(k + 1, a);
-        segments[g + 6 + a] = slope(k, a, b0, span) * span;
-        segments[g + 9 + a] = slope(k + 1, a, span, b1) * span;
+        segments[g + a] = control(k, a);
+        segments[g + 3 + a] = control(k + 1, a);
+        // Adjacent spans share a derivative in centripetal coordinates.
+        // Store it unscaled in the preceding end slot until both spans read it.
+        const left: number = k === 0 ? slope(0, a, span, span) : segments[g - 3 + a]!;
+        if (k > 0) segments[g - 3 + a] = left * previousSpan;
+        segments[g + 6 + a] = left * span;
+        const right: number = slope(k + 1, a, span, next);
+        segments[g + 9 + a] = k + 2 < m ? right : right * span;
       }
-      b0 = span;
-      span = b1;
+      previousSpan = span;
+      span = next;
     }
     steer(6, start);
     steer(12 * (m - 2) + 9, end);
     if (frames) {
-      point(0, table, 0);
-      tangent(0, table, 6);
+      pointAtSpan(0, 0, table, 0);
+      tangentAtSpan(0, 0, table, 6);
       if (!seed(normal)) {
         tell(
           "sweep spine normal is parallel to its first tangent, so its first section axis is taken across it",
@@ -301,20 +331,20 @@ export function transportSweepSpine(
           [...normal],
         );
         // The world axis least along the tangent is never parallel to it.
-        const least: number = [0, 1, 2].reduce((a: number, b: number): number =>
-          Math.abs(table[6 + b]!) < Math.abs(table[6 + a]!) ? b : a,
-        );
-        seed([0, 1, 2].map((a: number): number => (a === least ? 1 : 0)));
+        const ax: number = Math.abs(table[6]!);
+        const ay: number = Math.abs(table[7]!);
+        const az: number = Math.abs(table[8]!);
+        const least: 0 | 1 | 2 =
+          ay < ax ? (az < ay ? 2 : 1) : az < ax ? 2 : 0;
+        seed(UNIT_AXES[least]);
       }
-      // A coordinate plane through the origin contains the entire cubic
-      // when its control points and both endpoint derivatives lie in it.
-      // Reflection in a chord or tangent of that plane fixes its normal.
-      // Check the actual coefficients, including any steered ends.
+      // Constant coordinates and zero endpoint rates remain constant on
+      // the whole Hermite span, including a plane away from the origin.
       fixedAxis = true;
-      for (let axis = 0; axis < 3 && fixedAxis; ++axis) {
+      for (let axis: number = 0; axis < 3 && fixedAxis; ++axis) {
         if (table[axis + 3] === 0) continue;
-        for (let index = axis; index < 12 * (m - 1); index += 3)
-          if (segments[index] !== 0) {
+        for (let i: number = axis; i < 12 * (m - 1); i += 12)
+          if (segments[i] !== segments[i + 3] || segments[i + 6] !== 0 || segments[i + 9] !== 0) {
             fixedAxis = false;
             break;
           }
@@ -324,11 +354,14 @@ export function transportSweepSpine(
         table = new Float64Array(9 * (samples + 1));
         table.set(seedFrame);
       }
+      let k: number = 0;
       for (let i: number = 1; !fixedAxis && i <= samples; ++i) {
         const u: number = i / samples;
         const e: number = 9 * i;
-        point(u, table, e);
-        tangent(u, table, e + 6);
+        while (k + 2 < m && knots[k + 1]! <= u) ++k;
+        const s: number = (u - knots[k]!) / (knots[k + 1]! - knots[k]!);
+        pointAtSpan(k, s, table, e);
+        tangentAtSpan(k, s, table, e + 6);
         reflect(i - 1, table, e, table, e + 6, table, e + 3);
       }
     }
@@ -338,17 +371,18 @@ export function transportSweepSpine(
   }
   // write the first table entry's axis as the part of a direction across its tangent, unless none is left
   function seed(toward: ArrayLike<number>): boolean {
-    const dot: number =
-      toward[0]! * table[6]! + toward[1]! * table[7]! + toward[2]! * table[8]!;
-    const x: number = toward[0]! - table[6]! * dot;
-    const y: number = toward[1]! - table[7]! * dot;
-    const z: number = toward[2]! - table[8]! * dot;
+    const factor: number = coordinateScale(
+      Math.max(Math.abs(toward[0]!), Math.abs(toward[1]!), Math.abs(toward[2]!)),
+    );
+    const a: number = toward[0]! * factor;
+    const b: number = toward[1]! * factor;
+    const c: number = toward[2]! * factor;
+    const dot: number = a * table[6]! + b * table[7]! + c * table[8]!;
+    const x: number = a - table[6]! * dot;
+    const y: number = b - table[7]! * dot;
+    const z: number = c - table[8]! * dot;
     const size: number = hypotBinary64(x, y, z);
-    if (
-      size <=
-      LEAST_NORMAL_ANGLE * hypotBinary64(toward[0]!, toward[1]!, toward[2]!)
-    )
-      return false;
+    if (size <= LEAST_NORMAL_ANGLE * hypotBinary64(a, b, c)) return false;
     table[3] = x / size;
     table[4] = y / size;
     table[5] = z / size;
@@ -363,8 +397,10 @@ export function transportSweepSpine(
     const c: number = clamp(u);
     const i: number = Math.min(samples, Math.floor(c * samples));
     if (fixedAxis) {
-      point(c, out, offset);
-      tangent(c, out, offset + 9);
+      const k: number = locateSpan(knots, c, m - 1);
+      const s: number = (c - knots[k]!) / (knots[k + 1]! - knots[k]!);
+      pointAtSpan(k, s, out, offset);
+      tangentAtSpan(k, s, out, offset + 9);
       for (let a = 0; a < 3; ++a) out[offset + 3 + a] = table[3 + a]!;
     } else if (i / samples === c) {
       const at: number = 9 * i;
@@ -372,10 +408,13 @@ export function transportSweepSpine(
       for (let a: number = 0; a < 3; ++a)
         out[offset + 9 + a] = table[at + 6 + a]!;
     } else {
-      point(c, out, offset);
-      tangent(c, out, offset + 9);
+      const k: number = locateSpan(knots, c, m - 1);
+      const s: number = (c - knots[k]!) / (knots[k + 1]! - knots[k]!);
+      pointAtSpan(k, s, out, offset);
+      tangentAtSpan(k, s, out, offset + 9);
       reflect(i, out, offset, out, offset + 9, out, offset + 3);
     }
+    restorePoint(out, offset);
     // second axis: normal crossed with the first
     const nx: number = out[offset + 9]!;
     const ny: number = out[offset + 10]!;
@@ -407,3 +446,10 @@ const REVERSAL_ROUNDING: number = 1e-12;
 
 /** Sine of the least angle between the declared normal and the first tangent, about a tenth of a micrometre on 100 m. */
 const LEAST_NORMAL_ANGLE: number = 1e-9;
+
+/** World basis axes used as zero-allocation fallback seeds. */
+const UNIT_AXES: readonly (readonly [number, number, number])[] = [
+  [1, 0, 0],
+  [0, 1, 0],
+  [0, 0, 1],
+];

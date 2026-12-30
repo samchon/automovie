@@ -266,4 +266,269 @@ describe("AutoMovieGeometryPopulationFormation public API", (): void => {
     const sUnselected = slotReaders(0)(1);
     assert.equal(sUnselected.offset.x, 0);
   });
+
+  test("bounds work, probe reuse, and edit/undo parity across all formation and runtime public operations", (): void => {
+    // 1. populationInventory & selectInstancePrototype: code-unit order, partial survival, work & edit/undo parity.
+    for (const count of [8, 16]) {
+      const prototypes = Array.from({ length: count }, (_, i) => ({
+        id: `p${i}`,
+        model: `m${i}`,
+        weight: i + 1,
+      }));
+      let protoReads: number = 0;
+      const observedProtos = new Proxy(prototypes, {
+        get(target, prop, receiver) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++protoReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const drawA = AutoMovieGeometryPopulationRuntime.selectInstancePrototype(
+        { id: "crowd", seed: 11, prototypes: observedProtos },
+        3,
+      );
+      assert.equal(drawA.success, true);
+      assert.ok(protoReads <= 3 * count);
+      const drawEdit = AutoMovieGeometryPopulationRuntime.selectInstancePrototype(
+        { id: "crowd", seed: 12, prototypes },
+        3,
+      );
+      const drawUndo = AutoMovieGeometryPopulationRuntime.selectInstancePrototype(
+        { id: "crowd", seed: 11, prototypes },
+        3,
+      );
+      assert.deepEqual(drawUndo, drawA);
+      assert.equal(drawEdit.success, true);
+
+      const invMake = (spacingX: number) =>
+        AutoMovieGeometryPopulationRuntime.populationInventory({
+          populations: [
+            {
+              id: "b-unit",
+              model: "crate",
+              count,
+              layout: { kind: "grid", rows: 2, columns: count / 2, spacing: { x: spacingX, z: 2 } },
+              anchor: { x: 0, y: 0, z: 0 },
+              facingDeg: 0,
+              seed: 5,
+            },
+            {
+              id: "a-unit",
+              model: "crate",
+              count,
+              layout: { kind: "grid", rows: 2, columns: count / 2, spacing: { x: spacingX, z: 2 } },
+              anchor: { x: 10, y: 0, z: 0 },
+              facingDeg: 0,
+              seed: 5,
+            },
+          ],
+          projectionRadii: new Map([["crate", 0.4]]),
+        });
+      const invA = invMake(2);
+      const invEdit = invMake(3);
+      const invUndo = invMake(2);
+      assert.equal(invA.success, true);
+      assert.deepEqual(Object.keys(invA.value), ["a-unit", "b-unit"]);
+      assert.notDeepEqual(invEdit.value, invA.value);
+      assert.deepEqual(invUndo.value, invA.value);
+    }
+
+    // 2. prepareFormationMotionSegments & IFormationCadenceReader.prepareFold: O(1) add per query after 1-time prefix fold.
+    for (const cueCount of [16, 32]) {
+      let cueReads: number = 0;
+      const rawCues = Array.from({ length: cueCount }, (_, i) => ({
+        id: `c${String(i).padStart(3, "0")}`,
+        formation: "unit-a",
+        start: i * 2,
+        end: i * 2 + 1,
+        from: {
+          translation: { x: i * 4, y: 0, z: 0 },
+          facingOffsetDeg: 0,
+          spacingScale: { lateral: 1, depth: 1 },
+        },
+        to: {
+          translation: { x: (i + 1) * 4, y: 0, z: 0 },
+          facingOffsetDeg: 0,
+          spacingScale: { lateral: 1, depth: 1 },
+        },
+        easing: "linear" as const,
+      }));
+      const observedCues = new Proxy(rawCues, {
+        get(target, prop, receiver) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++cueReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const cadence = AutoMovieGeometryPopulationFormation.prepareFormationMotionSegments(
+        observedCues,
+        "unit-a",
+      );
+      const readsAfterPrep: number = cueReads;
+      assert.ok(readsAfterPrep > 0);
+      let foldAdds: number = 0;
+      const totalDistance = cadence.prepareFold(0, (acc, seg) => {
+        ++foldAdds;
+        return acc + seg.distance;
+      });
+      const addsDuringBuild: number = foldAdds;
+      assert.ok(addsDuringBuild > 0);
+      for (const probeTime of [0.5, cueCount - 0.5, cueCount * 2 - 0.5]) {
+        foldAdds = 0;
+        const d: number = totalDistance(probeTime);
+        assert.ok(foldAdds <= 1, `expected <= 1 fold add per query, got ${foldAdds}`);
+        const expected: number = cadence(probeTime).reduce((acc, s) => acc + s.distance, 0);
+        assert.ok(Math.abs(d - expected) <= 1e-10);
+      }
+      assert.equal(cueReads, readsAfterPrep);
+
+      // Edit/undo parity on cadence and fold.
+      const restored = AutoMovieGeometryPopulationFormation.prepareFormationMotionSegments(
+        rawCues,
+        "unit-a",
+      );
+      assert.deepEqual(restored(cueCount - 0.5), cadence(cueCount - 0.5));
+    }
+
+    // 3. prepareSampleFormationMotion, IFormationMotionReader.{sample, prepareSlots}, IFormationSlots.{rest, prepareMember}.
+    for (const cueCount of [8, 16]) {
+      let motionReads: number = 0;
+      const layoutA = { kind: "grid" as const, rows: 2, columns: 4, spacing: { x: 2, z: 2 } };
+      const layoutB = { kind: "grid" as const, rows: 4, columns: 2, spacing: { x: 3, z: 3 } };
+      const rawMotions = Array.from({ length: cueCount }, (_, i) => ({
+        id: `m${String(i).padStart(2, "0")}`,
+        formation: "unit-a",
+        start: i * 2,
+        end: i * 2 + 1,
+        from: {
+          translation: { x: i * 2, y: 0, z: 0 },
+          facingOffsetDeg: 0,
+          spacingScale: { lateral: 1, depth: 1 },
+        },
+        to: {
+          translation: { x: (i + 1) * 2, y: 0, z: 0 },
+          facingOffsetDeg: 10 * (i + 1),
+          spacingScale: { lateral: 1, depth: 1 },
+        },
+        ...(i === 0 ? { layout: layoutB } : {}),
+        easing: "linear" as const,
+      }));
+      const observedMotions = new Proxy(rawMotions, {
+        get(target, prop, receiver) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++motionReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const reader = AutoMovieGeometryPopulationFormation.prepareSampleFormationMotion(
+        observedMotions,
+        "unit-a",
+      );
+      const afterPrep: number = motionReads;
+      const sampleMid = reader.sample(0.5);
+      assert.deepEqual(reader(0.5), sampleMid.motion);
+      assert.notEqual(sampleMid.arrangement, null);
+      assert.ok(Math.abs(sampleMid.arrangement!.progress - 0.5) <= 1e-12);
+      assert.equal(motionReads, afterPrep);
+
+      const placement = {
+        id: "unit-a",
+        seed: 1,
+        count: 8,
+        layout: layoutA,
+        anchor: { x: 0, y: 0, z: 0 },
+        facingDeg: 0,
+      };
+      const slotsReader = reader.prepareSlots(placement);
+      const rest0 = slotsReader.rest(0);
+      const restReform = slotsReader.rest(0, { layout: layoutB, progress: 0.5 });
+      const member0 = slotsReader.prepareMember(0, rest0);
+      assert.deepEqual(member0(null), rest0);
+      assert.deepEqual(member0(sampleMid.arrangement), restReform);
+      assert.deepEqual(
+        AutoMovieGeometryPopulationFormation.formationSlotPosition(placement, 0),
+        rest0,
+      );
+
+      // Edit/undo parity on reader & slots.
+      const freshReader = AutoMovieGeometryPopulationFormation.prepareSampleFormationMotion(
+        rawMotions,
+        "unit-a",
+      );
+      assert.deepEqual(freshReader.sample(0.5), sampleMid);
+      assert.deepEqual(freshReader.prepareSlots(placement).rest(0), rest0);
+    }
+
+    // 4. compileFormationStageMarks, prepareSampleFormationSlotMotion(s), preparePlaceFormationSlot,
+    //    prepareFormationSlotPosition/Rotation, prepareRotateFormationLocalOffset,
+    //    prepareTransformFormation{Point,Points,Bounds}, prepareComposeFormationHeroTransform,
+    //    formationGroundRelief, selectFormationLod: probe reuse & edit/undo parity.
+    const basePlacement = {
+      id: "unit-b",
+      seed: 2,
+      count: 8,
+      layout: { kind: "grid" as const, rows: 2, columns: 4, spacing: { x: 2, z: 2 } },
+      anchor: { x: 1, y: 0, z: -1 },
+      facingDeg: 30,
+      heroes: [],
+    };
+    const marks = [
+      { id: "set-1", start: 0, end: 2, easing: "linear" as const, marks: [{ slot: 0, lateral: 3, depth: 4 }] },
+    ];
+    const compiledA = AutoMovieGeometryPopulationFormation.compileFormationStageMarks(basePlacement, marks);
+    const compiledEdit = AutoMovieGeometryPopulationFormation.compileFormationStageMarks(
+      basePlacement,
+      [{ ...marks[0]!, marks: [{ slot: 0, lateral: 5, depth: 4 }] }],
+    );
+    const compiledUndo = AutoMovieGeometryPopulationFormation.compileFormationStageMarks(basePlacement, marks);
+    assert.equal(compiledA.success, true);
+    assert.notDeepEqual(compiledEdit.value, compiledA.value);
+    assert.deepEqual(compiledUndo.value, compiledA.value);
+
+    const slotSingle = AutoMovieGeometryPopulationFormation.prepareSampleFormationSlotMotion(
+      compiledA.value,
+      "unit-b",
+      0,
+    );
+    const slotBatch = AutoMovieGeometryPopulationFormation.prepareSampleFormationSlotMotions(
+      compiledA.value,
+      "unit-b",
+      [0, 1],
+    );
+    assert.deepEqual(slotBatch(0)(1), slotSingle(1));
+    assert.deepEqual(slotBatch(1)(1).offset, { x: 0, y: 0, z: 0 });
+
+    const placeSlot = AutoMovieGeometryPopulationFormation.preparePlaceFormationSlot(
+      basePlacement.anchor,
+      basePlacement.facingDeg,
+    );
+    const unitState: IAutoMovieFormationMotionState = {
+      translation: { x: 2, y: 0, z: 1 },
+      facingOffsetDeg: 45,
+      spacingScale: { lateral: 1.5, depth: 1.5 },
+    };
+    const atMotion = placeSlot(unitState);
+    const p0 = AutoMovieGeometryPopulationFormation.prepareFormationSlotPosition(basePlacement)(0);
+    const placedA = atMotion({ position: p0, facingDeg: 30, member: slotSingle(1) });
+    const placedB = atMotion({ position: p0, facingDeg: 30, member: slotSingle(1) });
+    assert.deepEqual(placedA, placedB);
+
+    const lod = [
+      { tier: "high" as const, minimumPixels: 100, deadband: 0.1 },
+      { tier: "low" as const, minimumPixels: 0, deadband: 0 },
+    ];
+    assert.equal(
+      AutoMovieGeometryPopulationFormation.selectFormationLod({ lod, projectedPixels: 95, previous: "high" }).lod.tier,
+      "high",
+    );
+    assert.equal(
+      AutoMovieGeometryPopulationFormation.selectFormationLod({ lod, projectedPixels: 80, previous: "high" }).lod.tier,
+      "low",
+    );
+    assert.equal(
+      AutoMovieGeometryPopulationFormation.selectFormationLod({ lod, projectedPixels: 105, previous: "low" }).lod.tier,
+      "low",
+    );
+    assert.equal(
+      AutoMovieGeometryPopulationFormation.selectFormationLod({ lod, projectedPixels: 115, previous: "low" }).lod.tier,
+      "high",
+    );
+  });
 });

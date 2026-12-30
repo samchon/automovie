@@ -1,6 +1,7 @@
 import type { IRecord } from "./IRecord";
 import type { IStore } from "./IStore";
 import { charge } from "./charge";
+import { chargeRecord } from "./chargeRecord";
 import { hasNewlyKept } from "./hasNewlyKept";
 import { measureValue } from "./measureValue";
 import { remainingNonKept } from "./remainingNonKept";
@@ -21,6 +22,7 @@ export function refreshInputCharge(store: IStore, record: IRecord): void {
   if (!hasNewlyKept(store, objects, scanned, record.answer?.value)) return;
   const { bytes, owners } = measureValue(store, record.key.input);
   record.inputObjects = remainingNonKept(store, objects);
+  chargeRecord(store, record);
   owners.set(record.key, bytes);
   charge(store, record, "input", owners);
 }

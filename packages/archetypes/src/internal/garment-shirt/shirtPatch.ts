@@ -11,7 +11,7 @@ import { shirtPocket } from "./shirtPocket";
  * The chest pocket, a patch sewn to the left front by its sides and its bottom.
  * It is drawn in the chart of that front, so both read the same corners.
  */
-export function shirtPatch(params: Shirt.IDraft): IGarmentPart {
+export function shirtPatch(params: Shirt.IDraft, attachedWaist: boolean): IGarmentPart {
   const { depth, left } = params;
   const { seam, hem } = params.allowance;
   const pocket: Shirt.IPocket = chestPocket(params);
@@ -19,6 +19,11 @@ export function shirtPatch(params: Shirt.IDraft): IGarmentPart {
   // and stiff the rim of the pocket is.
   const { pocket: sewn = 2, pocketMouth: mouth = 3 } = params.plies ?? {};
   return {
+    figures: [
+      { id: "pocket.width", value: { type: "product", values: ["left.chest.front", pocket.width] } },
+      { id: "pocket.depth", value: { type: "product", values: [depth, pocket.depth] } },
+      { id: "pocket.angle", value: pocket.angle },
+    ],
     pieces: [
       {
         id: "breastPocket",
@@ -78,7 +83,7 @@ export function shirtPatch(params: Shirt.IDraft): IGarmentPart {
       {
         type: "socket",
         id: "leftPocketMouth",
-        depth: depth * pocket.depth,
+        depth: { at: 0, plus: { "pocket.depth": 1 } },
         at: {
           type: "line",
           piece: "left.front",
@@ -87,6 +92,9 @@ export function shirtPatch(params: Shirt.IDraft): IGarmentPart {
       },
     ],
     limits: [
+      ...(attachedWaist ? garmentLimits("allowance", params.allowance, ["hem"], {
+        minimum: 0, reason: "the pocket mouth has a cut allowance",
+      }) : []),
       ...garmentLimits("breastPocket", pocket, ["centre", "angle"], { reason: "a pocket has a place on the front" }),
       ...garmentLimits("breastPocket", pocket, ["width", "depth"], { above: 0, reason: "a measure is positive" }),
     ],

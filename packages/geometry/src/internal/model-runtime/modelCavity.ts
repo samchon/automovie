@@ -118,6 +118,7 @@ export function modelCavity(
       posed,
       parts,
       lost,
+      issues,
     );
     if (!obstacles.length) lost(`Missing gate solids on ${joint.id}`, joint.id);
     const start = compose(site.frame, parent);

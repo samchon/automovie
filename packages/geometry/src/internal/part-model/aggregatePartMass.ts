@@ -12,6 +12,7 @@ import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { multiply } from "../rotation/quaternion/multiply";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IPartMassContribution } from "./IPartMassContribution";
+import { setOwnProperty } from "./setOwnProperty";
 import { summarizePartMassRows } from "./summarizePartMassRows";
 
 /**
@@ -92,14 +93,14 @@ export function aggregatePartMass(
       );
       continue;
     }
-    masses[item.partId] = item.mass;
+    setOwnProperty(masses, item.partId, item.mass);
     const row: IAutoMovieCombinePhysicalMassProperties.IPart = {
       mass: item.mass,
       centerOfMass: item.centerOfMass,
       inertia: item.inertia,
       inertiaRotation: item.inertiaRotation,
     };
-    moments[item.partId] = row;
+    setOwnProperty(moments, item.partId, row);
     allRows.push(row);
 
     if (!includeLinks) continue;
@@ -154,7 +155,7 @@ export function aggregatePartMass(
   for (const [link, rows] of byLink) {
     const summary: IAutoMovieCompiledModel.IMassProperties | null =
       summarizePartMassRows(rows, ["physics", link], issues);
-    if (summary !== null) linkProperties[link] = summary;
+    if (summary !== null) setOwnProperty(linkProperties, link, summary);
   }
 
   return { masses, moments, properties, linkProperties };

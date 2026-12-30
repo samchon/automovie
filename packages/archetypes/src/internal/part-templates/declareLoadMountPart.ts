@@ -38,6 +38,7 @@ export function declareLoadMountPart(
     {
       pad: {
         frame: { xyz: [0, 0, 0], xyzw: PART_FRAMES.IDENTITY },
+        holds: {},
         surface: {
           type: "rectangle",
           width: scaled(2, halfSpan),

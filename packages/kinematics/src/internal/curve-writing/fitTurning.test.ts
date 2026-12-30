@@ -159,6 +159,62 @@ test("translation leaves the torque about the centre unchanged under gravity", (
   }
 });
 
+test.each([-1, 1])("a constant torque of sign %i survives rounded thirds far from the clock origin", (sign) => {
+  const start = 1048576;
+  const end = start + 1 / 1024;
+  const zero = { x: 0, y: 0, z: 0 };
+  const torque = sign * 16384;
+  const fitted = fitTurning([start, end], (second) => ({
+    success: true,
+    value: {
+      mass: 1, centre: zero, velocity: zero,
+      turning: { x: 8 + torque * (second - start), y: 17, z: 0 },
+    },
+  }), 9.81, 1e-5, ({ reason }) => assert.fail(reason), 0.001);
+  assert.ok(fitted.success);
+  assert.deepEqual(Array.from(fitted.value.times), [start, end]);
+  for (const t of [end, start, (start + end) / 2])
+    assert.equal(readX(fitted.value, t, t === end ? "left" : "right").rate, torque);
+});
+
+test("a smooth short turn refines until its torque fits even below the clock tolerance", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const start = 0.859;
+  const length = 1 / 1024;
+  const fitted = fitTurning([start, start + length], (second) => {
+    const u = (second - start) / length;
+    return {
+      success: true,
+      value: {
+        mass: 1, centre: zero, velocity: zero,
+        turning: { x: 0.3 * u * u * u * u, y: 3.1, z: 0 },
+      },
+    };
+  }, 9.81, 0.001, ({ reason }) => assert.fail(reason), 0.001);
+  assert.ok(fitted.success);
+  const values = new Float64Array(3);
+  const rates = new Float64Array(3);
+  for (let i = 0; i <= 256; ++i) {
+    const u = i / 256;
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      fitted.value, start + u * length, i === 256 ? "left" : "right", values, rates,
+    );
+    assert.ok(Math.abs(rates[0]! - 1.2 * u * u * u / length) <= 9.81 * 0.001);
+    assert.equal(rates[1], 0);
+  }
+});
+
+test("an unresolved angular momentum jump on a short span still reports its time", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const findings: string[] = [];
+  const result = fitTurning([0, 0.0008], (second) => ({
+    success: true,
+    value: { mass: 1, centre: zero, velocity: zero, turning: { ...zero, x: second < 0.0004 ? 0 : 1 } },
+  }), 9.81, 0.001, ({ kind }) => { findings.push(kind); }, 0.001);
+  assert.ok(result.success);
+  assert.deepEqual(findings, ["undecided"]);
+});
+
 test("six turns between bends exert the same torque as the subdivided motion", (): void => {
   for (const count of [1, 7, 13]) {
     const zero = { x: 0, y: 0, z: 0 };

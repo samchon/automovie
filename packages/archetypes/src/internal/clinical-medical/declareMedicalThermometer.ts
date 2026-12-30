@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -48,13 +49,13 @@ export function declareMedicalThermometer(
   const travel = quantity<Dimension>("travel");
   const front = scaled(0.5, length);
   const { window, plate, nose, grip, screen } = build;
-  const floor = scaled(1 - build.cover, thickness);
   const cover = scaled(build.cover, thickness);
+  const floor = difference(thickness, cover);
   const axisY = scaled(build.axis, thickness);
   const keyX = scaled(build.key, length);
   const windowX = scaled(window.along, length);
-  const screenLength = scaled(screen.fill * window.length, length);
-  const screenWidth = scaled(screen.fill * window.width, width);
+  const screenLength = scaled(screen.fill, scaled(window.length, length));
+  const screenWidth = scaled(screen.fill, scaled(window.width, width));
   const turnedAlong = { z: -90 } as const;
   return {
     type: "model",
@@ -86,7 +87,7 @@ export function declareMedicalThermometer(
             scaled(window.corner, width),
             { x: windowX, y: 0 },
           ),
-          circleOutline(scaled(build.keyhole / 2, buttonSize), {
+          circleOutline(scaled(build.keyhole, scaled(0.5, buttonSize)), {
             x: keyX,
             y: 0,
           }),
@@ -97,10 +98,10 @@ export function declareMedicalThermometer(
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: scaled(nose.root / 2, thickness) },
+            { y: 0, outer: scaled(nose.root, scaled(0.5, thickness)) },
             {
               y: scaled(nose.length, length),
-              outer: scaled(nose.tip / 2, probeDiameter),
+              outer: scaled(nose.tip, scaled(0.5, probeDiameter)),
             },
           ],
         },
@@ -151,8 +152,7 @@ export function declareMedicalThermometer(
       {
         id: "buttonPad",
         at: { part: "key", align: { y: "max" }, facing: UP },
-        width: buttonSize,
-        depth: buttonSize,
+        radius: scaled(0.5, buttonSize),
       },
       {
         id: "grip",
@@ -167,6 +167,7 @@ export function declareMedicalThermometer(
       },
       {
         id: "probeTip",
+        surface: { type: "point" },
         at: {
           part: "probe",
           axes: "model",

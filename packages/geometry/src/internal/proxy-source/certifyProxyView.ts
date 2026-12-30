@@ -4,13 +4,19 @@ import { AutoMovieGeometryTolerance } from "../../math/algebra/AutoMovieGeometry
 import { acosBinary64 } from "../binary64/binary64Operations/acosBinary64";
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
+import { finiteBinary64Grid } from "../binary64/finiteBinary64Grid";
+import { roundMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
+import { normalizationScale } from "../vectors/vector3/normalizationScale";
 import type { IProxySourceDescriptor } from "./IProxySourceDescriptor";
 import type { IProxyViewCertification } from "./IProxyViewCertification";
 import type { IProxyViewRequest } from "./IProxyViewRequest";
 
-const OUTWARD_SCALE: number = 1 + 8 * Number.EPSILON;
+const OUTWARD_SCALE: number = 1 + 16 * Number.EPSILON;
+const LOW: number = powerOfTwo(-128);
+const HIGH: number = powerOfTwo(128);
 
 interface IBasis {
   readonly rx: number; readonly ry: number; readonly rz: number;
@@ -77,31 +83,17 @@ export function certifyProxyView(
   if (bakedBasis === null || viewBasis === null) return reject("invalid_view");
 
   // Full 3D orientation angle between baked and query camera frames (captures both direction and roll).
-  const dirDot: number =
-    bakedBasis.dx * viewBasis.dx +
-    bakedBasis.dy * viewBasis.dy +
-    bakedBasis.dz * viewBasis.dz;
-  const dirCross: number = hypotBinary64(
-    bakedBasis.dy * viewBasis.dz - bakedBasis.dz * viewBasis.dy,
-    bakedBasis.dz * viewBasis.dx - bakedBasis.dx * viewBasis.dz,
-    bakedBasis.dx * viewBasis.dy - bakedBasis.dy * viewBasis.dx,
-  );
   const totalAngleRad: number = rotationAngleBetweenBases(bakedBasis, viewBasis);
   const angleDegrees: number = totalAngleRad === 0 ? 0 : totalAngleRad * RAD2DEG;
-  // Inclusive canonical rotation check separated from conservative outward-rounded pixel bound.
-  if (totalAngleRad <= maxAngleDegrees * DEG2RAD) {
-    // Within rotation limit.
-  } else {
-    return reject("angle_exceeded", angleDegrees, Infinity);
-  }
+  if (!(totalAngleRad <= maxAngleDegrees * DEG2RAD))
+    return reject("angle_exceeded", angleDegrees);
 
-  // Separate pure roll sin component by comparing up vectors after minimal alignment of view directions.
-  const rollSin: number = rollSineBetweenBases(bakedBasis, viewBasis, dirDot, dirCross);
-  const focalMax: number = Math.max(view.focalLengthX, view.focalLengthY);
-  const sinDir: number = Math.min(1, dirCross * OUTWARD_SCALE);
+  const chord: number = frameDisplacement(bakedBasis, viewBasis);
+  if (chord > 0 && maxAngleDegrees === 0) return reject("angle_exceeded", angleDegrees);
+  const focal: number = Math.max(view.focalLengthX, view.focalLengthY);
   const radius: number = source.bounds.sphere.radius;
+  if (!(radius >= 0 && radius < Infinity)) return reject("source_ineligible");
   let parallaxPixels: number;
-
   if (view.projection === "perspective") {
     const zMinView: number | undefined = view.minDepth;
     const zMinBake: number | undefined = view.bakedDepth;
@@ -118,21 +110,9 @@ export function certifyProxyView(
       return reject("no_depth_bound", angleDegrees, Infinity);
     }
 
-    const zViewCenter: number = zMinView + radius;
-    const zBakeCenter: number = zMinBake + radius;
-    const angularParallax: number =
-      (focalMax * source.depthThickness * sinDir) / zMinView;
-    // Exact front/rear perspective magnification shift under on-axis depth change z_bake -> z_view:
-    // |f| * R^2 * |z_bake - z_view| / (z_view * z_min_view * z_min_bake).
-    const depthParallax: number =
-      (focalMax * radius * radius * Math.abs(zBakeCenter - zViewCenter)) /
-      (zViewCenter * zMinView * zMinBake);
-    const rollParallax: number = (focalMax * radius * rollSin) / zMinView;
-    parallaxPixels = (angularParallax + depthParallax + rollParallax) * OUTWARD_SCALE;
+    parallaxPixels = boundParallax(focal, radius, chord, view.maxParallaxPixels, zMinView, zMinBake);
   } else {
-    const angularParallax: number = focalMax * source.depthThickness * sinDir;
-    const rollParallax: number = focalMax * radius * rollSin;
-    parallaxPixels = (angularParallax + rollParallax) * OUTWARD_SCALE;
+    parallaxPixels = boundParallax(focal, radius, chord, view.maxParallaxPixels);
   }
 
   if (parallaxPixels <= view.maxParallaxPixels) {
@@ -150,22 +130,22 @@ function buildBasis(
   dir: IAutoMovieVector3,
   up: IAutoMovieVector3,
 ): IBasis | null {
-  const dLen: number = hypotBinary64(dir.x, dir.y, dir.z);
-  const uLen: number = hypotBinary64(up.x, up.y, up.z);
-  // Vector norm can overflow to Infinity on huge coordinates.
-  if (dLen > 0 && dLen < Infinity && uLen > 0 && uLen < Infinity) {
-    // Non-degenerate direction and up vectors.
-  } else {
-    return null;
-  }
-  const dx: number = dir.x / dLen;
-  const dy: number = dir.y / dLen;
-  const dz: number = dir.z / dLen;
-  // Orthogonalize up against dir to reject parallel/zero up vectors.
-  const uDotD: number = up.x * dx + up.y * dy + up.z * dz;
-  const ox: number = up.x - uDotD * dx;
-  const oy: number = up.y - uDotD * dy;
-  const oz: number = up.z - uDotD * dz;
+  const d: number = normalizationScale(dir) || 1;
+  const u: number = normalizationScale(up) || 1;
+  const dLen: number = hypotBinary64(dir.x / d, dir.y / d, dir.z / d);
+  const uLen: number = hypotBinary64(up.x / u, up.y / u, up.z / u);
+  if (!(dLen > 0 && uLen > 0)) return null;
+  const dx: number = dir.x / d / dLen;
+  const dy: number = dir.y / d / dLen;
+  const dz: number = dir.z / d / dLen;
+  const x: number = up.x / u / uLen;
+  const y: number = up.y / u / uLen;
+  const z: number = up.z / u / uLen;
+  // The parallelism threshold is angular, independent of either vector's scale.
+  const uDotD: number = x * dx + y * dy + z * dz;
+  const ox: number = x - uDotD * dx;
+  const oy: number = y - uDotD * dy;
+  const oz: number = z - uDotD * dz;
   const oLen: number = hypotBinary64(ox, oy, oz);
   if (oLen > 1e-12 && oLen < Infinity) {
     // Non-parallel up vector.
@@ -205,35 +185,57 @@ function rotationAngleBetweenBases(a: IBasis, b: IBasis): number {
   return cosTheta >= 0 ? atan2Binary64(skewNorm, cosTheta) : acosBinary64(cosTheta);
 }
 
-function rollSineBetweenBases(
-  a: IBasis,
-  b: IBasis,
-  dirDot: number,
-  dirCross: number,
+/** The Frobenius norm bounds every unit displacement, including pure roll. */
+function frameDisplacement(a: IBasis, b: IBasis): number {
+  const right: number = hypotBinary64(a.rx - b.rx, a.ry - b.ry, a.rz - b.rz);
+  const up: number = hypotBinary64(a.ux - b.ux, a.uy - b.uy, a.uz - b.uz);
+  const direction: number = hypotBinary64(a.dx - b.dx, a.dy - b.dy, a.dz - b.dz);
+  // Keep the full depth-thickness allowance for a change of sight line.
+  const distance: number = Math.max(2 * direction, hypotBinary64(right, up, direction));
+  if (distance === 0) return 0;
+  // Allow for a subtraction and two stages of three-ulp lengths.
+  return distance * OUTWARD_SCALE + 16 * Number.MIN_VALUE;
+}
+
+/**
+ * At query depth z a rotation moves any point by at most R times the
+ * frame displacement. Its projection also changes with depth by at most
+ * R/z times that shift. On-axis magnification adds the original depth
+ * term. Subtract minimum depths before adding R to either one.
+ */
+function boundParallax(
+  focal: number,
+  radius: number,
+  chord: number,
+  limit: number,
+  depth?: number,
+  baked?: number,
 ): number {
-  if (
-    a.dx === b.dx && a.dy === b.dy && a.dz === b.dz &&
-    a.ux === b.ux && a.uy === b.uy && a.uz === b.uz
-  )
-    return 0;
-  if (dirDot <= -1 + 1e-12) return 1;
-  // Parallel-transport a.up from a.dir to b.dir via minimal rotation:
-  // u' = u - ((u . b.dir) / (1 + a.dir . b.dir)) * (a.dir + b.dir).
-  const factor: number =
-    (a.ux * b.dx + a.uy * b.dy + a.uz * b.dz) / (1 + dirDot);
-  const tx: number = a.ux - factor * (a.dx + b.dx);
-  const ty: number = a.uy - factor * (a.dy + b.dy);
-  const tz: number = a.uz - factor * (a.dz + b.dz);
-  const tLen: number = hypotBinary64(tx, ty, tz);
-  if (tLen <= 1e-12) return Math.min(1, dirCross);
-  const ntx: number = tx / tLen;
-  const nty: number = ty / tLen;
-  const ntz: number = tz / tLen;
-  const rollCross: number = hypotBinary64(
-    nty * b.uz - ntz * b.uy,
-    ntz * b.ux - ntx * b.uz,
-    ntx * b.uy - nty * b.ux,
-  );
-  const rollDot: number = ntx * b.ux + nty * b.uy + ntz * b.uz;
-  return rollDot < 0 ? 1 : Math.min(1, rollCross * OUTWARD_SCALE);
+  if (radius === 0 || (chord === 0 && depth === baked)) return 0;
+  const z: number = depth ?? 1;
+  const b: number = baked ?? 1;
+  // With these operands even adjacent depths differ by at least 2^-181.
+  // Products of four factors and both quotients stay in the normal range.
+  if (Math.min(focal, radius, chord || 1, z, b) >= LOW &&
+      Math.max(focal, radius, chord, z, b) <= HIGH) {
+    const angle: number = focal * radius * chord;
+    const bound: number = depth === undefined ? angle :
+      angle * (1 + radius / z) / z +
+      focal * radius * radius * Math.abs(b - z) / ((z + radius) * z * b);
+    const upper: number = bound * OUTWARD_SCALE;
+    if (upper <= limit || upper - limit > 64 * Number.EPSILON * upper) return upper;
+  }
+  // Evaluate the same expression as a single fraction for extreme scales
+  // and decisions within the rounding allowance of the inclusive limit.
+  const grid: bigint[] = finiteBinary64Grid([1, focal, radius, chord, z, b]);
+  const unit: bigint = grid[0]!, f: bigint = grid[1]!, r: bigint = grid[2]!, c: bigint = grid[3]!;
+  if (depth === undefined)
+    return roundMotionKeyFraction({ numerator: f * r * c, denominator: unit ** 3n }, 1);
+  const v: bigint = grid[4]!, w: bigint = grid[5]!;
+  const delta: bigint = v < w ? w - v : v - w;
+  const center: bigint = v + r;
+  return roundMotionKeyFraction({
+    numerator: f * r * (c * center * center * w + unit * r * delta * v),
+    denominator: unit * unit * v * v * center * w,
+  }, 1);
 }

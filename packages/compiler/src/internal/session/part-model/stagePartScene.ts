@@ -12,6 +12,7 @@ import type {
   IAutoMovieError,
   IAutoMoviePartPlay,
   IAutoMoviePartScene,
+  IAutoMoviePartSpace,
   IAutoMoviePartUse,
   IAutoMovieRig,
   IAutoMovieRigidTransform,
@@ -22,7 +23,6 @@ import type {
   IAutoMovieStagingRidingSupport,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 
 import { finding } from "../../diagnostics/finding";
 import type { IDatabase } from "../../records/IDatabase";
@@ -106,7 +106,9 @@ export function stagePartScene(
   const compiledByBody: Map<string, IAutoMovieGeometryPartCompiled> = new Map();
   const rootLinkByBody: Map<string, string> = new Map();
   const warnings: IAutoMovieError[] = [];
-  const controlLimits = collectSpaceControlLimits(space);
+  const members = bodies.some(({ replaces }) => replaces !== undefined)
+    ? new Map<IAutoMoviePartSpace.IChildRepeat, ReadonlySet<string>>() : undefined;
+  const controlLimits = collectSpaceControlLimits(space, members);
   let layoutModels: ReadonlyMap<string, IAutoMovieGeometryPartCompiled> | undefined;
   const pathOf = prepareReplacementPaths(space);
   const standsFor: ReadonlyMap<string, string> = new Map(
@@ -130,7 +132,7 @@ export function stagePartScene(
       const errors: IAutoMovieCompilerRegistry.IRelative<string>[] = [];
       const told: IAutoMovieCompilerRegistry.IRelative<string>[] = [];
       const known = new Map<string, IAutoMovieGeometryPartCompiled | null>();
-      const knownScaledRigs = new Map<string, IAutoMovieRig | null>();
+      const knownScaledRigs = new Map<string, IAutoMovieRig>();
       const scaledRigByBody = new Map<string, IAutoMovieRig>();
       const knownRigRoots = new Map<string, string | undefined>();
       const rigInputs: Parameters<typeof defaultPartSceneTolerance>[0]["rigs"][number][] = [];
@@ -141,7 +143,7 @@ export function stagePartScene(
         const replacedInfo =
           replaces === undefined
             ? null
-            : resolveOccurrenceScale(space, pathOf(replaces));
+            : resolveOccurrenceScale(space, pathOf(replaces), members);
         const replacedScale: number = replacedInfo?.scale ?? 1;
         if (rig.type === "rig") {
           if (replacedScale !== 1) {
@@ -234,7 +236,7 @@ export function stagePartScene(
         if (prior !== undefined) {
           if (prior !== null) compiledByBody.set(id, prior);
           const priorRig = knownScaledRigs.get(key);
-          if (priorRig !== undefined && priorRig !== null) {
+          if (priorRig !== undefined) {
             scaledRigByBody.set(id, priorRig);
           }
           continue;
@@ -252,31 +254,27 @@ export function stagePartScene(
           appliedScale === 1 ? "omit" : "model",
         );
         known.set(key, compiled.value);
+        const fills = appliedScale !== 1 && compiled.value?.scene.outputs?.some(
+          ({ to }) =>
+            to.type === "fill" &&
+            (to.density !== undefined || to.mass !== undefined),
+        )
+          ? queries.fills(context, compileInput)
+          : undefined;
+        // Filling already reports the model compilation, before its own measurements.
+        const source = fills ?? compiled;
+        if (!source.success) errors.push(...source.errors);
+        if (source.warnings) told.push(...source.warnings);
         if (compiled.value !== null) {
           compiledByBody.set(id, compiled.value);
           if (appliedScale !== 1) {
-            const fills = compiled.value.scene.outputs?.some(
-              ({ to }) =>
-                to.type === "fill" &&
-                (to.density !== undefined || to.mass !== undefined),
-            )
-              ? queries.fills(context, compileInput)
-              : undefined;
-            if (fills !== undefined && !fills.success) errors.push(...fills.errors);
-            if (fills?.warnings) told.push(...fills.warnings);
-            const madeRig = AutoMovieKinematicsRigMaking.partModel(
-              compiled.value,
-              { fills: fills?.value ?? [] },
-            );
+            const madeRig = queries.rig(context, compiled.value, fills?.value ?? []);
             if (!madeRig.success) errors.push(...madeRig.errors);
             if (madeRig.warnings) told.push(...madeRig.warnings);
             knownScaledRigs.set(key, madeRig.value);
-            if (madeRig.value !== null) scaledRigByBody.set(id, madeRig.value);
+            scaledRigByBody.set(id, madeRig.value);
           }
         }
-        // What is wrong with a model is told once, however many bodies have it.
-        if (!compiled.success) errors.push(...compiled.errors);
-        if (compiled.warnings) told.push(...compiled.warnings);
       }
       const emptySpace: boolean =
         space.places.length === 0 &&
@@ -521,7 +519,7 @@ export function stagePartScene(
 
   const view: IView = request as IView;
   const placed: IAutoMovieGeometryPartSpaceCompiled = kept.placed!;
-  const walls = compileOpeningWalls(view, placed.openings, placed.layouts);
+  const walls = compileOpeningWalls(view, placed.openings, placed.layouts, space);
   warnings.push(...walls.warnings);
   // A solved motion can miss a key, a binding, a meeting of ports or a requested clearance.
   // Only the report checks these demands against what played. A bare pose with no clearance

@@ -51,7 +51,7 @@ export function declareBarSleeves(
         shape: {
           type: "strut", radius,
           from: { part: null, offset: { x: scaled(side, inner) } },
-          to: { part: null, offset: { x: scaled(side * 0.5, quantity<Dimension>("length")) } },
+          to: { part: null, offset: { x: scaled(scaled<never>(side, 0.5), quantity<Dimension>("length")) } },
         },
       })),
       ...discs.map(({ name }): Node<IAutoMovieModelElement> => ({
@@ -62,7 +62,7 @@ export function declareBarSleeves(
     // The sleeve goes through the bores of its discs.
     fits: discs.map(({ name }) => ({ parts: [`sleeve-${name}`, `discs-${name}`], depth: radius })),
     connections: discs.map(({ name, side }) => ({
-      parent: { part: null, offset: { x: scaled(side, shoulder) }, turn: { z: -90 * side } },
+      parent: { part: null, offset: { x: scaled(side, shoulder) }, turn: { z: scaled<Dimension>(-90, side) } },
       child: { part: `discs-${name}`, align: { y: "min" as const } },
     })),
     joints: sides.map((

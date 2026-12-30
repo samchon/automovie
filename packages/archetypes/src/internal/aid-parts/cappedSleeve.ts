@@ -24,7 +24,7 @@ export function cappedSleeve(
   more: Omit<IObjectPart.IPiece, "shape">,
 ): IObjectPart.IPiece {
   const foot: Measure = outline[0].y;
-  const top: Measure = outline[outline.length - 1]!.y;
+  const top: Measure = outline.at(-1)!.y;
   const above: boolean = bore.open === "above";
   /** The height at which the bore ends. */
   const end: Measure = above ? plus(foot, bore.closed) : less(top, bore.closed);

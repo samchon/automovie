@@ -1,5 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
+import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
 import type { IGarmentPart } from "./IGarmentPart";
 import type { IGarmentPocket } from "./IGarmentPocket";
 import { sewRuns } from "./sewRuns";
@@ -21,29 +22,33 @@ export function pocketPart(
     from: corner,
     allowance,
   }));
+  const block: G.IBlock = G.panel({
+    id: bag,
+    grain,
+    mirror,
+    points,
+    placement: placement && {
+      ...placement,
+      translation: { ...placement.translation, z: stand },
+    },
+    runs: [{ id: "mouth", from, allowance }, ...sides],
+  });
+  const edges: G.IPort[] = sides.map((edge) => block.ports[edge.id]!);
   return {
-    pieces: [
-      {
-        id: bag,
-        grain,
-        mirror,
-        points,
-        placement: placement && {
-          ...placement,
-          translation: { ...placement.translation, z: stand },
-        },
-        runs: [{ id: "mouth", from, allowance }, ...sides],
-      },
-    ],
+    pieces: block.pieces,
     seams: [sewRuns(`${id}.hang`, panel.id, bag, [`${id}.upper`], ["mouth"])],
-    overlays: [
-      {
-        id: bag,
-        side: "inner",
-        runs: sides.map(({ id: edge }) => ({ panel: bag, edge, from: 0, to: 1 })),
-        onto: { piece: panel.id, points: [to, ...sewn, from] },
+    overlays: G.overlay({
+      id: bag,
+      side: "inner",
+      port: {
+        runs: edges.flatMap((edge) => edge.runs),
+        // The line keeps its corner order even on the mirrored chart.
+        spans: edges.flatMap((edge) => mirror
+          ? edge.spans.map((span) => ({ ...span, from: span.to, to: span.from }))
+          : edge.spans),
       },
-    ],
+      onto: { piece: panel.id, points: [to, ...sewn, from] },
+    }).overlays!,
     finishes: [{ opening: id, plies }],
     sites: [
       {

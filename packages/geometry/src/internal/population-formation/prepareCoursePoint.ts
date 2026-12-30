@@ -6,6 +6,7 @@ import type {
 
 import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
 import type { IPopulationCourse } from "./IPopulationCourse";
+import type { IPopulationPreparedLayouts } from "./IPopulationPreparedLayouts";
 import type { PopulationPointReader } from "./PopulationPointReader";
 import { courseDistance } from "./courseDistance";
 import { courseRoom } from "./courseRoom";
@@ -21,13 +22,12 @@ import { preparePopulationFrame } from "./preparePopulationFrame";
 export function prepareCoursePoint(
   population: IAutoMoviePopulationPlacement,
   layout: IAutoMoviePopulationLayoutPath,
+  prepared?: IPopulationPreparedLayouts,
 ): PopulationPointReader {
   const { seed, count, routes = [] } = population;
-  const course: IPopulationCourse | null = populationCourse(
-    layout.along,
-    routes,
-    preparePopulationFrame(population).local,
-  );
+  const course: IPopulationCourse | null = prepared?.course === undefined
+    ? populationCourse(layout.along, routes, preparePopulationFrame(population).local)
+    : prepared.course(layout.along);
   if (course === null) return (): null => null;
   const { side = 0, lateralJitter = 0, spacing, dressing } = layout;
   const room: number =

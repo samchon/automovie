@@ -81,10 +81,11 @@ export function describeDrawScene(
   );
 
   let schedule: IAutoMovieCompilerFilm.ISchedule | undefined;
+  let scheduleFindings: IAutoMovieCaptureSubject["scheduleFindings"];
   if (scene.production !== undefined) {
-    const rawSchedule: IAutoMovieCompilerFilm.ISchedule = productionSchedule(
-      scene.production,
-    );
+    const result = productionSchedule(scene.production);
+    const rawSchedule: IAutoMovieCompilerFilm.ISchedule = result.value;
+    scheduleFindings = result.warnings;
     // Film accounts for playback. The subject still owns construction,
     // placement and inspection, whose inputs are absent from the schedule.
     schedule =
@@ -132,6 +133,7 @@ export function describeDrawScene(
       ? {}
       : { soundSourcePreparation }),
     ...(schedule === undefined ? {} : { schedule }),
+    ...(scheduleFindings?.length && { scheduleFindings }),
     ...(scene.cut === undefined ? {} : { cut: scene.cut }),
     views: [...new Set<string>([
       ...Object.keys(scene.views ?? {}),

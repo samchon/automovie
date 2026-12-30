@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieGeometryPhysicalShapeRay } from "../../../physics/collision/AutoMovieGeometryPhysicalShapeRay";
+import { SolverRefusal } from "../../refusal/SolverRefusal";
 import { add } from "../../vectors/vector3/add";
 import { addScaled } from "../../vectors/vector3/addScaled";
 import { normalize } from "../../vectors/vector3/normalize";
@@ -10,10 +11,8 @@ import { subtract } from "../../vectors/vector3/subtract";
  * Sphere-trace a bounded ray to the first surface of a signed distance field.
  *
  * Hart 1996, "Sphere tracing": each step advances by the read distance; the
- * normal is the field's central difference at the hit. Every step is longer
- * than the tolerance, so a ray ends after at most `reach / tolerance` reads;
- * one that runs along a surface needs the most. A step too short to move the
- * point in binary64 ends on the surface.
+ * normal is the field's central difference at the hit. Each advancing sample
+ * exceeds the tolerance. Stop if the travel no longer increases in binary64.
  */
 export function castPhysicalShapeRay<
   Sample extends AutoMovieGeometryPhysicalShapeRay.ISample,
@@ -29,8 +28,8 @@ export function castPhysicalShapeRay<
   while (travelled <= reach && travelled < Infinity) {
     const point: IAutoMovieVector3 = addScaled(from, along, travelled);
     const sample: Sample = read(point);
-    const next: number = travelled + sample.distance;
-    if (sample.distance <= tolerance || next === travelled) {
+    const distance: number = sample.distance;
+    if (distance <= tolerance) {
       // The step between the error of a wide difference and the rounding of a narrow one.
       // A zero tolerance at the origin still needs two distinct probes.
       const probe: number = Math.max(
@@ -54,6 +53,10 @@ export function castPhysicalShapeRay<
         sample,
       };
     }
+    if (travelled === reach) return undefined;
+    const next: number = travelled + distance;
+    if (next === travelled)
+      throw new SolverRefusal("stalled", "The next ray step is below the spacing of representable travel.");
     travelled = next;
   }
   return undefined;

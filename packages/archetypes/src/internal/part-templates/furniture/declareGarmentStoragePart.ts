@@ -1,8 +1,10 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeGarmentStorage as GarmentStorage } from "../../../models/furniture/AutoMovieArchetypeGarmentStorage";
-import { quotient } from "../../authored-measures/quotient";
+import { difference } from "../../authored-measures/difference";
+import { nonzero } from "../../authored-measures/nonzero";
 import type { IPartContact } from "../mechanism/IPartContact";
+import type { IPartMechanism } from "../mechanism/IPartMechanism";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -13,11 +15,11 @@ import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
 import { gripContact } from "../mechanism/gripContact";
 import { heft } from "../mechanism/heft";
+import { memberGroup } from "../mechanism/memberGroup";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
 import { plus } from "../mechanism/plus";
 import { sized } from "../mechanism/sized";
-import { tilted } from "../mechanism/tilted";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 import { wireArc } from "../mechanism/wireArc";
@@ -36,21 +38,19 @@ export function declareGarmentStoragePart(
     stated,
   );
   return declareMechanismPart({
-    members: {
-      body:
-        kind === "clothesHanger"
-          ? hanger(size, own?.arm ?? GarmentStorage.BUILD.arm)
-          : rack(size),
-    },
-    pairs:
-      kind === "clothesHanger" ? [["leftShoulder", "rightShoulder"]] : [["leftPost", "rightPost"]],
+    ...(kind === "clothesHanger"
+      ? hanger(size, { ...GarmentStorage.BUILD, ...own })
+      : { members: { body: rack(size) }, pairs: [["leftPost", "rightPost"]] as const }),
     totalKg: mass ?? usual,
     drawings,
   });
 }
 
 /** Two sloping arms over a trouser bar, under a hook whose curl opens toward `-X`. */
-function hanger(size: Size, arm: readonly GarmentStorage.IArmSection[]): IPartMember {
+function hanger(
+  size: Size,
+  { arm, support }: GarmentStorage.IHangerBuild,
+): Pick<IPartMechanism, "members" | "groups" | "counts" | "pairs"> {
   const { width, height, thickness, stock, hookRadius } = size;
   const half: PartMeasure = times(0.5, width);
   const barY: PartMeasure = times(0.5, stock);
@@ -58,8 +58,8 @@ function hanger(size: Size, arm: readonly GarmentStorage.IArmSection[]): IPartMe
   const joint: PartMeasure = minus(height, size.hookHeight);
   const curl: PartMeasure = minus(height, hookRadius, wire);
   const drop: PartMeasure = minus(joint, barY);
-  const place = (sign: 1 | -1, out: number, fall: number): PartPoint => [
-    times(sign * out, half),
+  const place = (sign: 1 | -1, out: PartMeasure, fall: PartMeasure): PartPoint => [
+    times(sign, times(out, half)),
     minus(joint, times(fall, drop)),
     0,
   ];
@@ -97,13 +97,13 @@ function hanger(size: Size, arm: readonly GarmentStorage.IArmSection[]): IPartMe
       facing("+y", "+x"),
     ),
   };
-  for (const [side, sign] of [
-    ["left", 1],
-    ["right", -1],
-  ] as const)
-    arm.slice(1).forEach((outer, index) => {
-      const inner: GarmentStorage.IArmSection = arm[index]!;
-      const deep: PartMeasure = times(0.5, plus(tall(inner), tall(outer)));
+  const groups = arm.slice(1).map((outer, index): IAutoMoviePartAssembly.IGroup => {
+    const inner: GarmentStorage.IArmSection = arm[index]!;
+    const deep: PartMeasure = times(0.5, plus(tall(inner), tall(outer)));
+    const run: PartMeasure = times(minus(outer.out, inner.out), half);
+    const fall: PartMeasure = times(minus(outer.fall, inner.fall), drop);
+    const shoulders: Record<string, IPartMember> = {};
+    for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
       solids[`${side}Arm${index}`] = beamSolid(
         "beech",
         [deep, thickness],
@@ -111,24 +111,44 @@ function hanger(size: Size, arm: readonly GarmentStorage.IArmSection[]): IPartMe
         place(sign, inner.out, inner.fall),
         heft(0.01),
       );
-      if (inner.out > 0.5 || outer.out <= 0.5) return;
-      // The section over the middle of the arm, whose upper face slopes outward.
-      const run: PartMeasure = times(outer.out - inner.out, half);
-      const fall: PartMeasure = times(outer.fall - inner.fall, drop);
-      const slope: PartMeasure = { function: "atan", of: quotient(fall, run) };
-      const [x, y] = place(sign, 0.5 * (inner.out + outer.out), 0.5 * (inner.fall + outer.fall));
-      const over = (way: "sin" | "cos"): PartMeasure => ({
-        operator: "*",
-        left: times(0.5, deep),
-        right: { function: way, of: slope },
-      });
-      sites[`${side}Shoulder`] = padContact(
-        [run, thickness],
-        [plus(x, times(sign, over("sin"))), plus(y, over("cos")), 0],
-        tilted("z", times(-sign, slope)),
-      );
-    });
-  return { solids, sites };
+      shoulders[`${side}Arm`] = {
+        mount: {
+          at: place(sign, times(0.5, plus(inner.out, outer.out)), times(0.5, plus(inner.fall, outer.fall))),
+          turn: { out: [times(sign, fall), run, 0], along: [run, times(times(-1, sign), fall), 0] },
+        },
+        sites: {
+          [`${side}Shoulder`]: padContact(
+            [run, thickness],
+            [0, times(0.5, deep), 0],
+            facing("+y"),
+          ),
+        },
+      };
+    }
+    return {
+      index: "span",
+      enabled: difference<never>(1, nonzero<never>(difference<never>(support, index))),
+      count: { name: "span", value: 1, least: 1, reason: "One span supports both shoulders." },
+      atFirst: memberGroup({
+        members: { body: {}, ...shoulders },
+        pairs: [["leftShoulder", "rightShoulder"]],
+      }),
+    };
+  });
+  return {
+    members: { body: { solids, sites } },
+    pairs: [],
+    groups,
+    counts: {
+      arm: { count: arm.length, least: 2, reason: "Two arm sections bound a span." },
+      support: {
+        count: support,
+        least: 0,
+        most: arm.slice(2).length,
+        reason: "The shoulder support names a span between adjacent sections.",
+      },
+    },
+  };
 }
 
 /** A rail between two posts on feet, over a lower rail that ties them. */

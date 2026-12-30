@@ -3,6 +3,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 describe("solid vectors", () => {
+  test("normalizes three finite components even when their length overflows", () => {
+    const k = 1 / Math.sqrt(3);
+    for (const value of [Number.MIN_VALUE, 1e308, Number.MAX_VALUE])
+      near(Vector.unit([value, -value, value]), [k, -k, k]);
+  });
+
   test("computes tuple algebra and honors signed cross product order", () => {
     const a: [number, number, number] = [1, 2, 3];
     const b: [number, number, number] = [4, -5, 6];

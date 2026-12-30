@@ -13,6 +13,7 @@ import { drawHumanLips } from "../../profile-loft/face/drawHumanLips";
 import { drawHumanNose } from "../../profile-loft/face/drawHumanNose";
 import { drawHumanNostril } from "../../profile-loft/face/drawHumanNostril";
 import type { layHumanFace } from "../../profile-loft/face/layHumanFace";
+import { partHumanNose } from "../../profile-loft/face/partHumanNose";
 
 type IDistance = (point: AutoMovieVector3Tuple) => number;
 
@@ -39,6 +40,8 @@ function parent(name: string, node: IHumanSkinNode = HUMAN_SKIN_ASSEMBLY): IHuma
  */
 export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanFace>, drawn: IHumanSkinSketch): {
   readonly node: IHumanSkinNode.IBlend;
+  /** Ordered nasal union and paired vestibular cut for contour queries. */
+  readonly cutNode: IHumanSkinNode.IBlend;
   readonly sketches: Readonly<Record<string, IHumanSkinSketch>>;
   readonly body: IDistance;
   readonly cut: IDistance;
@@ -56,15 +59,18 @@ export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanF
 } {
   const { nose } = head;
   const [left, right] = lids;
-  const node = parent("noseWing")!;
+  const node = parent("noseRim")!;
   const opening = parent("nostril")!;
   assert.equal(node.type, "union");
   assert.equal(opening.type, "difference");
-  const sketches = {
+  const sketches: Readonly<Record<string, IHumanSkinSketch>> = {
     head: drawn,
     lids: { ...drawHumanLids(head, left), half: left.half[0] },
     ...(right && { "lids.right": { ...drawHumanLids(head, right), half: right.half[0] } }),
-    lips: drawHumanLips(head, mouth), ...drawHumanNose(nose),
+    // Match the physical slit width used by drawHumanOpenings. The lip
+    // rows are invariant, but their detail also determines the mesh grid.
+    lips: drawHumanLips(head, mouth, (0.4 / 25) * mouth.half),
+    ...partHumanNose(nose, drawHumanNose(nose)),
     nostril: { ...drawHumanNostril(nose), half: nose.half },
   };
   const cutNode: IHumanSkinNode.IBlend = { ...opening, children: [node, ...opening.children.slice(1)] };
@@ -81,30 +87,34 @@ export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanF
   let openedMesh: ((left: number, up: number) => number | null) | undefined;
   const body: IDistance = (point) => (joined ??= prepare(node))(point);
   const cut: IDistance = (point) => (opened ??= prepare(cutNode))(point);
-  const bridge: IDistance = (point) => (ridge ??= AutoMovieGeometryLoftAssembly.prepareDistance(sketches.nose))(point);
+  const bridge: IDistance = (point) => (ridge ??= AutoMovieGeometryLoftAssembly.prepareDistance(sketches.nose!))(point);
   function prepareMesh(part: IHumanSkinNode.IBlend): (left: number, up: number) => number | null {
-    const { positions, indices } = buildHumanSurface(part, sketches);
-    const triangles: (readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple])[] = [];
-    for (let i: number = 0; i < indices.length; i += 3) {
-      const a: number = 3 * indices[i]!;
-      const b: number = 3 * indices[i + 1]!;
-      const c: number = 3 * indices[i + 2]!;
-      // Skin positions are in metres (forward, up, right); convert to millimetres (left, up, forward).
-      const p0: AutoMovieVector3Tuple = [-1000 * positions[a + 2]!, 1000 * positions[a + 1]!, 1000 * positions[a]!];
-      const p1: AutoMovieVector3Tuple = [-1000 * positions[b + 2]!, 1000 * positions[b + 1]!, 1000 * positions[b]!];
-      const p2: AutoMovieVector3Tuple = [-1000 * positions[c + 2]!, 1000 * positions[c + 1]!, 1000 * positions[c]!];
-      if (p0[0] > -2 || p1[0] > -2 || p2[0] > -2) triangles.push([p0, p1, p2]);
+    const { positions, indices } = buildHumanSurface(part, sketches, "deferNormals");
+    // One conversion per retained vertex. Keep both sides, including
+    // triangles on the right of the midline under an unequal lid.
+    const mm = new Float64Array(positions.length);
+    for (let i = 0; i < positions.length; i += 3) {
+      mm[i] = -1000 * positions[i + 2]!;
+      mm[i + 1] = 1000 * positions[i + 1]!;
+      mm[i + 2] = 1000 * positions[i]!;
     }
     return (x: number, y: number): number | null => {
       let foremost: number = -Infinity;
       let hit: boolean = false;
-      for (let i: number = 0; i < triangles.length; ++i) {
-        const [[ax, ay, az], [bx, by, bz], [cx, cy, cz]] = triangles[i]!;
+      for (let i = 0; i < indices.length; i += 3) {
+        const a = 3 * indices[i]!;
+        const b = 3 * indices[i + 1]!;
+        const c = 3 * indices[i + 2]!;
+        const ay = mm[a + 1]!, by = mm[b + 1]!, cy = mm[c + 1]!;
+        if ((ay < y && by < y && cy < y) || (ay > y && by > y && cy > y)) continue;
+        const ax = mm[a]!, bx = mm[b]!, cx = mm[c]!;
+        if ((ax < x && bx < x && cx < x) || (ax > x && bx > x && cx > x)) continue;
         const area: number = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
         if (area === 0) continue;
         const v: number = ((x - ax) * (cy - ay) - (y - ay) * (cx - ax)) / area;
         const w: number = ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / area;
         if (v >= 0 && w >= 0 && v + w <= 1) {
+          const az = mm[a + 2]!, bz = mm[b + 2]!, cz = mm[c + 2]!;
           const z: number = az + v * (bz - az) + w * (cz - az);
           if (!hit || z > foremost) foremost = z;
           hit = true;
@@ -131,7 +141,7 @@ export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanF
   }
   let cheek: IDistance | undefined;
   return {
-    node, sketches, body, cut, prefixes,
+    node, cutNode, sketches, body, cut, prefixes,
     mesh: (left, up, withCut = false) => (withCut ? openedMesh ??= prepareMesh(cutNode) : solidMesh ??= prepareMesh(node))(left, up),
     cheek: (point) => {
       if (!cheek) {

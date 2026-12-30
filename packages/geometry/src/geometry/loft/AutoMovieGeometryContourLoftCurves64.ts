@@ -31,8 +31,9 @@ export namespace AutoMovieGeometryContourLoftCurves64 {
   }
 
   /**
-   * Samples equal physical arclengths for geometric correspondence, not curve
-   * fitting.
+   * Samples equal physical arclengths for geometric correspondence.
+   *
+   * @throws RangeError if the count is not an array length or the offset is nonfinite.
    */
   export function sample(
     c: IAutoMovieContourLoftCurves64.ICurve,

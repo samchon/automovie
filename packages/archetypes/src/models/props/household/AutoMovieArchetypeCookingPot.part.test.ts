@@ -2,12 +2,55 @@ import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/inte
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
+import { assertPartColorChange } from "../../../internal/test/parts/assertPartColorChange";
 import { assertRoundMass } from "../../../internal/test/parts/assertRoundMass";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypePart as Part } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeCookingPot as CookingPot } from "./AutoMovieArchetypeCookingPot";
+
+test("sizes the loose pot lid inside the wall and stands it on the lip", () => {
+  for (const [diameter, wall, lip, plate] of [
+    [0.2, 0.002, 0.012, 0.002], [0.24, 0.004, 0.016, 0.003],
+  ] as const) {
+    const lid = CookingPot.lid({ diameter, wall, lip, plate });
+    readPartPieces(lid, (extent) => {
+      const skirt = extent("lip");
+      const disk = extent("plate");
+      assertNear(skirt.y.low, 0, "stands on the lip");
+      assertNear(skirt.y.high, lip, "lip depth");
+      assertNear(disk.y.low, lip, "underside meets rim");
+      assertNear(disk.y.size, plate, "sheet thickness");
+      assertNear(disk.x.size, diameter, "covers the pot");
+      assertNear(disk.x.high - wall - skirt.x.high, 0.001, "radial clearance");
+    });
+    readObjects({ lid }, ({ site }) => {
+      assertTriple(site("lid", "seat").at, [0, lip, 0], "seat");
+      assertTriple(site("lid", "lidGrip").at, [0, lip + plate + 0.022, 0], "knob center");
+    });
+  }
+});
+
+test("weighs the metal of a loose pot lid separately from its plastic knob", () => {
+  const size = { diameter: 0.2, wall: 0.002, lip: 0.012, plate: 0.002 };
+  readObjects({
+    steel: CookingPot.lid(size),
+    light: CookingPot.lid({ ...size, matter: "aluminium" }),
+    weighed: CookingPot.lid({ ...size, matter: "aluminium", kg: 0.28 }),
+  }, ({ weigh, extent }) => {
+    // A 100 mm radius disk and a 12 mm skirt of 96 mm mean radius.
+    const metal = Math.PI * 0.002 * (0.1 * 0.1 + 2 * 0.096 * 0.012);
+    assertNear(weigh("steel").mass - weigh("light").mass, (7850 - 2712) * metal, "metal alone");
+    assertNear(weigh("weighed").mass, 0.28, "stated total");
+    assert.deepEqual(extent("light"), extent("weighed"));
+    assertTriple(weigh("weighed").centre, weigh("light").centre, "relative mass distribution");
+  });
+  for (const key of ["lid", "knob"] as const)
+    assertPartColorChange((color) => CookingPot.lid({ ...size, colors: { [key]: color } }));
+});
 
 /** A steel plate of 1.5 mm with a lip of 10 mm inside the pot, and a plastic knob, kilograms. */
 const lidMass = (radius: number): number =>
@@ -89,3 +132,37 @@ test("weighs an author's own pot by its sheets", () =>
       assertRoundMass(weigh("pot").mass, 2712 * Math.PI * (vessel + handle));
     },
   ));
+
+test.each(["saucepan", "stockpot"] as const)("fits the public lid to a resized %s through its whole lift", (kind) => {
+  const stock = { diameter: 0.22, wall: 0.003, matter: "aluminium", colors: { knob: "#126684" } } as const;
+  const params = { ...stock, kind, height: 0.14, lift: 0.12 };
+  const supplied = CookingPot.part({ ...params, lid: CookingPot.lid(stock) });
+  const fitted = CookingPot.part({ ...params, lid: true });
+  readObjects({ fitted, supplied }, ({ site, weigh, extent }) => {
+    assert.deepEqual(weigh("fitted"), weigh("supplied"));
+    assert.deepEqual(extent("fitted"), extent("supplied"));
+    for (const lid of [0, 0.06, 0.12]) {
+      const grip = site("fitted", "lidGrip", { lid });
+      assert.deepEqual(grip, site("supplied", "lidGrip", { lid }));
+      assertTriple(grip.at, [0, 0.1635 + lid, 0], "knob above the rim");
+      assertTriple(site("fitted", "edge", { lid }).at, [0, 0.14, 0], "fixed pot");
+    }
+  });
+});
+
+test.each([[0.16, 0.024], [0.21, 0.024], [0.21, 0.03]] as const)(
+  "a %d m saucepan handle of diameter %d seats one wall thickness into the pan",
+  (handleLength, handleDiameter) => {
+    const pan = CookingPot.part({
+      kind: "saucepan", diameter: 0.2, height: 0.12, wall: 0.004, handleLength, handleDiameter,
+    });
+    readPartPieces(pan, (extent) => {
+      const tube = extent("handle");
+      assertNear(tube.x.low, 0.096, "root in wall");
+      assertNear(tube.x.high, 0.1 + handleLength, "outer end");
+      assertNear(tube.y.size, handleDiameter, "outside diameter");
+    });
+    readObjects({ pan }, ({ site }) =>
+      assertTriple(site("pan", "grip").at, [0.1 + handleLength / 2, 0.095, 0], "held length"));
+  },
+);

@@ -1,12 +1,15 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
+import { placedPort } from "../object-parts/placedPort";
 import { rodPiece } from "../object-parts/rodPiece";
 import { tilted } from "../object-parts/tilted";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
@@ -16,7 +19,7 @@ import { NECKLACE_SIZES } from "./NECKLACE_SIZES";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, sine, cosine } = MEASURE;
+const { plus, less, most, times } = MEASURE;
 
 /** An elliptical necklace lying in XZ with its back at the origin and pendant toward `+Z`. */
 export function declareNecklacePart(
@@ -38,7 +41,8 @@ export function declareNecklacePart(
       discThickness: sizes.discThickness!,
       claspLength: sizes.claspLength ?? 0.012,
     },
-    params,
+    form.clasp === null ? { ...params, claspLength: undefined } : params,
+    [params.form?.material, params.form?.clasp],
   );
   const loopColor: string = params.colors?.loop ?? form.color;
   const pendantColor: string = params.colors?.pendant ?? form.pendant;
@@ -48,9 +52,8 @@ export function declareNecklacePart(
   const semiBreadth: Measure = { dimension: "necklaceSemiBreadth" };
   const semiDepth: Measure = { dimension: "necklaceSemiDepth" };
   const discR: Measure = times(0.5, disc);
-  const holdDeg: Measure = less(hold, 90);
-  const holdX: Measure = times(cosine(holdDeg), semiBreadth);
-  const holdZ: Measure = plus(semiDepth, times(sine(holdDeg), semiDepth));
+  const holdX: Measure = { dimension: "holdAcross" };
+  const holdY: Measure = times(-1, { dimension: "holdBack" });
 
   const pieces: Record<string, IObjectPart.IPiece> = {
     loop: {
@@ -70,15 +73,37 @@ export function declareNecklacePart(
       },
       matter,
       color: loopColor,
-      at: [0, 0, semiDepth],
+      mount: [0, times(-1, semiDepth), 0],
+      ports: { pendant: placedPort({ at: [0, semiDepth, 0] }) },
+      sites: {
+        leftGrip: {
+          at: [holdX, holdY, 0],
+          turn: OBJECT_TURNS.Y_TO_NEG_Z,
+          surface: { type: "span", length: times(2, thread), radius: thread },
+          matter,
+        },
+        rightGrip: {
+          at: [times(-1, holdX), holdY, 0],
+          turn: OBJECT_TURNS.Y_TO_NEG_Z,
+          surface: { type: "span", length: times(2, thread), radius: thread },
+          matter,
+        },
+      },
       turn: tilted("x", 90),
       ...(params.matter !== undefined ? { yields: { type: "cord", matter: params.matter } } : {}),
     },
     pendant: rodPiece(discR, discThickness, {
       matter: "steel",
       color: pendantColor,
-      at: [0, 0, plus(times(2, semiDepth), discR)],
-      turn: OBJECT_TURNS.Y_TO_POS_Z,
+      from: AutoMovieArchetypePart.ref("loop", "pendant"),
+      mount: [0, times(-1, discR), 0],
+      sites: {
+        face: {
+          at: [0, 0, 0],
+          surface: { type: "round", radius: discR },
+          matter: "steel",
+        },
+      },
     }),
   };
 
@@ -88,8 +113,10 @@ export function declareNecklacePart(
   if (closing !== null) {
     const bodyR: Measure = times(closing.body, claspLength);
     const gateR: Measure = times(closing.gate, claspLength);
-    const gateLen: Measure = times(Math.abs(closing.tip - closing.hinge), claspLength);
-    const gateMidX: Measure = times(0.5 * (closing.hinge + closing.tip), claspLength);
+    const gateLen: Measure = times(
+      most(less(closing.tip, closing.hinge), less(closing.hinge, closing.tip)), claspLength,
+    );
+    const gateMidX: Measure = times(0.5, times(plus(closing.hinge, closing.tip), claspLength));
     clasp["claspBody"] = rodPiece(bodyR, claspLength, {
       matter: "steel",
       color: loopColor,
@@ -120,12 +147,6 @@ export function declareNecklacePart(
         surface: { type: "point" },
         matter,
       },
-      face: {
-        at: [0, 0, plus(times(2, semiDepth), discR)],
-        turn: OBJECT_TURNS.Y_TO_POS_Z,
-        surface: { type: "round", radius: discR },
-        matter: "steel",
-      },
       mouth: {
         at: [0, 0, thread],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
@@ -134,16 +155,6 @@ export function declareNecklacePart(
           width: less(breadth, times(2, thread)),
           depth: less(times(2, semiDepth), times(2, thread)),
         },
-        matter,
-      },
-      leftGrip: {
-        at: [holdX, 0, holdZ],
-        surface: { type: "span", length: times(2, thread), radius: thread },
-        matter,
-      },
-      rightGrip: {
-        at: [times(-1, holdX), 0, holdZ],
-        surface: { type: "span", length: times(2, thread), radius: thread },
         matter,
       },
     },
@@ -155,6 +166,9 @@ export function declareNecklacePart(
     kg,
     pieces: dressPieces(clasp, NECKLACE_DRESS),
     moves,
+    ...(closing === null ? {
+      rig: { symmetries: sidesAlike([["leftGrip", "rightGrip"]]) },
+    } : {}),
     components: {
       body: {
         part: {
@@ -162,6 +176,7 @@ export function declareNecklacePart(
           bindings: {
             necklaceLength: length,
             necklaceBreadth: breadth,
+            holdAngle: hold,
           },
           draw: {
             family: kind === "chain" ? "necklace" : "neckMedal",
@@ -170,8 +185,17 @@ export function declareNecklacePart(
               necklaceBreadth: "m",
               necklaceSemiBreadth: "m",
               necklaceSemiDepth: "m",
+              holdAngle: "degrees",
+              holdAcross: "m",
+              holdBack: "m",
             },
             laws: {
+              holdAcross: {
+                type: "projection", length: "necklaceSemiBreadth", angle: "holdAngle", axis: "across",
+              },
+              holdBack: {
+                type: "projection", length: "necklaceSemiDepth", angle: "holdAngle", axis: "along",
+              },
               necklaceSemiBreadth: {
                 operator: "*",
                 left: 0.5,

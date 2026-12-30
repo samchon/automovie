@@ -114,42 +114,56 @@ export function prepareBalance(
       }
       continue;
     }
-    work ??= new Float64Array(width);
     // Only rows sharing a free column can have a nonzero product.
     // Each column belongs to one component. Reuse its owner slot for
     // the first local index, encoded negatively to distinguish the two.
     let band: number = 0;
+    let shared = -1;
     for (let i: number = 0; i < m; ++i)
       for (const column of sparseIndices[comp[i]!]!) {
         const first: number = colOwner[column]!;
         if (first >= 0) colOwner[column] = -1 - i;
-        else band = Math.max(band, i + first + 1);
+        else {
+          band = Math.max(band, i + first + 1);
+          if (shared === -1) shared = column;
+          else if (shared !== column) shared = -2;
+        }
       }
-    const blockMatrix: Float64Array = new Float64Array(m * (band + 1));
-    for (let i: number = 0; i < m; ++i) {
-      const row: number = comp[i]!;
-      const rIdx: Int32Array = sparseIndices[row]!;
-      const rScaled: Float64Array = sparseScaled[row]!;
-      const rLen: number = rIdx.length;
-      if (rLen === 0) continue;
-      for (let k: number = 0; k < rLen; ++k) work[rIdx[k]!] = rScaled[k]!;
-      for (let j: number = Math.max(0, i - band); j <= i; ++j) {
-        const colRow: number = comp[j]!;
-        const cIdx: Int32Array = sparseIndices[colRow]!;
-        const cVal: Float64Array = sparseValues[colRow]!;
-        let sum: number = 0;
-        for (let k: number = 0; k < cIdx.length; ++k)
-          sum += cVal[k]! * work[cIdx[k]!]!;
-        if (i === j && diagonal) sum += diagonal[row]!;
-        blockMatrix[(i + 1) * band + j] = sum;
+    const factor = () => {
+      work ??= new Float64Array(width);
+      const buffer = work;
+      const blockMatrix: Float64Array = new Float64Array(m * (band + 1));
+      for (let i: number = 0; i < m; ++i) {
+        const row: number = comp[i]!;
+        const rIdx: Int32Array = sparseIndices[row]!;
+        const rScaled: Float64Array = sparseScaled[row]!;
+        const rLen: number = rIdx.length;
+        if (rLen === 0) continue;
+        for (let k: number = 0; k < rLen; ++k) buffer[rIdx[k]!] = rScaled[k]!;
+        for (let j: number = Math.max(0, i - band); j <= i; ++j) {
+          const colRow: number = comp[j]!;
+          const cIdx: Int32Array = sparseIndices[colRow]!;
+          const cVal: Float64Array = sparseValues[colRow]!;
+          let sum: number = 0;
+          for (let k: number = 0; k < cIdx.length; ++k)
+            sum += cVal[k]! * buffer[cIdx[k]!]!;
+          if (i === j && diagonal) sum += diagonal[row]!;
+          blockMatrix[(i + 1) * band + j] = sum;
+        }
+        for (let k: number = 0; k < rLen; ++k) buffer[rIdx[k]!] = 0;
       }
-      for (let k: number = 0; k < rLen; ++k) work[rIdx[k]!] = 0;
+      return factorRows(blockMatrix, m, band);
+    };
+    // For one shared column, every other contribution is diagonal.
+    // Use the smaller representation only when it saves storage.
+    if (shared >= 0 && band + 1 > 4) {
+      const solve = separateColumn(comp, shared, sparseIndices, sparseValues, sparseScaled, diagonal, factor);
+      if (solve) {
+        blocks.push({ kind: "block", rows: Int32Array.from(comp), solve });
+        continue;
+      }
     }
-    const { repeats: blockRepeats, solve: blockSolve } = factorRows(
-      blockMatrix,
-      m,
-      band,
-    );
+    const { repeats: blockRepeats, solve: blockSolve } = factor();
     for (let i: number = 0; i < m; ++i) repeats[comp[i]!] = blockRepeats[i]!;
     blocks.push({
       kind: "block",
@@ -192,6 +206,76 @@ export function prepareBalance(
     return moved;
   };
   return { groups, repeats, load, pull };
+}
+
+/**
+ * Solve (D + u vᵀ)x = b by eliminating the independent slides first.
+ * Here u is the shared column and v includes its reciprocal weight.
+ * A missing private direction or uncertain rank needs the ordinary factor.
+ */
+function separateColumn(
+  rows: readonly number[],
+  shared: number,
+  indices: readonly Int32Array[],
+  values: readonly Float64Array[],
+  scaled: readonly Float64Array[],
+  diagonal: Float64Array | undefined,
+  factor: () => ReturnType<typeof factorRows>,
+): ((right: Float64Array) => Float64Array) | null {
+  const n = rows.length;
+  const d = new Float64Array(n);
+  const u = new Float64Array(n);
+  const v = new Float64Array(n);
+  let least = Infinity;
+  let trace = 0;
+  let divider = 1;
+  for (let i = 0; i < n; ++i) {
+    const row = rows[i]!;
+    let own = 0;
+    for (const [j, column] of indices[row]!.entries()) {
+      const a = values[row]![j]!;
+      const b = scaled[row]![j]!;
+      if (column === shared) {
+        u[i] = a;
+        v[i] = b;
+      } else own += a * b;
+    }
+    if (diagonal) own += diagonal[row]!;
+    const common = u[i]! * v[i]!;
+    if (!(own > 0 && common > 0)) return null;
+    d[i] = own;
+    least = Math.min(least, own);
+    trace += own + common;
+    divider += common / own;
+  }
+  // D bounds the smallest eigenvalue below, the trace the largest above.
+  // Leave ample room above the repeat threshold for elimination error.
+  if (!(least > Math.sqrt(Number.EPSILON) * trace && divider < Infinity)) return null;
+  let full: ReturnType<typeof factorRows> | undefined;
+  return (right) => {
+    if (full) return full.solve(right);
+    let total = 0;
+    for (let i = 0; i < n; ++i) total += v[i]! * (right[i]! / d[i]!);
+    const shift = total / divider;
+    const result = new Float64Array(n);
+    let actual = 0;
+    for (let i = 0; i < n; ++i) {
+      result[i] = (right[i]! - u[i]! * shift) / d[i]!;
+      actual += v[i]! * result[i]!;
+    }
+    // Check the full coupled rows, including the response of every other
+    // branch to the shared shift. Retry the original system on cancellation.
+    for (let i = 0; i < n; ++i) {
+      const own = d[i]! * result[i]!;
+      const common = u[i]! * actual;
+      const scale = Math.abs(right[i]!) + Math.abs(own) + Math.abs(common);
+      if (!(scale < Infinity && Math.abs(own + common - right[i]!) <= (16 + 4 * n) * Number.EPSILON * scale)) {
+        full = factor();
+        return full.solve(right);
+      }
+    }
+    return result;
+  };
 }
 
 type IComponentBalance =

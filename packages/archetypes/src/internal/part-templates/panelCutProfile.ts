@@ -1,17 +1,12 @@
-/**
- * Construct a rectangular wall-plane cut rim `[x, y]` in metres (`+X` across, `+Y` up)
- * centered horizontally on the wall-opening midpoint for `IAutoMoviePartOpening.cut`.
- */
+import type { IAutoMoviePartOpening } from "@automovie/interface";
+
+import type { PartMeasure } from "./mechanism/PartMeasure";
+
+/** The wall compiler binds the dimensions and constructs the cut in its mounting plane. */
 export function panelCutProfile(
-  width: number,
-  height: number,
-  sill = 0,
-): readonly (readonly [number, number])[] {
-  const halfWidth: number = width / 2;
-  return [
-    [-halfWidth, sill],
-    [halfWidth, sill],
-    [halfWidth, sill + height],
-    [-halfWidth, sill + height],
-  ];
+  width: PartMeasure,
+  height: PartMeasure,
+  sill?: PartMeasure,
+): IAutoMoviePartOpening["cut"] {
+  return { type: "rectangle", width, height, ...(sill === undefined ? {} : { sill }) };
 }

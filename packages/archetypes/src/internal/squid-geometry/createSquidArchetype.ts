@@ -5,6 +5,9 @@ import { ANIMAL_DETAILS } from "../animal-detail/ANIMAL_DETAILS";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
+import { profiledAnimal } from "../animal-detail/profiledAnimal";
+import { countLimit } from "../authored-measures/countLimit";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { dressModel } from "../detail-forms/dressModel";
@@ -15,7 +18,7 @@ import { SQUID_BUILD } from "./SQUID_BUILD";
 import { SQUID_COLORS } from "./SQUID_COLORS";
 import { SQUID_UNITS } from "./SQUID_UNITS";
 
-type Dimension = AutoMovieArchetypeSquid.Dimension;
+type Dimension = AutoMovieArchetypeSquid.DrawKey;
 type Affordance = AutoMovieArchetypeSquid.Affordance;
 
 const SIDES = [
@@ -39,31 +42,55 @@ export function createSquidArchetype(
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { location, id, build, colors: own, detail, ...fixed } = params;
   const made = { ...SQUID_BUILD, ...build };
+  const draw: IAutoMovieModelDeclaration<AutoMovieArchetypeSquid.Affordance, AutoMovieArchetypeSquid.DrawKey>["draw"] = {
+    family: "squid",
+    units: SQUID_UNITS,
+    seed,
+    fixed: { ...fixed, arms: made.arms, armLinks: made.armLinks, tentacleLinks: made.tentacleLinks, mantleStations: made.mantle.length },
+    limits: {
+      ...authoredLimits(SQUID_UNITS, {
+        mantleLength: "The mantle is long.",
+        mantleDiameter: "The mantle is round.",
+        finSpan: "The fins stand out from the mantle.",
+        armLength: "The arms trail.",
+        tentacleLength: "The tentacles trail.",
+        mass: "The animal weighs something.",
+      }),
+      arms: countLimit<Dimension>(0, "The animal can lack arms.", MOST_COPIES),
+      armLinks: countLimit<Dimension>(1, "An arm needs a link.", MOST_COPIES),
+      tentacleLinks: countLimit<Dimension>(1, "A tentacle needs a link.", MOST_COPIES),
+      mantleStations: countLimit<Dimension>(2, "The mantle needs a rim and a tip.", MOST_COPIES),
+    },
+  };
   const colors = { ...SQUID_COLORS, ...own };
   const mantleLength = { dimension: "mantleLength" } as const;
   const finSpan = { dimension: "finSpan" } as const;
-  const share = (factor: number) =>
+  const share = (factor: IAutoMovieModelDeclaration.IExpression<never>) =>
     scaled<Dimension>(factor, { dimension: "mantleDiameter" });
   const along = (factor: number) => scaled<Dimension>(factor, mantleLength);
-  const mantle = (width: number) =>
+  const mantle = (width: IAutoMovieModelDeclaration.IExpression<never>) =>
     ({
       type: "tube",
       stations: made.mantle.map(([place, radius]) => ({
         y: along(place),
-        outer: share(0.5 * radius * width),
+        outer: share(scaled(0.5, scaled(radius, width))),
       })),
     }) as const;
   // The mantle's radius where it is widest, and that of the thicker kind of limb.
   const widest = made.mantle
-    .map(([, radius]) => share(0.5 * radius))
-    .reduce((left, right) => larger<Dimension>(left, right));
-  const limb = larger<Dimension>(share(made.armRadius), share(made.tentacleRadius));
-  const mouth = share(-(made.headBack + made.mouth * made.headRadius));
-  const arms = declareRadialLimbs<Dimension, Affordance>({
-    count: made.arms,
-    links: made.armLinks,
-    part: (index) => `limb${index + 1}`,
-    joint: (index) => `arm${index + 1}`,
+    .map(([, radius]) => share(scaled(0.5, radius)))
+    .reduce<IAutoMovieModelDeclaration.IExpression<Dimension>>((left, right) => larger<Dimension>(left, right), share(0));
+  const seating = (radius: number) => {
+    const limb = share(radius);
+    return larger(limb, sum(share(scaled(difference(1, made.mouth), made.headRadius)), limb));
+  };
+  const eyeReach = sum<never>(made.headRadius, made.eyeRadius);
+  const mouth = share(scaled(-1, sum(made.headBack, scaled(made.mouth, made.headRadius))));
+  const arms = declareRadialLimbs<Dimension>({
+    count: { name: "arms", value: made.arms, least: 0, most: MOST_COPIES, reason: "The animal can lack arms." },
+    links: { name: "armLinks", value: made.armLinks, least: 1, most: MOST_COPIES, reason: "An arm needs a link." },
+    names: [{ part: "limb{limb}", joint: "arm{limb}" }],
+    attachment: { fits: [{ parts: ["head", "limb{limb}"], depth: seating(made.armRadius) }] },
     radius: share(made.armRadius),
     root: { along: mouth, out: share(made.armRoot) },
     tip: {
@@ -73,11 +100,10 @@ export function createSquidArchetype(
     limits: {},
     color: colors.limbs,
   });
-  const tentacles = declareRadialLimbs<Dimension, Affordance>({
-    count: SIDES.length,
-    links: made.tentacleLinks,
-    part: (index) => `${SIDES[index]![0]}Limb`,
-    joint: (index) => `${SIDES[index]![0]}Tentacle`,
+  const tentacles = declareRadialLimbs<Dimension>({
+    count: { name: "tentacles", value: SIDES.length, least: 2, most: 2, reason: "One tentacle on each side." },
+    links: { name: "tentacleLinks", value: made.tentacleLinks, least: 1, most: MOST_COPIES, reason: "A tentacle needs a link." },
+    names: SIDES.map(([side]) => ({ part: side + "Limb", joint: side + "Tentacle" })),
     radius: share(made.tentacleRadius),
     root: { along: mouth, out: share(made.tentacleRoot) },
     tip: {
@@ -92,20 +118,7 @@ export function createSquidArchetype(
     location,
     id: id ?? "squid",
     name: "squid",
-    draw: {
-      family: "squid",
-      units: SQUID_UNITS,
-      seed,
-      fixed,
-      limits: authoredLimits(SQUID_UNITS, {
-        mantleLength: "The mantle is long.",
-        mantleDiameter: "The mantle is round.",
-        finSpan: "The fins stand out from the mantle.",
-        armLength: "The arms trail.",
-        tentacleLength: "The tentacles trail.",
-        mass: "The animal weighs something.",
-      }),
-    },
+    draw,
     parts: [
       {
         id: "mantle",
@@ -123,9 +136,9 @@ export function createSquidArchetype(
           outer: [
             [0, along(made.finRoot), mantleLength] as const,
             [
-              scaled<Dimension>(0.5 * x, finSpan),
-              difference(along(made.finWidest), share(0.5 * made.finThickness)),
-              sum(along(made.finWidest), share(0.5 * made.finThickness)),
+              scaled<Dimension>(scaled(0.5, x), finSpan),
+              difference(along(made.finWidest), share(scaled(0.5, made.finThickness))),
+              sum(along(made.finWidest), share(scaled(0.5, made.finThickness))),
             ] as const,
           ].map(([out, near, far]) =>
             ([
@@ -135,7 +148,7 @@ export function createSquidArchetype(
               [near, 0.5],
             ] as const).map(([z, up]) => ({
               x: out,
-              y: share(up * made.finThickness),
+              y: share(scaled(up, made.finThickness)),
               z,
             })),
           ),
@@ -164,56 +177,52 @@ export function createSquidArchetype(
         ),
         roughness: 0.8,
       },
-      ...arms.parts,
-      ...tentacles.parts,
     ],
     connections: [
       placeAt<Dimension>("mantle", {}, undefined, { x: 90 }),
       ...SIDES.map(([side]) => placeAt<Dimension>(`${side}Fin`, {})),
-      placeAt<Dimension>("head", { z: share(-made.headBack) }),
+      placeAt<Dimension>("head", { z: share(scaled<never>(-1, made.headBack)) }),
       ...SIDES.map(([side, x]) =>
         placeAt<Dimension>(`${side}Eye`, {
-          x: share(made.eyeOut * x),
-          z: share(-made.headBack),
+          x: share(scaled(x, made.eyeOut)),
+          z: share(scaled<never>(-1, made.headBack)),
         }),
       ),
     ],
     fits: [
-      ...arms.fits,
-      ...tentacles.fits,
-      ...(made.headRadius > made.headBack
-        ? [{ parts: ["mantle", "head"], depth: share(made.headRadius - made.headBack) }]
-        : []),
-      ...(made.headRadius + made.eyeRadius > made.eyeOut
-        ? [{
-            parts: ["head", "leftEye", "rightEye"],
-            depth: share(made.headRadius + made.eyeRadius - made.eyeOut),
-          }]
-        : []),
+      {
+        enabled: { operator: ">", left: made.headRadius, right: made.headBack },
+        parts: ["mantle", "head"],
+        depth: share(difference(made.headRadius, made.headBack)),
+      },
+      {
+        enabled: { operator: ">", left: eyeReach, right: made.eyeOut },
+        parts: ["head", "leftEye", "rightEye"],
+        depth: share(difference(eyeReach, made.eyeOut)),
+      },
       {
         parts: ["mantle", "head", "funnel"],
         depth: larger(
           share(made.funnelRadius),
-          sum(widest, share(made.funnelRadius - Math.abs(made.funnelRoot[0]))),
+          sum(widest, share(difference(made.funnelRadius, larger(made.funnelRoot[0], scaled(-1, made.funnelRoot[0]))))),
         ),
       },
       {
         parts: ["mantle", "leftFin", "rightFin"],
         depth: widest,
       },
+    ],
+    groups: [
+      arms,
       {
-        parts: [
-          "head",
-          ...Array.from({ length: made.arms }, (_, i) => `limb${i + 1}`),
-          "leftLimb",
-          "rightLimb",
-        ],
-        depth: larger(limb, sum(share((1 - made.mouth) * made.headRadius), limb)),
+        ...tentacles,
+        atFirst: {
+          ...tentacles.atFirst,
+          fits: [{ parts: ["head", "leftLimb", "rightLimb"], depth: seating(made.tentacleRadius) }],
+        },
       },
     ],
     joints: [
-      ...arms.joints,
-      ...tentacles.joints,
       ...SIDES.map(([side, x]) => ({
         id: `${side}Fin` as const,
         kind: "hinge" as const,
@@ -242,7 +251,7 @@ export function createSquidArchetype(
       part: `${side}Fin`,
       about: { x: 0, y: 0, z: -x },
       turn: made.finBow,
-      longest: scaled(1 / 8, finSpan),
+      longest: scaled(0.125, finSpan),
       halvings: 2,
       held: "first" as const,
       by: { coordinate: { of: `${side}Fin` }, full: made.finBeat },
@@ -252,7 +261,7 @@ export function createSquidArchetype(
         id: "jets",
         part: "mantle",
         by: { of: "contraction" },
-        rows: [{ at: 0 }, { at: 1, shape: mantle(1 - made.jet) }],
+        rows: [{ at: 0 }, { at: 1, shape: mantle(difference(1, made.jet)) }],
       },
     ],
     physics: {
@@ -261,5 +270,7 @@ export function createSquidArchetype(
       acoustic: "soft",
     },
   };
-  return dressModel(model, detail, ANIMAL_DETAILS.squid);
+  return profiledAnimal(dressModel(model, detail, ANIMAL_DETAILS.squid), {
+    name: "mantleStations", value: made.mantle.length, least: 2, reason: "The mantle needs a rim and a tip.",
+  });
 }

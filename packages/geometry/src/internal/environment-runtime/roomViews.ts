@@ -22,6 +22,7 @@ import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
 import { prepareRoomScene } from "./prepareRoomScene";
+import { stationPathKey } from "./stationPathKey";
 
 /**
  * Choose the views that read the faces of one room, whatever its plan.
@@ -181,7 +182,7 @@ export function roomViews(
     const missesRoom = (box: IAutoMovieWorldBounds): boolean =>
       extent.some(({ axis, least, most }) => box.min[axis] >= most || box.max[axis] <= least);
     for (const set of instanceSets) {
-      const setPath: string = set.path.join("/");
+      const setPath: string = stationPathKey(set.path);
       const composeSet = prepareCompose(set.frame);
       const prototypes = new Map<string, IAutoMovieModelPublication>();
       for (const proto of set.prototypes) prototypes.set(proto.id, proto.model);
@@ -190,7 +191,7 @@ export function roomViews(
         const proto = prototypes.get(item.prototype);
         const scene = proto ? modelByKey.get(proto.key) : undefined;
         if (!scene) continue;
-        const fullPath: string = `${setPath}/${item.id}`;
+        const fullPath: string = `${setPath}/${stationPathKey([item.id])}`;
         const sx: number = item.scale?.x ?? 1;
         const sy: number = item.scale?.y ?? 1;
         const sz: number = item.scale?.z ?? 1;

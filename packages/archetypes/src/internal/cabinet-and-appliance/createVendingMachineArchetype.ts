@@ -1,15 +1,15 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVendingMachine } from "../../models/architecture/interior/AutoMovieArchetypeVendingMachine";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
+import { countLimit } from "../authored-measures/countLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { keyGrid } from "../device-parts/keyGrid";
 import { placeAt } from "../device-parts/placeAt";
@@ -22,7 +22,7 @@ import { declareServiceSides } from "./declareServiceSides";
 import { drawMachine } from "./drawMachine";
 import { ofDensity } from "./ofDensity";
 
-type Dimension = MachineDimension;
+type Dimension = MachineDimension | "lanes" | "trays";
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 const SLOTS = ["noteSlot", "cardReader", "coinSlot"] as const;
@@ -70,45 +70,60 @@ export function createVendingMachineArchetype(
   const shell = difference<Dimension>(depth, door);
   const inside = difference<Dimension>(front, door);
   // The room with the trays, from the -X wall to the controls.
-  const bay = difference<Dimension>(width, wall + controls);
+  const bay = difference<Dimension>(width, sum<Dimension>(wall, controls));
   const start = sum<Dimension>(left, wall);
-  const bayMiddle = scaled<Dimension>(0.5, wall - controls);
-  const pane = difference<Dimension>(width, window.margin + controls);
-  const paneMiddle = scaled<Dimension>(0.5, window.margin - controls);
+  const bayMiddle = scaled<Dimension>(0.5, difference<Dimension>(wall, controls));
+  const pane = difference<Dimension>(width, sum<Dimension>(window.margin, controls));
+  const paneMiddle = scaled<Dimension>(0.5, difference<Dimension>(window.margin, controls));
   const paneHeight = difference<Dimension>(
     height,
-    window.bottom + window.margin,
+    sum<Dimension>(window.bottom, window.margin),
   );
   const paneUp = scaled<Dimension>(
     0.5,
-    sum<Dimension>(height, window.bottom - window.margin),
+    sum<Dimension>(height, difference<Dimension>(window.bottom, window.margin)),
   );
-  const column = difference<Dimension>(right, controls / 2);
+  const column = difference<Dimension>(right, scaled<Dimension>(0.5, controls));
   // Trays share the height from the window's lower edge to the roof.
-  const stack = difference<Dimension>(height, window.bottom + wall);
-  const tray = difference<Dimension>(shell, wall + trays.chute);
+  const levels = quantity<Dimension>("trays");
+  const hasTrays = { operator: ">", left: levels, right: 0 } as const;
+  const stack = difference<Dimension>(height, sum<Dimension>(window.bottom, wall));
+  const tray = difference<Dimension>(shell, sum<Dimension>(wall, trays.chute));
   // One packet in each lane of a tray, whose colors go one on from lane to lane and
   // from tray to tray.
-  const packets = Array.from({ length: goods.columns }, (_, lane) => ({
-    id: `packet-${lane + 1}`,
-    x: sum<Dimension>(start, scaled((lane + 0.5) / goods.columns, bay)),
-    colors: packetColors.map(
-      (__, index) => packetColors[(index + lane + 2) % packetColors.length]!,
-    ),
-  }));
-  const board = {
-    width: keypad.columns * keypad.pitch,
-    height: keypad.rows * keypad.pitch,
+  const draw = drawMachine("vendingMachine", params, seed);
+  const lanes = quantity<Dimension>("lanes");
+  const hasPackets = scaled<Dimension>(hasTrays, { operator: ">", left: lanes, right: 0 });
+  const pitch = { operator: "/", left: bay, right: lanes } as const;
+  const row = {
+    at: { part: null, offset: { y: window.bottom } },
+    course: { type: "line", along: "y", align: "min" },
+    count: levels,
+    spacing: { operator: "/", left: stack, right: levels },
+    first: 1,
   } as const;
-  const lintel: number = bin.bottom + bin.height;
-  const leaf = difference<Dimension>(pane, 2 * flap.gap);
+  const board = {
+    width: scaled<Dimension>(keypad.columns, keypad.pitch),
+    height: scaled<Dimension>(keypad.rows, keypad.pitch),
+  } as const;
+  const lintel = sum<Dimension>(bin.bottom, bin.height);
+  const leaf = difference<Dimension>(pane, scaled<Dimension>(2, flap.gap));
   const out = { x: 0, y: 0, z: 1 } as const;
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "vendingMachine",
     name: params.model ? `vending machine ${params.model}` : "vending machine",
-    draw: drawMachine("vendingMachine", params, seed),
+    draw: {
+      ...draw,
+      units: { ...draw.units, lanes: "", trays: "" },
+      fixed: { ...draw.fixed, lanes: goods.columns, trays: trays.count },
+      limits: {
+        ...draw.limits,
+        lanes: countLimit(0, "A tray can be sold out.", MOST_COPIES),
+        trays: countLimit(0, "A machine can stand without its trays.", MOST_COPIES),
+      },
+    },
     parts: ofDensity<Dimension>(density, [
       {
         id: "side-left",
@@ -124,7 +139,7 @@ export function createVendingMachineArchetype(
         id: "floor",
         shape: {
           type: "box",
-          width: difference(width, 2 * wall),
+          width: difference(width, scaled<Dimension>(2, wall)),
           height: wall,
           depth: shell,
         },
@@ -134,7 +149,7 @@ export function createVendingMachineArchetype(
         id: "roof",
         shape: {
           type: "box",
-          width: difference(width, 2 * wall),
+          width: difference(width, scaled<Dimension>(2, wall)),
           height: wall,
           depth: shell,
         },
@@ -144,8 +159,8 @@ export function createVendingMachineArchetype(
         id: "back",
         shape: {
           type: "box",
-          width: difference(width, 2 * wall),
-          height: difference(height, 2 * wall),
+          width: difference(width, scaled<Dimension>(2, wall)),
+          height: difference(height, scaled<Dimension>(2, wall)),
           depth: wall,
         },
         color: colors.cabinet,
@@ -155,7 +170,7 @@ export function createVendingMachineArchetype(
         shape: {
           type: "box",
           width: wall,
-          height: difference(height, 2 * wall),
+          height: difference(height, scaled<Dimension>(2, wall)),
           depth: difference(shell, wall),
         },
         color: colors.trim,
@@ -175,11 +190,7 @@ export function createVendingMachineArchetype(
             }),
             rectangleOutline<Dimension>(pane, bin.height, {
               x: paneMiddle,
-              y: bin.bottom + bin.height / 2,
-            }),
-            rectangleOutline<Dimension>(board.width, board.height, {
-              x: column,
-              y: keypad.y,
+              y: sum<Dimension>(bin.bottom, scaled<Dimension>(0.5, bin.height)),
             }),
             ...[display, ...slots].map((hole) =>
               rectangleOutline<Dimension>(hole.width, hole.height, {
@@ -209,27 +220,13 @@ export function createVendingMachineArchetype(
           type: "box",
           width: display.width,
           height: display.height,
-          depth: door - display.recess,
+          depth: difference<Dimension>(door, display.recess),
         },
         color: colors.display,
       },
       {
-        id: "keypad",
-        shape: { type: "box", ...board, depth: door - keypad.depth },
-        color: colors.trim,
-      },
-      {
-        id: "key",
-        shape: {
-          type: "box",
-          width: keypad.cap,
-          height: keypad.cap,
-          depth: keypad.depth,
-        },
-        color: colors.key,
-      },
-      {
         id: "tray",
+        enabled: hasTrays,
         shape: {
           type: "box",
           width: bay,
@@ -238,19 +235,18 @@ export function createVendingMachineArchetype(
         },
         color: colors.tray,
       },
-      ...packets.map(
-        ({ id }): Node<IAutoMovieModelElement> => ({
-          id,
-          shape: {
-            type: "box",
-            width: goods.width,
-            height: goods.height,
-            depth: goods.depth,
-          },
-          color: packetColors[0],
-          density: goods.density,
-        }),
-      ),
+      {
+        id: "packet",
+        enabled: hasPackets,
+        shape: {
+          type: "box",
+          width: goods.width,
+          height: goods.height,
+          depth: goods.depth,
+        },
+        color: packetColors[0],
+        density: goods.density,
+      },
       {
         id: "bin-floor",
         shape: { type: "box", width: bay, height: wall, depth: bin.depth },
@@ -261,7 +257,7 @@ export function createVendingMachineArchetype(
         shape: {
           type: "box",
           width: bay,
-          height: window.bottom - bin.bottom,
+          height: difference<Dimension>(window.bottom, bin.bottom),
           depth: wall,
         },
         color: colors.trim,
@@ -271,42 +267,47 @@ export function createVendingMachineArchetype(
         shape: {
           type: "box",
           width: leaf,
-          height: bin.height - flap.gap,
+          height: difference<Dimension>(bin.height, flap.gap),
           depth: flap.thickness,
         },
         color: colors.trim,
       },
     ]),
+    groups: [keyGrid<Dimension>(
+      { ...keypad, size: keypad.cap, color: colors.key, density },
+      { part: null, offset: { x: column, y: keypad.y, z: front } },
+      {
+        holes: {
+          "cabinet-front": [
+            rectangleOutline<Dimension>(board.width, board.height, { x: column, y: keypad.y }),
+          ],
+        },
+        parts: [{
+          id: "keypad",
+          shape: { type: "box", ...board, depth: difference<Dimension>(door, keypad.depth) },
+          color: colors.trim,
+          density,
+        }],
+        connections: [placeAt<Dimension>("keypad", { x: column, y: keypad.y, z: inside }, { z: "min" })],
+      },
+    )],
     repeats: [
       {
-        ...keyGrid<Dimension>(keypad.columns, keypad.rows, keypad.pitch, {
-          part: null,
-          offset: { x: column, y: keypad.y, z: front },
-        }),
-        joints: [
-          {
-            id: "key",
-            kind: "slider",
-            axis: PRESSED,
-            label: "button",
-            at: { part: "key", align: { z: "max" }, facing: { out } },
-            travel: keypad.travel,
-            carries: ["key"],
-            rides: null,
-          },
-        ],
-      },
-      {
-        parts: ["tray", ...packets.map(({ id }) => id)],
-        at: { part: null, offset: { y: window.bottom } },
-        course: { type: "line", along: "y", align: "min" },
-        count: trays.count,
-        spacing: scaled(1 / trays.count, stack),
-        first: 1,
-        colors: Object.fromEntries(packets.map((packet) => [packet.id, packet.colors])),
+        enabled: hasTrays,
+        ...row,
+        parts: ["tray"],
         sites: touching([
           { id: "tray", outline: "face", at: { part: "tray", align: { y: "max" } } },
         ]),
+      },
+      {
+        ...row,
+        enabled: hasPackets,
+        parts: ["packet"],
+        cross: { along: "x", count: lanes, spacing: pitch, first: 1 },
+        colors: {
+          packet: [...packetColors.slice(2), ...packetColors.slice(0, 2)],
+        },
       },
     ],
     connections: [
@@ -347,24 +348,26 @@ export function createVendingMachineArchetype(
         { x: column, y: display.y, z: inside },
         { z: "min" },
       ),
-      placeAt<Dimension>(
-        "keypad",
-        { x: column, y: keypad.y, z: inside },
-        { z: "min" },
-      ),
-      placeAt<Dimension>("key", {}, { z: "max" }),
-      placeAt<Dimension>(
-        "tray",
-        { x: bayMiddle, z: sum(back, wall) },
-        { y: "min", z: "min" },
-      ),
-      ...packets.map(({ id, x }) =>
-        placeAt<Dimension>(
-          id,
-          { x, y: trays.thickness, z: difference(inside, trays.chute) },
+      {
+        enabled: hasTrays,
+        ...placeAt<Dimension>(
+          "tray",
+          { x: bayMiddle, z: sum(back, wall) },
+          { y: "min", z: "min" },
+        ),
+      },
+      {
+        enabled: hasPackets,
+        ...placeAt<Dimension>(
+          "packet",
+          {
+            x: sum<Dimension>(start, scaled<Dimension>(0.5, pitch)),
+            y: trays.thickness,
+            z: difference(inside, trays.chute),
+          },
           { y: "min", z: "max" },
         ),
-      ),
+      },
       placeAt<Dimension>(
         "bin-floor",
         { x: bayMiddle, y: bin.bottom, z: inside },
@@ -420,13 +423,13 @@ export function createVendingMachineArchetype(
         at: { part: "bin-floor", align: { y: "max" } },
         width: bay,
         depth: bin.depth,
-        height: window.bottom - bin.bottom,
+        height: difference<Dimension>(window.bottom, bin.bottom),
       },
       {
         id: "flapFace",
         at: { part: "flap", align: { z: "max" }, facing: { out } },
         width: leaf,
-        depth: bin.height - flap.gap,
+        depth: difference<Dimension>(bin.height, flap.gap),
       },
     ]),
     physics: {

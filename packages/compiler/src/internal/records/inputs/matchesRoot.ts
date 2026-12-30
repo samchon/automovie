@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerLocation,
+  IAutoMovieCompilerOwner,
   IAutoMovieDeclaration,
 } from "@automovie/interface";
 
@@ -27,11 +28,12 @@ export function matchesRoot(
   candidate: IAutoMovieDeclaration,
   brands?: IBrands,
   known: InputKinds = new WeakMap(),
+  owner: IAutoMovieCompilerOwner = { type: candidate.type, id: candidate.id },
 ): boolean {
   if (
     !existing.clean ||
-    existing.node.type !== candidate.type ||
-    existing.node.id !== candidate.id
+    existing.node.type !== owner.type ||
+    existing.node.id !== owner.id
   )
     return false;
   const { locations } = existing;
@@ -98,7 +100,11 @@ export function matchesRoot(
     if (expectedCount !== Object.keys(savedRec).length) return false;
     return rawKeys.every((key) =>
       (key === "location" && skipLocation) ||
-      (Object.hasOwn(savedRec, key) && match(rawRec[key], savedRec[key], false)));
+      (Object.hasOwn(savedRec, key) && match(
+        isTop && (key === "id" || key === "type") ? owner[key] : rawRec[key],
+        savedRec[key],
+        false,
+      )));
   }
 
   function isSameMap(raw: object, saved: Map<unknown, unknown>): boolean {

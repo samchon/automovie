@@ -14,9 +14,11 @@ import type { IHumanAppearanceModel } from "../appearance-model/IHumanAppearance
 import type { IHumanAppearanceSource } from "../appearance-model/IHumanAppearanceSource";
 import type { dressHumanSkin } from "../appearance-model/dressHumanSkin";
 import { prepareHumanAppearanceModel } from "../appearance-model/prepareHumanAppearanceModel";
+import type { IHumanPaintRevision } from "../skin-appearance/IHumanPaintRevision";
 import type { IHumanTexturePaint } from "../skin-appearance/IHumanTexturePaint";
 import { coatHumanSkin } from "../skin-appearance/coatHumanSkin";
 import { paintHumanTexture } from "../skin-appearance/paintHumanTexture";
+import { drawHumanSkinGrain } from "../skin-relief/drawHumanSkinGrain";
 import { humanFinding } from "./humanFinding";
 
 type IPreparation = IAutoMovieModelProducts.ISkinPreparation;
@@ -33,6 +35,18 @@ interface IInput {
   readonly author: IAuthor;
   readonly size: number;
   readonly installed?: readonly (readonly [string, string] | null)[];
+}
+
+/** A session owns the reader for one immutable coat. Its answers remain plain layers. */
+type IReader = (source: IHumanAppearanceSource) => ILayer;
+
+interface IReaderInput extends IInput {
+  readonly use: "scalp" | "attachments";
+}
+
+interface IRegisteredPaint extends IHumanTexturePaint {
+  /** The compiler holds only fingerprints beside the finished images. */
+  readonly layers?: Readonly<Record<Exclude<keyof IHumanPaintRevision, "paint">, string>>;
 }
 
 /** What is worn over a model: the parts it adds, and the scalp colours it changes. */
@@ -70,16 +84,83 @@ export function installHumanAppearance(
 ): (
   context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IInput>,
 ) => IResult<IAutoMovieModelProducts.IAppearance> {
-  const paint: IQuery<IHumanTexturePaint> = registry.register<IInput, IHumanTexturePaint, IAutoMovieModelReader.Finding>({
+  const fields = registry.register<number, ReturnType<typeof drawHumanSkinGrain>, IAutoMovieModelReader.Finding>({
+    name: "human.skinGrain",
+    settled: true,
+    execute: (_current, { input }) => ({ success: true, value: drawHumanSkinGrain(input) }),
+  });
+  const paint: IQuery<IHumanTexturePaint> = registry.register<IInput, IRegisteredPaint, IAutoMovieModelReader.Finding>({
     name: "human.skinPaint",
+    // Pigmentation enables the fine nail charts. Changing that choice, the
+    // requested texel size or the bound body requires a fresh layout.
+    identity: ({ preparation, size, author }) =>
+      JSON.stringify([preparation.identity, size, author.pigmentation !== undefined]),
     execute: (
       context: IAutoMovieCompilerQueryContext,
       { input: { preparation, author, size } }: IAutoMovieCompilerContentKey<IInput>,
-    ): IResult<IHumanTexturePaint> => {
+      previous?: IRegisteredPaint | null,
+    ): IResult<IRegisteredPaint> => {
       const skin: IResult<IAutoMovieHumanPreparedSkin> = read(context, preparation);
       if (!skin.success) return skin;
-      return draw({ parts: [], materials: skin.value.model.materials, clipped: 0, findings: [] }, (): IHumanTexturePaint =>
-        paintHumanTexture(skin.value, { ...author, head: preparation.parameters.head }, size));
+      const { pigmentation, appearance } = author;
+      const finish = appearance?.skin;
+      const seed = finish?.seed ?? null;
+      const grain = context.digest([seed, finish?.pores ?? 0.5]);
+      const { iris, eyes, ...pigments }: Partial<NonNullable<typeof pigmentation>> = pigmentation ?? {};
+      // Only the whites of the eyes continue onto the lid. Their vessels and
+      // redness affect skin colour, the iris palette and fibres do not.
+      const sclera = context.digest([seed, ...[eyes?.left, eyes?.right].map((eye) =>
+        [eye?.seed ?? null, eye?.vessels ?? null, eye?.redness ?? null])]);
+      const decoration = context.digest([grain, finish?.marks ?? null]);
+      const { base, undertone, patterns = [] } = finish?.paint ?? {};
+      // An ellipse may carry colour, height, or both. The two projections
+      // share the same shape but only their own channel changes the image.
+      const heights = patterns.flatMap(({ color: _color, ...shape }) => shape.reliefMm ? [shape] : []);
+      const inks = patterns.flatMap(({ reliefMm: _height, ...shape }) => shape.color ? [shape] : []);
+      const layers: NonNullable<IRegisteredPaint["layers"]> = {
+        eyes: context.digest([seed, iris ?? null, eyes ?? null]),
+        sclera,
+        grain,
+        relief: context.digest([decoration, heights, finish?.wrinkles ?? null]),
+        gloss: context.digest([grain, finish?.oiliness ?? null]),
+        marks: context.digest([
+          decoration, base ?? null, undertone ?? null, inks, pigments, sclera,
+          finish?.flush ?? null, finish?.eyeShade ?? null,
+        ]),
+      };
+      const unchanged: IHumanPaintRevision | undefined = previous?.layers && {
+        paint: previous,
+        eyes: previous.layers.eyes === layers.eyes,
+        sclera: previous.layers.sclera === layers.sclera,
+        grain: previous.layers.grain === layers.grain,
+        relief: previous.layers.relief === layers.relief,
+        gloss: previous.layers.gloss === layers.gloss,
+        marks: previous.layers.marks === layers.marks,
+      };
+      return draw({ parts: [], materials: skin.value.model.materials, clipped: 0, findings: [] }, (): IRegisteredPaint => ({
+        ...paintHumanTexture(skin.value, { ...author, head: preparation.parameters.head }, size, unchanged, (seed) => {
+          const result = fields(context, { input: seed });
+          if (!result.success) throw new RangeError(result.errors.map(({ reason }) => reason).join("; "));
+          return result.value;
+        }),
+        layers,
+      }));
+    },
+  });
+  // Only built-in parts can share their reader across edits. A factory may
+  // inspect the earlier layers or select a different attachment revision.
+  const reader = registry.register<IReaderInput, IReader, IAutoMovieModelReader.Finding>({
+    name: "human.appearanceReader",
+    opaque: true,
+    execute: (context, { input }): IResult<IReader> => {
+      const skin = read(context, input.preparation);
+      if (!skin.success) return skin;
+      const base = readBase(context, input, undefined, skin.value, input.use);
+      if (!base.success) return base;
+      const empty: IReader = () => EMPTY;
+      if (base.warnings?.length)
+        return { success: true, value: empty, warnings: base.warnings };
+      return draw(empty, () => prepareLayer(skin.value, base.value.model));
     },
   });
   const before: IQuery<ILayer> = registry.register<IInput, ILayer, IAutoMovieModelReader.Finding>(
@@ -105,7 +186,7 @@ export function installHumanAppearance(
         if (base.warnings?.length)
           return { success: true, value: EMPTY, warnings: base.warnings };
         return draw(EMPTY, (): ILayer =>
-          wear(skin.value, base.value.model, input.author.appearance),
+          prepareLayer(skin.value, base.value.model)(input.author.appearance!),
         );
       },
     },
@@ -119,13 +200,29 @@ export function installHumanAppearance(
       const { prior, rest } = layers(input);
       if (!rest?.hair && !rest?.browPair && !rest?.lashPair && !rest?.attachments?.length)
         return { success: true, value: EMPTY };
+      if (!rest.attachments?.length) {
+        const { preparation, size, author: { pigmentation } } = input;
+        const ready = reader(context, { input: {
+          preparation,
+          size,
+          use: rest.hair ? "scalp" : "attachments",
+          author: {
+            ...(pigmentation && { pigmentation }),
+            ...(rest.skin && { appearance: { skin: rest.skin } }),
+          },
+        } });
+        if (!ready.success) return ready;
+        if (ready.warnings?.length)
+          return { success: true, value: EMPTY, warnings: ready.warnings };
+        return draw(EMPTY, () => ready.value(rest));
+      }
       const skin: IResult<IAutoMovieHumanPreparedSkin> = read(context, input.preparation);
       if (!skin.success) return skin;
-      const base: IResult<IBase> = readBase(context, input, prior, skin.value, rest?.hair ? "scalp" : "attachments");
+      const base: IResult<IBase> = readBase(context, input, prior, skin.value, rest.hair ? "scalp" : "attachments");
       if (!base.success) return base;
       if (base.warnings?.length)
         return { success: true, value: EMPTY, warnings: base.warnings };
-      return draw(EMPTY, (): ILayer => wear(skin.value, base.value.model, rest));
+      return draw(EMPTY, (): ILayer => prepareLayer(skin.value, base.value.model)(rest));
     },
   });
 
@@ -220,21 +317,16 @@ export function installHumanAppearance(
   }
 
   /** Dress a model and keep only what that adds to it. */
-  function wear(
-    skin: IAutoMovieHumanPreparedSkin,
+  function prepareLayer(skin: IAutoMovieHumanPreparedSkin, model: IAutoMovieModel): IReader {
+    const wear = prepareHumanAppearanceModel(skin, { model }, factories);
+    return (source) => additions(model, wear(source), source);
+  }
+
+  function additions(
     model: IAutoMovieModel,
-    source: IHumanAppearanceSource | undefined,
+    { model: worn, losses, findings }: IHumanAppearanceModel,
+    source: IHumanAppearanceSource,
   ): ILayer {
-    if (
-      !source?.hair &&
-      !source?.browPair &&
-      !source?.lashPair &&
-      !source?.attachments?.length
-    )
-      return EMPTY;
-    const { model: worn, losses, findings }: IHumanAppearanceModel = prepareHumanAppearanceModel(skin, { model }, factories)(
-      source,
-    );
     const body: IAutoMovieModel["parts"][number] | undefined = worn.parts.find(
       ({ id }: IAutoMovieModel["parts"][number]): boolean => id === "body",
     );

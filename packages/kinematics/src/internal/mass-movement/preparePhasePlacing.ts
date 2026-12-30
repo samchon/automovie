@@ -223,7 +223,7 @@ export function preparePhasePlacing(
       });
       return relationSide;
     }
-    const links: (Sweep | null)[] = staging.bodies.map(() => null);
+    const links: (Sweep | null)[] = [];
     for (const one of relationSide.value.bodies) {
       const from: IAutoMovieStagingResult<Sweep> = begunWith(
         one,
@@ -282,6 +282,11 @@ export function preparePhasePlacing(
     const begun = (body: number): IAutoMovieStagingResult<Sweep> =>
       begunWith(body, effectiveSpeeds, second, side);
 
+    function piece(body: number): IAutoMovieResolvedPieces | undefined {
+      if (single) return findBodyPieces(pieces, body, single);
+      return placements!.get(body)?.find((one) => holdsAt(one.interval, second, side));
+    }
+
     function now(body: number): IAutoMovieStagingResult<Sweep> {
       if (body === lastBody && lastResult !== undefined) return lastResult;
       const hit: IAutoMovieStagingResult<Sweep> | undefined = local?.get(body);
@@ -291,21 +296,7 @@ export function preparePhasePlacing(
         return hit;
       }
 
-      let own: IAutoMovieResolvedPieces | undefined;
-      if (single) {
-        own = findBodyPieces(pieces, body, single);
-      } else {
-        const list: IAutoMovieResolvedPieces[] | undefined = placements!.get(body);
-        if (list !== undefined) {
-          for (let i: number = 0; i < list.length; ++i) {
-            const candidate: IAutoMovieResolvedPieces = list[i]!;
-            if (holdsAt(candidate.interval, second, side)) {
-              own = candidate;
-              break;
-            }
-          }
-        }
-      }
+      const own: IAutoMovieResolvedPieces | undefined = piece(body);
       const cached: ISweepEntry | undefined = byBody?.get(body);
       if (
         cached !== undefined &&
@@ -480,7 +471,7 @@ export function preparePhasePlacing(
       return result;
     }
 
-    return { now, begun };
+    return { now, begun, side, piece };
   };
 }
 

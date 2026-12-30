@@ -33,11 +33,15 @@ export function prepareSkinHanging(
   return (mesh, anchor) => {
     const count: number = mesh.positions.length / 3;
     const positions: number[] = Array.from(mesh.positions);
+    const palette = new Array<number>(stride * count).fill(0);
+    const blend = new Array<number>(stride * count).fill(0);
+    let width = stride;
+    let end = 0;
+    let starts: Uint32Array | undefined;
     const hung: IAutoMovieMeshSkin = {
       joints: [...joints],
-      influences: stride,
-      boneIndices: new Array<number>(stride * count).fill(0),
-      weights: new Array<number>(stride * count).fill(0),
+      boneIndices: palette,
+      weights: blend,
       ...(binds && { binds: structuredClone(binds) }),
       ...(method && { method }),
     };
@@ -52,10 +56,8 @@ export function prepareSkinHanging(
         for (let axis = 0; axis < 3; ++axis)
           ways[at + axis] = positions[at + axis]! - hit.point[axis]!;
       if (fixed && vertex > 0) {
-        for (let slot = 0; slot < stride; ++slot) {
-          hung.boneIndices[stride * vertex + slot] = hung.boneIndices[slot]!;
-          hung.weights[stride * vertex + slot] = hung.weights[slot]!;
-        }
+        palette.copyWithin(width * vertex, 0, width);
+        blend.copyWithin(width * vertex, 0, width);
         if (stance) homes.copyWithin(at, 0, 3);
         continue;
       }
@@ -75,23 +77,50 @@ export function prepareSkinHanging(
           }
         }
       }
-      // Three corners can name more joints than one vertex holds, and the lightest go.
-      const kept = [...carried].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, stride);
+      // A triangle can name three disjoint palettes. Keep every joint and
+      // record row boundaries only if the original stride is too small.
+      const kept = [...carried].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+      if (kept.length > width) {
+        width = kept.length;
+        if (fixed) palette.length = blend.length = count * width;
+        else starts ??= Uint32Array.from({ length: count }, (_, i) => i * stride);
+      }
+      if (starts) starts[vertex] = end;
       const whole = kept.reduce((sum, [, weight]) => sum + weight, 0);
       for (const [slot, [joint, weight]] of kept.entries()) {
-        hung.boneIndices[stride * vertex + slot] = joint;
-        hung.weights[stride * vertex + slot] = weight / whole;
+        palette[end + slot] = joint;
+        blend[end + slot] = weight / whole;
+      }
+      end += starts ? kept.length : stride;
+    }
+    hung.influences = width;
+    if (starts) {
+      // Work backwards so widening a row cannot overwrite unread rows.
+      palette.length = blend.length = count * width;
+      for (let i = count - 1; i >= 0; --i) {
+        const start = starts[i]!;
+        const to = width * i;
+        palette.copyWithin(to, start, end).fill(0, to + end - start, to + width);
+        blend.copyWithin(to, start, end).fill(0, to + end - start, to + width);
+        end = start;
       }
     }
     const normals: number[] | null = mesh.normals && Array.from(mesh.normals);
     if (stance && count > 0) {
-      const turns: Float64Array = prepareSkinJacobians({ ...mesh, positions, skin: hung }, stance.rest)(
+      // An anchor assigns the same influence row to every vertex.
+      const rows = fixed ? 1 : count;
+      const source = fixed ? {
+        ...mesh,
+        positions: positions.slice(0, 3),
+        skin: { ...hung, weights: blend.slice(0, width), boneIndices: palette.slice(0, width) },
+      } : { ...mesh, positions, skin: hung };
+      const turns = prepareSkinJacobians(source, stance.rest)(
         stance.bones,
-        Int32Array.from({ length: count }, (_, vertex) => vertex),
-        new Float64Array(9 * count),
+        Int32Array.from({ length: rows }, (_, vertex) => vertex),
+        new Float64Array(9 * rows),
       );
       for (let vertex: number = 0; vertex < count; ++vertex) {
-        const turn: Float64Array = turns.subarray(9 * vertex, 9 * vertex + 9);
+        const turn = fixed ? turns : turns.subarray(9 * vertex, 9 * vertex + 9);
         const way: readonly number[] = turnBack(
           turn,
           ways.subarray(3 * vertex, 3 * vertex + 3),

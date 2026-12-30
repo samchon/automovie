@@ -67,14 +67,9 @@ export function admitLinkWindow(
   const certainSpans: readonly IAutoMovieMotionInterval[] =
     hasCorruptUndecided || certainAvailable.length === 0
       ? []
-      : possibleOpen === undefined && !mergedUndecided.length
+      : mergedUndecided.length === 0
         ? possibleSpans
-        : subtractIntervals(
-            certainAvailable,
-            mergedUndecided.length === 0
-              ? mergedBlocked
-              : mergeSortedIntervals(mergedBlocked, mergedUndecided),
-          );
+        : subtractIntervals(possibleSpans, mergedUndecided);
 
   // Measure longest continuous certain and possible spans BEFORE duration filtering.
   const longestCertain: number = maxSpanLength(certainSpans);

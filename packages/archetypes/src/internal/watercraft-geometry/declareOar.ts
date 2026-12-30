@@ -147,10 +147,13 @@ export function declareOar<Id extends string, D extends string>({
         rides: ids.sweep,
       },
       {
-        // About the oar's own line, which runs outboard.
+        // Both blades turn about the shaft toward +X. Its local Y runs outboard.
         id: ids.feather,
         kind: "hinge",
-        at: { part: `oar-${name}` },
+        at: {
+          part: `oar-${name}`,
+          facing: { out: { x: 0, y: sign, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
         travel: 90,
         carries: [`blade-${name}`],
         rides: ids.dip,

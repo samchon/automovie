@@ -1,5 +1,6 @@
 import { test } from "vitest";
 
+import { readPart } from "../../../internal/test/archetypes/readPart";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
@@ -88,3 +89,53 @@ test("leans both gamepad handles outward to the back", () =>
       assertTriple(along, [(sign * 0.0056) / length, 0, -0.084 / length], `${name} axis`);
     }
   }));
+
+test.each([[0.15, 0.85], [0.16, 0.85], [0.16, 0.95]] as const)(
+  "spreads the grips across %d m with root share %d",
+  (width, handleRoot) => {
+    const pad = Gamepad.part({ width, build: { handleRoot } });
+    const end = (width - 0.038) / 2;
+    const root = end * handleRoot;
+    const length = Math.hypot(end - root, 0.084);
+    readObjects({ pad }, ({ site }) => {
+      for (const [name, sign] of [["leftGrip", 1], ["rightGrip", -1]] as const) {
+        const grip = site("pad", name);
+        assertTriple(grip.at, [sign * (end + root) / 2, 0.019, -0.0555], name);
+        assertTriple(grip.along, [sign * (end - root) / length, 0, -0.084 / length], name);
+        assertTriple(grip.out, [0, 1, 0], name);
+      }
+    });
+  },
+);
+
+test("the stick, keys and trigger use independent strokes on a deeper controller", () => {
+  const pad = Gamepad.part({
+    bodyDepth: 0.075, bodyHeight: 0.04, stickSpread: 0.07, stickHeight: 0.016, stickTilt: 15,
+    buttonDiameter: 0.01, buttonTravel: 0.003, triggerTravel: 25, triggerWidth: 0.022,
+    triggerLength: 0.02, triggerHeight: 0.014, build: { buttonSpread: 1.2, triggerRoot: 0.4 },
+  });
+  readObjects({ pad }, ({ site }) => {
+    for (const angle of [-15, 0, 7.5, 15]) {
+      const rad = angle * Math.PI / 180;
+      const state = { leftStickPitch: angle };
+      assertTriple(site("pad", "leftStick", state).at,
+        [0.035, 0.04 + 0.02 * Math.cos(rad), -0.015 + 0.02 * Math.sin(rad)], "pitch");
+      assertTriple(site("pad", "rightStick", state).at, [-0.035, 0.06, -0.015], "other stick");
+    }
+    for (const buttonSouth of [0, 0.0015, 0.003]) {
+      assertTriple(site("pad", "buttonSouth", { buttonSouth }).at,
+        [-0.045, 0.0448 - buttonSouth, -0.00075], "south");
+      assertTriple(site("pad", "buttonNorth", { buttonSouth }).at, [-0.045, 0.0448, 0.02325], "north");
+    }
+    for (const leftTrigger of [0, 12.5, 25]) {
+      const a = leftTrigger * Math.PI / 180;
+      assertTriple(site("pad", "leftTriggerFace", { leftTrigger }).at, [
+        0.053, 0.024 + 0.0054 * Math.cos(a) - 0.012 * Math.sin(a),
+        0.03 + 0.0054 * Math.sin(a) + 0.012 * Math.cos(a),
+      ], "trigger rotates round the altered hinge");
+    }
+  });
+  readPart(pad, (held) => held.refuses(
+    { leftStickPitch: -16 }, { leftStickRoll: 16 }, { buttonSouth: 0.0031 }, { leftTrigger: 26 },
+  ));
+});

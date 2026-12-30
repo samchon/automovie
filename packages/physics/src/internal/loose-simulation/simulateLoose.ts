@@ -50,10 +50,12 @@ export function simulateLoose(
   const undamped: readonly AutoMoviePhysicsLooseSimulation.IPart[] = [...matters, ...carried].flatMap(
     ({ part, declared: { damping } }) => (damping === undefined ? [part] : []),
   );
+  const loose: IAutoMovieStagedLoose[][] = bodies.map(() => []);
   if (matters.length === 0 && whole.rigids.length === 0) {
     const still = carried.map((matter) =>
       carryMatter(whole, matter, new Float64Array(0)),
     );
+    for (const [matter, { block }] of still.entries()) loose[carried[matter]!.index]!.push(block);
     return answerWith<AutoMoviePhysicsLooseSimulation.ISimulated>(
       {
         events: [],
@@ -65,11 +67,7 @@ export function simulateLoose(
         end: still.map(({ end }) => end),
         depth: 0,
         step: interval.end - interval.start,
-        loose: bodies.map((_, index) =>
-          still.filter((_one, matter) => carried[matter].index === index).map(
-            ({ block }) => block,
-          ),
-        ),
+        loose,
       },
       report.findings,
     );
@@ -141,23 +139,25 @@ export function simulateLoose(
     .map((blocks, matter) => blocks.map((block, number) => (number === blocks.length - 1 ? { ...block, ...endOf(end[matter]) } : block)));
   const still = carried.map((matter) => carryMatter(one, matter, state.rigids));
   const contacts = collectEvents(one, frames);
+  for (const [matter, blocks] of stored.entries())
+    for (const block of blocks) loose[one.matters[matter]!.index]!.push(block);
+  for (const [matter, { block }] of still.entries()) loose[carried[matter]!.index]!.push(block);
+  let depth = -Infinity;
+  let step = Infinity;
+  for (const frame of frames) {
+    depth = Math.max(depth, frame.depth);
+    step = Math.min(step, (frame.end - frame.start) / frame.count);
+  }
   return answerWith<AutoMoviePhysicsLooseSimulation.ISimulated>(
     {
       ...contacts,
       undamped,
-      loose: bodies.map((_, index) => [
-        ...stored.filter((_blocks, matter) => one.matters[matter].index === index).flat(),
-        ...still.filter((_one, matter) => carried[matter].index === index).map((
-          { block },
-        ) => block),
-      ]),
+      loose,
       pieces: storeRigids(one, frames, contacts.events),
       ...collectLoads(one, frames),
       end: [...end, ...still.map(({ end }) => end)],
-      depth: Math.max(...frames.map(({ depth }) => depth)),
-      step: Math.min(
-        ...frames.map(({ start: from, end, count }) => (end - from) / count),
-      ),
+      depth,
+      step,
     },
     report.findings,
   );

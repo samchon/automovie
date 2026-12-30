@@ -16,6 +16,23 @@ const { params } = HUMAN_TEST_PEOPLE.averageMan;
 const measures: ReturnType<typeof humanBodyAnatomyResolve> = humanBodyAnatomyResolve(params);
 const head: ReturnType<typeof humanHeadAnatomyResolve> = humanHeadAnatomyResolve(params, measures);
 
+test("places the neck floor from both calibrated eye depths before fitting the trunk", () => {
+  const unequal = {
+    ...head, face: { ...head.face, eyeGlobe: { left: { axialLength: 22 }, right: { axialLength: 26 } } },
+  };
+  const skeleton = humanHeadJointsOf(measures, unequal);
+  const shift = skeleton.eyes.right.centre[0] - skeleton.eyes.left.centre[0];
+  assert.notEqual(shift, 0);
+  const reference = floorHumanChin(EYE, measures, unequal, skeleton);
+  for (const sign of [-1, 1]) {
+    const left: AutoMovieVector3Tuple = [30, 1500 + sign, 80 - 2 * sign];
+    const right: AutoMovieVector3Tuple = [-30, 1500 - sign, 80 + shift + 2 * sign];
+    const floor = floorHumanChin(left, measures, unequal, skeleton, undefined, right);
+    for (const name of ["menton", "end"] as const)
+      assert.ok(floor[name].every((value, axis) => Math.abs(value - reference[name][axis]!) < 1e-9));
+  }
+});
+
 test("runs the floor back and down from the menton at the stated inclination", (): void => {
   for (const submentalInclination of [5, 35]) {
     const { menton, shortest, end }: IHumanChinFloor = floorHumanChin(EYE, measures, { ...head, submentalInclination });

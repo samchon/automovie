@@ -111,7 +111,7 @@ const FRONT: number = 0.032;
 const ROOT: { readonly aside: number; readonly up: number; readonly back: readonly [women: number, men: number] } = {
   aside: 0.345,
   up: 0.25,
-  back: [0.0614, 0.063],
+  back: [0.038, 0.042],
 };
 /**
  * At the lower end of the bone the wall of the nose meets the cheek this many times as far aside as the wing: the bony base is 0.7 to 0.8
@@ -159,7 +159,7 @@ const ORBIT: readonly [women: number, men: number] = [111.3 / 105.5, 113.3 / 111
  * sides like the forehead over it. A parabola through the same three points lies a millimetre deeper over the pupil, and the forehead of a
  * woman would stand out over it.
  */
-const BROW: readonly [women: number, men: number] = [0.8, 0.78];
+const BROW: readonly [women: number, men: number] = [0.84, 0.82];
 /** The head is broader than the outer ends of the brow by this share at least. ESTIMATE: it is by a quarter on adults. */
 const BESIDE_BROW: number = 1.05;
 /**
@@ -503,6 +503,11 @@ export function measureHumanHead(
   const half: number = Math.max(own.eurion[0], zygofrontale[0] * BESIDE_BROW);
   /** Share of the depth of half an ellipse over the breadth of the head that it has fallen back so far aside. */
   const fallen = (left: number): number => 1 - Math.sqrt(1 - left * left / (half * half));
+  // The medial end and the point over the pupil lie on one level
+  // supraorbital ridge. The separate superciliary landmark sits above
+  // the same pupil. Giving the medial end a second height would tilt the
+  // underlying support of the brow across the inner eye. Use the same
+  // share of this person's glabella height at both anatomical landmarks.
   const ridge = (aside: number, share: number): AutoMovieVector3Tuple =>
     [
       aside * pupil,

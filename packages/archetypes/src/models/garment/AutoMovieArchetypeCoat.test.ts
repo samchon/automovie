@@ -228,7 +228,9 @@ describe("AutoMovieArchetypeCoat", (): void => {
     // Absent: default metal buckle frame; null: tied belt without buckle; stated: author's buckle.
     assert.equal(beltOf(result.value).length, 1);
     assert.equal(beltOf(result.value)[0]![0], "leftBelt");
-    assert.ok(Number(beltOf(result.value)[0]![1]) > 0);
+    // The 40 by 24 mm opening removes the centre of a 50 by 34 mm frame.
+    const frameMass = (0.05 * 0.034 - 0.04 * 0.024) * 0.004 * 7000;
+    assert.ok(Math.abs(Number(beltOf(result.value)[0]![1]) - frameMass) < 1e-10);
     assert.deepEqual([beltOf(tied.value), beltOf(buckled.value)], [[], [["leftBelt", 0.03]]]);
     assert.deepEqual(overlays.map(({ id, panel, side }) => [id, panel, side]),
       [["left.loop", "left.back", "outer"], ["right.loop", "right.back", "outer"]]);

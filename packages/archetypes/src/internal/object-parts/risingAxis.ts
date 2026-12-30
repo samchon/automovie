@@ -1,11 +1,6 @@
 import { difference } from "../authored-measures/difference";
-import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
 import type { IObjectPart } from "./IObjectPart";
 import { OBJECT_TURNS } from "./OBJECT_TURNS";
-import { composedTurn } from "./composedTurn";
-import { product } from "./product";
-import { tilted } from "./tilted";
 
 type Measure = IObjectPart.Measure;
 
@@ -14,34 +9,29 @@ type Measure = IObjectPart.Measure;
  * as a brush or a whisk does on a table.
  *
  * @param butt Radius of the butt, whose end is at the origin, metres.
- * @param rise The angle of the axis over the ground, degrees.
+ * @param contact The spot on the head in the frame of the butt's centre.
+ * @param height Its resting height, metres. Zero for an edge, the radius for a round end's centre.
  */
-export function risingAxis(butt: Measure, rise: Measure): {
-  /** A place by its way from the end of the butt along the axis and up from it, metres. */
-  readonly place: (along: Measure, up?: Measure) => IObjectPart.Point;
-
-  /** Turns the object's `+Z` along the axis. */
-  readonly turn: IObjectPart.Turn;
-
-  /** Turns `+Y` along the axis, and `+Z` to the side toward the ground. */
-  readonly rod: IObjectPart.Turn;
+export function risingAxis(butt: Measure, contact: IObjectPart.Point, height: Measure = 0): {
+  readonly fixed: Readonly<Record<"axis", IObjectPart.IPlaced>>;
+  readonly place: (along: Measure, up?: Measure) => IObjectPart.IPlaced;
 } {
-  const sine: Measure = { function: "sin", of: rise };
-  const cosine: Measure = { function: "cos", of: rise };
-  const turn: IObjectPart.Turn = tilted("x", scaled<string>(-1, rise));
   return {
-    place: (along, up = 0) => {
-      const way: Measure = difference<string>(along, butt);
-      return [
-        0,
-        sum<string>(butt, sum<string>(product<string>(way, sine), product<string>(up, cosine))),
-        sum<string>(
-          butt,
-          difference<string>(product<string>(way, cosine), product<string>(up, sine)),
-        ),
-      ];
+    fixed: {
+      axis: {
+        at: [0, butt, butt],
+        turns: [{
+          axis: "x",
+          until: {
+            point: contact,
+            plane: { xyz: [0, difference<string>(height, butt), 0], xyzw: OBJECT_TURNS.IDENTITY },
+          },
+        }],
+      },
     },
-    turn,
-    rod: composedTurn(turn, OBJECT_TURNS.Y_TO_POS_Z),
+    place: (along, up = 0) => ({
+      on: "axis",
+      at: [0, up, difference<string>(along, butt)],
+    }),
   };
 }

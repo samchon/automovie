@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPicture } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type {
   AutoMovieFilmFindingKind,
   IAutoMovieCompilerDependency,
@@ -46,6 +46,7 @@ export function bindEdit(
 ): IFilmResult<IBoundEdit, IBoundEdit | null> {
   const defaultMode: "full" | "clock" = options?.mode ?? "full";
   const targetEntryId: string | undefined = options?.entryId;
+  const track = defaultMode === "full" && targetEntryId === undefined;
   const selection: IAutoMovieCompilerSelection<"sequence"> = typeof input === "string"
     ? { target: "sequence", id: input }
     : input.type === "sequence"
@@ -54,6 +55,7 @@ export function bindEdit(
   const selected: {
     readonly shot: IAutoMovieCompilerSelection<"shot">;
     readonly mode: "full" | "clock";
+    readonly lookup?: IAutoMovieCompilerDependency;
   }[] = [];
   const tracedProjection = traceRequest(request, () =>
     request.run<IBoundEdit["sequence"] | null, AutoMovieFilmFindingKind>({ selection }, (
@@ -130,22 +132,25 @@ export function bindEdit(
               });
         }
       } else {
+        function select(
+          use: Parameters<typeof findScope<"shot">>[2],
+          owners: readonly IAutoMovieCompilerOwner[],
+        ): void {
+          const resolve = () => findScope(context, "shot", use, owners);
+          // A nearer declaration may have been absent. Keep those reads
+          // with this occurrence even when the resolved shot is shared.
+          if (track && use.type === "reference" && !use.scope) {
+            const { value, dependency } = traceRequest(request, resolve);
+            selected.push({ shot: value, mode: defaultMode, lookup: dependency });
+          } else selected.push({ shot: resolve(), mode: defaultMode });
+        }
         for (const entry of entries)
           if (entry.type === "play")
-            selected.push({
-              shot: findScope(context, "shot", entry.shot, [
-                ...scope,
-                { type: "play", id: entry.id },
-              ]),
-              mode: defaultMode,
-            });
+            select(entry.shot, [...scope, { type: "play", id: entry.id }]);
         layers = member.field("layers")?.value;
         for (const layer of layers ?? [])
           for (const clip of layer.clips)
-            selected.push({
-              shot: findScope(context, "shot", clip.shot, scope),
-              mode: defaultMode,
-            });
+            select(clip.shot, scope);
       }
       const profile: IBoundEdit["sequence"]["propagationProfile"] = member.field("propagationProfile")?.value;
       return { success: true, value: { type: "sequence", id: selection.id, name: member.field("name")!.value,
@@ -168,7 +173,14 @@ export function bindEdit(
   const bindings: Map<string, IBinding> = new Map();
   const ranges: Map<string, ISourceRange | null> = new Map();
   const failures: Map<number, IAutoMovieResult.IFailure<null, IFilmFinding>> = new Map();
+  const shared = new Map<object, IAutoMovieCompilerDependency>();
+  function capture<T extends object>(read: () => T, owner?: (value: T) => object): T {
+    const { value, dependency } = traceRequest(request, read);
+    shared.set(owner ? owner(value) : value, dependency);
+    return value;
+  }
   const cache: IBindCache = {
+    ...(track && { capture }),
     shots: new Map(),
     stagings: new Map(),
     sceneSteps: new Map(),
@@ -204,38 +216,52 @@ export function bindEdit(
   );
   type IScene = NonNullable<(typeof scenes)[number]>;
   const prefixes = new Map<IScene, IAutoMovieCompilerDependency>();
+  function combine(
+    owner: unknown,
+    rows: readonly (IAutoMovieCompilerDependency | undefined)[],
+  ): IAutoMovieCompilerDependency {
+    const digests: string[] = [];
+    for (const row of rows) {
+      const digest = row?.complete ? row.digest : null;
+      if (digest === null) return { complete: false, digest: null };
+      digests.push(digest);
+    }
+    return { complete: true, digest: Plain.digestPlainContent([owner, digests]) };
+  }
   // Seal each ordered prefix once. The report belongs to the handoff that
   // opened it, so a sibling continuing at another instant stays independent.
-  function prefix(scene: IScene): IAutoMovieCompilerDependency {
-    const pending: IScene[] = [];
-    for (let node: IScene | null = scene; node && !prefixes.has(node); node = node.earlier)
-      pending.push(node);
+  function prefix(scene: IScene, chain?: IBinding.IEarlierNode): IAutoMovieCompilerDependency {
+    const pending: { scene: IScene; key: string | undefined }[] = [];
+    for (let node: IScene | null = scene; node && !prefixes.has(node); node = node.earlier) {
+      pending.push({ scene: node, key: chain?.key });
+      chain = chain?.earlier ?? undefined;
+    }
     while (pending.length) {
-      const node = pending.pop()!;
+      const { scene: node, key } = pending.pop()!;
       const prior = node.earlier && prefixes.get(node.earlier)!;
-      const rows = prior ? [prior, ...node.direct] : node.direct;
-      if (rows.length === 1) prefixes.set(node, rows[0]!);
-      else if (rows.some((row) => !row.complete || row.digest === null))
-        prefixes.set(node, { complete: false, digest: null });
-      else {
-        const encoded = JSON.stringify(["continuation", node.staging,
-          node.asked.continues?.second, rows.map((row) => row.digest)]);
-        prefixes.set(node, { complete: true, digest: AutoMovieGeometryPicture.digestAutoMovieBytes(
-          new Uint8Array(AutoMovieGeometryPicture.utf8Bytes(encoded)),
-        ) });
-      }
+      const step = key === undefined ? undefined : cache.sceneSteps.get(key);
+      const edge = step && shared.get(step);
+      prefixes.set(node, combine(
+        ["continuation", key, node.staging, node.asked.continues?.second],
+        prior ? [prior, edge, ...node.direct] : [edge, ...node.direct],
+      ));
     }
     return prefixes.get(scene)!;
   }
   function dependencies(index: number): readonly IAutoMovieCompilerDependency[] {
-    const rows = [readDeps[index]!];
+    const projection = reads[index]!.value;
+    const lookup = selected[index]!.lookup;
+    const rows: IAutoMovieCompilerDependency[] = lookup ? [lookup] : [];
+    rows.push(projection
+      ? combine(["shot", projection.selection], [readDeps[index], shared.get(projection.staging)])
+      : readDeps[index]!);
     const scene = scenes[index];
-    if (scene) rows.push(prefix(scene));
+    if (scene) rows.push(prefix(scene, projection?.chain));
     const report = reports.get(index);
     if (report) rows.push(report);
     return rows;
   }
-  const entryDependencies = defaultMode === "full" && targetEntryId === undefined
+  const entryDependencies = track
     ? new Map<string, readonly IAutoMovieCompilerDependency[]>()
     : undefined;
   let next: number = 0;

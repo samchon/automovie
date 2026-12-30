@@ -4,12 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMixer } from "../../models/architecture/interior/AutoMovieArchetypeMixer";
+import { AutoMovieArchetypeContact as Contact } from "../../primitives/AutoMovieArchetypeContact";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { asPartUse } from "./asPartUse";
-import { declareMixerPart } from "./declareMixerPart";
 import { partFrame } from "./partFrame";
 import { partPort } from "./partPort";
 
@@ -17,6 +17,7 @@ import { partPort } from "./partPort";
  * Mount a reusable mixer onto a basin or kitchen sink deck of stated dimensions.
  */
 export function declareMixerDeckPart(
+  compose: typeof AutoMovieArchetypeMixer.compose,
   params: AutoMovieArchetypeMixer.IDeckParams = {},
 ): IAutoMoviePartAssembly {
   const width = params.width ?? 0.6;
@@ -27,7 +28,7 @@ export function declareMixerDeckPart(
   const mixerUse =
     params.mixer !== undefined
       ? asPartUse(params.mixer)
-      : A.use(declareMixerPart());
+      : A.use(compose());
 
   const halfThickness = scaled(0.5, thickness);
   const negHalfThickness = scaled(-0.5, thickness);
@@ -45,8 +46,7 @@ export function declareMixerDeckPart(
     },
     sites: {
       top: {
-        frame: partFrame([0, halfThickness, 0]),
-        surface: { type: "rectangle", width, depth },
+        ...Contact.of({ frame: partFrame([0, halfThickness, 0]), shape: { type: "pad", width, depth } }),
         material,
       },
     },

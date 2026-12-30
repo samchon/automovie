@@ -64,15 +64,34 @@ export function partOutside(
 
   const mesh: IAutoMovieMesh = realizeGeometry(part.geometry).mesh;
   const count: number = mesh.positions.length / 3;
-  const outside: readonly Float64Array[] = solids.map(
-    (): Float64Array => new Float64Array(count),
-  );
   const scratch: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
-  for (let vertex: number = 0; vertex < count; ++vertex) {
+  function pointAt(vertex: number): IAutoMovieVector3 {
     scratch.x = mesh.positions[3 * vertex]! * scale.x;
     scratch.y = mesh.positions[3 * vertex + 1]! * scale.y;
     scratch.z = mesh.positions[3 * vertex + 2]! * scale.z;
-    const point: IAutoMovieVector3 = place(scratch);
+    return place(scratch);
+  }
+
+  // For one convex solid the maximum over faces is the maximum over
+  // referenced vertices. A union needs the original face grouping.
+  if (solids.length === 1) {
+    const used = referencedVertices(mesh.indices, count);
+    if (used !== undefined) {
+      const solid: IOutsideSolid = solids[0]!;
+      let most: number = 0;
+      for (let vertex: number = 0; vertex < count; ++vertex) {
+        if (used !== null && used[vertex] === 0) continue;
+        most = Math.max(most, solid.distance(pointAt(vertex)));
+      }
+      return most;
+    }
+  }
+
+  const outside: readonly Float64Array[] = solids.map(
+    (): Float64Array => new Float64Array(count),
+  );
+  for (let vertex: number = 0; vertex < count; ++vertex) {
+    const point: IAutoMovieVector3 = pointAt(vertex);
     for (const [index, solid] of solids.entries())
       outside[index]![vertex] = solid.distance(point);
   }
@@ -88,6 +107,30 @@ export function partOutside(
     most = Math.max(most, least);
   }
   return most;
+}
+
+/**
+ * Mark referenced vertices, keeping the drawing's order and coordinates.
+ *
+ * A non-indexed drawing uses every vertex. Leave incomplete or invalid
+ * triangles to the face calculation to retain the original offset rules.
+ *
+ * @reference [meshoptimizer](https://github.com/zeux/meshoptimizer/blob/master/src/vfetchoptimizer.cpp)
+ * identifies used vertices from the index stream.
+ */
+function referencedVertices(
+  indices: IAutoMovieMesh["indices"],
+  count: number,
+): Uint8Array | null | undefined {
+  if (!Number.isInteger(count) || (indices?.length ?? count) % 3 !== 0)
+    return undefined;
+  if (indices === null) return null;
+  const used = new Uint8Array(count);
+  for (const index of indices) {
+    if (used[index] === undefined) return undefined;
+    used[index] = 1;
+  }
+  return used;
 }
 
 function primitiveOutside(

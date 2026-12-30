@@ -12,6 +12,7 @@ import { MODEL_CLEAR_FIELD } from "./MODEL_CLEAR_FIELD";
 import { MODEL_ELLIPTIC_ARC_FIELD } from "./MODEL_ELLIPTIC_ARC_FIELD";
 import { MODEL_KEYED_CHAIN_FIELD } from "./MODEL_KEYED_CHAIN_FIELD";
 import { MODEL_LENGTH_FIELD } from "./MODEL_LENGTH_FIELD";
+import { MODEL_LOFT_ORDER_FIELD } from "./MODEL_LOFT_ORDER_FIELD";
 import { MODEL_OUTLINE_POINT_FIELD } from "./MODEL_OUTLINE_POINT_FIELD";
 import { MODEL_OVAL_SECTION_FIELD } from "./MODEL_OVAL_SECTION_FIELD";
 import { MODEL_PLACE } from "./MODEL_PLACE";
@@ -90,6 +91,28 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
           across: modelAxesField(null),
         },
       },
+      wall: {
+        fields: {
+          from: {
+            fields: {
+              outer: MODEL_PLACE.metres,
+              inner: MODEL_PLACE.metres,
+            },
+          },
+          to: {
+            fields: {
+              outer: MODEL_PLACE.metres,
+              inner: MODEL_PLACE.metres,
+            },
+          },
+          overlap: {
+            fields: {
+              normal: modelAxesField(null),
+              depth: MODEL_PLACE.metres,
+            },
+          },
+        },
+      },
       from: MODEL_ANCHOR_FIELD,
       to: MODEL_ANCHOR_FIELD,
       length: { fields: { radii: MODEL_PLACE.ratio } },
@@ -102,6 +125,7 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
       type: MODEL_PLACE.fixed,
       width: MODEL_PLACE.metres,
       thickness: MODEL_PLACE.metres,
+      sagitta: MODEL_PLACE.metres,
       from: MODEL_ANCHOR_FIELD,
       to: MODEL_ANCHOR_FIELD,
       across: modelAxesField(null),
@@ -152,6 +176,24 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
     },
     path: {
       type: MODEL_PLACE.fixed,
+      helix: {
+        fields: {
+          start: MODEL_PLACE.degrees,
+          turns: MODEL_PLACE.ratio,
+          radius: MODEL_PLACE.metres,
+          rise: MODEL_PLACE.metres,
+          segmentsPerTurn: MODEL_PLACE.ratio,
+          taper: MODEL_PLACE.ratio,
+        },
+      },
+      fixedEnds: {
+        fields: {
+          pull: modelAxesField(null),
+          offset: MODEL_PLACE.metres,
+          travel: MODEL_PLACE.metres,
+          segments: MODEL_PLACE.ratio,
+        },
+      },
       points: {
         list: {
           fields: {
@@ -162,6 +204,7 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
         },
       },
       radius: MODEL_PLACE.metres,
+      inner: MODEL_PLACE.metres,
       section: {
         fields: {
           width: MODEL_PLACE.metres,
@@ -211,6 +254,19 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
       type: MODEL_PLACE.fixed,
       outer: { list: MODEL_OUTLINE_POINT_FIELD },
       holes: { list: { list: MODEL_OUTLINE_POINT_FIELD } },
+      holeGrid: {
+        fields: {
+          rings: MODEL_PLACE.ratio,
+          pitch: MODEL_PLACE.metres,
+          radius: MODEL_PLACE.metres,
+          segments: MODEL_PLACE.ratio,
+          center: modelPlaneField(),
+        },
+      },
+      rectangularHoles: { list: { fields: {
+        x: MODEL_PLACE.metres, y: MODEL_PLACE.metres,
+        width: MODEL_PLACE.metres, height: MODEL_PLACE.metres,
+      } } },
       keyedOuter: MODEL_KEYED_CHAIN_FIELD,
       keyedHoles: { list: MODEL_KEYED_CHAIN_FIELD },
       paintZones: {
@@ -268,14 +324,27 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
     },
     loft: {
       type: MODEL_PLACE.fixed,
+      order: MODEL_LOFT_ORDER_FIELD,
       outer: { list: LOFT_SECTION },
+      curves: {
+        list: {
+          fields: {
+            after: MODEL_PLACE.ratio,
+            axis: MODEL_PLACE.fixed,
+            quarter: MODEL_PLACE.fixed,
+            segments: MODEL_PLACE.ratio,
+          },
+        },
+      },
       inner: { list: LOFT_SECTION },
       holes: { list: { list: LOFT_SECTION } },
       closed: MODEL_PLACE.fixed,
     },
     ring: {
       type: MODEL_PLACE.fixed,
-      profile: { list: modelPlaneField() },
+      profile: {
+        list: { fields: { ...modelPlaneField().fields, ...MODEL_ELLIPTIC_ARC_FIELD.fields } },
+      },
       segments: MODEL_PLACE.ratio,
       arc: MODEL_ARC_FIELD,
       radii: MODEL_PLACE.fixed,
@@ -305,6 +374,13 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
             y: MODEL_PLACE.metres,
             outer: MODEL_PLACE.metres,
             inner: MODEL_PLACE.metres,
+            ellipse: {
+              fields: {
+                degrees: MODEL_PLACE.degrees,
+                widest: MODEL_PLACE.fixed,
+                intervals: MODEL_PLACE.ratio,
+              },
+            },
             round: {
               fields: {
                 radius: MODEL_PLACE.metres,

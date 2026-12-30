@@ -9,6 +9,8 @@ import {
   hypotBinary64,
   sinBinary64,
 } from "../binary64/binary64Operations";
+import { MAX_TUBE_ROWS } from "./MAX_TUBE_ROWS";
+import { expandTubeIntervals } from "./expandTubeIntervals";
 import { roundSegments } from "./roundSegments";
 
 /**
@@ -20,8 +22,9 @@ import { roundSegments } from "./roundSegments";
  * exactly `r`.
  */
 export function roundTube(
-  stations: readonly IAutoMovieModelShapeTube.IStation[],
+  source: readonly IAutoMovieModelShapeTube.IStation[],
 ): readonly Station[] {
+  const stations = expandTubeIntervals(source);
   if (!stations.some(({ round }) => round)) return stations;
   const last: number = stations.length - 1;
   const outer = (i: number): IAutoMovieVector2 => ({
@@ -132,7 +135,7 @@ export function roundTube(
   }
 }
 
-type Station = Omit<IAutoMovieModelShapeTube.IStation, "round">;
+type Station = Omit<IAutoMovieModelShapeTube.IStation, "round" | "ellipse">;
 
 function toward(
   from: IAutoMovieVector2,
@@ -143,6 +146,3 @@ function toward(
     throw new RangeError("A rounded edge needs a face on both sides");
   return { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
 }
-
-/** Upper bound on emitted rounded-tube station rows before allocation. */
-const MAX_TUBE_ROWS: number = 65536;

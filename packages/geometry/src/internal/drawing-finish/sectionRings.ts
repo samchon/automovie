@@ -57,16 +57,28 @@ export function sectionRings(
       );
     }
     case "rectangle": {
-      const largest: number = Math.max(...own(type).map((
-        { section: { round = 0 }, scale: [u, v] },
-      ) =>
-        round * ruler.unit * Math.max(u, v)));
-      const steps: number = largest > 0 ? roundSegments(largest, 90) : 0;
-      return own(type).map((
+      let largest = 0;
+      const rows = own(type).map((
         { section: { half = [1, 1], centre = [0, 0], round = 0 }, scale: [u, v] },
       ) => {
+        const size = pair(half);
+        if (typeof round === "number") {
+          const radius = round * ruler.unit;
+          largest = Math.max(largest, radius * Math.max(u, v));
+          return { size, centre, u, v, radius };
+        }
+        if (round.length !== 2 || !round.every((share) => share >= 0 && share <= 1))
+          throw new RangeError("A corner radius must be a share from zero to one of its half side.");
+        const radius = [size[0] * round[0], size[1] * round[1]] as const;
+        // The larger scaled radius bounds the error of both components
+        // of the affine image of the unit circular arc.
+        largest = Math.max(largest, Math.abs(u * radius[0]), Math.abs(v * radius[1]));
+        return { size, centre, u, v, radius };
+      });
+      const steps = largest > 0 ? roundSegments(largest, 90) : 0;
+      return rows.map(({ size, centre, u, v, radius }) => {
         const [x, y] = pair(centre);
-        return roundedRing(pair(half), round * ruler.unit, steps)
+        return roundedRing(size, radius, steps)
           .map((point) => ({ x: u * (x + point.x), y: v * (y + point.y) }));
       });
     }

@@ -10,7 +10,7 @@ import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
-import { geared } from "../rig-ties/geared";
+import { AutoMovieArchetypeDrive as Drive } from "../../templates/AutoMovieArchetypeDrive";
 import { BLINDS_BUILD } from "./BLINDS_BUILD";
 import { WINDOW_COVERING_COLORS } from "./WINDOW_COVERING_COLORS";
 import { drawWindowCovering } from "./drawWindowCovering";
@@ -65,7 +65,7 @@ export function createVenetianBlindsArchetype(
     parent: {
       part: "head-rail",
       align: { x: side === 1 ? "max" : "min", y: "min", z: "max" },
-      offset: { x: mul(-side * build.inset, headHeight) },
+      offset: { x: mul(-side, mul(build.inset, headHeight)) },
     },
     child: { part: id, align: { y: "min", z: "min" } },
   });
@@ -115,7 +115,7 @@ export function createVenetianBlindsArchetype(
     lines: [
       ...LADDER.map(
         ({ id, side, edge }): Node<IAutoMovieModelLine> => {
-          const at = { x: mul(side * build.ladder, width), z: mul(0.5 * edge, slatDepth) };
+          const at = { x: mul(side, mul(build.ladder, width)), z: mul(mul<never>(0.5, edge), slatDepth) };
           return {
             id,
             radius: mul(build.ladderCord, cordRadius),
@@ -167,7 +167,7 @@ export function createVenetianBlindsArchetype(
           plane: {
             part: "head-rail",
             align: { y: "min" },
-            offset: { y: mul(-params.slatCount - 1, stackPitch) },
+            offset: { y: mul(sub<Dimension>(-1, { dimension: "slatCount" }), stackPitch) },
           },
         },
         carries: ["bottom-bar"],
@@ -234,7 +234,7 @@ export function createVenetianBlindsArchetype(
           },
         ],
         couplings: [
-          geared<Dimension>("slat", "slatTilt"),
+          Drive.follow<Dimension>({ id: "slatGear", leader: "slatTilt", follower: "slat" }),
           {
             // A slat hangs still until the stack below reaches it.
             type: "pickup",
@@ -250,7 +250,7 @@ export function createVenetianBlindsArchetype(
     ],
     rig: {
       couplings: [
-        geared<Dimension>("cordPull", "lift"),
+        Drive.follow<Dimension>({ id: "cordPullGear", leader: "lift", follower: "cordPull" }),
         {
           type: "pickup",
           id: "barPickup",

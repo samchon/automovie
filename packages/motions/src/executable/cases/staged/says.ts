@@ -20,7 +20,7 @@ export function says(id: string, person: string, from: IAutoMovieInstantReferenc
     begin = end;
   }
   const [first, ...others] = cues;
-  return AutoMovieMotionSignal.speak({ id, location: here(), from, body: person, shapes: AutoMovieHumanSounds, owns: [], cues: [first!, ...others], change: 0.07 });
+  return AutoMovieMotionSignal.speak({ id, location: here(), from, body: person, shapes: AutoMovieHumanSounds, owns: [], cues: [first!, ...others], change: 0.07, ramp: 0 });
 }
 
 /** One sound after another with its seconds, and a breath between two groups of words. */

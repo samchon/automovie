@@ -42,12 +42,12 @@ export function buildRollingIndex(
   for (const table of [leads, writtenMap])
     for (const coordinates of table.values())
       for (const windows of coordinates.values())
-        if (windows.length > 1) unite(windows, table === leads);
+        if (windows.length > 1) uniteRollingWindows(windows, table === leads);
   return { leads, written: writtenMap };
 }
 
 /** Keep the union in place. Isolated instants can lead, but cannot be written. */
-function unite(windows: IAutoMovieMotionInterval[], closed: boolean): void {
+export function uniteRollingWindows(windows: IAutoMovieMotionInterval[], closed: boolean): void {
   let ordered = true;
   for (let index = 0; index < windows.length; ++index) {
     const { start, end } = windows[index]!;

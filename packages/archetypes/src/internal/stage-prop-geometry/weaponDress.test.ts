@@ -64,6 +64,14 @@ describe("stage props in high detail", (): void => {
       }
     const slot = points("socket-upper").filter(({ y }) => y < -BUILD.slotEnd - 1e-9);
     assert.ok(slot.length > 0 && slot.every(({ x }) => Math.abs(x) >= 0.5 * BUILD.slot - 1e-9));
+    // The collar adds material outside the wall without widening the cut.
+    const lip = slot.filter(({ y }) => Math.abs(y + BUILD.socket) <= 1e-9);
+    for (const side of [-1, 1])
+      for (const radius of [bore, bore + 1.8 * BUILD.wall])
+        assert.ok(lip.some(({ x, z }) =>
+          Math.abs(x - side * BUILD.slot / 2) <= 1e-9 &&
+          Math.abs(Math.hypot(x, z + BUILD.crank) - radius) <= 1e-9,
+        ), `slot at ${side}, radius ${radius}`);
   });
 
   test("presses grooves into a full magazine, straight or bent", (): void => {

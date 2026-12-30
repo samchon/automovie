@@ -2,11 +2,13 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { IModelMeasure } from "../model-draw/IModelMeasure";
 import type { IModelField } from "../model-fields/IModelField";
+import { MODEL_FINISH_FIELD } from "../model-fields/MODEL_FINISH_FIELD";
 import { MODEL_PLACE } from "../model-fields/MODEL_PLACE";
 import { MODEL_SHAPE_FIELD } from "../model-fields/MODEL_SHAPE_FIELD";
 import { MODEL_SURFACE_FIELD } from "../model-fields/MODEL_SURFACE_FIELD";
 import { readModelField } from "../model-fields/readModelField";
 import { evaluatePartExpression } from "./evaluatePartExpression";
+import { setOwnProperty } from "./setOwnProperty";
 
 /**
  * Resolve numeric `IBind` expressions within a single leaf, frame, port, site, boundary,
@@ -20,9 +22,10 @@ export function bindPartPayload<T>(
   units: Readonly<Record<string, string>>,
   scope: { measures?: Map<object, IModelMeasure> } = {},
   checkRepeat?: (path: readonly (string | number)[], count: number) => void,
+  declaration?: IModelField.Reference,
 ): T {
   const path: (string | number)[] | undefined = checkRepeat && [];
-  return visit(payload) as T;
+  return visit(payload, declaration) as T;
 
   function visit(node: unknown, at?: IModelField.Reference): unknown {
     if (node === null || typeof node !== "object") return node;
@@ -31,12 +34,26 @@ export function bindPartPayload<T>(
     if (Array.isArray(node)) {
       let out: unknown[] | undefined;
       for (let i: number = 0; i < node.length; ++i) {
-        const item: unknown = node[i];
+        const original: unknown = node[i];
+        let item = original;
         path?.push(i);
+        if (field === MODEL_FINISH_FIELD.bodies && item && typeof item === "object" &&
+            "enabled" in item && item.enabled !== undefined) {
+          path?.push("enabled");
+          const enabled = visit(item.enabled, MODEL_PLACE.ratio);
+          path?.pop();
+          if (enabled === 0) {
+            out ??= node.slice(0, i);
+            path?.pop();
+            continue;
+          }
+          if (enabled !== 1) throw new RangeError("A finish body condition must give 0 or 1.");
+          if (item.enabled !== 1) item = { ...item, enabled };
+        }
         const mapped: unknown = visit(item, i === 0 ? field?.head ?? field?.list : field?.list);
         path?.pop();
-        if (out !== undefined) out[i] = mapped;
-        else if (!Object.is(mapped, item)) {
+        if (out !== undefined) out.push(mapped);
+        else if (!Object.is(mapped, original)) {
           out = node.slice(0, i);
           out[i] = mapped;
         }
@@ -50,7 +67,7 @@ export function bindPartPayload<T>(
         values,
         units,
         path?.at(-2) === "repeat" && path.at(-1) === "count" ? "" :
-          field?.number === "m" || field?.number === "degrees" ? field.number : undefined,
+          field?.number ?? undefined,
         scope.measures ??= new Map(),
       );
     }
@@ -63,9 +80,9 @@ export function bindPartPayload<T>(
     const fields: IModelField.Fields | undefined =
       typeof record.type === "string" && field?.types ? field.types[record.type] : field?.fields;
     let out: Record<string, unknown> | undefined;
-    const entries: readonly (readonly [string, unknown])[] = Object.entries(record);
-    for (let i: number = 0; i < entries.length; ++i) {
-      const [key, value] = entries[i]!;
+    for (const key in record) {
+      if (!Object.hasOwn(record, key)) continue;
+      const value: unknown = record[key];
       const slot: IModelField.Reference | undefined = fields?.[key] ?? field?.entries ??
         (Object.hasOwn(PART_FIELDS, key) ? PART_FIELDS[key] : undefined);
       path?.push(key);
@@ -73,14 +90,15 @@ export function bindPartPayload<T>(
       if (key === "count" && path?.at(-2) === "repeat" && typeof mapped === "number")
         checkRepeat?.(path, mapped);
       path?.pop();
-      if (out !== undefined) out[key] = mapped;
+      if (out !== undefined) setOwnProperty(out, key, mapped);
       else if (!Object.is(mapped, value)) {
         out = {};
-        for (let j: number = 0; j < i; ++j) {
-          const [prevKey, prevVal] = entries[j]!;
-          out[prevKey] = prevVal;
+        for (const prevKey in record) {
+          if (!Object.hasOwn(record, prevKey)) continue;
+          if (prevKey === key) break;
+          setOwnProperty(out, prevKey, record[prevKey]);
         }
-        out[key] = mapped;
+        setOwnProperty(out, key, mapped);
       }
     }
     return out ?? node;
@@ -93,12 +111,48 @@ const PART_FIELDS: IModelField.Fields = {
   rows: { list: { fields: { sites: { entries: { list: MODEL_PLACE.metres } } } } },
   surface: MODEL_SURFACE_FIELD,
   xyz: { list: MODEL_PLACE.metres },
-  interval: { list: MODEL_PLACE.metres },
+  interval: { list: MODEL_PLACE.metres, fields: { fractions: { list: MODEL_PLACE.ratio } } },
+  fit: {
+    fields: { radius: MODEL_PLACE.metres, clearance: { list: MODEL_PLACE.metres } },
+  },
   width: MODEL_PLACE.metres,
   depth: MODEL_PLACE.metres,
   height: MODEL_PLACE.metres,
   radius: MODEL_PLACE.metres,
   length: MODEL_PLACE.metres,
+  projection: MODEL_PLACE.metres,
+  project: {
+    fields: {
+      normalOffset: MODEL_PLACE.metres,
+      offset: { list: MODEL_PLACE.metres },
+      edge: MODEL_PLACE.ratio,
+      at: MODEL_PLACE.ratio,
+      arc: MODEL_PLACE.ratio,
+      angle: MODEL_PLACE.degrees,
+    },
+  },
+  bears: {
+    fields: {
+      rupture: MODEL_PLACE.pascals,
+      root: { list: MODEL_PLACE.metres },
+    },
+  },
+  until: {
+    fields: {
+      point: { list: MODEL_PLACE.metres },
+      plane: {
+        fields: {
+          xyz: { list: MODEL_PLACE.metres },
+        },
+      },
+      within: {
+        fields: {
+          min: MODEL_PLACE.degrees,
+          max: MODEL_PLACE.degrees,
+        },
+      },
+    },
+  },
 };
 
 function isExpressionObject(record: Readonly<Record<string, unknown>>): boolean {
@@ -109,6 +163,5 @@ function isExpressionObject(record: Readonly<Record<string, unknown>>): boolean 
     "right" in record
   )
     return true;
-  if (typeof record.function === "string" && "of" in record) return true;
-  return false;
+  return record.function === "ordered" || (typeof record.function === "string" && "of" in record);
 }

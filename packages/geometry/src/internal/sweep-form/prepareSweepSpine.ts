@@ -8,6 +8,10 @@ import type {
 import { missGeometry } from "../geometry-result/missGeometry";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
+import { arcSegments } from "../model-form/arcSegments";
+import { drawingBudget } from "../model-form/drawingBudget";
+import { ellipseAxes } from "../model-form/ellipseAxes";
+import { ellipsePoints } from "../model-form/ellipsePoints";
 import { cross, distance, normalize, subtract } from "../vectors/vector3";
 import type { ISweepSpine } from "./ISweepSpine";
 import { chordShares } from "./chordShares";
@@ -17,10 +21,39 @@ import { readKnotShare } from "./readKnotShare";
 
 /** Read a sweep's path as a curve through its points or as straight lengths between them. */
 export function prepareSweepSpine(
-  spine: IAutoMovieSweepSpine,
+  input: IAutoMovieSweepSpine,
+): IAutoMovieResult<ISweepSpine, IAutoMovieGeometryError, null> {
+  const points: IAutoMovieVector3[] = [];
+  let sources: number[] | undefined;
+  for (const [i, point] of input.points.entries()) {
+    if ("x" in point) {
+      points.push(point);
+      sources?.push(i);
+      continue;
+    }
+    try {
+      const radii = ellipseAxes(point);
+      const count = arcSegments(point, radii);
+      drawingBudget(points.length + count + Number(Math.abs(point.to - point.from) !== 360));
+      sources ??= points.map((_, index) => index);
+      for (const { x, y } of ellipsePoints(point, radii, count)) {
+        points.push({ x, y, z: 0 });
+        sources.push(i);
+      }
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      return refuseGeometry("surface", error.message, { path: `$input.spine.points[${i}]`, value: point });
+    }
+  }
+  return transport({ ...input, points }, sources);
+}
+
+function transport(
+  spine: Parameters<typeof loadSweepSpine>[0],
+  sources: readonly number[] | undefined,
 ): IAutoMovieResult<ISweepSpine, IAutoMovieGeometryError, null> {
   if (spine.corners !== "mitred") {
-    const loaded = loadSweepSpine(spine, true);
+    const loaded = loadSweepSpine(spine, true, sources);
     if (!loaded.success) return loaded;
     const { length, frame } = loaded.value;
     return {
@@ -43,15 +76,21 @@ export function prepareSweepSpine(
     });
   const warnings: IAutoMovieGeometryError[] = [];
   // The second axis stands across the path and the stated first one.
-  const rings = mitreRings(spine.points, [], cross(firstNormal, spine.normal), (
-    at,
-  ) => warnings.push({
-    ...missGeometry("surface", `sweep spine doubles back at point ${at}, where its section stands square`, {
-      path: `$input.spine.points[${at}]`,
-      value: spine.points[at],
-    }),
-    severity: "warning",
-  }));
+  const source = (i: number): number => sources?.[i] ?? i;
+  const warn = (at: number, reason: string): void => {
+    warnings.push({
+      ...missGeometry("surface", reason, {
+        path: `$input.spine.points[${source(at)}]`,
+        value: spine.points[at],
+      }),
+      severity: "warning",
+    });
+  };
+  const rings = mitreRings(
+    spine.points, [], cross(firstNormal, spine.normal),
+    (at) => warn(at, `sweep spine doubles back at point ${source(at)}, where its section stands square`),
+    (last, at) => warn(at, `sweep spine points ${source(last)} and ${source(at)} coincide and count once`),
+  );
   const length: number = rings.at(-1)!.along;
   const points: number[] = rings.map(({ along }, k) =>
     k + 1 === rings.length ? 1 : along / length,

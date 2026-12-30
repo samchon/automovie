@@ -9,6 +9,7 @@ import type {
   IAutoMovieCompilerRequest,
   IAutoMovieFormCheck,
   IAutoMovieFormExpectation,
+  IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMovieModelDraw,
   IAutoMovieModelProducts,
@@ -261,13 +262,10 @@ export function installModel(
       context.service("model.form", modelForms, key.input),
   });
   const surface = registry.register<
-    Parameters<typeof modelSurface>[0], ReturnType<typeof modelSurface>, Finding, null
+    Parameters<typeof modelSurface>[0], IAutoMovieMesh, Finding, null
   >({
     name: "model.surface",
-    execute: (context, key) =>
-      modelAttempt("model.drawing", () =>
-        context.service("model.surface", modelSurface, key.input),
-      ),
+    execute: (context, key) => context.service("model.surface", modelSurface, key.input),
   });
   const tangents = registry.register<IAutoMovieCompilerModel.ITangents, Float32Array, Finding>(
     {
@@ -310,7 +308,7 @@ export function installModel(
             form(context, { input: { shape, physical: usesPhysical } }),
             ["parts", index, "shape"],
           );
-        }, issues, (drawing, path) => issues.take(surface(context, { input: drawing }), path));
+        }, issues, (drawing) => surface(context, { input: drawing }));
         const hasRelations: boolean = (input.relations?.length ?? 0) > 0;
         if (record.joints.length > 0 || hasRelations) {
           // A relation is measured over the states of the joints, so the rest has to be one of them.

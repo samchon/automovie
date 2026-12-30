@@ -27,25 +27,51 @@ export function findFalls(
 ): IFalls {
   const none: IFalls = { preferred: null, others: [] };
   const size: number = matrix.length;
-  const free: readonly (readonly number[])[] = listFree(held, size, rounding);
-  if (free.length === 0) return none;
-
-  const images = free.map((column) =>
-    matrix.map((row) =>
-      row.reduce(
-        (sum: number, bend: number, index: number): number => sum + bend * column[index]!,
-        0,
-      ),
-    ),
-  );
-  const reduced = free.map((column) =>
-    images.map((image) =>
-      image.reduce(
-        (sum: number, one: number, index: number): number => sum + one * column[index]!,
-        0,
-      ),
-    ),
-  );
+  const active: number[] = [];
+  for (let u: number = 0; u < size; ++u) {
+    const row = matrix[u]!;
+    for (let c: number = 0; c < size; ++c) {
+      if (row[c] !== 0) {
+        active.push(u);
+        break;
+      }
+    }
+  }
+  if (active.length === 0) return none;
+  let basis: readonly (readonly number[])[];
+  let reduced: number[][];
+  if (held.length === 0) {
+    // Without constraints the active coordinate axes are already orthonormal.
+    basis = active.map((axis) => matrix.map((_, index) => Number(axis === index)));
+    reduced = active.map((row) => active.map((column) => matrix[row]![column]!));
+  } else {
+    const free = listFree(held, size, rounding);
+    if (free.length === 0) return none;
+    basis = free;
+    if (free.length > active.length) {
+      // A free direction that vanishes on every active coordinate has no
+      // curvature. Work on the image directly to avoid squaring its condition number.
+      const { leftColumns, singularValues } = AutoMovieGeometryMath.decomposeSingularMatrix(
+        free.map((column) => active.map((axis) => column[axis]!)),
+        { maxEntries: free.length * active.length, maxSweeps: 64 },
+      );
+      basis = leftColumns
+        .filter((_, index) => singularValues[index]! > rounding * singularValues[0]!)
+        .map((weights) => matrix.map((_, axis) => free.reduce(
+          (sum, column, index) => sum + column[axis]! * weights[index]!,
+          0,
+        )));
+      if (basis.length === 0) return none;
+    }
+    const images = basis.map((column) => active.map((row) => active.reduce(
+      (sum, axis) => sum + matrix[row]![axis]! * column[axis]!,
+      0,
+    )));
+    reduced = basis.map((column) => images.map((image) => active.reduce(
+      (sum, axis, index) => sum + column[axis]! * image[index]!,
+      0,
+    )));
+  }
   // Shifted by a bound of its own values, the form has singular values that are those plus the shift.
   const shift: number = reduced.reduce(
     (most: number, row): number =>
@@ -60,7 +86,7 @@ export function findFalls(
     reduced.map((row, index) =>
       row.map((one, other) => one + (index === other ? shift : 0)),
     ),
-    { maxEntries: free.length * free.length, maxSweeps: 64 },
+    { maxEntries: basis.length * basis.length, maxSweeps: 64 },
   );
   const falling: Float64Array[] = Array.from(
     { length: size },
@@ -72,7 +98,7 @@ export function findFalls(
     if (fall <= rounding * shift || !counts(fall)) return;
     ++left;
     const direction: readonly number[] = matrix.map((_, unknown) =>
-      free.reduce(
+      basis.reduce(
         (sum: number, column, place: number): number => sum + column[unknown]! * rightColumns[index]![place]!,
         0,
       ),

@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelPoint,
 } from "@automovie/interface";
 
+import { difference } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
 import { CUSHION_SWELLING } from "./CUSHION_SWELLING";
@@ -32,20 +33,23 @@ export function createCushionSections<Dimension extends string>(
     ...rows
       .slice(1)
       .reverse()
-      .map(({ at, rise }) => ({ at: -at, rise })),
+      .map(({ at, rise }) => ({ at: mul<never>(-1, at), rise })),
     ...rows,
   ];
   return whole.map((across) => {
-    const full = kept + (1 - kept) * across.rise;
+    const full = add<never>(kept, mul<never>(difference<never>(1, kept), across.rise));
     const face =
       (side: 1 | -1) =>
-      ({ at, rise }: ICushionSwelling["rows"][number]): Point<Dimension> => ({
-        x: mul(0.5 * across.at, width),
+      ({ at, rise }: (typeof whole)[number]): Point<Dimension> => ({
+        x: mul(mul<never>(0.5, across.at), width),
         y: mul(
-          0.5 * side,
-          add(mul(1 - full * rise, seam), mul(full * rise, thickness)),
+          mul<never>(0.5, side),
+          add(
+            mul(difference<never>(1, mul<never>(full, rise)), seam),
+            mul(mul<never>(full, rise), thickness),
+          ),
         ),
-        z: mul(0.5 * at, length),
+        z: mul(mul<never>(0.5, at), length),
       });
     return [...whole.map(face(-1)), ...[...whole].reverse().map(face(1))];
   });

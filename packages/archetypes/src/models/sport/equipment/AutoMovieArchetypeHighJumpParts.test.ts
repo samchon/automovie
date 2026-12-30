@@ -65,6 +65,14 @@ test("holds a vaulter's bar on pegs beyond a box sunk in the runway", () => {
   }
 });
 
+test("slopes the floor of a vaulting box down to the depth that its author states", () => {
+  // Floors of 0.5 m and 1.3 m that fall 0.3 m and 0.5 m run 0.4 m and 1.2 m along the runway.
+  for (const [boxFloor, boxDepth, run] of [[0.5, 0.3, 0.4], [1.3, 0.5, 1.2]] as const)
+    readPart(HighJump.part({
+      kind: "poleVault", boxFloor, boxDepth, boxLength: run + 0.1,
+    }), (vault) => vault.stands("box", [0, -boxDepth, -0.1], [0, 1, 0]));
+});
+
 test("declares a crossbar of its own that lies on the flats of its ends", () => {
   readPart(HighJump.crossbarPart(), (bar) => {
     // 4 m long; 30 mm thick, and ends of half a round of 32.5 mm on their flat face.

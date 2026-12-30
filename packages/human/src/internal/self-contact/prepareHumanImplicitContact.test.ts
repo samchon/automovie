@@ -14,7 +14,7 @@ import type {
   IAutoMovieSkinRig,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
@@ -58,6 +58,94 @@ test.each([1, 2, 16, 32])("Prepare contact regions once and skip unused rest pos
   sample(0, 0);
   assert.deepEqual(sample(0, 55), bent);
   assert.equal(reads, 2);
+});
+
+test("contact bake skips fold offsets when no fold bends past onset and evaluates active folds once per sample", (): void => {
+  const upper = "leftUpperArm";
+  const lower = "leftLowerArm";
+  const rig = createHumanHingeRig(upper, { x: 1, y: 0, z: 0 }, [
+    { link: lower, parent: upper, at: { x: 0, y: 0.05, z: 0 }, most: 110 },
+  ]);
+  let movedReads: number = 0;
+  const rawMoved = [0, 1];
+  const moved = new Proxy(rawMoved, {
+    get(target, key) {
+      if (key === "0" || key === "1") ++movedReads;
+      return Reflect.get(target, key);
+    },
+  });
+  const prepare = AutoMovieGeometrySkinning.prepareSkinMeshInto;
+  let blends: number = 0;
+  let restReads: number = 0;
+  const spy = vi.spyOn(AutoMovieGeometrySkinning, "prepareSkinMeshInto").mockImplementation((mesh, rest) => {
+    const blend = prepare(mesh, rest);
+    return (...args) => {
+      // The unbent support of each limb is read once at setup. Every
+      // live pose needs one combined blend with both inverse Jacobians.
+      if (args[0] === rest) ++restReads;
+      else {
+        ++blends;
+        assert.equal(args[3]?.length, rawMoved.length);
+        assert.equal(args[5]?.length, 9 * rawMoved.length);
+      }
+      return blend(...args);
+    };
+  });
+  const create = () => createHumanContactBakeEvaluator({
+    rig,
+    vertexRegions: [0, 1],
+    carriers: [upper, lower],
+    clearance: humanContactClearance(HUMAN_SKIN_ACCURACY),
+    positions: [0, 0.025, 0, 0, 0.075, 0],
+    normals: [0, 0, 1, 0, 0, 1],
+    indices: [0, 1, 0],
+    skin: {
+      joints: [upper, lower],
+      method: "dual-quaternion",
+      boneIndices: [0, 0, 0, 0, 1, 0, 0, 0],
+      weights: [1, 0, 0, 0, 1, 0, 0, 0],
+      correctives: {
+        moved,
+        folds: [{
+          center: { x: 0, y: 0.05, z: 0 },
+          radius: { x: 0.05, y: 0.05, z: 0.05 },
+          plateau: 0.25,
+          share: 0.5,
+          passes: 2,
+          from: 0.8,
+          to: 1.5,
+          swings: [{
+            bone: lower,
+            parent: upper,
+            axis: { x: 0, y: 1, z: 0 },
+            toward: { x: 0, y: 0, z: 1 },
+          }],
+        }],
+      },
+    },
+    jobs: [{ bone: lower, pair: [1, 0], rest: 0, range: [0, 110] }],
+  });
+  try {
+    const sample = create();
+    // Below onset (20 degrees < 0.8 radians) there is no fold graph to build.
+    const shallow = sample(0, 20);
+    assert.equal(movedReads, 0);
+    const active = sample(0, 80);
+    const afterFirstActive: number = movedReads;
+    assert.ok(afterFirstActive > 0);
+    // Restore a straight pose between bends. The graph already holds the
+    // support indices, so even an active pose needs no further traversal.
+    assert.deepEqual(sample(0, 20), shallow);
+    assert.equal(movedReads, afterFirstActive);
+    sample(0, 90);
+    assert.deepEqual(sample(0, 80), active);
+    assert.equal(movedReads, afterFirstActive);
+    assert.equal(spy.mock.calls.length, 1);
+    assert.ok(restReads <= 2);
+    assert.equal(blends, 5);
+  } finally {
+    spy.mockRestore();
+  }
 });
 
 test("baked elbow flexion keeps both limbs on their own side and preserves the neutral arm",(): void => {

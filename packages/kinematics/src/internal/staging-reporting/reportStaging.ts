@@ -53,9 +53,8 @@ export function reportStaging(
 ): IAutoMovieStagingResult<IAutoMovieStagingReport> {
   const { assumed, held, laid, masses, measured = [], motion, rounds, schedule, staging, tracks = [], untested, violations = [], wanted = [] } = props;
   const { id, report: asked = [] } = staging.staging;
-  const isAsked = (part: AutoMovieStagingReportPart): boolean => asked.includes(
-    part,
-  );
+  const askedSet: ReadonlySet<AutoMovieStagingReportPart> | null = asked.length > 0 ? new Set(asked) : null;
+  const isAsked = (part: AutoMovieStagingReportPart): boolean => askedSet !== null && askedSet.has(part);
   if (motion.staging !== id)
     return {
       success: false,

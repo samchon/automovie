@@ -56,6 +56,15 @@ export namespace AutoMovieMotionSignal {
      * @exclusiveMinimum 0
      */
     readonly change: number;
+
+    /**
+     * Seconds over which additions grow and fade at the ends of the signal. Give 0 to add
+     * them in full from the first cue to the last. Coordinates the signal owns follow the
+     * cues throughout.
+     *
+     * @minimum 0
+     */
+    readonly ramp: number;
   }
   export namespace ISpeak {
     /** A number of one coordinate. */
@@ -97,11 +106,11 @@ export namespace AutoMovieMotionSignal {
   export function speak<Shape extends string>(
     props: ISpeak<Shape>,
   ): IAutoMovieStagingGroup {
-    const { shapes, owns, cues, change, ...start } = props;
+    const { shapes, owns, cues, change, ramp, ...start } = props;
     return declareTracks(
       start,
       { type: "intervals", shapes, owns, cues, change },
-      0,
+      ramp,
     );
   }
 

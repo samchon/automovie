@@ -18,13 +18,13 @@ import type { ICarLayout } from "./ICarLayout";
 export function cutCarRearDoor(
   l: ICarLayout,
   x: Bind<number>,
-  gap: number = 0,
+  gap: IAutoMovieModelDeclaration.IExpression<never> = 0,
 ): Record<"foot" | "head", Bind<IAutoMovieModelAnchor>> {
   const from: Bind<IAutoMovieModelAnchor> = {
     part: null,
     offset: { x, y: l.arch.height, z: l.arch.rear },
     turn: { x: scaled(-1, l.d.rearDoorCut) },
-    reach: { z: sum(l.arch.radius, l.build.sheet.lip + gap) },
+    reach: { z: sum(l.arch.radius, sum<never>(l.build.sheet.lip, gap)) },
   };
   return {
     foot: {

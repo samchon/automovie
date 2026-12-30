@@ -360,4 +360,104 @@ describe("The solids of a rig that its reader holds", (): void => {
     assert.equal(plain.at, null);
     assert.equal(cached.body, gaps.get("slope"));
   });
+
+  test("multiple solid sites on the same solid prepare that solid once", (): void => {
+    const makeRig = (siteCount: number, onRead: () => void): IAutoMovieRig => ({
+      type: "rig",
+      id: `shared-solid-${siteCount}`,
+      materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+      links: [{
+        id: "base",
+        mass: null,
+        solids: [{
+          id: "block",
+          kind: "box",
+          material: "steel",
+          get halfExtents() {
+            onRead();
+            return { x: 1, y: 0.5, z: 1 };
+          },
+          transform: still,
+        }],
+      }],
+      sites: Array.from({ length: siteCount }, (_, i) => ({
+        id: `face-${i}`,
+        on: { type: "link" as const, id: "base", frame: still },
+        surface: { type: "solid" as const, solid: "block" },
+      })),
+    });
+    const measure = (siteCount: number) => {
+      let reads = 0;
+      const admitted = acceptStaged(AutoMovieKinematicsRigAdmission.admit({
+        rig: makeRig(siteCount, () => {}),
+      }));
+      const watchedSolid = admitted.rig.links[0]!.solids[0]!;
+      assert.equal(watchedSolid.kind, "box");
+      const watched: IAutoMovieResolvedRig = {
+        ...admitted,
+        rig: {
+          ...admitted.rig,
+          links: [{
+            ...admitted.rig.links[0]!,
+            solids: [{
+              ...watchedSolid,
+              get halfExtents() {
+                ++reads;
+                return watchedSolid.halfExtents;
+              },
+            }],
+          }],
+        },
+      };
+      const gaps = AutoMovieKinematicsSurfacePreparing.gaps(watched);
+      return { gaps, reads };
+    };
+    const one = measure(1);
+    const four = measure(4);
+    const restored = measure(1);
+    assert.ok(one.reads > 0);
+    assert.equal(four.reads, one.reads);
+    assert.equal(restored.reads, one.reads);
+    assert.equal(one.gaps.size, 1);
+    assert.equal(four.gaps.size, 1);
+    assert.deepEqual(four.gaps.get("block"), one.gaps.get("block"));
+    assert.deepEqual(restored.gaps.get("block"), one.gaps.get("block"));
+  });
+
+  test("lines skips empty-solid rigs and ISurfaces thunks prepare once across repeated queries", (): void => {
+    const emptyRig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({
+      rig: { type: "rig", id: "empty-solids", links: [{ id: "root", mass: null, solids: [] }] },
+    }));
+    assert.deepEqual(AutoMovieKinematicsSurfacePreparing.lines(emptyRig), []);
+
+    let gapBuilds = 0;
+    let lineBuilds = 0;
+    let cachedGaps: AutoMovieKinematicsSurfacePreparing.IGaps | undefined;
+    let cachedLines: readonly AutoMovieKinematicsSurfacePreparing.ILine[] | undefined;
+    const surfaces: AutoMovieKinematicsSurfacePreparing.ISurfaces = {
+      gaps: () => (cachedGaps ??= (++gapBuilds, AutoMovieKinematicsSurfacePreparing.gaps(rigs[1]!))),
+      lines: () => (cachedLines ??= (++lineBuilds, AutoMovieKinematicsSurfacePreparing.lines(rigs[1]!))),
+    };
+    const firstTouch = prepareTouchSide({ rig: rigs[1]!, gaps: surfaces.gaps }, treadOf(1));
+    const secondTouch = prepareTouchSide({ rig: rigs[1]!, gaps: surfaces.gaps }, treadOf(1));
+    assert.equal(gapBuilds, 1);
+    assert.equal(lineBuilds, 0);
+    assert.equal(firstTouch?.body, secondTouch?.body);
+
+    const frame: IAutoMovieResolvedFrame = {
+      type: "derived", rule: { type: "projected", from: { type: "world" }, onto: ["ball"] },
+      of: [{ type: "fixed", body: -1, link: -1, site: -1, transform: { ...still, position: { x: 0.1, y: 2, z: 0 } } }],
+      bodies: Int32Array.of(0), statements: new Int32Array(), moment: -1,
+    };
+    const links = [acceptStaged(AutoMovieKinematicsTreeSweep.sweep({
+      rig: rigs[1]!, want: {}, pose: { body: 0, root: still, values: Float64Array.of(0), velocity: null, rates: null },
+    }))];
+    const cast = () => acceptStaged(AutoMovieKinematicsFrameReading.place({
+      bodies: [{ rig: rigs[1]!, lines: surfaces.lines }], relations: [], loose: [], frames: [frame], bases: null, kept: [], tolerance: 1e-3, links,
+    }));
+    const firstCast = cast();
+    const secondCast = cast();
+    assert.equal(lineBuilds, 1);
+    assert.deepEqual(secondCast, firstCast);
+  });
 });

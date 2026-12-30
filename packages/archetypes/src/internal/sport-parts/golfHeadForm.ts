@@ -74,12 +74,12 @@ export function golfHeadForm(
             section: {
               type: "polygon",
               points: side.map(([u, v]) => {
-                const deep: number = u < 0 ? u * (1 - back * drawn) : u;
-                const high: number = v * (1 - (v < 0 ? foot : top) * drawn);
+                const deep = u < 0 ? M.times(u, M.less(1, M.times(back, drawn))) : u;
+                const high = M.times(v, M.less(1, M.times(v < 0 ? foot : top, drawn)));
                 // The face leans back by the loft, and so does the back of a blade.
-                const lean: number = hollow ? (deep + 1) / 2 : 1;
+                const lean = hollow ? M.times(0.5, M.plus(deep, 1)) : 1;
                 return [
-                  [0, M.plus(M.times(deep, half), M.times(-high * lean, fall))],
+                  [0, M.plus(M.times(deep, half), M.times(M.times(-1, M.times(high, lean)), fall))],
                   high,
                 ] as const;
               }),

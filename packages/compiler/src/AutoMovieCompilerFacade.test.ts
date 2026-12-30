@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerStorage,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieResult,
   IAutoMovieStaging,
   IAutoMovieStagingCompilation,
@@ -23,6 +24,81 @@ import { AutoMovieCompilerMotionLoading } from "./services/AutoMovieCompilerMoti
 import { AutoMovieCompilerRecording } from "./services/AutoMovieCompilerRecording";
 
 describe("AutoMovieCompiler static facades", (): void => {
+  test("names scoped garment ports before cutting and preserves an independent strip on failure", () => {
+    const strip = (id: string, value: number): IAutoMovieGarmentDeclaration.IGroup => ({
+      count: { name: id + ".courses", value, least: 1, reason: "A strip needs a course." },
+      first: 1, index: "i",
+      each: {
+        pieces: [{
+          id: id + ".{i}", grain: { x: 0, y: 1 },
+          runs: [
+            { id: "bottom", from: { x: 0, y: 0 }, allowance: 0 },
+            { id: "right", from: { x: 1, y: 0 }, allowance: 0 },
+            { id: "top", from: { x: 1, y: 1 }, allowance: 0 },
+            { id: "left", from: { x: 0, y: 1 }, allowance: 0 },
+          ],
+        }],
+        ports: {
+          [id + ".start.{i}"]: {
+            runs: [{ piece: id + ".{i}", run: "left" }],
+            spans: [{ panel: id + ".{i}", edge: "left", from: 0, to: 1 }],
+          },
+        },
+      },
+    });
+    const valid = strip("outer", 2);
+    const input = {
+      pieces: [], groups: [valid, strip("lining", -1)],
+      limits: [{
+        path: "lining.courses", value: -1, minimum: 1, maximum: 0xffff_ffff,
+        whole: true, reason: "A strip needs a course.",
+      }],
+    };
+    const before = structuredClone(input);
+    const expanded = AutoMovieCompiler.expandGarmentGroups(input);
+    assert.ok(!expanded.success);
+    assert.deepEqual(expanded.errors.map(({ path, value }) => [path, value]), [["$.lining.courses", -1]]);
+    assert.deepEqual(expanded.value.pieces?.map(({ id }) => id), ["outer.1", "outer.2"]);
+    assert.deepEqual(expanded.value.ports?.["outer.start.2"], {
+      runs: [{ piece: "outer.2", run: "left" }],
+      spans: [{ panel: "outer.2", edge: "left", from: 0, to: 1 }],
+    });
+    assert.deepEqual(input, before);
+    const repaired = AutoMovieCompiler.expandGarmentGroups({ groups: [valid, strip("lining", 1)] });
+    assert.ok(repaired.success);
+    assert.deepEqual(repaired.value.pieces?.map(({ id }) => id), ["outer.1", "outer.2", "lining.1"]);
+  });
+
+  test("builds independent declarations only after admitting the entire count", () => {
+    const collect = AutoMovieCompiler.collection;
+    const calls: number[] = [];
+    const build = (index: number) => {
+      calls.push(index);
+      return { id: `plate-${index}` };
+    };
+    assert.deepEqual(collect(0, 0, 3, build), { success: true, value: [] });
+    for (const raw of [-1, 0, 1.5, 4, NaN, Infinity, 2 ** 32]) {
+      const result = collect(raw, 1, 3, build);
+      assert.ok(!result.success);
+      assert.deepEqual(result.value, []);
+      assert.deepEqual(result.errors.map(({ path, value, feasible }) => [path, value, feasible]), [
+        ["$.count", raw, { kind: "range", minimum: 1, maximum: 3, whole: true, unit: "" }],
+      ]);
+    }
+    const invalid = collect(-1, -2, 2 ** 32, build);
+    assert.ok(!invalid.success);
+    assert.deepEqual(invalid.errors.map((error) => error.path), ["$.least", "$.most", "$.count"]);
+    const reversed = collect(1, 2, 1, build);
+    assert.ok(!reversed.success);
+    assert.deepEqual(reversed.errors.map((error) => error.path), ["$.most"]);
+    assert.deepEqual(calls, []);
+    assert.deepEqual(collect(3, 1, 3, build), {
+      success: true, value: [{ id: "plate-0" }, { id: "plate-1" }, { id: "plate-2" }],
+    });
+    assert.deepEqual(calls, [0, 1, 2]);
+    assert.deepEqual(collect(1, 1, 0xffff_ffff, String), { success: true, value: ["0"] });
+  });
+
   test.each([false, true])("uses host brands across masked edits, refusals and restoration (specific hooks %s)", (specific) => {
     const probes = new Map<object, string[]>();
     function count(name: string, check: (item: object) => boolean) {

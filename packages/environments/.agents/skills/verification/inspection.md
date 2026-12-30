@@ -1,9 +1,13 @@
 # Inspect a place
 
-In this repository, use focused unit tests for place declarations and report appearance as unverified.
+If the viewer or capture fails during authorized visual verification, continue independent checks. Have the owner restore the tool before judging the affected pictures.
+
+## Installed productions
+
+Inspect the place and any occupants in the requested views under the production's installed `visual-debugging` skill.
+
+## SDK repository
+
+Use focused unit tests for local verification of place declarations. Report appearance as unverified by those tests.
 
 When a change can affect a realistic person, also follow the inspection requirements of `@automovie/human`.
-
-If the viewer or capture fails, have its owner restore it before judging the picture.
-
-In a production, inspect the place under the project's visual debugging instructions.

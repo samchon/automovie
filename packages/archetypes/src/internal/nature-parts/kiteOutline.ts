@@ -1,5 +1,7 @@
 import type { IAutoMoviePartLeaf } from "@automovie/interface";
 
+import { difference } from "../authored-measures/difference";
+import { sum } from "../authored-measures/sum";
 import { scaled } from "../authored-measures/scaled";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
@@ -10,29 +12,31 @@ import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieA
  * @param length From foot to tip, metres.
  * @param width Where it is widest, metres.
  * @param thickness Metres.
- * @param widest Where it is widest, as a share of its length; 0 for a blade that only narrows.
+ * @param widest Where it is widest, as a share of its length.
+ * @param profile The widest section replaces an endpoint when they coincide.
  */
 export function kiteOutline(
   length: IStandingBodies.Measure,
   width: IStandingBodies.Measure,
   thickness: IStandingBodies.Measure,
   widest: number,
+  profile: "base" | "middle" | "tip",
 ): IAutoMoviePartLeaf["drawing"] {
-  const along = (share: number): IStandingBodies.Measure =>
-    scaled(share - 0.5, length);
+  const along = (share: IStandingBodies.Measure): IStandingBodies.Measure =>
+    scaled(difference<string>(share, 0.5), length);
   const point = (share: number): Sketch.ISection =>
     Sketch.section<string>(along(share), [{ point: [0, 0] }]);
   // Round the shoulders of a leaf between its root, broadest section and tip.
-  const across = (share: number, span: number): Sketch.ISection => Sketch.section<string>(along(share), [
-    { point: [scaled(0.5 * span, width), scaled(-0.5, thickness)], corner: true },
-    { point: [scaled(0.5 * span, width), scaled(0.5, thickness)], corner: true },
-    { point: [scaled(-0.5 * span, width), scaled(0.5, thickness)], corner: true },
-    { point: [scaled(-0.5 * span, width), scaled(-0.5, thickness)], corner: true },
+  const across = (share: IStandingBodies.Measure, span: number): Sketch.ISection => Sketch.section<string>(along(share), [
+    { point: [scaled(scaled<never>(0.5, span), width), scaled(-0.5, thickness)], corner: true },
+    { point: [scaled(scaled<never>(0.5, span), width), scaled(0.5, thickness)], corner: true },
+    { point: [scaled(scaled<never>(-0.5, span), width), scaled(0.5, thickness)], corner: true },
+    { point: [scaled(scaled<never>(-0.5, span), width), scaled(-0.5, thickness)], corner: true },
   ]);
   return Sketch.loft<string>([
-    ...(widest > 0 ? [point(0), across(widest / 2, 0.68)] : []),
+    ...(profile !== "base" ? [point(0), across(scaled(0.5, widest), 0.68)] : []),
     across(widest, 1),
-    ...(widest > 0 && widest < 1 ? [across((widest + 1) / 2, 0.64)] : []),
-    point(1),
+    ...(profile === "middle" ? [across(scaled(0.5, sum(widest, 1)), 0.64)] : []),
+    ...(profile !== "tip" ? [point(1)] : []),
   ]);
 }

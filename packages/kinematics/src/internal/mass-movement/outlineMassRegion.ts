@@ -1,11 +1,8 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
-import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
-import type { IWrench } from "../motion-measuring/IWrench";
 import type { ILevelRegion } from "./ILevelRegion";
 import type { ILevelSide } from "./ILevelSide";
 import type { IMassBurden } from "./IMassBurden";
@@ -13,8 +10,7 @@ import type { IMassStretch } from "./IMassStretch";
 import type { IMassWorld } from "./IMassWorld";
 import { listRegionCorners } from "./listRegionCorners";
 import { measureMassSupport } from "./measureMassSupport";
-import { placeStretchContacts } from "./placeStretchContacts";
-import { sumAppliedForces } from "./sumAppliedForces";
+import { readPressure } from "./readPressure";
 
 /**
  * Outline where a common mass can be at one second, so that its contacts bear it.
@@ -26,6 +22,7 @@ import { sumAppliedForces } from "./sumAppliedForces";
  * @param turning Moment that its limbs ask for, newton metres in level axes.
  * @param habit Whether only the parts count that are pressed by habit.
  * @param round A reader of round cone outlines prepared for this movement.
+ * @param pressure The same sided sample when only the turn or preferred footprint changes.
  * @returns `null` where no place helps, or none is bounded.
  */
 export function outlineMassRegion(
@@ -39,30 +36,10 @@ export function outlineMassRegion(
   habit: boolean,
   { frame, gravity, fall, tolerance, close, search }: IMassWorld,
   round?: Parameters<typeof measureMassSupport>[3],
+  pressure: ReturnType<typeof readPressure> = readPressure(stretch, second, side, centre, burdens, frame),
 ): ILevelRegion | null {
-  const { mass, applied } = stretch.source;
-  const own: Vector = frame.leave(centre);
-  let { force, moment }: IWrench = sumAppliedForces(applied, second, side, own);
-  // The upright part of what presses at a place of its own, and does not move with the mass.
-  let fixed: number = applied.reduce(
-    (sum, one) => (one.at
-      ? sum - frame.enter(sumAppliedForces([one], second, side, own).force).y
-      : sum),
-    0,
-  );
-  for (const burden of burdens) {
-    const push: Vector = frame.leave(burden.force);
-    force = V.add(force, push);
-    if (!burden.place) continue;
-    moment =
-      V.add(moment, V.cross(V.subtract(frame.leave(burden.place), own), push));
-    fixed -= burden.force.y;
-  }
-  const contacts: readonly AutoMovieKinematicsMassSupport.IContact[] = placeStretchContacts(
-    stretch,
-    second,
-    side,
-  );
+  const { mass } = stretch.source;
+  const { own, force, moment, fixed, contacts } = pressure;
   const { value } = measureMassSupport(
     {
       mass,

@@ -9,6 +9,8 @@ import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArche
 import { AutoMovieArchetypeWheelService as Service } from "../../../models/vehicles/land/AutoMovieArchetypeWheelService";
 import { AutoMovieArchetypeContact as Contact } from "../../../primitives/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeHeldTool as Tool } from "../../../templates/AutoMovieArchetypeHeldTool";
+import { facing } from "../mechanism/facing";
+import { partPort } from "../partPort";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 
@@ -25,19 +27,17 @@ export function heldWrench(params: Service.IPartParams): IAutoMoviePartAssembly 
   const bore = plus(size("fastenerRadius"), size("socketClearance"));
   const face = minus(minus(minus(size("width"), size("pilotLength")), size("clampThickness")), head);
   const bar = plus(face, size("barStandoff"));
-  const identity = [0, 0, 0, 1] as const;
-  // The half turn interchanges X and Y. Keep the same product 2xy = 1 as the socket frame.
-  const across = [Math.SQRT1_2, 0.5 / Math.SQRT1_2, 0, 0] as const;
+  const across = facing("+x", "+y");
   const port = (
-    x: Measure, y: Measure, turn: readonly [number, number, number, number],
+    x: Measure, y: Measure, turn?: typeof across,
     accepts: IAutoMoviePartPort["accepts"] = "support",
-  ): IAutoMoviePartPort => ({ frame: { xyz: [x, y, 0], xyzw: turn }, accepts });
+  ): IAutoMoviePartPort => partPort([x, y, 0], accepts, turn);
   const drive = port(0, 0, across, "both");
   const grip = port(bar, size("gripPlace"), across);
   const body = A.frame({
-    base: port(0, 0, identity, "base"), drive, grip,
+    base: port(0, 0, undefined, "base"), drive, grip,
     wall: port(minus(0, head), 0, across), back: port(0, 0, across),
-    extension: port(back, 0, across), bar: port(bar, 0, identity),
+    extension: port(back, 0, across), bar: port(bar, 0),
   }, {
     drive: { frame: drive.frame, surface: { type: "round", radius: bore } },
     grip: Contact.of({ frame: grip.frame, shape: { type: "grip", length: size("gripLength"), radius } }),
@@ -61,7 +61,7 @@ export function heldWrench(params: Service.IPartParams): IAutoMoviePartAssembly 
             stations: [{ y: 0, outer: width, inner }, { y: length, outer: width, inner }],
           },
         },
-        ports: { origin: port(0, 0, identity, "base") },
+        ports: { origin: port(0, 0, undefined, "base") },
         ...(drawing === undefined ? {} : { drawing }),
       }),
     };

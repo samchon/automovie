@@ -74,6 +74,106 @@ function derive(
 }
 
 describe("deriveSkinFolds", (): void => {
+  test("an unmatched point can move just one of two mirrored folds", (): void => {
+    const rest = ["left", "right"].flatMap((side, i) => REST.map((item) => ({
+      ...item,
+      bone: side + item.bone,
+      worldPosition: { ...item.worldPosition, z: i - 0.5 },
+    })));
+    const bones = ["left", "right"].flatMap((side) => [
+      { bone: side + "root", parent: null, constraint: null },
+      {
+        bone: side + "hock", parent: side + "root",
+        constraint: { flexion: { min: 0, max: 120 }, abduction: null, twist: null },
+      },
+      { bone: side + "hoof", parent: side + "hock", constraint: null },
+    ]);
+    const solve = (partners?: Int32Array): IAutoMovieMeshSkinCorrectives => deriveSkinFolds(
+      { positions: [0.3, 1, -0.5, 0.3, 1, 0.5, 0.1, 1, 0.5], indices: [] },
+      rest, bones, { axes: { lefthock: AXES, righthock: AXES }, rests: {} }, new Set(), partners,
+    );
+    const expected = solve();
+    assert.equal(expected.folds.length, 2);
+    assert.ok(expected.folds[0]!.center.x > expected.folds[1]!.center.x);
+    assert.deepEqual(solve(Int32Array.of(1, 0, -1)), expected);
+  });
+
+  test("a small one-sided joint edit changes which vertices are inside a fold", (): void => {
+    const bones = ["left", "right"].flatMap((side) => [
+      { bone: side + "root", parent: null, constraint: null },
+      {
+        bone: side + "hock", parent: side + "root",
+        constraint: { flexion: { min: 0, max: 120 }, abduction: null, twist: null },
+      },
+      { bone: side + "hoof", parent: side + "hock", constraint: null },
+    ]);
+    // The second point on each side is just inside the open support box.
+    const positions = [0.3, 1, -0.5, 0.31, 1.2999998, -0.5, 0.3, 1, 0.5, 0.31, 1.2999998, 0.5];
+    const pairs = Int32Array.of(2, 3, 0, 1);
+    const solve = (shift: number, partners?: Int32Array) => deriveSkinFolds(
+      { positions, indices: [] },
+      ["left", "right"].flatMap((side, i) => REST.map((item) => ({
+        ...item, bone: side + item.bone,
+        worldPosition: { x: 0, y: item.worldPosition.y - i * shift, z: i - 0.5 },
+      }))),
+      bones, { axes: { lefthock: AXES, righthock: AXES }, rests: {} }, new Set(), partners,
+    );
+    const original = solve(0, pairs);
+    assert.deepEqual(original.moved, Uint32Array.of(0, 1, 2, 3));
+    const edited = solve(5e-7);
+    assert.deepEqual(edited.moved, Uint32Array.of(0, 1, 2));
+    assert.deepEqual(solve(5e-7, pairs), edited);
+    assert.deepEqual(solve(0, pairs), original);
+    // A topology-preserving skin edit also invalidates the old pairing.
+    positions[6] = 0.21;
+    const reshaped = solve(0);
+    assert.notDeepEqual(reshaped.folds[1], original.folds[1]);
+    assert.deepEqual(solve(0, pairs), reshaped);
+  });
+
+  test("an unpaired hinge needs no scan of the reflection map", (): void => {
+    const bones = [
+      { bone: "root", parent: null, constraint: null },
+      { bone: "hock", parent: "root", constraint: { flexion: { min: 0, max: 120 }, abduction: null, twist: null } },
+      { bone: "hoof", parent: "hock", constraint: null },
+    ];
+    const solve = (partners?: Int32Array) => deriveSkinFolds(
+      { positions: POSITIONS, indices: INDICES }, REST, bones,
+      { axes: { hock: AXES }, rests: {} }, new Set(), partners,
+    );
+    let reads = 0;
+    const partners = new Proxy(new Int32Array(POSITIONS.length / 3).fill(-1), {
+      get(rows, key) {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        return Reflect.get(rows, key);
+      },
+    });
+    const expected = solve();
+    assert.equal(expected.folds.length, 1);
+    assert.deepEqual(solve(partners), expected);
+    assert.equal(reads, 0);
+  });
+
+  test("a bend toward empty space needs no edge lengths", () => {
+    let reads = 0;
+    const indices = new Proxy(INDICES, {
+      get(rows, key) {
+        ++reads;
+        return Reflect.get(rows, key);
+      },
+    });
+    const rest = REST.map((link) => ({ ...link, worldPosition: { ...link.worldPosition, x: 3 } }));
+    const result = deriveSkinFolds(
+      { positions: POSITIONS, indices }, rest, [
+        { bone: "root", parent: null, constraint: null },
+        { bone: "hock", parent: "root", constraint: { flexion: { min: 0, max: 120 }, abduction: null, twist: null } },
+        { bone: "hoof", parent: "hock", constraint: null },
+      ], { axes: { hock: AXES }, rests: {} }, new Set(),
+    );
+    assert.deepEqual(result, { moved: new Uint32Array(0), folds: [] });
+    assert.equal(reads, 0);
+  });
+
   test("a fold lies where the joint meets the skin on the side to which it bends", (): void => {
     const { folds } = derive({ min: 0, max: 120 });
     assert.equal(folds.length, 1);
@@ -118,6 +218,36 @@ describe("deriveSkinFolds", (): void => {
     assert.deepEqual(Array.from(moved), inside);
     // The reach is three edges, and a diagonal lengthens the mean edge.
     assert.ok(passes >= 1 && passes <= 3);
+  });
+
+  test.each([8, 16])("a fold beside one and a half passes keeps its count when %i triangles are renumbered", (count): void => {
+    // Equilateral triangles share the point that the hock presses at 0.3 m.
+    // A quarter of the square of depth over mean edge reaches 1.5 at an edge
+    // of 0.3 / sqrt(6). The edges spread evenly about that mean.
+    for (const [side, passes] of [[1 + 1e-9, 1], [1 - 1e-9, 2]] as const) {
+      const positions: number[] = [];
+      for (let i: number = 0; i < count; ++i) {
+        const edge: number = side * 0.3 / Math.sqrt(6) * (1 + 0.4 * ((i + 0.5) / count - 0.5));
+        positions.push(0.3, 1, 0);
+        for (const turn of [0, Math.PI / 3]) {
+          const angle: number = 2 * Math.PI * i / count + turn;
+          positions.push(0.3, 1 + edge * Math.cos(angle), edge * Math.sin(angle));
+        }
+      }
+      const bones = [
+        { bone: "root", parent: null, constraint: null },
+        { bone: "hock", parent: "root", constraint: { flexion: { min: 0, max: 120 }, abduction: null, twist: null } },
+        { bone: "hoof", parent: "hock", constraint: null },
+      ];
+      const order: number[] = Array.from({ length: 3 * count }, (_, v) => v);
+      for (const corners of [order, [...order].reverse(), order.map((v) => (v + 3 * (count / 2)) % (3 * count))]) {
+        const { folds } = deriveSkinFolds(
+          { positions: corners.flatMap((v) => positions.slice(3 * v, 3 * v + 3)), indices: order },
+          REST, bones, { axes: { hock: AXES }, rests: {} }, new Set(),
+        );
+        assert.deepEqual(folds.map((fold) => fold.passes), [passes]);
+      }
+    }
   });
 
   test("scans topology once, visits zero remote corners after indexing, and keeps the box depths, pass counts and sorted moved bits", (): void => {
@@ -652,5 +782,44 @@ describe("static versus active tissue controls across flexion, combined movement
 
     const stageReport = inspectHumanStageMesh("packedRest", { positions: Float32Array.from(positions), indices }, { checkSelfIntersections: false });
     assert.deepEqual(stageReport.findings, []);
+  });
+
+  test("angled two-axis junctions add diagonal quadrant folds centered on the tangent skin", (): void => {
+    // Limb emerging horizontally from a trunk before hanging down: away=(0,0,0.4) vs along=(0,-1,0) -> dot=0 < 0.95.
+    const rest: readonly IAutoMovieResolvedBone[] = [
+      { bone: "trunk", localRotation: still, worldPosition: { x: 0, y: 1, z: 0.4 }, worldRotation: still },
+      { bone: "shoulder", localRotation: still, worldPosition: { x: 0, y: 1, z: 0.8 }, worldRotation: still },
+      { bone: "elbow", localRotation: still, worldPosition: { x: 0, y: 0.5, z: 0.8 }, worldRotation: still },
+    ];
+    const bones: readonly Pick<IHumanBone, "bone" | "parent" | "constraint">[] = [
+      { bone: "trunk", parent: null, constraint: null },
+      { bone: "shoulder", parent: "trunk", constraint: { flexion: { min: -60, max: 90 }, abduction: { min: -60, max: 60 }, twist: null } },
+      { bone: "elbow", parent: "shoulder", constraint: null },
+    ];
+    const { folds } = deriveSkinFolds(
+      { positions: POSITIONS, indices: INDICES },
+      rest,
+      bones,
+      { axes: { shoulder: AXES }, rests: {} },
+      new Set(),
+    );
+    // 4 cardinal + 4 diagonal quadrant folds.
+    assert.equal(folds.length, 8);
+    // Cardinal fold pointing along -Z (into the trunk) centers on the near side wall (x = -0.2)
+    // instead of shooting along -Z into the box interior (x = 0).
+    const inward = folds.find(({ swings }) => swings[0]!.toward.z < -0.9)!;
+    assert.ok(inward !== undefined);
+    assert.ok(Math.abs(inward.center.x - LOW[0]!) < 1e-9, `expected near-wall tangent x=${LOW[0]}, got ${inward.center.x}`);
+    // Every fold center stays inside the bounding box on or between its tangent skin contacts.
+    for (const { center } of folds) {
+      assert.ok(center.x >= LOW[0]! - 1e-9 && center.x <= HIGH[0]! + 1e-9);
+      assert.ok(center.z >= LOW[2]! - 1e-9 && center.z <= HIGH[2]! + 1e-9);
+    }
+    // Verify diagonal bisector swings exist in all four flexion x abduction quadrants.
+    const diagCount: number = folds.filter(({ swings }) => {
+      const t = swings[0]!.toward;
+      return Math.abs(t.x) > 0.5 && Math.abs(t.z) > 0.5;
+    }).length;
+    assert.equal(diagCount, 4);
   });
 });

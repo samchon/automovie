@@ -58,7 +58,6 @@ export function readHumanHeel(
         .map((points) => points.map(project));
       const widest = spanHumanHeel((i) => heel[i]!, heel.length - 1, low.point[1], high.point[1]);
       if (!widest) return sketch;
-      measure?.(widest.breadth);
       let before: number | undefined;
       for (const [i, points] of heel.entries()) {
         const after = medial(points, widest.height);
@@ -71,10 +70,18 @@ export function readHumanHeel(
           const drawn = rows.slice();
           next[index] = place;
           drawn[index] = turns.map((turn) => at(place, turn));
+          if (measure) {
+            // The jaw may move along the new section. Feed the fit
+            // the breadth of the returned drawing, including that row.
+            heel[index] = drawn[index]!.map(project);
+            const aligned = spanHumanHeel((j) => heel[j]!, heel.length - 1, low.point[1], high.point[1]);
+            if (aligned) measure(aligned.breadth);
+          }
           return { ...sketch, rows: drawn, places: next };
         }
         before = after;
       }
+      measure?.(widest.breadth);
       return sketch;
     },
   };
@@ -104,5 +111,5 @@ function medial(points: readonly AutoMovieVector3Tuple[], height: number): numbe
  * degrees of upright, and the skin above the bone is lower than its length.
  */
 const BEHIND: number = 0.4;
-/** Intervals along the heel, about 4 mm on an adult. Use the drawing's own bearings. */
+/** Intervals along the heel, about 5.5 mm on an adult. Use the drawing's own bearings. */
 const PLACES: number = 28;

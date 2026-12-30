@@ -29,4 +29,9 @@ export const WATERING_CAN_UNITS: Readonly<
   bodyRadius: "m",
   outletSide: "degrees",
   outletHalf: "m",
+  rootBore: "m",
+  chordHeight: "m",
+  halfChord: "m",
+  cornerAngle: "degrees",
+  cornerRise: "m",
 };

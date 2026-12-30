@@ -584,6 +584,11 @@ describe("Round 2 compiler hardening guards (P0 #1, #3, #4, #5; P1 #6-#9; P2 #11
     });
 
     const malformedAnswers: readonly unknown[] = [
+      {
+        success: true,
+        value: 7,
+        warnings: [{ ...validFinding("warning"), via: [{ segments: ["copy"], sourcePath: ["entries", null] }] }],
+      },
       // success: true with errors
       { success: true, value: 7, errors: [validFinding("error")] },
       { success: true, value: 7, errors: [] },

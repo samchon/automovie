@@ -39,6 +39,9 @@ export interface IRequirement {
   /** Whether it reads when nothing bears the bodies. */
   readonly flights?: boolean;
 
+  /** Speed and acceleration read phase lengths and the boundaries between faults. */
+  readonly readsRates?: true;
+
   /**
    * All bodies from which a blow can reach those that it asks about, when it reads what may change a
    * speed at once. Absent, it reads nothing of the kind.

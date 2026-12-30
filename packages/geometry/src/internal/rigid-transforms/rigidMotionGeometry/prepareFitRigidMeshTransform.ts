@@ -51,28 +51,40 @@ export function prepareFitRigidMeshTransform(
     throw new Error(
       "Rigid fitting needs aligned XYZ and distinct resident vertices.",
     );
-  const a: number[] = rigidCentroid(reference, vertices);
+  const referenceLength: number = reference.length;
+  const selected: readonly number[] = vertices.slice();
+  const a: number[] = rigidCentroid(reference, selected);
   // Positive uniform rescaling of either cloud leaves the maximizing rotation
   // unchanged. Normalize before multiplication to avoid overflow and underflow.
-  const referenceScale: number = rigidScale(reference, vertices, a);
+  const referenceScale: number = rigidScale(reference, selected, a);
   const referenceDivisor: number = referenceScale === 0 ? 1 : referenceScale;
+  const normalizedReference: Float64Array = new Float64Array(selected.length * 3);
+  for (let k: number = 0; k < selected.length; ++k) {
+    const vertex: number = selected[k]!;
+    normalizedReference[3 * k] = (reference[3 * vertex]! - a[0]!) / referenceDivisor;
+    normalizedReference[3 * k + 1] = (reference[3 * vertex + 1]! - a[1]!) / referenceDivisor;
+    normalizedReference[3 * k + 2] = (reference[3 * vertex + 2]! - a[2]!) / referenceDivisor;
+  }
   return (
     target: readonly number[],
   ): IAutoMovieFitRigidMeshTransform.IResult => {
-    if (reference.length !== target.length)
+    if (referenceLength !== target.length)
       throw new Error(
         "Rigid fitting needs aligned XYZ and distinct resident vertices.",
       );
-    const b: number[] = rigidCentroid(target, vertices);
-    const targetScale: number = rigidScale(target, vertices, b);
+    const b: number[] = rigidCentroid(target, selected);
+    const targetScale: number = rigidScale(target, selected, b);
     const targetDivisor: number = targetScale === 0 ? 1 : targetScale;
     const h: number[] = new Array<number>(9).fill(0);
-    for (const vertex of vertices)
-      for (let i: number = 0; i < 3; i++)
+    for (let k: number = 0; k < selected.length; ++k) {
+      const vertex: number = selected[k]!;
+      for (let i: number = 0; i < 3; i++) {
+        const refVal: number = normalizedReference[3 * k + i]!;
         for (let j: number = 0; j < 3; j++)
           h[3 * i + j] +=
-            ((reference[3 * vertex + i] - a[i]) / referenceDivisor) *
-            ((target[3 * vertex + j] - b[j]) / targetDivisor);
+            refVal * ((target[3 * vertex + j]! - b[j]!) / targetDivisor);
+      }
+    }
     const scale: number = Math.max(...h.map(Math.abs));
     const divisor: number = scale === 0 ? 1 : scale;
     const [xx, xy, xz, yx, yy, yz, zx, zy, zz]: number[] = h.map(

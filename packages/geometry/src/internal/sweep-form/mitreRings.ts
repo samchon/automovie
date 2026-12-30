@@ -32,6 +32,7 @@ import { mitreSlide } from "./mitreSlide";
 export function mitreRings(
   route: readonly IAutoMovieVector3[], outline: readonly IAutoMovieVector2[], up?: IAutoMovieVector3,
   reversed: (index: number) => void = () => {},
+  coincident?: (previous: number, index: number) => void,
 ): IMitredRing[] {
   const near: number = placeWeldDistance(route);
   // A point that repeats the one before it gives no direction.
@@ -39,6 +40,7 @@ export function mitreRings(
   for (const [i, point] of route.entries())
     if (kept.length === 0 || distance(route[kept.at(-1)!]!, point) > near)
       kept.push(i);
+    else coincident?.(kept.at(-1)!, i);
   if (kept.length < 2) return [];
   const ways: IAutoMovieVector3[] = kept.slice(1).map((at, i) =>
     normalize(subtract(route[at]!, route[kept[i]!]!)),

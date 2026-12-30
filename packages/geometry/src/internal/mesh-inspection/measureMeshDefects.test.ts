@@ -87,6 +87,22 @@ describe("measureMeshDefects", () => {
     assert.throws(() => measureMeshDefects({ positions: CUBE, indices: [0, 1, 8] }), /not one of the 8 vertices/);
   });
 
+  test("checks all corner identities before visiting the topology or welding positions", () => {
+    let reads = 0;
+    const positions = new Proxy(CUBE, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    for (const bad of [1.5, NaN, -1, 8]) {
+      assert.throws(() => measureMeshDefects({ positions, indices: [0, 1, 2, 1, 2, bad] }), /corner 5/);
+      assert.equal(reads, 0);
+    }
+    assert.deepEqual(measureMeshDefects({ positions, indices: CUBE_INDICES }), []);
+    assert.ok(reads > 0);
+  });
+
   test("refuses fractional and non-numeric vertex indices instead of looping in edge interning", () => {
     const triangle: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0];
     assert.throws(() => measureMeshDefects({ positions: triangle, indices: [0, 1, 1.5] }), /index 1\.5 at corner 2 is not one of the 3 vertices/);

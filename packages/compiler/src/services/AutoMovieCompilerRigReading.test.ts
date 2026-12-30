@@ -20,14 +20,11 @@ import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../AutoMovieCompiler";
 import type { IRigReader } from "../internal/rig-reading/IRigReader";
-import { DRAWN_READERS } from "../internal/rig-reading/DRAWN_READERS";
-import { RIG_READERS } from "../internal/rig-reading/RIG_READERS";
-import { readFigureRig } from "../internal/rig-reading/readFigureRig";
 import { rigFinding } from "../internal/rig-reading/rigFinding";
-import { DECLARATION_KINDS } from "../internal/session/DECLARATION_KINDS";
 import { createSession } from "../internal/session/createSession";
 import { productionServices } from "../internal/session/productionServices";
 import { box } from "../internal/test/box";
+import { rigBindings } from "../internal/test/rigBindings";
 import { TRIAL_SETTING } from "../internal/test/trial/TRIAL_SETTING";
 import { atMoment } from "../internal/test/trial/atMoment";
 import { spanOf } from "../internal/test/trial/spanOf";
@@ -111,10 +108,7 @@ function open(...nodes: readonly IAutoMovieDeclaration[]): IReading {
         },
       }),
     },
-    readers: RIG_READERS,
-    resolveReader: (target) =>
-      DECLARATION_KINDS.has(target) ? undefined : (readFigureRig as IRigReader),
-    drawn: DRAWN_READERS,
+    ...rigBindings(session.database),
   });
   const submit = (...all: readonly IAutoMovieDeclaration[]): void => {
     assert.ok(session.database.submit("", all).success);

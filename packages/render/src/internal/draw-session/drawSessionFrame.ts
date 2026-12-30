@@ -32,67 +32,72 @@ export async function drawSessionFrame(
   const plain: IAutoMovieInspectionRequest = parseInspectionRequest(
     (): undefined => undefined,
   );
-  return Promise.all(
-    passes.map(
-      async (
-        pass: string,
-        slot: number,
-      ): Promise<IAutoMovieDrawnPass> => {
-        const { picture, result } = await drawSessionCall(
-          session,
-          {
-            seconds,
-            view: "film",
-            request: {
-              ...plain,
-              shade: pass,
-              settings: { ...plain.settings, ...options.settings },
-              ...(options.pick === undefined || slot !== 0
-                ? {}
-                : { pick: [...options.pick] }),
-            },
-            ...(options.track === undefined || slot !== 0
+  const pending = passes.map(
+    async (
+      pass: string,
+      slot: number,
+    ): Promise<IAutoMovieDrawnPass> => {
+      const { picture, result } = await drawSessionCall(
+        session,
+        {
+          seconds,
+          view: "film",
+          request: {
+            ...plain,
+            shade: pass,
+            settings: { ...plain.settings, ...options.settings },
+            ...(options.pick === undefined || slot !== 0
               ? {}
-              : { track: options.track }),
-            width: session.subject.width,
-            height: session.subject.height,
-            frame: [seconds],
-            scale: 1,
-            ...(inspectionDiagnostics === undefined
-              ? {}
-              : { inspectionDiagnostics }),
-            ...(diagnosticPass !== undefined && diagnosticPass !== pass
-              ? { omitInspectionDiagnostics: true as const }
-              : {}),
-            ...(background === undefined ? {} : { background }),
+              : { pick: [...options.pick] }),
           },
-          `Frame at ${seconds} s in pass ${pass}`,
-          pass === BEAUTY_PASS.id ? options.deep : undefined,
-        );
-        return {
-          pass,
-          picture,
-          ...(result.diagnostics === undefined
+          ...(options.track === undefined || slot !== 0
             ? {}
-            : { diagnostics: result.diagnostics }),
-          ...(result.semanticMask === undefined
+            : { track: options.track }),
+          width: session.subject.width,
+          height: session.subject.height,
+          frame: [seconds],
+          scale: 1,
+          ...(inspectionDiagnostics === undefined
             ? {}
-            : { semanticMask: result.semanticMask }),
-          ...(result.maskColors === undefined
-            ? {}
-            : { maskColors: result.maskColors }),
-          ...(result.landmarkSet === undefined
-            ? {}
-            : { landmarkSet: result.landmarkSet }),
-          ...(result.undrawn === undefined ? {} : { undrawn: result.undrawn }),
-          ...(result.filmCameras === undefined
-            ? {}
-            : { filmCameras: result.filmCameras }),
-          ...(result.picks === undefined ? {} : { picks: result.picks }),
-          ...(result.tracked === undefined ? {} : { tracked: result.tracked }),
-          ...(result.voices === undefined ? {} : { voices: result.voices }),
-        };
-      },
-    ),
+            : { inspectionDiagnostics }),
+          ...(diagnosticPass !== undefined && diagnosticPass !== pass
+            ? { omitInspectionDiagnostics: true as const }
+            : {}),
+          ...(background === undefined ? {} : { background }),
+        },
+        `Frame at ${seconds} s in pass ${pass}`,
+        pass === BEAUTY_PASS.id ? options.deep : undefined,
+      );
+      return {
+        pass,
+        picture,
+        ...(result.diagnostics === undefined
+          ? {}
+          : { diagnostics: result.diagnostics }),
+        ...(result.semanticMask === undefined
+          ? {}
+          : { semanticMask: result.semanticMask }),
+        ...(result.maskColors === undefined
+          ? {}
+          : { maskColors: result.maskColors }),
+        ...(result.landmarkSet === undefined
+          ? {}
+          : { landmarkSet: result.landmarkSet }),
+        ...(result.undrawn === undefined ? {} : { undrawn: result.undrawn }),
+        ...(result.filmCameras === undefined
+          ? {}
+          : { filmCameras: result.filmCameras }),
+        ...(result.picks === undefined ? {} : { picks: result.picks }),
+        ...(result.tracked === undefined ? {} : { tracked: result.tracked }),
+        ...(result.voices === undefined ? {} : { voices: result.voices }),
+      };
+    },
   );
+  try {
+    return await Promise.all(pending);
+  } catch (cause) {
+    // Sibling passes can still own page readbacks after the first refusal.
+    await Promise.allSettled(pending);
+    throw cause;
+  }
 }

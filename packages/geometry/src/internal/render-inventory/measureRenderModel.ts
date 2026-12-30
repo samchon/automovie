@@ -14,6 +14,7 @@ import { AutoMovieGeometrySkinBytes } from "../../render/AutoMovieGeometrySkinBy
 import { AutoMovieGeometryUvBytes } from "../../render/AutoMovieGeometryUvBytes";
 import { AutoMovieGeometryText } from "../../text/AutoMovieGeometryText";
 import { listRepeatedParts } from "./listRepeatedParts";
+import { measureModelLocalBounds } from "./measureModelLocalBounds";
 import { measureSkinRestBytes } from "./measureSkinRestBytes";
 import { measureSkinSlopeBytes } from "./measureSkinSlopeBytes";
 
@@ -46,6 +47,51 @@ export function measureRenderModel(
   model: IAutoMovieModel,
   tier: string | null,
 ): IAutoMovieRenderModelCost {
+  const repeats: Int32Array = listRepeatedParts(model);
+  return measure(model, tier, repeats, realizeParts(model, repeats));
+}
+
+/** Realize each distinct source once for costs, bounds and unchanged tier parts. */
+export function prepareRenderModelInventory(model: IAutoMovieModel) {
+  const repeats: Int32Array = listRepeatedParts(model);
+  const parts = realizeParts(model, repeats);
+  return {
+    repeats,
+    cost: measure(model, null, repeats, parts),
+    bounds: measureModelLocalBounds(model, parts),
+    measureTier(candidate: IAutoMovieModel): IAutoMovieRenderModelCost {
+      const copies: Int32Array = listRepeatedParts(candidate);
+      const realized = realizeParts(candidate, copies, { model, parts });
+      return measure(candidate, null, copies, realized);
+    },
+  };
+}
+
+function realizeParts(
+  model: IAutoMovieModel,
+  repeats: Int32Array,
+  source?: {
+    readonly model: IAutoMovieModel;
+    readonly parts: readonly IAutoMovieRealizeGeometry.IResult[];
+  },
+): IAutoMovieRealizeGeometry.IResult[] {
+  const parts: IAutoMovieRealizeGeometry.IResult[] = [];
+  for (const [at, part] of model.parts.entries()) {
+    const first: number = repeats[at]!;
+    if (first !== at) parts.push(parts[first]!);
+    else if (source && source.model.parts[at]?.geometry === part.geometry)
+      parts.push(source.parts[at]!);
+    else parts.push(realizeGeometry(part.geometry));
+  }
+  return parts;
+}
+
+function measure(
+  model: IAutoMovieModel,
+  tier: string | null,
+  repeats: Int32Array,
+  parts: readonly IAutoMovieRealizeGeometry.IResult[],
+): IAutoMovieRenderModelCost {
   let vertices: number = 0;
   let triangles: number = 0;
   let geometryBytes: number = 0;
@@ -61,11 +107,9 @@ export function measureRenderModel(
       ],
     ),
   );
-  const repeats: Int32Array = listRepeatedParts(model);
   for (const [at, part] of model.parts.entries()) {
     if (part.material !== null) materials.add(part.material);
-    const realized: IAutoMovieRealizeGeometry.IResult =
-      realizeGeometry(part.geometry);
+    const realized: IAutoMovieRealizeGeometry.IResult = parts[at]!;
     if (part.geometry.type === "bicubic-atlas") {
       hasRecipe = true;
       recipeComplete &&= realized.complete;

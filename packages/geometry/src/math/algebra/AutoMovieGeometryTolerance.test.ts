@@ -112,6 +112,15 @@ describe("AutoMovieGeometryTolerance", () => {
     assert.equal(Tol.withinRotation({ x: NaN, y: 0, z: 0, w: 1 }, base), false);
   });
 
+  test("measures unsigned error when squaring the components would leave binary64", () => {
+    for (const scale of [1e-200, 1, 1e200]) {
+      const actual = { x: -scale, y: 4 * scale, z: scale };
+      const expected = { x: -scale, y: 0, z: -2 * scale };
+      for (const error of [Tol.positionError(actual, expected), Tol.positionError(expected, actual)])
+        assert.ok(Math.abs(error / scale - 5) <= 4 * Number.EPSILON);
+    }
+  });
+
   test("evaluates local-space position error with translation invariance and strict zero-extent handling", () => {
     // Use exact dyadic binary64 boundary: 0.5% of 25 m = 0.125 m (2^-3, exact in IEEE-754).
     const extent: number = 25;

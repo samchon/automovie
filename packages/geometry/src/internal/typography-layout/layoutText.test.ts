@@ -116,4 +116,27 @@ describe("typography-layout Q4 and Q19", (): void => {
     assert.equal(res.success, true);
     assert.equal(glyphsReads, 1, `expected font.glyphs to be indexed once, got ${glyphsReads}`);
   });
+
+  test("layoutText packs kerning pairs numerically and skips ignorables without altering metrics", (): void => {
+    const withKern = layoutText({
+      text: "AV\u200BAV",
+      font: makeFont(),
+      size: 1,
+      box: { width: 10, height: 10 },
+    });
+    assert.equal(withKern.success, true);
+    // "AV" + "AV" = 4 glyphs (ZWSP ignored): 0.6 + (-0.2) + 0.6 + 0.6 + (-0.2) + 0.6 = 2.0 m.
+    assert.equal(withKern.value!.glyphs.length, 4);
+    assert.ok(Math.abs(withKern.value!.lines[0]!.width - 2.0) < 1e-9);
+
+    const noKernFont: IAutoMovieFont = { ...makeFont(), kerning: [] };
+    const noKern = layoutText({
+      text: "AV",
+      font: noKernFont,
+      size: 1,
+      box: { width: 10, height: 10 },
+    });
+    assert.equal(noKern.success, true);
+    assert.ok(Math.abs(noKern.value!.lines[0]!.width - 1.2) < 1e-9);
+  });
 });

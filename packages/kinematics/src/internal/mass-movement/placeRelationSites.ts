@@ -1,8 +1,6 @@
 import {
   AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryRotationOperations as Rotation,
-  AutoMovieGeometryRotationVectorOperations as Turns,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
@@ -15,8 +13,12 @@ import type {
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { directionsBetween } from "../frame-moving/directionsBetween";
+import { frameFromDirections } from "../frame-moving/frameFromDirections";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IBodyPlacing } from "./IBodyPlacing";
 import type { IMovementSource } from "./IMovementSource";
+import type { IMovingContact } from "./IMovingContact";
 import type { IRelationSide } from "./IRelationSide";
 import type { ISitePlace } from "./ISitePlace";
 import { findBodyPieces } from "./findBodyPieces";
@@ -47,6 +49,8 @@ const FACING: IAutoMovieRigidTransform = {
  *
  * @param sides Both frames in their links, in the order of the relation.
  * @param borne Which of them belongs to the bodies that are borne.
+ * @param kept Directions measured at their declared moments, in relation order.
+ * @param findings Diagnostics from placements whose partial values are used.
  * @returns The side that bears, then the other one.
  */
 export function placeRelationSites(
@@ -60,6 +64,9 @@ export function placeRelationSites(
   borne: 0 | 1,
   sites: readonly [IAutoMovieRigSite | null, IAutoMovieRigSite | null],
   solids: readonly (IAutoMovieRigSolid | undefined)[],
+  retain?: (placement: IMovingContact.IPlacement) => void,
+  kept?: ReadonlyMap<number, number>,
+  findings: StagedFinding[] = [],
 ): IAutoMovieStagingResult<readonly [ISitePlace, ISitePlace]> {
   const { staging, schedule, pieces } = source;
   const placeSide = (
@@ -73,7 +80,9 @@ export function placeRelationSites(
         frame,
         place,
         second,
+        placing.side,
       );
+      if (placed.success && placed.warnings) findings.push(...placed.warnings);
       return placed.success
         ? { success: true, value: placed.value.at }
         : placed;
@@ -82,6 +91,7 @@ export function placeRelationSites(
     const links: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = place(
       body,
     );
+    if (links.success && links.warnings) findings.push(...links.warnings);
     return links.success
       ? {
           success: true,
@@ -107,9 +117,10 @@ export function placeRelationSites(
   if (!bearing.success) return bearing;
 
   // A number that is held is taken. Every other one stays unknown until it is read.
-  const values: (number | null)[] = Reading.DIRECTION_NAMES.map((name) => {
+  const values: (number | null)[] = Reading.DIRECTION_NAMES.map((name, axis) => {
     const direction = hold[name];
     if (!direction) return 0;
+    if (direction.type === "kept") return kept?.get(axis) ?? null;
     return direction.type === "held" && typeof direction.value === "number"
       ? direction.value
       : null;
@@ -122,22 +133,26 @@ export function placeRelationSites(
     });
   }
   if (values.includes(null)) {
-    const known: boolean = fixed ||
-      (findBodyPieces(pieces, moving.body, interval)?.place ??
-      null) !== null;
+    const known: boolean = fixed || Boolean((placing.piece
+      ? placing.piece(moving.body)
+      : findBodyPieces(pieces, moving.body, interval))?.place);
     const stated: boolean = Reading.DIRECTION_NAMES.every(
       (name) => (hold[name] ?? { type: "held" }).type === "held",
     );
     if (
       !known &&
       !stated &&
-      Reading.DIRECTION_NAMES.some((name) => hold[name]?.type === "rested")
+      Reading.DIRECTION_NAMES.some((name, index) =>
+        values[index] === null && hold[name]?.type === "rested",
+      )
     ) {
-      // What is not met by a place is told by the pass that places the contacts.
-      const place: Float64Array | undefined = source.resting?.(relation);
+      const place: Float64Array | undefined = source.resting?.(relation, findings);
       if (place)
         values.forEach((value, index) => {
-          if (value === null) values[index] = place[index]!;
+          // The placer leaves unchosen directions unset. Only a rested
+          // component can replace an unknown from the body's movement.
+          if (value === null && hold[Reading.DIRECTION_NAMES[index]!]?.type === "rested")
+            values[index] = place[index]!;
         });
     }
     const begins: boolean = stated &&
@@ -145,33 +160,24 @@ export function placeRelationSites(
       !(schedule.seconds[from]! >
       schedule.seconds[born]!);
     if (known || begins) {
-      const [a, b] = sides.map((side) =>
-        placeSide(known ? placing.now : placing.begun, side),
-      );
-      if (!a!.success) return a!;
-      if (!b!.success) return b!;
-      const { position, rotation }: IAutoMovieRigidTransform = Rigid.prepareRelative(a!.value)(
-        Rigid.prepareCompose(b!.value)(half),
-      );
-      const read: Float64Array = Float64Array.of(
-        position.x,
-        position.y,
-        position.z,
-        0,
-        0,
-        0,
-      );
-      Turns.vectorOfTurn(
-        rotation.x,
-        rotation.y,
-        rotation.z,
-        rotation.w,
-        read,
-        3,
-      );
+      const other = placeSide(known ? placing.now : placing.begun, moving);
+      if (!other.success) return other;
+      const under = known ? bearing : placeSide(placing.begun, sides[1 - borne]!);
+      if (!under.success) return under;
+      const a: IAutoMovieRigidTransform = borne === 1 ? under.value : other.value;
+      const b: IAutoMovieRigidTransform = borne === 1 ? other.value : under.value;
+      if (retain && known)
+        retain({
+          bearing: bearing.value,
+          borne: other.value,
+          offset: moving.at === moving.place ? LINKED : Rigid.prepareRelative(moving.at)(moving.place),
+          facing: half,
+          reversed: borne === 0,
+          held: values.slice(),
+        });
+      const read: Float64Array = directionsBetween(a, Rigid.prepareCompose(b)(half));
       values.forEach((value, index) => {
-        if (value === null)
-          values[index] = index < 3 ? read[index]! : read[index]! * Rotation.RAD2DEG;
+        if (value === null) values[index] = read[index]!;
       });
     }
     const unknown: number = values.findIndex(
@@ -181,22 +187,9 @@ export function placeRelationSites(
       return refuseMass(producer, "missing", relation, `A movement of ${id}`, `Relation ${relation} does not state where ${id} is along \`${Reading.DIRECTION_NAMES[unknown]!}\`, and no movement of ${id} is known at that second.`, `Give the movement of ${id}, or hold \`${Reading.DIRECTION_NAMES[unknown]!}\` at a number.`);
   }
 
-  const turn: Float64Array = new Float64Array(4);
-  Turns.turnOfVector(
-    values[3]! / Rotation.RAD2DEG,
-    values[4]! / Rotation.RAD2DEG,
-    values[5]! / Rotation.RAD2DEG,
-    turn,
-    0,
+  const between: IAutoMovieRigidTransform = frameFromDirections(
+    values.map((value) => value ?? 0),
   );
-  const between: IAutoMovieRigidTransform = {
-    position: {
-      x: values[0]!,
-      y: values[1] ?? 0,
-      z: values[2]!,
-    },
-    rotation: { x: turn[0]!, y: turn[1]!, z: turn[2]!, w: turn[3]! },
-  };
   const frame: IAutoMovieRigidTransform = borne === 1
     ? Rigid.prepareCompose(Rigid.prepareCompose(bearing.value)(between))(
         Rigid.inverse(half),

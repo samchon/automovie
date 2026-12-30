@@ -24,7 +24,7 @@ export function buildBoxTree(boxes: Float64Array): IBoxTree {
   function middleOf(box: number, axis: number): number {
     const low = boxes[6 * box + axis];
     const high = boxes[6 * box + 3 + axis];
-    if (low === -Infinity || high === Infinity) return 0;
+    if (low > high || low === -Infinity || high === Infinity) return 0;
     // Halve before addition when like signs could overflow.
     return low < 0 && high > 0 ? (low + high) / 2 : low + (high - low) / 2;
   }
@@ -48,7 +48,7 @@ export function buildBoxTree(boxes: Float64Array): IBoxTree {
       }
       if (most - least > widest) [longest, widest] = [axis, most - least];
     }
-    const half: number = (from + to) >> 1;
+    const half: number = Math.floor((from + to) / 2);
     AutoMovieGeometrySpatialSearchOperations.partitionMeshOrdinals(order, half, from, to - 1, (
       a,
       b,

@@ -7,7 +7,6 @@ import { HORSE_BODY } from "../../../internal/quadruped-anatomy/HORSE_BODY";
 import { MULE_RECIPE_ARCHETYPE } from "../../../internal/quadruped-anatomy/MULE_RECIPE_ARCHETYPE";
 import { MULE_RECIPE_MEASURES } from "../../../internal/quadruped-anatomy/MULE_RECIPE_MEASURES";
 import { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
-import { declareEquidPart } from "../../../internal/animal-parts/declareEquidPart";
 
 /** A mule of its author's measures, bare or under tack. */
 export namespace AutoMovieArchetypeMule {
@@ -42,6 +41,6 @@ export namespace AutoMovieArchetypeMule {
    * estimate.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareEquidPart({ earLength: 0.24, ...params }, REFERENCE);
+    return AutoMovieArchetypeEquid.part({ ...params, earLength: params?.earLength ?? 0.24 }, REFERENCE);
   }
 }

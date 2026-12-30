@@ -1,18 +1,21 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { AutoMovieArchetypePart as Part } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeCord } from "../../models/props/equipment/AutoMovieArchetypeCord";
+import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
-import { declareObjectPart } from "../object-parts/declareObjectPart";
-import { rodPiece } from "../object-parts/rodPiece";
+import { pieceLeaf } from "../object-parts/pieceLeaf";
+import { placedPort } from "../object-parts/placedPort";
+import { spanning } from "../part-templates/mechanism/spanning";
 
 type Measure = IObjectPart.Measure;
 
 const { times } = MEASURE;
 
 /**
- * A stiff line straight on the floor along `X`. Each end has its hold and a port of the same
+ * A line straight on the floor along `X`. Each end has its hold and a port of the same
  * name, which looks out of the line, so that a plug or a device can be joined there.
  */
 export function declareCordPart(
@@ -23,26 +26,40 @@ export function declareCordPart(
   const length: Measure = params.length ?? usual.length;
   const diameter: Measure = params.diameter ?? usual.diameter;
   const radius: Measure = times(0.5, diameter);
-  const end = (sign: 1 | -1): IObjectPart.Point => [times(sign / 2, length), radius, 0];
+  const end = (sign: 1 | -1): IObjectPart.Point => [times(scaled<never>(0.5, sign), length), radius, 0];
   const hold = (sign: 1 | -1): IObjectPart.ISite => ({
     at: end(sign),
     ...(sign === -1 ? { turn: OBJECT_TURNS.TURN_180_Y } : {}),
     surface: { type: "span", length: diameter, radius },
     matter: "fabric",
   });
-  return declareObjectPart({
-    pieces: {
-      line: rodPiece(radius, length, {
-        matter: "fabric",
-        kg: times(length, params.linearMass ?? usual.linearMass),
-        at: [0, radius, 0],
-        turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
+  const line = pieceLeaf({
+    shape: { ...spanning(end(-1), end(1)), radius },
+    matter: "fabric",
+    kg: times(length, params.linearMass ?? usual.linearMass),
+    sites: { firstEnd: hold(1), secondEnd: hold(-1) },
+    yields: params.matter && { type: "cord", matter: params.matter },
+  }, false);
+  const ports = {
+    firstEnd: Part.ref("line", "firstEnd"),
+    secondEnd: Part.ref("line", "secondEnd"),
+  };
+  // A fixed join to an enclosing frame would pin the middle of a loose cord.
+  return Part.assemble({
+    base: "line",
+    uses: {
+      line: Part.use({
+        ...line,
+        ports: {
+          ...line.ports,
+          firstEnd: placedPort({ at: end(1), turn: OBJECT_TURNS.Y_TO_POS_X_ROLL }),
+          secondEnd: placedPort({ at: end(-1), turn: OBJECT_TURNS.Y_TO_NEG_X_ROLL }),
+        },
       }),
     },
-    sites: { firstEnd: hold(1), secondEnd: hold(-1) },
-    ports: {
-      firstEnd: { at: end(1), turn: OBJECT_TURNS.Y_TO_POS_X_ROLL },
-      secondEnd: { at: end(-1), turn: OBJECT_TURNS.Y_TO_NEG_X_ROLL },
-    },
+    joins: {},
+    ports: { base: Part.ref("line", "base"), ...ports },
+    sites: ports,
+    controls: {},
   });
 }

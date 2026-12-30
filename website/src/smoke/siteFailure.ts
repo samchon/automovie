@@ -28,7 +28,7 @@ export function failureLine(failure: Failure): string {
     const failed = new Set<string>();
     for (const { severity, path } of failure.findings) {
       if (severity !== "error") continue;
-      if (path === "$.coverage") failed.add("coverage");
+      if (path === "$.coverage" || path.startsWith("$.coverage.")) failed.add("coverage");
       else if (/^\$\.layers\[\d+\]\.garment(?:\.|$)/u.test(path)) failed.add("garment cut");
       else if (/^\$\.layers\[\d+\](?:\.|$)/u.test(path)) failed.add("layer");
     }

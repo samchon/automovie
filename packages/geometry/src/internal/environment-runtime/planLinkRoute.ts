@@ -223,6 +223,7 @@ export function planLinkRoute(
       for (const link of row?.all ?? []) {
         const v: number = portalIndex.get(link.to)!;
         const trial = trialOf(link, current.excess === 0);
+        if (!trial) continue;
         const distance: number = current.distance + (trial.piece?.length ?? link.length);
         if (!trial.sections || !trial.piece) {
           offer(v, { ...current, error: trial.error, excess: Infinity }, distance, current);
@@ -261,7 +262,10 @@ export function planLinkRoute(
     return undefined;
   }
 
-  function trialOf(link: IAutoMovieEnvironmentRouteGraph.ILink, strict = false): ILinkTrial {
+  function trialOf(link: IAutoMovieEnvironmentRouteGraph.ILink, strict = false): ILinkTrial | undefined {
+    // Closure removes the arc even from the least-breach search. A different
+    // body or manner cannot make a shut gate available.
+    if (props.isAvailable && !props.isAvailable(link)) return undefined;
     const known = trials.get(link);
     if (known) return known;
     const trial = evaluateLink(link, strict);
@@ -299,14 +303,14 @@ export function planLinkRoute(
           for (const link of links) {
             if (closed[portalIndex.get(link.to)!]) continue;
             const trial = trialOf(link, true);
-            if (trial.ok) relax(u, link, trial);
+            if (trial?.ok) relax(u, link, trial);
           }
         }
       } else if (row && limit !== undefined) {
         for (const link of row.all) {
           if (closed[portalIndex.get(link.to)!]) continue;
           const trial = trialOf(link);
-          if (trial.excess <= limit) relax(u, link, trial);
+          if (trial && trial.excess <= limit) relax(u, link, trial);
         }
       }
 
@@ -355,7 +359,9 @@ export function planLinkRoute(
             if (dist[portal]! < dist[portalIndex.get(link.to)!]!) trialOf(link);
             continue;
           }
-          const cost: number = Math.max(best[u]!, trialOf(link).excess);
+          const trial = trialOf(link);
+          if (!trial) continue;
+          const cost: number = Math.max(best[u]!, trial.excess);
           if (best[v] === undefined || cost < best[v]!) {
             best[v] = cost;
             queue.push(cost, v);
@@ -832,6 +838,8 @@ export namespace planLinkRoute {
     readonly to: string;
     /** Routed body with solid shapes and optional travel manners. */
     readonly body: IAutoMovieRoutePlan.IBody;
+    /** Whether this occurrence permits traversal in the retained pose. */
+    readonly isAvailable?: (link: IAutoMovieEnvironmentRouteGraph.ILink) => boolean;
     /**
      * Optional dynamic site position resolver for placed parts (such as a rolling ladder),
      * returning the site's current world position in metres.

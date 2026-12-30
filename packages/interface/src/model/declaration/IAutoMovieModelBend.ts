@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieRigCoordinate } from "../../rig/IAutoMovieRigCoordinate";
+import type { IAutoMovieModelJointTravel } from "./IAutoMovieModelJointTravel";
 
 /**
  * A slender part as links on hinges, such as a vaulting pole that bows between its planted
@@ -52,7 +53,7 @@ export interface IAutoMovieModelBend {
   /**
    * Least distance between the two ends of what bends, as a share of `length`,
    * when its ends are pressed together. The curvature that a straight even bar then has at
-   * its middle limits every hinge, either way from rest. State this, `turn`, `sag` or `wrap`.
+   * its middle limits every hinge, either way from rest. State this, `turn`, `sag`, `stop` or `wrap`.
    *
    * @exclusiveMinimum 0
    * @exclusiveMaximum 1
@@ -62,7 +63,7 @@ export interface IAutoMovieModelBend {
   /**
    * The angles of all hinges at the greatest bend, added up without their signs, degrees: 90
    * for a bar whose free end then stands square to the held one, 360 for a straight belt that
-   * closes. State this, `shortest`, `sag` or `wrap`.
+   * closes. State this, `shortest`, `sag`, `stop` or `wrap`.
    *
    * @exclusiveMinimum 0
    */
@@ -72,11 +73,21 @@ export interface IAutoMovieModelBend {
    * How far the place of it that moves the most goes from where it is at rest at the greatest
    * bend, metres. With both ends held, only the way across the line between them counts, as
    * the sag of a loaded rail is measured. Otherwise it is the whole way, as of the tip of a
-   * branch. State this, `shortest`, `turn` or `wrap`.
+   * branch. State this, `shortest`, `turn`, `stop` or `wrap`.
    *
    * @exclusiveMinimum 0
    */
   sag?: number;
+
+  /**
+   * At `by.full` the point first meets the plane, starting at rest and bending
+   * through at most 360 degrees of total unsigned turn. The point moves with
+   * a link or something it carries, even through other joints. Those joints
+   * and the plane stay at rest while measuring the bend.
+   *
+   * Requires `by` and a single held place. State this, `shortest`, `turn`, `sag` or `wrap`.
+   */
+  stop?: IAutoMovieModelJointTravel.IEnd;
 
   /**
    * Closed oval contour that the bending length wraps round from the held end, curving toward
@@ -84,7 +95,7 @@ export interface IAutoMovieModelBend {
    *
    * The compiler computes the contour's arc lengths, rounds, total turning angle and curvature
    * profile along the bending length, with each round after the first stepping outward by
-   * `thickness`. State this, `shortest`, `turn` or `sag`, and omit `form`. Not valid with
+   * `thickness`. State this, `shortest`, `turn`, `sag` or `stop`, and omit `form`. Not valid with
    * `held: "both"`.
    */
   wrap?: IAutoMovieModelBend.IWrap;

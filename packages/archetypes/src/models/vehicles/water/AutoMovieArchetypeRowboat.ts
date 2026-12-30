@@ -1,11 +1,8 @@
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareBoatPart } from "../../../internal/part-templates/water/declareBoatPart";
-
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BOAT_MODELS } from "../../../internal/watercraft-geometry/BOAT_MODELS";
-import { createBoatArchetype } from "../../../internal/watercraft-geometry/createBoatArchetype";
-import type { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
+import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
 
 /** Declares a rowboat with a fixed seat and two oars. */
 export namespace AutoMovieArchetypeRowboat {
@@ -29,7 +26,7 @@ export namespace AutoMovieArchetypeRowboat {
     AutoMovieArchetypeRowboat.Affordance,
     AutoMovieArchetypeRowboat.Dimension
   > {
-    return createBoatArchetype({ ...params, kind: "rowboat" }, seed);
+    return AutoMovieArchetypeBoat.create({ ...params, kind: "rowboat" }, seed);
   }
 
   /**
@@ -98,6 +95,6 @@ export namespace AutoMovieArchetypeRowboat {
 
   /** Declare a rowboat that floats at its waterline, with its bow toward local `+Z`. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareBoatPart({ ...params, kind: "rowboat" });
+    return AutoMovieArchetypeBoat.part({ ...params, kind: "rowboat" });
   }
 }

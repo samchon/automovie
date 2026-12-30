@@ -132,7 +132,7 @@ function declareCoilBasket(
     ],
     held: 1,
     wall,
-    floor: scaled<string>(build.floor * build.foot, height),
+    floor: scaled<string>(scaled<never>(build.floor, build.foot), height),
     matter: "wood",
   });
   const lid = piece === "whole" ? lidOf(rim, height, { on: "lid" }) : undefined;

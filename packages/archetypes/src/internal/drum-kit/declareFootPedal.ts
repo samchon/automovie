@@ -34,10 +34,10 @@ export function declareFootPedal<D extends string>(
   parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[];
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, D>[];
 } {
-  const share = (value: number) => scaled(value, size.length);
-  const radius = share(form.rail / 2);
-  const corner = (side: 1 | -1, along: number) => ({
-    x: sum(at.x, share((form.frame / 2) * side)),
+  const share = (value: Bind<D>) => scaled(value, size.length);
+  const radius = share(scaled(0.5, form.rail));
+  const corner = (side: 1 | -1, along: Bind<D>) => ({
+    x: sum(at.x, share(scaled(side, scaled(0.5, form.frame)))),
     y: radius,
     z: sum(at.z, share(along)),
   });
@@ -51,7 +51,7 @@ export function declareFootPedal<D extends string>(
       ),
       boxPart(
         `${id}Heel`,
-        share(form.frame + form.rail),
+        share(sum(form.frame, form.rail)),
         size.height,
         share(form.heel),
         colors.heel,
@@ -59,7 +59,7 @@ export function declareFootPedal<D extends string>(
       rodPart(
         `${id}RailLeft`,
         radius,
-        corner(1, -form.behind),
+        corner(1, scaled(-1, form.behind)),
         corner(1, form.toe),
         colors.steel,
         false,
@@ -67,7 +67,7 @@ export function declareFootPedal<D extends string>(
       rodPart(
         `${id}RailRight`,
         radius,
-        corner(-1, -form.behind),
+        corner(-1, scaled(-1, form.behind)),
         corner(-1, form.toe),
         colors.steel,
         false,
@@ -85,7 +85,7 @@ export function declareFootPedal<D extends string>(
       placeAt(`${id}Plate`, { ...at, y: size.height }, { z: "min" }),
       placeAt(
         `${id}Heel`,
-        { x: at.x, z: sum(at.z, share(-form.behind)) },
+        { x: at.x, z: sum(at.z, share(scaled(-1, form.behind))) },
         { y: "min", z: "max" },
       ),
     ],

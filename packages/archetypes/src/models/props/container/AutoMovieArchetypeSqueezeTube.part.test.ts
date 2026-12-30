@@ -1,3 +1,4 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -5,6 +6,22 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeSqueezeTube as SqueezeTube } from "./AutoMovieArchetypeSqueezeTube";
+
+test("keeps the measured indentation law on the barrel alone", () => {
+  const squeeze = {
+    type: "squeeze", area: 0.0002, greatest: 0.009, source: "indentation test",
+    readings: [{ load: 2, depth: 0.001 }, { load: 5, depth: 0.004 }],
+  } as const;
+  assertObjectPart(SqueezeTube.part({ squeeze }), { kg: 0.068, foot: -0.0125, tolerance: 2e-4 });
+  for (const law of [squeeze, undefined]) {
+    const part = SqueezeTube.part({ squeeze: law });
+    const result = AutoMovieGeometryModel.assemblePart({ id: "tube", root: { part } });
+    assert.ok(result.success, JSON.stringify(result.success ? null : result.errors));
+    assert.deepEqual(Object.values(result.value.model.yields), law === undefined ? [] : [law]);
+    if (law !== undefined) assert.match(Object.keys(result.value.model.yields)[0]!, /barrel/);
+    assert.ok(Math.abs(result.value.model.properties!.mass - 0.068) < 1e-9);
+  }
+});
 
 test("turns a tube's cap on its nozzle through two turns", () => {
   // The axis of the 25 mm barrel lies on the origin.

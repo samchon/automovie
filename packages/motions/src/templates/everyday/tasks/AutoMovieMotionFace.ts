@@ -8,7 +8,6 @@ import type { StatementDraft } from "../../../internal/statement/StatementDraft"
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { brought } from "../../../internal/statement/brought";
 import { comes } from "../../../internal/statement/comes";
-import { facing } from "../../../internal/statement/facing";
 import { follows } from "../../../internal/statement/follows";
 import { labelled } from "../../../internal/statement/labelled";
 import { presented } from "../../../internal/statement/presented";
@@ -21,6 +20,7 @@ import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMo
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { AutoMovieMotionFrame } from "../../AutoMovieMotionFrame";
 
 const own = labelled("Face");
 const { act, at, borne, leading } = own;
@@ -130,7 +130,15 @@ export namespace AutoMovieMotionFace {
       { shows, arrives, helps, aims, works, lasts, returns, stance },
     ) => {
       const back = returned(location, at("leaves"), returns, own);
-      const done = (count: number, scope: string): IAutoMovieInstantReference => at(count === 0 ? "shown" : `${scope}works${count - 1}/end`);
+      const done = (count: number, scope: string): IAutoMovieInstantReference => {
+        if (count === 0) return at("shown");
+        const previous: IWork = works[count - 1]!;
+        // A drive can finish its travel while the driving contact stays closed.
+        const finish: string = previous.type === "drives" && previous.drives.lasts === null
+          ? `value${previous.drives.values.length - 1}`
+          : "end";
+        return at(`${scope}works${count - 1}/${finish}`);
+      };
       return {
         moments: [comes("shown", at("begin"), arrives), comes("leaves", done(works.length, "way/"), lasts), back.end],
         lasting: borne(stance, at("end")),
@@ -212,7 +220,7 @@ export namespace AutoMovieMotionFace {
         lasting: borne(stance, at("end")),
         way: [
           AutoMovieMotionContact.slide({
-            ...strikes, b: facing(strikes.b), id: "strikes", location, from: at("begin"), arrives: at("contact"), lasts: at("struck"), stance: UNSTATED,
+            ...strikes, b: AutoMovieMotionFrame.facing(strikes.b), id: "strikes", location, from: at("begin"), arrives: at("contact"), lasts: at("struck"), stance: UNSTATED,
           }),
           ...holds.map((
             place: IStrikeMatch["holds"][number],
@@ -246,7 +254,7 @@ export namespace AutoMovieMotionFace {
         return AutoMovieMotionContact.slide({
           ...work.slides,
           ...start,
-          b: facing(work.slides.b),
+          b: AutoMovieMotionFrame.facing(work.slides.b),
           stance: UNSTATED,
         });
       case "drives":

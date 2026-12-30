@@ -58,6 +58,34 @@ const poseAt = ({ passes, staging }: ITimed, pieces: IMovement["pieces"], second
   valueOf(readPose({ passes, staging, pieces, bodies: [0], second, side: "left" })).bodies[0]!;
 
 describe("A lock in a movement", (): void => {
+  test("an independent lock skips the other curve and a coupled lock keeps both incoming rates", () => {
+    withTimed(stage([LOCK]), (timed) => {
+      const { staging } = timed;
+      const body = staging.bodies[0]!;
+      const line = (rate: number) => ({
+        kind: "scalar" as const, width: 1 as const, times: Float64Array.of(0, 2, 4),
+        coefficients: Float64Array.of(0, rate, 0, 0, 2 * rate, -rate, 0, 0),
+      });
+      const other = line(5);
+      let reads = 0;
+      const pieces = [{
+        body: 0, interval: { start: 0, end: 4 }, holder: -1, place: null, attitude: null,
+        still: Float64Array.of(0, 0),
+        coordinates: [line(10), { ...other, get coefficients() { ++reads; return other.coefficients; } }],
+      }];
+      const free = holdLocks(timed, pieces);
+      assert.deepEqual(free.map(({ coordinate, value, rate }) => [coordinate, value, rate]), [[0, 20, 10]]);
+      assert.equal(reads, 0);
+      const table = { type: "table" as const, leader: 0, follower: 1, rows: Float64Array.of(0, 0, 30, 15) };
+      const coupled = holdLocks({
+        ...timed, staging: { ...staging, bodies: [{ ...body, rig: { ...body.rig, couplings: [table] } }] },
+      }, pieces);
+      assert.deepEqual(coupled.map(({ coordinate, value, rate }) => [coordinate, value, rate]), [[0, 20, 10], [1, 10, 5]]);
+      assert.ok(reads > 0);
+      assert.deepEqual(holdLocks(timed, pieces), free);
+    });
+  });
+
   test("the coordinate stands at the value that its base has led it to, however often it is played", (): void => {
     const free: number = withTimed(stage([]), (timed) => poseAt(timed, begin(timed).pieces, 2).values[0]!);
     withTimed(stage([LOCK]), (timed) => {
@@ -65,6 +93,10 @@ describe("A lock in a movement", (): void => {
       const again: IMovement = valueOf(playMovement(timed, laid));
       for (const { pieces } of [laid, again, valueOf(playMovement(timed, again))]) {
         for (const second of [2, 2.5, 3]) near(poseAt(timed, pieces, second).values[0]!, free, angle, `the hinge at ${second} s`);
+        for (const [second, side] of [[3, "left"], [2, "right"], [2.5, "right"], [2.5, "left"]] as const) {
+          const read = valueOf(readPose({ ...timed, pieces, bodies: [0], second, side }));
+          assert.equal(read.bodies[0]!.rates![0], 0);
+        }
         near(poseAt(timed, pieces, 4).values[0]!, 40, angle, "the hinge where the base has it next");
       }
     });

@@ -11,12 +11,14 @@ import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransf
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieGarmentWearer } from "../human";
 import type { IAutoMovieHumanProducts } from "../human/IAutoMovieHumanProducts";
+import type { IAutoMoviePartFrame } from "../part-model/IAutoMoviePartFrame";
 import type { IAutoMovieCombinePhysicalMassProperties } from "../physics";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { IAutoMovieRig } from "../rig/IAutoMovieRig";
 import type { IAutoMovieRigContents } from "../rig/IAutoMovieRigContents";
 import type { IAutoMovieRigEnd } from "../rig/IAutoMovieRigEnd";
+import type { IAutoMovieRigForm } from "../rig/IAutoMovieRigForm";
 import type { IAutoMovieRigJointMotion } from "../rig/IAutoMovieRigJointMotion";
 import type { IAutoMovieRigPose } from "../rig/IAutoMovieRigPose";
 import type { IAutoMovieRigSite } from "../rig/IAutoMovieRigSite";
@@ -64,6 +66,9 @@ export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
 
   /** Named contact points and unit outward normals at rest in model space. */
   readonly contacts: readonly IAutoMovieModelProducts.IContact[];
+
+  /** Rolling contact surfaces by public band name in the assembled part model. */
+  readonly rollingBands: Readonly<Record<string, IAutoMovieModelProducts.IRollingBand>>;
 
   /** Sets of parts that a hit can break off, empty for an intact model. */
   readonly fractures: IAutoMovieCompiledModel["fractures"];
@@ -122,6 +127,12 @@ export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
    * shapes. Include articulated digits. Require no mass or drive evidence.
    */
   readonly solids: Readonly<Record<string, readonly IAutoMoviePhysicalShape[]>>;
+
+  /**
+   * Solids that a channel changes, by the link that carries them. `solids` holds them at
+   * rest, and a prepared reader takes them at the value that its state gives the channel.
+   */
+  readonly forms: readonly IAutoMovieModelProducts.IForm[];
 
   /** Qualified parts welded directly or transitively to the root. */
   readonly fixedParts: readonly string[];
@@ -220,6 +231,72 @@ export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
 }
 
 export namespace IAutoMovieModelProducts {
+  /** Validated rolling contact band transformed into its turning link frame. */
+  export interface IRollingBand {
+    /** Link identifier carrying the band surface. */
+    readonly link: string;
+
+    /** Internal hinge joint identifier turning the band. */
+    readonly joint: string;
+
+    /** Band port frame in its owning link's local coordinates. */
+    readonly frame: IAutoMovieTransform;
+
+    /** Tuple-encoded band port frame in its owning link's local coordinates. */
+    readonly partFrame: IAutoMoviePartFrame;
+
+    /** Unit band axis vector (`+Y` of band port) in its owning link's local coordinates. */
+    readonly axisInLink: IAutoMovieVector3;
+
+    /** Band port frame in the turning joint's local coordinates. */
+    readonly jointFrame: IAutoMovieTransform;
+
+    /** Band port frame in model rest coordinates. */
+    readonly restFrame: IAutoMovieTransform;
+
+    /** Effective rolling radius in metres. */
+    readonly radius: number;
+
+    /** Ordered `[low, high]` axial offsets in metres along band port `+Y`. */
+    readonly interval: readonly [number, number];
+
+    /** Midpoint offset `(low + high) / 2` in metres along band port `+Y`. */
+    readonly centerOffset: number;
+
+    /** Axial band width `high - low` in metres. */
+    readonly width: number;
+
+    /** Center of the band in the turning joint's frame. */
+    readonly centerInJoint: IAutoMovieVector3;
+
+    /** Material identifier of the rolling face. */
+    readonly material: string;
+
+    /** Maximum permitted perpendicular axis separation in metres. */
+    readonly coaxialGap: number;
+
+    /** Maximum permitted directed angular separation in degrees. */
+    readonly coaxialAngle: number;
+
+    /** Measured perpendicular axis separation over `interval` in metres. */
+    readonly measuredGap: number;
+
+    /** Measured directed angular separation in degrees. */
+    readonly measuredAngle: number;
+
+    /** Stable occurrence path owning the band surface. */
+    readonly occurrence: readonly string[];
+  }
+
+  /** The changing solids of one leaf on the link that carries it. */
+  export interface IForm {
+    /** Id of the link. */
+    readonly link: string;
+
+    /** The solids by the value of their channel, in the frame of the link. */
+    readonly form: IAutoMovieRigForm;
+  }
+
   /** What lies in one room, by the share that is full. */
   export interface IFill extends Pick<
     IAutoMovieRigContents,

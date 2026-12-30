@@ -169,7 +169,28 @@ test("seats a canoe's crew toward both of its raised ends", (): void =>
     near(canoe.weigh().mass, 91 * POUND, "mass");
   }));
 
+test("the Discovery offers its own layup and refuses a Prospector layup at both entries", () => {
+  const model = "discovery169";
+  // @ts-expect-error A skiff is not one of the canoe hulls.
+  refusePart(Boat.part({ kind: "canoe", model: "thamesSkiff" }), /model|thamesSkiff/);
+  // @ts-expect-error Stating every hull dimension cannot admit a canoe in the rowboat catalogue.
+  refusePart(Boat.part({ kind: "rowboat", ...HULL, model, oars: "none" }), /model|discovery169/);
+  // @ts-expect-error A canoe cannot offer rowlocks.
+  refusePart(Boat.part({ kind: "canoe", oars: "fitted" }), /oars|fitted/);
+  for (const make of [
+    (layup: Boat.Layup) => Canoe.part({ model, layup }),
+    (layup: Boat.Layup) => Boat.part({ kind: "canoe", model, layup }),
+  ]) {
+    readPart(make("polyethylene"), (canoe) => near(canoe.weigh().mass, 91 * POUND, model));
+    refusePart(make("tuffStuff"), /layup|tuffStuff/);
+  }
+});
+
 test("weighs a canoe by its layup and seats it anywhere in the band", (): void => {
+  for (const [model, pounds] of [
+    ["prospector16", 60], ["discovery169", 91], ["spiritII", 36.5], ["minnesotaII", 36.5],
+  ] as const)
+    readPart(Canoe.part({ model }), (canoe) => near(canoe.weigh().mass, pounds * POUND, model));
   for (const [layup, pounds] of [["fiberglass", 64], ["tuffStuff", 54], ["aramidLite", 44]] as const)
     readPart(Canoe.part({ model: "prospector16", layup }), (canoe) =>
       near(canoe.weigh().mass, pounds * POUND, layup),
@@ -202,6 +223,36 @@ test("counts the thwarts that the author states", (): void =>
     boat.stands("thwart1", [0, 17 * INCH, 14 * INCH - 0.115]);
     near(boat.weigh().mass, 38 * 112 * POUND, "mass");
   }));
+
+test("sizes a pulling boat, its thwarts and its oars as stated", (): void => {
+  const hull = {
+    length: 6, beam: 1.8, depth: 0.7, draft: 0.25, mass: 640, transomWidth: 0.6,
+    thwarts: 3, thwartRoom: 0.8, thwartBelow: 0.2,
+  } as const;
+  readPart(PullingBoat.part({ ...hull, oars: "none" }), (boat) =>
+    near(boat.weigh().mass, 640, "empty hull"));
+  readPart(
+    PullingBoat.part({
+      ...hull, oarLength: 3, oarInboard: 0.7, bladeLength: 0.5, bladeWidth: 0.12, oarSweep: 50,
+    }),
+    (boat) => {
+      boat.stands("gunwale", [0.9, 0.45, 0], [0, 1, 0]);
+      boat.stands("bow", [0, 0.45, 2.95], [0, 1, 0]);
+      boat.stands("stern", [0, 0.45, -3], [0, 1, 0]);
+      for (const bench of [0, 1, 2]) {
+        boat.stands(`thwart${bench}`, [0, 0.25, 0.8 * (bench - 1) - 0.115], [0, 1, 0]);
+        for (const side of ["left", "right"]) {
+          const [tip, grip] = [`${side}Tip${bench}`, `${side}Grip${bench}`];
+          const [from, to] = [boat.port(grip).at, boat.port(tip).at];
+          // The hand holds the middle of a grip of 120 mm at the end of the oar.
+          near(Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]), 2.94, "oar");
+          near(corner(boat, tip, {}, 0.5, 0.06), 0, "upper corner of the blade");
+          boat.refuses({ [`${side}Oarlock${bench}`]: 50.1 });
+        }
+      }
+    },
+  );
+});
 
 test("builds a boat of the author's own form", (): void => {
   const form = { stern: "sharp", rowing: "sweeps" } as const;

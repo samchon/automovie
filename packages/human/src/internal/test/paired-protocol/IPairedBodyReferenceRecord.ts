@@ -15,6 +15,10 @@ export interface IPairedBodyReferenceRecord {
     readonly rigVersion: string;
     readonly identityVersion: string;
     readonly detailLevel: string;
+    /** Native solver inputs required for an independent target-driven solve. */
+    readonly pluginVersion?: string;
+    readonly heightScaling?: boolean;
+    readonly conformedToTargetMesh?: boolean;
     readonly authorized: boolean;
     readonly licensedReferencePresent: boolean;
     readonly achievedContoursPresent: boolean;
@@ -40,11 +44,19 @@ export interface IPairedBodyReferenceRecord {
   readonly constraints: readonly IPairedBodyConstraint[];
   /** Physical landmarks in reference `frame.unit`. */
   readonly landmarks: Readonly<Record<string, AutoMovieVector3Tuple>>;
+  /** Independently measured lengths for checking the export scale before registration. */
+  readonly scaleChecks: readonly {
+    readonly between: readonly [string, string];
+    readonly lengthMm: number;
+    readonly toleranceMm: number;
+  }[];
   /** Physical cross-section contours in reference `frame.unit`. */
   readonly contours: readonly {
     readonly feature: string;
     readonly side: "left" | "right" | "midline";
     readonly points: readonly AutoMovieVector3Tuple[];
+    /** Outward unit normals in the same frame, one per measured point. */
+    readonly normals?: readonly AutoMovieVector3Tuple[];
   }[];
   /** Semantics known to remain unmatched between the reference and Human. */
   readonly unmatchedSemantics: readonly ("head" | "joints" | "weights" | "expressions")[];

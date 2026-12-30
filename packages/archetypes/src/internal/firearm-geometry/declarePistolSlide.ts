@@ -25,10 +25,10 @@ export function declarePistolSlide(
   const half = scaled<Dimension>(0.5, { dimension: "width" });
   const top = { dimension: "height" } as const;
   // The barrel's top, under the slide's.
-  const roof = difference<Dimension>(top, bore - barrel);
-  const side = slide.height - bore + barrel;
+  const roof = difference<Dimension>(top, difference<Dimension>(bore, barrel));
+  const side = sum<Dimension>(difference<Dimension>(slide.height, bore), barrel);
   const wall = difference<Dimension>(half, barrel);
-  const front = slide.face + slide.port;
+  const front = sum<Dimension>(slide.face, slide.port);
   return {
     parts: [
       {
@@ -55,23 +55,23 @@ export function declarePistolSlide(
         difference({ dimension: "length" }, front),
         color,
       ),
-      boxPart<Dimension>("breech-block", 2 * barrel, side, slide.face, color),
+      boxPart<Dimension>("breech-block", scaled<Dimension>(2, barrel), side, slide.face, color),
     ],
     connections: [
-      placeAt<Dimension>("slide", { z: -slide.behind }, { z: "min" }),
+      placeAt<Dimension>("slide", { z: scaled<Dimension>(-1, slide.behind) }, { z: "min" }),
       placeAt<Dimension>(
         "slide-rear",
-        { x: scaled(-1, half), y: tall, z: -slide.behind },
+        { x: scaled(-1, half), y: tall, z: scaled<Dimension>(-1, slide.behind) },
         { x: "min", y: "min", z: "min" },
       ),
       placeAt<Dimension>(
         "slide-fore",
-        { x: scaled(-1, half), y: tall, z: sum(-slide.behind, front) },
+        { x: scaled(-1, half), y: tall, z: sum(scaled<Dimension>(-1, slide.behind), front) },
         { x: "min", y: "min", z: "min" },
       ),
       placeAt<Dimension>(
         "breech-block",
-        { y: tall, z: -slide.behind },
+        { y: tall, z: scaled<Dimension>(-1, slide.behind) },
         { y: "min", z: "min" },
       ),
     ],

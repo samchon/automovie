@@ -23,8 +23,12 @@ export interface IKept {
   /** Cached full canonical encoded byte length matching `Plain.encodePlainContent(value).bytes.length`. */
   readonly encodedSize: number;
 
-  /** The value itself and every buffer behind it, with their bytes. */
+  /** The value itself, its direct storage and the roots of any kept children. */
   readonly owners: ReadonlyMap<object, number>;
+
+  /** Storage allocated only on demand. Release never asks for a digest. */
+  metadataBytes?: number;
+  encoding?: ArrayBufferLike;
 
   /** Descendants indexed by this answer, absent until its first use in a larger input. */
   parts?: ReadonlySet<object>;

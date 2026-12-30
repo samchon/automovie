@@ -439,10 +439,10 @@ export function environmentBuilding(
         (last, start, i) => start <= x ? i : last,
         0,
       );
+      const path: Path = [id, level.id, opening.id];
       const poseKey = JSON.stringify([level.id, opening.id]);
-      const fill = openingFill(builder, id, opening.fill, [...at, "fill"], (
-        { poses },
-      ) => poses?.get(poseKey));
+      const fill = openingFill(builder, id, opening.fill, [...at, "fill"], (base) =>
+        builder.poseAt?.(path, base) ?? base.poses?.get(poseKey));
       const { width, height, clear, model, leaves } = fill;
       if (width <= 0 || height <= 0)
         throw new EnvironmentFault(at, `An opening of ${width} by ${height} m has no size`);
@@ -488,11 +488,12 @@ export function environmentBuilding(
       // The piece in the wall that holds what fills the opening comes first.
       pieces.sort((a, b) => Number(b.run === wall) - Number(a.run === wall));
       const cut: boolean = pieces.length > 0;
-      const path: Path = [id, level.id, opening.id];
       const key = qualify(path);
       // An installation is drawn by its parent, even when it has no moving joints.
       const installed = builder.installations?.get(key);
       const filled = model !== undefined || installed !== undefined;
+      // bindOpeningSizes has already combined a part's cut and slot limits.
+      // Other model sources have no slot and use the measured frame here.
       if (
         opening.fill.type === "model" &&
         model !== undefined &&
@@ -547,7 +548,7 @@ export function environmentBuilding(
       publish(path, base);
       pathNode(state.hosts, path).value = wall.thickness;
       if (model && !installed) {
-        const staged = model.poses?.get(poseKey) ?? model;
+        const staged = builder.poseAt?.(path, model) ?? model.poses?.get(poseKey) ?? model;
         builder.sites(path, base, staged);
         emit.push(() => {
           builder.place(path, base, staged);
@@ -564,7 +565,8 @@ export function environmentBuilding(
       )
         layer.openings.push({ id: i ? name + "/" + (i + 1) : name, kind: opening.kind, boundary: boundaryOf(run).id,
           fill: filled && !i ? name : null, profile: { outline: part } });
-      pathNode(state.fixtures, path).value = { id: key, entryId: key, frame: base,
+      const fixture = pathNode(state.fixtures, path);
+      fixture.value = { id: key, entryId: key, frame: base, passageWidth: 0,
         jointIds: installed ?? leaves.map((leaf) => leaf.id), stops: null };
       if (!clear || !cut) return;
       const sign = reverse ? -1 : 1;
@@ -609,6 +611,13 @@ export function environmentBuilding(
         const left = Math.max(-size.x / 2, offset - passage.x / 2);
         const right = Math.min(size.x / 2, offset + passage.x / 2);
         if (right <= left) continue;
+        // A centre-line crossing needs the same clearance on both sides.
+        const width = 2 * Math.max(0, Math.min(-left, right));
+        if (i === 0) {
+          // The deck fits at the wall anchor. The threshold crosses at the cut centre.
+          const pivot: number = sign * (across - start - size.z);
+          fixture.value = { ...fixture.value, passageWidth: 2 * Math.max(0, Math.min(pivot - left, right - pivot)) };
+        }
         if (!connected) {
           connected = true;
           builder.landings.set(key, spaceId);
@@ -636,8 +645,6 @@ export function environmentBuilding(
         }
         const b = portal("to", qualify([id, level.id, other]));
         const points = [a.frame.position, b.frame.position] as const;
-        // A centre-line crossing needs the same clearance on both sides.
-        const width = 2 * Math.max(0, Math.min(-left, right));
         emit.push(() => routeLink(state, key, a, b, [{
           kind: "level", points, width, height: size.y, spaceId,
           surfaceId: width > 0 ? patch.support.surfaceId : null, availableStart: null,

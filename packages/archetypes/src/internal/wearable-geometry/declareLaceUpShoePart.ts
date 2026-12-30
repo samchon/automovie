@@ -5,7 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLaceUpShoe } from "../../models/props/equipment/AutoMovieArchetypeLaceUpShoe";
+import { difference } from "../authored-measures/difference";
 import { MEASURE } from "../authored-measures/MEASURE";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
@@ -14,6 +16,9 @@ import { tilted } from "../object-parts/tilted";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { torusPiece } from "../stand-forms/torusPiece";
+import { passedOn } from "../part-templates/mechanism/passedOn";
+import { TOE_CHORDS } from "./TOE_CHORDS";
+import { LACE_UP_SHOE_UNITS } from "./LACE_UP_SHOE_UNITS";
 import { LACE_UP_SHOE_COLORS } from "./LACE_UP_SHOE_COLORS";
 import { LACE_UP_SHOE_TOE } from "./LACE_UP_SHOE_TOE";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -88,7 +93,7 @@ export function declareLaceUpShoePart(
   const heelLine: Measure = less(heelDepth, halfLength);
   const eyeletY: Measure = plus(collar, railHeight);
   const rear: Measure = times(-1, eyeletBack);
-  const rowSpan: Measure = times(rows - 1, eyeletPitch);
+  const rowSpan: Measure = times(difference<never>(rows, 1), eyeletPitch);
   const throat: Measure = less(plus(vamp, wall), tongueLength);
   const heelInside: Measure = less(wall, halfLength);
 
@@ -122,8 +127,8 @@ export function declareLaceUpShoePart(
 
   const toward = (ahead: number): Measure => plus(ball, times(ahead, toeDepth));
   const vault = (inner: boolean) =>
-    LACE_UP_SHOE_TOE.map(({ ahead, wide }) =>
-      arch(toward(ahead), times(wide, halfWidth), ahead, inner),
+    LACE_UP_SHOE_TOE.map(({ ahead, half }) =>
+      arch(toward(ahead), { dimension: half }, ahead, inner),
     ).reverse();
   const cover = (inner: boolean) => [
     arch(ball, halfWidth, 0, inner),
@@ -246,34 +251,56 @@ export function declareLaceUpShoePart(
     }),
   };
 
+  const rails: Record<string, IObjectPart.IPiece> = {};
+  const eyelets: Record<string, IObjectPart.IPiece> = {};
   for (const { side, sign } of SIDES) {
-    pieces[`${side}-lace-rail`] = boxPiece([railWidth, railHeight, plus(rowSpan, railEnds)], {
+    rails[`${side}-lace-rail`] = boxPiece([railWidth, railHeight, plus(rowSpan, railEnds)], {
       matter: "leather",
       color: colors.upper,
       at: [times(sign, railReach), plus(collar, times(0.5, railHeight)), plus(rear, times(0.5, rowSpan))],
     });
-    for (let i: number = 0; i < rows; ++i) {
-      const z: Measure = plus(rear, times(i, eyeletPitch));
-      const eyeletR: Measure = plus(bore, wire);
-      const eyeletX: Measure = times(sign, eyeletReach);
-      const tabLen: Measure = less(railReach, plus(eyeletReach, bore));
-      pieces[`${side}-eyelet-${i + 1}`] = torusPiece(eyeletR, wire, {
-        matter: "steel",
-        color: colors.eyelets,
-        at: [eyeletX, eyeletY, z],
-      });
-      pieces[`${side}-eyelet-${i + 1}-tab`] = boxPiece(
-        [tabLen, tabWidth, plus(times(2, bore), times(4, wire))],
-        {
-          matter: "leather",
-          color: colors.upper,
-          at: [times(sign, plus(plus(eyeletReach, bore), times(0.5, tabLen))), eyeletY, z],
-        },
-      );
-    }
+    const z: Measure = plus(rear, times({ dimension: "{row.previous}" }, eyeletPitch));
+    const eyeletR: Measure = plus(bore, wire);
+    const eyeletX: Measure = times(sign, eyeletReach);
+    const tabLen: Measure = less(railReach, plus(eyeletReach, bore));
+    eyelets[`${side}-eyelet-{row}`] = torusPiece(eyeletR, wire, {
+      matter: "steel",
+      color: colors.eyelets,
+      at: [eyeletX, eyeletY, z],
+    });
+    eyelets[`${side}-eyelet-{row}-tab`] = boxPiece(
+      [tabLen, tabWidth, plus(times(2, bore), times(4, wire))],
+      {
+        matter: "leather",
+        color: colors.upper,
+        at: [times(sign, plus(plus(eyeletReach, bore), times(0.5, tabLen))), eyeletY, z],
+      },
+    );
   }
 
-  return declareObjectPart({
+  const shoe = declareObjectPart({
+    groups: [{
+      index: "row",
+      first: 1,
+      count: { name: "rows", value: rows, least: 1, reason: "The lace runs through a pair of eyelets." },
+      atFirst: {
+        rig: { symmetries: sidesAlike([["leftLaceMouth", "rightLaceMouth"]]) },
+        pieces: dressPieces(rails, FITTING_DETAILS.laceUpShoe),
+        sites: {
+          leftLaceMouth: {
+            at: [eyeletReach, plus(eyeletY, wire), rear],
+            surface: { type: "round", radius: bore },
+            matter: "steel",
+          },
+          rightLaceMouth: {
+            at: [times(-1, eyeletReach), plus(eyeletY, wire), rear],
+            surface: { type: "round", radius: bore },
+            matter: "steel",
+          },
+        },
+      },
+      each: { pieces: dressPieces(eyelets, FITTING_DETAILS.laceUpShoe) },
+    }],
     kg,
     pieces: dressPieces(pieces, FITTING_DETAILS.laceUpShoe),
     moves: {
@@ -285,16 +312,6 @@ export function declareLaceUpShoePart(
       },
     },
     sites: {
-      leftLaceMouth: {
-        at: [eyeletReach, plus(eyeletY, wire), rear],
-        surface: { type: "round", radius: bore },
-        matter: "steel",
-      },
-      rightLaceMouth: {
-        at: [times(-1, eyeletReach), plus(eyeletY, wire), rear],
-        surface: { type: "round", radius: bore },
-        matter: "steel",
-      },
       wear: {
         at: [0, sole, plus(heelInside, heelSeat)],
         surface: { type: "point" },
@@ -310,5 +327,9 @@ export function declareLaceUpShoePart(
         matter: "leather",
       },
     },
+  });
+  return passedOn(shoe, {
+    bindings: { width },
+    draw: { family: "laceUpShoe", units: LACE_UP_SHOE_UNITS, laws: TOE_CHORDS },
   });
 }

@@ -1,5 +1,6 @@
 import { AutoMovieGeometryIllinois } from "@automovie/geometry";
 
+import type { IFindingReport } from "../findings/IFindingReport";
 import type { ILooseRule } from "./ILooseRule";
 import { easePress } from "./easePress";
 import { isSoft } from "./isSoft";
@@ -23,6 +24,7 @@ import { readRunOut } from "./readRunOut";
  * @param light Metres by which both part for each newton.
  * @param length Seconds of the step.
  * @param tolerance Optional displacement tolerance in metres (defaults to `SHARE * depth`).
+ * @param report Trial findings for a material balance that could not be resolved.
  * @returns Newtons.
  */
 export function pressDepth(
@@ -34,13 +36,14 @@ export function pressDepth(
   light: number,
   length: number,
   tolerance?: number,
+  report?: IFindingReport,
 ): number {
   if (depth <= 0) return 0;
   if (!isSoft(rule)) return light > 0 ? depth / light : 0;
   const layers: ReturnType<typeof prepareLayers> | undefined = rule.layers.length > 0
     ? (rule.preparedLayers ?? prepareLayers(rule.layers))
     : undefined;
-  const tol: number = tolerance !== undefined && tolerance > 0
+  const tol: number = tolerance !== undefined && tolerance >= 0
     ? Math.min(tolerance, SHARE * depth)
     : SHARE * depth;
   function press(own: number): number {
@@ -121,41 +124,23 @@ export function pressDepth(
         const nextLow: number = low + ownGive * (end - from);
         // At `d = nextLow`, total displacement `d + force(d) * light = nextLow + end * light`.
         if (end === Infinity || nextLow + end * light >= depth) {
-          const own: number = (depth - from * light + low * (light / ownGive)) / (1 + light / ownGive);
-          if (own >= low && own <= depth) return (depth - own) / light;
+          const force = from + ((depth - low) - from * light) / (ownGive + light);
+          const own = depth - force * light;
+          if (own >= low && own <= depth && Math.abs(press(own) * light - force * light) <= tol)
+            return force;
+          break;
         }
         from = end;
         low = nextLow;
       }
     }
   } else if (area > 0 && ratio === 0 && !hasSideDamping && layers !== undefined) {
-    // Exact closed-form piecewise-linear solve for undamped multi-layer materials.
-    const ownComp: number = ((rule.give ?? 0) + firm) * area;
-    const { pressures, leastSum, mostSum } = layers;
-    let from: number = 0;
-    let low: number = 0;
-    for (let i: number = 0; i < pressures.length; ++i) {
-      const pressure: number = pressures[i]!;
-      const near: number = leastSum[i]! + ownComp * pressure;
-      const far: number = mostSum[i]! + ownComp * pressure;
-      const forceAtP: number = pressure * area;
-      if (near > low && near + forceAtP * light >= depth) {
-        const segGive: number = (near - low) / ((pressure - from) * area);
-        const f0: number = from * area;
-        const own: number = (depth - f0 * light + low * (light / segGive)) / (1 + light / segGive);
-        if (own >= low && own <= near) return (depth - own) / light;
-      }
-      if (far > near && far + forceAtP * light >= depth) {
-        const own: number = depth - forceAtP * light;
-        if (own >= near && own <= far) return (depth - own) / light;
-      }
-      from = pressure;
-      low = far;
-    }
-    const tailGive: number = ownComp / area;
-    const f0: number = from * area;
-    const own: number = (depth - f0 * light + low * (light / tailGive)) / (1 + light / tailGive);
-    if (own >= low && own <= depth) return (depth - own) / light;
+    // The lever and the firm backing are in series. At a common force
+    // their displacements add, so one inverse lookup solves the balance.
+    const { force } = pressMatter(rule, firm + light, { area, part: 1 }, depth, layers);
+    const left = depth - force * light;
+    if (left >= 0 && left <= depth && Math.abs((left > 0 ? press(left) : 0) * light - force * light) <= tol)
+      return force;
   }
 
   // Bracket to the active segment before Illinois when capped/layered material has damping.
@@ -188,21 +173,29 @@ export function pressDepth(
       low = nextLow;
     }
   } else if (area > 0 && layers !== undefined) {
-    const ownComp: number = ((rule.give ?? 0) + firm) * area;
+    const give = rule.give ?? 0;
+    const cap = sides && give > 0 ? sides[sides[0].compliance > 0 ? 0 : 1].most : Infinity;
     const { pressures, leastSum, mostSum } = layers;
-    const knots: number[] = [];
-    for (let i: number = 0; i < pressures.length; ++i) {
-      const p: number = pressures[i]!;
-      const near: number = leastSum[i]! + ownComp * p;
-      const far: number = mostSum[i]! + ownComp * p;
-      if (near > 0 && near < depth) knots.push(near);
-      if (far > near && far < depth) knots.push(far);
-    }
+    // Search the two ordered ends per plateau directly. Area and lever
+    // vary by contact, while the material tables remain shared.
     let kLo: number = 0;
-    let kHi: number = knots.length;
+    let kHi: number = 2 * pressures.length;
     while (kLo < kHi) {
-      const mid: number = (kLo + kHi) >> 1;
-      const dMid: number = knots[mid]!;
+      const mid = Math.floor((kLo + kHi) / 2);
+      const i = Math.floor(mid / 2);
+      const pressure = pressures[i]!;
+      const backing = cap === Infinity
+        ? (give + firm) * area * pressure
+        : firm * area * pressure + Math.min(cap, give * area * pressure);
+      const dMid = (mid % 2 === 0 ? leastSum : mostSum)[i]! + backing;
+      if (dMid <= lo) {
+        kLo = mid + 1;
+        continue;
+      }
+      if (dMid >= hi) {
+        kHi = mid;
+        continue;
+      }
       const fMid: number = evalResidual(dMid);
       if (fMid <= 0) {
         lo = dMid;
@@ -222,14 +215,28 @@ export function pressDepth(
     return evalResidual(own);
   };
   // What a depth lacks here changes at least as fast as the depth itself, so it bounds the error of the depth.
-  const left: number | null = AutoMovieGeometryIllinois.root(
-    residualAt,
+  const { value } = AutoMovieGeometryIllinois.search(
+    (own) => {
+      const residual = residualAt(own);
+      return Number.isFinite(residual) ? residual : null;
+    },
     lo,
     hi,
     tol,
     ROUNDS,
   );
-  return (depth - (left ?? hi)) / light;
+  if (typeof value === "number") return (depth - value) / light;
+  const left = value.type === "limit" ? value.at : hi;
+  if (report?.once(`pressDepth/${rule.statement}/${value.type}`))
+    report.tell(
+      "undecided",
+      [depth, tol],
+      "a contact force balancing the overlap within the requested displacement tolerance",
+      `The pressure solve for statement ${rule.statement} stopped at ${left} m of indentation (${value.type}). The remaining contact is unresolved.`,
+      "Check the contact mobility and the measured material curve.",
+      rule.statement < 0 ? [] : [rule.statement],
+    );
+  return (depth - left) / light;
 }
 
 /**

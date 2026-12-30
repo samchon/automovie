@@ -2,8 +2,10 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#api-composition
 
-`compose` calls `src/internal/templates/declareFocus.ts`, which uses only the public `AutoMovieEnvironmentRoom.furnishedRoom`. The pieces are the caller's focus and the stations, whose relation receives `type: "outline"`, `of` the focus identifier and `facing: "toward"`. That facing is the stated purpose of the template and a declared relation, and the outline, gap and positions are solved by the compiler. `src/templates/focus/AutoMovieEnvironmentFocus.test.ts#places stations around a horizontal cylinder` and `src/templates/focus/AutoMovieEnvironmentFocus.test.ts#keeps its relations in three places as the focus changes size` check the relation as the focus changes. `src/templates/focus/AutoMovieEnvironmentStations.test.ts#replaces one supplied item inside a keyed relation around a focus` covers keyed replacement through the public consumer of this function, and `src/templates/focus/AutoMovieEnvironmentStations.test.ts#reports a missing layout anchor and retains the other station` shows a fault reported beside retained results.
+`compose` calls `src/internal/templates/declareFocus.ts`, which uses only the public `AutoMovieEnvironmentRoom.furnishedRoom` and declares the stations' `outline` relation toward the focus. Each room piece goes through `Fixture.piece` and `src/internal/primitives/declareFixture.ts`. The compiler solves the outline and positions. `src/templates/focus/AutoMovieEnvironmentFocus.test.ts` checks a cylinder and three changing sizes, and `src/templates/focus/AutoMovieEnvironmentStations.test.ts` covers keyed replacement and a missing anchor through this function.
 
-The focus and station files passed with the rest of the Environments suite at commit 720fe02abb2 (CI run 52530462064, job 162522273720: 25 files, 340 tests). The answer is for that commit, not for later uncommitted compiler edits.
+In earlier checks the cylinder and size changes moved the stations through their declared outline relation.
 
-- satisfied: true
+`focus.id` supplies the target. `stations.relation` keeps the ordered keys, replacements, gap, clearance and spacing. Both models flow through `Room.furnishedRoom` and the shared fixture source mapping. `src/templates/focus/AutoMovieEnvironmentStations.test.ts` compares the ordered seat paths and the height of the replaced seat at key `b`. Environments still needs confirmation of the revised source mapping and of sibling control states when one keyed seat changes.
+
+- satisfied: false

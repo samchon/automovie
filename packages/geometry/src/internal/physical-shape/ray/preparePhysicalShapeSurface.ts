@@ -4,17 +4,16 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryPhysicalShapeRay } from "../../../physics/collision/AutoMovieGeometryPhysicalShapeRay";
-import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
-import { ORIGIN_RIGID_TRANSFORM } from "../../entity-preparation/ORIGIN_RIGID_TRANSFORM";
-import { inverse } from "../../rotation/quaternion/inverse";
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
+import { compareSeparationGaps } from "../../shape-separation/compareSeparationGaps";
 import { addScaled } from "../../vectors/vector3/addScaled";
-import { normalize } from "../../vectors/vector3/normalize";
 import { scale } from "../../vectors/vector3/scale";
-import { subtract } from "../../vectors/vector3/subtract";
-import { preparePhysicalShapeFrame } from "../frame/preparePhysicalShapeFrame";
-import { enclosesVolume } from "./enclosesVolume";
+import type { IPhysicalShapeRaySpan } from "./IPhysicalShapeRaySpan";
 import { preparePhysicalShapeSpan } from "./preparePhysicalShapeSpan";
+import { prepareRayFrame } from "./prepareRayFrame";
+import { rayCrossing } from "./rayCrossing";
+import { rayEntryError } from "./rayEntryError";
+import { rayPointCancels } from "./rayPointCancels";
 
 /**
  * Read the outer surface of the shapes one body carries, in any direction from any
@@ -31,16 +30,7 @@ export function preparePhysicalShapeSurface(
   const without: AutoMovieGeometryPhysicalShapeRay.IWithoutSurface[] = [];
   for (const shape of shapes)
     try {
-      // The volume check and the line reader need the same hull, including
-      // when the caller supplies only points or a live hull getter.
-      let solid = shape;
-      if (shape.kind === "hull") {
-        const { id, material, transform, points, affineCapsule } = shape;
-        solid = { kind: "hull", id, material, transform, points, hull: readPhysicalShapeHull(shape),
-          ...(affineCapsule && { affineCapsule }) };
-      }
-      if (!enclosesVolume(solid)) throw new RangeError("it encloses no volume");
-      spans.push(prepareSurfaceSpan(solid));
+      spans.push(prepareSurfaceSpan(shape));
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
       without.push({ shape: shape.id, reason: error.message });
@@ -51,39 +41,60 @@ export function preparePhysicalShapeSurface(
     without,
     read: (from, direction) => {
       if (spans.length === 0) return undefined;
-      const outward: IAutoMovieVector3 = normalize(direction);
-      const inward: IAutoMovieVector3 = scale(outward, -1);
-      let first: AutoMovieGeometryPhysicalShapeRay.ISurfacePoint | undefined;
-      for (const { shape, centre, rotation, back, span } of spans) {
-        const hit = span(
-          rotateVector(back, subtract(from, centre)),
-          rotateVector(back, inward),
-        );
-        if (hit === undefined || hit.enter > 0) continue;
-        const distance: number = Math.max(0, -hit.enter);
-        if (first !== undefined && distance <= first.distance) continue;
-        first = {
-          shape,
-          distance,
-          point: addScaled(from, outward, distance),
-          normal: rotateVector(rotation, hit.normal),
-        };
+      const inward: IAutoMovieVector3 = scale(direction, -1);
+      let winner: (typeof spans)[number] | undefined;
+      let best: IPhysicalShapeRaySpan | undefined;
+      let bestFrom: IAutoMovieVector3 | undefined;
+      let bestAlong: IAutoMovieVector3 | undefined;
+      for (const item of spans) {
+        const { from: origin, along, grid } = item.frame(from, inward);
+        let hit: IPhysicalShapeRaySpan | undefined = item.span(origin, along, 0, false, grid);
+        if (!hit || hit.enter > 0) continue;
+        if (winner && best) {
+          // An outward hit is farther when its inward entry is earlier.
+          // Keep the winner's local line so a tie never rereads the caller.
+          if ((hit.entry && best.entry) ||
+              Math.abs(hit.enter - best.enter) <= rayEntryError(hit) + rayEntryError(best)) {
+            if (!hit.entry) hit = item.span(origin, along, 0, true);
+            if (!hit) continue;
+            if (!best.entry) best = winner.span(bestFrom!, bestAlong!, 0, true);
+            if (best && compareSeparationGaps(hit.entry!, best.entry!) >= 0) continue;
+          } else if (hit.enter >= best.enter) continue;
+        }
+        winner = item;
+        best = hit;
+        bestFrom = origin;
+        bestAlong = along;
       }
-      return first;
+      if (!winner || !best) return undefined;
+      if (!best.entry && rayPointCancels(from, inward, best.enter)) {
+        best = winner.span(bestFrom!, bestAlong!, 0, true);
+        if (!best) return undefined;
+      }
+      const crossing = best.entry
+        ? rayCrossing(from, inward, best.entry, Infinity, true)
+        : { distance: Math.max(0, -best.enter), point: addScaled(from, inward, best.enter) };
+      if (!crossing) return undefined;
+      return {
+        shape: winner.shape,
+        ...crossing,
+        normal: rotateVector(winner.rotation, best.normal),
+      };
     },
   };
 }
 
 /** Bind one solid's line reader in the body frame. */
 function prepareSurfaceSpan(shape: IAutoMoviePhysicalShape) {
-  const { centre, rotation } = preparePhysicalShapeFrame(shape)(
-    ORIGIN_RIGID_TRANSFORM,
-  );
+  // Admission and preparation share the same dimensions and plane data.
+  const span = preparePhysicalShapeSpan(shape, true);
+  const { position: p, rotation: q } = shape.transform;
+  const position = { x: p.x, y: p.y, z: p.z };
+  const rotation = { x: q.x, y: q.y, z: q.z, w: q.w };
   return {
     shape: shape.id,
-    centre,
     rotation,
-    back: inverse(rotation),
-    span: preparePhysicalShapeSpan(shape),
+    frame: prepareRayFrame({ position, rotation }),
+    span,
   };
 }

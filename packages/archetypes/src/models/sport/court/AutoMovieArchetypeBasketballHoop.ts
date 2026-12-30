@@ -58,7 +58,10 @@ export namespace AutoMovieArchetypeBasketballHoop {
    * - `offset`: the ring's nearest point from the backboard.
    * - `mass`: the whole hoop's, kilograms.
    */
-  export type Dimension =
+  export type Dimension = Size | "rimRadius" | "mouthRadius" | "halfSector"
+    | "rimEdge" | "rimNear" | "mouthEdge" | "mouthNear";
+
+  type Size =
     | "bar"
     | "board"
     | "height"
@@ -179,7 +182,7 @@ export namespace AutoMovieArchetypeBasketballHoop {
      * for a yard or for children, whose sizes the author states.
      */
     sizes?: "published" | "specimen";
-  } & Partial<Record<Dimension, number>>;
+  } & Partial<Record<Size, number>>;
 
   /** The unit of each size. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -194,7 +197,7 @@ export namespace AutoMovieArchetypeBasketballHoop {
 
   /** A basketball hoop as one part, metres, degrees and kilograms. */
   export interface IPartParams
-    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    extends Readonly<Partial<Record<Exclude<Size, "mass">, PartMeasure>>> {
     readonly massKg?: PartMeasure;
     readonly hold?: PartMeasure;
     readonly drop?: PartMeasure;

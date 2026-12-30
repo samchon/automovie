@@ -1,10 +1,14 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieArchetypeWateringCan as WateringCan } from "../../../index";
+import { assertAuthoredCount } from "../../../internal/test/archetypes/assertAuthoredCount";
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
-import { AutoMovieArchetypeWateringCan as WateringCan } from "./AutoMovieArchetypeWateringCan";
 
 test("raises a can's spout from its foot to the rose", () => {
   assertObjectPart(WateringCan.part(), { kg: 0.55 });
@@ -36,11 +40,120 @@ test("weighs a can of another size by its walls and carries it at both handles",
     },
   ));
 
-test("pours water from the rose holes by the pouring channel", () => {
-  const part = WateringCan.part({
-    stream: { flow: 0.0001, speed: 0.5, falls: 0.3, color: "#4da6ff" },
+test("each handle moves independently of the rose and the stated mass", () => {
+  const sizes = { spoutRise: 0.24, spoutReach: 0.18, kg: 0.8 };
+  readObjects({
+    plain: WateringCan.part(sizes),
+    high: WateringCan.part({ ...sizes, topHandleRise: 0.1 }),
+    far: WateringCan.part({ ...sizes, rearHandleReach: 0.09 }),
+    long: WateringCan.part({ ...sizes, roseLength: 0.05 }),
+    heavy: WateringCan.part({ ...sizes, kg: 1.1 }),
+  }, ({ site, weigh }) => {
+    for (const id of ["plain", "high", "far", "long", "heavy"]) {
+      assertTriple(site(id, "topGrip").at, [0, id === "high" ? 0.32 : 0.3, 0], id);
+      assertTriple(site(id, "rearGrip").at, [0, 0.115, id === "far" ? -0.19 : -0.16], id);
+      assertTriple(site(id, "roseHead").at, id === "long" ? [0, 0.33, 0.31] : [0, 0.318, 0.301], id);
+      assertNear(weigh(id).mass, id === "heavy" ? 1.1 : 0.8, id);
+    }
   });
-  assert.ok("pouring" in (part.controls ?? {}), "exposes pouring channel control");
-  assert.equal(part.outputs?.length, WateringCan.BUILD.rows * WateringCan.BUILD.rows);
+});
+
+const stream = { flow: 0.0001, speed: 0.5, falls: 0.3, color: "#4da6ff" };
+
+test("pours water from the rose holes by the pouring channel", () => {
+  const part = WateringCan.part({ stream });
+  const rows = part.groups?.find(({ index }) => index === "row");
+  const columns = rows?.each?.groups?.find(({ index }) => index === "column");
+  assert.ok(rows && columns);
+  assert.deepEqual(rows.count, {
+    name: "rows", value: WateringCan.BUILD.rows, least: 1, most: 0xffff_ffff,
+    reason: "Water leaves by the holes.",
+  });
+  assert.deepEqual(columns.count, rows.count);
+  assert.deepEqual(rows.atFirst?.controls?.pouring, { channel: "pouring" });
+  assert.ok(columns.each?.uses?.["stream{column.flat}"]);
+  assert.equal(columns.each?.outputs?.length, 1);
+  const { scene, controls } = requireArchetypeFixture(AutoMovieGeometryModel.assemblePart({ id: "can", root: { part } }));
+  const pouring = controls.pouring;
+  assert.ok(pouring && pouring.kind === "channel" && pouring.writable);
+  assert.deepEqual([pouring.unit, pouring.range, pouring.home], ["share", [0, 1], 0]);
+  const count = WateringCan.BUILD.rows * WateringCan.BUILD.rows;
+  assert.ok(scene.outputs);
+  assert.equal(scene.outputs.length, count);
+  const outlets = new Set<string>();
+  for (const { to, factor, channel } of scene.outputs) {
+    assert.equal(channel, pouring.target);
+    assert.equal(to.type, "stream");
+    assert.equal(to.speed, stream.speed);
+    assert.equal(to.falls, stream.falls);
+    assert.equal(factor, stream.flow / count);
+    outlets.add(to.part.split(":")[0]!);
+  }
+  assert.deepEqual(outlets, new Set(Array.from({ length: count }, (_, i) => `stream${i}`)));
   assertObjectPart(part, { kg: 0.55 });
+});
+
+test("a refused row count omits only the water and reports the authored rows once", () =>
+  assertAuthoredCount({
+    part: (rows) => WateringCan.part({ stream, kg: 0.55, build: rows === undefined ? {} : { rows } }),
+    input: "rows",
+    least: 1,
+    built: (rows) => rows * rows,
+    group: /^stream\d+:/,
+    kg: 0.55,
+  }));
+
+test("one outlet takes the whole flow at the centre and a dry can needs no stream rows", () => {
+  const sizes = { spoutRise: 0.24, spoutReach: 0.18 };
+  const dry = WateringCan.part({ ...sizes, build: { rows: -1 } });
+  assert.deepEqual(dry, WateringCan.part(sizes));
+  assert.equal(dry.groups?.length ?? 0, 0);
+  const part = WateringCan.part({ ...sizes, build: { rows: 1, reach: 0.4 }, stream });
+  const { scene } = requireArchetypeFixture(AutoMovieGeometryModel.assemblePart({ id: "can", root: { part } }));
+  const [one, ...rest] = scene.outputs ?? [];
+  assert.ok(one?.to.type === "stream");
+  assert.equal(rest.length, 0);
+  assert.equal(one.factor, stream.flow);
+  const outlet = one.to.part;
+  assert.match(outlet, /^stream0:/);
+  const at = scene.parts.find(({ id }) => id === outlet)?.transform?.translation;
+  assert.ok(at);
+  assertTriple([at.x, at.y, at.z], [0, 0.318, 0.301], "centre of the rose");
+});
+
+test.each([
+  [0.065, 0.6, 0.0177, 0.01062, 0.01416],
+  [0.086, 0.6, 0.024, 0.0144, 0.0192],
+  [0.065, 0.4, 0.0118, 0.00708, 0.00944],
+] as const)("carries all four outlets on the tilted face of a short spout with diameter %s and reach %s",
+(roseDiameter, reach, dx, dy, dz) => {
+  const part = WateringCan.part({
+    spoutRise: 0.24,
+    spoutReach: 0.18,
+    roseDiameter,
+    build: { rows: 2, reach },
+    stream,
+  });
+  const result = AutoMovieGeometryModel.assemblePart({ id: "can", root: { part } });
+  assert.ok(result.success, JSON.stringify(result.success ? null : result.errors));
+  const { parts, outputs } = result.value.scene;
+  assert.ok(outputs);
+  assert.equal(outputs.length, 4);
+  const corners = new Set<string>();
+  for (const { to, factor } of outputs) {
+    assert.equal(to.type, "stream");
+    assert.equal(factor, 0.000025);
+    const at = parts.find(({ id }) => id === to.part)?.transform?.translation;
+    assert.ok(at);
+    // The 3:4:5 spout carries the rose centre to (0, 318, 301) mm.
+    const side = Math.sign(at.x);
+    const row = Math.sign(at.z - 0.301);
+    assertTriple(
+      [at.x, at.y, at.z],
+      [side * dx, 0.318 - row * dy, 0.301 + row * dz],
+      "hole in rose",
+    );
+    corners.add(`${row}/${side}`);
+  }
+  assert.equal(corners.size, 4);
 });

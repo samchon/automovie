@@ -102,4 +102,28 @@ describe("How a thing lies on the ground", (): void => {
     assert.equal(result.success, false);
     assert.equal(result.value, null);
   });
+
+  test("preserves XZ center of mass, refuses nonfinite input, scales cleanly across N/2N solids and matches fresh across edit/undo", (): void => {
+    for (const count of [4, 8] as const) {
+      const solids = Array.from({ length: count }, (_, i) =>
+        box(vector(0.2, 0.2, 0.2), vector((i - count / 2) * 0.5, 0.2, 0)),
+      );
+      const com = vector(0.15, 0.2, -0.05);
+      const startRotation = turned(15);
+      const startCom = preparePoint({ position: vector(), rotation: startRotation })(com);
+      const base = settle({ solids, centerOfMass: com, rotation: startRotation });
+      near(base.center.x, startCom.x);
+      near(base.center.z, startCom.z);
+      const tipped = settle({ solids, centerOfMass: com, rotation: turned(175) });
+      assert.notDeepEqual(tipped.contacts, base.contacts);
+      const restored = settle({ solids, centerOfMass: com, rotation: turned(15) });
+      assert.deepEqual(restored, base);
+    }
+    const nonfinite = AutoMovieGeometryRest.settle({
+      solids: [box(vector(1, 1, 1))],
+      centerOfMass: vector(NaN, 0, 0),
+    });
+    assert.equal(nonfinite.success, false);
+    assert.equal(nonfinite.value, null);
+  });
 });

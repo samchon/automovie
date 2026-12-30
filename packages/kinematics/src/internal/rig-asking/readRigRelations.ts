@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigLink,
@@ -46,7 +47,10 @@ export function readRigRelations(
       pieces.set(solid.id, { name: solid.id, link, solids: [solid], drawn });
 
   return relations.map((relation, index): IRelationAsk => {
-    const { id, tolerance } = relation;
+    const { id } = relation;
+    const tolerance: number = relation.type === "inside"
+      ? relation.tolerance
+      : relation.tolerance ?? Reading.PLACEMENT_ACCURACY;
     const at: readonly (string | number)[] = ["relations", index];
     /** What keeps this relation from being asked. */
     const lacks: string[] = [];

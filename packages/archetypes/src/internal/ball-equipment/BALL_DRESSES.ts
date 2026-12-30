@@ -1,4 +1,7 @@
 import type { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMovieArchetypeBall";
+import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { piecedForm } from "../detail-forms/piecedForm";
 import { ribbedForm } from "../detail-forms/ribbedForm";
@@ -62,14 +65,18 @@ const TOWARD_MIDDLE: typeof SPHERE = [
 ];
 
 /** How deep a channel or a seam is, a share of the radius. */
+type Length = IDetailForm.Length<never>;
 const FLOOR = 0.982;
 
 /** Stations of a ball whose channels round the axis stand open where the body is as low as its floor. */
 const channelled = (
   lower: readonly (readonly [at: number, radius: number, sunk?: true])[],
-): readonly (readonly [at: number, body: number, rib: number])[] =>
-  [...lower, ...[...lower].reverse().map(([at, radius, sunk]) => [1 - at, radius, sunk] as const)]
-    .map(([at, radius, sunk]) => [at, FLOOR * radius, sunk ? FLOOR * radius : radius]);
+): readonly (readonly [at: Length, body: Length, rib: Length])[] =>
+  [...lower, ...[...lower].reverse().map(([at, radius, sunk]) => [difference<never>(1, at), radius, sunk] as const)]
+    .map(([at, radius, sunk]) => {
+      const floor = scaled<never>(FLOOR, radius);
+      return [at, floor, sunk ? floor : radius] as const;
+    });
 
 /** A panel between two channels that run from pole to pole. */
 const GORE: readonly (readonly [turn: number, rib: number])[] = [
@@ -200,7 +207,7 @@ const PANELS: IDetailForm.Dress = piecedForm(
 
 /** A strip of a ball's face from its outline at each height, along Z and along X. */
 const strip = (
-  stations: readonly (readonly [at: number, outline: readonly (readonly [z: number, x: number])[]])[],
+  stations: readonly (readonly [at: number, outline: readonly (readonly [z: Length, x: Length])[]])[],
 ): IDetailForm.Dress => ({
   type: "finish",
   bodies: [
@@ -220,33 +227,33 @@ const strip = (
 /** One quarter of the outline of the middle strip, stated once for its four corners. */
 const middle = (
   end: number, shoulder: number, corner: number, wide: number, side: number = wide,
-): readonly (readonly [z: number, x: number])[] => [
+): readonly (readonly [z: Length, x: Length])[] => [
   [end, 0],
-  [shoulder, 0.5 * wide],
+  [shoulder, scaled<never>(0.5, wide)],
   [corner, wide],
   [0, side],
-  [-corner, wide],
-  [-shoulder, 0.5 * wide],
-  [-end, 0],
-  [-shoulder, -0.5 * wide],
-  [-corner, -wide],
-  [0, -side],
-  [corner, -wide],
-  [shoulder, -0.5 * wide],
+  [scaled<never>(-1, corner), wide],
+  [scaled<never>(-1, shoulder), scaled<never>(0.5, wide)],
+  [scaled<never>(-1, end), 0],
+  [scaled<never>(-1, shoulder), scaled<never>(-0.5, wide)],
+  [scaled<never>(-1, corner), scaled<never>(-1, wide)],
+  [0, scaled<never>(-1, side)],
+  [corner, scaled<never>(-1, wide)],
+  [shoulder, scaled<never>(-0.5, wide)],
 ];
 
 /** An outer strip: its inner side, the round of its end and its outer side. */
 const outer = (
   inner: readonly [z: number, x: number], round: readonly [z: number, x: number],
   edge: readonly [z: number, x: number], side: number = edge[1],
-): readonly (readonly [z: number, x: number])[] => [
+): readonly (readonly [z: Length, x: Length])[] => [
   inner,
   round,
   edge,
   [0, side],
-  [-edge[0], edge[1]],
-  [-round[0], round[1]],
-  [-inner[0], inner[1]],
+  [scaled<never>(-1, edge[0]), edge[1]],
+  [scaled<never>(-1, round[0]), round[1]],
+  [scaled<never>(-1, inner[0]), inner[1]],
   [0, inner[1]],
 ];
 
@@ -318,7 +325,7 @@ const SEAM: readonly (readonly [x: number, y: number, z: number])[] = [
 
 /** What stands along that seam, a section seen from outside for each station. */
 const seamed = (
-  stations: readonly (readonly [at: number, section: readonly (readonly [across: number, up: number])[]])[],
+  stations: readonly (readonly [at: Length, section: readonly (readonly [across: number, up: Length])[]])[],
 ): IDetailForm.Dress => ({
   type: "finish",
   unit: "x",
@@ -330,7 +337,7 @@ const seamed = (
       smooth: { start: { x: 0, y: 0, z: 1 }, end: { x: 0, y: 0, z: -1 } },
     },
     stations: stations.map(([at, section]) => ({
-      at, section: { type: "polygon", points: section.map(([along, up]) => [along, -up] as const) },
+      at, section: { type: "polygon", points: section.map(([along, up]) => [along, scaled<never>(-1, up)] as const) },
     })),
   } }],
 });
@@ -369,15 +376,15 @@ const FELTED: IDetailForm.Dress = twoPieces(
 /** A red thread over the seam and the cover sunk between two threads. */
 const thread = (
   up: number,
-): readonly (readonly [across: number, up: number])[] => [
+): readonly (readonly [across: number, up: Length])[] => [
   [0.12, -0.03],
   [-0.12, -0.03],
-  [-0.11, 0.2 * up],
+  [-0.11, scaled<never>(0.2, up)],
   [-0.07, up],
-  [-0.02, 0.5 * up],
-  [0.02, 0.5 * up],
+  [-0.02, scaled<never>(0.5, up)],
+  [0.02, scaled<never>(0.5, up)],
   [0.07, up],
-  [0.11, 0.2 * up],
+  [0.11, scaled<never>(0.2, up)],
 ];
 
 /** Raised stitches along the whole seam, a quarter of them on each quarter of it. */
@@ -385,7 +392,7 @@ const stitched = (stitches: number): IDetailForm.Dress => twoPieces(
   seamed(
     Array.from(
       { length: 2 * stitches + 1 },
-      (_, half) => [half / (2 * stitches), thread(half % 2 ? 0.026 : 0.01)] as const,
+      (_, half) => [quotient<never>(half, scaled<never>(2, stitches)), thread(half % 2 ? 0.026 : 0.01)] as const,
     ),
   ),
 );
@@ -409,7 +416,7 @@ const LACES: readonly IDetailForm.IPiece[] = Array.from(
       [0.7, 1],
     ]),
     size: [0.016, 0.03, 0.18],
-    at: [0.021 * (lace - 3.5), 0.496, 0],
+    at: [scaled<never>(0.021, difference<never>(lace, 3.5)), 0.496, 0],
   }),
 );
 

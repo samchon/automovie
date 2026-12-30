@@ -88,9 +88,11 @@ export function halveSpan(
 ): IHalving {
   const timeTolerance: number | undefined = tolerance?.time;
   const minApart: number = Math.max(apart, timeTolerance ?? 0);
-  // Mostly the first and the last solve stand at the ends themselves.
+  // A rejected split still consumed its subdivision. Check both sides
+  // without asking for that same pose again on the unchanged movement.
   const solved: readonly number[] = distinctSeconds([
     ...work.knots.map(({ second }) => second),
+    ...(work.unjoined ?? []),
     work.span.interval.start,
     work.span.interval.end,
   ]);
@@ -163,7 +165,7 @@ export function halveSpan(
       violation.worst,
     );
     const gap: IAutoMovieMotionInterval | null = around ??
-      gapBeside(solved, violation);
+      gapBeside(solved, violation, work.unjoined);
     if (gap === null) continue;
     const { start, end } = gap;
     const keys: IAutoMovieMotionInterval | undefined = splits?.get(violation);
@@ -560,17 +562,22 @@ function gapAround(
   return isBetween(second, gap) ? gap : null;
 }
 
-/** The longer time beside a solved second affected by a rate or support miss, if any. */
+/** The longer side of a missed rate, support or rejected split, if any. */
 function gapBeside(
   seconds: readonly number[],
   violation: IViolation,
+  unjoined?: readonly number[],
 ): IAutoMovieMotionInterval | null {
-  if (!isRateLimit(violation) && !isUnborne(violation)) return null;
   const { interval, worst } = violation;
+  // A rejected split is only a boundary for counting the work. A fresh
+  // miss there still belongs to the curve between its two neighbours.
+  const rejected = unjoined?.some((one) => isOneSecond(one, worst));
+  if (!rejected && !isRateLimit(violation) && !isUnborne(violation)) return null;
   const at: number = seconds.findIndex((one) => isOneSecond(one, worst));
+  const point = rejected && interval.start === interval.end;
   const beside: readonly IAutoMovieMotionInterval[] = [
-    ...(at > 0 && interval.start < worst ? [{ start: seconds[at - 1]!, end: seconds[at]! }] : []),
-    ...(at >= 0 && at + 1 < seconds.length && worst < interval.end ? [{ start: seconds[at]!, end: seconds[at + 1]! }] : []),
+    ...(at > 0 && (point || interval.start < worst) ? [{ start: seconds[at - 1]!, end: seconds[at]! }] : []),
+    ...(at >= 0 && at + 1 < seconds.length && (point || worst < interval.end) ? [{ start: seconds[at]!, end: seconds[at + 1]! }] : []),
   ];
   return beside.length === 0
     ? null

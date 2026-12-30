@@ -12,5 +12,11 @@ export function readCurveParentFrame(
   const frame: IAutoMovieCurveHierarchyFrame64 | undefined =
     frames.get(bone);
   if (frame === undefined) throw new Error("Unknown bone");
-  return structuredClone(frame);
+  const [x, y, z] = frame.rotation;
+  return {
+    bone: frame.bone,
+    parent: frame.parent,
+    rotation: [[...x], [...y], [...z]],
+    translationMm: [...frame.translationMm],
+  };
 }

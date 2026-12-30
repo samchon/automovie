@@ -5,6 +5,7 @@ export interface IArchetypeCatalogFinding {
    *
    * - `omitted-export`, `omitted-variant`: published at the baseline or added since,
    *   and absent from the inventory.
+   * - `omitted-input`: a live call accepts a field absent from its entry.
    * - `omitted-affordance`: an affordance id published by a live call that is
    *   absent from both `contactNames` and `controlNames` in the inventory.
    * - `omitted-use`: an external package reading a live published call that is
@@ -24,6 +25,7 @@ export interface IArchetypeCatalogFinding {
   readonly kind:
     | "omitted-export"
     | "omitted-variant"
+    | "omitted-input"
     | "omitted-affordance"
     | "omitted-use"
     | "duplicate-entry"

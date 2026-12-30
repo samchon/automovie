@@ -25,10 +25,12 @@ import { entryFrameNames } from "./entryFrameNames";
 import { evaluateSum } from "./evaluateSum";
 import { findManners } from "./findManners";
 import { ownMomentKey } from "./ownMomentKey";
+import { readShared } from "./readShared";
 import { readTableRows } from "./readTableRows";
 import { resolveBodyFrame } from "./resolveBodyFrame";
 import { resolveCoordinate } from "./resolveCoordinate";
 import { restFrame } from "./restFrame";
+import { numberBodyIds } from "./statementBodyIds";
 
 /**
  * Compute a number from what it depends on: a range, a length, the weight, a value of a
@@ -53,6 +55,20 @@ export function plainNumber(
       ? operand
       : plainNumber(reading, entry, path, operand, origin, drawKey);
   switch (value.type) {
+    case "shared": {
+      const { id, number, pass } = value;
+      const amount: number | null = readShared(
+        reading, entry, segments, "number", id, number,
+        (owner) => typeof number === "number"
+          ? number
+          : plainNumber(reading, owner, [...segments, "number"], number),
+        pass,
+      );
+      if (amount !== null && value.positive &&
+          !Reading.checkNumber(report, [...segments, "number"], amount, { above: 0 }))
+        return null;
+      return amount;
+    }
     case "sum":
       return evaluateSum(
         value as IAutoMovieNumberSum<IAutoMovieStagingNumber>,
@@ -191,6 +207,7 @@ export function plainNumber(
       reading,
       entry,
       (manner): boolean => valueOf(manner) !== undefined,
+      numberBodyIds,
     );
     const manner: IReadingEntry | null = admitManner(
       reading,

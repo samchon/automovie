@@ -591,6 +591,41 @@ test.each([true, false])("a moving reach centre can lower a level track between 
     assert.deepEqual(track(drop).seconds, [0, 1], "a reachable knot adds no height key");
 });
 
+test.each(["down", "across", "diagonal"])("a moving reach can dip below the stance between equal ends and midpoint (%s)", (direction) => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const still = { place: zero, rate: zero };
+  const world = {
+    frame: prepareLevelFrame({ ...zero, y: 1 }), gravity: { ...zero, y: -10 },
+    fall: 10, tolerance: 1e-4, near: 1e-12, fine: 1e-12, close: 1e-6,
+  };
+  const coefficients = new Float64Array(12);
+  const across = direction === "down" ? 0 : 0.4;
+  const factor = direction === "across" ? 0 : 1;
+  coefficients.set([across, 0.003, -0.009, 0.006].map((c) => across ? c : 0));
+  coefficients.set([0, -0.0015, 0.0045, -0.003].map((c) => factor * c), 4);
+  const span = Math.hypot(1, across);
+  const middle: IAutoMovieStagedCurve = {
+    kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients,
+  };
+  const height = layMassTrack({
+    base: null, start: { place: { ...zero, y: 1 }, rate: zero }, end: null, wants: [],
+    stretches: [{
+      begin: 0, end: 1, holders: [], law: "borne", pushes: [], joins: [],
+      source: {
+        phase: 0, interval: { start: 0, end: 1 }, mass: 60, contacts: [SOLE], applied: [], inner: null,
+        reaches: [{ span, fixed: true, middle }],
+      },
+    }],
+  }, world, () => still, { seconds: [0, 1], read: () => still }, [null], () => [], [[]]);
+  for (let i = 0; i <= 100; ++i) {
+    const t = i / 100;
+    const bend = t * (t - 0.5) * (t - 1);
+    const offset = across ? across + 0.006 * bend : 0;
+    const limit = Math.sqrt(span * span - offset * offset) - factor * 0.003 * bend;
+    assert.ok(height.read(t, "right").place.y <= limit + world.tolerance, String(t));
+  }
+});
+
 test("a stated rise before a short reach leaves room to descend under gravity", () => {
   const zero = { x: 0, y: 0, z: 0 };
   const still = { place: zero, rate: zero };

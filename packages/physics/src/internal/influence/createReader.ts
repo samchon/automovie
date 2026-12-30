@@ -11,6 +11,16 @@ import { readSize } from "./readSize";
 import { turnVector } from "./turnVector";
 import { writeRootFrame } from "./writeRootFrame";
 
+interface IReaderScratch {
+  readonly root: Float64Array;
+  readonly frames: readonly Float64Array[];
+  readonly readWrench: Float64Array;
+  readonly previous: Float64Array;
+  placed: number;
+  point: Float64Array | null;
+  axes: Float64Array | null;
+}
+
 /** Turn prepared influences on one body into functions of the state of its root. */
 export function createReader(
   body: AutoMoviePhysicsInfluencePreparing.IBody,
@@ -21,38 +31,63 @@ export function createReader(
   sample: { epoch: number },
 ): AutoMoviePhysicsInfluencePreparing.IReader {
   const { start, end } = interval;
-  const jumps: readonly number[] = [...new Set([
-    ...pushes.map(({ law }) => law.during.start),
-    ...[
-      ...influences.flatMap(({ source, law: { during }, edges }) => {
-        const law: AutoMoviePhysicsInfluencePreparing.ILaw = laws[source];
-        const frames: readonly AutoMoviePhysicsInfluencePreparing.IFrame[] = law.type === "tie" ? [law.a, ...law.over, law.b]
-          : law.type === "fluid" ? [law.surface] : law.type === "field" ? [law.in] : [law.at, law.in];
-        return [
-          during.start,
-          during.end,
-          ...edges,
-          ...[
-            law.size,
-            law.type === "tie"
-              ? law.length
-              : law.type === "fluid"
-                ? (law.level ?? null)
-                : null,
-            ...frames,
-          ].flatMap((curve) => listJumps(curve, start, end)),
-        ];
-      }),
-    ].filter((second) => second > start && second < end),
-  ])].sort((a, b) => a - b);
+  const influenceJumps: readonly (readonly number[])[] = influences.map(({ source, law: { during }, edges }) => {
+    const law: AutoMoviePhysicsInfluencePreparing.ILaw = laws[source]!;
+    const frames: readonly AutoMoviePhysicsInfluencePreparing.IFrame[] = law.type === "tie" ? [law.a, ...law.over, law.b]
+      : law.type === "fluid" ? [law.surface] : law.type === "field" ? [law.in] : [law.at, law.in];
+    return [
+      during.start,
+      during.end,
+      ...edges,
+      ...[
+        law.size,
+        law.type === "tie"
+          ? law.length
+          : law.type === "fluid"
+            ? (law.level ?? null)
+            : null,
+        ...frames,
+      ].flatMap((curve) => listJumps(curve, start, end)),
+    ].filter((second) => second > start && second < end);
+  });
+  const scratch: IReaderScratch = {
+    root: new Float64Array(FRAME),
+    frames: [new Float64Array(FRAME * body.links.length)],
+    readWrench: new Float64Array(6 * body.links.length),
+    previous: new Float64Array(13),
+    placed: NaN,
+    point: pushes.length ? new Float64Array(FRAME) : null,
+    axes: pushes.length ? new Float64Array(FRAME) : null,
+  };
+  return buildReader(body, interval, influences, influenceJumps, pushes, sample, scratch);
+}
 
-  const root: Float64Array = new Float64Array(FRAME);
-  const frames: readonly Float64Array[] = [
-    new Float64Array(FRAME * body.links.length),
-  ];
-  const readWrench: Float64Array = new Float64Array(6 * body.links.length);
-  const point = pushes.length ? new Float64Array(FRAME) : null;
-  const axes = pushes.length ? new Float64Array(FRAME) : null;
+function buildReader(
+  body: AutoMoviePhysicsInfluencePreparing.IBody,
+  interval: IAutoMovieMotionInterval,
+  influences: readonly IPreparedInfluence[],
+  influenceJumps: readonly (readonly number[])[],
+  pushes: readonly IPreparedPush[],
+  sample: { epoch: number },
+  scratch: IReaderScratch,
+): AutoMoviePhysicsInfluencePreparing.IReader {
+  const { end } = interval;
+  const jumpSet: Set<number> = new Set();
+  for (let i: number = 0; i < pushes.length; ++i)
+    jumpSet.add(pushes[i]!.law.during.start);
+  for (let i: number = 0; i < influenceJumps.length; ++i) {
+    const list = influenceJumps[i]!;
+    for (let j: number = 0; j < list.length; ++j) jumpSet.add(list[j]!);
+  }
+  const jumps: readonly number[] = [...jumpSet].sort((a, b) => a - b);
+
+  const { root, frames, readWrench, previous } = scratch;
+  if (pushes.length > 0 && scratch.point === null) {
+    scratch.point = new Float64Array(FRAME);
+    scratch.axes = new Float64Array(FRAME);
+  }
+  const point = scratch.point;
+  const axes = scratch.axes;
   const acts = (
     { law: { during: { start: from, end: to } } }: IPreparedInfluence,
     second: number,
@@ -60,20 +95,14 @@ export function createReader(
     second >= from && (second < to || (second === to && to >= end));
   // The integrator edits its state buffer in place. Compare the thirteen
   // physical coordinates, including both velocities, before reusing frames.
-  const previous: Float64Array | null = influences.some(({ law }) => law.parts || law.inside)
-    ? new Float64Array(13)
-    : null;
-  let placed: number = NaN;
   const place = (second: number, state: Float64Array): void => {
-    if (previous) {
-      let same: boolean = placed === second;
-      for (let k: number = 0; k < previous.length; ++k) {
-        if (!Object.is(previous[k], state[k])) same = false;
-        previous[k] = state[k];
-      }
-      if (same) return;
-      placed = second;
+    let same: boolean = scratch.placed === second;
+    for (let k: number = 0; k < previous.length; ++k) {
+      if (!Object.is(previous[k], state[k])) same = false;
+      previous[k] = state[k];
     }
+    if (same) return;
+    scratch.placed = second;
     writeRootFrame(state, root, 0);
     readBodyFrames(body, second, root, frames[0]);
   };
@@ -146,15 +175,25 @@ export function createReader(
         ...(inside ? [limit(influence, "inside", (second, links) => inside(second, links)[1])] : []),
       ];
     }),
-    release: (statement) =>
-      createReader(
+    release: (statement) => {
+      const nextInfluences: IPreparedInfluence[] = [];
+      const nextJumps: (readonly number[])[] = [];
+      for (let i: number = 0; i < influences.length; ++i) {
+        if (influences[i]!.law.statement !== statement) {
+          nextInfluences.push(influences[i]!);
+          nextJumps.push(influenceJumps[i]!);
+        }
+      }
+      return buildReader(
         body,
-        laws,
         interval,
-        influences.filter(({ law }) => law.statement !== statement),
+        nextInfluences,
+        nextJumps,
         pushes.filter(({ law }) => law.statement !== statement),
         sample,
-      ),
+        scratch,
+      );
+    },
     read: (second, state, out): void => {
       out.fill(0, 0, 6);
       let first: number = -1;

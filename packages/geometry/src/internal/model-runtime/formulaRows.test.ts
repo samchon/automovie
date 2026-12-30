@@ -269,3 +269,58 @@ test("guards rounded knots, evaluation cancellation, and underflowing piecewise 
     `missed kink at 2^999: ${between(underRows, 2 ** 999)} vs ${readFormula(underflowMax, 2 ** 999)}`,
   );
 });
+
+test("a winding pays area, preserves its bore and stops at the retained radial depth", () => {
+  for (const [fullRadius, coreRadius, retained, unit] of [
+    [0.0225, 0.005, 0.05, "m"],
+    [0.09, 0.045, 0, "share"],
+    [0.055, 0.038, 0, "share"],
+    [0.06, 0.038, 0, "share"],
+    [1e160, 7e159, 0.2, "share"],
+    [1e-170, 9e-171, 0.4, "share"],
+    [1, 1 - 1e-10, 0, "m"],
+  ] as const) {
+    const value = { type: "winding", fullRadius, coreRadius, retained, unit } as const;
+    const scale = unit === "m" ? 1 : fullRadius;
+    const travel = (1 - retained) * (fullRadius - coreRadius) / scale;
+    const within = travel / 5000;
+    const rows = formulaRows({ value, within }, [0, 1]);
+    assert.deepEqual(rows[0], { leader: 0, follower: 0 });
+    assert.equal(rows.at(-1)!.leader, 1);
+    assert.ok(Math.abs(rows.at(-1)!.follower - travel) <= 2 * Number.EPSILON * travel);
+    if (retained === 0) assert.equal(rows.at(-1)!.follower, travel);
+    const bore = coreRadius / fullRadius;
+    for (let step = 0; step <= 1000; ++step) {
+      const paid = step / 1000;
+      const remaining = Math.sqrt((1 - paid) + paid * bore ** 2);
+      const actual = between(rows, paid);
+      const expected = Math.min(travel, (1 - remaining) * (fullRadius / scale));
+      const rounding = 4 * Number.EPSILON * (fullRadius / scale);
+      assert.ok(Math.abs(actual - expected) <= within + rounding, `${paid}: ${actual} vs ${expected}`);
+    }
+  }
+});
+
+test("a winding rejects crossed walls, unrepresentable relative area and invalid shares", () => {
+  const valid = { type: "winding", fullRadius: 0.05, coreRadius: 0.01, retained: 0, unit: "m" } as const;
+  for (const coreRadius of [-1, 0, 0.05, 0.06, NaN])
+    assert.throws(() => formulaRows({ value: { ...valid, coreRadius } }, [0, 1]), /core radius/);
+  for (const retained of [-0.1, 1, NaN])
+    assert.throws(() => formulaRows({ value: { ...valid, retained } }, [0, 1]), /retained fraction/);
+  for (const range of [[-0.01, 1], [0, 1.01], [1, 0]] as const)
+    assert.throws(() => formulaRows({ value: valid }, range), /paid share/);
+  assert.throws(() => formulaRows({ value: { ...valid, coreRadius: 1e-200 } }, [0, 1]), /core area/);
+});
+
+test("a crossed winding reports the coupling during model assembly", () => {
+  const result = modelAttempt("model.assembly", () => tied([slide(0.02)], {
+    channels: [{ id: "paid", unit: "share", range: { least: 0, most: 1 }, rest: 0 }],
+    couplings: [{
+      type: "formula", id: "shrinking", leader: { of: "paid" }, follower: { of: "settle" },
+      value: { type: "winding", fullRadius: 0.03, coreRadius: 0.04, retained: 0, unit: "m" },
+    }],
+  }));
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ segments }) => segments), [["rig", "couplings", 0]]);
+  assert.match(result.errors[0]!.reason, /core radius/);
+});

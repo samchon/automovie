@@ -297,6 +297,58 @@ describe("modelJoints", (): void => {
       }, "distance"), invalid);
   });
 
+  test("shared ends reject a negative capacity even one ulp short of a full pitch", () => {
+    const build = (length: number) => assembleTestModel({
+      ...PLAIN,
+      parts: [{ id: "bar", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.5 } }],
+      repeats: [{
+        parts: ["bar"], count: 3,
+        course: { type: "path", sharedEnds: true, link: 0.5, pieces: [{ length }] },
+      }],
+    });
+    assert.ok(build(1));
+    assert.throws(() => build(1 - Number.EPSILON / 2), (error: unknown) => {
+      assert.ok(error instanceof ModelIssues);
+      assert.ok(error.errors.some(({ kind, segments }) => kind === "range" && segments[0] === "repeats"));
+      return true;
+    });
+  });
+
+  test("shared ends keep consecutive rigid links together through a turn for either driving sign", () => {
+    for (const step of ["distance", -2] as const) {
+      const record = assembleTestModel({
+        ...PLAIN,
+        parts: [{ id: "link", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.495 } }],
+        repeats: [{
+          parts: ["link"], count: 5, spacing: 0.5,
+          course: {
+            type: "path", link: 0.5, sharedEnds: true,
+            pieces: [{ length: 2.25 }, { radius: 0.28, turn: 90 }, { length: 2.5 }],
+          },
+          travels: { id: "run", by: { of: "drive" }, step },
+        }],
+        rig: { channels: [{ id: "drive", unit: "m", range: null, rest: 0 }], couplings: [] },
+      });
+      const reader = modelReader(record, { tables: ["pose"], sites: [] });
+      for (const travel of [0.3, 1.837, 0, 0.5, 0.671, 1.15, 2.29, 0.3]) {
+        const drive = step === "distance" ? travel : -4 * travel;
+        const pose = reader.read({ type: "pose", state: { drive: [drive] } });
+        assert.ok(pose.success);
+        let x = 0;
+        let z = travel - 0.25;
+        for (const part of pose.value.parts) {
+          const { translation, rotation } = part.transform!;
+          const half = rotateVector(rotation, { x: 0, y: 0, z: 0.25 });
+          assert.ok(Math.hypot(translation.x - half.x - x, translation.z - half.z - z) < 1e-6);
+          x = translation.x + half.x;
+          z = translation.z + half.z;
+          const offset = z <= 2.25 ? x : x >= 0.28 ? z - 2.53 : Math.hypot(x - 0.28, z - 2.25) - 0.28;
+          assert.ok(Math.abs(offset) < 1e-6);
+        }
+      }
+    }
+  });
+
   test("a stiff link lies on a path with both of its ends at exact chord length", (): void => {
     const [radius, link] = [0.25, 0.4];
     const pieces = [{ length: 1 }, { radius, turn: 180 }, { length: 1 }, { radius, turn: 180 }] as const;

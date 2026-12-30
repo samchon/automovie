@@ -3,13 +3,9 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRunner as Runner } from "../../../templates/AutoMovieArchetypeRunner";
-import { declareCartPart } from "../../../internal/part-templates/land/declareCartPart";
-
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
-import { createRickshawArchetype } from "../../../internal/wheeled-carriages/createRickshawArchetype";
-import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
 /** A rickshaw drawn by a runner. */
 export namespace AutoMovieArchetypeRickshaw {
@@ -32,7 +28,7 @@ export namespace AutoMovieArchetypeRickshaw {
     AutoMovieArchetypeRickshaw.Affordance,
     AutoMovieArchetypeCart.Dimension
   > {
-    return createRickshawArchetype(params, seed);
+    return AutoMovieArchetypeCart.create({ ...params, kind: "rickshaw" }, seed);
   }
 
   /**
@@ -119,6 +115,6 @@ export namespace AutoMovieArchetypeRickshaw {
 
   /** Declare a pedestrian-drawn rickshaw as a part with spoked wheels, shafts and optional folding hood. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCartPart({ ...params, kind: "rickshaw" }, Runner.part);
+    return AutoMovieArchetypeCart.part({ ...params, kind: "rickshaw" });
   }
 }

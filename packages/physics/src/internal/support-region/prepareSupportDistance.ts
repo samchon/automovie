@@ -30,6 +30,9 @@ export function prepareSupportDistance(
   const { middle, carry }: ReturnType<typeof prepareSupportSearch> = prepareSupportSearch(
     { contacts },
   );
+  // Half the tolerance is budgeted for the excess of the searches; use a quarter so the
+  // combined distance bound stays strictly inside `tolerance`.
+  const searchExcess: number = tolerance / 4;
   return (force, twist, place): ISupportDistance | IUnbalancedSupport => {
     const carried: ReturnType<typeof carry> = carry(force, twist, false);
     if (!carried.success) return carried;
@@ -40,8 +43,8 @@ export function prepareSupportDistance(
     const z: number = place.z - middle.z - rise * push.z;
     const away: number = Math.sqrt(x * x + z * z);
     const first: IRegionReach = away > 0
-      ? reach(x / away, z / away)
-      : reach(1, 0);
+      ? reach(x / away, z / away, searchExcess)
+      : reach(1, 0, searchExcess);
     if (first.open) return { success: true, distance: null };
     let hull: readonly IOffset[] = [{ x: first.x - x, z: first.z - z }];
     let nearest: IOffset = hull[0]!;
@@ -49,7 +52,7 @@ export function prepareSupportDistance(
     while (distance > 0) {
       const toX: number = -nearest.x / distance;
       const toZ: number = -nearest.z / distance;
-      const found: IRegionReach = reach(toX, toZ);
+      const found: IRegionReach = reach(toX, toZ, searchExcess);
       if (found.open) return { success: true, distance: null };
       const next: IOffset = { x: found.x - x, z: found.z - z };
       // Half the tolerance is for this bound, the other half for the excess of the searches.

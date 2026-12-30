@@ -7,6 +7,31 @@ import { test } from "vitest";
 import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
 import { prepareHumanHeadLookup } from "./prepareHumanHeadLookup";
 
+test("the oblique nasal support uses the same frontal net and returns a point on the measured cheek", () => {
+  let calls = 0;
+  const skin = (place: number, turn: number): AutoMovieVector3Tuple => {
+    ++calls;
+    const x = 1.25 * (90 - turn);
+    const height = 100 * (place - 1.9);
+    return [x, 1500 + height, 130 - 0.025 * x * x + 0.002 * height * height];
+  };
+  const lookup = prepareHumanHeadLookup(skin, "front");
+  const support = lookup.nasalSupport([0, 1500, 130], 0.6, 0.8);
+  assert.equal(calls, 0);
+  lookup.at(0, 1500);
+  const before = calls;
+  for (const [place, turn] of [[1.83, 90], [1.95, 89], [2.02, 81], [2.13, 72]] as const) {
+    const [x, y, z] = skin(place, turn);
+    const actual = support(x, 0.6 * (z - 130) - 0.8 * (y - 1500));
+    assert.ok(actual !== undefined);
+    assert.ok(Math.abs(actual - (0.6 * (y - 1500) + 0.8 * (z - 130))) < 1e-3);
+  }
+  // One additional midline column and the local corrections, never
+  // a second evaluation of all 40 by 23 chart samples.
+  assert.ok(calls - before <= 40 + 4 * (1 + 5 * 3));
+  assert.equal(support(200, 0), undefined);
+});
+
 test.each([8, 16])("resolve %i curved forehead sites with one surface step per cell", (count) => {
   for (const radius of [55, 85]) {
     let reads = 0;
@@ -38,6 +63,21 @@ test.each([8, 16])("resolve %i curved forehead sites with one surface step per c
     assert.ok(peak > 0 && peak < 1e-3, `${peak} mm`);
     // Two differences at each end and one new point on the skin.
     assert.ok(reads - prepared <= 5 * count, JSON.stringify({ radius, count, prepared, reads, peak }));
+  }
+});
+
+test("a grazing ray stops at the silhouette and returns to the front surface on re-entry", (): void => {
+  const radius: number = 85;
+  const lookup = prepareHumanHeadLookup((place, turn) => {
+    const angle: number = turn * Math.PI / 180;
+    return [radius * Math.cos(angle), 100 * (place - 1.9), radius * Math.sin(angle)];
+  }, "front");
+  // The ray just outside the cylinder has no root. Its nearest point
+  // lies on the silhouette. Inside, use the positive root of the circle.
+  for (const x of [radius + 0.03, radius - 0.0001, radius, radius - 0.0001, radius + 0.03]) {
+    const expected: number = Math.sqrt(Math.max(0, (radius - x) * (radius + x)));
+    const actual: number = lookup.at(x, 0);
+    assert.ok(Math.abs(actual - expected) < 1e-3, `x=${x}, depth ${actual} vs ${expected} mm`);
   }
 });
 

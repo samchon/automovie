@@ -4,7 +4,6 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
-  IAutoMoviePart,
   IAutoMoviePartAssembly,
   IAutoMoviePartUse,
 } from "@automovie/interface";
@@ -70,10 +69,12 @@ export namespace AutoMovieArchetypeCane {
     readonly tubeWall?: PartMeasure;
 
     /**
-     * Another handle with a site `grip`. Its port `base` comes to the back of the shaft's
-     * head, `+Y` forward.
+     * An inline or registered handle, optionally bound as a use, with a site `grip`.
+     * Its port `base` meets the back of the shaft head with `+Y` forward.
+     * The shaft retains its reference socket 16 mm below the nominal height.
+     * Both stock handle dimensions are inactive. The supplied grip defines its own contact.
      */
-    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+    readonly handle?: IAutoMoviePartUse["part"] | IAutoMoviePartUse;
 
     /** Mass of the whole cane, kilograms. */
     readonly kg?: number;

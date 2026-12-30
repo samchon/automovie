@@ -1,6 +1,6 @@
 # Public comparison
 
-Compare the original and replacement through public calls with identical inputs and seed. Use one valid case and one faulty case that must produce a finding.
+During full verification, compare the original revision and the migrated replacement through their respective public calls with identical inputs and seed. Use one valid case and one faulty case that must produce a finding.
 
 Compare these results in each case.
 

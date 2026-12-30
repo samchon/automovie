@@ -5,6 +5,7 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledEnvironment,
+  IAutoMovieCompilerEnvironment,
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentGround,
@@ -14,11 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ISceneReader } from "./ISceneReader";
-
-/** Match the staged link id without treating slashes in a child name as separators. */
-function ridingPathId(path: readonly string[]): string {
-  return path.map((name) => name.replaceAll("%", "%25").replaceAll("/", "%2F")).join("/");
-}
+import { ridingPathId } from "./ridingPathId";
 
 const IDENTITY_FRAME: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
@@ -110,6 +107,7 @@ export function prepareRidingPlaces(
   decl: IAutoMovieEnvironmentDeclaration,
   stage: IAutoMovieCompiledEnvironment,
   replacedPaths: readonly (readonly string[])[] = [],
+  bind?: (stage: IAutoMovieCompiledEnvironment) => IAutoMovieCompilerEnvironment.IRidingReader | null,
 ): prepareRidingPlaces.IPrepared | null {
   if (decl.space === undefined) return null;
 
@@ -131,18 +129,21 @@ export function prepareRidingPlaces(
   };
   if (!hasRide(decl.space)) return null;
 
-  const resolvedSpace = AutoMovieGeometryModel.resolvePartSpace({
+  const reader = bind?.(stage);
+  if (reader === null) return null;
+  // A custom stage may supply only inline declarations, without a session.
+  const resolvedSpace = reader ? undefined : AutoMovieGeometryModel.resolvePartSpace({
     space: decl.space,
     mass: "omit",
     replacedPaths,
   });
   const findings: string[] = [];
-  if (!resolvedSpace.success) {
+  if (resolvedSpace && !resolvedSpace.success) {
     for (const err of resolvedSpace.errors) findings.push(err.reason);
   }
-  const compiled = resolvedSpace.value;
-  const compiledRides = compiled?.ridingPlaces ?? [];
-  if (compiled === null || compiledRides.length === 0) {
+  const compiled = resolvedSpace?.value;
+  const compiledRides = reader?.bindings ?? compiled?.ridingPlaces ?? [];
+  if (compiledRides.length === 0) {
     if (findings.length === 0) return null;
     const emptyTable = createRestTable(
       EMPTY_FRAME_MAP,
@@ -178,7 +179,7 @@ export function prepareRidingPlaces(
   // before computing `ride.restOffset`, so a stationary translated/rotated port yields
   // zero shift at rest.
   const occurrenceByKey = new Map(
-    compiled.occurrences.map((occ) => [JSON.stringify(occ.path), occ] as const),
+    compiled?.occurrences.map((occ) => [JSON.stringify(occ.path), occ] as const),
   );
   const replacedKeys: Set<string> = new Set(
     replacedPaths.map((p) => JSON.stringify(p)),
@@ -196,23 +197,23 @@ export function prepareRidingPlaces(
     const carrierKey: string = JSON.stringify(ride.part);
     const occ = occurrenceByKey.get(carrierKey);
     const rawRoot: IAutoMovieRigidTransform =
-      occ !== undefined ? toRigidFrame(occ.worldFrame) : IDENTITY_FRAME;
+      "carrier" in ride ? ride.carrier :
+        occ !== undefined ? toRigidFrame(occ.worldFrame) : IDENTITY_FRAME;
     const carrierRoot: IAutoMovieRigidTransform =
       toEnvWorld !== null ? toEnvWorld(rawRoot) : rawRoot;
     let carrierWorld: IAutoMovieRigidTransform = carrierRoot;
-    let restPortFrame: IAutoMovieRigidTransform | null = null;
+    let restPortFrame: IAutoMovieRigidTransform | null =
+      "portFrame" in ride ? ride.portFrame : null;
     if (occ !== undefined && ride.port !== null) {
       const portSpec = Object.hasOwn(occ.compiled.ports, ride.port)
         ? occ.compiled.ports[ride.port]
         : undefined;
       if (portSpec !== undefined) {
         restPortFrame = toRigidFrame(portSpec.restFrame);
-        carrierWorld =
-          AutoMovieGeometryRigidTransform.prepareCompose(carrierRoot)(
-            restPortFrame,
-          );
       }
     }
+    if (restPortFrame)
+      carrierWorld = AutoMovieGeometryRigidTransform.prepareCompose(carrierRoot)(restPortFrame);
     restCarrierWorldById.set(id, carrierWorld);
     restPortFrameById.set(id, restPortFrame);
     ridePathById.set(id, ride.path);
@@ -316,6 +317,7 @@ export function prepareRidingPlaces(
 
   function buildPosedTable(
     moved: readonly ISceneReader.IMoved[],
+    current: IAutoMovieCompiledEnvironment = stage,
   ): {
     readonly table: prepareRidingPlaces.IPosedTable;
     readonly movedByKey: ReadonlyMap<string, ISceneReader.IMoved>;
@@ -408,11 +410,16 @@ export function prepareRidingPlaces(
     }
 
     // Build placement delta map once, excluding live timed replacements currently in `moved`.
-    const placementDeltas: Record<string, IAutoMovieRigidTransform> = {};
+    const placementDeltas: Record<string, IAutoMovieRigidTransform> = Object.create(null);
+    let available: Set<string> | undefined;
     for (const [rideId, delta] of deltas) {
       const binding: IRidingPlaceBinding = bindingById.get(rideId)!;
       for (const entry of binding.placementEntries) {
         if (movedByKey.has(entry.pathKey)) continue;
+        if (current.placements[entry.index]?.id !== entry.id) {
+          available ??= new Set(current.placements.map(({ id }) => id));
+          if (!available.has(entry.id)) continue;
+        }
         placementDeltas[entry.id] = delta;
       }
     }
@@ -454,7 +461,7 @@ export function prepareRidingPlaces(
           placementDeltas: EMPTY_DELTAS,
         };
       }
-      const { table, movedByKey } = buildPosedTable(moved);
+      const { table, movedByKey } = buildPosedTable(moved, baseStage);
       const deltas: ReadonlyMap<string, IAutoMovieRigidTransform> | null =
         table.deltas;
       if (deltas === null) {
@@ -463,6 +470,16 @@ export function prepareRidingPlaces(
           table,
           deltas: null,
           placementDeltas: EMPTY_DELTAS,
+        };
+      }
+      if (reader) {
+        const publication = reader.read(baseStage, (path) => {
+          const key = JSON.stringify(path);
+          return replacedKeys.has(key) || movedByKey.has(key) ? undefined : table.deltaForPath(path);
+        });
+        return {
+          stage: publication.value ?? baseStage, table, deltas,
+          placementDeltas: table.placementDeltas, publication,
         };
       }
       const nextPlacements: IAutoMovieEnvironment.IPlacement[] =
@@ -688,6 +705,7 @@ export namespace prepareRidingPlaces {
 
   /** One posed riding-place instant reusing the single rest display. */
   export interface IPosedInstant {
+    readonly publication?: ReturnType<IAutoMovieCompilerEnvironment["pose"]>;
     readonly stage: IAutoMovieCompiledEnvironment | null;
     readonly table: IPosedTable;
     readonly deltas: ReadonlyMap<string, IAutoMovieRigidTransform> | null;

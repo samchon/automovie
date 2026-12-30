@@ -3,9 +3,8 @@ import type {
   IAutoMovieEnvironmentAnchor,
 } from "@automovie/interface";
 
-import type { IPathTree } from "../path-tree/IPathTree";
-import { pathNode } from "../path-tree/pathNode";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import { includeSpacePaths } from "./includeSpacePaths";
 import { stationPathKey } from "./stationPathKey";
 
 /**
@@ -19,6 +18,7 @@ export function appendSpaceLayout(
   prefix: readonly string[],
   child: IEnvironmentState,
   iterations: readonly number[] = [],
+  prototypes?: Set<string>,
 ): void {
   type Path = IAutoMovieEnvironmentAnchor["path"];
   const at = (path: Path): Path => prefix.length
@@ -33,8 +33,14 @@ export function appendSpaceLayout(
     state.anchors.push({ ...anchor, path: at(anchor.path) });
   for (const row of child.instances)
     state.instances.push({ ...row, path: at(row.path) });
-  if (child.instanceModels?.length && state.instanceModels)
-    state.instanceModels.push(...child.instanceModels);
+  if (child.instanceModels?.length && state.instanceModels) {
+    const seen = prototypes ?? new Set(state.instanceModels.map(({ key }) => key));
+    for (const row of child.instanceModels) {
+      if (seen.has(row.key)) continue;
+      seen.add(row.key);
+      state.instanceModels.push(row);
+    }
+  }
   const { mechanism } = state;
   for (const joint of child.mechanism.joints)
     mechanism.joints.push({ ...joint, thing: at(joint.thing) });
@@ -45,9 +51,9 @@ export function appendSpaceLayout(
   mechanism.laws.push(...child.mechanism.laws);
   state.sweeps.leaves.push(...child.sweeps.leaves);
   state.sweeps.obstacles.push(...child.sweeps.obstacles);
-  include(state.fixtures, child.fixtures);
-  include(state.hosts, child.hosts);
-  include(state.tracks, child.tracks);
+  // Fixtures were exposed with the anchors before drafting parent passages.
+  includeSpacePaths(state.hosts, prefix, child.hosts);
+  includeSpacePaths(state.tracks, prefix, child.tracks);
   state.patches.push(...child.patches);
   state.grounds.push(...child.grounds);
   for (const shape of child.collisions) state.collisions.push(shape);
@@ -92,10 +98,4 @@ export function appendSpaceLayout(
     }
   }
   state.mounts.push(...child.mounts);
-
-  function include<T>(root: IPathTree<string, T>, local: IPathTree<string, T>): void {
-    if (!local.next.size) return;
-    const target = pathNode(root, prefix);
-    for (const [name, branch] of local.next) target.next.set(name, branch);
-  }
 }

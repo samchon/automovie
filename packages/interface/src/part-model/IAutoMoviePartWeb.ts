@@ -56,6 +56,31 @@ export interface IAutoMoviePartWeb {
 }
 
 export namespace IAutoMoviePartWeb {
+  /**
+   * A closed web drawn around the outer surfaces of coaxial sectors at rest.
+   * Each meridian follows its sector as it moves. Join neighbouring meridians
+   * in angular order, including the last to the first.
+   */
+  export interface ICover extends Omit<IAutoMoviePartWeb, "lines" | "closed"> {
+    /**
+     * Local use keys of solid ellipsoid, dome or tube sectors. A repeated use
+     * contributes all its copies. The meridians run from low to high through
+     * the latitude boundaries or stations, with equal point counts.
+     *
+     * @minItems 1
+     */
+    readonly parts: readonly string[];
+
+    /**
+     * Number of meridians per sector, centred in equal divisions of its arc.
+     * Absent, use the sector's longitude or segment count.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly meridians?: number;
+  }
+
   /** One place that the surface is fast to. */
   export interface IPlace {
     /** Port of a direct child. */

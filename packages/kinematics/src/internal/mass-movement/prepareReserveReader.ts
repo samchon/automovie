@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryMath,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -17,6 +18,7 @@ import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKi
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IMovementPart } from "../least-work/IMovementPart";
 import type { IBearingReader } from "./IBearingReader";
+import type { IContactMotion } from "./IContactMotion";
 import type { IMassLoad } from "./IMassLoad";
 import type { IMassPart } from "./IMassPart";
 import type { IMassReading } from "./IMassReading";
@@ -31,6 +33,7 @@ import { needsMassRates } from "./needsMassRates";
 import { placeContactAt } from "./placeContactAt";
 import { prepareBearingReader } from "./prepareBearingReader";
 import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
+import { prepareContactMotions } from "./prepareContactMotions";
 import { preparePhasePlacing } from "./preparePhasePlacing";
 import { readBodyValues } from "./readBodyValues";
 import { readMassCentre } from "./readMassCentre";
@@ -39,6 +42,7 @@ import { readMassParts } from "./readMassParts";
 import { refuseMass } from "./refuseMass";
 import { sameSupportContacts } from "./sameSupportContacts";
 import { stepBeside } from "./stepBeside";
+import { supportsTranslation } from "./supportsTranslation";
 
 /**
  * Prepare to read how far bodies are from tipping over their contacts, at single seconds of one
@@ -54,14 +58,20 @@ import { stepBeside } from "./stepBeside";
  * Something without a mass, and a contact without a friction, are `missing`.
  */
 export function prepareReserveReader(
-  { staging, schedule, pieces, bodies, phase, contacts, applied, tolerance, shift = 0, moved = false }: IProps,
+  { staging, schedule, pieces, bodies, phase, contacts: given, applied, tolerance, shift = 0, moved = false }: IProps,
 ): IAutoMovieStagingResult<IReserveReader> {
   const { gravity } = staging.staging;
-  const unknown: AutoMovieKinematicsMassMovement.IContact | undefined = contacts.find(
+  const pull = V.length(gravity);
+  const unknown: AutoMovieKinematicsMassMovement.IContact | undefined = given.find(
     ({ at }) => at.normal && at.friction === null,
   );
   if (unknown)
     return refuseMass(MASS_READING, "missing", unknown.at.relation, "A coefficient of friction", `Relation ${unknown.at.relation} states no friction, so a push across it cannot be judged.`, "State the friction of the relation, or the materials of both sites.");
+  let unavailable = false;
+  const contacts = given.map(prepareContactMotions(() => { unavailable = true; }));
+  const original = contacts.some(({ moves, patches }) =>
+    (patches?.motions ?? [moves]).some((motion: IContactMotion | null) => !!motion?.transport),
+  );
   const more: readonly (IAutoMovieStagedCurve | null | undefined)[] = [
     ...applied.flatMap(({ force, moment, at }) => [force, moment, at]),
     ...contacts.flatMap((
@@ -72,7 +82,7 @@ export function prepareReserveReader(
       { against },
     ) => against), passes?.along, passes?.least, passes?.most]),
   ];
-  const parts: readonly IMovementPart[] = listMovementParts(
+  const listedParts = listMovementParts(
     staging,
     pieces,
     bodies,
@@ -81,6 +91,10 @@ export function prepareReserveReader(
     contacts.flatMap(({ slides }) =>
       (slides ?? []).flatMap(({ interval }) => [interval.start, interval.end])),
   );
+  // The fit supplies knots. Equal fitted values cannot establish rest of the original frame.
+  const parts: readonly IMovementPart[] = original
+    ? listedParts.map((one) => one.still ? { ...one, still: false } : one)
+    : listedParts;
   let shared: ReturnType<typeof prepareBoundedSupportSolver> | undefined;
   const supportSolver = {
     get: () => {
@@ -91,8 +105,10 @@ export function prepareReserveReader(
   const still: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map(
     ({ at }) => at,
   );
+  // Even on a fixed bearer the shared patch can shrink or disappear.
   const resting: IBearingReader | null = contacts.every(
-    ({ moves, load, slides, passes }) => !moves && !load && !slides?.length && !passes,
+    ({ moves, patches, load, slides, passes }: IMovingContact) =>
+      !moves && !patches && !load && !slides?.length && !passes,
   )
     ? prepareBearingReader(still, gravity, tolerance, supportSolver)
     : null;
@@ -157,15 +173,17 @@ export function prepareReserveReader(
         ? "left"
         : "right";
 
-  /** Only the current step's samples can be shared with the next step. */
+  // Alternating probes can revisit either of the two latest steps. Each
+  // contributes at most two endpoints and one interior rate sample.
   let known: readonly ILooked[] = [];
+  let previousStep: readonly ILooked[] = [];
   const look = (
     second: number,
     masses: readonly IMassPart[],
   ): ILooked => {
-    const before: ILooked | undefined = known.find(
-      (one) => one.second === second && one.masses === masses,
-    );
+    const matches = (one: ILooked): boolean =>
+      Object.is(one.second, second) && one.masses === masses;
+    const before: ILooked | undefined = known.find(matches) ?? previousStep.find(matches);
     if (before) return before;
     const found: IAutoMovieStagingResult<IMassReading> = readMassParts(
       masses,
@@ -203,6 +221,7 @@ export function prepareReserveReader(
       part = (found ?? parts.at(side === "right" ? -1 : 0))!;
       weigh = prepared.value(part.start);
       known = [];
+      previousStep = [];
     }
     const now: IAutoMovieStagingResult<readonly IMassPart[]> =
       part === parts[0] && second === part.start ? listed : weighAt(second);
@@ -225,8 +244,12 @@ export function prepareReserveReader(
       if (!inside.found.success) return inside.found;
       interior =
         { share: (middle - step.start) / seconds, rates: inside.found.value.rates };
+      previousStep = known;
       known = [begin, inside, finish];
-    } else known = [begin, finish];
+    } else {
+      previousStep = known;
+      known = [begin, finish];
+    }
     const { centre, mass, ...own } = readMassLoad(
       masses,
       gravity,
@@ -284,7 +307,10 @@ export function prepareReserveReader(
     placed: readonly AutoMovieKinematicsMassSupport.IContact[],
   ): Pick<IAsked, "bearing" | "bearers"> => {
     if (!placed.length)
-      return { bearers: placed, bearing: { read: () => ({ success: true, value: -Infinity }) } };
+      return {
+        bearers: placed,
+        bearing: { read: () => ({ success: true, value: -Infinity, origin: "separated" }) },
+      };
     if (
       lastPlaced === null ||
       !sameSupportContacts(lastPlaced.contacts, placed)
@@ -309,7 +335,6 @@ export function prepareReserveReader(
     );
     if (!found.success) return found;
     const { centre, mass } = found.value;
-    const pull: number = V.length(gravity);
     if (pull === 0) return { success: true, value: null };
     const from: AutoMovieCompilerSide = second < part.end ? "right" : "left";
     const up = V.scale(gravity, -1 / pull);
@@ -343,47 +368,88 @@ export function prepareReserveReader(
     reserve: number,
     { load: { force, moment }, centre, bearers, mass }: IAsked,
   ): number => {
-    const weight: number = mass * V.length(gravity);
+    const weight: number = mass * pull;
     const push: number = V.length(force);
-    if (reserve > -Infinity) return push < weight ? (reserve * push) / weight : reserve;
+    if (reserve > -Infinity) return push < weight ? reserve * (push / weight) : reserve;
     const arm: number = bearers.reduce((most, { corners }) =>
       corners.reduce((far, corner) => Math.max(far, V.distance(corner, centre)), most), 0);
-    return arm > 0 && V.length(moment) + arm * push <= shift * weight ? 0 : reserve;
+    return arm > 0 && weight > 0 && V.length(moment) / weight + arm * (push / weight) <= shift
+      ? 0
+      : reserve;
   };
   // An infeasible reserve and its opponent describe the very same load.
   // Keep one placed question including its side. The distance and sign
   // answers can differ even when that question is unchanged.
-  let previous: {
-    readonly second: number;
-    readonly side: AutoMovieCompilerSide;
-    readonly asked: IAutoMovieStagingResult<IAsked | null>;
-  } | undefined;
-  const question = (second: number, side: AutoMovieCompilerSide) => {
-    if (previous && Object.is(previous.second, second) && previous.side === side) return previous.asked;
-    const asked = askAt(second, side);
+  let previous: ISample | undefined;
+  const question = (second: number, side: AutoMovieCompilerSide): ISample => {
+    if (previous && Object.is(previous.second, second) && previous.side === side) return previous;
+    unavailable = false;
+    let asked = askAt(second, side);
+    if (unavailable && asked.success)
+      asked = refuseMass(MASS_READING, "undecided", second, "A resolved contact frame and velocity",
+        `The contact frame could not be read at ${second} s on the ${side}. Its support is unknown.`,
+        "Supply the frame and its movement on this side of the boundary.");
+    if (asked.success && asked.value) {
+      const { centre, load: { force, moment, rounding }, mass } = asked.value;
+      // A mass sum or its weight can overflow before a miss is expressed in metres.
+      const weight = mass * pull;
+      const ready = mass > 0 && weight >= 0 && !AutoMovieGeometryMath.overflowsBinary64(weight) &&
+        covers(centre, 0) && covers(force, rounding?.force ?? 0) && covers(moment, rounding?.moment ?? 0);
+      if (!ready)
+        asked = refuseMass(MASS_READING, "range", second, "A positive mass and representable load bounds",
+          `The load at ${second} s is outside the finite range of the support calculation.`,
+          "Check the magnitudes of the forces, moments and rates acting on this group.");
+    }
     previous = { second, side, asked };
-    return asked;
+    return previous;
   };
+  function measure({ asked }: ISample, exact: boolean): ReturnType<IReserveReader["read"]> {
+    if (!asked.success) return asked;
+    if (asked.value === null) return { success: true, value: Infinity, origin: "unloaded" };
+    const { load, centre, bearing, separated } = asked.value;
+    const result = bearing.read(load, centre, exact);
+    if (!result.success) return result;
+    // The bearing face gives a distance to a missed edge, never
+    // evidence of support in the absence of an intersection.
+    if (separated && result.value >= 0) return { success: true, value: -Infinity, origin: "separated" };
+    if (result.value < 0 && shift > 0) {
+      const value = missOfWeight(result.value, asked.value);
+      if (value !== result.value) return { success: true, value };
+    }
+    return result;
+  }
+  const root = listed.value.length === 1 ? listed.value[0] : undefined;
+  const contains = resting?.containsTranslation;
+  const within = contains && root && root.link === 0 && bodies.length === 1 &&
+    root.mass > 0 && root.mass * -gravity.y > Math.sqrt(Number.MIN_VALUE) &&
+    root.mass * -gravity.y < Math.sqrt(Number.MAX_VALUE) &&
+    !staging.bodies[root.body]!.rig.rig.links.some((link) => link.contents?.length) &&
+    applied.length === 0
+    ? (interval: IMovementPart): boolean => {
+        if (
+          !previous || previous.side !== "right" || previous.second !== interval.start ||
+          !previous.asked.success || !previous.asked.value || previous.asked.value.separated ||
+          interval.end > part.end || part.still
+        ) return false;
+        return supportsTranslation(
+          pieces, root, part, previous.asked.value.centre, -gravity.y, moved, contains,
+        );
+      }
+    : undefined;
   return {
     success: true,
     value: {
       parts,
+      ...(within && { within }),
       read: (second, side, exact = true) => {
-        const asked = question(second, side);
-        if (!asked.success) return asked;
-        if (asked.value === null) return { success: true, value: Infinity };
-        const { load, centre, bearing, separated } = asked.value;
-        const result = bearing.read(load, centre, exact);
-        if (!result.success) return result;
-        // The bearing face gives a distance to a missed edge, never
-        // evidence of support in the absence of an intersection.
-        if (separated && result.value >= 0) return { success: true, value: -Infinity };
-        return result.value < 0 && shift > 0
-          ? { success: true, value: missOfWeight(result.value, asked.value) }
-          : result;
+        const sample = question(second, side);
+        const key = exact ? "distance" : "sign";
+        const result = sample[key] ?? measure(sample, exact);
+        sample[key] = result;
+        return result;
       },
       limits: (second, side, named) => {
-        const asked = question(second, side);
+        const { asked } = question(second, side);
         return asked.success && asked.value !== null && !asked.value.separated
           ? limitsOfLoad(
               asked.value.load,
@@ -395,6 +461,22 @@ export function prepareReserveReader(
       },
     },
   };
+}
+
+/** Each component of the load must have a representable enclosing interval. */
+function covers({ x, y, z }: Vector, error: number): boolean {
+  const reach = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) + error;
+  // A rounded force or moment bound can overflow even when its central value fits.
+  return error >= 0 && reach >= error && !AutoMovieGeometryMath.overflowsBinary64(reach);
+}
+
+/** Only the latest question survives. Its two answer modes have different promises. */
+interface ISample {
+  readonly second: number;
+  readonly side: AutoMovieCompilerSide;
+  readonly asked: IAutoMovieStagingResult<IAsked | null>;
+  distance?: ReturnType<IReserveReader["read"]>;
+  sign?: ReturnType<IReserveReader["read"]>;
 }
 
 /** A load at a second with the contacts that have to give it. */

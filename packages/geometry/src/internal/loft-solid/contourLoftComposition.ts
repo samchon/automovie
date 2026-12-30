@@ -37,6 +37,7 @@ import { placeBeyondLoft } from "./placeBeyondLoft";
 import { prepareLoftOwners } from "./prepareLoftOwners";
 import { prepareLoftReturns } from "./prepareLoftReturns";
 import { pruneLoftComposition } from "./pruneLoftComposition";
+import { readLoftChart } from "./readLoftChart";
 import { readLoftComposition } from "./readLoftComposition";
 import { readLoftSolid } from "./readLoftSolid";
 import { reflectLoftFrame } from "./reflectLoftFrame";
@@ -1840,23 +1841,7 @@ function contourLoftTree(
     owner: number,
     { vertices, shares }: Pick<ILoftSolidReading, "vertices" | "shares">,
   ): void => {
-    const chart: number[] = [0, 0];
-    const places: Float64Array = chartsOf(owner);
-    const { period } = placedSolids[owner]!;
-    for (let i = 0; i < 3; ++i) {
-      // Places count from the triangle's first corner, across the closing
-      // sketch of a ring as well.
-      const [from, base] = [
-        places[2 * vertices[0]!]!,
-        places[2 * vertices[0]! + 1]!,
-      ];
-      const step: number = places[2 * vertices[i]!]! - from;
-      const turn: number = places[2 * vertices[i]! + 1]! - base;
-      chart[0]! +=
-        shares[i]! * (from + step -
-        (period ? period * Math.round(step / period) : 0));
-      chart[1]! += shares[i]! * (base + turn - Math.round(turn));
-    }
+    const chart = readLoftChart(chartsOf(owner), placedSolids[owner]!.period, { vertices, shares });
     owners.push(owner);
     charts.push(...chart);
   };

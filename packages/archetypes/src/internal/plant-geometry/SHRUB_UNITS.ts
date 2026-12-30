@@ -8,5 +8,8 @@ export const SHRUB_UNITS: Readonly<
 > = {
   height: "m",
   width: "m",
+  stemRise: "m",
+  stemRun: "m",
+  stemLength: "m",
   mass: "kg",
 };

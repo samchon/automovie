@@ -3,6 +3,7 @@ import type {
   IAutoMoviePart,
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
+  IAutoMoviePartOpening,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
@@ -50,7 +51,7 @@ export namespace AutoMovieArchetypePanel {
     /** Leaf thickness along local Z in metres. Default `0.044`. */
     readonly thickness?: Measure;
 
-    /** Hinge jamb side on this leaf (`"left"` puts hinge at `+X`, `"right"` at `-X`). Default `"left"`. */
+    /** Left jamb at `+X` about `+Y` (default), or right jamb at `-X` about `-Y`. Positive travel opens towards `+Z`. */
     readonly hingeSide?: "left" | "right";
 
     /** Leaf material. Default `"wood"`. */
@@ -77,7 +78,7 @@ export namespace AutoMovieArchetypePanel {
     /** Leaf thickness along Z in metres. Default `0.044`. */
     readonly thickness?: Measure;
 
-    /** Hinge side (`"left"` or `"right"`). Default `"left"`. */
+    /** The jamb and guide point along `+Y` on the left (default) and `-Y` on the right. */
     readonly hingeSide?: "left" | "right";
 
     /** Rotational travel `[min, max]` in degrees. Default `[0, 110]`. */
@@ -167,7 +168,7 @@ export namespace AutoMovieArchetypePanel {
    * requiring no fixed drawn frame geometry) with optional coaxial guide and return spring.
    */
   export function pivot(params: IPivotParams = {}): IAutoMoviePartAssembly {
-    return declarePivotPanelPart(params);
+    return declarePivotPanelPart(leaf, params);
   }
 
   /**
@@ -180,7 +181,7 @@ export namespace AutoMovieArchetypePanel {
   export function doubleSwing(
     params: IDoubleSwingParams = {},
   ): IAutoMoviePartAssembly {
-    return declareDoubleSwingPanelPart(params);
+    return declareDoubleSwingPanelPart(leaf, params);
   }
 
   /** Declare a sliding panel or gate along a fixed horizontal installation rail. */
@@ -188,15 +189,12 @@ export namespace AutoMovieArchetypePanel {
     return declareSlidePanelPart(params);
   }
 
-  /**
-   * Construct a rectangular wall-plane cut rim `[x, y]` in metres (`+X` across, `+Y` up)
-   * centered horizontally on the wall-opening midpoint for `IAutoMoviePartOpening.cut`.
-   */
+  /** Declare a rectangular wall cut in metres, centred on the mount with its bottom at `sill`. */
   export function cutProfile(
-    width: number,
-    height: number,
-    sill = 0,
-  ): readonly (readonly [number, number])[] {
+    width: Measure,
+    height: Measure,
+    sill?: Measure,
+  ): IAutoMoviePartOpening["cut"] {
     return panelCutProfile(width, height, sill);
   }
 }

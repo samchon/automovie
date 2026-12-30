@@ -173,13 +173,13 @@ export namespace AutoMovieArchetypeVaultingPole {
 
   /** A pole that is one part, each size as {@link Dimension} describes it. */
   export interface IPartParams
-    extends Readonly<Partial<Record<"length" | "hold" | "spacing", number>>> {
+    extends Readonly<Partial<Record<"length" | "hold" | "spacing", PartMeasure>>> {
     /** The series whose length stands where none is stated; `235` when absent. */
     readonly series?: Series;
     readonly diameter?: PartMeasure;
 
     /** How much of the pole either hand takes, metres; 0.1 when absent. */
-    readonly handLength?: number;
+    readonly handLength?: PartMeasure;
 
     /**
      * How far the direction of the pole may turn between the plant end and the upper hand,

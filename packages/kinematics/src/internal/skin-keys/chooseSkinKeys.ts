@@ -56,7 +56,9 @@ export function chooseSkinKeys(
         fix: "Name a body that the motion has.",
       }),
     ]);
-  const motion: IAutoMovieStagedMotion = cutSkinMotion(whole, number, interval);
+  const motion: IAutoMovieStagedMotion = isAlreadyCut(whole, number, interval)
+    ? whole
+    : cutSkinMotion(whole, number, interval);
   const body: IAutoMovieStagedBody = motion.bodies[0]!;
   const { rig, coordinates, still } = body;
   const { poser, skins, lost } = prepared ??
@@ -82,15 +84,22 @@ export function chooseSkinKeys(
   const linkNumbers: ReadonlyMap<string, number> = new Map(
     links.map(({ id }, index) => [id, index]),
   );
-  const stated = coordinates.some((curve) => curve >= 0);
+  const activeCurves: { readonly coordinate: number; readonly curve: IAutoMovieStagedCurve }[] = [];
+  for (let coordinate: number = 0; coordinate < coordinates.length; ++coordinate) {
+    const curveIndex: number = coordinates[coordinate]!;
+    if (curveIndex >= 0) {
+      const curve: IAutoMovieStagedCurve | undefined = motion.curves[curveIndex];
+      if (curve !== undefined) activeCurves.push({ coordinate, curve });
+    }
+  }
+  const stated: boolean = activeCurves.length > 0;
   // A held value may be written as many pieces. Equal ends alone
   // cannot rule out a fold between them or a rise on a later pass.
-  const constant = coordinates.every((number) => {
-    const curve = motion.curves[number];
-    return !curve || (!(curve.repeats?.rise[0]) && curve.coefficients.every(
+  const constant: boolean = activeCurves.every(({ curve }) =>
+    !(curve.repeats?.rise[0]) && curve.coefficients.every(
       (value, index) => value === (index % 4 === 0 ? curve.coefficients[0] : 0),
-    ));
-  });
+    ),
+  );
   const parts: readonly IPictures[] = cutSkinSteps({
     motion, body: 0, interval, longest: AutoMovieGeometryMotionSampling.FRAME_STEP,
   }).map(readPictures);
@@ -196,11 +205,10 @@ export function chooseSkinKeys(
   /** The value of each staged coordinate at one second. */
   function valuesAt(second: number, side: "left" | "right"): Float64Array {
     const values: Float64Array = still.slice();
-    coordinates.forEach((number, coordinate): void => {
-      const curve: IAutoMovieStagedCurve | undefined = motion.curves[number];
-      if (curve)
-        AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, values, undefined, coordinate);
-    });
+    for (let i: number = 0; i < activeCurves.length; ++i) {
+      const { coordinate, curve } = activeCurves[i]!;
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, values, undefined, coordinate);
+    }
     return values;
   }
 }
@@ -245,11 +253,94 @@ function scaled({ unit }: IAutoMovieResolvedCoordinate, value: number): number {
 
 /** The greatest side of the box around a skin at rest, metres. */
 function sizeOf(positions: ArrayLike<number>): number {
-  const low: number[] = [Infinity, Infinity, Infinity];
-  const high: number[] = [-Infinity, -Infinity, -Infinity];
-  for (let i: number = 0; i < positions.length; ++i) {
-    low[i % 3] = Math.min(low[i % 3]!, positions[i]!);
-    high[i % 3] = Math.max(high[i % 3]!, positions[i]!);
+  let lowX: number = Infinity;
+  let lowY: number = Infinity;
+  let lowZ: number = Infinity;
+  let highX: number = -Infinity;
+  let highY: number = -Infinity;
+  let highZ: number = -Infinity;
+  for (let i: number = 0; i + 2 < positions.length; i += 3) {
+    const x: number = positions[i]!;
+    const y: number = positions[i + 1]!;
+    const z: number = positions[i + 2]!;
+    if (x < lowX) lowX = x;
+    if (x > highX) highX = x;
+    if (y < lowY) lowY = y;
+    if (y > highY) highY = y;
+    if (z < lowZ) lowZ = z;
+    if (z > highZ) highZ = z;
   }
-  return Math.max(...high.map((value, axis) => value - low[axis]!));
+  return Math.max(highX - lowX, highY - lowY, highZ - lowZ);
+}
+
+/** Whether `motion` is already sliced to `body = 0` over `interval` (e.g. from `cutSkinMotion`). */
+function isAlreadyCut(
+  motion: IAutoMovieStagedMotion,
+  bodyIndex: number,
+  interval: AutoMovieKinematicsSkinKeys.IProps["interval"],
+): boolean {
+  if (
+    bodyIndex !== 0 ||
+    motion.bodies.length !== 1 ||
+    motion.relations.length !== 0 ||
+    motion.events.length !== 0 ||
+    motion.instants.length !== 0 ||
+    motion.interval.start !== interval.start ||
+    motion.interval.end !== interval.end
+  )
+    return false;
+  const body = motion.bodies[0]!;
+  if (body.loose.length !== 0 || body.placements.length !== 1) return false;
+  const placement = body.placements[0]!;
+  if (
+    placement.type !== "free" ||
+    placement.interval.start !== interval.start ||
+    placement.interval.end !== interval.end
+  )
+    return false;
+  const isZeroOriginConst = (
+    curve: IAutoMovieStagedCurve | undefined,
+    expected: readonly number[],
+  ): boolean => {
+    if (
+      curve === undefined ||
+      curve.repeats !== undefined ||
+      curve.times.length !== 2 ||
+      curve.times[0] !== interval.start ||
+      curve.times[1] !== interval.end
+    )
+      return false;
+    for (let c: number = 0; c < expected.length; ++c) {
+      if (
+        curve.coefficients[4 * c] !== expected[c] ||
+        curve.coefficients[4 * c + 1] !== 0 ||
+        curve.coefficients[4 * c + 2] !== 0 ||
+        curve.coefficients[4 * c + 3] !== 0
+      )
+        return false;
+    }
+    return true;
+  };
+  if (
+    !isZeroOriginConst(motion.curves[placement.place], [0, 0, 0]) ||
+    !isZeroOriginConst(motion.curves[placement.attitude], [0, 0, 0, 1])
+  )
+    return false;
+  for (let i: number = 0; i < body.exists.length; ++i) {
+    const life = body.exists[i]!;
+    if (life.start < interval.start || life.end > interval.end) return false;
+  }
+  for (let i: number = 0; i < body.coordinates.length; ++i) {
+    const idx: number = body.coordinates[i]!;
+    if (idx < 0) continue;
+    const curve = motion.curves[idx];
+    if (
+      curve === undefined ||
+      curve.repeats !== undefined ||
+      curve.times[0]! < interval.start ||
+      curve.times[curve.times.length - 1]! > interval.end
+    )
+      return false;
+  }
+  return true;
 }

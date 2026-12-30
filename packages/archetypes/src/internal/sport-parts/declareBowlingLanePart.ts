@@ -7,6 +7,7 @@ import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { roundRod } from "../part-templates/roundRod";
 import { BOWLING_LANE_PINS } from "../sport-implements/BOWLING_LANE_PINS";
 import { BOWLING_LANE_REFERENCE } from "../sport-implements/BOWLING_LANE_REFERENCE";
@@ -17,7 +18,6 @@ import { dressOf } from "./dressOf";
 type Measure = IStandingBodies.Measure;
 
 const DEFAULT_LANE_WIDTH: number = 41.5 * AutoMovieArchetypeUnits.INCH;
-const ROW_STEP: number = Math.sqrt(3) / 2;
 
 /** (row, columnFromLeft) for pin1..pin10 in bowler's view (`+X` left, `+Z` down lane). */
 const PIN_GRID: readonly (readonly [row: number, colOffset: number])[] = [
@@ -131,7 +131,7 @@ export function declareBowlingLanePart(
   PIN_GRID.forEach(([row, col], idx) => {
     const id = BOWLING_LANE_PINS[idx]!;
     const px: Measure = M.times(col, spacing);
-    const pz: Measure = M.plus(headpin, M.times(row * ROW_STEP, spacing));
+    const pz: Measure = M.plus(headpin, M.times(row, { dimension: "rowPitch" }));
     solids[id] = {
       material: "wood",
       color: colors.pins,
@@ -145,7 +145,7 @@ export function declareBowlingLanePart(
     };
   });
 
-  return declareStandingBodies({
+  const lane = declareStandingBodies({
     base: "lane",
     bodies: {
       lane: { solids, sites },
@@ -161,6 +161,16 @@ export function declareBowlingLanePart(
           ["pin8", "pin9"],
         ]),
       ],
+    },
+  });
+  return passedOn(lane, {
+    bindings: { pinSpacing: spacing, bearing: 30 },
+    draw: {
+      family: "bowlingPinTriangle",
+      units: { pinSpacing: "m", bearing: "degrees", rowPitch: "m" },
+      laws: {
+        rowPitch: { type: "projection", length: "pinSpacing", angle: "bearing", axis: "along" },
+      },
     },
   });
 }

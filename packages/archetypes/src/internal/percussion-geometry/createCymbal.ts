@@ -1,7 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCymbal } from "../../models/music/AutoMovieArchetypeCymbal";
+import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
+import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { CYMBAL_COLORS } from "./CYMBAL_COLORS";
 import { CYMBAL_DEFAULTS } from "./CYMBAL_DEFAULTS";
@@ -21,6 +23,7 @@ export function createCymbal(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCymbal.Affordance, never> {
   const { height, thickness, joint, leg, felt = CYMBAL_DEFAULTS.felt, tilt = CYMBAL_DEFAULTS.tilt } =
     params;
+  const underside = difference<never>(height, thickness);
   const paint = { ...CYMBAL_COLORS, ...params.colors };
   return {
     type: "model",
@@ -33,8 +36,8 @@ export function createCymbal(
         id: "plate",
         shape: {
           type: "strut",
-          radius: (params.diameter ?? CYMBAL_DEFAULTS.diameter) / 2,
-          from: { part: null, offset: { y: height - thickness } },
+          radius: scaled<never>(0.5, params.diameter ?? CYMBAL_DEFAULTS.diameter),
+          from: { part: null, offset: { y: underside } },
           to: { part: null, offset: { y: height } },
         },
         color: paint.plate,
@@ -53,8 +56,8 @@ export function createCymbal(
         id: "felt",
         shape: {
           type: "strut",
-          radius: params.feltRadius ?? 2 * params.mastRadius,
-          from: { part: "plate", align: { y: "min" }, offset: { y: -felt } },
+          radius: params.feltRadius ?? scaled<never>(2, params.mastRadius),
+          from: { part: "plate", align: { y: "min" }, offset: { y: scaled<never>(-1, felt) } },
           to: { part: "plate", align: { y: "min" } },
         },
         color: paint.felt,
@@ -65,7 +68,7 @@ export function createCymbal(
           type: "strut",
           radius: params.mastRadius,
           from: { part: null, offset: { y: joint } },
-          to: { part: null, offset: { y: height - thickness - felt } },
+          to: { part: null, offset: { y: difference<never>(underside, felt) } },
         },
         color: paint.stand,
       },

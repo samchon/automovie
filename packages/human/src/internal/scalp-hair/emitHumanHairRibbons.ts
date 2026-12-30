@@ -51,21 +51,37 @@ export function emitHumanHairRibbons(
     const roll: number = ROLL * random.signed();
     const cosine: number = AutoMovieGeometryMath.cos(roll);
     const sine: number = AutoMovieGeometryMath.sin(roll);
+    // Slide a three-station window along the strand, repeating each end.
+    const first: number = 3 * points * i;
+    let x: number = way[first]!;
+    let y: number = way[first + 1]!;
+    let z: number = way[first + 2]!;
+    let px: number = x;
+    let py: number = y;
+    let pz: number = z;
+    let tx: number = 0;
+    let ty: number = 1;
+    let tz: number = 0;
+    let lastX: number = 0;
+    let lastY: number = 0;
+    let lastZ: number = 0;
     for (let k: number = 0; k < points; ++k) {
       const point: number = points * i + k;
       const at: number = 3 * point;
-      const before: number = k === 0 ? at : at - 3;
-      const after: number = k === points - 1 ? at : at + 3;
-      const x: number = way[at]!;
-      const y: number = way[at + 1]!;
-      const z: number = way[at + 2]!;
-      let tx: number = way[after]! - way[before]!;
-      let ty: number = way[after + 1]! - way[before + 1]!;
-      let tz: number = way[after + 2]! - way[before + 2]!;
-      let norm: number = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1;
-      tx /= norm;
-      ty /= norm;
-      tz /= norm;
+      const last: boolean = k === points - 1;
+      const nextX: number = last ? x : way[at + 3]!;
+      const nextY: number = last ? y : way[at + 4]!;
+      const nextZ: number = last ? z : way[at + 5]!;
+      const dx: number = nextX - px;
+      const dy: number = nextY - py;
+      const dz: number = nextZ - pz;
+      let norm: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      // A repeated tip retains the last tangent and its full diameter.
+      if (norm > 0) {
+        tx = dx / norm;
+        ty = dy / norm;
+        tz = dz / norm;
+      }
       // The light takes this normal as it is. Squared to a hair that points at
       // the camera, it would turn aside and reflect as a grazed mirror.
       const [lx, ly, lz]: AutoMovieVector3Tuple = bendHumanHairNormal(
@@ -97,34 +113,65 @@ export function emitHumanHairRibbons(
       const bx: number = ty * nz - tz * ny;
       const by: number = tz * nx - tx * nz;
       const bz: number = tx * ny - ty * nx;
-      const t: number = k / (points - 1);
       const half: number = radii[point]!;
-      for (let side: number = 0; side < 2; ++side) {
-        const sign: number = 2 * side - 1;
-        const corner: number = 2 * (points * row + k) + side;
-        const across: number = sign * half * cosine;
-        const out: number = sign * half * sine;
-        positions[3 * corner] = x + across * bx + out * nx;
-        positions[3 * corner + 1] = y + across * by + out * ny;
-        positions[3 * corner + 2] = z + across * bz + out * nz;
-        normals[3 * corner] = ROUND * lx + sign * SIDE * bx;
-        normals[3 * corner + 1] = ROUND * ly + sign * SIDE * by;
-        normals[3 * corner + 2] = ROUND * lz + sign * SIDE * bz;
-        for (let c: number = 0; c < 3; ++c)
-          colors[3 * corner +
-          c] = colours[at +
-          c]!;
-        uvs[2 * corner] = side;
-        uvs[2 * corner + 1] = t;
-      }
+      const across: number = half * cosine;
+      const out: number = half * sine;
+      const ax: number = across * bx;
+      const ay: number = across * by;
+      const az: number = across * bz;
+      const ox: number = out * nx;
+      const oy: number = out * ny;
+      const oz: number = out * nz;
+      // A radial hair can see opposite sides of a lock between rows.
+      // Join the nearer edges, carrying each edge's light with it. Use
+      // both displacements, since the roll also turns the strip.
+      const axisX: number = ax + ox;
+      const axisY: number = ay + oy;
+      const axisZ: number = az + oz;
+      const flip: boolean = axisX * lastX + axisY * lastY + axisZ * lastZ < 0;
+      lastX = flip ? -axisX : axisX;
+      lastY = flip ? -axisY : axisY;
+      lastZ = flip ? -axisZ : axisZ;
+      const left: number = 2 * (points * row + k);
+      const minus: number = 3 * left + (flip ? 3 : 0);
+      const plus: number = 3 * left + (flip ? 0 : 3);
+      positions[minus] = x - ax - ox;
+      positions[minus + 1] = y - ay - oy;
+      positions[minus + 2] = z - az - oz;
+      positions[plus] = x + ax + ox;
+      positions[plus + 1] = y + ay + oy;
+      positions[plus + 2] = z + az + oz;
+      normals[minus] = ROUND * lx - SIDE * bx;
+      normals[minus + 1] = ROUND * ly - SIDE * by;
+      normals[minus + 2] = ROUND * lz - SIDE * bz;
+      normals[plus] = ROUND * lx + SIDE * bx;
+      normals[plus + 1] = ROUND * ly + SIDE * by;
+      normals[plus + 2] = ROUND * lz + SIDE * bz;
+      for (let c: number = 0; c < 3; ++c)
+        colors[minus + c] = colors[plus + c] = colours[at + c]!;
+      uvs[2 * left] = 0;
+      uvs[2 * left + 2] = 1;
+      uvs[2 * left + 1] = uvs[2 * left + 3] = k / (points - 1);
       if (k > 0) {
-        const c: number = 2 * (points * row + k);
-        for (
-          const value of
-          [c - 2, c - 1, c, c, c - 1, c + 1, c - 2, c, c - 1, c, c + 1, c - 1]
-        )
-          indices[entry++] = value;
+        indices[entry++] = left - 2;
+        indices[entry++] = left - 1;
+        indices[entry++] = left;
+        indices[entry++] = left;
+        indices[entry++] = left - 1;
+        indices[entry++] = left + 1;
+        indices[entry++] = left - 2;
+        indices[entry++] = left;
+        indices[entry++] = left - 1;
+        indices[entry++] = left;
+        indices[entry++] = left + 1;
+        indices[entry++] = left - 1;
       }
+      px = x;
+      py = y;
+      pz = z;
+      x = nextX;
+      y = nextY;
+      z = nextZ;
     }
   }
   return { positions, indices, normals, uvs, colors, skin: null };

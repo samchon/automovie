@@ -104,8 +104,8 @@ export namespace AutoMovieGeometryMatrix4 {
   /**
    * Invert a column-major four-by-four matrix into a fresh matrix.
    *
-   * Returns `null` when the determinant is zero or the determinant, its
-   * reciprocal, or any scaled cofactor overflows binary64.
+   * Returns `null` when the matrix is singular or an inverse entry overflows
+   * binary64. Extreme products and uncertain determinants use exact minors.
    */
   export function invert(m: readonly number[]): number[] | null {
     return invertMatrix4(m);
@@ -118,7 +118,7 @@ export namespace AutoMovieGeometryMatrix4 {
    * Multiply a surface normal by the returned nine-element row-major matrix
    * (matching `AutoMovieGeometryMatrix3.apply`) to keep it perpendicular
    * to transformed tangents. Returns `null` when the linear block is singular
-   * or any intermediate determinant or cofactor quotient overflows binary64.
+   * or a normal matrix entry overflows binary64.
    */
   export function normalMatrix(m: readonly number[]): number[] | null {
     return normalMatrix4(m);

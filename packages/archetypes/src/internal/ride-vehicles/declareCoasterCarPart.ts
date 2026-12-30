@@ -1,23 +1,31 @@
 import type {
-  IAutoMoviePart,
+  IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
   IAutoMoviePartAxis,
   IAutoMoviePartBand,
   IAutoMoviePartFixed,
   IAutoMoviePartLeaf,
   IAutoMoviePartRef,
+  IAutoMoviePartSlot,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCoasterCar } from "../../models/vehicles/land/AutoMovieArchetypeCoasterCar";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import { sitting } from "../contact-surfaces/sitting";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { barSolid } from "../part-templates/mechanism/barSolid";
 import { partPort } from "../part-templates/partPort";
 import { COASTER_CAR_BUILD } from "./COASTER_CAR_BUILD";
 import { COASTER_CAR_COLORS } from "./COASTER_CAR_COLORS";
 import { COASTER_CAR_REFERENCE } from "./COASTER_CAR_REFERENCE";
+import { coasterCarRoom } from "./coasterCarRoom";
 
 /**
  * Declare a single-seat amusement coaster car as a composable `IAutoMoviePartAssembly`.
@@ -50,20 +58,23 @@ export function declareCoasterCarPart(
     params.panelHeight ?? COASTER_CAR_REFERENCE.panelHeight;
   const boardingDepth: number =
     params.boardingDepth ?? COASTER_CAR_REFERENCE.boardingDepth;
-  const wheelDiameter: number =
-    params.wheelDiameter ?? COASTER_CAR_REFERENCE.wheelDiameter;
-  const wheelWidth: number =
-    params.wheelWidth ?? COASTER_CAR_REFERENCE.wheelWidth;
+  const wheelDiameter = params.wheel === undefined
+    ? params.wheelDiameter ?? COASTER_CAR_REFERENCE.wheelDiameter : params.wheelDiameter;
+  const wheelWidth = params.wheel === undefined
+    ? params.wheelWidth ?? COASTER_CAR_REFERENCE.wheelWidth : params.wheelWidth;
   const lapHeight: number = params.lapHeight ?? COASTER_CAR_REFERENCE.lapHeight;
 
-  const wheelRadius: number = wheelDiameter / 2;
-  const chassisWidth: number =
-    width - 2 * (wheelWidth + build.wheelRoom.beside);
-  const chassisHeight: number = floorHeight - build.floor - build.ground;
-  const chassisCenterY: number = build.ground + chassisHeight / 2;
-  const axleHalfTrack: number = (width - wheelWidth) / 2;
-  const axleHalfSpan: number = (build.wheelbase * length) / 2;
-
+  const wheelRadius: PartMeasure = scaled(0.5, wheelDiameter);
+  const chassisWidth: PartMeasure = difference(width, scaled(2, sum(wheelWidth, build.wheelRoom.beside)));
+  const chassisHeight: PartMeasure = difference(floorHeight, sum(build.floor, build.ground));
+  const halfChassis: PartMeasure = scaled(0.5, chassisHeight);
+  const chassisCenterY: PartMeasure = sum(build.ground, halfChassis);
+  const axleY: PartMeasure = difference(wheelRadius, chassisCenterY);
+  const axleTrack: PartMeasure = difference(width, wheelWidth);
+  const axleHalfTrack: PartMeasure = scaled(0.5, axleTrack);
+  const axleHalfSpan: PartMeasure = scaled(0.5, scaled(build.wheelbase, length));
+  const floorTop: PartMeasure = scaled(0.5, build.floor);
+  const seatX: PartMeasure = scaled(-1, seatAside);
   const weightOf = (share: number): IAutoMoviePartLeaf["element"]["weight"] =>
     params.mass !== undefined
       ? { type: "allocated", share }
@@ -88,11 +99,11 @@ export function declareCoasterCarPart(
     },
     ports: {
       mount: partPort([0, 0, 0], "base"),
-      floorMount: partPort([0, chassisHeight / 2, 0], "support"),
-      frontLeftAxle: partPort([axleHalfTrack, wheelRadius - chassisCenterY, axleHalfSpan], "support", PART_FRAMES.Y_TO_POS_X_ROLL),
-      frontRightAxle: partPort([-axleHalfTrack, wheelRadius - chassisCenterY, axleHalfSpan], "support", PART_FRAMES.Y_TO_POS_X_ROLL),
-      rearLeftAxle: partPort([axleHalfTrack, wheelRadius - chassisCenterY, -axleHalfSpan], "support", PART_FRAMES.Y_TO_POS_X_ROLL),
-      rearRightAxle: partPort([-axleHalfTrack, wheelRadius - chassisCenterY, -axleHalfSpan], "support", PART_FRAMES.Y_TO_POS_X_ROLL),
+      floorMount: partPort([0, halfChassis, 0], "support"),
+      frontLeftAxle: partPort([axleHalfTrack, axleY, axleHalfSpan], "support", PART_FRAMES.Y_TO_POS_X_ROLL),
+      frontRightAxle: partPort([scaled(-1, axleHalfTrack), axleY, axleHalfSpan], "support", PART_FRAMES.Y_TO_POS_X_ROLL),
+      rearLeftAxle: partPort([axleHalfTrack, axleY, scaled(-1, axleHalfSpan)], "support", PART_FRAMES.Y_TO_POS_X_ROLL),
+      rearRightAxle: partPort([scaled(-1, axleHalfTrack), axleY, scaled(-1, axleHalfSpan)], "support", PART_FRAMES.Y_TO_POS_X_ROLL),
     },
   });
 
@@ -104,15 +115,21 @@ export function declareCoasterCarPart(
       weight: weightOf(3),
     },
     ports: {
-      mount: partPort([0, -build.floor / 2, 0], "base"),
-      seatMount: partPort([-seatAside, build.floor / 2, -build.seatBehind], "support"),
-      frontMount: partPort([0, build.floor / 2, length / 2 - build.front / 2], "support"),
-      sideMount: partPort([-width / 2 + build.panel / 2, build.floor / 2, -build.front / 2], "support"),
-      lapPivot: partPort([-seatAside, build.floor / 2 + build.bar, seatDepth / 2 - build.seatBehind + build.lap.ahead], "support", PART_FRAMES.Y_TO_POS_X_ROLL),
+      mount: partPort([0, scaled(-1, floorTop), 0], "base"),
+      seatMount: partPort([seatX, floorTop, scaled(-1, build.seatBehind)], "support"),
+      frontMount: partPort([0, floorTop, scaled(0.5, difference(length, build.front))], "support"),
+      sideMount: partPort([scaled(0.5, difference(build.panel, width)), floorTop, scaled(-0.5, build.front)], "support"),
+      ...(params.restraint === true ? {
+        lapPivot: partPort([
+          seatX,
+          sum(floorTop, build.bar),
+          sum(difference(scaled(0.5, seatDepth), build.seatBehind), build.lap.ahead),
+        ], "support", PART_FRAMES.Y_TO_POS_X_ROLL),
+      } : {}),
     },
     sites: {
       boarding: {
-        frame: { xyz: [width / 2 - build.threshold / 2, build.floor / 2, build.boardingAhead], xyzw: PART_FRAMES.IDENTITY },
+        frame: { xyz: [scaled(0.5, difference(width, build.threshold)), floorTop, build.boardingAhead], xyzw: PART_FRAMES.IDENTITY },
         surface: {
           type: "rectangle",
           width: build.threshold,
@@ -123,7 +140,7 @@ export function declareCoasterCarPart(
     },
   });
 
-  const seatPart: IAutoMoviePart =
+  const seatPart: AutoMovieArchetypeCoasterCar.IRidePartSlot =
     params.seat !== undefined
       ? params.seat
       : buildDefaultSeat(seatWidth, seatHeight, seatDepth, backHeight, build.back, colors.upholstery, weightOf);
@@ -141,7 +158,7 @@ export function declareCoasterCarPart(
       weight: weightOf(1),
     },
     ports: {
-      mount: partPort([0, -panelHeight / 2, 0], "base"),
+      mount: partPort([0, scaled(-0.5, panelHeight), 0], "base"),
     },
   });
 
@@ -151,28 +168,29 @@ export function declareCoasterCarPart(
         type: "box",
         width: build.panel,
         height: panelHeight,
-        depth: length - build.front,
+        depth: difference(length, build.front),
       },
       material: "composite",
       color: colors.shell,
       weight: weightOf(1),
     },
     ports: {
-      mount: partPort([0, -panelHeight / 2, 0], "base"),
+      mount: partPort([0, scaled(-0.5, panelHeight), 0], "base"),
     },
   });
 
-  const halfWheel: number = wheelWidth / 2;
-  const webInset: number = halfWheel * 0.55;
-  const rimInner: number = build.bar + (wheelRadius - build.bar) * 0.72;
-  const hubOuter: number = build.bar + (wheelRadius - build.bar) * 0.34;
-  const treadEdge: number = wheelRadius * 0.97;
+  const halfWheel: PartMeasure = scaled(0.5, wheelWidth);
+  const webInset: PartMeasure = scaled(0.55, halfWheel);
+  const section: PartMeasure = difference(wheelRadius, build.bar);
+  const rimInner: PartMeasure = sum(build.bar, scaled(0.72, section));
+  const hubOuter: PartMeasure = sum(build.bar, scaled(0.34, section));
+  const treadEdge: PartMeasure = scaled(0.97, wheelRadius);
   const defaultWheelLeaf: IAutoMoviePartLeaf = A.leaf({
     element: {
       shape: {
         type: "tube",
         stations: [
-          { y: -halfWheel, outer: wheelRadius, inner: build.bar },
+          { y: scaled(-1, halfWheel), outer: wheelRadius, inner: build.bar },
           { y: halfWheel, outer: wheelRadius, inner: build.bar },
         ],
       },
@@ -183,14 +201,14 @@ export function declareCoasterCarPart(
     drawing: {
       type: "revolve",
       profile: [
-        { x: build.bar, y: -halfWheel },
-        { x: hubOuter, y: -halfWheel },
-        { x: hubOuter, y: -webInset },
-        { x: rimInner, y: -webInset },
-        { x: rimInner, y: -halfWheel },
-        { x: treadEdge, y: -halfWheel },
-        { x: wheelRadius, y: -halfWheel * 0.8 },
-        { x: wheelRadius, y: halfWheel * 0.8 },
+        { x: build.bar, y: scaled(-1, halfWheel) },
+        { x: hubOuter, y: scaled(-1, halfWheel) },
+        { x: hubOuter, y: scaled(-1, webInset) },
+        { x: rimInner, y: scaled(-1, webInset) },
+        { x: rimInner, y: scaled(-1, halfWheel) },
+        { x: treadEdge, y: scaled(-1, halfWheel) },
+        { x: wheelRadius, y: scaled(-0.8, halfWheel) },
+        { x: wheelRadius, y: scaled(0.8, halfWheel) },
         { x: treadEdge, y: halfWheel },
         { x: rimInner, y: halfWheel },
         { x: rimInner, y: webInset },
@@ -204,20 +222,17 @@ export function declareCoasterCarPart(
       tread: partPort([0, 0, 0], "both"),
     },
   });
-  const wheelUse: IAutoMoviePartUse =
-    params.wheel !== undefined
-      ? ("part" in params.wheel ? params.wheel : { part: params.wheel })
-      : A.use(defaultWheelLeaf);
+  const wheelUse = fitting(params.wheel ?? defaultWheelLeaf, {
+    mount: "hub", ports: { hub: {}, tread: {} },
+  });
 
-  const bandShoulder: number = wheelWidth * 0.1;
-  const bandInterval: readonly [number, number] = [
-    -wheelWidth / 2 + bandShoulder,
-    wheelWidth / 2 - bandShoulder,
+  const bandInterval: readonly [PartMeasure, PartMeasure] = [
+    scaled(-0.4, wheelWidth), scaled(0.4, wheelWidth),
   ];
   const wheelBand = (
     wheelName: string,
     jointName: string,
-  ): IAutoMoviePartBand => ({
+  ): IAutoMovieModelDeclaration.IBind<IAutoMoviePartBand, string> => ({
     at: A.ref(wheelName, "tread"),
     axis: { joint: jointName },
     coaxialGap: 0,
@@ -227,22 +242,25 @@ export function declareCoasterCarPart(
     material: "nylon",
   });
 
+  const stockSeat = params.seat === undefined;
   const uses: Record<string, IAutoMoviePartUse> = {
     install: A.use(installFrame, {
       draw: {
         family: "coasterWheelRoom",
-        units: { wheelDiameter: "m", floorHeight: "m" },
-        fixed: { wheelDiameter, floorHeight },
-        constraints: [{
-          terms: { floorHeight: 1, wheelDiameter: -1 },
-          minimum: build.floor + build.wheelRoom.above,
-          reason: "The wheels turn under the floor.",
-        }],
+        units: {
+          wheelDiameter: "m", floorHeight: "m", length: "m", boardingDepth: "m",
+          ...(stockSeat ? { width: "m", seatWidth: "m", seatDepth: "m", seatAside: "m" } as const : {}),
+        },
+        fixed: {
+          wheelDiameter, floorHeight, length, boardingDepth,
+          ...(stockSeat ? { width, seatWidth, seatDepth, seatAside } : {}),
+        },
+        ...coasterCarRoom(build, stockSeat),
       },
     }),
     chassis: A.use(chassisLeaf),
     floor: A.use(floorLeaf),
-    seat: A.use(seatPart),
+    seat: fitting(seatPart, { mount: "mount", ports: { mount: {} }, sites: { seat: {} } }),
     frontPanel: A.use(frontPanelLeaf),
     sidePanel: A.use(sidePanelLeaf),
     wheelFrontLeft: wheelUse,
@@ -297,12 +315,12 @@ export function declareCoasterCarPart(
   // Each fixed axle runs from the right hub centre to the left one.
   const axle = A.use(A.leaf({
     element: {
-      shape: { type: "cylinder", radius: build.bar, height: 2 * axleHalfTrack },
+      shape: { type: "cylinder", radius: build.bar, height: axleTrack },
       material: "steel",
       color: colors.steel,
       weight: { type: "drawing" },
     },
-    ports: { end: partPort([0, -axleHalfTrack, 0], "base") },
+    ports: { end: partPort([0, scaled(-1, axleHalfTrack), 0], "base") },
   }));
   for (const end of ["front", "rear"]) {
     const name = end + "Axle";
@@ -326,7 +344,7 @@ export function declareCoasterCarPart(
     boarding: A.ref("floor", "boarding"),
   };
 
-  const bands: Record<string, IAutoMoviePartBand> = {
+  const bands: NonNullable<IAutoMoviePartAssembly["bands"]> = {
     frontLeftRail: wheelBand("wheelFrontLeft", "frontLeftSpin"),
     frontRightRail: wheelBand("wheelFrontRight", "frontRightSpin"),
     rearLeftRail: wheelBand("wheelRearLeft", "rearLeftSpin"),
@@ -334,17 +352,19 @@ export function declareCoasterCarPart(
   };
 
   if (params.restraint === true) {
-    const lapBarPart: IAutoMoviePart =
+    const lapBarPart: AutoMovieArchetypeCoasterCar.IRidePartSlot =
       params.restraintPart ??
       buildDefaultLapBar(
-        seatWidth + 2 * build.lap.beside,
-        seatHeight + lapHeight - build.bar,
+        sum(seatWidth, scaled(2, build.lap.beside)),
+        difference(sum(seatHeight, lapHeight), build.bar),
         build.bar,
-        build.lap.ahead + build.lap.over,
+        sum(build.lap.ahead, build.lap.over),
         colors,
         weightOf,
       );
-    uses["restraintBar"] = A.use(lapBarPart);
+    uses["restraintBar"] = fitting(lapBarPart, {
+      mount: "pivot", ports: { pivot: {} }, sites: { grip: {} },
+    });
     joins["restraint"] = A.hinge(
       A.ref("floor", "lapPivot"),
       A.ref("restraintBar", "pivot"),
@@ -367,30 +387,53 @@ export function declareCoasterCarPart(
     controls,
     bands,
     ...(params.mass !== undefined ? { totalKg: params.mass } : {}),
-    ...(params.restraint === true
-      ? {
-          rig: {
-            channels: [
-              {
-                id: "restraintRelease",
-                unit: "share",
-                range: { least: 0, most: 1 },
-                rest: 0,
-              },
-            ],
-            couplings: [
-              {
-                type: "latch",
-                id: "restraintLatch",
-                locked: { of: "restraint" },
-                by: { of: "restraintRelease" },
-                free: { least: 0.5, most: 1 },
-              },
-            ],
+    rig: {
+      symmetries: sidesAlike([
+        ["frontLeftSpin", "frontRightSpin"],
+        ["rearLeftSpin", "rearRightSpin"],
+      ]),
+      ...(params.restraint === true && {
+        channels: [
+          {
+            id: "restraintRelease",
+            unit: "share",
+            range: { least: 0, most: 1 },
+            rest: 0,
           },
-        }
-      : {}),
+        ],
+        couplings: [
+          {
+            type: "latch",
+            id: "restraintLatch",
+            locked: { of: "restraint" },
+            by: { of: "restraintRelease" },
+            free: { least: 0.5, most: 1 },
+          },
+        ],
+      }),
+    },
   });
+}
+
+/** Preserve the caller's port map and any additional demands on a supplied fitting. */
+function fitting(
+  part: AutoMovieArchetypeCoasterCar.IRidePartSlot,
+  required: IAutoMoviePartSlot.IDemand,
+): IAutoMoviePartUse {
+  const use = "part" in part ? part : A.use(part);
+  const demand = use.slot?.demand;
+  return {
+    ...use,
+    slot: {
+      ...use.slot,
+      demand: {
+        ...demand,
+        mount: demand?.mount ?? required.mount,
+        ports: { ...required.ports, ...demand?.ports },
+        sites: { ...required.sites, ...demand?.sites },
+      },
+    },
+  };
 }
 
 function buildDefaultSeat(
@@ -415,17 +458,13 @@ function buildDefaultSeat(
       weight: weightOf(1.5),
     },
     ports: {
-      mount: partPort([0, -seatHeight / 2, 0], "base"),
-      backMount: partPort([0, seatHeight / 2, -seatDepth / 2 + backThickness / 2], "support"),
+      mount: partPort([0, scaled(-0.5, seatHeight), 0], "base"),
+      backMount: partPort([0, scaled(0.5, seatHeight), scaled(-0.5, seatDepth)], "support"),
     },
     sites: {
       seat: {
-        frame: { xyz: [0, seatHeight / 2, seatDepth / 2], xyzw: PART_FRAMES.IDENTITY },
-        surface: {
-          type: "rectangle",
-          width: seatWidth,
-          depth: seatDepth,
-        },
+        frame: { xyz: [0, scaled(0.5, seatHeight), scaled(0.5, seatDepth)], xyzw: PART_FRAMES.IDENTITY },
+        ...sitting({ width: seatWidth, depth: seatDepth }),
         material: "foamRubber",
       },
     },
@@ -443,7 +482,7 @@ function buildDefaultSeat(
       weight: weightOf(0.8),
     },
     ports: {
-      mount: partPort([0, -backHeight / 2, 0], "base"),
+      mount: partPort([0, scaled(-0.5, backHeight), 0], "base"),
     },
   });
   return A.assemble({
@@ -461,15 +500,18 @@ function buildDefaultSeat(
 }
 
 function buildDefaultLapBar(
-  span: number,
-  armRise: number,
+  span: PartMeasure,
+  armRise: PartMeasure,
   barRadius: number,
-  overReach: number,
+  overReach: PartMeasure,
   colors: Readonly<Record<AutoMovieArchetypeCoasterCar.CarColored, string>>,
   weightOf: (share: number) => IAutoMoviePartLeaf["element"]["weight"],
 ): IAutoMoviePartAssembly {
-  const arm = (x: number) => ({
-    ...barSolid("steel", [barRadius, 0], [x, -armRise, overReach], [x, 0, 0]),
+  const halfSpan: PartMeasure = scaled(0.5, span);
+  const right: PartMeasure = scaled(-1, halfSpan);
+  const pivotY: PartMeasure = scaled(-1, armRise);
+  const arm = (x: PartMeasure) => ({
+    ...barSolid("steel", [barRadius, 0], [x, pivotY, overReach], [x, 0, 0]),
     color: colors.steel,
     weight: { type: "drawing" as const },
   });
@@ -478,16 +520,16 @@ function buildDefaultLapBar(
     bodies: {
       restraint: {
         solids: {
-          left: arm(span / 2),
-          right: arm(-span / 2),
+          left: arm(halfSpan),
+          right: arm(right),
           bar: {
-            ...barSolid("foamRubber", [barRadius, 0], [-span / 2, 0, 0], [span / 2, 0, 0]),
+            ...barSolid("foamRubber", [barRadius, 0], [right, 0, 0], [halfSpan, 0, 0]),
             color: colors.upholstery,
             weight: weightOf(0.6),
           },
         },
         ports: {
-          pivot: { at: [0, -armRise, overReach], turn: PART_FRAMES.Y_TO_POS_X_ROLL, accepts: "base" },
+          pivot: { at: [0, pivotY, overReach], turn: PART_FRAMES.Y_TO_POS_X_ROLL, accepts: "base" },
         },
         sites: {
           grip: { surface: { type: "span", radius: barRadius, length: span }, material: "foamRubber" },

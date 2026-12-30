@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
+import { garmentDifference } from "../garment-pattern/garmentDifference";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sectionArc } from "../garment-pattern/sectionArc";
 import { sectionGirth } from "../garment-pattern/sectionGirth";
@@ -52,7 +53,10 @@ export function declareBra(
   const block: Underwear.IBraBlock = underwearBlock(params, "bra");
   const slope = params.fit === "close" ? params.measures.shoulderSlope : undefined;
   return {
-    figures: figures(params.measures, cut, block, quarters, slope),
+    figures: [
+      ...figures(params.measures, cut, block, quarters, slope),
+      ...(params.rings?.trunk === undefined ? [{ id: "bandDrop", value: GARMENT_STAND.cuff }] : []),
+    ],
     pieces: SIDES.flatMap((side: Side): IAutoMovieGarmentDeclaration.IPiece[] =>
       FACES.flatMap((face: Face): IAutoMovieGarmentDeclaration.IPiece[] =>
         pieces(params, cut, block, side, face, measured)),
@@ -114,7 +118,7 @@ export function declareBra(
       }),
       {
         path: "cut.bra.strapWidth",
-        value: cut.strapFrom + cut.strapWidth,
+        value: of({ strapEnd: 1 }),
         maximum: 1,
         reason: "the strap ends on the shoulder",
       },
@@ -275,7 +279,7 @@ function figures(
         ],
       },
     },
-    { id: "high", value: { type: "product", values: ["measures.neck", 1 / block.collar] } },
+    { id: "high", value: { type: "quotient", numerator: "measures.neck", denominator: block.collar } },
     {
       id: "shoulder",
       // On a measured back, half the neck tape runs between the two
@@ -286,12 +290,21 @@ function figures(
         : { type: "product", values: [
             cut.shoulder,
             { type: "sum", values: [
-              measures.shoulderToShoulder / 2,
+              { type: "product", values: [measures.shoulderToShoulder, 0.5] },
               { type: "product", values: ["measures.neck", -0.25] },
               "high",
             ] },
           ] },
     },
+    { id: "handle.neck", value: { type: "sum", values: [block.handles.neck, block.bend] } },
+    ...FACES.flatMap((face): IAutoMovieGarmentDeclaration.IFigure[] => [
+      { id: `${face}.neckDrop`, value: {
+        type: "product", values: [-1, face === "front" ? cut.neckFront : cut.neckBack],
+      } },
+      { id: `${face}.neckShare`, value: { type: "sum", values: [1, `${face}.neckDrop`] } },
+      { id: `${face}.cornerDrop`, value: { type: "sum", values: [1, block.armhole[face].drop] } },
+    ]),
+    { id: "strapEnd", value: { type: "sum", values: [cut.strapFrom, cut.strapWidth] } },
     { id: "pitch", value: { type: "product", values: ["shoulder", block.pitch] } },
     ...widths(measures, cut, quarters.length > 1),
     // A share of the bust level, or the whole way to the underarm where that is
@@ -367,6 +380,8 @@ function measuredShoulder(
 ): IAutoMovieGarmentDeclaration.IFigure[] {
   return [
     { id: "shoulderSlope", value: slope },
+    { id: "handle.pitch", value: { type: "product", values: [block.pitch, block.handles.underarm] } },
+    { id: "handle.chest", value: garmentDifference(1, block.handles.underarm) },
     { id: "neckSpan", value: { type: "product", values: ["high", cut.shoulder] } },
     { id: "neckPitch", value: { type: "product", values: ["neckSpan", block.pitch] } },
     {
@@ -403,7 +418,7 @@ function widths(
         id: key + "hemWidth",
         value: { type: "sum", values: [
           { type: "product", values: [width, cut.taper] },
-          { type: "product", values: [key + "waistWidth", 1 - cut.taper] },
+          { type: "product", values: [key + "waistWidth", garmentDifference(1, cut.taper)] },
         ] },
       });
   }
@@ -455,7 +470,7 @@ function widths(
             { type: "product", values: [-1, width] },
           ]),
         }] },
-        ...chest.map((width: string): Formula => ({ type: "product", values: [width, cut.leastWaist - 1] })),
+        ...chest.map((width: string): Formula => ({ type: "product", values: [width, { type: "sum", values: [cut.leastWaist, -1] }] })),
       ] },
     });
     for (const [i, face] of FACES.entries()) {
@@ -486,12 +501,12 @@ function pieces(
   const around: string | undefined = params.rings?.trunk;
   const key: string = measured ? id + "." : "";
   const projected = params.fit === "close" && params.measures.shoulderSlope !== undefined;
-  function placement(drop: number): IAutoMovieGarmentDeclaration.IPlacement {
+  function placement(band: boolean): IAutoMovieGarmentDeclaration.IPlacement {
     return {
       ...(around === undefined ? {} : { around }),
       translation: {
-        x: (side === "left" ? 1 : -1) * GARMENT_STAND.middle,
-        y: of({ waistBack: 1 }, -drop),
+        x: side === "left" ? GARMENT_STAND.middle : -GARMENT_STAND.middle,
+        y: of({ waistBack: 1, ...(band && around === undefined && { bandDrop: -1 }) }),
         // At 45 degrees the outer seam comes inward by a quarter's
         // diagonal projection. Leave the same reach clear for the wearer.
         z: around === undefined && projected
@@ -501,7 +516,11 @@ function pieces(
       // A ring reads the cloth from the centre line. On a flat stand, drawing
       // its lateral seam straight in from a frontal plane can trap an arm
       // between the front and back panels before the armhole is sewn.
-      turn: { y: (face === "front" ? 0 : 180) + (around !== undefined ? 0 : mirror ? -45 : 45) },
+      turn: {
+        y: face === "front"
+          ? around !== undefined ? 0 : mirror ? -45 : 45
+          : around !== undefined ? 180 : mirror ? 135 : 225,
+      },
     };
   }
   const curve = { segments, allowance };
@@ -520,7 +539,7 @@ function pieces(
       id,
       grain: UP,
       mirror,
-      placement: placement(0),
+      placement: placement(false),
       points: [...seam, ...topPoints(face, cut, block, key, projected)],
       runs: [
         // The side ends square to it, so the source's curve is straight.
@@ -556,7 +575,7 @@ function pieces(
       grain: UP,
       mirror,
       // Only a flat start needs room between the two edges to draw them in.
-      placement: placement(around === undefined ? GARMENT_STAND.cuff : 0),
+      placement: placement(true),
       points: seam,
       runs: [
         {
@@ -630,9 +649,9 @@ function topPoints(
     ? share("x", ORIGIN, "acromion", 1)
     : of({ shoulder: 1 });
   const level: IAutoMovieGarmentDeclaration.Coordinate = of({ underarm: -1 });
-  const depth: number = face === "front" ? cut.neckFront : cut.neckBack;
+  const drop = `${face}.neckDrop`;
   const { armhole, handles } = block;
-  const { curve, drop } = armhole[face];
+  const { curve } = armhole[face];
   return [
     ...(projected ? [{
       type: "shift" as const,
@@ -670,8 +689,8 @@ function topPoints(
       id: "centre",
       x: 0,
       y: {
-        ...share("y", ORIGIN, "neck", 1 - depth),
-        plus: { bustLevel: -depth },
+        ...share("y", ORIGIN, "neck", `${face}.neckShare`),
+        plus: { bustLevel: drop },
       },
     },
     {
@@ -685,7 +704,7 @@ function topPoints(
       id: "neckAim",
       from: "neck",
       to: "tip",
-      length: share("y", "centre", "neck", handles.neck + block.bend),
+      length: share("y", "centre", "neck", "handle.neck"),
     },
     {
       type: "rotate",
@@ -699,7 +718,7 @@ function topPoints(
       id: "strap",
       from: "high",
       to: "tip",
-      fraction: cut.strapFrom + cut.strapWidth,
+      fraction: of({ strapEnd: 1 }),
     },
     { type: "point", id: "underarm", x: of({ [key + "chestWidth"]: 1 }), y: level },
     {
@@ -722,8 +741,8 @@ function topPoints(
       id: "underarmIn",
       x: projected
         ? {
-            ...share("x", ORIGIN, "acromion", block.pitch * handles.underarm),
-            plus: { [key + "chestWidth"]: 1 - handles.underarm },
+            ...share("x", ORIGIN, "acromion", "handle.pitch"),
+            plus: { [key + "chestWidth"]: "handle.chest" },
           }
         : of({ [key + "underarmIn"]: 1 }),
       y: level,
@@ -739,7 +758,7 @@ function topPoints(
       id: "cornerDrop",
       from: "strap",
       to: "corner",
-      fraction: 1 + drop,
+      fraction: of({ [`${face}.cornerDrop`]: 1 }),
     },
     {
       type: "toward",

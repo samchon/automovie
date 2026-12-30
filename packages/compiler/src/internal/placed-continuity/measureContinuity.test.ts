@@ -8,7 +8,8 @@ import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import { installMotion } from "./installMotion";
-import { measureContinuity } from "./measureContinuity";
+
+const measureContinuity = AutoMovieCompiler.statelessMotion().audit.inspection.continuity;
 
 const place = (x: number, half: number = 0): IAutoMovieTransform => ({
   translation: { x, y: 0, z: 0 },

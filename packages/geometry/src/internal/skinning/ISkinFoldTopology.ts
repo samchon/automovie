@@ -1,8 +1,13 @@
+import type { IAutoMovieMesh } from "@automovie/interface";
+
 /**
  * Immutable rest seam groups and directed welded neighbor CSR for a mesh or
  * local fold patch, reusable across ordinary and wider skin fold preparations.
  */
 export interface ISkinFoldTopology {
+  /** Immutable source arrays. Replacing a connectivity array invalidates adjacency. */
+  readonly source?: Pick<IAutoMovieMesh, "positions" | "indices" | "physicalVertices">;
+
   /** Number of vertices in the source mesh or patch. */
   readonly vertexCount: number;
 

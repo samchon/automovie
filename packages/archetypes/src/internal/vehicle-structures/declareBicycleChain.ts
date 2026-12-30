@@ -13,6 +13,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { AXLE } from "./AXLE";
+import { pitchRadius } from "./pitchRadius";
 
 /**
  * The chainring on the crank, the sprocket on the rear wheel and the chain over
@@ -41,31 +42,15 @@ export function declareBicycleChain(
 } {
   if (gear === undefined)
     return { parts: [], fits: [], connections: [], repeats: [], driving: [], driven: [] };
-  const ring: number = (gear.chainring * build.pitch) / (2 * Math.PI);
-  const sprocket: number = (gear.sprocket * build.pitch) / (2 * Math.PI);
+  const ring = pitchRadius(gear.chainring, build.pitch);
+  const sprocket = pitchRadius(gear.sprocket, build.pitch);
   const x = scaled<Dimension>(-1, quantity<Dimension>("chainLine"));
   const height = quantity<Dimension>("bottomBracket");
   const steel = { color, density: MATERIAL_DENSITIES.steel };
   const front = { part: null, offset: { x, y: height }, ...AXLE };
   const back = { part: "axle-rear", offset: { x }, ...AXLE };
-  // How far either straight run leans from the line between the axles, degrees, and
-  // its length between the places where it touches the two wheels.
-  const between = quantity<Dimension>("chainstay");
-  const lean = {
-    function: "asin" as const,
-    // One wheel's radius less the other's, of the way between the axles.
-    of: difference<Dimension>(
-      { operator: "/", left: sum<Dimension>(between, ring - sprocket), right: between },
-      1,
-    ),
-  };
-  const run = {
-    length: {
-      operator: "*" as const,
-      left: between,
-      right: { function: "cos" as const, of: lean },
-    },
-  };
+  const lean = quantity<Dimension>("chainLean");
+  const run = { length: quantity<Dimension>("chainRun") };
   // Half of the way round the sprocket.
   const behind = { radius: sprocket, turn: difference<Dimension>(90, lean) };
   return {
@@ -76,9 +61,9 @@ export function declareBicycleChain(
         shape: {
           type: "tube",
           stations: [-0.5, 0.5].map((share) => ({
-            y: share * build.plate,
+            y: scaled<Dimension>(share, build.plate),
             outer: ring,
-            inner: build.ring * ring,
+            inner: scaled<Dimension>(build.ring, ring),
           })),
         },
       },
@@ -90,7 +75,7 @@ export function declareBicycleChain(
           type: "strut",
           radius: build.link,
           from: { part: null },
-          to: { part: null, offset: { x: build.reach * ring } },
+          to: { part: null, offset: { x: scaled<Dimension>(build.reach, ring) } },
         },
       },
       {
@@ -107,13 +92,13 @@ export function declareBicycleChain(
           type: "extrusion",
           outer: ([1, -1] as const).flatMap((sign) => [
             {
-              center: { x: 0, y: (sign * build.pitch) / 2 },
+              center: { x: 0, y: scaled<Dimension>(scaled<never>(0.5, sign), build.pitch) },
               radii: { x: build.link, y: build.link },
               from: sign > 0 ? 0 : 180,
               to: sign > 0 ? 180 : 360,
               segments: 6,
             },
-            { x: -sign * build.waist * build.link, y: 0 },
+            { x: scaled<Dimension>(-sign, scaled<Dimension>(build.waist, build.link)), y: 0 },
           ]),
           depth: build.width,
         },
@@ -124,7 +109,7 @@ export function declareBicycleChain(
     fits: [
       { parts: ["chain-link", "chainring", "sprocket"], depth: build.link },
       { parts: ["chainring", "chainring-arm"], depth: build.link },
-      { parts: ["axle-rear", "sprocket"], depth: build.plate / 2 },
+      { parts: ["axle-rear", "sprocket"], depth: scaled<Dimension>(0.5, build.plate) },
     ],
     connections: [
       { parent: front, child: { part: "chainring" } },
@@ -155,7 +140,7 @@ export function declareBicycleChain(
             out: { x: 1, y: 0, z: 0 },
             along: { to: { part: null, offset: { x, y: height } } },
           },
-          reach: { x: -sprocket },
+          reach: { x: scaled<Dimension>(-1, sprocket) },
         },
         course: {
           type: "path",
@@ -171,13 +156,10 @@ export function declareBicycleChain(
         },
         // Equal steps over the whole way round, by a hair closer than their pitch.
         spacing: { most: build.pitch },
-        travels: { id: "chain", by: { of: "crank" }, step: 360 / gear.chainring },
+        travels: { id: "chain", by: { of: "crank" }, step: { operator: "/", left: 360, right: gear.chainring } },
       },
     ],
-    driving: [
-      "chainring",
-      ...Array.from({ length: build.arms }, (_, k) => `chainring-arm-${k}`),
-    ],
+    driving: ["chainring", "chainring-arm"],
     driven: ["sprocket"],
   };
 }

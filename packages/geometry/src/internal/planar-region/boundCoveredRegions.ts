@@ -11,8 +11,8 @@ import {
 } from "../exact-polynomials/motionKeyFraction";
 import { flatDoubledArea } from "../planar-area/flatDoubledArea";
 import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
-import { planarRounding } from "../planar-area/planarRounding";
 import { placeInRing } from "../planar-outline/placeInRing";
+import { nestedCoordinateRounding } from "../scalar-arithmetic/nestedCoordinateRounding";
 import type { IRegionCorner } from "./IRegionCorner";
 import type { IRegionEdge } from "./IRegionEdge";
 import type { IRegionPoint } from "./IRegionPoint";
@@ -60,7 +60,14 @@ export function boundCoveredRegions(
       );
     },
   );
-  const outers: { ring: IAutoMovieVector2[]; area: number }[] = [];
+  const outers: {
+    ring: IAutoMovieVector2[];
+    area: number;
+    minX: number;
+    maxX: number;
+    minY: number;
+    maxY: number;
+  }[] = [];
   const holes: IAutoMovieVector2[][] = [];
   for (const exact of traceRegionRings(
     selectRegionEdges(splitRegionEdges(edges), regions, covered),
@@ -90,8 +97,20 @@ export function boundCoveredRegions(
         Math.abs(area) <= flatDoubledArea(piece, "x", "y")
       )
         continue;
-      if (area > 0) outers.push({ ring: piece, area });
-      else holes.push(piece);
+      if (area > 0) {
+        let minX: number = Infinity;
+        let maxX: number = -Infinity;
+        let minY: number = Infinity;
+        let maxY: number = -Infinity;
+        for (let k: number = 0; k < piece.length; ++k) {
+          const p: IAutoMovieVector2 = piece[k]!;
+          if (p.x < minX) minX = p.x;
+          if (p.x > maxX) maxX = p.x;
+          if (p.y < minY) minY = p.y;
+          if (p.y > maxY) maxY = p.y;
+        }
+        outers.push({ ring: piece, area, minX, maxX, minY, maxY });
+      } else holes.push(piece);
     }
   }
   // A hole belongs to the smallest outer ring around it.
@@ -101,15 +120,20 @@ export function boundCoveredRegions(
   );
   for (const hole of holes) {
     // The middle of a side, as a corner may stand on the outer ring.
-    const [a, b]: IAutoMovieVector2[] = hole;
-    const inside: IAutoMovieVector2 = {
-      x: (a!.x + b!.x) / 2,
-      y: (a!.y + b!.y) / 2,
-    };
-    const owner: number = outers.findIndex(({ ring }): boolean =>
-      placeInRing(inside, ring) > 0,
-    );
-    if (owner !== -1) parts[owner]!.push(hole);
+    const a: IAutoMovieVector2 = hole[0]!;
+    const b: IAutoMovieVector2 = hole[1]!;
+    const ix: number = (a.x + b.x) / 2;
+    const iy: number = (a.y + b.y) / 2;
+    const inside: IAutoMovieVector2 = { x: ix, y: iy };
+    for (let o: number = 0; o < outers.length; ++o) {
+      const cand = outers[o]!;
+      if (ix < cand.minX || ix > cand.maxX || iy < cand.minY || iy > cand.maxY)
+        continue;
+      if (placeInRing(inside, cand.ring) > 0) {
+        parts[o]!.push(hole);
+        break;
+      }
+    }
   }
   const value: IAutoMoviePlanarRegion[] = outers.map(
     ({ ring }, index: number): IAutoMoviePlanarRegion => ({
@@ -129,15 +153,25 @@ export function boundCoveredRegions(
 function partRepeatedCorners(walk: IRegionPoint[]): IRegionPoint[][] {
   const rings: IRegionPoint[][] = [];
   const open: IRegionPoint[] = [];
-  for (const point of walk) {
-    const at: number = open.findIndex(
-      ({ key }: IRegionPoint): boolean => key === point.key,
-    );
-    if (at !== -1) rings.push(open.splice(at));
+  const indexByKey: Map<string, number> = new Map();
+  for (let i: number = 0; i < walk.length; ++i) {
+    const point: IRegionPoint = walk[i]!;
+    const at: number | undefined = indexByKey.get(point.key);
+    if (at !== undefined) {
+      const closed: IRegionPoint[] = open.splice(at);
+      for (let k: number = 0; k < closed.length; ++k)
+        indexByKey.delete(closed[k]!.key);
+      rings.push(closed);
+    }
+    indexByKey.set(point.key, open.length);
     open.push(point);
   }
-  return [...rings, open];
+  rings.push(open);
+  return rings;
 }
+
+const PINCH_CELL_OFFSET: number = 16777216;
+const PINCH_CELL_STRIDE: number = 33554432;
 
 /** Part a rounded ring that returns within rounding to an earlier corner into separate rings. */
 function partPinchedRing(
@@ -145,19 +179,105 @@ function partPinchedRing(
 ): IAutoMovieVector2[][] {
   const rings: IAutoMovieVector2[][] = [];
   const open: IAutoMovieVector2[] = [];
-  for (const corner of ring) {
-    const at: number = open.findIndex(
-      (prior: IAutoMovieVector2): boolean => !apart(prior, corner),
-    );
-    if (at !== -1) rings.push(open.splice(at));
-    open.push(corner);
+  if (ring.length <= 16) {
+    for (let i: number = 0; i < ring.length; ++i) {
+      const corner: IAutoMovieVector2 = ring[i]!;
+      let at: number = -1;
+      for (let k: number = 0; k < open.length; ++k) {
+        if (!apart(open[k]!, corner)) {
+          at = k;
+          break;
+        }
+      }
+      if (at !== -1) rings.push(open.splice(at));
+      open.push(corner);
+    }
+    rings.push(open);
+    return rings;
   }
-  return [...rings, open];
+  let reach: number = 0;
+  for (let i: number = 0; i < ring.length; ++i) {
+    const p: IAutoMovieVector2 = ring[i]!;
+    const ax: number = Math.abs(p.x);
+    const ay: number = Math.abs(p.y);
+    if (ax > reach) reach = ax;
+    if (ay > reach) reach = ay;
+  }
+  const tol: number = nestedCoordinateRounding(reach);
+  const cellSize: number = Math.max(tol, reach * 1e-7);
+  if (!(cellSize > 0)) {
+    for (let i: number = 0; i < ring.length; ++i) {
+      const corner: IAutoMovieVector2 = ring[i]!;
+      let at: number = -1;
+      for (let k: number = 0; k < open.length; ++k) {
+        if (!apart(open[k]!, corner)) {
+          at = k;
+          break;
+        }
+      }
+      if (at !== -1) rings.push(open.splice(at));
+      open.push(corner);
+    }
+    rings.push(open);
+    return rings;
+  }
+  const cells: Map<number, number[]> = new Map();
+  const openCellKeys: number[] = [];
+  const cellKey = (cx: number, cy: number): number =>
+    (cx + PINCH_CELL_OFFSET) * PINCH_CELL_STRIDE + (cy + PINCH_CELL_OFFSET);
+  for (let i: number = 0; i < ring.length; ++i) {
+    const corner: IAutoMovieVector2 = ring[i]!;
+    const cx: number = Math.floor(corner.x / cellSize);
+    const cy: number = Math.floor(corner.y / cellSize);
+    let at: number = -1;
+    for (let dx: number = -1; dx <= 1; ++dx) {
+      for (let dy: number = -1; dy <= 1; ++dy) {
+        const bucket: number[] | undefined = cells.get(cellKey(cx + dx, cy + dy));
+        if (bucket === undefined) continue;
+        for (let b: number = 0; b < bucket.length; ++b) {
+          const idx: number = bucket[b]!;
+          if ((at === -1 || idx < at) && !apart(open[idx]!, corner)) at = idx;
+        }
+      }
+    }
+    if (at !== -1) {
+      const closed: IAutoMovieVector2[] = open.splice(at);
+      const removedKeys: number[] = openCellKeys.splice(at);
+      for (let k: number = 0; k < removedKeys.length; ++k) {
+        const idx: number = at + k;
+        const key: number = removedKeys[k]!;
+        const bucket: number[] | undefined = cells.get(key);
+        if (bucket === undefined) continue;
+        const pos: number = bucket.indexOf(idx);
+        if (pos !== -1) {
+          bucket[pos] = bucket[bucket.length - 1]!;
+          bucket.pop();
+          if (bucket.length === 0) cells.delete(key);
+        }
+      }
+      rings.push(closed);
+    }
+    const nextIdx: number = open.length;
+    const key: number = cellKey(cx, cy);
+    open.push(corner);
+    openCellKeys.push(key);
+    const bucket: number[] | undefined = cells.get(key);
+    if (bucket !== undefined) bucket.push(nextIdx);
+    else cells.set(key, [nextIdx]);
+  }
+  rings.push(open);
+  return rings;
 }
 
 /** Whether two corners are two corners of a ring. */
 function apart(a: IAutoMovieVector2, b: IAutoMovieVector2): boolean {
   const x: number = a.x - b.x;
   const y: number = a.y - b.y;
-  return Math.sqrt(x * x + y * y) > planarRounding([a, b], "x", "y");
+  const reach: number = Math.max(
+    Math.abs(a.x),
+    Math.abs(a.y),
+    Math.abs(b.x),
+    Math.abs(b.y),
+  );
+  return Math.sqrt(x * x + y * y) > nestedCoordinateRounding(reach);
 }

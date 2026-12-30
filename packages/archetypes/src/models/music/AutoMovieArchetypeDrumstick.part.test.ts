@@ -29,3 +29,15 @@ test("puts the hand and the striking face of the drumstick on its axis and its b
     assertTriple(face.out, [0, 0, 1], "it strikes forward");
     assertTriple(face.along, [0, 1, 0], "along the stick");
   }));
+
+test("a broad shaft leaves the striking face on the custom bead", () =>
+  readObjects({
+    stick: Stick.part({
+      length: 0.42, diameter: 0.016, grip: 0.105, bead: 0.01,
+      shaftFraction: 0.75, neckRatio: 0.55, kg: 0.065,
+    }),
+  }, ({ site, weigh }) => {
+    assertTriple(site("stick", "face").at, [0, 0.41, 0.01], "bead");
+    assertTriple(site("stick", "grip").at, [0, 0.105, 0], "shaft");
+    assert.ok(Math.abs(weigh("stick").mass - 0.065) <= 1e-9);
+  }));

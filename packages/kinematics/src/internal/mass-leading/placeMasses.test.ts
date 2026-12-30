@@ -285,6 +285,144 @@ describe("What a solve hears of a common mass", (): void => {
     });
   });
 
+  test.each([8, 16])("%i transfers rank the centre once and finish each pair of borders before the next", (count) => {
+    const names = Array.from({ length: count + 2 }, (_, index) => "t" + index);
+    const seconds = names.map((_, index) => index / (count + 1));
+    const changes = seconds.slice(1, -1).reverse();
+    onFirstWay({
+      ...standing(1.2, 60, false), end: atMoment(names.at(-1)!),
+      statements: [
+        ...names.map((name, i) => momentAt(name, seconds[i]!)),
+        ...names.slice(1).map((name, i) => meetAt("stand" + i,
+          spanOf(atMoment(names[i]!), atMoment(name)), onBody("ground", "floor"), onBody("post", "sole"))),
+      ],
+    }, (timed, first, step) => {
+      const expected = valueOf(weighTargets(timed, first, step, changes));
+      const { statements } = timed.staging;
+      let ranks = 0;
+      let measures = 0;
+      let consumed = 0;
+      let peak = 0;
+      let handed = 0;
+      let drop = false;
+      const counted: ITimed = {
+        ...timed,
+        staging: { ...timed.staging, statements: statements.map((one) => ({
+          ...one, get rank() { if (measures) ++ranks; return one.rank; },
+        })) },
+        passes: {
+          ...timed.passes,
+          measureSupport: (props) => {
+            const result = timed.passes.measureSupport(props);
+            assert.ok(result.success);
+            const support = result.value;
+            ++measures;
+            peak = Math.max(peak, measures - consumed);
+            let taken = false;
+            return { ...result, value: {
+              ...support, reserve: drop ? -1 : support.reserve,
+              get edges() {
+                if (!taken) ++consumed;
+                taken = true;
+                return support.edges;
+              },
+            } };
+          },
+        },
+      };
+      const actual = valueOf(weighTargets(counted, first, step, changes, (changed) => {
+        assert.deepEqual([...changed.keys()], changes);
+        handed = consumed;
+      }));
+      assert.deepEqual(actual, expected);
+      for (const one of actual.values()) assert.deepEqual(one.map(({ edges }) => edges.length), [4, 0, 4]);
+      assert.deepEqual({ measures, consumed, peak, handed, ranks }, {
+        measures: count * 2, consumed: count * 2, peak: 2, handed: count * 2, ranks: statements.length,
+      });
+      drop = true;
+      measures = ranks = consumed = 0;
+      const empty = valueOf(weighTargets(counted, first, step, changes, () => assert.fail("no survivors")));
+      assert.ok([...empty.values()].every((places) => places.length === 0));
+      assert.deepEqual([measures, consumed, ranks], [count * 2, 0, 0]);
+    });
+  });
+
+  test("a reentrant observer cannot change the places by editing its handover", () => {
+    onFirstWay(standing(1.2, 60, false, true), (timed, first, step) => {
+      const fresh = () => valueOf(weighTargets(timed, first, step, [0.5]));
+      const expected = fresh();
+      const actual = valueOf(weighTargets(timed, first, step, [0.5], (changed) => {
+        assert.deepEqual(fresh(), expected);
+        if (changed instanceof Map) changed.clear();
+      }));
+      assert.deepEqual(actual, expected);
+      assert.throws(() => weighTargets(timed, first, step, [0.5], () => {
+        throw new Error("stopped after preview");
+      }), /stopped after preview/);
+      assert.deepEqual(fresh(), expected);
+    });
+  });
+
+  test.each([8, 16])("%i previews need no second support reading after the handover", (count) => {
+    onFirstWay(standing(1.2, 60, false, true), (timed, first, step) => {
+      const expected = weighTargets(timed, first, step, [0.5]);
+      let measurements = 0;
+      let repeated = 0;
+      const measured: ITimed = {
+        ...timed,
+        passes: {
+          ...timed.passes,
+          measureSupport: (props) => {
+            ++measurements;
+            return timed.passes.measureSupport(props);
+          },
+        },
+      };
+      for (let i = 0; i < count; ++i) {
+        const before = measurements;
+        let handed = before;
+        const actual = weighTargets(measured, first, step, [0.5], (changed) => {
+          assert.deepEqual(changed.get(0.5), [POST]);
+          handed = measurements;
+        });
+        assert.ok(handed > before);
+        repeated += measurements - handed;
+        assert.deepEqual(actual, expected);
+      }
+      assert.equal(repeated, 0);
+    });
+  });
+
+  test.each([8, 16])("%i refused and restored handovers keep the centre and only the measured borders", (count) => {
+    onFirstWay(standing(1.2, 60, false, true), (timed, first, step) => {
+      const fresh = valueOf(weighTargets(timed, first, step, [0.5])).get(0.5)!;
+      assert.deepEqual(fresh.map(({ edges }) => edges.length), [4, 0, 4]);
+      const missing = refuseMass("support", "missing", null, "Friction", "No friction was given.", "State friction.");
+      let refused = 0;
+      const reads: number[] = [];
+      const counted: ITimed = {
+        ...timed,
+        passes: {
+          ...timed.passes,
+          measureSupport: (props) => {
+            const relation = props.contacts[0]!.relation;
+            reads.push(relation);
+            return relation === refused || refused < 0 ? missing : timed.passes.measureSupport(props);
+          },
+        },
+      };
+      for (let i = 0; i < count; ++i) {
+        refused = [3, 4, -1, 0][i % 4]!;
+        reads.length = 0;
+        const actual = valueOf(weighTargets(counted, first, step, [0.5])).get(0.5);
+        assert.deepEqual(reads, [3, 4]);
+        assert.deepEqual(actual, fresh.filter((_, index) =>
+          index === 1 || (refused >= 0 && refused !== (index === 0 ? 3 : 4)),
+        ));
+      }
+    });
+  });
+
   test("where the contacts change, weighTargets reports the mass-moved preview pieces for changed bodies", (): void => {
     onFirstWay(standing(1.2, 60, false, true), (timed, first, step) => {
       let seenChanged: ReadonlyMap<number, readonly number[]> | null = null;

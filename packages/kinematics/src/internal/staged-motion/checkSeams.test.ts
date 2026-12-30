@@ -133,11 +133,16 @@ test.each([8, 16])("impact seams read only their own participants among %i simul
 });
 
 describe("Continuity of played attitudes", (): void => {
-  test("a final cut survives pooling of equal stationary pieces and shuffled state reads", () => {
+  test.each([1, 2])("a final cut survives pooling of equal stationary pieces and shuffled state reads (%i per curve)", (count) => {
     const asked = relateBodies({ bodies: [{ id: "first", rig: GROUND_RIG }, { id: "second", rig: GROUND_RIG }], relations: [], end: 1 });
     const base = standBodies(asked);
     const pieces = base.map((one, index) => ({
-      ...one, place: { ...base[0]!.place!, terminal: Float64Array.of(index + 1, 0, 0) },
+      ...one, place: {
+        ...base[0]!.place!,
+        times: Float64Array.from({ length: count + 1 }, (_, i) => i / count),
+        coefficients: new Float64Array(12 * count),
+        terminal: Float64Array.of(index + 1, 0, 0),
+      },
     }));
     const motion = acceptStaged(AutoMovieKinematicsMotionWriting.write({ ...asked, pieces, events: [], loose: [] }));
     const player = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion }));
@@ -152,6 +157,39 @@ describe("Continuity of played attitudes", (): void => {
         assert.deepEqual(state.bodies[index]!.sample, body);
       });
     });
+  });
+
+  test("constant pieces keep the gain of each pass in both the root and a joint", () => {
+    const asked = relateBodies({ bodies: [{ rig: EXCAVATOR_RIG }], relations: [], end: 2 });
+    const one = standBodies(asked)[0]!;
+    const times = Float64Array.of(0, 0.5, 1);
+    const place = {
+      ...one.place!, times, coefficients: new Float64Array(24),
+      repeats: { count: 2, rise: Float64Array.of(0.25, 0, 0) },
+    };
+    const joint: IAutoMovieStagedCurve = {
+      kind: "scalar", width: 1, times, coefficients: new Float64Array(8),
+      repeats: { count: 2, rise: Float64Array.of(5) },
+    };
+    const coordinates = one.coordinates.map((curve, index) => index === 0 ? joint : curve);
+    const written = AutoMovieKinematicsMotionWriting.write({
+      ...asked, pieces: [{ ...one, place, coordinates }], events: [], loose: [],
+    });
+    // Both jumps are real and need findings even when the input omitted the event.
+    assert.ok(!written.success);
+    assert.ok(written.errors.filter(({ kind, value }) =>
+      kind === "conflict" && Array.isArray(value) && value[0] === 1).length >= 2);
+    const motion = written.value;
+    const player = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion }));
+    for (const [second, side, pass] of [[2, "left", 1], [1, "left", 0], [1, "right", 1]] as const) {
+      const body = player.read({ second, side, rates: true }).bodies[0]!;
+      assert.equal(body.type, "present");
+      assert.equal(body.frames[0], 0.25 * pass);
+      assert.equal(body.values[0], 5 * pass);
+      assert.equal(body.rates![0], 0);
+      const state = acceptStaged(AutoMovieKinematicsMotionPlaying.state({ motion, second, side }));
+      assert.deepEqual(state.bodies[0]!.sample, body);
+    }
   });
   // Measured adjacent knot coefficients at an impact, in XYZW order.
   const pairs = [

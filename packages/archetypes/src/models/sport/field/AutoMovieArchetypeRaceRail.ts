@@ -99,14 +99,14 @@ export namespace AutoMovieArchetypeRaceRail {
 
   /** A rail that is one part, each size as {@link Dimension} describes it. */
   export interface IPartParams {
-    readonly lap?: number;
-    readonly radius?: number;
+    readonly lap?: PartMeasure;
+    readonly radius?: PartMeasure;
 
     /**
      * The most that two posts stand apart, metres. Each straight and each turn has its posts
      * at even distances.
      */
-    readonly spacing?: number;
+    readonly spacing?: PartMeasure;
     readonly height?: PartMeasure;
     readonly post?: PartMeasure;
 

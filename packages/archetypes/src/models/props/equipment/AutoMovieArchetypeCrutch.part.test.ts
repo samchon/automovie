@@ -1,11 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
+import { refusePart } from "../../../internal/test/archetypes/refusePart";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertDrawnSizes";
 import { assertPlantedOnGround } from "../../../internal/test/equipment-parts/assertPlantedOnGround";
+import { prepareMobilityAid } from "../../../internal/test/equipment-parts/prepareMobilityAid";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
+import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeCrutch as Crutch } from "./AutoMovieArchetypeCrutch";
 
 const INCH = 0.0254;
@@ -45,3 +52,76 @@ test("weighs the forearm crutch of the published sizes by its matter", () =>
 
 test("bears on the ground only while the forearm crutch is planted", () =>
   assertPlantedOnGround(Crutch.part()));
+
+test("places a forearm crutch cuff, ferrule and grip from independent measurements", () => {
+  const sizes = {
+    height: 0.88, rise: 0.21, shaft: 0.01, baseHeight: 0.05, baseRadius: 0.019,
+    cuffDiameter: 0.09, cuffSection: 0.006, topSetback: 0.07, handleDiameter: 0.034, handleLength: 0.12,
+  };
+  const colors = { tip: "#1c2530", frame: "#9097a1", handle: "#473622", cuff: "#474747" };
+  const { reader, model } = prepareMobilityAid(Crutch.create({ ...sizes, mass: 0.62, colors }), 0.62, colors, {
+    tip: ["tip"], frame: ["shaft", "cuffPost"], handle: ["handle"], cuff: ["cuff"],
+  });
+  assertNear(archetypeExtent(reader, "x", ["tip"]).size, 0.038, "foot width");
+  assertNear(archetypeExtent(reader, "y", ["tip"]).high, 0.05, "foot top");
+  assertNear(archetypeExtent(reader, "x", ["shaft"]).size, 0.02, "shaft");
+  assertNear(stationerySite(model, "grip").frame.translation.y, 0.88, "grip");
+  assertNear(stationerySite(model, "cuff").frame.translation.y, 1.09, "cuff");
+  assert.equal(stationerySite(model, "grip").aperture, 0.034);
+  assert.equal(stationerySite(model, "grip").length, 0.12);
+  const setback = prepareMobilityAid(
+    Crutch.create({ ...sizes, topSetback: 0.09, mass: 0.62, colors }), 0.62, colors,
+    { tip: ["tip"], frame: ["shaft", "cuffPost"], handle: ["handle"], cuff: ["cuff"] },
+  );
+  const cuffAt = stationerySite(model, "cuff").frame.translation;
+  const moved = stationerySite(setback.model, "cuff").frame.translation;
+  assertTriple([moved.x - cuffAt.x, moved.y - cuffAt.y, moved.z - cuffAt.z], [0, 0, -0.02], "cuff setback");
+  assert.deepEqual(stationerySite(setback.model, "grip").frame, stationerySite(model, "grip").frame);
+  const crutch = Crutch.part({ ...sizes, tubeWall: 0.0015 });
+  readPartPieces(crutch, (piece) => {
+    assertNear(piece("foot").y.high, 0.05, "ferrule height");
+    assertNear(piece("foot").x.size, 0.038, "ferrule diameter");
+    assertNear(piece("shaft").y.low, 0.009, "foot seat");
+    assertNear(piece("shaft").y.high, 0.88, "handle junction");
+    assertNear(piece("cuffStem").y.low, 1.0738, "stem meets the inclined post");
+    assertNear(piece("handle").x.size, 0.034, "grip diameter");
+    assertNear(piece("handle").z.size, 0.12, "grip length");
+    assertNear(piece("cuffStem").y.size, 0.0324, "band height");
+    assertNear(piece("cuffStem").z.low, -0.08, "back of post");
+  });
+  readObjects({
+    crutch,
+    thick: Crutch.part({ ...sizes, tubeWall: 0.0025 }),
+    weighed: Crutch.part({ ...sizes, kg: 0.62 }),
+  }, ({ site, weigh }) => {
+    assertTriple(site("crutch", "grip").at, [0, 0.88, 0.06], "grip");
+    assertTriple(site("crutch", "cuff").at, [0, 1.09, -0.015], "opening");
+    assert.ok(weigh("crutch").mass < weigh("thick").mass);
+    assertNear(weigh("weighed").mass, 0.62, "weighed crutch");
+  });
+});
+
+test("mounts the forearm crutch handle at the shaft and forwards its own off-centre grip", () => {
+  const handle = A.leaf({
+    element: {
+      shape: { type: "cylinder", radius: 0.018, height: 0.15 },
+      material: "wood", color: "#7c6543", weight: { type: "measured", kg: 0.08 },
+    },
+    ports: { base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" } },
+    sites: {
+      grip: {
+        frame: { xyz: [0, 0.085, 0], xyzw: [0, 0, 0, 1] },
+        surface: { type: "round", radius: 0.018 },
+      },
+    },
+  });
+  readObjects({ held: Crutch.part({ height: 0.85, handle }) }, ({ site }) => {
+    const grip = site("held", "grip");
+    assertTriple(grip.at, [0, 0.85, 0.085], "supplied grip");
+    assertTriple(grip.out, [0, 0, 1], "facing along the handle");
+  });
+  refusePart(
+    Crutch.part({ height: 0.85, handle: { ...handle, ports: {} } }),
+    /handle.*no port "base"/,
+  );
+});

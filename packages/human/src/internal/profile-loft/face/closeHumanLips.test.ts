@@ -164,6 +164,22 @@ describe("closeHumanLips", () => {
     assert.deepEqual(registrations, new Array<number>(count).fill(1));
   });
 
+  test("a lower lip continues the slope above the chin and rounds into the seal over its full height", () => {
+    // With both ends at the same depth, the unique cubic in height is the
+    // sum of the two endpoint slopes times their Hermite basis functions.
+    // A supporting plane steeper than 0.42 exposed the flattened lower lip.
+    const slope = 0.7;
+    const front = (_x: number, y: number): number => 140 + slope * Math.min(0, y - 1490);
+    const { rows } = drawHumanLips({ front, steep: () => Math.hypot(1, slope) }, close());
+    const centre = rows.find((row) => row[0]![0] === 0)!;
+    const atSeal = 1 / Math.tan(50 * Math.PI / 180);
+    for (const [, y, z] of centre.slice(13, 19)) {
+      const t = (y - 1490) / 10;
+      const ahead = 10 * t * (1 - t) * (slope * (1 - t) + atSeal * t);
+      assert.ok(Math.abs(z - 140 - ahead) < 1e-9, `lower roll at ${y} mm projects ${z - 140} mm`);
+    }
+  });
+
   test("both reds leave the contact on the prescribed tangent", () => {
     const lips = close();
     const { rows } = drawHumanLips({ front: HEAD.front, steep: () => 1 }, lips);

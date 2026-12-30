@@ -19,14 +19,19 @@ export function createResolvedArchiveDelivery(
   const jobs: Map<string, IJob> = new Map();
   return async (key, replace, run, write) => {
     let job = jobs.get(key);
-    if (!job || (replace && !job.replace)) {
+    if (!job || (replace && (!job.replace || job.settled))) {
       const next: IJob = {
         replace,
         writers: 0,
+        settled: false,
         result: acquire(PAGE_ARCHIVE_BYTES).then((release) => {
           next.release = release;
           signal.throwIfAborted();
           return run();
+        }).finally(() => {
+          // A slow writer retains the buffer, but a later repair must
+          // replace a completed result even if that result was a repair.
+          next.settled = true;
         }),
       };
       jobs.set(key, next);
@@ -52,5 +57,6 @@ interface IJob {
   readonly replace: boolean;
   readonly result: Promise<IResult>;
   writers: number;
+  settled: boolean;
   release?: () => void;
 }

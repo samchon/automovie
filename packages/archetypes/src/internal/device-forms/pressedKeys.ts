@@ -10,6 +10,23 @@ import { rodPiece } from "../object-parts/rodPiece";
 
 type Measure = IObjectPart.Measure;
 
+type Field = IObjectPart.IPlaced & { readonly width: Measure; readonly depth: Measure };
+type Cap = { readonly height: Measure; readonly stroke: Measure; readonly edge?: Measure };
+type Shape =
+  | {
+      readonly width: Measure;
+      readonly depth: Measure;
+      readonly face?: { readonly width: Measure; readonly depth: Measure };
+    }
+  | { readonly diameter: Measure };
+interface IPlace {
+  readonly name: string;
+  readonly control: string;
+  readonly site: string;
+  readonly x: Measure;
+  readonly z: Measure;
+}
+
 /**
  * The caps of a field of keys as banks, one for each size of cap. Every cap goes down by
  * itself.
@@ -20,24 +37,14 @@ type Measure = IObjectPart.Measure;
  *   control and its site. A cap with a `diameter` is round.
  */
 export function pressedKeys(
-  field: IObjectPart.IPlaced & { readonly width: Measure; readonly depth: Measure },
-  cap: { readonly height: Measure; readonly stroke: Measure; readonly edge?: Measure },
-  keys: readonly ({
-    readonly name: string;
-    readonly control: string;
-    readonly site: string;
-    readonly x: Measure;
-    readonly z: Measure;
-  } & (
-    | { readonly width: Measure; readonly depth: Measure }
-    | { readonly diameter: Measure }
-  ))[],
+  field: Field,
+  cap: Cap,
+  keys: readonly (IPlace & Shape)[],
 ): Record<string, IObjectPart.IComponent> {
-  const { width: bedWidth, depth: bedDepth, ...placed } = field;
   const banks: Map<string, (typeof keys)[number][]> = new Map();
   for (const key of keys) {
     const size: string = JSON.stringify(
-      "diameter" in key ? [key.diameter] : [key.width, key.depth],
+      "diameter" in key ? [key.diameter] : [key.width, key.depth, key.face],
     );
     const bank = banks.get(size);
     if (bank === undefined) banks.set(size, [key]);
@@ -46,21 +53,32 @@ export function pressedKeys(
   return Object.fromEntries(
     [...banks.values()].map((bank) => [
       `${bank[0]!.name}Bank`,
-      {
-        ...placed,
-        part: AutoMovieArchetypeKeyBank.create({
-          bedWidth,
-          bedDepth,
-          keyPart: capPart(bank[0]!),
-          keys: bank.map((key) => ({ key: key.name, x: key.x, z: key.z })),
-        }),
-        controls: Object.fromEntries(bank.map((key) => [key.control, key.name])),
-        sites: Object.fromEntries(bank.map((key) => [key.site, key.name])),
-      },
+      pressedKeyBank(field, cap, bank[0]!, bank),
     ]),
   );
+}
 
-  function capPart(key: (typeof keys)[number]): IAutoMoviePartAssembly {
+/** A single cap design repeated at named places on the field. */
+export function pressedKeyBank(
+  field: Field,
+  cap: Cap,
+  shape: Shape,
+  places: readonly IPlace[],
+): IObjectPart.IComponent {
+  const { width: bedWidth, depth: bedDepth, ...placed } = field;
+  return {
+    ...placed,
+    part: AutoMovieArchetypeKeyBank.create({
+      bedWidth,
+      bedDepth,
+      keyPart: capPart(shape),
+      keys: places.map(({ name, x, z }) => ({ key: name, x, z })),
+    }),
+    controls: Object.fromEntries(places.map(({ control, name }) => [control, name])),
+    sites: Object.fromEntries(places.map(({ site, name }) => [site, name])),
+  };
+
+  function capPart(key: Shape): IAutoMoviePartAssembly {
     const carried = {
       matter: "plastic",
       on: "press",
@@ -85,7 +103,11 @@ export function pressedKeys(
           surface:
             "diameter" in key
               ? { type: "round", radius: scaled<string>(0.5, key.diameter) }
-              : { type: "rectangle", width: key.width, depth: key.depth },
+              : {
+                  type: "rectangle",
+                  width: key.face?.width ?? key.width,
+                  depth: key.face?.depth ?? key.depth,
+                },
           matter: "plastic",
           on: "press",
         },

@@ -25,7 +25,8 @@ const NONE: Vector = { x: 0, y: 0, z: 0 };
  * @param placeAt The place at a second between two keys, for a rate at the end with that sign.
  * @param swings Whether one cubic may take up the rates of both ends of a run together. It is asked where the
  *   time is too short to take up one after the other.
- * @param roundHeight Whether an upright return to a level rest must also meet its acceleration.
+ * @param roundHeight Whether the run is a height. An upright return to a level rest must also meet its acceleration,
+ *   and one cubic turns a rate against the way that is no faster than the way.
  */
 export function easeMassKeys(
   given: readonly INode[],
@@ -42,7 +43,7 @@ export function easeMassKeys(
   swings: (from: IRatedNode, to: IRatedNode) => boolean = () => false,
   roundHeight: boolean = false,
 ): readonly IRatedNode[] {
-  const nodes: readonly INode[] = leavePassed(given, leaves, arrives, timeOf);
+  const nodes: readonly INode[] = leavePassed(given, leaves, arrives, timeOf, roundHeight);
   const eased: readonly IRatedNode[] = easeNodes(
     nodes,
     leaves,
@@ -75,11 +76,12 @@ function leavePassed(
   leaves: Vector | null,
   arrives: Vector | null,
   timeOf: (rate: Vector, node: INode, sign: 1 | -1) => number,
+  upright: boolean,
 ): readonly INode[] {
   let [first, last]: [number, number] = [1, nodes.length - 1];
   if (!nodes.slice(1, -1).some(({ passes }) => passes)) return nodes;
   const [begin, end]: readonly [INode, INode] = [nodes[0]!, nodes[last]!];
-  if (leaves && nodes[1]!.passes && runsBeyond(leaves, begin, nodes[1]!)) {
+  if (leaves && nodes[1]!.passes && runsBeyond(leaves, begin, nodes[1]!, upright)) {
     const until: number = begin.second + timeOf(leaves, begin, 1);
     while (first < last && nodes[first]!.passes && nodes[first]!.second < until)
       ++first;
@@ -88,7 +90,7 @@ function leavePassed(
     arrives &&
     nodes[last -
     1]!.passes &&
-    runsBeyond(arrives, nodes[last - 1]!, end)
+    runsBeyond(arrives, nodes[last - 1]!, end, upright)
   ) {
     const from: number = end.second - timeOf(arrives, end, -1);
     while (
@@ -140,10 +142,10 @@ function easeNodes(
   const count: number = nodes.length;
   const [first, next]: readonly INode[] = nodes;
   const [ahead, last]: readonly INode[] = nodes.slice(count - 2);
-  let begun: number = leaves && runsBeyond(leaves, first!, next!)
+  let begun: number = leaves && runsBeyond(leaves, first!, next!, roundHeight)
     ? timeOf(leaves, first!, 1)
     : 0;
-  let ended: number = arrives && runsBeyond(arrives, ahead!, last!)
+  let ended: number = arrives && runsBeyond(arrives, ahead!, last!, roundHeight)
     ? timeOf(arrives, last!, -1)
     : 0;
   const opens: number = next!.second - first!.second;
@@ -269,15 +271,24 @@ function slopeOf(from: INode, to: INode): Vector {
   );
 }
 
-/** Whether a rate at one end carries a piece beyond its other end or beside its way. */
-function runsBeyond(rate: Vector, from: INode, to: INode): boolean {
+/**
+ * Whether a rate at one end carries a piece beyond its other end or beside its way.
+ *
+ * An upright rate is taken up in a time that is proportional to it, and the way goes on from there at its mean
+ * pace. So the less a rate goes against the way, the harder that turn would be, without a bound. One cubic turns
+ * a rate against its way that is no faster than its mean pace within 6% of the way, and asks no more than
+ * `(6 + 4) / 6` of what the same way from rest does.
+ *
+ * @param upright Whether the rate and the way are those of a height.
+ */
+function runsBeyond(rate: Vector, from: INode, to: INode, upright: boolean): boolean {
   if (V.length(rate) === 0) return false;
   const slope: Vector = slopeOf(from, to);
   const square: number = V.dot(slope, slope);
   if (square === 0) return true;
   const along: number = V.dot(rate, slope) / square;
   const aside: Vector = V.addScaled(rate, slope, -along);
-  return along < 0 || along > MONOTONE || V.dot(aside, aside) > square;
+  return along < (upright ? -1 : 0) || along > MONOTONE || V.dot(aside, aside) > square;
 }
 
 /**

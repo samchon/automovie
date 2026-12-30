@@ -15,13 +15,28 @@ test("stands a lace-up shoe on its sole at its reference footprint and mass with
     bare: ["toes"],
     tolerance: 2e-3,
   });
-  assert.deepEqual(
-    Object.keys(part.sites!).sort(),
-    ["leftLaceMouth", "mouth", "rightLaceMouth", "wear"],
-  );
-  return readObjects({ shoe: part }, ({ site }) => {
+  return readObjects({ shoe: part }, ({ sites, site }) => {
+    assert.deepEqual(
+      [...sites("shoe")].sort(),
+      ["leftLaceMouth", "mouth", "rightLaceMouth", "wear"],
+    );
     assertTriple(site("shoe", "wear").out, [0, 1, 0], "wear out");
     assert.ok(site("shoe", "leftLaceMouth").at[0] > 0, "left eyelet on +X");
     assert.ok(site("shoe", "rightLaceMouth").at[0] < 0, "right eyelet on -X");
   });
 });
+
+test("places the laces and heel relative to a longer sole and a moved toe hinge", () =>
+  readObjects({
+    shoe: Shoe.part({
+      length: 0.3, width: 0.12, ball: 0.06, heelDepth: 0.05, heelWidth: 0.1,
+      rows: 4, eyeletBack: 0.03, eyeletPitch: 0.015, eyeletReach: 0.026,
+      railEnds: 0.03, railReach: 0.05, railWidth: 0.012, tabWidth: 0.008,
+      tipWidth: 0.014, tongueLength: 0.08, tongueWidth: 0.07, vamp: 0.032, toeBend: 45,
+    }),
+  }, ({ site, port }) => {
+    assertTriple(site("shoe", "leftLaceMouth").at, [0.026, 0.071, -0.03], "left eye");
+    assertTriple(site("shoe", "rightLaceMouth").at, [-0.026, 0.071, -0.03], "right eye");
+    assertTriple(site("shoe", "wear", { toes: 45 }).at, [0, 0.014, -0.126], "heel");
+    assertTriple(port("shoe", "joint:toes").at, [0, 0, 0.06], "ball");
+  }));

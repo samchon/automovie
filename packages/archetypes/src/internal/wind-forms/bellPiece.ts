@@ -29,7 +29,7 @@ export function bellPiece(
 ): IObjectPart.IPiece {
   const { rim, banded, ...rest } = more;
   const stationAt = ({ along, open }: IWindBuild.IFlare) => {
-    const radius: Measure = plus(times(1 - open, bell.foot), times(open, bell.rim));
+    const radius: Measure = plus(times(less(1, open), bell.foot), times(open, bell.rim));
     return { y: times(along, bell.length), radius, bore: less(radius, bell.wall) };
   };
   const first = stationAt({ along: 0, open: 0 });

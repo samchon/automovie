@@ -1,8 +1,10 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
+import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { chamferedSection } from "../authored-measures/chamferedSection";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
@@ -81,7 +83,17 @@ function declareLongNecktiePart(
         },
         matter: "fabric",
         color: colors.blade,
+        at: [0, knotBottom, 0],
+        mount: [0, knotBottom, 0],
         on: "knotDrop",
+        sites: {
+          wideBlade: {
+            at: [0, plus(wide, neck), tube],
+            turn: OBJECT_TURNS.Y_TO_POS_Z,
+            surface: { type: "span", length: neck, radius: tube },
+            matter: "fabric",
+          },
+        },
         ...(params.sheet !== undefined
           ? { yields: { type: "sheet", along: "y", ...params.sheet } }
           : {}),
@@ -99,7 +111,16 @@ function declareLongNecktiePart(
         },
         matter: "fabric",
         color: colors.tail,
-        at: [0, 0, times(-1, thickness)],
+        at: [0, knotBottom, times(-1, thickness)],
+        mount: [0, knotBottom, 0],
+        sites: {
+          narrowBlade: {
+            at: [0, plus(rise, neck), times(-1, tube)],
+            turn: OBJECT_TURNS.Y_TO_NEG_Z,
+            surface: { type: "span", length: neck, radius: tube },
+            matter: "fabric",
+          },
+        },
         on: "knotDrop",
         ...(params.sheet !== undefined
           ? { yields: { type: "sheet", along: "y", ...params.sheet } }
@@ -110,7 +131,7 @@ function declareLongNecktiePart(
           type: "loft",
           outer: [
             chamferedSection<string>("xz", knotBottom, neck, thickness, tube),
-            chamferedSection<string>("xz", length, knot, times(0.5 * bulge, thickness), tube),
+            chamferedSection<string>("xz", length, knot, times(scaled<never>(0.5, bulge), thickness), tube),
           ],
         },
         matter: "fabric",
@@ -121,7 +142,8 @@ function declareLongNecktiePart(
         shape: { type: "torus", radius: collarRadius, tube: thickness },
         matter: "fabric",
         color: colors.loop,
-        at: [0, loopY, times(-1, collarRadius)],
+        at: [0, loopY, 0],
+        mount: [0, 0, collarRadius],
         ...(params.collar !== undefined ? { yields: { type: "cord", matter: params.collar } } : {}),
       },
     },
@@ -141,23 +163,9 @@ function declareLongNecktiePart(
       },
       knot: {
         on: "knotDrop",
-        at: [0, loopY, times(0.5 * bulge, thickness)],
+        at: [0, loopY, times(scaled<never>(0.5, bulge), thickness)],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
         surface: { type: "span", length: knotSize, radius: times(0.5, plus(knot, neck)) },
-        matter: "fabric",
-      },
-      wideBlade: {
-        on: "knotDrop",
-        at: [0, plus(wide, neck), tube],
-        turn: OBJECT_TURNS.Y_TO_POS_Z,
-        surface: { type: "span", length: neck, radius: tube },
-        matter: "fabric",
-      },
-      narrowBlade: {
-        on: "knotDrop",
-        at: [0, plus(rise, neck), times(-1.5, thickness)],
-        turn: OBJECT_TURNS.Y_TO_NEG_Z,
-        surface: { type: "span", length: neck, radius: tube },
         matter: "fabric",
       },
     },
@@ -192,7 +200,7 @@ function declareBowtiePart(
   const collarZ: Measure = times(-1, plus(collarRadius, thickness));
 
   const wing = (sign: 1 | -1): IObjectPart.IPiece => {
-    const inner: Measure = times(0.5 * sign, knotSize);
+    const inner: Measure = times(scaled<never>(0.5, sign), knotSize);
     const outer: Measure = times(sign, halfSpan);
     const pts = [
       { x: inner, y: less(halfHeight, neckReach) },
@@ -208,6 +216,16 @@ function declareBowtiePart(
       },
       matter: "fabric",
       color: colors.wing,
+      at: [inner, halfHeight, 0],
+      mount: [inner, halfHeight, 0],
+      sites: {
+        [sign === 1 ? "leftWingGrip" : "rightWingGrip"]: {
+          at: [outer, halfHeight, 0],
+          facing: { out: [sign, 0, 0], along: [0, 1, 0] },
+          surface: { type: "span", length: wingHeight, radius: times(0.5, thickness) },
+          matter: "fabric",
+        },
+      },
       ...(params.sheet !== undefined
         ? { yields: { type: "sheet", along: "x", ...params.sheet } }
         : {}),
@@ -216,6 +234,7 @@ function declareBowtiePart(
 
   return declareObjectPart({
     kg,
+    rig: { symmetries: sidesAlike([["leftWingGrip", "rightWingGrip"]]) },
     pieces: {
       leftWing: wing(1),
       rightWing: wing(-1),
@@ -234,7 +253,8 @@ function declareBowtiePart(
         shape: { type: "torus", radius: collarRadius, tube: times(0.5, thickness) },
         matter: "fabric",
         color: colors.band,
-        at: [0, halfHeight, collarZ],
+        at: [0, halfHeight, plus(collarZ, collarRadius)],
+        mount: [0, 0, collarRadius],
         ...(params.collar !== undefined ? { yields: { type: "cord", matter: params.collar } } : {}),
       },
     },
@@ -248,18 +268,6 @@ function declareBowtiePart(
         at: [0, halfHeight, thickness],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
         surface: { type: "span", length: knotSize, radius: knotReach },
-        matter: "fabric",
-      },
-      leftWingGrip: {
-        at: [halfSpan, halfHeight, 0],
-        turn: OBJECT_TURNS.Y_TO_POS_X,
-        surface: { type: "span", length: wingHeight, radius: times(0.5, thickness) },
-        matter: "fabric",
-      },
-      rightWingGrip: {
-        at: [times(-1, halfSpan), halfHeight, 0],
-        turn: OBJECT_TURNS.Y_TO_NEG_X,
-        surface: { type: "span", length: wingHeight, radius: times(0.5, thickness) },
         matter: "fabric",
       },
     },

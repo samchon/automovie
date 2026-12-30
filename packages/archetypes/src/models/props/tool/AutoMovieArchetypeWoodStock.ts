@@ -54,7 +54,9 @@ export namespace AutoMovieArchetypeWoodStock {
    * - `cutLine`: the middle of the line to cut on the board's top, its `+X` along
    *   the line.
    * - `cut`: what holds the two pieces together on that line.
-   * - `grip`: where the free hand presses the board's top down.
+   * - `grip`: where the free hand presses the board's top down. A hold nearer
+   *   the measured end than the cut moves with the offcut. A hold on the line
+   *   or farther in stays with the retained board.
    * - `edge`: the board's long edge on the `+Z` side, from the far end to the line
    *   or to the measured end, pinched to carry it.
    * - `beamGrip`: a sawhorse's whole beam, gripped from above.
@@ -186,7 +188,7 @@ export namespace AutoMovieArchetypeWoodStock {
 
     /**
      * How far in from the measured end the line to cut lies, metres. The board is whole and
-     * has no `cutLine` and no `cut` when absent.
+     * has no `cutLine` and no `cut` when absent. A cut must leave both pieces positive in length.
      */
     readonly cut?: number;
 

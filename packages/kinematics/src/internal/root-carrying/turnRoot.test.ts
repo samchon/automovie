@@ -21,6 +21,7 @@ import { spanOf } from "../test/trial/spanOf";
 import { turnBy } from "../test/trial/turnBy";
 import { withTimed } from "../test/trial/withTimed";
 import type { ITurn } from "./ITurn";
+import type { BearsTurn } from "./BearsTurn";
 import { turnRoot } from "./turnRoot";
 
 /** A trunk of one metre over a foot, on a hinge or as one stiff thing, times a size. */
@@ -55,6 +56,9 @@ const createTop = (size: number, axis: "x" | "y", isJointed: boolean): IAutoMovi
  */
 function spin(props: {
   readonly size: number; readonly axis: "x" | "y"; readonly angle: number; readonly flight: number;
+  readonly turns?: number;
+  readonly preferred?: boolean;
+  readonly bearing?: BearsTurn;
   readonly isJointed?: boolean; readonly stated?: number; readonly isCut?: boolean; readonly bearsFrom?: number | null;
 }, work: (read: (second: number, side: AutoMovieCompilerSide) => ITurn) => void): void {
   const { size, axis, angle, flight, isJointed = true, stated, isCut = false, bearsFrom = 0 } = props;
@@ -64,7 +68,20 @@ function spin(props: {
     ...TRIAL_SETTING, id: "spin", end: atMoment("end"),
     bodies: [placeGround(), placeBody("top", createTop(size, axis, isJointed), { place: { ...TRIAL_ORIGIN, position: { x: 0, y: 0.3 * size, z: 0 } } })],
     statements: [
-      momentAt("begin", 0), ...(stated === undefined ? [] : [momentAt("stated", stated)]), momentAt("leave", leave!), momentAt("land", land!), momentAt("end", end!),
+      momentAt("begin", 0), ...(stated === undefined ? [] : [momentAt("stated", stated)]), momentAt("leave", leave!),
+      props.preferred
+        ? { type: "instant", id: "land", bounds: [{ after: atMoment("leave"), least: 0, prefers: flight }] }
+        : momentAt("land", land!),
+      momentAt("end", end!),
+      ...(props.turns === undefined ? [] : [{
+        type: "goal" as const, id: "turns", when: { type: "moment" as const, at: atMoment("land") },
+        approach: { from: atMoment("leave") },
+        aim: {
+          type: "frame" as const, in: TRIAL_WORLD, frame: onBody("top"),
+          hold: { x: open, y: open, z: open, turnX: open, turnY: { type: "held" as const, value: 0 }, turnZ: open },
+          turns: { axis: { x: 0, y: 1, z: 0 }, count: props.turns },
+        },
+      }]),
       meetAt("stands", spanOf(atMoment("begin"), atMoment("leave")), onBody("ground", "floor"), onBody("top", "sole")),
       meetAt("lands", spanOf(atMoment("land"), atMoment("end")), onBody("ground", "floor"), onBody("top", "sole")),
       ...(stated === undefined
@@ -72,6 +89,10 @@ function spin(props: {
         : [{ type: "goal" as const, id: "faces", when: { type: "moment" as const, at: atMoment("stated") }, aim: { type: "frame" as const, in: TRIAL_WORLD, frame: onBody("top"), hold: { x: open, y: open, z: open } } }]),
     ],
   }, (timed: ITimed): void => {
+    if (props.turns !== undefined) {
+      const goal = timed.staging.statements.find(({ statement }) => statement.id === "turns")!;
+      assert.equal(timed.schedule.seconds[goal.from], land);
+    }
     const { x, y, z, w }: IAutoMovieQuaternion = turnBy(axis, angle);
     const coefficients = new Float64Array(3 * 16);
     [[0, 0, 0, 1], [0, 0, 0, 1], [x, y, z, w]].forEach((from, piece) => from.forEach((value, part) => {
@@ -101,7 +122,7 @@ function spin(props: {
         ...(stated === undefined ? [phaseAt(0, leave!, "stands")] : [phaseAt(0, stated, "stands"), phaseAt(stated, leave!, "stands")]),
         phaseAt(leave!, land!, null), phaseAt(land!, end!, "lands"),
       ],
-    }, () => false, (_, second) => bearsFrom !== null && second >= bearsFrom);
+    }, () => false, props.bearing ?? ((_, second) => bearsFrom !== null && second >= bearsFrom));
     assert.ok(turned.success, turned.success ? "" : JSON.stringify(turned.errors));
     const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     work((second, side) => turned.value.read(second, side, {
@@ -146,6 +167,20 @@ test.each([
   });
 });
 
+for (const preferred of [false, true])
+  test.each([-1, 0, 1])(`a signed turn keeps its quarter and landing rates on a ${preferred ? "preferred" : "fixed"} clock (%i)`, (turns) => {
+    const flight = 0.4;
+    spin({ size: 1, axis: "y", angle: 0, flight, turns, preferred }, (read) => {
+      const speed = 360 * turns / flight;
+      for (const fraction of [1, 0.25, 0, 0.75])
+        for (const side of ["left", "right"] as const) {
+          const at = read(1 + fraction * flight, side);
+          near(apart(at.rotation, turnBy("y", 360 * turns * fraction)), 0, 0.01, "turn on its clock");
+          near(at.angular.y, speed, turns === 0 ? 1e-9 : 0.01 * Math.abs(speed), "signed angular speed");
+        }
+    });
+  });
+
 test("a step that ends at the leave winds the turn of the flight up that the next one finishes", (): void => {
   spin({ size: 1, axis: "y", angle: 90, flight: 0.4, isCut: true }, (read) => near(read(1, "left").angular.y, 225, 2, "speed before the leave"));
 });
@@ -166,6 +201,30 @@ test("a windup waits until its contacts can turn the body, and keeps its time wh
   });
   spin({ size: 1, axis: "y", angle: 90, flight: 0.4, bearsFrom: null }, (read) =>
     assert.ok(Math.abs(read(0.83, "left").angular.y) > 1, "it winds up over all its time"));
+});
+
+test.each([0.4, 0.8])("the weakest load knot between uniform windup samples delays a %f second turn", (flight) => {
+  const dip = 1 - flight * 0.425;
+  let asks = 0;
+  let scans = 0;
+  const bearing = Object.assign(
+    (_phase: IMassGroup.IPhase, second: number) => {
+      if (second !== dip) return true;
+      ++asks;
+      return false;
+    },
+    { knots: (edge: number) => {
+      if (edge !== 1) return [];
+      ++scans;
+      return [dip];
+    } },
+  );
+  spin({ size: 1, axis: "y", angle: 90, flight, bearing }, (read) => {
+    near(read(dip, "left").angular.y, 0, 1e-9, "the weak contact cannot supply a turn");
+    near(read(1, "left").angular.y, 90 / flight, 2, "the speed at release stays exact");
+  });
+  assert.equal(scans, 1);
+  assert.equal(asks, 3);
 });
 
 test("a thing without joints does not turn over its contacts", (): void => {

@@ -1,3 +1,4 @@
+import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
 import { resolvePchipEndSlope } from "./resolvePchipEndSlope";
 
 /**
@@ -12,6 +13,7 @@ import { resolvePchipEndSlope } from "./resolvePchipEndSlope";
 export function resolvePchipSlopes(
   h: readonly number[],
   m: readonly number[],
+  output?: number[],
 ): number[] {
   const count = h.length;
   if (!count || count !== m.length)
@@ -19,14 +21,19 @@ export function resolvePchipSlopes(
   let previous = h[0]!;
   if (previous <= 0) throw new Error("Positive widths and matching secants required");
   let left = m[0]!;
-  if (count === 1) return [left, left];
-  const d = new Array<number>(count + 1);
+  const d: number[] = output ?? new Array<number>(count + 1);
+  if (count === 1) {
+    d[0] = left;
+    d[1] = left;
+    return d;
+  }
   for (let i = 1; i < count; ++i) {
     const width = h[i]!;
     if (width <= 0) throw new Error("Positive widths and matching secants required");
     const right = m[i]!;
     if (i === 1) d[0] = resolvePchipEndSlope(previous, width, left, right);
-    if (left === 0 || right === 0 || Math.sign(left) !== Math.sign(right))
+    if (left === right) d[i] = left;
+    else if (left === 0 || right === 0 || Math.sign(left) !== Math.sign(right))
       d[i] = 0;
     else {
       // The sum of both weights is at most six times the larger width.
@@ -34,7 +41,7 @@ export function resolvePchipSlopes(
       const largest = Math.max(width, previous);
       let a = previous;
       let b = width;
-      if (largest > Number.MAX_VALUE / 6) {
+      if (largest > Number.MAX_VALUE / 6 || largest < MINIMUM_NORMAL_BINARY64) {
         a /= largest;
         b /= largest;
       }
@@ -43,7 +50,7 @@ export function resolvePchipSlopes(
       const denominator = w1 / left + w2 / right;
       // Very small secants can overflow the reciprocal sum. Divide by
       // the smaller magnitude first to bound both secant ratios by one.
-      if (Math.abs(denominator) === Infinity || denominator === 0) {
+      if (Math.abs(denominator) === Infinity || Math.abs(denominator) < MINIMUM_NORMAL_BINARY64) {
         const least = Math.min(Math.abs(left), Math.abs(right));
         const weight = Math.max(w1, w2);
         const x = w1 / weight;

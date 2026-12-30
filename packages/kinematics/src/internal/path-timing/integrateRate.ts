@@ -35,12 +35,18 @@ export function integrateRate({
   const ease: number = Math.min(ramp, (end - start) / 2);
   const first: number = start + ease;
   const last: number = Math.max(first, end - ease);
-  const knots: readonly number[] = [
-    ...new Set([start, first, ...rate.times.filter((second) => second > first && second < last), last, end]),
-  ];
+  const knots: number[] = [start];
+  if (first > start) knots.push(first);
+  const rateTimes = rate.times;
+  for (let i: number = 0; i < rateTimes.length; ++i) {
+    const second: number = rateTimes[i]!;
+    if (second <= first) continue;
+    if (second >= last) break;
+    if (second > knots[knots.length - 1]!) knots.push(second);
+  }
+  if (last > knots[knots.length - 1]!) knots.push(last);
+  if (end > knots[knots.length - 1]!) knots.push(end);
 
-  const times: number[] = [start];
-  const coefficients: number[] = [];
   const findings: StagedFinding[] = [];
   const producer: string = "AutoMovieKinematicsPathTiming.integrate";
   if (ramp > ease)
@@ -50,36 +56,32 @@ export function integrateRate({
       reason: `Two ramps of ${ramp} s do not fit from ${start} to ${end} s. Each lasts ${ease} s.`,
       fix: "Shorten the ramps or lengthen the run.",
     }));
-  let worst: number = 0;
-  const cubic: Float64Array = new Float64Array(4);
-  const piece: Float64Array = new Float64Array(4);
+  const segmentCount: number = knots.length - 1;
+  const segmentCubics: Float64Array = new Float64Array(4 * segmentCount);
+  const segmentParts: Int32Array = new Int32Array(segmentCount);
   const sampleValues: Float64Array = new Float64Array(1);
   const sampleChanges: Float64Array = new Float64Array(1);
-  let value: number = begin;
-  for (const [index, to] of knots.slice(1).entries()) {
+  let worst: number = 0;
+  let totalParts: number = 0;
+  for (let index: number = 0; index < segmentCount; ++index) {
     const from: number = knots[index]!;
+    const to: number = knots[index + 1]!;
     const seconds: number = to - from;
     const before: ISpeed = to <= first
       ? { speed, change: 0 }
       : speedAt(from, "right");
     const after: ISpeed = from >= last ? REST : speedAt(to, "left");
+    const offset: number = 4 * index;
     writeCubicPiece(
-      cubic,
-      0,
+      segmentCubics,
+      offset,
       seconds,
       before.speed,
       before.change,
       after.speed,
       after.change,
     );
-    const [c0, c1, c2, c3] = cubic as unknown as readonly [number, number, number, number];
-    const gone = (u: number): number => u *
-      (c0 +
-      u * (c1 / 2 +
-      u * (c2 / 3 +
-      (u *
-      c3) / 4)));
-    const speedIn = (u: number): number => c0 + u * (c1 + u * (c2 + u * c3));
+    const c3: number = segmentCubics[offset + 3]!;
     const missed: number = (Math.abs(c3) *
       seconds *
       seconds *
@@ -110,24 +112,45 @@ export function integrateRate({
       }
       if (parts === 1) worst = Math.max(worst, missed);
     }
+    segmentParts[index] = parts;
+    totalParts += parts;
+  }
+
+  const times: Float64Array = new Float64Array(totalParts + 1);
+  const coefficients: Float64Array = new Float64Array(4 * totalParts);
+  times[0] = start;
+  let value: number = begin;
+  let outPiece: number = 0;
+  for (let index: number = 0; index < segmentCount; ++index) {
+    const from: number = knots[index]!;
+    const to: number = knots[index + 1]!;
+    const seconds: number = to - from;
+    const offset: number = 4 * index;
+    const c0: number = segmentCubics[offset]!;
+    const c1: number = segmentCubics[offset + 1]!;
+    const c2: number = segmentCubics[offset + 2]!;
+    const c3: number = segmentCubics[offset + 3]!;
+    const parts: number = segmentParts[index]!;
     for (let part: number = 1; part <= parts; ++part) {
-      const [low, high]: readonly [number, number] = [
-        (seconds * (part - 1)) / parts,
-        (seconds * part) / parts,
-      ];
+      const low: number = (seconds * (part - 1)) / parts;
+      const high: number = (seconds * part) / parts;
+      const lowGone: number = low * (c0 + low * (c1 / 2 + low * (c2 / 3 + (low * c3) / 4)));
+      const highGone: number = high * (c0 + high * (c1 / 2 + high * (c2 / 3 + (high * c3) / 4)));
+      const lowSpeed: number = c0 + low * (c1 + low * (c2 + low * c3));
+      const highSpeed: number = c0 + high * (c1 + high * (c2 + high * c3));
       writeCubicPiece(
-        piece,
-        0,
+        coefficients,
+        4 * outPiece,
         high - low,
-        value + gone(low),
-        speedIn(low),
-        value + gone(high),
-        speedIn(high),
+        value + lowGone,
+        lowSpeed,
+        value + highGone,
+        highSpeed,
       );
-      coefficients.push(piece[0]!, piece[1]!, piece[2]!, piece[3]!);
-      times.push(part === parts ? to : from + high);
+      ++outPiece;
+      times[outPiece] = part === parts ? to : from + high;
     }
-    value += gone(seconds);
+    value += seconds * (c0 + seconds * (c1 / 2 + seconds * (c2 / 3 + (seconds * c3) / 4)));
   }
   if (worst > 0)
     findings.push(stagedFinding(producer, {
@@ -143,8 +166,8 @@ export function integrateRate({
     findings,
     kind: "scalar",
     width: 1,
-    times: Float64Array.from(times),
-    coefficients: Float64Array.from(coefficients),
+    times,
+    coefficients,
   };
 
   function speedAt(second: number, side: AutoMovieCompilerSide): ISpeed {

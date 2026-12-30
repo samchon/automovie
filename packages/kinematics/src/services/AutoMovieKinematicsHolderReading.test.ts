@@ -196,4 +196,51 @@ describe("Who holds a body", (): void => {
     for (let index: number = 0; index <= 1000; ++index)
       apart(index / 100).forEach((one, pair) => assert.ok(Math.abs(one - begin[pair]!) <= 1e-12 * begin[pair]!));
   });
+
+  test("read scales linearly across N=8 vs 2N=16 relations and preserves edit/restore parity", (): void => {
+    const measure = (count: number): number => {
+      const related: relateBodies.IRelated = relateBodies({
+        end: count,
+        bodies: [{ rig: GROUND_RIG, id: "base" }, { rig: TWO_LEGGED_RIG, id: "actor" }],
+        relations: Array.from({ length: count }, (_, i) => ({
+          id: `step-${i}`, a: on(0), b: on(1, 0), from: i, to: i + 1, lead: 1,
+        })),
+      });
+      let phaseReads = 0;
+      const watchedSchedule = {
+        ...related.schedule,
+        phases: new Proxy(related.schedule.phases, {
+          get(target, prop) {
+            if (typeof prop === "string" && /^\d+$/.test(prop)) ++phaseReads;
+            const v = Reflect.get(target, prop, target);
+            return typeof v === "function" ? v.bind(target) : v;
+          },
+        }),
+      };
+      const first = acceptStaged(AutoMovieKinematicsHolderReading.read({ staging: related.staging, schedule: watchedSchedule }));
+      assert.ok(first.length > 0);
+      return phaseReads;
+    };
+    const r8 = measure(8);
+    const r16 = measure(16);
+    assert.ok(r8 > 0);
+    assert.ok(r16 <= 2 * r8 + 4);
+
+    // Edit and restore parity against fresh read.
+    const baseRelated = relateBodies({
+      end: 2,
+      bodies: [{ rig: GROUND_RIG, id: "base" }, { rig: TWO_LEGGED_RIG, id: "actor" }],
+      relations: [{ id: "hold", a: on(0), b: on(1, 0), lead: 1 }],
+    });
+    const editedRelated = relateBodies({
+      end: 2,
+      bodies: [{ rig: GROUND_RIG, id: "base" }, { rig: TWO_LEGGED_RIG, id: "actor" }],
+      relations: [{ id: "hold", a: on(0), b: on(1, 0), lead: 0 }],
+    });
+    const initial = acceptStaged(AutoMovieKinematicsHolderReading.read(baseRelated));
+    const edited = acceptStaged(AutoMovieKinematicsHolderReading.read(editedRelated));
+    const restored = acceptStaged(AutoMovieKinematicsHolderReading.read(baseRelated));
+    assert.notDeepEqual(edited, initial);
+    assert.deepEqual(restored, initial);
+  });
 });

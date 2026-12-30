@@ -1,3 +1,4 @@
+import { scaled } from "../authored-measures/scaled";
 import { quantity } from "../authored-measures/quantity";
 import { CAMELID_JOINT_ANGLES } from "./CAMELID_JOINT_ANGLES";
 import { CAMEL_COHORTS_MEASURES } from "./CAMEL_COHORTS_MEASURES";
@@ -49,8 +50,8 @@ export const CAMEL_SPECIES: IQuadrupedSpecies<CamelCohortsName> = {
         neck: m.neck,
         neckRadius: quantity("neckRadius"),
         head: m.head,
-        headRadius: 0.5 * m.headBreadth,
-        tail: 0.3 * m.withers,
+        headRadius: scaled(0.5, m.headBreadth),
+        tail: scaled<never>(0.3, m.withers),
       },
       fore: [0.3863, 0.5229, 0.2779, 0.1523],
       hind: [0.4534, 0.4683, 0.4192, 0.1337],

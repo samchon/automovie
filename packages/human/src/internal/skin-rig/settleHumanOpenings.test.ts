@@ -32,12 +32,46 @@ function rows(labels: Int32Array): Float64Array {
 }
 
 describe("openings of a closed skin", (): void => {
+  test("an unused pocket control cannot supply a missing opening or obstruct the globe", () => {
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const pocket: number[] = [4];
+    const coordinates = rows(Int32Array.of(0, 0, 0, 0, 1));
+    const settled = settleHumanOpeningRows({
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.25, 0.25],
+      indices: [0, 1, 2, 0, 3, 1, 1, 3, 2, 2, 3, 0],
+      coordinates, owners: ["head.mass", "eye.pocket"],
+    }, [["eye.pocket"]], notes, pocket);
+    assert.deepEqual(pocket, []);
+    assert.deepEqual(settled.incident, []);
+    assert.equal(coordinates[12], 1);
+    assert.deepEqual(notes.map(({ node, contract }) => [node, contract]), [
+      ["eye.pocket", "the skin has each of its openings"],
+    ]);
+  });
+
   test.each([16, 32])("registration reuses owned rows and ordered opening corners beside %i remote strips", (extra) => {
     const size = SIZE + extra;
     const grid = createHumanClosedGrid(size);
     const labels = Int32Array.from({ length: size * size }, (_, v) =>
       Number(block(Math.floor(v / size), v % size)));
     const complete = rows(labels);
+    let ownerReads = 0;
+    const drawing = {
+      owners: new Proxy(labels, {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++ownerReads;
+          return Reflect.get(target, key, target);
+        },
+      }),
+      charts: Float64Array.from({ length: 2 * labels.length }, (_, i) =>
+        i % 2 ? 0.25 : i / (2 * labels.length)),
+    };
+    const packed = settleHumanOpeningRows(
+      { ...grid, drawing, coordinates: new Float64Array(complete.length), owners: ["trunk", "eye.pocket"] },
+      [["eye.pocket"]],
+    );
+    assert.equal(ownerReads, labels.length);
+    assert.deepEqual(packed.coordinates, complete.map((x, i) => i % 3 === 2 ? Math.PI / 2 : x));
     const expected: number[] = [];
     for (let i = 0; i < grid.indices.length; i += 3) {
       const corners = grid.indices.subarray(i, i + 3);
@@ -45,6 +79,7 @@ describe("openings of a closed skin", (): void => {
     }
     let copiedBytes = 0;
     const counts: number[] = [];
+    const openingRows: number[] = [];
     for (const island of [false, true, false]) {
       const drawn = labels.slice();
       if (island)
@@ -54,8 +89,15 @@ describe("openings of a closed skin", (): void => {
       const notes: IAutoMovieConstructionDiagnostic[] = [];
       const settled = settleHumanOpeningRows(
         { ...grid, coordinates: source, owners: ["trunk", "eye.pocket"] },
-        [["eye.pocket"], ["mouth.sac"]], notes,
+        [["eye.pocket"], ["mouth.sac"]], notes, openingRows,
       );
+      const all = Array.from(labels.keys());
+      const control = all.filter((v) => settled.coordinates[3 * v] === 1);
+      assert.deepEqual(openingRows, control);
+      // The eye occupies seven rows of nine columns, independent of the
+      // length of the surrounding strips and of the repaired island.
+      assert.equal(openingRows.length, 7 * 9);
+      assert.ok(all.length > openingRows.length);
       assert.deepEqual(notes, [{
         node: "mouth.sac",
         contract: "the skin has each of its openings",

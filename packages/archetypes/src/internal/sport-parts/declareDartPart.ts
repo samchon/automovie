@@ -41,8 +41,8 @@ export function declareDartPart(
   const front: Measure = M.less(length, pointLength);
   const rear: Measure = M.less(front, barrelLength);
   const barrelRadius: Measure = M.times(0.5, barrelDiameter);
-  const needleRadius: Measure = M.times(0.5 * build.needle, barrelDiameter);
-  const stemRadius: Measure = M.times(0.5 * build.stem, barrelDiameter);
+  const needleRadius: Measure = M.times(M.times(0.5, build.needle), barrelDiameter);
+  const stemRadius: Measure = M.times(M.times(0.5, build.stem), barrelDiameter);
   const vaneLength: Measure = M.times(build.flight.long, flightWidth);
   const vaneThick: Measure = M.times(build.flight.thick, flightWidth);
 
@@ -51,7 +51,7 @@ export function declareDartPart(
     outer: [
       { x: 0, y: 0 },
       ...build.flight.edge.map(({ out, up }) => ({
-        x: M.times(0.5 * out, flightWidth),
+        x: M.times(M.times(0.5, out), flightWidth),
         y: M.times(up, vaneLength),
       })),
       { x: 0, y: vaneLength },
@@ -97,7 +97,7 @@ export function declareDartPart(
       color: colors.flight,
       weight: { type: "allocated" },
       shape: vaneShape,
-      turn: turnedFrame("y", i * 90),
+      turn: turnedFrame("y", M.times(i, 90)),
     };
   }
 

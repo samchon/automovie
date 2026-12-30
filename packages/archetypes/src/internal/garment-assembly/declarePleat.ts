@@ -3,14 +3,17 @@ import type { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMo
 export function declarePleat(
   { id, ridge, valley, angle = 180, ...fold }: G.IPleat,
 ): G.IPart {
+  const turn = `${id}.angle`;
   return {
+    figures: [{ id: turn, value: angle }],
     folds: [
-      { ...fold, id: `${id}.ridge`, points: ridge, degrees: -angle },
-      { ...fold, id: `${id}.valley`, points: valley, degrees: angle },
+      { ...fold, id: `${id}.ridge`, points: ridge, degrees: { at: 0, plus: { [turn]: -1 } } },
+      { ...fold, id: `${id}.valley`, points: valley, degrees: { at: 0, plus: { [turn]: 1 } } },
     ],
     limits: [
       {
         path: `${id}.angle`,
+        when: fold.when,
         value: angle,
         above: 0,
         maximum: 180,

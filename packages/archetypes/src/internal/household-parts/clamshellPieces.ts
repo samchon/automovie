@@ -39,7 +39,7 @@ export function clamshellPieces(
     -1,
     sum<string>(radius, scaled<string>(knuckle.behind, chamfer)),
   );
-  const leaf: Measure = difference<string>(scaled<string>(knuckle.leaf - 1, radius), axis);
+  const leaf: Measure = difference<string>(scaled<string>(difference<never>(knuckle.leaf, 1), radius), axis);
   const plastic = { matter: "plastic", color: colors.case } as const;
   const rim = (at: Measure, on?: string): IObjectPart.IPiece =>
     rodPiece(radius, quarter, {
@@ -81,8 +81,8 @@ export function clamshellPieces(
     }),
   };
   // Two knuckles of the base hold the one of the lid between them.
-  const apart: number = knuckle.width + knuckle.play;
-  for (const [name, place] of [["Left", apart], ["Right", -apart], ["Lid", 0]] as const) {
+  const apart = sum<never>(knuckle.width, knuckle.play);
+  for (const [name, place] of [["Left", apart], ["Right", scaled<never>(-1, apart)], ["Lid", 0]] as const) {
     const on = name === "Lid" ? { on: lid } : {};
     const width: Measure = scaled<string>(knuckle.width, radius);
     const x: Measure = scaled<string>(place, radius);
@@ -104,7 +104,7 @@ export function clamshellPieces(
   }
   const tabWidth: Measure = scaled<string>(build.tab, diameter);
   const tabDepth: Measure = scaled<string>(build.tabDepth, thickness);
-  const tabFoot: Measure = scaled<string>(1 - build.tabRoot, radius);
+  const tabFoot: Measure = scaled<string>(difference<never>(1, build.tabRoot), radius);
   const tabHeight: Measure = scaled<string>(0.625, thickness);
   pieces["tab"] = boxPiece([tabWidth, quarter, tabDepth], {
     ...plastic,

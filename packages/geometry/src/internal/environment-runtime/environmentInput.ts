@@ -33,6 +33,7 @@ import { environmentFinding } from "./environmentFinding";
 import { environmentPose } from "./environmentPose";
 import { placedModelPath } from "./placedModelPath";
 import { prepareModelAddress } from "./prepareModelAddress";
+import { prepareRepeatSelection } from "./prepareRepeatSelection";
 import { publishPartModel } from "./publishPartModel";
 import { readEnvironmentSource } from "./readEnvironmentSource";
 import { readEnvironmentSpace } from "./readEnvironmentSpace";
@@ -52,6 +53,7 @@ export function environmentInput(
   resolveSpace?: readEnvironmentSpace.Resolve,
   resolvePartUse?: environmentInput.ResolvePartUse,
   kinds?: ReadonlyMap<string, IEnvironmentKind<unknown>>,
+  site: IAutoMovieCompilerRequest.ISite = { selection },
 ): IAutoMovieResult<IEnvironmentInput, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IEnvironmentInput | null> {
   type Reference = IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentModelSource>;
   type Binding = IAutoMovieCompilerModel & {
@@ -62,7 +64,7 @@ export function environmentInput(
     [LENT_PRODUCT]: IAutoMovieCompilerModel["product"];
   };
   const scope: readonly IAutoMovieCompilerOwner[] = selection.scope ?? [];
-  const root = request.run({ selection }, (context) => read(context, { input: selection }));
+  const root = request.run(site, (context) => read(context, { input: selection }));
   if (root.value === null)
     return {
       success: false,
@@ -149,7 +151,7 @@ export function environmentInput(
           });
           return;
         }
-        const located = request.run<never, "dependency">({ selection }, () => ({
+        const located = request.run<never, "dependency">(site, () => ({
           success: false,
           value: null,
           errors: [
@@ -173,6 +175,7 @@ export function environmentInput(
               path: at.path,
               segments: at.segments,
               sources: at.sources,
+              iterations: [...at.iterations, ...finding.iterations],
               causes: [finding],
             });
           } else if (!hasFinding(targetList, at)) {
@@ -188,7 +191,7 @@ export function environmentInput(
       const modelPath = (row: IEnvironmentKind.IStand): IEnvironmentKind.Path =>
         row.direct ? row.path : [...row.path, "model"];
       const modelPaths = (): readonly IEnvironmentKind.Path[] =>
-        drawn.get(node)?.map(modelPath) ?? [["entries", entry.id, "content"]];
+        drawn.get(node)?.map(modelPath) ?? [fallbackPath];
       function hand(
         found: readonly IAutoMovieCompilerFinding[],
         targetRows?: readonly IEnvironmentKind.IStand[],
@@ -196,7 +199,9 @@ export function environmentInput(
         const rows = targetRows ?? drawn.get(node);
         const fresh: IAutoMovieCompilerFinding[] = [];
         for (const e of found) {
-          if (hasFinding(told, e)) continue;
+          // An inline model reads its enclosing declaration again. Report
+          // that declaration's admission once, before any of its uses.
+          if (hasFinding(told, e) || (e.producer === "compiler" && hasFinding(errors, e))) continue;
           told.push(e);
           fresh.push(e);
         }
@@ -204,10 +209,8 @@ export function environmentInput(
         if (rows) {
           for (const row of rows)
             for (const e of fresh) dependency(e, modelPath(row));
-        } else if ("part" in ref) {
-          for (const e of fresh) dependency(e, fallbackPath);
         } else {
-          for (const e of fresh) dependency(e);
+          for (const e of fresh) dependency(e, fallbackPath);
         }
       }
       function collectBaseWarnings(
@@ -233,39 +236,30 @@ export function environmentInput(
         }
       }
 
+      if (ref === null || typeof ref !== "object" ||
+          ("part" in ref && (ref.part === null || typeof ref.part !== "object"))) {
+        const invalid = request.run<never, "reference">(site, () => ({
+          success: false,
+          value: null,
+          errors: modelPaths().map((segments) => familyFinding(
+            "environment.model", "reference", segments, null, "Missing placed model.",
+            ref ? "Select a part-model in lexical scope." : "Supply a model or a reference in lexical scope.",
+          )),
+        }));
+        if (!invalid.success)
+          for (const e of invalid.errors)
+            if (!hasFinding(errors, e)) errors.push(e);
+        missing = true;
+        continue;
+      }
       let base: IEnvironmentInput.IModel | undefined;
       if ("part" in ref) {
         const partUse = detachModelData<IAutoMoviePartUse>(ref);
         let partScope: readonly IAutoMovieCompilerOwner[] = owners;
-        if (partUse.part === null || typeof partUse.part !== "object") {
-          const invalid = request.run<never, "reference">(
-            { selection },
-            () => ({
-              success: false,
-              value: null,
-              errors: modelPaths().map((segments) =>
-                familyFinding(
-                  "environment.model",
-                  "reference",
-                  segments,
-                  null,
-                  "Missing placed model.",
-                  "Select a part-model in lexical scope.",
-                ),
-              ),
-            }),
-          );
-          if (!invalid.success) {
-            for (const e of invalid.errors)
-              if (!hasFinding(errors, e)) errors.push(e);
-          }
-          missing = true;
-          continue;
-        }
         if (partUse.part.type === "reference") {
           const refPart = partUse.part;
           const address = request.run<readonly IAutoMovieCompilerOwner[], "reference">(
-            { selection },
+            site,
             (context) => {
               const chain = refPart.scope ?? owners;
               const path = resolve(
@@ -303,7 +297,7 @@ export function environmentInput(
           partScope = address.value;
         }
         if (!resolvePartUse) {
-          const unsupported = request.run<never, "unsupported">({ selection }, () => ({
+          const unsupported = request.run<never, "unsupported">(site, () => ({
             success: false,
             value: null,
             errors: [
@@ -348,7 +342,7 @@ export function environmentInput(
       } else {
         const target = ref.type === "reference" ? ref.target : ref.type;
         const address = request.run<readonly IAutoMovieCompilerOwner[], "reference">(
-          { selection },
+          site,
           (context) => {
             const chain = ref.type === "reference" && ref.scope
               ? ref.scope
@@ -504,7 +498,7 @@ export function environmentInput(
                 const value: number = Math.min(most, Math.max(least, asked));
                 if (value !== asked) {
                   const outside = request.run<never, AutoMovieEnvironmentFindingKind>(
-                    { selection },
+                    site,
                     () => ({
                       success: false,
                       value: null,
@@ -563,13 +557,15 @@ export function environmentInput(
     }
     if (missing) unavailable.push(entry.id);
   }
+  const repeats = root.value.space && prepareRepeatSelection(root.value.space);
   const space = root.value.space && readEnvironmentSpace(
     request, selection, root.value.space, resolveSpace,
-    (layout) => environmentInput(request.with(layout), { target: "environment", id: layout.id }, read, resolveSpace, resolvePartUse, kinds),
-    errors, warnings, source.links,
+    (layout, use) => environmentInput(request.with(layout), { target: "environment", id: layout.id },
+      read, resolveSpace, resolvePartUse, kinds, use),
+    errors, warnings, source.links, repeats,
   );
-  const spaceSights: readonly IEnvironmentInput.ISpaceSight[] = root.value.space
-    ? collectSpaceSights(root.value.space, [], ["space"], new Set(), source.choices)
+  const spaceSights: readonly IEnvironmentInput.ISpaceSight[] = root.value.space && repeats
+    ? collectSpaceSights(root.value.space, repeats, source.choices)
     : [];
   const value: IEnvironmentInput = {
     key,
@@ -591,68 +587,87 @@ export function environmentInput(
   }
 }
 
+/** Walk definitions once before expanding only the occurrences that declare a sight. */
 function collectSpaceSights(
-  space: IAutoMoviePartSpace,
-  prefix: readonly string[],
-  sourceSegments: readonly (string | number)[],
-  active: Set<IAutoMoviePartSpace>,
-  inherited?: Readonly<Record<string, string>>,
+  root: IAutoMoviePartSpace,
+  repeats: ReturnType<typeof prepareRepeatSelection>,
+  choices?: Readonly<Record<string, string>>,
 ): readonly IEnvironmentInput.ISpaceSight[] {
-  if (active.has(space)) return [];
-  active.add(space);
-  const activeState = space.layout?.choices ?? inherited;
-  const out: IEnvironmentInput.ISpaceSight[] = [];
-  for (let i: number = 0; i < (space.sights?.length ?? 0); ++i) {
-    const sight: IAutoMovieEnvironmentSight = space.sights![i]!;
-    out.push({
-      occurrence: prefix,
-      demand:
-        prefix.length === 0
-          ? sight
-          : {
-              ...sight,
-              from: [prefix[0]!, ...prefix.slice(1), ...sight.from],
-              to: [prefix[0]!, ...prefix.slice(1), ...sight.to],
-            },
-      segments: [...sourceSegments, "sights", i],
-      ...(activeState && { activeState }),
-    });
-  }
-  for (let i: number = 0; i < (space.children?.length ?? 0); ++i) {
-    const child = space.children![i]!;
-    if ("repeat" in child && child.repeat !== undefined) {
-      const { keys } = expandPartSpaceRepeat(child.repeat, [...sourceSegments, "children", i, "repeat"]);
-      for (const key of keys) {
-        const overrideSpace = child.repeat.byKey?.[key]?.space;
-        const memberSpace = overrideSpace ?? child.space;
-        const memberSource =
-          overrideSpace !== undefined
-            ? [...sourceSegments, "children", i, "repeat", "byKey", key, "space"]
-            : [...sourceSegments, "children", i, "space"];
-        out.push(
-          ...collectSpaceSights(
-            memberSpace,
-            [...prefix, child.name, key],
-            memberSource,
-            active,
-            activeState,
-          ),
-        );
-      }
-      continue;
+  const parents = new Map<IAutoMoviePartSpace, IAutoMoviePartSpace[]>([[root, []]]);
+  const demanded = new Set<IAutoMoviePartSpace>();
+  for (const space of parents.keys()) {
+    if (space.sights?.length) demanded.add(space);
+    for (const child of space.children ?? []) {
+      include(child.space, space);
+      if (child.repeat?.byKey) for (const override of Object.values(child.repeat.byKey))
+        if (override?.space) include(override.space, space);
     }
-    out.push(
-      ...collectSpaceSights(
-        child.space,
-        [...prefix, child.name],
-        [...sourceSegments, "children", i, "space"],
-        active,
-        activeState,
-      ),
-    );
   }
-  active.delete(space);
+  for (const space of demanded)
+    for (const owner of parents.get(space)!) demanded.add(owner);
+  if (!demanded.size) return [];
+  const active = new Set<IAutoMoviePartSpace>();
+  const out: IEnvironmentInput.ISpaceSight[] = [];
+  visit(root, [], ["space"], choices);
   return out;
+
+  function include(child: IAutoMoviePartSpace, parent: IAutoMoviePartSpace): void {
+    const owners = parents.get(child);
+    if (owners) owners.push(parent);
+    else parents.set(child, [parent]);
+  }
+
+  function visit(
+    space: IAutoMoviePartSpace, prefix: readonly string[], source: readonly (string | number)[],
+    inherited?: Readonly<Record<string, string>>,
+  ): void {
+    if (!demanded.has(space) || active.has(space)) return;
+    active.add(space);
+    const activeState = space.layout?.choices ?? inherited;
+    for (const [i, sight] of (space.sights ?? []).entries()) {
+      const demand: IAutoMovieEnvironmentSight = prefix.length ? {
+        ...sight,
+        from: [prefix[0]!, ...prefix.slice(1), ...sight.from],
+        to: [prefix[0]!, ...prefix.slice(1), ...sight.to],
+      } : sight;
+      out.push({ occurrence: prefix, demand, segments: [...source, "sights", i],
+        ...(activeState && { activeState }) });
+    }
+    for (const [i, child] of (space.children ?? []).entries()) {
+      const path = [...prefix, child.name];
+      const at = [...source, "children", i];
+      const repeat = child.repeat;
+      if (!repeat) {
+        visit(child.space, path, [...at, "space"], activeState);
+        continue;
+      }
+      const { byKey } = repeat;
+      if (!demanded.has(child.space) || active.has(child.space)) {
+        // A sparse override must follow station order, including numeric-looking keys.
+        if (!byKey) continue;
+        const selected: { key: string; space: IAutoMoviePartSpace; ordinal: number }[] = [];
+        for (const [key, value] of Object.entries(byKey)) {
+          if (!value?.space || !demanded.has(value.space)) continue;
+          const ordinal = repeats.ordinal(repeat, path, prefix.length, key);
+          if (ordinal !== undefined) selected.push({ key, space: value.space, ordinal });
+        }
+        selected.sort((a, b) => a.ordinal - b.ordinal);
+        for (const { key, space: member } of selected)
+          visit(member, [...path, key], [...at, "repeat", "byKey", key, "space"], activeState);
+        continue;
+      }
+      const expanded = expandPartSpaceRepeat(repeats.at(repeat, path, prefix.length), [], "compact");
+      const { generated } = expanded;
+      const count = generated?.count ?? expanded.keys.length;
+      for (let j = 0; j < count; ++j) {
+        const key = generated ? generated.prefix + j : expanded.keys[j]!;
+        const member = byKey && Object.hasOwn(byKey, key) ? byKey[key]?.space : undefined;
+        visit(member ?? child.space, [...path, key],
+          member ? [...at, "repeat", "byKey", key, "space"] : [...at, "space"], activeState);
+      }
+    }
+    active.delete(space);
+  }
 }
 
 export namespace environmentInput {

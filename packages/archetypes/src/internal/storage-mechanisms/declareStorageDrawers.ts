@@ -198,21 +198,21 @@ export function declareStorageDrawers(
           {
             parent: {
               part: null,
-              offset: { x: scaled(0.5 * sign, inner) },
+              offset: { x: scaled(scaled<never>(0.5, sign), inner) },
             },
             child: { part: `track${side}`, align: { x: outer, z: "max" } },
           },
           {
             parent: {
               part: null,
-              offset: { x: scaled(0.5 * sign, difference(inner, slideSpace)) },
+              offset: { x: scaled(scaled<never>(0.5, sign), difference(inner, slideSpace)) },
             },
             child: { part: `slide${side}`, align: { z: "max" } },
           },
           {
             parent: {
               part: null,
-              offset: { x: scaled(0.5 * sign, boxWidth) },
+              offset: { x: scaled(scaled<never>(0.5, sign), boxWidth) },
             },
             child: { part: `runner${side}`, align: { x: within, z: "max" } },
           },

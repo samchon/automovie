@@ -20,6 +20,6 @@ export namespace leggedWay {
     readonly animal: IPlacedModel;
 
     /** Metres to the left and ahead that it comes on in a pass. */
-    readonly stride: { readonly x?: number; readonly z?: number };
+    readonly stride: { readonly x: number; readonly z: number };
   }
 }

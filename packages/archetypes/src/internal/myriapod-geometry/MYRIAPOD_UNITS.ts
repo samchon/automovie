@@ -4,8 +4,10 @@ import type { AutoMovieArchetypeMyriapod } from "../../models/animals/wildlife/A
 
 /** Units of the measurements. */
 export const MYRIAPOD_UNITS: Readonly<
-  Record<AutoMovieArchetypeMyriapod.Dimension, AutoMovieModelUnit>
+  Record<AutoMovieArchetypeMyriapod.DrawKey, AutoMovieModelUnit>
 > = {
   length: "m",
   mass: "kg",
+  segments: "",
+  legless: "",
 };

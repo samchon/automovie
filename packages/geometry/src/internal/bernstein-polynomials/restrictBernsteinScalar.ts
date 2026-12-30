@@ -1,6 +1,4 @@
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
-
-import { restrictBernsteinVector } from "./restrictBernsteinVector";
+import { splitBernsteinScalar } from "./splitBernsteinScalar";
 
 /**
  * Restrict scalar coefficients while preserving their original chart
@@ -11,9 +9,9 @@ export function restrictBernsteinScalar(
   a: number,
   b: number,
 ): number[] {
-  return restrictBernsteinVector(
-    c.map((x: number): AutoMovieVector3Tuple => [x, 0, 0]),
-    a,
-    b,
-  ).map((p: AutoMovieVector3Tuple): number => p[0]);
+  if (!(0 <= a && a < b && b <= 1))
+    throw new Error("A restriction must lie in its original chart");
+  if (b === 1) return a === 0 ? c.slice() : splitBernsteinScalar(c, a)[1];
+  const left: number[] = splitBernsteinScalar(c, b)[0];
+  return a === 0 ? left : splitBernsteinScalar(left, a / b)[1];
 }

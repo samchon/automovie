@@ -23,9 +23,12 @@ export interface IAutoMoviePartCourse {
     | IAutoMovieModelCoursePath;
 
   /**
-   * Number of occurrences generated along the course. Required on `"circle"` and on a
-   * {@link chain} without {@link shape}; optional on `"line"`, `"oval"` and `"path"` when
-   * {@link spacing} determines the count, and on {@link scatter} when {@link IScatter.density}
+   * Number of occurrences generated along the course.
+   *
+   * Required on a `"circle"`, a {@link chain} without {@link shape} or a path with `sharedEnds`.
+   * Optional on `"line"`, `"oval"` and other `"path"` courses when
+   * {@link spacing} determines the count, on a line with {@link fill}, and on
+   * {@link scatter} when {@link IScatter.density}
    * determines the candidate count. Zero builds no occurrence without a finding when
    * {@link least} is `0`; negative, fractional, below {@link least} or oversized counts build
    * none and report one finding at the count.
@@ -48,9 +51,21 @@ export interface IAutoMoviePartCourse {
   /**
    * Distance between neighbouring occurrences in metres, or a bound (`most` / `least`) that
    * chooses equal steps over a `"line"`, `"oval"` or `"path"`. Absent when {@link count}
-   * alone determines placement.
+   * alone determines placement. With `sharedEnds`, omit `spacing` or set it to `link`.
    */
   readonly spacing?: IAutoMovieModelRepeat["spacing"];
+
+  /**
+   * Fill the remaining intervals of a straight `line` of stated length.
+   * Each interval carries one copy at its centre. With `spacing: { most }`,
+   * divide each interval into the fewest equal cells no longer than that
+   * spacing, with one copy at each cell's centre.
+   *
+   * Copies run in increasing order along the line. Omit `count`, `space`,
+   * `pattern`, `chain`, `scatter` and `travels`. Without `fill`, the usual
+   * course spacing places the copies.
+   */
+  readonly fill?: IAutoMoviePartCourse.IFill;
 
   /**
    * Step multiples along a `"line"` in units of {@link spacing}, cycling from the first
@@ -102,13 +117,44 @@ export interface IAutoMoviePartCourse {
   readonly scatter?: IAutoMoviePartCourse.IScatter;
 
   /**
-   * Optional motion carrying every occurrence evenly along the course as a local coordinate
+   * Optional motion carrying every occurrence along the course as a local coordinate
    * changes. Absent, each occurrence remains fixed at its course frame.
    */
   readonly travels?: IAutoMoviePartCourse.ITravel;
 }
 
 export namespace IAutoMoviePartCourse {
+  /** Length made available to each copy and the intervals left empty. */
+  export interface IFill {
+    /**
+     * Fresh quantity name bound to the length of this copy's interval or cell
+     * in metres. It must differ from the ordinal and enclosing dimensions.
+     */
+    readonly length: string;
+
+    /**
+     * Intervals `[low, high]` in metres along the line's axis from its aligned
+     * origin, with `low <= high`. Subtract their union in any order, ignoring
+     * portions outside the line. Only positive lengths remain. Use `least: 0`
+     * to allow none. Absent or empty, fill the whole line.
+     */
+    readonly exclude?: readonly (readonly [number, number])[];
+
+    /**
+     * Select whole intervals after subtracting `exclude` and before dividing by
+     * `spacing`. Number positive lengths from zero in order along the line.
+     * `only` keeps the listed intervals and `except` keeps the others.
+     *
+     * Indices are nonnegative safe integers. Repeated or absent indices have
+     * no further effect. Selection preserves order. An empty `only` keeps
+     * nothing, an empty `except` or no selection keeps everything. Copy keys,
+     * ordinals and the least count apply to the resulting copies.
+     */
+    readonly intervals?:
+      | { readonly only: readonly number[]; readonly except?: never }
+      | { readonly except: readonly number[]; readonly only?: never };
+  }
+
   /**
    * Keyed areal scatter placing occurrences across one named face of a sibling occurrence.
    *
@@ -211,17 +257,35 @@ export namespace IAutoMoviePartCourse {
     readonly by: string;
 
     /**
-     * Coordinate increment (degrees for a hinge, metres for a slide, or channel units) over
-     * which each occurrence advances to the next occurrence's place; nonzero. Negative values
-     * reverse travel direction. With `"distance"`, one unit of the coordinate
-     * advances each occurrence by one metre along the course, independently
-     * of how far apart the occurrences are.
+     * How far each occurrence travels as the local coordinate changes.
+     *
+     * A finite nonzero number gives the coordinate change in degrees for a
+     * hinge, metres for a slide or channel units for a channel. It advances
+     * each occurrence one pitch on an `oval` or `path`, or to the next place
+     * on a `line` or `circle`. A negative step reverses travel. Use a number
+     * for a `circle`, whose frames turn about a common origin.
+     *
+     * With `sharedEnds`, travel moves the first rear end along the path by
+     * one `link` per numeric step or one metre per unit with `"distance"`.
+     * The other ends follow in order.
+     *
+     * Otherwise numeric `spacing` fixes the pitch. If it does not divide the lap of an
+     * `oval` or a closed `path`, the last occurrence crosses the shorter gap
+     * to the first and continues past it within one step. With `count` alone
+     * or a `most` or `least` bound, the pitch is the equal spacing along the course.
+     *
+     * With `"distance"`, one coordinate unit advances each independent
+     * occurrence one metre along the `oval` or `path`, or straight between
+     * successive frame origins elsewhere. Only `"distance"` requires distinct
+     * origins for each straight move, including the return to the start.
      */
     readonly step: number | "distance";
 
     /**
-     * Loops the last occurrence back to the first when the course shape does not already
-     * state closure. `"circle"`, `"oval"` and closed `"path"` shapes are inherently closed.
+     * Return straight from the last occurrence to the first on a `line` or
+     * open `path`, skipping any unused tail. Omit this option with `sharedEnds`.
+     * The return takes one numeric step or its length in metres with
+     * `"distance"`. A `circle`, an `oval` and a closed `path` already loop.
      */
     readonly closed?: true;
   }

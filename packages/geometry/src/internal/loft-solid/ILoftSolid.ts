@@ -6,6 +6,8 @@ export interface ILoftSolid {
   readonly normals: Float64Array;
   /** Sketch number along the part and share around it, per vertex. */
   readonly charts: Float64Array;
+  /** Cumulative mean chord lengths of the authored columns, including closure. */
+  readonly phases?: readonly number[];
   /** Place of each sketch on the scale of `ILoftSolidSketch.places`. */
   readonly places?: readonly number[];
   /** Sketches after which a ring comes back to the first. Zero for open lofts. */
@@ -15,6 +17,8 @@ export interface ILoftSolid {
   /** True where the chart's order had to be reversed for outward triangles. */
   readonly reversed?: boolean;
   readonly triangles: Int32Array;
+  /** Unsplit section cells at the first slot of each grid span in the hierarchy. */
+  readonly sections?: Int32Array;
   /** Bounds of the hierarchy's nodes, six numbers each, the root first. */
   readonly bounds: Float64Array;
   /** Two numbers per node: children, or first triangle and negative count. */

@@ -68,6 +68,24 @@ test("rests each foot of a bar stool on its half of the bar", (): void =>
     stool.stands("rightFootrest", [-0.5 * leg, 0.34, leg], [0, 1, 0]);
   }));
 
+test("keeps the stated pan and footrest heights when drawing seat diagonals", () => {
+  const stool = Seat.part({
+    kind: "barStool", seatHeight: 0.8, seatWidth: 0.4, leg: 0.06, footrestDrop: 0.38,
+  });
+  readPart(stool, (part) => {
+    part.stands("seat", [0, 0.8, 0.2]);
+    part.stands("footrest", [0, 0.42, 0.17 * Math.SQRT1_2]);
+  });
+  const sofa = Seat.part({
+    kind: "sofa", seatHeight: 0.48, seatWidth: 0.6, seatDepth: 0.5, cornerGap: 0.01,
+  });
+  readPart(sofa, (part) => {
+    const reach = 0.375 - 0.005 * Math.SQRT1_2;
+    part.stands("seat", [0, 0.48, 0.25]);
+    part.stands("leftCornerSeat", [0.6 - reach, 0.48, reach - 0.25]);
+  });
+});
+
 test("widens a shared seat by its places", (): void =>
   readPart(Seat.part({ kind: "bench", places: 3 }), (bench) => {
     bench.spans([-0.915, 0, -0.31], [0.915, 0.9125, 0.28]);

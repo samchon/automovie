@@ -141,3 +141,33 @@ describe("preparePinnedElasticaParameter", () => {
     assert.throws(() => parameter(-1));
   });
 });
+
+test("equal chord tolerance costs fewer probes than halving the parameter interval", () => {
+  const read = preparePinnedElasticaParameter();
+  const first = Object.getOwnPropertyDescriptor(ELLPE_P, "0")!;
+  for (const m of [0.05, 0.53, 0.9, 0.999]) {
+    const target = pinnedElasticaChord(m);
+    let probes = 0;
+    let answer: number;
+    try {
+      Object.defineProperty(ELLPE_P, "0", { get() { ++probes; return first.value; } });
+      answer = read(target);
+    } finally {
+      Object.defineProperty(ELLPE_P, "0", first);
+    }
+    assert.ok(Math.abs(pinnedElasticaChord(answer) - target) <= PINNED_ELASTICA_TOLERANCE);
+    let low = 0;
+    let high = PINNED_ELASTICA_HIGHEST;
+    let halves = 0;
+    for (;;) {
+      const at = (low + high) / 2;
+      const delta = pinnedElasticaChord(at) - target;
+      ++halves;
+      if (Math.abs(delta) <= PINNED_ELASTICA_TOLERANCE) break;
+      assert.ok(halves < 64);
+      if (delta > 0) low = at;
+      else high = at;
+    }
+    assert.ok(probes > 0 && probes < halves);
+  }
+});

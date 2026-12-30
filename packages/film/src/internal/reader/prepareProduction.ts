@@ -65,7 +65,7 @@ export function prepareProduction(
     );
     if (!hasShotLayer) continue;
     knownShots = new Map();
-    for (const candidate of bound.bindings.values()) {
+    for (const [entryId, candidate] of bound.bindings) {
       if (knownShots.has(candidate.shot.id)) continue;
       const layers: resolveShotScreenLayers.DynamicLayer[] = [];
       for (const track of candidate.shot.surfaceGraphics ?? []) {
@@ -82,6 +82,7 @@ export function prepareProduction(
         }
       }
       knownShots.set(candidate.shot.id, {
+        entryId,
         duration: displayTime(
           subtractTime(candidate.range.end, candidate.range.start),
         ),
@@ -258,17 +259,17 @@ export function prepareProduction(
       b: IAutoMovieCompilerFilm.IEvent,
     ): number => a.productionSecond - b.productionSecond,
   );
-  return conclude<ProductionReader | null>(
-    new ProductionReader(
-      bound,
-      plays,
-      events,
-      continued,
-      cuts,
-      found,
-      stages,
-      playDependencies,
-    ),
+  const reader = new ProductionReader(
+    bound,
+    plays,
+    events,
+    continued,
+    cuts,
     found,
+    stages,
+    playDependencies,
   );
+  // A finding's value or cause can refer to a declaration used by the
+  // reader. Give the first caller the same isolation as every later caller.
+  return conclude<ProductionReader | null>(reader, reader.preparationFindings);
 }

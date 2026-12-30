@@ -15,6 +15,19 @@ import { planSpans } from "./planSpans";
 import { uniteSpans } from "./uniteSpans";
 
 describe("Choosing the next solves of one step", (): void => {
+  test("a new mandatory boundary replaces a previously rejected contact split", () => {
+    const prior = { ...solvedOf(spanAt(0, 1)), between: [0.5], unjoined: [0.5] };
+    const next = planSpans([prior], [{ ...spanAt(0, 1, 0), seconds: Float64Array.of(0, 0.5, 1) }],
+      checkedAt(0.5), true, IDS);
+    assert.ok(next.works && next.works.length === 1);
+    const work = next.works[0]!;
+    assert.deepEqual([...work.span.seconds], [0, 0.5, 1]);
+    assert.deepEqual(work.between, []);
+    assert.equal(work.unjoined, undefined);
+    assert.equal(work.under, null);
+    assert.deepEqual(next.ended, []);
+  });
+
   test("one correction accumulates each reported index once in first-seen order", () => {
     for (const count of [32, 64]) {
       const known = solvedOf(spanAt(0, 1));

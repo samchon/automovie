@@ -22,13 +22,12 @@ export function createDrinkwareArchetype(
   > = params.form === undefined ? DRINKWARE_REFERENCE[params.kind] : {};
   // An outline that states none has no widest place between floor and rim.
   const belly: number = params.belly ?? reference.belly ?? 1;
-  const level: number | null =
-    fill === 0 ? null : (params.level ?? fill * form.full);
+  const filled = fill !== 0;
   return declareDrinkware(
     params,
     form,
-    drawDrinkware(measures, form, reference, level, seed),
+    drawDrinkware(measures, form, reference, filled, seed),
     belly,
-    level,
+    filled,
   );
 }

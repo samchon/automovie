@@ -42,10 +42,9 @@ export function locateMeshGap(
           gap: Infinity,
         },
       };
-  const scratch: Float64Array = new Float64Array(3);
-  visitMeshGap(first.root, second.root, best, scratch);
+  visitMeshGap(first.root, second.root, best);
   const places: { first: number[]; second: number[] } =
-    materializeMeshGapWitness(witness);
+    materializeMeshGapWitness(best.exact!);
   return {
     distance: best.margins?.gap ?? best.distance ?? Math.sqrt(best.distance2),
     ...places,

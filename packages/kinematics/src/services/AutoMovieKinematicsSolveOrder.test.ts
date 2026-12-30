@@ -499,6 +499,38 @@ describe("Order of solving", (): void => {
     assert.ok(count.carried > 0 && count.after > 0);
   });
 
+  test("one-shot order skips cache-key formatting and preserves edit/restore/fresh parity", (): void => {
+    const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(PERSON_LIFTS_STAGING));
+    const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
+    const active = relations(staging);
+    let joinCalls: number = 0;
+    const wrapInt32 = (arr: Int32Array): Int32Array =>
+      new Proxy(arr, {
+        get(target, prop) {
+          if (prop === "join") ++joinCalls;
+          const value = Reflect.get(target, prop, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+    const countedActive = wrapInt32(active);
+    const countedRows = wrapInt32(new Int32Array());
+    const initial = acceptStaged(AutoMovieKinematicsSolveOrder.order({
+      staging, reads, active: countedActive, open: null, rows: countedRows,
+    }));
+    // One-shot public order must not format discarded cache keys via active.join()/rows.join().
+    assert.equal(joinCalls, 0);
+
+    // Edit open freedoms (fix roots) -> check fresh parity -> restore to null -> check initial parity.
+    const edited = acceptStaged(AutoMovieKinematicsSolveOrder.order({
+      staging, reads, active, open: joints(staging), rows: new Int32Array(),
+    }));
+    assert.ok(edited.parts.length >= initial.parts.length);
+    const restored = acceptStaged(AutoMovieKinematicsSolveOrder.order({
+      staging, reads, active, open: null, rows: new Int32Array(),
+    }));
+    assert.deepEqual(restored, initial);
+  });
+
   /** A frame in the middle of a link, or that of the world for body -1. */
   function on(body: number, link: number): Extract<IAutoMovieResolvedFrame, { readonly type: "fixed" }> {
     return { type: "fixed", body, link, site: -1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } };

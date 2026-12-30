@@ -1,39 +1,47 @@
 # src/primitives/pose/AutoMovieMotionControl.ts#AutoMovieMotionControl.turn
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-Declares one scoped group publishing `begin` and `end` instants and a coordinate run: two keys at a constant rate, or four keys starting and ending at rest when the author states `ramp` (`src/internal/control/turnControl.ts:23-86`). `from`, `to`, `duration`, `ramp` and a `start` in seconds are `IAutoMovieStagingNumber`, and `start` may instead be an instant reference (`AutoMovieMotionControl.ts:34-56`). A start that is neither a literal nor a moment is bounded from a scoped `origin` instant at second 0 (`turnControl.ts:27-40`).
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The builder computes no number and inspects no body. The form of `start` and an absent `ramp` only select which nodes are declared. The secant rate, the join length and the two inner key values are stated as `sum` and `least` nodes over the authored `from`, `to`, `duration` and `ramp`, which the staging reader evaluates (`src/internal/control/turnControl.ts:47-69`, `src/internal/statement/sum.ts:3-19`).
+Declares one signed coordinate run over a duration measured from a named or absolute start. The group publishes `begin` and `end`. A constant run keeps its signed rate. For a ramped run the author supplies both the ramp duration and the maximum share each ramp may occupy. The historical runs below used explicit keys with `sum` and `least` expressions in the builder.
 
-- satisfied: true
+`AutoMovieMotionControl.test.ts` plays both secant directions, rates at rest, joins and a reversal, sibling controls and starts from another scope, zero duration and missing roles, a capped ramp, "Bound the entire control ramp by its declared speed and acceleration", "a turn reserves the stated ramp share at each end" with shares 0.4 and 0.125, sampling rates at 8 and 16 subdivisions and checking the final angle (`AutoMovieMotionControl.test.ts:288-304`), "a ramped turn that begins at a moment joins the rest before it and the rest behind it" (angle samples and `assertJoined` at the cue, `begin` and `end`), the reported speed jump, a value out of range, "a manner varies a short straight turn..." from two table levels and "a seeded start and duration move the named turn and wheel release together" through `checkVaried`, which replays seeds 7 and 19 in fresh compilers and adds two table rows (`internal/test/staging/checkManner.ts:44-54`, `checkVaried.ts`, `withStageCompiler.ts:34-40`, `assertJoined.ts:72-100`).
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+Earlier CI passed all 17 cases in the cited Motions test file. Those results predate the current test changes.
 
-`AutoMovieMotionControl.test.ts` plays turns through the public SDK, follows the signed secant in both directions, reads the rates at rest, at the joins and at a reversal, checks untouched sibling controls and relative starts from another scope, and verifies rejection of zero duration and missing body or control roles. It plays a ramp capped by a short duration, reads the speed jump reported for an unramped reversal, and reads the finding for a value beyond the range beside the stop the control reaches. "a manner varies a short straight turn by level %i across its full duration" draws `from`, `to` and `duration` from a table at two stated levels. "a seeded start and duration move the named turn and wheel release together" runs `checkVaried`: one seed repeats, another differs, the act beside it outside `of` keeps the stated mean, and the half turn and release hold each time.
+`AutoMovieMotionControl.test.ts:607-623` cuts the two ramps at 0.125 s and 0.875 s. Both cuts retain the angle across the boundary, respectively 2.5° and 57.5°, and approach at 40°/s. Lines 364-376 compare the reported gap on `over/turn` against 150° minus the returned 120° stop. Earlier filtered runs failed twice in nine cases and then passed nine. The earlier check looked for the wrong path `over/way`.
 
-- satisfied: true
+Vitest previously passed all 35 cases across both Signal files and the Control file. The combined selection passed 41 of 42 cases. The failure concerned a slide in Contact.
+
+The former `turnControl` wrote the same `duration` in the `end` bound and in the rates of `turn`. A draw per occurrence can differ across those statements even when its key is explicit. An unkeyed ramp also occurred in several fields. The existing fixed and table cases do not establish draw identity.
+
+`turnControl.ts` now states `group.run` with the signed endpoints, the body and control, the local `begin` and `end` names, one duration and the optional pair of ramp seconds and limiting share. It retains an absolute origin only for a deferred start. The public run owns the keyed wish and end clock. The builder computes neither slopes nor intermediate angles. `AutoMovieMotionControl.test.ts` still inspects four explicit input keys in one case. That observation must address the run and its generated keys. The release, reversal, speed and missed-stop results above predate this declaration and cannot certify it.
+
+A start given by a table or per-body draw is read on `begin`, which carries no body of its own. Unlike the generated run keys, the instant can miss a body-wide manner without `of`. Explicit selection of `begin` must continue to work. The general staging reader owns the missing association.
+
+`turnControl` keeps the deferred start on `begin` inside the group containing the public `run`. `act` likewise keeps planned instants in the group of each movement. In Kinematics, `numberBodyIds` in `src/internal/staging-reading/statementBodyIds.ts` supplies the sole participating body to `drawNumber` and `plainNumber` without changing the address used by `findManners`. Explicit `begin` selection, omitted `of`, per-body seeds and an ambiguous group still need independent checks through the turn and timed attachment.
+
+- satisfied: false
 
 # src/primitives/pose/AutoMovieMotionControl.ts#AutoMovieMotionControl.attach
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-Declares a serializable half-open `[from, to)` port-to-port attachment interval between two staged bodies (`AutoMovieMotionControl.ts:72-95`, `src/internal/control/attachPart.ts:11-21`).
-
-- satisfied: true
-
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Passes authored endpoints, instants, and optional location directly into one `IAutoMoviePartAttachment` record without calculation (`src/internal/control/attachPart.ts:11-21`).
+Declares a half-open `[from, to)` port-to-port attachment between two staged bodies by passing the authored endpoints, instants and optional location into one `IAutoMoviePartAttachment` record (`internal/control/attachPart.ts`); `to: null` lasts to the end of the staging. Nothing is computed.
 
-- satisfied: true
+`src/executable/cases/staged/composedPanel.test.ts` plays `attach` through `compiler.parts.scene`: support until `to` or to the end with `to: null`, continuity of pose and angular velocity across release, a missing port answering no play, a fixed tyre reporting `missed` with its compiled motion, and seeded release times. The fresh compilers repeat seeds 7 and 19 under both gravity directions (`composedPanel.test.ts:577-584,781-796`). `AutoMovieMotionControl.test.ts:183-231` uses `checkVaried` for the turn start and duration. It checks the wheel seat against the mount and the drop after release. `checkManner.ts:44-54` compares each replay through `assertJoined.ts:72-100`, including both sides of each event and group boundary.
 
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+Earlier CI passed all 21 cases in the two cited Motions test files. This includes the release case before the fresh-session checks were expanded.
 
-`src/executable/cases/staged/composedPanel.test.ts:529-839` plays `attach` through `compiler.parts.scene`: the hub supports the tyre until `to` or, with `to: null`, to the end, the release follows a turn whose duration a table varies, and position, orientation and angular velocity agree on both sides of a release. A missing support port is a missing part: `parts.scene` answers no play and a finding that names it. The same test gives the attachment to `parts.scene` under a seeded manner: one seed repeats the release, another moves it, under both directions of gravity, and a second turn outside `of` keeps its three stated angles under both table levels and every seed. It also attaches a fixed tyre, which cannot be kept, and reads `success: false` with a `missed` finding and no play. The same failed answer carries the compiled motion: the finding names its relation and the stated `location`, the support stands at 0.03 m and the base 20 mm above it through the attachment interval, and the relation is gone from the right of `to`. A missing port answers no motion.
+`composedPanel.test.ts:744-796,821-827` compares the world samples on either side of release and at 2 s in fresh compilers for seeds 7 and 19. Each seed covers a regular bore under gravity and a wider bore under both gravity directions. Downward gravity seats the tyre. Reversed gravity with the wider bore gives free flight from rest. Each case checks vertical position and speed against those predictions.
 
-- satisfied: true
+`AutoMovieMotionControl.test.ts` previously passed the named and open-ended attachment cases. The two separate `composedPanel.test.ts` replays passed for seeds 7 and 19 respectively.
+
+The original combined attachment case hit the 45 s local cap in three earlier attempts. The isolated case also reached the cap.
+
+`composedPanel.test.ts:565-575,797-924` now reports four cases sharing a compiler when run together. The missing mount, both timed releases, the open attachment, and repeated and distinct seeds previously passed. The fixed tyre and midpoint release previously passed separately. The first ties the source of the missed attachment to the returned motion and measures its 20 mm offset while active. The second checks the support on both sides of release, the seat within 1 mm, the orientation and the angular velocity of π/4 rad/s. These two runs covered the four checks in pairs.
+
+Earlier fresh-compiler checks passed under both directions of gravity for seeds 7 and 19 respectively. For seed 19 Vitest reported one pass in 38.08 s and exited with code 0. The local wrapper reached its 45 s limit and found the process already gone.
+
+The earlier attachment sessions predate the current compilation changes. Independent review still needs the half-open release, the relative transform of the two ports, the carried size and the impossible connection findings on this revision.
+
+- satisfied: false

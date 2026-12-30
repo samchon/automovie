@@ -36,7 +36,7 @@ export function preparePlacedPlay(
     index = { byShot, byId };
     return index;
   }
-  function playAt(seconds: number, placed?: IShotEffectPlacement): IAutoMovieSequenceDisplay.IEntry | null {
+  function resolve(seconds: number, placed?: IShotEffectPlacement): IAutoMovieSequenceDisplay.IEntry | null {
     if (placed === undefined) {
       let low: number = 0;
       let high: number = entries.length;
@@ -64,7 +64,27 @@ export function preparePlacedPlay(
       throw new Error(`No play of shot "${shot}" stands at its second ${time} at ${seconds} s of the film`);
     return entry;
   }
+  // Environment, bodies, surface graphics and drawn sources share one
+  // placement. Keep only that answer, never a history of sampled instants.
+  let last: {
+    seconds: number;
+    shot: string | undefined;
+    time: number | undefined;
+    entryId: string | undefined;
+    entry: IAutoMovieSequenceDisplay.IEntry | null;
+  } | undefined;
+  function playAt(seconds: number, placed?: IShotEffectPlacement): IAutoMovieSequenceDisplay.IEntry | null {
+    const shot = placed?.shot;
+    const time = placed?.time;
+    const entryId = placed?.entryId;
+    if (last && Object.is(last.seconds, seconds) && last.shot === shot &&
+        Object.is(last.time, time) && last.entryId === entryId) return last.entry;
+    const entry = resolve(seconds, placed);
+    last = { seconds, shot, time, entryId, entry };
+    return entry;
+  }
   return Object.assign(playAt, {
+    reset: (): void => { last = undefined; },
     first: (shot: string) => occurrences().byShot.get(shot)?.[0],
     named: (id: string) => occurrences().byId.get(id),
   });
@@ -72,6 +92,7 @@ export function preparePlacedPlay(
 
 interface IPlacement {
   (seconds: number, placed?: IShotEffectPlacement): IAutoMovieSequenceDisplay.IEntry | null;
+  reset(): void;
   first(shot: string): IAutoMovieSequenceDisplay.IEntry | undefined;
   named(id: string): IAutoMovieSequenceDisplay.IEntry | undefined;
 }

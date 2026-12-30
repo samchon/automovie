@@ -1,3 +1,4 @@
+import { AutoMovieGeometryEnvironment } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerRegistry,
@@ -5,6 +6,7 @@ import type {
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentCollisionWorld,
   IAutoMovieFrameReference,
+  IAutoMoviePartSpace,
   IAutoMovieStagedSample,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -17,6 +19,7 @@ import { environmentRegionPoints } from "../camera/environmentRegionPoints";
 import { focusMarks } from "../camera/focusMarks";
 import type { frameInputs } from "../camera/frameInputs";
 import type { IFindings } from "../diagnostics/IFindings";
+import { causedFinding } from "../diagnostics/causedFinding";
 import { conclude } from "../diagnostics/conclude";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { gather } from "../diagnostics/gather";
@@ -55,6 +58,7 @@ export function prepareStagedScene(
   resolveEnvironmentPoints?: (
     path: readonly [string, ...string[]],
   ) => readonly IAutoMovieVector3[] | null,
+  space?: IAutoMoviePartSpace,
 ): IFilmResult<IStagedScene, IStagedScene | null> {
   const { tolerance, replaces, grounds, asked: played, compiled } = staging;
   const { report } = compiled;
@@ -86,19 +90,16 @@ export function prepareStagedScene(
   const followed: ReturnType<typeof AutoMovieKinematicsFramePlaying.prepare> = AutoMovieKinematicsFramePlaying.prepare(
     { motion, frames: [...asked.values()], tolerance: tolerance.distance },
   );
-  if (!named.success || !prepared.success || !followed.value) return { success: false, value: null,
-    errors: [named, prepared, followed].flatMap((result) => result.success ? [] : result.errors).map((
-      { expected, reason, fix, value },
-    ) =>
-      filmFinding("film.prepare", "service", ["scene", "staging"], value, expected, reason, fix)) };
-  const { value: names } = named;
-  const { value: player } = prepared;
-  const { value: follower } = followed;
-
   const told: IFindings = { errors: [], warnings: [] };
+  for (const result of [named, prepared])
+    for (const cause of [...(result.success ? [] : result.errors), ...(result.warnings ?? [])])
+      (cause.severity === "warning" ? told.warnings : told.errors).push(
+        causedFinding("film.prepare", "service", ["scene", "staging"], cause.value, cause),
+      );
   function tell(
-    { expected, reason, fix, value, segments, severity }: IAutoMovieCompilerRegistry.IRelative<string>,
+    cause: IAutoMovieCompilerRegistry.IRelative<string>,
   ): void {
+    const { value, segments, severity } = cause;
     const [, index, ...inside] = segments;
     const key: object | undefined = typeof index === "number"
       ? keys[index]
@@ -106,13 +107,17 @@ export function prepareStagedScene(
     const at: readonly (string | number)[] = key === undefined
       ? ["scene", "staging"]
       : [...(places.get(key) ?? ["placement"]), ...inside];
-    (severity === "warning" ? told.warnings : told.errors).push({
-      ...filmFinding("film.prepare", "framing", at, value, expected, reason, fix),
-      ...(severity ? { severity } : {}),
-    });
+    (severity === "warning" ? told.warnings : told.errors).push(
+      causedFinding("film.prepare", "framing", at, value, cause),
+    );
   }
   for (const error of followed.success ? [] : followed.errors) tell(error);
   for (const warning of followed.warnings ?? []) tell(warning);
+  if (!named.value || !prepared.value || !followed.value)
+    return conclude<IStagedScene | null>(null, told);
+  const { value: names } = named;
+  const { value: player } = prepared;
+  const { value: follower } = followed;
 
   const placed: Map<string, IAutoMovieEnvironment.IPlacement> = new Map();
   const unconditionalPlaced: Map<string, IAutoMovieEnvironment.IPlacement> =
@@ -131,11 +136,15 @@ export function prepareStagedScene(
     { readonly body: number; readonly from: number }
   > = new Map();
   const pickups = new Map<number, number | null>();
-  for (const [body, { path, iterations, from }] of replaces) {
-    const found: IAutoMovieEnvironment.IPlacement | undefined =
-      placements.find((item): boolean =>
-        placementMatches(item, { path, iterations }),
-      );
+  let resolvePath: ReturnType<typeof AutoMovieGeometryEnvironment.prepareReplacementPaths> | undefined;
+  for (const [body, replacement] of replaces) {
+    const { path, iterations, from } = replacement;
+    let found = placements.find((item) => placementMatches(item, replacement));
+    if (!found && space && iterations.length) {
+      resolvePath ??= AutoMovieGeometryEnvironment.prepareReplacementPaths(space);
+      const occurrence = resolvePath(replacement);
+      found = placements.find((item) => placementMatches(item, { path: occurrence, iterations }));
+    }
     if (found) {
       if (from === undefined) {
         unconditionalPlaced.set(body, found);

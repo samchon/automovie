@@ -1,7 +1,11 @@
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
+import { readPart } from "../../../internal/test/archetypes/readPart";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { turnParent } from "../../../internal/test/part-changes/turnParent";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { assertRoundMass } from "../../../internal/test/parts/assertRoundMass";
 import { readObjects } from "../../../internal/test/parts/readObjects";
@@ -125,4 +129,145 @@ test("takes the blade and the ring that it publishes in place of its own", () =>
       assertTriple(site("heavier", "tip").at, [0, 0, 0.09], "the same tip");
     },
   );
+});
+
+test("fits left-handed blades and wider handles to the stated lap and screw", () => {
+  const sizes = {
+    ...SIZE,
+    overlap: 0.006,
+    handleOffset: 0.02,
+    handedness: "left",
+    bladeMatter: "aluminium",
+    handleMatter: "plastic",
+    screw: 0.004,
+    rimHeight: 0.008,
+  } as const;
+  readObjects(
+    {
+      shears: Shear.create(sizes),
+      wide: Shear.create({ ...sizes, screw: 0.008 }),
+      steel: Shear.create({ ...sizes, handleMatter: "steel" }),
+      blade: Shear.blade({ ...sizes, matter: "aluminium", pivotSide: "top", kg: 0.03 }),
+    },
+    ({ site, port, weigh, extent }) => {
+      for (const id of ["shears", "blade"])
+        assertTriple(site(id, "cutEdge").at, [-0.003, 0, 0.045], "left lap");
+      assertTriple(port("blade", "handleMount").at, [-0.02, -0.00125, -0.055], "ring mount");
+      assert.ok(Math.abs(weigh("blade").mass - 0.03) < 1e-9);
+      assertTriple(site("shears", "fingerRing").at, [-0.02, -0.00125, -BEHIND], "offset");
+      const { min, max } = extent("shears");
+      assert.ok(Math.abs(max.y - min.y - 0.0105) < 1e-9);
+      const { mass } = weigh("shears");
+      assertRoundMass(weigh("wide").mass - mass, 2712 * Math.PI * (0.004 ** 2 - 0.002 ** 2) * 0.005);
+      const rims = 2 * Math.PI * (0.016 ** 2 - 0.011 ** 2) * 0.008;
+      assertRoundMass(weigh("steel").mass - mass, (7850 - 925) * rims);
+    },
+  );
+});
+
+test("turns a finger freely inside a rubber-lined plastic ring", () => {
+  const holds = { turnY: { type: "open" } } as const;
+  const part = Shear.ringHandle({
+    ringBore: 0.022,
+    rimWidth: 0.005,
+    matter: "plastic",
+    gripMatter: "rubber",
+    holds,
+  });
+  const fixture = openPartFixture({ ring: part });
+  try {
+    const rig = requireArchetypeFixture(fixture.compiler.model.product(
+      { type: "reference", target: "part-model", id: "ring" }, { type: "statedRig" },
+    ));
+    const grip = rig?.sites?.find(({ id }) => id === "grip");
+    assert.equal(grip?.material, "rubber");
+    assert.deepEqual(grip.holds, holds);
+    assertRoundMass(fixture.weigh("ring").mass, 925 * Math.PI * (0.016 ** 2 - 0.011 ** 2) * 0.005);
+  } finally {
+    fixture.close();
+  }
+});
+
+test("keeps both replacement blades and lined rings through each hand's opening under a turned parent", () => {
+  for (const [handedness, side] of [
+    ["right", 1],
+    ["left", -1],
+  ] as const) {
+    const sizes = {
+      ...SIZE,
+      handedness,
+      overlap: 0.006,
+      handleOffset: 0.02,
+      bladeMatter: "aluminium",
+      handleMatter: "plastic",
+      screw: 0.004,
+      rimHeight: 0.008,
+    } as const;
+    const lower = Shear.blade({ ...sizes, pivotSide: "top", matter: "aluminium" });
+    const upper = Shear.blade({ ...sizes, pivotSide: "bottom", matter: "aluminium", kg: 0.03 });
+    const holds = { turnY: { type: "open" } } as const;
+    const ring = Shear.ringHandle({ ...sizes, matter: "plastic", gripMatter: "rubber", holds });
+    const mounted = Shear.create({
+      ...sizes,
+      lowerBlade: lower,
+      upperBlade: upper,
+      thumbHandle: ring,
+      fingerHandle: ring,
+    });
+    const raised = turnParent(mounted, { xyz: [1, 2, 3], xyzw: [0.5, 0.5, 0.5, 0.5] });
+    readObjects(
+      { lower, upper, ring, own: Shear.create(sizes), mounted, raised },
+      ({ site, port, compiler, weigh }) => {
+        assertTriple(site("lower", "cutEdge").at, [side * 0.003, 0, 0.045], "fixed edge");
+        assertTriple(site("upper", "cutEdge").at, [-side * 0.003, 0, 0.045], "moving edge");
+        assertTriple(port("lower", "handleMount").at, [side * 0.02, -0.00125, -0.055], "finger mount");
+        assertTriple(port("upper", "handleMount").at, [-side * 0.02, 0.00125, -0.055], "thumb mount");
+        assertTriple(site("ring", "grip").at, [0, 0, -RING], "opening behind the mount");
+        assert.ok(Math.abs(weigh("upper").mass - 0.03) < 1e-9);
+        assertRoundMass(
+          weigh("mounted").mass - weigh("lower").mass - 0.03 - 2 * weigh("ring").mass,
+          2712 * Math.PI * 0.002 ** 2 * 0.005,
+        );
+        for (const id of ["mounted", "raised"]) {
+          const rig = requireArchetypeFixture(compiler.model.product(
+            { type: "reference", target: "part-model", id }, { type: "statedRig" },
+          ));
+          for (const name of ["fingerRing", "thumbRing"]) {
+            const grip = rig?.sites?.find((entry) => entry.id === name);
+            assert.equal(grip?.material, "rubber");
+            assert.deepEqual(grip.holds, holds);
+          }
+        }
+        for (const pivot of [0, 19, 38]) {
+          const turn = (pivot * Math.PI) / 180;
+          assertTriple(
+            site("mounted", "fingerRing", { pivot }).at,
+            [side * 0.02, -0.00125, -BEHIND],
+            "fixed ring",
+          );
+          assertTriple(
+            site("mounted", "thumbRing", { pivot }).at,
+            [
+              -side * (0.02 * Math.cos(turn) + BEHIND * Math.sin(turn)),
+              0.00125,
+              0.02 * Math.sin(turn) - BEHIND * Math.cos(turn),
+            ],
+            "moving ring",
+          );
+          for (const name of ["cutEdge", "tip", "fingerRing", "thumbRing"]) {
+            const own = site("own", name, { pivot });
+            const actual = site("mounted", name, { pivot });
+            const turned = site("raised", name, { pivot });
+            assertTriple(actual.at, own.at, name);
+            assertTriple(actual.out, own.out, name);
+            const [x, y, z] = actual.at;
+            const [a, b, c] = actual.out;
+            assertTriple(turned.at, [1 + z, 2 + x, 3 + y], name);
+            assertTriple(turned.out, [c, a, b], name);
+          }
+        }
+      },
+    );
+    readPart(mounted, ({ refuses }) => refuses({ pivot: -1 }, { pivot: 39 }));
+  }
 });

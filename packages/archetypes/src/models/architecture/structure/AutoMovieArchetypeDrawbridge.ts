@@ -43,7 +43,7 @@ export namespace AutoMovieArchetypeDrawbridge {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeDrawbridge.Affordance,
-    AutoMovieArchetypeDrawbridge.Dimension
+    AutoMovieArchetypeDrawbridge.Dimension | "planks"
   > {
     const { detail, ...physical } = params;
     return dressModel(
@@ -100,7 +100,7 @@ export namespace AutoMovieArchetypeDrawbridge {
   /**
    * The `length` of the leaf from heel to toe and its `width`, the thickness of a
    * `plank`, the width of a `beam` and its height (`beamDepth`, as much as its width
-   * until stated), the diameter of the `pin` that it turns on, metres, and how far it goes up, degrees, 90 at most (`raise`).
+   * until stated), the gap `build.joint`, the diameter of the `pin` that it turns on, metres, and how far it goes up, degrees, 90 at most (`raise`).
    */
   export type Dimension =
     | "length"
@@ -108,12 +108,13 @@ export namespace AutoMovieArchetypeDrawbridge {
     | "plank"
     | "beam"
     | "beamDepth"
+    | "joint"
     | "pin"
     | "raise";
 
   /** Any size in place of the estimated one, and what the author chooses besides. */
   export interface IParams
-    extends Partial<Record<Dimension, number>>, Detail.IOptions {
+    extends Partial<Record<Exclude<Dimension, "joint">, number>>, Detail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 
@@ -137,7 +138,7 @@ export namespace AutoMovieArchetypeDrawbridge {
      */
     planks: number;
 
-    /** Gap between two planks. */
+    /** Gap between planks in metres, from zero up to but excluding one plank pitch. */
     joint: number;
 
     /** The timber of the gate that the heel lies against, along the leaf its `depth`. */
@@ -161,7 +162,7 @@ export namespace AutoMovieArchetypeDrawbridge {
   export const BUILD: Readonly<IBuild> = DRAWBRIDGE_BUILD;
 
   /** The estimated sizes of a drawbridge whose author states none. */
-  export const REFERENCE: Readonly<Record<Exclude<Dimension, "beamDepth">, number>> =
+  export const REFERENCE: Readonly<Record<Exclude<Dimension, "beamDepth" | "joint">, number>> =
     DRAWBRIDGE_REFERENCE;
 
   /** Units recorded in the model's draw provenance. */

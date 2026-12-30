@@ -7,7 +7,9 @@ import type { IRequest } from "./IRequest";
 import type { IStore } from "./IStore";
 import { drainExhausted } from "./drainExhausted";
 import { dropPlannedRecord } from "./dropPlannedRecord";
+import { exceedsCapacity } from "./exceedsCapacity";
 import { lendAnswer } from "./lendAnswer";
+import { storageOf } from "./storageOf";
 
 /**
  * Account for one planned consumer read of `record`, immediately release
@@ -37,10 +39,15 @@ export function releasePlanned(
           override ?? spec.defaultUses;
         if (typeof planned === "number") {
           request.planUses ??= new Map();
-          const remaining: number =
-            (request.planUses.get(record) ?? planned) - 1;
-          request.planUses.set(record, remaining);
-          if (remaining === 0) lastUse = true;
+          const remaining: number = request.planUses.get(record) ?? planned;
+          if (remaining === 0) {
+            // A late conditional reader disproves the count. Keep this
+            // generation until request completion even under pressure.
+            request.exhausted?.delete(record);
+          } else {
+            request.planUses.set(record, remaining - 1);
+            lastUse = remaining === 1;
+          }
         }
       }
     }
@@ -54,14 +61,14 @@ export function releasePlanned(
     store.shared === undefined &&
     store.archive === undefined &&
     record.readers === 0 &&
-    !(request.inFlightEdges?.has(record) ?? false) &&
     record.answer === answer &&
-    isExclusiveAnswer(store, record) &&
-    (record.query.frozen || isSafeUnfrozenHandoff(answer));
+    store.bytes > store.capacity &&
+    (record.query.frozen || isSafeUnfrozenHandoff(answer)) &&
+    isExclusiveAnswer(store, record);
 
   if (lastUse) {
     request.exhausted?.delete(record);
-    if (recordBytes(store, record) > store.capacity) {
+    if (exceedsCapacity(store, record)) {
       dropPlannedRecord(request, record);
     } else {
       if (store.bytes > store.capacity) drainExhausted(request);
@@ -104,19 +111,10 @@ function isSafeUnfrozenHandoff(answer: IAnswer): boolean {
 
 /** Whether every owner charged to `record.answer` has reference count 1 (exclusive to `record`). */
 function isExclusiveAnswer(store: IStore, record: IRecord): boolean {
-  for (const owner of record.owners.answer.keys()) {
+  for (const [owner] of storageOf(store.charges, record.owners.answer)) {
     const held = store.charges.get(owner);
     if (held !== undefined && held.references > 1) return false;
   }
   return true;
 }
 
-/** Bytes that a record holds on its own (input + answer, counting shared owners once). */
-function recordBytes(store: IStore, record: IRecord): number {
-  const { input, answer } = record.owners;
-  let bytes: number = 0;
-  for (const owner of answer.keys()) bytes += store.charges.get(owner)?.bytes ?? 0;
-  for (const owner of input.keys())
-    if (!answer.has(owner)) bytes += store.charges.get(owner)?.bytes ?? 0;
-  return bytes;
-}

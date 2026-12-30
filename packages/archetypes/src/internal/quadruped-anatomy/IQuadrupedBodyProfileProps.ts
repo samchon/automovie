@@ -1,3 +1,5 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedEars } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEars";
 import type { IQuadrupedBodyProfileConstruction } from "./IQuadrupedBodyProfileConstruction";
 import type { IQuadrupedBodyProfileMeasures } from "./IQuadrupedBodyProfileMeasures";
@@ -15,12 +17,12 @@ export interface IQuadrupedBodyProfileProps {
   /**
    * Four fore control lengths in metres at reference height.
    */
-  fore: readonly [number, number, number, number];
+  fore: IAutoMovieModelDeclaration.IBind<readonly [number, number, number, number], never>;
 
   /**
    * Four hind control lengths in metres at reference height.
    */
-  hind: readonly [number, number, number, number];
+  hind: IAutoMovieModelDeclaration.IBind<readonly [number, number, number, number], never>;
 
   /**
    * Explicit estimated directions and shape ratios.

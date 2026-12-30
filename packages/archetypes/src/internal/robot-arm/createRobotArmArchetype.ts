@@ -12,7 +12,7 @@ import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
-import { geared } from "../rig-ties/geared";
+import { AutoMovieArchetypeDrive as Drive } from "../../templates/AutoMovieArchetypeDrive";
 import { ROBOT_ARM_COLORS } from "./ROBOT_ARM_COLORS";
 import { ROBOT_ARM_LAWS } from "./ROBOT_ARM_LAWS";
 import { ROBOT_ARM_UNITS } from "./ROBOT_ARM_UNITS";
@@ -307,7 +307,7 @@ export function createRobotArmArchetype(
         rides: "roll",
       },
     ]),
-    rig: { couplings: [geared<Dimension>("rightFinger", "leftFinger")] },
+    rig: { couplings: [Drive.follow<Dimension>({ id: "rightFingerGear", leader: "leftFinger", follower: "rightFinger" })] },
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

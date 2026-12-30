@@ -58,6 +58,7 @@ export function layLengths(
     bends: [],
     curls: [],
     clamps: [],
+    guides: [],
     props: { ...still.props, gravity: { x: 0, y: 0, z: 0 } },
     rigids: still.rigids.map((rigid) => ({ ...rigid, outside: null })),
     joints: still.joints.map((joint) => ({

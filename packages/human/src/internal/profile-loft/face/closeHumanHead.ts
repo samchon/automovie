@@ -11,9 +11,10 @@ import { joinHumanNeckSide } from "../limb/joinHumanNeckSide";
 import { reflectHumanPoint } from "../reflectHumanPoint";
 import type { IHumanHeadBack } from "./IHumanHeadBack";
 import { borderHumanJaw } from "./borderHumanJaw";
+import { prepareHumanSubmentalArc } from "./prepareHumanSubmentalArc";
 import { roundHumanJaw } from "./roundHumanJaw";
 
-type ISkin = (place: number, direction: number) => AutoMovieVector3Tuple;
+type ISkin = (place: number, direction: number, section?: AutoMovieVector3Tuple) => AutoMovieVector3Tuple;
 type ICarry = (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple;
 type ICheek = (place: number, direction: number, point?: AutoMovieVector3Tuple) => AutoMovieVector3Tuple;
 type ISection = (place: number) => AutoMovieVector3Tuple;
@@ -115,7 +116,7 @@ export function closeHumanHead(
   back: IHumanHeadBack,
   ends: IEnds,
 ): (
-  carry: ICarry,
+  carry?: ICarry,
 ) => ISkin {
   const { up, middle, square, hollow, line, nape, close, breadth: skull, lean: narrowing }: IHumanHeadBack = back;
   const { tragion, gonion, menton, cervical }: IEnds = ends;
@@ -133,12 +134,10 @@ export function closeHumanHead(
   const heightsAt = (direction: number): IHeights => {
     const at: number = (direction + 90) / STEP;
     const i: number = Math.min(heights.length - 2, Math.floor(at));
-    const [a, b]: [IHeights, IHeights] = [heights[i]!, heights[i + 1]!];
-    const between = (key: keyof IHeights): number => a[key] +
-      (at -
-      i) * (b[key] -
-      a[key]);
-    return { foot: between("foot"), high: between("high") };
+    const a = heights[i]!;
+    const b = heights[i + 1]!;
+    const share = at - i;
+    return { foot: a.foot + share * (b.foot - a.foot), high: a.high + share * (b.high - a.high) };
   };
   /** Half the breadth of the side: that of the skull down to the tragion, and from there one bow to the angle of the jaw. */
   const beside: number = skull(tragion[1]);
@@ -172,8 +171,19 @@ export function closeHumanHead(
     sideAnchor[1],
     skin(jaw.place, jaw.direction)[1],
   );
+  // The side outline and the scale under the hollow both use this
+  // same horizontal radius. Keep their common reading in millimetres.
+  let sideHeight: number | undefined;
+  let sideWidth: number = 0;
+  const neckWidth = (height: number): number => {
+    if (!Object.is(height, sideHeight)) {
+      sideWidth = neckAt(height, 0, beneath)[0];
+      sideHeight = height;
+    }
+    return sideWidth;
+  };
   const outline: (height: number) => number = joinHumanNeckSide(
-    (height) => neckAt(height, 0, beneath)[0],
+    neckWidth,
     { leave, angle: reached, ear: tragion[1] },
     gonion[0],
     { half: beside, slope: narrowing * beside },
@@ -190,11 +200,13 @@ export function closeHumanHead(
     neckAt(hollow.up, -90, heightsAt(-90))[2];
 
   /** Skin of the form before the ears, with the breadth of the side. */
-  const faced = (place: number, direction: number): AutoMovieVector3Tuple => {
-    const [x, y, z]: AutoMovieVector3Tuple = direction === 0
-      ? sideRow(place).point
-      : skin(place, direction);
-    return direction < BEFORE ? [x * widen(place, direction), y, z] : [x, y, z];
+  const faced = (
+    place: number, direction: number, section?: AutoMovieVector3Tuple,
+  ): AutoMovieVector3Tuple => {
+    const point = section ??
+      (direction === 0 ? sideRow(place).point : skin(place, direction));
+    const x = direction < BEFORE ? point[0] * widen(place, direction) : point[0];
+    return [x, point[1], point[2]];
   };
   // The neck starts turning out at the level of the same row at
   // the side. In profile, raising successive columns while the jaw
@@ -309,6 +321,8 @@ export function closeHumanHead(
   // displacement at the border to the stationary side with one cubic.
   // The jaw round takes its tangent from this curve.
   const middleOfRamus = (jaw.place + zygion.place) / 2;
+  const carried = (place: number, direction: number): boolean =>
+    place >= eurion.place || direction >= masseter.direction;
   const prepareCheek = (carry: ICarry): ICheek => {
     type IAngle = {
       readonly place: number;
@@ -349,7 +363,7 @@ export function closeHumanHead(
       return angle;
     };
     return (place, direction, point = faced(place, direction)) => {
-      if (place >= eurion.place || direction >= masseter.direction) return carry(point);
+      if (carried(place, direction)) return carry(point);
       // The front of the ramus runs from the chewing muscle to the
       // arch. The measured points on that line still move in full.
       const front = masseter.direction + (zygion.direction - masseter.direction) *
@@ -503,38 +517,42 @@ export function closeHumanHead(
     const angle = AutoMovieGeometryMath.radians(direction);
     const across = exiting[0] * AutoMovieGeometryMath.cos(angle) + exiting[2] * AutoMovieGeometryMath.sin(angle);
     const edgeRadius: number = EDGE * gonion[0] * Math.sqrt(1 + 3 * across * across);
-    const arc = (
-      point: AutoMovieVector3Tuple, corner: AutoMovieVector3Tuple, first: AutoMovieVector3Tuple, last: AutoMovieVector3Tuple, half: number,
-    ): AutoMovieVector3Tuple => {
-      const d: number = V.norm(V.sub(point, corner));
-      if (d >= half) return point;
-      const turn: AutoMovieVector3Tuple = V.sub(last, first);
-      const sin2: number = Math.min(1, V.dot(turn, turn) / 4);
-      // Rationalize the difference of the circle and its tangent so that
-      // both the offset and its derivative vanish at the point of contact.
-      const divisor: number = half - sin2 * d +
-        Math.sqrt((1 - sin2) * (half * half - sin2 * d * d));
-      return V.add(
-        point,
-        V.scale(turn, (half - d) * (half - d) / (2 * divisor)),
-      );
-    };
+    const turn: AutoMovieVector3Tuple = V.sub(entering, rising);
+    const sin2: number = Math.min(1, V.dot(turn, turn) / 4);
+    const profile = prepareHumanSubmentalArc(
+      (place) => skin(place, direction), floor.places, direction, way, length, low, radius, 1 - chin,
+    );
     const rounded: ISection = (place) => {
       const point = read(place);
-      return place <= LEAVE * end || place >= over ? point : arc(point, neck, rising, entering, low);
+      if (place <= LEAVE * end || place >= over) return point;
+      const d: number = V.norm(V.sub(point, neck));
+      if (d >= low) {
+        if (!profile || place <= end) return point;
+        return profile(point, shareOf((place - end) / (over - end), first, last));
+      }
+      // Rationalize the difference of the circle and its tangent so that
+      // both the offset and its derivative vanish at the point of contact.
+      const divisor: number = low - sin2 * d +
+        Math.sqrt((1 - sin2) * (low * low - sin2 * d * d));
+      const scale = (low - d) * (low - d) / (2 * divisor);
+      return [point[0] + turn[0] * scale, point[1] + turn[1] * scale, point[2] + turn[2] * scale];
     };
-    if (rise === 0 || chin === 0) return rounded;
+    if (rise === 0) return rounded;
     // Where the neck covers the angle, the cheek rises out of the
     // throat round itself. Move the contact back along that round
     // as the exposed shelf disappears. A floor travelling around an
     // uncovered neck still needs its own arc even at constant radius.
     const buried: number = ends.covering ? chin - floor.shelf : 0;
+    // The median floor must reach menton. Shrink the contact on
+    // the floor to that point, but keep the other one on the chin.
+    // Collapsing both leaves the fitted cheek's slope at menton.
+    const contact = chin === 1 ? over : HUMAN_HEAD_SITES.chin + chin * (over - HUMAN_HEAD_SITES.chin);
     const edge: ReturnType<typeof roundHumanJaw> = roundHumanJaw(
-      rounded, [over, over + chin * Math.min(BORDER, edgeRadius / rise)], {
+      rounded, [over, contact + chin * Math.min(BORDER, edgeRadius / rise), contact], {
         border, way: exiting, room: length - low,
         back: (far) => {
           if (buried === 1) return end;
-          const along: number = (1 - buried) * (far <= 0 ? 1 : 1 - far / length);
+          const along: number = (1 - buried) * (far <= 0 ? 1 : 1 - chin * far / length);
           return along === 1 ? over : end + (over - end) * AutoMovieGeometryMath.bracketedRoot(
             (way) => shareOf(way, first, last) - along, 0, 1, WAY_TOL,
           );
@@ -563,32 +581,37 @@ export function closeHumanHead(
     return [x + over * shelf * front * fade, y, z];
   };
   /** Skin beside the jaw. */
+  // The border descends monotonically from the angle to the chin.
+  const aboveJaw = (place: number, direction: number): boolean => {
+    if (place >= jaw.place + BORDER) return true;
+    const { jawFront } = HUMAN_HEAD_SITES.landmarks;
+    if (direction < jawFront.direction) return false;
+    const span = jawFront.place + BORDER - HUMAN_HEAD_SITES.chin;
+    return place >= HUMAN_HEAD_SITES.chin + span * (1 - U.smoothstepBetween(...FRONT, direction));
+  };
   const before = (
     place: number,
     direction: number,
     own: IHeights,
     cheek: ICheek,
     section: ISections,
+    rawPoint?: AutoMovieVector3Tuple,
+    sharedNeck?: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple => {
-    if (place >= jaw.place + BORDER) return cheek(place, direction);
-    // The border descends monotonically from the angle to the chin.
-    // Above its maximum possible round a cheek query during tape
-    // fitting needs neither a neck intersection nor the two fillets.
-    if (direction >= HUMAN_HEAD_SITES.landmarks.jawFront.direction &&
-      place >= HUMAN_HEAD_SITES.landmarks.jawFront.place + BORDER * (1 - U.smoothstepBetween(...FRONT, direction)))
-      return cheek(place, direction);
+    if (aboveJaw(place, direction)) return cheek(place, direction, faced(place, direction, rawPoint));
     // The side climbs from the neck over the full ramus. Blend
     // that rise into the floor as far as the back of the jaw.
     // Completing it already at the first side station makes adjacent
     // meridians run back across one another in horizontal sections.
     const t = direction / HUMAN_HEAD_SITES.landmarks.jawBack.direction;
     if (t >= 1) return covered(section(direction, own).at(place), direction, 1);
-    const point = faced(place, direction);
+    if (sharedNeck && U.smoothstepBetween(leave, reached, rawPoint![1]) === 0) return sharedNeck;
+    const point = faced(place, direction, rawPoint);
     const y = point[1];
     const rise = U.smoothstepBetween(leave, reached, y);
     const side = (): AutoMovieVector3Tuple => {
       if (rise >= 1) return cheek(place, direction, point);
-      const base: AutoMovieVector3Tuple = belowHollow(y, direction, own);
+      const base: AutoMovieVector3Tuple = sharedNeck ?? belowHollow(y, direction, own);
       if (rise <= 0) return base;
       return V.combine([[1 - rise, base], [rise, cheek(place, direction, point)]]);
     };
@@ -660,11 +683,14 @@ export function closeHumanHead(
     direction: number,
     own: IHeights,
     contact: AutoMovieVector3Tuple = neckAt(y, direction, own),
+    widths?: readonly [side: number, neck: number],
   ): AutoMovieVector3Tuple => {
     const [x, height, ahead] = contact;
     if (y <= leave) return [x, height, ahead];
     return [
-      direction === 0 ? sideAt(y) : x * sideAt(y) / neckAt(y, 0, beneath)[0],
+      direction === 0
+        ? widths?.[0] ?? sideAt(y)
+        : x * (widths?.[0] ?? sideAt(y)) / (widths?.[1] ?? neckWidth(y)),
       height,
       ahead,
     ];
@@ -676,23 +702,39 @@ export function closeHumanHead(
   // available section of the skull is the foot of the vault. The
   // posterior section and the displacement share this upper end.
   const finish = tragion[1] > hollow.up ? tragion[1] : up;
+  // Every meridian meets the same three horizontal sections in the
+  // tangent calculation. Only its own contact with the neck varies.
+  const prepareTangent = (step: number) => {
+    const at = sideAt(hollow.up);
+    const below = hollow.up - step;
+    return {
+      here: [at, sideNeck[0]] as const,
+      lower: below > leave ? [sideAt(below), neckWidth(below)] as const : undefined,
+      side: sideAt(hollow.up + step) - at,
+      depth: line(hollow.up + step) - line(hollow.up),
+    };
+  };
+  let tangent: ReturnType<typeof prepareTangent> | undefined;
   const behind = (
     point: AutoMovieVector3Tuple,
     direction: number,
     own: IHeights,
     share: number,
   ): AutoMovieVector3Tuple => {
-    const [x, y, z]: AutoMovieVector3Tuple = point;
+    const y = point[1];
     if (y >= up) return close(point);
     if (y <= hollow.up) return belowHollow(y, direction, own);
     const heart: number = middle +
       (sideNeck[2] -
       middle) * (1 -
       U.smoothstepBetween(hollow.up, up, y));
-    const [wide, deep]: [number, number] = [sideAt(y), heart - line(y)];
-    const [aside, away]: [number, number] = [x / wide, (heart - z) / deep];
+    const wide = sideAt(y);
+    const deep = heart - line(y);
+    const aside = point[0] / wide;
+    const away = (heart - point[2]) / deep;
     const far: number = AutoMovieGeometryMath.hypot(aside, away);
-    const [cos, sin]: [number, number] = [aside / far, away / far];
+    const cos = aside / far;
+    const sin = away / far;
     // Introduce the fullness between the skull axes with zero
     // curvature at the hollow. Otherwise the diagonal can swell
     // while the neck still narrows. The cubic section share times
@@ -732,13 +774,14 @@ export function closeHumanHead(
       // `1e-4 * span` (~0.006 mm) keeps truncation error ~1e-4 while reducing
       // float64 cancellation by 10^4x relative to `sqrt(EPSILON) * span`.
       const step = 1e-4 * span;
-      const here = belowHollow(hollow.up, direction, own, neckAtHollow);
-      const lower = V.sub(here, belowHollow(hollow.up - step, direction, own));
+      tangent ??= prepareTangent(step);
+      const here = belowHollow(hollow.up, direction, own, neckAtHollow, tangent.here);
+      const lower = V.sub(here, belowHollow(hollow.up - step, direction, own, undefined, tangent.lower));
       // The centre of the upper section leaves the neck with zero slope.
       const upper: AutoMovieVector3Tuple = [
-        (sideAt(hollow.up + step) - sideAt(hollow.up)) * neckAside / sideNeck[0],
+        tangent.side * neckAside / sideNeck[0],
         step,
-        (line(hollow.up + step) - line(hollow.up)) * (sideNeck[2] - neckAhead) / deepNeck,
+        tangent.depth * (sideNeck[2] - neckAhead) / deepNeck,
       ];
       change = V.scale(V.sub(lower, upper), span / step);
       if (Number.isInteger(4 * direction)) slopes.set(direction, change);
@@ -749,12 +792,18 @@ export function closeHumanHead(
       [t * (1 - t) * (1 - t), change],
     ]);
   };
+  // Spacing usually hands the latest point on each drawing meridian
+  // straight to the map. Keep only that reading on this head. A search
+  // that ran ahead of the emitted row must read the earlier height again
+  // because the neck blend can move its point vertically.
+  const latest = new Map<number, { point: AutoMovieVector3Tuple; place: number; height: number }>();
   const left = (
     place: number,
     direction: number,
-    carry: ICarry,
+    carry: ICarry | undefined,
     cheek: ICheek,
     section: ISections,
+    sample?: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple => {
     const own: IHeights = heightsAt(direction);
     const passed: number = U.smoothstepBetween(0, BEHIND, -direction);
@@ -763,15 +812,37 @@ export function closeHumanHead(
     // where a rear section would leave the neck. Fading the section
     // itself back to the neck would lose the breadth and the slope of
     // the side wherever the hollow lies over the jaw.
-    const rear = (): AutoMovieVector3Tuple => {
-      const point: AutoMovieVector3Tuple = skin(place, direction);
-      const y: number = point[1];
-      // The fitted neck owns the lower end. Carrying it again
-      // displaces the shared section and puts a roll below the ear.
-      const rise = U.smoothstepBetween(hollow.up, finish, y);
-      const base = behind(point, direction, own, rise);
-      if (rise === 0) return base;
-      if (rise === 1) return carry(base);
+    // In the transition both laws start on the same section.
+    const rawPoint = passed > 0 && passed < 1 ? skin(place, direction) : undefined;
+    // At the back of the ramus the two blends meet the very same
+    // neck section. Retain both blend weights and their rounding.
+    const sharedNeck = rawPoint && rawPoint[1] < up && rawPoint[1] <= hollow.up
+      ? belowHollow(rawPoint[1], direction, own)
+      : undefined;
+    const ahead = passed >= 1 ? undefined : before(place, direction, own, cheek, section, rawPoint, sharedNeck);
+    if (passed <= 0) return ahead!;
+    const drawn = sample && passed === 1 ? sample : undefined;
+    const saved = drawn && latest.get(direction);
+    const height = saved && saved.point === drawn && Object.is(saved.place, place) ? saved.height : undefined;
+    const point = height === undefined ? rawPoint ?? skin(place, direction) : drawn!;
+    const y = height ?? point[1];
+    // The fitted neck owns the lower end. Carrying it again
+    // displaces the shared section and puts a roll below the ear.
+    const rise = U.smoothstepBetween(hollow.up, finish, y);
+    // A wholly posterior sample already has the skull and neck blend.
+    // Its original section height still sets the release of the map.
+    const base = drawn ?? sharedNeck ?? behind(point, direction, own, rise);
+    if (!carry && passed === 1 && !drawn && Number.isInteger(4 * direction)) {
+      const row = latest.get(direction);
+      if (row) {
+        row.point = base;
+        row.place = place;
+        row.height = y;
+      } else latest.set(direction, { point: base, place, height: y });
+    }
+    let rear = base;
+    if (carry && rise === 1) rear = carry(base);
+    else if (carry && rise !== 0) {
       let leaveHeight = leaveHeights.get(direction);
       if (leaveHeight === undefined) {
         leaveHeight = skin(LEAVE * jaw.place, direction)[1];
@@ -783,30 +854,17 @@ export function closeHumanHead(
       const share = leaveHeight > hollow.up && leaveHeight < finish
         ? U.smoothstepBetween(leaveHeight, finish, y)
         : rise;
-      return share === 0
-        ? base
-        : V.add(base, V.scale(V.sub(carry(base), base), share));
-    };
-    if (passed >= 1) return rear();
-    const ahead: AutoMovieVector3Tuple = before(
-      place,
-      direction,
-      own,
-      cheek,
-      section,
-    );
-    return passed <= 0
-      ? ahead
-      : V.combine([
-          [1 - passed, ahead],
-          [passed, rear()],
-        ]);
+      if (share !== 0) rear = V.add(base, V.scale(V.sub(carry(base), base), share));
+    }
+    return ahead ? V.combine([[1 - passed, ahead], [passed, rear]]) : rear;
   };
   return (carry) => {
     // The 0.75 degree drawing and 4 degree search net share a quarter-degree
     // lattice. Reuse exactly those meridians on this mapped head, without
     // retaining the intervening directions of individual search steps.
-    const cheek = prepareCheek(carry);
+    const cheek: ICheek = carry
+      ? prepareCheek(carry)
+      : (place, direction, point) => point ?? faced(place, direction);
     const floors = new Map<number, ReturnType<ISections>>();
     const section: ISections = (direction, own) => {
       const found = floors.get(direction);
@@ -816,13 +874,17 @@ export function closeHumanHead(
       if (Number.isInteger(4 * direction)) floors.set(direction, read);
       return read;
     };
-    return (place, direction) => {
+    return (place, direction, sample) => {
       const turn: number = direction + 90 -
         360 * Math.floor((direction + 90) / 360) -
         90;
+      // On this part of the face the entire deformation is the map.
+      // The jaw, ramus, back and neck have their own release laws.
+      if (turn >= 0 && turn <= 90 && aboveJaw(place, turn))
+        return cheek(place, turn, sample);
       return turn > 90
         ? reflectHumanPoint(left(place, 180 - turn, carry, cheek, section))
-        : left(place, turn, carry, cheek, section);
+        : left(place, turn, carry, cheek, section, sample);
     };
   };
 }

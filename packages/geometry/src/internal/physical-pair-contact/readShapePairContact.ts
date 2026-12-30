@@ -36,6 +36,7 @@ import type { IContactGjkWorkspace } from "./IContactGjkWorkspace";
 import type { IShapeContact } from "./IShapeContact";
 import type { ShapeNearestAt } from "./ShapeNearestAt";
 import { createContactGjkWorkspace } from "./createContactGjkWorkspace";
+import { prepareMixedContact } from "./prepareMixedContact";
 import { readRoundPair } from "./readRoundPair";
 
 /**
@@ -57,6 +58,9 @@ export function readShapePairContact(
 ): IAutoMoviePhysicalShapePairContact {
   if (a.round !== null && b.round !== null)
     return readRoundPair(a.round, b.round, poseA, poseB);
+  if (a.round !== null || b.round !== null ||
+      losesFeature(a, poseA.position) || losesFeature(b, poseB.position))
+    return prepareMixedContact(a.shape, b.shape)(poseA, poseB);
   const radiusA: number = a.radius;
   const radiusB: number = b.radius;
 
@@ -221,6 +225,10 @@ export function readShapePairContact(
     if (deep !== null) return widen(deep, radiusA, radiusB);
   }
   return best!;
+}
+
+function losesFeature(shape: IShapeContact, at: IAutoMovieVector3): boolean {
+  return Math.max(Math.abs(at.x), Math.abs(at.y), Math.abs(at.z)) >= (shape.translationLimit ?? Infinity);
 }
 
 /** The contact of two shapes whose cores overlap by `deep`. */

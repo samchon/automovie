@@ -55,3 +55,14 @@ test("a skin island touching two openings keeps the first adjoining label", (): 
     assert.deepEqual([...labels], [0, 0, 0, first, first, first, 3 - first, 3 - first]);
   }
 });
+
+test("equal islands keep the first vertex even when a later triangle draws it last", () => {
+  for (const last of [[3, 0, 1], [1, 3, 0], [0, 3, 1]]) {
+    const labels = Int32Array.of(1, 1, 1, 1, 1, 1, 0);
+    const indices = [5, 4, 2, ...last, 6, 6, 6];
+    const incident: number[] = [];
+    assert.equal(keepHumanOpeningPatches(indices, labels, incident), true);
+    assert.deepEqual(labels, Int32Array.of(1, 1, 0, 1, 0, 0, 0));
+    assert.deepEqual(incident, indices.slice(0, 6));
+  }
+});

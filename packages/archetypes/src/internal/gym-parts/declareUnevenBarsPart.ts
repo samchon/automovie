@@ -5,6 +5,7 @@ import { MEASURE as M } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { roundRod } from "../part-templates/roundRod";
 import { saggingSpan } from "../part-templates/saggingSpan";
 import { strutBetween } from "../part-templates/strutBetween";
@@ -13,8 +14,10 @@ import { SUSPENDED_COLORS } from "../suspended-apparatus/SUSPENDED_COLORS";
 import { SUSPENDED_DRESSES } from "../suspended-apparatus/SUSPENDED_DRESSES";
 import { UNEVEN_BARS_BANDS } from "../suspended-apparatus/UNEVEN_BARS_BANDS";
 import { UNEVEN_BARS_REFERENCE } from "../suspended-apparatus/UNEVEN_BARS_REFERENCE";
+import { UNEVEN_BARS_UNITS } from "../suspended-apparatus/UNEVEN_BARS_UNITS";
 
 type Measure = IStandingBodies.Measure;
+type Dimension = AutoMovieArchetypeUnevenBars.Dimension | "slant" | "step" | "apart";
 
 /**
  * A low rail behind a high one, both along `X`, the origin on the floor midway between them.
@@ -28,7 +31,7 @@ export function declareUnevenBarsPart(
 ): IAutoMoviePartAssembly {
   const rule = (
     dimension: "length" | "diameter" | "lowHeight" | "highHeight" | "diagonal" | "sag",
-  ): number => bandMiddle(UNEVEN_BARS_BANDS[dimension]!);
+  ): Measure => bandMiddle(UNEVEN_BARS_BANDS[dimension]!);
   const {
     length = rule("length"),
     diameter = rule("diameter"),
@@ -47,19 +50,45 @@ export function declareUnevenBarsPart(
     massKg = 110,
     material = "composite",
   } = { ...UNEVEN_BARS_REFERENCE, ...input };
-  const colors = { ...SUSPENDED_COLORS.unevenBars, ...input.colors };
-  const radius: Measure = M.times(0.5, diameter);
   // The diagonal spans the clear space, and both heights measure the upper edges.
-  const slant: Measure = M.plus(diagonal, diameter);
-  const step: Measure = M.less(highHeight, lowHeight);
-  const apart: Measure = M.root(M.less(M.times(slant, slant), M.times(step, step)));
+  return declareDrawnPart<Dimension>(
+    {
+      family: "unevenBars",
+      units: { ...UNEVEN_BARS_UNITS, slant: "m", step: "m", apart: "m" },
+      laws: {
+        slant: { operator: "+", left: { dimension: "diagonal" }, right: { dimension: "diameter" } },
+        step: { operator: "-", left: { dimension: "highHeight" }, right: { dimension: "lowHeight" } },
+        apart: { type: "offset", distance: "slant", perpendicular: "step", sense: "positive" },
+      },
+    },
+    {
+      length, diameter, lowHeight, highHeight, diagonal, between, post, foot, footWidth,
+      overhang, guySpan, guyDepth, guyDiameter, mass: massKg,
+      ...(sag === false ? {} : { sag }),
+    },
+    (size) => build(size, sag !== false, material, input.colors),
+  );
+}
+
+function build(
+  size: Readonly<Record<Dimension, Measure>>,
+  flexible: boolean,
+  material: string,
+  paint: AutoMovieArchetypeUnevenBars.IPartParams["colors"],
+): IAutoMoviePartAssembly {
+  const {
+    length, diameter, lowHeight, highHeight, between, post, foot, footWidth,
+    overhang, guySpan, guyDepth, guyDiameter, mass, apart,
+  } = size;
+  const colors = { ...SUSPENDED_COLORS.unevenBars, ...paint };
+  const radius: Measure = M.times(0.5, diameter);
   const steel = { material: "steel", weight: { type: "allocated" } } as const;
   const dress = (piece: string) => dressOf(SUSPENDED_DRESSES.unevenBars, piece);
   const bars = (
     [["lowBar", lowHeight, -1], ["highBar", highHeight, 1]] as const
   ).map(([name, top, ahead]) => {
     const axis: Measure = M.less(top, radius);
-    const z: Measure = M.times(0.5 * ahead, apart);
+    const z: Measure = M.times(M.times(0.5, ahead), apart);
     const span = saggingSpan({
       name,
       on: "frame",
@@ -67,7 +96,7 @@ export function declareUnevenBarsPart(
       along: "x",
       length: between,
       overhang: M.times(0.5, M.less(length, between)),
-      sag: sag === false ? undefined : sag,
+      sag: flexible ? size.sag : undefined,
       rod: (reach) => ({
         material,
         color: colors.bars,
@@ -86,7 +115,7 @@ export function declareUnevenBarsPart(
   });
   const solids: Record<string, IStandingBodies.Solid> = {};
   for (const [end, old, side] of [["Left", "left", 1], ["Right", "right", -1]] as const) {
-    const x: Measure = M.times(0.5 * side, between);
+    const x: Measure = M.times(M.times(0.5, side), between);
     solids[`${old}Foot`] = {
       ...steel,
       color: colors.feet,
@@ -112,14 +141,14 @@ export function declareUnevenBarsPart(
         ...steel,
         color: colors.guys,
         ...strutBetween(
-          [M.times(0.5 * side, guySpan), guy, M.times(0.5 * ahead, guyDepth)],
+          [M.times(M.times(0.5, side), guySpan), guy, M.times(M.times(0.5, ahead), guyDepth)],
           [x, axis, z],
           guy,
         ),
       };
     }
   }
-  return declareStandingBodies({
+  const assembly = declareStandingBodies({
     base: "frame",
     bodies: {
       frame: {
@@ -129,7 +158,8 @@ export function declareUnevenBarsPart(
       ...Object.assign({}, ...bars.map(({ span }) => span.bodies)),
     },
     joints: Object.assign({}, ...bars.map(({ span }) => span.joints)),
-    totalKg: massKg,
-    rig: { couplings: bars.flatMap(({ span }) => span.couplings) },
+    totalKg: mass,
   });
+  const bends = bars.flatMap(({ span }) => span.bends);
+  return bends.length ? { ...assembly, bends } : assembly;
 }

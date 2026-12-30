@@ -1,5 +1,6 @@
-import type { IAutoMovieModelJointLimit } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelJointLimit } from "@automovie/interface";
 
+import { difference } from "../authored-measures/difference";
 import type { IQuadrupedIncludedAngles } from "./IQuadrupedIncludedAngles";
 
 /**
@@ -10,8 +11,8 @@ export function includedQuadrupedRange({
   side,
   flexion,
   extension,
-}: Readonly<IQuadrupedIncludedAngles>): IAutoMovieModelJointLimit {
+}: Readonly<IQuadrupedIncludedAngles>): IAutoMovieModelDeclaration.IBind<IAutoMovieModelJointLimit, never> {
   return side === "caudal"
-    ? { from: "above", least: 180 - extension, most: 180 - flexion }
-    : { from: "above", least: flexion - 180, most: extension - 180 };
+    ? { from: "above", least: difference(180, extension), most: difference(180, flexion) }
+    : { from: "above", least: difference(flexion, 180), most: difference(extension, 180) };
 }

@@ -6,6 +6,7 @@ export function segmentsLimit(segments: number): IAutoMovieGarmentLimit {
     path: "segments",
     value: segments,
     minimum: 2,
+    whole: true,
     maximum: 4096,
     reason: "straight pieces are a whole number from 2 to 4096",
   };

@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
+import { difference } from "../authored-measures/difference";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { carvedForm } from "../detail-forms/carvedForm";
 import { piecedForm } from "../detail-forms/piecedForm";
@@ -20,12 +21,12 @@ const BOWL: IDetailForm.Meridian = [
   [1.014, 0.49],
 ];
 
-const LID: IDetailForm.Meridian = [...BOWL].reverse().map(
-  ([radius, height]) => [radius, 1 - height],
+const LID: IDetailForm.Meridian<IDetailForm.Length<never>> = [...BOWL].reverse().map(
+  ([radius, height]) => [radius, difference<never>(1, height)],
 );
 
 /** Two vanes and more are cut alike: high behind, low where they leave the shaft. */
-const FEATHER: IDetailForm.Row = [
+export const FEATHER: IDetailForm.Row = [
   /^vane\d*$/,
   slabForm(
     "x",

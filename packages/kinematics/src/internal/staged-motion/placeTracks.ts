@@ -27,7 +27,7 @@ export function placeTracks(
 ): readonly AutoMovieKinematicsFrameReading.ILoose[] {
   return tracks.flatMap(
     (
-      { body, frames, blocks, sites },
+      { body, frames, blocks, sites, slide },
     ): readonly AutoMovieKinematicsFrameReading.ILoose[] => {
       const placedBody = bodies.get(body);
       const side = placedBody?.entered ? "right" : facing;
@@ -35,7 +35,8 @@ export function placeTracks(
       const at: number = blocks.findIndex(({ block }) =>
         holdsAt(block.interval, second, side),
       );
-      const site = sites[at] ?? null;
+      const moving = at >= 0 ? slide?.(at, second, side) : null;
+      const site = slide ? moving?.site : sites[at];
       if (!links || !site) return [];
       const { frames: turned, velocities } = links;
       const rates: Float64Array = velocities!;
@@ -54,6 +55,15 @@ export function placeTracks(
       );
       if (block.link >= 0)
         carryPoints(turned, rates, block.link, places, speeds);
+      // A changing material coordinate adds the rate of the weights times the
+      // points' places to the weighted sum of their own velocities.
+      if (moving)
+        for (let axis = 0; axis < 3; ++axis) {
+          let extra = 0;
+          for (let i = 0; i < moving.rates.length; ++i)
+            extra += moving.rates[i]! * places[3 * i + axis]!;
+          for (let i = axis; i < speeds.length; i += 3) speeds[i] = speeds[i]! + extra;
+        }
       const placed = AutoMovieGeometryLooseSiteOperations.placeLooseSite(
         site,
         places,

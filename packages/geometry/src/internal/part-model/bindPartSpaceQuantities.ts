@@ -6,12 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import { deriveSeed } from "../counter-random/deriveSeed";
+import { stationPathKey } from "../environment-runtime/stationPathKey";
 import { familyFinding } from "../family/familyFinding";
 import type { IModelMeasure } from "../model-draw/IModelMeasure";
 import { drawModel } from "../model-draw/drawModel";
 import { modelArithmetic } from "../model-draw/modelArithmetic";
 import { expandPartSpaceRepeat } from "./expandPartSpaceRepeat";
 import { scalePartSpacePayload } from "./scalePartSpacePayload";
+import { setOwnProperty } from "./setOwnProperty";
 
 type Path = readonly (string | number)[];
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
@@ -154,7 +156,7 @@ export function bindPartSpaceQuantities(
 
   function recordScales(
     rawSpace: IAutoMoviePartSpace,
-    spacePath: readonly string[],
+    spacePath: readonly (string | null)[],
     spaceScale: number,
     seen: Set<IAutoMoviePartSpace> = new Set(),
   ): void {
@@ -166,14 +168,15 @@ export function bindPartSpaceQuantities(
       const childScale: number = child.scale === undefined ? spaceScale : spaceScale * child.scale;
       if (!(childScale > 0 && childScale < Infinity)) continue;
       if ("repeat" in child && child.repeat !== undefined) {
-        recordScales(child.space, [...spacePath, child.name], childScale, seen);
-        if (child.repeat.byKey) {
-          for (const [key, ov] of Object.entries(child.repeat.byKey)) {
-            if (ov.space) {
-              recordScales(ov.space, [...spacePath, child.name, key], childScale, seen);
-            }
-          }
+        const { byKey } = child.repeat;
+        const { keys } = expandPartSpaceRepeat(child.repeat, []);
+        let template: boolean = false;
+        for (const key of keys) {
+          const member = byKey && Object.hasOwn(byKey, key) ? byKey[key]?.space : undefined;
+          if (member) recordScales(member, [...spacePath, child.name, key], childScale, seen);
+          else template = true;
         }
+        if (template) recordScales(child.space, [...spacePath, child.name, null], childScale, seen);
       } else {
         recordScales(child.space, [...spacePath, child.name], childScale, seen);
       }
@@ -222,7 +225,7 @@ export function bindPartSpaceQuantities(
 
   function bindSpace(
     current: IAutoMoviePartSpace,
-    spacePath: readonly string[],
+    spacePath: readonly (string | null)[],
     source: Path,
     parentValues: Readonly<Record<string, number>>,
     parentUnits: Readonly<Record<string, string>>,
@@ -232,6 +235,7 @@ export function bindPartSpaceQuantities(
     childBindings: Readonly<Record<string, IAutoMovieModelDeclaration.IExpression<string>>> | undefined,
     childSourceAt: Path | undefined,
     spaceScale: number,
+    override?: IAutoMoviePartSpace.IChildRepeatOverride,
   ): { readonly space: IAutoMoviePartSpace; readonly changed: boolean } {
     if (active.has(current)) return { space: current, changed: false };
     if (spaceScale !== 1) scales.set(JSON.stringify(spacePath), spaceScale);
@@ -501,7 +505,9 @@ export function bindPartSpaceQuantities(
           parentValues,
           parentUnits,
           expectedUnit,
-          [...childSourceAt, "bindings", key],
+          [...(override?.bindings && Object.hasOwn(override.bindings, key)
+            ? [...childSourceAt, "repeat", "byKey", spacePath[spacePath.length - 1]!]
+            : childSourceAt), "bindings", key],
           parentMeasures,
         );
         if (measured !== undefined) {
@@ -544,24 +550,24 @@ export function bindPartSpaceQuantities(
       if (drawn.warnings) {
         warnings.push(...drawn.warnings.map(prefixDraw));
       }
-      for (const [k, u] of Object.entries(current.draw.units)) units[k] = u;
+      for (const [k, u] of Object.entries(current.draw.units)) setOwnProperty(units, k, u);
       for (const [k, u] of Object.entries(boundUnits)) {
-        if (!Object.hasOwn(units, k)) units[k] = u;
+        if (!Object.hasOwn(units, k)) setOwnProperty(units, k, u);
       }
-      for (const [k, v] of Object.entries(fixed)) values[k] = v;
+      for (const [k, v] of Object.entries(fixed)) setOwnProperty(values, k, v);
       if (drawn.value) {
         for (const [k, v] of Object.entries(drawn.value.dimensions)) {
-          if (typeof v === "number") values[k] = v;
+          if (typeof v === "number") setOwnProperty(values, k, v);
         }
       }
     } else {
       // No draw: inherit root/bound quantities + explicit values.
       if (spacePath.length === 0) {
-        for (const [k, v] of Object.entries(parentValues)) values[k] = v;
-        for (const [k, u] of Object.entries(parentUnits)) units[k] = u;
+        for (const [k, v] of Object.entries(parentValues)) setOwnProperty(values, k, v);
+        for (const [k, u] of Object.entries(parentUnits)) setOwnProperty(units, k, u);
       }
-      for (const [k, u] of Object.entries(boundUnits)) units[k] = u;
-      for (const [k, v] of Object.entries(fixed)) values[k] = v;
+      for (const [k, u] of Object.entries(boundUnits)) setOwnProperty(units, k, u);
+      for (const [k, v] of Object.entries(fixed)) setOwnProperty(values, k, v);
     }
 
     scopes.set(JSON.stringify(spacePath), { values, units });
@@ -721,7 +727,7 @@ export function bindPartSpaceQuantities(
   function bindRepeatedChild(
     child: IAutoMoviePartSpace.IChildRepeated,
     index: number,
-    spacePath: readonly string[],
+    spacePath: readonly (string | null)[],
     source: Path,
     parentValues: Readonly<Record<string, number>>,
     parentUnits: Readonly<Record<string, string>>,
@@ -804,7 +810,7 @@ export function bindPartSpaceQuantities(
     });
     const sharedSub = shared ? bindSpace(
       child.space,
-      [...spacePath, child.name],
+      [...spacePath, child.name, null],
       [...at, "space"],
       parentValues,
       parentUnits,
@@ -824,22 +830,24 @@ export function bindPartSpaceQuantities(
       if (!hasPerKeyDraw && !ov) continue;
       const targetSpace = ov?.space ?? child.space;
       const ovHasWork =
-        hasPerKeyDraw ||
+        (ov?.space === undefined && hasPerKeyDraw) ||
         ov?.seed !== undefined ||
         ov?.values !== undefined ||
         ov?.bindings !== undefined ||
         (ov?.space !== undefined &&
           (nextScale !== 1 ||
+            child.values !== undefined ||
+            child.bindings !== undefined ||
             Object.keys(parentValues).length > 0 ||
             spaceTreeHasQuantitiesOrScale(ov.space, active, memoHasQuantitiesOrScale)));
       if (!ovHasWork) {
-        if (ov) nextByKey[key] = ov;
+        if (ov) setOwnProperty(nextByKey, key, ov);
         continue;
       }
       // Key-derived stream seed depends ONLY on `child.name` and literal `key`, never array index.
       const keySeed: number | undefined =
         effectiveSeed !== undefined
-          ? childStreamSeed(effectiveSeed, `${child.name}/${key}`)
+          ? childStreamSeed(effectiveSeed, stationPathKey([child.name, key]))
           : undefined;
       const mergedValues =
         child.values || ov?.values
@@ -859,10 +867,11 @@ export function bindPartSpaceQuantities(
         ov?.seed ?? child.seed,
         mergedValues,
         mergedBindings,
-        ov ? [...at, "repeat", "byKey", key] : at,
+        at,
         nextScale,
+        ov,
       );
-      nextByKey[key] = { space: sub.space };
+      setOwnProperty(nextByKey, key, { space: sub.space });
       byKeyChanged = true;
     }
 
@@ -1055,21 +1064,21 @@ export function bindPartSpaceQuantities(
           key === "lightSets" ||
           key === "use"
         ) {
-          if (out !== undefined) out[key] = value;
+          if (out !== undefined) setOwnProperty(out, key, value);
           continue;
         }
         const childUnit = unitForField(key, record, expectedUnit);
         path.push(key);
         const mapped = visitNode(value, childUnit);
         path.pop();
-        if (out !== undefined) out[key] = mapped;
+        if (out !== undefined) setOwnProperty(out, key, mapped);
         else if (!Object.is(mapped, value)) {
           out = {};
           for (let j: number = 0; j < i; ++j) {
             const [pk, pv] = entries[j]!;
-            out[pk] = pv;
+            setOwnProperty(out, pk, pv);
           }
-          out[key] = mapped;
+          setOwnProperty(out, key, mapped);
         }
       }
       return out ?? node;
@@ -1286,6 +1295,21 @@ function spaceTreeHasRandomDraw(
     let found: boolean = false;
     let sawCycle: boolean = false;
     for (const child of node.children) {
+      // A nested replacement can introduce the only draw in the subtree.
+      // Counts bound by an enclosing draw may not be concrete yet.
+      const overrides = child.repeat?.byKey;
+      if (overrides) {
+        const live = child.repeat?.keys && new Set(child.repeat.keys);
+        for (const [key, member] of Object.entries(overrides)) {
+          if (!member.space || (live && !live.has(key))) continue;
+          if (visiting.has(member.space)) sawCycle = true;
+          else if (evalNode(member.space)) {
+            found = true;
+            break;
+          }
+        }
+        if (found) break;
+      }
       if (visiting.has(child.space)) {
         sawCycle = true;
       } else if (evalNode(child.space)) {
@@ -1307,8 +1331,7 @@ function childStreamSeed(parentSeed: number, childName: string): number {
 function isExpressionObject(record: Readonly<Record<string, unknown>>): boolean {
   if (typeof record.dimension === "string") return true;
   if (typeof record.operator === "string" && "left" in record && "right" in record) return true;
-  if (typeof record.function === "string" && "of" in record) return true;
-  return false;
+  return record.function === "ordered" || (typeof record.function === "string" && "of" in record);
 }
 
 const METRE_FIELDS: ReadonlySet<string> = new Set([

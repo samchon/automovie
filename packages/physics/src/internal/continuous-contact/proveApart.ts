@@ -1,5 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { upperProduct } from "../clearance/upperProduct";
+import { upperSum } from "../clearance/upperSum";
 import type { ITightInclusionTolerances } from "./ITightInclusionTolerances";
 
 /**
@@ -23,20 +25,35 @@ export function proveApart(
   tolerance: ITightInclusionTolerances,
   boxes: number,
 ): boolean {
+  if (boxes < 1) return false;
   const filter: number = separation > 0
     ? rounding.separated
     : rounding.touching;
   const axes: readonly IAxis[] = (["x", "y", "z"] as const).map(
     (axis): IAxis => {
-      const values: readonly number[] = corners.map((corner) => corner[axis]);
-      const size: number = Math.max(1, ...values.map(Math.abs));
-      return { values, least: filter * size * size * size + separation };
+      const values: number[] = new Array(corners.length);
+      let size: number = 0;
+      for (let i: number = 0; i < corners.length; ++i) {
+        const value: number = corners[i]![axis];
+        values[i] = value;
+        size = Math.max(size, Math.abs(value));
+      }
+      // With larger coordinates an intermediate difference can overflow.
+      // Leave that component open and let the other components decide.
+      if (size > Number.MAX_VALUE / 16) return { values, least: Infinity };
+      // Each term in spread has one coordinate factor. All other
+      // factors are dimensionless shares in [0, 1]. Allow also for
+      // subnormal errors in the four interpolations and their difference.
+      const error: number = upperSum(upperProduct(filter, size), 32 * Number.MIN_VALUE);
+      return { values, least: upperSum(error, separation) };
     },
   );
 
   // Six numbers for each open box: both ends of the time and of the two coordinates.
   const open: number[] = [0, 1, 0, 1, 0, 1];
   for (let count: number = 0; open.length > 0; ) {
+    // Excluded siblings also consume one visit each.
+    if (++count > boxes) return false;
     const vHi: number = open.pop()!;
     const vLo: number = open.pop()!;
     const uHi: number = open.pop()!;
@@ -69,7 +86,7 @@ export function proveApart(
     const u: number = (uHi - uLo) / tolerance.u;
     const v: number = (vHi - vLo) / tolerance.v;
     const widest: number = Math.max(time, u, v);
-    if (isWithin || widest <= 1 || ++count >= boxes) return false;
+    if (isWithin || widest <= 1 || count >= boxes) return false;
 
     if (time === widest) {
       const mid: number = (tLo + tHi) / 2;

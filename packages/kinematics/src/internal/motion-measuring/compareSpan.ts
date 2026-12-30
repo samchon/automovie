@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryBinary64Operations, AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import type { IEnclosed } from "./IEnclosed";
 import type { IMeasureBound } from "./IMeasureBound";
@@ -7,6 +7,7 @@ import type { IMeasureQuestion } from "./IMeasureQuestion";
 import type { IMeasureRange } from "./IMeasureRange";
 import type { IMeasureSource } from "./IMeasureSource";
 import type { IMeasureSpan } from "./IMeasureSpan";
+import { boundDifference } from "./boundDifference";
 
 /**
  * Compare the values of one span with the bounds of a question.
@@ -46,8 +47,41 @@ export function compareSpan(
     const range = cubicRange(cubic, 0, 0, seconds);
     return [value.least - range.greatest, value.most - range.least];
   };
-  const less = (bound: IMeasureBound): IEnclosed => {
+  let uncertain = false;
+  const less = (bound: IMeasureBound, lower: boolean): IEnclosed => {
     const cubic: Float64Array = bound.from(start);
+    if (value.offsets) {
+      const apart: number[] = [];
+      let least = Infinity;
+      let most = -Infinity;
+      const threshold = lower ? -question.tolerance : question.tolerance;
+      for (const [index, [low, high]] of value.offsets.entries()) {
+        const sample = value.samples?.[index];
+        const one = sample ? sample[1] : value.first;
+        const limit = sample ? cubicValue(cubic, 0, sample[0] - start) : cubic[0]!;
+        let near = boundDifference(one, limit, low, false);
+        let far = boundDifference(one, limit, high, true);
+        // Even an exact gap can lose the tolerance decision on subtraction.
+        // If only rounding straddles the threshold, keep the proven side.
+        if (low === high && near < far && near <= threshold && threshold <= far &&
+          Number.isFinite(threshold) && Number.isFinite(one) && Number.isFinite(limit) && Number.isFinite(low)) {
+          const grid = AutoMovieGeometryBinary64Operations.finiteBinary64Grid([one, limit, low, threshold]);
+          const sign = grid[0]! - grid[1]! + grid[2]! - grid[3]!;
+          if (sign < 0n) far = near;
+          else if (sign > 0n) near = far;
+          else near = far = threshold;
+        }
+        least = Math.min(least, near);
+        most = Math.max(most, far);
+        uncertain ||= lower === (question.tolerance >= 0)
+          ? near < threshold && threshold <= far
+          : near <= threshold && threshold < far;
+        // Use the smallest witnessed violation at each end.
+        apart.push(lower === (question.tolerance >= 0) ? far : near);
+      }
+      if (value.samples) deviation = Math.max(deviation, chordError(value.samples, apart));
+      return { least, most, first: apart[0]!, last: apart.at(-1)! };
+    }
     const [least, most] = rangeOver(cubic);
     return {
       least,
@@ -56,8 +90,8 @@ export function compareSpan(
       last: value.last - cubicValue(cubic, 0, seconds),
     };
   };
-  const above: IEnclosed | null = question.least && less(question.least);
-  const over: IEnclosed | null = question.most && less(question.most);
+  const above: IEnclosed | null = question.least && less(question.least, true);
+  const over: IEnclosed | null = question.most && less(question.most, false);
   const below: IEnclosed | null = over &&
     { least: -over.most, most: -over.least, first: -over.first, last: -over.last };
   const given: readonly IEnclosed[] = [above, below].filter(
@@ -70,6 +104,7 @@ export function compareSpan(
     above,
     below,
     deviation,
+    ...(uncertain ? { uncertain: true as const } : {}),
     keeps: given.some((one) => one.most < -tolerance)
       ? false
       : given.every((one) => one.least >= -tolerance)

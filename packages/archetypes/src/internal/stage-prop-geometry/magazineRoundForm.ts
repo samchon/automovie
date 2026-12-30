@@ -20,9 +20,9 @@ export function magazineRoundForm<D extends string>(
 ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.IRevolve, D> {
   const { radius, tip, length, nose } = size;
   const mouth = difference<D>(length, nose);
-  const between = (closed: number) => sum<D>(
+  const between = (closed: IDetailForm.Length<D>) => sum<D>(
     scaled<D>(closed, tip),
-    scaled<D>(1 - closed, radius),
+    scaled<D>(difference<D>(1, closed), radius),
   );
   const { along, closed } = ogive;
   return Sketch.revolve<D>([
@@ -36,9 +36,9 @@ export function magazineRoundForm<D extends string>(
     { x: radius, y: scaled<D>(0.97, mouth) },
     { x: radius, y: mouth },
     { x: between(0.06), y: mouth },
-    { x: between(0.45 * closed), y: sum<D>(mouth, scaled<D>(0.5 * along, nose)) },
+    { x: between(scaled<D>(0.45, closed)), y: sum<D>(mouth, scaled<D>(scaled<D>(0.5, along), nose)) },
     { x: between(closed), y: sum<D>(mouth, scaled<D>(along, nose)) },
-    { x: between(0.5 + 0.5 * closed), y: sum<D>(mouth, scaled<D>(0.5 + 0.5 * along, nose)) },
+    { x: between(sum<D>(0.5, scaled<D>(0.5, closed))), y: sum<D>(mouth, scaled<D>(sum<D>(0.5, scaled<D>(0.5, along)), nose)) },
     { x: tip, y: difference<D>(length, scaled<D>(0.2, tip)) },
     { x: scaled<D>(0.7, tip), y: length },
     { x: 0, y: length },

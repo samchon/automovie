@@ -13,6 +13,7 @@ import type {
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import type { IMovingContact } from "../mass-movement/IMovingContact";
 import { readMass } from "./readMass";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -28,7 +29,7 @@ const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * without a friction, are left out. The movement of the mass reads the same contacts and tells it.
  */
 export function supportsAt(
-  timed: ITimed,
+  timed: Pick<ITimed, "passes" | "staging" | "schedule">,
   { pieces, masses }: Pick<IMovement, "pieces" | "masses">,
   second: number,
 ): readonly ISupportAt[] {
@@ -49,26 +50,47 @@ export function supportsAt(
       else groups.set(body, [record]);
     }
   }
-  return now.flatMap((record): readonly ISupportAt[] => {
-    const { bodies, phase, mass, load } = record;
-    if (load === null || !record.bearing.length) return [];
-    const same = bodies.length ? groups.get(bodies[0]!)! : now;
-    // Where contacts only come or only go, those on the side that has them all bear the pose.
-    if (same.some((one) => one.load !== null && one.bearing.length > record.bearing.length &&
-      one.bodies.length === bodies.length && bodies.every((body) => one.bodies.includes(body)) &&
-        record.bearing.every((relation) => one.bearing.includes(relation)))) return [];
+  const readings = new Map<IMovement.IMass, {
+    readonly side: AutoMovieCompilerSide;
+    readonly bearing: readonly IAutoMovieResolvedContact[];
+  }>();
+  function placed(record: IMovement.IMass) {
+    const known = readings.get(record);
+    if (known) return known;
+    const { bodies, phase } = record;
+    // A record may end inside its schedule phase at a truncated handover.
+    // Read geometry, centre and wrench on the same side of that cut.
+    const side: AutoMovieCompilerSide = second === record.interval.end &&
+      record.interval.start < second ? "left" : "right";
     const contacts: ReturnType<typeof passes.readContacts> = passes.readContacts(
-      { staging, schedule, pieces, bodies, phase, second, slips: false },
+      { staging, schedule, pieces, bodies, phase, second, side, slips: false },
     );
     // Read the supports at their current places. A burden already acts on the group through
     // its applied force, so the contacts by which the group carries it cannot bear the group.
     const bearing: readonly IAutoMovieResolvedContact[] = contacts.value
-      .filter(({ at }) => record.bearing.includes(at.relation))
+      .filter(({ at, patches }: IMovingContact) =>
+        !patches?.separatedAtAnchor && record.bearing.includes(at.relation))
       .map(({ at }) => at);
+    const result = { side, bearing } as const;
+    readings.set(record, result);
+    return result;
+  }
+  return now.flatMap((record): readonly ISupportAt[] => {
+    const { bodies, mass, load } = record;
+    if (load === null || !record.bearing.length) return [];
+    const same = bodies.length ? groups.get(bodies[0]!)! : now;
+    // A seat that has not touched cannot supersede the incoming soles.
+    // Only the actual intersection on the candidate side counts.
+    if (same.some((one) => {
+      if (one.load === null || one.bearing.length <= record.bearing.length ||
+        one.bodies.length !== bodies.length || !bodies.every((body) => one.bodies.includes(body)) ||
+        !record.bearing.every((relation) => one.bearing.includes(relation))) return false;
+      const active = placed(one).bearing;
+      return active.length > record.bearing.length &&
+        record.bearing.every((relation) => active.some((contact) => contact.relation === relation));
+    })) return [];
+    const { side, bearing } = placed(record);
     if (bearing.length === 0) return [];
-    const side: AutoMovieCompilerSide = second < record.interval.end
-      ? "right"
-      : "left";
     const read = (curve: IAutoMovieStagedCurve): IAutoMovieVector3 => {
       const values: Float64Array = new Float64Array(3);
       AutoMovieGeometryCubicPieceOperations.readStagedCurve(

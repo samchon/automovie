@@ -6,9 +6,9 @@ Follow the [publication rules](publish.md#install-files) when a signal arrives d
 
 ## Child processes
 
-Serialize input before spawning a child so a serialization failure leaves no child.
+Serialize input before spawning a child.
 
-On abort, stop the child and destroy its output pipes. A descendant can hold a pipe open and delay the close event.
+On abort, stop the child and destroy its output pipes even if a descendant holds one open.
 
 ## Release resources
 

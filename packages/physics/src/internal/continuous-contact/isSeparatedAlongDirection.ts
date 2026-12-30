@@ -40,7 +40,7 @@ export function isSeparatedAlongDirection(
 
   function testAxis(nx: number, ny: number, nz: number): boolean {
     const nMax: number = Math.max(Math.abs(nx), Math.abs(ny), Math.abs(nz));
-    if (nMax === 0) return false;
+    if (!(nMax > 0 && nMax < Infinity)) return false;
     const dx: number = nx / nMax;
     const dy: number = ny / nMax;
     const dz: number = nz / nMax;
@@ -48,7 +48,8 @@ export function isSeparatedAlongDirection(
     const l1: number = Math.abs(dx) + Math.abs(dy) + Math.abs(dz);
     // Outward rounding bound covering dot products, subtraction, norm, and separation scaling.
     const threshold: number = separation * length +
-      ROUNDING_FACTOR * (l1 * maxCoord + separation * length);
+      ROUNDING_FACTOR * (l1 * maxCoord + separation * length) +
+      16 * Number.MIN_VALUE;
     if (threshold === Infinity) return false;
 
     let aMin0: number = Infinity;

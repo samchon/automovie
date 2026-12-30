@@ -10,9 +10,14 @@ export function measureEdges(
   edges: readonly IEdge[],
   scope: IReadScope | null = null,
   lentCount: number = 0,
+  owners?: Map<object, number>,
 ): number {
   let bytes: number = 0;
-  for (const edge of edges)
+  for (const edge of edges) {
+    if (edge.inner.length && owners && !owners.has(edge.inner)) {
+      owners.set(edge.inner, 8 * edge.inner.length);
+      for (const root of edge.inner) owners.set(root, root.bytes);
+    }
     if (edge.type === "record") bytes += 8 * 7 + 2 * edge.version.length;
     else {
       const digestLength: number = edge.mode === "value"
@@ -27,6 +32,7 @@ export function measureEdges(
         bytes +=
           8 + 2 * (typeof step === "string" ? step.length : typeof step === "number" ? 0 : step.id.length);
     }
+  }
   if (scope !== null) {
     bytes += 8 * 3;
     for (let i: number = 0; i < scope.members.length; ++i) {
@@ -42,7 +48,8 @@ export function measureEdges(
       bytes += 8 * 4 + 2 * version.length;
     }
   }
-  if (lentCount > 0) bytes += 8 * lentCount;
+  // The forward reference and the reverse parent-to-slot mapping.
+  if (lentCount > 0) bytes += 3 * 8 * lentCount;
   return bytes;
 }
 

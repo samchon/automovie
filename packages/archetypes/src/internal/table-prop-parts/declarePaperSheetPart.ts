@@ -17,7 +17,7 @@ const UNCOATED: number = 800;
 /** How far inside the near edge a loose sheet is pinched unless stated, metres. */
 const PINCH: number = 0.02;
 
-/** A stiff loose sheet lying flat, its head toward `-Z`. */
+/** A loose sheet lying flat, its head toward `-Z`. */
 export function declarePaperSheetPart(
   params: AutoMovieArchetypePaper.ISheetPartParams,
   reference: Readonly<Record<AutoMovieArchetypePaper.Dimension, number>>,
@@ -25,6 +25,7 @@ export function declarePaperSheetPart(
   const { size, kg } = ownSizes(reference, params);
   const { width, length, thickness } = size;
   const middle: IObjectPart.Measure = times(0.5, thickness);
+  const pinch: IObjectPart.Measure = less(times(0.5, length), params.pinch ?? PINCH);
   return declareObjectPart({
     kg,
     pieces: {
@@ -33,12 +34,16 @@ export function declarePaperSheetPart(
         kgPerM3: UNCOATED,
         color: params.colors?.paper ?? PAPER_COLORS.paper,
         roughness: 0.9,
-        at: [0, middle, 0],
+        at: [0, middle, pinch],
+        mount: [0, 0, pinch],
+        ...(params.sheet === undefined
+          ? {}
+          : { yields: { type: "sheet", along: "z", ...params.sheet } }),
       }),
     },
     sites: {
       grip: bodyGrip(
-        [0, middle, less(times(0.5, length), params.pinch ?? PINCH)],
+        [0, middle, pinch],
         "x+z",
         width,
         middle,

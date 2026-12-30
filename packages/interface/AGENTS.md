@@ -1,6 +1,6 @@
 # Interface
 
-`@automovie/interface` owns the type-only contracts that cross package boundaries: the authoring AST, shared data contracts, findings and shared query registration and read types.
+Keep cross-package contracts type-only in `@automovie/interface`. Include the authoring AST, shared data contracts, findings and shared query registration and read types.
 
 | Task | Skill |
 | --- | --- |

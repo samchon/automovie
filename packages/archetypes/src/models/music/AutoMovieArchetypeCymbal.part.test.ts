@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeCymbal as Cymbal } from "./AutoMovieArchetypeCymbal";
@@ -45,3 +47,49 @@ test("rocks the plate of the cymbal with its bell on the felt", () =>
       );
     }
   }));
+
+test("sets the cymbal on its stated felt, mast and tripod and tips it about the felt", () => {
+  const cymbal = Cymbal.part({
+    diameter: 0.44, thickness: 0.003, height: 0.92, tilt: 10, kg: 3.6,
+    bellRadius: 0.06, bellRise: 0.028, feltRadius: 0.025, felt: 0.012,
+    mastRadius: 0.012, joint: 0.29, leg: 0.01, reach: 0.32,
+  });
+  readObjects({ cymbal }, ({ compiler, site, weigh, extent }) => {
+    const model = { type: "reference", target: "part-model", id: "cymbal" } as const;
+    const scene = requireArchetypeFixture(compiler.model.product(model, { type: "scene" }));
+    const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["extent"], sites: [] }));
+    for (const [name, radius, low, high] of [
+      ["bell", 0.06, 0.92, 0.948],
+      ["plate", 0.22, 0.917, 0.92],
+      ["felt", 0.025, 0.905, 0.917],
+      ["mast", 0.012, 0.29, 0.905],
+    ] as const) {
+      const ids = scene.parts.filter(({ id }) => id.includes(name) && !/Leg|Foot/.test(id)).map(({ id }) => id);
+      assert.ok(ids.length, name);
+      const x = archetypeExtent(reader, "x", ids);
+      const y = archetypeExtent(reader, "y", ids);
+      assertTriple([x.high, y.low, y.high], [radius, low, high], name);
+    }
+    for (const [index, x, z] of [
+      [0, 0, 0.32], [1, 0.16 * Math.sqrt(3), -0.16], [2, -0.16 * Math.sqrt(3), -0.16],
+    ] as const) {
+      const ids = scene.parts.filter(({ id }) => id.includes(`mastFoot${index}`)).map(({ id }) => id);
+      assert.ok(ids.length, `foot ${index}`);
+      const across = archetypeExtent(reader, "x", ids);
+      const along = archetypeExtent(reader, "z", ids);
+      assertTriple([
+        (across.low + across.high) / 2,
+        archetypeExtent(reader, "y", ids).low,
+        (along.low + along.high) / 2,
+      ], [x, 0, z], `foot ${index} on the floor`);
+    }
+    assertTriple(site("cymbal", "edge").at, [0, 0.92, -0.22], "plate edge");
+    assertTriple(site("cymbal", "bell").at, [0, 0.948, 0], "bell top");
+    const angle = Math.PI / 18;
+    assertTriple(site("cymbal", "bell", { tilt: 10 }).at, [
+      0, 0.917 + 0.031 * Math.cos(angle), -0.031 * Math.sin(angle),
+    ], "bell at the stop");
+    assert.ok(Math.abs(extent("cymbal").max.z - 0.33) <= 1e-6);
+    assert.ok(Math.abs(weigh("cymbal").mass - 3.6) <= 1e-6);
+  });
+});

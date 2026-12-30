@@ -151,4 +151,58 @@ describe("What lies in a vessel", (): void => {
       [],
     );
   });
+
+  test("reuses prepared vessel, cached surface orientation sweep and 5-degree tilt table across probes with edit/undo parity", (): void => {
+    const run = (scaleY: number) => {
+      const scaledPos = positions.map((v, i) => (i % 3 === 1 ? v * scaleY : v));
+      let posReads: number = 0;
+      const countedPos = new Proxy(scaledPos, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++posReads;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      const prepared = AutoMovieGeometryVesselContents.prepare({
+        positions: countedPos,
+        indices: outward,
+      });
+      const readsAfterPrepare: number = posReads;
+      assert.equal(readsAfterPrepare, positions.length);
+
+      // Repeated surface() at unchanged (up, repose) builds sweep once and reuses it (0 rebuilds).
+      const OrigF64 = globalThis.Float64Array;
+      let sweepAllocs: number = 0;
+      globalThis.Float64Array = new Proxy(OrigF64, {
+        construct(target, args) {
+          if (args[0] === 8) ++sweepAllocs;
+          return Reflect.construct(target, args);
+        },
+      });
+      let s25: AutoMovieGeometryVesselContents.ISurface;
+      let s75: AutoMovieGeometryVesselContents.ISurface;
+      try {
+        s25 = prepared.surface({ up: vector(0, 1), share: 0.25 });
+        const afterFirst = sweepAllocs;
+        s75 = prepared.surface({ up: vector(0, 1), share: 0.75 });
+        assert.equal(sweepAllocs, afterFirst);
+      } finally {
+        globalThis.Float64Array = OrigF64;
+      }
+
+      // cut, holds (below/above lip bounds -> exact 0 and 1), and tilts never reread source positions.
+      const cut = prepared.cut(s25);
+      assert.equal(prepared.holds(vector(0, 1), vector(0, -1, 0)), 0);
+      assert.equal(prepared.holds(vector(0, 1), vector(0, 2 * scaleY, 0)), 1);
+      const tilt = prepared.tilts(vector(0, 0, 1), vector(-1, scaleY, 0));
+      const t50 = tilt(0.5);
+      assert.equal(tilt(0.5), t50);
+      assert.equal(posReads, readsAfterPrepare);
+      return { volume: prepared.volume, s25, s75, wallsLen: cut.walls.length, t50 };
+    };
+
+    const base = run(1);
+    const edited = run(2);
+    assert.equal(edited.volume, base.volume * 2);
+    assert.deepEqual(run(1), base);
+  });
 });

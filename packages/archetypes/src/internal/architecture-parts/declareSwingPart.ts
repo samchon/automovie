@@ -1,8 +1,11 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { AutoMovieArchetypeSwing } from "../../models/architecture/structure/AutoMovieArchetypeSwing";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { SWING_FIT } from "../mounted-fixtures/SWING_FIT";
+import { SWING_REFERENCE as REF } from "../mounted-fixtures/SWING_REFERENCE";
 import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
 import { SWING_UNITS } from "../mounted-fixtures/SWING_UNITS";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -11,25 +14,10 @@ import { facing } from "../part-templates/mechanism/facing";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressOf } from "../sport-parts/dressOf";
 import type { IDeclareSwingPartParams } from "./IDeclareSwingPartParams";
+import { contactSite } from "./contactSite";
 import { gripSite } from "./gripSite";
 
 type Dimension = AutoMovieArchetypeSwing.Dimension;
-
-const REF = {
-  pivot: 2.4,
-  clearance: 0.4,
-  seatWidth: 0.45,
-  seatDepth: 0.17,
-  grip: 0.6,
-  sideAllowance: 0.3,
-  postDiameter: 0.08,
-  beamDiameter: 0.1,
-  seatMass: 4,
-  mass: 104,
-  thickness: 0.03,
-  chainDiameter: 0.02,
-  gripLength: 0.2,
-} as const;
 
 /**
  * Declare a playground swing on two chains with fixed frame posts and crossbeam,
@@ -60,33 +48,16 @@ export function declareSwingPart(
         seatMass: "Swinging seat and chains mass.",
       }),
       constraints: [
+        ...SWING_FIT,
         {
-          terms: { clearance: 1, thickness: -1 },
+          terms: { grip: 1, gripLength: -0.5 },
           minimum: 0,
-          open: "minimum",
-          reason: "The seat hangs clear of the ground.",
+          reason: "The bottom of the grip is on the chain above the seat.",
         },
         {
-          terms: { pivot: 1, clearance: -1 },
+          terms: { pivot: 1, clearance: -1, grip: -1, gripLength: -0.5 },
           minimum: 0,
-          open: "minimum",
-          reason: "The seat hangs below its pivot.",
-        },
-        {
-          terms: { pivot: 1, beamDiameter: -0.5 },
-          minimum: 0,
-          open: "minimum",
-          reason: "The posts carry the beam.",
-        },
-        {
-          terms: { sideAllowance: 1, postDiameter: -0.5, chainDiameter: -0.5 },
-          minimum: 0,
-          reason: "The seat and its chains hang between the posts.",
-        },
-        {
-          terms: { mass: 1, seatMass: -1 },
-          minimum: 0,
-          reason: "The seat is a part of the swing's mass.",
+          reason: "The top of the grip reaches no farther than the pivot.",
         },
       ],
     },
@@ -135,6 +106,7 @@ export function declareSwingPart(
 
       return declareStandingBodies({
         base: "frame",
+        rig: { symmetries: sidesAlike([["leftChain", "rightChain"]]) },
         totalKg: mass,
         bodies: {
           frame: {
@@ -199,20 +171,10 @@ export function declareSwingPart(
               },
             },
             sites: {
-              seat: {
-                at: [0, clearance, M.times(0.5, seatDepth)],
-                surface: {
-                  type: "rectangle",
-                  width: seatWidth,
-                  depth: seatDepth,
-                  frame: {
-                    position: { x: 0, y: 0, z: M.times(-0.5, seatDepth) },
-                    rotation: { x: 0, y: 0, z: 0, w: 1 },
-                  },
-                },
-                width: seatWidth,
-                depth: seatDepth,
-              },
+              seat: contactSite(
+                { type: "seat", width: seatWidth, depth: seatDepth },
+                [0, clearance, M.times(0.5, seatDepth)],
+              ),
               leftChain: gripSite(
                 gripLength,
                 chainR,

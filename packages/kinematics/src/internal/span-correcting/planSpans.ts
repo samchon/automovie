@@ -73,7 +73,8 @@ export function planSpans(
       // worst second without a target moves as the correction improves.
       for (const second of isUnstated(span, targets) ? [] : span.seconds) {
         const isKnown = (one: number): boolean => isOneSecond(one, second);
-        if (held.span.seconds.some(isKnown) || held.between.some(isKnown))
+        if (held.span.seconds.some(isKnown) ||
+          (held.between.some(isKnown) && !held.unjoined?.some(isKnown)))
           continue;
         const required = missing.get(held.span) ?? new Set<number>();
         required.add(second);
@@ -144,12 +145,15 @@ export function planSpans(
       ...work.span,
       seconds: Float64Array.from(distinctSeconds([...work.span.seconds, ...required])),
     };
-    const between: readonly number[] = timeTolerance !== undefined && work.between.length > 0
+    const between: readonly number[] = (timeTolerance !== undefined || work.unjoined?.length) && work.between.length > 0
       ? work.between.filter(
           (one) => !span.seconds.some((declared) => isOneSecond(one, declared, timeTolerance)),
         )
       : work.between;
-    prepared.set(span, { work: { ...work, span, between, under: null }, ended: [] });
+    prepared.set(span, {
+      work: { ...work, span, between, unjoined: undefined, failedFolds: undefined, under: null },
+      ended: [],
+    });
   }
   const next: readonly ISpanWork[] = uniteSpans([...news, ...prepared.keys()]).map((
     span,

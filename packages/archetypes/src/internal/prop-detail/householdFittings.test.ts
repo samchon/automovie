@@ -1,6 +1,8 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeCargoPod as CargoPod } from "../../models/props/container/AutoMovieArchetypeCargoPod";
 import { AutoMovieArchetypePlankCoffer as PlankCoffer } from "../../models/props/container/AutoMovieArchetypePlankCoffer";
 import { AutoMovieArchetypePourVessel as PourVessel } from "../../models/props/container/AutoMovieArchetypePourVessel";
@@ -20,6 +22,7 @@ import { AutoMovieArchetypeWallClock as WallClock } from "../../models/props/hou
 import { assertFitting } from "../test/archetypes/assertFitting";
 import { prepareArchetype } from "../test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
+import { separateModelDrawings } from "../test/archetypes/separateModelDrawings";
 
 test("CargoPod draws its hatch-grip through the public declaration", () => {
   assertFitting((options) => CargoPod.create({
@@ -155,10 +158,23 @@ test("WallClock draws its case through the public declaration", () => {
   }, 7), "case");
 });
 
-test("ScenicBasket woodenFishBasket draws its willow-panel-0 through the public declaration", () => {
-  assertFitting((options) => ScenicBasket.create({
+test("ScenicBasket dresses every willow panel across the color cycle", () => {
+  const create = (options: Detail.IOptions) => ScenicBasket.create({
     kind: "woodenFishBasket", ...ScenicBasket.REFERENCE, ...options,
-  }, 7), "willow-panel-0");
+  }, 7);
+  const { drawn, names } = assertFitting(create, "willow-panel-{panel}", "willow-panel-0");
+  const panels = Array.from(
+    { length: ScenicBasket.BUILDS.woodenFishBasket.panels }, (_, i) => `willow-panel-${i}`,
+  );
+  assert.deepEqual(names, panels);
+  assert.deepEqual(drawn, new Set(panels));
+  const high = create({ detail: "high" });
+  assert.deepEqual(separateModelDrawings(high).drawings.map(({ part }) => part),
+    ScenicBasket.COLORS.woodenFishBasket.panels.map(() => "willow-panel-{panel}"));
+  const low = create({ detail: "low" });
+  assert.deepEqual(Detail.apply(high, { detail: "low", drawings: [] }), low);
+  assert.deepEqual(Detail.apply(high, { detail: "high", drawings: [] }), low);
+  assert.deepEqual(high, create({ detail: "high" }));
 });
 
 test("TabletopSocialProps matchStick works the stick and retains the authored head", () => {
@@ -180,9 +196,15 @@ test("TabletopSocialProps matchStick works the stick and retains the authored he
 test("TabletopSocialProps matchbox draws its sleeve through the public declaration", () => {
   const box = TabletopSocialProps.REFERENCE.matchbox;
   for (const wall of [box.wall, box.wall / 2]) {
-    const { after } = assertFitting((options) => TabletopSocialProps.create({
+    const { before, after, drawn } = assertFitting((options) => TabletopSocialProps.create({
       kind: "matchbox", ...box, wall, ...options,
     }, 7), "sleeve", "sleeve", [{ tray: [box.trayTravel / 2] }, { tray: [box.trayTravel] }]);
+    for (let index = 0; index < box.matches; ++index) {
+      assert.ok(drawn.has(`match${index}`));
+      const head = `matchHead${index}`;
+      assert.ok(before(head).length > 0);
+      assert.deepEqual(after(head), before(head));
+    }
     const front = after("sleeve").filter(({ z }) => Math.abs(z - box.length / 2) < 1e-12);
     const sides = front.map(({ x }) => Math.abs(x));
     const opening = box.width / 2 - wall;
@@ -194,7 +216,7 @@ test("TabletopSocialProps matchbox draws its sleeve through the public declarati
 test("a deck of separate cards takes the same finish and pivots as a single card", () => {
   const card = TabletopSocialProps.REFERENCE.singleCard;
   for (const detail of [undefined, "low", "high"] as const) {
-    const deck = TabletopSocialProps.createDeckOfCards({ ...card, cards: 3, detail, id: "loose" }, 7);
+    const { value: deck } = TabletopSocialProps.createDeckOfCards(AutoMovieCompiler.collection, { ...card, cards: 3, detail, id: "loose" }, 7);
     assert.equal(deck.length, 3);
     for (const [i, item] of deck.entries()) {
       assert.deepEqual(item, TabletopSocialProps.create({
@@ -203,9 +225,9 @@ test("a deck of separate cards takes the same finish and pivots as a single card
       assert.equal(Object.hasOwn(item.draw.fixed ?? {}, "detail"), false);
     }
   }
-  assertFitting((options) => TabletopSocialProps.createDeckOfCards({
+  assertFitting((options) => TabletopSocialProps.createDeckOfCards(AutoMovieCompiler.collection, {
     ...card, cards: 3, ...options,
-  }, 7)[2]!, "card0");
+  }, 7).value[2]!, "card0");
 });
 
 test("a hand and a cut deck carry every worked edge through their fan", () => {
@@ -214,6 +236,7 @@ test("a hand and a cut deck carry every worked edge through their fan", () => {
     kind: "cardHand", ...cardHand, cards: 4, ...options,
   }, 7), "topCard", "topCard", [{ fan: [cardHand.fanAngle / 4] }, { fan: [cardHand.fanAngle / 2] }]);
   assert.deepEqual([...hand.drawn].sort(), ["card0", "card1", "card2", "topCard"]);
+  assert.deepEqual([...hand.drawn].filter((id) => hand.shows("card", id)).sort(), ["card0", "card1", "card2"]);
   const deck = assertFitting((options) => TabletopSocialProps.create({
     kind: "cardDeck", ...cardDeck, cards: 4, ...options,
   }, 7), "topCard", "topCard", [
@@ -221,6 +244,9 @@ test("a hand and a cut deck carry every worked edge through their fan", () => {
     { cut: [cardDeck.cut], fanPivot: [cardDeck.fanAngle] },
   ]);
   assert.deepEqual([...deck.drawn].sort(), ["card0", "card1", "topCard", "upperCard2"]);
+  assert.deepEqual([...deck.drawn].filter((id) => deck.shows("card", id)).sort(), ["card0", "card1"]);
+  assert.deepEqual([...deck.drawn].filter((id) => deck.shows("upperCard", id)), ["upperCard2"]);
+  assert.deepEqual(deck.after("upperCard"), deck.after("upperCard2"));
 });
 
 test("TabletopSocialProps singleCard draws its card0 through the public declaration", () => {

@@ -28,7 +28,7 @@ export abstract class AutoMovieCompilerModule {
   private readonly entry: string;
   private readonly binding: IView;
   private readonly viewKind: "root" | "entry" | "family";
-  private readonly viewState: { closed: boolean };
+  private readonly viewState: IViewState;
 
   protected constructor(
     props: AutoMovieCompiler.IProps | AutoMovieCompilerModule,
@@ -102,7 +102,7 @@ export abstract class AutoMovieCompilerModule {
    * and every other entry view open.
    */
   protected openEntry(entry: string): this {
-    const viewState: { closed: boolean } = { closed: this.viewState.closed };
+    const viewState: IViewState = { closed: this.viewState.closed };
     const binding: IView = this.session.open(entry, () => viewState.closed);
     return Object.assign(Object.create(Object.getPrototypeOf(this)), this, {
       entry,
@@ -148,7 +148,9 @@ export abstract class AutoMovieCompilerModule {
         value: null,
         errors: [this.staleFinding()],
       });
-    return this.session.runJob(this.entry, request);
+    return this.session.runJob(
+      this.entry, request, (this.viewState.jobs ??= new AbortController()).signal,
+    );
   }
 
   /**
@@ -194,10 +196,12 @@ export abstract class AutoMovieCompilerModule {
    */
   public close(): void {
     if (this.viewKind === "root") {
-      this.viewState.closed = true;
+      // An active request refuses closure. Leave its live view usable in that case.
       this.session.database.close();
+      this.viewState.closed = true;
     } else if (this.viewKind === "entry") {
       this.viewState.closed = true;
+      this.viewState.jobs?.abort();
     }
   }
 
@@ -224,4 +228,10 @@ export abstract class AutoMovieCompilerModule {
       "Open a fresh entry view from a live compiler session.",
     );
   }
+}
+
+/** Borrowed families share the entry's lifetime. Each opened entry has its own. */
+interface IViewState {
+  closed: boolean;
+  jobs?: AbortController;
 }

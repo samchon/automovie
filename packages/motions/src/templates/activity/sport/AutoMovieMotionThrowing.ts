@@ -10,6 +10,7 @@ import { gripped } from "../../../internal/statement/gripped";
 import { joined } from "../../../internal/statement/joined";
 import { labelled } from "../../../internal/statement/labelled";
 import { returned } from "../../../internal/statement/returned";
+import { sharedMoment } from "../../../internal/statement/sharedMoment";
 import { stood } from "../../../internal/statement/stood";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
@@ -23,7 +24,7 @@ import { AutoMovieMotionStrike } from "../../../primitives/target/AutoMovieMotio
 import type { AutoMovieMotionHandling } from "../../interaction/handling/AutoMovieMotionHandling";
 
 const own = labelled("Throwing");
-const { act, at, borne } = own;
+const { act, at, borne, leading } = own;
 
 /**
  * Things that are thrown and caught.
@@ -77,9 +78,10 @@ export namespace AutoMovieMotionThrowing {
    * @returns The act with the moments `begin`, `turn`, `release`, `finish`, `end`, and
    *   `arrival` where the thing reaches a place. A beat `high` of `goes` comes at `goes/high`.
    */
-  export function throwObject(props: IThrowObject): IAutoMovieStagingGroup {
+  export function throwObject({ until, ...props }: IThrowObject): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ goes, guides, opens, returns, ...launch }) => {
+    const cut = until === undefined ? {} : { until: sharedMoment("@Throwing/cut", until) };
+    return act({ ...props, ...cut }, ({ goes, guides, opens, returns, ...launch }) => {
       const back = returned(location, at("finish"), returns, own);
       return {
         moments: [
@@ -167,7 +169,7 @@ export namespace AutoMovieMotionThrowing {
           ],
           way: [
             ...gripped(location, holds, { contact: at("contact"), closed: at("closed"), until: () => until }, own),
-            ...stood(during(at("begin"), at("contact")), at("contact"), stance),
+            ...stood(leading("contact", arrives, at("end")), at("contact"), stance),
             ...(gives === null ? [] : [brought("gives", location, at("contact"), gives, until)]),
           ],
         };

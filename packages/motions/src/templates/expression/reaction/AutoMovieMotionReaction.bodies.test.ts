@@ -4,9 +4,16 @@ import { describe, test } from "vitest";
 import { onPart } from "../../../internal/statement/onPart";
 import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
+import { assertCourseJoins } from "../../../internal/test/staging/assertCourseJoins";
+import { assertJoined } from "../../../internal/test/staging/assertJoined";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { assertSupportRate } from "../../../internal/test/staging/assertSupportRate";
+import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
+import { placeStrider } from "../../../internal/test/staging/placeStrider";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { playInterrupted } from "../../../internal/test/staging/playInterrupted";
 import { reactionDetails } from "../../../internal/test/staging/reactionDetails";
 import { secondsOf } from "../../../internal/test/staging/secondsOf";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
@@ -17,6 +24,88 @@ useStageCompiler();
 const GROUND_TOP = onPart("ground", "top");
 
 describe("Reactions of a person: give, stagger, and fall", (): void => {
+  test.each([
+    [{}, 0.42, 0.31, 0.56],
+    [{ rises: 0.47 }, 0.47, 0.31, 0.56],
+    [{ holds: 0.27 }, 0.42, 0.27, 0.56],
+    [{ recovers: 0.66 }, 0.42, 0.31, 0.66],
+  ] as const)("a custom reaction moves only the requested beat and those after it, %j", (timing, rise, hold, recovery) => {
+    const played = playActs({
+      seconds: 2, bodies: [placeStrider("a")],
+      statements: [AutoMovieMotionReaction.give({
+        id: "gives", from: STAGE_START, stood: STAGE_START, body: "a", how: { lean: 9, goes: 0.06, times: [0.42, 0.31, 0.56] },
+        way: { x: 0, z: 1 }, share: 1, chestAngle: 3, side: "left", notices: 0.2, ...timing,
+      })],
+    });
+    const given = 0.2 + rise;
+    const leaves = given + hold;
+    const end = leaves + recovery;
+    const joins = ["gives/given", "gives/leaves", "gives/end"];
+    assertJoined(played, "a", [null, "chest", "leftSole", "rightSole"], joins);
+    const events = played.motion.events.filter(({ kind, statement }) => kind === "instant" && joins.includes(statement.path.join("/")));
+    assert.deepEqual(events.map(({ statement }) => statement.path.join("/")), joins);
+    const start = played.pose("a", 0);
+    for (const [index, second] of [given, leaves, end].entries()) {
+      assertNear(events[index]!.second, second, joins[index]!);
+      for (const side of ["left", "right"] as const) {
+        const moment = events[index]!.second;
+        const pose = played.pose("a", moment, side);
+        for (const foot of ["leftSole", "rightSole"])
+          assertNear(distanceOf(pose(foot).position, start(foot).position), 0, `${foot} stays through ${joins[index]}`);
+        if (index < 2) assert.ok(pose(null).position.z > start(null).position.z + 0.01, "the hips give forward");
+        else assertNear(pose(null).position.z, start(null).position.z, "the hips return");
+        const sample = played.reader.read({ second: moment, side, rates: true }).bodies[0];
+        assert.ok(sample?.type === "present" && sample.velocities);
+        const dt = side === "left" ? -0.00001 : 0.00001;
+        const speed = (played.frame("a", null, moment + dt).position.z - pose(null).position.z) / dt;
+        assertNear(sample.velocities[2]!, speed, `hip speed ${side} of ${joins[index]}`, 0.001);
+      }
+    }
+  });
+
+  test.each(["duck", "brace", "rocked"] as const)("the feet stay through the %s and the hips recover", (how) => {
+    const body = placeAthlete("a", "f-average", how === "rocked" ? "feet" : "guard");
+    assert.ok(body.rig.type === "rig");
+    const channels = ["Left", "Right"].flatMap((side) => ["browDown", "mouthPress", "nostrilDilate"].map((name) => ({
+      id: name + side, unit: "share" as const, rest: 0, range: { least: 0, most: 1 },
+    })));
+    const played = playActs({
+      seconds: 3,
+      bodies: [how === "brace" ? { ...body, rig: { ...body.rig, channels: [...(body.rig.channels ?? []), ...channels] } } : body],
+      statements: [AutoMovieMotionReaction.give({
+        id: "gives", from: STAGE_START, body: "a", how, way: { x: 0, z: 1 },
+        share: 1, chestAngle: 5, side: "right", notices: 0.2,
+      })],
+    }, reactionDetails);
+    const joins = ["gives/given", "gives/leaves", "gives/end"];
+    const hands = how === "rocked" ? [] : ["leftPalm", "rightPalm"];
+    assertActJoins(played, "a", [null, "chest", "leftSole", "rightSole", ...hands], joins);
+    const start = played.pose("a", 0);
+    for (const name of joins) {
+      const second = played.second(name);
+      const pose = played.pose("a", second);
+      const hips = pose(null).position;
+      for (const foot of ["leftSole", "rightSole"])
+        assertNear(distanceOf(pose(foot).position, start(foot).position), 0, foot + " at " + name);
+      if (name === "gives/end") {
+        assertNear(distanceOf(hips, start(null).position), 0, "hips recover");
+        if (how === "brace") assertNear(played.value("a", "mouthPressLeft", second), 0, "lips relax");
+        continue;
+      }
+      if (how === "duck") {
+        assert.ok(hips.y < start(null).position.y - 0.2 && hips.z < start(null).position.z - 0.1);
+        for (const side of ["left", "right"])
+          assertNear(distanceOf(pose(side + "Palm").position, pose(side + "ThighFront").position), 0, side + " hand on thigh");
+      } else {
+        assert.ok(hips.z > start(null).position.z + 0.01);
+        if (how === "brace") {
+          assertNear(played.value("a", "mouthPressLeft", second), 0.45, "lips press");
+          for (const hand of hands) assert.ok(pose(hand).position.z > pose("chest").position.z);
+        }
+      }
+    }
+  });
+
   test("the hips give along the way of a hit and come back over the feet", (): void => {
     const body = placeAthlete("a", "f-average", "guard");
     const act = AutoMovieMotionReaction.give({
@@ -58,6 +147,34 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
       for (const at of [given, leaves]) assertNear(played.value("a", name, at), 0.8 * full, name, 8 * Number.EPSILON);
       assertNear(played.value("a", name, end), 0, `${name} at rest`, 8 * Number.EPSILON);
     }
+    assertJoined(played, "a", [null, "chest"], ["flinches/given", "flinches/leaves", "flinches/end"]);
+  });
+
+  test("a cut in a lean releases the four foot contacts and keeps the three recovery cues", () => {
+    const give = AutoMovieMotionReaction.give({
+      id: "gives", from: STAGE_START, until: { type: "instant", id: "cut" }, body: "a", stood: STAGE_START,
+      how: { lean: 9, goes: 0.06, times: [0.42, 0.31, 0.56] }, way: { x: 0, z: 1 },
+      share: 1, chestAngle: 3, side: "left", notices: 0.2,
+    });
+    const played = playInterrupted(give, [placeStrider("a")], "a", "chest", 0.41,
+      [0, 1, 2, 3].map((i) => "goes/way/touch" + i));
+    for (const [name, time] of [["given", 0.62], ["leaves", 0.93], ["end", 1.49]] as const) {
+      assertNear(played.second("gives/" + name), time, name);
+      assert.equal(played.second("gives/way/goes/" + name), played.second("gives/" + name), name);
+    }
+  });
+
+  test("a cut between tipping and the first catch releases the left heel and toe pads", () => {
+    const stagger = AutoMovieMotionReaction.stagger({
+      id: "staggers", from: STAGE_START, until: { type: "instant", id: "cut" }, body: "a",
+      notices: 0.2, way: { x: 0, z: -1 }, tips: 0.25, swings: 0.2, settles: 0.4, tipShare: 0.35, lift: 0.06,
+      steps: [{ side: "right", goes: 0.35 }, { side: "left", goes: 0.45 }],
+    });
+    const played = playInterrupted(stagger, [placeAthlete("a", "f-average", "floor")], "a", "rightSole", 0.55,
+      ["touch0", "touch1"]);
+    assertNear(played.second("staggers/tipped"), 0.45, "first release");
+    assertNear(played.second("staggers/caught0"), 0.85, "first catch");
+    assertNear(played.second("staggers/caught1"), 1.25, "second catch");
   });
 
   test("a stagger tips, steps after the weight and ends in a stand", (): void => {
@@ -75,6 +192,9 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
     }
     assert.ok(played.frame("a", "rightSole", 1.65).position.z < played.frame("a", "rightSole", 0).position.z - 0.2, "right foot stepped back");
     assert.ok(played.frame("a", "leftSole", 1.65).position.z < played.frame("a", "leftSole", 0).position.z - 0.25, "left foot stepped back");
+    assertCourseJoins(played, "a", [null, "leftSole", "rightSole"], ["still", "tipped", "lifts0", "caught0", "lifts1", "caught1", "stands", "end"].map((name) => `staggers/${name}`));
+    assertSupportRate(played, "a", "rightSole", "staggers/caught0", "lands");
+    assertSupportRate(played, "a", "leftSole", "staggers/caught1", "lands");
   });
 
   test("a fall onto the back brings the upper back down to the ground", (): void => {
@@ -83,13 +203,16 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
       bodies: [GROUND, body],
       statements: [AutoMovieMotionReaction.fall({
         id: "fallsBack", from: STAGE_START, body: "a", ground: GROUND_TOP, notices: 0.2, onto: "back",
-        seated: 0.5, rolls: 0.4, supine: 0.4, rollLean: -45,
+        seated: 0.5, rolls: 0.4, supine: 0.4, rollLean: -45, seat: -0.54,
       })],
     }, reactionDetails);
     for (const [name, second] of [["still", 0.2], ["seated", 0.7], ["rolls", 1.1], ["supine", 1.5], ["end", 1.5]] as const) {
       assertNear(back.second(`fallsBack/${name}`), second, name);
     }
     assert.ok(back.frame("a", "upperBack", 1.5).position.y < back.frame("a", "upperBack", 0).position.y - 0.8, "upper back reaches ground in back fall");
+    assertCourseJoins(back, "a", [null, "chest", "upperBack"], ["still", "seated", "rolls", "supine", "end"].map((name) => `fallsBack/${name}`));
+    for (const [beat, part] of [["seated", "seat"], ["rolls", "lowerBack"], ["supine", "upperBack"], ["supine", "headBack"]] as const)
+      assertSupportRate(back, "a", part, "fallsBack/" + beat, "lands");
   });
 
   test("a fall onto the front brings the chest down to the ground", (): void => {
@@ -106,5 +229,12 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
       assertNear(front.second(`fallsFront/${name}`), second, name);
     }
     assert.ok(front.frame("a", "chest", 1.6).position.y < front.frame("a", "chest", 0).position.y - 0.8, "chest reaches ground in front fall");
+    assertCourseJoins(front, "a", [null, "chest"], ["still", "kneels", "braced", "prone", "end"].map((name) => `fallsFront/${name}`));
+    for (const side of ["left", "right"]) {
+      assertSupportRate(front, "a", side + "Knee", "fallsFront/kneels", "lands");
+      assertSupportRate(front, "a", side + "Knee", "fallsFront/braced", "leaves");
+      assertSupportRate(front, "a", side + "Palm", "fallsFront/braced", "lands");
+    }
+    for (const part of ["abdomen", "sternum"]) assertSupportRate(front, "a", part, "fallsFront/prone", "lands");
   });
 });

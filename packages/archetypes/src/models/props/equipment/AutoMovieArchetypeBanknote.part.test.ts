@@ -6,6 +6,7 @@ import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertD
 import { assertStacks } from "../../../internal/test/equipment-parts/assertStacks";
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
+import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeBanknote as Banknote } from "./AutoMovieArchetypeBanknote";
 
@@ -38,3 +39,25 @@ test("weighs a banknote of the published size by its paper", () =>
       assert.ok(Math.abs(weigh("told").mass - 0.0009) <= 1e-12);
     },
   ));
+
+test("binds measured sheet to note in Banknote", () => {
+  const sheet = { fabric: { bending: 0.00003, shear: 36 }, source: "sheet test" };
+  const part = Banknote.part({ sheet });
+  assertStacks(part, 0.00011);
+  readObjects({ part }, ({ site }) => {
+    const pinch = site("part", "grip");
+    assertTriple(pinch.at, [0, 0.000055, 0.03315], "measured edge");
+    assertTriple(pinch.out, [0, 0, 1], "grip normal");
+  });
+  const measured = Object.entries(partYields(part));
+  assert.equal(measured.length, 1);
+  for (const [name, value] of measured) {
+    assert.match(name, /note/);
+    assert.equal(value.type, "sheet");
+    assert.equal(value.along, "x");
+    assert.deepEqual(value.fabric, sheet.fabric);
+    assert.equal(value.source, sheet.source);
+    assert.equal(new Set(value.held).size, 1);
+  }
+  assert.deepEqual(Object.keys(partYields(Banknote.part())), []);
+});

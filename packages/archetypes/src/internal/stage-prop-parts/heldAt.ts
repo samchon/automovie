@@ -1,4 +1,4 @@
-import type { IAutoMovieModelCoupling } from "@automovie/interface";
+import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration } from "@automovie/interface";
 
 /**
  * A catch that holds a move of a part at one of its values while a release lies in a range.
@@ -12,9 +12,9 @@ import type { IAutoMovieModelCoupling } from "@automovie/interface";
  */
 export function heldAt(
   held: string,
-  at: number,
-  by: { readonly of: string; readonly least: number; readonly most: number },
-): IAutoMovieModelCoupling {
+  at: IAutoMovieModelDeclaration.IBind<number, string>,
+  by: { readonly of: string; readonly least: number; readonly most: IAutoMovieModelDeclaration.IBind<number, string> },
+): IAutoMovieModelDeclaration.INode<IAutoMovieModelCoupling, string> {
   const place = { least: at, most: at } as const;
   return {
     type: "sum",

@@ -1,4 +1,5 @@
 import type { IAutoMovieCreateQuadraticMemory } from "../../../math/algebra/IAutoMovieCreateQuadraticMemory";
+import { createQuadraticFloats } from "./createQuadraticFloats";
 
 /**
  * Create the zeroed workspace of one solve.
@@ -11,15 +12,11 @@ import type { IAutoMovieCreateQuadraticMemory } from "../../../math/algebra/IAut
 export function createQuadraticMemory(
   bytes: number,
 ): IAutoMovieCreateQuadraticMemory.IResult {
-  if (bytes <= 0 || bytes > 0xffffffff)
-    throw new Error(
-      "Quadratic workspace needs a positive bounded integer byte count.",
-    );
-  const buffer: ArrayBuffer = new ArrayBuffer(8 * Math.ceil(bytes / 8));
+  const floats: Float64Array = createQuadraticFloats(bytes);
   return {
     heap: {
-      floats: new Float64Array(buffer),
-      integers: new Int32Array(buffer),
+      floats,
+      integers: new Int32Array(floats.buffer),
     },
     address: 0,
   };

@@ -16,6 +16,7 @@ import type { ISkinContactBinding as internalISkinContactBinding } from "../inte
 import type { ISkinEnvelopeInput as internalISkinEnvelopeInput } from "../internal/skinning/ISkinEnvelopeInput";
 import type { ISkinEnvelopeResult as internalISkinEnvelopeResult } from "../internal/skinning/ISkinEnvelopeResult";
 import type { ISkinEnvelopeWorkspace as internalISkinEnvelopeWorkspace } from "../internal/skinning/ISkinEnvelopeWorkspace";
+import type { ISkinFoldTopology as internalISkinFoldTopology } from "../internal/skinning/ISkinFoldTopology";
 import type { ISkinRestSphere as internalISkinRestSphere } from "../internal/skinning/ISkinRestSphere";
 import type { ISkinSlopeLayout as internalISkinSlopeLayout } from "../internal/skinning/ISkinSlopeLayout";
 import type { ISkinStance as internalISkinStance } from "../internal/skinning/ISkinStance";
@@ -24,6 +25,7 @@ import { createSkinEnvelopeWorkspace as createSkinEnvelopeWorkspaceOwner } from 
 import { prepareFoldOffsets as prepareFoldOffsetsOwner } from "../internal/skinning/prepareFoldOffsets";
 import { prepareRestSphere as prepareRestSphereOwner } from "../internal/skinning/prepareRestSphere";
 import { prepareSkinContact as prepareSkinContactOwner } from "../internal/skinning/prepareSkinContact";
+import { prepareSkinFoldTopology as prepareTopology } from "../internal/skinning/prepareSkinFoldTopology";
 import { prepareSkinHanging as prepareSkinHangingOwner } from "../internal/skinning/prepareSkinHanging";
 import { prepareSkinHold as prepareSkinHoldOwner } from "../internal/skinning/prepareSkinHold";
 import { prepareSkinJacobians as prepareSkinJacobiansOwner } from "../internal/skinning/prepareSkinJacobians";
@@ -82,6 +84,16 @@ export namespace AutoMovieGeometrySkinning {
     return prepareSkinMeshIntoOwner(mesh, rest);
   }
 
+  /** Read-only connectivity for fold passes over the same immutable rest surface. */
+  export type ISkinFoldTopology = internalISkinFoldTopology;
+
+  /** Prepare physical seam groups and ordered neighbors for several fold passes. */
+  export function prepareSkinFoldTopology(
+    mesh: Pick<IAutoMovieMesh, "positions" | "indices" | "physicalVertices">,
+  ): ISkinFoldTopology {
+    return prepareTopology(mesh);
+  }
+
   /** The physical group of each rest vertex and the prepared fold evaluator. */
   export type IPreparedFoldOffsets = internalIPreparedFoldOffsets;
 
@@ -97,8 +109,9 @@ export namespace AutoMovieGeometrySkinning {
   export function prepareFoldOffsets(
     mesh: IAutoMovieMesh,
     rest: readonly IAutoMovieResolvedBone[],
+    topology?: ISkinFoldTopology,
   ): IPreparedFoldOffsets {
-    return prepareFoldOffsetsOwner(mesh, rest);
+    return prepareFoldOffsetsOwner(mesh, rest, topology);
   }
 
   /**
@@ -115,8 +128,9 @@ export namespace AutoMovieGeometrySkinning {
   export function prepareSkinOffsets(
     mesh: IAutoMovieMesh,
     rest: readonly IAutoMovieResolvedBone[],
+    topology?: ISkinFoldTopology,
   ): (posed: readonly IAutoMovieResolvedBone[]) => Float64Array {
-    return prepareSkinOffsetsOwner(mesh, rest);
+    return prepareSkinOffsetsOwner(mesh, rest, topology);
   }
 
   /**

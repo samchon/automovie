@@ -121,4 +121,74 @@ describe("AutoMovieKinematicsWayLaying.lay", (): void => {
       assert.ok(ways[1]!.shortest!.duration > 1 && ways[1]!.shortest!.duration < 8);
     }
   });
+
+  test("skips start binding, path laying and timing on stagings without spatial paths and preserves edit/restore parity", (): void => {
+    let layCalls: number = 0;
+    let timeCalls: number = 0;
+    let startCalls: number = 0;
+    const basePasses = bindPasses();
+    const countedPasses: ReturnType<typeof bindPasses> = {
+      ...basePasses,
+      startsOf: (...args) => {
+        ++startCalls;
+        return basePasses.startsOf!(...args);
+      },
+      layWay: (...args) => {
+        ++layCalls;
+        return basePasses.layWay(...args);
+      },
+      timeWay: (...args) => {
+        ++timeCalls;
+        return basePasses.timeWay(...args);
+      },
+    };
+    const emptyStaging = acceptStaged(readStaged({
+      ...stageSixLegged([momentAt("origin", 0)]),
+      end: atMoment("origin", 2),
+    }));
+    const emptyReads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging: emptyStaging }));
+    const emptyWays = acceptStaged(AutoMovieKinematicsWayLaying.lay({
+      passes: countedPasses,
+      staging: emptyStaging,
+      reads: emptyReads,
+    }));
+    assert.deepEqual(emptyWays, []);
+    assert.deepEqual([startCalls, layCalls, timeCalls], [0, 0, 0]);
+
+    // Edit/restore/fresh parity on a spatial path endpoint.
+    const makeStaging = (topY: number) => acceptStaged(readStaged({
+      ...stageSixLegged([
+        momentAt("origin", 0),
+        {
+          type: "path",
+          id: "rise",
+          during: { type: "interval", from: atMoment("origin"), to: atMoment("origin", 3) },
+          pace: { type: "fastest", speed: 2, acceleration: 4 },
+          course: {
+            type: "points",
+            frame: { type: "body", body: "walker" },
+            in: { type: "world" },
+            points: [
+              { place: { x: 0, y: 0.4, z: 0 } },
+              { place: { x: 0, y: topY, z: 0 } },
+            ],
+            attitude: { type: "free" },
+          },
+        },
+      ]),
+      end: atMoment("origin", 3),
+    }));
+    const s1 = makeStaging(1.4);
+    const r1 = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging: s1 }));
+    const w1 = acceptStaged(AutoMovieKinematicsWayLaying.lay({ passes: basePasses, staging: s1, reads: r1 }));
+    const s2 = makeStaging(2.4);
+    const r2 = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging: s2 }));
+    const w2 = acceptStaged(AutoMovieKinematicsWayLaying.lay({ passes: basePasses, staging: s2, reads: r2 }));
+    assert.ok(w2[0]!.shortest!.duration > w1[0]!.shortest!.duration);
+    const s1Restored = makeStaging(1.4);
+    const r1Restored = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging: s1Restored }));
+    const w1Restored = acceptStaged(AutoMovieKinematicsWayLaying.lay({ passes: basePasses, staging: s1Restored, reads: r1Restored }));
+    assert.deepEqual(w1Restored[0]!.shortest, w1[0]!.shortest);
+    assert.deepEqual(w1Restored[0]!.laid, w1[0]!.laid);
+  });
 });

@@ -47,7 +47,7 @@ export function declareCartPart(
   runner?: typeof Runner.part,
 ): IAutoMoviePartAssembly {
   const paint: CartPaint = { ...CART_COLORS, ...params.colors };
-  const { outfits, sizes, limits, read }: ICartPlan =
+  const { outfits, sizes, limits, read, choices }: ICartPlan =
     params.kind === "own" ? planOwnCart(params, paint) : planNamedCart(params, paint);
   const stated: Partial<Record<Cart.Dimension, PartMeasure>> = {};
   for (const name of NAMES) stated[name] = params[name];
@@ -60,6 +60,7 @@ export function declareCartPart(
     {
       family: "cart",
       units: CART_PART_UNITS,
+      ...(choices === undefined ? {} : { choices }),
       limits: {
         ...(own.withersHeight === undefined ? {} : { withersHeight: CART_HEIGHT_LIMIT }),
         ...limits,

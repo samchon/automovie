@@ -10,6 +10,8 @@ import type {
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { dressModel } from "../detail-forms/dressModel";
 import { geared } from "../rig-ties/geared";
@@ -21,7 +23,6 @@ import type { IFieldGunSizes } from "./IFieldGunSizes";
 import { declareFieldGunTube } from "./declareFieldGunTube";
 import { declareFieldGunWheel } from "./declareFieldGunWheel";
 import { drawFieldGun } from "./drawFieldGun";
-import { gunWheelDress } from "./gunWheelDress";
 
 /**
  * A field gun on its carriage, the 6-pdr where the author states nothing else:
@@ -55,33 +56,31 @@ export function declareFieldGun(
     track: params.track ?? FIELD_GUN_CARRIAGE.track,
   };
   const { wood, iron } = colors;
-  const radius: number = 0.5 * sizes.wheelDiameter;
-  const breech: number = 0.5 * tube.breech;
-  const trunnion: number = 0.5 * tube.trunnion;
-  const ring: number = tube.baseRing - tube.trunnionToFace;
-  const width: number = carriage.plates;
-  const depth: number = build.stockDepth * width;
-  const handspike: number =
-    build.handspike * service.handspike;
+  const times = scaled<Dimension>;
+  const less = difference<Dimension>;
+  const radius = times(0.5, sizes.wheelDiameter);
+  const breech = times(0.5, tube.breech);
+  const trunnion = times(0.5, tube.trunnion);
+  const ring = less(tube.baseRing, tube.trunnionToFace);
+  const width = carriage.plates;
+  const depth = times(build.stockDepth, width);
+  const handspike = times(build.handspike, service.handspike);
   const contact = {
     part: null,
-    offset: { z: -carriage.trailContact },
+    offset: { z: times(-1, carriage.trailContact) },
   } as const;
-  const under = { part: "tube", offset: { y: -breech, z: -ring } } as const;
+  const under = { part: "tube", offset: { y: times(-1, breech), z: times(-1, ring) } } as const;
   const head = { part: "screw", align: { y: "max" }, axes: "model" } as const;
   const trail = { part: "trail", align: { y: "max", z: "min" } } as const;
   // The vent's mouth on the bore, and its line leaning up and to the rear.
   const bored = {
     part: "tube",
     offset: {
-      y: 0.5 * sizes.bore,
-      z:
-        tube.trunnionToFace -
-        tube.boreLength +
-        0.25 * sizes.bore,
+      y: times(0.5, sizes.bore),
+      z: sum(less(tube.trunnionToFace, tube.boreLength), times(0.25, sizes.bore)),
     },
   } as const;
-  const lean = { x: tube.vent - 90 } as const;
+  const lean = { x: less(tube.vent, 90) } as const;
   const orifice = {
     part: { path: ["tube", "breech"] },
     axes: "model",
@@ -133,7 +132,7 @@ export function declareFieldGun(
           to: {
             part: "axle",
             axes: "model",
-            offset: { y: 0.5 * carriage.arm },
+            offset: { y: times(0.5, carriage.arm) },
           },
         },
       },
@@ -144,10 +143,7 @@ export function declareFieldGun(
           type: "box",
           width,
           height: depth,
-          depth:
-            carriage.trailEnd -
-            radius -
-            carriage.trailContact,
+          depth: less(less(carriage.trailEnd, radius), carriage.trailContact),
         },
       },
       ...sides.map(
@@ -162,8 +158,8 @@ export function declareFieldGun(
           shape: {
             type: "box",
             width: tube.trunnionLength,
-            height: sizes.trunnionHeight - radius,
-            depth: ring + 2 * trunnion,
+            height: less(sizes.trunnionHeight, radius),
+            depth: sum(ring, times(2, trunnion)),
           },
         }),
       ),
@@ -172,7 +168,7 @@ export function declareFieldGun(
         color: iron,
         shape: {
           type: "strut",
-          radius: 0.5 * screw.bar,
+          radius: times(0.5, screw.bar),
           // It stands on the stock, straight under the base-ring.
           from: {
             part: "stock",
@@ -187,14 +183,14 @@ export function declareFieldGun(
         mass: carriage.axleMass,
         shape: {
           type: "strut",
-          radius: 0.5 * carriage.arm,
+          radius: times(0.5, carriage.arm),
           from: {
             part: null,
-            offset: { x: -0.5 * carriage.axle, y: radius },
+            offset: { x: times(-0.5, carriage.axle), y: radius },
           },
           to: {
             part: null,
-            offset: { x: 0.5 * carriage.axle, y: radius },
+            offset: { x: times(0.5, carriage.axle), y: radius },
           },
         },
       },
@@ -208,11 +204,7 @@ export function declareFieldGun(
           id: side.wheel,
           shape: {
             type: "assembly",
-            model: dressModel(
-              declareFieldGunWheel(location, side.side, build, sizes, wood),
-              params.detail,
-              gunWheelDress(side.side, build),
-            ),
+            model: declareFieldGunWheel(location, side.side, build, sizes, wood, params.detail),
           },
         }),
       ),
@@ -221,7 +213,7 @@ export function declareFieldGun(
       { parts: ["stock", "trail"], depth },
       {
         parts: ["axle", "cheek-left", "cheek-right", "stock"],
-        depth: 0.5 * carriage.arm,
+        depth: times(0.5, carriage.arm),
       },
     ],
     connections: [
@@ -230,7 +222,7 @@ export function declareFieldGun(
           part: null,
           offset: {
             y: sizes.trunnionHeight,
-            z: -carriage.trunnionBehind,
+            z: times(-1, carriage.trunnionBehind),
           },
         },
         child: { part: "tube" },
@@ -249,7 +241,7 @@ export function declareFieldGun(
         > => ({
           parent: {
             part: "tube",
-            offset: { x: 0.5 * side.side * width, z: trunnion },
+            offset: { x: times(side.side, times(0.5, width)), z: trunnion },
           },
           child: {
             part: side.cheek,
@@ -267,7 +259,7 @@ export function declareFieldGun(
           parent: {
             part: "axle",
             axes: "model",
-            offset: { x: 0.5 * side.side * sizes.track },
+            offset: { x: times(side.side, times(0.5, sizes.track)) },
             // The wheel's axle runs along its X axis, the strut's along its Y.
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
           },
@@ -346,7 +338,7 @@ export function declareFieldGun(
           part: "tube",
           contact: "primer",
           axes: "model",
-          offset: { z: -service.lanyard },
+          offset: { z: times(-1, service.lanyard) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
         },
         aperture: service.toggle.diameter,
@@ -384,7 +376,7 @@ export function declareFieldGun(
         symmetry: "none",
         at: {
           ...trail,
-          offset: { z: -0.5 * handspike },
+          offset: { z: times(-0.5, handspike) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
         },
         aperture: depth,
@@ -430,7 +422,7 @@ export function declareFieldGun(
     ]),
     rig: {
       couplings: [
-        geared<Dimension>("screwRise", "screw", screw.pitch / 360),
+        geared<Dimension>("screwRise", "screw", { operator: "/", left: screw.pitch, right: 360 }),
         // The base-ring rests on the screw's head.
         {
           type: "linkage",
@@ -447,7 +439,7 @@ export function declareFieldGun(
       // The tube and the wheels are models with their own.
       mass: difference(
         { dimension: "mass" },
-        tube.mass + 2 * carriage.wheelMass,
+        sum<Dimension>(tube.mass, times(2, carriage.wheelMass)),
       ),
       material: "composite",
       acoustic: "metal",

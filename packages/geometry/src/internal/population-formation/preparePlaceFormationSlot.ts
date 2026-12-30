@@ -24,7 +24,7 @@ export function preparePlaceFormationSlot(
   const multiply = AutoMovieGeometryQuaternion.multiply;
   return (unit) => {
     const frame = place.at(unit);
-    const turn: IAutoMovieQuaternion = prepareFormationTurn(unit);
+    const turn: IAutoMovieQuaternion = prepareFormationTurn(unit, yaw);
     return (props): IAutoMovieFormationSlotPlacement => {
       const placed = frame.point(place.local(props.position));
       const offset = frame.offset(props.member.offset);

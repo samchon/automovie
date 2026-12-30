@@ -15,6 +15,8 @@ export function prepareArchive(
       producer as keyof IAutoMovieModelArchives,
       preparation as IAutoMovieModelArchives[keyof IAutoMovieModelArchives]["preparation"],
     );
+    for (const warning of result.warnings ?? [])
+      process.stderr.write(JSON.stringify(warning) + "\n");
     if (!result.success)
       throw new Error(JSON.stringify(result.errors), { cause: result.errors });
     return result.value;

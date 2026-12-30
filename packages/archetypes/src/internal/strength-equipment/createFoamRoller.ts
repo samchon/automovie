@@ -93,7 +93,7 @@ export function createFoamRoller(
         symmetry: "round",
         at: {
           part: null,
-          offset: { x: scaled(side * 0.25, length), y: radius },
+          offset: { x: scaled(scaled<never>(side, 0.25), length), y: radius },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         aperture: diameter,

@@ -6,8 +6,8 @@ import type {
 import type { IPopulationCourse } from "../population-formation/IPopulationCourse";
 import type { IPopulationPreparedLayouts } from "../population-formation/IPopulationPreparedLayouts";
 import { courseRoom } from "../population-formation/courseRoom";
-import { gridPlaces } from "../population-formation/gridPlaces";
 import { populationCourse } from "../population-formation/populationCourse";
+import { prepareGridMask } from "../population-formation/prepareGridMask";
 import { resolveScatterPlace } from "../population-formation/resolveScatterPlace";
 
 /**
@@ -22,27 +22,17 @@ export function populationRoom(
 ): number {
   switch (layout.kind) {
     case "grid": {
-      let places: number[] | null;
-      if (prepared !== undefined && prepared.grids.has(layout)) {
-        places = prepared.grids.get(layout)!;
-      } else {
-        places = gridPlaces(layout);
-        prepared?.grids.set(layout, places);
-      }
       return (
-        places?.length ??
+        prepareGridMask(layout, prepared)?.count ??
         layout.rows * layout.columns * (layout.layers ?? 1)
       );
     }
     case "explicit":
       return layout.transforms.length;
     case "path": {
-      // The length is the same in every frame.
-      const course: IPopulationCourse | null = populationCourse(
-        layout.along,
-        routes,
-        ({ x, z }) => ({ x, y: 0, z }),
-      );
+      const course: IPopulationCourse | null = prepared?.course === undefined
+        ? populationCourse(layout.along, routes, ({ x, z }) => ({ x, y: 0, z }))
+        : prepared.course(layout.along);
       return course === null ? 0 : courseRoom(layout, course);
     }
     case "scatter":

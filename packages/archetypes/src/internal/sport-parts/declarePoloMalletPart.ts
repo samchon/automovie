@@ -1,12 +1,11 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypePoloMallet } from "../../models/sport/equipment/AutoMovieArchetypePoloMallet";
-import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import { flexingRod } from "../part-templates/flexingRod";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { roundRod } from "../part-templates/roundRod";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { SPORT_COLORS } from "../sport-implements/SPORT_COLORS";
@@ -46,7 +45,7 @@ export function declarePoloMalletPart(
   const radius: Measure = M.times(0.5, headDiameter);
   const straight: Measure = M.less(headLength, headDiameter);
   // The head's middle stands over its lower end by what the head leans.
-  const lifted: Measure = M.times(M.times(0.5, straight), M.sine(headLean));
+  const lifted: Measure = { dimension: "lift" };
   const axis: Measure = M.plus(radius, lifted);
   const top: Measure = M.plus(length, lifted);
   const held: Measure = M.less(top, gripLength);
@@ -58,55 +57,38 @@ export function declarePoloMalletPart(
   const grip: Measure = M.times(0.5, gripDiameter);
   const half: Measure = M.times(0.5, slingHeight);
   const behind: Measure = M.times(-0.5, M.plus(gripDiameter, slingDiameter));
-  const head: Required<Pick<IStandingBodies.IBody, "solids" | "sites">> = {
-    solids: {
-      head: {
-        material: "wood",
-        color: colors.head,
-        weight: { type: "measured", kg: headKg },
-        shape: {
-          type: "strut",
-          radius,
-          round: true,
-          from: { part: null, offset: { y: M.times(-0.5, straight) } },
-          to: { part: null, offset: { y: M.times(0.5, straight) } },
-        },
-        at: [0, axis, 0],
-        turn: turnedFrame("z", M.less(headLean, 90)),
-        drawing: dressOf(SPORT_DRESSES.poloMallet, "head"),
-      },
+  const head: IStandingBodies.Solid = {
+    material: "wood",
+    color: colors.head,
+    weight: { type: "measured", kg: headKg },
+    shape: {
+      type: "strut",
+      radius,
+      round: true,
+      from: { part: null, offset: { y: M.times(-0.5, straight) } },
+      to: { part: null, offset: { y: M.times(0.5, straight) } },
     },
-    sites: {
-      head: {
-        at: [0, axis, 0],
-        turn: PART_FRAMES.Y_TO_NEG_Y,
-        surface: { type: "point" },
-      },
-      face: {
-        at: [0, axis, radius],
-        turn: facingAhead(headLean),
-        surface: { type: "rectangle", width: headLength, depth: headDiameter },
-      },
+    at: [0, axis, 0],
+    turn: turnedFrame("z", M.less(headLean, 90)),
+    drawing: dressOf(SPORT_DRESSES.poloMallet, "head"),
+  };
+  const shaftSites: Record<string, IStandingBodies.ISolidSite> = {
+    head: {
+      at: [0, 0, 0],
+      turn: PART_FRAMES.Y_TO_NEG_Y,
+      surface: { type: "point" },
+    },
+    face: {
+      at: [0, 0, radius],
+      turn: facingAhead(headLean),
+      surface: { type: "rectangle", width: headLength, depth: headDiameter },
     },
   };
-  const links: number = whip === undefined ? 0 : builtCount(whip.links ?? 8, 1);
-  const flex =
-    whip === undefined || links === 0
-      ? undefined
-      : flexingRod({
-          name: "whip",
-          on: "mallet",
-          foot: axis,
-          top: M.plus(axis, whip.length),
-          end: held,
-          links,
-          turn: whip.turn,
-          radius: M.times(0.5, caneDiameter),
-          matter: cane,
-        });
   const handle: Required<Pick<IStandingBodies.IBody, "solids" | "sites">> = {
     solids: {
-      shaft: flex?.held ?? {
+      head,
+      shaft: {
+        sites: shaftSites,
         ...cane,
         shape: roundRod(M.less(held, axis), M.times(0.5, caneDiameter)),
         at: [0, axis, 0],
@@ -143,30 +125,46 @@ export function declarePoloMalletPart(
       sling: roundGrip([0, M.less(top, half), behind], slingHeight, half),
     },
   };
-  return declareStandingBodies({
-    counts: {
-      ...(whip === undefined ? {} : {
-        links: { count: whip.links ?? 8, least: 1, reason: "The whip bends along its links." },
-      }),
-    },
+  const mallet = declareStandingBodies({
     base: "mallet",
-    bodies:
-      flex === undefined || links === 1
-        ? {
-            mallet: {
-              solids: { ...handle.solids, ...head.solids },
-              sites: { ...handle.sites, ...head.sites },
-            },
-          }
-        : {
-            mallet: handle,
-            ...flex.bodies,
-            whipLink1: {
-              solids: { ...flex.bodies["whipLink1"]!.solids, ...head.solids },
-              sites: head.sites,
-            },
-          },
-    ...(flex !== undefined ? { joints: flex.joints } : {}),
+    bodies: { mallet: handle },
     totalKg: massKg,
+  });
+  const count = {
+    name: "links", value: whip?.links ?? 8, least: 1,
+    reason: "A flexible cane has at least one link.",
+  };
+  const caneAndHead: IAutoMoviePartAssembly = whip === undefined ? mallet : {
+    ...mallet,
+    groups: [{
+      index: "link",
+      count,
+      atSecond: {
+        bends: [{
+          form: "free",
+          part: "mallet/shaft",
+          bend: {
+            id: "whip",
+            held: "last",
+            about: { x: 1, y: 0, z: 0 },
+            length: whip.length,
+            turn: whip.turn,
+            links: whip.links ?? 8,
+            longest: whip.length,
+            turnPerLink: true,
+            halvings: 3,
+            carries: ["mallet/head"],
+          },
+        }],
+      },
+    }],
+  };
+  return passedOn(caneAndHead, {
+    bindings: { halfHead: M.times(0.5, straight), headLean },
+    draw: {
+      family: "poloMallet",
+      units: { halfHead: "m", headLean: "degrees", lift: "m" },
+      laws: { lift: { type: "projection", length: "halfHead", angle: "headLean", axis: "across" } },
+    },
   });
 }

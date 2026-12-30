@@ -17,6 +17,25 @@ const cubicMiss = (start: number, end: number): number => {
 };
 
 describe("Dividing the time between solved seconds", (): void => {
+  test("a failed split consumes a subdivision but does not stop either adjacent check", () => {
+    const interval = { start: 0, end: 1 };
+    const work = { ...spanOf([0, 1]), between: [0.5], unjoined: [0.5], halved: [interval] };
+    const next = halveSpan(work, [
+      rateOf("acceleration", 0, 0.5, 0.25, 0),
+      rateOf("acceleration", 0.5, 1, 0.75, 0),
+    ], IDS);
+    assert.deepEqual(next.ended, []);
+    assert.deepEqual(next.work.between, [0.25, 0.5, 0.75]);
+    assert.deepEqual(next.work.halved, [interval, { start: 0, end: 0.5 }, { start: 0.5, end: 1 }]);
+    assert.deepEqual(next.work.unjoined, [0.5]);
+    const missed = { ...missOf(0.5, 0.5, 1), worst: 0.5 };
+    const atSplit = halveSpan(work, [missed], IDS);
+    assert.deepEqual(atSplit.work.between, [0.375, 0.5]);
+    assert.deepEqual(atSplit.work.halved, [interval, { start: 0, end: 0.5 }]);
+    const met = { ...work, unjoined: undefined, knots: [0, 0.5, 1].map((at) => knotAt(at)) };
+    assert.equal(halveSpan(met, [missed], IDS).work, met);
+  });
+
   test("an acceleration miss reopens only the generated neighbours of the divided gap", () => {
     const initial = spanOf([0, 1]);
     const work = { ...initial, between: [0.5], knots: [0, 0.5, 1].map((at) => knotAt(at)) };

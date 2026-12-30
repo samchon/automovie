@@ -45,3 +45,19 @@ test("weighs a lantern of the published sizes by its matter", () =>
     const { mass } = weigh("same");
     assert.ok(Math.abs(mass - 0.90718474) <= 0.03, `${mass} kg`);
   }));
+
+test("rounds the hook over a custom globe and weighs the glass wall", () => {
+  const frame = {
+    base: 0.14, fount: 0.085, height: 0.12, overall: 0.265, shade: 0.105,
+    crown: 0.062, tube: 0.012, wire: 0.004, bail: 0.37,
+  };
+  readObjects({
+    thin: Lantern.part({ ...frame, wall: 0.001 }),
+    thick: Lantern.part({ ...frame, wall: 0.002 }),
+  }, ({ site, weigh }) => {
+    assertTriple(site("thin", "hook").at, [0, 0.368, 0], "wire axis");
+    assertTriple(site("thin", "hook", { bail: 90 }).at, [0, 0.085, -0.283], "folded");
+    assertTriple(site("thick", "light").at, [0, 0.085, 0], "wick");
+    assert.ok(weigh("thick").mass > weigh("thin").mass);
+  });
+});

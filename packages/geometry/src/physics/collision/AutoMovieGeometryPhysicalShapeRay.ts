@@ -19,7 +19,7 @@ export namespace AutoMovieGeometryPhysicalShapeRay {
     /** The traced point, world metres. */
     point: IAutoMovieVector3;
 
-    /** The outward unit normal there, world. */
+    /** World unit normal, or zero when the central difference vanishes. */
     normal: IAutoMovieVector3;
 
     /** The field's sample there. */
@@ -163,8 +163,10 @@ export namespace AutoMovieGeometryPhysicalShapeRay {
    * @param direction The ray's nonzero direction.
    * @param reach The maximum travel in metres.
    * @param tolerance The distance counted as touching the surface, metres. A ray
-   *   along a surface takes up to `reach / tolerance` reads.
+   *   along a surface can take a step for each tolerance of travel. A hit
+   *   needs six additional samples for its normal.
    * @returns The first hit within the tolerance and the reach.
+   * @throws When the field requires a smaller step than binary64 travel can represent.
    */
   export function cast<Sample extends ISample>(
     read: (point: IAutoMovieVector3) => Sample,

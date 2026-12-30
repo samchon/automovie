@@ -15,7 +15,7 @@ const axes = { fields: { x: measure, y: measure, z: measure } } as const;
 const section: ModelField.IUnion<IAutoMovieModelDrawingFinish.ISection> = {
   types: {
     ellipse: { type: fixed, half: measures, centre: measures, power: ratio },
-    rectangle: { type: fixed, half: measures, centre: measures, round: own },
+    rectangle: { type: fixed, half: measures, centre: measures, round: { ...own, list: ratio } },
     polygon: { type: fixed, points: { list: measures } },
     ribs: { type: fixed, count: ratio, pitch: { list: measures } },
   },
@@ -32,7 +32,14 @@ const form: ModelField.IUnion<IAutoMovieModelDrawingFinish.IForm> = {
       type: fixed,
       unit: fixed,
       axis: fixed,
-      meridian: { list: measures },
+      meridian: {
+        list: {
+          ...measures,
+          fields: {
+            center: measures, radius: own, from: degrees, to: degrees, segments: ratio, flare: ratio,
+          },
+        },
+      },
       wall: fixed,
       arc: MODEL_ARC_FIELD,
     },
@@ -41,8 +48,16 @@ const form: ModelField.IUnion<IAutoMovieModelDrawingFinish.IForm> = {
       unit: fixed,
       axis: fixed,
       stations,
+      scale: { fields: { axis: fixed, samples: { list: { list: ratio } } } },
       smooth: fixed,
-      hollows: { list: { fields: { section, from: measure, to: measure } } },
+      hollows: {
+        list: {
+          fields: {
+            section, from: measure, to: measure,
+            repeat: { fields: { type: fixed, count: ratio, step: measures } },
+          },
+        },
+      },
       bored: fixed,
     },
     swept: {
@@ -103,6 +118,7 @@ export const MODEL_FINISH_FIELD: ModelField.Fields<IAutoMovieModelDrawingFinish>
     list: {
       fields: {
         form,
+        enabled: ratio,
         size: axes,
         at: axes,
         turn: modelAxesField("degrees"),

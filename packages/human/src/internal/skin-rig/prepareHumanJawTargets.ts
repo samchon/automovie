@@ -1,7 +1,6 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMeshMorphTarget,
@@ -87,71 +86,110 @@ export function prepareHumanJawTargets(
     out[2] = positions[3 * v + 2]!;
   }
 
-  type IMap = (from: IAutoMovieVector3) => IAutoMovieVector3;
+  /** Flat 12-float rigid transform (`r00..r22, tx, ty, tz`) per unique jaw weight via exact dual-quaternion blend `[STILL, motion]`. */
+  function prepareBlend(
+    motion: IAutoMovieRigidTransform,
+    countInverse: boolean,
+  ): (weight: number) => Float64Array {
+    const mq = motion.rotation;
+    const mt = motion.position;
+    const mqx: number = mq.x;
+    const mqy: number = mq.y;
+    const mqz: number = mq.z;
+    const mqw: number = mq.w;
+    const mdx: number = mt.x * mqw + mt.y * mqz - mt.z * mqy;
+    const mdy: number = -mt.x * mqz + mt.y * mqw + mt.z * mqx;
+    const mdz: number = mt.x * mqy - mt.y * mqx + mt.z * mqw;
+    const mdw: number = -mt.x * mqx - mt.y * mqy - mt.z * mqz;
+    const made: Map<number, Float64Array> = new Map();
+    return (weight: number): Float64Array => {
+      let mat: Float64Array | undefined = made.get(weight);
+      if (mat === undefined) {
+        const w0: number = 1 - weight;
+        const w1: number = weight;
+        // Exact dual-quaternion linear blend matching AutoMovieGeometryRigidTransform.blend([STILL, motion], [1-w, w]).
+        const heaviestIsMotion: boolean = w1 > w0;
+        const maxW: number = heaviestIsMotion ? w1 : w0;
+        const s0: number = w0 / maxW;
+        const s1: number = w1 / maxW;
+        // dot(STILL, motion) === mqw; align non-heaviest hemisphere to heaviest.
+        let k0: number = s0;
+        let k1: number = s1;
+        if (mqw < 0) {
+          if (heaviestIsMotion) k0 = -s0;
+          else k1 = -s1;
+        }
+        const rx: number = k1 * mqx;
+        const ry: number = k1 * mqy;
+        const rz: number = k1 * mqz;
+        const rw: number = k0 + k1 * mqw;
+        const dx: number = k1 * mdx;
+        const dy: number = k1 * mdy;
+        const dz: number = k1 * mdz;
+        const dw: number = k1 * mdw;
+        const lenSq: number = rx * rx + ry * ry + rz * rz + rw * rw;
+        const invLen: number = 1 / Math.sqrt(lenSq);
+        const invSq: number = 1 / lenSq;
+        const qx: number = rx * invLen;
+        const qy: number = ry * invLen;
+        const qz: number = rz * invLen;
+        const qw: number = rw * invLen;
+        const xx: number = qx * qx;
+        const yy: number = qy * qy;
+        const zz: number = qz * qz;
+        const xy: number = qx * qy;
+        const xz: number = qx * qz;
+        const yz: number = qy * qz;
+        const wx: number = qw * qx;
+        const wy: number = qw * qy;
+        const wz: number = qw * qz;
+        mat = new Float64Array(12);
+        mat[0] = 1 - 2 * (yy + zz);
+        mat[1] = 2 * (xy - wz);
+        mat[2] = 2 * (xz + wy);
+        mat[3] = 2 * (xy + wz);
+        mat[4] = 1 - 2 * (xx + zz);
+        mat[5] = 2 * (yz - wx);
+        mat[6] = 2 * (xz - wy);
+        mat[7] = 2 * (yz + wx);
+        mat[8] = 1 - 2 * (xx + yy);
+        mat[9] = (rw * dx - dw * rx + ry * dz - rz * dy) * invSq;
+        mat[10] = (rw * dy - dw * ry + rz * dx - rx * dz) * invSq;
+        mat[11] = (rw * dz - dw * rz + rx * dy - ry * dx) * invSq;
+        if (track) {
+          ++blendedFrames;
+          if (countInverse) ++inverseTurns;
+        }
+        made.set(weight, mat);
+      }
+      return mat;
+    };
+  }
+
+  function applyMat(mat: Float64Array, from: readonly number[], out: number[]): void {
+    const x: number = from[0]!;
+    const y: number = from[1]!;
+    const z: number = from[2]!;
+    out[0] = mat[0]! * x + mat[1]! * y + mat[2]! * z + mat[9]!;
+    out[1] = mat[3]! * x + mat[4]! * y + mat[5]! * z + mat[10]!;
+    out[2] = mat[6]! * x + mat[7]! * y + mat[8]! * z + mat[11]!;
+  }
+
+  function solveMat(mat: Float64Array, from: readonly number[], out: number[]): void {
+    const x: number = from[0]!;
+    const y: number = from[1]!;
+    const z: number = from[2]!;
+    out[0] = mat[0]! * x + mat[3]! * y + mat[6]! * z;
+    out[1] = mat[1]! * x + mat[4]! * y + mat[7]! * z;
+    out[2] = mat[2]! * x + mat[5]! * y + mat[8]! * z;
+  }
+
   type IPlacement = (point: readonly number[], out: number[]) => void;
 
-  /** What a vertex of one weight does while the jaw makes one motion. */
-  interface IBlend {
-    /** Where the skin takes a point. */
-    apply: IMap;
-
-    /** Undo the turn of the skin on a direction. */
-    solve: IMap;
-  }
-
-  /**
-   * A motion as the engine skins a vertex by its jaw weight, while the other joints of the vertex
-   * stay still. Vertices of one weight share one blend.
-   */
-  function prepareBlend<T>(
-    motion: IAutoMovieRigidTransform,
-    prepare: (frame: IAutoMovieRigidTransform) => T,
-  ): (weight: number) => T {
-    const still: IAutoMovieRigidTransform = {
-      position: { x: 0, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-    };
-    const made: Map<number, T> = new Map();
-    return (weight: number): T => {
-      let blend: T | undefined = made.get(weight);
-      if (blend === undefined) {
-        const frame: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.blend(
-          [still, motion],
-          [1 - weight, weight],
-        );
-        blend = prepare(frame);
-        if (track) ++blendedFrames;
-        made.set(weight, blend);
-      }
-      return blend;
-    };
-  }
-
-  function turnOf(frame: IAutoMovieRigidTransform): IBlend {
-    if (track) ++inverseTurns;
-    return {
-      apply: AutoMovieGeometryRigidTransform.preparePoint(frame),
-      solve: AutoMovieGeometryRigidTransform.prepareLocalDirection(frame),
-    };
-  }
-
-  function mapPoint(map: IMap, from: readonly number[], out: number[]): void {
-    const result: IAutoMovieVector3 = map({
-      x: from[0]!,
-      y: from[1]!,
-      z: from[2]!,
-    });
-    out[0] = result.x;
-    out[1] = result.y;
-    out[2] = result.z;
-  }
-
-  // Only a wall or tissue transfer takes a placement callback. The weights
-  // themselves share mapPoint without an extra closure for each direction.
-  function placement(map: IMap): IPlacement {
+  function placement(mat: Float64Array): IPlacement {
     if (track) ++placementCallbacks;
-    return (point: readonly number[], out: number[]): void => mapPoint(
-      map,
+    return (point: readonly number[], out: number[]): void => applyMat(
+      mat,
       point,
       out,
     );
@@ -298,15 +336,15 @@ export function prepareHumanJawTargets(
     });
     const turn: IAutoMovieRigidTransform = slid([0, 0, 0]);
     const slide: IAutoMovieRigidTransform = slid(channel.residual);
-    const placeTurn: (weight: number) => IBlend = prepareBlend(turn, turnOf);
+    const placeTurn: (weight: number) => Float64Array = prepareBlend(turn, true);
     // The rotation is shared. Only a different translation needs a second
     // blend, and only the joint's turn ever carries a normal back to rest.
-    const placeJaw: (weight: number) => IMap =
+    const placeJaw: (weight: number) => Float64Array =
       Object.is(turn.position.x, slide.position.x) &&
       Object.is(turn.position.y, slide.position.y) &&
       Object.is(turn.position.z, slide.position.z)
-        ? (weight: number): IMap => placeTurn(weight).apply
-        : prepareBlend(slide, AutoMovieGeometryRigidTransform.preparePoint);
+        ? placeTurn
+        : prepareBlend(slide, false);
     // The lip path adds its vertices to the common ones, so it comes before the list of them.
     const lip: ReturnType<ReturnType<typeof prepareHumanLipOpening>> | undefined =
       channel === open && mouth && lipContact && rimSides?.some((
@@ -332,7 +370,7 @@ export function prepareHumanJawTargets(
       const v: number = vertices[k]!;
       const vOff: number = 3 * v;
       read(positions, v, point);
-      mapPoint(placeJaw(jawWeights[v]!), point, mh);
+      applyMat(placeJaw(jawWeights[v]!), point, mh);
       if (lining[v] !== 1) {
         lip?.(v, point, mh, soft);
         // The free lining must inherit any change to its rim's motion.
@@ -383,7 +421,7 @@ export function prepareHumanJawTargets(
           }
         }
         if (onSubStage !== undefined) ++oralTransferApplies;
-        transfer.apply(soft, placement(placeTurn(1).apply));
+        transfer.apply(soft, placement(placeTurn(1)));
       }
     }
     const base: ArrayLike<number> = coupled ? positions : posed;
@@ -391,15 +429,15 @@ export function prepareHumanJawTargets(
     for (let k: number = 0; k < vertices.length; ++k) {
       const v: number = vertices[k]!;
       const vOff: number = 3 * v;
-      const { apply, solve }: IBlend = placeTurn(bound[v]!);
+      const mat: Float64Array = placeTurn(bound[v]!);
       read(rest, v, point);
-      mapPoint(apply, point, joint);
+      applyMat(mat, point, joint);
       for (let axis: number = 0; axis < 3; ++axis)
         point[axis] = base[vOff + axis]! + soft[vOff + axis]! - joint[axis]!;
       // The inverse turn fixes the zero vector exactly.
       if (point[0] === 0 && point[1] === 0 && point[2] === 0) continue;
       if (track) ++correctiveSolves;
-      mapPoint(solve, point, joint);
+      solveMat(mat, point, joint);
       const [jx, jy, jz]: number[] = joint;
       if (AutoMovieGeometryMath.hypot(jx!, jy!, jz!) <= leastShift) continue;
       shift[vOff] = jx!;
@@ -432,10 +470,10 @@ export function prepareHumanJawTargets(
       at: (v: number, out: number[]): void => {
         for (let axis: number = 0; axis < 3; ++axis)
           point[axis] = rest[3 * v + axis]! + shift[3 * v + axis]!;
-        mapPoint(placeTurn(bound[v]!).apply, point, out);
+        applyMat(placeTurn(bound[v]!), point, out);
       },
       back: (v: number, normal: readonly number[], out: number[]): void =>
-        mapPoint(placeTurn(bound[v]!).solve, normal, out),
+        solveMat(placeTurn(bound[v]!), normal, out),
     });
     for (let k: number = 0; k < movedCount; ++k) {
       const vOff: number = 3 * moved[k]!;

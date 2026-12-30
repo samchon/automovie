@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelChoice,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
 } from "@automovie/interface";
@@ -15,6 +16,7 @@ import { declareSwivelGun } from "../firearm-geometry/declareSwivelGun";
 import { drawCannonPieces } from "../firearm-geometry/drawCannonPieces";
 import { CANNON_BANDS } from "./CANNON_BANDS";
 import { CANNON_COLORS } from "./CANNON_COLORS";
+import { CANNON_MASSES } from "./CANNON_MASSES";
 import { CANNON_MODELS } from "./CANNON_MODELS";
 import { CANNON_UNITS } from "./CANNON_UNITS";
 
@@ -27,6 +29,24 @@ export function createCannonArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
   const { siege10, coehorn24 } = CANNON_MODELS.mortar;
+  const bedded = ({ mass, ...figures }: typeof siege10 | typeof coehorn24) => ({
+    figures, laws: { mass },
+  });
+  const sizes = (kind: "fieldGun" | "navalGun"): IAutoMovieModelChoice<Dimension> => {
+    // A published value would take precedence over the component law.
+    const { mass: _catalogueTotal, ...dimensions } = CANNON_BANDS[kind];
+    const choice = specimenChoice<Dimension>(
+      params.sizes, dimensions, CANNON_UNITS,
+      undefined, { choices: {}, fixes: ["mass"] },
+    );
+    return {
+      ...choice,
+      options: {
+        ...choice.options,
+        published: { ...choice.options.published, laws: { mass: CANNON_MASSES[kind] } },
+      },
+    };
+  };
 
   const draw: IAutoMovieModelDraw<Dimension> = {
     family: "cannon",
@@ -39,11 +59,7 @@ export function createCannonArchetype(
         options: {
           fieldGun: {
             choices: {
-              sizes: specimenChoice(
-                params.sizes,
-                CANNON_BANDS.fieldGun,
-                CANNON_UNITS,
-              ),
+              sizes: sizes("fieldGun"),
             },
             limits: {
               recoil: authoredLimit("m", "Author-supplied field gun recoil run"),
@@ -51,11 +67,7 @@ export function createCannonArchetype(
           },
           navalGun: {
             choices: {
-              sizes: specimenChoice(
-                params.sizes,
-                CANNON_BANDS.navalGun,
-                CANNON_UNITS,
-              ),
+              sizes: sizes("navalGun"),
             },
             limits: {
               frontWheelDiameter: authoredLimit(
@@ -81,8 +93,8 @@ export function createCannonArchetype(
                     model: {
                       value: params.model,
                       options: {
-                        siege10: { figures: siege10 },
-                        coehorn24: { figures: coehorn24 },
+                        siege10: bedded(siege10),
+                        coehorn24: bedded(coehorn24),
                       },
                     },
                   },

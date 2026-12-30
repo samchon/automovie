@@ -1,4 +1,5 @@
 import type { IDetailForm } from "../detail-forms/IDetailForm";
+import { cornered } from "../detail-forms/cornered";
 import { piecedForm } from "../detail-forms/piecedForm";
 import { plateForm } from "../detail-forms/plateForm";
 
@@ -25,13 +26,6 @@ const CAP: IDetailForm.Dress = plateForm("x", RIDGED, [], {
   inset: 0.05,
   run: 0.08,
 });
-
-/** A rectangle with cut corners, by the shares that a corner takes from each half side. */
-const cornered = (u: number, v: number): IDetailForm.Outline =>
-  ([[1, 1], [-1, 1], [-1, -1], [1, -1]] as const).flatMap(([x, y]) => {
-    const corner = [[x, y * (1 - v)], [x * (1 - 0.3 * u), y * (1 - 0.3 * v)], [x * (1 - u), y]] as const;
-    return x === y ? corner : [...corner].reverse();
-  });
 
 const CUE: IDetailForm.Dress = plateForm("y", cornered(0.3, 0.3), [], {
   inset: 0.08,

@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEarbuds } from "../../models/props/instrument/AutoMovieArchetypeEarbuds";
+import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -27,7 +28,7 @@ export function createEarbud(
   const head = scaled(0.5, headDiameter);
   const tip = scaled(0.5, quantity("tipDiameter"));
   // The stem ends inside the head.
-  const center = sum(stemLength, scaled(1 - build.neck, head));
+  const center = sum(stemLength, scaled(difference<never>(1, build.neck), head));
   // The left bud's tip points toward the middle of the head, `-X`.
   const medial: 1 | -1 = params.side === "left" ? -1 : 1;
   return {
@@ -84,7 +85,7 @@ export function createEarbud(
     // The stem ends inside the head, and the tip is seated on it.
     fits: [
       { parts: ["stem", "head"], depth: scaled(build.neck, head) },
-      { parts: ["head", "tip"], depth: larger(0, scaled(build.tip.depth - build.tip.seat, tip)) },
+      { parts: ["head", "tip"], depth: larger(0, scaled(difference<never>(build.tip.depth, build.tip.seat), tip)) },
     ],
     connections: [
       {
@@ -121,7 +122,7 @@ export function createEarbud(
           offset: {
             x: scaled(
               medial,
-              sum(head, scaled(build.tip.seat + build.tip.depth, tip)),
+              sum(head, scaled(sum<never>(build.tip.seat, build.tip.depth), tip)),
             ),
             y: center,
           },
@@ -135,9 +136,9 @@ export function createEarbud(
         id: "touchPush",
         at: {
           part: null,
-          offset: { x: scaled(-medial, head), y: center },
+          offset: { x: scaled(scaled<never>(-1, medial), head), y: center },
           facing: {
-            out: { x: -medial, y: 0, z: 0 },
+            out: { x: scaled<never>(-1, medial), y: 0, z: 0 },
             along: { x: 0, y: 0, z: 1 },
           },
         },

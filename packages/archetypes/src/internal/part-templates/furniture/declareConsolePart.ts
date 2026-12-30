@@ -4,7 +4,6 @@ import { AutoMovieArchetypeConsole as Console } from "../../../models/furniture/
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { blockSolid } from "../mechanism/blockSolid";
 import { caseSolids } from "../mechanism/caseSolids";
-import { catalogued } from "../mechanism/catalogued";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { edgeContact } from "../mechanism/edgeContact";
 import { facing } from "../mechanism/facing";
@@ -21,7 +20,7 @@ export function declareConsolePart(params: Console.IPartParams = {}): IAutoMovie
   const { size: name, mass, drawings, ...stated } = params;
   const { mass: usual, ...reference } = Console.REFERENCE;
   const size = sized<Exclude<Console.Dimension, "mass">>(
-    { ...reference, ...catalogued(Console.SIZES, name) },
+    { ...reference, ...Console.SIZES[name ?? "60in"] },
     stated,
   );
   const { width, height, depth, reach, slab, panel } = size;

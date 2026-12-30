@@ -7,8 +7,7 @@ import type { ICartTerms } from "./ICartTerms";
 import { addCartTerms } from "./addCartTerms";
 
 /**
- * The rows that keep a body between its wheels. A body as wide as the hubs leave it
- * room needs none.
+ * The clearance between a body and its hubs. A bench cut to fit leaves its two hub gaps.
  *
  * @param track Between the wheels, centre to centre.
  */
@@ -23,15 +22,11 @@ export function coupleCartBody(
   );
   return [
     ...CART_WHEEL_CONSTRAINTS,
-    ...((Object.values(room) as number[]).some((factor) => factor < 0)
-      ? [
-          {
-            terms: room,
-            minimum: 0,
-            reason: "The body lies between the wheels' hubs.",
-          },
-        ]
-      : []),
+    {
+      terms: room,
+      minimum: 0,
+      reason: "The body lies between the wheels' hubs.",
+    },
     ...body.constraints,
   ];
 }

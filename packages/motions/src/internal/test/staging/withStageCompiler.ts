@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import assert from "node:assert/strict";
 
 import { stageWork } from "./stageWork";
 
@@ -22,6 +23,13 @@ export function withStageCompiler<T>(compiler: AutoMovieCompiler, run: () => T):
   }
 }
 export namespace withStageCompiler {
+  /** Compare the observed values before the replay's independent compiler closes. */
+  export function replay<T>(seed: number, measure: (seed: number) => T): T {
+    const first = measure(seed);
+    fresh(() => assert.deepEqual(measure(seed), first, `seed ${seed} must repeat in a fresh session`));
+    return first;
+  }
+
   /** Repeat a solve independently of any results held by the enclosing compiler. */
   export function fresh<T>(run: () => T): T {
     stageWork.current()?.mark("fresh compiler");

@@ -282,7 +282,7 @@ export namespace AutoMovieArchetypeHighJump {
    * @param params The event and any size in place of its rule's or of {@link REFERENCE}.
    */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
-    return declareHighJumpPart(params);
+    return declareHighJumpPart(crossbarPart, params);
   }
 
   /**

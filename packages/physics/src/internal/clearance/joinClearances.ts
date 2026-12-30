@@ -8,8 +8,16 @@ export function joinClearances(
 ): AutoMoviePhysicsClearancePreparing.IPrepared {
   if (parts.length === 1) return parts[0]!;
   let totalLinks: number = 0;
-  for (let p: number = 0; p < parts.length; ++p)
-    totalLinks += parts[p]!.links.length;
+  let populated: number = 0;
+  let last: number = 0;
+  for (let p: number = 0; p < parts.length; ++p) {
+    const count: number = parts[p]!.links.length;
+    if (count === 0) continue;
+    totalLinks += count;
+    ++populated;
+    last = p;
+  }
+  if (populated <= 1 && parts.length > 0) return parts[last]!;
   const links: AutoMoviePhysicsClearancePreparing.ILink[] = new Array(totalLinks);
   const faults: (string | null)[] = new Array(totalLinks);
   const trees: (readonly (Float64Array | null)[])[] = new Array(totalLinks);
@@ -20,11 +28,12 @@ export function joinClearances(
   for (let p: number = 0; p < parts.length; ++p) {
     const part = parts[p]!;
     const count: number = part.links.length;
+    if (count === 0) continue;
     balls.set(part.balls, 4 * offset);
     for (let i: number = 0; i < count; ++i) {
       const link = part.links[i]!;
       const dst: number = offset + i;
-      links[dst] = link.parent < 0 ? link : { ...link, parent: offset + link.parent };
+      links[dst] = offset === 0 || link.parent < 0 ? link : { ...link, parent: offset + link.parent };
       faults[dst] = part.faults[i]!;
       trees[dst] = part.trees[i]!;
       cores[dst] = part.cores[i]!;

@@ -23,7 +23,7 @@ export function drawChessBoard(): AutoMovieArchetypeDetail.ISelection<Dimension>
       type: "drawn",
       axis: "y",
       stations: MOULDING.map(([at, inset]) => {
-        const half = [1, scaled(-inset, quantity<Dimension>("border"))] as const;
+        const half = [1, scaled(scaled<never>(-1, inset), quantity<Dimension>("border"))] as const;
         return { at, section: { type: "rectangle", half: [half, half] } };
       }),
     } }] },

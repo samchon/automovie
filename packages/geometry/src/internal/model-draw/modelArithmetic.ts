@@ -8,6 +8,7 @@ import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type { IModelMeasure } from "./IModelMeasure";
 import { combineModelUnits } from "./combineModelUnits";
 import { modelFunction } from "./modelFunction";
+import { orderedMeasure } from "./orderedMeasure";
 import { raiseModelUnit } from "./raiseModelUnit";
 
 const HALF_EPS: number = Number.EPSILON / 2;
@@ -40,6 +41,22 @@ export function modelArithmetic(
   function compute(node: Exclude<Operand, number>): IModelMeasure {
     if ("dimension" in node) return read(node, stack ? stack.slice() : EMPTY_PATH);
     if ("function" in node) {
+      if (node.function === "ordered") {
+        const at = (value: Operand, ...suffix: (string | number)[]): IModelMeasure => {
+          if (!stack) return evalNode(value);
+          stack.push(...suffix);
+          try {
+            return evalNode(value);
+          } finally {
+            stack.length -= suffix.length;
+          }
+        };
+        const by: IModelMeasure[] = node.by.map((key, i) => at(key, "by", i));
+        const values: IModelMeasure[] = node.values === node.by && !stack
+          ? by
+          : node.values.map((value, i) => at(value, "values", i));
+        return orderedMeasure(by, values, at(node.index, "index"));
+      }
       let operand: IModelMeasure;
       if (stack) {
         stack.push("of");

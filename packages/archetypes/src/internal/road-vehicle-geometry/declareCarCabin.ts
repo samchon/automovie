@@ -3,6 +3,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
 import { PRESSED } from "../contact-surfaces/PRESSED";
@@ -40,7 +42,7 @@ export function declareCarCabin(
   // The lever rises forward, so that its sleeve stands off the console.
   const brakeFoot = {
     ...onConsole,
-    offset: { x: parking.beside, z: -parking.behind },
+    offset: { x: parking.beside, z: scaled<never>(-1, parking.behind) },
   } as const;
   const brakeHead = {
     ...onConsole,
@@ -100,7 +102,7 @@ export function declareCarCabin(
           from: gearHead,
           to: {
             ...onConsole,
-            offset: { y: gear.height + gear.knobLength, z: gear.ahead },
+            offset: { y: sum<never>(gear.height, gear.knobLength), z: gear.ahead },
           },
           ...l.looks.dark,
         },
@@ -129,7 +131,7 @@ export function declareCarCabin(
           // Its head goes into the roof's lower half.
           id: "mirror-stem",
           radius: mirror.stem,
-          from: mirrorAt(difference(roof, 0.5 * l.build.sheet.roof)),
+          from: mirrorAt(difference(roof, scaled<never>(0.5, l.build.sheet.roof))),
           to: mirrorAt(mirrorFoot),
           ...l.looks.dark,
         },
@@ -138,7 +140,7 @@ export function declareCarCabin(
     fits: [
       {
         parts: ["mirror-stem", "roof"],
-        depth: 0.5 * l.build.sheet.roof,
+        depth: scaled<never>(0.5, l.build.sheet.roof),
       },
       ...(lever
         ? [
@@ -192,7 +194,7 @@ export function declareCarCabin(
         id: "gearKnob",
         symmetry: "round",
         at: { part: "gear-knob" },
-        aperture: 2 * gear.knob,
+        aperture: scaled<never>(2, gear.knob),
       },
       ...(lever
         ? [
@@ -204,7 +206,7 @@ export function declareCarCabin(
                 axes: "model" as const,
                 facing: { out: UP, along: "y" as const },
               },
-              aperture: 2 * parking.sleeve,
+              aperture: scaled<never>(2, parking.sleeve),
               length: parking.grip,
             },
           ]

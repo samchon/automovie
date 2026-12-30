@@ -9,7 +9,7 @@ import { resolvePhotoModelUrl } from "../photo-model/resolvePhotoModelUrl";
  * the engine.
  *
  * @param name The engine's name or module path.
- * @param packaged The engines this worker holds.
+ * @param packaged The installed engines.
  * @param models The models root on the page's origin.
  * @param base The page URL.
  * @returns The engine.
@@ -27,7 +27,7 @@ export async function loadPhotoEngine(
     throw new Error(`The engine ${name} is off the page's origin`);
   let loaded: { default?: Partial<IPhotoEngine> };
   try {
-    loaded = await import(url.href);
+    loaded = await import(/* webpackIgnore: true */ url.href);
   } catch {
     throw new Error(
       `The engine ${name} is neither packaged (${Object.keys(packaged).join(", ")}) nor a module under the models root`,

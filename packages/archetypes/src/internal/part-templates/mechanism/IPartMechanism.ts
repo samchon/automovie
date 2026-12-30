@@ -25,6 +25,9 @@ export interface IPartMechanism {
   /** The members by name. `body` carries the others and stands on `base`. */
   readonly members: Readonly<Record<string, IPartMember>> & Readonly<{ body: IPartMember }>;
 
+  /** Repeated members and attachments with their scoped keys resolved by the compiler. */
+  readonly groups?: IAutoMoviePartAssembly["groups"];
+
   /** Parts of their own that the members carry. */
   readonly fixtures?: Readonly<Record<string, IPartFixture>>;
 
@@ -70,8 +73,7 @@ export interface IPartMechanism {
   readonly dress?: readonly IDetailForm.Row[];
 
   /**
-   * The authored counts by the names of their inputs, for the compiler to check. Whoever
-   * declares the thing builds what `builtCount` leaves of each.
+   * Standalone counts by input name, checked by the compiler. A named group carries its own count.
    */
   readonly counts?: Readonly<Record<string, IStatedCount>>;
 }

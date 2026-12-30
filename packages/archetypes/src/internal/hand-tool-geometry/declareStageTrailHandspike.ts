@@ -70,7 +70,7 @@ export function declareStageTrailHandspike(
   // The stop's far side lies at its stated height.
   const pin = difference<LongImplementDrawDimension>(
     quantity("stopHeight"),
-    0.5 * build.stop,
+    scaled<LongImplementDrawDimension>(0.5, build.stop),
   );
   return {
     ...implement,
@@ -80,7 +80,7 @@ export function declareStageTrailHandspike(
         id: "stop",
         shape: {
           type: "strut",
-          radius: 0.5 * build.stop,
+          radius: scaled<LongImplementDrawDimension>(0.5, build.stop),
           from: { part: null, offset: { y: pin } },
           to: {
             part: null,

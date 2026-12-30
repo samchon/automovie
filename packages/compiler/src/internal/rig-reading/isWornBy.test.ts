@@ -2,10 +2,10 @@ import type { IAutoMovieDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { WORN_RELATIONS } from "../session/WORN_RELATIONS";
 import { createSession } from "../session/createSession";
 import { productionServices } from "../session/productionServices";
 import { createAdult } from "../test/createAdult";
+import { rigBindings } from "../test/rigBindings";
 import { sequence } from "../test/sequence";
 import type { IDeclarationKey } from "./IDeclarationKey";
 import type { IWornRelations } from "./IWornRelations";
@@ -27,7 +27,7 @@ test("a dressing is worn by the figure and by its skin, and by nobody else", ():
   assert.ok(session.database.submit("", DECLARED).success);
   const worn = (dressing: IDeclarationKey, body: IDeclarationKey): boolean => {
     const result = session.open("").run<boolean, never>({}, (context) => {
-      const names = isWornBy(context, WORN_RELATIONS);
+      const names = isWornBy(context, rigBindings(session.database).relations);
       return { success: true, value: names.wearer(dressing) === names.figure(body) };
     });
     assert.ok(result.success);
@@ -52,7 +52,7 @@ test("a new reading observes a changed wearer even when the skin keeps its name"
       assert.ok(session.database.submit("", DECLARED.map((one) =>
         one.type === "skin" ? { ...one, human: { ...ANNA, id } } : one)).success);
       const result = session.open("").run<boolean, never>({}, (context) => {
-        const names = isWornBy(context, WORN_RELATIONS);
+        const names = isWornBy(context, rigBindings(session.database).relations);
         const current = names.figure({ target: "human", id });
         assert.equal(names.figure(skin), current);
         assert.equal(names.wearer(dressing), current);

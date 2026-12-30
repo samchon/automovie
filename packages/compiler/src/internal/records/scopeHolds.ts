@@ -16,6 +16,7 @@ export function scopeHolds(
   for (let i: number = 0; i < children.length; ++i) {
     const [child, version, serial, trace] = children[i]!;
     if (
+      (child.observesTrace && forest.admissions.size > 0) ||
       child.released ||
       child.busy ||
       child.version !== version ||

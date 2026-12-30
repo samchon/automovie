@@ -846,8 +846,9 @@ function isOfEnd(
  * Supply checked looks and solved pose history from a prior edition leg.
  *
  * Inserting or removing instants leaves the other addresses in order. The
- * checks compare their resolved times and phases again. A changed tail that
- * includes a new requirement can lend only individual pose candidates.
+ * checks compare their resolved times and phases again. A trailing goal at
+ * a new target can also lend earlier solves, subject to the full read check.
+ * Extending an existing target keeps only individual pose candidates.
  */
 function earlierLooks(
   known: IEditionLeg | null,
@@ -863,10 +864,26 @@ function earlierLooks(
   const instants = statements.length !== count &&
     onlyInstantsShifted(known.timed.staging.statements, after.statements, statements);
   if (!tail && !instants) return [];
+  const previous = known.timed.staging.statements;
+  const common = Math.min(previous.length, count);
+  const longer = previous.length > count ? previous : after.statements;
+  const { seconds } = known.timed.schedule;
+  const occupied = new Set<number>();
+  for (let i = 0; i < common; ++i) {
+    const one = previous[i]!;
+    if (one.statement.type === "goal" || one.statement.type === "keys")
+      occupied.add(seconds[one.from]!);
+  }
+  const prefix = tail && longer.slice(common).every(({ statement, from, to }) =>
+    statement.type === "goal" && from === to && Number.isFinite(seconds[from]) &&
+    !occupied.has(seconds[from]!));
   return known.looks.map(({ looks, solved, clearances }) => ({
     looks: instants ? looks : new Map(),
     ...(instants && clearances !== undefined && { clearances }),
-    solved: { componentsOnly: true, targets: solved.targets, spans: solved.spans, folds: [] },
+    solved: {
+      ...(!prefix && { componentsOnly: true as const }),
+      targets: solved.targets, spans: solved.spans, folds: [],
+    },
   }));
 }
 

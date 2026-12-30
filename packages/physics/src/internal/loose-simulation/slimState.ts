@@ -16,6 +16,7 @@ export function slimState(state: ILooseState, places: boolean): ILooseState {
     before: NONE,
     past: NONE,
     marks: new Map(),
+    guideMarks: new Map(),
     bases: NONE,
     rest: NONE,
     pulls: NONE,

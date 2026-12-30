@@ -8,8 +8,8 @@ import type { IPopulationPreparedLayouts } from "./IPopulationPreparedLayouts";
 import type { PopulationPointReader } from "./PopulationPointReader";
 import { dressPopulationPoint } from "./dressPopulationPoint";
 import { gridPlace } from "./gridPlace";
-import { gridPlaces } from "./gridPlaces";
 import { prepareCoursePoint } from "./prepareCoursePoint";
+import { prepareGridMask } from "./prepareGridMask";
 import { resolvePreparedScatter } from "./resolvePreparedScatter";
 
 /** Prepare the places of one layout about its own origin. */
@@ -21,15 +21,9 @@ export function prepareLayoutPoint(
   const { seed } = population;
   switch (layout.kind) {
     case "grid": {
-      let places: number[] | null;
-      if (prepared !== undefined && prepared.grids.has(layout)) {
-        places = prepared.grids.get(layout)!;
-      } else {
-        places = gridPlaces(layout);
-        prepared?.grids.set(layout, places);
-      }
+      const mask = prepareGridMask(layout, prepared);
       return (slot, ratios): IAutoMovieVector3 | null => {
-        const index: number | undefined = places === null ? slot : places[slot];
+        const index: number | undefined = mask === null ? slot : mask.at(slot);
         return index === undefined
           ? null
           : dressPopulationPoint(
@@ -42,7 +36,7 @@ export function prepareLayoutPoint(
       };
     }
     case "path":
-      return prepareCoursePoint(population, layout);
+      return prepareCoursePoint(population, layout, prepared);
     case "scatter": {
       const scatter = resolvePreparedScatter(layout, seed, prepared);
       return (slot): IAutoMovieVector3 | null => scatter?.at(slot) ?? null;

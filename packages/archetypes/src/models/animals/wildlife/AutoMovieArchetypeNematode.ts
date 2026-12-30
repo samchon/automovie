@@ -37,7 +37,7 @@ export namespace AutoMovieArchetypeNematode {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeNematode.Affordance,
-    AutoMovieArchetypeNematode.Dimension
+    AutoMovieArchetypeNematode.DrawKey
   > {
     return createNematodeArchetype(params, seed);
   }
@@ -62,6 +62,9 @@ export namespace AutoMovieArchetypeNematode {
     | "length"
     | "diameter"
     | "mass";
+
+  /** Measurements and structural counts checked by the model draw. */
+  export type DrawKey = Dimension | "links";
 
   /** Source location, optional scene ID and the measurements. */
   export interface IParams
@@ -103,7 +106,7 @@ export namespace AutoMovieArchetypeNematode {
   export const COLORS: Readonly<Record<Colored, string>> = NEMATODE_COLORS;
 
   /** Units of every measurement. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+  export const UNITS: Readonly<Record<DrawKey, AutoMovieModelUnit>> =
     NEMATODE_UNITS;
 
   /** One layout to pass to {@link create}. Its sizes are estimates. */
@@ -116,7 +119,7 @@ export namespace AutoMovieArchetypeNematode {
     readonly diameter?: PartMeasure;
     readonly taper?: readonly number[];
     readonly bend?: PartMeasure;
-    readonly massKg?: number;
+    readonly massKg?: PartMeasure;
     readonly material?: string;
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }

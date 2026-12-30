@@ -21,7 +21,13 @@ import { shifted } from "../../internal/statement/shifted";
  */
 export namespace AutoMovieMotionVariation {
   /** How far something is missed, about the place or moment that is meant. */
-  export type ISpread = Pick<IAutoMovieNumberDrawn, "deviation"> & Required<Pick<IAutoMovieNumberDrawn, "most">>;
+  export interface ISpread extends Pick<IAutoMovieNumberDrawn, "deviation">, Required<Pick<IAutoMovieNumberDrawn, "most">> {
+    /**
+     * How the misses spread to either side of what is meant. A `lognormal` law has no
+     * middle at 0 and so describes no miss.
+     */
+    readonly law: Exclude<IAutoMovieNumberDrawn["law"], "lognormal">;
+  }
 
   /** How far a place is missed along its axes, metres. An axis that is absent is met exactly. */
   export interface ISpreadPlace {
@@ -127,5 +133,5 @@ function missed(
   per: IAutoMovieNumberDrawn["per"],
   key: string,
 ): IAutoMovieNumberDrawn {
-  return { type: "drawn", law: "normal", mean: 0, ...spread, per, key };
+  return { type: "drawn", mean: 0, ...spread, per, key };
 }

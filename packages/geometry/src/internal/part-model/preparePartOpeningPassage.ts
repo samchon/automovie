@@ -14,6 +14,7 @@ import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { preparePartReader } from "./preparePartReader";
 import { projectPhysicalShapeToXY } from "./projectPhysicalShapeToXY";
+import { setOwnProperty } from "./setOwnProperty";
 
 /** Prepare the fixed wall, its cut and carried blockers for successive control states. */
 export function preparePartOpeningPassage(
@@ -40,15 +41,18 @@ export function preparePartOpeningPassage(
   const carried = extraBlockers.map((shape) =>
     projectPhysicalShapeToXY(shape, worldToWall, window),
   );
-  // Pre-project fixed root-link solids of the opening model once during preparation so
-  // repeated state queries project only solids on moving links.
+  // A root link is stationary, but its form can still change with a channel.
+  const changing = new Set<string>();
+  for (const { form } of compiled.forms ?? [])
+    for (const id of form.replace) changing.add(id);
   const fixedShapeSet: Set<IAutoMoviePhysicalShape> = new Set();
   const fixedBlockers: IAutoMoviePlanarRegion[] = [];
   let fixedNear: number = -opening.wallThickness / 2;
   let fixedFar: number = opening.wallThickness / 2;
   for (const [partId, shapes] of Object.entries(compiled.solids)) {
-    const link: string = compiled.links[partId] ?? compiled.rootLink;
-    if (link !== compiled.rootLink) continue;
+    const link: string = Object.hasOwn(compiled.links, partId)
+      ? compiled.links[partId]! : compiled.rootLink;
+    if (link !== compiled.rootLink || changing.has(partId)) continue;
     for (const shape of shapes) {
       fixedShapeSet.add(shape);
       const projected = projectPhysicalShapeToXY(shape, modelToWall, window);
@@ -74,19 +78,23 @@ export function preparePartOpeningPassage(
           `The opening "${opening.path.join("/")}" forwards no control "${name}".`,
           name,
         );
-      else knownState[name] = val;
+      else setOwnProperty(knownState, name, val);
     }
     if (!prepared.success) issues.errors.push(...prepared.errors);
     issues.errors.push(...fixed.errors);
     if (prepared.value === null)
-      return { success: false, value: null, errors: issues.errors };
+      return { success: false, value: null, errors: issues.errors,
+        ...(prepared.warnings && { warnings: prepared.warnings }) };
     const solids = prepared.value.solids(knownState);
+    const warnings = prepared.warnings || solids.warnings
+      ? { warnings: [...(prepared.warnings ?? []), ...(solids.warnings ?? [])] }
+      : {};
     const errors: IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>[] = [
       ...issues.errors,
       ...(solids.success ? [] : solids.errors),
     ];
     if (solids.value === null || fixed.errors.length > 0)
-      return { success: false, value: null, errors };
+      return { success: false, value: null, errors, ...warnings };
     const blockers: IAutoMoviePlanarRegion[] = fixedBlockers.length > 0 ? [...fixedBlockers] : [];
     let near: number = fixedNear;
     let far: number = fixedFar;
@@ -106,7 +114,7 @@ export function preparePartOpeningPassage(
       ? clip(passage, blockers, "difference", clipIssues)
       : passage;
     if (clipIssues.errors.length > 0)
-      return { success: false, value: null, errors: [...errors, ...clipIssues.errors] };
+      return { success: false, value: null, errors: [...errors, ...clipIssues.errors], ...warnings };
     const polygons: readonly (readonly [number, number])[][] = free.flatMap(
       ({ outer, holes = [] }) => [
         turned(outer, 1),
@@ -114,8 +122,8 @@ export function preparePartOpeningPassage(
       ],
     );
     if (errors.length > 0)
-      return { success: false, value: polygons, errors };
-    return { success: true, value: polygons };
+      return { success: false, value: polygons, errors, ...warnings };
+    return { success: true, value: polygons, ...warnings };
   };
 
   function clip(

@@ -2,7 +2,9 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { measureContinuity } from "./measureContinuity";
+import { AutoMovieCompiler } from "../../AutoMovieCompiler";
+
+const measureContinuity = AutoMovieCompiler.statelessMotion().audit.inspection.continuity;
 
 test("an unusable first observation excludes all work on the second", () => {
   const valid: IAutoMovieTransform = {

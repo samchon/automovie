@@ -24,7 +24,7 @@ export function prepareActivity(
     readonly ends: Float64Array;
     readonly maxEnds: Float64Array;
     readonly numbers: Int32Array;
-    readonly keyStatements: readonly number[];
+    readonly keyStatements: ReadonlyMap<number, ReturnType<typeof prepareKeyed>>;
   } | null = null;
 
   function keys(resolved: IAutoMovieResolvedStatement): ReturnType<typeof prepareKeyed> {
@@ -39,12 +39,16 @@ export function prepareActivity(
   function ensureIndex(): NonNullable<typeof intervalIndex> {
     if (intervalIndex !== null) return intervalIndex;
     const intervals: { readonly start: number; readonly end: number; readonly number: number }[] = [];
-    const keyStatements: number[] = [];
+    const keyStatements = new Map<number, ReturnType<typeof prepareKeyed>>();
     for (let number: number = 0; number < staging.statements.length; ++number) {
       const resolved = staging.statements[number]!;
       const { type } = resolved.statement;
       if (type === "keys") {
-        keyStatements.push(number);
+        const row = keys(resolved);
+        if (row.first <= row.last) {
+          intervals.push({ start: row.first, end: row.last, number });
+          keyStatements.set(number, row);
+        }
       } else if (type === "relation" || type === "coupling" || type === "goal" || type === "path") {
         const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
         if (start <= end) intervals.push({ start, end, number });
@@ -72,6 +76,7 @@ export function prepareActivity(
   function at(second: number): Int32Array {
     const { starts, ends, maxEnds, numbers, keyStatements } = ensureIndex();
     const active: number[] = [];
+    let candidates: number[] | undefined;
     // Binary search last interval with start <= second, then walk backward while maxEnd >= second.
     let lo: number = 0;
     let hi: number = starts.length;
@@ -81,12 +86,16 @@ export function prepareActivity(
       else hi = mid;
     }
     for (let i: number = lo - 1; i >= 0 && maxEnds[i]! >= second; --i) {
-      if (ends[i]! >= second) active.push(numbers[i]!);
+      if (ends[i]! < second) continue;
+      const number: number = numbers[i]!;
+      if (keyStatements.size && keyStatements.has(number))
+        (candidates ??= []).push(number);
+      else active.push(number);
     }
     // A contact solve must still follow the pace of a joint it moves.
     // A key on another joint alone does not open that joint in the gap.
     let held: Set<number> | undefined;
-    if (keyStatements.length)
+    if (candidates)
       for (const number of active) {
         const resolved = staging.statements[number]!;
         if (resolved.statement.type !== "relation") continue;
@@ -94,11 +103,10 @@ export function prepareActivity(
           for (const body of liveBodiesOfFrame(frame, seconds, second, true))
             (held ??= new Set()).add(body);
       }
-    for (let i: number = 0; i < keyStatements.length; ++i) {
-      const number: number = keyStatements[i]!;
-      const row = staging.statements[number]!;
-      if (keys(row).has(second, held?.has(row.bodies[0]!))) active.push(number);
-    }
+    if (candidates)
+      for (const number of candidates)
+        if (keyStatements.get(number)!.has(second, held?.has(staging.statements[number]!.bodies[0]!)))
+          active.push(number);
     if (active.length > 1) active.sort((a, b) => a - b);
     return Int32Array.from(active);
   }

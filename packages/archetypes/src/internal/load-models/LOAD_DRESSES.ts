@@ -1,3 +1,6 @@
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
@@ -24,7 +27,7 @@ const HALF_SHAFT: IDetailForm.Meridian = [
 ];
 const SHAFT: IDetailForm.Dress = turnedForm([
   ...HALF_SHAFT,
-  ...[...HALF_SHAFT].reverse().map(([radius, height]) => [radius, 1 - height] as const),
+  ...[...HALF_SHAFT].reverse().map(([radius, height]) => [radius, difference<never>(1, height)] as const),
 ]);
 
 /** A ball with a flat, raised face in front and behind for its weight. */
@@ -53,10 +56,17 @@ const BELL: IDetailForm.Dress = piecedForm(
 /** The grip of a dumbbell: a knurl with a swell under the palm and a collar at each head. */
 const DUMBBELL_GRIP: IDetailForm.Dress = turnedForm([
   [1, 0], [1, 0.05], [0.86, 0.08],
-  ...Array.from({ length: 16 }, (_, ring): IDetailForm.Meridian => {
-    const at: number = 0.1 + 0.05 * ring;
-    const swell: number = 0.9 + 0.32 * (at + 0.025) * (1 - at - 0.025);
-    return [[swell - 0.05, at], [swell, at + 0.012], [swell, at + 0.038]];
+  ...Array.from({ length: 16 }, (_, ring) => {
+    const at = sum<never>(0.1, scaled<never>(0.05, ring));
+    const middle = sum<never>(at, 0.025);
+    const swell = sum<never>(0.9, scaled<never>(
+      scaled<never>(0.32, middle), difference<never>(1, middle),
+    ));
+    return [
+      [difference<never>(swell, 0.05), at],
+      [swell, sum<never>(at, 0.012)],
+      [swell, sum<never>(at, 0.038)],
+    ] as const;
   }).flat(),
   [0.86, 0.92], [1, 0.95], [1, 1],
 ]);

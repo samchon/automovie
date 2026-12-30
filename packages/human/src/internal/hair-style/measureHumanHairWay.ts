@@ -13,9 +13,10 @@ export function measureHumanHairWay(
   lead: Pick<IHumanHairLead, "root" | "row" | "ways">,
   at: ArrayLike<number>,
 ): { readonly distance: number; readonly along: number } {
-  const { root, ways }: typeof lead = lead;
+  const { root }: typeof lead = lead;
   if (!lead.row)
     return { distance: AutoMovieGeometryMath.hypot(at[0]! - root[0]!, at[1]! - root[1]!, at[2]! - root[2]!), along: 0 };
+  const { ways }: typeof lead = lead;
   let square: number = Infinity;
   let along: number = 0;
   for (let k: number = 1; k < WAYS; ++k) {

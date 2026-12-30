@@ -2,6 +2,7 @@ import { AutoMovieFilmOperations } from "@automovie/film";
 import { AutoMovieGeometryMath, AutoMovieGeometryPicture } from "@automovie/geometry";
 import { createTestProduction } from "../test/engine/createTestProduction";
 import { createTestSchedule } from "../test/engine/createTestSchedule";
+import { createTestScheduleFinding } from "../test/engine/createTestScheduleFinding";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { setImmediate } from "node:timers/promises";
@@ -150,8 +151,10 @@ describe("renderDrawnVideo", (): void => {
         { shot: "a", duration: played }, { shot: "b", duration: 7 / fps },
       ], { numerator: 24000, denominator: 1001 }), [9, 7], [], new Map([[9, played]]));
       const runtime: number = schedule.terminal;
+      const finding = createTestScheduleFinding();
       const { props, events }: IHost = host({
         ...SUBJECT, fps, durationSeconds: runtime, schedule,
+        scheduleFindings: [finding],
         cut: {
           runtime,
           entries: [
@@ -162,6 +165,8 @@ describe("renderDrawnVideo", (): void => {
       }, {});
       const result: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(props));
       assert.equal(result.frames.length, 16);
+      assert.deepEqual(result.scheduleFindings, [finding]);
+      assert.notEqual(result.scheduleFindings![0], finding);
       assert.deepEqual(result.cut?.[0]?.liveFrames, [0, 9]);
       assert.deepEqual(result.cut?.[1]?.liveFrames, [9, 16]);
       assert.equal(result.frames[8]!.seconds, 8008 / 24000);
@@ -205,6 +210,7 @@ describe("renderDrawnVideo", (): void => {
     assert.equal("diagnostics" in result, false);
     assert.equal("sound" in result, false);
     assert.equal("cut" in result, false);
+    assert.equal("scheduleFindings" in result, false);
     assert.equal("controls" in result, false);
     // The opaque film drops alpha: an 8-bit RGB PNG, colour type 2.
     const png: Uint8Array | undefined = files.get("frames/frame_0.png");

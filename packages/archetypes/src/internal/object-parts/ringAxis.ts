@@ -3,10 +3,7 @@ import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IObjectPart } from "./IObjectPart";
-import { OBJECT_TURNS } from "./OBJECT_TURNS";
-import { composedTurn } from "./composedTurn";
 import { product } from "./product";
-import { tilted } from "./tilted";
 
 type Measure = IObjectPart.Measure;
 
@@ -25,11 +22,11 @@ export function ringAxis(first: Measure, second: Measure, apart: Measure): {
   /** A place on the axis by its way from the first edge, metres. */
   readonly place: (along: Measure) => IObjectPart.Point;
 
-  /** Turns the object's `+Z` along the axis. */
-  readonly turn: IObjectPart.Turn;
+  /** Turns the grip's `+X` along the axis. */
+  readonly grip: NonNullable<IObjectPart.IPlaced["turns"]>;
 
   /** Turns `+Y` along the axis, and `+Z` to the side toward the ground. */
-  readonly rod: IObjectPart.Turn;
+  readonly rod: NonNullable<IObjectPart.IPlaced["turns"]>;
 } {
   const rise: Measure = {
     function: "atan",
@@ -37,14 +34,14 @@ export function ringAxis(first: Measure, second: Measure, apart: Measure): {
   };
   const sine: Measure = { function: "sin", of: rise };
   const cosine: Measure = { function: "cos", of: rise };
-  const turn: IObjectPart.Turn = tilted("x", scaled<string>(-1, rise));
+  const tilt = { axis: "x", degrees: scaled<string>(-1, rise) } as const;
   return {
     place: (along) => [
       0,
       sum<string>(product<string>(along, sine), product<string>(first, cosine)),
       difference<string>(product<string>(along, cosine), product<string>(first, sine)),
     ],
-    turn,
-    rod: composedTurn(turn, OBJECT_TURNS.Y_TO_POS_Z),
+    grip: [tilt, { axis: "y", degrees: -90 }],
+    rod: [tilt, { axis: "x", degrees: 90 }],
   };
 }

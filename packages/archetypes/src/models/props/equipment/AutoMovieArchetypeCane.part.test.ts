@@ -2,14 +2,18 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { bodyGrip } from "../../../internal/object-parts/bodyGrip";
-import { declareObjectPart } from "../../../internal/object-parts/declareObjectPart";
-import { rodPiece } from "../../../internal/object-parts/rodPiece";
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
+import { refusePart } from "../../../internal/test/archetypes/refusePart";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertDrawnSizes";
 import { assertPlantedOnGround } from "../../../internal/test/equipment-parts/assertPlantedOnGround";
+import { prepareMobilityAid } from "../../../internal/test/equipment-parts/prepareMobilityAid";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
+import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeCane as Cane } from "./AutoMovieArchetypeCane";
 
 const HEIGHT = Cane.BANDS.height as IAutoMovieModelBand;
@@ -47,9 +51,19 @@ test("weighs a cane of stated sizes by its matter", () =>
   ));
 
 test("holds the cane by another handle", () => {
-  const knob = declareObjectPart({
-    pieces: { knob: rodPiece(0.02, 0.1, { matter: "wood", at: [0, 0.05, 0] }) },
-    sites: { grip: bodyGrip([0, 0.05, 0], "y+z", 0.1, 0.02, { matter: "wood" }) },
+  const knob = A.leaf({
+    element: {
+      shape: { type: "cylinder", radius: 0.02, height: 0.1 },
+      material: "wood", color: "#804020", weight: { type: "measured", kg: 0.08 },
+    },
+    ports: { base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" } },
+    sites: {
+      grip: {
+        frame: { xyz: [0, 0.05, 0], xyzw: [0.5, 0.5, 0.5, 0.5] },
+        surface: { type: "span", length: 0.1, radius: 0.02 },
+        material: "wood",
+      },
+    },
   });
   readObjects({ cane: Cane.part({ height: 0.9, handle: knob }) }, ({ site }) => {
     // Its base is at the back of the shaft, and its own length runs forward.
@@ -57,7 +71,32 @@ test("holds the cane by another handle", () => {
     assertTriple(grip.at, [0, 0.884, 0.05 - 0.009525], "in the middle of the knob");
     assertTriple(grip.along, [0, 0, 1], "along the knob");
   });
+  refusePart(
+    Cane.part({ height: 0.9, handle: { ...knob, ports: {} } }),
+    /handle.*no port "base"/,
+  );
 });
 
 test("bears on the ground only while the cane is planted", () =>
   assertPlantedOnGround(Cane.part()));
+
+test("sets the cane shaft diameter independently of the length and diameter of its grip", () => {
+  const sizes = { height: 0.91, diameter: 0.022, handleDiameter: 0.036, handleLength: 0.144 };
+  const colors = { shaft: "#4c453c", handle: "#1b2d31" };
+  const { reader, model } = prepareMobilityAid(
+    Cane.create({ sizes: "specimen", ...sizes, mass: 0.48, colors }), 0.48, colors,
+    { shaft: ["shaft"], handle: ["handle"] },
+  );
+  assertNear(archetypeExtent(reader, "x", ["shaft"]).size, 0.022, "shaft");
+  assertNear(archetypeExtent(reader, "y").high, 0.91, "top");
+  assert.equal(stationerySite(model, "grip").aperture, 0.036);
+  assert.equal(stationerySite(model, "grip").length, 0.144);
+  const cane = Cane.part(sizes);
+  readPartPieces(cane, (piece) => {
+    assertNear(piece("shaft").x.size, 0.022, "mounted shaft");
+    assertNear(piece("handle").y.size, 0.036, "mounted grip");
+    assertNear(piece("handle").z.size, 0.144, "mounted handle");
+  });
+  readObjects({ cane }, ({ site }) =>
+    assertTriple(site("cane", "grip").at, [0, 0.892, 0.061], "handle over the shaft"));
+});

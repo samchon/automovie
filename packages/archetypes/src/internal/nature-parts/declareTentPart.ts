@@ -1,18 +1,20 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { bandMiddle } from "../authored-measures/bandMiddle";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
+import { bandMiddle } from "../authored-measures/bandMiddle";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { TENT_BANDS } from "../outdoor-structures/TENT_BANDS";
 import { TENT_BUILD } from "../outdoor-structures/TENT_BUILD";
 import { TENT_COLORS } from "../outdoor-structures/TENT_COLORS";
+import { TENT_RIDGE } from "../outdoor-structures/TENT_RIDGE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { leaningFrame } from "../part-templates/leaningFrame";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { roundRod } from "../part-templates/roundRod";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
@@ -65,7 +67,7 @@ export function declareTentPart(
   ];
   const [innerWidth, innerHeight] = [size("innerWidth"), size("innerHeight")];
   const half = (value: Measure, sign: number = 1): Measure =>
-    scaled(0.5 * sign, value);
+    scaled(scaled<never>(0.5, sign), value);
   const halfCanvas: Measure = half(canvas);
   const sheet = (
     shape: readonly [width: Measure, height: Measure, depth: Measure],
@@ -89,7 +91,7 @@ export function declareTentPart(
     length: Measure,
     radius: number,
     at: IStandingBodies.Point,
-    turn: IStandingBodies.Turn,
+    turn: IStandingBodies.Turn | IStandingBodies.ITurns,
     share: number,
     paint: AutoMovieArchetypeTent.Colored = "poles",
   ): IStandingBodies.Solid => ({
@@ -102,14 +104,11 @@ export function declareTentPart(
   });
 
   // The ridge pole touches both slopes of the roof from below.
-  const slope: Measure = quotient(difference(centre, wall), half(width));
-  const bearer: Measure = difference(
-    centre,
-    scaled(pole, {
-      function: "sqrt",
-      of: sum(1, { operator: "*", left: slope, right: slope }),
-    }),
-  );
+  const bearer = difference<string>(centre, { dimension: "poleDrop" });
+  const out = scaled(reach, wall);
+  const run = half(difference(base, ridge));
+  const drop = difference(centre, door);
+  const fallen = { dimension: "hipLength" };
   const solids: Record<string, IStandingBodies.Solid> = {
     groundsheet: sheet(
       [
@@ -139,22 +138,20 @@ export function declareTentPart(
   // A panel of a roof falls from the ridge to one of its walls.
   const fall = (
     side: number,
+    roof: "roof" | "inner",
     [wide, high, low, long]: readonly [Measure, Measure, Measure, Measure],
     share: number,
     color: string,
   ): IStandingBodies.Solid => {
     const across = half(wide);
-    const drop = difference(high, low);
     return sheet(
-      [diagonal(across, drop), canvas, long],
-      [scaled(0.5 * side, across), half(sum(high, low)), 0],
+      [{ dimension: `${roof}Length` }, canvas, long],
+      [scaled(scaled<never>(0.5, side), across), half(sum(high, low)), 0],
       share,
       {
         color,
-        turn: turnedFrame(
-          "z",
-          scaled(-side, { function: "atan", of: quotient(drop, across) }),
-        ),
+        origin: [0, half(canvas, -1), 0],
+        turn: turnedFrame("z", scaled(scaled<never>(-1, side), { dimension: `${roof}Pitch` })),
       },
     );
   };
@@ -164,7 +161,7 @@ export function declareTentPart(
       [scaled(x, difference(half(width), halfCanvas)), half(wall), 0],
       3,
     );
-    solids[`roof${name}`] = fall(x, [width, centre, wall, ridge], 5, colors.outer);
+    solids[`roof${name}`] = fall(x, "roof", [width, centre, wall, ridge], 5, colors.outer);
     solids[`innerWall${name}`] = sheet(
       [canvas, cabinWall, difference(cabinLength, scaled(2, canvas))],
       [scaled(x, difference(half(cabinWidth), halfCanvas)), half(cabinWall), 0],
@@ -173,14 +170,13 @@ export function declareTentPart(
     );
     solids[`innerRoof${name}`] = fall(
       x,
+      "inner",
       [cabinWidth, cabinCentre, cabinWall, cabinLength],
       4,
       colors.inner,
     );
     for (const [row, z] of ROWS) {
       const along = half(ridge, z);
-      const out = scaled(reach, wall);
-      const rise = difference(wall, peg.stands);
       const stake: Measure = scaled(x, sum(half(width), out));
       solids[`peg${row}${name}`] = rod(
         peg.stands,
@@ -192,13 +188,10 @@ export function declareTentPart(
       );
       // From the top of its peg to the eaves.
       solids[`line${row}${name}`] = rod(
-        diagonal(out, rise),
+        { dimension: "lineLength" },
         line,
         [stake, peg.stands, along],
-        leaningFrame(-90 * x, {
-          function: "atan",
-          of: quotient(out, rise),
-        }),
+        leaningFrame(scaled(-90, x), { dimension: "lineLean" }),
         0.1,
         "lines",
       );
@@ -215,17 +208,14 @@ export function declareTentPart(
   };
   const joints: Record<string, IStandingBodies.IJoint> = {};
   for (const [end, z] of ENDS) {
-    const run = half(difference(base, ridge));
-    const drop = difference(centre, door);
-    const fallen = diagonal(run, drop);
     solids[`hip${end}`] = sheet(
       [endWidth, canvas, fallen],
-      [0, half(sum(centre, door)), scaled(0.25 * z, sum(base, ridge))],
+      [0, half(sum(centre, door)), scaled(scaled<never>(0.25, z), sum(base, ridge))],
       3,
       {
         turn: turnedFrame(
           "x",
-          scaled(z, { function: "atan", of: quotient(drop, run) }),
+          scaled(z, { dimension: "hipPitch" }),
         ),
         drawing: roofEnd({
           near: strip(scaled(z, run), door, canvas, [width, centre, wall]),
@@ -237,7 +227,7 @@ export function declareTentPart(
             v: {
               x: 0,
               y: quotient(run, fallen),
-              z: scaled(-z, quotient(drop, fallen)),
+              z: scaled(scaled<never>(-1, z), quotient(drop, fallen)),
             },
           },
           end: z,
@@ -253,26 +243,25 @@ export function declareTentPart(
       inner,
     );
     for (const [name, x] of SIDES) {
-      const narrowing = half(difference(width, endWidth));
       solids[`vestibule${end}${name}`] = sheet(
-        [canvas, wall, diagonal(run, narrowing)],
+        [canvas, wall, { dimension: "sideLength" }],
         [
-          scaled(0.25 * x, sum(width, endWidth)),
+          scaled(scaled<never>(0.25, x), sum(width, endWidth)),
           half(wall),
-          scaled(0.25 * z, sum(base, ridge)),
+          scaled(scaled<never>(0.25, z), sum(base, ridge)),
         ],
         1,
         {
           turn: turnedFrame(
             "y",
-            scaled(-x * z, { function: "atan", of: quotient(narrowing, run) }),
+            scaled(scaled<never>(scaled<never>(-1, x), z), { dimension: "sideLean" }),
           ),
         },
       );
       solids[`jamb${end}${name}`] = sheet(
         [half(difference(endWidth, doorWidth)), door, canvas],
         [
-          scaled(0.25 * x, sum(endWidth, doorWidth)),
+          scaled(scaled<never>(0.25, x), sum(endWidth, doorWidth)),
           half(door),
           scaled(z, difference(half(base), halfCanvas)),
         ],
@@ -280,7 +269,7 @@ export function declareTentPart(
       );
       solids[`innerGable${end}${name}`] = sheet(
         [gable, cabinWall, canvas],
-        [scaled(0.25 * x, sum(cabinWidth, innerWidth)), half(cabinWall), back],
+        [scaled(scaled<never>(0.25, x), sum(cabinWidth, innerWidth)), half(cabinWall), back],
         1,
         inner,
       );
@@ -304,7 +293,7 @@ export function declareTentPart(
         solids: {
           flap: sheet(
             [canvas, door, leaf],
-            [hem, half(door), difference(seam, scaled(0.5 * z, leaf))],
+            [hem, half(door), difference(seam, scaled(scaled<never>(0.5, z), leaf))],
             0.5,
           ),
         },
@@ -333,7 +322,7 @@ export function declareTentPart(
         parent: "tent",
         child: flap,
         at: [scaled(x, half(doorWidth)), 0, seam],
-        turn: x * z === 1 ? PART_FRAMES.IDENTITY : PART_FRAMES.Y_TO_NEG_Y,
+        turn: x === z ? PART_FRAMES.IDENTITY : PART_FRAMES.Y_TO_NEG_Y,
         range: [0, 90],
       };
     }
@@ -346,7 +335,7 @@ export function declareTentPart(
     );
   }
 
-  return declareStandingBodies({
+  const tent = declareStandingBodies({
     base: "tent",
     bodies,
     joints,
@@ -364,20 +353,39 @@ export function declareTentPart(
       ],
     },
   });
+  return passedOn(tent, {
+    bindings: {
+      roofRun: half(width), roofRise: difference(centre, wall), poleRadius: pole,
+      innerRun: half(cabinWidth), innerRise: difference(cabinCentre, cabinWall),
+      pegOffset: out, lineRise: difference(wall, peg.stands),
+      hipRun: run, hipDrop: drop, sideInset: half(difference(width, endWidth)),
+    },
+    draw: {
+      family: "tentPanels",
+      units: {
+        ...TENT_RIDGE.units, roofLength: "m",
+        innerRun: "m", innerRise: "m", innerLength: "m", innerPitch: "degrees",
+        pegOffset: "m", lineRise: "m", lineLength: "m", lineLean: "degrees",
+        hipRun: "m", hipDrop: "m", hipLength: "m", hipPitch: "degrees",
+        sideInset: "m", sideLength: "m", sideLean: "degrees",
+      },
+      laws: {
+        ...TENT_RIDGE.laws,
+        roofLength: { type: "distance", offsets: ["roofRun", "roofRise"] },
+        innerLength: { type: "distance", offsets: ["innerRun", "innerRise"] },
+        innerPitch: { type: "inclination", rise: "innerRise", run: "innerRun" },
+        lineLength: { type: "distance", offsets: ["lineRise", "pegOffset"] },
+        lineLean: { type: "inclination", rise: "pegOffset", run: "lineRise" },
+        hipLength: { type: "distance", offsets: ["hipRun", "hipDrop"] },
+        hipPitch: { type: "inclination", rise: "hipDrop", run: "hipRun" },
+        sideLength: { type: "distance", offsets: ["hipRun", "sideInset"] },
+        sideLean: { type: "inclination", rise: "sideInset", run: "hipRun" },
+      },
+    },
+  });
 }
 
-type Size = Exclude<AutoMovieArchetypeTent.Dimension, "mass">;
-
-/** The length of a slope over two legs of a right angle. */
-function diagonal(run: Measure, rise: Measure): Measure {
-  return {
-    function: "sqrt",
-    of: sum(
-      { operator: "*", left: run, right: run },
-      { operator: "*", left: rise, right: rise },
-    ),
-  };
-}
+type Size = Exclude<AutoMovieArchetypeTent.Size, "mass">;
 
 /**
  * The upright profile of the roof's end at one station, a chevron of cloth from side to side.

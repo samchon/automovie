@@ -5,6 +5,16 @@ import { AutoMovieGeometrySingleRounding } from "./AutoMovieGeometrySingleRoundi
 
 const { reach } = AutoMovieGeometrySingleRounding;
 
+test("reach encloses all 64 roundings even at the ends of binary64", () => {
+  for (const value of [1, -(2 ** 20), 1e308]) {
+    const bound = Math.abs(value) / (2 ** 18 - 1);
+    assert.ok(reach(value) >= bound);
+    assert.ok(reach(value) <= bound * (1 + 2 * Number.EPSILON));
+  }
+  for (const value of [2 ** -1060, Number.MIN_VALUE])
+    assert.equal(reach(value), Number.MIN_VALUE);
+});
+
 test("a scene and the same scene at another size are judged alike", () => {
   const place: number[] = [0.3, -1.7, 0.9];
   for (const size of [2 ** -20, 2 ** 20])

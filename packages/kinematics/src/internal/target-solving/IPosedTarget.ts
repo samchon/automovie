@@ -9,6 +9,9 @@ import type { ITarget } from "./ITarget";
 
 /** A target with its pose. */
 export interface IPosedTarget extends ITarget {
+  /** The pose is usable, but answering again must reproduce its findings. */
+  readonly reported?: true;
+
   /** Its pose, with rates only where a statement asks for a speed. */
   readonly knot: ISolvedKnot;
 

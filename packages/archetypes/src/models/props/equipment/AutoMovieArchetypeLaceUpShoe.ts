@@ -91,7 +91,15 @@ export namespace AutoMovieArchetypeLaceUpShoe {
     | "eyeletPitch";
 
   /** Every dimension of a shoe. */
-  export type Dimension = FootprintDimension | PlaceDimension | keyof IReference;
+  export type AuthoredDimension = FootprintDimension | PlaceDimension | keyof IReference;
+
+  /** The stated dimensions and half chords of the toe at the three stations ahead of the ball. */
+  export type Dimension =
+    | AuthoredDimension
+    | "halfBall"
+    | "midOffset" | "midChord"
+    | "endOffset" | "endChord"
+    | "tipOffset" | "tipChord";
 
   /**
    * The sizes in metres that an estimate fills where none is stated:
@@ -182,7 +190,7 @@ export namespace AutoMovieArchetypeLaceUpShoe {
 
   /** What a lace-up shoe is made of as a part. */
   export interface IPartParams
-    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    extends Readonly<Partial<Record<Exclude<AuthoredDimension, "mass">, PartMeasure>>> {
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     readonly toeBend?: number;
     readonly rows?: number;

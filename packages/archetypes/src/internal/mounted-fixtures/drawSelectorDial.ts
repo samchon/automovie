@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
 import type { AutoMovieArchetypeControl } from "../../models/architecture/interior/AutoMovieArchetypeControl";
+import { pickSizes } from "../authored-measures/pickSizes";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { CONTROL_BANDS } from "./CONTROL_BANDS";
@@ -22,7 +23,7 @@ export function drawSelectorDial(
     family: "control",
     units: CONTROL_UNITS,
     seed,
-    fixed: params,
+    fixed: pickSizes<Dimension, number>(params, Object.keys(CONTROL_UNITS) as Dimension[]),
     bands: CONTROL_BANDS,
     choices: {
       source: {

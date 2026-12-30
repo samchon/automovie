@@ -2,13 +2,22 @@ import assert from "node:assert/strict";
 
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieDressing,
   IAutoMovieGarmentCoverage,
+  IAutoMovieGarmentCut,
+  IAutoMovieGarmentSolver,
   IAutoMovieGarmentStretchFit,
   IAutoMovieModelProducts,
 } from "@automovie/interface";
+import { AutoMoviePhysicsGarment } from "@automovie/physics";
 import { test } from "vitest";
 
+import { WEARER_DEVIATION } from "./WEARER_DEVIATION";
+import { bindDressingFit } from "./bindDressingFit";
+import { garmentStretchAdmitted } from "./garmentStretchAdmitted";
 import { measureDressingCoverage } from "./measureDressingCoverage";
+import { placeDressingLayers } from "./placeDressingLayers";
 import { prepareDressingCoverage } from "./prepareDressingCoverage";
 
 const wearer: IAutoMovieModelProducts["wearer"] = {
@@ -699,4 +708,311 @@ test("subdividing a distant triangle cannot change which skin supports a bridge"
   });
   const bare = { success: false, depths: [0], uncovered: unit * unit / 2 };
   assert.deepEqual(results, [bare, bare]);
+});
+
+test("Preserve physical fit decisions before rounding positions for drawing", (): void => {
+  const eps26: number = AutoMovieGeometryMath.pow(2, -26);
+  const shift24: number = AutoMovieGeometryMath.pow(2, 24);
+  assert.equal(Math.fround(1 + eps26), 1);
+  assert.equal(Math.fround(0.5 + eps26), 0.5);
+  assert.equal(Math.fround(shift24 + 1), shift24);
+
+  const fabric = {
+    id: "sheet", density: 1, thickness: 0.002, warp: 1, weft: 1, shear: 1, bending: 1, damping: 0, friction: 0.5,
+  };
+  const declaration: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer> = {
+    id: "panel", garment: { type: "reference", target: "garment", id: "cut" }, color: "#ff0000",
+    fabric, at: { x: 0, y: 0, z: 0.25 }, clearance: 0.001, stretch: 0,
+  };
+
+  /** Build a flat grid of `count` disjoint unit right triangles in XY, with optional X stretch and Z standoff. */
+  function buildFixture(count: number, z: number, extraX: number = 0): {
+    readonly wearer: IAutoMovieModelProducts["wearer"];
+    readonly placed: IAutoMovieModelProducts.ILayer;
+    readonly cut: IAutoMovieGarmentCut;
+    readonly coverage: IAutoMovieGarmentCoverage;
+  } {
+    const skinPositions: number[] = [];
+    const clothPositions: number[] = [];
+    const indices: number[] = [];
+    const flat: { x: number; y: number }[] = [];
+    const panels: string[] = [];
+    const masses: number[] = [];
+    for (let t: number = 0; t < count; ++t) {
+      const ox: number = 2 * t;
+      const base: number = 3 * t;
+      skinPositions.push(ox, 0, 0, ox + 1, 0, 0, ox, 1, 0);
+      clothPositions.push(ox, 0, z, ox + 1 + (t === 0 ? extraX : 0), 0, z, ox, 1, z);
+      indices.push(base, base + 1, base + 2);
+      flat.push({ x: ox, y: 0 }, { x: ox + 1, y: 0 }, { x: ox, y: 1 });
+      panels.push("panel", "panel", "panel");
+      masses.push(1 / 6, 1 / 6, 1 / 6);
+    }
+    const cut: IAutoMovieGarmentCut = {
+      name: "patch", pattern: { panels: [] }, outlines: [], solution: {}, seams: [], closures: [],
+      density: 1, holds: [], sites: [], folds: [], overlays: [],
+      placements: { panel: { pivot: { x: 0, y: 0 }, translation: { x: 0, y: 0, z: 0 }, turn: { y: 0, z: 0 } } },
+      topology: { flat, panels, particles: [...indices], indices, masses, seams: [], rims: [] },
+    };
+    const placed: IAutoMovieModelProducts.ILayer = {
+      id: declaration.id, origin: { x: 0, y: 0, z }, support: declaration, stance: [], cut,
+      surface: {
+        domain: declaration.id, step: 0, bounds: null,
+        mesh: { positions: clothPositions, indices, normals: null, uvs: null, skin: null },
+      },
+    };
+    const joints = {
+      leftUpperLeg: { x: 2 * count, y: 0, z: 0 }, rightUpperLeg: { x: -2 * count, y: 0, z: 0 },
+      leftUpperArm: { x: 2 * count, y: 1, z: 0 }, rightUpperArm: { x: -2 * count, y: 1, z: 0 },
+    };
+    const cov: IAutoMovieGarmentCoverage = {
+      standoff: { minimum: 0.25, maximum: 0.5 },
+      regions: [{
+        name: "front",
+        by: [declaration.id],
+        parts: [{
+          bounds: [
+            { type: "beyond", from: ["leftUpperLeg", "rightUpperLeg"], to: ["leftUpperArm", "rightUpperArm"], share: 0 },
+            { type: "before", from: ["leftUpperLeg", "rightUpperLeg"], to: ["leftUpperLeg"], share: 1 },
+          ],
+        }],
+      }],
+    };
+    return { wearer: { positions: skinPositions, indices, joints }, placed, cut, coverage: cov };
+  }
+
+  const readCounts: number[] = [];
+  for (const count of [8, 16]) {
+    // 1. Sub-binary32 physical overstretch (1 + 2^-26 at stretch = 0): binary32 rounds to 1
+    //    and hides the stretch, while physical fit decisions MUST reject it.
+    const stretched = buildFixture(count, 0.25, eps26);
+    const drawnStretched = Float32Array.from(stretched.placed.surface.mesh.positions);
+    assert.equal(garmentStretchAdmitted(stretched.cut.topology!, drawnStretched, 0), true);
+    const fitStretched = bindDressingFit(
+      stretched.wearer, [declaration], [stretched.placed], stretched.coverage,
+    );
+    assert.ok(fitStretched.success);
+    const stretchBuf = new Float32Array(stretched.placed.surface.mesh.positions.length);
+    const stretchReport = fitStretched.value.update(stretched.wearer.positions, [stretchBuf]);
+    assert.equal(stretchReport.success, false, `size ${count}: 1 + 2^-26 stretch must fail before float32 rounding`);
+    assert.match((stretchReport.findings ?? []).join(" "), /overstretched|collapsed/u);
+
+    // 2. Sub-binary32 physical standoff excess (0.5 + 2^-26 > maximum 0.5): binary32 rounds
+    //    down to 0.5 and hides the gap, while physical coverage MUST reject it.
+    const standoffExcess = buildFixture(count, 0.5 + eps26, 0);
+    const physicalCov = measureDressingCoverage(
+      standoffExcess.wearer,
+      standoffExcess.wearer.positions,
+      [{ ...layer, indices: standoffExcess.cut.topology!.indices, positions: Float64Array.from(standoffExcess.placed.surface.mesh.positions) }],
+      [standoffExcess.placed.surface.mesh.positions],
+      standoffExcess.coverage,
+    );
+    const drawnCov = measureDressingCoverage(
+      standoffExcess.wearer,
+      standoffExcess.wearer.positions,
+      [{ ...layer, indices: standoffExcess.cut.topology!.indices, positions: Float64Array.from(standoffExcess.placed.surface.mesh.positions) }],
+      [Float32Array.from(standoffExcess.placed.surface.mesh.positions)],
+      standoffExcess.coverage,
+    );
+    assert.equal(physicalCov.success, false);
+    assert.equal(physicalCov.regions[0]!.uncovered, 0.5 * count);
+    assert.equal(drawnCov.success, true);
+    const fitStandoff = bindDressingFit(
+      standoffExcess.wearer, [declaration], [standoffExcess.placed], standoffExcess.coverage,
+    );
+    assert.ok(fitStandoff.success);
+    const standoffBuf = new Float32Array(standoffExcess.placed.surface.mesh.positions.length);
+    const standoffReport = fitStandoff.value.update(standoffExcess.wearer.positions, [standoffBuf]);
+    assert.equal(standoffReport.success, false, `size ${count}: 0.5 + 2^-26 standoff must fail before float32 rounding`);
+    assert.equal(standoffReport.regions[0]!.uncovered, 0.5 * count);
+
+    // 3. Translation to 2^24: physical Float64 coverage/geometry stays exact while the
+    //    independent drawn-buffer gate rejects the collapsed Float32 triangle. Moderate +2
+    //    translation succeeds on both physical and drawn gates, and row permutation matches.
+    const valid = buildFixture(count, 0.375, 0);
+    const fitValid = bindDressingFit(valid.wearer, [declaration], [valid.placed], valid.coverage);
+    assert.ok(fitValid.success);
+    const validBuf = new Float32Array(valid.placed.surface.mesh.positions.length);
+    let skinReads: number = 0;
+    const trackedSkin = new Proxy(valid.wearer.positions, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++skinReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const restReport = fitValid.value.update(trackedSkin, [validBuf]);
+    assert.ok(restReport.success, JSON.stringify(restReport));
+    readCounts.push(skinReads);
+
+    const moved2 = Array.from(valid.wearer.positions, (v, i) => i % 3 < 2 ? v + 2 : v);
+    const moved2Report = fitValid.value.update(moved2, [validBuf]);
+    assert.ok(moved2Report.success, JSON.stringify(moved2Report));
+
+    const moved24 = Array.from(valid.wearer.positions, (v, i) => i % 3 < 2 ? v + shift24 : v);
+    const physicalMoved24 = Array.from(valid.placed.surface.mesh.positions, (v, i) => i % 3 < 2 ? v + shift24 : v);
+    const physicalAt24 = measureDressingCoverage(
+      valid.wearer,
+      moved24,
+      [{ ...layer, indices: valid.cut.topology!.indices, positions: Float64Array.from(valid.placed.surface.mesh.positions) }],
+      [physicalMoved24],
+      valid.coverage,
+    );
+    assert.ok(physicalAt24.success, JSON.stringify(physicalAt24));
+    const reportAt24 = fitValid.value.update(moved24, [validBuf]);
+    assert.equal(reportAt24.success, false, `size ${count}: drawn buffer collapse at 2^24 must be rejected`);
+    assert.match((reportAt24.findings ?? []).join(" "), /collapsed/u);
+    // Undo back to rest restores exact original report and draw buffer.
+    assert.deepEqual(fitValid.value.update(valid.wearer.positions, [validBuf]), restReport);
+
+    // Row-permutation invariance on coverage (reversing triangle order leaves required/uncovered/unresolved identical).
+    const revIndices: number[] = [];
+    for (let t: number = count - 1; t >= 0; --t) revIndices.push(3 * t, 3 * t + 1, 3 * t + 2);
+    const permReport = measureDressingCoverage(
+      { ...valid.wearer, indices: revIndices },
+      valid.wearer.positions,
+      [{ ...layer, indices: revIndices, positions: Float64Array.from(valid.placed.surface.mesh.positions) }],
+      [valid.placed.surface.mesh.positions],
+      valid.coverage,
+    );
+    assert.deepEqual(permReport, restReport);
+
+    // 4. Held sewn garment with solver spy: zero work at startup, physical Float64 signed gap
+    //    preserved across settle -> contact demand with ZERO replay of settlement, plus edit/undo.
+    const heldBase = buildFixture(count, 0.25, 0);
+    const heldCut: IAutoMovieGarmentCut = { ...heldBase.cut, holds: [{ opening: "rim" }] };
+    const heldPlaced: IAutoMovieModelProducts.ILayer = { ...heldBase.placed, cut: heldCut };
+    let settles: number = 0;
+    let clearancePrepares: number = 0;
+    let gapPrepares: number = 0;
+    let bendExtraX: number = 0;
+    const settledHeight: number = 0.25 + eps26;
+    const spySolver: IAutoMovieGarmentSolver = {
+      ...AutoMoviePhysicsGarment,
+      prepareCarrying(surface) {
+        const prepared = AutoMoviePhysicsGarment.prepareCarrying(surface);
+        if (!prepared.success) return prepared;
+        return {
+          success: true,
+          value: {
+            bind(cloth) {
+              return {
+                success: true,
+                value(_skin) {
+                  ++settles;
+                  const out = Float64Array.from(cloth.positions);
+                  for (let i: number = 2; i < out.length; i += 3) out[i] = settledHeight;
+                  out[3] = out[3]! + bendExtraX;
+                  return out;
+                },
+              };
+            },
+          },
+        };
+      },
+      prepareClearance(props) {
+        ++clearancePrepares;
+        return AutoMoviePhysicsGarment.prepareClearance(props);
+      },
+      prepareGap(props) {
+        ++gapPrepares;
+        return AutoMoviePhysicsGarment.prepareGap(props);
+      },
+    };
+    const fitSewn = bindDressingFit(
+      heldBase.wearer, [declaration], [heldPlaced], heldBase.coverage, [0, 1, 2], undefined, spySolver,
+    );
+    assert.ok(fitSewn.success);
+    // Startup does zero solver work.
+    assert.deepEqual({ settles, clearancePrepares, gapPrepares }, { settles: 0, clearancePrepares: 0, gapPrepares: 0 });
+    const sewnBuf = new Float32Array(heldBase.placed.surface.mesh.positions.length);
+    // Rest lookup without contacts does zero settle and zero gap work.
+    const restSewn = fitSewn.value.update(heldBase.wearer.positions, [sewnBuf], false);
+    assert.ok(restSewn.success, JSON.stringify(restSewn));
+    assert.equal(settles, 0);
+    assert.equal(gapPrepares, 0);
+    assert.equal("contacts" in restSewn, false);
+
+    // Bent pose without contacts settles once; requesting contacts on the same pose replays ZERO settlements
+    // and reports exact Float64 signed gap (including the sub-float32 2^-26 height!).
+    const bent = Array.from(heldBase.wearer.positions);
+    bent[3 * 3 + 2] = -1 / 128;
+    const bentPlain = fitSewn.value.update(bent, [sewnBuf], false);
+    assert.ok(bentPlain.success, JSON.stringify(bentPlain));
+    assert.equal(settles, 1);
+    assert.equal(gapPrepares, 0);
+    const clearancesAfterBend: number = clearancePrepares;
+    const bentContacts = fitSewn.value.update([...bent], [sewnBuf], true);
+    assert.ok(bentContacts.success, JSON.stringify(bentContacts));
+    assert.equal(settles, 1, "requesting contacts on cached pose must not replay settlement");
+    assert.equal(clearancePrepares, clearancesAfterBend);
+    assert.equal(gapPrepares, 1);
+    // Expected physical signed gap to triangle 0 (at z = 0) with thickness 0.002 -> settledHeight - 0.001.
+    const expectedGap: number = settledHeight - fabric.thickness / 2;
+    assert.equal(bentContacts.contacts!.length, 1);
+    assert.ok(
+      Math.abs(bentContacts.contacts![0]!.gap - expectedGap) <= 4 * Number.EPSILON,
+      `expected physical gap ${expectedGap}, got ${bentContacts.contacts![0]!.gap}`,
+    );
+
+    // Edit: introduce sub-float32 physical stretch (1 + 2^-26) in a new bend -> rejected.
+    bendExtraX = eps26;
+    const bentEdited = Array.from(heldBase.wearer.positions);
+    bentEdited[3 * 3 + 2] = -1 / 64;
+    const editedReport = fitSewn.value.update(bentEdited, [sewnBuf], false);
+    assert.equal(editedReport.success, false, "settled 1 + 2^-26 physical stretch must be rejected");
+    // Undo back to previous bent pose -> exact original report with zero new settlement.
+    bendExtraX = 0;
+    assert.deepEqual(fitSewn.value.update(bent, [sewnBuf], true), bentContacts);
+    assert.equal(settles, 2);
+  }
+
+  // Work scales linearly from N=8 to 2N=16 without quadratic blowup.
+  assert.ok(readCounts[1]! <= 2.5 * readCounts[0]!, JSON.stringify(readCounts));
+
+  // Uncommon helper control: full (deviation = 0) vs reduced (WEARER_DEVIATION) bearing surface
+  // on a curved patch preserves clearance without penetrating full skin.
+  const side: number = 8;
+  const bowlPositions: number[] = [];
+  const bowlIndices: number[] = [];
+  for (let i: number = 0; i <= side; ++i)
+    for (let k: number = 0; k <= side; ++k) {
+      const u: number = i / side - 0.5;
+      const v: number = k / side - 0.5;
+      bowlPositions.push(i / side, k / side, 0.004 * (u * u + v * v));
+      if (i === side || k === side) continue;
+      const a: number = i * (side + 1) + k;
+      bowlIndices.push(a, a + side + 1, a + 1, a + 1, a + side + 1, a + side + 2);
+    }
+  const smallCut: IAutoMovieGarmentCut = {
+    name: "patch", pattern: { panels: [] }, outlines: [], solution: {}, seams: [], closures: [],
+    density: 1, holds: [], sites: [],
+    folds: [{ id: "fold", panel: "panel", points: [{ x: 0.25, y: 0.25 }, { x: 0.5, y: 0.5 }], degrees: 180 }],
+    overlays: [],
+    placements: { panel: { pivot: { x: 0, y: 0 }, translation: { x: 0, y: 0, z: 0 }, turn: { y: 0, z: 0 } } },
+    topology: {
+      flat: [{ x: 0.25, y: 0.25 }, { x: 0.5, y: 0.25 }, { x: 0.25, y: 0.5 }],
+      panels: ["panel", "panel", "panel"], particles: [0, 1, 2], indices: [0, 1, 2],
+      masses: [1 / 64, 1 / 64, 1 / 64], seams: [], rims: [],
+    },
+  };
+  const supports: { readonly clearance: number; readonly deviation: number | undefined; readonly vertices: number }[] = [];
+  const devSolver: IAutoMovieGarmentSolver = {
+    ...AutoMoviePhysicsGarment,
+    wear(_cut, support) {
+      supports.push({
+        clearance: support.clearance,
+        deviation: support.deviation,
+        vertices: support.wearer.positions.length / 3,
+      });
+      return { success: true, value: { positions: Float64Array.of(0.25, 0.25, 0.02, 0.5, 0.25, 0.02, 0.25, 0.5, 0.02), extension: 0 } };
+    },
+  };
+  const bowlWearer: IAutoMovieModelProducts["wearer"] = { positions: bowlPositions, indices: bowlIndices, joints: {} };
+  assert.ok(placeDressingLayers(bowlWearer, [declaration], [smallCut], {}, undefined, devSolver, [], 0).success);
+  assert.ok(placeDressingLayers(bowlWearer, [declaration], [smallCut], {}, undefined, devSolver, [], WEARER_DEVIATION).success);
+  assert.equal(supports[0]!.deviation, undefined);
+  assert.equal(supports[0]!.clearance, declaration.clearance);
+  assert.equal(supports[1]!.deviation, WEARER_DEVIATION);
+  assert.equal(supports[1]!.clearance, declaration.clearance + WEARER_DEVIATION);
+  assert.ok(supports[1]!.vertices <= supports[0]!.vertices);
 });

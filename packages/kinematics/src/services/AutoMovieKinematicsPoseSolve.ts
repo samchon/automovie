@@ -339,38 +339,6 @@ export namespace AutoMovieKinematicsPoseSolve {
    * move, never for all time and never for a body that no statement of the part
    * reads. The cost of a round grows with the cube of the unknowns of the part,
    * and with the links above the frames that are read.
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-   *
-   * Implemented in `src/internal/pose-solve/solvePose.ts` calling `stateProblem`, `searchPose`, `turnNearer`, `holdPose`, `answerPose`, and `rateOfPose`. Solves only the requested part unknowns at one instant from rig limits, couplings, loops, priorities, masses and contacts with no subject-specific branches or `@automovie/human` imports, isolating unreadable pieces into typed findings.
-   *
-   * Gap: latest full Engine CI run `52459461403` at `98ac3431c2c5d71b387e19444ea44a2d1f9e0115` fails on two pose-solve related Kinematics tests (`#8851 loopedRig closeTip residual -0.12596013253722366 m` and `#8362 prepareSolvePlan coupled arm-1 turn share unchanged on comfort edit`), and HEAD has no full green run. Owner: Kinematics (`pose-solve`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-   *
-   * Checklist over `solvePose.ts`, `searchPose.ts`, and `tryDirect.ts`:
-   * - Demand and early exits | used | Exits in 0 rounds when `freedoms.length === 0`, `rounds <= 0`, `fixedMassMiss` proves immovable center of mass, or `stands && worstMiss(start) <= SETTLED`; computes `holdPose` only when `rests` holds.
-   * - Staging and shared results/proofs | unresolved | Direct `solve()` rebuilds `preparePoseRig(rig)` on every call (`stateProblem`), and even `bind({ kept: true })` passes `undefined` for `layout` when `props.rounds === 0` (`solvePose.ts` line 101), discarding cached rig layout on uncached rate queries. Owner: Kinematics (`pose-solve`).
-   * - Independent groups and block solves | unresolved | Counterexample: `tryDirect.ts` and `solveSteps.ts` assemble one coupled `O(n^3)` system over all unknowns in `part` per round even when active rows decompose into disconnected freedom blocks (e.g., independent limbs or non-interacting bodies within one part). Owner: Kinematics (`pose-solve`). Repair: partition active constraint rows by connected freedom components and solve block-diagonally.
-   * - Cancellation and backpressure | inapplicable | Single-instant synchronous pose solve with explicit `rounds` cap.
-   * - Declared motion, closed forms, solving unknowns, simulation | unresolved | Uses `keyedDrive` and 2-DOF `foldPins` fast paths (`tryDirect.ts` lines 60-80, 102-105) and avoids physics simulation, but lacks general analytic 2-link/3-link chain closed-form warm starts and closed-loop `#8851` folding currently fails with `-0.126 m` residual in CI `52459461403`. Owner: Kinematics (`pose-solve`).
-   * - Pruning, active traversal, stable order | used | `findBeyond` prunes unreachable targets before iterative search; statement order independence is enforced and tested in `AutoMovieKinematicsPoseSolve.test.ts#the order of the statements changes nothing`.
-   * - Copy avoidance, packing, symmetry, repetition, shared topology, selective detail, flat expressions | unresolved | `readState`, `movePose`, and `answerPose` allocate new pose/row objects per round and `tryDirect` uses string-keyed `joined: Map<string, 1 | -1>` via `keyRows()` on every step; mesh/packing/symmetry/topology methods are inapplicable. Owner: Kinematics (`pose-solve`).
-   * - Simplify inner calculations (algebra, recurrences, analytic derivatives, feasible ranges, bounded search, root isolation, linear programming, shared factors, stopping at tolerance) | used | Uses analytic joint Jacobians (`readState`), second-derivative curvature correction (`curveRows`), active-set linear/QP steps (`stepRanks`), reach-bound pruning (`boundReach`), and stops at `MET`/`SETTLED` tolerances within `rounds`; root isolation is inapplicable to static single-instant solve.
-   * - Bound approximation error (direct extrema, adaptive subdivision, interpolation, polynomial/rational fits, least squares, minimax, fitted bounds, discontinuities, exact fallback) | inapplicable | Single-instant nonlinear constrained optimization re-measuring all original statements on the returned pose (`answerPose`); no time-curve approximation.
-   * - Final error check | unresolved | Re-measures every statement on the returned pose to distinguish `settled`, `stalled`, `rounds`, `impossible`, and `nearest`, but `#8851` closed-loop residual (`-0.12596 m`) and `#8362` coupled comfort-edit turn share fail in Engine CI `52459461403`. Owner: Kinematics (`pose-solve`).
-   * - Reuse (shared primitives, indexes, tables, prepared readers, invalidation, no global caches) | used | Stateless per call with no module-level cache or `WeakMap`; delegates solid clearance queries to `@automovie/physics` and math to `@automovie/geometry`; accepts caller-owned `boundReach` and `former`/`guess` warm starts.
-   * - Work counts and controls (cold/reads/edits/fallback/release, calls, distinct inputs, iterations, allocations, copies, peak/retained bytes, N vs 2N, memory layout, instancing, GPU) | unresolved | `AutoMovieKinematicsPoseSolve.test.ts` and `.limb.test.ts` verify accuracy and rank ordering (including a 200-hinge chain), but lack explicit work-count guards bounding rounds, `readState` evaluations, allocations, or N vs 2N DOF scaling against an unoptimized control; instancing and GPU are inapplicable. Owner: Kinematics (`pose-solve`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-   *
-   * Single-instant compile-time pose solver; playback reads never call `solve`. Unsatisfied because direct `solve` rebuilds rig layouts per call, `bind({ kept: true })` skips cached `layout` on `rounds === 0` queries and relies on deep structural `sameValue` comparison for single-entry reuse, work-count guards are missing, and Engine CI `52459461403` fails on `#8851` and `#8362`. Owner: Kinematics (`pose-solve`).
-   *
-   * - satisfied: false
    */
   export function solve(
     props: IProps,
@@ -382,35 +350,6 @@ export namespace AutoMovieKinematicsPoseSolve {
    * Serve one play. Only a caller that keeps both questions and answers immutable
    * for the play can share the last pose with a rate question at the same scene.
    * A direct caller may change even a typed array in place between questions.
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-   *
-   * Implemented in `src/internal/pose-solve/solvePose.ts` (`solvePose.prepare`). Returns either stateless `solve` or a play-scoped closure holding a `layouts` map (`preparePoseRig`) and one `last` reading guarded by a `busy` reentrancy flag. Keeps no module-level cache or subject knowledge.
-   *
-   * Gap: depends on `solvePose` which has active Engine CI `52459461403` failures (`#8851`, `#8362`) and no full green run on HEAD. Owner: Kinematics (`pose-solve`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-   *
-   * Checklist over `solvePose.prepare` and `reuse()` in `solvePose.ts`:
-   * - Demand, early exits and staging | unresolved | Counterexample: `solvePose.ts` line 101 passes `props.rounds === 0 ? undefined : layout` to `stateProblem`, so an uncached `rounds === 0` rate query misses the `layouts` map and re-runs `preparePoseRig` from scratch. Owner: Kinematics (`pose-solve`).
-   * - Shared results and proofs, copy avoidance | unresolved | Counterexample: `reuse()` (`solvePose.ts` lines 77-90) clones `rest` objects and runs deep structural `sameValue(inputs(props), inputs(before))` plus `beginPose(next)` comparison on every `rounds === 0` query instead of cheap reference/version checks, and retains only one `last` entry (alternating queries miss every time). Owner: Kinematics (`pose-solve`).
-   * - Independent groups, cancellation and backpressure | used | Reentrant call while `busy` falls back to stateless `solvePose(props)` without corrupting `last`; async cancellation/backpressure are inapplicable.
-   * - Declared motion, closed forms, solving unknowns, simulation | inapplicable | Wrapper/factory delegating all solving to `solvePose`.
-   * - Packing, symmetry, repetition, shared topology, selective detail, pruning, active traversal, flat expressions, stable order | inapplicable | Closure factory owning only `Map<IAutoMovieResolvedRig, ...>` and `last`.
-   * - Simplify inner calculations and approximation methods (algebra, recurrences, analytic derivatives, feasible ranges, bounded search, root isolation, linear programming, block solves, shared factors, stopping at tolerance, direct extrema, adaptive subdivision, interpolation, fits, discontinuities, exact fallback) | inapplicable | Delegates all calculation to `solve`.
-   * - Final error check | used | Preserves bit-identical answers to uncached `solve` by checking `Object.is(props.second, before.second)` and `sameValue` on all non-rate inputs and initial pose, falling back to a fresh solve on any mismatch.
-   * - Reuse (owners, keys, lifetimes, invalidation, release, no global caches) | unresolved | Play-scoped closure avoids module-level caches and `WeakMap`, but `layouts` grows unboundedly over distinct rig instances for the closure lifetime with no explicit release or eviction bound, and `last` holds only 1 slot. Owner: Kinematics (`pose-solve`).
-   * - Work counts and controls (cold/reads/edits/fallback/release, calls, allocations, copies, peak/retained bytes, N vs 2N, memory layout, instancing, GPU) | unresolved | No public unit test in `AutoMovieKinematicsPoseSolve.test.ts` proves hit/miss work counts for `bind({ kept: true })` vs `solve` on follow-up rate queries, alternating queries, or reentrant fallback; instancing and GPU are inapplicable. Owner: Kinematics (`pose-solve`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-   *
-   * Scopes rig-layout and single-entry last-pose reuse to one compile-time play closure without global caches. Unsatisfied because `rounds === 0` misses bypass `layouts`, `reuse()` performs deep `sameValue` object copying/traversal, `layouts` has no retention bound or release, no work-count guard verifies reuse hits vs `solve`, and Engine CI `52459461403` is red. Owner: Kinematics (`pose-solve`).
-   *
-   * - satisfied: false
    */
   export function bind(options?: { readonly kept: boolean }): typeof solve {
     return options?.kept ? solvePose.prepare() : solve;

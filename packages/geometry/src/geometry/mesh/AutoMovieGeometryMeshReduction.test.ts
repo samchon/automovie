@@ -2,9 +2,107 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { QUADRIC } from "../../internal/mesh-reduction/QUADRIC";
+import { fillQuadrics } from "../../internal/mesh-reduction/fillQuadrics";
+import { readQuadric } from "../../internal/mesh-reduction/readQuadric";
 import { sampleSimplex } from "../../internal/test/engine/sampleSimplex";
 import { closestPointOnTriangle } from "../../internal/triangle-geometry/closestPointOnTriangle";
 import { AutoMovieGeometryMeshReduction } from "./AutoMovieGeometryMeshReduction";
+
+test.each([8, 16])("reduce ranks only local collapses across %i disjoint panels", (count) => {
+  // The unused origin is read once by fillQuadrics and once per candidate by readQuadric.
+  let origins = 0;
+  const positions = [0, 0, 0];
+  Object.defineProperty(positions, 0, { get() { ++origins; return 0; } });
+  const faces: number[] = [];
+  const boundary: number[] = [];
+  for (let i = 0; i < count; ++i) {
+    const x = 4 * i + 2;
+    const v = positions.length / 3;
+    positions.push(x, 0, 0, x - 1, 0, -1, x + 1, 0, -1, x + 1, 0, 1, x - 1, 0, 1);
+    for (let j = 0; j < 4; ++j) {
+      boundary.push(v + j + 1);
+      faces.push(v, v + j + 1, v + (j + 1) % 4 + 1);
+    }
+  }
+  const result = AutoMovieGeometryMeshReduction.reduce(positions, faces, 0.001);
+  assert.deepEqual(result.vertices, boundary);
+  assert.equal(result.indices.length, 6 * count);
+  assert.ok(origins <= 1 + 4 * count, `${origins} origin reads`);
+  // A full rescan after each independent centre removal sees the same four open
+  // neighbours of each remaining centre. Only the ridge penalty remains,
+  // with squared displacement 2 and weight 1e-7 relative to the face planes.
+  origins = 0;
+  const quadrics = fillQuadrics(positions, faces, positions.length / 3);
+  for (let removed = 0; removed < count; ++removed)
+    for (let i = removed; i < count; ++i) {
+      const v = 5 * i + 1;
+      for (let j = 1; j <= 4; ++j)
+        assert.ok(Math.abs(readQuadric(quadrics, v, positions, v + j) - 2 / 10000001) <= Number.EPSILON);
+    }
+  assert.equal(origins, 1 + 2 * count * (count + 1));
+  assert.ok(origins > 1 + 4 * count);
+});
+
+test.each([4, 8])("reduceCertified skips surface work below the reuse threshold for %i rows", (rows) => {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (let i = 0; i <= rows; ++i) {
+    for (let j = 0; j < 3; ++j) positions.push(j, 0, i);
+    if (i === 0) continue;
+    for (let j = 0; j < 2; ++j) {
+      const v = 3 * (i - 1) + j;
+      indices.push(v, v + 3, v + 1, v + 1, v + 3, v + 4);
+    }
+  }
+  const error = 0.001;
+  let reads = 0;
+  function counted(values: number[]): number[] {
+    return new Proxy(values, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+  }
+  function trial(expectedUses: number) {
+    // Count reads on the owned snapshot. Both paths read the caller's buffer only once.
+    const from = Array.from;
+    reads = 0;
+    Array.from = new Proxy(from, {
+      apply(target, receiver, args) {
+        const copy = Reflect.apply(target, receiver, args);
+        return args[0] === positions ? counted(copy as number[]) : copy;
+      },
+    });
+    try {
+      const result = AutoMovieGeometryMeshReduction.reduceCertified({ positions, indices, error, expectedUses });
+      return { ...result, reads };
+    } finally {
+      Array.from = from;
+    }
+  }
+  const skipped = trial(1);
+  const used = trial(2);
+  assert.equal(skipped.reduced, null);
+  assert.equal(skipped.certificate.reason, "unprofitable");
+  assert.equal(skipped.certificate.digest, used.certificate.digest);
+  assert.deepEqual(skipped.certificate.bounds, used.certificate.bounds);
+  assert.ok(used.reduced && used.certificate.certified);
+  assert.ok(used.reduced.indices.length < indices.length);
+  reads = 0;
+  const direct = AutoMovieGeometryMeshReduction.reduce(counted(positions), indices, error);
+  const reduction = reads;
+  assert.deepEqual(used.reduced, direct);
+  reads = 0;
+  const certificate = AutoMovieGeometryMeshReduction.certify(counted(positions), indices, direct, error);
+  const certification = reads;
+  assert.deepEqual(used.certificate, certificate);
+  // Digest and the two bounds passes suffice for an unprofitable request.
+  assert.ok(skipped.reads <= 3 * positions.length);
+  assert.ok(reduction > 0 && certification > 3 * positions.length);
+  assert.ok(used.reads > skipped.reads);
+  assert.equal(used.reads, reduction + certification);
+});
 
 test("Certify geometry and projected error separately before mesh reduction", () => {
   for (const side of [4, 8]) {

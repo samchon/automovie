@@ -9,7 +9,6 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { keyGrid } from "../device-parts/keyGrid";
 import type { ApplianceDimension } from "./ApplianceDimension";
@@ -56,15 +55,15 @@ export function createMicrowaveArchetype(
   const cavityRight = scaled<Dimension>(0.5, cavityWidth);
   const cavityBack = scaled<Dimension>(-0.5, cavityDepth);
   const cavityFront = scaled<Dimension>(0.5, cavityDepth);
-  const bar = (y: number, z: number): Node<IAutoMovieModelAnchor> => ({
+  const bar = (y: IAutoMovieModelDeclaration.IBind<number, Dimension>, z: number): Node<IAutoMovieModelAnchor> => ({
     part: "door-leaf",
     align: { x: "max", z: "max" },
-    offset: { x: -handle.inset, y, z },
+    offset: { x: scaled<Dimension>(-1, handle.inset), y, z },
   });
-  const grip: number = handle.length / 2;
+  const grip = scaled<Dimension>(0.5, handle.length);
   const posts = [
-    { id: "handle-post-lower", y: handle.radius - grip },
-    { id: "handle-post-upper", y: grip - handle.radius },
+    { id: "handle-post-lower", y: difference<Dimension>(handle.radius, grip) },
+    { id: "handle-post-upper", y: difference<Dimension>(grip, handle.radius) },
   ] as const;
   return {
     type: "model",
@@ -114,7 +113,7 @@ export function createMicrowaveArchetype(
         shape: {
           type: "strut",
           radius: handle.radius,
-          from: bar(-grip, handle.stand),
+          from: bar(scaled(-1, grip), handle.stand),
           to: bar(grip, handle.stand),
         },
         color: colors.metal,
@@ -129,38 +128,8 @@ export function createMicrowaveArchetype(
         },
         color: colors.metal,
       })),
-      {
-        id: "key",
-        shape: {
-          type: "box",
-          width: board.size,
-          height: board.size,
-          depth: board.depth,
-        },
-        color: colors.key,
-      },
     ],
-    repeats: [
-      {
-        ...keyGrid<Dimension>(board.columns, board.rows, board.pitch, { part: "panel", align: { z: "max" } }),
-        joints: [
-          {
-            id: "key",
-            kind: "slider",
-            axis: PRESSED,
-            label: "button",
-            at: {
-              part: "key",
-              align: { z: "max" },
-              facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
-            },
-            travel: board.travel,
-            carries: ["key"],
-            rides: null,
-          },
-        ],
-      },
-    ],
+    groups: [keyGrid<Dimension>({ ...board, color: colors.key }, { part: "panel", align: { z: "max" } })],
     connections: [
       {
         parent: { part: null, offset: { x: left } },
@@ -186,7 +155,6 @@ export function createMicrowaveArchetype(
         parent: { part: "bottom", align: { x: "min", y: "min", z: "max" } },
         child: { part: "door-leaf", align: { x: "min", y: "min", z: "min" } },
       },
-      { parent: { part: null }, child: { part: "key", align: { z: "min" } } },
     ],
     // Each handle post ends in the handle bar's axis.
     fits: [
@@ -219,7 +187,7 @@ export function createMicrowaveArchetype(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         length: handle.length,
-        aperture: 2 * handle.radius,
+        aperture: scaled<Dimension>(2, handle.radius),
       },
       {
         id: "inside",

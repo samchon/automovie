@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMotionPlacing";
+import { shifted } from "./shifted";
 import { stated } from "./stated";
 import { windowOf } from "./windowOf";
 
@@ -22,6 +23,7 @@ export function settled(
   when: IAutoMovieInstantReference | IAutoMovieStagingInterval,
   { frame, in: carrier, place, facing, leans, tips, spread }: IAutoMovieMotionPlacing,
   from?: IAutoMovieInstantReference,
+  omitAtArrival?: true,
 ): Omit<IAutoMovieStagingGoal, "location"> {
   const wanted = (
     value: IAutoMovieStagingNumber | undefined,
@@ -32,10 +34,11 @@ export function settled(
     type: "goal" as const,
     id,
     when: windowOf(when),
-    approach: from === undefined ? undefined : { from },
+    approach: from === undefined ? undefined : stated({ from, omitAtArrival }),
     aim: {
       type: "frame" as const,
-      in: carrier,
+      // Translate the reference axes without closing any free component of the wish.
+      in: place?.along === undefined ? carrier : shifted(carrier, { along: place.along }),
       frame,
       tolerance: spread,
       hold: {

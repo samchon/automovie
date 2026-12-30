@@ -26,15 +26,23 @@ export function prepareStagingReports(
   staged: ReturnType<typeof listStagedPlays> = listStagedPlays(production, layout),
 ): IReadDiagnostics {
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
-  // Descriptions belong to the compilation. Each play still projects its own trim.
+  // The reader gives each occurrence a fresh wrapper. Share the description
+  // only for the very same motion and report, then project each trim separately.
   const described = staged.size > 1
-    ? new Map<IAutoMovieStagingCompilation, readonly IStagingMiss[]>()
+    ? new Map<
+        IAutoMovieStagingCompilation["motion"],
+        Map<IAutoMovieStagingCompilation["report"], readonly IStagingMiss[]>
+      >()
     : undefined;
   for (const [entryId, { value: compiled }] of staged) {
-    let misses = described?.get(compiled);
+    let reports = described?.get(compiled.motion);
+    let misses = reports?.get(compiled.report);
     if (!misses) {
       misses = listStagingMisses(compiled);
-      described?.set(compiled, misses);
+      if (described) {
+        if (!reports) described.set(compiled.motion, reports = new Map());
+        reports.set(compiled.report, misses);
+      }
     }
     const secondOf = (second: number): number | null => projectPlaySecond(
       production,

@@ -66,7 +66,7 @@ describe("inline Human wearer surface and moving-skin reduction share one lifecy
       const compiler = new AutoMovieCompiler({
         shared,
         observe: (event) => {
-          if (event.type === "execute") coldExecutions.push(event.name);
+          if (event.type === "execute" || event.type === "service") coldExecutions.push(event.name);
           if (event.type === "evict") coldEvictions.push(event.name);
         },
       });
@@ -88,15 +88,15 @@ describe("inline Human wearer surface and moving-skin reduction share one lifecy
       }
     }, 120_000);
 
-    test("an inline Human supplies one neutral surface without rigging for measurements and empty dressing", () => {
+    test("an inline Human draws a fresh neutral surface without rigging for each request", () => {
       assert.ok(coldNeutral.indices.length > 0);
       assert.ok(coldNeutral.joints.leftUpperLeg && coldNeutral.joints.rightUpperLeg);
       assert.equal(coldLayerCount, 0);
       const work = JSON.stringify({ executions: coldExecutions, evictions: coldEvictions });
       assert.equal(coldExecutions.filter((name) => name === "human.boundSkin").length, 0, work);
       assert.equal(coldExecutions.filter((name) => name === "human.skinArchive").length, 0, work);
-      assert.equal(coldExecutions.filter((name) => name === "human.skinSurface").length, 1, work);
-      assert.equal(coldExecutions.filter((name) => name === "human.skinWearer").length, 1, work);
+      assert.equal(coldExecutions.filter((name) => name === "human.skinSurface").length, 3, work);
+      assert.equal(coldExecutions.filter((name) => name === "human.skinWearer").length, 3, work);
     });
   });
 

@@ -1,4 +1,4 @@
-import { AutoMovieEnvironmentLayout,AutoMovieEnvironmentSpace } from "@automovie/environments";
+import { AutoMovieEnvironmentLayout, AutoMovieEnvironmentSpace } from "@automovie/environments";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import type {
@@ -84,6 +84,10 @@ test("preserves independent swing and passage", () => {
     assert.equal(nclose(portalAnchor.frame.position.x, 4, 1e-9), true);
     assert.equal(nclose(portalAnchor.frame.position.y, 0, 1e-9), true);
     assert.equal(nclose(portalAnchor.frame.position.z, 2, 1e-9), true);
+    const bare = requireFixture(compiler.environment.spaceLayers(compiledLayout));
+    assert.deepEqual(bare.flatMap(({ openings }) => openings.map(({ id, fill }) => [id, fill])),
+      [["ground/portal", null]]);
+    assert.equal(compiledLayout.placements.filter(({ path }) => path.at(-1) === "portal").length, 0);
 
     // 2. Frameless double-swing, guided single pivot with return spring and sliding leaf register distinctly.
     const saloon = P.doubleSwing({
@@ -146,6 +150,7 @@ test("preserves independent swing and passage", () => {
     }
 
     // 3. Place the frameless two-leaf opening into two reused room spaces with explicit cut profile and controls.
+    assert.equal(changes(saloonModel.id, A.use(saloon)), true);
     const openingRef: IAutoMovieCompilerReference<"part-model"> = {
       type: "reference",
       target: "part-model",
@@ -181,7 +186,34 @@ test("preserves independent swing and passage", () => {
         { name: "south", frame: southFrame, space: unitRoom },
       ],
     });
-    void wing;
+    const read = (space: IAutoMoviePartSpace) => {
+      const environment = requireFixture(compiler.environment.compile(
+        AutoMovieEnvironmentLayout.create({ id: "inn", entries: [], space }),
+      ));
+      const layers = requireFixture(compiler.environment.spaceLayers(environment));
+      const panels = environment.placements.filter(({ path }) => path.at(-1) === "portal");
+      assert.equal(panels.length, 2);
+      const display = requireFixture(compiler.environment.display(environment));
+      return (["north", "south"] as const).map((side) => {
+        const path = [side, "hallway", "ground", "portal"] as const;
+        const fixture = requireFixture(compiler.environment.fixture({ environment, path }));
+        const hits = panels.filter(({ id }) => id === fixture.entryId);
+        assert.deepEqual(hits.map((item) => item.path), [path]);
+        assert.equal(display.filter(({ placement }) => placement === fixture.entryId).length, 1);
+        assert.equal(new Set(fixture.jointIds).size, 2);
+        const layer = layers.filter(({ id }) => id === `inn/${side}/hallway`);
+        assert.deepEqual(layer.flatMap(({ openings }) => openings.map(({ id, fill }) => [id, fill])),
+          [["ground/portal", "ground/portal"]]);
+        assert.ok(nclose(fixture.frame.position.x, 4, 1e-9));
+        assert.ok(nclose(fixture.frame.position.z, side === "north" ? -4 : 8, 1e-9));
+        return { id: fixture.entryId, frame: hits[0]!.frame, bounds: hits[0]!.bounds };
+      });
+    };
+    const original = read(wing);
+    assert.notEqual(original[0]!.id, original[1]!.id);
+    assert.notDeepEqual(original[0]!.bounds, original[1]!.bounds);
+    assert.deepEqual(read({ ...wing, children: [...wing.children!].reverse() }), original);
+    assert.deepEqual(read(wing), original);
   } finally {
     compiler.close();
   }
@@ -277,12 +309,17 @@ test("evaluates opposite-signed saloon leaf swing, changing clear passage polygo
     };
 
     const closedArea = areaAt(northPath, { leftSwing: 0, rightSwing: 0 });
+    const northClosed = requireFixture(compiler.parts.passage(wing, northPath, {}));
+    const sibling = requireFixture(compiler.parts.passage(wing, southPath, {}));
     const leftOpenArea = areaAt(northPath, { leftSwing: 90, rightSwing: 0 });
+    assert.deepEqual(requireFixture(compiler.parts.passage(wing, southPath, {})), sibling);
     const bothOppositeOpenArea = areaAt(northPath, {
       leftSwing: 90,
       rightSwing: -90,
     });
     const southClosedArea = areaAt(southPath, { leftSwing: 0, rightSwing: 0 });
+    assert.deepEqual(requireFixture(compiler.parts.passage(wing, southPath, {})), sibling);
+    assert.deepEqual(requireFixture(compiler.parts.passage(wing, northPath, {})), northClosed);
 
     // Closed leaves leave the 0.5 m bottom gap clear inside the 1.7 m passage height.
     assert.ok(closedArea > 0.5 * 1.2 && closedArea < 0.7 * 1.2);

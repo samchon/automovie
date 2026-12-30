@@ -35,7 +35,8 @@ export function minimal(
   u: AutoMovieVector3Tuple,
   step: number,
 ): IAutoMovieViewAxis.IAxis {
-  if (step <= 0) throw new Error("minimal axis step must be positive");
+  if (!(step > 0 && step < Infinity))
+    throw new Error("minimal axis step must be positive and finite");
   const stations: number[] = knots.map(
     (k: IAutoMovieViewAxis.IAxisKnot): number => k.station,
   );
@@ -72,7 +73,7 @@ export function minimal(
 
   // The frame at the first knot: u square to the tangent there.
   const s0: number = stations[0]!;
-  const k0: number = locateSpan(stations, s0);
+  const k0: number = 0;
   const x0First: AutoMovieVector3Tuple = pointAtSpan(s0, k0);
   const t0: AutoMovieVector3Tuple = tangentAtSpan(s0, k0);
   const u0: AutoMovieVector3Tuple = projectUnitDirection(u, t0);
@@ -108,27 +109,27 @@ export function minimal(
   // point and unit tangent so later queries never re-evaluate the start node.
   const end: number = stations.at(-1)!;
   const count: number = Math.floor((end - s0) / step);
+  if (!(count >= 0 && count < 0xffff_ffff))
+    throw new RangeError("minimal axis step exceeds the transport table capacity");
   const nodes: AutoMovieVector3Tuple[] = [u0];
   const nodePoints: AutoMovieVector3Tuple[] = [x0First];
   const nodeTangents: AutoMovieVector3Tuple[] = [t0];
-  for (let i: number = 0; i < count; ++i) {
-    const start: number = s0 + i * step;
-    const sNext: number = start + step;
-    const kNext: number = locateSpan(stations, sNext);
-    const x1: AutoMovieVector3Tuple = pointAtSpan(sNext, kNext);
-    const t1: AutoMovieVector3Tuple = tangentAtSpan(sNext, kNext);
+  let span: number = 0;
+  for (let i: number = 1; i <= count; ++i) {
+    // Transport and store at the same station even when adding one step
+    // to the preceding rounded node would reach a different binary64 value.
+    const station: number = s0 + i * step;
+    while (span + 2 < stations.length && stations[span + 1]! <= station)
+      ++span;
+    const point: AutoMovieVector3Tuple = pointAtSpan(station, span);
+    const tangent: AutoMovieVector3Tuple = tangentAtSpan(station, span);
     nodes.push(
-      reflectPoints(nodePoints[i]!, nodeTangents[i]!, x1, t1, nodes[i]!),
+      reflectPoints(
+        nodePoints[i - 1]!, nodeTangents[i - 1]!, point, tangent, nodes[i - 1]!,
+      ),
     );
-    const nextNodeStation: number = s0 + (i + 1) * step;
-    if (Object.is(nextNodeStation, sNext)) {
-      nodePoints.push(x1);
-      nodeTangents.push(t1);
-    } else {
-      const kNode: number = locateSpan(stations, nextNodeStation);
-      nodePoints.push(pointAtSpan(nextNodeStation, kNode));
-      nodeTangents.push(tangentAtSpan(nextNodeStation, kNode));
-    }
+    nodePoints.push(point);
+    nodeTangents.push(tangent);
   }
 
   function insideWithSample(
@@ -139,30 +140,15 @@ export function minimal(
     const k: number = Math.floor((station - s0) / step);
     const start: number = s0 + k * step;
     if (station === start) return nodes[k]!;
-    const target: number = start + (station - start);
-    if (Object.is(target, station))
-      return reflectPoints(
-        nodePoints[k]!,
-        nodeTangents[k]!,
-        xAtStation,
-        tAtStation,
-        nodes[k]!,
-      );
-    const kt: number = locateSpan(stations, target);
     return reflectPoints(
-      nodePoints[k]!,
-      nodeTangents[k]!,
-      pointAtSpan(target, kt),
-      tangentAtSpan(target, kt),
-      nodes[k]!,
+      nodePoints[k]!, nodeTangents[k]!, xAtStation, tAtStation, nodes[k]!,
     );
   }
-  const kEnd: number = locateSpan(stations, end);
-  const last: AutoMovieVector3Tuple = insideWithSample(
-    end,
-    pointAtSpan(end, kEnd),
-    tangentAtSpan(end, kEnd),
-  );
+  const kEnd: number = stations.length - 2;
+  const last: AutoMovieVector3Tuple =
+    s0 + count * step === end
+      ? nodes[count]!
+      : insideWithSample(end, pointAtSpan(end, kEnd), tangentAtSpan(end, kEnd));
 
   function frameWithSample(
     station: number,
@@ -203,12 +189,14 @@ export function minimal(
     const dz: [number, number] = readNaturalSplineDerivative(sz, station, k);
     const a: AutoMovieVector3Tuple = [dx[0], dy[0], dz[0]];
     const b: AutoMovieVector3Tuple = [dx[1], dy[1], dz[1]];
-    const unitTangent: AutoMovieVector3Tuple =
-      AutoMovieGeometryAxisDirection.unit(a);
+    const speed: number = AutoMovieGeometrySolidVector.norm(a);
+    // The spline derivative can exceed the representable length.
+    if (speed <= 0 || speed === Infinity) return null;
+    const t: AutoMovieVector3Tuple = AutoMovieGeometryAxisDirection.unit(a, speed);
     const value: IAutoMovieLoftSectionFrame = frameWithSample(
       station,
       origin,
-      unitTangent,
+      t,
     );
     const insideRange: boolean = station >= s0 && station <= end;
     const spanH: number = stations[k + 1]! - stations[k]!;
@@ -219,17 +207,20 @@ export function minimal(
           (sz.curvatures[k + 1]! - sz.curvatures[k]!) / spanH,
         ]
       : [0, 0, 0];
-    const speed: number = AutoMovieGeometrySolidVector.norm(a);
-    // Spline derivative norm can overflow binary64 on extreme tangent magnitudes.
-    if (speed <= 0 || speed === Infinity) return null;
     const { scale, sub, add, dot, cross } = AutoMovieGeometrySolidVector;
-    const t: AutoMovieVector3Tuple = scale(a, 1 / speed);
+    // A subnormal speed can have an infinite reciprocal even on a straight span.
+    const inverse: number = 1 / speed;
+    const perLength = (v: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
+      inverse === Infinity
+        ? [v[0] / speed, v[1] / speed, v[2] / speed]
+        : scale(v, inverse);
     const bt: number = dot(b, t);
-    const t1: AutoMovieVector3Tuple = scale(sub(b, scale(t, bt)), 1 / speed);
-    const t2: AutoMovieVector3Tuple = scale(
+    const t1: AutoMovieVector3Tuple = perLength(sub(b, scale(t, bt)));
+    if (t1.some((x) => Math.abs(x) === Infinity)) return null;
+    const t2: AutoMovieVector3Tuple = perLength(
       sub(sub(c, scale(t, dot(c, t) + dot(b, t1))), scale(t1, 2 * bt)),
-      1 / speed,
     );
+    if (t2.some((x) => Math.abs(x) === Infinity)) return null;
     const uAxis: AutoMovieVector3Tuple = value.u as AutoMovieVector3Tuple;
     const ut1: number = dot(uAxis, t1);
     const ut2: number = dot(uAxis, t2);

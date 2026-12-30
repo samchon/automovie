@@ -60,13 +60,13 @@ export function inspectOpaque(
       throw new Error("A query handle escaped its request");
     const kept: IKept | undefined = store.kept.get(obj);
     if (kept !== undefined) {
-      for (const [owner, size] of kept.owners) retain(owner, size);
+      retain(obj, kept.owners.get(obj)!);
       continue;
     }
     const opaqueOwners: ReadonlyMap<object, number> | undefined =
       store.opaqueKept?.get(obj);
     if (opaqueOwners !== undefined) {
-      for (const [owner, size] of opaqueOwners) retain(owner, size);
+      retain(obj, opaqueOwners.get(obj)!);
       continue;
     }
     // Deeply frozen plain lists/subtrees already verified by the store hold no handles,

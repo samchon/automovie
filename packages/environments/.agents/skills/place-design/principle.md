@@ -24,7 +24,7 @@ Keep the object declaration package out of this package's manifest, types, tests
 
 Classify a subject by its role in the shot, regardless of size. Declare a place when its contents need separate identities among floors, routes and openings. Declare a thing when it moves as one body with joints and a pose.
 
-Give a subject with both roles separate declarations and types for the moving body and its interior, as for a carriage and its compartments.
+Give a subject with both roles separate declarations and types for the moving body and its interior.
 
 ## What a primitive or template never holds
 
@@ -37,9 +37,9 @@ Exclude all of the following from declarations and helpers.
 
 ## Recognize a hidden calculation
 
-Trace calls through helpers, tables, callbacks and nested templates. Check that each step only composes declarations and preserves [faulty values](#faulty-values).
+Trace calls through helpers, tables, callbacks and nested templates. Map authored data to public fields, keys and relations under the [call restrictions](files.md). Preserve [faulty values](#faulty-values). Never solve a spatial relation or evaluate a constraint locally, even with one formula.
 
-If changing a supplied object, ground or neighbor changes a result, declare the relation. For example, place each appliance beside its predecessor so a wider replacement moves the next appliance without a sum of widths.
+If changing a supplied object, ground or neighbor changes a result, declare the relation. Express adjacency through references without summing widths.
 
 Remove the entire local calculation. Fix defects in the package that owns the calculation. Keep formulas and data specific to one place out of the compiler.
 
@@ -63,7 +63,7 @@ Leave strict refusal to the caller at admission.
 
 Choose the clearer contract even if a public name or signature changes. Preserve each use or record why it was retired.
 
-Migrate all callers, tests and documentation together. Leave no alias, parallel entry or adapter for the old contract.
+Migrate all production callers and documentation with the declaration. Leave no alias, parallel entry or adapter for the old contract. Migrate test callers and fixtures in the root workflow's test-writing step of the same change.
 
 ## When a capability is missing
 

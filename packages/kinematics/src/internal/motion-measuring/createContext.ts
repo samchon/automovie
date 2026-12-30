@@ -39,14 +39,14 @@ export function createContext(
       bodies,
     });
   }
-  let prepare: typeof AutoMoviePhysicsClearancePreparing.prepare | undefined;
+  let prepare: IMeasureContext["prepareSolids"];
   const statementAt = prepareStatementNumbers(staging);
   return {
     staging,
     selectBodies: prepareFrameReaders(motion, laid),
-    prepareSolids: (props) => {
+    prepareSolids: (props, temporary) => {
       prepare ??= AutoMoviePhysicsClearancePreparing.prepareSelections();
-      return prepare(props);
+      return prepare(props, temporary);
     },
     schedule,
     motion,

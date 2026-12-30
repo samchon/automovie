@@ -153,6 +153,8 @@ export namespace AutoMovieArchetypeTrampoline {
       /** Radius of a coil in metres, default 0.006. */
       readonly radius?: PartMeasure;
     }>;
+    /** Measured bed and spring response. The four hems hold this sheet in place. */
+    readonly cloth?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
     readonly hemEdges?: boolean;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
@@ -160,7 +162,7 @@ export namespace AutoMovieArchetypeTrampoline {
   /**
    * Declare a trampoline with individual springs from the moving bed to the four fixed rails.
    *
-   * Exposes `top`, `dip`, and optional hem edge sites. The compiler reports a count of springs
+   * Exposes `top` and, on a measured sheet, four hem edges. A rigid bed exposes `dip` and optional hem edges. The compiler reports a count of springs
    * that cannot stand. Those springs are left out, and all else is declared.
    */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {

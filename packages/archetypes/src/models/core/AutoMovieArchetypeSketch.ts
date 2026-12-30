@@ -1,6 +1,5 @@
 import type {
   IAutoMovieConstructionAxis,
-  IAutoMovieConstructionLoft,
   IAutoMovieMesh,
   IAutoMovieMeshGeometry,
   IAutoMovieModelDeclaration,
@@ -9,29 +8,28 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { bentTube } from "../../internal/detail-forms/bentTube";
-import { paddedBody } from "../../internal/detail-forms/paddedBody";
 import { declareProfileLoft } from "../../internal/profile-loft/declareProfileLoft";
 
 type Bound<Value, D extends string> = IAutoMovieModelDeclaration.IBind<Value, D>;
 
 /** Declare visible forms in the local axes of a rigid part or feature. */
 export namespace AutoMovieArchetypeSketch {
-  export type ISection<D extends string = string> = Bound<IAutoMovieConstructionLoft.ISection, D>;
+  export type ISection<D extends string = string> = Bound<IAutoMovieModelDrawing.ISection, D>;
 
-  /** A closed outline in section metres. A single knot closes an end to a point. */
+  /** A closed outline in section metres, with an optional curve to the next station. */
   export function section<D extends string = never>(
     station: IAutoMovieModelDeclaration.IExpression<D>,
     outline: ISection<D>["outline"],
+    curve?: ISection<D>["curve"],
   ): ISection<D> {
-    return { station, outline };
+    return curve === undefined ? { station, outline } : { station, outline, curve };
   }
 
   /** Loft one outline through increasing stations. The default section plane is XZ at height Y. */
   export function loft<D extends string = never>(
     sections: readonly ISection<D>[],
     axis?: Bound<IAutoMovieConstructionAxis, D>,
-  ): Bound<IAutoMovieConstructionLoft, D> {
+  ): Bound<IAutoMovieModelDrawing.ILoft, D> {
     return declareProfileLoft(sections, axis);
   }
 
@@ -69,39 +67,41 @@ export namespace AutoMovieArchetypeSketch {
     readonly depth: IAutoMovieModelDeclaration.IExpression<D>;
     /** Axis between its two ends, Y when absent. */
     readonly along?: "x" | "y" | "z";
-    /** Radius of the edges at both ends in metres, less than half the length between the ends. */
+    /** End radius in metres. Its diameter fits strictly within each side and the length below the crown. */
     readonly round: IAutoMovieModelDeclaration.IExpression<D>;
     /** Radius of the four edges from end to end, less than half of either side. The same when absent. */
     readonly corner?: IAutoMovieModelDeclaration.IExpression<D>;
-    /** How far the middle of the upper end stands over its edges, a part of the length. */
+    /** Rise of the positive end in metres, included in the length. */
     readonly crown?: IAutoMovieModelDeclaration.IExpression<D>;
   }
 
   /** Round off a block, as a cushion, a mattress or a moulded housing. */
   export function padded<D extends string = never>(
     block: IPadded<D>,
-  ): Bound<IAutoMovieModelDrawing.ISweep, D> {
-    return paddedBody(block);
+  ): Bound<IAutoMovieModelDrawing.IPadded, D> {
+    return { type: "padded", ...block };
   }
 
   /** A round tube or rod through straight runs and bends. */
   export interface ITube<D extends string = string> {
     readonly start: Bound<IAutoMovieVector3, D>;
-    /** Straight runs from corner to corner, each in a direction of length 1. */
+    /** Positive runs in metres along unit directions. Consecutive runs may not reverse. */
     readonly runs: readonly {
       readonly toward: IAutoMovieVector3;
       readonly length: IAutoMovieModelDeclaration.IExpression<D>;
     }[];
     readonly radius: IAutoMovieModelDeclaration.IExpression<D>;
-    /** Length each bend takes from the runs on both sides of its corner. Absent, corners are sharp. */
+    /** Metres each bend takes from both adjacent runs. Omit for sharp corners.
+     * Each run must accommodate its bends, whose radii must exceed the tube radius.
+     */
     readonly setback?: IAutoMovieModelDeclaration.IExpression<D>;
   }
 
   /** Bend a round tube along its runs, as a rail, a bail handle or a frame. */
   export function tube<D extends string = never>(
     tube: ITube<D>,
-  ): Bound<IAutoMovieModelDrawing.IGroup, D> {
-    return bentTube(tube);
+  ): Bound<IAutoMovieModelDrawing.ITube, D> {
+    return { type: "tube", ...tube };
   }
 
   /**

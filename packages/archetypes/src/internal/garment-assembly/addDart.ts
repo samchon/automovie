@@ -1,6 +1,5 @@
-import type { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
-import { declarePanel } from "./declarePanel";
+import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
 
 export function addDart({ piece, ...dart }: G.IDart): G.IBlock {
-  return declarePanel({ ...piece, darts: [...(piece.darts ?? []), dart] });
+  return G.panel({ ...piece, darts: [...(piece.darts ?? []), dart] });
 }

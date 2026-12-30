@@ -38,12 +38,12 @@ export function declareCareUndercarriage(
 ): ICareUndercarriage {
   const { build, colors, track, under, carries } = props;
   const litter = quantity<Dimension>("litter");
-  const radius: number = build.caster / 2;
-  const underside: number = build.caster + build.casterRoom;
-  const mountHeight: number = build.casterMount * build.casterRoom;
-  const mount: number = underside - mountHeight;
-  const arm: number = build.casterWidth / 2 + build.casterArm;
-  const plate: number = arm + build.casterArm;
+  const radius: Value = scaled<Dimension>(0.5, build.caster);
+  const underside: Value = sum<Dimension>(build.caster, build.casterRoom);
+  const mountHeight: Value = scaled<Dimension>(build.casterMount, build.casterRoom);
+  const mount: Value = difference(underside, mountHeight);
+  const arm: Value = sum<Dimension>(scaled<Dimension>(0.5, build.casterWidth), build.casterArm);
+  const plate: Value = sum(arm, build.casterArm);
   // A wheel trails outward at rest and ends where the frame does.
   const axle: Value = difference(
     scaled(0.5, quantity<Dimension>("overallLength")),
@@ -55,25 +55,25 @@ export function declareCareUndercarriage(
     quantity<Dimension>("overallLength"),
   );
   const raised: Value = difference(litter, build.lowest);
-  const stage: number =
-    build.lowest - under - build.columnFloor;
+  const stage: Value = difference<Dimension>(difference<Dimension>(build.lowest, under), build.columnFloor);
   const stages = [
     { id: "outer", lift: 0 },
     { id: "middle", lift: 0.5 },
     { id: "inner", lift: 1 },
   ].map(({ id, lift }, k) => {
-    const outer: number =
-      build.column - k * (build.columnWall + build.columnPlay);
-    return { id, lift, outer, inner: k === 2 ? 0 : outer - build.columnWall };
+    const outer: Value = difference<Dimension>(
+      build.column, scaled(k, sum<Dimension>(build.columnWall, build.columnPlay)),
+    );
+    return { id, lift, outer, inner: k === 2 ? 0 : difference(outer, build.columnWall) };
   });
-  const half: Value = sum(track, build.casterWidth / 2);
+  const half: Value = sum(track, scaled<Dimension>(0.5, build.casterWidth));
   const end: Value = sum(pivot, plate);
   return {
     parts: [
       ...BED_CORNERS.flatMap((
         [k, sx, , sz],
       ): Node<IAutoMovieModelElement>[] => {
-        const side: Value = sum(scaled(sx, track), -sx * arm);
+        const side: Value = sum(scaled(sx, track), scaled(scaled<never>(-1, sx), arm));
         return [
           {
             id: `caster-${k}`,
@@ -83,7 +83,7 @@ export function declareCareUndercarriage(
               from: {
                 part: null,
                 offset: {
-                  x: sum(scaled(sx, track), -build.casterWidth / 2),
+                  x: sum(scaled(sx, track), scaled<Dimension>(-0.5, build.casterWidth)),
                   y: radius,
                   z: scaled(sz, axle),
                 },
@@ -91,7 +91,7 @@ export function declareCareUndercarriage(
               to: {
                 part: null,
                 offset: {
-                  x: sum(scaled(sx, track), build.casterWidth / 2),
+                  x: sum(scaled(sx, track), scaled<Dimension>(0.5, build.casterWidth)),
                   y: radius,
                   z: scaled(sz, axle),
                 },

@@ -6,7 +6,6 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { rodPiece } from "../object-parts/rodPiece";
-import { tilted } from "../object-parts/tilted";
 import { turnedPiece } from "../object-parts/turnedPiece";
 
 type Measure = IObjectPart.Measure;
@@ -98,29 +97,18 @@ function leafOf(leaf: {
 }): IObjectPart.IPiece {
   const { form, axis, side, foot, from, length, width } = leaf;
   const thickness: Measure = scaled<string>(form.leafThickness, width);
-  const rise: Measure = { function: "atan", of: form.leafRise };
-  const reach: Measure = scaled<string>(
-    side,
-    sum<string>(from, {
-      operator: "*",
-      left: scaled<string>(0.5, length),
-      right: { function: "cos", of: rise },
-    }),
-  );
-  const height: Measure = sum<string>(foot, {
-    operator: "*",
-    left: scaled<string>(0.5, length),
-    right: { function: "sin", of: rise },
-  });
-  const knot = (along: number, across: number): Sketch.ISection["outline"][number] => {
-    const out: Measure = scaled<string>(side * (along - 0.5), length);
+  const slope: Measure = scaled<string>(side, form.leafRise);
+  const root: Measure = scaled<string>(side, from);
+  const base: Measure = scaled<string>(scaled<string>(-0.5, side), length);
+  const knot = (along: number, across: Measure): Sketch.ISection["outline"][number] => {
+    const out: Measure = scaled<string>(side, scaled<string>(sum<string>(along, -0.5), length));
     const aside: Measure = scaled<string>(across, width);
     return { point: axis === "z" ? [aside, out] : [out, aside], corner: true };
   };
   const outline = [
     ...form.leaf.map(({ along, across }) => knot(along, across)),
     knot(1, 0),
-    ...[...form.leaf].reverse().map(({ along, across }) => knot(along, -across)),
+    ...[...form.leaf].reverse().map(({ along, across }) => knot(along, scaled<string>(-1, across))),
   ];
   // Seen from above, only one of the two axes keeps the sense in which the outline runs.
   const turned = (axis === "z") === (side === 1) ? outline : outline.reverse();
@@ -128,8 +116,11 @@ function leafOf(leaf: {
     // The box stands for the pointed leaf.
     ...boxPiece(axis === "z" ? [width, thickness, length] : [length, thickness, width], {
       ...PLANT,
-      at: axis === "z" ? [0, height, reach] : [reach, height, 0],
-      turn: tilted(axis === "z" ? "x" : "z", scaled<string>(axis === "z" ? -side : side, rise)),
+      at: axis === "z" ? [0, foot, root] : [root, foot, 0],
+      mount: axis === "z" ? [0, 0, base] : [base, 0, 0],
+      facing: axis === "z"
+        ? { out: [0, 1, scaled<string>(-1, slope)], along: [1, 0, 0] }
+        : { out: [scaled<string>(-1, slope), 1, 0], along: [1, slope, 0] },
     }),
     drawing: Sketch.loft<string>([
       Sketch.section<string>(scaled<string>(-0.5, thickness), turned),

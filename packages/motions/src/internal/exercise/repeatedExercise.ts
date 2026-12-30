@@ -1,21 +1,23 @@
 import { sum } from "../statement/sum";
+import { stanceWays } from "../whole-body/stanceWays";
 import type { IExerciseCourse } from "./IExerciseCourse";
 import { STANDS } from "./STANDS";
 import type { exerciseBody } from "./exerciseBody";
 
 /**
- * From a start to an effort and back, twice unless a count is stated.
+ * From a start to an effort and back, as often as the author says.
  *
  * The positions are `ready`, and for each repetition `effort<n>`, `held<n>`, the end of the rest in
  * it, `back<n>` and `rest<n>`, counted from 1, and then `stood`.
  */
 export function repeatedExercise(
   p: exerciseBody.IBody,
-  { tempo: [out, stop, back], pause = 0.3, wide = 0, start, passes = [], returns = [], effort, lifts }: repeatedExercise.IRow,
+  { tempo: [out, stop, back], pause, wide = 0, start, passes = [], returns = [], effort, lifts }: repeatedExercise.IRow,
 ): IExerciseCourse {
   const way = wide === 0
     ? null
     : p.into({
+        ...stanceWays.STEPS,
         first: p.side,
         left: p.legs({ x: wide }),
         right: p.legs({ x: sum({ value: wide, factor: -1 }) }),
@@ -48,7 +50,7 @@ export function repeatedExercise(
       balanced: [{ from: way === null ? "begin" : "stance", to: null }],
     },
     rests: way === null ? feet.filter(({ part }) => !up.includes(part)) : [],
-    set: p.set(p.same(2), () => ({
+    set: p.set(p.same, () => ({
       positions: [
         ...between("passes", passes),
         { ...effort, name: "effort", arrives: out },
@@ -80,8 +82,8 @@ export namespace repeatedExercise {
     /** Seconds to the effort, held in it and back to the start. The first and the last count from a pose on the way where there is one. */
     readonly tempo: readonly [number, number, number];
 
-    /** Seconds between two repetitions. 0.3 when absent. */
-    readonly pause?: number;
+    /** Seconds between two repetitions. */
+    readonly pause: number;
 
     /** Legs by which each foot stands farther out. */
     readonly wide?: number;

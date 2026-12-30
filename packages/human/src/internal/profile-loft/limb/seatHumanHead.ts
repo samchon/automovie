@@ -4,7 +4,7 @@ import {
   AutoMovieGeometryUnitStepOperations as U,
   type AutoMovieGeometryLoftAssembly,
 } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_HEAD_REACH } from "./HUMAN_HEAD_REACH";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
@@ -78,33 +78,22 @@ export function seatHumanHead(
   const rise = girdle / 2;
   const level = V.dot(atlas.along, atlas.origin);
   const below = (p: AutoMovieVector3Tuple): number => level - V.dot(atlas.along, p);
-  // Two equal parabolas with a common tangent at half height
-  // move between parallel outlines with zero end slopes. For
-  // a gap g across height h their second derivative has magnitude
-  // 4g/h². Reserve the height needed for the same 10 mm round as
-  // under the jaw and at least twice the gap for unit peak slope.
-  // Where the required height would exceed the available rise
-  // the outlines are already diverging. Return continuously to
-  // the cubic release over the full rise there. A pair of
-  // parabolas turns too abruptly on an already curving surface.
-  const { gap: gapAtAtlas, lean } = napeGap(head, trunk, atlas, below);
-  // A cubic release has peak second derivative 6g/h², against
-  // 4g/h² for the two parabolas. Reserve its full height when
-  // the rear meridian travels a gap or more across the rise.
-  const slant = gapAtAtlas > 0 ? U.smoothstepBetween(0, gapAtAtlas, rise * lean) : 0;
-  // A steep occiput can stand more than a whole rise off the
-  // last section. Let the rear release start up to one contact
-  // width earlier, before the slope of the skull adds to its own.
-  const nape = Math.min(rise + room, Math.max(room, 2 * gapAtAtlas, Math.sqrt((4 + 2 * slant) * ROUND * gapAtAtlas)));
-  const parallel = U.smoothstepBetween(rise, rise / 2, nape);
-  const steep = slant * (1 - parallel);
+  // Join the two nape profiles with zero slope and curvature of the
+  // displacement at both ends. For a gap g across a height h, the
+  // quintic's peak slope is 15g/(8h) and its peak second derivative
+  // is 10g/(sqrt(3) h²). Reserve two gaps for the slope and the same
+  // 10 mm round as under the jaw. Where the profiles already diverge
+  // the contact gives way to the occipital curve.
+  // The oblique section below the ear has its own radial slope and
+  // clearance. Derive its release once, only for meridians that touch.
+  const profiles: INapeProfile[] = [];
   // The join runs from the first ring to the trunk tip on each
   // meridian. The buried root leaves the tip with zero slope.
   // Leaving a level band below the tip exposes the rear of the head
   // on the oblique neck tape, especially on short necks.
   const rows = head.rows.map((row, i) => {
     if (i === 0 || row.every((point) => below(point) <= 0)) return row;
-    return row.map((point, k) => {
+    const seat = (point: AutoMovieVector3Tuple, k: number): AutoMovieVector3Tuple => {
       const distance = below(point);
       if (distance <= 0) return point;
       const place: number | null = trunk.placeOf(point);
@@ -134,7 +123,10 @@ export function seatHumanHead(
         // the side over the full rise and the back over its own
         // height, with zero angular slope at both ends.
         const back = Math.min(1, Math.max(0, -ahead));
-        const band = rise - (rise - nape) * back * back;
+        const profile = back > 0
+          ? profiles[k] ??= napeProfile(head.rows, k, trunk, below, rise, room)
+          : undefined;
+        const band = profile ? rise - (rise - profile.height) * back * back : rise;
         // At the tip the tape still covers the side. Above it the
         // free border of the jaw runs back to the angle, 30 degrees
         // ahead of the side. Read its bearing about the section
@@ -150,13 +142,15 @@ export function seatHumanHead(
           : U.smoothstepBetween(room, rise, gap);
         const t = Math.min(1, distance / band);
         const smooth = U.smoothstep(t);
-        const arc = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
+        const arc = t * t * t * (10 + t * (6 * t - 15));
         // Where the occiput is already turning, let its curvature
         // survive at the atlas too. The quartic t³(4 - 3t) has zero
         // second derivative there and the same end tangents as the
         // cubic. Their difference is -3t²(1 - t)².
         const bend = t * (1 - t);
-        const contactShare = smooth + back * back * (parallel * (arc - smooth) - 3 * steep * bend * bend);
+        const contactShare = profile
+          ? smooth + back * back * (profile.parallel * (arc - smooth) - 3 * profile.steep * bend * bend)
+          : smooth;
         const weight = (1 - floor) * contactShare * (1 - free);
         seated = weight === 1 ? skin : V.combine([[weight, skin], [1 - weight, point]]);
       }
@@ -178,34 +172,52 @@ export function seatHumanHead(
       const dive = way * way * (1 - back * back * left * left * left);
       const share = dive * AutoMovieGeometryMath.exp(-apart * apart);
       return V.combine([[1 - share, seated], [share, origin], [share * middle, front], [share * ring, out]]);
-    });
+    };
+    // Neighbouring mirror columns usually lie in the same tilted
+    // section of the neck. Read that section while its curves are
+    // still prepared, but always project and seat each point itself.
+    const placed: AutoMovieVector3Tuple[] = new Array(row.length);
+    for (let left = 0, right = row.length; left < row.length && left <= right; ++left, --right) {
+      placed[left] = seat(row[left]!, left);
+      if (left !== right && right < row.length) placed[right] = seat(row[right]!, right);
+    }
+    return placed;
   });
   // Even samples beyond the tip close on this one buried section.
-  const rays = bearings(head.rows[0]!, rows[1], frame);
-  rows[0] = rays.map((ray) => V.add(centre, V.scale(ray, ring)));
+  const section = rootSection(head.rows[0]!, rows[1], frame, ring);
+  rows[0] = section.map(([left, ahead]) =>
+    V.combine([[1, centre], [left, frame.side], [ahead, frame.front]]));
   return { ...head, rows, start: centre };
 }
 
 /** Minimum radius of the fold under the jaw in millimetres. */
 const ROUND: number = 10;
 
-/** Posterior separation in millimetres and absolute meridian slope across the last neck section. */
-function napeGap(
-  { rows }: ISketch,
+interface INapeProfile {
+  readonly height: number;
+  readonly parallel: number;
+  readonly steep: number;
+}
+
+/** Draw the radial release in the plane of a posterior meridian and the atlas axis. */
+function napeProfile(
+  rows: ISketch["rows"],
+  column: number,
   trunk: ITrunk,
-  atlas: ReturnType<ITrunk["frame"]>,
   below: (point: AutoMovieVector3Tuple) => number,
-): { readonly gap: number; readonly lean: number } {
+  rise: number,
+  room: number,
+): INapeProfile {
   let low = 0;
   let high = rows.length - 1;
-  let from = below(rows[low]![0]!);
-  let to = below(rows[high]![0]!);
-  if (from <= 0 || to > 0) return { gap: 0, lean: 0 };
-  // The first meridian crosses the plane once on the way to the
-  // vertex. The intersection is exact on the straight sketch edge.
+  let from = below(rows[low]![column]!);
+  let to = below(rows[high]![column]!);
+  if (from <= 0 || to > 0) return { height: room, parallel: 1, steep: 0 };
+  // Use the same intersection for the radial gap and the derivative
+  // of radius against height. The atlas plane can tilt with the neck.
   while (high - low > 1) {
     const i = (low + high) >>> 1;
-    const d = below(rows[i]![0]!);
+    const d = below(rows[i]![column]!);
     if (d > 0) {
       low = i;
       from = d;
@@ -215,36 +227,54 @@ function napeGap(
     }
   }
   const t = from / (from - to);
-  const skin = V.combine([[1 - t, rows[low]![0]!], [t, rows[high]![0]!]]);
-  const chord = V.sub(rows[high]![0]!, rows[low]![0]!);
-  return {
-    gap: Math.abs(V.dot(atlas.front, V.sub(trunk.at(trunk.reach.to, -90), skin))),
-    lean: Math.abs(V.dot(atlas.front, chord)) / (from - to),
-  };
+  const a = rows[low]![column]!;
+  const b = rows[high]![column]!;
+  const skin = V.combine([[1 - t, a], [t, b]]);
+  const level = trunk.reach.to;
+  let radial: AutoMovieVector3Tuple | undefined;
+  const gap = Math.abs(trunk.over(skin, level, (contact, centre) => {
+    if (centre) radial = V.unit(V.sub(contact, centre)) ?? undefined;
+  }));
+  const ray = radial ?? trunk.bearing(skin, level).out;
+  const lean = Math.abs(V.dot(ray, V.sub(b, a))) / (from - to);
+  const slant = gap > 0 ? U.smoothstepBetween(0, gap, rise * lean) : 0;
+  // The derivative bound varies from the quintic to the cubic as
+  // the meridian turns away from the atlas. Keep the release inside
+  // the available neck height plus one contact width.
+  const curvature = 10 / Math.sqrt(3);
+  const round = Math.sqrt((curvature + (6 - curvature) * slant) * ROUND * gap);
+  const height = Math.min(rise + room, Math.max(room, 2 * gap, round));
+  const parallel = U.smoothstepBetween(rise, rise / 2, height);
+  return { height, parallel, steep: slant * (1 - parallel) };
 }
 
-/** Keep the order and spacing of the meridians around the cap. */
-function bearings(
+/** Draw the buried closing section in the measured neck plane, in millimetres. */
+function rootSection(
   row: readonly AutoMovieVector3Tuple[],
   next: readonly AutoMovieVector3Tuple[] | undefined,
-  { origin, side, front, along }: ReturnType<ITrunk["frame"]>,
-): AutoMovieVector3Tuple[] {
+  { origin, side, front }: ReturnType<ITrunk["frame"]>,
+  radius: number,
+): AutoMovieVector2Tuple[] {
   const project = (
     points: readonly AutoMovieVector3Tuple[],
     pole: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple[] | null => {
-    const rays: AutoMovieVector3Tuple[] = [];
+  ): AutoMovieVector2Tuple[] | null => {
+    const rays: AutoMovieVector2Tuple[] = [];
     for (const point of points) {
       const off = V.sub(point, pole);
-      const ray = V.unit(V.combine([[V.dot(off, side), side], [V.dot(off, front), front]]));
-      if (!ray) return null;
-      rays.push(ray);
+      const x = V.dot(off, side);
+      const y = V.dot(off, front);
+      const span = Math.sqrt(x * x + y * y);
+      if (span === 0) return null;
+      rays.push([radius * x / span, radius * y / span]);
     }
     let crossings = 0;
     for (const [k, ray] of rays.entries()) {
       const after = rays[(k + 1) % rays.length]!;
-      if (V.dot(V.cross(ray, after), along) >= 0) return null;
-      if (V.dot(ray, side) <= 0 && V.dot(after, side) > 0) ++crossings;
+      // Side is along cross front, so a positive planar turn winds
+      // against the bone axis and faces out at the lower end.
+      if (ray[0] * after[1] <= ray[1] * after[0]) return null;
+      if (ray[0] <= 0 && after[0] > 0) ++crossings;
     }
     return crossings === 1 ? rays : null;
   };
@@ -267,10 +297,10 @@ function bearings(
   const whole = lengths.reduce((sum, length) => sum + length, 0);
   const distinct = lengths.every((length) => length > 0 && length < whole / 2);
   let walked = 0;
-  return lengths.map((length, i) => {
+  return lengths.map((length, i): AutoMovieVector2Tuple => {
     const angle = 2 * Math.PI * (distinct ? walked / whole : i / row.length);
     walked += length;
-    return V.combine([[AutoMovieGeometryMath.sin(angle), side], [-AutoMovieGeometryMath.cos(angle), front]]);
+    return [radius * AutoMovieGeometryMath.sin(angle), -radius * AutoMovieGeometryMath.cos(angle)];
   });
 }
 

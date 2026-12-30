@@ -1,3 +1,6 @@
+import { scaled } from "../authored-measures/scaled";
+import { difference } from "../authored-measures/difference";
+import { sum } from "../authored-measures/sum";
 import type { ICellDress } from "../detail-forms/ICellDress";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { block } from "../detail-forms/block";
@@ -16,7 +19,7 @@ const FULL = [-0.5, 0.5] as const;
 /** A shank that ends in a hooked head, whose jaw is open to one side. */
 const coupler = (out: 1 | -1): IDetailForm.Dress => {
   const plan = (corners: readonly (readonly [number, number])[]) =>
-    corners.map(([x, z]) => [x, out * z] as const);
+    corners.map(([x, z]) => [x, scaled<never>(out, z)] as const);
   return bodies(
     cutOut(
       "y",
@@ -56,7 +59,7 @@ const coupler = (out: 1 | -1): IDetailForm.Dress => {
         [0.16, 0.26],
       ],
       toward: "y",
-      at: [-0.3, [0.5, -0.26], out * 0.3],
+      at: [-0.3, [0.5, -0.26], scaled<never>(out, 0.3)],
     },
   );
 };
@@ -69,10 +72,10 @@ const truck: IDetailForm.Dress = bodies(
       [0.3, 0.5], [-0.3, 0.5], [-0.5, 0.42],
     ]),
     ...[-0.44, 0.44].map((z): ICellDress.IBody =>
-      block([side > 0 ? [0.34, 0.5] : [-0.5, -0.34], [-0.5, 0.2], [z - 0.05, z + 0.05]], "x")),
+      block([side > 0 ? [0.34, 0.5] : [-0.5, -0.34], [-0.5, 0.2], [difference<never>(z, 0.05), sum<never>(z, 0.05)]], "x")),
   ]),
   block([[-0.4, 0.4], [-0.36, 0.44], [-0.11, 0.11]], "x"),
-  ...[-0.46, 0.46].map((z) => block([[-0.4, 0.4], [0.12, 0.4], [z - 0.02, z + 0.02]], "x")),
+  ...[-0.46, 0.46].map((z) => block([[-0.4, 0.4], [0.12, 0.4], [difference<never>(z, 0.02), sum<never>(z, 0.02)]], "x")),
 );
 
 /** What each part of the carriage shows in high detail. */

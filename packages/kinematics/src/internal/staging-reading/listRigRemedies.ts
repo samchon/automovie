@@ -55,6 +55,9 @@ const OPTIONAL: Readonly<Record<string, ReadonlySet<string>>> = {
     "over",
     "at",
     "panels",
+    "guides",
+    "drive",
+    "sliding",
   ]),
   materials: new Set([
     "friction",
@@ -79,7 +82,7 @@ const LISTS: Readonly<Record<string, ReadonlySet<string>>> = {
   ends: new Set(["rows"]),
   carriers: new Set(["ends"]),
   symmetries: new Set(["preferred"]),
-  loose: new Set(["carries", "fixed", "over", "panels", "points", "weaker"]),
+  loose: new Set(["carries", "fixed", "guides", "over", "panels", "points", "weaker"]),
   materials: new Set(["pairs"]),
   relations: new Set(["a", "b", "group", "volume"]),
   landmarks: new Set(["points"]),

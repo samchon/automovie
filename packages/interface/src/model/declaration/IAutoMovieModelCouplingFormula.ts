@@ -17,14 +17,7 @@ import type { IAutoMovieModelDeclaration } from "./IAutoMovieModelDeclaration";
  *     id: "sinking",
  *     leader: { of: "unwound" },
  *     follower: { of: "settle" },
- *     value: {
- *       type: "-",
- *       left: 0.04,
- *       right: {
- *         type: "sqrt",
- *         of: { type: "-", left: 0.0016, right: { type: "*", left: "leader", right: 0.0012 } },
- *       },
- *     },
+ *     value: { type: "winding", fullRadius: 0.04, coreRadius: 0.02, retained: 0, unit: "m" },
  *   };
  */
 export interface IAutoMovieModelCouplingFormula {
@@ -41,7 +34,7 @@ export interface IAutoMovieModelCouplingFormula {
   readonly follower: IAutoMovieRigCoordinate;
 
   /** The value of the follower in its unit. */
-  readonly value: IAutoMovieModelCouplingFormula.ITerm;
+  readonly value: IAutoMovieModelCouplingFormula.ITerm | IAutoMovieModelCouplingFormula.IWinding;
 
   /**
    * How far the table may lie from the formula, in the unit of the follower. Absent, it is a
@@ -63,6 +56,27 @@ export namespace IAutoMovieModelCouplingFormula {
    * { type: "/", left: "copy", right: 20 } }`.
    */
   export type ITerm = number | "leader" | "copy" | IArithmetic | IFunction;
+
+  /**
+   * Loss of radius as a share of the initial annular area leaves. The leader
+   * runs from 0 (full) to 1 (all requested). The inner radius stays fixed.
+   * Stop once the remaining radial depth reaches the retained fraction.
+   */
+  export interface IWinding {
+    readonly type: "winding";
+
+    /** Initial outside radius in metres, strictly greater than `coreRadius`. */
+    readonly fullRadius: number;
+
+    /** Positive inside radius in metres. */
+    readonly coreRadius: number;
+
+    /** Minimum radial depth as a fraction of the initial depth, in [0, 1). */
+    readonly retained: number;
+
+    /** Lost radius in metres or as a fraction of `fullRadius`. */
+    readonly unit: "m" | "share";
+  }
 
   /** Two terms put together. They are read as plain numbers, without their units. */
   export interface IArithmetic {

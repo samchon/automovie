@@ -2,6 +2,10 @@ import { AutoMovieArchetypeAircraft, AutoMovieArchetypeHelicopter, AutoMovieArch
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMoviePart } from "@automovie/interface";
 
+import { at } from "../../../internal/statement/at";
+import { held } from "../../../internal/statement/held";
+import { shifted } from "../../../internal/statement/shifted";
+import { sum } from "../../../internal/statement/sum";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -10,6 +14,7 @@ import { AutoMovieMotionTravel } from "../../../primitives/passage/AutoMovieMoti
 import { AIRCRAFT_FORM, HELICOPTER_FORM } from "./AIRFRAMES";
 import type { IStagedCase } from "./IStagedCase";
 import { beastCase } from "./beastCase";
+import { bodySeen as seen } from "./bodySeen";
 import { levelOf } from "./levelOf";
 import { movedCase } from "./movedCase";
 import { partModel } from "./partModel";
@@ -39,7 +44,7 @@ export function airCases(arcs: Readonly<Record<keyof typeof CRAFTS, IArc>> = ARC
         },
       }]);
     }),
-    flock("air-flock", 5),
+    flock("air-flock"),
   ];
 }
 
@@ -65,25 +70,42 @@ function scaled({ x = 0, y = 0, z = 0, ...mark }: thingMoves.IMark, size: number
  * One bird leads, and the others follow it as a wedge: each does what the leader did a little
  * earlier, at its own place beside it and with a beat of its own.
  */
-function flock(name: string, count: number): IStagedCase {
-  const row = Array.from({ length: count }, (_, index) => {
-    const rank: number = Math.ceil(index / 2);
-    return { id: `bird${index}`, later: rank * 0.1, aside: { x: (index % 2 === 0 ? 1 : -1) * rank * 0.8, y: 0, z: -rank * 0.7 } };
-  });
-  return beastCase(name, {
+function flock(name: string): IStagedCase {
+  const row = [
+    { id: "bird0", rank: 0, aside: ORIGIN },
+    { id: "bird1", rank: 1, aside: { x: -0.8, y: 0, z: -0.7 } },
+    { id: "bird2", rank: 1, aside: { x: 0.8, y: 0, z: -0.7 } },
+    { id: "bird3", rank: 2, aside: { x: -1.6, y: 0, z: -1.4 } },
+    { id: "bird4", rank: 2, aside: { x: 1.6, y: 0, z: -1.4 } },
+  ] as const;
+  return beastCase<string>(name, {
     beasts: () => Object.fromEntries(row.map(({ id, aside }) => [id, placeBeast("bird", { id, at: aside })])),
     does: (birds) => {
-      const { animal: leader, size } = birds[row[0]!.id]!;
-      const way: readonly thingMoves.IMark[] = [{ at: 0 }, { at: 1, y: 3, z: 6 }, { at: 3, x: 3, y: 7, z: 22 }, { at: 5, x: 8, y: 7, z: 36 }];
-      const [first, ...others] = row.slice(1).map(({ id, later, aside }): AutoMovieMotionTravel.IMember => ({ frame: levelOf(birds[id]!.animal), later, aside }));
+      const { animal: leader, size } = birds[row[0].id]!;
+      const lengths = (factor: number) => sum({ value: size, factor });
+      const finish = { x: lengths(8), y: lengths(7), z: lengths(36) };
+      const way = [{ at: 0 }, { at: 1, y: lengths(3), z: lengths(6) }, { at: 3, x: lengths(3), y: lengths(7), z: lengths(22) }, { at: 5, ...finish }] as const;
+      const [first, ...others] = row.slice(1).map(({ id, rank, aside }): AutoMovieMotionTravel.IMember => ({
+        frame: levelOf(birds[id]!.animal), later: sum({ value: 0.1, factor: rank }), aside,
+      }));
       return {
         seconds: 5.2,
         statements: [
-          ...row.flatMap(({ id }, index) => thingMoves({
-            thing: birds[id]!.animal, lasts: 5,
-            ...(index === 0 ? { faces: "leans", marks: way.map((mark) => scaled(mark, size)) } : { marks: null }),
-            beats: [{ joints: FLAP, period: 0.24 + 0.01 * index, ahead: index * 0.37 }],
-          })),
+          ...row.flatMap(({ id }, index) => {
+            const frame = levelOf(birds[id]!.animal);
+            const period = sum(0.24, { value: 0.01, factor: index });
+            const flight = AutoMovieMotionTravel.go({
+              id: `${id} goes`, location: here(), from: STAGE_START, body: id, frame, lasts: 5,
+              faces: index === 0 ? "leans" : "keyed", marks: index === 0 ? way : null,
+              beats: [{
+                joints: Object.entries(FLAP).map(([of, size]) => ({ of, size })),
+                period, ramp: sum({ value: period, factor: 0.5 }), ahead: sum({ value: 0.37, factor: index }),
+              }],
+            });
+            return index === 0
+              ? [flight, seen.apart(frame, shifted(held(frame, STAGE_START), finish), at(STAGE_START.id, 5), { most: 0.05 })]
+              : [flight];
+          }),
           AutoMovieMotionTravel.follow({ id: "flock follows", location: here(), from: STAGE_START, leader: levelOf(leader), members: [first!, ...others], lasts: null }),
         ],
       };

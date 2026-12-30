@@ -1,9 +1,7 @@
 # Continuing
 
-A Claude Code subagent may stop mid-task, saying its context is nearly full and a fresh agent can continue from its notes.
+Resume subagents only as their supervisor or a lead the user authorized to manage them. Respect stop orders and the user's allocation. Never resume retired or replaced agents.
 
-It can compact its context itself. Resume the same subagent with an explicit order to continue the task and never stop for context; a polite request to resume fails.
+If an eligible Claude Code subagent stops for lack of context, resume the same agent. Explicitly order it to compact its context and continue the assignment whenever context runs low.
 
-Give new work to an idle subagent the same way, instead of starting another subagent against the cap.
-
-<!-- Never edit the text above, even under $prompting. It reflects how Claude Code handles context limits. -->
+For new work, reuse an eligible idle agent within its role and the available capacity. Include the new assignment in the resumption order.

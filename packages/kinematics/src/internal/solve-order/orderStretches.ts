@@ -13,6 +13,7 @@ import { cutBodies } from "./cutBodies";
 import { findBodyReadings } from "./findBodyReadings";
 import { orderRings } from "./orderRings";
 import type { prepareSets } from "./prepareSets";
+import { prepareStretchPieces } from "./prepareStretchPieces";
 import { readsWithin } from "./readsWithin";
 import { waitForContacts } from "./waitForContacts";
 
@@ -47,8 +48,17 @@ export function orderStretches(
     if (isNew[index]) return declared <= end ? { start: declared, end } : null;
     return declared < first && first < end ? { start: first, end } : null;
   });
-  const readings: readonly IBodyReading[] = found.readings.flatMap(leftOf);
-  const labels: readonly number[] = labelBodies();
+  let readings: readonly IBodyReading[] = found.readings.flatMap(leftOf);
+  let labels: readonly number[] = labelBodies();
+  // A later frame on an independent root or joint can need its completed movement.
+  // Preserve causal dependencies, including open contacts and their effects,
+  // when waiting for that future movement would create a cycle.
+  const cyclic = ({ preview, reader, body }: IBodyReading): boolean =>
+    preview === true && labels[reader] === labels[body];
+  if (readings.some(cyclic)) {
+    readings = readings.filter((one) => !cyclic(one));
+    labels = labelBodies();
+  }
   const awaited: readonly IBodyReading[] = waits.flatMap(
     ({ from, to, goers }): readonly IBodyReading[] =>
       goers.flatMap(({ reader, body }) =>
@@ -67,8 +77,9 @@ export function orderStretches(
       body, start: index === 0 ? lives[body]!.start : ends[index - 1]!, end, isFirst: index === 0 && isNew[body]!,
     })))
     .sort((a, b): number => a.start - b.start || a.body - b.body || a.end - b.end);
+  const indexed: ReturnType<typeof prepareStretchPieces> = prepareStretchPieces(pieces);
   const needs: readonly Set<number>[] = findNeeds();
-  waitForContacts(pieces, needs, waits);
+  waitForContacts(pieces, needs, waits, indexed);
   const moments: ReadonlyMap<number, number> = firstMoments();
   return {
     success: true,
@@ -134,28 +145,19 @@ export function orderStretches(
   }
 
   function findNeeds(): readonly Set<number>[] {
-    const own: readonly number[][] = Array.from({ length: count }, (): number[] => []);
-    pieces.forEach(({ body }, piece: number): void => {
-      own[body]!.push(piece);
-    });
     const all: readonly Set<number>[] = pieces.map(
       (): Set<number> => new Set<number>(),
     );
-    for (const list of own)
-      list.slice(1).forEach((
-      piece: number,
-      index: number,
-    ) => all[piece]!.add(list[index]!));
-    for (const reading of readings) for (const piece of own[reading.reader]!) {
+    for (let body: number = 0; body < count; ++body) {
+      const list: readonly number[] = indexed.of(body);
+      for (let i: number = 1; i < list.length; ++i)
+        all[list[i]!]!.add(list[i - 1]!);
+    }
+    for (const reading of readings) for (const piece of indexed.of(reading.reader)) {
       const { start, end, isFirst } = pieces[piece]!;
       const second: number | null = readsWithin(reading, start, end, isFirst);
       if (second === null) continue;
-      const read: number | undefined = own[reading.body]!.find((
-        one: number,
-      ): boolean => {
-        const other: IPiece = pieces[one]!;
-        return (other.start < second || (other.isFirst && other.start === second)) && second <= other.end;
-      });
+      const read: number | undefined = indexed.at(reading.body, second, false);
       // A body that begins where this piece ends stands there as declared.
       if (
         read !== undefined &&

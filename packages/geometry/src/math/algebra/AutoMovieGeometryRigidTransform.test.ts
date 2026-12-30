@@ -9,6 +9,16 @@ import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/int
 describe("rigid frame placement", () => {
   const quarterTurn = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
 
+  test("blends by ratio even when squaring the common weight would overflow or vanish", () => {
+    const frames: IAutoMovieRigidTransform[] = [
+      { position: { x: 1, y: 2, z: 0 }, rotation: quarterTurn },
+      { position: { x: 3, y: 4, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: -1 } },
+    ];
+    const expected: IAutoMovieRigidTransform = Frame.blend(frames, [1, 1]);
+    for (const w of [Number.MIN_VALUE, 1e-200, 1e200, Number.MAX_VALUE])
+      assert.deepEqual(Frame.blend(frames, [w, w]), expected);
+  });
+
   test("composes a child and recovers either frame from independent world coordinates", () => {
     const parent: IAutoMovieRigidTransform = { position: { x: 0, y: 1, z: 0 }, rotation: quarterTurn };
     const rx = Math.sin(Math.PI / 12);
@@ -166,6 +176,91 @@ describe("rigid frame placement", () => {
         closeV(viaPivot, viaChain);
       }
     }
+  });
+
+  test("covers turnPlaced extreme recovery, prepared inverse reuse, and edit-undo parity", () => {
+    // Direct turnPlaced: forward (+1), inverse (-1), non-zero offset, extreme 1e308 recovery, and aliased output.
+    const packed = new Float64Array([
+      99, 88, 77,
+      10, 20, 30, 0, 0, Math.SQRT1_2, Math.SQRT1_2,
+    ]);
+    const out = new Float64Array(3);
+    Frame.turnPlaced(packed, 3, 1, 1, 2, 3, out);
+    near({ x: out[0]!, y: out[1]!, z: out[2]! }, { x: -2, y: 1, z: 3 });
+    Frame.turnPlaced(packed, 3, -1, out[0]!, out[1]!, out[2]!, out);
+    near({ x: out[0]!, y: out[1]!, z: out[2]! }, { x: 1, y: 2, z: 3 });
+
+    const halfZ = new Float64Array([0, 0, 0, 0, 0, 1, 0]);
+    Frame.turnPlaced(halfZ, 0, 1, 1e308, 0, Number.MIN_VALUE, out);
+    assert.equal(out[0], -1e308);
+    assert.equal(out[1], 0);
+    assert.equal(out[2], Number.MIN_VALUE);
+    // Aliased output buffer at offset 0 overwrites only translation slots after reading quaternion at 3..6.
+    Frame.turnPlaced(halfZ, 0, 1, 3, -4, 5, halfZ);
+    assert.equal(halfZ[0], -3);
+    assert.equal(halfZ[1], 4);
+    assert.equal(halfZ[2], 5);
+
+    // Prepared inverse-based readers read frame.rotation once at preparation and 0 times across 16 probes.
+    let rotReads = 0;
+    const watchedFrame: IAutoMovieRigidTransform = {
+      position: { x: 1, y: 2, z: 3 },
+      get rotation() {
+        ++rotReads;
+        return quarterTurn;
+      },
+    };
+    const rel = Frame.prepareRelative(watchedFrame);
+    assert.equal(rotReads, 1);
+    for (let i = 0; i < 16; ++i)
+      rel({ position: { x: i, y: 2, z: 3 }, rotation: quarterTurn });
+    assert.equal(rotReads, 1);
+
+    rotReads = 0;
+    const localPt = Frame.prepareLocalPoint(watchedFrame);
+    assert.equal(rotReads, 1);
+    for (let i = 0; i < 16; ++i) localPt({ x: i, y: 2, z: 3 });
+    assert.equal(rotReads, 1);
+
+    rotReads = 0;
+    const localDir = Frame.prepareLocalDirection(watchedFrame);
+    assert.equal(rotReads, 1);
+    for (let i = 0; i < 16; ++i) localDir({ x: i, y: 0, z: 1 });
+    assert.equal(rotReads, 1);
+
+    rotReads = 0;
+    const parentOf = Frame.prepareParent(watchedFrame);
+    assert.equal(rotReads, 1);
+    for (let i = 0; i < 16; ++i)
+      parentOf({ position: { x: i, y: 2, z: 3 }, rotation: quarterTurn });
+    assert.equal(rotReads, 1);
+
+    // Live-reading preparers and stateless operations satisfy edit-and-undo parity with fresh preparation.
+    const live: IAutoMovieRigidTransform = {
+      position: { x: 2, y: -1, z: 4 },
+      rotation: { ...quarterTurn },
+    };
+    const compose = Frame.prepareCompose(live);
+    const point = Frame.preparePoint(live);
+    const dir = Frame.prepareDirection(live);
+    const probeChild: IAutoMovieRigidTransform = {
+      position: { x: 3, y: 1, z: -2 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+    const composed0 = compose(probeChild);
+    const point0 = point(probeChild.position);
+    const dir0 = dir(probeChild.position);
+    const inv0 = Frame.inverse(live);
+    const pivot0 = Frame.composeRootPivot(probeChild, live, { x: 1, y: 0, z: -1 });
+    live.position.x = 50;
+    assert.notDeepEqual(compose(probeChild), composed0);
+    assert.notDeepEqual(point(probeChild.position), point0);
+    live.position.x = 2;
+    assert.deepEqual(compose(probeChild), composed0);
+    assert.deepEqual(point(probeChild.position), point0);
+    assert.deepEqual(dir(probeChild.position), dir0);
+    assert.deepEqual(Frame.inverse(live), inv0);
+    assert.deepEqual(Frame.composeRootPivot(probeChild, live, { x: 1, y: 0, z: -1 }), pivot0);
   });
 });
 

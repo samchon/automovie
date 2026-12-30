@@ -5,22 +5,33 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryMeshReduction } from "../../geometry/mesh/AutoMovieGeometryMeshReduction";
-import { atanBinary64 } from "../binary64/binary64Operations/atanBinary64";
-import { tanBinary64 } from "../binary64/binary64Operations/tanBinary64";
+import {
+  divideMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
+  toMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import type { IReducedMeshCertificate } from "../mesh-reduction/IReducedMeshCertificate";
 import { digestSha256Bytes } from "../picture-encoding/digestSha256Bytes";
 import { encodePlainContent } from "../plain-content/encodePlainContent";
-import { listRepeatedParts } from "../render-inventory/listRepeatedParts";
-import { measureModelLocalBounds } from "../render-inventory/measureModelLocalBounds";
-import { measureRenderModel } from "../render-inventory/measureRenderModel";
+import { prepareRenderModelInventory } from "../render-inventory/measureRenderModel";
 import type { ICertifiedModelLod } from "./ICertifiedModelLod";
 import type { ICertifiedModelLodRequest } from "./ICertifiedModelLodRequest";
 import type { ICertifiedModelLodTier } from "./ICertifiedModelLodTier";
 import { findAttributeViolatingVertices } from "./findAttributeViolatingVertices";
 
-const OUTWARD_SCALE: number = 1 + 4 * Number.EPSILON;
-const DEG2RAD: number = Math.PI / 180;
-const RAD2DEG: number = 180 / Math.PI;
+interface IRepresentative {
+  readonly index: number;
+  readonly maxScale: number;
+  readonly minScale: number;
+}
+
+interface IPreparedGroup extends IRepresentative {
+  readonly groupIdx: number;
+  readonly mesh: IAutoMovieMesh;
+  readonly indexCount: number;
+  readonly reducer: AutoMovieGeometryMeshReduction.IPrepared;
+}
 
 /**
  * Prepare camera-independent certified LOD variants for a model (#8763).
@@ -41,23 +52,28 @@ export function prepareCertifiedModelLod(
   const { model, errors, expectedUses, lockedVerticesByPart, faceGroupsByPart } =
     request;
   const minUses: number = request.minUses ?? 2;
-  const originalCost = measureRenderModel(model, null);
-  const bounds = measureModelLocalBounds(model);
+  const inventory = prepareRenderModelInventory(model);
+  const { cost: originalCost, bounds, repeats } = inventory;
   const sortedErrors: number[] = [...new Set(errors)]
     .filter((e: number): boolean => e > 0 && e < Infinity)
     .sort((a: number, b: number): number => a - b);
 
-  // Snapshot iterable locks and face groups ONCE across all error tiers and include them in the digest.
-  const partLocks: (readonly number[])[] = new Array<readonly number[]>(model.parts.length);
-  const partGroups: (readonly number[] | undefined)[] = new Array<readonly number[] | undefined>(
-    model.parts.length,
-  );
-  for (let i: number = 0; i < model.parts.length; ++i) {
-    const partId: string = model.parts[i]!.id;
-    const rawLocks: Iterable<number> | undefined = lockedVerticesByPart?.[partId];
-    partLocks[i] = rawLocks !== undefined ? snapshotSortedLocks(rawLocks) : [];
-    const rawGroups: ArrayLike<number> | undefined = faceGroupsByPart?.[partId];
-    partGroups[i] = rawGroups !== undefined ? Array.from(rawGroups) : undefined;
+  // A one-shot iterable may belong to more than one part.
+  const locks = new Map<Iterable<number>, readonly number[]>();
+  const groups = new Map<ArrayLike<number>, readonly number[]>();
+  const partLocks: (readonly number[])[] = [];
+  const partGroups: (readonly number[] | undefined)[] = [];
+  for (const { id } of model.parts) {
+    const rawLocks = lockedVerticesByPart && Object.hasOwn(lockedVerticesByPart, id)
+      ? lockedVerticesByPart[id] : undefined;
+    const rawGroups = faceGroupsByPart && Object.hasOwn(faceGroupsByPart, id)
+      ? faceGroupsByPart[id] : undefined;
+    if (rawLocks !== undefined && !locks.has(rawLocks))
+      locks.set(rawLocks, snapshotSortedLocks(rawLocks));
+    if (rawGroups !== undefined && !groups.has(rawGroups))
+      groups.set(rawGroups, Array.from(rawGroups));
+    partLocks.push(rawLocks === undefined ? [] : locks.get(rawLocks)!);
+    partGroups.push(rawGroups === undefined ? undefined : groups.get(rawGroups));
   }
 
   const digest: string = digestSha256Bytes(
@@ -77,10 +93,9 @@ export function prepareCertifiedModelLod(
   );
 
   // Group parts by (repeated geometry+material, scale bounds, locked vertices, face groups).
-  const repeats: Int32Array = listRepeatedParts(model);
   const groupKeyToIndex = new Map<string, number>();
   const partGroupIndex: Int32Array = new Int32Array(model.parts.length);
-  const groupRepresentatives: number[] = [];
+  const groupRepresentatives: IRepresentative[] = [];
   for (let i: number = 0; i < model.parts.length; ++i) {
     const part: IAutoMovieModelPart = model.parts[i]!;
     const { maxScale, minScale } = partScaleRange(part);
@@ -97,19 +112,12 @@ export function prepareCertifiedModelLod(
     if (groupIdx === undefined) {
       groupIdx = groupRepresentatives.length;
       groupKeyToIndex.set(key, groupIdx);
-      groupRepresentatives.push(i);
+      groupRepresentatives.push({ index: i, maxScale, minScale });
     }
     partGroupIndex[i] = groupIdx;
   }
 
-  if (
-    minUses >= 2 &&
-    minUses < Infinity &&
-    expectedUses >= minUses &&
-    expectedUses < Infinity
-  ) {
-    // Profitable reuse count.
-  } else {
+  if (!(minUses >= 2 && expectedUses >= minUses && expectedUses < Infinity)) {
     return {
       eligible: false,
       reason: "unprofitable",
@@ -124,22 +132,36 @@ export function prepareCertifiedModelLod(
     };
   }
 
-  const reducibleGroups: number[] = [];
-  for (let g: number = 0; g < groupRepresentatives.length; ++g) {
-    const part: IAutoMovieModelPart = model.parts[groupRepresentatives[g]!]!;
-    const { maxScale, minScale } = partScaleRange(part);
-    if (
-      maxScale > 0 &&
-      maxScale < Infinity &&
-      minScale >= 0 &&
-      minScale < Infinity &&
-      isReducibleRigidMeshPart(part)
-    ) {
-      reducibleGroups.push(g);
-    }
+  const reducibleGroups: IPreparedGroup[] = [];
+  for (let g: number = 0; sortedErrors.length > 0 && g < groupRepresentatives.length; ++g) {
+    const rep: IRepresentative = groupRepresentatives[g]!;
+    const { geometry } = model.parts[rep.index]!;
+    // A singular normal transform cannot certify a shading bound.
+    if (!(rep.minScale > 0 && rep.maxScale < Infinity) || geometry.type !== "mesh")
+      continue;
+    const { mesh } = geometry;
+    const { indices } = mesh;
+    if (mesh.skin !== null || mesh.targets?.length || !indices || indices.length < 12)
+      continue;
+    const baseLocks: readonly number[] = partLocks[rep.index]!;
+    const seams: number[] = collectUvSeamLocks(mesh, indices);
+    reducibleGroups.push({
+      ...rep,
+      groupIdx: g,
+      mesh,
+      indexCount: indices.length,
+      reducer: AutoMovieGeometryMeshReduction.prepare({
+        positions: mesh.positions,
+        indices,
+        lockedVertices: seams.length ? [...baseLocks, ...seams] : baseLocks,
+        faceGroups: partGroups[rep.index],
+        expectedUses,
+        minUses,
+      }),
+    });
   }
 
-  if (reducibleGroups.length === 0 || sortedErrors.length === 0) {
+  if (reducibleGroups.length === 0) {
     return {
       eligible: false,
       reason: "no_reducible_parts",
@@ -166,36 +188,17 @@ export function prepareCertifiedModelLod(
       }
     >();
 
-    for (const groupIdx of reducibleGroups) {
-      const repIdx: number = groupRepresentatives[groupIdx]!;
-      const part: IAutoMovieModelPart = model.parts[repIdx]!;
-      if (part.geometry.type !== "mesh") continue;
-      const mesh: IAutoMovieMesh = part.geometry.mesh;
-      const indices = mesh.indices;
-      if (!indices || indices.length < 3) continue;
-      const { maxScale, minScale } = partScaleRange(part);
-      // Scale error inversely by max part axis scale so world/model-space displacement stays bounded.
-      const localError: number = error / maxScale;
-      const baseLocks: readonly number[] = partLocks[repIdx]!;
-      const seamLocks: number[] = collectUvSeamLocks(mesh, indices);
-      const initialLocks: readonly number[] =
-        seamLocks.length > 0
-          ? snapshotSortedLocks([...baseLocks, ...seamLocks])
-          : baseLocks;
-      const faceGroups: readonly number[] | undefined = partGroups[repIdx];
-
-      const initial = AutoMovieGeometryMeshReduction.reduceCertified({
-        positions: mesh.positions,
-        indices,
-        error: localError,
-        lockedVertices: initialLocks.length > 0 ? initialLocks : undefined,
-        faceGroups,
-        expectedUses,
-        minUses,
-      });
+    for (const group of reducibleGroups) {
+      const { groupIdx, mesh, indexCount, minScale, maxScale, reducer } = group;
+      const localError: number = maxScale === 1 ? error : roundMotionKeyFraction(
+        divideMotionKeyFractions(toMotionKeyFraction(error), toMotionKeyFraction(maxScale)),
+        -1,
+      );
+      if (localError === 0) continue;
+      const initial = reducer.reduceCertified(localError);
       ++totalUniqueReduced;
       if (!initial.reduced || !initial.certificate.certified) continue;
-      if (initial.reduced.indices.length >= indices.length) continue;
+      if (initial.reduced.indices.length >= indexCount) continue;
 
       let reduced = initial.reduced;
       let certificate = initial.certificate;
@@ -209,23 +212,11 @@ export function prepareCertifiedModelLod(
         localError,
       );
       if (attrCheck.violating.length > 0) {
-        const mergedLocks: number[] = snapshotSortedLocks([
-          ...initialLocks,
-          ...attrCheck.violating,
-        ]);
-        const retry = AutoMovieGeometryMeshReduction.reduceCertified({
-          positions: mesh.positions,
-          indices,
-          error: localError,
-          lockedVertices: mergedLocks,
-          faceGroups,
-          expectedUses,
-          minUses,
-        });
+        const retry = reducer.reduceCertified(localError, attrCheck.violating);
         if (
           !retry.reduced ||
           !retry.certificate.certified ||
-          retry.reduced.indices.length >= indices.length
+          retry.reduced.indices.length >= indexCount
         )
           continue;
         attrCheck = findAttributeViolatingVertices(
@@ -240,11 +231,12 @@ export function prepareCertifiedModelLod(
         certificate = retry.certificate;
       }
 
-      const compacted: IAutoMovieMesh = compactMeshAttributes(
-        mesh,
-        reduced.vertices,
-        reduced.indices,
+      const forwardError: number = scaledUpper(certificate.forwardError, maxScale);
+      const reverseError: number = scaledUpper(certificate.reverseError, maxScale);
+      const twoSidedError: number = Math.max(
+        forwardError, reverseError, scaledUpper(certificate.twoSidedError, maxScale),
       );
+      if (!(twoSidedError <= error)) continue;
       const localNormalDeg: number = Math.max(
         certificate.maxNormalAngleDegrees,
         attrCheck.maxVertexNormalAngleDegrees,
@@ -257,22 +249,13 @@ export function prepareCertifiedModelLod(
       const scaledCertificate: IReducedMeshCertificate = {
         ...certificate,
         requestedError: error,
-        forwardError:
-          maxScale === 1
-            ? certificate.forwardError
-            : certificate.forwardError * maxScale * OUTWARD_SCALE,
-        reverseError:
-          maxScale === 1
-            ? certificate.reverseError
-            : certificate.reverseError * maxScale * OUTWARD_SCALE,
-        twoSidedError:
-          maxScale === 1
-            ? certificate.twoSidedError
-            : certificate.twoSidedError * maxScale * OUTWARD_SCALE,
+        forwardError,
+        reverseError,
+        twoSidedError,
         maxNormalAngleDegrees: worldNormalDeg,
       };
       reducedMeshByGroup.set(groupIdx, {
-        mesh: compacted,
+        mesh: compactMeshAttributes(mesh, reduced.vertices, reduced.indices),
         certificate: scaledCertificate,
       });
     }
@@ -321,8 +304,11 @@ export function prepareCertifiedModelLod(
       ...model,
       parts: tierParts,
     };
-    const tierCost = measureRenderModel(tierModel, null);
-    if (tierCost.triangles >= originalCost.triangles) continue;
+    const tierCost = inventory.measureTier(tierModel);
+    if (
+      tierCost.triangles >= originalCost.triangles ||
+      tierCost.geometryBytes >= originalCost.geometryBytes
+    ) continue;
 
     // Include full tier geometry alongside source digest so any geometry/attribute change invalidates.
     const tierDigest: string = digestSha256Bytes(
@@ -416,13 +402,12 @@ function snapshotSortedLocks(locks: Iterable<number>): number[] {
   return [...unique].sort((a: number, b: number): number => a - b);
 }
 
-function isReducibleRigidMeshPart(part: IAutoMovieModelPart): boolean {
-  if (part.geometry.type !== "mesh") return false;
-  const { mesh } = part.geometry;
-  if (mesh.skin !== null) return false;
-  if (mesh.targets && mesh.targets.length > 0) return false;
-  if (!mesh.indices || mesh.indices.length < 12) return false;
-  return true;
+function scaledUpper(value: number, scale: number): number {
+  if (scale === 1 || value === 0) return value;
+  return roundMotionKeyFraction(
+    multiplyMotionKeyFractions(toMotionKeyFraction(value), toMotionKeyFraction(scale)),
+    1,
+  );
 }
 
 function partScaleRange(
@@ -444,15 +429,16 @@ function scaleNormalAngleDegrees(
   minScale: number,
   maxScale: number,
 ): number {
-  if (localDeg <= 0) return 0;
-  if (minScale <= 0) return 180;
-  if (minScale === maxScale) return localDeg;
-  if (localDeg >= 90) return 180;
-  const ratio: number = maxScale / minScale;
-  return Math.min(
-    180,
-    atanBinary64(ratio * tanBinary64(localDeg * DEG2RAD)) * RAD2DEG * OUTWARD_SCALE,
-  );
+  if (localDeg === 0 || minScale === maxScale) return localDeg;
+  // Normalizing the inverse-transpose map stretches any spherical arc
+  // by at most its condition number. Bound the entire arc, even past 90°.
+  return Math.min(180, roundMotionKeyFraction(
+    divideMotionKeyFractions(
+      multiplyMotionKeyFractions(toMotionKeyFraction(localDeg), toMotionKeyFraction(maxScale)),
+      toMotionKeyFraction(minScale),
+    ),
+    1,
+  ));
 }
 
 function compactMeshAttributes(
@@ -461,80 +447,27 @@ function compactMeshAttributes(
   indices: readonly number[],
 ): IAutoMovieMesh {
   const count: number = vertices.length;
-  const srcVertexCount: number = Math.floor(mesh.positions.length / 3);
-  const positions: Float32Array = new Float32Array(3 * count);
-  for (let i: number = 0; i < count; ++i) {
-    const src: number = 3 * vertices[i]!;
-    const dst: number = 3 * i;
-    positions[dst] = mesh.positions[src]!;
-    positions[dst + 1] = mesh.positions[src + 1]!;
-    positions[dst + 2] = mesh.positions[src + 2]!;
-  }
-  let normals: Float32Array | null = null;
-  if (mesh.normals) {
-    normals = new Float32Array(3 * count);
-    for (let i: number = 0; i < count; ++i) {
-      const src: number = 3 * vertices[i]!;
-      const dst: number = 3 * i;
-      normals[dst] = mesh.normals[src]!;
-      normals[dst + 1] = mesh.normals[src + 1]!;
-      normals[dst + 2] = mesh.normals[src + 2]!;
-    }
-  }
-  let uvs: Float32Array | null = null;
-  if (mesh.uvs) {
-    uvs = new Float32Array(2 * count);
-    for (let i: number = 0; i < count; ++i) {
-      const src: number = 2 * vertices[i]!;
-      const dst: number = 2 * i;
-      uvs[dst] = mesh.uvs[src]!;
-      uvs[dst + 1] = mesh.uvs[src + 1]!;
-    }
-  }
-  let moreUvs: Float32Array[] | undefined;
-  if (mesh.moreUvs && mesh.moreUvs.length > 0) {
-    moreUvs = mesh.moreUvs.map((layer) => {
-      const out: Float32Array = new Float32Array(2 * count);
-      for (let i: number = 0; i < count; ++i) {
-        const src: number = 2 * vertices[i]!;
-        const dst: number = 2 * i;
-        out[dst] = layer[src]!;
-        out[dst + 1] = layer[src + 1]!;
-      }
-      return out;
-    });
-  }
-  let colors: Float32Array | undefined;
-  if (mesh.colors) {
-    const stride: number = Math.round(mesh.colors.length / srcVertexCount);
-    colors = new Float32Array(stride * count);
+  // The certificate refers to the original vertex coordinates. Narrowing
+  // a plain stream to float32 here would move even locked vertices.
+  function compact(stream: IAutoMovieMesh["positions"], stride: number): IAutoMovieMesh["positions"] {
+    const out = Array.isArray(stream)
+      ? new Array<number>(count * stride)
+      : new Float32Array(count * stride);
     for (let i: number = 0; i < count; ++i) {
       const src: number = stride * vertices[i]!;
-      const dst: number = stride * i;
-      for (let k: number = 0; k < stride; ++k) colors[dst + k] = mesh.colors[src + k]!;
-    }
-  }
-  let reliefWeights: Float32Array | undefined;
-  if (mesh.reliefWeights) {
-    const stride: number = Math.round(mesh.reliefWeights.length / srcVertexCount);
-    reliefWeights = new Float32Array(stride * count);
-    for (let i: number = 0; i < count; ++i) {
-      const src: number = stride * vertices[i]!;
-      const dst: number = stride * i;
       for (let k: number = 0; k < stride; ++k)
-        reliefWeights[dst + k] = mesh.reliefWeights[src + k]!;
+        out[stride * i + k] = stream[src + k]!;
     }
+    return out;
   }
-  const indexArray: Uint16Array | Uint32Array =
-    count <= 65535 ? new Uint16Array(indices) : new Uint32Array(indices);
   return {
-    positions,
-    normals,
-    uvs,
-    indices: indexArray,
+    positions: compact(mesh.positions, 3),
+    normals: mesh.normals && compact(mesh.normals, 3),
+    uvs: mesh.uvs && compact(mesh.uvs, 2),
+    indices: count <= 65535 ? new Uint16Array(indices) : new Uint32Array(indices),
     skin: null,
-    ...(moreUvs !== undefined && { moreUvs }),
-    ...(colors !== undefined && { colors }),
-    ...(reliefWeights !== undefined && { reliefWeights }),
+    ...(mesh.moreUvs && { moreUvs: mesh.moreUvs.map((layer) => compact(layer, 2)) }),
+    ...(mesh.colors && { colors: compact(mesh.colors, 3) }),
+    ...(mesh.reliefWeights && { reliefWeights: compact(mesh.reliefWeights, 1) }),
   };
 }

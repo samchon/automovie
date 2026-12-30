@@ -468,4 +468,239 @@ describe("AutoMovieGeometryMaterial procedural statistics", (): void => {
     const onEdge: number = AutoMovieGeometryMaterial.wearWeight(edgeLayer, 0, 1, { x: 0.1, y: 0.2, z: 0.3 });
     assert.ok(onEdge >= 0 && onEdge <= 1);
   });
+
+  test("prunes cellular boxes, avoids redundant hashing and allocations, handles extreme scales, and preserves edit/undo parity", (): void => {
+    const origImul = Math.imul;
+    let imulCalls: number = 0;
+    const countImul = <T>(fn: () => T): { value: T; calls: number } => {
+      imulCalls = 0;
+      Math.imul = ((a: number, b: number): number => {
+        ++imulCalls;
+        return origImul(a, b);
+      }) as typeof Math.imul;
+      try {
+        return { value: fn(), calls: imulCalls };
+      } finally {
+        Math.imul = origImul;
+      }
+    };
+
+    // 1. proceduralCells prunes far cells conservatively while matching unpruned 27-cell search bit-for-bit.
+    const unprunedCells = (seed: number, layer: number, x: number, y: number, z: number): [number, number] => {
+      const i = Math.floor(x);
+      const j = Math.floor(y);
+      const k = Math.floor(z);
+      let f1 = Infinity;
+      let f2 = Infinity;
+      for (let di = -1; di <= 1; ++di)
+        for (let dj = -1; dj <= 1; ++dj)
+          for (let dk = -1; dk <= 1; ++dk) {
+            const h = AutoMovieGeometryMaterial.proceduralHash(seed, layer, i + di, j + dj, k + dk);
+            const d = Math.hypot(
+              i + di + h[0] / 4294967296 - x,
+              j + dj + h[1] / 4294967296 - y,
+              k + dk + h[2] / 4294967296 - z,
+            );
+            if (d < f1) { f2 = f1; f1 = d; }
+            else if (d < f2) f2 = d;
+          }
+      return [f1, f2];
+    };
+    let totalCellImuls: number = 0;
+    const sampleCount: number = 64;
+    for (let s: number = 0; s < sampleCount; ++s) {
+      const x = ((s * 0.6180339887) % 1) * 4 - 2;
+      const y = ((s * 0.7548776662) % 1) * 4 - 2;
+      const z = ((s * 0.569840291) % 1) * 4 - 2;
+      const expected = unprunedCells(7, 16, x, y, z);
+      const measured = countImul(() => AutoMovieGeometryMaterial.proceduralCells(7, 16, x, y, z));
+      totalCellImuls += measured.calls;
+      assert.ok(Math.abs(measured.value[0] - expected[0]) <= 1e-14);
+      assert.ok(Math.abs(measured.value[1] - expected[1]) <= 1e-14);
+    }
+    // At a binary64 binade boundary two nominal cells can share a rounded origin.
+    for (const power of [52, 53, 54, 60])
+      for (const sign of [-1, 1])
+        for (const layer of [0, 1, 2, 16]) {
+          const x = sign * 2 ** power;
+          const expected = unprunedCells(7, layer, x, -0.125, 0.875);
+          const result = AutoMovieGeometryMaterial.proceduralCells(7, layer, x, -0.125, 0.875);
+          assert.ok(Math.abs(result[0] - expected[0]) <= 1e-14);
+          assert.ok(Math.abs(result[1] - expected[1]) <= 1e-14);
+        }
+    // Unpruned 27-cell scan with hoisted key costs 28 * 9 = 252 imul/query.
+    assert.ok(totalCellImuls < sampleCount * 28 * 9, `expected pruning below ${sampleCount * 252}, got ${totalCellImuls}`);
+
+    // 2. proceduralNoise hoists the key hash once for all 8 corners (9 for the key and 7 per corner).
+    const noiseRun = countImul(() => AutoMovieGeometryMaterial.proceduralNoise(4, 1, 1.3, -2.7, 0.4));
+    assert.ok(noiseRun.calls <= 9 + 8 * 7, `expected <= 65 imuls for 8 corners + 1 key, got ${noiseRun.calls}`);
+    assert.equal(AutoMovieGeometryMaterial.proceduralNoise(4, 1, 1.3, -2.7, 0.4), noiseRun.value);
+
+    // 3. proceduralFractal handles zero octaves cleanly without NaN and preserves edit/undo parity.
+    assert.equal(AutoMovieGeometryMaterial.proceduralFractal(1, { layer: 1, octaves: 0, lacunarity: 2, gain: 0.5 }, 0.5, 0.5, 0.5), 0);
+    const fBase = AutoMovieGeometryMaterial.proceduralFractal(1, FRACTAL, 0.4, 0.5, 0.6);
+    const fEdit = AutoMovieGeometryMaterial.proceduralFractal(1, { ...FRACTAL, octaves: 2 }, 0.4, 0.5, 0.6);
+    const fUndo = AutoMovieGeometryMaterial.proceduralFractal(1, FRACTAL, 0.4, 0.5, 0.6);
+    assert.notEqual(fEdit, fBase);
+    assert.equal(fUndo, fBase);
+
+    // 4. proceduralFrame stays finite and orthonormal at extreme binary64 scales.
+    for (const s of [1e-200, 1e200, 1e308]) {
+      const fr = AutoMovieGeometryMaterial.proceduralFrame({ x: s, y: s, z: s });
+      for (const vec of [fr.along, fr.across, fr.normal]) {
+        assert.ok(vec.every(Number.isFinite));
+        assert.ok(Math.abs(Math.hypot(vec[0], vec[1], vec[2]) - 1) <= 1e-12);
+      }
+    }
+
+    // 5. proceduralPattern short-circuits zero product, shares repeated cells once, and handles min/max/ramp cleanly.
+    const zeroProd: IAutoMovieProceduralPattern = {
+      type: "product",
+      of: [{ type: "constant", value: 0 }, PATTERNS.stone],
+    };
+    const zeroRun = countImul(() =>
+      AutoMovieGeometryMaterial.proceduralPattern({ pattern: zeroProd, seed: 5, scale: 1 }, [0.3, 0.4, 0.5]),
+    );
+    assert.equal(zeroRun.value, 0);
+    assert.equal(zeroRun.calls, 0);
+
+    const posProd: IAutoMovieProceduralPattern = {
+      type: "product",
+      of: [{ type: "constant", value: 1 }, PATTERNS.stone],
+    };
+    const posRun = countImul(() =>
+      AutoMovieGeometryMaterial.proceduralPattern({ pattern: posProd, seed: 5, scale: 1 }, [0.3, 0.4, 0.5]),
+    );
+    assert.ok(posRun.calls > 0);
+
+    const agg: IAutoMovieProceduralPattern = {
+      type: "ramp",
+      of: {
+        type: "minimum",
+        of: [
+          { type: "maximum", of: [{ type: "constant", value: 0.2 }, { type: "constant", value: 0.6 }] },
+          { type: "constant", value: 0.8 },
+        ],
+      },
+      keys: [{ at: 0, value: 0 }, { at: 0.5, value: 0.5 }, { at: 1, value: 1 }],
+    };
+    assert.ok(
+      nclose(
+        AutoMovieGeometryMaterial.proceduralPattern({ pattern: agg, seed: 1, scale: 1 }, [0, 0, 0]),
+        0.6,
+        1e-12,
+      ),
+    );
+
+    // 6. wearWeight skips fractal noise completely outside the wear band or at amount === 0 (no NaN).
+    const edgeLayer = {
+      at: "convex" as const,
+      color: { r: 0.6, g: 0.5, b: 0.4, a: 1, hex: null },
+      roughness: 0.8,
+      width: 0.05,
+      amount: 1,
+    };
+    const outsideWear = countImul(() =>
+      AutoMovieGeometryMaterial.wearWeight(edgeLayer, 0.1, 1, { x: 0.1, y: 0.2, z: 0.3 }),
+    );
+    assert.equal(outsideWear.value, 0);
+    assert.equal(outsideWear.calls, 0);
+    const zeroAmountInterior = countImul(() =>
+      AutoMovieGeometryMaterial.wearWeight({ ...edgeLayer, amount: 0 }, 0.01, 1, { x: 0.1, y: 0.2, z: 0.3 }),
+    );
+    assert.equal(zeroAmountInterior.value, 0);
+    assert.equal(zeroAmountInterior.calls, 0);
+    const zeroAmountAtCrest: number = AutoMovieGeometryMaterial.wearWeight(
+      { ...edgeLayer, amount: 0 },
+      0,
+      1,
+      { x: 0.1, y: 0.2, z: 0.3 },
+    );
+    assert.ok(Number.isFinite(zeroAmountAtCrest) && zeroAmountAtCrest >= 0 && zeroAmountAtCrest <= 1);
+    const insideWear = countImul(() =>
+      AutoMovieGeometryMaterial.wearWeight(edgeLayer, 0, 1, { x: 0.1, y: 0.2, z: 0.3 }),
+    );
+    assert.ok(insideWear.calls > 0);
+
+    // 7. pcg3d, proceduralHash, proceduralPieceOffset, and sampleProceduralSurface edit/undo parity.
+    assert.deepEqual(AutoMovieGeometryMaterial.pcg3d(1, 2, 3), AutoMovieGeometryMaterial.pcg3d(1, 2, 3));
+    assert.deepEqual(AutoMovieGeometryMaterial.proceduralHash(5, 7, 1, 2, 3), AutoMovieGeometryMaterial.proceduralHash(5, 7, 1, 2, 3));
+    const off1 = AutoMovieGeometryMaterial.proceduralPieceOffset(5, "tile-1", 0.2);
+    const off2 = AutoMovieGeometryMaterial.proceduralPieceOffset(5, "tile-2", 0.2);
+    assert.notDeepEqual(off1, off2);
+    assert.deepEqual(AutoMovieGeometryMaterial.proceduralPieceOffset(5, "tile-1", 0.2), off1);
+  });
+});
+
+test("proceduralFrame uses sampling X only below the one microradian cross threshold", () => {
+  for (const scale of [0.5, 1, 2])
+    for (const x of [1e-9, 0.999e-6, 1.001e-6]) {
+      const frame = AutoMovieGeometryMaterial.proceduralFrame({ x: x * scale, y: 0, z: scale });
+      assert.equal(frame.across[1], x < 1e-6 ? 1 : -1);
+    }
+});
+
+test("keyed words and piece displacements agree with integer arithmetic", () => {
+  const api = AutoMovieGeometryMaterial;
+  const word = (x: bigint) => BigInt.asUintN(32, x);
+  function mix(input: bigint[]): bigint[] {
+    let state = input.map((x) => word(1664525n * x + 1013904223n));
+    for (let round = 0; round < 2; ++round) {
+      if (round) state = state.map((x) => x ^ (x >> 16n));
+      for (let i = 0; i < 3; ++i)
+        state[i] = word(state[i]! + state[(i + 1) % 3]! * state[(i + 2) % 3]!);
+    }
+    return state;
+  }
+  for (const seed of [0, 12345, 0xffffffff]) {
+    const key = mix([BigInt(seed), 71n, 0x9e3779b9n]);
+    const cell = [-17n, 0n, 0xffffffffn];
+    const words = mix(cell.map((x, i) => x ^ key[i]!));
+    assert.deepEqual(api.proceduralHash(seed, 71, -17, 0, 0xffffffff), words.map(Number));
+    for (const id of ["", "oak", "oak-\uD83C\uDF33"]) {
+      let hash = 0x811c9dc5n;
+      for (let i = 0; i < id.length; ++i)
+        hash = word((hash ^ BigInt(id.charCodeAt(i))) * 0x01000193n);
+      const offset = mix([BigInt(seed), hash, 48n]);
+      for (const scale of [0, 0.125, 4])
+        assert.deepEqual(api.proceduralPieceOffset(seed, id, scale),
+          offset.map((x) => Number(x) * scale / 2 ** 26));
+    }
+  }
+  const frame = api.proceduralFrame({ x: 1e-6, y: 0, z: 0.9999999999995001 });
+  assert.equal(frame.along[0], 1e-6);
+  assert.equal(frame.across[1], -1);
+});
+
+test("module UV samples agree with a prepared shift after a mirror edit and undo", () => {
+  const api = AutoMovieGeometryMaterial;
+  const color = { r: 0, g: 0, b: 0, a: 1, hex: null };
+  const surface: IAutoMovieSampleProceduralSurface.IPieceSurface = {
+    colors: [color, { ...color, r: 1 }], roughness: { atZero: 0, atOne: 1 },
+    relief: 0.001, seed: 5, scale: 0.25, pattern: PATTERNS.plaster,
+    piece: {
+      sheet: "module", tile: { u: 2, v: 3 },
+      transform: { id: "wall/0", offset: { x: 0.25, y: -0.125 }, scale: { x: 2, y: 1 }, rotationDeg: 0 },
+    },
+  };
+  const apply = (scale: number) => {
+    surface.piece.transform.scale.x = scale;
+    const shift = api.proceduralPieceOffset(surface.seed, "wall/0", surface.scale);
+    return Array.from({ length: 16 }, (_, i) => {
+      const uv = { u: i / 16, v: (16 - i) / 16 };
+      const point = {
+        x: 2 * (scale * uv.u + 0.25) + shift[0],
+        y: 3 * (uv.v - 0.125) + shift[1],
+        z: 0.3 + shift[2],
+      };
+      const sample = api.sampleProceduralSurface({ type: "piece", surface, uv, offset: 0.3 });
+      const { piece, ...base } = surface;
+      assert.equal(piece.sheet, "module");
+      assert.deepEqual(sample, api.sampleProceduralSurface({ type: "object", surface: base, point }));
+      return sample.value;
+    });
+  };
+  const original = apply(2);
+  assert.notDeepEqual(apply(-2), original);
+  assert.deepEqual(apply(2), original);
 });

@@ -55,7 +55,7 @@ export function declareCareRails(props: {
         parent: {
           part: null,
           offset: {
-            x: scaled(0.5 * sign, quantity<Dimension>("width")),
+            x: scaled(scaled<Dimension>(0.5, sign), quantity<Dimension>("width")),
             y: quantity<Dimension>("litter"),
           },
         },

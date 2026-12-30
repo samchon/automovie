@@ -39,7 +39,7 @@ export function declareAircraftSurface(props: {
 } {
   const { id, color, half, chord, thickness, middle, trail, gap, notches } =
     props;
-  const thin: number = 0.5 * props.edge;
+  const thin = scaled<never>(0.5, props.edge);
   const nose = scaled<Dimension>(0.5, thickness);
   const hinge = (notch: INotch) => ({
     y: middle,
@@ -94,7 +94,7 @@ export function declareAircraftSurface(props: {
                   from: 90,
                   to: 270,
                 },
-                { x: difference<Dimension>(notch.chord, nose), y: -thin },
+                { x: difference<Dimension>(notch.chord, nose), y: scaled<never>(-1, thin) },
                 { x: difference<Dimension>(notch.chord, nose), y: thin },
               ],
               depth: difference<Dimension>(notch.to, notch.from),

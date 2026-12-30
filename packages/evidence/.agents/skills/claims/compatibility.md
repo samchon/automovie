@@ -6,4 +6,4 @@ In [public API tests](../../../src/config/AutoMovieEvidenceConfig.public.test.ts
 
 Outside tests, import only types from `@wrtnlabs/evidence`.
 
-After each checker upgrade, run the [file selection comparison](../../../src/internal/selection/createFileSelection.test.ts). Require the shared matcher to agree with `EvidenceFileGlob` on file matches and directory traversal.
+For each checker upgrade, include the [file selection comparison](../../../src/internal/selection/createFileSelection.test.ts) in the [whole mission's verification round](../../../../../.agents/skills/development/workflow.md#rounds). Follow the [local run limits](../../../../../.agents/skills/development/testing/running.md#local-runs) and run full suites in CI. Require the shared matcher to agree with `EvidenceFileGlob` on file matches and directory traversal.

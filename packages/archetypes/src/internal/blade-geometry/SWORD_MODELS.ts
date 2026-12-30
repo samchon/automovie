@@ -22,14 +22,14 @@ export const SWORD_MODELS = {
     crecy: {
       bladeLength: 0.9,
       bladeWidth: 0.05,
-      hiltLength: 1.137 - 0.9,
+      hiltLength: 0.237,
       balance: 0.1016,
       mass: 1.39,
     },
     regent: {
       bladeLength: 0.94,
       bladeWidth: 0.05,
-      hiltLength: 1.22 - 0.94,
+      hiltLength: 0.28,
       balance: 0.13,
       mass: 1.59,
     },
@@ -38,14 +38,14 @@ export const SWORD_MODELS = {
     knight: {
       bladeLength: 0.8,
       bladeWidth: 0.0524,
-      hiltLength: 0.968 - 0.8,
+      hiltLength: 0.168,
       balance: 0.1143,
       mass: 1.2,
     },
     poitiers: {
       bladeLength: 0.7779,
       bladeWidth: 0.0556,
-      hiltLength: 0.9477 - 0.7779,
+      hiltLength: 0.1698,
       balance: 0.0857,
       mass: 1.19,
     },

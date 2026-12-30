@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeRunnerSled {
    * snow at `y = 0`. A rider sits on `top` facing `+Z`, hips `seat` ahead of
    * the deck's rear edge, hands on the deck's side edges beside those hips and
    * feet against the steering bar, which turns about its middle. The runners
-   * are straight and do not bend after the bar. Length, width, height and mass
+   * bend with the steering bar. Length, width, height and mass
    * are Paricon's, or a `specimen`'s own; the rest is an estimate.
    *
    * Use `detail: "high"` for a deck of slats and the worked edges of the steering bar and knees.

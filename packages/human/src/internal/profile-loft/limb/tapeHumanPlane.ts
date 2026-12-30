@@ -2,6 +2,7 @@ import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanLimbTube } from "./IHumanLimbTube";
+import { measureHumanTapeChange } from "./measureHumanTapeChange";
 import { tapeHumanPoints } from "./tapeHumanPoints";
 
 /**
@@ -23,6 +24,13 @@ export function tapeHumanPlane(
 }
 
 export namespace tapeHumanPlane {
+  /** Change in the plane per unit of the caller's parameter. */
+  export interface IMotion {
+    readonly normal: AutoMovieVector3Tuple;
+    readonly point?: AutoMovieVector3Tuple;
+    slope?: number;
+  }
+
   /**
    * Cut several planes through the same interval of a neck. The
    * throat and the nape can be more than twelve steps from the
@@ -35,7 +43,7 @@ export namespace tapeHumanPlane {
     high: number,
     step: number,
   ): (plane: { readonly point: AutoMovieVector3Tuple; readonly normal: AutoMovieVector3Tuple },
-    missing?: (turn: number) => void) => number | null {
+    missing?: (turn: number) => void, motion?: IMotion) => number | null {
     const count = Math.max(2, Math.ceil((high - low) / step));
     const middle = Math.floor(count / 2);
     const rows: (AutoMovieVector3Tuple[] | undefined)[] = [];
@@ -46,7 +54,7 @@ export namespace tapeHumanPlane {
       const point = row[turn] ??= at(place, 360 * turn / TURNS);
       return point;
     };
-    return (plane, missing) => cut(sample, -middle, count - middle, plane, missing);
+    return (plane, missing, motion) => cut(sample, -middle, count - middle, plane, missing, motion);
   }
 }
 
@@ -56,6 +64,7 @@ function cut(
   high: number,
   plane: { readonly point: AutoMovieVector3Tuple; readonly normal: AutoMovieVector3Tuple },
   missing?: (turn: number) => void,
+  motion?: tapeHumanPlane.IMotion,
 ): number | null {
   const { point: origin, normal: along } = plane;
   const across: AutoMovieVector3Tuple = V.unit(
@@ -77,11 +86,38 @@ function cut(
   // bearing at its first crossing, keeping the two successive points
   // that can still belong to its three-point parabola.
   let points = new Array<[number, number]>(TURNS);
+  let rates = motion ? new Array<[number, number]>(TURNS) : undefined;
+  if (motion) delete motion.slope;
+  const nx = motion ? V.dot(motion.normal, across) : 0;
+  const ny = motion ? V.dot(motion.normal, other) : 0;
+  const originRate = motion?.point ? V.dot(motion.point, along) : 0;
+  const meet = (turn: number, a: IPoint, b: IPoint, c: IPoint, side: number): void => {
+    const tangent = rates ? { ahead: 0, x: 0, y: 0 } : undefined;
+    const point = cross(a, b, c, side, tangent);
+    points[turn] = point;
+    if (!rates || !tangent) return;
+    // Differentiate n·(P(t)−O)=0 on this same three-section cut.
+    // Frame rotation and translation within the plane cancel in the
+    // perimeter. A grazing ray does not supply an angular derivative.
+    if (!(Math.abs(tangent.ahead) > 1e-10)) {
+      rates = undefined;
+      return;
+    }
+    const dt = (originRate - nx * point[0] - ny * point[1]) / tangent.ahead;
+    rates[turn] = [dt * tangent.x, dt * tangent.y];
+  };
+  const exact = (turn: number, row: number, point: IPoint) => {
+    if (rates && row > low && row < high) meet(turn, read(row - 1, turn), point, read(row + 1, turn), 1);
+    else {
+      rates = undefined;
+      points[turn] = [point.x, point.y];
+    }
+  };
   const down: IRay[] = [];
   const up: IRay[] = [];
   for (let turn = 0; turn < TURNS; ++turn) {
     const point = read(0, turn);
-    if (point.ahead === 0) points[turn] = [point.x, point.y];
+    if (point.ahead === 0) exact(turn, 0, point);
     else (point.ahead > 0 ? down : up).push({ turn, point, crossed: false });
   }
   let gap = TURNS;
@@ -93,11 +129,12 @@ function cut(
         const { turn, point, prior } = ray;
         const next = read(i, turn);
         if (ray.crossed) {
-          points[turn] = step > 0 ? cross(prior!, point, next, -1) : cross(next, point, prior!, 1);
+          if (step > 0) meet(turn, prior!, point, next, -1);
+          else meet(turn, next, point, prior!, 1);
           continue;
         }
         if (next.ahead === 0) {
-          points[turn] = [next.x, next.y];
+          exact(turn, i, next);
           continue;
         }
         if ((next.ahead > 0) !== (step < 0)) {
@@ -106,7 +143,8 @@ function cut(
               // Batch the opposite samples so the section is built once.
               ray.prior = next;
               adjacent.push(ray);
-            } else points[turn] = step > 0 ? cross(prior, point, next, 1) : cross(next, point, prior, -1);
+            } else if (step > 0) meet(turn, prior, point, next, 1);
+            else meet(turn, next, point, prior, -1);
             continue;
           }
           ray.crossed = true;
@@ -120,7 +158,8 @@ function cut(
     if (rays.length) gap = Math.min(gap, rays[0]!.turn);
     for (const { turn, point, prior } of adjacent) {
       const opposite = read(-step, turn);
-      points[turn] = step > 0 ? cross(opposite, point, prior!, 1) : cross(prior!, point, opposite, -1);
+      if (step > 0) meet(turn, opposite, point, prior!, 1);
+      else meet(turn, prior!, point, opposite, -1);
     }
   };
   walk(down, -1, low);
@@ -131,12 +170,13 @@ function cut(
     return null;
   }
   for (let i = 0; i < HALVES; ++i) {
-    const finer = new Array<[number, number]>(2 * points.length);
-    for (let k = 0; k < points.length; ++k) {
-      finer[2 * k] = points[k]!;
-      finer[2 * k + 1] = halve(points, k);
-    }
-    points = finer;
+    points = refine(points);
+    if (rates) rates = refine(rates);
+  }
+  if (motion && rates) {
+    const change = measureHumanTapeChange(points.map(([x, y], i) => [x, y, rates![i]![0], rates![i]![1]]));
+    if (Number.isFinite(change.slope)) motion.slope = change.slope;
+    return change.length;
   }
   return tapeHumanPoints(points);
 }
@@ -147,6 +187,16 @@ const HALVES: number = 2;
 
 /** Number of sections after which a direction has no skin in the plane. */
 const REACH: number = 12;
+
+/** The same linear subdivision acts on positions and rates. */
+function refine(points: [number, number][]): [number, number][] {
+  const finer = new Array<[number, number]>(2 * points.length);
+  for (let k = 0; k < points.length; ++k) {
+    finer[2 * k] = points[k]!;
+    finer[2 * k + 1] = halve(points, k);
+  }
+  return finer;
+}
 
 /** Middle between a point of a closed row and the next one, on the cubic through both and their neighbours. */
 function halve(row: readonly [number, number][], k: number): [number, number] {
@@ -170,6 +220,7 @@ function cross(
   b: IPoint,
   c: IPoint,
   side: number,
+  tangent?: { ahead: number; x: number; y: number },
 ): [number, number] {
   const line = (
     of: (point: IPoint) => number,
@@ -189,7 +240,13 @@ function cross(
   ): number => value +
     way * (first +
     way * second);
-  return [at(line(({ x }) => x)), at(line(({ y }) => y))];
+  const x = line((p) => p.x), y = line((p) => p.y);
+  if (tangent) {
+    tangent.ahead = slope + 2 * way * bend;
+    tangent.x = x[1] + 2 * way * x[2];
+    tangent.y = y[1] + 2 * way * y[2];
+  }
+  return [at(x), at(y)];
 }
 
 /** A crossing may need one last sample past the nearer endpoint. */

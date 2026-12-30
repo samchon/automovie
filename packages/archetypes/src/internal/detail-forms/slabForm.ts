@@ -10,9 +10,9 @@ import type { IDetailForm } from "./IDetailForm";
  */
 export function slabForm(
   axis: IDetailForm.Axis,
-  outline: IDetailForm.Outline,
-  edge: readonly (readonly [at: number, u: number, v?: number])[],
-  holes: readonly IDetailForm.Outline[] = [],
+  outline: IDetailForm.Cut,
+  edge: readonly (readonly [at: IDetailForm.Length<never>, u: IDetailForm.Length<never>, v?: IDetailForm.Length<never>])[],
+  holes: readonly IDetailForm.Cut[] = [],
 ): IDetailForm.Dress {
   return {
     type: "finish",
@@ -22,11 +22,15 @@ export function slabForm(
         axis,
         stations: edge.map(([at, u, v = u], index) => ({
           at,
-          ...(index === 0 && { section: { type: "polygon" as const, points: outline } }),
+          ...(index === 0 && { section: section(outline) }),
           scale: [u, v],
         })),
-        ...(holes.length && { hollows: holes.map((points) => ({ section: { type: "polygon" as const, points } })) }),
+        ...(holes.length && { hollows: holes.map((hole) => ({ section: section(hole) })) }),
       },
     }],
   };
+}
+
+function section(cut: IDetailForm.Cut) {
+  return "type" in cut ? cut : { type: "polygon" as const, points: cut };
 }

@@ -1,4 +1,6 @@
-import type { IAutoMovieModelCoupling } from "@automovie/interface";
+import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import { MEASURE as M } from "../authored-measures/MEASURE";
 
 /**
  * A push of one move of a part against another, such as a lever that lays a hammer back.
@@ -12,13 +14,13 @@ import type { IAutoMovieModelCoupling } from "@automovie/interface";
 export function pushedBy(
   pushed: { readonly of: string; readonly stroke: number },
   by: { readonly of: string; readonly stroke: number },
-): IAutoMovieModelCoupling {
+): IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, string> {
   return {
     type: "sum",
     id: `${pushed.of}Push`,
     terms: [
       { coordinate: { of: pushed.of }, factor: 1 },
-      { coordinate: { of: by.of }, factor: -pushed.stroke / by.stroke },
+      { coordinate: { of: by.of }, factor: M.times(-1, M.over(pushed.stroke, by.stroke)) },
     ],
     range: { least: 0, most: pushed.stroke },
   };

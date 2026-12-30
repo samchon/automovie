@@ -102,7 +102,7 @@ export function declareRunnerSledPart(
     }
   }
 
-  return declareStandingBodies({
+  const sled = declareStandingBodies({
     base: "sled",
     bodies: {
       sled: {
@@ -158,4 +158,22 @@ export function declareRunnerSledPart(
     },
     totalKg: massKg,
   });
+  return {
+    ...sled,
+    bends: ["left", "right"].map((side) => ({
+      form: "free",
+      part: `sled/${side}Runner`,
+      bend: {
+        id: `${side}RunnerBend`,
+        about: { x: 0, y: -1, z: 0 },
+        turn: steer,
+        longest: M.times(0.25, run),
+        halvings: 2,
+        held: "first",
+        form: [{ at: 0, bend: 0 }, { at: 1, bend: 1 }],
+        by: { coordinate: { of: "steering" }, full: steer },
+        carries: [`sled/${side}Curl`],
+      },
+    })),
+  };
 }

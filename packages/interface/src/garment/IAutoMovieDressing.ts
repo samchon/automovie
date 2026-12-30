@@ -71,6 +71,17 @@ export namespace IAutoMovieDressing {
     readonly color?: string;
     readonly garment: IAutoMovieCompilerUse<IAutoMovieGarmentDeclaration>;
     /**
+     * Replace the resolved garment's opening supports for this layer alone.
+     * Omit to inherit the supports. An empty list removes them all.
+     */
+    readonly holds?: IAutoMovieGarmentDeclaration["holds"];
+    /**
+     * Replace the resolved garment's passage checks for this layer alone.
+     * Fit uses this layer's closure state and the named layers beneath it.
+     * Omit to inherit the checks. An empty list removes them all.
+     */
+    readonly passages?: IAutoMovieGarmentDeclaration["passages"];
+    /**
      * Initial frames by exact piece id for this occurrence of the cut.
      * Each entry replaces the whole piece placement. Unlisted pieces retain
      * their placements. An unknown id is reported and the other entries apply.

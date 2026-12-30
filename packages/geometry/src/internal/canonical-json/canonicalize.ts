@@ -61,8 +61,15 @@ export function canonicalize(value: unknown): string {
       current instanceof Float32Array ||
       current instanceof Uint16Array ||
       current instanceof Uint32Array
-    )
-      return `[${Array.from(current, (item: number): string => encode(item, true)!).join(",")}]`;
+    ) {
+      const len: number = current.length;
+      const items: string[] = new Array<string>(len);
+      for (let index: number = 0; index < len; ++index) {
+        const item: number = current[index]!;
+        items[index] = item - item === 0 ? String(item) : "null";
+      }
+      return `[${items.join(",")}]`;
+    }
     // Every JavaScript value the branches above did not return for is an
     // object, so no further type test can fail here.
     const container: object = current as object;

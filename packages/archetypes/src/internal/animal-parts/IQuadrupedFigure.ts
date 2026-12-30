@@ -1,7 +1,15 @@
+import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartUse } from "@automovie/interface";
+
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 
 /** Where the bars of a standing four-legged animal lie, metres and degrees. */
 export interface IQuadrupedFigure {
+  /** Offset relations shared by the skeleton and its fittings. */
+  readonly directions: IQuadrupedFigure.IBars;
+
+  /** Local draws that consume the animal's resolved sizes and directions. */
+  readonly fittings: Pick<IAutoMoviePartUse, "draw" | "bindings">[];
+
   /** Height at the withers. */
   readonly withers: IStandingBodies.Measure;
 
@@ -38,6 +46,12 @@ export interface IQuadrupedFigure {
 }
 
 export namespace IQuadrupedFigure {
+  export interface IBars {
+    readonly units: Record<string, AutoMovieModelUnit>;
+    readonly bindings: Record<string, IStandingBodies.Measure>;
+    readonly laws: Record<string, IAutoMovieModelDeclaration.IMeasure>;
+  }
+
   /** A round bar from joint to joint. */
   export interface IBar {
     /** Degrees from straight up toward the front; 180 hangs down. */
@@ -54,8 +68,14 @@ export namespace IQuadrupedFigure {
     /** Half depth. */
     readonly along: IStandingBodies.Measure;
 
-    /** Whether it is wider than it is deep, or as wide. */
-    readonly shape: "deep" | "round" | "wide";
+    /** The compiler selects the straight spans from the two stated proportions. */
+    readonly wide: IAutoMovieModelDeclaration.IExpression<never>;
+    readonly deep: IAutoMovieModelDeclaration.IExpression<never>;
+
+    /** Radius and straight half spans shared by the trunk, hindquarters and fitted bands. */
+    readonly radius: IStandingBodies.Measure;
+    readonly level: IStandingBodies.Measure;
+    readonly upright: IStandingBodies.Measure;
 
     /** Its axis over the floor. */
     readonly axis: IStandingBodies.Measure;
@@ -79,6 +99,6 @@ export namespace IQuadrupedFigure {
      * The side of the digit's flat end that meets the floor, `1` for its back rim, `-1` for
      * its front rim and `0` where it stands level.
      */
-    readonly rim: 1 | 0 | -1;
+    readonly rim: IStandingBodies.Measure;
   }
 }

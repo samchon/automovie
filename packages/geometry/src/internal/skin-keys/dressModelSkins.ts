@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import { nameGarmentPart } from "../garment-cut/nameGarmentPart";
-import { prepareNearestSurfacePoint } from "../mesh-nearest/prepareNearestSurfacePoint";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type { IPosedRig } from "../rig-pose/IPosedRig";
 import type { IRigPoser } from "../rig-pose/IRigPoser";
@@ -18,12 +17,15 @@ import { prepareShapeWeights } from "../rig-pose/prepareShapeWeights";
 import { prepareSkinMeshInto } from "../skinning/prepareSkinMeshInto";
 import { prepareSkinNormals } from "../skinning/prepareSkinNormals";
 import { restoreSkinOffset } from "../skinning/restoreSkinOffset";
+import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
+import { prepareNearestSurfaceSearch } from "../surface-tree/prepareNearestSurfaceSearch";
 import { cross } from "../vectors/tuple3/cross";
 import { sub } from "../vectors/tuple3/sub";
 import { unit } from "../vectors/tuple3/unit";
 import type { IModelSkin } from "./IModelSkin";
 import type { IModelSkins } from "./IModelSkins";
 import type { ISolvedSkin } from "./ISolvedSkin";
+import { addSkinScaleTargets } from "./addSkinScaleTargets";
 import { roundSolvedSkin } from "./roundSolvedSkin";
 import { solveSkinTracks } from "./solveSkinTracks";
 
@@ -59,7 +61,7 @@ export function dressModelSkins(
   );
   if (!bare || !cloths.every((id) => meshes.has(id))) return skins;
 
-  const rest: Bones = linkBones(poser.rig, poser.rest.frames);
+  const rest: Bones = skins.binding?.rest ?? linkBones(poser.rig, poser.rest.frames);
   const clothIndex: Map<string, number> = new Map();
   for (let i: number = 0; i < cloths.length; ++i)
     if (!clothIndex.has(cloths[i]!)) clothIndex.set(cloths[i]!, i);
@@ -79,26 +81,24 @@ export function dressModelSkins(
     },
   );
   const ids: readonly string[] = [...cloths, ...solids.map(([id]) => id)];
-  const { mesh, starts } = joinMeshes(ids.map((id) => meshes.get(id)!));
+  const joined: ReturnType<typeof joinMeshes> = joinMeshes(ids.map((id) => meshes.get(id)!));
+  const { mesh, starts } = joined;
   const size: number = mesh.positions.length;
   const vertices: Int32Array = Int32Array.from(
     { length: size / 3 },
     (_, vertex) => vertex,
   );
-  const riders: readonly ReturnType<typeof prepareRider>[] = solids.map(
-    ([, layer], index) =>
-      prepareRider(
-        mesh,
-        [starts[layer]!, starts[layer + 1]!],
-        [starts[cloths.length + index]!, starts[cloths.length + index + 1]!],
-      ),
-  );
+  const riders: readonly Rider[] = prepareRiders(joined, cloths.length, solids);
   const place: ReturnType<typeof prepareSkinMeshInto> = prepareSkinMeshInto(
     mesh,
     rest,
   );
   const body = skins.skins.find(({ part }) => part === wearer.skin);
-  const wearing = prepareBareSkin(poser, model.outputs, body, bare, rest);
+  const declared = body ? undefined : model.parts.find(({ id }) => id === wearer.skin);
+  const scaled = declared && addSkinScaleTargets(declared, model.outputs ?? []).geometry;
+  const wearing = prepareBareSkin(
+    poser, model.outputs, body, scaled?.type === "mesh" ? scaled.mesh : bare, rest,
+  );
   const obstacles = wearer.obstacles.flatMap((id) => {
     const own: IAutoMovieMesh | undefined = meshes.get(id);
     return own
@@ -114,22 +114,29 @@ export function dressModelSkins(
     reach: new Int32Array(0),
     fitted: null,
     reads: listCarried(poser, mesh.skin!),
-    solve: (posed) => settle(posed),
-    draw: (posed) => light(posed, settle(posed)),
-    shade: (posed, solved) => roundSolvedSkin(light(posed, solved)),
+    solve: (posed, _, bones) => settle(posed, undefined, bones),
+    draw: (posed) => {
+      const bones = linkBones(poser.rig, posed.frames);
+      return light(posed, settle(posed, undefined, bones), bones);
+    },
+    shade: (posed, solved, bones) => roundSolvedSkin(light(posed, solved, bones)),
     split,
   };
   return {
     ...skins,
     skins: [...skins.skins, skin],
     solve: (posed) => {
+      const bones = linkBones(poser.rig, posed.frames);
       let surface: ISolvedSkin | undefined;
+      let weights: readonly number[] | undefined;
       const tracks = body
-        ? solveSkinTracks(skins.skins, posed, (one, solved) => {
-            if (one === body) surface = solved;
-          })
+        ? solveSkinTracks(skins.skins, posed, (one, solved, resolved) => {
+            if (one !== body) return;
+            surface = solved;
+            weights = resolved;
+          }, bones)
         : skins.solve(posed);
-      const cloth = skin.shade(posed, settle(posed, surface));
+      const cloth = roundSolvedSkin(light(posed, settle(posed, surface, bones, weights), bones));
       return [
         ...tracks,
         ...split({ part: skin.part, reach: skin.reach, keys: [{ second: 0, surface: cloth }] }),
@@ -137,8 +144,12 @@ export function dressModelSkins(
     },
   };
 
-  function settle(posed: IPosedRig, surface?: ISolvedSkin): ISolvedSkin {
-    const bones: Bones = linkBones(poser!.rig, posed.frames);
+  function settle(
+    posed: IPosedRig,
+    surface?: ISolvedSkin,
+    bones = linkBones(poser!.rig, posed.frames),
+    weights?: readonly number[],
+  ): ISolvedSkin {
     const blends: Float64Array = new Float64Array(3 * size);
     const hung: Float64Array = place(
       bones,
@@ -153,7 +164,7 @@ export function dressModelSkins(
       Float32Array.from(hung.subarray(starts[layer], starts[layer + 1])),
     );
     const report: IAutoMovieGarmentStretchFit.IReport = update(
-      wearing(posed, bones, surface),
+      wearing(posed, bones, surface, weights),
       draws,
       false,
       new Map(
@@ -192,10 +203,10 @@ export function dressModelSkins(
     };
   }
 
-  function light({ frames }: IPosedRig, solved: ISolvedSkin): ISolvedSkin {
+  function light({ frames }: IPosedRig, solved: ISolvedSkin, bones = linkBones(poser!.rig, frames)): ISolvedSkin {
     const turns: Float64Array = new Float64Array(size);
     (normals ??= prepareSkinNormals(mesh, vertices, rest))(
-      linkBones(poser!.rig, frames),
+      bones,
       solved.shifts,
       turns,
     );
@@ -228,27 +239,33 @@ export function dressModelSkins(
 
 type Bones = readonly IAutoMovieResolvedBone[];
 
-/** Lay meshes that hang on one skin one after another. `starts` is where the numbers of each begin, and the end of the last. */
-function joinMeshes(
-  meshes: readonly IAutoMovieMesh[],
-): { readonly mesh: IAutoMovieMesh; readonly starts: readonly number[] } {
+/** The offsets into the position and index buffers advance independently. */
+function joinMeshes(meshes: readonly IAutoMovieMesh[]): {
+  readonly starts: readonly number[];
+  readonly corners: readonly number[];
+  readonly mesh: Omit<IAutoMovieMesh, "indices"> & { readonly indices: number[] };
+} {
   const starts: number[] = [0];
-  for (const { positions } of meshes)
-    starts.push(starts[starts.length - 1]! + positions.length);
+  const corners: number[] = [0];
+  const indices: number[] = [];
+  for (const mesh of meshes) {
+    const start: number = starts[starts.length - 1]!;
+    // Validation ensures each triangle belongs entirely to this mesh.
+    const own: ReturnType<typeof triangleIndicesOf> = triangleIndicesOf(mesh, "garment");
+    for (const vertex of own) indices.push(vertex + start / 3);
+    starts.push(start + mesh.positions.length);
+    corners.push(indices.length);
+  }
   return {
     starts,
+    corners,
     mesh: {
       positions: meshes.flatMap(({ positions }) => Array.from(positions)),
       normals: meshes.every(({ normals }) => normals)
         ? meshes.flatMap(({ normals }) => Array.from(normals!))
         : null,
       uvs: null,
-      indices: meshes.flatMap((mesh, index) =>
-        Array.from(
-          triangleIndicesOf(mesh, "garment"),
-          (vertex) => vertex + starts[index]! / 3,
-        ),
-      ),
+      indices,
       skin: {
         ...meshes[0]!.skin!,
         boneIndices: meshes.flatMap(({ skin }) => Array.from(skin!.boneIndices)),
@@ -265,9 +282,14 @@ function prepareBareSkin(
   own: IModelSkin | undefined,
   drawn: IAutoMovieMesh,
   rest: Bones,
-): (posed: IPosedRig, bones: Bones, solved?: ISolvedSkin) => Float64Array {
+): (
+  posed: IPosedRig,
+  bones: Bones,
+  solved?: ISolvedSkin,
+  weights?: readonly number[],
+) => Float64Array {
   const mesh: IAutoMovieMesh = own?.mesh ?? drawn;
-  const weigh: ReturnType<typeof prepareShapeWeights> = prepareShapeWeights(
+  const weigh = own?.weigh ?? prepareShapeWeights(
     mesh.targets ?? [],
     poser,
     outputs,
@@ -276,11 +298,10 @@ function prepareBareSkin(
     mesh,
     rest,
   );
-  return (posed, bones, solved) => {
-    const weights: readonly number[] = weigh(posed);
+  return (posed, bones, solved, weights = weigh(posed)) => {
     let offsets: Float64Array | undefined;
     if (own) {
-      const { corrected, unit, vertices, shifts } = solved ?? own.solve(posed, weights);
+      const { corrected, unit, vertices, shifts } = solved ?? own.solve(posed, weights, bones);
       offsets = new Float64Array(mesh.positions.length);
       for (const [index, vertex] of own.reach.entries())
         for (let axis: number = 0; axis < 3; ++axis)
@@ -303,24 +324,56 @@ function prepareBareSkin(
   };
 }
 
-/** Prepare to carry a solid along with the face of a cloth that is nearest to it at rest. */
+type Rider = (settled: Float64Array) => void;
+
+/**
+ * Bind in model order. A layer needs a search only from its first solid
+ * through its last, and a single query needs no tree partition.
+ *
+ * @reference [MeshLab LocalRedetailSampler](https://github.com/cnr-isti-vclab/meshlab/blob/71e7b0b53cd98f520f84cb17b31bac6f1ef947cc/src/meshlabplugins/filter_sampling/filter_sampling.cpp#L165-L188)
+ *   shares the target surface index across samples.
+ */
+function prepareRiders(
+  { mesh, starts, corners }: ReturnType<typeof joinMeshes>,
+  layers: number,
+  solids: readonly (readonly [string, number])[],
+): readonly Rider[] {
+  if (!solids.length) return [];
+  const last: number[] = [];
+  for (const [index, [, layer]] of solids.entries()) last[layer] = index;
+  const searches = new Map<number, {
+    readonly faces: readonly number[];
+    readonly nearest: ReturnType<typeof prepareNearestSurfaceSearch>;
+  }>();
+  return solids.map(([, layer], index) => {
+    const final: boolean = index === last[layer];
+    let search = searches.get(layer);
+    if (!search) {
+      const faces: number[] = mesh.indices.slice(corners[layer], corners[layer + 1]);
+      const tree: ReturnType<typeof buildRayHierarchy> = buildRayHierarchy(mesh.positions, faces, final);
+      search = { faces, nearest: prepareNearestSurfaceSearch(tree) };
+      if (!final) searches.set(layer, search);
+    } else if (final) searches.delete(layer);
+    return prepareRider(
+      mesh.positions, search.faces, search.nearest,
+      [starts[layers + index]!, starts[layers + index + 1]!],
+    );
+  });
+}
+
+/** Carry the solid by the nearest cloth face at rest, keeping only its frame coordinates. */
 function prepareRider(
-  { positions, indices }: IAutoMovieMesh,
-  [first, last]: readonly [number, number],
+  positions: IAutoMovieMesh["positions"],
+  faces: readonly number[],
+  nearest: ReturnType<typeof prepareNearestSurfaceSearch>,
   [from, to]: readonly [number, number],
-): (settled: Float64Array) => void {
-  // The faces of one mesh name its own vertices alone.
-  const faces: readonly number[] = Array.from(indices!).filter(
-    (vertex) => 3 * vertex >= first && 3 * vertex < last,
-  );
+): Rider {
   const middle: readonly number[] = [0, 1, 2].map((axis) => {
     let sum: number = 0;
     for (let at: number = from + axis; at < to; at += 3) sum += positions[at]!;
     return (3 * sum) / (to - from);
   });
-  const { triangle, weights } = prepareNearestSurfacePoint(positions, faces)(
-    middle,
-  )!;
+  const { triangle, weights } = nearest(middle)!;
   const corners: readonly number[] = faces.slice(
     3 * triangle,
     3 * triangle + 3,

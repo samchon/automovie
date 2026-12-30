@@ -59,6 +59,9 @@ export function proveOpeningPieces(
     ++placedCount;
     place(at, out);
   };
+  // Keep the terminal geometry for the travel bound. Only the next opening
+  // owns that instant. Internal refinement cuts remain admitted.
+  const empty: AutoMoviePhysicsClearanceProof.Empty = (from) => from[0] === domain.to;
   const initialPairs: IIndexedPair[] = new Array(pairs.length);
   for (let i: number = 0; i < pairs.length; ++i) {
     const p = pairs[i]!;
@@ -110,14 +113,20 @@ export function proveOpeningPieces(
       const activeCount: number = active.length;
       if (activeCount === 0) continue;
       const { start, end } = interval;
+      // A budget is demanded only by an interval with a usable threshold.
+      if (slack <= 0 || paddedGap === Infinity) {
+        for (const pair of active)
+          undecided.push({ start, end, pair: pair.index, reason: "unsupported" });
+        minimumLowerBound = -Infinity;
+        continue;
+      }
       const budget: number = most !== undefined
         ? most(interval)
         : 4 * Math.ceil((end - start) / resolution) + 1024;
-      // Overflow in the padded gap or span leaves no usable threshold for a proof.
       const invalidBudget = budget < 1 || (budget !== Infinity && !Number.isInteger(budget));
-      if (invalidBudget || slack <= 0 || paddedGap === Infinity) {
+      if (invalidBudget) {
         for (const pair of active)
-          undecided.push({ start, end, pair: pair.index, reason: invalidBudget ? "budget" : "unsupported" });
+          undecided.push({ start, end, pair: pair.index, reason: "budget" });
         minimumLowerBound = -Infinity;
         continue;
       }
@@ -137,6 +146,7 @@ export function proveOpeningPieces(
         pairs: askPairs,
         domain: [{ from: start, to: end }],
         place: countedPlace,
+        empty,
         vary,
         ...(bend !== undefined && { bend }),
         slack,
@@ -189,11 +199,11 @@ export function proveOpeningPieces(
             for (;;) {
               const leaf = spans[s]!;
               for (const sample of [leaf.missed.from, leaf.worst, leaf.missed.to]) {
-                if (sample === null || sample.distance >= gap) continue;
+                if (sample === null || !belowGap(sample)) continue;
                 const at = sample.at[0]!;
-                if (at === previous || at >= domain.to) continue;
+                if (at === previous) continue;
                 blocked.push({
-                  start: at, end: at, pair: pair.index, worst: sample, gapUpperBound: sample.distance,
+                  start: at, end: at, pair: pair.index, worst: sample, gapUpperBound: sample.gapUpperBound,
                 });
                 previous = at;
               }
@@ -211,13 +221,13 @@ export function proveOpeningPieces(
             });
             continue;
           }
-          if (worst !== null && worst.distance < gap) {
+          if (worst !== null && belowGap(worst)) {
             blocked.push({
               start: spanStart,
               end: spanEnd,
               pair: pair.index,
               worst,
-              gapUpperBound: worst.distance,
+              gapUpperBound: worst.gapUpperBound,
             });
           } else if (isLastTurn) {
             undecided.push({
@@ -237,6 +247,13 @@ export function proveOpeningPieces(
     // Stop before reading a finer slack or preparing any of its solids.
     if (nextList === undefined) break;
     parts = nextList;
+  }
+
+  // The proof used a padded threshold. Compare the witness with the
+  // original gap, including a strict cut that rounded up to that gap.
+  function belowGap(worst: AutoMoviePhysicsClearanceProof.IWorst): boolean {
+    return worst.at[0]! < domain.to && (worst.gapUpperBound < gap ||
+      (worst.gapUpperBound === gap && worst.gapUpperBoundExclusive === true));
   }
 
   blocked.sort((a, b) => a.start - b.start || a.end - b.end || a.pair - b.pair);

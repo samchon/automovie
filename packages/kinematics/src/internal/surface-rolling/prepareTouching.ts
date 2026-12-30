@@ -59,12 +59,12 @@ export function prepareTouching({
         : overLoose(bodies, a, b, true)
       : b.type === "loose"
         ? overLoose(bodies, b, a, false)
-        : overLinks(bodies, a, b);
+        : overLinks(bodies, a, b, still);
   return (sample) => tellTouching(read(sample), still);
 }
 
 function tellTouching(
-  seen: ISeen | string,
+  seen: ISeen | IUndecided | string,
   still: number,
 ): IAutoMovieStagingResult<Touching, null> {
   if (typeof seen === "string")
@@ -76,6 +76,18 @@ function tellTouching(
         expected: "Two sides that exist, with their speeds",
         reason: seen,
         fix: "Read the sample with rates, at a second at which both bodies exist, and relate sites on links or on a loose part.",
+      },
+      [],
+    );
+  if ("undecided" in seen)
+    return refuseWay(
+      "AutoMovieKinematicsSurfaceRolling.prepareTouch",
+      {
+        kind: "undecided",
+        value: null,
+        expected: "A converged contact-point migration rate on both curved surfaces",
+        reason: seen.undecided,
+        fix: "Use smooth analytic contact surfaces or avoid discontinuous contact ridges at the sampled state.",
       },
       [],
     );
@@ -126,6 +138,7 @@ function overLinks(
   bodies: Props["bodies"],
   a: IAutoMovieResolvedFrame,
   b: IAutoMovieResolvedFrame,
+  still: number,
 ): Reader {
   const [own, other] = [anchorFrame(a), anchorFrame(b)];
   if (own === null || other === null)
@@ -139,7 +152,7 @@ function overLinks(
   return (sample) => {
     const [low, high] = [placeIn(sample, own), placeIn(sample, other)];
     if (typeof low === "string") return low;
-    return typeof high === "string" ? high : passLinks(pair, low, high);
+    return typeof high === "string" ? high : passLinks(pair, low, high, still);
   };
 }
 
@@ -148,7 +161,8 @@ function passLinks(
   pair: ReturnType<typeof pairSurfaces>,
   low: IPlaceState,
   high: IPlaceState,
-): ISeen {
+  still: number,
+): ISeen | IUndecided {
   if (pair.type !== "round") {
     // What lies flat takes its place of touch along, so that travels over the first side alone.
     const slip: number = length(
@@ -197,14 +211,18 @@ function passLinks(
     }
   }
   if (!runs) {
-    // A centred difference balances quadratic truncation against binary64
-    // roundoff at a relative step of about epsilon^(1/3). Measure the step
-    // in radians and fractions of a contact radius, independent of tempo.
+    // Non-sphere curved-on-curved fallback: adaptively halve a scale-relative
+    // centred difference with Richardson error certification, failing closed as
+    // `undecided` if curvature/ridge discontinuities prevent convergence.
     const reach = Math.max(length(arm), length(place), over.radius, over.disc?.radius ?? 0);
     const speed = length(from.velocity.linear);
     const frequency = Math.max(length(omega), reach > 0 ? speed / reach : 0);
-    const dt = (1 / 131072) / frequency;
-    if (dt > 0 && dt < Infinity) {
+    if (frequency === 0) {
+      runs = from.velocity.linear;
+    } else {
+      let dt = (1 / 131072) / frequency;
+      if (!(dt > 0 && dt < Infinity))
+        return { undecided: "Curved contact migration step exceeded finite floating-point scaling." };
       const armAt = (t: number): Vector => {
         const at: IAutoMovieRigidTransform = {
           position: add(from.at.position, scale(from.velocity.linear, t)),
@@ -214,8 +232,29 @@ function passLinks(
         };
         return meetRound(touch, over, at).arm;
       };
-      runs = add(from.velocity.linear, scale(subtract(armAt(dt), armAt(-dt)), 0.5 / dt));
-    } else runs = from.velocity.linear;
+      const diff = (h: number): Vector => scale(subtract(armAt(h), armAt(-h)), 0.5 / h);
+      let d1 = diff(dt);
+      let d2 = diff(dt * 0.5);
+      let bestErr = length(subtract(d2, d1)) / 3;
+      let best = scale(subtract(scale(d2, 4), d1), 1 / 3);
+      const tol = Math.max(still * 1e-3, 1e-6 * Math.max(length(d2), speed));
+      const minDt = (16 * Number.EPSILON) / frequency;
+      while (bestErr > tol && dt * 0.5 > minDt) {
+        dt *= 0.5;
+        d1 = d2;
+        d2 = diff(dt * 0.5);
+        const nextErr = length(subtract(d2, d1)) / 3;
+        if (!(nextErr <= bestErr)) break;
+        bestErr = nextErr;
+        best = scale(subtract(scale(d2, 4), d1), 1 / 3);
+      }
+      const maxAccepted = Math.max(still * 0.25, 1e-4 * Math.max(length(best), speed));
+      if (!(Number.isFinite(bestErr) && bestErr <= maxAccepted))
+        return {
+          undecided: `Curved contact migration did not converge within residual bound (${bestErr} > ${maxAccepted} m/s).`,
+        };
+      runs = add(from.velocity.linear, best);
+    }
   }
   const level = (speed: Vector): number =>
     length(subtract(speed, scale(up, dot(speed, up))));
@@ -300,5 +339,10 @@ function passLoose(
 /** Speeds at a place of touch. */
 type ISeen = Omit<Touching, "state">;
 
-/** Reads the speeds from the state of all bodies, or says what is missing. */
-type Reader = (sample: IAutoMovieStagedSample) => ISeen | string;
+/** Uncertified contact-point migration residual. */
+interface IUndecided {
+  readonly undecided: string;
+}
+
+/** Reads the speeds from the state of all bodies, or says what is missing or undecided. */
+type Reader = (sample: IAutoMovieStagedSample) => ISeen | IUndecided | string;

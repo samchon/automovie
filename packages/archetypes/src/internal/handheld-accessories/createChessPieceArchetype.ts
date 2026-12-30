@@ -128,7 +128,7 @@ export function createChessPieceArchetype(
           type: "tube",
           stations: (
             [
-              [0, scaled<Dimension>(0.5 * build.flare, base)],
+              [0, scaled<Dimension>(scaled<never>(0.5, build.flare), base)],
               [build.waist, scaled<Dimension>(0.5, stem)],
               [build.neck, scaled<Dimension>(0.5, stem)],
               [build.ring, scaled<Dimension>(0.5, quantity("collar"))],

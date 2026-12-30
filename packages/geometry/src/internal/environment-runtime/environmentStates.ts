@@ -27,109 +27,150 @@ export function environmentStates(
   interface IEvent {
     readonly from: number;
     readonly row: State;
+    readonly track: ITrack;
     first: number;
   }
   interface ITrack {
     readonly events: IEvent[];
-    next: number;
+    winner: IEvent | undefined;
   }
-  // Retain at most one timeline. Calls can supply mutable declarations, even
-  // through a frozen outer list. Only path and time affect the index.
-  let timeline: {
+  interface ITimeline {
     readonly states: readonly State[];
+    readonly paths: ReadonlySet<string> | undefined;
     readonly faults: readonly [number, string][];
-    readonly tracks: ITrack[];
-  } | undefined;
+    readonly tracks: readonly ITrack[];
+    readonly events: IEvent[];
+    readonly active: ITrack[];
+    next: number;
+    start: number;
+    end: number;
+    selected: readonly State[];
+  }
   const named: IPathTree<string, Target> = { next: new Map() };
   for (const placement of placements)
     pathNode(named, placement.path).value ??= placement;
   for (const way of ways)
     pathNode(named, way.path).value ??= way;
-  return { select, placementOf };
+  return { select: prepare(), prepare, placementOf };
+
+  /** A reader owns its cursor and one history. The immutable layout owns the path tree. */
+  function prepare() {
+    let timeline: ITimeline | undefined;
+    return (states: readonly State[], at: number, report?: Report, paths?: ReadonlySet<string>): readonly State[] => {
+      if (timeline?.states === states && timeline.paths === paths && !Number.isNaN(at))
+        return sample(timeline, at, report);
+      const result = bind(states, at, report, paths);
+      timeline = result.timeline;
+      return result.selected;
+    };
+  }
 
   function placementOf(path: readonly string[]): Placement | undefined {
     const target: Target | undefined = pathValue(named, path);
     return target && "model" in target ? target : undefined;
   }
 
-  function select(
-    states: readonly State[], at: number,
-    report?: Report,
-  ): readonly State[] {
-    if (timeline?.states === states) {
-      const { faults, tracks } = timeline;
-      for (const [index, reason] of faults) {
-        if (!report) throw new RangeError(reason);
-        report(index, reason);
-      }
-      const active: IEvent[] = [];
-      for (const track of tracks) {
-        const { events } = track;
-        if (events[0]!.from > at) break;
-        // Adjacent forward samples inspect only the new event and its successor.
-        // For a jump, bracket the winner on the relevant side of the cursor.
-        let low = track.next;
-        let high = low;
-        if (low && events[low - 1]!.from > at) low = 0;
-        else if (low < events.length && events[low]!.from <= at) {
-          ++low;
-          high = low < events.length && events[low]!.from <= at ? events.length : low;
-        }
-        while (low < high) {
-          const middle = Math.floor((low + high) / 2);
-          if (events[middle]!.from > at) high = middle;
-          else low = middle + 1;
-        }
-        track.next = low;
-        active.push(events[low - 1]!);
-      }
-      // The first applicable ordinal controls position even if another row wins.
-      return active.sort((a, b) => a.first - b.first).map(({ row }) => row);
+  function sample(current: ITimeline, at: number, report?: Report): readonly State[] {
+    const { states, faults, tracks, events, active } = current;
+    for (const [index, reason] of faults) {
+      if (!report) throw new RangeError(reason);
+      report(index, reason);
     }
-    let groups = states.length > 1 && Object.isFrozen(states) ? new Map<Target, IEvent[]>() : undefined;
+    if (current.start <= at && at < current.end) return current.selected;
+    // A single sample and all seeks in the same interval need no sorting.
+    if (current.next < 0) {
+      // Stable sorting preserves the last declared winner at each tied start.
+      events.sort((a, b) => a.from - b.from);
+      for (const event of events) {
+        const history = event.track.events;
+        event.first = Math.min(event.first, history.at(-1)?.first ?? states.length);
+        history.push(event);
+      }
+    }
+    let reorder: boolean = false;
+    // A forward stream touches only crossed events. Seek each history
+    // directly on reversal or when more events than targets were skipped.
+    const limit: number = current.next + tracks.length;
+    if (current.next < 0 || at < current.start || (limit < events.length && events[limit]!.from <= at)) {
+      current.next = after(events, at);
+      active.length = 0;
+      for (const track of tracks) {
+        track.winner = track.events[after(track.events, at) - 1];
+        if (track.winner) active.push(track);
+      }
+      reorder = true;
+    } else {
+      while (current.next < events.length && events[current.next]!.from <= at) {
+        const event = events[current.next++]!;
+        const track = event.track;
+        if (!track.winner) active.push(track);
+        if (track.winner?.first !== event.first) reorder = true;
+        track.winner = event;
+      }
+    }
+    // Only the earliest applicable declaration controls output order.
+    if (reorder) active.sort((a, b) => a.winner!.first - b.winner!.first);
+    current.start = events[current.next - 1]?.from ?? -Infinity;
+    current.end = events[current.next]?.from ?? Infinity;
+    current.selected = Object.freeze(active.map(({ winner }) => winner!.row));
+    return current.selected;
+  }
+
+  function bind(
+    states: readonly State[], at: number, report?: Report, paths?: ReadonlySet<string>,
+  ): { selected: readonly State[]; timeline?: ITimeline } {
+    // A frozen list can still contain mutable rows, paths or accessors.
+    let groups = states.length > 0 && !Number.isNaN(at) && Object.isFrozen(states)
+      ? new Map<Target, ITrack>() : undefined;
+    const events: IEvent[] = [];
     const faults: [number, string][] = [];
     const held: Map<Target, State> = new Map();
+    let start: number = -Infinity;
+    let end: number = Infinity;
     for (const [index, row] of states.entries()) {
       const { path, from = -Infinity } = row;
-      if (groups && (!fixed(states, index) || !Object.isFrozen(row) || !fixed(row, "path") ||
+      if (groups && (Number.isNaN(from) || !fixed(states, index) || !Object.isFrozen(row) || !fixed(row, "path") ||
         ("from" in row && !fixed(row, "from")) || !Object.isFrozen(path) ||
         !path.every((_, i) => fixed(path, i)))) groups = undefined;
       const target: Target | undefined = pathValue(named, path);
-      if (!target || ("model" in target && target.model === null)) {
+      if (!target || ("model" in target && target.model === null) || (paths && !paths.has(JSON.stringify(path)))) {
         const reason: string = !target
-          ? `Unknown placement ${path.join("/")}` : `Placement ${path.join("/")} has no joints`;
+          ? `Unknown placement ${path.join("/")}`
+          : "model" in target && target.model === null ? `Placement ${path.join("/")} has no joints`
+          : "Select this placement before reading its pose.";
         if (!report) throw new RangeError(reason);
         if (groups) faults.push([index, reason]);
         report(index, reason);
         continue;
       }
       if (groups) {
-        const event = { from, row, first: index };
-        const events = groups.get(target);
-        if (events) events.push(event);
-        else groups.set(target, [event]);
+        if (from <= at) start = Math.max(start, from);
+        else end = Math.min(end, from);
+        let track = groups.get(target);
+        if (!track) groups.set(target, track = { events: [], winner: undefined });
+        events.push({ from, row, first: index, track });
       }
       if (from > at || from < (held.get(target)?.from ?? -Infinity)) continue;
       held.set(target, row);
     }
-    if (groups) {
-      const tracks: ITrack[] = [];
-      for (const events of groups.values()) {
-        // Stable order leaves the last declaration at a tied time last.
-        events.sort((a, b) => a.from - b.from);
-        let first = states.length;
-        let next = 0;
-        for (const event of events) {
-          first = Math.min(first, event.first);
-          event.first = first;
-          if (event.from <= at) ++next;
-        }
-        tracks.push({ events, next });
-      }
-      tracks.sort((a, b) => a.events[0]!.from - b.events[0]!.from);
-      timeline = { states, faults, tracks };
+    const selected: State[] = [...held.values()];
+    if (!groups) return { selected };
+    const timeline: ITimeline = {
+      states, paths, faults, start, end, next: -1, selected: Object.freeze(selected),
+      tracks: [...groups.values()], events, active: [],
+    };
+    return { selected, timeline };
+  }
+
+  function after(events: readonly IEvent[], at: number): number {
+    let low: number = 0;
+    let high: number = events.length;
+    while (low < high) {
+      const middle: number = Math.floor((low + high) / 2);
+      if (events[middle]!.from > at) high = middle;
+      else low = middle + 1;
     }
-    return [...held.values()];
+    return low;
   }
 }
 

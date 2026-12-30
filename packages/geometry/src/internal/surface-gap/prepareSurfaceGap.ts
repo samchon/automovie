@@ -4,6 +4,7 @@ import type {
   IAutoMovieRigSolid,
 } from "@automovie/interface";
 
+import { rotateVector } from "../rotation/quaternion/rotateVector";
 import type { ISeparationCore } from "../shape-separation/ISeparationCore";
 import { prepareSeparationCore } from "../shape-separation/prepareSeparationCore";
 import { prepareSeparationHull } from "../shape-separation/prepareSeparationHull";
@@ -59,6 +60,25 @@ export function prepareSurfaceGap(
       source,
       tell,
     );
-    return drawn && packSurfaceGapTriangles(drawn.corners, drawn);
+    if (!drawn) return null;
+    const body = packSurfaceGapTriangles(drawn.corners, drawn);
+    if (source.kind !== "mesh") return body;
+    const { position, rotation } = source.transform;
+    if (position.x === 0 && position.y === 0 && position.z === 0 &&
+      rotation.x === 0 && rotation.y === 0 && rotation.z === 0 && rotation.w === 1)
+      return body;
+    // Wrapping culls whole links before it asks for a gap. Keep that
+    // enclosing ball in link space and the shared tree in mesh space.
+    const [x, y, z] = body.centre;
+    const turned = rotateVector(rotation, { x: x!, y: y!, z: z! });
+    const centre = Float64Array.of(position.x + turned.x, position.y + turned.y, position.z + turned.z);
+    const size = Math.abs(x!) + Math.abs(y!) + Math.abs(z!) + body.reach +
+      Math.abs(position.x) + Math.abs(position.y) + Math.abs(position.z);
+    // Cover the two cross products of the turn and the final addition.
+    const reach = body.reach + 32 * (Number.EPSILON * size + Number.MIN_VALUE);
+    return {
+      ...body, centre, reach, local: body,
+      frame: { position: { ...position }, rotation: { ...rotation } },
+    };
   }
 }

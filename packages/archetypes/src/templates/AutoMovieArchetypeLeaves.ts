@@ -1,4 +1,4 @@
-import type { IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
+import type { IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartAxis, IAutoMoviePartUse } from "@automovie/interface";
 import type { IMountedPart } from "../internal/templates/IMountedPart";
 import { declareLeavesPart } from "../internal/templates/declareLeavesPart";
 
@@ -8,8 +8,8 @@ export namespace AutoMovieArchetypeLeaves {
     readonly base: string;
     readonly body: IAutoMoviePart | IAutoMoviePartUse;
     readonly leaves: Readonly<Record<string, Omit<IMountedPart, "joint"> & {
-      readonly swing: readonly [number, number];
-      readonly home?: number;
+      readonly swing: Exclude<IAutoMoviePartAxis["range"], "endless">;
+      readonly home?: IAutoMoviePartAxis["home"];
     }>>;
     readonly publish?: Pick<IAutoMoviePartAssembly, "ports" | "controls" | "sites" | "bands" | "totalKg" | "rig">;
   }

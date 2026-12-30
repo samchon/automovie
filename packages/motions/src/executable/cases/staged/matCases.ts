@@ -39,7 +39,7 @@ export function matCases(): readonly IStagedCase[] {
 }
 
 /** What is seen of each repetition of an exercise that needs nothing but the mat. */
-function onMat(kind: Exclude<AutoMovieMotionExercise.Kind, AutoMovieMotionExercise.AlternatingKind>, shows: (n: number) => setCase.ISeen): IStagedCase {
+function onMat(kind: Exclude<AutoMovieMotionExercise.Kind, AutoMovieMotionExercise.AlternatingKind | AutoMovieMotionExercise.WalkingKind | AutoMovieMotionExercise.HeldKind>, shows: (n: number) => setCase.ISeen): IStagedCase {
   return exerciseCase(`mat-${kind}`, { kind }, { also: setCase.TWICE.flatMap(shows) });
 }
 

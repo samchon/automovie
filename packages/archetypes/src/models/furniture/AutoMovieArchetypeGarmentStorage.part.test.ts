@@ -33,3 +33,21 @@ test("carries hangers on the rail between the posts of a garment rack", (): void
 
 test("refuses a hanger narrower than the tips of its arms", (): void =>
   refusePart(GarmentStorage.part({ width: 0.02 }), /heights must increase/));
+
+test("the chosen hanger span supports both shoulders irrespective of its reach", () =>
+  readPart(GarmentStorage.part({
+    width: 0.4, height: 0.25, hookHeight: 0.1,
+    stock: 0.01, shoulderStock: 0.02, mass: 0.19,
+    build: {
+      support: 0,
+      arm: [
+        { out: 0, fall: 0, joint: 1, tip: 0 },
+        { out: 0.3, fall: 0, joint: 1, tip: 0 },
+        { out: 1, fall: 1, joint: 0, tip: 1 },
+      ],
+    },
+  }), (hanger) => {
+    hanger.stands("leftShoulder", [0.03, 0.16, 0], [0, 1, 0]);
+    hanger.stands("rightShoulder", [-0.03, 0.16, 0], [0, 1, 0]);
+    assert.ok(Math.abs(hanger.weigh().mass - 0.19) <= 1e-9);
+  }));

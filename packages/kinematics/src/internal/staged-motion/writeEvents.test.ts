@@ -3,9 +3,42 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { GROUND_RIG } from "../test/GROUND_RIG";
+import { playStated } from "../test/playStated";
 import { relateBodies } from "../test/relateBodies";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { atMoment } from "../test/trial/atMoment";
+import { createBlockRig } from "../test/trial/createBlockRig";
+import { onBody } from "../test/trial/onBody";
 import { writeEvents } from "./writeEvents";
+
+test("a momentary impulse marks the pushed body alone at the start of its outgoing span", () => {
+  for (const [target, axes, reversed] of [["load", "axes", false], ["parcel", "frame", true]] as const) {
+    const ids: string[] = reversed ? [axes, target] : [target, axes];
+    const { staging, schedule, numberOf } = playStated({
+      end: 2, instants: { struck: 0.625 },
+      bodies: ids.map((id) => ({ id, rig: createBlockRig({
+        id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [],
+      }) })),
+      statements: [{
+        type: "influence", id: "push", when: { type: "moment", at: atMoment("struck") },
+        law: { type: "impulse", at: onBody(target), in: onBody(axes), impulse: { x: 3, y: 0, z: 0 } },
+      }],
+    });
+    const index = numberOf("push");
+    const read = (start: number, end: number, cut = false) => writeEvents(
+      cut ? { ...staging, statements: staging.statements.map((one, i) =>
+        i === index ? { ...one, cuts: Int32Array.of(one.from) } : one) } : staging,
+      schedule, { start, end }, [], new Int32Array(staging.statements.length).fill(-1),
+      ({ reason }) => assert.fail(reason),
+    ).filter(({ statement }) => statement.path.at(-1) === "push")
+      .map(({ second, kind, bodies }) => [second, kind, ...bodies]);
+    const event = [[0.625, "begin", ids.indexOf(target)]];
+    assert.deepEqual(read(0, 2), event);
+    assert.deepEqual(read(0, 0.625), []);
+    assert.deepEqual(read(0.625, 2), event);
+    assert.deepEqual(read(0, 2, true), []);
+  }
+});
 
 test.each([8, 16])("rejected impacts leave the relation address unread across %i writes", (count) => {
   const on = (body: number): IAutoMovieResolvedFrame => ({
@@ -115,11 +148,14 @@ test("an environment state set writes a change event at its solved instant", () 
     rank: null,
   };
   const nextStaging = { ...staging, statements: [...staging.statements, setStatement] };
-  const runAt = (second: number) => {
+  const runAt = (second: number, cancelled = false) => {
     const seconds = Float64Array.from(schedule.seconds);
     seconds[cue.from] = second;
     return writeEvents(
-      nextStaging,
+      cancelled ? {
+        ...nextStaging,
+        statements: [...staging.statements, { ...setStatement, cuts: Int32Array.of(cue.from) }],
+      } : nextStaging,
       { ...schedule, seconds },
       { start: 0, end: 2 },
       [],
@@ -128,6 +164,9 @@ test("an environment state set writes a change event at its solved instant", () 
     );
   };
   const first = runAt(0.6).filter(({ kind }) => kind === "change");
+  const cut = runAt(0.6, true);
+  assert.deepEqual(cut.filter(({ kind }) => kind === "change"), []);
+  assert.deepEqual(cut.filter(({ kind }) => kind === "instant"), runAt(0.6).filter(({ kind }) => kind === "instant"));
   assert.deepEqual(first.map(({ second, statement, bodies, relation }) => [second, statement.path, Array.from(bodies), relation]), [
     [0.6, ["switch"], [], -1],
   ]);

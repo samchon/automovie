@@ -1,5 +1,8 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { buildPart } from "../../../internal/test/archetypes/buildPart";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
@@ -12,6 +15,21 @@ test.each([
 ] as const)("stands a %s on its ends with the whole reach forward", (kind, kg, size) =>
   assertObjectPart(Rake.part({ kind }), { kg, size }),
 );
+
+test("leaves the grip and head when a comb count is refused", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    for (const tines of [1, 2.5, 0x1_0000_0000]) {
+      const result = buildPart(compiler, Rake.part({ tines }));
+      assert.deepEqual(result.told, [["tines", tines]]);
+      assert.deepEqual(result.sites, ["grip"]);
+      assert.ok(result.parts.some((id) => id.includes("head")));
+      assert.ok(result.parts.every((id) => !id.includes("tine")));
+    }
+  } finally {
+    compiler.close();
+  }
+});
 
 test("puts the edge of a deeper hoe on the ground at its reach", () =>
   readObjects(

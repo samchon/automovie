@@ -6,15 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryConstructionRelativeTolerance } from "../../../geometry/construction/AutoMovieGeometryConstructionRelativeTolerance";
-import { AutoMovieGeometryNaturalSpline } from "../../../geometry/curve/AutoMovieGeometryNaturalSpline";
 import { AutoMovieGeometryLoftContract } from "../../../geometry/loft/AutoMovieGeometryLoftContract";
 import type { IAutoMovieViewHermite } from "../../../geometry/loft/IAutoMovieViewHermite";
 import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { createNaturalSpline } from "../../curve-interpolation/createNaturalSpline";
 import { create as createViewHermite } from "../engineViewHermite/create";
-import { at as atViewParameter } from "../engineViewParameter/at";
-import { contains as containsViewParameter } from "../engineViewParameter/contains";
+import { mapStation } from "../engineViewParameter/mapStation";
 import { prepare as prepareViewParameter } from "../engineViewParameter/prepare";
 import { readViewOutlineError } from "./readViewOutlineError";
 
@@ -111,9 +110,9 @@ export function create(
   for (let i: number = 0; i < count; ++i) {
     const s: number = xs[i]!;
     // A knot outside the parameter's domain has no source parameter.
-    if (!containsViewParameter(chosen, s))
+    const param: number | null = mapStation(chosen, s);
+    if (param === null)
       return refuse("outline", "$input.knots", knots, "source parameters do not increase through the source knots");
-    const param: number = atViewParameter(chosen, s);
     if (i > 0 && !(param > parameters[i - 1]!))
       return refuse("outline", "$input.knots", knots, "source parameters do not increase through the source knots");
     parameters[i] = param;
@@ -132,7 +131,7 @@ export function create(
       );
   }
   const spline: IAutoMovieNaturalCubicSpline =
-    AutoMovieGeometryNaturalSpline.create(parameters, ys);
+    createNaturalSpline(parameters, ys, false);
 
   // Detects overflow of this code's own spline solve, not an invalid input.
   if (spline.curvatures.some(AutoMovieGeometryMath.overflowsBinary64))

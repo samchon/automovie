@@ -1,4 +1,4 @@
-import type { IAutoMoviePartAxis } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAxis } from "@automovie/interface";
 
 import type { IStandingBodies } from "./IStandingBodies";
 
@@ -23,6 +23,12 @@ export namespace IBoneTree {
     /** The bone that carries it, in whose coordinates `at` and `turn` stand; none on the base. */
     readonly parent?: string;
 
+    /** An internal placement frame publishes its sites without adding a bone port. */
+    readonly internal?: boolean;
+
+    /** Optional fixed frame on the parent in which to state this bone's position and turn. */
+    readonly basis?: IStandingBodies.IPlace;
+
     /**
      * How it moves on that bone, from the axis nearest to that bone to the one nearest to
      * itself; fast when absent. Each is a public control of its name.
@@ -35,6 +41,9 @@ export namespace IBoneTree {
 
   /** One axis through the origin of a bone. */
   export interface IAxis extends Pick<IAutoMoviePartAxis, "range" | "home" | "drive"> {
+    /** Zero fixes this axis at rest and omits its public control. */
+    readonly enabled?: IAutoMovieModelDeclaration.IExpression<never>;
+
     /** `hinge` when absent. */
     readonly type?: IAutoMoviePartAxis["type"];
 

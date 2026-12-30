@@ -7,7 +7,10 @@ import type {
 import type { ITurnedPoint } from "../form-geometry/ITurnedPoint";
 import { creaseMesh } from "../mesh-building/creaseMesh";
 import { transformMesh } from "../mesh-building/transformMesh";
+import { drawingBudget } from "../model-form/drawingBudget";
+import { ellipsePoints } from "../model-form/ellipsePoints";
 import { modelDrawingMesh } from "../model-form/modelDrawingMesh";
+import { roundSegments } from "../model-form/roundSegments";
 import { turnMeridian } from "../model-form/turnMeridian";
 import type { IFinishCell } from "./IFinishCell";
 import type { IFinishRuler } from "./IFinishRuler";
@@ -33,9 +36,10 @@ export function finishTurned(
     ? cellWall(cell)
     : undefined;
   const [first, second] = SECTION_AXES[axis];
+  const points = meridianPoints(meridian, ruler.unit);
   const profile: readonly ITurnedPoint[] = round
-    ? followRoundWall(round, meridian, ruler, cell.middle.y)
-    : meridian.map(([radius, height, flare]): ITurnedPoint => {
+    ? followRoundWall(round, points, ruler, cell.middle.y)
+    : points.map(([radius, height, flare]): ITurnedPoint => {
       if (flare !== undefined)
         throw new RangeError("Only a meridian told in a wall round the part's own axis follows its flare.");
       const x: number = ruler.across(radius, second);
@@ -51,6 +55,43 @@ export function finishTurned(
     }),
   );
   return axis === "y" ? mesh : transformMesh(mesh, { rotation: TURNS[axis] });
+}
+
+/** Resolve both coordinates in the same unit before following a varying wall. */
+function meridianPoints(
+  meridian: IAutoMovieModelDrawingFinish.ITurned["meridian"],
+  unit: number,
+): readonly IAutoMovieModelDrawingFinish.IMeridianPoint[] {
+  type Point = IAutoMovieModelDrawingFinish.IMeridianPoint;
+  if (meridian.every((item): item is Point => !("center" in item))) return meridian;
+  const points: Point[] = [];
+  for (const item of meridian) {
+    if (!("center" in item)) {
+      points.push(item);
+      continue;
+    }
+    const { radius, from, to, flare, center } = item;
+    const span = Math.abs(to - from);
+    if (radius <= 0 || span === 0 || span >= 360)
+      throw new RangeError("A meridian arc requires a positive radius and part of one turn.");
+    const segments = item.segments ?? roundSegments(radius * unit, span, { from: Math.min(from, to) });
+    drawingBudget(points.length + segments + 1);
+    const radii = { x: radius, y: radius };
+    const arc = { center: { x: 0, y: 0 }, radii, from, to, segments };
+    for (const { x, y } of ellipsePoints(arc, radii, segments)) {
+      const r = offset(center[0], x);
+      const h = offset(center[1], y);
+      points.push(flare === undefined ? [r, h] : [r, h, flare]);
+    }
+  }
+  return points;
+}
+
+function offset(
+  measure: IAutoMovieModelDrawingFinish.Measure,
+  units: number,
+): IAutoMovieModelDrawingFinish.Measure {
+  return typeof measure === "number" ? [measure, units] : [measure[0], measure[1] + units];
 }
 
 /** A ring whose inside lies on the axis is a solid that runs from the axis back to it. */

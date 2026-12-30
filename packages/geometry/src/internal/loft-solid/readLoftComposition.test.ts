@@ -86,6 +86,49 @@ test("a part that is laid over the hollow of a cut without a round stays where i
   }
 });
 
+test("the final union comparison retains no gap entry or wrapper", () => {
+  const detail = 1.437501879;
+  const children = [[0, 11, 0], [0, -11, 0], [0, 100, 0]].map((point, i) => {
+    const part = ball(String(i), point as AutoMovieVector3Tuple);
+    return { ...part, solid: { ...part.solid, detail } };
+  });
+  const [a, b] = children.slice(0, 2).map((part) => readLoftComposition(part, 0, 0, 0)!);
+  const expected = blendLoftReadings(a!, b!, JOIN);
+  assert.ok(expected !== a && expected !== b);
+  const push = Array.prototype.push;
+  const min = Math.min;
+  for (const count of [8, 16]) {
+    for (const missing of [false, true]) {
+      const nodes = missing ? children : children.slice(0, 2);
+      const unions: ILoftComposition[] = Array.from({ length: count }, () =>
+        ({ type: "union", radius: JOIN, children: nodes }));
+      let appends = 0;
+      let cellMinima = 0;
+      let readings: (ILoftComposition.IReading | null)[];
+      try {
+        Array.prototype.push = function (this: unknown[], ...items: unknown[]): number {
+          const skin = items[0];
+          if (skin && typeof skin === "object" && "cell" in skin &&
+              "reading" in skin && "slope" in skin) ++appends;
+          return push.apply(this, items);
+        };
+        Math.min = (...values: number[]): number => {
+          if (values.length === 2 && values[0] === detail && values[1] === detail) ++cellMinima;
+          return min(...values);
+        };
+        readings = unions.map((tree) => readLoftComposition(tree, 0, 0, 0));
+      } finally {
+        Array.prototype.push = push;
+        Math.min = min;
+      }
+      // One cell minimum for the gap and one for the blend. A wrapper takes a third.
+      assert.equal(cellMinima, (missing ? 3 : 2) * count);
+      assert.equal(appends, missing ? count : 0);
+      for (const reading of readings) assert.deepEqual(reading, expected);
+    }
+  }
+});
+
 test("a join of many children looks at each of them once and reads what a join of one after another does", () => {
   const places: AutoMovieVector3Tuple[] = [[0, 11, 0], [0, 0, 11], [0, -11, 0], [0, 0, -11]];
   let details: number = 0;
@@ -350,4 +393,16 @@ test("findActiveBlendDetail evaluates base explicitly under measureLoftGap oppos
   assert.equal(sharedReading.distance, separateReading.distance);
   assert.equal(sharedReads, singleReads, `expected repeated solid to be read once (${sharedReads} vs ${singleReads})`);
   assert.ok(Math.abs(singleReading.distance) < 0.05);
+});
+
+test("a separated union needs one triangle search beyond the root boxes", () => {
+  for (const count of [4, 8]) {
+    const children = Array.from({ length: count }, (_, i) => ball(String(i), [0, 0, 80 * i]));
+    const tree: ILoftComposition = { type: "union", radius: 0, children };
+    const searched = new Map<ILoftComposition.IPart, ILoftWindingEvidence>();
+    const read = readLoftComposition(tree, 0, 11, 0, Infinity, searched);
+    const exhaustive = children.map((part) => readLoftComposition(part, 0, 11, 0)!.distance);
+    assert.equal(read!.distance, Math.min(...exhaustive));
+    assert.deepEqual([...searched.keys()], [children[0]]);
+  }
 });

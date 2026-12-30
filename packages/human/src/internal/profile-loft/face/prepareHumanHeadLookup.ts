@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHead } from "./IHumanHead";
 import { indexHumanHeadSamples } from "./indexHumanHeadSamples";
+import { projectHumanNasalWall } from "./projectHumanNasalWall";
 
 /** Nets from which the skin before a point of the face and beside a point of the ear is looked for. */
 const NET: INet = { from: 1.1, to: 2.7, step: 0.04, turns: [0, 90], turn: 4 };
@@ -25,6 +26,7 @@ export function prepareHumanHeadLookup(
 ): {
   readonly at: (first: number, second: number) => number;
   readonly slope: (first: number, second: number) => readonly [number, number];
+  readonly nasalSupport: (origin: AutoMovieVector3Tuple, sin: number, cos: number) => ReturnType<typeof projectHumanNasalWall>;
 } {
   const net = view === "front" ? NET : BESIDE;
   const [a, b, along] = view === "front"
@@ -34,8 +36,8 @@ export function prepareHumanHeadLookup(
   // samples its own section grid once when a surface point is requested.
   type INode = { readonly place: number; readonly turn: number; readonly at: AutoMovieVector3Tuple; slopes?: ISlopes };
   type ISlopes = { readonly byPlace: AutoMovieVector3Tuple; readonly byTurn: AutoMovieVector3Tuple };
+  const grid: INode[] = [];
   function sample(): (first: number, second: number) => INode {
-    const grid: INode[] = [];
     for (let place: number = net.from; place < net.to; place += net.step)
       for (
         let turn: number = net.turns[0];
@@ -50,6 +52,13 @@ export function prepareHumanHeadLookup(
     );
     return (first, second) => grid[find(first, second)]!;
   }
+  // A small projected miss can still span most of a cell at the silhouette.
+  // Bound every tangent correction in the parameter plane as well.
+  const localStep = (way: readonly [number, number]): boolean => {
+    const p = way[0] / net.step;
+    const t = way[1] / net.turn;
+    return p * p + t * t <= 0.005 * 0.005;
+  };
   let find: ReturnType<typeof sample> | undefined;
   interface IResult {
     readonly first: number;
@@ -69,7 +78,8 @@ export function prepareHumanHeadLookup(
       return previous;
     find ??= sample();
     const away = (at: AutoMovieVector3Tuple): number => {
-      const [x, y]: [number, number] = [at[a] - first, at[b] - second];
+      const x = at[a] - first;
+      const y = at[b] - second;
       return x * x + y * y;
     };
     let nearest: INode = find(first, second);
@@ -83,7 +93,8 @@ export function prepareHumanHeadLookup(
       { at }: INode,
       { byPlace, byTurn }: ISlopes,
     ): readonly [number, number] | undefined => {
-      const [x, y]: [number, number] = [first - at[a], second - at[b]];
+      const x = first - at[a];
+      const y = second - at[b];
       const area: number = byPlace[a] * byTurn[b] - byPlace[b] * byTurn[a];
       return Math.abs(area) < 1e-9
         ? undefined
@@ -100,13 +111,16 @@ export function prepareHumanHeadLookup(
     }
     nearest.slopes ??= slopesAt(nearest);
     let slopes: ISlopes = nearest.slopes;
+    // The net shares its initial tangent across targets. Subsequent
+    // corrections belong to this search and can update one pair in place.
+    let corrected: ISlopes | undefined;
     let fresh: boolean = true;
     let share: number = 1;
     let last: number = Infinity;
     // Beyond the outline of the face no round comes nearer any more, and the nearest place stands.
     for (
       let round: number = 0;
-      round < ROUNDS && nearestAway > CLOSE * CLOSE && last > CLOSE;
+      round < ROUNDS && nearestAway > 0 && last > CLOSE;
       ++round
     ) {
       const way: readonly [number, number] | undefined = wayFrom(
@@ -114,62 +128,85 @@ export function prepareHumanHeadLookup(
         slopes,
       );
       if (!way) break;
+      if (nearestAway <= CLOSE * CLOSE && localStep(way)) {
+        const correction = way[0] * slopes.byPlace[along] + way[1] * slopes.byTurn[along];
+        if (Math.abs(correction) <= CLOSE) break;
+      }
       // The face depth can finish on the secant after a successful step.
       // Keep the correction inside the tangent neighbourhood and within
       // one two-hundredth of a grid interval (at most 0.02 degrees around the
       // head). At a grazing angle even a small projected miss can need a
       // long step along the skin. The ear has its own seating constraint.
-      if (view === "front" && !fresh && nearestAway < TANGENT_SQUARED) {
-        const p = way[0] / net.step;
-        const t = way[1] / net.turn;
-        if (p * p + t * t <= 0.005 * 0.005) {
-          const depth = nearest.at[along] + way[0] * slopes.byPlace[along] + way[1] * slopes.byTurn[along];
+      if (view === "front" && !fresh && nearestAway < TANGENT_SQUARED && localStep(way)) {
+        const correction = way[0] * slopes.byPlace[along] + way[1] * slopes.byTurn[along];
+        // Near a grazing incidence the depth changes much faster than
+        // the projection. Keep solving on the surface in that case.
+        if (correction * correction <= 4 * nearestAway) {
+          const depth = nearest.at[along] + correction;
           previous = { first, second, nearest, nearestAway, slopes, fresh, slopesAt, wayFrom, depth };
           return previous;
         }
       }
-      const [up, over]: [number, number] = [
-        share * Math.max(-net.step, Math.min(net.step, way[0])),
-        share * Math.max(-net.turn, Math.min(net.turn, way[1])),
-      ];
+      const up = share * Math.max(-net.step, Math.min(net.step, way[0]));
+      const over = share * Math.max(-net.turn, Math.min(net.turn, way[1]));
       const next: INode = {
         place: nearest.place + up,
         turn: nearest.turn + over,
         at: skin(nearest.place + up, nearest.turn + over),
       };
-      const moved: AutoMovieVector3Tuple = V.sub(next.at, nearest.at);
       const now: number = away(next.at);
       if (now < nearestAway) {
+        const moved = V.sub(next.at, nearest.at);
         last = V.norm(moved);
         // A step of the net is one unit along either way. Skip Broyden's rank-1
         // update once steps drop below 1e-5 of a cell so float64 cancellation in
         // `next.at - nearest.at` is never amplified by dividing by `p² + t²`.
-        const [p, t]: [number, number] = [up / net.step, over / net.turn];
+        const p = up / net.step;
+        const t = over / net.turn;
         const norm2: number = p * p + t * t;
         if (norm2 > 1e-10) {
-          const missed: AutoMovieVector3Tuple = V.scale(
-            V.sub(
-              moved,
-              V.combine([
-                [up, slopes.byPlace],
-                [over, slopes.byTurn],
-              ]),
-            ),
-            1 / norm2,
-          );
-          slopes = {
-            byPlace: V.add(slopes.byPlace, V.scale(missed, p / net.step)),
-            byTurn: V.add(slopes.byTurn, V.scale(missed, t / net.turn)),
-          };
+          // Apply the rank-one correction directly to the two tangent
+          // columns. Keep the seed slopes intact for other targets.
+          const a = slopes.byPlace;
+          const b = slopes.byTurn;
+          const inverse = 1 / norm2;
+          const dx = (moved[0] - (0 + up * a[0] + over * b[0])) * inverse;
+          const dy = (moved[1] - (0 + up * a[1] + over * b[1])) * inverse;
+          const dz = (moved[2] - (0 + up * a[2] + over * b[2])) * inverse;
+          const along = p / net.step;
+          const around = t / net.turn;
+          corrected ??= { byPlace: [0, 0, 0], byTurn: [0, 0, 0] };
+          const { byPlace, byTurn } = corrected;
+          byPlace[0] = a[0] + dx * along;
+          byPlace[1] = a[1] + dy * along;
+          byPlace[2] = a[2] + dz * along;
+          byTurn[0] = b[0] + dx * around;
+          byTurn[1] = b[1] + dy * around;
+          byTurn[2] = b[2] + dz * around;
+          slopes = corrected;
         }
-        [nearest, nearestAway, fresh, share] = [next, now, false, 1];
+        nearest = next;
+        nearestAway = now;
+        fresh = false;
+        share = 1;
       } else if (fresh) share /= 4;
-      else [slopes, fresh] = [slopesAt(nearest), true];
+      else {
+        slopes = slopesAt(nearest);
+        fresh = true;
+      }
     }
     previous = { first, second, nearest, nearestAway, slopes, fresh, slopesAt, wayFrom };
     return previous;
   };
   return {
+    nasalSupport: (origin, sin, cos) => {
+      let support: ReturnType<typeof projectHumanNasalWall> | undefined;
+      return (left, out) => {
+        find ??= sample();
+        support ??= projectHumanNasalWall(skin, grid, origin, sin, cos);
+        return support(left, out);
+      };
+    },
     at: (first, second) => {
       const result = search(first, second);
       if (result.depth !== undefined) return result.depth;
@@ -179,8 +216,11 @@ export function prepareHumanHeadLookup(
       const rest: readonly [number, number] | undefined = nearestAway < TANGENT_SQUARED
         ? wayFrom(nearest, slopes)
         : undefined;
+      const correction = rest && localStep(rest)
+        ? rest[0] * slopes.byPlace[along] + rest[1] * slopes.byTurn[along]
+        : 0;
       result.depth = nearest.at[along] +
-        (rest ? rest[0] * slopes.byPlace[along] + rest[1] * slopes.byTurn[along] : 0);
+        (Math.abs(correction) <= CLOSE || correction * correction <= 4 * nearestAway ? correction : 0);
       return result.depth;
     },
     slope: (first, second) => {

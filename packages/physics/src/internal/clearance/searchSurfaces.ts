@@ -17,7 +17,8 @@ import { readSurfaceTriangle } from "./readSurfaceTriangle";
  *
  * @param within Give up beyond this distance. It lies above `touch`.
  * @param touch Search no further once they are as near as this.
- * @param work Its `found` receives the separation, from A to B.
+ * @param work Its `found` receives the separation, from A to B, and its `searchError` how far
+ *   rounding may move the distance.
  * @returns The distance, or `Infinity` when none is nearer than `within`.
  */
 export function searchSurfaces(
@@ -83,6 +84,8 @@ export function searchSurfaces(
   const tz: number = dpz + qaw * uz + cax * uy - cay * ux;
 
   let least: number = Infinity;
+  const { searchError } = work;
+  searchError.under = searchError.over = 0;
   // The header of a tree has the ball of its root behind the number of its nodes.
   if (between(a, 1, b, 1) >= within) return least;
   const ballsA: Float64Array = readSurfaceBalls(work, a);
@@ -233,6 +236,10 @@ export function searchSurfaces(
             )
           ) {
             least = found.distance;
+            // Also a pair that a nearer one replaced may lie nearer than it was read.
+            const { certified, sphere } = separation;
+            searchError.under = Math.max(searchError.under, certified ? least - sphere.near : separation.under);
+            searchError.over = certified ? sphere.far - least : separation.over;
             if (least <= touch) return least;
           }
         }

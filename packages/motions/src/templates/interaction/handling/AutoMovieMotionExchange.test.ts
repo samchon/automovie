@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { armBase } from "../../../internal/test/staging/armBase";
 import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
@@ -16,6 +17,7 @@ import { playActs } from "../../../internal/test/staging/playActs";
 import { readClosingGap } from "../../../internal/test/staging/readClosingGap";
 import { reacherTip } from "../../../internal/test/staging/reacherTip";
 import { traceContact } from "../../../internal/test/staging/traceContact";
+import { velocityAt } from "../../../internal/test/staging/velocityAt";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionExchange } from "./AutoMovieMotionExchange";
@@ -55,12 +57,40 @@ describe("What passes between partners", (): void => {
     });
     base?.check(played);
     for (const [name, second] of [["gives/offered", 1], ["gives/leaves", 1.3], ["gives/end", 2]] as const) assertNear(played.second(name), second, name);
+    for (const body of ["giver", "taker", "member", "cube"])
+      assertActJoins(played, body, body === "cube" ? ["top", "bottom"] : ["tip"], ["gives/offered", "gives/leaves", "gives/end"]);
     for (const second of [1, 1.15, 1.3]) assertNear(distanceOf(played.frame("cube", "middle", second, "left").position, MEETS), 0, `offered at ${second}`);
     for (const second of [0, 0.5, 1, 1.3]) assertNear(distanceOf(played.frame("giver", "tip", second, "left").position, played.frame("cube", "top", second, "left").position), 0, `giver at ${second}`);
     for (const second of [1, 1.3, 2, 3]) assertNear(distanceOf(played.frame("taker", "tip", second).position, played.frame("cube", "bottom", second).position), 0, `partner at ${second}`);
     assertNear(distanceOf(played.frame("giver", "tip", 2).position, BACK), 0, "the giver comes back");
     assertNear(played.value("member", "bend", 1), -80, "the member is closed while the thing is offered", 0.01);
     assertNear(played.value("member", "bend", 1.25), -30, "it is open before the giver lets go", 0.51);
+  });
+
+  test("a balanced recipient takes over at the offer without a dwell", (): void => {
+    const base = armBase("gives", "taker");
+    // The receiving post faces back toward the giver, so its base and floor turn together.
+    const start = base.floor.start!;
+    const floor = { ...base.floor, start: { ...start, place: {
+      position: { x: 0, y: -0.2, z: 1.2 }, rotation: both[1]!.start!.place.rotation,
+    } } };
+    const played = playActs({
+      seconds: 3, bodies: [both[0]!, base.mount(both[1]!), floor, cube],
+      statements: [AutoMovieMotionExchange.handOver({
+        ...offers, dwell: 0, bearings: [base.bearing], balanced: base.balanced,
+        answer: { type: "takes", grip: { a: takerTip, b: onPart("cube", "bottom"), hold: OPEN }, closes: null, holds: null, opens: null },
+        returns: [{ end: giverTip, target: worldAt(BACK), arrives: 0.7, stance: UNSTATED }],
+      })],
+    });
+    base.check(played);
+    const at = played.second("gives/offered");
+    assertNear(at, 1, "offer");
+    assert.equal(played.second("gives/leaves"), at);
+    assert.equal(played.second("gives/way/passes/parts"), at);
+    for (const id of ["giver", "taker", "cube"]) assertActJoins(played, id, [null], ["gives/offered", "gives/end"]);
+    assertNear(distanceOf(played.frame("giver", "tip", at, "left").position, played.frame("cube", "top", at, "left").position), 0, "giver holds up to the offer");
+    for (const second of [at, at + 0.35, at + 0.7])
+      assertNear(distanceOf(played.frame("taker", "tip", second).position, played.frame("cube", "bottom", second).position), 0, "recipient holds from the offer");
   });
 
   test("seconds that are drawn are drawn once for all that ends with them", (): void => {
@@ -166,10 +196,18 @@ describe("What passes between partners", (): void => {
     });
     for (const [name, second] of [["greets/contact", 1], ["greets/closed", 1.2], ["greets/shaken", 2], ["greets/leaves", 2.3], ["greets/end", 2.3]] as const) assertNear(played.second(name), second, name);
     for (const second of [1, 1.3, 1.5, 1.9, 2.3]) assertNear(distanceOf(played.frame("giver", "tip", second, "left").position, played.frame("taker", "tip", second, "left").position), 0, `together at ${second}`);
-    // A quarter of the period after its begin the shake is at its first turn. One period later it has fallen to half.
-    assertNear(played.frame("giver", "tip", 1.3).position.y, MEETS.y + 0.03, "first turn", 0.002);
-    assertNear(played.frame("giver", "tip", 1.7).position.y, MEETS.y + 0.015, "third turn", 0.002);
-    assertNear(played.frame("giver", "tip", 1.9).position.y, MEETS.y - 0.015, "fourth turn", 0.002);
+    for (const body of ["giver", "taker"])
+      assertActJoins(played, body, ["tip"], ["greets/contact", "greets/closed", "greets/shaken", "greets/leaves"]);
+    // The shake has grown in 0.1 s after its begin and fades from 0.1 s before its end. Both are turns of the wave.
+    for (const second of [1.3, 1.9]) for (const body of ["giver", "taker"]) {
+      const [before, behind] = (["left", "right"] as const).map((side) => velocityAt(played, body, "tip", second, side));
+      assertNear(distanceOf(before!, behind!), 0, `${body} goes on at ${second}`);
+    }
+    // The first crest follows the opening ramp. The next crest and trough use half the amplitude.
+    for (const [second, rise] of [[1.3, 0.03], [1.7, 0.015], [1.9, -0.015], [2, 0], [2.3, 0]] as const)
+      for (const side of ["left", "right"] as const)
+        for (const body of ["giver", "taker"])
+          assertNear(played.frame(body, "tip", second, side).position.y, MEETS.y + rise, `${body} at ${second} from the ${side}`, 0.002);
   });
 
   test("an end that is refused stays offered for its time and goes back", (): void => {

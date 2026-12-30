@@ -1,14 +1,17 @@
-import {
-  AutoMovieGeometrySolidVector as V,
-  type AutoMovieGeometryLoftAssembly,
-} from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
 } from "@automovie/interface";
 
+import { HUMAN_SKIN_JOINS } from "../HUMAN_SKIN_JOINS";
+import type { IHumanSkinSketch } from "../IHumanSkinSketch";
+import { HUMAN_EAR_FORM } from "./HUMAN_EAR_FORM";
 import type { IHumanEar } from "./IHumanEar";
+import type { IHumanEarForm } from "./IHumanEarForm";
 import { drawHumanEarHollow } from "./drawHumanEarHollow";
+import { drawHumanEarRelief } from "./drawHumanEarRelief";
+import { sketchHumanConcha } from "./sketchHumanConcha";
 import { traceHumanEar } from "./traceHumanEar";
 
 /** Finest cell as shares of the plate breadth and helix width (0.8 mm on the reference ear), bounded so small and large ears stay resolved without excess triangles. */
@@ -16,10 +19,8 @@ const DETAIL_WIDE: number = 0.8 / 34.6;
 const DETAIL_HELIX: number = 0.8 / 3.1;
 const DETAIL_BOUNDS: readonly [min: number, max: number] = [0.6, 1.0];
 /**
- * Draw the left ear in sketches round the middle of its concha. They widen over
- * the floor, rise along the wall, run over the antihelix and the scapha, turn
- * round the helix and come back behind the auricle and the concha into the
- * head. So the whole ear is one skin.
+ * Draw the left pinna and its cutters in one plate frame. Trace the
+ * measured bowl once for the conchal cut and the skull clearance.
  *
  * @param supplied A factory provides a complete profile for each section, including the attached margin.
  */
@@ -28,7 +29,9 @@ export function drawHumanEar(
   knots: number = 0,
   report?: (note: IAutoMovieConstructionDiagnostic) => void,
   supplied: boolean = false,
-): Readonly<Record<"ear" | "earHollow", AutoMovieGeometryLoftAssembly.ISketch>> {
+  form: IHumanEarForm = HUMAN_EAR_FORM,
+  half: number = ear.wide / 2,
+): Readonly<Record<"ear" | "earHollow" | "helix" | "helixGroove" | "conchaBack" | "concha" | "earCanal", IHumanSkinSketch>> {
   // Merge the two ordered rings once. A coincident ray belongs to both.
   const turns: number[] = [];
   let i: number = 0;
@@ -42,10 +45,17 @@ export function drawHumanEar(
   }
   let missed: number = 0;
   let worst: number = 0;
+  // Integrate the piecewise linear outline in turns. Adding a knot to
+  // one straight span must not pull either pole towards that span.
+  const weights: number[] = turns.map((_, k) => {
+    const before: number = k === 0 ? turns.at(-1)! - 1 : turns[k - 1]!;
+    const after: number = turns[k + 1] ?? 1;
+    return (after - before) / 2;
+  });
   const [back, up] = ear.middle;
   const atMiddle: number = ear.head(back, up);
   const centre = ear.middle[2] + ear.crus(back, up);
-  let height = 0;
+  let middle = 0;
   let end: AutoMovieVector3Tuple = [0, 0, 0];
   // The offset limit reads the back of each section from both neighbours.
   const rays = turns.map((turn) => {
@@ -63,8 +73,9 @@ export function drawHumanEar(
       centre,
       supplied,
     );
-    height += trace.middleHeight;
-    end = V.add(end, trace.section.at(-1)!);
+    const weight: number = weights[index]!;
+    middle += weight * trace.middleHeight;
+    end = V.add(end, V.scale(trace.section.at(-1)!, weight));
     if (report && ear.requestedEdge) {
       const [x, y] = ear.requestedEdge(turn);
       const delta = V.norm([trace.edge[0] - x, trace.edge[1] - y, 0]);
@@ -95,8 +106,6 @@ export function drawHumanEar(
       detail: `The conchal rim and outer edge fold between turns ${turns[folded]} and ${turns[(folded + 1) % turns.length]}. The measurements are retained.`,
     });
   }
-  // The middle keeps under the rims as the ring round it does. Without that it would stand over the ring as a tip.
-  const middle = height / traced.length;
   const detail: number = Math.max(
     DETAIL_BOUNDS[0],
     Math.min(
@@ -104,16 +113,12 @@ export function drawHumanEar(
       Math.min(DETAIL_WIDE * ear.wide, DETAIL_HELIX * ear.helix),
     ),
   );
+  const { ear: shell, concha } = sketchHumanConcha(ear, traced, middle, end, detail);
   return {
-    ear: {
-      detail,
-      rows: traced[0]!.section.map((_, k) =>
-        traced.map(({ section }) => ear.place(section[k]!)),
-      ),
-      start: ear.place([back, up, middle]),
-      end: ear.place(V.scale(end, 1 / traced.length)),
-    },
-    earHollow: drawHumanEarHollow(ear, traced),
+    ear: { ...shell, half },
+    earHollow: drawHumanEarHollow(ear, traced, weights),
+    concha,
+    ...drawHumanEarRelief(ear, turns, traced, detail, form, middle, HUMAN_SKIN_JOINS.earCut.share * half),
   };
 }
 

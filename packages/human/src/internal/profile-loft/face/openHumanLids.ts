@@ -21,10 +21,8 @@ import type { prepareHumanFeatures } from "./prepareHumanFeatures";
 
 /**
  * Height of the intercanthal axis against the pupil centre, as a share of the
- * fissure's length. Placing the intercanthal line just below the pupil centre
- * keeps the resting lower lid margin tangent to the inferior corneal limbus
- * (`MRD2 <= limbusRadius`, zero inferior scleral show) while giving a natural
- * `MRD1 ≈ 4.3–5.4 mm` upper lid margin reflex distance (Farkas 1994; Bobrow et al.).
+ * fissure's length. ESTIMATE: the line lies just below the pupil centre.
+ * The actual clearances depend on the measured fissure, tilt and globe.
  */
 const CORNERS: number = -0.019;
 /**
@@ -39,6 +37,15 @@ const TILT: readonly [women: number, men: number] = [2.4, 0.8];
  * ESTIMATE: ~1.56 mm supratarsal sulcus depth on a 30–31 mm adult fissure so the pretarsal plate and overhanging preseptal fold read clearly across adults while staying clear of the recessed orbital skull.
  */
 const CREASE_DEPTH: number = 0.052;
+/**
+ * @reference [Garcia et al.](https://pubmed.ncbi.nlm.nih.gov/31188037/),
+ * [results](https://www.academia.edu/80634808/Lower_Eyelid_Contour_in_Graves_Orbitopathy):
+ * in primary gaze the lowest point lay 2.1 ± 1.04 mm temporal to the pupil in
+ * 43 controls (27 women, 16 men, age 38.3 ± 11.1 years).
+ * ESTIMATE: scale the mean offset with a 30 mm opening before applying tilt.
+ * Taper it with the product of the two spans so neither corner can be crossed.
+ */
+const LOWER_OFFSET: number = 4 * 2.1 / 30;
 /** Shares of the fissure's height over and under the intercanthal line. */
 const UPPER: number = 0.508;
 const LOWER: number = 0.492;
@@ -91,6 +98,9 @@ export function openHumanLids(
     return measured.opening;
   };
   const drawn = features.draw("lids", side, eye, anatomical, (part) =>
+    Number.isFinite(part.radius) && Number.isFinite(part.axial) && part.half.every(Number.isFinite) &&
+    Number.isFinite(part.crease.depth) && part.crease.depth >= 0 &&
+    (part.crease.depth === 0 || Number.isFinite(part.crease.height)) &&
     part.eye.every((value, i) => value === eye[i]) && part.radius > 0 && part.axial > 0 &&
     part.half[0] > 0 && part.half[1] > 0 &&
     part.under > 0 && part.under < part.lap && part.lap < 1);
@@ -207,15 +217,18 @@ function measure(
     contract: "the pupil lies strictly between the canthi",
     detail: `The margins run from ${inside} to ${inside + across} mm relative to the pupil. The ${height} mm height is drawn across the arch instead.`,
   });
-  const fullness = (share: number): number => {
+  const span: number = Math.max(0, pupil * (1 - pupil));
+  const lowerPeak: number = pupil + LOWER_OFFSET * span;
+  // At the pupil the lower arch reaches span / (span + (lowerPeak - pupil)^2).
+  // Normalize there so the prescribed vertical aperture stays exact.
+  const lowerScale: number = 1 + LOWER_OFFSET * LOWER_OFFSET * span;
+  const fullness = (share: number, peak: number): number => {
     const at: number = AutoMovieGeometryMath.clampUnitInterval(share);
     const arch: number = at * (1 - at);
-    if (pupil <= 0 || pupil >= 1) return 4 * arch;
-    // The denominator is linear in at. The quotient reaches one at
-    // the pupil with a horizontal tangent and stays strictly concave
-    // even when one canthus is much farther from the pupil. The walk
-    // in nearHumanLidMargin relies on that convex opening.
-    const offset: number = at - pupil;
+    if (span === 0 || arch === 0) return 4 * arch;
+    // This denominator is linear in at. Each arch has its own horizontal
+    // tangent before tilt and stays strictly concave for nearHumanLidMargin.
+    const offset: number = at - peak;
     return arch / (arch + offset * offset);
   };
   const level = (
@@ -225,13 +238,13 @@ function measure(
     low: number,
   ): number =>
     line(share, across) +
-      course * (lid === "upper" ? UPPER * height - low : low / 2 - LOWER * height);
+      course * (lid === "upper" ? UPPER * height - low : lowerScale * (low / 2 - LOWER * height));
   const edge = (
     share: number,
     lid: "upper" | "lower",
     inner: boolean,
   ): AutoMovieVector3Tuple => {
-    const course: number = fullness(share);
+    const course: number = fullness(share, lid === "upper" ? pupil : lowerPeak);
     const [medial, lateral]: readonly [number, number] = inner
       ? [SHORTER.inside * length, SHORTER.outside * length]
       : [0, 0];
@@ -251,45 +264,55 @@ function measure(
     const share: number = (1 -
       AutoMovieGeometryMath.cos(Math.PI * i / POINTS)) /
       2;
-    const course: number = fullness(share);
     const x: number = inside + share * across;
-    rim[i] = [x, level(share, course, "upper", 0)];
+    rim[i] = [x, level(share, fullness(share, pupil), "upper", 0)];
     if (i > 0 && i < POINTS)
-      rim[2 * POINTS - i] = [x, level(share, course, "lower", 0)];
+      rim[2 * POINTS - i] = [x, level(share, fullness(share, lowerPeak), "lower", 0)];
   }
   const segment = (x: number, y: number, end: number, high: number): IHumanLidChord => {
     const dx: number = end - x;
     const dy: number = high - y;
     return { x, y, dx, dy, squared: dx * dx + dy * dy };
   };
+  const lowX: number = inside + across * lowerPeak;
   const segments: IHumanLidChord[] = rim.flatMap(([x, y], i) => {
     const [end, high] = rim[(i + 1) % rim.length]!;
-    // Include the pupil station used by the lid loft. In a level eye
-    // the normal at this extremum is exactly vertical.
-    if (x * end < 0) {
-      const at: number = level(-inside / across, 1, i < POINTS ? "upper" : "lower", 0);
-      return [segment(x, y, 0, at), segment(0, at, end, high)];
+    // Include the pupil station of the loft and both extrema of a level
+    // eye. The lower arc runs from the temporal corner towards the nose.
+    const chords: IHumanLidChord[] = [];
+    if (i >= POINTS && x > lowX && lowX > end && span > 0) {
+      const low: number = level(lowerPeak, 1, "lower", 0);
+      chords.push(segment(x, y, lowX, low));
+      x = lowX;
+      y = low;
     }
-    return [segment(x, y, end, high)];
+    if (x * end < 0) {
+      const lid = i < POINTS ? "upper" : "lower";
+      const at: number = level(pupil, fullness(pupil, lid === "upper" ? pupil : lowerPeak), lid, 0);
+      chords.push(segment(x, y, 0, at));
+      x = 0;
+      y = at;
+    }
+    chords.push(segment(x, y, end, high));
+    return chords;
   });
   // A calibrated crease changes the return to the brow and the head
   // recess together. Both read the original chords and pupil position.
   function support(
-    { depth, height }: IHumanLidOpening["crease"],
+    { depth, height: creaseHeight }: IHumanLidOpening["crease"],
     supplied?: IHumanLidOpening["breadth"],
   ): Support {
     // Let the support and its stations return together to the uncreased
     // section. ESTIMATE: one part in a thousand of the fissure (about a
     // tenth of a lid cell) resolves the fold enough to place its stations.
     const creaseSupport: number = U.smoothstepBetween(0, length / 1000, depth);
-    const breadth: IHumanLidOpening["breadth"] = supplied ?? lidBreadth(length, height, creaseSupport);
+    const breadth: IHumanLidOpening["breadth"] = supplied ?? lidBreadth(length, creaseHeight, creaseSupport);
     const beside: IHumanLidOpening["beside"] = (left, up) => {
       const share: number = (left - inside) / across;
       let vertical: number = Infinity;
       if (share >= 0 && share <= 1) {
-        const course: number = fullness(share);
-        const high: number = level(share, course, "upper", 0);
-        const low: number = level(share, course, "lower", 0);
+        const high: number = level(share, fullness(share, pupil), "upper", 0);
+        const low: number = level(share, fullness(share, lowerPeak), "lower", 0);
         if (up <= high && up >= low) return 0;
         // The analytic margin at this abscissa closes the small crescent
         // between the actual opening and its polygon.
@@ -304,6 +327,22 @@ function measure(
       // the breadth to vertical at equal distances makes a step.
       return Math.min(vertical, Math.sqrt(x * x + y * y)) / breadth(x, y);
     };
+    if (!supplied && across > 0 && length > 0 && height > 0) {
+      // Fullness is in [0, 1]. Both analytic margins and every chord
+      // therefore lie between the two corner levels padded by the arch.
+      // The directional breadth is a convex blend of axial breadths.
+      const inner = line(0, across);
+      const outer = line(1, across);
+      const low = Math.min(inner, outer) - lowerScale * LOWER * height;
+      const high = Math.max(inner, outer) + UPPER * height;
+      const end = inside + across;
+      const width = Math.max(BREADTH.inside * length, BREADTH.outside * length, BREADTH.down * length, breadth(0, 1));
+      const guard = 64 * Number.EPSILON * Math.max(1, width, Math.abs(inside), Math.abs(end), Math.abs(low), Math.abs(high));
+      beside.outside = (left, up, lap) => {
+        const pad = lap * width + guard;
+        return left < inside - pad || left > end + pad || up < low - pad || up > high + pad;
+      };
+    }
     return { breadth, beside, creaseSupport };
   }
   const crease = { height: foldHeight, depth: creaseDepth };

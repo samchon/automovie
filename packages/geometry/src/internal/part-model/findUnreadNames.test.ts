@@ -39,6 +39,200 @@ function band(minimum: number, maximum: number, unit: IAutoMovieModelBand["unit"
 }
 
 describe("findUnreadNames", (): void => {
+  test("counts a dimension read only by an active port projection", () => {
+    const root: IAutoMoviePartUse = {
+      draw: {
+        family: "mount",
+        units: { rise: "m" },
+        bands: { rise: band(0.1, 0.2) },
+        choices: { side: { value: "up", options: { up: {}, down: {} } } },
+      },
+      part: {
+        ...boxLeaf(),
+        ports: {
+          face: {
+            accepts: "both",
+            frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+            when: { axis: "side", option: "up" },
+            project: { type: "exit", toward: [1, { dimension: "rise" }, 0] },
+          },
+        },
+      },
+    };
+    for (const side of ["up", "down", "up"]) {
+      const result = AutoMovieGeometryModel.findUnreadNames({
+        id: "mount", root, choices: { side },
+      });
+      assert.ok(result.success);
+      assert.deepEqual(result.value.items, side === "up" ? [] : [{
+        name: "rise", kind: "size", segments: ["root", "draw", "bands", "rise"],
+      }]);
+    }
+  });
+
+  test("reads the symmetry condition before its map in an active variant", () => {
+    const root: IAutoMoviePartUse = {
+      draw: {
+        family: "guard", units: { show: "", width: "m" },
+          choices: { side: { value: "up", options: { up: {}, down: {} } } },
+        bands: { width: band(0.1, 0.2) },
+        limits: { show: { minimum: 0, maximum: 1, unit: "", source: SOURCE, required: true, whole: true } },
+      },
+      part: {
+        type: "assembly", base: "box", uses: { box: { part: boxLeaf(0.2, {}) } }, joins: {},
+        variants: [{ when: { axis: "side", option: "up" }, rig: { symmetries: [{
+          id: "pair", enabled: { dimension: "show" }, parts: [], values: [],
+          map: { type: "mirror", point: { x: { dimension: "width" }, y: 0, z: 0 }, normal: { x: 1, y: 0, z: 0 } },
+        }] } }],
+      },
+    };
+    for (const show of [0, 1, 0]) {
+      const result = AutoMovieGeometryModel.findUnreadNames({
+        id: "guard", root, values: { show }, choices: { side: "up" },
+      });
+      assert.ok(result.success);
+      assert.deepEqual(result.value.items, show ? [] : [
+        { kind: "size", name: "width", segments: ["root", "draw", "bands", "width"] },
+      ]);
+    }
+  });
+
+  test("a symmetry value reads its guard even when its offset is unused", () => {
+    const root: IAutoMoviePartUse = {
+      draw: {
+        family: "guard", units: { show: "", gap: "m" }, bands: { gap: band(0.1, 0.2) },
+        limits: { show: { minimum: 0, maximum: 1, unit: "", source: SOURCE, required: true, whole: true } },
+      },
+      part: {
+        type: "assembly", base: "box", uses: { box: { part: boxLeaf() } }, joins: {},
+        rig: { symmetries: [{
+          id: "mirror", parts: [],
+          map: { type: "mirror", normal: { x: 1, y: 0, z: 0 }, point: { x: 0, y: 0, z: 0 } },
+          values: [{
+            coordinate: { of: "slide" }, enabled: { dimension: "show" }, factor: -1, offset: { dimension: "gap" },
+          }],
+        }] },
+      },
+    };
+    for (const show of [0, 1, 0]) {
+      const result = AutoMovieGeometryModel.findUnreadNames({ id: "guard", root, values: { show } });
+      assert.ok(result.success);
+      assert.deepEqual(result.value.items, show ? [] : [
+        { kind: "size", name: "gap", segments: ["root", "draw", "bands", "gap"] },
+      ]);
+    }
+  });
+
+  test("an omitted finish body reads its condition but none of its nested dimensions", () => {
+    const root: IAutoMoviePartUse = {
+      draw: {
+        family: "finish", units: { count: "", width: "m" },
+        bands: { width: band(0.1, 0.2) },
+        limits: {
+          count: { minimum: 0, maximum: 3, unit: "", source: SOURCE, required: true, whole: true },
+        },
+      },
+      part: boxLeaf(0.2, {
+        drawing: { type: "finish", bodies: [
+          { form: { type: "block", edge: 0.01 } },
+          {
+            enabled: { operator: ">", left: { dimension: "count" }, right: 0 },
+            form: { type: "finish", bodies: [{ form: { type: "block", edge: { dimension: "width" } } }] },
+          },
+        ] },
+      }),
+    };
+    for (const count of [0, 1, 0]) {
+      const result = AutoMovieGeometryModel.findUnreadNames({ id: "finish", root, values: { count } });
+      assert.ok(result.success);
+      assert.deepEqual(result.value.items, count ? [] : [
+        { kind: "size", name: "width", segments: ["root", "draw", "bands", "width"] },
+      ]);
+    }
+  });
+
+  test("reads guard inputs and only the selected child's dimensions through edit and undo", () => {
+    const root: IAutoMoviePartUse = {
+      draw: {
+        family: "panels",
+        units: { count: "", width: "m" },
+        bands: { width: band(0.1, 0.2) },
+        limits: {
+          count: {
+            minimum: 0, maximum: 3, unit: "", source: SOURCE, required: true, whole: true,
+          },
+        },
+      },
+      part: {
+        type: "assembly",
+        base: "base",
+        uses: { base: { part: boxLeaf() } },
+        joins: {},
+        variants: [{
+          when: [],
+          uses: {
+            panel: {
+              enabled: { operator: ">", left: { dimension: "count" }, right: 0 },
+              part: boxLeaf({ dimension: "width" }),
+            },
+          },
+        }],
+      },
+    };
+    for (const count of [0, 1, 1.5, 2, 0]) {
+      const result = AutoMovieGeometryModel.findUnreadNames({
+        id: "panels", root, values: { count },
+      });
+      assert.ok(result.success);
+      assert.deepEqual(result.value.items, count === 1 || count === 2 ? [] : [
+        { kind: "size", name: "width", segments: ["root", "draw", "bands", "width"] },
+      ]);
+    }
+  });
+
+  test("keeps numeric selection local to each copy of the same reference", () => {
+    const target: IAutoMoviePartUse = {
+      draw: { family: "row", units: { count: "", width: "m" } },
+      part: {
+        type: "assembly",
+        base: "base",
+        uses: {
+          base: { part: boxLeaf() },
+          panel: { enabled: { dimension: "count" }, part: boxLeaf({ dimension: "width" }) },
+        },
+        joins: {},
+      },
+    };
+    const result = AutoMovieGeometryModel.findUnreadNames({
+      id: "rows",
+      root: {
+        draw: { family: "rows", units: { width: "m" }, fixed: { width: 0.2 } },
+        part: {
+          type: "assembly",
+          base: "base",
+          uses: {
+            base: { part: boxLeaf() },
+            row: {
+              part: { type: "reference", target: "part-model", id: "row" },
+              bindings: { width: { dimension: "width" } },
+              copies: [
+                { key: "closed", values: { count: 0 } },
+                { key: "open", values: { count: 1 } },
+                { key: "override", values: { count: 0, spare: 0.3 } },
+              ],
+            },
+          },
+          joins: {},
+        },
+      },
+      resolve: (id) => id === "row" ? target : null,
+    });
+    assert.ok(result.success);
+    assert.deepEqual(result.value.items, [
+      { kind: "size", name: "spare", segments: ["root", "part", "uses", "row", "copies", 2, "values", "spare"] },
+    ]);
+  });
+
   test("names a control without a reader", (): void => {
     const gatePart = (withReleaseLaw: boolean): IAutoMoviePartAssembly => ({
       type: "assembly",

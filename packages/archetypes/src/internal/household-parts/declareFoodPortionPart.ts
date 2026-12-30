@@ -23,6 +23,7 @@ export function declareFoodPortionPart(
     pieces: {
       portion: boxPiece([width, height, depth], {
         matter: "food",
+        yields: params.squeeze,
         color: params.color ?? FOOD_PORTION_COLORS[kind],
         at: [0, scaled<string>(0.5, height), 0],
         bevel: scaled<string>(0.15, height),

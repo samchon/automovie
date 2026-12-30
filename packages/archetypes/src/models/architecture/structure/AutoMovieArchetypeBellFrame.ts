@@ -8,6 +8,7 @@ import type {
 import type { IDeclareBellFramePartParams } from "../../../internal/architecture-parts/IDeclareBellFramePartParams";
 import { declareBellFramePart } from "../../../internal/architecture-parts/declareBellFramePart";
 
+import { BELL_FRAME_REFERENCE } from "../../../internal/mounted-fixtures/BELL_FRAME_REFERENCE";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { BELL_FRAME_UNITS } from "../../../internal/mounted-fixtures/BELL_FRAME_UNITS";
 import { createBellFrameArchetype } from "../../../internal/mounted-fixtures/createBellFrameArchetype";
@@ -154,22 +155,7 @@ export namespace AutoMovieArchetypeBellFrame {
     BELL_FRAME_UNITS;
 
   /** Reference measurements in metres, degrees and kilograms. */
-  export const REFERENCE = {
-    width: 1.55,
-    depth: 1.3,
-    height: 2.75,
-    postWidth: 0.14,
-    roofRise: 0.4,
-    plinthHeight: 0.22,
-    stepDepth: 0.38,
-    bellDiameter: 0.81,
-    bellHeight: 0.65,
-    bellWall: 0.02,
-    bellTravel: 40,
-    clapperLength: 0.714,
-    clapperTravel: 28,
-    mass: 155,
-  } as const;
+  export const REFERENCE = BELL_FRAME_REFERENCE;
 
   /** Parameters for declaring a swinging civic bell frame as a reusable part. */
   export type IPartParams = IDeclareBellFramePartParams;

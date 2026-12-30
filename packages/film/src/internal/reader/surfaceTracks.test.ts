@@ -1584,6 +1584,14 @@ test("prepareRidingPlaces composes once per link on nested 5 deg off-axis turns,
     { placement: { path: ["ship", "deck", "lamp"], iterations: [] }, root: hullRoot, carried: () => null },
   ], { ...restStage, placements: restStage.placements.slice(1) });
   assert.deepEqual(shortened.stage!.placements, posed.stage.placements.slice(1));
+  const removed = prepared.poseAt(movedOffAxis, { ...restStage, placements: restStage.placements.slice(1) });
+  assert.deepEqual(removed.stage!.placements, posed.stage.placements.slice(1));
+  assert.equal(removed.placementDeltas["ship/deck/lamp"], undefined);
+  assert.equal(removed.table.deltaForPlacement("ship/deck/lamp"), undefined);
+  assert.deepEqual(removed.placementDeltas["ship/deck/cargo"], posed.placementDeltas["ship/deck/cargo"]);
+  const restored = prepared.poseAt(movedOffAxis, restStage);
+  assert.deepEqual(restored.placementDeltas, posed.placementDeltas);
+  assert.deepEqual(restored.stage, posed.stage);
 });
 
 function pickupScenarios() {

@@ -28,10 +28,11 @@ export function declareNeedleCap(
 > {
   const build = { ...CLINICAL_BUILDS.needleCap, ...params.build };
   const colors = { ...CLINICAL_COLORS.needleCap, ...params.colors };
-  const barrel = scaled(0.5, quantity<Dimension>("barrelDiameter"));
+  const diameter = quantity<Dimension>("barrelDiameter");
+  const barrel = scaled(0.5, diameter);
   const capLength = quantity<Dimension>("capLength");
   const radius = scaled(build.width, barrel);
-  const end = scaled(2 * build.end, barrel);
+  const end = scaled(build.end, diameter);
   const half = scaled(0.5, capLength);
   return {
     type: "model",
@@ -62,6 +63,8 @@ export function declareNeedleCap(
           part: "wall",
           axes: "model",
           align: { y: "center" },
+          // This span covers the closed end as well as the open wall.
+          offset: { x: scaled(0.5, end) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         aperture: scaled(2, radius),
@@ -69,6 +72,7 @@ export function declareNeedleCap(
       },
       {
         id: "seat",
+        surface: { type: "point" },
         at: {
           part: "wall",
           axes: "model",

@@ -1,12 +1,14 @@
 import type {
-  IAutoMovieModelConnection,
+  IAutoMovieCountedGroup,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelRoundSection,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScenicBasket } from "../../models/props/container/AutoMovieArchetypeScenicBasket";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import type { IScenicLayer } from "./IScenicLayer";
@@ -26,14 +28,15 @@ export function createScenicBasketArchetype(
   const depth = { dimension: "depth" } as const;
   const height = { dimension: "height" } as const;
   const mass = { dimension: "mass" } as const;
-  const { piece: _piece, ...drawParams } =
-    params.kind === "coilBasket" ? params : { ...params, piece: undefined };
+  const draw = drawScenicContainer(params.kind, {
+    width: params.width, depth: params.depth, height: params.height, mass: params.mass,
+  }, seed);
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "scenicContainer",
     name: SCENIC_CONTAINER_NAMES[params.kind],
-    draw: drawScenicContainer(params.kind, drawParams, seed),
+    draw,
     ...(params.kind === "coilBasket"
       ? declareCoilBasket(
           width,
@@ -54,7 +57,9 @@ export function createScenicBasketArchetype(
   };
 }
 type Affordance = AutoMovieArchetypeScenicBasket.Affordance;
+type Scoped = Dimension | IAutoMovieCountedGroup.Index;
 type Dimension = AutoMovieArchetypeScenicBasket.Dimension;
+type Share = IAutoMovieModelDeclaration.IBind<number, never>;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type RoundSection = IAutoMovieModelDeclaration.IBind<
   IAutoMovieModelRoundSection,
@@ -63,7 +68,7 @@ type RoundSection = IAutoMovieModelDeclaration.IBind<
 
 type Body = Pick<
   IAutoMovieModelDeclaration<Affordance, Dimension>,
-  "parts" | "connections" | "joints" | "relations" | "sites" | "stands" | "rig"
+  "groups" | "parts" | "connections" | "joints" | "relations" | "sites" | "stands" | "rig"
 >;
 
 /** Sides of the coil basket, enough to look round. */
@@ -79,15 +84,15 @@ function declareCoilBasket(
 ): Body {
   const lidded: boolean = piece !== "open";
   const hollow: boolean = piece !== "lid";
-  const inner = 1 - build.wall;
+  const inner = difference<never>(1, build.wall);
   // The lip hangs in the mouth with a little slack, straight under the lid.
-  const lip = inner * (1 - build.slack);
-  const ring = (y: Value, share: number): RoundSection => ({
+  const lip = scaled<never>(inner, difference<never>(1, build.slack));
+  const ring = (y: Value, share: Share): RoundSection => ({
     y,
-    radius: { x: scaled(share * 0.5, width), z: scaled(share * 0.5, depth) },
+    radius: { x: scaled(scaled<never>(share, 0.5), width), z: scaled(scaled<never>(share, 0.5), depth) },
     segments: SIDES,
   });
-  const lipRings = (share: number): RoundSection[] =>
+  const lipRings = (share: Share): RoundSection[] =>
     [0, scaled(build.lip, height)].map((y) => ring(y, share));
   const layers: readonly IScenicLayer[] = [
     {
@@ -102,7 +107,7 @@ function declareCoilBasket(
     {
       id: "body",
       color: colors.body,
-      height: 1 - build.foot - build.lid,
+      height: difference<never>(difference<never>(1, build.foot), build.lid),
       lower: 1,
       upper: 1,
       inner,
@@ -114,7 +119,7 @@ function declareCoilBasket(
       height: build.lid,
       lower: 1,
       upper: build.lidWidth,
-      inner: lip * inner,
+      inner: scaled<never>(lip, inner),
       plate: { at: "head", share: build.roof },
     },
   ];
@@ -128,6 +133,7 @@ function declareCoilBasket(
   return {
     // A lid of its own is declared with its lip below height zero.
     stands: !hollow,
+    groups: stack.groups,
     parts: [
       ...stack.parts,
       ...(lidded
@@ -137,7 +143,7 @@ function declareCoilBasket(
               shape: {
                 type: "loft" as const,
                 outer: lipRings(lip),
-                inner: lipRings(lip * inner),
+                inner: lipRings(scaled<never>(lip, inner)),
                 closed: true,
               },
               color: colors.foot,
@@ -222,79 +228,58 @@ function declareFishBasket(
   build: AutoMovieArchetypeScenicBasket.IFishBuild,
   colors: AutoMovieArchetypeScenicBasket.IColors["woodenFishBasket"],
 ): Body {
-  const panels: readonly number[] = Array.from(
-    { length: build.panels },
-    (_, panel) => panel,
-  );
   const foot = build.floorWidth;
-  const hollow = 1 - build.wall;
+  const hollow = difference<never>(1, build.wall);
   const floor: Value = scaled(build.floor, height);
   const flare: Value = difference(height, floor);
-  const section = (share: number, y: Value): RoundSection => ({
+  const section = (share: Share, y: Value, segments: number): RoundSection => ({
     y,
     radius: {
-      x: scaled(share * 0.5, width),
-      z: scaled(share * 0.5, depth),
+      x: scaled(scaled<never>(share, 0.5), width),
+      z: scaled(scaled<never>(share, 0.5), depth),
     },
-    segments: build.panels,
+    segments,
   });
+  const base = (segments: number): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
+    id: "floor",
+    shape: {
+      type: "loft",
+      outer: [section(foot, 0, segments), section(foot, floor, segments)],
+    },
+    color: colors.floor,
+  });
+  const angle = (dimension: IAutoMovieCountedGroup.Index) =>
+    quotient<Scoped>(scaled<Scoped>(360, { dimension }), build.panels);
+  const side = (share: Share, y: Value) => ({
+    ...section(share, y, 1),
+    arc: { from: angle("{panel}"), to: angle("{panel.next}") },
+  });
+  const id = "willow-panel-{panel}";
   return {
-    parts: [
-      {
-        id: "floor",
-        shape: {
-          type: "loft",
-          outer: [section(foot, 0), section(foot, floor)],
-        },
-        color: colors.floor,
+    parts: [],
+    connections: [{ parent: { part: null }, child: { part: "floor", align: { y: "min" } } }],
+    groups: [{
+      index: "panel",
+      count: {
+        name: "panels", value: build.panels, least: 3, most: MOST_COPIES,
+        reason: "The basket wall needs whole courses or panels.",
       },
-      ...panels.map(
-        (
-          panel,
-        ): IAutoMovieModelDeclaration.INode<
-          IAutoMovieModelElement,
-          Dimension
-        > => {
-          const side = (share: number, y: Value): RoundSection => ({
-            ...section(share, y),
-            segments: 1,
-            arc: {
-              from: (360 * panel) / build.panels,
-              to: (360 * (panel + 1)) / build.panels,
-            },
-          });
-          return {
-            id: `willow-panel-${panel}`,
-            shape: {
-              type: "loft",
-              outer: [side(foot, 0), side(1, flare)],
-              inner: [side(foot * hollow, 0), side(hollow, flare)],
-            },
-            color: colors.panels[panel % colors.panels.length]!,
-          };
-        },
-      ),
-    ],
-    connections: [
-      { parent: { part: null }, child: { part: "floor", align: { y: "min" } } },
-      ...panels.map(
-        (
-          panel,
-        ): IAutoMovieModelDeclaration.INode<
-          IAutoMovieModelConnection,
-          Dimension
-        > => ({
-          parent: { part: "floor", align: { y: "max" } },
-          child: { part: `willow-panel-${panel}` },
-        }),
-      ),
-    ],
-    sites: touching([
-      declareScenicSupport(
-        "inside",
-        "floor",
-        panels.map((panel) => `willow-panel-${panel}`),
-      ),
-    ]),
+      atFirst: { parts: [base(build.panels)] },
+      empty: { parts: [base(SIDES)] },
+      cycle: colors.panels.map((color): IAutoMovieModelDeclaration.IGroupBody<Dimension> => ({
+        parts: [{
+          id,
+          shape: {
+            type: "loft",
+            outer: [side(foot, 0), side(1, flare)],
+            inner: [side(scaled<never>(foot, hollow), 0), side(hollow, flare)],
+          },
+          color,
+        }],
+        connections: [{ parent: { part: "floor", align: { y: "max" } }, child: { part: id } }],
+        walls: { inside: [id] },
+      })),
+    }],
+    sites: touching([declareScenicSupport("inside", "floor")]),
   };
 }

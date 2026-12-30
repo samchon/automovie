@@ -1,3 +1,5 @@
+import { difference } from "../authored-measures/difference";
+import { sum } from "../authored-measures/sum";
 import type { ICellDress } from "../detail-forms/ICellDress";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { block } from "../detail-forms/block";
@@ -38,7 +40,7 @@ export const BODY_DRESS = {
   treadle: bodies(
     slab("y", [[-0.5, 0.1, 0.3], [0.2, 0, 0.3], [0.36, 0.1, 0.3]]),
     ...[-0.34, -0.17, 0, 0.17, 0.34].map((at) =>
-      block([[-0.4, 0.4], [0, 0.5], [at - 0.045, at + 0.045]], "x")),
+      block([[-0.4, 0.4], [0, 0.5], [difference<never>(at, 0.045), sum<never>(at, 0.045)]], "x")),
   ),
 
   /** A machine housing whose sides lean in, with two fans under round grilles. */
@@ -63,7 +65,7 @@ export const BODY_DRESS = {
   bench: bodies(
     block([[-0.49, 0.49], [-0.5, -0.36], [-0.4, 0.4]], "x"),
     block([[-0.5, 0.5], [-0.38, 0.4], [-0.44, 0.44]], "x"),
-    ...[-0.4, -0.2, 0, 0.2, 0.4].map((z) => block([[-0.495, 0.495], [0.36, 0.5], [z - 0.09, z + 0.09]], "x", 0.03)),
+    ...[-0.4, -0.2, 0, 0.2, 0.4].map((z) => block([[-0.495, 0.495], [0.36, 0.5], [difference<never>(z, 0.09), sum<never>(z, 0.09)]], "x", 0.03)),
     block([[-0.485, 0.485], [0.3, 0.42], [-0.5, 0.5]], "x"),
   ),
 
@@ -81,14 +83,14 @@ export const BODY_DRESS = {
     ...[-0.45, -0.35, -0.25, -0.15, -0.05, 0.05, 0.15, 0.25, 0.35, 0.45].map((
       at,
     ) =>
-      block([[at - 0.042, at + 0.042], [0, 0.5], FULL], "z")),
+      block([[difference<never>(at, 0.042), sum<never>(at, 0.042)], [0, 0.5], FULL], "z")),
   ),
 
   /** The coping of a platform along Z: a nosing over a set-back face, and grooves behind it. */
   coping: bodies(
     block([[[-0.5, 0.15], [0.5, -0.15]], [-0.5, 0], FULL], "z"),
     { axis: "z", sections: FULL.map((station) => ({ station, outline: outline(FULL, [-0.1, 0.42], 0.1) })) },
-    ...[-0.3, -0.15, 0, 0.15, 0.3].map((at) => block([[at - 0.05, at + 0.05], [0.2, 0.5], FULL], "z")),
+    ...[-0.3, -0.15, 0, 0.15, 0.3].map((at) => block([[difference<never>(at, 0.05), sum<never>(at, 0.05)], [0.2, 0.5], FULL], "z")),
   ),
 
   /** A rounded casting without sharp edges. */

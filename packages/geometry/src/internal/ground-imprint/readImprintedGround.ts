@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareFirstAfter } from "../keyframes/keyframeSearch/prepareFirstAfter";
+import { upwardNormal } from "../surface-ground/upwardNormal";
 import type { IImprintColumn } from "./IImprintColumn";
 
 /** Read the pressed ground at a second, bilinear between its columns. */
@@ -21,9 +22,14 @@ export function readImprintedGround(
   const rows: Map<number, Map<number, (t: number) => number>> = new Map();
   let first: number = Infinity;
   for (const { x, z, history } of changed) {
-    first = Math.min(first, history[0]![0]);
+    const [time, displacement] = history[0]!;
+    first = Math.min(first, time);
     const row: Map<number, (t: number) => number> = rows.get(x) ?? new Map();
     rows.set(x, row);
+    if (history.length === 1) {
+      row.set(z, (t: number): number => t < time ? 0 : displacement);
+      continue;
+    }
     const after: (t: number) => number = prepareFirstAfter(
       history.length,
       (i: number): number => history[i]![0],
@@ -79,10 +85,11 @@ export function readImprintedGround(
       change: IOffset | null,
     ): IAutoMovieVector3 | null {
       if (normal === null || change === null) return normal;
-      const x: number = normal.x / normal.y - change.alongX,
-        z: number = normal.z / normal.y - change.alongZ,
-        length: number = Math.sqrt(x * x + 1 + z * z);
-      return { x: x / length, y: 1 / length, z: z / length };
+      return upwardNormal(
+        normal.x - normal.y * change.alongX,
+        normal.y,
+        normal.z - normal.y * change.alongZ,
+      );
     }
     return {
       height: (x: number, z: number): number =>

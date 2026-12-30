@@ -16,6 +16,7 @@ import { placeFinding } from "../finding-placing/placeFinding";
 import { tellDelayRings } from "../finding-placing/tellDelayRings";
 import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import { isRated } from "../joint-keeping/isRated";
+import { jointRows } from "../joint-keeping/jointRows";
 import { listRates } from "../joint-keeping/listRates";
 import type { ILeg } from "../leg-solving/ILeg";
 import type { ILegRead } from "../leg-solving/ILegRead";
@@ -310,6 +311,7 @@ function runSetTimes(
     staging: settled,
     impacts: strikesAt.prepare(),
     rated: isRated.prepare(),
+    jointIndex: jointRows.prepare(),
     names: {},
     weights,
     reads: reads.value,

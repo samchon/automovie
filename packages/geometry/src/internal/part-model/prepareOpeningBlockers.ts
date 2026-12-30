@@ -4,9 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieGeometryPartSpaceCompiled } from "../../model/IAutoMovieGeometryPartSpaceCompiled";
+import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 import { preparePhysicalShapeBounds } from "../physical-bounds/preparePhysicalShapeBounds";
 import { inverse } from "../rigid-transforms/rigidTransform/inverse";
 import { writeRotationMatrix } from "../rotation/writeRotationMatrix";
+import { upperSum } from "../shape-separation/upperSum";
 import { ROUND_POLYGON_PAD_SHARE } from "./ROUND_POLYGON_PAD_SHARE";
 
 interface IPreparedEntry {
@@ -46,25 +48,47 @@ const IDENTITY_RIGID: IAutoMovieRigidTransform = {
 
 const LEAF_LIMIT: number = 4;
 
+/** Upper support of a node on one signed wall axis, including translation. */
+function wallSupport(node: IBvhNode, x: number, y: number, z: number, shift: number): number {
+  function term(coefficient: number, low: number, high: number): number {
+    if (coefficient === 0) return 0;
+    const endpoint: number = coefficient > 0 ? high : low;
+    if (Math.abs(coefficient) === 1) return coefficient * endpoint;
+    const product: number = coefficient * endpoint;
+    // An unrepresentable endpoint cannot certify separation.
+    return Math.abs(product) >= Number.MAX_VALUE ? Infinity : adjacentFloat64(product, true);
+  }
+  const xy: number = upperSum(term(x, node.minX, node.maxX), term(y, node.minY, node.maxY));
+  return upperSum(upperSum(xy, term(z, node.minZ, node.maxZ)), shift);
+}
+
 /** Keep the space solids that can meet the passage in XY, in declaration order. */
 export function prepareOpeningBlockers(
   solids: readonly IAutoMoviePhysicalShape[],
 ): (
   opening: Pick<IAutoMovieGeometryPartSpaceCompiled.IOpening, "worldFrame" | "basePassage">,
 ) => readonly IAutoMoviePhysicalShape[] {
-  const entries: IPreparedEntry[] = solids.map((solid, index): IPreparedEntry => {
-    const bounds = preparePhysicalShapeBounds(solid);
-    const pad: number =
-      solid.kind === "sphere" || solid.kind === "capsule"
-        ? solid.radius * ROUND_POLYGON_PAD_SHARE
-        : 0;
+  const direct = solids.length <= LEAF_LIMIT ? solids.map((solid) => ({
+    solid, bounds: preparePhysicalShapeBounds(solid, true), pad: radialPad(solid),
+  })) : undefined;
+  const entries: IPreparedEntry[] = direct ? [] : solids.map((solid, index): IPreparedEntry => {
+    const snapshot: IAutoMoviePhysicalShape = { ...solid };
+    const bounds = preparePhysicalShapeBounds(snapshot, true);
+    const pad: number = radialPad(snapshot);
     const world = bounds(IDENTITY_RIGID);
-    const minX: number = world.min.x - pad;
-    const minY: number = world.min.y - pad;
-    const minZ: number = world.min.z - pad;
-    const maxX: number = world.max.x + pad;
-    const maxY: number = world.max.y + pad;
-    const maxZ: number = world.max.z + pad;
+    // A direct query composes the rotations before measuring the shape.
+    // As in preparePhysicalShapeBounds, allow for the two unit turns,
+    // their composition and the extent sums, including gradual underflow.
+    const { position } = snapshot.transform;
+    const size: number = Math.max(Math.abs(position.x), Math.abs(position.y), Math.abs(position.z),
+      -world.min.x, world.max.x, -world.min.y, world.max.y, -world.min.z, world.max.z);
+    const margin: number = upperSum(pad, 1024 * (Number.EPSILON * size + Number.MIN_VALUE));
+    const minX: number = -upperSum(-world.min.x, margin);
+    const minY: number = -upperSum(-world.min.y, margin);
+    const minZ: number = -upperSum(-world.min.z, margin);
+    const maxX: number = upperSum(world.max.x, margin);
+    const maxY: number = upperSum(world.max.y, margin);
+    const maxZ: number = upperSum(world.max.z, margin);
     return {
       index,
       solid,
@@ -84,11 +108,11 @@ export function prepareOpeningBlockers(
 
   const order: number[] = entries.map((_, i) => i);
   const nodes: IBvhNode[] = [];
-  if (entries.length > 0) buildNode(0, entries.length);
+  if (entries.length > LEAF_LIMIT) buildNode(0, entries.length);
   const rotMatrix: Float64Array = new Float64Array(9);
 
   return ({ worldFrame, basePassage }) => {
-    if (!entries.length || !basePassage.length) return [];
+    if (direct?.length === 0 || !basePassage.length) return [];
     const toWall = inverse({ position: worldFrame.translation, rotation: worldFrame.rotation });
     let left: number = Infinity;
     let right: number = -Infinity;
@@ -101,14 +125,17 @@ export function prepareOpeningBlockers(
       top = Math.max(top, y);
     }
 
-    if (entries.length <= LEAF_LIMIT) {
+    if (direct) {
       const found: IAutoMoviePhysicalShape[] = [];
-      for (const { solid, bounds, pad } of entries) {
-        const { min, max } = bounds(toWall);
-        if (min.x - pad < right && max.x + pad > left && min.y - pad < top && max.y + pad > bottom)
-          found.push(solid);
-      }
+      for (const entry of direct)
+        if (overlaps(entry)) found.push(entry.solid);
       return found;
+    }
+
+    function overlaps({ bounds, pad }: Pick<IPreparedEntry, "bounds" | "pad">): boolean {
+      const { min, max } = bounds(toWall);
+      return upperSum(-min.x, pad) > -right && upperSum(max.x, pad) > left &&
+        upperSum(-min.y, pad) > -top && upperSum(max.y, pad) > bottom;
     }
 
     const rot = toWall.rotation;
@@ -119,45 +146,32 @@ export function prepareOpeningBlockers(
     const r10: number = rotMatrix[3]!;
     const r11: number = rotMatrix[4]!;
     const r12: number = rotMatrix[5]!;
-    const a00: number = Math.abs(r00);
-    const a01: number = Math.abs(r01);
-    const a02: number = Math.abs(r02);
-    const a10: number = Math.abs(r10);
-    const a11: number = Math.abs(r11);
-    const a12: number = Math.abs(r12);
+
     const tx: number = toWall.position.x;
     const ty: number = toWall.position.y;
-    const absTx: number = Math.abs(tx);
-    const absTy: number = Math.abs(ty);
+    // Direct bounds add the translation and then the shape extent and pad.
+    const padX: number = 4 * Number.EPSILON * Math.abs(tx);
+    const padY: number = 4 * Number.EPSILON * Math.abs(ty);
+    const positiveX: number = upperSum(tx, padX);
+    const negativeX: number = upperSum(-tx, padX);
+    const positiveY: number = upperSum(ty, padY);
+    const negativeY: number = upperSum(-ty, padY);
 
     const matched: number[] = [];
     const stack: number[] = [0];
     while (stack.length > 0) {
       const node: IBvhNode = nodes[stack.pop()!]!;
       if (node.finite) {
-        const cx: number = node.minX * 0.5 + node.maxX * 0.5;
-        const cy: number = node.minY * 0.5 + node.maxY * 0.5;
-        const cz: number = node.minZ * 0.5 + node.maxZ * 0.5;
-        const hx: number = node.maxX * 0.5 - node.minX * 0.5;
-        const hy: number = node.maxY * 0.5 - node.minY * 0.5;
-        const hz: number = node.maxZ * 0.5 - node.minZ * 0.5;
-        const wx: number = r00 * cx + r01 * cy + r02 * cz + tx;
-        const rx: number = a00 * hx + a01 * hy + a02 * hz;
-        const epsX: number = 8 * Number.EPSILON * (Math.abs(wx) + rx + absTx + 1);
-        if (wx + rx + epsX <= left || wx - rx - epsX >= right) continue;
-        const wy: number = r10 * cx + r11 * cy + r12 * cz + ty;
-        const ry: number = a10 * hx + a11 * hy + a12 * hz;
-        const epsY: number = 8 * Number.EPSILON * (Math.abs(wy) + ry + absTy + 1);
-        if (wy + ry + epsY <= bottom || wy - ry - epsY >= top) continue;
+        if (wallSupport(node, r00, r01, r02, positiveX) <= left ||
+          wallSupport(node, -r00, -r01, -r02, negativeX) <= -right ||
+          wallSupport(node, r10, r11, r12, positiveY) <= bottom ||
+          wallSupport(node, -r10, -r11, -r12, negativeY) <= -top) continue;
       }
       if (node.count > 0) {
         const end: number = node.start + node.count;
         for (let i: number = node.start; i < end; ++i) {
           const entry: IPreparedEntry = entries[order[i]!]!;
-          const { min, max } = entry.bounds(toWall);
-          const pad: number = entry.pad;
-          if (min.x - pad < right && max.x + pad > left && min.y - pad < top && max.y + pad > bottom)
-            matched.push(entry.index);
+          if (overlaps(entry)) matched.push(entry.index);
         }
       } else {
         stack.push(node.right, node.left);
@@ -202,11 +216,14 @@ export function prepareOpeningBlockers(
       Math.abs(maxX) < Infinity &&
       Math.abs(maxY) < Infinity &&
       Math.abs(maxZ) < Infinity;
-    const nodeIndex: number = nodes.length;
-    if (count <= LEAF_LIMIT || !finite) {
-      nodes.push({ minX, minY, minZ, maxX, maxY, maxZ, finite, left: -1, right: -1, start, count });
-      return nodeIndex;
-    }
+    // Keep both outward endpoints through the wall projection. A midpoint
+    // and half-width can lose the original extent before cancellation.
+    const node = {
+      minX, minY, minZ, maxX, maxY, maxZ,
+      finite, left: -1, right: -1, start, count,
+    };
+    const nodeIndex = nodes.push(node) - 1;
+    if (count <= LEAF_LIMIT || !finite) return nodeIndex;
     const spanX: number = cMaxX - cMinX;
     const spanY: number = cMaxY - cMinY;
     const spanZ: number = cMaxZ - cMinZ;
@@ -219,11 +236,15 @@ export function prepareOpeningBlockers(
       return axis === 0 ? ea.cx - eb.cx : axis === 1 ? ea.cy - eb.cy : ea.cz - eb.cz;
     });
     for (let i: number = 0; i < count; ++i) order[start + i] = slice[i]!;
-    const half: number = count >> 1;
-    nodes.push({ minX, minY, minZ, maxX, maxY, maxZ, finite, left: -1, right: -1, start: 0, count: 0 });
-    const left: number = buildNode(start, half);
-    const right: number = buildNode(start + half, count - half);
-    nodes[nodeIndex] = { minX, minY, minZ, maxX, maxY, maxZ, finite, left, right, start: 0, count: 0 };
+    const half: number = Math.floor(count / 2);
+    node.count = 0;
+    node.left = buildNode(start, half);
+    node.right = buildNode(start + half, count - half);
     return nodeIndex;
   }
+}
+
+function radialPad(solid: IAutoMoviePhysicalShape): number {
+  if (solid.kind !== "sphere" && solid.kind !== "capsule") return 0;
+  return adjacentFloat64(solid.radius * ROUND_POLYGON_PAD_SHARE, true);
 }

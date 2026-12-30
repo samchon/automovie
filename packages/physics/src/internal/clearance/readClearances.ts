@@ -9,7 +9,11 @@ import type { AutoMoviePhysicsClearanceReading } from "../../services/AutoMovieP
 import type { IClearanceReader } from "./IClearanceReader";
 import { clearanceFault } from "./clearanceFault";
 import { clearanceFinding } from "./clearanceFinding";
+import { createClearanceExhaustion } from "./createClearanceExhaustion";
+import { createClearanceReadout } from "./createClearanceReadout";
 import { prepareClearanceReader } from "./prepareClearanceReader";
+import { readBallDistance } from "./readBallDistance";
+import { upperSum } from "./upperSum";
 
 /** Read each pair at one pose. A pair without a distance is named and has no reading. */
 export function readClearances(
@@ -31,8 +35,8 @@ export function readClearances(
   // skips per-pose link/solid/fault scans, Set/errors/warnings arrays, selection.map,
   // and per-call exhaustion closure allocation.
   if (
-    prepared !== undefined &&
-    prepared.allValid &&
+    prepared?.reader !== undefined &&
+    (prepared.allValid || (activeSelection !== undefined && prepared.invalid !== undefined)) &&
     near === limit &&
     places.length >= prepared.requiredPlaces
   ) {
@@ -41,7 +45,7 @@ export function readClearances(
       const declaredLen: number = declared.length;
       for (let i: number = 0; i < activeSelection.length; ++i) {
         const idx: number = activeSelection[i]!;
-        if (!(idx >= 0 && idx < declaredLen && (idx | 0) === idx)) {
+        if (!(idx >= 0 && idx < declaredLen && (idx | 0) === idx) || prepared.invalid?.has(idx)) {
           selectionValid = false;
           break;
         }
@@ -51,27 +55,8 @@ export function readClearances(
       const count: number =
         activeSelection !== undefined ? activeSelection.length : declared.length;
       const value: AutoMoviePhysicsClearanceReading.IReading[] = new Array(count);
-      const exhaustState: IExhaustionState =
-        prepared.exhaustion ?? createExhaustionState(producer);
-      exhaustState.warnings = undefined;
-      for (let number: number = 0; number < count; ++number) {
-        exhaustState.pair = number;
-        const pair =
-          activeSelection !== undefined
-            ? declared[activeSelection[number]!]!
-            : declared[number]!;
-        value[number] = prepared.reader.readPair(
-          pair.type,
-          pair.a,
-          pair.b,
-          pair.gap,
-          places,
-          limit,
-          exhaustState.onExhausted,
-        );
-      }
-      const warnings = exhaustState.warnings;
-      exhaustState.warnings = undefined;
+      const warnings = readRows(value, prepared.reader, declared, activeSelection, places, limit,
+        prepared.exhaustion, prepared.rows, undefined, prepared.aliases);
       return warnings === undefined
         ? { success: true, value }
         : { success: true, value, warnings };
@@ -136,6 +121,10 @@ export function readClearances(
     }
     const { type, a, b } = pair;
     if (7 * Math.max(a, b) + 7 > places.length) markLost(number);
+    // Invalid neighbours need positional findings, but they do not
+    // invalidate the checks already made for this pair at preparation.
+    if (prepared && (prepared.allValid ||
+      (prepared.invalid !== undefined && !prepared.invalid.has(declaredIndex)))) continue;
     const first: AutoMoviePhysicsClearancePreparing.ILink | undefined =
       bodies.links[a];
     const second: AutoMoviePhysicsClearancePreparing.ILink | undefined =
@@ -192,9 +181,25 @@ export function readClearances(
       ? { success: true, value: [] }
       : { success: false, value: new Array<null>(pairCount).fill(null), errors };
 
+  if (!prepared && limit !== undefined) {
+    if (errors !== undefined) {
+      const value: (Reading | null)[] = new Array(pairCount);
+      const warnings = readCutoffRows(value, props, limit, activeSelection, lost);
+      return warnings === undefined
+        ? { success: false, value, errors }
+        : { success: false, value, errors, warnings };
+    }
+    const value: Reading[] = new Array(pairCount);
+    const warnings = readCutoffRows(value, props, limit, activeSelection);
+    return warnings === undefined
+      ? { success: true, value }
+      : { success: true, value, warnings };
+  }
+
   let reader: IClearanceReader;
   if (prepared !== undefined) {
-    reader = prepared.reader;
+    // With no usable pair, validation has already returned every row as lost.
+    reader = prepared.reader!;
   } else {
     const neededLinks: Set<number> = new Set();
     for (let number: number = 0; number < pairCount; ++number) {
@@ -206,102 +211,140 @@ export function readClearances(
       neededLinks.add(pair.a);
       neededLinks.add(pair.b);
     }
-    reader = prepareClearanceReader(bodies, neededLinks, limit !== undefined);
+    reader = prepareClearanceReader(bodies, neededLinks);
   }
 
-  const exhaustState: IExhaustionState =
-    prepared?.exhaustion ?? createExhaustionState(producer);
-  exhaustState.warnings = undefined;
-
+  const state = prepared?.exhaustion ?? createClearanceExhaustion();
   if (errors !== undefined) {
-    const value: (AutoMoviePhysicsClearanceReading.IReading | null)[] =
-      new Array(pairCount);
-    for (let number: number = 0; number < pairCount; ++number) {
-      if (lost !== undefined && lost.has(number)) {
-        value[number] = null;
-        continue;
-      }
-      exhaustState.pair = number;
-      const pair =
-        activeSelection !== undefined
-          ? declared[activeSelection[number]!]!
-          : declared[number]!;
-      value[number] = reader.readPair(
-        pair.type,
-        pair.a,
-        pair.b,
-        pair.gap,
-        places,
-        limit,
-        exhaustState.onExhausted,
-      );
-    }
-    const warnings = exhaustState.warnings;
-    exhaustState.warnings = undefined;
+    const value: (Reading | null)[] = new Array(pairCount);
+    const warnings = readRows(value, reader, declared, activeSelection, places, limit, state, prepared?.rows, lost, prepared?.aliases);
     return warnings === undefined
       ? { success: false, value, errors }
       : { success: false, value, errors, warnings };
   }
-
-  const value: AutoMoviePhysicsClearanceReading.IReading[] = new Array(pairCount);
-  for (let number: number = 0; number < pairCount; ++number) {
-    exhaustState.pair = number;
-    const pair =
-      activeSelection !== undefined
-        ? declared[activeSelection[number]!]!
-        : declared[number]!;
-    value[number] = reader.readPair(
-      pair.type,
-      pair.a,
-      pair.b,
-      pair.gap,
-      places,
-      limit,
-      exhaustState.onExhausted,
-    );
-  }
-  const warnings = exhaustState.warnings;
-  exhaustState.warnings = undefined;
+  const value: Reading[] = new Array(pairCount);
+  const warnings = readRows(value, reader, declared, activeSelection, places, limit, state, prepared?.rows, undefined, prepared?.aliases);
   return warnings === undefined
     ? { success: true, value }
     : { success: true, value, warnings };
 }
 
-interface IExhaustionState {
-  pair: number;
-  warnings:
-    | IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[]
-    | undefined;
-  readonly onExhausted: (uncertainty: number) => void;
+type Reading = AutoMoviePhysicsClearanceReading.IReading;
+
+/** Screen a single pose before gathering the solids required by that pose. */
+function readCutoffRows(
+  value: (Reading | null)[],
+  { bodies, places, pairs }: AutoMoviePhysicsClearanceReading.IProps,
+  limit: number,
+  selection?: readonly number[],
+  lost?: ReadonlySet<number>,
+): ReturnType<typeof createClearanceExhaustion>["warnings"] {
+  const ball = createClearanceReadout();
+  const scratch = { ball, point: new Float64Array(3), way: new Float64Array(3) };
+  const pending: number[] = [];
+  let needed: Set<number> | undefined;
+  for (let i = 0; i < value.length; ++i) {
+    if (lost?.has(i)) {
+      value[i] = null;
+      continue;
+    }
+    const { type, a, b, gap } = pairs[selection ? selection[i]! : i]!;
+    const lower: number = readBallDistance(
+      type, bodies.balls, a, b, places, 7 * a, 7 * b, scratch, ball,
+    );
+    // The row owns its witnesses. A later narrow rejection needs the
+    // original ball witnesses even after the scratch has moved on.
+    value[i] = {
+      distance: lower, near: lower, far: Infinity, exact: false,
+      pointA: { ...ball.pointA }, pointB: { ...ball.pointB }, normal: { ...ball.normal },
+    };
+    if (lower >= upperSum(gap, limit)) continue;
+    pending.push(i);
+    needed ??= new Set();
+    needed.add(a);
+    needed.add(b);
+  }
+  if (!needed) return undefined;
+  const reader = prepareClearanceReader(bodies, needed, scratch);
+  const state = createClearanceExhaustion();
+  for (const i of pending) {
+    const { type, a, b, gap } = pairs[selection ? selection[i]! : i]!;
+    state.pair = i;
+    value[i] = reader.readPair(type, a, b, gap, places, limit, state.onExhausted, value[i]!);
+  }
+  return state.warnings;
 }
 
-function createExhaustionState(producer: string): IExhaustionState {
-  const state: IExhaustionState = {
-    pair: 0,
-    warnings: undefined,
-    onExhausted: (uncertainty: number): void => {
-      state.warnings ??= [];
-      state.warnings.push({
-        ...clearanceFinding(producer, {
-          kind: "undecided",
-          segments: ["pairs", state.pair],
-          value: uncertainty,
-          expected: "Surface clearance refinement converged within the touch band",
-          reason: `Pair ${state.pair} exhausted its surface-distance refinement budget with an uncertainty gap of ${uncertainty.toPrecision(4)} m.`,
-          fix: "Subdivide the intersecting mesh faces or query with an explicit tolerance.",
-        }),
-        severity: "warning",
-      });
-    },
+/**
+ * Repeated selections share the first search in this pose. A position
+ * from a previous pose can only match if it has already produced this
+ * pair in the current selection. The table holds no witnesses or poses.
+ */
+function readRows(
+  value: (Reading | null)[],
+  reader: IClearanceReader,
+  declared: AutoMoviePhysicsClearanceReading.IProps["pairs"],
+  selection: readonly number[] | undefined,
+  places: Float64Array,
+  limit: number | undefined,
+  state: ReturnType<typeof createClearanceExhaustion>,
+  rows?: Uint32Array,
+  lost?: ReadonlySet<number>,
+  aliases?: Uint32Array,
+): typeof state.warnings {
+  state.warnings = undefined;
+  let uncertainties: Map<number, number> | undefined;
+  for (let i = 0; i < value.length; ++i) {
+    if (lost?.has(i)) {
+      value[i] = null;
+      continue;
+    }
+    state.pair = i;
+    const source = selection ? selection[i]! : i;
+    const index = aliases?.[source] ? aliases[source]! - 1 : source;
+    if ((selection || aliases) && rows) {
+      const earlier = rows[index]!;
+      const previous = earlier < i ? (selection ? selection[earlier]! : earlier) : -1;
+      if (previous === index || aliases?.[previous] === index + 1) {
+        value[i] = repeatReading(value[earlier]!);
+        const uncertainty = uncertainties?.get(index);
+        if (uncertainty !== undefined) state.onExhausted(uncertainty);
+        continue;
+      }
+      rows[index] = i;
+    }
+    const pair = declared[index]!;
+    state.uncertainty = undefined;
+    value[i] = reader.readPair(pair.type, pair.a, pair.b, pair.gap, places, limit, state.onExhausted);
+    if ((selection || aliases) && state.uncertainty !== undefined)
+      (uncertainties ??= new Map()).set(index, state.uncertainty);
+  }
+  const warnings = state.warnings;
+  state.warnings = undefined;
+  return warnings;
+}
+
+/** Copy the vectors without evaluating the lazy residual or dropping its exact projection. */
+function repeatReading(hit: Reading): Reading {
+  const copy: Reading = {
+    distance: hit.distance, near: hit.near, far: hit.far, exact: hit.exact,
+    pointA: { ...hit.pointA }, pointB: { ...hit.pointB }, normal: { ...hit.normal },
   };
-  return state;
+  if (hit.projection) Object.defineProperties(copy, {
+    projection: { value: hit.projection },
+    residual: Object.getOwnPropertyDescriptor(hit, "residual")!,
+  });
+  return copy;
 }
 
 interface IPreparedPairs {
-  readonly reader: IClearanceReader;
+  readonly reader: IClearanceReader | undefined;
+  readonly rows: Uint32Array | undefined;
+  readonly aliases?: Uint32Array | undefined;
   readonly selection?: readonly number[] | undefined;
   readonly faults: readonly (string | null)[];
   readonly allValid: boolean;
+  readonly invalid?: ReadonlySet<number> | undefined;
   readonly requiredPlaces: number;
-  readonly exhaustion?: IExhaustionState;
+  readonly exhaustion: ReturnType<typeof createClearanceExhaustion>;
 }

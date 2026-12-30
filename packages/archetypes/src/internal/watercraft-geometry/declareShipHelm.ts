@@ -73,7 +73,7 @@ function wheelAndRudder(colors: Colors, build: Build): ShipFittings {
   // The wheel's middle just aft of the pedestal, its axle toward the helmsman.
   const middle = {
     part: null,
-    offset: { y: hub, z: difference<Dimension>(face, helm.hubLength / 2) },
+    offset: { y: hub, z: difference<Dimension>(face, scaled<never>(0.5, helm.hubLength)) },
     facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
   } as const;
   const boxes = declareBoxes<Dimension>([
@@ -134,11 +134,11 @@ function wheelAndRudder(colors: Colors, build: Build): ShipFittings {
         ...rudder.arms.map((depth, k) => ({
           id: `rudder-arm-${k}`,
           radius: rudder.arm,
-          from: { part: null, offset: { y: scaled<Dimension>(-depth, own("draft")), z: behind } },
+          from: { part: null, offset: { y: scaled<Dimension>(scaled<never>(-1, depth), own("draft")), z: behind } },
           to: {
             part: null,
             offset: {
-              y: scaled<Dimension>(-depth, own("draft")),
+              y: scaled<Dimension>(scaled<never>(-1, depth), own("draft")),
               z: difference<Dimension>(behind, rudder.gap),
             },
           },
@@ -262,7 +262,7 @@ function steeringOar(
       {
         parts: ["hull-topsides", "rudder-arm-0"],
         depth: sum<Dimension>(
-          scaled<Dimension>(0.5 * oar.lowerArm, difference<Dimension>(own("beam"), own("waterline"))),
+          scaled<Dimension>(scaled<never>(0.5, oar.lowerArm), difference<Dimension>(own("beam"), own("waterline"))),
           rudder.arm,
         ),
       },

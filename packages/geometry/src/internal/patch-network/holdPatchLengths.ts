@@ -1,8 +1,7 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { leastRows } from "../unknown-measures/leastRows";
 
-/** Derived mesh/visual hold tolerance (10 µm, 100x tighter than DRAWN_DEVIATION = 1 mm). */
-const HOLD_LENGTH_TOLERANCE: number = 1e-5;
+import { HOLD_LENGTH_TOLERANCE } from "./HOLD_LENGTH_TOLERANCE";
 
 /**
  * One dilation mode per measured path. At shared vertices the modes add,
@@ -16,6 +15,53 @@ export function holdPatchLengths(
   observe?: () => void,
 ): number {
   if (!paths.length) return -1;
+  if (paths.length === 1) return fit(points, paths, metres, observe);
+
+  // Paths can affect each other only through vertices moved by both modes.
+  const parent: number[] = paths.map((_, i) => i);
+  const owner: Map<number, number> = new Map();
+  function root(i: number): number {
+    while (parent[i] !== i) {
+      parent[i] = parent[parent[i]!]!;
+      i = parent[i]!;
+    }
+    return i;
+  }
+  for (let i: number = 0; i < paths.length; ++i) {
+    for (const id of paths[i]!) {
+      const other: number | undefined = owner.get(id);
+      if (other === undefined) owner.set(id, i);
+      else parent[root(i)] = root(other);
+    }
+  }
+  const groups: Map<number, number[]> = new Map();
+  for (let i: number = 0; i < paths.length; ++i) {
+    const key: number = root(i);
+    const group: number[] | undefined = groups.get(key);
+    if (group) group.push(i);
+    else groups.set(key, [i]);
+  }
+  if (groups.size === 1) return fit(points, paths, metres, observe);
+  let missed: number = paths.length;
+  for (const group of groups.values()) {
+    if (group[0]! >= missed) break;
+    const local: number = fit(
+      points,
+      group.map((i) => paths[i]!),
+      group.map((i) => metres[i]!),
+      observe,
+    );
+    if (local >= 0) missed = Math.min(missed, group[local]!);
+  }
+  return missed === paths.length ? -1 : missed;
+}
+
+function fit(
+  points: number[][],
+  paths: readonly number[][],
+  metres: readonly number[],
+  observe?: () => void,
+): number {
   const originalIndex: Map<number, number> = new Map();
   const affectedIds: number[] = [];
   const originalCoords: number[] = [];
@@ -65,7 +111,7 @@ export function holdPatchLengths(
     }
     const span: number = length(path);
     const scale: number = span > 0 ? 2 * (1 + metres[i]! / span) : 0;
-    return { modeIds, offsets, scale };
+    return { modeIds, offsets, scale, span };
   });
   const affectedCount: number = affectedIds.length;
   function residual(at: readonly number[]): number[] {
@@ -91,10 +137,23 @@ export function holdPatchLengths(
       result[i] = length(paths[i]!) - metres[i]!;
     return result;
   }
+  // A single uniform dilation multiplies every chord by the same ratio.
+  if (paths.length === 1) {
+    const { span, scale } = modes[0]!;
+    if (span === 0 || scale === Infinity) return 0;
+    const shift: number = (metres[0]! - span) / span;
+    const error: number = residual([0.5 + shift / scale])[0]!;
+    return Math.abs(error) <= HOLD_LENGTH_TOLERANCE ? -1 : 0;
+  }
   const at = leastRows(
     residual,
     paths.map(() => 0.5),
     HOLD_LENGTH_TOLERANCE / 10,
   );
-  return residual(at).findIndex((value) => Math.abs(value) > HOLD_LENGTH_TOLERANCE);
+  const errors: number[] = residual(at);
+  for (let i: number = 0; i < errors.length; ++i) {
+    if (Math.abs(errors[i]!) <= HOLD_LENGTH_TOLERANCE) continue;
+    return i;
+  }
+  return -1;
 }

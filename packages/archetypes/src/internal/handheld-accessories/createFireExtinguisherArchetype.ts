@@ -251,7 +251,7 @@ export function createFireExtinguisherArchetype(
         parent: {
           part: "valve",
           align: { y: "max" as const, z: "max" as const },
-          offset: { x: scaled(0.5 * side, q("barWidth")) },
+          offset: { x: scaled(scaled<never>(0.5, side), q("barWidth")) },
         },
         child: {
           part,

@@ -1,16 +1,21 @@
 import assert from "node:assert/strict";
 
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath as M } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { test } from "vitest";
 
-import type { IHumanSkinNode } from "../IHumanSkinNode";
+import { HUMAN_SKIN_ASSEMBLY } from "../HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { composeHumanSkin } from "../composeHumanSkin";
+import { keepHumanSkinParts } from "../keepHumanSkinParts";
 import type { IHumanNose } from "./IHumanNose";
 import { drawHumanNose } from "./drawHumanNose";
+import { drawHumanNostril } from "./drawHumanNostril";
+import { humanSkinGenerator } from "./intersectHumanSkinStrip";
 import { layHumanNose } from "./layHumanNose";
+import { partHumanNose } from "./partHumanNose";
+import { traceHumanAlarJoin } from "./traceHumanAlarJoin";
 
 /**
  * Noses on a cheek that falls back evenly, without a head: the mean widths of the survey that `layHumanNose` cites, the way from the
@@ -32,17 +37,101 @@ function lay(name: Name): IHumanNose {
 }
 
 /** The parts of the nose as the whole skin joins them. */
-const PARTS: IHumanSkinNode = {
-  type: "union", radius: { share: 0.3, of: ["nose"] },
-  children: [
-    { type: "union", radius: { share: 0.2, of: ["nose"] }, children: ["nose", "columella"] },
-    { type: "pair", radius: 0, child: "noseWing" },
-  ],
-};
+const PARTS = keepHumanSkinParts(HUMAN_SKIN_ASSEMBLY, new Set(["nose", "noseTip", "noseWing", "columella", "noseRim"]))!;
+
+test.each(["woman", "man"] as const)("the %s alar edge and lining follow each tilted passage in both halves", (name) => {
+  const nose = lay(name);
+  const parts = partHumanNose(nose, drawHumanNose(nose));
+  const passage = drawHumanNostril(nose);
+  const n = passage.rows[0]!.length;
+  const trace = (source: IHumanSkinSketch, right: boolean, count: number) =>
+    traceHumanAlarJoin(source, parts.noseRim!, parts.noseWing!, parts.columella!, right, count, parts.noseTip);
+  for (const count of [12, 24]) {
+    const left = trace(passage, false, count);
+    const right = trace(passage, true, count);
+    assert.deepEqual(left.notes, []);
+    assert.deepEqual(right.notes, []);
+    assert.ok(left.margin.some((site) => site.part === "noseRim"));
+    assert.ok(left.margin.some((site) => site.part === "columella" || site.part === "noseTip"));
+    assert.equal(left.lining.length, passage.rows.length - 1);
+    assert.ok(left.rays.some((ray) => !Number.isInteger(ray)));
+    for (const [i, ray] of left.rays.entries()) {
+      const next = left.rays[(i + 1) % count]!;
+      assert.ok(Math.abs((ray - next + n) % n - n / count) < 1e-10);
+      const a = left.margin[i]!;
+      const b = right.margin[i]!;
+      assert.deepEqual(b.point, [-a.point[0], a.point[1], a.point[2]]);
+      assert.equal(a.part, b.part);
+      const part = parts[b.part]!;
+      const at = humanSkinGenerator(part, b.share * part.rows[0]!.length);
+      const central = b.part === "columella" || b.part === "noseTip";
+      assert.ok(V.distance(at(b.station), central ? b.point : a.point) < 1e-9);
+      const along = humanSkinGenerator(passage, ray);
+      assert.ok(V.distance(a.point, left.lining[0]![i]!.point) > 0);
+      let previous = -1;
+      for (const [j, course] of left.lining.entries()) {
+        const site = course[i]!;
+        assert.ok(site.station > previous);
+        assert.equal(site.share, ray / n);
+        assert.ok(V.distance(site.point, along(site.station)) < 1e-10);
+        const [x, y, z] = site.point;
+        assert.deepEqual(right.lining[j]![i]!.point, [-x, y, z]);
+        previous = site.station;
+      }
+      assert.equal(previous, passage.rows.length - 1);
+    }
+  }
+  const away = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [x + 100, y, z];
+  const missing = trace({
+    ...passage, start: away(passage.start!), end: away(passage.end!),
+    rows: passage.rows.map((row) => row.map(away)),
+  }, true, 12);
+  assert.equal(missing.notes.filter(({ node }) => node === "nostril.right").length, 12);
+});
+
+test.each(["woman", "man"] as const)("the %s lobule carries the tip and each vestibule removes real tissue", (name) => {
+  const nose = lay(name);
+  const whole = drawHumanNose(nose);
+  const pieces = partHumanNose(nose, { ...whole, nostril: drawHumanNostril(nose) });
+  const read = (names: string[]) => {
+    const node = keepHumanSkinParts(HUMAN_SKIN_ASSEMBLY, new Set(names))!;
+    const { tree, mirror } = composeHumanSkin(node, pieces);
+    return AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror);
+  };
+  const all = Object.keys(pieces);
+  const material = all.filter((part) => part !== "nostril");
+  const joined = read(material);
+  const cut = read(all);
+  const withoutTip = read(material.filter((part) => part !== "noseTip"));
+  const withoutRoll = read(material.filter((part) => part !== "noseRim"));
+  const p = NOSES[name];
+  const tip: AutoMovieVector3Tuple = [0, p.rise, p.run - 0.4];
+  assert.ok(joined(tip) < 0 && withoutTip(tip) > 0);
+  assert.ok(cut(tip) < 0);
+  assert.ok(pieces.noseRim!.rows.some((row) => row.some((at) =>
+    withoutRoll(at) > 0.1 && cut(at) < withoutRoll(at) - 0.1)), "buried alar roll");
+  const { rows } = pieces.nostril!;
+  const middle = (i: number): AutoMovieVector3Tuple => {
+    const ring = rows[i]!;
+    const a = ring[0]!, b = ring[ring.length / 2]!;
+    return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+  };
+  for (const sign of [-1, 1]) {
+    for (let i = 0; i <= 4; ++i) {
+      const [x, y, z] = middle(i);
+      const at: AutoMovieVector3Tuple = [sign * x, y, z];
+      assert.ok(cut(at) > 0, `blocked passage at ${sign}, row ${i}`);
+      if (i === 3) {
+        assert.ok(joined(at) < 0);
+        assert.ok(cut([0, y, z]) < 0, "the cuts must leave the septum in place");
+      }
+    }
+  }
+});
 
 /** The outermost skin at shares of the length ahead of the subnasale and over the underside. */
 function prepareSide(nose: IHumanNose, sketches: Readonly<Record<string, IHumanSkinSketch>>): (ahead: number, over: number) => number {
-  const { tree, mirror } = composeHumanSkin(PARTS, sketches);
+  const { tree, mirror } = composeHumanSkin(PARTS, partHumanNose(nose, sketches));
   const read = AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror);
   return (ahead, over) => {
     const at = (left: number): number => read(nose.place(left, ahead * nose.long, -over * nose.long));
@@ -98,7 +187,7 @@ test.each(["woman", "man"] as const)("the underside of the columella of a %s run
 /** Bound as in the case of the columella in `layHumanFace.edges.test.ts`: a round of 4 mm turns by 14 degrees over a millimetre. */
 test.each(["woman", "man"] as const)("the underside of a %s goes over from the columella into the tip without a step", (name): void => {
   const nose = lay(name);
-  const { tree, mirror } = composeHumanSkin(PARTS, drawHumanNose(nose));
+  const { tree, mirror } = composeHumanSkin(PARTS, partHumanNose(nose, drawHumanNose(nose)));
   const read = AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror);
   const step: number = 0.05 * nose.long;
   const found: string[] = [0, 0.1, 0.2].flatMap((share): string[] => {
@@ -117,6 +206,61 @@ test.each(["woman", "man"] as const)("the underside of a %s goes over from the c
       : [`${share} of half the width aside: ${line.map((out) => out.toFixed(2)).join(" ")}; turns ${turns.map((turn) => turn.toFixed(0)).join(" ")}`];
   });
   assert.deepEqual(found, []);
+});
+
+test.each(["woman", "man"] as const)("the %s alar arch rises outside the rotated opening without moving the sill or lining", (name) => {
+  const nose = lay(name);
+  // No free blade is available when the opening extends to the wing.
+  // Keep both diameters, its rotation and the longitudinal support fixed.
+  const flush = { ...nose, nostril: { ...nose.nostril, outer: nose.half } };
+  const control = drawHumanNose(flush);
+  const arched = drawHumanNose(nose);
+  assert.deepEqual(arched.nose, control.nose);
+  assert.deepEqual(arched.columella, control.columella);
+  assert.deepEqual(drawHumanNostril(nose), drawHumanNostril(flush));
+  let lifted = 0;
+  for (const [i, row] of arched.noseWing.rows.entries()) {
+    for (const [j, point] of row.entries()) {
+      const plain = control.noseWing.rows[i]![j]!;
+      assert.equal(point[0], plain[0]);
+      if (point[0] <= nose.nostril.outer || j >= row.length / 2 || i <= 1 || i >= arched.noseWing.rows.length - 2) {
+        assert.deepEqual(point, plain);
+        continue;
+      }
+      const rise = point[1] - plain[1];
+      const advance = point[2] - plain[2];
+      assert.ok(rise >= 0);
+      assert.ok(Math.abs(rise * nose.out[2] - advance * nose.out[1]) < 1e-9);
+      if (rise > 0) ++lifted;
+    }
+  }
+  assert.ok(lifted > 0);
+});
+
+test.each(["woman", "man"] as const)("the %s ridge uses one median projection for each supported section", (name) => {
+  const nose = lay(name);
+  const reads: number[] = [];
+  const drawn = drawHumanNose({
+    ...nose,
+    skin: (left, out) => {
+      if (left === 0) reads.push(out);
+      return nose.skin(left, out);
+    },
+  });
+  assert.deepEqual(drawn, drawHumanNose(nose));
+  assert.ok(reads.length > 1);
+  assert.equal(reads.length, new Set(reads).size);
+  // The unobstructed tip and the buried column end are elliptic in
+  // the nose frame. Compare every bearing with a direct evaluation.
+  for (const row of [drawn.nose.rows.at(-1)!, drawn.columella.rows.at(-1)!]) {
+    const diameter = Math.max(...row.map(([x]) => x)) - Math.min(...row.map(([x]) => x));
+    const tip = row === drawn.nose.rows.at(-1);
+    for (const [i, [x]] of row.entries()) {
+      const angle = 2 * Math.PI * i / row.length;
+      const expected = tip ? M.sin(angle) : M.cos(angle);
+      assert.ok(Math.abs(2 * x / diameter - expected) < 1e-12);
+    }
+  }
 });
 
 test("the form of the nose follows from its landmarks and its width, and not from the thickness of its wing", (): void => {

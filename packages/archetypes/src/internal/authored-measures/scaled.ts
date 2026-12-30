@@ -8,7 +8,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
  * @returns The declared product.
  */
 export function scaled<D extends string>(
-  share: number,
+  share: IAutoMovieModelDeclaration.IBind<number, D>,
   value: IAutoMovieModelDeclaration.IBind<number, D>,
 ): IAutoMovieModelDeclaration.IArithmetic<D> {
   return { operator: "*", left: share, right: value };

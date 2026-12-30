@@ -68,6 +68,7 @@ export function createRenderDeliveryHost(root: string): IRenderDeliveryHost {
           drawables: [],
           ...(state.intent === undefined ? {} : { delivery: state.intent }),
           ...(state.schedule === undefined ? {} : { schedule: state.schedule }),
+          ...(state.scheduleFindings && { scheduleFindings: state.scheduleFindings }),
         },
         frame: async (seconds: number) => [
           {

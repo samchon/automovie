@@ -1,25 +1,31 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieDeclaration, IAutoMovieRigLink, IAutoMovieStaging, IAutoMovieStagingBody, IAutoMovieStagingMeetingLaw, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
+import { after } from "../../internal/statement/after";
+import { at } from "../../internal/statement/at";
 import { during } from "../../internal/statement/during";
 import { held } from "../../internal/statement/held";
 import { leaning } from "../../internal/statement/leaning";
 import { onPart } from "../../internal/statement/onPart";
 import { settled } from "../../internal/statement/settled";
 import { shifted } from "../../internal/statement/shifted";
+import { sum } from "../../internal/statement/sum";
 import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
 import { STAGE_GRAVITY } from "../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
+import { assertEventOrder } from "../../internal/test/staging/assertEventOrder";
 import { assertInRange } from "../../internal/test/staging/assertInRange";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { drawActs } from "../../internal/test/staging/drawActs";
 import { excavatorPose } from "../../internal/test/staging/excavatorPose";
 import { handStrike } from "../../internal/test/staging/handStrike";
-import { hoofStrike } from "../../internal/test/staging/hoofStrike";
+import { hindTarget, hoofStrike } from "../../internal/test/staging/hoofStrike";
+import { initialFrames } from "../../internal/test/staging/initialFrames";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeExcavator } from "../../internal/test/staging/placeExcavator";
 import { placeHorse } from "../../internal/test/staging/placeHorse";
@@ -31,6 +37,7 @@ import { playActs } from "../../internal/test/staging/playActs";
 import { readMassHeight } from "../../internal/test/staging/readMassHeight";
 import { reacherTip } from "../../internal/test/staging/reacherTip";
 import { stageWork } from "../../internal/test/staging/stageWork";
+import { supportMargin } from "../../internal/test/staging/supportMargin";
 import { traceActFailure } from "../../internal/test/staging/traceActFailure";
 import { traceBearings } from "../../internal/test/staging/traceBearings";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
@@ -112,9 +119,7 @@ function compareBlows(): readonly [Required<IPlayedActs>, Required<IPlayedActs>]
   return [play(1), play(1.1)];
 }
 
-/** The event is computed from the incoming curves. Compare it with the
- * independent outgoing root and the cubics surrounding each joint hit.
- */
+/** Compare rates on both sides of each impact with the observed travel. */
 function transfer(played: Required<IPlayedActs>): string {
   const { motion, reader } = played;
   const arm = motion.bodies.find(({ id }) => id === "arm")!;
@@ -131,29 +136,7 @@ function transfer(played: Required<IPlayedActs>): string {
     };
     return { second, left: at("left"), right: at("right"), travel: leaving(played, second) };
   });
-  const neighbours = (number: number, component: number) => {
-    const curve = motion.curves[number];
-    if (!curve) return [];
-    const { times: knots, coefficients, width } = curve;
-    const spans = [];
-    for (let i = 1; i < knots.length; ++i) {
-      const start = knots[i - 1]!;
-      const end = knots[i]!;
-      if (!times.some((at) => knots[Math.max(0, i - 2)]! <= at && at <= knots[Math.min(knots.length - 1, i + 1)]!)) continue;
-      const h = end - start;
-      const offset = 4 * ((i - 1) * width + component);
-      const v = coefficients[offset + 1]!;
-      const a = 2 * coefficients[offset + 2]!;
-      const j = 6 * coefficients[offset + 3]!;
-      spans.push({ start, end, h, rate: [v, v + h * (a + j * h / 2)], acceleration: [a, a + j * h] });
-    }
-    return spans;
-  };
-  return JSON.stringify({
-    impacts, rates,
-    joints: Array.from(arm.coordinates, (curve, i) => [arm.rig.coordinates[i]!.of, neighbours(curve, 0)]),
-    pad: pad.placements.map((one) => one.type === "free" ? neighbours(one.place, 2) : one),
-  });
+  return JSON.stringify({ impacts, rates, limits: traceActFailure(played) });
 }
 
 /** A wish of the author about the struck thing. */
@@ -213,7 +196,7 @@ function assertBlow({ errors, played }: Pick<ReturnType<typeof drawActs>, "error
       const elbow = arm("far").position;
       return { second, side, bodies, tip, elbow, pad: played.pose("pad", sample)(null) };
     }));
-    reasons.push(traceActFailure(played), transfer(played), JSON.stringify({ impacts, pairs, states }));
+    reasons.push(transfer(played), JSON.stringify({ impacts, pairs, states }));
   }
   assert.deepEqual(reasons, []);
 }
@@ -243,7 +226,76 @@ function course(played: IPlayedActs): string {
   });
 }
 
+/** Check the returned motion even when one of its other requests was missed. */
+function inspectStrike({ played, errors, warnings }: ReturnType<typeof drawActs>) {
+  const faults = [...errors, ...warnings.filter(({ kind }) => kind === "undecided")]
+    .map(({ kind, path, reason }) => `${kind} at ${path}: ${reason}`);
+  const check = (verify: () => void): void => {
+    try {
+      verify();
+    } catch (error) {
+      if (!(error instanceof assert.AssertionError)) throw error;
+      faults.push(error.message);
+    }
+  };
+  const met = (path: string): void => {
+    const answer = played.report.statements.find(({ statement }) => statement.path.join("/") === path);
+    check(() => assert.ok(answer && answer.answers.length > 0 && answer.answers.every(({ outcome }) => outcome.type === "met"),
+      `${path}: ${JSON.stringify(answer)}`));
+  };
+  return { played, faults, check, met };
+}
+
 describe("One blow on bodies of every kind", (): void => {
+  test.each([
+    [1, 0, 1.25],
+    [1.25, 0.025, 1.5],
+  ] as const)("the windup uses the moving pad at its named contact at %s s", (beat, x, end) => {
+    const target = onPart("pad", "middle");
+    const strike = AutoMovieMotionStrike.strike({
+      ...alone, id: "blow", from: STAGE_START, end: onPart("arm", "tip"), target, speed: null,
+      windup: { type: "place", turn: { y: 0.05, z: -0.25 } },
+      between: { a: { bodies: ["arm"] }, b: { bodies: ["pad"] } }, law: { type: "pass" },
+      preparation: 0.5, delivery: at("signal"), finish: 0.25,
+    });
+    const way = strike.statements.at(-1);
+    assert.ok(way?.type === "group");
+    const [back, arrival] = way.statements;
+    assert.ok(back?.type === "goal" && back.aim.type === "frame" && back.aim.in.type === "offset");
+    assert.deepEqual(back.aim.in.from, { type: "held", frame: target, at: at("@Strike/contact") });
+    assert.deepEqual(back.aim.in.shift, { y: 0.05, z: -0.25 });
+    assert.ok(arrival?.type === "goal" && arrival.aim.type === "frame");
+    assert.equal(arrival.aim.in, target);
+    const { played, faults, check, met } = inspectStrike(drawActs({
+      seconds: 1.75, gravity: 0,
+      bodies: [
+        placeReacher({ id: "arm", length: 0.5, at: ORIGIN }),
+        placeBox({
+          id: "pad", at: { x: -0.1, y: 0.7, z: 0.7 }, velocity: { ...ORIGIN, x: 0.1 },
+          mass: 1, half: { x: 0.03, y: 0.03, z: 0.03 },
+        }),
+      ],
+      statements: [after("signal", STAGE_START, beat), strike],
+    }));
+    const moments = ["blow/begin", "blow/turn", "blow/contact", "blow/end"];
+    check(() => assertEventOrder(played, moments));
+    check(() => assert.deepEqual(moments.map((name) => played.second(name)), [0, 0.5, beat, end]));
+    check(() => assert.equal(played.second("signal"), beat));
+    for (const side of ["left", "right"] as const) {
+      const padAtTurn = played.frame("pad", "middle", 0.5, side).position;
+      const padAtHit = played.frame("pad", "middle", beat, side).position;
+      const turn = played.frame("arm", "tip", 0.5, side).position;
+      const contact = played.frame("arm", "tip", beat, side).position;
+      check(() => assertNear(distanceOf(padAtTurn, { x: -0.05, y: 0.7, z: 0.7 }), 0, `pad at turn on the ${side}`, 0.001));
+      check(() => assertNear(distanceOf(padAtHit, { x, y: 0.7, z: 0.7 }), 0, `pad at contact on the ${side}`, 0.001));
+      check(() => assertNear(distanceOf(turn, { x, y: 0.75, z: 0.45 }), 0, `turn on the ${side}`, 0.001));
+      check(() => assertNear(distanceOf(contact, padAtHit), 0, `contact on the ${side}`, 0.001));
+    }
+    met("blow/way/back");
+    met("blow/way/arrives");
+    assert.deepEqual(faults, []);
+  });
+
   test("the teeth of an excavator turn and arrive as the closed form says", (): void => {
     const [radius, height, pitch] = [8, 1, -60];
     const played = playActs({
@@ -271,13 +323,12 @@ describe("One blow on bodies of every kind", (): void => {
   });
 
   function standingPerson() {
-    const placed = placePerson({
+    const { placed, rig } = placePerson.withRig({
       id: "person", person: "m-average", at: ORIGIN,
-      // A joint whose start is not stated would begin at its turn, with the forearm folded up to the trunk.
+      // Without these starts, the arm would begin folded against the trunk.
       values: [{ of: "rightUpperArm", axis: "x", value: 0 }, { of: "rightLowerArm", axis: "flexion", value: 0 }],
     });
-    const rest = playActs({ seconds: 0.1, gravity: 0, bodies: [placed.body], declarations: [placed.declaration], statements: [] });
-    const pose = rest.pose("person", 0);
+    const pose = initialFrames({ ...placed.body, rig });
     return { ...placed, front: pose("leftSole").position, rear: pose("rightSole").position };
   }
   let standing: ReturnType<typeof standingPerson> | undefined;
@@ -289,7 +340,7 @@ describe("One blow on bodies of every kind", (): void => {
     checkHand(body, height, front, rear, ahead, [declaration]);
   });
 
-  test.each([0, 0.4])("two bearing legs place the striking hand with the front foot %d m ahead", (ahead) => {
+  test.each([0, 0.2, 0.4])("two bearing legs place the striking hand with the front foot %d m ahead", (ahead) => {
     const body = placeStrider("person");
     assert.ok(body.start);
     const front = { x: 0.09, y: 0, z: 0.03 };
@@ -302,22 +353,104 @@ describe("One blow on bodies of every kind", (): void => {
   ): void {
     const foothold: IAutoMovieVector3 = { ...front, y: 0, z: front.z + ahead };
     const target: IAutoMovieVector3 = { x: -0.15 * h, y: 1.3 * h, z: 0.6 * h };
-    const played = playActs({
+    const { played, faults, check, met } = inspectStrike(drawActs({
       seconds: 1.6, bodies: [ground, body, pad], declarations,
-      statements: [handStrike(front, rear, ahead, target)],
-    }, (one) => traceBearings(one, "person", ["leftSole", "rightSole", "rightPalm"]));
-    // The rear sole never releases. Read its vertical error on both sides
-    // of each change in the front bearing, and inside the next stance.
-    const turn = played.second("blow/turn");
-    const hit = played.second("blow/contact");
-    for (const second of [turn / 2, turn, (turn + hit) / 2, hit])
-      for (const side of ["left", "right"] as const)
-        assertNear(played.frame("person", "rightSole", second, side).position.y, 0,
-          () => `rear sole at ${second} s on the ${side}: ${traceBearings(played, "person", ["rightSole"])}`);
-    assertNear(distanceOf(played.frame("person", "leftSole", 1).position, foothold), 0, "front foot");
-    assertNear(distanceOf(played.frame("person", "rightSole", 1).position, { ...rear, y: 0 }), 0, "rear foot");
-    assertNear(distanceOf(played.frame("person", "rightPalm", 1).position, target), 0, "target");
-    assertInRange(played, "person", 0.6, 1.4);
+      statements: [handStrike(front, rear, ahead, shifted({ type: "world" }, {
+        x: sum({ value: h, factor: -0.15 }), y: sum({ value: h, factor: 1.3 }), z: sum({ value: h, factor: 0.6 }),
+      }))],
+    }));
+    // Read both sides of liftoff and landing and the entire swing at 400 Hz.
+    const lift = 0.3;
+    const plant = played.second("blow/turn");
+    const frontStart = { ...front, y: 0 };
+    const rearStart = { ...rear, y: 0 };
+    const rearBearing = ahead === 0 ? "blow/bearing1" : "blow/bearing2";
+    const inspect = (second: number, side: "left" | "right", phase: "before" | "swing" | "after") => {
+      const sample = played.reader.read({ second, side });
+      const pose = played.pose("person", sample);
+      const airborne = ahead !== 0 && phase === "swing";
+      const left = pose("leftSole");
+      const right = pose("rightSole");
+      const at = `${second} s on the ${side}`;
+      if (!(distanceOf(right.position, rearStart) <= 0.001)) faults.push(`rear sole moved at ${at}`);
+      if (airborne) {
+        // A cubic with zero rates at both ends of each half of the step.
+        const u = 1 - Math.abs(2 * (second - lift) / (plant - lift) - 1);
+        const minimum = 0.025 * u * u * (3 - 2 * u);
+        const { x, y } = left.position;
+        if (!(y >= minimum - 0.001)) faults.push(`swing at ${at} needs ${minimum} m, got ${y} m`);
+        if (!(Math.abs(x - front.x) <= 0.001)) faults.push(`lateral swing at ${at}`);
+        const angle = AutoMovieGeometryQuaternion.angle(left.rotation, { x: 0, y: 0, z: 1, w: 0 });
+        if (!(angle <= Math.PI / 360)) faults.push(`swing tilt at ${at} is ${angle} rad`);
+      } else {
+        const expected = phase === "after" ? foothold : frontStart;
+        if (!(distanceOf(left.position, expected) <= 0.001)) faults.push(`front sole moved at ${at}`);
+      }
+      const active = Array.from(sample.relations, (n) => played.motion.relations[n]!.statement.path.join("/")).sort();
+      const frontBearing = ahead !== 0 && phase === "after" ? "blow/bearing1" : "blow/bearing0";
+      const expected = airborne ? [rearBearing] : [frontBearing, rearBearing];
+      if (active.length !== expected.length || active.some((name, i) => name !== expected[i]))
+        faults.push(`support at ${at}: ${active} instead of ${expected}`);
+      for (const name of ["leftHeel", "leftSole", "leftToePads", "rightHeel", "rightSole", "rightToePads"]) {
+        const { y } = (name === "leftSole" ? left : name === "rightSole" ? right : pose(name)).position;
+        if (!(y >= -0.001)) faults.push(`${name} sinks to ${y} m at ${at}`);
+      }
+    };
+    inspect(0, "right", "before");
+    inspect(lift, "left", "before");
+    for (let i = 0; i < 120; ++i) inspect(lift + (plant - lift) * i / 120, "right", "swing");
+    inspect(plant, "left", "swing");
+    inspect(plant, "right", "after");
+    // The arm passes the trunk during delivery. Keep observing the newly planted feet through that passage.
+    for (let i = 1; i < 160; ++i) inspect(plant + i / 400, "right", "after");
+    for (const second of [0.8, 1, 1.2, 1.4, 1.6])
+      for (const side of ["left", "right"] as const) inspect(second, side, "after");
+    if (ahead !== 0) {
+      const mid = played.frame("person", "leftSole", (lift + plant) / 2).position;
+      const expected = { x: front.x, y: 0.025, z: front.z + ahead / 2 };
+      if (!(distanceOf(mid, expected) <= 0.001)) faults.push(`mid-step: ${JSON.stringify({ mid, expected })}`);
+    }
+    if (declarations.length === 0) {
+      // Sample the first eighth of delivery. At both ends of this short
+      // interval the sole can look planted even though it sinks in between.
+      const step = (played.second("blow/contact") - plant) / 32;
+      const knees: number[] = [];
+      for (let i = 0; i <= 4; ++i) {
+        const second = plant + i * step;
+        if (i !== 0) inspect(second, "right", "after");
+        knees.push(played.value("person", "leftLowerLeg", second));
+        if (i < 2) continue;
+        // A bounded acceleration also bounds the difference of two
+        // consecutive mean speeds, independently of the fitted curves.
+        const change = knees[i]! - 2 * knees[i - 1]! + knees[i - 2]!;
+        if (!(Math.abs(change) <= 10800 * step * step + 1e-10))
+          faults.push(`left knee needs at least ${Math.abs(change) / (step * step)} deg/s² near ${second - step} s`);
+      }
+    }
+    const moments = ["blow/begin", "blow/turn", "blow/contact", "blow/end"];
+    check(() => assertEventOrder(played, moments));
+    check(() => assert.deepEqual(moments.map((name) => played.second(name)), [0, 0.6, 1, 1.4]));
+    for (const side of ["left", "right"] as const)
+      check(() => assertNear(distanceOf(played.frame("person", "rightPalm", 1, side).position, target), 0, `target on the ${side}`, 0.001));
+    check(() => assertInRange(played, "person", 0.6, 1.4));
+    for (const pair of played.report.pairs)
+      if (pair.a === "person" && pair.b === "person")
+        check(() => assert.equal(pair.answer.outcome.type, "met", JSON.stringify(pair)));
+    met("blow/bearing0");
+    met("blow/bearing1");
+    met("blow/way/arrives");
+    if (ahead !== 0) {
+      met("blow/bearing2");
+      met("blow/way/swing");
+      met("blow/way/clear");
+    }
+    if (faults.length) {
+      const sites = ["leftSole", "rightSole", "rightPalm", "rightLowerArm"];
+      if (declarations.length) sites.push("spine");
+      faults.push(traceActFailure(played), traceBearings(played, "person", sites,
+        ["leftLowerLeg", "leftFoot", "spine", "rightUpperArm", "rightLowerArm"]));
+    }
+    assert.deepEqual(faults, []);
   }
 
   test("a point is as fast as its time and its way let it be, and the rest is told", (): void => {
@@ -334,7 +467,7 @@ describe("One blow on bodies of every kind", (): void => {
         sites: [{ id: "tip", material: "steel", surface: { type: "point" }, on: { type: "link", id: "head", frame: { position: ORIGIN, rotation: level } } }],
       },
     };
-    const played = playActs({
+    const { played, errors, warnings } = drawActs({
       seconds: 1.5, gravity: 0, bodies: [slider, pad],
       statements: [AutoMovieMotionStrike.strike({
         id: "blow", from: STAGE_START, end: onPart("slider", "tip"), target: worldAt({ x: 0, y: 1, z: target }), speed: { along: { x: 0, y: 0, z: 1 }, value: 6.18, tolerance: 0.05 },
@@ -348,28 +481,47 @@ describe("One blow on bodies of every kind", (): void => {
     // A movement from rest that only goes forward stays below three times its mean speed.
     const mean: number = 0.3 / 0.15;
     assert.ok(speed > mean && speed < 3 * mean + 0.01, `${speed} m/s`);
-    const answers = played.report.statements.find(({ statement }) => statement.path.at(-1) === "speed")?.answers ?? [];
-    const told = answers.find(({ outcome }) => outcome.type === "nearest" || outcome.type === "impossible")?.outcome;
-    assert.ok(told?.type === "nearest" || told?.type === "impossible", JSON.stringify(answers));
+    assert.deepEqual(errors, []);
+    const name = "blow/way/speed";
+    const report = played.report.statements.find(({ statement }) => statement.path.join("/") === name);
+    assert.ok(report?.wish && report.answers.length === 1, JSON.stringify(report));
+    const { interval, outcome: told } = report.answers[0]!;
+    assert.deepEqual(interval, { start: 0.65, end: 0.65 });
+    assert.equal(told.type, "nearest");
+    assert.equal(told.remains.unit, "m/s");
+    const misses = warnings.filter(({ reason }) => reason.includes(name));
+    assert.deepEqual(misses.map(({ kind, severity, value }) => [kind, severity, value]), [["missed", "warning", told.remains.value]]);
     assertNear(Math.abs(told.remains.value), 6.18 - speed, "metres per second that are told", 0.05);
   });
 
   test("a horse kicks behind it while three hooves stand", (): void => {
     const { body, declaration, height } = placeHorse({ id: "horse", horse: "horse", at: ORIGIN });
-    const hoof: IAutoMovieVector3 = playActs({ seconds: 0.1, gravity: 0, bodies: [body], declarations: [declaration], statements: [] }).frame("horse", "leftHind", 0).position;
-    checkHoof(body, height, hoof, [declaration]);
+    // The horse stands at the world origin. Its rest site is independent of the compiled kick.
+    assert.ok(declaration.type === "part-model");
+    const places = stageCompiler().model.product(declaration, { type: "affordances" });
+    if (!places.success) assert.fail(JSON.stringify(places.errors));
+    const hoof = places.value.find(({ id }) => id === "leftHind");
+    assert.ok(hoof);
+    checkHoof(body, height, hoof.frame.translation, [declaration]);
   });
 
-  test("three planted feet hold the trunk as the fourth kicks backwards", () => {
+  test("three planted feet hold the trunk as the fourth kicks backwards", () => checkWalker(false));
+
+  test("three planted feet keep their heading through the same kick with articulated ankles", () => {
+    checkWalker(true);
+  });
+
+  function checkWalker(ankles: boolean): void {
     const height = 0.52;
-    const walker = placeWalker({ id: "horse", legs: 4, height, speed: 0 });
+    const walker = placeWalker({ id: "horse", legs: 4, height, speed: 0, ...(ankles && { sole: { x: 0.04, z: 0.09 } }) });
     assert.ok(walker.rig.type === "rig");
     const names = ["leftFore", "rightFore", "leftHind", "rightHind"];
+    // Keep point contacts on both walkers. Adding ankle motion must not enlarge the support area.
     const sites = walker.rig.sites!.map((site) => site.id.startsWith("foot")
-      ? { ...site, id: names[Number(site.id.slice(4))]! } : site);
+      ? { ...site, id: names[Number(site.id.slice(4))]!, surface: { type: "point" as const } } : site);
     // In stance each two-bar leg ends directly below its hip.
     checkHoof({ ...walker, rig: { ...walker.rig, sites } }, height, { x: 0.1, y: 0, z: -0.25 }, []);
-  });
+  }
 
   function checkHoof(
     body: IAutoMovieStagingBody, height: number, hoof: IAutoMovieVector3,
@@ -383,10 +535,10 @@ describe("One blow on bodies of every kind", (): void => {
     const kept = { type: "kept", at: STAGE_START } as const;
     const root = {
       frame: onPart("horse"), in: held(onPart("horse"), STAGE_START), facing: 0, leans: 0, tips: 0,
-      place: { x: -0.04 * height, y: 0, z: 0.08 * height }, spread: { distance: 0.01, angle: 1 },
+      place: { x: sum({ value: height, factor: -0.04 }), y: 0, z: sum({ value: height, factor: 0.08 }) }, spread: { distance: 0.01, angle: 1 },
     };
     let staging!: IAutoMovieStaging;
-    const { played, errors } = drawActs({
+    const { played, faults: reasons, check, met } = inspectStrike(drawActs({
       seconds: 1.4 + shifts, bodies: [ground, body, pad], declarations, report: ["corrections"],
       onStaging: (source) => { staging = source; },
       statements: [
@@ -399,33 +551,68 @@ describe("One blow on bodies of every kind", (): void => {
           beats: [{ ...UNSTATED, name: "over", arrives: shifts, sets: "begin", turns: null, root }],
         }),
         // It stays there as the leg is drawn up. A leg that is thrown moves the trunk against it.
-        hoofStrike(target, {
+        hoofStrike(hindTarget(height), {
           from: { type: "instant", id: "shifts/end" },
           free: [settled("trunk", during({ type: "instant", id: "kick/begin" }, { type: "instant", id: "kick/turn" }), root)],
         }),
       ],
-    });
+    }));
     // A failed support check still returns the nearest play. Check its strike and
     // planted sites before requesting any optional load diagnostics.
-    const reasons = errors.map(({ kind, path, reason }) => `${kind} at ${path}: ${reason}`);
-    const check = (verify: () => void): void => {
-      try {
-        verify();
-      } catch (error) {
-        if (!(error instanceof assert.AssertionError)) throw error;
-        reasons.push(error.message);
-      }
-    };
+    met("kick/way/back");
+    met("kick/way/arrives");
+    met("kick/way/speed");
     const contact = 0.8 + shifts;
     const start = played.pose("horse", 0);
+    check(() => assertNear(distanceOf(start("leftHind").position, hoof), 0, "initial hind contact", 0.001));
+    const atKick = played.pose("horse", shifts);
     const hit = played.pose("horse", contact);
+    const checkBearing = (pose: typeof start, foot: string, second: number, side: "left" | "right", reference: typeof start) => {
+      const name = `${foot} at ${second} s on the ${side}`;
+      const frame = pose(foot);
+      check(() => assertNear(distanceOf(frame.position, start(foot).position), 0, name, 0.001));
+      // The ground is fixed. Each kept relation also holds the entire foot attitude at its own start.
+      const angle = AutoMovieGeometryQuaternion.angle(frame.rotation, reference(foot).rotation);
+      check(() => assertNear(angle, 0, name + " rotation", TURN * Math.PI / 180));
+    };
+    check(() => assertEventOrder(played, ["kick/begin", "kick/turn", "kick/contact", "kick/end"]));
+    check(() => assert.equal(played.second("shifts/end"), shifts));
     check(() => assert.equal(played.second("kick/begin"), shifts));
+    check(() => assert.equal(played.second("kick/turn"), 1.1));
     // The clock sums the shift, preparation and delivery. One binary64 step at 1.3 s is 2^-52 s.
     check(() => assertNear(played.second("kick/contact"), 1.3, "contact time", Number.EPSILON));
-    check(() => assertNear(distanceOf(hit("leftHind").position, target), 0, "target"));
+    const end = played.second("kick/end");
+    check(() => assertNear(end, 1.7, "kick end", Number.EPSILON));
+    const turn = played.frame("horse", "leftHind", 1.1).position;
+    check(() => assertNear(distanceOf(turn, { ...target, z: target.z + 0.4 }), 0, "hoof windup", 0.001));
+    check(() => assertNear(distanceOf(hit("leftHind").position, target), 0, "target", 0.001));
     for (const end of stands)
       check(() => assertNear(distanceOf(hit(end).position, start(end).position), 0, `${end} stands`));
     check(() => assertNear((played.frame("horse", "leftHind", contact - 0.0005).position.z - played.frame("horse", "leftHind", contact + 0.0005).position.z) / 0.001, 4, "speed", 0.3));
+
+    // Observe each phase and both sides of the release at the end of the kick.
+    const planted = ["kick/bearing0", "kick/bearing1", "kick/bearing2"];
+    const before = ["shifts/way/touch0", "shifts/way/touch1", "shifts/way/touch2", "shifts/way/touch3"];
+    for (const path of [...before, ...planted]) met(path);
+    const shifting = played.reader.read({ second: shifts / 2, side: "right" });
+    check(() => assert.deepEqual(Array.from(shifting.relations, (i) => played.motion.relations[i]!.statement.path.join("/")).sort(), before));
+    const halfway = played.pose("horse", shifting);
+    for (const foot of [...stands, "leftHind"]) checkBearing(halfway, foot, shifts / 2, "right", start);
+    // Include the interior turnZ maximum reported for all three bearings on the original walker.
+    for (const second of [0.8, 1.1, 1.1870619833263318, 1.2, contact, 1.5, end]) {
+      for (const side of ["left", "right"] as const) {
+        const sample = played.reader.read({ second, side });
+        const active = Array.from(sample.relations, (i) => played.motion.relations[i]!.statement.path.join("/")).sort();
+        const released = second === end && side === "right";
+        check(() => assert.deepEqual(active, released ? [] : planted, `hoof support at ${second} s on the ${side}`));
+        const pose = played.pose("horse", sample);
+        for (const foot of stands) checkBearing(pose, foot, second, side, atKick);
+        if (second === 1.2) {
+          const { z } = pose("leftHind").position;
+          check(() => assert.ok(z > target.z && z < turn.z, `backward stroke at ${second} s reached ${z} m`));
+        }
+      }
+    }
 
     const index = played.motion.bodies.findIndex(({ id }) => id === "horse");
     const weigh = readMassHeight(played.motion.bodies[index]!.rig);
@@ -437,12 +624,10 @@ describe("One blow on bodies of every kind", (): void => {
       assert(mass);
       const released = second === shifts && side === "right";
       const paths = Array.from(sample.relations, (i) => played.motion.relations[i]!.statement.path.join("/"));
-      check(() => assert.deepEqual(paths.sort(), released
-        ? ["kick/bearing0", "kick/bearing1", "kick/bearing2"]
-        : ["shifts/way/touch0", "shifts/way/touch1", "shifts/way/touch2", "shifts/way/touch3"]));
+      check(() => assert.deepEqual(paths.sort(), released ? planted : before));
       const pose = played.pose("horse", sample);
       for (const end of released ? stands : [...stands, "leftHind"])
-        check(() => assertNear(distanceOf(pose(end).position, start(end).position), 0, `${end} at ${second} ${side}`));
+        checkBearing(pose, end, second, side, released ? atKick : start);
       return {
         second, side, y: mass.y, vy: mass.vy, active: sample.relations,
         root: { y: state.frames[1], vy: state.velocities?.[1] },
@@ -470,6 +655,7 @@ describe("One blow on bodies of every kind", (): void => {
         check(() => assert.equal(rows.length, played.motion.relations.length));
         for (const [i, { path, load }] of rows.entries()) {
           if (!active.includes(i)) check(() => assert.equal(load, null, path.join("/") + " inactive"));
+          else check(() => assert.notEqual(load, null, path.join("/") + " active"));
           if (load?.type === "unknown") reasons.push(path.join("/") + " " + side + " at " + second + ": " + load.missing);
           if (load?.type === "loaded")
             check(() => assert(Number.isFinite(load.force.y) && load.force.y >= 0,
@@ -490,142 +676,6 @@ describe("One blow on bodies of every kind", (): void => {
 
 // First affected time in the original four-contact play (8de294a3d1c, #8517).
 const CLOSING_START = 0.49893674073275546;
-
-interface IHeight {
-  readonly second: number;
-  readonly y: number;
-  readonly vy: number;
-}
-
-/** Bound the displacement by free fall from the start and by reversed free fall from the end. */
-function supportMargin(a: IHeight, b: IHeight, gravity: number) {
-  const h = b.second - a.second;
-  const fall = gravity * h * h / 2;
-  return {
-    from: a.second, to: b.second,
-    height: b.y - a.y - a.vy * h + fall,
-    braking: a.y - b.y + b.vy * h + fall,
-    speed: b.vy - a.vy + gravity * h,
-  };
-}
-
-test("the four-hoof descent before release violates support even without fitting a load curve", () => {
-  // Published centre and rate of the 640 kg rig, not the motion of its root.
-  const a = { second: CLOSING_START, y: 1.2803687176397816, vy: 0.001717174481834086 };
-  const mid = { second: 0.49946837036637773, y: 1.280364870, vy: -0.011797247207305205 };
-  const b = { second: 0.5, y: 1.2803608225663543, vy: 0.0009208187027482556 };
-  const whole = supportMargin(a, b, 9.81);
-  assert(whole.height < -0.00000417 && whole.speed > 0);
-  assert(supportMargin(a, mid, 9.81).speed < -0.008);
-  assert(supportMargin(mid, b, 9.81).speed > 0);
-  // The reversed observation passes the forward tests but would have
-  // to decelerate faster than gravity to reach the recorded final speed.
-  const reverse = supportMargin({ ...b, second: a.second, vy: -b.vy }, { ...a, second: b.second, vy: -a.vy }, 9.81);
-  assert(reverse.height > 0 && reverse.speed > 0 && reverse.braking < -0.00000417);
-  // The endpoint cubic is a separate diagnostic. Its initial normal force
-  // is not the mean force inferred from the measured midpoint velocity.
-  const h = b.second - a.second;
-  const initial = (6 * (b.y - a.y) / h - 4 * a.vy - 2 * b.vy) / h;
-  const mean = (mid.vy - a.vy) / (mid.second - a.second);
-  assertNear(640 * (initial + 9.81), -25781.48, "initial cubic force in newtons", 0.01);
-  assertNear(640 * (mean + 9.81), -9990.88, "first half mean force in newtons", 0.01);
-  const minimum = (4 * a.vy + 2 * b.vy - 9.81 * h) * h / 6;
-  assertNear((minimum - (b.y - a.y)) * 1e6, 7.59023, "minimum fixed-rate correction in micrometres", 0.00001);
-
-  // Exact splits of a free fall and of uniform motion in zero gravity.
-  for (const [gravity, first, middle, last] of [
-    [8, { second: 0, y: 2, vy: 1 }, { second: 0.25, y: 2, vy: -1 }, { second: 0.5, y: 1.5, vy: -3 }],
-    [0, { second: 0, y: 2, vy: 1 }, { second: 0.25, y: 2.25, vy: 1 }, { second: 0.5, y: 2.5, vy: 1 }],
-  ] as const)
-    for (const span of [supportMargin(first, middle, gravity), supportMargin(middle, last, gravity), supportMargin(first, last, gravity)]) {
-      assert.equal(span.height, 0);
-      assert.equal(span.braking, 0);
-      assert.equal(span.speed, 0);
-    }
-});
-
-test.each([0, STAGE_GRAVITY])("a moving heavy hind leg changes the centre below a fixed root at gravity %s", (gravity) => {
-  const body = placeWalker({ id: "carrier", legs: 4, height: 0.52, speed: 0 });
-  assert(body.rig.type === "rig");
-  const swing = body.start?.values?.find(({ of, axis }) => of === "hip2" && axis === "swing");
-  assert(swing);
-  const links = body.rig.links.map((link) => link.id === "thigh2" ? {
-    ...link,
-    mass: {
-      mass: 60, centre: { x: 0, y: -0.15, z: 0 },
-      products: ORIGIN, moments: { x: 0.45, y: 0.01, z: 0.45 },
-    },
-  } : link);
-  const close = { type: "instant", id: "close" } as const;
-  const played = playActs({
-    seconds: 1, gravity, bodies: [{ ...body, fixed: true, rig: { ...body.rig, links } }],
-    statements: [{
-      id: "lower", type: "base", body: body.id, during: during(STAGE_START, close),
-      pace: { type: "eased" },
-      keys: [{ at: STAGE_START, values: [swing] }, { at: close, values: [{ ...swing, value: 0 }] }],
-    }],
-  });
-  const { rig } = played.motion.bodies[0]!;
-  let reads = 0;
-  const counted = rig.rig.links.map((link) => ({ ...link, get mass() { ++reads; return link.mass; } }));
-  const weigh = readMassHeight({ ...rig, rig: { ...rig.rig, links: counted } });
-  assert.equal(reads, links.length);
-  const sample = (second: number) => {
-    const state = played.reader.read({ second, rates: true }).bodies[0];
-    assert(state?.type === "present");
-    assertNear(state.frames[1]!, 0.52, "fixed root", 1e-12);
-    const mass = weigh(state);
-    assert(mass && mass.total === 80);
-    return mass;
-  };
-  // One quarter of the mass stays at 0.52 m. Three quarters move from 0.39 m to 0.37 m.
-  assertNear(sample(0).y, 0.4225, "bent leg", 1e-12);
-  assertNear(sample(1).y, 0.4075, "vertical leg", 1e-12);
-  const middle = sample(0.5);
-  assert(middle.vy < 0 && middle.y > 0.4075 && middle.y < 0.4225);
-  for (const count of [8, 16]) {
-    for (let i = count; i >= 0; --i) sample(i / count);
-    assert.deepEqual(sample(0.5), middle);
-    assert.equal(reads, links.length, "each mass was resolved once, before reading");
-  }
-});
-
-// Exercise the failure diagnostic independently of the horse solver. An unmoving
-// four-foot walker has all its mass at the trunk, with no vertical impulse.
-test.each([8, 16])("Isolate the four hoof support failure before the strike target is evaluated, %i intervals", (count) => {
-  const { played } = drawActs({
-    seconds: 1, gravity: 0, bodies: [placeWalker({ id: "walker", legs: 4, height: 0.52, speed: 0 })], statements: [],
-  });
-  const body = played.motion.bodies[0]!;
-  let reads = 0;
-  const links = body.rig.rig.links.map((link) => ({ ...link, get mass() { ++reads; return link.mass; } }));
-  const motion = { ...played.motion, bodies: [{ ...body, rig: { ...body.rig, rig: { ...body.rig.rig, links } } }] };
-  traceBearings({ ...played, motion }, "walker", []);
-  assert.equal(reads, 0);
-  for (let i = 0; i < count; ++i) {
-    const interval = { start: i / count, end: (i + 1) / count };
-    const samples: [number, string][] = [];
-    const trace = traceBearings({
-      ...played, motion, report: {
-        ...played.report, limits: [{
-          limit: { type: "limit", body: "walker", part: "root", field: "support", limit: { unit: "m", value: 0 } },
-          answer: {
-            worst: interval.start, part: null, interval,
-            outcome: { type: "nearest", remains: { unit: "m", value: -0.01 }, against: [] },
-          },
-        }],
-      },
-    }, "walker", ["foot0", "foot1", "foot2", "foot3"], [], (second, side) => { samples.push([second, side]); });
-    for (const at of [interval.start, (interval.start + interval.end) / 2, interval.end])
-      assert.deepEqual(samples.filter(([t]) => t === at), [[at, "left"], [at, "right"]]);
-    const { pressure } = JSON.parse(trace);
-    assert.equal(pressure?.mass, 20);
-    assert.deepEqual(pressure.samples, [[0.52, 0], [0.52, 0], [0.52, 0]]);
-    assert.equal(pressure.momentum.delta, 0);
-    assert.equal(pressure.secant.residual, 0);
-  }
-  assert.equal(reads, count * links.length);
-});
 
 describe("What the touch of a blow does", (): void => {
   // Both speed and place compare against the same two unaltered blows.

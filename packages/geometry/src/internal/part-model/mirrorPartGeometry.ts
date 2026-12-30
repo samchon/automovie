@@ -58,7 +58,7 @@ export function mirrorPartGeometry(
       ? { type: "mesh", mesh: { ...transformMesh(geometry.mesh, { scale }), ...(targets && { targets }) } }
       : geometry;
 
-  let reflectedCell: IAutoMovieCompiledModel.ICell | null = null;
+  let reflectedCell: (ReturnType<typeof mirrorPartHull> & IAutoMovieCompiledModel.ICell) | null = null;
   if (cell !== null) {
     const { points, hull } = mirrorPartHull(cell.points, cell.hull, across);
     reflectedCell = {
@@ -81,6 +81,6 @@ export function mirrorPartGeometry(
   return {
     geometry: reflectedGeometry,
     cell: reflectedCell,
-    solids: mirrorPartSolids(solids, across, cell),
+    solids: mirrorPartSolids(solids, across, cell, reflectedCell),
   };
 }

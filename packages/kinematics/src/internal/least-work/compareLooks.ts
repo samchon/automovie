@@ -7,7 +7,7 @@ import type {
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { AutoMovieKinematicsSurfacePreparing } from "../../services/AutoMovieKinematicsSurfacePreparing";
-import { sameContent } from "../frame-reading/sameContent";
+import { sameInput } from "../span-recalling/sameInput";
 import { bodiesOfStatement } from "../staging-opening/bodiesOfStatement";
 import type { ILookLikeness } from "./ILookLikeness";
 import { looseCuts } from "./looseCuts";
@@ -39,8 +39,8 @@ export function compareLooks(
   const { tolerance, gravity } = staging.staging;
   if (
     last.staging.bodies.length !== staging.bodies.length ||
-    !sameContent(last.staging.staging.tolerance, tolerance) ||
-    !sameContent(last.staging.staging.gravity, gravity)
+    !sameInput(last.staging.staging.tolerance, tolerance) ||
+    !sameInput(last.staging.staging.gravity, gravity)
   )
     return { until: () => -Infinity, cuts, says: () => false, times: () => false, body: () => false };
 
@@ -55,7 +55,7 @@ export function compareLooks(
     is: IAutoMovieResolvedStatement,
     number: number,
   ): boolean =>
-    is === old![number] || sameContent({ ...old![number]!, location: null }, { ...is, location: null }));
+    is === old![number] || sameInput({ ...old![number]!, location: null }, { ...is, location: null }));
   const common: number = firstChange(last.schedule, schedule);
   const bodyEarliest: Map<number, number> = new Map();
   for (let number: number = 0; number < next!.length; ++number) {
@@ -104,7 +104,7 @@ export function compareLooks(
     body: (number) => {
       let found: boolean | undefined = bodies.get(number);
       if (found === undefined) {
-        found = sameContent(declared(last.staging.bodies[number]!), declared(staging.bodies[number]!));
+        found = sameInput(declared(last.staging.bodies[number]!), declared(staging.bodies[number]!));
         bodies.set(number, found);
       }
       return found;
@@ -149,7 +149,7 @@ function firstChange(
       is.phases[index],
     ];
     if (a !== undefined && b !== undefined && Object.is(a.interval.start, b.interval.start) &&
-        Object.is(a.interval.end, b.interval.end) && sameContent(a.relations, b.relations))
+        Object.is(a.interval.end, b.interval.end) && sameInput(a.relations, b.relations))
       continue;
     return Math.min(
       until,
@@ -162,7 +162,7 @@ function firstChange(
 
 /** Stable key identifying a resolved statement across list-size changes. */
 function statementKey({ address, statement }: IAutoMovieResolvedStatement): string {
-  return `${address.path.join("\0")}\x01${address.passes.join(",")}\x01${statement.type}`;
+  return JSON.stringify([address.path, address.passes, statement.type]);
 }
 
 /** Strip raw moment/statement index arrays and derived ordinal rank before comparing matched statement payloads. */
@@ -261,7 +261,7 @@ function compareShiftedLooks(
     }
     if (!subOk) continue;
     payloadSame[i] =
-      was === is || sameContent(statementPayload(was), statementPayload(is));
+      was === is || sameInput(statementPayload(was), statementPayload(is));
   }
 
   const bodyEarliest = new Map<number, number>();
@@ -367,7 +367,7 @@ function compareShiftedLooks(
     body: (number) => {
       let found: boolean | undefined = bodies.get(number);
       if (found === undefined) {
-        found = sameContent(
+        found = sameInput(
           declared(last.staging.bodies[number]!),
           declared(staging.bodies[number]!),
         );

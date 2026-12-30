@@ -7,6 +7,7 @@ import type { AutoMoviePhysicsPressing } from "../../services/AutoMoviePhysicsPr
 import type { IFinding } from "../findings/IFinding";
 import { answerWith } from "../findings/answerWith";
 import { createFinding } from "../findings/createFinding";
+import { comparePressure } from "./comparePressure";
 import { readLayerDepth } from "./readLayerDepth";
 
 /** Read how deep a load presses each of two materials, and how much of that stays. */
@@ -16,7 +17,7 @@ export function pressMaterials(
   const told: IFinding[] = [];
   // Dividing the load by the contact area can overflow.
   const measured = force > 0 && area > 0 ? force / area : 0;
-  const exceeded = measured === Infinity;
+  const exceeded = !Number.isFinite(force) || measured === Infinity;
   const load = force >= 0 && !exceeded ? force : 0;
   if (force < 0 || exceeded)
     told.push(createFinding(
@@ -24,7 +25,7 @@ export function pressMaterials(
       "range",
       exceeded ? null : force,
       "a non-negative load with a representable pressure",
-      `The touch load of ${force} newtons is negative or overflows the pressure calculation. Zero load is taken.`,
+      `The touch load of ${force} newtons is invalid or overflows the pressure calculation. Zero load is taken.`,
       "Give a non-negative force and a matching area.",
     ));
   if (load > 0 && area <= 0)
@@ -38,10 +39,11 @@ export function pressMaterials(
     const { pressed } = material;
     const { rows, area: face } = pressed;
     const last = rows[rows.length - 1]!;
-    const most: number = last.force / face;
-    const depth = readLayerDepth(pressed, pressure, most);
-    if (pressure > most && area > 0)
+    const depth = readLayerDepth(pressed, load, area);
+    if (area > 0 && comparePressure(load, area, last.force, face) > 0) {
+      const most: number = last.force / face;
       told.push(createFinding(PRODUCER, "range", [pressure, most], "a pressure within the measured rows", `"${material.id}" was pressed with at most ${most} pascals and carries ${pressure} here. Its rows go on as steeply as before, and it gives way by ${depth} metres.`, "Measure it under a greater force, or let the load lie on a larger area."));
+    }
     return depth;
   }
   for (const [side, material] of materials.entries())

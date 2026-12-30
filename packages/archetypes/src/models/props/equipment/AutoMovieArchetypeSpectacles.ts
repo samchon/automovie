@@ -99,6 +99,9 @@ export namespace AutoMovieArchetypeSpectacles {
         >
       >
     > {
+    /** Colours of the built-in pieces, overriding only the named entries of {@link COLORS}. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /**
      * Lens shape; `eyeglasses` when absent. `reading` takes the lens height of
      * {@link READING_REFERENCE} where none is stated.

@@ -1,9 +1,12 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../internal/test/archetypes/readPart";
+import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
@@ -66,6 +69,42 @@ test("stands on its wheels and its leg and shows every place and control", () =>
   ]);
   assert.deepEqual(Object.keys(carriage.controls!).sort(), ["elevation", "leftSpin", "rightSpin"]);
   assert.deepEqual(Object.keys(carriage.bands!).sort(), ["leftRoad", "rightRoad"]);
+});
+
+test("sets the carriage contact materials and keeps the tread inside both shoulders", () => {
+  const part = carriageOf({
+    shoulder: 0.015, chassisMatter: "steel", cradleMatter: "wood", treadMatter: "rubber",
+  });
+  const compiler = new AutoMovieCompiler();
+  try {
+    const source = A.model("carriage", A.use(part));
+    const publication = requireArchetypeFixture(compiler.model.compile(source));
+    const bands = requireArchetypeFixture(compiler.model.product(source, { type: "rollingBands" }));
+    const statedRig = requireArchetypeFixture(compiler.model.product(publication, { type: "statedRig" }));
+    for (const name of ["leftRoad", "rightRoad"]) {
+      const road = bands[name]!;
+      assert.equal(road.material, "rubber");
+      assertNear(road.interval[0], -0.03, "inside shoulder");
+      assertNear(road.interval[1], 0.03, "outside shoulder");
+    }
+    for (const [name, matter] of [["trailGrip", "steel"], ["elevatingGrip", "wood"]] as const)
+      assert.equal(statedRig?.sites?.find(({ id }) => id === name)?.material, matter);
+  } finally {
+    compiler.close();
+  }
+});
+
+test("sets four carriage spokes a quarter turn apart around a longer nave", () => {
+  const wheel = wheelOf(40, { spokes: 4, naveLength: 0.32, naveRadius: 0.1, spokeRadius: 0.02 });
+  readPartPieces(wheel, (extent) => {
+    assertNear(extent("nave").y.size, 0.32, "length through the hub");
+    for (const [number, axis, sign] of [[1, "x", 1], [2, "z", -1], [3, "x", -1], [4, "z", 1]] as const) {
+      const spoke = extent(`spoke-${number}`);
+      assertNear(spoke.y.size, 0.04, "spoke diameter");
+      assertNear(spoke[axis][sign > 0 ? "low" : "high"], sign * 0.1, "at the hub");
+      assertNear(spoke[axis][sign > 0 ? "high" : "low"], sign * 0.516, "at the rim");
+    }
+  });
 });
 
 test("allocates only the actual remaining load", () =>

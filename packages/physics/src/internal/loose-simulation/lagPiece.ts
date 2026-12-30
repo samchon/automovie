@@ -36,8 +36,9 @@ export function lagPiece(
 ): readonly ILooseFrame[] {
   const tolerance: number = one.distance;
   const frames: ILooseFrame[] = [];
+  let retry: Map<number, ILooseHung> | undefined;
   const hang = (second: number, side: "left" | "right" = "left"): ILooseHung =>
-    hangPoints(one, lag, span.base(second), second, side);
+    retry?.get(second) ?? hangPoints(one, lag, span.base(second), second, side);
   let [state, begin, length]: [ILooseState, number, number] = [from, start, end - start];
   let hung: ILooseHung = hang(start, "right");
   let power: number = CUBIC;
@@ -49,8 +50,12 @@ export function lagPiece(
     const dt: number = stop - begin;
     const mid: number = begin + dt / 2;
     // The thirds of the whole step and those of its halves.
-    const [sixth, third, half, twoThirds, fiveSixths, last]: readonly ILooseHung[] =
-      [begin + dt / 6, begin + dt / 3, mid, begin + (2 * dt) / 3, begin + (5 * dt) / 6, stop].map((second) => hang(second));
+    const sixth = hang(begin + dt / 6);
+    const third = hang(begin + dt / 3);
+    const half = hang(mid);
+    const twoThirds = hang(begin + (2 * dt) / 3);
+    const fiveSixths = hang(begin + (5 * dt) / 6);
+    const last = hang(stop);
     const whole: ILooseFrame = lagFrame(one, span, lag, [], state, begin, stop, [hung, third!, twoThirds!, last!]);
     const first: ILooseFrame = lagFrame(one, span, lag, [], state, begin, mid, [hung, sixth!, third!, half!]);
     const second: ILooseFrame = lagFrame(one, span, lag, [], first.state, mid, stop, [half!, twoThirds!, fiveSixths!, last!]);
@@ -69,6 +74,16 @@ export function lagPiece(
     if (error > 1 && !isShortest) {
       if (refused !== null && refused.error > error)
         power = Math.min(CUBIC, Math.max(1, AutoMovieGeometryMath.log(refused.error / error) / AutoMovieGeometryMath.log(refused.length / dt)));
+      // Retain only this rejected step. A shortened step may land exactly on
+      // one of its interior samples, all taken on the same side of the knot.
+      retry ??= new Map();
+      retry.clear();
+      retry.set(begin + dt / 6, sixth);
+      retry.set(begin + dt / 3, third);
+      retry.set(mid, half);
+      retry.set(begin + (2 * dt) / 3, twoThirds);
+      retry.set(begin + (5 * dt) / 6, fiveSixths);
+      retry.set(stop, last);
       refused = { length: dt, error };
       length = Math.max(shortest, dt * shareOf(error));
       continue;
@@ -78,7 +93,8 @@ export function lagPiece(
       frames.push(first, second);
     } else frames.push(whole);
     ({ state } = frames.at(-1)!);
-    [begin, hung, refused] = [stop, last!, null];
+    retry = undefined;
+    [begin, hung, refused] = [stop, last, null];
     length = Math.max(shortest, dt * shareOf(error));
   }
   return frames;

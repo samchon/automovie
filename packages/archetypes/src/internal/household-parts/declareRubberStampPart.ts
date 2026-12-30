@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDeskTools } from "../../models/props/household/AutoMovieArchetypeDeskTools";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { DESK_TOOLS_COLORS } from "../desk-tools/DESK_TOOLS_COLORS";
@@ -37,14 +38,14 @@ export function declareRubberStampPart(
         ...boxPiece([width, scaled<string>(build.die, base), depth], {
           matter: "rubber",
           color: colors.die,
-          at: [0, scaled<string>(0.5 * build.die, base), 0],
+          at: [0, scaled<string>(scaled<never>(0.5, build.die), base), 0],
         }),
         drawing: JOINERY_DRESSES.board,
       },
-      mount: boxPiece([width, scaled<string>(1 - build.die, base), depth], {
+      mount: boxPiece([width, scaled<string>(difference<never>(1, build.die), base), depth], {
         matter: "wood",
         color: colors.mount,
-        at: [0, scaled<string>(0.5 * (1 + build.die), base), 0],
+        at: [0, scaled<string>(scaled<never>(0.5, sum<never>(1, build.die)), base), 0],
         bevel: scaled<string>(0.05, base),
       }),
       handle: turnedPiece([foot!, second!, ...rest], {

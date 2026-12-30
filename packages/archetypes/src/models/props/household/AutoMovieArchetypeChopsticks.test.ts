@@ -13,6 +13,8 @@ import { beforeAll, describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeChopsticks } from "./AutoMovieArchetypeChopsticks";
 
@@ -142,3 +144,20 @@ function axisAt(
     (z - upper.transform.translation.z) / along.z,
   );
 }
+
+test.each([
+  ["single", undefined, 0.01],
+  ["pair", undefined, 0.02],
+  ["single", 0.017, 0.017],
+  ["pair", 0.029, 0.029],
+] as const)("weighs a %s with stated mass %s as a whole", (kind, mass, expected) => {
+  const { model, site } = prepareArchetype(AutoMovieArchetypeChopsticks.create({
+    kind,
+    fixed: { length: 0.3, ...(mass === undefined ? {} : { mass }) },
+  }));
+  assert.ok(model.properties);
+  assertNear(model.properties.mass, expected, "weighed sticks");
+  assertNear(site("grip").z, 0.1, "resized hold");
+  assert.equal(model.parts.some(({ id }) => id === "upper"), kind === "pair");
+  assert.equal(model.affordances.some(({ id }) => id === "index"), kind === "pair");
+});

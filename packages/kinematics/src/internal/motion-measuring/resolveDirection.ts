@@ -17,7 +17,11 @@ export function resolveDirection(
   const [from, to] = frames;
   if (from === undefined || to === undefined) return null;
   if (statement.type === "relation")
-    return { type: "direction", from, to, direction, surfaces: statement.meet === "surfaces" ? resolved.from : -1 };
+    return {
+      type: "direction", from, to, direction,
+      surfaces: statement.meet === "surfaces" ? resolved.from : -1,
+      ...(statement.cord ? { along: resolved } : {}),
+    };
   return statement.type === "goal" && statement.aim.type === "frame"
     ? { type: "direction", from, to, direction, surfaces: -1 }
     : null;

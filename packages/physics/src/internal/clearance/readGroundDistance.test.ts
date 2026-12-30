@@ -10,7 +10,6 @@ import { clearanceFault } from "./clearanceFault";
 import { createClearanceWorkspace } from "./createClearanceWorkspace";
 import { gatherClearanceSolids } from "./gatherClearanceSolids";
 import { placePoint } from "./placePoint";
-import { prepareClearancePart } from "./prepareClearancePart";
 import { proofFault } from "./proofFault";
 import { readGroundDistance } from "./readGroundDistance";
 import { readGroundSpot } from "./readGroundSpot";
@@ -33,6 +32,124 @@ const GROUND = gather({
 const BOX = gather({ kind: "box", id: "box", material: "wood", halfExtents: { x: 0.2, y: 0.1, z: 0.3 }, transform: UPRIGHT });
 assert.ok(BOX.type === "convex");
 const { corners } = BOX;
+
+test.each([0, 1.04])("includes the solid turn over a level face and rim at x=%d", (x) => {
+  const cap = gather({
+    kind: "capsule", id: "cap", material: "wood", radius: 0.125, halfLength: 1,
+    transform: { ...UPRIGHT, rotation: { x: 0, y: 0, z: 0.6, w: 0.8 } },
+  });
+  assert.ok(cap.type === "convex");
+  const level = gather({
+    kind: "terrain", id: "field", material: "soil",
+    ground: { boundary: square(2), holes: [], rule: { kind: "plane", originHeight: -0.125, slopeX: 0, slopeZ: 0 } },
+  } as unknown as IAutoMovieRigSolid) as IClearanceGround;
+  const work = createClearanceWorkspace([cap]);
+  const places = Float64Array.of(x, 0.28, 0, 0, 0, 0, 1);
+  // The axis reaches 1 - 2 * z² below the link, before any rounding.
+  const gap = -2161727821137838 * 2 ** -106;
+  for (const cutoff of [Infinity, 0]) {
+    assert.ok(readGroundDistance(cap.corners, 0, 0, level, places, cutoff, work, work.trial));
+    assert.ok(work.trial.near <= gap && work.trial.far >= gap);
+    if (x === 0) {
+      assert.equal(work.trial.far, gap);
+      assert.equal(work.trial.near, gap);
+      assert.equal(work.trial.normal.y, -1);
+      assert.equal(work.trial.pointB.y, -0.125);
+      assert.equal(readGroundDistance(cap.corners, 0, 0, level, places, gap, work, work.trial), false);
+    }
+  }
+});
+
+test.each([8, 16])("resolves only the uncertain ground comparisons over %i poses", (count) => {
+  const cap = gather({
+    kind: "capsule", id: "cap", material: "wood", radius: 0.125, halfLength: 1,
+    transform: { ...UPRIGHT, rotation: { x: 0, y: 0, z: 0.6, w: 0.8 } },
+  });
+  assert.ok(cap.type === "convex");
+  const field = { ...GROUND, height: -0.125, slopeX: 0, steep: 1 };
+  const work = createClearanceWorkspace([cap]);
+  const core = cap.corners;
+  let reads = 0;
+  const observed = { ...core, get source() { ++reads; return core.source!; } };
+  const places = Float64Array.of(0, 0.28, 0, 0, 0, 0, 1);
+  for (const rise of [1, 0, 1]) {
+    reads = 0;
+    for (let i = 0; i < count; ++i) {
+      places[1] = 0.28 + rise;
+      places[2] = i / count;
+      assert.equal(readGroundDistance(observed, 0, 0, field, places, 0, work, work.trial), rise === 0);
+      if (rise === 0) assert.equal(work.trial.far, -2161727821137838 * 2 ** -106);
+    }
+    assert.equal(reads, rise === 0 ? count : 0);
+  }
+});
+
+test.each([8, 16])("converts each reached ring once across %i changing plane projections", (count) => {
+  const cap = gather({
+    kind: "capsule", id: "cap", material: "wood", radius: 0.125, halfLength: 1,
+    transform: { ...UPRIGHT, rotation: { x: 0, y: 0, z: 0.6, w: 0.8 } },
+  });
+  assert.ok(cap.type === "convex");
+  const places = Float64Array.of(0, 0.28, 0, 0, 0, 0, 1);
+  let reads = 0;
+  const rings = GROUND.rings.map((ring) => ring.map((point) => ({
+    get x() { ++reads; return point.x; }, y: point.y,
+  })));
+  const field = { ...GROUND, height: -0.125, slopeX: 0, steep: 1, rings };
+  const corners = rings.reduce((sum, ring) => sum + ring.length, 0);
+  const shared = createClearanceWorkspace([cap]);
+  places[1] = 1.28;
+  assert.equal(readGroundDistance(cap.corners, 0, 0, field, places, 0, shared, shared.trial), false);
+  assert.equal(reads, 0);
+  places[1] = 0.28;
+  let retainedReads = 0;
+  let freshReads = 0;
+  for (let i = 0; i < count; ++i) {
+    places[2] = i / count;
+    reads = 0;
+    assert.ok(readGroundDistance(cap.corners, 0, 0, field, places, 0, shared, shared.trial));
+    assert.ok(shared.trial.pointB.z === places[2]);
+    retainedReads += reads;
+    const fresh = createClearanceWorkspace([cap]);
+    reads = 0;
+    assert.ok(readGroundDistance(cap.corners, 0, 0, field, places, 0, fresh, fresh.trial));
+    freshReads += reads;
+    assert.deepEqual(shared.trial, fresh.trial);
+  }
+  assert.equal(retainedReads, corners);
+  assert.equal(freshReads, count * corners);
+  const moved = { ...field, rings: rings.map((ring) => ring.map(({ x, y }) => ({ x: x + 4, y }))),
+    bounds: [2, -2, 6, 2] as const };
+  for (const ground of [moved, field]) {
+    const fresh = createClearanceWorkspace([cap]);
+    const reported = readGroundDistance(cap.corners, 0, 0, ground, places, Infinity, shared, shared.trial);
+    const expected = readGroundDistance(cap.corners, 0, 0, ground, places, Infinity, fresh, fresh.trial);
+    assert.equal(reported, expected);
+    assert.equal(shared.trial.distance > 0, ground === moved);
+    assert.deepEqual(shared.trial, fresh.trial);
+  }
+});
+
+test("the exact foot must lie on the sloped face outside its hole", () => {
+  const tip = gather({
+    kind: "hull", id: "tip", material: "wood", points: [{ x: 0, y: -1, z: 0 }],
+    transform: { ...UPRIGHT, rotation: { x: 0, y: 0, z: 0.6, w: 0.8 } },
+  });
+  assert.ok(tip.type === "convex");
+  const work = createClearanceWorkspace([tip]);
+  // A slope along z keeps the first foot above the hole and the second on the face.
+  const field = { ...GROUND, height: 0, slopeX: 0, slopeZ: 0.125 };
+  for (const x of [-1, 0]) {
+    const places = Float64Array.of(x, 0.28 + 2 ** -50, 0, 0, 0, 0, 1);
+    assert.ok(readGroundDistance(tip.corners, 0, 0, field, places, Infinity, work, work.trial));
+    if (x === -1) assert.ok(work.trial.near > 0.45);
+    else {
+      const expected = (2 ** -50 - 2161727821137838 * 2 ** -106) / Math.sqrt(1 + 0.125 ** 2);
+      assert.ok(work.trial.near <= expected && expected <= work.trial.far);
+      assert.ok(work.trial.far - work.trial.near <= Number.EPSILON * expected);
+    }
+  }
+});
 
 test("distance validation visits each side once and names the first offending pair", (): void => {
   let reads: number = 0;
@@ -59,19 +176,17 @@ test("distance validation visits each side once and names the first offending pa
     links: [[open], [sphere]].map((one) => ({ parent: -1, line: null, solids: one })),
   });
   assert.ok(prepared.success);
-  const a = { ...prepareClearancePart(prepared.value, 0, 0.01), spins: false };
-  const b = { ...prepareClearancePart(prepared.value, 1, 0.01), spins: false };
-  const ball = b.solids[0]!;
-  assert.ok(ball.type === "convex");
-  const known = { ...ball, get corners() {
+  const a = prepared.value.links[0]!.solids;
+  const b = prepared.value.links[1]!.solids;
+  const known = { ...sphere, get radius() {
     ++reads;
-    return ball.corners;
+    return sphere.radius;
   } };
-  const pair = { type: "apart", a: 0, b: 1, gap: 0 } as const;
   reads = 0;
-  assert.equal(proofFault(pair, { ...a, solids: Array(100).fill(a.solids[0]) }, { ...b, solids: Array(100).fill(known) }, 0.5), null);
+  assert.equal(proofFault(0, Array(100).fill(a[0]), Array(100).fill(known), 0.5), null);
   assert.equal(reads, 100);
-  assert.equal(proofFault(pair, b, a, 1), "Solid open is an open surface, and round could pass through it and come no nearer than a touch.");
+  assert.equal(proofFault(0, b, a, 1), "Solid open is an open surface, and round could pass through it and come no nearer than a touch.");
+  assert.equal(proofFault(2 ** -56, b, a, 1), null);
 });
 
 const placeAt = (x: number, y: number, z: number, turn: number): Float64Array => {

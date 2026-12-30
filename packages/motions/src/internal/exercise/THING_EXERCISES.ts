@@ -4,10 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
+import { AutoMovieMotionFrame } from "../../templates/AutoMovieMotionFrame";
 import { OPEN_TURNS } from "../statement/OPEN_TURNS";
 import { ZERO } from "../statement/ZERO";
 import { bounded } from "../statement/bounded";
-import { shifted } from "../statement/shifted";
 import { sum } from "../statement/sum";
 import { FINGERS } from "../whole-body/FINGERS";
 import { FOOT_PARTS } from "../whole-body/FOOT_PARTS";
@@ -28,7 +28,7 @@ type IBody = exerciseBody.IBody;
 type IPose = IExerciseCourse.IPose;
 
 /**
- * Exercises on a wall, a bench or a box. Two repetitions are usual.
+ * Exercises on a wall, a bench or a box.
  *
  * All lengths, degrees and seconds are chosen, for a bench and a box about as high as a knee and a
  * ledge as high as the hips for the raised hands. What bears the body holds it on the thing as it is.
@@ -44,7 +44,7 @@ export const THING_EXERCISES = {
   }),
   // The feet are on it, and come straight down onto it.
   declinePushUp: (p) => pushUp(p, {
-    lift: null, toes: (side, span) => ({ a: shifted(p.on.site, p.legs({ x: p.aside(side, 0.096) })), b: p.part(`${side}ToePads`), hold: PLACED, begin: cleared(p), ...span }),
+    lift: null, toes: (side, span) => ({ a: AutoMovieMotionFrame.beside(p.on.site, p.legs({ x: p.aside(side, 0.096) })), b: p.part(`${side}ToePads`), hold: PLACED, begin: cleared(p), ...span }),
   }),
   benchDip: (p) => benchDip(p, 90),
   shallowBenchDip: (p) => benchDip(p, 40),
@@ -112,7 +112,7 @@ function bulgarianSplitSquat(p: IBody): IExerciseCourse {
         { from: "on", to: SET_END },
       ],
     },
-    set: p.set(p.same(2), () => ({
+    set: p.set(p.same, () => ({
       positions: [
         { ...low, name: "low", arrives: 1.4 },
         { ...low, name: "held", arrives: 0.3 },
@@ -141,7 +141,7 @@ function stepUp(p: IBody): IExerciseCourse {
     arms: HANGING,
   });
   const onBox = (foot: AutoMovieBodySide, from: string, to: string) => ({
-    a: shifted(site, p.legs({ x: p.aside(foot, 0.096) })),
+    a: AutoMovieMotionFrame.beside(site, p.legs({ x: p.aside(foot, 0.096) })),
     b: p.part(`${foot}Sole`),
     begin: cleared(p),
     end: cleared(p),
@@ -151,7 +151,7 @@ function stepUp(p: IBody): IExerciseCourse {
   });
   return {
     goes: { positions: [], balanced: [{ from: "begin", to: "still" }] }, rests: p.feet(),
-    set: p.set(p.turns(2, p.pairs(1)), (lead) => {
+    set: p.set(p.turns, (lead) => {
       const follows: AutoMovieBodySide = otherOf(lead);
       const [up, low, toes] = [`${lead}Sole`, `${follows}Sole`, `${follows}ToePads`];
       /** One foot on the box and the other one on the ground. */
@@ -227,7 +227,7 @@ function benchDip(p: IBody, elbow: number): IExerciseCourse {
       }),
       balanced: [{ from: "begin", to: "props" }],
     },
-    set: p.set(p.same(2), () => ({
+    set: p.set(p.same, () => ({
       positions: [
         { ...bottom, name: "bottom", arrives: 1.4 },
         { ...bottom, name: "held", arrives: 0.3 },

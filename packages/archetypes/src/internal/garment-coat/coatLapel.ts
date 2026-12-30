@@ -20,8 +20,8 @@ import { coatGorge } from "./coatGorge";
 export function coatLapel(
   params: Coat.ITailored | Coat.ICardigan,
   side: "left" | "right",
-  /** How far the front's edge lies past the centre. */
-  lap: number,
+  /** Chart coordinate of the front's edge relative to the centre. */
+  lap: IAutoMovieGarmentDeclaration.Coordinate,
 ): IAutoMovieGarmentDeclaration.IPiece {
   const { collar } = params;
   const { width } = collar;
@@ -70,7 +70,7 @@ export function coatLapel(
     mirror: side === "right",
     placement: {
       translation: {
-        x: (side === "left" ? 1 : -1) * (GARMENT_STAND.middle - lap),
+        x: { at: 0, plus: { "lapel.origin": side === "left" ? 1 : -1 } },
         y: width,
         z: GARMENT_STAND.lapel,
       },
@@ -86,7 +86,6 @@ export function coatLapel(
             way: 1,
             lap, halfNeck: params.halfNeck, torso: params.torso,
             standHeight: collar.standHeight, lapel: collar.lapel, notch: collar.notch,
-            notchAngle: collar.notchAngle,
           }),
           runs: [
             { id: "bottom", from: edge, allowance },

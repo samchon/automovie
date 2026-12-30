@@ -1,15 +1,22 @@
 import type { IDetailForm } from "./IDetailForm";
-import { turnedForm } from "./turnedForm";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 
 /** A round solid whose two rims are rounded by a share of its radius, less than half its height. */
 export function easedRound(rim: number): IDetailForm.Dress {
-  const middle: number = (1 - Math.SQRT1_2) * rim;
-  return turnedForm([
-    [1 - rim, 0],
-    [1 - middle, 0, middle],
-    [1, 0, rim],
-    [1, 1, -rim],
-    [1 - middle, 1, -middle],
-    [1 - rim, 1],
-  ]);
+  const center = difference<never>(1, rim);
+  return {
+    type: "finish",
+    unit: "x",
+    bodies: [{
+      form: {
+        type: "turned",
+        axis: "y",
+        meridian: [
+          { center: [center, [0, rim]], radius: rim, from: -90, to: 0 },
+          { center: [center, [1, scaled<never>(-1, rim)]], radius: rim, from: 0, to: 90 },
+        ],
+      },
+    }],
+  };
 }

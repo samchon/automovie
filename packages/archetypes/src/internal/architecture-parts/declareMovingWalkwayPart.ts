@@ -41,7 +41,7 @@ export function declareMovingWalkwayPart(
     },
   };
   const colors = { ...MOVING_WALKWAY_COLORS, ...params.colors };
-  const drop: number = 2 * turn;
+  const drop = M.times(2, turn);
 
   return declareDrawnPart<Dimension>(
     {
@@ -78,7 +78,7 @@ export function declareMovingWalkwayPart(
       mass: params.mass ?? 7500,
     },
     ({ length, width, handrail, mass }) => {
-      const across = M.plus(width, 2 * railOffset);
+      const across = M.plus(width, M.times(2, railOffset));
       const halfW = M.times(0.5, width);
       const railX = M.plus(halfW, railOffset);
       const halfLen = M.times(0.5, length);
@@ -88,7 +88,7 @@ export function declareMovingWalkwayPart(
       const solids: Record<string, IStandingBodies.Solid> = {
         entryLanding: {
           shape: { type: "box", width: across, height: plate, depth: landing },
-          at: [0, -plate / 2, -landing / 2],
+          at: [0, M.times(-0.5, plate), M.times(-0.5, landing)],
           material: "steel",
           color: colors.landings,
           share: 2,
@@ -96,7 +96,7 @@ export function declareMovingWalkwayPart(
         },
         exitLanding: {
           shape: { type: "box", width: across, height: plate, depth: landing },
-          at: [0, -plate / 2, M.plus(length, landing / 2)],
+          at: [0, M.times(-0.5, plate), M.plus(length, M.times(0.5, landing))],
           material: "steel",
           color: colors.landings,
           share: 2,
@@ -107,9 +107,9 @@ export function declareMovingWalkwayPart(
             type: "box",
             width: across,
             height: skirt.thickness,
-            depth: M.plus(length, 2 * landing),
+            depth: M.plus(length, M.times(2, landing)),
           },
-          at: [0, -(drop + skirt.thickness / 2), halfLen],
+          at: [0, M.less(M.times(-1, drop), M.times(0.5, skirt.thickness)), halfLen],
           material: "steel",
           color: colors.skirts,
           share: 3,
@@ -117,8 +117,8 @@ export function declareMovingWalkwayPart(
       };
 
       const sites: Record<string, IStandingBodies.ISite> = {
-        entryLanding: padSite([width, landing], [0, 0, -landing / 2]),
-        exitLanding: padSite([width, landing], [0, 0, M.plus(length, landing / 2)]),
+        entryLanding: padSite([width, landing], [0, 0, M.times(-0.5, landing)]),
+        exitLanding: padSite([width, landing], [0, 0, M.plus(length, M.times(0.5, landing))]),
         band: padSite([width, length], [0, 0, halfLen]),
       };
 
@@ -127,17 +127,17 @@ export function declareMovingWalkwayPart(
         ["right", -1 as const],
       ] as const) {
         const sx = M.times(sign, railX);
-        const skirtX = M.times(sign, M.plus(halfW, skirt.gap + skirt.thickness / 2));
-        const panelX = M.times(sign, M.less(railX, balustrade.thickness / 2));
+        const skirtX = M.times(sign, M.plus(halfW, M.plus(skirt.gap, M.times(0.5, skirt.thickness))));
+        const panelX = M.times(sign, M.less(railX, M.times(0.5, balustrade.thickness)));
         const panelH = M.less(handrail, skirt.above);
         solids[`${sideName}Skirt`] = {
           shape: {
             type: "box",
             width: skirt.thickness,
-            height: drop + skirt.above,
+            height: M.plus(drop, skirt.above),
             depth: length,
           },
-          at: [skirtX, (skirt.above - drop) / 2, halfLen],
+          at: [skirtX, M.times(0.5, M.less(skirt.above, drop)), halfLen],
           material: "steel",
           color: colors.skirts,
           share: 1.5,
@@ -152,12 +152,13 @@ export function declareMovingWalkwayPart(
           at: [panelX, M.plus(skirt.above, M.times(0.5, panelH)), halfLen],
           material: "glass",
           color: colors.panels,
+          opacity: balustrade.opacity,
           share: 1,
         };
         solids[`${sideName}Rail`] = {
           shape: {
             type: "strut",
-            radius: railDiameter / 2,
+            radius: M.times(0.5, railDiameter),
             from: { part: null, offset: { x: sx, y: handrail, z: 0 } },
             to: { part: null, offset: { x: sx, y: handrail, z: length } },
           },
@@ -168,7 +169,7 @@ export function declareMovingWalkwayPart(
         };
         sites[`${sideName}Handrail`] = gripSite(
           length,
-          railDiameter / 2,
+          M.times(0.5, railDiameter),
           [sx, handrail, halfLen],
           facing("+y", "+z"),
         );
@@ -194,7 +195,7 @@ export function declareMovingWalkwayPart(
           },
           solid: {
             shape: { type: "box", width: plate, height: width, depth: pitch },
-            at: [plate / 2, 0, 0],
+            at: [M.times(0.5, plate), 0, 0],
             material: "steel", color: colors.pallets, share: 0.4,
           },
         }),

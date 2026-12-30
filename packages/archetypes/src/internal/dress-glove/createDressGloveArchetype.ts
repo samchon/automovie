@@ -10,10 +10,13 @@ import type { AutoMovieArchetypeDressGlove } from "../../models/props/equipment/
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { DRESS_GLOVE_BUILD } from "./DRESS_GLOVE_BUILD";
 import { DRESS_GLOVE_COLORS } from "./DRESS_GLOVE_COLORS";
 import { DRESS_GLOVE_UNITS } from "./DRESS_GLOVE_UNITS";
@@ -32,7 +35,7 @@ const SURFACES = {
 >;
 
 /** Half of one finger, a share of the palm that four of them fill side by side. */
-const FINGER: number = 1 / 8;
+const FINGER = quotient<never>(1, 8);
 
 /**
  * A hollow glove standing on its open cuff, palm toward `+Z`, the thumb
@@ -49,6 +52,7 @@ export function createDressGloveArchetype(
     side,
     color = DRESS_GLOVE_COLORS[kind],
     build: made,
+    sheet,
     ...fixed
   } = params;
   const { short, thumb } = { ...DRESS_GLOVE_BUILD, ...made };
@@ -101,7 +105,7 @@ export function createDressGloveArchetype(
     { digit: 5, across: -3, less: short.little },
   ].map(({ digit, across, less }) => ({
     digit,
-    x: scaled(across * lateral, finger),
+    x: scaled(scaled<never>(across, lateral), finger),
     length: difference(middle, scaled(less, finger)),
   }));
   const fingers = [
@@ -113,6 +117,7 @@ export function createDressGloveArchetype(
     ({ digit, length }): Node<IAutoMovieModelElement>[] => [
       {
         id: `digit${digit}`,
+        ...sheetOf(sheet, "y", ["wear"], { carries: [`tip${digit}`] }),
         shape: {
           type: "tube",
           stations: [
@@ -138,7 +143,7 @@ export function createDressGloveArchetype(
   );
   const parts: Node<IAutoMovieModelElement>[] = [
     wall("cuff", 0, cuffLength),
-    wall("palm", cuffLength, webBottom),
+    { ...wall("palm", cuffLength, webBottom), ...sheetOf(sheet, "y", ["wear"]) },
     // The end of the palm between the fingers.
     {
       id: "web",
@@ -179,7 +184,7 @@ export function createDressGloveArchetype(
           x: scaled(lateral, difference(palmHalf, stall)),
           y: sum(cuffLength, scaled(thumb.root, handLength)),
         },
-        turn: { z: -lateral * thumb.angle },
+        turn: { z: scaled<never>(-lateral, thumb.angle) },
       },
       child: { part: "digit1" },
     },
@@ -258,7 +263,7 @@ export function createDressGloveArchetype(
       }),
       constraints: [
         {
-          terms: { palmDepth: 1, palmWidth: -2 * FINGER },
+          terms: { palmDepth: 1, palmWidth: scaled<never>(-2, FINGER) },
           minimum: 0,
           reason: "The finger stalls stand within the palm's depth.",
         },
@@ -271,10 +276,10 @@ export function createDressGloveArchetype(
         {
           terms: {
             handLength: 0.5,
-            palmWidth:
-              -FINGER -
-              FINGER *
-                Math.max(short.index, short.middle, short.ring, short.little),
+            palmWidth: difference<never>(
+              scaled<never>(-1, FINGER),
+              scaled(FINGER, larger(larger(short.index, short.middle), larger(short.ring, short.little))),
+            ),
             thickness: 0.5,
           },
           minimum: 0,

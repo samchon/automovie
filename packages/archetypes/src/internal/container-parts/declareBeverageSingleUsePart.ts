@@ -156,7 +156,7 @@ function lidPart(
     sites: {
       ...lid.sites,
       body: bodyGrip(
-        [0, scaled<string>(0.5 - BEVERAGE_SINGLE_USE_BUILD.lid.skirt, size.lidHeight), 0],
+        [0, scaled<string>(difference<never>(0.5, BEVERAGE_SINGLE_USE_BUILD.lid.skirt), size.lidHeight), 0],
         "y+z",
         size.lidHeight,
         scaled<string>(0.5, size.rimDiameter),
@@ -180,7 +180,7 @@ function lidOf(
   const wall: Measure = size.wallThickness;
   const radius: Measure = scaled<string>(0.5, size.rimDiameter);
   const bore: Measure = difference<string>(radius, wall);
-  const top: Measure = sum<string>(seat, scaled<string>(1 - build.skirt, size.lidHeight));
+  const top: Measure = sum<string>(seat, scaled<string>(difference<never>(1, build.skirt), size.lidHeight));
   const spout: Measure = scaled<string>(build.spout, size.lidHeight);
   const out: Measure = difference<string>(
     radius,
@@ -275,7 +275,7 @@ function canPart(
       },
       // The plate is whole in the solid, and the flap shows on it where it opens.
       flap: boxPiece(
-        [scaled<string>(2 * mouth.across, inner), thin, scaled<string>(2 * mouth.along, inner)],
+        [scaled<string>(scaled<never>(2, mouth.across), inner), thin, scaled<string>(scaled<never>(2, mouth.along), inner)],
         {
           matter: "aluminium",
           drawn: true,
@@ -294,7 +294,7 @@ function canPart(
       // It stays down when the tab comes back, so it is no follower of the tab.
       mouthFlap: {
         type: "hinge",
-        at: [0, plate, scaled<string>(mouth.centre - mouth.along, inner)],
+        at: [0, plate, scaled<string>(difference<never>(mouth.centre, mouth.along), inner)],
         turn: OBJECT_TURNS.Y_TO_POS_X,
         range: [0, fold],
       },

@@ -6,6 +6,22 @@ import { modelCourse } from "./modelCourse";
 
 const RESOLVE = () => identity();
 
+test("refuses invalid cross counts, axes and spacing before enumerating a product", () => {
+  const line = { count: 2, spacing: 0.5, course: { type: "line", along: "y", align: "center" } } as const;
+  const cross = { count: 3, spacing: 1, along: "x" } as const;
+  for (const number of [0, -1, 1.5, 0x8000_0000])
+    assert.throws(() => modelCourse({ ...line, cross: { ...cross, count: number } }), RangeError);
+  for (const spacing of [0, -1, Number.MAX_VALUE, Infinity])
+    assert.throws(() => modelCourse({ ...line, cross: { ...cross, spacing } }), RangeError);
+  assert.throws(() => modelCourse({ ...line, cross: { ...cross, along: "y" } }), RangeError);
+  assert.throws(() => modelCourse({ ...line, course: { type: "circle" }, cross }), RangeError);
+  const result = modelCourse({ ...line, cross });
+  assert.equal(result.count, 6);
+  assert.equal(result.linear, false);
+  assert.deepEqual(result.frame(4, RESOLVE).translation, { x: 2, y: -0.25, z: 0 });
+});
+
+
 test("decides near-integer line and path repeat counts by metre residual without allocating per-copy distances (#8242)", (): void => {
   // R5: 0.3 m line at 0.1 m spacing matches an open path of 0.3 m (both give 4 copies).
   const line03 = modelCourse({

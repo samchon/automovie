@@ -1,8 +1,10 @@
 import { AutoMovieArchetypeHurdle, AutoMovieArchetypePart } from "@automovie/archetypes";
 import assert from "node:assert/strict";
+import { buffer } from "node:stream/consumers";
 import * as THREE from "three";
 import { test } from "vitest";
 
+import { compressedBake } from "../../../scripts/bake";
 import { bakedFile } from "../../stage/bakedFile";
 import { type ISceneRecipe, mark, place, stand } from "../catalog/stage";
 import type { IPreparedMotion } from "./IPreparedMotion";
@@ -24,7 +26,7 @@ test("motion findings stay with the baked asset and each undrawable solid once a
     domain: "compiler", kind: "parameter", path: "step", severity: "warning" as const,
     value: 0, expected: "positive", reason: "step adjusted", fix: "set a positive step",
   };
-  const bytes = await bakedFile.write({ ...prepared.value, findings: [warning] });
+  const bytes = await buffer(compressedBake({ ...prepared.value, findings: [warning] }));
   const saved = await bakedFile.read<IPreparedMotion>(new Blob([new Uint8Array(bytes)]));
   const floor = saved.motion.bodies[0]!;
   const slab = floor.rig.rig.links[0]!;

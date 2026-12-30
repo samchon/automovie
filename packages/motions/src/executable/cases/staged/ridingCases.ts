@@ -217,7 +217,7 @@ function trotted(model: typeof partModel.from): IStagedCase {
         AutoMovieMotionPassage.repeat({
           id: "posts", location: here(), from: at(STAGE_START.id, 2 * period), period: { least: period, most: period }, count: 3,
           parts: [{
-            id: "hips", phase: 0, joints: [],
+            id: "hips", phase: 0, overlap: 0, joints: [],
             positions: [{ name: "risen", share: 0.3, root: null, bends: [], named: [{ frame: onPart("a", "seat"), in: seat, place: { x: 0, y: 0.1, z: -0.12 }, spread: { distance: 0.03, angle: 25 } }] }],
             contacts: [{ a: seat, b: onPart("a", "seat"), hold: placeOnSeat.LEANS, from: 0.6, to: 1, sets: null }],
           }],

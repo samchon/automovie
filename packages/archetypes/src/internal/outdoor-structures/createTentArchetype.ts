@@ -6,6 +6,7 @@ import { specimenChoice } from "../authored-measures/specimenChoice";
 import { TENT_BANDS } from "./TENT_BANDS";
 import { TENT_BUILD } from "./TENT_BUILD";
 import { TENT_COLORS } from "./TENT_COLORS";
+import { TENT_RIDGE } from "./TENT_RIDGE";
 import { TENT_UNITS } from "./TENT_UNITS";
 import { declareTent } from "./declareTent";
 
@@ -15,12 +16,18 @@ export function createTentArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeTent.Affordance, Dimension> {
   const { kind, id, location, source, cloth, build, colors, detail, ...fixed } = params;
+  const frame = { ...TENT_BUILD, ...build };
   return declareTent(
     {
       family: "tent",
       units: TENT_UNITS,
       seed,
-      fixed: { ...fixed, canvas: fixed.canvas ?? CANVAS },
+      fixed: { ...fixed, canvas: fixed.canvas ?? CANVAS, poleRadius: frame.pole },
+      laws: {
+        roofRun: { operator: "*", left: 0.5, right: { dimension: "width" } },
+        roofRise: { operator: "-", left: { dimension: "centre" }, right: { dimension: "wall" } },
+        ...TENT_RIDGE.laws,
+      },
       limits: authoredLimits<Dimension>(TENT_UNITS, {
         canvas: "Every sheet has a thickness.",
       }),
@@ -83,7 +90,7 @@ export function createTentArchetype(
     location,
     id,
     cloth,
-    { ...TENT_BUILD, ...build },
+    frame,
     { ...TENT_COLORS, ...colors },
     detail,
   );

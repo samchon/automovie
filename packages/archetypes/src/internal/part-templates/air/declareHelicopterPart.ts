@@ -1,7 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeHelicopter as Helicopter } from "../../../models/vehicles/air/AutoMovieArchetypeHelicopter";
-import { builtCount } from "../../authored-measures/builtCount";
+import { HELICOPTER_SIDES } from "../../helicopter-geometry/HELICOPTER_SIDES";
+import { mainBladeMirror } from "../../helicopter-geometry/mainBladeMirror";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
@@ -72,22 +73,22 @@ function rotorcraft(
   size: Readonly<Record<Exclude<Helicopter.DrawnDimension, "mass">, PartMeasure>>,
   ratio: Readonly<Record<Helicopter.FormDimension, number>>,
   build: Helicopter.IBuild,
-  totalKg: number,
+  totalKg: PartMeasure,
   drawings: Helicopter.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const { mainRotor, tailRotor: rear, skin, glass, door, handle, seat, cyclic, collective } = build;
   const { pedals, console: desk } = build;
   const { length, height } = size;
-  const mainBlades: number = builtCount(mainRotor.blades, 2);
-  const tailBlades: number = builtCount(rear.blades, 2);
+  const mainBlades = { name: "mainBlades", value: mainRotor.blades, least: 2, reason: BALANCED };
+  const tailBlades = { name: "tailBlades", value: rear.blades, least: 2, reason: BALANCED };
   // Stations along +Z from the mast.
   const tail = plus(times(0.5, size.rotor), times(-1, length), times(0.5, size.tailRotor));
   const nose = times(ratio.noseAheadRatio, length);
   const shoulder = minus(nose, times(ratio.shoulderBehindRatio, length));
-  const back = times(-ratio.cabinBackRatio, length);
+  const back = times(-1, times(ratio.cabinBackRatio, length));
   const stern = minus(back, build.engine);
   const toe = minus(nose, times(ratio.skidAheadRatio, length));
-  const heel = plus(back, build.crossTube * ratio.skidRadius);
+  const heel = plus(back, times(build.crossTube, ratio.skidRadius));
   // Heights over the ground.
   const floor = times(ratio.floorRatio, height);
   const roof = times(ratio.roofRatio, height);
@@ -103,7 +104,7 @@ function rotorcraft(
   const inside = minus(half, skin);
   const boomHalf = times(ratio.boomHalfRatio, half);
   const boomTip = times(ratio.boomTaperRatio, boomHalf);
-  const track = times(0.5 * ratio.treadRatio, size.width);
+  const track = times(0.5, times(ratio.treadRatio, size.width));
   const noseHalf = times(ratio.noseHalfRatio, half);
   const fin = times(ratio.finRatio, length);
 
@@ -115,16 +116,16 @@ function rotorcraft(
     ["Front", front, door.front, minus(front, seat.frontBehind)],
     [
       "Rear",
-      minus(front, door.front + door.post),
+      minus(front, door.front, door.post),
       door.rear,
-      minus(front, door.front + door.post + seat.rearBehind),
+      minus(front, door.front, door.post, seat.rearBehind),
     ],
   ] as const;
   const brow = rows[0][3];
   const foot: PartPoint = [0, ground, plus(brow, cyclic.ahead)];
   const crown = plus(ground, cyclic.height);
   // Each foot goes as far as its share of the tail blades' whole turn.
-  const reverse: number = (pedals.travel * rear.right) / rear.left;
+  const reverse: PartMeasure = { operator: "/", left: times(times(-1, pedals.travel), rear.right), right: rear.left };
 
   const shell: Record<string, IPartSolid> = {};
   const fixed: Record<string, IPartContact> = {};
@@ -146,7 +147,7 @@ function rotorcraft(
         "aluminium",
         [skin, minus(head, base), minus(to, from)],
         [
-          times(sign, minus(half, 0.5 * skin)),
+          times(sign, minus(half, times(0.5, skin))),
           times(0.5, plus(base, head)),
           times(0.5, plus(from, to)),
         ],
@@ -179,12 +180,12 @@ function rotorcraft(
       });
       fixed[`${side}${row}SillEdge`] = edgeContact(
         width,
-        [times(sign, half), low, minus(hinge, 0.5 * width)],
+        [times(sign, half), low, minus(hinge, times(0.5, width))],
         facing("+y", sign === 1 ? "-z" : "+z"),
       );
       const chair = cabinSeat(
         { ...seat, base: { width: seat.base, depth: seat.base } },
-        [sign * seat.across, seatTop, edge],
+        [times(sign, seat.across), seatTop, edge],
       );
       for (const [part, solid] of Object.entries(chair.solids))
         shell[`${side}${row}Seat${part}`] = solid;
@@ -213,9 +214,9 @@ function rotorcraft(
       );
 
     // ---- the lever on the left of the front seat
-    const x: number = sign * seat.across + 0.5 * seat.width + collective.beside;
+    const x: PartMeasure = plus(times(sign, seat.across), times(0.5, seat.width), collective.beside);
     const pivot: PartPoint = [x, plus(ground, collective.height), minus(brow, collective.behind)];
-    const neck: PartPoint = [x, pivot[1], plus(pivot[2], collective.length - collective.grip)];
+    const neck: PartPoint = [x, pivot[1], plus(pivot[2], minus(collective.length, collective.grip))];
     members[`${side}Collective`] = {
       joint: {
         type: "hinge",
@@ -225,7 +226,7 @@ function rotorcraft(
         ...(side === "right" ? {} : { drive: "follower" }),
       },
       solids: {
-        rod: tubeSolid("aluminium", [collective.rod, 0], collective.length - collective.grip, pivot, {
+        rod: tubeSolid("aluminium", [collective.rod, 0], minus(collective.length, collective.grip), pivot, {
           turn: facing("+z"),
           ...heft(0.6),
         }),
@@ -238,7 +239,7 @@ function rotorcraft(
         [`${side}CollectiveGrip`]: gripContact(
           collective.grip,
           collective.radius,
-          [x, neck[1], plus(neck[2], 0.5 * collective.grip)],
+          [x, neck[1], plus(neck[2], times(0.5, collective.grip))],
           facing("+y", "+z"),
         ),
       },
@@ -247,14 +248,14 @@ function rotorcraft(
     // ---- the pedals of the front seat and its grip on the cyclic
     for (const [pedal, way] of SIDES) {
       const at: PartPoint = [
-        sign * seat.across + 0.5 * way * pedals.apart,
+        plus(times(sign, seat.across), times(times(0.5, way), pedals.apart)),
         plus(ground, pedals.height),
         plus(brow, pedals.ahead),
       ];
       pads[pedal][`${side}Seat`] = boxSolid(
         "aluminium",
         [pedals.width, pedals.tall, pedals.thickness],
-        [at[0], at[1], plus(at[2], 0.5 * pedals.thickness)],
+        [at[0], at[1], plus(at[2], times(0.5, pedals.thickness))],
         heft(0.4),
       );
       treads[pedal][`${side}Seat${pedal === "left" ? "Left" : "Right"}Pedal`] = padContact(
@@ -263,7 +264,7 @@ function rotorcraft(
         facing("-z", "-x"),
       );
     }
-    const bend: number = sign * cyclic.reach;
+    const bend: PartMeasure = times(sign, cyclic.reach);
     horns[side] = tubeSolid(
       "rubber",
       [cyclic.radius, 0],
@@ -274,7 +275,7 @@ function rotorcraft(
     grips[`${side}CyclicGrip`] = gripContact(
       cyclic.grip,
       cyclic.radius,
-      [bend, minus(crown, 0.5 * cyclic.grip), foot[2]],
+      [bend, minus(crown, times(0.5, cyclic.grip)), foot[2]],
       facing("-z", "+y"),
     );
   }
@@ -317,8 +318,8 @@ function rotorcraft(
           },
           fin: blockSolid(
             "aluminium",
-            [-0.5 * ratio.finThickness, minus(boom, fin), tail],
-            [0.5 * ratio.finThickness, plus(boom, fin), plus(tail, times(0.5, fin))],
+            [times(-0.5, ratio.finThickness), minus(boom, fin), tail],
+            [times(0.5, ratio.finThickness), plus(boom, fin), plus(tail, times(0.5, fin))],
             heft(5),
           ),
           mast: tubeSolid(
@@ -357,7 +358,7 @@ function rotorcraft(
           console: boxSolid(
             "aluminium",
             [desk.width, desk.height, desk.depth],
-            [0, plus(floor, desk.base + 0.5 * desk.height), plus(brow, desk.ahead + 0.5 * desk.depth)],
+            [0, plus(floor, desk.base, times(0.5, desk.height)), plus(brow, desk.ahead, times(0.5, desk.depth))],
             heft(20),
           ),
           ...shell,
@@ -392,7 +393,7 @@ function rotorcraft(
           type: "hinge",
           at: foot,
           turn: facing("+x"),
-          range: [-cyclic.pitch, cyclic.pitch],
+          range: [times(-1, cyclic.pitch), cyclic.pitch],
         },
         solids: {
           stick: tubeSolid("aluminium", [cyclic.radius, 0], cyclic.height, foot, heft(0.8)),
@@ -404,14 +405,14 @@ function rotorcraft(
           type: "hinge",
           at: [0, crown, foot[2]],
           turn: facing("-z"),
-          range: [-cyclic.roll, cyclic.roll],
+          range: [times(-1, cyclic.roll), cyclic.roll],
         },
         solids: {
           bar: tubeSolid(
             "aluminium",
             [cyclic.radius, 0],
-            2 * cyclic.reach,
-            [-cyclic.reach, crown, foot[2]],
+            times(2, cyclic.reach),
+            [times(-1, cyclic.reach), crown, foot[2]],
             { turn: facing("+x"), ...heft(0.6) },
           ),
           ...horns,
@@ -426,7 +427,7 @@ function rotorcraft(
               type: "slide",
               at: [0, ground, plus(brow, pedals.ahead)],
               turn: facing(way === 1 ? "+z" : "-z"),
-              range: [-reverse, pedals.travel],
+              range: [reverse, pedals.travel],
               ...(side === "left" ? {} : { drive: "follower" }),
             },
             solids: pads[side],
@@ -435,36 +436,44 @@ function rotorcraft(
         ]),
       ),
     },
-    fixtures: {
-      // The leading edge of the blade that rests along +X goes round toward -Z.
-      ...rotorBlades(
-        { name: "mainRotor", axis: "y", hub },
-        {
-          name: "mainBlade",
-          count: mainBlades,
-          length: times(0.5, size.rotor),
-          chord: ratio.mainChord,
-          thickness: ratio.bladeThickness,
-          weight: 25,
+    groups: [
+      {
+        ...mainBladeMirror(mainBlades, rear.gearing),
+        each: {
+          ...rotorBlades(
+            { name: "mainRotor", axis: "y", hub },
+            {
+              name: "mainBlade", count: mainRotor.blades, length: times(0.5, size.rotor),
+              chord: ratio.mainChord, thickness: ratio.bladeThickness, weight: 25,
+            },
+            facing("+x", "+y"),
+            [0, mainRotor.pitch],
+          ),
+          rig: { couplings: [stroking("mainBlade{blade}", "rightCollective", [
+            [0, 0], [collective.raise, mainRotor.pitch],
+          ])] },
         },
-        facing("+x", "+y"),
-        [0, mainRotor.pitch],
-      ),
-      // The leading edge of the blade that rests upright goes round toward +Z.
-      ...rotorBlades(
-        { name: "tailRotor", axis: "x", hub: tailHub },
-        {
-          name: "tailBlade",
-          count: tailBlades,
-          length: times(0.5, size.tailRotor),
-          chord: ratio.tailChord,
-          thickness: ratio.bladeThickness,
-          weight: 1.5,
+      },
+      {
+        index: "blade",
+        count: tailBlades,
+        each: {
+          ...rotorBlades(
+            { name: "tailRotor", axis: "x", hub: tailHub },
+            {
+              name: "tailBlade", count: rear.blades, length: times(0.5, size.tailRotor),
+              chord: ratio.tailChord, thickness: ratio.bladeThickness, weight: 1.5,
+            },
+            facing("+y", "+x"),
+            [times(-1, rear.right), rear.left],
+          ),
+          rig: { couplings: [stroking("tailBlade{blade}", "leftPedal", [
+            [reverse, times(-1, rear.right)], [0, 0], [pedals.travel, rear.left],
+          ])] },
+          symmetries: { sides: { values: [{ coordinate: { of: "tailBlade{blade}" }, factor: -1, offset: 0 }] } },
         },
-        facing("+y", "+x"),
-        [-rear.right, rear.left],
-      ),
-    },
+      },
+    ],
     channels: doors.map((name) => releasing(`${name}Release`)),
     couplings: [
       ...doors.map((name) => catching(name, `${name}Release`)),
@@ -474,47 +483,11 @@ function rotorcraft(
         [collective.raise, collective.raise],
       ]),
       stroking("rightPedal", "leftPedal", [
-        [-reverse, -reverse],
+        [reverse, reverse],
         [pedals.travel, pedals.travel],
       ]),
-      ...Array.from({ length: mainBlades }, (_, index) =>
-        stroking(`mainBlade${index}`, "rightCollective", [
-          [0, 0],
-          [collective.raise, mainRotor.pitch],
-        ]),
-      ),
-      ...Array.from({ length: tailBlades }, (_, index) =>
-        stroking(`tailBlade${index}`, "leftPedal", [
-          [-reverse, -rear.right],
-          [0, 0],
-          [pedals.travel, rear.left],
-        ]),
-      ),
     ],
-    opposed: [
-      "mainRotor", "cyclicRoll", "leftPedal", "rightPedal",
-      ...Array.from({ length: tailBlades }, (_, index) => `tailBlade${index}`),
-    ],
-    pairs: [
-      ...[
-        ...["Front", "Rear"].flatMap((row) =>
-          ["Door", "DoorGrip", "DoorPull", "DoorRelease", "SillEdge", "Seat"].map(
-            (name) => `${row}${name}`,
-          ),
-        ),
-        "CyclicGrip", "Collective", "CollectiveGrip", "Pedal",
-      ].map((name) => [`left${name}`, `right${name}`] as const),
-      // The first blade lies along X. Neighbours change places around that diameter.
-      ...Array.from({ length: Math.floor((mainBlades - 1) / 2) }, (_, index) =>
-        [`mainBlade${index + 1}`, `mainBlade${mainBlades - index - 1}`] as const,
-      ),
-      ["leftSeatLeftPedal", "rightSeatRightPedal"],
-      ["leftSeatRightPedal", "rightSeatLeftPedal"],
-    ],
-    counts: {
-      mainBlades: { count: mainRotor.blades, least: 2, reason: BALANCED },
-      tailBlades: { count: rear.blades, least: 2, reason: BALANCED },
-    },
+    ...HELICOPTER_SIDES,
     totalKg,
     drawings,
   });

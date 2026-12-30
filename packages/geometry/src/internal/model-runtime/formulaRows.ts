@@ -5,6 +5,7 @@ import { adjacentFloat64 } from "../binary64/binary64Operations";
 import type { IFormulaEnclosure } from "./IFormulaEnclosure";
 import type { IPreparedFormula } from "./IPreparedFormula";
 import { prepareFormula } from "./prepareFormula";
+import { windingTerm } from "./windingTerm";
 
 /**
  * Sample a formula over the range of its leader, so that the straight way between two rows
@@ -23,7 +24,11 @@ export function formulaRows(
   { value, within }: Pick<IAutoMovieModelCouplingFormula, "value" | "within">,
   [least, greatest]: readonly [number, number],
 ): IJointLaw.IRow[] {
-  const prepared: IPreparedFormula = prepareFormula(value);
+  const prepared: IPreparedFormula = prepareFormula(
+    typeof value === "object" && value.type === "winding"
+      ? windingTerm(value, least, greatest)
+      : value,
+  );
   const read = (leader: number): IJointLaw.IRow => ({
     leader: leader || 0,
     follower: prepared.read(leader) || 0,

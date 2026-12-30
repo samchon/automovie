@@ -5,6 +5,7 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertDrawnSizes";
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
+import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypePaper as Paper } from "./AutoMovieArchetypePaper";
 
@@ -56,3 +57,28 @@ test("weighs a sheet and a map of the reference sizes by their paper", () =>
       }
     },
   ));
+
+test("binds measured sheet to sheet in Paper", () => {
+  const sheet = { fabric: { bending: 0.00003, shear: 36 }, source: "sheet test" };
+  const part = Paper.part({ sheet });
+  const map = Paper.part({ format: "foldedMap", panels: 3 });
+  assert.deepEqual(partYields(map), {});
+  readObjects({ part, map }, ({ site }) => {
+    assertTriple(site("part", "face").at, [0, 0.0001, 0], "measured face");
+    for (const fold of [0, 90, 180]) {
+      const state = { fold, "fold-2": fold };
+      assertTriple(site("map", "supportGrip", state).at, [0, 0.007 / 6, 0.125], "map support");
+    }
+  });
+  const measured = Object.entries(partYields(part));
+  assert.equal(measured.length, 1);
+  for (const [name, value] of measured) {
+    assert.match(name, /sheet/);
+    assert.equal(value.type, "sheet");
+    assert.equal(value.along, "z");
+    assert.deepEqual(value.fabric, sheet.fabric);
+    assert.equal(value.source, sheet.source);
+    assert.equal(new Set(value.held).size, 1);
+  }
+  assert.deepEqual(Object.keys(partYields(Paper.part())), []);
+});

@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import { shareNearest } from "./shareNearest";
 
 /**
@@ -18,7 +20,7 @@ export function separatePieces(
   const [x, y, z]: readonly number[] = [0, 1, 2].map(
     (axis) => a[axis] - c[axis] + s * (b[axis] - a[axis]) - t * (d[axis] - c[axis]),
   );
-  return Math.sqrt(x * x + y * y + z * z);
+  return AutoMovieGeometryMath.hypot(x, y, z);
 }
 
 /** A place in the world, metres. */

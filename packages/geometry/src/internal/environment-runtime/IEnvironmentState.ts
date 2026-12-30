@@ -59,7 +59,7 @@ export interface IEnvironmentState {
   readonly landings?: Map<string, string>;
   /** The box of each placed scene in its own frame, by placement, from which a turned one is bounded. */
   readonly extents?: Map<string, IAutoMovieModelProducts.IExtent>;
-  readonly fixtures: IPathTree<string, IAutoMovieEnvironmentMechanism>;
+  readonly fixtures: IPathTree<string, IEnvironmentState.IFixture>;
   /** Thickness of the wall in which the middle of each opening lies, metres, by the opening's path. */
   readonly hosts: IPathTree<string, number>;
   readonly tracks: IPathTree<string, IAutoMovieEnvironmentTrack>;
@@ -89,6 +89,11 @@ export interface IEnvironmentState {
 }
 
 export namespace IEnvironmentState {
+  export interface IFixture extends IAutoMovieEnvironmentMechanism {
+    /** Centred width in metres at the opening anchor, zero when shut. */
+    readonly passageWidth?: number;
+  }
+
   /** The joints of the things that couplings tie and of the cars, and what they follow. */
   export interface IMechanism {
     readonly joints: IJoint[];

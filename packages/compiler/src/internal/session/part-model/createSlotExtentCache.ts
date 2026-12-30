@@ -19,7 +19,7 @@ export function createSlotExtentCache(): (
   compiled: IAutoMovieGeometryPartCompiled,
   relativeRotation: IAutoMovieQuaternion,
 ) => IAutoMovieModelProducts.IExtent | null {
-  const geomIds: WeakMap<IAutoMovieGeometry, number> = new WeakMap();
+  const geomIds: Map<IAutoMovieGeometry, number> = new Map();
   let nextGeomId: number = 1;
   const extentCache: Map<string, IAutoMovieModelProducts.IExtent | null> = new Map();
 
@@ -38,14 +38,14 @@ export function createSlotExtentCache(): (
   ): IAutoMovieModelProducts.IExtent | null => {
     const parts = compiled.scene.parts;
     if (parts.length === 0) return null;
-    const rotKey: string = canonicalQuaternionKey(relativeRotation);
+    const rotKey: string = quaternionKey(relativeRotation);
     const geomKey: string = parts
       .map((part) => {
         const t = part.transform;
         const id = idOf(part.geometry);
         if (!t) return `${id}@0,0,0|0,0,0,1|1,1,1`;
         const { translation, rotation, scale } = t;
-        return `${id}@${translation.x},${translation.y},${translation.z}|${canonicalQuaternionKey(rotation)}|${scale.x},${scale.y},${scale.z}`;
+        return `${id}@${vectorKey(translation)}|${quaternionKey(rotation)}|${vectorKey(scale)}`;
       })
       .join(";");
     const cacheKey: string = `${geomKey}#${rotKey}`;
@@ -78,10 +78,14 @@ export function createSlotExtentCache(): (
   };
 }
 
-function canonicalQuaternionKey(q: IAutoMovieQuaternion): string {
-  // The two signs describe one turn. Preserve every other difference.
-  const { x, y, z, w } = q;
-  return (w || x || y || z) < 0
-    ? `${-x},${-y},${-z},${-w}`
-    : `${x},${y},${z},${w}`;
+function quaternionKey(q: IAutoMovieQuaternion): string {
+  return `${vectorKey(q)},${scalarKey(q.w)}`;
+}
+
+function vectorKey({ x, y, z }: Pick<IAutoMovieQuaternion, "x" | "y" | "z">): string {
+  return `${scalarKey(x)},${scalarKey(y)},${scalarKey(z)}`;
+}
+
+function scalarKey(value: number): string {
+  return Object.is(value, -0) ? "-0" : String(value);
 }

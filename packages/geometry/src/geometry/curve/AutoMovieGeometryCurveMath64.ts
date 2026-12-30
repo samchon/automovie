@@ -86,10 +86,9 @@ export namespace AutoMovieGeometryCurveMath64 {
    * unit-parameter derivatives. Endpoints and derivatives own fresh triples.
    * The inverse is algebraic in real arithmetic; finite evaluation does not
    * promise bitwise round trips or recover handles already lost to rounding. A
-   * noncubic net and unresolved binary64 derivatives throw. Existing endpoint
-   * evaluation is tried first, then fixed equivalent quotient orders for
-   * unresolved components. This is not an arbitrary-precision guarantee for
-   * every mathematically representable derivative.
+   * noncubic net and unresolved binary64 derivatives throw. Only the incident pair
+   * contributes at each end. If scale or subtraction overflows or a nonzero
+   * rate rounds to zero, the quotient is evaluated on a common dyadic grid.
    */
   export function toHermite(
     span: readonly (readonly number[])[],
@@ -140,7 +139,8 @@ export namespace AutoMovieGeometryCurveMath64 {
   /**
    * Subdivide one cubic by positive relative widths while retaining coefficient
    * units; nonpositive widths reject. The widths determine fractions and need
-   * not sum to one.
+   * not sum to one. A cut that rounds to one uses the reverse chart. A
+   * fraction too small to represent even on its nearer side rejects.
    */
   export function partition(
     a: readonly AutoMovieVector3Tuple[],

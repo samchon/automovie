@@ -9,6 +9,11 @@ const { REFERENCE, create } = AutoMovieArchetypeKeyRing;
 const MEETING = /key\S* enters .* into key/;
 
 describe("AutoMovieArchetypeKeyRing", (): void => {
+  test("requires at least one key on the standalone model", () => {
+    assertArchetypeFault(create({ ...REFERENCE, keyCount: 0 }), /keyCount|at least one key/i);
+    prepareArchetype(create({ ...REFERENCE, keyCount: 1 }));
+  });
+
   test("reports a wire thicker than the bow's hole", (): void => {
     // The hole is 0.34 of a bow 22 mm wide, 7.48 mm.
     assertArchetypeFault(create({ ...REFERENCE, keyCount: 1, wireDiameter: 0.0075 }), "The wire passes the hole of each bow.");

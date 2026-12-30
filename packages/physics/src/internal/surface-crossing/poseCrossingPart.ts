@@ -13,7 +13,10 @@ export function poseCrossingPart(slot: ICrossingSlot): ICrossingPart {
   slot.part = part;
   slot.posed = true;
   const { positions }: ICrossingPart = part;
-  for (let at: number = 0; at < positions.length; at += 3) {
+  const used: Uint32Array | null = slot.shape.usedVertices;
+  const count: number = used?.length ?? positions.length / 3;
+  for (let i: number = 0; i < count; ++i) {
+    const at: number = 3 * (used === null ? i : used[i]!);
     const x: number = local[at]!;
     const y: number = local[at + 1]!;
     const z: number = local[at + 2]!;

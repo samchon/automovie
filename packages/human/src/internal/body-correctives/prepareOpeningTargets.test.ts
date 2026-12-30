@@ -164,7 +164,11 @@ test("poses the side with an extra shared vertex independently", (): void => {
   checkMirror("support");
 });
 
-function checkMirror(change: "symmetric" | "tilt" | "support"): void {
+test("editing one limb after pairing invalidates its reflected opening", (): void => {
+  checkMirror("shift");
+});
+
+function checkMirror(change: "symmetric" | "tilt" | "support" | "shift"): void {
   const base: IAutoMovieMesh = tube();
   const offset: number = base.positions.length / 3;
   const shiftZ: number = 0.2;
@@ -243,6 +247,9 @@ function checkMirror(change: "symmetric" | "tilt" | "support"): void {
     },
   } : bothRig;
   const partners: Int32Array = pairHumanSides(positions, indices);
+  if (change === "shift")
+    for (let i: number = 3 * offset; i < positions.length; i += 3)
+      positions[i] = positions[i]! + 0.01;
   const runCounted = (p?: Int32Array) => {
     const prepared = prepareBodyTargetPoser(bothMesh, tested);
     let poses: number = 0;

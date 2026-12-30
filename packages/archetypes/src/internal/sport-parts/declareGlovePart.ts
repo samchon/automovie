@@ -1,12 +1,13 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGlove } from "../../models/sport/equipment/AutoMovieArchetypeGlove";
-import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { chamferedSection } from "../authored-measures/chamferedSection";
+import { ellipsePoints } from "../object-parts/ellipsePoints";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { SPORT_DRESSES } from "../sport-implements/SPORT_DRESSES";
 import { GLOVE_COLORS } from "../wearable-geometry/GLOVE_COLORS";
 import { GLOVE_REFERENCE } from "../wearable-geometry/GLOVE_REFERENCE";
@@ -38,7 +39,7 @@ export function declareGlovePart(
   const stalls = input.stalls ?? DEFAULT_STALLS[kind];
   const side: 1 | -1 = input.hand === "right" ? -1 : 1;
   const stated: number = input.webStraps ?? 5;
-  const webStraps: number = builtCount(stated, 0);
+  const webStraps = { dimension: "{strap.count}" };
   const colors = { ...GLOVE_COLORS, ...input.colors };
 
   const length: Measure = input.length ?? ref.length;
@@ -128,7 +129,7 @@ export function declareGlovePart(
     across: Measure,
     run: Measure,
     at: IStandingBodies.Point,
-    turn: IStandingBodies.Turn,
+    turn: IStandingBodies.Turn | IStandingBodies.ITurns,
     origin?: IStandingBodies.Point,
   ): void => {
     const half: Measure = M.times(0.5, across);
@@ -178,14 +179,14 @@ export function declareGlovePart(
   };
 
   stalls.forEach((stall, index) => {
-    const across: Measure = M.times(1 / stalls.length, width);
+    const across: Measure = M.times(M.over(1, stalls.length), width);
     const run: Measure = M.less(M.less(stallLen(stall.length), root), tip);
     addStall(
       palmSolids,
       stall.id,
       across,
       run,
-      [M.times(side * (0.5 - (index + 0.5) / stalls.length), width), middle, ahead(root)],
+      [M.times(side, M.times(M.less(0.5, M.over(M.plus(index, 0.5), stalls.length)), width)), middle, ahead(root)],
       PART_FRAMES.Y_TO_POS_Z,
     );
   });
@@ -235,10 +236,7 @@ export function declareGlovePart(
 
   // The inside edge of the thumb starts at the crotch. Its long axis follows
   // the change in web width, with the same lean on the other hand reflected.
-  const lean: Measure = M.arctangent(M.over(M.less(webTop, webBottom), webDepth));
-  const halfLean: Measure = M.times(0.5 * side, lean);
-  const c: Measure = M.times(Math.SQRT1_2, M.cosine(halfLean));
-  const s: Measure = M.times(Math.SQRT1_2, M.sine(halfLean));
+  const lean: Measure = { dimension: "thumbLean" };
   const thumbRoot: Measure = M.plus(edge, webBottom);
   addStall(
     thumbSolids,
@@ -246,52 +244,59 @@ export function declareGlovePart(
     thumbWidth,
     M.less(M.less(thumbLength, heel), tip),
     [M.times(side, thumbRoot), middle, ahead(heel)],
-    [c, s, M.times(-1, s), c],
-    [M.times(-0.5 * side, thumbWidth), 0, 0],
+    { turns: [{ axis: "y", degrees: M.times(side, lean) }, { axis: "x", degrees: 90 }] },
+    [M.times(M.times(-0.5, side), thumbWidth), 0, 0],
   );
 
   // Each strap ends on the bevel of the thumb at both its near and far corners.
-  const sine: Measure = M.sine(lean);
-  const cosine: Measure = M.cosine(lean);
+  const bevel = ellipsePoints("gloveWeb");
+  const corners = [webThickness, 0].map((depth, layerIndex) => {
+    const inset = M.most(0, M.less(corner, depth));
+    return {
+      y: M.less(layer, depth),
+      bevel: bevel.at(`bevel${layerIndex}`, inset, inset, lean),
+    };
+  });
   const gap: Measure = M.times(0.5, webGap);
   const palmEdge = (reach: Measure, y: Measure) => ({
     x: M.times(side, edge),
     y,
     z: ahead(M.plus(heel, reach)),
   });
-  const thumbEdge = (reach: Measure, y: Measure, inset: Measure) => ({
-    x: M.times(side, M.plus(thumbRoot, M.times(reach, sine), M.times(inset, cosine))),
+  const thumbEdge = (
+    reach: { x: Measure; y: Measure },
+    { y, bevel: inset }: (typeof corners)[number],
+  ) => ({
+    x: M.times(side, M.plus(thumbRoot, reach.y, inset.x)),
     y,
-    z: ahead(M.less(M.plus(heel, M.times(reach, cosine)), M.times(inset, sine))),
+    z: ahead(M.less(M.plus(heel, reach.x), inset.y)),
   });
-  for (let i: number = 0; i < webStraps; i += 1) {
-    const near: Measure = M.plus(M.times(i / webStraps, webDepth), gap);
-    const far: Measure = M.less(M.times((i + 1) / webStraps, webDepth), gap);
-    thumbSolids[`web${i}`] = {
-      material: "leather",
-      color: colors.web,
-      weight: { type: "allocated" },
-      shape: {
-        type: "loft",
-        outer: [webThickness, 0].map((depth) => {
-          const y: Measure = M.less(layer, depth);
-          const inset: Measure = M.most(0, M.less(corner, depth));
-          return [
-            palmEdge(near, y),
-            thumbEdge(near, y, inset),
-            thumbEdge(far, y, inset),
-            palmEdge(far, y),
-          ];
-        }),
-      },
-      at: [0, 0, 0],
-    };
-  }
-
-  return declareStandingBodies({
-    counts: {
-      webStraps: { count: stated, least: 0, reason: "Each strap spans the web." },
+  const i = { dimension: "{strap}" };
+  const near = M.plus(M.times(M.over(i, webStraps), webDepth), gap);
+  const far = M.less(M.times(M.over(M.plus(i, 1), webStraps), webDepth), gap);
+  const along = (depth: Measure) => ({
+    x: M.times(depth, M.cosine(lean)),
+    y: M.times(depth, M.sine(lean)),
+  });
+  const start = along(near);
+  const end = along(far);
+  const web: IStandingBodies.Solid = {
+    material: "leather",
+    color: colors.web,
+    weight: { type: "allocated" },
+    shape: {
+      type: "loft",
+      outer: corners.map((face) => [
+        palmEdge(near, face.y),
+        thumbEdge(start, face),
+        thumbEdge(end, face),
+        palmEdge(far, face.y),
+      ]),
     },
+    at: [0, 0, 0],
+  };
+
+  const glove = declareStandingBodies({
     base: "palm",
     bodies: {
       palm: {
@@ -314,6 +319,11 @@ export function declareGlovePart(
       },
       thumbSide: {
         solids: thumbSolids,
+        solidGroups: [{
+          index: "strap",
+          count: { name: "webStraps", value: stated, least: 0, reason: "Each strap spans the web." },
+          solids: { "web{strap}": web },
+        }],
       },
     },
     joints: {
@@ -327,5 +337,13 @@ export function declareGlovePart(
       },
     },
     totalKg: massKg,
+  });
+  return passedOn(bevel.bind(glove), {
+    bindings: { widening: M.less(webTop, webBottom), depth: webDepth },
+    draw: {
+      family: "gloveThumb",
+      units: { widening: "m", depth: "m", thumbLean: "degrees" },
+      laws: { thumbLean: { type: "inclination", rise: "widening", run: "depth" } },
+    },
   });
 }

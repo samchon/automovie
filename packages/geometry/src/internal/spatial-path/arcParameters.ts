@@ -30,6 +30,23 @@ export function arcParameters(
   span: IPathSpan,
   deviation: number = DRAWN_DEVIATION,
 ): readonly number[] | null {
+  // Keep the curvature and its allowance in the same units. Neither 6c
+  // nor 8d has to be representable in the author's original length unit.
+  const size = Math.max(
+    Math.abs(span.quadratic.x), Math.abs(span.quadratic.y), Math.abs(span.quadratic.z),
+    Math.abs(span.cubic.x), Math.abs(span.cubic.y), Math.abs(span.cubic.z),
+    deviation,
+  );
+  if (size > Number.MAX_VALUE / 16) {
+    if (size === Infinity) return null;
+    const shrink = ({ x, y, z }: IPathSpan["quadratic"]) =>
+      ({ x: x / 16, y: y / 16, z: z / 16 });
+    return arcParameters({
+      ...span,
+      quadratic: shrink(span.quadratic),
+      cubic: shrink(span.cubic),
+    }, deviation / 16);
+  }
   const a0x: number = 2 * span.quadratic.x;
   const a0y: number = 2 * span.quadratic.y;
   const a0z: number = 2 * span.quadratic.z;
@@ -76,7 +93,7 @@ export function arcParameters(
     const peak: number = Math.max(bendL, bendR);
     if (rem <= 0 || peak === 0) break;
     const dt: number = Math.sqrt(limit8 / peak);
-    if (rem <= dt * (1 + 5e-13)) break;
+    if (rem <= dt) break;
     if (bendL > bendR) {
       const nextLeft: number = leftDist + dt;
       if (nextLeft <= leftDist || leftKnots.length + rightDists.length > uniformSteps) {
@@ -118,7 +135,7 @@ export function arcParameters(
       bendR = bendFromRight(rightDist);
     }
   }
-  const knots: number[] = leftKnots.slice();
+  const knots: number[] = leftKnots;
   for (let i: number = rightDists.length - 1; i >= 0; --i) {
     knots.push(1 - rightDists[i]!);
   }

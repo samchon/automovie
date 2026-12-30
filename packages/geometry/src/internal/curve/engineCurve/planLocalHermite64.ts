@@ -46,6 +46,8 @@ export function planLocalHermite64(
       const cells: IAutoMovieLocalHermiteField64.ICell[] =
           field.interval(interval),
         leaves: IAutoMoviePlanLocalHermite64Leaf[] = [];
+      if (cells.length > input.maxCellsPerInterval)
+        return { cells: [], leaves: [], reason: "resource-unprocessed: maxCellsPerInterval" };
       const stack: IAutoMoviePlanLocalHermite64Leaf[] = new Array(cells.length);
       for (let k: number = 0; k < cells.length; ++k) {
         const cell: IAutoMovieLocalHermiteField64.ICell = cells[k]!;
@@ -60,12 +62,6 @@ export function planLocalHermite64(
         };
       }
       while (stack.length) {
-        if (stack.length + leaves.length > input.maxCellsPerInterval)
-          return {
-            cells: [],
-            leaves: [],
-            reason: "resource-unprocessed: maxCellsPerInterval",
-          };
         const cell: IAutoMoviePlanLocalHermite64Leaf = stack.pop()!,
           b: [number, number, number] = boundBicubicSecondDerivatives64(
             cell.grid,
@@ -87,6 +83,14 @@ export function planLocalHermite64(
           throw new Error(
             "collapsed-subdivision: unresolvable subdivision chart",
           );
+        // Each split replaces one pending leaf by two. Neither child can
+        // reduce the final count, even if it qualifies immediately.
+        if (stack.length + leaves.length + 2 > input.maxCellsPerInterval)
+          return {
+            cells: [],
+            leaves: [],
+            reason: "resource-unprocessed: maxCellsPerInterval",
+          };
         const [a, z]: [AutoMovieBernsteinGrid64, AutoMovieBernsteinGrid64] =
           splitBicubicGridHalf64(cell.grid, alongU);
         if (alongU) {

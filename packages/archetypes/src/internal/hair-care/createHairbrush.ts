@@ -12,6 +12,7 @@ import { HAIR_CARE_UNITS } from "./HAIR_CARE_UNITS";
 import { declarePaddleHead } from "./declarePaddleHead";
 import { declareRoundHead } from "./declareRoundHead";
 import { paddleColumnFit } from "./paddleColumnFit";
+import { paddleCounts } from "./paddleCounts";
 
 type Dimension = AutoMovieArchetypeHairCare.Dimension;
 type Affordance = AutoMovieArchetypeHairCare.Affordance;
@@ -27,15 +28,23 @@ export function createHairbrush(
   params: AutoMovieArchetypeHairCare.IBrushParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const {
-    kind: _kind,
-    head,
-    location,
-    id,
-    build: _build,
-    colors: _colors,
-    ...sizes
-  } = params;
+  const { head, location, id } = params;
+  // Column lists and ring counts belong to repeats. Only measured quantities
+  // belong to the dimension draw.
+  const sizes = {
+    handleLength: params.handleLength,
+    handleWidth: params.handleWidth,
+    handleThickness: params.handleThickness,
+    headLength: params.headLength,
+    headWidth: params.headWidth,
+    bristleLength: params.bristleLength,
+    bristleRadius: params.bristleRadius ?? PIN,
+    mass: params.mass,
+    ...(head === "paddle" && {
+      headThickness: params.headThickness,
+      ...(params.bristleSpacing !== undefined && { bristleSpacing: params.bristleSpacing }),
+    }),
+  };
   const handleLength = quantity<Dimension>("handleLength");
   const handleThickness = quantity<Dimension>("handleThickness");
   const paddle = params.head === "paddle" ? params : null;
@@ -71,6 +80,17 @@ export function createHairbrush(
   };
   if (head === "paddle")
     reasons.headThickness = "The paddle head has a positive thickness.";
+  // Only the aggregate contact needs every column. Independent rows keep their own repeats.
+  const counts = params.head === "paddle"
+    ? paddleCounts(field)
+    : [
+        { name: "rings", value: params.rings ?? RINGS, least: 2, reason: "Two rings span the barrel." },
+        { name: "ringBristles", value: params.ringBristles ?? ROUND, least: 1, reason: "A ring needs a pin." },
+      ];
+  const contact = counts.reduceRight<IAutoMovieModelDeclaration.IGroupBody<Dimension>>(
+    (atFirst, count, index) => ({ groups: [{ index: `field${index}`, count, atFirst }] }),
+    { sites: touching([form.face]) },
+  );
   return {
     type: "model",
     location,
@@ -80,7 +100,7 @@ export function createHairbrush(
       family: "hairCare",
       units: HAIR_CARE_UNITS,
       seed,
-      fixed: { ...sizes, bristleRadius: sizes.bristleRadius ?? PIN },
+      fixed: sizes,
       laws:
         paddle === null
           ? undefined
@@ -123,6 +143,7 @@ export function createHairbrush(
       ...form.parts,
     ],
     repeats: form.repeats,
+    groups: [...(form.groups ?? []), ...(contact.groups ?? [])],
     connections: form.connections,
     sites: touching([
       {
@@ -138,7 +159,6 @@ export function createHairbrush(
         aperture: handleThickness,
         length: handleLength,
       },
-      form.face,
     ]),
     physics: {
       mass: quantity<Dimension>("mass"),

@@ -57,6 +57,29 @@ describe("Parts that move by their own mechanics", (): void => {
     assert.deepEqual(last(second), last(whole));
   });
 
+  test("restores simulated loose motion and findings after editing and undoing speed", (): void => {
+    const body = cord(0);
+    const props = {
+      bodies: [body], led: [], holds: [], contacts: [], changes: [], laws: [],
+      gravity: { x: 0, y: -9.81, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end: 0.5 }, start: "settled" as const, most: 1e9,
+    };
+    const first = AutoMoviePhysicsLooseSimulation.simulate(props);
+    assert.ok(first.success);
+    for (const speed of [1, 0]) {
+      body.pieces!.place!.coefficients[1] = speed;
+      const measured = AutoMoviePhysicsLooseSimulation.simulate(props);
+      const fresh = AutoMoviePhysicsLooseSimulation.simulate({
+        ...props,
+        bodies: [cord(speed)],
+      });
+      assert.deepEqual(measured, fresh);
+      if (speed === 0) assert.deepEqual(measured, first);
+      else assert.notDeepEqual(last(measured.value), last(first.value));
+    }
+  });
+
   test("a sheet that is cut from side to side lets its lower half fall", (): void => {
     const cut = simulate({
       bodies: [{

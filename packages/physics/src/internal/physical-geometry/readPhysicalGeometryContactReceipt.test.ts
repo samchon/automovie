@@ -45,6 +45,18 @@ function witness(distance: number): IAutoMoviePhysicalShapePairContact {
 }
 
 describe("readPhysicalGeometryContactReceipt", () => {
+  test.each([8, 16])("reads only the single touching witness among %i pairs", (count) => {
+    let reads: number = 0;
+    for (let i: number = 0; i < count; ++i) {
+      const receipt = readPhysicalGeometryContactReceipt(A, B, 0, 0.25, box(0), box(1.25 + i), () => {
+        ++reads;
+        return witness(0.25);
+      });
+      assert.equal(receipt !== null, i === 0);
+    }
+    assert.equal(reads, 1);
+  });
+
   test("skips the witness for boxes apart beyond the prediction on any axis", () => {
     let reads: number = 0;
     const read = (): IAutoMoviePhysicalShapePairContact => {
@@ -74,6 +86,37 @@ describe("readPhysicalGeometryContactReceipt", () => {
       null,
     );
     assert.equal(reads, 1);
+  });
+
+  test("keeps finite large and subnormal coordinates in the same midpoint", () => {
+    const point = { x: Number.MAX_VALUE, y: -Number.MAX_VALUE, z: Number.MIN_VALUE };
+    const bounds = { min: point, max: point };
+    const receipt = readPhysicalGeometryContactReceipt(A, B, 0, 0, bounds, bounds, () => ({
+      ...witness(0), pointA: point, pointB: point,
+    }));
+    assert.deepEqual(receipt?.point, point);
+    assert.notEqual(receipt?.point, point);
+  });
+
+  test.each([8, 16])("uses the original midpoint without rereading rounded supports for %i queries", (count) => {
+    const x = 2 ** 49;
+    const left = { x: x + 2.5, y: 0, z: 0 };
+    const right = { x: x + 2, y: 0, z: 0 };
+    const bounds = { min: right, max: left };
+    for (const original of [true, false]) {
+      let reads = 0;
+      for (let i = 0; i < count; ++i) {
+        const hit = readPhysicalGeometryContactReceipt(A, B, i, 0, bounds, bounds, () => ({
+          ...witness(-0.5),
+          ...(original && { midpoint: { x: x + 2.25, y: 0, z: 0 } }),
+          get pointA() { ++reads; return left; },
+          get pointB() { ++reads; return right; },
+        }));
+        assert.equal(hit?.point.x, x + 2.25);
+        assert.equal(hit?.separation, -0.5);
+      }
+      assert.equal(reads, original ? 0 : 2 * count);
+    }
   });
 
   test("returns the exact receipt with the mid point and the clamped compression", () => {

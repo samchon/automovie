@@ -82,8 +82,8 @@ export function declareHandhold(
     offset: { x, y: drop === undefined ? height : difference(height, drop) },
   });
   const sides = [
-    { part: "loop-left", x: build.opening / 2 },
-    { part: "loop-right", x: -build.opening / 2 },
+    { part: "loop-left", x: scaled<AutoMovieArchetypeHandhold.Dimension>(0.5, build.opening) },
+    { part: "loop-right", x: scaled<AutoMovieArchetypeHandhold.Dimension>(-0.5, build.opening) },
   ] as const;
   return {
     type: "model",
@@ -109,8 +109,8 @@ export function declareHandhold(
         shape: {
           type: "strut",
           radius: sum(radius, build.clamp),
-          from: place(scaled(-0.5 * build.clampWidth, tape)),
-          to: place(scaled(0.5 * build.clampWidth, tape)),
+          from: place(scaled(-0.5, scaled(build.clampWidth, tape))),
+          to: place(scaled(0.5, scaled(build.clampWidth, tape))),
         },
       },
       {
@@ -140,8 +140,8 @@ export function declareHandhold(
           type: "strut",
           radius: scaled(0.5, tape),
           round: true,
-          from: place(build.opening / 2, length),
-          to: place(-build.opening / 2, length),
+          from: place(scaled<AutoMovieArchetypeHandhold.Dimension>(0.5, build.opening), length),
+          to: place(scaled<AutoMovieArchetypeHandhold.Dimension>(-0.5, build.opening), length),
         },
       },
     ],

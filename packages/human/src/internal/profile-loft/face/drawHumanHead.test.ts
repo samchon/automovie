@@ -57,6 +57,30 @@ function near([left, height, ahead]: AutoMovieVector3Tuple): boolean {
   return ahead > AXIS && MOUTH.beside(left, height) < MOUTH.lap;
 }
 
+test.each([18, 90])("the common neck rows follow a local bend at %i degrees even with a straight nape", (bearing) => {
+  const contour: IHumanHead["at"] = (place, turn) => {
+    const [x, y, z] = post(place, turn);
+    const t = (y - 1430) / 6;
+    return [x, y, turn === bearing && Math.abs(t) < Math.PI ? z + 6 * (1 + M.cos(t)) : z];
+  };
+  const sketch = drawHumanHead({
+    ...HEAD, at: contour, tube: { ...HEAD.tube, at: contour },
+  } as IHumanHead, [LID as IHumanLidOpening], MOUTH as IHumanMouth);
+  const index = bearing === 90 ? 70 : 18;
+  const angles = sketch.bearings!;
+  assert.equal(angles.length, sketch.rows[0]!.length / 2 + 1);
+  assert.equal(angles[index], bearing);
+  assert.ok(angles.every((turn, i) => !i || turn > angles[i - 1]!));
+  const expected = contour(0.5, bearing)[2];
+  let maximum = -Infinity;
+  for (const row of sketch.rows) {
+    const [, y, z] = row[index]!;
+    if (Math.abs(y - 1430) <= 18) maximum = Math.max(maximum, z);
+    assert.equal(z, row[140 - index]![2]);
+  }
+  assert.ok(Math.abs(maximum - expected) <= 0.1);
+});
+
 test.each([2, 4])("the posterior rows of %i heads follow a curved neck without reading a station twice", (count) => {
   // A cosine cap has radius r at its crest and leaves the straight
   // neck with zero slope. Its two shoulders lie between the coarse rows.
@@ -73,6 +97,7 @@ test.each([2, 4])("the posterior rows of %i heads follow a curved neck without r
     };
     let drawn = 0;
     let repeated = 0;
+    let unsampled = 0;
     const seen = new Set<number>();
     const sketch = drawHumanHead({
       ...HEAD,
@@ -83,8 +108,12 @@ test.each([2, 4])("the posterior rows of %i heads follow a curved neck without r
         }
         return contour(place, turn);
       } },
-      at(place, turn) {
+      at(place, turn, section) {
         ++drawn;
+        if (turn < 0) {
+          if (!section) ++unsampled;
+          else assert.deepEqual(section, contour(place, turn));
+        }
         return contour(place, turn);
       },
     } as IHumanHead, [LID as IHumanLidOpening], MOUTH as IHumanMouth);
@@ -101,6 +130,7 @@ test.each([2, 4])("the posterior rows of %i heads follow a curved neck without r
         error = Math.max(error, V.norm(V.cross(V.sub(point, a), chord)) / V.norm(chord));
       }
     }
+    assert.equal(unsampled, 0, "every refined posterior point came from the spacing search");
     costs.push({ repeated, drawn, rows: sketch.rows.length, error });
   }
   assert.ok(costs.every(({ error, drawn, rows, repeated }) =>
@@ -216,6 +246,36 @@ test("the tilted neck cap follows every column of the drawn head through a displ
   }
 });
 
+test.each([0.55, 0.65])("a distinct right lid at distance %f shares the mouth contact only where the skin agrees", (distance) => {
+  const right = {
+    ...LID,
+    beside: (left: number, up: number) => Math.abs(left) < 5 && Math.abs(up) < 5 ? distance : 2,
+  };
+  const measure = (lids: [IHumanLidOpening, IHumanLidOpening?]) => {
+    let contacts = 0;
+    const mouth = {
+      ...MOUTH,
+      contact: (side: number) => {
+        ++contacts;
+        return MOUTH.contact(side);
+      },
+    };
+    const { rows } = drawHumanHead(HEAD as IHumanHead, lids, mouth as IHumanMouth);
+    return { rows, contacts };
+  };
+  const left = measure([LID as IHumanLidOpening]);
+  const paired = measure([LID as IHumanLidOpening, right as IHumanLidOpening]);
+  const reflected = measure([right as IHumanLidOpening]);
+  assert.notDeepEqual(left.rows, reflected.rows);
+  for (const [i, row] of paired.rows.entries()) {
+    const split = row.length / 2 + 1;
+    assert.deepEqual(row.slice(0, split), left.rows[i]!.slice(0, split));
+    assert.deepEqual(row.slice(split), reflected.rows[i]!.slice(split));
+  }
+  assert.ok(left.contacts > 0);
+  assert.equal(paired.contacts, left.contacts);
+});
+
 describe("drawHumanHead", () => {
   test("sinks the skin behind the line between the lips under their red, and nowhere else", () => {
     const points: AutoMovieVector3Tuple[] = draw();
@@ -232,6 +292,22 @@ describe("drawHumanHead", () => {
       .map(([left, , ahead]) => AXIS + Math.sqrt(RADIUS * RADIUS - left * left) - ahead);
     // ESTIMATE: two skins closer than a tenth of a millimetre show through each other. The lap itself is less than half a millimetre.
     assert.ok(Math.max(...strip) > 0.1 && strip.every((deep) => deep > -1e-9 && deep < 0.5), strip.map((deep) => deep.toFixed(3)).join(" "));
+  });
+
+  test.each([1490, 1510])("a mouth at %i mm evaluates its curve only inside its vertical reach", (height) => {
+    let reads = 0;
+    const line = (side: number) => height - 2 * side * side;
+    const middle = Object.assign(
+      (side: number) => (++reads, line(side)),
+      { range: [height - 2, height] as const },
+    );
+    const expected = draw({ ...MOUTH, middle: line });
+    const points = draw({ ...MOUTH, middle });
+    assert.deepEqual(points, expected);
+    const candidates = points.filter(([x, y]) =>
+      x >= 0 && x <= MOUTH.half + MOUTH.lap &&
+      y >= height - 2 - MOUTH.half && y <= height + MOUTH.half);
+    assert.ok(reads > 0 && reads <= candidates.length, JSON.stringify({ reads, candidates: candidates.length }));
   });
 
   test("asks for the depth of the lips only where their skin reaches", () => {

@@ -11,12 +11,14 @@ import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { dressModel } from "../detail-forms/dressModel";
 import { ringForm } from "../detail-forms/ringForm";
+import { CRANK_OFFSETS } from "../part-templates/CRANK_OFFSETS";
 import { geared } from "../rig-ties/geared";
 import { AXLE } from "./AXLE";
 import { BICYCLE_BUILD } from "./BICYCLE_BUILD";
@@ -82,11 +84,11 @@ export function createBicycleArchetype(
   const beside: Value = sum(clear, stay);
   // The turn that lays the stem back below the horizontal, degrees: its rise is
   // `90 + build.stemRise - headAngle` above it.
-  const stemTurn: Value = difference(headAngle, 90 + build.stemRise);
+  const stemTurn: Value = difference(headAngle, sum<Dimension>(90, build.stemRise));
   // The seat tube's and the steering axis's lean from upright, degrees.
   const lean: Value = difference(quantity<Dimension>("seatAngle"), 90);
   const raked = { x: difference(headAngle, 90) };
-  const arm: Value = difference(scaled(0.5, stance), build.crank / 2);
+  const arm: Value = difference(scaled(0.5, stance), scaled<Dimension>(0.5, build.crank));
 
   const bracket: Anchor = { part: null, offset: { y: bottomBracket } };
   const seat: Anchor = {
@@ -168,7 +170,7 @@ export function createBicycleArchetype(
       axle: {
         id: `axle-${end}`,
         ...metal,
-        radius: build.axle / 2,
+        radius: scaled<Dimension>(0.5, build.axle),
         from: at(-1),
         to: at(1),
       } satisfies Bar,
@@ -182,7 +184,7 @@ export function createBicycleArchetype(
           rim: quantity<Dimension>("wheelRim"),
           hub: scaled(0.5, quantity<Dimension>("hubDiameter")),
           hubLength: quantity<Dimension>(hub),
-          axle: build.axle / 2,
+          axle: scaled<Dimension>(0.5, build.axle),
           spoke: scaled(0.5, quantity<Dimension>("spokeDiameter")),
           spokes: params.spokes ?? 28,
         },
@@ -240,7 +242,7 @@ export function createBicycleArchetype(
         },
       },
       ...declareBars<Dimension>([
-        bar("head-tube", scaled(tubes.head, tube), up(sum(crown, scaled(2 * tubes.foot, stay))), down(scaled(tubes.neck, tube))),
+        bar("head-tube", scaled(tubes.head, tube), up(sum(crown, scaled(2, scaled(tubes.foot, stay)))), down(scaled(tubes.neck, tube))),
         // High enough on the head tube to pass over the front tyre.
         bar("down-tube", tube, bracket, {
           part: "head-tube", align: { y: "min" }, offset: { y: scaled(tubes.down, tube) },
@@ -249,7 +251,7 @@ export function createBicycleArchetype(
         ...SIDES.flatMap(({ side, sign }): Bar[] => [
           // Closer together at the bracket, where the chainring passes outside.
           bar(`chain-stay-${side}`, stay,
-            across(null, scaled(tubes.stays * sign, clear)), across("axle-rear", scaled(sign, rear.out))),
+            across(null, scaled(sign, scaled(tubes.stays, clear))), across("axle-rear", scaled(sign, rear.out))),
           bar(`seat-stay-${side}`, stay,
             { ...bracket, offset: { x: scaled(sign, clear), y: bottomBracket },
               turn: { x: lean }, reach: { y: quantity<Dimension>("seatTube") } },
@@ -268,7 +270,7 @@ export function createBicycleArchetype(
         // What turns with the crank.
         bar("spindle", build.axle, across(null, scaled(-1, arm)), across(null, arm), metal),
         ...SIDES.map(({ side, sign }) =>
-          bar(`crank-${side}`, build.crank / 2, across(null, scaled(sign, arm)),
+          bar(`crank-${side}`, scaled<Dimension>(0.5, build.crank), across(null, scaled(sign, arm)),
             { part: null, offset: { x: scaled(sign, arm), y: sum(bottomBracket, scaled(sign, crank)) } },
             metal),
         ),
@@ -281,12 +283,13 @@ export function createBicycleArchetype(
         density: MATERIAL_DENSITIES.foamRubber,
         shape: {
           type: "convex",
-          points: [-saddle.thick / 2, saddle.thick / 2].flatMap((y) =>
-            ([[0.5, -0.5], [0.5, saddle.wide - 0.5], [saddle.nose / 2, 0.5]] as const).flatMap((
+          points: [scaled<Dimension>(-0.5, saddle.thick), scaled<Dimension>(0.5, saddle.thick)].flatMap((y) =>
+            ([[0.5, -0.5], [0.5, difference<Dimension>(saddle.wide, 0.5)], [scaled<Dimension>(0.5, saddle.nose), 0.5]] as const).flatMap((
               [x, z],
             ) =>
               [-1, 1].map((sign) => ({
-                x: scaled(sign * x, saddleWidth), y, z: scaled(z, saddleLength),
+                x: { operator: "*" as const, left: scaled<Dimension>(sign, x), right: saddleWidth }, y,
+                z: { operator: "*" as const, left: z, right: saddleLength },
               })),
             ),
           ),
@@ -313,7 +316,7 @@ export function createBicycleArchetype(
       },
       { parts: ["axle-front", "fork-left", "fork-right", "fork-crown", "steerer", "stem"], depth: stay },
       { parts: ["stem", "handlebar"], depth: scaled(0.5, gripDiameter) },
-      { parts: ["spindle", "crank-left", "crank-right"], depth: larger(build.axle, build.crank / 2) },
+      { parts: ["spindle", "crank-left", "crank-right"], depth: larger(build.axle, scaled<Dimension>(0.5, build.crank)) },
       ...(chain.driving.length === 0 ? [] : [{ parts: ["spindle", "chainring-arm"], depth: build.axle }]),
     ],
     connections: [
@@ -331,7 +334,7 @@ export function createBicycleArchetype(
         parent: {
           part: `crank-${side}`,
           align: { y: "max" as const },
-          offset: { x: sign * (build.crank / 2) },
+          offset: { x: scaled<Dimension>(scaled<never>(0.5, sign), build.crank) },
           ...UPRIGHT,
         },
         child: { part: `pedal-${side}`, align: { x: inner, y: "max" as const } },
@@ -416,7 +419,7 @@ export function createBicycleArchetype(
         at: {
           part: "handlebar",
           align: { y: end },
-          offset: { x: (-sign * build.grip) / 2 },
+          offset: { x: scaled<Dimension>(scaled<never>(-0.5, sign), build.grip) },
           ...UPRIGHT,
         },
         aperture: gripDiameter,
@@ -442,6 +445,11 @@ export function createBicycleArchetype(
         : [{ type: "apart" as const, things: ["chainring"], from: ["chain-stay-right"] }]),
     ],
     rig: {
+      symmetries: sidesAlike([
+        ["leftGrip", "rightGrip"],
+        ["leftPedal", "rightPedal"],
+        ["leftSpindle", "rightSpindle"],
+      ], "x", [{ of: "steering" }], CRANK_OFFSETS),
       // The places of `gears`, counted from 0. A single gear needs no choice.
       ...(params.gears.length < 2
         ? {}
@@ -450,7 +458,7 @@ export function createBicycleArchetype(
               {
                 id: "gear",
                 unit: "1" as const,
-                range: { least: 0, most: params.gears.length - 1 },
+                range: { least: 0, most: difference<never>(params.gears.length, 1) },
                 rest: 0,
               },
             ],
@@ -465,7 +473,7 @@ export function createBicycleArchetype(
         follower: { of: "rearSpin" },
         rows: [
           { leader: 0, follower: 0 },
-          { leader: 360, follower: (360 * chainring) / sprocket },
+          { leader: 360, follower: { operator: "/" as const, left: scaled<Dimension>(360, chainring), right: sprocket } },
         ],
         repeats: true as const,
         at: "engaged" as const,
@@ -490,13 +498,13 @@ export function createBicycleArchetype(
   model.parts = model.parts.map((part) => ({ roughness: 0.8, ...part }));
   if (detail !== "high") return model;
   // The padded crown rolls down at the flanks and narrows through the waist.
-  const seatSection = (at: number, breadth: number) => {
-    const half = scaled(0.5 * breadth, saddleWidth);
-    const crown: number = saddle.thick / 2;
+  const seatSection = (at: Value, breadth: Value) => {
+    const half: Value = { operator: "*", left: scaled<Dimension>(0.5, breadth), right: saddleWidth };
+    const crown: Value = scaled<Dimension>(0.5, saddle.thick);
     // Keep the underside on the seat post and the crown under the seat site.
-    const bottom: number = -crown;
+    const bottom: Value = scaled<Dimension>(-1, crown);
     // Equal chords above and below give a vertical tangent at each width extremum.
-    return Sketch.section<Dimension>(scaled(at, saddleLength), [
+    return Sketch.section<Dimension>({ operator: "*", left: at, right: saddleLength }, [
       { point: [bottom, 0] },
       { point: [0, scaled(-1, half)] },
       { point: [crown, 0] },
@@ -506,21 +514,17 @@ export function createBicycleArchetype(
   // Keep the full width over the support. Changing the width by 1:4:1 over
   // equal thirds gives the natural cubic zero slope and curvature at both
   // ends of the taper, so it joins the support without overshooting.
-  const shoulder: number = saddle.wide - 0.5;
-  const third: number = (1 - saddle.wide) / 3;
-  const sixth: number = (1 - saddle.nose) / 6;
-  const stations: readonly [number, number][] = [
-    [-0.5, 1],
-    [shoulder, 1],
-    [shoulder + third, 1 - sixth],
-    [0.5 - third, saddle.nose + sixth],
-    [0.5, saddle.nose],
-  ];
-  // A region of zero length shares its end with its neighbour only when
-  // the widths agree. Conflicting outlines still reach the loft checker.
-  const sections: Sketch.ISection<Dimension>[] = stations
-    .filter(([at, breadth], i) => !i || at !== stations[i - 1]![0] || breadth !== stations[i - 1]![1])
-    .map(([at, breadth]) => seatSection(at, breadth));
+  const shoulder: Value = difference<Dimension>(saddle.wide, 0.5);
+  const third: Value = { operator: "/", left: difference<Dimension>(1, saddle.wide), right: 3 };
+  const sixth: Value = { operator: "/", left: difference<Dimension>(1, saddle.nose), right: 6 };
+  const sections: Sketch.ISection<Dimension>[] = [seatSection(-0.5, 1)];
+  if (saddle.wide !== 0) sections.push(seatSection(shoulder, 1));
+  // Coincident ends of different widths still reach the loft checker.
+  if (saddle.wide !== 1 || saddle.nose !== 1) sections.push(
+    seatSection(sum<Dimension>(shoulder, third), difference<Dimension>(1, sixth)),
+    seatSection(difference<Dimension>(0.5, third), sum<Dimension>(saddle.nose, sixth)),
+    seatSection(0.5, saddle.nose),
+  );
   const form = Sketch.loft(sections, {
     type: "straight",
     origin: { x: 0, y: 0, z: 0 },

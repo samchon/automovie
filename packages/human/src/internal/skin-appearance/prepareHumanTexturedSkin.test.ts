@@ -29,10 +29,12 @@ import type { IHumanTexturedSkin } from "./IHumanTexturedSkin";
 import { rasterizeHumanSkinTexels } from "../skin-charts/rasterizeHumanSkinTexels";
 import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
 import { creaseHumanHands } from "./creaseHumanHands";
+import { decodeHumanSrgb } from "./decodeHumanSrgb";
 import { deriveHumanSeed } from "./deriveHumanSeed";
 import { locateHumanFingerJoints } from "./locateHumanFingerJoints";
 import { prepareHumanSkinAppearance } from "./prepareHumanSkinAppearance";
 import { prepareHumanSkinRegions } from "./prepareHumanSkinRegions";
+import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
 import { prepareHumanTexturedSkin } from "./prepareHumanTexturedSkin";
 import { measureHumanConjunctiva } from "./measureHumanConjunctiva";
 import { resolveHumanEye } from "./resolveHumanEye";
@@ -650,6 +652,59 @@ test("a split skin keeps every prepared attribute and the surface itself", (): v
     assert.ok(Array.from(split.uvs!).every((value: number): boolean => value >= 0 && value <= 1));
     assert.ok(Array.from(split.colors!).every((value: number): boolean => value >= 0 && value <= 1));
     assert.equal(JSON.stringify(skin.bodyMesh), before);
+  }
+});
+
+test("a lighter vermilion survives the image while the surrounding skin keeps its colour", (): void => {
+  const source = fixture(false);
+  // Two small patches at the seam of the lips and well below the mouth.
+  const bodyMesh: IAutoMovieMesh = {
+    positions: [0.09, 1.565, 0, 0.09, 1.567, 0, 0.09, 1.565, 0.002,
+      0.09, 1.53, 0, 0.09, 1.532, 0, 0.09, 1.53, 0.002],
+    normals: [1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0],
+    indices: [0, 1, 2, 3, 4, 5], uvs: null, skin: null,
+  };
+  const skin: ISkin = {
+    ...source, bodyMesh, eyeMeshes: [], restBones: [], owners: ["lips", "head"],
+    coordinates: Float64Array.of(0, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0, 1),
+    model: { ...source.model, parts: [{ ...source.model.parts[0]!, geometry: { type: "mesh", mesh: bodyMesh } }] },
+    mouth: {
+      ...source.mouth,
+      vermilion: {
+        upper: [[90, 1565, -24], [90, 1573, 0], [90, 1565, 24]],
+        lower: [[90, 1565, -24], [90, 1556, 0], [90, 1565, 24]],
+      },
+    },
+  };
+  for (const melanin of [0.2, 0.5]) {
+    const pigmentation = { ...PIGMENT, melanin };
+    const expected = prepareHumanSkinTone(pigmentation.eumelaninShare)(pigmentation);
+    const drawn = prepareHumanTexturedSkin(skin, {
+      pigmentation, appearance: { skin: { oiliness: 0.4, wrinkles: 0, pores: 0 } },
+    }, 64);
+    const { baseColor, baseColorTexture } = material(drawn);
+    const pixels = read(drawn, baseColorTexture);
+    const triangles = owned(drawn, 64);
+    const { colors, indices } = mesh(drawn);
+    for (const t of [0, 1]) {
+      const vertex = indices![3 * t]!;
+      const at = triangles.indexOf(t);
+      assert.ok(at >= 0);
+      const target = t === 0 ? expected.regions.lip!.rgb : expected.skin.rgb;
+      for (const [c, base] of [baseColor.r, baseColor.g, baseColor.b].entries()) {
+        const factor = base * colors![3 * vertex + c]!;
+        if (t === 1) {
+          assert.equal(pixels[3 * at + c], 255);
+          assert.ok(nclose(factor, target[c]!, 1e-6));
+        } else if (target[c]! > expected.skin.rgb[c]!) {
+          // Furrows vary locally. The channel must reach beyond the skin under it.
+          let peak: number = 0;
+          for (let i: number = 0; i < triangles.length; ++i)
+            if (triangles[i] === t) peak = Math.max(peak, pixels[3 * i + c]!);
+          assert.ok(factor * decodeHumanSrgb(peak / 255) >= target[c]! * 0.99, `${melanin} channel ${c}`);
+        }
+      }
+    }
   }
 });
 

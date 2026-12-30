@@ -1,14 +1,9 @@
-import { pcg3d } from "./pcg3d";
+import { permutePcg3d } from "./permutePcg3d";
+import { proceduralKey } from "./proceduralKey";
 
 /**
- * Hash a 3D integer lattice coordinate `(i, j, k)` keyed by `(seed, salt)` via two rounds of
- * {@link pcg3d}.
- *
- * @reference [Jarzynski & Olano 2020, Hash Functions for GPU Rendering](https://www.jcgt.org/published/0009/03/02/)
- */
-/**
  * Hash a seed, salt and three integer lattice coordinates to three unsigned
- * 32-bit words via {@link pcg3d}.
+ * 32-bit words with two PCG3D permutations.
  *
  * Mixes `(seed, salt)` with the 32-bit golden-ratio constant
  * `0x9e3779b9 = floor(2^32 / phi)` (Knuth, TAOCP Vol. 3 §6.4) before hashing
@@ -23,14 +18,7 @@ export function proceduralHash(
   j: number,
   k: number,
 ): [number, number, number] {
-  const key: [number, number, number] = pcg3d(seed, salt, GOLDEN_RATIO_32);
-  return pcg3d((i ^ key[0]) >>> 0, (j ^ key[1]) >>> 0, (k ^ key[2]) >>> 0);
+  const key: [number, number, number] = proceduralKey(seed, salt);
+  permutePcg3d(i ^ key[0], j ^ key[1], k ^ key[2], key);
+  return key;
 }
-
-/**
- * 32-bit golden-ratio fractional constant `floor(2^32 / phi) = 0x9e3779b9`, used as the
- * fixed domain-separation salt word when keying `pcg3d` from `(seed, salt)`.
- *
- * @reference Knuth, *The Art of Computer Programming*, Vol. 3, §6.4 (Fibonacci hashing)
- */
-const GOLDEN_RATIO_32: number = 0x9e3779b9;

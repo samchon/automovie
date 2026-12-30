@@ -3,6 +3,7 @@ import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseFresh } from "./ILooseFresh";
 import type { ILooseKnown } from "./ILooseKnown";
 import type { ILooseSevered } from "./ILooseSevered";
+import type { ILooseRuleCache } from "./ILooseRuleCache";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseStep } from "./ILooseStep";
@@ -61,6 +62,7 @@ export function runLoose(
 ): { readonly one: ILooseCase; readonly spans: readonly (readonly ILooseFrame[])[]; readonly state: ILooseState } {
   const seconds: readonly number[] = listKnownSeconds(moving);
   const spans: ILooseFrame[][] = [];
+  const rules: ILooseRuleCache = { ratios: new Map(), unstated: new Map(), stated: new Map() };
   let one: ILooseCase = moving;
   let state: ILooseState = given;
   const known: ILooseKnown = { span: null, watch: null };
@@ -76,14 +78,15 @@ export function runLoose(
       ? null
       : openLines(one, state, start);
     if (opened) ({ one, state } = opened);
-    let span: ILooseSpan = prepareSpan(one, start, end, state);
+    let span: ILooseSpan = prepareSpan(one, start, end, state, rules);
     // A request that goes on where nothing changes keeps everything, as one request would.
     if (!ended && (number > 0 ||
       begins ||
       (number === 0 && hasFresh) ||
       opened ||
       isKnownSecond(one, start))) {
-      if (begins && number === 0)
+      if (begins && number === 0 &&
+        (one.matters.length > 0 || one.joints.length > 0 || one.holds.length > 0))
         // The holds have to know which turn they keep. What touches is read where everything then lies.
         state =
           layLengths(one, { ...state, bonds: turnMarks({ ...one, report: one.report.open() }, span, state, start, true).bonds }, start, budget);
@@ -110,11 +113,13 @@ export function runLoose(
 
     const frames: ILooseFrame[] = [];
     let kept: ILooseFrame | null = null;
+    let retarded = one.matters.some(({ declared }) => (declared.retardation ?? 0) > 0);
     const noReactionLoads: boolean =
       one.holds.length === 0 &&
       one.joints.length === 0 &&
       one.ties.length === 0 &&
-      one.solids.length === 0;
+      one.solids.length === 0 &&
+      one.guides.length === 0;
     for (const [from, to] of listFrames(start, end)) {
       if (ended) {
         frames.push(standFrame(one, span, state, from, end));
@@ -123,7 +128,7 @@ export function runLoose(
       // A known second or something that leads makes what was seen before count no longer.
       stays &&= number === 0 && isQuiet(one, from, to);
       // A retarded strain can keep growing long after a short rest window.
-      const rests: boolean = !one.matters.some(({ declared }) => (declared.retardation ?? 0) > 0) &&
+      const rests: boolean = !retarded &&
         (stays || watchRest(one, state, from).rests) &&
         span.shape === null &&
         (stays || isQuiet(one, from, to));
@@ -168,6 +173,9 @@ export function runLoose(
       const own: Float64Array = state.lengths;
       const wide: Float64Array = fitReach(one, span, state, [from, to]);
       const laid: ILooseState = { ...state, lengths: wide };
+      // Keep contact-search reuse scoped to one frame so a request split at any frame
+      // boundary produces bit-identical results to one continuous request.
+      span.searched?.clear();
       const read: ILooseFrame | null = (rests ? null : (rideFrame(one, span, laid, from, to, budget) ?? flyFrame(one, span, laid, from, to, budget))) ??
         stepFrame(one, span, laid, from, to, false, budget, known);
       if (!read) {
@@ -205,6 +213,8 @@ export function runLoose(
       }
       kept = null;
       frames.push(read);
+      if (one.matters !== read.one.matters)
+        retarded = read.one.matters.some(({ declared }) => (declared.retardation ?? 0) > 0);
       ({ one, span } = read);
       const { growth } = read;
       const [had, made]: readonly Float64Array[] = growth
@@ -228,7 +238,6 @@ export function runLoose(
 function comesApart(
   { parted, dropped, snapped, loosened, unlapped, freed }: ILooseStep,
 ): boolean {
-  return [parted, dropped, snapped, loosened, unlapped, freed].some(
-    ({ length }) => length > 0,
-  );
+  return parted.length > 0 || dropped.length > 0 || snapped.length > 0 ||
+    loosened.length > 0 || unlapped.length > 0 || freed.length > 0;
 }

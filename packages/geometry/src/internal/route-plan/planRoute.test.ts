@@ -80,6 +80,74 @@ describe("planRoute", () => {
     from: { position: { x: 0.02, y: 0, z: -2 } }, to: { position: { x: 1, y: 0, z: 2 } },
   });
 
+  it("measures a winning direct route once without trying tied neighbours", () => {
+    for (const n of [8, 16]) {
+      let reads: number = 0;
+      const length: number = n / 4;
+      const request: IAutoMovieRoutePlan.IProps = {
+        scene: [floor("yard", [-1, 1], [-1, 5], {
+          kind: "constant",
+          get value(): number {
+            ++reads;
+            return 0;
+          },
+        })],
+        body: walker, spacing: 0.25, most: n,
+        from: { position: { x: 0, y: 0, z: 0 } },
+        to: { position: { x: 0, y: 0, z: length } },
+      };
+      const route = found(request);
+      assert.equal(route.length, length);
+      assert.equal(route.clearance, 0.25);
+      assert.equal(route.pieces.length, 1);
+      assert.deepEqual(route.pieces[0]!.to.position, { x: 0, y: 0, z: length });
+      // Two stands, one grid eligibility check, a trial doubling its
+      // sight at each reading, and the final two readings per spacing.
+      const bound: number = 3 + (32 - Math.clz32(2 * n - 1)) + 2 * n;
+      assert.ok(reads <= bound, `${reads} height reads for ${n} spacings`);
+      reads = 0;
+      const turned = found({
+        ...request,
+        from: { ...request.from, heading: -90 },
+        to: { ...request.to, heading: 180 },
+      });
+      assert.deepEqual(turned.pieces.map(({ turn }) => turn), [90, 0, 180]);
+      assert.deepEqual(turned.pieces[1], route.pieces[0]);
+      const last = turned.pieces[2]!.to;
+      assert.equal(last.heading, 180);
+      near(rotateVector(last.rotation, { x: 0, y: 0, z: 1 }).z, -1);
+      assert.ok(reads <= bound, `${reads} height reads with turns`);
+    }
+  });
+
+  it("reads rectangular interiors without revisiting the ring and still checks holes and rims", () => {
+    const yard: Shape = floor("yard", [-2, 2], [-2, 2]);
+    assert.ok(yard.geometry.kind === "ground");
+    const holes = [[{ x: 0, z: 0 }, { x: 0, z: 1 }, { x: 1, z: 1 }, { x: 1, z: 0 }]];
+    for (const n of [16, 32]) {
+      let reads: number = 0;
+      const boundary = yard.geometry.boundary.map(({ x, z }) => ({
+        get x(): number { ++reads; return x; },
+        z,
+      }));
+      const ground = prepareRouteGround([{ ...yard, geometry: { ...yard.geometry, boundary, holes } }]);
+      reads = 0;
+      for (let i: number = 0; i < n; ++i)
+        assert.equal(ground.foot(-1, i / n, 0, 0)?.height, 0);
+      assert.equal(reads, 0);
+      assert.equal(ground.foot(0.5, 0.5, 0, 0), null);
+      assert.equal(ground.foot(0, 0.5, 0, 0)?.height, 0);
+      assert.equal(ground.foot(2 + 1e-12, 0, 0, 0)?.height, 0);
+      assert.equal(ground.foot(2 + 3e-12, 0, 0, 0), null);
+      const skew = prepareRouteGround([{ ...yard, geometry: {
+        ...yard.geometry, boundary: [...boundary.slice(0, 2), { x: 1, z: 2 }, boundary[3]!],
+      } }]);
+      reads = 0;
+      assert.equal(skew.foot(1.75, 1, 0, 0), null);
+      assert.ok(reads > 0);
+    }
+  });
+
   it("takes a round body of radius 0.3 m through a door of 0.7 m without a touch", () => {
     const route = found(through(0.7));
     const last = route.pieces[route.pieces.length - 1]!.to.position;

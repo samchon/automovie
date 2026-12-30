@@ -47,11 +47,13 @@ export function defaultPartDrawing(
   )
     return undefined;
   const { shape } = solid;
-  if (shape.type === "box") {
+  if (shape.type === "box" || (shape.type === "strut" && shape.section)) {
     if (SOFT_MATERIALS.has(solid.material)) return SOFT_BOX;
     if (MOULDED_MATERIALS.has(solid.material)) return MOULDED_BOX;
     return JOINERY_DRESSES.board;
   }
+  if (shape.type === "strut" && shape.wall?.from.inner === 0 && shape.wall.to.inner === 0)
+    return EASED_ROD;
   if (shape.type === "tube") {
     // Keep flat-sided prisms (such as hex nuts) and hollow tubes untouched unless dressed explicitly.
     if (shape.segments !== undefined) return undefined;

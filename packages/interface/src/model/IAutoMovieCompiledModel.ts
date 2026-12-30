@@ -360,6 +360,8 @@ export namespace IAutoMovieCompiledModel {
       clearance?: number;
       axis: IAutoMovieVector3 | null;
       side: IAutoMovieVector3 | null;
+      /** Friction at the surface carried by `at`. Absent, the line slides freely. */
+      drive?: IAutoMovieModelLine.IDrive;
     } | null;
   }
 

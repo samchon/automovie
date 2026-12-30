@@ -26,6 +26,12 @@ export const MODEL_LINE_FIELD: ModelField.IRecord<IAutoMovieModelLine> = {
               clearance: MODEL_PLACE.metres,
               axis: modelAxesField(null),
               side: modelAxesField(null),
+              drive: {
+                fields: {
+                  friction: MODEL_PLACE.ratio,
+                  sliding: MODEL_PLACE.ratio,
+                },
+              },
             },
           },
         },

@@ -91,7 +91,12 @@ export function pushTogether(
       }
       const next: readonly [number, number, number] = [nextN, nextT1, nextT2];
       for (let k: number = 0; k < count; ++k) {
-        const more: number = next[k]! - pushes[row + k]!;
+        const delta: number = next[k]! - pushes[row + k]!;
+        // A large opposing load can round away an entire closing correction.
+        const more: number = delta === 0 && k === 0 && fixed === null && reached > 0 &&
+          Math.abs(speeds[row]! - aim) > STILL * activeScales[row]!
+          ? (aim - speeds[row]!) / normal
+          : delta;
         if (more === 0) continue;
         // Fail closed when any candidate impulse or residual overflows or becomes NaN.
         if (more > -Infinity && more < Infinity) {
@@ -105,10 +110,9 @@ export function pushTogether(
         for (let l: number = 0; l < size; ++l) {
           const gain: number = inverse[l * size + row + k]!;
           if (gain === 0) continue;
-          const term: number = Math.max(
-            Math.abs(gain * next[k]!),
-            Math.abs(gain * pushes[row + k]!),
-          );
+          // Judge a trial against the velocity change it achieves. Opposed
+          // impulses can grow together without changing the velocity at all.
+          const term: number = Math.abs(speeds[l]! - begin[l]!);
           if (term > activeScales[l]!) activeScales[l] = term;
           const base: number = tangentTriadBase[l]!;
           const rowScale: number =
@@ -145,16 +149,23 @@ export function pushTogether(
     activeScales: Float64Array,
     activeResidual?: { max: number },
     relax: number = 1,
+    simultaneous: boolean = false,
+    reverse: boolean = false,
   ): number {
     let greatest: number = 0;
-    for (const { contact, aim, fixed } of aims) {
+    for (let at: number = 0; at < aims.length; ++at) {
+      const { contact, aim, fixed } = aims[reverse ? aims.length - 1 - at : at]!;
       const { row, wide } = contact;
+      if (!wide && fixed === null && pushes[row]! >= 0 &&
+        pushes[row]! - (speeds[row]! - aim) / contact.normal === pushes[row]!)
+        continue;
       const count: number = wide ? 3 : 1;
       const own: [number, number, number] = [0, 0, 0];
       for (let i: number = 0; i < count; ++i) {
-        own[i] = speeds[row + i]!;
-        for (let k: number = 0; k < count; ++k)
-          own[i] -= inverse[(row + i) * size + row + k]! * pushes[row + k]!;
+        own[i] = simultaneous ? begin[row + i]! : speeds[row + i]!;
+        if (!simultaneous)
+          for (let k: number = 0; k < count; ++k)
+            own[i] -= inverse[(row + i) * size + row + k]! * pushes[row + k]!;
       }
       const next: [number, number, number] = solveTouch(
         contact,
@@ -172,7 +183,7 @@ export function pushTogether(
           const gain: number = inverse[l * size + row + k]!;
           if (gain === 0) continue;
           speeds[l] += gain * more;
-          const term: number = Math.abs(gain * next[k]!);
+          const term: number = Math.abs(speeds[l]! - begin[l]!);
           if (term > activeScales[l]!) activeScales[l] = term;
           const base: number = tangentTriadBase[l]!;
           const rowScale: number =
@@ -190,12 +201,15 @@ export function pushTogether(
     return greatest;
   }
 
-  function move(pushes: Float64Array): IImpactPush {
-    const speeds: Float64Array = begin.slice();
+  function move(pushes: Float64Array, speeds: Float64Array): IImpactPush {
+    // Combine the impulses before adding the incoming speed. A balanced
+    // warm load can exceed the incoming speed by more than 53 bits.
+    speeds.fill(0);
     for (const [k, push] of pushes.entries())
       if (push !== 0)
         for (let l: number = 0; l < size; ++l)
           speeds[l] += inverse[l * size + k]! * push;
+    for (let l: number = 0; l < size; ++l) speeds[l] += begin[l]!;
     return { pushes, speeds };
   }
 
@@ -203,11 +217,15 @@ export function pushTogether(
     ? { pushes: initial.pushes.slice(), speeds: initial.speeds.slice() }
     : { pushes: new Float64Array(size), speeds: begin.slice() };
   const lastTouchResidual: { max: number } = { max: 0 };
-  let change: number = sweep(state, scales, lastTouchResidual);
+  // A simultaneous first estimate gives equivalent friction disks the
+  // same incoming velocities. Later sweeps use the current coupled state.
+  const simultaneous: boolean = !initial && aims.length > 1 &&
+    aims.some(({ contact }) => contact.wide && contact.friction > 0);
+  let change: number = sweep(state, scales, lastTouchResidual, 1, simultaneous);
   if (aims.length === 1) {
     const worstRow: { row: number } = { row: aims[0]!.contact.row };
     const preProjection: number = residualOf(state, scales);
-    if (projectCone(aims, state.pushes)) state = move(state.pushes);
+    if (projectCone(aims, state.pushes)) state = move(state.pushes, state.speeds);
     const postProjection: number = residualOf(state, scales, undefined, worstRow);
     const singleResidual: number = Math.max(lastTouchResidual.max, postProjection);
     if (
@@ -225,16 +243,34 @@ export function pushTogether(
     }
     return state;
   }
+  const work: Parameters<typeof stepTogether>[6] = {};
   const trialScales: Float64Array = new Float64Array(size);
   const regScales: Float64Array = new Float64Array(size);
   const curMerit: { sumSq: number } = { sumSq: 0 };
-  if (change > STILL)
-    change = residualOf(state, scales, curMerit);
+  if (change > STILL) change = residualOf(state, scales, curMerit);
+  // Trial buffers never become the accepted state. Preserve the raw Newton
+  // direction while testing shorter steps and copy only an improving candidate.
+  let raw: Float64Array | undefined;
+  let trialSpeeds: Float64Array | undefined;
+  let regularized: Float64Array | undefined;
+  let proximalTrial: Float64Array | undefined;
+  let damped: Float64Array | undefined;
+  let candidateSpeeds: Float64Array | undefined;
+  let bestTrial: IImpactPush | undefined;
   let bestMerit: number = curMerit.sumSq;
   let rejected: number = 0;
   let plainSweeps: number = 0;
   let triedEscape: boolean = false;
-  for (let step: number = 0; step < STEPS && change > STILL; ++step) {
+  for (let step: number = 0; step < STEPS; ++step) {
+    if (change <= STILL) {
+      // Several small updates can still move the same row beyond tolerance.
+      // Spend the remaining steps on the projected impulses actually returned.
+      projectCone(aims, state.pushes);
+      state = move(state.pushes, state.speeds);
+      change = residualOf(state, scales, curMerit);
+      if (change <= STILL) return state;
+      bestMerit = curMerit.sumSq;
+    }
     // On strongly coupled grazing contacts above the Painleve critical friction,
     // monotone merit descent can stall in a spurious low-impulse valley while the
     // true physical root lies across an active-set hill. Run one bounded
@@ -247,20 +283,24 @@ export function pushTogether(
         pushes: new Float64Array(size),
         speeds: begin.slice(),
       };
+      const probe = { pushes: new Float64Array(size), speeds: new Float64Array(size) };
       const escScales: Float64Array = scales.slice();
       const escMerit: { sumSq: number } = { sumSq: 0 };
       for (let sw: number = 1; sw <= ESCAPE_SWEEPS; ++sw) {
-        sweep(esc, escScales, undefined, ESCAPE_RELAX);
+        // Continue in reverse to give the other supports priority without
+        // losing the load accumulated by the first sweeps.
+        sweep(esc, escScales, undefined, ESCAPE_RELAX, false, sw > ESCAPE_PROBE_EVERY);
         if (sw % ESCAPE_PROBE_EVERY !== 0) continue;
-        let cand: IImpactPush = {
-          pushes: esc.pushes.slice(),
-          speeds: esc.speeds.slice(),
-        };
+        probe.pushes.set(esc.pushes);
+        probe.speeds.set(esc.speeds);
+        let cand: IImpactPush = probe;
         trialScales.set(escScales);
         let candAfter: number = residualOf(cand, trialScales, escMerit);
         for (let nk: number = 0; nk < ESCAPE_NEWTON_STEPS && candAfter > STILL; ++nk) {
           const reg: number = nk === 0 ? NULLSPACE_REGULARIZE : 0;
-          cand = move(stepTogether(inverse, aims, cand.pushes, cand.speeds, reg));
+          const lagged: boolean = sw === 2 * ESCAPE_PROBE_EVERY;
+          stepTogether(inverse, aims, cand.pushes, cand.speeds, reg, null, work, cand.pushes, lagged);
+          cand = move(cand.pushes, cand.speeds);
           trialScales.set(escScales);
           candAfter = residualOf(cand, trialScales, escMerit);
         }
@@ -273,11 +313,92 @@ export function pushTogether(
           break;
         }
       }
-      if (change <= STILL) break;
+      if (change <= STILL) continue;
+      // On rank-deficient multi-contact systems (such as 3+ coplanar feet with
+      // slight non-rigid link velocity mismatch), unregularized Newton freezes
+      // zero pivots in the nullspace while unclamped proximal Newton overshoots
+      // the friction cones. Shoot along the proximal nullspace ray to the first
+      // normal/cone boundary crossing (Nocedal & Wright active-set blocking step),
+      // then polish with unregularized Newton, adopting only if STILL is reached.
+      // Start from the already manifold-polished `probe` left by the GS+Newton climb
+      // (projected onto the cones) so the proximal nullspace ray leaves the manifold
+      // straight toward the first active-set cone/normal boundary.
+      const rayPushes: Float64Array = regularized ??= new Float64Array(size);
+      const rayProx: Float64Array = proximalTrial ??= new Float64Array(size);
+      const rayCand: IImpactPush = probe;
+      projectCone(aims, rayCand.pushes);
+      move(rayCand.pushes, rayCand.speeds);
+      for (let b: number = 0; b < ESCAPE_BOUNDARY_STEPS; ++b) {
+        stepTogether(
+          inverse,
+          aims,
+          rayCand.pushes,
+          rayCand.speeds,
+          NULLSPACE_REGULARIZE,
+          rayProx,
+          work,
+          rayPushes,
+        );
+        const alpha: number = findConeBoundaryStep(aims, rayCand.pushes, rayProx);
+        if (!(alpha > 0 && alpha < 1)) break;
+        const stepAlpha: number = Math.min(1, alpha * (1 + BOUNDARY_NUDGE));
+        for (let k: number = 0; k < size; ++k)
+          rayCand.pushes[k] =
+            rayCand.pushes[k]! + stepAlpha * (rayProx[k]! - rayCand.pushes[k]!);
+        move(rayCand.pushes, rayCand.speeds);
+        trialScales.set(scales);
+        let rayAfter: number = residualOf(rayCand, trialScales, escMerit);
+        for (let nk: number = 0; nk < ESCAPE_BOUNDARY_POLISH && rayAfter > STILL; ++nk) {
+          stepTogether(
+            inverse,
+            aims,
+            rayCand.pushes,
+            rayCand.speeds,
+            0,
+            null,
+            work,
+            rayPushes,
+          );
+          // Cap tangential rotation steps along circular friction cones so tiny-slip
+          // rim turns converge smoothly instead of overshooting the circle tangent.
+          let cap: number = 1;
+          for (let i: number = 0; i < aims.length; ++i) {
+            const { contact: { row, wide, friction } } = aims[i]!;
+            if (!wide || friction <= 0 || rayCand.pushes[row]! <= 0) continue;
+            const radius: number = friction * rayCand.pushes[row]!;
+            const turn: number = AutoMovieGeometryMath.hypot(
+              rayPushes[row + 1]! - rayCand.pushes[row + 1]!,
+              rayPushes[row + 2]! - rayCand.pushes[row + 2]!,
+            );
+            if (turn > BOUNDARY_TURN_CAP * radius) {
+              const share: number = (BOUNDARY_TURN_CAP * radius) / turn;
+              if (share < cap) cap = share;
+            }
+          }
+          for (let k: number = 0; k < size; ++k)
+            rayCand.pushes[k] =
+              rayCand.pushes[k]! + cap * (rayPushes[k]! - rayCand.pushes[k]!);
+          move(rayCand.pushes, rayCand.speeds);
+          trialScales.set(scales);
+          rayAfter = residualOf(rayCand, trialScales, escMerit);
+        }
+        if (rayAfter <= STILL) {
+          scales.set(trialScales);
+          lastTouchResidual.max = 0;
+          [state, change] = [rayCand, rayAfter];
+          curMerit.sumSq = escMerit.sumSq;
+          bestMerit = escMerit.sumSq;
+          break;
+        }
+        if (projectCone(aims, rayCand.pushes)) move(rayCand.pushes, rayCand.speeds);
+      }
+      if (change <= STILL) continue;
     }
     if (rejected < NEWTON_BACKOFF) {
-      const rawNext: Float64Array = stepTogether(inverse, aims, state.pushes, state.speeds);
-      let trial: IImpactPush = move(rawNext.slice());
+      const rawNext = stepTogether(
+        inverse, aims, state.pushes, state.speeds, 0, null, work, raw ??= new Float64Array(size),
+      );
+      let trial = move(rawNext, trialSpeeds ??= new Float64Array(size));
       trialScales.set(scales);
       const trialMerit: { sumSq: number } = { sumSq: 0 };
       let after: number = residualOf(trial, trialScales, trialMerit);
@@ -285,27 +406,34 @@ export function pushTogether(
       // nullspace rim trap or strongly coupled multi-foot sliding kink), try
       // minimum-norm regularized Newton and damped Newton backtracking line search.
       if (after > STILL && trialMerit.sumSq >= SLOW_NEWTON * curMerit.sumSq) {
+        const proximal = proximalTrial ??= new Float64Array(size);
         const regNext: Float64Array = stepTogether(
           inverse,
           aims,
           state.pushes,
           state.speeds,
           NULLSPACE_REGULARIZE,
+          proximal,
+          work,
+          regularized ??= new Float64Array(size),
         );
-        const candidates: Float64Array[] = [regNext];
-        for (const alpha of DAMP_STEPS) {
-          const damped: Float64Array = new Float64Array(size);
-          for (let k: number = 0; k < size; ++k)
-            damped[k] = state.pushes[k]! + alpha * (rawNext[k]! - state.pushes[k]!);
-          candidates.push(damped);
-        }
-        for (let c: number = 0; c < candidates.length; ++c) {
-          const candTrial: IImpactPush = move(candidates[c]!);
+        for (let c: number = 0; c < 2 + DAMP_STEPS.length && after > STILL; ++c) {
+          const candidate: Float64Array =
+            c === 0 ? regNext : c === 1 ? proximal : (damped ??= new Float64Array(size));
+          if (c >= 2) {
+            const alpha: number = DAMP_STEPS[c - 2]!;
+            for (let k: number = 0; k < size; ++k)
+              candidate[k] = state.pushes[k]! + alpha * (rawNext[k]! - state.pushes[k]!);
+          }
+          const candTrial = move(candidate, candidateSpeeds ??= new Float64Array(size));
           regScales.set(scales);
           const candMerit: { sumSq: number } = { sumSq: 0 };
           const candAfter: number = residualOf(candTrial, regScales, candMerit);
-          if (candMerit.sumSq < trialMerit.sumSq) {
-            trial = candTrial;
+          if (candAfter <= STILL || candMerit.sumSq < trialMerit.sumSq) {
+            bestTrial ??= { pushes: new Float64Array(size), speeds: new Float64Array(size) };
+            bestTrial.pushes.set(candTrial.pushes);
+            bestTrial.speeds.set(candTrial.speeds);
+            trial = bestTrial;
             after = candAfter;
             trialMerit.sumSq = candMerit.sumSq;
             trialScales.set(regScales);
@@ -315,7 +443,9 @@ export function pushTogether(
       if (trialMerit.sumSq < curMerit.sumSq || after <= STILL) {
         scales.set(trialScales);
         lastTouchResidual.max = 0;
-        [state, change] = [trial, after];
+        state.pushes.set(trial.pushes);
+        state.speeds.set(trial.speeds);
+        change = after;
         curMerit.sumSq = trialMerit.sumSq;
         if (trialMerit.sumSq < bestMerit) {
           bestMerit = trialMerit.sumSq;
@@ -345,7 +475,7 @@ export function pushTogether(
   projectCone(aims, state.pushes);
   // Always rebuild final speeds cleanly from begin + inverse * acceptedPushes and measure
   // the actual normalized post-cone complementarity mismatch on the returned state.
-  state = move(state.pushes);
+  state = move(state.pushes, state.speeds);
   const worstRow: { row: number } = { row: -1 };
   const postProjection: number = residualOf(state, scales, undefined, worstRow);
   const finalResidual: number = postProjection <= STILL ? 0 : postProjection;
@@ -404,6 +534,80 @@ const ESCAPE_PROBE_EVERY: number = 8;
 
 /** Maximum Alart-Curnier Newton polish steps per climb probe. */
 const ESCAPE_NEWTON_STEPS: number = 8;
+
+/** Maximum sequential active-set blocking steps along proximal nullspace rays during escape. */
+const ESCAPE_BOUNDARY_STEPS: number = 8;
+
+/** Maximum trust-capped Alart-Curnier Newton polish steps after a cone-boundary blocking step. */
+const ESCAPE_BOUNDARY_POLISH: number = 24;
+
+/** Maximum tangential step as a share of the active friction cone radius during boundary polish. */
+const BOUNDARY_TURN_CAP: number = 0.25;
+
+/** Relative step nudge past the exact cone/normal intersection so the hit contact flips active set. */
+const BOUNDARY_NUDGE: number = 1e-4;
+
+/**
+ * Find the smallest blocking step `alpha` in `(0, 1)` where the ray
+ * `from + alpha * (to - from)` first hits a contact's normal non-negativity plane
+ * or crosses its Coulomb friction cone boundary from strictly inside.
+ */
+function findConeBoundaryStep(
+  aims: readonly IImpactAim[],
+  from: Float64Array,
+  to: Float64Array,
+): number {
+  let alpha: number = 1;
+  for (let i: number = 0; i < aims.length; ++i) {
+    const { contact: { row, wide, friction }, fixed } = aims[i]!;
+    if (fixed !== null) continue;
+    const pn: number = from[row]!;
+    const dn: number = to[row]! - pn;
+    if (pn > 0 && pn + dn < 0) {
+      const hit: number = -pn / dn;
+      if (hit > 0 && hit < alpha) alpha = hit;
+    }
+    if (!wide || friction <= 0 || pn <= 0) continue;
+    const px: number = from[row + 1]!;
+    const py: number = from[row + 2]!;
+    const dx: number = to[row + 1]! - px;
+    const dy: number = to[row + 2]! - py;
+    const muPn: number = friction * pn;
+    const muDn: number = friction * dn;
+    const scale: number = Math.max(
+      Math.abs(px),
+      Math.abs(py),
+      Math.abs(dx),
+      Math.abs(dy),
+      Math.abs(muPn),
+      Math.abs(muDn),
+    );
+    if (!(scale > 0 && scale < Infinity)) continue;
+    const spx: number = px / scale;
+    const spy: number = py / scale;
+    const sdx: number = dx / scale;
+    const sdy: number = dy / scale;
+    const smn: number = muPn / scale;
+    const smd: number = muDn / scale;
+    const c: number = spx * spx + spy * spy - smn * smn;
+    // Only trace contacts currently strictly inside their friction cone.
+    if (c >= -1e-12 * smn * smn) continue;
+    const a: number = sdx * sdx + sdy * sdy - smd * smd;
+    const b: number = 2 * (spx * sdx + spy * sdy - smn * smd);
+    const disc: number = b * b - 4 * a * c;
+    if (!(disc >= 0)) continue;
+    const root: number = Math.sqrt(disc);
+    let hit: number = 1;
+    if (b >= 0) {
+      const denom: number = b + root;
+      if (denom > 0) hit = (-2 * c) / denom;
+    } else if (a > 0) {
+      hit = (-b + root) / (2 * a);
+    }
+    if (hit > 0 && hit < alpha) alpha = hit;
+  }
+  return alpha;
+}
 
 /** Project candidate impulses onto the non-tensile normal and Coulomb friction cones in place. */
 function projectCone(

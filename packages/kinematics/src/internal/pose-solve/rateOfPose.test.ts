@@ -11,10 +11,40 @@ import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
 import { wishFrame } from "../test/wishFrame";
+import { holdMissed } from "./holdMissed";
 import { holdPose } from "./holdPose";
 import { rateOfPose } from "./rateOfPose";
 import { readState } from "./readState";
 import { stateProblem } from "./stateProblem";
+
+test("a missed wish needs a reaction only when the caller asks for rates", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const stated = stateBodies({
+    bodies: [{ rig: drawChain("arm", [{ length: 1 }]), fixed: true }],
+    statements: [wishFrame({ id: "high", of: { type: "body", body: "arm", frame: "tip" }, hold: { y: 3 } })],
+  });
+  for (const moving of [false, true]) {
+    const near = { bodies: stated.pose.bodies.map((body) => ({
+      ...body,
+      velocity: moving ? { linear: zero, angular: zero } : null,
+      rates: moving ? Float64Array.of(0) : null,
+    })) };
+    const problem = stateProblem(askPose(stated, { near }));
+    const state = readState(problem, near);
+    const standing = holdPose(problem, state);
+    let reads = 0;
+    const observed = { ...state, get misses() { ++reads; return state.misses; } };
+    const answer = rateOfPose(problem, observed, standing, false);
+    assert.equal(reads, moving ? 1 : 0);
+    assert.equal(answer.pose.bodies[0]!.rates !== null, moving);
+    assert.deepEqual(answer.pose.bodies[0]!.values, near.bodies[0]!.values);
+    reads = 0;
+    const eager = holdMissed(problem, observed);
+    assert.ok(eager);
+    assert.equal(reads, 1);
+    assert.deepEqual(answer, rateOfPose(problem, state, eager, false));
+  }
+});
 
 test("a hinge may arrive at a stop from inside and leave it only toward the inside", (): void => {
   const zero = { x: 0, y: 0, z: 0 };

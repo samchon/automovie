@@ -88,6 +88,102 @@ function fan(
 
 const REST: IAutoMovieResolvedBone[] = bones("z", 0);
 
+test("dual normalization follows distinct ordered rows requested in each pose", () => {
+  for (const count of [32, 64])
+    for (const distinct of [1, 2, count]) {
+      const vertices = Array.from({ length: count }, (_, i) => i);
+      const mesh: IAutoMovieMesh = {
+        positions: vertices.flatMap((i) => [i, 1, -i]),
+        indices: null, normals: null, uvs: null,
+        skin: {
+          method: "dual-quaternion", influences: 2, joints: ["chassis", "mast"],
+          boneIndices: vertices.flatMap((i) => distinct === 2 && i % 2 ? [1, 0] : [0, 1]),
+          weights: vertices.flatMap((i) => distinct === count ? [i + 1, count - i]
+            : i % 4 < 2 ? [1, 3] : [0.25, 0.75]),
+        },
+        targets: [{ name: "shift", indices: [0], positions: [0, 1, 0], normals: null }],
+      };
+      const evaluate = prepareSkinBlend(mesh, REST, undefined);
+      const into = AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, REST);
+      const out = new Float64Array(3 * count);
+      const matrices = new Float64Array(9 * count);
+      const sqrt = Math.sqrt;
+      for (const pose of [bones("z", 1.25), REST, bones("z", -1.25)]) {
+        const read = evaluate(pose);
+        let normalizations = 0;
+        Math.sqrt = (value) => { ++normalizations; return sqrt(value); };
+        try {
+          read(undefined, matrices, out, [0.5]);
+        } finally {
+          Math.sqrt = sqrt;
+        }
+        assert.equal(normalizations, distinct);
+        assert.deepEqual(out, into(pose, new Float64Array(out.length), [0.5]));
+        const subset = Int32Array.of(0, 2, 4);
+        const sparse = evaluate(pose);
+        normalizations = 0;
+        Math.sqrt = (value) => { ++normalizations; return sqrt(value); };
+        try {
+          sparse(subset, matrices);
+          if (distinct < count) sparse(subset, undefined, out, [-1]);
+        } finally {
+          Math.sqrt = sqrt;
+        }
+        assert.equal(normalizations, distinct === count ? 3 : 1);
+        if (distinct < count) {
+          const full = into(pose, new Float64Array(out.length), [-1]);
+          assert.deepEqual(out, full);
+        }
+      }
+    }
+});
+
+for (const method of ["linear", "dual-quaternion"] as const)
+  test(`shared ${method} rows preserve individual offsets, normals and residuals`, () => {
+    const source = fan();
+    const vertices = Array.from({ length: 8 }, (_, i) => i);
+    // Three unused ordinals distinguish the direct control rows without
+    // changing any contribution to the weighted transform.
+    const skin = (unique: boolean): IAutoMovieMesh => ({
+      ...source,
+      skin: {
+        ...source.skin!, method, influences: 5,
+        boneIndices: vertices.flatMap((v) => [0, 1, ...(unique
+          ? [v & 1, (v >> 1) & 1, (v >> 2) & 1] : [0, 0, 0])]),
+        weights: vertices.flatMap(() => [0.25, 0.75, 0, 0, 0]),
+      },
+      targets: [{ name: "tip", indices: [0, 3], positions: [1, 0, 0, 0, 2, 0], normals: null }],
+    });
+    const pose = bones("z", 1.5).map((b) => ({ ...b, worldPosition: { x: 2, y: 3, z: 1 } }));
+    const offsets = AutoMovieGeometrySkinning.prepareSkinOffsets(skin(false), REST)(pose);
+    assert.ok(offsets.some((x) => x !== 0));
+    const check = (mesh: IAutoMovieMesh) => {
+      const points = new Float64Array(24).fill(42);
+      const matrices = new Float64Array(18);
+      const normals = new Float64Array(24);
+      const vectors = new Float64Array(24).fill(42);
+      const read = prepareSkinBlend(mesh, REST, undefined)(pose, { weights: [0.5], vectors }, offsets);
+      read([0, 3], matrices);
+      assert.ok(vectors.every((v) => v === 42));
+      read([0, 1], undefined, points, [0.25], Uint8Array.of(1, 0));
+      read([3], undefined, points, [0.25]);
+      for (let axis = 0; axis < 3; ++axis) {
+        assert.equal(vectors[axis], matrices[3 * axis]! * 0.5 + 0);
+        assert.equal(vectors[9 + axis], matrices[10 + 3 * axis]! + 0);
+        assert.equal(points[3 + axis], 42);
+        assert.equal(vectors[3 + axis], 42);
+      }
+      const selected = Int32Array.of(0, 3);
+      const publicPoints = new Float64Array(24).fill(42);
+      const into = AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, REST);
+      into(pose, publicPoints, [0.25], selected, offsets);
+      assert.deepEqual(publicPoints, points);
+      AutoMovieGeometrySkinning.prepareSkinNormals(mesh, selected, REST)(pose, offsets, normals);
+      return { points, matrices, vectors, normals };
+    };
+    assert.deepEqual(check(skin(false)), check(skin(true)));
+  });
+
 for (const method of ["linear", "dual-quaternion"] as const)
   test(`${method} prepares folds once and evaluates only poses needing displacements`, () => {
     const source = fan();
@@ -169,6 +265,35 @@ test("shuffled folds read each fallback bone name once before the rest pose exit
 });
 
 describe("prepareSkinOffsets", (): void => {
+  test("clears the last active rows without rescanning every possible fold vertex", () => {
+    const mesh: IAutoMovieMesh = fan([FOLD, {
+      ...FOLD, center: { x: 1, y: 0, z: 0 },
+      swings: [bend({ x: 1, y: 0, z: 0 })],
+    }]);
+    const poses = [bones("z", -1.2), bones("z", 1.3), REST, bones("z", -1.2)];
+    const expected = poses.map((pose) => prepareSkinOffsets(mesh, REST)(pose));
+    assert.ok(expected[0]!.some((x) => x !== 0));
+    assert.ok(expected[1]!.some((x) => x !== 0));
+    assert.deepEqual(expected[2], new Float64Array(mesh.positions.length));
+    const correctives = mesh.skin!.correctives!;
+    let reads: number = 0;
+    const moved = new Proxy(correctives.moved, {
+      get(array, key): unknown {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        return Reflect.get(array, key);
+      },
+    });
+    const skin = { ...mesh.skin!, correctives: { ...correctives, moved } };
+    const solve = prepareSkinOffsets({ ...mesh, skin }, REST);
+    assert.deepEqual(solve(REST), expected[2]);
+    assert.equal(reads, 0);
+    assert.deepEqual(solve(poses[0]!), expected[0]);
+    assert.equal(reads, moved.length);
+    reads = 0;
+    for (const [i, pose] of poses.entries()) assert.deepEqual(solve(pose), expected[i]);
+    assert.equal(reads, 0);
+  });
+
   test("each pass takes the posed fold its share towards its neighbours' mean", (): void => {
     const forward: IAutoMovieMeshSkinCorrectives.IFold = {
       ...FOLD, swings: [bend({ x: 0, y: 0, z: 1 })],

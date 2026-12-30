@@ -24,7 +24,12 @@ export namespace AutoMovieEnvironmentGround {
     readonly landmarks: readonly ILandmark[];
   }
 
-  /** Anchor landmarks on the finished ground beside the declared paths. */
+  /**
+   * Anchor each landmark at `["ground", "amenities", point.id]`.
+   *
+   * The terrain entry owns the name `ground`. Each supplied object occupies
+   * its point's literal id beside that entry.
+   */
   export function compose(props: IProps): IAutoMoviePartSpace {
     return declareGround(props);
   }

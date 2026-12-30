@@ -85,7 +85,7 @@ function flinches(from: IAutoMovieInstantReference): readonly IAutoMovieStagingS
   return [
     AutoMovieMotionSign.give({
       id: "wards", location: here(), from, body: "a", side: "left", sign: "wardOff",
-      times: { passes: 0, cycle: 0.5, keep: 1, back: 0.5, ...SIGNS.wardOff.times }, stood: STAGE_START,
+      times: { passes: 0, cycle: 0.5, keep: 1, overlap: 0, back: 0.5, ...SIGNS.wardOff.times }, stood: STAGE_START,
     }),
     ...SIDES.map((side) => seen.past(`${side}Palm`, "abdomen", AXES.up, "wards/shown", { least: limbs.arm(0.09) })),
   ];

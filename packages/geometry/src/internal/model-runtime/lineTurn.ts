@@ -16,10 +16,9 @@ export function lineTurn(drive: ILineDrive, at: number): number {
   const a: number = initial + at * along;
   const b: number = transverse + at * across;
   const ratio: number = (initial + at * (rise + at / 2)) / hypotBinary64(a, b);
-  if (!(Math.abs(ratio) <=
-    1))
+  if (!(Math.abs(ratio) <= 1))
     throw new RangeError("A line cannot reach its moving endpoint");
   const angle: number = atan2Binary64(b, a) -
-    Math.sign(transverse) * acosBinary64(ratio);
+    Math.sign(transverse || b) * acosBinary64(ratio);
   return atan2Binary64(sinBinary64(angle), cosBinary64(angle));
 }

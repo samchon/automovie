@@ -95,6 +95,44 @@ describe("AutoMovieKinematicsRigAdmission.named", (): void => {
       assert.equal(full.links.length, 3);
       assert.equal(pruned.links.length, 2);
       assert.ok(pruned.whole !== undefined);
+
+      // project skips full rig validation completely (zero link-mass inertia reads) and matches admit across edit/restore.
+      let momentReads = 0;
+      const watchedRig: IAutoMovieRig = {
+        ...rig,
+        links: [
+          {
+            ...rig.links[0]!,
+            mass: {
+              mass: 1,
+              centre: { x: 0, y: 0, z: 0 },
+              get moments() { ++momentReads; return { x: 0.1, y: 0.1, z: 0.1 }; },
+              products: { x: 0, y: 0, z: 0 },
+            },
+          },
+          ...rig.links.slice(1),
+        ],
+      };
+      const admittedWatched = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: watchedRig }));
+      const admitReads = momentReads;
+      assert.ok(admitReads > 0);
+
+      momentReads = 0;
+      const projected = acceptStaged(AutoMovieKinematicsRigAdmission.project(admittedWatched, kept));
+      assert.equal(momentReads, 0);
+      assert.equal(projected.links.length, 2);
+      const projectedAll = acceptStaged(AutoMovieKinematicsRigAdmission.project(admittedWatched, ["j-follow"]));
+      assert.equal(momentReads, 0);
+      assert.equal(projectedAll.links.length, 3);
+      const projectedRestored = acceptStaged(AutoMovieKinematicsRigAdmission.project(admittedWatched, kept));
+      assert.equal(momentReads, 0);
+      assert.deepEqual(projectedRestored, projected);
+
+      // admit({ rig, keep }) validates once via reindexShortRig rather than running a second full readRig pass.
+      momentReads = 0;
+      const admittedPruned = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: watchedRig, keep: kept }));
+      assert.equal(momentReads, admitReads);
+      assert.deepEqual(admittedPruned, projected);
     }
   });
 });

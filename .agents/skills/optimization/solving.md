@@ -8,18 +8,18 @@
 ## Search
 
 - Fix prescribed values and search only the remaining degrees of freedom.
-- Compute feasible ranges before searching. An empty range proves infeasibility only if each limit's range includes every value it allows.
+- Compute feasible ranges before searching. Infer infeasibility from an empty range only if each limit's range includes every value it allows.
 - Choose a branch, such as the side an elbow bends to, once for all the keys it serves.
 - Prune or stream combinatorial searches lazily with certified outward-rounded bounds. Skip testing a candidate only if a bound proves it fails or loses.
-- Start from a closed-form estimate or the previous key within one preparation. Never start from the last call's result, which would make equal inputs differ.
-- Put limits inside the solve. Never clamp a solution afterwards.
+- Start from a closed-form estimate or the previous key within one preparation. Never start from the last call's result.
+- Enforce hard limits inside the solve. Never clamp a solution afterwards. When a contract permits a nearest result, measure its misses against the original limits.
 
 ## Root finding
 
-- Split at jumps and changes of law. Check boundaries separately. On each continuous piece, isolate only roots that can affect the answer. Equal endpoint signs can hide a tangency or two crossings.
+- Split at jumps and changes of law. Check boundaries separately. On each continuous piece, isolate only roots that can affect the answer. Check for tangencies and multiple crossings even with equal endpoint signs.
 - For first contact, check the initial gap. If an earlier span remains unresolved, report first contact as undecided.
 - When several conditions must hold together, intersect their feasible time intervals. Keep a shared endpoint only if every condition includes it. Recheck each original condition at the chosen time.
-- Keep each root enclosed during refinement and reuse evaluations. Stop when the bound on the output error meets the tolerance. A small gap alone cannot bound the error in contact time.
+- Keep each root enclosed during refinement and reuse evaluations. Stop when the bound on the output error meets the tolerance. Never infer a bound on contact time error from a small gap alone.
 
 ## Linear systems
 
@@ -35,7 +35,7 @@ Set tolerances before choosing a method or writing tests. Use the [spatial error
 - Allocate the error across stages, accounting for amplification by transforms, accumulation over steps, resampling and rounding.
 - Replace an unjustified test threshold with the applicable tolerance. Never choose a tolerance to fit a failing result.
 - Minimize work within the tolerance. Require no precision beyond each stage's share for solving, checking and time subdivision.
-- Never let a miss within tolerance trigger a split, a new round or a finding.
+- Never let a miss proven within its applicable tolerance trigger a split, a new round or a finding. Keep independent limits and exact decisions separate.
 - After each full correction pass, require a smaller maximum miss or fewer misses tied at the same maximum. Fix a stall without lowering the round limit.
 - Bound iterations. On exhaustion return the best available result with its residual and mark unresolved decisions as undecided.
 

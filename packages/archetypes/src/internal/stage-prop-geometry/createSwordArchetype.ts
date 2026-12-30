@@ -5,7 +5,11 @@ import type {
 
 import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { modelChoice } from "../authored-measures/modelChoice";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { SWORD_MODELS } from "../blade-geometry/SWORD_MODELS";
 import { CREATE_SWORD_SHAPES_SHAPES } from "./CREATE_SWORD_SHAPES_SHAPES";
 import { SWORD_COLORS } from "./SWORD_COLORS";
@@ -48,6 +52,10 @@ export function createSwordArchetype(
     mass: authoredLimit("kg", `Author-supplied ${kind} mass`),
   });
 
+  // Kinds with no read models still report an unexpected model supplied by a caller.
+  const ownModel = params.model === undefined
+    ? {}
+    : { choices: { model: { value: params.model, options: {} } } };
   const colors = { ...SWORD_COLORS[params.kind], ...params.colors };
   return declareSword(params, shape, colors, {
     family: "sword",
@@ -57,33 +65,63 @@ export function createSwordArchetype(
     constraints: [
       {
         terms: { hiltLength: 1 },
-        minimum: shape.guardHeight + (shape.cap ?? 2 * shape.pommel),
+        minimum: sum<never>(shape.guardHeight, shape.cap ?? scaled<never>(2, shape.pommel)),
+        open: "minimum",
         reason: "The hilt is longer than its guard and pommel.",
       },
       {
         terms: { bladeLength: 1 },
         minimum: shape.curve,
+        open: "minimum",
         reason: "The point lies farther from the guard than the blade bends.",
+      },
+      {
+        terms: { bladeLength: shape.curve },
+        minimum: 0,
+        reason: "The blade curves back from the true edge or stays straight.",
       },
       ...(shape.fuller === null
         ? []
         : [
             {
               terms: {
-                bladeWidth:
-                  0.5 - Math.abs(shape.fuller.place) - 0.5 * shape.fuller.width,
+                bladeWidth: difference<never>(
+                  difference<never>(0.5, larger<never>(shape.fuller.place, scaled<never>(-1, shape.fuller.place))),
+                  scaled<never>(0.5, shape.fuller.width),
+                ),
               },
               minimum: 0,
               reason: "The fuller lies between the edge and the back.",
             },
             {
-              terms: { bladeLength: shape.fuller.ends - shape.fuller.full },
+              terms: { bladeWidth: shape.fuller.width },
+              minimum: 0,
+              open: "minimum" as const,
+              reason: "A fuller has a positive width.",
+            },
+            {
+              terms: { bladeWidth: shape.fuller.depth },
+              minimum: 0,
+              reason: "A fuller cuts into the flat.",
+            },
+            {
+              terms: { bladeLength: shape.fuller.full },
+              minimum: 0,
+              reason: "The hollow starts at the shoulder.",
+            },
+            {
+              terms: { bladeLength: difference<never>(1, shape.fuller.ends) },
+              minimum: 0,
+              reason: "The fuller ends at or before the point.",
+            },
+            {
+              terms: { bladeLength: difference<never>(shape.fuller.ends, shape.fuller.full) },
               minimum: 0,
               open: "minimum" as const,
               reason: "The fuller runs out behind the place up to which it keeps its depth.",
             },
             {
-              terms: { bladeWidth: 1 - shape.fuller.depth },
+              terms: { bladeWidth: difference<never>(1, shape.fuller.depth) },
               minimum: 0,
               open: "minimum" as const,
               reason: "The fullers of both flats leave a web between them.",
@@ -122,10 +160,10 @@ export function createSwordArchetype(
               }),
             },
           },
-          katana: { limits: unmodeledLimits("katana") },
-          rapier: { limits: unmodeledLimits("rapier") },
-          dagger: { limits: unmodeledLimits("dagger") },
-          knife: { limits: unmodeledLimits("knife") },
+          katana: { ...ownModel, limits: unmodeledLimits("katana") },
+          rapier: { ...ownModel, limits: unmodeledLimits("rapier") },
+          dagger: { ...ownModel, limits: unmodeledLimits("dagger") },
+          knife: { ...ownModel, limits: unmodeledLimits("knife") },
         },
       },
     },

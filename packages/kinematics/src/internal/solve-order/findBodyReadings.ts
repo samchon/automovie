@@ -32,7 +32,7 @@ import type { prepareSets } from "./prepareSets";
  */
 export function findBodyReadings(
   { staging, schedule, reads, open: contacts, requests = [] }: AutoMovieKinematicsStretchOrder.IProps,
-  { roots, ways, read: readOnce }: ReturnType<typeof prepareSets>,
+  { roots, ways, groups, read: readOnce }: ReturnType<typeof prepareSets>,
 ): IBodyReadings {
   const { bodies, statements } = staging;
   const { seconds } = schedule;
@@ -57,11 +57,44 @@ export function findBodyReadings(
   addStarts();
   addInfluences();
   addAhead();
-  addSets(activeSets(intervals.map((
+  const scheduled = intervals.map((
     one,
     statement: number,
   ): IAutoMovieMotionInterval | null =>
-    (statements[statement]!.statement.type === "influence" || isHanging(statements[statement]!) ? null : one)), late));
+    (statements[statement]!.statement.type === "influence" || isHanging(statements[statement]!) ? null : one));
+  // Starts and pushes have their own edges. A single body cannot read a
+  // different one in its component, but a loose request can need its movers.
+  if (groups === null) {
+    if (requests.some(({ readers, held }) => readers.length || held?.length))
+      addSets(activeSets(scheduled, late));
+  } else {
+    const requested = new Set<number>();
+    for (const request of requests) {
+      for (const number of request.readers) requested.add(number);
+      for (const { statement } of request.held ?? []) requested.add(statement);
+    }
+    // Components with precisely the same cuts still need only one sweep.
+    const calendars = new Map<string, number[]>();
+    for (const { bodies: participants, statements: numbers } of groups) {
+      if (!numbers.length || (participants.length <= 1 && !numbers.some((n) => requested.has(n)))) continue;
+      const cuts = new Set<number>();
+      for (const number of numbers) {
+        const interval = scheduled[number];
+        if (!interval) continue;
+        cuts.add(interval.start);
+        cuts.add(interval.end);
+      }
+      if (!cuts.size) continue;
+      const key = [...cuts].sort((a, b) => a - b).join();
+      let rows = calendars.get(key);
+      if (!rows) calendars.set(key, rows = []);
+      for (const number of numbers) rows.push(number);
+    }
+    for (const rows of calendars.values()) {
+      const numbers = Int32Array.from(rows).sort();
+      addSets(activeSets(Array.from(numbers, (number) => scheduled[number]!), late, numbers));
+    }
+  }
   requests.forEach(addRequest);
   return { readings, waits: contacts.map(waitFor) };
 
@@ -138,11 +171,16 @@ export function findBodyReadings(
     const seen: Set<number> = new Set<number>();
     let running: Map<string, IBodyReading> = new Map<string, IBodyReading>();
     for (const set of sets) {
+      if (!set.statements.length) {
+        readings.push(...running.values());
+        running.clear();
+        continue;
+      }
       const now: ISetReadings = readOnce(set.statements);
       const next: Map<string, IBodyReading> = new Map<string, IBodyReading>();
       now.reads.forEach((others, reader: number): void => {
         for (const body of others) {
-          const mutual: boolean = now.labels[reader] === now.labels[body];
+          const mutual: boolean = now.together(reader, body);
           const before: IBodyReading | undefined = running.get(
             `${reader} ${body}`,
           );
@@ -176,13 +214,24 @@ export function findBodyReadings(
 
   /** Loose things read what leads them all the time, and what moves for a statement on them reads them while it holds. */
   function addRequest(
-    { leaders, readers, from, to }: AutoMovieKinematicsStretchOrder.IRequest,
+    { leaders, readers, held, from, to }: AutoMovieKinematicsStretchOrder.IRequest,
     request: number,
   ): void {
     const own: number = bodies.length + request;
     const end: number = seconds[to]! < Infinity ? seconds[to]! : seconds[1]!;
     for (const body of leaders)
       readings.push({ reader: own, body, from: seconds[from]!, to: end, closed: true, at: null, mutual: false });
+    // The reading belongs to the part of the run containing the named
+    // moment. Waiting for the piece at the goal itself can end too early.
+    for (const { statement, moment } of held ?? []) {
+      const interval = intervals[statement];
+      if (!interval || isHanging(statements[statement]!)) continue;
+      for (const reader of movedFor.get(statement) ?? [])
+        readings.push({
+          reader, body: own, from: interval.start, to: interval.end,
+          closed: !late.has(statement), at: seconds[moment]!, mutual: false, preview: true,
+        });
+    }
     for (const statement of readers) {
       const interval: IAutoMovieMotionInterval | null = intervals[statement]!;
       const one: IAutoMovieResolvedStatement = statements[statement]!;
@@ -195,22 +244,27 @@ export function findBodyReadings(
     }
   }
 
-  /** What a statement keeps from before. A value of a later moment is found ahead of all movements. */
+  /** What a statement keeps from before, or from an independent moving target. */
   function addKept(
     statement: number,
     { start, end }: IActiveSet,
-    { labels, movers }: ISetReadings,
+    { together, movers }: ISetReadings,
   ): void {
     for (const value of reads.statements[statement]!.values) {
       const second: number = seconds[value.moment]!;
-      if (second > start) continue;
+      if (second > start && (second === Infinity || value.of.type !== "frame" ||
+        statements[statement]!.statement.type !== "goal")) continue;
       for (
-        const { body } of
+        const { body, coordinates } of
         listUnknowns(roots, keptUnknowns(staging, roots, ways, reads, statement, value))
       )
         for (const reader of movers.get(statement) ?? [])
-          if (labels[reader] !== labels[body])
-            readings.push({ reader, body, from: start, to: end, closed: start === end, at: second, mutual: false });
+          // A fixed root does not fix the tip of a moving chain.
+          if (!together(reader, body) && (second <= start || !bodies[body]!.fixed || coordinates.length > 0))
+            readings.push({
+              reader, body, from: start, to: end, closed: start === end, at: second, mutual: false,
+              ...(second > start && { preview: true }),
+            });
     }
   }
 
@@ -220,7 +274,7 @@ export function findBodyReadings(
     contact: number,
   ): IContactWait {
     const second: number = seconds[moment]!;
-    const { labels, movers }: ISetReadings = readOnce(
+    const { together, movers }: ISetReadings = readOnce(
       Int32Array.from(
         Array.from(intervals.keys()).filter((one: number): boolean => {
           const interval: IAutoMovieMotionInterval | null = intervals[one]!;
@@ -239,7 +293,7 @@ export function findBodyReadings(
         reads.statements[statement]!.unknowns
       ) {
         if (body === reader) continue;
-        if (labels[body] !== labels[reader])
+        if (!together(body, reader))
           pairs.set(`${reader} ${body}`, { reader, body });
         // Two that go to each other are one solve there, and nobody waits for the other.
         else for (const [a, b] of [[reader, body], [body, reader]] as const)

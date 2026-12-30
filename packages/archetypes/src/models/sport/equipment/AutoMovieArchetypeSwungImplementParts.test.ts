@@ -6,6 +6,8 @@ import { assertHighDetailKeeps } from "../../../internal/test/archetypes/assertH
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
+import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { tallyPartColors } from "../../../internal/test/archetypes/tallyPartColors";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeBaseballBat as BaseballBat } from "./AutoMovieArchetypeBaseballBat";
@@ -98,6 +100,25 @@ test("bends the head of a field hockey stick to its toe at -X", () => {
   });
 });
 
+test("keeps the shaft, neck and blade measurements on a straight ice hockey stick", () => {
+  const stick = IceHockeyStick.part({
+    length: 1.5, neck: 0.1, lie: 90, reach: 0.3, curve: 0, bladeThickness: 0.012,
+    width: 0.028, depth: 0.022, head: 0.07, massKg: 0.46,
+  });
+  readPart(stick, (built) => {
+    near(built.weigh().mass, 0.46, "stick");
+    built.stands("grip", [0, 0.8, 0]);
+    built.stands("blade", [0.15, 0.035, 0.006]);
+  });
+  readPartPieces(stick, (extent) => {
+    const shaft = extent("shaft");
+    assertTriple([shaft.x.size, shaft.y.size, shaft.z.size], [0.028, 1.4, 0.022], "shaft");
+    near(shaft.y.low, 0.1, "neck");
+    const blade = extent("blade");
+    assertTriple([blade.x.size, blade.y.size, blade.z.size], [0.3, 0.07, 0.012], "blade");
+  });
+});
+
 test("leans the shaft of an ice hockey stick away from its toe by its lie", () => {
   const fixture = openPartFixture({
     left: IceHockeyStick.part({ head: 0.06 }),
@@ -132,6 +153,56 @@ test("leans the shaft of an ice hockey stick away from its toe by its lie", () =
   }
 });
 
+test("keeps the measured head inside the club budget and sizes each shaft section", () => {
+  const club = GolfClub.part({
+    kind: "iron", hand: "left", back: "leaning", lie: 60, loft: 25,
+    length: 1.02, headWidth: 0.09, headHeight: 0.048, headDepth: 0.032,
+    hoselDiameter: 0.018, hoselLength: 0.042, shaftDiameter: 0.012,
+    gripDiameter: 0.026, gripLength: 0.24, massKg: 0.46, headKg: 0.29,
+    colors: { head: "#364052", shaft: "#c8c9cb", grip: "#082429" },
+  });
+  const fixture = openPartFixture({ club });
+  try {
+    const masses = requireArchetypeFixture(fixture.compiler.model.product(
+      { type: "reference", target: "part-model", id: "club" }, { type: "masses" },
+    ));
+    const head = Object.entries(masses).filter(([id]) => id.includes("head"));
+    assert.equal(head.length, 1);
+    near(head[0]![1], 0.29, "head", 1e-9);
+    const other = Object.entries(masses).filter(([id]) => !id.includes("head"));
+    near(other.reduce((sum, [, kg]) => sum + kg, 0), 0.17, "shaft, hosel and grip", 1e-9);
+    const scene = requireArchetypeFixture(fixture.compiler.model.product(
+      { type: "reference", target: "part-model", id: "club" }, { type: "scene" },
+    ));
+    for (const [piece, paint] of [
+      ["head", "#364052"], ["hosel", "#c8c9cb"], ["shaft", "#c8c9cb"], ["grip", "#082429"],
+    ] as const) {
+      const cells = scene.parts.filter(({ id }) => id.includes(piece));
+      assert.ok(cells.length > 0, piece);
+      for (const cell of cells)
+        assert.equal(scene.materials.find(({ id }) => id === cell.material)?.baseColor.hex, paint, piece);
+    }
+    near(fixture.weigh("club").mass, 0.46, "whole club", 1e-9);
+    assert.deepEqual(tallyPartColors(fixture, "club"), {
+      "#364052": 1, "#c8c9cb": 2, "#082429": 1,
+    });
+    assertTriple(fixture.port("club", "primaryGrip").at, [0, 0.885, 0], "lower hand");
+    assertTriple(fixture.port("club", "supportGrip").at, [0, 1.005, 0], "upper hand");
+  } finally {
+    fixture.close();
+  }
+  readPartPieces(club, (extent) => {
+    const hosel = extent("hosel");
+    near(hosel.x.size, 0.018, "hosel diameter");
+    near(hosel.y.low, 0.069, "halfway up head");
+    near(hosel.y.high, 0.135, "shaft joint");
+    near(extent("shaft").x.size, 0.012, "shaft diameter");
+    near(extent("shaft").y.size, 0.69, "length of exposed shaft");
+    near(extent("grip").x.size, 0.026, "grip diameter");
+    near(extent("grip").y.size, 0.24, "grip length");
+  });
+});
+
 test("leans the face of a golf club by its loft and its sole by its lie", () => {
   readPart(GolfClub.part({ kind: "iron" }), (iron) => {
     // A blade 20 mm deep and 50 mm high that leans back by 30 degrees.
@@ -162,6 +233,64 @@ test("leans the face of a golf club by its loft and its sole by its lie", () => 
     near(driver.port("grip").at[1], heel + 1.15 - 0.13335, "grip");
     near(driver.weigh().mass, 0.29, "mass");
   });
+});
+
+test("sets the head of each golf club on its toe at any lie, loft and back", () => {
+  for (const [kind, back, width, depth, height, loft, lie] of [
+    ["driver", "upright", 0.12, 0.1, 0.06, 12, 60],
+    ["driver", "leaning", 0.12, 0.1, 0.06, 20, 50],
+    ["iron", "leaning", 0.08, 0.03, 0.06, 45, 64],
+    ["putter", "upright", 0.09, 0.03, 0.03, 4, 70],
+  ] as const) {
+    const what: string = `${kind} ${back}`;
+    const fixture = openPartFixture({
+      club: GolfClub.part({
+        kind, back, loft, lie, length: 1, gripDiameter: 0.02, hoselDiameter: 0.012,
+        headWidth: width, headDepth: depth, headHeight: height,
+      }),
+    });
+    try {
+      const [s, c] = [cosine(lie), sine(lie)];
+      // The heel hangs over the toe by what the head's width rises.
+      const face = fixture.port("club", "face");
+      assertTriple(
+        face.at,
+        [-(width * c + height * s) / 2, (width * s + height * c) / 2, depth / 2],
+        what,
+      );
+      assertTriple(face.out, [-sine(loft) * s, sine(loft) * c, cosine(loft)], what);
+      const { min, max } = fixture.extent("club");
+      near(min.y, 0, `${what} stands on its toe`);
+      near(max.y, width * s + 1, `${what} length`);
+      const fall: number = (height * Math.tan((loft * Math.PI) / 180)) / 2;
+      near(max.z, depth / 2 + fall, `${what} sole ahead`);
+      near(min.z, -depth / 2 - (back === "upright" ? 0 : fall), `${what} back`);
+    } finally {
+      fixture.close();
+    }
+  }
+});
+
+test("leans the shaft of an ice hockey stick at another lie for either hand", () => {
+  for (const [hand, toe] of [["left", 1], ["right", -1]] as const)
+    readPart(IceHockeyStick.part({
+      hand, lie: 120, length: 1.5, neck: 0.1, reach: 0.3, head: 0.07, width: 0.04, curve: 0.02,
+    }), (stick) => {
+      const grip = stick.port("grip");
+      // The middle of the shaft lies 0.8 m from the heel, 30 degrees off upright.
+      assertTriple(grip.at, [-toe * 0.4, 0.8 * cosine(30), 0], hand);
+      assertTriple(grip.along, [-toe * 0.5, cosine(30), 0], hand);
+      assertTriple(stick.port("blade").at, [toe * 0.15, 0.035, 0.0125], hand);
+    });
+  const fixture = openPartFixture({
+    stick: IceHockeyStick.part({ lie: 120, length: 1.5, width: 0.04 }),
+  });
+  try {
+    near(fixture.extent("stick").max.y, 1.5 * cosine(30) + 0.02 * 0.5, "top");
+    near(fixture.extent("stick").min.y, 0, "flat on the ice");
+  } finally {
+    fixture.close();
+  }
 });
 
 test("stands a polo mallet on the lower end of its head", () => {
@@ -296,6 +425,8 @@ test("paints swung implements piece by piece and takes a keyed edit", () => {
 test("keeps the weight, the places and the size of swung implements in high detail", () =>
   assertHighDetailKeeps({
     baseball: BaseballBat.part(),
+    torpedo: BaseballBat.part({ tipDiameter: 0.045, tipLength: 0.12 }),
+    flared: BaseballBat.part({ tipDiameter: 0.069, tipLength: 0.05 }),
     cricket: CricketBat.part(),
     field: FieldHockeyStick.part(),
     ice: IceHockeyStick.part(),

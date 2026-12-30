@@ -79,10 +79,11 @@ export namespace AutoMovieArchetypeThrowingCircle {
     | "sectorLength";
 
   /**
-   * What follows from the stated figures: half the sector, the angle at which the
+   * What follows from the stated figures: half the runway width and sector, the angle at which the
    * stop board's arc ends and its chord, and the javelin arc's end angle and depth.
    */
   export type Derived =
+    | "halfWidth"
     | "halfSector"
     | "stopEnd"
     | "stopChord"

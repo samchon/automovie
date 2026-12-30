@@ -6,11 +6,11 @@ import type { AutoMovieArchetypeChain as Local } from "../../templates/AutoMovie
 
 /** Attach links in order, keeping each rest turn in the two joining ports. */
 export function declareChainArm(input: Local.IArm): IAutoMoviePartAssembly {
-  const slots: Record<string, IMountedPart> = {};
+  const slots = new Map<string, IMountedPart>();
   let at = A.ref(input.base, input.socket);
   for (const [key, { tip, ...link }] of Object.entries(input.links)) {
-    slots[key] = { ...link, at };
+    slots.set(key, { ...link, at });
     at = A.ref(key, tip);
   }
-  return mountParts(input.base, input.body, slots, { ports: { tip: at } });
+  return mountParts(input.base, input.body, Object.fromEntries(slots), { ports: { tip: at } });
 }

@@ -1,6 +1,6 @@
 # Conventions
 
-These rules cover `packages/` and all public SDKs, including moved or renamed code.
+Apply these conventions to `packages/` and all public SDKs, including moved or renamed code.
 
 ## Names
 
@@ -8,21 +8,22 @@ Prefix public top-level names with `AutoMovie` and the singular PascalCase packa
 
 ## Layout
 
-- Follow dependency order from `@automovie/interface` through `@automovie/geometry`, `@automovie/physics`, `@automovie/kinematics` and `@automovie/film`. `@automovie/compiler` assembles them. None of these five packages may import `@automovie/human` or `@automovie/compiler`.
-- In `@automovie/motions`, `@automovie/archetypes` and `@automovie/environments`, import only `@automovie/interface`.
+- Follow dependency order from `@automovie/interface` through `@automovie/geometry`, `@automovie/physics`, `@automovie/kinematics` and `@automovie/film`. Assemble them in `@automovie/compiler`. Never import `@automovie/human` or `@automovie/compiler` in those five packages.
+- In shipped code for `@automovie/motions`, `@automovie/archetypes` and `@automovie/environments`, import only `@automovie/interface`.
 - Never name `@automovie/archetypes` in `@automovie/environments` or vice versa, even in types, tests, examples or manifests.
-- Import other workspace packages only at public entry points, never via `src/internal/` or subpaths. Promote helpers needed by higher layers to the lower package's public API.
+- Import shipped workspace implementations only from public package roots. Use explicitly exported tooling entries for their intended purpose, including `@automovie/host/executable` for CLI dispatch, `@automovie/config/test-inputs` for tests and `@automovie/config/source` for unpublished scripts. Never reach into another package's source tree. Promote helpers needed by higher layers to the lower package's public API.
 - Export all SDK operations and their types at the package entry point. Group public declarations by topic under `src/` and operations in classes or namespaces, one block per owner.
-- Keep one exported declaration per non-test file. A public operation only delegates to package-private functions, which hold all its logic.
-- Write package-private code as plain functions, constants and types in `src/internal/`, one declaration per file. Never group them in namespaces, classes or exported objects. Organize by shared algorithms and data without mirroring the public tree.
+- Keep one exported declaration per non-test file. Delegate all public operation logic to package-private functions.
+- Write package-private code as plain functions, constants and types in `src/internal/`, one declaration per file. Never group them in namespaces, classes or exported objects.
+- Use the internal directories required by each package's declaration layers. Otherwise group private code by shared algorithms and data without mirroring the public tree.
 - Route re-exports between folders through their `index.ts` files.
 
 ## Declarations
 
-- Annotate variable, parameter and return types. A curried arrow may infer its function type.
+- Annotate variable, parameter and return types. Allow type inference for a curried arrow's function type.
 - Declare named functions with `function` and write each signature once.
 - Name object types. Give each object variant in a union a named interface with a literal discriminant, in its own file for a public union.
-- Discriminate success and failure by a `success` boolean and other unions by `type`. Also tag variants sharing a `success` value with `type`.
+- Discriminate success and failure by a `success` boolean. Use `type` for all other variant tags, including distinctions within a single `success` branch, except for [existing Interface discriminants](../../../packages/interface/.agents/skills/types/ownership.md#public-declarations).
 - Refer to an exported type by its own declaration, and write a string-literal union plainly, never derived from a tuple.
 - Place default parameters last.
 - Merge duplicate imports from one module.
@@ -30,9 +31,9 @@ Prefix public top-level names with `AutoMovie` and the singular PascalCase packa
 
 ## Results and errors
 
-- Return findings with the result. Draw even imperfect results with their findings.
+- Return findings with the result. Withhold a result only when none exists, such as for missing input, or when the author requires strictness.
+- Draw even imperfect results with their findings in views permitted by the [capture safeguards](../visual-debugging/capture.md#human-subjects). Continue computing and reporting results when omitting a view.
 - Report missed targets or limits with measured errors.
-- Withhold a result only when none exists, such as for missing input, or when the author requires strictness.
 - Expose missing design choices as authored parameters.
 - Propagate upstream errors and warnings whenever an operation composes or caches another.
 - Report refused or damaged stored entries even when rebuilding them.

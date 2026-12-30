@@ -31,6 +31,7 @@ import { prepareMassReaders } from "../mass-leading/prepareMassReaders";
 import { readMass } from "../mass-leading/readMass";
 import { findPieces } from "../pose-joining/findPieces";
 import type { prepareIncoming } from "../strike-resolving/prepareIncoming";
+import { clampUnloadedAttitude } from "./clampUnloadedAttitude";
 import { prepareTurnBearing } from "./prepareTurnBearing";
 import { turnRoot } from "./turnRoot";
 
@@ -76,8 +77,31 @@ export function rootUnderMass(
     isHeld,
     prepareTurnBearing(timed, body, recordAt, massOf),
     incoming,
+    massOf,
   );
   if (!turned.success) return turned;
+
+  // A body whose entire mass sits at the root link's origin has zero root-to-centre
+  // arm in every pose; returning exact zeros avoids (m * x) / m - x ULP noise in fitCurve.
+  const isRootOriginMass: boolean = (() => {
+    const { rig } = staging.bodies[body]!;
+    const rootId: string | undefined = rig.links[0]?.id;
+    let hasRootMass: boolean = false;
+    for (const link of rig.rig.links) {
+      if ((link.contents?.length ?? 0) > 0) return false;
+      const m = link.mass;
+      if (link.id === rootId) {
+        if (m === undefined || m === null) return false;
+        if (m.centre.x !== 0 || m.centre.y !== 0 || m.centre.z !== 0) return false;
+        hasRootMass = m.mass > 0;
+      } else if (m !== undefined && m !== null && m.mass !== 0) {
+        return false;
+      } else if (m === undefined && link.solids.length > 0) {
+        return false;
+      }
+    }
+    return hasRootMass;
+  })();
 
   const rawAt = (
     second: number,
@@ -93,6 +117,21 @@ export function rootUnderMass(
     if (!there.success) return there;
     const { pose, mass } = there.value;
     const { root, velocity } = pose.bodies.find((one) => one.body === body)!;
+    const { rotation, angular } = turned.value.read(second, side, {
+      rotation: root.rotation,
+      angular: velocity!.angular,
+    });
+    if (isRootOriginMass && record.bodies.length === 1) {
+      return {
+        success: true,
+        value: {
+          position: NONE,
+          rotation,
+          linear: NONE,
+          angular,
+        },
+      };
+    }
     const { place: seen } = relativeMotion(
       { at: root, velocity: velocity! },
       {
@@ -103,10 +142,6 @@ export function rootUnderMass(
         velocity: { linear: mass.velocity, angular: NONE },
       },
     );
-    const { rotation, angular } = turned.value.read(second, side, {
-      rotation: root.rotation,
-      angular: velocity!.angular,
-    });
     const outward = ([x, y, z]: Float64Array): IAutoMovieVector3 =>
       AutoMovieGeometryQuaternion.rotateVector(rotation, {
         x: x!,
@@ -145,6 +180,7 @@ export function rootUnderMass(
   for (let i: number = 1; i < masses.length; ++i) {
     const prev: IAutoMovieResolvedMass = masses[i - 1]!;
     const next: IAutoMovieResolvedMass = masses[i]!;
+    if (sameInt32(prev.bodies, next.bodies)) continue;
     const at: number = next.interval.start;
     if (at <= interval.start || at >= interval.end) continue;
     if (prev.interval.end !== at) continue;
@@ -288,9 +324,29 @@ export function rootUnderMass(
       cutCurve(record.centre, record.interval.start, record.interval.end),
     ),
   );
+  const unloadedEdges = turned.value.unloadedEdges.map((edge) => {
+    const side: AutoMovieCompilerSide = edge.sign < 0 ? "left" : "right";
+    if (edge.second < interval.start || edge.second > interval.end) return edge;
+    if (edge.second === interval.start && side === "left") return edge;
+    if (edge.second === interval.end && side === "right") return edge;
+    const sampled = read(edge.second, side);
+    return sampled.success
+      ? { ...edge, exact: sampled.value.attitude }
+      : edge;
+  });
   return {
     success: true,
-    value: { ...fitted.value, place: addCurves(centre, fitted.value.place) },
+    value: {
+      place: addCurves(centre, fitted.value.place),
+      attitude: clampUnloadedAttitude(fitted.value.attitude, unloadedEdges),
+    },
     ...(fitted.warnings?.length ? { warnings: fitted.warnings } : {}),
   };
+}
+
+function sameInt32(a: Int32Array, b: Int32Array): boolean {
+  if (a.length !== b.length) return false;
+  for (let i: number = 0; i < a.length; ++i)
+    if (a[i] !== b[i]) return false;
+  return true;
 }

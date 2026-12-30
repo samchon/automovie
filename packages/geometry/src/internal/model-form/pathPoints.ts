@@ -6,12 +6,29 @@ import type {
 
 import { bowPlaces } from "./bowPlaces";
 import { ellipsePoints } from "./ellipsePoints";
+import { fixedEndPath } from "./fixedEndPath";
+import { helixPoints } from "./helixPoints";
 import { resolvedEnd } from "./resolvedEnd";
 
 /** Ends of the bars of a path, along its arcs and bowed ways as well. */
 export function pathPoints(
-  { points, closed }: Pick<IAutoMovieModelShapePath, "points" | "closed">,
+  { points, closed, fixedEnds, helix }: Pick<IAutoMovieModelShapePath, "points" | "closed" | "fixedEnds" | "helix">,
 ): IAutoMovieVector3[] {
+  if (helix) {
+    if (closed || fixedEnds)
+      throw new RangeError("A helix must be open and cannot also have a fixed-end bend");
+    return helixPoints(points, helix);
+  }
+  if (fixedEnds) {
+    if (closed || points.length !== 2)
+      throw new RangeError("A fixed-end path needs two endpoints and cannot close");
+    const ends = points.map((item) => {
+      if ("center" in item || "bow" in item)
+        throw new RangeError("A fixed-end path needs two point anchors");
+      return "part" in item ? resolvedEnd(item) : item;
+    });
+    return fixedEndPath(ends[0]!, ends[1]!, fixedEnds);
+  }
   const ways: (IAutoMovieVector3[] | IAutoMovieModelBow)[] = points.map((
     item,
   ) => {

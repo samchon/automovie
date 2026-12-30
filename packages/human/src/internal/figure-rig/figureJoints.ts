@@ -46,6 +46,7 @@ export function figureJoints(
   { solids, person, axes: own, limits: ranges }: Pick<IHumanFigure, "solids" | "person" | "axes" | "limits">,
   girdles: readonly IFigureGirdle[],
   prepared?: PreparedFigureTurns,
+  readBorder: typeof shoulderBorder = shoulderBorder,
 ): readonly IAutoMovieRigJoint[] {
   const origins: ReadonlyMap<string, IAutoMovieVector3> = new Map(
     solids.map(({ carrier }) => [carrier.bone, carrier.origin]),
@@ -126,11 +127,11 @@ export function figureJoints(
     const way: 1 | -1 = side === "left" ? -1 : 1;
     let border: IAutoMovieRigJointBall.IBorder;
     if (side === "left") {
-      border = shoulderBorder("left", girdle);
+      border = readBorder("left", girdle);
       computedLeft = { girdle, border };
     } else if (computedLeft !== undefined && mirroredGirdles(computedLeft.girdle, girdle))
       border = mirrorShoulderBorder(computedLeft.border);
-    else border = shoulderBorder("right", girdle);
+    else border = readBorder("right", girdle);
     const ball: IAutoMovieRigJointBall = shoulderBall(side, limits, girdle, border);
     return {
       ...ball,

@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArchetypePen";
+import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { PEN_COLORS } from "../handheld-accessories/PEN_COLORS";
 import { PEN_DRESS } from "../handheld-accessories/PEN_DRESS";
@@ -56,13 +57,13 @@ export function declarePenPart(
   // Clock the clip diagonally so the pen rests on its barrel. The refill and barrel
   // density already includes the clip's mass.
   const clip = (offset: number, station: number) => {
-    const rise = offset * Math.SQRT1_2;
     return {
       matter: "plastic",
       color: colors.barrel,
       drawn: true,
       turn: tilted("z", 45),
-      at: [times(rise, size.thickness), times(0.5 + rise, size.thickness), times(station, barrel)],
+      at: [0, radius, times(station, barrel)],
+      mount: [times(scaled<never>(-1, offset), size.thickness), 0, 0],
     } as const;
   };
   const pieces: Record<string, IObjectPart.IPiece> = {

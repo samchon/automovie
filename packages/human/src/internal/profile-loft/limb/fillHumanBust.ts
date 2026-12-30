@@ -13,8 +13,6 @@ const CLOSEST: number = 0.5;
 
 const COS: Float64Array = Float64Array.from(HUMAN_TAPE_DIRECTIONS, ({ cos }) => cos);
 const SIN: Float64Array = Float64Array.from(HUMAN_TAPE_DIRECTIONS, ({ sin }) => sin);
-const HALF_HX: Float64Array = new Float64Array(192);
-const HALF_HY: Float64Array = new Float64Array(192);
 
 function isSymmetricInX(cage: Float64Array): boolean {
   if (cage.length !== 360) return false;
@@ -31,6 +29,8 @@ function isSymmetricInX(cage: Float64Array): boolean {
  */
 function tapeSymmetricHalf(
   radii: Float64Array,
+  HALF_HX: Float64Array,
+  HALF_HY: Float64Array,
   rear?: { readonly x: Float64Array; readonly y: Float64Array; readonly count: number },
 ): number | undefined {
   let m: number = rear?.count ?? 0;
@@ -84,16 +84,28 @@ function tapeSymmetricHalf(
 export function fillHumanBust(
   ribs: IHumanLimbSkin, cage: Float64Array, base: IHumanBreastBase & { readonly place: number },
   { width, girth }: { readonly width: number; readonly girth: number }, height: number,
+  measure?: (row: Float64Array) => number,
 ): IFilled {
   // fitHumanLimb works at a mean radius of 100 mm. A smaller
   // chest has proportionally smaller objective weights. Larger
   // chests still have the same absolute calliper and tape limits.
   const scale = Math.min(1, girth / (2 * Math.PI * 100));
+  const tape = measure ?? tapeHumanSkin;
+  const scratch: Float64Array = new Float64Array(cage.length);
+  // A proposed height from the coupled solve may already fill this
+  // cage. Re-aim without the preceding trial's angles so a resumed
+  // section is measured identically, including at an active bound.
+  if (measure && height > 0 && height <= girth / (2 * Math.PI)) {
+    const proposed = fillHumanBust.project(ribs, cage, base, { width, girth }, height, scratch);
+    const measured = measure(proposed.full);
+    if (Math.abs(measured - girth) <= TAPE * scale) return { ...proposed, girth: measured };
+  }
   let near: number | undefined;
   let nearOff: number | undefined;
   const customMap: boolean = cage.map !== Float64Array.prototype.map;
   const symX: boolean = !customMap && isSymmetricInX(cage);
-  const scratch: Float64Array = new Float64Array(cage.length);
+  const hullX: Float64Array = new Float64Array(symX ? 181 : 0);
+  const hullY: Float64Array = new Float64Array(symX ? 181 : 0);
   const raised: Uint8Array = new Uint8Array(cage.length);
   // Precompute the invariant rear right-hull prefix (270..359 deg) once per cage; only reuse
   // it when the breast support `[direction - span, direction + span]` stays strictly in `[0..180]`.
@@ -137,26 +149,17 @@ export function fillHumanBust(
   // The other half is needed only for a returned section or a general
   // hull. Evaluate its own offsets in drawing order to keep the last bit.
   const front = (direction: number): boolean => symX && direction >= span && direction <= 90;
-  const draw = (full: Float64Array, { height, direction }: IHumanMound, opposite: boolean): void => {
-    const start = Math.floor(direction - span);
-    const end = Math.ceil(direction + span);
-    const first = opposite ? Math.max(91, 180 - end) : start;
-    const last = opposite ? 180 - start : Math.min(90, end);
-    const inner = Math.min(base.half, Math.max(CLOSEST * base.half, 90 - direction));
-    const atZero = moundHumanBreast.prepareZero(base.half, inner);
-    const other = 180 - direction;
-    for (let d = first; d <= last; ++d)
-      full[d] = (cage[d]! + height * atZero(d - direction)) + height * atZero(other - d);
-  };
   const complete = (filled: IFilled): IFilled => {
     if (filled.mound.height !== 0 && front(filled.mound.direction))
-      draw(filled.full, filled.mound, true);
+      drawFront(cage, filled.full, filled.mound, true);
     return filled;
   };
   const fill = (out: number, copy: boolean): IFilled => {
     const { direction, point, ahead, slant } = aimHumanBreast(ribs, base, width, out, near, nearOff, scale);
-    near = point;
-    nearOff = point - direction;
+    if (!measure) {
+      near = point;
+      nearOff = point - direction;
+    }
     const mound: IHumanMound = { ...base, height: out, direction };
     let full: Float64Array;
     if (out === 0) {
@@ -166,7 +169,7 @@ export function fillHumanBust(
     } else {
       full = copy ? cage.slice() : (scratch.set(cage), scratch);
       if (front(direction)) {
-        draw(full, mound, false);
+        drawFront(cage, full, mound, false);
         return { mound, full, ahead, slant };
       }
       // Both breasts are compactly supported within `half` degrees of `direction` and `180 - direction`
@@ -205,9 +208,9 @@ export function fillHumanBust(
     return { mound, full, ahead, slant };
   };
   const tapeOf = (filled: IFilled): number => {
-    if (!symX) return tapeHumanSkin(filled.full);
+    if (!symX) return tape(filled.full);
     const useRear = filled.mound.direction - span >= 0 && filled.mound.direction + span <= 180;
-    return tapeSymmetricHalf(filled.full, useRear ? rear : undefined) ?? tapeHumanSkin(complete(filled).full);
+    return tapeSymmetricHalf(filled.full, hullX, hullY, useRear ? rear : undefined) ?? tape(complete(filled).full);
   };
   const tol: number = TAPE * scale;
   // Illinois reads both ends even when the first is a root. Keep the
@@ -277,6 +280,8 @@ const ROUNDS: number = 40;
 
 /** The breasts on some ribs, and the section over both. */
 interface IFilled {
+  /** Full tape already measured on the accepted proposal, when available. */
+  readonly girth?: number;
   readonly mound: IHumanMound;
   /** From the middle of the chest to the skin over the breasts, at `0..359` degrees. */
   readonly full: Float64Array;
@@ -284,4 +289,46 @@ interface IFilled {
   readonly ahead: number;
   /** By how many millimetres on a degree the skin still comes forward towards the median there. */
   readonly slant: number;
+}
+
+export namespace fillHumanBust {
+  /**
+   * Read the trial height of the coupled chest fit. Only the two apex
+   * equations remain local. Their bounded solve keeps the same finite
+   * slope stencil and pinned-offset fallback as the final measurement.
+   */
+  export function project(
+    ribs: IHumanLimbSkin, cage: Float64Array, base: IHumanBreastBase & { readonly place: number },
+    { width, girth }: { readonly width: number; readonly girth: number }, height: number,
+    full: Float64Array,
+  ): IFilled & { readonly point: number } {
+    const scale = Math.min(1, girth / (2 * Math.PI * 100));
+    const { direction, ahead, slant, point } = aimHumanBreast(ribs, base, width, height, undefined, undefined, scale);
+    const mound: IHumanMound = { ...base, height, direction };
+    full.set(cage);
+    if (height > 0) {
+      if (direction >= Math.ceil(base.half) && direction <= 90) {
+        drawFront(cage, full, mound, false);
+        drawFront(cage, full, mound, true);
+      } else {
+        for (let d = 0; d < full.length; ++d)
+          full[d] = raiseHumanBust(cage[d]!, mound, d, 0);
+      }
+    }
+    return { mound, full, ahead, slant, point };
+  }
+}
+
+function drawFront(cage: Float64Array, full: Float64Array, base: IHumanMound, opposite: boolean): void {
+  const { height, direction } = base;
+  const span = Math.ceil(base.half);
+  const start = Math.floor(direction - span);
+  const end = Math.ceil(direction + span);
+  const first = opposite ? Math.max(91, 180 - end) : start;
+  const last = opposite ? 180 - start : Math.min(90, end);
+  const inner = Math.min(base.half, Math.max(CLOSEST * base.half, 90 - direction));
+  const atZero = moundHumanBreast.prepareZero(base.half, inner);
+  const other = 180 - direction;
+  for (let d = first; d <= last; ++d)
+    full[d] = (cage[d]! + height * atZero(d - direction)) + height * atZero(other - d);
 }

@@ -5,18 +5,23 @@ import type { IRecord } from "./IRecord";
 
 /** The answers of an earlier process, and those that are asked for while a result is kept. */
 export interface IArchive {
+  /** First live generation read for each entry contributing to this result. */
+  readonly sources: Map<string, object | number>;
+
   /** What was stored, by `archiveKey`. Two entries can ask one input with other declarations. */
   readonly saved: ReadonlyMap<string, IArchiveRow[]>;
 
   /** What the result was made from, each answer once by `rowKey`. */
   readonly asked: Map<string, Omit<IArchiveRow, "answer"> & { readonly answer: IAnswer }>;
 
-  /** The records that were noted, with the version that they held. */
-  readonly noted: Map<IRecord, string>;
+  /** Graph revisions already collected in the current forest. */
+  readonly noted: Map<IRecord, number>;
 
   /** What the records of one state of the declarations rest on, each looked through once. */
   bases: {
     readonly stamp: number;
+    readonly graphVersion?: number;
+    readonly traced?: boolean;
     readonly known: Map<IRecord, IBasis>;
   };
 

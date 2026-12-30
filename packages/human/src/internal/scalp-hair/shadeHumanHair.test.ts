@@ -12,6 +12,39 @@ import { test } from "vitest";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import { shadeHumanHair } from "./shadeHumanHair";
 
+test("hair shading visits each station once per bounds, density and light pass", (): void => {
+  for (const points of [8, 16]) {
+    const count: number = 2;
+    const line: Float64Array = Float64Array.from({ length: 3 * points * count }, (_, i) =>
+      i % 3 === 0 ? 0.1 : i % 3 === 1 ? Math.floor(i / 3) * 0.002 : 0);
+    line.fill(0.02, 3 * points);
+    const radii: Float32Array = new Float32Array(points * count).fill(0.0001, 0, points);
+    const cut: IHumanHairStrands = {
+      points, count, positions: line, radii, tones: new Float32Array(count), keys: Uint32Array.of(3, 5),
+    };
+    let reads: number = 0;
+    const positions: Float64Array = new Proxy(line, {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key, target);
+      },
+    });
+    const light = shadeHumanHair({ ...cut, positions }, [0, 0, 0]);
+    assert.ok(reads <= 3 * line.length);
+    const other = shadeHumanHair(cut, [0, 0, 0]);
+    assert.deepEqual(light.sky, other.sky);
+    assert.deepEqual(light.tilts, other.tilts);
+    assert.deepEqual(light.reach.bounds, other.reach.bounds);
+    for (let i: number = 0; i < points * count; ++i) {
+      const x: number = line[3 * i]!;
+      const y: number = line[3 * i + 1]!;
+      const z: number = line[3 * i + 2]!;
+      assert.equal(light.sky[i], Math.fround(other.open(x, y, z)));
+      assert.equal(light.reach([x, y, z], [0, 1, 0]), other.reach([x, y, z], [0, 1, 0]));
+    }
+  }
+});
+
 /** Hairs along each side of the block. */
 const SIDE: number = 160;
 

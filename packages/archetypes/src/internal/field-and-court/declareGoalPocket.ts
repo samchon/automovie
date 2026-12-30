@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
+import { scaled } from "../authored-measures/scaled";
 import { declareNetPanel } from "./declareNetPanel";
 import { netHem } from "./netHem";
 
@@ -30,11 +31,13 @@ export function declareGoalPocket(
   connections: Node<IAutoMovieModelConnection>[];
   sites: Node<IAutoMovieModelSite<AutoMovieArchetypeFieldGoal.Hem>>[];
 } {
+  const back = scaled<AutoMovieArchetypeFieldGoal.Dimension>(-1, base);
+  const high = scaled<AutoMovieArchetypeFieldGoal.Dimension>(-1, crest);
   const height = { dimension: "height" } as const;
   const slope = { dimension: "slope" } as const;
   // The lowest twine of a net lies on the ground.
-  const foot: number = twine / 2;
-  const deep: number = 4 * stay;
+  const foot = { operator: "*", left: 0.5, right: twine } as const;
+  const deep = { operator: "*", left: 4, right: stay } as const;
   const sides = [
     ["left", "Left", 1],
     ["right", "Right", -1],
@@ -83,8 +86,8 @@ export function declareGoalPocket(
         ...net,
         id: "net-top",
         corners: [
-          { x: x(-1), y: -crest },
-          { x: x(1), y: -crest },
+          { x: x(-1), y: high },
+          { x: x(1), y: high },
           { x: x(1), y: 0 },
           { x: x(-1), y: 0 },
         ],
@@ -109,10 +112,10 @@ export function declareGoalPocket(
         // is that of its front face, half a twine ahead of its middle.
         parent: {
           part: null,
-          offset: { z: foot - base },
+          offset: { z: { operator: "-", left: foot, right: base } },
           facing: {
             out: { x: 1, y: 0, z: 0 },
-            along: { to: { part: null, offset: { y: height, z: foot - crest } } },
+            along: { to: { part: null, offset: { y: height, z: { operator: "-", left: foot, right: crest } } } },
           },
           reach: { z: foot },
         },
@@ -125,14 +128,14 @@ export function declareGoalPocket(
   return {
     parts: [
       ...sides.flatMap(([side, , sign]) => [
-        rod(`stay-top-${side}`, { x: x(sign), y: height, z: 0 }, { x: x(sign), y: height, z: -crest }),
-        rod(`stay-rear-${side}`, { x: x(sign), y: stay, z: -base }, { x: x(sign), y: height, z: -crest }),
+        rod(`stay-top-${side}`, { x: x(sign), y: height, z: 0 }, { x: x(sign), y: height, z: high }),
+        rod(`stay-rear-${side}`, { x: x(sign), y: stay, z: back }, { x: x(sign), y: height, z: high }),
         // Along the ground, resting on it.
-        rod(`stay-foot-${side}`, { x: x(sign), y: stay, z: 0 }, { x: x(sign), y: stay, z: -base }),
+        rod(`stay-foot-${side}`, { x: x(sign), y: stay, z: 0 }, { x: x(sign), y: stay, z: back }),
       ]),
       // The net folds down over it from the top to the rear.
-      rod("stay-crest", { x: x(-1), y: height, z: -crest }, { x: x(1), y: height, z: -crest }),
-      rod("stay-foot-rear", { x: x(-1), y: stay, z: -base }, { x: x(1), y: stay, z: -base }),
+      rod("stay-crest", { x: x(-1), y: height, z: high }, { x: x(1), y: height, z: high }),
+      rod("stay-foot-rear", { x: x(-1), y: stay, z: back }, { x: x(1), y: stay, z: back }),
       ...panels.flatMap(({ parts }) => parts),
     ],
     connections: panels.flatMap(({ connections }) => connections),
@@ -141,15 +144,15 @@ export function declareGoalPocket(
         ? []
         : [
             netHem("hemCrossbar", { x: x(-1), y: height, z: 0 }, { x: x(1), y: height, z: 0 }, { x: 0, y: 1, z: 0 }, deep),
-            netHem("hemCrest", { x: x(-1), y: height, z: -crest }, { x: x(1), y: height, z: -crest }, { x: 0, y: 1, z: -1 }, deep),
-            netHem("hemFoot", { x: x(-1), y: foot, z: -base }, { x: x(1), y: foot, z: -base }, { x: 0, y: 0, z: -1 }, deep),
+            netHem("hemCrest", { x: x(-1), y: height, z: high }, { x: x(1), y: height, z: high }, { x: 0, y: 1, z: -1 }, deep),
+            netHem("hemFoot", { x: x(-1), y: foot, z: back }, { x: x(1), y: foot, z: back }, { x: 0, y: 0, z: -1 }, deep),
             ...sides.flatMap((
               [, name, sign],
             ): Node<IAutoMovieModelSite<AutoMovieArchetypeFieldGoal.Hem>>[] => [
               netHem(`hemPost${name}`, { x: x(sign), y: 0, z: 0 }, { x: x(sign), y: height, z: 0 }, { x: sign, y: 0, z: 0 }, deep),
-              netHem(`hemTop${name}`, { x: x(sign), y: height, z: 0 }, { x: x(sign), y: height, z: -crest }, { x: sign, y: 1, z: 0 }, deep),
-              netHem(`hemRear${name}`, { x: x(sign), y: 0, z: -base }, { x: x(sign), y: height, z: -crest }, { x: sign, y: 0, z: -1 }, deep),
-              netHem(`hemSide${name}`, { x: x(sign), y: foot, z: 0 }, { x: x(sign), y: foot, z: -base }, { x: sign, y: 0, z: 0 }, deep),
+              netHem(`hemTop${name}`, { x: x(sign), y: height, z: 0 }, { x: x(sign), y: height, z: high }, { x: sign, y: 1, z: 0 }, deep),
+              netHem(`hemRear${name}`, { x: x(sign), y: 0, z: back }, { x: x(sign), y: height, z: high }, { x: sign, y: 0, z: -1 }, deep),
+              netHem(`hemSide${name}`, { x: x(sign), y: foot, z: 0 }, { x: x(sign), y: foot, z: back }, { x: sign, y: 0, z: 0 }, deep),
             ]),
           ],
   };

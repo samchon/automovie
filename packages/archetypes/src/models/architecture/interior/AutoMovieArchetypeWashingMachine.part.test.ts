@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { AutoMovieArchetypeWashingMachine as WashingMachine } from "./AutoMovieArchetypeWashingMachine";
@@ -45,6 +46,31 @@ test("turns the dial of a washing machine either way", (): void =>
     }
     washer.refuses({ dial: 181 }, { dial: -181 });
   }));
+
+test("honours custom sizes, mass, build values and drawing overrides on a washing machine", (): void => {
+  const custom = WashingMachine.part({
+    width: 0.64,
+    height: 0.88,
+    depth: 0.62,
+    door: 0.48,
+    drumFlat: 0.22,
+    drumDepth: 0.36,
+    lipRadius: 0.16,
+    mass: 74,
+    build: { panel: 0.16, swing: 140 },
+    drawings: {
+      "body-roof": { type: "bevel", width: 0.64, height: 0.002, depth: 0.57, inset: 0.0005 },
+    },
+  });
+  readPart(custom, (washer) => {
+    assert.ok(Math.abs(washer.weigh().mass - 74) <= 1e-9);
+    washer.stands("top", [0, 0.88, 0.31], [0, 1, 0]);
+    const axis = 0.88 - 0.16 - 0.24;
+    washer.stands("drumSeat", [0, axis - 0.22, 0.62 - 0.05 - 0.03 - 0.006], [0, 1, 0]);
+    washer.refuses({ door: 140.1 });
+  });
+  assertPartDetail(custom, { ports: ["top", "doorGrip"], label: "washingMachine-custom" });
+});
 
 test("refuses a washing machine whose lip is wider than its front", (): void =>
   refusePart(WashingMachine.part({ lipRadius: 0.3 }), /positive/));

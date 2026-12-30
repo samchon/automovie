@@ -480,8 +480,8 @@ export namespace AutoMovieArchetypeDinghy {
   /**
    * The dinghy of {@link create} as a part, with the sites and controls of {@link Affordance}.
    * Its port `base` is amidships on the waterline, `boardHead` on top of the daggerboard and
-   * `jibClew` at the free corner of the jib. The run of the sheet from the clew to its block is
-   * left out, since both of its ends move.
+   * `jibClew` at the free corner of the jib. The line `mainSheetReturn` runs from the moving
+   * clew to the block, where the free tail begins.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
     return declareDinghyPart(params);

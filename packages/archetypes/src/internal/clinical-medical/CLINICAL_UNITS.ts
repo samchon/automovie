@@ -34,5 +34,6 @@ export const CLINICAL_UNITS: Readonly<
   poleDiameter: "m",
   handleLength: "m",
   footHeight: "m",
+  sag: "m",
   mass: "kg",
 };

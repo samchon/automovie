@@ -13,6 +13,7 @@ import { walkBounds } from "../motion-measuring/walkBounds";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IAskedRange } from "../statement-measuring/IAskedRange";
 import { askRange } from "../statement-measuring/askRange";
+import type { askStatement } from "../statement-measuring/askStatement";
 import { orderBounds } from "../statement-measuring/orderBounds";
 import type { IPoseProblem } from "./IPoseProblem";
 import { readFrames } from "./readFrames";
@@ -32,6 +33,7 @@ export function askSpeeds(
   statements: readonly number[],
   begin: number,
   findings: StagedFinding[],
+  plans?: askStatement.IPlans,
 ): readonly IPoseProblem.ISpeed[] {
   const { tolerance } = staging.staging;
   const found: IPoseProblem.ISpeed[] = [];
@@ -65,7 +67,7 @@ export function askSpeeds(
       }
     }
     if (statement.type === "goal" && statement.aim.type === "measure") {
-      const { readers, aim } = resolveMeasures(resolved, seconds);
+      const { readers, aim } = plans?.measures.get(number) ?? resolveMeasures(resolved, seconds);
       const reader = readers[0]!;
       if (reader.type !== "rate") continue;
       const { of } = reader;
@@ -100,12 +102,14 @@ export function askSpeeds(
       });
     }
     if (statement.type === "path" && statement.course.type === "rate") {
-      const walk: StatementWalk = new StatementWalk(resolved);
-      walk.window();
-      const { least: wanted } = walkBounds(walk, seconds, {
-        least: statement.course.rate,
-      });
-      const { least } = askRange({ least: wanted, most: null }, second, side);
+      let bounds = plans?.rates.get(number);
+      if (!bounds) {
+        const walk = new StatementWalk(resolved);
+        walk.window();
+        bounds = walkBounds(walk, seconds, { least: statement.course.rate });
+        plans?.rates.set(number, bounds);
+      }
+      const { least } = askRange(bounds, second, side);
       const use = coordinates[0]!;
       const { rig } = staging.bodies[use.body]!;
       const { unit } = rig.coordinates[use.coordinates[0]!]!;

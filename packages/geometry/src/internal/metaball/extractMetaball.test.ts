@@ -3,10 +3,57 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { buildMeshQueryHierarchy } from "../mesh-query-hierarchy/buildMeshQueryHierarchy";
+import type { IMetaballFrontier } from "./IMetaballFrontier";
 import type { IMetaballSupport } from "./IMetaballSupport";
 import { extractMetaball } from "./extractMetaball";
 
 describe("extractMetaball", (): void => {
+  test("an edit inside one tile leaves its neighbours and their findings intact", () => {
+    for (const count of [4, 8]) {
+      const supports = (radius: number): IMetaballSupport[] =>
+        Array.from({ length: count }, (_, i): IMetaballSupport => {
+          const x: number = 4 * i;
+          const r: number = i === 1 ? radius : 1;
+          return {
+            id: String(i), centre: [x, 0, 0],
+            low: [x - r, -r, -r], high: [x + r, r, r],
+            radius: r, strength: 8, derivative: -48 / r,
+          };
+        });
+      const snapshots: IMetaballFrontier[] = [];
+      for (const radius of [0.5, 0.4, 0.5, 0.5, 0.625, 0.5]) {
+        const balls: IMetaballSupport[] = supports(radius);
+        const tree = buildMeshQueryHierarchy(balls);
+        const visited: number[][] = [];
+        const prior: IMetaballFrontier | undefined = snapshots.at(-1);
+        const result = extractMetaball(tree, balls, { spacing: 0.25 }, {
+          previous: prior,
+          onStore: (next) => { snapshots.push(next); },
+          onTileEvaluated: (...tile) => { visited.push(tile); },
+        });
+        let cold: number = 0;
+        const fresh = extractMetaball(tree, balls, { spacing: 0.25 }, {
+          onTileEvaluated: () => { ++cold; },
+        });
+        assert.ok(fresh.success);
+        assert.deepEqual(result, fresh);
+        const checked = extractMetaball(tree, balls, { spacing: 0.25, maxDensityError: 6 }, {
+          previous: snapshots.at(-1),
+          onTileEvaluated: () => { assert.fail("Tolerance changes need no new tiles."); },
+        });
+        // Only the two smaller radii emit a face in a cell touching the peak.
+        assert.equal(checked.success, radius === 0.625);
+        if (!checked.success) assert.equal(checked.errors[0]!.value, 7);
+        assert.deepEqual(checked.value, fresh.value);
+        assert.ok(cold > 1);
+        assert.ok(snapshots.at(-1) !== prior);
+        // Grid starts at -1.25 on each axis. The edited support stays
+        // within [2.75, 4.75] along x and [-1.25, 0.75] along y and z.
+        if (prior) assert.deepEqual(visited, prior.supports[1]!.radius === radius ? [] : [[2, 0, 0]]);
+      }
+    }
+  });
+
   test("invalid spacing is a caller error before either empty-field or budget findings", (): void => {
     const ball: IMetaballSupport = {
       centre: [0, 0, 0],
@@ -58,7 +105,7 @@ describe("extractMetaball", (): void => {
     }
   });
 
-  test("looks for a hidden gap where the outer surface can enter and not in a closed hollow", (): void => {
+  test("reports a hidden gap in a closed hollow and beside the outer surface", (): void => {
     const ball = (x: number, y: number, z: number): IMetaballSupport => ({
       centre: [x, y, z],
       low: [x - 0.8, y - 0.8, z - 0.8],
@@ -79,7 +126,7 @@ describe("extractMetaball", (): void => {
       const result = extractMetaball(buildMeshQueryHierarchy(balls), balls, { spacing: 1 });
       return !result.success && result.errors.some((error) => error.message.includes("hidden crossing"));
     };
-    assert.equal(hiddenIn(0, 0, 0), false);
+    assert.equal(hiddenIn(0, 0, 0), true);
     // The same hollow in a cell beside the surface can be a crack from outside.
     for (const at of [[1, 0, 0], [0, -1, 0], [0, 0, 1], [1, 1, 1]])
       assert.equal(hiddenIn(...at), true, at.join());

@@ -1,14 +1,12 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVaultingPole } from "../../models/sport/equipment/AutoMovieArchetypeVaultingPole";
-import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
-import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import { flexingRod } from "../part-templates/flexingRod";
+import { roundRod } from "../part-templates/roundRod";
 import { SPORT_COLORS } from "../sport-implements/SPORT_COLORS";
 import { VAULTING_POLE_SERIES } from "../sport-implements/VAULTING_POLE_SERIES";
 import { roundGrip } from "./roundGrip";
@@ -38,59 +36,57 @@ export function declareVaultingPolePart(
     massKg = 1.5,
     turn = 190,
   } = input;
-  const top: number = length - hold;
-  const stated: number = input.links ?? Math.ceil(top / LINK);
-  const links: number = builtCount(stated, 1);
-  if (links === 0)
-    return declareStandingBodies({
-      base: "pole",
-      bodies: { pole: {} },
-      counts: { links: { count: stated, least: 1, reason: "The pole needs a shaft." } },
-    });
+  const top: IStandingBodies.Measure = M.less(length, hold);
+  const upper: IStandingBodies.Measure = M.less(top, M.times(0.5, handLength));
   const radius: IStandingBodies.Measure = M.times(0.5, diameter);
-  const pole = flexingRod({
-    name: "bend",
-    on: "pole",
-    foot: 0,
-    top,
-    end: length,
-    links,
-    turn,
-    radius,
-    matter: {
-      material: "composite",
-      color: input.colors?.pole ?? SPORT_COLORS.vaultingPole.pole,
-      weight: { type: "allocated" },
-      drawing: ROUND_DRESSES.bar,
-    },
-  });
-  const upper: number = top - handLength / 2;
-  const sites: Record<string, Record<string, IStandingBodies.ISite>> = {};
-  const lay = (name: string, height: number, site: IStandingBodies.ISite): void => {
-    const link: number = Math.floor((height * links) / top) + 1;
-    (sites[link < links ? `bendLink${link}` : "pole"] ??= {})[name] = site;
-  };
-  lay("tip", 0, {
-    turn: PART_FRAMES.Y_TO_NEG_Y,
-    surface: { type: "round", radius },
-  });
-  for (const [name, at, span] of [
-    ["topGrip", upper, handLength],
-    ["lowerGrip", upper - spacing, handLength],
-    ["shaftGrip", length / 2, length],
-  ] as const)
-    lay(name, at, roundGrip([0, at, 0], span, radius));
-  return declareStandingBodies({
+  const pole = declareStandingBodies({
     base: "pole",
-    bodies: Object.fromEntries(
-      Object.entries({
-        pole: { solids: { rod: { ...pole.held, drawing: APPARATUS_DRESSES.grip } } },
-        ...pole.bodies,
-      }).map(
-        ([name, body]) => [name, { ...body, sites: sites[name] ?? {} }],
-      ),
-    ),
-    joints: pole.joints,
+    bodies: {
+      pole: {
+        solids: {
+          rod: {
+            material: "composite",
+            color: input.colors?.pole ?? SPORT_COLORS.vaultingPole.pole,
+            weight: { type: "allocated" },
+            shape: roundRod(length, radius),
+            drawing: APPARATUS_DRESSES.grip,
+            sites: {
+              tip: { turn: PART_FRAMES.Y_TO_NEG_Y, surface: { type: "round", radius } },
+              topGrip: roundGrip([0, upper, 0], handLength, radius),
+              lowerGrip: roundGrip([0, M.less(upper, spacing), 0], handLength, radius),
+              shaftGrip: roundGrip([0, M.times(0.5, length), 0], length, radius),
+            },
+          },
+        },
+      },
+    },
     totalKg: massKg,
   });
+  const bends: NonNullable<IAutoMoviePartAssembly["bends"]> = [{
+      form: "free",
+      part: "pole/rod",
+      bend: {
+        id: "bend",
+        about: { x: 1, y: 0, z: 0 },
+        held: "last",
+        length: top,
+        turn,
+        turnPerLink: true,
+        ...(input.links === undefined ? {} : { links: input.links }),
+        longest: LINK,
+        halvings: 5,
+      },
+  }];
+  if (input.links === undefined) return { ...pole, bends };
+  return {
+    ...pole,
+    groups: [{
+      index: "link",
+      count: {
+        name: "links", value: input.links, least: 1,
+        reason: "A vaulting pole has at least one link.",
+      },
+      atSecond: { bends },
+    }],
+  };
 }

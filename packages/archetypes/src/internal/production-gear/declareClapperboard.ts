@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeProductionGear } from "../../models/props/instrument/AutoMovieArchetypeProductionGear";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -40,10 +41,10 @@ export function declareClapperboard(
       id,
       ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([right, up]) => ({
         x: scaled<Dimension>(
-          (right / 2) * sticks.stripe + lean * up * sticks.lean,
+          sum<never>(scaled<never>(scaled<never>(0.5, right), sticks.stripe), scaled<never>(scaled<never>(lean, up), sticks.lean)),
           width,
         ),
-        y: scaled<Dimension>(up * (0.5 - sticks.bare), stickHeight),
+        y: scaled<Dimension>(scaled<never>(up, difference<never>(0.5, sticks.bare)), stickHeight),
       })),
       scaled(sticks.proud, thickness),
       painted.stripe,
@@ -68,7 +69,7 @@ export function declareClapperboard(
       stripe("clapStripe", -1),
       roundPart(
         "hingeBolt",
-        scaled(sticks.bolt / 2, stickHeight),
+        scaled(scaled<never>(0.5, sticks.bolt), stickHeight),
         scaled(sticks.boltLength, thickness),
         painted.bolt,
       ),
@@ -79,7 +80,7 @@ export function declareClapperboard(
         parts: ["lowerStripe", "clapStripe"],
         course: { type: "line", along: "x", align: "center" },
         count: sticks.stripes,
-        spacing: scaled(2 * sticks.stripe, width),
+        spacing: scaled(scaled<never>(2, sticks.stripe), width),
         separator: "",
       },
     ],
@@ -107,7 +108,7 @@ export function declareClapperboard(
       },
       {
         parts: ["hingeBolt", "lowerStick", "clapStick"],
-        depth: scaled(sticks.bolt / 2, stickHeight),
+        depth: scaled(scaled<never>(0.5, sticks.bolt), stickHeight),
       },
     ],
     joints: [

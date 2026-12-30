@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 import type { IDynamicAabbNode } from "./IDynamicAabbNode";
 import { createDynamicAabbTree } from "./createDynamicAabbTree";
 import { insertDynamicAabbLeaf } from "./insertDynamicAabbLeaf";
+import { placeCrossingLeaf } from "./placeCrossingLeaf";
 import { queryDynamicAabbTree } from "./queryDynamicAabbTree";
 import { removeDynamicAabbLeaf } from "./removeDynamicAabbLeaf";
 import { updateDynamicAabbLeaf } from "./updateDynamicAabbLeaf";
@@ -368,6 +369,51 @@ describe("DynamicAabbTree (btDbvt)", (): void => {
       for (let j: number = 0; j < 70; ++j)
         if (overlaps(q, boxes[j]!)) expected.add(j);
       assert.deepEqual(found, expected);
+    }
+  });
+
+  test("placeCrossingLeaf holds steady-motion leaves without reinsertion and reinserts on jumps", (): void => {
+    for (const count of [8, 16]) {
+      const tree = createDynamicAabbTree();
+      const leaves: IDynamicAabbNode[] = [];
+      const prev: Float64Array[] = [];
+      for (let i = 0; i < count; ++i) {
+        const box = new Float64Array([i * 4, 0, 0, i * 4 + 1, 1, 1]);
+        leaves.push(placeCrossingLeaf(tree, null, i, box, null));
+        prev.push(box);
+      }
+      // Step 1 widens each fat leaf forward by 2 * dx = 0.25 (reinsertion).
+      let step1Reinserts = 0;
+      for (let i = 0; i < count; ++i) {
+        const next = new Float64Array([i * 4 + 0.125, 0, 0, i * 4 + 1.125, 1, 1]);
+        const updated = placeCrossingLeaf(tree, leaves[i]!, i, next, prev[i]!);
+        if (updated !== leaves[i]) ++step1Reinserts;
+        leaves[i] = updated;
+        prev[i] = next;
+      }
+      assert.equal(step1Reinserts, count);
+      // Steps 2 and 3 advance by +0.125 within the 0.25 fat margin: 0 reinsertions.
+      let steadyReinserts = 0;
+      for (const shift of [0.25, 0.375]) {
+        for (let i = 0; i < count; ++i) {
+          const next = new Float64Array([i * 4 + shift, 0, 0, i * 4 + 1 + shift, 1, 1]);
+          const updated = placeCrossingLeaf(tree, leaves[i]!, i, next, prev[i]!);
+          if (updated !== leaves[i]) ++steadyReinserts;
+          leaves[i] = updated;
+          prev[i] = next;
+        }
+      }
+      assert.equal(steadyReinserts, 0);
+      // A large jump outside the fat margin triggers reinsertion for every leaf.
+      let jumpReinserts = 0;
+      for (let i = 0; i < count; ++i) {
+        const next = new Float64Array([i * 4 + 2, 0, 0, i * 4 + 3, 1, 1]);
+        const updated = placeCrossingLeaf(tree, leaves[i]!, i, next, prev[i]!);
+        if (updated !== leaves[i]) ++jumpReinserts;
+        leaves[i] = updated;
+        prev[i] = next;
+      }
+      assert.equal(jumpReinserts, count);
     }
   });
 });

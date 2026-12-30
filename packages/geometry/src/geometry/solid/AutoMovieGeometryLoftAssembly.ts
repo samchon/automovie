@@ -14,24 +14,31 @@ import type { ILoftFrame } from "../../internal/loft-solid/ILoftFrame";
 import type { ILoftMesh } from "../../internal/loft-solid/ILoftMesh";
 import type { ILoftNode } from "../../internal/loft-solid/ILoftNode";
 import type { ILoftPlane } from "../../internal/loft-solid/ILoftPlane";
+import type { ILoftProjection } from "../../internal/loft-solid/ILoftProjection";
 import type { ILoftSolid } from "../../internal/loft-solid/ILoftSolid";
+import type { ILoftSolidReadCache } from "../../internal/loft-solid/ILoftSolidReadCache";
 import type { ILoftSolidSketch } from "../../internal/loft-solid/ILoftSolidSketch";
 import { composeLoftNodes } from "../../internal/loft-solid/composeLoftNodes";
 import { contourLoftComposition } from "../../internal/loft-solid/contourLoftComposition";
+import { createNearestScratch } from "../../internal/loft-solid/createNearestScratch";
 import { enterLoftFrame } from "../../internal/loft-solid/enterLoftFrame";
 import { faceLoftPlane } from "../../internal/loft-solid/faceLoftPlane";
 import { isSameLoftFrame } from "../../internal/loft-solid/isSameLoftFrame";
 import { leaveLoftFrame } from "../../internal/loft-solid/leaveLoftFrame";
 import { meshLoftGrid } from "../../internal/loft-solid/meshLoftGrid";
 import { prepareLoftSolid } from "../../internal/loft-solid/prepareLoftSolid";
+import { projectLoftSections } from "../../internal/loft-solid/projectLoftSections";
+import { readLoftChart } from "../../internal/loft-solid/readLoftChart";
 import { readLoftComposition } from "../../internal/loft-solid/readLoftComposition";
 import { readLoftSolid } from "../../internal/loft-solid/readLoftSolid";
 import { reduceLoftSketch } from "../../internal/loft-solid/reduceLoftSketch";
 import { reflectAcrossPlane } from "../../internal/loft-solid/reflectAcrossPlane";
 import { sampleLoftCharts } from "../../internal/loft-solid/sampleLoftCharts";
 import { shareLoftSkin } from "../../internal/loft-solid/shareLoftSkin";
+import { slopeLoftReading } from "../../internal/loft-solid/slopeLoftReading";
 import { tellTurnedLoftTriangles } from "../../internal/loft-solid/tellTurnedLoftTriangles";
 import { turnAboutAxis } from "../../internal/loft-solid/turnAboutAxis";
+import { turnLoftFrame } from "../../internal/loft-solid/turnLoftFrame";
 
 /**
  * Closed bodies assembled from separately lofted parts.
@@ -51,6 +58,9 @@ export namespace AutoMovieGeometryLoftAssembly {
 
   /** Plane that reflects a part or a whole body. */
   export type IPlane = ILoftPlane;
+
+  /** Oriented section boundaries before the rounds at joins and cuts. */
+  export type IProjection = ILoftProjection;
 
   /** Tree of parts, unions and differences. */
   export type INode = ILoftNode;
@@ -132,20 +142,25 @@ export namespace AutoMovieGeometryLoftAssembly {
       (!tree.places || tree.places.length <= 1);
     if (singleUnreflected) {
       const partNode = tree as IPart;
-      const lightSolid: ILoftSolid = prepareLoftSolid(partNode.sketch, true);
       const place: ILoftFrame | null = partNode.places?.[0] ?? null;
-      const alone: IMesh | null = meshLoftGrid({
+      const placed = (solid: ILoftSolid): ILoftComposition.IPart => ({
         type: "part",
         name: partNode.name,
-        solid: lightSolid,
+        solid,
         frame: place,
         root: 0,
       });
+      let alone: IMesh | null = null;
+      const solid: ILoftSolid = prepareLoftSolid(partNode.sketch, (grid) => {
+        alone = meshLoftGrid(placed(grid));
+        return alone !== null;
+      });
       if (alone !== null) return alone;
+      return contourLoftComposition(shareLoftSkin(placed(solid), false), false);
     }
     const body: ILoftComposition = composeLoftNodes(tree, view);
     // A part that joins nothing knows its surface already, unless it crosses itself.
-    const alone: IMesh | null = !singleUnreflected && body.type === "part" && !symmetric
+    const alone: IMesh | null = body.type === "part" && !symmetric
       ? meshLoftGrid(body)
       : null;
     return alone ??
@@ -276,6 +291,89 @@ export namespace AutoMovieGeometryLoftAssembly {
   }
 
   /**
+   * Read the same joined skin as the contourer in one traversal per point.
+   * Distance is negative in the material. The world normal points out of it,
+   * including into a cut, and vanishes where the contributing slopes cancel.
+   * Station and share are the dominant part's chart, unwrapped across a seam.
+   * With `"columns"`, share is instead the fractional authored column index
+   * divided by the number of columns, wrapped into [0, 1).
+   * Equal absolute contributions keep the first part in the reading.
+   */
+  export function prepareField(
+    tree: INode, mirror?: IPlane, chart: "chords" | "columns" = "chords",
+  ): (point: AutoMovieVector3Tuple) => {
+    readonly distance: number;
+    readonly normal: AutoMovieVector3Tuple;
+    readonly part: string;
+    readonly station: number;
+    readonly share: number;
+  } {
+    const view = mirror ? faceLoftPlane(mirror) : null;
+    return fieldOf(prepareReading(tree, view, mirror !== undefined), view, chart);
+  }
+
+  /**
+   * Prepare a field together with its ordered sections on a projection line.
+   *
+   * The section intervals combine the unsplit rulings of all placements by
+   * union and difference. They identify sheets, including inside walls. Use
+   * the callable field to locate the rounded surface within a chosen sheet.
+   * Singular sections carry an ambiguity flag and need independent isolation.
+   */
+  export function prepareProjection(
+    tree: INode, mirror?: IPlane, chart: "chords" | "columns" = "chords",
+  ): ReturnType<typeof prepareField> & {
+    readonly project: (origin: AutoMovieVector3Tuple, axis: AutoMovieVector3Tuple) => IProjection;
+  } {
+    const view: ILoftFrame | null = mirror ? faceLoftPlane(mirror) : null;
+    const body: ILoftComposition = shareLoftSkin(composeLoftNodes(tree, view, true), mirror !== undefined);
+    return Object.assign(fieldOf(readBody(body, view), view, chart), {
+      project: (origin: AutoMovieVector3Tuple, axis: AutoMovieVector3Tuple): IProjection =>
+        projectLoftSections(body, view, origin, axis),
+    });
+  }
+
+  function fieldOf(
+    read: ReturnType<typeof prepareReading>,
+    view: ILoftFrame | null,
+    chart: "chords" | "columns",
+  ): ReturnType<typeof prepareField> {
+    return (point) => {
+      const hit = read(point);
+      const owner = hit.parts.reduce((a, b) => Math.abs(b.weight) > Math.abs(a.weight) ? b : a);
+      const { charts, period, phases } = owner.part.solid;
+      const [station, share] = readLoftChart(charts, period, owner.reading);
+      const [x, y, z] = turnLoftFrame(view, ...slopeLoftReading(hit));
+      const scale: number = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
+      const a: number = scale ? x / scale : 0;
+      const b: number = scale ? y / scale : 0;
+      const c: number = scale ? z / scale : 0;
+      const length: number = Math.sqrt(a * a + b * b + c * c);
+      return {
+        distance: hit.distance,
+        normal: length ? [a / length, b / length, c / length] : [0, 0, 0],
+        part: owner.part.name, station,
+        share: chart === "columns" ? columnShare(phases!, share) : share,
+      };
+    };
+  }
+
+  function columnShare(phases: readonly number[], share: number): number {
+    const count = phases.length - 1;
+    const distance = (share - Math.floor(share)) * phases[count]!;
+    let lo = 0;
+    let hi = count;
+    while (hi - lo > 1) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (phases[mid]! <= distance) lo = mid;
+      else hi = mid;
+    }
+    const offset = (distance - phases[lo]!) / (phases[hi]! - phases[lo]!);
+    const value = (lo + offset) / count;
+    return value === 1 ? 0 : value;
+  }
+
+  /**
    * Prepare the signed distance to a sketch or a tree, negative inside.
    * Points and distances use the coordinates and units of the drawing. A tree
    * has the same joins, cuts and optional plane of symmetry as in {@link mesh}.
@@ -285,22 +383,40 @@ export namespace AutoMovieGeometryLoftAssembly {
   ): (point: AutoMovieVector3Tuple) => number {
     if (!("type" in tree)) {
       const solid: ILoftSolid = prepareLoftSolid(tree);
+      const part: Parameters<typeof readLoftSolid>[0] = { solid, root: 0 };
+      const scratch = { nearest: createNearestScratch(), hit: new Float64Array(3) };
       return ([x, y, z]) => readLoftSolid(
-        { solid, root: 0 },
+        part,
         x,
         y,
         z,
+        Infinity,
+        undefined,
+        false,
+        scratch,
       )!.distance;
     }
     const view: ILoftFrame | null = mirror ? faceLoftPlane(mirror) : null;
-    const body: ILoftComposition = shareLoftSkin(
-      composeLoftNodes(tree, view),
-      mirror !== undefined,
-    );
-    return (point) => readLoftComposition(
-      body,
-      ...enterLoftFrame(view, ...point),
-    )!.distance;
+    const read = prepareReading(tree, view, mirror !== undefined);
+    return (point) => read(point).distance;
+  }
+
+  function prepareReading(tree: INode, view: ILoftFrame | null, symmetric: boolean) {
+    const body = shareLoftSkin(composeLoftNodes(tree, view), symmetric);
+    return readBody(body, view);
+  }
+
+  function readBody(body: ILoftComposition, view: ILoftFrame | null) {
+    const scratch = { nearest: createNearestScratch(), hit: new Float64Array(3) };
+    const cache: ILoftSolidReadCache = {
+      count: 0, solids: [], frames: [], limits: [], readings: [],
+      turns: [], nearests: [], clears: [], windSlot: new Float64Array(3),
+    };
+    return (point: AutoMovieVector3Tuple): ILoftComposition.IReading => {
+      const [x, y, z] = enterLoftFrame(view, ...point);
+      cache.count = 0;
+      return readLoftComposition(body, x, y, z, Infinity, undefined, false, scratch, cache)!;
+    };
   }
 
   /**

@@ -10,7 +10,9 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { arcSegments } from "../model-form/arcSegments";
 import { ellipseAxes } from "../model-form/ellipseAxes";
+import { expandTubeIntervals } from "../model-form/expandTubeIntervals";
 import { outlineWays } from "../model-form/outlineWays";
+import { ringProfileRadius } from "../model-form/ringProfileRadius";
 import { roundSegments } from "../model-form/roundSegments";
 import { torusPlan } from "../model-form/torusPlan";
 
@@ -41,14 +43,29 @@ export function matchFormingShape(
     };
   }
   if (own.type === "ring" && other.type === "ring") {
-    if (other.segments !== undefined || own.profile.length === 0) return other;
-    const around: number = own.arc ? own.arc.to - own.arc.from : 360;
-    const start: number = own.arc?.from ?? 0;
-    const radius: number = Math.max(...own.profile.map(({ x }) => x));
-    const segments: number =
-      own.segments ??
-        roundSegments(radius, around, { from: start, touch: own.radii });
-    return { ...other, segments };
+    if (own.profile.length === 0) return other;
+    const around = own.arc ? own.arc.to - own.arc.from : 360;
+    const segments = other.segments ?? own.segments ??
+      roundSegments(ringProfileRadius(own.profile), around, {
+        from: own.arc?.from ?? 0,
+        touch: own.radii,
+      });
+    // The meridian samples must correspond as well as the sectors around Y.
+    const matchArcs = other.profile.length === own.profile.length &&
+      other.profile.some((item) => "center" in item && item.segments === undefined);
+    if (!matchArcs && segments === other.segments) return other;
+    const profile = matchArcs
+      ? other.profile.map((item, i) => {
+          const reference = own.profile[i]!;
+          if ("center" in item && item.segments === undefined && "center" in reference)
+            return {
+              ...item,
+              segments: reference.segments ?? arcSegments(reference, ellipseAxes(reference)),
+            };
+          return item;
+        })
+      : other.profile;
+    return { ...other, segments, profile };
   }
   if (own.type === "dome" && other.type === "dome") {
     if (other.longitudes !== undefined && other.latitudes !== undefined)
@@ -106,21 +123,25 @@ function matchTubeRounds(
   const orderedOwn: readonly IAutoMovieModelShapeTube.IStation[] = orderTubeStations(
     own,
   );
-  const last: number = orderedOwn.length - 1;
+  const expanded = expandTubeIntervals(orderedOwn);
+  const last = expanded.length - 1;
+  let index = 0;
   let changed: boolean = false;
   const matched: IAutoMovieModelShapeTube.IStation[] = target.map(
     (
       station: IAutoMovieModelShapeTube.IStation,
       i: number,
     ): IAutoMovieModelShapeTube.IStation => {
-      const ref: IAutoMovieModelShapeTube.IStation = orderedOwn[i]!;
+      const at = index;
+      const ref = orderedOwn[i]!;
+      index += ref.ellipse?.intervals ?? 1;
       if (
         station.round === undefined ||
         station.round.segments !== undefined ||
         ref.round === undefined
       )
         return station;
-      const count: number | null = ownCornerSegments(orderedOwn, i, last);
+      const count: number | null = ownCornerSegments(expanded, at, last);
       if (count === null) return station;
       changed = true;
       return { ...station, round: { ...station.round, segments: count } };

@@ -1,9 +1,13 @@
+import type { IReserveWitness } from "./IReserveWitness";
 import type { ISampledRow } from "./ISampledRow";
 
 /** A statement as it was read at one second. */
 export interface ISampled {
   /** The second. */
   readonly second: number;
+
+  /** Present for a failed support reading. */
+  readonly reserve?: IReserveWitness;
 
   /** Its rows. */
   readonly rows: readonly ISampledRow[];

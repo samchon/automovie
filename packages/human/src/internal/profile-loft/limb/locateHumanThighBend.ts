@@ -28,5 +28,5 @@ export function locateHumanThighBend(
 /** ESTIMATE: each side of the turn spans at least this share of the distance from seat to fold. */
 const CLOSE: number = 0.35;
 
-/** ESTIMATE: radius in millimetres of the tight turn where bands hold the back of the thigh. */
-const TIGHT: number = 32;
+/** ESTIMATE: radius in millimetres of the turn where bands hold the back of the thigh, rounding the lower buttock without a horizontal shelf. */
+const TIGHT: number = 46;

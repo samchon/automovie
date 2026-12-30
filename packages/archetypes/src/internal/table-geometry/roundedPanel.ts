@@ -1,9 +1,10 @@
 import type {
-  IAutoMovieConstructionLoft,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { sum } from "../authored-measures/sum";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 
@@ -13,28 +14,26 @@ export function roundedPanel<D extends string>(
   height: Length<D>,
   depth: Length<D>,
   radiusShare: number,
-): IAutoMovieModelDeclaration.IBind<IAutoMovieConstructionLoft, D> {
+): IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.ILoft, D> {
   const radius = scaled<D>(radiusShare, {
     operator: "min",
     left: height,
     right: { operator: "min", left: width, right: depth },
   });
-  // Each corner passes through the diagonal of its quarter circle.
-  const diagonal = scaled(1 - Math.SQRT1_2, radius);
-  const x = scaled(0.5, width);
-  const z = scaled(0.5, depth);
-  const outline: Sketch.ISection<D>["outline"] = [1, -1].flatMap((sign) => {
-    const u = (inset: Length<D>) => scaled(sign, difference(x, inset));
-    const v = (inset: Length<D>) => scaled(sign, difference(z, inset));
-    return [
-      { point: [u(0), v(radius)], corner: true },
-      { point: [u(diagonal), v(diagonal)] },
-      { point: [u(radius), v(0)], corner: true },
-      { point: [scaled(-1, u(radius)), v(0)], corner: true },
-      { point: [scaled(-1, u(diagonal)), v(diagonal)] },
-      { point: [scaled(-1, u(0)), v(radius)], corner: true },
-    ] as const;
-  });
+  const x = difference<D>(scaled(0.5, width), radius);
+  const z = difference<D>(scaled(0.5, depth), radius);
+  const outline: Sketch.ISection<D>["outline"] = [0, 90, 180, 270].map((from) => ({
+    center: {
+      x: from === 90 || from === 180 ? scaled(-1, x) : x,
+      y: from >= 180 ? scaled(-1, z) : z,
+    },
+    radii: { x: radius, y: radius },
+    from,
+    to: sum<never>(from, 90),
+    segments: 2,
+    start: { corner: true },
+    end: { corner: true },
+  }));
   return Sketch.loft([
     Sketch.section(scaled(-0.5, height), outline),
     Sketch.section(scaled(0.5, height), outline),

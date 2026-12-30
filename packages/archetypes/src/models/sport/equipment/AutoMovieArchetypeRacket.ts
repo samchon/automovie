@@ -62,10 +62,7 @@ export namespace AutoMovieArchetypeRacket {
    *
    * - `length`: from the butt to the head's top; a bat's is its head and its handle
    *   when absent.
-   * - `headWidth`, `headLength`: the head across and along. The compiler finds a
-   *   published tennis racket's from its `headArea`, so state them for a specimen
-   *   and for the other kinds.
-   * - `headArea`: a published tennis racket's elliptic head, square metres.
+   * - `headWidth`, `headLength`: the head with its frame, across and along.
    * - `handleLength`: the handle from the butt.
    * - `gripDiameter`, `gripCircumference`: the handle's width and its length once
    *   round. State either, and the compiler finds the other one.
@@ -77,13 +74,14 @@ export namespace AutoMovieArchetypeRacket {
    *   half the thickness of a shaft where not given, and required of a split throat.
    * - `shoulderAngle`: degrees from the handle's direction to where the head's
    *   oval leaves for the foot of a split throat or of a bat's blade.
+   * - `mains`, `crosses`: positive whole counts of strings along and across the head.
    * - `stringGauge`: a string's thickness.
+   * - `holeRings`: whole steps from the centre hole to the last hole, zero for the centre alone.
    * - `rubberThickness`: one rubber of a bat; a third of the thickness where not
    *   given.
    * - `holeDiameter`, `holePitch`: a padel racket's holes and their spacing.
    */
-  export type AuthoredDimension = "thickness" | "neckRadius" | "rimWidth" | "length"
-    | "headArea"
+  export type Dimension = "thickness" | "neckRadius" | "rimWidth" | "length"
     | "headWidth"
     | "headLength"
     | "handleLength"
@@ -94,13 +92,10 @@ export namespace AutoMovieArchetypeRacket {
     | "stringGauge"
     | "rubberThickness"
     | "holeDiameter"
-    | "holePitch";
-
-  /**
-   * Every dimension: the free ones, and the widest and longest tennis head the
-   * rules allow, `ruleWidth` and `ruleLength`, whose proportions its head keeps.
-   */
-  export type Dimension = AuthoredDimension | "ruleWidth" | "ruleLength";
+    | "holePitch"
+    | "mains"
+    | "crosses"
+    | "holeRings";
 
   /**
    * The parameters: the sport or the build, and any free dimension the author states.
@@ -110,7 +105,7 @@ export namespace AutoMovieArchetypeRacket {
    */
   export interface IParams
     extends
-      Partial<Record<AuthoredDimension, number>>,
+      Partial<Record<Dimension, number>>,
       AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
@@ -255,10 +250,14 @@ export namespace AutoMovieArchetypeRacket {
 
   /** A racket or paddle as one part, metres and kilograms. */
   export interface IPartParams
-    extends Readonly<Partial<Record<Exclude<AuthoredDimension, "mass" | "headArea">, PartMeasure>>> {
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass" | "mains" | "crosses" | "holeRings">, PartMeasure>>> {
     readonly kind?: Kind;
     readonly build?: Build;
     readonly throat?: Throat;
+    /** Number of longitudinal strings on a strung head. */
+    readonly mains?: number;
+    /** Number of transverse strings on a strung head. */
+    readonly crosses?: number;
     readonly holeRings?: number;
     readonly massKg?: PartMeasure;
     readonly colors?: IParams["colors"];

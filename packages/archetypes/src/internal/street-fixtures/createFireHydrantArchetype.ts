@@ -48,7 +48,7 @@ export function createFireHydrantArchetype(
       family: "streetFixture",
       units: STREET_FIXTURE_UNITS,
       seed,
-      fixed: params,
+      fixed: pickSizes<Dimension, number>(params, Object.keys(STREET_FIXTURE_UNITS) as Dimension[]),
       bands: pickSizes(STREET_FIXTURE_BANDS.hydrant, own),
       limits: {
         mass: authoredLimit("kg", "The fixture has a mass."),

@@ -1,4 +1,5 @@
 export type {
+  IAutoMovieCompilerCollection,
   IAutoMovieCompilerEmpty,
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFilm,

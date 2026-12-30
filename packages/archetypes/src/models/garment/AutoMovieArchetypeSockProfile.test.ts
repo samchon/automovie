@@ -26,6 +26,22 @@ it("keeps the leg profile and separate cuff for all three terminations", () => {
   }
 });
 
+it("omits the foot and its sites below the ankle and refuses guards on missing cloth", () => {
+  const ankle = Sock.draft(undefined, { ...params, style: "footless" });
+  const changed = Sock.draft(undefined, {
+    ...params, style: "footless", length: 0, foot: 0, toe: 0, heel: 0, pouch: 0.07,
+  });
+  assert.deepEqual(changed, ankle);
+  const leg = cutGarment(changed);
+  assert.ok(leg.success, leg.success ? "" : JSON.stringify(leg.errors));
+  assert.deepEqual(leg.value.sites.map(({ id }) => id).sort(), ["leftCuff", "mouth", "rightCuff"]);
+  const guard = { inset: 0.03, width: 0.02, height: 0.03, fabric: rib };
+  for (const [style, key] of [["footless", "heelGuard"], ["footless", "toeGuard"], ["openToe", "toeGuard"]] as const) {
+    const cut = cutGarment(Sock.draft(undefined, { ...params, style, [key]: guard }));
+    assert.ok(!cut.success && cut.errors.some((e) => e.path.includes(key)));
+  }
+});
+
 it("sews independent heel and toe guards and rejects reversed leg levels", () => {
   const guard = { inset: 0.03, width: 0.02, height: 0.03, fabric: rib };
   const cut = cutGarment(Sock.draft(undefined, { ...params, heelGuard: guard, toeGuard: guard }));

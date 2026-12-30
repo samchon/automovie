@@ -4,13 +4,13 @@ import type {
   IAutoMovieGarmentSite,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeGarmentClosure as Closure } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
 import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
-import { solidAt } from "../garment-pattern/solidAt";
 import { SIMON_COLLAR } from "./SIMON_COLLAR";
 import { neckReach } from "./neckReach";
 import { shirtLeaf } from "./shirtLeaf";
@@ -36,7 +36,7 @@ export function shirtCollar(
   >,
   collar: Shirt.ICollar,
   /** How far both ends of the band lap past the centre front. */
-  lap: number = 0,
+  lap?: number,
 ): IGarmentPart {
   const { standHeight, leafWidth, spacing } = collar;
   const shape: Shirt.ILeaf = { ...SIMON_COLLAR, ...collar.leaf };
@@ -47,18 +47,36 @@ export function shirtCollar(
   const placement = (above: number) => ({
     translation: {
       x: 0,
-      y: { at: leafWidth + above, plus: { "back.shoulderRise": 1 } },
+      y: { at: above, plus: { "collar.width": 1, "back.shoulderRise": 1 } },
       z: GARMENT_STAND.collar.back,
     },
     around: "neck" as const,
   });
+  const button = params.button ?? GARMENT_FASTENERS.shirtButton;
   const fine = spacing === undefined ? {} : { spacing };
   const end = (side: "left" | "right"): IAutoMovieGarmentDeclaration.IPoint => ({
     x: { at: 0, plus: { [`${side}.neckline`]: side === "left" ? -1 : 1 } },
-    y: standHeight / 2,
+    y: { at: 0, plus: { "collar.height": 0.5 } },
+  });
+  const mount = Closure.hardware({
+    site: { type: "ledge", id: "topButton", at: { type: "run", piece: "stand", run: "left" } },
+    body: { ...button, offset: { ...button.offset, y: "collar.buttonY" } },
   });
   return {
-    figures: neckReach(params),
+    figures: [
+      ...neckReach(params),
+      { id: "collar.height", value: standHeight },
+      { id: "collar.lap", value: lap ?? 0 },
+      { id: "collar.width", value: leafWidth },
+      { id: "collar.angle", value: shape.angle },
+      { id: "collar.bend", value: { type: "product", values: [-1, shape.bend] } },
+      { id: "collar.leftHandle", value: { type: "product", values: [-1, shape.handle] } },
+      { id: "collar.leftHinge", value: { type: "product", values: [-1, shape.hinge] } },
+      { id: "collar.flare", value: shape.flare },
+      { id: "collar.buttonY", value: {
+        type: "sum", values: [button.offset?.y ?? 0, { type: "product", values: [-1, "collar.lap"] }],
+      } },
+    ],
     unknowns: SIDES.flatMap((side) => ["neckline", "leaf"].map((name) => ({
       id: `${side}.${name}`, from: params.halfNeck, below: `${side}.neckReach`,
     }))),
@@ -79,13 +97,13 @@ export function shirtCollar(
       },
     ]),
     pieces: [
-      { ...shirtStand({ height: standHeight, lap, allowance, segments: params.segments }), ...fine, plies,
+      { ...shirtStand({ height: standHeight, lapped: lap !== undefined, allowance, segments: params.segments }), ...fine, plies,
         placement: { ...placement(0), turn: { y: 180 } } },
       { ...shirtLeaf({ shape, width: leafWidth, allowance, segments: params.segments }), ...fine, plies,
         placement: { ...placement(standHeight), turn: { x: 180, y: 180 }, layer: 1 } },
     ],
     seams: [
-      ...SIDES.map((side) => sewNeckline(side, lap > 0)),
+      ...SIDES.map((side) => sewNeckline(side, lap !== undefined)),
       ...SIDES.map((side) => sewRuns(`${side}.fold`, "leaf", "stand", [`bottom.${side}`], [`top.${side}`])),
     ],
     // The leaf turns down over the stand along the seam between them.
@@ -108,10 +126,9 @@ export function shirtCollar(
           at: { type: "run", piece: "leaf", run },
         }),
       ),
-      { type: "ledge", id: "topButton", at: { type: "run", piece: "stand", run: "left" } },
+      ...mount.sites!,
     ],
-    // On the centre front, where the closure joins both ends.
-    solids: [solidAt("topButton", params.button ?? GARMENT_FASTENERS.shirtButton, { y: -lap })],
+    solids: mount.solids,
     limits: [
       ...garmentLimits("collar", { standHeight, leafWidth }, ["standHeight", "leafWidth"], {
         above: 0,

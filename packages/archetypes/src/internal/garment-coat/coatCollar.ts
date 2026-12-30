@@ -4,7 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCoat as Coat } from "../../models/garment/AutoMovieArchetypeCoat";
+import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
+import { garmentDifference } from "../garment-pattern/garmentDifference";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import { collarBack } from "../garment-shirt/collarBack";
@@ -28,7 +30,7 @@ const SIDES = ["left", "right"] as const;
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): a collar of cloth,
  *   undercollar and canvas
  */
-export function coatCollar(params: Coat.IParams, lap: number): IGarmentPart {
+export function coatCollar(params: Coat.IParams, lap?: number): IGarmentPart {
   const neck = coatNeck(params);
   if (neck.type === "stand")
     return shirtCollar(params, neck.params.collar, lap);
@@ -41,6 +43,7 @@ export function coatCollar(params: Coat.IParams, lap: number): IGarmentPart {
     "collar",
     !!notched,
   );
+  const edge = { at: 0, plus: { "lapel.edge": 1 } };
   const behind = (
     side: "left" | "right",
   ): IAutoMovieGarmentDeclaration.IPoint => ({
@@ -53,15 +56,25 @@ export function coatCollar(params: Coat.IParams, lap: number): IGarmentPart {
       // The neckline runs straight, and its last stretch is cut on the facing.
       // The neckline's lowest place is found again here from the pieces, where
       // the front's point `facing` lies.
-      ...(notched ? [{ id: "gorgeLowest", value: {
-        type: "product" as const, values: [notched.frontDrop, (params.halfNeck - params.placket) / (params.halfNeck + lap)],
-      } }] : []),
+      { id: "lapel.edge", value: { type: "product", values: [-1, lap ?? 0] } },
+      { id: "lapel.origin", value: { type: "sum", values: [GARMENT_STAND.middle, "lapel.edge"] } },
+      ...(notched ? [
+        { id: "gorgeLowest", value: {
+          type: "product" as const, values: [notched.frontDrop, {
+            type: "quotient" as const,
+            numerator: garmentDifference(params.halfNeck, params.placket),
+            denominator: { type: "sum" as const, values: [params.halfNeck, lap ?? 0] },
+          }],
+        } },
+        { id: "gorge.length", value: garmentDifference(notched.collar.lapel, notched.collar.notch) },
+        { id: "gorge.angle", value: notched.collar.notchAngle ?? 45 },
+      ] : []),
     ],
     unknowns,
     solve,
     pieces: [
-      ...SIDES.map((side) => coatLapel(neck.params, side, lap)),
-      notched ? coatNotchedCollar(notched, lap)
+      ...SIDES.map((side) => coatLapel(neck.params, side, edge)),
+      notched ? coatNotchedCollar(notched, edge)
         : collarBack({ id: "collar", height: width, level: width, allowance: params.allowance.neck }),
     ].map((piece) => ({ ...piece, plies: params.plies?.collar ?? (notched ? PLIES : 1) })),
     seams: [

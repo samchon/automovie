@@ -18,7 +18,8 @@ export function layOver(
   if (!roots.length) return place;
   let { forest, view }: IPlace = place;
   for (const root of roots) {
-    view += `|${root.key}`;
+    // A name can contain a separator or an entire following root key.
+    view += `|${root.key.length}:${root.key}`;
     const existing: IRoot | undefined = forest.roots.get(root.key);
     const hasTold: boolean = root.told !== undefined && root.told.length > 0;
     const sameAdmission: boolean = hasTold

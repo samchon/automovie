@@ -62,7 +62,7 @@ export function declareStageCarriagePart(
             `${name}Arm`,
             rodPiece(params.axleRadius, arm, {
               matter: "steel",
-              at: [times(2 * side, times(0.5, plus(chassisWidth, arm))), wheelRadius, 0],
+              at: [times(side, plus(chassisWidth, arm)), wheelRadius, 0],
               turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
             }),
           ];

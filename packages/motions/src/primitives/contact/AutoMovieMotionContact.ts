@@ -24,6 +24,10 @@ import { joined } from "../../internal/statement/joined";
 import { labelled } from "../../internal/statement/labelled";
 import { led } from "../../internal/statement/led";
 import { placed } from "../../internal/statement/placed";
+import { sharedDirections } from "../../internal/statement/sharedDirections";
+import { sharedFrame } from "../../internal/statement/sharedFrame";
+import { sharedNumber } from "../../internal/statement/sharedNumber";
+import { sharedScalar } from "../../internal/statement/sharedScalar";
 import { stated } from "../../internal/statement/stated";
 import { stood } from "../../internal/statement/stood";
 import { supported } from "../../internal/statement/supported";
@@ -217,7 +221,9 @@ export namespace AutoMovieMotionContact {
   export function slide(props: ISlide): IAutoMovieStagingGroup {
     return act(
       props,
-      ({ arrives, lasts: takes, stance, way, a, b, ...join }) => {
+      ({ arrives, lasts: takes, stance, way, a: surface, b: moving, ...join }) => {
+        const a = sharedFrame("@Contact/surface", surface);
+        const b = sharedFrame("@Contact/moving", moving);
         const { moments } = meets("contact", arrives, takes);
         const interval: IAutoMovieStagingInterval = during(
           at("contact"),
@@ -258,7 +264,9 @@ export namespace AutoMovieMotionContact {
    * @returns The act with the moments `begin` and `end`.
    */
   export function roll(props: IRoll): IAutoMovieStagingGroup {
-    return act(props, ({ way, lasts: stays, a, b, ...join }) => {
+    return act(props, ({ way, lasts: stays, a: surface, b: moving, ...join }) => {
+      const a = way === null ? surface : sharedFrame("@Contact/surface", surface);
+      const b = way === null ? moving : sharedFrame("@Contact/moving", moving);
       const { moments, end } = lasts("begin", stays);
       const interval: IAutoMovieStagingInterval = during(at("begin"), end);
       return {
@@ -301,7 +309,7 @@ export namespace AutoMovieMotionContact {
      *
      * @minimum 0
      */
-    readonly clear: number;
+    readonly clear: IAutoMovieStagingNumber;
   }
   export namespace IPress {
     /** One place. */
@@ -326,7 +334,14 @@ export namespace AutoMovieMotionContact {
    *   0, `contact0` and `leave0`.
    */
   export function press(props: IPress): IAutoMovieStagingGroup {
-    return act(props, ({ end, sites, hold: held, force, clear }) => ({
+    const end: IAutoMovieFrameReference = props.sites.length === 1
+      ? props.end : sharedFrame("@Contact/end", props.end);
+    const clear = sharedNumber("@Contact/clear", props.clear);
+    const held = props.hold === undefined || props.sites.length === 1
+      ? props.hold : sharedDirections("@Contact/hold", props.hold);
+    const force = props.force === null || props.sites.length === 1
+      ? props.force : sharedScalar("@Contact/force", props.force);
+    return act(props, ({ sites }) => ({
       moments: [
         ...sites.flatMap((
           { when, lasts: stays }: IPress.ISite,
@@ -396,6 +411,18 @@ export namespace AutoMovieMotionContact {
           ? after("contact", at("begin"), 0)
           : comes("contact", at("begin"), arrives);
         const { moments, end } = lasts(`value${values.length - 1}`, stays);
+        // A reference or deferred duration may put contact exactly at the start.
+        const wait: readonly StatementDraft[] = arrives === undefined || arrives === 0 ? [] : [{
+          type: "lock",
+          id: "waits",
+          coordinates: [coordinate],
+          ...(typeof arrives === "number"
+            ? { during: during(at("begin"), at("contact")) }
+            : {
+                during: during(at("begin"), end),
+                while: { type: "not" as const, of: { type: "after" as const, moment: at("contact") } },
+              }),
+        }];
         const reached = (index: number): IAutoMovieInstantReference =>
           at(index === 0 ? "contact" : `value${index - 1}`);
         return {
@@ -409,12 +436,7 @@ export namespace AutoMovieMotionContact {
           ],
           lasting: borne(stance, end),
           way: [
-            ...(arrives === undefined ? [] : [{
-              type: "lock" as const,
-              id: "waits",
-              during: during(at("begin"), at("contact")),
-              coordinates: [coordinate],
-            }]),
+            ...wait,
             joined("holds", during(at("contact"), end), a, b, {
               ...join,
               begin: arrives === undefined

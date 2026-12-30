@@ -9,6 +9,7 @@ import { after } from "../../internal/statement/after";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
 import { labelled } from "../../internal/statement/labelled";
+import { sharedNumber } from "../../internal/statement/sharedNumber";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
 
@@ -75,13 +76,15 @@ export namespace AutoMovieMotionYield {
         },
       });
       const way: StatementDraft[] = [];
-      if (!on.some(({ delay }) => delay !== undefined)) way.push(giveAt("gives", on));
+      // Keep the empty addition visible to the staging reader for its own findings.
+      if (on.length === 0) way.push(giveAt("gives", on));
       else {
         // Only adjacent targets with an identical literal delay can share a law.
         // A draw must keep both its original statement id and its field within that statement.
         let run: IYield["on"][number][] | undefined;
         let previous: number | undefined;
-        for (const [index, { delay, ...target }] of on.entries()) {
+        for (const [index, { delay: offset, ...target }] of on.entries()) {
+          const delay = offset === undefined ? undefined : sharedNumber(`@Yield/delay${index}`, offset);
           const plain = typeof delay !== "object" && (target.type === "coordinate"
             ? typeof target.factor === "number"
             : (target.frame.type === "body" || target.frame.type === "world") &&

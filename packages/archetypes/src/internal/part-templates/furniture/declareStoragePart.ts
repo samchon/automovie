@@ -1,12 +1,11 @@
-import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeBookcase as Bookcase } from "../../../models/furniture/AutoMovieArchetypeBookcase";
 import { AutoMovieArchetypeDrawerUnit as DrawerUnit } from "../../../models/furniture/AutoMovieArchetypeDrawerUnit";
 import { AutoMovieArchetypeHingedCabinet as HingedCabinet } from "../../../models/furniture/AutoMovieArchetypeHingedCabinet";
 import { AutoMovieArchetypeStorage as Storage } from "../../../models/furniture/AutoMovieArchetypeStorage";
-import { builtCount } from "../../authored-measures/builtCount";
+import { MOST_COPIES } from "../../authored-measures/MOST_COPIES";
 import { STORAGE_MODELS } from "../../storage-mechanisms/STORAGE_MODELS";
-import type { IStatedCount } from "../IStatedCount";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
@@ -14,13 +13,13 @@ import type { PartMeasure } from "../mechanism/PartMeasure";
 import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
 import { caseSolids } from "../mechanism/caseSolids";
-import { catalogued } from "../mechanism/catalogued";
 import { cornerCopies } from "../mechanism/cornerCopies";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
 import { following } from "../mechanism/following";
 import { heft } from "../mechanism/heft";
 import { least } from "../mechanism/least";
+import { memberGroup } from "../mechanism/memberGroup";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
 import { plus } from "../mechanism/plus";
@@ -62,13 +61,17 @@ export function declareStoragePart(params: Storage.IPartParams = {}): IAutoMovie
   const like: Storage.Kind = own === undefined ? kind : alike(own);
   const listed: Partial<Record<string, Readonly<Record<string, object>>>> = STORAGE_MODELS;
   const { mass: empty, ...figures } = usual(like);
+  // The published middle option of each catalogue, independent of property order.
+  const standard = { wardrobe: "CLIP top 95", chest: "3832-E14", locker: "12x18",
+    bookcase: "only", filingCabinet: "only" } as const;
+  const options = listed[like] ?? { only: {} };
   const size = sized<Dimension>(
     {
       ...Storage.REFERENCE.locker,
       ...Storage.REFERENCE.bookcase,
       ...Storage.REFERENCE[like],
       ...figures,
-      ...catalogued(listed[like] ?? { only: {} }, model),
+      ...options[model ?? standard[like]],
     },
     stated,
   );
@@ -119,64 +122,64 @@ export function declareStoragePart(params: Storage.IPartParams = {}): IAutoMovie
     push: padContact([depth, crown], [x, times(0.5, crown), 0], facing("+x")),
     top: padContact([width, depth], [0, crown, 0], facing("+y")),
   };
-  const shelf = (name: string, over: PartMeasure): void => {
-    solids[name] = blockSolid(
+  const shelf = (over: PartMeasure) => {
+    const board = blockSolid(
       material,
       [times(-0.5, inner), minus(over, panel), back],
       [times(0.5, inner), over, mouth],
       heft(2),
     );
-    sites[name] = padContact(
+    const site = padContact(
       [inner, minus(mouth, back)],
       [0, over, times(0.5, plus(back, mouth))],
       facing("+y"),
     );
+    return { board, site };
   };
   const members: Record<string, IPartMember> = {};
-  const couplings: IAutoMovieModelCoupling[] = [];
   const pairs: (readonly [string, string])[] = [];
-  const counts: Record<string, IStatedCount> = {};
+  const groups: IAutoMoviePartAssembly.IGroup[] = [];
 
   if (form.front === "drawers") {
     const asked: number = drawers ?? form.drawers;
-    const count: number = builtCount(asked, 1);
-    counts.drawers = { count: asked, least: 1, reason: "A chest has a drawer." };
-    const pitch: PartMeasure = times(1 / count, minus(crown, below));
-    const slide: PartMeasure =
-      stated.slideLength ??
-      least(size.travel, minus(minus(mouth, back), size.rearGap));
-    for (let bay = 1; bay <= count; ++bay) {
-      const drawer = slidingDrawer(
-        { ...size, slideLength: slide },
-        {
-          key: String(bay),
-          material,
-          middle: plus(below, times(bay - 0.5, pitch)),
-          pitch,
-          inner,
-          back,
-          mouth,
-        },
-      );
-      Object.assign(solids, drawer.tracks);
-      Object.assign(members, drawer.members);
-      // The middle member comes out half as far and so keeps hold of both others.
-      couplings.push(following(`slide${bay}`, `drawer${bay}`, 0.5));
-    }
+    const pitch: PartMeasure = { operator: "/", left: minus(crown, below), right: asked };
+    const slide = stated.slideLength ?? least(size.travel, minus(minus(mouth, back), size.rearGap));
+    const drawer = slidingDrawer(
+      { ...size, slideLength: slide },
+      {
+        key: "{bay}",
+        material,
+        middle: plus(below, times(minus({ dimension: "{bay}" }, 0.5), pitch)),
+        pitch, inner, back, mouth,
+      },
+    );
+    groups.push({
+      count: { name: "drawers", value: asked, least: 1, most: MOST_COPIES, reason: "A chest has a drawer." },
+      index: "bay", first: 1,
+      each: memberGroup({
+        members: { body: { solids: drawer.tracks }, ...drawer.members },
+        couplings: [following("slide{bay}", "drawer{bay}", 0.5)],
+      }),
+    });
   } else {
-    if (form.shelves === "hat") shelf("shelf1", plus(foot, size.shelfHeight));
-    else {
-      const asked: number = shelves ?? form.shelves;
-      const count: number = builtCount(asked, 0);
-      counts.shelves = { count: asked, least: 0, reason: "A case can be one space." };
-      const room: PartMeasure = minus(ceiling, ground);
-      for (let board = 1; board <= count; ++board)
-        shelf(
-          `shelf${board}`,
-          raised
-            ? plus(plus(ground, times((board - 1) / count, room)), panel)
-            : plus(plus(ground, times(board / (count + 1), room)), times(0.5, panel)),
-        );
+    if (form.shelves === "hat") {
+      const hat = shelf(plus(foot, size.shelfHeight));
+      solids.shelf1 = hat.board;
+      sites.shelf1 = hat.site;
+    } else {
+      const asked = shelves ?? form.shelves;
+      const room = minus(ceiling, ground);
+      const index = { dimension: "{shelf}" } as const;
+      const { board, site } = shelf(raised
+        ? plus(plus(ground, times({ operator: "/", left: minus(index, 1), right: asked }, room)), panel)
+        : plus(plus(ground, times({ operator: "/", left: index, right: plus(asked, 1) }, room)), times(0.5, panel)));
+      groups.push({
+        count: { name: "shelves", value: asked, least: 0, most: MOST_COPIES, reason: "A case can be one space." },
+        index: "shelf", first: 1,
+        each: memberGroup({
+          members: { body: { solids: { "shelf{shelf}": board }, sites: { "shelf{shelf}": site } } },
+        }),
+      });
     }
     if (form.front === "doors") {
       const both: boolean = form.hinges === "both";
@@ -206,13 +209,32 @@ export function declareStoragePart(params: Storage.IPartParams = {}): IAutoMovie
       if (both) pairs.push(["leftDoor", "rightDoor"], ["leftPull", "rightPull"]);
     }
   }
-  return declareMechanismPart({
+  const assembly = declareMechanismPart({
     members: { body: { solids, sites }, ...members },
-    couplings,
+    ...(groups.length ? { groups } : {}),
     // A single door hinged on one jamb cannot open about the other jamb.
     ...(form.front === "doors" && form.hinges !== "both" ? {} : { pairs }),
     totalKg: mass ?? empty,
     drawings,
-    counts,
   });
+  if (model === undefined) return assembly;
+  const base = assembly.uses[assembly.base]!;
+  return {
+    ...assembly,
+    uses: {
+      ...assembly.uses,
+      [assembly.base]: {
+        ...base,
+        draw: {
+          family: like,
+          units: {},
+          ...base.draw,
+          choices: {
+            ...base.draw?.choices,
+            model: { value: model, options: Object.fromEntries(Object.keys(options).map((key) => [key, {}])) },
+          },
+        },
+      },
+    },
+  };
 }

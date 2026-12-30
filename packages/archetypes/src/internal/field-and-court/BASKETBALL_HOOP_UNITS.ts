@@ -14,4 +14,11 @@ export const BASKETBALL_HOOP_UNITS: Readonly<
   ring: "m",
   thickness: "m",
   width: "m",
+  rimRadius: "m",
+  mouthRadius: "m",
+  halfSector: "degrees",
+  rimEdge: "m",
+  rimNear: "m",
+  mouthEdge: "m",
+  mouthNear: "m",
 };

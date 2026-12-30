@@ -3,7 +3,7 @@ import {
   AutoMovieGeometryUnitStepOperations as U,
   AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { gapToHumanSkin } from "./gapToHumanSkin";
@@ -20,22 +20,49 @@ import { gapToHumanSkin } from "./gapToHumanSkin";
 export function leadHumanPalm(
   palm: IHumanLimbTube,
   arm: IHumanLimbTube,
+  notes?: IAutoMovieConstructionDiagnostic[],
 ): IHumanLimbTube {
   const { band } = palm.reach;
   if (!band) return palm;
   // ESTIMATE. Ease the change of support where the two skins cross over
   // a sixteenth of the mean wrist radius, so there is no ridge at zero gap.
   const ease = palm.girdle / 16;
+  const stylion: number | undefined = arm.rest?.stations.find(({ girth }) => girth.wristCircumference === 1)?.place;
+  const wrist = stylion === undefined ? undefined : arm.frame(stylion);
+  let reported = false;
   const shift = (
     point: AutoMovieVector3Tuple, out: AutoMovieVector3Tuple, place: number,
   ): number => {
     const gap: number | null = gapToHumanSkin(arm, point, out, palm.girdle);
-    if (!gap) return 0;
+    if (gap === null) {
+      // The axial projection can be valid even when the outward ray
+      // misses the arm. Only the first ring must lie on both skins.
+      if (notes && !reported && place === band.from && arm.placeOf(point) !== null) {
+        reported = true;
+        notes.push({
+          node: "palm", contract: "the wrist joins the palm",
+          detail: `No radial crossing of the arm at wrist point (${point.join(", ")}) mm. Kept the palm contour.`,
+        });
+      }
+      return 0;
+    }
+    if (gap === 0) return 0;
     // A straight blend takes support off the carpus as the centre of
     // the palm moves away. Let the outer skin carry more of the join.
     // The arm's share stays between t² and 1 - (1 - t)², so neither
     // side can grow past the two skins. Both ends keep their curvature.
-    const t = U.smootherstepClamped((band.to - place) / (band.to - band.from));
+    const progress: number = (place - band.from) / (band.to - band.from);
+    let t: number = U.smootherstepClamped(1 - progress);
+    if (wrist && t < 1) {
+      // The palm plane is oblique to the radius. Hold the forearm at
+      // its actual crossing on each ray, including the shorter side.
+      // ESTIMATE: release over half a wrist radius. A sharply flexed
+      // custom hand still reaches its own skin by the end of the band.
+      const axial: number = V.dot(V.sub(point, wrist.origin), wrist.along) + gap * V.dot(out, wrist.along);
+      const hold: number = (1 - U.smootherstepClamped(axial / (palm.girdle / 2)))
+        * (1 - U.smootherstepClamped(2 * progress - 1));
+      t += (1 - t) * hold;
+    }
     return gap * t * (1 + (1 - t) * gap / M.hypot(gap, ease));
   };
   return {

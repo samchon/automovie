@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeDragged as Dragged } from "../../../models/vehicles/land/AutoMovieArchetypeDragged";
-import { builtCount } from "../../authored-measures/builtCount";
+import { vehicleCopies } from "../vehicleCopies";
 import { DRAGGED_COLORS } from "../../wheeled-carriages/DRAGGED_COLORS";
 import { DRAGGED_CONSTRAINTS } from "../../wheeled-carriages/DRAGGED_CONSTRAINTS";
 import { DRAGGED_LIMITS } from "../../wheeled-carriages/DRAGGED_LIMITS";
@@ -11,7 +11,6 @@ import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
-import type { PartPoint } from "../mechanism/PartPoint";
 import { barSolid } from "../mechanism/barSolid";
 import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
@@ -26,6 +25,7 @@ import { plus } from "../mechanism/plus";
 import { pointContact } from "../mechanism/pointContact";
 import { sidePairs } from "../mechanism/sidePairs";
 import { sized } from "../mechanism/sized";
+import { product } from "../mechanism/product";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 
@@ -49,16 +49,9 @@ export function declareDraggedPart(params: Dragged.IPartParams): IAutoMoviePartA
     sized<Dragged.Dimension>({ ...DRAGGED_REFERENCE[kind], ...Dragged.REFERENCE[kind] }, stated),
     (size) =>
       declareMechanismPart({
-        members: { body: bodyOf(kind, size, paint, tines) },
+        members: { body: bodyOf(kind, size, paint) },
         ...(kind === "plough" ? { pairs: sidePairs("Grip") } : {}),
-        ...(kind === "harrow"
-          ? {
-              counts: {
-                bars: { count: tines.bars, least: 1, reason: "A bar carries the tines." },
-                each: { count: tines.each, least: 1, reason: "A bar has a tine to rake with." },
-              },
-            }
-          : {}),
+        ...(kind === "harrow" ? { groups: harrowRows(size, tines) } : {}),
         totalKg: size.mass,
         ...(drawings === undefined ? {} : { drawings }),
       }),
@@ -69,7 +62,6 @@ function bodyOf(
   kind: Dragged.Kind,
   size: Size,
   paint: Paint,
-  tines: Dragged.ITines,
 ): IPartMember {
   const hitch = (y: PartMeasure) =>
     pointContact([0, y, times(0.5, size.length)], facing("+y"));
@@ -79,7 +71,7 @@ function bodyOf(
       return { solids, sites: { ...sites, coupling: hitch(size.height) } };
     }
     case "harrow":
-      return { solids: harrow(size, paint, tines), sites: { coupling: hitch(size.height) } };
+      return { solids: harrow(size, paint), sites: { coupling: hitch(size.height) } };
     case "log": {
       const radius: PartMeasure = times(0.5, size.width);
       return {
@@ -123,15 +115,15 @@ function plough(size: Size, paint: Paint): Required<Pick<IPartMember, "solids" |
     handles[`handle${name}`] = barSolid(
       "oak",
       [radius, 0],
-      [times(0.5 * sign, standardWidth), beamRise, 0],
-      [times(0.5 * sign, size.handleSpread), handleHeight, times(-0.5, length)],
+      [times(times(0.5, sign), standardWidth), beamRise, 0],
+      [times(times(0.5, sign), size.handleSpread), handleHeight, times(-0.5, length)],
       wood,
     );
   const hold = (sign: 1 | -1) =>
     gripContact(
       size.gripLength,
       radius,
-      [times(0.5 * sign, size.handleSpread), handleHeight, times(-0.5, length)],
+      [times(times(0.5, sign), size.handleSpread), handleHeight, times(-0.5, length)],
       facing("+y", "+z"),
     );
   return {
@@ -182,46 +174,44 @@ function plough(size: Size, paint: Paint): Required<Pick<IPartMember, "solids" |
 function harrow(
   size: Size,
   paint: Paint,
-  tines: Dragged.ITines,
 ): Readonly<Record<string, IPartSolid>> {
   const { width, length, height, barWidth, barHeight } = size;
   const wood = { ...BY_VOLUME, color: paint.wood };
   const run: PartMeasure = minus(length, times(2, barWidth));
   const end: PartMeasure = times(0.5, minus(length, barWidth));
-  // Each bar and each tine stands in the middle of its share of the span.
-  const share = (index: number, count: number, span: PartMeasure): PartMeasure =>
-    times((index + 0.5) / count - 0.5, span);
-  const bars: Record<string, PartPoint> = {};
-  const points: Record<string, PartPoint> = {};
-  const beside: number = builtCount(tines.bars, 1);
-  const each: number = builtCount(tines.each, 1);
-  for (let bar = 0; bar < beside; ++bar) {
-    const x: PartMeasure = share(bar, beside, width);
-    bars[`${bar}`] = [x, height, 0];
-    for (let tine = 0; tine < each; ++tine) points[`${bar}-${tine}`] = [x, 0, share(tine, each, run)];
-  }
+
   return {
     frame: boxSolid("oak", [width, barHeight, barWidth], [0, height, end], {
       ...wood,
       copies: { front: [0, height, end], rear: [0, height, times(-1, end)] },
     }),
-    ...(beside === 0
-      ? {}
-      : {
-          bar: boxSolid("oak", [barWidth, barHeight, run], [0, height, 0], { ...wood, copies: bars }),
-        }),
-    ...(beside * each === 0
-      ? {}
-      : {
-          tine: tubeSolid(
-            "wroughtIron",
-            [times(0.5, size.tineDiameter), 0],
-            plus(height, times(0.5, barHeight)),
-            [0, 0, 0],
-            { color: paint.metal, copies: points },
-          ),
-        }),
+    bar: boxSolid("oak", [barWidth, barHeight, run], [0, height, 0], { ...wood, copies: {} }),
+    tine: tubeSolid(
+      "wroughtIron",
+      [times(0.5, size.tineDiameter), 0],
+      plus(height, times(0.5, barHeight)),
+      [0, 0, 0],
+      { color: paint.metal, copies: {} },
+    ),
   };
+}
+
+/** Each bar and each tine stands in the middle of its share of the span. */
+function harrowRows(size: Size, tines: Dragged.ITines): readonly IAutoMoviePartAssembly.IGroup[] {
+  const share = (index: PartMeasure, count: number, span: PartMeasure): PartMeasure =>
+    product(minus({ operator: "/", left: plus(index, 0.5), right: count }, 0.5), span);
+  const x = share({ dimension: "{bar}" }, tines.bars, size.width);
+  const z = share({ dimension: "{tine}" }, tines.each, minus(size.length, times(2, size.barWidth)));
+  const count = { name: "each", value: tines.each, least: 1, reason: "A bar has a tine to rake with." };
+  return [{
+    index: "bar",
+    count: { name: "bars", value: tines.bars, least: 1, reason: "A bar carries the tines." },
+    each: {
+      ...vehicleCopies("{bar}", { bar: [x, size.height, 0] }),
+      groups: [{ index: "tine", count, each: vehicleCopies("{bar}-{tine}", { tine: [x, 0, z] }) }],
+    },
+    empty: { groups: [{ index: "tine", count }] },
+  }];
 }
 
 /** A bed on two supports over the runners, which fill what those leave of the height. */

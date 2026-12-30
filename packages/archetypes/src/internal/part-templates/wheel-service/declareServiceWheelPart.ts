@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWheelService as WheelService } from "../../../models/vehicles/land/AutoMovieArchetypeWheelService";
+import { sidesAlike } from "../../contact-surfaces/sidesAlike";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
@@ -45,7 +46,7 @@ export function declareServiceWheelPart(
       [face, radius, times(side, radius)],
       facing(side === 1 ? "+z" : "-z", "+y"),
     );
-  return declareMechanismPart({
+  const wheel = declareMechanismPart({
     members: {
       body: {
         solids: {
@@ -92,4 +93,5 @@ export function declareServiceWheelPart(
     totalKg: params.mass ?? 18,
     drawings: params.drawings,
   });
+  return { ...wheel, rig: { ...wheel.rig, symmetries: sidesAlike([["leftGrip", "rightGrip"]], "z") } };
 }

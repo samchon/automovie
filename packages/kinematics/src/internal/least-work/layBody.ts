@@ -13,9 +13,9 @@ import type { IBaseUse } from "./IBaseUse";
 import type { IBodyBases } from "./IBodyBases";
 import type { IKeyedCurves } from "./IKeyedCurves";
 import type { IRootAxes } from "./IRootAxes";
+import { connectedCoordinates } from "./connectedCoordinates";
 import { coordinateFreedom } from "./coordinateFreedom";
 import { coordinateTolerance } from "./coordinateTolerance";
-import { couplingCoordinates } from "./couplingCoordinates";
 import { followCouplings } from "./followCouplings";
 import { layRoot } from "./layRoot";
 import { layTrack } from "./layTrack";
@@ -57,26 +57,7 @@ export function layBody(
     end: second(to),
   };
   const wantRoot: boolean = only?.root ?? true;
-  let wantCoords: ReadonlySet<number> | null = only?.coordinates ?? null;
-  if (wantCoords !== null && wantCoords.size > 0 && rig.couplings.length > 0) {
-    // Expand demanded coordinates to their coupling connected component so coupled followers stay exact.
-    const expanded = new Set<number>(wantCoords);
-    let grew = true;
-    while (grew) {
-      grew = false;
-      for (const coupling of rig.couplings) {
-        const members = couplingCoordinates(rig, coupling);
-        if (!members.some((c) => expanded.has(c))) continue;
-        for (const c of members) {
-          if (!expanded.has(c)) {
-            expanded.add(c);
-            grew = true;
-          }
-        }
-      }
-    }
-    wantCoords = expanded;
-  }
+  const wantCoords = only?.coordinates ? connectedCoordinates(rig, only.coordinates) : null;
   const axes: IRootAxes | null = wantRoot ? rootAxes(ground, body, way, life.start) : null;
   const bases: IBodyBases = readBases(
     staging,

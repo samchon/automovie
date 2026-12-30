@@ -4,9 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFootwear as Foot } from "../../models/garment/AutoMovieArchetypeFootwear";
-import type { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
-import { assembleGarment } from "../garment-assembly/assembleGarment";
-import { declareStrip } from "../garment-assembly/declareStrip";
+import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 
@@ -22,7 +20,7 @@ export function declareFootwear(
     cloth?: D.IPiece["fabric"],
     free?: G.IStrip["free"],
   ): G.IBlock =>
-    declareStrip({ id, width, length: depth, allowance, fabric: cloth, free });
+    G.strip({ id, width, length: depth, allowance, fabric: cloth, free });
   const quarter = (id: "left" | "right"): D.IPiece => {
     const right: boolean = id === "right";
     const throat = { id: "throat", allowance, opening: "mouth" };
@@ -36,17 +34,18 @@ export function declareFootwear(
         { ...right ? throat : roof, from: { x: length, y: height } },
         {
           ...right ? roof : throat,
-          from: { x: right ? vamp : length - vamp, y: height },
+          from: { x: right ? vamp : { at: length, plus: { vamp: -1 } }, y: height },
         },
         { id: right ? "toe" : "heel", from: { x: 0, y: height }, allowance },
       ],
     };
   };
-  return assembleGarment(location, {
+  return G.draft(location, {
     id: "footwear", density, fabric, spacing,
+    figures: [{ id: "vamp", value: vamp }],
     parts: [
       strip("sole", length, params.sole),
-      { pieces: [quarter("left"), quarter("right")] },
+      G.panel(quarter("left")), G.panel(quarter("right")),
       strip("toe", height),
       strip("counter", height, params.counter, { top: "mouth" }),
       strip("vamp", vamp),
@@ -68,6 +67,7 @@ export function declareFootwear(
         ];
       }),
     ],
+    passages: params.passages,
     sites: [
       { type: "socket", id: "mouth", at: { type: "opening", opening: "mouth" }, depth: height },
       { type: "ledge", id: "tongueGrip", at: { type: "run", piece: "tongue", run: "top" } },

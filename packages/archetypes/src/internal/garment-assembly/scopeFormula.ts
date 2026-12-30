@@ -12,6 +12,8 @@ export function scopeFormula(
     case "section":
     case "section-height":
       return value;
+    case "quotient":
+      return { ...value, numerator: visit(value.numerator), denominator: visit(value.denominator) };
     case "tan":
       return { ...value, degrees: visit(value.degrees) };
     case "leastBy":

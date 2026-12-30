@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import type {
   AutoMovieStagingFindingKind,
   IAutoMovieResolvedRig,
@@ -1004,6 +1005,46 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     near(simulate({ ...props, start: first.end, interval: { start: second, end: 0.5 } }).end[0].speeds[0], size / mass, 1e-6, "speed of the request that goes on");
   });
 
+  test("a free impulse changes both stored rates at the event and needs only flight work", (): void => {
+    for (const frames of [8, 16]) {
+      const second: number = (frames / 2 + 0.25) / 60;
+      const interval = { start: 0, end: frames / 60 };
+      const props = {
+        interval, gravity: zero, start: [at(0, [0, 0, 0])],
+        bodies: [crate(0, 2, [0.1, 0.1, 0.1])],
+        laws: [push(0, zero, 3, second), push(0, zero, 1, second)],
+      };
+      const flight = simulate(props);
+      const place = flight.pieces[0]!.place!;
+      const after: number = place.times.indexOf(second);
+      assert.ok(after > 0);
+      const before: number = after - 1;
+      const width: number = second - place.times[before]!;
+      near(Cubic.cubicRate(place.coefficients, 12 * before, width), 0, 1e-12, "before");
+      near(Cubic.cubicValue(place.coefficients, 12 * before, width), 0, 1e-12, "at impulse");
+      near(place.coefficients[12 * after]!, 0, 1e-12, "position on departure");
+      near(place.coefficients[12 * after + 1]!, 2, 1e-12, "after");
+      near(flight.end[0]!.places[0]!, 2 * (interval.end - second), 1e-12, "distance");
+      // One free body per frame, with one extra interval split at the impulse.
+      const limited = ask({ ...props, most: 2_000 * (frames + 1) });
+      assert.ok(limited.success);
+      assert.deepEqual(limited.value, flight);
+      // A timestamp rounded by one binary64 ulp belongs to the same event.
+      const adjacent = simulate({
+        ...props,
+        laws: [props.laws[0]!, push(0, zero, 1, second + Number.EPSILON * second)],
+      });
+      near(adjacent.end[0]!.speeds[0]!, 2, 1e-12, "each impulse contributes once");
+      // A chain of close times can reach beyond the first group's width.
+      const gap: number = 3 / 4_294_967_296;
+      const chain = simulate({
+        ...props,
+        laws: [0, 1, 2].map((i) => push(0, zero, 2, second + i * gap)),
+      });
+      near(chain.end[0]!.speeds[0]!, 3, 1e-12, "no lost or repeated group members");
+    }
+  });
+
   test("a push on a link behind loose joints spreads over all that hangs on it", (): void => {
     const [length, mass, size]: [number, number, number] = [0.5, 1, 0.01];
     // Alone it turns about its hinge.
@@ -1386,5 +1427,59 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     near(last(told({ bodies: [body], led: [plate()], start, most: 10 }, ["undecided"], "too few operations"))[1], 0.3, 1e-9, "it stands");
     const swinging = { start: [swung(1, 0.5, 0.5)] };
     assert.deepEqual(last(told({ ...swinging, bodies: [chain(1, 0.5, 1, { friction: undefined })] }, ["missing"], "an unknown friction")), last(simulate({ ...swinging, bodies: [chain(1, 0.5, 1)] })), "it swings without friction");
+  });
+
+  test("keeps a tangentially released rotating sphere within caller distance tolerance after separating from a swinging arm (#8853)", (): void => {
+    const radius: number = 0.05;
+    const reach: number = 1.05;
+    const mass: number = 0.5;
+    const inertia: number = 0.4 * mass * radius * radius;
+    const s2: number = Math.SQRT1_2;
+    const vy0: number = reach * Math.SQRT2 * Math.PI;
+    const vz0: number = -reach * Math.SQRT2 * Math.PI;
+    const y0: number = 1 + reach * s2;
+    const z0: number = reach * s2;
+    const sphere: IAutoMovieRigSolid = { kind: "sphere", id: "ball", material: "wood", radius, transform: { position: zero, rotation: still } };
+    const start: readonly IState[] = [{
+      part: { body: 0, link: null, loose: null },
+      places: Float64Array.of(0, y0, z0, -0.2705980500730985, -0.2705980500730985, -0.6532814824381883, 0.6532814824381883),
+      speeds: Float64Array.of(0, vy0, vz0, -360, 0, 0),
+      rest: null,
+      memory: new Float64Array(0),
+    }];
+    // Led arm solid starts touching the sphere at t = 0.125 s and recedes radially,
+    // exercising initial near-pair stepping followed by analytical free flight.
+    const armCurve = (kind: IAutoMovieStagedCurve["kind"], values: readonly number[], rates: readonly number[] = []): IAutoMovieStagedCurve => ({
+      kind,
+      width: values.length as 1 | 3 | 4,
+      times: Float64Array.of(0.125, 100),
+      coefficients: Float64Array.from(values.flatMap((value, k) => [value, rates[k] ?? 0, 0, 0])),
+    });
+    const arm: AutoMoviePhysicsLooseSimulation.ILed = {
+      body: 9,
+      link: 0,
+      material: wood,
+      solid: { kind: "box", id: "beam", material: "wood", halfExtents: { x: 0.02, y: 0.02, z: 0.5 }, transform: { position: zero, rotation: still } },
+      move: {
+        place: armCurve("place", [0, 1 + 0.5 * s2, 0.5 * s2], [0, -s2, -s2]),
+        attitude: armCurve("attitude", [Math.sin(-Math.PI / 8), 0, 0, Math.cos(-Math.PI / 8)]),
+      },
+    };
+    const tolerance = { distance: 1e-5, angle: 1e-3, time: 1e-4 };
+    const found = simulate({
+      bodies: [free(0, mass, [inertia, inertia, inertia], [sphere])],
+      led: [arm],
+      contacts: [answers(0.5, 0)],
+      gravity: { x: 0, y: -G, z: 0 },
+      tolerance,
+      interval: { start: 0.125, end: 0.25 },
+      start,
+    });
+    assert.equal(found.events.length, 0);
+    const tangent: number = 1 + reach * s2 * (1 + Math.PI / 4);
+    const expectedY: number = tangent - G / 128;
+    const expectedZ: number = reach * s2 * (1 - Math.PI / 4);
+    near(last(found)[1], expectedY, tolerance.distance, "ballistic height at 0.25 s");
+    near(last(found)[2], expectedZ, tolerance.distance, "ballistic horizontal reach at 0.25 s");
   });
 });

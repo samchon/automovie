@@ -24,6 +24,7 @@ import { prepareLevelFrame } from "./prepareLevelFrame";
  * @param centre The point that the moment is about.
  * @param scale A length that measures the contacts, metres.
  * @param size Nonzero force used to scale the program, newtons.
+ * @param witness Whether to return the individual corner forces after proving feasibility.
  * @returns The force of each corner, contact by contact, newtons, or nothing where they
  *   cannot give it. An inconclusive search returns `undecided`.
  * @reference Kelley, The Cutting-Plane Method for Solving Convex Programs, Journal of
@@ -36,11 +37,11 @@ export function braceMassLoad(
   centre: Vector,
   scale: number,
   size: number,
+  witness: boolean = true,
 ): readonly Vector[][] | "undecided" | undefined {
-  const corners = contacts.flatMap((contact, index) =>
+  const corners = contacts.flatMap((contact) =>
     contact.corners.map((point) => ({
       contact,
-      index,
       arm: V.scale(V.subtract(point, centre), 1 / scale),
     })),
   );
@@ -88,21 +89,17 @@ export function braceMassLoad(
       turned,
     );
   }
-  for (
-    const [index, { normal, share, force: stated, most, passes }] of
-    contacts.entries()
-  ) {
-    const own: readonly number[] = corners.flatMap(
-      (one, corner) => (one.index === index ? [corner] : []),
-    );
-    const length: number = V.length(force);
-    if (share !== null && length > 0) {
+  const length: number = V.length(force);
+  const direction: Vector | null = length > 0 ? V.scale(force, 1 / length) : null;
+  let next: number = 0;
+  for (const { normal, share, force: stated, most, passes, corners: points } of contacts) {
+    const first: number = next;
+    next += points.length;
+    const total = (way: Vector, low: number | null, high: number | null): void =>
+      bind(points.map((_, offset) => [first + offset, way]), low, high);
+    if (share !== null && direction) {
       const part: number = share * length / size;
-      bind(
-        own.map((corner) => [corner, V.scale(force, 1 / length)]),
-        part,
-        part,
-      );
+      total(direction, part, part);
     }
     if (normal && (stated !== null || most !== null)) {
       if (stated !== null && most !== null && stated > most) return undefined;
@@ -112,36 +109,28 @@ export function braceMassLoad(
           : stated !== null
             ? stated
             : most!;
-      bind(
-        own.map((corner) => [corner, normal]),
-        stated === null ? null : stated / size,
-        upper / size,
-      );
+      total(normal, stated === null ? null : stated / size, upper / size);
     }
     if (passes && (passes.least > -Infinity || passes.most < Infinity))
-      bind(own.map((corner) => [corner, passes.along]), passes.least > -Infinity ? passes.least / size : null, passes.most < Infinity ? passes.most / size : null);
+      total(passes.along, passes.least > -Infinity ? passes.least / size : null, passes.most < Infinity ? passes.most / size : null);
   }
-  for (
-    const [corner, { contact: { normal, friction, pull, slides } }] of
-    corners.entries()
-  ) {
+  next = 0;
+  for (const { normal, friction, pull, slides, corners: points } of contacts) {
+    const first: number = next;
+    next += points.length;
     if (!normal || pull === Infinity) continue;
-    bind([[corner, normal]], -(pull ?? 0) / size, null);
-    if (slides) {
-      if (pull === Infinity) continue;
-      bind([[corner, V.cross(normal, slides.against)]], 0, 0);
-      bind(
-        [[corner, V.addScaled(slides.against, normal, -slides.friction)]],
-        0,
-        slides.friction * (pull ?? 0) / size,
-      );
-      if (pull) bind([[corner, slides.against]], 0, null);
-      continue;
+    const frame = !slides && !friction ? prepareLevelFrame(normal) : null;
+    const across = slides ? V.cross(normal, slides.against) : frame?.leave({ x: 1, y: 0, z: 0 });
+    const along = slides
+      ? V.addScaled(slides.against, normal, -slides.friction)
+      : frame?.leave({ x: 0, y: 0, z: 1 });
+    for (let corner = first; corner < next; ++corner) {
+      bind([[corner, normal]], -(pull ?? 0) / size, null);
+      if (!across || !along) continue;
+      bind([[corner, across]], 0, 0);
+      bind([[corner, along]], 0, slides ? slides.friction * (pull ?? 0) / size : 0);
+      if (slides && pull) bind([[corner, slides.against]], 0, null);
     }
-    if (friction) continue;
-    const { leave } = prepareLevelFrame(normal);
-    bind([[corner, leave({ x: 1, y: 0, z: 0 })]], 0, 0);
-    bind([[corner, leave({ x: 0, y: 0, z: 1 })]], 0, 0);
   }
 
   for (let round: number = 0; round < ROUNDS; ++round) {
@@ -170,16 +159,15 @@ export function braceMassLoad(
         bind([[corner, V.addScaled(V.scale(aside, 1 / slide), normal, -friction)]], null, friction * (pull ?? 0) / size);
     }
     // What the corners of a contact need of its pull is at most the whole pull.
-    for (
-      const [index, { normal, friction: held, pull, slides, corners: { length: count } }] of
-      contacts.entries()
-    ) {
+    next = 0;
+    for (const { normal, friction: held, pull, slides, corners: { length: count } } of contacts) {
+      const first: number = next;
+      next += count;
       if (!normal || !pull || pull === Infinity || count === 1) continue;
       const friction: number | null = slides ? slides.friction : held;
       const terms: (readonly [corner: number, way: Vector])[] = [];
       let need: number = 0;
-      for (const [corner, one] of corners.entries()) {
-        if (one.index !== index) continue;
+      for (let corner = first; corner < next; ++corner) {
         const along: number = V.dot(forces[corner]!, normal);
         const aside: Vector = slides
           ? V.scale(
@@ -204,8 +192,11 @@ export function braceMassLoad(
       }
       if (need > pull / size + SLIDE) bind(terms, null, pull / size);
     }
-    if (rows.length === known)
-      return contacts.map((_, index) => forces.flatMap((one, corner) => (corners[corner]!.index === index ? [V.scale(one, size)] : [])));
+    if (rows.length === known) {
+      if (!witness) return [];
+      next = 0;
+      return contacts.map(({ corners: points }) => points.map(() => V.scale(forces[next++]!, size)));
+    }
   }
   return "undecided";
 }

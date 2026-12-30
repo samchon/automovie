@@ -7,6 +7,7 @@ export type IModelTables = Partial<
     | "features"
     | "joints"
     | "solids"
+    | "forms"
     | "contacts"
     | "sites"
     | "affordances"

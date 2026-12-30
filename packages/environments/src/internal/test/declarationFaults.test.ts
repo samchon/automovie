@@ -35,13 +35,15 @@ function inspect(owner: AutoMovieCompiler, subject: IAutoMovieEnvironmentContent
   assert.ok(drawings.value);
   assert.ok(drawings.value.some(({ placement }) => placement === "yard/neighbor"));
   return {
-    errors: result.success ? [] : result.errors.map(({ kind, segments, reason, causes }) => ({
-      kind, segments, reason, causes: causes?.map((cause) => cause.kind),
+    errors: result.success ? [] : result.errors.map(({ kind, segments, reason, value, causes }) => ({
+      kind, segments, reason, value, causes: causes?.map((cause) => cause.kind),
     })),
     warnings: result.warnings ?? [],
+    displayed: drawings.value.map(({ placement }) => placement),
+    rooms: result.value.spaces.map(({ path }) => path),
     drawings: drawings.value.filter(({ placement }) => placement === "yard/unit")
       .flatMap(({ model }) => model.parts.map(({ geometry, transform }) => ({ geometry, transform }))),
-    placed: result.value.placements.map(({ path, bounds }) => ({ path, bounds })),
+    placed: result.value.placements.map(({ path, frame, bounds }) => ({ path, frame, bounds })),
   };
 }
 
@@ -63,9 +65,17 @@ for (const fault of ["unknown relation", "missing model"] as const)
     };
     const before = read(session, false);
     assert.deepEqual(before.errors, []);
+    assert.deepEqual(before.warnings, []);
+    assert.deepEqual(before.placed.filter(({ path }) => path[0] === "unit").map(({ path }) => path),
+      [["unit", "target"], ["unit", "other"]]);
     const failed = read(session, true);
-    assert.ok(failed.errors.some(({ segments }) => segments.includes("target")), JSON.stringify(failed.errors));
-    assert.deepEqual(failed.placed.find(({ path }) => path[1] === "other"), before.placed.find(({ path }) => path[1] === "other"));
+    const at = ["entries", "unit", "content", "pieces", "target"];
+    assert.deepEqual(failed.errors.map(({ kind, segments, reason }) => [kind, segments, reason]), fault === "missing model"
+      ? [["reference", [...at, "model"], "Missing placed model."]]
+      : [["placement", [...at, "relation", "type"], "Unknown furniture relation"]], JSON.stringify(failed.errors));
+    assert.deepEqual(failed.warnings, []);
+    assert.deepEqual(failed.placed, before.placed.filter(({ path }) => path[1] !== "target"));
+    assert.deepEqual([...failed.displayed].sort(), ["yard/neighbor", "yard/unit/other"]);
     using fresh = new AutoMovieCompiler();
     assert.deepEqual(read(fresh, true), failed);
     assert.deepEqual(read(session, false), before);
@@ -90,8 +100,13 @@ test("plannedRoom removes dependent groups without hiding an independent cycle",
         anchor,
       },
     });
-    assert.deepEqual(plan.pieces?.map(({ id }) => id), ["first", "second", "anchor"]);
-    return inspect(owner, plan);
+    assert.deepEqual(plan.absent, ["empty"]);
+    assert.deepEqual(plan.pieces?.map(({ id }) => id), ["around", "across", "first", "second", "anchor"]);
+    const shot = inspect(owner, plan);
+    const kept = shot.placed.filter(({ path }) => path[0] === "unit").map(({ path }) => path[1]);
+    if (!cycle) assert.deepEqual(kept, ["first", "second", "anchor"]);
+    for (const id of ["empty", "across", "around"]) assert.ok(!kept.includes(id));
+    return shot;
   };
   const before = read(session, false);
   assert.deepEqual(before.errors, []);
@@ -100,6 +115,13 @@ test("plannedRoom removes dependent groups without hiding an independent cycle",
   const bad = read(session, true);
   assert.deepEqual(bad.warnings, []);
   assert.ok(bad.errors.some(({ reason }) => /cycl/i.test(reason)), JSON.stringify(bad.errors));
+  const pieces = ["entries", "unit", "content", "pieces"];
+  assert.deepEqual(bad.errors.map(({ kind, segments, causes }) => [kind, segments, causes]).sort(), [
+    ["placement", [...pieces, "second"], undefined],
+    ["dependency", [...pieces, "first"], ["placement"]],
+  ].sort(), JSON.stringify(bad.errors));
+  assert.deepEqual(bad.placed, before.placed.filter(({ path }) => path[0] !== "unit" || path[1] === "anchor"));
+  assert.deepEqual([...bad.displayed].sort(), ["yard/neighbor", "yard/unit/anchor"]);
   assert.deepEqual(bad.placed.find(({ path }) => path[1] === "anchor"), anchor);
   using fresh = new AutoMovieCompiler();
   assert.deepEqual(read(fresh, true), bad);
@@ -123,8 +145,12 @@ test("Feature.demand binds both size limits without changing the part", () => {
   const before = read(2, 1);
   assert.deepEqual(before.errors, []);
   for (const bad of [read(2, 0.5), read(0.5, 2)]) {
-    assert.ok(bad.errors.length, JSON.stringify(bad));
+    assert.deepEqual(bad.errors.map(({ kind, segments, causes }) => [kind, segments, causes]), [
+      ["dependency", ["entries", "unit", "content", "model", "slot", "demand", "maxSize", "x"], ["range"]],
+    ], JSON.stringify(bad.errors));
     assert.deepEqual(bad.placed, before.placed);
+    assert.deepEqual(bad.displayed, before.displayed);
+    assert.deepEqual(bad.drawings, before.drawings);
   }
   assert.deepEqual(read(2, 1), before);
 });
@@ -268,6 +294,28 @@ for (const kind of ["Building.building", "Layout.building", "Structure.building"
       assert.equal(reference.placed.filter(({ path }) => path.at(-1) === name).length, 1);
     const changed = read(owner, "conflict");
     assert.ok(changed.errors.some(({ kind }) => kind === "duplicate"), JSON.stringify(changed.errors));
+    if (kind !== "Track.carrier") {
+      const entry = kind === "Structure.building" ? "building" : "unit";
+      const panels = reference.placed.filter(({ path }) => path.at(-2) === "ground" &&
+        (path.at(-1) === "left" || path.at(-1) === "right"));
+      assert.deepEqual(panels.map(({ path }) => path.slice(-3)),
+        [[entry, "ground", "left"], [entry, "ground", "right"]]);
+      const [left, right] = panels;
+      assert.ok(left?.bounds && right?.bounds);
+      assert.ok(Math.abs(Math.abs(left.frame.position.x - right.frame.position.x) - 3) < 1e-9);
+      assert.notDeepEqual(left.bounds, right.bounds);
+      const authored = kind === "Structure.building" ? ["space", "layout", "entries", 0] : ["entries", 1];
+      assert.deepEqual(changed.errors.map(({ kind, segments, value, reason }) => [kind, segments, value, reason]), [
+        ["duplicate", [...authored, "content", "levels", 0, "openings", 1, "fill", "model", "id"],
+          "panel", "A sibling owns this id."],
+      ], JSON.stringify(changed.errors));
+      assert.deepEqual(changed.warnings, reference.warnings);
+      assert.deepEqual(changed.placed, reference.placed);
+      assert.deepEqual(changed.displayed, reference.displayed);
+      assert.deepEqual(changed.rooms, reference.rooms);
+      using isolated = new AutoMovieCompiler();
+      assert.deepEqual(read(isolated, "conflict"), changed);
+    }
     const reused = read(owner, "reuse");
     assert.deepEqual(reused.errors, []);
     assert.deepEqual(reused, reference);
@@ -552,46 +600,109 @@ for (const kind of ["Layout", "Lift", "Structure"] as const)
     assert.deepEqual(read(owner, false, false), before);
   });
 
-for (const kind of ["Layout", "Structure"] as const)
+for (const kind of ["Building", "Layout", "Structure"] as const)
   test(kind + ".building carries the cut and a tighter caller bound to the mounted filling", () => {
     using owner = new AutoMovieCompiler();
-    const read = (session: AutoMovieCompiler, width: number, bound: number) => {
+    const read = (session: AutoMovieCompiler, width: number, bound: number, height = 2) => {
+      const outline = [{ x: -width, y: 0 }, { x: width, y: 0 }, { x: width, y: height }, { x: -width, y: height }];
+      const edge = { from: { x: 0, z: 0 }, to: { x: 6, z: 0 } };
+      const fill = {
+        type: "model", aperture: "way", joints: ["swing"],
+        model: { part: plainDoor(), slot: { demand: { maxSize: { x: bound } } } },
+      } as const;
+      const hall = { x: 0, z: 0, width: 6, depth: 4 };
       const building: AutoMovieEnvironmentLayout.IBuildingProps = {
         color: "#887766", wallThickness: 0.15, slabThickness: 0.1,
         levels: [{ id: "ground", height: 3,
-          rooms: { hall: { type: "rectangle", value: { x: 0, z: 0, width: 6, depth: 4 } } },
+          rooms: { hall: { type: "rectangle", value: hall } },
           openings: [{
-            id: "exit", kind: "door", between: { from: "hall", to: null }, offset: 0, edge: { from: { x: 0, z: 0 }, to: { x: 6, z: 0 } },
-            outline: [{ x: -width, y: 0 }, { x: width, y: 0 }, { x: width, y: 2 }, { x: -width, y: 2 }],
-            fill: {
-              type: "model", aperture: "way", joints: ["swing"],
-              model: { part: plainDoor(), slot: { demand: { maxSize: { x: bound } } } },
-            },
+            id: "exit", kind: "door", between: { from: "hall", to: null }, offset: 0, edge, outline, fill,
           }],
         }],
       };
-      return inspect(session, kind === "Layout" ? AutoMovieEnvironmentLayout.building(building)
-        : AutoMovieEnvironmentStructure.building({ id: "building", building }));
+      const subject = kind === "Building" ? AutoMovieEnvironmentBuilding.building({
+        wallThickness: 0.15, slabThickness: 0.1, finish: { color: "#887766", roughness: 0.6 },
+        levels: [{
+          id: "ground", height: 3,
+          rooms: [{ id: "hall", outline: { type: "rectangle", ...hall } }],
+          openings: [{ id: "exit", kind: "door", wall: { from: "hall", to: null, edge }, outline, fill }],
+        }],
+      }) : kind === "Layout" ? AutoMovieEnvironmentLayout.building(building)
+        : AutoMovieEnvironmentStructure.building({ id: "building", building });
+      const declared = subject.type === "building" ? subject : subject.layout?.entries[0]?.content;
+      assert.ok(declared?.type === "building");
+      const opening = declared.levels[0]!.openings![0]!;
+      assert.deepEqual(opening.outline, outline);
+      assert.ok(opening.fill.type === "model" && "part" in opening.fill.model);
+      assert.deepEqual(opening.fill.model.slot?.demand, kind === "Building" ? { maxSize: { x: bound } } : {
+        maxSize: { x: bound }, mount: "mount", sites: { way: { surface: "patch" } }, controls: { swing: {} },
+      });
+      return inspect(session, subject);
     };
     const before = read(owner, 0.5, 2);
     assert.deepEqual(before.errors, []);
-    for (const [width, bound] of [[0.4, 2], [0.5, 0.8]] as const) {
+    assert.deepEqual(before.warnings, []);
+    const retained = (shot: typeof before) => shot.placed.filter(({ path }) =>
+      path.at(-1) === "exit" || path[0] === "neighbor");
+    assert.equal(retained(before).length, 2);
+    const frame = before.placed.find(({ path }) => path.at(-1) === "exit");
+    assert.ok(frame?.bounds);
+    assert.ok(Math.abs(frame.bounds.max.x - frame.bounds.min.x - 1) < 1e-9);
+    assert.ok(Math.abs(frame.bounds.max.y - frame.bounds.min.y - 2) < 1e-9);
+    const entry = kind === "Structure" ? "building" : "unit";
+    assert.deepEqual(frame.path, [entry, "ground", "exit"]);
+    assert.deepEqual(before.rooms, [[entry, "ground", "hall"]]);
+    const displayed = (shot: typeof before) => shot.displayed.filter((id) =>
+      id === "yard/neighbor" || id.endsWith("/exit")).sort();
+    assert.deepEqual(displayed(before), ["yard/neighbor", `yard/${entry}/ground/exit`].sort());
+    const at = [
+      ...(kind === "Structure" ? ["space", "layout"] : []),
+      "entries", entry, "content", "levels", "ground", "openings", "exit",
+      "fill", "model", "slot", "demand", "maxSize",
+    ];
+    for (const [width, bound, height, axis, limit] of [
+      [0.4, 2, 2, "x", 0.8], [0.5, 0.8, 2, "x", 0.8], [0.5, 2, 1.75, "y", 1.75],
+      [0.4, 0.75, 2, "x", 0.75], [0.4, 0.9, 2, "x", 0.8],
+    ] as const) {
       using fresh = new AutoMovieCompiler();
-      const bad = read(owner, width, bound);
-      assert.ok(bad.errors.some(({ reason }) => /size|bound|width|exceed/i.test(reason)), JSON.stringify(bad.errors));
-      assert.deepEqual(read(fresh, width, bound), bad);
+      const bad = read(owner, width, bound, height);
+      assert.deepEqual(bad.errors.map(({ kind, segments, causes }) => [kind, segments, causes]),
+        [["dependency", [...at, axis], ["range"]]], JSON.stringify(bad.errors));
+      assert.ok(bad.errors[0]!.reason.includes(`exceeding slot bound ${limit} m`), JSON.stringify(bad.errors));
+      assert.deepEqual(bad.warnings, before.warnings);
+      assert.deepEqual(retained(bad), retained(before));
+      assert.deepEqual(bad.rooms, before.rooms);
+      assert.deepEqual(displayed(bad), displayed(before));
+      assert.deepEqual(read(fresh, width, bound, height), bad);
+      assert.deepEqual(read(owner, 0.5, 2), before);
     }
-    assert.deepEqual(read(owner, 0.5, 2), before);
   });
 
 test("Layout.building leaves an unknown footprint discriminator for diagnosis", () => {
   using owner = new AutoMovieCompiler();
-  const hull = { type: "polygon", value: { vertices: [{ x: 0, z: 0 }, { x: 5, z: 0 }, { x: 1, z: 3 }] } } as const;
-  Reflect.set(hull, "type", "triangle");
-  const building = AutoMovieEnvironmentLayout.building({
-    color: "#887766", wallThickness: 0.15, slabThickness: 0.1,
-    levels: [{ id: "floor", height: 3, rooms: { hall: hull } }],
-  });
-  assert.equal(building.levels[0]!.rooms[0]!.outline.type, "triangle");
-  assert.ok(inspect(owner, building).errors.length);
+  const read = (session: AutoMovieCompiler, invalid: boolean) => {
+    const hull = { type: "polygon", value: { vertices: [{ x: 0, z: 0 }, { x: 5, z: 0 }, { x: 1, z: 3 }] } } as const;
+    if (invalid) Reflect.set(hull, "type", "triangle");
+    const building = AutoMovieEnvironmentLayout.building({
+      color: "#887766", wallThickness: 0.15, slabThickness: 0.1,
+      levels: [{ id: "floor", height: 3, rooms: { hall: hull } }],
+    });
+    assert.equal(building.levels[0]!.rooms[0]!.outline.type, invalid ? "triangle" : "polygon");
+    return inspect(session, building);
+  };
+  const before = read(owner, false);
+  assert.deepEqual(before.errors, []);
+  const bad = read(owner, true);
+  assert.deepEqual(bad.errors.map(({ kind, segments, reason }) => [kind, segments, reason]), [
+    ["placement", ["entries", "unit", "content", "levels", "floor", "rooms", "hall", "outline", "type"],
+      "Unknown room outline"],
+  ], JSON.stringify(bad.errors));
+  assert.deepEqual(bad.warnings, []);
+  assert.deepEqual(before.rooms, [["unit", "floor", "hall"]]);
+  assert.deepEqual(bad.rooms, []);
+  assert.deepEqual(bad.placed, before.placed.filter(({ path }) => path[0] === "neighbor"));
+  assert.deepEqual(bad.displayed, ["yard/neighbor"]);
+  using fresh = new AutoMovieCompiler();
+  assert.deepEqual(read(fresh, true), bad);
+  assert.deepEqual(read(owner, false), before);
 });

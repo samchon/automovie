@@ -11,6 +11,7 @@ import type { AutoMovieKinematicsLooseStopping } from "../../services/AutoMovieK
 import { AutoMovieKinematicsMovementWriting } from "../../services/AutoMovieKinematicsMovementWriting";
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
+import type { IMadeMovement } from "../leg-solving/IMadeMovement";
 import { locateDeclared } from "../staging-reading/locateDeclared";
 import type { IPlayedStaging } from "./IPlayedStaging";
 import { tellMissed } from "./tellMissed";
@@ -78,14 +79,11 @@ export function reportPlayed(
     loose.length === 0 &&
     played.movement.corrections.length === 0 &&
     played.movement.raised.length === 0;
-  const bare: ReturnType<typeof writeLaid> = isLaid
-    ? { success: true, value: motion }
+  const { bare, stops }: ReturnType<typeof writeLaid> = isLaid
+    ? { bare: { success: true, value: motion }, stops: played.movement.made?.beforeStops }
     : needsLaid(timed, played.movement, loose)
       ? writeLaid(timed, played.movement)
-      : {
-          success: true,
-          value: staging.statements.some(statesRate) ? motion : null,
-        };
+      : { bare: { success: true, value: staging.statements.some(statesRate) ? motion : null } };
   findings.push(...AutoMovieKinematicsFindingPlacing.read(bare));
   const ways: ReturnType<typeof AutoMovieKinematicsStepPlaying.ways> = AutoMovieKinematicsStepPlaying.ways(
     timed,
@@ -107,6 +105,10 @@ export function reportPlayed(
       parts: played.movement.added.parts,
       frames: listAddedFrames(played.movement),
     },
+    ...(stops?.size && staging.staging.report?.includes("removed") && {
+      unstopped: [...stops].flatMap(([body, curves]) =>
+        [...curves].map(([coordinate, curve]) => ({ body, coordinate, curve }))),
+    }),
     wanted: [
       ...(ways.success ? ways.value : []),
       ...played.movement.moved.flatMap(({ wanted }) => wanted),
@@ -231,17 +233,23 @@ function needsLaid(
   return false;
 }
 
-/** The motion before anything was corrected, or `null` where nothing states one. */
+/**
+ * The motion before anything was corrected, or `null` where nothing states one, with the curves
+ * of the joints that stopped at the end of their range in it.
+ */
 function writeLaid(
   timed: AutoMovieKinematicsStepPlaying.ITimed,
   movement: AutoMovieKinematicsStepPlaying.IMovement,
-): IAutoMovieStagingResult<IAutoMovieStagedMotion | null, IAutoMovieStagedMotion | null> {
+): {
+  readonly bare: IAutoMovieStagingResult<IAutoMovieStagedMotion | null, IAutoMovieStagedMotion | null>;
+  readonly stops?: IMadeMovement["beforeStops"];
+} {
   const isStated: boolean =
     movement.added.statements.length > 0 ||
     timed.staging.statements.some(
       ({ statement }) => statement.type === "base" || statement.type === "path",
     );
-  if (!isStated) return { success: true, value: null };
+  if (!isStated) return { bare: { success: true, value: null } };
   const bare: IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.IMovement> = AutoMovieKinematicsStepPlaying.move(
     timed,
     {
@@ -251,9 +259,9 @@ function writeLaid(
     },
   );
   return bare.success
-    ? AutoMovieKinematicsMovementWriting.write(timed, bare.value, {
-        name: null,
-        loose: [],
-      })
-    : bare;
+    ? {
+        bare: AutoMovieKinematicsMovementWriting.write(timed, bare.value, { name: null, loose: [] }),
+        stops: bare.value.made?.beforeStops,
+      }
+    : { bare };
 }

@@ -34,7 +34,7 @@ export function declareDeviceEdgeButton(
   colors: Readonly<Record<"key" | "plate", string>>,
 ): IDeviceEdgeButton {
   const recess = sum(key.depth, scaled(fit.room, key.travel));
-  const half = scaled(fit.plate / 2, key.length);
+  const half = scaled(scaled<never>(0.5, fit.plate), key.length);
   const length = scaled(fit.plate, key.length);
   const opening = {
     length: scaled(fit.opening, key.length),

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertHighDetailKeeps } from "../../../internal/test/archetypes/assertHighDetailKeeps";
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
@@ -86,7 +87,11 @@ test("keeps paired loads independently bound", () => {
   }
 });
 
-test("poses paired left and right loads independently and preserves detached load mass", () => {
+for (const [name, mount] of [
+  ["create", AutoMovieArchetypeLoadMount.create],
+  ["part", AutoMovieArchetypeLoadMount.part],
+] as const)
+test(`${name} poses paired left and right loads independently and preserves detached load mass`, () => {
   const leftPack = AutoMovieArchetypeLoadMount.loadBox({
     length: 0.45,
     height: 0.35,
@@ -99,29 +104,62 @@ test("poses paired left and right loads independently and preserves detached loa
     thickness: 0.2,
     kg: 18,
   });
-  const paired = AutoMovieArchetypeLoadMount.part({
+  const paired = mount({
     halfSpan: 0.28,
     padLength: 0.55,
     leftLoad: leftPack,
     rightLoad: rightPack,
   });
-  const leftOnly = AutoMovieArchetypeLoadMount.part({
+  const leftOnly = mount({
     halfSpan: 0.28,
     padLength: 0.55,
     leftLoad: leftPack,
   });
+  const rightOnly = mount({ halfSpan: 0.28, padLength: 0.55, rightLoad: rightPack });
   const fixture = openPartFixture({
     paired,
     leftOnly,
+    rightOnly,
     detachedRight: rightPack,
   });
   try {
     assert.ok(Math.abs(fixture.weigh("paired").mass - 30) <= 1e-6);
     assert.ok(Math.abs(fixture.weigh("leftOnly").mass - 12) <= 1e-6);
+    assert.ok(Math.abs(fixture.weigh("rightOnly").mass - 18) <= 1e-6);
     assert.ok(Math.abs(fixture.weigh("detachedRight").mass - 18) <= 1e-6);
+    for (const id of ["paired", "leftOnly", "rightOnly"]) {
+      const contacts = requireArchetypeFixture(fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id }, { type: "affordances" },
+      ));
+      const face = (key: string, width: number, depth: number) => {
+        const site = contacts.find((entry) => entry.id === key);
+        assert.ok(site && site.surface?.type === "patch", key);
+        assert.deepEqual(site.holds, {}, key);
+        assert.equal(site.surface.outline.length, 4);
+        for (const { x, z } of site.surface.outline) {
+          assertNear(Math.abs(x), width / 2, key);
+          assertNear(Math.abs(z), depth / 2, key);
+        }
+        return site.frame.translation;
+      };
+      assert.deepEqual(face("pad", 0.56, 0.55), { x: 0, y: 0, z: 0 });
+      for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
+        const key = side + "LoadGrip";
+        if (id !== "paired" && id !== side + "Only") {
+          assert.ok(!contacts.some((entry) => entry.id === key), key);
+          continue;
+        }
+        const { x, y, z } = face(key, 0.45, 0.35);
+        assertTriple([x, y, z], [sign * 0.48, 0, 0], key);
+        assertTriple(fixture.port(id, side + "Outer").out, [sign, 0, 0], key);
+      }
+    }
     assertTriple(fixture.port("paired", "leftOuter").at, [0.48, 0, 0], "left outer");
     assertTriple(fixture.port("paired", "rightOuter").at, [-0.48, 0, 0], "right outer");
     assertTriple(fixture.port("leftOnly", "rightMount").at, [-0.28, 0, 0], "open right mount");
+    assertTriple(fixture.port("rightOnly", "leftMount").at, [0.28, 0, 0], "open left mount");
+    assertTriple(fixture.port("leftOnly", "leftOuter").at, [0.48, 0, 0], "left load alone");
+    assertTriple(fixture.port("rightOnly", "rightOuter").at, [-0.48, 0, 0], "right load alone");
   } finally {
     fixture.close();
   }

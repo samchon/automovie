@@ -152,7 +152,7 @@ export namespace AutoMovieArchetypeHurdle {
 
   /** The band of each dimension that a race's rule measures. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand<IAutoMovieModelDeclaration.IExpression<never>>>>>>
   > = HURDLE_BANDS;
 
   /** The names a caller may choose from, by the parameter that takes them. */

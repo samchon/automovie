@@ -22,6 +22,7 @@ import type { IProblemView } from "./IProblemView";
 import { frameUnknowns } from "./frameUnknowns";
 import { imageStatement } from "./imageStatement";
 import { poseBody } from "./poseBody";
+import { problemValue } from "./problemValue";
 import { statementInterval } from "./statementInterval";
 import { writeFrameContent } from "./writeFrameContent";
 import { writeRootContent } from "./writeRootContent";
@@ -108,7 +109,7 @@ export function writeStatementContent(
           writeNumbers([...segments, "rate"], [own.rate]);
       }
     if (field.type === "value")
-      content.text(segments.join("."), JSON.stringify(value));
+      content.text(problemValue(segments), problemValue(value));
     if (field.type === "directions")
       content.text(...Object.entries(value as Readonly<Record<string, { readonly type: string } | undefined>>).flatMap((
       [name, own],
@@ -127,7 +128,7 @@ export function writeStatementContent(
     segments: Reading.ReadingPath,
     values: readonly number[],
   ): void {
-    content.text(segments.join("."));
+    content.text(problemValue(segments));
     content.ratios(...values);
     if (segments.some((segment): boolean => TIMED.has(String(segment))))
       content.lasts();
@@ -137,14 +138,14 @@ export function writeStatementContent(
     segments: Reading.ReadingPath,
     rotation: IAutoMovieQuaternion,
   ): void {
-    content.text(segments.join("."));
+    content.text(problemValue(segments));
     content.attitude(rotation);
   }
 
   function writeAtom(atom: ResolvedAtom): boolean {
     const [field] = atom.path;
     if (field === "during" || field === "when") return true;
-    content.text(atom.path.join("."));
+    content.text(problemValue(atom.path));
     switch (atom.type) {
       case "frame":
         return writeFrameContent(content, view, atom.frame);
@@ -167,7 +168,7 @@ export function writeStatementContent(
           if (named === undefined) return false;
           content.text(
             named.place,
-            staging.bodies[body]!.rig.digest,
+            view.rigNumber(staging.bodies[body]!.rig),
             ...links,
             "solids",
             ...solids,

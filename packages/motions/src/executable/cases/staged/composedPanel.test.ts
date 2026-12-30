@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying, AutoMovieKinematicsStagedSampling } from "@automovie/kinematics";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { beforeAll, describe, test } from "vitest";
 
 import { AutoMovieMotionControl, AutoMovieMotionVariation } from "../../../index";
 import { here } from "../../../internal/test/here";
@@ -436,7 +436,7 @@ test("plays both indicator roles through a registered model", (): void => {
     };
     const forward = AutoMovieMotionControl.turn({
       id: "forward",
-      ramp: 0.1,
+      ramp: 0.1, rampShare: 0.25,
       body: operatorPanel.id,
       control: "lhs",
       from: 0,
@@ -446,7 +446,7 @@ test("plays both indicator roles through a registered model", (): void => {
     });
     const back = AutoMovieMotionControl.turn({
       id: "back",
-      ramp: 0.1,
+      ramp: 0.1, rampShare: 0.25,
       body: operatorPanel.id,
       control: "lhs",
       from: 90,
@@ -562,7 +562,28 @@ test("plays both indicator roles through a registered model", (): void => {
   }
 });
 
-test("keeps fixed and released occurrences distinct", (): void => {
+describe("keeps fixed and released occurrences distinct", () => {
+  let session: ReturnType<typeof prepareTyreAttachment>;
+  beforeAll(() => {
+    session = prepareTyreAttachment();
+    return () => session.close();
+  });
+  test("rejects a missing mount and keeps the tyre until each stated release", () => session.checkSupport());
+  test("repeats one seeded release and changes the clock with another seed", () => session.checkClock());
+  test("returns the missed seat and the nearest motion of the fixed tyre", () => session.checkBlocked());
+  test("preserves the seat and angular velocity through the midpoint release", () => session.checkMidpoint());
+});
+
+test.each([7, 19])("replays a tyre release under both gravity directions with seed %i", (seed) => {
+  const session = prepareTyreAttachment();
+  try {
+    session.replay(seed);
+  } finally {
+    session.close();
+  }
+});
+
+function prepareTyreAttachment() {
   const buildAxle = (radius: number): IAutoMoviePart => {
     const base = block(0.4, 0.02, 0.4, {
       bearing: port(0, 0.01, 0),
@@ -694,11 +715,11 @@ test("keeps fixed and released occurrences distinct", (): void => {
             duration: seed === undefined
               ? { type: "table", by: "pace", rows: [{ at: 0, value: 1 }, { at: 1, value: 1.5 }] }
               : { type: "drawn", law: "even", mean: 1.25, deviation: 0.25, per: "body", key: "duration" },
-            ramp: 0.1,
+            ramp: 0.1, rampShare: 0.25,
           }),
           AutoMovieMotionControl.turn({
             id: "outside", body: "hubBody", control: "spin", from: 90, to: 180,
-            start: 1.6, duration: 0.4, ramp: 0.1,
+            start: 1.6, duration: 0.4, ramp: 0.1, rampShare: 0.25,
           }),
           AutoMovieMotionVariation.manner({
             id: "pace", body: "hubBody", of: ["variable"],
@@ -720,32 +741,10 @@ test("keeps fixed and released occurrences distinct", (): void => {
         assert.ok(nclose(observed, angle, 1e-2), `outside at ${second}: ${observed} versus ${angle}`);
       }
     };
-    const bad = scene("missingMount", 0, true);
-    if (bad.success) bad.value.close();
-    assert.ok(!bad.success && bad.errors.some(({ kind, reason }) => kind === "reference" && reason.includes("missingMount")), JSON.stringify(bad));
-    assert.equal(bad.value, null);
-    assert.ok(!Object.hasOwn(bad, "motion"));
-    for (const [level, end, open] of [[0, 1, false], [1, 1.5, false], [1, 1.5, true]] as const) {
-      const reader = requireValue(scene("mount", level, open));
-      try {
-        assert.equal(requireValue(reader.world("tyreBody", end, "left")).support, "hubBody");
-        assert.equal(requireValue(reader.world("tyreBody", end, "right")).support, open ? "hubBody" : undefined);
-        assert.equal(requireValue(reader.world("tyreBody", 2, "left")).support, open ? "hubBody" : undefined);
-        assert.ok(nclose(requireValue(reader.sample(end / 2)).values.spin!, 45, 1e-2));
-        outside(reader);
-      } finally {
-        reader.close();
-      }
-    }
-    for (const tyre of [looseTyre, clearTyre]) {
-      const masses = requireValue(compiler.model.product(tyre, { type: "masses" }));
-      assert.ok(nclose(Object.values(masses).reduce((sum, part) => sum + part, 0), 2, 1e-12));
-      assert.deepEqual(requireValue(compiler.model.product(tyre, { type: "unweighed" })), []);
-    }
     const flights: { end: number; y: number; speed: number; gravity: number }[] = [];
     const notices = new Set<string>();
-    const release = (seed: number, gravity = -9.81, clear = false): number => {
-      const trial = scene("mount", 0, false, seed, false, gravity, clear);
+    const release = (seed: number, gravity = -9.81, clear = false, models = parts) => {
+      const trial = models.scene(request("mount", 0, false, seed, false, gravity, clear));
       for (const { kind, reason } of trial.warnings ?? []) notices.add(kind + " " + reason);
       const reader = requireValue(trial);
       try {
@@ -757,126 +756,178 @@ test("keeps fixed and released occurrences distinct", (): void => {
         assert.equal(final.support, undefined);
         flights.push({ end, gravity, y: final.frame.xyz[1], speed: final.metresPerSecond[1] });
         assert.ok(end >= 1 && end <= 1.5, JSON.stringify(final));
-        assert.equal(requireValue(reader.world("tyreBody", end - 1e-6)).support, "hubBody");
-        assert.equal(requireValue(reader.world("tyreBody", end + 1e-6)).support, undefined);
+        const before = requireValue(reader.world("tyreBody", end - 1e-6));
+        const after = requireValue(reader.world("tyreBody", end + 1e-6));
+        assert.equal(before.support, "hubBody");
+        assert.equal(after.support, undefined);
         assert.ok(nclose(requireValue(reader.sample(end / 2)).values.spin!, 45, 1e-2));
         outside(reader);
         assert.ok(nclose(requireValue(reader.sample(end)).values.spin!, 90, 1e-2));
-        return end;
+        return { end, before, after, final };
       } finally {
         reader.close();
       }
     };
-    const early = release(7);
-    assert.equal(release(7), early);
-    assert.ok(Math.abs(release(19) - early) > 2e-6);
-    assert.equal(release(7, -9.81, true), early);
-    assert.equal(release(7, 9.81, true), early);
-    const rigid = request("mount", 0, false, undefined, true);
-    const locked = parts.scene(rigid);
-    const blocked = locked.success ? requireValue(locked.value.world("tyreBody", 0.5)) : undefined;
-    if (locked.success) locked.value.close();
-    assert.ok(!locked.success && locked.errors.some(({ kind, reason }) =>
-      kind === "missed" && reason.includes("attachment")), JSON.stringify({
-        blocked, flights, notices: [...notices], faults: locked.success
-          ? locked.warnings?.filter(({ kind }) => kind !== "unsupported").map(({ reason }) => reason)
-          : locked.errors.map(({ kind, reason }) => ({ kind, reason })),
-      }));
-    assert.equal(locked.value, null);
-    // Inspect the motion that failed in this scene. Recreating the attachment
-    // as a separate relation would test a different request.
-    const nearest = locked.motion;
-    assert.ok(nearest, "the same failure carries the compiled motion");
-    const index = nearest.relations.findIndex(({ statement }) => locked.errors.some(
-      (error) => error.kind === "missed" && error.reason.includes(statement.path.join("/")),
-    ));
-    const relation = nearest.relations[index];
-    assert.ok(relation, JSON.stringify(locked.errors));
-    const source = rigid.attachments[0]!.location;
-    assert.ok(source);
-    assert.ok(locked.errors.some((error) => error.kind === "missed" && error.domain === "compiler" &&
-      error.reason.includes(relation.statement.path.join("/")) &&
-      error.sources.some(({ file, line, column }) => file === source.file && line === source.line && column === source.column)), JSON.stringify(locked.errors));
-    const reader = requireValue(AutoMovieKinematicsMotionPlaying.prepare({ motion: nearest }));
-    for (const [second, side] of [[0, "right"], [0.5, "right"], [1, "left"]] as const) {
-      const sample = reader.read({ second, side });
-      assert.ok(Array.from(sample.relations).includes(index));
-      const support = AutoMovieKinematicsStagedSampling.sidePlace(nearest, sample, relation.a);
-      const base = AutoMovieKinematicsStagedSampling.sidePlace(nearest, sample, relation.b);
-      assert.ok(support && base);
-      assert.ok(nclose(support.y, 0.03, 0.001));
-      assert.ok(nclose(base.y - support.y, 0.02, 0.001));
-    }
-    assert.ok(!Array.from(reader.read({ second: 1, side: "right" }).relations).includes(index));
-    for (const { end, y, speed, gravity } of flights) {
-      // The released tyre rests on the flange under downward gravity. Under
-      // upward gravity its bore clears the pilot and the tyre departs from rest.
-      const elapsed = 2 - end;
-      const acceleration = gravity > 0 ? gravity : 0;
-      assert.ok(Math.abs(y - (0.03 + acceleration * elapsed * elapsed / 2)) <= 0.001, JSON.stringify({ flights, notices: [...notices] }));
-      assert.ok(Math.abs(speed - acceleration * elapsed) <= 0.001, JSON.stringify(flights));
-    }
-    const spin = AutoMovieMotionControl.turn({
-      id: "spinHub",
-      body: "hubBody",
-      control: "spin",
-      from: 0,
-      to: 90,
-      start: 0,
-      duration: 2,
-    });
-    const play = requireValue(
-      parts.scene({
-        space: bay,
-        bodies: [hubBody, tyreBody],
-        bindings: [],
-        attachments: [
-          AutoMovieMotionControl.attach({
-            from: { type: "instant", id: "spinHub/begin" },
-            to: { type: "between", from: { type: "instant", id: "spinHub/begin" }, to: { type: "instant", id: "spinHub/end" }, share: 0.5 },
-            support: { body: "hubBody", port: "mount" },
-            base: { body: "tyreBody", port: "seat" },
-          }),
-        ],
-        statements: [spin],
-        body: "hubBody",
-        seconds: 2,
-        request: { ports: ["mount"], controls: ["spin"] },
-      }),
-    );
-    try {
-      const attached = requireValue(play.world("tyreBody", 0.5));
-      const before = requireValue(play.world("tyreBody", 1, "left"));
-      const after = requireValue(play.world("tyreBody", 1, "right"));
-      const released = requireValue(play.world("tyreBody", 1.5));
-      assert.equal(attached.support, "hubBody", "tyre attached to hub at t=0.5");
-      assert.equal(before.support, "hubBody");
-      assert.equal(after.support, undefined);
-      assert.equal(released.support, undefined, "tyre released at t=1.5");
-      for (const [sample, degrees] of [[attached, 22.5], [before, 45], [after, 45]] as const) {
-        const [x, y, z] = sample.frame.xyz;
-        assert.ok(AutoMovieGeometryMath.hypot(x, y - 0.03, z) <= 0.001, JSON.stringify(sample));
-        const half = degrees * Math.PI / 360;
-        const [qx, qy, qz, qw] = sample.frame.xyzw;
-        // The 0.3 m tyre keeps the tighter 1 mm seat constraint above.
-        assert.ok(AutoMovieGeometryTolerance.withinPosition({ x, y, z }, { x: 0, y: 0.03, z: 0 }, 0.3));
-        assert.ok(AutoMovieGeometryTolerance.withinRotation(
-          { x: qx, y: qy, z: qz, w: qw },
-          { x: 0, y: AutoMovieGeometryMath.sin(half), z: 0, w: AutoMovieGeometryMath.cos(half) },
-        ), JSON.stringify(sample));
-        assert.ok(Math.abs(sample.radiansPerSecond[1] - Math.PI / 4) <= 0.001, JSON.stringify(sample));
+    const checkFlights = () => {
+      for (const { end, y, speed, gravity } of flights) {
+        // The released tyre rests on the flange under downward gravity. Under
+        // upward gravity its bore clears the pilot and the tyre departs from rest.
+        const elapsed = 2 - end;
+        const acceleration = gravity > 0 ? gravity : 0;
+        assert.ok(Math.abs(y - (0.03 + acceleration * elapsed * elapsed / 2)) <= 0.001, JSON.stringify({ flights, notices: [...notices] }));
+        assert.ok(Math.abs(speed - acceleration * elapsed) <= 0.001, JSON.stringify(flights));
       }
-      const hubMid = requireValue(play.sample(0.5));
-      const hubLate = requireValue(play.sample(1.5));
-      assert.equal(nclose(hubMid.values.spin!, 22.5, 1e-2), true, `hub spin t=0.5: ${hubMid.values.spin}`);
-      assert.equal(nclose(hubLate.values.spin!, 67.5, 1e-2), true, `hub spin t=1.5: ${hubLate.values.spin}`);
-    } finally {
-      play.close();
-    }
-  } finally {
+    };
+    const replay = (seedToReplay: number): void => {
+      const expected = release(seedToReplay);
+      const fresh = new AutoMovieCompiler();
+      try {
+        requireValue(fresh.parts.replace([hubOnly, looseTyre, clearTyre]));
+        assert.deepEqual(release(seedToReplay, -9.81, false, fresh.parts), expected);
+        for (const gravity of [-9.81, 9.81]) {
+          const flight = release(seedToReplay, gravity, true);
+          assert.equal(flight.end, expected.end);
+          assert.deepEqual(release(seedToReplay, gravity, true, fresh.parts), flight);
+        }
+        checkFlights();
+      } finally {
+        fresh.close();
+      }
+    };
+    const checkSupport = (): void => {
+      const bad = scene("missingMount", 0, true);
+      if (bad.success) bad.value.close();
+      assert.ok(!bad.success && bad.errors.some(({ kind, reason }) => kind === "reference" && reason.includes("missingMount")), JSON.stringify(bad));
+      assert.equal(bad.value, null);
+      assert.ok(!Object.hasOwn(bad, "motion"));
+      for (const [level, end, open] of [[0, 1, false], [1, 1.5, false], [1, 1.5, true]] as const) {
+        const reader = requireValue(scene("mount", level, open));
+        try {
+          assert.equal(requireValue(reader.world("tyreBody", end, "left")).support, "hubBody");
+          assert.equal(requireValue(reader.world("tyreBody", end, "right")).support, open ? "hubBody" : undefined);
+          assert.equal(requireValue(reader.world("tyreBody", 2, "left")).support, open ? "hubBody" : undefined);
+          assert.ok(nclose(requireValue(reader.sample(end / 2)).values.spin!, 45, 1e-2));
+          outside(reader);
+        } finally {
+          reader.close();
+        }
+      }
+      for (const tyre of [looseTyre, clearTyre]) {
+        const masses = requireValue(compiler.model.product(tyre, { type: "masses" }));
+        assert.ok(nclose(Object.values(masses).reduce((sum, part) => sum + part, 0), 2, 1e-12));
+        assert.deepEqual(requireValue(compiler.model.product(tyre, { type: "unweighed" })), []);
+      }
+    };
+    const checkClock = (): void => {
+      const early = release(7);
+      assert.deepEqual(release(7), early);
+      const other = release(19);
+      assert.ok(Math.abs(other.end - early.end) > 2e-6);
+      checkFlights();
+    };
+    const checkBlocked = (): void => {
+      const rigid = request("mount", 0, false, undefined, true);
+      const locked = parts.scene(rigid);
+      const blocked = locked.success ? requireValue(locked.value.world("tyreBody", 0.5)) : undefined;
+      if (locked.success) locked.value.close();
+      assert.ok(!locked.success && locked.errors.some(({ kind, reason }) =>
+        kind === "missed" && reason.includes("attachment")), JSON.stringify({
+          blocked, flights, notices: [...notices], faults: locked.success
+            ? locked.warnings?.filter(({ kind }) => kind !== "unsupported").map(({ reason }) => reason)
+            : locked.errors.map(({ kind, reason }) => ({ kind, reason })),
+        }));
+      assert.equal(locked.value, null);
+      // Inspect the motion that failed in this scene. Recreating the attachment
+      // as a separate relation would test a different request.
+      const nearest = locked.motion;
+      assert.ok(nearest, "the same failure carries the compiled motion");
+      const index = nearest.relations.findIndex(({ statement }) => locked.errors.some(
+        (error) => error.kind === "missed" && error.reason.includes(statement.path.join("/")),
+      ));
+      const relation = nearest.relations[index];
+      assert.ok(relation, JSON.stringify(locked.errors));
+      const source = rigid.attachments[0]!.location;
+      assert.ok(source);
+      assert.ok(locked.errors.some((error) => error.kind === "missed" && error.domain === "compiler" &&
+        error.reason.includes(relation.statement.path.join("/")) &&
+        error.sources.some(({ file, line, column }) => file === source.file && line === source.line && column === source.column)), JSON.stringify(locked.errors));
+      const reader = requireValue(AutoMovieKinematicsMotionPlaying.prepare({ motion: nearest }));
+      for (const [second, side] of [[0, "right"], [0.5, "right"], [1, "left"]] as const) {
+        const sample = reader.read({ second, side });
+        assert.ok(Array.from(sample.relations).includes(index));
+        const support = AutoMovieKinematicsStagedSampling.sidePlace(nearest, sample, relation.a);
+        const base = AutoMovieKinematicsStagedSampling.sidePlace(nearest, sample, relation.b);
+        assert.ok(support && base);
+        assert.ok(nclose(support.y, 0.03, 0.001));
+        assert.ok(nclose(base.y - support.y, 0.02, 0.001));
+      }
+      assert.ok(!Array.from(reader.read({ second: 1, side: "right" }).relations).includes(index));
+    };
+    const checkMidpoint = (): void => {
+      const spin = AutoMovieMotionControl.turn({
+        id: "spinHub",
+        body: "hubBody",
+        control: "spin",
+        from: 0,
+        to: 90,
+        start: 0,
+        duration: 2,
+      });
+      const play = requireValue(
+        parts.scene({
+          space: bay,
+          bodies: [hubBody, tyreBody],
+          bindings: [],
+          attachments: [
+            AutoMovieMotionControl.attach({
+              from: { type: "instant", id: "spinHub/begin" },
+              to: { type: "between", from: { type: "instant", id: "spinHub/begin" }, to: { type: "instant", id: "spinHub/end" }, share: 0.5 },
+              support: { body: "hubBody", port: "mount" },
+              base: { body: "tyreBody", port: "seat" },
+            }),
+          ],
+          statements: [spin],
+          body: "hubBody",
+          seconds: 2,
+          request: { ports: ["mount"], controls: ["spin"] },
+        }),
+      );
+      try {
+        const attached = requireValue(play.world("tyreBody", 0.5));
+        const before = requireValue(play.world("tyreBody", 1, "left"));
+        const after = requireValue(play.world("tyreBody", 1, "right"));
+        const released = requireValue(play.world("tyreBody", 1.5));
+        assert.equal(attached.support, "hubBody", "tyre attached to hub at t=0.5");
+        assert.equal(before.support, "hubBody");
+        assert.equal(after.support, undefined);
+        assert.equal(released.support, undefined, "tyre released at t=1.5");
+        for (const [sample, degrees] of [[attached, 22.5], [before, 45], [after, 45]] as const) {
+          const [x, y, z] = sample.frame.xyz;
+          assert.ok(AutoMovieGeometryMath.hypot(x, y - 0.03, z) <= 0.001, JSON.stringify(sample));
+          const half = degrees * Math.PI / 360;
+          const [qx, qy, qz, qw] = sample.frame.xyzw;
+          // The 0.3 m tyre keeps the tighter 1 mm seat constraint above.
+          assert.ok(AutoMovieGeometryTolerance.withinPosition({ x, y, z }, { x: 0, y: 0.03, z: 0 }, 0.3));
+          assert.ok(AutoMovieGeometryTolerance.withinRotation(
+            { x: qx, y: qy, z: qz, w: qw },
+            { x: 0, y: AutoMovieGeometryMath.sin(half), z: 0, w: AutoMovieGeometryMath.cos(half) },
+          ), JSON.stringify(sample));
+          assert.ok(Math.abs(sample.radiansPerSecond[1] - Math.PI / 4) <= 0.001, JSON.stringify(sample));
+        }
+        const hubMid = requireValue(play.sample(0.5));
+        const hubLate = requireValue(play.sample(1.5));
+        assert.equal(nclose(hubMid.values.spin!, 22.5, 1e-2), true, `hub spin t=0.5: ${hubMid.values.spin}`);
+        assert.equal(nclose(hubLate.values.spin!, 67.5, 1e-2), true, `hub spin t=1.5: ${hubLate.values.spin}`);
+      } finally {
+        play.close();
+      }
+    };
+    return { checkSupport, checkClock, checkBlocked, checkMidpoint, replay, close: () => compiler.close() };
+  } catch (error) {
     compiler.close();
+    throw error;
   }
-});
+}
 
 test("uses the same fitting in independent installations", (): void => {
   const sharedMixer = AutoMovieArchetypeMixer.compose();

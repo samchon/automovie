@@ -1,6 +1,7 @@
-import type { IAutoMovieModelDrawingFinish } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawingFinish } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import { scaled } from "../authored-measures/scaled";
 
 const HALF_ROOT_3 = 0.8660254037844386;
 /** Six chambers round the axis, the first one on top. */
@@ -36,7 +37,7 @@ const FLUTE = [
 export function revolverCylinder(
   { chamber, chambers }: AutoMovieArchetypeHandgun.IBuild,
   axis: "y" | "z",
-): IAutoMovieModelDrawingFinish {
+): IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawingFinish, never> {
   return {
     type: "finish",
     bodies: [{
@@ -48,8 +49,8 @@ export function revolverCylinder(
         hollows: CHAMBERS.map(([x, y]) => ({
           section: {
             type: "ellipse",
-            half: [[0, 0.5 * chambers], [0, 0.5 * chambers]],
-            centre: [[0, chamber * x], [0, chamber * y]],
+            half: [[0, scaled<never>(0.5, chambers)], [0, scaled<never>(0.5, chambers)]],
+            centre: [[0, scaled<never>(x, chamber)], [0, scaled<never>(y, chamber)]],
           },
         })),
       },
@@ -58,8 +59,8 @@ export function revolverCylinder(
 }
 
 /** Flutes three millimetres deep between the chambers. A design choice. */
-const fluted = (depth: number): IAutoMovieModelDrawingFinish.IRibs => ({
+const fluted = (depth: number): IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawingFinish.IRibs, never> => ({
   type: "ribs",
   count: CHAMBERS.length,
-  pitch: FLUTE.map(([turn, share]) => [turn, [1, -depth * share]] as const),
+  pitch: FLUTE.map(([turn, share]) => [turn, [1, scaled<never>(scaled<never>(-1, share), depth)]] as const),
 });

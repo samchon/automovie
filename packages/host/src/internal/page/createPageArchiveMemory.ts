@@ -51,7 +51,9 @@ export function createPageArchiveMemory(
     total += size;
     entries.set(key, entry);
     entry.pending = Promise.resolve().then(load).then((bytes) => {
-      if (bytes?.byteLength !== size) return undefined;
+      // A replacement can finish while the old file is still being read.
+      // Let a waiting writer open the new generation in that case.
+      if (entries.get(key) !== entry || bytes?.byteLength !== size) return undefined;
       entry.bytes = bytes;
       return bytes;
     }).finally((): void => {

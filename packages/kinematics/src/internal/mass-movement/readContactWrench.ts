@@ -26,20 +26,39 @@ export function readContactWrench(
     V.scale(V.subtract(acceleration, gravity), mass),
     force,
   );
-  const terms: number = mass * (V.length(acceleration) +
-    V.length(gravity)) +
-    V.length(force);
   const length: number = V.length(all);
+  // Scale the summands before addition. Two finite terms may have an
+  // unrepresentable sum even though the residual is well resolved.
+  const forceNoise = mass * (ROUNDING * V.length(acceleration) +
+    ROUNDING * V.length(gravity)) + ROUNDING * V.length(force);
   const turned: Vector = V.subtract(turning, moment);
-  const about: Vector = V.length(turned) <= ROUNDING * (V.length(turning) + V.length(moment))
+  const about: Vector = V.length(turned) <= ROUNDING * V.length(turning) + ROUNDING * V.length(moment)
     ? zero
     : turned;
-  if (length <= ROUNDING * terms)
+  if (length < Infinity && length <= forceNoise)
     return { force: zero, moment: about, shift: zero, twist: 0 };
+  if (about === zero) return { force: all, moment: about, shift: zero, twist: 0 };
+  // Preserve the ordinary arithmetic where both the squared length and
+  // the three products are representable. Otherwise separate direction
+  // and magnitude so scaling the wrench cannot erase its lever arm.
+  const square = length * length;
+  const scale = Math.max(Math.abs(about.x), Math.abs(about.y), Math.abs(about.z));
+  const normal = Number.MIN_VALUE / Number.EPSILON;
+  if (square < normal || square === Infinity || length * scale < normal ||
+      scale > Number.MAX_VALUE / 3 / length) {
+    const axis = V.normalize(all);
+    const unit = { x: about.x / scale, y: about.y / scale, z: about.z / scale };
+    const arm = V.cross(axis, unit);
+    const ratio = scale / length;
+    const shift = ratio === Infinity
+      ? { x: arm.x * scale / length, y: arm.y * scale / length, z: arm.z * scale / length }
+      : V.scale(arm, ratio);
+    return { force: all, moment: about, shift, twist: V.dot(axis, unit) * scale };
+  }
   return {
     force: all,
     moment: about,
-    shift: V.scale(V.cross(all, about), 1 / (length * length)),
+    shift: V.scale(V.cross(all, about), 1 / square),
     twist: V.dot(all, about) / length,
   };
 }

@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerFinding } from "../../errors/IAutoMovieCompilerFinding";
 import type { IAutoMoviePlaybackEditorialMarker } from "../../production/timeline/IAutoMoviePlaybackEditorialMarker";
 import type { IAutoMovieSequenceRenderFrame } from "./IAutoMovieSequenceRenderFrame";
 import type { IAutoMovieSequenceRenderShotSpan } from "./IAutoMovieSequenceRenderShotSpan";
@@ -23,6 +24,9 @@ export interface IAutoMovieSequenceRenderPlan {
 
   /** Number of output frames. */
   frameCount: number;
+
+  /** Ordered preparation and scheduling findings accompanying these frames. */
+  readonly scheduleFindings?: readonly IAutoMovieCompilerFinding[];
 
   /** Global output sample times, one per frame. */
   times: number[];

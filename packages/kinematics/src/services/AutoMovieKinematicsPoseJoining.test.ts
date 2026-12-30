@@ -373,5 +373,21 @@ describe("Curves of any rig through solved poses", (): void => {
     assert.deepEqual([...evaluateStagedCurve(curves?.place, 1)], [0, 0, 0]);
     assert.deepEqual([...evaluateStagedCurve(curves?.attitude, 1)], [0, 0, 0, 0]);
     near(evaluateStagedCurve(curves?.coordinates[1], 1)[0] ?? 0, 5, 1e-12);
+
+    // Edit and restore parity against fresh join.
+    const initial = acceptStaged(join({
+      staging, unknowns: alone(1),
+      knots: [0, 1, 2].map((second) => ({ second, before: null, after: pose(turned(staging, second * 2), turned(staging, 2)) })),
+    }));
+    const edited = acceptStaged(join({
+      staging, unknowns: alone(1),
+      knots: [0, 1, 2].map((second) => ({ second, before: null, after: pose(turned(staging, second * 3), turned(staging, 3)) })),
+    }));
+    const restored = acceptStaged(join({
+      staging, unknowns: alone(1),
+      knots: [0, 1, 2].map((second) => ({ second, before: null, after: pose(turned(staging, second * 2), turned(staging, 2)) })),
+    }));
+    assert.notDeepEqual(edited, initial);
+    assert.deepEqual(restored, initial);
   });
 });

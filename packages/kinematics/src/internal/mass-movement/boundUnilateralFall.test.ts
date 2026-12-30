@@ -47,6 +47,24 @@ describe("boundUnilateralFall unilateral vertical support acceleration bounds (#
     }
   });
 
+  test.each([false, true])("a free passing height moves just to the fixed-rate boundary in reverse=%s", (reverse) => {
+    const a = { second: 0.49893674073275546, place: { ...zero, y: 1.2803687176397816 }, rate: { ...zero, y: 0.001717174481834086 } };
+    const b = { second: 0.5, place: { ...zero, y: 1.2803608225663543 }, rate: { ...zero, y: 0.0009208187027482556 }, passes: true };
+    const c = { second: 0.51, place: b.place, rate: zero };
+    const keys = reverse
+      ? [c, b, a].map((key) => ({ ...key, second: 1 - key.second, rate: { ...zero, y: -key.rate.y } }))
+      : [a, b, c];
+    const fixed = boundUnilateralFall(keys, () => 9.81);
+    const rise = fixed[1]!.place.y - b.place.y;
+    assert.ok(Math.abs(rise * 1e6 - 7.59023) < 0.00001, String(rise));
+    assert.equal(fixed[0], keys[0]);
+    assert.equal(fixed[2], keys[2]);
+    assert.deepEqual(fixed.map(({ rate }) => rate), keys.map(({ rate }) => rate));
+    assert.equal(boundUnilateralFall(fixed, () => 9.81), fixed);
+    const hard = keys.map((key) => ({ ...key, passes: false }));
+    assert.equal(boundUnilateralFall(hard, () => 9.81), hard);
+  });
+
   test("preserves zero-g and already-feasible runs untouched", (): void => {
     const keys = [
       { second: 0, place: { x: 0, y: 1, z: 0 }, rate: { x: 0, y: 0.5, z: 0 } },

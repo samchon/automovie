@@ -32,6 +32,7 @@ import { ModelIssues } from "../model-runtime/ModelIssues";
 import { assembleModel } from "../model-runtime/assembleModel";
 import { modelReader } from "../model-runtime/modelReader";
 import { pathNode } from "../path-tree/pathNode";
+import { digestPlainContent } from "../plain-content/digestPlainContent";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { identity } from "../rigid-transforms/transform/identity";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
@@ -114,6 +115,38 @@ function yard(
     for (const key of kept.keys()) if (key.startsWith("environment.source")) kept.delete(key);
   } };
 }
+
+test("omits the whole absent branch before binding and leaves row names local", () => {
+  const box = (width: number) => ({ part: {
+    type: "leaf", ports: {}, element: { shape: { type: "box", width, height: 0.4, depth: 0.4 },
+      material: "wood", weight: { type: "measured", kg: 1 } },
+  } } as const);
+  let calls = 0;
+  const { environment, edit } = yard(undefined, undefined, (_, { id, use }) => {
+    ++calls;
+    return AutoMovieGeometryModel.assemblePart({ id, root: use });
+  });
+  for (const count of [4, 8]) for (const present of [false, true, false]) {
+    const seat = (i: number) => "seat/" + i;
+    edit([{ type: "place", id: "room", content: {
+      type: "furnishing", room: { type: "size", width: 32, depth: 12 },
+      absent: ["host"],
+      pieces: Array.from({ length: count }, (_, i) => ({
+        id: seat(i), model: box(0.25 + 0.01 * i),
+        relation: { type: "beside", piece: i + 1 === count ? "host" : seat(i + 1), side: "left", gap: 1 },
+      })),
+      ...(present && { overrides: { [seat(count - 1)]: { type: "at", at: { x: 0, z: 0 } } } }),
+      rows: [{ id: "row", keys: ["first"], wall: "-z", lead: "host",
+        pieces: [{ id: "host", model: box(0.5), relation: { type: "at", at: { x: 0, z: 0 } } }] }],
+    } }]);
+    calls = 0;
+    const result = environment.compile("yard");
+    assert.ok(result.success, JSON.stringify(result.success || result.errors));
+    assert.equal(calls, present ? count + 1 : 1);
+    const paths = result.value.placements.map(({ path }) => path[1]).sort();
+    assert.deepEqual(paths, ["row-first", ...(present ? Array.from({ length: count }, (_, i) => seat(i)) : [])]);
+  }
+});
 
 test("loads only the selected row and outline models through installEnvironment", () => {
   const box = (width: number) => ({ part: {
@@ -209,6 +242,67 @@ test("keeps literal child port names on detours through repeated and rotated spa
     .map(({ path, frame }) => [path, frame.position.x]), [
     [["bay", "a", "queue"], 0.5], [["west", "queue"], -2.5],
   ]);
+});
+
+test("a riding child publishes its moved anchors, bounds and solids on the original revision", () => {
+  const frame = (x: number) => ({ xyz: [x, 0, 0], xyzw: [0, 0, 0, 1] } as const);
+  const use = { part: {
+    type: "leaf", element: { shape: { type: "box", width: 1, height: 1, depth: 1 },
+      material: "wood", weight: { type: "measured", kg: 2 } },
+    ports: { deck: { frame: frame(0.5), accepts: "both" } },
+  } } as const;
+  const space: IAutoMoviePartSpace = {
+    type: "space", id: "dock",
+    places: [{ name: "ship", frame: frame(-4), use }],
+    children: [{
+      name: "bay", ride: { part: ["ship"], port: "deck" },
+      repeat: { keys: ["near", "far/end"], relation: { type: "grid", columns: 2, stepX: 3, stepZ: 3 } },
+      space: { type: "space", id: "unit", places: [{ name: "lamp", frame: frame(1), use }] },
+    }],
+  };
+  const make = () => yard(space, (_, key) => {
+    const result = AutoMovieGeometryModel.resolvePartSpace({ space: key.space });
+    assert.ok(result.success, JSON.stringify(result.success || result.errors));
+    return { success: true, value: result.value };
+  });
+  const { environment, edit, counts } = make();
+  edit([]);
+  const base = environment.compile("yard").value!;
+  const prepared = environment.prepareRiding!(base);
+  assert.ok(prepared.success);
+  assert.deepEqual(prepared.value.bindings.map((item) => [item.path, item.portFrame?.position.x]),
+    [[["bay", "near"], 0.5], [["bay", "far/end"], 0.5]]);
+  const at = (x: number) => prepared.value.read(base, (path) =>
+    path[0] === "bay" && path[1] === "far/end" && x !== 0
+      ? { position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }
+      : undefined);
+  const path = ["bay", "far/end", "lamp"] as const;
+  const rest = environment.anchor({ environment: base, path }).value!;
+  const world = environment.collisionWorld(base);
+  const before = counts.sources;
+  const moved = at(5);
+  assert.ok(moved.success);
+  assert.notEqual(moved.value.key, base.key);
+  const first = base.placements.find((item) => item.path[1] === "far/end")!;
+  const next = moved.value.placements.find((item) => item.id === first.id)!;
+  assert.equal(next.frame.position.x, first.frame.position.x + 5);
+  assert.equal(next.bounds!.min.x, first.bounds!.min.x + 5);
+  assert.equal(environment.anchor({ environment: moved.value, path }).value!.frame.position.x, rest.frame.position.x + 5);
+  assert.equal(environment.anchor({ environment: base, path }).value!.frame.position.x, rest.frame.position.x);
+  assert.deepEqual(moved.value.placements.filter((item) => item.id !== next.id),
+    base.placements.filter((item) => item.id !== first.id));
+  const shifted = environment.collisionWorld(moved.value);
+  assert.ok(world.success && shifted.success);
+  assert.notDeepEqual(shifted.value.anchored, world.value.anchored);
+  assert.ok(environment.routeGraph(moved.value).success);
+  assert.ok(environment.sights(moved.value).success);
+  assert.ok(environment.display(moved.value).success);
+  assert.deepEqual(prepared.value.read(moved.value, () => undefined).value, base);
+  assert.deepEqual(at(0).value, base);
+  assert.deepEqual(at(5), moved);
+  assert.equal(counts.sources, before);
+  assert.equal(prepared.value.read({ ...base }, () => undefined).success, false);
+  assert.equal(prepared.value.read(make().environment.compile("yard").value!, () => undefined).success, false);
 });
 
 test("installed lift keeps its casing when the doors meet the ends of the shaft", () => {
@@ -1038,6 +1132,7 @@ describe("retained jointed doors", () => {
 
   function createDoorHarness(
     partCount: number, withGround: boolean, warn = false, panel = false, neighbors = 0, retain = false,
+    digest = digestTestContent,
   ) {
     const base = buildDoorRecord(partCount, panel);
     let placementReads: number = 0;
@@ -1176,7 +1271,7 @@ describe("retained jointed doors", () => {
 
     const kept: Map<string, unknown> = new Map();
     const ctx = {
-      digest: digestTestContent,
+      digest,
       service: (_name: string, fn: (arg: unknown) => unknown, arg: unknown) => {
         if (arg && typeof arg === "object" && "scene" in arg)
           lastScene = (arg as { readonly scene: readonly unknown[] }).scene;
@@ -1222,9 +1317,13 @@ describe("retained jointed doors", () => {
         return answer;
       },
     } as unknown as IAutoMovieCompilerRegistry;
+    let requests = 0;
     const req = {
       model: modelService,
-      run: (_site: unknown, ask: (context: unknown) => unknown) => ask(ctx),
+      run: (_site: unknown, ask: (context: unknown) => unknown) => {
+        ++requests;
+        return ask(ctx);
+      },
     } as unknown as IAutoMovieCompilerRequest;
     const environment = installEnvironment(registry)(req);
     return {
@@ -1239,6 +1338,7 @@ describe("retained jointed doors", () => {
         batchCalls = 0;
       },
       counts: () => ({ rangeReads, unitReads, prepareCalls, batchCalls }),
+      requests: () => requests,
       placementReads: () => placementReads,
       scene: () => lastScene,
       editUnread(next: number) {
@@ -1247,6 +1347,33 @@ describe("retained jointed doors", () => {
       },
     };
   }
+
+  test.each([8, 16])("prepares one hinge reader for %i retained poses and terrain draws", (count) => {
+    const source = createDoorHarness(1, false, false, false, count, true, digestPlainContent);
+    const { environment } = source;
+    const rest = environment.compile("yard");
+    assert.ok(rest.success);
+    source.reset();
+    const read = environment.preparePose!(rest.value, [["door"], ["door"]]);
+    assert.equal(source.counts().prepareCalls, 1);
+    const builds = source.snapshots.length;
+    const requests = source.requests();
+    for (let i = 0; i < count; ++i) {
+      const states = [{ path: ["door"] as const, state: { hinge: [i * 5] } }];
+      const actual = read({ states });
+      const fresh = createDoorHarness(1, false, false, false, count, false, digestPlainContent);
+      const expected = fresh.environment.pose({ environment: "yard", states });
+      assert.ok(actual.success && expected.success);
+      assert.deepEqual(actual.value, expected.value);
+      assert.deepEqual(environment.display(actual.value).value, fresh.environment.display(expected.value).value);
+      const world = environment.collisionWorld(actual.value).value!;
+      const control = fresh.environment.collisionWorld(expected.value).value!;
+      assert.deepEqual(world, control);
+    }
+    assert.equal(source.counts().prepareCalls, 1);
+    assert.equal(source.snapshots.length, builds);
+    assert.equal(source.requests(), requests);
+  });
 
   test("poses only the selected hinge beside independent static neighbors", () => {
     for (const n of [8, 16]) {

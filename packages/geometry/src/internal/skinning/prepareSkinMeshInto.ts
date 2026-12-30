@@ -55,6 +55,7 @@ export function prepareSkinMeshInto(
         size / 3))
     )
       throw new RangeError("Skin derivatives need one 3 by 3 matrix per selected prefix vertex");
+    if (subset?.length === 0) return out;
     place(posed, undefined, offsets)(subset, matrices, out, morphWeights);
     return out;
   };

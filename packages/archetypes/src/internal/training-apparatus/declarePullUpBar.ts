@@ -51,7 +51,7 @@ export function declarePullUpBar(
     y: IAutoMovieModelDeclaration.IBind<number, Dimension>,
   ): Node<IAutoMovieModelAnchor> => ({
     part: null,
-    offset: { x: scaled(side * 0.5, length), y },
+    offset: { x: scaled(scaled<Dimension>(side, 0.5), length), y },
     reach: { x: scaled(side, upright) },
   });
   const give = sags
@@ -113,9 +113,9 @@ export function declarePullUpBar(
             to: {
               part: null,
               offset: {
-                x: scaled(side * 0.5, quantity<Dimension>("guySpan")),
+                x: scaled(scaled<Dimension>(side, 0.5), quantity<Dimension>("guySpan")),
                 y: guy,
-                z: scaled(ahead * 0.5, quantity<Dimension>("guyDepth")),
+                z: scaled(scaled<Dimension>(ahead, 0.5), quantity<Dimension>("guyDepth")),
               },
             },
           })))

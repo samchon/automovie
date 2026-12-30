@@ -1,13 +1,16 @@
-import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHeadphones } from "../../models/props/instrument/AutoMovieArchetypeHeadphones";
+import { difference } from "../authored-measures/difference";
 import { MEASURE } from "../authored-measures/MEASURE";
+import { scaled } from "../authored-measures/scaled";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { HEADPHONES_BUILD } from "../headphones/HEADPHONES_BUILD";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
+import { ellipsePoints } from "../object-parts/ellipsePoints";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
@@ -15,11 +18,10 @@ import { turnedPiece } from "../object-parts/turnedPiece";
 import { followingJoint } from "../part-templates/followingJoint";
 import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
-import { torusPiece } from "../stand-forms/torusPiece";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, over, sine, cosine } = MEASURE;
+const { plus, less, times } = MEASURE;
 
 /**
  * Density of the cups with a driver and its magnet in them, and of the band, kg/m³. With it
@@ -63,6 +65,7 @@ export function declareHeadphonesPart(
     params.pads,
     params.padThickness,
     params.crownPad,
+    params.build,
   ]);
   const { width, cupDiameter, cupDepth, bandHeight, bandThickness: band, stretch } = size;
   const padThickness: Measure = params.padThickness ?? times(0.25, cupDiameter);
@@ -76,19 +79,20 @@ export function declareHeadphonesPart(
   const rise: Measure = less(bandHeight, times(2, stretch));
   const top: Measure = plus(cupDiameter, bandHeight);
   const shell = { matter: "plastic", kgPerM3: HOUSING[kind] } as const;
-  const padding = { matter: "fabric", kgPerM3: build.foam * HOUSING[kind] } as const;
+  const padding = { matter: "fabric", kgPerM3: scaled<never>(build.foam, HOUSING[kind]) } as const;
 
-  /** Straight links of half the arch. The highest one stays where it is on a band that opens. */
-  const links: number = spread === undefined ? 12 : 6;
-  const step: number = 90 / links;
-  const padded: number = Math.round(build.crown / 2 / step);
-  /** The height of a joint of the arch, counted down from its top. */
-  const jointY = (joint: number): Measure =>
-    plus(archY, times(cosine(joint * step), rise));
-  // A small turn at a joint carries the ear pads outward by their depth under it.
-  const levers: Measure = Array.from({ length: links - 1 }, (_, joint) =>
-    less(jointY(joint + 1), cup),
-  ).reduce((left, right) => plus(left, right), 0);
+  // Full angles between opposite pivots, in degrees. A flexible band has five
+  // moving joints on either side of its fixed crown link.
+  const spans = spread === undefined
+    ? [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180]
+    : [0, 30, 60, 90, 120, 150, 180];
+  const links = spans.length - 1;
+  const arch = ellipsePoints("headphoneBand");
+  const pivots = spans.map((span, index) =>
+    arch.at(`pivot${index}`, rise, armX, times(0.5, span)),
+  );
+  const edge = arch.at("paddingEdge", rise, armX, times(0.5, build.crown));
+  const groups: IObjectPart.IGroup[] = [];
 
   const pieces: Record<string, IObjectPart.IPiece> = {};
   const moves: Record<string, IObjectPart.IMove> = {};
@@ -101,18 +105,30 @@ export function declareHeadphonesPart(
 
   for (const { side, sign, lay, inward, swivel, widen } of SIDES) {
     const left: boolean = sign === 1;
-    const joint = (index: number): IObjectPart.Point => [
-      times(sign, times(sine(index * step), armX)),
-      jointY(index),
+    const point = (pivot: (typeof pivots)[number]): IObjectPart.Point => [
+      times(sign, pivot.y),
+      plus(archY, pivot.x),
       0,
     ];
+    const joint = (index: number): IObjectPart.Point => point(pivots[index]!);
     let on: string | undefined = crowned;
     for (let index: number = 0; index < links; ++index) {
       if (spread !== undefined && index > 0) {
         const name: string = left && index === 1 ? "spread" : `spread${side}${index}`;
         moves[name] = {
           type: "hinge",
-          range: [0, times(180 / Math.PI, over(spread, levers))],
+          range: [0, MEASURE.over(90, less(links, 1))],
+          ...(name !== "spread" ? {} : {
+            stop: {
+              // The pad moves with all five bends at the resting arm length.
+              coupledOn: `spreadLeft${links - 1}`,
+              point: [padX, cup, 0] as IObjectPart.Point,
+              plane: {
+                at: [plus(padX, spread), cup, 0] as IObjectPart.Point,
+                turn: OBJECT_TURNS.Y_TO_NEG_X,
+              },
+            },
+          }),
           at: joint(index),
           turn: widen,
           on,
@@ -122,14 +138,36 @@ export function declareHeadphonesPart(
         if (!left) alike.push([index === 1 ? "spread" : `spreadLeft${index}`, name]);
         on = name;
       }
-      const ends = [joint(index + 1), joint(index)] as const;
-      pieces[`band${side}${index}`] = rodBetween(band, ...ends, { ...shell, on });
-      if (index < padded)
-        pieces[`crownPad${side}${index}`] = rodBetween(crownPad, ...ends, {
-          ...padding,
-          bore: band,
-          on,
+      // The padding may cover all, some or none of this span. Both portions ride the same link.
+      const covered = { operator: ">", left: build.crown, right: spans[index]! } as const;
+      const short = { operator: ">", left: spans[index + 1]!, right: build.crown } as const;
+      const span = (
+        enabled: IAutoMovieModelDeclaration.IExpression<never>,
+        portion: Readonly<Record<string, IObjectPart.IPiece>>,
+      ): void => {
+        groups.push({
+          enabled,
+          count: { name: "link", value: 1, least: 1, reason: "Each span has one link." },
+          index: "link",
+          atFirst: { pieces: dressPieces(portion, PROP_DETAILS.headphones) },
         });
+      };
+      const link = (end: IObjectPart.Point) => ({
+        [`band${side}${index}`]: rodBetween(band, end, joint(index), { ...shell, on }),
+      });
+      const padOnLink = (end: IObjectPart.Point) => ({
+        [`crownPad${side}${index}`]: rodBetween(crownPad, end, joint(index), {
+          ...padding, bore: band, on,
+        }),
+      });
+      const next = joint(index + 1);
+      span(difference<never>(1, covered), link(next));
+      span(difference<never>(1, short), { ...link(next), ...padOnLink(next) });
+      span(scaled<never>(covered, short), {
+        ...link(point(edge)),
+        ...padOnLink(point(edge)),
+        [`bareBand${side}`]: rodBetween(band, next, point(edge), { ...shell, on }),
+      });
     }
     const sleeve: Measure = times(build.sleeve, stretch);
     pieces[`sleeve${side}`] = rodPiece(band, sleeve, {
@@ -185,7 +223,7 @@ export function declareHeadphonesPart(
     };
     pieces[`cushion${side}`] =
       pads === "ring"
-        ? torusPiece(less(cup, pad), pad, cushion)
+        ? { ...cushion, shape: { type: "torus", radius: less(cup, pad), tube: pad, round: true } }
         : rodPiece(less(cup, pad), padThickness, cushion);
     const name = left ? "left" : "right";
     sites[`${name}Cup`] = bodyGrip([times(sign, armX), cup, 0], lay, cup, cup, {
@@ -206,9 +244,10 @@ export function declareHeadphonesPart(
     couplings.push(followingJoint("headbandStretchRight", "headbandStretch", 1));
     alike.push(["headbandStretch", "headbandStretchRight"]);
   }
-  return declareObjectPart({
+  return arch.bind(declareObjectPart({
     kg,
     pieces: dressPieces(pieces, PROP_DETAILS.headphones),
+    groups,
     moves,
     sites: {
       ...sites,
@@ -236,5 +275,5 @@ export function declareHeadphonesPart(
         ["leftEarSeat", "rightEarSeat"],
       ]),
     },
-  });
+  }));
 }

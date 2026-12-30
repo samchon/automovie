@@ -104,6 +104,42 @@ const QUERY = {
   diagnostic: { check: "contact", key: "walker" },
 };
 
+test("one valid still covers a repeated frame once and the end frame is excluded", () => {
+  const observed = AutoMovieGeometryCaptureRecord.observe(makeRecord());
+  assert.ok(observed.success);
+  const capture = observed.value;
+  const [first, second] = capture.rows;
+  assert.ok(first?.success && second?.success);
+  let episodes: number = 0;
+  let unmatched: number = 0;
+  const prepared = prepareCaptureCoverage({
+    ...observed,
+    value: {
+      ...capture,
+      rows: [
+        { ...first, file: "bad.png" },
+        first,
+        { ...first },
+        second,
+        { ...second, file: "outside.png", time: { seconds: 2, frame: 26 } },
+      ],
+      get episodes() { ++episodes; return capture.episodes; },
+      get unmatched() { ++unmatched; return capture.unmatched; },
+    },
+  }, QUERY);
+  assert.equal(prepared.type, "cells");
+  assert.equal(prepared.cells.length, 4);
+  assert.deepEqual(prepared.stills, ["bad.png", first.file, second.file]);
+  const digests = new Map([["bad.png", "0".repeat(64)], [first.file, first.fileSha256]]);
+  assert.deepEqual(prepared.evaluate(digests), {
+    state: "unobserved", reason: "incomplete-stills", observed: 1, expected: 2,
+  });
+  assert.deepEqual([episodes, unmatched], [0, 0]);
+  digests.set(second.file, second.fileSha256);
+  assert.deepEqual(prepared.evaluate(digests), { state: "passed", observed: 2 });
+  assert.deepEqual([episodes, unmatched], [1, 1]);
+});
+
 test("settles invalid, mismatched, mixed, empty, and failed capture records without still demand", (): void => {
   const missing = AutoMovieGeometryCaptureRecord.prepareCoverage(null, QUERY);
   assert.equal(missing.type, "settled");

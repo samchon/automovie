@@ -4,10 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
+import { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
+import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import { zeroOffset } from "../vehicle-structures/zeroOffset";
 import { PART_FRAMES } from "./PART_FRAMES";
 import { asPartUse } from "./asPartUse";
-import { declareSpokedRingPart } from "./declareSpokedRingPart";
 import { EASED_ROD } from "./mechanism/EASED_ROD";
 import { partPort } from "./partPort";
 
@@ -24,7 +26,7 @@ export function declareHelmPart(
   const wheelUse =
     params.wheel !== undefined
       ? asPartUse(params.wheel)
-      : A.use(declareSpokedRingPart());
+      : A.use(AutoMovieArchetypeWheelModule.spokedRing());
 
   const column: IAutoMoviePartLeaf = A.leaf({
     element: {
@@ -63,6 +65,12 @@ export function declareHelmPart(
     },
     controls: {
       steer: { joint: "steer" },
+    },
+    rig: {
+      symmetries: [{
+        ...sidesAlike([], "x", [{ of: "steer" }])[0]!,
+        enabled: zeroOffset<string>(sum<string>(range[0], range[1])),
+      }],
     },
   });
 }

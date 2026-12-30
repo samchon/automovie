@@ -1,3 +1,4 @@
+import { AutoMovieGeometryConvexHullOperations } from "@automovie/geometry";
 import type { IAutoMovieRigSolid } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -11,6 +12,61 @@ describe("The mass of a link that nobody stated", (): void => {
   function near(found: number, wanted: number): void {
     assert.ok(Math.abs(found - wanted) <= 1e-9 * Math.max(1, Math.abs(wanted)), `${found} instead of ${wanted}`);
   }
+
+  test("computes rotated hull and mesh spheres without allocating Float64Array frames", () => {
+    const half = Math.SQRT1_2;
+    const rotated = { position: { x: 1, y: 2, z: 3 }, rotation: { x: 0, y: 0, z: half, w: half } };
+    const hull: IAutoMovieRigSolid = {
+      kind: "hull",
+      id: "hull",
+      material: "matter",
+      points: [
+        { x: 0, y: 0, z: 0 }, { x: 2, y: 0, z: 0 },
+        { x: 0, y: 2, z: 0 }, { x: 2, y: 2, z: 0 },
+        { x: 0, y: 0, z: 2 }, { x: 2, y: 0, z: 2 },
+        { x: 0, y: 2, z: 2 }, { x: 2, y: 2, z: 2 },
+      ],
+      transform: rotated,
+    };
+    const mesh: IAutoMovieRigSolid = {
+      kind: "mesh",
+      id: "mesh",
+      material: "matter",
+      closed: true,
+      positions: new Float64Array([0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2]),
+      indices: new Uint32Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]),
+      transform: rotated,
+    };
+    const Original = Float64Array;
+    let allocations = 0;
+    try {
+      globalThis.Float64Array = new Proxy(Original, {
+        construct(target, args) {
+          ++allocations;
+          return Reflect.construct(target, args);
+        },
+      });
+      const meshMass = AutoMoviePhysicsMassAssuming.assume({ solids: [mesh] });
+      assert.equal(allocations, 0);
+      AutoMovieGeometryConvexHullOperations.readPhysicalShapeHull(hull);
+      const geometryHullAllocs = allocations;
+      allocations = 0;
+      const hullMass = AutoMoviePhysicsMassAssuming.assume({ solids: [hull] });
+      assert.equal(allocations, geometryHullAllocs);
+      // Local middle (1, 1, 1) rotated +90 deg about Z is (-1, 1, 1), shifted by (1, 2, 3) -> (0, 3, 4).
+      near(hullMass.centre.x, 0);
+      near(hullMass.centre.y, 3);
+      near(hullMass.centre.z, 4);
+      near(hullMass.mass, 8000);
+      near(hullMass.moments.x, 0.4 * hullMass.mass * 3);
+      near(meshMass.centre.x, 0);
+      near(meshMass.centre.y, 3);
+      near(meshMass.centre.z, 4);
+      near(meshMass.mass, (4 / 3) * 1000);
+    } finally {
+      globalThis.Float64Array = Original;
+    }
+  });
 
   test("recomputes inertia after a solid edit and restores the original mass distribution", () => {
     const solids = [ball(-1, 1), ball(1, 1)];

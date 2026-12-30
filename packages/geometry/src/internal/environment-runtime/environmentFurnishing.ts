@@ -36,6 +36,8 @@ import { environmentOutline } from "./environmentOutline";
 import { environmentSpan } from "./environmentSpan";
 import { furnitureOrigin } from "./furnitureOrigin";
 import { furnitureRelations } from "./furnitureRelations";
+import { prepareFurnitureMembers } from "./prepareFurnitureMembers";
+import { placedModelPath } from "./placedModelPath";
 import { stationPathKey } from "./stationPathKey";
 import { outlineStations } from "./outlineStations";
 import { planOverlap } from "./planOverlap";
@@ -111,6 +113,7 @@ export function environmentFurnishing(
   /** The pieces that do not stand, by name. */
   const omitted = new Set<string>();
   const reported = new Set<string>();
+  let faultCount = 0;
   if (room.type === "size" && (room.width <= 0 ||
     room.depth <= 0)) throw new EnvironmentFault([...field, "room"],
     "A room needs a floor", undefined, undefined, undefined, undefined, true);
@@ -237,7 +240,8 @@ export function environmentFurnishing(
     );
   }
   const cores = new Map<IEnvironmentInput.IModel, readonly ISeparationCore[]>();
-  const pairs = new Map<string, readonly [IStandingBody, IStandingBody]>();
+  const pairs = new Map<IEnvironmentInput.IModel,
+    Map<IEnvironmentInput.IModel, readonly [IStandingBody, IStandingBody]>>();
   const modelSites = new Map<IEnvironmentInput.IModel, Map<string, IAutoMovieModelPlace>>();
   const modelSupports = new Map<IEnvironmentInput.IModel, Map<string, ISupportEntry | null>>();
   const world = prepareCompose(frame);
@@ -283,28 +287,12 @@ export function environmentFurnishing(
   const overrides = new Map<string, IAutoMovieEnvironmentRelation>();
   const spelling = new Map<string, string>();
   const moves = new Map<string, Map<number, Set<string>>>();
-  const rowLabels = new Map(rows.map((row) => [row.id,
-    row.keys ? new Map(row.keys.map((key, index) => [key, index])) : undefined]));
+  const membersOf = prepareFurnitureMembers(rows);
   // Resolve each authored spelling against every legal segment boundary before moving anything.
   for (const [raw, relation] of declaredOverrides) {
-    const candidates: { row: string; index: number; member: string; name: string }[] = [];
-    for (const row of rows) {
-      const prefix = row.id + "-";
-      if (!raw.startsWith(prefix)) continue;
-      const rest = raw.slice(prefix.length);
-      for (const { id } of row.pieces) {
-        const lead = id === row.lead;
-        if (!lead && !rest.endsWith("/" + id)) continue;
-        const label = lead ? rest : rest.slice(0, -id.length - 1);
-        const index = row.keys ? rowLabels.get(row.id)?.get(label) : Number(label) - 1;
-        if (index === undefined || (!row.keys && (!Number.isSafeInteger(index) || index < 0 ||
-          index >= row.count! || String(index + 1) !== label))) continue;
-        candidates.push({ row: row.id, index, member: id, name: rowItemName(row.id, label, id, row.lead) });
-      }
-    }
+    const candidates = membersOf(raw);
     const base = baseByName.get(raw);
     if (candidates.length + (base ? 1 : 0) > 1) {
-      if (base) relations.set(raw, base.relation);
       tell(new EnvironmentFault([...field, "overrides", raw], "Ambiguous furniture override " + raw));
       continue;
     }
@@ -340,23 +328,38 @@ export function environmentFurnishing(
     if (totalGroups <= 0) return;
     const labelOf = (orderIndex: number): string =>
       rowKeys !== undefined ? rowKeys[orderIndex]! : String(orderIndex + 1);
-    // Only an explicitly replaced group needs its own model lookup and measurements.
-    const keyed = new Map<number, { pieces: readonly Piece[]; byName: Map<string, Piece>; group: IGroupResult; box: Box }>();
+    // A row fixes the relations. Only the ordered model uses distinguish its
+    // local group shapes. Bind names and ordinals when carrying the members.
+    interface IVariant {
+      readonly pieces: readonly Piece[];
+      readonly byName: Map<string, Piece>;
+      readonly group: IGroupResult;
+      readonly box: Box;
+    }
+    const keyed = new Map<number, IVariant>();
+    const variants = row.byKey && new Map<string, IVariant>();
+    function measure(pieces: readonly Piece[], i: number): IVariant {
+      const key = variants && JSON.stringify(pieces.map(({ model }) => placedModelPath(entry, model)));
+      const known = key !== undefined ? variants?.get(key) : undefined;
+      if (known) return known;
+      const names = pieces === row.pieces ? byName : new Map(pieces.map((p) => [p.id, p]));
+      const before = faultCount;
+      const group = resolveGroup(pieces, names, row.id, labelOf(i), i, row.lead, true);
+      const variant = { pieces, byName: names, group, box: groupBox(group.items) };
+      if (key !== undefined && !group.failed.size && before === faultCount) variants?.set(key, variant);
+      return variant;
+    }
     if (row.byKey) for (const [i, label] of row.keys.entries()) {
       if (!Object.hasOwn(row.byKey, label)) continue;
-      const models = row.byKey[label]!;
+      const models = row.byKey[label];
+      if (!models || !row.pieces.some(({ id }) => Object.hasOwn(models, id))) continue;
       const pieces = row.pieces.map((piece) => Object.hasOwn(models, piece.id)
         ? { ...piece, model: models[piece.id]! } : piece);
-      const names = new Map(pieces.map((p) => [p.id, p]));
-      const group = resolveGroup(pieces, names, row.id, label, i, row.lead, true);
-      keyed.set(i, { pieces, byName: names, group, box: groupBox(group.items) });
+      keyed.set(i, measure(pieces, i));
     }
     const commonIndex = rowKeys && keyed.size ? rowKeys.findIndex((_, i) => !keyed.has(i)) : 0;
-    const template = commonIndex === -1 ? keyed.get(0)!.group :
-      resolveGroup(row.pieces, byName, row.id, labelOf(commonIndex), commonIndex, row.lead, true);
-    const sample: IItem[] = template.items;
-    if (!sample.length && !keyed.size) return;
-    const full = groupBox(sample);
+    const { group: template, box: full } = commonIndex === -1 ? keyed.get(0)! : measure(row.pieces, commonIndex);
+    if (!template.items.length && !keyed.size) return;
     function groupBox(items: IItem[]): Box {
       if (!items.length) return bounds([{ x: 0, y: 0, z: 0 }]);
       return bounds(items.flatMap((item) => [...item.ring, ...item.clear.flatMap((c) => c.ring)]));
@@ -537,6 +540,7 @@ export function environmentFurnishing(
 
   /** Report a fault once, however many copies of a piece meet it. */
   function tell(fault: EnvironmentFault): void {
+    ++faultCount;
     const key: string = JSON.stringify([fault.segments, fault.message]);
     if (reported.has(key)) return;
     reported.add(key);
@@ -549,11 +553,12 @@ export function environmentFurnishing(
 
   /** How deep two pieces stand in each other, metres. */
   function depthOf(a: IItem, b: IItem): number {
-    const key: string = JSON.stringify([a.piece.model, b.piece.model]);
-    let pair = pairs.get(key);
+    let others = pairs.get(a.model);
+    if (!others) pairs.set(a.model, others = new Map());
+    let pair = others.get(b.model);
     if (!pair) {
       const [own, met] = standingBodies([solidsOf(a.model), solidsOf(b.model)]);
-      pairs.set(key, pair = [own!, met!]);
+      others.set(b.model, pair = [own!, met!]);
     }
     return pair[0].depth(a.pose, pair[1], b.pose);
   }
@@ -1183,9 +1188,7 @@ export function environmentFurnishing(
     checkedCount: number = 0,
   ): EnvironmentFault | null {
     const { name, ring, bounds: box } = item;
-    const path = overrides.has(name)
-      ? [...field, "overrides", spelling.get(name)!]
-      : [...field, "pieces", item.path.slice(1).join("/")];
+    const path = places.get(name) ?? [...field, "pieces", item.piece.id];
     if (checkedCount === 0 && !wallOverflowReported.has(name) && !contained(ring)) {
       for (const axis of ["x", "z"] as const) {
         const lo = limits.min[axis] - box.min[axis];

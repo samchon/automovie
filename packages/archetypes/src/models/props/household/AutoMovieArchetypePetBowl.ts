@@ -316,7 +316,7 @@ export namespace AutoMovieArchetypePetBowl {
 
   /** A bag of food as a part. */
   export type IFoodBagPartParams = IPartSizes<"foodBag", Exclude<FoodBagDimension, "fill">> &
-    Readonly<Pick<IFoodBagParams, "foodDensity" | "repose">> & {
+    Readonly<Pick<IFoodBagParams, "foodDensity" | "repose" | "sheet" | "squeeze">> & {
       /** Selects the food bag. */
       readonly kind: "foodBag";
 
@@ -336,7 +336,7 @@ export namespace AutoMovieArchetypePetBowl {
    * Their places are those of {@link Affordance}. The handle of the scoop is level with its rim
    * and reaches along `+Z`. The food in the bag slides level as the bag tilts. The channel
    * `filling` adds a share of the whole bag to it, and with a `stream` the channel `pouring`
-   * from 0 to 1 lets it fall over the `mouth`. The bag's film and the food are stiff.
+   * from 0 to 1 lets it fall over the `mouth`. With a measured `squeeze` the food stays in place.
    *
    * @param params The kind and what differs from {@link REFERENCE}.
    */

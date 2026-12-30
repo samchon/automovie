@@ -5,6 +5,8 @@ import type {
   IAutoMovieModelSubstance,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
+import { validateColor } from "../validation-diagnostics/validateColor";
 import type { ModelIssues } from "../model-runtime/ModelIssues";
 import { modelMaterial } from "../model-runtime/modelMaterial";
 import { materialRecord } from "../physical-material/materialRecord";
@@ -23,6 +25,7 @@ export function partLook(
     substance,
     metallic,
     color,
+    baseColor,
     opacity,
     roughness,
     emissive,
@@ -33,6 +36,7 @@ export function partLook(
   > & {
     readonly substance?: IAutoMovieModelSubstance;
     readonly metallic?: number;
+    readonly baseColor?: IAutoMovieColor;
     readonly emissive?: IAutoMovieColor;
     readonly decal?: true;
   },
@@ -50,9 +54,16 @@ export function partLook(
     );
   const look = substance?.appearance ??
     (surface === undefined ? undefined : materialRecord(surface).appearance);
+  if (baseColor) {
+    const collector = new AutoMovieGeometryViolationCollector();
+    validateColor(baseColor, "baseColor", collector);
+    for (const { path: field, expected } of collector.items)
+      issues.tell("model.assembly", "range", [...path, ...field.split(".")], expected);
+    if (collector.items.length) baseColor = undefined;
+  }
   const unstated = (["color", "roughness"] as const).filter(
     (field) =>
-      (field === "color" ? color : roughness) === undefined &&
+      (field === "color" ? baseColor ?? color : roughness) === undefined &&
       look?.[field] === undefined,
   );
   let resolvedEmissive: IAutoMovieColor | null = null;
@@ -78,6 +89,7 @@ export function partLook(
     }
   }
   const plain: boolean =
+    baseColor === undefined &&
     color === undefined &&
     opacity === undefined &&
     roughness === undefined &&
@@ -90,7 +102,9 @@ export function partLook(
     ? surface!
     : JSON.stringify([
         surface ?? null,
-        color ?? substance?.appearance?.color ?? null,
+        baseColor
+          ? [baseColor.r, baseColor.g, baseColor.b, baseColor.a, baseColor.hex]
+          : color ?? substance?.appearance?.color ?? null,
         opacity ?? null,
         roughness ?? substance?.appearance?.roughness ?? null,
         resolvedEmissive === null
@@ -102,7 +116,7 @@ export function partLook(
       ]);
   const made: IAutoMovieMaterial[] = [];
   modelMaterial(
-    { id, shape, color, opacity, roughness, metallic },
+    { id, shape, color: baseColor ? undefined : color, opacity, roughness, metallic },
     made,
     { materialIds: new Set(), imageIds: new Set(), stated: new Set() },
     issues,
@@ -113,6 +127,7 @@ export function partLook(
     material: {
       ...made[0]!,
       name: surface ?? id,
+      ...(baseColor && { baseColor }),
       emissive: resolvedEmissive,
       ...(decal === true ? { decal: true as const } : {}),
     },

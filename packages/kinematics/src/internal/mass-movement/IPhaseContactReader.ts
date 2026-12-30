@@ -13,7 +13,7 @@ import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKin
 export interface IPhaseContactReader {
   /** Read full moving contacts anchored at one second of the phase. */
   readonly readAt: (
-    second: number,
+    second?: number,
     side?: AutoMovieCompilerSide,
   ) => IAutoMovieStagingResult<
     readonly AutoMovieKinematicsMassMovement.IContact[],

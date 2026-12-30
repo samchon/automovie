@@ -144,7 +144,7 @@ describe("Names that mean nothing where they stand", (): void => {
   });
 
   test("the end that the tracks of a signal add is a name like any other", (): void => {
-    const talks = AutoMovieMotionSignal.speak({ id: "talks", from: at("begin"), body: "arm", shapes: { open: [{ of: "turn", value: 5 }] }, owns: [], cues: [{ shape: "open", begin: 0, end: 1 }], change: 0.1 });
+    const talks = AutoMovieMotionSignal.speak({ id: "talks", from: at("begin"), body: "arm", shapes: { open: [{ of: "turn", value: 5 }] }, owns: [], cues: [{ shape: "open", begin: 0, end: 1 }], change: 0.1, ramp: 0 });
     assert.deepEqual(misnamed([{ type: "instant", id: "begin" }, talks, after("quiet", at("talks/end"), 0), after("lost", at("talks/stop"), 0)]), ["talks/stop"]);
   });
 

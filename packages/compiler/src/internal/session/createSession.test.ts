@@ -31,6 +31,9 @@ import { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IAutoMovieCompilerExecution, IAutoMovieCompilerGenerator, IAutoMovieCompilerPin } from "../../session";
 import { finding } from "../diagnostics/finding";
 import { collectionKey } from "../records/inputs/collectionKey";
+import { isWornBy } from "../rig-reading/isWornBy";
+import { rigFinding } from "../rig-reading/rigFinding";
+import { sessionRigReaders } from "../rig-reading/sessionRigReaders";
 import { box } from "../test/box";
 import { stillBall } from "../test/stillBall";
 import { stillFilm } from "../test/stillFilm";
@@ -38,6 +41,284 @@ import type { ISession } from "./ISession";
 import { createSession } from "./createSession";
 import { modelProviders } from "./modelProviders";
 import { productionServices } from "./productionServices";
+
+test.each(["optional", "required", "absent"])("staging uses the generator's %s drawn reader", (mode) => {
+  const stage = stillBall("orchard-stage");
+  const body = stage.bodies[0]!;
+  const rig = body.rig;
+  assert.ok(rig.type === "rig");
+  const calls: string[] = [];
+  let versions = 0;
+  const binding = {
+    requiresDrawn: mode !== "optional",
+    rig: () => {
+      calls.push("rig");
+      return { success: true as const, value: rig };
+    },
+    ...(mode !== "absent" && {
+      drawn: () => {
+        calls.push("drawn");
+        return { success: true as const, value: { ball: 0 } };
+      },
+    }),
+  };
+  const crops = { type: "fruit", nameField: "label" };
+  const products = ["restExtent"];
+  const generators: IAutoMovieCompilerGenerator[] = [{
+    get version() { ++versions; return "orchard:1"; },
+    products: { orchard: products } as IAutoMovieCompilerGenerator["products"],
+    rows: { orchard: { crops } },
+    durability: { orchard: 2 },
+    staging: { orchard: binding },
+    install() {
+      calls.push("install");
+      return () => ({
+        product: (() => {
+          calls.push("product");
+          return { success: true, value: null };
+        }) as never,
+      });
+    },
+  }];
+  const session = createSession({ generators }, productionServices);
+  try {
+    // Edits to the caller's arrays and descriptors must not reconfigure a live session.
+    generators.length = products.length = 0;
+    binding.requiresDrawn = !binding.requiresDrawn;
+    crops.nameField = "renamed";
+    const orchard = {
+      type: "orchard", id: "plums", crops: [{ label: "ripe", shape: box() }],
+    } as unknown as IAutoMovieHumanInput;
+    const staging = {
+      ...stage,
+      bodies: [{ ...body, rig: { type: "reference", target: "orchard", id: orchard.id } as never }],
+    };
+    assert.ok(session.database.submit("", [orchard, staging]).success);
+    const forest = session.database.snapshot("")!;
+    assert.equal(forest.kinds.get("orchard")?.durability, 2);
+    const shapes = forest.collections.get(collectionKey("model", [
+      { type: orchard.type, id: orchard.id }, { type: "fruit", id: "ripe" },
+    ]));
+    assert.deepEqual([...(shapes?.members.keys() ?? [])], ["box"]);
+    assert.deepEqual(calls, []);
+    const compile = () => session.open("").staging.compile({ staging: stage.id });
+    const result = compile();
+    if (mode === "absent") {
+      assert.ok(!result.success);
+      assert.ok(result.errors.some((finding) => finding.kind === "unsupported"));
+    } else assert.ok(result.success);
+    assert.deepEqual(compile(), result);
+    const expected = mode === "required" ? ["rig", "drawn"] : ["rig"];
+    assert.deepEqual(calls, expected);
+    const view = session.open("");
+    for (let i = 0; i < 2; ++i) view.model.product(orchard, { type: "restExtent" });
+    assert.deepEqual(calls, [...expected, "install", "product", "product"]);
+    assert.equal(versions, 1);
+  } finally {
+    session.database.close();
+  }
+});
+
+test.each([8, 12, 16])("undo forwards the retained play with %i warnings per registered rig", (count) => {
+  for (const actors of [["a"], ["a", "a"], ["a", "b"]]) {
+    const stage = stillBall("orchard-stage");
+    const body = stage.bodies[0]!;
+    const rig = body.rig;
+    assert.ok(rig.type === "rig");
+    const executed: string[] = [];
+    const generator: IAutoMovieCompilerGenerator = {
+      products: { orchard: [] } as IAutoMovieCompilerGenerator["products"],
+      staging: { orchard: {
+        rig: (_, key) => ({
+          success: true,
+          value: { ...rig, id: key.id },
+          warnings: Array.from({ length: count }, (_, i) => rigFinding({
+            kind: "range", severity: "warning", segments: ["crops", i], value: i,
+            expected: "One sample", reason: "Repeated measurement", fix: "Choose one sample",
+          })),
+        }),
+      } },
+      install() { throw new Error("Unexpected model read"); },
+    };
+    const session = createSession({
+      generators: [generator],
+      observe(event) { if (event.type === "execute") executed.push(event.name); },
+    }, productionServices);
+    const db = session.database;
+    const ownKeys = Reflect.ownKeys;
+    const kept = db.store.opaqueKept;
+    const get = kept.get;
+    try {
+      const roots = [...new Set(actors)].map((id) => ({
+        type: "orchard", id, crops: Array.from({ length: count }, (_, i) => i),
+      }) as unknown as IAutoMovieHumanInput);
+      const original = {
+        ...stage,
+        bodies: actors.map((id, index) => ({
+          ...body, id: "body-" + index,
+          rig: { type: "reference", target: "orchard", id } as never,
+        })),
+      };
+      assert.ok(db.submit("", [...roots, original]).success);
+      const motion = () => session.open("").staging.motion({ staging: original.id });
+      const initial = motion();
+      assert.ok(initial.success);
+      assert.equal(initial.warnings?.filter((row) => row.reason === "Repeated measurement").length,
+        count * actors.length);
+      const records = [...db.store.records.values()];
+      const child = records.find(({ query }) => query.name === "stagingCompilation.playedContent");
+      const parent = records.find(({ query }) => query.name === "stagingCompilation.played");
+      assert.ok(child?.answer && parent?.answer);
+      const held = child.answer;
+      assert.equal(parent.answer, held);
+      assert.equal(parent.owners.answer, child.owners.answer);
+      assert.ok(db.store.opaqueKept.has(held));
+      const rows = held.warnings!.filter((row) => row.reason === "Repeated measurement");
+      assert.equal(rows.length, count * actors.length);
+      const paths = new Map<object, string[]>();
+      function mark(value: unknown, path: string): void {
+        if (typeof value !== "object" || value === null) return;
+        const names = paths.get(value);
+        if (names) names.push(path);
+        else paths.set(value, [path]);
+        for (const [key, item] of Object.entries(value)) mark(item, path + "." + key);
+      }
+      rows.forEach((row, i) => mark(row, "warning." + i));
+      assert.equal(paths.size, 3 * roots.length * count + actors.length * (5 * count + 1));
+      assert.ok(db.submit("", { update: [{ ...original, gravity: { x: 0, y: -9, z: 0 } }] }).success);
+      assert.ok(motion().success);
+      assert.ok(db.submit("", { update: [structuredClone(original)] }).success);
+      executed.length = 0;
+      const revisited: string[][] = [];
+      const inspected: string[][] = [];
+      let forwarded = 0;
+      kept.get = (item) => {
+        const owners = get.call(kept, item);
+        if (item === held && owners) ++forwarded;
+        const names = paths.get(item);
+        if (names) inspected.push(names);
+        return owners;
+      };
+      Reflect.ownKeys = (value) => {
+        const names = paths.get(value);
+        if (names) revisited.push(names);
+        return ownKeys(value);
+      };
+      const undo = motion();
+      Reflect.ownKeys = ownKeys;
+      kept.get = get;
+      assert.deepEqual(undo, initial);
+      assert.ok(!executed.includes("stagingCompilation.playedContent"));
+      assert.equal(parent.answer, held);
+      assert.equal(parent.owners.answer, child.owners.answer);
+      assert.equal(forwarded, 1);
+      assert.deepEqual(inspected, []);
+      assert.deepEqual(revisited, []);
+    } finally {
+      Reflect.ownKeys = ownKeys;
+      kept.get = get;
+      db.close();
+    }
+  }
+});
+
+test("closing a view after its last inline read leaves the live entry independently usable", () => {
+  const session = createSession({}, productionServices);
+  try {
+    let closed = false;
+    const live = session.open("");
+    const inline = session.open("", () => closed).with(box());
+    const observed = live.trace!(() => inline.trace!((request) => {
+      const result = request.run({}, (context) => ({
+        success: true, value: context.member("model", "box")?.id,
+      }));
+      closed = true;
+      return result.value;
+    }));
+    const incomplete = { complete: false, digest: null };
+    assert.deepEqual(observed, {
+      value: { value: "box", dependency: incomplete }, dependency: incomplete,
+    });
+    const rejected = inline.run({}, () => assert.fail("A closed view ran"));
+    assert.ok(!rejected.success);
+    assert.equal(rejected.errors[0].kind, "stale");
+    const current = live.trace!((request) => request.run({}, (context) => ({
+      success: true, value: context.member("model", "box") === undefined,
+    })));
+    assert.ok(current.dependency.complete);
+    assert.deepEqual(current.value, { success: true, value: true });
+  } finally {
+    session.database.close();
+  }
+});
+
+test("generator relation fields follow the active declaration and its pin", () => {
+  const generator: IAutoMovieCompilerGenerator = {
+    products: { shell: [], attachment: [] } as IAutoMovieCompilerGenerator["products"],
+    staging: { shell: { coverField: "base" }, attachment: { wearerField: "carrier" } },
+    install() { throw new Error("Reading a relation needs no model"); },
+  };
+  const session = createSession({ generators: [generator] }, productionServices);
+  try {
+    const db = session.database;
+    const shell = (id: string) => ({
+      type: "shell", id: "outer", base: { type: "reference", target: "model", id },
+    }) as unknown as IAutoMovieModelDeclaration;
+    const attachment = {
+      type: "attachment", id: "basket", carrier: { type: "reference", target: "shell", id: "outer" },
+    } as unknown as IAutoMovieModelDeclaration;
+    assert.ok(db.submit("", [shell("first"), attachment]).success);
+    const { relations } = sessionRigReaders(db.snapshot("")!.kinds, () => assert.fail("Unexpected part-model read"));
+    const carrier = db.register<string, string | null, never>({
+      name: "test.carrier",
+      execute(context, { input }) {
+        const names = isWornBy(context, relations);
+        return { success: true, value: names.wearer({ target: attachment.type, id: input }) };
+      },
+    });
+    const pin = db.pin("");
+    function check(source: string | typeof pin, expected: string): void {
+      const result = db.bind(source, [])({}, (context) => {
+        const actual = carrier(context, { input: "basket" });
+        assert.ok(actual.success);
+        assert.equal(actual.value, isWornBy(context, relations).figure({ target: "model", id: expected }));
+        return actual;
+      });
+      assert.ok(result.success);
+    }
+    try {
+      check("", "first");
+      assert.ok(db.submit("", { update: [shell("second")] }).success);
+      check("", "second");
+      check(pin, "first");
+      assert.ok(db.submit("", { update: [shell("first")] }).success);
+      check("", "first");
+    } finally {
+      pin.release();
+    }
+  } finally {
+    session.database.close();
+  }
+});
+
+test("conflicting generator owners fail in both families before installing either provider", () => {
+  for (const order of [["a", "b"], ["b", "a"]]) {
+    const generators = order.map((version): IAutoMovieCompilerGenerator => ({
+      version,
+      products: { orchard: ["rig"] } as IAutoMovieCompilerGenerator["products"],
+      install() { throw new Error("Installed a conflicting provider"); },
+    }));
+    const session = createSession({ generators }, productionServices);
+    try {
+      assert.ok(session.database.submit("", [box()]).success);
+      const view = session.open("");
+      for (const family of ["model", "staging"] as const)
+        assert.throws(() => view[family], /Two model providers name "orchard"\./u);
+    } finally {
+      session.database.close();
+    }
+  }
+});
 
 function prepare(session: ISession, source: IAutoMovieSequence): IAutoMovieProductionReader {
   assert.ok(session.database.submit("", [source]).success);

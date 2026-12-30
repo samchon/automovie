@@ -17,7 +17,7 @@ import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
 import { reflectHumanShape } from "../skin-rig/reflectHumanShape";
 import type { IBoneEnd } from "./IBoneEnd";
-import { isFullMirror } from "./isFullMirror";
+import { MIRROR_TOLERANCE } from "./MIRROR_TOLERANCE";
 import { isSagittalMirrorDir } from "./isSagittalMirrorDir";
 import { isSagittalMirrorVec } from "./isSagittalMirrorVec";
 import { mirrorBoneName } from "./mirrorBoneName";
@@ -65,7 +65,59 @@ export function prepareBoneEndTargets(
   const { positions, normals }: typeof skin = skin;
   const least: number = leastHumanShift(skin.accuracy);
   const shift: Float64Array = new Float64Array(positions.length);
-  const fullPartners: Int32Array | undefined = isFullMirror(partners) ? partners : undefined;
+  const vertexCount: number = positions.length / 3;
+  const fullPartners: Int32Array | undefined =
+    partners !== undefined && partners.length === vertexCount
+      ? partners
+      : undefined;
+  // A transferred surface can keep the same topology and normals after
+  // a girth edit. Check the actual samples used to size the bone end.
+  const mirroredRow = (v: number, p: number): boolean => {
+    if (p < 0 || fullPartners![p] !== v) return false;
+    const i: number = 3 * v;
+    const j: number = 3 * p;
+    return (
+      positions[i] === positions[j] &&
+      positions[i + 1] === positions[j + 1] &&
+      positions[i + 2] === -positions[j + 2]! &&
+      Math.abs(normals[i]! - normals[j]!) <= MIRROR_TOLERANCE &&
+      Math.abs(normals[i + 1]! - normals[j + 1]!) <= MIRROR_TOLERANCE &&
+      Math.abs(normals[i + 2]! + normals[j + 2]!) <= MIRROR_TOLERANCE
+    );
+  };
+  const locallyMirrored = (
+    jointA: IAutoMovieVector3,
+    jointB: IAutoMovieVector3,
+    radius: number,
+    target: IAutoMovieMeshMorphTarget | null,
+  ): boolean => {
+    if (fullPartners === undefined) return false;
+    if (target?.indices) {
+      for (let i: number = 0; i < target.indices.length; ++i) {
+        const v: number = target.indices[i]!;
+        const p: number = fullPartners[v]!;
+        if (!mirroredRow(v, p)) return false;
+      }
+    }
+    const pad: number = radius + 1e-6;
+    const ay: number = jointA.y;
+    const by: number = jointB.y;
+    for (let v: number = 0; v < vertexCount; ++v) {
+      const y: number = positions[3 * v + 1]!;
+      const nearA: boolean =
+        Math.abs(y - ay) < pad &&
+        Math.abs(positions[3 * v]! - jointA.x) < pad &&
+        Math.abs(positions[3 * v + 2]! - jointA.z) < pad;
+      const nearB: boolean =
+        Math.abs(y - by) < pad &&
+        Math.abs(positions[3 * v]! - jointB.x) < pad &&
+        Math.abs(positions[3 * v + 2]! - jointB.z) < pad;
+      if (!nearA && !nearB) continue;
+      const p: number = fullPartners[v]!;
+      if (!mirroredRow(v, p)) return false;
+    }
+    return true;
+  };
   const solved: Map<string, {
     readonly end: IBoneEnd;
     readonly joint: IAutoMovieVector3;
@@ -105,7 +157,13 @@ export function prepareBoneEndTargets(
         isSagittalMirrorVec(other.above, above.worldPosition) &&
         isSagittalMirrorVec(other.down, down) &&
         isSagittalMirrorVec(other.open, open) &&
-        isSagittalMirrorDir(other.across, across)
+        isSagittalMirrorDir(other.across, across) &&
+        locallyMirrored(
+          other.joint,
+          joint,
+          NEAR * V.distance(joint, above.worldPosition),
+          other.target,
+        )
       ) {
         if (other.target === null) return [];
         const reflected = reflectHumanShape(other.target, fullPartners);
@@ -129,19 +187,37 @@ export function prepareBoneEndTargets(
     // The skin around the joint: along the limb, across it and towards the open side. The skin of
     // a limb beside this one faces the joint and does not count.
     const near: ISample[] = [];
-    for (let v: number = 0; v < positions.length / 3; ++v) {
-      const way: IAutoMovieVector3 = {
-        x: positions[3 * v]! - joint.x,
-        y: positions[3 * v + 1]! - joint.y,
-        z: positions[3 * v + 2]! - joint.z,
-      };
-      const [along, x, z]: number[] = [V.dot(way, down), V.dot(way, across), V.dot(way, open)];
+    const nearLim: number = NEAR * length;
+    const nearLim2: number = nearLim * nearLim;
+    const jx: number = joint.x;
+    const jy: number = joint.y;
+    const jz: number = joint.z;
+    const dx: number = down.x;
+    const dy: number = down.y;
+    const dz: number = down.z;
+    const ax: number = across.x;
+    const ay: number = across.y;
+    const az: number = across.z;
+    const ox: number = open.x;
+    const oy: number = open.y;
+    const oz: number = open.z;
+    for (let v: number = 0; v < vertexCount; ++v) {
+      const o: number = 3 * v;
+      const wy: number = positions[o + 1]! - jy;
+      if (Math.abs(wy) >= nearLim) continue;
+      const wx: number = positions[o]! - jx;
+      if (Math.abs(wx) >= nearLim) continue;
+      const wz: number = positions[o + 2]! - jz;
+      if (Math.abs(wz) >= nearLim) continue;
       const facing: number =
-        normals[3 * v]! * way.x + normals[3 * v + 1]! * way.y + normals[3 * v + 2]! * way.z;
-      if (
-        facing > 0 && Math.abs(along!) < NEAR * length && M.hypot(x!, z!) < NEAR * length
-      )
-        near.push({ v, along: along!, x: x!, z: z! });
+        normals[o]! * wx + normals[o + 1]! * wy + normals[o + 2]! * wz;
+      if (facing <= 0) continue;
+      const along: number = wx * dx + wy * dy + wz * dz;
+      if (Math.abs(along) >= nearLim) continue;
+      const x: number = wx * ax + wy * ay + wz * az;
+      const z: number = wx * ox + wy * oy + wz * oz;
+      if (x * x + z * z < nearLim2)
+        near.push({ v, along, x, z });
     }
     const level: ISample[] = near.filter(({ along }) => Math.abs(along) < LEVEL * length);
     if (level.length === 0) {

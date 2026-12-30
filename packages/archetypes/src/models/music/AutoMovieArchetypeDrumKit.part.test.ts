@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { portSites } from "../../internal/test/parts/portSites";
 import { readObjects } from "../../internal/test/parts/readObjects";
@@ -16,6 +18,42 @@ import { AutoMovieArchetypeDrumKit as Kit } from "./AutoMovieArchetypeDrumKit";
 // over the cymbal's face.
 test("stands the drum kit on its feet and moves each of its controls to both limits", () =>
   assertObjectPart(Kit.part(), { kg: 30, size: [1.6584, 1.21, 1.4784], tolerance: 2e-3 }));
+
+test("places the floor tom feet by their bearings and takes both spurs from the bass shell", () => {
+  const kit = Kit.part({
+    bassDiameter: 0.54, bassDepth: 0.4, standDiameter: 0.02,
+    floorTomSide: 0.45, floorTomBack: 0.3, floorTomDiameter: 0.4,
+    build: { headings: { ...Kit.BUILD.headings, floorTom: [0, 120, 240] } },
+  });
+  readObjects({ kit }, ({ compiler }) => {
+    const model = { type: "reference", target: "part-model", id: "kit" } as const;
+    const scene = requireArchetypeFixture(compiler.model.product(model, { type: "scene" }));
+    const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["extent"], sites: [] }));
+    const centre = (name: string) => {
+      const parts = scene.parts.filter(({ id }) => id.includes(name)).map(({ id }) => id);
+      assert.ok(parts.length, name);
+      const mid = (axis: "x" | "y" | "z") => {
+        const { low, high } = archetypeExtent(reader, axis, parts);
+        return (low + high) / 2;
+      };
+      return [mid("x"), mid("y"), mid("z")] as const;
+    };
+    // The feet stand one tube radius beyond 52% of the shell diameter.
+    for (const [i, angle] of [0, 2 * Math.PI / 3, 4 * Math.PI / 3].entries())
+      assertTriple(centre(`tomFloorFoot${i}`), [
+        -0.45 + 0.218 * Math.sin(angle), 0.01, -0.3 + 0.218 * Math.cos(angle),
+      ], `floor tom foot ${i}`);
+    // Recover the far end from each straight spur's centre and the centre of its foot.
+    for (const [side, sign] of [["Left", 1], ["Right", -1]] as const) {
+      const [x, y, z] = centre(`spur${side}`);
+      const [u, v, w] = centre(`spurFoot${side}`);
+      const diagonal = 0.27 / Math.sqrt(2);
+      assertTriple([2 * x - u, 2 * y - v, 2 * z - w], [
+        sign * diagonal, 0.54 * 0.52 - diagonal, 0.32,
+      ], `${side} spur`);
+    }
+  });
+});
 
 test("weighs a drum kit of stated sizes by its matter", () =>
   readObjects({ kit: Kit.part({ snareDiameter: 14 * 0.0254 }) }, ({ weigh }) => {
@@ -116,3 +154,27 @@ test("tips each hung cymbal of the drum kit on its own felt", () =>
       }
     }
   }));
+
+test("places the drum kit's throne and two cymbals on the stated stands", () => {
+  const kit = Kit.part({
+    kg: 32, throneHeight: 0.55, throneBack: 0.8, throneDiameter: 0.37,
+    rideFront: 0.42, rideSide: 0.53, rideHeight: 1.08,
+    crashFront: 0.31, crashSide: 0.46, crashHeight: 1.17,
+    cymbalDiameter: 0.48, standDiameter: 0.028, standSpread: 0.32,
+  });
+  readObjects({ kit }, ({ compiler, weigh, site }) => {
+    assertTriple(site("kit", "seat").at, [0, 0.55, -0.8], "throne");
+    assertTriple(site("kit", "rideCymbal").at, [-0.53, 1.0848, 0.2712], "ride bow");
+    assertTriple(site("kit", "crashCymbal").at, [0.46, 1.1748, 0.1612], "crash bow");
+    const model = { type: "reference", target: "part-model", id: "kit" } as const;
+    const scene = requireArchetypeFixture(compiler.model.product(model, { type: "scene" }));
+    const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["extent"], sites: [] }));
+    const feet = scene.parts.filter(({ id }) => id.includes("rideCymbalStandFoot0")).map(({ id }) => id);
+    assert.ok(feet.length, "the forward foot of the ride");
+    const z = archetypeExtent(reader, "z", feet);
+    assertTriple([z.low, z.high, archetypeExtent(reader, "y", feet).low], [
+      0.7302, 0.7498, 0,
+    ], "the forward foot reaches 320 mm and has a 9.8 mm radius");
+    assert.ok(Math.abs(weigh("kit").mass - 32) <= 1e-6);
+  });
+});

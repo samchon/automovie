@@ -4,6 +4,7 @@ import type { IFlightWay } from "../free-flight/IFlightWay";
 import { STATE } from "../free-flight/STATE";
 import { cutWay } from "../free-flight/cutWay";
 import { fallFreely } from "../free-flight/fallFreely";
+import { pushBody } from "../free-flight/pushBody";
 import { readWays } from "../free-flight/readWays";
 import { writeRootInto } from "../free-flight/writeRootInto";
 import type { ILooseCase } from "./ILooseCase";
@@ -29,7 +30,7 @@ import { turnsEvenly } from "./turnsEvenly";
  *
  * Small steps go on from its end when something comes near, and look back over nothing.
  *
- * @param from The state at the begin.
+ * @param given The state before any impulse at the start of the frame.
  * @param budget Operations that are left. They are counted down.
  * @returns `null` when a body is joined to something, may meet something in this time, has a tie that gives
  *   way in it. Then the stretch is stepped.
@@ -37,7 +38,7 @@ import { turnsEvenly } from "./turnsEvenly";
 export function flyFrame(
   one: ILooseCase,
   span: ILooseSpan,
-  from: ILooseState,
+  given: ILooseState,
   start: number,
   end: number,
   budget: { left: number },
@@ -45,27 +46,45 @@ export function flyFrame(
   const { masses, rigids, joints, solids, movers, carriers, distance, angle, props: { gravity } } = one;
   if (
     rigids.length === 0 ||
-    !turnsEvenly(one, from, start, end) ||
     masses.length > 0 ||
     joints.some(({ off }) => off === null) ||
-    rigids.some((
-    { watch },
-  ) => watch) ||
-    span.system.holds.some((
-    node,
-  ) => node >= 0)
+    rigids.some(({ watch }) => watch) ||
+    span.system.holds.some((node) => node >= 0)
   )
     return null;
-  if (start === span.start && span.pushes.length > 0) return null;
   const cost: number = countWayWork(span.meets.length, rigids.length, 0);
   if (budget.left < cost) return null;
-  const frames: readonly Float64Array[] = solids.map((
-    { rigid, shift },
-    solid,
-  ) =>
-    (rigid < 0 ? readMover(movers[carriers[solid]], null, start, "right") : readRigidFrame(one, from.rigids, rigid, start, shift)));
-  const near = listNearPairs(one, span, from, frames, start, end - start);
-  if (near.meets.length > 0) return null;
+  // A free impulse changes the outgoing rate before flight and before the
+  // swept contact test. Keep the incoming state intact for a coupled solve.
+  let from: ILooseState = given;
+  if (start === span.start && span.pushes.length > 0) {
+    const states: Float64Array = given.rigids.slice();
+    // prepareSpan groups pushes by rigid in declaration order.
+    for (let first: number = 0; first < span.pushes.length;) {
+      const { rigid } = span.pushes[first]!;
+      const { shape, mass } = rigids[rigid]!;
+      const offset: number = STATE * rigid;
+      let last: number = first + 1;
+      while (last < span.pushes.length && span.pushes[last]!.rigid === rigid) ++last;
+      states.set(pushBody(
+        { body: shape, mass, outside: span.outside[rigid]! },
+        given.rigids.subarray(offset, offset + STATE),
+        start,
+        span.pushes.slice(first, last).map(({ push }) => push),
+      ), offset);
+      first = last;
+    }
+    from = { ...given, rigids: states, momenta: readMomenta(rigids, states, start) };
+  }
+  if (!turnsEvenly(one, from, start, end)) return null;
+  if (span.meets.length > 0) {
+    const frames: readonly Float64Array[] = solids.map(({ rigid, shift }, solid) =>
+      rigid < 0
+        ? readMover(movers[carriers[solid]], null, start, "right")
+        : readRigidFrame(one, from.rigids, rigid, start, shift),
+    );
+    if (listNearPairs(one, span, from, frames, start, end - start).meets.length > 0) return null;
+  }
 
   const ways: (readonly IFlightWay[])[] = [];
   const seconds: Set<number> = new Set([end]);
@@ -79,6 +98,9 @@ export function flyFrame(
       own,
       start,
       end,
+      // listKnownSeconds groups simultaneous jumps. Replaying the exact
+      // timestamps here would apply a later member of the same group twice.
+      null,
     );
     ways.push(flown);
     for (const way of flown)

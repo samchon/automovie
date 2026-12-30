@@ -1313,4 +1313,94 @@ describe("What a ball bounds together", (): void => {
     assert.ok(found !== undefined && others.length === 0 && field(found) === "twistBySwing.most");
     assert.ok(Math.abs(found.worst - 30) < 1e-6 && Math.abs(found.remains.value - 5) < 1e-9);
   });
+
+  test("prepare shares lazy checks across repeated looks, reuses static requirements via prior, and beside matches fresh across edits and undo", (): void => {
+    const keys = (peak: number) => [[20, 0], [30, peak], [40, 0]].map(([second, value]) =>
+      [second!, [{ of: "upper-arm", axis: "x", value: value!, rate: 0 }]] as const);
+    const stagedA = stageBases([TWO_LEGGED_RIG], [[]], [{ from: 0, to: 60, keys: keys(100) }], 60);
+    const stagedB = stageBases([TWO_LEGGED_RIG], [[]], [{ from: 0, to: 60, keys: keys(170) }], 60);
+    const piecesA = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ ...stagedA, carried: [] }));
+    const piecesB = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ ...stagedB, carried: [] }));
+
+    // Direct prepare() shares one IPrepared instance across repeated checks and reuses static requirements via prior.
+    const preparedA = AutoMovieKinematicsBaseChecking.prepare({
+      staging: stagedA.staging,
+      schedule: stagedA.schedule,
+      reads: stagedA.reads,
+    });
+    const preparedSameStage = AutoMovieKinematicsBaseChecking.prepare(
+      { staging: stagedA.staging, schedule: stagedA.schedule, reads: stagedA.reads },
+      preparedA,
+    );
+    const staticIdx = preparedA.rigs[0]!.findIndex((r) => r.independentOfSchedule === true);
+    assert.ok(staticIdx >= 0);
+    assert.equal(preparedSameStage.rigs[0]![staticIdx]!.requirement.test, preparedA.rigs[0]![staticIdx]!.requirement.test);
+    const firstStmt = preparedA.statements.findIndex((s) => s !== null);
+    assert.ok(firstStmt >= 0);
+    assert.equal(preparedSameStage.statements[firstStmt]!.bodies, preparedA.statements[firstStmt]!.bodies);
+
+    const reqA = {
+      ...stagedA,
+      prepared: preparedA,
+      pieces: piecesA,
+      masses: [],
+      clearances: [],
+      wanted: [],
+      interval: { start: 0, end: 60 },
+      last: null,
+    };
+    const checkedA = acceptStaged(AutoMovieKinematicsBaseChecking.check(reqA));
+    assert.equal(checkedA.violations.length, 0);
+
+    // Edit to breaching peak using `beside` matches fresh check bit-for-bit.
+    const priorLook: AutoMovieKinematicsBaseChecking.ILast = {
+      staging: stagedA.staging,
+      schedule: stagedA.schedule,
+      pieces: piecesA,
+      masses: [],
+      wanted: [],
+      interval: { start: 0, end: 60 },
+      checked: checkedA,
+      before: null,
+    };
+    const checkedBWithBeside = acceptStaged(AutoMovieKinematicsBaseChecking.check({
+      ...stagedB,
+      pieces: piecesB,
+      masses: [],
+      clearances: [],
+      wanted: [],
+      interval: { start: 0, end: 60 },
+      last: null,
+      beside: [priorLook],
+    }));
+    const checkedBFresh = acceptStaged(AutoMovieKinematicsBaseChecking.check({
+      ...stagedB,
+      pieces: piecesB,
+      masses: [],
+      clearances: [],
+      wanted: [],
+      interval: { start: 0, end: 60 },
+      last: null,
+    }));
+    assert.ok(checkedBFresh.violations.length > 0);
+    assert.deepEqual(checkedBWithBeside.violations, checkedBFresh.violations);
+    assert.deepEqual(checkedBWithBeside.spans, checkedBFresh.spans);
+
+    // Undo back to original with `preparedA` and `beside` reproduces initial result identically.
+    const restoredA = acceptStaged(AutoMovieKinematicsBaseChecking.check({
+      ...reqA,
+      beside: [{
+        staging: stagedB.staging,
+        schedule: stagedB.schedule,
+        pieces: piecesB,
+        masses: [],
+        wanted: [],
+        interval: { start: 0, end: 60 },
+        checked: checkedBFresh,
+        before: null,
+      }],
+    }));
+    assert.deepEqual(restoredA.violations, checkedA.violations);
+    assert.deepEqual(restoredA.spans, checkedA.spans);
+  });
 });

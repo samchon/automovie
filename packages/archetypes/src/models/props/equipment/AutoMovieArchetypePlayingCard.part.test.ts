@@ -6,6 +6,7 @@ import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertD
 import { assertStacks } from "../../../internal/test/equipment-parts/assertStacks";
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
+import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypePlayingCard as PlayingCard } from "./AutoMovieArchetypePlayingCard";
 
@@ -40,3 +41,25 @@ test("weighs a playing card of the poker size by its stock", () =>
     const { mass } = weigh("same");
     assert.ok(Math.abs(mass - 0.0018) <= 1.8e-5, `${mass} kg`);
   }));
+
+test("binds measured sheet to card in PlayingCard", () => {
+  const sheet = { fabric: { bending: 0.00003, shear: 36 }, source: "sheet test" };
+  const part = PlayingCard.part({ sheet });
+  assertStacks(part, 0.0003);
+  readObjects({ part }, ({ site }) => {
+    const pinch = site("part", "grip");
+    assertTriple(pinch.at, [0, 0.00015, 0.04445], "measured edge");
+    assertTriple(pinch.out, [0, 0, 1], "grip normal");
+  });
+  const measured = Object.entries(partYields(part));
+  assert.equal(measured.length, 1);
+  for (const [name, value] of measured) {
+    assert.match(name, /card/);
+    assert.equal(value.type, "sheet");
+    assert.equal(value.along, "z");
+    assert.deepEqual(value.fabric, sheet.fabric);
+    assert.equal(value.source, sheet.source);
+    assert.equal(new Set(value.held).size, 1);
+  }
+  assert.deepEqual(Object.keys(partYields(PlayingCard.part())), []);
+});

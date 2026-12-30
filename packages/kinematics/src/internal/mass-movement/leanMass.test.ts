@@ -4,16 +4,21 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import { standCurve } from "../curve-writing/standCurve";
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassLean } from "./IMassLean";
 import type { IMassPoint } from "./IMassPoint";
 import type { IMassWorld } from "./IMassWorld";
+import { cutCurveNumbers } from "./cutCurveNumbers";
+import { layMassCourse } from "./layMassCourse";
 import { leanBase } from "./leanBase";
 import { leanMass } from "./leanMass";
+import { listPressureCuts } from "./listPressureCuts";
 import { measureRegionReserve } from "./measureRegionReserve";
 import { outlineMassRegion } from "./outlineMassRegion";
 import { prepareLevelFrame } from "./prepareLevelFrame";
 import { readMassCourses } from "./readMassCourses";
+import { readPressure } from "./readPressure";
 
 const ZERO = { x: 0, y: 0, z: 0 } as const;
 
@@ -83,6 +88,127 @@ function makeCourse(inner: IAutoMovieStagedCurve): IMassCourse {
   };
 }
 
+test.each([-1, 1])("a change of support preserves both position ranges in direction %i", (sign) => {
+  const course = makeCourse({
+    kind: "place", width: 3, times: Float64Array.of(0, 1.5), coefficients: new Float64Array(12),
+  });
+  const one = course.stretches[0]!;
+  const patch = (relation: number, x: number, z: number) => ({
+    moves: null,
+    at: {
+      ...one.source.contacts[0]!.at, relation,
+      corners: [-0.03, 0.03].flatMap((dx) => [-0.06, 0.06].map((dz) => ({
+        x: sign * x + dx, y: 0, z: z + dz,
+      }))),
+    },
+  });
+  const kept = patch(1, -0.1, 0);
+  const phases = [
+    { begin: 0, end: 0.4, contacts: [patch(0, 0.1, 0), kept] },
+    { begin: 0.4, end: 0.85, contacts: [kept] },
+    { begin: 0.85, end: 1.5, contacts: [kept, patch(2, 0.1, 0.12)] },
+  ];
+  const stretches = phases.map(({ begin, end, contacts }, phase) => ({
+    ...one, begin, end, source: { ...one.source, phase, interval: { start: begin, end }, contacts },
+  }));
+  const wish = (second: number, place: number, tolerance?: number) => ({
+    second, rank: 1, weight: 1,
+    along: [{
+      direction: { ...ZERO, x: sign }, place,
+      ...(tolerance === undefined ? {} : { within: { least: place - tolerance, most: place + tolerance } }),
+    }],
+  });
+  const wants = [wish(0.4, -0.1, 0.0228), wish(0.625, -0.09), wish(0.85, 0.07, 0.0572), wish(1.5, 0.12)];
+  const ways = leanMass({
+    ...course, stretches, wants, start: { place: { ...ZERO, y: 0.52 }, rate: ZERO }, end: null,
+  }, { ...makeWorld(), tolerance: 0.001 }, () => []);
+  assert.ok(Math.abs(ways[0]!.read(0, "right").rate.x) < 0.00005);
+  for (const [index, second, target, tolerance] of [[0, 0.4, -0.1, 0.0228], [1, 0.85, 0.07, 0.0572]] as const) {
+    const left = ways[index]!.read(second, "left");
+    const right = ways[index + 1]!.read(second, "right");
+    assert.ok(Math.abs(sign * left.place.x - target) <= tolerance, JSON.stringify(left));
+    assert.ok(Math.abs(left.place.x - right.place.x) < 1e-12);
+    assert.ok(Math.abs(left.rate.x - right.rate.x) < 1e-12);
+  }
+});
+
+test("a repeated contact unloads at the final cut on the outgoing side only", () => {
+  const world = makeWorld();
+  const course = makeCourse(standCurve("place", [0, 0, 0], { start: 0, end: 1 }));
+  const stretch = course.stretches[0]!;
+  const contact = stretch.source.contacts[0]!;
+  const load: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, 0.25),
+    coefficients: Float64Array.of(8, 4, 0, 0),
+    terminal: Float64Array.of(0),
+    repeats: { count: 2, rise: Float64Array.of(2) },
+  };
+  const contacts = [{ ...contact, at: { ...contact.at, force: 8 }, load }];
+  const loaded = { ...stretch, source: { ...stretch.source, contacts } };
+  assert.deepEqual(listPressureCuts(loaded, world.near)?.active, [0.25, 0.5]);
+  for (const [second, left, right] of [[0.5, 11, 2], [0.25, 9, 10], [0, 8, 8], [0.75, 2, 2]] as const) {
+    const read = (side: "left" | "right") =>
+      readPressure(loaded, second, side, course.start.place, [], world.frame).contacts[0]!.force;
+    assert.equal(read("right"), right);
+    assert.equal(read("left"), left);
+  }
+  assert.deepEqual(cutCurveNumbers(load, { begin: 0.5, end: 1 }), [[2, 0, 0, 0]]);
+});
+
+test.each([8, 16])("%i pressure samples share contact and force reads across both footprint outlines", (count) => {
+  const world = makeWorld();
+  const interval = { start: 0, end: 1 };
+  const course = makeCourse(standCurve("place", [0, 0, 0], interval));
+  const stretch = course.stretches[0]!;
+  const pad = stretch.source.contacts[0]!.at;
+  const habit = pad.corners.map(({ x, z }) => ({ x: x / 2, y: 0, z: z / 2 }));
+  const force: IAutoMovieStagedCurve = {
+    kind: "place", width: 3, times: Float64Array.of(0, 0.5, 1),
+    coefficients: Float64Array.from([4, 8].flatMap((value) => [
+      0, 0, 0, 0, -value, 0, 0, 0, 0, 0, 0, 0,
+    ])),
+  };
+  const applied = [
+    { statement: 1, force, moment: null, at: standCurve("place", [0.125, 0, 0], interval) },
+    { statement: 2, force: standCurve("place", [0, -2, 0], interval), moment: null },
+  ];
+  const contacts = [{ at: { ...pad, habit }, moves: null }];
+  const direct = { ...stretch, source: { ...stretch.source, contacts, applied } };
+  assert.deepEqual(listPressureCuts(direct, world.near), { stated: [], found: [0.5], active: [0.5] });
+  let forces = 0;
+  let footprints = 0;
+  const counted = {
+    ...direct,
+    source: {
+      ...direct.source,
+      applied: applied.map((one) => ({ ...one, get force() { ++forces; return one.force; } })),
+      get contacts() { ++footprints; return contacts; },
+    },
+  };
+  const burdens = [{ force: { ...ZERO, y: -1 }, place: { ...ZERO, x: -0.25 } }];
+  const centre = { ...ZERO, y: 1 };
+  for (let i = 0; i < count; ++i) {
+    const side = i % 2 ? "left" : "right";
+    const push = side === "left" ? 4 : 8;
+    const sample = readPressure(counted, 0.5, side, centre, burdens, world.frame);
+    assert.equal(sample.applied.y, -push - 2);
+    assert.equal(sample.force.y, -push - 3);
+    assert.equal(sample.moment.z, 0.25 - 0.125 * push);
+    assert.equal(sample.fixed, push + 1);
+    for (const preferred of [false, true]) {
+      const region = outlineMassRegion(
+        counted, 0.5, side, centre, ZERO, ZERO, burdens, preferred, world, undefined, sample,
+      );
+      assert.ok(region);
+      assert.deepEqual(region, outlineMassRegion(direct, 0.5, side, centre, ZERO, ZERO, burdens, preferred, world));
+      const reserve = measureRegionReserve(region, centre, world.close).reserve;
+      assert.ok(preferred ? reserve < 0.15 : reserve > 0.15);
+    }
+  }
+  assert.equal(forces, 2 * count);
+  assert.equal(footprints, count);
+});
+
 test.each([8, 16])("a pressure fit over %i stretches reads each side of the lift once", (count) => {
   const base = makeCourse({
     kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12),
@@ -131,6 +257,93 @@ test.each([8, 16])("a pressure fit over %i stretches reads each side of the lift
   assert.notDeepEqual(edited.samples, original.samples);
   assert.deepEqual(run(0.1, clock.slice().reverse()).samples, original.samples);
   assert.deepEqual([original.reads, original.knots], [original.distinct, clock.length]);
+});
+
+test.each([-1, 1])("a recorded base follows a pressure pulse between its keys in direction %i", (sign) => {
+  const base: IAutoMovieStagedCurve = {
+    kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12),
+  };
+  base.coefficients[4] = 1;
+  const course = makeCourse(base);
+  const stretch = course.stretches[0]!;
+  const pad = stretch.source.contacts[0]!.at;
+  const begin = 0.415;
+  const end = 0.423;
+  const contacts = [-1, 1].map((side, relation): AutoMovieKinematicsMassMovement.IContact => ({
+    moves: null,
+    at: {
+      ...pad, relation, share: 0.5,
+      corners: pad.corners.map(({ x, z }) => ({ x: sign * side * 0.1 + x / 8, y: 0, z })),
+    },
+    load: {
+      kind: "scalar", width: 1, times: Float64Array.of(0, begin, end, 1),
+      coefficients: Float64Array.of(0.5, 0, 0, 0, 0.5 + 0.4 * side, 0, 0, 0, 0.5, 0, 0, 0),
+    },
+  }));
+  const world = makeWorld();
+  // A calculated load knot survives writing, without being promoted to
+  // a declared pressure boundary. Both kinds still partition the fit.
+  const force: IAutoMovieStagedCurve = {
+    kind: "place", width: 3, times: Float64Array.of(0, 0.25, 0.75, 1),
+    coefficients: new Float64Array(36),
+  };
+  const loaded = {
+    ...stretch,
+    source: { ...stretch.source, inner: null, contacts, applied: [{ statement: 2, force, moment: null }] },
+  };
+  assert.deepEqual(listPressureCuts(loaded, world.near), {
+    stated: [begin, end], found: [0.25, 0.75], active: [0.25, begin, end, 0.75],
+  });
+  const recorded = layMassCourse({ ...course, base, stretches: [loaded] }, world, [], () => []);
+  assert.deepEqual(recorded.stated, [0, begin, end, 1]);
+  for (const second of [0.25, begin, end, 0.75]) assert.ok(recorded.seconds.includes(second));
+  const [way] = leanBase({
+    ...course, base, stretches: [{ ...stretch, source: { ...stretch.source, inner: null, contacts } }],
+  }, base, world, () => []);
+  assert.ok(way);
+  for (const t of [begin, end]) {
+    assert.ok(way.seconds.includes(t));
+    for (const side of ["left", "right"] as const) {
+      const dt = side === "left" ? -1e-7 : 1e-7;
+      const { place, rate } = way.read(t, side);
+      const acceleration = (way.read(t + dt, side).rate.x - rate.x) / dt;
+      const pressure = sign * (place.x - acceleration / world.fall);
+      const loaded = t === begin ? side === "right" : side === "left";
+      assert.ok(Math.abs(pressure - (loaded ? 0.08 : 0)) <= 0.025 + world.tolerance,
+        JSON.stringify({ t, side, pressure }));
+    }
+  }
+});
+
+test.each([-1, 1])("the contacts bear only the residual shear of a short push in direction %i", (sign) => {
+  const begin = 3 / 16;
+  const end = begin + 1 / 64;
+  const friction = 0.08;
+  const world = makeWorld();
+  const coefficients = new Float64Array(36);
+  const force: IAutoMovieStagedCurve = {
+    kind: "place", width: 3, times: Float64Array.of(0, begin, end, 1), coefficients,
+  };
+  const course = makeCourse(force);
+  const stretch = course.stretches[0]!;
+  const contacts = stretch.source.contacts.map((one) => ({ ...one, at: { ...one.at, friction } }));
+  const push = sign * 0.86;
+  coefficients[12] = push * stretch.source.mass;
+  const applied = [{ statement: 0, force, moment: null }];
+  const [way] = leanMass({
+    ...course, stretches: [{ ...stretch, source: { ...stretch.source, inner: null, contacts, applied } }],
+  }, world, () => []);
+  assert.ok(way);
+  for (const t of [begin, end]) {
+    assert.ok(way.seconds.includes(t));
+    for (const side of ["left", "right"] as const) {
+      const dt = side === "left" ? -1e-6 : 1e-6;
+      const acceleration = (way.read(t + dt, side).rate.x - way.read(t, side).rate.x) / dt;
+      const active = t === begin ? side === "right" : side === "left";
+      const shear = acceleration - (active ? push : 0);
+      assert.ok(Math.abs(shear) <= world.fall * friction, JSON.stringify({ t, side, shear }));
+    }
+  }
 });
 
 test.each(["left", "right"] as const)("a short torque peak on the %s of an inner knot stays within friction", (side) => {

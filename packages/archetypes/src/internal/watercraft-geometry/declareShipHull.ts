@@ -119,7 +119,7 @@ export function declareShipHull(
     const port = HULL_STRAKES[built].map(([up, out]) => ({
       x: sum<Dimension>(
         sum<Dimension>(
-          scaled<Dimension>(1 - up, water),
+          scaled<Dimension>(difference<never>(1, up), water),
           scaled<Dimension>(up, upper),
         ),
         out,

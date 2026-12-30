@@ -8,6 +8,26 @@ import { axisAngle } from "./quaternion/axisAngle";
 import { relativeQuaternionAngle } from "./relativeQuaternionAngle";
 
 describe("averageRotationsChordal", (): void => {
+  test("normalizes each active rotation once even when exact cancellation decides the mean", () => {
+    for (const n of [8, 16]) {
+      let reads: number = 0;
+      const rotations: IAutoMovieQuaternion[] = new Array<IAutoMovieQuaternion>(n);
+      for (let i: number = 0; i < n; ++i) {
+        const q = { x: +(i % 4 === 0), y: +(i % 4 === 1), z: +(i % 4 === 2), w: +(i % 4 === 3) };
+        Object.defineProperty(rotations, i, {
+          get(): IAutoMovieQuaternion { ++reads; return q; },
+        });
+      }
+      assert.equal(averageRotationsChordal(rotations), null);
+      assert.equal(reads, n);
+      reads = 0;
+      const weights: number[] = new Array<number>(n).fill(0);
+      weights[3] = 1;
+      assert.equal(averageRotationsChordal(rotations, weights)?.w, 1);
+      assert.equal(reads, 1);
+    }
+  });
+
   test("is invariant to uniform weight rescaling across 2^-30 and 2^-600", (): void => {
     const q1: IAutoMovieQuaternion = axisAngle({ x: 0, y: 0, z: 1 }, 20);
     const q2: IAutoMovieQuaternion = axisAngle({ x: 0, y: 0, z: 1 }, 80);

@@ -94,8 +94,8 @@ function painted(): IStagedCase {
       off("dabs/arrival1", -0.01), off("dabs/arrival2", 0.01), off("dabs/arrival3", -0.01), off("dabs/arrival5", -0.01), off("dabs/end", 0.05), off("sweep/arrival2", -0.01), off("sweep/end", 0.05), off("detail/arrival2", -0.01),
       standsUntil("a", at("detail/end")),
       danceWay.steps({
-        id: "backs", from: at("detail/end"), lift: 0.04, steps: [
-          { name: "back", at: 0.8, side: "right", foot: { z: -0.25 } }, { name: "backed", at: 1.3, side: "left", foot: { z: -0.25 } }, { name: "returns", at: 2.9, side: "left", foot: {} }, { name: "returned", at: 3.4, side: "right", foot: {} },
+        id: "backs", from: at("detail/end"), lift: 0.04, opening: { left: "off backed", right: "off back" }, endFacing: 0, steps: [
+          { name: "back", at: 0.8, until: "off returned", side: "right", foot: { z: -0.25 } }, { name: "backed", at: 1.3, until: "off returns", side: "left", foot: { z: -0.25 } }, { name: "returns", at: 2.9, until: null, side: "left", foot: {} }, { name: "returned", at: 3.4, until: null, side: "right", foot: {} },
         ],
       }),
       looks("appraises", at("backs/back"), canvas, 1.6), AutoMovieMotionPosture.show({ id: "tilts", location: here(), from: at("backs/back"), bends: [{ coordinate: { body: "a", of: "head", axis: "abduction" }, value: 8, spread: 3 }], arrives: 0.5, lasts: 1.2 }),
@@ -230,7 +230,7 @@ function sawn(): IStagedCase {
       inHand.holds("saw", barGrip.join("right", { on: onPart("saw", "grip"), radius: 0.014, turn: 180, hold: "firm" })), propAct.leads("comes", BEGIN, teeth, [[along(-stroke / 2), 1]], propAct.nearly(3)),
       propAct.rounds({ id: "saws", from: at("comes/end"), end: teeth, places: [[along(stroke / 2), 0.45], [along(-stroke / 2), 1]], count, seconds: cycle, hold: propAct.nearly(3) }),
       propAct.home(at("saws/end"), "right", 0.9), ...propAct.steadies("steadies", "left", BEGIN, { a: onPart("plank", "grip"), b: facing(onPart("a", "leftPalm")), hold: tilted(25) }, 0.9, "saws/end"), looks("sees the line", STAGE_START, onPart("plank", "cutLine"), done),
-      danceWay.steps({ steps: [{ name: "back", at: 1.1, side: "right", foot: { z: -0.3 }, rises: -0.054 }, { name: "home", at: done + 0.6, side: "right", foot: {} }], lift: 0.043 }),
+      danceWay.steps({ opening: { left: null, right: "off back" }, endFacing: 0, steps: [{ name: "back", until: "off home", at: 1.1, side: "right", foot: { z: -0.3 }, rises: -0.054 }, { name: "home", until: null, at: done + 0.6, side: "right", foot: {} }], lift: 0.043 }),
       // The teeth stay in the plane of the cut and go the whole stroke, and no part of the thumb comes near them.
       seen.past(teeth, onPart("plank", "cutLine"), AXES.left, ["comes/end", "saws/end"], { least: -0.003, most: 0.003 }), seen.past("leftThumbTip", teeth, AXES.left, ["comes/end", "saws/end"], { least: 0.12 }),
       seen.past("head", "hips", AXES.ahead, "comes/end", { least: limbs.leg(0.216) }), seen.moved("rightSole", "dances/begin", "dances/stood", { most: limbs.leg(0.021) }),

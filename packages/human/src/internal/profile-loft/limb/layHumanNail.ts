@@ -8,12 +8,13 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanRigFrame } from "../IHumanRigFrame";
 import { HUMAN_NAIL_BLUNT } from "./HUMAN_NAIL_BLUNT";
+import { HUMAN_NAIL_SECTIONS } from "./HUMAN_NAIL_SECTIONS";
 import type { IHumanDigitForm } from "./IHumanDigitForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import type { IHumanNail } from "./IHumanNail";
 
 /** From this share of its length on the plate leaves the banks, which are gone after the second share. */
-const FREE = { from: 0.62, over: 0.22 } as const;
+const FREE = HUMAN_NAIL_SECTIONS.release;
 /** The chord of the plate meets its breadth to this many millimetres, a tenth of what the skin is drawn to. */
 const CHORD: number = 0.01;
 /** The end of the plate meets the cosine of its angle to this much, which is a tenth of a millimetre on a tip that turns by 45 degrees over 7. */

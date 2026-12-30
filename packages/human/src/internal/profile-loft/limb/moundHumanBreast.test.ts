@@ -18,6 +18,16 @@ import { prepareHumanBodyDrawing } from "./prepareHumanBodyDrawing";
 
 const BASE: IHumanBreastBase = { half: 66, fold: 64, upper: 100 };
 
+test("movement of the centre and the medial boundary act on both sides of the apex", () => {
+  const h = 1e-5;
+  for (const inner of [16, 24, 29]) for (const x of [-24.3, -4.2, 0, 7.13, 15.7, 28.3]) {
+    const [offset, width] = moundHumanBreast.slopeZero(30, inner, x);
+    const read = (at: number, span: number) => moundHumanBreast.prepareZero(30, span)(at);
+    assert.ok(Math.abs(offset - (read(x + h, inner) - read(x - h, inner)) / (2 * h)) < 1e-6);
+    assert.ok(Math.abs(width - (read(x, inner + h) - read(x, inner - h)) / (2 * h)) < 1e-6);
+  }
+});
+
 test("a breast is whole at its foremost point and gone at its edge", (): void => {
   assert.equal(moundHumanBreast(BASE, 0, 0), 1);
   for (const [across, up] of [[66, 0], [-66, 0], [0, -64], [0, 100], [60, 90]] as const)

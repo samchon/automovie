@@ -41,10 +41,10 @@ export function declareIceSkate(
   const spacing = quantity<Dimension>("holderSpacing");
   // The edge's height over the ice along the rocker.
   const edge = (station: number): Bind<number> =>
-    scaled(station * station, quantity<Dimension>("rise"));
+    scaled(scaled<Dimension>(station, station), quantity<Dimension>("rise"));
   const along = (station: number): Bind<number> =>
-    scaled(station / 2, blade);
-  const half = (side: 1 | -1): Bind<number> => scaled(side / 2, thickness);
+    scaled(scaled<Dimension>(station, 0.5), blade);
+  const half = (side: 1 | -1): Bind<number> => scaled(scaled<Dimension>(side, 0.5), thickness);
   const ankle = scaled(0.5, quantity<Dimension>("cuffWidth"));
   const back = scaled(-0.5, foot);
   const heelArc = {
@@ -171,7 +171,7 @@ export function declareIceSkate(
         parent: {
           part: "runner",
           align: { y: "max" as const },
-          offset: { z: scaled(side / 2, spacing) },
+          offset: { z: scaled(scaled<Dimension>(side, 0.5), spacing) },
         },
         child: { part: name, align: { y: "min" as const } },
       })),

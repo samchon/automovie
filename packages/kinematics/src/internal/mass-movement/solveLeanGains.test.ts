@@ -96,6 +96,72 @@ function referenceGains(props: solveLeanGains.IProps): readonly number[][] {
 }
 
 describe("solveLeanGains", (): void => {
+  test.each([-8, 8])("a pressure window entirely outside the pieces at phase %s has zero gain", (phase) => {
+    const props: solveLeanGains.IProps = {
+      intervals: [{
+        begin: 0, seconds: 1, kept: 1, hasLoad: true, spanBegin: 0, spanSeconds: 1,
+        node0: 0, node1: 1, from: 0, to: 1, changes: undefined,
+        get speed(): number { return assert.fail("an empty window has no flow to prepare"); },
+      }],
+      moving: Array.from({ length: 5 }, () => ({ phase })),
+      wished: [{ second: null }, { second: 1 }], since: 0, over: 1,
+      pace: 1, near: 1e-12, close: 1e-6, closes: true, felt: 1, again: 8, faint: 1e-6,
+    };
+    assert.deepEqual(solveLeanGains(props), [Array(5).fill(0), Array(5).fill(0)]);
+  });
+
+  test.each([12, 24])("only prepares the two end windows of %i pressure pieces", (count) => {
+    const reads = new Uint32Array(count);
+    const intervals: solveLeanGains.IInterval[] = Array.from({ length: count }, (_, i) => ({
+      begin: i, seconds: 1, kept: 1, hasLoad: true, spanBegin: i, spanSeconds: 1,
+      node0: i, node1: i + 1, from: i, to: i + 1, changes: undefined,
+      get speed() {
+        reads[i] = reads[i]! + 1;
+        return 1;
+      },
+    }));
+    const props: solveLeanGains.IProps = {
+      intervals, moving: Array.from({ length: count + 1 }, (_, phase) => ({ phase })),
+      wished: [{ second: null }, { second: count }], since: 0, over: count,
+      pace: 1, near: 1e-12, close: 1e-6, closes: true, felt: 1, again: 8, faint: 1e-6,
+    };
+    const actual = solveLeanGains(props);
+    // One phase on either side of the first three nodes and the final two batches.
+    assert.ok(reads[0]! > 0 && reads[count - 1]! > 0);
+    assert.ok(reads.slice(4, count - 5).every((n) => n === 0));
+    assert.deepEqual(actual, referenceGains(props));
+    const middle = { ...props, wished: [{ second: count / 2 }] };
+    reads.fill(0);
+    const changed = solveLeanGains(middle);
+    assert.ok(reads[count / 2]! > 0);
+    assert.deepEqual(changed, referenceGains(middle));
+    assert.deepEqual(solveLeanGains(props), actual);
+  });
+
+  test.each([12, 24])("indexes unordered wishes once across %i advancing windows", (count) => {
+    const intervals = Array.from({ length: count }, (_, i) => ({
+      begin: i, seconds: 1, speed: 1, kept: 1, hasLoad: true, spanBegin: i, spanSeconds: 1,
+      node0: i, node1: i + 1, from: i, to: i + 1, changes: undefined,
+    }));
+    const times = [count, null, ...intervals.map(({ begin }) => count - begin - 0.5), 0];
+    const props = {
+      intervals, moving: Array.from({ length: count + 1 }, (_, phase) => ({ phase })),
+      wished: times.map((second) => ({ second })), since: 0, over: count,
+      pace: 1, near: 1e-12, close: 1e-6, closes: true, felt: 1, again: 8, faint: 1e-6,
+    };
+    const expected = referenceGains(props);
+    let reads = 0;
+    const rows = solveLeanGains({
+      ...props, sparse: true,
+      wished: times.map((time) => ({ get second() { ++reads; return time; } })),
+    });
+    assert.equal(reads, times.length);
+    for (const [index, row] of rows.entries()) {
+      assert.ok(row.size < count);
+      assert.deepEqual(props.moving.map((_, node) => row.get(node) ?? 0), expected[index]);
+    }
+  });
+
   test("matches reference solveMassLean Picard gains across short, long, lifted, flight, join, and windowed spans", (): void => {
     const moving = [
       { phase: 0 },

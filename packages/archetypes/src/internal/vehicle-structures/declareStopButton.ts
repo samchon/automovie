@@ -1,10 +1,13 @@
 import type {
   IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelFit,
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { PRESSED } from "../contact-surfaces/PRESSED";
 import type { IStandingFittings } from "./IStandingFittings";
 import { STANDING_BUILD } from "./STANDING_BUILD";
@@ -20,7 +23,7 @@ export function declareStopButton(pole: {
   part: string;
 
   /** The pole's radius, metres. */
-  radius: number;
+  radius: IAutoMovieModelDeclaration.IExpression<never>;
 
   /** Which way along the model's `X` the button faces. */
   out: -1 | 1;
@@ -28,10 +31,10 @@ export function declareStopButton(pole: {
   /** What the button is made to. */
   fittings: IStandingFittings;
 }): {
-  parts: IAutoMovieModelElement[];
-  fits: IAutoMovieModelFit[];
-  connections: IAutoMovieModelConnection[];
-  joints: IAutoMovieModelJoint<StandingRailAffordance>[];
+  parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, never>[];
+  fits: IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, never>[];
+  connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, never>[];
+  joints: IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<StandingRailAffordance>, never>[];
 } {
   const { part, radius, out } = pole;
   const build: IStandingFittings.IBuild = {
@@ -40,12 +43,12 @@ export function declareStopButton(pole: {
   };
   const colors = { ...STANDING_COLORS, ...pole.fittings.colors };
   const { housing, below, bezel, cap, press } = build.button;
-  const face: number = radius + housing.depth;
-  const place = (x: number) =>
+  const face = sum<never>(radius, housing.depth);
+  const place = (x: IAutoMovieModelDeclaration.IExpression<never>) =>
     ({
       part,
       axes: "model",
-      offset: { x: out * x, y: -below },
+      offset: { x: scaled<never>(out, x), y: scaled<never>(-1, below) },
     }) as const;
   return {
     parts: [
@@ -78,8 +81,8 @@ export function declareStopButton(pole: {
         shape: {
           type: "strut",
           radius: cap.radius,
-          from: place(face + cap.back),
-          to: place(face + cap.face),
+          from: place(sum<never>(face, cap.back)),
+          to: place(sum<never>(face, cap.face)),
         },
         color: colors.button,
       },
@@ -88,14 +91,14 @@ export function declareStopButton(pole: {
     fits: [{ parts: [part, "stop-housing"], depth: radius }],
     connections: [
       {
-        parent: place(0.5 * face),
+        parent: place(scaled<never>(0.5, face)),
         child: { part: "stop-housing" },
       },
       {
         parent: {
           part: "stop-housing",
           align: { x: out > 0 ? "max" : "min" },
-          turn: { z: -90 * out },
+          turn: { z: scaled<never>(-90, out) },
         },
         child: { part: "stop-bezel", align: { y: "min" } },
       },

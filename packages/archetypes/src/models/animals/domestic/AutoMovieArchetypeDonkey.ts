@@ -6,7 +6,6 @@ import type {
 import { DONKEY_ARCHETYPE } from "../../../internal/quadruped-anatomy/DONKEY_ARCHETYPE";
 import { HORSE_BODY } from "../../../internal/quadruped-anatomy/HORSE_BODY";
 import { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
-import { declareEquidPart } from "../../../internal/animal-parts/declareEquidPart";
 
 /** A donkey of its author's measures, bare or under tack. */
 export namespace AutoMovieArchetypeDonkey {
@@ -39,6 +38,6 @@ export namespace AutoMovieArchetypeDonkey {
    * estimate.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareEquidPart({ earLength: 0.28, ...params }, REFERENCE);
+    return AutoMovieArchetypeEquid.part({ ...params, earLength: params?.earLength ?? 0.28 }, REFERENCE);
   }
 }

@@ -14,7 +14,7 @@ Keep a subject without a template in its model directory and document the missin
 
 In shipped code, restrict package imports to `@automovie/interface`. Keep product packages independent of Archetypes.
 
-Keep the place declaration package out of this package's manifest, types, tests and examples. The caller binds things to places through shared interface types.
+Keep the place declaration package out of this package's manifest, types, tests and examples. Let the caller bind things to places through shared interface types.
 
 ## Primitive and template bodies
 
@@ -22,4 +22,6 @@ Have each public primitive or template function delegate to its implementation. 
 
 Use only helpers in the body's own directory, shared interface types, public primitives and core operations allowed by the composition check. Template bodies may also use public templates.
 
-Exclude family builders and public subjects even through helpers, re-exports or aliases. Publish any required part of a private builder as a primitive first.
+Exclude family builders and public subjects from primitives and templates, even through helpers, re-exports or aliases.
+
+In every layer, including models, never call another builder's private implementation, even in the same directory or when it only forwards fields. Expose a reusable part through a public primitive and compose through that primitive.

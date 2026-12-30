@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+
 import { checkPartDetailCoverage } from "../../executable/cases/internal/checkPartDetailCoverage";
 import { assertPartPlay } from "../../internal/test/archetypes/assertPartPlay";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
@@ -95,3 +96,25 @@ for (const spanning of ["stirrup", "cranequin"] as const)
     assertPartPlay(bow, [rest, drawn, { ...drawn, trigger: 0.012 }, { ...rest, trigger: 0.012 }]);
     assertPartPlay(bow, [rest, drawn, rest], "stringSear");
   });
+
+test("draws two taut strands from the limb tips to the moving nock", () => {
+  const bow = Bow.part({ kind: "longbow", length: 1.8, drawTravel: 0.55, limbFlex: 28 });
+  for (const side of ["upper", "lower"]) {
+    const limb = `${side}Limb`;
+    const line = bow.lines?.[`${side}String`];
+    assert.deepEqual(line?.from, { at: { use: limb, name: "tip" } });
+    assert.deepEqual(line?.to, { at: { use: "string", name: "track" } });
+    assert.deepEqual(line?.tension, { leader: "string", follower: limb });
+  }
+  readObjects({ bow }, ({ site }) => {
+    for (const string of [0, 0.275, 0.55]) {
+      const [x, y, z] = site("bow", "nock", { string }).at;
+      assertTriple([x, y, z], [0, 0, string], "nock travel");
+      const upper = site("bow", "upperLimb", { string }).at;
+      const lower = site("bow", "lowerLimb", { string }).at;
+      assertTriple(lower, [upper[0], -upper[1], upper[2]], "paired tips");
+      for (const [a, b, c] of [upper, lower])
+        assert.ok(Math.abs(Math.hypot(a - x, b - y, c - z) - 0.9) <= 1e-9, "taut half-string");
+    }
+  });
+});

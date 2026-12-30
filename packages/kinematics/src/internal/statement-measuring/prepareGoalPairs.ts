@@ -9,7 +9,7 @@ import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoM
 import { carriedThrough } from "../frame-reading/carriedThrough";
 import type { ITimed } from "../leg-solving/ITimed";
 import { setLinks } from "../motion-measuring/setLinks";
-import { holdingRelations } from "./holdingRelations";
+import { prepareRelations } from "./holdingRelations";
 
 /**
  * Prepare explicit distances once per selection, retaining the link numbers of the pose.
@@ -27,6 +27,7 @@ export function prepareGoalPairs(
 ) => readonly Pair[] {
   const known = new Map<number, Map<string, readonly Pair[]>>();
   const holders = rows === undefined ? staging : { ...staging, statements: rows };
+  let holding: ReturnType<typeof prepareRelations> | undefined;
   const select = AutoMoviePhysicsClearancePreparing.prepareSelections();
   return (statement, second, side) => {
     const { sets, statement: node, rank } = staging.statements[statement]!;
@@ -36,7 +37,7 @@ export function prepareGoalPairs(
     const a = sets[0]!;
     const b = sets[1]!;
     const relations = (a.carried || b.carried) && holders.statements.length > 0
-      ? holdingRelations(holders, schedule.seconds, second, side)
+      ? (holding ??= prepareRelations(holders, schedule.seconds))(second, side)
       : [];
     const carried = (set: IAutoMovieResolvedSet) => set.carried
       ? [...carriedThrough(relations, set.parts.map((part) => part.body), (

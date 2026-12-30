@@ -11,7 +11,7 @@ import { percussionLockPieces } from "./percussionLockPieces";
 import { periodGunSizes } from "./periodGunSizes";
 import { ramrodPieces } from "./ramrodPieces";
 
-const { less } = MEASURE;
+const { less, plus, times } = MEASURE;
 
 /** A percussion rifle with its side hammer, its ramrod and its trigger. */
 export function declarePercussionRiflePart(
@@ -24,27 +24,27 @@ export function declarePercussionRiflePart(
   };
   const lock: Readonly<IPercussionLockSizes> = { ...PERCUSSION_LOCK_SIZES, ...params.lock };
   const { length, barrel } = sized.size;
-  const clear: number = lock.rod + lock.play;
+  const clear = plus(lock.rod, lock.play);
   // The pipe's wall is let into the barrel by half, and the rod reaches its plug.
-  const below: number = build.radius + clear + 0.5 * lock.pipe;
+  const below = plus(build.radius, clear, times(0.5, lock.pipe));
   const reach = less(barrel, build.plug);
   const ramrod = ramrodPieces(
     {
-      y: -below,
+      y: times(-1, below),
       z: length,
       radius: lock.rod,
       length: reach,
       travel: less(reach, lock.pipeBack),
       free: lock.pipeBack,
     },
-    { radius: clear + lock.pipe, bore: clear, length: lock.pipeLength },
-    { pipe: less(length, lock.pipeBack + 0.5 * lock.pipeLength) },
+    { radius: plus(clear, lock.pipe), bore: clear, length: lock.pipeLength },
+    { pipe: less(length, plus(lock.pipeBack, times(0.5, lock.pipeLength))) },
   );
   const { pieces, moves, sites, couplings } = percussionLockPieces(
     lock,
     less(length, barrel),
     params.cap ?? false,
-    build.release * build.triggerTravel,
+    MEASURE.times(build.release, build.triggerTravel),
   );
   return declarePeriodGunPart(
     sized,

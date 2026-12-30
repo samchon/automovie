@@ -33,6 +33,49 @@ function sphereSolid(id: string, radius: number): IAutoMovieRigSolid {
   };
 }
 
+test.each([-1, 1])("uses the original endpoint without masking an earlier crossing (%i)", (sign) => {
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+    links: ["probe", "stop"].map((id) => ({
+      parent: -1, line: null, solids: [sphereSolid(id, 0.125)],
+    })),
+  });
+  assert.ok(prepared.success);
+  const distances = AutoMoviePhysicsClearance.prepare({
+    bodies: prepared.value, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
+  });
+  const centre = -0.25 * sign;
+  const places = Float64Array.of(0, 0, 0, 0, 0, 0, 1, centre, 0, 0, 0, 0, 0, 1);
+  const slack = 1 / 128;
+  const probe = { link: 0, pairOffset: 0, radius: 0.125 };
+  for (const rigid of [true, false]) {
+    const sweep = AutoMoviePhysicsBallSweep.prepare({
+      places, slack, distances,
+      solids: rigid ? [{ id: "stop", body: 0, active: true }] : [],
+      loose: rigid ? [] : [{
+        id: "stop", corners: 2, radius: 0.125,
+        points: Float32Array.of(centre, -1, 0, centre, 1, 0), cells: Uint32Array.of(0, 1),
+      }],
+    });
+    const from = { x: sign, y: 0, z: 0 };
+    // The displacement rounds to exactly one metre. The last coordinate
+    // still lies one step inside the stop's inflated boundary.
+    const to = { x: -sign * 2 ** -55, y: 0, z: 0 };
+    const end = sweep({ from, to, probe });
+    assert.equal(end.type, "hit");
+    assert.equal(end.obstacle, "stop");
+    assert.equal(end.unsafeFraction, 1);
+    assert.deepEqual(sweep({ from, to, probe, ignoreEndTouch: true }), { type: "clear" });
+    const beyond = { x: sign * (slack - 0.5), y: 0, z: 0 };
+    const crossed = sweep({ from, to: beyond, probe, ignoreEndTouch: true });
+    assert.equal(crossed.type, "hit");
+    assert.equal(crossed.obstacle, "stop");
+    assert.ok(crossed.safeFraction <= 1 / (1.5 - slack) && crossed.unsafeFraction < 1);
+    assert.deepEqual(sweep({ from: { x: centre, y: 0, z: 0 }, to, probe, ignoreEndTouch: true }),
+      { type: "initial-overlap", obstacle: "stop" });
+    assert.deepEqual(sweep({ from, to, probe }), end);
+  }
+});
+
 test("swept ball reports clear, initial-overlap, and hit against rigid solids, respects exclusions, and preserves caller places", (): void => {
   const slack: number = 0.005;
   const ballRadius: number = 0.1;

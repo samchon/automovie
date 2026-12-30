@@ -37,10 +37,16 @@ export function declarePullUpBarPart(
   input: AutoMovieArchetypePullUpBar.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const kind: AutoMovieArchetypePullUpBar.Kind = input.kind ?? "gym";
-  const size = (dimension: AutoMovieArchetypePullUpBar.Dimension): number | undefined => {
+  const size = (dimension: AutoMovieArchetypePullUpBar.Dimension): Measure | undefined => {
     const figure = PULL_UP_BAR_BANDS[kind][dimension];
     return figure !== undefined ? publishedSize(figure) : STOCK[kind][dimension];
   };
+  // A gym bar without any cable dimensions stands free. Once the author
+  // requests guys, use the same published dimensions as the horizontal bar.
+  const guyed = kind === "horizontalBar" || input.guySpan !== undefined ||
+    input.guyDepth !== undefined || input.guyDiameter !== undefined;
+  const guy = (field: "guySpan" | "guyDepth" | "guyDiameter"): Measure =>
+    input[field] ?? publishedSize(PULL_UP_BAR_BANDS.horizontalBar[field]!);
   const {
     length = size("length")!,
     diameter = size("diameter")!,
@@ -49,9 +55,6 @@ export function declarePullUpBarPart(
     // Estimates: a plate of four radii of its post, 10 mm thick.
     plate = M.times(4, upright),
     plateThickness = 0.01,
-    guySpan = size("guySpan"),
-    guyDepth = size("guyDepth"),
-    guyDiameter = size("guyDiameter"),
     sag = size("sag"),
     material = "steel",
   } = input;
@@ -84,7 +87,7 @@ export function declarePullUpBarPart(
         at: [x, M.times(0.5, plateThickness), 0],
         drawing: dress(`plate-${name}`),
       },
-      ...(guySpan !== undefined && guyDepth !== undefined && guyDiameter !== undefined
+      ...(guyed
         ? Object.fromEntries(
             ([["Front", 0.5], ["Rear", -0.5]] as const).map(
               ([way, ahead]): [string, IStandingBodies.Solid] => [
@@ -94,13 +97,13 @@ export function declarePullUpBarPart(
                   color: colors.guys,
                   ...strutBetween(
                     [
-                      M.times(0.5 * side, guySpan),
-                      M.times(0.5, guyDiameter),
-                      M.times(ahead, guyDepth),
+                      M.times(M.times(0.5, side), guy("guySpan")),
+                      M.times(0.5, guy("guyDiameter")),
+                      M.times(ahead, guy("guyDepth")),
                     ],
                     // Made fast just under the top of the post.
-                    [x, M.less(head, M.times(0.5, guyDiameter)), 0],
-                    M.times(0.5, guyDiameter),
+                    [x, M.less(head, M.times(0.5, guy("guyDiameter"))), 0],
+                    M.times(0.5, guy("guyDiameter")),
                   ),
                 },
               ],
@@ -126,7 +129,7 @@ export function declarePullUpBarPart(
       },
     },
   });
-  return declareStandingBodies({
+  const assembly = declareStandingBodies({
     base: "frame",
     bodies: {
       frame: {
@@ -137,6 +140,7 @@ export function declarePullUpBarPart(
     },
     joints: bar.joints,
     totalKg: massKg,
-    ...(bar.couplings.length > 0 ? { rig: { couplings: bar.couplings } } : {}),
   });
+  const bends = bar.bends;
+  return bends.length ? { ...assembly, bends } : assembly;
 }

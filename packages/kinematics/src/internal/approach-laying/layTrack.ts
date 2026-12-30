@@ -13,10 +13,10 @@ import { placeEarlyStep } from "./placeEarlyStep";
 import { placeRate } from "./placeRate";
 import { placeRunOut } from "./placeRunOut";
 import { placeStep } from "./placeStep";
+import { prepareTermSum } from "./prepareTermSum";
 import { shareForWay } from "./shareForWay";
 import { solveSizes } from "./solveSizes";
 import { stepProduct } from "./stepProduct";
-import { sumTerms } from "./sumTerms";
 import { tellApproach } from "./tellApproach";
 import { writeSum } from "./writeSum";
 
@@ -70,9 +70,9 @@ export function layTrack(
   if (track.rate.some((rate) => rate !== 0)) {
     known.push(placeRunOut(start, targets[0]!.second - start, track.rate));
   }
-  const met = targets.map((target) =>
-    sumTerms(known, width, target.second, "left"),
-  );
+  const readKnown = prepareTermSum(known, width);
+  const initial = readKnown(start, "right").values;
+  const met = targets.map((target) => readKnown(target.second, "left"));
   const apart = (
     minus: (k: number) => Float64Array,
     first: Float64Array,
@@ -84,7 +84,7 @@ export function layTrack(
     );
   const ways: readonly Float64Array[] = apart(
     (k) => met[k]!.values,
-    sumTerms(known, width, start, "right").values,
+    initial,
   );
 
   // A plain rest cannot give any of its distance to a later step. Keep later
@@ -112,10 +112,10 @@ export function layTrack(
     const { number, rate, second } = targets[k]!;
     if (rate === null) continue;
     if (plain === undefined) {
-      const running = targets.map((target) =>
-        sumTerms(track.over, width, target.second, "left").values,
-      );
-      plain = apart((i) => running[i]!, sumTerms(track.over, width, start, "right").values);
+      const readOver = prepareTermSum(track.over, width);
+      const first = readOver(start, "right").values;
+      const running = targets.map((target) => readOver(target.second, "left").values);
+      plain = apart((i) => running[i]!, first);
     }
     const along: number = dot(rate.map((value, c) => value - met[k]!.rates[c]!), plain[k]!);
     const length: number = dot(plain[k]!, plain[k]!);
@@ -150,6 +150,20 @@ export function layTrack(
     1] =
     Math.max(begins[k + 1]!, targets[k]!.second);
   const turning = new Set(turns);
+  const occupied = new Set<number>();
+  if (turns.length && known.length > track.over.length) {
+    const over = new Set(track.over);
+    const additions = known.slice(track.over.length).filter((term) => !over.has(term))
+      .sort((a, b) => a.times[0]! - b.times[0]!);
+    let next = 0;
+    let end = -Infinity;
+    for (const k of turns) {
+      const second = targets[k]!.second;
+      while (next < additions.length && additions[next]!.times[0]! < second)
+        end = Math.max(end, additions[next++]!.times.at(-1)!);
+      if (end > second) occupied.add(k);
+    }
+  }
   const shares: number[] = targets.map((target) => target.time.share ?? 1);
   const asked: (Float64Array | null)[] = targets.map(
     (target, k) => target.rate && target.rate.map((value, c) => value - met[k]!.rates[c]!),
@@ -181,9 +195,7 @@ export function layTrack(
       const seconds: number = second - begins[k]!;
       const next = targets[k + 1];
       if (turning.has(k)) {
-        const busy: boolean = known.some(
-          (term) => !track.over.includes(term) && term.times[0]! < second && term.times.at(-1)! > second,
-        );
+        const busy: boolean = occupied.has(k);
         if (!busy) {
           const unit: number = Math.sqrt(dot(ways[k]!, ways[k]!));
           const { share, lead } = meetTurn(
@@ -296,6 +308,7 @@ export function layTrack(
   }
 
   const anchors = [{ second: start, value: track.value }, ...targets];
+  let readPassage: ReturnType<typeof prepareTermSum> | undefined;
   for (const k of every) {
     const { bows, through, number, step, time, second, value } = targets[k]!;
     if (bows) {
@@ -332,14 +345,11 @@ export function layTrack(
     if (through.length === 0) continue;
     const from: number = Math.max(anchors[k]!.second, time.begin);
     const whole: number = (second - time.begin) / (time.share ?? 1);
-    const base: Float64Array = sumTerms(
-      terms,
-      width,
-      anchors[k]!.second,
-      "right",
-    ).values;
+    readPassage ??= prepareTermSum(terms, width);
+    const read = readPassage;
+    const base: Float64Array = read(anchors[k]!.second, "right").values;
     const missing = through.map((one) => {
-      const now: Float64Array = sumTerms(terms, width, one.second, "right").values;
+      const now: Float64Array = read(one.second, "right").values;
       return {
         second: one.second,
         value: one.value.map(

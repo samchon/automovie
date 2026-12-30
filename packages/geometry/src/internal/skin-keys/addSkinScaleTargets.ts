@@ -21,21 +21,30 @@ export function addSkinScaleTargets(
   part: IAutoMovieModelPart,
   outputs: readonly IAutoMovieModelOutput[],
 ): IAutoMovieModelPart {
-  if (part.attachedBone !== null || part.geometry.type !== "mesh") return part;
-  const { mesh }: { readonly mesh: IAutoMovieMesh } = part.geometry;
-  if (mesh.skin === null) return part;
-  type Axis = IAutoMovieModelOutputScale["axis"];
-  const axes: ReadonlySet<Axis> = new Set(
-    outputs.flatMap(({ to }): readonly Axis[] =>
-      to.type === "scale" && to.part === part.id ? [to.axis] : [],
-    ),
-  );
-  if (!axes.size) return part;
-  return {
-    ...part,
-    geometry: {
-      ...part.geometry,
-      mesh: withScaleTargets(part.id, mesh, axes),
-    },
+  if (part.attachedBone !== null || part.geometry.type !== "mesh" || part.geometry.mesh.skin === null)
+    return part;
+  return prepareScaleTargets(outputs)(part);
+}
+
+/** Read each scale output once for all the parts in this declaration. */
+export function prepareScaleTargets(
+  outputs: readonly IAutoMovieModelOutput[],
+): (part: IAutoMovieModelPart) => IAutoMovieModelPart {
+  const scales = new Map<string, Set<IAutoMovieModelOutputScale["axis"]>>();
+  for (const { to } of outputs) {
+    if (to.type !== "scale") continue;
+    const axes = scales.get(to.part);
+    if (axes) axes.add(to.axis);
+    else scales.set(to.part, new Set([to.axis]));
+  }
+  return (part) => {
+    const axes = scales.get(part.id);
+    if (!axes || part.attachedBone !== null || part.geometry.type !== "mesh") return part;
+    const { mesh }: { readonly mesh: IAutoMovieMesh } = part.geometry;
+    if (mesh.skin === null) return part;
+    return {
+      ...part,
+      geometry: { ...part.geometry, mesh: withScaleTargets(part.id, mesh, axes) },
+    };
   };
 }

@@ -1,6 +1,9 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeCableCar as CableCar } from "../../../models/vehicles/rail/AutoMovieArchetypeCableCar";
+import { CABLE_CAR_ENDS } from "../../cable-car/CABLE_CAR_ENDS";
+import { sidesAlike } from "../../contact-surfaces/sidesAlike";
+import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import { CLEAR_PANE } from "../mechanism/CLEAR_PANE";
 import type { IPartMember } from "../mechanism/IPartMember";
@@ -101,7 +104,7 @@ export function declareCableCarPart(params: CableCar.IPartParams = {}): IAutoMov
     solids[`${name}Bench`] = boxSolid(
       "birch",
       [across, BOARD, seatDepth],
-      [0, minus(sitting, 0.5 * BOARD), times(sign, minus(end, times(0.5, seatDepth)))],
+      [0, minus(sitting, times(0.5, BOARD)), times(sign, minus(end, times(0.5, seatDepth)))],
     );
     solids[`${name}BenchFront`] = boxSolid(
       "birch",
@@ -109,7 +112,7 @@ export function declareCableCarPart(params: CableCar.IPartParams = {}): IAutoMov
       [
         0,
         plus(floor, times(0.5, minus(seatHeight, BOARD))),
-        times(sign, minus(end, seatDepth, -0.5 * BOARD)),
+        times(sign, minus(end, seatDepth, times(-0.5, BOARD))),
       ],
     );
     leaves[`${name}Door`] = {
@@ -125,7 +128,7 @@ export function declareCableCarPart(params: CableCar.IPartParams = {}): IAutoMov
         leaf: boxSolid(
           "acrylic",
           [wall, room, leaf],
-          [plus(outside, times(0.5, wall)), middle, times(0.5 * sign, leaf)],
+          [plus(outside, times(0.5, wall)), middle, product(times(0.5, sign), leaf)],
           { ...BY_VOLUME, ...CLEAR_PANE },
         ),
       },
@@ -133,7 +136,7 @@ export function declareCableCarPart(params: CableCar.IPartParams = {}): IAutoMov
       ports: { [`${name}DoorMark`]: { at: [plus(outside, wall), middle, 0] } },
     };
   }
-  return declareMechanismPart({
+  const car = declareMechanismPart({
     members: {
       body: {
         solids: {
@@ -150,7 +153,7 @@ export function declareCableCarPart(params: CableCar.IPartParams = {}): IAutoMov
         },
       },
       hanger: {
-        joint: { type: "hinge", at: [0, 0, 0], turn: facing("+x"), range: [-swing, swing] },
+        joint: { type: "hinge", at: [0, 0, 0], turn: facing("+x"), range: [times(-1, swing), swing] },
         solids,
         sites: {
           inside: padContact(
@@ -172,4 +175,11 @@ export function declareCableCarPart(params: CableCar.IPartParams = {}): IAutoMov
     totalKg: size.mass,
     drawings,
   });
+  return {
+    ...car,
+    rig: {
+      ...car.rig,
+      symmetries: sidesAlike(CABLE_CAR_ENDS, "z", [{ of: "hanger" }]),
+    },
+  };
 }

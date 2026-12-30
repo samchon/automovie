@@ -116,6 +116,42 @@ describe("AutoMovieKinematicsTieCarrying", (): void => {
       }] };
       assert.deepEqual(AutoMovieKinematicsTieCarrying.valuesAt(split, 0, 1, "left"), atMid);
       assert.deepEqual(AutoMovieKinematicsTieCarrying.valuesAt(split, 0, 1, "right"), Float64Array.of(16, 7, 2 * scale));
+
+      // Still coordinates never read motion.curves, and uncoupled rigs skip values reads in carry.
+      let unusedCurveReads = 0;
+      const guardedCurves = [
+        motion.curves[0]!,
+        {
+          ...motion.curves[0]!,
+          get coefficients() {
+            ++unusedCurveReads;
+            return motion.curves[0]!.coefficients;
+          },
+        },
+      ];
+      const sampled = AutoMovieKinematicsTieCarrying.valuesAt({ ...motion, curves: guardedCurves }, 0, 1, "right");
+      assert.equal(unusedCurveReads, 0);
+      assert.deepEqual(sampled, atMid);
+
+      const uncoupled = acceptStaged(AutoMovieKinematicsRigAdmission.admit({
+        rig: { ...rig, id: `plain-${scale}`, couplings: [] },
+      }));
+      let valueReads = 0;
+      const watchedValues = new Proxy(Float64Array.of(0, 0, 0), {
+        get(target, prop) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++valueReads;
+          const v = Reflect.get(target, prop, target);
+          return typeof v === "function" ? v.bind(target) : v;
+        },
+      });
+      assert.deepEqual(AutoMovieKinematicsTieCarrying.carry({ rig: uncoupled }, null, watchedValues, tolerance), []);
+      assert.equal(valueReads, 0);
+
+      // Edit and restore parity for missesOf, carry, and valuesAt.
+      const missesEdited = AutoMovieKinematicsTieCarrying.missesOf(resolved, { ...tolerance, distance: tolerance.distance * 2 });
+      const missesRestored = AutoMovieKinematicsTieCarrying.missesOf(resolved, tolerance);
+      assert.notDeepEqual(missesEdited, misses);
+      assert.deepEqual(missesRestored, misses);
     }
   });
 });

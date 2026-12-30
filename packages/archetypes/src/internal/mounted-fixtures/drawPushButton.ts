@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSwitch } from "../../models/architecture/structure/AutoMovieArchetypeSwitch";
+import { pickSizes } from "../authored-measures/pickSizes";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { SWITCH_BANDS } from "./SWITCH_BANDS";
@@ -17,7 +18,7 @@ export function drawPushButton(
     family: "switch",
     units: SWITCH_UNITS,
     seed,
-    fixed: params,
+    fixed: pickSizes<Dimension, number>(params, Object.keys(SWITCH_UNITS) as Dimension[]),
     bands: SWITCH_BANDS.button,
     limits: {
       ...SWITCH_LIMITS,

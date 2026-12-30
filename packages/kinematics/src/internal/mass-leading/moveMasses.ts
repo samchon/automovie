@@ -267,7 +267,9 @@ function moveFrom(
       // The call speaks of all bodies of a group, and each record of those that are in it then.
       const groupHolds: readonly IMassGroup.IHold[] = holdsByGroup.get(index) ?? [];
       const own: readonly IMovement.IMass[] = records
-        .filter(({ interval }) => (interval.start + interval.end) / 2 < group.until)
+        // cutPhases divides at until. A short closing interval may have
+        // no representable midpoint distinct from its right endpoint.
+        .filter(({ interval }) => interval.end <= group.until)
         .map((record) => {
           const { bodies, contacts } = phaseDuring(group, record.interval);
           const bearing: number[] = contacts.map(({ at }) => at.relation);
@@ -373,7 +375,7 @@ function moveFrom(
     );
     if (!end.success) return end;
     const wishes: ReturnType<typeof wishMass> = group.isLed
-      ? wishMass(told, pieces, group, targets, start.value, corrections, groups)
+      ? wishMass(told, pieces, group, targets, start.value, corrections, groups, massOf)
       : { success: true, value: [] };
     if (!wishes.success) return wishes;
     const wanted: readonly AutoMovieKinematicsMassMovement.IWish[] = [
@@ -533,14 +535,14 @@ function firstOf({ width, coefficients }: IAutoMovieStagedCurve): Float64Array {
 /** Each record lies within one phase of the group. */
 function phaseDuring(
   { phases }: IMassGroup,
-  { start, end }: IAutoMovieMotionInterval,
+  { start }: IAutoMovieMotionInterval,
 ): IMassGroup.IPhase {
-  const middle: number = (start + end) / 2;
+  // The record owns its opening side even if its midpoint rounds to the cut.
   let low: number = 0;
   let high: number = phases.length - 1;
   while (low < high) {
     const mid: number = (low + high) >>> 1;
-    if (middle <= phases[mid]!.interval.end) high = mid;
+    if (start < phases[mid]!.interval.end) high = mid;
     else low = mid + 1;
   }
   return phases[low]!;

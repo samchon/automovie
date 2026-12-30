@@ -227,8 +227,11 @@ export namespace AutoMovieArchetypeAccessoryWearable {
     extends Readonly<
       Partial<Record<Exclude<StrapDimension, "mass"> | "length", PartMeasure>>
     > {
-    /** Optional waist to orient the wear site. */
+    /** Waist inside the strap. A rigid strap then bends from open to closed by `closed`. */
     readonly waist?: number | IWaist;
+
+    /** Extra turn of the tongue in degrees when the waist determines the length. */
+    readonly lap?: number;
 
     /** Measured leather sheet stiffness; stiff when absent. */
     readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
@@ -249,7 +252,11 @@ export namespace AutoMovieArchetypeAccessoryWearable {
     readonly kg?: number;
   }
 
-  /** Declare a belt lying flat along X with `pinHinge` and buckle/strap/wear sites. */
+  /**
+   * A belt along X with a pin hinge and a keeper. With a waist the compiler
+   * derives the length unless supplied. A measured sheet hangs from the buckle
+   * and takes its shape from its holds instead of the closure control.
+   */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
     return declareBeltPart(params, REFERENCE);
   }

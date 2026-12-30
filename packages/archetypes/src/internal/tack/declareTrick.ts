@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import { MEASURE as M } from "../authored-measures/MEASURE";
 import { larger } from "../authored-measures/larger";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
@@ -28,20 +29,20 @@ export function declareTrick(
   const own = d.fit.trick;
   // Heights from the top of the back, lengths ahead of the saddle's middle.
   const top: number = deck;
-  const pommel: number = seatSize / 2;
-  const half: number = width / 2;
-  const crest: number = top + gripRise;
-  const hornTop: number = crest + horn;
-  const strapTop: number = deck / 2;
-  const strapEnd: number = top - strap;
-  const hippodromeTop: number = top + hippodrome;
+  const pommel = M.times(0.5, seatSize);
+  const half = M.times(0.5, width);
+  const crest = M.plus(top, gripRise);
+  const hornTop = M.plus(crest, horn);
+  const strapTop = M.times(0.5, deck);
+  const strapEnd = M.less(top, strap);
+  const hippodromeTop = M.plus(top, hippodrome);
   const leather = { color: d.colors.saddle, share: 0 } as const;
-  const place = (x: number, y: number, z: number) =>
+  const place = (x: ITackForm.Bound<number>, y: ITackForm.Bound<number>, z: ITackForm.Bound<number>) =>
     placeTackBack({ x, y, z });
-  const hang = (sign: number, y: number) =>
+  const hang = (sign: number, y: ITackForm.Bound<number>) =>
     placeTackBeside(placeTackBack({ y, z: pommel }), sign, own.clear);
   return {
-    parts: declareBars([
+    parts: declareBars<string>([
       {
         id: "horn",
         ...leather,
@@ -50,7 +51,7 @@ export function declareTrick(
         to: place(0, hornTop, pommel),
       },
       ...HARNESS_SIDES.map(
-        ([side, sign]): IBarRow => ({
+        ([side, sign]): ITackForm.Bound<IBarRow> => ({
           id: `strap-${side}`,
           ...leather,
           radius: own.strap,
@@ -62,7 +63,7 @@ export function declareTrick(
         id: "hippodrome",
         ...leather,
         radius: own.strap,
-        from: place(-half, hippodromeTop, 0),
+        from: place(M.times(-1, half), hippodromeTop, 0),
         to: place(half, hippodromeTop, 0),
       },
     ]),
@@ -77,7 +78,7 @@ export function declareTrick(
         id: "horn",
         symmetry: "round",
         at: { part: "horn", align: { y: "max" } },
-        aperture: 2 * own.horn,
+        aperture: M.times(2, own.horn),
         length: own.hold,
       },
       ...HARNESS_SIDES.flatMap(
@@ -87,11 +88,11 @@ export function declareTrick(
               id: `${side}Handhold`,
               symmetry: "none",
               at: place(
-                sign * half,
+                M.times(sign, half),
                 top,
                 pommel,
               ),
-              aperture: 2 * gripRadius,
+              aperture: M.times(2, gripRadius),
               length: own.handhold,
             },
             {

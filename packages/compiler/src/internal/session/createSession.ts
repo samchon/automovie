@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerModelProvider,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieDeclaration,
@@ -17,7 +18,9 @@ import type { IDatabase } from "../records/IDatabase";
 import type { ISourcePin } from "../records/ISourcePin";
 import { SHARED_STORE } from "../records/SHARED_STORE";
 import { createDatabase } from "../records/createDatabase";
+import { generatorInstallation } from "../records/generatorInstallation";
 import { keepResult } from "../records/keepResult";
+import { markHandle } from "../records/markHandle";
 import type { IServiceHost } from "./IServiceHost";
 import type { IServices } from "./IServices";
 import type { ISession } from "./ISession";
@@ -27,20 +30,27 @@ import { offerFamilies } from "./offerFamilies";
 import type { IPartModelQueries } from "./part-model/IPartModelQueries";
 import { registerPartModelQueries } from "./part-model/registerPartModelQueries";
 import { sessionKinds } from "./sessionKinds";
+import { snapshotGenerator } from "./snapshotGenerator";
 
 export function createSession(
   props: AutoMovieCompiler.IProps,
   services: IServices,
 ): ISession {
-  const { identity, generators = [] } = props;
-  const environmentKinds =
-    props.environmentKinds !== undefined && props.environmentKinds.size > 0
-      ? new Map(props.environmentKinds)
-      : undefined;
-  const database: IDatabase = createDatabase(
-    environmentKinds !== undefined ? { ...props, environmentKinds } : props,
-    sessionKinds(generators),
-  );
+  const { identity, modelFactories, generators: sources, environmentKinds: environments,
+    capacity, shared, observe, brands, jobs } = props;
+  const generators = sources?.map(snapshotGenerator) ?? [];
+  const kinds = sessionKinds(generators);
+  const environmentKinds = environments?.size ? new Map(environments) : undefined;
+  const database: IDatabase = createDatabase({
+    generators,
+    ...(identity && { identity }),
+    ...(environmentKinds && { environmentKinds }),
+    ...(modelFactories && { modelFactories }),
+    ...(capacity !== undefined && { capacity }),
+    ...(shared && { shared }),
+    ...(observe && { observe }),
+    ...(brands && { brands }),
+  }, kinds);
   const registry: IAutoMovieCompilerRegistry = database.scopeRegistry("");
   const identify = (
     items?: readonly unknown[],
@@ -49,20 +59,36 @@ export function createSession(
   ): string =>
     database.store.shared !== undefined
       ? database.store.shared[SHARED_STORE].identify(items, factories, kinds)
-      : "";
+      : generatorInstallation(items) ?? "";
   let partModelQueries: IPartModelQueries | undefined;
   let productTargets: Map<string, Set<string>> | undefined;
   const openPartModelQueries = (
     targetRegistry: IAutoMovieCompilerRegistry,
   ): IPartModelQueries =>
     (partModelQueries ??= registerPartModelQueries(targetRegistry));
+  let models: readonly IAutoMovieCompilerModelProvider[] | undefined;
+  function providers(): readonly IAutoMovieCompilerModelProvider[] {
+    if (models) return models;
+    const factoryScope: string = identify(undefined, modelFactories);
+    const defaults = modelProviders(
+      modelFactories,
+      openPartModelQueries,
+      factoryScope === "" ? undefined : () => database.scopeRegistry(factoryScope),
+    );
+    const added = generators.map((generator): IAutoMovieCompilerModelProvider => {
+      const scope = identify([generator]);
+      return {
+        products: generator.products,
+        ...(generator.archives && { archives: generator.archives }),
+        install: (_, host) => generator.install(database.scopeRegistry(scope, true), host),
+      };
+    });
+    return models = [...defaults, ...added];
+  }
   const hasModelProduct = (target: string, product: string): boolean => {
     if (productTargets === undefined) {
       productTargets = new Map();
-      for (const provider of [
-        ...modelProviders(props.modelFactories, openPartModelQueries),
-        ...generators,
-      ]) {
+      for (const provider of providers()) {
         for (const [kind, products] of Object.entries(provider.products)) {
           if (!Array.isArray(products)) continue;
           let known: Set<string> | undefined = productTargets.get(kind);
@@ -102,8 +128,8 @@ export function createSession(
     waters: {},
     database,
     identity,
-    generators,
-    modelFactories: props.modelFactories,
+    kinds,
+    providers,
     ...(environmentKinds !== undefined && { environmentKinds }),
     scopeRegistry: database.scopeRegistry,
     identify,
@@ -117,16 +143,32 @@ export function createSession(
     keyof IAutoMovieCompilerFamilies,
     (request: IAutoMovieCompilerRequest) => object
   > = new Map();
+  const installing = new Set<keyof IAutoMovieCompilerFamilies>();
+  const failures = new Map<keyof IAutoMovieCompilerFamilies, unknown>();
   function serve(
     name: keyof IAutoMovieCompilerFamilies,
     request: IAutoMovieCompilerRequest,
   ): object {
     let service = installed.get(name);
     if (service === undefined) {
-      service = services[name](registry, host);
-      installed.set(name, service);
+      if (failures.has(name)) throw failures.get(name);
+      if (installing.has(name)) throw new Error(`Recursive compiler family installation: ${name}`);
+      installing.add(name);
+      try {
+        service = services[name](registry, host);
+        installed.set(name, service);
+      } catch (error) {
+        // Replaying a partial installation would register a second set of
+        // queries and replace the original failure with a name collision.
+        failures.set(name, error);
+        throw error;
+      } finally {
+        installing.delete(name);
+      }
     }
-    return service(request);
+    const bound: object = service(request);
+    markHandle(database.store.handles, bound);
+    return bound;
   }
   function bind(run: IBinding): IView {
     const view: IView = offerFamilies(
@@ -141,17 +183,19 @@ export function createSession(
       (name) => serve(name, view),
     );
     run.setOwner(view);
-    database.store.handles.add(view);
+    markHandle(database.store.handles, view);
     return view;
   }
   function pin(entry: string): IAutoMovieCompilerPin {
     const source: ISourcePin = database.pin(entry);
     const view: IView = bind(wrapBinding(database.bind(source, [])));
-    return offerFamilies(
+    const pinned: IAutoMovieCompilerPin = offerFamilies(
       { release: source.release },
       names,
       (name) => view[name],
     );
+    markHandle(database.store.handles, pinned);
+    return pinned;
   }
   function wrapBinding(
     run: IBinding,
@@ -184,7 +228,7 @@ export function createSession(
     return Object.assign(wrapped, {
       entry: run.entry,
       pinned: run.pinned,
-      isClosed: isClosed ?? run.isClosed,
+      isClosed: (): boolean => !!isClosed?.() || run.isClosed(),
       extend: (local: IAutoMovieDeclaration): IBinding =>
         wrapBinding(run.extend(local), isClosed),
       withPlan: (plan: Parameters<IBinding["withPlan"]>[0]): IBinding => {
@@ -208,7 +252,16 @@ export function createSession(
             dependency: { complete: false, digest: null },
           };
         }
-        return run.trace(operation);
+        if (!isClosed) return run.trace(operation);
+        return run.trace((request) => {
+          try {
+            return operation(request);
+          } finally {
+            // A view can close after its last read while its parent entry stays live.
+            if (isClosed())
+              for (const trace of database.store.traces) trace.complete = false;
+          }
+        });
       },
     });
   }
@@ -217,14 +270,17 @@ export function createSession(
     open: (entry: string, isClosed?: () => boolean): IView =>
       bind(wrapBinding(database.bind(entry, []), isClosed)),
     pin,
-    runJob: createJobQueue(database, props.jobs),
+    runJob: createJobQueue(database, jobs),
     keep: (entry, request, storage, view) =>
       keepResult({
         store: database.store,
-        identity: props.identity,
+        identity,
         entry,
         segments: [],
-        look: () => view.closed ? null : database.snapshot(entry) ?? null,
+        look: (source = entry) => {
+          const current = view.closed ? undefined : database.snapshot(source);
+          return view.closed ? null : current?.production ?? current?.stamp ?? null;
+        },
         request,
         storage,
       }),

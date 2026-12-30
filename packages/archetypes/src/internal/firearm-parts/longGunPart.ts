@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
-import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -16,7 +15,6 @@ import { gunTrigger } from "./gunTrigger";
 import { leverActionPieces } from "./leverActionPieces";
 import { longGunReceiver } from "./longGunReceiver";
 import { musketActionPieces } from "./musketActionPieces";
-import { stockChannel } from "./stockChannel";
 import { taperedStock } from "./taperedStock";
 
 type Measure = IObjectPart.Measure;
@@ -59,19 +57,13 @@ export function longGunPart(
   const breech: Measure = less(length, barrel);
   const back: Measure = less(pull, build.receiverBack);
   const neck: Measure = less(pull, build.handRoom);
-  const freed: number = build.release * build.triggerTravel;
+  const freed: Measure = times(build.release, build.triggerTravel);
 
-  // A supporting hand takes a gun with a ramrod at its rearmost pipe.
-  const pipes: number = builtCount(lock.rod.pipes, 1);
-  const step: Measure = pipes === 0 ? 0 : times(1 / pipes, less(barrel, lock.rod.pipe));
-  const hold: Measure = muzzleLoaded
-    ? plus(breech, step)
-    : less(length, times(build.foreEndAt, barrel));
-  const fore: Measure = plus(hold, 0.5 * foreEndLength);
-  const mechanism: IPropPieces = ((): IPropPieces => {
+  const hold: Measure = less(length, times(build.foreEndAt, barrel));
+  const mechanism = ((): IPropPieces & Pick<IObjectPart, "groups"> => {
     switch (action) {
       case "flintlock":
-        return musketActionPieces({ ...lock, rod: { ...lock.rod, pipes } }, { breech, muzzle: length, fore, step }, build, freed);
+        return musketActionPieces(lock, { breech, muzzle: length }, build, freed);
       case "bolt":
         return boltActionPieces(lock.bolt, breech);
       case "lever":
@@ -83,7 +75,7 @@ export function longGunPart(
     }
   })();
   const trigger = gunTrigger(
-    { y: -build.triggerDrop, z: pull },
+    { y: times(-1, build.triggerDrop), z: pull },
     build.triggerTravel,
     build.trigger,
   );
@@ -91,18 +83,18 @@ export function longGunPart(
   const stock = { matter: wood, ...(sliding ? { on: "stock" } : {}) } as const;
   const shaped: IObjectPart.IPiece = taperedStock(
     {
-      y: -build.stockDrop,
+      y: times(-1, build.stockDrop),
       z: 0,
       width: build.stockWidth,
       height: build.stockHeight,
-      cut: build.stockBevel * build.stockWidth,
+      cut: times(build.stockBevel, build.stockWidth),
     },
     {
       y: 0,
       z: neck,
-      width: 2 * build.stockNeck,
-      height: 2 * build.stockNeck,
-      cut: 0.5 * build.stockNeck,
+      width: times(2, build.stockNeck),
+      height: times(2, build.stockNeck),
+      cut: times(0.5, build.stockNeck),
     },
     stock,
   );
@@ -111,14 +103,14 @@ export function longGunPart(
   const bar: Measure = less(back, root);
 
   const pump = action === "pump" ? ({ on: "pump" } as const) : {};
-  const radius: number = 0.5 * build.foreEndDiameter;
+  const radius: Measure = times(0.5, build.foreEndDiameter);
   const drop: number = muzzleLoaded ? lock.rod.drop : 0;
   const tube = muzzleLoaded
     ? boredBarrel({ calibre, radius: barrelRadius, plug: build.plug, length: barrel, y: 0, z: breech })
     : undefined;
   const bore: Measure = times(0.5, calibre);
   const muzzle = { at: [0, 0, length], turn: OBJECT_TURNS.Y_TO_POS_Z } as const;
-  const held: IObjectPart.ISite = bodyGrip([0, -drop, hold], "z-y", foreEndLength, radius, {
+  const held: IObjectPart.ISite = bodyGrip([0, times(-1, drop), hold], "z-y", foreEndLength, radius, {
     matter: wood,
     ...pump,
   });
@@ -134,14 +126,12 @@ export function longGunPart(
   });
 
   return {
-    ...(muzzleLoaded ? {
-      counts: { pipes: { count: lock.rod.pipes, least: 1, reason: "A pipe holds the ramrod." } },
-    } : {}),
+    ...(mechanism.groups && { groups: mechanism.groups }),
     pieces: {
       stock: shaped,
       [form.bar]: rodPiece(wristRadius, bar, {
         matter: sliding ? "aluminium" : wood,
-        ...(sliding ? { bore: wristRadius - TUBE } : {}),
+        ...(sliding ? { bore: less(wristRadius, TUBE) } : {}),
         at: [0, 0, plus(root, times(0.5, bar))],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
       }),
@@ -149,7 +139,7 @@ export function longGunPart(
         muzzleLoaded ? "solid" : action === "bolt" ? "bolt" : "block",
         build,
         lock,
-        { back, front: breech, top: least(0.5 * build.receiverHeight, less(sightHeight, CLEAR)) },
+        { back, front: breech, top: least(times(0.5, build.receiverHeight), less(sightHeight, CLEAR)) },
         muzzleLoaded ? "wood" : sliding ? "aluminium" : "steel",
       ),
       barrel:
@@ -161,15 +151,7 @@ export function longGunPart(
           turn: OBJECT_TURNS.Y_TO_POS_Z,
         }),
       ...(muzzleLoaded
-        ? stockChannel({
-            width: build.foreEndDiameter,
-            height: radius + drop,
-            length: less(fore, breech),
-            clear: barrelRadius,
-            y: 0,
-            z: breech,
-            rod: { from: lock.rod.below - lock.rod.band, to: lock.rod.below + lock.rod.band },
-          })
+        ? {}
         : {
             "fore-end": rodPiece(radius, foreEndLength, {
               matter: wood,
@@ -178,12 +160,12 @@ export function longGunPart(
               at: [0, 0, hold],
               turn: OBJECT_TURNS.Y_TO_POS_Z,
             }),
-            "rear-sight": sight(REAR, plus(breech, 0.5 * REAR[1])),
-            "front-sight": sight(FRONT, less(length, 0.5 * FRONT[1])),
+            "rear-sight": sight(REAR, plus(breech, times(0.5, REAR[1]))),
+            "front-sight": sight(FRONT, less(length, times(0.5, FRONT[1]))),
           }),
       grip: rodPiece(build.gripRadius, build.gripLength, {
         matter: wood,
-        at: [0, -build.gripDrop - 0.5 * build.gripLength, less(pull, build.gripBack)],
+        at: [0, less(times(-1, build.gripDrop), times(0.5, build.gripLength)), less(pull, build.gripBack)],
         turn: OBJECT_TURNS.Y_TO_NEG_Y,
       }),
       ...trigger.pieces,
@@ -196,7 +178,7 @@ export function longGunPart(
         ? {
             stock: {
               type: "slide",
-              at: [0, -build.stockDrop, 0],
+              at: [0, times(-1, build.stockDrop), 0],
               turn: OBJECT_TURNS.Y_TO_NEG_Z,
               range: [0, travel],
             },
@@ -217,17 +199,17 @@ export function longGunPart(
       ...trigger.sites,
       ...mechanism.sites,
       grip: bodyGrip(
-        [0, -build.gripDrop - 0.5 * build.gripLength, less(pull, build.gripBack)],
+        [0, less(times(-1, build.gripDrop), times(0.5, build.gripLength)), less(pull, build.gripBack)],
         "y-z",
         build.gripLength,
         build.gripRadius,
         { matter: wood },
       ),
-      ...(muzzleLoaded && pipes === 0 ? {} : { foreEnd: held }),
+      ...(muzzleLoaded ? {} : { foreEnd: held }),
       ...(action === "pump" ? { pump: held } : {}),
       butt: {
         ...stock,
-        at: [0, -build.stockDrop, 0],
+        at: [0, times(-1, build.stockDrop), 0],
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
         surface: { type: "rectangle", width: build.stockWidth, depth: build.stockHeight },
       },
@@ -238,7 +220,7 @@ export function longGunPart(
               ...stock,
               at: [
                 0,
-                -0.5 * build.stockDrop - 0.25 * build.stockHeight - 0.5 * build.stockNeck,
+                less(less(times(-0.5, build.stockDrop), times(0.25, build.stockHeight)), times(0.5, build.stockNeck)),
                 times(0.5, neck),
               ],
               turn: OBJECT_TURNS.X_TO_POS_Z_DOWN,
@@ -266,12 +248,12 @@ export function longGunPart(
         ? {}
         : {
             ejection: {
-              at: [-0.5 * build.receiverWidth, 0, less(breech, 0.5 * lock.breech.port)],
+              at: [times(-0.5, build.receiverWidth), 0, less(breech, times(0.5, lock.breech.port))],
               turn: OBJECT_TURNS.Y_TO_NEG_X,
               surface: {
                 type: "rectangle",
                 width: lock.breech.port,
-                depth: 2 * lock.breech.radius,
+                depth: times(2, lock.breech.radius),
               },
             },
           }),

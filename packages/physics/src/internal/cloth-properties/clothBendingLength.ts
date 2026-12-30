@@ -9,8 +9,18 @@ import type {
 
 import { measureProperty } from "../findings/measureProperty";
 
+function bitsOf(value: bigint): number {
+  let bits: number = 0;
+  while (value > 0xffff_ffffn) {
+    value >>= 32n;
+    bits += 32;
+  }
+  return bits + 32 - Math.clz32(Number(value));
+}
+
 // Three factors within this symmetric exponent range keep the weight and cube normal.
 const DIRECT_LIMIT: number = AutoMovieGeometryMath.pow(2, Math.floor(1022 / 3));
+const INV_DIRECT_LIMIT: number = 1 / DIRECT_LIMIT;
 
 /**
  * Compute cantilever bending length `c = (B / (density * gravity))^(1/3)` from
@@ -29,6 +39,16 @@ export function clothBendingLength(
   gravity: number,
   bending: number,
 ): IAutoMovieStagingResult<number> {
+  if (density > 0 && density < Infinity && gravity > 0 && gravity < Infinity) {
+    if (bending === 0) return { success: true, value: 0 };
+    if (
+      bending > 0 &&
+      density >= INV_DIRECT_LIMIT && density <= DIRECT_LIMIT &&
+      gravity >= INV_DIRECT_LIMIT && gravity <= DIRECT_LIMIT &&
+      bending >= INV_DIRECT_LIMIT && bending <= DIRECT_LIMIT
+    )
+      return { success: true, value: AutoMovieGeometryMath.pow(bending / (density * gravity), 1 / 3) };
+  }
   return measureProperty(
     "AutoMoviePhysicsClothProperties.bendingLength",
     [
@@ -39,7 +59,7 @@ export function clothBendingLength(
     () => {
       if (bending === 0) return 0;
       if (
-        Math.min(density, gravity, bending) >= 1 / DIRECT_LIMIT &&
+        Math.min(density, gravity, bending) >= INV_DIRECT_LIMIT &&
         Math.max(density, gravity, bending) <= DIRECT_LIMIT
       )
         return AutoMovieGeometryMath.pow(bending / (density * gravity), 1 / 3);
@@ -54,7 +74,7 @@ export function clothBendingLength(
       const exponent: number = b.exponent - d.exponent - g.exponent;
       // Remove a power of eight so the scaled cube lies between 1/2 and 8.
       // Only the largest scale can exceed that interval.
-      const bits: number = b.significand.toString(2).length - weight.toString(2).length;
+      const bits: number = bitsOf(b.significand) - bitsOf(weight);
       const scale: number = Math.min(1023, Math.floor((exponent + bits) / 3));
       if (scale === 1023) {
         // Compare the cube exactly at the two rounding boundaries of MAX_VALUE.

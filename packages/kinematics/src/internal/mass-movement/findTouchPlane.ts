@@ -8,10 +8,12 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 import {
+  AutoMoviePhysicsClearance,
   AutoMoviePhysicsClearancePreparing,
   AutoMoviePhysicsClearanceReading,
 } from "@automovie/physics";
 
+import type { IPreparedTouch } from "./IPreparedTouch";
 import type { ISitePlace } from "./ISitePlace";
 import type { ITouchPlane } from "./ITouchPlane";
 import { nearestOnSegments } from "./nearestOnSegments";
@@ -40,10 +42,10 @@ export function findTouchPlane(
   bearer: ISitePlace,
   borne: ISitePlace,
   tolerance: number,
-  prepare: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections> = AutoMoviePhysicsClearancePreparing.prepare,
+  prepared?: IPreparedTouch,
 ): ITouchPlane | string {
   if (bearer.solid || borne.solid)
-    return readSolids(bearer, borne, tolerance, prepare);
+    return readSolids(bearer, borne, tolerance, prepared);
 
   const up: Vector = Rigid.prepareDirection(bearer.at)(UP);
   let [least, below, above, normal]: [number, Vector, Vector, Vector] = [
@@ -90,8 +92,60 @@ function readSolids(
   bearer: ISitePlace,
   borne: ISitePlace,
   tolerance: number,
-  prepare: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections>,
+  prepared?: IPreparedTouch,
 ): ITouchPlane | string {
+  const read = prepared && !prepared.once && bearer.solid && borne.solid
+    ? readPair(prepared, bearer.solid, borne.solid)
+    : readOnce(bearer, borne, tolerance, prepared?.select ?? AutoMoviePhysicsClearancePreparing.prepare);
+  if (!read.success) return read.errors.map(({ reason }) => reason).join(" ");
+  const { normal, pointA, pointB } = read.value[0]!;
+  // What was made round for the reading is brought back to its own size.
+  const [low, high]: readonly number[] = [bearer, borne].map(
+    (side) => (side.solid
+      ? 0
+      : Math.max(radiusOf(side), tolerance) - radiusOf(side)),
+  );
+  return {
+    normal,
+    below: V.addScaled(pointA, normal, -low!),
+    above: V.addScaled(pointB, normal, high!),
+    slack: Math.max(
+      ...[bearer, borne].map(({ solid }) => (solid?.shape.kind === "cylinder" ? PRISM * solid.shape.radius : 0)),
+    ),
+  };
+}
+
+/** Only the link frames change between poses of two declared solids. */
+function readPair(
+  prepared: IPreparedTouch,
+  a: ISitePlace.ISolid,
+  b: ISitePlace.ISolid,
+): ReturnType<typeof AutoMoviePhysicsClearanceReading.read> {
+  if (!prepared.pair || prepared.pair.bearer !== a.shape || prepared.pair.borne !== b.shape) {
+    const { value: bodies } = prepared.select({
+      links: [a, b].map(({ shape }) => ({ parent: -1, line: null, solids: [shape] })),
+    });
+    prepared.pair = {
+      bearer: a.shape,
+      borne: b.shape,
+      read: AutoMoviePhysicsClearance.prepare({
+        bodies,
+        pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
+      }),
+    };
+  }
+  return prepared.pair.read(placesOf(
+    a.shape.kind === "terrain" ? WORLD : a.at,
+    b.shape.kind === "terrain" ? WORLD : b.at,
+  ));
+}
+
+function readOnce(
+  bearer: ISitePlace,
+  borne: ISitePlace,
+  tolerance: number,
+  prepare: IPreparedTouch["select"],
+): ReturnType<typeof AutoMoviePhysicsClearanceReading.read> {
   const sides = [bearer, borne].map(
     (
       { at, site, solid },
@@ -149,37 +203,18 @@ function readSolids(
     },
     temporary ? new Set(temporary.solids) : undefined,
   );
-  const read = AutoMoviePhysicsClearanceReading.read({
+  return AutoMoviePhysicsClearanceReading.read({
     bodies,
     pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
-    places: Float64Array.from(
-      sides.flatMap(({ at: { position: { x, y, z }, rotation } }) => [
-        x,
-        y,
-        z,
-        rotation.x,
-        rotation.y,
-        rotation.z,
-        rotation.w,
-      ]),
-    ),
+    places: placesOf(sides[0]!.at, sides[1]!.at),
   });
-  if (!read.success) return read.errors.map(({ reason }) => reason).join(" ");
-  const { normal, pointA, pointB } = read.value[0]!;
-  // What was made round for the reading is brought back to its own size.
-  const [low, high]: readonly number[] = [bearer, borne].map(
-    (side) => (side.solid
-      ? 0
-      : Math.max(radiusOf(side), tolerance) - radiusOf(side)),
+}
+
+function placesOf(a: IAutoMovieRigidTransform, b: IAutoMovieRigidTransform): Float64Array {
+  return Float64Array.of(
+    a.position.x, a.position.y, a.position.z, a.rotation.x, a.rotation.y, a.rotation.z, a.rotation.w,
+    b.position.x, b.position.y, b.position.z, b.rotation.x, b.rotation.y, b.rotation.z, b.rotation.w,
   );
-  return {
-    normal,
-    below: V.addScaled(pointA, normal, -low!),
-    above: V.addScaled(pointB, normal, high!),
-    slack: Math.max(
-      ...[bearer, borne].map(({ solid }) => (solid?.shape.kind === "cylinder" ? PRISM * solid.shape.radius : 0)),
-    ),
-  };
 }
 
 /** Radius of a round line, metres. */

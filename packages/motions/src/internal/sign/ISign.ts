@@ -34,13 +34,13 @@ export interface ISign {
   readonly looks?: string;
 }
 export namespace ISign {
-  /** Seconds, and how often it goes there and back. */
+  /** Seconds that suit the sign, and how often it goes there and back. Data for the act that gives it, which states every time itself. */
   export interface ITimes {
     /** Until it stands. */
     readonly arrives: AutoMovieMotionWhen;
 
     /**
-     * How often it goes to the far pose and comes back. 0 when absent.
+     * How often it goes to the far pose and comes back.
      *
      * @minimum 0
      * @multipleOf 1
@@ -50,16 +50,16 @@ export namespace ISign {
     /** With `far`, it goes to the far pose once more and stands there at last, such as a hand that sweeps something away. It stands at the near one when absent. */
     readonly ends?: "far";
 
-    /** Seconds there and back. Half a second when absent. */
+    /** Seconds there and back. */
     readonly cycle?: number;
 
-    /** Share of the bends that is left each time it comes back, such as a nod that fades. All of them when absent. */
+    /** Share of the bends that is left each time it comes back, such as a nod that fades. */
     readonly keep?: number;
 
     /** How long it stands at last. */
     readonly lasts: AutoMovieMotionWhen;
 
-    /** Until the body is as it was. Half a second when absent, and `null`, it stays. */
+    /** Until the body is as it was. `null`, it stays. */
     readonly back?: number | null;
   }
 
@@ -75,7 +75,7 @@ export namespace ISign {
     /**
      * Degrees of joints by `joint.axis`. A turn or a lean of the head or the trunk is stated for a
      * left hand that leads. The far pose states those that go there and back. What only the near one
-     * states stays.
+     * states stays, and what no pose states is at 0, its rest.
      */
     readonly bends?: IShown;
   }
@@ -95,11 +95,11 @@ export namespace ISign {
 
   /** A place in lengths of the arm, out to the own side of the hand, up and ahead. */
   export interface IPlace {
-    /** The link in whose axes it is counted, or a temple as `leadTemple`, from which it goes out, up and ahead too. The chest when absent. */
-    readonly from?: string;
+    /** The link in whose axes it is counted, such as `chest`, or a temple as `leadTemple`, from which it goes out, up and ahead too. */
+    readonly from: string;
 
-    /** Surface of the hand that is there, and that points where the fingers do. The palm when absent. */
-    readonly surface?: "Palm" | "IndexTip" | "MiddleTip";
+    /** Surface of the hand that is there, and that points where the fingers do. */
+    readonly surface: "Palm" | "IndexTip" | "MiddleTip";
 
     /** Whether the hand may turn about its fingers, so that the palm looks where it is easy. It looks as stated when absent. */
     readonly rolls?: boolean;

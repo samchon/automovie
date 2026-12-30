@@ -444,7 +444,7 @@ describe("a registered woman with unequal sides, with material coordinates and n
     assert.ok(surface.mesh.indices.length > 0);
   });
 
-  test("a single heat and triangle fan serve the face, both calves, hinges and swings", (): void => {
+  test("a single authored binding and triangle fan serve the face, both calves, hinges and swings", (): void => {
     const { bodyMesh, stages } = bound.prepared;
     const vertices: number = bodyMesh.positions.length / 3;
     assert.equal(surface.options.contact, false);
@@ -457,7 +457,9 @@ describe("a registered woman with unequal sides, with material coordinates and n
       "skeleton", "coordinates", "weights", "normals", "bodyWeights", "bodyCorrectives",
       "eyes", "faceBinding", "lining", "faceUnits", "mouth", "model",
     ]);
-    assert.deepEqual(counts.filter(({ subStage }) => subStage === "heat").map((row) => row.counts?.vertices), [vertices]);
+    const bindings = counts.filter(({ subStage }) => subStage === "authored" || subStage === "heat");
+    assert.deepEqual(bindings.map((row) => [row.stage, row.subStage, row.counts?.vertices]),
+      [["bodyWeights", "authored", vertices]]);
     const names: string[] = bodyMesh.targets!.map(({ name }) => name);
     assert.equal(new Set(names).size, names.length);
     assert.deepEqual(counts.filter(({ subStage }) => subStage === "compact").map((row) => row.counts),

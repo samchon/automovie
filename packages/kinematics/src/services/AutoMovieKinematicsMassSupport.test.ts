@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { acceptStaged } from "../internal/test/acceptStaged";
+import { measureMassSupport } from "../internal/mass-movement/measureMassSupport";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { AutoMovieKinematicsMassSupport } from "./AutoMovieKinematicsMassSupport";
 
@@ -26,6 +27,33 @@ const reachAlong = (edges: AutoMovieKinematicsMassSupport.ISupport["edges"], way
 };
 
 describe("What contacts can bear", (): void => {
+  test("four separated pads report signed reserve on both sides of their rear edge", () => {
+    const scale = 1629.4 / 1695;
+    const centre = { x: 0.01419943653, y: 0.71728529288 + 0.2 * scale, z: -0.05354832228 };
+    const contacts = [-1, 1].flatMap((sign, index) =>
+      ([[-0.04, 0.025], [0.14, 0.04]] as const).map(([z, width], part) =>
+        pad(2 * index + part, 0, {
+          friction: 0.62,
+          corners: ([-1, 1] as const).flatMap((dz) => [dz, -dz].map((dx) => ({
+            x: scale * (sign * 0.09 + dx * width), y: 0, z: scale * (z + dz * 0.02),
+          }))),
+        }),
+      ),
+    );
+    const margin = centre.z + 0.06 * scale;
+    for (const factor of [0, 2, -2, 0]) {
+      const found = acceptStaged(measure(contacts, {
+        mass: 62, gravity: { x: 0, y: -9.81, z: 0 }, centre,
+        acceleration: { ...zero, z: factor * margin * 9.81 / centre.y },
+        tolerance: 1e-3, loads: false,
+      }));
+      const expected = (1 - factor) * margin;
+      assert.equal(Math.sign(found.reserve), Math.sign(expected));
+      assert.ok(Math.abs(found.reserve - expected) <= 1e-3, String(found.reserve));
+      assert.equal(found.loads, null);
+    }
+  });
+
   describe("zero resultant with prescribed contact loads", (): void => {
     const fall: IAutoMovieVector3 = { x: 0, y: -10, z: 0 };
     const free = { mass: 1, acceleration: fall, gravity: fall };
@@ -403,5 +431,57 @@ describe("What contacts can bear", (): void => {
   test("an unknown friction is asked for by its relation", (): void => {
     const [error] = refuseStaged(measure([pad(0, 0, { friction: null })]));
     assert.equal(error?.kind, "missing");
+
+    // loads:false skips reaction load solving (`loads === null`) and matches fresh reserve across edit and restore.
+    const contacts: readonly IAutoMovieResolvedContact[] = [pad(0, -0.4), pad(1, 0.3), pad(2, 0.5)];
+    const noLoads = acceptStaged(measure(contacts, { centre: { x: 0.1, y: 1, z: 0.03 }, loads: false }));
+    assert.equal(noLoads.loads, null);
+    const withLoads = acceptStaged(measure(contacts, { centre: { x: 0.1, y: 1, z: 0.03 }, loads: true }));
+    assert.ok(withLoads.loads !== null);
+    assert.equal(noLoads.reserve, withLoads.reserve);
+    const edited = acceptStaged(measure(contacts, { centre: { x: 0.1, y: 1, z: 0.06 }, loads: false }));
+    assert.notEqual(edited.reserve, noLoads.reserve);
+    const restored = acceptStaged(measure(contacts, { centre: { x: 0.1, y: 1, z: 0.03 }, loads: false }));
+    assert.deepEqual(restored, noLoads);
+  });
+
+  test("bounded friction pyramid stays conservatively within cos(pi/16) and reports undecided when search stalls", (): void => {
+    // Non-flat contact set with a force ceiling (`most: 500`, `pull: 1e-9`) routes through `measureBoundedSupport`'s 16-sided inscribed friction pyramid.
+    const corners: readonly IAutoMovieVector3[] = [{ x: -1, y: 0, z: -1 }, { x: 1, y: 0, z: -1 }, { x: 1, y: 0, z: 1 }, { x: -1, y: 0, z: 1 }];
+    const bounded = [pad(0, 0, { corners, friction: 0.8, most: 500, pull: 1e-9 })];
+    const cos16: number = Math.cos(Math.PI / 16); // ~0.98078528 (1.92% conservative inner bound)
+    // At 11.25 deg (mid-edge between pyramid vertices), 0.8 * 10 * cos(pi/16) * 0.99 is borne while 0.8 * 10 * 1.005 is rejected.
+    const angle: number = Math.PI / 16;
+    const safePush: number = 8 * cos16 * 0.99;
+    const overPush: number = 8 * 1.005;
+    const safe = acceptStaged(measure(bounded, {
+      centre: { x: 0, y: 0.2, z: 0 },
+      acceleration: { x: safePush * Math.cos(angle), y: 0, z: safePush * Math.sin(angle) },
+    }));
+    assert.ok(safe.reserve >= 0 && safe.loads !== null);
+    const over = acceptStaged(measure(bounded, {
+      centre: { x: 0, y: 0.2, z: 0 },
+      acceleration: { x: overPush * Math.cos(angle), y: 0, z: overPush * Math.sin(angle) },
+    }));
+    assert.equal(over.loads, null);
+
+    // Direct stalled bounded-support search fails closed with kind: "undecided".
+    const stalled = measureMassSupport(
+      {
+        mass: 10,
+        gravity: { x: 0, y: -10, z: 0 },
+        centre: { x: 0, y: 0.2, z: 0 },
+        acceleration: { x: 1, y: 0, z: 0 },
+        turning: { x: 0, y: 0, z: 0 },
+        force: { x: 0, y: 0, z: 0 },
+        moment: { x: 0, y: 0, z: 0 },
+        contacts: bounded,
+        tolerance: 1e-4,
+        loads: false,
+      },
+      () => () => ({ type: "stalled" as const, place: { x: 0, z: 0, bearers: [] } }),
+    );
+    assert.equal(stalled.success, false);
+    assert.equal(stalled.errors[0]?.kind, "undecided");
   });
 });

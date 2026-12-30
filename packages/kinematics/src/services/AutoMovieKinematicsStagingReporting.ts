@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedMass,
   IAutoMovieResolvedReads,
   IAutoMovieResolvedViolation,
+  IAutoMovieStagedCurve,
   IAutoMovieStagedMotion,
   IAutoMovieStagingAssumed,
   IAutoMovieStagingHeld,
@@ -54,6 +55,13 @@ export namespace AutoMovieKinematicsStagingReporting {
      * Absent, no share is known.
      */
     readonly added?: Pick<AutoMovieKinematicsMotionAddition.IAdded, "parts" | "frames">;
+
+    /**
+     * Coordinates of `laid` that stopped at the end of their range, each with the curve that was
+     * asked of it. What the stop took from an addition is measured from there. Absent, `laid`
+     * shows all that was asked.
+     */
+    readonly unstopped?: readonly IUnstopped[];
 
     /**
      * Where the declared ways lead their frames, and where the additions on frames led these from
@@ -108,6 +116,18 @@ export namespace AutoMovieKinematicsStagingReporting {
 
   /** Raw correction excursion facts carried across incremental reports. */
   export type ICorrectionFacts = IInternalCorrectionFacts;
+
+  /** What was asked of one coordinate before it stopped at the end of its range. */
+  export interface IUnstopped {
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the coordinate in its rig. */
+    readonly coordinate: number;
+
+    /** The curve that was asked. */
+    readonly curve: IAutoMovieStagedCurve;
+  }
 
   /** One decision for one statement. */
   export interface IAssumed {

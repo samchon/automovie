@@ -5,6 +5,15 @@ import type { ILevelFrame } from "./ILevelFrame";
 
 /** The frame and precision for a group's movement. */
 export interface IMassWorld {
+  /** The pressure law needs closer samples than the mass record can distinguish. */
+  readonly unresolvedPressure?: (second: number) => void;
+
+  /** A swing reaches a nonsmooth or undefined part of its carrying arc. */
+  readonly unresolvedArc?: (second: number) => void;
+
+  /** Report a pressure fit whose own change of height invalidated its lift. */
+  readonly unresolvedLift?: (second: number) => void;
+
   /** Report a swing whose knots cannot be distinguished on this clock. */
   readonly unresolvedSwing?: (
     begin: number,
@@ -17,6 +26,8 @@ export interface IMassWorld {
     begin: number,
     end: number,
     parts: number,
+    lift: number,
+    error: number,
   ) => void;
 
   /** Directional programs shared by the outlines in this movement. */

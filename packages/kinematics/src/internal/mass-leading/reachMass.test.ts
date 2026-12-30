@@ -179,6 +179,70 @@ describe("The chains between a root and its contacts", (): void => {
     }
   });
 
+  test("only the planted hinge supplies the limits of its own branch", () => {
+    const source = supportRig();
+    const rig: IAutoMovieRig = {
+      ...source,
+      joints: source.joints!.map((joint) => joint.child !== "leftShank" || joint.motion.type !== "axes"
+        ? joint
+        : {
+            ...joint,
+            motion: {
+              ...joint.motion,
+              axes: joint.motion.axes.map((axis) => ({ ...axis, speed: 180, acceleration: 900 })),
+            },
+          }),
+    };
+    const legs = reachesOf(standing(rig, 1, 0, [["leftSole", 0.125, 0], ["rightSole", -0.125, 0]]));
+    assert.equal(legs[0]!.bendSpeed, 180);
+    assert.equal(legs[0]!.bendAcceleration, 900);
+    assert.equal(legs[1]!.bendSpeed, undefined);
+    assert.equal(legs[1]!.bendAcceleration, undefined);
+  });
+
+  test("a bounded turn about the ankle keeps its hinge even when the opposite leg is coupled", () => {
+    const planted = reachesOf(standing({
+      ...supportRig(),
+      couplings: [{
+        type: "sum", id: "rightStop",
+        terms: [{ coordinate: { of: "rightShank", axis: "x" }, factor: 1 }],
+        range: { least: -90, most: 90 },
+      }],
+    }, 1, 0, [["leftSole", 0.125, 0], ["rightSole", -0.125, 0]], {
+      turnY: { type: "bounded", least: -10, most: 10 },
+    }));
+    assert.equal(planted.length, 2);
+    assert.deepEqual(planted[0]!.bars, [0.375, 0.5]);
+    assert.equal(planted[1]!.bars, undefined);
+    near(planted[0]!.span, 0.875, 1e-10, "the ankle-to-sole offset cannot extend a straight knee");
+    const high = reachedHeights(
+      planted.slice(0, 1), 1, "left", { x: 0, y: 0, z: 0.25 }, prepareLevelFrame({ x: 0, y: 1, z: 0 }),
+    );
+    assert.ok(high);
+    near(high[1], 0.125 + 15 / 70 + Math.sqrt(0.875 ** 2 - 0.25 ** 2), 1e-10, "moving past the ankle");
+  });
+
+  test.each([false, true])("the offset pivot sweeps only the permitted arc (reverse %s)", (reverse) => {
+    const base = standing(supportRig(), 1, 0, [["leftBall", 0.125, 0.125]], {
+      turnY: { type: "bounded", least: 0, most: 60 },
+    });
+    const [leg] = reachesOf({
+      ...base,
+      statements: base.statements.map((one) => one.type === "relation" && reverse
+        ? { ...one, a: one.b, b: one.a }
+        : one),
+    });
+    assert.ok(leg);
+    const radius = 0.125 * 0.5;
+    near(leg.span, 0.875 + radius, 1e-10, "the arc lies in a ball of half the chord length");
+    near(leg.folded!, 0.125 - radius, 1e-10, "the same uncertainty shortens the folded limit");
+    assert.equal(leg.bars, undefined, "the ankle itself is not pinned");
+    const [x, , , , y, , , , z] = leg.middle.coefficients;
+    near(x!, (reverse ? 1 : -1) * 0.125 * Math.sqrt(3) / 4, 1e-10, "the turn is relative to the first frame");
+    near(y!, 0.125 + 15 / 70, 1e-10, "the axial distance stays fixed");
+    near(z!, 0.125 / 4, 1e-10, "chord midpoint along the foot");
+  });
+
   test("two pinned links bound a free ankle only while the pins stretch the chain straight", (): void => {
     const source = supportRig();
     const rig: IAutoMovieRig = {

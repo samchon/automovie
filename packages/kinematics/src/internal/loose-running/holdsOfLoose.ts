@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
-import { AutoMovieKinematicsNumberWriting } from "../../services/AutoMovieKinematicsNumberWriting";
 import { followedBody } from "../contact-resting/followedBody";
 import { standCurve } from "../curve-writing/standCurve";
 import { stagingFinding } from "../finding-placing/stagingFinding";
@@ -17,6 +16,7 @@ import { frameFromDirections } from "../frame-moving/frameFromDirections";
 import { movesFrame } from "../frame-owners/movesFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import { statementInterval } from "../schedule-setting/statementInterval";
+import { cordDistance } from "../staged-motion/cordDistance";
 import { addressKey } from "../staging-reading/addressKey";
 import type { IAskedDirection } from "../target-solving/IAskedDirection";
 import { askDirections } from "../target-solving/askDirections";
@@ -145,8 +145,8 @@ export function holdsOfLoose(props: {
     ]);
 
     const [alongA, alongB] = [
-      along(statement, a, during),
-      along(statement, b, during),
+      along(statement, a),
+      along(statement, b),
     ];
     // The simulation reads the directions in the axes of its second end.
     const ends: readonly [IEnd | null, IEnd | null] = [
@@ -188,9 +188,8 @@ export function holdsOfLoose(props: {
   function along(
     number: number,
     frame: IAutoMovieResolvedFrame,
-    { start, end }: IAutoMovieMotionInterval,
   ): IEnd | null {
-    const { statement: relation, moments } = staging.statements[number]!;
+    const { statement: relation } = staging.statements[number]!;
     if (
       relation.type !== "relation" ||
       relation.cord === undefined ||
@@ -205,19 +204,7 @@ export function holdsOfLoose(props: {
       !moves({ body, link: null, loose: part })
     )
       return null;
-    const { at: scalar } = relation.cord;
-    const at: IAutoMovieStagedCurve | null = AutoMovieKinematicsNumberWriting.write({
-      scalar,
-      // The moments of its keys are the last ones of a relation.
-      seconds:
-        typeof scalar === "number"
-          ? []
-          : Array.from(
-              moments.subarray(moments.length - scalar.keys.length),
-              (moment) => seconds[moment]!,
-            ),
-      interval: { start, end: start < end ? end : start + 1 },
-    });
+    const at = cordDistance(staging.statements[number]!, seconds);
     return at === null ? null : { type: "along", body, part, at };
   }
 }

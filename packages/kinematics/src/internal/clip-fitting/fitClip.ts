@@ -33,6 +33,8 @@ import { addClipSeconds } from "./addClipSeconds";
 import { carryClipEnds } from "./carryClipEnds";
 import { checkClipClock } from "./checkClipClock";
 import { clipFinding } from "./clipFinding";
+import { clipLinkClosure } from "./clipLinkClosure";
+import { comparedClipLinks } from "./comparedClipLinks";
 import { compareClipPoses } from "./compareClipPoses";
 import { compareClipSizes } from "./compareClipSizes";
 import { compareRigValues } from "./compareRigValues";
@@ -52,7 +54,7 @@ import { orderClipLeaders } from "./orderClipLeaders";
 import { prepareClipBody } from "./prepareClipBody";
 import { prepareClipFrames } from "./prepareClipFrames";
 import { prepareClipJoints } from "./prepareClipJoints";
-import { prepareClipLinks } from "./prepareClipLinks";
+import { prepareClipLinks, usedClipLinks } from "./prepareClipLinks";
 import { prepareClipTouches } from "./prepareClipTouches";
 import { prepareHoldSamples } from "./prepareHoldSamples";
 import { prepareTouchMotion } from "./prepareTouchMotion";
@@ -106,7 +108,8 @@ export function fitClip(
     }));
   };
 
-  const links: readonly IClipLink[] = prepareClipLinks(props, settled.lookup);
+  const declared = prepareClipLinks(props, settled.lookup);
+  const links: readonly IClipLink[] = usedClipLinks(declared);
   const compared: IClipFrame = {
     time: 0,
     jumps: false,
@@ -126,7 +129,7 @@ export function fitClip(
   // verbatim. Only direction alignment or another site needs a rig sweep.
   const descendants = pairs.some(({ to, align }) => to !== rig.links[0]!.id || align === "direction");
   const rested = descendants || chains.length || ends.length || contacts.length
-    ? sweepClipPose(rig, { root, values })
+    ? sweepClipPose(rig, { root, values }, comparedClipLinks(rig, props.map, leaders))
     : root;
   const sweep = (pose: IClipPose): Float64Array => sweepClipPose(rig, pose);
 
@@ -252,8 +255,8 @@ export function fitClip(
       const earlier = bucket?.find((index) => {
         const prior = touches[index]!;
         const test = prior.entry.when;
-        return test.type === "found" && test.speed === when.speed && test.distance === when.distance &&
-          test.gap === when.gap && test.least === when.least &&
+        return test.type === "found" && Object.is(test.speed, when.speed) && Object.is(test.distance, when.distance) &&
+          Object.is(test.gap, when.gap) && Object.is(test.least, when.least) &&
           sameSpot(touch.point, prior.point) && sameSpot(touch.support, prior.support);
       });
       if (earlier !== undefined) {
@@ -355,6 +358,8 @@ export function fitClip(
 
   // Sampling the root or a moving support alone never needs a rig sweep.
   const bodies: Float64Array[] = [];
+  // Key reduction, jumps and loop seams compare every link and site.
+  // A placement already obtained for one of them also covers all local reads.
   const bodyAt = (index: number): Float64Array => {
     bodies[index] ??= sweep(transfer.poses[index]!);
     return bodies[index]!;
@@ -444,10 +449,24 @@ export function fitClip(
       fix: "Move the start nearer zero or lengthen the shortest interval.",
     })]);
   const estimated = new Set<number>();
+  const observed: Set<number> = new Set(transfer.wanted.keys());
+  for (const { entry, link } of touches) if (entry.stands) observed.add(link);
+  let selected: Int32Array | null | undefined;
+  const observedBodies: Float64Array[] = [];
+  const observedAt = (index: number): Float64Array => {
+    const known: Float64Array | undefined = bodies[index] ?? observedBodies[index];
+    if (known) return known;
+    if (frames[index]!.jumps || frames[index - 1]?.jumps) return bodyAt(index);
+    if (selected === undefined) selected = clipLinkClosure(rig, observed, leaders) ?? null;
+    if (selected === null) return bodyAt(index);
+    const framesAt = sweepClipPose(rig, transfer.poses[index]!, selected);
+    observedBodies[index] = framesAt;
+    return framesAt;
+  };
   const empty = new Float64Array();
   const seen = (contact: number, index: number) => {
     const touch = touches[contact]!;
-    return seeRigTouch(touch, frames[index]!, touch.entry.stands ? bodyAt(index) : empty, scale);
+    return seeRigTouch(touch, frames[index]!, touch.entry.stands ? observedAt(index) : empty, scale);
   };
   const separated = spans.map((span) => {
     const { contact, during } = span;
@@ -543,7 +562,7 @@ export function fitClip(
     gravity: scale / (pace * pace),
     error: { distance: keys.distance, angle: keys.angle, time: clock.drift },
     keys: keys.kept.reduce((count, i) => count + (frames[i]!.jumps ? 0 : 1) + (clock.inserts.get(i)?.length ?? 0), 0),
-    omitted: listClipOmissions(props, links, transfer.lost),
+    omitted: listClipOmissions(props, declared, transfer.lost),
     clipped: [...cut].sort(([one], [other]) => one - other).map(
       ([coordinate, { most, at }]) => ({
         coordinate: coordinateName(coordinate),
@@ -557,7 +576,7 @@ export function fitClip(
       let at: number = 0;
       transfer.wanted.get(link)?.forEach((attitude, second) => {
         const missing: number = M.degrees(
-          Q.angle(attitude, quaternionAt(bodyAt(second), 7 * link + 3)),
+          Q.angle(attitude, quaternionAt(observedAt(second), 7 * link + 3)),
         );
         if (missing <= most) return;
         most = missing;
@@ -602,16 +621,17 @@ export function fitClip(
   );
 }
 
+const IDENTITY_ROOT: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
+
 /** The first and the last pose, both seen from their root, because the way of a pass is no error. */
 function compareSeam(
   poses: readonly IClipPose[],
   sweep: (pose: IClipPose) => Float64Array,
   place: ReturnType<typeof prepareClipBody>,
 ): { readonly distance: number; readonly angle: number } {
-  const root: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
   return compareClipPoses(
-    place(sweep({ root, values: poses[0]!.values })),
-    place(sweep({ root, values: poses.at(-1)!.values })),
+    place(sweep({ root: IDENTITY_ROOT, values: poses[0]!.values })),
+    place(sweep({ root: IDENTITY_ROOT, values: poses.at(-1)!.values })),
   );
 }
 
@@ -622,6 +642,6 @@ function spotKey({ link, at: { position: p, rotation: q } }: IClipTouch["point"]
 function sameSpot(a: IClipTouch["point"], b: IClipTouch["point"]): boolean {
   const { position: p, rotation: q } = a.at;
   const { position: r, rotation: s } = b.at;
-  return a.link === b.link && p.x === r.x && p.y === r.y && p.z === r.z &&
-    q.x === s.x && q.y === s.y && q.z === s.z && q.w === s.w;
+  return a.link === b.link && Object.is(p.x, r.x) && Object.is(p.y, r.y) && Object.is(p.z, r.z) &&
+    Object.is(q.x, s.x) && Object.is(q.y, s.y) && Object.is(q.z, s.z) && Object.is(q.w, s.w);
 }

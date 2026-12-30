@@ -7,9 +7,7 @@ Follow the [endpoint](models.md) syntax for input roles and exclusions. Set size
 
 ## Input images
 
-<!-- @reference [FLUX image editing](https://docs.bfl.ml/flux_3/flux3_image_layout.md) distinguishes the base, ordered references and box constraints. [scenario-labs/skills](https://github.com/scenario-labs/skills): image editing separates prompt-driven edits from tools that read settings. -->
-
-Label each input in documented order with its subject and role (identity, wardrobe, palette, geometry). The first image may set the edit base, mask target or aspect. Replace or narrow any reference competing with the shot.
+Label each input in documented order with its subject and role (identity, wardrobe, palette, geometry). Check whether the first image sets the edit base, mask target or aspect. Replace or narrow any reference competing with the shot.
 
 ## Consistency
 

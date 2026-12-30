@@ -19,4 +19,4 @@ description: Connects recovered model inputs to the compiler and protects photo 
 
 ## Photo assets
 
-- [Package workers and models for on-device inference](assets.md)
+- [Package scripts and models for on-device inference](assets.md)

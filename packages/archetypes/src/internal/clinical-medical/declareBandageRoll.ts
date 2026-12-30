@@ -12,6 +12,7 @@ import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { thinnedRoll } from "../rig-ties/thinnedRoll";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 import { CLINICAL_COLORS } from "./CLINICAL_COLORS";
 
@@ -36,7 +37,8 @@ export function declareBandageRoll(
   const width = quantity<Dimension>("width");
   const tailThickness = quantity<Dimension>("tailThickness");
   const radius = scaled(0.5, diameter);
-  const core = scaled(0.5, quantity<Dimension>("coreDiameter"));
+  const coreDiameter = quantity<Dimension>("coreDiameter");
+  const core = scaled(0.5, coreDiameter);
   const roll = (outer: Value) =>
     roundPart<Dimension>("roll", outer, width, colors.cloth, core);
   const thinned = thinnedRoll<Dimension>(radius, core);
@@ -49,13 +51,16 @@ export function declareBandageRoll(
     stands: true,
     parts: [
       roll(radius),
-      boxPart(
-        "tail",
-        width,
-        tailThickness,
-        quantity<Dimension>("tailLength"),
-        colors.cloth,
-      ),
+      {
+        ...boxPart<Dimension>(
+          "tail",
+          width,
+          tailThickness,
+          quantity<Dimension>("tailLength"),
+          colors.cloth,
+        ),
+        ...sheetOf(params.sheet, "z", ["rollCore"]),
+      },
     ],
     connections: [
       placeAt(
@@ -66,7 +71,7 @@ export function declareBandageRoll(
       ),
       placeAt(
         "tail",
-        { z: scaled(-build.under, diameter) },
+        { z: scaled(-1, scaled(build.under, diameter)) },
         { y: "min", z: "min" },
       ),
     ],
@@ -114,7 +119,7 @@ export function declareBandageRoll(
           align: { y: "center" },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        aperture: diameter,
+        aperture: coreDiameter,
         length: width,
       },
       {

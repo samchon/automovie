@@ -1,3 +1,6 @@
+import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
+import { sum } from "../authored-measures/sum";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { layeredForm } from "../detail-forms/layeredForm";
@@ -7,14 +10,17 @@ export function weightStackDress(
   mass: number,
   lifted: number,
 ): readonly IDetailForm.Row[] {
-  const plates = (weight: number): IDetailForm.Dress =>
+  const plates = (weight: IDetailForm.Length<never>): IDetailForm.Dress =>
     layeredForm(
-      Math.max(1, Math.round(weight / PLATE)),
+      {
+        operator: "max", left: 1,
+        right: { function: "floor", of: sum<never>(0.5, quotient<never>(weight, PLATE)) },
+      },
       APPARATUS_DRESSES.sheetY,
     );
   return [
     [/^stack-lifted/, plates(lifted)],
-    [/^stack-resting/, plates(mass - lifted)],
+    [/^stack-resting/, plates(difference<never>(mass, lifted))],
   ];
 }
 

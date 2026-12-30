@@ -460,4 +460,45 @@ describe("How far links move against each other", (): void => {
     assert.deepEqual(solved(pieces.map((one) => ({ ...one, place: null }))), ["missing"]);
     assert.deepEqual(solved([...pieces, { ...pieces[1]!, interval: { start: 2, end: 3 } }]), ["conflict"]);
   });
+
+  test("prepared places perform zero body-table reads from the first read and preserve edit/restore parity", (): void => {
+    const motion: IAutoMovieStagedMotion = carryMotion(1, RIGS);
+    let bodyReads = 0;
+    const watchedMotion: IAutoMovieStagedMotion = {
+      ...motion,
+      get bodies() {
+        ++bodyReads;
+        return motion.bodies;
+      },
+    };
+    const places = acceptStaged(AutoMovieKinematicsLinkTravel.prepare(
+      { movement: { type: "motion", motion: watchedMotion }, interval: { start: 1, end: 2 }, bodies: Int32Array.of(0, 3) },
+      "places",
+    ));
+    const readsAfterPrepare = bodyReads;
+    const outA = new Float64Array(7 * places.count);
+    const outB = new Float64Array(7 * places.count);
+    places.place(1.25, "right", outA);
+    places.place(1.75, "left", outB);
+    places.place(1.25, "right", outB);
+    assert.equal(bodyReads, readsAfterPrepare);
+    assert.deepEqual(outB, outA);
+
+    // Edit and restore parity against a fresh preparation.
+    const edited = carryMotion(2, RIGS);
+    const editedPlaces = acceptStaged(AutoMovieKinematicsLinkTravel.prepare(
+      { movement: { type: "motion", motion: edited }, interval: { start: 1, end: 2 }, bodies: Int32Array.of(0, 3) },
+      "places",
+    ));
+    const outEdited = new Float64Array(7 * editedPlaces.count);
+    editedPlaces.place(1.25, "right", outEdited);
+    assert.notDeepEqual(outEdited, outA);
+    const freshPlaces = acceptStaged(AutoMovieKinematicsLinkTravel.prepare(
+      { movement: { type: "motion", motion }, interval: { start: 1, end: 2 }, bodies: Int32Array.of(0, 3) },
+      "places",
+    ));
+    const outFresh = new Float64Array(7 * freshPlaces.count);
+    freshPlaces.place(1.25, "right", outFresh);
+    assert.deepEqual(outFresh, outA);
+  });
 });

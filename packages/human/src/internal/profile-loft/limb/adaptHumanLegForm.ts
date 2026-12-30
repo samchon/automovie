@@ -25,7 +25,7 @@ export function adaptHumanLegForm(
     & Partial<Pick<IAutoMovieHumanBodyMeasures, "sex" | "calfHeight" | "inseam" | "midpatellaHeight" | "glutealFurrowHeight" | "bimalleolarBreadth">>,
   measured?: NonNullable<IAutoMovieHumanExtremityDimensions["legs"]>["left"],
   miss?: HumanGirthMiss,
-): IHumanLimbForm {
+): IHumanLimbForm & { readonly legStations: Readonly<Record<number, number>> } {
   const stance: IHumanMeasureStance = {
     joints: { leftUpperLeg: upperLeg!, leftLowerLeg: knee!, leftFoot: ankle! },
   };
@@ -74,8 +74,15 @@ export function adaptHumanLegForm(
   };
   const kneeShift = move("midpatellaHeight", kneeStation && (measured?.midpatellaHeight ?? body.midpatellaHeight), kneeLevel, 0.94, 1.12);
   const calfShift = move("calfHeight", calfStation && body.calfHeight, calfLevel, 1.15, 1.65);
-  const tape: number = (inseam === undefined ? null
-    : placeOf(HUMAN_MEASURE_PLANES.thighCircumference(stance, { glutealFurrowHeight: body.glutealFurrowHeight ?? Infinity, inseam }).point[1])) ?? upper!.place;
+  const thighHeight = inseam === undefined ? undefined
+    : HUMAN_MEASURE_PLANES.thighCircumference(stance, {
+      glutealFurrowHeight: body.glutealFurrowHeight ?? Infinity, inseam,
+    }).point[1];
+  const thigh = thighHeight === undefined ? undefined : placeOf(thighHeight);
+  if (thigh === null && thighHeight !== undefined)
+    miss?.missing?.("thighCircumference", upper!.place, body.thighCircumference,
+      `The leg does not descend throughout its length. Cannot place the tape at ${thighHeight} mm.`);
+  const tape = thigh ?? upper!.place;
   // Each leg ends at a plane beside the middle.
   const plane: ReturnType<typeof partHumanLegs> =
     partHumanLegs(
@@ -85,6 +92,8 @@ export function adaptHumanLegForm(
       ankle!,
     );
   const { tibialTuberosity: tuberosity } = form.swellings;
+  const thighPlace = (place: number): number =>
+    lower!.place + kneeShift - (lower!.place - place) * (lower!.place + kneeShift - tape) / (lower!.place - upper!.place);
   // Between two moved landmarks every station and muscle centre must keep
   // its order. Rigid offsets at either end can overlap when the calf rises.
   const shiftAt = (place: number): number => {
@@ -94,6 +103,9 @@ export function adaptHumanLegForm(
     const share = (place - kneeLevel) / (calfLevel - kneeLevel);
     return (1 - share) * kneeShift + share * calfShift;
   };
+  // Keep the authored station identity through the shift. The shin
+  // inserts three more sections and the hip adds a seat above these.
+  const legStations: Record<number, number> = {};
   const laid: IHumanLimbForm.IStation[] = form.stations.map((station) => {
     let next: IHumanLimbForm.IStation = padHumanStation(station, body);
     // The tape takes the narrowest ankle above the joint. The jaws take the least breadth
@@ -129,20 +141,42 @@ export function adaptHumanLegForm(
     }
     // A girth between both tapes of the thigh keeps its share of the way between them.
     if (station.girth.thighCircumference !== undefined)
-      next = { ...next, place: lower!.place + kneeShift - (lower!.place - station.place) * (lower!.place + kneeShift - tape) / (lower!.place - upper!.place) };
+      next = { ...next, place: thighPlace(station.place) };
+    legStations[station.place] = next.place;
     return next;
   });
+  if (tuberosity) legStations[tuberosity.place] = tuberosity.place + shiftAt(tuberosity.place);
+  // The shared mesh names these three rails by their reference places.
+  // Preserve the authored addresses as well when a form moved a tape.
+  if (lower) legStations[0.957] ??= legStations[lower.place]!;
+  if (kneeStation) legStations[1.015] ??= legStations[kneeStation.place]!;
+  if (tuberosity) legStations[1.128] ??= legStations[tuberosity.place]!;
   const stations: IHumanLimbForm.IStation[] = tuberosity
-    ? leadHumanShin(laid, tuberosity.place + shiftAt(tuberosity.place), body)
+    ? leadHumanShin(laid, legStations[tuberosity.place]!, body)
     : laid;
   const reach: IHumanLimbForm.IReach = {
     ...form.reach,
     wall: joints.map(([x, y]) => x - plane(y)),
   };
-  if (calfShift === 0 && kneeShift === 0) return { ...form, stations, reach };
+  const movedThigh = !!upper && !!lower && (kneeShift !== 0 || tape !== upper.place);
+  if (calfShift === 0 && kneeShift === 0 && !movedThigh) return { ...form, stations, reach, legStations };
   const swellings: Record<string, IHumanLimbForm.ISwelling> = {};
   for (const [name, swelling] of Object.entries(form.swellings)) {
     const { place } = swelling;
+    // The distal vastus ends on the medial border of the patella. Its
+    // belly belongs to the same interval as the lower thigh tapes,
+    // while its insertion moves with the kneecap itself.
+    if (name === "vastusMedialis" && movedThigh && place < lower!.place) {
+      const centre = thighPlace(place);
+      const end = place + swelling.below;
+      swellings[name] = {
+        ...swelling,
+        place: centre,
+        above: centre - thighPlace(place - swelling.above),
+        below: (end < lower!.place ? thighPlace(end) : end + kneeShift) - centre,
+      };
+      continue;
+    }
     if (place < 0.95 || place > 1.55) {
       swellings[name] = swelling;
       continue;
@@ -159,5 +193,5 @@ export function adaptHumanLegForm(
       };
     } else swellings[name] = shift === 0 ? swelling : { ...swelling, place: place + shift };
   }
-  return { ...form, stations, swellings, reach };
+  return { ...form, stations, swellings, reach, legStations };
 }

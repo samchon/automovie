@@ -10,6 +10,7 @@ import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoM
 export function prepareSolidReader(
   solids: AutoMovieKinematicsStatementMeasuring.ISolids,
   requested?: readonly number[],
+  repeated: boolean = requested === undefined,
 ) {
   const { bodies, pairs } = solids;
   const distinct: Pair[] = [];
@@ -23,7 +24,7 @@ export function prepareSolidReader(
     ? requested.map((i) => numberOf(pairs[i]!))
     : pairs.map(numberOf);
   if (!mapped)
-    return { numbers, distinct, width: 7 * bodies.links.length, read: requested ? null : AutoMoviePhysicsClearance.prepare({ bodies, pairs: distinct }) };
+    return { numbers, distinct, width: 7 * bodies.links.length, read: repeated ? AutoMoviePhysicsClearance.prepare({ bodies, pairs: distinct }) : null };
   // A selected subset has its own distance but moves with the original link.
   const joined = AutoMoviePhysicsClearancePreparing.join({
     parts: [bodies, ...extra],

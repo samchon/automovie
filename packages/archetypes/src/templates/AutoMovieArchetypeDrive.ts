@@ -1,5 +1,6 @@
 import type {
   IAutoMovieModelCouplingLinkage,
+  IAutoMovieModelDeclaration,
   IAutoMovieRigCouplingLatch,
   IAutoMovieRigCouplingLoop,
   IAutoMovieRigCouplingRod,
@@ -26,11 +27,15 @@ export namespace AutoMovieArchetypeDrive {
   }
 
   /** A linear follower, including its signed direction and rest offset. */
-  export function follow(pair: IPair, ratio?: number, offset?: number): IAutoMovieRigCouplingSum {
+  export function follow(
+    pair: IPair,
+    ratio?: number,
+    offset?: number,
+  ): IAutoMovieModelDeclaration.IBind<IAutoMovieRigCouplingSum, string> {
     return declareDriveFollow(pair, ratio, offset);
   }
 
-  /** Two external gears turn in opposite directions. */
+  /** Two external gears turn in opposite directions. Both tooth counts are positive safe integers. */
   export function gear(pair: IPair, driverTeeth: number, drivenTeeth: number): IAutoMovieRigCouplingSum {
     return declareDriveGear(pair, driverTeeth, drivenTeeth);
   }
@@ -50,9 +55,16 @@ export namespace AutoMovieArchetypeDrive {
     return declareDriveCam(pair, rows);
   }
 
-  /** A ratchet advances by one signed pitch per working stroke. */
-  export function step(pair: IPair, stroke: number, pitch: number): IAutoMovieRigCouplingTable {
-    return declareDriveStep(pair, stroke, pitch);
+  /** Tooth spacing in follower units and the direction in which the ratchet advances. */
+  export type ITooth = Required<NonNullable<IAutoMovieRigCouplingTable["oneWay"]>>;
+
+  /** A ratchet advances one tooth per working stroke. */
+  export function step(
+    pair: IPair,
+    stroke: number,
+    tooth: ITooth,
+  ): IAutoMovieModelDeclaration.IBind<IAutoMovieRigCouplingTable, string> {
+    return declareDriveStep(pair, stroke, tooth);
   }
 
   /** A catch keeps its follower at home until released. */

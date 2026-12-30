@@ -55,44 +55,49 @@ export function layWays(
 ): IAutoMovieStagingResult<readonly IWay[], readonly IWay[]> {
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   const ways: IWay[] = [];
-  const sharedStarts: IPasses["startsOf"] =
-    props.passes.startsOf ?? bindStarts(props.passes).startsOf;
   let preparedOrder: clockWay.IMomentOrder | undefined;
   let weights: ReturnType<typeof rigWeights> | undefined;
+  let wayProps: (ILegRead & { readonly passes: IPasses }) | undefined;
+  let currentStatement: number = -1;
   const costs = (): ReturnType<typeof rigWeights> => (weights ??= rigWeights());
   const momentOrder = (): clockWay.IMomentOrder =>
     (preparedOrder ??= clockWay.prepare(props.staging));
-  props.staging.statements.forEach(
-    (resolved: IAutoMovieResolvedStatement, statement: number): void => {
-      if (
-        resolved.statement.type !== "path" || resolved.statement.course.type === "rate"
-      )
-        return;
+  const statements = props.staging.statements;
+  for (let statement: number = 0; statement < statements.length; ++statement) {
+    const resolved: IAutoMovieResolvedStatement = statements[statement]!;
+    if (
+      resolved.statement.type !== "path" || resolved.statement.course.type === "rate"
+    )
+      continue;
+    if (wayProps === undefined) {
+      const sharedStarts: IPasses["startsOf"] =
+        props.passes.startsOf ?? bindStarts(props.passes).startsOf;
       const passes: IPasses = {
         ...props.passes,
         startsOf: sharedStarts,
         tell: (finding) =>
-          props.passes.tell(placeFinding(props.staging, statement, finding)),
+          props.passes.tell(placeFinding(props.staging, currentStatement, finding)),
       };
-      const way: IAutoMovieStagingResult<IWay> = layWay(
-        { ...props, passes },
-        ways,
-        statement,
-        resolved,
-        resolved.statement,
-        resolved.statement.course,
-        momentOrder,
-        costs,
-      );
-      if (way.success) {
-        ways.push(way.value);
-        return;
-      }
-      errors.push(
-        ...way.errors.map((error) => placeFinding(props.staging, statement, error)),
-      );
-    },
-  );
+      wayProps = { ...props, passes };
+    }
+    currentStatement = statement;
+    const way: IAutoMovieStagingResult<IWay> = layWay(
+      wayProps,
+      ways,
+      statement,
+      resolved,
+      resolved.statement,
+      resolved.statement.course,
+      momentOrder,
+      costs,
+    );
+    if (way.success) {
+      ways.push(way.value);
+      continue;
+    }
+    for (let i: number = 0; i < way.errors.length; ++i)
+      errors.push(placeFinding(props.staging, statement, way.errors[i]!));
+  }
   return errors.length > 0
     ? { success: false, value: ways, errors }
     : { success: true, value: ways };
@@ -331,11 +336,17 @@ function surfaceOf(
     return { surface: null };
   const { rig } = staging.bodies[on.body]!.rig;
   const surface: IAutoMovieRigSurface = rig.sites![on.site]!.surface;
-  const solid: IAutoMovieRigSolid | undefined = surface.type === "solid"
-    ? rig.links
-        .flatMap(({ solids }) => solids)
-        .find(({ id }) => id === surface.solid)
-    : undefined;
+  let solid: IAutoMovieRigSolid | undefined;
+  if (surface.type === "solid") {
+    for (let i: number = 0; i < rig.links.length && solid === undefined; ++i) {
+      const solids = rig.links[i]!.solids;
+      for (let j: number = 0; j < solids.length; ++j)
+        if (solids[j]!.id === surface.solid) {
+          solid = solids[j];
+          break;
+        }
+    }
+  }
   if (solid === undefined) return { surface };
   return {
     surface,

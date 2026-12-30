@@ -39,6 +39,7 @@ export function layModelTables(
     },
     features: tables.features ?? record.features,
     solids: tables.solids ?? record.solids,
+    ...(tables.forms && { forms: tables.forms }),
     joints,
     ...(laws !== undefined && { laws }),
     links: tables.joints

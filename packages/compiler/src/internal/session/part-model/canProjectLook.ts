@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryValidationDiagnosticsOperations,
+  AutoMovieGeometryViolationCollector,
+} from "@automovie/geometry";
 import type { IAutoMoviePartLeaf } from "@automovie/interface";
 
 /**
@@ -5,12 +9,27 @@ import type { IAutoMoviePartLeaf } from "@automovie/interface";
  * after applying coats. The same decision must exclude it from the later overlay.
  */
 export function canProjectLook(
-  look: Pick<IAutoMoviePartLeaf["element"], "opacity" | "roughness" | "emissive" | "metallic" | "substance">,
+  look: Pick<IAutoMoviePartLeaf["element"], "baseColor" | "opacity" | "roughness" | "emissive" | "metallic" | "substance">,
   layers?: IAutoMoviePartLeaf["layers"],
 ): boolean {
+  if (look.baseColor !== undefined) {
+    // Unbound expressions and rejected colours must reach the original
+    // assembly with their authored paths and effective layer overrides.
+    if (look.baseColor === null) return false;
+    const { r, g, b, a, hex } = look.baseColor;
+    if (typeof r !== "number" || typeof g !== "number" || typeof b !== "number" ||
+        (a !== null && typeof a !== "number")) return false;
+    const collector = new AutoMovieGeometryViolationCollector();
+    AutoMovieGeometryValidationDiagnosticsOperations.validateColor(
+      { r, g, b, a, hex }, "baseColor", collector,
+    );
+    if (collector.items.length) return false;
+  }
   return projectable(look) &&
     factor(look.metallic ?? look.substance?.appearance?.metallic) &&
-    (layers === undefined || layers.every(projectable));
+    // Geometry must resolve an outstanding choice before a coat can
+    // replace the base colour. The overlay only receives selected rows.
+    (layers === undefined || layers.every((layer) => layer.when === undefined && projectable(layer)));
 
   function projectable(
     { opacity, roughness, emissive }: Pick<typeof look, "opacity" | "roughness" | "emissive">,

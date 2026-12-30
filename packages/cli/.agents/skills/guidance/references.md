@@ -1,9 +1,11 @@
 # Write installed references
 
-Keep every page reachable from the installed `AGENTS.md`. Link from a shipped package guide only to its own package's `.agents/skills`.
+Keep each shipped instruction tree navigable on its own. Route each shipped skill by task from its `AGENTS.md`. Check reachability, anchors and cycles after placeholder expansion. Resolve shared links in the repository too.
 
-Cite SDK names as public `Owner.member` paths. Update every citation in the same change as a rename.
+Keep relative links inside the installed instruction tree or the package that ships the page. To reach a declaration package from a production, name the dependency and its `AGENTS.md` in prose. Resolve it from the production, even when the workspace root holds the instructions.
+
+Name SDK operations by public `Owner.member` paths. Update all uses when renaming an operation.
 
 In shipped samples, import only package roots or subpaths listed in the published `exports`.
 
-[Verify the installed links and citations](../scaffold/verification.md).
+[Verify installed links and names](../scaffold/verification.md).

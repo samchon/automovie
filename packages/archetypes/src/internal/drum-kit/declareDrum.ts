@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDrumKit } from "../../models/music/AutoMovieArchetypeDrumKit";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { placeAt } from "../device-parts/placeAt";
@@ -36,8 +37,8 @@ export function declareDrum<D extends string>(
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, D>[];
 } {
   const radius = scaled(0.5, size.diameter);
-  const share = (value: number) => scaled(value, size.depth);
-  const place = (part: string, along: number) => {
+  const share = (value: Bind<D>) => scaled(value, size.depth);
+  const place = (part: string, along: Bind<D>) => {
     const shift = share(along);
     return laid
       ? placeAt(part, { ...at, z: sum(at.z, shift) }, undefined, { x: 90 })
@@ -50,7 +51,7 @@ export function declareDrum<D extends string>(
   const hooped = (part: string) =>
     roundPart(
       part,
-      scaled(hoop.wide / 2, size.diameter),
+      scaled(hoop.wide, radius),
       share(hoop.height),
       colors.chrome,
       radius,
@@ -60,9 +61,9 @@ export function declareDrum<D extends string>(
       roundPart(
         id,
         radius,
-        share(1 - 2 * skin),
+        share(difference(1, scaled(2, skin))),
         colors.shell,
-        scaled(0.5 - shell, size.diameter),
+        scaled(difference<D>(0.5, shell), size.diameter),
       ),
       roundPart(near, radius, share(skin), colors.skin),
       roundPart(far, radius, share(skin), colors.skin),
@@ -72,9 +73,9 @@ export function declareDrum<D extends string>(
     connections: [
       place(id, skin),
       place(near, 0),
-      place(far, 1 - skin),
-      place(nearHoop, -hoop.proud),
-      place(farHoop, 1 + hoop.proud - hoop.height),
+      place(far, difference(1, skin)),
+      place(nearHoop, scaled(-1, hoop.proud)),
+      place(farHoop, difference(sum(1, hoop.proud), hoop.height)),
     ],
   };
 }

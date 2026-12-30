@@ -37,7 +37,7 @@ export namespace AutoMovieArchetypePaper {
    * states nothing.
    *
    * Both lie as {@link create} lays them and have the same places, and each crease of a map is
-   * a control. A sheet is a stiff slab, since a part has no limp sheet. Another size weighs as
+   * a control. A measured sheet hangs from its grip. Another size weighs as
    * paper of the reference's density unless `kg` states it.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
@@ -64,6 +64,9 @@ export namespace AutoMovieArchetypePaper {
 
   /** What differs from the reference sheet. */
   export interface ISheetPartParams extends IPartSizes {
+    /** Measured fabric of the loose paper. Omit for a rigid panel. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
     readonly format?: "sheet";
 
     /** The pinch from the near edge, metres; 2 cm when absent. */

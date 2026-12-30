@@ -1,3 +1,5 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -21,12 +23,15 @@ export function buildQuadrupedBodyProfile({
   colors,
 }: IQuadrupedBodyProfileProps): AutoMovieArchetypeQuadrupedBody.IPitchedBody {
   const h: number = m.withers;
-  const over = (value: number): number => value / h;
-  const radius = (value: QuadrupedProportion): QuadrupedProportion =>
-    typeof value === "number" ? over(value) : value;
+  type Ratio = IAutoMovieModelDeclaration.IExpression<never>;
+  const over = (value: Ratio): Ratio => ({ operator: "/", left: value, right: h });
+  const size = (metres: QuadrupedProportion): QuadrupedProportion =>
+    typeof metres === "object" && "dimension" in metres
+      ? metres
+      : scaled({ operator: "/", left: metres, right: h }, { dimension: "withersHeight" });
   const share = (
-    lengths: QuadrupedProportionsLimbValues,
-  ): QuadrupedProportionsLimbValues => [
+    lengths: IAutoMovieModelDeclaration.IBind<QuadrupedProportionsLimbValues, never>,
+  ): IAutoMovieModelDeclaration.IBind<QuadrupedProportionsLimbValues, never> => [
     over(lengths[0]),
     over(lengths[1]),
     over(lengths[2]),
@@ -37,35 +42,35 @@ export function buildQuadrupedBodyProfile({
       fore: share(fore),
       hind: share(hind),
       // The body ahead of the pelvis' run.
-      trunk: over(m.body - m.body * c.pelvisRun),
+      trunk: over(difference(m.body, scaled(c.pelvisRun, m.body))),
       breast: true,
     },
     stance: { fore: c.forePitch, hind: c.hindPitch },
-    back: 1 - c.withersRadius,
+    back: difference(1, c.withersRadius),
     buttock: over(m.body),
     withers: c.withersRadius,
     neck: {
       root: c.neckRootDrop,
-      radius: radius(m.neckRadius),
-      ...(m.neckBlend === undefined ? {} : { blend: over(m.neckBlend) }),
+      radius: size(m.neckRadius),
+      ...(m.neckBlend === undefined ? {} : { blend: size(m.neckBlend) }),
     },
     head: {
-      poll: { length: over(m.neck), pitch: c.neckPitch },
+      poll: { length: scaled(over(m.neck), { dimension: "withersHeight" }), pitch: c.neckPitch },
       nose: {
         length:
-          typeof m.headRadius === "number"
-            ? over(m.head - 2 * m.headRadius)
-            : difference(m.head, scaled(2, m.headRadius)),
-        pitch: -c.headPitch,
+          typeof m.headRadius === "object" && "dimension" in m.headRadius
+            ? difference(m.head, scaled(2, m.headRadius))
+            : size(difference(m.head, scaled(2, m.headRadius))),
+        pitch: scaled<never>(-1, c.headPitch),
       },
-      radius: radius(m.headRadius),
+      radius: size(m.headRadius),
       mouth: 0,
       ...(ears === undefined ? {} : { ears }),
     },
     tail: {
       radius: c.tailRadius,
-      length: over(m.tail),
-      pitch: c.tailPitch - 180,
+      length: scaled(over(m.tail), { dimension: "withersHeight" }),
+      pitch: difference(c.tailPitch, 180),
       dock: c.tailDock,
     },
     bones: {
@@ -75,7 +80,7 @@ export function buildQuadrupedBodyProfile({
       pastern: c.barRadii[3],
     },
     section: { across: 1, along: 1 },
-    track: { flank: 1 - c.inset },
+    track: { flank: difference(1, c.inset) },
     colors,
   };
 }

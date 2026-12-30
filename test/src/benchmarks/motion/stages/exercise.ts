@@ -10,17 +10,17 @@ import type { IMotionStage } from "./IMotionStage";
 /** One set of an exercise by a person who stands on the floor. The edit stands still a little longer at first. */
 export function exercise(
   compiler: AutoMovieCompiler,
-  { kind, count }: { readonly kind: "plank" | "curl"; readonly count?: number },
+  does: { readonly kind: "plank" } | { readonly kind: "curl"; readonly count: number },
 ): IMotionStage {
   const human: IAutoMovieHumanInput = sdkBody("athlete");
-  const { moment } = sdkFrames;
-  const stage = (still: number): IMotionStage["staging"] =>
-    sdkStage(compiler, {
-      id: `${kind}-set`, end: moment("set/end"), people: [{ human, at: { x: 0, z: 0 } }],
-      statements: [AutoMovieMotionExercise.exercise({
-        id: "set", from: moment("start"), body: human.id, kind, side: "right", still,
-        ...(count === undefined ? {} : { count }),
-      })],
+  const { beside, moment, on } = sdkFrames;
+  const stage = (still: number): IMotionStage["staging"] => {
+    // Both soles stand 4 cm ahead of the middle of the floor.
+    const start = { id: "set", from: moment("start"), body: human.id, ground: beside(on("floor", "top"), { z: 0.04 }), side: "right", still } as const;
+    return sdkStage(compiler, {
+      id: `${does.kind}-set`, end: moment("set/end"), people: [{ human, at: { x: 0, z: 0 } }],
+      statements: [AutoMovieMotionExercise.exercise(does.kind === "plank" ? { ...start, kind: does.kind } : { ...start, kind: does.kind, count: does.count, overlap: 0.2 })],
     });
+  };
   return { declarations: [human], staging: stage(0.2), edited: stage(0.25) };
 }

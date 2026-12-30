@@ -4,6 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
 import { FIELD_GUN_FORMS } from "./FIELD_GUN_FORMS";
 import type { IFieldGunSizes } from "./IFieldGunSizes";
 import { drawGunTube } from "./drawGunTube";
@@ -16,10 +19,10 @@ export function drawFieldGun(
   sizes: IFieldGunSizes,
 ): readonly Drawing[] {
   const { tube } = build;
-  const breech: number = 0.5 * tube.breech;
-  const bore: number = 0.5 * sizes.bore;
-  const ring: number = tube.baseRing - tube.trunnionToFace;
-  const trunnions: number = ring / tube.baseRing;
+  const breech = scaled<never>(0.5, tube.breech);
+  const bore = scaled<never>(0.5, sizes.bore);
+  const ring = difference<never>(tube.baseRing, tube.trunnionToFace);
+  const trunnions = quotient<never>(ring, tube.baseRing);
   const within = (
     assembly: string,
     part: string,
@@ -30,23 +33,23 @@ export function drawFieldGun(
     within(
       "tube",
       "breech",
-      drawGunTube({
+      drawGunTube<AutoMovieArchetypeCannon.Dimension>({
         span: [0, trunnions],
         length: ring,
         breech,
         muzzle: breech,
         bore,
-        bottom: tube.baseRing - tube.boreLength,
+        bottom: difference<never>(tube.baseRing, tube.boreLength),
       }),
     ),
     within(
       "tube",
       "chase",
-      drawGunTube({
+      drawGunTube<AutoMovieArchetypeCannon.Dimension>({
         span: [trunnions, 1],
         length: tube.trunnionToFace,
         breech,
-        muzzle: 0.5 * tube.swell,
+        muzzle: scaled<never>(0.5, tube.swell),
         bore,
       }),
     ),

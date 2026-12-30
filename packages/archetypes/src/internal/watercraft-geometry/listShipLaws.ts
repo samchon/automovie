@@ -67,7 +67,7 @@ export function listShipLaws(
   const form = LINES[lines];
   const quarter = mean("stemWidth", "quarterBeam");
   return {
-    straight: scaled<Dimension>(2 / 3, own("length")),
+    straight: scaled<Dimension>({ operator: "/", left: 2, right: 3 }, own("length")),
     waterline: scaled<Dimension>(0.87, own("beam")),
     stemWidth: scaled<Dimension>(0.035, own("beam")),
     sternWidth: scaled<Dimension>(form.sternWidth, own("beam")),

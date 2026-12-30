@@ -79,7 +79,7 @@ export function createMouseArchetype(
         reason: "A click is shorter than the button plate is thick.",
       },
       {
-        terms: { width: finger.across, wheelWidth: -wheel.slot / 2 },
+        terms: { width: finger.across, wheelWidth: scaled<never>(-0.5, wheel.slot) },
         minimum: 0,
         reason: "The wheel leaves a button on each side of it.",
       },
@@ -125,16 +125,17 @@ export function createMouseArchetype(
     };
 
   const shell = [...heel, plates.back, plates.front, nose];
-  const across = (share: number): Bind => scaled(share, width);
-  const plateInner = scaled(wheel.slot / 2, wheelWidth);
+  const across = (share: Bind): Bind => scaled(share, width);
+  const plateInner = scaled(0.5, scaled(wheel.slot, wheelWidth));
   /** Half round of the plate from its wheel side to its outer side. */
   const plateSection = (
     side: 1 | -1,
     { z, top, height: share }: AutoMovieArchetypeComputerMouse.ISection,
   ): readonly Point[] => {
     const low = sum(scaled(share, height), clickTravel);
-    const middle = sum(scaled(share + 0.5 * thickness, height), clickTravel);
-    const high = sum(scaled(share + thickness, height), clickTravel);
+    const thick = scaled(thickness, height);
+    const middle = sum(low, scaled(0.5, thick));
+    const high = sum(low, thick);
     const point = (x: Bind, y: Bind): Point => ({
       x: scaled(side, x),
       y,
@@ -149,7 +150,7 @@ export function createMouseArchetype(
     ];
   };
   /** The place on a part's top straight below a point over the mouse. */
-  const onTop = (part: string, x: number, z: number) => ({
+  const onTop = (part: string, x: Bind, z: number) => ({
     part,
     axes: "model" as const,
     cast: {
@@ -176,7 +177,7 @@ export function createMouseArchetype(
           operator: "max",
           left: 0,
           right: difference(
-            scaled(2 - wheel.proud, wheelRadius),
+            difference(scaled(2, wheelRadius), scaled(wheel.proud, wheelRadius)),
             sum(scaled(thickness, height), clickTravel),
           ),
         },
@@ -190,18 +191,18 @@ export function createMouseArchetype(
           outer: shell.map(({ z, side, top, height: share }) => {
             const right = [
               ...flank.map((at) => ({
-                x: at.side * side + at.top * top,
+                x: sum(scaled(at.side, across(side)), scaled(at.top, across(top))),
                 y: at.height,
               })),
-              { x: top, y: 1 },
+              { x: across(top), y: 1 },
             ];
             return [
               ...right,
-              ...right.map(({ x, y }) => ({ x: -x, y })).reverse(),
+              ...right.map(({ x, y }) => ({ x: scaled(-1, x), y })).reverse(),
             ].map(
               ({ x, y }): Point => ({
-                x: across(x),
-                y: scaled(y * share, height),
+                x,
+                y: scaled(y, scaled(share, height)),
                 z: scaled(z, length),
               }),
             );
@@ -226,8 +227,8 @@ export function createMouseArchetype(
         parent: {
           ...onTop("leftButtonPlate", finger.across, wheel.along),
           offset: {
-            x: across(-finger.across),
-            y: scaled(wheel.proud - 1, wheelRadius),
+            x: across(scaled<never>(-1, finger.across)),
+            y: difference(scaled(wheel.proud, wheelRadius), wheelRadius),
           },
           turn: { z: 90 },
         },
@@ -243,7 +244,7 @@ export function createMouseArchetype(
         at: {
           ...onTop(
             `${side}ButtonPlate`,
-            side === "left" ? finger.across : -finger.across,
+            side === "left" ? finger.across : scaled<never>(-1, finger.across),
             finger.along,
           ),
           facing: up,

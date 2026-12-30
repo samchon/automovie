@@ -1,6 +1,6 @@
-import type { IKept } from "./IKept";
 import type { IRecord } from "./IRecord";
 import type { IStore } from "./IStore";
+import { replaceOwners } from "./replaceOwners";
 
 /** Replace what one part of a record holds. An object that several records hold counts once. */
 export function charge(
@@ -9,33 +9,9 @@ export function charge(
   part: keyof IRecord["owners"],
   owners: ReadonlyMap<object, number>,
 ): void {
-  for (const owner of record.owners[part].keys()) {
-    const held = store.charges.get(owner)!;
-    if (--held.references > 0) continue;
-    store.bytes -= held.bytes;
-    store.charges.delete(owner);
-    // A replacement that still owns this object keeps its metadata alive.
-    if (owners.has(owner)) continue;
-    store.opaqueKept.delete(owner);
-    const kept: IKept | undefined = store.kept.get(owner);
-    if (kept === undefined) continue;
-    store.kept.delete(owner);
-    if (kept.parts !== undefined) {
-      for (const child of kept.parts) {
-        const entry = store.partDigests.get(child);
-        if (entry === undefined) continue;
-        if (--entry.references <= 0) store.partDigests.delete(child);
-      }
-    }
-  }
-  for (const [owner, bytes] of owners) {
-    const held = store.charges.get(owner);
-    if (held) ++held.references;
-    else {
-      store.charges.set(owner, { bytes, references: 1 });
-      store.bytes += bytes;
-    }
-  }
+  // A settled answer can be forwarded into the same record again.
+  // Its immutable owner table already accounts for this reference.
+  if (part === "answer" && record.owners.answer === owners) return;
+  replaceOwners(store, record.owners[part], owners);
   record.owners[part] = owners;
-  store.peak = Math.max(store.peak, store.bytes);
 }

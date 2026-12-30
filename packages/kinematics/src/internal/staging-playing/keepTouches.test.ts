@@ -14,6 +14,14 @@ const touch = (second: number, more: Partial<AutoMovieKinematicsTouchFinding.IFo
   ({ meeting: "meets", moment: null, second, until: null, a: on(0), b: on(1), ...more });
 
 describe("Touches from one plan to the next", (): void => {
+  test("a cancelled contact never asks either leg for a body or a frame", () => {
+    let reads = 0;
+    const leg = { get bodies(): IAutoMovieResolvedStaging["bodies"] { ++reads; return []; } };
+    const cancelled = { ...touch(2.5), get a() { ++reads; return on(0); } };
+    assert.deepEqual(carryTouches({ touches: [cancelled], from: leg, to: leg, second: 2 }), []);
+    assert.equal(reads, 0);
+  });
+
   test("a new leg takes those that have happened, in the numbers of its bodies", (): void => {
     const bodies = (...ids: readonly string[]): Pick<IAutoMovieResolvedStaging, "bodies"> =>
       ({ bodies: ids.map((id) => ({ id })) as unknown as IAutoMovieResolvedStaging["bodies"] });

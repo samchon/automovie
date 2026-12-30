@@ -18,9 +18,9 @@ export const TRANSIT_BUS_DRESS: readonly IDetailForm.Row[] = [
   [/^end-lower-/, framed("z", 0.05)],
   [/^end-window-/, pane("z")],
   // The skirt lip, the rub rail at bumper height and the ledge under the windows.
-  [/^(street|curb)-(sill|arch)-/, ribbed("x", [[-0.5, -0.45], [-0.12, -0.02], [0.45, 0.5]])],
+  [/^(street|curb)-(sill|arch)(?:-|$)/, ribbed("x", [[-0.5, -0.45], [-0.12, -0.02], [0.45, 0.5]])],
   [/^(street|curb)-header$/, ribbed("x", [[-0.5, -0.38], [0.38, 0.5]], [-0.3, -0.1, 0.1, 0.3])],
-  [/^(street|curb-\d+)-post$/, BODY_DRESS.cover],
+  [/^(street|curb)-post$/, BODY_DRESS.cover],
   [/Door(Follower)?-panel$/, framed("x", 0.08)],
   [/Door(Follower)?-window$/, pane("x")],
   [/Door(Follower)?-cap$/, framed("x", 0.12)],

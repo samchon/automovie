@@ -2,14 +2,11 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
-import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { MAKEUP_ITEM_COLORS } from "../makeup-item/MAKEUP_ITEM_COLORS";
-import { BAR_LAYS } from "../object-parts/BAR_LAYS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
-import { composedTurn } from "../object-parts/composedTurn";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { ringAxis } from "../object-parts/ringAxis";
@@ -54,18 +51,7 @@ export function declareMakeupBrushPart(
   );
   const belly: Measure = params.bristleBelly ?? scaled<string>(0.6, bristleLength);
   const root: Measure = sum<string>(handleLength, ferruleLength);
-  const { place, turn, rod } = ringAxis(butt, head, sum<string>(root, belly));
-  // Past the belly the hairs close in a quarter of an oval.
-  const dome = (degrees: number): { readonly y: Measure; readonly radius: Measure } => ({
-    y: sum<string>(
-      belly,
-      MEASURE.times(MEASURE.sine(degrees), difference<string>(bristleLength, belly)),
-    ),
-    radius: sum<string>(
-      tip,
-      MEASURE.times(MEASURE.cosine(degrees), difference<string>(head, tip)),
-    ),
-  });
+  const { place, grip, rod } = ringAxis(butt, head, sum<string>(root, belly));
   return declareObjectPart({
     kg,
     pieces: {
@@ -75,7 +61,7 @@ export function declareMakeupBrushPart(
           { y: scaled<string>(thickest, handleLength), radius: handle },
           { y: handleLength, radius: ferrule },
         ],
-        { matter: "wood", color: colors.handle, at: place(0), turn: rod },
+        { matter: "wood", color: colors.handle, at: place(0), turns: rod },
       ),
       ferrule: turnedPiece(
         [
@@ -86,7 +72,7 @@ export function declareMakeupBrushPart(
           matter: "aluminium",
           color: colors.ferrule,
           at: place(handleLength),
-          turn: rod,
+          turns: rod,
           drawing: Sketch.revolve<string>([
             { x: 0, y: 0 },
             ...CRIMPED.map(([out, along]) => ({
@@ -97,33 +83,41 @@ export function declareMakeupBrushPart(
           ]),
         },
       ),
-      bristles: turnedPiece(
-        [
-          { y: 0, radius: ferrule },
-          { y: belly, radius: head },
-          dome(30),
-          dome(60),
-          { y: bristleLength, radius: tip },
-        ],
-        {
-          matter: "fabric",
-          kgPerM3: HAIRS,
-          color: colors.bristles,
-          at: place(root),
-          turn: rod,
+      bristles: {
+        matter: "fabric",
+        kgPerM3: HAIRS,
+        color: colors.bristles,
+        at: place(root),
+        turns: rod,
+        shape: {
+          type: "ring",
+          profile: [
+            { x: 0, y: 0 },
+            { x: ferrule, y: 0 },
+            // Past the belly the hairs close in a quarter of an oval.
+            {
+              center: { x: tip, y: belly },
+              radii: {
+                x: difference<string>(head, tip),
+                y: difference<string>(bristleLength, belly),
+              },
+              from: 0, to: 90, segments: 3,
+            },
+            { x: 0, y: bristleLength },
+          ],
         },
-      ),
+      },
     },
     sites: {
       grip: {
         at: place(scaled<string>(0.5, handleLength)),
-        turn: composedTurn(turn, BAR_LAYS["z+y"].site),
+        turns: grip,
         surface: { type: "span", length: handleLength, radius: handle },
         matter: "wood",
       },
       tip: {
         at: place(sum<string>(root, bristleLength)),
-        turn: rod,
+        turns: rod,
         surface: { type: "round", radius: tip },
         matter: "fabric",
       },

@@ -8,6 +8,7 @@ import type {
 import type { IDeclareSeesawPartParams } from "../../../internal/architecture-parts/IDeclareSeesawPartParams";
 import { declareSeesawPart } from "../../../internal/architecture-parts/declareSeesawPart";
 
+import { SEESAW_REFERENCE } from "../../../internal/mounted-fixtures/SEESAW_REFERENCE";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SEESAW_UNITS } from "../../../internal/mounted-fixtures/SEESAW_UNITS";
 import { declareSeesaw } from "../../../internal/mounted-fixtures/declareSeesaw";
@@ -104,23 +105,7 @@ export namespace AutoMovieArchetypeSeesaw {
   > = SEESAW_UNITS;
 
   /** Reference measurements in metres and kilograms. */
-  export const REFERENCE = {
-    pivot: 0.55,
-    length: 3,
-    mass: 68,
-    beamMass: 32,
-    beamWidth: 0.12,
-    beamDepth: 0.08,
-    postWidth: 0.2,
-    seatWidth: 0.3,
-    seatDepth: 0.3,
-    seatThickness: 0.04,
-    handleRise: 0.45,
-    handleInset: 0.15,
-    handleDiameter: 0.03,
-    gripOffset: 0.12,
-    gripLength: 0.1,
-  } as const;
+  export const REFERENCE = SEESAW_REFERENCE;
 
   /** Parameters for declaring a playground seesaw as a reusable part. */
   export type IPartParams = IDeclareSeesawPartParams;

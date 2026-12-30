@@ -8,7 +8,7 @@ import type { IClearanceSolid } from "./IClearanceSolid";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { createClearanceWorkspace } from "./createClearanceWorkspace";
 import { prepareClearancePart } from "./prepareClearancePart";
-import { turnsInItself } from "./turnsInItself";
+import { turnsAboutLine } from "./turnsInItself";
 
 /**
  * Hold the parts of solids that are proven more than once, and the buffers for each set of links.
@@ -23,16 +23,19 @@ import { turnsInItself } from "./turnsInItself";
 export function prepareClearanceGrounds(): (
   bodies: AutoMoviePhysicsClearancePreparing.IPrepared,
 ) => IClearanceGrounds {
-  /** By the solids of a link, for each slack (bounded). */
+  /** Only a cylinder prism changes when the proof slack changes. */
+  const fixed: Map<readonly IAutoMovieRigSolid[], IShape> = new Map();
   const shapes: Map<number, Map<readonly IAutoMovieRigSolid[], IShape>> = new Map();
   return (bodies) => {
     /** By link, for each slack (bounded). */
     const parts: Map<number, Map<number, IClearancePart>> = new Map();
+    const invariant: Map<number, IClearancePart> = new Map();
     const parents: Int32Array = new Int32Array(bodies.links.length);
     for (let k: number = 0; k < bodies.links.length; ++k)
       parents[k] = bodies.links[k]!.parent;
-    let still: Float64Array | null = null;
-    const scratch: Float64Array = new Float64Array(3);
+    // The original symmetry axes do not depend on prism refinement.
+    // Leave unrequested links at zero, and record a yes or no as +1 or -1.
+    const symmetry: Int8Array = new Int8Array(bodies.links.length);
     let work: IClearanceWorkspace | null = null;
     let workEdges: number = 0;
     let workFaces: number = 0;
@@ -42,65 +45,81 @@ export function prepareClearanceGrounds(): (
       bodies,
       parents,
       partOf: (link, slack) => {
+        const ready = invariant.get(link);
+        if (ready !== undefined) return ready;
         let own: Map<number, IClearancePart> | undefined = recent(parts, slack);
+        const cached = own?.get(link);
+        if (cached !== undefined) return cached;
+        const { solids, line } = bodies.links[link]!;
+        // Only convex pairs have per-slack overlap history. Pure surfaces
+        // keep one view, including the ground's prepared rings and walls.
+        if (solids.every((solid) => solid.kind === "mesh" || solid.kind === "terrain"))
+          own = invariant;
         if (own === undefined) {
           if (parts.size >= MAX_SLACKS) {
             const oldest: number = parts.keys().next().value!;
-            // Both sides of every retained overlap belong to the same proof
-            // slack. Drop the bucket together, keeping the separation buffers.
-            if (work !== null)
+            // A retiring view can be either side of an overlap.
+            if (work !== null) {
+              const { overlaps } = work;
               for (const previous of parts.get(oldest)!.values())
-                for (const solid of previous.solids) work.overlaps.delete(solid);
+                for (const solid of previous.solids) {
+                  overlaps.delete(solid);
+                  if (solid.type === "ground") work.releaseGround(solid);
+                }
+              for (const partners of overlaps.values())
+                for (const partner of partners)
+                  if (!overlaps.has(partner)) partners.delete(partner);
+            }
             parts.delete(oldest);
           }
           own = new Map();
           parts.set(slack, own);
         }
-        let part: IClearancePart | undefined = own.get(link);
-        if (part === undefined) {
-          const known: Map<readonly IAutoMovieRigSolid[], IShape> = boundedSlackMap(
-            shapes,
-            slack,
-          );
-          const { solids } = bodies.links[link]!;
+        const part: IClearancePart = preparePart();
+        own.set(link, part);
+        // Grow the workspace only if the new core exceeds its capacity.
+        if (work !== null)
+          for (const solid of part.solids) {
+            if (work.overlaps.has(solid)) continue;
+            if (
+              solid.type === "convex" &&
+              exceedsCapacity(solid.corners, workEdges, workFaces, workCorners, workHasDisc)
+            ) {
+              work = null;
+              break;
+            }
+            work.overlaps.set(solid, new Set());
+          }
+        return part;
+
+        function preparePart(): IClearancePart {
+          const known: Map<readonly IAutoMovieRigSolid[], IShape> =
+            own === invariant ? fixed : boundedSlackMap(shapes, slack);
           let shape: IShape | undefined = recent(known, solids);
           if (shape === undefined) {
-            shape = prepareClearancePart(bodies, link, slack);
+            const base = known === fixed ? undefined : recent(fixed, solids);
+            if (base !== undefined) {
+              // The workspace keys overlap history by the solid record.
+              // Give a new slack fresh keys while keeping every core,
+              // tree, hull, enclosing ball and symmetry axis by reference.
+              shape = { ...base, solids: base.solids.map((solid) => ({ ...solid })) };
+            } else {
+              shape = prepareClearancePart(bodies, link, slack);
+              if (known !== fixed && !solids.some((solid) => solid.kind === "cylinder"))
+                rememberBounded(fixed, MAX_SHAPES_PER_SLACK, solids, shape);
+            }
             rememberBounded(known, MAX_SHAPES_PER_SLACK, solids, shape);
           }
-          if (still === null) {
-            still = new Float64Array(7 * bodies.links.length);
-            for (let k: number = 0; k < bodies.links.length; ++k)
-              still[7 * k + 6] = 1;
-          }
-          const shaped: IClearancePart = { ...shape, link, spins: false };
-          part = {
-            ...shape,
-            link,
-            // The part is fixed to its link, so any pose of the link tells. Here all of them stand in the world itself.
-            spins: turnsInItself(bodies.links, link, shaped, still, scratch),
-          };
-          own.set(link, part);
-          // Grow workspace only when a new solid exceeds existing separation buffer capacities;
-          // otherwise register new solids in `overlaps` in place without cross-slack flattening.
-          if (work !== null)
-            for (const solid of part.solids) {
-              if (work.overlaps.has(solid)) continue;
-              if (
-                solid.type === "convex" &&
-                exceedsCapacity(solid.corners, workEdges, workFaces, workCorners, workHasDisc)
-              ) {
-                work = null;
-                break;
-              }
-              work.overlaps.set(solid, new Set());
-            }
+          if (symmetry[link] === 0)
+            symmetry[link] = turnsAboutLine(line, shape.axes) ? 1 : -1;
+          return { ...shape, link, spins: symmetry[link] === 1 };
         }
-        return part;
       },
       workspace: () => {
         if (work === null) {
           const retained: Set<IClearanceSolid> = new Set();
+          for (const part of invariant.values())
+            for (const solid of part.solids) retained.add(solid);
           for (const bucket of parts.values())
             for (const part of bucket.values())
               for (const solid of part.solids) retained.add(solid);

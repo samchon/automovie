@@ -1,5 +1,6 @@
 import type {
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelLimit,
   IAutoMovieModelOption,
@@ -69,7 +70,6 @@ const FLAP_OPEN: IAutoMovieModelLimit<Dimension> = {
  * @param kind The carrier.
  * @param params The author's sizes and choices.
  * @param seed Draws what the author leaves free.
- * @param places How many cartridges the tins of a cartridge box have room for.
  */
 export function drawHolster(
   kind: AutoMovieArchetypeHolster.Kind,
@@ -79,13 +79,12 @@ export function drawHolster(
     sizes?: "published" | "specimen";
   },
   seed?: number,
-  places: number | null = null,
 ): IAutoMovieModelDraw<Dimension> {
   const { scabbard, sheath } = HOLSTER_BLADES;
   // The author states the size of the blade's carrier, or its source does.
   const made = (
     fit: AutoMovieArchetypeHolster.Fitted,
-    bands: Readonly<Partial<Record<"length", IAutoMovieModelBand | IAutoMovieModelValue>>> = {},
+    bands: Readonly<Partial<Record<"length", IAutoMovieModelBand<IAutoMovieModelDeclaration.IExpression<never>> | IAutoMovieModelValue>>> = {},
   ): IAutoMovieModelOption<Dimension> => ({
     limits: { length: POSITIVE_LENGTH, width: POSITIVE_LENGTH },
     bands,
@@ -180,10 +179,7 @@ export function drawHolster(
               wall: POSITIVE_LENGTH,
               flapThickness: POSITIVE_LENGTH,
               flapOpen: FLAP_OPEN,
-              slots: {
-                ...countLimit<Dimension>(1, "Each cartridge stands in a place of the tins."),
-                maximum: places,
-              },
+              slots: countLimit<Dimension>(1, "Each cartridge stands in a place of the tins."),
               mass: POSITIVE_MASS,
             },
             choices: {

@@ -147,13 +147,18 @@ export function writeTouches(
       const other: number = depths.get(b * carriers.length + solid) ?? 0;
       if (Math.max(first, other) > 0) deeper = first >= other ? a : b;
       depth -= Math.max(0, first, other);
+      const scale = Math.max(
+        Math.abs(places[3 * b] - places[3 * a]),
+        Math.abs(places[3 * b + 1] - places[3 * a + 1]),
+        Math.abs(places[3 * b + 2] - places[3 * a + 2]),
+      );
       let [along, whole]: [number, number] = [0, 0];
       for (let axis: number = 0; axis < 3; ++axis) {
-        const way: number = places[3 * b + axis] - places[3 * a + axis];
-        along += way * (at[axis] + radius * up[axis] - places[3 * a + axis]);
+        const way = (places[3 * b + axis] - places[3 * a + axis]) / (scale || 1);
+        along += way * ((at[axis] - places[3 * a + axis]) + radius * up[axis]);
         whole += way * way;
       }
-      const share: number = Math.min(1, Math.max(0, along / whole));
+      const share = scale === 0 ? 0 : Math.min(1, Math.max(0, along / scale / whole));
       shares = [1 - share, share];
     }
     const free: number = Math.max(0, Math.min(had?.sunk ?? 0, depth));
@@ -439,6 +444,7 @@ export function writeTouches(
     }
     touches.push({
       pair,
+      shares,
       depth,
       anchor,
       strikes,

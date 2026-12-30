@@ -364,5 +364,12 @@ describe("A correction on a laid base", (): void => {
     const single = bends.reduce<readonly IAutoMovieResolvedPieces[]>((pieces, one) => acceptStaged(fold(pieces, [one])), [base]);
     assert.deepEqual(acceptStaged(fold([base], bends)), single);
     assert.equal(refuseStaged(fold([base], [...bends, joint(1, 2)])).length, 1);
+
+    // Edit and restore parity with untouched curves keeping identity across single-joint edits.
+    const initial = acceptStaged(fold([base], [joint(0, 1)]));
+    const edited = acceptStaged(fold(initial, [joint(1, 1)]));
+    assert.equal(edited[0]!.coordinates[0], initial[0]!.coordinates[0]);
+    const restored = acceptStaged(fold([base], [joint(0, 1)]));
+    assert.deepEqual(restored, initial);
   });
 });

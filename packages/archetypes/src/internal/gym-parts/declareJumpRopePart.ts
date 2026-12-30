@@ -3,6 +3,8 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJumpRope";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -24,12 +26,50 @@ type Measure = IStandingBodies.Measure;
 export function declareJumpRopePart(
   input: AutoMovieArchetypeJumpRope.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const cableKey: AutoMovieArchetypeJumpRope.Cable =
-    input.cable !== undefined && input.cable !== "specimen" ? input.cable : "10ft";
-  const handleKey: AutoMovieArchetypeJumpRope.Handle =
-    input.handle !== undefined && input.handle !== "specimen" ? input.handle : "SR-1";
-  const stock: Measure = input.stock ?? JUMP_ROPE_CABLES[cableKey].stock;
-  const handleLength: Measure = input.handleLength ?? JUMP_ROPE_HANDLES[handleKey].handleLength;
+  const { cable = "10ft", handle = "SR-1", swing } = input;
+  const stock = input.stock ?? (cable === "specimen" ? undefined : JUMP_ROPE_CABLES[cable].stock);
+  const handleLength = input.handleLength ??
+    (handle === "specimen" ? undefined : JUMP_ROPE_HANDLES[handle].handleLength);
+  const limits = {
+    stock: authoredLimit<"stock" | "handleLength">("m", "The cable has a length."),
+    handleLength: authoredLimit<"stock" | "handleLength">("m", "A handle has a length."),
+  };
+  if (!swing)
+    return declareDrawnPart<"stock" | "handleLength">({
+      family: "jumpRope", units: { stock: "m", handleLength: "m" }, limits,
+    }, { stock, handleLength }, (sizes) => build(input, sizes.stock, sizes.handleLength));
+  const half = { dimension: "halfSpan" } as const;
+  return declareDrawnPart<"stock" | "handleLength" | "separation" | "halfSpan" | "reach" | "length">({
+    family: "jumpRope",
+    units: { stock: "m", handleLength: "m", separation: "m", halfSpan: "m", reach: "m", length: "m" },
+    limits: {
+      ...limits,
+      separation: authoredLimit("m", "The hands stand apart."),
+      ...(swing.reach === undefined ? {} : {
+        reach: {
+          unit: "m", minimum: "halfSpan", maximum: null, open: "minimum",
+          source: "Omit reach for a semicircle. A straight leg has positive length.",
+        } as const,
+      }),
+    },
+    laws: {
+      halfSpan: { operator: "*", left: 0.5, right: { dimension: "separation" } },
+      ...(swing.reach === undefined ? { reach: { operator: "*" as const, left: 1, right: half } } : {}),
+      length: {
+        operator: "+",
+        left: { operator: "*", left: Math.PI, right: half },
+        right: { operator: "*", left: 2, right: { operator: "-", left: { dimension: "reach" }, right: half } },
+      },
+    },
+    constraints: [{ terms: { length: 1, stock: -1 }, maximum: 0, reason: "The loop is cut from the available cable." }],
+  }, { stock, handleLength, ...swing }, (sizes) => build(input, sizes.stock, sizes.handleLength));
+}
+
+function build(
+  input: AutoMovieArchetypeJumpRope.IPartParams,
+  stock: Measure,
+  handleLength: Measure,
+): IAutoMoviePartAssembly {
   const gripDiameter: Measure = input.gripDiameter ?? JUMP_ROPE_REFERENCE.gripDiameter;
   const cord: Measure = input.cord ?? JUMP_ROPE_REFERENCE.cord;
   const massKg: Measure = input.massKg ?? 0.15;
@@ -93,9 +133,9 @@ export function declareJumpRopePart(
     });
   }
 
-  const halfSpan: Measure = M.times(0.5, input.swing.separation);
+  const halfSpan: Measure = { dimension: "halfSpan" };
   const hasLegs: boolean = input.swing.reach !== undefined;
-  const reach: Measure = input.swing.reach ?? halfSpan;
+  const reach: Measure = { dimension: "reach" };
   const leg: Measure = hasLegs ? M.less(reach, halfSpan) : 0;
 
   const loopSolids: Record<string, IStandingBodies.Solid> = {

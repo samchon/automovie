@@ -27,7 +27,9 @@ export function listImprintEvents(
     const stack: [from: IPress, to: IPress][] = [[first, read(contact.end)]];
     while (stack.length > 0) {
       const [from, to]: [IPress, IPress] = stack.pop()!;
-      const time: number = (from.time + to.time) / 2;
+      const sum: number = from.time + to.time;
+      // A same-sign pair can overflow before division.
+      const time: number = Math.abs(sum) === Infinity ? from.time * 0.5 + to.time * 0.5 : sum / 2;
       // A jump of the body has no second between its two sides.
       if (time <= from.time || time >= to.time) {
         if (movesWithin(from.surface, to.surface, 0) !== "same")

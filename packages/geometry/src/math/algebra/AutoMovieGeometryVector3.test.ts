@@ -5,6 +5,13 @@ import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 describe("vector arithmetic", () => {
+  test("keeps subnormal residuals after opposite overflowing sums cancel", () => {
+    const h: number = Number.MAX_VALUE;
+    const r: number = Number.MIN_VALUE;
+    const points = [h, h, -h, -h, 5 * r].map((x: number) => ({ x, y: -x, z: h }));
+    assert.deepEqual(Vector.mean(points), { x: r, y: -r, z: h });
+  });
+
   test("computes components directly and gives each result its own record", () => {
     const left = Vector.create(1, 2, 3);
     const right = Vector.create(4, 5, 6);
@@ -176,6 +183,68 @@ describe("vector views", () => {
     assert.ok(Math.abs(Vector.angleBetween({ x: 0, y: 3, z: 0 }, { x: 0, y: 0, z: -7 }) - Math.PI / 2) <= 1e-12);
     assert.ok(Math.abs(Vector.angleBetween({ x: 1, y: -2, z: 3 }, { x: -4, y: 8, z: -12 }) - Math.PI) <= 1e-12);
     assert.equal(Vector.angleBetween({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }), 0);
+  });
+
+  test("preserves bearing bounds, extreme-scale stability, and single-read work bounds", () => {
+    // heading lies in (-180, 180], including negative zero X on the -Z meridian.
+    assert.equal(Vector.heading({ x: -0, y: 0, z: -1 }), 180);
+    assert.equal(Vector.heading({ x: 0, y: 0, z: -1 }), 180);
+    for (const s of [2 ** -500, 2 ** 500]) {
+      assert.ok(Math.abs(Vector.heading({ x: s, y: 0, z: s }) - 45) <= 1e-12);
+      assert.ok(Math.abs(Vector.elevation({ x: 3 * s, y: 4 * s, z: 0 }) - Math.atan2(4, 3) * 180 / Math.PI) <= 1e-12);
+      assert.ok(Math.abs(Vector.horizontalDistance({ x: 3 * s, y: 9 * s, z: 0 }, { x: 0, y: -7 * s, z: 4 * s }) / s - 5) <= 1e-12);
+      assert.ok(Math.abs(Vector.angleBetween({ x: s, y: 0, z: 0 }, { x: 0, y: s, z: 0 }) - Math.PI / 2) <= 1e-12);
+      const tuple = Vector.normalizeTuple([3 * s, -4 * s, 0]);
+      assert.ok(Math.abs(tuple[0] - 0.6) <= 1e-12 && Math.abs(tuple[1] + 0.8) <= 1e-12 && tuple[2] === 0);
+    }
+    for (const s of [1e-260, 1e260]) {
+      assert.ok(Math.abs(Vector.angleBetween({ x: s, y: 0, z: 0 }, { x: s, y: s * 1e-8, z: 0 }) - 1e-8) <= 1e-15);
+      assert.ok(Math.abs(Vector.angleBetween({ x: s, y: 0, z: 0 }, { x: -s, y: s * 1e-8, z: 0 }) - (Math.PI - 1e-8)) <= 1e-12);
+    }
+    assert.ok(Math.abs(Vector.elevation({ x: Number.MIN_VALUE, y: Number.MIN_VALUE, z: 0 }) - 45) <= 1e-12);
+    assert.ok(Math.abs(Vector.elevation({ x: Number.MAX_VALUE, y: Number.MAX_VALUE, z: 0 }) - 45) <= 1e-12);
+
+    // horizontalDistance and heading skip reading y entirely; dot/cross/toTuple/crossDifferenceInto read inputs once.
+    let yReads = 0;
+    const watched = {
+      x: 3,
+      get y(): number { ++yReads; return 7; },
+      z: 4,
+    };
+    assert.equal(Vector.horizontalDistance(watched, { x: 0, y: 99, z: 0 }), 5);
+    assert.ok(Math.abs(Vector.heading(watched) - Math.atan2(3, 4) * 180 / Math.PI) <= 1e-12);
+    assert.equal(yReads, 0);
+
+    let fromReads = 0;
+    const fromWatched = {
+      get x(): number { ++fromReads; return 1; },
+      get y(): number { ++fromReads; return 2; },
+      get z(): number { ++fromReads; return 3; },
+    };
+    const to = { x: 5, y: 6, z: 7 };
+    const lerp = Vector.prepareLerp(fromWatched, to);
+    assert.equal(fromReads, 3);
+    for (let i = 0; i < 16; ++i) lerp(i / 15);
+    assert.equal(fromReads, 3);
+
+    // Edit-and-undo parity for direct stateless vector operations.
+    const a = { x: 2, y: -3, z: 6 };
+    const b = { x: -1, y: 4, z: 2 };
+    const tuple0 = Vector.toTuple(a);
+    const dot0 = Vector.dot(a, b);
+    const cross0 = Vector.cross(a, b);
+    const diff0 = Vector.create();
+    Vector.crossDifferenceInto(diff0, { x: 1, y: 1, z: 1 }, a, b);
+    a.x = 10;
+    assert.notDeepEqual(Vector.toTuple(a), tuple0);
+    assert.notEqual(Vector.dot(a, b), dot0);
+    a.x = 2;
+    assert.deepEqual(Vector.toTuple(a), tuple0);
+    assert.equal(Vector.dot(a, b), dot0);
+    assert.deepEqual(Vector.cross(a, b), cross0);
+    const diff1 = Vector.create();
+    Vector.crossDifferenceInto(diff1, { x: 1, y: 1, z: 1 }, a, b);
+    assert.deepEqual(diff1, diff0);
   });
 });
 

@@ -7,7 +7,7 @@ export interface IHandgunSizes
     Record<
       Exclude<
         AutoMovieArchetypeHandgun.Dimension,
-        "barrel" | "ball" | "mass" | "triggerTravel"
+        "barrel" | "ball" | "load" | "mass" | "triggerTravel"
       >,
       IObjectPart.Measure
     >

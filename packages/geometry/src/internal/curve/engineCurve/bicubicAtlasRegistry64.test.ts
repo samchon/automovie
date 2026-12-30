@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieBicubicAtlasTessellation64 } from "@automovie/interface";
 
 import { ATLAS_SIDES } from "./ATLAS_SIDES";
 import { bicubicAtlasPlan64 } from "./bicubicAtlasPlan64";
-import { bicubicAtlasRegistry64 } from "./bicubicAtlasRegistry64";
+import * as registry from "./bicubicAtlasRegistry64";
+import { tessellateBicubicAtlas64 } from "./tessellateBicubicAtlas64";
 
 const ids: number[] = Array.from({ length: 16 }, (_: unknown, i: number): number => i);
 const plane: AutoMovieVector3Tuple[] = ids.map((id: number): AutoMovieVector3Tuple => [id % 4, 0, Math.floor(id / 4)]);
@@ -33,9 +34,42 @@ const beside = (): IAutoMovieBicubicAtlasTessellation64.IInput => {
   return { ...base, controlsMm: controls, patches: [{ id: "first", controlIds: ids }, { id: "second", controlIds: second }] };
 };
 const register = (input: IAutoMovieBicubicAtlasTessellation64.IInput) =>
-  bicubicAtlasRegistry64(input, bicubicAtlasPlan64(input, ATLAS_SIDES));
+  registry.bicubicAtlasRegistry64(input, bicubicAtlasPlan64(input, ATLAS_SIDES));
 
 describe("bicubicAtlasRegistry64", () => {
+  test("builds once per stream and releases boundary points after their last patch", () => {
+    for (const input of [base, beside()]) {
+      const build = vi.spyOn(registry, "bicubicAtlasRegistry64");
+      try {
+        const stream = tessellateBicubicAtlas64({ ...input, maxVerticesPerChunk: 8 });
+        assert.equal(build.mock.calls.length, 0);
+        const first = stream.next();
+        assert.ok(!first.done && first.value.patch === "first");
+        assert.equal(build.mock.calls.length, 1);
+        const plan = build.mock.calls[0]![1];
+        const registered = build.mock.results[0]!.value as ReturnType<typeof register>;
+        const shared = input === base ? 0 : 2;
+        assert.equal(registered.edges.size, shared ? 7 : 8);
+        const initial = [...plan.fanVertices.keys()];
+        assert.equal(initial.length, 4);
+        assert.equal(initial.filter((key) => registered.lastUses.get(key) === 1).length, shared);
+        const second = stream.next();
+        assert.ok(!second.done && second.value.patch === input.patches[1]!.id);
+        for (const key of initial) {
+          const retained = registered.lastUses.get(key) === 1;
+          assert.equal(plan.fanVertices.has(key), retained);
+          assert.equal(plan.boundary.positions.has(key), retained);
+        }
+        assert.ok(stream.next().done);
+        assert.equal(build.mock.calls.length, 1);
+        assert.equal(plan.fanVertices.size, 0);
+        assert.equal(plan.boundary.positions.size, 0);
+      } finally {
+        build.mockRestore();
+      }
+    }
+  });
+
   test("registers four edges and four corner points for each independent patch", () => {
     const out = register(base);
     assert.equal(out.edges.size, 8);

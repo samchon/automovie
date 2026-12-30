@@ -1,4 +1,4 @@
-import type { IAutoMoviePartAssembly, IAutoMoviePartRef } from "@automovie/interface";
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
 
@@ -12,13 +12,10 @@ import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArche
 export function forwarded(
   use: string,
   part: IAutoMoviePartAssembly,
-): Required<Pick<IAutoMoviePartAssembly, "ports" | "sites" | "controls" | "bands" | "boundaries">> {
+): Required<Pick<IAutoMoviePartAssembly, "ports" | "sites" | "controls" | "bands" | "boundaries">> &
+  Pick<IAutoMoviePartAssembly, "forwardGroups"> {
   const rows = [part, ...(part.variants ?? [])];
-  const names = (field: "controls" | "bands" | "boundaries"): Readonly<Record<string, IAutoMoviePartRef>> =>
-    Object.fromEntries(
-      rows.flatMap((row) => Object.keys(row[field] ?? {})).map((name) => [name, A.ref(use, name)]),
-    );
-  const places = (field: "ports" | "sites"): NonNullable<IAutoMoviePartAssembly["sites"]> =>
+  const places = (field: "ports" | "sites" | "controls" | "bands"): NonNullable<IAutoMoviePartAssembly["sites"]> =>
     Object.fromEntries(
       rows.flatMap((row) => Object.entries(row[field] ?? {})).map(([name, ref]) => [
         name,
@@ -28,10 +25,14 @@ export function forwarded(
       ]),
     );
   return {
+    // Only the compiler knows which members and bend controls the child publishes.
+    ...(part.groups?.length || part.forwardGroups?.length ? { forwardGroups: [use] } : {}),
     ports: places("ports"),
     sites: places("sites"),
-    controls: names("controls"),
-    bands: names("bands"),
-    boundaries: names("boundaries"),
+    controls: places("controls"),
+    bands: places("bands"),
+    boundaries: Object.fromEntries(
+      rows.flatMap((row) => Object.keys(row.boundaries ?? {})).map((name) => [name, A.ref(use, name)]),
+    ),
   };
 }

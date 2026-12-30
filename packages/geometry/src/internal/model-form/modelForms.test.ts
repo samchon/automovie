@@ -16,6 +16,46 @@ import { radialForms } from "./radialForms";
 import { stretchForms } from "./stretchForms";
 import { turnedMatter } from "./turnedMatter";
 
+test("turns a physical arc into a rim across flats or the crown of a tapered profile", () => {
+  const rim = build({
+    type: "ring", segments: 12, profile: [{
+      center: { x: 3, y: 0 }, radii: { x: 1, y: 1 }, touch: "face",
+      from: 22.5, to: 382.5, segments: 8,
+    }],
+  });
+  assert.equal(rim.length, 12);
+  const heights = rim[0]!.cell!.points.map((point) => point.y + rim[0]!.frame.translation.y);
+  assert.ok(Math.abs(Math.max(...heights) - 1) <= 1e-13);
+  assert.ok(Math.abs(Math.min(...heights) + 1) <= 1e-13);
+  const crown = build({
+    type: "ring", segments: 12, profile: [
+      { x: 0, y: -1 }, { x: 0.75, y: -1 },
+      { center: { x: 0, y: 0 }, radii: { x: 1, y: 1 }, from: 0, to: 90, segments: 3 },
+    ],
+  });
+  assert.ok(crown.every((form) => form.volume > 0));
+  assert.ok(crown.length >= 12);
+});
+
+test("a quarter ellipse refines each physical loft interval along its station axis", () => {
+  const section = (y: number, z: number) => [{ x: -1, y, z: 0 }, { x: 1, y, z: 0 }, { x: 0, y, z }];
+  const outer = [section(-1, 2), section(0, 2), section(1, 1)];
+  for (const quarter of ["start", "end"] as const) {
+    const forms = build({ type: "loft", outer, curves: [{ after: 1, axis: "y", quarter, segments: 2 }] });
+    assert.equal(forms.length, 3);
+    const middle = forms[1]!.sections![1]!.points[2]!;
+    const y = quarter === "start" ? Math.SQRT1_2 : 1 - Math.SQRT1_2;
+    assert.ok(Math.abs(middle.y - y) <= Number.EPSILON);
+    assert.ok(Math.abs(middle.z - (1 + y)) <= 2 * Number.EPSILON);
+    assert.deepEqual(forms[2]!.sections![0]!.points, forms[1]!.sections![1]!.points);
+  }
+  const arc = { after: 1, axis: "y", quarter: "start", segments: 4 } as const;
+  for (const curves of [[arc, arc], [{ ...arc, after: 2 }], [{ ...arc, segments: 2 ** 31 }]]) {
+    const result = modelForms({ shape: { type: "loft", outer, curves }, physical: true });
+    assert.equal(result.success, false);
+  }
+});
+
 function build(shape: IAutoMovieModelShape): readonly IModelForm[] {
   const result: ReturnType<typeof modelForms> = modelForms({ shape, physical: true });
   assert.ok(result.success, JSON.stringify(result));

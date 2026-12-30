@@ -73,14 +73,17 @@ export function boundRegion(
       if (!same) add(sideX, sideZ, way);
     }
 
+  const hasOpen: boolean = open.length > 0;
   /** Whether no open direction, nor the curve towards one, passes a side. */
   function bounds(x: number, z: number): boolean {
+    if (!hasOpen) return true;
     return open.every((way) =>
       x * way.x + z * way.z <= -(way.curved ? AutoMovieGeometryMath.sin(lean) : SUPPORT_RESOLUTION));
   }
   const outline: readonly IRegionReach[] = outlineRegion(places, near);
   if (outline.length > 1)
-    for (const [i, from] of outline.entries()) {
+    for (let i: number = 0; i < outline.length; ++i) {
+      const from: IRegionReach = outline[i]!;
       const to: IRegionReach = outline[(i + 1) % outline.length]!;
       const length: number = AutoMovieGeometryMath.hypot(
         to.x - from.x,
@@ -88,15 +91,18 @@ export function boundRegion(
       );
       const x: number = (to.z - from.z) / length;
       const z: number = (from.x - to.x) / length;
-      if (bounds(x, z))
-        sides.push({ x, z, offset: Math.max(x * from.x + z * from.z, x * to.x + z * to.z) });
+      if (!hasOpen || bounds(x, z)) {
+        const dFrom: number = x * from.x + z * from.z;
+        const dTo: number = x * to.x + z * to.z;
+        sides.push({ x, z, offset: dFrom > dTo ? dFrom : dTo });
+      }
     }
-  if (!sides.length && !open.length) {
+  if (!sides.length && !hasOpen) {
     for (const [x, z] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as const) add(x, z);
     return sides;
   }
 
-  if (open.length === 0 && sides.length > 1) {
+  if (!hasOpen && sides.length > 1) {
     // `outlineRegion` emits vertices counter-clockwise, so edge normals are already cyclically ordered.
     let first: number = 0;
     for (let i: number = 1; i < sides.length; ++i)
@@ -110,17 +116,17 @@ export function boundRegion(
   }
   // Where two sides turn back on each other, the region ends between them unless
   // it is open. Sides that lean in from the two rims of one direction meet at last.
-  const back: number = open.some(({ curved }) => curved)
+  const back: number = hasOpen && open.some(({ curved }) => curved)
     ? 2 * lean
     : SUPPORT_RESOLUTION;
-  const around: readonly IRegionSide[] = [...sides];
   const beforeCount: number = sides.length;
-  for (const [i, side] of around.entries()) {
-    const next: IRegionSide = around[(i + 1) % around.length]!;
+  for (let i: number = 0; i < beforeCount; ++i) {
+    const side: IRegionSide = sides[i]!;
+    const next: IRegionSide = sides[(i + 1) % beforeCount]!;
     if (side.x * next.z - side.z * next.x > back) continue;
     if (
       side.x * next.x + side.z * next.z < 0 &&
-      leaves(-side.z, side.x, SUPPORT_RESOLUTION)
+      (!hasOpen || leaves(-side.z, side.x, SUPPORT_RESOLUTION))
     )
       add(-side.z, side.x);
   }

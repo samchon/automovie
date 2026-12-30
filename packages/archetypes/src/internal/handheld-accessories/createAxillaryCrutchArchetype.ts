@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeAxillaryCrutch } from "../../models/props/equipm
 import { touching } from "../contact-surfaces/touching";
 import { AXILLARY_CRUTCH_BANDS } from "./AXILLARY_CRUTCH_BANDS";
 import { AXILLARY_CRUTCH_COLORS } from "./AXILLARY_CRUTCH_COLORS";
+import { AXILLARY_CRUTCH_FITS } from "./AXILLARY_CRUTCH_FITS";
 import { AXILLARY_CRUTCH_UNITS } from "./AXILLARY_CRUTCH_UNITS";
 
 /**
@@ -17,7 +18,8 @@ export function createAxillaryCrutchArchetype(
   AutoMovieArchetypeAxillaryCrutch.Affordance,
   AutoMovieArchetypeAxillaryCrutch.Dimension
 > {
-  const colors = { ...AXILLARY_CRUTCH_COLORS, ...params.colors };
+  const { id, location, colors: finish, ...fixed } = params;
+  const colors = { ...AXILLARY_CRUTCH_COLORS, ...finish };
   const span = {
     required: true,
     minimum: 0,
@@ -45,11 +47,12 @@ export function createAxillaryCrutchArchetype(
     { side: "back", z: { operator: "*", left: -0.5, right: centre } },
   ] as const;
   return {
-    type: "model", id: params.id ?? "axillaryCrutch", location: params.location,
+    type: "model", id: id ?? "axillaryCrutch", location,
     name: "axillary crutch",
     draw: {
-      family: "axillaryCrutch", units: AXILLARY_CRUTCH_UNITS, seed, fixed: params,
+      family: "axillaryCrutch", units: AXILLARY_CRUTCH_UNITS, seed, fixed,
       bands: AXILLARY_CRUTCH_BANDS,
+      constraints: AXILLARY_CRUTCH_FITS,
       laws: { gripDiameter: { operator: "*", left: 1, right: diameter } },
       limits: {
         mass: { ...span, unit: "kg", source: "Weighed crutch." },
@@ -145,6 +148,7 @@ export function createAxillaryCrutchArchetype(
       {
         id: "tip",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
+        radius,
       },
       {
         id: "pad",

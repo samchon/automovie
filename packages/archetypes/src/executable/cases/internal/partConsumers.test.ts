@@ -1,5 +1,6 @@
 import { AutoMovieGeometryModel, type IAutoMovieGeometryUnreadNames } from "@automovie/geometry";
 import type { IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -96,7 +97,32 @@ test("a walkway reads run only through the course of its treads", () => {
 
 test("the comb count is read by its limit even with a measured mass", () => {
   const comb = Comb.part({ teeth: 9, kg: 0.04 });
-  const unchecked = changeUse(comb, comb.base, (use) => {
+  const count = comb.groups?.find((row) => row.count.name === "teeth")?.count;
+  assert.ok(count);
+  assert.equal(count.value, 9);
+  assert.equal(count.least, 1);
+  const expanded = AutoMovieGeometryModel.expandPartGroups(comb, (error) => assert.fail(error.reason));
+  assert.ok(expanded.uses.teeth && expanded.sites?.face);
+  assert.deepEqual(unread("comb", expanded), []);
+
+  // A separate draw on the carrier must consume its own count. The group's
+  // identically named raw count cannot make this otherwise unused size live.
+  const checked = changeUse(comb, comb.base, (use) => ({
+    ...use,
+    draw: {
+      family: "comb",
+      units: { teeth: "" },
+      fixed: { teeth: count.value },
+      limits: {
+        teeth: {
+          minimum: count.least, maximum: count.most ?? null, whole: true,
+          required: true, unit: "", source: count.reason,
+        },
+      },
+    },
+  }));
+  assert.deepEqual(unread("comb", checked), []);
+  const unchecked = changeUse(checked, checked.base, (use) => {
     assert.ok(use.draw?.limits?.teeth);
     return { ...use, draw: { ...use.draw, limits: {} } };
   });
@@ -220,7 +246,7 @@ test("checks templates and standalone builders with their own public inputs", ()
       reports.push(`${id} ${kind} ${name} at ${segments.join(".")}`);
   };
   for (const [id, part] of Object.entries(additionalPartConsumers())) read(id, part);
-  const cards = Cards.deckOfCards({ cards: 2 });
+  const { value: cards } = Cards.deckOfCards(AutoMovieCompiler.collection, { cards: 2 });
   assert.equal(cards.length, 2);
   for (const card of cards) read(card.id, card.root);
   assert.deepEqual(reports, []);

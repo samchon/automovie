@@ -141,7 +141,7 @@ export namespace AutoMovieArchetypeHairClip {
     along: number;
 
     /** How far it stands in from the prong's own line, of the crimp's depth. */
-    inward: number;
+    inward: IAutoMovieModelDeclaration.IBind<number, never>;
   }
 
   /** How a headband is made. */
@@ -307,10 +307,14 @@ export namespace AutoMovieArchetypeHairClip {
     | (IPartShared & {
         readonly kind: "bobbyPin";
         readonly build?: Partial<IBobbyBuild>;
+        /** Maximum separation at the straight prong in metres, driven by spread from 0 to 1. */
+        readonly spread?: PartMeasure;
       })
     | (IPartShared & {
         readonly kind: "headband";
         readonly build?: Partial<IHeadbandBuild>;
+        /** Outward travel at either tip in metres, driven by spread from 0 to 1. */
+        readonly spread?: PartMeasure;
       });
 
   /** Declare a claw clip, bobby pin or headband standing on `y = 0`. */

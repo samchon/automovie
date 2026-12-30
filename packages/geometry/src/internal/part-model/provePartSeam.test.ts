@@ -77,6 +77,44 @@ function makeBoundary(
 }
 
 describe("provePartSeam and evaluateLoftBoundaryEnd (NM48)", () => {
+  test("a zero-angle seam distinguishes coincident planes from a shallow taper", () => {
+    const outline = (w: number): IAutoMovieConstructionLoft.IKnot[] => [
+      { point: [-w, -0.0625], corner: true, mark: "a" },
+      { point: [w, -0.0625], corner: true, mark: "b" },
+      { point: [w, 0.0625], corner: true, mark: "c" },
+      { point: [-w, 0.0625], corner: true, mark: "d" },
+    ];
+    const tube = (half: number, taper: number): IAutoMovieConstructionLoft => ({
+      ...unmarkedLoft(),
+      loops: [{ name: "outer", sections: [
+        { station: -half, outline: outline(0.125) },
+        { station: half, outline: outline(0.125 + taper) },
+      ] }],
+    });
+    for (const taper of [0, 2 ** -33, 0]) {
+      const issues = new ModelIssues();
+      const result = provePartSeam({
+        a: makeBoundary(tube(0.125, 0), "last", 0, "case"),
+        b: makeBoundary(tube(0.0625, taper), "first", 0.1875, "lid"),
+        policy: { continuity: "G1", distance: 0, angle: 0 },
+        assembly: ["root"], sourcePath: ["root", "seams", 1],
+      }, "high", "high", new Map(), issues);
+      if (taper === 0) {
+        assert.deepEqual(issues.errors, []);
+        assert.ok(result);
+      } else {
+        assert.equal(result, null);
+        assert.equal(issues.errors.length, 1);
+        assert.match(issues.errors[0]!.reason, /G1 tangent-plane deviation/);
+        // The station difference has coefficients -3, 4, -1 with
+        // spacing 1e-5. Allow one ulp at the rim per ordinate.
+        const rounding = (8 * Number.EPSILON * 0.125) / (2 * 1e-5);
+        const angle = Number(issues.errors[0]!.value) * Math.PI / 180;
+        assert.ok(Math.abs(angle - Math.atan(8 * taper)) <= rounding, String(angle));
+      }
+    }
+  });
+
   test("rejects a local G0 gap between equal arc samples", () => {
     const tube = (rise: number): IAutoMovieConstructionLoft => {
       const outline = Array.from({ length: 128 }, (_, i): IAutoMovieConstructionLoft.IKnot => {

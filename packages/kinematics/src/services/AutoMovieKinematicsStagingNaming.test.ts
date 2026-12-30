@@ -39,11 +39,12 @@ describe("AutoMovieKinematicsStagingNaming", (): void => {
       assert.equal(new Set(durations).size, durations.length);
       assert.deepEqual(AutoMovieKinematicsStagingNaming.nameDurations(staging, moments), durations);
 
-      // nameAddress handles null and concrete statement addresses stably.
-      assert.equal(AutoMovieKinematicsStagingNaming.nameAddress(null), AutoMovieKinematicsStagingNaming.nameAddress(null));
+      // nameAddress handles null directly as "null" and concrete statement addresses stably across edit/restore.
+      assert.equal(AutoMovieKinematicsStagingNaming.nameAddress(null), "null");
       const firstAddr = staging.statements[0]!.address;
       const addrKey = AutoMovieKinematicsStagingNaming.nameAddress(firstAddr);
       assert.ok(addrKey.length > 0);
+      assert.notEqual(AutoMovieKinematicsStagingNaming.nameAddress({ ...firstAddr, passes: [1] }), addrKey);
       assert.equal(AutoMovieKinematicsStagingNaming.nameAddress(firstAddr), addrKey);
 
       // bodiesOfStatement returns unique ascending body numbers for every resolved statement.

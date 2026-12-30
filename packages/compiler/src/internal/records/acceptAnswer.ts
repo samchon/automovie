@@ -10,6 +10,7 @@ import { inspectOpaque } from "./inspectOpaque";
 import { isMutable } from "./isMutable";
 import { keepValue } from "./keepValue";
 import { measureValue } from "./measureValue";
+import { releaseKept } from "./releaseKept";
 import { shareLists } from "./shareLists";
 
 /**
@@ -46,6 +47,7 @@ export function acceptAnswer(
   if (added) keepValue(store, added, fresh.valueOwners);
   const addedOpaque =
     query.opaque &&
+    query.settled &&
     (query.borrowable || query.shareable) &&
     value !== null &&
     typeof value === "object" &&
@@ -62,7 +64,7 @@ export function acceptAnswer(
     try {
       same = record.digest === digestAnswer(store, fresh.answer, query.frozen);
     } catch (error) {
-      if (added) store.kept.delete(added);
+      if (added) releaseKept(store, added);
       throw error;
     }
   }
@@ -71,13 +73,12 @@ export function acceptAnswer(
   record.digest = null;
   record.answer = fresh.answer;
   const { owners }: IFresh = fresh;
-  if (!owners.has(fresh.answer)) owners.set(fresh.answer, 8);
-  if (spine?.size) owners.set(spine, 8 * spine.size);
-  charge(store, record, "answer", owners);
-  // Only a settled query promises that the findings also stay unchanged.
-  // Keep their charge on the whole answer, never on its value alone.
-  if (query.opaque && query.borrowable && query.settled)
+  // Install the wrapper's links before the first charge. A later reader can
+  // take the entire answer, including its findings, as a single child.
+  if (query.opaque && query.borrowable && query.settled &&
+      !store.kept.has(fresh.answer) && !store.opaqueKept.has(fresh.answer))
     store.opaqueKept.set(fresh.answer, owners);
+  charge(store, record, "answer", owners);
   return fresh.answer;
 }
 
@@ -86,7 +87,7 @@ interface IFresh {
   readonly answer: IAnswer;
 
   /** What holds its bytes. Made for this answer, so its record goes on with it. */
-  readonly owners: Map<object, number>;
+  readonly owners: ReadonlyMap<object, number>;
 
   /** The same for its value alone. */
   readonly valueOwners: ReadonlyMap<object, number>;
@@ -111,12 +112,14 @@ function ownOpaque(store: IStore, answer: IAnswer, query: IQuery, projected?: Pi
     raw !== null &&
     typeof raw === "object"
   ) {
-    let valueOwners: ReadonlyMap<object, number> | undefined =
-      store.kept.get(raw)?.owners ?? store.opaqueKept.get(raw);
+    const plain: IKept | undefined = store.kept.get(raw);
+    let valueOwners: ReadonlyMap<object, number> | undefined = plain
+      ? plain.owners : store.opaqueKept.get(raw);
     if (valueOwners !== undefined) {
-      // The complete answer already includes the value owners. Copy them only once.
-      const whole = store.opaqueKept.get(answer);
-      if (whole) return { answer, owners: new Map(whole), valueOwners, isAsBuilt: true };
+      // An unchanged settled answer has one complete owner table. Each
+      // borrowing record charges it independently until its own release.
+      const whole = query.settled ? store.opaqueKept.get(answer) : undefined;
+      if (whole) return { answer, owners: whole, valueOwners, isAsBuilt: true };
     }
     // A finding can point back into the value. Charge its slot, but walk the target
     // only once and keep finding-only owners out of the forwarded value.
@@ -129,7 +132,9 @@ function ownOpaque(store: IStore, answer: IAnswer, query: IQuery, projected?: Pi
       if (!measured.has(raw)) measured.set(raw, Math.max(8, valueBytes));
       valueOwners = measured;
     } else seen.add(raw);
-    const owners: Map<object, number> = new Map(valueOwners);
+    const owners: Map<object, number> = query.settled || store.kept.has(raw) || store.opaqueKept.has(raw)
+      ? new Map([[raw, valueOwners.get(raw)!]])
+      : new Map(valueOwners);
     const restBytes: number = inspectOpaque(
       store,
       answer,
@@ -169,8 +174,8 @@ function ownPlain(
     : undefined;
   const spine: Set<object> | undefined = query.frozen ? new Set() : undefined;
   const value = measureValue(store, raw, {
-    // A computation behind a projected key reads the caller's own objects, and its answer may hold
-    // them. A settled one holds nothing that anybody still writes into.
+    // A projected query sees the caller's objects. Ordinary inputs were
+    // already copied, including their immutable declaration projections.
     detach: query.key !== undefined && !query.settled,
     // Even a non-frozen child can be the value of a frozen parent. Every
     // root admitted to store.kept must already consist of data properties.
@@ -193,13 +198,12 @@ function ownPlain(
     typeof value.value === "object" &&
     !valueOwners.has(value.value);
   if (valueHolder) valueOwners.set(value.value as object, value.bytes);
-  // Only allocate a separate answer-owner map when `value.value` will be newly
-  // registered in `store.kept` (which retains `valueOwners` apart from findings).
-  const needsOwnMap: boolean =
-    !kept && value.value !== null && typeof value.value === "object";
-  const owners: Map<object, number> = needsOwnMap
-    ? new Map(valueOwners)
-    : valueOwners;
+  // Findings have their own lifetime. The value keeps its children through
+  // one set of direct links even when many records forward this answer.
+  const owners: Map<object, number> =
+    !kept && value.value !== null && typeof value.value === "object"
+      ? new Map([[value.value, valueOwners.get(value.value)!]])
+      : valueOwners;
   for (const [owner, size] of rest.owners) owners.set(owner, size);
   const restCharge: number = valueHolder || kept
     ? rest.bytes
@@ -216,6 +220,8 @@ function ownPlain(
     // The record of the findings goes into the answer, and is no part of it itself.
     if (spine.delete(rest.value as object) || changing) spine.add(whole);
   }
+  owners.set(whole, 8);
+  if (spine?.size) owners.set(spine, 8 * spine.size);
   return {
     answer: whole,
     owners,

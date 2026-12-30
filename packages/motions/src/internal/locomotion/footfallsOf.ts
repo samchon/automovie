@@ -1,60 +1,52 @@
 import type { AutoMovieBodySide } from "@automovie/interface";
 
 /**
- * Where both feet stand by the authored order of their steps.
+ * Wire each authored departure to the contact already open on that side.
  *
- * A foot stays where its last step put it, and leaves with its next one. A step of the other foot changes neither.
+ * Both initial contacts come first, followed by landings in declaration order.
+ * The two open contacts at the end have no departure in this course.
  */
-export function footfallsOf<Step extends { readonly side: AutoMovieBodySide }>(
-  steps: readonly Step[],
+export function footfallsOf<Step>(
+  steps: readonly footfallsOf.IStep<Step>[],
 ): footfallsOf.IFootfalls<Step> {
-  const [left, right]: readonly [IWritten<Step>, IWritten<Step>] = [
-    { side: "left", step: null, number: 0, leaves: null },
-    { side: "right", step: null, number: 0, leaves: null },
-  ];
-  const stands: IWritten<Step>[] = [left, right];
-  const after: Readonly<Record<AutoMovieBodySide, IWritten<Step>>>[] = [{ left, right }];
-  for (const [index, step] of steps.entries()) {
-    const feet: Readonly<Record<AutoMovieBodySide, IWritten<Step>>> = after[index]!;
-    const { side } = step;
-    const stand: IWritten<Step> = { side, step, number: index + 1, leaves: null };
-    feet[side].leaves = stand.number;
-    stands.push(stand);
-    after.push({ ...feet, [side]: stand });
+  // The course and its before/after views share each stand. Only its release
+  // is open during assembly, until that foot leaves the ground again.
+  type Stand = footfallsOf.IStand<Step> & { to: string | null };
+  const left: Stand = { side: "left", step: null, from: "begin", to: null, after: 0 };
+  const right: Stand = { side: "right", step: null, from: "begin", to: null, after: 0 };
+  const stands = [left, right];
+  let pair = { left, right };
+  const after = [pair];
+  for (const { side, step, departure, landing } of steps) {
+    pair[side].to = departure;
+    const next: Stand = { side, step, from: landing, to: null, after: after.length };
+    stands.push(next);
+    pair = { ...pair, [side]: next };
+    after.push(pair);
   }
   return { stands, after };
 }
 export namespace footfallsOf {
-  /** Both initial stands precede the authored steps, indexed from zero. */
-  export function stepAt<Step>(feet: IFootfalls<Step>, index: number): IFootfall<Step> | undefined {
-    return feet.stands[index + 2];
-  }
-
-  /** One foot at one place, from its landing until it leaves again. */
-  export interface IFootfall<Step> {
+  /** A single step with both boundary names supplied by the course. */
+  export interface IStep<Step> {
     readonly side: AutoMovieBodySide;
+    readonly step: Step;
+    readonly departure: string;
+    readonly landing: string;
+  }
 
-    /** The step that brought it there, `null` where it stood at the begin. */
+  /** One position of a foot, including its initial position. */
+  export interface IStand<Step> {
+    readonly side: AutoMovieBodySide;
     readonly step: Step | null;
-
-    /** Number of that step, counted from 1, and 0 at the begin. */
-    readonly number: number;
-
-    /** Number of the step with which it leaves, `null` where it stays. */
-    readonly leaves: number | null;
+    readonly from: string;
+    /** Number of completed steps when this foot came down. */
+    readonly after: number;
+    readonly to: string | null;
   }
 
-  /** The stands of both feet. */
   export interface IFootfalls<Step> {
-    /** Both feet at the begin, the left one first, and then the one of each step in their order. */
-    readonly stands: readonly IFootfall<Step>[];
-
-    /** Where each foot stands after so many steps. */
-    readonly after: readonly Readonly<Record<AutoMovieBodySide, IFootfall<Step>>>[];
+    readonly stands: readonly IStand<Step>[];
+    readonly after: readonly Readonly<Record<AutoMovieBodySide, IStand<Step>>>[];
   }
-}
-
-/** A footfall whose leaving is written once the next step of that foot is read. */
-interface IWritten<Step> extends Omit<footfallsOf.IFootfall<Step>, "leaves"> {
-  leaves: number | null;
 }

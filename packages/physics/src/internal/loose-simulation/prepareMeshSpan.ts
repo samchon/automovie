@@ -1,6 +1,6 @@
-import type { IClearanceSolid } from "../clearance/IClearanceSolid";
-import { createClearanceWorkspace } from "../clearance/createClearanceWorkspace";
-import { gatherClearanceSolids } from "../clearance/gatherClearanceSolids";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
+import { upperSum } from "../clearance/upperSum";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCross } from "./ILooseCross";
 import type { ILooseEnd } from "./ILooseEnd";
@@ -12,6 +12,7 @@ import type { ILooseWall } from "./ILooseWall";
 import { liesOver } from "./liesOver";
 import { listHeld } from "./listHeld";
 import { orderMesh } from "./orderMesh";
+import { prepareFacetQueries } from "./prepareFacetQueries";
 import { readLooseRule } from "./readLooseRule";
 import { shapeMeshes } from "./shapeMeshes";
 
@@ -80,6 +81,7 @@ export function prepareMeshSpan(
       const [solid, { part: side, solid: { id }, material: other, rigid }] of
       solids.entries()
     ) {
+      if (links?.links[solid]?.solids.length === 0) continue;
       // A statement names whole parts, so of the materials only the numbers of the rule differ.
       const runs: readonly ILooseWall[] = materials.map(
         ({ material, friction }, kind) => ({
@@ -131,8 +133,14 @@ export function prepareMeshSpan(
     (value) => value === 0,
   );
   let maxRadius: number = 0;
-  for (let i: number = 0; i < radii.length; ++i)
-    if (radii[i]! > maxRadius) maxRadius = radii[i]!;
+  const widths = new Float64Array(matters.length);
+  for (const [matter, { first, count }] of matters.entries()) {
+    let widest: number = 0;
+    for (let point = first; point < first + count; ++point)
+      widest = Math.max(widest, radii[point]!);
+    widths[matter] = widest;
+    maxRadius = Math.max(maxRadius, widest);
+  }
 
   const [crosses, passes]: readonly Map<number, ILooseCross>[] = [
     new Map(),
@@ -170,7 +178,7 @@ export function prepareMeshSpan(
         (first === second && rule.statement < 0)
       )
         continue;
-      const near: number = widest(first) + widest(second);
+      const near: number = upperSum(widths[first]!, widths[second]!);
       const runs: readonly ILooseCross[] = a.materials.flatMap((_, own) =>
         b.materials.map((__, other) => ({
           first,
@@ -185,13 +193,6 @@ export function prepareMeshSpan(
         runs.length > 1 ? { ...runs[0], runs } : runs[0],
       );
     }
-  function widest(matter: number): number {
-    const { first, count } = matters[matter];
-    return radii.subarray(first, first + count).reduce(
-      (most, radius) => Math.max(most, radius),
-      0,
-    );
-  }
 
   /** A run overrides its own surface. Two sheets share their coefficients as in readMaterialPair. */
   function withFriction(
@@ -202,17 +203,15 @@ export function prepareMeshSpan(
   ): ILooseRule {
     if (first === undefined && second === undefined) return rule;
     const friction = paired
-      ? ((first ?? rule.friction) + (second ?? rule.friction)) / 2
+      ? AutoMovieGeometryMath.midpoint(first ?? rule.friction, second ?? rule.friction)
       : first!;
     return { ...rule, friction, sliding: friction };
   }
 
-  const walled: readonly (IClearanceSolid | null)[] = solids.map((_, solid) => {
-    if (!links || links.faults[solid] !== null) return null;
-    const [own] = gatherClearanceSolids(links, solid);
-    // Of an even ground no part of a triangle is nearer than a corner.
-    return own.type === "ground" ? null : own;
-  });
+  let facets: ReturnType<typeof prepareFacetQueries> | undefined;
+  function queries(): ReturnType<typeof prepareFacetQueries> {
+    return facets ??= one.facets?.() ?? prepareFacetQueries(one, one.clearance);
+  }
   const orders = matters.map((matter, number) => {
     if (number < cords.length) return { cells: [], threads: [], branches: [] };
     const own: ReadonlySet<number> = new Set(
@@ -274,8 +273,8 @@ export function prepareMeshSpan(
     pins,
     holds: others,
     pairsHeld,
-    solids: walled,
-    work: createClearanceWorkspace(walled.flatMap((own) => (own ? [own] : []))),
+    get solids() { return queries().solids; },
+    get work() { return queries().work; },
     orders,
     reversedOrders,
     shape: shapeMeshes(one, base),

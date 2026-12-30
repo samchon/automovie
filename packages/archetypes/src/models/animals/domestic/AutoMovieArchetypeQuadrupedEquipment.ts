@@ -150,14 +150,14 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
       readonly width: PartMeasure;
       readonly radius: PartMeasure;
       readonly hookOpening?: PartMeasure;
-      readonly massKg?: number;
+      readonly massKg?: PartMeasure;
     };
     readonly pack?: {
       readonly length: PartMeasure;
       readonly width: PartMeasure;
       readonly thickness: PartMeasure;
       readonly halfSpan: PartMeasure;
-      readonly massKg?: number;
+      readonly massKg?: PartMeasure;
     };
     readonly material?: string;
   }

@@ -6,6 +6,7 @@ const WORD_VIEW: DataView = new DataView(new ArrayBuffer(8));
  * It writes the exponent of the number itself, because `**` is left to each host.
  */
 export function powerOfTwo(exponent: number): number {
+  WORD_VIEW.setUint32(0, 0, true);
   WORD_VIEW.setInt32(4, (1023 + exponent) << 20, true);
   return WORD_VIEW.getFloat64(0, true);
 }

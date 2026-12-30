@@ -14,12 +14,6 @@ Check each file's license before copying. Require separate coverage for models, 
 
 ## References
 
-Name and link every source, including papers, standards and datasets. Summarize what you used.
+Open each source before citing it. In the implementing code's JSDoc, name and link each source, including papers, standards and datasets. Summarize what the code uses.
 
-```ts
-/** @reference [three.js](https://github.com/mrdoob/three.js/blob/dev/src/renderers/shaders/ShaderChunk/gradientmap_pars_fragment.glsl.js) uses smoothstep to soften the toon shading transition. */
-```
-
-Put the tag on the code using the work in `src/internal/`, never a public declaration or caller. Move such code out of public declarations into `src/internal/`.
-
-Open the source itself before citing it. Remove the reference when you remove the code that uses it.
+Place the JSDoc `reference` tag only on the implementation in `src/internal/`. Move such code out of public declarations. Never tag a caller or cite a skill as a source. Remove the reference with the code that uses it.

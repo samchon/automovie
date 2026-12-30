@@ -52,7 +52,7 @@ export function mirrorModel(
     across: "x" | "y" | "z"; at: number; taken: Set<string>;
     mirror: IModelMirror; solids: Map<string, string>; faces: Map<string, string>;
     sources: Map<string, ReturnType<typeof path>>;
-    fitted: Set<IAutoMovieModelFit>;
+    fitted: Set<IAutoMovieModelFit.IDeclared>;
   };
   const planes = new Map<string, Plane>();
   const passes: { plane: Plane; pairs: Map<string, string> }[] = [];
@@ -181,13 +181,19 @@ export function mirrorModel(
     const sites = reflect<IAutoMovieModelSite>(input.sites, (node) =>
       renameModel(node, MODEL_SITE_FIELD, part, contact),
     );
-    const fits = input.fits?.flatMap((fit): IAutoMovieModelFit[] => {
+    const fits = input.fits?.flatMap((fit): IAutoMovieModelFit.IDeclared[] => {
       if (fitted.has(fit) ||
         !fit.parts.some((key) => pairs.has(key) && parts.get(part(key))?.mirror === mirror) ||
         fit.parts.some((key) => parts.get(key)?.mirror === mirror))
         return [fit];
       fitted.add(fit);
-      const copy = { ...fit, parts: fit.parts.map(part) };
+      const names = fit.parts.map(part);
+      // Mirrored element frames reverse their own X to stay right-handed.
+      const copy = {
+        ...fit, parts: names,
+        ...(fit.contact && names[0] !== fit.parts[0] &&
+          { contact: { ...fit.contact, x: -fit.contact.x } }),
+      };
       paths.set(copy, where(fit));
       return [fit, copy];
     });

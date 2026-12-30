@@ -3,7 +3,7 @@ import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 
 /** Parameters for declaring a hinged timber drawbridge as a reusable part. */
 export interface IDeclareDrawbridgePartParams
-  extends Partial<Record<AutoMovieArchetypeDrawbridge.Dimension, PartMeasure>> {
+  extends Partial<Record<Exclude<AutoMovieArchetypeDrawbridge.Dimension, "joint">, PartMeasure>> {
   /** Plank count, joint gap, gate sill and far ledge overrides over `DRAWBRIDGE_BUILD`. */
   readonly build?: Partial<AutoMovieArchetypeDrawbridge.IBuild>;
 

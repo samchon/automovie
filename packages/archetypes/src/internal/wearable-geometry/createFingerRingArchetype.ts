@@ -38,7 +38,7 @@ export function createFingerRingArchetype(
   const wire = quantity("wire");
   const tube = scaled(0.5, wire);
   const radius = sum(
-    { operator: "/", left: quantity("circumference"), right: 2 * Math.PI },
+    { operator: "/", left: quantity("circumference"), right: scaled<never>(2, Math.PI) },
     tube,
   );
   return {

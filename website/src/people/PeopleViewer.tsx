@@ -1,10 +1,12 @@
 "use client";
 
 import { type ReactElement, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { TurnedCanvas } from "../stage/TurnedCanvas";
 import { FIGURE_RANGES } from "./FIGURE_RANGES";
 import type { IFigure, IPerson } from "./IPerson";
+import { PersonRequest } from "./PersonRequest";
 import type { IPeopleView } from "./mountPerson";
 import { nearestPerson } from "./nearestPerson";
 import styles from "./people.module.css";
@@ -20,21 +22,26 @@ const SLIDERS: readonly { readonly name: "age" | "height" | "weight"; readonly l
 ];
 
 /**
- * A finished person that a visitor chooses and turns.
- *
- * The inputs choose among the people whom the build finished, because a skin
- * takes minutes to build.
+ * Choose a finished person or build one locally from the same controls.
  *
  * @param people At least one.
  */
 export function PeopleViewer({ people }: { people: readonly IPerson[] }): ReactElement {
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useRef<IPeopleView | null>(null);
-  const [figure, setFigure] = useState<IFigure>(people[0]!);
-  const [shown, setShown] = useState<{ id: string; state: "ready" | "failed" }>();
-  const { id, name, age, height, weight } = nearestPerson(figure, people);
-  const state = shown?.id === id ? shown.state : "loading";
+  const [{ figure, person, request }, setSelection] = useState<{
+    figure: IFigure; person?: IPerson; request: PersonRequest;
+  }>(() => ({ figure: people[0]!, person: people[0]!, request: new PersonRequest(0, people[0]!.id) }));
+  const [shown, setShown] = useState<{ request: PersonRequest; state: "ready" | "failed"; findings: string }>();
+  const build = !person;
+  const { id, name, age, height, weight } = person ?? { ...figure, id: "figure", name: "Your figure" };
+  const state = shown?.request === request ? shown.state : "loading";
   const ready = state === "ready";
+
+  function select(next: IFigure, local: boolean, time: number): void {
+    const selected = local ? undefined : nearestPerson(next, people);
+    setSelection({ figure: next, person: selected, request: request.select(canvas.current!, selected?.id ?? next, time) });
+  }
 
   useEffect(() => () => {
     view.current?.unmount();
@@ -42,22 +49,26 @@ export function PeopleViewer({ people }: { people: readonly IPerson[] }): ReactE
   }, []);
 
   useEffect(() => {
-    const request = new AbortController();
-    setShown(undefined);
+    const controller = new AbortController();
     import("./mountPerson")
       .then(async ({ mountPerson }) => {
-        if (request.signal.aborted) return;
+        if (controller.signal.aborted) return;
         view.current ??= mountPerson(canvas.current!);
-        await view.current.show(id, request.signal);
-        if (!request.signal.aborted) setShown({ id, state: "ready" });
+        await view.current.show(request, controller.signal, (findings, copied) => {
+          request.finish(canvas.current!, { copied }, () => {
+            flushSync(() => setShown({ request, state: "ready", findings }));
+          });
+        });
       })
-      .catch(() => {
-        if (!request.signal.aborted) setShown({ id, state: "failed" });
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) request.finish(canvas.current!, "failed", () => {
+          flushSync(() => setShown({ request, state: "failed", findings: error instanceof Error ? error.message : "" }));
+        });
       });
     return () => {
-      request.abort();
+      controller.abort();
     };
-  }, [id]);
+  }, [request]);
 
   return (
     <main className="am-app">
@@ -66,11 +77,13 @@ export function PeopleViewer({ people }: { people: readonly IPerson[] }): ReactE
           <h1>People</h1>
           <p>Choose a person and drag the picture to look around.</p>
         </header>
-        <div className={styles.columns} data-person={id} data-state={state}>
+        <div className={styles.columns} data-person={id} data-state={state} data-request={request.id}>
           <div className={styles.view} aria-busy={state === "loading"}>
             <TurnedCanvas canvas={canvas} label={name} turn={(...by) => view.current?.turn(...by)} />
-            {state === "loading" ? <p className="am-turned-note" role="status">Loading…</p> : null}
-            {state === "failed" ? <p className="am-turned-note" role="alert">This person did not load. Reload the page to try again.</p> : null}
+            {state === "loading" ? <p className="am-turned-note" role="status">{build ? "Building and fitting clothing…" : "Loading…"}</p> : null}
+            {state === "failed" ? <p className="am-turned-note" role="alert">{build
+              ? "This figure could not be shown. Change the measurements or choose a finished person."
+              : "This person did not load. Reload the page to try again."}</p> : null}
           </div>
           <div className={styles.side}>
             <section aria-label="Finished people">
@@ -81,7 +94,7 @@ export function PeopleViewer({ people }: { people: readonly IPerson[] }): ReactE
                     type="button"
                     className="am-chip"
                     aria-pressed={person.id === id}
-                    onClick={() => setFigure(person)}
+                    onClick={(event) => select(person, false, event.timeStamp)}
                   >
                     {person.name}
                   </button>
@@ -93,8 +106,14 @@ export function PeopleViewer({ people }: { people: readonly IPerson[] }): ReactE
             </section>
             <section aria-labelledby="am-describe">
               <h2 id="am-describe">Describe someone</h2>
+              <label>
+                <input type="checkbox" checked={build} onChange={(event) => select(figure, event.target.checked, event.timeStamp)} />
+                Build from measurements on this device
+              </label>
               <p className="am-muted">
-                These people were built before you came. Your choices bring up the one who comes nearest.
+                {build
+                  ? "Each edit builds a new adult and fits the clothing. Choose a finished person to stop."
+                  : "Your choices bring up the nearest finished person."}
               </p>
               <div className="am-chips" role="group" aria-label="Sex">
                 {SEXES.filter(({ sex }) => people.some((person) => person.sex === sex)).map(({ sex, label }) => (
@@ -103,7 +122,7 @@ export function PeopleViewer({ people }: { people: readonly IPerson[] }): ReactE
                     type="button"
                     className="am-chip"
                     aria-pressed={figure.sex === sex}
-                    onClick={() => setFigure({ ...figure, sex })}
+                    onClick={(event) => select({ ...figure, sex }, build, event.timeStamp)}
                   >
                     {label}
                   </button>
@@ -115,14 +134,19 @@ export function PeopleViewer({ people }: { people: readonly IPerson[] }): ReactE
                   <output>{figure[input]} {unit}</output>
                   <input
                     type="range"
+                    aria-label={label}
                     min={FIGURE_RANGES[input][0]}
                     max={FIGURE_RANGES[input][1]}
                     step={1}
                     value={figure[input]}
-                    onChange={(event) => setFigure({ ...figure, [input]: Number(event.target.value) })}
+                    onChange={(event) => select({ ...figure, [input]: Number(event.target.value) }, build, event.timeStamp)}
                   />
                 </label>
               ))}
+              {state !== "loading" && shown?.findings && <details>
+                <summary>Build findings</summary>
+                <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{shown.findings}</p>
+              </details>}
             </section>
             <div className={styles.zoom} role="group" aria-label="View">
               <button type="button" aria-label="Zoom in" disabled={!ready} onClick={() => view.current?.turn(0, 0, 1 / 1.2)}>+</button>

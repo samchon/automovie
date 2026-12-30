@@ -20,7 +20,6 @@ import { declareCookingPotPart } from "../../../internal/household-parts/declare
 import { declarePotLidPart } from "../../../internal/household-parts/declarePotLidPart";
 import type { IObjectPart } from "../../../internal/object-parts/IObjectPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /** Constructs a steel saucepan or stockpot, open or lidded, with its handles. */
 export namespace AutoMovieArchetypeCookingPot {
@@ -176,11 +175,15 @@ export namespace AutoMovieArchetypeCookingPot {
 
   /** The published sizes and the {@link REFERENCE} mass of each open pot, metres and kilograms. */
   export const SIZES: Readonly<Record<Kind, Readonly<Record<Dimension, number>>>> = {
-    saucepan: { diameter: 0.17, height: 0.1, mass: 1.1 },
+    saucepan: {
+      diameter: VESSEL_BANDS.saucepan.diameter.value,
+      height: VESSEL_BANDS.saucepan.height.value,
+      mass: REFERENCE.saucepan.mass,
+    },
     stockpot: {
-      diameter: 9 * AutoMovieArchetypeUnits.INCH,
-      height: 6 * AutoMovieArchetypeUnits.INCH,
-      mass: 2.4,
+      diameter: VESSEL_BANDS.stockpot.diameter.value,
+      height: VESSEL_BANDS.stockpot.height.value,
+      mass: REFERENCE.stockpot.mass,
     },
   };
 
@@ -262,7 +265,7 @@ export namespace AutoMovieArchetypeCookingPot {
    * @param params What differs from the published saucepan.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCookingPotPart(params, SIZES, BUILDS);
+    return declareCookingPotPart(params, SIZES, BUILDS, lid);
   }
 
   /**

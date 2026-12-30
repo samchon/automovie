@@ -53,6 +53,7 @@ import { bendIndex } from "./bendIndex";
 import { checkModelLooks } from "./checkModelLooks";
 import { checkModelMaterials } from "./checkModelMaterials";
 import { checkPartContacts } from "./checkPartContacts";
+import { contactFitDepth } from "./contactFitDepth";
 import { invertFrame } from "./invertFrame";
 import { isCordMatter } from "./isCordMatter";
 import { mergeSkinRigs } from "./mergeSkinRigs";
@@ -505,7 +506,12 @@ export function assembleModel(
         issues.tell("model.fit", "reference", [...layout.path(fit), "parts", index], "The model has no part of this name.", name);
       for (const { part } of named) parts.push(part.id);
     }
-    if (fit.depth !== undefined && fit.depth < 0)
+    if (fit.contact !== undefined) {
+      const direction = fit.contact;
+      const depth = issues.attempt("model.fit", [...layout.path(fit), "contact"], () =>
+        contactFitDepth(fit, direction, layout.placed.get(fit.parts[0]!)?.frame, namedPieces, solids));
+      if (depth !== undefined) fits.push({ parts, depth });
+    } else if (fit.depth !== undefined && fit.depth < 0)
       issues.tell("model.fit", "range", [...layout.path(fit), "depth"], "Expected a depth of at least 0.", fit.depth);
     else if (parts.length > 1) fits.push({ ...fit, parts });
   }
@@ -1050,6 +1056,37 @@ export function assembleModel(
       );
       clearance = undefined;
     }
+    let drive: IAutoMovieModelLine.IDrive | undefined;
+    if (round?.drive !== undefined) {
+      const rawDrive: IAutoMovieModelLine.IDrive = round.drive;
+      if (!(rawDrive.friction >= 0 && rawDrive.friction !== Infinity)) {
+        issues.tell(
+          "model.line",
+          "range",
+          [...path, "through", index, "round", "drive", "friction"],
+          "Expected a nonnegative finite round guide friction coefficient.",
+          rawDrive.friction,
+        );
+      } else if (
+        rawDrive.sliding !== undefined &&
+        !(rawDrive.sliding >= 0 && rawDrive.sliding <= rawDrive.friction)
+      ) {
+        issues.tell(
+          "model.line",
+          "range",
+          [...path, "through", index, "round", "drive", "sliding"],
+          "Expected a nonnegative sliding friction coefficient not exceeding static friction.",
+          rawDrive.sliding,
+        );
+      } else {
+        drive = {
+          friction: rawDrive.friction,
+          ...(rawDrive.sliding !== undefined
+            ? { sliding: rawDrive.sliding }
+            : {}),
+        };
+      }
+    }
     return {
       at: endpoint(at, () => {}),
       round: round
@@ -1058,6 +1095,7 @@ export function assembleModel(
             ...(clearance !== undefined && { clearance }),
             axis: round.axis ? across(at, round.axis) : null,
             side: round.side ? across(at, round.side) : null,
+            ...(drive !== undefined && { drive }),
           }
         : null,
     };

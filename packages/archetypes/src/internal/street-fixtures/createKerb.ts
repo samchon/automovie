@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKerb } from "../../models/architecture/structure/AutoMovieArchetypeKerb";
+import { pickSizes } from "../authored-measures/pickSizes";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { foreignSizes } from "../authored-measures/foreignSizes";
@@ -73,7 +74,7 @@ export function createKerb(
       family: "kerb",
       units: KERB_UNITS,
       seed,
-      fixed: params,
+      fixed: pickSizes<Dimension, number>(params, Object.keys(KERB_UNITS) as Dimension[]),
       bands: published,
       limits,
       choices: { parts: foreignSizes(KERB_UNITS, own) },

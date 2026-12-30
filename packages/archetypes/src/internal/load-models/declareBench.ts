@@ -28,10 +28,10 @@ export function declareBench(
   const inset = { dimension: "inset" } as const;
   const seat = { dimension: "seat" } as const;
   const corners = [
-    { name: "left-front", x: 1, z: 1 },
-    { name: "left-back", x: 1, z: -1 },
-    { name: "right-front", x: -1, z: 1 },
-    { name: "right-back", x: -1, z: -1 },
+    { name: "left-front", x: "max", z: "max", inwardX: -1, inwardZ: -1 },
+    { name: "left-back", x: "max", z: "min", inwardX: -1, inwardZ: 1 },
+    { name: "right-front", x: "min", z: "max", inwardX: 1, inwardZ: -1 },
+    { name: "right-back", x: "min", z: "min", inwardX: 1, inwardZ: 1 },
   ] as const;
   const legs = corners.map(({ name }) => `leg-${name}`);
   return {
@@ -48,17 +48,16 @@ export function declareBench(
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       ...corners.map((
-        { name, x, z },
+        { name, x, z, inwardX, inwardZ },
       ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBench.Dimension> => {
         // Under the pad's corner, inset from its two edges, and down to the floor.
         const under: IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, AutoMovieArchetypeBench.Dimension> = {
           part: "pad",
-          align: {
-            x: x > 0 ? "max" : "min",
-            y: "min",
-            z: z > 0 ? "max" : "min",
+          align: { x, y: "min", z },
+          offset: {
+            x: { operator: "*", left: inwardX, right: leg },
+            z: { operator: "*", left: inwardZ, right: inset },
           },
-          offset: { x: { operator: "*", left: -x, right: leg }, z: { operator: "*", left: -z, right: inset } },
         };
         return {
           id: `leg-${name}`,

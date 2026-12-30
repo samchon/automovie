@@ -3,7 +3,8 @@ import type {
   IAutoMovieRigRange,
 } from "@automovie/interface";
 
-import { readRows } from "./readRows";
+import { firstRigRowAbove, readRigRow } from "./readRigRow";
+import { readRows, rigRowTurn } from "./readRows";
 
 /** Bound the value of a table of two columns over an interval of its argument. */
 export function boundRows(
@@ -12,30 +13,58 @@ export function boundRows(
 ): IRowBounds {
   const { rows, repeats } = table;
   const last: number = rows.length - 2;
-  const round: number = rows[last]! - rows[0]!;
-  if (repeats && !(most - least < Infinity)) return boundEndless();
+  if (repeats && (!Number.isFinite(least) || !Number.isFinite(most)))
+    return boundEndless();
   const startRow = readRows(table, least);
   let minVal: number = startRow.value;
   let maxVal: number = startRow.value;
   let prevVal: number = startRow.value;
   let way: number = 0;
   let steepest: number = least === most ? 0 : Math.abs(startRow.growing);
-  const from: number = repeats ? Math.floor((least - rows[0]!) / round) : 0;
-  const to: number = repeats ? Math.floor((most - rows[0]!) / round) : 0;
-  const rowLimit: number = repeats ? last : last + 2;
-  for (let turn: number = from; turn <= to; ++turn)
-    // The last row of a round is the first one of the next.
-    for (let row: number = 0; row < rowLimit; row += 2) {
-      const at: number = rows[row]! + turn * round;
-      if (!(at > least && at < most)) continue;
-      const { value, growing } = readRows(table, at);
-      if (value < minVal) minVal = value;
-      if (value > maxVal) maxVal = value;
-      way += Math.abs(value - prevVal);
-      prevVal = value;
-      const absGrowing: number = Math.abs(growing);
-      if (absGrowing > steepest) steepest = absGrowing;
+  const gain = rows[last + 1]! - rows[1]!;
+  if (!repeats) scan(0, least, most);
+  else if (least !== most) {
+    const from = rigRowTurn(rows, least);
+    const to = rigRowTurn(rows, most);
+    if (from.rounds === to.rounds && Number.isFinite(from.rounds))
+      scan(from.shift, from.own, to.own);
+    else {
+      // Only the first and last turns are partial. Every complete turn
+      // translates the same extrema and contributes the same variation.
+      scan(from.shift, from.own, rows[last]!);
+      visit(rows[last + 1]! + from.shift);
+      const full = Number.isFinite(to.rounds - from.rounds)
+        ? to.rounds - from.rounds - 1
+        : Infinity;
+      if (full > 0) {
+        const whole = boundRows({ rows, repeats: false }, { least: rows[0]!, most: rows[last]! });
+        const a = from.shift + gain;
+        const b = to.shift - gain;
+        minVal = Math.min(minVal, whole.least + Math.min(a, b));
+        maxVal = Math.max(maxVal, whole.most + Math.max(a, b));
+        if (whole.way !== 0) way += full * whole.way;
+        steepest = Math.max(steepest, whole.steepest);
+        prevVal = rows[1]! + to.shift;
+      }
+      if (to.own > rows[0]!) {
+        steepest = Math.max(steepest, Math.abs(readRigRow(rows, 2, rows[0]!, 1, 1).growing));
+        scan(to.shift, rows[0]!, to.own);
+      }
     }
+  }
+  function visit(value: number): void {
+    minVal = Math.min(minVal, value);
+    maxVal = Math.max(maxVal, value);
+    way += Math.abs(value - prevVal);
+    prevVal = value;
+  }
+  function scan(shift: number, low: number, high: number): void {
+    for (let i = firstRigRowAbove(rows, 2, low); i * 2 <= last && rows[2 * i]! < high; ++i) {
+      const row = readRigRow(rows, 2, rows[2 * i]!, 1, i + 1);
+      visit(row.value + shift);
+      steepest = Math.max(steepest, Math.abs(row.growing));
+    }
+  }
   const endVal: number = readRows(table, most).value;
   if (endVal < minVal) minVal = endVal;
   if (endVal > maxVal) maxVal = endVal;
@@ -50,14 +79,26 @@ export function boundRows(
   /** Bound an interval without an end. The round at the end that it has decides what it reaches there. */
   function boundEndless(): IRowBounds {
     const gain: number = rows[last + 1]! - rows[1]!;
-    const near = (from: number): IRowBounds =>
-      boundRows(table, { least: from, most: from + round });
-    const whole: IRowBounds = near(rows[0]!);
+    const whole = boundRows({ rows, repeats: false }, { least: rows[0]!, most: rows[last]! });
     const low: number = gain < 0 ? most : least;
     const high: number = gain < 0 ? least : most;
-    const outer = (end: number): IRowBounds | null => Math.abs(end) === Infinity
-      ? null
-      : near(end === least ? end : end - round);
+    function outer(end: number): IRowBounds | null {
+      if (!Number.isFinite(end)) return null;
+      // Adding one period to the actual endpoint may overflow or round
+      // back to that endpoint. Evaluate the two parts in the base turn.
+      const { own, shift } = rigRowTurn(rows, end);
+      const base = { rows, repeats: false };
+      const head = boundRows(base, { least: rows[0]!, most: own });
+      const tail = boundRows(base, { least: own, most: rows[last]! });
+      const headShift = end === least ? shift + gain : shift;
+      const tailShift = end === least ? shift : shift - gain;
+      return {
+        least: Math.min(head.least + headShift, tail.least + tailShift),
+        most: Math.max(head.most + headShift, tail.most + tailShift),
+        way: whole.way,
+        steepest: whole.steepest,
+      };
+    }
     return {
       least: gain === 0 ? whole.least : (outer(low)?.least ?? -Infinity),
       most: gain === 0 ? whole.most : (outer(high)?.most ?? Infinity),

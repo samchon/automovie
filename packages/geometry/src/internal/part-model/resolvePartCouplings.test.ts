@@ -67,6 +67,31 @@ const [left, right, wheel, key] = ["left", "right", "wheel", "key"].map((of) => 
 const zero = { least: 0, most: 0 } as const;
 const turns = [{ leader: 0, follower: 0 }, { leader: 1, follower: 9 }] as const;
 
+test("a closed pair of doors returns to the same angle after each wheel turn", () => {
+  const turn = {
+    type: "table", id: "sweep", leader: wheel, follower: right, repeats: true, closed: true,
+    rows: [{ leader: -90, follower: 8 }, { leader: 90, follower: 56 }, { leader: 270, follower: 8 }],
+  } as const;
+  const pair = doors([turn], "follower");
+  for (const start of [-450, -90, 270]) {
+    for (const [step, angle] of [[0, 8], [90, 32], [180, 56], [270, 32]] as const) {
+      const [values, findings] = pose(pair, { wheel: start + step });
+      assert.deepEqual(findings, []);
+      assert.equal(values.right, angle);
+    }
+  }
+  const end = 8 + 8 * Number.EPSILON;
+  const drift = { ...turn, rows: [...turn.rows.slice(0, 2), { leader: 270, follower: end }] };
+  const made = make(doors([drift], "follower"));
+  assert.ok(!made.success);
+  assert.deepEqual(made.errors.map(({ kind, segments, value }) => [kind, segments, value]), [
+    ["range", ["root", "rig", "couplings", 0, "rows", 2, "follower"], end],
+  ]);
+  assert.ok(made.value);
+  assert.equal(made.value.laws.length, 0);
+  assert.equal(made.value.statedRig?.couplings, undefined);
+});
+
 test("a pose follows a stroke, a formula, a round without end and a sum of another value than 0", (): void => {
   const belt = [{ at: 0, value: 0 }, { at: 120, value: 30 }] as const;
   const cases: readonly (readonly [IAutoMovieModelCoupling, Readonly<Record<string, number>>, number, number?])[] = [
@@ -245,6 +270,62 @@ test("a latch keeps its coordinate where the move finds it", (): void => {
   assert.deepEqual(pose(geared, { left: 30, key: 1 }, { left: 10, key: 1 })[1], ["conflict"]);
   const gauge = doors([latch, { type: "table", id: "gauge", leader: left, follower: key, rows: [{ leader: 0, follower: 0 }, { leader: 90, follower: 1 }] }]);
   assert.deepEqual(pose(gauge, { left: 90, right: 7 }, { left: 45, right: 6 }), [{ left: 90, right: 6, wheel: 0, key: 1 }, ["conflict"]]);
+});
+
+test("a zero-slack sum holds the angle found inside either closed engagement boundary", () => {
+  const brake = {
+    type: "sum", id: "brake", at: "engaged",
+    terms: [{ coordinate: wheel, factor: -2 }],
+    range: zero, while: [{ coordinate: left, range: { least: 8, most: 16 } }],
+  } as const;
+  const part = doors([brake]);
+  const compiled = make(part);
+  assert.ok(compiled.success);
+  assert.deepEqual(compiled.value.laws, []);
+  assert.deepEqual(compiled.value.latches, [{ id: "brake", locked: "wheel", by: "left", engaged: [8, 16] }]);
+  assert.deepEqual(compiled.value.statedRig!.couplings, [brake]);
+  const reader = AutoMovieGeometryModel.preparePart(compiled.value, { controls: ["left", "wheel"], ports: [] });
+  assert.ok(reader.success);
+  const before = { left: 8, wheel: 43 };
+  const below = 8 - 2 ** -50;
+  const above = 16 + 2 ** -48;
+  for (const [from, to, held] of [
+    [below, 8, false], [8, 8, true], [8, 16, true], [16, 8, true], [8, below, false],
+    [16, above, false], [above, 16, false], [8, 8, true],
+  ] as const) {
+    const result = reader.value.pose({ left: to, wheel: 75 }, { ...before, left: from });
+    assert.ok(result.value);
+    assert.equal(result.value.values.wheel, held ? 43 : 75);
+    assert.deepEqual(result.success ? [] : result.errors.map(({ kind, segments }) => [kind, segments]),
+      held ? [["conflict", ["values", "wheel"]]] : []);
+  }
+  assert.equal(reader.value.pose({ left: 16 }, before).value!.values.wheel, 43);
+  assert.ok(reader.value.pose({ left: 8, wheel: 75 }).success);
+  const point = doors([{ ...brake, while: [{ coordinate: left, range: { least: 8, most: 8 } }] }]);
+  assert.deepEqual(pose(point, { left: 8, wheel: 75 }, before)[1], ["conflict"]);
+  assert.deepEqual(pose(point, { left: 8 + 2 ** -49, wheel: 75 }, before)[1], []);
+});
+
+test("a table-driven lock follows its gate and leaves conditional slack to the rig", () => {
+  const brake = {
+    type: "sum", id: "brake", at: "engaged", terms: [{ coordinate: right, factor: 1 }],
+    range: zero, while: [{ coordinate: key, range: { least: 0.5, most: 1 } }],
+  } as const;
+  const gauge = doors([brake, {
+    type: "table", id: "gauge", leader: left, follower: key,
+    rows: [{ leader: 0, follower: 0 }, { leader: 90, follower: 1 }],
+  }]);
+  const held = pose(gauge, { left: 45, right: 9 }, { left: 90, right: 7 });
+  assert.deepEqual([held[0].right, held[1]], [7, ["conflict"]]);
+  assert.deepEqual(pose(gauge, { left: 0, right: 9 }, { left: 45, right: 7 })[1], []);
+  const slack = make(doors([{ ...brake, range: { least: -2, most: 2 } }]));
+  assert.ok(slack.success);
+  assert.deepEqual(slack.value.latches, []);
+  assert.equal(slack.value.statedRig!.couplings!.length, 1);
+  const reversed = make(doors([{ ...brake, while: [{ coordinate: key, range: { least: 1, most: 0 } }] }]));
+  assert.ok(!reversed.success);
+  assert.deepEqual(reversed.errors.map(({ kind, segments }) => [kind, segments.slice(-3)]),
+    [["range", ["while", 0, "range"]]]);
 });
 
 test("a channel that a coupling sets takes no value of its own", (): void => {

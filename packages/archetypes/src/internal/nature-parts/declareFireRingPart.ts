@@ -18,8 +18,7 @@ export function declareFireRingPart(
   const wall = input.wall ?? published.wall.value;
   const outer = scaled(0.5, input.diameter ?? published.diameter.value);
   const inner = difference(outer, wall);
-  // Half the turn of a plate, so that the first of them faces `+Z`.
-  const half: number = 180 / (plates ?? 1);
+  const half = plates === undefined ? undefined : { operator: "/", left: 180, right: plates } as const;
   return declareStandingBodies({
     base: "ring",
     bodies: {
@@ -32,10 +31,10 @@ export function declareFireRingPart(
                 { y: 0, outer, inner },
                 { y: height, outer, inner },
               ],
-              ...(plates !== undefined
+              ...(half !== undefined
                 ? {
                     segments: plates,
-                    arc: { from: 90 - half, to: 450 - half },
+                    arc: { from: difference(90, half), to: difference(450, half) },
                     radii: "face" as const,
                   }
                 : {}),

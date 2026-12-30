@@ -1,7 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTarget } from "../../models/sport/field/AutoMovieArchetypeTarget";
-import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -69,8 +68,9 @@ export function declareTargetPart(
   };
 
   const divided: boolean = form.rings.some(({ colors }, index) => index > 0 && colors.length > 1);
-  const sectors: number = divided ? builtCount(form.sectors, 2) : 0;
-  const step: number = sectors === 0 ? 0 : 360 / sectors;
+  const even: Record<string, IStandingBodies.Solid> = {};
+  const odd: Record<string, IStandingBodies.Solid> = {};
+  const step = M.over(360, { dimension: "{sector.count}" });
   form.rings.forEach(({ to, colors: painted }, index) => {
     const outer: Measure = M.times(to, faceR);
     const inner: Measure | undefined =
@@ -96,18 +96,17 @@ export function declareTargetPart(
       return;
     }
 
-    for (let s: number = 0; s < sectors; s += 1) {
-      const color = painted[s % 2]!;
-      const from: number = 90 + (s - 0.5) * step;
-      solids[`ring${index + 1}s${s}`] = {
+    const from = M.plus(90, M.times(M.less({ dimension: "{sector}" }, 0.5), step));
+    for (const [pieces, color] of [[even, painted[0]], [odd, painted[1]!]] as const) {
+      pieces[`ring${index + 1}s{sector}`] = {
         material,
         color: colors[color],
         weight: { type: "allocated" },
         shape: {
           type: "extrusion",
           outer: [
-            { center: { x: 0, y: 0 }, radii: { x: outer, y: outer }, from, to: from + step },
-            { center: { x: 0, y: 0 }, radii: { x: inner, y: inner }, from: from + step, to: from },
+            { center: { x: 0, y: 0 }, radii: { x: outer, y: outer }, from, to: M.plus(from, step) },
+            { center: { x: 0, y: 0 }, radii: { x: inner, y: inner }, from: M.plus(from, step), to: from },
           ],
           depth: layer,
         },
@@ -136,21 +135,20 @@ export function declareTargetPart(
   if (form.numbers !== null) {
     const { height: share, wire, order, advance } = form.numbers;
     const tall = M.times(share, width);
-    const radius = M.times(0.5 * wire, width);
+    const radius = M.times(M.times(0.5, wire), width);
     const out = M.times(0.5, M.plus(faceR, halfW));
     const level = M.plus(depth, layer, radius);
     // Bend each different wire once. Position the digits of each number in its own frame.
     const figures = new Map<string, IStandingBodies.ISolid["shape"]>();
     order.forEach((number, position) => {
-      const angle = (-360 * position) / order.length;
-      const sine = M.sine(angle);
-      const cosine = M.cosine(angle);
+      const angle = M.over(M.times(-360, position), order.length);
       const turn = turnedFrame("z", angle);
       Array.from(String(number)).forEach((digit, index, digits) => {
         let shape = figures.get(digit);
         if (shape === undefined) {
           const stations = WIRE_DIGITS[digit];
-          if (stations === undefined) throw new Error(`Unknown target digit ${digit}`);
+          // The draw reports unsupported labels at their authored position.
+          if (stations === undefined) return;
           shape = {
             type: "path",
             round: true,
@@ -166,17 +164,14 @@ export function declareTargetPart(
           };
           figures.set(digit, shape);
         }
-        const across = M.times(advance * (index - (digits.length - 1) / 2), tall);
+        const across = M.times(M.times(advance, M.less(index, M.times(0.5, M.less(digits.length, 1)))), tall);
         solids[`digit${digit}-${position}-${index}`] = {
           material: "steel",
           color: colors.numbers,
           weight: { type: "drawing" },
           shape,
-          at: [
-            M.less(M.times(across, cosine), M.times(out, sine)),
-            M.plus(middle, M.times(across, sine), M.times(out, cosine)),
-            level,
-          ],
+          at: [0, middle, level],
+          origin: [M.times(-1, across), M.times(-1, out), 0],
           turn,
         };
       });
@@ -185,12 +180,12 @@ export function declareTargetPart(
 
   if (form.stand !== null) {
     const stand = form.stand;
-    const thick: Measure = M.times(0.5 * stand.thick, width);
+    const thick: Measure = M.times(M.times(0.5, stand.thick), width);
     const footZ: Measure = M.times(-1, thick);
     const lowY: Measure = M.less(middle, halfH);
     const topY: Measure = M.plus(middle, halfH);
     const ledgeH: Measure = M.times(stand.ledge, width);
-    const legX: Measure = M.times(0.5 * stand.apart, width);
+    const legX: Measure = M.times(M.times(0.5, stand.apart), width);
 
     solids["legLeft"] = {
       material: "wood",
@@ -235,14 +230,20 @@ export function declareTargetPart(
     };
   }
 
-  return declareStandingBodies({
-    counts: !divided ? {} : {
-      sectors: { count: form.sectors, least: 2, reason: "Two colours alternate round a ring." },
-    },
+  const assembly = declareStandingBodies({
     base: "target",
     bodies: {
       target: {
         solids,
+        solidGroups: divided ? [{
+          index: "sector",
+          count: {
+            name: "sectors", value: form.sectors, least: 2, multipleOf: 2,
+            reason: "Two colours alternate round a ring.",
+          },
+          even,
+          odd,
+        }] : [],
         sites: {
           face: {
             at: [0, middle, M.plus(depth, layer)],
@@ -254,4 +255,19 @@ export function declareTargetPart(
     },
     totalKg: massKg,
   });
+  if (form.numbers === null) return assembly;
+  return {
+    ...assembly,
+    uses: {
+      ...assembly.uses,
+      [assembly.base]: {
+        ...assembly.uses[assembly.base]!,
+        draw: {
+          family: "target",
+          units: {},
+          distinctLabels: [{ path: ["form", "numbers", "order"], values: form.numbers.order }],
+        },
+      },
+    },
+  };
 }

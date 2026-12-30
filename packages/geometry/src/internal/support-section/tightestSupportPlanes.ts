@@ -1,4 +1,4 @@
-import { determinantMatrix3 } from "../matrix/matrixDifferentials/determinantMatrix3";
+import { binary64SumProductsSign } from "../binary64/binary64SumProductsSign";
 
 /**
  * Keep the planes of one direction that reach least far: one, or several that
@@ -22,17 +22,9 @@ export function tightestSupportPlanes(
     const axis: 0 | 1 = Math.abs(a[0]) >= Math.abs(a[1]) ? 0 : 1;
     const farther: number =
       Math.sign(a[axis]) *
-      determinantMatrix3([
-        offsets[plane]!,
-        a[axis],
-        0,
-        offsets[best]!,
-        b[axis],
-        0,
-        0,
-        0,
-        1,
-      ]);
+      binary64SumProductsSign([
+        [offsets[plane]!, b[axis]], [-offsets[best]!, a[axis]],
+      ])!;
     if (farther === 0) kept.push(plane);
     else if (farther < 0) kept = [plane];
   }

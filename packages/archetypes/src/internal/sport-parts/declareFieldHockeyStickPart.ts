@@ -59,7 +59,7 @@ export function declareFieldHockeyStickPart(
         { y: M.times(-1, edge), outer: bend, inner },
         { y: 0, outer: bend, inner },
       ],
-      arc: { from, to: from + 90 },
+      arc: { from, to: M.plus(from, 90) },
     },
     at: [middle, bend, 0],
     turn: PART_FRAMES.Y_TO_POS_Z,

@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { releaseChannel } from "../rig-ties/releaseChannel";
@@ -32,7 +33,7 @@ import { placeAlongGun } from "./placeAlongGun";
 export function declarePistol(
   location: IAutoMovieCompilerLocation | undefined,
   frame: "fullSize" | "compact",
-  rounds: number,
+  rounds: IAutoMovieModelDeclaration.IExpression<Dimension> | undefined,
   build: AutoMovieArchetypeHandgun.IBuild,
   colors: Readonly<Record<AutoMovieArchetypeHandgun.Colored, string>>,
   id: string | undefined,
@@ -55,15 +56,15 @@ export function declarePistol(
     well,
   );
   const cover = declarePistolSlide(tall, build, steel);
-  const breech: number = slide.face - slide.behind;
+  const breech = difference<Dimension>(slide.face, slide.behind);
   // The magazine's inside, where its rounds lie.
-  const inside: number = 2 * (well + build.sheet);
+  const inside = scaled<Dimension>(2, sum<Dimension>(well, build.sheet));
   const magazine = { part: "magazine", axes: "model" } as const;
   const loaded: readonly IAutoMovieModelDeclaration.INode<
     IAutoMovieModelElement,
     Dimension
   >[] =
-    rounds === 0
+    rounds === undefined
       ? []
       : [
           {
@@ -72,8 +73,8 @@ export function declarePistol(
             mass: rounds,
             shape: {
               type: "box",
-              width: grip - inside,
-              height: difference(tall, 2 * build.sheet),
+              width: difference<Dimension>(grip, inside),
+              height: difference(tall, scaled<Dimension>(2, build.sheet)),
               depth: difference(gripDepth, inside),
             },
           },
@@ -93,9 +94,9 @@ export function declarePistol(
         hollow: build.sheet,
         shape: {
           type: "box",
-          width: grip - 2 * well,
+          width: difference<Dimension>(grip, scaled<Dimension>(2, well)),
           height: tall,
-          depth: difference(gripDepth, 2 * well),
+          depth: difference(gripDepth, scaled<Dimension>(2, well)),
         },
       },
       ...loaded,
@@ -109,7 +110,7 @@ export function declarePistol(
           width: grip,
           height: rail.height,
           depth: difference(
-            difference({ dimension: "length" }, slide.behind + rail.short),
+            difference({ dimension: "length" }, sum<Dimension>(slide.behind, rail.short)),
             gripDepth,
           ),
         },
@@ -118,7 +119,7 @@ export function declarePistol(
         "barrel",
         colors.fittings,
         build.barrel,
-        0.5 * build.calibre,
+        scaled<Dimension>(0.5, build.calibre),
         difference({ dimension: "length" }, slide.face),
       ),
       ...cover.parts,
@@ -227,7 +228,7 @@ export function declarePistol(
           offset: {
             x: scaled(-0.5, width),
             y: difference({ dimension: "height" }, build.bore),
-            z: breech - slide.rack + 0.5 * slide.port,
+            z: sum<Dimension>(difference(breech, slide.rack), scaled<Dimension>(0.5, slide.port)),
           },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
@@ -261,7 +262,7 @@ export function declarePistol(
       ],
     },
     physics: {
-      mass: { operator: "+", left: { dimension: "mass" }, right: rounds },
+      mass: { operator: "+", left: { dimension: "mass" }, right: rounds ?? 0 },
       material: "composite",
       acoustic: "metal",
     },

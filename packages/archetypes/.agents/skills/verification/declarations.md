@@ -20,4 +20,4 @@ Change one input at a time and compare the compiled results. Exercise the public
 
 Compare a faulty declaration with a valid one in a fresh session and on a retained result. Check which values survive and which are absent. Compare errors and warnings separately by kind, path, value and order.
 
-A failed `stage` or `scene` returns `value: null` and grants no live handle. Inspect its `motion` separately.
+For a failed `stage` or `scene`, require `value: null` and no live handle. Inspect its `motion` separately.

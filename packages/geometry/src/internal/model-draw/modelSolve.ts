@@ -11,6 +11,8 @@ import { bracketedMinimum } from "../numeric-search/bracketedSearch/bracketedMin
 import { bracketedRootSearch } from "../numeric-search/bracketedSearch/bracketedRootSearch";
 import type { IModelMeasure } from "./IModelMeasure";
 import { modelArithmetic } from "./modelArithmetic";
+import { modelBound } from "./modelBound";
+import { orderedMeasure } from "./orderedMeasure";
 import { outlineLength } from "./outlineLength";
 
 /**
@@ -256,14 +258,14 @@ export function modelSolve(
   /** One end of the bracket, stated by the law or by the limit of the size. */
   function end(side: "minimum" | "maximum"): IModelMeasure {
     const stated: Expression | undefined = law[side];
-    const own: number | string | null = open.limit?.[side] ?? null;
+    const own = open.limit?.[side] ?? null;
     if (stated === undefined && own === null)
       throw new RangeError(`State the ${side} of ${open.name}, where the search for it ends`);
     const measured: IModelMeasure = stated !== undefined
       ? modelArithmetic(stated, readCached)
       : typeof own === "string"
         ? readCached({ dimension: own })
-        : { value: own! };
+        : modelBound(own!, open.unit);
     if (measured.unit !== undefined && measured.unit !== open.unit)
       throw new RangeError(`The ${side} of ${open.name} is in ${measured.unit || "no unit"}, not in ${open.unit || "no unit"}`);
     return measured;
@@ -403,7 +405,13 @@ function evaluateOutlineEntry(
 function expressionMentions(expr: Expression, name: string): boolean {
   if (typeof expr === "number") return false;
   if ("dimension" in expr) return !expr.model && expr.dimension === name;
-  if ("function" in expr) return expressionMentions(expr.of, name);
+  if ("function" in expr) {
+    if (expr.function === "ordered")
+      return expr.by.some((key) => expressionMentions(key, name)) ||
+        expr.values.some((value) => expressionMentions(value, name)) ||
+        expressionMentions(expr.index, name);
+    return expressionMentions(expr.of, name);
+  }
   return expressionMentions(expr.left, name) || expressionMentions(expr.right, name);
 }
 
@@ -427,6 +435,14 @@ function outlineEntryMentions(
 type FoldedExpr =
   | { readonly kind: "const"; readonly measure: IModelMeasure; readonly dependent: false; readonly affine: true }
   | { readonly kind: "open"; readonly dependent: true; readonly affine: true }
+  | {
+      readonly kind: "ordered";
+      readonly by: readonly FoldedExpr[];
+      readonly values: readonly FoldedExpr[];
+      readonly index: FoldedExpr;
+      readonly dependent: true;
+      readonly affine: false;
+    }
   | {
       readonly kind: "unary";
       readonly fn: IAutoMovieModelDeclaration.IFunction<string>["function"];
@@ -462,6 +478,18 @@ function foldExpression(
     return { kind: "const", measure, dependent: false, affine: true };
   }
   if ("function" in expr) {
+    if (expr.function === "ordered") {
+      const fold = (term: Expression): FoldedExpr => foldExpression(term, openName, readOther);
+      const by: FoldedExpr[] = expr.by.map(fold);
+      const values: FoldedExpr[] = expr.values === expr.by ? by : expr.values.map(fold);
+      const index: FoldedExpr = fold(expr.index);
+      if (!index.dependent && by.every((key) => !key.dependent) && values.every((value) => !value.dependent)) {
+        const keys: IModelMeasure[] = by.map((key) => key.measure);
+        const measure: IModelMeasure = orderedMeasure(keys, values.map((value) => value.measure), index.measure);
+        return { kind: "const", measure, dependent: false, affine: true };
+      }
+      return { kind: "ordered", by, values, index, dependent: true, affine: false };
+    }
     const inner: FoldedExpr = foldExpression(expr.of, openName, readOther);
     if (!inner.dependent) {
       const measure: IModelMeasure = modelArithmetic(
@@ -498,6 +526,7 @@ function extractAffine(node: FoldedExpr): readonly [slope: number, intercept: nu
       return [0, node.measure.value];
     case "open":
       return [1, 0];
+    case "ordered":
     case "unary":
       return null;
     case "binary": {
@@ -551,6 +580,11 @@ function evaluateFolded(node: FoldedExpr, openMeasure: IModelMeasure): IModelMea
       return node.measure;
     case "open":
       return openMeasure;
+    case "ordered": {
+      const read = (term: FoldedExpr): IModelMeasure => evaluateFolded(term, openMeasure);
+      const keys: IModelMeasure[] = node.by.map(read);
+      return orderedMeasure(keys, node.by === node.values ? keys : node.values.map(read), read(node.index));
+    }
     case "unary": {
       const inner: IModelMeasure = evaluateFolded(node.of, openMeasure);
       return modelArithmetic(

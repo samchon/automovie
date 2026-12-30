@@ -25,6 +25,18 @@ export interface IPairedBodyComparisonReport {
     readonly scaleFactor: 1;
     readonly translationMm: AutoMovieVector3Tuple;
   } | null;
+  readonly contourDistancesMm: readonly {
+    readonly feature: string;
+    readonly side: "left" | "right" | "midline";
+    /** Signed Human displacement along the reference normal. Positive is outside. */
+    readonly signedProfileMm: readonly number[] | null;
+    /** Worst normalized dot product of paired outward normals. */
+    readonly minimumNormalDot: number | null;
+    readonly refToHumanMax: number;
+    readonly humanToRefMax: number;
+    readonly symmetricMean: number;
+  }[];
+  /** Maxima over all sites and the equally weighted mean of their symmetric means. */
   readonly bidirectionalDistanceMm: {
     readonly refToHumanMax: number;
     readonly humanToRefMax: number;

@@ -127,16 +127,39 @@ export namespace AutoMovieArchetypeCoasterCar {
     | IAutoMoviePartUse;
 
   /** Parameters declaring a single-seat coaster car as a composable `IAutoMoviePartAssembly`. */
-  export interface ICarPartParams extends ICar {
-    /** Replaceable wheel part exposing `hub` (incoming) and `tread` ports. */
-    readonly wheel?: IRidePartSlot;
-
-    /** Replaceable seat part exposing `mount` (incoming) port and `seat` site. */
-    readonly seat?: IAutoMoviePart;
-
-    /** Replaceable lap-bar restraint part exposing `pivot` (incoming) port and `grip` site. */
-    readonly restraintPart?: IAutoMoviePart;
-  }
+  export type ICarPartParams = ICar & (
+    | { readonly wheel?: undefined }
+    | {
+        /** Replacement wheel with hub and tread ports on the axle at its centre. */
+        readonly wheel: IRidePartSlot;
+        /** Diameter and axial width in metres for the axle and rail contact. */
+        readonly wheelDiameter: number;
+        readonly wheelWidth: number;
+      }
+  ) & {
+    /** Replacement lap bar exposing a pivot port and grip site. */
+    readonly restraintPart?: IRidePartSlot;
+  } & (
+    | { readonly seat?: undefined }
+    | {
+        /** Replacement seat exposing a mount port and seat site. */
+        readonly seat: IRidePartSlot;
+        readonly restraint?: false;
+      }
+    | {
+        /** A supplied bar needs the cushion depth to place its pivot. */
+        readonly seat: IRidePartSlot;
+        readonly seatDepth: number;
+        readonly restraintPart: IRidePartSlot;
+      }
+    | {
+        /** The stock lap bar fits around these dimensions of the replacement cushion in metres. */
+        readonly seat: IRidePartSlot;
+        readonly seatDepth: number;
+        readonly seatWidth: number;
+        readonly seatHeight: number;
+      }
+  );
 
   /**
    * Make a single-seat amusement ride car with a level side threshold.
@@ -163,6 +186,7 @@ export namespace AutoMovieArchetypeCoasterCar {
    * Exposes `base` at track height (`y = 0`), `seat` (+Z) and `boarding` (+X) sites,
    * four independent wheel hinges with declared rail contact bands, and an optional
    * latched `restraint` lap bar with `restraintRelease` channel and `restraintBar` grip.
+   * The part latch frees the hinge from a release share of 0.5 through 1.
    */
   export function part(
     params?: ICarPartParams,

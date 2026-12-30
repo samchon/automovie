@@ -208,7 +208,7 @@ export function evaluateLoftBoundaryEnd(
         const line = drawn.line(((phase % 1) + 1) % 1);
         const [p0, p1, p2] = steps.map(([station, frame]) => liftLocal(frame, line(station)));
         const tStatLocal: IAutoMovieVector3 = scale(
-          subtract(subtract(scale(p1!, 4), scale(p0!, 3)), p2!),
+          subtract(scale(subtract(p1!, p0!), 4), subtract(p2!, p0!)),
           inward / (2 * hDeriv),
         );
 

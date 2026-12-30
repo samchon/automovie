@@ -8,6 +8,7 @@ import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinem
 import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { prepareCentreRank } from "./prepareCentreRank";
 import { readMass } from "./readMass";
 import { supportsAt } from "./supportsAt";
 
@@ -26,12 +27,17 @@ import { supportsAt } from "./supportsAt";
  *
  * @param isRootOpen Whether the solve still finds the roots that their mass carries. Then it is told
  *   their places too, because no root has taken the way of its mass yet.
+ * @param rank The priority of a centre after the wishes of this declaration.
+ * @param measured All support readings already made for the same movement and second, including
+ *   both sides of a handover. An empty result also settles the question.
  */
 export function placeMasses(
   timed: ITimed,
   { pieces, masses }: Pick<IMovement, "pieces" | "masses">,
   second: number,
   isRootOpen: boolean = false,
+  rank?: ReturnType<typeof prepareCentreRank>,
+  measured?: ReturnType<typeof supportsAt>,
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsPoseSolve.IMassPlace[]> {
   const now: readonly IMovement.IMass[] = masses.filter(
     ({ interval: { start, end } }) => start <= second && second <= end,
@@ -54,21 +60,18 @@ export function placeMasses(
   const balance: AutoMovieStagingRank = AutoMovieKinematicsStagingReading.defaultRank(
     { of: "balance" },
   );
-  let weakest: AutoMovieStagingRank = balance;
-  if (centres) {
-    for (const { rank } of staging.statements) weakest = Math.max(weakest, rank ?? 0);
-    ++weakest;
-  }
-  const supports = new Map((loaded ? supportsAt(timed, { pieces, masses: now }, second) : [])
-    .map(({ record, support }) => [record, support] as const));
+  const weakest: AutoMovieStagingRank = centres
+    ? (rank ?? prepareCentreRank(timed))(balance)
+    : balance;
+  const readings = measured ?? (loaded ? supportsAt(timed, { pieces, masses: now }, second) : []);
+  const supports = new Map(readings.map(({ record, support }) => [record, support] as const));
   const placed: AutoMovieKinematicsPoseSolve.IMassPlace[] = [];
   for (const record of now) {
     const { bodies } = record;
     // Of two records that meet, the later one tells the place.
     if (centres && heard(record)) {
-      const side: AutoMovieCompilerSide = second < record.interval.end
-        ? "right"
-        : "left";
+      const side: AutoMovieCompilerSide = second === record.interval.end &&
+        record.interval.start < second ? "left" : "right";
       const { value: { x, y, z }, rate: velocity } = readMass(record, second, side);
       placed.push({ bodies, centre: [x, y, z], velocity, edges: [], rank: weakest });
     }

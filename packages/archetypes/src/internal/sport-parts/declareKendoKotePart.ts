@@ -44,16 +44,13 @@ export function declareKendoKotePart(
   const start: number = side > 0 ? 0 : 180;
   const gap: Measure = M.times(0.5, thumbGap);
   const from: Measure = M.plus(start, gap);
-  const to: Measure = M.less(start + 360, gap);
+  const to: Measure = M.less(M.plus(start, 360), gap);
   const opening: Measure = thumbDiameter;
   const closed: Measure = M.less(M.less(height, pad), M.plus(cuffLength, opening));
   const thumbBaseY: Measure = M.plus(cuffLength, M.times(0.5, opening));
   const thumbBodyLen: Measure = M.less(thumbLength, pad);
   const thumbAngle: Measure = M.times(-side, thumbSpread);
   const thumbX: Measure = M.times(side, outer.x);
-  // Tip of the thumb along its tilted axis.
-  const tipX: Measure = M.less(thumbX, M.times(thumbBodyLen, M.sine(thumbAngle)));
-  const tipY: Measure = M.plus(thumbBaseY, M.times(thumbBodyLen, M.cosine(thumbAngle)));
 
   return declareStandingBodies({
     base: "cuff",
@@ -149,7 +146,8 @@ export function declareKendoKotePart(
                 { y: pad, outer: thumb },
               ],
             },
-            at: [tipX, tipY, 0],
+            at: [thumbX, thumbBaseY, 0],
+            origin: [0, M.times(-1, thumbBodyLen), 0],
             turn: turnedFrame("z", thumbAngle),
             drawing: dressOf(SPORT_DRESSES.kendoKote, "thumbTip"),
           },

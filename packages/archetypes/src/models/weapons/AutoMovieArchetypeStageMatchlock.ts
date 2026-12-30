@@ -46,7 +46,7 @@ export namespace AutoMovieArchetypeStageMatchlock {
    * The lock's contacts: the pan, the serpentine's thumb place, the match's
    * burning end and the hinge that turns both.
    */
-  export type Lock = "pan" | "serpentine" | "match" | "cock";
+  export type Lock = "pan" | "serpentine" | "match" | "cock" | "jaw";
 
   /**
    * The affordance ids. The gun lies along `+Z` from its butt plate at the
@@ -68,6 +68,7 @@ export namespace AutoMovieArchetypeStageMatchlock {
    *   and the butt's toe, sockets whose `+Y` points down.
    * - `pan`, `serpentine`, `match`: the lock's pan, the serpentine's thumb place
    *   and the match's burning end (see `Lock`).
+   * - `jaw`: attachment of the loose tail when the lock gives its cord matter.
    * - `cock`: the serpentine's hinge, its `+Y` along `-X`; 0 lowers the match to
    *   the pan and its travel draws it back.
    */

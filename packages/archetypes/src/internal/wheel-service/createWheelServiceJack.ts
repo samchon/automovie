@@ -264,7 +264,7 @@ export function createWheelServiceJack(
       },
     ],
     // One turn of the pinion raises the rack by its pitch circumference.
-    rig: { couplings: [geared<Dimension>("lift", "turn", scaled(1 / 360, jackRise))] },
+    rig: { couplings: [geared<Dimension>("lift", "turn", { operator: "/", left: jackRise, right: 360 })] },
     sites: touching([
       {
         id: "grip",

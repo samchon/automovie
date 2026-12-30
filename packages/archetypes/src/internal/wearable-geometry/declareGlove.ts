@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCountedGroup,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
@@ -10,6 +11,7 @@ import type { AutoMovieArchetypeGlove } from "../../models/sport/equipment/AutoM
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
@@ -152,14 +154,16 @@ export function declareGlove(
   stalls.forEach(({ id, length }, index) => {
     stall(
       id,
-      scaled(1 / stalls.length, width),
+      scaled<Dimension>(quotient<Dimension>(1, stalls.length), width),
       difference(difference(quantity<Dimension>(length), root), tip),
     );
     connections.push({
       parent: {
         part: null,
         offset: {
-          x: scaled(side * (0.5 - (index + 0.5) / stalls.length), width),
+          x: scaled<Dimension>(scaled<Dimension>(side, difference<Dimension>(
+            0.5, quotient<Dimension>(sum<Dimension>(index, 0.5), stalls.length),
+          )), width),
           y: middle,
           z: ahead(root),
         },
@@ -235,37 +239,36 @@ export function declareGlove(
   // ends therefore follow the palm's edge and the flat of the thumb's palm side,
   // and its faces are level with the palm, on whose edge it turns.
   const gap = scaled(0.5, quantity<Dimension>("webGap"));
-  for (let index: number = 0; index < webStraps; ++index) {
-    const reaches: Length[] = [
-      sum(scaled(index / webStraps, webDepth), gap),
-      difference(scaled((index + 1) / webStraps, webDepth), gap),
-    ];
-    parts.push({
-      id: `web-${index}`,
-      color: colors.web,
-      shape: {
-        type: "convex",
-        points: [0, webThickness].flatMap((depth: Length) =>
-          reaches.flatMap((reach) => [
-            {
-              x: scaled(side, edge),
-              y: difference(layer, depth),
-              z: ahead(sum(heel, reach)),
+  type Scope = Dimension | IAutoMovieCountedGroup.Index<"strap">;
+  const reaches = [
+    sum<Scope>(scaled<Scope>(quotient<Scope>(quantity<Scope>("{strap}"), webStraps), webDepth), gap),
+    difference<Scope>(scaled<Scope>(quotient<Scope>(quantity<Scope>("{strap.next}"), webStraps), webDepth), gap),
+  ];
+  const strapPart: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Scope> = {
+    id: "web-{strap}",
+    color: colors.web,
+    shape: {
+      type: "convex",
+      points: [0, webThickness].flatMap((depth: Length) =>
+        reaches.flatMap((reach) => [
+          {
+            x: scaled(side, edge),
+            y: difference(layer, depth),
+            z: difference<Scope>(sum<Scope>(heel, reach), scaled(0.5, quantity<Dimension>("length"))),
+          },
+          {
+            part: "thumb",
+            align: { x: "max" as const, y: "min" as const, z: inner },
+            offset: {
+              x: scaled(-1, depth),
+              y: reach,
+              z: scaled(side, corner),
             },
-            {
-              part: "thumb",
-              align: { x: "max" as const, y: "min" as const, z: inner },
-              offset: {
-                x: scaled(-1, depth),
-                y: reach,
-                z: scaled(side, corner),
-              },
-            },
-          ]),
-        ),
-      },
-    });
-  }
+          },
+        ]),
+      ),
+    },
+  };
   const folding: string[] = parts
     .map(({ id }) => id)
     .filter((id) => !palm.includes(id));
@@ -278,6 +281,19 @@ export function declareGlove(
     draw,
     parts,
     connections,
+    groups: [{
+      index: "strap",
+      count: { name: "webStraps", value: webStraps, least: 0, reason: "The thumb may have an open web." },
+      each: {
+        parts: [strapPart],
+        carries: { fold: ["web-{strap}"] },
+        fitParts: { 0: ["web-{strap}"] },
+        relations: [
+          { type: "apart", things: ["web-{strap}"], from: palm },
+          { type: "above", things: ["web-{strap}"] },
+        ],
+      },
+    }],
     joints: [
       {
         id: "fold",
@@ -308,7 +324,7 @@ export function declareGlove(
           part: "glove",
           align: { x: side > 0 ? "max" : "min", y: "max", z: "max" },
           offset: {
-            x: scaled(-0.5 * side, pocketWidth),
+            x: scaled(scaled<Dimension>(-0.5, side), pocketWidth),
             z: scaled(-0.5, pocketLength),
           },
         },
@@ -323,7 +339,7 @@ export function declareGlove(
     ],
     fits: [
       {
-        parts: ["thumb", ...Array.from({ length: webStraps }, (_, index) => `web-${index}`)],
+        parts: ["thumb"],
         depth: { operator: "min", left: corner, right: webThickness },
       },
       {

@@ -223,6 +223,9 @@ export function checkAssemblySlot<
   // Apply explicit `slot.names` aliasing onto child maps so enclosing assembly references
   // resolve by the slot's declared role names.
   if (names?.ports) aliasMap(subtree.ports, names.ports);
+  // A failed explicit mapping cannot bind the slot to a different port
+  // just because that port happens to bear the role's name.
+  if (demand?.mount !== undefined && !mountPort) subtree.ports.delete(demand.mount);
   if (names?.sites) aliasMap(subtree.sites, names.sites);
   if (names?.controls) aliasMap(subtree.controls, names.controls);
 }

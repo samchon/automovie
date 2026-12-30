@@ -266,4 +266,33 @@ describe("What a motion shows of its staging", (): void => {
     assert.ok(told.statements.every(({ removed }) => removed === null));
     assert.deepEqual(report(33, writeBoom(30).motion).asked, ["corrections", "comfort", "removed"]);
   });
+
+  test("onCorrections and previousCorrections reuse excursion facts with zero calls when unused and preserve edit/restore parity", (): void => {
+    const base = writeBoom(30);
+    const edited = writeBoom(33);
+    let skippedCalls = 0;
+    acceptStaged(AutoMovieKinematicsStagingReporting.report({
+      staging: base.staging, schedule: base.schedule, motion: base.motion, laid: null,
+      masses: [], held: [], rounds: [], untested: [], assumed: [],
+      onCorrections: () => { ++skippedCalls; },
+    }));
+    assert.equal(skippedCalls, 0);
+
+    const asking = { ...edited.staging, staging: { ...edited.staging.staging, report: ["corrections" as const] } };
+    let captured: AutoMovieKinematicsStagingReporting.ICorrectionFacts | undefined;
+    let captureCalls = 0;
+    const first = acceptStaged(AutoMovieKinematicsStagingReporting.report({
+      staging: asking, schedule: edited.schedule, motion: edited.motion, laid: base.motion,
+      masses: [], held: [], rounds: [], untested: [], assumed: [],
+      onCorrections: (facts) => { ++captureCalls; captured = facts; },
+    }));
+    assert.equal(captureCalls, 1);
+    assert.ok(captured !== undefined);
+    const reused = acceptStaged(AutoMovieKinematicsStagingReporting.report({
+      staging: asking, schedule: edited.schedule, motion: edited.motion, laid: base.motion,
+      masses: [], held: [], rounds: [], untested: [], assumed: [],
+      previousCorrections: captured,
+    }));
+    assert.deepEqual(reused.corrections, first.corrections);
+  });
 });

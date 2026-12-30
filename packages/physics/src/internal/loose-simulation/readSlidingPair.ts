@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRigMaterial } from "@automovie/interface";
 
 /**
@@ -34,5 +35,5 @@ export function readSlidingPair(
   ];
   return own === undefined || other === undefined
     ? (own ?? other ?? null)
-    : (own + other) / 2;
+    : AutoMovieGeometryMath.midpoint(own, other);
 }

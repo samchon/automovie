@@ -1,5 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
 
+import { sum } from "../authored-measures/sum";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { outlineForm } from "../detail-forms/outlineForm";
 
@@ -26,7 +28,7 @@ export function fanBladeForm<D extends string>(
   const { shoulder, corner } = build;
   const high: Bind<D> = scaled(shoulder, radius);
   /** A place along the stick, past the rivet at 0. */
-  const up = (share: number): Bind<D> => scaled(share, stick);
+  const up = (share: Bind<D>): Bind<D> => scaled(share, stick);
   return outlineForm<D>(
     [
       {
@@ -39,9 +41,9 @@ export function fanBladeForm<D extends string>(
       { x: tip, y: high },
       {
         center: { x: 0, y: high },
-        radii: { x: tip, y: scaled(1 - shoulder, radius) },
+        radii: { x: tip, y: scaled(difference<never>(1, shoulder), radius) },
         from: corner,
-        to: 180 - corner,
+        to: difference<never>(180, corner),
       },
       { x: scaled(-1, tip), y: high },
       { x: scaled(-1, foot), y: stick },
@@ -55,11 +57,11 @@ export function fanBladeForm<D extends string>(
     ],
     LIGHTS.map(([from, to, wide]) => [
       { x: 0, y: up(from) },
-      { x: scaled(wide, foot), y: up(from + 0.06) },
-      { x: scaled(wide, foot), y: up(to - 0.06) },
+      { x: scaled(wide, foot), y: up(sum<never>(from, 0.06)) },
+      { x: scaled(wide, foot), y: up(difference<never>(to, 0.06)) },
       { x: 0, y: up(to) },
-      { x: scaled(-wide, foot), y: up(to - 0.06) },
-      { x: scaled(-wide, foot), y: up(from + 0.06) },
+      { x: scaled(scaled<never>(-1, wide), foot), y: up(difference<never>(to, 0.06)) },
+      { x: scaled(scaled<never>(-1, wide), foot), y: up(sum<never>(from, 0.06)) },
     ]),
   );
 }

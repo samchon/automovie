@@ -30,7 +30,8 @@ export function createDesktopKeyboardArchetype(
       draw: drawKeyboardHardware(
         "keyboard",
         params,
-        { width: field.width * build.pitch, depth: field.depth * build.pitch },
+        field,
+        build.pitch,
         seed,
       ),
     },

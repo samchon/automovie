@@ -1,12 +1,6 @@
-import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 
 type Measure = IObjectPart.Measure;
-
-const { plus, times, sine, cosine } = MEASURE;
-
-/** Corners of the round tube's section. */
-const CORNERS: number = 12;
 
 /**
  * A round ring about its own `+Y`, such as a lamp's tube or a hoop.
@@ -22,15 +16,6 @@ export function torusPiece(
 ): IObjectPart.IPiece {
   return {
     ...more,
-    shape: {
-      type: "ring",
-      profile: Array.from({ length: CORNERS }, (_, corner) => {
-        const degrees: number = (360 * corner) / CORNERS;
-        return {
-          x: plus(radius, times(cosine(degrees), tube)),
-          y: times(sine(degrees), tube),
-        };
-      }),
-    },
+    shape: { type: "torus", radius, tube, sides: 12 },
   };
 }

@@ -39,6 +39,7 @@ import { extendFigureRig } from "../figure-rig/extendFigureRig";
 import { figurePalms } from "../figure-rig/figurePalms";
 import { figureRig } from "../figure-rig/figureRig";
 import { figureWarnings } from "../figure-rig/figureWarnings";
+import { installShoulderBorder } from "../figure-rig/installShoulderBorder";
 import { skinHuman } from "../figure-rig/skinHuman";
 import { measureGarmentWearer } from "../garment-wearer/measureGarmentWearer";
 import { HUMAN_JOINT_FOLLOWS } from "../humanoid-rom/HUMAN_JOINT_FOLLOWS";
@@ -93,6 +94,7 @@ import { humanStandingPositions } from "./humanStandingPositions";
 import { humanTailorMeasurements } from "./humanTailorMeasurements";
 import { installGarmentWear } from "./installGarmentWear";
 import { installHumanHeadLayout } from "./installHumanHeadLayout";
+import { installHumanJawIncisors } from "./installHumanJawIncisors";
 import { installHumanParameters } from "./installHumanParameters";
 import { installModelSkin } from "./installModelSkin";
 import { materialSiteInput } from "./materialSiteInput";
@@ -123,36 +125,31 @@ export function installHumanModel(
     registry,
   );
   const headLayout = installHumanHeadLayout(registry, factories);
+  const border = installShoulderBorder(registry);
   const registered: ReturnType<typeof installModelSkin> = installModelSkin(
     registry,
     factories,
-    headLayout,
     assemble,
+    border,
   );
-  const body: IQuery<IBody, "anthropometry"> = registry.register<IBody, IAutoMovieModelProducts.IAnthropometry, IAutoMovieModelReader.Finding>(
-    {
-      name: "human.anthropometry",
-      execute: (
-        _context: IAutoMovieCompilerQueryContext,
-        key: IAutoMovieCompilerContentKey<IBody>,
-      ): IProjection<"anthropometry"> =>
-        humanResult(
-          "human.anthropometry",
-          humanAnthropometry(key.input.anatomy, key.input.prior),
-        ),
-    },
-  );
+  const measureBody = (input: IBody): IProjection<"anthropometry"> =>
+    humanResult("human.anthropometry", humanAnthropometry(input.anatomy, input.prior));
+  const observeSkeleton = (rows: readonly IAutoMovieHumanInput.IObservation[]): IProjection<"skeleton"> =>
+    humanResult("human.skeleton", humanObservedSkeleton(rows));
+  const body = registry.register<IBody, IAutoMovieModelProducts.IAnthropometry, IAutoMovieModelReader.Finding>({
+    name: "human.anthropometry", execute: (_context, key) => measureBody(key.input),
+  });
+  const skeleton = registry.register<
+    readonly IAutoMovieHumanInput.IObservation[], IAutoMovieHumanSharedSkeleton, IAutoMovieModelReader.Finding
+  >({
+    name: "human.skeleton", execute: (_context, key) => observeSkeleton(key.input),
+  });
   const calibration = installHumanParameters(registry, body, factories);
-  const skeleton: IQuery<readonly IAutoMovieHumanInput.IObservation[], "skeleton"> = registry.register<readonly IAutoMovieHumanInput.IObservation[], IAutoMovieHumanSharedSkeleton, IAutoMovieModelReader.Finding>(
-    {
-      name: "human.skeleton",
-      execute: (
-        _context: IAutoMovieCompilerQueryContext,
-        key: IAutoMovieCompilerContentKey<readonly IAutoMovieHumanInput.IObservation[]>,
-      ): IProjection<"skeleton"> =>
-        humanResult("human.skeleton", humanObservedSkeleton(key.input)),
-    },
+  const surfaceCalibration = installHumanParameters(
+    undefined, (context, key) => context.service("human.anthropometry", measureBody, key.input), factories,
   );
+  const surfaceSkeleton: typeof skeleton = (context, key) =>
+    context.service("human.skeleton", observeSkeleton, key.input);
   const rings = registry.register<
     Parameters<typeof humanRings>[0], IHumanRings, IAutoMovieModelReader.Finding, IHumanRings | null
   >({
@@ -302,6 +299,7 @@ export function installHumanModel(
       );
     },
   });
+  const incisors = installHumanJawIncisors(registry);
   const jaw = registry.register<
     Parameters<typeof humanJawJoint>[0], IHumanJawJoint, IAutoMovieModelReader.Finding
   >({
@@ -310,7 +308,7 @@ export function installHumanModel(
       context: IAutoMovieCompilerQueryContext,
       key: IAutoMovieCompilerContentKey<Parameters<typeof humanJawJoint>[0]>,
     ): ReturnType<typeof humanJawJoint> =>
-      humanJawJoint(key.input, "human.rig", factories, headLayout(context)),
+      humanJawJoint(key.input, "human.rig", factories, headLayout(context), incisors(context)),
   });
   const figure: IQuery<IFigure, "rig"> = registry.register<
     IFigure, IAutoMovieModelProducts["rig"], IAutoMovieModelReader.Finding
@@ -348,7 +346,7 @@ export function installHumanModel(
           person: masses.success && sex && stature ? {
             male: sex === "male", height: stature / 1000, mass: masses.value.mass, age: ageYears,
           } : null,
-        });
+        }, border(context));
         return { success: true, value: made, warnings: [...unweighed, ...palms.warnings, ...figureWarnings(made, ageYears, face !== null)] };
       } catch (error) {
         return {
@@ -389,7 +387,7 @@ export function installHumanModel(
         solids: geometry.value,
         axes: new Map(person.bones.flatMap(({ bone, axes }): [string, IHumanJointAxes][] => axes ? [[bone, axes]] : [])),
         jointRanges, branches,
-      });
+      }, border(context));
       return humanPolygonContacts(humanPolygonContacts.input(profile, parts.map(({ bone }) => bone)));
     },
   });
@@ -624,6 +622,7 @@ export function installHumanModel(
           }
           let vertices: readonly number[] | undefined;
           let neutralWearer: IProjection<"wearer"> | undefined;
+          let drawWearer: (() => ReturnType<typeof registered.skin>) | undefined;
           let carrier: IProjection<"skinPreparation"> | undefined;
           function resolveWearer(): IProjection<"wearer"> {
             const stance = stanceOfDressing();
@@ -639,7 +638,10 @@ export function installHumanModel(
             }
             const prepared = prepareWearer();
             if (!prepared.success) return prepared;
-            const binding = hear(registered.wearer(context, prepared.value, stance));
+            const binding = hear(registered.wearer(
+              context, prepared.value, stance,
+              demand.type === "scene" ? (draw) => { drawWearer = draw; } : undefined,
+            ));
             if (!binding.success) return binding;
             vertices = binding.value.vertices;
             return { success: true, value: binding.value.neutral };
@@ -680,7 +682,7 @@ export function installHumanModel(
             const owners = readHumanScope(local, scope, (path) =>
               context.member("skin", target.id, path) ? path : undefined);
             if (!owners) return unavailable("wearer", "a registered skin");
-            return hear(prepareModelSkin(context, { target: "skin", id: target.id, scope: owners }, calibration, skeleton,
+            return hear(prepareModelSkin(context, { target: "skin", id: target.id, scope: owners }, surfaceCalibration, surfaceSkeleton,
               undefined, ["wearer"]));
           }
           function readSection(
@@ -736,6 +738,9 @@ export function installHumanModel(
           function admit(member: Member): ReturnType<typeof calibration.admit> {
             return hear(calibration.admit(context, member));
           }
+          // The generated figure and its jaw use the same measurements and stations
+          // in this request. Keep the two answers with their original findings.
+          let calibrationForJaw: { member: Member; read: typeof calibration } | undefined;
           /** The surface of a Human without a skin of its own: one demand, so that dressing, sections and rig read one surface. */
           function prepareFigure(
             member: Member,
@@ -743,7 +748,8 @@ export function installHumanModel(
             const type = typeof source === "string" ? "human" : "target" in source ? source.target :
               "type" in source ? source.type : undefined;
             return prepareHumanSurface(context, member, { accuracy: HUMAN_SKIN_ACCURACY, detail: "coordinates" },
-              calibration, skeleton, undefined, type === "dressing" ? ["wearer"] : type === "skin" ? ["human"] : []);
+              demand.type === "rig" ? (calibrationForJaw?.member === member ? calibrationForJaw.read : calibration) : surfaceCalibration,
+              demand.type === "rig" ? skeleton : surfaceSkeleton, undefined, type === "dressing" ? ["wearer"] : type === "skin" ? ["human"] : []);
           }
           let cached: ReturnType<typeof calibration.generate> | undefined;
           function generated(
@@ -760,8 +766,16 @@ export function installHumanModel(
               });
             const admitted = admit(member);
             if (!admitted.success) return admitted;
-            cached = calibration.generate(context, admitted.value);
-            return cached;
+            const result = calibration.generate(context, admitted.value);
+            if (demand.type === "rig" && result.success)
+              calibrationForJaw = { member, read: {
+                stations: calibration.stations,
+                admit: () => admitted,
+                generate: (current, parameters) => parameters === admitted.value
+                  ? result : calibration.generate(current, parameters),
+              } };
+            cached = result;
+            return result;
           }
           function resolveSkeleton(member: Member): IProjection<"skeleton"> {
             if (member.child("bones") || member.child("observations")?.child(0)) {
@@ -831,12 +845,12 @@ export function installHumanModel(
               return prepared.success ? registered.sections(context, prepared.value) : prepared;
             },
             skinPreparation: (): IProjection<"skinPreparation"> =>
-              prepareModelSkin(context, source, calibration, skeleton),
+              prepareModelSkin(context, source, surfaceCalibration, surfaceSkeleton),
             appearance: (): IProjection<"appearance"> => {
               if (demand.type !== "appearance")
                 return unavailable("appearance", "a skin appearance request");
               const author: Parameters<typeof registered.appearance>[2] = {};
-              const prepared = prepareModelSkin(context, source, calibration, skeleton, (
+              const prepared = prepareModelSkin(context, source, surfaceCalibration, surfaceSkeleton, (
                 parameters,
               ) => {
                 const pigment = parameters.child("pigmentation")?.value;
@@ -979,8 +993,8 @@ export function installHumanModel(
               // A stated or lent surface has no rig that could move its clothes.
               if (!dressed.value || surfaceOfLender || surface())
                 return assembleScene(passHumanFindings(dressed, dressed.value && dressingScene(member.id, layers, dressed.value)));
-              const prepared = prepareWearer();
-              const skin: IProjection<"skin"> = prepared.success ? registered.skin(context, prepared.value) : prepared;
+              // The dressed result required a successful reading of this wearer.
+              const skin = drawWearer!();
               return assembleScene(passHumanFindings(dressed, dressingScene(member.id, layers, dressed.value, skin.value &&
                 prepareDressingWearer(skin.value.model, results.wearer!().value!.positions, stanceOfDressing())), skin));
             },
@@ -1211,7 +1225,7 @@ export function installHumanModel(
               // The jaw turns about the hinge of the skin that this person would have.
               const face = member.child("parameters") ? prepareFigure(member) : null;
               const hinge = face?.success && face.value.bind ? jaw(context, { input: {
-                parameters: face.value.parameters, bind: face.value.bind, construction: face.value.construction,
+                parameters: jawParameters(face.value.parameters), bind: face.value.bind, construction: face.value.construction,
               } }) : null;
               // Without a hinge the figure keeps the weights of its face, and the reason stands beside it.
               const reasons = [...unweighedParts(member), ...[face, hinge].flatMap((
@@ -1277,6 +1291,18 @@ export function installHumanModel(
             registered.encode(context, preparation),
         ),
     };
+  };
+}
+
+/** The bind already places the head. Posture and joint limits do not shape the teeth or lips. */
+function jawParameters(
+  { body: { anatomy, ageYears }, head, extremities, design }: Parameters<typeof humanJawJoint>[0]["parameters"],
+): Parameters<typeof humanJawJoint>[0]["parameters"] {
+  return {
+    body: { anatomy, ...(ageYears !== undefined && { ageYears }) },
+    head,
+    ...(extremities && { extremities }),
+    ...(design && { design }),
   };
 }
 

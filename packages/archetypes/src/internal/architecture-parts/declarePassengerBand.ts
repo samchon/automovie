@@ -15,19 +15,21 @@ import { padSite } from "./padSite";
  * frame of the course +X points down, +Y to the left and +Z along the run.
  */
 export function declarePassengerBand({
-  name, shape, solid, pitch, width, rail, handrail, railDiameter,
+  name, shape, solid, pitch, width, rail, handrail, railDiameter, start = 0,
 }: {
   readonly name: "step" | "pallet";
   readonly shape: NonNullable<IAutoMoviePartUse["course"]>["shape"];
   readonly solid: IStandingBodies.Solid;
   readonly pitch: number;
+  /** Distance from the comb to the first tread's centre on the upper run. */
+  readonly start?: PartMeasure;
   readonly width: PartMeasure;
   readonly rail: PartMeasure;
   readonly handrail: PartMeasure;
   readonly railDiameter: number;
 }): Pick<IStandingBodies, "mounts" | "exports"> {
   const grip = (y: PartMeasure) => gripSite(
-    pitch, railDiameter / 2, [M.times(-1, handrail), y, 0], facing("-x", "+z"),
+    pitch, M.times(0.5, railDiameter), [M.times(-1, handrail), y, 0], facing("-x", "+z"),
   );
   const tread = declareStandingBodies({
     base: "tread",
@@ -67,7 +69,7 @@ export function declarePassengerBand({
   const exported = contacts("carrier");
   return {
     mounts: {
-      carrier: { body: "truss", part: band, turn: facing("+x", "-y") },
+      carrier: { body: "truss", part: band, at: [0, 0, start], turn: facing("+x", "-y") },
     },
     exports: {
       ports: exported,

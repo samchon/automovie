@@ -1,6 +1,7 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ISeparationCore } from "./ISeparationCore";
 import type { ISeparationWorkspace } from "./ISeparationWorkspace";
+import { prepareFacetSupport } from "./prepareFacetSupport";
 
 /**
  * Separate two cores that touch or overlap, over every facet of their
@@ -22,6 +23,7 @@ export function separateByFacets(
   b: ISeparationCore,
   work: ISeparationWorkspace,
   margin: number,
+  alignedExtrusions: boolean,
 ): void {
   const m: Float64Array = work.relative;
   const tx: number = m[9]!, ty: number = m[10]!, tz: number = m[11]!;
@@ -31,6 +33,8 @@ export function separateByFacets(
   // The normal from A to B, and A's point.
   let bx: number = 0, by: number = 0, bz: number = 0;
   let px: number = 0, py: number = 0, pz: number = 0;
+  const supportB = indexed(b, a.faces.length / 4, work);
+  const supportA = indexed(a, b.faces.length / 4, work);
 
   for (let f: number = 0; f < a.faces.length; f += 4) {
     const nx: number = a.faces[f]!, ny: number = a.faces[f +
@@ -39,14 +43,16 @@ export function separateByFacets(
     const lx: number = m[0]! * nx + m[3]! * ny + m[6]! * nz;
     const ly: number = m[1]! * nx + m[4]! * ny + m[7]! * nz;
     const lz: number = m[2]! * nx + m[5]! * ny + m[8]! * nz;
-    const at: number = 3 * furthest(b, -lx, -ly, -lz);
+    const at: number = 3 * (supportB ? supportB(-lx, -ly, -lz) : furthest(b, -lx, -ly, -lz));
     const x: number = b.vertices[at]!, y: number = b.vertices[at +
       1]!, z: number = b.vertices[at +
       2]!;
     const gx: number = m[0]! * x + m[1]! * y + m[2]! * z + tx;
     const gy: number = m[3]! * x + m[4]! * y + m[5]! * z + ty;
     const gz: number = m[6]! * x + m[7]! * y + m[8]! * z + tz;
-    const gap: number = nx * gx + ny * gy + nz * gz - a.faces[f + 3]!;
+    // Cancel the face height against the projected support without
+    // rounding a small translation into the vertex first.
+    const gap: number = translatedDifference(a.faces[f + 3]!, lx * x + ly * y + lz * z, nx * tx + ny * ty + nz * tz);
     behindA[f] =
       -gap;
     behindA[f +
@@ -75,16 +81,11 @@ export function separateByFacets(
     const nx: number = m[0]! * lx + m[1]! * ly + m[2]! * lz;
     const ny: number = m[3]! * lx + m[4]! * ly + m[5]! * lz;
     const nz: number = m[6]! * lx + m[7]! * ly + m[8]! * lz;
-    const at: number = 3 * furthest(a, -nx, -ny, -nz);
+    const at: number = 3 * (supportA ? supportA(-nx, -ny, -nz) : furthest(a, -nx, -ny, -nz));
     const x: number = a.vertices[at]!, y: number = a.vertices[at +
       1]!, z: number = a.vertices[at +
       2]!;
-    const gap: number = nx * (x -
-      tx) + ny * (y -
-      ty) + nz * (z -
-      tz) -
-      b.faces[f +
-      3]!;
+    const gap: number = translatedDifference(b.faces[f + 3]!, nx * x + ny * y + nz * z, -(nx * tx + ny * ty + nz * tz));
     behindB[f] = -gap;
     behindB[f + 1] = m[0]! * (x - tx) + m[3]! * (y - ty) + m[6]! * (z - tz);
     behindB[f + 2] = m[1]! * (x - tx) + m[4]! * (y - ty) + m[7]! * (z - tz);
@@ -103,8 +104,12 @@ export function separateByFacets(
   const wireA: boolean = a.count === 2, wireB: boolean = b.count === 2;
   // Roundoff tells an edge pair that lies in a face from the face itself.
   const slack: number = Math.max(a.tolerance, b.tolerance);
-  const sizeA: number = keepEdges(a, behindA, margin - best, own);
-  const sizeB: number = keepEdges(b, behindB, margin - best, other);
+  // With matching parent and solid turns the difference is itself the
+  // planar polygon difference times an interval. Its cap and side normals
+  // have all been tested, including when the common axis is oblique.
+  const facesOnly = alignedExtrusions && sameRotation(a.turns, b.turns);
+  const sizeA: number = facesOnly ? 0 : keepEdges(a, behindA, margin - best, own);
+  const sizeB: number = facesOnly ? 0 : keepEdges(b, behindB, margin - best, other);
   for (let j: number = 0; j < sizeB; j += 15)
     for (let k: number = 0; k < 15; k += 3) {
       const x: number = other[j +
@@ -118,7 +123,23 @@ export function separateByFacets(
       other[j + k + 1] = m[3]! * x + m[4]! * y + m[5]! * z + shift * ty;
       other[j + k + 2] = m[6]! * x + m[7]! * y + m[8]! * z + shift * tz;
     }
+  // An edge must cross both incident face planes of its partner.
+  // For each possible set of nonzero coordinates of an A edge, collect
+  // the coordinates that any surviving B direction can have. Disjoint
+  // coordinates prove a zero dot product, with no angular tolerance.
+  const possible = sizeA >= 15 * 16 && sizeB >= 15 * 16 ? new Uint8Array(8) : null;
+  if (possible)
+    for (let j = 0; j < sizeB; j += 15) {
+      const first = mask(other, j + 6), second = mask(other, j + 9);
+      const direction = mask(other, j + 3);
+      for (let axes = 1; axes < 8; ++axes)
+        if ((axes & first) && (axes & second)) possible[axes]! |= direction;
+    }
   for (let i: number = 0; i < sizeA; i += 15) {
+    if (possible) {
+      const axes = possible[mask(own, i + 3)]!;
+      if (!(axes & mask(own, i + 6)) || !(axes & mask(own, i + 9))) continue;
+    }
     const ex: number = own[i +
       3]!, ey: number = own[i +
       4]!, ez: number = own[i +
@@ -332,9 +353,9 @@ function support(
         const bx: number = b.vertices[j]!;
         const by: number = b.vertices[j + 1]!;
         const bz: number = b.vertices[j + 2]!;
-        const dx: number = -difference(ax, m0 * bx + m1 * by + m2 * bz, tx);
-        const dy: number = -difference(ay, m3 * bx + m4 * by + m5 * bz, ty);
-        const dz: number = -difference(az, m6 * bx + m7 * by + m8 * bz, tz);
+        const dx: number = translatedDifference(ax, m0 * bx + m1 * by + m2 * bz, tx);
+        const dy: number = translatedDifference(ay, m3 * bx + m4 * by + m5 * bz, ty);
+        const dz: number = translatedDifference(az, m6 * bx + m7 * by + m8 * bz, tz);
         const gap: number = x * dx + y * dy + z * dz;
         if (gap < least) least = gap;
       }
@@ -350,23 +371,37 @@ function support(
     const bx: number = b.vertices[j]!;
     const by: number = b.vertices[j + 1]!;
     const bz: number = b.vertices[j + 2]!;
-    const dx: number = -difference(ax, m0 * bx + m1 * by + m2 * bz, tx);
-    const dy: number = -difference(ay, m3 * bx + m4 * by + m5 * bz, ty);
-    const dz: number = -difference(az, m6 * bx + m7 * by + m8 * bz, tz);
+    const dx: number = translatedDifference(ax, m0 * bx + m1 * by + m2 * bz, tx);
+    const dy: number = translatedDifference(ay, m3 * bx + m4 * by + m5 * bz, ty);
+    const dz: number = translatedDifference(az, m6 * bx + m7 * by + m8 * bz, tz);
     const gap: number = x * dx + y * dy + z * dz;
     if (gap < least) least = gap;
   }
   return least;
 }
 
-/** Subtract the translated coordinate with the low part of its FastTwoSum. */
-function difference(a: number, b: number, shift: number): number {
+/** Compute (b + shift) - a with the low part of the translated support. */
+function translatedDifference(a: number, b: number, shift: number): number {
   const sum: number = b + shift;
-  if (a === 0 || b === 0 || shift === 0) return a - sum;
+  if (a === 0 || b === 0 || shift === 0) return sum - a;
   const low: number = Math.abs(b) >= Math.abs(shift)
     ? (b - sum) + shift
     : (shift - sum) + b;
-  return (a - sum) - low;
+  return (sum - a) + low;
+}
+
+/** A few axes cost less to scan than to partition the corners at every level. */
+function indexed(
+  { vertices, count }: ISeparationCore, directions: number, work: ISeparationWorkspace,
+): ReturnType<typeof prepareFacetSupport> | undefined {
+  if (count < 64 || directions < 32) return undefined;
+  const known = work.facetSupports ??= new WeakMap();
+  let read = known.get(vertices);
+  if (!read) {
+    read = prepareFacetSupport(vertices);
+    known.set(vertices, read);
+  }
+  return read;
 }
 
 function furthest(
@@ -389,4 +424,17 @@ function furthest(
     }
   }
   return at;
+}
+
+function mask(values: Float64Array, at: number): number {
+  return (values[at] === 0 ? 0 : 1) |
+    (values[at + 1] === 0 ? 0 : 2) |
+    (values[at + 2] === 0 ? 0 : 4);
+}
+
+function sameRotation(a: Float64Array | undefined, b: Float64Array | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.length !== 4 || b.length !== 4) return false;
+  return (a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3]) ||
+    (a[0] === -b[0]! && a[1] === -b[1]! && a[2] === -b[2]! && a[3] === -b[3]!);
 }

@@ -25,17 +25,24 @@ export interface IAutoMovieModelOption<Dimension extends string = string> {
   limits?: Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>>;
 
   /**
-   * Dimensions this catalogue entry fixes, in their declared units. They win
-   * over every band. An author value wins over them, and a warning names one that differs.
+   * Dimensions this catalogue entry fixes, in their declared units. A number
+   * or closed expression gives the figure used to match and draw this option.
+   * A figure wins over every band. An author value wins over the figure,
+   * and a warning names one that differs.
    */
-  figures?: Readonly<Partial<Record<Dimension, number>>>;
+  figures?: Readonly<Partial<Record<Dimension, IAutoMovieModelDeclaration.IExpression<never>>>>;
 
   /**
    * Dimensions only this option has, or ranges that replace the shared ones. An
    * author value for a dimension that only another option has is passed over with a
    * finding.
    */
-  bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue | IAutoMovieModelFigures<Dimension>>>>;
+  bands?: Readonly<Partial<Record<
+    Dimension,
+    | IAutoMovieModelBand<IAutoMovieModelDeclaration.IExpression<never>>
+    | IAutoMovieModelValue
+    | IAutoMovieModelFigures<Dimension>
+  >>>;
 
   /**
    * Ranges this option allows within those that stand once every option is
@@ -43,7 +50,7 @@ export interface IAutoMovieModelOption<Dimension extends string = string> {
    * dimension keeps the overlap of both; a dimension an option fixes keeps its
    * figure.
    */
-  narrows?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>;
+  narrows?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand<IAutoMovieModelDeclaration.IExpression<never>>>>>;
 
   /** Laws of this option's own, as a species' mass; they replace shared ones. */
   laws?: Readonly<Partial<Record<
@@ -51,6 +58,7 @@ export interface IAutoMovieModelOption<Dimension extends string = string> {
     | IAutoMovieModelLaw<Dimension>
     | IAutoMovieModelDeclaration.IArithmetic<Dimension>
     | IAutoMovieModelDeclaration.IFunction<Dimension>
+    | IAutoMovieModelDeclaration.IOrdered<Dimension>
     | IAutoMovieModelDeclaration.IMeasure<Dimension>
   >>>;
 

@@ -208,7 +208,7 @@ export function declareLariat(
             id: "ropeLength",
             terms: [
               { coordinate: { of: "draw" }, factor: 1 },
-              { coordinate: { of: "close" }, factor: -GIVEN },
+              { coordinate: { of: "close" }, factor: scaled(-1, GIVEN) },
             ],
             range: { least: 0, most: 0 },
           },
@@ -271,4 +271,4 @@ export function declareLariat(
 type Dimension = AutoMovieArchetypeLariat.Dimension;
 
 /** What the hand gives way for each metre the hondo runs in: a circle's rope less that metre. */
-const GIVEN: number = 2 * Math.PI - 1;
+const GIVEN = difference<Dimension>(scaled<Dimension>(2, Math.PI), 1);

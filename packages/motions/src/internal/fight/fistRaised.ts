@@ -2,10 +2,10 @@ import type { AutoMovieBodySide } from "@automovie/interface";
 
 import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
 import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
+import { AutoMovieMotionFrame } from "../../templates/AutoMovieMotionFrame";
 import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import { grip } from "../handling/grip";
 import { UNSTATED } from "../statement/UNSTATED";
-import { onPart } from "../statement/onPart";
 import { limbsOf } from "../whole-body/limbsOf";
 
 /** The fist of a guard before the jaw of its own body, counted from that jaw. */
@@ -16,7 +16,7 @@ export function fistRaised(
 ): AutoMovieMotionReach.IThrough.IPlace {
   const { arm } = limbsOf(body);
   return {
-    end: onPart(body, `${side}Palm`),
+    end: AutoMovieMotionFrame.on(body, `${side}Palm`),
     arrives,
     stance: UNSTATED,
     target: grip.placeFor({
@@ -24,8 +24,8 @@ export function fistRaised(
       side,
       from: {
         type: "aligned",
-        place: onPart(body, `${side}Jaw`),
-        attitude: onPart(body, "head"),
+        place: AutoMovieMotionFrame.on(body, `${side}Jaw`),
+        attitude: AutoMovieMotionFrame.on(body, "head"),
       },
       out: arm(out),
       up: 0,

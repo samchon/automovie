@@ -10,6 +10,12 @@ export interface IMassLean {
   /** Seconds between which a cubic comes near enough, without the ends. */
   readonly seconds: readonly number[];
 
+  /** First law span where the recording clock cannot realize the required subdivision. */
+  readonly unresolved?: number;
+
+  /** First varying-lift piece still outside the refinement bound on the last pass. */
+  readonly unsettled?: number;
+
   /** Where the mass is in the world, in level axes, with a height of 0. */
   readonly read: (second: number, side: AutoMovieCompilerSide) => IMassPoint;
 }

@@ -4,7 +4,6 @@ import type { StatementDraft } from "../../../internal/statement/StatementDraft"
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
 import { brought } from "../../../internal/statement/brought";
-import { facing } from "../../../internal/statement/facing";
 import { labelled } from "../../../internal/statement/labelled";
 import { standing } from "../../../internal/statement/standing";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
@@ -15,6 +14,7 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { AutoMovieMotionFrame } from "../../AutoMovieMotionFrame";
 
 const { act, at, borne } = labelled("Carrying");
 
@@ -72,7 +72,7 @@ export namespace AutoMovieMotionCarrying {
       way: [
         AutoMovieMotionContact.slide({
           ...surface,
-          b: facing(surface.b),
+          b: AutoMovieMotionFrame.facing(surface.b),
           id: "slides",
           location,
           from: at("begin"),
@@ -98,7 +98,7 @@ export namespace AutoMovieMotionCarrying {
    */
   export function turn(props: ITurn): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ grips, ...turns }) => ({
+    return act(props, ({ grips, from: _from, until: _until, ...turns }) => ({
       moments: [after("end", at("way/turns/end"), 0)],
       way: [
         AutoMovieMotionPassage.turn({

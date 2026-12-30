@@ -1,13 +1,8 @@
-import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
-import { scaled } from "../authored-measures/scaled";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 
 type Measure = IObjectPart.Measure;
-
-/** Straight steps from the bottom of a bowl to its rim. */
-const STEPS: number = 6;
 
 /**
  * The round hollow bowl of a spoon or a ladle, open toward `+Z`, with its working face.
@@ -22,24 +17,18 @@ export function cutleryBowl(
   const { radius, depth, sheet } = bowl;
   const inner: Measure = difference<string>(radius, sheet);
   const hollow: Measure = difference<string>(depth, sheet);
-  const arc = (across: Measure, down: Measure): { readonly x: Measure; readonly y: Measure }[] =>
-    Array.from({ length: STEPS + 1 }, (_, step) => {
-      const degrees: number = (90 * step) / STEPS;
-      return step === 0
-        ? { x: 0, y: scaled<string>(-1, down) }
-        : step === STEPS
-          ? { x: across, y: 0 }
-          : {
-              x: MEASURE.times(MEASURE.sine(degrees), across),
-              y: MEASURE.times(scaled<string>(-1, MEASURE.cosine(degrees)), down),
-            };
-    });
   return {
     piece: {
       matter: "steel",
       at: [0, middle, 0],
       turn: OBJECT_TURNS.Y_TO_POS_Z,
-      shape: { type: "ring", profile: [...arc(radius, depth), ...arc(inner, hollow).reverse()] },
+      shape: {
+        type: "ring",
+        profile: [
+          { center: { x: 0, y: 0 }, radii: { x: radius, y: depth }, from: -90, to: 0, segments: 6 },
+          { center: { x: 0, y: 0 }, radii: { x: inner, y: hollow }, from: 0, to: -90, segments: 6 },
+        ],
+      },
     },
     face: {
       at: [0, middle, 0],

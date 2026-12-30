@@ -1,86 +1,84 @@
-import type {
-  IAutoMovieGarmentDeclaration as D,
-  IAutoMovieGarmentSeam,
-  IAutoMovieGarmentSite,
-  IAutoMovieGarmentSolid,
-} from "@automovie/interface";
+import type { IAutoMovieGarmentDeclaration as D } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
 import type { AutoMovieArchetypeWrap as Cover } from "../../models/garment/AutoMovieArchetypeWrap";
-import { declareStrip } from "../garment-assembly/declareStrip";
-import { joinPorts } from "../garment-assembly/joinPorts";
-import { declareButton } from "../garment-closure/declareButton";
+import { AutoMovieArchetypeGarmentClosure as C } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
 import { garmentCount } from "../garment-pattern/garmentCount";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
+import { sewRuns } from "../garment-pattern/sewRuns";
 
 export function declareWrap(params: Cover.IParams): G.IBlock {
-  const { id, width, length, overlap, courses, origin, ring, fastening, grain = {
+  const { id, width, length, overlap, courses, origin, ring, fastening, button, grain = {
     x: 1,
     y: 0,
   }, ...cloth } = params;
-  const pieces: D.IPiece[] = [];
-  const seams: IAutoMovieGarmentSeam[] = [];
-  const closures: D.IClosure[] = [];
-  const sites: IAutoMovieGarmentSite[] = [];
-  const solids: IAutoMovieGarmentSolid[] = [];
-  const ports: Record<string, G.IPort> = {};
-  for (let i = 0; Number.isInteger(courses) && i < courses; ++i) {
-    const panel: string = `${id}.${i}`;
-    const band: G.IBlock = declareStrip({
-      ...cloth,
-      id: panel,
-      width: length,
-      length: width,
-      grain,
-      placement: {
-        around: ring,
-        translation: origin,
-        pivot: { x: 0, y: -i * width },
-      },
-      free: {
-        bottom: i === 0 ? `${id}.bottom` : undefined,
-        top: i === courses - 1 ? `${id}.top` : undefined,
-        left: `${id}.start`,
-        right: `${id}.end`,
-      },
-    });
-    pieces.push(...band.pieces);
-    if (i > 0)
-      seams.push(...joinPorts({ id: panel, a: ports.top!, b: band.ports.bottom! }).seams!);
-    else ports.bottom = band.ports.bottom!;
-    ports.top = band.ports.top!;
-    ports[`start.${i}`] = band.ports.left!;
-    ports[`end.${i}`] = band.ports.right!;
-    if (fastening === undefined) continue;
-    const pair: D.IClosure = {
-      id: `${panel}.${fastening}`,
-      left: { panel, point: { x: overlap / 2, y: width / 2 } },
-      right: { panel, point: { x: length - overlap / 2, y: width / 2 } },
-    };
-    closures.push(pair);
-    if (fastening === "button") {
-      const button: G.IPart = declareButton({
+  const height: string = `${id}.height`;
+  const lap: string = `${id}.overlap`;
+  const middle: D.Coordinate = { at: 0, plus: { [height]: 0.5 } };
+  const inset: D.Coordinate = { at: 0, plus: { [lap]: 0.5 } };
+  const bands = garmentCount(`${id}.courses`, courses, 1);
+  const panel = `${id}.{i}`;
+  const band = G.strip({
+    ...cloth,
+    id: panel,
+    width: length,
+    length: width,
+    grain,
+    placement: {
+      around: ring,
+      translation: origin,
+      pivot: { x: 0, y: { at: 0, plus: { [height]: "-{i}" } } },
+    },
+    free: { left: `${id}.start`, right: `${id}.end` },
+  });
+  const pair: D.IClosure = {
+    id: `${panel}.${fastening}`,
+    left: { panel, point: { x: inset, y: middle } },
+    right: { panel, point: { x: { at: length, plus: { [lap]: -0.5 } }, y: middle } },
+  };
+  const fastener: G.IPart = fastening === undefined ? {} : fastening === "tie"
+    ? C.tie(pair)
+    : C.button({
         ...pair,
+        body: button,
         at: {
           type: "line",
           piece: panel,
           points: [
-            { x: overlap / 2, y: 0 },
-            { x: overlap / 2, y: width },
+            { x: inset, y: 0 },
+            { x: inset, y: width },
           ],
         },
       });
-      sites.push(...button.sites!);
-      solids.push(...button.solids!);
-    }
-  }
   return {
-    pieces,
-    ports,
-    seams,
-    closures,
-    sites,
-    solids,
+    figures: [
+      { id: height, value: width },
+      ...(fastening === undefined ? [] : [{ id: lap, value: overlap }]),
+    ],
+    pieces: [],
+    ports: {},
+    groups: [{
+      count: bands.count,
+      index: "i",
+      each: {
+        pieces: band.pieces,
+        closures: fastener.closures,
+        sites: fastener.sites,
+        solids: fastener.solids,
+        ports: { "start.{i}": band.ports.left!, "end.{i}": band.ports.right! },
+      },
+      atFirst: {
+        openings: { [panel]: { bottom: `${id}.bottom` } },
+        ports: { bottom: band.ports.bottom! },
+      },
+      afterFirst: {
+        seams: [sewRuns(panel, `${id}.{i.previous}`, panel, ["top"], ["bottom"])],
+      },
+      atLast: {
+        openings: { [panel]: { top: `${id}.top` } },
+        ports: { top: band.ports.top! },
+      },
+    }],
     limits: [
       ...garmentLimits(id, params, ["width", "length"], { above: 0, reason: "a course has positive dimensions" }),
       {
@@ -89,7 +87,7 @@ export function declareWrap(params: Cover.IParams): G.IBlock {
         minimum: 0,
         reason: "the cut encloses the course",
       },
-      garmentCount(`${id}.courses`, courses, 1),
+      bands.limit,
       {
         path: `${id}.overlap`,
         value: overlap,

@@ -1,6 +1,8 @@
 import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { AutoMovieArchetypeSandbag as Sandbag } from "../../models/architecture/structure/AutoMovieArchetypeSandbag";
+import { AutoMovieArchetypeContact as Contact } from "../../primitives/AutoMovieArchetypeContact";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { MEASURE as M } from "../authored-measures/MEASURE";
@@ -105,6 +107,7 @@ export function declareSandbagPart(
       if (statedSag === undefined)
         return declareStandingBodies({
           base: "body",
+          rig: { symmetries: sidesAlike([["leftEnd", "rightEnd"]]) },
           bodies: {
             body: {
               solids: {
@@ -148,8 +151,8 @@ export function declareSandbagPart(
         },
         ports: { base: partPort([0, 0, 0], "base"), top, edge: ledge },
         sites: {
-          top: { frame: top.frame, surface: { type: "rectangle", width: length, depth: flat }, width: length, depth: flat },
-          edge: { frame: ledge.frame, surface: { type: "span", length }, width: length },
+          top: Contact.of({ frame: top.frame, shape: { type: "pad", width: length, depth: flat } }),
+          edge: Contact.of({ frame: ledge.frame, shape: { type: "edge", length } }),
         },
         form: {
           control: "bend",
@@ -171,6 +174,7 @@ export function declareSandbagPart(
         bodies: { body: { sites: held } },
         mounts: { sandbag: { body: "body", part: surface, at: [0, halfHeight, halfWidth] } },
         rig: {
+          symmetries: sidesAlike([["leftEnd", "rightEnd"]]),
           channels: [{ id: "sandbagSag", unit: "m", range: { least: 0, most: sag }, rest: 0 }],
           couplings: [{
             type: "table",

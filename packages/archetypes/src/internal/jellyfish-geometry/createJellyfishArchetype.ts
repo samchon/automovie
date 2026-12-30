@@ -3,6 +3,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeJellyfish } from "../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
+import { countLimit } from "../authored-measures/countLimit";
 import { scaled } from "../authored-measures/scaled";
 import { dressModel } from "../detail-forms/dressModel";
 import { turnedForm } from "../detail-forms/turnedForm";
@@ -44,18 +46,45 @@ export function createJellyfishArchetype(
       wall: bellWall,
       latitude: { from: 0, to: 90 },
     }) as const;
-  const rims = Array.from({ length: made.tentacles }, (_, index) => ({
-    id: `margin${index + 1}` as const,
-    angle: (360 / made.tentacles) * index,
-  }));
-  const threads: IRadialLimbs<Dimension, Affordance> = {
-    count: made.tentacles,
-    links: made.tentacleLinks,
-    part: (index) => `thread${index + 1}`,
-    joint: (index) => `tentacle${index + 1}`,
+  const angle = scaled({
+    operator: "/", left: 360, right: made.tentacles,
+  } as const, { dimension: "{limb.previous}" } as const);
+  const threads: IRadialLimbs<Dimension> = {
+    count: { name: "tentacles", value: made.tentacles, least: 0, most: MOST_COPIES, reason: "A bell can lack tentacles." },
+    links: { name: "tentacleLinks", value: made.tentacleLinks, least: 1, most: MOST_COPIES, reason: "A tentacle needs a link." },
+    names: [{ part: "thread{limb}", joint: "tentacle{limb}", rides: "margin{limb}" }],
+    attachment: {
+      fits: [{ parts: ["bell", "thread{limb}"], depth: scaled(made.tentacleRadius, bellWall) }],
+      joints: [{
+        id: "margin{limb}",
+        kind: "slider",
+        at: {
+          part: null,
+          facing: {
+            out: { x: 0, y: 0, z: 1 },
+            along: {
+              x: scaled(-1, { function: "cos", of: angle }),
+              y: scaled(-1, { function: "sin", of: angle }),
+              z: 0,
+            },
+          },
+        },
+        travel: inward,
+        carries: [],
+        rides: null,
+      }],
+      rig: {
+        couplings: [{
+          type: "table",
+          id: "margin{limb}#contraction",
+          leader: { of: "contraction" },
+          follower: { of: "margin{limb}" },
+          rows: [{ leader: 0, follower: 0 }, { leader: 1, follower: inward }],
+        }],
+      },
+    },
     radius: scaled(made.tentacleRadius, bellWall),
     root: { along: 0, out: margin },
-    rides: (index) => rims[index]!.id,
     tip: {
       along: scaled(-1, tentacleLength),
       out: scaled(made.tentacleSpread, radius),
@@ -63,18 +92,17 @@ export function createJellyfishArchetype(
     limits: {},
     color: colors.tentacles,
   };
-  const oral: IRadialLimbs<Dimension, Affordance> = {
-    count: made.arms,
-    links: made.armLinks,
-    part: (index) => `mouthArm${index + 1}`,
-    joint: (index) => `arm${index + 1}`,
+  const oral: IRadialLimbs<Dimension> = {
+    count: { name: "arms", value: made.arms, least: 0, most: MOST_COPIES, reason: "The animal can lack arms." },
+    links: { name: "armLinks", value: made.armLinks, least: 1, most: MOST_COPIES, reason: "An arm needs a link." },
+    names: [{ part: "mouthArm{limb}", joint: "arm{limb}" }],
     radius: scaled(made.armRadius, bellWall),
     root: {
       along: scaled(made.armHeight, bellHeight),
       out: scaled(made.armRoot, radius),
     },
     tip: {
-      along: scaled(-made.armLength, tentacleLength),
+      along: scaled(scaled<never>(-1, made.armLength), tentacleLength),
       out: scaled(made.armSpread, radius),
     },
     limits: {},
@@ -91,14 +119,20 @@ export function createJellyfishArchetype(
       family: "jellyfish",
       units: JELLYFISH_UNITS,
       seed,
-      fixed,
-      limits: authoredLimits(JELLYFISH_UNITS, {
-        bellDiameter: "The bell is round.",
-        bellHeight: "The bell is domed.",
-        bellWall: "The bell is made of jelly.",
-        tentacleLength: "The tentacles trail.",
-        mass: "The animal weighs something.",
-      }),
+      fixed: { ...fixed, arms: made.arms, armLinks: made.armLinks, tentacles: made.tentacles, tentacleLinks: made.tentacleLinks },
+      limits: {
+        ...authoredLimits(JELLYFISH_UNITS, {
+          bellDiameter: "The bell is round.",
+          bellHeight: "The bell is domed.",
+          bellWall: "The bell is made of jelly.",
+          tentacleLength: "The tentacles trail.",
+          mass: "The animal weighs something.",
+        }),
+        arms: countLimit<Dimension>(0, "The animal can lack arms.", MOST_COPIES),
+        armLinks: countLimit<Dimension>(1, "An arm needs a link.", MOST_COPIES),
+        tentacles: countLimit<Dimension>(0, "A bell can lack tentacles.", MOST_COPIES),
+        tentacleLinks: countLimit<Dimension>(1, "A tentacle needs a link.", MOST_COPIES),
+      },
       constraints: [
         {
           terms: { bellHeight: 1, bellWall: -1 },
@@ -120,43 +154,9 @@ export function createJellyfishArchetype(
         opacity: made.opacity,
         shape: bell(radius, bellHeight),
       },
-      ...arms.parts,
-      ...tentacles.parts,
     ],
     connections: [placeAt<Dimension>("bell", {}, undefined, { x: 90 })],
-    fits: [
-      ...tentacles.fits,
-      ...arms.fits,
-      {
-        parts: [
-          "bell",
-          ...Array.from({ length: made.tentacles }, (_, i) => `thread${i + 1}`),
-        ],
-        depth: scaled(made.tentacleRadius, bellWall),
-      },
-    ],
-    joints: [
-      ...rims.map(({ id, angle }) => ({
-        id,
-        kind: "slider" as const,
-        at: {
-          part: null,
-          facing: {
-            out: { x: 0, y: 0, z: 1 },
-            along: {
-              x: scaled<Dimension>(-1, { function: "cos", of: angle }),
-              y: scaled<Dimension>(-1, { function: "sin", of: angle }),
-              z: 0,
-            },
-          },
-        },
-        travel: inward,
-        carries: [],
-        rides: null,
-      })),
-      ...tentacles.joints,
-      ...arms.joints,
-    ],
+    groups: [arms, tentacles],
     rig: {
       channels: [
         {
@@ -166,16 +166,6 @@ export function createJellyfishArchetype(
           rest: 0,
         },
       ],
-      couplings: rims.map(({ id }) => ({
-        type: "table" as const,
-        id: `${id}#contraction`,
-        leader: { of: "contraction" },
-        follower: { of: id },
-        rows: [
-          { leader: 0, follower: 0 },
-          { leader: 1, follower: inward },
-        ],
-      })),
     },
     formings: [
       {
@@ -218,6 +208,6 @@ export function createJellyfishArchetype(
   ]);
 }
 
-type Dimension = AutoMovieArchetypeJellyfish.Dimension;
+type Dimension = AutoMovieArchetypeJellyfish.DrawKey;
 
 type Affordance = AutoMovieArchetypeJellyfish.Affordance;

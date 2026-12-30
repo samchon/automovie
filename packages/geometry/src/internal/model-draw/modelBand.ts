@@ -1,16 +1,29 @@
 import type {
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelFigures,
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import type { IModelMeasure } from "./IModelMeasure";
+import { modelBound } from "./modelBound";
 import { sourceText } from "./sourceText";
 
 /** The range a size is taken from; a single published size is a range without width. */
 export function modelBand(
-  input: IAutoMovieModelBand | IAutoMovieModelValue | IAutoMovieModelFigures,
+  input: IAutoMovieModelBand<IAutoMovieModelDeclaration.IExpression<never>> | IAutoMovieModelValue | IAutoMovieModelFigures,
+  constants?: Map<object, IModelMeasure>,
 ): IAutoMovieModelBand {
-  if ("minimum" in input) return input;
+  if ("minimum" in input) {
+    const { minimum, maximum, unit } = input;
+    if (typeof minimum === "number" && typeof maximum === "number")
+      return input as IAutoMovieModelBand;
+    return {
+      ...input,
+      minimum: typeof minimum === "number" ? minimum : modelBound(minimum, unit, constants).value,
+      maximum: typeof maximum === "number" ? maximum : modelBound(maximum, unit, constants).value,
+    };
+  }
   if ("value" in input) {
     const { value, ...rest } = input;
     return { minimum: value, maximum: value, ...rest };

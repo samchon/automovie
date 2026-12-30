@@ -277,6 +277,23 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
+        name: "the bow seat moves its full 600 mm while the stroke seat stays at the catch",
+        read: { type: "distance", from: { site: "strokeSeat" }, to: { site: "bowSeat" }, along: "z" },
+        equals: 2.39,
+        within: 1e-9,
+      },
+      {
+        name: "the stroke seat stays aft of amidships at the front edge of its pan",
+        read: { type: "distance", from: { at: {} }, to: { site: "strokeSeat" }, along: "z" },
+        equals: -1.08,
+        within: 1e-9,
+      },
+      {
+        name: "the stroke footplates remain clear of the narrower hull",
+        read: { type: "gap", from: ["strokeLeft-footplate", "strokeRight-footplate"], to: ["shell"] },
+        least: 0.002,
+      },
+      {
         name: "the bow seat ends its slide before the deck",
         read: { type: "gap", from: ["bow-seat"], to: ["deck-fore"] },
         least: 0.1,

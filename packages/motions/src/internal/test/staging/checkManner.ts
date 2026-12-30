@@ -5,14 +5,16 @@ import { AutoMovieMotionVariation } from "../../../primitives/variation/AutoMovi
 import { during } from "../../statement/during";
 import type { IPlayedActs } from "./IPlayedActs";
 import { STAGE_START } from "./STAGE_START";
+import { assertJoined } from "./assertJoined";
 import { assertNear } from "./assertNear";
 import { playActs } from "./playActs";
+import { stageWork } from "./stageWork";
 import { withStageCompiler } from "./withStageCompiler";
 
 /**
  * Two bodies do the same act with drawn numbers, and a manner names the act of the first one alone.
  *
- * One seed repeats every number and another seed draws other ones, each within its spread. The act
+ * Both seeds repeat their distinct draws in fresh sessions, each within its spread. The act
  * that the manner does not name has the means, and what both must do holds under every seed.
  */
 export function checkManner<Name extends string>({ seconds, gravity, props = [], body, act, drawn, read, holds }: checkManner.IProps<Name>): void {
@@ -34,16 +36,24 @@ export function checkManner<Name extends string>({ seconds, gravity, props = [],
         AutoMovieMotionVariation.manner({ id: "mood", body: "named", during: during(STAGE_START, null), of: [named[0].id], seed }),
       ],
     });
-    return PAIR.map((id) => {
+    const readings = PAIR.map((id) => {
       holds(played, id);
       return read(played, id);
     }) as [Readonly<Record<Name, number>>, Readonly<Record<Name, number>>];
+    return { played, readings };
   };
-  const first = measure(7);
-  // A second read from the same store can return the first solve verbatim.
-  const again = withStageCompiler.fresh(() => measure(7));
-  assert.deepEqual(again, first, "one seed repeats every number in a fresh session");
-  const other = measure(19);
+  const replay = (seed: number) => {
+    const original = measure(seed);
+    withStageCompiler.fresh(() => {
+      const next = measure(seed);
+      stageWork.current()?.mark("compare replay", { seed });
+      assert.deepEqual(next.readings, original.readings, `seed ${seed} must repeat in a fresh session`);
+      assertJoined.replay(original.played, next.played);
+    });
+    return original.readings;
+  };
+  const first = replay(7);
+  const other = replay(19);
   for (const name of names) {
     const { mean, spread, error } = drawn[name];
     for (const [named, beside] of [first, other]) {

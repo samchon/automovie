@@ -1,9 +1,11 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { AutoMovieArchetypeLoadingTower } from "../../models/architecture/structure/AutoMovieArchetypeLoadingTower";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { LOADING_TOWER_REFERENCE as REF } from "../mounted-fixtures/LOADING_TOWER_REFERENCE";
 import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
 import { LOADING_TOWER_UNITS } from "../mounted-fixtures/LOADING_TOWER_UNITS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -17,22 +19,6 @@ import { apertureSite } from "./apertureSite";
 import { padSite } from "./padSite";
 
 type Dimension = AutoMovieArchetypeLoadingTower.Dimension;
-
-const REF = {
-  width: 2.2,
-  depth: 2.3,
-  platformHeight: 2.7,
-  gangwayDepth: 0.95,
-  boardingHeight: 0.35,
-  boardingDepth: 0.85,
-  thickness: 0.12,
-  doorWidth: 1.23,
-  doorHeight: 2.05,
-  parapetHeight: 0.94,
-  wheelRadius: 0.44,
-  wheelWidth: 0.16,
-  mass: 200,
-} as const;
 
 /**
  * Declare a wheeled timber loading tower with rear boarding slab, upper platform,
@@ -284,7 +270,7 @@ export function declareLoadingTowerPart(
           ["rear", -1 as const],
           ["front", 1 as const],
         ] as const) {
-          const z = M.times(zSign * 0.5, wheelbase);
+          const z = M.times(M.times(zSign, 0.5), wheelbase);
           const wheelCenterX = M.times(out, M.plus(halfW, wheelHalf));
           const hubCenterX = M.times(out, M.plus(M.plus(halfW, wheelWidth), M.times(0.5, hubReach)));
           const jointId = `${side}-${end}-wheel`;
@@ -328,8 +314,8 @@ export function declareLoadingTowerPart(
           bands[jointId] = {
             at: A.ref(jointId, `joint/${jointId}`),
             axis: { joint: jointId },
-            coaxialGap: 0.001,
-            coaxialAngle: 0.5,
+            coaxialGap: 0,
+            coaxialAngle: 0,
             radius: wheelRadius,
             interval: [M.times(-1, wheelHalf), wheelHalf],
             material: "wood",
@@ -339,6 +325,7 @@ export function declareLoadingTowerPart(
 
       return declareStandingBodies({
         base: "tower",
+        rig: { symmetries: sidesAlike([["left-front-wheel", "right-front-wheel"], ["left-rear-wheel", "right-rear-wheel"]]) },
         totalKg: mass,
         bodies,
         joints,

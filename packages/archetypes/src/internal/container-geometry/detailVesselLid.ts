@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { sum } from "../authored-measures/sum";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -12,13 +13,13 @@ export function detailVesselLid(
 ): AutoMovieArchetypeDetail.ISelection<Dimension>["drawings"] {
   const outer = difference<Dimension>(
     scaled(0.5, quantity<Dimension>("diameter")),
-    wall + slack,
+    sum<never>(wall, slack),
   );
   return [
     {
       part: "lid-lip",
       form: turnedWall<Dimension>({
-        foot: difference(outer, 0.3 * plate),
+        foot: difference(outer, scaled<never>(0.3, plate)),
         rim: outer,
         wall: plate,
         height: lip,

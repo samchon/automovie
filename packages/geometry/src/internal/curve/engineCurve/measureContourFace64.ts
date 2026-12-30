@@ -1,10 +1,7 @@
 import { type AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IAutoMovieMeasureContourFace64 } from "../../../geometry/curve/IAutoMovieMeasureContourFace64";
-import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
 import { hypotBinary64 } from "../../binary64/binary64Operations";
-import { scale as scale64 } from "../engineCurveMath64/scale";
-import { sub as sub64 } from "../engineCurveMath64/sub";
 
 /** Measure a contour face's area by the millimetre and metre predicates. */
 export function measureContourFace64(
@@ -12,25 +9,29 @@ export function measureContourFace64(
   q: AutoMovieVector3Tuple,
   r: AutoMovieVector3Tuple,
 ): IAutoMovieMeasureContourFace64.IResult {
-  const normal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
-    sub64(q, p),
-    sub64(r, p),
-  );
-  const length: number = hypotBinary64(normal[0], normal[1], normal[2]);
-  const output: AutoMovieVector3Tuple[] = [p, q, r].map(
-    (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
-      scale64(point, 0.001),
-  );
-  const metresNormal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
-    sub64(output[1], output[0]),
-    sub64(output[2], output[0]),
-  );
+  function area(
+    x: number, y: number, z: number,
+    u: number, v: number, w: number,
+    a: number, b: number, c: number,
+  ): number {
+    const ax: number = u - x;
+    const ay: number = v - y;
+    const az: number = w - z;
+    const bx: number = a - x;
+    const by: number = b - y;
+    const bz: number = c - z;
+    return hypotBinary64(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx);
+  }
+  const [px, py, pz] = p;
+  const [qx, qy, qz] = q;
+  const [rx, ry, rz] = r;
   return {
-    millimetresSquared: length,
-    metresSquared: hypotBinary64(
-      metresNormal[0],
-      metresNormal[1],
-      metresNormal[2],
+    millimetresSquared: area(px, py, pz, qx, qy, qz, rx, ry, rz),
+    // Conversion can collapse distinct source points in the published mesh.
+    metresSquared: area(
+      px * 0.001, py * 0.001, pz * 0.001,
+      qx * 0.001, qy * 0.001, qz * 0.001,
+      rx * 0.001, ry * 0.001, rz * 0.001,
     ),
   };
 }

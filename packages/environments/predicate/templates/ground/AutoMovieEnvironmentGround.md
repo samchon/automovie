@@ -2,8 +2,10 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#api-composition
 
-`compose` calls `src/internal/templates/declareGround.ts`, which uses only the public `AutoMovieEnvironmentSpace.compose`. It declares one terrain entry carrying the stated `paths` and the landmarks' points as amenities, then one entry per landmark placed `on` its amenity with the optional `by` contact. The compiler finds the ground height. `src/templates/ground/AutoMovieEnvironmentGround.test.ts` checks seeded planting across edits, a covered and an open landmark, and two parcels, and `src/internal/test/relations.test.ts` places a landmark by its base port and reports an absent contact.
+`compose` calls `src/internal/templates/declareGround.ts`, which now passes the terrain, points and placed entries to public `Site.terrain` instead of constructing a second terrain layout. Its helper `src/internal/primitives/declareTerrainSpace.ts` calls public `Feature.terrain` and `Space.compose`. The earlier placement observations predate this shared declaration path. `src/templates/ground/AutoMovieEnvironmentGround.test.ts` checks seeded planting, cover and parcels. `Ground.compose adds a path and retains the named landmarks across edits` in `src/internal/test/editedSpaces.test.ts` now adds a path, reads its start anchor, and adds, removes and reorders landmarks against a fresh compiler.
 
-Missing proof: every case passes an empty `paths` list, so the input has no shown effect through this function, and no case adds, removes or reorders landmarks to check that the retained ones keep identity and draws. Owner: Environments tests. Repair: compose with a non-empty path and a landmark beside it, then edit the landmark list.
+In earlier checks the new path exposed its start anchor. After the landmark edits, each retained name matched a fresh compile.
+
+The template assigns the space id to the layout, forwards the seed and declares one terrain entry named `ground`. It retains relief and surface fields, takes paths from the caller, and maps each point to one amenity. Each landmark references `["ground", "amenities", point.id]` and supplies its own content and optional mount. `places supplied loads and landmarks by their base ports` in `src/internal/test/relations.test.ts` checks the contact through the compiler. Its earlier placement result leaves the named landmark's draw and independent control after replacing one landmark unverified on the same revision.
 
 - satisfied: false

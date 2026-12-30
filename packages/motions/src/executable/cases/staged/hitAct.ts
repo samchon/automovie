@@ -102,7 +102,8 @@ export namespace hitAct {
     return [
       ...(waits ? [AutoMovieMotionContact.hold({ id: `${struck.body} waits`, location: here(), from: STAGE_START, a: bodyWish.aimed(person, meets, toward), b: struck.frame, lasts: contact, stance: UNSTATED }), seen.moved(struck.frame, STAGE_START.id, `${id}/contact`, { most: 0.01 })] : []),
       AutoMovieMotionSport.implementHit({
-        id, location: here(), from, end, target: shifted(bodyWish.spot(person, meets), outside), windup: { type: "place", turn: limbs.metres(subtract(subtract(back, meets), outside), person) }, between: { a: striker, b: { bodies: [struck.body] } }, law: { type: "solid" },
+        // Where the end goes on to gives it its speed.
+        id, location: here(), from, end, target: shifted(bodyWish.spot(person, meets), outside), speed: null, windup: { type: "place", turn: limbs.metres(subtract(subtract(back, meets), outside), person) }, between: { a: striker, b: { bodies: [struck.body] } }, law: { type: "solid" },
         struck: struck.frame, leaves: typeof leaves === "number" ? { type: "speed", in: bodyWish.spot(person, meets), velocity: { linear: scale(toward, leaves) }, speedTolerance: 0.05 * leaves + 0.1 } : { type: "place", ...leaves },
         preparation, delivery, finish, grips, holds: null, goes: null, raises: [], returns, bearings: [], balanced: [], root: null, named: [], free: [],
       }),

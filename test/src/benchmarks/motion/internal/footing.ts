@@ -100,10 +100,10 @@ function stand(
       ...(scene === "stance" ? [
         { type: "instant" as const, id: "close", at: { type: "second" as const, second: 2 } },
         AutoMovieMotionStance.still({ id: "first", from, body: "a", lasts: { ...from, offset: 0.8 }, balanced: false }),
-        AutoMovieMotionStance.still({ id: "rest", from: stood, stood, body: "a", lasts: null }),
+        AutoMovieMotionStance.still({ id: "rest", from: stood, stood, body: "a", balanced: true, lasts: null }),
       ] : [
         AutoMovieMotionDance.sway({
-          id: "dances", from, body: "a", opens: 0.6, seconds: 0.5, passes: 1, ends: "far",
+          id: "dances", from, body: "a", opens: 0.6, seconds: 0.5, overlap: 0.2, passes: 1, ends: "far",
           closes: 0.4, aside: 0.04, trails: 0.2, sinks: 0.02,
         }),
       ]),

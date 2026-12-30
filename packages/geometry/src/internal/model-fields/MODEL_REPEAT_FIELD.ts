@@ -14,6 +14,24 @@ import { modelAxesField } from "./modelAxesField";
 export const MODEL_REPEAT_FIELD: ModelField.IRecord<IAutoMovieModelRepeat> = {
   fields: {
     parts: MODEL_PLACE.parts,
+    cross: {
+      fields: {
+        along: MODEL_PLACE.fixed,
+        count: MODEL_PLACE.ratio,
+        spacing: MODEL_PLACE.metres,
+        first: MODEL_PLACE.ratio,
+      },
+    },
+    fill: {
+      fields: {
+        length: MODEL_PLACE.fixed,
+        exclude: { list: { list: MODEL_PLACE.metres } },
+        intervals: { fields: {
+          only: { list: MODEL_PLACE.ratio },
+          except: { list: MODEL_PLACE.ratio },
+        } },
+      },
+    },
     joints: { list: MODEL_JOINT_FIELD },
     sites: { list: MODEL_SITE_FIELD },
     couplings: { list: MODEL_COUPLING_FIELD },
@@ -48,6 +66,7 @@ export const MODEL_REPEAT_FIELD: ModelField.IRecord<IAutoMovieModelRepeat> = {
           },
           closed: MODEL_PLACE.fixed,
           turns: MODEL_PLACE.fixed,
+          sharedEnds: MODEL_PLACE.fixed,
           link: MODEL_PLACE.metres,
         },
         places: {

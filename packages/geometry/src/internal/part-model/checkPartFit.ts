@@ -1,6 +1,7 @@
 import type { IAutoMoviePartPort } from "@automovie/interface";
 
 import type { ModelIssues } from "../model-runtime/ModelIssues";
+import { sumRemainder } from "../scalar-arithmetic/sumRemainder";
 
 /**
  * Validate directional mount permission and radial fit clearance on a structural join.
@@ -122,7 +123,9 @@ export function checkPartFit(
   const delta: number = boreFit.radius - pilotFit.radius;
   const low: number = Math.max(pilotFit.clearance[0], boreFit.clearance[0]);
   const high: number = Math.min(pilotFit.clearance[1], boreFit.clearance[1]);
-  if (delta >= low && delta <= high) return true;
+  const residual = sumRemainder(boreFit.radius, -pilotFit.radius, delta);
+  if ((delta > low || (delta === low && residual >= 0)) &&
+      (delta < high || (delta === high && residual <= 0))) return true;
   issues.tell(
     "model.assembly",
     "range",

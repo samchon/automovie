@@ -14,6 +14,7 @@ import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 import { CLINICAL_COLORS } from "./CLINICAL_COLORS";
+import { HUB_SEAT_SHARE } from "./HUB_SEAT_SHARE";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
@@ -39,7 +40,7 @@ export function declareSyringe(
   const needleLength = quantity<Dimension>("needleLength");
   const needleDiameter = quantity<Dimension>("needleDiameter");
   const radius = scaled(0.5, barrelDiameter);
-  const bore = scaled(1 - 2 * build.wall, radius);
+  const bore = difference(radius, scaled(build.wall, barrelDiameter));
   const front = scaled(0.5, barrelLength);
   const back = scaled(-0.5, barrelLength);
   const plate = scaled(build.plate, barrelDiameter);
@@ -48,9 +49,8 @@ export function declareSyringe(
   const sealX = difference(front, plate);
   const rodX = difference(sealX, rodLength);
   const { shoulder, hub, rod } = build;
-  /** A place before the barrel, in its diameters. */
-  const ahead = (diameters: number) =>
-    sum(front, scaled(diameters, barrelDiameter));
+  const shoulderEnd = sum(front, scaled(shoulder.length, barrelDiameter));
+  const hubLength = scaled(hub.length, barrelDiameter);
   const lay = (part: string, x: typeof front | typeof sealX) =>
     placeAt<Dimension>(part, { x, y: axisY }, undefined, ALONG);
   return {
@@ -70,7 +70,7 @@ export function declareSyringe(
         roundPart<Dimension>(
           `mark${index}`,
           // Its face lies just off the barrel's, so that the two are not one plane.
-          scaled(1 + build.clear, radius),
+          sum(radius, scaled(build.clear, radius)),
           scaled(build.line, barrelLength),
           colors.marks,
           radius,
@@ -94,7 +94,7 @@ export function declareSyringe(
       roundPart(
         "hub",
         scaled(hub.width, radius),
-        scaled(hub.length, barrelDiameter),
+        hubLength,
         colors.hub,
       ),
       roundPart("needle", scaled(0.5, needleDiameter), needleLength, colors.needle),
@@ -113,10 +113,10 @@ export function declareSyringe(
         colors.plunger,
       ),
       // Its rim keeps just clear of the bore, so that the two are not one plane.
-      roundPart("seal", scaled(1 - build.clear, bore), plate, colors.seal),
+      roundPart("seal", difference(bore, scaled(build.clear, bore)), plate, colors.seal),
       roundPart(
         "thumbRest",
-        scaled(build.rest / 2, flangeDiameter),
+        scaled(build.rest, axisY),
         plate,
         colors.plunger,
       ),
@@ -128,8 +128,8 @@ export function declareSyringe(
         lay(`mark${index}`, scaled(share, barrelLength)),
       ),
       lay("shoulder", front),
-      lay("hub", ahead(shoulder.length)),
-      lay("needle", ahead(shoulder.length + hub.length)),
+      lay("hub", shoulderEnd),
+      lay("needle", sum(shoulderEnd, hubLength)),
       lay("seal", sealX),
       placeAt("rod", { x: rodX, y: axisY }, { x: "min" }),
       placeAt("rodRib", { x: rodX, y: axisY }, { x: "min" }),
@@ -158,8 +158,7 @@ export function declareSyringe(
           axes: "model",
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        width: scaled(build.rest, flangeDiameter),
-        depth: scaled(build.rest, flangeDiameter),
+        radius: scaled(build.rest, axisY),
       },
       {
         id: "barrelGrip",
@@ -187,6 +186,7 @@ export function declareSyringe(
       },
       {
         id: "needleTip",
+        surface: { type: "point" },
         at: {
           part: "needle",
           axes: "model",
@@ -196,10 +196,10 @@ export function declareSyringe(
       },
       {
         id: "capSeat",
+        surface: { type: "point" },
         at: {
           part: null,
-          // The cap goes a tenth of its hub over it.
-          offset: { x: ahead(shoulder.length + hub.length / 10), y: axisY },
+          offset: { x: sum(shoulderEnd, scaled(HUB_SEAT_SHARE, hubLength)), y: axisY },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },

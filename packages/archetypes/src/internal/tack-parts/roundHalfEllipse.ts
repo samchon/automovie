@@ -16,18 +16,9 @@ export function roundHalfEllipse(
   aside: IStandingBodies.Measure,
   out: IStandingBodies.Measure,
 ])[] {
-  return EIGHTHS.map(([aside, out]) => [
-    M.times(aside, across),
-    M.times(out, depth),
+  const corner: IStandingBodies.Measure = M.over(1, M.cosine(22.5));
+  return [0, 45, 90, 135, 180].map((angle) => [
+    M.times(M.times(corner, M.cosine(angle)), across),
+    M.times(M.times(corner, M.sine(angle)), depth),
   ]);
 }
-
-/** Half a regular octagon round a circle of radius 1, a corner at each end: 1 / cos 22.5°. */
-const CORNER: number = Math.sqrt(4 - 2 * Math.SQRT2);
-const EIGHTHS: readonly (readonly [number, number])[] = [
-  [CORNER, 0],
-  [CORNER * Math.SQRT1_2, CORNER * Math.SQRT1_2],
-  [0, CORNER],
-  [-CORNER * Math.SQRT1_2, CORNER * Math.SQRT1_2],
-  [-CORNER, 0],
-];

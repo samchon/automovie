@@ -191,15 +191,16 @@ export function layWay(
     stands: readonly number[],
   ): IAutoMovieStagedCurve {
     // A way over its seconds has further corners at which nothing turns, so the stretches are found by their order.
+    const cornerAts: ReadonlySet<number> = new Set(corners.map((one) => one.at));
     const opens: (readonly [number, number])[] = [];
     let index: number = 0;
     for (
       const at of
-      [...new Set([...shape.corners, ...corners.map((one) => one.at)])].sort(
+      [...new Set([...shape.corners, ...cornerAts])].sort(
         (a, b) => a - b,
       )
     ) {
-      const turns: boolean = corners.some((one) => one.at === at);
+      const turns: boolean = cornerAts.has(at);
       if (turns) opens.push([stands[index]!, stands[index + 1]!]);
       index += turns ? 2 : 1;
     }

@@ -26,7 +26,7 @@ type IPose = IExerciseCourse.IPose;
  * repetition `n`, counted from 1, `held<n>` the end of the rest there and `high<n>` the highest.
  *
  * All lengths, degrees and seconds are chosen. The ankle bends up by 13 degrees alone, so with a
- * flat foot the hips go back about as far as a thigh is long. Two repetitions are usual.
+ * flat foot the hips go back about as far as a thigh is long.
  */
 export const ONE_LEG_EXERCISES = {
   reverseLunge: (p) => reverseLunge(p, -0.409),
@@ -62,7 +62,7 @@ function reverseLunge(p: IBody, y: number): IExerciseCourse {
   return {
     ...STANDING,
     rests: p.feet(),
-    set: p.set(p.turns(2, p.pairs(1)), (side) => {
+    set: p.set(p.turns, (side) => {
       const rear: AutoMovieBodySide = otherOf(side);
       return {
         positions: stepped(
@@ -111,7 +111,7 @@ function lateralLunge(p: IBody): IExerciseCourse {
   return {
     ...STANDING,
     rests: p.feet(),
-    set: p.set(p.same(2), () => ({
+    set: p.set(p.same, () => ({
       positions: stepped(
         { ...over(p.other), arms: HANGING },
         swing,
@@ -137,10 +137,10 @@ function lateralLunge(p: IBody): IExerciseCourse {
 
 /** Lunge ahead, bring the rear foot up beside the front one, and lunge with the other leg. */
 function walkingLunge(p: IBody, rest: number, pause: number): IExerciseCourse {
-  const times: readonly number[] = p.times(2);
-  const worked = (n: number): AutoMovieBodySide => (n % 2 === 1
-    ? p.side
-    : p.other);
+  const times: readonly number[] = p.times();
+  // Use the same ordered pair for the postures and each foot's contact spans.
+  const sequence = times.flatMap(() => p.pairs).slice(0, times.length);
+  const worked = (n: number): AutoMovieBodySide => sequence[n - 1]!;
   // Each repetition has a place of its own, so all of them are the way.
   return { goes: {
     positions: [
@@ -156,7 +156,13 @@ function walkingLunge(p: IBody, rest: number, pause: number): IExerciseCourse {
           { name: `apart${n}`, arrives: SWING, hips: apart, arms: HANGING }, { ...low, name: `low${n}`, arrives: DOWN }, ...(pause === 0 ? [] : [{ ...low, name: `held${n}`, arrives: pause }]),
           { name: `high${n}`, arrives: UP, hips: apart, arms: HANGING },
           { name: `up${n}`, arrives: SWING, ...over(lead), arms: HANGING, feet: swung(otherOf(lead)) },
-          { name: `home${n}`, arrives: SWING, ...over(lead), arms: HANGING },
+          {
+            name: `home${n}`, arrives: SWING, ...over(lead), arms: HANGING,
+            // With no pause the returning sole passes through home on its way into the next stride.
+            ...(rest === 0 && n < times.length
+              ? { feet: [p.footRaised(otherOf(lead), p.legs({ x: 0, y: 0, z: strides(n) }))] }
+              : {}),
+          },
         ];
       }),
       { ...RESTS, hips: p.legs({ z: strides(times.length) }) },
@@ -167,9 +173,9 @@ function walkingLunge(p: IBody, rest: number, pause: number): IExerciseCourse {
         ...times.flatMap((n, done): readonly IContact[] => {
           const leads: boolean = worked(n) === foot;
           const since = landing(done);
-          const loaded: string = n > 1 && rest === 0 ? `home${n - 1}` : `load${n}`;
+          if (leads && n > 1 && rest === 0) return [];
           const place: sized.IShift = p.legs({ z: strides(done) });
-          return leads ? p.stands(foot, since, loaded, place)
+          return leads ? p.stands(foot, since, `load${n}`, place)
             // The heel comes up as the hips go ahead, and the ball bears on.
             : [p.footing(`${foot}Heel`, place, { from: since, to: `out${n}`, sets: null }), p.footing(`${foot}ToePads`, place, { from: since, to: `high${n}`, sets: null })];
         }),
@@ -197,7 +203,7 @@ function onOneLeg(p: IBody, high: IPose, low: IPose): IExerciseCourse {
       ],
       balanced: [{ from: "begin", to: null }],
     },
-    set: p.set(p.same(2), () => ({
+    set: p.set(p.same, () => ({
       positions: [
         { ...low, name: "low", arrives: DOWN },
         { ...low, name: "held", arrives: PAUSE },

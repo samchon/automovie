@@ -1,34 +1,28 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
 import { partPort } from "../part-templates/partPort";
 import { dressOf } from "../sport-parts/dressOf";
 import { TACK_DRESSES } from "../tack/TACK_DRESSES";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import type { PartMeasure } from "./PartMeasure";
 
 /**
  * Pure declarative quadruped neck collar and lead rope assembly.
  */
-export function declareQuadrupedLeadPart(input: {
-  readonly neckRadius?: PartMeasure;
-  readonly width?: PartMeasure;
-  readonly thickness?: PartMeasure;
-  readonly leadLength?: PartMeasure;
-  readonly leadRadius?: PartMeasure;
-  readonly side?: "left" | "right";
-  readonly massKg?: number;
-  readonly material?: string;
-} = {}): IAutoMoviePartAssembly {
+export function declareQuadrupedLeadPart(
+  input: AutoMovieArchetypeQuadrupedLead.IPartParams = {},
+): IAutoMoviePartAssembly {
   const neckRadius = input.neckRadius ?? 0.08;
   const width = input.width ?? 0.03;
   const thickness = input.thickness ?? 0.005;
   const leadLength = input.leadLength ?? 1.5;
   const leadRadius = input.leadRadius ?? 0.006;
   const side: "left" | "right" = input.side ?? "left";
-  const massKg: number = input.massKg ?? 0.25;
+  const massKg = input.massKg ?? 0.25;
   const material: string = input.material ?? "leather";
 
   const outerRadius = sum(neckRadius, thickness);
@@ -61,12 +55,14 @@ export function declareQuadrupedLeadPart(input: {
           xyz: [scaled(sideSign, outerRadius), 0, 0],
           xyzw: side === "left" ? PART_FRAMES.Y_TO_POS_X : PART_FRAMES.Y_TO_NEG_X,
         },
+        holds: { turnY: { type: "open" } },
         surface: { type: "round", radius: scaled(2, leadRadius) },
       },
     },
     drawing: dressOf(TACK_DRESSES.worn, "collar"),
   });
 
+  const grip = partPort([0, scaled(0.8, leadLength), 0], "support", SITE_FRAMES.OUT_POS_Z_ALONG_POS_Y);
   const lead = A.leaf({
     element: {
       shape: {
@@ -82,11 +78,13 @@ export function declareQuadrupedLeadPart(input: {
     },
     ports: {
       ring: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
+      grip,
       end: partPort([0, leadLength, 0], "support", PART_FRAMES.IDENTITY),
     },
     sites: {
       lead: {
-        frame: { xyz: [0, scaled(0.8, leadLength), 0], xyzw: PART_FRAMES.IDENTITY },
+        frame: grip.frame,
+        holds: { turnX: { type: "open" } },
         surface: { type: "span", length: scaled(0.15, leadLength), radius: leadRadius },
       },
     },
@@ -105,6 +103,7 @@ export function declareQuadrupedLeadPart(input: {
       base: A.ref("collar", "base"),
       leadRing: A.ref("collar", "leadRing"),
       leadEnd: A.ref("lead", "end"),
+      lead: A.ref("lead", "grip"),
     },
     controls: {
       leadSwivel: { joint: "leadSwivel" },

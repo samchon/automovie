@@ -3,6 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeMoldedCrate } from "../../models/props/container/AutoMovieArchetypeMoldedCrate";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import type { IScenicContainerInputs } from "../container-geometry/IScenicContainerInputs";
 import { MOLDED_CRATE_BUILD } from "../container-geometry/MOLDED_CRATE_BUILD";
 import { BAR_LAYS } from "../object-parts/BAR_LAYS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -18,7 +19,7 @@ type Measure = IObjectPart.Measure;
 /** An open crate with ribbed walls, which hands lift under its side rails. */
 export function declareMoldedCratePart(
   params: AutoMovieArchetypeMoldedCrate.IPartParams,
-  published: Readonly<Record<AutoMovieArchetypeMoldedCrate.Dimension, number>>,
+  published: Readonly<Record<IScenicContainerInputs.Dimension, number>>,
 ): IAutoMoviePartAssembly {
   const { floor, wall, hold } = MOLDED_CRATE_BUILD;
   const matter: IObjectPart.Matter = "plastic";
@@ -38,7 +39,7 @@ export function declareMoldedCratePart(
     at: [scaled<string>(left, x), y, scaled<string>(front, z)],
     turn: BAR_LAYS["z-y"].site,
     // Without a breadth the hand has the rim as far as its end.
-    surface: { type: "rectangle", width: hold.breadth ?? 2 * hold.fromEnd, depth: box.wall },
+    surface: { type: "rectangle", width: hold.breadth ?? scaled<string>(2, hold.fromEnd), depth: box.wall },
     matter,
   });
   return declareObjectPart({

@@ -43,6 +43,29 @@ describe("Whose movement is settled first", (): void => {
       assert.deepEqual(order(props), expected);
       assert.deepEqual(order({ ...props, staging: { ...staging } }), expected);
     }
+
+    // Verify prepareSets work-count reuse across schedule updates on unchanged statements.
+    const staging = read([goal("reaches", "one", "two", "early")]);
+    const rawReads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
+    const spyReads = (counter: () => void) => new Proxy(rawReads, {
+      get(target, prop, receiver) {
+        if (prop === "statements") counter();
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    let boundReads: number = 0;
+    let plainReads: number = 0;
+    const boundSpied = spyReads(() => { ++boundReads; });
+    const plainSpied = spyReads(() => { ++plainReads; });
+    const bound = AutoMovieKinematicsStretchOrder.bind();
+    for (const end of [3, 4, 5, 6]) {
+      const schedule = cutStaged(staging, end);
+      const gotBound = bound({ staging: { ...staging }, schedule, reads: boundSpied, open: [] });
+      const gotPlain = AutoMovieKinematicsStretchOrder.order({ staging, schedule, reads: plainSpied, open: [] });
+      assert.deepEqual(gotBound, gotPlain);
+    }
+    // Bound reuses prepareSets across shallow-cloned stagings with updated schedules, avoiding repeated set preparation.
+    assert.ok(boundReads < plainReads, `bound ${boundReads} < plain ${plainReads}`);
   });
   const orderOf = (staging: IAutoMovieResolvedStaging, open: Free = []): readonly AutoMovieKinematicsStretchOrder.IStep[] =>
     acceptStaged(AutoMovieKinematicsStretchOrder.order({
@@ -61,6 +84,20 @@ describe("Whose movement is settled first", (): void => {
 
   test("a target that does not depend on the other comes first, with its whole movement", (): void => {
     assert.deepEqual(spans([goal("reaches", "one", "two", "late")]), [[[1, 0, 3]], [[0, 0, 3]]]);
+  });
+
+  test("a held future target orders an independent flight without reversing a causal dependency", () => {
+    const ahead = (body: string, to: string): IAutoMovieStagingStatement => {
+      const ask = goal("preview-" + body, body, to, "early");
+      assert.ok(ask.type === "goal" && ask.aim.type === "frame");
+      return { ...ask, aim: { ...ask.aim, in: { type: "held", frame: ask.aim.in, at: at("late") } } };
+    };
+    const first = ahead("one", "two");
+    const reverse = goal("answers", "two", "one", "late");
+    assert.deepEqual(spans([first]), [[[1, 0, 3]], [[0, 0, 3]]]);
+    assert.deepEqual(spans([first, reverse]), spans([reverse]));
+    assert.deepEqual(spans([first, ahead("two", "one")]), spans([]));
+    assert.deepEqual(spans([first]), [[[1, 0, 3]], [[0, 0, 3]]]);
   });
 
   test("two that go to each other at one moment are one step", (): void => {

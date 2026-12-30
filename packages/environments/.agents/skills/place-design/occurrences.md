@@ -1,11 +1,11 @@
 # Occurrences
 
-An occurrence is one named placement of a thing or place. Use one registered definition when edits should reach all its occurrences.
+Treat each named placement of a thing or place as one occurrence. Use one registered definition when edits should reach all its occurrences.
 
 ## Identity
 
-- Identify each occurrence by its path of authored names and keys. A list index cannot identify it.
-- Derive variation from the seed and key. Adding, removing or reordering a key must preserve the names, contents and draws of the others.
+- Identify each occurrence by its path of authored names and keys. Never use a list index as its identity.
+- Declare the seed and key for the compiler to derive variation. Preserve other occurrences' names, contents and draws when adding, removing or reordering a key.
 - Address controls and state by occurrence path so opening a door on one floor leaves its counterpart closed.
 - Replace one occurrence's contents by key without copying the definition.
 

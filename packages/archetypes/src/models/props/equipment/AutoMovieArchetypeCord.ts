@@ -35,7 +35,7 @@ export namespace AutoMovieArchetypeCord {
   }
 
   /**
-   * The straight stiff line as a composable part, the rope of {@link REFERENCE} where the
+   * The straight line as a composable part, the rope of {@link REFERENCE} where the
    * author states no other.
    *
    * It lies as {@link create} lays it. Each end is a site to hold and a port of the same name
@@ -51,6 +51,9 @@ export namespace AutoMovieArchetypeCord {
   /** What differs from the reference line of a model, metres and `kg/m`. */
   export interface IPartParams
     extends Readonly<Partial<Record<Dimension, PartMeasure>>> {
+    /** Measured properties of the line. Omit for a rigid line. */
+    readonly matter?: IAutoMovieModelLine.IMatter;
+
     /** The line; `rope` when absent. */
     readonly model?: Model;
   }

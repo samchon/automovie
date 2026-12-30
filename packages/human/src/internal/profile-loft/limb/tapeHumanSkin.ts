@@ -1,16 +1,11 @@
 import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
+import { prepareHumanTape } from "./prepareHumanTape";
 import type { shapeHumanLimb } from "./shapeHumanLimb";
 import { tapeHumanPoints } from "./tapeHumanPoints";
 
 const N: number = HUMAN_TAPE_DIRECTIONS.length;
 const COS: Float64Array = Float64Array.from(HUMAN_TAPE_DIRECTIONS, ({ cos }) => cos);
 const SIN: Float64Array = Float64Array.from(HUMAN_TAPE_DIRECTIONS, ({ sin }) => sin);
-const XS: Float64Array = new Float64Array(N);
-const YS: Float64Array = new Float64Array(N);
-const DEQUE_X: Float64Array = new Float64Array(2 * N + 2);
-const DEQUE_Y: Float64Array = new Float64Array(2 * N + 2);
-
-const DEQUE_D: Uint16Array = new Uint16Array(2 * N + 2);
 
 /** Absolute lifts do not move when a free station's mean radius changes. */
 function lift(terms: shapeHumanLimb.ITerms, degree: number): number {
@@ -36,7 +31,7 @@ const cross = (
  * Strictly positive radii sampled in polar order (`0..359` degrees) form a
  * star-shaped simple polygon whose exact convex hull is computed in O(N) by
  * Melkman's algorithm (1987) without sorting or per-point tuple allocation.
- * Any non-positive radius or collinear start falls back to the general hull.
+ * Non-positive radii and wholly collinear samples use the general hull.
  *
  * @param radius From the middle of the section to the skin in a direction in degrees,
  *   or 360 pre-sampled radii at `0..359` degrees.
@@ -46,8 +41,12 @@ const cross = (
  */
 export function tapeHumanSkin(
   radius: ((direction: number) => number) | ArrayLike<number>,
-  growth?: { readonly terms: shapeHumanLimb.ITerms | undefined; value: number },
+  growth?: { readonly terms: shapeHumanLimb.ITerms | undefined; value: number; readonly radial?: Float64Array },
+  workspace: ReturnType<typeof prepareHumanTape> = prepareHumanTape(),
 ): number {
+  const { XS, YS, DEQUE_X, DEQUE_Y, DEQUE_D } = workspace;
+  const radial: Float64Array | undefined = growth?.radial;
+  radial?.fill(0);
   if (growth) growth.value = 0;
   let positive: boolean = true;
   // A callback or indexed getter can itself read a tape. Finish all
@@ -89,6 +88,11 @@ export function tapeHumanSkin(
     }
     const length = Math.sqrt(dx2 * dx2 + dy2 * dy2);
     directPerim += length;
+    if (radial) {
+      const j: number = i + 1 === N ? 0 : i + 1;
+      radial[i] = radial[i]! - (dx2 * COS[i]! + dy2 * SIN[i]!) / length;
+      radial[j] = radial[j]! + (dx2 * COS[j]! + dy2 * SIN[j]!) / length;
+    }
     if (marks) {
       const j = i + 1 === N ? 0 : i + 1;
       const nextLift = lift(marks, j);
@@ -105,36 +109,40 @@ export function tapeHumanSkin(
     if (growth) growth.value = directPerim - correction;
     return directPerim;
   }
-  const initialTurn: number = cross(XS[0]!, YS[0]!, XS[1]!, YS[1]!, XS[2]!, YS[2]!);
-  if (initialTurn === 0) {
+  radial?.fill(0);
+  // Polar order puts the middle of a flat starting wall between its
+  // ends. Seed the hull with those ends and the first ray off the wall
+  // so both the lift and radial derivatives keep their angular indices.
+  let third = 2;
+  let initialTurn = 0;
+  for (; third < N; ++third) {
+    initialTurn = cross(XS[0]!, YS[0]!, XS[third - 1]!, YS[third - 1]!, XS[third]!, YS[third]!);
+    if (initialTurn !== 0) break;
+  }
+  if (third === N) {
     const points: [number, number][] = new Array(N);
     for (let i: number = 0; i < N; ++i) points[i] = [XS[i]!, YS[i]!];
     return tapeHumanPoints(points);
   }
   let bot: number = N;
   let top: number = N + 3;
-  if (marks) {
-    DEQUE_D[top] = 2;
-    DEQUE_D[bot] = 2;
-    DEQUE_D[bot + 1] = initialTurn > 0 ? 0 : 1;
-    DEQUE_D[bot + 2] = initialTurn > 0 ? 1 : 0;
+  const first = initialTurn > 0 ? 0 : third - 1;
+  const second = initialTurn > 0 ? third - 1 : 0;
+  if (marks || radial) {
+    DEQUE_D[top] = third;
+    DEQUE_D[bot] = third;
+    DEQUE_D[bot + 1] = first;
+    DEQUE_D[bot + 2] = second;
   }
-  if (initialTurn > 0) {
-    DEQUE_X[bot + 1] = XS[0]!;
-    DEQUE_Y[bot + 1] = YS[0]!;
-    DEQUE_X[bot + 2] = XS[1]!;
-    DEQUE_Y[bot + 2] = YS[1]!;
-  } else {
-    DEQUE_X[bot + 1] = XS[1]!;
-    DEQUE_Y[bot + 1] = YS[1]!;
-    DEQUE_X[bot + 2] = XS[0]!;
-    DEQUE_Y[bot + 2] = YS[0]!;
-  }
-  DEQUE_X[bot] = XS[2]!;
-  DEQUE_Y[bot] = YS[2]!;
-  DEQUE_X[top] = XS[2]!;
-  DEQUE_Y[top] = YS[2]!;
-  for (let i: number = 3; i < N; ++i) {
+  DEQUE_X[bot + 1] = XS[first]!;
+  DEQUE_Y[bot + 1] = YS[first]!;
+  DEQUE_X[bot + 2] = XS[second]!;
+  DEQUE_Y[bot + 2] = YS[second]!;
+  DEQUE_X[bot] = XS[third]!;
+  DEQUE_Y[bot] = YS[third]!;
+  DEQUE_X[top] = XS[third]!;
+  DEQUE_Y[top] = YS[third]!;
+  for (let i: number = third + 1; i < N; ++i) {
     const vx: number = XS[i]!;
     const vy: number = YS[i]!;
     if (
@@ -155,7 +163,7 @@ export function tapeHumanSkin(
     --bot;
     DEQUE_X[bot] = vx;
     DEQUE_Y[bot] = vy;
-    if (marks) {
+    if (marks || radial) {
       DEQUE_D[top] = i;
       DEQUE_D[bot] = i;
     }
@@ -175,6 +183,12 @@ export function tapeHumanSkin(
     const dy: number = y - prevY;
     const length = Math.sqrt(dx * dx + dy * dy);
     perimeter += length;
+    if (radial) {
+      const j: number = DEQUE_D[idx]!;
+      const i: number = DEQUE_D[bot + k - 1]!;
+      radial[i] = radial[i]! - (dx * COS[i]! + dy * SIN[i]!) / length;
+      radial[j] = radial[j]! + (dx * COS[j]! + dy * SIN[j]!) / length;
+    }
     if (marks) {
       const j = DEQUE_D[idx]!;
       const nextLift = lift(marks, j);

@@ -19,7 +19,9 @@ export function statedLaws(
       !laws.has(law.id) &&
       [law.id, ...lawLeaders(law)].every((id) => single.has(id))
     )
-      laws.set(law.id, law);
+      laws.set(law.id, coupling.type === "table"
+        ? { ...law, terms: [{ type: "table", id: coupling.leader.of, table: coupling.rows, stay: true }] }
+        : law);
   }
   return [...laws.values()];
 }

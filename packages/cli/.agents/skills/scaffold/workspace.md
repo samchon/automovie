@@ -6,4 +6,4 @@ Add the folder's literal path only if no pattern covers it. Reject uncovered pat
 
 Add only missing catalog entries using the [dependency rules](dependencies.md). Preserve other settings even when a YAML anchor shares a mapping.
 
-Extend the default catalog in place. pnpm rejects a file with both a top-level `catalog` and `catalogs.default`.
+Extend the default catalog in place. Never combine a top-level `catalog` and `catalogs.default`.

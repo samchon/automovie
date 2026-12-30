@@ -30,7 +30,7 @@ import { archetypeSmokeCases } from "../src/smoke/catalogue/archetypeSmokeCases"
 import { checkGuide, checkSearch } from "../src/smoke/checkGuide";
 import { checkMotionCards, checkOpenedMotion, checkReducedMotion } from "../src/smoke/checkMotions";
 import { checkPeople } from "../src/smoke/checkPeople";
-import { checkPhotoWorker } from "../src/smoke/checkPhotoWorker";
+import { checkPhotoRuntime } from "../src/smoke/checkPhotoRuntime";
 import { type IContrastFinding, type IContrastReport, measureContrast } from "../src/smoke/measureContrast";
 import {
   type BrowserBackend,
@@ -92,7 +92,7 @@ const CASES: readonly ICase[] = [
     path: "human/photo/",
     shows: [".am-photo input[type=file]"],
     lacks: [],
-    check: (page: Page): Promise<void> => checkPhotoWorker(page, COMPUTE_LIMIT),
+    check: (page: Page): Promise<void> => checkPhotoRuntime(page, COMPUTE_LIMIT),
   },
   {
     name: "landing shows its screenplay and its scene graph",

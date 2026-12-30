@@ -17,9 +17,21 @@ export function prepareGarmentPlace(
   skin: readonly number[],
   { minimum, maximum }: IAutoMovieGarmentCoverage["standoff"],
 ): (cloth: readonly number[]) => "none" | "all" | "unsure" {
-  const [ax, ay, az, bx, by, bz, cx, cy, cz] = skin as Face;
-  const [ux, uy, uz]: [number, number, number] = [bx - ax, by - ay, bz - az];
-  const [vx, vy, vz]: [number, number, number] = [cx - ax, cy - ay, cz - az];
+  const ax: number = skin[0]!;
+  const ay: number = skin[1]!;
+  const az: number = skin[2]!;
+  const bx: number = skin[3]!;
+  const by: number = skin[4]!;
+  const bz: number = skin[5]!;
+  const cx: number = skin[6]!;
+  const cy: number = skin[7]!;
+  const cz: number = skin[8]!;
+  const ux: number = bx - ax;
+  const uy: number = by - ay;
+  const uz: number = bz - az;
+  const vx: number = cx - ax;
+  const vy: number = cy - ay;
+  const vz: number = cz - az;
   const nx: number = uy * vz - uz * vy;
   const ny: number = uz * vx - ux * vz;
   const nz: number = ux * vy - uy * vx;
@@ -34,55 +46,38 @@ export function prepareGarmentPlace(
   const square: number = size * size;
   const length: number = Math.sqrt(nx * nx + ny * ny + nz * nz);
   // The standoff as heights over the unnormalized normal, on both sides of their rounding.
-  const [short, long]: [number, number] = [
-    length - ROUNDING * square,
-    length + ROUNDING * square,
-  ];
-  const [low, lowest]: [number, number] = [
-    minimum * long * (1 + ROUNDING),
-    minimum * short * (1 - ROUNDING),
-  ];
-  const [high, highest]: [number, number] = [
-    maximum * short * (1 - ROUNDING),
-    maximum * long * (1 + ROUNDING),
-  ];
+  const short: number = length - ROUNDING * square;
+  const long: number = length + ROUNDING * square;
+  const low: number = minimum * long * (1 + ROUNDING);
+  const lowest: number = minimum * short * (1 - ROUNDING);
+  const high: number = maximum * short * (1 - ROUNDING);
+  const highest: number = maximum * long * (1 + ROUNDING);
 
   return (cloth) => {
     let below: number = 0;
     let above: number = 0;
     let whole: boolean = true;
     for (let i: number = 0; i < 9; i += 3) {
-      const [px, py, pz]: [number, number, number] = [
-        cloth[i]!,
-        cloth[i + 1]!,
-        cloth[i + 2]!,
-      ];
-      const [j, k]: [number, number] = [(i + 3) % 9, (i + 6) % 9];
-      const [ex, ey, ez]: [number, number, number] = [
-        cloth[j]! - px,
-        cloth[j + 1]! - py,
-        cloth[j + 2]! - pz,
-      ];
-      const [fx, fy, fz]: [number, number, number] = [
-        cloth[k]! - px,
-        cloth[k + 1]! - py,
-        cloth[k + 2]! - pz,
-      ];
-      const [gx, gy, gz]: [number, number, number] = [
-        ax - px,
-        ay - py,
-        az - pz,
-      ];
-      const [hx, hy, hz]: [number, number, number] = [
-        bx - px,
-        by - py,
-        bz - pz,
-      ];
-      const [kx, ky, kz]: [number, number, number] = [
-        cx - px,
-        cy - py,
-        cz - pz,
-      ];
+      const px: number = cloth[i]!;
+      const py: number = cloth[i + 1]!;
+      const pz: number = cloth[i + 2]!;
+      const j: number = i === 6 ? 0 : i + 3;
+      const k: number = i === 0 ? 6 : i - 3;
+      const ex: number = cloth[j]! - px;
+      const ey: number = cloth[j + 1]! - py;
+      const ez: number = cloth[j + 2]! - pz;
+      const fx: number = cloth[k]! - px;
+      const fy: number = cloth[k + 1]! - py;
+      const fz: number = cloth[k + 2]! - pz;
+      const gx: number = ax - px;
+      const gy: number = ay - py;
+      const gz: number = az - pz;
+      const hx: number = bx - px;
+      const hy: number = by - py;
+      const hz: number = bz - pz;
+      const kx: number = cx - px;
+      const ky: number = cy - py;
+      const kz: number = cz - pz;
       const edge: number = Math.max(
         Math.abs(ex),
         Math.abs(ey),
@@ -121,11 +116,9 @@ export function prepareGarmentPlace(
       const side: 1 | -1 | 0 = third > error ? 1 : third < -error ? -1 : 0;
       if (!side) return "unsure";
       const over: number = ROUNDING * square * edge * away;
-      const [first, second, last]: [number, number, number] = [
-        side * (ix * gx + iy * gy + iz * gz),
-        side * (ix * hx + iy * hy + iz * hz),
-        side * (ix * kx + iy * ky + iz * kz),
-      ];
+      const first: number = side * (ix * gx + iy * gy + iz * gz);
+      const second: number = side * (ix * hx + iy * hy + iz * hz);
+      const last: number = side * (ix * kx + iy * ky + iz * kz);
       if (first < -over && second < -over && last < -over) return "none";
       whole = whole && first > over && second > over && last > over;
     }
@@ -133,8 +126,6 @@ export function prepareGarmentPlace(
     return whole ? "all" : "unsure";
   };
 }
-
-type Face = readonly [number, number, number, number, number, number, number, number, number];
 
 /** 2^-44, as the bound of the values above. */
 const ROUNDING: number = 1 / 17_592_186_044_416;

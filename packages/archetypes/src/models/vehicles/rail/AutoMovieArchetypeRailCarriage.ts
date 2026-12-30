@@ -7,18 +7,15 @@ import type {
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { declareRailCarriagePart } from "../../../internal/part-templates/rail/declareRailCarriagePart";
-import { declareRailPlatformPart } from "../../../internal/part-templates/rail/declareRailPlatformPart";
 import { RAIL_CARRIAGE_BUILD } from "../../../internal/road-vehicle-geometry/RAIL_CARRIAGE_BUILD";
 import { RAIL_CARRIAGE_COLORS } from "../../../internal/road-vehicle-geometry/RAIL_CARRIAGE_COLORS";
 import { RAIL_CARRIAGE_REFERENCE } from "../../../internal/road-vehicle-geometry/RAIL_CARRIAGE_REFERENCE";
-import { createPlatformRailCarriageArchetype } from "../../../internal/road-vehicle-geometry/createPlatformRailCarriageArchetype";
 import { createRailCarriageArchetype } from "../../../internal/road-vehicle-geometry/createRailCarriageArchetype";
 import { RAIL_CARRIAGE_DRESS } from "../../../internal/vehicle-detail/RAIL_CARRIAGE_DRESS";
-import { RAIL_PLATFORM_DRESS } from "../../../internal/vehicle-detail/RAIL_PLATFORM_DRESS";
 import type { IStandingFittings } from "../../../internal/vehicle-structures/IStandingFittings";
 import type { StandingRailAffordance } from "../../../internal/vehicle-structures/StandingRailAffordance";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import type { AutoMovieArchetypeRailPlatform } from "./AutoMovieArchetypeRailPlatform";
+import { AutoMovieArchetypeRailPlatform } from "./AutoMovieArchetypeRailPlatform";
 
 /**
  * Declares a car of a train or a tram: a rapid-transit middle car where its
@@ -29,9 +26,9 @@ export namespace AutoMovieArchetypeRailCarriage {
    * The affordance ids. The car's origin is centred at rail-top height, `Z`
    * runs along the track and the platform side is `+X`:
    *
-   * - `threshold`: the floor strip just inside the principal doorway, the
-   *   middle one of the platform side's list, at `Z = 0` in the car of `BUILD`,
-   *   an unrotated surface with `+Y` up.
+   * - `threshold`: the floor strip just inside the principal doorway, with `+Y`
+   *   up. {@link part} uses the named platform doorway, while {@link create}
+   *   uses the middle one. Both stand at `Z = 0` in the default car.
    * - `doorway`: the principal bay's opening in the `+X` side, an aperture two
    *   door leaves wide and the door's height tall.
    * - `aisle`: the cabin floor along the car's middle, an unrotated surface with
@@ -223,8 +220,8 @@ export namespace AutoMovieArchetypeRailCarriage {
 
   /** Rows of double seats that stand one behind the other, facing `+Z`. */
   export interface ISeatRows {
-    /** Station of the rear edge of the rearmost pad. */
-    station: number;
+    /** Rear edge of the rearmost pad in metres, as a station or a relation of lengths. */
+    station: IAutoMovieModelDeclaration.IExpression<never>;
 
     /**
      * How many rows.
@@ -456,11 +453,7 @@ export namespace AutoMovieArchetypeRailCarriage {
   export function createPlatform(
     params: IPlatformParams,
   ): IAutoMovieModelDeclaration<"platform" | "platformEdge", never> {
-    return dressModel(
-      createPlatformRailCarriageArchetype(params),
-      params.detail,
-      RAIL_PLATFORM_DRESS,
-    );
+    return AutoMovieArchetypeRailPlatform.create(params);
   }
 
   /** The carriage's reference width and floor height, the shape of `REFERENCE`. */
@@ -474,6 +467,9 @@ export namespace AutoMovieArchetypeRailCarriage {
 
   /** What differs from {@link BUILD}, and the seat's height. */
   export interface IPartParams {
+    /** Platform doorway carrying the threshold, grab rail and button. Defaults to `door`. */
+    readonly principal?: DoorwayId;
+
     /**
      * Seat pad top above the cabin floor, metres. Absent, 18 inches, the middle of the band of a
      * transfer seat.
@@ -489,7 +485,13 @@ export namespace AutoMovieArchetypeRailCarriage {
      */
     readonly standingFittings?: IStandingFittings;
 
-    /** High-detail forms in the frames of the solids, by `<member>-<solid>`. */
+    /**
+     * High-detail forms in the frames of the solids, by `<member>-<solid>`.
+     * For a wall gap, use `body-`, the side (`platform` or `far`), the piece
+     * (`Sill`, `Lintel`, `Post` or `Pane`) and the gap number. Count open
+     * stretches of wall from zero in increasing Z after removing the doorways.
+     * For example, `body-platformPane1` draws every pane in the second gap.
+     */
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }
 
@@ -499,6 +501,7 @@ export namespace AutoMovieArchetypeRailCarriage {
   /**
    * The same car as a part, whose port `base` is its origin at rail-top height.
    *
+   * Its principal sites follow the named platform doorway and are absent when it is missing.
    * It has the places and controls of {@link Affordance}. `stopButtonFace` is where a finger
    * presses, `doorMark` and the like mark the edge at which the leaves of a doorway meet, and
    * `frontTruckFrontAxleMark` and the like the foremost point of a left tread. Each wheelset has
@@ -510,6 +513,6 @@ export namespace AutoMovieArchetypeRailCarriage {
 
   /** The platform beside the car, the same part as `AutoMovieArchetypeRailPlatform.part`. */
   export function partPlatform(params: IPlatformPartParams = {}): IAutoMoviePartAssembly {
-    return declareRailPlatformPart(params);
+    return AutoMovieArchetypeRailPlatform.part(params);
   }
 }

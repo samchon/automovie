@@ -3,12 +3,38 @@ import { describe, test } from "vitest";
 
 import { assertDetailSurface } from "../../../internal/test/archetypes/assertDetailSurface";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
+import { tallyPartColors } from "../../../internal/test/archetypes/tallyPartColors";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypePoolWater } from "./AutoMovieArchetypePoolWater";
 
 describe("AutoMovieArchetypePoolWater", (): void => {
+  test("publishes a tinted surface at the same place and size through both interfaces", () => {
+    const sizes = { width: 7, length: 19, colors: { water: "#3174ac" } };
+    const declaration = AutoMovieArchetypePoolWater.create({ id: "lap", ...sizes }, 1);
+    const { model, site, reader } = prepareArchetype(declaration);
+    assert.equal(declaration.id, "lap");
+    assert.equal(model.properties, null);
+    const at = site("water");
+    assertTriple([at.x, at.y, at.z], [0, 0, 0], "swimming plane");
+    assert.ok(Math.abs(archetypeExtent(reader, "x").size - 7) <= 1e-12);
+    assert.ok(Math.abs(archetypeExtent(reader, "z").size - 19) <= 1e-12);
+    const fixture = openPartFixture({ lap: AutoMovieArchetypePoolWater.part(sizes) });
+    try {
+      const scene = requireArchetypeFixture(fixture.compiler.model.product(declaration, { type: "scene" }));
+      assert.ok(scene.materials.some(({ baseColor }) => baseColor.hex === "#3174ac"));
+      assert.equal(tallyPartColors(fixture, "lap")["#3174ac"], 1);
+      const { min, max } = fixture.extent("lap");
+      assertTriple([min.x, max.y, min.z], [-3.5, 0, -9.5], "near corner");
+      assertTriple([max.x, max.y, max.z], [3.5, 0, 9.5], "far corner");
+    } finally {
+      fixture.close();
+    }
+  });
+
   test("lays a drawn-only water surface at local Y zero with its stated width and length", (): void => {
     const water = AutoMovieArchetypePoolWater.part({ width: 10, length: 25 });
     const fixture = openPartFixture({

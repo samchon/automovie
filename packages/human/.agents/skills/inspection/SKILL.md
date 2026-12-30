@@ -7,11 +7,11 @@ description: Assesses the face and figure together and traces visible defects.
 
 ## First impressions
 
-[Check coverage and screen the whole figure](screening.md)
+[Check age and coverage before drawing and screen the whole figure](screening.md)
 
 ## Views
 
-[Choose subjects, passes and close-ups](views.md)
+[Choose construction groups, passes, close-ups and separate finished views](views.md)
 
 ## Diagnosis
 

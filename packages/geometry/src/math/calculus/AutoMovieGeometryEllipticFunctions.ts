@@ -22,7 +22,7 @@ export namespace AutoMovieGeometryEllipticFunctions {
    * The complete elliptic integral of the first kind, `K(m)` (`ellpk`, which
    * takes the complementary parameter `m1 = 1 - m`).
    *
-   * @param m1 The complementary parameter, `1 - m`.
+   * @param m1 The complementary parameter, `1 - m`. At positive infinity the limit is zero.
    * @returns `K`.
    * @throws {Error} For a negative `m1`, outside the domain.
    */

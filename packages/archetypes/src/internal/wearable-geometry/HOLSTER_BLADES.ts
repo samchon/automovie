@@ -1,5 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { SWORD_MODELS } from "../blade-geometry/SWORD_MODELS";
+import { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import type { IHolsterBlades } from "./IHolsterBlades";
 import { fitHolsterToSword } from "./fitHolsterToSword";
 
@@ -18,20 +17,20 @@ import { fitHolsterToSword } from "./fitHolsterToSword";
  */
 export const HOLSTER_BLADES: Readonly<IHolsterBlades> = {
   scabbard: {
-    crecy: fitHolsterToSword(SWORD_MODELS.longsword!.crecy!),
-    regent: fitHolsterToSword(SWORD_MODELS.longsword!.regent!),
-    knight: fitHolsterToSword(SWORD_MODELS.armingSword!.knight!),
-    poitiers: fitHolsterToSword(SWORD_MODELS.armingSword!.poitiers!),
+    crecy: fitHolsterToSword(AutoMovieArchetypeSword.MODELS.longsword!.crecy!),
+    regent: fitHolsterToSword(AutoMovieArchetypeSword.MODELS.longsword!.regent!),
+    knight: fitHolsterToSword(AutoMovieArchetypeSword.MODELS.armingSword!.knight!),
+    poitiers: fitHolsterToSword(AutoMovieArchetypeSword.MODELS.armingSword!.poitiers!),
     sabre: {},
     katana: {},
     rapier: fitHolsterToSword({ bladeLength: 1.04, bladeWidth: 0.025 }),
   },
   sheath: {
     dagger: fitHolsterToSword({
-      bladeLength: 12 * AutoMovieArchetypeUnits.INCH,
+      bladeLength: 0.3048,
     }),
     knife: fitHolsterToSword({
-      bladeLength: 7 * AutoMovieArchetypeUnits.INCH,
+      bladeLength: 0.1778,
     }),
   },
 };

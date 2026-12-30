@@ -2,7 +2,8 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeChessPiece } from "../../models/props/equipment/AutoMovieArchetypeChessPiece";
-import { builtCount } from "../authored-measures/builtCount";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { roundSection } from "../container-geometry/roundSection";
 import { turnedForm } from "../detail-forms/turnedForm";
@@ -23,7 +24,7 @@ import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, sine, cosine } = MEASURE;
+const { plus, less, times } = MEASURE;
 
 /** Shares of height and base where the author states no override. */
 const SHARES = { base: 0.45, foot: 0.15, stem: 0.45, collar: 0.62 } as const;
@@ -86,13 +87,14 @@ export function declareChessPiecePart(
       ? less(less(less(height, foot), headHeight), finialHeight)
       : less(less(height, foot), headHeight);
 
-  const flareR: Measure = times(0.5 * build.flare, base);
+  const flareR: Measure = times(scaled<never>(0.5, build.flare), base);
   const stemR: Measure = times(0.5, stem);
   const collarR: Measure = times(0.5, collar);
   const waistY: Measure = times(build.waist, bodyHeight);
   const neckY: Measure = times(build.neck, bodyHeight);
   const ringY: Measure = times(build.ring, bodyHeight);
 
+  const groups: IObjectPart.IGroup[] = [];
   const pieces: Record<string, IObjectPart.IPiece> = {
     base: rodPiece(times(0.5, base), foot, { ...wood, at: [0, times(0.5, foot), 0] }),
     body: {
@@ -108,13 +110,13 @@ export function declareChessPiecePart(
       ),
       drawing: Sketch.revolve<string>([
         ...HOLLOW.map(([up, share]) => ({
-          x: plus(times(share, flareR), times(1 - share, stemR)),
+          x: plus(times(share, flareR), times(difference<never>(1, share), stemR)),
           y: times(up, waistY),
         })),
         { x: stemR, y: neckY },
         ...COLLAR.map(([up, share]) => ({
           x: times(share, collarR),
-          y: plus(times(1 - up, ringY), times(up, bodyHeight)),
+          y: plus(times(difference<never>(1, up), ringY), times(up, bodyHeight)),
         })),
       ]),
     },
@@ -137,16 +139,20 @@ export function declareChessPiecePart(
     };
     const headTopY: Measure = plus(headBaseY, headHeight);
     if (crown.points !== undefined) {
-      const points: number = builtCount(crown.points.count, 0);
       const pointR: Measure = times(crown.points.radius, headRadius);
       const orbit: Measure = times(crown.points.out, headRadius);
-      for (let i: number = 0; i < points; ++i) {
-        const degrees: number = (360 * i) / crown.points.count;
-        pieces[`point-${i}`] = ballPiece(pointR, {
-          ...wood,
-          at: [times(cosine(degrees), orbit), headTopY, times(sine(degrees), orbit)],
-        });
-      }
+      const degrees = MEASURE.over(times(360, { dimension: "{point}" }), crown.points.count);
+      const point = ballPiece(pointR, {
+        ...wood,
+        at: [0, headTopY, 0],
+        mount: [times(-1, orbit), 0, 0],
+        turn: tilted("y", times(-1, degrees)),
+      });
+      groups.push({
+        count: { name: "points", value: crown.points.count, least: 0, reason: "A crown can lack points." },
+        index: "point",
+        each: { pieces: { "point-{point}": point } },
+      });
     }
     if (crown.finial.type === "ball") {
       pieces["ball"] = ballPiece(times(0.5, finialHeight), {
@@ -196,24 +202,25 @@ export function declareChessPiecePart(
     };
     const merlonBaseY: Measure = plus(headBaseY, towerH);
     const innerR: Measure = less(headRadius, wallT);
-    const merlons: number = builtCount(crown.merlons.count, 0);
-    const step: number = merlons === 0 ? 0 : 360 / merlons;
-    for (let i: number = 0; i < merlons; ++i) {
-      const from: number = i * step;
-      pieces[`merlon-${i}`] = {
-        shape: {
-          type: "tube",
-          segments: 3,
-          arc: { from, to: from + crown.merlons.arc },
-          stations: [
-            { y: 0, outer: headRadius, inner: innerR },
-            { y: merlonH, outer: headRadius, inner: innerR },
-          ],
-        },
-        ...wood,
-        at: [0, merlonBaseY, 0],
-      };
-    }
+    const from = MEASURE.over(times({ dimension: "{merlon}" }, 360), crown.merlons.count);
+    const merlon: IObjectPart.IPiece = {
+      shape: {
+        type: "tube",
+        segments: 3,
+        arc: { from, to: plus(from, crown.merlons.arc) },
+        stations: [
+          { y: 0, outer: headRadius, inner: innerR },
+          { y: merlonH, outer: headRadius, inner: innerR },
+        ],
+      },
+      ...wood,
+      at: [0, merlonBaseY, 0],
+    };
+    groups.push({
+      count: { name: "merlons", value: crown.merlons.count, least: 0, reason: "The parapet can stand bare." },
+      index: "merlon",
+      each: { pieces: { "merlon-{merlon}": merlon } },
+    });
   } else {
     pieces["head"] = ballPiece(headRadius, {
       ...wood,
@@ -228,22 +235,18 @@ export function declareChessPiecePart(
     params.stem === undefined &&
     params.collar === undefined &&
     params.headWidth === undefined &&
-    params.headHeight === undefined &&
-    params.headThickness === undefined &&
-    params.finial === undefined &&
-    params.merlon === undefined &&
-    params.wall === undefined &&
+    (crown.type === "ball" || params.headHeight === undefined) &&
+    (crown.type !== "carved" || params.headThickness === undefined) &&
+    (crown.type !== "turned" || params.finial === undefined) &&
+    (crown.type !== "tower" || (params.merlon === undefined && params.wall === undefined)) &&
+    params.build?.flare === undefined &&
+    params.build?.waist === undefined &&
+    params.build?.neck === undefined &&
+    params.build?.ring === undefined &&
     params.head === undefined;
 
   return declareObjectPart({
-    counts: {
-      ...(crown.type === "turned" && crown.points !== undefined ? {
-        points: { count: crown.points.count, least: 0, reason: "A crown can lack points." },
-      } : {}),
-      ...(crown.type === "tower" ? {
-        merlons: { count: crown.merlons.count, least: 0, reason: "The parapet can stand bare." },
-      } : {}),
-    },
+    groups,
     kg: params.kg ?? (unchanged ? reference[kind].mass : undefined),
     pieces: dressPieces(pieces, CHESS_PIECE_DRESS),
     sites: {

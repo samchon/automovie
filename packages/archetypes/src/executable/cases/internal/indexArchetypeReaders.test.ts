@@ -4,6 +4,62 @@ import { test } from "vitest";
 import { discoverPublishedArchetypes } from "./discoverPublishedArchetypes";
 import { indexArchetypeReaders } from "./indexArchetypeReaders";
 
+for (const count of [8, 16])
+  test(`indexes ${count} readers once across aliases, live methods and retired names`, () => {
+    const files = new Map([
+      ["package.json", JSON.stringify({ publishConfig: { exports: { ".": { types: "./lib/index.d.ts" } } } })],
+      ["src/index.ts", 'export { Ride, Ride as ScenicRide } from "./Ride";'],
+      ["src/Ride.ts", "export namespace Ride { export function part() { return {}; } }"],
+    ]);
+    let reads = 0;
+    const paths = Array.from({ length: count }, (_, i) => `packages/motions/src/run${i}.ts`);
+    const readers = new (class extends Map<string, string> {
+      public override *[Symbol.iterator](): MapIterator<[string, string]> {
+        for (const path of paths) {
+          reads++;
+          yield [path, "ScenicRide.part(); Retired.create();"];
+        }
+      }
+    })();
+    const { entries, readersOf } = discoverPublishedArchetypes(
+      { read: (path) => files.get(path), readers }, ["Retired"],
+    );
+    assert.equal(entries.length, 1);
+    assert.deepEqual(entries[0]!.uses["motions"], paths.slice().sort());
+    assert.deepEqual(readersOf("ScenicRide", "part"), paths);
+    assert.deepEqual(readersOf("Retired", "create"), paths);
+    assert.deepEqual(readersOf("Retired", "part"), []);
+    assert.equal(reads, count);
+  });
+
+test("discovers options after positional location and id without losing a grouped caller", () => {
+  const files = new Map([
+    ["package.json", JSON.stringify({ publishConfig: { exports: { ".": { types: "./lib/index.d.ts" } } } })],
+    ["src/index.ts", 'export { Ride } from "./models/Ride";'],
+    ["src/models/Ride.ts", `export namespace Ride {
+      export interface Options extends Partial<Record<"width" | "length", number>> {
+        restraint?: boolean;
+      }
+      export function create(location: string | undefined, id?: string, car: Options = {}) { return {}; }
+      export function part(options: Options = {}) { return {}; }
+    }`],
+  ]);
+  const graph = discoverPublishedArchetypes({
+    read: (path) => files.get(path),
+    readers: new Map([
+      ["packages/archetypes/src/ride.ts", 'import { Ride as R } from "./index"; R.create(undefined, "car", { restraint: true });'],
+      ["packages/motions/src/run.ts", 'import { Ride } from "@automovie/archetypes"; Ride.part();'],
+    ]),
+  });
+  const [create, part] = graph.entries;
+  assert.deepEqual(create?.parameters, ["car", "id", "length", "location", "restraint", "width"]);
+  assert.deepEqual(create?.variants, ["restraint=true"]);
+  assert.deepEqual(create?.internalCallPaths, ["src/ride.ts"]);
+  assert.deepEqual(create?.uses, {});
+  assert.deepEqual(part?.parameters, ["length", "restraint", "width"]);
+  assert.deepEqual(part?.uses, { motions: ["packages/motions/src/run.ts"] });
+});
+
 for (const depth of [8, 16])
   test(`indexes a chain of ${depth} members in one descent`, () => {
     const members = Array.from({ length: depth }, (_, i) => `branch${i}`);
@@ -166,4 +222,20 @@ test("groups defaulted readers and excludes a shadowed namespace from published 
   assert.deepEqual(graph.entries.find((call) => call.method === "part")?.uses, {
     website: ["website/src/demo.ts"],
   });
+});
+
+test("a forwarded preset retains its factory through a re-export without mistaking an input for the factory", () => {
+  const files = new Map([
+    ["package.json", JSON.stringify({ publishConfig: { exports: { ".": { types: "./lib/index.d.ts" } } } })],
+    ["src/index.ts", 'export { Lamp } from "./models/Lamp"; export { Fixture } from "./models/Fixture";'],
+    ["src/models/Lamp.ts", 'import { F } from "./makers"; export namespace Lamp { export function part() { return F.part(); } }'],
+    ["src/models/makers.ts", 'export { Fixture as F } from "./Fixture";'],
+    ["src/models/Fixture.ts", 'import { declareFixture } from "../internal/build"; export namespace Fixture { export function part() { return declareFixture(); } }'],
+    ["src/internal/build.ts", "export function declareFixture() { return {}; }"],
+  ]);
+  const graph = discoverPublishedArchetypes({ read: (path) => files.get(path), readers: new Map() });
+  assert.deepEqual(graph.entries.map(({ exportName, sharedBuilder }) => [exportName, sharedBuilder]), [
+    ["Fixture", "internal/build.ts#declareFixture"],
+    ["Lamp", "internal/build.ts#declareFixture"],
+  ]);
 });

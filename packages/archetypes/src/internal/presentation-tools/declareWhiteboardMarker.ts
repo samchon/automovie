@@ -58,7 +58,7 @@ export function declareWhiteboardMarker(
           stations: [
             { y: 0, outer: scaled(build.nibBase, radius) },
             {
-              y: scaled(1 - build.neck, tipLength),
+              y: scaled(difference<never>(1, build.neck), tipLength),
               outer: scaled(build.nibEnd, radius),
             },
           ],

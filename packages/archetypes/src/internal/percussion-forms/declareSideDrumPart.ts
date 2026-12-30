@@ -1,7 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSideDrum } from "../../models/music/AutoMovieArchetypeSideDrum";
-import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { SIDE_DRUM_BUILD } from "../instrument-construction/SIDE_DRUM_BUILD";
 import { sideDrumDress } from "../instrument-construction/sideDrumDress";
@@ -11,13 +10,13 @@ import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
-import { tilted } from "../object-parts/tilted";
+import { turnedFrame } from "../part-templates/turnedFrame";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { drumPieces } from "./drumPieces";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, sine, cosine } = MEASURE;
+const { plus, less, times } = MEASURE;
 
 /**
  * Densities of the shell and the skins as they are declared, estimates, and of the rings that
@@ -31,7 +30,7 @@ export function declareSideDrumPart(
   params: AutoMovieArchetypeSideDrum.IPartParams,
   reference: typeof AutoMovieArchetypeSideDrum.REFERENCE,
 ): IAutoMoviePartAssembly {
-  const { size, kg } = ownSizes(reference, params, [params.build?.rods, params.build?.snares]);
+  const { size, kg } = ownSizes(reference, params, Object.values(params.build ?? {}));
   const { shell, skin, hoop, rods, snares }: AutoMovieArchetypeSideDrum.IBuild = {
     ...SIDE_DRUM_BUILD,
     ...params.build,
@@ -39,74 +38,53 @@ export function declareSideDrumPart(
   const { diameter, depth } = size;
   const foot: Measure = times(hoop.proud, depth);
   const dress = sideDrumDress(params.build);
+  const groups: IObjectPart.IGroup[] = [];
   const pieces: Record<string, IObjectPart.IPiece> = dressPieces(
     drumPieces("shell", { diameter, depth }, [0, foot, 0], false, { shell, skin, hoop }, DRUM),
     dress,
   );
-  /** The pieces of a row, `rod1` and so on, which the one dress of their name draws. */
-  const alike = (
-    name: string,
-    count: number,
-    piece: (index: number) => IObjectPart.IPiece,
-  ): void => {
-    for (let index: number = 0; index < count; ++index)
-      pieces[`${name}${index + 1}`] = dressPieces({ [name]: piece(index) }, dress)[name]!;
-  };
   if (rods !== null) {
-    const count: number = builtCount(rods.count, 0);
-    // A rod goes through the rims of both hoops, half way between two of them beside the sling,
-    // and through its lug, which stands in the shell's wall.
-    const rim: Measure = times(hoop.wide / 2, diameter);
-    const wall: Measure = times(0.5 - shell / 2, diameter);
-    /** The turn of a rod about the drum's axis, degrees. */
-    const degrees = (index: number): number => ((0.5 + index) * 360) / rods.count;
-    const out = (index: number, distance: Measure, y: Measure): IObjectPart.Point => {
-      const turn: number = degrees(index);
-      return [
-        times(cosine(turn), distance),
-        y,
-        times(times(-1, sine(turn)), distance),
-      ];
-    };
-    alike("rod", count, (index) =>
-      rodPiece(times(rods.thick / 2, diameter), times(1 + 2 * hoop.proud - hoop.height, depth), {
-        matter: "steel",
-        at: out(index, rim, times(0.5 + hoop.proud, depth)),
+    const rim = times(times(0.5, hoop.wide), diameter);
+    const wall = times(less(0.5, times(0.5, shell)), diameter);
+    const bearing = "bearing{rod}";
+    const index = { dimension: "{rod.previous}" };
+    const row = dressPieces({
+      rod: rodPiece(times(times(0.5, rods.thick), diameter), times(less(plus(1, times(2, hoop.proud)), hoop.height), depth), {
+        matter: "steel", on: bearing, at: [rim, times(plus(0.5, hoop.proud), depth), 0],
       }),
-    );
-    alike("lug", count, (index) =>
-      boxPiece([less(rim, wall), times(rods.lug.high, depth), times(rods.lug.wide, diameter)], {
-        matter: "steel",
-        at: out(index, times(0.5, plus(rim, wall)), plus(foot, times(0.5, depth))),
-        turn: tilted("y", degrees(index)),
+      lug: boxPiece([less(rim, wall), times(rods.lug.high, depth), times(rods.lug.wide, diameter)], {
+        matter: "steel", on: bearing,
+        at: [times(0.5, plus(rim, wall)), plus(foot, times(0.5, depth)), 0],
       }),
-    );
+    }, dress);
+    groups.push({
+      count: { name: "rods", value: rods.count, least: 1, reason: "Each rod holds its own lug." },
+      index: "rod", first: 1,
+      each: {
+        fixed: { [bearing]: turnedFrame("y", MEASURE.over(times(plus(0.5, index), 360), rods.count)) },
+        pieces: { "rod{rod}": row.rod!, "lug{rod}": row.lug! },
+      },
+    });
   }
   if (snares !== null) {
-    // The strands lie side by side on the lower skin's outer face.
-    const strand: Measure = times(snares.thick / 2, diameter);
-    alike("snare", builtCount(snares.count, 0), (index) =>
-      rodPiece(strand, times(snares.long, diameter), {
+    const strand = times(times(0.5, snares.thick), diameter);
+    const fraction = MEASURE.over({ dimension: "{snare.previous}" }, less(snares.count, 1));
+    const row = dressPieces({
+      snare: rodPiece(strand, times(snares.long, diameter), {
         matter: "steel",
-        at: [
-          0,
-          less(foot, strand),
-          snares.count === 1 ? 0 : times(snares.wide * (index / (snares.count - 1) - 0.5), diameter),
-        ],
+        at: [0, less(foot, strand), times(times(snares.wide, less(fraction, 0.5)), diameter)],
         turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
       }),
-    );
+    }, dress);
+    groups.push({
+      count: { name: "snares", value: snares.count, least: 2, reason: "Two outer strands span the snare width." },
+      index: "snare", first: 1,
+      each: { pieces: { "snare{snare}": row.snare! } },
+    });
   }
   return declareObjectPart({
-    counts: {
-      ...(rods === null ? {} : {
-        rods: { count: rods.count, least: 0, reason: "Each rod holds its own lug." },
-      }),
-      ...(snares === null ? {} : {
-        snares: { count: snares.count, least: 0, reason: "The skin can lack snares." },
-      }),
-    },
     kg,
+    groups,
     pieces,
     sites: {
       head: {
@@ -115,7 +93,7 @@ export function declareSideDrumPart(
         matter: "plastic",
       },
       sling: {
-        at: [times(0.5, diameter), plus(foot, times(1 + hoop.proud - hoop.height, depth)), 0],
+        at: [times(0.5, diameter), plus(foot, times(less(plus(1, hoop.proud), hoop.height), depth)), 0],
         surface: { type: "point" },
         matter: "steel",
       },

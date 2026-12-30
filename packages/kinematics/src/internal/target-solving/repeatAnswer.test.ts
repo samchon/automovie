@@ -6,6 +6,7 @@ import type { IAutoMovieResolvedPart, IAutoMovieResolvedPose, IAutoMovieRig, IAu
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { standCurve } from "../curve-writing/standCurve";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -28,6 +29,7 @@ import type { IPosedTarget } from "./IPosedTarget";
 import type { IStartOf } from "./IStartOf";
 import { poseTarget } from "./poseTarget";
 import { prepareCostComparison } from "./prepareCostComparison";
+import { prepareMovement } from "./prepareMovement";
 import { repeatAnswer } from "./repeatAnswer";
 import { solidsAt } from "./solidsAt";
 
@@ -177,6 +179,57 @@ test.each([
   if (found === null) return;
   assert.deepEqual(found.pose.bodies, [{ ...near.bodies[0]!, values: Float64Array.of(one.turn ?? 0, 0, STOP, one.neck ?? 0) }]);
   assert.deepEqual([found.answers, found.rounds], [answer.answers, 0]);
+});
+
+test("repeating a finger answer reuses the mesh but checks its present place and gap", () => {
+  const source = stage(REACHES).staging.staging;
+  const block = createBlockRig({ id: "plate", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: null, sites: [] });
+  const timed = timeStaging({
+    ...source,
+    bodies: [source.bodies[0]!, placeBody("block", {
+      ...block, links: [{ ...block.links[0]!, solids: [{
+        kind: "mesh", id: "face", material: "surface", transform: TRIAL_ORIGIN, closed: false,
+        positions: Float64Array.of(0, -1, -1, 0, 1, -1, 0, 0, 1), indices: Uint32Array.of(0, 1, 2),
+      }] }],
+    }, { place: BLOCK }, true)],
+  });
+  const { pieces } = acceptStaged(layBase(timed));
+  const { sameCosts, plan: { repeatReader } } = prepareMovement(timed, { pieces }, 2);
+  const rigs = timed.staging.bodies.map(({ rig }) => rig);
+  const { bodies: original, first } = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs }));
+  let gathers = 0;
+  const bodies = { ...original, get trees() { ++gathers; return original.trees; } };
+  const holds = numberOf(timed, "holds");
+  const part = { unknowns: [FINGER], statements: Int32Array.of(holds), after: new Int32Array() };
+  const pose = (angle: number, x: number): IAutoMovieResolvedPose => ({ bodies: [
+    { body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(0, 0, angle, 0), velocity: null, rates: null },
+    { body: 1, root: placed(x, 0, 0.69), values: new Float64Array(), velocity: null, rates: null },
+  ] });
+  const stood = pose(STOP, BLOCK.position.x);
+  const answer: AutoMovieKinematicsPoseSolve.ISolved = {
+    pose: { bodies: [stood.bodies[0]!] }, limits: [], rounds: 7, stopped: "settled", eased: true,
+    answers: [{ statement: holds, pair: -1, part: null, outcome: { type: "met", remains: { value: 0, unit: "m" }, by: "samples" } }],
+  };
+  const before: IPosedTarget = {
+    second: 1, statements: [holds], open: [FINGER], roots: [], laid: [FINGER], near: pose(0, BLOCK.position.x), starts: () => "rest",
+    knot: { second: 1, pose: stood, asked: [part], parts: [answer] },
+  };
+  const ask = (x: number, gap: number) => {
+    const pair = { type: "apart", a: first[0]! + rigs[0]!.coordinates[2]!.link, b: first[1]!, gap } as const;
+    return repeatAnswer(timed, {
+      pieces, part, second: 2, near: pose(0, x), starts: () => "rest",
+      solids: { first, solids: { first, bodies, slack: 0, pairs: [{ pair, statement: null, rank: 0 }] } },
+    }, [before], sameCosts, repeatReader);
+  };
+  // The tip pad ends at x = 0.05 + 0.02. At x = 0.09 the plate leaves only 20 mm.
+  assert.equal(ask(0.124, 0.03)?.rounds, 0);
+  assert.ok(gathers > 0);
+  gathers = 0;
+  assert.equal(ask(0.09, 0.03), null);
+  assert.equal(ask(0.124, 0.03)?.rounds, 0);
+  assert.equal(gathers, 0);
+  assert.equal(ask(0.124, 0.06), null);
+  assert.ok(gathers > 0);
 });
 
 test("a pass from a different source cannot hide an earlier exact answer", () => {

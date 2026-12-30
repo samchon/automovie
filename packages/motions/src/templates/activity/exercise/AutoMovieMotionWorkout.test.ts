@@ -1,11 +1,14 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { facing } from "../../../internal/statement/facing";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertJoined } from "../../../internal/test/staging/assertJoined";
+import { assertMovingCut } from "../../../internal/test/staging/assertMovingCut";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { onPart } from "../../../internal/statement/onPart";
@@ -24,6 +27,29 @@ const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "op
 const SPREAD = { distance: 0.001, angle: 1 };
 
 describe("A set of repetitions", (): void => {
+  test.each([0.45, 0.5])("calling off a repetition during its second lift, bar length %s", (length) => {
+    const position = (name: string, share: number, value: number) => ({
+      name, share, root: null, named: [], bends: [{ coordinate: { body: "arm", of: "bend" }, value }],
+    });
+    const played = playActs({
+      seconds: 2.2, gravity: 0, bodies: [placeReacher({ id: "arm", length, at: { x: 0, y: 0, z: 0 } })],
+      statements: [
+        { type: "instant", id: "cut", at: { type: "second", second: 1.25 } },
+        AutoMovieMotionWorkout.workout({
+          id: "work", from: STAGE_START, until: { type: "instant", id: "cut" }, holds: [], returns: [], stance: UNSTATED,
+          set: {
+            period: { least: 1, most: 1 }, count: 2,
+            parts: [{ id: "arm", phase: 0, overlap: 0.2, contacts: [], joints: [], positions: [position("up", 0.5, -45), position("down", 1, -80)] }],
+          },
+        }),
+      ],
+    });
+    assertNear(played.value("arm", "bend", 0.5), -45, "first rise", 0.5);
+    assertNear(played.value("arm", "bend", 1), -80, "first return", 0.5);
+    assertMovingCut(played, "arm", "tip", 1.25);
+    assert.ok(played.value("arm", "bend", 1.5) < -45.5, "the second rise is cut short");
+  });
+
   test("a body goes down and up along a rail on ends that keep their places", (): void => {
     const root = (y: number) => ({ frame: onPart("body"), in: { type: "world" } as const, place: { y }, spread: SPREAD });
     const played = playActs({
@@ -39,7 +65,7 @@ describe("A set of repetitions", (): void => {
         set: {
           period: { least: 1, most: 1 }, count: 3,
           parts: [{
-            id: "body", phase: 0, contacts: [], joints: [],
+            id: "body", phase: 0, overlap: 0.2, contacts: [], joints: [],
             positions: [{ name: "low", share: 0.5, root: root(0.44), named: [], bends: [] }, { name: "high", share: 1, root: root(0.52), named: [], bends: [] }],
           }],
         },
@@ -69,8 +95,9 @@ describe("A set of repetitions", (): void => {
     }
   });
 
-  test("a weight is taken at the start, raised in every pass and let go at the end", (): void => {
+  test.each([false, true])("a weight is taken at the start, raised in every pass and let go at the end, second return %s", (both): void => {
     const back: IAutoMovieVector3 = { x: 0.1, y: 0.95, z: 0.5 };
+    const other = { x: 2.1, y: 0.95, z: 0.5 };
     const bottom = (y: number) => ({ frame: onPart("weight", "bottom"), in: { type: "world" } as const, place: { x: 0, y, z: 0.65 }, spread: SPREAD });
     const lies = { a: onPart("weight", "bottom"), b: facing(onPart("table", "top")), lead: 0, stance: UNSTATED } as const;
     const played = playActs({
@@ -79,6 +106,7 @@ describe("A set of repetitions", (): void => {
         placeBox({ id: "table", half: { x: 0.3, y: 0.3, z: 0.2 }, mass: null, at: { x: 0, y: 0.3, z: 0.65 } }),
         placeBox({ id: "weight", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: { x: 0, y: 0.64, z: 0.65 } }),
         placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } }),
+        ...(both ? [placeReacher({ id: "other", length: 0.5, at: { x: 2, y: 0, z: 0 } })] : []),
       ],
       statements: [
         AutoMovieMotionContact.hold({ ...lies, id: "lies", from: STAGE_START, lasts: { type: "instant", id: "lifts/starts" } }),
@@ -88,20 +116,35 @@ describe("A set of repetitions", (): void => {
           set: {
             period: { least: 1, most: 1 }, count: 2,
             parts: [{
-              id: "weight", phase: 0, contacts: [], joints: [],
+              id: "weight", phase: 0, overlap: 0.2, contacts: [], joints: [],
               positions: [{ name: "high", share: 0.4, until: 0.5, root: null, named: [bottom(0.8)], bends: [] }, { name: "low", share: 1, root: null, named: [bottom(0.6)], bends: [] }],
             }],
           },
-          returns: [{ end: onPart("arm", "tip"), target: worldAt(back), arrives: 0.5, stance: UNSTATED }],
+          returns: [
+            { end: onPart("arm", "tip"), target: worldAt(back), arrives: 0.5, stance: UNSTATED },
+            ...(both ? [{ end: onPart("other", "tip"), target: worldAt(other), arrives: 0.7, stance: UNSTATED }] : []),
+          ],
         }),
         AutoMovieMotionContact.hold({ ...lies, id: "lies again", from: { type: "instant", id: "lifts/worked" }, lasts: null }),
       ],
     });
-    for (const [name, second] of [["starts", 0.6], ["worked", 2.6], ["end", 3.1]] as const) assertNear(played.second(`lifts/${name}`), second, name);
+    for (const [name, second] of [["starts", 0.6], ["worked", 2.6], ["end", both ? 3.3 : 3.1]] as const) assertNear(played.second(`lifts/${name}`), second, name);
     for (const [second, y] of [[0.3, 0.6], [1, 0.8], [1.1, 0.8], [1.6, 0.6], [2, 0.8], [2.6, 0.6], [3.3, 0.6]] as const) {
       assertNear(distanceOf(played.frame("weight", "bottom", second).position, { x: 0, y, z: 0.65 }), 0, `weight at ${second}`, 0.002001);
     }
     for (const second of [0.6, 1.3, 2, 2.5]) assertNear(distanceOf(played.frame("arm", "tip", second).position, played.frame("weight", "top", second).position), 0, `grip at ${second}`);
+    if (both) {
+      assertNear(played.second("lifts/way/returns1/arrival"), 3.3, "later return");
+      assertNear(distanceOf(played.frame("other", "tip", 3.3).position, other), 0, "other end returns");
+    }
+    const release = played.second("lifts/worked");
+    for (const side of ["left", "right"] as const) {
+      const weight = played.reader.read({ second: release, side, rates: true }).bodies[1];
+      assert.ok(weight?.type === "present" && weight.velocities);
+      for (const [axis, speed] of weight.velocities.entries())
+        assertNear(speed, 0, `weight at rest on the table from the ${side}, axis ${axis}`, axis < 3 ? 0.001 : 0.5);
+    }
     assertNear(distanceOf(played.frame("arm", "tip", 3.1).position, back), 0, "back");
+    for (const [body, part] of [["arm", "tip"], ["weight", "top"]] as const) assertJoined(played, body, [null, part], ["lifts/starts", "lifts/worked", "lifts/end"]);
   });
 });

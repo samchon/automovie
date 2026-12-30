@@ -1,23 +1,20 @@
 import type { IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, expectTypeOf, test } from "vitest";
+import { expectTypeOf, test } from "vitest";
 
-import { aidWay } from "../../../executable/cases/staged/aidWay";
-import { stepped } from "../../../executable/cases/staged/danceStepCases";
-import { partnerCase } from "../../../executable/cases/staged/partnerCase";
-import { touchCase } from "../../../executable/cases/staged/touchCase";
-import { voiceOf } from "../../../executable/cases/staged/voiceOf";
-import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
+import { assertNear } from "../../../internal/test/staging/assertNear";
 import { compileActs } from "../../../internal/test/staging/compileActs";
 import { drawActs } from "../../../internal/test/staging/drawActs";
+import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { placeBox } from "../../../internal/test/staging/placeBox";
-import { secondsOf } from "../../../internal/test/staging/secondsOf";
-import { FINGERS } from "../../../internal/whole-body/FINGERS";
-import { AutoMovieMotionHandling } from "../../interaction/handling/AutoMovieMotionHandling";
-
-import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { placeStrider } from "../../../internal/test/staging/placeStrider";
+import { playActs } from "../../../internal/test/staging/playActs";
 import { readSupports } from "../../../internal/test/staging/readSupports";
+import { secondsOf } from "../../../internal/test/staging/secondsOf";
 import { AutoMovieMotionDance } from "./AutoMovieMotionDance";
 
 const FEET = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
@@ -27,15 +24,17 @@ test.each([8, 16])("departures never precede the previous landing across %i danc
   for (const air of [0.25, 0.5, 0.75, 0.25]) {
     let reads = 0, sides = 0, times = 0, feet = 0, balls = 0;
     const step = (i: number): AutoMovieMotionDance.IStep => ({
-      name: `land${i}`,
+      name: `land${i}`, until: i + 2 <= count ? `off land${i + 2}` : null,
       get side() { ++sides; return i % 2 ? "left" as const : "right" as const; },
       get foot() { ++feet; return {}; },
       get at() { ++times; return i * 0.5; },
       get ball() { ++balls; return false; },
       get air() { ++reads; return i === count ? air : 0.25; },
+      bears: "Sole", facing: 0,
     });
     const dance = AutoMovieMotionDance.steps({
-      id: "dances", from: STAGE_START, body: "a", by: "leg", lift: 0.03, air: 0.2, closes: null,
+      id: "dances", from: STAGE_START, body: "a", by: "leg", lift: 0.03, closes: null,
+      opening: { left: "off land1", right: "off land2" },
       steps: [step(1), ...Array.from({ length: count - 1 }, (_, i) => step(i + 2))],
     });
     assert.equal(reads, count);
@@ -78,8 +77,9 @@ function findStatement(group: IAutoMovieStagingGroup, ...path: readonly string[]
 
 test("a step hands its authored times on and leaves their sum to the reader of the staging", (): void => {
   const { statements } = AutoMovieMotionDance.steps({
-    id: "dances", from: STAGE_START, body: "a", by: "leg", lift: 0.03, air: 0.2, closes: 0.4,
-    steps: [{ name: "one", at: 1, side: "left", foot: { x: 0.2 } }, { name: "two", at: 2, side: "right", foot: { x: 0.2 }, air: 0.4 }],
+    id: "dances", from: STAGE_START, body: "a", by: "leg", lift: 0.03, closes: 0.4, endFacing: 0,
+    opening: { left: "off one", right: "off two" },
+    steps: [{ name: "one", at: 1, side: "left", until: null, foot: { x: 0.2 }, air: 0.2, bears: "Sole", facing: 0 }, { name: "two", at: 2, side: "right", until: null, foot: { x: 0.2 }, air: 0.4, bears: "Sole", facing: 0 }],
   });
   const wanted = (id: string): unknown => {
     const moment = statements.find((statement) => statement.id === id);
@@ -91,12 +91,60 @@ test("a step hands its authored times on and leaves their sum to the reader of t
   assert.deepEqual(wanted("two"), { type: "sum", terms: [{ value: 0.4, factor: 0.5 }] });
 });
 
+test("the hips go where a step says, or face as it says over the foot that lands, and face at last as the close says", (): void => {
+  expectTypeOf<Pick<AutoMovieMotionDance.IStep, "name" | "at" | "side" | "foot" | "air" | "bears" | "until">>().not.toExtend<AutoMovieMotionDance.IStep>();
+  const facing = { type: "sum", terms: [{ value: 10, factor: 0.5 }, { value: 30, factor: 0.5 }] } as const;
+  for (const endFacing of [20, facing] as const) {
+    const dance = AutoMovieMotionDance.steps({
+      id: "dances", from: STAGE_START, body: "a", by: "scene", lift: 0.06, closes: 0.4, endFacing,
+      opening: { left: "off one", right: "off two" },
+      steps: [
+        { name: "one", at: 0.8, side: "left", until: null, foot: { x: 0.25 }, air: 0.3, bears: "Sole", facing: 35 },
+        { name: "two", at: 1.5, side: "right", until: null, foot: { x: 0.25 }, air: 0.3, bears: "Sole", hips: { x: 0.12, turn: -15 } },
+      ],
+    });
+    const way = findStatement(dance, "way");
+    assert.ok(way.type === "group");
+    // The hips have no place of their own where only their facing is stated. The mass over the bearing feet leads them there.
+    const goals = [2, 5, 6].map((index) => {
+      const root = findStatement(way, `rootAt${index}`);
+      assert.ok(root.type === "goal" && root.aim.type === "frame");
+      const { x, turnY } = root.aim.hold ?? {};
+      return [x, turnY, way.statements.some(({ id }) => id === `named0At${index}`)];
+    });
+    const held = (value: number | typeof facing) => ({ type: "held", value });
+    const open = { type: "open" };
+    assert.deepEqual(goals, [[open, held(35), true], [held(0), held(-15), false], [open, held(endFacing), true]]);
+  }
+});
+
+test("the places of a step are counted from the stated stand, in legs of the dancer or in metres of the scene", (): void => {
+  const stood = at("earlier/end");
+  for (const by of ["leg", "scene"] as const) {
+    const way = findStatement(AutoMovieMotionDance.steps({
+      id: "dances", from: at("later/end"), stood, body: "a", by, lift: 0.06, closes: null,
+      opening: { left: "off one", right: null },
+      steps: [{ name: "one", at: 0.8, side: "left", until: null, foot: { x: 0.2 }, air: 0.3, bears: "Sole", hips: { x: 0.1 } }],
+    }), "way");
+    const root = findStatement(way as IAutoMovieStagingGroup, "rootAt2");
+    assert.ok(root.type === "goal" && root.aim.type === "frame" && root.aim.in.type === "offset" && root.aim.in.from.type === "held");
+    assert.deepEqual(root.aim.in.from.at, stood);
+    assert.deepEqual(root.aim.in.shift?.x, by === "leg" ? { type: "length", from: onPart("a"), to: onPart("a", "leftSole"), share: 0.1 } : 0.1);
+    assert.ok(way.type === "group");
+    const landed = way.statements.filter((one) => one.type === "relation").map(({ a }) => JSON.stringify(a)).filter((a) => a.includes("0.2"));
+    assert.equal(landed.length, 1);
+    assert.ok(landed[0]!.includes("earlier/end") && !landed[0]!.includes("later/end"));
+    assert.equal(landed[0]!.includes('"share":0.2'), by === "leg");
+  }
+});
+
 test("a foot bears from its footfall to its next step, a ball step on its toes until the dance closes", (): void => {
   const dance = (closes: number | null) => readSupports(AutoMovieMotionDance.steps({
-    id: "dances", from: STAGE_START, body: "a", by: "scene", lift: 0.06, air: 0.3, closes,
+    id: "dances", from: STAGE_START, body: "a", by: "scene", lift: 0.06, ...(closes === null ? { closes } : { closes, endFacing: 0 }),
+    opening: { left: "off one", right: "off two" },
     steps: [
-      { name: "one", at: 0.8, side: "left", foot: { x: 0.25, z: 0.1 }, ball: true },
-      { name: "two", at: 1.5, side: "right", foot: { x: 0.25, z: 0.25 } },
+      { name: "one", at: 0.8, side: "left", until: null, foot: { x: 0.25, z: 0.1 }, air: 0.3, bears: "Sole", facing: 0, ball: true },
+      { name: "two", at: 1.5, side: "right", until: null, foot: { x: 0.25, z: 0.25 }, air: 0.3, bears: "ToePads", facing: 0 },
     ],
   }), "a");
   const [right, ball] = [["rightHeel", "rightToePads"], ["leftToePads"]];
@@ -109,13 +157,78 @@ test("a foot bears from its footfall to its next step, a ball step on its toes u
   assert.deepEqual(closed.beats.map(closed.sites), [...steps, ["leftHeel", ...ball, "rightSole"], ["leftHeel", ...ball, "rightSole"]]);
 });
 
+test("a toe releases at the authored beat even before that foot takes another step", (): void => {
+  const passage = (until: string | null) => AutoMovieMotionDance.steps({
+    id: "steps", from: STAGE_START, body: "a", by: "scene", lift: 0.04, closes: null,
+    opening: { left: "off tap", right: "off back" },
+    steps: [
+      { name: "tap", side: "left", at: 1, air: 0.4, until, foot: { z: 0.1 }, ball: true, bears: "Sole", facing: 0 },
+      { name: "back", side: "right", at: 2, air: 0.4, until: null, foot: {}, bears: "ToePads", facing: 0 },
+      { name: "home", side: "left", at: 3, air: 0.4, until: null, foot: {}, bears: "Sole", facing: 0 },
+    ],
+  });
+  const early = readSupports(passage("back"), "a");
+  const late = readSupports(passage("off home"), "a");
+  assert.deepEqual(early.beats, late.beats);
+  assert.deepEqual(early.sites("mid back"), ["leftToePads"]);
+  assert.deepEqual(early.sites("back"), ["rightSole"]);
+  assert.deepEqual(late.sites("back"), ["leftToePads", "rightSole"]);
+  for (const beat of ["off home", "mid home", "home", "end"])
+    assert.deepEqual(early.sites(beat), late.sites(beat));
+  assert.deepEqual(readSupports(passage(null), "a").sites("mid home"), ["leftToePads", "rightSole"]);
+  for (const until of ["back", "off home"]) {
+    const played = playActs({ seconds: 3.4, bodies: [placeStrider("a")], statements: [passage(until)] });
+    const beats = ["off tap", "mid tap", "tap", "off back", "mid back", "back", "off home", "mid home", "home"];
+    assertActJoins(played, "a", [null, "leftToePads", "leftSole", "rightSole"], beats.map((name) => "steps/" + name));
+    const feetAt = (name: string, side: "left" | "right") => {
+      const second = played.second("steps/" + name);
+      return Array.from(played.reader.read({ second, side }).relations, (index) => {
+        const { b } = played.motion.relations[index]!;
+        assert.equal(b.type, "fixed");
+        const body = played.motion.bodies[b.body]!;
+        assert.equal(body.id, "a");
+        return body.rig.rig.sites?.[b.site]?.id;
+      }).sort();
+    };
+    const transfer = until === "back" ? ["rightSole"] : ["leftToePads", "rightSole"];
+    assertNear(played.second("steps/back"), 2, "right landing");
+    assertNear(played.second("steps/off home"), 2.6, "left departure");
+    assert.deepEqual(feetAt("back", "left"), ["leftToePads"]);
+    assert.deepEqual(feetAt("back", "right"), transfer);
+    assert.deepEqual(feetAt("off home", "left"), transfer);
+    assert.deepEqual(feetAt("off home", "right"), ["rightSole"]);
+    assert.deepEqual(feetAt("home", "left"), ["rightSole"]);
+    assert.deepEqual(feetAt("home", "right"), ["leftSole", "rightSole"]);
+  }
+  const result = compileActs({ bodies: [placeAthlete("a", "f-average", "feet")], statements: [passage("missingRelease")] });
+  assert.ok(!result.success);
+  assert.ok(result.errors.some(({ reason, path }) => (reason + path).includes("missingRelease")), JSON.stringify(result.errors));
+});
+
+test.each([0, 8, 16])("sway uses one clock with and without public names over %i passes", (passes) => {
+  for (const form of [{}, { sinks: 0.03 }, { aside: 0.05, trails: 0, ends: "far" }] as const) {
+    const props = { id: "sways", from: STAGE_START, body: "a", opens: 0.5, seconds: 0.5, overlap: 0.2, closes: 0.25, passes, ...form };
+    const named = secondsOf(AutoMovieMotionDance.sway(props));
+    const compact = AutoMovieMotionDance.sway({ ...props, numbered: false });
+    const beats = "aside" in form ? 2 * passes + 2 : passes + 1;
+    for (let index = 1; index <= beats; ++index) {
+      assert.equal(named(`beat${index}`), index / 2);
+      assert.equal(named(`up${index}`), index / 2 + 0.25);
+    }
+    assert.equal(named("end"), beats / 2 + 0.5);
+    assert.equal(secondsOf(compact)("end"), named("end"));
+    assert.deepEqual(compact.statements.filter(({ type }) => type === "instant").map(({ id }) => id), ["begin", "still", "stood", "end"]);
+  }
+});
+
 test("sway hands its passes to a cycle and names every beat and rise", (): void => {
   type Vertical = Omit<AutoMovieMotionDance.ISway, "aside" | "trails" | "ends">;
   expectTypeOf<Vertical>().toExtend<AutoMovieMotionDance.ISway>();
   expectTypeOf<Vertical & { ends: "far" }>().not.toExtend<AutoMovieMotionDance.ISway>();
   expectTypeOf<Vertical & { trails: number }>().not.toExtend<AutoMovieMotionDance.ISway>();
   expectTypeOf<Vertical & { aside: number; ends: "far"; trails: number }>().toExtend<AutoMovieMotionDance.ISway>();
-  const lateral = AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, passes: 3, ends: "far", closes: 0.4, aside: 0.05, sinks: 0.02 });
+  expectTypeOf<Vertical & { aside: number }>().not.toExtend<AutoMovieMotionDance.ISway>();
+  const lateral = AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, overlap: 0.2, passes: 3, ends: "far", closes: 0.4, aside: 0.05, trails: 0, sinks: 0.02 });
   const lateralCycle = findStatement(lateral, "way", "sways", "way", "pass");
   assert.ok(lateralCycle.type === "cycle");
   const bothBeats = { type: "sum", terms: [{ value: 0.5, factor: 2 }] };
@@ -125,22 +238,50 @@ test("sway hands its passes to a cycle and names every beat and rise", (): void 
     assert.ok(lateral.statements.some((statement) => statement.type === "instant" && statement.id === name), `missing ${name}`);
   }
 
-  const vertical = AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, passes: 7, closes: 0.4, sinks: 0.03 });
+  const vertical = AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, overlap: 0.2, passes: 7, closes: 0.4, sinks: 0.03 });
   const verticalCycle = findStatement(vertical, "way", "sways", "way", "pass");
   assert.ok(verticalCycle.type === "cycle");
   assert.deepEqual(verticalCycle.period, { least: 0.5, most: 0.5 });
   assert.deepEqual(verticalCycle.until, { type: "passes", count: 7 });
 
-  const still = AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, passes: 7, closes: 0.4 });
+  const still = AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, overlap: 0.2, passes: 7, closes: 0.4 });
   const stillWay = findStatement(still, "way");
   assert.ok(stillWay.type === "group");
   assert.deepEqual(stillWay.statements.map(({ id }) => id), ["stands"]);
 });
 
+test("a moving sway names its opening poses on the entry course's clock", () => {
+  for (const numbered of [true, false]) {
+    const dance = AutoMovieMotionDance.sway({
+      id: "sway", from: STAGE_START, body: "a", numbered, passes: 2, sinks: 0.03,
+      opens: { type: "drawn", law: "even", mean: 0.6, deviation: 0.04, per: "body", key: "opening" },
+      seconds: 0.5, overlap: 0.2, closes: 0.4,
+    });
+    for (const name of numbered ? ["still", "beat1"] : ["still"]) {
+      const moment = findStatement(dance, name);
+      assert.ok(moment.type === "instant");
+      assert.deepEqual(moment.bounds, [{ after: at(`@Dance/way/enters/${name}`), least: 0, most: 0 }]);
+      assert.equal(findStatement(dance, "way", "enters", name).type, "instant");
+    }
+    assert.equal(dance.statements.some(({ id }) => id === "beat1"), numbered);
+  }
+});
+
+test.each([0, 0.35])("each later pose of a sway sets out as early as an overlap of %d states", (overlap): void => {
+  const dance = AutoMovieMotionDance.sway({
+    id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, overlap, passes: 2, closes: 0.4, aside: 0.05, trails: 0, sinks: 0.02,
+  });
+  const cycle = findStatement(dance, "way", "sways", "way", "pass");
+  assert.ok(cycle.type === "cycle");
+  const overlaps = cycle.members.flatMap(({ statements }) => statements.flatMap((one) =>
+    one.type === "goal" && one.approach && "overlap" in one.approach ? [one.approach.overlap] : []));
+  assert.deepEqual(overlaps, [overlap, overlap, overlap]);
+});
+
 test("who sways stands on both feet but for the parts that are free", (): void => {
   const standing = (free?: readonly string[]) => {
     const stands = findStatement(AutoMovieMotionDance.sway({
-      id: "sways", from: STAGE_START, body: "a", opens: 0.8, seconds: 0.5, passes: 1, closes: 0.4, aside: 0.05, ...(free === undefined ? {} : { free }),
+      id: "sways", from: STAGE_START, body: "a", opens: 0.8, seconds: 0.5, overlap: 0.2, passes: 1, closes: 0.4, aside: 0.05, trails: 0, ...(free === undefined ? {} : { free }),
     }), "way", "stands");
     assert.ok(stands.type === "group");
     return readSupports(stands, "a").sites("contact");
@@ -153,7 +294,7 @@ test.each([0, 8, 16])("a sway with %i passes resolves leg frames only for distin
   let reads = 0;
   const body = { id: "a", names: { get leftSole() { ++reads; return "sole"; } } };
   const dance = AutoMovieMotionDance.sway({
-    id: "sway", from: STAGE_START, body, opens: 0.5, seconds: 0.5, passes,
+    id: "sway", from: STAGE_START, body, opens: 0.5, seconds: 0.5, overlap: 0.2, passes,
     closes: 0.25, aside: 0.05, trails: 0.2, sinks: 0.02,
   });
   const way = findStatement(dance, "way");
@@ -182,8 +323,8 @@ test("sway reads opposite poses only for a crossing and skips the parts freed fr
       },
     };
     const dance = AutoMovieMotionDance.sway({
-      id: "sway", from: STAGE_START, body, opens: 0.5, seconds: 0.5, closes: 0.25,
-      ...(kind === "far" ? { passes: 0, aside: 0.06, ends: "far" as const }
+      id: "sway", from: STAGE_START, body, opens: 0.5, seconds: 0.5, overlap: 0.2, closes: 0.25,
+      ...(kind === "far" ? { passes: 0, aside: 0.06, trails: 0, ends: "far" as const }
         : kind === "vertical" ? { passes: 8, sinks: 0.02 } : { passes: 0 }),
       free: kind === "still" ? FEET : ["rightToePads"],
     });
@@ -211,7 +352,7 @@ test("the last rise keeps the stated trail until the return to standing", () => 
   for (const passes of [0, 2])
     for (const ends of [undefined, "far"] as const) {
       const dance = AutoMovieMotionDance.sway({
-        id: "sway", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, passes,
+        id: "sway", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, overlap: 0.2, passes,
         ...(ends ? { ends } : {}), closes: 0.4, aside: 0.05, trails: 0.2, sinks: 0.02,
       });
       const share = (index: number) => {
@@ -229,14 +370,15 @@ test("the last rise keeps the stated trail until the return to standing", () => 
     }
 });
 
-test("a step transfers weight to the part bearing the next departure", () => {
-  for (const ball of [false, true]) {
+test("the weight goes over the part of the other foot that a step states, whatever came down before", () => {
+  for (const [ball, bears] of [[false, "Sole"], [true, "ToePads"], [true, "Sole"]] as const) {
     const dance = AutoMovieMotionDance.steps({
-      id: "dances", from: STAGE_START, body: "a", by: "scene", lift: 0.06, air: 0.3, closes: null,
+      id: "dances", from: STAGE_START, body: "a", by: "scene", lift: 0.06, closes: null,
+      opening: { left: "off one", right: "off two" },
       steps: [
-        { name: "one", at: 0.8, side: "left", foot: { x: 0.25 }, ball },
-        { name: "two", at: 1.5, side: "right", foot: { x: 0.25 } },
-        { name: "three", at: 2.2, side: "left", foot: {} },
+        { name: "one", at: 0.8, side: "left", until: "off three", foot: { x: 0.25 }, air: 0.3, bears: "Sole", facing: 0, ball },
+        { name: "two", at: 1.5, side: "right", until: null, foot: { x: 0.25 }, air: 0.3, bears, facing: 0 },
+        { name: "three", at: 2.2, side: "left", until: null, foot: {}, air: 0.3, bears: "Sole", facing: 0 },
       ],
     });
     const support = (index: number) => {
@@ -246,121 +388,7 @@ test("a step transfers weight to the part bearing the next departure", () => {
       assert.ok(site.type === "offset" && site.from.type === "body");
       return site.from.frame;
     };
-    const held = ball ? "leftToePads" : "leftSole";
-    assert.deepEqual([0, 2, 3, 5, 6].map(support), ["rightSole", held, held, "rightSole", "rightSole"]);
+    const landed = ball ? "leftToePads" : "leftSole";
+    assert.deepEqual([0, 2, 3, 5, 6].map(support), ["rightSole", landed, `left${bears}`, "rightSole", "rightSole"]);
   }
 });
-
-describe("Preserve absolute case times and stop rescanning prior steps and partners", () => {
-  for (const size of [8, 16]) {
-    test(`read each of ${size} walking times once, including the changed final landing`, () => {
-      const stops = Array.from({ length: size }, (_, i) => [i, { x: 0, y: 0, z: i }] as const);
-      let reads = 0;
-      let last = 0.5;
-      const steps = stops.map(([i]) => ({
-        side: "left" as const, waits: 0.25,
-        get seconds() { ++reads; return i === size - 1 ? last : 0.5; },
-      }));
-      const show = () => aidWay.sets({ id: "sets", thing: "cane", walk: { steps, seconds: 1 }, stops, moves: 0.125, rest: 0.5 });
-      assert.equal(reads, 0);
-      for (last of [0.5, 0.75, 0.5]) {
-        reads = 0;
-        const group = show();
-        const moments = group.statements.filter((s) => s.type === "instant").filter((s) => s.id.startsWith("leave"));
-        assert.deepEqual(moments.map((m) => m.bounds?.[0]?.least), stops.map(([i]) => {
-          const before = i === 0 ? 0.3 : 1.29 + (i - 1) * 0.75;
-          const after = i === size - 1 ? before + 0.25 + last + 0.5 : 1.29 + i * 0.75;
-          return after - before - 0.125;
-        }));
-        assert.equal(reads, size);
-      }
-    });
-
-    test(`read ${size} dance steps once while the other foot stays`, () => {
-      const steps = Array.from({ length: size }, (_, i) => ["left", i / 100, 0] as const);
-      const counted = countRows(steps);
-      const dance = stepped("repeated", steps);
-      assert.equal(counted(), size);
-      const group = dance.stage("f-average").statements.find((s) => s.id === "set");
-      assert.ok(group?.type === "group");
-      const way = findStatement(group, "way");
-      assert.ok(way.type === "group");
-      const spans = way.statements.filter((s) => s.type === "relation").map(({ b, during }) => {
-        assert.ok(b.type === "offset" && b.from.type === "body" && b.from.body === "a");
-        return [b.from.frame, during.from, during.to];
-      });
-      // Consecutive steps of one foot meet the floor for just the landing instant.
-      // Check those exact contacts as well as the foot held through every swing.
-      const atBeat = (name: string) => ({ type: "instant", id: `@${group.label}/${name}` });
-      const begin = atBeat("begin");
-      assert.deepEqual(spans, [
-        ...["leftHeel", "leftToePads"].flatMap((part) => [
-          [part, begin, atBeat("loads")],
-          ...Array.from({ length: size }, (_, i) => {
-            const beat = atBeat(`beat${i + 1}`);
-            return [part, beat, i + 1 === size ? null : beat];
-          }),
-        ]),
-        ["rightHeel", begin, null], ["rightToePads", begin, null],
-      ]);
-      const beats = group.statements.filter((s) => s.type === "instant").map(({ id }) => id);
-      assert.deepEqual(beats, ["begin", "still", "loads", ...Array.from({ length: size }, (_, i) => [`passes${i + 1}`, `beat${i + 1}`]).flat(), "stood", "end"]);
-      assert.equal(counted(), size);
-    });
-
-    test.each(["alone", "together"] as const)(`read ${size} ends once %s and return only the leading end`, (style) => {
-      const hands: [touchCase.IEnd, ...touchCase.IEnd[]] = [["leftPalm", "nose"]];
-      const pair: [partnerCase.IEnd, ...partnerCase.IEnd[]] = [{ end: "leftPalm", on: "nose", fingers: "flat" }];
-      for (let i = 1; i < size; ++i) {
-        const end = i === size - 1 ? "rightPalm" : "leftIndexPad";
-        hands.push([end, "nose"]);
-        pair.push({ end: i === 2 ? "chin" : end, on: "nose", fingers: "flat", who: i === 3 ? "b" : "a" });
-      }
-      const counted = countRows(style === "alone" ? hands : pair);
-      const row = style === "alone"
-        ? touchCase(style, { touches: [{ arrives: 1, lasts: 1, ends: hands, fingers: { left: FINGERS.flat, right: FINGERS.flat } }] })
-        : partnerCase(style, { touches: [{ arrives: 1, lasts: 1, ends: pair }] });
-      const group = row.stage("f-average").statements.find((s) => s.id === "touch0");
-      assert.ok(group?.type === "group");
-      const way = findStatement(group, "way");
-      assert.ok(way.type === "group");
-      const ids = way.statements.map(({ id }) => id);
-      const leads = style === "alone" ? [0, size - 1] : [0, 2, 3, size - 1];
-      assert.deepEqual(ids.filter((id) => id.startsWith("returns")), leads.map((i) => `returns${i}`));
-      assert.deepEqual(ids.filter((id) => id.startsWith("shape")), leads.filter((i) => i !== 2).map((i) => `shape${i}`));
-      assert.equal(counted(), size);
-    });
-
-    test(`read ${size} notes once and keep the stated starts exactly`, () => {
-      const notes = Array.from({ length: size }, (_, i) => [onPart("key", "top"), i * 0.1, 0.03] as const);
-      const counted = countRows(notes);
-      const voice = voiceOf("notes", onPart("pad", "bottom"), notes);
-      const play = AutoMovieMotionHandling.play({ id: "plays", from: STAGE_START, voices: [voice], supports: [], stance: UNSTATED });
-      const when = secondsOf(play, "way/notes");
-      assert.deepEqual([counted(), when(`contact${size - 1}`)], [size, (size - 1) * 0.1]);
-      for (let i = 0; i < size; ++i) {
-        assert.equal(when(`contact${i}`), i * 0.1);
-        assert.deepEqual(voice.sites[i]!.when, { type: "instant", id: "@Contact/begin", offset: i * 0.1 });
-      }
-      assert.equal(counted(), size);
-    });
-  }
-
-  test("overlapping notes on one pad conflict at the authored second", () => {
-    const key = onPart("key", "top");
-    const voice = voiceOf("notes", onPart("pad", "bottom"), [[key, 0.1, 0.2], [key, 0.2, 0.1]], { clear: 0 });
-    const play = AutoMovieMotionHandling.play({ id: "plays", from: STAGE_START, voices: [voice], supports: [], stance: UNSTATED });
-    const bodies = ["key", "pad"].map((id, i) => placeBox({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, at: { x: 0, y: i * 0.2, z: 0 } }));
-    const result = compileActs({ bodies, statements: [play], seconds: 1 });
-    assert.ok(!result.success);
-    assert.ok(result.errors.some(({ reason, path }) => /contact1/.test(reason + path)), JSON.stringify(result.errors));
-  });
-});
-
-function countRows(rows: readonly unknown[]): () => number {
-  let count = 0;
-  rows.forEach((row, index) => {
-    Object.defineProperty(rows, index, { get() { ++count; return row; } });
-  });
-  return () => count;
-}

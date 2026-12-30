@@ -1,6 +1,7 @@
 export type * from "./AutoMovieModelMaterial";
 export type * from "./AutoMovieModelSpace";
 export type * from "./AutoMovieModelUnit";
+export type * from "./IAutoMovieCountedGroup";
 export type * from "./IAutoMovieKeyedChain";
 export type * from "./IAutoMovieKeyedSegment";
 export type * from "./IAutoMovieModelAnchor";
@@ -65,6 +66,7 @@ export type * from "./IAutoMovieModelRelationOn";
 export type * from "./IAutoMovieModelRepeat";
 export type * from "./IAutoMovieModelRig";
 export type * from "./IAutoMovieModelRoundSection";
+export type * from "./IAutoMovieModelScaleProfile";
 export type * from "./IAutoMovieModelShape";
 export type * from "./IAutoMovieModelShapeAssembly";
 export type * from "./IAutoMovieModelShapeBar";

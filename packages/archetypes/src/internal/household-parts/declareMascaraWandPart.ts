@@ -3,13 +3,11 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
 import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { MAKEUP_ITEM_COLORS } from "../makeup-item/MAKEUP_ITEM_COLORS";
-import { BAR_LAYS } from "../object-parts/BAR_LAYS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
-import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
-import { composedTurn } from "../object-parts/composedTurn";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { ringAxis } from "../object-parts/ringAxis";
@@ -44,8 +42,8 @@ export function declareMascaraWandPart(
   // The rod is held in the solid end of the cap.
   const held: Measure = sum<string>(skirt, scaled<string>(root, capLength));
   const belly: Measure = scaled<string>(widest, brushLength);
-  const { place, turn, rod } = ringAxis(cap, head, sum<string>(stemLength, belly));
-  const plastic = { matter: "plastic", turn: rod } as const;
+  const { place, grip, rod } = ringAxis(cap, head, sum<string>(stemLength, belly));
+  const plastic = { matter: "plastic", turns: rod } as const;
   return declareObjectPart({
     kg,
     pieces: {
@@ -79,7 +77,7 @@ export function declareMascaraWandPart(
           kgPerM3: HAIRS,
           color: colors.brush,
           at: place(stemLength),
-          turn: rod,
+          turns: rod,
           // The whorls belong to the brush as it is made without a build of the author's own.
           ...(build === undefined ? { drawing: whorls(head, brushLength) } : {}),
         },
@@ -88,14 +86,14 @@ export function declareMascaraWandPart(
     sites: {
       capGrip: {
         at: place(difference<string>(scaled<string>(0.5, solid), capLength)),
-        turn: composedTurn(turn, BAR_LAYS["z+y"].site),
+        turns: grip,
         surface: { type: "span", length: solid, radius: cap },
         matter: "plastic",
       },
       // It comes down on the shoulder round the neck of the tube.
       seat: {
         at: place(0),
-        turn: composedTurn(turn, OBJECT_TURNS.Y_TO_POS_Z),
+        turns: rod,
         surface: {
           type: "round",
           radius: difference<string>(cap, scaled<string>(0.5, wall)),
@@ -105,7 +103,7 @@ export function declareMascaraWandPart(
       },
       wandTip: {
         at: place(sum<string>(stemLength, brushLength)),
-        turn: rod,
+        turns: rod,
         surface: { type: "round", radius: scaled<string>(tip, head) },
         matter: "fabric",
       },
@@ -115,13 +113,16 @@ export function declareMascaraWandPart(
 
 /** The hairs that a wire twists into whorls. */
 function whorls(radius: Measure, length: Measure): IObjectPart.IPiece["drawing"] {
-  const pitch: number = 1 / WHORLS.length;
+  const pitch = quotient<never>(1, WHORLS.length);
   return Sketch.revolve<string>(
     [
       [0, 0] as const,
       ...WHORLS.flatMap((share, index) =>
         ([[0.72, 0], [1, 0.3], [1, 0.6], [0.72, 0.9]] as const).map(
-          ([out, along]) => [out * share, (index + along) * pitch] as const,
+          ([out, along]) => [
+            scaled<never>(out, share),
+            scaled<never>(sum<never>(index, along), pitch),
+          ] as const,
         ),
       ),
       [0.3, 1] as const,

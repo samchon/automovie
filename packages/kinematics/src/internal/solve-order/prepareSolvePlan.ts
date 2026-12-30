@@ -1,6 +1,8 @@
 import type { AutoMovieKinematicsSolveOrder } from "../../services/AutoMovieKinematicsSolveOrder";
 import { prepareActivity } from "../frame-moving/prepareActivity";
+import { askKeys } from "../statement-measuring/askKeys";
 import { placeRolling } from "../surface-rolling/placeRolling";
+import { prepareTargetReader } from "../target-solving/prepareTargetReader";
 import { prepareChainTies } from "./prepareChainTies";
 import { prepareLeaders } from "./prepareLeaders";
 import { prepareMassWriters } from "./prepareMassWriters";
@@ -12,6 +14,7 @@ import { prepareMassWriters } from "./prepareMassWriters";
  */
 export function prepareSolvePlan(order: Order): IPlan {
   let activity: ReturnType<typeof prepareActivity> | undefined;
+  let keyed: { seconds: Float64Array; plans: askKeys.Plans } | undefined;
   let source: IProps["staging"] | undefined;
   let active: Int32Array | undefined;
   let leaders: ReturnType<typeof prepareLeaders> | undefined;
@@ -36,12 +39,20 @@ export function prepareSolvePlan(order: Order): IPlan {
     previous = undefined;
   }
 
+  const activityOf: typeof prepareActivity = (staging, seconds) => {
+    if (activity?.staging !== staging || activity.seconds !== seconds)
+      activity = prepareActivity(staging, seconds);
+    return activity;
+  };
   return {
-    active: (staging, seconds, second) => {
-      if (activity?.staging !== staging || activity.seconds !== seconds)
-        activity = prepareActivity(staging, seconds);
-      return activity.at(second);
+    activity: activityOf,
+    active: (staging, seconds, second) => activityOf(staging, seconds).at(second),
+    keys: (resolved, statement, seconds, second, side, purpose) => {
+      if (keyed?.seconds !== seconds) keyed = { seconds, plans: new Map() };
+      return askKeys(resolved, statement, seconds, second, side, purpose, keyed.plans);
     },
+    carriedReader: prepareTargetReader(),
+    repeatReader: prepareTargetReader(),
     chainTies: prepareChainTies(),
     placeRolling: placeRolling.prepare(),
     movesMass: prepareMassWriters(),
@@ -75,7 +86,12 @@ type Order = typeof AutoMovieKinematicsSolveOrder.order;
 
 /** The active declarations and the last ordering question for one span. */
 interface IPlan {
+  readonly activity: typeof prepareActivity;
+  readonly keys: typeof askKeys;
   readonly active: (staging: IProps["staging"], seconds: Float64Array, second: number) => Int32Array;
+  /** Carrying and answer reuse usually read different subsets of the same solids. */
+  readonly carriedReader: ReturnType<typeof prepareTargetReader>;
+  readonly repeatReader: ReturnType<typeof prepareTargetReader>;
   readonly chainTies: ReturnType<typeof prepareChainTies>;
   readonly placeRolling: ReturnType<typeof placeRolling.prepare>;
   readonly movesMass: ReturnType<typeof prepareMassWriters>;

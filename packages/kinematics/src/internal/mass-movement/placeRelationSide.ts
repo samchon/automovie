@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
   IAutoMovieRigMass,
@@ -16,10 +17,15 @@ import { piecesFromStart } from "../frame-moving/piecesFromStart";
 import { delayedSecond } from "../frame-reading/delayedSecond";
 import { massGroup } from "../frame-reading/massGroup";
 import { firstLaid } from "../least-work/firstLaid";
+import { nearestCut } from "../phase-cut/nearestCut";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { addWarnings } from "../staged-answers/addWarnings";
+import { holdsAt } from "../staged-motion/holdsAt";
 import { weighFilled } from "../tree-sweep/weighFilled";
 import type { IMovementSource } from "./IMovementSource";
 import { listCarriers } from "./listCarriers";
 import { prepareBodyPlacing } from "./prepareBodyPlacing";
+import { preparePhasePlacing } from "./preparePhasePlacing";
 import { readBodyValues } from "./readBodyValues";
 import { readLinkFrame } from "./readLinkFrame";
 import { refuseMass } from "./refuseMass";
@@ -40,6 +46,7 @@ export function placeRelationSide(
   frame: IAutoMovieResolvedFrame,
   place: (body: number) => IAutoMovieStagingResult<Sweep>,
   second: number,
+  side: AutoMovieCompilerSide = "right",
 ): IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced> {
   const { staging, schedule, pieces } = source;
   const parts: readonly IAutoMovieResolvedFrame[] = listParts(frame);
@@ -61,33 +68,37 @@ export function placeRelationSide(
   );
 
   const links: (Sweep | null)[] = [];
-  for (const [body, { rig }] of staging.bodies.entries()) {
-    const swept: IAutoMovieStagingResult<Sweep> | null = weighed.has(body) || read.has(body)
-      ? place(body)
-      : null;
-    if (swept && !swept.success && read.has(body)) return swept;
-    links.push(
-      swept?.success
+  const warnings: StagedFinding[] = [];
+  // FrameReading indexes links by body. Visit just those indices, in
+  // staging order so two failed dependencies keep their precedence.
+  const needed = weighed.size ? new Set([...read, ...weighed]) : read;
+  const ordered = needed.size > 1 ? [...needed].sort((a, b) => a - b) : needed;
+  for (const body of ordered) {
+    const swept: IAutoMovieStagingResult<Sweep> = place(body);
+    if (!swept.success && read.has(body))
+      return addWarnings<AutoMovieKinematicsFrameReading.IPlaced>(swept, [{ warnings }]);
+    if (swept.warnings) warnings.push(...swept.warnings);
+    links[body] = swept.success
         ? weighed.has(body)
           ? {
               ...swept.value,
               mass: findCentre(
                 swept.value,
                 weighFilled(
-                  rig,
+                  staging.bodies[body]!.rig,
                   readBodyValues(
                     staging,
                     pieces,
                     body,
                     { start: second, end: second },
                     second,
+                    side,
                   ),
                 ),
               ),
             }
           : swept.value
-        : null,
-    );
+        : null;
   }
 
   const kept: AutoMovieKinematicsFrameReading.IKept[] = [];
@@ -95,25 +106,46 @@ export function placeRelationSide(
     if (part.type !== "derived" || !isElsewhere(part)) continue;
     const held: boolean = part.rule.type === "held";
     const then = held
-      ? { second: schedule.seconds[part.moment]!, stands: true }
-      : delayedSecond(part, second, "right", -Infinity, firstLaid(pieces));
+      ? { second: heldAt(part.moment), stands: true, side: "left" as const }
+      : delayedSecond(part, second, side, -Infinity, source.firstOf ?? firstLaid(pieces));
     const phase: number = schedule.phases.findIndex(
-      ({ interval }) => interval.start <= then.second && then.second <= interval.end,
+      ({ interval }) => held
+        ? interval.start <= then.second && then.second <= interval.end
+        : holdsAt(interval, then.second, then.side),
     );
-    if (held && phase < 0)
-      return refuseMass(producer, "missing", part.moment, "The second of a moment", `A frame stays where it was at moment ${part.moment}, and that moment lies in no phase.`, "Name a moment that comes within the staging.");
+    // A contact preview may supply a subset of the phases. Only a mass
+    // frame needs the phase's carriers. A held link uses its original pose.
+    const inStage = schedule.seconds[0]! <= then.second && then.second <= schedule.seconds[1]!;
+    if (held && phase < 0 && (!inStage || listParts(part.of[0]!).some(
+      (one) => one.type === "derived" && one.rule.type === "mass",
+    )))
+      return refuseMass(producer, "missing", part.moment, "The second of a moment", `A frame stays where it was at moment ${part.moment} (${then.second} s), outside the phases of the staging from ${schedule.seconds[0]} to ${schedule.seconds[1]} s.`, "Name a moment that comes within the staging.");
     const from = held
       ? piecesFromStart(staging, schedule.seconds, pieces, then.second)
       : { success: true as const, value: pieces };
-    if (!from.success) return from;
+    if (!from.success) return addWarnings<AutoMovieKinematicsFrameReading.IPlaced>(from, [{ warnings }]);
+    if (held && "warnings" in from && from.warnings) warnings.push(...from.warnings);
+    const instant = { start: then.second, end: then.second };
+    const placing = held
+      ? prepareBodyPlacing(producer, staging, from.value, instant, then.second)
+      : (source.placingAt ?? preparePhasePlacing(producer, staging, pieces, false))(
+          instant, then.second, !then.stands, then.side,
+        );
     const before: IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced> = placeRelationSide(
       producer,
-      { staging, schedule, pieces: from.value, phase: Math.max(0, phase) },
+      {
+        staging, schedule, pieces: from.value, phase: Math.max(0, phase),
+        ...(source.tolerance && { tolerance: source.tolerance }),
+        ...(!held && source.placingAt && { placingAt: source.placingAt }),
+        ...(!held && source.firstOf && { firstOf: source.firstOf }),
+      },
       part.of[0]!,
-      prepareBodyPlacing(producer, staging, from.value, { start: then.second, end: then.second }, then.second, !then.stands).now,
+      placing.now,
       then.second,
+      then.side,
     );
-    if (!before.success) return before;
+    if (!before.success) return addWarnings<AutoMovieKinematicsFrameReading.IPlaced>(before, [{ warnings }]);
+    if (before.warnings) warnings.push(...before.warnings);
     const { at, velocity } = before.value;
     kept.push({
       frame: part,
@@ -131,10 +163,24 @@ export function placeRelationSide(
       links,
       bases: null,
       kept,
-      tolerance: staging.staging.tolerance.distance,
+      tolerance: source.tolerance?.distance ?? staging.staging.tolerance.distance,
     },
   );
-  return placed.success ? { success: true, value: placed.value[0]! } : placed;
+  const result: IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced> =
+    placed.success ? { ...placed, value: placed.value[0]! } : placed;
+  return warnings.length ? addWarnings(result, [{ warnings }]) : result;
+
+  // groupMoments admits instants just outside the staging at the nearest
+  // endpoint. The held pose and its phase must use that same instant.
+  function heldAt(moment: number): number {
+    const at = schedule.seconds[moment]!;
+    const start = schedule.seconds[0]!;
+    const end = schedule.seconds[1]!;
+    const near = nearestCut(staging.staging.tolerance.time);
+    if (at < start && start - at < near) return start;
+    if (at > end && at - end < near) return end;
+    return at;
+  }
 }
 
 type Sweep = AutoMovieKinematicsTreeSweep.ISweep;

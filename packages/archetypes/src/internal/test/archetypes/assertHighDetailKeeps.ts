@@ -1,3 +1,4 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type { IAutoMovieModel, IAutoMoviePartAssembly } from "@automovie/interface";
 import assert from "node:assert/strict";
 
@@ -21,9 +22,13 @@ export function assertHighDetailKeeps(
   absent: Readonly<Record<string, readonly string[]>> = {},
 ): void {
   const entries = Object.entries(parts);
+  const expanded = new Map(entries.map(([name, assembly]) => [
+    name,
+    AutoMovieGeometryModel.expandPartGroups(assembly, (finding) => assert.fail(JSON.stringify(finding))),
+  ] as const));
   for (const [name, left] of Object.entries(absent))
     for (const port of left)
-      assert.ok(Object.hasOwn(parts[name]?.ports ?? {}, port), `${name} declares no port ${port}`);
+      assert.ok(Object.hasOwn(expanded.get(name)?.ports ?? {}, port), `${name} declares no port ${port}`);
   const fixture: IPartFixture = openPartFixture(
     Object.fromEntries(
       entries.flatMap(([name, part]) => [
@@ -34,7 +39,7 @@ export function assertHighDetailKeeps(
   );
   try {
     const misses: string[] = [];
-    for (const [name, part] of entries) {
+    for (const [name, part] of expanded) {
       assert.deepEqual(fixture.weigh(`${name}/high`), fixture.weigh(name), name);
       const sites = fixture.sites(name);
       assert.deepEqual(fixture.sites(`${name}/high`), sites, `${name} sites`);

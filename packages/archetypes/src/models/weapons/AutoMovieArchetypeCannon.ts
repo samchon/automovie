@@ -14,6 +14,7 @@ import { FIELD_GUN_SHARES } from "../../internal/firearm-geometry/FIELD_GUN_SHAR
 import { declareCannonPart } from "../../internal/gun-carriage-parts/declareCannonPart";
 import { CANNON_BANDS } from "../../internal/stage-mechanisms/CANNON_BANDS";
 import { CANNON_COLORS } from "../../internal/stage-mechanisms/CANNON_COLORS";
+import { CANNON_MASSES } from "../../internal/stage-mechanisms/CANNON_MASSES";
 import { CANNON_MODELS } from "../../internal/stage-mechanisms/CANNON_MODELS";
 import { CANNON_PIECES_SIZES } from "../../internal/stage-mechanisms/CANNON_PIECES_SIZES";
 import { CANNON_UNITS } from "../../internal/stage-mechanisms/CANNON_UNITS";
@@ -122,7 +123,7 @@ export namespace AutoMovieArchetypeCannon {
    */
   export const MODELS: Readonly<{
     [K in Kind]?: Readonly<
-      Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
+      Record<IKindModels[K], Readonly<Partial<Record<Dimension, IAutoMovieModelDeclaration.IExpression<never>>>>>
     >;
   }> = CANNON_MODELS;
 
@@ -432,7 +433,7 @@ export namespace AutoMovieArchetypeCannon {
     tube: number;
 
     /** The outside radius at the muzzle, a share of the breech's. The tube tapers between. */
-    muzzle: number;
+    muzzle: IAutoMovieModelDeclaration.IExpression<never>;
 
     /** The solid breech behind the bore, in bore diameters. */
     bottom: number;
@@ -505,7 +506,14 @@ export namespace AutoMovieArchetypeCannon {
     swivelGun: CANNON_PIECES_SIZES,
   };
 
-  /** The range of each dimension a model leaves open, by kind. */
+  /** Mass laws for published carriages with their tubes and wheels, in kilograms. */
+  export const MASSES: typeof CANNON_MASSES = CANNON_MASSES;
+
+  /**
+   * Published measurements by kind. The field and naval `mass` entries give the
+   * assembled weight in kilograms for numeric readers. The model and reusable
+   * part use the corresponding component relations in {@link MASSES}.
+   */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = CANNON_BANDS;

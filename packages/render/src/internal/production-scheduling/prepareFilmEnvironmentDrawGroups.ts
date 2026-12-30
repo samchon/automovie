@@ -247,24 +247,17 @@ export function prepareFilmEnvironmentDrawGroups(
     unmountedDraws: readonly IAutoMovieCompilerEnvironment.IDraw[],
     instances: readonly IAutoMovieCompilerEnvironment.IInstances[],
   ): string {
-    const envKey: string = view.environment?.key ?? "";
-    const drawParts: string[] = unmountedDraws.map(
-      (draw: IAutoMovieCompilerEnvironment.IDraw): string =>
-        `${draw.placement}@${objectToken(draw.model)}`,
-    );
-    const instParts: string[] = instances.map(
-      (set: IAutoMovieCompilerEnvironment.IInstances): string => {
-        const protos: string = set.prototypes
-          .map((p): string => `${p.id}=${objectToken(p.model)}`)
-          .join(",");
-        const items: string = set.transforms
-          .filter((t): boolean => t.visible !== false)
-          .map((t): string => `${t.id}@${t.prototype}@${t.palette ?? ""}`)
-          .join(",");
-        return `${set.path.join("/")}:${protos}:${items}`;
-      },
-    );
-    return `${envKey}|${drawParts.join(";")}|${instParts.join(";")}`;
+    const envKey: string = view.ridingLayoutKey ?? view.environment?.key ?? "";
+    return JSON.stringify([
+      envKey,
+      unmountedDraws.map((draw) => [draw.placement, objectToken(draw.model)]),
+      instances.map((set) => [
+        set.path,
+        set.prototypes.map((p) => [p.id, objectToken(p.model)]),
+        set.transforms.filter((t) => t.visible !== false)
+          .map((t) => [t.id, t.prototype, t.palette ?? null]),
+      ]),
+    ]);
   }
 
   function mergeRestFrames(
@@ -296,60 +289,6 @@ export function prepareFilmEnvironmentDrawGroups(
       }
     }
     return frames;
-  }
-
-  function probeEntryTracksLayout(
-    entryId: string,
-    sampledSecond: number,
-    initialLayoutKey: string,
-    initialEmpty: boolean,
-  ): boolean {
-    if (initialEmpty) return true;
-    const stagedSet: ReadonlySet<THREE.Object3D> | undefined =
-      stagedBodyObjects?.(entryId);
-    if (stagedSet !== undefined && stagedSet.size > 0) return true;
-    const span: IAutoMovieSequenceDisplay.ISpan | undefined =
-      playAt.named(entryId);
-    if (
-      span === undefined ||
-      typeof production.layer !== "function" ||
-      span.activeEnd <= span.activeStart
-    ) {
-      return false;
-    }
-    const midProbe: number = (span.activeStart + span.activeEnd) * 0.5;
-    const endProbe: number = Math.max(
-      span.activeStart,
-      span.activeEnd - 1e-3,
-    );
-    const probeSeconds: number[] = [];
-    for (const candidate of [midProbe, endProbe, span.activeStart]) {
-      if (
-        Math.abs(candidate - sampledSecond) > 1e-6 &&
-        !probeSeconds.some((prev: number): boolean => Math.abs(prev - candidate) <= 1e-6)
-      ) {
-        probeSeconds.push(candidate);
-      }
-      if (probeSeconds.length >= 2) break;
-    }
-    if (probeSeconds.length === 0) return false;
-    const probeExisting: Set<string> = collectExistingScenePaths(entryId);
-    for (const probeSecond of probeSeconds) {
-      const probeRead = production.layer(entryId, probeSecond);
-      if (!probeRead.success || probeRead.value === null) return true;
-      const probeView: IAutoMovieFilmView = probeRead.value.view;
-      const probeDraws = (probeView.draws ?? []).filter(
-        (draw): boolean => !probeExisting.has(draw.placement),
-      );
-      const probeInstances = probeView.instances ?? [];
-      const probeKey: string = computeLayoutKey(
-        probeView,
-        probeDraws,
-        probeInstances,
-      );
-      if (probeKey !== initialLayoutKey) return true;
-    }
-    return false;
   }
 
   function sampleEntryCameras(
@@ -890,6 +829,8 @@ export function prepareFilmEnvironmentDrawGroups(
     view: IAutoMovieFilmView,
     previousGroups: IEnvironmentDrawGroups | null,
   ): { readonly groups: IEnvironmentDrawGroups | null; readonly visible: boolean } {
+    // A different layout can reuse the placement id at a different rest frame.
+    entryRestFrames.delete(entryId);
     const restFrames: Map<string, IAutoMovieRigidTransform> = mergeRestFrames(
       entryId,
       view,
@@ -1009,10 +950,9 @@ export function prepareFilmEnvironmentDrawGroups(
       syncEntryFlames(entryId, view, groups);
     }
     if (!entryTracksLayout.has(entryId)) {
-      const tracksLayout: boolean =
-        view.environment !== undefined && view.environment !== null
-          ? probeEntryTracksLayout(entryId, seconds, layoutKey, false)
-          : (stagedBodyObjects?.(entryId)?.size ?? 0) > 0;
+      // Two matching samples cannot exclude a shorter intervening layout.
+      const tracksLayout: boolean = view.environmentChanges ??
+        (view.environment != null || (stagedBodyObjects?.(entryId)?.size ?? 0) > 0);
       entryTracksLayout.set(entryId, tracksLayout);
     }
     return { groups, visible: true };

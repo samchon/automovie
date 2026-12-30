@@ -1,6 +1,7 @@
 import type { IAutoMovieCompilerNode } from "../../compiler/IAutoMovieCompilerNode";
 import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieStagingStatement } from "../IAutoMovieStagingStatement";
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieFrameOffset } from "../term/IAutoMovieFrameOffset";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
 import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantReference";
@@ -50,15 +51,24 @@ export interface IAutoMovieStagingCycle extends IAutoMovieCompilerNode {
   readonly label?: string;
 }
 export namespace IAutoMovieStagingCycle {
-  /** One group with its place in the pass. */
+  /**
+   * One group with its place in the pass.
+   *
+   * Unkeyed phase draws and pass bindings identify the member by the first
+   * nonempty list among `statements`, `before` and `after` and the least
+   * statement id in that list in UTF-16 order. Members with no statements
+   * share one such identity. Give their phase draws distinct keys to vary them.
+   */
   export interface IMember {
     /**
      * Share of a period by which the group runs later than the pass.
+     * The cycle reads it once per member before opening its passes.
+     * The same share sets both the initial and final intervals.
      *
      * @minimum 0
      * @exclusiveMaximum 1
      */
-    readonly phase: number;
+    readonly phase: IAutoMovieStagingNumber;
 
     /**
      * The statements. An edge on the id of this cycle is the begin or the end of

@@ -7,7 +7,20 @@ export function looseKey(
   { bodies }: Pick<ITimed["staging"], "bodies">,
   { members }: Pick<ILooseRequest, "members">,
 ): string {
-  const names = new Set<string>();
-  for (const { part: { body, loose } } of members) names.add(JSON.stringify([bodies[body]!.id, loose]));
-  return JSON.stringify([...names].sort(compareTexts));
+  const seen = new Set<string>();
+  const parts: string[] = [];
+  for (const { part: { body, loose } } of members) {
+    const id: string = bodies[body]!.id;
+    const item: string = `${id.length}:${id}:${loose === null ? "null" : loose}`;
+    if (seen.has(item)) continue;
+    seen.add(item);
+    parts.push(item);
+  }
+  parts.sort(compareTexts);
+  let key: string = `${parts.length}`;
+  for (let i: number = 0; i < parts.length; ++i) {
+    const part: string = parts[i]!;
+    key += `|${part.length}:${part}`;
+  }
+  return key;
 }

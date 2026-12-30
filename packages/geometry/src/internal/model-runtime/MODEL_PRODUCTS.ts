@@ -38,6 +38,7 @@ export const MODEL_PRODUCTS: {
   fills: ({ scene }, _demand, issues) => modelFills(scene, issues),
   convexCells: ({ model }) => model.cells,
   solids: ({ solids }) => solids,
+  forms: ({ forms }) => forms ?? [],
   fixedParts: ({ model, links }) => {
     const lines: ReadonlySet<string> = new Set(model.spans.map(({ id }) => id));
     return model.parts

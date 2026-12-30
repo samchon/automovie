@@ -7,10 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionDemand } from "../../services/AutoMovieKinematicsMotionDemand";
+import { declaredMasses } from "../mass-movement/declaredMasses";
 import { numberOwners } from "../movement-plan/numberOwners";
+import { solidGroups } from "../movement-plan/solidGroups";
 import { unknownNumbers } from "../solve-order/unknownNumbers";
 import { listUnknowns } from "../staging-reading/listUnknowns";
-import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IMomentSpan } from "./IMomentSpan";
 import type { IStatementDemand } from "./IStatementDemand";
 import { addMomentSpan } from "./addMomentSpan";
@@ -19,7 +20,6 @@ import { momentBounds } from "./momentBounds";
 import { movingBodies } from "./movingBodies";
 import { restedCoordinates } from "./restedCoordinates";
 import { statementDemand } from "./statementDemand";
-import { wayToLink } from "./wayToLink";
 import { wholeBody } from "./wholeBody";
 
 /**
@@ -37,6 +37,7 @@ import { wholeBody } from "./wholeBody";
  */
 export function traceMotionDemand(
   { staging, reads, outputs }: AutoMovieKinematicsMotionDemand.IProps,
+  separated?: readonly (readonly number[])[],
 ): AutoMovieKinematicsMotionDemand.IDemand {
   const { bodies, statements, moments, durations, choices } = staging;
   if (outputs === null)
@@ -110,12 +111,11 @@ export function traceMotionDemand(
     { length: count },
     (): IMomentSpan[] => [],
   );
-  const weights: (readonly IAutoMovieRigMass[] | undefined)[] = [];
   const heavy: (IUnknown | undefined)[] = [];
   const counted: Set<number> = new Set();
   const used: Set<number> = new Set();
   const met: Set<number> = new Set();
-  let shared: boolean = false;
+  let obstacles: Map<number, readonly number[]> | undefined;
   const openUnknowns: { readonly unknown: number; readonly span: IMomentSpan; readonly first: boolean }[] = [];
   const openStatements: number[] = [];
   const openMoments: number[] = [];
@@ -127,6 +127,23 @@ export function traceMotionDemand(
       to: bound(ends, to) >= 0 ? ends : to,
     };
     if (bound(span.to, span.from) > 0) continue;
+    if (links === null) {
+      // Each joint belongs to exactly one link. Walking every path to the root
+      // would visit the same joint once per descendant.
+      const whole = wholeBody(staging, body);
+      if (channels === null) need([whole], span);
+      else {
+        const selected = new Set(channels);
+        need([{
+          ...whole,
+          coordinates: whole.coordinates.filter(
+            (index) => rig.coordinates[index]!.link >= 0 || selected.has(index),
+          ),
+        }], span);
+      }
+      needLoose(body, span);
+      continue;
+    }
     const scalars: readonly number[] = channels === null
       ? rig.coordinates.flatMap(
           (one: IAutoMovieResolvedCoordinate, coordinate: number): number[] => (one.link < 0
@@ -134,14 +151,27 @@ export function traceMotionDemand(
             : []),
         )
       : Array.from(channels);
-    need([{ body, root: false, coordinates: Int32Array.from(scalars) }], span);
-    need(
-      Array.from(links ?? rig.links.keys(), (link: number): IUnknown =>
-        wayToLink(staging, body, link),
-      ),
-      span,
-    );
-    if (links === null) needLoose(body, span);
+    const first = roots[body]!;
+    const numbers = scalars.map((coordinate) => first + 1 + coordinate);
+    if (links.length) {
+      numbers.push(first);
+      // Each common ancestor has already contributed its entire path. Keep
+      // parent-before-child order within the newly reached part of a path.
+      const seen = new Set<number>();
+      const path: number[] = [];
+      for (const link of links) {
+        for (let at = link; at >= 0 && !seen.has(at); at = rig.links[at]!.parent) {
+          seen.add(at);
+          path.push(at);
+        }
+        while (path.length) {
+          const row = rig.links[path.pop()!]!;
+          for (let slot = 0; slot < row.count; ++slot)
+            numbers.push(first + 1 + row.first + slot);
+        }
+      }
+    }
+    addNumbers(numbers, span);
   }
   // What is judged counts even where nobody sees it.
   for (const [number, { statement }] of statements.entries())
@@ -192,13 +222,14 @@ export function traceMotionDemand(
     () => [],
   );
   for (
-    const { by, reads: row } of
+    const { reads: row } of
     openUnknowns.length + openStatements.length + openMoments.length === 0 ? [] : reads.ties
-  )
-    if (by === "coupling" || by === "range") {
-      const tie = { row, spans: [] };
-      for (const unknown of row) ties[unknown]!.push(tie);
-    }
+  ) {
+    // Surface coverage and ball limits, like ranges and couplings, can
+    // depend on a coordinate even when it is not a free solver variable.
+    const tie = { row, spans: [] };
+    for (const unknown of row) ties[unknown]!.push(tie);
+  }
 
   while (openUnknowns.length + openStatements.length + openMoments.length > 0) {
     const number: number | undefined = openStatements.pop();
@@ -347,11 +378,17 @@ export function traceMotionDemand(
     [from, to].forEach(use);
     // The shared clearance can change either path. Before the paths are laid
     // every other body with solids can be the obstacle, including a fixed one.
-    if (!shared && staging.staging.clearance !== null && hasSolids(body)) {
-      shared = true;
-      for (const [other, life] of bodies.entries())
-        if (hasSolids(other))
-          need([wholeBody(staging, other)], { from: life.from, to: life.to });
+    if (staging.staging.clearance !== null) {
+      if (!obstacles) {
+        obstacles = new Map();
+        for (const group of separated ?? solidGroups(staging))
+          for (const member of group) obstacles.set(member, group);
+      }
+      for (const other of obstacles.get(body) ?? []) {
+        obstacles.delete(other);
+        const life = bodies[other]!;
+        need([wholeBody(staging, other)], { from: life.from, to: life.to });
+      }
     }
     if (fixed || rig.mass === 0 || carries[body]!.length === 0 || !weighs(body))
       return;
@@ -363,21 +400,12 @@ export function traceMotionDemand(
     }
   }
 
-  function hasSolids(body: number): boolean {
-    return bodies[body]!.rig.rig.links.some((link) => link.solids.length > 0);
-  }
-
   /** Whether a mass is known of a body, or can be assumed from its solids. One that never moves needs none. */
   function weighs(body: number): boolean {
     const { fixed, rig } = bodies[body]!;
-    return rig.mass !== null ||
-      (!fixed && weightsOf(body).some(({ mass }) => mass > 0));
-  }
-
-  /** The mass of each link, weighed once however many bodies hang together with this one. */
-  function weightsOf(body: number): readonly IAutoMovieRigMass[] {
-    weights[body] ??= weighLinks(bodies[body]!.rig).masses;
-    return weights[body];
+    return rig.mass !== null || (!fixed && rig.rig.links.some(
+      ({ mass, solids }) => mass === null ? solids.length > 0 : mass.mass > 0,
+    ));
   }
 
   function heavyOf(body: number): IUnknown {
@@ -387,9 +415,13 @@ export function traceMotionDemand(
 
   function listHeavy(body: number): IUnknown {
     const { rig } = bodies[body]!;
+    // Only the motion pass assumes mass from volume. Without stated masses
+    // the trace cannot bound the effect of a joint on the centre.
+    const masses: readonly IAutoMovieRigMass[] | string = declaredMasses(rig);
+    if (typeof masses === "string") return wholeBody(staging, body);
     const rested: ReadonlySet<number> = restedCoordinates(
       rig,
-      weightsOf(body),
+      masses,
       RESTED * staging.staging.tolerance.distance,
     );
     return {

@@ -1,5 +1,7 @@
 import type { IAutoMovieGarmentSeam } from "@automovie/interface";
 
+import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
+
 /**
  * Sew one run to the runs of other pieces on the same side of the body, and
  * spread whatever length either has more.
@@ -16,11 +18,14 @@ export function sewMirrored(
   a: readonly [piece: string, run: string],
   b: readonly (readonly [piece: string, run: string])[],
 ): IAutoMovieGarmentSeam {
-  const met = side === "right" ? b : [...b].reverse();
-  return {
+  const port = (edges: readonly (readonly [string, string])[]): G.IPort => ({
+    runs: edges.map(([piece, run]) => ({ piece, run })),
+    spans: edges.map(([panel, edge]) => ({ panel, edge, from: 0, to: 1 })),
+  });
+  return G.join({
     id,
-    a: [{ panel: a[0], edge: a[1], from: 0, to: 1 }],
-    b: met.map(([panel, edge]) => ({ panel, edge, from: 1, to: 0 })),
+    a: port([a]),
+    b: port(side === "right" ? [...b].reverse() : b),
     ease: "spread",
-  };
+  }).seams![0]!;
 }

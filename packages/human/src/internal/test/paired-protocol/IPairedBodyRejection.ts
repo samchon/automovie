@@ -2,6 +2,11 @@
 export interface IPairedBodyRejection {
   readonly code:
     | "missingReference"
+    | "missingProvenance"
+    | "missingSurface"
+    | "missingLandmarks"
+    | "unmappedControl"
+    | "nonRigidFrame"
     | "missingContours"
     | "inactivePin"
     | "clampedTarget"

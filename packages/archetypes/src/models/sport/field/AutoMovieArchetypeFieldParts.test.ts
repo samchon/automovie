@@ -1,12 +1,18 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { assertDrawnSizes } from "../../../internal/test/archetypes/assertDrawnSizes";
 import { assertHighDetailKeeps } from "../../../internal/test/archetypes/assertHighDetailKeeps";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
+import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
+import { refusePart } from "../../../internal/test/archetypes/refusePart";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { tallyPartColors } from "../../../internal/test/archetypes/tallyPartColors";
+import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeCricketWicket as CricketWicket } from "./AutoMovieArchetypeCricketWicket";
 import { AutoMovieArchetypeFieldGoal as FieldGoal } from "./AutoMovieArchetypeFieldGoal";
@@ -173,6 +179,67 @@ test("draws a jump pit's sizes from the rule", () => {
   });
 });
 
+test("refuses race rail posts at zero spacing and turns longer than the lap", () => {
+  refusePart(RaceRail.part({ spacing: 0 }), /The posts stand apart/);
+  refusePart(RaceRail.part({ lap: 60, radius: 10 }), /The two turns fit in the lap/);
+});
+
+test("spaces posts on a bend with the radius and spacing drawn in metres", () => {
+  const rail = RaceRail.part({
+    lap: 80 + 20 * Math.PI, radius: { dimension: "bend" }, spacing: { dimension: "gap" }, massKg: 12,
+  });
+  const fixture = openPartFixture({
+    rail: A.use(rail, {
+      draw: { family: "track", units: { bend: "m", gap: "m" }, fixed: { bend: 10, gap: 6 } },
+    }),
+  });
+  try {
+    assertTriple(fixture.port("rail", "start").at, [-10, 0, -20], "home straight");
+    near(fixture.weigh("rail").mass, 312, "fourteen straight and twelve bend posts");
+  } finally {
+    fixture.close();
+  }
+});
+
+test("weighs each post and its rail at the custom height and radius", () => {
+  const rail = RaceRail.part({
+    lap: 80 + 20 * Math.PI, radius: 10, spacing: 6, height: 1.2, post: 0.05,
+    massKg: 12, colors: { rail: "#8d2360" },
+  });
+  const fixture = openPartFixture({ rail });
+  try {
+    const { max } = fixture.extent("rail");
+    near(max.x, 10.05, "outside", 2e-3);
+    near(max.y, 1.25, "top", 2e-3);
+    near(fixture.weigh("rail").mass, 26 * 12, "total mass");
+    assert.deepEqual(tallyPartColors(fixture, "rail"), { "#8d2360": 26 + 14 + 2 });
+  } finally {
+    fixture.close();
+  }
+});
+
+test("adds a post only when a race rail stretch would exceed its spacing", () => {
+  // Each half has a straight of 8π metres followed by a turn of 10π metres.
+  for (const [spacing, straight, bend] of [
+    [Math.PI - 0.001, 9, 11], [Math.PI, 8, 10], [Math.PI + 0.001, 8, 10],
+  ] as const) {
+    const rail = RaceRail.part({ lap: 36 * Math.PI, radius: 10, spacing, massKg: 10 });
+    const fixture = openPartFixture({ rail });
+    try {
+      assertTriple(fixture.port("rail", "start").at, [-10, 0, -4 * Math.PI], "home");
+      near(fixture.weigh("rail").mass, 2 * (straight + bend) * 10, "posts with rails");
+      assert.deepEqual(tallyPartColors(fixture, "rail"), { "#f4f4f4": 2 * (2 * straight + bend + 1) });
+    } finally {
+      fixture.close();
+    }
+  }
+});
+
+test("states a race rail once however many posts it has", () => {
+  const stated = (spacing: number): number => JSON.stringify(RaceRail.part({ spacing })).length;
+  assert.equal(stated(8), stated(4));
+});
+
 test("runs a rail round two straights and two half circles", () => {
   // 40 m of straight on either side of two turns of 10 m.
   const lap: number = 2 * Math.PI * 10 + 80;
@@ -196,7 +263,8 @@ test("runs a rail round two straights and two half circles", () => {
     near(mass, 26 * 15, "mass");
     near(centre[0], 0, "even across");
     near(centre[2], 0, "even along");
-    assert.deepEqual(tallyPartColors(fixture, "small"), { "#f4f4f4": 26 + 4 });
+    // Each post of a straight carries its own length of the rail, and a turn has one.
+    assert.deepEqual(tallyPartColors(fixture, "small"), { "#f4f4f4": 26 + 14 + 2 });
     // A lap without straights keeps its two turns.
     assert.deepEqual(tallyPartColors(fixture, "circle"), { "#f4f4f4": 12 + 2 });
     near(fixture.weigh("circle").mass, 12 * 15, "circle");
@@ -242,6 +310,82 @@ test("leans the plates of a starting block behind the line and slides them on it
       near(block.weigh().mass, 5.4, "mass");
     },
   );
+});
+
+test("leans the front and rear plates of a starting block by their own angles", () => {
+  readPart(StartingBlock.part({ angle: 40, rearAngle: 10 }), (block) => {
+    for (const [name, back, side, degrees] of [
+      ["front", 0.1, -1, 40], ["rear", 0.35, 1, 10],
+    ] as const) {
+      const [sine, cosine] = [Math.sin, Math.cos].map((of) => of((degrees * Math.PI) / 180)) as [number, number];
+      block.stands(
+        name,
+        [side * 0.095, 0.0375 + 0.095 * cosine + 0.026 * sine, -back - 0.095 * sine],
+        [0, sine, cosine],
+      );
+    }
+  });
+});
+
+test("lays the sector of a throwing circle beyond its stop board or its rim", () => {
+  // A sector of 60 degrees from the middle of a circle 2 m across.
+  const [sine, cosine] = [0.5, Math.sqrt(0.75)];
+  for (const [stopBoard, near0] of [[true, 1 + 0.112 + 0.13], [false, 1 + 0.13]] as const)
+    readPartPieces(ThrowingCircle.part({
+      event: "shot", stopBoard, diameter: 2, sector: 60, stopSpan: 60, sectorLength: 5, line: 0.05,
+    }), (extent) => {
+      for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
+        const { x, z } = extent(`${side}SectorLine`);
+        near(sign > 0 ? x.low : -x.high, near0 * sine, `${side} inner edge`);
+        near(sign > 0 ? x.high : -x.low, 0.05 * cosine + (near0 + 5) * sine, `${side} far edge`);
+        near(z.low, near0 * cosine - 0.05 * sine, `${side} near corner`);
+        near(z.high, (near0 + 5) * cosine, `${side} far corner`);
+      }
+      if (!stopBoard) {
+        assert.throws(() => extent("stopBoard"), /no solid/);
+        return;
+      }
+      // The chord of 60 degrees is as long as the radius.
+      const board = extent("stopBoard");
+      near(board.x.size, 1, "chord");
+      near(board.z.high, 1.112, "outer edge");
+    });
+});
+
+test("cuts one straight groove through the shoulder and the crown of every stump", () => {
+  for (const grooveWidth of [0.008, 0.016])
+    readPartPieces(CricketWicket.part({ diameter: 0.035, crown: 0.028, grooveWidth }), (extent) => {
+      for (const stump of ["leftStump", "middleStump", "rightStump"]) {
+        const [behind, ahead] = [extent(`${stump}Front`).z, extent(`${stump}Back`).z]
+          .sort((a, b) => a.low - b.low);
+        near(ahead!.low - behind!.high, grooveWidth, `${stump} groove`);
+        near(ahead!.low, -behind!.high, `${stump} middle`);
+      }
+    });
+  // A groove wider than the crown leaves no wood at its top.
+  refusePart(CricketWicket.part({ crown: 0.028, grooveWidth: 0.03 }), /The perpendicular offset exceeds the distance/);
+});
+
+test("sets the two digits of a dartboard's number apart in proportion to the board", () => {
+  const [small, large] = [0.45, 0.9].map((width) => {
+    let read = { gap: 0, middle: 0, tall: 0 };
+    readPartPieces(Target.part({ kind: "dartboard", width, face: width * 0.75, middle: 1.7 }), (_, points) => {
+      // Twenty stands upright over the bull, each digit a drawn wire.
+      const along = (digit: string, axis: 0 | 1): readonly number[] =>
+        points(digit).map((point) => point[axis]);
+      const up = along("digit2-0-0", 1);
+      const [low, high] = [Math.min(...up), Math.max(...up)];
+      read = {
+        gap: Math.min(...along("digit0-0-1", 0)) - Math.max(...along("digit2-0-0", 0)),
+        middle: (low + high) / 2 - 1.7,
+        tall: high - low,
+      };
+    });
+    return read;
+  });
+  assert.ok(small!.gap > 0, `the digits meet: ${small!.gap}`);
+  for (const name of ["gap", "middle", "tall"] as const)
+    near(large![name], 2 * small![name], name);
 });
 
 test("opens the front of a starting gate together and each rear door alone", () => {
@@ -295,6 +439,149 @@ test("paints track apparatus piece by piece and takes a keyed edit", () => {
     near(fixture.port("gate", "stall1").at[0], 0.4953, "two stalls");
   } finally {
     fixture.close();
+  }
+});
+
+test("takes each sector line from the end of a custom runway arc in both declarations", () => {
+  const sizes = {
+    runway: true, length: 30, width: 6, radius: 5, line: 0.05,
+    lineHeight: 0.005, arcWidth: 0.1, sectorLength: 5,
+  };
+  const fixture = openPartFixture({ runway: ThrowingCircle.part({ ...sizes, massKg: 5 }) });
+  try {
+    for (const model of [
+      ThrowingCircle.create({ ...sizes, mass: 5 }),
+      { type: "reference", target: "part-model", id: "runway" } as const,
+    ]) {
+      const scene = requireArchetypeFixture(fixture.compiler.model.product(model, { type: "scene" }));
+      const reader = requireArchetypeFixture(fixture.compiler.model.prepare(model, {
+        tables: ["extent"], sites: [],
+      }));
+      // Half the runway, the distance along it and the radius are a 3:4:5 triangle.
+      for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
+        const line = scene.parts.find(({ id }) => id.includes(side + "SectorLine"));
+        assert.ok(line);
+        const x = archetypeExtent(reader, "x", [line.id]);
+        const z = archetypeExtent(reader, "z", [line.id]);
+        near(sign > 0 ? x.low : -x.high, 3.06, side + " inner edge");
+        near(sign > 0 ? x.high : -x.low, 6.1, side + " outer edge");
+        near(z.low, -0.95, side + " near corner");
+        near(z.high, 3.08, side + " far corner");
+      }
+    }
+  } finally {
+    fixture.close();
+  }
+});
+
+test("keeps round and square post and crossbar sections distinct at both details", () => {
+  for (const section of ["round", "square"] as const) {
+    const goal = FieldGoal.part({ width: 4, height: 1.6, bar: 0.08, section, pocket: null });
+    for (const detail of ["low", "high"] as const)
+      readPartPieces(goal, (extent, points) => {
+        near(extent("postLeft").x.size, 0.08, "left post width");
+        near(extent("crossbar").y.high, 1.68, "top of frame");
+        // A circular section stays within the 40 mm radius. The corners of even
+        // the dressed square section project past that circle.
+        for (const radii of [
+          points("postLeft").map(([x, , z]) => Math.hypot(x - 2.04, z)),
+          points("crossbar").map(([, y, z]) => Math.hypot(y - 1.64, z)),
+        ]) {
+          if (section === "round") near(Math.max(...radii), 0.04, "outer radius");
+          else assert.ok(Math.max(...radii) > 0.044, `${detail} square corners`);
+        }
+      }, detail);
+  }
+  const pocket = (pitch: number) => FieldGoal.part({
+    width: 4, height: 1.6, bar: 0.08, pocket: { pitch, base: 1.6, crest: 0.4, twine: 0.004, stay: 0.025 },
+  });
+  let coarse = 0;
+  readPartPieces(pocket(0.1), (_, points) => { coarse = points("netRearStrings").length; });
+  readPartPieces(pocket(0.05), (_, points) => assert.ok(points("netRearStrings").length > coarse));
+});
+
+test("sizes the two floats independently of the rear stays and the rigid water polo net", () => {
+  const goal = (build: Partial<WaterPoloGoal.IBuild>) => WaterPoloGoal.part({
+    width: 3, height: 1, depth: 0.65, bar: 0.08, massKg: 39, hemEdges: true,
+    build: { rear: 0.4, rows: 4, columns: 12, ...build },
+  });
+  const floats = { width: 0.12, height: 0.1, out: 0.16, sink: 0.04 };
+  const stay = { radius: 0.014, foot: 0.06 };
+  const frame = goal({ float: floats, stay });
+  readPart(frame, (built) => {
+    near(built.weigh().mass, 39, "floating goal");
+    built.stands("hemRail", [0, 0.4, -0.65]);
+  });
+  let coarse = 0;
+  readPartPieces(frame, (extent, points) => {
+    for (const [name, centre] of [["left", 1.7], ["right", -1.7]] as const) {
+      const buoy = extent(`float-${name}`);
+      near(buoy.x.low, centre - 0.06, "float inner or outer face");
+      near(buoy.x.high, centre + 0.06, "opposite face");
+      near(buoy.y.low, -0.09, "draught");
+      near(buoy.y.high, 0.01, "freeboard");
+      near(buoy.z.low, -0.69, "rear end");
+      near(buoy.z.high, 0.04, "front end");
+      const rear = extent(`rearStay-${name}`);
+      near(rear.x.size, 0.028, "stay diameter");
+      near(rear.y.low, 0.06, "stay foot");
+      near(rear.y.high, 0.4, "stay head");
+    }
+    coarse = points("netBackStrings").length;
+  });
+  readPartPieces(goal({ float: floats, stay: { radius: 0.02, foot: 0.08 } }), (extent) => {
+    near(extent("float-left").x.high, 1.76, "float stays put");
+    near(extent("rearStay-left").y.low, 0.08, "raised stay");
+    near(extent("rearStay-left").x.size, 0.04, "thicker stay");
+  });
+  readPartPieces(goal({ stay, float: { ...floats, out: 0.2 } }), (extent) => {
+    near(extent("float-left").x.high, 1.8, "outboard float");
+    near(extent("rearStay-left").x.high, 1.554, "fixed stay");
+  });
+  for (const denser of [{ rows: 8 }, { columns: 24 }])
+    readPartPieces(goal(denser), (_, points) => assert.ok(points("netBackStrings").length > coarse));
+});
+
+test("a measured goal net hangs by its edges and the water stays open underneath", () => {
+  const compiler = new AutoMovieCompiler();
+  const mesh = { weight: 0.12, source: "test net", fabric: { bending: 0.001 } };
+  const colors = { net: "#437291", frame: "#ecdaaa" };
+  try {
+    const field = FieldGoal.part({
+      width: 4, height: 1.6, bar: 0.08, massKg: 52, section: "round", mesh, colors,
+      pocket: { base: 1.6, crest: 0.4, twine: 0.004, pitch: 0.04, stay: 0.025 },
+    });
+    const water = WaterPoloGoal.part({
+      width: 2, height: 1, bar: 0.06, depth: 0.86, massKg: 24, colors,
+      build: { rear: 0.4, cord: 0.003 }, mesh: { ...mesh, pitch: 0.06 },
+    });
+    for (const [part, mass, hems, rear] of [
+      [field, 52, [4, 4, 4, 4], [0, 0, -1.6]],
+      [water, 24, [3, 3, 3, 4], [0, 0.4, -0.86]],
+    ] as const) {
+      const goal = readPartProducts(compiler, part);
+      assert.deepEqual(goal.errors, []);
+      near(goal.weight!.mass, mass, "weighed with the net");
+      const sheets = Object.values(goal.yields!);
+      assert.deepEqual(sheets.map((sheet) => {
+        assert.ok(sheet.type === "sheet");
+        assert.deepEqual(sheet.fabric, mesh.fabric);
+        assert.equal(sheet.source, mesh.source);
+        near(sheet.open!, 0.81, "square openings");
+        return new Set(sheet.held).size;
+      }).sort(), hems);
+      assertTriple(goal.ports![part === field ? "hemFoot" : "hemRail"]!.xyz, rear, "back edge");
+      const paints = Object.values(goal.looks!).map(({ color }) => color);
+      assert.ok(paints.includes(colors.frame) && paints.includes(colors.net));
+    }
+    for (const part of [FieldGoal.part({ mesh, pocket: null }), FieldGoal.part(), WaterPoloGoal.part()]) {
+      const goal = readPartProducts(compiler, part);
+      assert.deepEqual(goal.errors, []);
+      assert.deepEqual(goal.yields, {});
+      assert.ok(!goal.ports?.hemCrossbar);
+    }
+  } finally {
+    compiler.close();
   }
 });
 

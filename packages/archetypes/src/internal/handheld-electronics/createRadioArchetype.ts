@@ -1,9 +1,12 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMovieCountedGroup, IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRadio } from "../../models/props/instrument/AutoMovieArchetypeRadio";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
+import { countLimit } from "../authored-measures/countLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { extrudedPart } from "../device-parts/extrudedPart";
@@ -30,6 +33,18 @@ export function createRadioArchetype(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeRadio.Affordance, Dimension> {
   const build = { ...RADIO_BUILD, ...params.build };
   const { antenna, grille, pointer, talk } = build;
+  const sizing = drawHandheldDevice<Dimension>(
+    "radio", HANDHELD_DEVICE_UNITS, RADIO_MODELS, params, seed,
+  );
+  const draw = {
+    ...sizing,
+    units: { ...sizing.units, slots: "" as const },
+    fixed: { ...sizing.fixed, slots: grille.slots },
+    limits: {
+      ...sizing.limits,
+      slots: countLimit<Dimension>(0, "The grille shows whole slots.", MOST_COPIES),
+    },
+  };
   const colors = { ...RADIO_COLORS, ...params.colors };
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
@@ -37,7 +52,7 @@ export function createRadioArchetype(
   const face = scaled(0.5, thickness);
   const middle = scaled(0.5, height);
   const plate = scaled(build.face, thickness);
-  const shell = scaled(1 - build.face, thickness);
+  const shell = scaled(difference<never>(1, build.face), thickness);
   const shellZ = scaled(-0.5, plate);
   const key = declareDeviceEdgeButton(
     "talkKey",
@@ -62,9 +77,9 @@ export function createRadioArchetype(
       `${id}Knob`,
       "top",
       rectangleOutline(
-        scaled(pointer.width * build[id].diameter, width),
-        scaled(pointer.length * build[id].diameter, width),
-        { x: 0, y: scaled(pointer.y * build[id].diameter, width) },
+        scaled(scaled<never>(pointer.width, build[id].diameter), width),
+        scaled(scaled<never>(pointer.length, build[id].diameter), width),
+        { x: 0, y: scaled(scaled<never>(pointer.y, build[id].diameter), width) },
       ),
       colors.pointer,
     ),
@@ -79,7 +94,25 @@ export function createRadioArchetype(
     location: params.location,
     id: params.id ?? "device",
     name: "walkie-talkie",
-    draw: drawHandheldDevice<AutoMovieArchetypeRadio.Dimension>("radio", HANDHELD_DEVICE_UNITS, RADIO_MODELS, params, seed),
+    draw,
+    groups: [{
+      count: { name: "slots", value: grille.slots, least: 0, most: MOST_COPIES, reason: "The grille shows whole slots." },
+      index: "slot",
+      each: {
+        holes: {
+          facePlate: [rectangleOutline<Scope>(scaled(grille.width, width), scaled(grille.slot, height), {
+            x: 0,
+            y: scaled<Scope>(
+              sum<Scope>(difference<never>(grille.y, 0.5), scaled<Scope>(
+                difference<Scope>({ dimension: "{slot}" }, scaled<never>(0.5, difference<never>(grille.slots, 1))),
+                grille.pitch,
+              )),
+              height,
+            ),
+          })],
+        },
+      },
+    }],
     parts: [
       extrudedPart("body", deviceOutline(build.corner, { "x-min": key }), shell, colors.case),
       extrudedPart(
@@ -87,30 +120,17 @@ export function createRadioArchetype(
         deviceOutline(build.corner),
         plate,
         colors.face,
-        Array.from({ length: grille.slots }, (_, index) =>
-          rectangleOutline<Dimension>(
-            scaled(grille.width, width),
-            scaled(grille.slot, height),
-            {
-              x: 0,
-              y: scaled(
-                grille.y - 0.5 + (index - (grille.slots - 1) / 2) * grille.pitch,
-                height,
-              ),
-            },
-          ),
-        ),
       ),
       roundPart(
         "antenna",
-        scaled(antenna.diameter / 2, width),
+        scaled(scaled<never>(0.5, antenna.diameter), width),
         scaled(antenna.length, height),
         colors.antenna,
       ),
       ...knobs.map((knob) =>
         roundPart<Dimension>(
           `${knob.id}Knob`,
-          scaled(knob.diameter / 2, width),
+          scaled(scaled<never>(0.5, knob.diameter), width),
           scaled(knob.height, height),
           colors.knob,
         ),
@@ -192,3 +212,4 @@ export function createRadioArchetype(
 }
 
 type Dimension = AutoMovieArchetypeRadio.Dimension;
+type Scope = Dimension | IAutoMovieCountedGroup.Index;

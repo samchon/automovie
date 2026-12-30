@@ -8,6 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeAtm } from "../../models/architecture/structure/AutoMovieArchetypeAtm";
+import { declaredSpan } from "../authored-measures/declaredSpan";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -24,6 +26,7 @@ import { drawMachine } from "./drawMachine";
 import { ofDensity } from "./ofDensity";
 
 type Dimension = MachineDimension;
+type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 /** The slots in the order their parts are declared. */
@@ -66,15 +69,15 @@ export function createAtmArchetype(
   const slots = SLOTS.map((id) => ({ id, ...build.slots[id] }));
   const front = scaled<Dimension>(0.5, quantity("depth"));
   // A place `back` from the shelf's front edge, half the depth and the shelf out.
-  const fromEdge = (back: number) => sum<Dimension>(front, shelf.out - back);
+  const fromEdge = (back: Measure) => sum<Dimension>(front, difference<Dimension>(shelf.out, back));
   // Keys stand in columns and rows round the No. 5 key.
-  const across = (column: number): number => column * keypad.pitch;
-  const key = (row: number) => fromEdge(keypad.depth - row * keypad.pitch);
+  const across = (column: Measure) => scaled<Dimension>(keypad.pitch, column);
+  const key = (row: Measure) => fromEdge(difference<Dimension>(keypad.depth, across(row)));
   const columns: readonly number[] = keys.map(({ column }) => column);
   const rows: readonly number[] = keys.map(({ row }) => row);
-  const [left, right] = [Math.min(...columns), Math.max(...columns)];
-  const [far, near] = [Math.min(...rows), Math.max(...rows)];
-  const rim: number = keypad.cap + 2 * keypad.margin;
+  const horizontal = declaredSpan(columns);
+  const vertical = declaredSpan(rows);
+  const rim = sum<Dimension>(keypad.cap, scaled<Dimension>(2, keypad.margin));
   const cabinet = declareServiceCabinet(colors.cabinet, density, {
     depth: pocket,
     holes: [
@@ -88,7 +91,7 @@ export function createAtmArchetype(
           ({ x, y, right: inward, up }): Node<IAutoMovieModelOutlinePoint> => ({
             part: `${id}-bezel`,
             align: { x, y },
-            offset: { x: inward * bezel, y: up * bezel },
+            offset: { x: scaled<Dimension>(inward, bezel), y: scaled<Dimension>(up, bezel) },
           }),
         ),
       ),
@@ -109,7 +112,7 @@ export function createAtmArchetype(
             type: "box",
             width: screen.width,
             height: screen.height,
-            depth: pocket + shelf.out - screen.depth,
+            depth: difference<Dimension>(sum<Dimension>(pocket, shelf.out), screen.depth),
           },
           color: colors.screen,
         },
@@ -127,9 +130,9 @@ export function createAtmArchetype(
           id: "keypad",
           shape: {
             type: "box",
-            width: across(right - left) + rim,
-            height: keypad.height - keypad.proud - shelf.top,
-            depth: across(near - far) + rim,
+            width: sum<Dimension>(across(horizontal.length), rim),
+            height: difference<Dimension>(difference<Dimension>(keypad.height, keypad.proud), shelf.top),
+            depth: sum<Dimension>(across(vertical.length), rim),
           },
           color: colors.fitting,
         },
@@ -153,11 +156,11 @@ export function createAtmArchetype(
             shape: {
               type: "extrusion",
               outer: rectangleOutline<Dimension>(
-                width + 2 * bezel,
-                height + 2 * bezel,
+                sum<Dimension>(width, scaled<Dimension>(2, bezel)),
+                sum<Dimension>(height, scaled<Dimension>(2, bezel)),
               ),
               holes: [rectangleOutline<Dimension>(width, height)],
-              depth: shelf.out - depth,
+              depth: difference<Dimension>(shelf.out, depth),
             },
             color: colors.bezel,
           }),
@@ -179,9 +182,9 @@ export function createAtmArchetype(
       placeAt<Dimension>(
         "keypad",
         {
-          x: across((left + right) / 2),
+          x: across(horizontal.middle),
           y: shelf.top,
-          z: key((far + near) / 2),
+          z: key(vertical.middle),
         },
         { y: "min" },
       ),

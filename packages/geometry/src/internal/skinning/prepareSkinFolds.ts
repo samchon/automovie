@@ -39,14 +39,16 @@ import { skinFoldIndices } from "./skinFoldIndices";
  */
 export function prepareSkinFolds(
   mesh: IAutoMovieMesh,
-  { folds, moved }: IAutoMovieMeshSkinCorrectives,
+  correctives: IAutoMovieMeshSkinCorrectives,
   rest: readonly IAutoMovieResolvedBone[],
   groups: Int32Array,
   topology?: ISkinFoldTopology,
 ): (
   posed: readonly IAutoMovieResolvedBone[],
   offsets: Float64Array,
+  written?: number[],
 ) => void {
+  const { folds } = correctives;
   const restIndexByName: ReadonlyMap<string, number> = new Map(
     rest.map((entry, index): readonly [string, number] => [entry.bone, index]),
   );
@@ -68,6 +70,61 @@ export function prepareSkinFolds(
         return { swing, boneIndex, parentIndex, restDirection };
       }),
   );
+  const foldCount: number = folds.length;
+  let fair: ReturnType<typeof prepareFairing> | undefined;
+  const gains: Float64Array = new Float64Array(foldCount);
+
+  return (posed, offsets, written): void => {
+    const resolveRotation = prepareBoneRotation(posed);
+
+    let activeFoldCount: number = 0;
+    for (let k: number = 0; k < foldCount; ++k) {
+      const fold: IAutoMovieMeshSkinCorrectives.IFold = folds[k]!;
+      const swings: readonly IIndexedSwing[] = indexedSwings[k]!;
+      let maxBend: number = -Infinity;
+      for (let s: number = 0; s < swings.length; ++s) {
+        const entry: IIndexedSwing = swings[s]!;
+        const now: IAutoMovieVector3 = rotateVector(
+          multiply(
+            inverse(resolveRotation(entry.swing.parent, entry.parentIndex)),
+            resolveRotation(entry.swing.bone, entry.boneIndex),
+          ),
+          entry.swing.axis,
+        );
+        const bend: number = bendOf(
+          now,
+          entry.restDirection,
+          entry.swing.toward,
+        );
+        if (bend > maxBend) maxBend = bend;
+      }
+      const gain: number = smoothstep(
+        Math.min(1, Math.max(0, (maxBend - fold.from) / (fold.to - fold.from))),
+      );
+      gains[k] = gain;
+      if (gain !== 0) ++activeFoldCount;
+    }
+    if (activeFoldCount === 0) return;
+    // A pose below onset never reads moved vertices or builds their graph.
+    fair ??= prepareFairing(mesh, correctives, rest, groups, topology);
+    fair(posed, offsets, gains, activeFoldCount, written);
+  };
+}
+
+/** Build once on the first working pose. Only the gains change after that. */
+function prepareFairing(
+  mesh: IAutoMovieMesh,
+  { folds, moved }: IAutoMovieMeshSkinCorrectives,
+  rest: readonly IAutoMovieResolvedBone[],
+  groups: Int32Array,
+  topology?: ISkinFoldTopology,
+): (
+  posed: readonly IAutoMovieResolvedBone[],
+  offsets: Float64Array,
+  gains: Float64Array,
+  activeFoldCount: number,
+  written?: number[],
+) => void {
   const positions: ArrayLike<number> = mesh.positions;
   const skin: IAutoMovieMeshSkin = mesh.skin!;
   const vertexCount: number = positions.length / 3;
@@ -111,7 +168,8 @@ export function prepareSkinFolds(
     topology !== undefined &&
     topology.vertexCount === vertexCount &&
     topology.indexCount === indices.length &&
-    groups.every((group: number, v: number): boolean => topology.groupOf[v] === group)
+    (groups === topology.groupOf ||
+      groups.every((group, v) => topology.groupOf[v] === group))
   ) {
     const {
       groupOffsets,
@@ -335,48 +393,15 @@ export function prepareSkinFolds(
   const shares: Float64Array = new Float64Array(count);
   const turns: Uint32Array = new Uint32Array(count);
   const activeNodes: Int32Array = new Int32Array(count);
-  const restoreNodes: Int32Array = new Int32Array(count);
+  // Active rows come first, followed by their stationary neighbours.
+  // Jacobi passes update only active rows, so one ring suffices at every pass.
+  const selected: Int32Array = new Int32Array(sourceCount);
+  const selectedMark: Uint8Array = new Uint8Array(sourceCount);
   const candidateNodes: Int32Array = new Int32Array(count);
   const candidateStamp: Uint32Array = new Uint32Array(count);
   let currentStamp: number = 0;
-  const gains: Float64Array = new Float64Array(foldCount);
 
-  return (posed, offsets): void => {
-    const resolveRotation = prepareBoneRotation(posed);
-
-    let anyGain: boolean = false;
-    let activeFoldCount: number = 0;
-    for (let k: number = 0; k < foldCount; ++k) {
-      const fold: IAutoMovieMeshSkinCorrectives.IFold = folds[k]!;
-      const swings: readonly IIndexedSwing[] = indexedSwings[k]!;
-      let maxBend: number = -Infinity;
-      for (let s: number = 0; s < swings.length; ++s) {
-        const entry: IIndexedSwing = swings[s]!;
-        const now: IAutoMovieVector3 = rotateVector(
-          multiply(
-            inverse(resolveRotation(entry.swing.parent, entry.parentIndex)),
-            resolveRotation(entry.swing.bone, entry.boneIndex),
-          ),
-          entry.swing.axis,
-        );
-        const bend: number = bendOf(
-          now,
-          entry.restDirection,
-          entry.swing.toward,
-        );
-        if (bend > maxBend) maxBend = bend;
-      }
-      const gain: number = smoothstep(
-        Math.min(1, Math.max(0, (maxBend - fold.from) / (fold.to - fold.from))),
-      );
-      gains[k] = gain;
-      if (gain !== 0) {
-        anyGain = true;
-        ++activeFoldCount;
-      }
-    }
-    if (!anyGain) return;
-
+  return (posed, offsets, gains, activeFoldCount, written): void => {
     // Collect only nodes touched by folds with positive gain, preserving exact winner tie order.
     let candidateCount: number = 0;
     if (activeFoldCount === foldCount) {
@@ -418,16 +443,32 @@ export function prepareSkinFolds(
       turns[i] = passCount;
       if (passCount > 0) {
         activeNodes[activeCount] = i;
-        restoreNodes[activeCount] = i;
+        selected[activeCount] = i;
+        selectedMark[i] = 1;
         ++activeCount;
         if (passCount > most) most = passCount;
       }
     }
     if (activeCount === 0) return;
 
-    // The folds' nodes come first, so the matrices end with them.
-    evaluate(posed)(undefined, matrices, blended);
-    points.set(blended);
+    let size: number = activeCount;
+    for (let a: number = 0; a < activeCount; ++a) {
+      const i: number = selected[a]!;
+      for (let k: number = starts[i]!; k < starts[i + 1]!; ++k) {
+        const j: number = columns[k]!;
+        if (selectedMark[j]) continue;
+        selectedMark[j] = 1;
+        selected[size++] = j;
+      }
+    }
+    for (let a: number = 0; a < size; ++a) selectedMark[selected[a]!] = 0;
+    evaluate(posed)(selected.subarray(0, size), matrices.subarray(0, 9 * activeCount), blended);
+    for (let a: number = 0; a < size; ++a) {
+      const o: number = 3 * selected[a]!;
+      points[o] = blended[o]!;
+      points[o + 1] = blended[o + 1]!;
+      points[o + 2] = blended[o + 2]!;
+    }
     // Compact the active relaxation schedule after each Jacobi barrier so expired nodes are never revisited.
     let scheduledCount: number = activeCount;
     for (let pass: number = 0; pass < most && scheduledCount > 0; ++pass) {
@@ -445,7 +486,7 @@ export function prepareSkinFolds(
       scheduledCount = nextScheduled;
     }
     for (let a: number = 0; a < activeCount; ++a)
-      restore(restoreNodes[a]!, offsets);
+      restore(selected[a]!, 9 * a, offsets, written);
   };
 
   /** One pass over a node, into `next`. */
@@ -470,14 +511,21 @@ export function prepareSkinFolds(
   }
 
   /** Add a node's posed change, taken back through its blend, to its copies. */
-  function restore(i: number, offsets: Float64Array): void {
+  function restore(
+    i: number,
+    matrix: number,
+    offsets: Float64Array,
+    written?: number[],
+  ): void {
     const o: number = 3 * i;
     const x: number = points[o]! - blended[o]!;
     const y: number = points[o + 1]! - blended[o + 1]!;
     const z: number = points[o + 2]! - blended[o + 2]!;
     const copies: number[] = nodes[i]!;
-    for (let c: number = 0; c < copies.length; ++c)
-      restoreSkinOffset(matrices, 9 * i, x, y, z, offsets, 3 * copies[c]!);
+    for (const v of copies) {
+      written?.push(v);
+      restoreSkinOffset(matrices, matrix, x, y, z, offsets, 3 * v);
+    }
   }
 }
 

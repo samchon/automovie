@@ -1,9 +1,13 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieCompiledModel, IAutoMovieRigLooseCord, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieCompiledModel, IAutoMovieModelLine, IAutoMovieResolvedStaging, IAutoMovieRigLooseCord, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMoviePhysicsCordMechanics } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+
+import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
+import { linksLeading } from "../loose-running/linksLeading";
+import { acceptStaged } from "../test/acceptStaged";
 
 import { modelSource } from "../test/modelSource";
 import type { IMadeRig } from "./IMadeRig";
@@ -256,5 +260,250 @@ describe("A line of a model with matter and a length", (): void => {
     assert.ok(stretched !== undefined);
     assert.ok(nclose(stretched.density, 0.5, 1e-12));
     assert.ok(read(short(null, 1.2)).cord !== undefined);
+  });
+});
+
+describe("A guided line over round bodies (#8853)", (): void => {
+  const rollerBase: IModelSource = modelSource({
+    affordances: [],
+    features: [
+      { source: { path: ["support"] }, partId: "support", cells: [], frame: frame(0, 0, 0) },
+      { source: { path: ["roller"] }, partId: "roller", cells: [], frame: frame(0, 0, 0) },
+    ],
+    fixedParts: ["support", "belt"],
+    frictions: { belt: [{ against: "steel", static: 0.4, kinetic: 0.3, source: "test" }] },
+    joints: [{
+      id: "spin",
+      kind: "hinge",
+      parent: null,
+      parts: ["roller"],
+      rest: frame(0, 0, 0),
+      axes: [{ channel: "turn", direction: { x: 0, y: 1, z: 0 }, unit: "deg", range: [-180, 180] }],
+    }],
+    lines: [],
+    masses: { support: 1, roller: 1, belt: 0.1 },
+  });
+
+  const beltLine = (
+    options: {
+      readonly flat?: boolean;
+      readonly drive?: IAutoMovieModelLine.IDrive;
+      readonly radius?: number;
+      readonly length?: number | null;
+      readonly stretch?: number | null;
+      readonly matter?: IAutoMovieModelLine.IMatter | null;
+    } = {},
+  ): IAutoMovieCompiledModel.ILine => ({
+    id: "belt",
+    radius: options.flat ? null : 0.002,
+    section: options.flat
+      ? { width: 0.01, thickness: 0.004, across: { x: 0, y: 1, z: 0 } }
+      : null,
+    length: options.length === undefined ? 2 : options.length,
+    from: { type: "part", part: "support", at: { x: -1, y: 0, z: 0.18 } },
+    to: { type: "part", part: "support", at: { x: 1, y: 0, z: 0.18 } },
+    through: [{
+      at: { type: "part", part: "roller", at: { x: 0, y: 0, z: 0 } },
+      round: {
+        radius: options.radius ?? 0.2,
+        clearance: 0,
+        axis: { x: 0, y: 1, z: 0 },
+        side: null,
+        ...(options.drive !== undefined ? { drive: options.drive } : {}),
+      },
+    }],
+    matter: options.matter === undefined
+      ? { stretch: options.stretch === undefined ? 250 : options.stretch, bend: 0, twist: 0.001, damping: 0.1, source: "test" }
+      : options.matter,
+  });
+
+  const unpack = (packed: Float64Array): readonly IAutoMovieVector3[] =>
+    Array.from({ length: packed.length / 3 }, (_, index) => ({
+      x: packed[3 * index]!,
+      y: packed[3 * index + 1]!,
+      z: packed[3 * index + 2]!,
+    }));
+
+  test("lowers round and flat guided lines with begin, rest, guides, drive, pre-tension and admission", (): void => {
+    for (const flat of [false, true]) {
+      for (const drive of [undefined, { friction: 0 }, { friction: 0.4, sliding: 0.3 }] as const) {
+        const { rig, cord } = read({ ...rollerBase, lines: [beltLine({ flat, drive })] });
+        assert.ok(cord !== undefined);
+        assert.ok(cord.begin !== undefined);
+        assert.equal(cord.begin.length, cord.rest.length);
+        assert.ok(cord.guides !== undefined && cord.guides.length === 1);
+        const guide = cord.guides[0]!;
+        assert.equal(guide.link, "spin");
+        assert.ok(AutoMovieGeometryVector3.distance(guide.center, { x: 0, y: 0, z: 0 }) < 1e-12);
+        assert.equal(guide.radius, 0.2);
+        assert.ok(guide.axis !== null && AutoMovieGeometryVector3.distance(guide.axis, { x: 0, y: 1, z: 0 }) < 1e-12);
+        assert.equal(guide.side, null);
+        assert.deepEqual(guide.drive, drive);
+
+        const beginPts = unpack(cord.begin);
+        const restPts = unpack(cord.rest);
+        const beginLength: number = steps(beginPts).reduce((sum, s) => sum + s, 0);
+        const restLength: number = steps(restPts).reduce((sum, s) => sum + s, 0);
+        assert.ok(nclose(restLength, 2, 1e-9));
+        assert.ok(beginLength > 2.0002);
+        assert.ok(AutoMovieGeometryVector3.distance(beginPts[0]!, { x: -1, y: 0, z: 0.18 }) < 1e-12);
+        assert.ok(AutoMovieGeometryVector3.distance(beginPts[beginPts.length - 1]!, { x: 1, y: 0, z: 0.18 }) < 1e-12);
+        // At least one interior vertex sits on the wrapped guide surface at z = 0.20 m.
+        assert.ok(beginPts.some((pt) => Math.abs(pt.x) < 0.05 && pt.z >= 0.2 - 1e-9));
+        assert.ok(nclose(cord.density, 0.1 / 2, 1e-12));
+        if (flat) {
+          assert.ok(cord.flat !== undefined);
+          assert.equal(cord.flat.thickness, 0.004);
+          assert.equal(cord.flat.out.length, cord.rest.length - 3);
+        } else {
+          assert.equal(cord.flat, undefined);
+        }
+        const admitted = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig }));
+        assert.equal(admitted.rig.loose?.length, 1);
+        const leading = linksLeading(
+          { bodies: [{ rig: admitted } as IAutoMovieResolvedStaging["bodies"][number]], statements: [] },
+          0,
+        );
+        assert.ok(leading.includes(admitted.links.findIndex((l) => l.id === "spin")));
+      }
+    }
+  });
+
+  test("transforms guide center, axis and side into a rotated carrier link frame", (): void => {
+    const rot90Z = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
+    const linkFrame = { position: { x: 0.3, y: 0.5, z: -0.2 }, rotation: rot90Z };
+    const partFrame = { translation: { x: 0.3, y: 0.5, z: -0.2 }, rotation: upright, scale: { x: 1, y: 1, z: 1 } };
+    const turned: IModelSource = {
+      ...rollerBase,
+      features: [
+        { source: { path: ["support"] }, partId: "support", cells: [], frame: frame(0, 0, 0) },
+        { source: { path: ["roller"] }, partId: "roller", cells: [], frame: partFrame },
+      ],
+      joints: [{
+        id: "spin",
+        kind: "hinge",
+        parent: null,
+        parts: ["roller"],
+        rest: { translation: linkFrame.position, rotation: linkFrame.rotation, scale: { x: 1, y: 1, z: 1 } },
+        axes: [{ channel: "turn", direction: { x: 0, y: 1, z: 0 }, unit: "deg", range: [-180, 180] }],
+      }],
+      lines: [{
+        ...beltLine({ drive: { friction: 0.5 } }),
+        from: { type: "part", part: "support", at: { x: -0.7, y: 0.5, z: -0.02 } },
+        to: { type: "part", part: "support", at: { x: 1.3, y: 0.5, z: -0.02 } },
+        through: [{
+          at: { type: "part", part: "roller", at: { x: 0, y: 0, z: 0 } },
+          round: {
+            radius: 0.2,
+            axis: { x: 0, y: 1, z: 0 },
+            side: { x: 0, y: 0, z: 1 },
+            drive: { friction: 0.5 },
+          },
+        }],
+      }],
+    };
+    const { rig, cord } = read(turned);
+    assert.ok(cord?.guides?.length === 1);
+    const guide = cord.guides[0]!;
+    // Reconstructing model-space center, axis and side from the link frame recovers the original model vectors.
+    const modelCenter = AutoMovieGeometryRigidTransform.preparePoint(linkFrame)(guide.center);
+    const modelAxis = AutoMovieGeometryQuaternion.rotateVector(linkFrame.rotation, guide.axis!);
+    const modelSide = AutoMovieGeometryQuaternion.rotateVector(linkFrame.rotation, guide.side!);
+    assert.ok(AutoMovieGeometryVector3.distance(modelCenter, linkFrame.position) < 1e-12);
+    assert.ok(AutoMovieGeometryVector3.distance(modelAxis, { x: 0, y: 1, z: 0 }) < 1e-12);
+    assert.ok(AutoMovieGeometryVector3.distance(modelSide, { x: 0, y: 0, z: 1 }) < 1e-12);
+    acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig }));
+  });
+
+  test("handles multi-guide, sphere guide, overhangs and untouched guides cleanly", (): void => {
+    const multi: IModelSource = {
+      ...rollerBase,
+      affordances: [{ id: "tail", rides: "root", extent: null, surface: { type: "point" }, frame: frame(1, 0, 0.18) }],
+      lines: [{
+        ...beltLine({ length: 2.5, drive: { friction: 0.3 } }),
+        to: { type: "affordance", affordance: "tail", overhang: 0.2 },
+        through: [
+          {
+            at: { type: "part", part: "roller", at: { x: -0.25, y: 0, z: 0 } },
+            round: { radius: 0.2, axis: { x: 0, y: 1, z: 0 }, side: { x: 0, y: 0, z: 1 }, drive: { friction: 0.3 } },
+          },
+          {
+            at: { type: "part", part: "roller", at: { x: 0.25, y: 0, z: 0 } },
+            round: { radius: 0.2, axis: null, side: { x: 0, y: 0, z: 1 } },
+          },
+          {
+            at: { type: "part", part: "roller", at: { x: 0, y: 0, z: -2 } },
+            round: { radius: 0.1, axis: { x: 0, y: 1, z: 0 }, side: null },
+          },
+        ],
+      }],
+    };
+    const { rig, cord } = read(multi);
+    assert.ok(cord !== undefined && cord.begin !== undefined);
+    assert.equal(cord.guides?.length, 3);
+    assert.equal(cord.guides![1]!.axis, null);
+    const restPts = unpack(cord.rest);
+    const beginPts = unpack(cord.begin);
+    assert.ok(nclose(steps(restPts).reduce((sum, s) => sum + s, 0), 2.5, 1e-9));
+    // Overhang keeps the held point strictly inside the cord.
+    const heldIndices = cord.fixed.flatMap((entry) => [...entry.points]);
+    assert.ok(heldIndices[1]! < restPts.length - 1);
+    assert.ok(AutoMovieGeometryVector3.distance(beginPts[heldIndices[1]!]!, { x: 1, y: 0, z: 0.18 }) < 1e-12);
+    acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig }));
+  });
+
+  test("negative controls: preserves point-pass warning and refuses invalid guide radius, drive, or missing matter", (): void => {
+    // Point pass (round: null) keeps passive behavior and emits no cord.
+    const pointPass = read({
+      ...rollerBase,
+      lines: [{
+        ...beltLine(),
+        through: [{ at: { type: "part", part: "roller", at: { x: 0, y: 0, z: 0 } }, round: null }],
+      }],
+    });
+    assert.equal(pointPass.cord, undefined);
+    assert.equal(pointPass.warnings, 1);
+
+    // Missing matter, missing length, or zero mass emits no cord.
+    for (const patch of [{ matter: null }, { length: null }] as const) {
+      const passive = read({ ...rollerBase, lines: [beltLine(patch)] });
+      assert.equal(passive.cord, undefined);
+      assert.equal(passive.warnings, 1);
+    }
+    const zeroMass = read({ ...rollerBase, masses: { ...rollerBase.masses, belt: 0 }, lines: [beltLine()] });
+    assert.equal(zeroMass.cord, undefined);
+
+    // Round guide radius <= contactRadius (both round 0.002 and flat thickness/2 = 0.002) refused.
+    for (const flat of [false, true]) {
+      const badRadius = modelRig({ ...rollerBase, lines: [beltLine({ flat, radius: 0.002 })] });
+      assert.equal(badRadius.success, false);
+      assert.deepEqual(
+        badRadius.errors.map(({ kind, segments }) => [kind, segments]),
+        [["range", ["lines", 0, "through", 0, "round", "radius"]]],
+      );
+      assert.equal(badRadius.value.loose, undefined);
+    }
+
+    // Invalid drive friction / sliding refused.
+    const negFriction = modelRig({ ...rollerBase, lines: [beltLine({ drive: { friction: -0.1 } })] });
+    assert.equal(negFriction.success, false);
+    assert.deepEqual(
+      negFriction.errors.map(({ kind, segments }) => [kind, segments]),
+      [["range", ["lines", 0, "through", 0, "round", "drive", "friction"]]],
+    );
+    const badSliding = modelRig({ ...rollerBase, lines: [beltLine({ drive: { friction: 0.3, sliding: 0.4 } })] });
+    assert.equal(badSliding.success, false);
+    assert.deepEqual(
+      badSliding.errors.map(({ kind, segments }) => [kind, segments]),
+      [["range", ["lines", 0, "through", 0, "round", "drive", "sliding"]]],
+    );
+
+    // Unstretchable guided line shorter than wrapped path reports conflict and adopts routed length.
+    const tooShort = modelRig({ ...rollerBase, lines: [beltLine({ length: 1.9, stretch: null })] });
+    assert.equal(tooShort.success, false);
+    assert.deepEqual(tooShort.errors.map(({ kind, value }) => [kind, value]), [["conflict", "belt"]]);
+    const [fixedCord] = tooShort.value.loose ?? [];
+    assert.ok(fixedCord?.type === "cord");
+    assert.ok(steps(unpack(fixedCord.rest)).reduce((sum, s) => sum + s, 0) > 2.0002);
   });
 });

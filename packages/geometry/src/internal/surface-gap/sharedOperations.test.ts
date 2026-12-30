@@ -15,6 +15,25 @@ test("shared operations turn packed directions both ways with an offset and alia
   assert.deepEqual([...out], [2, 3, 5]);
 });
 
+test("shared operations keep packed rotation rounding for ordinary frame inputs", () => {
+  const placed = new Float64Array([0, 0, 0, 0.5, 0.5, 0.5, 0.5]);
+  const out = new Float64Array(3);
+  AutoMovieGeometryRigidTransform.turnPlaced(placed, 0, 1, 0.4, 0.2, 0.3, out);
+  // The packed reader adds the three cross terms from left to right.
+  assert.equal(out[0], 0.29999999999999993);
+});
+
+test("shared operations preserve extreme packed directions through a half turn", () => {
+  const placed = new Float64Array([2, 3, 4, 0, 0, 1, 0]);
+  const out = new Float64Array(3);
+  for (const way of [1, -1] as const) {
+    AutoMovieGeometryRigidTransform.turnPlaced(
+      placed, 0, way, 1e308, -Number.MAX_VALUE, Number.MIN_VALUE, out,
+    );
+    assert.deepEqual([...out], [-1e308, Number.MAX_VALUE, Number.MIN_VALUE]);
+  }
+});
+
 test("shared operations append nested errors before warnings with literal dollar signs", () => {
   const child = new AutoMovieGeometryViolationCollector();
   child.warn("range", "$.later", "warn", 0);

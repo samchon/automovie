@@ -15,13 +15,19 @@ export namespace AutoMovieArchetypeHandwear {
     /** Widest part of each side gusset. */
     readonly gusset: number;
 
-    /** From the digit's first joint in the hand to the base of its stall, in metres. Defaults to zero. */
+    /** Metres from the digit's first joint to the stall base, or from the knuckle line for a shared pouch. Defaults to zero. */
     readonly root?: number;
+    /** Wearer ring for this digit. A mitten pouch shares the hand ring. */
+    readonly ring?: string;
   }
 
   export interface IParams {
     readonly kind: "full" | "mitten" | "fingerless";
     readonly side: "left" | "right";
+    /** Wearer ring shared by the wrist, palm and back. Defaults to the side's hand. */
+    readonly hand?: string;
+    /** Depth in metres held with the wrist. Omit to support only the rim. */
+    readonly wristDepth?: number;
     /** Wrist to finger roots. */
     readonly palm: number;
     /** Distance from wrist to the lower thumb root. */
@@ -29,6 +35,8 @@ export namespace AutoMovieArchetypeHandwear {
     readonly thumb: IDigit;
     /** Index through little finger, or one shared pouch for a mitten. */
     readonly fingers: readonly IDigit[];
+    /** Check the wrist or a free tip named `thumb.tip` or `finger0.tip` through `finger3.tip`. */
+    readonly passages?: D["passages"];
     readonly allowance: number;
     readonly density: number;
     readonly fabric?: D["fabric"];

@@ -2,6 +2,7 @@ import type { IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import { frameSlots } from "../frame-adding/frameSlots";
+import type { IMeasureBounds } from "../motion-measuring/IMeasureBounds";
 import type { IMeasureReader } from "../motion-measuring/IMeasureReader";
 import { resolveMeasures } from "../motion-measuring/resolveMeasures";
 import { borderSpeed } from "../schedule-setting/borderSpeed";
@@ -28,6 +29,7 @@ export function askStatement(
   number: number,
   findings: StagedFinding[],
   purpose: "solve" | "measure" = "solve",
+  plans?: askStatement.IPlans,
 ): readonly StatementAsk[] {
   const { staging, second, side, seconds } = props;
   const { tolerance } = staging.staging;
@@ -42,7 +44,7 @@ export function askStatement(
       ...tolerance,
       ...own,
     };
-    const asked: readonly AskedDirection[] = askHold(resolved, number, directions, seconds, second, side, findings).map((
+    const asked: readonly AskedDirection[] = askHold(resolved, number, directions, seconds, second, side, findings, plans?.holds).map((
       one,
       axis: number,
     ): AskedDirection =>
@@ -92,27 +94,44 @@ export function askStatement(
     case "goal": {
       if (statement.aim.type === "frame")
         return hold(false, statement.aim.hold ?? {}, statement.aim.tolerance);
-      const { readers, aim } = resolveMeasures(resolved, seconds);
+      let measures = plans?.measures.get(number);
+      if (!measures) {
+        measures = resolveMeasures(resolved, seconds);
+        plans?.measures.set(number, measures);
+      }
+      const { readers, aim } = measures;
       const reader: IMeasureReader = readers[0]!;
       const own: number = aim!.tolerance ??
         (reader.type === "angle" ? tolerance.angle : tolerance.distance);
-      return askMeasure(
-        staging,
-        number,
-        reader,
-        orderBounds(askRange(aim!, second, side), own, number, findings),
-        own,
-        findings,
-      );
+      const asked = orderBounds(askRange(aim!, second, side), own, number, findings);
+      if (!plans || (reader.type !== "cover" && reader.type !== "volume" && reader.type !== "comfort"))
+        return askMeasure(staging, number, reader, asked, own, findings);
+      // The cut changes the bounds, never the geometry of a site or the
+      // stated comfort law. Replay a missing preparation at each use.
+      const prepared = plans.prepared ??= new Map();
+      const known = prepared.get(number);
+      if (known) {
+        findings.push(...known.findings);
+        return known.ask ? [{ ...known.ask, asked }] : [];
+      }
+      const start = findings.length;
+      const result = askMeasure(staging, number, reader, asked, own, findings);
+      const ask = result[0];
+      if (!ask || ask.type === "seen" || ask.type === "comfort")
+        prepared.set(number, { ask, findings: findings.slice(start) });
+      return result;
     }
-    case "keys":
+    case "keys": {
+      const values = askKeys(resolved, statement, seconds, second, side, purpose, plans?.keys);
+      if (purpose === "measure" && values.length === 0) return [];
       return [
         {
           type: "values",
-          values: askKeys(resolved, statement, seconds, second, side, purpose),
+          values,
           tolerance: { ...tolerance, ...statement.tolerance },
         },
       ];
+    }
     case "path": {
       if (statement.course.type === "rate") return [];
       const way: AutoMovieKinematicsStatementMeasuring.IWay | undefined = props.ways.find(
@@ -194,5 +213,20 @@ export function askStatement(
     case "set":
     case "shape":
       return [];
+  }
+}
+
+export declare namespace askStatement {
+  /** Curves of a single staging and clock. No sampled answer is retained. */
+  export interface IPlans {
+    readonly seconds: Float64Array;
+    readonly keys: askKeys.Plans;
+    readonly holds: askHold.Plans;
+    readonly measures: Map<number, ReturnType<typeof resolveMeasures>>;
+    prepared?: Map<number, {
+      readonly ask: Extract<StatementAsk, { type: "seen" | "comfort" }> | undefined;
+      readonly findings: readonly StagedFinding[];
+    }>;
+    readonly rates: Map<number, IMeasureBounds>;
   }
 }

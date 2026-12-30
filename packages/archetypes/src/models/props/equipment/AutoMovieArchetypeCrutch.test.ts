@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -15,6 +16,30 @@ import { AutoMovieArchetypeCrutch } from "./AutoMovieArchetypeCrutch";
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 describe("AutoMovieArchetypeCrutch", (): void => {
+  test("draws the inclined cuff ends at two section sizes", () => {
+    const compiler = new AutoMovieCompiler();
+    try {
+      for (const cuffSection of [0.006, 0.008]) {
+        const model = AutoMovieArchetypeCrutch.create({
+          ...MOBILITY_INPUTS.Crutch,
+          detail: "high",
+          cuffSection,
+        }, 1);
+        const compiled = requireArchetypeFixture(compiler.model.compile(model));
+        const drop = cuffSection * Math.sin(Math.PI / 8);
+        assert.ok(Math.abs(compiled.model.dimensions.endOffset! + drop) < 1e-10);
+        const scene = requireArchetypeFixture(compiler.model.product(compiled, { type: "scene" }));
+        const spans = scene.parts.filter(({ id }) => id.startsWith('["cuff",')).map(({ id }) => id);
+        assert.ok(spans.length > 0);
+        const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["extent"], sites: [] }));
+        const cuff = archetypeExtent(reader, "y", spans);
+        assert.ok(Math.abs(cuff.size - 2 * cuffSection) < 1e-8);
+      }
+    } finally {
+      compiler.close();
+    }
+  });
+
   test("puts the 4.25 in, 1.5 in handle at the height and the cuff 9 in above it, on a tip at the floor", (): void => {
     const heights = [29.8 * INCH, 34 * INCH, 38 * INCH] as const;
     const fixture = openPartFixture(

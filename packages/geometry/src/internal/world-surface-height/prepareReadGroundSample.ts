@@ -4,7 +4,6 @@ import type {
   IAutoMovieWorldSurface,
 } from "@automovie/interface";
 
-import { prepareSurfaceGroundSample } from "../surface-ground/prepareSurfaceGroundSample";
 import { prepareWorldGround } from "./prepareWorldGround";
 
 /** A hit supplies height and normal from the same selected surface, as in
@@ -15,14 +14,5 @@ import { prepareWorldGround } from "./prepareWorldGround";
 export function prepareReadGroundSample(
   surfaces: readonly IAutoMovieWorldSurface[],
 ): (point: IAutoMovieGroundQueryPoint) => IAutoMovieWorldGroundSample | null {
-  const under: ReturnType<typeof prepareWorldGround> = prepareWorldGround(
-    surfaces,
-  );
-  const samples = surfaces.map(prepareSurfaceGroundSample);
-  return (
-    point: IAutoMovieGroundQueryPoint,
-  ): IAutoMovieWorldGroundSample | null => {
-    const hit = under(point);
-    return hit && samples[hit.index]!(point.x, point.z);
-  };
+  return prepareWorldGround(surfaces).sample;
 }

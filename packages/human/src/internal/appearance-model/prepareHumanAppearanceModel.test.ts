@@ -42,6 +42,16 @@ test("changing a dye leaves the follicles in place on a built-in cut", (): void 
   const next: number = reads;
   assert.deepEqual(dyed, prepareHumanAppearanceModel(source)({ hair: grey }));
   assert.notDeepEqual(dyed.model.materials, plain.model.materials);
+  const ribbons = (result: IHumanAppearanceModel): IAutoMovieMesh => {
+    const part = result.model.parts.find(({ id }) => id === "hair")!;
+    assert.equal(part.geometry.type, "mesh");
+    return part.geometry.mesh;
+  };
+  assert.ok(ribbons(dyed).positions === ribbons(plain).positions);
+  assert.ok(ribbons(dyed).indices === ribbons(plain).indices);
+  assert.notDeepEqual(ribbons(dyed).colors, ribbons(plain).colors);
+  assert.deepEqual(draw({ hair: crop }), plain);
+  assert.equal(reads, next);
   draw({ hair: { ...grey, length: 12 } });
   assert.ok(reads > next && planted > 0);
   assert.equal(next, planted);

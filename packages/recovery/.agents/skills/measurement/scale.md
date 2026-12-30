@@ -11,7 +11,7 @@ For human body measurements, use supplied stature before the mean stature measur
 | Relative | The model's own height | Ratios only |
 | Assumed | The author's explicit baseline width or seed, or the expected height of an unscaled person | A preview with every length labeled as assumed |
 
-A span cannot measure the scale it sets. A ruler at unknown depth establishes no scale.
+Never use a span to measure the scale it sets or a ruler at unknown depth to establish scale.
 
 Without a metric anchor, report ratios. For a full-body preview of an unscaled person, use only the height Human expects. Label that height and every dependent measure as assumed.
 

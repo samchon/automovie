@@ -47,3 +47,42 @@ test("weighs an author's own chopstick by its wood", () =>
     { own: Chopsticks.part({ kind: "single", length: 0.3, diameter: 0.01 }) },
     ({ weigh }) => assertRoundMass(weigh("own").mass, 800 * Math.PI * 0.005 ** 2 * 0.3),
   ));
+
+test.each([
+  [0.08, 0.06],
+  [0.11, 0.06],
+  [0.11, 0.08],
+] as const)("keeps the index ahead of a %d m hold over a %d m grip", (hold, gripLength) => {
+  const pair = Chopsticks.part({ length: 0.3, diameter: 0.008, spread: 24, hold, gripLength });
+  readObjects({ pair }, ({ site }) => {
+    // Halfway through the pinch the upper stick is horizontal. The fixed pivot
+    // is one lever back from the touching tips on the closed 12 degree slope.
+    const back = 0.296 - hold;
+    const lean = Math.PI / 15;
+    const y = 0.004 + back * Math.sin(lean);
+    const z = 0.296 - back * Math.cos(lean);
+    for (const pinch of [0, 12, 24]) {
+      const index = site("pair", "index", { pinch });
+      const slope = (12 - pinch) * Math.PI / 180;
+      assertTriple(index.out, [1, 0, 0], "index faces away from the other stick");
+      assertTriple(index.along, [0, Math.sin(slope), Math.cos(slope)], "upper shaft");
+      assertTriple(index.at, [
+        0.012,
+        y + gripLength / 2 * Math.sin(slope),
+        z + gripLength / 2 * Math.cos(slope),
+      ], "index contact");
+      assertTriple(site("pair", "grip", { pinch }).at, [0, 0.004, hold], "fixed grip");
+      const tip = site("pair", "tips", { pinch });
+      assertTriple(tip.at, [0.004, 0.004, 0.296], "lower tip");
+      assertTriple([
+        index.at[0] - 0.004,
+        index.at[1] + (back - gripLength / 2) * index.along[1] - tip.at[1],
+        index.at[2] + (back - gripLength / 2) * index.along[2] - tip.at[2],
+      ], [
+        0.008,
+        back * (Math.sin(lean) + Math.sin(slope)),
+        back * (Math.cos(slope) - Math.cos(lean)),
+      ], "upper tip relative to the lower axis");
+    }
+  });
+});

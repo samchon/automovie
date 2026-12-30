@@ -273,7 +273,17 @@ describe("Places of a body with six equal chains", (): void => {
     near(all[2]!.moved, 0.1, 1e-9);
     for (const requested of [0, 1, 2])
       assert.deepEqual(acceptStaged(ask({ ...input, requested })), all.slice(0, 3));
-    assert.deepEqual(acceptStaged(ask({ ...input, requested: 3 })), all.slice(3));
+    const laterOnly = acceptStaged(ask({ ...input, requested: 3 }));
+    assert.deepEqual(laterOnly, all.slice(3));
+    // Edit and restore parity against fresh placement.
+    const edited = acceptStaged(ask({
+      ...input,
+      relations: input.relations.map((r, i) => (i === 3 ? { ...r, from: 2.5, to: 3.5 } : r)),
+      requested: 3,
+    }));
+    const restored = acceptStaged(ask({ ...input, requested: 3 }));
+    assert.notDeepEqual(edited, laterOnly);
+    assert.deepEqual(restored, laterOnly);
   });
   test("waits for the reach of chains: of two ends that want one place the first statement keeps it, whichever begins first", (): void => {
     for (const [begins, ends] of [[[0, 0.5], [1, 2]], [[0.5, 0], [2, 1]]] as const) {

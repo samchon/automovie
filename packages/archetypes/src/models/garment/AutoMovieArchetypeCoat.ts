@@ -5,9 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { declareCoat } from "../../internal/garment-coat/declareCoat";
-import { upperBlock } from "../../internal/garment-shirt/upperBlock";
 import type { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
-import type { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
+import { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
 
 /**
  * Open-front coat with long set-in sleeves, a collar and optional front pockets. Its torso and
@@ -159,11 +158,8 @@ export namespace AutoMovieArchetypeCoat {
     params: IParams,
     options?: AutoMovieArchetypeShirt.IBlockOptions,
   ): AutoMovieArchetypeGarment.IBlock {
-    return upperBlock(
-      params,
-      (cut, attached) => declareCoat(undefined, cut, attached),
-      options,
-    );
+    const [cut, style] = declareCoat(params, options?.attachedWaist);
+    return AutoMovieArchetypeShirt.block(cut, options, style);
   }
 
   /**
@@ -191,6 +187,6 @@ export namespace AutoMovieArchetypeCoat {
     location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
   ): IAutoMovieGarmentDeclaration {
-    return declareCoat(location, params);
+    return AutoMovieArchetypeShirt.draft(location, ...declareCoat(params));
   }
 }

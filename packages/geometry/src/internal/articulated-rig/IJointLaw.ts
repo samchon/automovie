@@ -37,6 +37,8 @@ export namespace IJointLaw {
   export interface ITable {
     readonly type: "table";
     readonly table: readonly IRow[];
+    /** A published rig table holds its ends on forward reads beyond the outer rows. */
+    readonly stay?: true;
   }
 
   /** Places of both joints. */

@@ -1,4 +1,5 @@
-import type { IAutoMovieSceneCollision } from "@automovie/interface";
+import type { AutoMovieGeometryPhysics } from "@automovie/geometry";
+import type { IAutoMovieSceneCollision, IAutoMovieSubjectBox } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
@@ -35,6 +36,9 @@ export interface IPersistentBodyProxy {
   reason: string | undefined;
   /** Padded least and greatest corner in the world, stated while `bounded`. */
   readonly bounds: Float64Array;
+  /** Replaced with the part. Motion reads the unpadded box at this placement. */
+  shapeBounds?: ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapeBounds>;
+  placedBox?: IAutoMovieSubjectBox;
   /** Whether it has bounds, and so stands in the tree. */
   bounded: boolean;
   /** The pairs that it is part of, by the index of the other proxy. */

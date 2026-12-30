@@ -35,12 +35,16 @@ test.each([0.18, 0.95])("both lips share each contact and one corner for a slit 
   const middle = (side: number): number => 1400 - 2 * side * side;
   const depth = (x: number, y: number): number => 120 - x / 4 + (y - 1400) / 5;
   let contacts: number = 0;
+  const borders: string[] = [];
   let queries: number = 0;
   let corners: number = 0;
   const mouth: IHumanMouth = {
     half, breadth, middle, lap: 4, under: 2,
     beside: () => 0,
-    border: (side, name) => [middle(side) + (name === "upper" ? 6 : -8) * (1 - side), 117 - side],
+    border: (side, name) => {
+      borders.push(name + side);
+      return [middle(side) + (name === "upper" ? 6 : -8) * (1 - side), 117 - side];
+    },
     contact: (side) => {
       ++contacts;
       return [middle(side), depth(half * side, middle(side)) - 2];
@@ -58,6 +62,10 @@ test.each([0.18, 0.95])("both lips share each contact and one corner for a slit 
   assert.equal(detail, Math.max(0.35, Math.min(0.5, cut / 1.8)));
   assert.equal(rows.length, 31);
   assert.equal(contacts, 13);
+  // Twelve exposed columns and one corner per lip, plus the upper
+  // arch anchor. The centre and the four end extensions share reads.
+  assert.equal(borders.length, new Set(borders).size);
+  assert.equal(borders.length, 27);
   assert.equal(corners, 1);
   // The first ten sections of each lip use their border directly.
   // With the taller cut, the upper red at 89% is already thinner than

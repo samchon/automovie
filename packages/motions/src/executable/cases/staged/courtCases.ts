@@ -64,16 +64,21 @@ function bounced(side: AutoMovieBodySide): IStagedCase {
 
 /** The ball leaves one hand at the top of a jump off both feet. */
 function jumpShot(side: AutoMovieBodySide): IStagedCase {
-  return shot("court-jump-shot", side, { jump: { flight: 0.45 }, release: [0.1, 2.32, 0.34], rim: 4, flies: 0.85, follows: true });
+  return shot("court-jump-shot", side, { jump: { flight: 0.45, ahead: 0 }, returns: 0, release: [0.1, 2.32, 0.34], rim: 4, flies: 0.85, follows: true });
 }
 
 /** The other foot steps ahead and leaves the ground, the knee goes up, and the ball is laid over the ring. */
 function layup(side: AutoMovieBodySide): IStagedCase {
-  return shot("court-layup", side, { jump: { flight: 0.5, ahead: 0.59, dips: 0.13, step: { free: side, z: 0.645 } }, release: [0.12, 2.32, 1.18], rim: 2.1, flies: 0.65, follows: false });
+  return shot("court-layup", side, {
+    jump: { flight: 0.5, ahead: 0.59, sinks: 0.14, low: { hips: { y: -0.13, z: -0.054 }, chest: { z: 0.071 } }, step: { free: side, z: 0.645 } },
+    returns: 1.235, release: [0.12, 2.32, 1.18], rim: 2.1, flies: 0.65, follows: false,
+  });
 }
 
-function shot(name: string, side: AutoMovieBodySide, { jump, release: [x, y, z], rim, flies, follows }: {
+function shot(name: string, side: AutoMovieBodySide, { jump, returns, release: [x, y, z], rim, flies, follows }: {
   readonly jump: jumpWay.IJump;
+  /** Legs ahead of the starting stance where the arms hang again. */
+  readonly returns: number;
 
   /** Metres to the own side, up and ahead of the ball as it leaves, metres ahead to the ring, and seconds until the ball is there. */
   readonly release: readonly [number, number, number];
@@ -92,7 +97,7 @@ function shot(name: string, side: AutoMovieBodySide, { jump, release: [x, y, z],
       jumpWay(jump),
       ...ballAct.throws({
         from: at("goes/still"), kind: "basketball", hands: [{ side, lies: v(0.1 * out, -0.6, -0.8) }], guides: [{ side: other, lies: v(-out, 0, -0.1), lets: at("goes/air", -0.04) }], release: v(x * out, y, z), back: v(0, -0.95, -0.12),
-        leaves: { target: worldAt(v(0, 3.05, rim)), arrives: flies }, preparation: at("goes/low"), delivery: at("goes/air"), returns: (jump.step?.z ?? 0) + (jump.ahead ?? 0),
+        leaves: { target: worldAt(v(0, 3.05, rim)), arrives: flies }, preparation: at("goes/low"), delivery: at("goes/air"), returns,
       }),
       ...(follows ? [bodyWish.looks("the wrist turns over", "a", palm, { at: at("throw/finish"), from: at("throw/release") }, v(0, -0.57, 0.82))] : []),
       ...SIDES.map((foot) => seen.past(`${foot}ToePads`, GROUND_TOP, AXES.up, "throw/release", { least: limbs.leg(0.054) })), seen.past(palm, "crown", AXES.up, "throw/release", { least: limbs.metre(0.1) }), seen.past(palm, guides, AXES.up, "throw/finish", { least: 0 }),
@@ -103,11 +108,10 @@ function shot(name: string, side: AutoMovieBodySide, { jump, release: [x, y, z],
 
 /** Both hands take a ball that comes off the board at the top of a jump, and bring it under the chin. */
 function rebound(): IStagedCase {
-  const flight = 0.5;
   return companyCase("court-rebound", {
-    seconds: 3.2, persons: [{ id: "a", moves: true }], things: () => [ballAct.coming("basketball", v(0, 2.34, 0.34), v(0, -1.5, -1.5), jumpWay.top(flight))],
+    seconds: 3.2, persons: [{ id: "a", moves: true }], things: () => [ballAct.coming("basketball", v(0, 2.34, 0.34), v(0, -1.5, -1.5), 1.3)],
     does: () => [
-      jumpWay({ flight }), ...ballAct.catches({ person: "a", from: at("goes/still"), kind: "basketball", hands: ballAct.BOTH, arrives: at("goes/air"), gives: v(0, 1.4, 0.32), yields: 0.6 }),
+      jumpWay({ flight: 0.5, ahead: 0 }), ...ballAct.catches({ person: "a", from: at("goes/still"), kind: "basketball", hands: ballAct.BOTH, arrives: at("goes/air"), gives: v(0, 1.4, 0.32), yields: 0.6 }),
       ...SIDES.flatMap((side) => [
         seen.past(`${side}Palm`, "crown", AXES.up, "catch/contact", { least: limbs.arm(0.345) }), seen.past(`${side}Palm`, "chin", AXES.up, "catch/end", { most: limbs.arm(0.034) }), seen.past(`${side}ToePads`, GROUND_TOP, AXES.up, "catch/contact", { least: limbs.leg(0.054) }),
       ]),
@@ -173,7 +177,7 @@ function guard(): IStagedCase {
         id: "guards", location: here(), from: at(STAGE_START.id, 0.6), goes: null, arrives: lasts, lasts: null, sways: [], looks: attentionParts("a", onPart("b", "sternum")), stance: UNSTATED,
         raises: [
           // A metre of the 4.9 m to the basket.
-          propAct.comes(onPart("a"), { type: "between", members: [{ frame: onPart("b"), weight: 0.796 }, { frame: worldAt(v(0, 0, -3)), weight: 0.204 }] }, lasts, ON_THE_WAY),
+          { end: onPart("a"), target: { type: "between", members: [{ frame: onPart("b"), weight: 0.796 }, { frame: worldAt(v(0, 0, -3)), weight: 0.204 }] }, arrives: "guard", hold: ON_THE_WAY, stance: UNSTATED },
           propAct.comes(onPart("a", "leftPalm"), bodyWish.spot("b", v(-0.45, 1.25, 0.6)), 0.5),
         ],
       }),

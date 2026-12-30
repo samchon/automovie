@@ -64,8 +64,8 @@ export namespace AutoMovieArchetypeFish {
   /** Snout to the caudal fin's tip, total length, metres. */
   export type DrawnDimension = "length";
 
-  /** The drawn length, the peduncle's place, metres, and the mass, kilograms. */
-  export type Dimension = DrawnDimension | "mass" | "peduncle";
+  /** Lengths in metres, mass in kilograms, section count and dorsal station. */
+  export type Dimension = DrawnDimension | "mass" | "peduncle" | "dorsal" | "sections";
 
   /** The body's full size where it is cut across, metres. */
   export interface ISection {
@@ -197,13 +197,13 @@ export namespace AutoMovieArchetypeFish {
     readonly finThickness?: PartMeasure;
     readonly bend?: PartMeasure;
     readonly finBeat?: PartMeasure;
-    readonly massKg?: number;
+    readonly massKg?: PartMeasure;
     readonly material?: string;
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
 
   /** Declare a pure composable fish part assembly with articulated body segments and pectoral fins. */
-  export function part(params?: IPartParams): IAutoMoviePartAssembly {
-    return declareFishPart(params);
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareFishPart(params, REFERENCE);
   }
 }

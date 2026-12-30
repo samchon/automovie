@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { ISurfaceGapBody } from "../surface-gap/ISurfaceGapBody";
+import { createSurfaceGap } from "../surface-gap/createSurfaceGap";
+import { createSurfaceGapWorkspace } from "../surface-gap/createSurfaceGapWorkspace";
 import { prepareSurfaceGap } from "../surface-gap/prepareSurfaceGap";
+import { readSurfaceGap } from "../surface-gap/readSurfaceGap";
 import { countArrayElements } from "../test/countArrayElements";
 import { boxCorners } from "../vectors/vector3";
 import { prepareWrapSurroundings } from "./prepareWrapSurroundings";
@@ -17,6 +20,84 @@ const cube = (under: number): ISurfaceGapBody => prepareSurfaceGap({
 
 /** A gap to the picometre, since a distance is found by a search. */
 const rounded = (gap: number): number => Math.round(gap * 1e12) / 1e12;
+
+test("wrapping prunes distant faces before exact projection of a point bar", () => {
+  const origin = { x: 0, y: 0, z: 0 };
+  const transform = { position: origin, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const bar = prepareSurfaceGap({ kind: "points", parts: [[origin]], radius: 0, disc: null }).value!;
+  const sheet = (faces: number[][]) => prepareSurfaceGap({
+    kind: "mesh", id: "sheet", material: "wood", closed: false, transform,
+    positions: Float64Array.from(faces.flat()),
+    indices: Uint32Array.from({ length: 3 * faces.length }, (_, i) => i),
+  }).value!;
+  for (const n of [16, 32]) {
+    const faces = Array.from({ length: n }, (_, i) => {
+      const x = i * 8;
+      return [x - 1, -1, 0, x + 1, -1, 0, x, 1, 0];
+    });
+    const tree = sheet(faces);
+    const direct = faces.map((face) => sheet([face]));
+    let nodes = 0;
+    const indexed = {
+      ...tree,
+      nodes: new Proxy(tree.nodes, {
+        get(target, key) {
+          if (typeof key === "string" && Number(key) % 8 === 7) ++nodes;
+          return Reflect.get(target, key, target);
+        },
+      }),
+    };
+    const work = createSurfaceGapWorkspace([bar, indexed, ...direct]);
+    let tests = 0, exact = 0, certified = false;
+    // Each point/triangle query clears the flag once. Only an exact
+    // projection sets it again, including on a strict cutoff rejection.
+    Object.defineProperty(work.separation, "certified", {
+      get: () => certified,
+      set(value: boolean) {
+        if (value) ++exact;
+        else ++tests;
+        certified = value;
+      },
+    });
+    const around = prepareWrapSurroundings([indexed]);
+    for (const x of [0, 8 * (n - 1), 0]) {
+      const point = { x, y: 0, z: 0.25 };
+      for (const within of [0.25, 0.5]) {
+        const read = (body: ISurfaceGapBody) => {
+          const out = createSurfaceGap();
+          return readSurfaceGap(bar, { ...transform, position: point }, body, transform, within, work, out)
+            ? out : null;
+        };
+        tests = exact = 0;
+        const hits = direct.map(read).filter((gap) => gap !== null);
+        assert.equal(tests, n);
+        assert.equal(exact, n);
+        assert.deepEqual(hits.map((gap) => gap.distance), within === 0.25 ? [] : [0.25]);
+        nodes = tests = exact = 0;
+        assert.deepEqual(read(indexed), hits[0] ?? null);
+        const passes = within === 0.25 ? 1 : 2;
+        assert.ok(nodes <= passes * (1 + Math.log2(n / 4)), `visited ${nodes} nodes`);
+        assert.ok(tests <= 4 * passes && exact <= tests, `tested ${tests} faces, ${exact} exact`);
+        const gaps: number[] = [];
+        around.meet(() => point, () => point, within, (gap) => gaps.push(gap));
+        assert.deepEqual(gaps, hits.map((gap) => gap.distance));
+      }
+    }
+  }
+});
+
+test("a wrap sees a mesh bound in its link while the index keeps local corners", (): void => {
+  const sheet = prepareSurfaceGap({
+    kind: "mesh", id: "sheet", material: "wood", closed: false,
+    transform: { position: { x: 32, y: 0, z: 0 }, rotation: { x: 0.5, y: 0.5, z: 0.5, w: 0.5 } },
+    positions: Float64Array.of(-1, -1, 0, 1, -1, 0, 0, 1, 0),
+    indices: Uint32Array.of(0, 1, 2),
+  }).value!;
+  const point = { x: 32.25, y: 0, z: 0 };
+  const gaps: number[] = [];
+  prepareWrapSurroundings([sheet]).meet(() => point, () => point, 0.5, (value) => gaps.push(value));
+  assert.deepEqual(gaps, [0.25]);
+});
 
 test("a bar is read and laid once for all parts that leave its ends where they are", (): void => {
   const readsOf = (unders: readonly number[]): { reads: number; gaps: number[] } => {

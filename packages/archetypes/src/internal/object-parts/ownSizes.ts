@@ -10,15 +10,18 @@ import type { IObjectPart } from "./IObjectPart";
  * @param params The author's own sizes and mass.
  * @param changes What else would change the mass where it is defined, such as another matter.
  */
-export function ownSizes<Reference extends Readonly<Record<string, number>>>(
-  reference: Reference,
+export function ownSizes<
+  Reference extends Readonly<Record<string, IObjectPart.Measure>>,
+  Mass extends IObjectPart.Measure = number,
+>(
+  reference: Reference & { readonly mass?: Mass },
   params: Readonly<Partial<Record<keyof Reference, IObjectPart.Measure>>> & {
     readonly kg?: number;
   },
   changes: readonly unknown[] = [],
 ): {
   readonly size: { readonly [Key in keyof Reference]: IObjectPart.Measure };
-  readonly kg: number | undefined;
+  readonly kg: number | Mass | undefined;
 } {
   const size: Partial<Record<keyof Reference, IObjectPart.Measure>> = {};
   let same: boolean = changes.every((change) => change === undefined);
@@ -29,6 +32,6 @@ export function ownSizes<Reference extends Readonly<Record<string, number>>>(
   }
   return {
     size: size as { readonly [Key in keyof Reference]: IObjectPart.Measure },
-    kg: params.kg ?? (same ? reference["mass"] : undefined),
+    kg: params.kg ?? (same ? reference.mass : undefined),
   };
 }

@@ -212,3 +212,52 @@ test("depresses A0 and damperPedal while leaving B0 at rest and preserves bindin
     },
   );
 });
+
+test("a weighted bank allocates its stated mass to two caps and an independently hinged pedal", () => {
+  const session = new AutoMovieCompiler();
+  try {
+    const drawing = {
+      type: "finish",
+      bodies: [{ form: { type: "block", unit: "shortest", edge: 0.16, cut: true } }],
+    } as const;
+    const key = AutoMovieArchetypeKeyBank.key({
+      width: 0.02, height: 0.015, length: 0.1, stroke: 0.009,
+      material: "oak", weight: { type: "allocated", share: 1 }, kg: 0.08, drawing,
+    });
+    const pedal = AutoMovieArchetypeKeyBank.pedal({
+      width: 0.04, thickness: 0.01, depth: 0.12, travel: 8,
+      material: "brass", weight: { type: "allocated", share: 6 }, kg: 0.44, drawing,
+    });
+    const cap = key.uses.cap!.part;
+    const plate = pedal.uses.plate!.part;
+    assert.ok(cap.type === "leaf" && plate.type === "leaf");
+    assert.deepEqual(cap.element, {
+      shape: { type: "box", width: 0.02, height: 0.015, depth: 0.1 },
+      material: "oak", weight: { type: "allocated", share: 1 },
+    });
+    assert.deepEqual(plate.element, {
+      shape: { type: "box", width: 0.04, height: 0.01, depth: 0.12 },
+      material: "brass", weight: { type: "allocated", share: 6 },
+    });
+    assert.deepEqual(cap.drawing, drawing);
+    assert.deepEqual(plate.drawing, drawing);
+    const bank = AutoMovieArchetypeKeyBank.create({
+      bedDepth: 0.12, bedWidth: 0.08, keyPart: key, totalKg: 0.5,
+      keys: [{ key: "first", x: -0.014, detail: "high" }, { key: "second", x: 0.014, detail: "low" }],
+      pedals: [{ name: "sustain", x: 0.05, y: -0.6, z: 0.1, part: pedal }],
+    });
+    assert.deepEqual(bank.uses.keys!.copies, [
+      { key: "first", detail: "high" }, { key: "second", detail: "low" },
+    ]);
+    const result = readPartProducts(session, portSites(bank), { first: 0.009, sustain: 8 });
+    assert.deepEqual(result.errors, []);
+    assert.deepEqual(result.controls, { first: 0.009, second: 0, sustain: 8 });
+    assertTriple(result.ports!["site:first"]!.xyz, [-0.014, 0.006, 0], "pressed cap");
+    assertTriple(result.ports!["site:second"]!.xyz, [0.014, 0.015, 0], "idle cap");
+    assert.ok(Math.abs(result.weight!.mass - 0.5) < 1e-9);
+    const masses = Object.values(result.masses!).filter((mass) => mass > 0).sort((a, b) => a - b);
+    assert.deepEqual(masses, [0.0625, 0.0625, 0.375]);
+  } finally {
+    session.close();
+  }
+});

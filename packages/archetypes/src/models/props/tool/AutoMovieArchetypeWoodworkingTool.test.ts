@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeWoodworkingTool } from "./AutoMovieArchetypeWoodworkingTool";
 
@@ -75,4 +78,31 @@ describe("AutoMovieArchetypeWoodworkingTool", (): void => {
     assert.ok(handleOf(custom).length > 0);
     assert.notDeepEqual(handleOf(custom), handleOf(stock));
   });
+});
+
+test("every leaf takes its share of the draw and the last carries the hook", () => {
+  for (const leaves of [1, 4]) {
+    const travel = leaves * 0.04;
+    const measure = prepareArchetype(AutoMovieArchetypeWoodworkingTool.create({
+      kind: "measuringTape", ...measuringTape, leaves, travel,
+    }));
+    assert.deepEqual(measure.affordance("bladeExtension").parts!.slice().sort(), ["hook", `leaf${leaves - 1}`]);
+    for (const distance of [0, travel / 2, travel, 0]) {
+      const state = { bladeExtension: [distance] };
+      for (let i = 0; i < leaves; ++i) {
+        const reach = archetypeExtent(measure.reader, "z", [`leaf${i}`], state);
+        assertNear(reach.high, measuringTape.caseLength + distance * (i + 1) / leaves, "leaf front");
+      }
+      assertNear(measure.site("hookTip", state).z - measure.site("hookTip").z, distance, "hook draw");
+    }
+  }
+});
+
+test("rejects a fractional stack before making its leaf joints", () => {
+  const result = compiler.model.compile(AutoMovieArchetypeWoodworkingTool.create({
+    kind: "measuringTape", ...measuringTape, leaves: 10.5,
+  }));
+  assert.ok(!result.success);
+  assert.ok(result.errors.some(({ kind, segments, value }) =>
+    kind === "range" && segments.at(-1) === "leaves" && value === 10.5));
 });

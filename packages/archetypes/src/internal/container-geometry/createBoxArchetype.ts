@@ -11,6 +11,7 @@ import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { roundedPanel } from "../table-geometry/roundedPanel";
@@ -79,6 +80,22 @@ export function createBoxArchetype(
         ...(flaps !== undefined ? { minorReach: flaps.minorReach } : {}),
       },
       constraints: [
+        ...(bars
+          ? [
+              {
+                terms: { height: 1 },
+                minimum: scaled<never>(2, bar.mount),
+                open: "minimum" as const,
+                reason: "Each mount clears both edges of the side wall.",
+              },
+              {
+                terms: { depth: 1 },
+                minimum: sum<never>(bar.length, scaled<never>(2, bar.mount)),
+                open: "minimum" as const,
+                reason: "Both ends of the handle clear the front and back.",
+              },
+            ]
+          : []),
         ...(rating !== undefined && load !== undefined
           ? [
               {
@@ -120,8 +137,8 @@ export function createBoxArchetype(
             }
           : {}),
         width: LENGTH,
-        height: bars ? { ...LENGTH, minimum: 2 * bar.mount } : LENGTH,
-        depth: bars ? { ...LENGTH, minimum: bar.length + 2 * bar.mount } : LENGTH,
+        height: LENGTH,
+        depth: LENGTH,
         mass: { ...LENGTH, unit: "kg", source: "Empty carton and installed hardware." },
         load: {
           minimum: 0, maximum: null, unit: "kg",
@@ -209,7 +226,7 @@ export function createBoxArchetype(
                 id: `${side.id}Grip`,
                 symmetry: "round",
                 at: { part: `${side.id}-handle`, axes: "model", facing },
-                aperture: 2 * bar.radius,
+                aperture: scaled<never>(2, bar.radius),
                 length: bar.length,
               }
             : {
@@ -276,7 +293,6 @@ export function createBoxArchetype(
     ],
     corner: true,
   } as const);
-  const cut: number = 1 - Math.SQRT1_2;
   const corners = [
     [-1, -1],
     [1, -1],
@@ -285,12 +301,22 @@ export function createBoxArchetype(
   ] as const;
   const folds = corners.map(([x, z], feature) => {
     const [u, v] = corners[(feature + 1) % corners.length]!;
-    const alongX: number = x === u ? 0 : 1;
+    // Each panel owns half of each fold, meeting its neighbour at the diagonal.
+    const normal = sum<never>(270, scaled<never>(90, feature));
+    const corner = (sx: number, sz: number, from: IAutoMovieModelDeclaration.IExpression<never>, to: IAutoMovieModelDeclaration.IExpression<never>) => {
+      const [cx, cz] = outline(sx, sz, 1, 1).point;
+      return {
+        center: { x: cx, y: cz },
+        radii: { x: board, y: board },
+        from,
+        to,
+        start: { corner: true },
+        end: { corner: true },
+      };
+    };
     const ring = [
-      outline(x, z, cut, cut),
-      outline(x, z, alongX, 1 - alongX),
-      outline(u, v, alongX, 1 - alongX),
-      outline(u, v, cut, cut),
+      corner(x, z, difference<never>(normal, 45), normal),
+      corner(u, v, normal, sum<never>(normal, 45)),
       outline(u, v, 1, 1),
       outline(x, z, 1, 1),
     ];
@@ -340,7 +366,7 @@ function halfOf(
   dimension: IAutoMovieModelDeclaration.IQuantity<AutoMovieArchetypeBox.Dimension>,
   sign: number,
 ): IAutoMovieModelDeclaration.IArithmetic<AutoMovieArchetypeBox.Dimension> {
-  return scaled(sign * 0.5, dimension);
+  return scaled(scaled<never>(sign, 0.5), dimension);
 }
 
 /**
@@ -397,10 +423,10 @@ function declareBar(
   side: (typeof SIDES)[number],
   bar: AutoMovieArchetypeBox.IBar,
   color: string,
-): IAutoMovieModelElement[] {
+): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBox.Dimension>[] {
   const wall = { part: "box", align: { x: side.edge, y: "center" } } as const;
-  const x: number = side.out * bar.stand;
-  const along = (end: number): number => (end * bar.length) / 2;
+  const x = scaled<never>(side.out, bar.stand);
+  const along = (end: number) => scaled<never>(end, scaled<never>(0.5, bar.length));
   return [
     {
       id: `${side.id}-handle`,
@@ -413,8 +439,8 @@ function declareBar(
       },
       color,
     },
-    ...ENDS.map((end): IAutoMovieModelElement => {
-      const z: number = along(end);
+    ...ENDS.map((end): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBox.Dimension> => {
+      const z = along(end);
       return {
         id: `${side.id}-handle-mount-${end}`,
         shape: {

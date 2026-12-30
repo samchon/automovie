@@ -1,21 +1,13 @@
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
-import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { rodPiece } from "../object-parts/rodPiece";
-import { composedTurn } from "../part-templates/composedTurn";
 import type { IWindBuild } from "../wind-instrument/IWindBuild";
 import type { IRodFrame } from "./IRodFrame";
-import { axisTurn } from "./axisTurn";
+import type { keyOpening } from "./keyOpening";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, over, root, arcsine } = MEASURE;
-
-/** Lays the finger's contact in the frame of a rod, its `+Y` out, by where its `+X` goes. */
-const CONTACTS = {
-  againstRod: axisTurn([0, -1, 0], [1, 0, 0]),
-  toRod: axisTurn([0, 0, -1], [1, 0, 0]),
-} as const;
+const { plus, less, times } = MEASURE;
 
 /**
  * One key of a flute or a saxophone: a round pad on a sleeve that turns on its rod, open at rest,
@@ -34,9 +26,9 @@ export function hungKey(key: IHungKey): {
   /** The middle of the open pad's outer face. */
   readonly open: IObjectPart.Point;
 } {
-  const { id, build, rod, at, diameter, thickness, travel, drop, hole, matter } = key;
+  const { id, build, rod, at, diameter, thickness, swing, drop, hole, matter } = key;
   const hinge = `${id}Hinge`;
-  const share = (value: number): Measure => times(value, diameter);
+  const share = (value: Measure): Measure => times(value, diameter);
   /** A place this far out of the rod's axis and across from it, in the middle of the sleeve. */
   const place = (out: Measure, across: Measure): IObjectPart.Point => {
     const on = (axis: 0 | 1 | 2): Measure =>
@@ -44,28 +36,19 @@ export function hungKey(key: IHungKey): {
     return [on(0), on(1), on(2)];
   };
   const middle: Measure = share(build.reach);
-  const edge: Measure = share(build.reach + 0.5);
-
-  // The far edge of the pad turns on a circle about the rod from `travel` over the hole to it.
-  const circle: Measure = root(plus(times(drop, drop), times(edge, edge)));
-  const closed = { sine: over(drop, circle), cosine: over(edge, circle) };
-  const lifted: Measure = over(less(travel, drop), circle);
-  const level: Measure = root(less(1, times(lifted, lifted)));
-  const swing = {
-    sine: plus(times(lifted, closed.cosine), times(level, closed.sine)),
-    cosine: less(times(level, closed.cosine), times(lifted, closed.sine)),
-  };
   /** Where a place of the closed key stands at rest, which is open. */
   const opened = (out: Measure, across: Measure): IObjectPart.Point =>
     place(
       plus(times(out, swing.cosine), times(across, swing.sine)),
       less(times(across, swing.cosine), times(out, swing.sine)),
     );
-  // The quaternion of that swing about the rod, by its half angle.
-  const half: Measure = root(times(0.5, plus(1, swing.cosine)));
-  const lifting: IObjectPart.Turn = [0, over(swing.sine, times(2, half)), 0, half];
-  /** The open key's own frame, laid as the rod's is where the pad lies on its hole. */
-  const raised: IObjectPart.Turn = composedTurn(rod.turn, lifting);
+  // At rest the pad normal turns from the outward axis toward the rod.
+  const normal = (axis: 0 | 1 | 2): Measure =>
+    less(times(swing.cosine, rod.out[axis]), times(swing.sine, rod.across[axis]));
+  const along = (axis: 0 | 1 | 2): Measure =>
+    key.contact === "againstRod" ? times(-1, rod.along[axis]) :
+      times(-1, plus(times(swing.sine, rod.out[axis]), times(swing.cosine, rod.across[axis])));
+  const out: IObjectPart.Point = [normal(0), normal(1), normal(2)];
   const face: IObjectPart.Point = opened(less(thickness, drop), middle);
   const contact: Measure = share(build.contact);
   return {
@@ -73,39 +56,42 @@ export function hungKey(key: IHungKey): {
       [id]: rodPiece(share(0.5), thickness, {
         ...matter,
         at: opened(less(times(0.5, thickness), drop), middle),
-        turn: composedTurn(raised, OBJECT_TURNS.Y_TO_POS_X),
+        facing: { out, along: rod.along },
         on: hinge,
       }),
-      [`${id}Sleeve`]: rodPiece(share(build.sleeve.width / 2), share(build.sleeve.length), {
+      [`${id}Sleeve`]: rodPiece(share(times(0.5, build.sleeve.width)), share(build.sleeve.length), {
         ...matter,
-        bore: share(build.rod / 2),
+        bore: share(times(0.5, build.rod)),
         at,
-        turn: rod.turn,
+        facing: { out: rod.along, along: rod.out },
         on: hinge,
       }),
       ...(hole === undefined
         ? {}
         : {
-            [`${id}Hole`]: rodPiece(share(build.hole.width / 2), hole, {
+            [`${id}Hole`]: rodPiece(share(times(0.5, build.hole.width)), hole, {
               ...matter,
-              bore: share(build.hole.bore / 2),
+              bore: share(times(0.5, build.hole.bore)),
               at: place(times(-1, plus(drop, times(0.5, hole))), middle),
-              turn: composedTurn(rod.turn, OBJECT_TURNS.Y_TO_POS_X),
+              facing: { out: rod.out, along: rod.across },
             }),
           }),
     },
     moves: {
       [hinge]: {
         type: "hinge",
-        range: [0, plus(arcsine(lifted), arcsine(closed.sine))],
+        range: [0, swing.angle],
         at,
-        turn: composedTurn(rod.turn, OBJECT_TURNS.Y_TO_NEG_Y),
+        facing: {
+          out: [times(-1, rod.along[0]), times(-1, rod.along[1]), times(-1, rod.along[2])],
+          along: rod.out,
+        },
       },
     },
     sites: {
       [id]: {
         at: face,
-        turn: composedTurn(raised, CONTACTS[key.contact]),
+        facing: { out, along: [along(0), along(1), along(2)] },
         surface: { type: "rectangle", width: contact, depth: contact },
         matter: matter.matter,
         on: hinge,
@@ -129,8 +115,8 @@ interface IHungKey {
   readonly diameter: Measure;
   readonly thickness: Measure;
 
-  /** How far the pad's far edge stands open, metres. */
-  readonly travel: Measure;
+  /** How far the key turns to close the given opening. */
+  readonly swing: ReturnType<typeof keyOpening>;
 
   /** How far the closed pad's face lies inward of the rod's axis, metres. */
   readonly drop: Measure;
@@ -140,5 +126,5 @@ interface IHungKey {
   readonly matter: Pick<IObjectPart.IPiece, "matter" | "kgPerM3">;
 
   /** Where the `+X` of the finger's contact goes: against the rod's way, or from the pad to it. */
-  readonly contact: keyof typeof CONTACTS;
+  readonly contact: "againstRod" | "toRod";
 }

@@ -12,7 +12,7 @@ import type { ICartTerms } from "./ICartTerms";
  * @param terms At least one dimension.
  */
 export function measureCartTerms(terms: ICartTerms): Sum {
-  return (Object.entries(terms) as [Dimension, number][])
+  return (Object.entries(terms) as [Dimension, IAutoMovieModelDeclaration.IExpression<never>][])
     .map(([dimension, factor]): Sum => scaled(factor, quantity<Dimension>(dimension)))
     .reduce((total: Sum, one: Sum): Sum => sum(total, one));
 }

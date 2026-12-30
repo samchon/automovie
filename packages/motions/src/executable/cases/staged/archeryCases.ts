@@ -7,6 +7,7 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
+import { held } from "../../../internal/statement/held";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -20,6 +21,7 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { AutoMovieMotionShooting } from "../../../templates/archery/AutoMovieMotionShooting";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { squareTo } from "../../../internal/whole-body/squareTo";
 import { bounded } from "../../../internal/statement/bounded";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
@@ -117,7 +119,9 @@ function loosed(): IStagedCase {
 function keepsBow(until: IAutoMovieInstantReference | null): readonly IAutoMovieStagingStatement[] {
   // The web of the thumb lies behind the bow, and the palm looks half ahead of the archer.
   const grip: IAutoMovieMotionJoin = barGrip.join("left", { on: shifted(GRIP, undefined, turnedBy("x", -70)), radius: 0.0176, turn: 180, hold: "firm" });
-  const low = propAct.comes(GRIP, bodyWish.aimed("a", { x: 0.34, y: 1.12, z: 0.34 }, TO_ARCHER, OUT), 0.5, propAct.within(8));
+  const ground = shifted(held(onPart("a"), STAGE_START), limbs.metres({ y: -limbs.HIPS }));
+  const target = shifted(ground, limbs.metres({ x: 0.34, y: 1.12, z: 0.34 }), squareTo(OUT, TO_ARCHER));
+  const low = propAct.comes(GRIP, target, 0.5, propAct.within(8));
   return [
     inHand.holds("bow", grip), propAct.shapes("left holds", STAGE_START, "left", FINGERS.grippedWide, 0.2, null),
     until === null ? propAct.keeps("readies", STAGE_START, low) : AutoMovieMotionReach.bring({ ...low, id: "readies", location: here(), from: STAGE_START, stays: until, stance: UNSTATED }),

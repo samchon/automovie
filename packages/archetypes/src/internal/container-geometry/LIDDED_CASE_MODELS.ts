@@ -2,19 +2,9 @@ import type { AutoMovieArchetypeLiddedCase } from "../../models/props/container/
 
 /** Each maker's case with its board, outer sizes and empty mass, metres and kilograms. */
 export const LIDDED_CASE_MODELS = {
-  thon60: caseOf(0.6, 0.007, 10.5),
-  flyht120: caseOf(1.2, 0.01, 25.6),
+  // The published internal dimensions include neither of the two enclosing boards.
+  thon60: { width: 0.614, height: 0.414, depth: 0.414, wall: 0.007, mass: 10.5 },
+  flyht120: { width: 1.22, height: 0.42, depth: 0.42, wall: 0.01, mass: 25.6 },
 } satisfies Readonly<
   Record<string, Readonly<Record<AutoMovieArchetypeLiddedCase.Dimension, number>>>
 >;
-
-/** A case of boards of one thickness, 0.4 m high and deep inside. */
-function caseOf(inside: number, wall: number, mass: number) {
-  return {
-    width: inside + 2 * wall,
-    height: 0.4 + 2 * wall,
-    depth: 0.4 + 2 * wall,
-    wall,
-    mass,
-  };
-}

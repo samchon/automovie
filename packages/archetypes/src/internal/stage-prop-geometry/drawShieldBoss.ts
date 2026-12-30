@@ -7,7 +7,9 @@ import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieA
 import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
 type Dimension = AutoMovieArchetypeShield.Dimension;
 
@@ -41,7 +43,7 @@ export function drawShieldBoss(
     { x: difference(radius, wall), y: 0 },
     { x: scaled(FLANGE, radius), y: 0 },
     { x: scaled(FLANGE, radius), y: scaled(0.7, wall) },
-    { x: scaled(FLANGE - 0.015, radius), y: wall },
+    { x: scaled(difference<Dimension>(FLANGE, 0.015), radius), y: wall },
     { x: scaled(1.03, radius), y: wall },
     ...BOWL.map(([out, up]) => ({ x: scaled(out, radius), y: scaled(up, height) })),
     { x: 0, y: height },
@@ -63,8 +65,8 @@ export function drawShieldBoss(
         index,
       ) => ({
         form: rivet,
-        turn: { y: (360 * (index + 0.5)) / RIVETS },
-        reach: { x: scaled(0.5 * (FLANGE + 1.03), radius), y: scaled(0.9, wall) },
+        turn: { y: quotient<Dimension>(scaled<Dimension>(360, sum<Dimension>(index, 0.5)), RIVETS) },
+        reach: { x: scaled(scaled<Dimension>(0.5, sum<Dimension>(FLANGE, 1.03)), radius), y: scaled(0.9, wall) },
       }))),
     ]),
   };

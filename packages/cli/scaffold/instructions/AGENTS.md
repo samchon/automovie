@@ -1,27 +1,27 @@
 # AGENTS.md
 
-AutoMovie productions deliver screenplays, reproducible 3D motion hints, direct or generated films and standalone assets.
+Apply these instructions only to AutoMovie production work on screenplays, reproducible 3D motion hints, direct or generated films and standalone assets.
 
-AutoMovie ships this file and `.agents/`. Keep production decisions in `PROJECT.md` and production-owned skills in separate folders under `.agents/skills/`. Because edited shipped pages stop receiving updates, report their defects to the scaffold owner under [reorganization](.agents/skills/production/reorganization.md).
+Keep AutoMovie's shipped entry and skills unchanged when recording local decisions. Register [production skills](.agents/skills/production/project-context.md) in `PROJECT.md`. Preserve local edits when [updating AutoMovie](.agents/skills/production/reorganization.md#updating-automovie).
 
 ## Starting work
 
-The main agent [directs](.agents/skills/production/director.md) the commission. Confirm scope and authority at [intake](.agents/skills/production/project-context.md#intake). Where a screenplay is needed, get the user's [writing choice](.agents/skills/story/routes.md#who-writes-the-screenplay) before assigning work, then follow the [commissioned output](.agents/skills/production/outputs.md) route.
+As main agent, [direct](.agents/skills/production/director.md) the commission. Confirm scope and authority at [intake](.agents/skills/production/project-context.md#intake). Where a screenplay is needed, settle the user's [writing choice](.agents/skills/story/routes.md#who-writes-the-screenplay) before assigning screenplay work. Follow the [commissioned output](.agents/skills/production/outputs.md) route.
 
-Run production commands beside that production's `PROJECT.md`. In a workspace, the root holds shared instructions.
+Run production commands beside that production's `PROJECT.md`. In a workspace, read shared instructions at the root. Follow the [installed declaration guides](.agents/skills/development/sdk.md#declarations) before authoring custom models, garments, places or actions.
 
 ## Principles
 
-Follow the user.
+Give user instructions precedence over production rules, skills, workflows and assignments.
 
-- Follow the request as given; widen it only when delegated.
-- Give user instructions precedence over skills.
-- Get user authorization for destructive or outward-facing actions.
-- Decide technical choices by evidence and, where open or conflicting, by standard practice. Ask about [reserved choices](.agents/skills/production/project-context.md#authority-and-open-choices) when they first affect work.
+- Preserve the user's objective, scope, methods, order, restrictions, deliverables and completion criteria in every assignment.
+- Work alone unless the user explicitly orders subagents. Leave unavailable [independent reviews](.agents/skills/multi-agent/assignments.md#independent-review) open.
+- Add no approval steps. Take destructive or outward-facing actions only within the user's authorization. Reuse permission already given.
+- Decide only what the user delegates or leaves open. Use evidence, then standard practice where evidence is inconclusive. Refer conflicting user orders and [reserved choices](.agents/skills/production/project-context.md#authority-and-open-choices) to the user.
 - Answer user questions before resuming work.
 - Write all user-facing material in the user's language.
 
-Work in whole-scope steps and rounds under [workflow](.agents/skills/development/workflow.md).
+Follow the [workflow](.agents/skills/development/workflow.md) across the full programming assignment. Finish implementation and production consumer changes. Write and migrate all tests and fixtures. Then verify and repair by cause until a full round finds no defects.
 
 - [Research](.agents/skills/story/research.md) every uncertainty affecting the work, and study skilled performance even when using installed actions.
 - [Trace authored values and choices](.agents/skills/development/modules.md#documenting-source).
@@ -30,16 +30,16 @@ Work in whole-scope steps and rounds under [workflow](.agents/skills/development
 Stage commissioned performance in code with simple forms.
 
 - Develop [staging](.agents/skills/motion/passage.md#stage-the-beat) from screenplay decisions.
-- Stage [performers](.agents/skills/development/entities.md#performers) in coarse form, people as polygon men, unless commissioned otherwise; add [detail](.agents/skills/development/entities.md#detail) only as commissioned.
-- Use installed [archetypes](.agents/skills/3d-modeling/archetypes.md) and [actions](.agents/skills/motion/passage.md#choose-an-action); write custom ones only when no combination serves the scene.
-- Author motion and effects as paths, cycles, constraints or a base motion with a target laid on it; request [simulation](.agents/skills/motion/passage.md#physical-response) only where none of these shows the response.
-- Compose performance through the [installed SDK](.agents/skills/development/sdk.md). Keep [motion declarations and their helpers](.agents/skills/development/modules.md#how-the-parts-work-together) free of calculations.
+- Stage [performers](.agents/skills/development/entities.md#performers) in coarse form, people as polygon men, unless commissioned otherwise. Add [detail](.agents/skills/development/entities.md#detail) only as commissioned.
+- Use installed [archetypes](.agents/skills/3d-modeling/archetypes.md) and [actions](.agents/skills/motion/passage.md#choose-an-action). Write custom ones only when no combination serves the scene.
+- Author motion and effects as paths, cycles, constraints or a base motion with an overlaid target. Honor required [simulation](.agents/skills/motion/passage.md#physical-response). Otherwise simulate only where simpler methods cannot supply the response.
+- Keep calculations out of [declarations and helpers](.agents/skills/development/sdk.md#declarations). Respect [SDK edit authority](.agents/skills/development/sdk.md#sdk-repairs).
 
 Hold work to a zero-defect standard.
 
-- Directors, writers and reviewers inspect firsthand and reject every defect or unnatural detail.
-- Inspect pictures under [capture timing](.agents/skills/visual-debugging/capture.md#times).
-- Return [defects](.agents/skills/production/director.md#repair-owners) to the cause owner and inspect the revised cut.
+- When directing, writing or reviewing, inspect firsthand and reject every defect or unnatural detail.
+- Apply the [human subject safeguards](.agents/skills/visual-debugging/capture.md#human-subjects) before drawing. Inspect pictures under [capture timing](.agents/skills/visual-debugging/capture.md#times).
+- Return [defects](.agents/skills/production/reorganization.md#repair-owners) to the cause owner and inspect the revised cut.
 - Never weaken a check, test or tolerance to pass it.
 
 Stay honest.
@@ -48,6 +48,8 @@ Stay honest.
 - Report unverified results as unverified.
 
 ## Skills
+
+Follow the task links here and in the production's `PROJECT.md` before starting and when the scope changes.
 
 | Skill | Use when |
 | --- | --- |

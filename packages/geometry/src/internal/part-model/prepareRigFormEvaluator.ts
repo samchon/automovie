@@ -1,15 +1,14 @@
 import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieModelReader,
+  IAutoMoviePhysicalShape,
   IAutoMovieRigForm,
   IAutoMovieRigSolid,
 } from "@automovie/interface";
 
 import { modelForms } from "../model-form/modelForms";
-import { evaluateRigForm } from "./evaluateRigForm";
-
-/** Maximum number of distinct sampled control tuples retained per link evaluator. */
-const MAX_CACHED_VALUES: number = 64;
+import { FORM_SAMPLE_LIMIT, prepareFormSamples } from "./prepareFormSamples";
+import { sampleRigForm } from "./sampleRigForm";
 
 /**
  * Prepare a lazy, bounded-cache solid evaluator for one link carrying one or
@@ -22,8 +21,8 @@ const MAX_CACHED_VALUES: number = 64;
  * `onFindings` and emits an invalid sentinel solid so downstream clearance
  * proofs never silently treat a removed solid as clear.
  */
-export function prepareRigFormEvaluator(
-  restSolids: readonly IAutoMovieRigSolid[],
+export function prepareRigFormEvaluator<Solid extends IAutoMovieRigSolid>(
+  restSolids: readonly Solid[],
   forms: readonly IAutoMovieRigForm[],
   options?: {
     readonly selectedIds?: ReadonlySet<string>;
@@ -36,13 +35,14 @@ export function prepareRigFormEvaluator(
       readonly warnings: readonly IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[];
     }) => void;
   },
-): (readChannel: (id: string) => number) => readonly IAutoMovieRigSolid[] {
+): (readChannel: (id: string) => number) => readonly (Solid | IAutoMoviePhysicalShape)[] {
+  type Built = readonly (Solid | IAutoMoviePhysicalShape)[];
   const selectedIds = options?.selectedIds;
   const buildForms = options?.buildForms ?? modelForms;
   const maxCached: number =
-    options?.maxCached !== undefined && options.maxCached > 0
+    options?.maxCached !== undefined && Number.isSafeInteger(options.maxCached) && options.maxCached > 0
       ? options.maxCached
-      : MAX_CACHED_VALUES;
+      : FORM_SAMPLE_LIMIT;
   const onFindings = options?.onFindings;
 
   const replaced: Set<string> = new Set();
@@ -56,7 +56,7 @@ export function prepareRigFormEvaluator(
     activeForms.push(form);
     for (const id of form.replace) replaced.add(id);
   }
-  const staticSolids: readonly IAutoMovieRigSolid[] = restSolids.filter(
+  const staticSolids: readonly Solid[] = restSolids.filter(
     (solid) =>
       !replaced.has(solid.id) &&
       (selectedIds === undefined || selectedIds.has(solid.id)),
@@ -65,92 +65,76 @@ export function prepareRigFormEvaluator(
     return () => staticSolids;
   }
 
-  const evaluateOne = (
-    form: IAutoMovieRigForm,
-    clamped: number,
-  ): readonly IAutoMovieRigSolid[] => {
-    const evaluated = evaluateRigForm(form, clamped, buildForms);
-    if (onFindings && (evaluated.errors.length > 0 || evaluated.warnings.length > 0)) {
-      onFindings({
-        form,
-        value: clamped,
-        errors: evaluated.errors,
-        warnings: evaluated.warnings,
-      });
-    }
-    if (!evaluated.success) {
-      // Preserve partial solids alongside an invalid sentinel so a failed intermediate
-      // build never disappears and falsely certifies clearance even with sibling solids.
-      const sentinel: IAutoMovieRigSolid = {
+  type Report = Parameters<NonNullable<typeof onFindings>>[0];
+  interface ISample {
+    readonly value: number;
+    readonly solids: Built;
+    readonly report?: Report;
+  }
+
+  // A changed channel invalidates only the forms it drives. Store findings
+  // with each shape so an independent question still receives them on a hit.
+  const readers = activeForms.map((form) => prepareFormSamples<ISample>(form, (value) => {
+    const { success, solids, errors, warnings } = sampleRigForm(form, value, buildForms);
+    const report: Report | undefined = onFindings && (errors.length || warnings.length)
+      ? { form, value, errors, warnings }
+      : undefined;
+    let result: Built = solids;
+    if (!success) {
+      // Keep readable siblings, but never certify clearance using an incomplete set.
+      const sentinel: IAutoMoviePhysicalShape = {
         kind: "hull",
         id: form.solidId,
         material: form.material,
         transform: form.transform,
         points: [],
       };
-      return evaluated.solids.length > 0
-        ? [...evaluated.solids, sentinel]
-        : [sentinel];
+      result = [...solids, sentinel];
     }
-    return evaluated.solids;
-  };
+    if (activeForms.length === 1 && staticSolids.length)
+      result = [...staticSolids, ...result];
+    return { value, solids: result, ...(report && { report }) };
+  }, maxCached));
 
-  // Fast single-form path keyed directly by clamped numeric control value.
-  if (activeForms.length === 1) {
-    const form: IAutoMovieRigForm = activeForms[0]!;
-    const firstAt: number = form.rows[0]!.at;
-    const lastAt: number = form.rows[form.rows.length - 1]!.at;
-    const cache: Map<number, readonly IAutoMovieRigSolid[]> = new Map();
-    return (readChannel: (id: string) => number): readonly IAutoMovieRigSolid[] => {
-      const raw: number = readChannel(form.channel);
-      const clamped: number =
-        raw <= firstAt ? firstAt : raw >= lastAt ? lastAt : raw;
-      const existing = cache.get(clamped);
-      if (existing !== undefined) {
-        // Refresh LRU recency.
-        cache.delete(clamped);
-        cache.set(clamped, existing);
-        return existing;
-      }
-      const evaluated = evaluateOne(form, clamped);
-      const combined: readonly IAutoMovieRigSolid[] =
-        staticSolids.length === 0 ? evaluated : [...staticSolids, ...evaluated];
-      if (cache.size >= maxCached) {
-        const oldest = cache.keys().next().value;
-        if (oldest !== undefined) cache.delete(oldest);
-      }
-      cache.set(clamped, combined);
-      return combined;
+  if (readers.length === 1) {
+    const channel: string = activeForms[0]!.channel;
+    const reader = readers[0]!;
+    return (readChannel) => {
+      const sample: ISample = reader.read(readChannel(channel));
+      if (sample.report) onFindings!(sample.report);
+      return sample.solids;
     };
   }
 
-  const cache: Map<string, readonly IAutoMovieRigSolid[]> = new Map();
-  return (readChannel: (id: string) => number): readonly IAutoMovieRigSolid[] => {
-    const values: number[] = new Array(activeForms.length);
-    for (let i: number = 0; i < activeForms.length; ++i) {
-      const form: IAutoMovieRigForm = activeForms[i]!;
-      const firstAt: number = form.rows[0]!.at;
-      const lastAt: number = form.rows[form.rows.length - 1]!.at;
-      const raw: number = readChannel(form.channel);
-      values[i] = raw <= firstAt ? firstAt : raw >= lastAt ? lastAt : raw;
+  const channels: string[] = [];
+  const byChannel = new Map<string, number>();
+  const slots: number[] = activeForms.map(({ channel }) => {
+    let slot = byChannel.get(channel);
+    if (slot === undefined) {
+      slot = channels.length;
+      byChannel.set(channel, slot);
+      channels.push(channel);
     }
-    const key: string = values.join(",");
-    const existing = cache.get(key);
-    if (existing !== undefined) {
-      cache.delete(key);
-      cache.set(key, existing);
-      return existing;
+    return slot;
+  });
+  const combinations = new Map<string, Built>();
+  return (readChannel) => {
+    const values: number[] = channels.map((id) => readChannel(id));
+    const samples: ISample[] = readers.map((reader, i) => reader.read(values[slots[i]!]!));
+    const key: string = samples.map(({ value }) => Object.is(value, -0) ? "-0" : String(value)).join(",");
+    let result: Built | undefined = combinations.get(key);
+    if (result !== undefined) combinations.delete(key);
+    else {
+      const joined: (Solid | IAutoMoviePhysicalShape)[] = [...staticSolids];
+      for (const sample of samples)
+        for (const solid of sample.solids) joined.push(solid);
+      result = joined;
+      if (combinations.size >= maxCached) combinations.delete(combinations.keys().next().value!);
     }
-    const built: IAutoMovieRigSolid[] = staticSolids.length ? [...staticSolids] : [];
-    for (let i: number = 0; i < activeForms.length; ++i) {
-      const solids = evaluateOne(activeForms[i]!, values[i]!);
-      for (const s of solids) built.push(s);
-    }
-    if (cache.size >= maxCached) {
-      const oldest = cache.keys().next().value;
-      if (oldest !== undefined) cache.delete(oldest);
-    }
-    cache.set(key, built);
-    return built;
+    combinations.set(key, result);
+    if (onFindings)
+      for (const sample of samples)
+        if (sample.report) onFindings(sample.report);
+    return result;
   };
 }

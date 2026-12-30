@@ -344,4 +344,35 @@ describe("What a statement reads", (): void => {
       }));
     }
   });
+
+  test("scales linearly in statement count for N=8 and 2N=16 and keeps edit/restore parity", (): void => {
+    const measureCount = (count: number) => {
+      const rig: IAutoMovieRig = drawRig([-1, 0, 1]);
+      const site = (link: number) => ({
+        type: "fixed" as const, body: 0, link, site: -1,
+        transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      });
+      const { staging } = relateBodies({
+        bodies: [{ rig }],
+        end: 1,
+        relations: Array.from({ length: count }, (_, i) => ({
+          id: `rel-${i}`, a: { type: "fixed" as const, body: -1, link: -1, site: -1, transform: { position: { x: i, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }, b: site(2),
+        })),
+      });
+      let stmtReads = 0;
+      const watchedStatements = staging.statements.map((one) => ({
+        ...one,
+        get statement() { ++stmtReads; return one.statement; },
+      }));
+      const found = acceptStaged(AutoMovieKinematicsStatementReads.find({
+        staging: { ...staging, statements: watchedStatements },
+      }));
+      return { found, stmtReads };
+    };
+    const small = measureCount(8);
+    const large = measureCount(16);
+    assert.ok(small.stmtReads > 0);
+    assert.equal(large.stmtReads, 2 * small.stmtReads);
+    assert.deepEqual(measureCount(8).found, small.found);
+  });
 });

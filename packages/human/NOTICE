@@ -212,7 +212,8 @@ textures, measured data or learned weights.
   bindHumanBrowHairs and shadeHumanBrowHairs
   From: src/hair-studio, src/portrait/brows.js, eyes.js and hair.js
 
-  Files: internal/skin-relief/prepareHumanMicroRelief,
+  Files: internal/skin-relief/prepareHumanMicroRelief, drawHumanSkinGrain,
+  grainTexel, scanGrainNoise, prepareGrainFurrows and projectHumanMicroRelief,
   internal/skin-appearance/weighHumanFaceOil, HUMAN_SHADE_REFLECTANCE,
   HUMAN_SKIN_HOLLOW_EXTINCTION and HUMAN_SKIN_HOLLOW_GLOSS
   From: scripts/skin/micro.mjs, src/skin/micro.js, src/skin/material.js and

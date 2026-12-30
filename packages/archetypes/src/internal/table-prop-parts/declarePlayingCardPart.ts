@@ -24,7 +24,7 @@ const { less, times } = MEASURE;
 const COATED: number = 1063;
 
 /**
- * One stiff card lying face down with its long edge along `Z`: its printed back up, an ace on
+ * One card lying face down with its long edge along `Z`: its printed back up, an ace on
  * its underside.
  */
 export function declarePlayingCardPart(
@@ -38,6 +38,7 @@ export function declarePlayingCardPart(
   const pip: Measure = params.pip ?? times(0.35, width);
   const sign = PLAYING_CARD_SUITS[params.suit ?? "hearts"];
   const colors = { ...PLAYING_CARD_COLORS, suit: sign.color, ...params.colors };
+  const pinch: IObjectPart.Measure = times(0.5, length);
   return declareObjectPart({
     kg,
     pieces: dressPieces(
@@ -46,7 +47,11 @@ export function declarePlayingCardPart(
           matter: "paper",
           kgPerM3: COATED,
           color: colors.card,
-          at: [0, middle, 0],
+          at: [0, middle, pinch],
+          mount: [0, 0, pinch],
+          ...(params.sheet === undefined
+            ? {}
+            : { yields: { type: "sheet", along: "z", ...params.sheet } }),
         }),
         back: printPiece(
           "top",
@@ -65,7 +70,7 @@ export function declarePlayingCardPart(
     ),
     ports: { top: { at: [0, thickness, 0] } },
     sites: stackSites(thickness, { type: "rectangle", width, depth: length }, {
-      ...bodyGrip([0, middle, times(0.5, length)], "x+z", width, middle, {}),
+      ...bodyGrip([0, middle, pinch], "x+z", width, middle, {}),
       matter: "paper",
     }),
   });

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
   IAutoMovieEnvironmentAnchor,
@@ -31,6 +32,7 @@ export interface IEnvironmentInput {
   readonly unavailable?: readonly string[];
   /** Resolved part placements and cut layouts, relative to the environment frame. */
   readonly parts?: readonly IEnvironmentInput.IPart[];
+  readonly riding?: readonly IAutoMovieCompilerEnvironment.IRidingBinding[];
   readonly layouts?: readonly IEnvironmentInput.ILayout[];
   readonly ways?: IAutoMovieGeometryPartSpaceCompiled["ways"];
   /** Demanded sight relations declared on the environment's space hierarchy. */
@@ -49,6 +51,8 @@ export namespace IEnvironmentInput {
   export interface IPosture {
     readonly sample: IAutoMovieModelPoseSample;
     readonly frame?: IAutoMovieRigidTransform;
+    /** Coordinate on the way when the placement travels with a carrier. */
+    readonly slide?: number;
   }
   export interface ISpaceSight {
     readonly occurrence?: readonly string[];
@@ -62,10 +66,16 @@ export namespace IEnvironmentInput {
     readonly frame: IAutoMovieRigidTransform;
     readonly model: IModel;
     readonly opening: boolean;
+    /** Scoped cut, mount and passage site of an installed part. */
+    readonly installation?: IAutoMovieGeometryPartSpaceCompiled.IOpening;
     readonly openingJoints?: readonly string[];
   }
 
   export interface ILayout {
+    /** Local id before the part-space resolver qualified it with the occurrence path. */
+    readonly definitionId?: string;
+    /** Authored declaration path before placement and model publication. */
+    readonly sourcePath?: readonly (string | number)[];
     readonly iterations?: readonly number[];
     readonly path: readonly string[];
     /** Already includes the layout's own frame. Changes no local entry selection. */

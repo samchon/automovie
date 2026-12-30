@@ -1,6 +1,6 @@
 # Film
 
-`@automovie/film` plans the edit, picture and sound. [Other packages](.agents/skills/mission/ownership.md) supply staged motion, draw the picture and encode the result.
+Plan the edit, picture and sound in `@automovie/film`. Leave staged motion, drawing and encoding to [their owners](.agents/skills/mission/ownership.md).
 
 - Apply [general rules](.agents/skills/mission/boundaries.md) to every subject, regardless of joint names or action.
 - Use [exact rational frame clocks](.agents/skills/composition/edit.md).

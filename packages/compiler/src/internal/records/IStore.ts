@@ -2,6 +2,7 @@ import type { IAutoMovieCompilerDependency } from "@automovie/interface";
 
 import type { IAutoMovieCompilerExecution } from "../../session";
 import type { IArchive } from "./IArchive";
+import type { ICharge } from "./ICharge";
 import type { IIndexedPart } from "./IIndexedPart";
 import type { IKept } from "./IKept";
 import type { IQuery } from "./IQuery";
@@ -22,6 +23,11 @@ export interface IStore {
   /** Optional compiler digest lookup for partitioning shared-store entries across bundle versions. */
   readonly codeVersion?: (entry: string) => string;
 
+  /** The program that admitted this session's queries, fixed at first use. */
+  bundle?: string;
+  /** A generation mismatch remains stale even if the host switches back. */
+  changedBundle?: true;
+
   /** Optional host-injected brand tests for non-throwing plain-shape checks. */
   readonly brands?: IBrands;
 
@@ -36,6 +42,9 @@ export interface IStore {
 
   /** Current nesting depth inside `runRecord` query executions. */
   recordDepth: number;
+
+  /** Changes when a published dependency graph is replaced in place. */
+  graphVersion: number;
 
   readonly queries: Map<string, IQuery>;
 
@@ -71,7 +80,7 @@ export interface IStore {
   /** Plain answers indexed until their last charged owner is released. */
   readonly kept: Map<object, IKept>;
 
-  /** Opaque values and settled borrowable answers, until their last charged owner is released. */
+  /** Settled opaque values and their settled answer wrappers, until their last owner releases them. */
   readonly opaqueKept: Map<object, ReadonlyMap<object, number>>;
 
   /** Named parts of the kept answers that were used in another value, until the last of these is released. */
@@ -81,7 +90,7 @@ export interface IStore {
   keptIds: number;
 
   /** What is held in memory, each object once. */
-  readonly charges: Map<object, { readonly bytes: number; references: number }>;
+  readonly charges: Map<object, ICharge>;
   bytes: number;
   peak: number;
 

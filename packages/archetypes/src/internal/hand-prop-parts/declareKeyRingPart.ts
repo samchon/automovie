@@ -1,28 +1,28 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKeyRing } from "../../models/props/equipment/AutoMovieArchetypeKeyRing";
-import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { KEY_BLADE_CORNERS } from "../device-parts/KEY_BLADE_CORNERS";
 import { circleOutline } from "../device-parts/circleOutline";
 import { keyBladeOutline } from "../device-parts/keyBladeOutline";
 import { roundedOutline } from "../device-parts/roundedOutline";
 import { SPLIT_RING } from "../key-ring/SPLIT_RING";
+import { KEY_RING_COLORS } from "../key-ring/KEY_RING_COLORS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { tilted } from "../object-parts/tilted";
-import { composedTurn } from "../part-templates/composedTurn";
+import { turnedFrame } from "../part-templates/turnedFrame";
 import { torusPiece } from "../stand-forms/torusPiece";
 import { cutPiece } from "./cutPiece";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, sine, cosine } = MEASURE;
+const { plus, less, times } = MEASURE;
 
-/** Keys on a ring whose author counts none. With them the reference bunch has its mass. */
-const KEYS: number = 4;
+/** Only an omitted count selects the reference bunch. */
+const DEFAULT_KEYS = 4;
+const MINIMUM_KEYS = 0;
 
 /**
  * A split ring in the XY plane about the origin with keys that fan out from its lowest point,
@@ -32,6 +32,7 @@ export function declareKeyRingPart(
   params: AutoMovieArchetypeKeyRing.IPartParams,
   reference: typeof AutoMovieArchetypeKeyRing.REFERENCE,
 ): IAutoMoviePartAssembly {
+  const colors = { ...KEY_RING_COLORS, ...params.colors };
   const { size, kg } = ownSizes(reference, params, [
     params.keyCount,
     params.key,
@@ -44,8 +45,7 @@ export function declareKeyRingPart(
     params.cornerRadius,
   ]);
   const { keyLength, keyWidth, keyThickness, swingTravel, wireDiameter } = size;
-  const stated: number = params.keyCount ?? KEYS;
-  const count: number = builtCount(stated, 0);
+  const stated: number = params.keyCount ?? DEFAULT_KEYS;
   const step: number = params.keyStep ?? reference.keyStep;
   const wire: Measure = times(0.5, wireDiameter);
   const ring: Measure = times(0.5, size.ringDiameter);
@@ -64,10 +64,12 @@ export function declareKeyRingPart(
 
   const pieces: Record<string, IObjectPart.IPiece> = {
     ring: {
-      ...torusPiece(ring, wire, { ...steel, turn: OBJECT_TURNS.Y_TO_POS_Z }),
+      ...torusPiece(ring, wire, { ...steel, color: colors.ring, turn: OBJECT_TURNS.Y_TO_POS_Z }),
       drawing: SPLIT_RING,
     },
   };
+  const keys: Record<string, IObjectPart.IPiece> = {};
+  const fixed: Record<string, IObjectPart.IPlaced> = {};
   const moves: Record<string, IObjectPart.IMove> = {};
   const components: Record<string, IObjectPart.IComponent> = {};
   const sites: Record<string, IObjectPart.ISite> = {
@@ -76,39 +78,37 @@ export function declareKeyRingPart(
       surface: { type: "round", radius: less(ring, wire) },
     },
   };
-  for (let index: number = 0; index < count; ++index) {
-    const name: string = `key${index}`;
-    const degrees: number = (index - (count - 1) / 2) * step;
-    const fan: IObjectPart.Turn = tilted("z", degrees);
-    const [across, down]: readonly [Measure, Measure] = [sine(degrees), cosine(degrees)];
-    /** A place on the key's middle line, so far below the edge that hangs on the wire. */
-    const at = (below: Measure): IObjectPart.Point => [
-      times(across, plus(hangs, below)),
-      times(times(-1, down), plus(hangs, below)),
-      0,
-    ];
-    // The key's own `+X` points down its blade and its own `+Z` along the wire.
-    const lying = { on: name, turn: composedTurn(fan, OBJECT_TURNS.DOWN_FACING_NEG_Z) } as const;
-    moves[name] = {
-      type: "hinge",
-      range: [times(-1, swingTravel), swingTravel],
+  const contacts: Record<string, IObjectPart.ISite> = {};
+  const index = { dimension: "{key}" } as const;
+  const name = "key{key}";
+  const degrees = times(less(index, times(0.5, less(stated, 1))), step);
+  const carrier = "hanger{key}";
+  fixed[carrier] = turnedFrame("z", degrees);
+  /** A place on the key's middle line, so far below the edge that hangs on the wire. */
+  const at = (below: Measure): IObjectPart.Point => [0, times(-1, plus(hangs, below)), 0];
+  // The key's own `+X` points down its blade and its own `+Z` along the wire.
+  const lying = { on: name, turn: OBJECT_TURNS.DOWN_FACING_NEG_Z } as const;
+  moves[name] = {
+    on: carrier,
+    type: "hinge",
+    range: [times(-1, swingTravel), swingTravel],
+    at: at(0),
+    turn: OBJECT_TURNS.Y_TO_POS_X,
+  };
+  if (params.key !== undefined) {
+    components[name] = {
+      ...lying,
+      part: params.key,
       at: at(0),
-      turn: composedTurn(fan, OBJECT_TURNS.Y_TO_POS_X),
+      sites: { [`${name}Bow`]: "bow", [`${name}Blade`]: "blade" },
     };
-    if (params.key !== undefined) {
-      components[name] = {
-        ...lying,
-        part: params.key,
-        at: at(0),
-        sites: { [`${name}Bow`]: "bow", [`${name}Blade`]: "blade" },
-      };
-      continue;
-    }
-    pieces[`${name}Bow`] = cutPiece(
+  } else {
+    keys[`${name}Bow`] = cutPiece(
       roundedOutline(bowLength, keyWidth, corner),
       keyThickness,
       {
         ...steel,
+        color: colors.bow,
         ...lying,
         at: at(less(times(0.5, bowLength), setback)),
         holes: [
@@ -116,32 +116,34 @@ export function declareKeyRingPart(
         ],
       },
     );
-    pieces[`${name}Blade`] = cutPiece(
+    keys[`${name}Blade`] = cutPiece(
       keyBladeOutline(bladeLength, bladeWidth, corners),
       keyThickness,
-      { ...steel, ...lying, at: at(less(bowLength, plus(setback, root))) },
+      { ...steel, color: colors.blade, ...lying, at: at(less(bowLength, plus(setback, root))) },
     );
     // The solid of the bow between its hole and its shoulder.
     const solid: Measure = less(bowLength, plus(setback, holeDiameter));
-    sites[`${name}Bow`] = {
+    contacts[`${name}Bow`] = {
       ...steel,
       on: name,
       at: at(plus(holeDiameter, times(0.5, solid))),
-      turn: composedTurn(fan, OBJECT_TURNS.Y_TO_POS_X_ROLL),
+      turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
       surface: { type: "span", length: solid, radius: times(0.5, keyThickness) },
     };
-    sites[`${name}Blade`] = {
+    contacts[`${name}Blade`] = {
       ...steel,
       on: name,
       at: at(less(keyLength, setback)),
-      turn: composedTurn(fan, OBJECT_TURNS.Y_TO_NEG_Y),
+      turn: OBJECT_TURNS.Y_TO_NEG_Y,
       surface: { type: "point" },
     };
   }
   return declareObjectPart({
-    counts: {
-      keyCount: { count: stated, least: 0, reason: "A ring can stand empty." },
-    },
-    kg, pieces, moves, components, sites,
+    kg, pieces, sites,
+    groups: [{
+      count: { name: "keyCount", value: stated, least: MINIMUM_KEYS, reason: "A ring can stand empty." },
+      index: "key",
+      each: { pieces: keys, fixed, moves, components, sites: contacts },
+    }],
   });
 }

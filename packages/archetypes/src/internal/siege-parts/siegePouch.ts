@@ -1,16 +1,13 @@
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
-import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
-import { composedTurn } from "../object-parts/composedTurn";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
-import { tilted } from "../object-parts/tilted";
 import type { ISiegeEngineSizes } from "./ISiegeEngineSizes";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, sine, cosine } = MEASURE;
+const { plus, less, times } = MEASURE;
 
 /**
  * The cradle of a siege engine with its two cords, folded on the tip of the level arm or hung
@@ -76,12 +73,9 @@ export function siegePouch(
               matter: "iron",
               color: colors.iron,
               on: "arm",
-              at: [
-                0,
-                plus(axleHeight, times(times(0.5, size.hookLength), sine(size.hookAngle))),
-                plus(long, times(times(0.5, size.hookLength), cosine(size.hookAngle))),
-              ],
-              turn: composedTurn(tilted("x", -size.hookAngle), OBJECT_TURNS.Y_TO_POS_Z),
+              at: [0, axleHeight, long],
+              mount: [0, times(-0.5, size.hookLength), 0],
+              turns: [{ axis: "x", degrees: less(90, size.hookAngle) }],
             }),
           }
         : {}),

@@ -4,7 +4,8 @@ import { markSites } from "./markSites.ts";
 export function constructionSources(profile: boolean) {
   return (file: string, source: string): string => {
     if (file === "packages/human/src/index.ts")
-      return source + '\nexport { profileHumanConstruction } from "./executable/profileHumanConstruction";\n';
+      return source + '\nexport { profileHumanConstruction } from "./executable/profileHumanConstruction";\n'
+        + 'export { inspectHumanStageMesh } from "./internal/test/stage-witness/inspectHumanStageMesh";\n';
     if (!profile || file !== "packages/geometry/src/internal/loft-solid/composeLoftNodes.ts")
       return source;
     const code = markSites(source);

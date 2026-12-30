@@ -63,6 +63,34 @@ describe("AutoMovieKinematicsMomentTimes.order", (): void => {
         listed: [2, 1],
       });
       assert.deepEqual(simultaneous, [0, 1]);
+
+      // Fewer than two listed moments short-circuit without reading moments or durations.
+      let reads = 0;
+      const guardedMoments = new Proxy(moments, {
+        get(target, prop) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++reads;
+          return Reflect.get(target, prop, target);
+        },
+      });
+      const guardedDurations = new Proxy(durations, {
+        get(target, prop) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++reads;
+          return Reflect.get(target, prop, target);
+        },
+      });
+      assert.deepEqual(AutoMovieKinematicsMomentTimes.order({ moments: guardedMoments, durations: guardedDurations, listed: [] }), []);
+      assert.deepEqual(AutoMovieKinematicsMomentTimes.order({ moments: guardedMoments, durations: guardedDurations, listed: [4] }), [0]);
+      assert.equal(reads, 0);
+
+      // Edit and restore parity against fresh call.
+      const edited = AutoMovieKinematicsMomentTimes.order({
+        moments: moments.map((m, i) => (i === 1 ? moment(0.5 * timeScale) : m)),
+        durations,
+        listed,
+      });
+      const restored = AutoMovieKinematicsMomentTimes.order({ moments, durations, listed });
+      assert.notDeepEqual(edited, ordered);
+      assert.deepEqual(restored, ordered);
     }
   });
 });

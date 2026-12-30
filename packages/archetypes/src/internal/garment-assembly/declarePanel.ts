@@ -7,8 +7,8 @@ export function declarePanel(piece: D.IPiece): G.IBlock {
   const ports: Record<string, G.IPort> = Object.create(null);
   const add = (edge: string, when?: D.IPresence): void => {
     ports[edge] = {
-      spans: [{ panel: piece.id, edge, from: 0, to: 1, when }],
-      runs: [{ piece: piece.id, run: edge, when }],
+      spans: [{ panel: piece.id, edge, from: 0, to: 1, ...(when && { when }) }],
+      runs: [{ piece: piece.id, run: edge, ...(when && { when }) }],
     };
   };
   for (const run of piece.runs) add(run.id, run.when);

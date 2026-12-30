@@ -19,6 +19,8 @@ import { CREATE_SWORD_SHAPES_NAMES } from "./CREATE_SWORD_SHAPES_NAMES";
 import { drawSwordCup } from "./drawSwordCup";
 import { swordBladeSections } from "./swordBladeSections";
 import { swordDress } from "./swordDress";
+import { swordMidsection } from "./swordMidsection";
+import { swordShoulder } from "./swordShoulder";
 
 /**
  * A ground blade above a guard, a grip and a pommel, balanced at its measured
@@ -37,9 +39,11 @@ export function declareSword(
   const bladeWidth = quantity<Dimension>("bladeWidth");
   const hiltLength = quantity<Dimension>("hiltLength");
   const { bow, fuller, guardForm, guardHeight } = shape;
-  const pommelHeight: number = shape.cap ?? 2 * shape.pommel;
-  const grip: Bind = difference(hiltLength, guardHeight + pommelHeight);
-  const radius: number = 0.5 * shape.guard;
+  const pommelHeight = shape.cap ?? scaled<Dimension>(2, shape.pommel);
+  const grip: Bind = difference(hiltLength, sum<Dimension>(guardHeight, pommelHeight));
+  const radius = scaled<Dimension>(0.5, shape.guard);
+  const handle = scaled<Dimension>(0.5, shape.grip);
+  const rim = scaled<Dimension>(0.5, sum<Dimension>(radius, handle));
 
   const guard = (): Node<IAutoMovieModelElement>["shape"] => {
     switch (guardForm) {
@@ -50,15 +54,15 @@ export function declareSword(
         return {
           type: "tube",
           stations: [
-            { y: -shape.cupDepth, outer: radius, inner: radius - guardHeight },
+            { y: scaled<Dimension>(-1, shape.cupDepth), outer: radius, inner: difference<Dimension>(radius, guardHeight) },
             {
-              y: -guardHeight,
-              outer: 0.5 * (radius + 0.5 * shape.grip),
-              inner: 0.5 * shape.grip,
+              y: scaled<Dimension>(-1, guardHeight),
+              outer: rim,
+              inner: handle,
             },
             {
               y: 0,
-              outer: 0.5 * (radius + 0.5 * shape.grip) - guardHeight,
+              outer: difference<Dimension>(rim, guardHeight),
               inner: 0,
             },
           ],
@@ -73,13 +77,11 @@ export function declareSword(
     }
   };
 
-  /** How high a corner of the blade lies. The shoulder is level on the guard once the blade is turned back. */
-  const height = (at: number, z: Bind): Bind =>
-    at === 1
-      ? bladeLength
-      : at === 0 && shape.curve > 0
-        ? scaled(-shape.curve, { operator: "/", left: z, right: bladeLength })
-        : scaled(at, bladeLength);
+  const { sections, order } = swordBladeSections<Dimension>(shape, bladeWidth, 1);
+  const curved = { operator: ">", left: shape.curve, right: 0 } as const;
+  // Only the first section seats against the guard. A zero projection leaves it level.
+  const shoulder = (z: Bind): Bind =>
+    swordShoulder<Dimension>(bladeLength, shape.curve, z);
 
   const parts: Node<IAutoMovieModelElement>[] = [
     {
@@ -87,8 +89,11 @@ export function declareSword(
       color: colors.blade,
       shape: {
         type: "loft",
-        outer: swordBladeSections<Dimension>(shape, bladeWidth).map(({ at, corners }) =>
-          corners.map(({ x, z }) => ({ x, y: height(at, z), z })),
+        order,
+        outer: sections.map(({ at, corners }, index) =>
+          corners.map(({ x, z }) => ({
+            x, y: index === 0 ? shoulder(z) : scaled<Dimension>(at, bladeLength), z,
+          })),
         ),
       },
     },
@@ -102,7 +107,7 @@ export function declareSword(
       id: "grip",
       color: colors.grip,
       share: shape.hilt[1],
-      shape: { type: "cylinder", radius: 0.5 * shape.grip, height: grip },
+      shape: { type: "cylinder", radius: handle, height: grip },
     },
     {
       id: "pommel",
@@ -118,25 +123,25 @@ export function declareSword(
     // Down before the knuckles from the guard and in to the pommel.
     const knee = {
       part: null,
-      offset: { y: scaled(-bow.knee, hiltLength), z: bow.reach },
+      offset: { y: scaled(scaled<Dimension>(-1, bow.knee), hiltLength), z: bow.reach },
     } as const;
     parts.push(
       {
         id: "bow",
         color: colors.guard,
-        share: 0.5 * bow.share,
+        share: scaled<Dimension>(0.5, bow.share),
         shape: {
           type: "strut",
           radius: bow.radius,
           round: true,
-          from: { part: null, offset: { y: -0.5 * guardHeight, z: bow.reach } },
+          from: { part: null, offset: { y: scaled<Dimension>(-0.5, guardHeight), z: bow.reach } },
           to: knee,
         },
       },
       {
         id: "bowEnd",
         color: colors.guard,
-        share: 0.5 * bow.share,
+        share: scaled<Dimension>(0.5, bow.share),
         shape: {
           type: "strut",
           radius: bow.radius,
@@ -145,7 +150,7 @@ export function declareSword(
           to: {
             part: null,
             offset: {
-              y: sum(scaled(-1, hiltLength), 0.5 * pommelHeight),
+              y: sum(scaled(-1, hiltLength), scaled<Dimension>(0.5, pommelHeight)),
               z: shape.pommel,
             },
           },
@@ -157,21 +162,24 @@ export function declareSword(
   const connections: Node<IAutoMovieModelConnection>[] = [
     {
       // The turn that lays the point back by the curve.
-      parent:
-        shape.curve > 0
-          ? {
-              part: null,
-              until: {
-                about: { x: -1, y: 0, z: 0 },
-                point: { x: 0, y: bladeLength, z: 0 },
-                plane: {
-                  part: null,
-                  offset: { z: -shape.curve },
-                  facing: { out: { x: 0, y: 0, z: -1 } },
-                },
-              },
-            }
-          : { part: null },
+      enabled: curved,
+      parent: {
+        part: null,
+        until: {
+          about: { x: -1, y: 0, z: 0 },
+          point: { x: 0, y: bladeLength, z: 0 },
+          plane: {
+            part: null,
+            offset: { z: scaled<Dimension>(-1, shape.curve) },
+            facing: { out: { x: 0, y: 0, z: -1 } },
+          },
+        },
+      },
+      child: { part: "blade" },
+    },
+    {
+      enabled: difference<Dimension>(1, curved),
+      parent: { part: null },
       child: { part: "blade" },
     },
     {
@@ -180,7 +188,7 @@ export function declareSword(
         guardForm === "cup" ? { part: "guard" } : { part: "guard", align: { y: "max" } },
     },
     {
-      parent: { part: null, offset: { y: -guardHeight } },
+      parent: { part: null, offset: { y: scaled<Dimension>(-1, guardHeight) } },
       child: { part: "grip", align: { y: "max" } },
     },
     {
@@ -201,7 +209,7 @@ export function declareSword(
         part: "blade",
         offset: { ...from, y: scaled(MIDDLE, bladeLength) },
       },
-      toward: { x: 0, y: 0, z: 0, [toward]: -sign },
+      toward: { x: 0, y: 0, z: 0, [toward]: sign === 1 ? -1 : 1 },
     },
     axes: "model" as const,
     facing: {
@@ -209,14 +217,7 @@ export function declareSword(
       along: { x: 0, y: 1, z: 0 },
     },
   });
-  const start: number = 1 - shape.pointLength;
-  const reached: number = Math.min(MIDDLE / start, 1);
-  const broad: number = 1 - (1 - shape.narrowing) * reached;
-  /** The blade's middle line where it is met, off the line to the point. */
-  const middle: Bind = sum(
-    shape.curve * MIDDLE * (1 - MIDDLE),
-    scaled(0.5 * shape.pointPlace * shape.narrowing * reached, bladeWidth),
-  );
+  const { middle, broad } = swordMidsection<Dimension>(shape, bladeWidth);
 
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     // Taken from the back. The blade leaves the thumb's side, and the little finger's when the grip is reversed.
@@ -267,14 +268,14 @@ export function declareSword(
               ? middle
               : sum(
                   middle,
-                  scaled((fuller.place + 0.5 * fuller.width) * broad, bladeWidth),
+                  scaled(sum<Dimension>(fuller.place, scaled<Dimension>(0.5, fuller.width)), broad),
                 ),
         },
         "x",
         1,
       ),
       width: bladeLength,
-      depth: scaled(broad, bladeWidth),
+      depth: broad,
     },
     {
       id: "tip",
@@ -291,16 +292,15 @@ export function declareSword(
     parts: parts.map((part) => ({ roughness: 0.8, ...part })),
     fits: [
       // A curved blade leans back in the guard, seating no deeper than the guard's height.
-      ...(shape.curve > 0
-        ? [{
-            parts: ["blade", "guard"],
-            depth: smaller(shape.curve, guardHeight),
-          }]
-        : []),
+      {
+        enabled: curved,
+        parts: ["blade", "guard"],
+        depth: smaller<Dimension>(shape.curve, guardHeight),
+      },
       // The bow runs out of the guard and into the pommel.
       ...(bow === null
         ? []
-        : [{ parts: ["guard", "bow", "bowEnd", "pommel"], depth: larger(bow.radius, 0.5 * guardHeight) }]),
+        : [{ parts: ["guard", "bow", "bowEnd", "pommel"], depth: larger<Dimension>(bow.radius, scaled<Dimension>(0.5, guardHeight)) }]),
     ],
     connections,
     relations: [

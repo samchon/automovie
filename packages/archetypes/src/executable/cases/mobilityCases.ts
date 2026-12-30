@@ -8,7 +8,9 @@ import { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovie
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { pairedPartCases } from "./internal/pairedPartCases";
 import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
 import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 
@@ -149,6 +151,54 @@ const OWN_STAND: Partial<AutoMovieArchetypeInfusionStand.IStand> = {
   hooks: 2,
 };
 
+/** When the author omits the grip diameter the shaft determines it, even on a smaller frame. */
+const UNDERARM_FIT: readonly IArchetypePromise[] = [
+  {
+    name: "the grip opening follows the shaft diameter",
+    read: { type: "size", site: "grip", of: "aperture" },
+    equals: { read: { type: "dimension", id: "diameter" } },
+  },
+  {
+    name: "the handgrip spans the opening between the rails",
+    read: { type: "extent", along: "z", parts: ["handgrip"] },
+    equals: { read: { type: "dimension", id: "gripLength" } },
+  },
+  {
+    name: "the pad reaches across the rails",
+    read: { type: "extent", along: "z", parts: ["pad"] },
+    equals: { read: { type: "dimension", id: "padWidth" } },
+  },
+  {
+    name: "the pad has its stated thickness across the shaft",
+    read: { type: "extent", along: "x", parts: ["pad"] },
+    equals: { read: { type: "dimension", id: "padDepth" } },
+  },
+];
+
+/** The white tube must meet both the lower tube and the grip. */
+const CANE_JOINS: readonly IArchetypePromise[] = [
+  {
+    name: "the coloured tube ends at the foot boundary",
+    read: { type: "extent", along: "y", parts: ["shaft"], end: "max" },
+    equals: { read: { type: "dimension", id: "foot" } },
+  },
+  {
+    name: "the white tube starts at the foot boundary",
+    read: { type: "extent", along: "y", parts: ["white"], end: "min" },
+    equals: { read: { type: "dimension", id: "foot" } },
+  },
+  {
+    name: "the white tube ends at the base of the grip",
+    read: { type: "extent", along: "y", parts: ["white"], end: "max" },
+    equals: { read: { type: "extent", along: "y", parts: ["handle"], end: "min" } },
+  },
+  {
+    name: "the grip spans the stated length",
+    read: { type: "size", site: "grip", of: "length" },
+    equals: { read: { type: "dimension", id: "gripLength" } },
+  },
+];
+
 /** The published stand, set to 1.8 m. */
 const stand = () =>
   AutoMovieArchetypeInfusionStand.create({
@@ -249,6 +299,7 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       STANDING,
       measures("y", "length"),
+      ...CANE_JOINS,
       {
         name: "the red foot ends where it is stated",
         read: { type: "distance", from: { at: {} }, to: { parts: ["shaft"], align: { y: "max" } }, along: "y" },
@@ -268,6 +319,7 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       STANDING,
       measures("y", "length"),
+      ...UNDERARM_FIT,
       stands("pad", "length"),
       stands("grip", "gripHeight"),
       {
@@ -296,6 +348,7 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       STANDING,
       measures("y", "length"),
+      ...UNDERARM_FIT,
       stands("pad", "length"),
       stands("grip", "gripHeight"),
     ],
@@ -305,6 +358,7 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       STANDING,
       measures("y", "length"),
+      ...CANE_JOINS,
       stands("grip", "length", 1, -MOBILITY_INPUTS.LongCane.gripLength / 2),
     ],
   },
@@ -336,6 +390,17 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeWalker.create({ ...MOBILITY_INPUTS.walker, model: "junior" }, 1),
     promises: [STANDING, measures("x", "width"), measures("y", "height")],
   },
+  ...pairedPartCases("mobility-infusion-stand-part", () => AutoMovieArchetypeInfusionStand.part({
+    height: 1.8, width: 0.68, diameter: 0.04, build: { legs: 4, hooks: 2 }, kg: 13,
+  }), {
+    promises: [
+      STANDING,
+      { name: "the four-legged stand weighs 13 kg", read: { type: "mass" }, equals: 13 },
+      ...placedAt("hook", { x: 0, y: 1.8, z: 0 }),
+      ...placedAt("bagHook0", { x: 0, y: 1.773, z: 0.067 }),
+      ...placedAt("bagHook1", { x: 0, y: 1.773, z: -0.067 }),
+    ],
+  }),
   "mobility-infusion-stand": {
     create: () => AutoMovieArchetypeInfusionStand.create({}, 1),
     promises: [

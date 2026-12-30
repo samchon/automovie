@@ -60,7 +60,12 @@ export namespace AutoMoviePhysicsLooseGrouping {
     /** Ends of the stretches, seconds, one more than there are boxes. */
     readonly times: Float64Array;
 
-    /** Least and greatest x, y, z of everything in each stretch, six numbers each, metres. */
+    /**
+     * Least and greatest x, y, z in each stretch, six numbers each, metres.
+     * Three positive infinities followed by three negative infinities mean
+     * no solid exists there. The opposite order permits every location.
+     * Outside the listed times the location is unknown.
+     */
     readonly boxes: Float64Array;
   }
 

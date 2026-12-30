@@ -1,5 +1,6 @@
 import type { AutoMovieEnvironmentSite } from "../../primitives/AutoMovieEnvironmentSite";
 import { AutoMovieEnvironmentFeature } from "../../primitives/AutoMovieEnvironmentFeature";
+import { AutoMovieEnvironmentSpace } from "../../primitives/AutoMovieEnvironmentSpace";
 import type {
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentEntry,
@@ -19,6 +20,7 @@ export function declarePassageSpace(
       (item): IAutoMovieEnvironmentEntry => ({
         id: item.id,
         type: "connect",
+        ...(item.when === undefined ? {} : { when: item.when }),
         ...(item.location === undefined ? {} : { location: item.location }),
         content: AutoMovieEnvironmentFeature.passage(item.passage),
       }),
@@ -27,15 +29,17 @@ export function declarePassageSpace(
     type: "environment",
     id: input.layoutId ?? `${input.id}-layout`,
     ...(input.seed === undefined ? {} : { seed: input.seed }),
+    ...(input.frame === undefined ? {} : { frame: input.frame }),
+    ...(input.axes === undefined ? {} : { axes: input.axes }),
+    ...(input.choices === undefined ? {} : { choices: input.choices }),
     entries: [...(input.entries ?? []), ...passageEntries],
   };
-  return {
-    type: "space",
+  return AutoMovieEnvironmentSpace.compose({
     id: input.id,
     layout,
     places: input.places ?? [],
     ...(input.openings === undefined ? {} : { openings: input.openings }),
     ...(input.children === undefined ? {} : { children: input.children }),
     ...(input.location === undefined ? {} : { location: input.location }),
-  };
+  });
 }

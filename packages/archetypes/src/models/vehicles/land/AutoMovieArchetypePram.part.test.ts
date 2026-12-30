@@ -65,7 +65,7 @@ test("folds a pram's hood forward to the end of its bed", (): void =>
       ];
     };
     const [open, folded] = [place(120), place(40)];
-    pram.stands("hoodEdge", open);
+    pram.stands("hoodEdge", open, [0, 1, 0]);
     pram.shifts("hoodEdge", { hood: 80 }, [0, folded[1] - open[1], folded[2] - open[2]]);
     assert.ok(Math.abs(pram.follows("hoodFold", "hood", 80) - 40) <= 1e-9);
     pram.refuses({ hood: 81 }, { hood: -1 });

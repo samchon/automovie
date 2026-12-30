@@ -166,12 +166,12 @@ export function boneHeat(
   const group = 8;
   const many = count - held.size >= group;
   const barBound = many && barCount >= 2 * group
-    ? prepareHeatBounds(barFromX, barFromY, barFromZ, group, { dx: barDx, dy: barDy, dz: barDz })
+    ? prepareHeatBounds(barFromX, barFromY, barFromZ, { dx: barDx, dy: barDy, dz: barDz })
     : undefined;
   const jointBound = many && jointCount >= 2 * group
-    ? prepareHeatBounds(jointX, jointY, jointZ, group, { radius: jointR, widening: WIDENING })
+    ? prepareHeatBounds(jointX, jointY, jointZ, { radius: jointR, widening: WIDENING })
     : undefined;
-  const skipped = barBound && new Uint8Array(Math.ceil(barCount / group));
+  const projected = barBound && new Int32Array(barCount);
 
   /** The first vertex of each piece that has a heated or a held one. */
   const warm: Set<number> = new Set();
@@ -317,7 +317,13 @@ export function boneHeat(
     const vx: number = vertex.x, vy: number = vertex.y, vz: number = vertex.z;
     let minDistSq: number = Infinity;
     let minBar: number = 0;
+    ++stamp;
+    let projectedCount = 0;
     function project(b: number): void {
+      if (projected) {
+        projected[b] = stamp;
+        wayOrder[projectedCount++] = b;
+      }
       const fx: number = barFromX[b]!, fy: number = barFromY[b]!, fz: number = barFromZ[b]!;
       const lenSq: number = barLenSq[b]!;
       let share: number = 0;
@@ -345,25 +351,19 @@ export function boneHeat(
       wayPx[b] = px;
       wayPy[b] = py;
       wayPz[b] = pz;
-      if (d2 < minDistSq) {
+      if (d2 < minDistSq || (d2 === minDistSq && b < minBar)) {
         minDistSq = d2;
         minBar = b;
       }
     }
 
-    if (barBound && skipped) {
-      for (let start = 0; start < barCount; start += group) {
-        if (start && barBound(start, vx, vy, vz) > Math.sqrt(minDistSq) + tolerance) {
-          skipped[start / group] = 1;
-          continue;
-        }
-        skipped[start / group] = 0;
-        const end = Math.min(start + group, barCount);
-        for (let b = start; b < end; ++b) project(b);
-      }
-    } else for (let b = 0; b < barCount; ++b) project(b);
+    if (barBound)
+      barBound(vx, vy, vz, Infinity, (b) => {
+        project(b);
+        return Math.sqrt(minDistSq) + tolerance;
+      });
+    else for (let b = 0; b < barCount; ++b) project(b);
 
-    ++stamp;
     seenCount = 0;
     let least: number = Infinity;
 
@@ -385,11 +385,12 @@ export function boneHeat(
       seenList[seenCount++] = firstBone;
       const cutoff: number = least + tolerance;
       const cutoffSq: number = cutoff * cutoff * (1 + 4 * Number.EPSILON);
-      for (let b: number = 0; b < barCount; ++b) {
-        if (skipped && b % group === 0 && skipped[b / group]) {
-          b += group - 1;
-          continue;
-        }
+      // Spatial traversal preserves all inclusive ties, but visibility
+      // callbacks following a visible minimum run in declaration order.
+      const length = barBound ? projectedCount : barCount;
+      if (barBound) wayOrder.subarray(0, length).sort();
+      for (let k = 0; k < length; ++k) {
+        const b = barBound ? wayOrder[k]! : k;
         if (b === minBar) continue;
         const d2: number = wayDistSq[b]!;
         if (d2 > cutoffSq) continue;
@@ -407,12 +408,9 @@ export function boneHeat(
     } else {
       // A hidden nearest bar supplies no visible cutoff. Restore every
       // deferred projection before building the ordered visibility heap.
-      if (skipped)
-        for (let start = 0; start < barCount; start += group) {
-          if (!skipped[start / group]) continue;
-          const end = Math.min(start + group, barCount);
-          for (let b = start; b < end; ++b) project(b);
-        }
+      if (projected)
+        for (let b = 0; b < barCount; ++b)
+          if (projected[b] !== stamp) project(b);
       // Floyd O(B) bottom-up min-heap ordered by `(wayDistSq[b], b)` (stable tie order),
       // extracting only until the cutoff instead of sorting all B bars.
       let heapSize: number = 0;
@@ -485,18 +483,17 @@ export function boneHeat(
     distance: number,
   ): number {
     let spread: number = distance;
-    for (let j: number = 0; j < jointCount; ++j) {
-      if (jointBound && j % group === 0 && jointBound(j, vx, vy, vz) > spread) {
-        j += group - 1;
-        continue;
-      }
+    function check(j: number): number {
       const dx: number = vx - jointX[j]!;
       const dy: number = vy - jointY[j]!;
       const dz: number = vz - jointZ[j]!;
       const candidate: number = jointR[j]! +
         WIDENING * Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (candidate < spread) spread = candidate;
+      return spread;
     }
+    if (jointBound) jointBound(vx, vy, vz, spread, check);
+    else for (let j = 0; j < jointCount; ++j) check(j);
     // A vertex on no triangle has nobody else to follow, so its heat needs no measure.
     const clamped: number = spread > tolerance ? spread : tolerance;
     return (areas[i]! || 1) / (clamped * clamped);

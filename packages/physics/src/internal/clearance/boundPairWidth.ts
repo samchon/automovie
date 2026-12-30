@@ -266,7 +266,9 @@ function groundGap(
   let least: number = Infinity;
   for (const solid of part.solids) {
     if (solid.type === "convex" && solid.corners.offsets !== undefined) {
-      const { centre, offsets, radius } = solid.corners;
+      const { radius } = solid.corners;
+      const centre = solid.corners.origin ?? solid.corners.centre;
+      const offsets = solid.corners.corners ?? solid.corners.offsets;
       for (let at: number = 0; at < offsets.length; at += 3) {
         planeOffset(
           plane,

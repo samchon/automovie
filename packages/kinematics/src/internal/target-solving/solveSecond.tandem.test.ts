@@ -1,4 +1,5 @@
-import type { IAutoMovieRig } from "@automovie/interface";
+import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import type { IAutoMovieRig, IAutoMovieStagingGoal } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -9,9 +10,110 @@ import { bindPasses } from "../test/bindPasses";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
+import { createReachRig } from "../test/trial/createReachRig";
 import { momentAt } from "../test/trial/momentAt";
+import { offsetFrom } from "../test/trial/offsetFrom";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
+
+test.each(["world", "body", "competing"])("a child keeps its aim through a later turn of its parent, target %s", (kind): void => {
+  const competing = kind === "competing";
+  const axis = { x: 0, y: 0, z: 1 };
+  const aim = (index: number, from: string, most: number, weaker = false): IAutoMovieStagingGoal => {
+    const frame = onBody("mount", `h${index}Link`);
+    return {
+      type: "goal", id: `${weaker ? "weak" : "aim"}${index}`, ...(competing && { rank: weaker ? 1200 : 900 }), when: spanOf(atMoment(from), atMoment("end")),
+      by: (index === 1 ? [0, 1] : [index]).flatMap((i) =>
+        ["turn", "pitch"].map((axis) => ({ body: "mount", of: `h${i}`, axis }))),
+      approach: { from: atMoment("begin"), ...(competing && !weaker && { pace: { type: "eased", peak: 0.4 } }) },
+      aim: { type: "measure", within: { least: 0, most }, measure: {
+        type: "angle", a: frame, axisA: axis, axisB: axis,
+        b: { type: "aimed", from: frame, axis, toward: weaker ? offsetFrom({ type: "world" }, { x: -3, y: 0, z: 0 }) : kind === "body" ? onBody("mark") : { type: "world" } },
+      } },
+    };
+  };
+  const limits = competing ? { speed: 1080, acceleration: 10800 } : {};
+  const origin = competing ? { x: -1.5, y: -0.2, z: -1 } : { x: -1, y: -0.2, z: -2 };
+  const base = createReachRig("mount", ["y", "y", "y", "y"], 0.08, 0);
+  const rig: IAutoMovieRig = { ...base, joints: base.joints!.map((joint, i) => ({
+    ...joint, ...(i < 2 ? {} : {
+      parent: "h1Link", frame: { ...TRIAL_ORIGIN, position: { x: i === 2 ? -0.03 : 0.03, y: 0.05, z: 0.08 } },
+    }),
+    motion: { type: "axes", axes: [
+      { id: "turn", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: -45, most: 45 }, rest: 0, ...limits },
+      { id: "pitch", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -45, most: 45 }, rest: 0, ...limits },
+    ] },
+  })) };
+  const passes = bindPasses();
+  // A search that runs out of rounds ends elsewhere at each knot, and the joints between them jerk.
+  let unsettled = 0;
+  let solves = 0;
+  const played = compileStagingMotion({
+    passes: { ...passes, solvePose: (unit, props) => {
+      ++solves;
+      const solved = passes.solvePose(unit, props);
+      if (solved.success && solved.value.stopped === "rounds") ++unsettled;
+      return solved;
+    } }, continues: null,
+    rig: () => assert.fail("inline rig"),
+    staging: {
+      ...TRIAL_SETTING, id: "pointing", tolerance: { distance: 0.001, time: 0.001, angle: 0.5 }, gravity: { x: 0, y: 0, z: 0 }, end: atMoment("end"),
+      bodies: [placeBody("mount", rig,
+        { place: { ...TRIAL_ORIGIN, position: origin } }, true),
+        placeBody("mark", { type: "rig", id: "mark", links: [{ id: "base", solids: [], mass: null }] },
+          { place: TRIAL_ORIGIN }, true)],
+      statements: [
+        momentAt("begin", 0), momentAt("first", competing ? 0.25 : 0.425), momentAt("follow", competing ? 0.5 : 0.7), momentAt("end", 1.2),
+        ...(competing ? [aim(2, "first", 1, true), aim(3, "first", 1, true), aim(1, "follow", 15, true)] : []),
+        aim(2, "first", 1), aim(3, "first", 1), aim(1, "follow", 15),
+      ],
+    },
+  });
+  if (!played.success) assert.fail(JSON.stringify(played.errors));
+  const { report, findings } = reportPlayed(passes, played.value);
+  assert.equal(unsettled, 0);
+  assert.deepEqual(report.limits, []);
+  const prepared = solves;
+  for (const second of competing ? [0.25, 0.375, 0.5, 1.2] : [0.7, 0.55, 0.425, 1.2]) {
+    const state = AutoMovieKinematicsMotionPlaying.state({
+      motion: played.value.motion, second, side: "left",
+    });
+    assert.ok(state.success);
+    const sample = state.value.bodies[0]!.sample;
+    assert.equal(sample.type, "present");
+    if (competing && second < 1.2) {
+      const other = AutoMovieKinematicsMotionPlaying.state({
+        motion: played.value.motion, second, side: "right",
+      });
+      assert.ok(other.success);
+      const after = other.value.bodies[0]!.sample;
+      assert.equal(after.type, "present");
+      for (const [index, angle] of sample.values.entries())
+        assert.ok(Math.abs(after.values[index]! - angle) < 1e-9, "a change of aim keeps the displayed angle");
+    }
+    const parent = sample.values[0]! + sample.values[2]!;
+    if (second >= 0.7) assert.ok(parent > 10);
+    let position = origin;
+    let rotation = TRIAL_ORIGIN.rotation;
+    for (const [index, joint] of rig.joints!.entries()) {
+      const at = V.add(position, Q.rotateVector(rotation, joint.frame.position));
+      const yaw = Q.fromAxisAngleVector({ x: 0, y: sample.values[2 * index]! * Math.PI / 180, z: 0 });
+      const pitch = Q.fromAxisAngleVector({ x: sample.values[2 * index + 1]! * Math.PI / 180, y: 0, z: 0 });
+      const attitude = Q.multiply(Q.multiply(rotation, yaw), pitch);
+      if (index < 2) {
+        position = at;
+        rotation = attitude;
+      } else {
+        const direction = Q.rotateVector(attitude, axis);
+        const angle = Math.acos(-V.dot(at, direction) / V.length(at)) * 180 / Math.PI;
+        assert.ok(angle <= 1.5, JSON.stringify({ second, index, angle, parent }));
+      }
+    }
+  }
+  assert.equal(solves, prepared);
+  if (!competing) assert.ok(!findings.some(({ kind }) => kind === "missed"));
+});
 
 /**
  * Shared slide `r` carrying two independent child slides `u` and `v` (#7890 counterexample):

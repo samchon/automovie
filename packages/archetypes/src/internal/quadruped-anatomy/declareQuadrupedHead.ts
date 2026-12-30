@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { MEASURE as M } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -25,7 +26,7 @@ export function declareQuadrupedHead(
   withers: number,
 ): Required<Pick<IAutoMovieModelDeclaration, "parts" | "connections" | "fits">> {
   const { ears, jaw, lip, nostrils } = body.head;
-  const ofHeight = (share: number): number => share * withers;
+  const ofHeight = (share: IAutoMovieModelDeclaration.IExpression<string>) => M.times(share, withers);
   const radius = measureQuadruped(body.head.radius, withers);
   const color: string = body.colors.coat;
   const weightless: Pick<IAutoMovieModelElement, "density" | "share"> =
@@ -35,8 +36,8 @@ export function declareQuadrupedHead(
   const fits: IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, string>[] = [];
 
   if (ears !== undefined) {
-    const width: number = ofHeight(ears.width);
-    const thickness: number = ofHeight(ears.plateThickness);
+    const width = ofHeight(ears.width);
+    const thickness = ofHeight(ears.plateThickness);
     const poll: IAutoMovieModelAnchor = { part: "head", align: { y: "min" } };
     // So deep that the corners of the plate's foot stay in the skull: the head's
     // radius less half the foot's diagonal.
@@ -71,7 +72,7 @@ export function declareQuadrupedHead(
           facing: {
             out: {
               ...ears.direction,
-              x: ears.direction.x * side,
+              x: M.times(side, ears.direction.x),
             },
           },
         },
@@ -87,7 +88,7 @@ export function declareQuadrupedHead(
     // The jaw touches the head's surface from within, below its axis.
     const below = {
       offset: { z: radius },
-      reach: { z: scaled(-jaw.radius, radius) },
+      reach: { z: scaled(M.times(-1, jaw.radius), radius) },
     };
     parts.push({
       ...weightless,
@@ -108,7 +109,7 @@ export function declareQuadrupedHead(
     });
     fits.push({
       parts: ["head", "jaw"],
-      depth: scaled(2 * jaw.radius, radius),
+      depth: scaled(M.times(2, jaw.radius), radius),
     });
   }
   if (lip !== undefined) {
@@ -134,7 +135,7 @@ export function declareQuadrupedHead(
     });
     fits.push({
       parts: ["head", "lip"],
-      depth: scaled(2 * lip.radius, radius),
+      depth: scaled(M.times(2, lip.radius), radius),
     });
   }
   if (nostrils !== undefined) {
@@ -158,7 +159,7 @@ export function declareQuadrupedHead(
           facing: {
             out: {
               x: side,
-              y: 1 - nostrils.back,
+              y: M.less(1, nostrils.back),
               z: 0,
             },
             along: "z",
@@ -172,7 +173,7 @@ export function declareQuadrupedHead(
     }
     fits.push({
       parts: ["head", "leftNostril", "rightNostril"],
-      depth: scaled(2 * nostrils.radius, radius),
+      depth: scaled(M.times(2, nostrils.radius), radius),
     });
   }
   return { parts, connections, fits };

@@ -1,5 +1,3 @@
-import { visitHumanRimEdges } from "./visitHumanRimEdges";
-
 /**
  * Read the rim of an opening from a closed mesh.
  *
@@ -14,13 +12,26 @@ export function traceHumanOpeningRim(
   indices: ArrayLike<number>, side: (vertex: number) => boolean,
 ): Map<number, number[]> {
   const edges: Map<number, Set<number>> = new Map();
-  visitHumanRimEdges(indices, (a: number, b: number, c: number): void => {
-    if (side(c) || !side(a) || !side(b)) return;
+  function record(a: number, b: number): void {
     if (edges.get(b)?.delete(a)) return;
     const ends: Set<number> | undefined = edges.get(a);
     if (ends) ends.add(b);
     else edges.set(a, new Set([b]));
-  });
+  }
+  // Only a triangle with exactly two corners on the rim side contributes.
+  // Classify its corners once and keep the winding of the qualifying edge.
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i]!, b = indices[i + 1]!;
+    const first = side(a), second = side(b);
+    if (!first && !second) continue;
+    const c = indices[i + 2]!;
+    if (first && second) {
+      if (!side(c)) record(a, b);
+    } else if (side(c)) {
+      if (first) record(c, a);
+      else record(b, c);
+    }
+  }
   const links: Map<number, number[]> = new Map();
   for (const [a, ends] of edges)
     for (const b of ends)

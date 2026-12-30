@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import { quantity } from "../authored-measures/quantity";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
+import { prepareArchetype } from "../test/archetypes/prepareArchetype";
 import type { IDetailForm } from "./IDetailForm";
 import { block } from "./block";
 import { bodies } from "./bodies";
@@ -19,22 +20,25 @@ import { outlineForm } from "./outlineForm";
 import { pane } from "./pane";
 import { pocket } from "./pocket";
 import { ribbed } from "./ribbed";
+import { ribbedForm } from "./ribbedForm";
 import { roundedBox } from "./roundedBox";
 import { slab } from "./slab";
 import { slabForm } from "./slabForm";
 import { softPad } from "./softPad";
 import { turnedForm } from "./turnedForm";
+import { workedEdge } from "./workedEdge";
 
 const [WIDE, THICK, LONG] = [0.4, 0.1, 0.6];
 
 const DRESS = {
+  cut: workedEdge("y", [[0, 0.1], [0.3, 0], [1, 0]]),
   tray: bodies(
     slab("y", [[-0.5, 0.1, 0.2], [0.5, 0, 0.2]], [pocket(0, 0.5, [-0.3, 0.3], [-0.3, 0.3])]),
     { stud: [[0.2, 0], [0.2, 0.3]], toward: "x", at: [[0.5, -0.3], 0, 0] },
   ),
   wedge: bodies(cutOut("x", [-0.5, 0.5], [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5]])),
   rail: bodies(block([[-0.5, 0.5], [-0.5, 0.5], [[-0.5, 0.5], [0.5, -0.5]]], "x", 0.2)),
-  board: slabForm("y", cornered(0.2), [[0, 0.9], [0.2, 1], [1, 1]], [cornered(0.5).map(([u, v]) => [0.2 * u, 0.2 * v])]),
+  board: slabForm("y", cornered(0.2), [[0, 0.9], [0.2, 1], [1, 1]], [{ ...cornered(0.5), half: [0.2, 0.2] }]),
   leaf: framed("y", { wide: 0.5 }, true, [2, 1]),
   glass: pane("y"),
   pad: softPad("y"),
@@ -44,6 +48,7 @@ const DRESS = {
 } as const satisfies Readonly<Record<string, IDetailForm.Dress>>;
 
 const ROUND = {
+  hub: ribbedForm(8, [[0, 0], [0.25, 0.5], [0.5, 1], [0.75, 0.5]], [[0, 0.8, 1], [1, 0.8, 1]]),
   cap: easedRound(0.3),
   dial: flutedKnob(12),
   thread: turnedForm([[1, 0], ...grooves(0.2, 0.8, 3, 0.7), [1, 1]]),
@@ -66,6 +71,14 @@ function samples(long: number): IAutoMovieModelDeclaration<never, Side> {
     parts: all.map((id) => ({
       id,
       shape: Object.hasOwn(ROUND, id) ? { type: "cylinder", radius: thick, height: run }
+        : id === "cut" ? {
+          type: "extrusion",
+          outer: [
+            { x: -0.2, y: -0.05 }, { x: 0.2, y: -0.05 },
+            { x: 0.2, y: 0.05 }, { x: -0.2, y: 0.05 },
+          ],
+          depth: run,
+        }
         // The ribs of a sheet run up its Y.
         : id === "sheet" ? { type: "box", width, height: run, depth: thick }
           : { type: "box", width, height: thick, depth: run },
@@ -78,6 +91,22 @@ function samples(long: number): IAutoMovieModelDeclaration<never, Side> {
 }
 
 describe("shared drawing forms", (): void => {
+  test("a finish follows its target through a dimension choice", () => {
+    const enabled = { operator: ">", left: quantity("long"), right: 0.4 } as const;
+    for (const long of [0.3, LONG]) {
+      const model = samples(long);
+      const high = dressModel({
+        ...model,
+        parts: model.parts.map((part) => part.id === "block" ? { ...part, enabled } : part),
+        connections: model.connections!.map((join) =>
+          join.child.part === "block" ? { ...join, enabled } : join),
+      }, "high", [[/^block$/, DRESS.block]]);
+      assert.deepEqual(high.drawings, [{ part: "block", form: DRESS.block, enabled }]);
+      const blocks = prepareArchetype(high).model.parts.filter(({ name }) => name === "block");
+      assert.deepEqual(blocks.map(({ geometry }) => geometry.type), long === LONG ? ["mesh"] : []);
+    }
+  });
+
   for (const long of [0.3, LONG])
     test(`fill a cell ${long} m long, each with its own features`, (): void => {
       const drawn = assertDetailNear(({ detail }) => dressModel(samples(long), detail, [
@@ -94,6 +123,8 @@ describe("shared drawing forms", (): void => {
       const has = (id: string, ...at: readonly number[]): void => assert.ok(own(id).some(({ x, y, z }) =>
         [x, y, z].every((value, axis) => Math.abs(value - at[axis]!) <= 1e-9)), `${id} has no corner at ${at.join(", ")}`);
 
+      has("cut", 0.19, 0.04, -long / 2);
+      has("cut", 0.2, 0.05, long / 2);
       // A pocket down to the middle of the tray, whose lower rim lies in by a tenth of the thickness.
       has("tray", 0.3 * WIDE, 0, 0.3 * long);
       has("tray", 0.5 * WIDE - 0.1 * THICK - 0.2 * THICK, -0.05, 0.5 * long - 0.1 * THICK);
@@ -115,6 +146,9 @@ describe("shared drawing forms", (): void => {
       assert.ok(own("plate").some(({ x, y }) => Math.abs(Math.hypot(x + 0.15, y) - 0.02) <= 1e-9));
       const reach = (id: string, share: number): number => Math.max(...own(id)
         .filter(({ y }) => Math.abs(y - (share - 0.5) * long) <= 1e-9).map(({ x, z }) => Math.hypot(x, z)));
+      assert.ok(Math.abs(reach("hub", 0) - 0.1) <= 1e-9);
+      for (const radius of [0.08, 0.09, 0.1])
+        assert.ok(own("hub").some(({ x, z }) => Math.abs(Math.hypot(x, z) - radius) <= 1e-9));
       assert.ok(Math.abs(reach("cap", 0) - 0.7 * THICK) <= 1e-9);
       assert.ok(Math.abs(reach("dial", 0.5) - THICK) <= 1e-9 || reach("dial", 0.18) > 0.99 * THICK);
       assert.ok(Math.abs(reach("thread", 0.25) - 0.7 * THICK) <= 1e-9);

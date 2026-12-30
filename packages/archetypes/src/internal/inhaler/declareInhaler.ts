@@ -32,7 +32,8 @@ export function declareInhaler(
   const half = scaled<Dimension>(0.5, width);
   const wall = scaled<Dimension>(build.wall, width);
   const sleeve = scaled<Dimension>(build.sleeve, height);
-  const lip = scaled<Dimension>(0.5 * mouthpiece.wide, width);
+  const canisterRadius = scaled(canister, half);
+  const lip = scaled(mouthpiece.wide, half);
   const mouth = sum(lip, scaled<Dimension>(mouthpiece.above, width));
   // The canister's lower end comes down onto the foot when it is pressed.
   const low = sum(wall, travel);
@@ -56,13 +57,13 @@ export function declareInhaler(
         "mouthpiece",
         lip,
         // From inside the sleeve's wall to the lips.
-        difference(reach, sum(half, scaled(build.canister / 2, width))),
+        difference(reach, sum(half, canisterRadius)),
         colors.sleeve,
         difference(lip, wall),
       ),
       roundPart<Dimension>(
         "canister",
-        scaled(0.5 * canister, width),
+        canisterRadius,
         difference(height, low),
         colors.canister,
       ),
@@ -73,7 +74,7 @@ export function declareInhaler(
       placeAt("canister", { y: low }),
       placeAt(
         "mouthpiece",
-        { y: mouth, z: scaled(build.canister / 2, width) },
+        { y: mouth, z: canisterRadius },
         undefined,
         { x: 90 },
       ),
@@ -84,6 +85,7 @@ export function declareInhaler(
         id: "canister",
         kind: "slider",
         axis: PRESSED,
+        surface: { type: "round", radius: canisterRadius },
         at: {
           part: "canister",
           align: { y: "max" },

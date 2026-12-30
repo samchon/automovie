@@ -8,15 +8,12 @@
  * `3.front=-0.2,deltoidBack.width=50` prints the arm alone with other numbers of its form. `--tapes` before the names, also of the cast, prints
  * the axillary tape alone, round the drawn rows and round the skin of the tube with finer rows.
  */
-import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanParameters } from "@automovie/interface";
 
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
-import { HUMAN_SKIN_ASSEMBLY } from "../../profile-loft/HUMAN_SKIN_ASSEMBLY";
-import { composeHumanSkin } from "../../profile-loft/composeHumanSkin";
-import { keepHumanSkinParts } from "../../profile-loft/keepHumanSkinParts";
 import type { IHumanLimbTube } from "../../profile-loft/limb/IHumanLimbTube";
 import { joinHumanShoulders } from "../../profile-loft/limb/joinHumanShoulders";
 import { layHumanShoulder } from "../../profile-loft/limb/layHumanShoulder";
@@ -26,9 +23,10 @@ import { prepareHumanLimbTube } from "../../profile-loft/limb/prepareHumanLimbTu
 import { tapeHumanPoints } from "../../profile-loft/limb/tapeHumanPoints";
 import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import { HUMAN_TEST_PEOPLE } from "../people/HUMAN_TEST_PEOPLE";
+import { slicePhysicalPlane } from "../stage-witness/inspectHumanStageSection";
 import { changeHumanArmForm } from "./changeHumanArmForm";
 import { cutHumanArmRows } from "./cutHumanArmRows";
-import { drawHumanTestBody } from "./drawHumanTestBody";
+import { joinHumanTestSkin } from "./joinHumanTestSkin";
 
 type Line = readonly [from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple];
 type Side = -1 | 1;
@@ -39,26 +37,42 @@ const COLUMNS: readonly number[] = Array.from({ length: 25 }, (_, i) => 60 + 7.5
 
 function tell(name: string): void {
   const params: IAutoMovieHumanParameters = HUMAN_TEST_PEOPLE[name as keyof typeof HUMAN_TEST_PEOPLE]?.params ?? HUMAN_CAST[name]!.parameters;
-  const { joints, body, sketches } = drawHumanTestBody(params);
+  const { joints, body, sketches, surface } = joinHumanTestSkin(params);
   const [, up, ahead]: AutoMovieVector3Tuple = joints.leftUpperArm!;
-  const { tree, mirror } = composeHumanSkin(keepHumanSkinParts(HUMAN_SKIN_ASSEMBLY, new Set(["trunk", "arm"]))!, sketches);
-  const { mesh } = AutoMovieGeometryLoftAssembly.prepareNet(tree, mirror);
-  const corner = (index: number): AutoMovieVector3Tuple => [mesh.positions[3 * index]!, mesh.positions[3 * index + 1]!, mesh.positions[3 * index + 2]!];
+  // Include the shoulder collar, scapula and spinal groove as projected on
+  // the complete shell. Return to the sketches' left, up, forward frame.
+  const mesh = surface!;
   const parts: Readonly<Record<string, readonly Line[]>> = {
     trunk: linesOf(sketches.trunk!.rows),
     arm: linesOf(sketches.arm!.rows),
-    joined: Array.from({ length: mesh.indices.length }, (_, i): Line =>
-      [corner(mesh.indices[i]!), corner(mesh.indices[i % 3 === 2 ? i - 2 : i + 1]!)]),
   };
   console.log(`== ${name}, joint of the shoulder ${joints.leftUpperArm!.map((one) => one.toFixed(0)).join(" ")}, acromion ${(body.acromialHeight - up).toFixed(0)}, armpit ${(body.axillaHeight - up).toFixed(0)}`);
   console.log(`out: ${COLUMNS.map((column) => column.toFixed(0)).join(" ")}`);
-  for (let height: number = Math.floor((body.acromialHeight - up) / STEP) * STEP; height >= body.axillaHeight - up; height -= STEP)
-    for (const side of [-1, 1] as const)
-      for (const [part, lines] of Object.entries(parts)) {
-        const skin: (number | null)[] = readColumns(lines, up + height, ahead, side);
-        const pit: string = part === "joined" ? `, ${tellPit(skin, side)}` : "";
-        console.log(`${height} ${side < 0 ? "back" : "front"} ${part}: ${skin.map((one) => (one === null ? "-" : (one - ahead).toFixed(0))).join(" ")}${pit}`);
-      }
+  for (let height = Math.floor((body.acromialHeight - up) / STEP) * STEP; height >= body.axillaHeight - up; height -= STEP) {
+    const segments = slicePhysicalPlane(mesh.positions, mesh.indices, {
+      origin: [0, (up + height) / 1000, 0], normal: [0, 1, 0], uAxis: [0, 0, -1], vAxis: [1, 0, 0],
+    });
+    for (const side of [-1, 1] as const) {
+      const print = (part: string, skin: (number | null)[]) => {
+        const pit = part === "joined" ? `, ${tellPit(skin, side)}` : "";
+        const readings = skin.map((one) => one === null ? "-" : (one - ahead).toFixed(1));
+        console.log(`${height} ${side < 0 ? "back" : "front"} ${part}: ${readings.join(" ")}${pit}`);
+      };
+      for (const [part, lines] of Object.entries(parts))
+        print(part, readColumns(lines, up + height, ahead, side));
+      // Intersect the actual segments at the requested abscissa. The
+      // sparse rim of an armhole need not have a sample near that column.
+      print("joined", COLUMNS.map((column) => {
+        const x = column / 1000;
+        let far = side * ahead;
+        for (const [a, b, c, d] of segments) {
+          if ((a <= x) === (c <= x)) continue;
+          far = Math.max(far, side * 1000 * (b + (x - a) * (d - b) / (c - a)));
+        }
+        return far > side * ahead ? side * far : null;
+      }));
+    }
+  }
 }
 
 /** The axillary tape round the drawn arm, before the trunk takes part and after each step that lays the arm on it. */
@@ -88,7 +102,7 @@ function tellTapes(name: string): void {
 
 /** Lines along and across the sections of a part. */
 function linesOf(rows: readonly (readonly AutoMovieVector3Tuple[])[]): readonly Line[] {
-  return rows.slice(1).flatMap((row, i) => row.flatMap((point, j): Line[] => [[rows[i]![j]!, point], [point, rows[i]![(j + 1) % row.length]!]]));
+  return rows.slice(1).flatMap((row, i) => row.flatMap((point, j): Line[] => [[rows[i]![j]!, point], [point, row[(j + 1) % row.length]!]]));
 }
 
 /** Farthest skin behind or before the joint at each column. */

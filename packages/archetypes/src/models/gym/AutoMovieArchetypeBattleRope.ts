@@ -64,14 +64,14 @@ export namespace AutoMovieArchetypeBattleRope {
     | "rightSwing" | "rightAim" | "rightTwist" | "rightDraw" | "rightGrip";
 
   /**
-   * Every dimension, described at the parameters. The last seven follow from the
-   * others and place the handles: half the rope, how far the handles lie, the
-   * straight way to the anchor and how far a handle may go either way.
+   * The authored dimensions and the runs to the handles. The cord in each half
+   * has to span the transverse offset to its handle even at full extension.
+   * `pay` and `gather` are travel along the slide in metres.
    */
   export type Dimension =
     | "length" | "diameter" | "mass" | "height" | "post" | "spread" | "slack"
     | "hand" | "handleDiameter"
-    | "half" | "reach" | "aside" | "fall" | "taut" | "pay" | "gather";
+    | "half" | "reach" | "aside" | "fall" | "taut" | "cord" | "transverse" | "extended" | "pay" | "gather";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<

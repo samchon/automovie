@@ -9,4 +9,4 @@ Keep production declarations in the production's source. In this package, put pa
 
 Let each public function delegate to one implementation. Give each implementation its own file. Keep other private helpers and data under `src/internal/`.
 
-Apply the call restrictions through helpers, re-exports and aliases. Never call another declaration's private implementation. Extract shared behavior as a public primitive before reusing it.
+Apply the call restrictions through helpers, re-exports and aliases. Never call another declaration's private implementation, even in the same directory or when it only maps fields. Extract shared behavior as a public primitive before reusing it.

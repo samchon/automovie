@@ -68,6 +68,26 @@ export const dinghyCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeDinghy.create({ ...BOAT, length: 4.2, beam: 1.6, jib: "none" }),
     promises: [
       {
+        name: "the sail clew follows the quarter-length mast and the longer boom",
+        read: { type: "distance", from: { at: { y: 1.18, z: -1.638 } }, to: { site: "clew" } },
+        equals: 0,
+      },
+      {
+        name: "the rudder pivot stays on the raised stern of the longer hull",
+        read: { type: "distance", from: { at: { y: 0.31, z: -2.1 } }, to: { site: "rudder" } },
+        equals: 0,
+      },
+      {
+        name: "the sheet block remains on the cockpit centreline",
+        read: { type: "distance", from: { at: { y: 0.13, z: -0.05 } }, to: { site: "sheetBlock" } },
+        equals: 0,
+      },
+      {
+        name: "the sheet hand stays forward of the block at the stated height",
+        read: { type: "distance", from: { at: { y: 0.7, z: 0.45 } }, to: { site: "mainSheet" } },
+        equals: 0,
+      },
+      {
         name: "the cockpit floor stands off both sides",
         read: { type: "gap", from: ["cockpit"], to: ["shell-left", "shell-right", "transom"] },
         least: 0.002,

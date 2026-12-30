@@ -140,7 +140,7 @@ describe("AutoMovieKinematicsPoseSolve.bind reuse and work bounds", (): void => 
   });
 
   test("reuses last reading with zero search rounds and zero layout rebuilds on rate-only queries including active velocity targets", (): void => {
-    const stated = stateBodies({
+    const atMark = (z: number) => stateBodies({
       bodies: [{ rig: RIG, place: { ...TRIAL_ORIGIN, position: { x: 0, y: 2 * BAR, z: 0 } } }],
       statements: [
         wishFrame({
@@ -160,7 +160,7 @@ describe("AutoMovieKinematicsPoseSolve.bind reuse and work bounds", (): void => 
             frame: onBody("stands", "shoulder"),
             hold: {
               y: { type: "held", value: 2 * BAR + TRUNK },
-              z: { type: "held", value: 0 },
+              z: { type: "held", value: z },
             },
             velocity: { linear: { x: 0, y: 0, z: 0.25 } },
           },
@@ -168,6 +168,7 @@ describe("AutoMovieKinematicsPoseSolve.bind reuse and work bounds", (): void => 
       ],
       tolerance: { angle: 1 },
     });
+    const stated = atMark(0);
     let layoutBuilds = 0;
     const baseRig = stated.staging.bodies[0]!.rig;
     const trackedRig: IAutoMovieResolvedRig = {
@@ -213,6 +214,17 @@ describe("AutoMovieKinematicsPoseSolve.bind reuse and work bounds", (): void => 
     assert.equal(layoutBuilds, 1, "reordered rate-only query must reuse last reading");
     assert.equal(reordered.rounds, 0);
 
+    // Narrowed staging wrapper (fresh staging object sharing the same rig identity) must also reuse
+    // the cached settled reading without rebuilding rig layouts, matching exact uncached parity.
+    const clonedStaging: typeof rateProps.staging = {
+      ...rateProps.staging,
+      bodies: rateProps.staging.bodies.map((b) => ({ ...b })),
+      statements: rateProps.staging.statements.map((s) => ({ ...s })),
+    };
+    const narrowedRate = acceptStaged(solver({ ...rateProps, staging: clonedStaging, passing: Int32Array.of(0) }));
+    assert.equal(layoutBuilds, 1, "cloned narrowed staging must reuse cached reading and rig layout");
+    assert.equal(narrowedRate.rounds, 0);
+
     // Positive controls: uncached solves rebuild layout and match exact parity.
     const directWarm = acceptStaged(AutoMovieKinematicsPoseSolve.solve({ ...rateProps, passing: Int32Array.of(0, 1) }));
     assert.equal(layoutBuilds, 2, "positive control: uncached solve rebuilds layout");
@@ -220,5 +232,21 @@ describe("AutoMovieKinematicsPoseSolve.bind reuse and work bounds", (): void => 
     assert.deepEqual(warm.answers, directWarm.answers);
     const directReordered = acceptStaged(AutoMovieKinematicsPoseSolve.solve({ ...rateProps, passing: Int32Array.of(1, 0) }));
     assert.deepEqual(reordered.pose, directReordered.pose);
+    const directNarrowed = acceptStaged(AutoMovieKinematicsPoseSolve.solve({ ...rateProps, staging: clonedStaging, passing: Int32Array.of(0) }));
+    assert.deepEqual(narrowedRate.pose, directNarrowed.pose);
+    assert.deepEqual(narrowedRate.answers, directNarrowed.answers);
+
+    // Keep the rig and the statement numbers. Only the requested shoulder
+    // mark changes. Undo must restore all the original rows and findings.
+    const shifted = atMark(0.1);
+    const changed = {
+      ...rateProps,
+      staging: { ...clonedStaging, statements: shifted.staging.statements },
+    };
+    const original = AutoMovieKinematicsPoseSolve.solve(rateProps);
+    const edited = AutoMovieKinematicsPoseSolve.solve(changed);
+    assert.notDeepEqual(edited, original);
+    assert.deepEqual(solver(changed), edited);
+    assert.deepEqual(solver(rateProps), original);
   });
 });

@@ -41,13 +41,13 @@ export function declareMotorcycleLamps(shielded: boolean, color: string, lamps: 
         ? {
             part: "shield",
             align: { y: "max", z: "max" },
-            offset: { y: -lamps.underShield },
+            offset: { y: scaled<Dimension>(-1, lamps.underShield) },
             ...UPRIGHT,
           }
         : {
             part: "handlebar",
             offset: {
-              y: -lamps.underBar,
+              y: scaled<Dimension>(-1, lamps.underBar),
               z: scaled(0.5, { dimension: "gripDiameter" } as const),
             },
             ...UPRIGHT,

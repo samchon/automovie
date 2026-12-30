@@ -41,7 +41,10 @@ export function declareNavalGun(
   const carriage = { ...NAVAL_GUN_SIZES.carriage, ...own?.carriage };
   const { wood } = colors;
   const length: Quantity = dim("length");
-  const outer: Quantity = scaled(0.5 * tube, dim("bore"));
+  const times = scaled<Dimension>;
+  const outer = times(times(0.5, tube), dim("bore"));
+  // The trunnion begins halfway between the bore and the muzzle's outer wall.
+  const seat = times(0.5, sum(times(0.5, dim("bore")), times(muzzle, outer)));
   const fore: Quantity = scaled(0.5, dim("frontWheelDiameter"));
   const hind: Quantity = scaled(0.5, dim("wheelDiameter"));
   // The carriage clears its taller trucks.
@@ -81,8 +84,10 @@ export function declareNavalGun(
     },
   ] as const;
   // Half the carriage's width, out to its side and in to a cheek's inner face.
-  const side: number = 0.5 * carriage.width;
-  const clear: number = side - carriage.cheek;
+  const side = times(0.5, carriage.width);
+  const clear = difference(side, carriage.cheek);
+  const pinRadius = times(times(0.5, build.trunnionWidth), dim("bore"));
+  const cheekCentre = difference(side, times(0.5, carriage.cheek));
   const trunnions = [
     { id: "trunnion-left", side: 1 },
     { id: "trunnion-right", side: -1 },
@@ -92,7 +97,7 @@ export function declareNavalGun(
     part: "tube",
     align: { y: "center" },
     axes: "model",
-    offset: { x, z: scaled(-trunnion, length) },
+    offset: { x, z: times(times(-1, trunnion), length) },
   }) as const;
   return {
     type: "model",
@@ -108,14 +113,14 @@ export function declareNavalGun(
         shape: {
           type: "extrusion",
           outer: [
-            { x: -side, y: 0 },
+            { x: times(-1, side), y: 0 },
             { x: side, y: 0 },
             { x: side, y: carriage.height },
             { x: clear, y: carriage.height },
             { x: clear, y: carriage.floor },
-            { x: -clear, y: carriage.floor },
-            { x: -clear, y: carriage.height },
-            { x: -side, y: carriage.height },
+            { x: times(-1, clear), y: carriage.floor },
+            { x: times(-1, clear), y: carriage.height },
+            { x: times(-1, side), y: carriage.height },
           ],
           depth: carriage.length,
         },
@@ -132,9 +137,9 @@ export function declareNavalGun(
           color: colors.tube,
           shape: {
             type: "strut",
-            radius: scaled(0.5 * build.trunnionWidth, dim("bore")),
-            from: seated(scaled(0.25 * pin.side * (1 + tube * muzzle), dim("bore"))),
-            to: seated(pin.side * (side - 0.5 * carriage.cheek)),
+            radius: pinRadius,
+            from: seated(times(pin.side, seat)),
+            to: seated(times(pin.side, cheekCentre)),
           },
         }),
       ),
@@ -148,9 +153,9 @@ export function declareNavalGun(
           // Each truck stands on the deck against the carriage's side.
           const axle = {
             y: truck.radius,
-            z: 0.5 * truck.end * carriage.trucks * carriage.length,
+            z: times(truck.end, times(0.5, times(carriage.trucks, carriage.length))),
           };
-          const beside: number = truck.side * side;
+          const beside = times(truck.side, side);
           return {
             id: truck.id,
             color: wood,
@@ -161,7 +166,7 @@ export function declareNavalGun(
               to: {
                 part: null,
                 offset: {
-                  x: sum(beside, scaled(build.truckWidth * truck.side, outer)),
+                  x: sum(beside, times(truck.side, times(build.truckWidth, outer))),
                   ...axle,
                 },
               },
@@ -184,13 +189,13 @@ export function declareNavalGun(
         parts: ["tube", "trunnion-left", "trunnion-right"],
         depth: {
           operator: "max",
-          left: scaled(0.25 * (2 * tube - 1 - tube * muzzle), dim("bore")),
-          right: scaled(0.5 * build.trunnionWidth, dim("bore")),
+          left: difference(outer, seat),
+          right: pinRadius,
         },
       },
       {
         parts: ["carriage", "trunnion-left", "trunnion-right"],
-        depth: scaled(0.5 * build.trunnionWidth, dim("bore")),
+        depth: pinRadius,
       },
     ],
     connections: [

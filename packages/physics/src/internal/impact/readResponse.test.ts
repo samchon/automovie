@@ -14,6 +14,21 @@ function respond(pair: AutoMoviePhysicsImpact.IPair): { readonly value: AutoMovi
 }
 
 describe("The answer of a pair", (): void => {
+  test("matches a fresh material after changing and restoring a pair rule", () => {
+    const rule = { with: "steel", restitution: 0.4 };
+    const pair = { a: { ...WOOD, pairs: [rule] }, b: STEEL };
+    const first = AutoMoviePhysicsImpact.respond(pair);
+    for (const restitution of [0.25, 0, 0.4]) {
+      rule.restitution = restitution;
+      const actual = AutoMoviePhysicsImpact.respond(pair);
+      assert.deepEqual(actual, AutoMoviePhysicsImpact.respond({
+        a: { ...WOOD, pairs: [{ with: "steel", restitution }] }, b: { ...STEEL },
+      }));
+      assert.equal(actual.value.restitution, restitution);
+      if (restitution === 0.4) assert.deepEqual(actual, first);
+    }
+  });
+
   test("a stated rebound needs no solver table from the measured layer", () => {
     let reads = 0;
     const pressed = {

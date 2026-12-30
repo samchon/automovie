@@ -18,7 +18,7 @@ export class Frame implements IFrame {
     public readonly inputScope: string,
     public readonly edges: IFrame["edges"],
     public readonly reads: IFrame["reads"],
-    public readonly admissions?: IFrame["admissions"],
+    public admissions?: IFrame["admissions"],
   ) {
     this.entry = place.entry;
     this.view = place.view;

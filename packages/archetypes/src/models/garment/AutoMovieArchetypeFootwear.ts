@@ -26,6 +26,8 @@ export namespace AutoMovieArchetypeFootwear {
     readonly spacing?: number;
     /** Join the quarters along `left.throat` and `right.throat`. */
     readonly fastenings?: readonly G.IPart[];
+    /** Passage through `mouth` with the measured throat aperture and fastening state. */
+    readonly passages?: D["passages"];
   }
 
   export function draft(

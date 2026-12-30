@@ -7,6 +7,8 @@ import { WINDOW_BUILD } from "../building-openings/WINDOW_BUILD";
 import { WINDOW_COLORS } from "../building-openings/WINDOW_COLORS";
 import { WINDOW_SASHES } from "../building-openings/WINDOW_SASHES";
 import { WINDOW_UNITS } from "../building-openings/WINDOW_UNITS";
+import { windowHandleConstraints } from "../building-openings/windowHandleConstraints";
+import { windowRailLaws } from "../building-openings/windowRailLaws";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -19,7 +21,7 @@ import { apertureSite } from "./apertureSite";
 import { edgeSite } from "./edgeSite";
 import { gripSite } from "./gripSite";
 
-type Dimension = AutoMovieArchetypeWindow.Dimension;
+type Dimension = AutoMovieArchetypeWindow.DrawDimension;
 
 /**
  * Declare a casement, hung or sliding window above its floor-level sill wall
@@ -41,24 +43,23 @@ export function declareWindowPart(
   const rises: boolean = shared === "height";
   const walled: boolean = params.sillHeight !== undefined;
   const breaks: boolean = params.fractureEnergy !== undefined;
-  const railsW: number = (shared === "width" ? 3 : 2) * rail;
-  const railsH: number = (shared === "height" ? 3 : 2) * rail;
 
   const assembled = declareDrawnPart<Dimension>(
     {
       family: "window",
-      units: WINDOW_UNITS,
+      units: { ...WINDOW_UNITS, stilesWidth: "m", railsHeight: "m" },
       bands: walled ? WINDOW_BANDS[kind] : {},
+      constraints: rises ? [] : windowHandleConstraints(walled, handle.radius),
       limits: {
         width: {
-          minimum: railsW,
+          minimum: "stilesWidth",
           maximum: null,
           open: "minimum",
           unit: "m",
           source: "Opening width must exceed the sashes' stiles.",
         },
         height: {
-          minimum: railsH,
+          minimum: "railsHeight",
           maximum: null,
           open: "minimum",
           unit: "m",
@@ -102,17 +103,15 @@ export function declareWindowPart(
               },
             }),
       },
-      ...(walled || rises
-        ? {}
-        : {
-            laws: {
-              handleHeight: {
-                operator: "*",
-                left: 0.5,
-                right: { dimension: "height" },
-              },
-            },
-          }),
+      // Bind the rail spans before comparing either opening dimension. A hung
+      // sash carries the handle on its bottom rail. Other unwalled sashes use
+      // the middle of the opening when the caller gives no handle height.
+      laws: {
+        ...windowRailLaws(shared, rail),
+        ...(walled || rises ? {} : {
+          handleHeight: { operator: "*", left: 0.5, right: { dimension: "height" } },
+        }),
+      },
     },
     {
       width: params.width ?? 0.9,
@@ -130,26 +129,26 @@ export function declareWindowPart(
       const headY = M.plus(sillY, height);
       const jambH = M.plus(height, frame);
       const sashW: PartMeasure =
-        shared === "width" ? M.plus(halfW, rail / 2) : width;
+        shared === "width" ? M.plus(halfW, M.times(0.5, rail)) : width;
       const sashH: PartMeasure =
-        shared === "height" ? M.plus(M.times(0.5, height), rail / 2) : height;
-      const trackZ: number = paired ? depth / 2 : 0;
+        shared === "height" ? M.plus(M.times(0.5, height), M.times(0.5, rail)) : height;
+      const trackZ = paired ? M.times(0.5, depth) : 0;
 
       const makeSashSolids = (
         prefix: string,
         glassId: string,
         minX: PartMeasure,
         minY: PartMeasure,
-        z: number,
+        z: PartMeasure,
       ): Record<string, IStandingBodies.Solid> => {
-        const clearW = M.less(sashW, 2 * rail);
-        const clearH = M.less(sashH, 2 * rail);
+        const clearW = M.less(sashW, M.times(2, rail));
+        const clearH = M.less(sashH, M.times(2, rail));
         const cx = M.plus(minX, M.times(0.5, sashW));
         const cy = M.plus(minY, M.times(0.5, sashH));
         return {
           [`${prefix}-left`]: {
             shape: { type: "box", width: rail, height: sashH, depth },
-            at: [M.plus(minX, rail / 2), cy, z],
+            at: [M.plus(minX, M.times(0.5, rail)), cy, z],
             material: "wood",
             color: colors.frame,
             share: 0.4,
@@ -157,7 +156,7 @@ export function declareWindowPart(
           },
           [`${prefix}-right`]: {
             shape: { type: "box", width: rail, height: sashH, depth },
-            at: [M.less(M.plus(minX, sashW), rail / 2), cy, z],
+            at: [M.less(M.plus(minX, sashW), M.times(0.5, rail)), cy, z],
             material: "wood",
             color: colors.frame,
             share: 0.4,
@@ -165,7 +164,7 @@ export function declareWindowPart(
           },
           [`${prefix}-bottom`]: {
             shape: { type: "box", width: clearW, height: rail, depth },
-            at: [cx, M.plus(minY, rail / 2), z],
+            at: [cx, M.plus(minY, M.times(0.5, rail)), z],
             material: "wood",
             color: colors.frame,
             share: 0.4,
@@ -173,7 +172,7 @@ export function declareWindowPart(
           },
           [`${prefix}-top`]: {
             shape: { type: "box", width: clearW, height: rail, depth },
-            at: [cx, M.less(M.plus(minY, sashH), rail / 2), z],
+            at: [cx, M.less(M.plus(minY, sashH), M.times(0.5, rail)), z],
             material: "wood",
             color: colors.frame,
             share: 0.4,
@@ -195,7 +194,7 @@ export function declareWindowPart(
               wall: {
                 shape: {
                   type: "box",
-                  width: M.plus(width, 2 * frame),
+                  width: M.plus(width, M.times(2, frame)),
                   height: sillY,
                   depth: wall,
                 },
@@ -209,7 +208,7 @@ export function declareWindowPart(
           : {}),
         "jamb-left": {
           shape: { type: "box", width: frame, height: jambH, depth: wall },
-          at: [M.plus(halfW, frame / 2), M.plus(sillY, M.times(0.5, jambH)), 0],
+          at: [M.plus(halfW, M.times(0.5, frame)), M.plus(sillY, M.times(0.5, jambH)), 0],
           material: "wood",
           color: colors.frame,
           share: 0.8,
@@ -217,7 +216,7 @@ export function declareWindowPart(
         },
         "jamb-right": {
           shape: { type: "box", width: frame, height: jambH, depth: wall },
-          at: [M.times(-1, M.plus(halfW, frame / 2)), M.plus(sillY, M.times(0.5, jambH)), 0],
+          at: [M.times(-1, M.plus(halfW, M.times(0.5, frame))), M.plus(sillY, M.times(0.5, jambH)), 0],
           material: "wood",
           color: colors.frame,
           share: 0.8,
@@ -225,7 +224,7 @@ export function declareWindowPart(
         },
         head: {
           shape: { type: "box", width, height: frame, depth: wall },
-          at: [0, M.plus(headY, frame / 2), 0],
+          at: [0, M.plus(headY, M.times(0.5, frame)), 0],
           material: "wood",
           color: colors.frame,
           share: 0.8,
@@ -237,7 +236,7 @@ export function declareWindowPart(
               "fixed-pane",
               M.times(-1, halfW),
               M.less(headY, sashH),
-              -trackZ,
+              M.times(-1, trackZ),
             )
           : {}),
       };
@@ -251,8 +250,8 @@ export function declareWindowPart(
       const handleY: PartMeasure = rises
         ? M.plus(sillY, handle.rise)
         : q.handleHeight;
-      const handleZ: number = trackZ + depth / 2 + handle.stand;
-      const mountZ: number = trackZ + depth / 2 + handle.stand / 2;
+      const handleZ = M.plus(trackZ, M.times(0.5, depth), handle.stand);
+      const mountZ = M.plus(trackZ, M.times(0.5, depth), M.times(0.5, handle.stand));
 
       const sashSolids: Record<string, IStandingBodies.Solid> = {
         ...makeSashSolids("sash", "pane", movingMinX, sillY, trackZ),
@@ -275,7 +274,7 @@ export function declareWindowPart(
             radius: handle.mount,
             height: handle.stand,
           },
-          at: [M.plus(handleX, handle.radius - handle.length / 2), handleY, mountZ],
+          at: [M.plus(handleX, M.less(handle.radius, M.times(0.5, handle.length))), handleY, mountZ],
           turn: facing("+z", "+x"),
           material: "steel",
           color: colors.handle,
@@ -288,7 +287,7 @@ export function declareWindowPart(
             radius: handle.mount,
             height: handle.stand,
           },
-          at: [M.plus(handleX, handle.length / 2 - handle.radius), handleY, mountZ],
+          at: [M.plus(handleX, M.less(M.times(0.5, handle.length), handle.radius)), handleY, mountZ],
           turn: facing("+z", "+x"),
           material: "steel",
           color: colors.handle,
@@ -307,7 +306,7 @@ export function declareWindowPart(
               mount: { at: [0, 0, 0], accepts: "base" },
             },
             sites: {
-              sillEdge: edgeSite(width, [0, sillY, wall / 2]),
+              sillEdge: edgeSite(width, [0, sillY, M.times(0.5, wall)]),
               aperture: apertureSite(
                 [width, height, wall],
                 [0, sillY, 0],

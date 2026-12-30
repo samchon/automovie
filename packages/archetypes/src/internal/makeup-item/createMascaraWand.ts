@@ -116,7 +116,7 @@ export function createMascaraWand(
       // Every row orders the lengths or widths of tube, cap, rod and brush.
       constraints: [
         {
-          terms: { capLength: 1 - end.length - root, skirtDepth: -1 },
+          terms: { capLength: difference<never>(difference<never>(1, end.length), root), skirtDepth: -1 },
           minimum: 0,
           reason: "The cap is closed beyond its skirt.",
         },

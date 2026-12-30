@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryCubicPieceOperations as Cubic,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -18,20 +19,24 @@ import type {
   IAutoMovieRigSolid,
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
+  IAutoMovieTolerance,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
-import { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
 import type { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import { AutoMovieKinematicsNumberWriting } from "../../services/AutoMovieKinematicsNumberWriting";
+import { directionsBetween } from "../frame-moving/directionsBetween";
+import { firstLaid } from "../least-work/firstLaid";
 import { prepareNamed } from "../rig-asking/prepareNamed";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import { takeStaged } from "../staged-answers/takeStaged";
+import { keptValues } from "../staging-reading/keptValues";
+import { listAtoms } from "../staging-reading/listAtoms";
 import { pairFriction } from "../staging-reading/pairFriction";
 import { relationMomentStart } from "../staging-reading/relationMomentStart";
 import type { IRollingPair } from "../surface-rolling/IRollingPair";
@@ -42,18 +47,21 @@ import type { IContactRound } from "./IContactRound";
 import type { IMovementSource } from "./IMovementSource";
 import type { IMovingContact } from "./IMovingContact";
 import type { IPhaseContactReader } from "./IPhaseContactReader";
+import type { IPreparedTouch } from "./IPreparedTouch";
 import type { IRelationSide } from "./IRelationSide";
 import type { ISitePlace } from "./ISitePlace";
 import { changesDuring } from "./changesDuring";
 import { collectPhaseLinks } from "./collectPhaseLinks";
-import { findBodyPieces } from "./findBodyPieces";
+import { firstContactPieces } from "./firstContactPieces";
 import { followContact } from "./followContact";
 import { listCarriers } from "./listCarriers";
+import { listContactSpans } from "./listContactSpans";
 import { listMovementKnots } from "./listMovementKnots";
 import { outlineContactArea } from "./outlineContactArea";
 import { placeRelationSide } from "./placeRelationSide";
 import { placeRelationSites } from "./placeRelationSites";
 import { preparePhasePlacing } from "./preparePhasePlacing";
+import { prepareRestingValues } from "./prepareRestingValues";
 import { readContactAt } from "./readContactAt";
 import { readContactPass } from "./readContactPass";
 import { readContactSliding } from "./readContactSliding";
@@ -74,12 +82,17 @@ const UP: Vector = { x: 0, y: 1, z: 0 };
  * the phase when the contact anchor `(own, upright)` on the bearer changes, while repeated slip
  * probes on the phase knot grid share body tree sweeps and side placements across contacts and
  * outer samples.
+ *
+ * @param select Share immutable shapes with other contact and distance readers of this motion.
+ * @param once Read one pose only. Skip preparing pairs for later poses.
  */
 export function preparePhaseContacts(
-  props: Omit<AutoMovieKinematicsContactReading.IProps, "second">,
+  props: Omit<AutoMovieKinematicsContactReading.IProps, "second" | "side">,
+  select?: IPreparedTouch["select"],
+  once: boolean = false,
 ): IPhaseContactReader {
   const { staging, schedule, pieces, bodies, phase, slips = true } = props;
-  let prepare: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections> | undefined;
+  let prepare: IPreparedTouch["select"] | undefined = select;
   const {
     interval,
     relations,
@@ -91,6 +104,7 @@ export function preparePhaseContacts(
   const lasts: boolean = interval.end > interval.start;
   const bodySet: ReadonlySet<number> = new Set(bodies);
   const relationSides: (readonly [IRelationSide, IRelationSide])[] = [];
+  let movingBodies: Set<number> | undefined;
 
   // Prepare immutable relation topology, materials, load curves, knots, and finding-freedom once.
   const entries: IPhaseEntry[] = [];
@@ -157,6 +171,12 @@ export function preparePhaseContacts(
         : (staging.bodies[sideObj.body]!.rig.rig.sites?.[sideObj.site] ?? null);
     const siteA: IAutoMovieRigSite | null = siteOf(a);
     const siteB: IAutoMovieRigSite | null = siteOf(b);
+    const hold = statement.hold ?? siteA?.holds ?? siteB?.holds ?? {};
+    // With no translational constraint there is no reaction to locate.
+    if (hold.x?.type === "open" && hold.y?.type === "open" && hold.z?.type === "open") {
+      if (staticFindings.length) entries.push({ kind: "findings", findings: staticFindings });
+      continue;
+    }
     const matOf = (
       sideObj: IRelationSide,
       site: IAutoMovieRigSite | null,
@@ -208,14 +228,6 @@ export function preparePhaseContacts(
           }
         : null;
 
-    const slipKnown: boolean =
-      slips && lasts && isKnownSlipSide(order[0]) && isKnownSlipSide(order[1]);
-    const followFindingFree: boolean = proveFollowFindingFree(
-      props,
-      interval,
-      order[0],
-    );
-    const hold = statement.hold ?? siteA?.holds ?? siteB?.holds ?? {};
     const translationAxes: readonly (readonly ["x" | "y" | "z", Vector])[] = [
       ["x", { x: 1, y: 0, z: 0 }],
       ["y", { x: 0, y: 1, z: 0 }],
@@ -237,9 +249,16 @@ export function preparePhaseContacts(
         );
       })
       .map(([, axis]) => axis);
+    const slipKnown: boolean = slips && lasts && slidingLocalAxes.length > 0 &&
+      friction !== null && friction < Infinity &&
+      isKnownSlipSide(order[0]) && isKnownSlipSide(order[1]);
 
-    const distanceTolerance: number =
-      statement.tolerance?.distance ?? tolerance.distance;
+    const limits: IAutoMovieTolerance = {
+      distance: statement.tolerance?.distance ?? tolerance.distance,
+      angle: statement.tolerance?.angle ?? tolerance.angle,
+      time: statement.tolerance?.time ?? tolerance.time,
+    };
+    const distanceTolerance: number = limits.distance;
     const holdsAllTranslations: boolean =
       statement.meet === "frames" &&
       translationAxes.every(([name]) => {
@@ -266,6 +285,17 @@ export function preparePhaseContacts(
     const isFrameJoint: boolean = rigid || (holdsAllTranslations &&
       (isOffSiteSurface(a, siteA, distanceTolerance) ||
         isOffSiteSurface(b, siteB, distanceTolerance)));
+    // A held surface slip alone gives no location. A known in-plane
+    // offset, however, belongs to the turning frame. Reconstruct that
+    // frame first and apply its site offset on the requested side.
+    const turns = openRotation || (["turnX", "turnY", "turnZ"] as const).some((name) => {
+      const direction = hold[name];
+      return direction?.type === "bounded" || (direction?.type === "held" &&
+        direction.value !== undefined && typeof direction.value !== "number");
+    });
+    const pivots = turns && !isFrameJoint && (statement.meet === "surfaces"
+      ? resolved.rests?.every((rest) => rest !== null) === true
+      : holdsAllTranslations);
 
     relationSides.push(sides);
     entries.push({
@@ -277,7 +307,7 @@ export function preparePhaseContacts(
       solids: [solidOf(a, siteA), solidOf(b, siteB)],
       borne,
       order,
-      distanceTolerance,
+      limits,
       friction,
       slidingFriction,
       mostLimit,
@@ -287,6 +317,7 @@ export function preparePhaseContacts(
       isSurfaces: statement.meet === "surfaces",
       isFrameJoint,
       openRotation,
+      pivots,
       frames: [frames[0]!, frames[1]!],
       openLocalAxes,
       slidingLocalAxes,
@@ -294,7 +325,6 @@ export function preparePhaseContacts(
       round: null,
       knots: null,
       slipKnown,
-      followFindingFree,
       anchor: null,
       slipGrid: [],
       roundUnknown: false,
@@ -305,6 +335,13 @@ export function preparePhaseContacts(
     });
   }
 
+  if (!relationSides.length) {
+    const findings: readonly StagedFinding[] = entries.flatMap((entry) =>
+      entry.kind === "findings" ? entry.findings : [],
+    );
+    const empty = () => answerWith([], findings);
+    return { readAt: empty, readInstant: empty };
+  }
   const phaseLinks: ReadonlyMap<number, Int32Array | null> | undefined =
     collectPhaseLinks(staging, pieces, interval, relationSides);
   const phaseKnots: Set<number> = new Set([interval.start, interval.end]);
@@ -312,47 +349,106 @@ export function preparePhaseContacts(
     SERVICE,
     staging,
     pieces,
-    slips && lasts,
+    entries.some((entry) => entry.kind === "relation" && entry.slipKnown),
     phaseLinks,
     phaseKnots,
   );
 
   let carriers: ReturnType<typeof listCarriers> | undefined;
-  let resting: Map<number, Float64Array> | undefined;
+  const spans = new Map<IAutoMovieResolvedFrame, ReturnType<typeof listContactSpans>>();
+  let resting: ReturnType<typeof prepareRestingValues> | undefined;
+  let firstOf: ReturnType<typeof firstLaid> | undefined;
   /** Neither of both changes over the seconds of the phase. */
   const source: IMovementSource = {
-    staging, schedule, pieces, phase,
-    carriers: () => (carriers ??= listCarriers(props)),
-    resting: (statement) => {
-      if (!resting) {
-        resting = new Map();
-        for (
-          const one of
-          AutoMovieKinematicsContactPlacing.place({ staging, schedule, pieces }).value
-        )
-          if (!resting.has(one.statement))
-            resting.set(one.statement, one.values);
+    staging, schedule, pieces, phase, placingAt,
+    firstOf: (body) => (firstOf ??= firstLaid(pieces))(body),
+    spansOf: (side) => {
+      let known = spans.get(side.frame);
+      if (!known) {
+        known = listContactSpans(staging, pieces, interval, side);
+        spans.set(side.frame, known);
+        for (const { stretch } of known) phaseKnots.add(stretch.end);
       }
-      return resting.get(statement);
+      return known;
     },
+    carriers: () => (carriers ??= listCarriers(props)),
+    resting: (statement, findings) =>
+      (resting ??= prepareRestingValues({ staging, schedule, pieces }))(statement, findings),
   };
 
+  // The preceding phase may use another holder. Its sweep cannot use
+  // the link mask prepared for this phase. Share each reference time
+  // across relations, but never with a placement on the opposite side.
+  let history: ReturnType<typeof preparePhasePlacing> | undefined;
+  const remembered = new Map<number, IBodyPlacing>();
+  for (const entry of entries) {
+    if (entry.kind !== "relation" || entry.isSurfaces || entry.sides.some((one) => one.slides)) continue;
+    const resolved = staging.statements[entry.relation]!;
+    const { statement } = resolved;
+    if (statement.type !== "relation" || !statement.hold ||
+      !Object.values(statement.hold).some((one) => one?.type === "kept")) continue;
+    const byMoment = new Map<number, Float64Array>();
+    const held = new Map<number, number>();
+    const findings: StagedFinding[] = [];
+    for (const { moment, of } of keptValues(listAtoms(resolved))) {
+      if (of.type !== "direction") continue;
+      const at = schedule.seconds[moment]!;
+      if (!Number.isFinite(at)) continue;
+      let six = byMoment.get(at);
+      if (!six) {
+        let placing = remembered.get(at);
+        if (!placing) {
+          history ??= preparePhasePlacing(SERVICE, staging, pieces, false);
+          const state = history(interval, at, false, at === schedule.seconds[0] ? "right" : "left");
+          placing = {
+            begun: state.begun,
+            side: at === schedule.seconds[0] ? "right" : "left",
+            now: (body) => {
+              const own = staging.bodies[body]!;
+              if (!own.start || schedule.seconds[own.from] !== at) return state.now(body);
+              // A newly introduced body has no incoming piece. Its
+              // declared start supplies the missing side of the cut.
+              return state.begun(body);
+            },
+          };
+          remembered.set(at, placing);
+        }
+        const frames = entry.frames.map((frame) => takeStaged(
+          placeRelationSide(SERVICE, source, frame, placing!.now, at, placing!.side), findings,
+        ));
+        if (!frames[0] || !frames[1]) break;
+        six = directionsBetween(frames[0].at, frames[1].at);
+        byMoment.set(at, six);
+      }
+      const axis = Reading.DIRECTION_NAMES.indexOf(of.direction);
+      held.set(axis, six[axis]!);
+    }
+    entry.kept = held;
+    if (findings.length) entry.staticFindings = [...entry.staticFindings, ...findings];
+  }
+
   function placePair(
+    movement: IMovementSource,
     order: readonly [IRelationSide, IRelationSide],
-    { now }: IBodyPlacing,
+    { now, side }: IBodyPlacing,
     at: number,
   ): IPlacedPair | null {
-    const bearer = placeRelationSide(SERVICE, source, order[0].frame, now, at);
+    const bearer = placeRelationSide(SERVICE, movement, order[0].frame, now, at, side);
     if (!bearer.success) return null;
-    const other = placeRelationSide(SERVICE, source, order[1].frame, now, at);
+    const other = placeRelationSide(SERVICE, movement, order[1].frame, now, at, side);
     return other.success ? [bearer.value, other.value] : null;
   }
 
   function isKnownSlipSide({ body, slides }: IRelationSide): boolean {
     if (slides) return false;
-    const own: IAutoMovieResolvedPieces | undefined =
-      body < 0 ? undefined : findBodyPieces(pieces, body, interval);
-    return body < 0 || (own ? own.place !== null : staging.bodies[body]!.fixed);
+    if (body < 0 || staging.bodies[body]!.fixed) return true;
+    if (!movingBodies) {
+      movingBodies = new Set();
+      for (const one of pieces)
+        if (one.place && one.attitude && one.interval.start < interval.end && one.interval.end > interval.start)
+          movingBodies.add(one.body);
+    }
+    return movingBodies.has(body);
   }
 
   function evaluate(
@@ -365,6 +461,8 @@ export function preparePhaseContacts(
     readonly findings: readonly StagedFinding[];
   } {
     const placing: IBodyPlacing = placingAt(interval, second, false, side);
+    const outward = (second === interval.start && side === "left") ||
+      (second === interval.end && side === "right");
     const contacts: AutoMovieKinematicsMassMovement.IContact[] = [];
     const instant: AutoMovieKinematicsMassSupport.IContact[] = [];
     const findings: StagedFinding[] = [];
@@ -382,7 +480,7 @@ export function preparePhaseContacts(
         sides,
         borne,
         order,
-        distanceTolerance,
+        limits,
         friction,
         slidingFriction,
         mostLimit,
@@ -396,13 +494,15 @@ export function preparePhaseContacts(
         openLocalAxes,
         slidingLocalAxes,
         slipKnown,
-        followFindingFree,
       } = entry;
+      const distanceTolerance: number = limits.distance;
+      const movement: IMovementSource = entry.movement ??= { ...source, tolerance: limits };
 
+      let placement: IMovingContact.IPlacement | undefined;
       const placed: readonly [ISitePlace, ISitePlace] | null = takeStaged(
         placeRelationSites(
           SERVICE,
-          source,
+          movement,
           interval,
           placing,
           second,
@@ -411,11 +511,22 @@ export function preparePhaseContacts(
           borne,
           entry.sites,
           entry.solids,
+          wantMoves && (entry.pivots || slidingLocalAxes.length > 0)
+            ? (one) => { placement = one; }
+            : undefined,
+          entry.kept,
+          findings,
         ),
         findings,
       );
       if (!placed) continue;
       const [bearer, other] = placed;
+      if (!entry.touch && (!once || entries.length > 1) &&
+        (bearer.solid || other.solid) && (!isFrameJoint || openRotation) &&
+        bearer.site?.surface.type !== "patch" && other.site?.surface.type !== "patch") {
+        prepare ??= AutoMoviePhysicsClearancePreparing.prepareSelections();
+        entry.touch = { select: prepare, once };
+      }
       let found: ReturnType<typeof outlineContactArea> | null = null;
       let area: {
         readonly corners: readonly Vector[];
@@ -477,13 +588,11 @@ export function preparePhaseContacts(
             }
           }
         } else {
-          if (bearer.solid || other.solid)
-            prepare ??= AutoMoviePhysicsClearancePreparing.prepareSelections();
           const outlined = outlineContactArea(
             bearer,
             other,
             distanceTolerance,
-            prepare,
+            entry.touch,
           );
           if (typeof outlined === "string") {
             const lined: ISitePlace | undefined = [bearer, other].find(
@@ -502,13 +611,11 @@ export function preparePhaseContacts(
           }
         }
       } else {
-        if (bearer.solid || other.solid)
-          prepare ??= AutoMoviePhysicsClearancePreparing.prepareSelections();
         found = outlineContactArea(
           bearer,
           other,
           distanceTolerance,
-          prepare,
+          entry.touch,
         );
         area =
           typeof found === "string"
@@ -521,7 +628,6 @@ export function preparePhaseContacts(
       }
       // By virtual work, a relation whose `hold` leaves translation axes `open` exerts zero
       // constraint force along any open axis:
-      // - 3 open axes -> no translation constraint at all -> omit.
       // - 1 open axis `u_open` with non-zero projection on `area.normal` (e.g. a prismatic
       //   guide rail `x, z` held, `y` open) -> bilateral lateral guide (`normal = u_open`,
       //   `force = 0`, `pull = Infinity`, `friction = Infinity`) enforcing `f · u_open === 0`
@@ -543,7 +649,6 @@ export function preparePhaseContacts(
         return anchorRotation;
       };
       if (openLocalAxes.length > 0) {
-        if (openLocalAxes.length === 3) continue;
         if (area.normal !== null) {
           const rotation: IAutoMovieQuaternion = getAnchorRotation();
           const openWorldAxes: readonly Vector[] = openLocalAxes.map((axis) =>
@@ -574,6 +679,9 @@ export function preparePhaseContacts(
             OPEN_NORMAL_TOL
           );
         });
+      const separated = typeof found === "string" &&
+        (entry.pivots || maySlide) && guideNormal === null &&
+        bearer.site?.surface.type === "patch" && other.site?.surface.type === "patch";
       if (typeof found === "string")
         findings.push(
           ...refuseMass(
@@ -581,7 +689,9 @@ export function preparePhaseContacts(
             "conflict",
             relation,
             "Two surfaces that lie on each other",
-            `Relation ${relation} states a contact that its sides do not have: ${found} It is taken to press at the place of the borne side.`,
+            `Relation ${relation} states a contact that its sides do not have: ${found} ${separated
+              ? "The separated patches transmit no load at this instant."
+              : "It is taken to press at the place of the borne side."}`,
             "Place the one side on the other, within its outline.",
           ).errors,
         );
@@ -649,7 +759,7 @@ export function preparePhaseContacts(
               rollingSlip,
               knots,
               slipFriction,
-              tolerance,
+              limits,
               () => { entry.roundUnknown = true; },
             );
             entry.roundSlidesComputed = true;
@@ -657,7 +767,7 @@ export function preparePhaseContacts(
           slides = entry.roundSlides;
           unknown = entry.roundUnknown;
         } else {
-          const pair: IPlacedPair | null = placePair(order, placing, second);
+          const pair: IPlacedPair | null = placePair(movement, order, placing, second);
           if (pair !== null) {
             const middle: Vector = V.mean(area.corners);
             const own: Vector = Rigid.prepareLocalPoint(pair[0].at)(middle);
@@ -675,7 +785,7 @@ export function preparePhaseContacts(
                   ? undefined
                   : entry.slipGrid[sample];
                 if (frames === undefined) {
-                  frames = placePair(order, placingAt(stretch, at, true), at);
+                  frames = placePair(movement, order, placingAt(stretch, at, true), at);
                   if (sample !== undefined) entry.slipGrid[sample] = frames;
                 }
                 if (!frames) return null;
@@ -707,7 +817,7 @@ export function preparePhaseContacts(
                 return V.addScaled(passed, up, -V.dot(passed, up));
               };
               slides =
-                traceContactSlides(slip, knots, slipFriction, tolerance, () => { unknown = true; });
+                traceContactSlides(slip, knots, slipFriction, limits, () => { unknown = true; });
               // Each direction curve can be as long as the whole grid.
               entry.anchor = { key: anchorKey, slides, unknown };
             }
@@ -727,34 +837,51 @@ export function preparePhaseContacts(
       if (known && round !== null) {
         if (!entry.roundPassComputed) {
           entry.roundPass = readContactPass(
-            source,
+            movement,
             interval,
             relation,
             round.borne,
             knots,
+            () => { entry.passUndecided = true; },
           );
           entry.roundPassComputed = true;
         }
         passes = entry.roundPass;
+        if (entry.passUndecided)
+          findings.push({
+            ...refuseMass(
+              SERVICE, "undecided", relation, "The force transmitted through a turning axle",
+              `Relation ${relation} has no resolved axle direction or force curve over this phase. The contact retains only its friction limits.`,
+              "Supply the wheel placements and separate the changes of axle motion in time.",
+            ).errors[0]!,
+            severity: "warning",
+          });
       }
 
       let patches: IMovingContact["patches"];
       const moves: IAutoMovieResolvedPieces | null =
-        wantMoves || !followFindingFree
+          lasts && (wantMoves || outward ||
+            !(entry.followFindingFree ??= proveFollowFindingFree(movement, interval, order[0])))
           ? takeStaged(
               followContact(
                 SERVICE,
-                source,
+                movement,
                 interval,
                 second,
                 order,
                 placed,
                 area.corners,
-                lasts ? round : null,
-                slides.length > 0,
+                round,
+                slides.length > 0 ? "sliding" : maySlide ? "relative" : entry.pivots ? "pinned" : "fixed",
+                distanceTolerance,
+                side,
                 wantMoves && guideNormal === null
                   ? (pair) => {
-                      patches = pair;
+                      patches = {
+                        ...pair,
+                        ...(placement && { placement }),
+                        ...(separated && { separatedAtAnchor: true }),
+                      };
                     }
                   : undefined,
               ),
@@ -762,6 +889,15 @@ export function preparePhaseContacts(
             )
           : null;
 
+      // Without relative motion followContact may return no curves. Keep
+      // a failed intersection out of static support and allow a later cut.
+      if (wantMoves && separated && !patches)
+        patches = {
+          sites: placed,
+          motions: [null, null],
+          separatedAtAnchor: true,
+          tolerance: distanceTolerance,
+        };
       const full: IMovingContact =
         guideNormal !== null
           ? {
@@ -792,19 +928,27 @@ export function preparePhaseContacts(
               },
               moves,
               ...(patches ? { patches } : {}),
-              ...(load?.curve ? { load: load.curve } : {}),
+              ...(wantMoves && load?.curve ? { load: load.curve } : {}),
               ...(slides.length > 0 ? { slides } : {}),
               ...(passes ? { passes } : {}),
             };
       if (wantMoves) contacts.push(full);
-      else instant.push(readContactAt(full, { begin: second, end: second, side }, 0));
+      // A full reader still needs the pair to find later intersections.
+      // A partial instant result must never offer the lost face as support.
+      else if (!separated) {
+        // The anchored load was already sampled from this side. Only slip
+        // and axle curves need conversion to instantaneous constraints.
+        instant.push(slides.length || passes
+          ? readContactAt(full, { begin: second, end: second, side }, 0)
+          : full.at);
+      }
     }
 
     return { contacts, instant, findings };
   }
 
   return {
-    readAt: (second, side) => {
+    readAt: (second = interval.start, side) => {
       const { contacts, findings } = evaluate(second, true, side);
       return answerWith(contacts, findings);
     },
@@ -962,11 +1106,12 @@ function proveFollowFindingFree(
     if (visited.has(cur.body)) return false;
     visited.add(cur.body);
 
-    const own: IAutoMovieResolvedPieces | undefined = findBodyPieces(
+    const own: IAutoMovieResolvedPieces | undefined = firstContactPieces(
       pieces,
       cur.body,
       interval,
     );
+    if (own && (own.interval.start > interval.start || own.interval.end < interval.end)) return false;
     if (!own?.place || !own.attitude) return true;
     const holder = findHolderSide(staging, own);
     if (holder === "error") return false;
@@ -1011,7 +1156,7 @@ function proveFixedBodyChainCovered(
   while (body >= 0) {
     if (seen.has(body)) return false;
     seen.add(body);
-    const own: IAutoMovieResolvedPieces | undefined = findBodyPieces(
+    const own: IAutoMovieResolvedPieces | undefined = firstContactPieces(
       pieces,
       body,
       interval,
@@ -1106,13 +1251,16 @@ type IPhaseEntry =
   | {
       readonly kind: "relation";
       readonly relation: number;
-      readonly staticFindings: readonly StagedFinding[];
+      staticFindings: readonly StagedFinding[];
+      kept?: ReadonlyMap<number, number>;
       readonly sides: readonly [IRelationSide, IRelationSide];
       readonly sites: readonly [IAutoMovieRigSite | null, IAutoMovieRigSite | null];
       readonly solids: readonly (IAutoMovieRigSolid | undefined)[];
+      touch?: IPreparedTouch;
       readonly borne: 0 | 1;
       readonly order: readonly [IRelationSide, IRelationSide];
-      readonly distanceTolerance: number;
+      readonly limits: IAutoMovieTolerance;
+      movement?: IMovementSource;
       readonly friction: number | null;
       readonly slidingFriction: number | null;
       readonly mostLimit: number | null;
@@ -1122,6 +1270,7 @@ type IPhaseEntry =
       readonly isSurfaces: boolean;
       readonly isFrameJoint: boolean;
       readonly openRotation: boolean;
+      readonly pivots: boolean;
       readonly frames: readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
       readonly openLocalAxes: readonly Vector[];
       readonly slidingLocalAxes: readonly Vector[];
@@ -1129,7 +1278,7 @@ type IPhaseEntry =
       round: IContactRound | null;
       knots: readonly number[] | null;
       readonly slipKnown: boolean;
-      readonly followFindingFree: boolean;
+      followFindingFree?: boolean;
       readonly slipGrid: (IPlacedPair | null)[];
       roundUnknown: boolean;
       anchor: {
@@ -1140,5 +1289,6 @@ type IPhaseEntry =
       roundSlidesComputed: boolean;
       roundSlides: readonly AutoMovieKinematicsMassMovement.ISlide[];
       roundPassComputed: boolean;
+      passUndecided?: boolean;
       roundPass: AutoMovieKinematicsMassMovement.IPass | undefined;
     };

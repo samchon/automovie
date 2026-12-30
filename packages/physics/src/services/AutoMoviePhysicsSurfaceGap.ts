@@ -48,7 +48,7 @@ export namespace AutoMoviePhysicsSurfaceGap {
    * Prove that two surfaces keep more than a distance.
    *
    * Boxes in the frames of both are tried first, and the triangles only where these do not
-   * suffice. No vertex of an unbent surface is carried into the world.
+   * suffice. An unbent surface keeps its local tree. Only surviving triangle pairs need world corners.
    *
    * @reference [FCL](https://github.com/flexible-collision-library/fcl): the descent of two trees
    *   to the least distance, each in the frame of its own surface
@@ -93,7 +93,9 @@ export namespace AutoMoviePhysicsSurfaceGap {
     readonly unsure: number;
   }
 
-  /** Join the ends of a way. What its proofs need of it alone is worked out once for all pairs. */
+  /**
+   * Join the ends of a way. What its proofs need of it alone is worked out once for all pairs.
+   */
   export function prepareWay(props: IWayProps): IWay {
     return prepareGapWay(props);
   }

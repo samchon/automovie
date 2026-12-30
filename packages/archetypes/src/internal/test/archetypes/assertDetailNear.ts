@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 
 import type { AutoMovieArchetypeDetail } from "../../../models/core/AutoMovieArchetypeDetail";
 import { assertDetailSelection } from "./assertDetailSelection";
-import { showsPart } from "./showsPart";
 
 /**
  * The outermost points that a purposeful cut leaves of a part, in metres from the middle of the
@@ -28,12 +27,12 @@ export function assertDetailNear<Id extends string, D extends string>(
   states: readonly IAutoMovieModelReader.IState[] = [],
   cuts: Readonly<Record<string, Cut>> = {},
 ): (part: string) => readonly IAutoMovieVector3[] {
-  const { high, drawn: published, names: named, before, after, dimensions } = assertDetailSelection(create, parts[0]!, states);
+  const { drawn: published, names: named, before, after, shows } = assertDetailSelection(create, parts[0]!, states);
   // A test may describe a row as a whole or require each numbered copy.
   // For the latter, count only copies whose geometry actually changed.
   const names = named.flatMap((name) => {
     if (parts.includes(name)) return [name];
-    const copies = [...published].filter((copy) => showsPart(high, name, copy, dimensions));
+    const copies = [...published].filter((copy) => shows(name, copy));
     assert.ok(copies.length, name);
     return copies;
   });

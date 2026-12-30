@@ -6,6 +6,8 @@ import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/h
 export const TABLETOP_SOCIAL_PROPS_UNITS: Readonly<
   Record<AutoMovieArchetypeTabletopSocialProps.Dimension, AutoMovieModelUnit>
 > = {
+  cards: "",
+  matches: "",
   cardWidth: "m",
   cardLength: "m",
   cardThickness: "m",

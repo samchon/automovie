@@ -8,6 +8,7 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertDrawnSizes";
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
+import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeCord as Cord } from "./AutoMovieArchetypeCord";
@@ -50,10 +51,10 @@ test("joins a device to each end of the cord", () => {
       sites: { top: { at: [0, tall, 0], surface: { type: "point" } } },
     });
   const top = (use: string): IAutoMoviePartRef => A.ref(use, "top");
-  const joined = A.assemble({
+  const join = (length: number, matter?: Cord.IPartParams["matter"]) => A.assemble({
     base: "cord",
     uses: {
-      cord: A.use(Cord.part({ length: 1 })),
+      cord: A.use(Cord.part({ length, matter })),
       lamp: A.use(device(0.1)),
       plug: A.use(device(0.06)),
     },
@@ -66,10 +67,27 @@ test("joins a device to each end of the cord", () => {
     sites: { lamp: top("lamp"), plug: top("plug") },
   });
   // Each device continues the line past its end.
-  readObjects({ joined }, ({ site, extent }) => {
+  const matter = { stretch: null, bend: 0.0004, twist: 0.0002, damping: 0.9, source: "line test" };
+  readObjects({ joined: join(1), measured: join(1.2, matter) }, ({ site, extent }) => {
+    assertTriple(site("measured", "lamp").at, [0.7, 0.01, 0], "lamp after lengthening");
+    assertTriple(site("measured", "plug").at, [-0.66, 0.01, 0], "plug after lengthening");
     assertTriple(site("joined", "lamp").at, [0.6, 0.01, 0], "far side of the lamp");
     assertTriple(site("joined", "plug").at, [-0.56, 0.01, 0], "far side of the plug");
     const { min, max } = extent("joined");
     assert.ok(Math.abs(max.x - 0.6) <= 1e-9 && Math.abs(min.x + 0.56) <= 1e-9);
   });
+});
+
+test("binds measured line properties to line in Cord", () => {
+  const matter = { stretch: null, bend: 0.0004, twist: 0.0002, damping: 0.9, source: "line test" };
+  const part = Cord.part({ matter });
+  const measured = Object.entries(partYields(part));
+  assert.equal(measured.length, 1);
+  for (const [name, value] of measured) {
+    assert.match(name, /line/);
+    assert.equal(value.type, "cord");
+    assert.deepEqual(value.matter, matter);
+    assert.equal(value.held.length, 0);
+  }
+  assert.deepEqual(Object.keys(partYields(Cord.part())), []);
 });

@@ -9,6 +9,7 @@ import type { IHumanFold } from "./IHumanFold";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { layHumanThigh } from "./layHumanThigh";
+import { measureHumanThighWall } from "./measureHumanThighWall";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 import { shapeHumanFold } from "./shapeHumanFold";
 import { tapeHumanPoints } from "./tapeHumanPoints";
@@ -18,6 +19,32 @@ const SEAT: number = 0;
 const TAPE: number = 0.25;
 const FREE: number = 0.5;
 const CLEAR: number = 7;
+
+test.each([6, 354, 21, 339, 352.5])("the medial support finds a crossing centred at %s degrees between clear rays", (centre) => {
+  const reads: number[] = [];
+  const distance = (turn: number): number => {
+    reads.push(turn);
+    const delta = (turn - centre + 540) % 360 - 180;
+    return 1 - (delta / 3) ** 2;
+  };
+  const support = measureHumanThighWall(distance, 0, true);
+  assert.equal(support, 1);
+  assert.equal(reads.length, 25);
+  assert.equal(reads.at(-1), centre);
+  assert.equal(measureHumanThighWall((turn) => Math.min(0, distance(turn)), 0, true), 0);
+  assert.equal(measureHumanThighWall(distance, centre, false), 1);
+});
+
+test("staggered bearings stay clear through the seat, rising fold and free thigh", () => {
+  for (let i = 1; i < 16; ++i) {
+    const place = SEAT + i * (FREE - SEAT) / 16;
+    for (let k = 0; k < 42; ++k) {
+      const turn = (k + (i % 2 ? 0.25 : 0.75)) * 360 / 42;
+      const [x] = thigh.at(place, turn);
+      assert.ok(x >= CLEAR - 1e-6, `${place} at ${turn} degrees reaches ${x}`);
+    }
+  }
+});
 const BODY = { hipCircumference: 940, thighCircumference: 560 } as Parameters<typeof prepareHumanLimbTube>[3];
 
 /** A round tube round straight bones, as broad as the girth makes it. */

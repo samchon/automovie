@@ -30,8 +30,8 @@ export function createHeadband(
   const painted = { ...HAIR_CLIP_COLORS, ...colors };
   /** The two ends, where the arch has closed in again below its widest place. */
   const tips = [
-    { id: "leftTip", sign: 1, angle: -closing },
-    { id: "rightTip", sign: -1, angle: 180 + closing },
+    { id: "leftTip", sign: 1, angle: scaled<never>(-1, closing) },
+    { id: "rightTip", sign: -1, angle: sum<never>(180, closing) },
   ] as const;
   const thickness = quantity("thickness");
   const tube = scaled(0.5, thickness);
@@ -61,8 +61,8 @@ export function createHeadband(
                 x: sum(scaled(0.5, quantity("width")), tube),
                 y: sum(quantity("height"), tube),
               },
-              from: -closing,
-              to: 180 + closing,
+              from: scaled<never>(-1, closing),
+              to: sum<never>(180, closing),
             },
           ],
         },

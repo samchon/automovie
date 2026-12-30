@@ -27,3 +27,8 @@ export interface ITackForm<
     Record<string, { readonly value: number; readonly limit: IAutoMovieModelLimit }>
   >;
 }
+
+export namespace ITackForm {
+  /** A fitting or size whose measures the compiler binds in the wearer's draw. */
+  export type Bound<T> = IAutoMovieModelDeclaration.IBind<T, string>;
+}

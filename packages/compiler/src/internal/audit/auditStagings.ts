@@ -51,7 +51,7 @@ export function auditStagings(
         result.warnings ?? []
       ).filter(({ kind }) => kind === "uncalculated" || kind === "undecided");
       // Count existing `undecided` round findings by structured solver witness so an
-      // unrelated `undecided` finding never suppresses exhausted rounds, and duplicate
+      // unrelated `undecided` finding never suppresses unsettled rounds, and duplicate
       // rounds are deduplicated strictly one-for-one without prose scraping.
       const matchedRounds: Map<string, number> = new Map();
       for (const entry of [...errors, ...openWarnings]) {
@@ -138,7 +138,7 @@ function roundKey(
 ): string | null {
   if (
     kind !== "undecided" ||
-    termination !== "exhausted" ||
+    (termination !== "exhausted" && termination !== "stalled") ||
     witness?.interval === undefined ||
     witness.measured === undefined ||
     witness.unit === undefined ||
@@ -147,6 +147,7 @@ function roundKey(
     return null;
   // JSON alone gives an infinite size the text of a missing one.
   return JSON.stringify([
+    termination,
     witness.task,
     String(witness.interval.start),
     String(witness.interval.end),

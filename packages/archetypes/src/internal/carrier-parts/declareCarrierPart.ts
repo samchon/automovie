@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 import { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { swordFigures } from "../blade-parts/swordFigures";
 import { CARRIER_DRESS } from "../costume-fittings/CARRIER_DRESS";
@@ -98,21 +99,21 @@ function carrierOf(
 }
 
 type SheathFigures = Readonly<
-  Record<"length" | "width" | "thickness" | "wall" | "throat" | "throatLip" | "mass", number>
+  Record<"length" | "width" | "thickness" | "wall" | "throat" | "throatLip" | "mass", IObjectPart.Measure>
 >;
 
 /** The length and the width of a carrier made to the blade of a sword part. */
 function fitted(
   blade: AutoMovieArchetypeHolster.Blade,
-): Readonly<Record<"length" | "width", number>> {
+): Readonly<Record<"length" | "width", IObjectPart.Measure>> {
   const { kind, model } = HOLSTER_SWORDS[blade];
   const { bladeLength, bladeWidth } = swordFigures(kind, model, AutoMovieArchetypeSword.REFERENCE);
   return {
-    length: bladeLength + HOLSTER_BLADE_FIT.length,
-    width: bladeWidth + HOLSTER_BLADE_FIT.width,
+    length: MEASURE.plus(bladeLength, HOLSTER_BLADE_FIT.length),
+    width: MEASURE.plus(bladeWidth, HOLSTER_BLADE_FIT.width),
   };
 }
 
-function weighed(kg: number | undefined, object: IObjectPart): IObjectPart {
+function weighed(kg: IObjectPart.Measure | undefined, object: IObjectPart): IObjectPart {
   return kg === undefined ? object : { ...object, kg };
 }

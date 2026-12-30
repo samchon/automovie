@@ -8,6 +8,7 @@ export default {
       root: "src",
       files: ["**/*.ts", "!internal/**", "!**/*.test.ts"],
       symbol: "function",
+      evidenceFiles: ["predicate/**/*.md"],
       reference: {
         type: "markdown",
         files: [".agents/skills/contracts/clauses.md"],

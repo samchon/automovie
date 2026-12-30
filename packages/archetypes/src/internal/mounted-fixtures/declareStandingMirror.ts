@@ -96,7 +96,7 @@ export function declareStandingMirror(
           ),
           rodPart<Dimension>(
             `pin-${name}`,
-            scaled(0.5 * build.pin, panel),
+            scaled(build.pin, scaled(0.5, panel)),
             { x: scaled(side, difference(half, scaled(0.5, post))), y: pivot },
             { x: scaled(side, edge), y: pivot },
             colors.iron,
@@ -106,7 +106,7 @@ export function declareStandingMirror(
       ),
       rodPart<Dimension>(
         "rail",
-        scaled(0.5 * build.rail, foot),
+        scaled(build.rail, scaled(0.5, foot)),
         { x: scaled(-1, difference(half, post)), y: scaled(0.5, foot) },
         { x: difference(half, post), y: scaled(0.5, foot) },
         colors.wood,

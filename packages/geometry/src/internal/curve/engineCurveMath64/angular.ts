@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { slopes } from "./slopes";
+import { fieldSlopes } from "./fieldSlopes";
 
 /**
  * Periodic scalar PCHIP slopes over angular widths.
@@ -19,23 +19,19 @@ export function angular(
     ...phases,
     phases.at(-1)! + widths[0]!,
   ];
-  const rows: AutoMovieVector3Tuple[] = [
-    points.at(-1)!,
-    ...points,
-    points[0]!,
-    points[1]!,
+  const rows: readonly AutoMovieVector3Tuple[][] = [
+    [points.at(-1)!],
+    ...points.map((p: AutoMovieVector3Tuple): AutoMovieVector3Tuple[] => [p]),
+    [points[0]!],
+    [points[1]!],
   ];
-  const out: AutoMovieVector3Tuple[] = points.map(
-    (): AutoMovieVector3Tuple => [0, 0, 0],
+  const derivatives: AutoMovieVector3Tuple[][] = fieldSlopes(xs, rows);
+  const out: AutoMovieVector3Tuple[] = new Array<AutoMovieVector3Tuple>(
+    points.length,
   );
-  for (let k: number = 0; k < 3; k++) {
-    const d: number[] = slopes(
-      xs,
-      rows.map((p: AutoMovieVector3Tuple): number => p[k]!),
-    );
-    out.forEach((p: AutoMovieVector3Tuple, i: number): void => {
-      p[k] = d[i + 1]! / 3;
-    });
+  for (let i: number = 0; i < points.length; ++i) {
+    const d: AutoMovieVector3Tuple = derivatives[i + 1]![0]!;
+    out[i] = [d[0] / 3, d[1] / 3, d[2] / 3];
   }
   return out;
 }

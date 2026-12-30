@@ -12,6 +12,7 @@ export namespace AutoMovieArchetypeChain {
   }
   export interface IArm extends IRoot {
     readonly socket: string;
+    /** Connected in Object.keys order, with integer indices first in ascending order. */
     readonly links: Readonly<Record<string, Omit<IMountedPart, "at"> & { readonly tip: string }>>;
   }
   export interface IPlan extends IRoot {
@@ -22,11 +23,12 @@ export namespace AutoMovieArchetypeChain {
      * own parts independently of these surfaces.
      */
     readonly cages?: IAutoMoviePartAssembly["cages"];
-    readonly places: Readonly<Record<string, { readonly at: IAutoMoviePartRef; readonly side: string; readonly phase: number }>>;
+    readonly places: Readonly<Record<string, { readonly at: IAutoMoviePartRef; readonly side: string }>>;
   }
   export interface IBody {
     readonly part: IAutoMoviePartAssembly;
-    readonly limbs: Readonly<Record<string, { readonly joint: string; readonly side: string; readonly phase: number }>>;
+    /** The join of each copy, also its control when the limb moves. */
+    readonly limbs: Readonly<Record<string, { readonly joint: string; readonly side: string }>>;
   }
 
   /** Attach links in order, keeping each rest turn in the two joining ports. */
@@ -39,7 +41,7 @@ export namespace AutoMovieArchetypeChain {
     return declareChainGrowth(root, branches);
   }
 
-  /** Repeat one limb definition at keyed ports and return the side and phase of each. */
+  /** Repeat one limb definition at keyed ports and return the side and join of each. */
   export function bodyPlan(input: IPlan): IBody {
     return declareChainBodyPlan(input);
   }

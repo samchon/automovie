@@ -4,8 +4,10 @@ import {
 import type { IAutoMovieErrorBase, IAutoMovieStagingAnswer, IAutoMovieStagingCondition } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
+import { buffer } from "node:stream/consumers";
 import { test } from "vitest";
 
+import { compressedBake } from "../../../scripts/bake";
 import { bakedFile } from "../../stage/bakedFile";
 import { FLOOR, START, frame, mark, place } from "../catalog/stage";
 import type { IPreparedMotion } from "./IPreparedMotion";
@@ -57,7 +59,7 @@ test("Retain pour carry and fingertip witnesses through changes in support and g
       ],
     });
     assert.ok(result.value, JSON.stringify(result.findings));
-    const bytes = await bakedFile.write(result.value);
+    const bytes = await buffer(compressedBake(result.value));
     const saved = await bakedFile.read<IPreparedMotion>(new Blob([new Uint8Array(bytes)]));
     const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
     assert.deepEqual(saved.checks.map((line) => line.split(",")[0]!).sort(compare), [...misses].sort(compare));
@@ -109,7 +111,7 @@ test("Pour and return preserve the reverse miss, timed grip and continuous place
       ],
     });
     assert.ok(result.value, JSON.stringify(result.findings));
-    const bytes = await bakedFile.write(result.value);
+    const bytes = await buffer(compressedBake(result.value));
     const saved = await bakedFile.read<IPreparedMotion>(new Blob([new Uint8Array(bytes)]));
     const expected = height === 0.17 && support === 0.85 ? ["pour", "return", "finger"] : shift ? ["finger"] : [];
     const conditionsOnly = saved.checks.filter((line) => /^(pour|return|finger),/.test(line));
@@ -244,7 +246,7 @@ test("Retain pour, carry and fingertip witnesses through changes in support and 
     take({ success: false, value: null, errors: [support, load] });
     return take({ success: false, value: "partial", errors: [grip] });
   });
-  const bytes = await bakedFile.write(result);
+  const bytes = await buffer(compressedBake(result));
   const saved = await bakedFile.read<typeof result>(new Blob([new Uint8Array(bytes)]));
   const report = describeMotion(saved.findings);
   assert.deepEqual(saved.findings, [support, load, grip]);
@@ -270,7 +272,7 @@ test("motion compilation reports every stage even when the final drawing is unav
 test("motion findings survive a baked partial result, a failed drawing and a clean replay", async () => {
   const asset = collectMotion((take) =>
     take({ success: false, value: "step", warnings: [warning], errors: [partial] }));
-  const bytes = await bakedFile.write(asset);
+  const bytes = await buffer(compressedBake(asset));
   const saved = await bakedFile.read<typeof asset>(new Blob([new Uint8Array(bytes)]));
   const failed = collectMotion((take) => take({ success: false, value: null, errors: [missing] }), saved.findings);
   assert.deepEqual(failed, { value: null, findings: [warning, partial, missing], errors: 2, warnings: 1 });

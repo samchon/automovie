@@ -3,6 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeIceHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeIceHockeyStick";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
+import { ellipsePoints } from "../object-parts/ellipsePoints";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { turnedFrame } from "../part-templates/turnedFrame";
@@ -40,14 +41,13 @@ export function declareIceHockeyStickPart(
   const thin: Measure = M.times(0.5, bladeThickness);
   const shaft: Measure = M.less(length, neck);
   const middle: Measure = M.plus(neck, M.times(0.5, shaft));
-  /** A point over the shaft's own middle line, across it and up it from the heel. */
-  const leaning = (across: Measure, up: Measure, z: Measure): IStandingBodies.Point => [
-    M.less(M.times(across, M.cosine(lean)), M.times(up, M.sine(lean))),
-    M.plus(M.times(across, M.sine(lean)), M.times(up, M.cosine(lean))),
-    z,
-  ];
+  const axis = ellipsePoints("hockeyShaft");
+  const neckEnd = axis.at("neck", neck, neck, lean);
+  const grip = axis.at("grip", middle, middle, lean);
+  const edge = M.times(0.5, width);
+  const side = axis.at("edge", edge, edge, lean);
   const stick = { material: "composite", weight: { type: "allocated" } } as const;
-  return declareStandingBodies({
+  const part = declareStandingBodies({
     base: "stick",
     bodies: {
       stick: {
@@ -58,7 +58,7 @@ export function declareIceHockeyStickPart(
             shape: { type: "bar", length: reach, bend: curve, width: head, depth: bladeThickness },
             at: [0, half, 0],
             // The bar runs out to the toe on its edge and bends toward the face.
-            turn: [Math.SQRT1_2, toe * Math.SQRT1_2, 0, 0],
+            turn: [Math.SQRT1_2, toe === 1 ? Math.SQRT1_2 : -Math.SQRT1_2, 0, 0],
           },
           shaft: {
             ...stick,
@@ -81,7 +81,11 @@ export function declareIceHockeyStickPart(
                     M.plus(half, M.times(across, half)),
                     M.times(front, thin),
                   ]),
-                  leaning(M.times(0.5 * across, width), neck, M.times(0.5 * front, depth)),
+                  [
+                    M.less(M.times(across, side.x), neckEnd.y),
+                    M.plus(M.times(across, side.y), neckEnd.x),
+                    M.times(M.times(0.5, front), depth),
+                  ],
                 ]),
               ).map(([x, y, z]) => ({ x, y, z })),
             },
@@ -89,13 +93,13 @@ export function declareIceHockeyStickPart(
         },
         sites: {
           grip: {
-            at: leaning(0, middle, 0),
+            at: [M.times(-1, grip.y), grip.x, 0],
             turn: facingAhead(M.plus(90, lean)),
             surface: { type: "span", length: shaft, radius: M.times(0.5, depth) },
           },
           blade: {
             // Half way to the toe the curve has gone a quarter of its way ahead.
-            at: [M.times(0.5 * toe, reach), half, M.plus(M.times(0.25, curve), thin)],
+            at: [M.times(M.times(0.5, toe), reach), half, M.plus(M.times(0.25, curve), thin)],
             turn: facingAhead(toe > 0 ? 0 : 180),
             surface: { type: "rectangle", width: reach, depth: head },
           },
@@ -104,4 +108,5 @@ export function declareIceHockeyStickPart(
     },
     totalKg: massKg,
   });
+  return axis.bind(part);
 }

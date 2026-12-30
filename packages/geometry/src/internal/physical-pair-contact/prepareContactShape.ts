@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { SEPARATION_SHARE } from "../shape-separation/SEPARATION_SHARE";
 import {
   preparePhysicalShapeBounds,
 } from "../physical-bounds/preparePhysicalShapeBounds";
@@ -75,7 +77,23 @@ export function prepareContactShape(
     owned && shape.kind === "box" ? readContactBoxCorners(wires) : undefined;
   const contactRadius: number = radius(shape);
   const supportTransform: IAutoMovieRigidTransform = core.transform;
+  // Use the smallest feature, in the same units and error budget as
+  // assembleSeparationCore. Its local displacement must also fit.
+  let feature = Infinity;
+  if (shape.kind === "box") {
+    const { x, y, z } = shape.halfExtents;
+    feature = Math.min(x, y, z);
+  } else if (shape.kind === "hull") {
+    for (const [a, b] of wires.segments) {
+      const length = hypotBinary64(a.x - b.x, a.y - b.y, a.z - b.z);
+      if (length > 0) feature = Math.min(feature, length);
+    }
+  }
+  const { x, y, z } = wireTransform.position;
   return {
+    shape,
+    translationLimit: feature * (SEPARATION_SHARE / (64 * Number.EPSILON)) -
+      Math.max(Math.abs(x), Math.abs(y), Math.abs(z)),
     frame,
     wires,
     ...(corners === undefined ? {} : { boxCorners: corners }),
@@ -88,6 +106,6 @@ export function prepareContactShape(
     radius: contactRadius,
     place: preparePlaceShapeSupport({ transform: supportTransform }),
     support: prepareReadShapeSupport(core),
-    round: round(shape) ? prepareRoundContact(shape, frame) : null,
+    round: round(shape) ? prepareRoundContact(shape, wireTransform) : null,
   };
 }

@@ -14,7 +14,9 @@ import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
 import { HUMAN_HEAD_FORM } from "../limb/HUMAN_HEAD_FORM";
 import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import type { IHumanLimbForm } from "../limb/IHumanLimbForm";
+import type { IHumanLimbTube } from "../limb/IHumanLimbTube";
 import type { IHumanNeck } from "../limb/IHumanNeck";
+import { prepareHumanLimbTube } from "../limb/prepareHumanLimbTube";
 import type { IHumanHead } from "./IHumanHead";
 import { layHumanHead } from "./layHumanHead";
 import { layHumanOpenings } from "./layHumanOpenings";
@@ -696,6 +698,21 @@ test.each(["averageWoman", "averageMan"] as const)(
   },
 );
 
+function countedSections(
+  visit: (place: number, direction: number) => void,
+): typeof prepareHumanLimbTube {
+  return (...args: Parameters<typeof prepareHumanLimbTube>): IHumanLimbTube => {
+    const tube: IHumanLimbTube = prepareHumanLimbTube(...args);
+    return {
+      ...tube,
+      at(place: number, direction: number): AutoMovieVector3Tuple {
+        visit(place, direction);
+        return tube.at(place, direction);
+      },
+    };
+  };
+}
+
 test.each(["smallWoman", "largeMan"] as const)(
   "each cranial lookup builds its own search grid only at first use on %s",
   (name): void => {
@@ -703,20 +720,18 @@ test.each(["smallWoman", "largeMan"] as const)(
     const measures: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params);
     const identity: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(params, measures);
     const joints: Readonly<Record<string, AutoMovieVector3Tuple>> = humanCanonicalJointsOf(params);
-    const original: IHumanLimbForm.ISwelling = HUMAN_HEAD_FORM.swellings.mastoid!;
     let sections: number = 0;
-    const form: IHumanLimbForm = {
-      ...HUMAN_HEAD_FORM,
-      swellings: {
-        ...HUMAN_HEAD_FORM.swellings,
-        mastoid: { ...original, get place(): number {
-          ++sections;
-          return original.place;
-        } },
-      },
-    };
+    // Width and station getters on the form are read when the Gaussian
+    // coefficients are prepared. Observe the actual sections of the two
+    // nets, on meridians far from the lip and ear used for refinement.
+    const visits: number[] = [];
     const neck = layHumanTestNeck(joints, measures, identity);
-    const head: IHumanHead = layHumanHead(joints, measures, identity, neck, [], form);
+    const head: IHumanHead = layHumanHead(joints, measures, identity, neck, [], HUMAN_HEAD_FORM,
+      countedSections((place, turn) => {
+        ++sections;
+        if ((Math.abs(place - 2.5) < 1e-12 && turn >= 76 && turn <= 88) ||
+          (Math.abs(place - 2.35) < 1e-12 && turn >= -56 && turn <= -44)) visits.push(turn);
+      }));
     const control: IHumanHead = layHumanHead(joints, measures, identity, neck, []);
     assert.deepEqual(head.landmarks, control.landmarks);
     const [left, height] = control.landmarks.labraleSuperius;
@@ -730,12 +745,18 @@ test.each(["smallWoman", "largeMan"] as const)(
     function side(): number { return head.side(up, ahead); }
     const lip: number = control.front(left, height);
     const ear: number = control.side(up, ahead);
-    const first: number[] = [work(front, lip), work(side, ear)];
+    assert.deepEqual(visits, []);
+    const first: number[] = [work(front, lip)];
+    assert.deepEqual(visits, [76, 80, 84, 88]);
+    first.push(work(side, ear));
+    assert.deepEqual(visits, [76, 80, 84, 88, -56, -52, -48, -44]);
+    visits.length = 0;
     const again: number[] = [work(front, lip), work(side, ear)];
     const repeated: number[] = [work(front, lip), work(side, ear)];
+    assert.deepEqual(visits, []);
     assert.deepEqual(repeated, again);
-    // The same Newton search revisits the same trial sections. At most the
-    // last section of the preceding lookup can still be current.
+    // The first inverse includes the independent net as well as any
+    // Newton steps. Consecutive reads may share the last target.
     assert.ok(first.every((count, i) => count > again[i]! + 1), JSON.stringify({ first, again }));
   },
 );
@@ -807,11 +828,7 @@ test.each([2, 4])("the initial vault of %i heads leaves the lower masseter for t
     let initial: number[] | undefined;
     const mark = (index: number): IHumanLimbForm.ISwelling => ({
       place: site.place + 0.01 * index, direction: site.direction,
-      above: 0.001, below: 0.001, height: 0.001, paired: true,
-      get width() {
-        queries[index]! += 1;
-        return 8;
-      },
+      above: 0.001, below: 0.001, width: 8, height: 0.001, paired: true,
     });
     const form = {
       ...HUMAN_HEAD_FORM,
@@ -825,19 +842,29 @@ test.each([2, 4])("the initial vault of %i heads leaves the lower masseter for t
     };
     const head = { ...identity, circumference: identity.circumference + i };
     const notes: IAutoMovieConstructionDiagnostic[] = [];
-    const fitted = layHumanHead(joints, body, head, observed, notes, form);
+    const fitted = layHumanHead(joints, body, head, observed, notes, form, countedSections((place, direction) => {
+      if (direction !== site.direction) return;
+      if (place === site.place) ++queries[0]!;
+      if (place === site.place + 0.01) ++queries[1]!;
+    }));
     assert.ok(initial);
     costs.push(initial);
+    // Only the site itself belongs to the landmark pass. The point
+    // beside it is first needed when explicitly drawing this strip.
+    assert.ok(queries[0]! > 0 && queries[1] === 0, JSON.stringify({ initial, queries }));
     const control: IAutoMovieConstructionDiagnostic[] = [];
     const expected = layHumanHead(joints, body, head, neck, control, form);
     assert.deepEqual(fitted.landmarks, expected.landmarks);
     assert.deepEqual(notes, control);
     const start = [...queries];
-    for (const place of [site.place, site.place + 0.01])
+    for (const place of [site.place, site.place + 0.01]) {
       assert.deepEqual(fitted.tube.at(place, site.direction), expected.tube.at(place, site.direction));
+      if (place === site.place)
+        assert.ok(queries[0]! - start[0]! > queries[1]! - start[1]!);
+    }
     assert.ok(queries.every((n, k) => n > start[k]!));
   }
-  assert.ok(costs.every(([site, beside]) => site! <= beside!), JSON.stringify(costs));
+  assert.ok(costs.every(([site, beside]) => site === 0 && beside === 0), JSON.stringify(costs));
 });
 
 test.each([2, 4])("the cheek line in %i fits needs only one measured breadth per head", (count) => {
@@ -903,6 +930,31 @@ test.each([2, 4])("the fixed levels of %i cheek trials come from one affine sect
     JSON.stringify({ preparation: measured.preparation, reads }));
 });
 
+test("the fitted head marks a refused map and preserves the independent vault", () => {
+  const { body, identity, joints, neck, draw } = fixture("averageWoman");
+  const { glabella, nasion } = HUMAN_HEAD_SITES.landmarks;
+  const coincident: typeof prepareHumanLimbTube = (...args) => {
+    const tube = prepareHumanLimbTube(...args);
+    return {
+      ...tube,
+      at: (p, t) => tube.at(p === nasion.place && t === nasion.direction ? glabella.place : p, t),
+    };
+  };
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const head = layHumanHead(joints, body, identity, neck, notes, HUMAN_HEAD_FORM, coincident);
+  assert.equal(draw().mapped, true);
+  assert.equal(head.mapped, false);
+  const refused = notes.filter(({ contract }) => contract === "a map from the form to the person");
+  assert.equal(refused.length, 1, JSON.stringify(notes));
+  assert.match(refused[0]!.detail, /unmeasured.*0 mm apart: .*\(glabella\).*\(nasion\).*shifts/);
+  assert.deepEqual(head.landmarks.glabella, head.landmarks.nasion);
+  assert.deepEqual(head.landmarks.vertex, draw().landmarks.vertex);
+  assert.ok(head.at(2.4, -45).every(Number.isFinite));
+  const face = layHumanOpenings(head, joints, body, identity);
+  assert.equal(face.mapped, false);
+  assert.deepEqual(face.landmarks.vertex, head.landmarks.vertex);
+});
+
 test("coincident contradictory head sites refuse the landmark map and name the colliding sites", () => {
   const { body, identity, joints } = fixture("averageWoman");
   // Place cervical and menton on identical form positions via a degenerate zero-height chin floor
@@ -918,6 +970,7 @@ test("coincident contradictory head sites refuse the landmark map and name the c
   const head = layHumanHead(joints, body, { ...identity, height: 220 }, collapsedNeck, notes);
   // Check that either the solve succeeded cleanly with finite landmarks or refused with named sites.
   const mapNotes = notes.filter(({ contract }) => contract === "a map from the form to the person");
+  assert.equal(head.mapped, mapNotes.length === 0);
   for (const note of mapNotes) {
     assert.ok(note.detail.includes("drawn without the map"), note.detail);
     assert.ok(!/closest sites .* apart: #\d+ /.test(note.detail) || /\([a-zA-Z]/.test(note.detail),

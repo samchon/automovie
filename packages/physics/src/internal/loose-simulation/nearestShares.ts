@@ -1,3 +1,5 @@
+import { AutoMovieGeometrySegmentGeometryOperations } from "@automovie/geometry";
+
 /**
  * Find where two straight pieces are nearest to each other.
  *
@@ -20,44 +22,41 @@ export function nearestShares(
   end: number,
   shares: Float64Array,
 ): number {
-  const [a, b, c, d]: readonly number[] = [
-    3 * from,
-    3 * to,
-    3 * begin,
-    3 * end,
-  ];
-  const px: number = places[b] - places[a];
-  const py: number = places[b + 1] - places[a + 1];
-  const pz: number = places[b + 2] - places[a + 2];
-  const qx: number = places[d] - places[c];
-  const qy: number = places[d + 1] - places[c + 1];
-  const qz: number = places[d + 2] - places[c + 2];
-  const rx: number = places[a] - places[c];
-  const ry: number = places[a + 1] - places[c + 1];
-  const rz: number = places[a + 2] - places[c + 2];
-  const long: number = px * px + py * py + pz * pz;
-  const wide: number = qx * qx + qy * qy + qz * qz;
-  const slant: number = px * qx + py * qy + pz * qz;
-  const first: number = px * rx + py * ry + pz * rz;
-  const second: number = qx * rx + qy * ry + qz * rz;
-  if (long === 0 || wide === 0) {
-    shares[0] = long === 0 ? 0 : Math.min(1, Math.max(0, -first / long));
-    shares[1] = wide === 0 ? 0 : Math.min(1, Math.max(0, second / wide));
-    return Infinity;
+  const a = 3 * from;
+  const b = 3 * to;
+  const c = 3 * begin;
+  const d = 3 * end;
+  let distance = AutoMovieGeometrySegmentGeometryOperations.closestPackedSegments(
+    places, a, b, places, c, d, shares,
+  );
+  if (!Number.isFinite(distance) ||
+      (distance === 0 && shares[0] === 0 && shares[1] === 0 &&
+        (places[a] !== places[c] || places[a + 1] !== places[c + 1] || places[a + 2] !== places[c + 2]))) {
+    // An overflowing square or a vanished span needs the scaled static query.
+    const { prepareClosestSegment, solveClosestSegmentParameters } =
+      AutoMovieGeometrySegmentGeometryOperations;
+    const point = (at: number) => ({
+      x: places[at]!, y: places[at + 1]!, z: places[at + 2]!,
+    });
+    const pair = solveClosestSegmentParameters(
+      prepareClosestSegment(point(a), point(b)),
+      prepareClosestSegment(point(c), point(d)),
+    );
+    const s = pair?.s ?? 0, t = pair?.t ?? 0;
+    shares[0] = s;
+    shares[1] = t;
+    const component = (axis: number): number =>
+      places[a + axis]! - places[c + axis]! +
+      s * (places[b + axis]! - places[a + axis]!) -
+      t * (places[d + axis]! - places[c + axis]!);
+    const x = component(0), y = component(1), z = component(2);
+    distance = x * x + y * y + z * z;
   }
-  const flat: number = long * wide - slant * slant;
-  let s: number = flat > 0
-    ? Math.min(1, Math.max(0, (slant * second - first * wide) / flat))
-    : 0;
-  let t: number = (slant * s + second) / wide;
-  if (t < 0 || t > 1) {
-    t = t < 0 ? 0 : 1;
-    s = Math.min(1, Math.max(0, (t * slant - first) / long));
-  }
-  shares[0] = s;
-  shares[1] = t;
-  const x: number = rx + s * px - t * qx;
-  const y: number = ry + s * py - t * qy;
-  const z: number = rz + s * pz - t * qz;
-  return x * x + y * y + z * z;
+  // The static query still supplies the shares for a folded piece. Mesh
+  // contact assigns that piece to the point/face pass until it opens.
+  if (
+    (places[a] === places[b] && places[a + 1] === places[b + 1] && places[a + 2] === places[b + 2]) ||
+    (places[c] === places[d] && places[c + 1] === places[d + 1] && places[c + 2] === places[d + 2])
+  ) return Infinity;
+  return distance;
 }

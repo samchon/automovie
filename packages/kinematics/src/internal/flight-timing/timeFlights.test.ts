@@ -303,10 +303,27 @@ describe("The time of a flight that nobody states", (): void => {
           return Reflect.get(target, prop, receiver);
         },
       }));
-      const result = turnsOfFlight(timed, { pieces }, 0, { start: 0, end: 2 });
+      let unrelated = 0;
+      let selected = 0;
+      const statements = timed.staging.statements.map((row) => ({
+        ...row,
+        get frames() {
+          if (row.statement.id === "spin") ++selected;
+          else ++unrelated;
+          return row.frames;
+        },
+      }));
+      const input = { ...timed, staging: { ...timed.staging, statements } };
+      assert.deepEqual(turnsOfFlight(input, { pieces }, 0, { start: 1, end: 2 }), { success: true, value: null });
+      assert.equal(selected, 0);
+      const { value: result, reads, once } = countRootReads(input, (asked) =>
+        turnsOfFlight(asked, { pieces }, 0, { start: 0, end: 2 }));
+      assert.ok(once > 0 && reads <= once, JSON.stringify({ reads, once }));
       assert.ok(result.success);
       assert.deepEqual(result.value, { axis: { x: 0, y: 1, z: 0 }, count: 1 });
       assert.deepEqual([...posedBodies], [0]);
+      assert.equal(unrelated, 0);
+      assert.ok(selected > 0);
     });
   });
 

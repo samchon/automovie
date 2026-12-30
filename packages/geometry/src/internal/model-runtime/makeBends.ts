@@ -1,4 +1,4 @@
-import type { IAutoMovieModelProducts } from "@automovie/interface";
+import type { IAutoMovieModelBend, IAutoMovieModelProducts } from "@automovie/interface";
 
 import { compose } from "../rigid-transforms/transform/compose";
 import type { IBentPart } from "./IBentPart";
@@ -9,13 +9,14 @@ import type { IModelPlacement } from "./IModelPlacement";
 import { bendIndex } from "./bendIndex";
 import { placementExtent } from "./placementExtent";
 
-/** Hang the links of each bent part on their hinges, with the parts that stand on them. */
+/** Hang the links and their attachments. Return the bends that need a stop measured. */
 export function makeBends(
   { input, layout, issues, owners, add }: IJointMaking,
   pieces: readonly IModelPiece[],
-): void {
+): readonly IAutoMovieModelBend[] {
   const bends = input.bends;
-  if (!bends?.length) return;
+  if (!bends?.length) return [];
+  const stopped: IAutoMovieModelBend[] = [];
   const piecesByElement: Map<string, IModelPiece[]> = new Map();
   for (const piece of pieces) {
     const id: string = piece.element.id;
@@ -43,6 +44,7 @@ export function makeBends(
       ...(by && { follows: { by, rows: hinge.rows } }),
       path,
     })), path)) continue;
+    if (bend.stop) stopped.push(bend);
     const own: readonly IModelPiece[] = piecesByElement.get(part) ?? [];
     for (const [i, owner] of moved.entries())
       if (owner !== null) owners.set(own[i]!.part.id, owner);
@@ -69,4 +71,5 @@ export function makeBends(
       if (owner !== null) owners.set(name, owner);
     }
   }
+  return stopped;
 }

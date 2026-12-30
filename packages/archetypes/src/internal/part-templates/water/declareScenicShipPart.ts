@@ -1,7 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeScenicShip as ScenicShip } from "../../../models/vehicles/water/AutoMovieArchetypeScenicShip";
-import { builtCount } from "../../authored-measures/builtCount";
 import { quantity } from "../../authored-measures/quantity";
 import { sum } from "../../authored-measures/sum";
 import { SCENIC_SHIP_FORMS } from "../../watercraft-geometry/SCENIC_SHIP_FORMS";
@@ -9,7 +8,6 @@ import { SCENIC_SHIP_UNITS } from "../../watercraft-geometry/SCENIC_SHIP_UNITS";
 import { listShipConstraints } from "../../watercraft-geometry/listShipConstraints";
 import { listShipLaws } from "../../watercraft-geometry/listShipLaws";
 import { referShip } from "../../watercraft-geometry/referShip";
-import type { IStatedCount } from "../IStatedCount";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
@@ -28,13 +26,12 @@ import { oarHang } from "./oarHang";
 import { shipHelm } from "./shipHelm";
 import { shipHouse } from "./shipHouse";
 import { shipHull } from "./shipHull";
+import { vehicleCopies } from "../vehicleCopies";
 import { shipOars } from "./shipOars";
 import { shipSails } from "./shipSails";
 
 const NAMES = Object.keys(SCENIC_SHIP_UNITS) as ScenicShip.Dimension[];
 
-/** The fewest benches along a side of a rowed ship. */
-const BENCHES: number = 1;
 
 /** How each oar hangs in its lock over the deck. */
 const HANG = oarHang<keyof ShipSize>(
@@ -44,8 +41,7 @@ const HANG = oarHang<keyof ShipSize>(
 
 /** Declare a fictional ship on its waterline with its bow toward `+Z`, rowed, sailed or powered. */
 export function declareScenicShipPart(params: ScenicShip.IPartParams): IAutoMoviePartAssembly {
-  const { build: made, benches: stated = 4, masts, drawings } = params;
-  const benches: number = builtCount(stated, BENCHES);
+  const { build: made, benches = 4, masts, drawings } = params;
   const form: ScenicShip.IForm =
     params.kind === "own" ? params.form : SCENIC_SHIP_FORMS[params.kind].form;
   const build: ScenicShip.IBuild = { ...ScenicShip.BUILD, ...made };
@@ -55,15 +51,6 @@ export function declareScenicShipPart(params: ScenicShip.IPartParams): IAutoMovi
   const own: Readonly<Partial<Record<ScenicShip.Dimension, PartMeasure>>> = Object.fromEntries(
     NAMES.map((name) => [name, sizes[name] ?? reference[name]]),
   );
-  const read = (name: "straight" | "gate" | "postSpacing" | "length"): number | undefined =>
-    params[name] ?? reference[name];
-
-  // Rail post counts depend on the stated length and spacing.
-  const counted = {
-    straight: read("straight") ?? (2 / 3) * (read("length") ?? 0),
-    gate: read("gate") ?? 0,
-    postSpacing: read("postSpacing") ?? 0,
-  };
   return declareDrawnPart<keyof ShipSize>(
     {
       family: "scenic ship",
@@ -77,43 +64,29 @@ export function declareScenicShipPart(params: ScenicShip.IPartParams): IAutoMovi
     own,
     (named) =>
       statedCounts(
-        shipOf(named, counted, form, build, benches, masts, drawings),
+        shipOf(named, form, build, benches, masts, drawings),
         "scenic ship",
-        {
-          ...(form.oars
-            ? { benches: { count: stated, least: BENCHES, reason: "Rowers sit on a bench." } }
-            : {}),
-          ...(form.helm === "oar" ? {} : { spokes: spokeCount(build.helm.spokes) }),
-          ...(form.sails
-            ? Object.fromEntries(
-                (masts ?? build.masts).map(({ yards }, mast): [string, IStatedCount] => [
-                  `yards${mast}`,
-                  { count: yards, least: 0, reason: "A mast can stand bare." },
-                ]),
-              )
-            : {}),
-        },
+        form.helm === "oar" ? {} : { spokes: spokeCount(build.helm.spokes) },
       ),
   );
 }
 
 function shipOf(
   size: ShipSize,
-  counted: Readonly<Record<"straight" | "gate" | "postSpacing", number>>,
   form: ScenicShip.IForm,
   build: ScenicShip.IBuild,
   benches: number,
   masts: ScenicShip.IPartParams["masts"],
   drawings: ScenicShip.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
-  const oars = form.oars && benches > 0 ? shipOars(benches, size, build) : undefined;
+  const oars = form.oars ? shipOars(benches, size, build) : undefined;
   const outfits: readonly IShipOutfit[] = [
     ...(oars === undefined ? [] : [oars]),
     ...(form.sails ? [shipSails(masts, size, build)] : []),
     shipHelm(form.helm, size, build),
   ];
   const solids: Record<string, IPartSolid> = {
-    ...shipHull(form.built, size, counted, oars?.stands),
+    ...shipHull(form.built, size, oars?.stands, drawings),
     ...(form.helm === "house" ? shipHouse(form.built, size) : {}),
   };
   const sites: Record<string, IPartContact> = { ...decks(form.oars, size, build) };
@@ -125,6 +98,17 @@ function shipOf(
   }
   return declareMechanismPart({
     members: { body: { solids, sites }, ...members },
+    groups: [
+      ...outfits.flatMap(({ groups }) => groups ?? []),
+      ...(oars === undefined ? [] : ([-1, 1] as const).map((sign) => ({
+        index: "gate",
+        first: sign === -1 ? 2 : 3,
+        count: { name: "benches", value: benches, least: 1, reason: "Rowers sit on a bench." },
+        atLast: vehicleCopies("{gate.next}", {
+          portPost: [minus(times(0.5, size.beam), size.railRadius), size.freeboard, times(sign, times(0.5, size.gate))],
+        }),
+      }))),
+    ],
     couplings:
       form.helm === "oar"
         ? []
@@ -167,7 +151,7 @@ function decks(
     ),
     aftTop: padContact(
       [times(aftDeck.width, beam), times(aftDeck.depth, size.length)],
-      [0, freeboard, times(-aftDeck.behind, size.length)],
+      [0, freeboard, times(-1, times(aftDeck.behind, size.length))],
       upward,
     ),
   };

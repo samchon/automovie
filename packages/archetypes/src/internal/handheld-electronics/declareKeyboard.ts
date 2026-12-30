@@ -10,10 +10,10 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
-import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import type { IKeyField } from "./IKeyField";
+import { keyboardLayout } from "./keyboardLayout";
 
 /**
  * A level board with its typing edge toward `+Z`: a frame on a bottom plate, and
@@ -46,52 +46,39 @@ export function declareKeyboard(
   const depth = quantity<Dimension>("depth");
   const height = quantity<Dimension>("height");
   const margin = quantity<Dimension>("margin");
-  const middle = difference<Dimension>(
-    scaled(0.5, depth),
-    sum(margin, palmRest + (field.depth * pitch) / 2),
-  );
-  const travel = scaled(build.press, height);
-  const cap = scaled(1 - build.floor - build.room * build.press, height);
-  // A typist's fingers rest on and reach along the home row from `a` to `;`.
-  const [a, semicolon] = ["a", ";"].map((site) =>
-    field.keys.find((key) => key.site === site),
-  );
-  const keys = field.keys.map((key) => ({
+  const layout = keyboardLayout<Dimension>({ depth, height, margin }, build, field, palmRest);
+  const { middle, cap, stroke: travel, home } = layout;
+  const keys = layout.keys.map((key) => ({
     ...key,
-    place: {
-      x: key.x * pitch,
-      y: height,
-      z: sum<Dimension>(middle, key.row * pitch),
-    },
+    place: { x: key.x, y: height, z: sum<Dimension>(middle, key.z) },
   }));
   return {
     ...header,
     name: look.name,
     parts: [
-      extrudedPart(
-        "base",
-        rectangleOutline(width, depth),
-        scaled(1 - build.floor - build.proud, height),
-        look.board,
-        [
-          ...field.blocks.map((border) =>
-            border.map(({ x, row }) => ({ x: x * pitch, y: sum<Dimension>(middle, row * pitch) })),
-          ),
-          ...openings,
-        ],
-      ),
+      {
+        id: "base",
+        shape: {
+          type: "extrusion",
+          outer: rectangleOutline(width, depth),
+          depth: layout.boardHeight,
+          holes: openings,
+          rectangularHoles: layout.openings,
+        },
+        color: look.board,
+      },
       {
         id: "bottom",
-        shape: { type: "box", width, height: scaled(build.floor, height), depth },
+        shape: { type: "box", width, height: layout.floor, depth },
         color: look.board,
       },
       ...keys.map((key) => ({
         id: `${key.name}Cap`,
         shape: {
           type: "box" as const,
-          width: (key.width - build.gap) * pitch,
+          width: key.width,
           height: cap,
-          depth: (key.depth - build.gap) * pitch,
+          depth: key.depth,
         },
         color: look.key,
       })),
@@ -100,7 +87,7 @@ export function declareKeyboard(
       // Laid level, the outline's `+Y` is the typist's side.
       placeAt(
         "base",
-        { y: scaled((1 + build.floor - build.proud) / 2, height) },
+        { y: layout.boardCentre },
         undefined,
         { x: 90 },
       ),
@@ -124,9 +111,9 @@ export function declareKeyboard(
         id: "keys",
         at: { part: null, offset: { y: height, z: middle } },
         width: difference(width, scaled(2, margin)),
-        depth: field.depth * pitch,
+        depth: layout.depth,
       },
-      ...(a === undefined || semicolon === undefined
+      ...(home === undefined
         ? []
         : [
             {
@@ -134,25 +121,24 @@ export function declareKeyboard(
               at: {
                 part: null,
                 offset: {
-                  x: ((a.x + semicolon.x) / 2) * pitch,
+                  x: home.x,
                   y: height,
-                  z: sum<Dimension>(middle, a.row * pitch),
+                  z: home.z,
                 },
               },
-              width: (semicolon.x - a.x + 1) * pitch,
+              width: home.width,
               depth: pitch,
             },
           ]),
       ...keys.map((key) => {
         // A finger aims at one pitch of a character's key and at the whole of
         // any other.
-        const whole = key.site === key.name;
         return {
           id: key.site,
           at: { part: null, offset: key.place },
           rides: `${key.name}Press` as const,
-          width: (whole ? key.width : 1) * pitch,
-          depth: (whole ? key.depth : 1) * pitch,
+          width: key.faceWidth,
+          depth: key.faceDepth,
         };
       }),
     ]),

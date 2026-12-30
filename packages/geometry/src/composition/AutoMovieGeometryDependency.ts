@@ -4,7 +4,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { labelDependencyCycles } from "../internal/dependency/labelDependencyCycles";
+import { labelDenseDependencyCycles } from "../internal/dependency/labelDenseDependencyCycles";
 import { prepareDependencyPlan } from "../internal/dependency/prepareDependencyPlan";
 import { labelDisjointSet } from "../internal/disjoint-set/labelDisjointSet";
 
@@ -65,12 +65,7 @@ export namespace AutoMovieGeometryDependency {
     const consumers: number[][] = prerequisites.map((): number[] => []);
     for (const [slot, row] of prerequisites.entries())
       for (const required of row) consumers[required]!.push(slot);
-    const labels: ReadonlyMap<number, number> = labelDependencyCycles(
-      prerequisites,
-      consumers,
-    );
-    return prerequisites.map((_: readonly number[], slot: number): number =>
-      labels.get(slot)!);
+    return labelDenseDependencyCycles(prerequisites, consumers);
   }
 
   /**

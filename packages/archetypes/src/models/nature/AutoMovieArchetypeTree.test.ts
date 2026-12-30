@@ -1,10 +1,23 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertArchetypeDetail } from "../../internal/test/archetypes/assertArchetypeDetail";
 import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetail";
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeTree as Tree } from "./AutoMovieArchetypeTree";
+
+test("round buttress noses widen the visible trunk without moving its contacts", () => {
+  const tree = {
+    kind: "whiteOak", dbh: 0.6, height: 24, moisture: 0.7, crownBase: 0.5,
+    form: { root: { spread: 2 } },
+  } as const;
+  const detail = assertArchetypeDetail(Tree.create(tree), Tree.create({ ...tree, detail: "high" }));
+  assert.ok(detail.drawn.has("trunk"));
+  const { base, detailed } = detail.extent("trunk");
+  assert.ok(detailed[0]! < base[0]!);
+});
 
 test("places trunk, crown and branch contacts at stated heights and dbh", () => {
   for (const dbh of [0.6, 1]) {
@@ -70,3 +83,26 @@ for (const kind of Tree.KINDS)
       label: kind,
     });
   });
+
+test("rates a branch and its seat at their own distances from the root", () => {
+  const sizes = { branches: 1, branchLength: 2, branchDiameter: 0.1, seatOut: 0.5 };
+  const fixture = openPartFixture({
+    rated: Tree.part({ ...sizes, rupture: 10_000_000 }),
+    unrated: Tree.part(sizes),
+  });
+  try {
+    for (const id of ["rated", "unrated"]) {
+      const sites = requireArchetypeFixture(fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id }, { type: "affordances" },
+      ));
+      // The section modulus of a 100 mm round branch is pi / 32,000 m³.
+      for (const [name, force] of [["branch0", 312.5 * Math.PI], ["seat0", 625 * Math.PI]] as const) {
+        const site = sites.find((place) => place.id === name)!;
+        if (id === "rated") assert.ok(Math.abs(site.load! - force) < 1e-6, name);
+        else assert.equal(site.load, undefined);
+      }
+    }
+  } finally {
+    fixture.close();
+  }
+});

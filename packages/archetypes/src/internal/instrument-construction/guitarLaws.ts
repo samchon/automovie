@@ -28,7 +28,7 @@ export function guitarLaws({
 > {
   return {
     guitarNeckReach: fretted(joint),
-    guitarBoardLength: fretted(frets + 1),
+    guitarBoardLength: fretted({ operator: "+", left: frets, right: 1 }),
     guitarFirstFret: fretted(1),
     guitarFingerboardLength: {
       operator: "-",
@@ -75,7 +75,7 @@ export function guitarLaws({
 
 /** Distance from the nut to a fret: each octave of twelve frets halves what is left of the string. */
 function fretted(
-  fret: number,
+  fret: IAutoMovieModelDeclaration.IExpression<never>,
 ): IAutoMovieModelDeclaration.IArithmetic<InstrumentDimension> {
   return {
     operator: "*",
@@ -83,7 +83,7 @@ function fretted(
     right: {
       operator: "-",
       left: 1,
-      right: { operator: "^", left: 2, right: -fret / 12 },
+      right: { operator: "^", left: 2, right: { operator: "/", left: fret, right: -12 } },
     },
   };
 }

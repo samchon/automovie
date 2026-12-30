@@ -6,8 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { modelDrawingMesh } from "../model-form/modelDrawingMesh";
-import { modelAttempt } from "../model-runtime/modelAttempt";
+import { modelSurface } from "../model-runtime/modelSurface";
 
 /** Draw a bound form that reads no part under it, in its own frame. */
 export function drawPartForm(
@@ -17,5 +16,5 @@ export function drawPartForm(
   IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
   null
 > {
-  return modelAttempt("model.drawing", (): IAutoMovieMesh => modelDrawingMesh(form));
+  return modelSurface({ form });
 }

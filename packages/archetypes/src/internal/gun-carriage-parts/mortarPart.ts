@@ -35,8 +35,8 @@ export function mortarPart(
     {
       length: size.length,
       bore: size.bore,
-      middle: [0, plus(height, times(build.mortar, size.bedWidth)), 0],
-      laid: build.laid,
+      middle: [0, 0, 0],
+      on: "bearing",
     },
     {
       matter: "iron",
@@ -46,6 +46,12 @@ export function mortarPart(
   );
   const matter = BEDS[model];
   return declareObjectPart({
+    fixed: {
+      bearing: {
+        at: [0, plus(height, times(build.mortar, size.bedWidth)), 0],
+        turns: [{ axis: "x", degrees: times(-1, build.laid) }],
+      },
+    },
     ...(kg !== undefined ? { kg } : {}),
     pieces: dressPieces(
       {

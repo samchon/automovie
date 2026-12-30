@@ -1,6 +1,8 @@
 # Host
 
-`@automovie/host` runs production commands, manages processes and publishes artifacts. Leave calculations to the SDK and deliver its results and findings unchanged, even for unapproved films.
+Use `@automovie/host` to define production commands, manage processes and publish artifacts. Leave host resolution and argument forwarding to the CLI. Leave calculations and verdicts to the SDK and deliver results and findings unchanged, even for unapproved films.
+
+Keep the [command definition](.agents/skills/commands/define.md), help and production callers consistent. Route defects in dispatch to the launcher and defects in calculations to the owning SDK package.
 
 | Skill | Use when |
 | --- | --- |

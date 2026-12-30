@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import { scaled } from "../authored-measures/scaled";
 
 /**
  * The line of aim over a handgun's part `barrel` and the barrel's muzzle.
@@ -31,7 +32,7 @@ export function declareHandgunSights(
   return [
     {
       id: "sight",
-      at: { ...breech, offset: { y: height, z: -behind } },
+      at: { ...breech, offset: { y: height, z: scaled<Dimension>(-1, behind) } },
     },
     {
       id: "frontSight",

@@ -8,6 +8,7 @@ import type {
 import type { IRelationShareRow } from "../solve-order/IRelationShareRow";
 import type { ICurvePart } from "./ICurvePart";
 import type { IPreparedRelations } from "./IPreparedRelations";
+import { bindLead } from "./bindLead";
 import { holdValue } from "./holdValue";
 import { joinCurves } from "./joinCurves";
 import { spanOf } from "./spanOf";
@@ -27,41 +28,51 @@ export function prepareRelations(
   motion: IAutoMovieMotionInterval,
   shares: readonly (readonly IRelationShareRow[])[],
 ): IPreparedRelations {
-  const leads: readonly ICurvePart[][] = staging.statements.map(() => []);
+  const numbers: Int32Array = new Int32Array(staging.statements.length).fill(-1);
+  const live: {
+    readonly statement: number;
+    readonly interval: IAutoMovieMotionInterval;
+    readonly parts: ICurvePart[];
+    bound?: ReturnType<typeof bindLead>;
+    fallback?: number;
+  }[] = [];
+  for (const [statement, one] of staging.statements.entries()) {
+    if (one.statement.type !== "relation") continue;
+    const interval = spanOf(schedule, one.from, one.to, one.cuts, motion.end);
+    if (!interval) continue;
+    numbers[statement] = live.length;
+    live.push({ statement, interval, parts: [] });
+  }
   const never: Set<number> = new Set();
   schedule.phases.forEach(({ interval }, phase) => {
     if (interval.start >= motion.end && interval.start > motion.start) return;
     for (const { relation, share } of shares[phase]!) {
+      const entry = live[numbers[relation]!];
+      if (!entry) continue;
+      if (entry.bound === undefined && share && typeof share === "object" && "keys" in share)
+        entry.bound = bindLead(staging.statements[relation]!, share, schedule.seconds);
       const curve: IAutoMovieStagedCurve | null = writeLead(
         schedule,
         staging.statements[relation]!,
         share,
         interval,
+        entry.bound,
       );
-      if (!curve) never.add(relation);
-      const first: number = share !== null && typeof share === "object" && "keys" in share
-        ? (share.keys[0]?.value ?? 0)
-        : 0;
-      leads[relation]!.push({
+      if (!curve) {
+        never.add(relation);
+        entry.fallback ??= share && typeof share === "object" && "keys" in share
+          ? (share.keys[0]?.value ?? 0)
+          : 0;
+      }
+      entry.parts.push({
         interval,
-        curve: curve ?? holdValue("scalar", [first], interval),
+        curve: curve ?? holdValue("scalar", [entry.fallback!], interval),
       });
     }
   });
-  const numbers: Int32Array = new Int32Array(staging.statements.length).fill(
-    -1,
-  );
   const written: IPreparedRelations["written"][number][] = [];
-  for (
-    const [statement, { statement: { type }, from, to, cuts }] of
-    staging.statements.entries()
-  ) {
-    const interval: IAutoMovieMotionInterval | null = type === "relation"
-      ? spanOf(schedule, from, to, cuts, motion.end)
-      : null;
-    if (!interval) continue;
-    numbers[statement] = written.length;
-    const lead: IAutoMovieStagedCurve = joinCurves(leads[statement]!);
+  for (const { statement, interval, parts } of live) {
+    const lead: IAutoMovieStagedCurve = joinCurves(parts);
     const whole: boolean = lead.coefficients.every(
       (one, index) => one === (index % 4 === 0 ? 1 : 0),
     );

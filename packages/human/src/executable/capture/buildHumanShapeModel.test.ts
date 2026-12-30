@@ -31,6 +31,9 @@ test.each([1, 2])("assigns each corner once across %i copies of a junction", (co
     const { geometry } = model.parts[i]!;
     assert.ok(geometry.type === "mesh");
     const mesh = geometry.mesh;
+    assert.deepEqual(mesh.physicalVertices, {
+      sources: [{ domain: "junction", id: 0, count: 6 }], vertices,
+    });
     assert.deepEqual(mesh.indices, repeat([...local]));
     for (const channel of ["positions", "normals"] as const) {
       const input = channel === "positions" ? positions : normals;

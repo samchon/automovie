@@ -1,31 +1,35 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { MEASURE as M } from "../authored-measures/MEASURE";
-import type { IStandingBodies } from "../part-templates/IStandingBodies";
+import type { IQuadrupedFigure } from "./IQuadrupedFigure";
+import type { PartMeasure } from "./PartMeasure";
 
 /**
- * The lean and the length of a bar of the median plane from how far its far end lies above
- * and ahead of its near one.
+ * Declare the offsets of a bar in the median plane.
  *
- * A bar whose rise is an expression may not point straight down.
- *
- * @returns `lean` in degrees from straight up toward the front: 90 points ahead, 180 hangs
- *   down and -90 or 270 points back; `length` in the unit of the two offsets.
+ * The clinical angle continues past 180 degrees for a bar pointing down and back.
+ * A horizontal bar pointing back has a lean of -90 degrees.
  */
 export function barTowards(
-  rise: IStandingBodies.Measure,
-  ahead: IStandingBodies.Measure,
-): Readonly<Record<"lean" | "length", IStandingBodies.Measure>> {
-  const length: IStandingBodies.Measure = M.root(
-    M.plus(M.times(rise, rise), M.times(ahead, ahead)),
-  );
-  if (rise === 0 && typeof ahead === "number")
-    return { lean: ahead < 0 ? -90 : 90, length };
-  if (rise !== 0 && typeof rise === "number") {
-    const slope: IStandingBodies.Measure = M.arctangent(M.over(ahead, rise));
-    return { lean: rise > 0 ? slope : M.plus(180, slope), length };
-  }
-  // Which side of level it points is unknown here, so the tangent is that of half the lean.
+  bars: IQuadrupedFigure.IBars,
+  name: string,
+  up: PartMeasure,
+  forward: PartMeasure,
+  unit: "m" | "" = "",
+): Readonly<Record<"lean" | "length", PartMeasure>> {
+  const run: string = `${name}Up`;
+  const rise: string = `${name}Forward`;
+  const angle: string = `${name}Inclination`;
+  const length: string = `${name}Distance`;
+  bars.units[run] = bars.units[rise] = bars.units[length] = unit;
+  bars.units[angle] = "degrees";
+  bars.bindings[run] = up;
+  bars.bindings[rise] = forward;
+  bars.laws[angle] = { type: "inclination", run, rise };
+  bars.laws[length] = { type: "distance", offsets: [run, rise] };
+  const direction: IAutoMovieModelDeclaration.IQuantity = { dimension: angle };
   return {
-    lean: M.times(2, M.arctangent(M.over(ahead, M.plus(length, rise)))),
-    length,
+    lean: M.plus(direction, M.times(360, { operator: ">", left: -90, right: direction })),
+    length: { dimension: length },
   };
 }

@@ -27,7 +27,10 @@ export function prepareSharedWeights(
     ): IWeightsReader => {
       const value: IRigValueReader | null = valueOf(coordinate);
       const evaluate = prepareEvaluateDrivenCurve(curve);
-      if (value === null) return (): number => evaluate(0);
+      if (value === null) {
+        const missing = evaluate(0);
+        return () => missing;
+      }
       if (!value.reading) return (posed): number => evaluate(value(posed));
       const { angles, axis } = value.reading;
       const slot: number = groups.get(angles) ?? groups.size;

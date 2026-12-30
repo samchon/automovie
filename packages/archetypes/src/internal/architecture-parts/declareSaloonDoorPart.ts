@@ -1,5 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/building/AutoMovieArchetypeSaloonDoor";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { SALOON_DOOR_BANDS } from "../building-openings/SALOON_DOOR_BANDS";
@@ -16,7 +17,7 @@ import type { IDeclareSaloonDoorPartParams } from "./IDeclareSaloonDoorPartParam
 import { apertureSite } from "./apertureSite";
 import { padSite } from "./padSite";
 
-type Dimension = AutoMovieArchetypeSaloonDoor.Dimension;
+type Dimension = AutoMovieArchetypeSaloonDoor.Dimension | "clearances";
 
 /**
  * Declare paired double-acting saloon door leaves across an installation opening.
@@ -43,11 +44,16 @@ export function declareSaloonDoorPart(
   return declareDrawnPart<Dimension>(
     {
       family: "saloonDoor",
-      units: SALOON_DOOR_UNITS,
+      units: { ...SALOON_DOOR_UNITS, clearances: "m" },
+      laws: {
+        clearances: {
+          operator: "+", left: { operator: "*", left: 2, right: build.jamb }, right: build.meeting,
+        },
+      },
       bands: SALOON_DOOR_BANDS,
       limits: {
         opening: {
-          minimum: 2 * build.jamb + build.meeting,
+          minimum: "clearances",
           maximum: null,
           open: "minimum",
           unit: "m",
@@ -77,7 +83,7 @@ export function declareSaloonDoorPart(
     },
     ({ opening, height, thickness, gap, mass }) => {
       const halfOpening = M.times(0.5, opening);
-      const halfLeaf = M.less(halfOpening, build.jamb + build.meeting / 2);
+      const halfLeaf = M.less(halfOpening, M.plus(build.jamb, M.times(0.5, build.meeting)));
       const halfHeight = M.times(0.5, height);
       const halfThick = M.times(0.5, thickness);
       const leafY = M.plus(gap, halfHeight);
@@ -157,7 +163,7 @@ export function declareSaloonDoorPart(
             child: "leftLeaf",
             at: [hingeX, leafY, 0],
             turn: facing("+y", "-x"),
-            range: [-build.swing, build.swing],
+            range: [M.times(-1, build.swing), build.swing],
           },
           rightLeaf: {
             type: "hinge",
@@ -165,10 +171,11 @@ export function declareSaloonDoorPart(
             child: "rightLeaf",
             at: [M.times(-1, hingeX), leafY, 0],
             turn: facing("-y", "+x"),
-            range: [-build.swing, build.swing],
+            range: [M.times(-1, build.swing), build.swing],
           },
         },
         rig: {
+          symmetries: sidesAlike([["leftLeaf", "rightLeaf"], ["leftPush", "rightPush"]]),
           coordinates: [
             { coordinate: { of: "leftLeaf" }, ...build.spring },
             { coordinate: { of: "rightLeaf" }, ...build.spring },
@@ -181,7 +188,7 @@ export function declareSaloonDoorPart(
             },
           ],
         },
-      });
+      }, { leaves: ["leftLeaf", "rightLeaf"] });
     },
   );
 }

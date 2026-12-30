@@ -9,6 +9,7 @@ import { admitFigureBranches } from "../figure-rig/admitFigureBranches";
 import { extendFigureRig } from "../figure-rig/extendFigureRig";
 import { figureJoints } from "../figure-rig/figureJoints";
 import { figureLinks } from "../figure-rig/figureLinks";
+import type { shoulderBorder } from "../figure-rig/shoulderBorder";
 import { humanJointLimits } from "../humanoid-rom/humanJointLimits";
 import type { IHumanPolygonContactProfile } from "./IHumanPolygonContactProfile";
 
@@ -18,6 +19,7 @@ import type { IHumanPolygonContactProfile } from "./IHumanPolygonContactProfile"
  */
 export function humanPolygonProfile(
   { solids, axes, jointRanges, branches }: humanPolygonProfile.IInput,
+  readBorder: typeof shoulderBorder,
 ): IHumanPolygonContactProfile {
   const rig: IAutoMovieRig = {
     type: "rig",
@@ -26,6 +28,8 @@ export function humanPolygonProfile(
     joints: figureJoints(
       { solids, person: null, axes, limits: humanJointLimits(jointRanges) },
       [],
+      undefined,
+      readBorder,
     ),
   };
   if (!branches?.length) return rig;

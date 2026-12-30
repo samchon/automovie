@@ -1,12 +1,13 @@
 import { writePlainBytes } from "../internal/plain-content/writePlainBytes";
 import type { ITargetShare } from "../internal/rig-pose/ITargetShare";
+import { prepareTargetShares } from "../internal/rig-pose/prepareTargetShares";
 import { listTargetShares } from "../internal/rig-pose/listTargetShares";
 import { DRAWN_SIZE_SHARE } from "../internal/skin-keys/DRAWN_SIZE_SHARE";
 import type { IModelSkin } from "../internal/skin-keys/IModelSkin";
 import type { IModelSkins } from "../internal/skin-keys/IModelSkins";
 import type { ISolvedSkin } from "../internal/skin-keys/ISolvedSkin";
 import { SKIN_TURN_STEPS } from "../internal/skin-keys/SKIN_TURN_STEPS";
-import { addSkinScaleTargets } from "../internal/skin-keys/addSkinScaleTargets";
+import { addSkinScaleTargets, prepareScaleTargets as prepareScale } from "../internal/skin-keys/addSkinScaleTargets";
 import { dressModelSkins } from "../internal/skin-keys/dressModelSkins";
 import { prepareModelSkins } from "../internal/skin-keys/prepareModelSkins";
 import { prepareSkinKeyMiss } from "../internal/skin-keys/prepareSkinKeyMiss";
@@ -39,6 +40,13 @@ export namespace AutoMovieGeometrySkinKeys {
     return dressModelSkins(...args);
   }
 
+  /** Index scale outputs once and apply only the axes of the requested part. */
+  export function prepareScaleTargets(
+    ...args: Parameters<typeof prepareScale>
+  ): ReturnType<typeof prepareScale> {
+    return prepareScale(...args);
+  }
+
   /** Give a skinned part the targets by which the outputs of its model scale it. */
   export function addScaleTargets(
     ...args: Parameters<typeof addSkinScaleTargets>
@@ -51,6 +59,13 @@ export namespace AutoMovieGeometrySkinKeys {
     ...args: Parameters<typeof skinScaleTarget>
   ): ReturnType<typeof skinScaleTarget> {
     return skinScaleTarget(...args);
+  }
+
+  /** Resolve channel contributions using each individual mesh's target names. */
+  export function prepareShares(
+    ...args: Parameters<typeof prepareTargetShares>
+  ): ReturnType<typeof prepareTargetShares> {
+    return prepareTargetShares(...args);
   }
 
   /** List what each channel of a rig adds to the morph targets of a mesh. */

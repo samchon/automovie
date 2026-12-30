@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
+  IAutoMovieModelYieldSheet,
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
@@ -11,6 +12,7 @@ import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CLINICAL_BUILDS } from "../../../internal/clinical-medical/CLINICAL_BUILDS";
 import { CLINICAL_COLORS } from "../../../internal/clinical-medical/CLINICAL_COLORS";
 import { CLINICAL_UNITS } from "../../../internal/clinical-medical/CLINICAL_UNITS";
+import { clinicalChestDrawing } from "../../../internal/clinical-medical/clinicalChestDrawing";
 import { clinicalDress } from "../../../internal/clinical-medical/clinicalDress";
 import { createClinicalMedicalArchetype } from "../../../internal/clinical-medical/createClinicalMedicalArchetype";
 import { declareClinicalMedicalPart } from "../../../internal/clinical-medical/declareClinicalMedicalPart";
@@ -40,7 +42,10 @@ export namespace AutoMovieArchetypeClinicalMedical {
     return dressModel(
       createClinicalMedicalArchetype(own, seed),
       detail,
-      clinicalDress(own),
+      clinicalDress[own.kind],
+      () => own.kind === "stethoscope"
+        ? [{ part: "chest", form: clinicalChestDrawing(own.build?.chest ?? BUILDS.stethoscope.chest) }]
+        : [],
     );
   }
 
@@ -64,7 +69,8 @@ export namespace AutoMovieArchetypeClinicalMedical {
    *   its `seat` coincides with the syringe's `capSeat`.
    * - Thermometer: `grip`, `probeTip`, `face`, the `button` and its top
    *   `buttonPad`, which moves with it.
-   * - Bandage roll: `rollCore`, `tailEnd`, and `settle`, by which the roll sinks
+   * - Bandage roll: `rollCore` spans the bore. `tailEnd` follows the cloth.
+   *   The slider `settle` lets the roll sink
    *   onto its tail as the channel `unwound` thins it.
    * - Stretcher: `leftHeadGrip`, `rightHeadGrip`, `leftFootGrip`,
    *   `rightFootGrip`, `top`, which goes down by `sag` as the channel
@@ -131,6 +137,7 @@ export namespace AutoMovieArchetypeClinicalMedical {
     | "poleDiameter"
     | "handleLength"
     | "footHeight"
+    | "sag"
     | "mass";
 
   /** Parameters of any kind. */
@@ -145,7 +152,7 @@ export namespace AutoMovieArchetypeClinicalMedical {
   /** Source location, optional scene ID and the dimensions of a kind. */
   export interface IShared
     extends
-      Partial<Record<Dimension, number>>,
+      Partial<Record<Exclude<Dimension, "sag">, number>>,
       AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
@@ -207,10 +214,13 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** What differs from {@link COLORS}. */
     colors?: Readonly<Partial<IColors["bandageRoll"]>>;
+
+    /** Measured cloth of the unwound tail. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /** Parameters of a stretcher. */
-  export interface IStretcherParams extends IShared {
+  export type IStretcherParams = IShared & Canvas & {
     kind: "stretcher";
 
     /** What it is made to, over {@link BUILDS}. */
@@ -218,13 +228,20 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** What differs from {@link COLORS}. */
     colors?: Readonly<Partial<IColors["stretcher"]>>;
+  };
 
-    /**
-     * How far the middle of the canvas goes down under its patient, in metres; a flat
-     * board when absent.
-     */
-    sag?: number;
-  }
+  /** A measured sheet and a prescribed load profile are alternative ways to describe the canvas. */
+  export type Canvas<Drop extends PartMeasure = number> =
+    | {
+        /** Drop at the middle under a patient, metres. The canvas stays flat when absent. */
+        readonly sag?: Drop;
+        readonly sheet?: never;
+      }
+    | {
+        /** Measured cloth held between the two poles. */
+        readonly sheet: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+        readonly sag?: never;
+      };
 
   /** How a stethoscope is made. */
   export interface IStethoscopeBuild {
@@ -336,7 +353,7 @@ export namespace AutoMovieArchetypeClinicalMedical {
     /** Diameter of the thumb rest, of the flange's. */
     rest: number;
 
-    /** Graduations from the barrel's middle, of its length. */
+    /** Start of each graduation from the barrel's middle, in shares of its length toward the needle. */
     marks: readonly number[];
   }
 
@@ -369,6 +386,9 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
   /** How a needle cap is made, in the barrel diameters of its syringe. */
   export interface INeedleCapBuild {
+    /** Hub to enclose, taken from the syringe's build. Defaults to the reference hub. */
+    hub?: IHub;
+
     /** Its outer diameter. */
     width: number;
 
@@ -633,7 +653,7 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
   /** Shared part inputs for clinical and first-aid equipment. */
   export interface IPartShared
-    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass" | "sag">, PartMeasure>>> {
     /** Mass of the equipment, kilograms. */
     readonly kg?: number;
   }
@@ -665,15 +685,23 @@ export namespace AutoMovieArchetypeClinicalMedical {
         readonly kind: "bandageRoll";
         readonly build?: Partial<IBandageBuild>;
         readonly colors?: Readonly<Partial<IColors["bandageRoll"]>>;
+
+        /** Measured cloth of the unwound tail. */
+        readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
       })
-    | (IPartShared & {
+    | (IPartShared & Canvas<PartMeasure> & {
         readonly kind: "stretcher";
         readonly build?: Partial<IStretcherBuild>;
         readonly colors?: Readonly<Partial<IColors["stretcher"]>>;
-        readonly sag?: number;
       });
 
-  /** Declare clinical or first-aid equipment as a composable part. */
+  /**
+   * Declare clinical or first-aid equipment as a composable part.
+   *
+   * Join the syringe's `capSeat` port to the cap's `seat` port. Both share
+   * their contact's frame, with local +Y along the needle toward its tip.
+   * Bind a prescribed stretcher drop in metres from the enclosing draw.
+   */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
     return declareClinicalMedicalPart(params, REFERENCE);
   }

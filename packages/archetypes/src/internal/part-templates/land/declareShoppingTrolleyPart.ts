@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShoppingTrolley as Trolley } from "../../../models/vehicles/land/AutoMovieArchetypeShoppingTrolley";
+import { figureOptions } from "../../authored-measures/figureOptions";
 import { CART_COLORS } from "../../wheeled-carriages/CART_COLORS";
 import { CART_MODELS } from "../../wheeled-carriages/CART_MODELS";
 import { CART_REFERENCE } from "../../wheeled-carriages/CART_REFERENCE";
@@ -13,7 +14,6 @@ import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
 import { barSolid } from "../mechanism/barSolid";
 import { blockSolid } from "../mechanism/blockSolid";
-import { catalogued } from "../mechanism/catalogued";
 import { declareDrawnPart } from "../mechanism/declareDrawnPart";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
@@ -54,11 +54,16 @@ export function declareShoppingTrolleyPart(
   const { castor, rearCastors = "swivel", wires, colors, drawings, ...stated } = params;
   const paint: CartPaint = { ...CART_COLORS, ...colors };
   return declareDrawnPart<CartName>(
-    { family: "trolley", units: CART_PART_UNITS, constraints: CART_TROLLEY_CONSTRAINTS },
-    sized<CartName>(
-      { ...CART_REFERENCE.trolley, ...catalogued(CART_MODELS.castors.trolley, castor) },
-      stated,
-    ),
+    {
+      family: "trolley",
+      units: CART_PART_UNITS,
+      constraints: CART_TROLLEY_CONSTRAINTS,
+      choices: {
+        castor: { value: castor ?? "mm100", options: figureOptions<CartName>(CART_MODELS.castors.trolley) },
+        rearCastors: { value: rearCastors, options: { fixed: {}, swivel: {} } },
+      },
+    },
+    sized<CartName>(CART_REFERENCE.trolley, stated),
     () => trolley(rearCastors === "swivel", wires ?? {}, paint, drawings),
   );
 }
@@ -89,7 +94,7 @@ function trolley(
   const rod = (from: PartPoint, to: PartPoint, radius: PartMeasure = tube): IPartSolid =>
     barSolid("steel", [radius, 0], from, to, steel);
   // What lies in the basket meets these panels, and what shows is the wire on them.
-  const panel = (low: PartPoint, high: PartPoint, share: typeof FLOOR): IPartSolid =>
+  const panel = (low: PartPoint, high: PartPoint, share: ReturnType<typeof heft<number>>): IPartSolid =>
     blockSolid("steel", low, high, { ...share, opacity: 0 });
 
   const solids: Record<string, IPartSolid> = {
@@ -215,7 +220,7 @@ function basketWires(
     const n = count[axis];
     return rodRow({
       name, material: "steel", radius, length: run, span: spans[axis], pitch: wirePitch,
-      count: n === undefined || space === "between" ? n : n - 1,
+      count: n === undefined || space === "between" ? n : minus(n, 1),
       space, color, weight: { type: "drawing" }, drawing: drawings?.[`body-${name}`],
     });
   };

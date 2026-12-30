@@ -14,7 +14,12 @@ export namespace AutoMovieGeometryModelLod {
   export type ISelection = ICertifiedModelLodSelection;
   export type IView = IProjectedMeshErrorView;
 
-  /** Prepare camera-independent `#8133`-certified geometric LOD tiers for profitable models. */
+  /**
+   * Prepare camera-independent geometric LOD tiers for profitable models.
+   * Compatible parts share a reduction source across thresholds and retries.
+   * Each tier preserves source stream precision, meets the model-space error
+   * budget and reduces both triangle and upload byte counts.
+   */
   export function prepare(request: IRequest): IPrepared {
     return prepareCertifiedModelLod(request);
   }

@@ -7,8 +7,10 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { quantity } from "../../../internal/authored-measures/quantity";
+import { quotient } from "../../../internal/authored-measures/quotient";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { SPRUNG_CLAMP_DRAWINGS } from "../../../internal/prop-detail/SPRUNG_CLAMP_DRAWINGS";
+import { sprungClampDrawings } from "../../../internal/prop-detail/sprungClampDrawings";
 import { SELFIE_COLORS } from "../../../internal/selfie-stick/SELFIE_COLORS";
 import { SELFIE_STICK_DRESS } from "../../../internal/selfie-stick/SELFIE_STICK_DRESS";
 import { SELFIE_UNITS } from "../../../internal/selfie-stick/SELFIE_UNITS";
@@ -37,7 +39,9 @@ export namespace AutoMovieArchetypeSelfieStick {
       createSelfieStickArchetype(own, seed),
       detail,
       SELFIE_STICK_DRESS,
-      () => SPRUNG_CLAMP_DRAWINGS,
+      () => sprungClampDrawings<Dimension>(
+        quotient<Dimension>(quantity("bevel"), quantity("jawThickness")),
+      ),
     );
   }
 
@@ -46,7 +50,7 @@ export namespace AutoMovieArchetypeSelfieStick {
    * states no other.
    *
    * It stands as {@link create} stands it, and its places have the names of
-   * {@link Affordance}. The strap is a stiff ring. The reference mass holds for the reference
+   * {@link Affordance}. A measured strap hangs from its seam. The reference mass holds for the reference
    * sizes, and any other stick weighs by its matter unless `kg` states it.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
@@ -59,6 +63,12 @@ export namespace AutoMovieArchetypeSelfieStick {
   /** What differs from {@link REFERENCE}. */
   export interface IPartParams
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Colours of the built-in pieces, overriding only the named entries of {@link COLORS}. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Measured fabric of the wrist strap. Omit for a rigid panel. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
     /**
      * How many tubes slide in one another, the fast one counted; `7` when absent.
      *

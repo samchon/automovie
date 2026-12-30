@@ -52,6 +52,16 @@ export function projectEarlier(
   ): IBindCache.ISceneStep {
     const cached: IBindCache.ISceneStep | undefined = cache?.sceneSteps.get(key);
     if (cached !== undefined) return cached;
+    const read = () => resolveStep(targetScene, stage);
+    const step = cache?.capture ? cache.capture(read) : read();
+    cache?.sceneSteps.set(key, step);
+    return step;
+  }
+
+  function resolveStep(
+    targetScene: IAutoMovieCompilerSelection<"scene">,
+    stage: IAutoMovieCompilerQueryContext.IMember<IAutoMovieScene>,
+  ): IBindCache.ISceneStep {
     const continues:
       | IAutoMovieCompilerQueryContext.IData<IAutoMovieScene["continues"]>
       | undefined = stage.field("continues")?.value;
@@ -91,7 +101,6 @@ export function projectEarlier(
         }
       }
     }
-    cache?.sceneSteps.set(key, step);
     return step;
   }
 
@@ -138,181 +147,61 @@ export function projectEarlier(
     };
   }
 
-  // Fast acyclic resolution using memoized scene steps and linked chains.
-  const visiting: Set<string> = new Set();
-  function resolveAcyclic(
-    key: string,
-    targetScene: IAutoMovieCompilerSelection<"scene">,
-    stage: IAutoMovieCompilerQueryContext.IMember<IAutoMovieScene>,
-    targetStaging: IAutoMovieCompilerSelection<"staging">,
-  ): IBindCache.IAcyclicChain | null {
-    const cached: IBindCache.IAcyclicChain | undefined =
-      cache?.acyclicChains.get(key);
-    if (cached !== undefined) return cached;
-    if (visiting.has(key)) return null;
-    visiting.add(key);
-    const step: IBindCache.ISceneStep = readStep(key, targetScene, stage);
-    let resolved: IBindCache.IAcyclicChain | null;
-    if (step.kind === "none") {
-      resolved = {
-        node: {
-          key,
-          scene: targetScene,
-          staging: targetStaging,
-          earlier: null,
-        },
-        fault: null,
-      };
-    } else if (step.kind === "missing") {
-      resolved = {
-        node: {
-          key,
-          scene: targetScene,
-          staging: targetStaging,
-          earlier: null,
-        },
-        fault: {
-          target: step.target,
-          ...(step.extraSegment === undefined
-            ? {}
-            : { extraSegment: step.extraSegment }),
-          hops: 1,
-        },
-      };
-    } else if (visiting.has(step.key)) {
-      resolved = null;
-    } else {
-      const parent: IBindCache.IAcyclicChain | null = resolveAcyclic(
-        step.key,
-        step.scene,
-        step.member,
-        step.staging,
-      );
-      if (parent === null) {
-        resolved = null;
-      } else {
-        resolved = {
-          node: {
-            key,
-            scene: targetScene,
-            staging: targetStaging,
-            at: step.at,
-            earlier: parent.node,
-          },
-          fault:
-            parent.fault === null
-              ? null
-              : {
-                  ...parent.fault,
-                  hops: parent.fault.hops + 1,
-                },
-        };
-      }
-    }
-    visiting.delete(key);
-    if (resolved !== null) cache?.acyclicChains.set(key, resolved);
-    return resolved;
-  }
-
-  const acyclic: IBindCache.IAcyclicChain | null = resolveAcyclic(
-    rootKey,
-    scene,
-    current,
-    rootStaging,
-  );
-  if (acyclic !== null) {
-    const errors: readonly IMissing[] =
-      acyclic.fault === null
-        ? []
-        : [
-            missing(
-              acyclic.fault.target,
-              missingSegments(acyclic.fault.hops, acyclic.fault.extraSegment),
-              instead,
-            ),
-          ];
-    return wrapResult(acyclic.node, errors);
-  }
-
-  // Exact cycle-aware fallback reusing the already-cached single steps (zero extra continues reads).
-  const passed: Set<string> = new Set([rootKey]);
-  const segments: string[] = ["scene"];
-  const links: {
-    readonly key: string;
-    readonly scene: IAutoMovieCompilerSelection<"scene">;
-    readonly staging: IAutoMovieCompilerSelection<"staging">;
-    readonly at: IBinding.IEarlier["at"];
-  }[] = [];
-  let cursorKey: string = rootKey;
-  let cursorScene: IAutoMovieCompilerSelection<"scene"> = scene;
-  let cursorStage: IAutoMovieCompilerQueryContext.IMember<IAutoMovieScene> = current;
-  let error: IMissing | undefined;
+  // Walk to the first shared prefix or terminal. A cycle ends at a different
+  // edge for each starting scene, so only its individual steps are reusable.
+  const pending: Omit<IBinding.IEarlierNode, "earlier">[] = [];
+  const visiting = new Set<string>();
+  let key = rootKey;
+  let target = scene;
+  let stage = current;
+  let staging = rootStaging;
+  let earlier: IBinding.IEarlierNode | null = null;
+  let fault: IBindCache.IMissingTail | null = null;
+  let cycle: IMissing | undefined;
   for (;;) {
-    const step: IBindCache.ISceneStep = readStep(
-      cursorKey,
-      cursorScene,
-      cursorStage,
-    );
-    if (step.kind === "none") break;
-    segments.push("continues", "scene");
-    if (step.kind === "missing") {
-      error = missing(
-        step.target,
-        step.extraSegment === undefined
-          ? segments
-          : [...segments, step.extraSegment],
-        instead,
-      );
+    const cached = cache?.acyclicChains.get(key);
+    if (cached) {
+      earlier = cached.node;
+      fault = cached.fault;
       break;
     }
-    if (passed.has(step.key)) {
-      error = {
-        domain: "compiler",
-        producer: "film.bind",
-        kind: "edit",
-        severity: "error",
-        segments,
-        path: "",
-        value: step.scene.id,
-        sources: [],
-        iterations: [],
-        expected: "A scene that does not go on from this one",
-        reason: "The scenes go on from one another in a ring." + instead,
-        fix: "Leave `continues` out of the scene that comes first.",
-      };
+    visiting.add(key);
+    const step = readStep(key, target, stage);
+    const node = { key, scene: target, staging };
+    if (step.kind !== "link" || visiting.has(step.key)) {
+      pending.push(node);
+      if (step.kind === "missing")
+        fault = {
+          target: step.target,
+          ...(step.extraSegment && { extraSegment: step.extraSegment }),
+          hops: 0,
+        };
+      else if (step.kind === "link")
+        cycle = {
+          domain: "compiler", producer: "film.bind", kind: "edit", severity: "error",
+          segments: missingSegments(pending.length), path: "", value: step.scene.id,
+          sources: [], iterations: [], expected: "A scene that does not go on from this one",
+          reason: "The scenes go on from one another in a ring." + instead,
+          fix: "Leave `continues` out of the scene that comes first.",
+        };
       break;
     }
-    passed.add(step.key);
-    links.push({
-      key: step.key,
-      scene: step.scene,
-      staging: step.staging,
-      at: step.at,
-    });
-    cursorKey = step.key;
-    cursorScene = step.scene;
-    cursorStage = step.member;
+    pending.push({ ...node, at: step.at });
+    key = step.key;
+    target = step.scene;
+    stage = step.member;
+    staging = step.staging;
   }
-  let tail: IBinding.IEarlierNode | null = null;
-  for (let i: number = links.length - 1; i >= 0; --i) {
-    const item = links[i]!;
-    const nextAt = i + 1 < links.length ? links[i + 1]!.at : undefined;
-    tail = {
-      key: item.key,
-      scene: item.scene,
-      staging: item.staging,
-      ...(nextAt === undefined ? {} : { at: nextAt }),
-      earlier: tail,
-    };
+  while (pending.length) {
+    const next = pending.pop()!;
+    earlier = { ...next, earlier };
+    if (fault) fault = { ...fault, hops: fault.hops + 1 };
+    if (!cycle) cache?.acyclicChains.set(next.key, { node: earlier, fault });
   }
-  const chain: IBinding.IEarlierNode = {
-    key: rootKey,
-    scene,
-    staging: rootStaging,
-    ...(links.length === 0 ? {} : { at: links[0]!.at }),
-    earlier: tail,
-  };
-  return wrapResult(chain, error === undefined ? [] : [error]);
+  const error = fault
+    ? missing(fault.target, missingSegments(fault.hops, fault.extraSegment), instead)
+    : cycle;
+  return wrapResult(earlier!, error ? [error] : []);
 }
 
 type IMissing = IAutoMovieCompilerRegistry.IRelative<"edit">;

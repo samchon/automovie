@@ -165,6 +165,8 @@ export function pressSolids(
       depth + (up[0] * slip[0] + up[1] * slip[1] + up[2] * slip[2]) * length,
       light,
       length,
+      tolerance,
+      one.report,
     );
     pushLever(
       sweep,

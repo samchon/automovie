@@ -11,6 +11,7 @@ import { dressOf } from "../sport-parts/dressOf";
 import { SLED_MODELS } from "../training-apparatus/SLED_MODELS";
 import { TRAINING_COLORS } from "../training-apparatus/TRAINING_COLORS";
 import { TRAINING_DRESSES } from "../training-apparatus/TRAINING_DRESSES";
+import { specimenPart } from "./specimenPart";
 
 type Measure = IStandingBodies.Measure;
 
@@ -21,13 +22,24 @@ type Measure = IStandingBodies.Measure;
 export function declareSledPart(
   input: AutoMovieArchetypeSled.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const modelKey: AutoMovieArchetypeSled.Model =
-    input.model !== undefined && input.model !== "specimen" ? input.model : "Slice";
+  if (input.model === "specimen")
+    return specimenPart<"length" | "width" | "height" | "massKg">(
+      "sled", { length: "m", width: "m", height: "m", massKg: "kg" }, input,
+      (sizes) => build(input, sizes.length, sizes.width, sizes.height, sizes.massKg),
+    );
+  const modelKey = input.model ?? "Slice";
   const model = SLED_MODELS[modelKey];
-  const length: Measure = input.length ?? model.length;
-  const width: Measure = input.width ?? model.width;
-  const height: Measure = input.height ?? model.height;
-  const massKg: Measure = input.massKg ?? model.mass;
+  return build(input, input.length ?? model.length, input.width ?? model.width,
+    input.height ?? model.height, input.massKg ?? model.mass);
+}
+
+function build(
+  input: AutoMovieArchetypeSled.IPartParams,
+  length: Measure,
+  width: Measure,
+  height: Measure,
+  massKg: Measure,
+): IAutoMoviePartAssembly {
   const spacing: Measure = input.spacing ?? 0.5;
   const base: Measure = input.base ?? 0.1;
   const pole: Measure = input.pole ?? 0.04;

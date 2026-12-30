@@ -29,7 +29,7 @@ Build cameras, lights and look from cinematography records. Keep weather and atm
 
 ### Scenes and films
 
-A film owns scene order, transitions, titles and subtitles. A direct 3D film also owns camera response, grade, sound list and loudness record.
+Set scene order, transitions, titles and subtitles in the film. For direct 3D, also set camera response, grade, sound list and loudness record there.
 
 Register every film in `src/composition/films/index.ts`. Derive `<film>` from the folder path under `docs/body/screenplay/` by replacing `/` with `--`. Use the scene filename without `.md` for `<scene>`.
 
@@ -54,7 +54,7 @@ Run generation requests from `docs/prompts/` in `src/integrations/<provider>/` o
 
 ## Imports
 
-Import strictly downward. Subjects never import one another. Neither do scenes. Tests may import any source folder.
+Import strictly downward. Never import one subject from another or one scene from another. Allow tests to import any source folder.
 
 1. Hosts and commands
 2. Films

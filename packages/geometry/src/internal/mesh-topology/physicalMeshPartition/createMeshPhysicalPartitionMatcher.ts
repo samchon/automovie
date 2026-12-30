@@ -1,13 +1,15 @@
 import type {
   IAutoMovieMesh,
   IAutoMovieResolvedPhysicalVertices,
+  IAutoMovieWeldMeshVertices,
 } from "@automovie/interface";
 
-import { weldedDegenerateTriangles } from "../../mesh-inspection/weldedDegenerateTriangles";
+import { collapsedTriangleOrdinals } from "../collapsedTriangleOrdinals";
 import { triangleIndicesOf } from "../triangleIndicesOf";
 import type { IMeshPhysicalPartitionCapture } from "./IMeshPhysicalPartitionCapture";
 import { prepareSameSequence } from "./prepareSameSequence";
 import { resolveMeshPhysicalVertices } from "./resolveMeshPhysicalVertices";
+import { weldMeshVertices } from "./weldMeshVertices";
 
 /**
  * Capture mesh connectivity, physical source meaning and the position partition
@@ -28,18 +30,16 @@ import { resolveMeshPhysicalVertices } from "./resolveMeshPhysicalVertices";
 export function createMeshPhysicalPartitionMatcher(
   mesh: IAutoMovieMesh,
 ): (candidate: IAutoMovieMesh) => boolean {
-  function capture(input: IAutoMovieMesh): IMeshPhysicalPartitionCapture {
-    if (input.positions.length % 3 !== 0)
-      throw new Error(
-        "A mesh physical partition needs positions in whole xyz triples.",
-      );
-    const indices: number[] = Array.from(
-      triangleIndicesOf(input, "mesh physical partition"),
-    );
+  function capture(
+    input: IAutoMovieMesh,
+    indices: number[],
+  ): IMeshPhysicalPartitionCapture {
+    // Different physical sources can still collapse to one position.
+    const welded: IAutoMovieWeldMeshVertices.IResult =
+      weldMeshVertices(input.positions, true);
     const resolved: IAutoMovieResolvedPhysicalVertices =
-      resolveMeshPhysicalVertices(input);
-    const degenerate: number[] =
-      weldedDegenerateTriangles(input);
+      resolveMeshPhysicalVertices(input, welded);
+    const degenerate: number[] = collapsedTriangleOrdinals(indices, welded.vertices);
     const sources: (string | null)[] = resolved.vertices.map(
       (identity: number, vertex: number): string | null =>
         input.physicalVertices === undefined ||
@@ -49,8 +49,11 @@ export function createMeshPhysicalPartitionMatcher(
     );
     return { indices, vertices: resolved.vertices, sources, degenerate };
   }
-  const expected: IMeshPhysicalPartitionCapture = capture(mesh);
-  const sameIndices: (indices: readonly number[]) => boolean =
+  const expected: IMeshPhysicalPartitionCapture = capture(
+    mesh,
+    Array.from(triangleIndicesOf(mesh, "mesh physical partition")),
+  );
+  const sameIndices: (indices: ArrayLike<number>) => boolean =
     prepareSameSequence(expected.indices);
   const sameVertices: (vertices: readonly number[]) => boolean =
     prepareSameSequence(expected.vertices);
@@ -60,9 +63,17 @@ export function createMeshPhysicalPartitionMatcher(
     prepareSameSequence(expected.degenerate);
   return (candidate: IAutoMovieMesh): boolean => {
     try {
-      const actual: IMeshPhysicalPartitionCapture = capture(candidate);
+      if (candidate.positions.length !== 3 * expected.vertices.length) return false;
+      // The reference already proves range and triplet alignment. An
+      // unindexed candidate has consecutive corner ordinals.
+      if (candidate.indices === null || candidate.indices === undefined) {
+        if (expected.indices.length !== expected.vertices.length) return false;
+        for (let i: number = 0; i < expected.indices.length; ++i)
+          if (expected.indices[i] !== i) return false;
+      } else if (!sameIndices(candidate.indices)) return false;
+      const actual: IMeshPhysicalPartitionCapture =
+        capture(candidate, expected.indices);
       return (
-        sameIndices(actual.indices) &&
         sameVertices(actual.vertices) &&
         sameSources(actual.sources) &&
         sameDegenerate(actual.degenerate)

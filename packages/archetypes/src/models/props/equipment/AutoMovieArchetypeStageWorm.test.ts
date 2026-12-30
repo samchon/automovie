@@ -2,9 +2,12 @@ import { AutoMovieGeometryMeshRayQueryOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { publishedParts } from "../../../executable/cases/internal/publishedParts";
 import { OWN_LONG_TOOL_INPUTS } from "../../../executable/cases/internal/OWN_LONG_TOOL_INPUTS";
 import { FIELD_IMPLEMENTS_WORM } from "../../../internal/hand-tool-geometry/FIELD_IMPLEMENTS_WORM";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { partMass } from "../../../internal/test/archetypes/partMass";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
@@ -66,8 +69,8 @@ describe("AutoMovieArchetypeStageWorm", (): void => {
           scene.parts.map(({ id }) => id).filter((id) => id === name || id.startsWith(`${name}:`));
         const same = (actual: number, expected: number, label: string): void =>
           assert.ok(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, not ${expected}`);
-        const left = partsOf("iron:branchLeft");
-        const right = partsOf("iron:branchRight");
+        const left = [...partsOf("iron:branchLeft"), ...partsOf("iron:branchLeftPoint")];
+        const right = [...partsOf("iron:branchRight"), ...partsOf("iron:branchRightPoint")];
         assert.ok(left.length > 0 && left.length === right.length);
         const room: number = size.ironLength - size.socketLength;
         for (const parts of [left, right]) {
@@ -112,21 +115,81 @@ describe("AutoMovieArchetypeStageWorm", (): void => {
     );
   });
 
-  test("winds the branches to a custom build's turns and wound share", (): void => {
-    const stock = AutoMovieArchetypeStageWorm.part({ ...OWN_DIMS, kg: OWN_MASS });
-    const custom = AutoMovieArchetypeStageWorm.part({
-      ...OWN_DIMS,
-      kg: OWN_MASS,
-      build: { turns: 1.25, wound: 0.8 },
-    });
-    const pointsOf = (part: typeof stock): number => {
-      const iron = part.uses["iron"]?.part;
-      assert.ok(iron && "uses" in iron);
-      const leaf = iron.uses["branchLeft"]?.part;
-      assert.ok(leaf && "element" in leaf && typeof leaf.element.shape === "object" && "type" in leaf.element.shape && leaf.element.shape.type === "path");
-      return leaf.element.shape.points.length;
-    };
-    assert.ok(pointsOf(custom) > 4);
-    assert.notEqual(pointsOf(custom), pointsOf(stock));
+  test("the turned points start a quarter winding on opposite sides of the bore", () => {
+    const build = { turns: 0.25, wound: 0.8, point: 1.5, tip: 0.08, taper: 0.4 };
+    const publication = requireArchetypeFixture(compiler.model.compile(
+      AutoMovieArchetypeStageWorm.create({ ...OWN_DIMS, mass: OWN_MASS, build }),
+    ));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
+    const ids = (part: string) => publishedParts({ compiler, publication }, part);
+    const point = archetypeExtent(reader, "y", ids("branchLeftPoint"));
+    assert.ok(Math.abs(point.low) < 1e-9);
+    assert.ok(Math.abs(point.high - 0.0165) < 1e-9);
+    assert.ok(Math.abs(archetypeExtent(reader, "x", ids("branchLeftPoint")).size - 0.0044) < 1e-9);
+    const left = archetypeExtent(reader, "z", ids("branchLeft"));
+    const right = archetypeExtent(reader, "z", ids("branchRight"));
+    assert.ok(left.low < -0.031 && left.high < 0.006);
+    assert.ok(right.high > 0.031 && right.low > -0.006);
+    assert.ok(Math.abs(partMass(publication, "staff") - (OWN_MASS - OWN_DIMS.ironMass)) < 1e-9);
+    assert.ok(Math.abs(archetypeExtent(reader, "y").size - OWN_DIMS.length) < 1e-9);
+    assert.deepEqual(publication.model.affordances.map(({ id }) => id).sort(), ["face", "grip"]);
   });
+
+  test("the branch leaves the winding at the stated height and continues to the socket", () => {
+    const fixture = openPartFixture({
+      stock: AutoMovieArchetypeStageWorm.part({ ...OWN_DIMS, kg: OWN_MASS }),
+      custom: AutoMovieArchetypeStageWorm.part({
+        ...OWN_DIMS, kg: OWN_MASS,
+        build: { turns: 0.25, wound: 0.8, point: 1.5, tip: 0.08, taper: 0.4 },
+      }),
+    });
+    try {
+      const branch = (id: string) => {
+        const ref = { type: "reference", target: "part-model", id } as const;
+        const scene = requireArchetypeFixture(fixture.compiler.model.product(ref, { type: "scene" }));
+        const reader = requireArchetypeFixture(
+          fixture.compiler.model.prepare(ref, { tables: ["extent"], sites: [] }),
+        );
+        const parts = scene.parts.map((part) => part.id)
+          .filter((key) => key === "iron:branchLeft" || key.startsWith("iron:branchLeft:"));
+        return { parts, reader };
+      };
+      const stock = branch("stock");
+      const custom = branch("custom");
+      assert.ok(stock.parts.length > custom.parts.length);
+      assert.ok(archetypeExtent(stock.reader, "z", stock.parts).high > 0.026);
+      const z = archetypeExtent(custom.reader, "z", custom.parts);
+      assert.ok(z.low < -0.031 && z.high < 0.006);
+      // The quarter turn ends 27 mm behind the axis at 80% of the 80 mm gap.
+      const end = custom.parts.filter((part) =>
+        archetypeExtent(custom.reader, "z", [part]).low < -0.031);
+      assert.ok(end.length > 0);
+      const heights = end.map((part) => archetypeExtent(custom.reader, "y", [part]));
+      assert.ok(heights.some(({ high }) => Math.abs(high - 0.0695) < 1e-9));
+      assert.ok(heights.some(({ high }) => Math.abs(high - 0.0855) < 1e-9));
+    } finally {
+      fixture.close();
+    }
+  });
+});
+
+test("spans both sides of the axis through a full winding and the extra quarter turn", () => {
+  const publication = requireArchetypeFixture(compiler.model.compile(
+    AutoMovieArchetypeStageWorm.create({
+      ...OWN_DIMS,
+      mass: OWN_MASS,
+      build: { turns: 1.25, wound: 0.8, point: 1.5, tip: 0.08, taper: 0.4 },
+    }),
+  ));
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+  );
+  for (const name of ["branchLeft", "branchRight"]) {
+    const parts = publishedParts({ compiler, publication }, name);
+    const z = archetypeExtent(reader, "z", parts);
+    assert.ok(z.low < -0.027 && z.high > 0.027);
+    assert.ok(Math.abs(archetypeExtent(reader, "y", parts).high - 0.0855) < 1e-9);
+  }
 });

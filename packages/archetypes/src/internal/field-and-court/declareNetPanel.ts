@@ -36,7 +36,7 @@ export function declareNetPanel<Dimension extends string>(
         id,
         color,
         drawn: true,
-        shape: squareNet({ corners, pitch, twine }),
+        shape: squareNet<Dimension>({ corners, pitch, twine }),
       },
       {
         id: stop,
@@ -45,7 +45,7 @@ export function declareNetPanel<Dimension extends string>(
         shape: { type: "extrusion", outer: corners, depth: twine },
         ...(mesh === undefined
           ? { density: 0 }
-          : limpNet(mesh, { pitch, twine }, held, [id])),
+          : limpNet<Dimension>(mesh, { pitch, twine }, held, [id])),
       },
     ],
     connections: [id, stop].map((part) => ({
@@ -68,7 +68,7 @@ interface INet<Dimension extends string> {
 
   /** The width of a mesh and of its twine, metres. */
   readonly pitch: number;
-  readonly twine: number;
+  readonly twine: IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
   /** What was measured of the net; absent, it hangs still. */
   readonly mesh: AutoMovieArchetypeFieldGoal.IMesh | undefined;

@@ -1,4 +1,3 @@
-import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -7,7 +6,7 @@ import { turnedPiece } from "../object-parts/turnedPiece";
 
 type Measure = IObjectPart.Measure;
 
-const { less, times, sine, cosine } = MEASURE;
+const { less, times } = MEASURE;
 
 /** The turn from each arrow to the next, degrees, which leaves no gap in a round bundle. */
 const DIVERGENCE: number = 137.5;
@@ -22,10 +21,16 @@ export function quiverPart(
   size: Readonly<Record<"length" | "diameter" | "wall", Measure>>,
   stated: number,
 ): IObjectPart {
-  const slots: number = builtCount(stated, 1);
   const { length, wall } = size;
   const radius: Measure = times(0.5, size.diameter);
   const inner: Measure = less(radius, wall);
+  const index = { dimension: "{arrow}" };
+  const angle: Measure = times(index, DIVERGENCE);
+  // Each arrow takes the middle of an equal area of the bottom and keeps the quiver's axes.
+  const share: Measure = {
+    function: "sqrt",
+    of: MEASURE.over(MEASURE.plus(index, 0.5), { dimension: "{arrow.count}" }),
+  };
   const leather = { matter: "leather" } as const;
   const hung = {
     ...leather,
@@ -33,7 +38,22 @@ export function quiverPart(
     surface: { type: "point" },
   } as const;
   return {
-    counts: { slots: { count: stated, least: 1, reason: "A quiver holds an arrow." } },
+    groups: [{
+      index: "arrow",
+      count: { name: "slots", value: stated, least: 1, reason: "A quiver holds an arrow." },
+      each: {
+        fixed: { "arrow{arrow.next}": { turns: [{ axis: "y", degrees: times(-1, angle) }] } },
+        sites: {
+          "slot{arrow.next}": {
+            ...leather,
+            on: "arrow{arrow.next}",
+            at: [times(share, inner), wall, 0],
+            turns: [{ axis: "y", degrees: angle }],
+            surface: { type: "point" },
+          },
+        },
+      },
+    }],
     pieces: {
       tube: turnedPiece(
         [
@@ -48,21 +68,6 @@ export function quiverPart(
       mount: { at: [0, length, 0], surface: { type: "round", radius: inner } },
       belt: { ...hung, at: [times(-1, radius), length, 0] },
       strap: { ...hung, at: [times(-1, radius), times(0.5, length), 0] },
-      ...Object.fromEntries(
-        Array.from({ length: slots }, (_, k): [string, IObjectPart.ISite] => {
-          // Every arrow has the same share of the bottom's area.
-          const out: Measure = times(Math.sqrt((k + 0.5) / slots), inner);
-          const angle: number = k * DIVERGENCE;
-          return [
-            `slot${k + 1}`,
-            {
-              ...leather,
-              at: [times(out, cosine(angle)), wall, times(out, sine(angle))],
-              surface: { type: "point" },
-            },
-          ];
-        }),
-      ),
     },
   };
 }

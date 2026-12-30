@@ -1,3 +1,4 @@
+import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import type { IModelInput } from "./IModelInput";
 import { readTie } from "./readTie";
 
@@ -8,13 +9,13 @@ import { readTie } from "./readTie";
  */
 export function followedJoints(
   { rig }: Pick<IModelInput, "rig">, rigged: ReadonlySet<string>,
-): ReadonlySet<string> {
-  return new Set(
-    (rig?.couplings ?? []).flatMap((coupling): string[] => {
-      const tie = readTie(coupling);
-      return tie && ![tie.follower, ...tie.leaders].some((id) => rigged.has(id))
-        ? [tie.follower]
-        : [];
-    }),
-  );
+): ReadonlyMap<string, IJointLaw | undefined> {
+  const followers: Map<string, IJointLaw | undefined> = new Map();
+  for (const coupling of rig?.couplings ?? []) {
+    const tie = readTie(coupling);
+    if (tie && !followers.has(tie.follower) &&
+        ![tie.follower, ...tie.leaders].some((id) => rigged.has(id)))
+      followers.set(tie.follower, tie.law);
+  }
+  return followers;
 }

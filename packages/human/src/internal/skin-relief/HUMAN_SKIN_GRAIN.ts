@@ -8,7 +8,11 @@
  *
  * @reference [Humanoit](https://github.com/azakhary/humanoit): the strength of the normals and the cavity of a cheek at its defaults
  */
-export const HUMAN_SKIN_GRAIN: Readonly<Record<"bodyMm" | "faceMm" | "hollow", number>> = {
+export const HUMAN_SKIN_GRAIN: Readonly<Record<"bodyMm" | "faceMm" | "hollow" | "size" | "furrow", number>> = {
+  /** Edge of the repeating tile, pixels. */
+  size: 1024,
+  /** Depth of a full furrow of the wider net, pixels. */
+  furrow: 0.165,
   bodyMm: 0.0125,
   faceMm: 0.0102,
   hollow: 0.69,

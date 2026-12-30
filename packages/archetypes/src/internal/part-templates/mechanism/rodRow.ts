@@ -21,7 +21,7 @@ export function rodRow(input: {
   readonly span: PartMeasure;
   readonly along?: "x" | "z";
   readonly pitch: PartMeasure;
-  readonly count?: number;
+  readonly count?: PartMeasure;
   readonly space: "around" | "between" | "start";
   readonly weight: IAutoMoviePartLeaf.Weight;
   readonly color?: string;

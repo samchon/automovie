@@ -1,3 +1,5 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { CarDimension } from "./CarDimension";
 import type { ICarBody } from "./ICarBody";
 
@@ -7,5 +9,5 @@ export interface ICarClass {
   body: ICarBody;
 
   /** Its own sizes where its author states none. */
-  sizes: Readonly<Partial<Record<CarDimension, number>>>;
+  sizes: Readonly<Partial<Record<CarDimension, number | IAutoMovieModelDeclaration.IArithmetic<never>>>>;
 }

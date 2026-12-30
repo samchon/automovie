@@ -6,11 +6,9 @@ Preserve the subject's identifying volumes and arrangement in the staged view. M
 
 Keep [required parts](parts.md#level-of-detail) such as hidden drawer runners at every projected size. Apply the pixel limit only to optional detail at the shot's [image scale](#image-scale).
 
-Before adding detail, use the scene cameras to check the silhouette beside a figure or object of known size.
+During verification, use the scene cameras to check the coarse silhouette beside a figure or object of known size before comparing detailed variants.
 
 ## Image scale
-
-<!-- @reference Construction, Representation. Parts and surfaces, Level of detail. -->
 
 At the depth of the part's nearest visible point, measure the detail's smallest feature and adjacent gap together in pixels.
 

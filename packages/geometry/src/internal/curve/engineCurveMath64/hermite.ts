@@ -3,10 +3,8 @@ import type {
   IAutoMovieCurveMath64,
 } from "@automovie/interface";
 
-import { add } from "./add";
-import { clone } from "./clone";
-import { scale } from "./scale";
-import { sub } from "./sub";
+import { MINIMUM_NORMAL_BINARY64 } from "../../binary64/MINIMUM_NORMAL_BINARY64";
+import { cubicFromHandles } from "./cubicFromHandles";
 
 /**
  * Convert endpoint values and derivatives to cubic Bernstein coefficients.
@@ -21,10 +19,13 @@ export function hermite(
   db: AutoMovieVector3Tuple,
   dy: number,
 ): IAutoMovieCurveMath64.Span {
-  return [
-    clone(a),
-    add(a, scale(da, dy / 3)),
-    sub(b, scale(db, dy / 3)),
-    clone(b),
-  ];
+  const factor: number = dy / 3;
+  // Dividing a subnormal width first can erase a representable handle.
+  if (Math.abs(factor) < MINIMUM_NORMAL_BINARY64) {
+    function offset(rate: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+      return [(dy * rate[0]) / 3, (dy * rate[1]) / 3, (dy * rate[2]) / 3];
+    }
+    return cubicFromHandles(a, b, offset(da), offset(db), 1);
+  }
+  return cubicFromHandles(a, b, da, db, factor);
 }

@@ -3,6 +3,7 @@ import { test } from "vitest";
 
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
+import { partYields } from "../../../internal/test/parts/partYields";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeFoodPortion as FoodPortion } from "./AutoMovieArchetypeFoodPortion";
 
@@ -23,3 +24,26 @@ test("picks an author's own portion from above and weighs it as water", () =>
       assert.ok(Math.abs(weigh("slice").mass - 0.05) <= 1e-9);
     },
   ));
+
+test("binds measured squeeze to portion in FoodPortion", () => {
+  const squeeze = {
+    type: "squeeze", area: 0.0002, greatest: 0.002, source: "indentation test",
+    readings: [{ load: 2, depth: 0.0005 }, { load: 5, depth: 0.001 }],
+  } as const;
+  const part = FoodPortion.part({ squeeze });
+  for (const kind of ["steak", "piece", "morsel"] as const) {
+    const food = FoodPortion.part({ kind, squeeze });
+    assert.deepEqual(Object.values(partYields(food)), [squeeze]);
+    readObjects({ food }, ({ site }) => {
+      assertTriple(site("food", "pick").at, [0, 0.02, 0], kind);
+      assertTriple(site("food", "rest").out, [0, -1, 0], kind);
+    });
+  }
+  const measured = Object.entries(partYields(part));
+  assert.equal(measured.length, 1);
+  for (const [name, value] of measured) {
+    assert.match(name, /portion/);
+    assert.deepEqual(value, squeeze);
+  }
+  assert.deepEqual(Object.keys(partYields(FoodPortion.part())), []);
+});

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { readModelAndPart } from "../../../internal/test/archetypes/readModelAndPart";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
@@ -156,6 +158,32 @@ test("steers a rowed ship by its tiller to both sides", (): void =>
     ship.refuses({ rudder: 21 }, { rudder: -21 });
     ship.omits("helmWheel");
   }));
+
+test("a row or sail tier must be whole on both the ship and its part", () => {
+  const seats = { ...LONGSHIP, benches: 2.5 };
+  assertArchetypeFault(ScenicShip.create(seats), /benches/);
+  refusePart(ScenicShip.part(seats), /benches/);
+  const sails = { ...LONGSHIP, masts: [{ at: 0, height: 8, yards: 1.5 }] };
+  assertArchetypeFault(ScenicShip.create(sails), /yards0/);
+  refusePart(ScenicShip.part(sails), /yards0/);
+});
+
+test("an odd crew puts its extra bench forward of the gate on both sides", () => {
+  const ship = {
+    kind: "oared", length: 20, beam: 4.4, draft: 0.8, freeboard: 0.65,
+    benches: 3, benchFirst: 2.2, benchPitch: 1.7, benchDepth: 0.34,
+  } as const;
+  readModelAndPart(ScenicShip.create(ship), ScenicShip.part(ship), ({ model, site, source }) => {
+    const rowers = model.affordances.filter(({ id }) => id.startsWith("rower-"));
+    assert.equal(rowers.length, 6, source);
+    for (const [side, x] of [["port", 1.215], ["starboard", -1.215]] as const)
+      for (const [bench, edge] of [-2.37, 2.03, 3.73].entries()) {
+        const rower = `rower-${side}-${bench}`;
+        assertTriple(site(rower), [x, 1.08, edge], source + " " + rower);
+        near(site(`oarTip-${side}-${bench}`)[2], edge - 0.3, source + " lock");
+      }
+  });
+});
 
 test("counts a rowed ship's benches", (): void =>
   readPart(ScenicShip.part({ kind: "oared", benches: 2 }), (ship) => {

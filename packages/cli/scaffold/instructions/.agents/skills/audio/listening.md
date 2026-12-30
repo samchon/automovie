@@ -1,8 +1,6 @@
 # Listening
 
-<!-- @reference [raea-skills](https://github.com/shinyobjectz/raea-skills): sound review separates measured cues from those the listener must hear. -->
-
-Check whether the model and its tools can receive audio before claiming you heard a take. Decoding, playback commands, transcripts and measurements never count as listening.
+Check whether the model and its tools can receive audio before claiming you heard a take. Never count decoding, playback commands, transcripts or measurements as listening.
 
 Measure duration, silence, clipping and loudness from decoded audio. For transcripts, report the recognizer and its uncertainty.
 

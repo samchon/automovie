@@ -323,12 +323,13 @@ function listSilent(
 /** The staged rig as the outputs of a model without a rig of its own read it. */
 function readerOf(
   rig: IAutoMovieResolvedRig,
-): Pick<AutoMovieGeometryRigPoseOperations.IRigPoser, "rig" | "valueOf"> {
+): Pick<AutoMovieGeometryRigPoseOperations.IPreparedRigPoser, "rig" | "valueOf" | "numberOf"> {
   const numberOf: (name: IAutoMovieRigCoordinate) => number = AutoMovieGeometryRigPoseOperations.prepareRigNumbers(
     rig.coordinates,
   );
   return {
     rig,
+    numberOf,
     valueOf: (
       coordinate: IAutoMovieRigCoordinate,
     ): AutoMovieGeometryRigPoseOperations.IRigValueReader | null => {

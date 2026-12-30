@@ -37,7 +37,7 @@ export function prepareRouteGround(
       bounds: boundsOf(boundary, 2 * rim),
       onward: onward === undefined || length === 0 ? null : { x: onward.x / length, z: onward.z / length },
       sample: prepareGroundRule(rule).sample,
-      inside: prepareSurfaceContainsPoint(boundary),
+      inside: prepareBoundary(boundary),
       // The rim of a hole still bears.
       voids: holes.map((hole) => prepareSurfaceContainsPoint(hole, false)),
     }];
@@ -45,11 +45,12 @@ export function prepareRouteGround(
 
   const groundCount: number = grounds.length;
   const flatGrounds: boolean = groundCount <= FLAT_GROUND_LIMIT;
-  const groundMinX: Float64Array = new Float64Array(groundCount);
-  const groundMaxX: Float64Array = new Float64Array(groundCount);
-  const groundMinZ: Float64Array = new Float64Array(groundCount);
-  const groundMaxZ: Float64Array = new Float64Array(groundCount);
-  for (let i: number = 0; i < groundCount; ++i) {
+  const scanCount: number = flatGrounds ? groundCount : 0;
+  const groundMinX: Float64Array = new Float64Array(scanCount);
+  const groundMaxX: Float64Array = new Float64Array(scanCount);
+  const groundMinZ: Float64Array = new Float64Array(scanCount);
+  const groundMaxZ: Float64Array = new Float64Array(scanCount);
+  for (let i: number = 0; i < scanCount; ++i) {
     const b = grounds[i]!.bounds;
     groundMinX[i] = b.min.x;
     groundMaxX[i] = b.max.x;
@@ -66,11 +67,12 @@ export function prepareRouteGround(
   );
   const rimCount: number = rims.length;
   const flatRims: boolean = rimCount <= FLAT_RIM_LIMIT;
-  const rimMinX: Float64Array = new Float64Array(rimCount);
-  const rimMaxX: Float64Array = new Float64Array(rimCount);
-  const rimMinZ: Float64Array = new Float64Array(rimCount);
-  const rimMaxZ: Float64Array = new Float64Array(rimCount);
-  for (let i: number = 0; i < rimCount; ++i) {
+  const scanRims: number = flatRims ? rimCount : 0;
+  const rimMinX: Float64Array = new Float64Array(scanRims);
+  const rimMaxX: Float64Array = new Float64Array(scanRims);
+  const rimMinZ: Float64Array = new Float64Array(scanRims);
+  const rimMaxZ: Float64Array = new Float64Array(scanRims);
+  for (let i: number = 0; i < scanRims; ++i) {
     const b = rims[i]!.bounds;
     rimMinX[i] = b.min.x;
     rimMaxX[i] = b.max.x;
@@ -246,6 +248,26 @@ function boundsOf(
     max.z = Math.max(max.z, z + more);
   }
   return { min, max };
+}
+
+/** A rectangle's strict interior needs no winding or edge distance test. */
+function prepareBoundary(
+  points: readonly IAutoMovieEnvironmentPlanPoint[],
+): (point: IAutoMovieEnvironmentPlanPoint) => boolean {
+  const contains = prepareSurfaceContainsPoint(points);
+  if (points.length !== 4) return contains;
+  const a = points[0]!, b = points[1]!, c = points[2]!, d = points[3]!;
+  if (
+    (a.x === b.x && b.z === c.z && c.x === d.x && d.z === a.z) ||
+    (a.z === b.z && b.x === c.x && c.z === d.z && d.x === a.x)
+  ) {
+    const minX: number = Math.min(a.x, c.x), maxX: number = Math.max(a.x, c.x);
+    const minZ: number = Math.min(a.z, c.z), maxZ: number = Math.max(a.z, c.z);
+    return (point) =>
+      (point.x > minX && point.x < maxX && point.z > minZ && point.z < maxZ) ||
+      contains(point);
+  }
+  return contains;
 }
 
 function lineOf(

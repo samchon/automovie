@@ -7,6 +7,7 @@ import type {
 import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { roundSection } from "../container-geometry/roundSection";
 
@@ -37,11 +38,11 @@ export function declareFlower(
   const height: Expr = { dimension: "height" };
   const bloom: Expr = { dimension: "bloom" };
   const leaf: Expr = { dimension: "leaf" };
-  const half: Expr = scaled(0.5 * leafWidth, leaf);
-  const mirrored: Expr = scaled(-0.5 * leafWidth, leaf);
+  const half: Expr = scaled(0.5, scaled(leafWidth, leaf));
+  const mirrored: Expr = scaled(-1, half);
   const widest: Expr = scaled(leafWidest, leaf);
   const radius: Expr = { dimension: "radius" };
-  const centre: Expr = scaled(0.5 * disc, bloom);
+  const centre: Expr = scaled(0.5, scaled(disc, bloom));
   const stem: Expr = {
     operator: "-",
     left: height,
@@ -114,7 +115,7 @@ export function declareFlower(
       },
       {
         parent: { part: null },
-        child: { part: "leaf", align: { z: "max" }, turn: { x: leafRise - 90 } },
+        child: { part: "leaf", align: { z: "max" }, turn: { x: difference<Dimension>(leafRise, 90) } },
       },
     ],
     fits: [{ parts: ["stem", "rays"], depth: stemRadius }],
@@ -153,14 +154,14 @@ export function declareFlower(
   };
   if (detail !== "high") return model;
   // The flower disc rests flat on the rays and arches up to its centre.
-  const rise = discThickness / 2;
+  const rise = scaled<Dimension>(0.5, discThickness);
   return AutoMovieArchetypeDetail.apply(model, {
     detail,
     drawings: [
       {
         part: "disc",
         form: Sketch.loft([
-          roundSection(-rise, centre),
+          roundSection(scaled(-1, rise), centre),
           roundSection(0, scaled(Math.SQRT1_2, centre)),
           Sketch.section<Dimension>(rise, [{ point: [0, 0] }]),
         ]),

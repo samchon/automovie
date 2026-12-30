@@ -45,7 +45,7 @@ export function readInstant(
     );
     const parts: Map<string, IAutoMovieSceneCollision.IPart> = new Map();
     const motion: Map<string, ICollisionMotionPose> = new Map();
-    for (const part of collected.parts) {
+    for (const [index, part] of collected.parts.entries()) {
       parts.set(part.id, part);
       if (readMotion && (activeIds === undefined || activeIds.has(part.id))) {
         const prevPose: ICollisionMotionPose | undefined =
@@ -53,7 +53,7 @@ export function readInstant(
             ? prevLayer.motion.get(part.id)
             : undefined;
         const pose: ICollisionMotionPose | null =
-          prevPose !== undefined ? prevPose : readCollisionMotion(part);
+          prevPose ?? readCollisionMotion(part, reuse?.placedBoxes?.[index]);
         if (pose !== null) motion.set(part.id, pose);
       }
     }

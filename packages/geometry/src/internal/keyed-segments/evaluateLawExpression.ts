@@ -10,6 +10,7 @@ import { logBinary64 } from "../binary64/binary64Operations/logBinary64";
 import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { tanBinary64 } from "../binary64/binary64Operations/tanBinary64";
+import { orderedIndex } from "../model-draw/orderedIndex";
 
 const DEG_TO_RAD: number = Math.PI / 180;
 const RAD_TO_DEG: number = 180 / Math.PI;
@@ -49,6 +50,14 @@ export function evaluateLawExpression(
       case ">":
         return left > right ? 1 : 0;
     }
+  }
+  if (expr.function === "ordered") {
+    const read = (term: IAutoMovieModelDeclaration.IExpression<string>): number =>
+      evaluateLawExpression(term, parameter, value, angleUnit);
+    const keys: number[] = expr.by.map(read);
+    const values: number[] = expr.values.map(read);
+    const at: number | undefined = orderedIndex(keys, read(expr.index));
+    return at === undefined || keys.length !== values.length ? Number.NaN : values[at]!;
   }
   const arg: number = evaluateLawExpression(expr.of, parameter, value, angleUnit);
   switch (expr.function) {

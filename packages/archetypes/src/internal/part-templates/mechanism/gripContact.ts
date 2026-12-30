@@ -2,7 +2,6 @@ import type { IStandingBodies } from "../IStandingBodies";
 import type { IPartContact } from "./IPartContact";
 import type { PartMeasure } from "./PartMeasure";
 import type { PartPoint } from "./PartPoint";
-import type { PartTurn } from "./PartTurn";
 
 /**
  * A round bar that a hand closes round, free to turn about its length.
@@ -16,7 +15,7 @@ export function gripContact(
   length: PartMeasure,
   radius: PartMeasure,
   at: PartPoint,
-  turn: PartTurn,
+  turn: IPartContact["turn"],
 ): IPartContact & IStandingBodies.ISite {
   return {
     at,

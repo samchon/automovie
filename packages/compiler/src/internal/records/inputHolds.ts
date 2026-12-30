@@ -30,14 +30,15 @@ export function inputHolds(
       read.digest;
   if (!node) return false;
   const field: IField | undefined = node.fields.get(name as string);
-  if (field !== undefined && field === read.field) return true;
+  const identity: object | undefined = field?.token ?? field;
+  if (field !== undefined && identity === read.field) return true;
   if (rest.length === 0 && field === undefined)
     return read.mode === "value" && read.field !== undefined
       ? false
       : read.digest === undefined;
   if (read.mode === "presence" && rest.length === 0) {
     if ((field && "present") !== read.digest) return false;
-    if (remember && field !== undefined && "field" in read) read.field = field;
+    if (remember && field !== undefined && "field" in read) read.field = identity;
     return true;
   }
   let item: unknown = node.data[name as string];
@@ -53,7 +54,7 @@ export function inputHolds(
         ? nestedDigest()
         : field?.digest;
   if (found !== read.digest) return false;
-  if (remember && field !== undefined && "field" in read) read.field = field;
+  if (remember && field !== undefined && "field" in read) read.field = identity;
   return true;
 
   function nestedDigest(): string {

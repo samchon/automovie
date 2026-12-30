@@ -6,7 +6,8 @@ import { hypotBinary64 } from "./hypotBinary64";
  *
  * Uses `hypotBinary64` up to four entries and max-magnitude scaling with Kahan
  * compensated summation above four entries, using O(1) auxiliary space and
- * avoiding intermediate underflow or overflow.
+ * keeping the largest normalized square at one for finite nonzero inputs.
+ * Negligible squares can still underflow.
  *
  * @param values Real components in a common unit.
  * @returns Nonnegative Euclidean length (`0` for empty input; `Infinity` if any
@@ -23,10 +24,10 @@ export function normBinary64(values: ArrayLike<number>): number {
   let scale: number = 0;
   for (let i: number = 0; i < length; ++i) {
     const abs: number = Math.abs(values[i]!);
-    if (abs > scale) scale = abs;
+    if (abs === Infinity) return Infinity;
+    scale = Math.max(scale, abs);
   }
-  // Return immediately on exact zero or overflowed component without forming Infinity / Infinity.
-  if (scale === 0 || scale === Infinity) return scale;
+  if (scale === 0) return 0;
   let sum: number = 0;
   let lost: number = 0;
   for (let i: number = 0; i < length; ++i) {

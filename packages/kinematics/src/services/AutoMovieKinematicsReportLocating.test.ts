@@ -208,4 +208,48 @@ describe("The place of a statement in the source", (): void => {
     assert.equal(answer.value.staging, "another");
     assert.deepEqual(answer.value.statements[0]?.location, statements[0]!.location);
   });
+
+  test("locationOf skips unmatched entries, memoizes repeated statements, and returns report by identity when locations match", (): void => {
+    const id = statements[0]!.id;
+    const custom: IAutoMovieCompilerLocation = { file: "ext.ts", line: 77, column: 2 };
+    let calls: number = 0;
+    const before = report([id, id, "missing-stmt"]);
+    const located = AutoMovieKinematicsReportLocating.locate({
+      staging: staged,
+      report: before,
+      locationOf: () => {
+        ++calls;
+        return custom;
+      },
+    });
+    assert.equal(calls, 1);
+    assert.equal(located.success, false);
+    assert.equal(located.value.statements[0]?.location, custom);
+    assert.equal(located.value.statements[1]?.location, custom);
+    assert.equal(located.value.statements[2]?.location, before.statements[2]?.location);
+
+    // Unmatched-only report makes zero locationOf calls.
+    let missCalls: number = 0;
+    const missed = AutoMovieKinematicsReportLocating.locate({
+      staging: staged,
+      report: report(["only-missing"]),
+      locationOf: () => {
+        ++missCalls;
+        return custom;
+      },
+    });
+    assert.equal(missed.success, false);
+    assert.equal(missCalls, 0);
+
+    // Matching locations return the original report object unchanged by identity across edit and restore.
+    const clean = acceptStaged(AutoMovieKinematicsReportLocating.locate({
+      staging: staged,
+      report: report([id]),
+    }));
+    const same = acceptStaged(AutoMovieKinematicsReportLocating.locate({
+      staging: staged,
+      report: clean,
+    }));
+    assert.equal(same, clean);
+  });
 });

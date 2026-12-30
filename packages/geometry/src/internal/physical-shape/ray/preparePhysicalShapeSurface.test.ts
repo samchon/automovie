@@ -27,6 +27,22 @@ describe("preparePhysicalShapeSurface", () => {
     ball("mast", p(0, 2, 0), 0.5),
   ]);
 
+  it.each([8, 16])("visits each of %i spans once and keeps a true grazing hit", (count) => {
+    const surface = preparePhysicalShapeSurface(Array.from({ length: count }, (_, i) =>
+      ball(String(i), p(i + 1, 1, 0), 1)));
+    // A miss reads one query origin per local span, with no output point to place.
+    let visits = 0;
+    const start = { get x() { ++visits; return 0; }, y: -1, z: 0 };
+    assert.equal(surface.read(start, p(1, 0, 0)), undefined);
+    assert.equal(visits, count);
+    const hit = surface.read(p(0, 0, 0), p(1, 0, 0));
+    assert.ok(hit);
+    assert.equal(hit.shape, String(count - 1));
+    assert.equal(hit.distance, count);
+    near(hit.point, p(count, 0, 0));
+    near(hit.normal, p(0, -1, 0));
+  });
+
   it("reads every side of a body, the outermost shape first", () => {
     const side = surface.read(p(0, 1, 0), p(1, 0, 0))!;
     assert.equal(side.shape, "chassis");

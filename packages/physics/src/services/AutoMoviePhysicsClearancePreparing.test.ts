@@ -261,6 +261,23 @@ describe("Solids that are asked for distances", (): void => {
     assert.deepEqual(faults.map((fault) => fault !== null), [false, false, false, false, true, false]);
   });
 
+  test("joining an edited part and restoring it agrees with fresh combined preparation", () => {
+    const left = alone(surface(CORNERS, SIDES, true));
+    const right = alone(surface(CORNERS.map((v) => v * 3), SIDES, true));
+    const broken = alone(surface(CORNERS, [0, 1, 9], true));
+    const parts = [prepare(left).value, prepare(right).value];
+    const original = parts[1]!;
+    const first = AutoMoviePhysicsClearancePreparing.join({ parts });
+    for (const replacement of [broken, right]) {
+      parts[1] = replacement === right ? original : prepare(replacement).value;
+      const joined = AutoMoviePhysicsClearancePreparing.join({ parts });
+      assert.deepEqual(joined, prepare(structuredClone([...left, ...replacement])).value);
+      assert.equal(joined.faults[0], null);
+      assert.equal(joined.faults[1] === null, replacement === right);
+      if (replacement === right) assert.deepEqual(joined, first);
+    }
+  });
+
   test("enclosing balls rescale linearly with length units", (): void => {
     const scale: number = 3.5;
     const base = prepare([

@@ -38,7 +38,7 @@ export namespace AutoMovieArchetypeMyriapod {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeMyriapod.Affordance,
-    AutoMovieArchetypeMyriapod.Dimension
+    AutoMovieArchetypeMyriapod.DrawKey
   > {
     return createMyriapodArchetype(params, seed);
   }
@@ -67,6 +67,9 @@ export namespace AutoMovieArchetypeMyriapod {
   export type Dimension =
     | "length"
     | "mass";
+
+  /** Measurements and structural counts checked by the model draw. */
+  export type DrawKey = Dimension | "segments" | "legless";
 
   /** Source location, optional scene ID and the measurements. */
   export interface IParams
@@ -148,7 +151,7 @@ export namespace AutoMovieArchetypeMyriapod {
   export const COLORS: Readonly<Record<Colored, string>> = MYRIAPOD_COLORS;
 
   /** Units of every measurement. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+  export const UNITS: Readonly<Record<DrawKey, AutoMovieModelUnit>> =
     MYRIAPOD_UNITS;
 
   /** One layout to pass to {@link create}. Its sizes are estimates. */
@@ -158,7 +161,7 @@ export namespace AutoMovieArchetypeMyriapod {
   /** Parameters for the pure declarative myriapod part template. */
   export interface IPartParams {
     readonly length?: PartMeasure;
-    readonly massKg?: number;
+    readonly massKg?: PartMeasure;
     readonly segments?: number;
     readonly bend?: PartMeasure;
     readonly material?: string;

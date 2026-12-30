@@ -2,16 +2,16 @@ import type {
   IAutoMoviePartAssembly,
   IAutoMoviePartAxis,
   IAutoMoviePartFixed,
-  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
+import { sum } from "../authored-measures/sum";
 import { scaled } from "../authored-measures/scaled";
 import { BIRD_COLORS } from "../bird-geometry/BIRD_COLORS";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import type { PartMeasure } from "./PartMeasure";
 import { declareLimbChainPart } from "./declareLimbChainPart";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 
@@ -20,18 +20,12 @@ import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
  * two-segment wings (`Shoulder`/`Wrist`), articulated legs (`Knee`/`Hock`/`Foot`),
  * and sagittal mirror symmetry.
  */
-export function declareBirdPart(input: {
-  readonly length?: PartMeasure;
-  readonly span?: PartMeasure;
-  readonly massKg?: number;
-  readonly stroke?: PartMeasure;
-  readonly tuck?: PartMeasure;
-  readonly material?: string;
-  readonly drawing?: IAutoMoviePartLeaf["drawing"];
-} = {}): IAutoMoviePartAssembly {
+export function declareBirdPart(
+  input: AutoMovieArchetypeBird.IPartParams = {},
+): IAutoMoviePartAssembly {
   const length = input.length ?? 0.33;
   const span = input.span ?? 0.65;
-  const massKg: number = input.massKg ?? 0.35;
+  const massKg = input.massKg ?? 0.35;
   const stroke = input.stroke ?? 65;
   const tuck = input.tuck ?? 135;
   const material: string = input.material ?? "feather";
@@ -45,6 +39,7 @@ export function declareBirdPart(input: {
   const wingThick = scaled(0.025, length);
   const negStroke = scaled(-1, stroke);
 
+  const hip = scaled(-0.7, trunkR);
   const ground = A.frame({
     base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
     bodyOrigin: partPort([0, legHeight, 0], "support", PART_FRAMES.IDENTITY),
@@ -63,8 +58,8 @@ export function declareBirdPart(input: {
       tailRoot: partPort([0, 0, scaled(-0.5, trunkLen)], "support", PART_FRAMES.Y_TO_NEG_Z),
       leftShoulder: partPort([trunkR, scaled(0.3, trunkR), scaled(0.15, trunkLen)], "support", PART_FRAMES.Y_TO_POS_Z),
       rightShoulder: partPort([scaled(-1, trunkR), scaled(0.3, trunkR), scaled(0.15, trunkLen)], "support", PART_FRAMES.Y_TO_NEG_Z),
-      leftLegRoot: partPort([scaled(0.45, trunkR), scaled(-0.7, trunkR), 0], "support", PART_FRAMES.IDENTITY),
-      rightLegRoot: partPort([scaled(-0.45, trunkR), scaled(-0.7, trunkR), 0], "support", PART_FRAMES.IDENTITY),
+      leftLegRoot: partPort([scaled(0.45, trunkR), hip, 0], "support", PART_FRAMES.IDENTITY),
+      rightLegRoot: partPort([scaled(-0.45, trunkR), hip, 0], "support", PART_FRAMES.IDENTITY),
     },
     drawing: input.drawing ?? APPARATUS_DRESSES.cushionY,
   });
@@ -126,8 +121,8 @@ export function declareBirdPart(input: {
         weight: { type: "allocated", share: 0.06 },
       },
       ports: {
-        root: partPort([scaled(-0.5 * dir, armSpan), 0, 0], "base", shoulder),
-        wrist: partPort([scaled(0.5 * dir, armSpan), 0, 0], "support", wrist),
+        root: partPort([scaled(-0.5, scaled(dir, armSpan)), 0, 0], "base", shoulder),
+        wrist: partPort([scaled(0.5, scaled(dir, armSpan)), 0, 0], "support", wrist),
       },
       drawing: APPARATUS_DRESSES.sheetY,
     });
@@ -139,8 +134,8 @@ export function declareBirdPart(input: {
         weight: { type: "allocated", share: 0.04 },
       },
       ports: {
-        root: partPort([scaled(-0.5 * dir, handSpan), 0, 0], "base", wrist),
-        tip: partPort([scaled(0.5 * dir, handSpan), 0, 0], "support", PART_FRAMES.IDENTITY),
+        root: partPort([scaled(-0.5, scaled(dir, handSpan)), 0, 0], "base", wrist),
+        tip: partPort([scaled(0.5, scaled(dir, handSpan)), 0, 0], "support", PART_FRAMES.IDENTITY),
       },
       drawing: APPARATUS_DRESSES.sheetY,
     });
@@ -158,23 +153,24 @@ export function declareBirdPart(input: {
 
   const makeLeg = (side: "left" | "right"): IAutoMoviePartAssembly =>
     declareLimbChainPart({
+      height: sum(legHeight, hip),
       material: "keratin",
       color: BIRD_COLORS.legs,
       footMaterial: "keratin",
       bones: [
         {
           key: "tibia", jointName: `${side}Knee`, length: scaled(0.14, length),
-          drop: 0.1 / 0.14, toward: "back",
+          drop: scaled(0.1, length), toward: "back",
           radius: scaled(0.018, length), range: [-45, 45], share: 0.018,
         },
         {
           key: "tarsus", jointName: `${side}Hock`, length: scaled(0.12, length),
-          drop: 0.095 / 0.12, toward: "front",
+          drop: scaled(0.095, length), toward: "front",
           radius: scaled(0.014, length), range: [-90, 20], share: 0.012,
         },
         {
           key: "toes", jointName: `${side}Foot`, length: scaled(0.08, length),
-          drop: 0.015 / 0.08, toward: "front",
+          drop: "ground", toward: "front",
           radius: scaled(0.012, length), range: [-45, 45], share: 0.01,
         },
       ],

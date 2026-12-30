@@ -43,25 +43,35 @@ const JERSEY: Pick<IAutoMovieDressing.ILayer, "fabric" | "clearance" | "stretch"
   stretch: 0.5,
 };
 
-/**
- * Build one adult in plain underwear as a single model.
- *
- * @param observe Observe work in the fresh compiler session for this build.
- * @returns The model, or `null` with the reasons when a part of the person or
- *   the fit of the underwear failed. The page offers only a whole person.
- */
-export function preparePerson({ id, massKg, sex, parameters }: {
+interface IPersonInput {
   readonly id: string;
   readonly massKg: number;
   readonly sex: "female" | "male";
   readonly parameters: IAutoMovieHumanParameters;
-}, observe?: IAutoMovieCompilerExecution.Observe): { readonly errors: readonly IAutoMovieErrorBase[] } & (
+}
+
+type IPreparedPerson = { readonly errors: readonly IAutoMovieErrorBase[] } & (
   | { readonly value: IAutoMovieModel; readonly failed?: never }
   | { readonly value: null; readonly failed: {
     readonly stage: "skin" | "garmentMeasurements" | "scene" | "appearance";
     readonly measurement?: IAutoMovieGarmentMeasurements;
   } }
-) {
+);
+
+/** Build a cast member to completion during export. */
+export function preparePerson(input: IPersonInput): IPreparedPerson {
+  const stages = preparePersonStages(input);
+  for (;;) {
+    const step = stages.next();
+    if (step.done) return step.value;
+  }
+}
+
+/** The browser can retire a superseded compiler between synchronous SDK calls. */
+export function* preparePersonStages(
+  { id, massKg, sex, parameters }: IPersonInput,
+  observe?: IAutoMovieCompilerExecution.Observe,
+): Generator<void, IPreparedPerson> {
   const errors: IAutoMovieErrorBase[] = [];
   function take<T, F>(result: IAutoMovieResult<T, IAutoMovieErrorBase, F>): T | null {
     if (result.warnings) errors.push(...result.warnings);
@@ -77,11 +87,13 @@ export function preparePerson({ id, massKg, sex, parameters }: {
     };
     take(compiler.replace([skin]));
     if (errors.some(({ severity }) => severity === "error")) return { value: null, errors, failed: { stage: "skin" } };
+    yield;
     const wearer: IAutoMovieDressing["wearer"] = { type: "reference", target: "skin", id };
     const taken = take(compiler.model.product(
       { type: "dressing", id: "measured", wearer, layers: [] }, { type: "garmentMeasurements" },
     ));
     if (taken === null) return { value: null, errors, failed: { stage: "garmentMeasurements" } };
+    yield;
     const dressing: IAutoMovieDressing = {
       type: "dressing", id: "underwear", wearer,
       deviation: JERSEY.fabric.thickness / 4,
@@ -90,10 +102,9 @@ export function preparePerson({ id, massKg, sex, parameters }: {
         rings: { trunk: "trunk" },
         // Match the contraction of the sports jersey in the dressed capture.
         cut: {
-          // Keep the close cut's armhole depth. Only widths take the jersey reduction.
-          bra: { chest: 0.94, waist: 0.94, shoulder: 0.94 },
+          bra: AutoMovieArchetypeUnderwear.SPORTS_CUT.bra,
           boxerBriefs: {
-            hips: 0.94, leg: 0.95, height: 0.94,
+            ...AutoMovieArchetypeUnderwear.SPORTS_CUT.boxerBriefs,
             ...(sex === "male" && {
               rise: taken.measures.waist > taken.measures.hips
                 ? taken.measures.waistToHips / (taken.measures.waistToUpperLeg - taken.measures.waistToHips)
@@ -106,9 +117,11 @@ export function preparePerson({ id, massKg, sex, parameters }: {
         segments: 8, allowance: 0, spacing: 0.015,
       }, UNDERWEAR[sex]),
     };
+    const scene = compiler.model.product(dressing, { type: "scene" });
+    if (scene.success && scene.value !== null) yield;
     const finished = finishPerson(
-      id, dressing.layers, compiler.model.product(dressing, { type: "scene" }),
-      () => compiler.model.product(skin, { type: "appearance", size: IMAGE }),
+      id, dressing.layers, scene,
+      () => compiler.model.product({ target: "skin", id }, { type: "appearance", size: IMAGE }),
     );
     errors.push(...finished.errors);
     return "stage" in finished

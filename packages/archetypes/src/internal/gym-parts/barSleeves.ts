@@ -1,7 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSleeve } from "../../models/gym/AutoMovieArchetypeSleeve";
-import { declareSleevePart } from "./declareSleevePart";
+import { AutoMovieArchetypeSleeve } from "../../models/gym/AutoMovieArchetypeSleeve";
 
 /**
  * The two equal sleeves of a bar, each with its own plates.
@@ -20,8 +19,6 @@ export function barSleeves(
   const side = (
     plates: AutoMovieArchetypeSleeve.ILoading["leftPlates"],
   ): IAutoMoviePartAssembly =>
-    declareSleevePart({ ...sleeve, fitSpec, clearance, plates });
-  const leftSleeve = side(leftPlates);
-  const same = leftPlates === rightPlates || (!leftPlates?.length && !rightPlates?.length);
-  return { leftSleeve, rightSleeve: same ? leftSleeve : side(rightPlates) };
+    AutoMovieArchetypeSleeve.create({ ...sleeve, fitSpec, clearance, plates });
+  return { leftSleeve: side(leftPlates), rightSleeve: side(rightPlates) };
 }

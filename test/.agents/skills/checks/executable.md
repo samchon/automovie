@@ -1,5 +1,5 @@
 # Executable CI checks
 
-Put checks that Node runs directly in `test/src/executable/`. Git ignores this directory, so [register each new check](../../../../.agents/skills/pull-request/commits.md) under the rules for ignored paths.
+Put checks that Node runs directly in `test/src/executable/`. [Register each new check as an ignored path](../../../../.agents/skills/pull-request/commits.md) only as part of an authorized commit.
 
-Run the check in a step of an existing CI job.
+Include the check in a step of an existing [CI job](../../../../.agents/skills/development/testing/running.md#ci).

@@ -26,3 +26,15 @@ test("places the shaft grip below the burning head and light socket at the top",
     assertTriple(site("torch", "light").at, [0, ref.length, 0], "light top");
     assertTriple(site("torch", "light").out, [0, 1, 0], "light upward");
   }));
+
+test("leaves the measured head above the grip and weighs a thicker shaft", () => {
+  const sizes = { length: 0.9, headLength: 0.18, headDiameter: 0.075 };
+  readObjects({
+    thin: FireTorch.part({ ...sizes, diameter: 0.028 }),
+    thick: FireTorch.part({ ...sizes, diameter: 0.04 }),
+  }, ({ site, weigh }) => {
+    assertTriple(site("thin", "grip").at, [0, 0.36, 0], "grip");
+    assertTriple(site("thick", "light").at, [0, 0.9, 0], "flame");
+    assert.ok(weigh("thick").mass > weigh("thin").mass);
+  });
+});

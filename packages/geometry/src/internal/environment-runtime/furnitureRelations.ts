@@ -7,6 +7,7 @@ import type {
 
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
+import { prepareFurnitureMembers } from "./prepareFurnitureMembers";
 
 /**
  * Read which pieces and rows a furnishing names and how each stands, before any is
@@ -27,6 +28,7 @@ export function furnitureRelations(
   const pieces: IAutoMovieEnvironmentPiece[] = [];
   const rows: IAutoMovieEnvironmentPieceRow[] = [];
   const known = new Set((body.pieces ?? []).map(({ id }) => id));
+  const membersOf = prepareFurnitureMembers(body.rows ?? []);
   if (body.room.type === "size") for (const axis of ["width", "depth"] as const)
     if (body.room[axis] <= 0)
       fail(["room", axis], "A room needs positive " + axis);
@@ -38,11 +40,15 @@ export function furnitureRelations(
       continue;
     }
     seen.add(id);
-    const override = body.overrides && Object.hasOwn(body.overrides, id)
+    const declared = body.overrides && Object.hasOwn(body.overrides, id)
       ? body.overrides[id]
       : undefined;
+    const override = declared && !membersOf(id).length ? declared : undefined;
+    // Keep ambiguous spellings for the occurrence pass, but admit the original relation.
+    if (declared && !override) overrides.set(id, declared);
     const path: string[] = override ? ["overrides", id] : ["pieces", id, "relation"];
     const rel: IAutoMovieEnvironmentRelation = override ?? piece.relation;
+    if (!recognized(rel, path)) continue;
     const named: boolean = rel.type === "outline"
       ? (typeof rel.of === "string" ? [rel.of] : rel.of).every((target) => known.has(target))
       : !("piece" in rel) || known.has(rel.piece);
@@ -58,7 +64,8 @@ export function furnitureRelations(
     pieces.push({ ...piece, clear: clear(piece, ["pieces", id]) });
   }
   for (const [key, rel] of Object.entries(body.overrides ?? {}))
-    if (!known.has(key)) overrides.set(key, admitted(rel, ["overrides", key]));
+    if (!known.has(key) && recognized(rel, ["overrides", key]))
+      overrides.set(key, admitted(rel, ["overrides", key]));
   for (const row of body.rows ?? []) {
     const path = ["rows", row.id];
     if (seen.has(row.id)) {
@@ -132,6 +139,7 @@ export function furnitureRelations(
     const members: IAutoMovieEnvironmentPiece[] = [];
     for (const piece of row.pieces) {
       if (!names.delete(piece.id)) continue;
+      if (!recognized(piece.relation, [...path, "pieces", piece.id, "relation"])) continue;
       if (!["at", "on", "beside"].includes(piece.relation.type)) {
         fail(path, "Use a group-local relation");
         continue;
@@ -160,6 +168,12 @@ export function furnitureRelations(
     }
   }
   return { pieces, rows, relations, overrides };
+
+  function recognized(rel: IAutoMovieEnvironmentRelation, path: string[]): boolean {
+    if (["at", "wall", "beside", "on", "next", "outline"].includes(rel?.type)) return true;
+    fail([...path, "type"], "Unknown furniture relation");
+    return false;
+  }
 
   /** The relation with each number that is out of its range at the end of that range. */
   function admitted(

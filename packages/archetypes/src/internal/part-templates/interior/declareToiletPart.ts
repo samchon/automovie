@@ -64,7 +64,7 @@ export function declareToiletPart(params: Toilet.IPartParams = {}): IAutoMoviePa
           { y: minus(high, low), outer, inner },
         ],
       },
-      ...heft(2 * kg),
+      ...heft(times(2, kg)),
     },
     [`${name}Right`]: blockSolid(
       material,
@@ -86,7 +86,7 @@ export function declareToiletPart(params: Toilet.IPartParams = {}): IAutoMoviePa
     z: plus(front, flush.stand),
   } as const;
   const end: PartMeasure = plus(pivot.x, flush.length);
-  const thick: number = 0.5 * flush.thick;
+  const thick = times(0.5, flush.thick);
   const lifting = {
     type: "hinge",
     at: [0, seat, back],
@@ -188,7 +188,7 @@ export function declareToiletPart(params: Toilet.IPartParams = {}): IAutoMoviePa
           flushGrip: gripContact(
             flush.length,
             thick,
-            [plus(pivot.x, 0.5 * flush.length), pivot.y, pivot.z],
+            [plus(pivot.x, times(0.5, flush.length)), pivot.y, pivot.z],
             facing("+y"),
           ),
         },

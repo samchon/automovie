@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type {
   IAutoMovieModel,
   IAutoMoviePartReader,
@@ -147,17 +148,22 @@ export function prepareSceneModel(
         ),
       ]);
 
-      const rest: ReturnType<typeof prepareModelRest> = prepareModelRest(built);
+      let currentRest: IModelTemplate["rest"] = template.rest;
+      let currentPoser: AutoMovieGeometryRigPoseOperations.IPreparedRigPoser | undefined;
+      const rest: ReturnType<typeof prepareModelRest> = prepareModelRest(built, () => currentRest);
       /** A model that only a staging moves needs none. */
       let poseWriter: IRebindableApplyPose | null = null;
       const shapeRig: IPreparedShapeRig | null = model.rig
         ? {
             rig: model.rig,
+            rest: template.rest!,
             bones,
             skeletons,
-            rebind: (rig): void => {
+            rebind: (rig, poser, nextRest): void => {
               built.rig = rig;
-              poseWriter?.rebind(rig);
+              currentRest = nextRest;
+              currentPoser = poser;
+              poseWriter?.rebind(rig, poser);
             },
           }
         : null;
@@ -213,6 +219,7 @@ export function prepareSceneModel(
             built,
             built.rig,
             (resource): void => void owned.push(resource),
+            currentPoser,
           );
           return poseWriter.apply(pose, onContact);
         },

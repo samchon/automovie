@@ -117,7 +117,7 @@ export function craftToolEnds(
     const full = quantity<Dimension>("knob");
     const chamfer = quantity<Dimension>("knobChamfer");
     const slope: number = form.butt.ends ?? KNOB_ENDS;
-    const ends = sum<Dimension>(scaled(1 - slope, radius), scaled(slope, full));
+    const ends = sum<Dimension>(scaled(difference<Dimension>(1, slope), radius), scaled(slope, full));
     parts.push({
       id: "knob",
       shape: {

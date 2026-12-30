@@ -1,3 +1,5 @@
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
@@ -16,8 +18,8 @@ export const BALANCE_DRESSES = {
   balancePole: [[/^pole$/, turnedForm([
     [0.7, 0], [0.7, 0, 0.1], [0.92, 0, 0.1], [0.94, 0, 0.3], [0.94, 0.3], [0.99, 0.301], [0.99, 0.31], [0.94, 0.311],
     [0.94, 0.42], [1, 0.421],
-    ...Array.from({ length: 8 }, (_, ring): IDetailForm.Meridian =>
-      [[1, 0.43 + 0.018 * ring], [0.95, 0.433 + 0.018 * ring], [1, 0.436 + 0.018 * ring]]).flat(),
+    ...Array.from({ length: 8 }, (_, ring): IDetailForm.Meridian<IDetailForm.Length<never>> =>
+      [[1, sum<never>(0.43, scaled<never>(0.018, ring))], [0.95, sum<never>(0.433, scaled<never>(0.018, ring))], [1, sum<never>(0.436, scaled<never>(0.018, ring))]]).flat(),
     [1, 0.579], [0.94, 0.58],
     [0.94, 0.689], [0.99, 0.69], [0.99, 0.699], [0.94, 0.7], [0.94, 1, -0.3], [0.92, 1, -0.1], [0.7, 1, -0.1], [0.7, 1],
   ])]],

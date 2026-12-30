@@ -1,10 +1,11 @@
-import type { IAutoMovieRigRange } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IBoneTree } from "../part-templates/IBoneTree";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import type { IQuadrupedJointRanges } from "../quadruped-anatomy/IQuadrupedJointRanges";
+import type { IQuadrupedFigure } from "./IQuadrupedFigure";
 import { barTowards } from "./barTowards";
 
 /**
@@ -21,12 +22,15 @@ import { barTowards } from "./barTowards";
  * @param above The same of the bone that carries it.
  */
 export function declareQuadrupedAxes(
+  directions: IQuadrupedFigure.IBars,
   bone: string,
   right: boolean,
   { flexion, abduction, twist }: IQuadrupedJointRanges,
   lean: IStandingBodies.Measure,
   above: IStandingBodies.Measure,
-): Readonly<Record<string, IBoneTree.IAxis>> {
+): Readonly<Record<string, Omit<IBoneTree.IAxis, "range"> & {
+  readonly range: readonly [IStandingBodies.Measure, IStandingBodies.Measure];
+}>> {
   // A range counted from another direction starts where the bone stands from that direction.
   const rest: IStandingBodies.Measure = !("from" in flexion)
     ? 0
@@ -34,30 +38,28 @@ export function declareQuadrupedAxes(
         lean,
         flexion.from === "above"
           ? above
-          : barTowards(flexion.from.y, flexion.from.z).lean,
+          : barTowards(directions, `${bone}Reference`, flexion.from.y, flexion.from.z).lean,
       );
-  const free = ({ least, most }: IAutoMovieRigRange): boolean =>
-    least !== 0 || most !== 0;
+  // A reversed interval must still reach the joint checks. Only [0, 0] is fixed.
+  const free = ({ least, most }: IQuadrupedJointRanges["twist"]): IAutoMovieModelDeclaration.IExpression<never> => ({
+    operator: ">",
+    left: { operator: "max", left: 0, right: { operator: "max", left: least, right: most } },
+    right: { operator: "min", left: 0, right: { operator: "min", left: least, right: most } },
+  });
   return {
     [bone]: {
       turn: PART_FRAMES.Y_TO_POS_X_ROLL,
       range: [M.less(flexion.least, rest), M.less(flexion.most, rest)],
     },
-    ...(free(abduction)
-      ? {
-          [`${bone}Abduction`]: {
-            turn: right ? PART_FRAMES.Y_TO_NEG_Z : PART_FRAMES.Y_TO_POS_Z,
-            range: [abduction.least, abduction.most],
-          },
-        }
-      : {}),
-    ...(free(twist)
-      ? {
-          [`${bone}Twist`]: {
-            turn: right ? PART_FRAMES.Y_TO_NEG_Y : PART_FRAMES.IDENTITY,
-            range: [twist.least, twist.most],
-          },
-        }
-      : {}),
+    [`${bone}Abduction`]: {
+      enabled: free(abduction),
+      turn: right ? PART_FRAMES.Y_TO_NEG_Z : PART_FRAMES.Y_TO_POS_Z,
+      range: [abduction.least, abduction.most],
+    },
+    [`${bone}Twist`]: {
+      enabled: free(twist),
+      turn: right ? PART_FRAMES.Y_TO_NEG_Y : PART_FRAMES.IDENTITY,
+      range: [twist.least, twist.most],
+    },
   };
 }

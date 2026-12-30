@@ -116,7 +116,7 @@ export namespace AutoMovieArchetypeHobble {
     readonly cuffWidth?: PartMeasure;
     readonly cuffThickness?: PartMeasure;
     readonly cordRadius?: PartMeasure;
-    readonly massKg?: number;
+    readonly massKg?: PartMeasure;
     readonly material?: string;
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }

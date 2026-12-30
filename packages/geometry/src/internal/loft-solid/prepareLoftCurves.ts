@@ -70,7 +70,9 @@ export function prepareLoftCurves(sketch: ILoftSolidSketch) {
       turn,
     ) =>
       turn.row === row && turn.points.includes(turned ? across[row]![j]!.nearest : j)) ? [e] : []);
-    const known: number = lines.findIndex((line) => line.turns.join() === turns.join());
+    const known: number = lines.findIndex((line) =>
+      line.turns.length === turns.length &&
+      turns.every((turn, index) => line.turns[index] === turn));
     if (known >= 0) return known;
     return lines.push({ turns, cubic: tips
       ? prepareCubicKnots(stations, undefined, [], turns)

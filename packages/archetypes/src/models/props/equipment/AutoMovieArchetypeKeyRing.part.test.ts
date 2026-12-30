@@ -3,12 +3,41 @@ import { test } from "vitest";
 
 import { boxPiece } from "../../../internal/object-parts/boxPiece";
 import { declareObjectPart } from "../../../internal/object-parts/declareObjectPart";
+import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertDrawnSizes";
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeKeyRing as KeyRing } from "./AutoMovieArchetypeKeyRing";
+
+test("keeps the bare ring at zero and adds one independent swing per key", () => {
+  const empty = KeyRing.part({ keyCount: 0 });
+  const single = KeyRing.part({ keyCount: 1 });
+  readObjects({ empty, single, many: KeyRing.part() }, ({ compiler, sites, site, weigh }) => {
+    for (const [id, controls] of [
+      ["empty", []],
+      ["single", ["key0"]],
+      ["many", ["key0", "key1", "key2", "key3"]],
+    ] as const) {
+      const joints = requireArchetypeFixture(compiler.model.product(
+        { type: "reference", target: "part-model", id }, { type: "joints" },
+      ));
+      assert.deepEqual(joints.map((joint) => joint.id).sort(), controls);
+      for (const key of controls) {
+        const blade = `${key}Blade`;
+        assert.notDeepEqual(site(id, blade, { [key]: 45 }).at, site(id, blade).at);
+      }
+    }
+    assert.deepEqual(sites("empty"), ["ringLoop"]);
+    assertTriple(site("empty", "ringLoop").at, [0, 0, 0], "empty ring");
+    assertTriple(site("empty", "ringLoop").out, [0, 0, 1], "ring axis");
+    assert.ok(weigh("empty").mass > 0);
+    assert.ok(weigh("empty").mass < weigh("single").mass);
+    assert.deepEqual([...sites("single")].sort(), ["key0Blade", "key0Bow", "ringLoop"]);
+  });
+});
 
 const radians = (degrees: number): number => (degrees * Math.PI) / 180;
 
@@ -45,6 +74,26 @@ test("swings one key about the wire while its neighbour hangs still", () =>
     );
     assertTriple(site("ring", "key1Blade", swung).at, [TIP * across, -TIP * down, 0], "second");
   }));
+
+test.each([[0.024, 0.009], [0.020, 0.009], [0.024, 0.006]] as const)(
+  "keeps bows of width %s and blades of width %s apart between stops",
+  (keyWidth, bladeWidth) => {
+    const bunch = KeyRing.part({
+      keyCount: 2, keyStep: 60, swingTravel: 60, ringDiameter: 0.05,
+      keyLength: 0.065, keyWidth, bowLength: 0.026, holeDiameter: 0.008,
+      holeSetback: 0.002, bladeRoot: 0.001, bladeWidth, cornerRadius: 0.005,
+    });
+    readPartPieces(bunch, (extent) => {
+      for (const key0 of [-45, -15, 15, 45])
+        for (const key1 of [-45, -15, 15, 45]) {
+          const state = { key0, key1 };
+          const left = extent("key0", state).x;
+          const right = extent("key1", state).x;
+          assert.ok(left.high < right.low, `clear at ${key0} and ${key1} degrees`);
+        }
+    });
+  },
+);
 
 test("draws the length of a key and the ring", () => {
   // The pinch stands in the middle of the solid between the hole of 7.48 mm and the shoulder.
@@ -109,3 +158,15 @@ test("hangs another key on every place of the ring", () => {
     assert.ok(Math.abs(weigh("ring").mass - tagMass - ring) <= 1e-9);
   });
 });
+
+test("places the bow pinch and blade tip from the stated play and hole setback", () =>
+  readObjects({
+    bunch: KeyRing.part({
+      keyCount: 1, ringDiameter: 0.04, wireDiameter: 0.002, play: 0.0005,
+      keyLength: 0.065, keyWidth: 0.024, bowLength: 0.026, holeDiameter: 0.008,
+      holeSetback: 0.002, bladeRoot: 0.001, bladeWidth: 0.009, cornerRadius: 0.005,
+    }),
+  }, ({ site }) => {
+    assertTriple(site("bunch", "key0Bow").at, [0, -0.0345, 0], "bow");
+    assertTriple(site("bunch", "key0Blade").at, [0, -0.0815, 0], "tip");
+  }));

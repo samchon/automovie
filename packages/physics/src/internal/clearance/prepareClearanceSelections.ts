@@ -26,11 +26,12 @@ import { surfaceFault } from "./surfaceFault";
 export function prepareClearanceSelections(
   retain: boolean = true,
 ): ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections> {
-  const retainedKnown = retain ? new Map<IAutoMovieRigSolid, IShape>() : null;
-  const singleLists = retain ? new Map<IAutoMovieRigSolid, IPreparedList>() : null;
-  const singleAliases = retain ? new Map<readonly IAutoMovieRigSolid[], IPreparedList>() : null;
-  const multiLists = retain ? new Map<readonly IAutoMovieRigSolid[], IPreparedList>() : null;
-  const recall = <K, V>(map: Map<K, V>, key: K): V | undefined => {
+  let retainedKnown: Map<IAutoMovieRigSolid, IShape> | undefined;
+  let singleLists: Map<IAutoMovieRigSolid, IPreparedList> | undefined;
+  let singleAliases: Map<readonly IAutoMovieRigSolid[], IPreparedList> | undefined;
+  let multiLists: Map<readonly IAutoMovieRigSolid[], IPreparedList> | undefined;
+  const recall = <K, V>(map: Map<K, V> | undefined, key: K): V | undefined => {
+    if (!map) return undefined;
     const value = map.get(key);
     if (value !== undefined && map.size > 1) {
       map.delete(key);
@@ -47,7 +48,9 @@ export function prepareClearanceSelections(
   };
   return ({ links: stated }, temporary) => {
     const producer: string = "AutoMoviePhysicsClearancePreparing.prepare";
-    let known: Map<IAutoMovieRigSolid, IShape> | null = retainedKnown;
+    // A one-shot request indexes both unique solids and completed compound
+    // rows in the same table. Row numbers never outlive these output arrays.
+    let rows: Map<IAutoMovieRigSolid | readonly IAutoMovieRigSolid[], IShape | number> | undefined;
     const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
     const faults: (string | null)[] = new Array(stated.length).fill(null);
     const trees: (Float64Array | null)[][] = new Array(stated.length);
@@ -81,15 +84,17 @@ export function prepareClearanceSelections(
         : !retain || transient
           ? undefined
           : isSingle
-            ? recall(singleAliases!, own.solids)
-            : recall(multiLists!, own.solids);
+            ? recall(singleAliases, own.solids)
+            : recall(multiLists, own.solids);
+      const row = !retain && !transient && !isEmpty ? rows?.get(own.solids) : undefined;
       const single: IAutoMovieRigSolid | undefined =
-        isSingle && prior === undefined ? own.solids[0] : undefined;
+        isSingle && prior === undefined && row === undefined ? own.solids[0] : undefined;
       // One-shot proofs key their parts by the prepared list. Reuse the first
       // singleton row even when the caller wraps its solid in a fresh array.
-      const once = !retain && single !== undefined ? known?.get(single) : undefined;
-      if (once?.singleton !== undefined) {
-        const first = once.singleton;
+      const once = row ?? (!retain && single !== undefined ? rows?.get(single) : undefined);
+      const first: number | undefined = typeof once === "number" ? once : once?.singleton;
+      if (first !== undefined) {
+        if (row === undefined) rows!.set(own.solids, first);
         links[link] = {
           ...own,
           parent: isCarried ? parent : -1,
@@ -101,8 +106,8 @@ export function prepareClearanceSelections(
         continue;
       }
       if (retain && single !== undefined) {
-        prior = recall(singleLists!, single);
-        if (prior) rememberBounded(singleAliases!, MAX_SINGLE_ALIASES, own.solids, prior);
+        prior = recall(singleLists, single);
+        if (prior) rememberBounded(singleAliases ??= new Map(), MAX_SINGLE_ALIASES, own.solids, prior);
       }
       const solids: IAutoMovieRigSolid[] = prior?.solids ?? [];
       links[link] = { ...own, parent: isCarried ? parent : -1, solids };
@@ -117,14 +122,12 @@ export function prepareClearanceSelections(
       const start = errors.length;
       for (let number = 0; number < own.solids.length; ++number) {
         const solid = single !== undefined ? single : own.solids[number]!;
-        const previous = single !== undefined && !retain
-          ? once
-          : temporary?.has(solid) || known === null
-            ? undefined
-            : retain ? recall(known, solid) : known.get(solid);
-        if (previous) {
+        const previous = temporary?.has(solid) ? undefined
+          : retainedKnown ? recall(retainedKnown, solid)
+          : single === undefined ? rows?.get(solid) : once;
+        if (previous !== undefined && typeof previous !== "number") {
           // A shape first seen in a compound link has no singleton row yet.
-          if (once) once.singleton = link;
+          if (!retain && single !== undefined) previous.singleton = link;
           solids.push(solid);
           linkTrees.push(previous.tree);
           linkCores.push(previous.core);
@@ -207,14 +210,17 @@ export function prepareClearanceSelections(
       }
       const ball = balls.subarray(4 * link, 4 * link + 4);
       encloseLink(linkCores, linkTrees, ball, solids);
+      if (!retain && !transient && !isEmpty && stated.length > 1 &&
+          errors.length === start)
+        rows!.set(own.solids, link);
       // Never retain transient links, partial repairs, or one-shot requests.
       if (retain && !transient && errors.length === start) {
         const saved: IPreparedList = { solids, trees: linkTrees, cores: linkCores, ball: ball.slice() };
         if (single !== undefined) {
-          rememberBounded(singleLists!, MAX_SINGLE_LISTS, single, saved);
-          rememberBounded(singleAliases!, MAX_SINGLE_ALIASES, own.solids, saved);
+          rememberBounded(singleLists ??= new Map(), MAX_SINGLE_LISTS, single, saved);
+          rememberBounded(singleAliases ??= new Map(), MAX_SINGLE_ALIASES, own.solids, saved);
         } else {
-          rememberBounded(multiLists!, MAX_MULTI_LISTS, own.solids, saved);
+          rememberBounded(multiLists ??= new Map(), MAX_MULTI_LISTS, own.solids, saved);
         }
       }
     }
@@ -251,10 +257,10 @@ export function prepareClearanceSelections(
       // Broken shapes must produce diagnostics at each occurrence in the new order.
       if (valid && !temporary?.has(solid)) {
         if (retain) {
-          rememberBounded(known!, MAX_KNOWN_SOLIDS, solid, { tree, core: form });
+          rememberBounded(retainedKnown ??= new Map(), MAX_KNOWN_SOLIDS, solid, { tree, core: form });
         } else if (stated.length > 1 || stated[link]!.solids.length > 1) {
-          known ??= new Map();
-          known.set(solid, {
+          rows ??= new Map();
+          rows.set(solid, {
             tree,
             core: form,
             singleton: stated[link]!.solids.length === 1 ? link : undefined,

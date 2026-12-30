@@ -36,7 +36,7 @@ export function declareCocktailShakerPart(
   const rim: Measure = sum<string>(top, neckHeight);
   // The strainer half way up its shoulder.
   const waist: Measure = sum<string>(
-    scaled<string>(1 - build.shoulderTurn, tin),
+    scaled<string>(difference<never>(1, build.shoulderTurn), tin),
     scaled<string>(build.shoulderTurn, neck),
   );
   const steel = { matter: "steel", color: params.color ?? SHAKER_COLOR } as const;

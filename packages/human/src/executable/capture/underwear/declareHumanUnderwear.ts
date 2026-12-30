@@ -37,11 +37,7 @@ export function declareHumanUnderwear(
     ...(fit === "close" && {
       // Wrap the top alone. A shared waistband cannot follow two leg rings.
       rings: { trunk: "trunk" },
-      cut: {
-        // Keep the close cut's armhole depth. Only widths take the jersey reduction.
-        bra: { chest: 0.94, waist: 0.94, shoulder: 0.94 },
-        boxerBriefs: { hips: 0.94, leg: 0.95, height: 0.94 },
-      },
+      cut: AutoMovieArchetypeUnderwear.SPORTS_CUT,
     }),
     // The skin's measures have no level of the underbust.
     measures: { ...measures, waistToUnderbust: "block" },

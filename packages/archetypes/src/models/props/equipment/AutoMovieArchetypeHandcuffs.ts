@@ -80,6 +80,9 @@ export namespace AutoMovieArchetypeHandcuffs {
           Record<keyof IReference | "strand" | "boxLength" | "slotDepth" | "perimeter", number>
         >
       > {
+    /** Colours of the built-in pieces, overriding only the named entries of {@link COLORS}. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** The Peerless model; `700C` when absent. */
     readonly model?: Model;
 

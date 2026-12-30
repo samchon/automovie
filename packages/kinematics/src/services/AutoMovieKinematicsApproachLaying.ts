@@ -234,38 +234,6 @@ export namespace AutoMovieKinematicsApproachLaying {
    * second does not follow the one before is left out. A time is brought to the nearest one
    * that a movement can have. Movements that overlap too far to decide their sizes follow
    * one another. A body without any pose gets no pieces.
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-   *
-   * Implemented in `src/internal/approach-laying/layApproach.ts` calling `keepTargets`, `prepareUnitStep`, `listTracks`, `layTrack`, `findBeyond`, `countPassed`, and `levelTracks`. General across any rig's root and scalar coordinates without subject knowledge or pose solving, reporting missing bodies, conflicting targets, or over-speed adjustments as ordered findings.
-   *
-   * Gap: HEAD has no full green Engine CI run (`52459461403` at `98ac3431c2c5d71b387e19444ea44a2d1f9e0115` is red), root attitude error test allows 1 deg (above the 0.5 deg spatial rotation limit), and `layApproach` has quadratic body lookups and unguarded retry loops. Owner: Kinematics (`approach-laying`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-   *
-   * Checklist over `layApproach.ts`:
-   * - Demand and early exits | used | Skips bodies missing all poses, returns `under ?? standStill(...)` immediately when `targets.length === 0`, skips `levelTracks` when `passed === 0 && !isShort()`, and emits `null` curves for stationary coordinates (`AutoMovieKinematicsApproachLaying.test.ts#what never moves has a value and no curve`).
-   * - Staging and independent groups | used | Solves each root and coordinate track independently via a narrow banded linear system (`buildStepSystem` / `layTrack`) instead of coupling coordinates.
-   * - Shared results and proofs | unresolved | Memoizes `prepareUnitStep(peak)` in a per-call `steps` map, but `bodyOf(pose)` (`layApproach.ts` lines 44-56) performs an `O(B)` linear scan `pose.bodies.find(...)` per `(unknown, target)` pair (`O(U * T * B)` instead of indexing `pose.bodies` by body id once per target). Owner: Kinematics (`approach-laying`).
-   * - Cancellation and backpressure | inapplicable | Synchronous compile-time curve laying pass.
-   * - Declared motion, closed forms, solving unknowns, simulation | used | Uses closed-form eased-step basis (`prepareUnitStep`) and small banded linear solves for overlapping step amplitudes with zero pose solving or physics simulation.
-   * - Adaptive retry and copy avoidance | unresolved | Counterexample: `layWhole()` (`layApproach.ts` lines 206-218) re-runs `layTrack` from scratch when any turn overshoots, and lines 113-135 re-run `layWhole(level)` across every candidate in `levelTracks(track, limits)` without sharing unchanged sub-spans; attitude overshoot copies `Float64Array` into JS arrays via `[...met]`, `[...values]`. Owner: Kinematics (`approach-laying`).
-   * - Packing, symmetry, repetition, shared topology, selective detail, pruning, active traversal, flat expressions, stable order | used | Flat piecewise cubic output and deterministically sorted `beyond` findings (`body`, `coordinate`, `target`); mesh/packing/symmetry/topology methods are inapplicable.
-   * - Simplify inner calculations (algebra, recurrences, analytic derivatives, feasible ranges, bounded search, root isolation, linear programming, block solves, shared factors, stopping at tolerance) | used | Narrow-band block linear solve per track with analytic unit-step derivatives and exact overshoot extrema (`findBeyond`); linear programming is inapplicable.
-   * - Bound approximation error (direct extrema, adaptive subdivision, interpolation, polynomial/rational fits, least squares, minimax, fitted bounds, discontinuities, exact fallback) | used | Computes exact overshoot extrema (`findBeyond`), handles held-root frame conflicts as explicit velocity-continuous starts (`settleUnder`), and scales identically across 5 mm to 500 m (`AutoMovieKinematicsApproachLaying.test.ts#a way of 5 millimetres and one of 500 metres are the same curve`).
-   * - Final error check | unresolved | Counterexample: `AutoMovieKinematicsApproachLaying.test.ts` line 605 asserts `"a root turns the shorter way and by at most one degree off the even turn"` (1 deg tolerance), which exceeds the 0.5 deg rotation approximation limit in `.agents/skills/optimization/spatial-error.md` without justification. Owner: Kinematics (`approach-laying`).
-   * - Reuse (no global caches) | used | Per-call `steps` map only; zero module-level cache or `WeakMap`.
-   * - Work counts and controls (cold/reads/edits/fallback/release, calls, distinct inputs, iterations, allocations, copies, peak/retained bytes, N vs 2N, memory layout, instancing, GPU) | unresolved | No work-count guard in `AutoMovieKinematicsApproachLaying.test.ts` verifies `O(T)` banded solve scaling (N vs 2N targets), bounds `layTrack` retries, or proves zero `levelTracks` work when within limits vs an exceeding control; instancing and GPU are inapplicable. Owner: Kinematics (`approach-laying`).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-   *
-   * Compiles approach curves once before playback with zero global caches so playback reads only evaluate cubics. Unsatisfied because `bodyOf` scans `O(U * T * B)`, `layWhole`/`levelTracks` re-run full track solves without work-count guards, root attitude test checks a 1 deg bound above the 0.5 deg limit, and HEAD has no full green Engine CI run. Owner: Kinematics (`approach-laying`).
-   *
-   * - satisfied: false
    */
   export function lay(props: IProps): IAutoMovieStagingResult<ILaid, ILaid> {
     return layApproach(props);

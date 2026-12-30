@@ -18,6 +18,14 @@ export interface IHumanSurface {
   readonly charts: Float64Array;
   /** What the skin was asked for and does not show. */
   readonly notes: readonly IAutoMovieConstructionDiagnostic[];
+  /** Opposing lip rolls already meet at matching stations. Only the slit needs sealing. */
+  readonly pairedLipMargins?: true;
+  /** Physical rows in anatomical traversal order before any chart split. */
+  readonly boundaries?: Readonly<Record<string, Int32Array>>;
+  /** Rows with distinct endpoints. Other rows also contain the last-to-first edge. */
+  readonly openBoundaries?: ReadonlySet<string>;
+  /** Sagittal mirror partner index per vertex when constructed with exact symmetry. */
+  readonly partners?: Int32Array;
   /** General clear-run bypass and restart accounting from the loft contour pass. */
   readonly contour?: AutoMovieGeometryLoftAssembly.IMesh["contour"];
 }

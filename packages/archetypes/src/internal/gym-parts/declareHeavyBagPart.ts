@@ -1,13 +1,15 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeHeavyBag } from "../../models/gym/AutoMovieArchetypeHeavyBag";
 import { MEASURE as M } from "../authored-measures/MEASURE";
-import { builtCount } from "../authored-measures/builtCount";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { placedPort } from "../part-templates/placedPort";
 import { roundRod } from "../part-templates/roundRod";
 import { strutBetween } from "../part-templates/strutBetween";
+import { turnedFrame } from "../part-templates/turnedFrame";
 import { dressOf } from "../sport-parts/dressOf";
 import { HEAVY_BAG_REFERENCE } from "../training-apparatus/HEAVY_BAG_REFERENCE";
 import { TRAINING_COLORS } from "../training-apparatus/TRAINING_COLORS";
@@ -52,27 +54,7 @@ export function declareHeavyBagPart(
   };
 
   const stated: number = chain?.strands ?? DEFAULT_STRANDS;
-  if (chain !== undefined) {
-    const strands: number = builtCount(stated, 1);
-    const link: Measure = M.times(0.5, chain.diameter);
-    const rimRadius: Measure = M.less(radius, link);
-    const strandKg: Measure = M.over(chain.mass, strands);
-    const chainDress = dress("chain");
-    for (let i: number = 0; i < strands; i += 1) {
-      const deg: number = (360 * i) / strands;
-      const sx: Measure = M.times(rimRadius, M.sine(deg));
-      const sz: Measure = M.times(rimRadius, M.cosine(deg));
-      solids[`chain${i}`] = {
-        material: "steel",
-        color: colors.chain,
-        weight: { type: "measured", kg: strandKg },
-        ...strutBetween([sx, bagTop, sz], [0, 0, 0], link),
-        drawing: chainDress,
-      };
-    }
-  }
-
-  return declareStandingBodies({
+  const bag = declareStandingBodies({
     base: "mount",
     bodies: {
       mount: {
@@ -123,8 +105,41 @@ export function declareHeavyBagPart(
       },
     },
     totalKg: massKg,
-    ...(chain === undefined
-      ? {}
-      : { counts: { strands: { count: stated, least: 1, reason: "A strand carries the bag." } } }),
   });
+  if (chain === undefined) return bag;
+  const count = { name: "strands", value: stated, least: 1, reason: "A strand carries the bag." };
+  const link = M.times(0.5, chain.diameter);
+  const rimRadius = M.less(radius, link);
+  const bundle = declareStandingBodies({
+    base: "strands",
+    bodies: {
+      strands: {
+        solidGroups: [{
+          index: "strand", count,
+          solids: {
+            "chain{strand}": {
+              material: "steel",
+              color: colors.chain,
+              share: 1,
+              ...strutBetween([0, bagTop, rimRadius], [0, 0, 0], link),
+              turn: turnedFrame("y", M.over(M.times(360, { dimension: "{strand}" }), stated)),
+              drawing: dress("chain"),
+            },
+          },
+        }],
+      },
+    },
+    totalKg: chain.mass,
+  });
+  return {
+    ...bag,
+    groups: [{
+      index: "bundle", count,
+      atFirst: {
+        uses: { chain: A.use(bundle) },
+        childPorts: { bag: { "mount/chain": placedPort({}) } },
+        joins: { chain: A.fixed(A.ref("bag", "mount/chain"), A.ref("chain", "base")) },
+      },
+    }],
+  };
 }

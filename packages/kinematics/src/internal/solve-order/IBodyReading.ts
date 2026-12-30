@@ -20,4 +20,7 @@ export interface IBodyReading {
 
   /** Whether both are solved together in the whole of this time. */
   readonly mutual: boolean;
+
+  /** A later frame can use the pose preview instead if waiting for its movement would close a cycle. */
+  readonly preview?: true;
 }

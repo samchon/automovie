@@ -19,7 +19,6 @@ import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
 import { reflectHumanShape } from "../skin-rig/reflectHumanShape";
 import { listHungVertices } from "./listHungVertices";
-import { isFullMirror } from "./isFullMirror";
 import { isMirroredBodyTurn } from "./isMirroredBodyTurn";
 import { isSagittalMirrorVec } from "./isSagittalMirrorVec";
 import { mirrorBoneName } from "./mirrorBoneName";
@@ -121,7 +120,10 @@ export function prepareClosingTargets(
   const posed: Float64Array = new Float64Array(positions.length);
   // Shared scratch across all limbs; cleared only over each limb's active vertices.
   const whole: Float64Array = new Float64Array(positions.length);
-  const fullPartners: Int32Array | undefined = isFullMirror(partners) ? partners : undefined;
+  const fullPartners: Int32Array | undefined =
+    partners !== undefined && partners.length === positions.length / 3
+      ? partners
+      : undefined;
   const solved: Map<string, {
     readonly worldAxis: IAutoMovieVector3 | undefined;
     readonly from: IAutoMovieVector3;
@@ -140,6 +142,7 @@ export function prepareClosingTargets(
     skin,
     parentOf,
     limbs.map(({ child }) => child),
+    "shared",
   );
 
   return limbs.flatMap((
@@ -196,7 +199,7 @@ export function prepareClosingTargets(
           Math.abs(start - signRatio * prior.start) <= 1e-6 &&
           Math.abs(upright - prior.upright) <= 1e-6 &&
           pairedLimits(mirror!, id) &&
-          isMirroredBodyTurn(prior, worldAxis, signRatio, vertices, skin, normals, fullPartners)
+          isMirroredBodyTurn(prior, worldAxis, signRatio, vertices, skin, positions, normals, fullPartners)
         ) {
           if (prior.targets.length === 0) return [];
           const mirroredValues: number[] = prior.values.map(
@@ -231,7 +234,7 @@ export function prepareClosingTargets(
     }
 
     const matrices: Float64Array = new Float64Array(9 * vertices.length);
-    const samples = TURNS.map((turn) => {
+    const sampleTurn = (turn: number): { value: number; shift: Float64Array; most: number } => {
       const { posed: taken, bones }: IHumanPlacedRig = place([{ coordinate, value: start + turn * closingWay }]);
       const [before, after]: IAutoMovieResolvedBone[] = [boneOf(rest, child), boneOf(bones, child)];
       const by: IAutoMovieQuaternion = Q.multiply(after!.worldRotation, Q.inverse(before!.worldRotation));
@@ -246,12 +249,17 @@ export function prepareClosingTargets(
         restoreSkinShift(matrices, 9 * k, way * out.x, way * out.y, way * out.z, shift, 3 * k);
       });
       return { value: valueOf(taken), shift, most };
-    });
-    const values: readonly number[] = samples.map(({ value }) => value);
-    if (samples.every(({ most }) => most < SEEN)) {
-      if (fullPartners !== undefined) solved.set(id, { worldAxis, from: from!, tip: tip!, lean, start, closingWay, upright, range, vertices, values, targets: [] });
+    };
+    const lastIndex: number = TURNS.length - 1;
+    const lastSample = sampleTurn(TURNS[lastIndex]!);
+    if (lastSample.most < SEEN) {
+      if (fullPartners !== undefined) solved.set(id, { worldAxis, from: from!, tip: tip!, lean, start, closingWay, upright, range, vertices, values: [], targets: [] });
       return [];
     }
+    const samples = new Array<{ value: number; shift: Float64Array; most: number }>(TURNS.length);
+    samples[lastIndex] = lastSample;
+    for (let i: number = 0; i < lastIndex; ++i) samples[i] = sampleTurn(TURNS[i]!);
+    const values: readonly number[] = samples.map(({ value }) => value);
     const curves: ReturnType<typeof rampSkinSamples> = rampSkinSamples(start, values);
     const targets: IAutoMovieMeshMorphTarget[] = samples.map(({ shift }, i): IAutoMovieMeshMorphTarget => ({
       name: `${id}_closing${i + 1}`,

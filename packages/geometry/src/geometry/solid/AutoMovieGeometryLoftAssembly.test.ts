@@ -383,6 +383,57 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     }
   }, SLOW);
 
+  it("inverts the dominant part's nonuniform chord phases to authored columns", () => {
+    const sketch = ball([0, 0, 0], 4, 0.4);
+    const oval = { ...sketch, rows: sketch.rows.map((row) =>
+      row.map(([x, y, z]): AutoMovieVector3Tuple => [2 * x, y, z])) };
+    const tree = part("oval", oval);
+    const chords = Assembly.prepareField(tree);
+    const columns = Assembly.prepareField(tree, undefined, "columns");
+    const middle = Math.floor(oval.rows.length / 2);
+    for (const index of [0, 3, 12, 23, 47]) {
+      const point = oval.rows[middle]![index]!;
+      const hit = columns(point);
+      const original = chords(point);
+      expect(hit.share).toBeGreaterThanOrEqual(0);
+      expect(hit.share).toBeLessThan(1);
+      const delta = hit.share - index / COUNT;
+      expect(Math.abs(delta - Math.round(delta))).toBeLessThan(1e-12);
+      expect({ ...hit, share: original.share }).toEqual(original);
+      if (index === 3) expect(Math.abs(original.share - hit.share)).toBeGreaterThan(0.01);
+    }
+  });
+
+  it("returns the world slope and chart of each active union and cut on a placed field", () => {
+    const detail = detailOf(10, 0.2);
+    const cutter = ball([12, 0, 0], 4, detail);
+    const tree: Assembly.INode = {
+      type: "difference", radius: 0, children: [
+        { type: "union", radius: 0, children: [
+          part("body", ball([0, 0, 0], 10, detail)),
+          part("boss", ball([0, 8, 0], 5, detail)),
+        ] },
+        part("cutter", cutter, Assembly.turns({ point: [0, 0, 0], direction: [0, 1, 0] }, 1)[0]!, ACROSS),
+      ],
+    };
+    const read = Assembly.prepareField(tree, MIDDLE);
+    const distance = Assembly.prepareDistance(tree, MIDDLE);
+    for (const sign of [1, -1]) {
+      const sample: AutoMovieVector3Tuple = [9 * sign, 0, 0];
+      const hit = read(sample);
+      expect(hit.distance).toBe(distance(sample));
+      expect(hit.distance).toBeGreaterThan(0);
+      expect(hit.part).toBe("cutter");
+      expect(hit.normal[0] * sign).toBeGreaterThan(0.99);
+      const chart = new Float64Array([hit.station, hit.share - Math.floor(hit.share)]);
+      expect(Math.abs(Assembly.sample(cutter, chart)[0]! - 8)).toBeLessThan(detail);
+      expect(read([7 * sign, 0, 0]).distance).toBeLessThan(0);
+    }
+    expect(read([0, 12, 0]).part).toBe("boss");
+    expect(read([0, 12, 0]).distance).toBeLessThan(0);
+    expect(read([0, -9, 0]).part).toBe("body");
+  });
+
   it("cuts a part away with an outward surface in the opening", () => {
     const detail: number = detailOf(10, 0.2);
     const mesh: Assembly.IMesh = Assembly.mesh({

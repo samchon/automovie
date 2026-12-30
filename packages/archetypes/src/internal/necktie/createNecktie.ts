@@ -126,7 +126,7 @@ export function createNecktie(
           type: "loft",
           outer: [
             chamferedSection("xz", knotBottom, neck, thickness, tube),
-            chamferedSection("xz", length, knot, scaled(bulge / 2, thickness), tube),
+            chamferedSection("xz", length, knot, scaled(scaled<never>(0.5, bulge), thickness), tube),
           ],
         },
         color: painted.knot,

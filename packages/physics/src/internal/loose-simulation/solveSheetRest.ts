@@ -10,6 +10,7 @@ import type { ILooseSweep } from "./ILooseSweep";
 import type { ISheetRelaxing } from "./ISheetRelaxing";
 import { boundLooseLinks } from "./boundLooseLinks";
 import { buildBoxTree } from "./buildBoxTree";
+import { contactOffset } from "./contactOffset";
 import { createCloseCollector } from "./createCloseCollector";
 import { keepLeans } from "./keepLeans";
 import { listPierced } from "./listPierced";
@@ -94,12 +95,17 @@ export function solveSheetRest(
     return point;
   }
   const leveled: { readonly point: number; readonly plane: readonly [number, number, number, number] }[] = [];
-  const pairs: { readonly a: number; readonly b: number; readonly gap: number }[] = [];
+  const pairs: {
+    readonly a: number;
+    readonly b: number;
+    readonly gap: number;
+    readonly reaction?: { push: number; trial: number };
+  }[] = [];
   /** Points that are to be one and stand apart. */
   const ties: (readonly [number, number])[] = [];
   const pinned: ReadonlySet<number> = new Set(span.pins.map(({ hold }) => hold));
   for (
-    const [hold, { a, b, directions, during, turns, rows, over, breaks, yields, gap }] of
+    const [hold, { a, b, directions, during, turns, rows, over, breaks, yields, gap, contactGap }] of
     holds.entries()
   ) {
     if (breaks || during.start > start || during.end < start + longest) return HELD;
@@ -109,7 +115,10 @@ export function solveSheetRest(
     if (b.points.length === 1 && b.weights[0] === 1 && directions.length === 9 &&
       directions.every((v, i) => v === (i % 4 === 0 ? 1 : 0))) {
       if (gap !== undefined)
-        pairs.push({ a: a.points[0]!, b: b.points[0]!, gap });
+        pairs.push({
+          a: a.points[0]!, b: b.points[0]!, gap,
+          ...(contactGap && { reaction: { push: 0, trial: 0 } }),
+        });
       else if (measurePair(state.places, a.points[0]!, b.points[0]!) > distance)
         ties.push([a.points[0]!, b.points[0]!]);
       else roots[rootOf(a.points[0]!)] = rootOf(b.points[0]!);
@@ -269,6 +278,10 @@ export function solveSheetRest(
     if (look > 0) {
       const rest: ISheetRest | null = checkStep();
       if (rest) return rest;
+      // A clipped or backed step never reached the trial that gave this reaction.
+      if (solved)
+        for (const { reaction } of pairs)
+          if (reaction) reaction.push = reaction.trial;
       for (let node: number = 0; node < count; ++node) carry(node);
     }
     looked.set(places);
@@ -304,6 +317,10 @@ export function solveSheetRest(
         share = 1;
         break;
       }
+      // Measure every fastener before projecting any of their shared endpoints.
+      for (const { a, b, gap, reaction } of pairs)
+        if (reaction)
+          reaction.trial = reaction.push + relaxing.tight * (gap - measurePair(places, nodes[a]!, nodes[b]!));
       pair();
       share = Math.min(1, roam / goneFrom(looked));
       if (!weighs || share >= CUT || begun === BEGINS) break;
@@ -505,11 +522,12 @@ export function solveSheetRest(
   }
 
   function gapOf(
-    { points: own, shares, up, need }: Pick<ILooseClose, "points" | "shares" | "up" | "need">,
+    { points: own, shares, up, need, own: first }: Pick<ILooseClose, "points" | "shares" | "up" | "need"> & Partial<Pick<ILooseClose, "own">>,
     push: number,
   ): ISheetRelaxing.IGap {
     return {
       nodes: own.map((point) => nodes[point]!),
+      ...(first !== undefined && { own: first }),
       shares,
       up,
       need,
@@ -527,10 +545,19 @@ export function solveSheetRest(
 
   /** The pairs as they stand. */
   function listPairs(): readonly ISheetRelaxing.IGap[] {
-    return pairs.flatMap(({ a, b, gap }): ISheetRelaxing.IGap[] => {
+    return pairs.flatMap(({ a, b, gap, reaction }): ISheetRelaxing.IGap[] => {
       const [p, q]: [number, number] = [nodes[a]!, nodes[b]!];
       const long: number = measurePair(places, p, q);
       const wayAt = (axis: number): number => (places[3 * p + axis]! - places[3 * q + axis]!) / long;
+      // A step along the tangent plane can span many cloth thicknesses.
+      // For the current unit direction n, |x - gap n| bounds the distance
+      // error ||x| - gap| from above. Renew n each step so the fastening
+      // can turn. Only the radial reaction carries over.
+      if (reaction && long > 0)
+        return AXES.map((up, axis) => ({
+          nodes: [p, q], shares: [1, -1], up,
+          need: gap * wayAt(axis), even: true, push: reaction.push * wayAt(axis),
+        }));
       return long > 0
         ? [
             {
@@ -585,17 +612,13 @@ export function solveSheetRest(
 
   /** Move apart what of the sheet comes too close. */
   function part(): void {
-    for (const { points: own, shares, up, need } of close) {
-      let [gap, light]: [number, number] = [0, 0];
+    for (const { points: own, shares, up, need, own: first } of close) {
+      const gap = up[0] * contactOffset(places, own, shares, first, 0, nodes) +
+        up[1] * contactOffset(places, own, shares, first, 1, nodes) +
+        up[2] * contactOffset(places, own, shares, first, 2, nodes);
+      let light = 0;
       for (let k: number = 0; k < own.length; ++k) {
         const node: number = nodes[own[k]!]!;
-        const at: number = 3 * node;
-        gap +=
-          shares[k]! * (up[0] * places[at]! +
-          up[1] * places[at +
-          1]! +
-          up[2] * places[at +
-          2]!);
         if (weights[node]! > 0) light += shares[k]! * shares[k]!;
       }
       if (gap >= need || light === 0) continue;
@@ -659,9 +682,9 @@ export function solveSheetRest(
       );
       for (let k: number = 0; k < near.length; ++k) {
         const { distance: gap, normal: { x, y, z } } = readings[k]!;
-        const { item, solid, rule: { friction } } = near[k]!;
+        const { item, solid, rule: { friction, kind } } = near[k]!;
         const node: number = nodes[item]!;
-        if (gap >= roam) continue;
+        if (kind === "passes" || readings[k]!.near >= roam || gap === Infinity) continue;
         const at: number = 3 * item;
         const need: number = x * now[at]! + y * now[at +
           1]! + z * now[at +

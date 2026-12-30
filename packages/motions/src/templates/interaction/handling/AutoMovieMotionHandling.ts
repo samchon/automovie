@@ -7,14 +7,15 @@ import type {
   IAutoMovieStagingCouplingMember,
   IAutoMovieStagingGroup,
   IAutoMovieStagingInterval,
+  IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
+import { passageJoin } from "../../../internal/handling/passageJoin";
 import type { IActParts } from "../../../internal/statement/IActParts";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { OPEN } from "../../../internal/statement/OPEN";
-import { ZERO } from "../../../internal/statement/ZERO";
-import { wished } from "../../../internal/statement/wished";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { ZERO } from "../../../internal/statement/ZERO";
 import { after } from "../../../internal/statement/after";
 import { approached } from "../../../internal/statement/approached";
 import { brought } from "../../../internal/statement/brought";
@@ -22,14 +23,17 @@ import { closesBehind } from "../../../internal/statement/closesBehind";
 import { comes } from "../../../internal/statement/comes";
 import { comesLast } from "../../../internal/statement/comesLast";
 import { during } from "../../../internal/statement/during";
-import { facing } from "../../../internal/statement/facing";
 import { follows } from "../../../internal/statement/follows";
 import { joined } from "../../../internal/statement/joined";
-import { keptFrom } from "../../../internal/statement/keptFrom";
 import { labelled } from "../../../internal/statement/labelled";
-import { shifted } from "../../../internal/statement/shifted";
+import { located } from "../../../internal/statement/located";
+import { sharedApproach } from "../../../internal/statement/sharedApproach";
+import { sharedDirections } from "../../../internal/statement/sharedDirections";
+import { sharedFrame } from "../../../internal/statement/sharedFrame";
+import { sharedNumber } from "../../../internal/statement/sharedNumber";
 import { standing } from "../../../internal/statement/standing";
 import { stood } from "../../../internal/statement/stood";
+import { wished } from "../../../internal/statement/wished";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieMotionStance";
@@ -38,9 +42,10 @@ import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMot
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { AutoMovieMotionFrame } from "../../AutoMovieMotionFrame";
 
 const own = labelled("Handling");
-const { act, at, borne, lasts } = own;
+const { act, at, borne, lasts, leading } = own;
 
 /**
  * Things that are taken, moved, used and put down.
@@ -266,7 +271,7 @@ export namespace AutoMovieMotionHandling {
      */
     readonly guide: IAutoMovieMotionJoin;
 
-    /** When the tool is at the mouth, counted from the begin. */
+    /** When the working frame of the tool is level with the mouth along each way that the guide leaves open, counted from the begin. */
     readonly arrives: AutoMovieMotionWhen;
 
     /** Where a frame of the tool is at its deepest, counted from `contact`. */
@@ -294,10 +299,10 @@ export namespace AutoMovieMotionHandling {
       readonly along: keyof IAutoMovieDirections;
 
       /** Value of the thing along the passage before the tool meets it. */
-      readonly waits: number;
+      readonly waits: IAutoMovieStagingNumber;
 
       /** Value of the thing along the passage after the tool leaves it at `home`. */
-      readonly stays: number;
+      readonly stays: IAutoMovieStagingNumber;
 
       /** Both depths of the tool and the thing along the passage, with the tool's value strictly rising. */
       readonly rows: readonly [IRam.IDepth, IRam.IDepth];
@@ -325,12 +330,21 @@ export namespace AutoMovieMotionHandling {
    */
   export function ram(props: IRam): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ guide, arrives, home, dwell, out, pushes, stance }) => ({
+    const { a, b, begin } = props.guide;
+    const guide: IAutoMovieMotionJoin = {
+      ...props.guide,
+      a: sharedFrame("@Handling/guide", a),
+      b: sharedFrame("@Handling/tip", b),
+      ...(begin?.approach === undefined ? {} : {
+        begin: { ...begin, approach: sharedApproach("@Handling/entry", begin.approach) },
+      }),
+    };
+    return act(props, ({ arrives, home, dwell, out, pushes, stance }) => ({
       moments: [
         comes("contact", at("begin"), arrives), comes("home", at("contact"), home.arrives), follows("leaves", at("home"), dwell), comes("end", at("leaves"), out.arrives),
       ],
       lasting: [
-        ...(pushes === null ? [] : [inPassage("stays", during(at("home"), pushes.holds), pushes, { type: "held", value: pushes.stays })]),
+        ...(pushes === null ? [] : [deposited(pushes)]),
         ...borne(stance, at("end")),
       ],
       way: [
@@ -354,9 +368,31 @@ export namespace AutoMovieMotionHandling {
         ]),
         brought("goes", location, at("contact"), { ...home, arrives: at("home") }, at("leaves")),
         brought("returns", location, at("leaves"), { ...out, arrives: at("end") }),
-        ...stood(during(at("begin"), at("contact")), at("contact"), stance),
+        ...stood(leading("contact", arrives, at("home")), at("contact"), stance),
       ],
     }));
+
+    // The deposit survives withdrawal only if the drive reached home.
+    function deposited(pushes: IRam.IPushed): StatementDraft {
+      const stays = inPassage("stays", during(at("home"), pushes.holds), pushes, {
+        type: "held",
+        value: pushes.stays,
+      });
+      if (props.until === undefined) return stays;
+      return {
+        type: "choice",
+        id: "deposit",
+        at: at("home"),
+        groups: [
+          {
+            id: "arrived",
+            when: { type: "active", statement: at("way/rides").id },
+            statements: located(location, [stays]),
+          },
+          { id: "interrupted", statements: [] },
+        ],
+      };
+    }
   }
 
   /** A thing that a moving member takes out of one place and leaves in another. */
@@ -418,9 +454,11 @@ export namespace AutoMovieMotionHandling {
    */
   export function feed(props: IFeed): IAutoMovieStagingGroup {
     return act(props, (
-      { thing, rest, into, by, hold, tracks, takes, arrives, lasts: stays },
+      { thing: moving, rest, into: destination, by, hold, tracks, takes, arrives, lasts: stays },
     ) => {
       const { moments, end } = lasts("home", stays);
+      const thing: IAutoMovieFrameReference = sharedFrame("@Handling/thing", moving);
+      const into: IAutoMovieFrameReference = sharedFrame("@Handling/into", destination);
       return {
         moments: [comes("takes", at("begin"), takes), comes("home", at("takes"), arrives), ...moments],
         way: [
@@ -430,7 +468,7 @@ export namespace AutoMovieMotionHandling {
             rows === undefined
               ? []
               : [followed(`by ${direction}`, during(at("takes"), at("home")), { relation: at("rides").id, direction: direction as keyof IAutoMovieDirections }, by, rows)]),
-          ...(stays === 0 ? [] : [joined("stays", during(at("home"), end), into, thing, { hold: keptFrom(at("home")), lead: 1 })]),
+          ...(stays === 0 ? [] : [joined("stays", during(at("home"), end), into, thing, { hold: AutoMovieMotionFrame.kept(at("home")), lead: 1 })]),
         ],
       };
     });
@@ -491,7 +529,7 @@ export namespace AutoMovieMotionHandling {
      *
      * @minimum 0
      */
-    readonly gap: number;
+    readonly gap: IAutoMovieStagingNumber;
 
     /** Attitude of the lip to the mouth before and after. An absent turn is open. */
     readonly upright: IPour.ITurns;
@@ -539,14 +577,18 @@ export namespace AutoMovieMotionHandling {
   export function pour(props: IPour): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, (
-      { lip, mouth, gap, upright, tipped, times: { approach, tip, flow, right }, stance },
+      { lip: source, mouth: destination, gap: separation, upright: level, tipped, times: { approach, tip, flow, right }, stance },
     ) => {
+      const lip: IAutoMovieFrameReference = sharedFrame("@Handling/lip", source);
+      const mouth: IAutoMovieFrameReference = sharedFrame("@Handling/mouth", destination);
+      const gap = sharedNumber("@Handling/gap", separation);
+      const upright: IPour.ITurns = sharedDirections("@Handling/upright", level);
       const over = (
         hold: IPour.ITurns,
         arrives: AutoMovieMotionWhen,
         stands: IAutoMovieMotionStance,
       ): AutoMovieMotionReach.IThrough.IPlace =>
-        ({ end: lip, target: shifted(mouth, { y: gap }), hold, arrives, stance: stands });
+        ({ end: lip, target: AutoMovieMotionFrame.beside(mouth, { y: gap }), hold, arrives, stance: stands });
       return {
         moments: [
           after("over", at("way/comes/arrival"), 0), after("tipped", at("way/tips/arrival"), 0),
@@ -574,7 +616,7 @@ export namespace AutoMovieMotionHandling {
     /** What bears the instrument while it is played, such as a lap, a strap or a stand. Both sites face each other. */
     readonly supports: readonly IAutoMovieMotionJoin[];
 
-    /** How the body sits or stands while it plays. */
+    /** How the body sits or stands while it plays. It stands so at the first touch of the first voice listed. */
     readonly stance: IAutoMovieMotionStance;
   }
   export namespace IPlay {
@@ -610,7 +652,11 @@ export namespace AutoMovieMotionHandling {
             id: "supports", location, from: at("begin"), ends: [support, ...further], lasts: at("end"), balanced: [], pose: UNSTATED,
           })]),
           ...voices.map((voice: IPlay.IVoice): StatementDraft => AutoMovieMotionContact.press({ ...voice, location, from: at("begin") })),
-          ...stood(during(at("begin"), at(`${first.id}/contact0`)), at(`${first.id}/contact0`), stance),
+          ...stood(
+            leading(`${first.id}/contact0`, first.sites[0].when, at("end")),
+            at(`${first.id}/contact0`),
+            stance,
+          ),
         ],
       };
     });
@@ -638,7 +684,14 @@ export namespace AutoMovieMotionHandling {
           comes("seated", at("passes/end"), arrives),
         ]),
         AutoMovieMotionContact.handOver({
-          id: "places", location, from: at("begin"), giver: grip, receiver: { ...bears, b: facing(b), begin: { over: 0, clear } },
+          id: "places", location, from: at("begin"), giver: grip,
+          receiver: {
+            ...bears,
+            b: AutoMovieMotionFrame.facing(b),
+            begin: first === undefined
+              ? { over: 0, clear }
+              : { over: 0, clear, approach: { from: at("passes/end") } },
+          },
           arrives: seated, overlap: releases, lasts: stays, place: null, stance: standing(stance),
         }),
         ...(opens === null ? [] : [AutoMovieMotionPosture.show({ ...opens, id: "opens", location, from: at("places/contact"), lasts: 0 })]),
@@ -676,20 +729,20 @@ export namespace AutoMovieMotionHandling {
 
   /** The thing in its passage, with what holds along it. */
   function inPassage(
-    id: string,
+    id: "waits" | "rides" | "stays",
     interval: IAutoMovieStagingInterval,
-    { guide: { a, b, ...guide }, along }: IRam.IPushed,
+    { guide, along }: IRam.IPushed,
     held: IAutoMovieDirection,
   ): StatementDraft {
+    const { a, b, ...contact } = passageJoin(id, guide);
     return joined(id, interval, a, b, {
-      ...guide,
-      hold: { ...guide.hold, [along]: held },
-      lead: 1,
+      ...contact,
+      hold: { ...contact.hold, [along]: held },
     });
   }
 
   /** The place that a thing leaves. */
   function leaving({ clear, b, ...bears }: IRest): IAutoMovieMotionJoin {
-    return { ...bears, b: facing(b), end: { over: 0, clear } };
+    return { ...bears, b: AutoMovieMotionFrame.facing(b), end: { over: 0, clear } };
   }
 }

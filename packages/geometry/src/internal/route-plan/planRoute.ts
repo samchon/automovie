@@ -4,7 +4,7 @@ import type {
   IAutoMovieRoutePlan,
 } from "@automovie/interface";
 
-import { atan2Binary64, hypotBinary64 } from "../binary64/binary64Operations";
+import { atan2Binary64, hypotBinary64, writeSineCosine } from "../binary64/binary64Operations";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IIndexMinHeap } from "../priority-queue/IIndexMinHeap";
 import { createIndexMinHeap } from "../priority-queue/createIndexMinHeap";
@@ -286,23 +286,45 @@ export function planRoute(
           const pieces: readonly IRoutePiece[] = aim(pose, goal);
           // Its cost alone gives its turn, so only a way that would win is tried.
           const cost: number = node.cost + costOf(pieces);
-          nodes.push({
+          const direct: INode = {
             stand: node.stand,
             from: index,
             pieces,
             cost,
             breach: null,
             goal: "untried",
-          });
-          strictQueue!.push(cost, nodes.length - 1);
+          };
+          // The first goal wins ties over every neighbour. If none can
+          // precede it, try it before doing their ground and solid queries.
+          if (index === 0 && firstGoalWins(cost)) {
+            const stand: IRouteStand | null = arrive(direct);
+            if (stand !== null)
+              return { end: { ...direct, stand }, nodes, nearest, whole: true, closed, walked };
+          } else {
+            nodes.push(direct);
+            strictQueue!.push(cost, nodes.length - 1);
+          }
         }
       }
-      const stopped: number[] = [];
+      const stopped: number[] | null = relaxed ? null : [];
       for (let m: number = 0; m < moves.length; ++m)
-        if (!extend(node, index, singleMoves[m]!, false)) stopped.push(m);
-      if (!relaxed) walked.push({ index, stopped });
+        if (!extend(node, index, singleMoves[m]!, false)) stopped?.push(m);
+      if (stopped !== null) walked.push({ index, stopped });
     }
     return { end: null, nodes, nearest, whole: !full, closed, walked };
+
+    function firstGoalWins(cost: number): boolean {
+      // A successful leg ends at share one. Use the same binary64 sum as
+      // the queue, omitting only nonnegative additions to its heuristic.
+      for (const move of moves) {
+        const step: number = move.length + body.girth * Math.abs(move.turn);
+        if (cost <= step) continue;
+        const to: IRoutePose = moveRoutePose(start.pose, move);
+        if (cost > step + hypotBinary64(goal.x - to.x, goal.z - to.z))
+          return false;
+      }
+      return true;
+    }
 
     /** Go an untried way to the goal, or null where it is closed. */
     function arrive({ stand: from, pieces }: INode): IRouteStand | null {
@@ -538,7 +560,11 @@ export function planRoute(
     last: IAim,
   ): IAutoMovieRoutePlan.IRoute {
     const found: readonly ITried[] = follow(start, piecesTo(end, nodes))!;
-    const way: readonly ITried[] = shorten(found, last) ?? found;
+    // A direct goal already uses aim(start, last), the first shortcut.
+    // A single move also has no intervening node to remove.
+    const way: readonly ITried[] = found.length <= 1 || (end.goal && end.from === 0)
+      ? found
+      : shorten(found, last) ?? found;
     const route: IAutoMovieRoutePlan.IPiece[] = body.round
       ? face(way, last.heading)
       : way.map(({ piece, from, leg }) => ({
@@ -606,6 +632,9 @@ export function planRoute(
     const course: number = courses[0]!;
     const route: IAutoMovieRoutePlan.IPiece[] = [];
     let heading: number = start.pose.heading;
+    // A round body's contacts lie on its axis. A change of heading
+    // leaves the ground and lean unchanged.
+    const yaw: Float64Array = Float64Array.of(start.placed[4]!, start.placed[6]!);
     for (const { piece, from, leg } of way) {
       turn(from, from.pose.heading + piece.course - course);
       route.push({
@@ -625,6 +654,7 @@ export function planRoute(
       if (Math.abs(angle) <= rounding) return;
       const from: IAutoMovieRoutePlan.IPlace = faced(stand);
       heading += angle;
+      writeSineCosine(heading / 2, yaw, 0);
       route.push({
         from,
         to: faced(stand),
@@ -635,8 +665,9 @@ export function planRoute(
     }
     function faced({ pose, y }: IRouteStand): IAutoMovieRoutePlan.IPlace {
       return {
-        ...placeOf(body.settle({ ...pose, heading }, y)),
         position: { x: pose.x, y, z: pose.z },
+        rotation: { x: 0, y: yaw[0]!, z: 0, w: yaw[1]! },
+        heading: degreesOf(heading),
       };
     }
   }
@@ -761,8 +792,12 @@ function placeOf({ pose, y, placed }: IRouteStand): IAutoMovieRoutePlan.IPlace {
   return {
     position: { x: pose.x, y, z: pose.z },
     rotation: { x: placed[3]!, y: placed[4]!, z: placed[5]!, w: placed[6]! },
-    heading: ((pose.heading * RAD2DEG) % 360 + 360) % 360,
+    heading: degreesOf(pose.heading),
   };
+}
+
+function degreesOf(heading: number): number {
+  return ((heading * RAD2DEG) % 360 + 360) % 360;
 }
 
 /** The turn within half a circle to either side, and half a circle as positive. */

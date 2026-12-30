@@ -8,7 +8,7 @@ import { locateFindings } from "../finding-placing/locateFindings";
 import { layAdded } from "../frame-adding/layAdded";
 import { keepSums } from "../joint-keeping/keepSums";
 import { layRates } from "../joint-keeping/layRates";
-import { couplingCoordinates } from "../least-work/couplingCoordinates";
+import { connectedCoordinates } from "../least-work/connectedCoordinates";
 import { rootBodies } from "../least-work/rootBodies";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
@@ -37,16 +37,22 @@ export function layStated(timed: ITimed): Pick<IMovement, "stated" | "added"> {
   // The ways to come hang on the seconds alone, so their number is known from the first answer on.
   const { rounds } = ways.value;
   for (let round: number = 0; round < rounds; ++round) {
+    const provisional: IPasses.IFinding[] = [];
     const below: Pick<IMovement, "stated" | "added"> = layOver(
       timed,
       `${id}/carried/${round}`,
       ways.value.carried,
-      null,
+      (finding) => provisional.push(finding),
     );
     const previous = ways.value.carried;
     ways = carry(overlayAdded(below.stated, below.added, timed));
-    // Further rounds have exactly the same inputs at a fixed point.
-    if (round + 1 < rounds && sameInput(previous, ways.value.carried)) break;
+    // The final lay would read exactly the same carriage. Publish only
+    // its findings, after those of the ways, in the ordinary pass order.
+    if (sameInput(previous, ways.value.carried)) {
+      findingsOf(ways).forEach((finding) => timed.passes.tell(finding));
+      provisional.forEach((finding) => timed.passes.tell(finding));
+      return below;
+    }
   }
   // What an earlier answer has missed may be there in the last one.
   findingsOf(ways).forEach((finding) => timed.passes.tell(finding));
@@ -58,13 +64,13 @@ export function layStated(timed: ITimed): Pick<IMovement, "stated" | "added"> {
 /**
  * Lay the bases over the ways of their roots, then what runs at a rate, and find what is added.
  *
- * @param tell Is given what the bases miss, or `null` when a later answer tells it.
+ * @param tell Collects the findings of this lay until its carriage is known.
  */
 function layOver(
   timed: ITimed,
   unit: string,
   carried: readonly IAutoMovieResolvedPieces[],
-  tell: ((finding: IPasses.IFinding) => void) | null,
+  tell: (finding: IPasses.IFinding) => void,
 ): Pick<IMovement, "stated" | "added"> {
   const { passes, staging, schedule, tracks, demand } = timed;
   const based = passes.layBase(
@@ -73,11 +79,11 @@ function layOver(
       ? { staging, schedule, carried, tracks }
       : { staging, schedule, carried, tracks, demand },
   );
-  if (tell)
-    findingsOf(locateFindings(staging, staging.statements, based)).forEach(tell);
+  findingsOf(locateFindings(staging, staging.statements, based)).forEach(tell);
   const stated: IAutoMovieResolvedPieces[] = [];
-  const needCoords: readonly (Set<number> | null | undefined)[] | null =
-    demand === undefined ? null : demandedRateCoordinates(staging, carried, demand);
+  const needCoords = demand === undefined || timed.rates.length === 0
+    ? null
+    : demandedRateCoordinates(staging, carried, demand);
   const drivers = new Map<number, Set<number>>();
   for (const { body, coordinate } of timed.rates) {
     if (needCoords !== null) {
@@ -98,7 +104,7 @@ function layOver(
     }
     for (const coordinate of driven)
       own = valueOrBefore(
-        { tell: tell ?? (() => undefined) },
+        { tell },
         ["bodies", entry.body],
         layRates(timed, own, coordinate, -Infinity, tell),
         own,
@@ -135,7 +141,7 @@ function demandedRateCoordinates(
   staging: ITimed["staging"],
   carried: readonly IAutoMovieResolvedPieces[],
   demand: NonNullable<ITimed["demand"]>,
-): readonly (Set<number> | null | undefined)[] {
+): readonly (ReadonlySet<number> | null | undefined)[] {
   const count: number = staging.bodies.length;
   const needRoot: Uint8Array = new Uint8Array(count);
   const needCoords: (Set<number> | null | undefined)[] = new Array(count);
@@ -176,25 +182,7 @@ function demandedRateCoordinates(
       }
     }
   }
-  for (let body: number = 0; body < count; ++body) {
-    const own = needCoords[body];
-    if (own === undefined || own === null || own.size === 0) continue;
-    const { rig } = staging.bodies[body]!;
-    if (rig.couplings.length === 0) continue;
-    let grew: boolean = true;
-    while (grew) {
-      grew = false;
-      for (const coupling of rig.couplings) {
-        const members: number[] = couplingCoordinates(rig, coupling);
-        if (!members.some((c) => own.has(c))) continue;
-        for (const c of members) {
-          if (!own.has(c)) {
-            own.add(c);
-            grew = true;
-          }
-        }
-      }
-    }
-  }
-  return needCoords;
+  return needCoords.map((own, body) =>
+    own ? connectedCoordinates(staging.bodies[body]!.rig, own) : own,
+  );
 }

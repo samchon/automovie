@@ -28,6 +28,6 @@ export namespace fightWay {
 }
 
 const SWING: Omit<fightCourse.IStruck, "drives" | "faces"> = {
-  winds: 0.35, push: 0.107, sinks: 0.075, lowers: 0.075, settles: 0.5,
+  winds: 0.35, push: 0.107, sinks: 0.075, lowers: 0.075, settles: 0.5, kicks: null,
   hopTimes: { hops: 0.12, swapped: 0.14 }, kickTimes: { bears: 0.3, draws: 0.28, lands: 0.3, stands: 0.3, drawLift: 0.321 },
 };

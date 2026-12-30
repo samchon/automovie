@@ -5,7 +5,6 @@ import type {
   IAutoMovieResolvedStatement,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { relativeTo } from "../frame-moving/relativeTo";
@@ -21,6 +20,7 @@ import { approachOf } from "./approachOf";
 import { asksSame } from "./asksSame";
 import { isGoalMet } from "./isGoalMet";
 import { prepareCostComparison } from "./prepareCostComparison";
+import { prepareTargetReader } from "./prepareTargetReader";
 
 /**
  * Take over the answer that some joints got at an earlier target when their question is still the same.
@@ -36,7 +36,7 @@ import { prepareCostComparison } from "./prepareCostComparison";
  * stay then, because a movement within the tolerance is one that nothing asks for.
  *
  * @param near The pose from which the departure is counted, with all loads at their places.
- * @param answered The targets before, with those of the same pass.
+ * @param answered Earlier targets or the pass's time-ordered answers for a joint.
  * @returns `null` where the question has to be asked.
  */
 export function repeatAnswer(
@@ -50,8 +50,9 @@ export function repeatAnswer(
     readonly solids: IPoseSolids | null;
     readonly kept?: readonly AutoMovieKinematicsPoseSolve.IKept[];
   },
-  answered: readonly IPosedTarget[],
+  answered: readonly IPosedTarget[] | ((body: number, coordinate: number, before: number) => Iterable<IPosedTarget>),
   sameCosts: ReturnType<typeof prepareCostComparison> = prepareCostComparison(timed),
+  repeatReader?: ReturnType<typeof prepareTargetReader>,
 ): AutoMovieKinematicsPoseSolve.ISolved | null {
   const { passes, staging, reads } = timed;
   const [unknown, ...others] = part.unknowns;
@@ -72,38 +73,22 @@ export function repeatAnswer(
   )
     return null;
 
-  let latest: IPosedTarget | undefined;
-  let at = -1;
-  for (const one of answered) {
-    if (one.second >= second || (latest &&
-      one.second < latest.second))
-      continue;
-    const index = one.knot.asked.findIndex(isSamePart);
-    if (index < 0) continue;
-    latest = one;
-    at = index;
-  }
-  if (!latest) return null;
-  const recent = take(latest, at, false);
-  if (recent || answered.length === 1) return recent;
-
-  // An intervening pass may have started elsewhere. Only try earlier answers
-  // from exactly this pose and source, most recent first (last wins a tie).
-  const earlier: { target: IPosedTarget; index: number }[] = [];
-  for (const target of answered) {
-    if (target === latest || target.second >= second) continue;
+  // The same part must contain its first joint. Visit the last solve at a
+  // tie first, and require identical starts after the latest matching part.
+  const candidates = typeof answered === "function"
+    ? answered(body, coordinates[0]!, second)
+    : answered.length < 2 ? answered : [...answered].sort((a, b) => a.second - b.second).reverse();
+  let earlier: boolean = false;
+  for (const target of candidates) {
+    if (target.second >= second) continue;
     const index = target.knot.asked.findIndex(isSamePart);
-    if (index < 0 || !sameInput(near, target.near)) continue;
-    if (
-      coordinates.every((one) => starts(body, one) === target.starts(body, one))
-    )
-      earlier.push({ target, index });
-  }
-  earlier.sort((a, b) => a.target.second - b.target.second);
-  for (let i = earlier.length - 1; i >= 0; --i) {
-    const { target, index } = earlier[i]!;
-    const result = take(target, index, true);
+    if (index < 0) continue;
+    if (target.reported) return null;
+    if (earlier && (!sameInput(near, target.near) ||
+      !coordinates.every((one) => starts(body, one) === target.starts(body, one)))) continue;
+    const result = take(target, index, earlier);
     if (result) return result;
+    earlier = true;
   }
   return null;
 
@@ -381,32 +366,38 @@ export function repeatAnswer(
   /** Other pairs can change independently of the links of a clearance wish. */
   function isClear(now: IAutoMovieResolvedPose): boolean {
     if (solids === null) return true;
-    const { solids: { bodies, pairs, slack }, first } = solids;
+    const { solids: { pairs, slack }, first } = solids;
     const fresh = pairs.filter(({ statement }) => statement === null || !part.statements.includes(statement));
     if (fresh.length === 0) return true;
-    const sweep: ISweep = prepareSweep(now);
-    const places: Float64Array = new Float64Array(7 * bodies.links.length);
-    for (
-      const one of
-      new Set(
-        fresh.flatMap(({ pair }) => [
-          bodyOfLink(first, pair.a),
-          bodyOfLink(first, pair.b),
-        ]),
-      )
-    ) {
-      const frames: Float64Array | null = sweep(one);
-      if (frames === null) return false;
-      places.set(frames, 7 * first[one]!);
+    const links = new Map<number, Set<number>>();
+    for (const { pair } of fresh)
+      for (const link of [pair.a, pair.b]) {
+        const body = bodyOfLink(first, link);
+        if (body < 0) return false;
+        const local = link - first[body]!;
+        const own = links.get(body);
+        if (own) own.add(local);
+        else links.set(body, new Set([local]));
+      }
+    repeatReader ??= prepareTargetReader();
+    const reader = repeatReader({ ...solids.solids, pairs: fresh });
+    const places = new Float64Array(reader.width);
+    for (const [body, wanted] of links) {
+      const pose = bodyIn(now, body);
+      if (!pose) return false;
+      const swept = passes.sweepTree({
+        rig: staging.bodies[body]!.rig, pose, want: { links: Int32Array.from(wanted) },
+      });
+      if (!swept.success) return false;
+      for (const link of wanted) {
+        const at = 7 * link;
+        if (at < 0 || at + 7 > swept.value.frames.length) return false;
+        places.set(swept.value.frames.subarray(at, at + 7), 7 * first[body]! + at);
+      }
     }
-    const reading = AutoMoviePhysicsClearanceReading.read({
-      bodies,
-      places,
-      pairs: fresh.map(({ pair }) => pair),
-      near: slack + staging.staging.tolerance.distance,
-    });
+    const reading = reader.read(places, slack + staging.staging.tolerance.distance);
     return reading.success && fresh.every(
-      ({ pair }, index) => (reading.value[index]?.distance ?? -Infinity) >= pair.gap,
+      ({ pair }, index) => (reading.value[index]?.near ?? -Infinity) >= pair.gap,
     );
   }
 

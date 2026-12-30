@@ -81,10 +81,11 @@ function nods(seconds: number, count: number, degrees: number): IAutoMovieStagin
 }
 
 /** Steps on the beats, bar after bar. */
-function inBars(seconds: number, count: number, bar: readonly (readonly [side: AutoMovieBodySide, x: number, z?: number])[]): danceWay.ISteps["steps"] {
+function inBars(seconds: number, count: number, bar: readonly (readonly [side: AutoMovieBodySide, beatsHeld: number, x: number, z?: number])[]): danceWay.ISteps["steps"] {
   const [first, ...others] = Array.from({ length: count }, (_, index): danceWay.IStep => {
-    const [side, x, z = 0] = bar[index % bar.length]!;
-    return { name: `beat${index + 1}`, at: beatAt(seconds, index + 1), side, foot: { x, z } };
+    const [side, beatsHeld, x, z = 0] = bar[index % bar.length]!;
+    const until: string | null = index + beatsHeld < count ? `off beat${index + beatsHeld + 1}` : null;
+    return { name: `beat${index + 1}`, until, at: beatAt(seconds, index + 1), side, foot: { x, z } };
   });
   return [first!, ...others];
 }
@@ -95,12 +96,12 @@ function closed(when: string = "dances/stood"): readonly IAutoMovieStagingStatem
 }
 
 /** To the left with one foot and closed, and back to the right and closed. */
-const aside = (metres: number) => [["left", metres], ["right", metres], ["right", 0], ["left", 0]] as const;
+const aside = (metres: number) => [["left", 3, metres], ["right", 1, metres], ["right", 3, 0], ["left", 1, 0]] as const;
 
 function parties(): readonly IStagedCase[] {
   const seconds: number = 60 / 112;
   const danced = (name: string, steps: danceWay.ISteps["steps"], closes: number | null, also: readonly IAutoMovieStagingStatement[]): IStagedCase => handCase(`dance-party-${name}`, {
-    strokes: alternating(seconds, steps.length, AIR, LOW), wears: FACES.grin, stands: () => [danceWay.steps({ steps, closes })],
+    strokes: alternating(seconds, steps.length, AIR, LOW), wears: FACES.grin, stands: () => [danceWay.steps({ steps, closes, opening: { left: "off beat1", right: "off beat2" }, endFacing: 0 })],
     also: [
       nods(seconds, steps.length, 6), ...also,
       seen.past("leftPalm", "leftShoulderTop", AXES.up, "dances/beat1", { least: 0 }), seen.past("rightShoulderTop", "rightPalm", AXES.up, "dances/beat1", { least: 0 }), seen.past("rightPalm", "rightShoulderTop", AXES.up, "dances/beat2", { least: 0 }),
@@ -120,7 +121,7 @@ function parties(): readonly IStagedCase[] {
     }),
     // The music stops after three beats: the figure is danced to its end, only closed, or left as it is.
     danced("stopped-finish", bars(4), 0.4, closed()),
-    danced("stopped-close", [first, second!, third!, { name: "closes", at: beatAt(seconds, 3.7), side: "left", foot: {} }], 0.4, closed()),
+    danced("stopped-close", [{ ...first, until: "off closes" }, second!, third!, { name: "closes", until: null, at: beatAt(seconds, 3.7), side: "left", foot: {} }], 0.4, closed()),
     danced("stopped-cut", [first, second!, third!], null, [seen.moved("leftSole", "dances/begin", "dances/beat3", { least: limbs.leg(0.097), most: limbs.leg(0.182) }, AXES.left)]),
   ];
 }
@@ -154,13 +155,13 @@ function clubs(): readonly IStagedCase[] {
     ],
   });
   const [steps, sway] = [inBars(seconds, count, aside(0.085)), { opens: OPENS, seconds, ...danceWay.EIGHT_ASIDE, aside: -0.059, sinks: 0.027 }] as const;
-  return [danced("stepTap", () => danceWay.steps({ steps, lift: 0.022 })), danced("weightShift", () => danceWay.sways(sway))];
+  return [danced("stepTap", () => danceWay.steps({ steps, lift: 0.022, opening: { left: "off beat1", right: "off beat2" }, endFacing: 0 })), danced("weightShift", () => danceWay.sways(sway))];
 }
 
 /** One foot across the other one with a wave down the arm, and ribs that jump between two stops. */
 function hipHop(): readonly IStagedCase[] {
   const [seconds, count] = [60 / 92, 8] as const;
-  const steps = inBars(seconds, count, [["right", 0.27, 0.13], ["left", 0.1], ["right", 0], ["left", 0]]);
+  const steps = inBars(seconds, count, [["right", 2, 0.27, 0.13], ["left", 2, 0.1], ["right", 2, 0], ["left", 2, 0]]);
   const hits = (one: number, other: number, snap: number): grooves.IVoice => grooves.stops({ "chest.flexion": one }, { "chest.flexion": other }, snap / (2 * seconds));
   /** The arm goes up from the shoulder on, and the hand comes last and hangs down before it falls. */
   const wave: readonly (readonly [n: number, place: handAt.IPlace])[] = [
@@ -171,7 +172,7 @@ function hipHop(): readonly IStagedCase[] {
   const swept = [0, 4].flatMap((bar) => waved.map(([n, hand]) => [beatAt(seconds, n + bar), 0, { hands: { right: { ...hand, fingers: FINGERS.eased }, left: { arm: [10, 60] } } }] as const));
   return [
     handCase("dance-hip-hop-crossWave", {
-      strokes: strokesAt(swept), stands: () => [danceWay.steps({ steps })],
+      strokes: strokesAt(swept), stands: () => [danceWay.steps({ steps, opening: { left: "off beat2", right: "off beat1" }, endFacing: 0 })],
       also: [
         nods(seconds, count, 8), grooves.run({ id: "hits", from: FIRST, seconds: 2 * seconds, count: count / 2 }, [hits(0, -9, 0.08)]), ...closed(),
         seen.past("rightSole", "leftSole", AXES.ahead, "dances/beat1", { least: limbs.leg(0.087) }), seen.past("rightSole", "leftSole", AXES.left, "dances/beat1", { least: limbs.leg(0.022) }),

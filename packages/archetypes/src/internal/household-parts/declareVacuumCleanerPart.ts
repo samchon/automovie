@@ -44,13 +44,13 @@ export function declareVacuumCleanerPart(
   const radius: Measure = scaled<string>(0.5, bar);
   const side: Measure = scaled<string>(0.5, headWidth);
   const inset: Measure = scaled<string>(form.bevel, headHeight);
-  const neck: Measure = scaled<string>(-form.neckBack, headDepth);
+  const neck: Measure = scaled<string>(scaled<never>(-1, form.neckBack), headDepth);
   const axis: Measure = sum<string>(headHeight, wand);
   const top: Measure = sum<string>(axis, wandLength);
   const crown: Measure = sum<string>(top, reach);
   const rear: Measure = difference<string>(neck, reach);
   const loop: Measure = difference<string>(neck, scaled<string>(0.5, reach));
-  const wheelAt: Measure = sum<string>(side, scaled<string>(0.5 + form.wheelGap, wheelWidth));
+  const wheelAt: Measure = sum<string>(side, scaled<string>(sum<never>(0.5, form.wheelGap), wheelWidth));
   const cheek: Measure = scaled<string>(form.cheek, thick);
   const knuckle: Measure = scaled<string>(form.knuckle, thick);
   const canisterFoot: Measure = sum<string>(headHeight, scaled<string>(form.canisterLift, thick));
@@ -59,7 +59,7 @@ export function declareVacuumCleanerPart(
   const triggerAt: Measure = difference<string>(neck, scaled<string>(form.triggerBack, reach));
   const triggerFoot: Measure = difference<string>(
     under,
-    scaled<string>(1 + form.triggerHeight, travel),
+    scaled<string>(sum<never>(1, form.triggerHeight), travel),
   );
   const housingFoot: Measure = difference<string>(under, scaled<string>(form.housingDrop, travel));
   const housingTop: Measure = difference<string>(crown, scaled<string>(0.5, radius));
@@ -74,7 +74,7 @@ export function declareVacuumCleanerPart(
   const bands: Record<string, IObjectPart.IBand> = {};
   for (const [name, sign] of [["Left", 1], ["Right", -1]] as const) {
     const middle: Measure = scaled<string>(sign, wheelAt);
-    const station = (across: number, share: number) => ({
+    const station = (across: Measure, share: number) => ({
       y: scaled<string>(across, wheelWidth),
       radius: scaled<string>(share, wheel),
       bore: scaled<string>(form.wheelBore, wheel),
@@ -82,8 +82,8 @@ export function declareVacuumCleanerPart(
     sides[`wheel${name}`] = turnedPiece(
       [
         station(-0.5, form.wheelEdge),
-        station(form.wheelBevel - 0.5, 1),
-        station(0.5 - form.wheelBevel, 1),
+        station(difference<never>(form.wheelBevel, 0.5), 1),
+        station(difference<never>(0.5, form.wheelBevel), 1),
         station(0.5, form.wheelEdge),
       ],
       {
@@ -104,16 +104,16 @@ export function declareVacuumCleanerPart(
       matter: "rubber",
     };
     const root: Measure = scaled<string>(form.axleRoot, side);
-    const end: Measure = sum<string>(side, scaled<string>(1 + form.wheelGap, wheelWidth));
+    const end: Measure = sum<string>(side, scaled<string>(sum<never>(1, form.wheelGap), wheelWidth));
     sides[`axle${name}`] = rodPiece(scaled<string>(form.axle, wheel), difference<string>(end, root), {
       ...metal,
       matter: "steel",
-      at: [scaled<string>(0.5 * sign, sum<string>(root, end)), wheel, neck],
+      at: [scaled<string>(scaled<never>(0.5, sign), sum<string>(root, end)), wheel, neck],
       turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
     });
     sides[`neck${name}`] = boxPiece([cheek, thick, thick], {
       ...body,
-      at: [scaled<string>(0.5 * sign, sum<string>(knuckle, cheek)), axis, neck],
+      at: [scaled<string>(scaled<never>(0.5, sign), sum<string>(knuckle, cheek)), axis, neck],
     });
     sides[`triggerHousing${name}`] = boxPiece(
       [
@@ -125,7 +125,7 @@ export function declareVacuumCleanerPart(
         ...dark,
         on,
         at: [
-          scaled<string>(sign * (form.triggerWidth / 2 + form.triggerGap + form.housingWall / 2), bar),
+          scaled<string>(scaled<never>(sign, sum<never>(sum<never>(scaled<never>(0.5, form.triggerWidth), form.triggerGap), scaled<never>(0.5, form.housingWall))), bar),
           scaled<string>(0.5, sum<string>(housingTop, housingFoot)),
           triggerAt,
         ],
@@ -154,15 +154,15 @@ export function declareVacuumCleanerPart(
         // Its level top ends ahead of the wand, and the roof falls from there to the front.
         drawing: taperedDrawing([
           { y: scaled<string>(-0.5, headHeight), width: narrow, depth: shallow },
-          { y: scaled<string>(form.bevel - 0.5, headHeight), width: headWidth, depth: headDepth },
+          { y: scaled<string>(difference<never>(form.bevel, 0.5), headHeight), width: headWidth, depth: headDepth },
           { y: 0, width: headWidth, depth: headDepth },
           {
             y: scaled<string>(0.5, headHeight),
             width: narrow,
-            depth: difference<string>(scaled<string>((1 + form.roofFront) / 2, headDepth), inset),
+            depth: difference<string>(scaled<string>(scaled<never>(0.5, sum<never>(1, form.roofFront)), headDepth), inset),
             z: difference<string>(
               scaled<string>(0.5, inset),
-              scaled<string>((1 - form.roofFront) / 4, headDepth),
+              scaled<string>(scaled<never>(0.25, difference<never>(1, form.roofFront)), headDepth),
             ),
           },
         ]),
@@ -185,7 +185,7 @@ export function declareVacuumCleanerPart(
         [
           { y: 0, radius: scaled<string>(form.canisterEdge, canister) },
           { y: scaled<string>(form.canisterBevel, canisterHeight), radius: canister },
-          { y: scaled<string>(1 - form.canisterBevel, canisterHeight), radius: canister },
+          { y: scaled<string>(difference<never>(1, form.canisterBevel), canisterHeight), radius: canister },
           { y: canisterHeight, radius: scaled<string>(form.canisterEdge, canister) },
         ],
         {
@@ -221,7 +221,7 @@ export function declareVacuumCleanerPart(
           matter: "plastic",
           color: colors.trigger,
           on: "powerTrigger",
-          at: [0, sum<string>(triggerFoot, scaled<string>(0.5 * form.triggerHeight, travel)), triggerAt],
+          at: [0, sum<string>(triggerFoot, scaled<string>(scaled<never>(0.5, form.triggerHeight), travel)), triggerAt],
         },
       ),
     },

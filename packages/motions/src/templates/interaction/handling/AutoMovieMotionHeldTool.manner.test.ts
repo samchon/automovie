@@ -6,6 +6,7 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { checkVaried } from "../../../internal/test/staging/checkVaried";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -51,8 +52,9 @@ describe("Held tool under a manner", (): void => {
       seconds: 2.4,
       props: PAIR.map((who) => placeBox({ id: `table-${who}`, half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: checkVaried.placed(who, { x: 0, y: 0.3, z: 0.65 }) })),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.5, at: ORIGIN })),
-      act: (who, { first, second, lifts }) => [AutoMovieMotionHeldTool.write({
-        id: checkVaried.actOf(who), from: STAGE_START, tip: onPart(who, "tip"), surface: onPart(`table-${who}`, "top"), hold: OPEN, stance: UNSTATED,
+      cut: ["vertex0", "vertex1", "tip"],
+      act: (who, { first, second, lifts }, stop) => [AutoMovieMotionHeldTool.write({
+        ...stop, id: checkVaried.actOf(who), from: STAGE_START, tip: onPart(who, "tip"), surface: onPart(`table-${who}`, "top"), hold: OPEN, stance: UNSTATED,
         first: { x: -0.1, z: 0, when: first },
         further: [{ x: 0.1, z: 0, when: second }],
         lifts: { end: onPart(who, "tip"), target: worldAt(checkVaried.placed(who, lifted)), arrives: lifts, stance: UNSTATED },
@@ -63,6 +65,8 @@ describe("Held tool under a manner", (): void => {
         lifts: checkVaried.span(0.4, "strokeEnd", "end"),
       },
       holds: (played, who) => {
+        const joins = ["vertex0", "vertex1", "end"].map((beat) => checkVaried.actOf(who) + "/" + beat);
+        assertActJoins(played, who, ["tip"], joins);
         const v0: number = checkVaried.secondOf(played, who, "vertex0");
         const v1: number = checkVaried.secondOf(played, who, "vertex1");
         const end: number = checkVaried.secondOf(played, who, "end");
@@ -79,8 +83,9 @@ describe("Held tool under a manner", (): void => {
       seconds: 3.2,
       props: PAIR.map(tool),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.5, at: ORIGIN })),
-      act: (who, { meets, squeezes, worked, dwell, releases }) => [AutoMovieMotionHeldTool.workHeld({
-        id: checkVaried.actOf(who), from: STAGE_START,
+      cut: ["squeeze", "worked", "tip"],
+      act: (who, { meets, squeezes, worked, dwell, releases }, stop) => [AutoMovieMotionHeldTool.workHeld({
+        ...stop, id: checkVaried.actOf(who), from: STAGE_START,
         position: { end: onPart(`tool-${who}`, "body"), target: worldAt(checkVaried.placed(who, { x: 0.1, y: 0.8, z: 0.5 })), arrives: 0.6, stance: UNSTATED },
         by: { a: onPart(who, "tip"), b: onPart(`tool-${who}`, "pad"), hold: OPEN, lead: 0 },
         coordinate: { body: `tool-${who}`, of: "trigger" },
@@ -89,18 +94,21 @@ describe("Held tool under a manner", (): void => {
       numbers: {
         meets: checkVaried.span(0.5, "placed", "squeeze"),
         squeezes: checkVaried.span(0.3, "squeeze", "worked"),
-        worked: { mean: 26, spread: 8, error: 0.51, read: (played, who) => played.value(`tool-${who}`, "trigger", checkVaried.secondOf(played, who, "worked")) },
+        worked: { mean: 26, spread: 8, error: 0.5, read: (played, who) => played.value(`tool-${who}`, "trigger", checkVaried.secondOf(played, who, "worked")) },
         dwell: checkVaried.span(0.3, "worked", "release"),
         releases: checkVaried.span(0.4, "release", "end"),
       },
       holds: (played, who) => {
+        const joins = ["placed", "squeeze", "worked", "release", "end"].map((beat) => checkVaried.actOf(who) + "/" + beat);
+        assertActJoins(played, who, ["tip"], joins);
+        assertActJoins(played, `tool-${who}`, ["body", "pad"], joins);
         const squeeze: number = checkVaried.secondOf(played, who, "squeeze");
         const worked: number = checkVaried.secondOf(played, who, "worked");
         const release: number = checkVaried.secondOf(played, who, "release");
         const end: number = checkVaried.secondOf(played, who, "end");
-        assertNear(played.value(`tool-${who}`, "trigger", squeeze), 0, `${who} before squeeze`, 0.51);
-        assertNear(played.value(`tool-${who}`, "trigger", release), played.value(`tool-${who}`, "trigger", worked), `${who} held at release`, 0.51);
-        assertNear(played.value(`tool-${who}`, "trigger", end), 0, `${who} released at end`, 0.51);
+        assertNear(played.value(`tool-${who}`, "trigger", squeeze), 0, `${who} before squeeze`, 0.5);
+        assertNear(played.value(`tool-${who}`, "trigger", release), played.value(`tool-${who}`, "trigger", worked), `${who} held at release`, 0.5);
+        assertNear(played.value(`tool-${who}`, "trigger", end), 0, `${who} released at end`, 0.5);
         for (const second of [squeeze, worked, release, end]) {
           assertNear(played.value(`tool-${who}`, "goes", second), 0.2, `${who} tool stays at ${second}`);
           assertNear(distanceOf(played.frame(who, "tip", second, "left").position, played.frame(`tool-${who}`, "pad", second, "left").position), 0, `${who} pad contact at ${second}`);

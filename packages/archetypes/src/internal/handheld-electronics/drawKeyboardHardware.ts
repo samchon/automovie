@@ -1,8 +1,10 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDesktopKeyboard } from "../../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
+import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { DESKTOP_KEYBOARD_MODELS } from "./DESKTOP_KEYBOARD_MODELS";
+import type { IKeyField } from "./IKeyField";
 import type { IKeyboardHardwareInputs } from "./IKeyboardHardwareInputs";
 import { KEYBOARD_HARDWARE_UNITS } from "./KEYBOARD_HARDWARE_UNITS";
 import { LAPTOP_MODELS } from "./LAPTOP_MODELS";
@@ -79,12 +81,14 @@ const KINDS: Readonly<Record<Kind, Readonly<IKind>>> = {
  * The dimensions of a keyboard or a laptop: a maker's model whole, or the
  * author's own sizes.
  *
- * @param field The size of all its keys together, metres.
+ * @param field The size of all its keys together, in pitches.
+ * @param pitch The key pitch, metres.
  */
 export function drawKeyboardHardware(
   kind: Kind,
   params: IKeyboardHardwareInputs,
-  field: Readonly<Record<"width" | "depth", number>>,
+  field: IKeyField,
+  pitch: number,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
   const { fixes, models, limits, laws } = KINDS[kind];
@@ -92,7 +96,16 @@ export function drawKeyboardHardware(
     family: kind,
     units: KEYBOARD_HARDWARE_UNITS,
     seed,
-    fixed: params,
+    fixed: {
+      ...Object.fromEntries(fixes.flatMap((key) => params[key] === undefined ? [] : [[key, params[key]]])),
+      margin: params.margin,
+      keyPitch: pitch,
+      ...(kind === "laptop" ? {
+        lidThickness: params.lidThickness,
+        lidMass: params.lidMass,
+        opening: params.opening,
+      } : {}),
+    },
     limits: {
       margin: {
         required: true,
@@ -107,13 +120,13 @@ export function drawKeyboardHardware(
     laws,
     constraints: [
       {
-        terms: { depth: 1, margin: -1 },
-        minimum: field.depth,
+        terms: { depth: 1, margin: -1, keyPitch: scaled<never>(-1, field.depth) },
+        minimum: 0,
         reason: "All key rows fit behind the typing edge.",
       },
       {
-        terms: { width: 1, margin: -2 },
-        minimum: field.width,
+        terms: { width: 1, margin: -2, keyPitch: scaled<never>(-1, field.width) },
+        minimum: 0,
         reason: "All key blocks fit between the side margins.",
       },
     ],

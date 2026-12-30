@@ -1,9 +1,16 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { RAIL_CARRIAGE_REFERENCE } from "./RAIL_CARRIAGE_REFERENCE";
 
 const { FOOT, INCH, POUND } = AutoMovieArchetypeUnits;
 const LEAF: number = 27 * INCH;
+const PLATFORM = [
+  { id: "rearDoor", station: -25 * FOOT },
+  { id: "door", station: 0 },
+  { id: "frontDoor", station: 25 * FOOT },
+] as const;
 
 /**
  * The build of a rapid-transit middle car. Its length, width, heights,
@@ -25,15 +32,11 @@ export const RAIL_CARRIAGE_BUILD: Readonly<AutoMovieArchetypeRailCarriage.IBuild
   endWall: 0.06,
   threshold: 0.36,
   doorways: {
-    platform: [
-      { id: "rearDoor", station: -25 * FOOT },
-      { id: "door", station: 0 },
-      { id: "frontDoor", station: 25 * FOOT },
-    ],
+    platform: PLATFORM,
     far: [
-      { id: "farDoor0", station: -25 * FOOT },
-      { id: "farDoor1", station: 0 },
-      { id: "farDoor2", station: 25 * FOOT },
+      { id: "farDoor0", station: PLATFORM[0].station },
+      { id: "farDoor1", station: PLATFORM[1].station },
+      { id: "farDoor2", station: PLATFORM[2].station },
     ],
   },
   door: {
@@ -56,8 +59,8 @@ export const RAIL_CARRIAGE_BUILD: Readonly<AutoMovieArchetypeRailCarriage.IBuild
     pitch: 32 * INCH,
   },
   // Past the open leaves of the first two doorways.
-  rows: [-25 * FOOT, 0].map((station) => ({
-    station: station + 2 * LEAF + 0.11,
+  rows: PLATFORM.slice(0, 2).map(({ station }) => ({
+    station: sum<never>(station, sum<never>(scaled<never>(2, LEAF), 0.11)),
     count: 6,
   })),
   pole: { diameter: 1.375 * INCH, inboard: 0.47, beyondDoor: 0.16 },

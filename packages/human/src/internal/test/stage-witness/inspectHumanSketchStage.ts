@@ -30,6 +30,7 @@ export function inspectHumanSketchStage(
   const mirrored: ReadonlySet<string> = options?.mirrored ?? new Set();
   const cavities: ReadonlySet<string> = options?.cavities ?? new Set();
   const additivePoints: AutoMovieVector3Tuple[] = [];
+  const additiveOwners: string[] = [];
   const cavityPoints: AutoMovieVector3Tuple[] = [];
   const allRows: AutoMovieVector3Tuple[][] = [];
 
@@ -39,6 +40,7 @@ export function inspectHumanSketchStage(
     const isCavity: boolean = cavities.has(baseName);
     const targetPoints: AutoMovieVector3Tuple[] = isCavity ? cavityPoints : additivePoints;
     const appendOccurrence = (reflectRight: boolean): void => {
+      const owner = reflectRight ? `${baseName}.right` : baseName;
       const convert = ([lx, uy, fz]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
         fz * 0.001,
         uy * 0.001,
@@ -51,6 +53,7 @@ export function inspectHumanSketchStage(
       }
       if (sketch.start) targetPoints.push(convert(sketch.start));
       if (sketch.end) targetPoints.push(convert(sketch.end));
+      if (!isCavity) while (additiveOwners.length < additivePoints.length) additiveOwners.push(owner);
     };
     appendOccurrence(isExplicitRight);
     if (!isExplicitRight && mirrored.has(name) && !Object.hasOwn(sketches, `${name}.right`)) {
@@ -67,6 +70,9 @@ export function inspectHumanSketchStage(
       let count: number = 0;
       for (let i: number = 0; i < additivePoints.length; ++i) {
         const pt = additivePoints[i]!;
+        if (part.owner !== undefined && additiveOwners[i] !== part.owner) continue;
+        if (part.requireSideMatch && part.side !== "midline" &&
+          (part.side === "left" ? pt[2] >= 0 : pt[2] <= 0)) continue;
         const dx: number = pt[0] - px;
         const dy: number = pt[1] - py;
         const dz: number = pt[2] - pz;
@@ -136,19 +142,27 @@ export function inspectHumanSketchStage(
       const [vx, vy, vz] = section.vAxis;
       let bestRow: AutoMovieVector3Tuple[] | null = null;
       let bestPlaneError: number = Infinity;
+      let bestCenterError: number = Infinity;
       for (let r: number = 0; r < allRows.length; ++r) {
         const row = allRows[r]!;
         if (row.length < 3) continue;
         let meanDist: number = 0;
+        let u = 0;
+        let v = 0;
         for (let k: number = 0; k < row.length; ++k) {
           const pt = row[k]!;
+          u += (pt[0] - ox) * ux + (pt[1] - oy) * uy + (pt[2] - oz) * uz;
+          v += (pt[0] - ox) * vx + (pt[1] - oy) * vy + (pt[2] - oz) * vz;
           meanDist += Math.abs(
             (pt[0] - ox) * nx + (pt[1] - oy) * ny + (pt[2] - oz) * nz,
           );
         }
         meanDist /= row.length;
-        if (meanDist < bestPlaneError) {
+        const centerError = Math.hypot(u, v) / row.length;
+        if (section.maxRadius !== undefined && centerError > section.maxRadius) continue;
+        if (meanDist < bestPlaneError || (meanDist === bestPlaneError && centerError < bestCenterError)) {
           bestPlaneError = meanDist;
+          bestCenterError = centerError;
           bestRow = row;
         }
       }

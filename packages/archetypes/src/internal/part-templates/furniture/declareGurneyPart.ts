@@ -27,7 +27,7 @@ export function declareGurneyPart(
 ): IAutoMoviePartAssembly {
   const { build: own, mass, drawings, ...stated } = params;
   const build = { ...Gurney.BUILD, ...own };
-  const listed: Record<string, number> = {};
+  const listed: Record<string, PartMeasure> = {};
   for (const [name, figure] of Object.entries(BED_BANDS.gurney)) listed[name] = middling(figure);
   const size = sized<Dimension>(listed, stated);
   const { width, length, litter, thickness } = size;
@@ -35,7 +35,7 @@ export function declareGurneyPart(
     build,
     size,
     // The plates over the casters end where the frame does.
-    minus(times(0.5, size.overallWidth), 0.5 * build.casterWidth + 2 * build.casterArm),
+    minus(times(0.5, size.overallWidth), plus(times(0.5, build.casterWidth), times(2, build.casterArm))),
     build.deck,
   );
   const { siderail } = build;
@@ -50,7 +50,7 @@ export function declareGurneyPart(
           base: boxSolid(
             "steel",
             [width, build.deck, size.overallLength],
-            [0, minus(litter, 0.5 * build.deck), 0],
+            [0, minus(litter, times(0.5, build.deck)), 0],
             heft(35),
           ),
           mattress: boxSolid(

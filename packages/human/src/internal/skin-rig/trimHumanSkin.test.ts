@@ -6,6 +6,71 @@ import { smoothSkinNormals } from "./smoothSkinNormals";
 import { trimHumanSkin } from "./trimHumanSkin";
 
 describe("trimHumanSkin", (): void => {
+  test.each([32, 64])("packed geometry reads each of %i triangles once and retains every physical row", (n) => {
+    const corners = Uint32Array.from(Array.from({ length: n }, (_, i) => [0, i + 1, i + 2]).flat());
+    let reads = 0;
+    const indices = new Proxy(corners, {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key);
+      },
+    });
+    const source = {
+      positions: Float64Array.from({ length: 3 * (n + 2) }, (_, i) => i),
+      coordinates: new Float64Array(3 * (n + 2)), owners: ["skin"], indices,
+      boundaries: { rim: Int32Array.of(0, 1, 2) },
+    };
+    const full = trimHumanSkin({ ...source, indices: corners });
+    const physical = trimHumanSkin(source, "geometry");
+    assert.equal(reads, corners.length);
+    assert.deepEqual(physical.positions, full.positions);
+    assert.deepEqual(physical.indices, full.indices);
+    assert.equal(physical.boundaries, source.boundaries);
+    // A single unused interior row must take the full compaction path.
+    corners[corners.length - 2] = n + 1;
+    corners[corners.length - 4] = n - 1;
+    const sparse = { ...source, indices: corners };
+    const mapped = trimHumanSkin(sparse);
+    assert.equal(mapped.positions.length, 3 * (n + 1));
+    assert.deepEqual(trimHumanSkin(sparse, "geometry"), {
+      positions: mapped.positions, indices: mapped.indices, boundaries: mapped.boundaries,
+    });
+    corners[0] = n + 2;
+    assert.throws(() => trimHumanSkin(sparse, "geometry"), /missing vertex/u);
+  });
+
+  test.each([32, 64])("physical trim keeps all %i triangles without reading binding stations", (n) => {
+    const positions = Array.from({ length: 3 * (n + 3) }, (_, i) => i);
+    const indices = Array.from({ length: n }, (_, i) => [1, i + 2, i + 3]).flat();
+    let reads = 0;
+    const coordinates = new Proxy(positions.map((v) => v % 3 ? v : 0), {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key);
+      },
+    });
+    const source = { positions, indices, coordinates, owners: ["skin"] };
+    const full = trimHumanSkin(source);
+    assert.equal(reads, 3 * (n + 2));
+    reads = 0;
+    let ownerReads = 0;
+    const owners = new Proxy(source.owners, {
+      get(target, key) {
+        if (key === "map" || key === "0") ++ownerReads;
+        return Reflect.get(target, key);
+      },
+    });
+    const physical = trimHumanSkin({ ...source, owners }, "geometry");
+    assert.equal(ownerReads, 0);
+    assert.deepEqual(physical, { positions: full.positions, indices: full.indices });
+    assert.equal(reads, n + 2);
+    assert.throws(() => trimHumanSkin({ ...source, owners: new Array<string>(1) }, "geometry"), /material coordinate/u);
+    for (const invalid of [1, -1, 0.5, NaN]) {
+      coordinates[3] = invalid;
+      assert.throws(() => trimHumanSkin(source, "geometry"), /material coordinate/u);
+    }
+  });
+
   test.each([32, 64])("materializing %i triangles reads each retained chart and position once", (n) => {
     const reads = [0, 0, 0];
     const count = (values: number[], group: number): number[] => new Proxy(values, {
@@ -26,6 +91,75 @@ describe("trimHumanSkin", (): void => {
     assert.deepEqual(mesh.indices, indices.map((i) => i - 1));
     // One corner pass for membership and one for the final index remap.
     assert.deepEqual(reads, [3 * (n + 2), 3 * (n + 2), 6 * n]);
+  });
+
+  test("packed prefix and split charts keep their own triangle and partner rows", () => {
+    for (const used of [[0, 1, 2, 3], [0, 1, 2], [0, 2, 3]]) {
+      const partners = Int32Array.of(3, 2, 1, 0);
+      const indices = Uint32Array.from(used.length === 4 ? [2, 0, 1, 2, 3, 0] : [...used].reverse());
+      const source = {
+        positions: Float64Array.from({ length: 12 }, (_, i) => i),
+        coordinates: new Float64Array(12),
+        owners: ["skin"],
+        indices,
+        partners,
+      };
+      const maps: (Int32Array | null)[] = [];
+      const mesh = trimHumanSkin(source, (map) => maps.push(map));
+      assert.deepEqual(mesh.indices, Array.from(indices, (row) => used.indexOf(row)));
+      assert.deepEqual(mesh.partners, Int32Array.from(used, (row) => used.indexOf(partners[row]!)));
+      assert.equal(mesh.partners === partners, used.length === 4);
+      assert.deepEqual(maps, [used.length === 4 ? null : Int32Array.from([0, 1, 2, 3], (v) => used.indexOf(v))]);
+      indices.fill(0);
+      assert.ok(mesh.indices.includes(2));
+    }
+  });
+
+  test("forearm, palm and knee tapes retain separate closed paths across discarded rows", () => {
+    const names = ["wrist", "palmWrist", "knuckle", "palm", "lowerThigh", "knee", "lowerPatella", "calf"]
+      .flatMap((part) => [part, part + ".right"]);
+    const boundaries = Object.fromEntries(names.map((name, i) =>
+      [name, Int32Array.of(4 * i + 3, 4 * i + 1, 4 * i + 2)]));
+    const source = {
+      positions: Float64Array.from({ length: names.length * 12 }, (_, i) => i),
+      coordinates: new Float64Array(names.length * 12),
+      indices: Uint32Array.from(names.flatMap((name) => Array.from(boundaries[name]!))),
+      owners: ["skin"], boundaries, openBoundaries: new Set<string>(),
+    };
+    for (const mesh of [trimHumanSkin(source), trimHumanSkin(source, "geometry")]) {
+      assert.deepEqual(mesh.openBoundaries, new Set());
+      for (const [i, name] of names.entries()) {
+        const path = mesh.boundaries![name]!;
+        assert.deepEqual(path, Int32Array.of(3 * i + 2, 3 * i, 3 * i + 1), name);
+        assert.deepEqual(Array.from(path, (v) => mesh.positions[3 * v]),
+          Array.from(boundaries[name]!, (v) => source.positions[3 * v]), name);
+      }
+    }
+  });
+
+  test("coincident opposing rims keep their own physical rows through both trims", () => {
+    const source = {
+      positions: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1),
+      coordinates: new Float64Array(15),
+      indices: Uint32Array.of(1, 2, 4, 4, 2, 3),
+      owners: ["lips"],
+      boundaries: { upper: Int32Array.of(2, 1, 4), lower: Int32Array.of(2, 3, 4) },
+      openBoundaries: new Set(["upper", "lower"]),
+    };
+    for (const trimmed of [trimHumanSkin(source), trimHumanSkin(source, "geometry")]) {
+      assert.deepEqual(trimmed.openBoundaries, new Set(["upper", "lower"]));
+      assert.deepEqual(trimmed.boundaries, {
+        upper: Int32Array.of(1, 0, 3), lower: Int32Array.of(1, 2, 3),
+      });
+    }
+    source.boundaries.upper[1] = 0;
+    assert.throws(() => trimHumanSkin(source), /upper lost physical row 0/u);
+    assert.throws(() => trimHumanSkin(source, "geometry"), /upper lost physical row 0/u);
+    const dense = { ...source, indices: Uint32Array.of(0, 1, 2, 2, 3, 4) };
+    dense.boundaries.upper[1] = 5;
+    assert.throws(() => trimHumanSkin(dense, "geometry"), /upper lost physical row 5/u);
+    assert.throws(() => trimHumanSkin({ ...dense, openBoundaries: new Set(["unknown"]) }),
+      /Open boundary unknown/u);
   });
 
   test("rejects a retained vertex whose material owner is not listed", (): void => {

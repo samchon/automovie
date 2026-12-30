@@ -43,6 +43,8 @@ export function holdFrame(
     derivatives: null,
     mass: null,
   };
+  const links: (AutoMovieKinematicsTreeSweep.ISweep | null)[] = [];
+  if (body >= 0) links[body] = sweep;
   const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = AutoMovieKinematicsFrameReading.place(
     {
       bodies: staging.bodies,
@@ -52,7 +54,7 @@ export function holdFrame(
       bases: null,
       kept: [],
       tolerance: staging.staging.tolerance.distance,
-      links: staging.bodies.map((_, index) => (index === body ? sweep : null)),
+      links,
     },
   );
   if (!placed.success) return placed;
@@ -60,5 +62,6 @@ export function holdFrame(
   return {
     success: true,
     value: { body, link, site, place: place ?? at, at },
+    ...(placed.warnings && { warnings: placed.warnings }),
   };
 }

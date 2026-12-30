@@ -1,8 +1,12 @@
 import type { IAutoMovieCompilerSharedStore } from "@automovie/interface";
 
+import { GENERATOR_SOURCE } from "./GENERATOR_SOURCE";
 import type { IAnswer } from "./IAnswer";
+import type { ICharge } from "./ICharge";
 import type { ISharedStore } from "./ISharedStore";
 import { SHARED_STORE } from "./SHARED_STORE";
+import { generatorInstallation } from "./generatorInstallation";
+import { storageOf } from "./storageOf";
 
 /**
  * Default 256 MiB (`2^28` bytes) budget for a caller-owned shared invariant store:
@@ -59,10 +63,10 @@ export function createSharedStore(
 
   function encodeGenerator(item: unknown): string {
     if (item !== null && typeof item === "object") {
-      const explicit: unknown = (item as { readonly version?: unknown }).version;
-      if (typeof explicit === "string" && explicit.length > 0)
-        return `v:${explicit.length}:${explicit}`;
-      return `r:${tokenOf(item)}`;
+      const scope: string | undefined = generatorInstallation([item]);
+      if (scope !== undefined) return scope.slice(2);
+      const source = GENERATOR_SOURCE in item ? item[GENERATOR_SOURCE] : undefined;
+      return `r:${tokenOf(typeof source === "object" && source !== null ? source : item)}`;
     }
     if (typeof item === "function") return `r:${tokenOf(item)}`;
     return `p:${String(item)}`;
@@ -194,6 +198,7 @@ export function createSharedStore(
     owners: ReadonlyMap<object, number>,
     installation: string = "",
     loanTrace?: string | null,
+    charges?: ReadonlyMap<object, ICharge>,
   ): void {
     if (closed || capacity === 0) return;
     const key: string = compositeKey(
@@ -203,16 +208,23 @@ export function createSharedStore(
       installation,
     );
     if (entries.has(key)) return;
-    let owned: number = 0;
     let added: number = key.length > INLINE_KEY_LIMIT ? 2 * key.length : 0;
     if (loanTrace) added += 2 * loanTrace.length;
-    for (const [owner, size] of owners) {
-      owned += size;
-      if (!charged.has(owner)) added += size;
-    }
-    if (owned < MIN_ENTRY_BYTES) added += MIN_ENTRY_BYTES - owned;
-    if (bytes + added > capacity) return;
-    for (const owner of owners.keys()) charged.add(owner);
+    const incoming = new Set<object>();
+    if (charges) {
+      for (const [, size] of storageOf(charges, owners, incoming, charged)) {
+        added += size;
+        if (added > capacity - bytes) return;
+      }
+    } else for (const [owner, size] of owners)
+      if (!charged.has(owner)) {
+        incoming.add(owner);
+        added += size;
+      }
+    // Every new address needs a slot, even with entirely shared storage.
+    added = Math.max(MIN_ENTRY_BYTES, added);
+    if (added > capacity - bytes) return;
+    for (const owner of incoming) charged.add(owner);
     bytes += added;
     entries.set(key, { answer, loanTrace });
   }

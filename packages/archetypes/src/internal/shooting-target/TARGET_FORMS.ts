@@ -1,7 +1,9 @@
 import type { AutoMovieArchetypeTarget } from "../../models/sport/field/AutoMovieArchetypeTarget";
+import { quotient } from "../authored-measures/quotient";
 
 /** Metres of the dartboard's scoring rings, over the radius of the outermost. */
-const board = (radius: number): number => radius / 0.17;
+const board = (radius: number): AutoMovieArchetypeTarget.IRing["to"] =>
+  quotient<never>(radius, 0.17);
 
 /**
  * The form of each named target.

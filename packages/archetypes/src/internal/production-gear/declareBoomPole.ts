@@ -43,7 +43,7 @@ export function declareBoomPole(
   const innerEnd = sum(front, micDiameter);
   const bore = scaled(0.5, diameter);
   const sleeveLength = scaled(sleeve.length, outerLength);
-  const sleeveRadius = scaled(sleeve.diameter / 2, diameter);
+  const sleeveRadius = scaled(scaled<never>(0.5, sleeve.diameter), diameter);
   const micRadius = scaled(0.5, micDiameter);
   const across = {
     out: { x: 0, y: 1, z: 0 },
@@ -69,7 +69,7 @@ export function declareBoomPole(
       ),
       roundPart("lowerSleeve", sleeveRadius, sleeveLength, painted.sleeve, bore),
       roundPart("upperSleeve", sleeveRadius, sleeveLength, painted.sleeve, bore),
-      roundPart("lockCollar", scaled(collar / 2, diameter), diameter, painted.steel, bore),
+      roundPart("lockCollar", scaled(scaled<never>(0.5, collar), diameter), diameter, painted.steel, bore),
       roundPart("innerTube", scaled(0.5, innerDiameter), innerLength, painted.steel),
       {
         id: "capsule",

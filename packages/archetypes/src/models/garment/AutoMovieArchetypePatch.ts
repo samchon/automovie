@@ -5,9 +5,8 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { assembleGarment } from "../../internal/garment-assembly/assembleGarment";
 import { declarePatch } from "../../internal/garment-cover/declarePatch";
-import type { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
 
 /** Dressings and tape cut to an outline. Skin adhesion needs a general surface bond in the SDK. */
 export namespace AutoMovieArchetypePatch {
@@ -60,6 +59,7 @@ export namespace AutoMovieArchetypePatch {
     readonly coverage?: IAutoMovieGarmentCoverage;
   }
 
+  /** Read the indexed edges of discs and stars with AutoMovieCompiler.expandGarmentGroups. */
   export function patch(params: IParams): IPatchBlock {
     return declarePatch(params);
   }
@@ -75,12 +75,12 @@ export namespace AutoMovieArchetypePatch {
     location: IAutoMovieCompilerLocation | undefined,
     params: IDraft,
   ): D {
-    return assembleGarment(location, {
+    return G.draft(location, {
       id: params.cut.id,
       density: params.density,
       fabric: params.fabric,
       spacing: params.spacing,
-      parts: [declarePatch(params.cut)],
+      parts: [patch(params.cut)],
     });
   }
 }

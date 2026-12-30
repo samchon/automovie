@@ -29,5 +29,5 @@ export function from(
   );
   return !axis.success
     ? axis
-    : { success: true, value: { ...axis.value, parallel: original } };
+    : { ...axis, value: { ...axis.value, parallel: original } };
 }

@@ -153,12 +153,17 @@ export namespace AutoMovieArchetypeCleaning {
    * kilograms: out of the ranges in {@link BANDS}, and the {@link REFERENCE} mass.
    */
   export const SIZES: Readonly<Record<Kind, Readonly<Record<Dimension, number>>>> = {
-    cloth: { width: 0.16, length: 0.16, thickness: 0.012, mass: 0.019 },
+    cloth: {
+      width: CLEANING_BANDS.cloth.width.maximum,
+      length: CLEANING_BANDS.cloth.length.maximum,
+      thickness: CLEANING_BANDS.cloth.thickness.value,
+      mass: CLEANING_BANDS.cloth.mass.value,
+    },
     sponge: {
-      width: 2.6 * AutoMovieArchetypeUnits.INCH,
-      length: 4.4 * AutoMovieArchetypeUnits.INCH,
+      width: CLEANING_BANDS.sponge.width.value,
+      length: CLEANING_BANDS.sponge.length.value,
       thickness: 0.65 * AutoMovieArchetypeUnits.INCH,
-      mass: 0.012,
+      mass: REFERENCE.sponge.mass,
     },
   };
 
@@ -166,10 +171,13 @@ export namespace AutoMovieArchetypeCleaning {
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
 
   /** Kind, sizes and mass of a thing that wipes. */
-  export interface IPartParams {
-    /** A folded cloth when absent. */
-    readonly kind?: Kind;
+  export type IPartParams = IPartSizes & (
+    | { readonly kind?: "cloth"; readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source"> }
+    | { readonly kind: "sponge"; readonly squeeze?: IAutoMovieModelYieldSqueeze }
+  );
 
+  /** Unloaded dimensions of the folded cloth or sponge. */
+  export interface IPartSizes {
     /** Its size along `X`, metres. */
     readonly width?: PartMeasure;
 

@@ -31,11 +31,16 @@ export function prepareArc(
   const y: number = by * sign;
   const z: number = bz * sign;
   const w: number = bw * sign;
-  const angle: number =
-    2 * asinBinary64(hypotBinary64(ax - x, ay - y, az - z, aw - w) / 2);
+  const halfChord: number = Math.min(
+    1,
+    hypotBinary64(ax - x, ay - y, az - z, aw - w) / 2,
+  );
+  const angle: number = 2 * asinBinary64(halfChord);
   if (angle === 0)
     return (): IAutoMovieQuaternion => ({ x: ax, y: ay, z: az, w: aw });
   const denominator: number = sinBinary64(angle);
+  if (denominator === 0)
+    return (): IAutoMovieQuaternion => ({ x: ax, y: ay, z: az, w: aw });
   return (ratio: number): IAutoMovieQuaternion => {
     const left: number = sinBinary64((1 - ratio) * angle) / denominator;
     const right: number = sinBinary64(ratio * angle) / denominator;

@@ -82,8 +82,11 @@ export namespace AutoMovieGeometryImplicitSkinning {
    * @returns The projection of posed positions under posed bones: the moved
    *   vertices in increasing order and their posed displacements.
    */
-  export function prepareContact(input: IContactInput): IProjectContact {
-    return prepareImplicitContact(input);
+  export function prepareContact(
+    input: IContactInput,
+    index?: IRegionIndex,
+  ): IProjectContact {
+    return prepareImplicitContact(input, index);
   }
 
   /** Model-space fields, their carriers and the pairs to separate. */

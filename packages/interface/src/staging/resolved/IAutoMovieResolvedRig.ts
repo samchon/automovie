@@ -38,6 +38,9 @@ export interface IAutoMovieResolvedRig {
   /** The sites in the order of the rig. */
   readonly sites: readonly IAutoMovieResolvedSite[];
 
+  /** Corresponding sites at rest in declaration order. Absent when none are stated. */
+  readonly restPairs?: readonly IAutoMovieResolvedRig.IRestPair[];
+
   /** The shares in the order of the rig, each as its coordinates. */
   readonly shares: readonly IAutoMovieResolvedRig.IShare[];
 
@@ -67,6 +70,12 @@ export interface IAutoMovieResolvedRig {
 }
 
 export namespace IAutoMovieResolvedRig {
+  /** Indices into `sites` for one rest correspondence. */
+  export interface IRestPair {
+    readonly from: number;
+    readonly to: number;
+  }
+
   /**
    * A rig with all of its links. Those that were left out stand behind all others in every
    * list, so each number of the rig without them means the same here.

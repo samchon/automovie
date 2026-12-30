@@ -35,6 +35,7 @@ import { admitFigureBranches } from "../figure-rig/admitFigureBranches";
 import { bindFigureBranches } from "../figure-rig/bindFigureBranches";
 import { extendFigureRig } from "../figure-rig/extendFigureRig";
 import { placeFigureBranches } from "../figure-rig/placeFigureBranches";
+import type { shoulderBorder } from "../figure-rig/shoulderBorder";
 import { prepareHumanCalfTargets } from "../muscle-bellies/prepareHumanCalfTargets";
 import type { IHumanImplicitContact } from "../self-contact/IHumanImplicitContact";
 import { prepareHumanImplicitContact } from "../self-contact/prepareHumanImplicitContact";
@@ -43,6 +44,7 @@ import type { IHumanBodySkin } from "../skin-weights/IHumanBodySkin";
 import type { IHumanBodySkinInput } from "../skin-weights/IHumanBodySkinInput";
 import { bindHumanBodySkin } from "../skin-weights/bindHumanBodySkin";
 import { holdHumanSkinRings } from "../skin-weights/holdHumanSkinRings";
+import { canWeighAuthoredOwners } from "../skin-weights/canWeighAuthoredOwners";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import { HUMAN_SKIN_ACCURACY } from "./HUMAN_SKIN_ACCURACY";
 import { HUMAN_SKIN_FACE_AXES } from "./HUMAN_SKIN_FACE_AXES";
@@ -70,6 +72,7 @@ import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
 import { holdHumanSkinRows } from "./holdHumanSkinRows";
 import { identifyHumanBodyRows } from "./identifyHumanBodyRows";
 import { leastHumanShift } from "./leastHumanShift";
+import { pairHumanFissureSides } from "./pairHumanFissureSides";
 import { pairHumanSides } from "./pairHumanSides";
 import { placeHumanBones } from "./placeHumanBones";
 import { prepareHumanFaceSkin } from "./prepareHumanFaceSkin";
@@ -101,6 +104,7 @@ export function prepareHumanSkin(
   onRemap?: (rawToRetained: Int32Array | null) => void,
   onPivots?: (pivots: Int16Array) => void,
   assembly: "standalone" | "session" = "standalone",
+  readBorder?: typeof shoulderBorder,
 ): IAutoMovieHumanPreparedSkin {
   const { mesh: source, options } = construction;
   const revision: string = options.revision ?? "default";
@@ -194,7 +198,7 @@ export function prepareHumanSkin(
   lap("skeleton");
 
   // All following fields address the vertices of the surviving surface.
-  const mesh: ReturnType<typeof trimHumanSkin> = trimHumanSkin(
+  const trim = () => trimHumanSkin(
     source,
     onRemap === undefined
       ? undefined
@@ -204,6 +208,7 @@ export function prepareHumanSkin(
           clock += performance.now() - start;
         },
   );
+  const mesh = options.observe ? options.observe("human.trimSkin", trim) : trim();
   const vertexCount: number = mesh.positions.length / 3;
 
   const coordinates: Float64Array = mesh.normalizedCoordinates;
@@ -257,7 +262,8 @@ export function prepareHumanSkin(
 
   // The registered surface uses the same rest normals as the drawn skin.
   const { positions, indices }: IAutoMovieConstructionRealization.IMesh = mesh;
-  const normals: number[] = smoothSkinNormals(positions, indices);
+  const smooth = () => smoothSkinNormals(positions, indices);
+  const normals: number[] = options.observe ? options.observe("human.skinNormals", smooth) : smooth();
   lap("normals");
 
   const keep: IHumanStageKeeper = options.keep ??
@@ -321,16 +327,29 @@ export function prepareHumanSkin(
     }
     branches.set("chest", ribStruts);
   }
-  const rings: ReturnType<typeof holdHumanSkinRings> = holdHumanSkinRings({
-    positions,
-    indices,
-    rest: restBones,
-    holds: options.holds ?? [],
-  });
+  const rings: ReturnType<typeof holdHumanSkinRings> = canWeighAuthoredOwners(
+    mesh.owners,
+  )
+    ? { held: new Map(), missing: [] }
+    : holdHumanSkinRings({
+        positions,
+        indices,
+        rest: restBones,
+        holds: options.holds ?? [],
+      });
   for (const bone of rings.missing) pieceNotes.push({
     node: "skin", contract: "a ring of skin at which the turn of a limb ends",
     detail: `No ring of skin lies clear of the rest of the body round ${bone}. The turns of its neighbours fade out over it.`,
   });
+  // Reuse exact sagittal vertex partners when the surface builder supplies them;
+  // otherwise discover them geometrically once and share across body, face and contact.
+  const partners: Int32Array =
+    mesh.partners ??
+    (() => {
+      const paired: Int32Array = pairHumanSides(positions, indices);
+      pairHumanFissureSides(positions, indices, paired);
+      return paired;
+    })();
   const observer: IHumanSkinStageObserver = { lap, onSubStage: emitSubStage };
   const { boneIndices: bodySlots, weights: bodyWeights, pivots, borrowed, correctives }: IHumanBodySkin = keep(
     "body",
@@ -365,7 +384,11 @@ export function prepareHumanSkin(
         ],
         bones: rings.held,
       },
+      holds: options.holds,
       plates,
+      owners: mesh.owners,
+      coordinates: mesh.coordinates,
+      partners,
     },
   );
   onPivots?.(pivots);
@@ -396,8 +419,6 @@ export function prepareHumanSkin(
 
   const shape: ReturnType<typeof prepareHumanTargetShape> =
     prepareHumanTargetShape({ positions, normals, indices }, emitSubStage);
-  // Compute sagittal vertex partners once and share them across face and body correctives.
-  const partners: Int32Array = pairHumanSides(positions, indices);
   // The jaw and mixtures compare the drawn skin with the unrounded input.
   // This preparation alone owns the rounded rows, even on a face cache hit.
   const restPositions: Float32Array = Float32Array.from(positions);
@@ -407,7 +428,7 @@ export function prepareHumanSkin(
   }: IHumanFaceSkin = keep(
     "face",
     (input: IHumanFaceSkinInput): IHumanFaceSkin =>
-      prepareHumanFaceSkin(input, observer, shape, restPositions, partners),
+      prepareHumanFaceSkin(input, observer, shape, restPositions, partners, readBorder),
     {
       accuracy,
       mesh: {
@@ -460,11 +481,16 @@ export function prepareHumanSkin(
     const observe: ((part: string) => void) | undefined =
       options.onContactProgress;
     // How the work is watched and divided does not decide the contact.
-    type IInput = Omit<Parameters<typeof prepareHumanImplicitContact>[0], "divide" | "onProgress">;
+    type IInput = Omit<
+      Parameters<typeof prepareHumanImplicitContact>[0],
+      "divide" | "onProgress" | "onSubStage" | "partners"
+    >;
     const run = (input: IInput): IHumanImplicitContact =>
       prepareHumanImplicitContact({
         ...input,
+        partners,
         divide: options.divide,
+        onSubStage: emitSubStage,
         onProgress:
           observe === undefined
             ? undefined
@@ -497,28 +523,67 @@ export function prepareHumanSkin(
     given,
     branches,
   });
+  const tBodyPoser: number = emitSubStage === undefined ? 0 : performance.now();
   const bodyPoser = prepareBodyTargetPoser(boundMesh, skinRig);
+  const tCalf: number = emitSubStage === undefined ? 0 : performance.now();
+  const calfTargets: IAutoMovieMeshMorphTarget[] = prepareHumanCalfTargets({
+    positions,
+    normals,
+    indices,
+    jointPositions: rig.jointPositions,
+    restFrames: rig.restFrames,
+    accuracy,
+  }, shape, partners);
+  const tBoneEnds: number = emitSubStage === undefined ? 0 : performance.now();
+  const boneEndTargets: IAutoMovieMeshMorphTarget[] = prepareBoneEndTargets(
+    { positions, normals, indices, accuracy },
+    restBones,
+    { axes: rig.jointAxes, rests: rig.restFrames },
+    options.boneEnds ?? [],
+    shape,
+    partners,
+  );
+  const tSwing: number = emitSubStage === undefined ? 0 : performance.now();
+  const swingTargets: IAutoMovieMeshMorphTarget[] = prepareSwingTargets(
+    boundMesh, skinRig, lines, accuracy, shape, bodyPoser, partners,
+  );
+  const tOpening: number = emitSubStage === undefined ? 0 : performance.now();
+  const openingTargets: IAutoMovieMeshMorphTarget[] = prepareOpeningTargets(
+    boundMesh, skinRig, lines, accuracy, shape, bodyPoser, partners,
+  );
+  const tClosing: number = emitSubStage === undefined ? 0 : performance.now();
+  const closingTargets: IAutoMovieMeshMorphTarget[] = prepareClosingTargets(
+    boundMesh, skinRig, accuracy, shape, bodyPoser, partners,
+  );
+  if (emitSubStage !== undefined) {
+    const tEndBody: number = performance.now();
+    emitSubStage({
+      stage: "faceUnits",
+      subStage: "bodyMorphTargets",
+      milliseconds: tEndBody - tBodyPoser,
+      counts: {
+        poserMs: Math.round(tCalf - tBodyPoser),
+        calfMs: Math.round(tBoneEnds - tCalf),
+        boneEndsMs: Math.round(tSwing - tBoneEnds),
+        swingMs: Math.round(tOpening - tSwing),
+        openingMs: Math.round(tClosing - tOpening),
+        closingMs: Math.round(tEndBody - tClosing),
+        totalTargets:
+          calfTargets.length +
+          boneEndTargets.length +
+          swingTargets.length +
+          openingTargets.length +
+          closingTargets.length,
+      },
+    });
+  }
   const targets: IAutoMovieMeshMorphTarget[] = [
     ...faceTargets,
-    ...prepareHumanCalfTargets({
-      positions,
-      normals,
-      indices,
-      jointPositions: rig.jointPositions,
-      restFrames: rig.restFrames,
-      accuracy,
-    }, shape),
-    ...prepareBoneEndTargets(
-      { positions, normals, indices, accuracy },
-      restBones,
-      { axes: rig.jointAxes, rests: rig.restFrames },
-      options.boneEnds ?? [],
-      shape,
-      partners,
-    ),
-    ...prepareSwingTargets(boundMesh, skinRig, lines, accuracy, shape, bodyPoser, partners),
-    ...prepareOpeningTargets(boundMesh, skinRig, lines, accuracy, shape, bodyPoser, partners),
-    ...prepareClosingTargets(boundMesh, skinRig, accuracy, shape, bodyPoser, partners),
+    ...calfTargets,
+    ...boneEndTargets,
+    ...swingTargets,
+    ...openingTargets,
+    ...closingTargets,
   ];
   lap("faceUnits");
 

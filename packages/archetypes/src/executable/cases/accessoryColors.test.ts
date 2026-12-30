@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equid/AutoMovieArchetypeGroomingBrush";
 import { AutoMovieArchetypeSqueezeTube } from "../../models/props/container/AutoMovieArchetypeSqueezeTube";
 import { AutoMovieArchetypeZipperPouch } from "../../models/props/container/AutoMovieArchetypeZipperPouch";
@@ -133,6 +134,25 @@ describe("colors of small accessories", () => {
   for (const [name, declaration] of Object.entries(made))
     test(`${name} leaves no part in a color that its author replaced`, () => {
       assert.deepEqual(painted(declaration), [OWN]);
+      if (name === "axillaryCrutch" || name === "crutch" || name === "longCane") {
+        const { model } = prepareArchetype(declaration);
+        const colors = new Map(model.materials.map(({ id, baseColor }) => [id, baseColor.hex]));
+        assert.ok(model.parts.length > 0, name);
+        for (const part of model.parts) {
+          assert.ok(part.material !== null, part.id);
+          assert.equal(colors.get(part.material), OWN, part.id);
+        }
+      }
+      if (name === "toothbrush" || name === "lure") {
+        const { model } = prepareArchetype(declaration);
+        const colors = new Map(model.materials.map(({ id, baseColor }) => [id, baseColor.hex]));
+        const grouped = model.parts.filter(({ id }) => /tuft|HookPoint/.test(id));
+        assert.ok(grouped.length > 0);
+        for (const part of grouped) {
+          assert.ok(part.material !== null, part.id);
+          assert.equal(colors.get(part.material), OWN, part.id);
+        }
+      }
     });
 
   test("a suit is red or black until its author colors it", () => {
@@ -144,11 +164,14 @@ describe("colors of small accessories", () => {
   });
 
   test("a toothbrush has as many rows of tufts as its author states", () => {
-    const rows = (count?: number): number =>
-      AutoMovieArchetypeToothbrush.create({
+    const rows = (count?: number): number => {
+      const { model } = prepareArchetype(AutoMovieArchetypeToothbrush.create({
         ...CARE_INPUTS.toothbrush,
         ...(count === undefined ? {} : { build: { rows: count, rowSpacing: 0.22, tuft: 0.18 } }),
-      }).repeats!.length;
+      }));
+      const names = model.parts.flatMap(({ id }) => /^tuft\d+/.exec(id)?.[0] ?? []);
+      return new Set(names).size;
+    };
     assert.equal(rows(), 3);
     assert.equal(rows(4), 4);
   });

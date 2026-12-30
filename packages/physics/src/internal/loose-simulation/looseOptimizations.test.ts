@@ -195,6 +195,8 @@ describe("loose-simulation optimization guards (LM4, LC5, LC10, LC11, LC14, LC19
       to,
       {
         distance: -0.01,
+        near: -0.01,
+        far: -0.01,
         exact: true,
         normal: { x: 0, y: -1, z: 0 },
         pointA: { x: 0, y: 0.49, z: 0 },

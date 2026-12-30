@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertDrawnSizes";
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
@@ -73,3 +75,11 @@ test("weighs the fans of the reference sizes by their matter", () =>
       }
     },
   ));
+
+test("opens two guards without an intermediate blade and rejects a fractional rib", () => {
+  const fan = (ribs: number) => HandFan.create({ ...HandFan.REFERENCE.folding, kind: "folding", ribs });
+  const { site } = prepareArchetype(fan(2));
+  const tip = site("tip", { spread: [90] });
+  assertTriple([tip.x, tip.y, tip.z], [-0.23, 0.007, 0.001], "outer guard");
+  assertArchetypeFault(fan(2.5), /rib|whole|integer/i);
+});

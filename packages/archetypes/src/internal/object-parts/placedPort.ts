@@ -1,12 +1,13 @@
 import type { IAutoMoviePartPort } from "@automovie/interface";
 
+import { placedPort as bodyPort } from "../part-templates/placedPort";
 import type { IObjectPart } from "./IObjectPart";
-import { OBJECT_TURNS } from "./OBJECT_TURNS";
 
 /** The port at a stated place, which takes a part from either side. */
 export function placedPort(placed: IObjectPart.IPlaced): IAutoMoviePartPort {
-  return {
-    frame: { xyz: placed.at ?? [0, 0, 0], xyzw: placed.turn ?? OBJECT_TURNS.IDENTITY },
+  return bodyPort({
+    at: placed.at,
+    turn: placed.facing ?? (placed.turns ? { turns: placed.turns } : placed.turn),
     accepts: "both",
-  };
+  });
 }

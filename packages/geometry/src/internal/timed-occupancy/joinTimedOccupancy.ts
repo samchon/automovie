@@ -9,6 +9,7 @@ import type {
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { violation } from "../validation-diagnostics/violation";
 import { foldConstraintFindings } from "../validation-shared/foldConstraintFindings";
+import { sweepOccupiedBoxes } from "./sweepOccupiedBoxes";
 
 /**
  * The pairs of items whose closed intervals and closed boxes both meet.
@@ -46,21 +47,74 @@ export function joinTimedOccupancy(
   );
   const pairs: IAutoMovieTimedOccupancy.IPair[] = [];
   let tested: number = 0;
-  for (let i: number = 0; i < sorted.length; ++i) {
-    const a: IAutoMovieTimedOccupancy.IItem = sorted[i]!;
-    for (let j: number = i + 1; j < sorted.length; ++j) {
-      const b: IAutoMovieTimedOccupancy.IItem = sorted[j]!;
-      if (a.end < b.start) break;
-      ++tested;
-      if (!intersects(a, b)) continue;
-      const [low, high] = compareCodeUnits(a.id, b.id) < 0 ? [a, b] : [b, a];
-      pairs.push({
-        a: low.id,
-        b: high.id,
-        start: Math.max(a.start, b.start),
-        end: Math.min(a.end, b.end),
-      });
+  function visit(
+    a: IAutoMovieTimedOccupancy.IItem,
+    b: IAutoMovieTimedOccupancy.IItem,
+  ): void {
+    if (!intersects(a, b)) return;
+    const forward: boolean = compareCodeUnits(a.id, b.id) < 0;
+    pairs.push({
+      a: forward ? a.id : b.id,
+      b: forward ? b.id : a.id,
+      start: Math.max(a.start, b.start),
+      end: Math.min(a.end, b.end),
+    });
+  }
+  for (let first: number = 0; first < sorted.length;) {
+    let end: number = sorted[first]!.end;
+    let last: number = first + 1;
+    while (last < sorted.length && sorted[last]!.start <= end) {
+      end = Math.max(end, sorted[last]!.end);
+      ++last;
     }
+    const count: number = last - first;
+    if (count === 1) {
+      first = last;
+      continue;
+    }
+    const depth: number = 32 - Math.clz32(count - 1);
+    const budget: number = count * (depth + 1);
+    // Small groups cannot exceed the direct sweep budget even if all meet.
+    if (count - 1 <= 2 * (depth + 1)) {
+      tested += sweepTime(first, last);
+      first = last;
+      continue;
+    }
+    let overlap: number = 0;
+    for (let i: number = first; i + 1 < last; ++i) {
+      const stop: number = sorted[i]!.end;
+      if (stop < sorted[i + 1]!.start) continue;
+      if (stop >= sorted[last - 1]!.start) {
+        overlap += last - i - 1;
+        continue;
+      }
+      let low: number = i + 1;
+      let high: number = last - 1;
+      while (low + 1 < high) {
+        const mid: number = Math.floor((low + high) / 2);
+        if (sorted[mid]!.start <= stop) low = mid;
+        else high = mid;
+      }
+      overlap += low - i;
+    }
+    tested += overlap;
+    if (overlap <= budget || !sweepOccupiedBoxes(sorted.slice(first, last), visit, overlap))
+      sweepTime(first, last);
+    first = last;
+  }
+
+  function sweepTime(first: number, last: number): number {
+    let visits: number = 0;
+    for (let i: number = first; i + 1 < last; ++i) {
+      const a: IAutoMovieTimedOccupancy.IItem = sorted[i]!;
+      for (let j: number = i + 1; j < last; ++j) {
+        const b: IAutoMovieTimedOccupancy.IItem = sorted[j]!;
+        if (a.end < b.start) break;
+        ++visits;
+        visit(a, b);
+      }
+    }
+    return visits;
   }
   pairs.sort(
     (
@@ -116,22 +170,24 @@ function readItems(items: readonly IAutoMovieTimedOccupancy.IItem[]): {
         violation("type", `${path}.id`, `Item id "${id}" must be unique; the later item is left out`, id),
       );
     ids.add(id);
-    if (start > end)
+    const ordered: boolean = start <= end;
+    if (ordered === false)
       violations.push(
         violation("range", `${path}.end`, `Item "${id}" must end at ${start} s or later, not at ${end} s; it is left out`, end),
       );
     const { min, max }: { min: IAutoMovieVector3; max: IAutoMovieVector3 } =
       bounds;
-    for (const axis of ["x", "y", "z"] as const)
-      if (min[axis] > max[axis])
-        violations.push(
-          violation(
-            "range",
-            `${path}.bounds.max.${axis}`,
-            `The box of item "${id}" must reach min.${axis} = ${min[axis]} or beyond, not ${max[axis]}; the item is left out`,
-            max[axis],
-          ),
-        );
+    for (const axis of ["x", "y", "z"] as const) {
+      if (min[axis] <= max[axis]) continue;
+      violations.push(
+        violation(
+          "range",
+          `${path}.bounds.max.${axis}`,
+          `The box of item "${id}" must reach min.${axis} = ${min[axis]} or beyond, not ${max[axis]}; the item is left out`,
+          max[axis],
+        ),
+      );
+    }
     if (violations.length === before) sound.push(item);
   }
   return { sound, violations };

@@ -1,4 +1,8 @@
-import { AutoMovieGeometryTriangleGeometryOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations as Binary,
+  AutoMovieGeometrySeparationOperations as Separation,
+  AutoMovieGeometryTriangleGeometryOperations as Triangle,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsBallSweep } from "../../services/AutoMoviePhysicsBallSweep";
@@ -25,9 +29,9 @@ const SIDES: Readonly<
 };
 
 type Obstacle = AutoMoviePhysicsBallSweep.ILooseObstacle;
-type Distance = (at: IAutoMovieVector3) => number;
+type Distance = (at: IAutoMovieVector3, endTouchLimit?: number) => number;
 type Select = (
-  low: readonly number[], high: readonly number[], reach: number,
+  low: readonly number[], high: readonly number[], ball: number,
   from: IAutoMovieVector3, to: IAutoMovieVector3,
 ) => Distance | null;
 
@@ -60,14 +64,14 @@ export function prepareLooseSweepObstacles(
       select = indexPart(part);
       prepared.set(part, select);
     }
-    const distance = select(segMin, segMax, ball + part.radius, from, to);
+    const distance = select(segMin, segMax, ball, from, to);
     if (distance) out.push({ id: part.id, ...(part.body !== undefined && { body: part.body }), distance });
   }
   return out;
 }
 
 /** Bounds stay fixed while the segment, probe radius and exclusions change. */
-function indexPart({ corners, points, cells }: Obstacle): Select {
+function indexPart({ corners, points, cells, radius }: Obstacle): Select {
   if (!cells.length) return () => null;
   const volume = corners === 4 ? prepareTetrahedra(points, cells) : undefined;
   const near: number[] = volume?.faces ?? [];
@@ -77,7 +81,9 @@ function indexPart({ corners, points, cells }: Obstacle): Select {
         for (const corner of side) near.push(3 * cells[cell + corner]!);
   if (near.length === 0) return () => null;
   const triCount = near.length / 3;
-  const weights = new Float64Array(3);
+  const values: number[] = [];
+  const grid: bigint[] = [];
+  const rounded = { near: 0, far: 0, distance: 0 };
   const triBounds: Float64Array = new Float64Array(6 * triCount);
   const triCentroids: Float64Array = new Float64Array(3 * triCount);
   const order: Int32Array = new Int32Array(triCount);
@@ -184,30 +190,23 @@ function indexPart({ corners, points, cells }: Obstacle): Select {
   };
   buildNode(0, triCount);
   const stack: number[] = [];
-  const boxDistSq = (node: number, x: number, y: number, z: number): number => {
+  // One immutable pair of radii is common to all lines with this probe.
+  let lastBall: number | undefined;
+  let lastUnit: number = 0;
+  let lastSum: bigint = 0n;
+  // The greatest axial gap bounds Euclidean distance without squaring
+  // coordinates that can overflow or lose the last bit at a cutoff.
+  const boxDistance = (node: number, x: number, y: number, z: number): number => {
     const nb: number = 6 * node;
-    const dx: number =
-      x < nodeBounds[nb]!
-        ? nodeBounds[nb]! - x
-        : x > nodeBounds[nb + 3]!
-          ? x - nodeBounds[nb + 3]!
-          : 0;
-    const dy: number =
-      y < nodeBounds[nb + 1]!
-        ? nodeBounds[nb + 1]! - y
-        : y > nodeBounds[nb + 4]!
-          ? y - nodeBounds[nb + 4]!
-          : 0;
-    const dz: number =
-      z < nodeBounds[nb + 2]!
-        ? nodeBounds[nb + 2]! - z
-        : z > nodeBounds[nb + 5]!
-          ? z - nodeBounds[nb + 5]!
-          : 0;
-    return dx * dx + dy * dy + dz * dz;
+    return Math.max(0,
+      lowerSum(nodeBounds[nb]!, -x), lowerSum(x, -nodeBounds[nb + 3]!),
+      lowerSum(nodeBounds[nb + 1]!, -y), lowerSum(y, -nodeBounds[nb + 4]!),
+      lowerSum(nodeBounds[nb + 2]!, -z), lowerSum(z, -nodeBounds[nb + 5]!),
+    );
   };
 
-  return (low, high, reach, from, to) => {
+  return (low, high, ball, from, to) => {
+    const reach: number = upperSum(ball, radius);
     const beside = (bounds: Float64Array, index: number): boolean => {
       const at = 6 * index;
       for (let k = 0; k < 3; ++k)
@@ -217,15 +216,26 @@ function indexPart({ corners, points, cells }: Obstacle): Select {
     if (!beside(nodeBounds, 0)) return null;
     if (triCount === 1 && corners === 3 && apartByPlane(points, near, from, to, reach))
       return null;
-    return ({ x, y, z }) => {
-      const inside = volume && boxDistSq(0, x, y, z) === 0 && volume.contains(x, y, z);
+    if (lastBall !== ball) {
+      const radii: bigint[] = Binary.finiteBinary64Grid([1, ball, radius]);
+      lastUnit = 1 - radii[0]!.toString(2).length;
+      lastSum = radii[1]! + radii[2]!;
+      lastBall = ball;
+    }
+    // A later line may use a different probe before this query is read.
+    const unit: number = lastUnit;
+    const sum: bigint = lastSum;
+    return ({ x, y, z }, endTouchLimit) => {
+      const inside: boolean = volume !== undefined &&
+        boxDistance(0, x, y, z) === 0 && volume.contains(x, y, z);
       let least: number = Infinity;
+      let best: Triangle.IExactTriangleWitness | undefined;
       let top: number = 1;
       stack[0] = 0;
       while (top > 0) {
         const node: number = stack[--top]!;
-        if (!inside && !beside(nodeBounds, node)) continue;
-        if (boxDistSq(node, x, y, z) >= least) continue;
+        if (node !== 0 && !inside && !beside(nodeBounds, node)) continue;
+        if (boxDistance(node, x, y, z) >= least) continue;
         const left: number = nodeLeft[node]!;
         if (left < 0) {
           const start: number = ~left;
@@ -236,29 +246,28 @@ function indexPart({ corners, points, cells }: Obstacle): Select {
             const a = near[3 * t]!;
             const b = near[3 * t + 1]!;
             const c = near[3 * t + 2]!;
-            const sq: number =
-              AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
-                x,
-                y,
-                z,
-                points[a]!,
-                points[a + 1]!,
-                points[a + 2]!,
-                points[b]!,
-                points[b + 1]!,
-                points[b + 2]!,
-                points[c]!,
-                points[c + 1]!,
-                points[c + 2]!,
-                weights,
-              );
-            if (sq < least) least = sq;
+            const face = Triangle.exactTriangleWitness(points, a, b, c, x, y, z, values, grid);
+            if (best && face.residual * best.denominator >= best.residual * face.denominator)
+              continue;
+            best = face;
+            // The squared distance is residual / (divisor * grid[9]^2).
+            // Keep the two radii and the winning projection on one grid.
+            const exponent: number = 1 - grid[9]!.toString(2).length;
+            const scale: number = Math.min(exponent, unit);
+            Separation.roundSeparationGrid({
+              grid, scale, denominator: face.divisor, interior: inside,
+              squared: (face.residual * face.divisor) << BigInt(2 * (exponent - scale)),
+              radius: (sum * face.divisor) << BigInt(unit - scale),
+            }, rounded, Infinity);
+            least = inside
+              ? upperSum(-rounded.near, -lowerSum(ball, radius))
+              : upperSum(rounded.far, reach);
           }
           continue;
         }
         const right: number = nodeRight[node]!;
-        const dLeft: number = boxDistSq(left, x, y, z);
-        const dRight: number = boxDistSq(right, x, y, z);
+        const dLeft: number = boxDistance(left, x, y, z);
+        const dRight: number = boxDistance(right, x, y, z);
         if (dLeft <= dRight) {
           if (dRight < least) stack[top++] = right;
           if (dLeft < least) stack[top++] = left;
@@ -267,7 +276,11 @@ function indexPart({ corners, points, cells }: Obstacle): Select {
           if (dRight < least) stack[top++] = right;
         }
       }
-      return (inside ? -Math.sqrt(least) : Math.sqrt(least)) - reach;
+      if (!best) return Infinity;
+      // For adjacent bounds the exact gap is strictly inside both limits.
+      if (endTouchLimit !== undefined && rounded.near < 0 && rounded.far > endTouchLimit)
+        return 0;
+      return rounded.near;
     };
   };
 }

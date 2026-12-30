@@ -11,12 +11,12 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { ACCESSORY_LIMITS } from "./ACCESSORY_LIMITS";
-import { ACCESSORY_UNITS } from "./ACCESSORY_UNITS";
 import { BELT_BUCKLE } from "./BELT_BUCKLE";
 import { BELT_COLORS } from "./BELT_COLORS";
-import { BELT_LAP } from "./BELT_LAP";
 import { BELT_LOOP } from "./BELT_LOOP";
 import { BELT_TONGUE } from "./BELT_TONGUE";
+import { beltClosure } from "./beltClosure";
+import { beltDraw } from "./beltDraw";
 import { beltBuckle } from "./beltBuckle";
 
 /**
@@ -37,7 +37,7 @@ export function createBelt(
   const {
     colors,
     waist,
-    lap = BELT_LAP,
+    lap,
     length: stated,
     buckle: frameOf,
     loop: loopOf,
@@ -48,10 +48,7 @@ export function createBelt(
   const loop = { ...BELT_LOOP, ...loopOf };
   const tongue = { ...BELT_TONGUE, ...tongueOf };
   // A waist that is a length alone is as deep as it is broad.
-  const room =
-    typeof waist === "number"
-      ? { breadth: waist / Math.PI, depth: waist / Math.PI }
-      : waist;
+  const room = waist;
   const { leather, metal } = { ...BELT_COLORS, ...colors };
   const hide = { color: leather, surface: "leather" } as const;
   const width = quantity("width");
@@ -59,7 +56,7 @@ export function createBelt(
   const thickness = quantity("thickness");
   const breadth = quantity("breadth");
   const depth = quantity("depth");
-  const waistRound = quantity("waistRound");
+  const closing = room !== undefined && params.sheet === undefined;
   const half = scaled(0.5, width);
   const west = scaled(-0.5, quantity("length"));
   const frame = scaled(0.5, quantity("length"));
@@ -67,8 +64,11 @@ export function createBelt(
   // The strap ends in the middle of the buckle's bar.
   const east = sum(
     difference(frame, buckleWidth),
-    scaled(0.5 * bar, thickness),
+    scaled(scaled<never>(0.5, bar), thickness),
   );
+  const closure = closing
+    ? beltClosure<Dimension>(east, west, breadth, depth, thickness)
+    : undefined;
   const keeper = difference(east, scaled(loop.behind, buckleWidth));
   const side = sum(half, thickness);
   // The pin is as thick as the strap and lies on it and on the frame.
@@ -85,90 +85,10 @@ export function createBelt(
     id: params.id ?? "belt",
     name: "belt",
     draw: {
-      family: "accessoryWearable",
-      units: ACCESSORY_UNITS,
+      ...beltDraw(room, bar, loop, tongue, lap),
       seed,
-      fixed: { ...authored, length: stated, ...room },
+      fixed: { ...authored, length: stated, ...(typeof room === "number" ? {} : room) },
       limits: ACCESSORY_LIMITS,
-      ...(room === undefined
-        ? {}
-        : {
-            // Exact oval inner perimeter solved by the compiler from the ellipse outline,
-            // plus once round the first centerline and the lap share of the second.
-            // Author-stated `length` wins over the `length` law.
-            laws: {
-              waistRound: {
-                type: "solve",
-                measure: {
-                  outline: [
-                    {
-                      center: { x: 0, y: 0 },
-                      radii: {
-                        x: {
-                          operator: "/",
-                          left: { operator: "*", left: scaled(0.5, breadth), right: breadth },
-                          right: waistRound,
-                        },
-                        y: {
-                          operator: "/",
-                          left: { operator: "*", left: scaled(0.5, depth), right: breadth },
-                          right: waistRound,
-                        },
-                      },
-                      from: 0,
-                      to: 360,
-                    },
-                  ],
-                },
-                value: breadth,
-                minimum: sum(breadth, depth),
-                maximum: scaled(Math.PI, sum(breadth, depth)),
-              },
-              length: sum(
-                sum(
-                  scaled(1 + lap / 360, waistRound),
-                  scaled(Math.PI * (1 + (3 * lap) / 360), thickness),
-                ),
-                scaled(0.5, buckleWidth),
-              ),
-            },
-          }),
-      // The strap is sewn round the buckle's bar, so it meets the frame it passes.
-      // The middle row keeps it within the frame's hole.
-      constraints: [
-        {
-          terms: {
-            length: 1,
-            width: -tongue.taper,
-            buckleWidth: -1 - loop.behind,
-            thickness: 0.5 * (bar - loop.width),
-          },
-          minimum: 0,
-          reason: "A strap runs between the tongue and the keeper.",
-        },
-        {
-          terms: { buckleWidth: 1, width: -1, thickness: -2 * bar },
-          minimum: 0,
-          reason: "The strap passes through the buckle's frame.",
-        },
-        ...(room === undefined
-          ? []
-          : [
-              {
-                // Strap span `east - west = length - buckleWidth + 0.5 * bar * thickness`
-                // must reach at least one full round along the first centerline
-                // `waistRound + pi * thickness`.
-                terms: {
-                  length: 1,
-                  buckleWidth: -1,
-                  thickness: 0.5 * bar - Math.PI,
-                  waistRound: -1,
-                },
-                minimum: 0,
-                reason: "The strap goes round the waist and through its buckle.",
-              },
-            ]),
-      ],
     },
     parts: [
       {
@@ -176,7 +96,7 @@ export function createBelt(
         shape: {
           type: "loft",
           outer: [
-            across(west, scaled(0.5 * tongue.tip, width)),
+            across(west, scaled(scaled<never>(0.5, tongue.tip), width)),
             across(sum(west, scaled(tongue.taper, width)), half),
             across(east, half),
           ],
@@ -194,7 +114,7 @@ export function createBelt(
           from: { part: null, offset: { x: east, y: lying } },
           to: {
             part: null,
-            offset: { x: difference(frame, scaled(0.5 * bar, thickness)), y: lying },
+            offset: { x: difference(frame, scaled(scaled<never>(0.5, bar), thickness)), y: lying },
           },
         },
         color: metal,
@@ -238,44 +158,13 @@ export function createBelt(
       },
     ],
     fits: [
-      { parts: ["strap", "buckle"], depth: scaled(0.5 * bar, thickness) },
+      { parts: ["strap", "buckle"], depth: scaled(scaled<never>(0.5, bar), thickness) },
       { parts: ["strap", "keeper"], depth: thickness },
     ],
-    ...(room === undefined || params.sheet !== undefined
-      ? {}
-      : {
-          bends: [
-            {
-              id: "closing",
-              part: "strap",
-              about: { x: 0, y: 0, z: 1 },
-              wrap: {
-                along: breadth,
-                across: depth,
-                thickness,
-              },
-              longest: {
-                operator: "/",
-                left: difference(east, west),
-                right: 1 << HALVINGS,
-              },
-              halvings: HALVINGS,
-              held: "last",
-              by: { coordinate: { of: "closed" }, full: 1 },
-              carries: ["keeper"],
-            },
-          ],
-          rig: {
-            channels: [
-              {
-                id: "closed",
-                unit: "share" as const,
-                range: { least: 0, most: 1 },
-                rest: 0,
-              },
-            ],
-          },
-        }),
+    ...(closure && {
+      bends: [{ part: "strap", ...closure.bend }],
+      rig: closure.rig,
+    }),
     // The pin turns about the bar the strap is sewn round, its tip up and back.
     joints: [
       {
@@ -359,9 +248,6 @@ export function createBelt(
     },
   };
 }
-
-/** Authored fineness: thirty-two links go round a waist. */
-const HALVINGS: number = 5;
 
 type Dimension = AutoMovieArchetypeAccessoryWearable.Dimension;
 type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;

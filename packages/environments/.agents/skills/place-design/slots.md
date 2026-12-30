@@ -1,6 +1,6 @@
 # Slots
 
-A slot names a position for a caller-supplied object. Accept an inline part, a part use or a reference to a registered part. Supply no default object.
+Name a slot for each position that takes a caller-supplied object. Accept an inline part, a part use or a reference to a registered part. Supply no default object.
 
 Make the slot required if the place needs the object. When the caller leaves an optional slot empty, omit its object and all direct and indirect dependents. Pass unknown references and cycles to the compiler for diagnosis.
 
@@ -9,9 +9,9 @@ Make the slot required if the place needs the object. When the caller leaves an 
 - Name a mount port when the object needs alignment. Specify each required port, site and control with its applicable direction, surface or unit.
 - Give any size limit in metres along the slot's axes.
 - Let the caller map each slot role to the object's published name of the same kind. Match unmapped roles by exact name. Never require a product family.
-- Fill an opening once. Name the port in the opening and the controls that open it.
+- Keep deliberate voids empty. For each opening requiring a fill, name the port and bind exactly one fill. Name the controls for an operable fill.
 
-Refer to sizes, counts and stops on the supplied object so the caller states each value once. If the contract cannot express the reference, require the value without a default and [report the missing capability](principle.md#when-a-capability-is-missing).
+Declare the slot's limits in the place. Refer to sizes, counts and stops on the supplied object. If the contract cannot express a required reference, [request that capability](principle.md#when-a-capability-is-missing). Never copy those values, assume defaults or ask the caller to repeat them in the place.
 
 ## Preserve a misfit
 

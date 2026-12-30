@@ -30,14 +30,18 @@ export function prepareSkinContact(
     evaluate(input) {
       const { bones, weights, outPositions, outNormals } = input;
       const basePositions: ArrayLike<number> = mesh.positions;
-      for (let i: number = 0; i < outPositions.length; ++i)
-        outPositions[i] = basePositions[i]!;
+      const length = basePositions.length;
+      if (outPositions.length < length || (outNormals && outNormals.length < length))
+        throw new RangeError("Skin contact needs one output vector per vertex.");
+      outPositions.set(basePositions);
+      // The sparse projector writes only the current pose's affected normals.
+      outNormals?.fill(0, 0, length);
 
       let correctiveOffsets: Float64Array | undefined;
       if (hasCorrectives && mesh.skin?.correctives !== undefined) {
         correctivesEvaluator ??= prepareSkinOffsets(mesh, restBones);
         correctiveOffsets = correctivesEvaluator(bones);
-        for (let i: number = 0; i < outPositions.length; ++i)
+        for (let i: number = 0; i < length; ++i)
           outPositions[i] = outPositions[i]! + correctiveOffsets[i]!;
       }
 
@@ -59,7 +63,7 @@ export function prepareSkinContact(
       }
 
       if (outNormals !== undefined && normalsScratch === undefined)
-        normalsScratch = new Float64Array(outNormals.length);
+        normalsScratch = new Float64Array(length);
 
       const result: AutoMovieGeometryImplicitSkinning.IDisplacement =
         contactProjector(

@@ -6,8 +6,7 @@ import type {
   IAutoMovieCurveHierarchyFrame64,
 } from "@automovie/interface";
 
-import type { AutoMovieGeometryCurveAssembly64 } from "../../../geometry/curve/AutoMovieGeometryCurveAssembly64";
-import { generate } from "./generate";
+import { AutoMovieGeometryCurveAssembly64 } from "../../../geometry/curve/AutoMovieGeometryCurveAssembly64";
 
 const identity = [
   [1, 0, 0],
@@ -74,7 +73,7 @@ function factory(
 describe("generate", () => {
   test("runs each owner before its consumer and hands over the publication", () => {
     const calls: string[] = [];
-    const result = generate<Region>({
+    const result = AutoMovieGeometryCurveAssembly64.generate<Region>({
       frames,
       edges: [neck],
       factories: [
@@ -107,7 +106,7 @@ describe("generate", () => {
       consumerBone: "skull",
     }));
     const calls: string[] = [];
-    generate<Region>({
+    AutoMovieGeometryCurveAssembly64.generate<Region>({
       frames, edges,
       factories: declared.map((k) => factory(names[k]!, links
         .filter(([owner]) => owner === k)
@@ -129,12 +128,12 @@ describe("generate", () => {
   test("refuses empty or repeated regions and edges without factories", () => {
     const calls: string[] = [];
     assert.throws(
-      () => generate<Region>({ frames, edges: [], factories: [factory("", [], calls)] }),
+      () => AutoMovieGeometryCurveAssembly64.generate<Region>({ frames, edges: [], factories: [factory("", [], calls)] }),
       /Unique regional factories/,
     );
     assert.throws(
       () =>
-        generate<Region>({
+        AutoMovieGeometryCurveAssembly64.generate<Region>({
           frames,
           edges: [],
           factories: [factory("a", [], calls), factory("a", [], calls)],
@@ -142,7 +141,7 @@ describe("generate", () => {
       /Unique regional factories/,
     );
     assert.throws(
-      () => generate<Region>({ frames, edges: [neck], factories: [factory("trunk", [], calls)] }),
+      () => AutoMovieGeometryCurveAssembly64.generate<Region>({ frames, edges: [neck], factories: [factory("trunk", [], calls)] }),
       /both actual factories/,
     );
     assert.deepStrictEqual(calls, []);
@@ -150,7 +149,7 @@ describe("generate", () => {
   test("refuses a factory that omits an owned boundary", () => {
     assert.throws(
       () =>
-        generate<Region>({
+        AutoMovieGeometryCurveAssembly64.generate<Region>({
           frames,
           edges: [neck],
           factories: [factory("trunk", [], []), factory("head", [], [])],
@@ -168,7 +167,7 @@ describe("generate", () => {
     };
     assert.throws(
       () =>
-        generate<Region>({
+        AutoMovieGeometryCurveAssembly64.generate<Region>({
           frames,
           edges: [neck, back],
           factories: [factory("trunk", [], []), factory("head", [], [])],

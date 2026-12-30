@@ -1,3 +1,4 @@
+import { sum } from "../authored-measures/sum";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
@@ -51,7 +52,7 @@ const machine: IDetailForm.Dress = bodies(
   })),
   block([[-0.24, 0.24], [-0.14, 0.24], [-0.06, 0.28]], "y"),
   ...[-0.06, -0.01, 0.04, 0.09, 0.14].map((y) =>
-    block([[-0.34, 0.34], [y - 0.012, y + 0.012], [-0.12, 0.34]], "y", 0.05)),
+    block([[-0.34, 0.34], [difference<never>(y, 0.012), sum<never>(y, 0.012)], [-0.12, 0.34]], "y", 0.05)),
   { axis: "z", sections: [across(-0.1, 0.24, 0.24, 0.5), across(0.2, 0.44, 0.16, 0.5), across(0.5, 0.3, 0.2, 0.5)] },
   block([[-0.34, 0.34], [0, 0.44], [-0.46, -0.06]], "x", 0.16),
   block([[-0.5, 0.5], [-0.1, 0.1], [-0.5, -0.24]], "y", 0.1),
@@ -65,7 +66,7 @@ const shell: IDetailForm.Dress = bodies(
     [-0.1, 0, 0.3],
     [0.5, 0.1, 0.2],
   ]),
-  ...[-0.24, -0.16, -0.08].map((y) => block([[-0.505, 0.505], [y - 0.02, y + 0.02], [-0.24, 0.24]], "x")),
+  ...[-0.24, -0.16, -0.08].map((y) => block([[-0.505, 0.505], [difference<never>(y, 0.02), sum<never>(y, 0.02)], [-0.24, 0.24]], "x")),
 );
 
 /** A bucket that narrows behind the glass in front of it. */
@@ -113,9 +114,9 @@ function handlebar(): IDetailForm.Form<Motorcycle.Dimension> {
 }
 
 /** Shares of the radius, and of the grip's length from the bar's end inward. */
-const GRIP: readonly (readonly [radius: number, along: number])[] = [
+const GRIP: readonly (readonly [radius: number, along: IDetailForm.Length<never>])[] = [
   [0.9, 0], [1.08, 0.03], [1.08, 0.08], [0.94, 0.1],
   ...[0.2, 0.36, 0.52, 0.68].flatMap((at) =>
-    [[0.94, at], [1, at + 0.02], [1, at + 0.08], [0.94, at + 0.1]] as const),
+    [[0.94, at], [1, sum<never>(at, 0.02)], [1, sum<never>(at, 0.08)], [0.94, sum<never>(at, 0.1)]] as const),
   [0.94, 0.9], [1.3, 0.92], [1.3, 1], [0.8, 1.02],
 ];

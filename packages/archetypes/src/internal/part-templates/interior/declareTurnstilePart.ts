@@ -1,19 +1,24 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartFrameFacing,
+} from "@automovie/interface";
 
+import { AutoMovieArchetypeContact as Contact } from "../../../primitives/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeTurnstile as Turnstile } from "../../../models/architecture/interior/AutoMovieArchetypeTurnstile";
+import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { quotient } from "../../authored-measures/quotient";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
+import { MATERIAL_FINISH } from "../mechanism/MATERIAL_FINISH";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
-import { ballSolid } from "../mechanism/ballSolid";
-import { barSolid } from "../mechanism/barSolid";
 import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
-import { catching } from "../mechanism/catching";
+import { AutoMovieArchetypeDrive as Drive } from "../../../templates/AutoMovieArchetypeDrive";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
-import { gripContact } from "../mechanism/gripContact";
 import { heft } from "../mechanism/heft";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
@@ -21,7 +26,6 @@ import { passageContact } from "../mechanism/passageContact";
 import { plus } from "../mechanism/plus";
 import { releasing } from "../mechanism/releasing";
 import { sized } from "../mechanism/sized";
-import { tilted } from "../mechanism/tilted";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 
@@ -31,6 +35,11 @@ const SIDES = [
   ["left", 1],
   ["right", -1],
 ] as const;
+
+const IDENTITY_FRAME = {
+  xyz: [0, 0, 0] as const,
+  xyzw: [0, 0, 0, 1] as const,
+};
 
 /** Declare a gate across a passage along `Z`, which a person enters from `-Z`. */
 export function declareTurnstilePart(params: Turnstile.IPartParams): IAutoMoviePartAssembly {
@@ -50,75 +59,201 @@ function tripod(params: Turnstile.ITripodPartParams): IAutoMoviePartAssembly {
   const bar: PartMeasure = times(0.5, size.armDiameter);
   const face: PartMeasure = times(-0.5, passageWidth);
   const head: PartPoint = [plus(face, hubReach), armHeight, 0];
-  const reaching = (x: number, y: number, z: number): PartPoint => [
-    plus(head[0], times(x, armLength)),
-    plus(armHeight, times(y, armLength)),
-    times(z, armLength),
-  ];
-  // A third of a turn and two thirds of one from the level arm about the leaning axis.
-  const aside: number = Math.sqrt(3 / 8);
-  const level: PartPoint = reaching(1, 0, 0);
-  return declareMechanismPart({
-    members: {
-      body: cabinets,
+  // The leaning hub extends back into the cabinet so its end leaves no gap.
+  const hubLength: PartMeasure = quotient(plus(hubReach, radius), { function: "cos", of: 45 });
+  const hubFrame: IAutoMovieModelDeclaration.IBind<IAutoMoviePartFrameFacing, string> = {
+    type: "facing",
+    xyz: head,
+    out: [1, -1, 0],
+    along: [-1, -1, 0],
+  };
+  const armBarFrame: IAutoMovieModelDeclaration.IBind<IAutoMoviePartFrameFacing, string> = {
+    type: "facing",
+    xyz: [0, times(0.5, radius), 0],
+    out: [-1, 0, 0],
+    along: [0, 1, 0],
+  };
+  const finish = MATERIAL_FINISH.stainlessSteel;
+  const armDrawing = drawings?.["barrierArm-arm0"] ?? drawings?.["barrierArm-arm"];
+  const hubDrawing = drawings?.["barrierArm-hub"];
+  const headDrawing = drawings?.["barrierArm-head"];
+  const singleArm: IAutoMoviePartAssembly = A.assemble({
+    base: "root",
+    uses: {
+      root: A.use(
+        A.frame({
+          base: { frame: IDENTITY_FRAME, accepts: "base" },
+          mount: {
+            frame: {
+              type: "turns",
+              xyz: [0, 0, 0],
+              turns: [{ axis: "z", degrees: 45 }],
+            },
+            accepts: "support",
+          },
+        }),
+      ),
+      bar: A.use(
+        A.leaf({
+          element: {
+            shape: { type: "cylinder", radius: bar, height: armLength },
+            material: "stainlessSteel",
+            ...finish,
+            weight: { type: "allocated", share: 1 },
+          },
+          ports: {
+            origin: {
+              frame: { xyz: [0, times(-0.5, armLength), 0], xyzw: [0, 0, 0, 1] },
+              accepts: "base",
+            },
+            armBar: { frame: armBarFrame, accepts: "support" },
+          },
+          sites: {
+            armBar: Contact.of({
+              frame: armBarFrame,
+              shape: { type: "grip", length: minus(armLength, radius), radius: bar },
+            }),
+          },
+          ...(armDrawing === undefined ? {} : { drawing: armDrawing }),
+        }),
+      ),
+    },
+    joins: {
+      bar: A.fixed(A.ref("root", "mount"), A.ref("bar", "origin")),
+    },
+    ports: {
+      base: A.ref("root", "base"),
+      armBar: A.ref("bar", "armBar"),
+    },
+    sites: {
+      armBar: A.ref("bar", "armBar"),
+    },
+  });
+  const rotor: IAutoMoviePartAssembly = A.assemble({
+    base: "pivot",
+    uses: {
+      pivot: A.use(
+        A.frame({
+          base: { frame: IDENTITY_FRAME, accepts: "base" },
+          shaft: {
+            frame: { xyz: [0, times(-0.5, hubLength), 0], xyzw: [0, 0, 0, 1] },
+            accepts: "support",
+          },
+          head: { frame: IDENTITY_FRAME, accepts: "support" },
+        }),
+      ),
+      hub: A.use(
+        A.leaf({
+          element: {
+            shape: { type: "cylinder", radius, height: hubLength },
+            material: "stainlessSteel",
+            ...finish,
+            weight: { type: "allocated", share: 3 },
+          },
+          ports: { origin: { frame: IDENTITY_FRAME, accepts: "base" } },
+          ...(hubDrawing === undefined ? {} : { drawing: hubDrawing }),
+        }),
+      ),
+      head: A.use(
+        A.leaf({
+          element: {
+            shape: { type: "sphere", radius },
+            material: "stainlessSteel",
+            ...finish,
+            weight: { type: "allocated", share: 1.5 },
+          },
+          ports: { origin: { frame: IDENTITY_FRAME, accepts: "base" } },
+          ...(headDrawing === undefined ? {} : { drawing: headDrawing }),
+        }),
+      ),
+      arms: A.use(singleArm, {
+        course: {
+          shape: { type: "circle" },
+          count: 3,
+          keys: ["arm0", "arm1", "arm2"],
+        },
+      }),
+    },
+    joins: {
+      hub: A.fixed(A.ref("pivot", "shaft"), A.ref("hub", "origin")),
+      head: A.fixed(A.ref("pivot", "head"), A.ref("head", "origin")),
+    },
+    ports: {
+      base: A.ref("pivot", "base"),
+      armBar: A.ref("arms", "armBar", "arm0"),
+    },
+    sites: {
+      armBar: A.ref("arms", "armBar", "arm0"),
+    },
+  });
+  const baseCabinets: IAutoMoviePartAssembly = declareMechanismPart({
+    members: { body: cabinets },
+    drawings,
+  });
+  return A.assemble({
+    base: "frame",
+    uses: {
+      frame: A.use(
+        A.frame({
+          base: { frame: IDENTITY_FRAME, accepts: "base" },
+          cabinets: { frame: IDENTITY_FRAME, accepts: "support" },
+          hubAxis: { frame: hubFrame, accepts: "support" },
+        }),
+      ),
+      cabinets: A.use(baseCabinets),
+      rotor: A.use(rotor),
+    },
+    joins: {
+      cabinets: A.fixed(A.ref("frame", "cabinets"), A.ref("cabinets", "base")),
       barrierArm: {
-        joint: {
-          type: "hinge",
-          at: head,
-          turn: tilted("z", -135),
-          range: [0, 360],
-        },
-        solids: {
-          // It starts inside the cabinet, so its leaning end leaves no gap.
-          hub: barSolid(
-            "stainlessSteel",
-            [radius, 0],
-            head,
-            [minus(face, radius), plus(armHeight, hubReach, radius), 0],
-            heft(3),
-          ),
-          head: ballSolid("stainlessSteel", radius, head, heft(1.5)),
-          arm0: barSolid("stainlessSteel", [bar, 0], head, level, heft(1)),
-          arm1: barSolid("stainlessSteel", [bar, 0], reaching(0.25, -0.75, aside), head, heft(1)),
-          arm2: barSolid("stainlessSteel", [bar, 0], reaching(0.25, -0.75, -aside), head, heft(1)),
-        },
-        sites: {
-          // From where the arm leaves the round head.
-          armBar: gripContact(
-            minus(armLength, radius),
-            bar,
-            [plus(head[0], times(0.5, plus(armLength, radius))), armHeight, 0],
-            facing("+y"),
-          ),
-        },
+        type: "hinge",
+        from: A.ref("frame", "hubAxis"),
+        to: A.ref("rotor", "base"),
+        range: [0, 360],
       },
     },
-    channels: [releasing("release")],
-    couplings: [
-      {
-        // A person pushes the arms on and never back beyond the last one.
-        type: "sum",
-        id: "barrierArmPawl",
-        terms: [{ coordinate: { of: "barrierArm" }, factor: 1 }],
-        range: { least: 0, most: 360 },
-        oneWay: { toward: "greater", pitch: 120 },
-      },
-      ...[0, 120, 240].map((angle) => {
-        const caught = { least: angle, most: angle };
-        return {
-          type: "sum" as const,
-          id: `barrierArmCatch${angle}`,
+    ports: {
+      base: A.ref("frame", "base"),
+      cardReader: A.ref("cabinets", "cardReader"),
+      passageCorridor: A.ref("cabinets", "passageCorridor"),
+      armBar: A.ref("rotor", "armBar"),
+    },
+    sites: {
+      cardReader: A.ref("cabinets", "cardReader"),
+      passageCorridor: A.ref("cabinets", "passageCorridor"),
+      armBar: A.ref("rotor", "armBar"),
+    },
+    controls: {
+      barrierArm: { joint: "barrierArm" },
+      release: { channel: "release" },
+    },
+    rig: {
+      channels: [releasing("release")],
+      couplings: [
+        {
+          // A person pushes the arms on and never back beyond the last one.
+          type: "sum",
+          id: "barrierArmPawl",
           terms: [{ coordinate: { of: "barrierArm" }, factor: 1 }],
-          range: caught,
-          while: [
-            { coordinate: { of: "barrierArm" }, range: caught },
-            { coordinate: { of: "release" }, range: { least: 0, most: 0 } },
-          ],
-        };
-      }),
-    ],
+          range: { least: 0, most: 360 },
+          oneWay: { toward: "greater", pitch: 120 },
+        },
+        ...[0, 120, 240].map((angle) => {
+          const caught = { least: angle, most: angle };
+          return {
+            type: "sum" as const,
+            id: `barrierArmCatch${angle}`,
+            terms: [{ coordinate: { of: "barrierArm" }, factor: 1 }],
+            range: caught,
+            while: [
+              { coordinate: { of: "barrierArm" }, range: caught },
+              { coordinate: { of: "release" }, range: { least: 0, most: 0 } },
+            ],
+          };
+        }),
+      ],
+    },
     totalKg: mass ?? Turnstile.REFERENCE.tripod.mass,
-    drawings,
   });
 }
 
@@ -181,7 +316,9 @@ function flap(params: Turnstile.IFlapPartParams): IAutoMoviePartAssembly {
       ...leaves,
     },
     channels: [releasing("release")],
-    couplings: [catching("leftPaddleLeaf", "release"), catching("rightPaddleLeaf", "release")],
+    couplings: ["leftPaddleLeaf", "rightPaddleLeaf"].map((follower) =>
+      Drive.catchAtHome({ id: `${follower}Catch`, leader: "release", follower }),
+    ),
     pairs: [
       ["leftPaddleLeaf", "rightPaddleLeaf"],
       ["leftLeafFace", "rightLeafFace"],

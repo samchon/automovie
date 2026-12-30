@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerFilm } from "../../compiler/IAutoMovieCompilerFilm";
+import type { IAutoMovieCompilerFinding } from "../../errors/IAutoMovieCompilerFinding";
 import type { IAutoMovieProductionSoundAnalysis } from "../../production/delivery/IAutoMovieProductionSoundAnalysis";
 import type { IAutoMovieRenderedProductionSound } from "../../production/delivery/IAutoMovieRenderedProductionSound";
 import type { IAutoMovieProductionFrameRate } from "../../production/timeline/IAutoMovieProductionFrameRate";
@@ -19,6 +20,9 @@ import type { IAutoMovieControlRecordTrack } from "../scene/IAutoMovieControlRec
  * partial success; prior files remain host-owned.
  */
 export interface IAutoMovieDrawnVideoResult {
+  /** Preparation and scheduling findings in edit order, once for the whole film. */
+  readonly scheduleFindings?: readonly IAutoMovieCompilerFinding[];
+
   /** The subject's frames, in order, each with its second, file and pixel hash. */
   frames: IAutoMovieRenderedFrameReceipt[];
 

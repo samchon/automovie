@@ -2,6 +2,8 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentFabric,
+  IAutoMovieGarmentLimit,
+  IAutoMovieGarmentSite,
   IAutoMovieGarmentSolid,
 } from "@automovie/interface";
 
@@ -19,6 +21,69 @@ import type { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
  * sleeveless vest (open buttoned or closed pullover). All lengths are in metres.
  */
 export namespace AutoMovieArchetypeShirt {
+  /** Pieces and their construction in the same chart as the torso. */
+  export interface IAddition extends AutoMovieArchetypeGarment.IPart {
+    readonly pieces: readonly IAutoMovieGarmentDeclaration.IPiece[];
+  }
+
+  /** What a garment on the shirt's torso and sleeves has besides them. */
+  export interface IStyle {
+    /** The garment's id and readable name. */
+    readonly name: string;
+
+    /** Cloths of each cuff, of each facing down the front and of the turned hem. */
+    readonly plies: { readonly cuff: number; readonly placket: number; readonly hem: number };
+
+    /** What is sewn to the whole neck. Absent: the neck stays open. */
+    readonly neck?: IAddition;
+
+    /** What lies on the torso, such as a patch pocket or a belt. */
+    readonly parts?: readonly IAddition[];
+
+    /** Additional points in a front chart, such as the four corners of a patch on that front. */
+    readonly frontPoints?: Partial<
+      Readonly<Record<"left" | "right", readonly IAutoMovieGarmentDeclaration.Construction[]>>
+    >;
+
+    /** Openings that are cut into each front, such as the mouth of a pocket whose bag is a part. */
+    readonly openings?: Readonly<
+      Record<"left" | "right", readonly IAutoMovieGarmentDeclaration.IOpening[]>
+    >;
+
+    /** Both facings are sewn together, so that the front does not open. */
+    readonly closed?: true;
+
+    /**
+     * The bottom of the torso is sewn to another part, such as the skirt of a dress.
+     * Bottom runs are named `waist` without a `hem` opening.
+     */
+    readonly attachedWaist?: true;
+
+    /**
+     * The button stands lap, each past the centre front by the width of its facing.
+     * Under a `stand` the neckline runs on level over the lap. Under a `lapel` it comes
+     * down to the front's edge, where the lapel breaks. Absent: both fronts end at the
+     * centre front, as those of a zipper do.
+     */
+    readonly lapped?: "stand" | "lapel";
+
+    /**
+     * The fronts have lapels, so their necklines run straight. `gorge` is how far below the
+     * sides of the neck a collar meets them that comes down the fronts, and the run
+     * `neck.lapel` begins there. Absent: the necklines are round.
+     */
+    readonly lapel?: { readonly gorge?: number };
+
+    /** Places that hands touch besides those of `neck` and `parts`. */
+    readonly sites: readonly IAutoMovieGarmentSite[];
+
+    /** Solids at these sites, such as buttons. */
+    readonly solids?: readonly IAutoMovieGarmentSolid[];
+
+    /** Admitted ranges of its own dimensions, besides those of `neck` and `parts`. */
+    readonly limits?: readonly IAutoMovieGarmentLimit[];
+  }
+
   /**
    * Arcs from centre front or centre back to the side, one per body
    * quadrant. Give a section name instead to size the cut on a wearer.
@@ -71,6 +136,8 @@ export namespace AutoMovieArchetypeShirt {
     readonly cuff: number;
     /** Circumference of the largest circular section that must clear the cuff. */
     readonly passage: number;
+    /** Fixed-frame passage through the measured cuff aperture in the stated closure state. */
+    readonly passageFit?: IAutoMovieGarmentDeclaration.IPassageFit;
     /**
      * Degrees the arm hangs below level in the pose the shirt is put on in. Zero
      * is a level arm.
@@ -212,6 +279,11 @@ export namespace AutoMovieArchetypeShirt {
   export interface IParams {
     readonly left: ISide;
     readonly right?: ISide;
+    /**
+     * Additional opening requirements after any sleeve cuffs, such as
+     * `left.armhole` and `right.armhole` on a vest. Use names on this block.
+     */
+    readonly passages?: IAutoMovieGarmentDeclaration["passages"];
     /** Sew both fronts together down the centre front, as a T-shirt or pullover. Absent or false: open front. */
     readonly closed?: false;
     /** Omit both sleeves and cuffs, leaving open armholes, as a sleeveless vest. Absent or false: set-in sleeves. */
@@ -379,14 +451,18 @@ export namespace AutoMovieArchetypeShirt {
    * Join `waist.frontLeft` and its three peers when `attachedWaist` is true.
    * Otherwise the ports measure the free hem, starting with `hem.frontLeft`.
    * Set the assembly's density, fabric and spacing on the garment draft.
+   * A replacement style supplies the same trim as in draft. The block options own the waist.
    */
   export function block(
     params: IDraft,
     options?: IBlockOptions,
+    style?: Omit<IStyle, "attachedWaist">,
   ): AutoMovieArchetypeGarment.IBlock {
     return upperBlock(
       params,
-      (cut, attached) => declareShirt(undefined, cut, shirtStyle(cut, attached)),
+      (cut, attached) => draft(undefined, cut, style === undefined
+        ? shirtStyle(cut, attached)
+        : { ...style, attachedWaist: attached ? true : undefined }),
       options,
     );
   }
@@ -409,12 +485,15 @@ export namespace AutoMovieArchetypeShirt {
    * of a button lies the button itself.
    *
    * @param params The wearer's measures with the garment's signed ease.
+   * @param style Additions and finishes for a shared torso, such as a hood or lapels.
+   *   Omit to use the shirt's own collar, pockets, cuffs and buttons.
    * @returns The pieces, seam constraints and closures for the cut.
    */
   export function draft(
     location: IAutoMovieCompilerLocation | undefined,
     params: IDraft,
+    style?: IStyle,
   ): IAutoMovieGarmentDeclaration {
-    return declareShirt(location, params);
+    return declareShirt(location, params, style);
   }
 }

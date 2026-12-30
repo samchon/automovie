@@ -19,9 +19,11 @@ export function stations(
     throw new Error(
       `${producer}: a station list needs two stations, not ${values.length}`,
     );
+  let previous: number = values[0]!;
   for (let k: number = 1; k < values.length; k++) {
     const v: number = values[k]!;
-    const step: number = v - values[k - 1]!;
+    const step: number = v - previous;
+    previous = v;
     // Distant stations can overflow the step.
     if (step >= least && step !== Infinity) continue;
     throw new Error(

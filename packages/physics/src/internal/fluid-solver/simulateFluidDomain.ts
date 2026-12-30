@@ -27,14 +27,27 @@ export function simulateFluidDomain(
   const area: number = domain.grid.cellX * domain.grid.cellZ;
   const faceX: number = (columns + 1) * rows;
   const faceZ: number = columns * (rows + 1);
-  const depth: Float64Array = Float64Array.from(domain.depth);
   const asked: number = Math.min(
     step > 0 ? Math.floor(step) : 0,
     domain.solver.maxSteps,
   );
+  const depth = asked === 0 ? Array.from(domain.depth) : Float64Array.from(domain.depth);
   let initialVolume: number = 0;
   for (let cell: number = 0; cell < cells; ++cell)
     initialVolume += depth[cell]! * area;
+  if (Array.isArray(depth))
+    return {
+      domain: domain.id,
+      step: 0,
+      time: 0,
+      depth,
+      velocityX: new Array<number>(faceX).fill(0),
+      velocityZ: new Array<number>(faceZ).fill(0),
+      volume: initialVolume,
+      sourceVolume: 0,
+      drainVolume: 0,
+      outflowVolume: 0,
+    };
   const replay: IFluidReplay = {
     step: 0,
     depth,

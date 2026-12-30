@@ -14,9 +14,10 @@ import {
   identity,
   multiply,
   normalize,
-  prepareAxisAngle,
   rotateVector,
+  rotateVectorInto,
 } from "../rotation/quaternion";
+import { axisAngle } from "../rotation/quaternion/axisAngle";
 import { length, subtract } from "../vectors/vector3";
 import type { IRestCorner } from "./IRestCorner";
 import type { IRestTip } from "./IRestTip";
@@ -47,7 +48,6 @@ export function settleSolids({
     (most, corner) => Math.max(most, length(corner) + corner.radius),
     0,
   );
-  let rotation: IAutoMovieQuaternion = normalize(start);
   const errors: IAutoMovieConstraintError[] = [];
   if (own.length === 0)
     errors.push(
@@ -61,23 +61,27 @@ export function settleSolids({
         "A place that is no number touches nothing.", "State finite solids, centre and rotation."),
     );
   if (errors.length > 0) return { success: false, value: null, errors };
+  const initial: IAutoMovieQuaternion = normalize(start);
+  let rotation: IAutoMovieQuaternion = initial;
   const tolerance: number = weldDistance(reach);
 
   const warnings: IAutoMovieConstraintError[] = [];
   const maxSteps: number = Math.max(64, 4 * own.length);
+  const corners = own.map(({ radius }) => ({ x: 0, y: 0, z: 0, radius }));
+  const touching: IRestCorner[] = [];
+  const hull = prepareVertices("x", "z");
   let last: number = Infinity;
   for (let step: number = 0; step < maxSteps; ++step) {
-    const corners: readonly IRestCorner[] = own.map((corner) => ({
-      ...rotateVector(rotation, corner),
-      radius: corner.radius,
-    }));
-    const height: number = corners.reduce(
-      (most, { y, radius }) => Math.max(most, radius - y),
-      -Infinity,
-    );
-    const support: readonly IRestCorner[] = outline(
-      corners.filter(({ y, radius }) => radius - y >= height - tolerance),
-    );
+    let height: number = -Infinity;
+    for (let i: number = 0; i < own.length; ++i) {
+      const corner = corners[i]!;
+      rotateVectorInto(rotation, own[i]!, corner);
+      height = Math.max(height, corner.radius - corner.y);
+    }
+    touching.length = 0;
+    for (const corner of corners)
+      if (corner.radius - corner.y >= height - tolerance) touching.push(corner);
+    const support: readonly IRestCorner[] = outline(touching, hull);
     const tip: IRestTip | null = findRestTip(support, tolerance);
     // Below the rounding of its height, or at the deterministic step budget, stop cleanly.
     const stalled: boolean = tip !== null &&
@@ -86,7 +90,9 @@ export function settleSolids({
     if (stalled)
       warnings.push(
         finding("warning", "physics", "$input.solids", height, "A support under the centre of mass.",
-          "The thing would still tip, but by less than the numbers can tell.",
+          height >= last
+            ? "The next support did not lower the represented height of the centre of mass."
+            : `A stable support was not found in ${maxSteps} steps.`,
           "Take the attitude as it is, or state another rotation."),
       );
     if (tip === null || stalled) return rest(height, support);
@@ -99,7 +105,7 @@ export function settleSolids({
     last = height;
     rotation = normalize(
       multiply(
-        prepareAxisAngle(tip.axis)((turnUntilTouch(corners, tip, tolerance) * 180) / Math.PI),
+        axisAngle(tip.axis, (turnUntilTouch(corners, tip, tolerance) * 180) / Math.PI),
         rotation,
       ),
     );
@@ -110,17 +116,15 @@ export function settleSolids({
     height: number,
     support: readonly IRestCorner[],
   ): IAutoMovieResult<AutoMovieGeometryRest.IRest, IAutoMovieConstraintError, null> {
-    const { x, z }: IAutoMovieVector3 = rotateVector(
-      normalize(start),
-      centerOfMass,
-    );
+    const centre: IAutoMovieVector3 = rotateVector(initial, centerOfMass);
+    const { x, z } = centre;
     return {
       success: true,
       value: {
         pose: {
           position: subtract(
             { x, y: height, z },
-            rotateVector(rotation, centerOfMass),
+            rotation === initial ? centre : rotateVector(rotation, centerOfMass),
           ),
           rotation,
         },
@@ -136,8 +140,11 @@ export function settleSolids({
 }
 
 /** Convex outline from above of the corners on the ground. Corners at one place leave one of them. */
-function outline(corners: readonly IRestCorner[]): readonly IRestCorner[] {
-  const hull: readonly IRestCorner[] = prepareVertices("x", "z")(corners);
+function outline(
+  corners: readonly IRestCorner[],
+  build: (points: readonly IRestCorner[]) => readonly IRestCorner[],
+): readonly IRestCorner[] {
+  const hull: readonly IRestCorner[] = build(corners);
   const kept: readonly IRestCorner[] = hull.filter(
     ({ x, z }, at) => at === 0 || x !== hull[at - 1]!.x || z !== hull[at - 1]!.z,
   );

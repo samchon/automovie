@@ -24,6 +24,7 @@ import { flyIndependentRigids } from "./flyIndependentRigids";
 import { joinGrowth } from "./joinGrowth";
 import { listLocked } from "./listLocked";
 import { listNearLaps } from "./listNearLaps";
+import { ownsImpulse } from "./ownsImpulse";
 import { prepareSpan } from "./prepareSpan";
 import { readEnergy } from "./readEnergy";
 import { readMomenta } from "./readMomenta";
@@ -195,13 +196,18 @@ export function stepFrame(
     } else {
       // Smooth 2nd-order L-stable TR-BDF2 startup on dynamic rigid bodies avoids the BDF-1 -> BDF-2 2x
       // acceleration spike while recording both half-steps (and their reaction loads) with actual durations.
+      // Also restart via TR-BDF2 whenever the nominal substep exceeds stepLoose's maximum BDF-2 ratio (2x),
+      // which would otherwise fall back to 1st-order BDF-1 after a finer frame or event split.
+      const needsStartup: boolean =
+        state.step === 0 ||
+        stop - begin > MAX_BDF2_RATIO * state.step * (1 + SETTLED);
       const hasImpulseAtBegin: boolean =
         begin === span.start &&
         (span.pushes.length > 0 ||
           one.pushes.some(
             ({ law }) =>
               law.type === "impulse" &&
-              Math.abs(law.during.start - begin) <= INSTANT,
+              ownsImpulse(one.props.interval.start, begin, law.during.start),
           ));
       const hasBreakableHold: boolean =
         span.system.holds.some(
@@ -217,7 +223,7 @@ export function stepFrame(
         !settles &&
         !state.jumped &&
         !hasImpulseAtBegin &&
-        state.step === 0 &&
+        needsStartup &&
         one.rigids.length > 0 &&
         !hasBreakableHold
       ) {
@@ -582,6 +588,9 @@ export function stepFrame(
 
 /** Places of sheets and volumes that are kept of a stretch. Their small steps lie closer than anything that is seen. */
 const KEPT: number = 4;
+
+/** Maximum step-size increase ratio supported by variable-step BDF-2 in `stepLoose`. */
+const MAX_BDF2_RATIO: number = 2;
 
 /** Maximum impact-localization splits allowed within one nominal substep to bound Zeno/chatter cascades. */
 const MAX_STRIKE_SPLITS: number = 8;

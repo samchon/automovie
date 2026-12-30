@@ -2,9 +2,7 @@
 
 ## How the parts work together
 
-<!-- @reference Published @automovie/motions action design and @automovie/archetypes construction skills. AutoMovieCompiler.staging in @automovie/compiler. -->
-
-Compose scenes, films and catalog cases from SDK declarations. Declare arithmetic relations between authored dimensions for the compiler to evaluate. Keep calculations out of motion and model declarations, including helpers and callbacks.
+Compose scenes, films and catalog cases from [SDK declarations](sdk.md#declarations). Declare arithmetic relations between authored dimensions for the compiler to evaluate.
 
 Define each subject or action once and vary it by parameters or seed. Use the same definition and parameters in catalog cases and scenes.
 
@@ -12,19 +10,15 @@ Sample scheduled motion [by time](../motion/playback.md#sample-the-shot). Contin
 
 ## Places
 
-<!-- @reference AutoMovieEnvironmentFocus.compose from @automovie/environments and the supplied parts in src/examples/teaRoom.ts. -->
+Choose [objects](../3d-modeling/archetypes.md) for their supports, contacts and travel. Select a place in `@automovie/environments` by the relations between objects. For custom places, follow the [package guide](sdk.md#declarations).
 
-Choose [objects](../3d-modeling/archetypes.md) for their supports, contacts and travel. Select a place in `@automovie/environments` by the relations between objects. Follow the place design skill in `node_modules/@automovie/environments/AGENTS.md`.
-
-In `src/examples/teaRoom.ts`, `AutoMovieEnvironmentFocus.compose` takes a table as the focus and a seat for four keyed stations. Supply both parts and keep the keys when changing the furniture. For an empty room, omit the furniture.
+When adapting `src/examples/teaRoom.ts`, supply a table as the focus and a seat for four keyed stations to `AutoMovieEnvironmentFocus.compose`. Keep the keys when changing furniture. For an empty room, omit the furniture.
 
 Build places under [environments](../3d-modeling/environments.md). For pieces defined by appearance, you may use [found](../3d-modeling/sources.md) or [generated](../3d-modeling/diffusion/SKILL.md) assets. Cite named item frames for entrances, seats and targets.
 
 Merge published space views before the production's own so production views of the same name override them. Actors on overlapping floors or crossing supports must cite the bearing walkable surface at each moment.
 
 ## Shots and films
-
-<!-- @reference Production subject registration and the installed film, motion and render declarations. -->
 
 Declare each shot's stage, camera intent, frame rate, width and height. Compile through the [compiler](sdk.md#compiler)'s `film` facade. Play via the published camera and timeline.
 
@@ -35,7 +29,7 @@ Declare each shot's stage, camera intent, frame rate, width and height. Compile 
 
 ## Shared modules
 
-Move modules shared across workspace productions into `packages/<name>` with unit tests, passing production-specific facts as parameters cited from each production's [subject record](../story/settings.md#canon-records).
+Move modules shared across workspace productions into `packages/<name>` and migrate all production callers. Pass production-specific facts as parameters cited from each production's [subject record](../story/settings.md#canon-records). Move and complete the unit tests in the [test-writing step](workflow.md).
 
 ## Documenting source
 

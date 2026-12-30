@@ -12,10 +12,13 @@ import type { ICameraSample } from "../camera/ICameraSample";
 import type { frameInputs } from "../camera/frameInputs";
 import type { ContactEdges } from "../contact-foley/ContactEdges";
 import type { IStagedScene } from "../staged/IStagedScene";
+import type { resolveShotScreenLayers } from "./resolveShotScreenLayers";
 
 /** A prepared shot, with what moves in its scene. */
 export interface IShotReader {
   readonly binding: IBinding;
+  /** The exact target declarations used to resolve practical screens. */
+  readonly screenTargets?: ReadonlyMap<string, resolveShotScreenLayers.IShotDeclaration>;
   readonly staged: IStagedScene;
   readonly inputs: ReturnType<typeof frameInputs>;
   readonly stage: IAutoMovieFilmView["environment"];

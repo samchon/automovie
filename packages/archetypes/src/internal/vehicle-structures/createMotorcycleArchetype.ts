@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "./AXLE";
@@ -548,7 +549,7 @@ export function createMotorcycleArchetype(
             radius: peg,
             from: {
               part: null,
-              offset: { x: scaled(sign / 2, bodyWidth), y: pegHeight, z: pegStation },
+              offset: { x: scaled(scaled<never>(0.5, sign), bodyWidth), y: pegHeight, z: pegStation },
             },
             to: {
               part: null,
@@ -609,7 +610,16 @@ export function createMotorcycleArchetype(
     name,
     draw,
     materials: lit.materials,
-    rig: { channels: lit.channels },
+    rig: {
+      channels: lit.channels,
+      symmetries: sidesAlike([
+        ["leftGrip", "rightGrip"],
+        ["indicatorLeft", "indicatorRight"],
+        ...(board
+          ? [["leftFloorboard", "rightFloorboard"]] as const
+          : [["leftFootrest", "rightFootrest"], ["leftFlank", "rightFlank"]] as const),
+      ], "x", [{ of: "steering" }]),
+    },
     lights: lit.lights,
     outputs: lit.outputs,
     parts: [
@@ -686,10 +696,10 @@ export function createMotorcycleArchetype(
             id: `${side}Footrest` as const,
             at: {
               part: `peg-${side}`,
-              offset: { x: sign * build.footrest.clear, y: peg },
+              offset: { x: scaled<never>(sign, build.footrest.clear), y: peg },
               ...UPRIGHT,
             },
-            width: difference(pegLength, 2 * build.footrest.clear),
+            width: difference(pegLength, scaled<never>(2, build.footrest.clear)),
             depth: build.footrest.depth,
           }))),
       ...(board ? [] : sides.map(({ side, sign, end }) => ({
@@ -709,7 +719,7 @@ export function createMotorcycleArchetype(
         at: {
           part: "handlebar",
           align: { y: end },
-          offset: { x: scaled(-0.5 * sign, gripLength) },
+          offset: { x: scaled(scaled<never>(-0.5, sign), gripLength) },
           ...UPRIGHT,
         },
         aperture: gripDiameter,
@@ -722,7 +732,7 @@ export function createMotorcycleArchetype(
               part: "floorboard",
               align: { y: "max" as const },
               // Each sole in the middle of its half of the board.
-              offset: { x: scaled(sign / 4, boardWidth) },
+              offset: { x: scaled({ operator: "/" as const, left: sign, right: 4 }, boardWidth) },
             },
           }))
         : []),

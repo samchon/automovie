@@ -49,14 +49,18 @@ export function askMeasure(
     case "cover": {
       const cover = prepareCover(staging, reader.of, reader.on);
       if (typeof cover === "string") return lacks(cover);
-      const { arm, base, frame, share } = cover;
-      // A site that stands on its edge is seen as a line, which has no area in common with anything.
-      const read: typeof share = (seen) => share(seen) || 0;
+      const { base, frame, share } = cover;
       return [
         {
           type: "seen",
           base,
-          parts: [{ frame, size: arm, read }],
+          parts: [{
+            frame,
+            read: (seen, change) => {
+              const value = share(seen, change);
+              return [value, value];
+            },
+          }],
           unit: "share",
           asked,
           tolerance,
@@ -73,14 +77,7 @@ export function askMeasure(
           unit: "m3",
           asked,
           tolerance,
-          parts: parts.map(({ frame, solid, below }) => ({
-            frame,
-            size: solid.arm,
-            read: (seen) => {
-              const [least, most] = below(seen);
-              return (least + most) / 2;
-            },
-          })),
+          parts: parts.map(({ frame, below }) => ({ frame, read: below })),
         },
       ];
     }

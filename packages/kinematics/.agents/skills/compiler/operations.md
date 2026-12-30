@@ -2,12 +2,10 @@
 
 Try existing operations first. If a pass misses a feasible combination, fix the general rule for every rig without adding an operation.
 
-Report a missing law only when no path, cycle, constraint or base motion gives the required picture.
+Request a new law only when the existing operations cannot give the required picture, result or check. Report unsupported requests even when another part of the declaration can play.
 
-Name a new operation for its outcome. Check its type before implementation.
-
-- Declare two different actions on two bodies with different joint hierarchies by changing only values.
-- Define and document the type without naming an action, body, body part or kind of object or place.
-- Require one meaning for every combination the type admits with other types.
+Name a new operation for its outcome. Apply the [shared type criteria](../../../../interface/.agents/skills/types/admission.md) to unrelated actions and rigs.
 
 Express the operation in terms the passes already read. Extend a pass only for information those terms cannot carry.
+
+Complete the [public SDK handoff](../../../../compiler/.agents/skills/mission/ownership.md#missing-capabilities) through the action builder, staged motion, playback and requested reports. In verification, require a third declaration written after implementation to play through the same public path without further compiler changes.

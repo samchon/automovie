@@ -128,6 +128,9 @@ export namespace AutoMovieArchetypeZipperPouch {
 
   /** Sizes and mass of a pouch, metres and degrees. Absent sizes are those of the cited pouch. */
   export interface IPartParams extends Readonly<Partial<Omit<ISize, "mass">>> {
+    /** Measured side panel cloth, warp along +Y. Without it the panels are stiff. */
+    readonly sheet?: IParams["sheet"];
+
     /**
      * Mass of the empty pouch, kilograms. Absent, the cited pouch has its own mass and any
      * other one weighs by its cloth.

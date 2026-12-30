@@ -17,7 +17,7 @@ export function restrictBernsteinVector(
 ): AutoMovieBernsteinPolynomial64 {
   if (!(0 <= a && a < b && b <= 1))
     throw new Error("A restriction must lie in its original chart");
-  const left: AutoMovieBernsteinPolynomial64 =
-    b === 1 ? c.map(clone) : splitBernsteinVector(c, b)[0];
+  if (b === 1) return a === 0 ? c.map(clone) : splitBernsteinVector(c, a)[1];
+  const left: AutoMovieBernsteinPolynomial64 = splitBernsteinVector(c, b)[0];
   return a === 0 ? left : splitBernsteinVector(left, a / b)[1];
 }

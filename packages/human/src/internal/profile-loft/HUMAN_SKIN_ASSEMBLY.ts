@@ -1,3 +1,4 @@
+import { HUMAN_SKIN_JOINS as joins } from "./HUMAN_SKIN_JOINS";
 import type { IHumanSkinNode } from "./IHumanSkinNode";
 import { HUMAN_FINGER_FORMS } from "./limb/HUMAN_FINGER_FORMS";
 import { HUMAN_TOE_FORMS } from "./limb/HUMAN_TOE_FORMS";
@@ -22,53 +23,82 @@ const cut = (radius: IRadius, ...children: IHumanSkinNode[]): IHumanSkinNode => 
   radius,
   children,
 });
-const share = (part: number, ...of: string[]): IRadius => ({ share: part, of });
-/** A digit with its nail. */
+const share = (part: number, ...of: string[]): IRadius => ({ share: part, of, refine: true });
+// Cut the crease through the extensor before seating the plate.
+const raised = (host: IHumanSkinNode, name: string): IHumanSkinNode =>
+  union(joins.relief(name), host, name);
+const recessed = (host: IHumanSkinNode, name: string): IHumanSkinNode =>
+  cut(joins.relief(name), host, name);
 const digit = (name: string): IHumanSkinNode => union(
-  share(0.5, `${name}Nail`),
-  name,
+  joins.nail(`${name}Nail`),
+  recessed(raised(name, `${name}Extensor`), `${name}Crease`),
   `${name}Nail`,
 );
 
 const [THUMB, ...FINGERS]: string[] = Object.keys(HUMAN_FINGER_FORMS);
 const TOES: readonly string[] = Object.keys(HUMAN_TOE_FORMS);
 
+const arm = recessed(raised(raised("arm", "olecranon"), "thenarPad"), "cubitalCrease");
+const foot = recessed(raised("foot", "navicular"), "archRecess");
+
 const hand: IHumanSkinNode.IBlend = {
   type: "union",
-  radius: { share: 1.269, of: FINGERS, fingerWebs: true },
-  children: [union(share(0.9804, THUMB!), "arm", digit(THUMB!)), ...FINGERS.map(digit)],
+  radius: joins.fingers,
+  children: [union(joins.thumb, arm, digit(THUMB!)), ...FINGERS.map(digit)],
 };
 
-/**
- * ESTIMATE: close a seam in 1 mm and round a cut in 0.4 mm at the reference
- * breadths of the lids (31.7 mm), mouth (50 mm) and ear (27.4 mm). Each
- * opening scales with its own breadth, subject to its own cell size.
- */
-const cheek = union(share(1 / 15.85, "lids"),
-  union(share(1 / 25, "lips"), "head", "lips"),
+const cheek = union(joins.lids,
+  union(joins.lips, "head", "lips"),
   pair("lids"));
 
 // The nasal wall crosses the strip shared by the cheek and lower lid.
 // ESTIMATE: round that seam over one reference head cell (1.4 mm on a
 // 32.6 mm nose). The columella and wings have room for wider joins.
-const nose = union(share(0.3, "nose"),
-  union(share(0.2, "nose"), union(share(1.4 / 16.3, "nose"), cheek, "nose"), "columella"),
-  pair("noseWing"));
+const dorsum = union(joins.nose, cheek, "nose");
+const lobule = union(share(1 / 16.3, "nose"), dorsum, "noseTip");
+const nose = union(share(0.6 / 16.3, "nose"),
+  union(joins.noseWing,
+    union(joins.columella, lobule, "columella"),
+    pair("noseWing")),
+  pair("noseRim"));
 
-// Cut away only the part of the hollow outside the ear's own skin.
-const head = cut(share(0.11, "nostril"),
-  cut(share(0.4 / 13.7, "ear"),
-    union(share(0.5091, "ear"), nose, pair("ear")),
-    cut(0, pair("earHollow"), pair("ear"))),
+// The pinna shields the shell from the head clearance cut. The concha
+// cuts the plate itself. The meatus then enters its exposed floor.
+const pinna = cut(joins.earCut,
+  union(share(1 / 13.7, "ear"),
+    union(share(2.5 / 13.7, "ear"), "ear", "conchaBack"),
+    "helix"),
+  "helixGroove");
+const ears = cut(joins.earCut,
+  union(joins.ear, nose, pair(pinna)),
+  cut(0, pair("earHollow"), pair(pinna)));
+const bowls = cut(joins.earCut, ears, pair("concha"));
+const head = cut(joins.nostrilCut,
+  cut(joins.earCut, bowls, pair("earCanal")),
   pair("nostril"));
+
+// The paired blades lie on the rib cage. The groove between the
+// erectors stays central even when the armholes differ. ESTIMATE the
+// transition widths at a quarter of each half span, narrower under
+// the patellar pole where the ligament returns to the tibia.
+const back = cut(share(0.25, "spinalGroove"),
+  union(share(0.25, "scapula"), "trunk", pair("scapula")),
+  "spinalGroove");
+const torso = recessed(
+  union(joins.relief("costalMargin"), back, pair("costalMargin")),
+  "umbilicus",
+);
+const knee = cut(share(0.2, "infrapatellarHollow"),
+  union(share(0.25, "patella"), "leg", "patella"),
+  "infrapatellarHollow");
 
 // The trunk ends inside the head. Open both before cutting the oral lining.
 const sockets = cut(share(0.4 / 15.85, "lids"),
-  union(share(0.3569, "head"), "trunk", head), pair("globe"));
+  union(joins.neck, torso, head), pair("globe"));
 
 // The slit continues into the oral lining. Join those walls with the same
 // transition as the lips, then round just the exposed rim of the opening.
-const mouth = union(share(1 / 25, "lips"), "lipSlit", "mouth.sac");
+const mouth = union(joins.lips, "lipSlit", "mouth.sac");
 
 /**
  * How the parts of every person's skin join. Parts with a reflection are the
@@ -91,10 +121,12 @@ const mouth = union(share(1 / 25, "lips"), "lipSlit", "mouth.sac");
  * steep join narrower than the cells of the coarser part would break into teeth. A
  * cut is as sharp as the rim of a lid, the sharpest edge of the skin.
  */
-export const HUMAN_SKIN_ASSEMBLY: IHumanSkinNode = union(share(0.1836, "leg"),
-  union(share(0.2298, "arm"),
+export const HUMAN_SKIN_ASSEMBLY: IHumanSkinNode = union(joins.hip,
+  union(joins.shoulder,
     cut(share(0.4 / 25, "lips"), sockets, mouth),
     pair(hand)),
-  pair(union(share(1.1377, ...TOES), union(share(1.2117, "foot"), "leg", "foot"), union(share(0.5, ...TOES), ...TOES.map(digit))),
-    share(0.0514, "leg")),
+  pair(union(joins.toes,
+    union(joins.ankle, knee, foot),
+    union(share(0.5, ...TOES), ...TOES.map(digit))),
+  joins.groin),
 );

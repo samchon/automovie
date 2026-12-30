@@ -1,30 +1,35 @@
 import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeValve as Valve } from "../../models/architecture/structure/AutoMovieArchetypeValve";
+import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { STOCK_ROUGHNESS } from "../authored-measures/STOCK_ROUGHNESS";
 import { authoredLimit } from "../authored-measures/authoredLimit";
-import { builtCount } from "../authored-measures/builtCount";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
+import { countLimit } from "../authored-measures/countLimit";
 import { quantity } from "../authored-measures/quantity";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { sized } from "../part-templates/mechanism/sized";
+import { repeatedRow } from "../part-templates/repeatedRow";
 import { roundRod } from "../part-templates/roundRod";
 import { VALVE_COLORS } from "../plumbing-fixtures/VALVE_COLORS";
 import { VALVE_MODELS } from "../plumbing-fixtures/VALVE_MODELS";
 import { VALVE_UNITS } from "../plumbing-fixtures/VALVE_UNITS";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
-import { geared } from "../rig-ties/geared";
+import { AutoMovieArchetypeDrive as Drive } from "../../templates/AutoMovieArchetypeDrive";
 import { dressOf } from "../sport-parts/dressOf";
 import { roundSite } from "./roundSite";
 
-type Dimension = Valve.Dimension | "wheelTurn";
+type Dimension = Valve.Dimension | "wheelTurn" | "spokes";
 type Measure = IStandingBodies.Measure;
 
 const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
   ...VALVE_UNITS,
   wheelTurn: "degrees",
+  spokes: "",
 };
 
 const ENDS = [
@@ -43,9 +48,9 @@ export function declareValvePart(
     colors: chosen,
     ...stated
   } = params;
-  const count: number = builtCount(spokes, 1);
   const colors = { ...VALVE_COLORS, ...chosen };
   const defaults: Readonly<Partial<Record<Dimension, number>>> = {
+    spokes,
     ...Valve.REFERENCE[model],
     ...(source === "published" ? VALVE_MODELS[model] : {}),
   };
@@ -54,6 +59,7 @@ export function declareValvePart(
       family: "valve",
       units: UNITS,
       limits: {
+        spokes: countLimit(1, "A spoke holds the rim of the wheel.", MOST_COPIES),
         bore: authoredLimit("m", "The valve pipe has a bore."),
         height: authoredLimit("m", "The valve stands above the pipe axis."),
         wheel: authoredLimit("m", "The handwheel has a diameter."),
@@ -141,6 +147,7 @@ export function declareValvePart(
       spokeDiameter,
       mass,
       wheelTurn,
+      spokes: count,
     }) => {
       const inner: Measure = M.times(0.5, bore);
       const outer: Measure = M.plus(inner, pipeWall);
@@ -218,28 +225,44 @@ export function declareValvePart(
           weight: { type: "allocated" },
         },
       };
-      for (let i: number = 0; i < count; ++i) {
-        const angle: number = (360 * i) / count;
-        const s: Measure = M.sine(angle);
-        const c: Measure = M.cosine(angle);
-        wheelSolids[`spoke-${i}`] = {
-          shape: roundRod(spokeLength, spokeRadius),
-          at: [M.times(stemRadius, c), hubY, M.times(stemRadius, s)],
-          turn: [
-            M.times(Math.SQRT1_2, s),
-            0,
-            M.times(-Math.SQRT1_2, c),
-            Math.SQRT1_2,
-          ],
-          material: "steel",
-          color: colors.wheel,
-          weight: { type: "allocated" },
-          drawing: dressOf(FITTING_DETAILS.valve, "spoke"),
-        };
-      }
+      const identity = { xyz: [0, 0, 0] as const, xyzw: [0, 0, 0, 1] as const };
+      const spokeDrawing = dressOf(FITTING_DETAILS.valve, "spoke");
+      const singleSpoke: IAutoMoviePartAssembly = A.assemble({
+        base: "root",
+        uses: {
+          root: A.use(
+            A.frame({
+              base: { frame: identity, accepts: "base" },
+              bar: { frame: { xyz: [stemRadius, 0, 0], type: "facing", ...facing("+x") }, accepts: "support" },
+            }),
+          ),
+          bar: A.use(
+            A.leaf({
+              element: {
+                shape: roundRod(spokeLength, spokeRadius),
+                material: "steel",
+                color: colors.wheel,
+                roughness: STOCK_ROUGHNESS,
+                weight: { type: "allocated" },
+              },
+              ports: { origin: { frame: identity, accepts: "base" } },
+              ...(spokeDrawing !== undefined ? { drawing: spokeDrawing } : {}),
+            }),
+          ),
+        },
+        joins: {
+          bar: A.fixed(A.ref("root", "bar"), A.ref("bar", "origin")),
+        },
+        ports: { base: A.ref("root", "base") },
+      });
+      const spokesRing: IAutoMoviePartAssembly = repeatedRow(
+        "spoke",
+        singleSpoke,
+        { shape: { type: "circle" }, count, least: 0 },
+        [],
+      );
       return declareStandingBodies({
         base: "body",
-        counts: { spokes: { count: spokes, least: 1, reason: "A spoke holds the rim of the wheel." } },
         bodies: {
           body: { solids: bodySolids },
           wheel: {
@@ -261,6 +284,13 @@ export function declareValvePart(
             },
           },
         },
+        mounts: {
+          spokes: {
+            body: "wheel",
+            at: [0, hubY, 0],
+            part: spokesRing,
+          },
+        },
         joints: {
           wheel: {
             type: "hinge",
@@ -280,11 +310,14 @@ export function declareValvePart(
         },
         rig: {
           couplings: [
-            geared<string>("gate", "wheel", M.over(stemLead, 360)),
+            Drive.follow(
+              { id: "gateGear", leader: "wheel", follower: "gate" },
+              { operator: "/", left: stemLead, right: 360 },
+            ),
           ],
         },
         totalKg: mass,
-      });
+      }, "growth");
     },
   );
 }

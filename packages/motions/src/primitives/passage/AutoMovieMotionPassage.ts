@@ -2,7 +2,6 @@ import type {
   IAutoMovieDirections,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
-  IAutoMovieNumberSum,
   IAutoMovieStagingAimFrame,
   IAutoMovieStagingApproach,
   IAutoMovieStagingBase,
@@ -23,14 +22,19 @@ import { approached } from "../../internal/statement/approached";
 import { balancing } from "../../internal/statement/balancing";
 import { based } from "../../internal/statement/based";
 import { carried } from "../../internal/statement/carried";
+import { clockNumber } from "../../internal/statement/clockNumber";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
 import { facing } from "../../internal/statement/facing";
+import { goalInterval } from "../../internal/statement/goalInterval";
+import { isMoment } from "../../internal/statement/isMoment";
 import { joined } from "../../internal/statement/joined";
 import { located } from "../../internal/statement/located";
 import { measured } from "../../internal/statement/measured";
 import { posed } from "../../internal/statement/posed";
 import { settled } from "../../internal/statement/settled";
+import { sharedMoment } from "../../internal/statement/sharedMoment";
+import { sharedNumber } from "../../internal/statement/sharedNumber";
 import { stated } from "../../internal/statement/stated";
 import { stood } from "../../internal/statement/stood";
 import { supported } from "../../internal/statement/supported";
@@ -175,7 +179,7 @@ export namespace AutoMovieMotionPassage {
        * @exclusiveMinimum 0
        * @maximum 1
        */
-      readonly share: number | IAutoMovieNumberSum;
+      readonly share: IAutoMovieStagingNumber;
     }
 
     /** One contact of an end. */
@@ -185,10 +189,10 @@ export namespace AutoMovieMotionPassage {
        *
        * @minimum 0
        */
-      readonly from: number | IAutoMovieNumberSum;
+      readonly from: IAutoMovieStagingNumber;
 
       /** Share at which it ends. A stated number beyond 1 lasts into the next pass. */
-      readonly to: number | IAutoMovieNumberSum;
+      readonly to: IAutoMovieStagingNumber;
     }
 
     /** Joints of a limb over the pass, as a base. */
@@ -215,7 +219,7 @@ export namespace AutoMovieMotionPassage {
          * @minimum 0
          * @maximum 1
          */
-        readonly share: number | IAutoMovieNumberSum;
+        readonly share: IAutoMovieStagingNumber;
 
         /**
          * The joints.
@@ -244,8 +248,10 @@ export namespace AutoMovieMotionPassage {
    */
   export function steps(props: ISteps): IAutoMovieStagingGroup {
     const { location } = props;
+    const arrives = props.arrives === undefined || props.carrier === null || props.rests === undefined
+      ? props.arrives : sharedMoment("@Passage/arrives", props.arrives);
     return act(props, (
-      { ends, period, count, shift, loads, beside, carrier, rests, arrives, balanced },
+      { ends, period, count, shift, loads, beside, carrier, rests, balanced },
     ) => ({
       moments: [after("end", edge("way/pass", "end"), 0)],
       way: [
@@ -262,7 +268,11 @@ export namespace AutoMovieMotionPassage {
               : located(location, list.map(({ to, a, b, ...join }: ISteps.IBeside, index: number): StatementDraft =>
                 joined(
                   `${id}${kind}${index}`,
-                  during(edge("pass", "begin"), to ?? edge("pass", "end")),
+                  during(
+                    edge("pass", "begin"),
+                    to === undefined ? edge("pass", "end")
+                      : sharedMoment(`@Passage/${kind}${index}.to`, to, true, "clock"),
+                  ),
                   a,
                   facing(b),
                   join,
@@ -281,7 +291,11 @@ export namespace AutoMovieMotionPassage {
                   standing(id, index, stand, !hangs || index !== 0 ? null
                     : hangs === "pass" ? edge("pass", "begin") : edge(`${id}${contacts.length - 1}`, "end", -1))),
                 ...(limb === null ? [] : [swung(id, limb)]),
-                ...(over === undefined ? [] : [settled(`${id}Over`, shareOf("pass", over.share), over)]),
+                ...(over === undefined ? [] : [settled(
+                  `${id}Over`,
+                  shareOf("pass", clockNumber("@Passage/over.share", over.share, true)),
+                  over,
+                )]),
               ]),
             });
           }),
@@ -289,9 +303,18 @@ export namespace AutoMovieMotionPassage {
         ...beside.map((
           { from, to, a, b, ...join }: IContact,
           index: number,
-        ): StatementDraft => joined(`beside${index}`, during(from, to), a, facing(b), join)),
+        ): StatementDraft => joined(
+          `beside${index}`,
+          during(
+            sharedMoment(`@Passage/beside${index}.from`, from, undefined, "clock"),
+            to === null ? null : sharedMoment(`@Passage/beside${index}.to`, to, undefined, "clock"),
+          ),
+          a,
+          facing(b),
+          join,
+        )),
         ...(carrier === null ? [] : [carried(carrier, during(at("begin"), arrives ?? at("end")))]),
-        ...(rests === undefined ? [] : [settled("rests", arrives === undefined ? at("end") : during(arrives, at("end")), rests)]),
+        ...(rests === undefined ? [] : [settled("rests", arrives === undefined ? at("end") : goalInterval(arrives, at("end")), rests)]),
         ...balancing(balanced, during(at("begin"), at("end"))),
       ],
     }));
@@ -317,6 +340,9 @@ export namespace AutoMovieMotionPassage {
      * @multipleOf 1
      */
     readonly count: number;
+
+    /** Emit a separate instant for every position in every pass. Defaults to true. With false, refer to the position by name and zero-based `pass`. */
+    readonly numbered?: boolean;
   }
   export namespace IRepeat {
     /** What goes through its positions together. Its shares count from its own phase. */
@@ -336,10 +362,10 @@ export namespace AutoMovieMotionPassage {
 
       /**
        * Share of each later approach that may precede the previous arrival on shared
-       * coordinates, from 0 to one half. Omit for the continuous pass (one fifth).
-       * Give 0 to stop at each position. Holds and reversals still come to rest.
+       * coordinates, from 0 to one half. 0 stops at each position, and more goes through
+       * them without a stop. Holds and reversals still come to rest.
        */
-      readonly overlap?: IAutoMovieStagingNumber;
+      readonly overlap: IAutoMovieStagingNumber;
 
       /** What touches in every pass alone, such as a foot that steps out, or that stays from one pass into the next. What stays all the time is stated beside the act. */
       readonly contacts: readonly AutoMovieMotionReach.IRepeat.ITouch[];
@@ -372,7 +398,7 @@ export namespace AutoMovieMotionPassage {
        * @exclusiveMinimum 0
        * @maximum 1
        */
-      readonly share: number | IAutoMovieNumberSum | IAutoMovieInstantReference;
+      readonly share: IAutoMovieStagingNumber | IAutoMovieInstantReference;
 
       /**
        * Share until which it stays so. Absent, it only passes.
@@ -380,7 +406,7 @@ export namespace AutoMovieMotionPassage {
        * @exclusiveMinimum 0
        * @maximum 1
        */
-      readonly until?: number | IAutoMovieNumberSum;
+      readonly until?: IAutoMovieStagingNumber;
 
       /**
        * Total of which both shares are parts, such as the seconds of the pass where they are
@@ -388,7 +414,7 @@ export namespace AutoMovieMotionPassage {
        *
        * @exclusiveMinimum 0
        */
-      readonly of?: number | IAutoMovieNumberSum;
+      readonly of?: IAutoMovieStagingNumber;
 
       /** Ends that are at a target there, such as a hand at the shoulder. Absent, none. */
       readonly ends?: readonly AutoMovieMotionReach.ITarget[];
@@ -404,13 +430,13 @@ export namespace AutoMovieMotionPassage {
    * A foot that taps keeps its heel in contact, and its other frames come back in every pass.
    *
    * @returns The act with the moments `begin` and `end`. Its passes are the cycle `pass`. A
-   *   position `low` comes at the moments `way/low0`, `way/low1` and so on, one for each pass.
+   *   position `low` by default comes at the moments `way/low0`, `way/low1` and so on, one for each pass.
    *   Each position name and pass must spell a distinct moment id; a duplicate is reported by the
    *   compiler.
    */
   export function repeat(props: IRepeat): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ parts, period, count }) => ({
+    return act(props, ({ parts, period, count, numbered = true }) => ({
       moments: [after("end", edge("way/pass", "end"), 0)],
       way: [
         {
@@ -419,13 +445,13 @@ export namespace AutoMovieMotionPassage {
             { phase, symmetries, ...part }: IRepeat.IPart,
           ) => stated({ phase, symmetries, statements: located(location, taken(part)) })),
         },
-        ...parts.flatMap(({ positions }: IRepeat.IPart) => positions.flatMap((
+        ...(numbered ? parts.flatMap(({ positions }: IRepeat.IPart) => positions.flatMap((
           { name }: IRepeat.IPosition,
         ): readonly StatementDraft[] =>
           Array.from({ length: count }, (
             _: unknown,
             pass: number,
-          ): StatementDraft => after(`${name}${pass}`, { ...at(name), pass }, 0)))),
+          ): StatementDraft => after(`${name}${pass}`, { ...at(name), pass }, 0)))) : []),
       ],
     }));
   }
@@ -468,7 +494,7 @@ export namespace AutoMovieMotionPassage {
        * @exclusiveMinimum 0
        * @exclusiveMaximum 1
        */
-      readonly share: number;
+      readonly share: IAutoMovieStagingNumber;
     }
 
     /** Turns between leaving and landing. */
@@ -493,14 +519,19 @@ export namespace AutoMovieMotionPassage {
    * Where the body lands follows from `lands`. Its speed at the start follows from that
    * place, the time in the air and the weight.
    *
-   * @returns The act with the moments `begin`, `low`, `leave`, `air`, `land` and `end`.
+   * @returns The moments `begin`, `low`, `leave`, `air` and `land`, plus `end` for a finite stay.
    */
   export function jump(props: IJump): IAutoMovieStagingGroup {
     return act(props, (
       { leaves, lands, crouches, low, pushes, flies, air, turns, lasts: stays },
     ) => {
       const { moments, end } = lasts("land", stays);
-      const flown: IAutoMovieInstantReference = { type: "between", from: at("leave"), to: at("land"), share: air.share };
+      const flown: IAutoMovieInstantReference = {
+        type: "between",
+        from: at("leave"),
+        to: at("land"),
+        share: air.share,
+      };
       return {
         moments: [comes("low", at("begin"), crouches), comes("leave", at("low"), pushes), comes("land", at("leave"), flies), after("air", flown, 0), ...moments],
         way: [
@@ -511,7 +542,7 @@ export namespace AutoMovieMotionPassage {
           ...lands.map((
             { a, b, ...join }: IAutoMovieMotionJoin,
             index: number,
-          ): StatementDraft => joined(`lands${index}`, during(at("land"), end), a, facing(b), { ...join, begin: approached(join.begin, at("leave")) })),
+          ): StatementDraft => joined(`lands${index}`, during(at("land"), end), a, facing(b), join, "frames", at("leave"))),
           ...(turns === null ? [] : [turned("turns", at("leave"), at("land"), turns)]),
           ...stood(during(at("begin"), at("low")), at("low"), low, "Low"),
           ...stood(during(at("leave"), at("air")), at("air"), air, "Air"),
@@ -554,8 +585,15 @@ export namespace AutoMovieMotionPassage {
       /** Its name, without a slash. `begin` and `end` are taken. */
       readonly name: string;
 
-      /** When it comes, counted from the beat before, the first one from the begin. In a flight the weight gives the height with it. */
+      /** When it comes. In a flight the weight gives the height with it. */
       readonly arrives: AutoMovieMotionWhen;
+
+      /**
+       * Earlier beat or `begin` from which to count the duration in `arrives`.
+       * Absent, count from the preceding beat or the begin for the first one.
+       * The preceding beat must still come no later than this one.
+       */
+      readonly after?: string;
 
       /**
        * Beat, or `begin`, at which root and further frames set out for it. The first beat that
@@ -615,37 +653,44 @@ export namespace AutoMovieMotionPassage {
    */
   export function course(props: ICourse): IAutoMovieStagingGroup {
     return act(props, ({ beats, contacts, balanced }) => {
-      const before = (index: number): IAutoMovieInstantReference => at(beats[index - 1]?.name ?? "begin");
-      const moment = (one: ICourse.IMoment): IAutoMovieInstantReference => (typeof one === "string" ? at(one) : one);
+      const boundaries = [at("begin"), ...beats.map(({ name }) => at(name))];
+      const moment = (field: string, one: ICourse.IMoment): IAutoMovieInstantReference =>
+        typeof one === "string" ? at(one) : sharedMoment(`@Passage/${field}`, one, undefined, "clock");
       const spanned = (
+        id: string,
         { from, to }: ICourse.ISpan,
-      ): IAutoMovieStagingInterval => during(moment(from), to === null ? null : moment(to));
+      ): IAutoMovieStagingInterval => during(moment(`${id}.from`, from), to === null ? null : moment(`${id}.to`, to));
       return {
         moments: [...beats.map((
-          { name, arrives }: ICourse.IBeat,
+          { name, arrives, after: origin }: ICourse.IBeat,
           index: number,
-        ): StatementDraft => comes(name, before(index), arrives)), after("end", before(beats.length), 0)],
+        ): StatementDraft => {
+          const previous = boundaries[index]!;
+          if (origin === undefined) return comes(name, previous, arrives);
+          const beat = comes(name, at(origin), arrives);
+          return { ...beat, bounds: [{ after: previous, least: 0 }, ...beat.bounds!] };
+        }), after("end", boundaries.at(-1)!, 0)],
         way: [
           ...contacts.map((
             { from, to, sets, a, b, ...join }: ICourse.IContact,
             index: number,
           ): StatementDraft =>
-            joined(`touch${index}`, spanned({ from, to }), a, facing(b), sets === null ? join : { ...join, begin: approached(join.begin, at(sets)) })),
+            joined(`touch${index}`, spanned(`touch${index}`, { from, to }), a, facing(b), join, "frames", sets === null ? undefined : at(sets))),
           ...balanced.map((
             { bodies, ...span }: ICourse.IBalance,
             index: number,
-          ): StatementDraft => measured(`balance${index}`, spanned(span), { type: "support", bodies }, { least: 0 })),
+          ): StatementDraft => measured(`balance${index}`, spanned(`balance${index}`, span), { type: "support", bodies }, { least: 0 })),
           ...beats.flatMap((
             { name, sets, turns, joints, root, named, free, bends = [] }: ICourse.IBeat,
             index: number,
           ): readonly StatementDraft[] => [
             ...(turns === null ? [] : [turned(`turns${index}`, at(turns.from), at(name), turns)]),
-            ...based(during(before(index), at(name)), at(name), joints, `At${index}`),
-            ...posed(at(name), { root, named, free }, `At${index}`, sets === null ? undefined : at(sets)),
+            ...based(during(boundaries[index]!, at(name)), at(name), joints, `At${index}`),
+            ...posed(at(name), { root, named, free }, `At${index}`, sets === null ? undefined : at(sets), true),
             ...bends.map((
               bend: IAutoMovieMotionBend,
               order: number,
-            ): StatementDraft => ({ ...valued(`bend${order}At${index}`, at(name), bend), ...(sets === null ? {} : { approach: { from: at(sets) } }) })),
+            ): StatementDraft => ({ ...valued(`bend${order}At${index}`, at(name), bend), ...(sets === null ? {} : { approach: { from: at(sets), omitAtArrival: true } }) })),
           ]),
         ],
       };
@@ -753,24 +798,32 @@ export namespace AutoMovieMotionPassage {
 
   /** One part of a pass that repeats. */
   function taken(
-    { id, positions, overlap = 0.2, contacts, balanced = [], joints }: Omit<IRepeat.IPart, "phase" | "symmetries">,
+    { id, positions, overlap: amount, contacts, balanced = [], joints }: Omit<IRepeat.IPart, "phase" | "symmetries">,
   ): readonly StatementDraft[] {
+    const overlap: IAutoMovieStagingNumber = sharedNumber("@Passage/overlap", amount, true);
     const left = (index: number): string => `${id}Left${index}`;
     const shareIn = (
-      value: number | IAutoMovieNumberSum | IAutoMovieInstantReference,
-      of?: number | IAutoMovieNumberSum,
-    ): IAutoMovieInstantReference => typeof value === "number" || value.type === "sum"
-      ? shareOf("pass", value, true, of) : value;
+      value: IAutoMovieStagingNumber | IAutoMovieInstantReference,
+      of?: IAutoMovieStagingNumber,
+      passed?: true,
+    ): IAutoMovieInstantReference => isMoment(value)
+      ? value : shareOf("pass", value, passed, of);
     return [
       ...positions.flatMap((
         { name, share: arrives, until, of, root, named, ends = [], bends }: IRepeat.IPosition,
         index: number,
       ): readonly StatementDraft[] => {
-        const arrival = shareIn(arrives, of);
-        const byName = typeof arrives !== "number" && arrives.type !== "sum";
-        const reached = byName ? at(name) : arrival;
-        const leaves = until === undefined ? reached : shareIn(until, of);
-        const when = until === undefined ? reached : during(reached, leaves);
+        const key: string = `@Passage/position${index}`;
+        const total = of === undefined ? undefined : sharedNumber(`${key}.of`, of, true);
+        const arrival: IAutoMovieInstantReference = isMoment(arrives)
+          ? sharedMoment(`${key}.arrival`, arrives, true)
+          : shareOf("pass", sharedNumber(`${key}.share`, arrives, true), undefined, total);
+        // Goals and the following approach refer to the same two clocks after retiming.
+        const reached = at(name);
+        const leaves: IAutoMovieInstantReference = until === undefined
+          ? reached
+          : shareOf("pass", sharedNumber(`${key}.until`, until, true), undefined, total);
+        const when = until === undefined ? reached : goalInterval(reached, at(left(index)));
         // The overlap is within one pass. The first departure uses the preceding pass's end.
         const approach: IAutoMovieStagingApproach = index === 0
           ? { from: { ...at(left(positions.length - 1)), later: -1 } }
@@ -798,7 +851,19 @@ export namespace AutoMovieMotionPassage {
       ...balanced.map((
         { bodies, from, to, of }: IRepeat.IBalance,
         index: number,
-      ): StatementDraft => measured(`${id}Balance${index}`, during(shareIn(from, of), shareIn(to, of)), { type: "support", bodies }, { least: 0 })),
+      ): StatementDraft => {
+        const name: string = `@Passage/balance${index}`;
+        const total = of === undefined ? undefined : sharedNumber(`${name}.of`, of, true);
+        return measured(
+          `${id}Balance${index}`,
+          during(
+            sharedMoment(`${name}.from`, shareIn(from, total), true),
+            sharedMoment(`${name}.to`, shareIn(to, total, true), true),
+          ),
+          { type: "support", bodies },
+          { least: 0 },
+        );
+      }),
       ...joints.map((limb: ISteps.ILimb, index: number): StatementDraft => swung(`${id}${index}`, limb)),
     ];
   }
@@ -812,8 +877,8 @@ export namespace AutoMovieMotionPassage {
     return joined(
       `${end}${index}`,
       during(
-        shareOf("pass", from, passedBy(end)),
-        shareOf("pass", to, passedBy(end)),
+        shareOf("pass", clockNumber(`@Passage/stand${index}.from`, from, true), passedBy(end)),
+        shareOf("pass", clockNumber(`@Passage/stand${index}.to`, to, true), passedBy(end)),
       ),
       a,
       facing(b),
@@ -832,7 +897,10 @@ export namespace AutoMovieMotionPassage {
     id: string,
     { body, keys, pace, ramp }: ISteps.ILimb,
   ): StatementDraft {
-    const visits = keys.map(({ share, values }) => ({ at: shareOf("pass", share), values }));
+    const visits = keys.map(({ share, values }, index: number) => ({
+      at: shareOf("pass", clockNumber(`@Passage/${id}Limb.key${index}`, share, true)),
+      values,
+    }));
     return stated({
       type: "base" as const,
       id: `${id}Limb`,

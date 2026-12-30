@@ -45,7 +45,8 @@ export namespace AutoMovieArchetypeKeyRing {
 
   /**
    * The ring as a composable part, at the sizes of {@link REFERENCE} with four keys where
-   * the author states no other.
+   * the author omits the count. Set `keyCount` to zero for the ring alone. Its only site
+   * then is `ringLoop`, and it has no swing controls.
    *
    * It hangs from the ring's middle at the origin and has the places and controls of
    * {@link create}. The reference mass holds for the reference bunch, and any other weighs
@@ -63,14 +64,17 @@ export namespace AutoMovieArchetypeKeyRing {
     extends Readonly<
       Partial<Record<Exclude<Dimension, "keyStep" | "mass">, PartMeasure>>
     > {
+    /** Colours of the built-in pieces, overriding only the named entries of {@link COLORS}. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** The turn round the ring from one key to the next, degrees. */
     readonly keyStep?: number;
 
     /**
-     * Number of keys on the ring; 4 when absent.
+     * Number of keys on the ring. Zero leaves it empty. Omit for four keys.
      *
      * @type uint32
-     * @minimum 1
+     * @minimum 0
      */
     readonly keyCount?: number;
 

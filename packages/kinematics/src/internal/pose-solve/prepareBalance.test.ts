@@ -246,6 +246,55 @@ describe("prepareBalance and factorRows block-diagonal splitting guards", (): vo
     }
   });
 
+  test.each([16, 32])("%i independent slides sharing a shift use a scalar solve with full coupled loads", (count) => {
+    const width = count + 1;
+    const rows = Array.from({ length: count }, (_, i) => {
+      const row = new Float64Array(width);
+      row[0] = i % 2 === 0 ? 1 : -1;
+      row[i + 1] = 1;
+      return row;
+    });
+    const weights = new Float64Array(width).fill(1);
+    const free = new Uint8Array(width).fill(1);
+    const right = Float64Array.from({ length: count }, (_, i) => i + 1);
+    const original = globalThis.Float64Array;
+    for (const fixed of [false, true]) {
+      free[1] = fixed ? 0 : 1;
+      const dense = referenceDenseFactor(Float64Array.from(rows.flatMap((a, i) =>
+        rows.map((b, j) => a[0]! * b[0]! + (i === j ? free[i + 1]! : 0)))), count);
+      const sizes: number[] = [];
+      const run = () => {
+        const balance = prepareBalance(rows, weights, free);
+        assert.equal(new Set(balance.groups).size, 1);
+        assert.deepEqual(balance.repeats, dense.repeats);
+        const before = balance.pull(balance.load(right));
+        const edited = right.slice();
+        edited[0] = edited[0]! + 1;
+        const loads = balance.load(edited);
+        const expected = dense.solve(edited);
+        const after = balance.pull(loads);
+        for (let i = 0; i < count; ++i) {
+          assert.ok(Math.abs(loads[i]! - expected[i]!) < 1e-10);
+          assert.ok(Math.abs(rows[i]![0]! * after[0]! + after[i + 1]! - edited[i]!) < 1e-10);
+          if (i > 0) assert.notEqual(before[i + 1], after[i + 1]);
+        }
+      };
+      try {
+        globalThis.Float64Array = new Proxy(original, {
+          construct(target, args) {
+            const result = Reflect.construct(target, args) as Float64Array;
+            sizes.push(result.length);
+            return result;
+          },
+        });
+        run();
+      } finally {
+        globalThis.Float64Array = original;
+      }
+      assert.equal(sizes.some((length) => length >= count * count), fixed);
+    }
+  });
+
   test.each([16, 32])("%i curved and yielding rows do not widen the pose", (count) => {
     // Each private slack contributes to one row, even when the pose is fixed.
     const solve: (

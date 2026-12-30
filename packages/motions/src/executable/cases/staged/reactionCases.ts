@@ -19,6 +19,7 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { underFeet } from "../../../internal/whole-body/underFeet";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { AXES } from "./AXES";
 import { BREATH_FACES } from "./BREATH_FACES";
@@ -115,10 +116,10 @@ function falls(name: string, onto: "back" | "front", rises: boolean = false): IS
   const [lain, up] = [BEGIN + 1.8, 4] as const;
   const gone = at(STAGE_START.id, lain);
   const way: AutoMovieMotionReaction.IBackFall | AutoMovieMotionReaction.IFrontFall = onto === "back"
-    ? { onto: "back", seated: 0.45, rolls: 0.2, supine: 0.2, rollLean: -45 }
+    ? { onto: "back", seated: 0.45, rolls: 0.2, supine: 0.2, rollLean: -45, seat: -0.54 }
     : { onto: "front", kneels: 0.4, braced: 0.2, prone: 0.2, kneelLean: 35, kneelHip: 35, braceLean: 65, braceElbow: 15, kneeAhead: 0.51, palmOut: 0.24, palmAhead: 1.15 };
   return alone(name, lain + (rises ? up : 0), [
-    AutoMovieMotionReaction.fall({ ...START, id: "falls", notices: 0.16, ...way, ...(rises ? { until: gone } : {}) }),
+    AutoMovieMotionReaction.fall({ ...START, id: "falls", ground: underFeet("a", STAGE_START), notices: 0.16, ...way, ...(rises ? { until: gone } : {}) }),
     ...(onto === "back" ? [
       seen.past("neck", "hips", AXES.up, "falls/seated", { least: limbs.leg(0.269) }), ...SIDES.map((side) => seen.past(`${side}Heel`, "hips", AXES.ahead, "falls/seated", { least: limbs.leg(0.108) })),
       // The head lies behind the seat, and the face looks up.
@@ -127,7 +128,7 @@ function falls(name: string, onto: "back" | "front", rises: boolean = false): IS
       ...SIDES.map((side) => seen.past(`${side}Palm`, GROUND_TOP, AXES.up, "falls/kneels", { least: limbs.arm(0.087) })), seen.past("sternum", GROUND_TOP, AXES.up, "falls/braced", { least: limbs.leg(0.108) }),
       seen.past("head", "hips", AXES.ahead, "falls/prone", { least: limbs.leg(0.431) }), seen.past("headBack", "noseBridge", AXES.up, "falls/prone", { least: 0 }),
     ]),
-    ...(rises ? [AutoMovieMotionFloor.up({ ...START, id: "rises", from: gone, off: "back", still: 0.3 }), ...["hips", "neck"].map((part) => seen.moved(part, STAGE_START.id, "rises/stands", { most: 0.05 }))] : []),
+    ...(rises ? [AutoMovieMotionFloor.up({ ...START, id: "rises", from: gone, off: "back", side: "right", ground: underFeet("a", STAGE_START), form: AutoMovieMotionFloor.FORM, still: 0.3 }), ...["hips", "neck"].map((part) => seen.moved(part, STAGE_START.id, "rises/stands", { most: 0.05 }))] : []),
   ]);
 }
 

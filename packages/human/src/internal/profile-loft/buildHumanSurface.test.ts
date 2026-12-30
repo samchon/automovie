@@ -75,6 +75,21 @@ test("a join measured by a part grows with the body", (): void => {
 test("a join is never narrower than a cell of the part that measures it", (): void => {
   const [thin, cell] = [{ share: 0.01, of: ["arm"] }, 0.5].map((radius) => buildHumanSurface(joined(radius), cross(1)));
   assert.deepEqual(thin!.positions, cell!.positions);
+  assert.deepEqual(thin!.indices, cell!.indices);
+  assert.deepEqual(thin!.normals, cell!.normals);
+});
+
+test("local refinement changes only the declared join's cell floor", (): void => {
+  const read = (radius: IHumanSkinNode.IRadius) => {
+    const { tree, notes } = composeHumanSkin(joined(radius), cross(1));
+    assert.equal(tree.type, "union");
+    return [tree.radius, tree.detail, notes.map(({ node }) => node)];
+  };
+  const round = { share: 0.125, of: ["arm"] };
+  assert.deepEqual(read(round), [0.5, undefined, ["arm"]]);
+  assert.deepEqual(read({ ...round, refine: true }), [0.25, 0.25, []]);
+  assert.deepEqual(read({ ...round, share: 0.01, refine: true }), [0.125, 0.125, ["arm"]]);
+  assert.deepEqual(read({ ...round, share: 0 }), [0, undefined, []]);
 });
 
 test("a right part of its own shapes the right side alone", (): void => {

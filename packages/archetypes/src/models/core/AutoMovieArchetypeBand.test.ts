@@ -3,9 +3,9 @@ import type { IAutoMovieModelBand, IAutoMovieModelFigures, IAutoMovieModelSource
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeBand } from "./AutoMovieArchetypeBand";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
+import { AutoMovieArchetypeBand } from "../../index";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -69,6 +69,7 @@ test("the compiler reports reversed measurements", () => {
     AutoMovieArchetypeBand.of("m", 2, 1, GUESS),
     AutoMovieArchetypeBand.metres(2, 1, GUESS),
   ]) {
+    assert.deepEqual(band, { minimum: 2, maximum: 1, unit: "m", source: GUESS });
     const result = publish(band);
     const faults = requireDrawnFaults(result);
     assert.ok(faults.some(({ path }) => path.includes("length")));
@@ -85,4 +86,33 @@ test("spans observed lengths, skips missing lengths and accepts enclosing bounds
   }
   requireDrawnFaults(publish(AutoMovieArchetypeBand.across(rows, "length", GUESS, { least: 1.5 })));
   requireDrawnFaults(publish(AutoMovieArchetypeBand.across({}, "length", GUESS)));
+});
+
+test("publishes measured ranges and cites the source of an outlying length", () => {
+  const band = AutoMovieArchetypeBand.metres(0.4, 0.6, PAGE);
+  const own = publish(band, 0.8);
+  const { model } = requireArchetypeFixture(own);
+  assert.equal(model.dimensions.length, 0.8);
+  assert.deepEqual(model.provenance.bands.length, {
+    minimum: 0.4, maximum: 0.6, unit: "m", source: PAGE,
+  });
+  assert.ok(own.warnings?.some(({ reason }) => reason.includes("A maker's page: 50 cm")));
+
+  const block = requireArchetypeFixture(compiler.model.compile({
+    type: "model",
+    id: "weighed-block",
+    name: "block",
+    draw: {
+      family: "block", seed: 1, units: { mass: "kg" },
+      bands: { mass: AutoMovieArchetypeBand.of("kg", 2, 4, GUESS) },
+      fixed: { mass: 3 },
+    },
+    parts: [{ id: "block", shape: { type: "box", width: 1, height: 1, depth: 1 }, color: "#975632" }],
+    connections: [{ parent: { part: null }, child: { part: "block" } }],
+    physics: { mass: { dimension: "mass" }, material: "composite", acoustic: "wood" },
+  })).model;
+  assert.equal(block.properties?.mass, 3);
+  assert.deepEqual(block.provenance.bands.mass, {
+    minimum: 2, maximum: 4, unit: "kg", source: GUESS,
+  });
 });

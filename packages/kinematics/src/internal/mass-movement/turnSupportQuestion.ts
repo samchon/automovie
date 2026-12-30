@@ -5,11 +5,8 @@ import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKin
 import type { IContactWrench } from "./IContactWrench";
 import type { ILevelFrame } from "./ILevelFrame";
 import type { ISupportQuestion } from "./ISupportQuestion";
-import { prepareLevelFrame } from "./prepareLevelFrame";
+import { prepareSupportFrame } from "./prepareSupportFrame";
 import { supportRounding } from "./supportRounding";
-
-/** Rounding of a place that comes from a few products. */
-const ROUNDING: number = 64 * Number.EPSILON;
 
 /**
  * Turn what a motion asks of its contacts upright, square to the weight or, where that pulls down, to the force.
@@ -17,20 +14,11 @@ const ROUNDING: number = 64 * Number.EPSILON;
  * @param wrench What the contacts have to give, in world axes.
  */
 export function turnSupportQuestion(
-  { gravity, contacts, centre: about }: Pick<AutoMovieKinematicsMassSupport.IProps, "gravity" | "contacts" | "centre">,
+  { gravity, contacts, centre: about, tolerance }: Pick<AutoMovieKinematicsMassSupport.IProps, "gravity" | "contacts" | "centre"> &
+    Partial<Pick<AutoMovieKinematicsMassSupport.IProps, "tolerance">>,
   wrench: IContactWrench,
+  frame: ILevelFrame = prepareSupportFrame(gravity, wrench.force, V.length(wrench.force)),
 ): ISupportQuestion {
-  const length: number = V.length(wrench.force);
-  const fall: number = V.length(gravity);
-  const up: Vector = fall > 0
-    ? V.scale(gravity, -1 / fall)
-    : { x: 0, y: 1, z: 0 };
-  // Contacts that pull the bodies down are read square to the force instead of the weight.
-  const frame: ILevelFrame = prepareLevelFrame(
-    length > 0 && V.dot(wrench.force, up) <= ROUNDING * length
-      ? V.scale(wrench.force, 1 / length)
-      : up,
-  );
   const origin = contacts[0]?.corners[0] ?? about;
   const relative = (point: Vector): Vector => frame.enter(
     V.subtract(point, origin),
@@ -52,7 +40,7 @@ export function turnSupportQuestion(
     shift: frame.enter(wrench.shift),
   };
   const centre: Vector = relative(about);
-  const near: number = supportRounding(centre, turned);
+  const near: number = Math.min(tolerance ?? Infinity, supportRounding(centre, turned));
   const line: Vector = V.add(centre, asked.shift);
   return {
     origin,
@@ -66,6 +54,7 @@ export function turnSupportQuestion(
       twist: asked.twist,
       height: line.y,
       near,
+      ...(tolerance !== undefined && { tolerance }),
     },
   };
 }

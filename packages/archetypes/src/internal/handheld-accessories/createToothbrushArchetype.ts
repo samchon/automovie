@@ -1,11 +1,13 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMovieCountedGroup, IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeToothbrush } from "../../models/props/equipment/AutoMovieArchetypeToothbrush";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { withCountLimits } from "../authored-measures/withCountLimits";
 import { touching } from "../contact-surfaces/touching";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import type { GroomingPropDrawDimension } from "./GroomingPropDrawDimension";
@@ -33,19 +35,29 @@ export function createToothbrushArchetype(
   const build = { ...TOOTHBRUSH_BUILD, ...params.build };
   const colors = { ...TOOTHBRUSH_COLORS, ...params.colors };
   // The rows from `-X` to `+X`, about the head's middle.
-  const outermost: number = ((build.rows - 1) / 2) * build.rowSpacing;
-  const rows = Array.from({ length: build.rows }, (_, index) => ({
-    id: `tuft${index + 1}`,
-    across: index * build.rowSpacing - outermost,
-  }));
+  const outermost = scaled<never>(
+    scaled<never>(0.5, difference<never>(build.rows, 1)),
+    build.rowSpacing,
+  );
+  const id = "tuft{row}";
+  const across = difference<Scoped>(
+    scaled<Scoped>({ dimension: "{row.previous}" }, build.rowSpacing), outermost,
+  );
   const tuft = scaled<Dimension>(build.tuft, width);
   const { squeeze } = params;
+  const count = {
+    name: "rows", value: build.rows, least: 1, most: MOST_COPIES,
+    reason: "The brush has a row of tufts.",
+  };
+  const draw = withCountLimits(drawCareItem("toothbrush", params, seed), [
+    [count.name, count.value, count.least, count.reason],
+  ]);
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "careItem",
     name: GROOMING_PROP_DRAW_NAMES.toothbrush,
-    draw: drawCareItem("toothbrush", params, seed),
+    draw,
     parts: [
       {
         id: "handle",
@@ -69,47 +81,54 @@ export function createToothbrushArchetype(
         color: colors.head,
         roughness: SURFACE_ROUGHNESS.mouldedPlastic,
       },
-      ...rows.map(({ id }) => ({
-        id,
-        shape: {
-          type: "cylinder" as const,
-          radius: scaled<Dimension>(0.5, tuft),
-          height: bristleHeight,
-        },
-        color: colors.tufts,
-        roughness: SURFACE_ROUGHNESS.bristles,
-        ...(squeeze === undefined ? {} : { yields: squeeze }),
-      })),
     ],
-    repeats: rows.map(({ id, across }) => ({
-      parts: [id],
-      at: {
-        part: "head",
-        align: { y: "max" as const },
-        offset: { x: scaled<Dimension>(across, width) },
-      },
-      course: {
-        type: "line" as const,
-        along: "z" as const,
-        align: "center" as const,
-        // The tufts keep the border at the head's ends that they keep at its sides.
-        length: difference<Dimension>(
-          headLength,
-          scaled(1 - 2 * outermost, width),
-        ),
-      },
-      spacing: { least: sum<Dimension>(tuft, quantity("tuftGap")) },
-    })),
     connections: [
       {
         parent: { part: null, offset: { z: length } },
         child: { part: "head", align: { y: "min", z: "max" } },
       },
-      ...rows.map(({ id }) => ({
-        parent: { part: null },
-        child: { part: id, align: { y: "min" as const } },
-      })),
     ],
+    groups: [{
+      index: "row",
+      first: 1,
+      count,
+      each: {
+        parts: [{
+          id,
+          shape: {
+            type: "cylinder" as const,
+            radius: scaled<Dimension>(0.5, tuft),
+            height: bristleHeight,
+          },
+          color: colors.tufts,
+          roughness: SURFACE_ROUGHNESS.bristles,
+          ...(squeeze === undefined ? {} : { yields: squeeze }),
+        }],
+        repeats: [{
+          parts: [id],
+          at: {
+            part: "head",
+            align: { y: "max" as const },
+            offset: { x: scaled<Scoped>(across, width) },
+          },
+          course: {
+            type: "line" as const,
+            along: "z" as const,
+            align: "center" as const,
+            // The tufts keep the border at the head's ends that they keep at its sides.
+            length: difference<Dimension>(
+              headLength,
+              scaled(difference<never>(1, scaled<never>(2, outermost)), width),
+            ),
+          },
+          spacing: { least: sum<Dimension>(tuft, quantity("tuftGap")) },
+        }],
+        connections: [{
+          parent: { part: null },
+          child: { part: id, align: { y: "min" } },
+        }],
+      },
+    }],
     sites: touching([
       {
         id: "grip",
@@ -141,4 +160,5 @@ export function createToothbrushArchetype(
   };
 }
 
+type Scoped = Dimension | IAutoMovieCountedGroup.Index;
 type Dimension = GroomingPropDrawDimension;

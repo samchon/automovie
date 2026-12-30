@@ -1,6 +1,7 @@
 import { test } from "vitest";
 
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { readPart } from "../../../internal/test/archetypes/readPart";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeDeskMonitor as Monitor } from "./AutoMovieArchetypeDeskMonitor";
@@ -63,6 +64,26 @@ test("turns the socket of a monitor with its panel, where a cord is fixed", () =
       "socket raised",
     );
   }));
+
+test("only the fitted panels have buttons and each stops at its own stroke", () => {
+  readPart(Monitor.part(), (one) => one.omits("secondPowerButton", "powerButton3"));
+  const three = Monitor.part({
+    panels: 3, columnTravel: 0.075, buttonTravel: 0.002, tiltForward: 9, tiltBack: 14,
+  });
+  readObjects({ three }, ({ site }) => {
+    const pressed = { height: 0.075, powerButton3: 0.002 };
+    assertTriple(site("three", "powerButton3", pressed).at, [-0.3775, 0.198, 0.0625], "third button");
+    assertTriple(site("three", "secondPowerButton", pressed).at, [0.1925, 0.196, 0.0625], "middle button");
+    for (const tilt of [-14, 9]) {
+      const angle = tilt * Math.PI / 180;
+      assertTriple(site("three", "face3", { tilt }).out, [0, -Math.sin(angle), Math.cos(angle)], "third panel");
+    }
+  });
+  readPart(three, (monitor) => {
+    monitor.omits("powerButton4");
+    monitor.refuses({ height: 0.076 }, { tilt: -15 }, { tilt: 10 }, { powerButton3: 0.0021 });
+  });
+});
 
 test("counts the panels of a monitor from the right", () =>
   readObjects({ monitor: Monitor.part({ kind: "dualStand", panels: 3 }) }, ({ site }) => {

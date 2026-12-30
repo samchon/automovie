@@ -2,6 +2,7 @@ import type { IAutoMovieModelReader } from "@automovie/interface";
 
 import type { IPathTree } from "../path-tree/IPathTree";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
+import { installationKey } from "./installationKey";
 
 /**
  * Tell one input of a layout from another. A placed model stands there by its publication,
@@ -16,6 +17,7 @@ export function environmentKey(
     postures,
     unavailable,
     parts,
+    riding,
     layouts,
     ways,
     spaceSights,
@@ -26,11 +28,15 @@ export function environmentKey(
   }: IEnvironmentInput,
 ): object {
   return { source, scope, unavailable, models: nameTree(models),
-    ...(postures && { postures: Array.from(postures, ([id, { sample, frame }]) => [id, sample.state, frame]) }),
+    ...(postures && { postures: Array.from(postures, ([id, { sample, frame, slide }]) =>
+      [id, sample.state, frame, slide]) }),
     ...(ways && { ways: ways.map(({ path, track, sections }) => ({
       path, track, sections: sections.map((section) => section.source),
     })) }),
-    ...(parts && { parts: parts.map(({ model, ...rest }) => ({ ...rest, model: nameModel(model) })) }),
+    ...(parts && { parts: parts.map(({ model, installation, ...rest }) => ({
+      ...rest, model: nameModel(model), ...(installation && { installation: installationKey(installation) }),
+    })) }),
+    ...(riding?.length && { riding }),
     ...(layouts && { layouts: layouts.map(({ path, frame, iterations, input }) => ({
       path, frame, iterations, input: input.key ?? environmentKey(input),
     })) }),

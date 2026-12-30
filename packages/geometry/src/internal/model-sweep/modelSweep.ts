@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelSweepSample,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBox,
+  IAutoMovieRigForm,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -30,8 +31,8 @@ import { sweepSeparated } from "./sweepSeparated";
 
 /**
  * Find the first contact on the way between two states. Boxes that one hinge or slide
- * carries are solved exactly. Every other solid, chain of joints and bent transmission,
- * and each pair whose exact roots cannot be told apart, is advanced by its gap.
+ * carries are solved exactly. Every other solid, chain of joints, bent transmission and
+ * part whose shape a channel changes, and each pair whose exact roots cannot be told apart, is advanced by its gap.
  *
  * An end past its stop is told and swept as asked. An obstacle that cannot be read and a
  * moving part without a collider are told and left out.
@@ -104,7 +105,22 @@ export function modelSweep(
       held.add(id);
     frames.set(id, parent === null ? rest : compose(frames.get(parent)!, rest));
   }
-  if (!moves) return clear;
+  // A channel that stays keeps the shape that it gives, also away from rest.
+  for (const id of Object.keys(start)) if (!Object.hasOwn(fixed, id)) fixed[id] = start[id]!;
+  /** The form of each part whose shape changes on the way, by its place in the drawing order. */
+  const changing: Map<number, IAutoMovieRigForm> = new Map();
+  const formOf: Map<string, IAutoMovieRigForm> = new Map();
+  for (const { form } of record.forms ?? []) {
+    const value: number = start[form.channel]![0]!;
+    if (moments.some((moment) => moment.state[form.channel]![0] !== value))
+      for (const id of form.replace) formOf.set(id, form);
+  }
+  if (formOf.size)
+    for (const [index, { id }] of record.model.parts.entries()) {
+      const form: IAutoMovieRigForm | undefined = formOf.get(id);
+      if (form && Object.hasOwn(record.solids, id) && record.solids[id]!.length) changing.set(index, form);
+    }
+  if (!moves && !changing.size) return clear;
   // Remove just the variable coordinates. A fixed descendant then rides
   // its ancestor rigidly and a stationary support has no carrier at all.
   const base: ReturnType<typeof pose> = pose(fixed);
@@ -134,17 +150,22 @@ export function modelSweep(
   /** Pairs that need the advance, with the first moment at which their enclosing boxes meet. */
   const pending: [ISweepPair, ISweepRoot | null][] = [];
   for (const [index, part] of record.model.parts.entries()) {
+    if (changing.has(index)) {
+      // No box root holds while the box itself changes, so its gap is advanced.
+      for (const [i] of obstacles) {
+        const pair: ISweepPair = { part: index, shape: null, obstacle: i };
+        every.push(pair);
+        pending.push([pair, null]);
+      }
+      continue;
+    }
     if (!Object.hasOwn(record.links, part.id)) continue;
     const carrier: string | null | undefined = carriers.get(
       record.links[part.id]!,
     );
     if (carrier === undefined) continue;
     const shapes: readonly IAutoMoviePhysicalShape[] =
-      posedPartSolids(
-        record,
-        index,
-        base.part ? base.part(index) : base.parts[index]!,
-      );
+      posedPartSolids(record, base, index, issues);
     if (!shapes.length) {
       issues.tell(
         producer,
@@ -210,6 +231,8 @@ export function modelSweep(
         rest,
         placeObstacles(rest),
         exact?.phase ?? 1,
+        changing,
+        issues,
       )
     : null;
   if (

@@ -11,6 +11,7 @@ import type {
   IAutoMovieRigRange,
 } from "@automovie/interface";
 
+import { tableClosureFault } from "../articulated-rig/tableClosureFault";
 import { boundSum } from "../rig-room/boundSum";
 import { boundsOf } from "../rig-room/boundsOf";
 import { DIRECTION_NAMES } from "./DIRECTION_NAMES";
@@ -154,11 +155,14 @@ export function readRigCouplings(
       coupling,
     );
     terms.forEach((
-      { coordinate, factor, table, times: by },
+      { coordinate, factor, count, table, times: by },
       term: number,
     ): void => {
       const place: ReadingPath = [...segments, "terms", term];
-      if (factor === 0)
+      if (count) {
+        if (!(Number.isSafeInteger(factor) && factor > 0))
+          refuse("range", [...place, "factor"], factor, "A positive whole count", "A counted coupling factor must be a positive safe integer.", "State a positive whole number.", false, { at: place });
+      } else if (factor === 0)
         refuse("range", [...place, "factor"], factor, "A factor that is not 0", "The term says nothing.", "Remove the term.", false, { at: place });
       if (table)
         checkRising(report, [...place, "table", "rows"], "at", table.rows.map((
@@ -219,6 +223,8 @@ export function readRigCouplings(
       rows.map((row): number => row.leader),
       2,
     );
+    const fault = tableClosureFault(coupling, segments);
+    if (fault) addFinding(report, fault);
     const first: number | null = findRigCoordinate(
       layout,
       report,
@@ -233,7 +239,7 @@ export function readRigCouplings(
     );
     if (first === null || second === null) return null;
     follow(segments, index, second, [first]);
-    if (rising === false) return null;
+    if (!rising || fault) return null;
     const from: IAutoMovieRigRange = coordinates[first]!;
     if (
       repeats === undefined && (rows[0]!.leader > from.least ||

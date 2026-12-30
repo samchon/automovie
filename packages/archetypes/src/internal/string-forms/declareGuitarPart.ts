@@ -70,11 +70,11 @@ export function declareGuitarPart(
   const build: AutoMovieArchetypeGuitar.IBuild = { ...GUITAR_BUILD, ...params.build };
   const { bodyLength, bodyWidth, bodyDepth, neckThickness, head, scale, nut, saddle } = size;
   const high = params.handed === "left" ? -1 : 1;
-  const nuts = (value: number): Measure => times(value, nut);
-  const long = (value: number): Measure => times(value, bodyLength);
+  const nuts = (value: Measure): Measure => times(value, nut);
+  const long = (value: Measure): Measure => times(value, bodyLength);
 
   const reach: Measure = times(scale, less(1, stringLeft(build.joint)));
-  const boardLength: Measure = times(scale, less(1, stringLeft(build.frets + 1)));
+  const boardLength: Measure = times(scale, less(1, stringLeft(plus(build.frets, 1))));
   const board: Measure = times(build.board, neckThickness);
   const neckHalf: Measure = times(0.5, less(neckThickness, board));
   /** Height of the board's face; the soundboard's is the body's depth. */
@@ -87,7 +87,7 @@ export function declareGuitarPart(
   const bridgeX: Measure = less(reach, scale);
   const plank: Measure = times(build.plate, bodyDepth);
   const bridgeHigh: Measure = times(build.bridge.high, bodyDepth);
-  const broad = (value: number): Measure => long(value * build.bridge.broad);
+  const broad = (value: Measure): Measure => long(times(value, build.bridge.broad));
   const headWidth: Measure = times(size.headWidthRatio, nut);
   const thick: Measure = times(build.headstock.thick, neckThickness);
 
@@ -98,11 +98,11 @@ export function declareGuitarPart(
     waist: times(build.waist, bodyWidth),
     upperBout: times(build.upperBout, bodyWidth),
   };
-  const outline = (grow: number) => bowedOutline<string>(widths, build.outline, grow);
-  const flat = (z: Measure) => ({ at: lay.at(0, long(-1), z), turn: lay.turn() });
-  const hole: Measure = times(build.soundHole.wide / 2, bodyWidth);
-  const ribs: Measure = times(1 - 2 * build.plate, bodyDepth);
-  const inside: number = 1 - 2 * build.side;
+  const outline = (grow: Measure) => bowedOutline<string>(widths, build.outline, grow);
+  const flat = (z: Measure) => ({ at: lay.at(0, long(-1), z), turn: lay.turn });
+  const hole: Measure = times(times(0.5, build.soundHole.wide), bodyWidth);
+  const ribs: Measure = times(less(1, times(2, build.plate)), bodyDepth);
+  const inside: Measure = less(1, times(2, build.side));
   const backShape = { type: "extrusion", outer: outline(1), depth: plank } as const;
   const bellyShape = {
     ...backShape,
@@ -112,9 +112,9 @@ export function declareGuitarPart(
   /** Half the board's width this far below the nut, its edges an even way from the outer strings. */
   const halfAt = (below: Measure): Measure =>
     plus(nuts(0.5), times(over(less(saddle, span), times(2, scale)), below));
-  const carved = { at: lay.at(0, 0, 0), turn: lay.turn(), chamfer: build.sectionChamfer };
+  const carved = { at: lay.at(0, 0, 0), turn: lay.turn, chamfer: build.sectionChamfer };
   const neckZ: Measure = less(bodyDepth, neckHalf);
-  const heelHalf: Measure = times(build.heel / 2, bodyDepth);
+  const heelHalf: Measure = times(times(0.5, build.heel), bodyDepth);
   const middling: Measure = times(build.heelMiddle[1], heelHalf);
   const boardZ: Measure = plus(bodyDepth, times(0.5, board));
   const rounded: Parameters<typeof sectionLoft>[2]["carving"] = (rows) =>
@@ -134,9 +134,9 @@ export function declareGuitarPart(
   const saddleHigh: Measure = plus(board, tall);
   const button = { ...WOODS.bone, length: nuts(build.strapButton[1]) };
   const heelAt: IObjectPart.Point = [
-    plus(long(-build.heelFoot), times(build.heelButtonUp, reach)),
+    plus(long(times(-1, build.heelFoot)), times(build.heelButtonUp, reach)),
     less(bodyDepth, heelHalf),
-    times(-high, halfAt(reach)),
+    times(times(-1, high), halfAt(reach)),
   ];
   const tailAt: IObjectPart.Point = [long(-1), times(0.5, bodyDepth), 0];
 
@@ -162,7 +162,7 @@ export function declareGuitarPart(
       "xz",
       [
         {
-          at: long(-build.heelFoot),
+          at: long(times(-1, build.heelFoot)),
           half: [halfAt(reach), heelHalf],
           middle: less(bodyDepth, heelHalf),
         },
@@ -173,7 +173,7 @@ export function declareGuitarPart(
         },
         {
           at: times(build.heelTop, reach),
-          half: [halfAt(times(1 - build.heelTop, reach)), neckHalf],
+          half: [halfAt(times(less(1, build.heelTop), reach)), neckHalf],
           middle: neckZ,
         },
       ],
@@ -202,7 +202,7 @@ export function declareGuitarPart(
     ),
     nut: boxPiece([nuts(build.nutLength), nutThick, nut], {
       ...WOODS.bone,
-      at: [plus(reach, nuts(build.nutLength / 2)), plus(bodyDepth, times(0.5, nutThick)), 0],
+      at: [plus(reach, nuts(times(0.5, build.nutLength))), plus(bodyDepth, times(0.5, nutThick)), 0],
     }),
     headstock: sectionLoft(
       "xz",
@@ -223,7 +223,7 @@ export function declareGuitarPart(
         ],
       }),
       drawing: drawPinnedBridge<string>(
-        STRINGS.map(({ across }) => times(across * high, saddle)),
+        STRINGS.map(({ across }) => times(times(across, high), saddle)),
       ),
     },
     saddle: boxPiece([broad(build.saddleSize[0]), saddleHigh, times(build.saddleSize[1], saddle)], {
@@ -235,16 +235,16 @@ export function declareGuitarPart(
       OBJECT_TURNS.Y_TO_NEG_X,
     ),
     heelButton: strapButton(
-      [heelAt[0], heelAt[1], less(heelAt[2], times(0.5 * high, button.length))],
+      [heelAt[0], heelAt[1], less(heelAt[2], times(times(0.5, high), button.length))],
       high === 1 ? OBJECT_TURNS.Y_TO_NEG_Z : OBJECT_TURNS.Y_TO_POS_Z,
     ),
   };
   const sites: Record<string, IObjectPart.ISite> = {
     lap: {
       at: [
-        long(build.outline.waist[Math.floor(build.outline.waist.length / 2)]!.up - 1),
+        long(less(build.lapStation, 1)),
         times(0.5, bodyDepth),
-        times((high * build.waist) / 2, bodyWidth),
+        times(times(0.5, times(high, build.waist)), bodyWidth),
       ],
       turn: BAR_LAYS[high === 1 ? "x+z" : "x-z"].site,
       surface: { type: "rectangle", width: long(build.lapContact), depth: bodyDepth },
@@ -274,53 +274,47 @@ export function declareGuitarPart(
       matter: "steel",
     },
   };
-  for (let n = 1; n <= build.frets; ++n) {
-    pieces[`fretWire${n}`] = rodPiece(fret, nut, {
-      ...METAL,
-      at: [plus(bridgeX, times(stringLeft(n), scale)), face, 0],
-      turn: OBJECT_TURNS.Y_TO_POS_Z,
-    });
-    const x: Measure = plus(
-      bridgeX,
-      times(times(0.5, plus(stringLeft(n - 1), stringLeft(n))), scale),
-    );
-    const below: Measure = less(reach, x);
-    const across: Measure = plus(span, times(over(less(saddle, span), scale), below));
-    sites[`fret${n}`] = {
-      at: [x, plus(face, fret), 0],
+  const sounding: Measure = stringLeft({ dimension: "{fret}" });
+  const previous: Measure = stringLeft({ dimension: "{fret.previous}" });
+  const finger: Measure = plus(bridgeX, times(times(0.5, plus(previous, sounding)), scale));
+  const below: Measure = less(reach, finger);
+  const across: Measure = plus(span, times(over(less(saddle, span), scale), below));
+  const contacts: Record<string, IObjectPart.ISite> = {
+    "fret{fret}": {
+      at: [finger, plus(face, fret), 0],
       turn: BAR_LAYS["z+y"].site,
       surface: { type: "span", length: across },
       matter: "steel",
+    },
+  };
+  for (const { id, across: share } of STRINGS)
+    contacts[`${id}Fret{fret}`] = {
+      at: [finger, underside(below), times(times(share, high), across)],
+      turn: BAR_LAYS["z+y"].site,
+      surface: { type: "point" },
+      matter: "steel",
     };
-    for (const { id, across: share } of STRINGS)
-      sites[`${id}Fret${n}`] = {
-        at: [x, underside(below), times(share * high, across)],
-        turn: BAR_LAYS["z+y"].site,
-        surface: { type: "point" },
-        matter: "steel",
-      };
-  }
   const moves: Record<string, IObjectPart.IMove> = {};
   for (const [index, { id, across: share, side: own, post: place }] of STRINGS.entries()) {
-    const radius: Measure = nuts(build.strings.gauges[index]! / 2);
-    const side: number = own * high;
+    const radius: Measure = nuts(times(0.5, build.strings.gauges[index]!));
+    const side = own === high ? 1 : -1;
     const beyond: Measure = times(build.pegs.along[place]!, head);
     const x: Measure = plus(reach, beyond);
-    const post: Measure = times(side * build.pegs.across, headWidth);
+    const post: Measure = times(times(side, build.pegs.across), headWidth);
     /** Height of the tuner's gear under the headstock. */
     const y: Measure = less(headFace(beyond), plus(thick, nuts(build.postRadius)));
     const atNut: IObjectPart.Point = [
       reach,
       plus(face, low, radius),
-      times(share * high, span),
+      times(times(share, high), span),
     ];
     const atSaddle: IObjectPart.Point = [
       bridgeX,
       plus(face, tall, radius),
-      times(share * high, saddle),
+      times(times(share, high), saddle),
     ];
     const peg = `${id}Peg`;
-    const edge: Measure = times(side / 2, headWidth);
+    const edge: Measure = times(times(0.5, side), headWidth);
     Object.assign(pieces, {
       [id]: rodBetween(radius, atSaddle, atNut, METAL),
       [`${id}Tail`]: rodBetween(
@@ -339,7 +333,7 @@ export function declareGuitarPart(
         [
           x,
           plus(headFace(beyond), nuts(build.postRise[0])),
-          less(post, nuts(build.postRadius * side)),
+          less(post, nuts(times(side, build.postRadius))),
         ],
         METAL,
       ),
@@ -356,12 +350,12 @@ export function declareGuitarPart(
       [peg]: rodBetween(
         nuts(build.pegRadius),
         [x, y, post],
-        [x, y, plus(edge, nuts(build.pegReach[0] * side))],
+        [x, y, plus(edge, nuts(times(side, build.pegReach[0])))],
         { ...METAL, on: peg },
       ),
       [`${id}PegHead`]: boxPiece(
         [nuts(build.pegHead[0]), nuts(build.pegHead[1]), nuts(build.pegHead[2])],
-        { ...METAL, at: [x, y, plus(edge, nuts(build.pegReach[1] * side))], on: peg },
+        { ...METAL, at: [x, y, plus(edge, nuts(times(side, build.pegReach[1])))], on: peg },
       ),
     } satisfies Record<string, IObjectPart.IPiece>);
     // A peg turns alone. Its post stands still and its string stays drawn tight.
@@ -380,6 +374,21 @@ export function declareGuitarPart(
   }
   return declareObjectPart({
     kg,
+    groups: [{
+      index: "fret",
+      first: 1,
+      count: { name: "frets", value: build.frets, least: 0, reason: "Each fret supplies a wire and its contacts." },
+      each: {
+        pieces: {
+          "fretWire{fret}": rodPiece(fret, nut, {
+            ...METAL,
+            at: [plus(bridgeX, times(sounding, scale)), face, 0],
+            turn: OBJECT_TURNS.Y_TO_POS_Z,
+          }),
+        },
+        sites: contacts,
+      },
+    }],
     pieces: dressPieces(pieces, [
       ...STRINGED_CELLS,
       [/^string\dPegHead$/, STRINGED_DRESS.tunerButton],

@@ -54,6 +54,20 @@ export function coverHumanHair(
   blend: IHumanHairBlend | null,
 ): IHumanHairCover {
   const { sky }: typeof shade = shade;
+  const palette: ReturnType<typeof prepareHumanHairColour> = prepareHumanHairColour(cut, blend);
+  const colours: Float32Array = colourHumanHair(cut, sky, blend, palette);
+  const every: number[] = Array.from(
+    { length: cut.count },
+    (_: unknown, i: number): number => i,
+  );
+  const { locks }: IHumanHairStrands = cut;
+  if (locks === undefined || (!locks.massed.includes(1) && !locks.singles.includes(0)))
+    return {
+      core: null,
+      cards: null,
+      strokes: null,
+      ribbons: emitHumanHairRibbons(cut, shade, centre, colours, every),
+    };
   const scale: number = height / HUMAN_HAIR_SOURCE_HEIGHT;
   const strands: IHumanHairStrands = {
     ...cut,
@@ -76,32 +90,23 @@ export function coverHumanHair(
     ? undefined
     : (x: number, y: number, z: number): number =>
       (shell.radius(x * scale, y * scale, z * scale) + CORE_CLEAR) / scale;
-  const palette: ReturnType<typeof prepareHumanHairColour> = prepareHumanHairColour(strands, blend);
-  const colours: Float32Array = colourHumanHair(strands, sky, blend, palette);
-  const every: number[] = Array.from(
-    { length: strands.count },
-    (_: unknown, i: number): number => i,
+  const mass: ReturnType<typeof coreHumanHair> = coreHumanHair(
+    strands,
+    every.filter((hair: number): boolean => locks.massed[hair] === 1),
+    (x: number, y: number, z: number): number =>
+      shade.open(place(x, 0), place(y, 1), place(z, 2)),
+    centre,
+    palette,
+    floor,
   );
-  const { locks }: IHumanHairStrands = strands;
-  const mass: ReturnType<typeof coreHumanHair> = locks === undefined
-    ? null
-    : coreHumanHair(
-        strands,
-        every.filter((hair: number): boolean => locks.massed[hair] === 1),
-        (x: number, y: number, z: number): number =>
-          shade.open(place(x, 0), place(y, 1), place(z, 2)),
-        centre,
-        palette,
-        floor,
-      );
   const strays: Set<number> = new Set(mass === null ? [] : every.filter((
     hair: number,
   ): boolean =>
-    locks?.singles[hair] === 0 && mass.outside(hair) >= APART));
+    locks.singles[hair] === 0 && mass.outside(hair) >= APART));
   const hung: number[] = every.filter(
-    (hair: number): boolean => locks?.singles[hair] === 0 && !strays.has(hair),
+    (hair: number): boolean => locks.singles[hair] === 0 && !strays.has(hair),
   );
-  const groups: readonly IHumanHairGroup[] = locks === undefined || hung.length === 0
+  const groups: readonly IHumanHairGroup[] = hung.length === 0
     ? []
     : groupHumanHair(
         strands,
@@ -118,7 +123,7 @@ export function coverHumanHair(
   const ribbons: IAutoMovieMesh = emitHumanHairRibbons(
     {
       ...cut,
-      radii: cut.radii.map((radius: number, point: number): number =>
+      radii: strays.size === 0 ? cut.radii : cut.radii.map((radius: number, point: number): number =>
         strays.has(Math.floor(point / cut.points))
           ? Math.min(HUMAN_STRAY_HAIR, radius)
           : radius,

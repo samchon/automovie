@@ -1,16 +1,14 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
-import { powerOfTwo } from "../../binary64/binary64Operations/powerOfTwo";
+import { finiteBinary64Grid } from "../../binary64/finiteBinary64Grid";
+import { roundMotionKeyFraction } from "../../exact-polynomials/motionKeyFraction/roundMotionKeyFraction";
+import { sqrtMotionKeyFraction } from "../../exact-polynomials/motionKeyFraction/sqrtMotionKeyFraction";
+import { upperSum } from "../../shape-separation/upperSum";
 import { exactSlitInterior } from "./exactSlitInterior";
 import { slitCoordinate } from "./slitCoordinate";
 import { slitShare } from "./slitShare";
 
-const MIN_SQUARE = powerOfTwo(-400);
-const MAX_SQUARE = powerOfTwo(400);
-const MAX_OFFSET = powerOfTwo(200);
-
-/** Open two oriented loops along their closest segment-to-segment slit. */
+/** Open two oriented loops along the first closest segment pair in walk order. */
 export function join(
   a: AutoMovieVector3Tuple[],
   b: AutoMovieVector3Tuple[],
@@ -21,106 +19,103 @@ export function join(
     t: number,
   ) => void,
 ): AutoMovieVector3Tuple[] {
-  let ai: number = 0,
-    bi: number = 0,
-    ta: number = 0,
-    tb: number = 0,
-    best: number = Infinity;
   if (!a.length || !b.length) return [];
-  const boxes = new Float64Array(6 * b.length);
-  function bounds(ring: AutoMovieVector3Tuple[], i: number, box: Float64Array, offset: number): void {
-    const p = ring[i]!, q = ring[(i + 1) % ring.length]!;
-    for (let k = 0; k < 3; ++k) {
-      const x = p[k]!, y = q[k]!;
-      box[offset + k] = Math.min(x, y);
-      box[offset + k + 3] = Math.max(x, y);
+  // One integer grid preserves differences across both walks. The same
+  // source coordinates give the interval endpoints for broad rejection.
+  const values: number[] = [1];
+  for (const ring of [a, b])
+    for (const point of ring) values.push(point[0], point[1], point[2]);
+  const grid: bigint[] = finiteBinary64Grid(values);
+  const units: bigint = grid[0]!;
+  const base: number = 1 + 3 * a.length;
+  const boxes: Float64Array = new Float64Array(6 * b.length);
+  function bounds(p: number, q: number, box: Float64Array, offset: number): void {
+    for (let k: number = 0; k < 3; ++k) {
+      box[offset + k] = Math.min(values[p + k]!, values[q + k]!);
+      box[offset + k + 3] = Math.max(values[p + k]!, values[q + k]!);
     }
   }
-  for (let j = 0; j < b.length; ++j) bounds(b, j, boxes, 6 * j);
-  const box = new Float64Array(6);
-  let reach = Infinity;
-  function accept(i: number, j: number, u: number, v: number): void {
-    const p = a[i]!, q = a[(i + 1) % a.length]!;
-    const r = b[j]!, s = b[(j + 1) % b.length]!;
-    const d = hypotBinary64(
-      slitCoordinate(p[0], q[0], u) - slitCoordinate(r[0], s[0], v),
-      slitCoordinate(p[1], q[1], u) - slitCoordinate(r[1], s[1], v),
-      slitCoordinate(p[2], q[2], u) - slitCoordinate(r[2], s[2], v),
-    );
-    if (d < best) {
-      best = d;
-      // Allow the rounding of the interval gap, the witness difference
-      // and the three-ulp length bound, including subnormal differences.
-      reach = best * (1 + 8 * Number.EPSILON) + 8 * Number.MIN_VALUE;
-      ai = i;
-      bi = j;
-      ta = u;
-      tb = v;
-    }
-  }
-  for (let i = 0; i < a.length && best !== 0; ++i) {
-    bounds(a, i, box, 0);
-    const p = a[i]!, q = a[(i + 1) % a.length]!;
-    const x = q[0] - p[0], y = q[1] - p[1], z = q[2] - p[2];
-    const xx = x * x + y * y + z * z;
-    pairs: for (let j = 0; j < b.length && best !== 0; ++j) {
-      for (let k = 0; k < 3; ++k)
-        if (box[k]! - boxes[6 * j + k + 3]! > reach ||
-            boxes[6 * j + k]! - box[k + 3]! > reach) continue pairs;
-      const r = b[j]!, s = b[(j + 1) % b.length]!;
-      // Offer each vertex at its first incident edge in the original
-      // traversal. A rejected edge already excluded both endpoints.
-      if (i === 0) accept(i, j, 0, slitShare(p, r, s));
-      if (i + 1 < a.length) accept(i, j, 1, slitShare(q, r, s));
-      if (j === 0) accept(i, j, slitShare(r, p, q), 0);
-      if (j + 1 < b.length) accept(i, j, slitShare(s, p, q), 1);
-      const dx = s[0] - r[0], dy = s[1] - r[1], dz = s[2] - r[2];
-      const rx = r[0] - p[0], ry = r[1] - p[1], rz = r[2] - p[2];
-      if ((x === 0 && y === 0 && z === 0) || (dx === 0 && dy === 0 && dz === 0)) continue;
-      // Axis-parallel edges have no isolated interior minimum.
-      if (Number(x !== 0 || dx !== 0) + Number(y !== 0 || dy !== 0) + Number(z !== 0 || dz !== 0) === 1)
-        continue;
-      const yy = dx * dx + dy * dy + dz * dz;
-      const xy = x * dx + y * dy + z * dz;
-      const xz = x * rx + y * ry + z * rz;
-      const yz = dx * rx + dy * ry + dz * rz;
-      const den = xx * yy - xy * xy;
-      // Four factors enter each determinant. Keep guard bits for their
-      // sums and use exact products when cancellation can hide a crossing.
-      if (!(den > 32 * Number.EPSILON * xx * yy &&
-        xx >= MIN_SQUARE && yy >= MIN_SQUARE && xx <= MAX_SQUARE && yy <= MAX_SQUARE &&
-        Math.max(Math.abs(rx), Math.abs(ry), Math.abs(rz)) <= MAX_OFFSET)) {
-        const pair = exactSlitInterior(p, q, r, s);
-        if (pair) accept(i, j, pair[0], pair[1]);
-        continue;
+  for (let j: number = 0; j < b.length; ++j)
+    bounds(base + 3 * j, base + 3 * ((j + 1) % b.length), boxes, 6 * j);
+
+  let ai: number = 0, bi: number = 0;
+  let ta: bigint = 0n, tb: bigint = 0n, divisor: bigint = 1n;
+  let best: bigint = 1n, scale: bigint = 0n;
+  let reach: number = Infinity;
+  const box: Float64Array = new Float64Array(6);
+  for (let i: number = 0; i < a.length && best !== 0n; ++i) {
+    const p: number = 1 + 3 * i;
+    const q: number = 1 + 3 * ((i + 1) % a.length);
+    bounds(p, q, box, 0);
+    const x: bigint[] = [grid[q]! - grid[p]!, grid[q + 1]! - grid[p + 1]!, grid[q + 2]! - grid[p + 2]!];
+    const xx: bigint = x[0]! * x[0]! + x[1]! * x[1]! + x[2]! * x[2]!;
+    pairs: for (let j: number = 0; j < b.length && best !== 0n; ++j) {
+      for (let k: number = 0; k < 3; ++k)
+        if (-upperSum(boxes[6 * j + k + 3]!, -box[k]!) > reach ||
+            -upperSum(box[k + 3]!, -boxes[6 * j + k]!) > reach) continue pairs;
+      const r: number = base + 3 * j;
+      const s: number = base + 3 * ((j + 1) % b.length);
+      let yy: bigint = 0n, xy: bigint = 0n, xz: bigint = 0n, yz: bigint = 0n, zz: bigint = 0n;
+      for (let k: number = 0; k < 3; ++k) {
+        const y: bigint = grid[s + k]! - grid[r + k]!;
+        const z: bigint = grid[r + k]! - grid[p + k]!;
+        yy += y * y;
+        xy += x[k]! * y;
+        xz += x[k]! * z;
+        yz += y * z;
+        zz += z * z;
       }
-      const u = (xz * yy - yz * xy) / den;
-      const v = (xz * xy - yz * xx) / den;
-      if (u > 0 && u < 1 && v > 0 && v < 1) accept(i, j, u, v);
+      // Square of |u X - v Y - d Z| / d, in common grid units.
+      function offer(u: bigint, v: bigint, d: bigint): void {
+        const residual: bigint = u * u * xx + v * v * yy + d * d * zz -
+          2n * (u * v * xy + d * (u * xz - v * yz));
+        const square: bigint = d * d;
+        if (residual * scale >= best * square) return;
+        best = residual;
+        scale = square;
+        reach = sqrtMotionKeyFraction({ numerator: residual, denominator: square * units * units }, 1);
+        ai = i;
+        bi = j;
+        ta = u;
+        tb = v;
+        divisor = d;
+      }
+      // Each vertex belongs to its first incident edge. An earlier box
+      // rejection also excludes both of that edge's endpoints.
+      if (i === 0) {
+        const [v, d] = slitShare(-yz, yy);
+        offer(0n, v, d);
+      }
+      if (i + 1 < a.length) {
+        const [v, d] = slitShare(xy - yz, yy);
+        offer(d, v, d);
+      }
+      if (j === 0) {
+        const [u, d] = slitShare(xz, xx);
+        offer(u, 0n, d);
+      }
+      if (j + 1 < b.length) {
+        const [u, d] = slitShare(xz + xy, xx);
+        offer(u, d, d);
+      }
+      const pair = exactSlitInterior(xx, yy, xy, xz, yz);
+      if (pair) offer(...pair);
     }
   }
+
   function open(
-    ring: AutoMovieVector3Tuple[],
-    edge: number,
-    t: number,
+    ring: AutoMovieVector3Tuple[], start: number, edge: number, n: bigint,
   ): AutoMovieVector3Tuple[] {
     const next: number = (edge + 1) % ring.length;
-    if (t === 0 || t === 1) {
-      const start: number = t === 0 ? edge : next;
-      const walk: AutoMovieVector3Tuple[] = [
-        ...ring.slice(start),
-        ...ring.slice(0, start),
-      ];
-      return [...walk, walk[0]!];
+    if (n === 0n || n === divisor) {
+      const first: number = n === 0n ? edge : next;
+      return [...ring.slice(first), ...ring.slice(0, first), ring[first]!];
     }
-    const first = ring[edge]!, last = ring[next]!;
-    const p: AutoMovieVector3Tuple = [
-      slitCoordinate(first[0], last[0], t),
-      slitCoordinate(first[1], last[1], t),
-      slitCoordinate(first[2], last[2], t),
-    ];
-    inserted(p, first, last, t);
-    return [p, ...ring.slice(edge + 1), ...ring.slice(0, edge + 1), p];
+    const point: AutoMovieVector3Tuple = [0, 0, 0];
+    for (let k: number = 0; k < 3; ++k)
+      point[k] = slitCoordinate(grid[start + 3 * edge + k]!, grid[start + 3 * next + k]!, n, divisor, units);
+    inserted(point, ring[edge]!, ring[next]!, roundMotionKeyFraction({ numerator: n, denominator: divisor }));
+    return [point, ...ring.slice(edge + 1), ...ring.slice(0, edge + 1), point];
   }
-  return [...open(a, ai, ta), ...open(b, bi, tb)];
+  return [...open(a, 1, ai, ta), ...open(b, base, bi, tb)];
 }

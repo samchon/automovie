@@ -19,6 +19,51 @@ describe("A body that comes apart", (): void => {
   const { origin: _, ...even } = bar(3, 3, 0);
   const whole: AutoMoviePhysicsBodyParting.IWhole = { ...even, linear, angular };
 
+  test("restores velocities, momenta and ordered findings after editing and undoing a piece", (): void => {
+    const pieces = [bar(1, 1, -1), { ...bar(2, 2, 0.5), origin: V.create(1.5) }];
+    const request = { whole, pieces };
+    const initial = AutoMoviePhysicsBodyParting.part(request);
+    assert.ok(initial.success);
+    for (const [mass, centreX, badInertia] of [
+      [1.5, 0.5, false],
+      [2, 0.5, true],
+      [2, 0.5, false],
+    ] as const) {
+      pieces[1] = {
+        ...bar(mass, 2, centreX),
+        origin: V.create(1.5),
+        ...(badInertia ? { inertia: Float64Array.of(0, 0, 1, 0, 0, 0) } : {}),
+      };
+      const measured = AutoMoviePhysicsBodyParting.part(request);
+      const fresh = AutoMoviePhysicsBodyParting.part({
+        whole,
+        pieces: pieces.map((piece) => ({ ...piece, centre: { ...piece.centre }, origin: { ...piece.origin }, inertia: piece.inertia.slice() })),
+      });
+      assert.deepEqual(measured, fresh);
+      assert.equal(measured.success, !badInertia && mass === 2);
+      if (!badInertia && mass === 2) assert.deepEqual(measured, initial);
+    }
+  });
+
+  test.each([8, 16])("reads %i pieces once and refuses unrepresentable moments", (count) => {
+    let reads = 0;
+    const pieces = new Proxy(Array.from({ length: count }, () => bar(3 / count, 3, 0)), {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const result = AutoMoviePhysicsBodyParting.part({ whole, pieces });
+    assert.ok(result.success);
+    assert.equal(reads, count);
+    const bad = Float64Array.of(Infinity, Infinity, Infinity, 0, 0, 0);
+    const failure = AutoMoviePhysicsBodyParting.part({
+      whole: { ...whole, inertia: bad }, pieces,
+    });
+    assert.ok(!failure.success);
+    assert.equal(failure.errors[0]!.kind, "range");
+  });
+
   test("its pieces go on as their places went, and keep both momenta", (): void => {
     const pieces = [bar(1, 1, -1), { ...bar(2, 2, 0.5), origin: V.create(1.5) }];
     const read = AutoMoviePhysicsBodyParting.part({ whole, pieces });

@@ -25,9 +25,9 @@ export const MATRIX_ACTS: Readonly<Record<string, IMatrixAct>> = {
       by: "leg", seconds: 0.6, still: 0.3, loads: 0.3, shared: 0.2, on: AutoMovieMotionWalk.ROLLS, lifts: 0.05, arms: { swings: 0.1, out: 0.2, ahead: 0.07, back: 0.8 }, trunk: AutoMovieMotionWalk.TRUNK,
     }),
   },
-  sit: { by: PEOPLE, act: () => AutoMovieMotionSeat.sit({ ...START, on: onPart("stool", "top"), seconds: { lowers: 0.77, sits: 0.63 } }) },
-  kneel: { by: PEOPLE, act: () => AutoMovieMotionKneel.kneel({ ...START, ground: GROUND, side: "left", on: "both", rises: true, seconds: { step: 0.4, lower: 0.5, settle: 0.3, hold: 0.3 } }) },
-  lieDown: { by: PEOPLE, act: () => AutoMovieMotionFloor.down({ ...START, ground: GROUND, side: "right", onto: "back", still: 0.3 }) },
+  sit: { by: PEOPLE, act: () => AutoMovieMotionSeat.sit({ ...START, on: onPart("stool", "top"), seconds: { lowers: 0.77, sits: 0.63 }, lowerLean: 0.13, lowerShare: 0.65, leans: 0 }) },
+  kneel: { by: PEOPLE, act: () => AutoMovieMotionKneel.kneel({ ...START, ground: GROUND, side: "left", on: "both", still: 0.3, leans: 0, braced: true, rises: true, seconds: { ...AutoMovieMotionKneel.SHIFTS, step: 0.4, lower: 0.5, settle: 0.3, hold: 0.3 } }) },
+  lieDown: { by: PEOPLE, act: () => AutoMovieMotionFloor.down({ ...START, ground: GROUND, side: "right", form: AutoMovieMotionFloor.FORM, onto: "back", still: 0.3 }) },
   dig: {
     by: ["machine"],
     act: () => AutoMovieMotionReach.bring({ ...START, end: onPart("actor", "teeth"), target: GROUND, hold: { turnX: { type: "held", value: -60 } }, arrives: 5, stance: UNSTATED }),

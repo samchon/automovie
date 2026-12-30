@@ -1,16 +1,16 @@
 import type {
   IAutoMovieConstructionAxis,
-  IAutoMovieConstructionLoft,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
 } from "@automovie/interface";
 
 export function declareProfileLoft<D extends string>(
-  sections: readonly IAutoMovieModelDeclaration.IBind<IAutoMovieConstructionLoft.ISection, D>[],
+  sections: readonly IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.ISection, D>[],
   axis: IAutoMovieModelDeclaration.IBind<IAutoMovieConstructionAxis, D> = {
     type: "level",
     origin: null,
   },
-): IAutoMovieModelDeclaration.IBind<IAutoMovieConstructionLoft, D> {
+): IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.ILoft, D> {
   return {
     type: "loft",
     name: "profile",

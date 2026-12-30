@@ -231,6 +231,60 @@ export function checkRigLoose(
           unit: "m",
         },
       );
+      const contactRadius: number = part.flat?.thickness !== undefined
+        ? part.flat.thickness / 2
+        : part.radius;
+      const radiusAbove: number = Number.isFinite(contactRadius) && contactRadius > 0
+        ? contactRadius
+        : 0;
+      part.guides?.forEach((guide, index: number): void => {
+        const place: Reading.ReadingPath = [...segments, "guides", index];
+        if (names.frames.get(guide.link)?.kind !== "link")
+          Reading.refuseName(
+            report,
+            [...place, "link"],
+            guide.link,
+            "a link",
+            rig.links.map((one): string => one.id),
+          );
+        Reading.checkNumber(report, [...place, "center", "x"], guide.center.x, {
+          unit: "m",
+        });
+        Reading.checkNumber(report, [...place, "center", "y"], guide.center.y, {
+          unit: "m",
+        });
+        Reading.checkNumber(report, [...place, "center", "z"], guide.center.z, {
+          unit: "m",
+        });
+        Reading.checkNumber(report, [...place, "radius"], guide.radius, {
+          above: radiusAbove,
+          unit: "m",
+        });
+        if (guide.axis !== null)
+          Reading.checkDirection(report, [...place, "axis"], guide.axis, false);
+        if (guide.side !== null)
+          Reading.checkDirection(report, [...place, "side"], guide.side, false);
+        if (guide.drive !== undefined) {
+          Reading.checkNumber(
+            report,
+            [...place, "drive", "friction"],
+            guide.drive.friction,
+            { least: 0 },
+          );
+          if (guide.drive.sliding !== undefined)
+            Reading.checkNumber(
+              report,
+              [...place, "drive", "sliding"],
+              guide.drive.sliding,
+              {
+                least: 0,
+                ...(Number.isFinite(guide.drive.friction) && guide.drive.friction >= 0
+                  ? { most: guide.drive.friction }
+                  : {}),
+              },
+            );
+        }
+      });
       return;
     }
     Reading.checkNumber(report, [...segments, "open"], part.open, {

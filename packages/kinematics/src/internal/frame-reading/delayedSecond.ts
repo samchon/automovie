@@ -24,7 +24,9 @@ export function delayedSecond(
   clock?: (second: number, ago: number) => number,
 ): AutoMovieKinematicsFrameReading.IDelayed {
   const { rule } = frame;
-  const ago = second - (rule.type === "delayed" ? rule.seconds : 0);
+  if (rule.type !== "delayed")
+    return { second, side, stands: false };
+  const ago = second - rule.seconds;
   const then = clock?.(second, ago) ?? ago;
   const first: number = firstPlacement(frame, begin, firstOf);
   const stands: boolean = then < first || (then === first && side === "left");

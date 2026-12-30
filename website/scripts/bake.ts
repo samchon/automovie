@@ -1,7 +1,17 @@
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import fs from "node:fs";
 import path from "node:path";
+import type { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { createGzip } from "node:zlib";
 
 import { bakedFile } from "../src/stage/bakedFile";
+
+/** Feed the encoder's exact byte range to gzip without copying it into a Blob. */
+export function compressedBake(value: unknown): Readable {
+  const { bytes } = AutoMovieGeometryPlainContentOperations.encodePlainContent(value);
+  return createGzip().end(bytes);
+}
 
 /**
  * Write a value where `next build` finds it and a browser fetches it.
@@ -10,8 +20,9 @@ import { bakedFile } from "../src/stage/bakedFile";
  */
 export async function bake<T>(folder: string, id: string, value: T): Promise<number> {
   const file: string = path.join(process.cwd(), "public", bakedFile.path(folder, id));
-  const bytes: Uint8Array = await bakedFile.write(value);
+  const compressed = compressedBake(value);
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, bytes);
-  return Math.round(bytes.length / 1024);
+  const output = fs.createWriteStream(file);
+  await pipeline(compressed, output);
+  return Math.round(output.bytesWritten / 1024);
 }

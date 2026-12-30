@@ -69,7 +69,7 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     // The greatest girth of the forearm lies where both of its muscles are fullest, between the marks of the flexors and the extensors.
     // Derived: with them a third of the girth is breadth, seen with the palm to the thigh. The same scans have 0.345 with the palm turned back.
     { place: 2.21, girth: { forearmCircumference: 1 }, across: true, ratio: 1.105, square: -0.015, side: 0.05, front: 0, section: "forearm" },
-    // The tape and the calipers lie over the tip of the radius, 1.5 mm from the joint.
+    // layHumanShoulder takes this initial level to the actual tip of the radius.
     { place: 2.98, ...WRIST },
     // The arm goes on past the wrist with the same section, and the palm runs out of it (`leadHumanPalm`).
     { place: 3.12, ...WRIST },

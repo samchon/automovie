@@ -4,7 +4,7 @@ import { types } from "node:util";
 import { test } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
-import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
+import { DECLARATION_KINDS } from "../../test/DECLARATION_KINDS";
 import { read } from "../../test/read";
 import { cubeModel } from "../../test/saloonRooms";
 import { comparePairs } from "../comparePairs";

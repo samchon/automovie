@@ -16,20 +16,26 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { equalValues } from "../../records/equalValues";
 import type { IBoundPartReference } from "./IBoundPartReference";
 import type { IBoundPartTree } from "./IBoundPartTree";
 import type { IDroppedExports } from "./IDroppedExports";
 import type { IPartGiven } from "./IPartGiven";
+import type { IPartModelKey } from "./IPartModelKey";
 import type { IPartModelSource } from "./IPartModelSource";
+import type { IPartOutline } from "./IPartOutline";
+import { createPartGroupReader } from "./createPartGroupReader";
 import { dropAbsentUses } from "./dropAbsentUses";
 import { indexPartCourses } from "./indexPartCourses";
 import { partCourseSegment } from "./partCourseSegment";
+import { partCountSource } from "./partCountSource";
 import { resolvePartDraw } from "./resolvePartDraw";
 
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
 type Path = readonly (string | number)[];
 type Units = Readonly<Record<string, AutoMovieModelUnit>>;
 type When = IAutoMovieModelDeclaration.IOccurrence["when"];
+type Selection = Pick<IAutoMoviePartUse, "when" | "enabled">;
 
 interface IBoundUseResult {
   readonly use: IAutoMoviePartUse;
@@ -78,14 +84,20 @@ function bindTreeInternal(
     readonly values: Readonly<Record<string, number>>;
     readonly units: Readonly<Record<string, string>>;
   },
+  expand = createPartGroupReader(),
 ): IBoundPartTree {
   const errors: Finding[] = [];
   const warnings: Finding[] = [];
+  let rejectedCounts: Set<string> | undefined;
+  let groupCounts: Map<Finding, string> | undefined;
   const told: Set<string> = new Set();
   const copies: Map<string, IAutoMoviePartUse> = new Map();
   const references: Map<string, IBoundPartReference> = new Map();
+  const iterations: number[] = [];
+  const ordinal = copy?.at.at(-1);
+  if (typeof ordinal === "number") iterations.push(ordinal);
   const coursePaths: Set<string> = new Set();
-  const boundResult: IBoundUseResult = bindUse({
+  const boundResult: IBoundUseResult = missingPart(root, ["root"]) ? { use: root } : bindUse({
     use: root,
     path: [id],
     at: ["root"],
@@ -108,9 +120,23 @@ function bindTreeInternal(
     ...(boundResult.dropped && { dropped: boundResult.dropped }),
     copyAt: (path) => lookup(copies, path),
     referenceAt: (path) => lookup(references, path),
-    errors,
+    errors: groupCounts && rejectedCounts ? errors.filter(keepFinding) : errors,
     warnings,
   };
+
+  function keepFinding(entry: Finding): boolean {
+    const key = groupCounts?.get(entry);
+    return key === undefined || !rejectedCounts?.has(key);
+  }
+
+  /** Diagnose the authored source once, before binding any copies of the use. */
+  function missingPart(use: IAutoMoviePartUse, at: Path): boolean {
+    if (use.part !== undefined && use.part !== null) return false;
+    tell(errors, finding("missing", [...at, "part"], null,
+      "A part or a part-model reference", "The part use has no source.",
+      "Supply a part or a reference to a registered part-model."));
+    return true;
+  }
 
   function holds(
     choices: Readonly<Record<string, string>>,
@@ -127,8 +153,11 @@ function bindTreeInternal(
 
   function bindUse(occurrence: IOccurrence): IBoundUseResult {
     const { use, path, at, around, copy } = occurrence;
+    const selectedModel: IPartModelKey | undefined = use.part.type === "reference"
+      ? models.select?.(use.part.id, use.part.scope) ?? use.part
+      : undefined;
     const target: IAutoMoviePartUse | null =
-      use.part.type === "reference" ? models.resolve(use.part.id) : null;
+      selectedModel ? models.resolve(selectedModel.id, selectedModel.scope) : null;
     const stated: IStated = readStated(occurrence, target);
     const statedChoices = readStatedChoices(occurrence, target);
     const own: number | undefined = readSeed(occurrence);
@@ -148,7 +177,19 @@ function bindTreeInternal(
         ...finding,
         segments: placeOf(finding.segments, stated.places) ?? [...at, "draw", ...finding.segments],
       });
-      for (const finding of drawn.errors) tell(errors, placed(finding));
+      for (const finding of drawn.errors) {
+        tell(errors, placed(finding));
+        const [field, name] = finding.segments;
+        if (field !== "fixed" || typeof name !== "string" || finding.kind !== "range") continue;
+        const source = partCountSource(use.draw, drawn.choices, name);
+        if (!source || typeof finding.value !== "number") continue;
+        // An assembly can state a count on its own draw or on a supporting
+        // child. Keep the original draw failure at its authored location.
+        const counts = rejectedCounts ??= new Set();
+        counts.add(countKey(at, name, finding.value, source.reason, source.minimum, source.maximum));
+        if (at.at(-3) === "part" && at.at(-2) === "uses")
+          counts.add(countKey(at.slice(0, -3), name, finding.value, source.reason, source.minimum, source.maximum));
+      }
       for (const finding of drawn.warnings) tell(warnings, placed(finding));
       values = { ...values, ...drawn.values };
       choices = { ...choices, ...drawn.choices };
@@ -177,8 +218,10 @@ function bindTreeInternal(
         tell(errors, finding("range", [...at, "part", "id"], part.id,
           "A non-empty part-model identifier", "Referenced part-model id cannot be empty.",
           "Specify a registered part-model id."));
-      const refGiven = target !== null
-        ? giveTo(part.id, target, {
+      const scope = selectedModel?.scope;
+      const outline = target && models.outline(part.id, scope);
+      const refGiven = target !== null && outline !== null
+        ? giveTo(outline, target, {
             values,
             units,
             choices: statedChoices,
@@ -189,19 +232,22 @@ function bindTreeInternal(
         : undefined;
       references.set(JSON.stringify(path), {
         at: [...at, "part"],
+        ...(iterations.length && { iterations: [...iterations] }),
+        ...(scope !== undefined && { scope }),
+        ...(outline?.cyclic && { cyclic: true }),
         ...(refGiven ?? {}),
       });
       let refDropped: IDroppedExports | undefined;
       if (
         target !== null &&
-        !activeRefs.has(part.id) &&
-        !models.outline(part.id).cyclic &&
-        mayDropExports(target)
+        (models.dropped !== undefined || !activeRefs.has(part.id)) &&
+        !outline?.cyclic &&
+        mayDropExports(target, expand)
       ) {
         if (models.dropped !== undefined) {
-          refDropped = models.dropped(part.id, refGiven?.given);
+          refDropped = models.dropped(part.id, refGiven?.given, scope);
         } else {
-          const cacheKey: string = JSON.stringify([part.id, refGiven?.given ?? null]);
+          const cacheKey: string = JSON.stringify([part.id, scope, refGiven?.given ?? null]);
           if (refDroppedCache.has(cacheKey)) {
             refDropped = refDroppedCache.get(cacheKey);
           } else {
@@ -215,6 +261,8 @@ function bindTreeInternal(
               undefined,
               nextActive,
               refDroppedCache,
+              undefined,
+              expand,
             ).dropped;
             refDroppedCache.set(cacheKey, refDropped);
           }
@@ -236,7 +284,19 @@ function bindTreeInternal(
     let bound: IAutoMoviePartUse["part"] = part;
     let dropped: IDroppedExports | undefined;
     if (part.type === "assembly") {
-      const assembled = bindAssembly(part, path, [...at, "part"], {
+      const place = [...at, "part"];
+      const expanded = expand(part, (entry) => {
+        const placed = { ...entry, segments: [...place, ...entry.segments] };
+        const name = entry.segments.at(-1);
+        const range = entry.feasible;
+        if (entry.kind === "range" && entry.segments.at(-2) === "count" && typeof name === "string" &&
+            typeof entry.value === "number" && range?.kind === "range" &&
+            range.minimum !== null && range.maximum !== null)
+          (groupCounts ??= new Map()).set(placed,
+            countKey(at, name, entry.value, entry.reason, range.minimum, range.maximum));
+        tell(entry.severity === "warning" ? warnings : errors, placed);
+      });
+      const assembled = bindAssembly(expanded, path, place, {
         values: extend(around.values, values),
         units: extend(around.units, units),
         choices,
@@ -343,32 +403,52 @@ function bindTreeInternal(
     };
   }
 
-  /** Filter one keyed record by `when` without touching entries that declare no `when`. */
-  function pruneConditionalMap<Entry extends { readonly when?: When }>(
+  /** Resolve choices first so an omitted entry never reads its dimensions. */
+  function selected(
+    entry: Selection,
+    at: Path,
+    choices: Readonly<Record<string, string>>,
+    scope?: IAround,
+  ): boolean {
+    if (!holds(choices, entry.when, at)) return false;
+    if (entry.enabled === undefined || !scope) return true;
+    const place = [...at, "enabled"];
+    const result = AutoMovieGeometryModel.evaluatePartExpression(
+      entry.enabled, scope.values, scope.units, "",
+    );
+    if (!result.success) {
+      for (const error of result.errors)
+        tell(errors, { ...error, segments: [...place, ...error.segments] });
+      return false;
+    }
+    if (result.value === 0 || result.value === 1) return result.value === 1;
+    tell(errors, finding("range", place, result.value, "0 or 1",
+      "An entry condition must give 0 or 1.",
+      "Compare the measurements that determine whether this entry applies."));
+    return false;
+  }
+
+  /** Keep an unguarded map by reference. */
+  function pruneConditionalMap<Entry extends Selection>(
     rows: Readonly<Record<string, Entry>>,
     at: Path,
     choices: Readonly<Record<string, string>>,
+    scope?: IAround,
   ): {
     readonly entries: Readonly<Record<string, Entry>>;
     readonly dropped: ReadonlySet<string>;
     readonly changed: boolean;
   } {
-    let anyWhen: boolean = false;
-    for (const entry of Object.values(rows)) {
-      if (entry.when !== undefined) {
-        anyWhen = true;
-        break;
-      }
-    }
-    if (!anyWhen) return { entries: rows, dropped: EMPTY_SET, changed: false };
+    if (!Object.values(rows).some((entry) => entry.when !== undefined || entry.enabled !== undefined))
+      return { entries: rows, dropped: EMPTY_SET, changed: false };
     const entries: Record<string, Entry> = {};
     const dropped: Set<string> = new Set();
     for (const [key, entry] of Object.entries(rows)) {
-      if (entry.when === undefined) {
+      if (entry.when === undefined && entry.enabled === undefined) {
         setOwnValue(entries, key, entry);
         continue;
       }
-      if (!holds(choices, entry.when, [...at, key])) {
+      if (!selected(entry, [...at, key], choices, scope)) {
         dropped.add(key);
         continue;
       }
@@ -407,7 +487,7 @@ function bindTreeInternal(
 
   /** What an occurrence gives to a registered model, or nothing where the model stands as declared. */
   function giveTo(
-    model: string,
+    { cyclic, draws }: IPartOutline,
     target: IAutoMoviePartUse,
     { values, units, choices, own, seed, scale }: {
       readonly values: Readonly<Record<string, number>>;
@@ -418,7 +498,6 @@ function bindTreeInternal(
       readonly scale: number | undefined;
     },
   ): Pick<IBoundPartReference, "given"> {
-    const { cyclic, draws } = models.outline(model);
     // What contains itself is told by whoever compiles it, and has no sizes to give on.
     if (cyclic) return {};
     const seeded: boolean = target.seed !== undefined || target.draw?.seed !== undefined;
@@ -441,7 +520,7 @@ function bindTreeInternal(
   function readScale({ use, at, given }: IOccurrence): number | undefined {
     let ownScale: number | undefined;
     if (use.scale !== undefined) {
-      if (typeof use.scale === "number" && Number.isFinite(use.scale) && use.scale > 0) {
+      if (use.scale > 0 && use.scale < Infinity) {
         ownScale = use.scale === 1 ? undefined : use.scale;
       } else {
         tell(
@@ -457,13 +536,11 @@ function bindTreeInternal(
         );
       }
     }
-    const givenScale: number | undefined =
-      given?.scale !== undefined && Number.isFinite(given.scale) && given.scale > 0
-        ? given.scale
-        : undefined;
+    const givenScale: number | undefined = given?.scale;
     if (givenScale === undefined && ownScale === undefined) return undefined;
     const product: number = (givenScale ?? 1) * (ownScale ?? 1);
-    if (!Number.isFinite(product) || product <= 0) {
+    // Two admitted scales can overflow or underflow when combined.
+    if (product === Infinity || product <= 0) {
       tell(
         errors,
         finding(
@@ -659,17 +736,18 @@ function bindTreeInternal(
     const baseJoins = pruneConditionalMap(declared.joins, [...at, "joins"], around.choices);
     for (const name of baseJoins.dropped)
       if (declared.joins[name]?.type !== "fixed") droppedJoints.add(name);
-    const basePorts = declared.ports && pruneConditionalMap(declared.ports, [...at, "ports"], around.choices);
+    const basePorts = declared.ports && pruneConditionalMap(declared.ports, [...at, "ports"], around.choices, around);
     if (basePorts) for (const name of basePorts.dropped) droppedExportPorts.add(name);
-    const baseSites = declared.sites && pruneConditionalMap(declared.sites, [...at, "sites"], around.choices);
+    const baseSites = declared.sites && pruneConditionalMap(declared.sites, [...at, "sites"], around.choices, around);
     if (baseSites) for (const name of baseSites.dropped) droppedSites.add(name);
-    const baseBoundaries = declared.boundaries && pruneConditionalMap(declared.boundaries, [...at, "boundaries"], around.choices);
+    const baseBoundaries = declared.boundaries && pruneConditionalMap(declared.boundaries, [...at, "boundaries"], around.choices, around);
     if (baseBoundaries) for (const name of baseBoundaries.dropped) droppedExportBoundaries.add(name);
-    const baseControls = declared.controls && pruneConditionalMap(declared.controls, [...at, "controls"], around.choices);
+    const baseControls = declared.controls && pruneConditionalMap(declared.controls, [...at, "controls"], around.choices, around);
     if (baseControls) for (const name of baseControls.dropped) droppedExportControls.add(name);
-    const baseBands = declared.bands && pruneConditionalMap(declared.bands, [...at, "bands"], around.choices);
+    const baseBands = declared.bands && pruneConditionalMap(declared.bands, [...at, "bands"], around.choices, around);
     if (baseBands) for (const name of baseBands.dropped) droppedExportBands.add(name);
     const baseWebs = declared.webs && pruneConditionalMap(declared.webs, [...at, "webs"], around.choices);
+    const baseCovers = declared.covers && pruneConditionalMap(declared.covers, [...at, "covers"], around.choices);
     const baseLines = declared.lines && pruneConditionalMap(declared.lines, [...at, "lines"], around.choices);
     if (baseLines) for (const name of baseLines.dropped) droppedLines.add(name);
     const baseLights = declared.lights && pruneConditionalMap(declared.lights, [...at, "lights"], around.choices);
@@ -687,6 +765,7 @@ function bindTreeInternal(
       Boolean(baseControls?.changed) ||
       Boolean(baseBands?.changed) ||
       Boolean(baseWebs?.changed) ||
+      Boolean(baseCovers?.changed) ||
       Boolean(baseLines?.changed) ||
       Boolean(baseLights?.changed) ||
       baseSeams.changed ||
@@ -704,6 +783,7 @@ function bindTreeInternal(
           ...(baseControls && { controls: baseControls.entries }),
           ...(baseBands && { bands: baseBands.entries }),
           ...(baseWebs && { webs: baseWebs.entries }),
+          ...(baseCovers && { covers: baseCovers.entries }),
           ...(baseLines && { lines: baseLines.entries }),
           ...(baseLights && { lights: baseLights.entries }),
           ...(baseSeams.entries !== undefined && { seams: baseSeams.entries }),
@@ -714,15 +794,20 @@ function bindTreeInternal(
       : declared;
     let changed: boolean = anyBaseClauseChanged;
 
+    const absent: Set<string> = new Set();
+    let variantOf: Map<string, number> | undefined;
     if (assembly.variants !== undefined) {
       changed = true;
       const { variants, ...baseAssembly } = assembly;
+      if (variants.some((variant) => variant.uses !== undefined)) variantOf = new Map();
       assembly = mergeVariants(
         baseAssembly,
         variants,
         at,
-        around.choices,
+        around,
         {
+          absent,
+          variantOf,
           droppedJoints,
           droppedSites,
           droppedChannels,
@@ -740,7 +825,6 @@ function bindTreeInternal(
     }
 
     const uses: Record<string, IAutoMoviePartUse> = {};
-    const absent: Set<string> = new Set();
     const childPorts: Map<string, ReadonlySet<string>> = new Map();
     const childSites: Map<string, ReadonlySet<string>> = new Map();
     const childControls: Map<string, ReadonlySet<string>> = new Map();
@@ -753,15 +837,19 @@ function bindTreeInternal(
     const childCopyBands: Map<string, ReadonlyMap<string, ReadonlySet<string>>> = new Map();
     const pendingCopyFrames: { readonly name: string; readonly key: string; readonly place: Path }[] = [];
     for (const [name, use] of Object.entries(assembly.uses)) {
-      const place: Path = [...at, "uses", name];
-      const stands: boolean = holds(around.choices, use.when, place);
+      const variant = variantOf?.get(name);
+      const place: Path = variant === undefined
+        ? [...at, "uses", name]
+        : [...at, "variants", variant, "uses", name];
+      const stands = selected(use, place, around.choices, around);
       // A course beside copies is still a conflict for the assembler to report.
-      if (!stands || (use.copies?.length === 0 && use.course === undefined)) {
+      if (!stands || (use.copies?.length === 0 && use.course === undefined) || missingPart(use, place)) {
         absent.add(name);
         continue;
       }
       if (use.copies === undefined) {
-        const bound = bindUse({ use, path: [...path, name], at: place, around });
+        const active = use.enabled === undefined ? use : stripWhen(use);
+        const bound = bindUse({ use: active, path: [...path, name], at: place, around });
         changed ||= bound.use !== use;
         setOwn(uses, name, bound.use);
         if (bound.dropped?.ports?.length) childPorts.set(name, new Set(bound.dropped.ports));
@@ -830,6 +918,26 @@ function bindTreeInternal(
       childCopyBoundaries.size > 0 ||
       childCopyBands.size > 0;
 
+    // Binding removes draw inputs and moves reference overrides and copies
+    // into occurrence tables. Compare both representations before placement.
+    const rig = assembly.rig;
+    if (rig?.symmetries?.some((row) => row.sameParts !== undefined)) {
+      const symmetries = rig.symmetries.map((row, index): IAutoMoviePartAssembly.ISymmetry => {
+        if (row.sameParts === undefined) return row;
+        const { sameParts: [left, right], enabled, ...map } = row;
+        const place: Path = [...at, "rig", "symmetries", index];
+        if (selected({ enabled }, place, around.choices, around) &&
+            Object.hasOwn(uses, left) && Object.hasOwn(uses, right) &&
+            equalValues(assembly.uses[left], assembly.uses[right]) &&
+            ((assembly.uses[left] === uses[left] && assembly.uses[right] === uses[right]) ||
+              equalValues(uses[left], uses[right])) &&
+            ((!copies.size && !references.size) ||
+              sameOccurrences(uses[left]!, path, left, path, right))) return map;
+        // Keep the authored index for findings on subsequent maps.
+        return { ...map, enabled: 0 };
+      });
+      assembly = { ...assembly, rig: { ...rig, symmetries } };
+    }
     const updated: IAutoMoviePartAssembly = changed || needsDrop ? { ...assembly, uses } : assembly;
     const finalAssembly: IAutoMoviePartAssembly = needsDrop
       ? dropAbsentUses(updated, {
@@ -919,13 +1027,47 @@ function bindTreeInternal(
     };
   }
 
+  /** Compare inputs stored separately from two structurally equal bound children. */
+  function sameOccurrences(
+    use: IAutoMoviePartUse,
+    left: readonly string[], a: string,
+    right: readonly string[], b: string,
+    inCopy: boolean = false,
+  ): boolean {
+    if (!inCopy && use.copies) {
+      for (const { key } of use.copies) {
+        const first: string = `${a}[${key}]`;
+        const second: string = `${b}[${key}]`;
+        const one = copies.get(JSON.stringify([...left, first]));
+        const other = copies.get(JSON.stringify([...right, second]));
+        if (!one || !other || !equalValues(one, other) ||
+            !sameOccurrences(one, left, first, right, second, true)) return false;
+      }
+      return true;
+    }
+    const first: string[] = [...left, a];
+    const second: string[] = [...right, b];
+    if (use.part.type === "reference") {
+      const one = references.get(JSON.stringify(first));
+      const other = references.get(JSON.stringify(second));
+      return !!one && !!other && !one.cyclic && !other.cyclic &&
+        equalValues(one.scope, other.scope) && equalValues(one.given, other.given);
+    }
+    if (use.part.type === "assembly")
+      for (const [name, child] of Object.entries(use.part.uses))
+        if (!sameOccurrences(child, first, name, second, name)) return false;
+    return true;
+  }
+
   /** Merge active choice-gated variants into an already-guarded base assembly and record omitted identifiers. */
   function mergeVariants(
     base: Omit<IAutoMoviePartAssembly, "variants">,
     variants: readonly IAutoMoviePartAssembly.IVariant[],
     at: Path,
-    choices: Readonly<Record<string, string>>,
+    around: IAround,
     dropped: {
+      readonly absent: Set<string>;
+      readonly variantOf: Map<string, number> | undefined;
       readonly droppedJoints: Set<string>;
       readonly droppedSites: Set<string>;
       readonly droppedChannels: Set<string>;
@@ -940,10 +1082,12 @@ function bindTreeInternal(
       readonly droppedExportBands: Set<string>;
     },
   ): IAutoMoviePartAssembly {
+    const { choices } = around;
     let baseId: string = base.base;
     let baseVariantIndex: number | undefined;
     let balance: IAutoMoviePartAssembly["balance"] = base.balance;
     let balanceVariantIndex: number | undefined;
+    const uses: Record<string, IAutoMoviePartUse> | undefined = dropped.variantOf ? {} : undefined;
     let joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = { ...base.joins };
     let ports = base.ports ? { ...base.ports } : undefined;
     let controls = base.controls ? { ...base.controls } : undefined;
@@ -967,7 +1111,7 @@ function bindTreeInternal(
       onDropped?: (key: string, value: Value) => void,
     ): Record<string, Value> | undefined {
       if (source === undefined) return target;
-      const pruned = pruneConditionalMap(source, [...variantPlace, field], choices);
+      const pruned = pruneConditionalMap(source, [...variantPlace, field], choices, around);
       if (onDropped) {
         for (const key of pruned.dropped) onDropped(key, source[key]!);
       }
@@ -985,10 +1129,33 @@ function bindTreeInternal(
       return out;
     }
 
+    // Inactive uses leave their name available to another clause. Only remove
+    // dependent joins and exports if no active clause ultimately supplies it.
+    function addUses(rows: IAutoMoviePartAssembly["uses"], place: Path, index?: number): void {
+      for (const [name, use] of Object.entries(rows)) {
+        const source: Path = [...place, "uses", name];
+        if (!selected(use, source, choices, around) || (use.copies?.length === 0 && use.course === undefined)) {
+          if (!Object.hasOwn(uses!, name)) dropped.absent.add(name);
+        } else if (Object.hasOwn(uses!, name)) {
+          tell(errors, finding("conflict", source, name,
+            "Unique use names across the assembly and its active variants",
+            `Another active use already names "${name}".`,
+            "Choose distinct names or mutually exclusive conditions."));
+        } else {
+          dropped.absent.delete(name);
+          setOwn(uses!, name, use.when === undefined && use.enabled === undefined ? use : stripWhen(use));
+          if (index !== undefined) dropped.variantOf!.set(name, index);
+        }
+      }
+    }
+    if (uses) addUses(base.uses, at);
     for (let index: number = 0; index < variants.length; ++index) {
       const variant = variants[index]!;
       const variantPlace: Path = [...at, "variants", index];
       if (!holds(choices, variant.when, variantPlace)) {
+        if (variant.uses)
+          for (const name of Object.keys(variant.uses))
+            if (!Object.hasOwn(uses!, name)) dropped.absent.add(name);
         for (const [name, join] of Object.entries(variant.joins ?? {}))
           if (join.type !== "fixed") dropped.droppedJoints.add(name);
         for (const name of Object.keys(variant.ports ?? {})) dropped.droppedExportPorts.add(name);
@@ -1007,6 +1174,7 @@ function bindTreeInternal(
         }
         continue;
       }
+      if (variant.uses) addUses(variant.uses, variantPlace, index);
       if (variant.base !== undefined) {
         if (baseVariantIndex !== undefined) {
           tell(errors, finding("conflict", [...variantPlace, "base"], variant.base,
@@ -1055,6 +1223,7 @@ function bindTreeInternal(
     return {
       ...base,
       base: baseId,
+      ...(uses && { uses }),
       ...(balance !== undefined && { balance }),
       joins,
       ...(ports && { ports }),
@@ -1091,6 +1260,7 @@ function bindTreeInternal(
       ...(joinLists(target.shares, source.shares) && { shares: joinLists(target.shares, source.shares) }),
       ...(joinLists(target.channels, source.channels) && { channels: joinLists(target.channels, source.channels) }),
       ...(joinLists(target.carriers, source.carriers) && { carriers: joinLists(target.carriers, source.carriers) }),
+      ...(joinLists(target.restPairs, source.restPairs) && { restPairs: joinLists(target.restPairs, source.restPairs) }),
       ...(joinLists(target.symmetries, source.symmetries) && { symmetries: joinLists(target.symmetries, source.symmetries) }),
       ...(joinLists(target.habits, source.habits) && { habits: joinLists(target.habits, source.habits) }),
       ...(joinLists(target.materials, source.materials) && { materials: joinLists(target.materials, source.materials) }),
@@ -1138,7 +1308,9 @@ function bindTreeInternal(
         pendingCopyFrames.push({ name, key: copy.key, place });
       // The assembler names a copy so.
       const below: readonly string[] = [...path, `${name}[${copy.key}]`];
+      iterations.push(i);
       const boundCopy: IBoundUseResult = bindUse({ use, path: below, at, around, copy: { value: copy, at: place } });
+      iterations.pop();
       copies.set(JSON.stringify(below), boundCopy.use);
       if (boundCopy.dropped) copyDropped.set(copy.key, boundCopy.dropped);
       const { key, frame, detail } = copy;
@@ -1146,8 +1318,7 @@ function bindTreeInternal(
     }
     const validContainerScale: number | undefined =
       use.scale !== undefined &&
-      typeof use.scale === "number" &&
-      Number.isFinite(use.scale) &&
+      use.scale < Infinity &&
       use.scale > 0 &&
       use.scale !== 1
         ? use.scale
@@ -1176,6 +1347,13 @@ function bindTreeInternal(
 }
 
 const EMPTY_SET: ReadonlySet<string> = new Set();
+
+/** Preserve nonfinite rejected inputs that JSON alone would collapse to null. */
+function countKey(
+  at: Path, name: string, value: number, reason: string, minimum: number, maximum: number,
+): string {
+  return JSON.stringify([at, name, String(value), reason, minimum, maximum]);
+}
 
 function compareText(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -1218,9 +1396,10 @@ function intersectDropped(
 }
 
 /** Fast structural scan checking whether a referenced part tree can drop any public export. */
-function mayDropExports(use: IAutoMoviePartUse): boolean {
-  if (use.when !== undefined || (use.copies?.length === 0 && use.course === undefined)) return true;
-  const { part } = use;
+function mayDropExports(use: IAutoMoviePartUse, expand: ReturnType<typeof createPartGroupReader>): boolean {
+  if (use.part === undefined || use.part === null || use.when !== undefined || use.enabled !== undefined ||
+      (use.copies?.length === 0 && use.course === undefined)) return true;
+  const part = use.part.type === "assembly" ? expand(use.part) : use.part;
   if (part.type === "reference") return true;
   if (part.type === "leaf" || part.type === "frame" || part.type === "import") {
     for (const port of Object.values(part.ports))
@@ -1236,21 +1415,21 @@ function mayDropExports(use: IAutoMoviePartUse): boolean {
     if (join.when !== undefined) return true;
   if (part.ports)
     for (const port of Object.values(part.ports))
-      if (port.when !== undefined) return true;
+      if (port.when !== undefined || port.enabled !== undefined) return true;
   if (part.sites)
     for (const site of Object.values(part.sites))
-      if (site.when !== undefined) return true;
+      if (site.when !== undefined || site.enabled !== undefined) return true;
   if (part.controls)
     for (const ctrl of Object.values(part.controls))
-      if (ctrl.when !== undefined) return true;
+      if (ctrl.when !== undefined || ctrl.enabled !== undefined) return true;
   if (part.boundaries)
     for (const boundary of Object.values(part.boundaries))
-      if (boundary.when !== undefined) return true;
+      if (boundary.when !== undefined || boundary.enabled !== undefined) return true;
   if (part.bands)
     for (const band of Object.values(part.bands))
-      if (band.when !== undefined) return true;
+      if (band.when !== undefined || ("enabled" in band && band.enabled !== undefined)) return true;
   for (const child of Object.values(part.uses))
-    if (mayDropExports(child)) return true;
+    if (mayDropExports(child, expand)) return true;
   return false;
 }
 
@@ -1328,9 +1507,9 @@ function setOwnValue<Value>(target: Record<string, Value>, name: string, value: 
   Object.defineProperty(target, name, { value, enumerable: true, configurable: true, writable: true });
 }
 
-/** Return an entry without its `when` predicate once choice evaluation has admitted it. */
-function stripWhen<Entry extends { readonly when?: When }>(entry: Entry): Entry {
-  const { when: _when, ...rest } = entry;
+/** Do not evaluate an admitted entry again in a different scope. */
+function stripWhen<Entry extends Selection>(entry: Entry): Entry {
+  const { when: _when, enabled: _enabled, ...rest } = entry;
   return rest as Entry;
 }
 

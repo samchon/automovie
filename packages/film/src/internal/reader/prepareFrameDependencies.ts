@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPicture } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerDependency,
   IAutoMovieCompilerFilm,
@@ -74,11 +74,13 @@ export function prepareFrameDependencies(props: {
     spanByEntryId.set(layer.entry.entryId, layer);
   }
 
-  // Preparation resolves the first declaration even when its reader failed.
-  // An omitted declaration must never borrow a later namesake's clock.
-  const firstEntry: Map<string, string> = new Map();
-  for (const [id, binding] of bound.bindings)
-    if (!firstEntry.has(binding.shot.id)) firstEntry.set(binding.shot.id, id);
+  // Render places primary plays before layer clips. Never let an omitted
+  // or failed first binding borrow the clock of a later namesake.
+  const placed = new Map<string, string>();
+  for (const [id, span] of spanByEntryId) {
+    const name = span.entry.play?.shotId;
+    if (name !== undefined && !placed.has(name)) placed.set(name, id);
+  }
 
   // Pre-index sound events by entryId once (O(events)) instead of scanning per span.
   const eventsByEntryId: Map<string, IAutoMovieCompilerFilm.IEvent[]> =
@@ -92,6 +94,12 @@ export function prepareFrameDependencies(props: {
     }
     list.push(event);
   }
+
+  // A layer can split a long play into many spans. Describe its complete
+  // occurrence list once, including staged events and group annotations.
+  const eventDigests = new Map<string, string>();
+  for (const [entryId, list] of eventsByEntryId)
+    eventDigests.set(entryId, Plain.digestPlainContent(list));
 
   const sequenceComplete: boolean =
     bound.sequenceDependency !== undefined &&
@@ -122,10 +130,10 @@ export function prepareFrameDependencies(props: {
     const play = plays.get(entryId);
     const deps = playDependencies?.get(entryId);
     if (!play || !deps?.length) return failed;
-    const digests = new Set<string>();
+    const digests: string[] = [];
     for (const dep of deps) {
       if (!dep.complete || dep.digest === null) return failed;
-      digests.add(dep.digest);
+      digests.push(dep.digest);
     }
     const screens: IEdge[] = [];
     const files = new Set<string>();
@@ -157,8 +165,8 @@ export function prepareFrameDependencies(props: {
             }
           } else if (layer.kind === "shot") {
             const targetId: string = layer.shot;
-            const id: string | undefined = firstEntry.get(targetId);
-            if (!targetId.trim() || id === undefined) {
+            const id = play.screenTargets?.get(targetId)?.entryId;
+            if (!targetId.trim() || id === undefined || id !== placed.get(targetId)) {
               return failed;
             }
             const targetReader: IShotReader | undefined = plays.get(id);
@@ -173,16 +181,19 @@ export function prepareFrameDependencies(props: {
             const start = layer.trimStart ?? 0;
             const duration = displayTime(subtractTime(range.end, range.start));
             const end = Math.min(layer.trimEnd ?? duration, duration);
+            const rate = layer.rate ?? 1;
+            if (play.screenTargets?.get(targetId)?.duration !== duration ||
+                !(rate > 0 && rate < Infinity)) return failed;
             const showing = play.binding.range;
             const shown = displayTime(subtractTime(showing.end, showing.start));
             const last = layer.afterEnd === "loop"
-              ? end : Math.min(end, start + Math.max(0, shown - key.time) * (layer.rate ?? 1));
+              ? end : Math.min(end, start + Math.max(0, shown - key.time) * rate);
             const { central } = target.entry.play;
             if (isLayerSpan(target) || target.entry.activeStart !== target.entry.start ||
               target.entry.activeEnd !== target.entry.end ||
               !(start >= central.start && start < end && last <= central.end)) return failed;
             screens.push({ id, placement: {
-              from: entryId, selection, layer, index: target.index,
+              from: entryId, selection, layer, keyTime: key.time, index: target.index,
               source: [formatRatio(range.start), formatRatio(range.end)],
               ...clock(target),
             } });
@@ -191,7 +202,7 @@ export function prepareFrameDependencies(props: {
       }
     }
     for (const file of files) if (!isSafeRelativeAssetPath(file)) return failed;
-    return { complete: true, screens, digests: [...digests].sort(compareText),
+    return { complete: true, screens, digests,
       files: [...files].sort(compareText) };
   }
 
@@ -228,7 +239,7 @@ export function prepareFrameDependencies(props: {
       if (!child) open(edge.id);
       else if (!child.complete) pending.pop();
       else {
-        edge.dependency = child.identity ??= digest({
+        edge.dependency = child.identity ??= Plain.digestPlainContent({
           digests: child.digests, files: child.files, screens: child.screens,
         });
         for (const file of child.files) current.files.add(file);
@@ -236,12 +247,6 @@ export function prepareFrameDependencies(props: {
       }
     }
     return entryCache.get(entryId)!;
-  }
-
-  function digest(payload: unknown): string {
-    return AutoMovieGeometryPicture.digestAutoMovieBytes(
-      new Uint8Array(AutoMovieGeometryPicture.utf8Bytes(JSON.stringify(payload))),
-    );
   }
 
   function clock(span: ISpan) {
@@ -253,6 +258,8 @@ export function prepareFrameDependencies(props: {
       origin: formatRatio(span.origin),
       offset: formatRatio(span.offset),
       speed: formatRatio(span.speed),
+      central: span.entry.play?.central ?? null,
+      trim: span.entry.play?.trim ?? null,
       transition: span.entry.play?.transition ?? null,
       ...(isLayerSpan(span) ? { segments: span.segments, weights: span.weights } : {}),
     };
@@ -285,7 +292,7 @@ export function prepareFrameDependencies(props: {
     let complete: boolean = true;
     const filesSet: Set<string> = new Set();
     const activeEntries: unknown[] = [];
-    const spanEvents: unknown[] = [];
+    const spanEvents: string[] = [];
 
     for (const entryId of first.entries) {
       const collected: ICollectedEntry = collectEntry(entryId);
@@ -301,6 +308,7 @@ export function prepareFrameDependencies(props: {
       }
       activeEntries.push({
         entryId,
+        selection: bound.bindings.get(entryId)?.selection,
         type: span.entry.type,
         ...(span.entry.type === "gap" ? { filler: span.entry.filler } : {}),
         ...(span.entry.play ? { shotId: span.entry.play.shotId } : {}),
@@ -309,20 +317,8 @@ export function prepareFrameDependencies(props: {
         digests: collected.digests,
       });
 
-      const entryEvents = eventsByEntryId.get(entryId);
-      if (entryEvents !== undefined) {
-        for (const ev of entryEvents) {
-          spanEvents.push({
-            id: ev.id,
-            entryId: ev.entryId,
-            shotId: ev.shotId,
-            productionSecond: ev.productionSecond,
-            shotSecond: ev.shotSecond,
-            filmSecond: ev.filmSecond,
-            frame: ev.frame,
-          });
-        }
-      }
+      const entryEvents = eventDigests.get(entryId);
+      if (entryEvents !== undefined) spanEvents.push(entryEvents);
     }
 
     if (!complete) {
@@ -338,7 +334,7 @@ export function prepareFrameDependencies(props: {
 
     const files: string[] = [...filesSet].sort(compareText);
     const payload = {
-      v: 3,
+      v: 5,
       rate: schedule.rate,
       propagationProfile: bound.sequence.propagationProfile ?? null,
       startFrame,
@@ -349,7 +345,7 @@ export function prepareFrameDependencies(props: {
       events: spanEvents,
       files,
     };
-    const identity = digest(payload);
+    const identity = Plain.digestPlainContent(payload);
     out.push({
       startFrame,
       endFrame,

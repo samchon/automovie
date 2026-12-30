@@ -257,7 +257,7 @@ export function declareHighJump(
         parent: {
           part: null,
           offset: {
-            x: scaled(side * 0.5, difference(length, endLength)),
+            x: scaled(scaled<Dimension>(side, 0.5), difference(length, endLength)),
             y: flat,
             z,
           },

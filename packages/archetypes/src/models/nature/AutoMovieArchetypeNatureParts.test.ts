@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
@@ -8,6 +9,13 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { quantity } from "../../internal/authored-measures/quantity";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { listPublicNames } from "../../internal/test/part-changes/listPublicNames";
+import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
+import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { assertArchetypeDetail } from "../../internal/test/archetypes/assertArchetypeDetail";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import type { IPartFixture } from "../../internal/test/archetypes/IPartFixture";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
@@ -220,10 +228,10 @@ test("bends each lower branch of a tree where it leaves the trunk", () => {
         "centre of the trunk at 5 m and of the crown at 15 m",
         1e-3,
       );
-      assert.deepEqual([...fixture.sites("bare")].sort(), ["bole", "trunk"]);
+      assert.deepEqual([...fixture.sites("bare")].sort(), ["trunk"]);
       assertTriple(fixture.port("bare", "trunk").at, [0, 1.3716, 0.5], "breast height");
       assertTriple(fixture.port("bare", "trunk").out, [0, 0, 1], "breast height");
-      assertTriple(fixture.port("bare", "bole").along, [0, 1, 0], "bole");
+      assertTriple(fixture.port("oak", "bole").along, [0, 1, 0], "bole");
       assertTriple(fixture.port("bare", "crownTop").at, [0, 20, 0], "crown top");
       // Three branches of 0.005 pi m³ at 1020 kg/m³.
       near(
@@ -467,7 +475,7 @@ test("keeps every mass and place in high detail", () => {
     (fixture) => {
       for (const [name, part] of Object.entries(parts)) {
         assert.deepEqual(fixture.weigh(`${name}/high`), fixture.weigh(name), name);
-        for (const port of Object.keys(part.ports ?? {}))
+        for (const port of listPublicNames(part, "ports"))
           assert.deepEqual(fixture.port(`${name}/high`, port), fixture.port(name, port), `${name} ${port}`);
       }
       // The drawn end of the roof closes between the ridge and the outer door, not beyond it.
@@ -501,4 +509,343 @@ test("leaves the other tree as it stands when one takes another branch", () => {
       assert.equal(fixture.sites("oak").length, fixture.sites("fir").length + 2);
     },
   );
+});
+
+test("a grass specimen puts its blade between the stalks and turns the culm fan separately", () => {
+  const sizes = { height: 1, width: 0.6, blade: 0.22, bladeWidth: 0.014 };
+  const form = {
+    crown: 0.2, blades: 1, bladeLean: 0, bladeThickness: 0.001,
+    culms: 2, culmBearing: 90, culmRadius: 0.003, racemeRadius: 0.008, raceme: 0.2,
+  };
+  const colors = { blade: "#53a747", culm: "#724712", raceme: "#ebbe87" };
+  const specimen = { ...sizes, source: "specimen", mass: 0.24, form, colors } as const;
+  const declaration = Grass.create(specimen);
+  const model = prepareArchetype(declaration);
+  const detail = assertArchetypeDetail(declaration, Grass.create({ ...specimen, detail: "high" }));
+  assert.ok(detail.drawn.has("blade-0"));
+  near(detail.dimensions.mass!, 0.24, "grass mass");
+  for (const color of Object.values(colors))
+    assert.ok(model.model.materials.some(({ baseColor }) => baseColor.hex === color), color);
+  const blade = model.site("blade0");
+  near(blade.x, 0, "blade centre");
+  near(blade.z, -0.06, "half a pitch from the front", 0.001);
+  const first = model.site("culm0");
+  near(first.x, 0.03, "culm foot");
+  near(first.z, 0, "culm bearing");
+  const grass = Grass.part({ ...sizes, massKg: 0.24, form, colors, material: "straw" });
+  withParts({ grass }, (fixture) => {
+    near(fixture.weigh("grass").mass, 0.24, "mass");
+    assertTriple(fixture.port("grass", "culm0Tip").at, [0.3, 1, 0], "east");
+    assertTriple(fixture.port("grass", "culm1Tip").at, [-0.3, 1, 0], "west");
+    const solids = requireArchetypeFixture(fixture.compiler.model.product(
+      { type: "reference", target: "part-model", id: "grass" }, { type: "solids" },
+    ));
+    const cells = Object.values(solids).flat();
+    assert.ok(cells.length >= 5);
+    assert.ok(cells.every(({ material }) => material === "straw"));
+    const painted = tallyPartColors(fixture, "grass");
+    assert.equal(painted[colors.blade], 1);
+    assert.equal(painted[colors.culm], 2);
+    assert.equal(painted[colors.raceme], 2);
+  });
+  readPartPieces(grass, (extent) => {
+    const { x, y, z } = extent("blade");
+    near(x.size, 0.014, "width");
+    near(y.size, 0.22, "length");
+    near(z.size, 0.001, "thickness");
+    near(z.high, -0.0595, "front face");
+    near(extent("culm0/culm").z.size, 0.006, "stalk diameter");
+    near(extent("culm0/raceme").z.size, 0.016, "raceme diameter");
+    const stalk = extent("culm0/culm");
+    const raceme = extent("culm0/raceme");
+    // The stalk axis covers four fifths of the 1 m rise and 0.27 m run.
+    near((stalk.y.low + stalk.y.high) / 2, 0.4, "stalk centre");
+    near((raceme.y.low + raceme.y.high) / 2, 0.9, "raceme centre");
+    near((raceme.x.low + raceme.x.high) / 2, 0.273, "raceme bearing");
+  });
+});
+
+test("a turned planter carries the flower and the numbered culm through a lift", () => {
+  const flower = Flower.part({ height: 0.4, form: { tilt: 0, leaves: 1 }, massKg: 0.01 });
+  const grass = Grass.part({
+    height: 0.6, width: 0.2, massKg: 0.25, form: { blades: 2, culms: 2, culmBearing: 0 },
+  });
+  const pot = A.assemble({
+    base: "rim",
+    uses: {
+      rim: A.use(A.frame({
+        base: { accepts: "base", frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] } },
+        left: { accepts: "support", frame: { xyz: [0.2, 0, 0], xyzw: [0, 0, 0, 1] } },
+        right: { accepts: "support", frame: { xyz: [-0.2, 0, 0], xyzw: [0, 0, 0, 1] } },
+      })),
+      flower: A.use(flower),
+      grass: A.use(grass),
+    },
+    joins: {
+      left: A.fixed(A.ref("rim", "left"), A.ref("flower", "base")),
+      right: A.fixed(A.ref("rim", "right"), A.ref("grass", "base")),
+    },
+    ports: {
+      base: A.ref("rim", "base"),
+      bloom: A.ref("flower", "bloom"),
+      tip: A.ref("grass", "culm1Tip"),
+    },
+    controls: { lean: A.ref("flower", "stem"), wind: A.ref("grass", "culm1") },
+  });
+  const lifted = (socket: string) => A.assemble({
+    base: "stand",
+    uses: {
+      stand: A.use(A.frame({
+        shelf: { accepts: "support", frame: { type: "turns", xyz: [1, 2, 3], turns: [{ axis: "y", degrees: 90 }] } },
+      })),
+      pot: A.use(pot),
+    },
+    joins: { lift: A.slide(A.ref("stand", socket), A.ref("pot", "base"), [0, 0.2]) },
+    ports: { bloom: A.ref("pot", "bloom"), tip: A.ref("pot", "tip") },
+    controls: { lift: { joint: "lift" }, lean: A.ref("pot", "lean"), wind: A.ref("pot", "wind") },
+  });
+  const planter = lifted("shelf");
+  withParts({ flower, grass, planter, high: A.use(planter, { detail: "high" }) }, (fixture) => {
+    near(fixture.weigh("planter").mass, 0.26, "combined mass");
+    for (const [lift, lean, wind] of [[0, -90, 90], [0.1, 30, -45], [0.2, 90, -90]] as const) {
+      const local = [
+        ["bloom", 0.2, fixture.port("flower", "bloom", { stem: lean })],
+        ["tip", -0.2, fixture.port("grass", "culm1Tip", { culm1: wind })],
+      ] as const;
+      for (const [key, offset, { at: [x, y, z], out: [i, j, k] }] of local) {
+        const state = { lift, lean, wind };
+        const moved = fixture.port("planter", key, state);
+        assertTriple(moved.at, [1 + z, 2 + y + lift, 3 - offset - x], key);
+        assertTriple(moved.out, [k, j, -i], key);
+        assert.deepEqual(fixture.port("high", key, state), moved);
+      }
+    }
+  });
+  withParts({ broken: lifted("missingShelf") }, ({ compiler }) => {
+    const result = compiler.model.compile({ target: "part-model", id: "broken" });
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ segments, value, reason }) =>
+      segments.includes("lift") && (value === "missingShelf" || reason.includes("missingShelf"))));
+  });
+});
+
+test("a blade leans from its crown independently of the culms", () => {
+  const blade = Grass.part({
+    blade: 0.22, bladeWidth: 0.014, width: 0.6,
+    form: { blades: 1, culms: 0, bladeThickness: 0.001, bladeLean: 30, crown: 0.2 },
+  });
+  const culm = Grass.part({ form: { blades: 0, culms: 1, culmBearing: 0 }, width: 0.6, height: 1 });
+  withParts({ blade, culm }, (fixture) => {
+    near(fixture.weigh("blade").mass, 0.2445, "blade alone");
+    near(fixture.weigh("culm").mass, 0.2445, "culm alone");
+    assertTriple(fixture.port("culm", "culm0Tip").at, [0, 1, 0.3], "single stalk");
+  });
+  readPartPieces(blade, (extent) => {
+    const rest = extent("blade0");
+    near(rest.y.size, 0.22 * Math.sqrt(0.75) + 0.0005, "inclined blade height");
+    near(rest.z.size, 0.11 + 0.001 * Math.sqrt(0.75), "inclined blade depth");
+    const raised = extent("blade0", { blade0: 30 });
+    near(raised.y.size, 0.22, "upright blade");
+    near(raised.z.low, -0.0605, "back of the crown");
+    near(raised.z.high, -0.0595, "front of the crown");
+  });
+});
+
+test("a rejected plant count leaves the other growth and its mass intact", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    for (const [field, part, present, missing, mass] of [
+      ["leaves", Flower.part({ form: { leaves: 1.5 } }), "stem0", "leaf0", 0.00213],
+      ["blades", Grass.part({ form: { blades: 1.5, culms: 1 } }), "culm0", "blade0", 0.2445],
+      ["culms", Grass.part({ form: { blades: 1, culms: 1.5 } }), "blade0", "culm0", 0.2445],
+    ] as const) {
+      const product = readPartProducts(compiler, part);
+      assert.ok(product.errors.some(({ kind, path, value }) =>
+        kind === "range" && value === 1.5 && path.endsWith("." + field)), field);
+      const ids = Object.keys(product.solids!);
+      assert.ok(ids.some((id) => id.includes(present)), present);
+      assert.ok(!ids.some((id) => id.includes(missing)), missing);
+      near(product.weight!.mass, mass, field);
+    }
+    const empty = readPartProducts(compiler, Grass.part({ form: { blades: 0, culms: 0 } }));
+    assert.deepEqual(empty.errors, []);
+    assert.deepEqual(empty.solids, {});
+    assert.equal(empty.weight, null);
+  } finally {
+    compiler.close();
+  }
+});
+
+test("only the first stalk or stem link takes the author's high-detail drawing", () => {
+  const drawing = {
+    type: "finish",
+    unit: "x",
+    bodies: [{
+      form: { type: "turned", axis: "y", meridian: [[0.6, 0], [1, 0.1], [1, 0.9], [0.6, 1]] },
+    }],
+  } as const;
+  const grass = { form: { blades: 0, culms: 2 }, material: "straw" };
+  const flower = { form: { leaves: 2 }, material: "silk" };
+  for (const [stock, custom, first, second] of [
+    [Grass.part(grass), Grass.part({ ...grass, drawing }), "culm0/culm", "culm1/culm"],
+    [Flower.part(flower), Flower.part({ ...flower, drawing }), "stem0/stem", "stem1/stem"],
+  ] as const) {
+    assertPartDualDetail({ custom });
+    withParts({
+      stock, custom, high: A.use(custom, { detail: "high" }), plain: A.use(stock, { detail: "high" }),
+    }, (fixture) => {
+      const geometry = (id: string, piece: string) => {
+        const appearance = requireArchetypeFixture(fixture.compiler.parts.appearance(id));
+        const pieces = appearance.parts.filter((part) => part.id.includes(piece));
+        assert.ok(pieces.length, piece);
+        return pieces.map((part) => part.geometry);
+      };
+      assert.deepEqual(geometry("stock", first), geometry("custom", first));
+      assert.notDeepEqual(geometry("plain", first), geometry("high", first));
+      assert.deepEqual(geometry("plain", second), geometry("high", second));
+      assert.deepEqual(fixture.weigh("custom"), fixture.weigh("stock"));
+    });
+  }
+});
+
+test("a flower keeps the roots of its shaped leaves fixed as the bloom moves", () => {
+  const sizes = { height: 0.6, bloom: 0.08, leaf: 0.16 };
+  const form = {
+    leaves: 2, leafWidth: 0.25, leafThickness: 0.002, leafWidest: 0.4, leafRise: 0,
+    stemRadius: 0.002, disc: 0.5, discThickness: 0.004, rayThickness: 0.002, tilt: 0,
+  };
+  const colors = { stem: "#284434", leaf: "#518440", disc: "#bf6b2a", rays: "#ffd25a" };
+  const specimen = { ...sizes, source: "specimen", form, colors, mass: 0.01 } as const;
+  const model = Flower.create(specimen);
+  const detail = assertArchetypeDetail(model, Flower.create({ ...specimen, detail: "high" }));
+  assert.ok(detail.drawn.has("disc"));
+  near(detail.dimensions.mass!, 0.01, "live mass");
+  const plant = prepareArchetype(model);
+  for (const color of Object.values(colors))
+    assert.ok(plant.model.materials.some(({ baseColor }) => baseColor.hex === color), color);
+  const flower = Flower.part({ ...sizes, form, colors, material: "silk", massKg: 0.01 });
+  withParts({ flower }, (fixture) => {
+    const painted = tallyPartColors(fixture, "flower");
+    assert.equal(painted[colors.stem], 4);
+    assert.equal(painted[colors.leaf], 2);
+    assert.equal(painted[colors.disc], 1);
+    assert.equal(painted[colors.rays], 1);
+    const pieces = requireArchetypeFixture(fixture.compiler.model.product(
+      { type: "reference", target: "part-model", id: "flower" }, { type: "solids" },
+    ));
+    for (const [name, cells] of Object.entries(pieces)) {
+      const matter = name.includes("/disc") ? "plant" : name.includes("/rays") ? "petal" : "silk";
+      assert.ok(cells.every(({ material }) => material === matter), name);
+    }
+    assertTriple(fixture.port("flower", "bloom").at, [0, 0.6, 0], "upright");
+    assertTriple(fixture.port("flower", "bloom", { stem: 90 }).at, [0, 0, 0.6], "lean");
+  });
+  readPartPieces(flower, (extent, points) => {
+    near(extent("stem0").x.size, 0.004, "stem diameter");
+    near(extent("rays").y.size, 0.002, "ray thickness");
+    near(extent("disc").x.size, 0.04, "disc width");
+    near(extent("disc").y.size, 0.004, "disc thickness");
+    const leaf = extent("leaf0");
+    near(leaf.y.size, 0.002, "leaf thickness");
+    near(leaf.z.high, 0.16, "leaf tip");
+    near(extent("leaf1").z.low, -0.16, "opposite tip");
+    assert.ok(points("leaf0").some(([x, , z]) => Math.abs(x - 0.02) < 1e-9 && Math.abs(z - 0.064) < 1e-9));
+    for (const name of ["leaf0", "leaf1"])
+      for (const turn of [-1, 1])
+        assert.deepEqual(extent(name, { stem: turn * 90, stemBend: turn * 30 }), extent(name));
+  });
+});
+
+test.each([0, 1])("keeps the broad end of a leaf at station %i", (leafWidest) => {
+  const flower = Flower.part({
+    leaf: 0.16, form: { leaves: 1, leafWidth: 0.25, leafRise: 0, leafWidest },
+  });
+  assertPartDualDetail({ flower });
+  readPartPieces(flower, (_, points) => {
+    const corners = points("leaf0").filter(([x]) => Math.abs(x) > 0.019);
+    assert.ok(corners.length >= 4);
+    for (const [, , z] of corners) near(z, 0.16 * leafWidest, "broad end");
+  }, "high");
+});
+
+test("four shrub stems stand midway through their sectors and carry the crown independently", () => {
+  const sizes = { height: 2, width: 2 };
+  const form = { stems: 4, crownBase: 0.2, stemFoot: 0.2, stemHeart: 0.5, stemRadius: 0.01 };
+  const specimen = { ...sizes, form, source: "specimen", mass: 8 } as const;
+  const model = prepareArchetype(Shrub.create(specimen));
+  const shrub = Shrub.part({ ...sizes, form, massKg: 8, colors: { stem: "#712c20" } });
+  withParts({ shrub }, (fixture) => {
+    const foot = 0.2 * Math.SQRT1_2;
+    const heart = 0.5 * Math.SQRT1_2;
+    for (const [k, x, z] of [[0, 1, 1], [1, 1, -1], [2, -1, -1], [3, -1, 1]] as const) {
+      const origin = model.site(`stem${k}`);
+      assertTriple([origin.x, origin.y, origin.z], [x * foot, 0, z * foot], "stem foot");
+      assertTriple(fixture.port("shrub", `stem${k}Heart`).at, [x * heart, 1.2, z * heart], "heart");
+    }
+    const other = fixture.port("shrub", "stem2Heart", { stem0: 45 });
+    assertTriple(other.at, [-heart, 1.2, -heart], "opposite heart");
+    near(fixture.weigh("shrub").mass, 8, "crown and stems");
+    assert.equal(tallyPartColors(fixture, "shrub")["#712c20"], 4);
+  });
+});
+
+test("a leafless flower keeps its tilted bloom and the same mass through a half bow", () => {
+  const sizes = { height: 0.6, bloom: 0.08, leaf: 0.16 };
+  const form = { tilt: 30, leafRise: 0, leafWidth: 0.25, leafWidest: 0.4, leaves: 1 };
+  const colors = { leaf: "#135922" };
+  const plant = { ...sizes, form, colors, massKg: 0.01 };
+  const leaf = Flower.part(plant);
+  const raised = Flower.part({ ...plant, form: { ...form, leafRise: 30 } });
+  readPartPieces(raised, (extent) => {
+    near(extent("leaf0").y.high, 0.08, "raised leaf");
+    near(extent("leaf0").z.high, 0.16 * Math.sqrt(0.75), "foreshortened leaf");
+  });
+  const bare = Flower.part({ ...plant, form: { ...form, leaves: 0 } });
+  withParts({ bare, leaf }, (fixture) => {
+    assert.equal(tallyPartColors(fixture, "leaf")[colors.leaf], 1);
+    assert.equal(tallyPartColors(fixture, "bare")[colors.leaf], undefined);
+    for (const id of ["leaf", "bare"]) {
+      near(fixture.weigh(id).mass, 0.01, "stated mass");
+      assertTriple(fixture.port(id, "bloom").at, [0, 0.58, 0], "bloom");
+      const bowed = fixture.port(id, "bloom", { stemBend: 15 });
+      assertTriple(bowed.out, [0, Math.cos(5 * Math.PI / 12), Math.sin(5 * Math.PI / 12)], "bloom normal");
+    }
+  });
+  readPartPieces(leaf, (extent) => {
+    const { x, z } = extent("leaf0");
+    near(x.size, 0.04, "leaf width");
+    near(z.size, 0.16, "leaf length");
+  });
+});
+
+test("the tent's ridge sits one pole radius below both roof slopes and the guys end on the pegs", () => {
+  const sizes = {
+    width: 4, base: 6.6, wall: 1.2, centre: 2.4, ridge: 4, door: 1.4, doorWidth: 1.3,
+    canvas: 0.001, endWidth: 2.2, cabinWidth: 3.6, cabinLength: 3.8, cabinCentre: 1.95,
+    cabinWall: 1, innerWidth: 1.1, innerHeight: 1.3,
+  };
+  const build = { pole: 0.02, line: 0.003, reach: 0.75, peg: { radius: 0.006, stands: 0.09 } };
+  const specimen = { ...sizes, kind: "reliefFamily", build, source: "specimen", mass: 55 } as const;
+  const model = prepareArchetype(Tent.create(specimen));
+  const detail = assertArchetypeDetail(Tent.create(specimen), Tent.create({ ...specimen, detail: "high" }));
+  assert.ok(detail.drawn.has("pegFrontLeft"));
+  const tent = Tent.part({ ...sizes, build, massKg: 55, colors: { pegs: "#4a6480" } });
+  withParts({ tent }, (fixture) => {
+    near(fixture.weigh("tent").mass, 55, "tent mass");
+    assertTriple(fixture.port("tent", "inside").at, [0, 0.001, 0], "groundsheet");
+    for (const [door, z] of [["frontInnerDoor", 1.9], ["backInnerDoor", -1.9]] as const) {
+      near(model.site(door).z, z, door);
+      assertTriple(fixture.port("tent", door).at, [0, 0, z], door);
+    }
+    assert.equal(tallyPartColors(fixture, "tent")["#4a6480"], 6);
+  });
+  readPartPieces(tent, (extent) => {
+    const pole = extent("poleRidge");
+    near(2.4 - (pole.y.low + pole.y.high) / 2, 0.02 * Math.hypot(2, 1.2) / 2, "ridge drop");
+    near(pole.z.size, 4, "ridge length");
+    const peg = extent("pegFrontLeft");
+    near(peg.y.high, 0.09, "head height");
+    near(peg.x.high, 2.906, "peg outer face");
+    near(peg.z.high, 2.006, "front guy");
+  });
 });

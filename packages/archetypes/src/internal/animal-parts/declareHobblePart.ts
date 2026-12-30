@@ -1,5 +1,7 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
+import type { AutoMovieArchetypeHobble } from "../../models/animals/equid/AutoMovieArchetypeHobble";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -8,37 +10,30 @@ import { dressOf } from "../sport-parts/dressOf";
 import { HOBBLE_COLORS } from "../tack/HOBBLE_COLORS";
 import { TACK_DRESSES } from "../tack/TACK_DRESSES";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import type { PartMeasure } from "./PartMeasure";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 
 /**
  * Pure declarative fore-hobble assembly with left and right cannon cuffs and connecting strap.
  */
-export function declareHobblePart(input: {
-  readonly cannon?: PartMeasure;
-  readonly strap?: PartMeasure;
-  readonly cuffWidth?: PartMeasure;
-  readonly cuffThickness?: PartMeasure;
-  readonly cordRadius?: PartMeasure;
-  readonly massKg?: number;
-  readonly material?: string;
-  readonly drawing?: IAutoMoviePartLeaf["drawing"];
-} = {}): IAutoMoviePartAssembly {
+export function declareHobblePart(
+  input: AutoMovieArchetypeHobble.IPartParams = {},
+): IAutoMoviePartAssembly {
   const cannon = input.cannon ?? 0.03;
   const strap = input.strap ?? 0.35;
   const cuffWidth = input.cuffWidth ?? 0.05;
   const cuffThickness = input.cuffThickness ?? 0.006;
   const cordRadius = input.cordRadius ?? 0.006;
-  const massKg: number = input.massKg ?? 0.45;
+  const massKg = input.massKg ?? 0.45;
   const material: string = input.material ?? "leather";
 
   const outerR = sum(cannon, cuffThickness);
-  const halfStrap = scaled(0.5, strap);
+  const halfSpacing = scaled(0.5, strap);
+  const halfStrap = difference(halfSpacing, outerR);
 
   const carrier = A.frame({
     base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
-    leftCuff: partPort([halfStrap, 0, 0], "support", PART_FRAMES.IDENTITY),
-    rightCuff: partPort([scaled(-1, halfStrap), 0, 0], "support", PART_FRAMES.IDENTITY),
+    leftCuff: partPort([halfSpacing, 0, 0], "support", PART_FRAMES.IDENTITY),
+    rightCuff: partPort([scaled(-1, halfSpacing), 0, 0], "support", PART_FRAMES.IDENTITY),
     strapAxis: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_X),
   });
 
@@ -67,6 +62,7 @@ export function declareHobblePart(input: {
       sites: {
         cuff: {
           frame: { xyz: [0, 0, 0], xyzw: PART_FRAMES.IDENTITY },
+          holds: { turnY: { type: "open" } },
           surface: { type: "round", radius: cannon },
         },
       },

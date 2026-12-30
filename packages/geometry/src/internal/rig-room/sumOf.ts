@@ -16,6 +16,14 @@ export function sumOf(
   let value: number = 0;
   const factors: Float64Array = sum.factors;
   const count: number = factors.length;
+  // A zero factor still names its leaders, but contributes neither
+  // slope nor value, even at a pole of a table or product.
+  function inactive(slot: number): IRigFollow {
+    const other = sum.times?.[slot] ?? -1;
+    const slopes = [{ leader: sum.coordinates[slot]!, falling: 0, growing: 0 }];
+    if (other >= 0) slopes.push({ leader: other, falling: 0, growing: 0 });
+    return { value: 0, slopes };
+  }
   if (count <= 4) {
     const slopes: {
       leader: number;
@@ -25,7 +33,7 @@ export function sumOf(
     for (let slot: number = 0; slot < count; ++slot) {
       if (slot === without) continue;
       const factor: number = factors[slot]!;
-      const read: IRigFollow = readTerm(sum, slot, values);
+      const read: IRigFollow = factor === 0 ? inactive(slot) : readTerm(sum, slot, values);
       // A term without a share counts for nothing, also where its coordinate has no end.
       if (factor !== 0) value += factor * read.value;
       for (let i: number = 0; i < read.slopes.length; ++i) {
@@ -58,7 +66,7 @@ export function sumOf(
   for (let slot: number = 0; slot < count; ++slot) {
     if (slot === without) continue;
     const factor: number = factors[slot]!;
-    const read: IRigFollow = readTerm(sum, slot, values);
+    const read: IRigFollow = factor === 0 ? inactive(slot) : readTerm(sum, slot, values);
     if (factor !== 0) value += factor * read.value;
     for (let i: number = 0; i < read.slopes.length; ++i) {
       const { leader, falling, growing } = read.slopes[i]!;

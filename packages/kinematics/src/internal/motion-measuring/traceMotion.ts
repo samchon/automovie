@@ -109,7 +109,7 @@ export function traceMotion(
       sharedTrack = memoizeTrack(
         base.type === "direction" && base.track
           ? base.track
-          : prepareTrack(context, base.from, base.to, interval),
+          : prepareTrack(context, base.from, base.to, interval, base.type === "direction" ? base.along : undefined),
       );
     }
   }
@@ -129,7 +129,7 @@ export function traceMotion(
       fix: "Ask for the measure itself or for its first or second rate.",
     });
 
-  const rateSource: IMeasureSource | null = wantsRate
+  const rateSource: IMeasureSource | null = wantsRate && !source.piece
     ? read({ type: "rate", of: reader })
     : null;
   const { curve, error, open } = traceSource(
@@ -153,26 +153,34 @@ export function traceMotion(
         segments: ["tolerance"],
         value: error,
         expected: `An observed error of at most ${tolerance} ${source.unit}`,
-        reason: `The fitted curve differs from the measure by ${error} ${source.unit} at the time resolution of ${staging.staging.tolerance.time} s.`,
-        fix: "Use a finer time resolution to allow shorter pieces.",
+        reason: `The observed error including measurement uncertainty is bounded by ${error} ${source.unit} at the time resolution of ${staging.staging.tolerance.time} s.`,
+        fix: "Use a finer time resolution for shorter pieces or refine the measured geometry.",
       },
       "warning",
     );
-  for (const missing of new Set(open.map((one) => one.missing))) {
-    const spans: readonly IAutoMovieMotionInterval[] = open.filter((one) => one.missing === missing).map(
-      (one) => one.interval,
-    );
-    tell(
-      {
-        kind: "missing",
-        segments: ["measure"],
-        value: measure,
-        expected: "A measure with a value at every second",
-        reason: `Between ${spans[0]!.start} and ${spans.at(-1)!.end} s it has none for a while: ${missing}. The nearest known value is kept there.`,
-        fix: "State what is missing, or follow the measure while it exists.",
-      },
-      "warning",
-    );
+  if (open.length > 0) {
+    const missingRanges = new Map<string, { first: number; last: number }>();
+    for (let i: number = 0; i < open.length; ++i) {
+      const one = open[i]!;
+      const existing = missingRanges.get(one.missing);
+      if (existing === undefined)
+        missingRanges.set(one.missing, { first: one.interval.start, last: one.interval.end });
+      else
+        existing.last = one.interval.end;
+    }
+    for (const [missing, range] of missingRanges) {
+      tell(
+        {
+          kind: "missing",
+          segments: ["measure"],
+          value: measure,
+          expected: "A measure with a value at every second",
+          reason: `Between ${range.first} and ${range.last} s it has none for a while: ${missing}. The nearest known value is kept there.`,
+          fix: "State what is missing, or follow the measure while it exists.",
+        },
+        "warning",
+      );
+    }
   }
   return answerWith({ unit: source.unit, values: curve, error }, findings);
 }

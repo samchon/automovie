@@ -11,7 +11,7 @@ export default {
       evidenceFiles: ["predicate/templates/**/*.md"],
       reference: {
         type: "markdown",
-        files: [".agents/skills/contracts/templates.md"],
+        files: [".agents/skills/contracts/clauses.md"],
         symbol: "h2",
         checklist: true,
         noEvidenceExclude: true,
@@ -27,7 +27,7 @@ export default {
       evidenceFiles: ["predicate/primitives/**/*.md"],
       reference: {
         type: "markdown",
-        files: [".agents/skills/contracts/primitives.md"],
+        files: [".agents/skills/contracts/clauses.md"],
         symbol: "h2",
         checklist: true,
         noEvidenceExclude: true,

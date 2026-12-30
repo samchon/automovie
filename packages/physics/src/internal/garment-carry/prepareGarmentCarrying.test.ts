@@ -42,6 +42,45 @@ const upper = grid(8, 0.02, 0.006);
 const wide = grid(10, 0.02, 0.003);
 
 describe("garment carrying", () => {
+  it("replays only normals next to an edited point in face order, including undo", () => {
+    for (const side of [8, 16]) {
+      const { positions, indices } = grid(side, 0.013, 0);
+      const sheet = Mesh.prepareSheet(indices, positions.length / 3);
+      const touch = prepareGarmentTouch(sheet, positions);
+      const next = positions.slice();
+      const centre = (side + 1) * side / 2 + side / 2;
+      let reads = 0;
+      const watched = new Proxy(next, {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+          return Reflect.get(target, key);
+        },
+      });
+      for (const height of [0.009, -0.004, 0]) {
+        next[3 * centre + 2] = height;
+        reads = 0;
+        touch.pose(watched);
+        // One pose scan and at most six incident triangles for each of
+        // seven affected rows. A full pass needs 2 * side^2 triangles.
+        assert.ok(reads <= next.length + 9 * 7 * 6, String(reads));
+        const fresh = prepareGarmentTouch(sheet, next);
+        for (const x of [-0.012, 0, 0.012])
+          for (const y of [-0.012, 0, 0.012])
+            for (const z of [-0.003, 0.003]) {
+              const a = new Float64Array(8);
+              const b = new Float64Array(8);
+              assert.equal(touch.any(x, y, z, Infinity, a), fresh.any(x, y, z, Infinity, b));
+              assert.deepEqual(a, b);
+            }
+        const boxes = touch.surface().boxes;
+        reads = 0;
+        touch.pose(watched);
+        assert.equal(reads, next.length);
+        assert.equal(touch.surface().boxes, boxes);
+      }
+    }
+  });
+
   it("reports a residual only for a pose that exhausted its requested accuracy", () => {
     const support = grid(8, 0.04, 0);
     const stretched = support.positions.map((v, i) => i % 3 === 0 ? 1.5 * v : v);

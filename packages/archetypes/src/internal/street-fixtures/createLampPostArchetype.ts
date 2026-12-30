@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLampPost } from "../../models/architecture/structure/AutoMovieArchetypeLampPost";
+import { pickSizes } from "../authored-measures/pickSizes";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { STREET_FIXTURE_BANDS } from "./STREET_FIXTURE_BANDS";
@@ -18,7 +19,7 @@ export function createLampPostArchetype(
       family: "streetFixture",
       units: STREET_FIXTURE_UNITS,
       seed,
-      fixed: params,
+      fixed: pickSizes<Dimension, number>(params, Object.keys(STREET_FIXTURE_UNITS) as Dimension[]),
       bands: STREET_FIXTURE_BANDS.lampPost,
       limits: { mass: authoredLimit("kg", "The fixture has a mass.") },
       constraints: [

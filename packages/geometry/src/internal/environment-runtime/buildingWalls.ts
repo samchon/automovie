@@ -69,6 +69,8 @@ export function buildingWalls(
   for (const room of level.rooms) builder.attempt([...path, "rooms", room.id, "outline"], () => {
     if (rooms.has(room.id))
       throw new EnvironmentFault([...path, "rooms", room.id], "Duplicate room");
+    if (!["edges", "polygon", "rectangle"].includes(room.outline.type))
+      throw new EnvironmentFault([...path, "rooms", room.id, "outline", "type"], "Unknown room outline");
     const { boundary, holes } = room.outline.type === "edges"
       ? { boundary: namedRing(room.outline.edges), holes: [] }
       : environmentOutline(room.outline, environmentFrame());

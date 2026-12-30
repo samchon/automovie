@@ -151,7 +151,7 @@ export namespace AutoMovieArchetypeBird {
     toeTurn: number;
 
     /** The span squared over the wing area. */
-    aspectRatio: number;
+    aspectRatio: IAutoMovieModelDeclaration.IExpression<never>;
 
     /** The trunk's radius, a share of the length as every measure down to `legRadius`. */
     trunkRadius: number;
@@ -244,7 +244,7 @@ export namespace AutoMovieArchetypeBird {
   export interface IPartParams {
     readonly length?: PartMeasure;
     readonly span?: PartMeasure;
-    readonly massKg?: number;
+    readonly massKg?: PartMeasure;
     readonly stroke?: PartMeasure;
     readonly tuck?: PartMeasure;
     readonly material?: string;

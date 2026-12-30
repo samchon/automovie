@@ -13,6 +13,7 @@ import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { dressModel } from "../detail-forms/dressModel";
@@ -40,18 +41,18 @@ export function createKayakArchetype(
   const wall: Expr = own("wall");
   const bottom: Expr = scaled(-1, own("draft"));
   const rim: Expr = difference(own("depth"), own("draft"));
-  const end = (share: number): Expr => scaled(0.5 * share, own("length"));
-  const middle = (share: number): Expr => scaled(
-    0.5 * share,
+  const end = (share: Expr): Expr => scaled(scaled<Dimension>(0.5, share), own("length"));
+  const middle = (share: Expr): Expr => scaled(
+    scaled<Dimension>(0.5, share),
     own("cockpitLength"),
   );
   const opening: Expr = scaled(0.5, own("cockpitWidth"));
   // Station, half-width, keel and the cockpit's half-width there.
   const stations: readonly (readonly [Expr, Expr, Expr, Expr])[] = [
     [end(-1), stern.half, difference(rim, stern.high), 0],
-    [end(-aft.along), scaled(aft.half, beam), scaled(aft.keel, bottom), 0],
+    [end(scaled<never>(-1, aft.along)), scaled(aft.half, beam), scaled(aft.keel, bottom), 0],
     [middle(-1), scaled(cockpit.aft, beam), bottom, 0],
-    [middle(-cockpit.straight), scaled(0.5, beam), bottom, opening],
+    [middle(scaled<never>(-1, cockpit.straight)), scaled(0.5, beam), bottom, opening],
     [middle(cockpit.straight), scaled(0.5, beam), bottom, opening],
     [middle(1), scaled(cockpit.fore, beam), bottom, 0],
     [end(fore.along), scaled(fore.half, beam), scaled(fore.keel, bottom), 0],
@@ -79,8 +80,8 @@ export function createKayakArchetype(
       on: {
         part: "seat-pan",
         align: { y: "max" },
-        offset: { y: -back.sunk, z: scaled(-back.behind, own("seatDepth")) },
-        turn: { x: -back.recline },
+        offset: { y: scaled<never>(-1, back.sunk), z: scaled(scaled<never>(-1, back.behind), own("seatDepth")) },
+        turn: { x: scaled<never>(-1, back.recline) },
       },
       by: { y: "min" },
       color: colors.fittings,
@@ -92,7 +93,7 @@ export function createKayakArchetype(
         on: {
           part: null,
           offset: {
-            x: scaled(0.5 * sign, own("footSpacing")),
+            x: scaled(scaled<never>(0.5, sign), own("footSpacing")),
             y: footLevel,
             z: own("footAhead"),
           },
@@ -144,7 +145,7 @@ export function createKayakArchetype(
       part: `deck-${side}`,
       form: Sketch.loft<Dimension>(
         stations.map(([z, half, , open], station) => {
-          const outer: Expr = scaled(sign * section.rim * section.inner, half);
+          const outer: Expr = scaled(scaled<never>(scaled<never>(sign, section.rim), section.inner), half);
           const edge: Expr = scaled(sign, open);
           const under: Expr = difference(rim, wall);
           const ridge: Expr = sum(rim, RIDGE[station]!);
@@ -172,7 +173,7 @@ export function createKayakArchetype(
           shape: {
             type: "loft",
             outer: stations.map(([z, half, , open]) => {
-              const outer: Expr = scaled(sign * section.rim * section.inner, half);
+              const outer: Expr = scaled(scaled<never>(scaled<never>(sign, section.rim), section.inner), half);
               const edge: Expr = scaled(sign, open);
               const under: Expr = difference(rim, wall);
               return [
@@ -194,11 +195,11 @@ export function createKayakArchetype(
           closed: true,
           points: [
             { x: 0, y: rim, z: middle(-1) },
-            { x: opening, y: rim, z: middle(-cockpit.straight) },
+            { x: opening, y: rim, z: middle(scaled<never>(-1, cockpit.straight)) },
             { x: opening, y: rim, z: middle(cockpit.straight) },
             { x: 0, y: rim, z: middle(1) },
             { x: scaled(-1, opening), y: rim, z: middle(cockpit.straight) },
-            { x: scaled(-1, opening), y: rim, z: middle(-cockpit.straight) },
+            { x: scaled(-1, opening), y: rim, z: middle(scaled<never>(-1, cockpit.straight)) },
           ],
         },
         color: colors.fittings,
@@ -210,7 +211,7 @@ export function createKayakArchetype(
           id: `${side}Foot-rail`,
           shape: {
             type: "strut",
-            radius: brace.rail / 2,
+            radius: scaled<never>(0.5, brace.rail),
             from: abreast(sign, difference(own("footAhead"), sum(own("footTravel"), brace.spare))),
             to: abreast(sign, sum(own("footAhead"), sum(own("footTravel"), brace.spare))),
           },
@@ -221,7 +222,7 @@ export function createKayakArchetype(
           id: `${side}Foot-arm`,
           shape: {
             type: "strut",
-            radius: brace.rail / 2,
+            radius: scaled<never>(0.5, brace.rail),
             from: { part: `${side}Foot-plate` },
             to: {
               part: `${side}Foot-rail`,
@@ -242,14 +243,15 @@ export function createKayakArchetype(
         depth: scaled(0.5, own("coaming")),
       },
       ...sides.flatMap(([side]) => [
-        { parts: ["side", `${side}Foot-rail`], depth: brace.rail / 2 },
+        { parts: ["side", `${side}Foot-rail`], depth: scaled<never>(0.5, brace.rail) },
         {
           parts: [`${side}Foot-arm`, `${side}Foot-plate`, `${side}Foot-rail`],
-          depth: larger(0.5 * brace.thick, brace.rail / 2),
+          depth: larger(scaled<never>(0.5, brace.thick), scaled<never>(0.5, brace.rail)),
         },
       ]),
     ],
     connections: boxes.connections,
+    rig: { symmetries: sidesAlike([["leftFoot", "rightFoot"], ["leftFootSlide", "rightFootSlide"]]) },
     joints: sides.map(
       (
         [side],

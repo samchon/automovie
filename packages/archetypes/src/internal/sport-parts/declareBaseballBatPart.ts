@@ -81,7 +81,7 @@ export function declareBaseballBatPart(
                 { y: length, outer: tip },
               ],
             },
-            drawing: batBarrelForm({ length, barrelLength, tipLength, thick, tip }),
+            drawing: batBarrelForm<string>({ length, barrelLength, tipLength, thick, tip }),
           },
         },
         sites: {

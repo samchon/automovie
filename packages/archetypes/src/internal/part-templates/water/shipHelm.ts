@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeScenicShip as ScenicShip } from "../../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartJoint } from "../mechanism/IPartJoint";
@@ -57,10 +58,10 @@ function wheelAndRudder(size: ShipSize, build: ScenicShip.IBuild): IShipOutfit {
   const axis: PartMeasure = plus(freeboard, size.helmHeight);
   const face: PartMeasure = minus(pedestal, times(0.5, pedestalDepth));
   // Just aft of the pedestal, with its axle toward the helmsman.
-  const middle: PartPoint = [0, axis, minus(face, 0.5 * helm.hubLength)];
+  const middle: PartPoint = [0, axis, minus(face, times(0.5, helm.hubLength))];
   const aft = facing("-z");
   const radius: PartMeasure = times(0.5, size.helmWheel);
-  const thick: number = helm.tyre + helm.rim;
+  const thick: PartMeasure = plus(helm.tyre, helm.rim);
   const stern: PartMeasure = times(-0.5, size.length);
   const stock: PartMeasure = minus(stern, plus(rudderStock, rudder.gap));
   return {
@@ -79,7 +80,7 @@ function wheelAndRudder(size: ShipSize, build: ScenicShip.IBuild): IShipOutfit {
       ...Object.fromEntries(
         rudder.arms.map((depth, arm): [string, IPartSolid] => [
           `rudderArm${arm}`,
-          tubeSolid("steel", [rudder.arm, 0], rudder.gap, [0, times(-depth, draft), stern], {
+          tubeSolid("steel", [rudder.arm, 0], rudder.gap, [0, product(times(-1, depth), draft), stern], {
             ...BY_VOLUME,
             turn: aft,
           }),
@@ -104,7 +105,7 @@ function wheelAndRudder(size: ShipSize, build: ScenicShip.IBuild): IShipOutfit {
           materials: { tyre: "oak", rim: "oak", spoke: "oak" },
           weights: { tyre: BY_VOLUME.weight, rim: BY_VOLUME.weight, spoke: BY_VOLUME.weight },
         }),
-        sites: { helmRim: roundContact(minus(radius, 0.5 * thick), middle, aft, thick) },
+        sites: { helmRim: roundContact(minus(radius, times(0.5, thick)), middle, aft, thick) },
       },
       rudder: {
         joint: { ...hung([0, 0, stock], size), drive: "follower" },

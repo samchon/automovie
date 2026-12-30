@@ -24,11 +24,22 @@ export function restoreAnswer(
   query: IQuery,
   version: string,
   place: IPlace,
-): { readonly answer: IAnswer; readonly edges: readonly IInputEdge[] } | undefined {
+): {
+  readonly answer: IAnswer;
+  readonly edges: readonly IInputEdge[];
+  readonly restoredDependency?: string;
+} | undefined {
   const bucket: IArchiveRow[] | undefined = request.store.archive?.saved.get(
     archiveKey(query.name, version),
   );
-  if (!bucket) return undefined;
+  if (!bucket?.length) return undefined;
+  // Opaque products have no portable representation, even when a stored
+  // row claims a matching query name and version.
+  if (query.opaque) {
+    request.store.archive?.refused.push(`Refused stored rows for opaque query "${query.name}".`);
+    bucket.length = 0;
+    return undefined;
+  }
   request.digests ??= new WeakMap();
   for (let i: number = 0; i < bucket.length; ++i) {
     const row: IArchiveRow = bucket[i]!;
@@ -56,6 +67,7 @@ export function restoreAnswer(
     request.store.archive?.validated.add(row);
     return {
       answer: decoded,
+      ...(row.dependency && { restoredDependency: row.dependency }),
       edges: row.reads.map(
         (read): IInputEdge => ({
           ...read,
@@ -101,10 +113,6 @@ function isArchiveWarningFinding(value: unknown): boolean {
   return isArchiveFinding(value, "warning");
 }
 
-function isArchiveCauseFinding(value: unknown): boolean {
-  return isArchiveFinding(value);
-}
-
 function everyDense(
   items: readonly unknown[],
   predicate: (item: unknown) => boolean,
@@ -125,22 +133,8 @@ function isHop(value: unknown): boolean {
   return (
     Array.isArray(hop.segments) &&
     everyDense(hop.segments, isSegment) &&
-    (hop.iteration === undefined || typeof hop.iteration === "number")
-  );
-}
-
-function isArchiveLocation(value: unknown): boolean {
-  if (value === null || typeof value !== "object" || Array.isArray(value))
-    return false;
-  const loc = value as Readonly<Record<string, unknown>>;
-  return (
-    typeof loc.file === "string" &&
-    typeof loc.line === "number" &&
-    Number.isSafeInteger(loc.line) &&
-    loc.line >= 1 &&
-    typeof loc.column === "number" &&
-    Number.isSafeInteger(loc.column) &&
-    loc.column >= 1
+    (hop.sourcePath === undefined || (Array.isArray(hop.sourcePath) && everyDense(hop.sourcePath, isSegment))) &&
+    (hop.iteration === undefined || isArchiveIteration(hop.iteration))
   );
 }
 
@@ -152,6 +146,25 @@ function isArchiveFinding(
   value: unknown,
   expectedSeverity?: "error" | "warning",
 ): boolean {
+  const pending: unknown[] = [value];
+  while (pending.length) {
+    const next: unknown = pending.pop();
+    if (!validFinding(next, expectedSeverity)) return false;
+    expectedSeverity = undefined;
+    if (next.causes === undefined) continue;
+    if (!Array.isArray(next.causes)) return false;
+    for (let i: number = 0; i < next.causes.length; ++i) {
+      if (!Object.hasOwn(next.causes, i)) return false;
+      pending.push(next.causes[i]);
+    }
+  }
+  return true;
+}
+
+function validFinding(
+  value: unknown,
+  expectedSeverity: "error" | "warning" | undefined,
+): value is Readonly<Record<string, unknown>> {
   if (value === null || typeof value !== "object" || Array.isArray(value))
     return false;
   const finding = value as Readonly<Record<string, unknown>>;
@@ -162,21 +175,25 @@ function isArchiveFinding(
     (expectedSeverity !== undefined
       ? finding.severity === expectedSeverity
       : finding.severity === "error" || finding.severity === "warning") &&
-    "value" in finding &&
-    typeof finding.path === "string" &&
+    (finding.value === null ||
+      typeof finding.value === "boolean" ||
+      typeof finding.value === "string" ||
+      typeof finding.value === "number" ||
+      (Array.isArray(finding.value) && everyDense(finding.value, (one) => typeof one === "number"))) &&
+    // An archived query holds relative findings only. The current use
+    // supplies all paths, source locations and repeat ordinals.
+    finding.path === "" &&
+    finding.location === undefined &&
     typeof finding.reason === "string" &&
     typeof finding.expected === "string" &&
     typeof finding.fix === "string" &&
     Array.isArray(finding.segments) &&
     everyDense(finding.segments, isSegment) &&
     Array.isArray(finding.sources) &&
-    everyDense(finding.sources, isArchiveLocation) &&
+    finding.sources.length === 0 &&
     Array.isArray(finding.iterations) &&
-    everyDense(finding.iterations, isArchiveIteration) &&
+    finding.iterations.length === 0 &&
     (finding.via === undefined ||
-      (Array.isArray(finding.via) && everyDense(finding.via, isHop))) &&
-    (finding.causes === undefined ||
-      (Array.isArray(finding.causes) &&
-        everyDense(finding.causes, isArchiveCauseFinding)))
+      (Array.isArray(finding.via) && everyDense(finding.via, isHop)))
   );
 }

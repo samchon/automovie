@@ -12,6 +12,7 @@ import { requireDrawnFaults } from "../../../executable/cases/internal/requireDr
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
+import { prepareDrawnSurface } from "../../../internal/test/archetypes/prepareDrawnSurface";
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
 import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { AutoMovieArchetypeRake } from "./AutoMovieArchetypeRake";
@@ -76,6 +77,37 @@ describe("AutoMovieArchetypeRake", (): void => {
       assert.equal(down(3 * tine + 0.3), 2, `tine ${tine}`);
       if (tine + 1 < tines) assert.equal(down(3 * tine + 2), 0, `gap ${tine}`);
     }
+  });
+
+  test("draws seven narrowed tips on 75 mm centres at the working edge", (): void => {
+    const params = { ...OWN_LONG_TOOL_INPUTS.rake, width: 0.48, tines: 7, tineGap: 1.5 };
+    const { distance } = prepareDrawnSurface(
+      AutoMovieArchetypeRake.create({ ...params, detail: "high" }),
+    );
+    // Seven 30 mm roots and six 45 mm spaces span the 480 mm head.
+    const edge = (x: number) => distance({ x, y: 0.003, z: 0.0725 });
+    for (const x of [-0.225, -0.15, -0.075, 0, 0.075, 0.15, 0.225]) {
+      assert.ok(edge(x) <= 1e-7, `tip at ${x}`);
+      assert.ok(edge(x - 0.01) > 0.003, `left shoulder at ${x}`);
+      assert.ok(edge(x + 0.01) > 0.003, `right shoulder at ${x}`);
+    }
+    for (const x of [-0.1875, -0.1125, -0.0375, 0.0375, 0.1125, 0.1875])
+      assert.ok(edge(x) > 0.0225, `gap at ${x}`);
+  });
+
+  test("reports the stated tine count only on a comb", (): void => {
+    for (const tines of [1, 2.5, 0x1_0000_0000]) {
+      const result = compiler.model.compile(AutoMovieArchetypeRake.create({
+        ...OWN_LONG_TOOL_INPUTS.rake, tines, detail: "high",
+      }));
+      assert.ok(!result.success);
+      assert.ok(result.errors.some(({ segments, value }) =>
+        segments.at(-1) === "tines" && value === tines), JSON.stringify(result.errors));
+    }
+    const { model } = prepareStationery(AutoMovieArchetypeRake.create({
+      ...OWN_LONG_TOOL_INPUTS.hoe, tines: 1, detail: "high",
+    }));
+    assert.equal(stationerySite(model, "face").width, OWN_LONG_TOOL_INPUTS.hoe.width);
   });
 
   test("builds a tool with no name here from its head, and reports a size it leaves out or has no part for", (): void => {

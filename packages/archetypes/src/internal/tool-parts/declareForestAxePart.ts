@@ -77,7 +77,7 @@ export function declareForestAxePart(
     {
       pieces: {
         shaft: {
-          ...(bow === 0 ? shaft.piece : {
+          ...(params.bow === undefined ? shaft.piece : {
             matter: "wood" as const,
             shape: {
               type: "path" as const,

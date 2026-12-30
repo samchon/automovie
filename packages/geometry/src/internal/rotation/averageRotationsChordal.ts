@@ -43,6 +43,8 @@ export function averageRotationsChordal(
 
   const sum: Float64Array = new Float64Array(9);
   const comp: Float64Array = new Float64Array(9);
+  // The cancellation pass must use the very same normalized rotations.
+  const active: IAutoMovieQuaternion[] = [];
   let totalWeight: number = 0;
   const addNeumaier = (idx: number, x: number): void => {
     const s: number = sum[idx]!;
@@ -58,6 +60,7 @@ export function averageRotationsChordal(
     const w: number = rawW * wScaleA * wScaleB;
     totalWeight += w;
     const q: IAutoMovieQuaternion = normalize(rotations[i]!);
+    active.push(q);
     const xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
     const xy = q.x * q.y, xz = q.x * q.z, yz = q.y * q.z;
     const wx = q.w * q.x, wy = q.w * q.y, wz = q.w * q.z;
@@ -83,11 +86,12 @@ export function averageRotationsChordal(
   // Shewchuk expansion summation so lost small addends cancel cleanly while genuine tiny surpluses survive.
   if (maxEntry <= 256 * Number.EPSILON * totalWeight) {
     const exps: number[][] = Array.from({ length: 9 }, () => []);
+    let cursor: number = 0;
     for (let i: number = 0; i < count; ++i) {
       const rawW: number = weights === undefined ? 1 : weights[i]!;
       if (rawW === 0) continue;
       const w: number = rawW * wScaleA * wScaleB;
-      const q: IAutoMovieQuaternion = normalize(rotations[i]!);
+      const q: IAutoMovieQuaternion = active[cursor++]!;
       const xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
       const xy = q.x * q.y, xz = q.x * q.z, yz = q.y * q.z;
       const wx = q.w * q.x, wy = q.w * q.y, wz = q.w * q.z;

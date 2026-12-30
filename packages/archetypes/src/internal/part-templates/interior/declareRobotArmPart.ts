@@ -12,7 +12,7 @@ import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
-import { following } from "../mechanism/following";
+import { AutoMovieArchetypeDrive as Drive } from "../../../templates/AutoMovieArchetypeDrive";
 import { heft } from "../mechanism/heft";
 import { minus } from "../mechanism/minus";
 import { plus } from "../mechanism/plus";
@@ -149,7 +149,9 @@ export function declareRobotArmPart(params: RobotArm.IPartParams = {}): IAutoMov
       leftFinger: finger(1, undefined),
       rightFinger: finger(-1, "follower"),
     },
-    couplings: [following("rightFinger", "leftFinger")],
+    couplings: [
+      Drive.follow({ id: "rightFingerFollows", leader: "leftFinger", follower: "rightFinger" }),
+    ],
     totalKg: mass,
     drawings,
   });

@@ -10,6 +10,10 @@ export interface IHumanConstructionCounts {
   readonly path: "detached" | "registered";
   readonly scenario: "cold" | "repeat" | "oneSideEdit" | "undo" | "paintOnly";
   readonly sketchFits: number;
+  readonly surfaces: number;
+  readonly registrations: number;
+  readonly oralLinings: number;
+  readonly finalNormals: number;
   readonly armSketches: number;
   readonly headLayouts: number;
   readonly solidPreparations: number;

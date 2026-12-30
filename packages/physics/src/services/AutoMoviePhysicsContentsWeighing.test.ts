@@ -32,6 +32,34 @@ function vessel(stated: IAutoMovieRigMass | null): IAutoMovieResolvedRig {
 describe("What the links weigh with their contents", (): void => {
   const rested: readonly IAutoMovieRigMass[] = [mass(2, 0.05)];
 
+  test("deduplicates shared coordinate reads across filled links and restores masses after edits", (): void => {
+    const sample = vessel(rested[0]);
+    for (const count of [4, 8]) {
+      let readCalls: number = 0;
+      const links = Array.from({ length: count }, (_, k) => ({ ...sample.rig.links[0], id: String(k) }));
+      const rig = {
+        ...sample,
+        rig: { ...sample.rig, links },
+        links: links.map(({ id }) => ({ ...sample.links[0], id })),
+      };
+      const masses = links.map(() => rested[0]);
+      let value: number = 0.5;
+      const initial = fillMasses(rig, masses, () => value);
+      for (const next of [-0.5, 0.25, 0.5]) {
+        value = next;
+        readCalls = 0;
+        const measured = fillMasses(rig, masses, () => {
+          ++readCalls;
+          return value;
+        });
+        assert.equal(readCalls, 1);
+        const fresh = fillMasses(structuredClone(rig), structuredClone(masses), () => value);
+        assert.deepEqual(measured, fresh);
+        if (next === 0.5) assert.deepEqual(measured, initial);
+      }
+    }
+  });
+
   test("filled links share one coordinate index and keep the first channel of each name", (): void => {
     const sample = vessel(rested[0]);
     for (const count of [4, 8]) {
@@ -52,6 +80,21 @@ describe("What the links weigh with their contents", (): void => {
       assert.deepEqual(fillMasses({ ...rig, rig: { ...rig.rig, links: fixed } }, masses, () => 0), masses);
       assert.equal(visits, 0);
     }
+  });
+
+  test("an unchanged fill reads no rows and preserves the stated mass exactly", () => {
+    const rig = vessel(rested[0]);
+    const link = rig.rig.links[0]!;
+    const room = link.contents![0]!;
+    let reads = 0;
+    const measured = { ...room, get rows() { ++reads; return room.rows; } };
+    const tracked = { ...rig, rig: { ...rig.rig, links: [{ ...link, contents: [measured] }] } };
+    const still = fillMasses(tracked, rested, () => 0);
+    assert.equal(reads, 0);
+    assert.deepEqual(still, rested);
+    assert.equal(fillMasses(tracked, rested, () => 0.5)[0]!.mass, 3);
+    assert.ok(reads > 0);
+    assert.deepEqual(fillMasses(tracked, rested, () => 0), rested);
   });
 
   test("weighs a vessel by the share that is full", (): void => {

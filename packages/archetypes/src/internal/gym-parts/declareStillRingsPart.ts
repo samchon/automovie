@@ -24,7 +24,7 @@ const SECTIONS: number = 12;
  * Length of one of them for one of the ring's radius to the middle of a section, twice the
  * tangent of 15 degrees.
  */
-const SECTION: number = 4 - 2 * Math.sqrt(3);
+const SECTION: Measure = M.less(4, M.times(2, M.root(3)));
 
 const SIDES = [
   { name: "left", side: 1 },
@@ -44,7 +44,7 @@ export function declareStillRingsPart(
   const rule = (
     dimension:
       | "opening" | "diameter" | "innerHeight" | "suspension" | "spacing" | "strapLength" | "strapWidth",
-  ): number => bandMiddle(STILL_RINGS_BANDS[dimension]!);
+  ): Measure => bandMiddle(STILL_RINGS_BANDS[dimension]!);
   const {
     opening = rule("opening"),
     diameter = rule("diameter"),
@@ -84,7 +84,7 @@ export function declareStillRingsPart(
   const joints: Record<string, IStandingBodies.IJoint> = {};
   for (const { name, side } of SIDES) {
     // Each post stands under an end of the beam.
-    const post: Measure = M.times(0.5 * side, M.less(size.beamLength, size.post));
+    const post: Measure = M.times(M.times(0.5, side), M.less(size.beamLength, size.post));
     frame[`${name}Post`] = {
       ...steel,
       color: colors.frame,
@@ -114,15 +114,15 @@ export function declareStillRingsPart(
         ...steel,
         color: colors.guys,
         ...strutBetween(
-          [M.times(0.5 * side, size.guySpan), guy, M.times(0.5 * ahead, size.guyDepth)],
+          [M.times(M.times(0.5, side), size.guySpan), guy, M.times(M.times(0.5, ahead), size.guyDepth)],
           // Made fast just under the top of the beam.
-          [M.times(0.5 * side, size.beamLength), M.less(head, guy), 0],
+          [M.times(M.times(0.5, side), size.beamLength), M.less(head, guy), 0],
           guy,
         ),
       };
     }
 
-    const x: Measure = M.times(0.5 * side, spacing);
+    const x: Measure = M.times(M.times(0.5, side), spacing);
     const hung: IStandingBodies.Point = [x, pivot, 0];
     const move = (
       parent: string,
@@ -166,7 +166,7 @@ export function declareStillRingsPart(
             sides: 8,
             segments: SECTIONS,
             // The first section lies level at the bottom, where a hand holds it.
-            arc: { from: 270 - 180 / SECTIONS, to: 630 - 180 / SECTIONS },
+            arc: { from: M.less(270, M.over(180, SECTIONS)), to: M.less(630, M.over(180, SECTIONS)) },
             radii: "face",
           },
           at: [x, middle, 0],

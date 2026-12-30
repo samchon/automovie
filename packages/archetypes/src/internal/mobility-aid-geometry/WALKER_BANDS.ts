@@ -1,7 +1,6 @@
 import type { IAutoMovieModelValue } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { WALKER_SOURCE } from "./WALKER_SOURCE";
 
 /**
@@ -14,12 +13,12 @@ export const WALKER_BANDS: Readonly<
 > = {
   width: AutoMovieArchetypeBand.value(
     "m",
-    24 * AutoMovieArchetypeUnits.INCH,
+    0.6096, // 24 in
     WALKER_SOURCE,
   ),
   wheelDiameter: AutoMovieArchetypeBand.value(
     "m",
-    5 * AutoMovieArchetypeUnits.INCH,
+    0.127, // 5 in
     WALKER_SOURCE,
   ),
 };

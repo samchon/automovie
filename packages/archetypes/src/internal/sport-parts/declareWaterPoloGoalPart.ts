@@ -7,10 +7,12 @@ import { COURT_DRESSES } from "../field-and-court/COURT_DRESSES";
 import { WATER_POLO_GOAL_BANDS } from "../field-and-court/WATER_POLO_GOAL_BANDS";
 import { WATER_POLO_GOAL_BUILD } from "../field-and-court/WATER_POLO_GOAL_BUILD";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
-import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { strutBetween } from "../part-templates/strutBetween";
 import { turnedFrame } from "../part-templates/turnedFrame";
+import { declareNettedGoal } from "./declareNettedGoal";
 import { dressOf } from "./dressOf";
+import { netSlope } from "./netSlope";
 
 type Measure = IStandingBodies.Measure;
 
@@ -46,12 +48,12 @@ export function declareWaterPoloGoalPart(
   const floatZ: Measure = M.times(-0.5, depth);
   const buoy = build.float;
   const stay = build.stay;
-  const twine: number = 2 * build.cord;
+  const twine: Measure = M.times(2, build.cord);
 
   const drop: Measure = M.less(height, build.rear);
   const run: Measure = M.less(depth, bar);
-  const topSlope: Measure = M.root(M.plus(M.times(drop, drop), M.times(run, run)));
-  const topTilt: Measure = M.arctangent(M.over(drop, run));
+  const topSlope: Measure = { dimension: "netLength" };
+  const topTilt: Measure = { dimension: "netTilt" };
 
   const sideNetShape: IStandingBodies.ISolid["shape"] = {
     type: "extrusion",
@@ -85,14 +87,14 @@ export function declareWaterPoloGoalPart(
       weight: { type: "allocated" },
       shape: { type: "box", width: M.times(2, postX), height: twine, depth: topSlope },
       at: [0, M.times(0.5, M.plus(height, build.rear)), M.times(-0.5, M.plus(bar, depth))],
-      turn: turnedFrame("x", topTilt),
+      turn: turnedFrame("x", M.times(-1, topTilt)),
     },
     netBack: {
       material: "fabric",
       color: colors.net,
       weight: { type: "allocated" },
       shape: { type: "box", width: M.times(2, postX), height: build.rear, depth: twine },
-      at: [0, 0.5 * build.rear, backZ],
+      at: [0, M.times(0.5, build.rear), backZ],
     },
   };
 
@@ -111,7 +113,7 @@ export function declareWaterPoloGoalPart(
       color: colors.frame,
       weight: { type: "allocated" },
       shape: { type: "box", width: buoy.width, height: buoy.height, depth: floatDepth },
-      at: [M.plus(px, side * buoy.out), -buoy.sink, floatZ],
+      at: [M.plus(px, M.times(side, buoy.out)), M.times(-1, buoy.sink), floatZ],
       drawing: dress(`float-${name}`),
     };
     solids[`topStay-${name}`] = {
@@ -145,8 +147,9 @@ export function declareWaterPoloGoalPart(
     },
   };
 
-  if (input.hemEdges === true) {
-    const deep: number = 4 * stay.radius;
+  const { mesh } = input;
+  if (input.hemEdges === true || mesh !== undefined) {
+    const deep: Measure = M.times(4, stay.radius);
     sites["hemCrossbar"] = {
       at: [0, height, behindZ],
       surface: { type: "rectangle", width: M.times(2, postX), depth: deep },
@@ -166,17 +169,67 @@ export function declareWaterPoloGoalPart(
         surface: { type: "rectangle", width: deep, depth: topSlope },
       };
       sites[`hemRear${label}`] = {
-        at: [px, 0.5 * build.rear, backZ],
+        at: [px, M.times(0.5, build.rear), backZ],
         surface: { type: "rectangle", width: deep, depth: build.rear },
       };
     }
   }
 
-  return declareStandingBodies({
-    base: "goal",
-    bodies: {
-      goal: { solids, sites },
-    },
-    totalKg: massKg,
+  const side = (name: "Left" | "Right") => ({
+    along: "y" as const,
+    undo: turnedFrame("y", -90),
+    hems: {
+      [`hemPost${name}`]: [bar, M.times(0.5, height), 0],
+      [`hemTop${name}`]: [M.times(0.5, M.plus(bar, depth)), M.times(0.5, M.plus(height, build.rear)), 0],
+      [`hemRear${name}`]: [depth, M.times(0.5, build.rear), 0],
+    } as const,
   });
+  const wing = (x: Measure) => [
+    [x, 0, behindZ], [x, 0, backZ], [x, height, behindZ], [x, build.rear, backZ],
+  ] as const;
+  const goal = declareNettedGoal({
+    solids, sites, totalKg: massKg,
+    netting: {
+      twine,
+      across: { gaps: build.columns },
+      down: { gaps: build.rows },
+      panels: {
+        "net-left": wing(postX),
+        "net-right": wing(negPostX),
+        netTop: [
+          [negPostX, height, behindZ], [postX, height, behindZ],
+          [negPostX, build.rear, backZ], [postX, build.rear, backZ],
+        ],
+        netBack: [
+          [negPostX, 0, backZ], [postX, 0, backZ],
+          [negPostX, build.rear, backZ], [postX, build.rear, backZ],
+        ],
+      },
+    },
+  }, mesh === undefined ? undefined : {
+    mesh, twine, pitch: mesh.pitch,
+    panels: {
+      "net-left": side("Left"),
+      "net-right": side("Right"),
+      netTop: {
+        along: "z",
+        undo: turnedFrame("x", topTilt),
+        hems: {
+          hemCrossbar: [0, 0, M.times(0.5, topSlope)],
+          hemRail: [0, 0, M.times(-0.5, topSlope)],
+          hemTopLeft: [postX, 0, 0],
+          hemTopRight: [negPostX, 0, 0],
+        },
+      },
+      netBack: {
+        along: "y",
+        hems: {
+          hemRail: [0, M.times(0.5, build.rear), 0],
+          hemRearLeft: [postX, 0, 0],
+          hemRearRight: [negPostX, 0, 0],
+        },
+      },
+    },
+  });
+  return passedOn(goal, netSlope(run, drop));
 }

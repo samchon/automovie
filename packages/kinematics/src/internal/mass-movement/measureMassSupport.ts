@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3 as Vector,
@@ -19,6 +19,7 @@ import { measureFlatSupport } from "./measureFlatSupport";
 import { measureMassLoads } from "./measureMassLoads";
 import { measureRegionReserve } from "./measureRegionReserve";
 import { measureSupportRegion } from "./measureSupportRegion";
+import { prepareSupportFrame } from "./prepareSupportFrame";
 import { readContactWrench } from "./readContactWrench";
 import { refuseMass } from "./refuseMass";
 import { turnSupportQuestion } from "./turnSupportQuestion";
@@ -51,12 +52,16 @@ export function measureMassSupport(
     return refuseMass(SERVICE, "missing", unknown.relation, "A coefficient of friction", `Relation ${unknown.relation} states no friction, so a push across it cannot be judged.`, "State the friction of the relation, or the materials of both sites.");
 
   const wrench: IContactWrench = readContactWrench(props);
-  const asked: ReturnType<typeof turnSupportQuestion> = turnSupportQuestion(
-    props,
-    wrench,
-  );
-  const { frame, line, question } = asked;
-  if (V.length(wrench.force) === 0) {
+  const length: number = V.length(wrench.force);
+  if (AutoMovieGeometryMath.overflowsBinary64(length) ||
+      AutoMovieGeometryMath.overflowsBinary64(wrench.twist) ||
+      AutoMovieGeometryMath.overflowsBinary64(V.length(wrench.moment)) ||
+      AutoMovieGeometryMath.overflowsBinary64(V.length(wrench.shift)))
+    return refuseMass(SERVICE, "undecided", null, "A representable contact wrench",
+      "The force, moment or line of action exceeds the numerical range.",
+      "Check the mass, accelerations and external forces in their stated units.");
+  const frame = prepareSupportFrame(props.gravity, wrench.force, length);
+  if (length === 0) {
     // With no resultant, translating the centre leaves the moment unchanged.
     const loads = measureMassLoads(
       contacts,
@@ -74,11 +79,19 @@ export function measureMassSupport(
         toward: frame.leave({ x: 1, y: 0, z: 0 }),
         edges: [],
         loads: props.loads && loads ? loads : null,
-        binding: loads ? new Int32Array() : listRelations(contacts),
+        binding: loads || !witnesses ? new Int32Array() : listRelations(contacts),
       },
     };
   }
 
+  const asked = turnSupportQuestion(props, wrench, frame);
+  const { line, question } = asked;
+  if (AutoMovieGeometryMath.overflowsBinary64(line.x) ||
+      AutoMovieGeometryMath.overflowsBinary64(line.y) ||
+      AutoMovieGeometryMath.overflowsBinary64(line.z))
+    return refuseMass(SERVICE, "undecided", null, "A representable line of action",
+      "The line of action cannot be expressed relative to the support.",
+      "Check the centre, contact coordinates and applied moment.");
   const { force, near } = question;
   const shift: Vector = asked.asked.shift;
   const flat: ILoadRegion | undefined = measureFlatSupport(question);
@@ -93,7 +106,7 @@ export function measureMassSupport(
         ? round(pressed)
         : measureSupportRegion(pressed, tolerance, witnesses));
   if (!region)
-    return refuseMass(SERVICE, "undecided", null, "The borders of what contacts with limits can bear", `The search for the borders of ${contacts.length} contacts, some of which have a limit, ended without an answer.`, "Ask with a greater `tolerance`, or take the limit out of the relation.");
+    return refuseMass(SERVICE, "undecided", null, "The borders of what contacts with limits can bear", `The search could not certify the support of ${contacts.length} contacts under the declared limits.`, "Check the contact normals, friction and force limits at this instant.");
   if (!region.bears) {
     const level: Vector = { x: force.x, y: 0, z: force.z };
     const aside: number = V.length(level);
@@ -106,7 +119,7 @@ export function measureMassSupport(
         ),
         edges: [],
         loads: null,
-        binding: listRelations(contacts),
+        binding: witnesses ? listRelations(contacts) : new Int32Array(),
       },
     };
   }

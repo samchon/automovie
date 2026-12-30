@@ -1,5 +1,6 @@
-import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import type { AutoMovieArchetypeHalter } from "../../models/animals/equid/AutoMovieArchetypeHalter";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -16,22 +17,15 @@ import type { PartMeasure } from "./PartMeasure";
  * Pure declarative equid halter assembly with noseband, cheek straps, hinged unbuckling crown (`open`),
  * head `seat` site, and carrying `grip` site.
  */
-export function declareHalterPart(input: {
-  readonly length?: PartMeasure;
-  readonly radius?: PartMeasure;
-  readonly strapWidth?: PartMeasure;
-  readonly strapThickness?: PartMeasure;
-  readonly openAngle?: PartMeasure;
-  readonly massKg?: number;
-  readonly material?: string;
-  readonly drawing?: IAutoMoviePartLeaf["drawing"];
-} = {}): IAutoMoviePartAssembly {
+export function declareHalterPart(
+  input: AutoMovieArchetypeHalter.IPartParams = {},
+): IAutoMoviePartAssembly {
   const length = input.length ?? 0.55;
   const radius = input.radius ?? 0.11;
   const strapWidth = input.strapWidth ?? 0.025;
   const strapThickness = input.strapThickness ?? 0.004;
   const openAngle = input.openAngle ?? 120;
-  const massKg: number = input.massKg ?? 0.65;
+  const massKg = input.massKg ?? 0.65;
   const material: string = input.material ?? "leather";
 
   const outerR = sum(radius, strapThickness);
@@ -72,6 +66,7 @@ export function declareHalterPart(input: {
     {
       seat: {
         frame: { xyz: [0, 0, 0], xyzw: PART_FRAMES.IDENTITY },
+        holds: { turnY: { type: "open" } },
         surface: { type: "round", radius },
       },
     },
@@ -111,6 +106,7 @@ export function declareHalterPart(input: {
     sites: {
       grip: {
         frame: { xyz: [0, 0, scaled(-0.5, strapThickness)], xyzw: PART_FRAMES.Y_TO_NEG_Z },
+        holds: {},
         surface: { type: "rectangle", width: crownSpan, depth: strapWidth },
       },
     },

@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
 
 import type {
   preparePhysicalShapeBounds,
@@ -21,6 +21,9 @@ import type { ShapeNearestAt } from "./ShapeNearestAt";
  * One shape of a pair, with its wires and the readers of the other.
  */
 export interface IShapeContact {
+  readonly shape: IAutoMoviePhysicalShape;
+  /** Parent translation beyond which support features need a relative search. */
+  readonly translationLimit?: number;
   frame: ReturnType<typeof preparePhysicalShapeFrame>;
   wires: IPhysicalShapeWires;
   readonly boxCorners?: readonly IAutoMovieVector3[];

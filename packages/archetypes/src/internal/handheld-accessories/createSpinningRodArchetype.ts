@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCountedGroup,
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
@@ -7,6 +8,7 @@ import type { AutoMovieArchetypeSpinningRod } from "../../models/props/tool/Auto
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
@@ -57,21 +59,29 @@ export function createSpinningRodArchetype(
   // The guides stand under the rod, the last one level with its tip.
   const under: Bind = sum(blank, sum(scaled(0.5, guide), guideWire));
   const end: Bind = difference(length, scaled(0.5, guideWire));
-  const spacing: Bind = scaled(
-    1 / guides,
+  const count = { dimension: "{guide.count}" } as const;
+  const spacing = quotient<Scope>(
     difference(length, quantity<Dimension>("reelTop")),
+    count,
   );
-  /** Where the line passes a guide, on the rod and so on the link that carries it. */
+  /** A guide's place on the link carrying it, measured from the grip. */
   const passing = (
-    k: number,
-  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension> => ({
+    k: IAutoMovieModelDeclaration.IBind<number, Scope>,
+  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Scope> => ({
     part: "rod",
     offset: {
-      y: difference(difference(end, scaled(guides - 1 - k, spacing)), grip),
+      y: difference<Scope>(
+        difference<Scope>(end, scaled<Scope>(difference<Scope>({ dimension: "{guide.last}" }, k), spacing)),
+        grip,
+      ),
       z: scaled(-1, under),
     },
   });
-  const reaches = Array.from({ length: guides }, (_, k) => k);
+  const spoolLine = {
+    from: { part: "spool", align: { y: "max", z: "max" } },
+    to: passing(0),
+    radius: line,
+  } as const;
   const size = authoredLimit<Dimension>(
     "m",
     "Positive measured specimen dimension.",
@@ -212,71 +222,95 @@ export function createSpinningRodArchetype(
         },
         color: colors.knob,
       },
-      {
-        id: "guide",
-        shape: {
-          type: "torus",
-          radius: scaled(0.5, sum(guide, guideWire)),
-          tube: scaled(0.5, guideWire),
-          sides: 8,
-        },
-        color: colors.guides,
-      },
-      {
-        // From the ring in to the blank's axis, wherever the blank has narrowed to.
-        id: "foot",
-        shape: {
-          type: "strut",
-          radius: scaled(0.5, guideWire),
-          from: { part: null, offset: { z: scaled(-1, blank) } },
-          to: { part: null },
-        },
-        color: colors.guides,
-      },
-      // Off the spool to the first guide, and from there to the last.
-      ...(bow === undefined
-        ? [
-            {
-              id: "line-spool",
-              shape: {
-                type: "strut",
-                radius: line,
-                from: { part: "spool", align: { y: "max", z: "max" } },
-                to: passing(0),
-              },
-              color: colors.line,
-            } as const,
-            {
-              id: "line-rod",
-              shape: { type: "strut", radius: line, from: passing(0), to: passing(guides - 1) },
-              color: colors.line,
-            } as const,
-          ]
-        : []),
     ],
+    groups: [{
+      index: "guide",
+      count: {
+        name: "guides", value: guides, least: 1,
+        reason: "The line runs from the spool to a guide at the tip.",
+      },
+      atFirst: {
+        parts: [
+          {
+            id: "guide",
+            shape: {
+              type: "torus",
+              radius: scaled(0.5, sum(guide, guideWire)),
+              tube: scaled(0.5, guideWire),
+              sides: 8,
+            },
+            color: colors.guides,
+          },
+          {
+            // From the ring in to the blank's axis, wherever the blank has narrowed to.
+            id: "foot",
+            shape: {
+              type: "strut",
+              radius: scaled(0.5, guideWire),
+              from: { part: null, offset: { z: scaled(-1, blank) } },
+              to: { part: null },
+            },
+            color: colors.guides,
+          },
+          ...(bow === undefined
+            ? [{ id: "line-spool", shape: { type: "strut" as const, ...spoolLine }, color: colors.line }]
+            : []),
+        ],
+        connections: [{
+          parent: { part: null, offset: { z: scaled(-1, under) } },
+          child: { part: "guide" },
+        }],
+        repeats: [{
+          parts: ["guide", "foot"],
+          at: { part: null, offset: { y: end } },
+          course: { type: "line", along: "y", align: "max" },
+          count,
+          spacing,
+        }],
+        fits: [{ parts: ["rod", "foot"], depth: blank }],
+        ...(bow === undefined ? {} : { lines: [{ id: "line-spool", ...spoolLine, color: colors.line }] }),
+      },
+      ...(bow === undefined
+        ? {
+            atSecond: {
+              parts: [{
+                id: "line-rod",
+                shape: {
+                  type: "strut" as const, radius: line,
+                  from: passing(0), to: passing({ dimension: "{guide.last}" }),
+                },
+                color: colors.line,
+              }],
+              fits: [{ parts: ["line-spool", "line-rod"], depth: line }],
+            },
+          }
+        : {
+            each: { bendCarries: { bowBend: ["guide-{guide}", "foot-{guide}"] } },
+            afterFirst: {
+              lines: [{
+                id: "line-rod-{guide}",
+                from: passing({ dimension: "{guide.previous}" }),
+                to: passing({ dimension: "{guide}" }),
+                radius: line,
+                color: colors.line,
+              }],
+            },
+          }),
+    }],
     ...(bow === undefined
       ? {}
       : {
-          lines: reaches.map((k) => ({
-            id: k === 0 ? "line-spool" : `line-rod-${k}`,
-            from: k === 0
-              ? { part: "spool", align: { y: "max", z: "max" } } as const
-              : passing(k - 1),
-            to: passing(k),
-            radius: line,
-            color: colors.line,
-          })),
           bends: [
             {
               id: "bowBend",
               part: "rod",
               about: { x: 1, y: 0, z: 0 },
               sag: bow,
-              longest: scaled(1 / LINKS, difference(length, grip)),
+              longest: quotient(difference(length, grip), LINKS),
               halvings: 4,
               held: "first" as const,
               by: { coordinate: { of: "bow" }, full: bow },
-              carries: reaches.flatMap((k) => [`guide-${k}`, `foot-${k}`]),
+              carries: [],
             },
           ],
         }),
@@ -285,22 +319,13 @@ export function createSpinningRodArchetype(
         geared<Dimension>("rotor", "crank", {
           operator: "/",
           left: quantity<Dimension>("retrieve"),
-          right: scaled(2 * Math.PI, spool),
+          right: scaled(scaled<Dimension>(2, Math.PI), spool),
         }),
       ],
       ...(bow === undefined
         ? {}
         : { channels: [{ id: "bow", unit: "m" as const, range: { least: 0, most: bow }, rest: 0 }] }),
     },
-    repeats: [
-      {
-        parts: ["guide", "foot"],
-        at: { part: null, offset: { y: end } },
-        course: { type: "line", along: "y", align: "max" },
-        count: guides,
-        spacing,
-      },
-    ],
     connections: [
       {
         parent: { part: null, offset: { y: grip } },
@@ -318,18 +343,10 @@ export function createSpinningRodArchetype(
         parent: { part: "reel", align: { y: "max" } },
         child: { part: "spool", align: { y: "min" } },
       },
-      {
-        parent: { part: null, offset: { z: scaled(-1, under) } },
-        child: { part: "guide" },
-      },
     ],
     fits: [
       { parts: ["axle", "arm"], depth: rod },
       { parts: ["arm", "knob"], depth: rod },
-      { parts: ["rod", "foot"], depth: blank },
-      ...(bow === undefined
-        ? [{ parts: ["line-spool", "line-rod"], depth: line }]
-        : []),
     ],
     joints: [
       {
@@ -389,6 +406,7 @@ export function createSpinningRodArchetype(
   };
 }
 type Dimension = AutoMovieArchetypeSpinningRod.Dimension;
+type Scope = Dimension | IAutoMovieCountedGroup.Index<"guide">;
 
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 

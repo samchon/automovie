@@ -67,7 +67,7 @@ export namespace AutoMovieArchetypeHeadphones {
     readonly pads?: "ring" | "flat";
 
     /**
-     * How far each cup goes outward at the most, metres. The control `spread` then turns each
+     * Outward travel of each ear seat with the arms at rest, metres. The control `spread` turns each
      * link of the band from 0 until both cups are there; stiff when absent.
      */
     readonly spread?: PartMeasure;
@@ -198,7 +198,7 @@ export namespace AutoMovieArchetypeHeadphones {
     crownPad?: number;
 
     /**
-     * How far each cup goes outward at the most, metres. The channel `spread` then
+     * Outward travel of each ear seat with the arms at rest, metres. The channel `spread` then
      * widens the band from 0 to 1; stiff when absent.
      */
     spread?: number;

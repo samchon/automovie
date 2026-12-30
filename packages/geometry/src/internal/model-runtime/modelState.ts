@@ -7,6 +7,7 @@ import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import { lawLeaders } from "../articulated-rig/lawLeaders";
 import { prepareInterpolateCoupling } from "../articulated-rig/prepareInterpolateCoupling";
 import { prepareRepeatCoupling } from "../articulated-rig/prepareRepeatCoupling";
+import { setOwnProperty } from "../part-model/setOwnProperty";
 import type { ILineDrive } from "./ILineDrive";
 import type { IStatedPoseCoupling } from "./IStatedPoseCoupling";
 import { lineTurn } from "./lineTurn";
@@ -85,41 +86,162 @@ export function modelState(
   const active: Set<string> = new Set();
   const stack: string[] = [];
   for (const id of joints.keys()) visit(id);
+
+  // Index joints in topological order so per-query updates touch only commanded
+  // coordinates and their transitive dependents instead of re-evaluating all N laws.
+  const count: number = order.length;
+  const indexOf: Map<string, number> = new Map();
+  const orderedJoints: Pick<IAutoMovieModelProducts.IJoint, "id" | "axes">[] =
+    new Array(count);
+  const orderedRests: (readonly number[])[] = new Array(count);
+  for (let i: number = 0; i < count; ++i) {
+    const id: string = order[i]!;
+    indexOf.set(id, i);
+    orderedJoints[i] = joints.get(id)!;
+    orderedRests[i] = rests.get(id)!;
+  }
+  const orderedLaws: (IIndexedLaw | undefined)[] = new Array(count);
+  const dependents: number[][] = Array.from({ length: count }, () => []);
+  for (let i: number = 0; i < count; ++i) {
+    const raw: ILaw | undefined = laws.get(order[i]!);
+    if (raw === undefined) continue;
+    const terms: IIndexedTerm[] = raw.terms.map((term) => ({
+      leaderId: term.id,
+      leaderIndex: indexOf.get(term.id)!,
+      timesIndex: term.times === undefined ? -1 : indexOf.get(term.times)!,
+      forward: term.forward,
+      ...(term.backward !== undefined ? { backward: term.backward } : {}),
+    }));
+    const leaderIndices: number[] = raw.leaders.map((leader) => indexOf.get(leader)!);
+    for (let k: number = 0; k < leaderIndices.length; ++k) {
+      const list: number[] = dependents[leaderIndices[k]!]!;
+      if (list[list.length - 1] !== i) list.push(i);
+    }
+    orderedLaws[i] = {
+      reversible: raw.reversible,
+      ...(raw.push ? { push: true } : {}),
+      leaders: raw.leaders,
+      terms,
+    };
+  }
+
+  // Precompute the exact rest state once and flag any rest interval or travel faults.
+  const baseRows: (readonly number[])[] = new Array(count);
+  const baseIntervalFaultIndices: number[] = [];
+  const baseRangeFaultIndices: number[] = [];
+  for (let i: number = 0; i < count; ++i) {
+    const law: IIndexedLaw | undefined = orderedLaws[i];
+    let row: readonly number[];
+    if (law !== undefined) {
+      // Negative zero is the additive identity for either sign of zero.
+      let sum: number = -0;
+      let hitInterval: boolean = false;
+      for (let t: number = 0; t < law.terms.length; ++t) {
+        const term: IIndexedTerm = law.terms[t]!;
+        const x: number = baseRows[term.leaderIndex]![0]!;
+        let value: number;
+        if (term.forward.ends !== undefined) {
+          const [low, high] = term.forward.ends;
+          if (x < low || x > high) {
+            hitInterval = true;
+            value = term.forward.read(x < low ? low : high);
+          } else {
+            value = term.forward.read(x);
+          }
+        } else {
+          value = term.forward.read(x);
+        }
+        sum +=
+          term.timesIndex === -1
+            ? value
+            : value * baseRows[term.timesIndex]![0]!;
+      }
+      if (hitInterval) baseIntervalFaultIndices.push(i);
+      row = [sum];
+    } else {
+      row = orderedRests[i]!;
+    }
+    baseRows[i] = row;
+    const axes = orderedJoints[i]!.axes;
+    for (let k: number = 0; k < axes.length; ++k) {
+      const x: number = row[k]!;
+      if (Math.abs(x) === Infinity) {
+        baseRangeFaultIndices.push(i);
+        break;
+      }
+      const range = axes[k]!.range;
+      if (range !== null) {
+        if (x >= range[0] && x <= range[1]) continue;
+        baseRangeFaultIndices.push(i);
+        break;
+      }
+    }
+  }
+
   return (
     input: IAutoMovieModelReader.IState,
     tell?: Tell,
   ): IAutoMovieModelReader.IState => {
-    const rows: Map<string, readonly number[]> = new Map();
+    let hasInput: boolean = false;
+    for (const key in input) {
+      if (Object.hasOwn(input, key)) {
+        hasInput = true;
+        break;
+      }
+    }
+    if (
+      !hasInput &&
+      baseIntervalFaultIndices.length === 0 &&
+      (tell !== undefined || baseRangeFaultIndices.length === 0)
+    ) {
+      const out: Record<string, readonly number[]> = {};
+      for (let i: number = 0; i < count; ++i)
+        setOwnProperty(out, order[i]!, baseRows[i]!);
+      return out;
+    }
+
+    const overrides: Map<number, readonly number[]> = new Map();
     /** The joints that the question moves, itself or by a coupling. */
-    const asked: Set<string> = new Set();
+    const asked: Set<number> = new Set();
+    const askedQueue: number[] = [];
     /** The coordinates told already, since a drive may bring back the one it was asked by. */
-    const past: Set<string> = new Set();
+    let past: Set<string> | undefined;
     /** Supplied follower values for push inequalities when the leader is also supplied. */
-    const pushed: Map<string, readonly number[]> = new Map();
-    for (const [name, supplied] of Object.entries(input)) {
+    let pushed: Map<number, readonly number[]> | undefined;
+    let pushedIndices: number[] | undefined;
+
+    for (const name in input) {
+      if (!Object.hasOwn(input, name)) continue;
+      const supplied: readonly number[] | undefined = input[name];
+      const nameIdx: number | undefined = indexOf.get(name);
+      const width: number | undefined = supplied?.length;
       if (
-        joints.get(name)?.axes.length !== supplied?.length ||
+        nameIdx === undefined ||
+        orderedJoints[nameIdx]!.axes.length !== width ||
         !Array.isArray(supplied)
       ) {
         miss([name], `Invalid coordinates for ${name}`, name);
         continue;
       }
-      check(name, supplied);
-      let id: string = name;
+      check(nameIdx, supplied);
+      let idx: number = nameIdx;
       let row: readonly number[] = supplied;
-      let law: ILaw | undefined = laws.get(id);
+      let law: IIndexedLaw | undefined = orderedLaws[idx];
       while (law?.reversible) {
-        const [term] = law.terms;
-        row = [couple(term!.id, term!.backward!, row[0]!)];
-        id = term!.id;
-        law = laws.get(id);
+        const term: IIndexedTerm = law.terms[0]!;
+        row = [couple(term.leaderId, term.backward!, row[0]!)];
+        idx = term.leaderIndex;
+        law = orderedLaws[idx];
       }
-      if (law) {
+      if (law !== undefined) {
         if (
           law.push &&
           law.leaders.every((leader) => Object.hasOwn(input, leader))
         ) {
-          pushed.set(id, row);
+          pushed ??= new Map();
+          pushed.set(idx, row);
+          pushedIndices ??= [];
+          pushedIndices.push(idx);
         } else {
           miss(
             [name],
@@ -127,50 +249,126 @@ export function modelState(
             name,
           );
         }
-      } else if (rows.has(id)) miss([name], `Multiple drives on ${id}`, name);
-      else {
-        rows.set(id, row);
-        asked.add(id);
+      } else if (overrides.has(idx)) {
+        miss([name], `Multiple drives on ${order[idx]!}`, name);
+      } else {
+        overrides.set(idx, row);
+        if (!asked.has(idx)) {
+          asked.add(idx);
+          askedQueue.push(idx);
+        }
       }
     }
-    for (const id of order) {
-      const law: ILaw | undefined = laws.get(id);
-      if (law?.leaders.some((leader) => asked.has(leader))) asked.add(id);
+
+    for (let q: number = 0; q < askedQueue.length; ++q) {
+      const deps: readonly number[] = dependents[askedQueue[q]!]!;
+      for (let d: number = 0; d < deps.length; ++d) {
+        const dep: number = deps[d]!;
+        if (!asked.has(dep)) {
+          asked.add(dep);
+          askedQueue.push(dep);
+        }
+      }
+    }
+
+    const evalList: number[] = askedQueue;
+    // Only additional checks need a membership set distinct from the
+    // commanded coordinates whose travel faults the caller must hear.
+    const inEval: Set<number> = pushedIndices === undefined &&
+      baseIntervalFaultIndices.length === 0 &&
+      (tell !== undefined || baseRangeFaultIndices.length === 0)
+      ? asked
+      : new Set(asked);
+    if (pushedIndices !== undefined) {
+      for (let i: number = 0; i < pushedIndices.length; ++i) {
+        const pIdx: number = pushedIndices[i]!;
+        if (!inEval.has(pIdx)) {
+          inEval.add(pIdx);
+          evalList.push(pIdx);
+          const stackPush: number[] = [pIdx];
+          while (stackPush.length > 0) {
+            const deps: readonly number[] = dependents[stackPush.pop()!]!;
+            for (let d: number = 0; d < deps.length; ++d) {
+              const dep: number = deps[d]!;
+              if (!inEval.has(dep)) {
+                inEval.add(dep);
+                evalList.push(dep);
+                stackPush.push(dep);
+              }
+            }
+          }
+        }
+      }
+    }
+    for (let i: number = 0; i < baseIntervalFaultIndices.length; ++i) {
+      const idx: number = baseIntervalFaultIndices[i]!;
+      if (!inEval.has(idx)) {
+        inEval.add(idx);
+        evalList.push(idx);
+      }
+    }
+    if (!tell) {
+      for (let i: number = 0; i < baseRangeFaultIndices.length; ++i) {
+        const idx: number = baseRangeFaultIndices[i]!;
+        if (!inEval.has(idx)) {
+          inEval.add(idx);
+          evalList.push(idx);
+        }
+      }
+    }
+    if (evalList.length > 1) evalList.sort((a, b) => a - b);
+
+    for (let e: number = 0; e < evalList.length; ++e) {
+      const idx: number = evalList[e]!;
+      const law: IIndexedLaw | undefined = orderedLaws[idx];
       let row: readonly number[];
-      if (law) {
-        const computed: number = law.terms
-          .map(
-            ({ id: leader, forward, times }) =>
-              couple(leader, forward, rows.get(leader)![0]!) *
-              (times === undefined ? 1 : rows.get(times)![0]!),
-          )
-          .reduce((sum, value) => sum + value);
-        const given: readonly number[] | undefined = pushed.get(id);
+      if (law !== undefined) {
+        let computed: number = -0;
+        const terms: readonly IIndexedTerm[] = law.terms;
+        for (let t: number = 0; t < terms.length; ++t) {
+          const term: IIndexedTerm = terms[t]!;
+          const leaderRow: readonly number[] =
+            overrides.get(term.leaderIndex) ?? baseRows[term.leaderIndex]!;
+          const part: number = couple(term.leaderId, term.forward, leaderRow[0]!);
+          if (term.timesIndex === -1) {
+            computed += part;
+          } else {
+            const timesRow: readonly number[] =
+              overrides.get(term.timesIndex) ?? baseRows[term.timesIndex]!;
+            computed += part * timesRow[0]!;
+          }
+        }
+        const given: readonly number[] | undefined = pushed?.get(idx);
         if (given !== undefined) {
           const val: number = given[0]!;
           if (val >= computed - 1e-12) {
             row = given;
-            asked.add(id);
+            asked.add(idx);
           } else {
             miss(
-              [id],
-              `Drive ${law.leaders.join(" and ")} instead of ${id}`,
-              id,
+              [order[idx]!],
+              `Drive ${law.leaders.join(" and ")} instead of ${order[idx]!}`,
+              order[idx]!,
             );
             row = [computed];
           }
         } else {
           row = [computed];
         }
+        overrides.set(idx, row);
       } else {
-        const existing: readonly number[] | undefined = rows.get(id);
-        row = existing !== undefined ? existing : rests.get(id)!;
+        row = overrides.get(idx) ?? baseRows[idx]!;
       }
       // What rests past a stop is a fault of the model, which its assembly tells.
-      if (!tell || asked.has(id)) check(id, row);
-      rows.set(id, row);
+      if (!tell || asked.has(idx)) check(idx, row);
     }
-    return Object.fromEntries(order.map((id: string) => [id, rows.get(id)!]));
+
+    const out: Record<string, readonly number[]> = {};
+    for (let i: number = 0; i < count; ++i)
+      setOwnProperty(out, order[i]!, baseRows[i]!);
+    for (const [idx, row] of overrides)
+      setOwnProperty(out, order[idx]!, row);
+    return out;
 
     function miss(
       segments: readonly (string | number)[],
@@ -181,19 +379,25 @@ export function modelState(
       tell(segments, reason, value);
     }
 
-    function check(id: string, row: readonly number[]): void {
-      for (const [index, axis] of joints.get(id)!.axes.entries()) {
+    function check(idx: number, row: readonly number[]): void {
+      const joint = orderedJoints[idx]!;
+      const axes = joint.axes;
+      for (let index: number = 0; index < axes.length; ++index) {
+        const axis = axes[index]!;
         const x: number = row[index]!;
         // Ratio coupling division or multiplication can overflow to Infinity.
         if (Math.abs(x) === Infinity)
-          throw new RangeError(`Coordinate outside travel on ${id}.${axis.channel}`);
+          throw new RangeError(
+            `Coordinate outside travel on ${joint.id}.${axis.channel}`,
+          );
         const range = axis.range;
         if (!range || (x >= range[0] && x <= range[1]))
           continue;
-        const reason: string = `Coordinate outside travel on ${id}.${axis.channel}`;
-        if (past.has(reason)) continue;
+        const reason: string = `Coordinate outside travel on ${joint.id}.${axis.channel}`;
+        if (past?.has(reason)) continue;
+        past ??= new Set();
         past.add(reason);
-        miss([id, index], reason, x);
+        miss([joint.id, index], reason, x);
       }
     }
 
@@ -202,7 +406,8 @@ export function modelState(
       const [low, high] = ends;
       if (x < low || x > high) {
         const reason: string = `No transmission interval on ${leader}`;
-        if (!past.has(reason)) {
+        if (!past?.has(reason)) {
+          past ??= new Set();
           past.add(reason);
           miss([leader], reason, x);
         }
@@ -265,7 +470,7 @@ function prepareTerm(
     id,
     ...by,
     forward: {
-      ends: [xs[0]!, xs.at(-1)!],
+      ...(!term.stay && { ends: [xs[0]!, xs.at(-1)!] as const }),
       read: drive ? (x) => lineTurn(drive, x) * (180 / Math.PI) : prepareInterpolateCoupling(xs, ys),
     },
     ...(reversible && {
@@ -292,8 +497,6 @@ function prepareStatedCoupling(extra: IStatedPoseCoupling): ILaw {
   const table = rows!;
   const xs: readonly number[] = table.map(({ leader: at }) => at);
   const ys: readonly number[] = table.map(({ follower }) => follower);
-  const low: number = xs[0]!;
-  const high: number = xs.at(-1)!;
   let read: (x: number) => number;
   if (repeats) read = prepareRepeatCoupling(xs, ys);
   else {
@@ -311,7 +514,9 @@ function prepareStatedCoupling(extra: IStatedPoseCoupling): ILaw {
     terms: [
       {
         id: leader,
-        forward: repeats ? { read } : { ends: [low, high], read },
+        // Stated tables hold their endpoint values beyond the outer rows.
+        // A push sum still needs a transmission interval for its inverse.
+        forward: push ? { ends: [xs[0]!, xs.at(-1)!], read } : { read },
       },
     ],
   };
@@ -323,6 +528,21 @@ interface ILaw {
   readonly push?: true;
   readonly leaders: readonly string[];
   readonly terms: readonly ITerm[];
+}
+
+interface IIndexedLaw {
+  readonly reversible: boolean;
+  readonly push?: true;
+  readonly leaders: readonly string[];
+  readonly terms: readonly IIndexedTerm[];
+}
+
+interface IIndexedTerm {
+  readonly leaderId: string;
+  readonly leaderIndex: number;
+  readonly timesIndex: number;
+  readonly forward: IWay;
+  readonly backward?: IWay;
 }
 
 interface ITerm {

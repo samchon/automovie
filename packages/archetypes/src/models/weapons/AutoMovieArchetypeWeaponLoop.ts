@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../../internal/authored-measures/scaled";
+import { sum } from "../../internal/authored-measures/sum";
 import { ROUND_DRESSES } from "../../internal/detail-forms/ROUND_DRESSES";
-import { edgedForm } from "../../internal/detail-forms/edgedForm";
 import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
 import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
 import { partFrame } from "../../internal/part-templates/partFrame";
@@ -228,7 +228,7 @@ export namespace AutoMovieArchetypeWeaponLoop {
     /** Loop height in metres; defaults to `0.032` (belt) or `0.3` (back). */
     readonly length?: PartMeasure;
 
-    /** Measured mass in kilograms; defaults to `0.085`. */
+    /** Measured mass in kilograms. The belt loop weighs 0.085 kg and the back sleeve 0.35 kg by default. */
     readonly kg?: PartMeasure;
 
     /** Material; defaults to `"leather"`. */
@@ -247,24 +247,31 @@ export namespace AutoMovieArchetypeWeaponLoop {
     const length: PartMeasure = params.length ?? (kind === "belt" ? 0.032 : 0.3);
     const radius: PartMeasure = scaled(0.5, aperture);
     const material: string = params.material ?? "leather";
-    const top = section === "round" ? length : scaled(0.5, length);
+    const bottom: PartMeasure = section === "round" ? 0 : scaled(-0.5, length);
+    const top: PartMeasure = section === "round" ? length : scaled(0.5, length);
+    const outer: PartMeasure = section === "round"
+      ? scaled(1.2, radius)
+      : sum(radius, REFERENCE[kind].wall);
     const beltY = strapAt === "above" ? top : section === "round" ? scaled(0.5, length) : 0;
 
     return declareSolidPart({
-      shape:
-        section === "round"
-          ? {
-              type: "tube",
-              stations: [
-                { y: 0, outer: scaled(1.2, radius), inner: radius },
-                { y: length, outer: scaled(1.2, radius), inner: radius },
-              ],
-            }
-          : { type: "box", width: aperture, height: length, depth: aperture },
+      shape: {
+        type: "tube",
+        // Start at a corner so that the four faces lie along X and Z.
+        ...(section === "square" && {
+          segments: 4,
+          arc: { from: -45, to: 315 },
+          radii: "face" as const,
+        }),
+        stations: [
+          { y: bottom, outer, inner: radius },
+          { y: top, outer, inner: radius },
+        ],
+      },
       material,
       weight: params.weight ?? { type: "measured", kg: params.kg ?? (kind === "belt" ? 0.085 : 0.35) },
       ports: {
-        base: partPort([0, section === "round" ? 0 : scaled(-0.5, length), 0], "base"),
+        base: partPort([0, bottom, 0], "base"),
         mount: partPort([0, top, 0], "support"),
       },
       sites: {
@@ -279,15 +286,7 @@ export namespace AutoMovieArchetypeWeaponLoop {
           material,
         },
       },
-      drawing:
-        section === "round"
-          ? ROUND_DRESSES.easedRing
-          : edgedForm("y", "shortest", 0.16, [
-              [0, 0.08],
-              [0.08, 0],
-              [0.92, 0],
-              [1, 0.08],
-            ]),
+      ...(section === "round" && { drawing: ROUND_DRESSES.easedRing }),
     });
   }
 }

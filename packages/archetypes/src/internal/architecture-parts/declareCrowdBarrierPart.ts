@@ -81,7 +81,7 @@ export function declareCrowdBarrierPart(
         ["left", 1],
         ["right", -1],
       ] as const) {
-        const x: Measure = M.times(0.5 * sign, track);
+        const x: Measure = M.times(M.times(0.5, sign), track);
         solids[`foot-${side}`] = {
           shape: roundRod(foot, radius),
           at: [x, radius, 0],

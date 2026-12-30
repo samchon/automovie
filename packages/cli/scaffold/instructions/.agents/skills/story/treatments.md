@@ -2,8 +2,6 @@
 
 ## Treatments
 
-<!-- @reference [Bordwell](https://www.davidbordwell.net/blog/2013/11/29/hitchcock-lessing-and-the-bomb-under-the-table/) on when the audience learns a fact, and [McKee](https://mckeestory.com/do-your-scenes-turn/) on what changes in a scene. -->
-
 Use completed settings to design events the script writer can stage without inventing decisive action. Establish the opening promise, setups, payoffs and ending. Leave scene and release boundaries to scripts, and final dialogue and action to the [screenplay](screenplay.md).
 
 For each event, specify choices, exchanges, costs, results and the state each later event inherits. Track parallel events and when the audience learns each fact relative to the characters.

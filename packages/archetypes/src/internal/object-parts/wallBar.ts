@@ -1,10 +1,7 @@
-import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
 import { BAR_LAYS } from "./BAR_LAYS";
 import type { IObjectPart } from "./IObjectPart";
 import { barHandle } from "./barHandle";
-import { product } from "./product";
 
 type Measure = IObjectPart.Measure;
 
@@ -39,25 +36,14 @@ export function wallBar(
   },
 ): ReturnType<typeof barHandle> {
   const { lay, site, place } = SIDES[bar.side];
-  const apart: Measure = difference<string>(scaled<string>(0.5, bar.length), bar.radius);
-  // The round wall falls back beside its middle, so the posts begin inside it there.
-  const foot: Measure = difference<string>(
-    {
-      function: "sqrt",
-      of: difference<string>(
-        product<string>(bar.wallRadius, bar.wallRadius),
-        product<string>(apart, apart),
-      ),
-    },
-    bar.wall,
-  );
-  const [x, z] = place(foot);
+  const [x, z] = place(bar.wallRadius);
   const handle = barHandle(name, {
     lay,
     at: [x, bar.height, z],
     length: bar.length,
     radius: bar.radius,
-    stand: difference<string>(sum<string>(bar.wallRadius, bar.stand), foot),
+    stand: bar.stand,
+    wall: { radius: bar.wallRadius, thickness: bar.wall },
     matter: bar.matter,
   });
   return { ...handle, site: { ...handle.site, turn: BAR_LAYS[site].site } };

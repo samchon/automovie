@@ -82,7 +82,11 @@ export function changeMesh(
       pulls, bonds: take(state.bonds, holds, 4), parted: Uint8Array.from(holds, (
         hold,
       ) => (hold < 0 ? 0 : state.parted[hold])),
-      ...traceMarks(given, state, growth), laps: traceLaps(given, one, state.laps, changes, growth), swept: state.swept && traceSwept(given, one, state.swept, changes, growth),
+      ...traceMarks(given, state, growth),
+      guideMarks: given.guides.length > 0
+        ? traceMarks({ masses: given.masses, solids: given.guides }, { marks: state.guideMarks }, growth).marks
+        : new Map(),
+      laps: traceLaps(given, one, state.laps, changes, growth), swept: state.swept && traceSwept(given, one, state.swept, changes, growth),
       rest: places, rigidsRest: state.rigids, since: second,
     },
   };

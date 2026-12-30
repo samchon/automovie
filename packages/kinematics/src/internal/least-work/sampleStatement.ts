@@ -35,6 +35,7 @@ export function sampleStatement(
     second,
     side,
   ),
+  measure: typeof AutoMovieKinematicsStatementMeasuring.measure = AutoMovieKinematicsStatementMeasuring.measure,
 ): ISampled | string {
   const { staging, schedule } = props;
   if (typeof stood === "string") return stood;
@@ -42,7 +43,7 @@ export function sampleStatement(
   if (typeof asked === "string") return asked;
   const round = rolled === null ? null : rolled(second, side);
   if (typeof round === "string") return round;
-  const measured = AutoMovieKinematicsStatementMeasuring.measure({
+  const measured = measure({
     staging,
     statement: number,
     ...stood,

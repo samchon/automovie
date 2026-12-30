@@ -28,6 +28,12 @@ import type { IHumanBodyDefinition } from "./IHumanBodyDefinition";
 import { humanBodyAnatomySexOf } from "./humanBodyAnatomySexOf";
 import { humanSeatHeightOf } from "./humanSeatHeightOf";
 
+/** Resolve the skin calipers and their findings without preparing independent extremity readers. */
+export function humanBodyAnatomyPrepare(
+  params: IAutoMovieHumanParameters,
+  notes: IAutoMovieConstructionDiagnostic[] | undefined,
+  demand: "measures",
+): IAutoMovieHumanBodyMeasures;
 /**
  * Every body measure of a person under its published name: the person's own, else the
  * most likely one for a person with all the measures that are known
@@ -40,7 +46,12 @@ import { humanSeatHeightOf } from "./humanSeatHeightOf";
 export function humanBodyAnatomyPrepare(
   params: IAutoMovieHumanParameters,
   notes?: IAutoMovieConstructionDiagnostic[],
-): IHumanBodyDefinition {
+): IHumanBodyDefinition;
+export function humanBodyAnatomyPrepare(
+  params: IAutoMovieHumanParameters,
+  notes?: IAutoMovieConstructionDiagnostic[],
+  demand?: "measures",
+): IHumanBodyDefinition | IAutoMovieHumanBodyMeasures {
   const given: IAutoMovieHumanBodyAnatomy = params.body.anatomy;
   const sex: AutoMovieHumanSex = humanBodyAnatomySexOf(params);
   const k: 0 | 1 = sex === "female" ? 0 : 1;
@@ -70,6 +81,7 @@ export function humanBodyAnatomyPrepare(
     sex,
     params.body.ageYears,
     system,
+    demand === "measures" ? (given.buttockHeight === undefined ? SEAT : BODY) : undefined,
   );
   function likely(name: HumanMeasureName): number {
     return estimate[name].value;
@@ -108,12 +120,21 @@ export function humanBodyAnatomyPrepare(
   }
   measures.buttockHeight = given.buttockHeight ?? humanSeatHeightOf(sex, {
     stature: measures.stature,
-    crotchHeight: (leg("left").inseam + foot("left").ankle + leg("right").inseam + foot("right").ankle) / 2,
+    crotchHeight: (inseam("left") + ankle("left") + inseam("right") + ankle("right")) / 2,
   });
   measures.bodyFatPercentage = given.bodyFatPercentage ?? humanBodyFatNavy(
     sex, measures.stature, measures.neckCircumference, measures.waistCircumference, measures.hipCircumference, notes,
   );
+  if (demand === "measures") return measures;
   return { params, measures, mass: likely("mass"), foot, hand, arm, leg };
+
+  function inseam(side: "left" | "right"): number {
+    return params.extremities?.legs?.[side]?.inseam ?? likely("inseam");
+  }
+
+  function ankle(side: "left" | "right"): number {
+    return params.extremities?.feet?.[side]?.ankleHeight ?? likely("ankleHeight");
+  }
 
   function arm(
     side: "left" | "right",
@@ -173,6 +194,9 @@ const BODY: readonly Exclude<HumanMeasureName, (typeof HUMAN_PART_MEASURES)[numb
       name,
     ): name is Exclude<HumanMeasureName, (typeof HUMAN_PART_MEASURES)[number]> =>
       !(HUMAN_PART_MEASURES as readonly string[]).includes(name));
+
+/** Of the separate head, hand, foot and mass variables, only ankle height enters the seat. */
+const SEAT: readonly HumanMeasureName[] = [...BODY, "ankleHeight"];
 
 /** Positive-only stated body fields that must be finite positive numbers when present. */
 const POSITIVE_BODY_FIELDS: readonly (keyof IAutoMovieHumanBodyAnatomy)[] = [

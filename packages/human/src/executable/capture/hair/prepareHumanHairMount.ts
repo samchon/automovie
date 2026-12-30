@@ -167,6 +167,7 @@ export function prepareHumanHairMount(
       }
       return {
         crop: cut.crop,
+        centre: surface!.centre,
         color: hair.color,
         geometry: cut.geometry,
         material: materials.strands(hair.color),

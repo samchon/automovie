@@ -15,6 +15,7 @@ import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatom
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
+import { betweenHumanPoints } from "./betweenHumanPoints";
 import { drawHumanHead } from "./drawHumanHead";
 import { drawHumanLids } from "./drawHumanLids";
 import { layHumanFace } from "./layHumanFace";
@@ -35,10 +36,24 @@ test("the sampled lid margins wind once around the pupil through both corners", 
     notes,
   );
   assert.deepEqual(notes, []);
-  const ring: Loft.ISketch = drawHumanLids(
+  const ring = drawHumanLids(
     { front: () => 12, steep: () => 1 },
     opening,
+    undefined, notes,
   );
+  assert.deepEqual(notes, []);
+  assert.equal(ring.lidJoin?.length, ring.rows.length);
+  for (const [i, { inner, outer }] of ring.lidJoin!.entries()) {
+    const row = ring.rows[i]!;
+    assert.ok(5 < inner && inner < outer && outer <= 13);
+    for (const [column, distance] of [[inner, opening.under], [outer, opening.lap]] as const) {
+      const k = Math.floor(column);
+      const [x, y] = betweenHumanPoints(row[k]!, row[k + 1]!, column - k);
+      const at = opening.beside(x - opening.eye[0], y - opening.eye[1]);
+      // Root tolerance is one millionth of a millimetre along the ray.
+      assert.ok(Math.abs(at - distance) < 1e-6, JSON.stringify({ i, column, at, distance }));
+    }
+  }
 
   // Each corner lies halfway between stations. Sample the cubic on both
   // sides of each corner, including the span from the last row to the first.
@@ -117,6 +132,54 @@ function adultFace(name: "averageWoman" | "averageMan") {
 
 /** All checks read the same unmodified lid stations and recessed head. */
 const faces: Partial<Record<"averageWoman" | "averageMan", ReturnType<typeof adultFace>>> = {};
+
+test.each(["averageWoman", "averageMan"] as const)("the medial lid of %s has no trench between the tear lake and the cheek", (name) => {
+  const { sketch } = faces[name] ??= adultFace(name);
+  const half = sketch.rows.length / 2;
+  // Check both banks of the tear lake. The margin must not turn back
+  // into a valley deeper than both its rear edge and the adjacent skin.
+  const hollow = [];
+  for (let i = half - 3; i < half + 3; ++i) {
+    const row = sketch.rows[i]!;
+    const floor = Math.min(row[0]![2], row[3]![2]);
+    const depth = floor - Math.min(row[1]![2], row[2]![2]);
+    if (depth > 0) hollow.push({ i, depth });
+  }
+  assert.deepEqual(hollow, []);
+});
+
+test.each(["averageWoman", "averageMan"] as const)("both lid edges leave the pupil of %s in view through a turn", (name) => {
+  const { lid, sketch } = faces[name] ??= adultFace(name);
+  const [x, y, z] = lid.eye;
+  const apex = z + lid.shell(lid.radius, 0, 0);
+  // Opposite signs cover the reflected eye at the same head turn. Project
+  // both boundaries about the corneal apex along the viewing direction.
+  const count = sketch.rows.length * 4;
+  for (const edge of [0, HUMAN_LID_RING.front]) {
+    const charts = new Float64Array(2 * count);
+    for (let i = 0; i < count; ++i) {
+      charts[2 * i] = i / 4;
+      charts[2 * i + 1] = edge;
+    }
+    const rim = Loft.sample(sketch, charts);
+    for (const yaw of [-20, -10, 0, 10, 20]) {
+      const angle = yaw * Math.PI / 180;
+      const c = AutoMovieGeometryMath.cos(angle);
+      const s = AutoMovieGeometryMath.sin(angle);
+      const left = (i: number) => c * (rim[i]! - x) + s * (rim[i + 2]! - apex);
+      let winding = 0;
+      for (let i = 0; i < rim.length; i += 3) {
+        const j = (i + 3) % rim.length;
+        const a = rim[i + 1]! - y;
+        const b = rim[j + 1]! - y;
+        if ((a > 0) === (b > 0)) continue;
+        const crossing = (b * left(i) - a * left(j)) / (b - a);
+        if (crossing > 0) winding += a > 0 ? -1 : 1;
+      }
+      assert.equal(winding, -1, `turn ${yaw}, edge ${edge}`);
+    }
+  }
+});
 
 test.each(["averageWoman", "averageMan"] as const)("a vanishing crease leaves the lid and recessed head of %s continuous", (name) => {
   const { head, lid, mouth } = faces[name] ??= adultFace(name);

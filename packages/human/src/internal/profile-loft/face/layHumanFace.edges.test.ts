@@ -22,6 +22,7 @@ import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import { layHumanTrunk } from "../limb/layHumanTrunk";
 import { prepareHumanBodyDrawing } from "../limb/prepareHumanBodyDrawing";
 import { reflectHumanPoint } from "../reflectHumanPoint";
+import { crossHumanLoft } from "../shared-topology/crossHumanLoft";
 import { borderHumanJaw } from "./borderHumanJaw";
 import { drawHumanHead } from "./drawHumanHead";
 import { drawHumanLids } from "./drawHumanLids";
@@ -96,29 +97,13 @@ function depth(name: Name): (left: number, up: number) => number {
 }
 
 /** The foremost skin of the face with its nose, over and ahead of the subnasale, in the joined skin. */
-function prepareDepth(face: Laid, { node, sketches }: ReturnType<typeof readHumanNose>): (left: number, up: number) => number {
+function prepareDepth(face: Laid, { mesh }: ReturnType<typeof readHumanNose>): (left: number, up: number) => number {
   const { subnasale } = face.head.landmarks;
-  const { positions, indices } = buildHumanSurface(node, sketches);
-  // Metres forward, up and right.
-  const faces: AutoMovieVector3Tuple[][] = [];
-  for (let i: number = 0; i < indices.length; i += 3) {
-    const face: AutoMovieVector3Tuple[] = [0, 1, 2].map((k) => {
-      const id: number = 3 * indices[i + k]!;
-      return [-1000 * positions[id + 2]!, 1000 * positions[id + 1]! - subnasale[1], 1000 * positions[id]! - subnasale[2]];
-    });
-    if (face.some(([x, , z]) => x > -1 && z > -45)) faces.push(face);
-  }
-  const at = (left: number, up: number): number => {
-    let foremost: number = -Infinity;
-    for (const [[ax, ay, az], [bx, by, bz], [cx, cy, cz]] of faces as [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple][]) {
-      const area: number = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
-      if (area === 0) continue;
-      const [v, w]: [number, number] = [((left - ax) * (cy - ay) - (up - ay) * (cx - ax)) / area, ((bx - ax) * (up - ay) - (by - ay) * (left - ax)) / area];
-      if (v >= 0 && w >= 0 && v + w <= 1) foremost = Math.max(foremost, az + v * (bz - az) + w * (cz - az));
-    }
-    return foremost;
+  return (left, up) => {
+    const ahead = mesh(left, up + subnasale[1]);
+    assert.ok(ahead !== null, `Missing cheek at ${left} mm left, ${up} mm above subnasale`);
+    return ahead - subnasale[2];
   };
-  return at;
 }
 
 /** A measured section starts in air or flesh and must cross the interface. */
@@ -550,12 +535,35 @@ test.each(["averageWoman", "averageMan"] as const)("no band runs across the chin
 test.each(["averageWoman", "averageMan"] as const)("the wing of the nose of %s ends in a round rim", (name: Name): void => {
   const face: Laid = lay(name);
   const { nose } = face.head;
-  const { body } = noseOf(name);
+  const { sketches, body, cut, cutNode } = noseOf(name);
+  const isolated = AutoMovieGeometryLoftAssembly.prepareDistance(sketches.noseWing!);
   // The underside of the wing halfway through its thickness, and its side a radius over that.
-  const lowest = (left: number): number => crossing((over: number): number => body(nose.place(left, -0.06 * nose.long, -over)), -3, 0.25 * nose.long, 0.01);
-  const [inner, outer] = [nose.half - nose.rim, nose.half - 0.3 * nose.rim].map(lowest) as [number, number];
+  const levels = [nose.half - nose.rim, nose.half - 0.3 * nose.rim];
+  const samples = [isolated, body, cut].map((read) => levels.map((left) =>
+    crossing((over) => read(nose.place(left, -0.06 * nose.long, -over)), -3, 0.25 * nose.long, 0.01)));
+  // Trace both actual contour fibres from the unmerged wing. A root
+  // across the vestibule has the opposite normal and cannot count.
+  const { tree, mirror } = composeHumanSkin(cutNode, sketches);
+  const field = AutoMovieGeometryLoftAssembly.prepareField(tree, mirror, "columns");
+  const tolerance = 1000 * HUMAN_SKIN_ACCURACY / 10;
+  for (const sign of [1, -1]) {
+    const heights = levels.map((left, i) => {
+      const start = nose.place(sign * left, -0.06 * nose.long, -samples[0]![i]!);
+      const hit = crossHumanLoft(field, start, nose.out, nose.rim, tolerance);
+      assert.ok(hit.resolved && Math.abs(hit.reading.distance) <= tolerance,
+        `${name} alar fibre at ${sign * left} mm, residual ${hit.reading.distance} mm`);
+      assert.ok(V.dot(hit.reading.normal, nose.out) > 0);
+      return samples[0]![i]! - V.dot(V.sub(hit.point, start), nose.out);
+    });
+    samples.push(heights);
+  }
   // On a circle the second place lies 0.29 of the radius higher than the first, on an edge no higher, and on a slant of an eighth of a turn 0.7.
-  assert.ok(outer - inner > 0.15 * nose.rim && outer - inner < 0.7 * nose.rim, `under the middle of the rim ${inner.toFixed(2)}, near its side ${outer.toFixed(2)}, radius ${nose.rim.toFixed(2)}`);
+  for (const [i, values] of samples.entries()) {
+    const inner = values[0]!;
+    const outer = values[1]!;
+    assert.ok(outer - inner > 0.15 * nose.rim && outer - inner < 0.7 * nose.rim,
+      `${["wing", "joined", "opened", "left contour", "right contour"][i]}: under the middle of the rim ${inner.toFixed(2)}, near its side ${outer.toFixed(2)}, radius ${nose.rim.toFixed(2)}; all sections ${JSON.stringify(samples)}`);
+  }
 });
 
 /**
@@ -649,6 +657,48 @@ test.each(["averageWoman", "averageMan"] as const)("the bridge of the nose of %s
   assert.deepEqual(found, []);
 });
 
+/** Intersect straight sketch edges in world millimetres before the loft interpolates them. */
+function bridgeSection(rows: IHumanSkinSketch["rows"], left: number, up: number): number | null {
+  let previous: AutoMovieVector3Tuple | undefined;
+  for (const row of rows) {
+    let crossing: AutoMovieVector3Tuple | undefined;
+    for (let i = 1; i <= row.length / 2; ++i) {
+      const a = row[i - 1]!;
+      const b = row[i]!;
+      if (b[0] <= a[0]) break;
+      if (left > b[0]) continue;
+      const t = (left - a[0]) / (b[0] - a[0]);
+      crossing = [left, a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])];
+      break;
+    }
+    if (previous && crossing && previous[1] >= up && crossing[1] < up) {
+      const t = (up - previous[1]) / (crossing[1] - previous[1]);
+      return previous[2] + t * (crossing[2] - previous[2]);
+    }
+    previous = crossing;
+  }
+  return null;
+}
+
+function bridgeLean(read: (left: number) => number | null, x: number, step: number): number | null {
+  const a = read(x - step);
+  const b = read(x + step);
+  if (a === null || b === null) return null;
+  return AutoMovieGeometryMath.atan2(a - b, 2 * step) * 180 / Math.PI;
+}
+
+test("the signed bridge reading separates an excessive slope, its reflection and a missing ray", () => {
+  for (const step of [0.5, 0.25]) {
+    const x = 22.9 / 4;
+    for (const degrees of [45, 55.049181355634, -45]) {
+      const value = bridgeLean((left) => 20 - left * AutoMovieGeometryMath.tan(AutoMovieGeometryMath.radians(degrees)), x, step)!;
+      assert.ok(Math.abs(degrees - value) < 1e-8);
+      assert.equal(value > 30 && value < 55, degrees === 45);
+    }
+    assert.equal(bridgeLean((left) => left > x ? null : 0, x, step), null);
+  }
+});
+
 test.each(["averageWoman", "averageMan", "caio"] as const)(
   "the bridge lean of %s agrees across ridge, joined prefixes, nostril cut and final triangles at two spacings",
   (name: Drawing): void => {
@@ -660,7 +710,6 @@ test.each(["averageWoman", "averageMan", "caio"] as const)(
     let base: number = 0;
     while (base < nose.half && reader.ridge([base, up, front(base, up)]) < 0) base += 0.05;
     assert.ok(base > 5, `${name}: expected bridge base > 5 mm, got ${base}`);
-    const x: number = 0.5 * base;
     const crossingAt = (read: (p: AutoMovieVector3Tuple) => number, left: number): number | null => {
       // On the isolated nose loft the cheek surface itself lies inside the ridge (`ridge < 0` for `left < base`),
       // whereas stepping 5 mm further behind can exit the back closure of the bare nose loft.
@@ -669,41 +718,55 @@ test.each(["averageWoman", "averageMan", "caio"] as const)(
       if (!(read([left, up, behind]) < 0 && read([left, up, before]) > 0)) return null;
       return AutoMovieGeometryMath.bracketedRoot((ahead) => read([left, up, ahead]), behind, before, 0.005);
     };
-    const leanFrom = (read: (left: number) => number | null, step: number): number | null => {
-      const a: number | null = read(x - step);
-      const b: number | null = read(x + step);
-      if (a === null || b === null) return null;
-      return AutoMovieGeometryMath.atan2(a - b, 2 * step) * 180 / Math.PI;
-    };
     // Compare the bare ridge, nasal union prefixes, joined body, nostril cut and retained triangles.
     const nosePrefixes = reader.prefixes().filter(([label]) => label.includes("nose"));
     assert.ok(nosePrefixes.length >= 1, "expected at least one nasal union prefix");
     const stages: readonly (readonly [string, (left: number) => number | null])[] = [
+      ["sketch", (left) => bridgeSection(reader.sketches.nose!.rows, left, up)],
+      ["cheek", (left) => crossingAt(reader.cheek, left)],
       ["ridge", (left) => crossingAt(reader.ridge, left)],
       ...nosePrefixes.map(([label, read]) => [label, (left: number) => crossingAt(read, left)] as const),
       ["body", (left) => crossingAt(reader.body, left)],
       ["cut", (left) => crossingAt(reader.cut, left)],
       ["mesh", (left) => reader.mesh(left, up, false)],
+      ["opened", (left) => reader.mesh(left, up, true)],
+      ["right mesh", (left) => reader.mesh(-left, up, false)],
+      ["right opened", (left) => reader.mesh(-left, up, true)],
     ];
-    const readings = stages.map(([label, read]) => ({
-      label,
-      half: leanFrom(read, 0.5),
-      quarter: leanFrom(read, 0.25),
-    }));
+    // Retain the original 22.9 mm failure even if a later fit moves the foot.
+    const positions = [0.5 * base];
+    if (name === "averageMan" && positions[0] !== 22.9 / 4) positions.push(22.9 / 4);
+    const readings = positions.flatMap((x) => stages.map(([label, read]) => ({
+      label, x,
+      half: bridgeLean(read, x, 0.5),
+      quarter: bridgeLean(read, x, 0.25),
+    })));
     const summary: string = readings
-      .map(({ label, half, quarter }) => `${label}=${half?.toFixed(3) ?? "null"}/${quarter?.toFixed(3) ?? "null"}`)
+      .map(({ label, x, half, quarter }) => `${label} at ${x}=${half?.toFixed(3) ?? "null"}/${quarter?.toFixed(3) ?? "null"}`)
       .join(", ");
     for (const { label, half, quarter } of readings) {
       assert.ok(half !== null && quarter !== null, `${name} ${label}: unavailable bridge sample (${summary})`);
+      // The carrier has no nasal wall. Chords measure its unsmoothed control
+      // polygon independently from the strict limit on the interpolated skin.
+      if (label === "cheek") {
+        assert.ok(Number.isFinite(half) && Number.isFinite(quarter), summary);
+        continue;
+      }
+      if (label === "sketch") {
+        assert.ok(half > 0 && quarter > 0, summary);
+        continue;
+      }
       assert.ok(half > 30 && half < 55 && quarter > 30 && quarter < 55,
         `${name} ${label}: half=${half.toFixed(3)} deg, quarter=${quarter.toFixed(3)} deg (${summary})`);
       assert.ok(Math.abs(half - quarter) < 2,
         `${name} ${label}: spacing drift ${Math.abs(half - quarter).toFixed(3)} deg (${summary})`);
     }
-    const bodyLean = readings.find(({ label }) => label === "body")!.half!;
-    const meshLean = readings.find(({ label }) => label === "mesh")!.half!;
-    assert.ok(Math.abs(meshLean - bodyLean) < 2,
-      `${name}: retained mesh lean ${meshLean.toFixed(3)} vs distance body ${bodyLean.toFixed(3)}`);
+    for (const x of positions) for (const [field, skin] of [["body", "mesh"], ["cut", "opened"]] as const) {
+      const distance = readings.find((one) => one.x === x && one.label === field)!;
+      const surface = readings.find((one) => one.x === x && one.label === skin)!;
+      for (const spacing of ["half", "quarter"] as const)
+        assert.ok(Math.abs(surface[spacing]! - distance[spacing]!) < 2, `${name}: ${summary}`);
+    }
     // Explicitly verify unavailable-sample reporting far outside the face surface.
     assert.equal(reader.mesh(500, up, false), null);
   },

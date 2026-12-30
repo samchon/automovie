@@ -165,4 +165,23 @@ describe("AutoMovieGeometryViolationCollector", (): void => {
       ],
     );
   });
+
+  test("appendNested reroot preserves error-before-warning order, literal $ paths, and unchanged references", (): void => {
+    const child = new AutoMovieGeometryViolationCollector();
+    child.push("range", "a.$&", "bad", -1);
+    child.warn("range", "keep", "note", 0);
+    const childValidation = child.toValidation();
+    const target = new AutoMovieGeometryViolationCollector();
+    AutoMovieGeometryViolationCollector.appendNested(target, childValidation, (p) =>
+      p === "keep" ? p : `root.${p}`,
+    );
+    assert.deepEqual(
+      target.items.map(({ severity, path }) => [severity, path]),
+      [
+        ["error", "root.a.$&"],
+        ["warning", "keep"],
+      ],
+    );
+    assert.equal(target.items[1], childValidation.warnings![0]);
+  });
 });

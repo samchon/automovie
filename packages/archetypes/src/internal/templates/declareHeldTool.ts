@@ -7,5 +7,5 @@ import { mountParts } from "./mountParts";
 export function declareHeldTool({
   base, handle, fittings, grips, ends, ...exports
 }: HeldTool.IInput): IAutoMoviePartAssembly {
-  return mountParts(base, handle, fittings, { ...exports, sites: { ...grips, ...ends } });
+  return mountParts(base, handle, fittings, { ...exports, sites: grips }, [{ sites: ends }]);
 }

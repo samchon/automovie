@@ -29,7 +29,7 @@ export function declareCarLamps(l: ICarLayout): ICarGroup {
   // Beside a tailgate the lens lies on the end of the bed's side.
   const wide: Bind<number> =
     l.body.rear === "bed"
-      ? difference(thickenCarFlank(l), 2 * margin)
+      ? difference(thickenCarFlank(l), scaled<never>(2, margin))
       : rear.width;
   return declareBoxes<CarDimension>(
     (
@@ -43,7 +43,7 @@ export function declareCarLamps(l: ICarLayout): ICarGroup {
         size: [head.width, height, proud] as const,
         on: {
           part: null,
-          offset: { ...nose, x: scaled(sign, difference(half, margin + front + 0.5 * head.width)) },
+          offset: { ...nose, x: scaled(sign, difference(half, sum<never>(sum<never>(margin, front), scaled<never>(0.5, head.width)))) },
         },
         by: { z: "min" as const },
         material: VEHICLE_LENSES.head,
@@ -53,7 +53,7 @@ export function declareCarLamps(l: ICarLayout): ICarGroup {
         size: [front, height, proud] as const,
         on: {
           part: null,
-          offset: { ...nose, x: scaled(sign, difference(half, margin + 0.5 * front)) },
+          offset: { ...nose, x: scaled(sign, difference(half, sum<never>(margin, scaled<never>(0.5, front)))) },
         },
         by: { z: "min" as const },
         material: VEHICLE_LENSES[side],

@@ -35,6 +35,7 @@ export function solveCatenaryRest(
   const blockedMatters: Set<number> = new Set();
   for (const law of laws)
     for (const matter of law.matters) blockedMatters.add(matter);
+  for (const { cord } of one.guides) blockedMatters.add(cord);
 
   const blockedPoints: Set<number> = new Set();
   for (const [a, b, c] of bends) {
@@ -125,6 +126,7 @@ export function solveCatenaryRest(
   let exactDiscrete: boolean =
     one.meshes === null &&
     one.rigids.length === 0 &&
+    one.guides.length === 0 &&
     solids.length === 0 &&
     bends.length === 0 &&
     curls.length === 0 &&

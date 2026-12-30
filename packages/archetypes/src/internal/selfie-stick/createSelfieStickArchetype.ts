@@ -1,11 +1,12 @@
 import type {
+  IAutoMovieCountedGroup,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelJoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSelfieStick } from "../../models/props/equipment/AutoMovieArchetypeSelfieStick";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { PRESSED } from "../contact-surfaces/PRESSED";
@@ -19,7 +20,9 @@ import { sheetOf } from "../yielding-parts/sheetOf";
 import { SELFIE_COLORS } from "./SELFIE_COLORS";
 import { SELFIE_LAWS } from "./SELFIE_LAWS";
 import { SELFIE_UNITS } from "./SELFIE_UNITS";
+import { selfieStickConstraints } from "./selfieStickConstraints";
 
+type Scoped = Dimension | IAutoMovieCountedGroup.Index;
 type Dimension = AutoMovieArchetypeSelfieStick.Dimension;
 type Affordance = AutoMovieArchetypeSelfieStick.Affordance;
 
@@ -55,19 +58,18 @@ export function createSelfieStickArchetype(
   const floor = quantity<Dimension>("gripFloor");
 
   /** Tubes that slide; the last of them carries the head. */
-  const moving = tubes - 1;
-  const middle = Array.from({ length: moving - 1 }, (_, i) => i + 1);
+  const { count, moving, constraints } = selfieStickConstraints(tubes, true);
+  const index = { dimension: "{tube}" } as const;
   const shaftRadius = scaled<Dimension>(
     0.5,
     quantity<Dimension>("shaftDiameter"),
   );
   const bore = sum<Dimension>(shaftRadius, play);
   /** Outer radius of a tube: a wall and a play less than the one round it. */
-  const radius = (index: number) =>
-    difference<Dimension>(
-      shaftRadius,
-      scaled<Dimension>(index, sum<Dimension>(wall, play)),
-    );
+  const radius = (index: IAutoMovieModelDeclaration.IBind<number, Scoped>) =>
+    difference<Scoped>(shaftRadius, scaled<Scoped>(index, sum<Dimension>(wall, play)));
+  const section = (id: string, index: IAutoMovieModelDeclaration.IBind<number, Scoped>) =>
+    roundPart<Scoped>(id, radius(index), sectionLength, painted.tube, difference<Scoped>(radius(index), wall));
   const headRadius = scaled<Dimension>(
     0.5,
     quantity<Dimension>("headDiameter"),
@@ -106,70 +108,24 @@ export function createSelfieStickArchetype(
   );
   const outer = sum<Dimension>(strapRadius, halfStrap);
   const inner = difference<Dimension>(strapRadius, halfStrap);
+  const draw = authoredDraw<Dimension>(
+    "selfieStick",
+    SELFIE_UNITS,
+    stated,
+    seed,
+    constraints,
+    undefined,
+    SELFIE_LAWS,
+  );
   return {
     type: "model",
     location,
     id: id ?? "selfieStick",
     name: "selfie stick",
-    draw: authoredDraw<Dimension>(
-      "selfieStick",
-      SELFIE_UNITS,
-      stated,
-      seed,
-      [
-        {
-          terms: { sectionLength: 1, overlap: -1, extension: -1 / moving },
-          minimum: 0,
-          reason: "Each drawn tube keeps its overlap in the one before it.",
-        },
-        {
-          terms: { gripDiameter: 1, shaftDiameter: -1, tubePlay: -2, tubeWall: -2 },
-          minimum: 0,
-          reason: "The tubes slide inside the grip.",
-        },
-        {
-          terms: { shaftDiameter: 0.5, tubeWall: -moving, tubePlay: -moving },
-          minimum: 0,
-          open: "minimum",
-          reason: "The innermost tube has a thickness.",
-        },
-        {
-          terms: { sectionLength: 1, gripFloor: 1, gripLength: -1 },
-          minimum: 0,
-          reason: "The tubes stand out of the grip.",
-        },
-        {
-          terms: { buttonHeight: 1, buttonTravel: -1 },
-          minimum: 0,
-          reason: "The pressed button stays proud of the grip.",
-        },
-        {
-          terms: { jawThickness: 1, headSeat: -1 },
-          minimum: 0,
-          reason: "The head ends inside the lower jaw.",
-        },
-        {
-          terms: { strapRadius: 1, strapThickness: -0.5 },
-          minimum: 0,
-          reason: "The strap leaves room for a wrist.",
-        },
-      ],
-      undefined,
-      SELFIE_LAWS,
-    ),
+    draw,
     parts: [
       roundPart("gripBody", scaled<Dimension>(0.5, gripDiameter), gripLength, painted.grip, bore),
       roundPart("gripEnd", bore, floor, painted.grip),
-      ...[0, ...middle].map((index) =>
-        roundPart<Dimension>(
-          `section${index}`,
-          radius(index),
-          sectionLength,
-          painted.tube,
-          difference<Dimension>(radius(index), wall),
-        ),
-      ),
-      roundPart("shaft", radius(moving), sum<Dimension>(sectionLength, neckLength), painted.tube),
       { id: "head", shape: { type: "sphere", radius: headRadius }, color: painted.clamp },
       ...clamp.parts,
       roundPart(
@@ -200,8 +156,6 @@ export function createSelfieStickArchetype(
     connections: [
       placeAt("gripBody", {}),
       placeAt("gripEnd", {}),
-      ...[0, ...middle].map((index) => placeAt<Dimension>(`section${index}`, { y: floor })),
-      placeAt("shaft", { y: floor }),
       placeAt("head", { y: headY }),
       ...clamp.connections,
       placeAt(
@@ -224,22 +178,11 @@ export function createSelfieStickArchetype(
       {
         id: "extension",
         kind: "slider",
-        at: { part: "shaft", axes: "model", facing: UPRIGHT },
+        at: { part: null, offset: { y: floor }, facing: UPRIGHT },
         travel: quantity<Dimension>("extension"),
-        carries: ["shaft"],
+        carries: [],
         rides: null,
       },
-      ...middle.map(
-        (
-          index,
-        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<Affordance>, Dimension> => ({
-          id: `tube${index}`,
-          kind: "slider",
-          at: { part: `section${index}`, axes: "model", facing: UPRIGHT },
-          carries: [`section${index}`],
-          rides: null,
-        }),
-      ),
       {
         id: "clampPitch",
         kind: "hinge",
@@ -282,9 +225,51 @@ export function createSelfieStickArchetype(
         rides: null,
       },
     ],
-    rig: {
-      couplings: middle.map((index) => geared<Dimension>(`tube${index}`, "extension", index / moving)),
-    },
+    groups: [{
+      index: "tube",
+      count,
+      first: 1,
+      extra: -2,
+      each: {
+        parts: [section("section{tube}", index)],
+        connections: [placeAt<Dimension>("section{tube}", { y: floor })],
+        joints: [{
+          id: "tube{tube}",
+          kind: "slider",
+          at: { part: "section{tube}", axes: "model", facing: UPRIGHT },
+          carries: ["section{tube}"],
+          rides: null,
+        }],
+        rig: { couplings: [geared<Scoped>("tube{tube}", "extension", quotient<Scoped>(index, moving))] },
+      },
+    }, {
+      index: "end",
+      count,
+      atFirst: {
+        parts: [
+          section("section0", 0),
+          roundPart<Scoped>("shaft", radius(moving), sum<Dimension>(sectionLength, neckLength), painted.tube),
+        ],
+        connections: [
+          placeAt<Dimension>("section0", { y: floor }),
+          placeAt<Dimension>("shaft", { y: floor }),
+        ],
+        carries: { extension: ["shaft"] },
+        // The clamp tips over beside the tubes, and the pressed button clears the tubes.
+        relations: [
+          {
+            type: "apart",
+            things: ["lowerJaw", "upperJaw", "clampBack"],
+            from: ["section0", "gripBody"],
+          },
+          {
+            type: "apart",
+            things: ["shutterCap"],
+            from: ["section0"],
+          },
+        ],
+      },
+    }],
     sites: touching([
       {
         id: "shutterButtonPush",
@@ -330,19 +315,6 @@ export function createSelfieStickArchetype(
         },
       },
     ]),
-    // The clamp tips over beside the tubes, and the pressed button clears the tubes.
-    relations: [
-      {
-        type: "apart",
-        things: ["lowerJaw", "upperJaw", "clampBack"],
-        from: ["section0", "gripBody"],
-      },
-      {
-        type: "apart",
-        things: ["shutterCap"],
-        from: ["section0"],
-      },
-    ],
     fits: [
       { parts: ["head", "lowerJaw"], depth: quantity<Dimension>("headSeat") },
       { parts: ["gripBody", "shutterCap"], depth: buttonSeat },

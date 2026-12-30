@@ -13,9 +13,9 @@ export interface IAutoMovieRigRelationCovered {
   readonly on: string;
 
   /**
-   * Metres by which it may be missed and still counts.
+   * Permitted surface miss in metres. Omit to use the compiler's placement accuracy.
    *
    * @exclusiveMinimum 0
    */
-  readonly tolerance: number;
+  readonly tolerance?: number;
 }

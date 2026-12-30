@@ -1,4 +1,4 @@
-import { readPchipSecants } from "./readPchipSecants";
+import { pchipSecant } from "./pchipSecant";
 import { readPchipWidths } from "./readPchipWidths";
 import { resolvePchipSlopes } from "./resolvePchipSlopes";
 
@@ -25,18 +25,21 @@ export function resolvePchipFieldSlopes(
     (row: readonly (readonly number[])[]): [number, number, number][] =>
       row.map((): [number, number, number] => [0, 0, 0]),
   );
-  for (let node: number = 0; node < size; node++)
-    for (let axis: number = 0; axis < 3; axis++) {
-      const values: number[] = rows.map(
-        (row: readonly (readonly number[])[]): number => row[node]![axis]!,
-      );
-      const ds: number[] = resolvePchipSlopes(
-        widths,
-        readPchipSecants(widths, values),
-      );
-      ds.forEach((d: number, i: number): void => {
-        out[i]![node]![axis] = d;
-      });
+  // Reuse two station-sized rows for all node components. Carry the previous
+  // coordinate through each pass instead of materializing its entire column.
+  const secants: number[] = new Array<number>(widths.length);
+  const slopes: number[] = new Array<number>(rows.length);
+  for (let node: number = 0; node < size; ++node)
+    for (let axis: number = 0; axis < 3; ++axis) {
+      let previous: number = rows[0]![node]![axis]!;
+      for (let i: number = 0; i < widths.length; ++i) {
+        const next: number = rows[i + 1]![node]![axis]!;
+        secants[i] = pchipSecant(previous, next, widths[i]!);
+        previous = next;
+      }
+      resolvePchipSlopes(widths, secants, slopes);
+      for (let i: number = 0; i < rows.length; ++i)
+        out[i]![node]![axis] = slopes[i]!;
     }
   return out;
 }

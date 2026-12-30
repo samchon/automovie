@@ -12,7 +12,6 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { painted } from "../object-parts/painted";
 import { rodPiece } from "../object-parts/rodPiece";
-import { turnedPiece } from "../object-parts/turnedPiece";
 import { cutleryBowl } from "./cutleryBowl";
 
 type Measure = IObjectPart.Measure;
@@ -25,9 +24,6 @@ const MADE = { length: 0.32, bowl: 0.09, mass: 0.218 } as const;
  * the handle's diameter.
  */
 const SHARES = { sheet: 0.002, hold: 0.12, depth: 0.5, hook: 1.25 } as const;
-
-/** Half a side of an octagon, of its half width. */
-const OCTAGON: number = Math.SQRT2 - 1;
 
 /** A steel ladle on its hook, whose hollow bowl opens toward `+Z` at the upper end. */
 export function declareLadlePart(
@@ -55,12 +51,6 @@ export function declareLadlePart(
     depth: params.bowlDepth ?? scaled<string>(SHARES.depth, size.bowl),
     sheet: params.sheet ?? SHARES.sheet,
   });
-  // The wire of the hook has eight flat sides, as wide and as high as the handle.
-  const station = (up: number, out: number) => ({
-    y: scaled<string>(up, wire),
-    radius: sum<string>(hook, scaled<string>(out, wire)),
-    bore: difference<string>(hook, scaled<string>(out, wire)),
-  });
   return declareObjectPart({
     kg,
     pieces: {
@@ -73,15 +63,23 @@ export function declareLadlePart(
             drawing: ROUND_DRESSES.contouredGrip,
           }),
           // Half a turn from the handle's end round to behind it.
-          hook: turnedPiece(
-            [station(-1, OCTAGON), station(-OCTAGON, 1), station(OCTAGON, 1), station(1, OCTAGON)],
-            {
-              matter: "steel",
-              at: [0, start, scaled<string>(-1, hook)],
-              turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
+          hook: {
+            matter: "steel",
+            at: [0, start, scaled<string>(-1, hook)],
+            turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
+            shape: {
+              type: "ring",
               arc: { from: -90, to: 90 },
+              profile: [{
+                center: { x: hook, y: 0 },
+                radii: { x: wire, y: wire },
+                from: -22.5,
+                to: 337.5,
+                segments: 8,
+                touch: "face",
+              }],
             },
-          ),
+          },
         },
         params.colors?.handle,
       ),

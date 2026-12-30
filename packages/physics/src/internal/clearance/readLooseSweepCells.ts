@@ -1,5 +1,7 @@
 import type { IAutoMovieRigLoose } from "@automovie/interface";
 
+import { upperHalf } from "./upperHalf";
+
 /**
  * Extract the undeformed cell topology and half-thickness radius of a loose part
  * for swept-ball clearance queries, or `null` for articulated joint chains that
@@ -16,7 +18,7 @@ export function readLooseSweepCells(
   if (loose.rest.length % 3 !== 0)
     throw new RangeError("A swept loose part needs three coordinates per rest point.");
   if (loose.type === "sheet")
-    return { corners: 3, cells: loose.triangles, radius: loose.thickness / 2 };
+    return { corners: 3, cells: loose.triangles, radius: upperHalf(loose.thickness) };
   if (loose.type === "volume")
     return { corners: 4, cells: loose.tetrahedra, radius: 0 };
   const count: number = loose.rest.length / 3;

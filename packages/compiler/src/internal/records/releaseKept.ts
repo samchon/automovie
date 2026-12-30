@@ -1,0 +1,21 @@
+import type { IIndexedPart } from "./IIndexedPart";
+import type { IKept } from "./IKept";
+import type { IStore } from "./IStore";
+import { chargeMetadata } from "./chargeMetadata";
+
+/** Release only materialized metadata. A slice can outlive its original answer. */
+export function releaseKept(store: IStore, owner: object): void {
+  const kept: IKept | undefined = store.kept.get(owner);
+  if (!kept) return;
+  store.kept.delete(owner);
+  if (kept.encoding) chargeMetadata(store, kept.encoding);
+  store.bytes -= kept.metadataBytes ?? 0;
+  if (!kept.parts) return;
+  for (const child of kept.parts) {
+    const entry: IIndexedPart | undefined = store.partDigests.get(child);
+    if (!entry || --entry.references > 0) continue;
+    store.partDigests.delete(child);
+    if (entry.bytes) chargeMetadata(store, entry.bytes.buffer);
+    chargeMetadata(store, entry);
+  }
+}

@@ -6,12 +6,11 @@ import { ribbedForm } from "../detail-forms/ribbedForm";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { workedEdge } from "../detail-forms/workedEdge";
 import { PROP_DRESSES } from "../prop-detail/PROP_DRESSES";
-import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 
 type Kind = AutoMovieArchetypeClinicalMedical.IParams["kind"];
 
 /** What shows on the equipment of an examination and of first aid. Design choices. */
-const DRESSES = {
+export const clinicalDress = {
   stethoscope: [
     // The membrane lies within the ring that clamps it.
     [/^diaphragm$/, turnedForm([[0, 0.3], [0.84, 0.3], [0.86, 0], [0.96, 0], [1, 0.3], [1, 1]])],
@@ -56,25 +55,3 @@ const DRESSES = {
     [/HandleFoot$/, PROP_DRESSES.ferruledPole],
   ],
 } as const satisfies Readonly<Record<Kind, readonly IDetailForm.Row[]>>;
-
-/** The rows of one kind. The chestpiece keeps the shares that it is built to. */
-export function clinicalDress(
-  params: AutoMovieArchetypeClinicalMedical.IParams,
-): readonly IDetailForm.Row[] {
-  if (params.kind !== "stethoscope") return DRESSES[params.kind];
-  const { neck, bell, cup, heights: { disc, rim, waist, bell: top } } = {
-    ...CLINICAL_BUILDS.stethoscope,
-    ...params.build,
-  }.chest;
-  const at = (height: number): number => (height - disc) / (top - disc);
-  return [
-    ...DRESSES.stethoscope,
-    // A rim over the diaphragm, a waist to hold and a bell open at the top.
-    [/^chest$/, turnedForm([
-      [0.96, 0], [1, 0.04], [1, at(rim) - 0.05], [0.95, at(rim)], [neck + 0.2 * (1 - neck), at(0.6 * rim + 0.4 * waist[0])],
-      [neck, at(waist[0])], [neck, at(waist[1])], [0.4 * neck + 0.6 * bell, at(0.6 * waist[1] + 0.4 * top)],
-      [bell, 0.92], [0.98 * bell, 1], [1.02 * cup, 1], [cup, 0.96], [0.6 * cup, at(0.5 * (waist[1] + top))],
-      [0.2 * cup, at(waist[1])], [0, at(waist[1])],
-    ])],
-  ];
-}

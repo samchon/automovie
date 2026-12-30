@@ -8,6 +8,7 @@ import { AutoMovieArchetypeSwimFin } from "../../models/props/equipment/AutoMovi
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { faultyCases } from "./internal/faultyCases";
+import { placedAt } from "./internal/placedAt";
 
 /** At the helmet's front and side, half a millimetre before and past its inner face. */
 const HELMET_WALLS = ([
@@ -263,6 +264,19 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
       spans("y", "height"),
       spans("y", "strapHeight", ["strap"]),
       spans("z", "skirtDepth", ["skirt-left"]),
+      spans("z", "lensDepth", ["lens"]),
+      spans("x", "skirtThickness", ["skirt-left"]),
+      ...placedAt("leftStrapMount", { x: 0.086, z: -0.0325 }),
+      ...placedAt("rightStrapMount", { x: -0.086, z: -0.0325 }),
+      {
+        name: "the back of the strap passes 200 mm behind the mounts",
+        read: {
+          type: "crossings", parts: ["strap"],
+          from: { at: { x: 0.0001, z: -0.231 } },
+          to: { at: { x: 0.0001, z: -0.236 } },
+        },
+        least: 1,
+      },
       {
         name: "the face seats behind the lens as deep as stated",
         read: { type: "distance", from: { parts: ["lens"], align: { z: "min" } }, to: { site: "wear" }, along: "z" },

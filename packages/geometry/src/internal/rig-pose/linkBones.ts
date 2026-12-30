@@ -14,16 +14,19 @@ export function linkBones(
   { links }: Pick<INumberedRig, "links">,
   frames: ArrayLike<number>,
 ): readonly IAutoMovieResolvedBone[] {
-  return links.map(({ id, parent }, link): IAutoMovieResolvedBone => {
+  const bones: IAutoMovieResolvedBone[] = [];
+  for (let link = 0; link < links.length; ++link) {
+    const { id, parent } = links[link]!;
     const worldRotation = linkTurn(frames, link);
-    return {
+    bones.push({
       bone: id,
       parent: parent < 0 ? null : links[parent]!.id,
       localRotation: parent < 0
         ? worldRotation
-        : multiply(inverse(linkTurn(frames, parent)), worldRotation),
+        : multiply(inverse(bones[parent]!.worldRotation), worldRotation),
       worldPosition: linkPlace(frames, link),
       worldRotation,
-    };
-  });
+    });
+  }
+  return bones;
 }

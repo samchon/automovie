@@ -22,6 +22,7 @@ export function askBegun(
   statements: readonly number[],
   begin: number,
   findings: StagedFinding[],
+  holds?: askHold.Plans,
 ): readonly IPoseProblem.ISpeed[] {
   const found: IPoseProblem.ISpeed[] = [];
   for (const number of side === "right" ? statements : []) {
@@ -35,7 +36,7 @@ export function askBegun(
     )
       continue;
     // What is kept from this very second stands still like what is held.
-    const slides: readonly AskedDirection[] = askHold(resolved, number, statement.hold ?? {}, seconds, second, side, findings).map(
+    const slides: readonly AskedDirection[] = askHold(resolved, number, statement.hold ?? {}, seconds, second, side, findings, holds).map(
       (one, axis: number): AskedDirection => {
         if (axis !== 0 && axis !== 2) return FREE;
         if (statement.hold?.[Reading.DIRECTION_NAMES[axis]!]?.type === "kept")

@@ -9,6 +9,29 @@ import { registerHumanEye } from "./registerHumanEye";
 
 const CENTRE: AutoMovieVector3Tuple = [0.09, 1.6, -0.03];
 
+test.each([HUMAN_SKIN_ACCURACY, HUMAN_SKIN_ACCURACY / 2])(
+  "the globe at %s m keeps one pole at each end and one row per sector", (accuracy) => {
+    const place = registerHumanEye(accuracy);
+    const origin = place([0, 0, 0], []);
+    const translated = place(CENTRE, []);
+    const vertices = origin.positions.length / 3;
+    assert.equal(new Set(origin.indices).size, vertices);
+    assert.equal(origin.indices.length, 6 * (vertices - 2));
+    assert.deepEqual(translated.indices, origin.indices);
+    assert.notEqual(translated.indices, origin.indices);
+    assert.deepEqual(translated.positions, origin.positions.map((x, i) => CENTRE[i % 3]! + x));
+    const rings = new Map<number, number>();
+    for (let i = 0; i < origin.positions.length; i += 3) {
+      const x = origin.positions[i]!;
+      rings.set(x, (rings.get(x) ?? 0) + 1);
+    }
+    const counts = [...rings.values()];
+    assert.equal(counts[0], 1);
+    assert.equal(counts.at(-1), 1);
+    assert.ok(counts[1]! >= 4 && counts.slice(1, -1).every((n) => n === counts[1]));
+  },
+);
+
 function pocket(radius: number): AutoMovieVector3Tuple[] {
   return ([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as const)
     .map(([x, y, z]) => [CENTRE[0] + radius * x, CENTRE[1] + radius * y, CENTRE[2] + radius * z]);

@@ -2,12 +2,12 @@ import { HUMAN_SQUARE_LIMITS } from "./HUMAN_SQUARE_LIMITS";
 import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
 import { roundHumanSection } from "./roundHumanSection";
 import { roundHumanTrunkSection } from "./roundHumanTrunkSection";
+import type { shapeHumanLimb } from "./shapeHumanLimb";
 import { spanHumanSkin } from "./spanHumanSkin";
 import { tapeHumanSkin } from "./tapeHumanSkin";
 
 const COS: Float64Array = Float64Array.from(HUMAN_TAPE_DIRECTIONS, ({ cos }) => cos);
 const SIN: Float64Array = Float64Array.from(HUMAN_TAPE_DIRECTIONS, ({ sin }) => sin);
-const TRIAL_RADII: Float64Array = new Float64Array(HUMAN_TAPE_DIRECTIONS.length);
 
 /**
  * Section one step nearer to a breadth, a depth and a tape.
@@ -27,7 +27,10 @@ export function stepHumanSection(
   { radius, ratio, square, held }: ISection, behind: readonly [half: number, more: number] | null,
   radii: ArrayLike<number>, size: readonly [number | undefined, number | undefined], error: number, last: boolean,
   outline: typeof roundHumanSection = roundHumanSection,
-  known?: { readonly drawn?: number; readonly breadth?: number; readonly depth?: number },
+  known?: {
+    readonly drawn?: number; readonly breadth?: number; readonly depth?: number; readonly radial?: Float64Array;
+    readonly side?: number; readonly wall?: shapeHumanLimb.ISample["wall"];
+  },
 ): ISection {
   const [breadth, depth]: [number, number] = [
     known?.breadth ?? spanHumanSkin(radii, 0),
@@ -69,12 +72,71 @@ export function stepHumanSection(
   };
   // Once corners are held, the tape-only update never reads the corner derivative.
   if (held) return hold();
-  const now = outline(square);
   // A measured trunk can require a fuller quadrant than an ordinary
   // limb. Keep the derivative probe strictly inside the rectangular
   // limit of the outline, including at the last feasible corner.
   const most = outline === roundHumanTrunkSection ? Math.SQRT2 - 1 - TRIAL : HUMAN_SQUARE_LIMITS[1];
   const delta = square >= most ? -TRIAL : TRIAL;
+  const target: readonly [number, number] = [size[0], size[1]];
+  const change: number = (rest - (size[0] + size[1] - breadth - depth)) * Math.PI / 2;
+  const suggest = (increment: number): ISection => {
+    const wanted: number = square + increment;
+    const near: number = Math.min(most, Math.max(HUMAN_SQUARE_LIMITS[0], wanted));
+    if (!(last && square === near && near !== wanted))
+      return { ...lay(target), square: near, held };
+    return hold();
+  };
+  if (known?.radial && (outline === roundHumanSection || outline === roundHumanTrunkSection)) {
+    const wide = (size[0] - breadth) / (2 * across);
+    const deep = (size[1] - depth - moved) / ((behind === null ? 2 : 1) * ahead);
+    const back = behind === null ? deep : moved / half;
+    // Radius, horizontal response and corner slope use the same
+    // exponent or quartic root. Read the active ray only once.
+    const response = wide || deep || back ? { radius: 0, horizontal: 0 } : undefined;
+    const slope = outline(square, true, response);
+    const growth = (vertical: number): number =>
+      response!.radius * (vertical + (wide - vertical) * response!.horizontal);
+    let rate: number = 0;
+    const g: Float64Array = known.radial;
+    const wall = known.wall;
+    const mean = (wide * across + deep * ahead) / 2;
+    const shift = -(known.side ?? 0) * mean;
+    const span = wall?.limit === undefined ? wide * across - shift : wall.limit * mean;
+    let axes = 0;
+    // For a rounded minimum R of a bare ray and wall W, the
+    // derivative in the ray is sqrt((W-R)/width) inside the blend.
+    // Carry the centre and the compliant corner through the same
+    // active hull edges, including those bridging an indentation.
+    const outward = (d: number): number => {
+      const weight = g[d]!;
+      if (!wall || !weight || !(wall.width > 0)) return weight;
+      const cosine = COS[d]!;
+      const gap = wall.distance / cosine - radii[d]!;
+      if (gap >= wall.width) return weight;
+      const share = Math.sqrt(Math.max(0, gap / wall.width));
+      axes += weight * (1 - share) * (shift / cosine - share * span);
+      return weight * share;
+    };
+    const side = outward(0);
+    axes += (side + g[180]!) * wide * across + g[90]! * deep * ahead + g[270]! * back * half;
+    for (let d: number = 1; d < 90; ++d) {
+      const x: number = COS[d]! / across;
+      const y: number = SIN[d]!;
+      const forward = outward(d) + g[180 - d]!;
+      const backward = g[180 + d]! + outward(360 - d);
+      if (!forward && !backward) continue;
+      const front: number = slope(x, y / ahead);
+      const gain = response ? growth(deep) : 0;
+      const rear: number = half === ahead ? front : slope(x, y / half);
+      rate += front * forward + rear * backward;
+      if (response)
+        axes += gain * forward + (half === ahead && back === deep ? gain : growth(back)) * backward;
+    }
+    // A collinear or nonpositive section has no differentiable support.
+    if (rate > 0 && Number.isFinite(axes)) return suggest((error - axes) / rate);
+  }
+  const now = outline(square);
+  const TRIAL_RADII: Float64Array = new Float64Array(HUMAN_TAPE_DIRECTIONS.length);
   const trial = outline(square + delta);
   const invAcross: number = 1 / across;
   const invHalf: number = 1 / half;
@@ -97,19 +159,7 @@ export function stepHumanSection(
     if (d !== 90) TRIAL_RADII[360 - d] = radii[360 - d]! + backAfter - backBefore;
   }
   const more: number = tapeHumanSkin(TRIAL_RADII);
-  const wanted: number = square +
-    (rest -
-    (size[0] + size[1] -
-    breadth -
-    depth)) * Math.PI / 2 * delta / (more -
-    (known?.drawn ?? tapeHumanSkin(radii)));
-  const near: number = Math.min(
-    most,
-    Math.max(HUMAN_SQUARE_LIMITS[0], wanted),
-  );
-  if (!(last && square === near && near !== wanted))
-    return { ...lay([size[0], size[1]]), square: near, held };
-  return hold();
+  return suggest(change * delta / (more - (known?.drawn ?? tapeHumanSkin(radii))));
 }
 /** Trial share by which the corners stand out, to read how much tape they take. */
 const TRIAL: number = 0.01;

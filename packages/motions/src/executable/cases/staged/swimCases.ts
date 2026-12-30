@@ -9,7 +9,7 @@ import { AXES } from "./AXES";
 import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
-import { grooves } from "./grooves";
+import type { grooves } from "./grooves";
 import { handAt } from "./handAt";
 import { limbs } from "./limbs";
 import { playRows } from "./playRows";
@@ -32,7 +32,7 @@ export function swimCases(): readonly IStagedCase[] {
 const { SURFACE, WATER } = swimWay;
 
 /** Entry, reach, catch, pull, push, exit and the way over the water of the left arm of a front crawl. */
-const CRAWL: readonly [swimWay.IStroke, ...swimWay.IStroke[]] = [
+const CRAWL = [
   { share: 0.05, ...limbs.reach(0.207, 1.138, 0.138), fingers: { x: 0, y: 1, z: 0.2 }, palm: AXES.ahead },
   { share: 0.2, ...limbs.reach(0.241, 1.241, 0.172), fingers: { x: 0, y: 1, z: 0.2 }, palm: AXES.ahead },
   { share: 0.35, ...limbs.reach(0.345, 0.862, 0.69), fingers: { x: 0, y: 0.35, z: 0.94 }, palm: { x: 0, y: -1, z: 0.35 } },
@@ -40,7 +40,7 @@ const CRAWL: readonly [swimWay.IStroke, ...swimWay.IStroke[]] = [
   { share: 0.63, ...limbs.reach(0.345, -0.517, 0.207), fingers: { x: 0, y: -0.6, z: 0.8 }, palm: { x: 0, y: -0.8, z: -0.6 } },
   { share: 0.72, ...limbs.reach(0.448, -0.448, -0.172), fingers: AXES.down, palm: handAt.INWARD },
   { share: 0.87, ...limbs.reach(0.69, 0.379, -0.138), fingers: { x: 0.2, y: 0.3, z: 1 }, palm: { x: 0, y: -1, z: 0.3 } },
-];
+] as const satisfies readonly [swimWay.IStroke, ...swimWay.IStroke[]];
 
 /** One arm after the other with six beats of the legs in a cycle. The body rolls to the arm that reaches, and the head turns to the right for a breath. */
 function crawls(name: string, count: number, inPlace: boolean): IStagedCase {
@@ -51,15 +51,23 @@ function crawls(name: string, count: number, inPlace: boolean): IStagedCase {
   const [deep, roll] = [0.12, 28] as const;
   const z = (share: number): number => (inPlace ? 0 : share * stride);
   const kick = (hip: number, knee: number, side: AutoMovieBodySide): playRows.IShown => ({ [`${side}UpperLeg.flexion`]: hip, [`${side}LowerLeg.flexion`]: knee, [`${side}Foot.flexion`]: -35 });
-  const beat = (side: AutoMovieBodySide): grooves.IVoice => (side === "left" ? [[0, kick(14, 6, side)], [0.5, kick(-8, 22, side)], [1, kick(14, 6, side)]] : [[0, kick(-8, 22, side)], [0.5, kick(14, 6, side)], [1, kick(-8, 22, side)]]);
+  const beat = (side: AutoMovieBodySide): grooves.IVoice => {
+    const high = kick(14, 6, side), low = kick(-8, 22, side);
+    const [first, next] = side === "left" ? [high, low] as const : [low, high] as const;
+    return [[0, first], [1 / 6, next], [1 / 3, first], [0.5, next], [2 / 3, first], [5 / 6, next], [1, first]];
+  };
   const looks = (degrees: number): playRows.IShown => ({ "head.twist": 0.6 * degrees, "neck.twist": 0.4 * degrees });
   const palmAt = (side: AutoMovieBodySide, share: number, within: IAutoMovieStagingBound): readonly IAutoMovieStagingStatement[] =>
     Array.from({ length: count - 1 }, (_, cycle) => seen.past(`${side}Palm`, SURFACE, AXES.up, swimWay.moment(cycles, cycle, share), within));
-  const [turns, ...others] = Array.from({ length: count }, (_, cycle) => [[0.2, -roll], [0.7, roll], [1, -0.5 * roll]].map(([share, degrees]) => ({ at: cycles.begins + (cycle + share!) * cycles.seconds, z: z(cycle + share!), deep, roll: degrees! }))).flat();
+  const [turns, ...others] = Array.from({ length: count }, (_, cycle) => [[0.2, -roll], [0.7, roll], [1, -0.5 * roll]].map(([share, degrees]) => ({ at: swimWay.stroke(cycles, cycle, share!), z: z(cycle + share!), deep, roll: degrees! }))).flat();
   const way: swimWay.ISwims = {
-    ...cycles, lying: "prone", marks: [{ at: 0, deep }, { at: cycles.begins, deep, roll: -0.5 * roll }, turns!, ...others], rows: CRAWL, later: 0.5,
+    ...cycles, lying: "prone", marks: [{ at: 0, deep }, { at: cycles.begins, deep, roll: -0.5 * roll }, turns!, ...others], rows: CRAWL,
+    right: [
+      { ...CRAWL[4], share: 0.13 }, { ...CRAWL[5], share: 0.22 }, { ...CRAWL[6], share: 0.37 },
+      { ...CRAWL[0], share: 0.55 }, { ...CRAWL[1], share: 0.7 }, { ...CRAWL[2], share: 0.85 }, { ...CRAWL[3], share: 1 },
+    ],
     // The mouth comes up beside the arm that leaves the water.
-    moves: [swimWay.beats(3, beat("left")), swimWay.beats(3, beat("right")), [[0, looks(-20)], [0.22, looks(-60)], [0.45, looks(0)], [0.8, looks(0)], [1, looks(-20)]]],
+    moves: [beat("left"), beat("right"), [[0, looks(-20)], [0.22, looks(-60)], [0.45, looks(0)], [0.8, looks(0)], [1, looks(-20)]]],
   };
   return companyCase(name, {
     seconds: total, persons: [], things: (person) => [swimWay.swimmer(person, way)],
@@ -85,7 +93,7 @@ function flies(): IStagedCase {
     { share: 0.6, ...limbs.reach(0.621, -0.379, -0.138), fingers: { x: 0.3, y: -1, z: 0 }, palm: { x: -1, y: -0.3, z: 0 } },
     { share: 0.8, ...limbs.reach(1.103, 0.483, -0.172), fingers: { x: 1, y: 0.2, z: 0 }, palm: AXES.ahead },
   ];
-  const [dives, ...others] = Array.from({ length: cycles.count }, (_, cycle) => [[0.12, 0.08, -14], [0.4, 0.2, 4], [0.65, 0.16, 16], [1, 0.16, -6]].map(([share, below, pitch]) => ({ at: cycles.begins + (cycle + share!) * cycles.seconds, z: (cycle + share!) * stride, deep: below!, pitch: pitch! }))).flat();
+  const [dives, ...others] = Array.from({ length: cycles.count }, (_, cycle) => [[0.12, 0.08, -14], [0.4, 0.2, 4], [0.65, 0.16, 16], [1, 0.16, -6]].map(([share, below, pitch]) => ({ at: swimWay.stroke(cycles, cycle, share!), z: (cycle + share!) * stride, deep: below!, pitch: pitch! }))).flat();
   const way: swimWay.ISwims = {
     ...cycles, lying: "prone", marks: [{ at: 0, deep }, { at: cycles.begins, deep, pitch: -6 }, dives!, ...others], rows,
     moves: [[[0, kick(-6, 40)], [0.12, kick(24, 4)], [0.35, kick(-6, 45)], [0.55, kick(22, 4)], [1, kick(-6, 40)]]],
@@ -156,16 +164,21 @@ function falters(): IStagedCase {
   const total: number = cycles.begins + cycles.count * cycles.seconds;
   const kick = (side: AutoMovieBodySide, hip: number, knee: number): playRows.IShown => ({ [`${side}UpperLeg.flexion`]: hip, [`${side}LowerLeg.flexion`]: knee, [`${side}Foot.flexion`]: -20 });
   const mouth = (share: number, within: IAutoMovieStagingBound) => seen.past("mouth", SURFACE, AXES.up, swimWay.moment(cycles, 1, share), within);
-  const [sinks, ...others] = Array.from({ length: cycles.count }, (_, cycle) => [[0.35, 0.8, 12], [0.7, 0.54, 4], [1, 0.62, 6]].map(([share, deep, pitch]) => ({ at: cycles.begins + (cycle + share!) * cycles.seconds, deep: deep!, pitch: pitch!, roll: share === 0.35 ? 6 : -4 }))).flat();
+  const [sinks, ...others] = Array.from({ length: cycles.count }, (_, cycle) => [[0.35, 0.8, 12], [0.7, 0.54, 4], [1, 0.62, 6]].map(([share, deep, pitch]) => ({ at: swimWay.stroke(cycles, cycle, share!), deep: deep!, pitch: pitch!, roll: share === 0.35 ? 6 : -4 }))).flat();
+  const rows = [
+    { share: 0.2, ...limbs.reach(0.724, 0.862, 0.414), fingers: { x: 0.5, y: 1, z: 0.4 }, palm: AXES.ahead }, { share: 0.45, ...limbs.reach(0.828, 0.379, 0.552), fingers: { x: 0.6, y: 0.1, z: 1 }, palm: AXES.down },
+    { share: 0.7, ...limbs.reach(0.655, -0.31, 0.345), fingers: { x: 0.3, y: -0.4, z: 1 }, palm: { x: 0, y: -1, z: -0.4 } }, { share: 0.9, ...limbs.reach(0.517, 0.172, 0.517), fingers: { x: 0.3, y: 1, z: 0.5 }, palm: AXES.ahead },
+  ] as const satisfies readonly [swimWay.IStroke, ...swimWay.IStroke[]];
   const way: swimWay.ISwims = {
-    ...cycles, lying: "upright", marks: [{ at: 0, deep: 0.6 }, { at: cycles.begins, deep: 0.6, pitch: 5 }, sinks!, ...others], later: 0.3,
+    ...cycles, lying: "upright", marks: [{ at: 0, deep: 0.6 }, { at: cycles.begins, deep: 0.6, pitch: 5 }, sinks!, ...others], rows,
     // Both hands slap down in turn, and what they press on gives way.
-    rows: [
-        { share: 0.2, ...limbs.reach(0.724, 0.862, 0.414), fingers: { x: 0.5, y: 1, z: 0.4 }, palm: AXES.ahead }, { share: 0.45, ...limbs.reach(0.828, 0.379, 0.552), fingers: { x: 0.6, y: 0.1, z: 1 }, palm: AXES.down },
-        { share: 0.7, ...limbs.reach(0.655, -0.31, 0.345), fingers: { x: 0.3, y: -0.4, z: 1 }, palm: { x: 0, y: -1, z: -0.4 } }, { share: 0.9, ...limbs.reach(0.517, 0.172, 0.517), fingers: { x: 0.3, y: 1, z: 0.5 }, palm: AXES.ahead },
+    right: [
+      { ...rows[3], share: 0.2 }, { ...rows[0], share: 0.5 },
+      { ...rows[1], share: 0.75 }, { ...rows[2], share: 1 },
     ],
     moves: [
-      swimWay.beats(2, [[0, kick("left", 40, 70)], [0.5, kick("left", 5, 20)], [1, kick("left", 40, 70)]]), swimWay.beats(2, [[0, kick("right", 8, 25)], [0.6, kick("right", 35, 60)], [1, kick("right", 8, 25)]]),
+      [[0, kick("left", 40, 70)], [0.25, kick("left", 5, 20)], [0.5, kick("left", 40, 70)], [0.75, kick("left", 5, 20)], [1, kick("left", 40, 70)]],
+      [[0, kick("right", 8, 25)], [0.3, kick("right", 35, 60)], [0.5, kick("right", 8, 25)], [0.8, kick("right", 35, 60)], [1, kick("right", 8, 25)]],
     ],
   };
   return companyCase("swim-surface-in-place-falter", {
@@ -194,7 +207,7 @@ function pulls(): IStagedCase {
   const [deep, stride] = [0.8, 0.9] as const;
   const legs = (hip: number, out: number, knee: number, foot: number): playRows.IShown => Object.fromEntries(SIDES.flatMap((side) => [[`${side}UpperLeg.flexion`, hip], [`${side}UpperLeg.abduction`, out], [`${side}LowerLeg.flexion`, knee], [`${side}Foot.flexion`, foot]]));
   const way: swimWay.ISwims = {
-    ...cycles, lying: "prone", marks: [{ at: 0, deep }, { at: cycles.begins, deep }, { at: cycles.begins + 0.4, deep, z: 0.34 }, { at: cycles.begins + 0.65, deep, z: 0.46 }, { at: total, deep, z: stride }],
+    ...cycles, lying: "prone", marks: [{ at: 0, deep }, { at: cycles.begins, deep }, { at: swimWay.stroke(cycles, 0, 0.4), deep, z: 0.34 }, { at: swimWay.stroke(cycles, 0, 0.65), deep, z: 0.46 }, { at: at("swims/end"), deep, z: stride }],
     rows: [
         { share: 0.2, ...limbs.reach(0.724, 0.862, 0.276), fingers: { x: 0.6, y: 1, z: 0.3 }, palm: { x: 0.6, y: -0.6, z: 0.8 } }, { share: 0.4, ...limbs.reach(0.345, 0.172, 0.655), fingers: { x: -0.3, y: 0.2, z: 1 }, palm: { x: -0.6, y: -1, z: 0 } },
         { share: 0.55, ...limbs.reach(0.103, 0.276, 0.517), fingers: { x: 0, y: 1, z: 0.4 }, palm: handAt.INWARD }, { share: 0.85, ...limbs.reach(0.103, 1.241, 0.103), fingers: AXES.up, palm: AXES.ahead }, { share: 1, ...limbs.reach(0.103, 1.276, 0.069), fingers: AXES.up, palm: AXES.ahead },

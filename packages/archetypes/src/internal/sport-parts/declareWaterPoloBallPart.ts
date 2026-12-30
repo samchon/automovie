@@ -24,7 +24,7 @@ export function declareWaterPoloBallPart({
   return declareRestingBall({
     ...traits,
     shape: "sphere",
-    diameter: M.times(1 / Math.PI, circumference ?? bandMiddle(rule.circumference)),
+    diameter: M.over(circumference ?? bandMiddle(rule.circumference), Math.PI),
     massKg: massKg ?? bandMiddle(rule.mass),
     material,
     hollow: true,

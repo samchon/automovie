@@ -1,11 +1,14 @@
 import type {
+  IAutoMovieCountedGroup,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
+import { countLimit } from "../authored-measures/countLimit";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -47,7 +50,6 @@ export function createMatchbox(
   const trayInner = difference(trayHalf, wall);
   const trayTop = difference(sleeveTop, free);
   const trayFloor = scaled(2, wall);
-  const layerTop = sum(trayFloor, headDiameter);
   const innerLength = difference(length, scaled(2, wall));
   const endShift = scaled(0.5, difference(length, wall));
 
@@ -96,29 +98,41 @@ export function createMatchbox(
     },
     child: { part: name, align: { x: side === 1 ? "min" : "max" } },
   });
-  const order: readonly number[] = Array.from({ length: matches }, (_, i) => i);
-  const layer = order.map((i) =>
-    declareMatch(
-      `match${i}`,
-      `matchHead${i}`,
-      {
-        spread: {
-          index: i,
-          count: matches,
-          course: {
-            type: "line",
-            along: "x",
-            align: "center",
-            length: scaled(2, trayInner),
-            space: "around",
-          },
+  const count = {
+    name: "matches", value: matches, least: 0, most: MOST_COPIES,
+    reason: "A box holds whole matches.",
+  };
+  const match = declareMatch<IAutoMovieCountedGroup.Index>(
+    "match{match}",
+    "matchHead{match}",
+    {
+      spread: {
+        index: { dimension: "{match}" },
+        count: matches,
+        course: {
+          type: "line",
+          along: "x",
+          align: "center",
+          length: scaled(2, trayInner),
+          space: "around",
         },
       },
-      sum(trayFloor, scaled(0.5, headDiameter)),
-      params.colors,
-      head,
-    ),
+    },
+    sum(trayFloor, scaled(0.5, headDiameter)),
+    params.colors,
+    head,
   );
+  const inside = (layerTop: Value) => touching([
+    {
+      id: "trayInside",
+      at: { part: "trayBody", offset: { y: layerTop } },
+      width: scaled(2, trayInner),
+      depth: innerLength,
+      height: difference(trayTop, layerTop),
+      gate: "tray",
+      retention: "lid-closed",
+    },
+  ]);
 
   return {
     type: "model",
@@ -129,38 +143,46 @@ export function createMatchbox(
       family: "tabletopSocialProps",
       units: TABLETOP_SOCIAL_PROPS_UNITS,
       seed,
-      fixed: { play, strikeLength, strikeThickness, ...fixed },
+      fixed: { play, strikeLength, strikeThickness, matches, ...fixed },
+      limits: { matches: countLimit<Dimension>(count.least, count.reason, count.most) },
       choices: {
         kind: { value: "matchbox", options: TABLETOP_SOCIAL_PROPS_OPTIONS },
       },
       // The matches stay in the tray and the tray in the sleeve over the whole
       // draw by these sums of sizes.
       constraints: [
-        {
-          terms: { length: 1, wall: -2, stickLength: -1 },
-          minimum: 0,
-          reason: "The matches lie inside the tray's ends.",
-        },
-        {
-          terms: { height: 1, wall: -3, play: -1, headDiameter: -1 },
-          minimum: 0,
-          reason: "The match heads fit under the sleeve.",
-        },
-        {
-          terms: { width: 1, wall: -4, play: -2, headDiameter: -matches },
-          minimum: 0,
-          reason: "The match heads fit side by side in the tray.",
-        },
-        {
-          terms: { stickLength: 1, headLength: -1 },
-          minimum: 0,
-          reason: "The head covers an end of the stick.",
-        },
-        {
-          terms: { headDiameter: 1, stickWidth: -1 },
-          minimum: 0,
-          reason: "The head is dipped round the end of the stick.",
-        },
+        ...(matches === 0 ? [] : [
+          {
+            requires: [count],
+            terms: { length: 1, wall: -2, stickLength: -1 },
+            minimum: 0,
+            reason: "The matches lie inside the tray's ends.",
+          },
+          {
+            requires: [count],
+            terms: { height: 1, wall: -3, play: -1, headDiameter: -1 },
+            minimum: 0,
+            reason: "The match heads fit under the sleeve.",
+          },
+          {
+            requires: [count],
+            terms: { width: 1, wall: -4, play: -2, headDiameter: scaled<never>(-1, matches) },
+            minimum: 0,
+            reason: "The match heads fit side by side in the tray.",
+          },
+          {
+            requires: [count],
+            terms: { stickLength: 1, headLength: -1 },
+            minimum: 0,
+            reason: "The head covers an end of the stick.",
+          },
+          {
+            requires: [count],
+            terms: { headDiameter: 1, stickWidth: -1 },
+            minimum: 0,
+            reason: "The head is dipped round the end of the stick.",
+          },
+        ]),
         {
           terms: { length: 1, trayTravel: -1 },
           minimum: 0,
@@ -204,15 +226,23 @@ export function createMatchbox(
       end("trayBack"),
       strip("strikeStrip"),
       strip("strikeStripFar"),
-      ...layer.flatMap((match) => match.parts),
     ],
     connections: [
       seat("trayFront", endShift),
       seat("trayBack", scaled(-1, endShift)),
       stick("strikeStrip", 1),
       stick("strikeStripFar", -1),
-      ...layer.flatMap((match) => match.connections),
     ],
+    groups: [{
+      index: "match",
+      count,
+      empty: { sites: inside(trayFloor) },
+      atFirst: { sites: inside(sum(trayFloor, headDiameter)) },
+      each: {
+        ...match,
+        carries: { tray: ["match{match}", "matchHead{match}"] },
+      },
+    }],
     joints: [
       {
         id: "tray",
@@ -227,7 +257,6 @@ export function createMatchbox(
           "trayBody",
           "trayFront",
           "trayBack",
-          ...order.flatMap((i) => [`match${i}`, `matchHead${i}`]),
         ],
       },
     ],
@@ -255,15 +284,6 @@ export function createMatchbox(
         },
         width: scaled(2, trayHalf),
         depth: difference(trayTop, wall),
-      },
-      {
-        id: "trayInside",
-        at: { part: "trayBody", offset: { y: layerTop } },
-        width: scaled(2, trayInner),
-        depth: innerLength,
-        height: difference(trayTop, layerTop),
-        gate: "tray",
-        retention: "lid-closed",
       },
       {
         id: "strikeStrip",

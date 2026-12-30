@@ -1,23 +1,15 @@
 # Solver arithmetic
 
-Apply [deterministic arithmetic](../../../../../.agents/skills/development/implementation.md#determinism) to physical laws.
-
-Rescale lengths by a power of two before a product can overflow or underflow. Report an unrepresentable ratio instead of rounding it to zero.
+Use Geometry's [binary64 arithmetic and scaling rules](../../../../geometry/.agents/skills/numerics/arithmetic.md) for physical laws.
 
 ## Decisions
 
-Certify a sign only for topology, contact or admission. Otherwise use the requested tolerance.
-
-- Round each enclosure operation outward. Certify the sign with an interval that excludes zero or by exact evaluation.
-- For exact signs of sums of products, use dyadic numbers with integer significands.
-- Resolve ties in declared order.
+Use Geometry to [certify signs](../../../../geometry/.agents/skills/numerics/signs.md) that decide topology, contact or admission. For contact, compare the measured error against its [applicable tolerance](contact.md) and certify the sign of the difference. Preserve strict and inclusive limits at equality.
 
 ## Polynomial roots
 
-Isolate distinct polynomial roots with a Sturm sequence. [Refine](../../../../../.agents/skills/optimization/solving.md#root-finding) only roots that can affect the result. Stop when the bound on the output error meets the requested tolerance.
+Use Geometry to [isolate and refine polynomial roots](../../../../geometry/.agents/skills/numerics/signs.md#polynomial-roots). For [first contact](../../../../../.agents/skills/optimization/solving.md#root-finding), bound the error in contact time.
 
 ## Linear systems
 
-Decide positive definiteness from scaled Schur pivots.
-
-Before reusing a basis, match variables and constraints by identity and check column independence in the new matrix.
+Use Geometry to [check positive definiteness and basis validity](../../../../geometry/.agents/skills/numerics/systems.md) for the current variables and constraints. Repeat these checks when the contact set changes.

@@ -153,8 +153,10 @@ export namespace AutoMovieArchetypePullUpBar {
   /**
    * A bar that is one part, each size as {@link Dimension} describes it.
    *
-   * The `height` of the axis counts before the upper edge at `top`. Four guys hold a bar whose
-   * `guySpan`, `guyDepth` and `guyDiameter` are known, and one with a `sag` gives.
+   * The `height` of the axis counts before the upper edge at `top`. A gym bar stands free
+   * unless a guy size is given. A horizontal bar always has four guys. Missing guy sizes
+   * use the horizontal bar norm of 5.5 m span, 4 m depth and 10 mm diameter.
+   * A bar with a `sag` gives.
    */
   export interface IPartParams
     extends

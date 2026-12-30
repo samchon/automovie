@@ -42,8 +42,8 @@ export function declareHandgunHold(
                 outer: rectangleOutline<Dimension>(grip, gripDepth),
                 holes: [
                   rectangleOutline<Dimension>(
-                    grip - 2 * well,
-                    difference(gripDepth, 2 * well),
+                    difference<Dimension>(grip, scaled<Dimension>(2, well)),
+                    difference(gripDepth, scaled<Dimension>(2, well)),
                   ),
                 ],
                 depth: height,

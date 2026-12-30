@@ -20,7 +20,7 @@ describe("What two sides that touch do at one second", (): void => {
   const RADIUS: number = 0.5;
   const STILL: number = 0.01;
   const DEGREE: number = 180 / Math.PI;
-  /** A place of touch is followed over a millisecond. */
+  /** Reference tolerance for sample checks. */
   const NEAR: number = 0.002;
   const [ground, wheel] = [GROUND_RIG, drawWheel({ kind: "cylinder", radius: RADIUS })].map(
     (rig: IAutoMovieRig) =>
@@ -269,5 +269,79 @@ describe("What two sides that touch do at one second", (): void => {
       assert.ok(Math.abs(rolling.along[0]! - speed) < 1e-11, `${kind} along[0] was ${rolling.along[0]}`);
       assert.ok(Math.abs(rolling.along[1]! - speed) < 1e-11, `${kind} along[1] was ${rolling.along[1]}`);
     }
+  });
+
+  test("curved non-sphere contacts certify tangent migration across extreme curvature ratios and speeds, and prepareTouch reads rig sites once", (): void => {
+    // 100:1 radius ratio: a cylinder (radius 0.05 m) rolling over a large sphere (radius 5.0 m).
+    const rSmall = 0.05;
+    const rLarge = 5.0;
+    const drum = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: drawWheel({ kind: "sphere", radius: rLarge }) }));
+    const roller = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: drawWheel({ kind: "cylinder", radius: rSmall }) }));
+    const frameOf = (body: number, rig: typeof drum): IAutoMovieResolvedFrame => {
+      const site = rig.rig.sites![0]!.on;
+      assert.ok(site.type === "link");
+      return { type: "fixed", body, link: rig.sites[0]!.link, site: 0, transform: site.frame };
+    };
+    let siteReads = 0;
+    const watchedRoller = {
+      ...roller,
+      rig: {
+        ...roller.rig,
+        get sites() {
+          ++siteReads;
+          return roller.rig.sites;
+        },
+      },
+    };
+    const touch = AutoMovieKinematicsSurfaceRolling.prepareTouch({
+      bodies: [{ rig: drum }, { rig: watchedRoller }],
+      a: frameOf(0, drum),
+      b: frameOf(1, roller),
+      still: 1e-5,
+    });
+    const prepReads = siteReads;
+    assert.ok(prepReads > 0);
+    const makePair = (vx: number, omegaZ: number): IAutoMovieStagedSample => ({
+      second: 1,
+      side: "right",
+      bodies: [
+        {
+          type: "present",
+          frames: Float64Array.from(drum.links.flatMap(() => [0, 0, 0, 0, 0, 0, 1])),
+          velocities: Float64Array.from(drum.links.flatMap(() => [0, 0, 0, 0, 0, 0])),
+          values: new Float64Array(0),
+          rates: new Float64Array(0),
+          loose: [],
+          looseSpeeds: [],
+          cells: [],
+        },
+        {
+          type: "present",
+          frames: Float64Array.from(roller.links.flatMap(() => [0, rLarge + rSmall, 0, 0, 0, 0, 1])),
+          velocities: Float64Array.from(roller.links.flatMap(() => [vx, 0, 0, 0, 0, omegaZ * DEGREE])),
+          values: new Float64Array(0),
+          rates: new Float64Array(0),
+          loose: [],
+          looseSpeeds: [],
+          cells: [],
+        },
+      ],
+      relations: Int32Array.of(0),
+    });
+    // Pure rolling at normal and very high speed: contact point migrates at v * rLarge / (rLarge + rSmall).
+    for (const speed of [0.5, 50, 500]) {
+      const omegaZ = -speed / rSmall;
+      const seen = acceptStaged(touch(makePair(speed, omegaZ)));
+      const expectedAlong = speed * (rLarge / (rLarge + rSmall));
+      assert.equal(seen.state, "rolls");
+      assert.ok(seen.slip < 1e-7 * speed, `slip=${seen.slip}`);
+      for (const along of seen.along)
+        assert.ok(Math.abs(along - expectedAlong) < 1e-6 * speed, `along=${along}, expected=${expectedAlong}`);
+    }
+    // Repeated sample evaluations do not re-read rig.sites (prepared once).
+    const after3 = siteReads;
+    for (let i = 0; i < 8; ++i) acceptStaged(touch(makePair(1 + i, -(1 + i) / rSmall)));
+    assert.equal(siteReads, after3);
+    assert.equal(after3, prepReads);
   });
 });

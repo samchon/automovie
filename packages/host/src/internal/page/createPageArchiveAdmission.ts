@@ -28,7 +28,10 @@ export function createPageArchiveAdmission(
       queue.delete(next);
       ++active;
       reserved += next.bytes;
+      let released = false;
       next.resolve((): void => {
+        if (released) return;
+        released = true;
         --active;
         reserved -= next.bytes;
         drain();
@@ -38,7 +41,8 @@ export function createPageArchiveAdmission(
 
   return (bytes) => new Promise((resolve, reject) => {
     signal.throwIfAborted();
-    if (bytes > maximumBytes) throw new RangeError("Archive exceeds transfer budget");
+    if (!Number.isSafeInteger(bytes) || bytes < 0 || bytes > maximumBytes)
+      throw new RangeError("Archive exceeds transfer budget");
     queue.add({ bytes, resolve, reject });
     drain();
   });

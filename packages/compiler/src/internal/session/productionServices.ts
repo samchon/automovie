@@ -3,57 +3,18 @@ import {
   AutoMovieGeometryEnvironment,
   AutoMovieGeometryModel,
 } from "@automovie/geometry";
-import type {
-  IAutoMovieCompilerModelProvider,
-  IAutoMovieCompilerRegistry,
-} from "@automovie/interface";
+import type { IAutoMovieCompilerRegistry } from "@automovie/interface";
 
 import { installMotion } from "../placed-continuity/installMotion";
 import { installStaging } from "../staging/installStaging";
 import type { IServiceHost } from "./IServiceHost";
 import type { IServices } from "./IServices";
-import { modelProviders } from "./modelProviders";
 import { installParts } from "./part-model/installParts";
 
 /** Installation functions only. The session owns every registration and binding. */
 export const productionServices: IServices = Object.freeze({
-  model: (
-    registry: IAutoMovieCompilerRegistry,
-    {
-      generators,
-      modelFactories,
-      openPartModelQueries,
-      scopeRegistry,
-      identify,
-    }: IServiceHost,
-  ) => {
-    const factoryScope: string = identify(undefined, modelFactories);
-    const providers = modelProviders(
-      modelFactories,
-      openPartModelQueries,
-      factoryScope === "" ? undefined : () => scopeRegistry(factoryScope),
-    );
-    const scopedGenerators = generators.map((generator) => {
-      const scope: string = identify([generator]);
-      if (scope === "") return generator;
-      return {
-        get products() {
-          return generator.products;
-        },
-        get archives() {
-          return generator.archives ?? [];
-        },
-        install: (
-          _registry: IAutoMovieCompilerRegistry,
-          host?: IAutoMovieCompilerModelProvider.IHost,
-        ) => generator.install(scopeRegistry(scope), host),
-      };
-    });
-    return AutoMovieGeometryModel.install(registry, [
-      ...providers,
-      ...scopedGenerators,
-    ]);
-  },
+  model: (registry: IAutoMovieCompilerRegistry, host: IServiceHost) =>
+    AutoMovieGeometryModel.install(registry, host.providers()),
   parts: installParts,
   environment: (
     registry: IAutoMovieCompilerRegistry,

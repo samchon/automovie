@@ -31,7 +31,8 @@ export function judgeCrossingPair({
   )
     return { type: "clear", tests: 0 };
   // A budget without an end is counted from the greatest number that counts exactly.
-  const whole: number = Math.min(stated, Number.MAX_SAFE_INTEGER);
+  const whole: number = Math.min(Math.floor(stated), Number.MAX_SAFE_INTEGER);
+  if (!(whole > 0)) return { type: "budget", tests: 0 };
   const budget: ICrossingBudget = { left: whole };
   const answer: ICrossingAnswer | null = readCrossingPair(
     poseCrossingPart(first),

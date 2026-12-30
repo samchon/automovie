@@ -1,6 +1,6 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
-import { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
+import { easedStep } from "../path-timing/easedStep";
 import type { IUnitStep } from "./IUnitStep";
 import { completeStep } from "./completeStep";
 
@@ -10,10 +10,7 @@ import { completeStep } from "./completeStep";
  * @param peak From one third to two thirds. A step that is met at its end has one for each.
  */
 export function prepareUnitStep(peak: number): IUnitStep {
-  const { bends, thirds } = AutoMovieKinematicsEasedStep.shape({
-    peak,
-    meets: { type: "share", share: 1 },
-  }).value!;
+  const { bends, thirds } = easedStep(peak);
   const times: Float64Array = Float64Array.of(0, ...bends, 1);
   const coefficients: Float64Array = new Float64Array(12);
   let [value, rate, bend] = [0, 0, 0];

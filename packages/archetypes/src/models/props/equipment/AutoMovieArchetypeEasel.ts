@@ -59,6 +59,9 @@ export namespace AutoMovieArchetypeEasel {
   /** What differs from the reference easel, metres; `canvasMass` in kilograms. */
   export interface IPartParams
     extends Readonly<Partial<Record<Exclude<keyof ISize, "mass">, PartMeasure>>> {
+    /** Colours of the built-in pieces, overriding only the named entries of {@link COLORS}. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /**
      * Another canvas or board with a site `canvas` on its face. Its port `base` comes to the
      * ledge under the middle of its lower edge.

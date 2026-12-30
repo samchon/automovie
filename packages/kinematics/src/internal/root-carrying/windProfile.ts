@@ -59,11 +59,12 @@ function sampleTable(
   table: readonly KnotRow[],
   s: number,
 ): readonly [way: number, speed: number, accel: number] {
-  const clamped: number = Math.max(0, Math.min(1, s));
-  const piece: number = Math.min(PIECES - 1, Math.floor(clamped * PIECES));
+  if (s <= 0) return table[0]!;
+  if (s >= 1) return table[PIECES]!;
+  const piece: number = Math.min(PIECES - 1, Math.floor(s * PIECES));
   const [way0, speed0, accel0] = table[piece]!;
   const accel1: number = table[piece + 1]![2];
-  const t: number = clamped - piece / PIECES;
+  const t: number = s - piece / PIECES;
   const slope: number = (accel1 - accel0) * PIECES;
   return [
     way0 + t * (speed0 + t * (accel0 / 2 + (t * slope) / 6)),

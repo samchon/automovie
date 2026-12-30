@@ -42,6 +42,12 @@ export namespace IRegisteredHumanConstruction {
       readonly indices: Uint32Array;
       readonly coordinates: Float64Array;
       readonly owners: IRegisteredHumanConstruction["mesh"]["owners"];
+      /** Optional exact sagittal vertex partner map supplied directly by the surface builder. */
+      readonly partners?: Int32Array;
+      /** Anatomically ordered physical rows, before any chart splits. */
+      readonly boundaries?: Readonly<Record<string, Int32Array>>;
+      /** Names of paths whose ends do not join. */
+      readonly openBoundaries?: ReadonlySet<string>;
     };
   }
 }

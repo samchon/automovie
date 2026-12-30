@@ -2,6 +2,7 @@ import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedStatement,
+  IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -11,6 +12,9 @@ import type { IAddedLayer } from "../frame-adding/IAddedLayer";
 import { sumAdded } from "../frame-adding/sumAdded";
 import { WORLD_FRAME } from "../frame-moving/WORLD_FRAME";
 import type { ITimed } from "../leg-solving/ITimed";
+import { coordinateTolerance } from "../least-work/coordinateTolerance";
+import { foldCurve } from "../least-work/foldCurve";
+import { knotCurve } from "../least-work/knotCurve";
 import { nameSecond } from "../staging-opening/nameSecond";
 import { unitOf } from "../staging-opening/unitOf";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
@@ -56,14 +60,7 @@ export function layKeys(
   const { pace } = resolved.statement as Extract<IAutoMovieResolvedStatement["statement"], { readonly type: "keys" }>;
   const prepared = prepareKeyed(resolved, schedule.seconds);
   const first = new Map<number, (typeof prepared.keys)[number]["use"]>();
-  const explicit = new Map<number, Set<number>>();
-  for (const { use, moment, rate } of prepared.keys) {
-    if (rate !== null && use.coordinates.length === 1) {
-      const second = schedule.seconds[moment]!;
-      const row = explicit.get(second) ?? new Set<number>();
-      row.add(use.coordinates[0]!);
-      explicit.set(second, row);
-    }
+  for (const { use } of prepared.keys) {
     for (const coordinate of use.coordinates)
       if (!first.has(coordinate)) first.set(coordinate, use);
   }
@@ -83,6 +80,43 @@ export function layKeys(
   };
   const poses = targets.map(({ knot }) =>
     (knot.before ?? knot.pose).bodies.find((one) => one.body === now.body)!);
+  // An independent row with every tangent stated and no continuation
+  // gives the same Hermite pieces as a base, one per coordinate and gap.
+  // Keep the usual base findings when this clock cannot represent a piece.
+  const rig = staging.bodies[now.body]!.rig;
+  if (pace.type === "keyed" && props.coordinates.length > 0 && passes.isTied &&
+    targets.at(-1)?.second === until &&
+    targets.every(({ second }, index) => second > (index === 0 ? start : targets[index - 1]!.second)) &&
+    props.coordinates.every((axis) =>
+      !passes.isTied!(rig, axis) && prepared.hasRate(start, axis) &&
+      rateAt(start, axis) === 0 && rateAt(until, axis) === 0 &&
+      targets.every(({ second }) => prepared.hasRate(second, axis) && Number.isFinite(rateAt(second, axis))))) {
+    const coordinates: (IAutoMovieStagedCurve | null)[] = new Array(now.values.length).fill(null);
+    const still = now.values.slice();
+    let unsupported = false;
+    for (const axis of props.coordinates) {
+      const curve = knotCurve("scalar", [
+        { second: start, value: [now.values[axis]!], rate: [rateAt(start, axis)!] },
+        ...targets.map(({ second }, index) => ({
+          second,
+          value: [poses[index]!.values[axis]!],
+          rate: [rateAt(second, axis)!],
+        })),
+      ], undefined, {
+        tolerance: coordinateTolerance(rig, axis, staging.staging.tolerance),
+        unsupported: () => { unsupported = true; },
+      });
+      if (unsupported) break;
+      const way = foldCurve(curve);
+      if (way instanceof Float64Array) still[axis] = way[0]!;
+      else coordinates[axis] = way;
+    }
+    if (!unsupported)
+      return { success: true, value: {
+        body: 0, interval: { start, end: until }, holder: -1, place: null, attitude: null,
+        coordinates, still,
+      } };
+  }
   const hasRates = poses.some((one) => one.rates !== null);
 
   /** The rate with which an eased pace passes a key at its own share. The rate at the key before runs out evenly beside the way. */
@@ -119,7 +153,7 @@ export function layKeys(
       const value: number = values[coordinate]!;
       // A later solve can supply a resting pose beyond the row. The incoming
       // tangent of a stated key still belongs to the row that ends there.
-      const stated: number | null = explicit.get(target.second)?.has(coordinate)
+      const stated: number | null = prepared.hasRate(target.second, coordinate)
         ? rateAt(target.second, coordinate)
         : rates?.[coordinate] ?? rateAt(target.second, coordinate);
       const [last, left] = states[index]!;
@@ -162,7 +196,7 @@ export function layKeys(
   const rates: Float64Array = now.rates?.slice() ??
     new Float64Array(now.values.length);
   for (const coordinate of props.coordinates) {
-    if (!isFirst && !explicit.get(start)?.has(coordinate)) continue;
+    if (!isFirst && !prepared.hasRate(start, coordinate)) continue;
     const rate: number | null = rateAt(start, coordinate);
     if (rate !== null) rates[coordinate] = rate;
   }

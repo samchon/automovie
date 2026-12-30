@@ -4,6 +4,7 @@ import { test } from "vitest";
 
 import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { assertRelationWindow } from "../../../internal/test/staging/assertRelationWindow";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { findStatement } from "../../../internal/test/staging/findStatement";
 import { playActs } from "../../../internal/test/staging/playActs";
@@ -13,6 +14,45 @@ import { useStageCompiler } from "../../../internal/test/staging/useStageCompile
 import { airCases } from "./airCases";
 
 useStageCompiler();
+
+test("each flock rank takes its offset in the earlier heading of the leader", () => {
+  const stage = airCases().find(({ name }) => name === "air-flock")!.stage("f-average");
+  const played = playActs(stage);
+  const root = stage.bodies.find(({ id }) => id === "bird0")?.start?.place;
+  assert.ok(root);
+  const initial = Q.inverse(root.rotation);
+  assertNear(played.second("bird0 goes/end"), 5, "leader ends", 1e-9);
+  assertNear(played.motion.interval.end, 5.2, "last pair catches up", 1e-9);
+  // The pigeon measures 0.33 m. The three marks are stated in lengths of the bird.
+  for (const [second, x, y, z] of [[1, 0, 0.99, 1.98], [3, 0.99, 2.31, 7.26], [5, 2.64, 2.31, 11.88]] as const) {
+    const point = played.frame("bird0", null, second).position;
+    assertNear(distanceOf(point, {
+      x: root.position.x + x, y: root.position.y + y, z: root.position.z + z,
+    }), 0, "leader at " + second, 0.001);
+  }
+  for (const [index, id, delay, x, z] of [
+    [0, "bird1", 0.1, -0.8, -0.7], [1, "bird2", 0.1, 0.8, -0.7],
+    [2, "bird3", 0.2, -1.6, -1.4], [3, "bird4", 0.2, 1.6, -1.4],
+  ] as const) {
+    const path = "flock follows/way/follows" + index;
+    assertRelationWindow(played, path, 0, 5.2);
+    const offset = played.motion.relations.find(({ statement }) => statement.path.join("/") === path)!.a;
+    assert.ok(offset.type === "derived" && offset.rule.type === "offset");
+    const earlier = offset.of[0];
+    assert.ok(earlier?.type === "derived" && earlier.rule.type === "delayed");
+    assert.equal(earlier.rule.seconds, delay);
+    assertNear(played.second(id + " goes/end"), 5, "wing beats end", 1e-9);
+    for (const second of [0, delay / 2, delay, 1 + delay, 2.5, 3 + delay, 5 + delay, 5.2]) {
+      const leader = played.frame("bird0", null, Math.max(0, second - delay));
+      const shift = Q.rotateVector(Q.multiply(leader.rotation, initial), { x, y: 0, z });
+      const follower = played.frame(id, null, second, second === 5.2 ? "left" : "right");
+      assertNear(distanceOf(follower.position, {
+        x: leader.position.x + shift.x, y: leader.position.y + shift.y, z: leader.position.z + shift.z,
+      }), 0, id + " offset at " + second, 0.001);
+      assertNear(Q.angle(follower.rotation, leader.rotation) / Q.DEG2RAD, 0, id + " heading at " + second, 0.5);
+    }
+  }
+});
 
 test("listing and replaying one or two flights prepares only the requested arcs", () => {
   const preparations = [0, 0, 0];

@@ -1,3 +1,5 @@
+import { upperHypot3 } from "../clearance/upperHypot3";
+import { upperSum } from "../clearance/upperSum";
 import { STATE } from "../free-flight/STATE";
 import type { IBoxTree } from "./IBoxTree";
 import type { IHoldPassCache } from "./IHoldPassCache";
@@ -655,7 +657,7 @@ export function sweepMeshes(
   // On the way to a rest all speeds are taken again and again, so they do not tell how far a point goes. There what the
   // conditions have moved it counts too, and what one layer may push the next by.
   const near: number = settles
-    ? swift + measureMost(predicted, places, 0, 0, 0) + 2 * own.maxRadius
+    ? upperSum(upperSum(swift, measureMost(predicted, places, 0, 0, 0)), 2 * own.maxRadius)
     : swift;
   const stood: Float64Array = settles ? places.slice() : predicted;
   const { pairs, readings } = readWalls(
@@ -697,13 +699,22 @@ export function sweepMeshes(
     let most: number = 0;
     const pts = meshes!.points;
     for (let i: number = 0; i < pts.length; ++i) {
-      const d: number = wayOf(from, to, pts[i]!, cx, cy, cz);
+      const at = 3 * pts[i]!;
+      const d = upperHypot3(
+        residual(from[at]!, to[at]!, cx),
+        residual(from[at + 1]!, to[at + 1]!, cy),
+        residual(from[at + 2]!, to[at + 2]!, cz),
+      );
       if (d > most) most = d;
     }
     return most;
   }
-  /** Translation in the last drift measurement, for the rounding allowance on reuse. */
-  let translation: number = 0;
+  // Any shared translation cancels between the two surfaces. Bound the
+  // remaining motion on each side before deciding to reuse the pair list.
+  function residual(a: number, b: number, shift: number): number {
+    if (shift === 0) return b >= a ? upperSum(b, -a) : upperSum(a, -b);
+    return Math.max(upperSum(upperSum(b, -a), -shift), upperSum(upperSum(a, -b), shift));
+  }
   /** What all go together brings no two of them nearer. */
   function measureApart(from: Float64Array, to: Float64Array): number {
     const { points } = meshes!;
@@ -718,8 +729,8 @@ export function sweepMeshes(
       mz += to[at + 2]! - from[at + 2]!;
     }
     const inv: number = 1 / count;
-    if (from === known?.places)
-      translation = Math.max(Math.abs(mx), Math.abs(my), Math.abs(mz)) * inv;
+    if (!Number.isFinite(mx) || !Number.isFinite(my) || !Number.isFinite(mz))
+      return measureMost(from, to, 0, 0, 0);
     return measureMost(from, to, mx * inv, my * inv, mz * inv);
   }
   const way: number = measureApart(before.places, places);
@@ -741,7 +752,7 @@ export function sweepMeshes(
   const drift: number = slackFits
     ? measureApart(known!.places, before.places)
     : Infinity;
-  const reuseWatch: boolean = known !== null && drift + way <= known.slack;
+  const reuseWatch: boolean = known !== null && upperSum(drift, way) <= known.slack;
   let watch: ILooseWatch;
   let close: readonly ILooseClose[];
   if (reuseWatch) {
@@ -752,7 +763,7 @@ export function sweepMeshes(
       masses.length - strung,
       (watch.corners.length + watch.edges.length) / 2,
     );
-    close = listClose(run, watch, way, drift + 32 * Number.EPSILON * translation);
+    close = listClose(run, watch, way, drift);
   } else {
     if (slack < 0)
       slack = way + Math.min((SERVES - 1) * way, spacingOf() / 2) + distance;

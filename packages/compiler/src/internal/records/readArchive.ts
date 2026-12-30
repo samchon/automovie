@@ -7,7 +7,7 @@ import { readDigest } from "../motion-archive/readDigest";
 import type { IArchiveRow } from "./IArchiveRow";
 import type { IRead } from "./IRead";
 
-/** Read the object of `writeArchive`. Damaged or malformed bytes hold no rows and report why when `onRefuse` is given. */
+/** Verify the whole envelope first. A malformed row need not discard unrelated entries. */
 export function readArchive(
   bytes: Uint8Array,
   onRefuse?: (reason: string) => void,
@@ -31,11 +31,20 @@ export function readArchive(
     onRefuse?.(`Refused stored archive of ${bytes.length} bytes: ${String(error)}.`);
     return [];
   }
-  if (!Array.isArray(decoded) || !everyDense(decoded, isArchiveRow)) {
+  if (!Array.isArray(decoded)) {
     onRefuse?.(`Refused stored archive of ${bytes.length} bytes: malformed archive row table.`);
     return [];
   }
-  return decoded;
+  let accepted: IArchiveRow[] | undefined;
+  for (let index: number = 0; index < decoded.length; ++index) {
+    const row: unknown = decoded[index];
+    if (Object.hasOwn(decoded, index) && isArchiveRow(row)) accepted?.push(row);
+    else {
+      accepted ??= decoded.slice(0, index) as IArchiveRow[];
+      onRefuse?.(`Refused stored archive of ${bytes.length} bytes: malformed archive row table at index ${index}.`);
+    }
+  }
+  return accepted ?? decoded as IArchiveRow[];
 }
 
 function everyDense<T>(
@@ -54,6 +63,8 @@ function isArchiveRow(value: unknown): value is IArchiveRow {
   return (
     typeof row.name === "string" &&
     typeof row.version === "string" &&
+    (row.dependency === undefined ||
+      (typeof row.dependency === "string" && /^sha256:[0-9a-f]{64}$/u.test(row.dependency))) &&
     Array.isArray(row.reads) &&
     everyDense(row.reads, isArchiveRead) &&
     row.answer instanceof Uint8Array
@@ -70,11 +81,18 @@ function isArchiveRead(value: unknown): value is IRead {
     (read.id === undefined || typeof read.id === "string") &&
     Array.isArray(read.path) &&
     everyDense(read.path, isReadStep) &&
-    (read.mode === "index" ||
-      read.mode === "presence" ||
-      read.mode === "value") &&
-    (read.digest === undefined || typeof read.digest === "string")
+    (read.path.length === 0 || typeof read.path[0] === "string") &&
+    (read.mode === "index"
+      ? read.id === undefined && read.path.length === 0 && isDigest(read.digest)
+      : read.id !== undefined && read.root !== undefined &&
+        (read.mode === "presence"
+          ? read.digest === undefined || read.digest === "present"
+          : read.mode === "value" && isDigest(read.digest)))
   );
+}
+
+function isDigest(value: unknown): boolean {
+  return typeof value === "string" && /^sha256:[0-9a-f]{64}$/u.test(value);
 }
 
 function isReadStep(value: unknown): value is IRead["path"][number] {

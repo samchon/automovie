@@ -14,4 +14,6 @@ Write the complete motion once at the end of staging when requested. For a point
 
 After an edit or correction, recompute only [affected pieces](../../../../../.agents/skills/optimization/reuse.md#change-an-input) and their invalidated dependents. Reuse unaffected curves and reports.
 
+Track the phase boundaries each calculation reads. After a contact edit, account for changes to other bodies' load and rate-limit intervals even if their statements and times stay fixed.
+
 Pass valid proofs directly to reports. Match each proof to the staging revision, interval and cut sides.

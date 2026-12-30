@@ -5,7 +5,7 @@ description: Captures, compares and corrects production images and measures draw
 
 # Visual debugging
 
-The subject skill defines what to inspect.
+Use the subject skill to select what to inspect.
 
 | Read | To |
 | --- | --- |

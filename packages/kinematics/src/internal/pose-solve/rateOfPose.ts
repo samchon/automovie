@@ -9,6 +9,7 @@ import type { IPoseState } from "./IPoseState";
 import type { IRateRow } from "./IRateRow";
 import { answerSpeeds } from "./answerSpeeds";
 import { asksPlaceAlone } from "./asksPlaceAlone";
+import { holdMissed } from "./holdMissed";
 import { holdVelocity } from "./holdVelocity";
 import { listYields } from "./listYields";
 import { onlyArrives } from "./onlyArrives";
@@ -38,7 +39,7 @@ import { yieldRates } from "./yieldRates";
 export function rateOfPose(
   problem: IPoseProblem,
   state: IPoseState,
-  hold: IPoseHold,
+  standing: IPoseHold,
   rests: boolean,
 ): IRatedPose {
   const { props, bodies, bodyIndex, freedoms, findings } = problem;
@@ -62,6 +63,9 @@ export function rateOfPose(
     return { pose: { bodies: still }, answers: [], settled: true, yields: [] };
   }
 
+  // A missed wish can press a stronger bound. Only its tangent needs
+  // these loads. They never enter the position report.
+  const hold: IPoseHold = rests ? standing : holdMissed(problem, state) ?? standing;
   const near: Float64Array = Float64Array.from(
     freedoms,
     ({ body, kind, axis, coordinate, scale }): number => {

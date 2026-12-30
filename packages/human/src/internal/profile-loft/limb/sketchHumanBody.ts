@@ -13,10 +13,16 @@ import { matchHumanSides } from "../matchHumanSides";
 import { nameHumanRightParts } from "../nameHumanRightParts";
 import { reflectHumanJoints } from "../reflectHumanJoints";
 import type { IHumanTrunk } from "./IHumanTrunk";
+import { carryHumanShoulder } from "./carryHumanShoulder";
 import { drawHumanArms } from "./drawHumanArms";
+import { humanReliefPlaces } from "./humanReliefPlaces";
+import { humanSectionPlaces } from "./humanSectionPlaces";
 import { joinHumanShoulders } from "./joinHumanShoulders";
 import { prepareHumanBodyDrawing } from "./prepareHumanBodyDrawing";
 import { selectHumanLimbs } from "./selectHumanLimbs";
+import { sketchHumanBackRelief } from "./sketchHumanBackRelief";
+import { sketchHumanKneeRelief } from "./sketchHumanKneeRelief";
+import { sketchHumanTrunkRelief } from "./sketchHumanTrunkRelief";
 
 /**
  * Draw the trunk, an arm with its hand and a leg with its foot of one person from
@@ -90,45 +96,77 @@ export function sketchHumanBody(
   const first = [sides[0]!];
   const lower = independentLegs || separate.leg ? sides : first;
   const legNotes: IAutoMovieConstructionDiagnostic[][] = lower.map(() => []);
-  const legs = lower.map(({ own, drawing }, side) =>
+  const fitted = lower.map(({ own, drawing }, side) =>
     draw.leg(trunk, own, legNotes[side]!, drawing, levels?.[side]),
   );
+  const knees = fitted.map(({ tube, legStations, lowerPatella }, side) => sketchHumanKneeRelief(
+    { profile: tube, legStations, lowerPatella }, body.kneeBreadth ?? body.kneeCircumference / Math.PI,
+    lower[side]!.drawing?.leg,
+  ));
+  const legs = fitted.map((leg, side) => ({
+    ...leg,
+    sections: humanSectionPlaces(leg.tube.reach, [
+      ...(leg.sections ?? leg.tapes), ...humanReliefPlaces(...Object.values(knees[side]!)),
+    ]),
+  }));
   const { hands, armNotes } = readArms(
     drawHumanArms.input(body, sides, separate, fingers, trunk.form.shoulder),
   );
   // The cached arm stays independent of the torso drawing.
-  const joined = joinHumanShoulders(trunk, hands.map(({ arm: { rows, half } }, side) => ({ rows, half, joints: sides[side]!.own })), body);
-  const seated = hands.map(({ arm }, side) => ({ ...arm, rows: joined.arms[side]! }));
+  const shoulderNotes: IAutoMovieConstructionDiagnostic[][] = hands.map(() => []);
+  const joined = joinHumanShoulders(trunk, hands.map(({ arm: { rows, half } }, side) => ({
+    rows, half, joints: sides[side]!.own, notes: shoulderNotes[side]!,
+  })), body);
+  const seated = hands.map(({ arm }, side) => carryHumanShoulder(arm, joined.arms[side]!));
   // A single drawing serves both sides, even when the part it carries has two.
   const onSide = <T>(parts: readonly T[], side: number): T => parts[parts.length === 1
     ? 0
     : side]!;
+  // A shared foot still meets each independently fitted shank. Keep
+  // connector findings with the pair that produced them, separate
+  // from the survey findings of either reusable drawing.
+  const ankleNotes: IAutoMovieConstructionDiagnostic[][] = sides.map(() => []);
   const feet = (separate.foot ? sides : first).map(({ own, drawing }, side) =>
-    draw.foot(onSide(legs, side), own, drawing),
+    draw.foot(onSide(legs, side), own, drawing, ankleNotes[side]),
   );
-  const torso: IHumanSkinSketch = draw.torso(joined.trunk, legs[0], legs[1]);
-  draw.shoulders(trunk, torso.rows, separate.arm ? joined.arms : joined.arms.slice(0, 1), notes);
+  const ribs: Record<string, IHumanSkinSketch> = {};
+  const torso: IHumanSkinSketch = draw.torso(joined.trunk, legs[0], legs[1], (profile) => {
+    // A palm change can rotate the sampled arm columns even when the
+    // upper bones agree. Follow the fitted shoulder wall's own split.
+    const separateWall = separate.arm || profile.separateAbove !== undefined;
+    Object.assign(ribs,
+      sketchHumanBackRelief({ profile }, body.biacromialBreadth, separateWall, trunk.form),
+      sketchHumanTrunkRelief({ profile }, body.biacromialBreadth, separateWall, trunk.form));
+    return humanReliefPlaces(...Object.values(ribs));
+  });
+  const separateShoulders = separate.arm || joined.trunk.tube.separateAbove !== undefined;
+  draw.shoulders(trunk, torso.rows, separateShoulders ? joined.arms : joined.arms.slice(0, 1), notes);
   const limbs = sides.map((_, side) => {
     const hand = onSide(hands, side);
     const foot = onSide(feet, side);
+    const leg = side && legs.length > feet.length
+      ? draw.joinFoot(legs[side]!, foot, ankleNotes[side])
+      : foot.leg;
     const told = [
       ...onSide(armNotes, side),
+      ...onSide(shoulderNotes, side),
       ...onSide(legNotes, side),
       ...hand.told,
       ...foot.told,
+      ...ankleNotes[legs.length === 1 && feet.length === 1 ? 0 : side]!,
     ];
     notes.push(
       ...told.map((note) => (side ? { ...note, node: `${note.node}.right` } : note)),
     );
-    // A different knee tape needs its own leg, even on identical feet.
-    const leg = side && legs.length > feet.length
-      ? draw.joinFoot(legs[side]!, foot)
-      : foot.leg;
-    return { arm: onSide(seated, side), leg, ...hand.digits, ...foot.parts };
+    return {
+      arm: onSide(seated, side), leg, ...hand.relief, ...hand.digits, ...foot.parts,
+      ...onSide(knees, side),
+    };
   });
   draw.back(torso, notes);
   return {
     trunk: torso,
+    ...ribs,
     head: draw.head(trunk.tube, head),
     ...limbs[0],
     ...(limbs[1] && nameHumanRightParts(limbs[1])),

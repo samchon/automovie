@@ -27,16 +27,16 @@ export function declareBlanketPart(
   const { edge, shoulder, flat, foldBand } = { ...stock, ...params.build };
   /** What lies flat of a side, between its two rounded rims. */
   const plain = (side: Measure): Measure =>
-    difference<string>(side, scaled<string>(2 * flat, thickness));
+    difference<string>(side, scaled<string>(scaled<never>(2, flat), thickness));
   const pinch = (x: 1 | 0 | -1, z: 1 | -1): Omit<IObjectPart.ISite, "on"> =>
     clothPinch(
-      [scaled<string>(0.5 * x, width), scaled<string>(0.5, thickness), scaled<string>(0.5 * z, length)],
+      [scaled<string>(scaled<never>(0.5, x), width), scaled<string>(0.5, thickness), scaled<string>(scaled<never>(0.5, z), length)],
       scaled<string>(edge, thickness),
     );
   return declareLoosePart({
     ...flatPanel([width, thickness, length], params.arealMass ?? own.arealMass, [
-      { up: 0.5 * edge, inset: 0 },
-      { up: 0.5 * shoulder.height, inset: shoulder.inset },
+      { up: scaled<never>(0.5, edge), inset: 0 },
+      { up: scaled<never>(0.5, shoulder.height), inset: shoulder.inset },
       { up: 0.5, inset: flat },
     ]),
     ...limpSheet(params.sheet),

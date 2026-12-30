@@ -6,6 +6,23 @@ import { nclose, throwsError, ulps } from "@automovie/config";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 describe("AutoMovieGeometryBernsteinAlgebra64", () => {
+  test("rounds each Pascal coefficient once, even past the safe integer limit", () => {
+    let row = [1n];
+    for (let n = 0; n <= 80; ++n) {
+      for (let k = 0; k <= n; ++k) assert.equal(B.choose(n, k), Number(row[k]!));
+      row = Array.from({ length: n + 2 }, (_, k) => (row[k - 1] ?? 0n) + (row[k] ?? 0n));
+    }
+    assert.equal(B.choose(2048, 1024), Infinity);
+  });
+
+  test("keeps exact small binomial coefficients at either edge of a large row", () => {
+    for (const n of [1024, 2048]) {
+      assert.equal(B.choose(n, n), 1);
+      assert.equal(B.choose(n, n - 1), n);
+      assert.equal(B.choose(n, n - 2), n * (n - 1) / 2);
+    }
+  });
+
   test("evaluates scalar and vector polynomials through quartic degree and copies endpoints", (): void => {
     function p(x: number, y: number, z: number): AutoMovieVector3Tuple {
       return [x, y, z];
@@ -176,5 +193,81 @@ describe("AutoMovieGeometryBernsteinAlgebra64", () => {
       ),
       "vector reduction",
     );
+  });
+
+  test("bounds reads, multi-step elevation, product convolution, and edit-undo parity", (): void => {
+    // Multi-step in-place scalar and vector elevation preserves exact polynomial values through degree 8.
+    const baseS: number[] = [1, -3, 5];
+    const elev8S: number[] = B.elevateScalar(baseS, 8);
+    assert.equal(elev8S.length, 9);
+    for (const t of [0, 0.2, 0.5, 0.8, 1])
+      assert.ok(Math.abs(B.scalar(elev8S, t) - B.scalar(baseS, t)) <= 1e-13);
+
+    // Equal-degree addS / add read each operand once without extra elevation copies.
+    let aReads = 0;
+    const proxiedS = new Proxy([1, 2, 3, 4], {
+      get(row, key, receiver) {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++aReads;
+        return Reflect.get(row, key, receiver);
+      },
+    });
+    assert.deepStrictEqual(B.addS(proxiedS, [4, 3, 2, 1], 2), [9, 8, 7, 6]);
+    assert.equal(aReads, 4);
+
+    let vReads = 0;
+    const proxiedV = new Proxy(
+      [[1, 2, 3], [4, 5, 6], [7, 8, 9]] as AutoMovieVector3Tuple[],
+      {
+        get(row, key, receiver) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++vReads;
+          return Reflect.get(row, key, receiver);
+        },
+      },
+    );
+    assert.deepStrictEqual(
+      B.add(proxiedV, [[1, 0, 0], [0, 1, 0], [0, 0, 1]], 1),
+      [[2, 2, 3], [4, 6, 6], [7, 8, 10]],
+    );
+    assert.equal(vReads, 3);
+
+    // High-degree product and productV match point-wise evaluation and preserve edit/undo parity.
+    const highA = [1, -1, 2, -2, 3];
+    const highB = [2, 1, -1, 4];
+    const prod = B.product(highA, highB);
+    assert.equal(prod.length, 8);
+    for (const t of [0.1, 0.4, 0.7, 0.9])
+      assert.ok(Math.abs(B.scalar(prod, t) - B.scalar(highA, t) * B.scalar(highB, t)) <= 1e-12);
+
+    const highV: AutoMovieVector3Tuple[] = [
+      [1, 0, -1],
+      [2, 3, 1],
+      [-1, 2, 4],
+      [0, -2, 3],
+    ];
+    const prodV = B.productV(highA, highV);
+    assert.equal(prodV.length, 8);
+    for (const t of [0.15, 0.55, 0.85]) {
+      const sVal = B.scalar(highA, t);
+      const vVal = B.value(highV, t);
+      const pv = B.value(prodV, t);
+      for (let k = 0; k < 3; ++k) assert.ok(Math.abs(pv[k]! - sVal * vVal[k]!) <= 1e-12);
+    }
+
+    // Zero scale, high-degree derivative, and endpoint short-circuit read counts.
+    assert.deepStrictEqual(B.scale([[1, -2, 3]], 0), [[0, -0, 0]]);
+    assert.deepStrictEqual(B.dScalar([0, 1, 2, 3, 4], 1), [4, 4, 4, 4]);
+    assert.deepStrictEqual(
+      B.tangent([[0, 0, 0], [1, 2, 3], [2, 4, 6], [3, 6, 9]]),
+      [[3, 6, 9], [3, 6, 9], [3, 6, 9]],
+    );
+    let endReads = 0;
+    const proxiedEnd = new Proxy(highV, {
+      get(row, key, receiver) {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++endReads;
+        return Reflect.get(row, key, receiver);
+      },
+    });
+    assert.deepStrictEqual(B.value(proxiedEnd, 0), [1, 0, -1]);
+    assert.equal(endReads, 1);
   });
 });

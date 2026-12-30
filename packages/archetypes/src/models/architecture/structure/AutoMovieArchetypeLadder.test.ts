@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
@@ -86,5 +87,36 @@ test("builds a stated width and spacing outside OSHA 1910.23(b)'s and reports a 
       AutoMovieArchetypeLadder.part({ ...LEANING, kind, width: 0 }),
       /positive|width/i,
     );
+  }
+});
+
+test("honours custom rungDiameter and color in the compiled ladder", (): void => {
+  const customColor = "#335577";
+  const ladder = prepareArchetype(AutoMovieArchetypeLadder.create({
+    kind: "leaning", rungs: 8, spacing: 0.3, width: 0.35, mass: 1,
+    rungDiameter: 0.044, color: customColor,
+  }));
+  assert.ok(Math.abs(ladder.site("leftRail").x - 0.197) <= 1e-6);
+  assert.ok(Math.abs(ladder.site("rightRail").x + 0.197) <= 1e-6);
+  assert.ok(ladder.model.materials.some(({ baseColor }) => baseColor.hex === customColor));
+  const fixture = openPartFixture({
+    ladder: AutoMovieArchetypeLadder.part({
+      ...LEANING,
+      rungDiameter: 0.044,
+      color: customColor,
+    }),
+  });
+  try {
+    const leftRailX = fixture.port("ladder", "leftRail").at[0];
+    assert.ok(Math.abs(leftRailX - (0.35 / 2 + 0.022)) <= 1e-6, `leftRailX=${leftRailX}`);
+    const scene = requireArchetypeFixture(
+      fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id: "ladder" },
+        { type: "scene" },
+      ),
+    );
+    assert.ok(scene.materials.some(({ baseColor }) => baseColor.hex === customColor));
+  } finally {
+    fixture.close();
   }
 });

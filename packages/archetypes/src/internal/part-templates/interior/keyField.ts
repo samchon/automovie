@@ -1,6 +1,10 @@
-import type { IPartMember } from "../mechanism/IPartMember";
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
+
 import type { PartPoint } from "../mechanism/PartPoint";
+import { memberGroup } from "../mechanism/memberGroup";
+import { minus } from "../mechanism/minus";
 import { plus } from "../mechanism/plus";
+import { times } from "../mechanism/times";
 import { pressedKey } from "./pressedKey";
 
 /**
@@ -21,24 +25,32 @@ export function keyField(
     travel: number;
   }>,
   middle: PartPoint,
-): Readonly<Record<string, IPartMember>> {
+  panel?: { readonly fitted: IAutoMoviePartAssembly.IGroupBody; readonly empty: IAutoMoviePartAssembly.IGroupBody },
+): IAutoMoviePartAssembly.IGroup {
   const { columns, rows, pitch, size, depth, travel } = field;
   const [x, y, z] = middle;
-  const keys: Record<string, IPartMember> = {};
-  for (let row = 0; row < rows; ++row)
-    for (let column = 0; column < columns; ++column) {
-      const name: string = `key${row * columns + column + 1}`;
-      keys[name] = pressedKey(
-        name,
-        [size, size],
-        [
-          plus(x, (column - 0.5 * (columns - 1)) * pitch),
-          plus(y, (0.5 * (rows - 1) - row) * pitch),
-          z,
-        ],
-        depth,
-        travel,
-      );
-    }
-  return keys;
+  const name = "key{column.number}";
+  const prefix = panel ? "keypad" : "key";
+  const reason = panel ? "A keypad has a key." : "A panel has a key.";
+  const column = { dimension: "{column}" };
+  const row = { dimension: "{row}" };
+  const cap = pressedKey(name, [size, size], [
+    plus(x, times(minus(column, times(0.5, minus(columns, 1))), pitch)),
+    plus(y, times(minus(times(0.5, minus(rows, 1)), row), pitch)),
+    z,
+  ], depth, travel);
+  const across = { name: `${prefix}Columns`, value: columns, least: 1, reason };
+  return {
+    index: "row",
+    count: { name: `${prefix}Rows`, value: rows, least: 1, reason },
+    each: { groups: [{
+      index: "column",
+      count: across,
+      each: memberGroup({ members: { body: {}, [name]: cap } }),
+    }] },
+    ...(panel && {
+      atFirst: { groups: [{ index: "board", count: across, atFirst: panel.fitted, empty: panel.empty }] },
+    }),
+    empty: { ...panel?.empty, groups: [{ index: "column", count: across }] },
+  };
 }

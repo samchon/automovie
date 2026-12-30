@@ -5,6 +5,8 @@ import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
+import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
@@ -94,6 +96,58 @@ test("builds a sword of its author's own sizes in the kinds that have read model
       assert.ok(Math.abs(AutoMovieGeometryVector3.length(tip) - params.bladeLength) <= 1e-12, params.kind);
     }
   }
+});
+
+test("keeps the maker's blade, balance and contacts when dressing the grip and guard", () => {
+  const create = (detail: "low" | "high", guardWidth: number) =>
+    requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeSword.create({
+      kind: "longsword", model: "crecy", detail,
+      colors: { grip: "#592611" }, build: { guardWidth },
+    }, 42)));
+  for (const width of [0.012, 0.055]) {
+    const plain = create("low", width);
+    const dressed = create("high", width);
+    assert.deepEqual(dressed.model.properties, plain.model.properties);
+    assert.deepEqual(dressed.model.affordances, plain.model.affordances);
+    assertNear(dressed.model.properties!.mass, 1.39, "Crecy mass");
+    assertNear(dressed.model.properties!.centerOfMass.y, 0.1016, "Crecy balance");
+    const site = (id: string) => dressed.model.affordances.find((entry) => entry.id === id)!.frame.translation;
+    assertNear(site("tip").y, 0.9, "point");
+    assert.ok(site("edge").z > 0 && site("falseEdge").z < 0 && site("flat").x > 0);
+    const scene = requireArchetypeFixture(compiler.model.product(dressed, { type: "scene" }));
+    const grip = scene.parts.find(({ name, id }) => name === "grip" || id === "grip");
+    assert.ok(grip && grip.geometry.type === "mesh");
+    assert.equal(scene.materials.find(({ id }) => id === grip.material)?.baseColor.hex, "#592611");
+    const p = grip.geometry.mesh.positions;
+    const ys = Array.from(p).filter((_, i) => i % 3 === 1);
+    const low = Math.min(...ys);
+    const length = Math.max(...ys) - low;
+    assertNear(length, 0.175, "237 mm hilt less a 12 mm guard and a 50 mm pommel");
+    // At 3% of the grip the flat side has narrowed from 82% to 80.56% of the radius.
+    const ring = Array.from(p).filter((_, i) =>
+      i % 3 === 0 && Math.abs(p[i + 1]! - low - 0.03 * length) <= 1e-12);
+    assertNear(Math.max(...ring) - Math.min(...ring), 0.024168, "wound grip across the flats");
+    const guard = scene.parts.find(({ name, id }) => name === "guard" || id === "guard");
+    assert.ok(guard && guard.geometry.type === "mesh");
+    const heights = Array.from(guard.geometry.mesh.positions).filter((_, i) => i % 3 === 1);
+    // The plate has four stations along Y. The projecting arms have many heights round each section.
+    const count = new Set(heights).size;
+    if (width === 0.055) assert.equal(count, 4);
+    else assert.ok(count > 4);
+  }
+});
+
+test("refuses a fuller crossing either edge, reversing its runout or cutting through the web", () => {
+  const fuller = { place: 0, width: 0.4, depth: 0.5, full: 0.4, ends: 0.7 };
+  for (const [change, reason] of [
+    [{ place: 0.4 }, /between the edge and the back/],
+    [{ place: -0.4 }, /between the edge and the back/],
+    [{ ends: 0.3 }, /runs out/],
+    [{ depth: 1 }, /leave a web/],
+  ] as const)
+    assertArchetypeFault(AutoMovieArchetypeSword.create({
+      kind: "longsword", model: "crecy", build: { fuller: { ...fuller, ...change } },
+    }), reason);
 });
 
 test("edges a curved blade on the outside of its curve", (): void => {

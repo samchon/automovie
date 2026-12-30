@@ -1,6 +1,6 @@
 # Apply joint ranges
 
-For every clamp, projection, score and validation, read the range at the current pose with `AutoMovieGeometryRigRoomOperations.roomOf`. A limit can depend on another coordinate.
+For every clamp, projection, score and validation, read the range at the current pose with `AutoMovieGeometryRigRoomOperations.roomOf`. Include dependencies on other coordinates.
 
 Use `AutoMovieGeometryRigRoomOperations.swingOf` for the shared boundary of both swing coordinates of a ball joint.
 

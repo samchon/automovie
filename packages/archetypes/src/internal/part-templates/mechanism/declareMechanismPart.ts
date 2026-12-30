@@ -2,6 +2,7 @@ import type {
   IAutoMoviePartAssembly,
   IAutoMoviePartAxis,
   IAutoMoviePartOutput,
+  IAutoMoviePartLeaf,
   IAutoMoviePartPort,
   IAutoMoviePartRef,
   IAutoMoviePartUse,
@@ -13,12 +14,13 @@ import { MATERIAL_DENSITIES } from "../../authored-measures/MATERIAL_DENSITIES";
 import { sidesAlike } from "../../contact-surfaces/sidesAlike";
 import type { IDetailForm } from "../../detail-forms/IDetailForm";
 import { dressHasForm } from "../../detail-forms/dressHasForm";
-import { PART_FRAMES } from "../PART_FRAMES";
 import { asPartUse } from "../asPartUse";
+import { placedPort } from "../placedPort";
+import { repeatedRow } from "../repeatedRow";
 import { statedCounts } from "../statedCounts";
 import { travelVariants } from "../travelVariants";
-import type { IPartContact } from "./IPartContact";
 import type { IPartJoint } from "./IPartJoint";
+import type { IPartLine } from "./IPartLine";
 import type { IPartMechanism } from "./IPartMechanism";
 import type { IPartPlace } from "./IPartPlace";
 import type { IPartSolid } from "./IPartSolid";
@@ -46,7 +48,7 @@ export function declareMechanismPart(
   const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
   const bands: Record<string, NonNullable<IAutoMoviePartAssembly["bands"]>[string]> = {};
   const frames: Record<string, Record<string, IAutoMoviePartPort>> = {};
-  const contacts: Record<string, Record<string, IPartContact>> = {};
+  const contacts: Record<string, Record<string, NonNullable<IAutoMoviePartLeaf["sites"]>[string]>> = {};
 
   for (const name of Object.keys(thing.members)) {
     frames[name] = {};
@@ -92,8 +94,10 @@ export function declareMechanismPart(
 
   for (const [name, member] of Object.entries(thing.members)) {
     if (name !== "body") {
-      const by: IPartJoint | Omit<IPartPlace, "accepts"> = member.joint ?? { at: [0, 0, 0] };
-      frames[name]!.root = port({ at: by.at, turn: by.turn, accepts: "base" });
+      const by = member.joint ?? member.mount ?? { at: [0, 0, 0] as const };
+      frames[name]!.root = member.joint === undefined
+        ? port({ at: [0, 0, 0], accepts: "base" })
+        : port({ at: member.joint.at, turn: member.joint.turn, accepts: "base" });
       hang(name, member.on ?? "body", by, A.ref(name, "root"));
     }
     for (const [key, solid] of Object.entries(member.solids ?? {})) {
@@ -105,28 +109,46 @@ export function declareMechanismPart(
             solid.drawing ??
             dressed(thing.dress, id, key, solid) ??
             defaultPartDrawing(solid));
-      const leaf = A.use(
-        A.leaf({
-          element: {
-            shape: solid.shape,
-            material: solid.material,
-            ...MATERIAL_FINISH[solid.material],
-            ...(solid.color === undefined ? {} : { color: solid.color }),
-            ...(solid.opacity === undefined ? {} : { opacity: solid.opacity }),
-            ...(solid.roughness === undefined ? {} : { roughness: solid.roughness }),
-            ...(solid.emissive === undefined ? {} : { emissive: solid.emissive }),
-            weight: solid.weight ?? {
-              type: "density",
-              kgPerM3: MATERIAL_DENSITIES[solid.material],
-            },
+      const local: Record<string, IAutoMoviePartLeaf.IPort> = {
+        origin: port({ at: solid.origin ?? [0, 0, 0], accepts: "base" }),
+        ...solid.ports,
+      };
+      const localSites: Record<string, NonNullable<IAutoMoviePartLeaf["sites"]>[string]> = {};
+      for (const [site, { at, turn, ...surface }] of Object.entries(solid.sites ?? {})) {
+        const mount = placedPort({ at, turn });
+        local[site] = mount;
+        localSites[site] = { ...surface, frame: mount.frame };
+        sites[site] = ports[site] = A.ref(id, site);
+      }
+      const solidPart: IAutoMoviePartLeaf = A.leaf({
+        element: {
+          shape: solid.shape,
+          material: solid.material,
+          ...MATERIAL_FINISH[solid.material],
+          ...(solid.baseColor === undefined ? {} : { baseColor: solid.baseColor }),
+          ...(solid.color === undefined ? {} : { color: solid.color }),
+          ...(solid.opacity === undefined ? {} : { opacity: solid.opacity }),
+          ...(solid.roughness === undefined ? {} : { roughness: solid.roughness }),
+          ...(solid.emissive === undefined ? {} : { emissive: solid.emissive }),
+          weight: solid.weight ?? {
+            type: "density",
+            kgPerM3: MATERIAL_DENSITIES[solid.material],
           },
-          ports: { origin: port({ at: [0, 0, 0], accepts: "base" }) },
-          ...(drawing === undefined ? {} : { drawing }),
-          ...(solid.yields === undefined ? {} : { yields: solid.yields }),
-        }),
-      );
+        },
+        ports: local,
+        ...(solid.sites === undefined ? {} : { sites: localSites }),
+        ...(drawing === undefined ? {} : { drawing }),
+        ...(solid.yields === undefined ? {} : { yields: solid.yields }),
+      });
       // A solid may share its name with a contact, which has a place of its own.
       const place: string = `solid-${key}`;
+      if (solid.course !== undefined) {
+        frames[name]![place] = port(solid);
+        uses[id] = A.use(repeatedRow(key, solidPart, solid.course, []));
+        joins[id] = A.fixed(A.ref(name, place), A.ref(id, "base"));
+        continue;
+      }
+      const leaf = A.use(solidPart);
       if (solid.copies === undefined) {
         frames[name]![place] = port(solid);
         uses[id] = leaf;
@@ -135,17 +157,18 @@ export function declareMechanismPart(
       }
       uses[id] = A.repeat(leaf, Object.keys(solid.copies).map((copy) => ({ key: copy })));
       for (const [copy, at] of Object.entries(solid.copies)) {
-        frames[name]![`${place}-${copy}`] = port({ at, turn: solid.turn });
+        frames[name]![`${place}-${copy}`] = port({ at, turn: solid.turn, out: solid.out });
         joins[`${id}-${copy}`] = A.fixed(
           A.ref(name, `${place}-${copy}`),
           A.ref(id, "origin", copy),
         );
       }
     }
-    for (const [key, contact] of Object.entries(member.sites ?? {})) {
-      contacts[name]![key] = contact;
+    for (const [key, { at, turn, ...surface }] of Object.entries(member.sites ?? {})) {
+      const mount = placedPort({ at, turn });
+      contacts[name]![key] = { ...surface, frame: mount.frame };
       sites[key] = A.ref(name, key);
-      frames[name]![key] = port(contact);
+      frames[name]![key] = mount;
       ports[key] = A.ref(name, key);
     }
     for (const [key, place] of Object.entries(member.ports ?? {})) {
@@ -161,12 +184,14 @@ export function declareMechanismPart(
   for (const [name, fixture] of Object.entries(thing.fixtures ?? {})) {
     uses[name] = asPartUse(fixture.part);
     hang(name, fixture.on ?? "body", fixture.by, A.ref(name, fixture.port ?? "base"));
-    for (const [key, own] of Object.entries(fixture.controls ?? {})) controls[key] = A.ref(name, own);
+    for (const [key, own] of Object.entries(fixture.controls ?? {}))
+      controls[key] = typeof own === "string" ? A.ref(name, own) : { use: name, ...own };
     for (const [key, own] of Object.entries(fixture.sites ?? {}))
       sites[key] = typeof own === "string" ? A.ref(name, own) : { use: name, ...own };
     for (const [key, own] of Object.entries(fixture.ports ?? {}))
       ports[key] = typeof own === "string" ? A.ref(name, own) : { use: name, ...own };
-    for (const [key, own] of Object.entries(fixture.bands ?? {})) bands[key] = A.ref(name, own);
+    for (const [key, own] of Object.entries(fixture.bands ?? {}))
+      bands[key] = typeof own === "string" ? A.ref(name, own) : { use: name, ...own };
     if (fixture.tread !== undefined) {
       const { port: axle, ...tread } = fixture.tread;
       bands[`${name}Road`] = rolling(name, A.ref(name, axle), tread);
@@ -201,16 +226,16 @@ export function declareMechanismPart(
 
   const lines: Record<string, NonNullable<IAutoMoviePartAssembly["lines"]>[string]> = {};
   for (const [name, { from, to, ...rest }] of Object.entries(thing.lines ?? {})) {
-    const fromOwner: string = from.on ?? "body";
-    const toOwner: string = to.on ?? "body";
-    const fromPort: string = `line-${name}-from`;
-    const toPort: string = `line-${name}-to`;
-    frames[fromOwner]![fromPort] = port({ at: from.at });
-    frames[toOwner]![toPort] = port({ at: to.at });
+    const anchor = (end: IPartLine["from"], key: string): IAutoMoviePartRef => {
+      if ("port" in end) return end.port;
+      const owner = end.on ?? "body";
+      frames[owner]![key] = port({ at: end.at });
+      return A.ref(owner, key);
+    };
     lines[name] = {
       ...rest,
-      from: { at: A.ref(fromOwner, fromPort) },
-      to: { at: A.ref(toOwner, toPort) },
+      from: { at: anchor(from, `line-${name}-from`) },
+      to: { at: anchor(to, `line-${name}-to`) },
     };
   }
 
@@ -242,17 +267,7 @@ export function declareMechanismPart(
   }
 
   for (const name of Object.keys(thing.members))
-    uses[name] = A.use(
-      A.frame(
-        frames[name]!,
-        Object.fromEntries(
-          Object.entries(contacts[name]!).map(([key, { at, turn, ...surface }]) => [
-            key,
-            { ...surface, frame: { xyz: at, xyzw: turn } },
-          ]),
-        ),
-      ),
-    );
+    uses[name] = A.use(A.frame(frames[name]!, contacts[name]!));
   if (runner) {
     for (const [name, mount] of mounts) gear[name] = { ...mount, part: uses[name]! };
     const running = runner({ base: "body", body: uses.body!, gear });
@@ -264,6 +279,13 @@ export function declareMechanismPart(
 
   const assembly: IAutoMoviePartAssembly = A.assemble({
     base: "body",
+    ...(thing.groups && {
+      groups: thing.groups,
+      ...(thing.drawings && {
+        childDrawings: Object.fromEntries(Object.entries(thing.drawings).flatMap(([key, drawing]) =>
+          drawing === undefined || Object.hasOwn(uses, key) ? [] : [[key, drawing] as const])),
+      }),
+    }),
     uses,
     joins,
     ports,
@@ -337,13 +359,10 @@ function dressed(
 
 function port({
   at,
-  turn = PART_FRAMES.IDENTITY,
+  turn,
+  out,
   accepts = "support",
   fit,
-}: IPartPlace): IAutoMoviePartPort {
-  return {
-    frame: { xyz: at, xyzw: turn },
-    accepts,
-    ...(fit === undefined ? {} : { fit }),
-  };
+}: IPartPlace & Pick<IPartSolid, "out">): IAutoMoviePartPort {
+  return placedPort({ at, turn: out === undefined ? turn : { out }, accepts, fit });
 }

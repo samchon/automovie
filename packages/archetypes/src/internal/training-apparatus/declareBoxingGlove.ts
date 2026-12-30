@@ -67,12 +67,12 @@ export function declareBoxingGlove(
     return CORNERS.map((corner) => ({
       x: {
         operator: "*",
-        left: scaled(corner.x * 0.5, width),
+        left: scaled(scaled<Dimension>(corner.x, 0.5), width),
         right: corner.cut === "x" ? cut : size,
       },
       y: {
         operator: "*",
-        left: scaled(corner.y * 0.5, height),
+        left: scaled(scaled<Dimension>(corner.y, 0.5), height),
         right: corner.cut === "y" ? cut : size,
       },
       z,
@@ -110,8 +110,8 @@ export function declareBoxingGlove(
           round: true,
           radius: thumb,
           // Sunk by half its thickness into the fist's side.
-          from: { part: "fist", offset: { x: scaled(inner * 0.5, width), z: scaled(-0.5, straight) } },
-          to: { part: "fist", offset: { x: scaled(inner * 0.5, width), z: scaled(0.5, straight) } },
+          from: { part: "fist", offset: { x: scaled(scaled<Dimension>(inner, 0.5), width), z: scaled(-0.5, straight) } },
+          to: { part: "fist", offset: { x: scaled(scaled<Dimension>(inner, 0.5), width), z: scaled(0.5, straight) } },
         },
         ...padding,
       },

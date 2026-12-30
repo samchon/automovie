@@ -3,6 +3,8 @@ import { describe, test } from "vitest";
 
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 
@@ -28,6 +30,15 @@ const PACK: AutoMovieArchetypeQuadrupedEquipment.IPack = {
 };
 
 describe("an ox's yoke and pack", (): void => {
+  test("fits the yoke's bearing along the pitched neck", () => {
+    const ox = AutoMovieArchetypeOx.create({
+      ...AutoMovieArchetypeOx.REFERENCE, mass: 450, equipment: { yoke: YOKE },
+    });
+    const { dimensions } = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(ox)).model;
+    const horizontal = dimensions.yokeStart! * Math.cos(dimensions.neckPitch! * Math.PI / 180);
+    assertNear(horizontal, YOKE.radius + YOKE.clearance, "bearing and clearance");
+  });
+
   test("adds the yoke's hitch and pack's load hooks symmetrically and shifts poll with longer rig.neck", (): void => {
     const fixture = openPartFixture({
       bare: AutoMovieArchetypeOx.part({ massKg: 450 }),

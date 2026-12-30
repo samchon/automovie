@@ -21,6 +21,7 @@ import type { IClipPose } from "./IClipPose";
 import type { IClipTransfer } from "./IClipTransfer";
 import { chooseAngleBranches } from "./chooseAngleBranches";
 import { clampJointAngles } from "./clampJointAngles";
+import { clipLinkClosure } from "./clipLinkClosure";
 import { findClipLink } from "./findClipLink";
 import { fitSlides } from "./fitSlides";
 import { followClipLeaders } from "./followClipLeaders";
@@ -79,8 +80,16 @@ export function transferAttitudes(
   });
   if (wanted.size === 1 && !map.slides.length)
     return { poses, wanted, lost: new Map(), cut: new Map(), moved: [] };
+  const slides = new Map(map.slides.map((slide) => [slide.to, slide]));
+  const targets: Set<number> = new Set(wanted.keys());
+  if (slides.size)
+    for (const [link, { joint }] of rig.links.entries())
+      if (joint >= 0 && slides.has(rig.rig.joints![joint]!.id)) targets.add(link);
+  const selected: Int32Array | undefined = clipLinkClosure(rig, targets, all);
+  const slots: Map<number, number> | undefined = selected &&
+    new Map(Array.from(selected, (link, slot) => [link, slot] as const));
   const real: readonly Float64Array[] = poses.map(({ root }) => {
-    const turns: Float64Array = new Float64Array(4 * rig.links.length);
+    const turns: Float64Array = new Float64Array(4 * (slots?.size ?? rig.links.length));
     turns.set(root.subarray(3));
     return turns;
   });
@@ -96,7 +105,6 @@ export function transferAttitudes(
   const moved: number[] = [];
   const lost = new Map<string, number>();
   const deferred: (() => void)[] = [];
-  const slides = new Map(map.slides.map((slide) => [slide.to, slide]));
   const ready = new Map<number, number>();
   const byLink = new Map<number, ILedCoordinate[]>();
   for (const entry of all) {
@@ -111,6 +119,13 @@ export function transferAttitudes(
   }
 
   for (let link: number = 1; link < rig.links.length; ++link) {
+    // Leader readiness is indexed by the original rig even when the
+    // link at that ordinal needs no attitude of its own.
+    const known = byLink.get(link);
+    if (known)
+      for (const { values: at } of poses) followClipLeaders(rig, known, at);
+    const slot: number | undefined = slots ? slots.get(link) : link;
+    if (slot === undefined) continue;
     const motion: IClipMotion = readClipMotion(rig, link);
     const slide = slides.get(rig.rig.joints![rig.links[link]!.joint]!.id);
     const led = (coordinate: number): boolean => (ready.get(coordinate) ??
@@ -119,10 +134,8 @@ export function transferAttitudes(
     const held: readonly boolean[] = motion.turns.map(({ coordinate }) =>
       led(coordinate),
     );
-    const known = byLink.get(link);
-    if (known)
-      for (const { values: at } of poses) followClipLeaders(rig, known, at);
-    const parentOffset: number = 4 * rig.links[link]!.parent;
+    const parent: number = rig.links[link]!.parent;
+    const parentOffset: number = 4 * (slots ? slots.get(parent)! : parent);
     const bases: readonly IAutoMovieQuaternion[] = real.map((turns) =>
       Q.multiply(quaternionAt(turns, parentOffset), motion.frame.rotation),
     );
@@ -248,7 +261,7 @@ export function transferAttitudes(
       const { x, y, z, w } = Q.normalize(
         Q.multiply(bases[second]!, turnClipJoint(motion, read(second))),
       );
-      turns.set([x, y, z, w], 4 * link);
+      turns.set([x, y, z, w], 4 * slot);
     }
   }
   // A follower whose leader stands behind it takes its value last.

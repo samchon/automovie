@@ -11,6 +11,8 @@ export interface IHumanLimbSkin {
   };
   /** From the middle to the skin in a direction in degrees. */
   radius(place: number, direction: number): number;
+  /** Angular derivative of a fitted section in millimetres per degree. */
+  angular?(place: number, direction: number): number;
   /** Breadth of a trunk over its ribs, without the breasts and the muscles beside them. */
   ribs?(place: number): number;
   /** The breasts that its radius already holds. */

@@ -194,6 +194,60 @@ test("public rail proofs enclose and collect each immutable shape once across fr
   }
 });
 
+test.each([8, 16])("reuses the stationary breach search for %i pairs but places both ends", (count) => {
+  const ball = {
+    kind: "sphere", id: "shell", material: "wood", radius: 0.5,
+    transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  } as const;
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+    links: Array.from({ length: count + 2 }, (_, i) => ({
+      parent: i === 0 ? -1 : 0, line: null, solids: i === 0 ? [] : [ball],
+    })),
+  });
+  assert.ok(prepared.success);
+  const grounds = prepareClearanceGrounds()(prepared.value);
+  const ask = AutoMoviePhysicsClearanceProof.prepare()(prepared.value);
+  for (const [shift, exclude] of [[0, false], [8, false], [0, true], [0, false]] as const) {
+    const request: AutoMoviePhysicsClearanceProof.IAsked = {
+      ...passage(count, 0),
+      pairs: Array.from({ length: count }, (_, i) => ({ type: "apart", a: 1, b: i + 2, gap: 0.125 })),
+      empty: (from, to) => exclude && from[0] === 1 && to[0] === 1,
+      place(at, out) {
+        const x = shift * at[0]!;
+        for (let i = 0; i < count + 2; ++i)
+          out.set([i < 2 ? x : x + 0.5, 0, 0, 0, 0, 0, 1], 7 * i);
+      },
+      vary(from, to, out) {
+        out.fill(0);
+        out[0] = shift * (to[0]! - from[0]!);
+      },
+    };
+    const [proof, work] = measuredProof(grounds, request, false);
+    assert.ok(proof.success);
+    assert.deepEqual(work.poses, [0, 1]);
+    assert.equal(work.candidates, count * (shift ? 2 : 1));
+    assert.deepEqual(ask(request), proof);
+    assert.deepEqual(AutoMoviePhysicsClearanceProof.prove({ ...request, bodies: prepared.value }), proof);
+    for (const answer of proof.value) {
+      assert.equal(answer.type, "below");
+      const { from, to } = answer.spans[0]!.missed;
+      assert.ok(from);
+      assert.equal(from.at[0], 0);
+      assert.equal(from.pointA.x, 0.5);
+      assert.equal(from.distance, -0.5);
+      if (exclude) assert.equal(to, null);
+      else {
+        assert.ok(to);
+        assert.equal(to.at[0], 1);
+        assert.equal(to.pointA.x, shift + 0.5);
+        assert.equal(to.pointB.x, shift);
+        assert.equal(to.distance, -0.5);
+        assert.notEqual(from.pointA, to.pointA);
+      }
+    }
+  }
+});
+
 test("swept apart candidates reduce narrow calls only beyond the ball check", (): void => {
   for (const count of [8, 16])
     for (const axis of [1, 2] as const) {

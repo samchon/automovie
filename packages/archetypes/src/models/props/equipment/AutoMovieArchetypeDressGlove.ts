@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
@@ -86,6 +87,9 @@ export namespace AutoMovieArchetypeDressGlove {
 
     /** What the glove is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** Measured cloth of the palm and finger stalls. Without it the pieces stay rigid. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /** The authored color of each kind. */
@@ -195,6 +199,9 @@ export namespace AutoMovieArchetypeDressGlove {
 
     /** Mass of one glove, kilograms. */
     readonly kg?: number;
+
+    /** Measured cloth of the palm and finger stalls. Without it the pieces stay rigid. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /** Declare a five-fingered dress glove standing on its cuff with wear and pull sites. */

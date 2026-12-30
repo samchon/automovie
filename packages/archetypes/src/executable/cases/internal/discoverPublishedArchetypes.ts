@@ -19,11 +19,13 @@ import { resolveSourcePath } from "./resolveSourcePath";
  * barrels, bridges, renamed exports and tables of producers. A call counts once
  * however many names reach it. The other names are its aliases.
  *
+ * @param recorded Names whose readers must still be checked after an export moves.
  * @throws When a published subpath or a re-exported file does not exist.
  */
 export function discoverPublishedArchetypes(
   sources: IArchetypeSources,
-): IArchetypePublishedGraph {
+  recorded: readonly string[] = [],
+): IArchetypePublishedGraph & { readonly readersOf: ReturnType<typeof indexArchetypeReaders> } {
   const load = createSourceLoader(sources);
   const types = createSourceTypes(load);
   const found: Map<string, IFound> = new Map();
@@ -47,6 +49,7 @@ export function discoverPublishedArchetypes(
     for (const name of names) collectAliases(name, place);
 
   const allReaderTargets: Set<string> = new Set([
+    ...recorded,
     ...[...found.values()].flatMap(({ names }) => [...names]),
     ...[...aliases.values()].flatMap((set) => [...set]),
   ]);
@@ -93,6 +96,7 @@ export function discoverPublishedArchetypes(
     }
   }
   return {
+    readersOf,
     entries: entries.sort(
       (a, b) =>
         order(a.module, b.module) ||

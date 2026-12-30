@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { CLOTHED_RIG } from "../internal/test/CLOTHED_RIG";
+import { standCurve } from "../internal/curve-writing/standCurve";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { drawWheel } from "../internal/test/drawWheel";
 import { playStated } from "../internal/test/playStated";
@@ -47,4 +48,64 @@ test("nearest loose point keeps the first tie and scales distances outside the s
   assert.deepEqual(Sampling.nearestLoosePoint(rounded, TRIAL_ORIGIN.position), { index: 0, distance: 1 });
   for (const x of [1e-200, 1e200])
     assert.deepEqual(Sampling.nearestLoosePoint(new Float32Array(3), { x, y: 0, z: 0 }), { index: 0, distance: x });
+});
+
+test("bodySpeed reuses linksById, sideVelocity skips loose scan without speeds, and repeating curves narrow within one pass", () => {
+  const { motion } = playStated({
+    end: 2, statements: [], bodies: [{ id: "wheel", rig: drawWheel({ kind: "sphere", radius: 0.25 }) }],
+  });
+  const body = motion.bodies[0]!;
+  const { rig } = body;
+  const sample = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion })).read({ second: 0.5, rates: true });
+  const state = sample.bodies[0]!;
+  assert.ok(state.type === "present");
+
+  // bodySpeed with caller-prepared linksById skips rig.rig indexing completely.
+  const linksById = new Map(rig.rig.links.map((link) => [link.id, link]));
+  let rigReads = 0;
+  const watchedRig = { ...rig, get rig() { ++rigReads; return rig.rig; } };
+  const speedPrepared = Sampling.bodySpeed(watchedRig, state, linksById);
+  assert.equal(rigReads, 0);
+  const speedFresh = Sampling.bodySpeed(watchedRig, state);
+  assert.equal(rigReads, 1);
+  assert.equal(speedPrepared, speedFresh);
+
+  // sideVelocity skips reading loose point buffers when looseSpeeds is null.
+  let looseReads = 0;
+  const looseSample = {
+    bodies: [{
+      ...state,
+      looseSpeeds: null,
+      get loose() { ++looseReads; return [Float32Array.of(0, 0, 0)]; },
+    }],
+  };
+  const fakeMotion = {
+    bodies: [{ ...body, rig: { ...rig, sites: [{ id: "hem", link: -1, loose: 0 }] } }],
+  };
+  assert.equal(
+    Sampling.sideVelocity(fakeMotion, looseSample, { type: "loose", body: 0, site: 0, transform: TRIAL_ORIGIN }, TRIAL_ORIGIN.position),
+    null,
+  );
+  assert.equal(looseReads, 0);
+
+  // isBodyStillOn narrows a multi-piece repeating curve inside one pass without reading later moving pieces.
+  const place = {
+    ...standCurve("place", [0, 0, 0], { start: 0, end: 2 }),
+    times: Float64Array.of(0, 1, 2),
+    coefficients: Float64Array.of(
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ),
+    repeats: { count: 4, rise: Float64Array.of(0, 0, 0) },
+  };
+  const attitude = standCurve("attitude", [0, 0, 0, 1], { start: 0, end: 8 });
+  const repeatingBody = {
+    placements: [{ type: "free" as const, interval: { start: 0, end: 8 }, place: 0, attitude: 1 }],
+    loose: [],
+    coordinates: new Int32Array(),
+  };
+  assert.equal(Sampling.isBodyStillOn({ curves: [place, attitude] }, repeatingBody, 2.1, 2.9), true);
+  assert.equal(Sampling.isBodyStillOn({ curves: [place, attitude] }, repeatingBody, 3.1, 3.9), false);
+  assert.equal(Sampling.isBodyStillOn({ curves: [place, attitude] }, repeatingBody, 2.0, 2.9), false);
+  assert.equal(Sampling.isBodyStillOn({ curves: [place, attitude] }, repeatingBody, 2.1, 2.9), true);
 });

@@ -8,6 +8,8 @@ import { LIGHT_INPUTS } from "../../../executable/cases/internal/LIGHT_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { assertDetailSelection } from "../../../internal/test/archetypes/assertDetailSelection";
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
 import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { AutoMovieArchetypeFireTorch } from "../equipment/AutoMovieArchetypeFireTorch";
@@ -267,6 +269,25 @@ const SPECIMENS: {
 };
 
 test("leaves the light in a hollow open to where it shines, in the product and the specimen", (): void => {
+  const named = {
+    candle: AutoMovieArchetypeLight.PRODUCERS.candle(LIGHT_INPUTS.candle, 1),
+    fireTorch: AutoMovieArchetypeLight.PRODUCERS.fireTorch(LIGHT_INPUTS.fireTorch, 1),
+    pendant: AutoMovieArchetypeLight.PRODUCERS.pendant(LIGHT_INPUTS.pendant, 1),
+    tableLamp: AutoMovieArchetypeLight.PRODUCERS.tableLamp(LIGHT_INPUTS.tableLamp, 1),
+    floorLamp: AutoMovieArchetypeLight.PRODUCERS.floorLamp(LIGHT_INPUTS.floorLamp, 1),
+    lantern: AutoMovieArchetypeLight.PRODUCERS.lantern(LIGHT_INPUTS.lantern, 1),
+  };
+  for (const kind of AutoMovieArchetypeLight.KINDS) {
+    const own = requireArchetypeFixture(compiler.model.compile(OWN[kind](1))).model;
+    for (const declaration of [named[kind], AutoMovieArchetypeLight.create(LIGHT_INPUTS[kind], 1)]) {
+      const selected = requireArchetypeFixture(compiler.model.compile(declaration)).model;
+      assert.equal(selected.archetype, own.archetype, kind);
+      assert.deepEqual(selected.dimensions, own.dimensions, kind);
+      assert.deepEqual(selected.properties, own.properties, kind);
+      assert.deepEqual(selected.affordances, own.affordances, kind);
+      assert.deepEqual(stationerySite(selected, "light").frame, stationerySite(own, "light").frame, kind);
+    }
+  }
   for (const kind of ["pendant", "tableLamp", "floorLamp", "lantern"] as const)
     for (const declaration of [
       OWN[kind](1),
@@ -531,6 +552,39 @@ test("sets a lantern globe's opacity from the stated opacity parameter", (): voi
     1,
   );
   requireArchetypeFixture(compiler.model.compile(frosted));
+  for (const [lamp, opacity] of [
+    [stock, 0.15], [frosted, 0.4],
+    [AutoMovieArchetypeLight.PRODUCERS.lantern({ ...LIGHT_INPUTS.lantern, opacity: 0.4 }, 1), 0.4],
+  ] as const) {
+    const scene = requireArchetypeFixture(compiler.model.product(lamp, { type: "scene" }));
+    const globe = scene.parts.filter(({ name }) => name === "globe");
+    assert.ok(globe.length > 0);
+    for (const part of globe)
+      assert.equal(scene.materials.find(({ id }) => id === part.material)?.opacity, opacity);
+  }
   assert.equal(stock.parts.find(({ id }) => id === "globe")?.opacity, 0.15);
   assert.equal(frosted.parts.find(({ id }) => id === "globe")?.opacity, 0.4);
+});
+
+test("sizes each turned lamp collar to the post that stands on it", () => {
+  for (const kind of ["tableLamp", "floorLamp"] as const) {
+    const producer = AutoMovieArchetypeLight.PRODUCERS[kind];
+    for (const post of [0.018, 0.024]) {
+      const params = { ...SPECIMENS[kind], post };
+      const { after, dimensions } = assertDetailSelection(
+        (options) => producer({ ...params, ...options }), "base", [],
+      );
+      const top = after("base").filter(({ y }) => Math.abs(y - dimensions.plate!) <= 1e-9);
+      assert.ok(top.length > 0, kind);
+      const radius = Math.max(...top.map(({ x, z }) => Math.hypot(x, z)));
+      assertNear(radius, 0.1 * dimensions.base! + 0.4 * post, kind + " collar radius");
+      const lamp = prepareStationery(AutoMovieArchetypeLight.create(params));
+      const stem = archetypeExtent(lamp.reader, "y", ["stem"]);
+      assertNear(stem.low, dimensions.plate!, kind + " stem on the collar");
+      assertNear(stem.high, dimensions.stem!, kind + " lamp holder");
+      assert.equal(stationerySite(lamp.model, "grip").aperture, post);
+    }
+  }
+  const pendant = prepareStationery(AutoMovieArchetypeLight.create(SPECIMENS.pendant));
+  assert.ok(pendant.model.parts.every(({ id }) => id !== "base" && id !== "stem"));
 });

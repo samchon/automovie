@@ -22,6 +22,33 @@ function column(width: number, height: number, seed: number): IAutoMovieModelDec
   };
 }
 
+test("lofts an elliptic column with a quarter turn between its stations", () => {
+  const ring = (at: number, scale: number, curve?: Sketch.ISection<Dimension>["curve"]) =>
+    Sketch.section<Dimension>(scaled<Dimension>(at, { dimension: "height" }), [{
+      center: { x: 0, y: 0 },
+      radii: {
+        x: scaled<Dimension>(scale, { dimension: "width" }),
+        y: scaled<Dimension>(0.5 * scale, { dimension: "width" }),
+      },
+      from: 0, to: 360, start: { mark: "east" }, segments: 16,
+    }], curve);
+  const form = Sketch.loft([
+    ring(-0.5, 0.5, { quarter: "start", segments: 3 }),
+    ring(0.5, 0.25),
+  ]);
+  const model = column(0.4, 1, 29);
+  const high = Detail.apply(model, { detail: "high", drawings: [{ part: "stone", form }] });
+  assertArchetypeDetail(model, high);
+  const geometry = prepareArchetype(high).model.parts[0]!.geometry;
+  assert.ok(geometry.type === "mesh");
+  // At 30 degrees the height is halfway up and the radius has closed by 1 - cos(30 degrees).
+  const positions = geometry.mesh.positions;
+  let reach = 0;
+  for (let i = 0; i < positions.length; i += 3)
+    if (Math.abs(positions[i + 1]!) <= 1e-12) reach = Math.max(reach, positions[i]!);
+  assert.ok(Math.abs(reach - (0.1 + 0.05 * Math.sqrt(3))) < 1e-9);
+});
+
 test("lofts an unlisted column through symbolic cross sections at two aspect ratios", () => {
   const ring = (at: number, share: number) => {
     const x = scaled(share, { dimension: "width" } as const);
@@ -79,6 +106,28 @@ function drawn(form: IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.IFo
   });
 }
 const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-9;
+
+test("padded blocks and tubes retain raw expressions and invalid measures for Geometry", () => {
+  const block = { width: WIDTH, height: HEIGHT, depth: 0.2, round: 0.04, corner: -0.01 };
+  assert.deepEqual(Sketch.padded<Dimension>(block), { type: "padded", ...block });
+  const tube = {
+    start: { x: 0, y: HEIGHT, z: 0 }, radius: 0.01, setback: -0.02,
+    runs: [{ toward: { x: 3, y: 0, z: 0 }, length: WIDTH }],
+  };
+  assert.deepEqual(Sketch.tube<Dimension>(tube), { type: "tube", ...tube });
+});
+
+test("a padded block has sharp end corners once the inset consumes the corner radius", () => {
+  for (const corner of [0.025, 0.03]) {
+    const form = Sketch.padded<Dimension>({ width: WIDTH, height: HEIGHT, depth: 0.2, round: 0.03, corner });
+    for (const [width, height, points] of drawn(form))
+      for (const end of [-height / 2, height / 2])
+        for (const x of [-1, 1])
+          for (const z of [-1, 1])
+            assert.ok(points.some(([px, py, pz]) =>
+              near(px!, x * (width / 2 - 0.03)) && near(py!, end) && near(pz!, z * 0.07)));
+  }
+});
 
 test("a padded block may lie along X with corners of their own radius", () => {
   const form = Sketch.padded<Dimension>({ width: HEIGHT, height: WIDTH, depth: 0.2, along: "x", round: 0.02, corner: 0.05 });

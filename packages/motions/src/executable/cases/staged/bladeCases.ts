@@ -124,7 +124,7 @@ function onDisplay(): IStagedCase {
     seconds: 2, things: () => [bladeAct.thing("sword")],
     does: () => [
       ...bladeAct.held({ thing: "sword" }),
-      AutoMovieMotionStriking.guard({ id: "guard", location: here(), from: BEGIN, goes: null, arrives: 0.45, lasts: 0.55, sways: [], looks: [], stance: UNSTATED, raises: [{ end: onPart("sword"), target: place, hold: propAct.ANYHOW, arrives: 0.45, stance: UNSTATED }] }),
+      AutoMovieMotionStriking.guard({ id: "guard", location: here(), from: BEGIN, goes: null, arrives: 0.45, lasts: 0.55, sways: [], looks: [], stance: UNSTATED, raises: [{ end: onPart("sword"), target: place, hold: propAct.ANYHOW, arrives: "guard", stance: UNSTATED }] }),
       propAct.home(at("guard/end")), seen.apart(onPart("sword"), place, ["guard/arrival", "guard/end"], { most: 0.03 }),
     ],
   });

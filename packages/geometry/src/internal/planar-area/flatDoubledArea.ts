@@ -1,5 +1,5 @@
 import { hypotBinary64 } from "../binary64/binary64Operations";
-import { planarRounding } from "./planarRounding";
+import { nestedCoordinateRounding } from "../scalar-arithmetic/nestedCoordinateRounding";
 
 /**
  * Twice the area that rounding can give a ring without area, in square units.
@@ -16,12 +16,22 @@ export function flatDoubledArea<
   x: X,
   y: Y,
 ): number {
+  if (!points.length) return 0;
+  const firstX: number = points[0]![x];
+  const firstY: number = points[0]![y];
+  let reach: number = Math.max(Math.abs(firstX), Math.abs(firstY));
+  let lastX: number = firstX;
+  let lastY: number = firstY;
   let perimeter: number = 0;
-  for (let index: number = 0; index < points.length; ++index) {
-    const from: Readonly<Record<X | Y, number>> = points[index]!;
-    const to: Readonly<Record<X | Y, number>> =
-      points[index + 1 < points.length ? index + 1 : 0]!;
-    perimeter += hypotBinary64(to[x] - from[x], to[y] - from[y]);
+  for (let i: number = 1; i < points.length; ++i) {
+    const point = points[i]!;
+    const px: number = point[x];
+    const py: number = point[y];
+    reach = Math.max(reach, Math.abs(px), Math.abs(py));
+    perimeter += hypotBinary64(px - lastX, py - lastY);
+    lastX = px;
+    lastY = py;
   }
-  return 2 * planarRounding(points, x, y) * perimeter;
+  perimeter += hypotBinary64(firstX - lastX, firstY - lastY);
+  return 2 * nestedCoordinateRounding(reach) * perimeter;
 }

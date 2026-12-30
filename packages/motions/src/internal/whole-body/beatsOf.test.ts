@@ -18,10 +18,11 @@ test.each([8, 16])("share one measured leg per placement tolerance across %i act
     const seat = onPart("mount", "seat");
     const acts = [
       AutoMovieMotionBow.bow({ ...start, id: "bow", still: 0.3, lowers: 0.7, stays: 0.4, rises: 0.6, degrees: 35, tolerance: 3 }),
-      AutoMovieMotionSeat.sit({ ...start, id: "sit", on: seat, seconds: { lowers: 0.7, sits: 0.5 } }),
+      AutoMovieMotionSeat.sit({ ...start, id: "sit", on: seat, seconds: { lowers: 0.7, sits: 0.5 }, lowerLean: 0.13, lowerShare: 0.65, leans: 0 }),
       AutoMovieMotionDance.steps({
-        ...start, id: "dance", by: "scene", lift: 0.03, air: 0.2, closes: 0.4,
-        steps: [{ name: "one", at: 1, side: "left", foot: { x: 0.2 } }, { name: "two", at: 2, side: "right", foot: { x: 0.2 } }],
+        ...start, id: "dance", by: "scene", lift: 0.03, closes: 0.4, endFacing: 0,
+        opening: { left: "off one", right: "off two" },
+        steps: [{ name: "one", at: 1, side: "left", until: null, foot: { x: 0.2 }, air: 0.2, bears: "Sole", facing: 0 }, { name: "two", at: 2, side: "right", until: null, foot: { x: 0.2 }, air: 0.2, bears: "Sole", facing: 0 }],
       }),
       AutoMovieMotionMount.mount({
         ...start, id: "mount", on: seat, side: "left", holds: [], step: null,

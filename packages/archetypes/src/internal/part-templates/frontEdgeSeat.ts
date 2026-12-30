@@ -14,7 +14,7 @@ export function frontEdgeSeat(
   at: IStandingBodies.Point,
   width: IStandingBodies.Measure,
   depth: IStandingBodies.Measure,
-  turn: IStandingBodies.Turn = PART_FRAMES.IDENTITY,
+  turn: IStandingBodies.IPlace["turn"] = PART_FRAMES.IDENTITY,
 ): IStandingBodies.ISite {
   return {
     at,

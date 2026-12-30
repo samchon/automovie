@@ -156,7 +156,7 @@ export function prepareHumanAppearanceMount(
       if (draw !== undefined) {
         hair.show(draw);
         hairFindings = [
-          ...(settled?.findings ?? []), ...(draw?.crop.findings ?? []), ...shade.show(draw?.crop ?? null),
+          ...(settled?.findings ?? []), ...(draw?.crop.findings ?? []), ...shade.show(draw),
         ];
       }
       hair.detail(distance);

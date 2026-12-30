@@ -15,5 +15,9 @@ describe("end of the white of an eye", (): void => {
     assert.deepEqual(at(63), wall);
     assert.ok(at(50)[2]! < 1 && at(50)[2]! > wall[2]!);
     assert.ok(tint.every((value: number): boolean => value === 1));
+    const released = fadeHumanSclera(tint, size, 0.1, 2, wall, true);
+    assert.notEqual(faded.buffer, tint.buffer);
+    assert.equal(released.buffer, tint.buffer);
+    assert.deepEqual(released, faded);
   });
 });

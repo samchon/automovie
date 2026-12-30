@@ -5,7 +5,6 @@ import { ANIMAL_DETAILS } from "../animal-detail/ANIMAL_DETAILS";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { dressModel } from "../detail-forms/dressModel";
 import { declareJointedBuild } from "../jointed-legs/declareJointedBuild";
-import { strayRides } from "../jointed-legs/strayRides";
 import { SPIDER_BUILD } from "./SPIDER_BUILD";
 import { SPIDER_COLORS } from "./SPIDER_COLORS";
 import { SPIDER_UNITS } from "./SPIDER_UNITS";
@@ -34,7 +33,6 @@ export function createSpiderArchetype(
         length: "The spider has a body.",
         mass: "The spider weighs something.",
       }),
-      constraints: strayRides(made),
     },
     ...declareJointedBuild<
       AutoMovieArchetypeSpider.Dimension,

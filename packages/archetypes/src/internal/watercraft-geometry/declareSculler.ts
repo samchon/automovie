@@ -64,7 +64,7 @@ export function declareSculler(
         part: null,
         axes: "model",
         offset: {
-          x: scaled(0.5 * sign, own("span")),
+          x: scaled(scaled<never>(0.5, sign), own("span")),
           y: sum(height, up),
           z: difference(sum(at, fore), own("lockAstern")),
         },
@@ -116,7 +116,7 @@ export function declareSculler(
         size: [place.railWide, place.railHigh, run],
         on: {
           part: null,
-          offset: { x: 0.5 * sign * place.railsApart, y: railUnder, z: boardAft },
+          offset: { x: scaled<never>(scaled<never>(0.5, sign), place.railsApart), y: railUnder, z: boardAft },
         },
         by: { y: "min", z: "min" },
         ...carbon,
@@ -138,7 +138,7 @@ export function declareSculler(
           on: {
             part: null,
             offset: {
-              x: scaled(0.5 * scull.sign, own("plateSpacing")),
+              x: scaled(scaled<never>(0.5, scull.sign), own("plateSpacing")),
               y: difference(top, own("heelDrop")),
               z: difference(at, own("heelAstern")),
             },
@@ -214,7 +214,7 @@ export function declareSculler(
         id: `${station}-foot-bar`,
         shape: {
           type: "strut",
-          radius: place.bar / 2,
+          radius: scaled<never>(0.5, place.bar),
           from: footBarEnd(station, "Left"),
           to: footBarEnd(station, "Right"),
         },
@@ -222,22 +222,22 @@ export function declareSculler(
       },
       ...sculls.flatMap((scull, k): Part[] => [
         // Two stays from the gunwale meet at the lock's shank.
-        ...[rigger.fore, -rigger.aft].map(
+        ...[rigger.fore, scaled<never>(-1, rigger.aft)].map(
           (fore, stay): Part => ({
             id: `${scull.name}-rigger-${stay}`,
             shape: {
               type: "strut",
-              radius: rigger.thick / 2,
+              radius: scaled<never>(0.5, rigger.thick),
               from: {
                 part: null,
                 offset: {
                   // The middle of the gunwale's thickness.
-                  x: scaled((scull.sign * section.rim * (1 + section.inner)) / 4, own("beam")),
+                  x: scaled({ operator: "/" as const, left: scaled<never>(scaled<never>(scull.sign, section.rim), sum<never>(1, section.inner)), right: 4 }, own("beam")),
                   y: own("rim"),
                   z: sum(at, fore),
                 },
               },
-              to: scull.about(-rigger.under, 0),
+              to: scull.about(scaled<never>(-1, rigger.under), 0),
             },
             ...carbon,
           }),
@@ -275,12 +275,12 @@ export function declareSculler(
       // The stays are bolted through the gunwale and meet round the lock's shank.
       ...sculls.map(({ name }) => ({
         parts: ["shell", `${name}-rigger-0`, `${name}-rigger-1`, `lock-${name}-shank`],
-        depth: larger(rigger.thick / 2, rigger.shank / 2),
+        depth: larger(scaled<never>(0.5, rigger.thick), scaled<never>(0.5, rigger.shank)),
       })),
       // The footplates rest on the middle of the bar behind them.
       {
         parts: ["shell", `${station}-foot-bar`, ...sculls.map(({ name }) => `${name}-footplate`)],
-        depth: place.bar / 2,
+        depth: scaled<never>(0.5, place.bar),
       },
     ],
     connections: boxes.connections,
@@ -333,10 +333,13 @@ export function declareSculler(
             rides: `${name}Sweep`,
           },
           {
-            // About the scull's own line, which runs outboard.
+            // Both blades turn about the shaft toward +X. Its local Y runs outboard.
             id: `${name}Feather`,
             kind: "hinge",
-            at: { part: `${name}-shaft` },
+            at: {
+              part: `${name}-shaft`,
+              facing: { out: { x: 0, y: sign, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+            },
             travel: 90,
             carries: [`${name}-blade`],
             rides: `${name}Dip`,

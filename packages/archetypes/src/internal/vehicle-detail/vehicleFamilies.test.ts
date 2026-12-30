@@ -24,6 +24,7 @@ import { AutoMovieArchetypeDoubleScull as DoubleScull } from "../../models/vehic
 import { AutoMovieArchetypeKayak as Kayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
 import { AutoMovieArchetypeScenicShip as ScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import { assertArchetypeDetail } from "../test/archetypes/assertArchetypeDetail";
+import { separateModelDrawings } from "../test/archetypes/separateModelDrawings";
 import { assertDetailSelection } from "../test/archetypes/assertDetailSelection";
 import { BOAT_DRESS } from "./BOAT_DRESS";
 import { CABLE_CAR_DRESS } from "./CABLE_CAR_DRESS";
@@ -135,7 +136,7 @@ const FAMILIES: Readonly<Record<string, IFamily>> = {
 for (const [name, { create, shows, state, hull }] of Object.entries(FAMILIES))
   test(`high detail shows the parts of the ${name} and moves none of them`, (): void => {
     const high = create({ detail: "high" });
-    const drawn = high.drawings!.map(({ part }) => typeof part === "string" ? part : part.path[0]!);
+    const drawn = separateModelDrawings(high).drawings.map(({ part }) => typeof part === "string" ? part : part.path[0]!);
     const states = state === undefined ? [] : [state];
     if (hull) {
       assert.deepEqual(create({ detail: "low" }), create({}));
@@ -143,6 +144,63 @@ for (const [name, { create, shows, state, hull }] of Object.entries(FAMILIES))
       assert.deepEqual(shows.filter((part) => ![...result.drawn].some((id) => part.test(id))), []);
     } else {
       assert.deepEqual(shows.filter((part) => !drawn.some((id) => part.test(id))), []);
-      assertDetailSelection(create, drawn[0]!, states);
+      const result = assertDetailSelection(create, drawn[0]!, states);
+      assert.deepEqual(shows.filter((part) => ![...result.drawn].some((id) => part.test(id))), []);
     }
   });
+
+test("each main blade has a grip on the rotor head and turns with the rotor", () => {
+  const hubs = [2, 3].map((blades) => {
+    const params = {
+      ...AIR_INPUTS.helicopter,
+      build: { mainRotor: { ...Helicopter.BUILD.mainRotor, blades } },
+    };
+    const { detailed, drawn } = assertArchetypeDetail(
+      Helicopter.create(params, 1),
+      Helicopter.create({ ...params, detail: "high" }, 1),
+      [{ mainRotor: [90] }],
+    );
+    assert.deepEqual([...drawn].filter((name) => /^rotor-blade-\d+$/.test(name)).sort(),
+      Array.from({ length: blades }, (_, i) => `rotor-blade-${i}`));
+    const hub = detailed.find(({ name }) => name === "rotor-hub")!;
+    assert.ok(hub.geometry.type === "mesh");
+    return hub.geometry.mesh.positions.length;
+  });
+  assert.ok(hubs[1]! > hubs[0]!);
+});
+
+test("both bells keep the selected length, mouth and wall in high detail", () => {
+  const engine = { ...Spacecraft.BUILD.engine, length: 0.62, mouth: 0.34, wall: 0.025 };
+  const params = {
+    length: 8, width: 4, cabinHeight: 2.75, hatchWidth: 1.4, hatchHeight: 2.1, walkwayLength: 3,
+    engines: true, build: { engine },
+  };
+  const { detailed } = assertArchetypeDetail(
+    Spacecraft.create(params, 18), Spacecraft.create({ ...params, detail: "high" }, 18),
+  );
+  for (const side of ["port", "starboard"]) {
+    const { geometry } = detailed.find(({ name }) => name === `engine-${side}`)!;
+    assert.ok(geometry.type === "mesh");
+    const points = geometry.mesh.positions;
+    const radii: number[] = [];
+    for (let i = 0; i < points.length; i += 3)
+      if (Math.abs(points[i + 1]! - engine.length) <= 1e-12)
+        radii.push(Math.hypot(points[i]!, points[i + 2]!));
+    assert.ok(Math.abs(Math.max(...radii) - engine.mouth) <= 1e-12);
+    assert.ok(Math.abs(Math.min(...radii) - (engine.mouth - engine.wall)) <= 1e-12);
+  }
+});
+
+test("the cable grip takes all three proportions from the selected hanger", () => {
+  const params = {
+    ...CableCar.REFERENCE,
+    hangerDiameter: 0.1,
+    build: { grip: { width: 2, height: 1.6, depth: 3 } },
+  };
+  const { extent } = assertArchetypeDetail(
+    CableCar.create(params), CableCar.create({ ...params, detail: "high" }), [{ hanger: [20] }],
+  );
+  const { base } = extent("grip");
+  for (const [axis, size] of [0.2, 0.16, 0.3].entries())
+    assert.ok(Math.abs(base[axis + 3]! - base[axis]! - size) <= 1e-12, String(axis));
+});

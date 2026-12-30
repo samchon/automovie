@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShavingRazor } from "../../models/props/tool/AutoMovieArchetypeShavingRazor";
-import { builtCount } from "../authored-measures/builtCount";
 import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -46,7 +46,8 @@ export function declareShavingRazorPart(
   const { bladeLength, bladeDepth, bladeField } = { ...build, ...params.build };
   const rise: Measure = params.bladeRise ?? CARTRIDGE.bladeRise;
   const stated: number = params.blades ?? CARTRIDGE.blades;
-  const blades: number = builtCount(stated, 1);
+  const blades = { dimension: "{blade.count}" };
+  const index = { dimension: "{blade}" };
   const radius: Measure = scaled<string>(0.5, size.width);
   const root: Measure = difference<string>(length, headLength);
   const middle: Measure = sum<string>(root, scaled<string>(0.5, headLength));
@@ -67,21 +68,12 @@ export function declareShavingRazorPart(
     },
   );
   return declareObjectPart({
-    counts: {
-      blades: { count: stated, least: 1, reason: "The cartridge cuts with at least one blade." },
-    },
-    kg,
-    pieces: {
-      head: boxPiece([headWidth, headHeight, headLength], {
-        matter: "plastic",
-        on: "pivot",
-        at: [0, scaled<string>(0.5, headHeight), middle],
-        bevel: scaled<string>(0.08, headLength),
-      }),
-      ...Object.fromEntries(
-        Array.from({ length: blades }, (_, index) => [
-          `blade${index}`,
-          boxPiece(
+    groups: [{
+      index: "blade",
+      count: { name: "blades", value: stated, least: 1, reason: "The cartridge cuts with at least one blade." },
+      each: {
+        pieces: {
+          "blade{blade}": boxPiece(
             [scaled<string>(bladeLength, headWidth), rise, scaled<string>(bladeDepth, headLength)],
             {
               matter: "steel",
@@ -91,13 +83,25 @@ export function declareShavingRazorPart(
                 sum<string>(headHeight, scaled<string>(0.5, rise)),
                 sum<string>(
                   middle,
-                  scaled<string>(((index + 0.5) / blades - 0.5) * bladeField, headLength),
+                  scaled<string>(
+                    difference<string>(quotient<string>(sum<string>(index, 0.5), blades), 0.5),
+                    scaled<string>(bladeField, headLength),
+                  ),
                 ),
               ],
             },
           ),
-        ]),
-      ),
+        },
+      },
+    }],
+    kg,
+    pieces: {
+      head: boxPiece([headWidth, headHeight, headLength], {
+        matter: "plastic",
+        on: "pivot",
+        at: [0, scaled<string>(0.5, headHeight), middle],
+        bevel: scaled<string>(0.08, headLength),
+      }),
       ...handle.pieces,
     },
     components: handle.components,

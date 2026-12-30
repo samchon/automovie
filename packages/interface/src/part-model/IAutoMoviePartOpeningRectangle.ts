@@ -1,4 +1,4 @@
-/** A cut with its bottom midpoint at the opening's origin. */
+/** A rectangular cut centred on the opening's vertical axis. */
 export interface IAutoMoviePartOpeningRectangle {
   readonly type: "rectangle";
 
@@ -10,9 +10,15 @@ export interface IAutoMoviePartOpeningRectangle {
   readonly width: number;
 
   /**
-   * Height above the origin along local +Y in metres.
+   * Height from the sill along local +Y in metres.
    *
    * @exclusiveMinimum 0
    */
   readonly height: number;
+
+  /**
+   * Signed offset of the bottom edge from the opening's origin along local
+   * +Y in metres. Omit for zero. Only the cut moves, leaving the mount fixed.
+   */
+  readonly sill?: number;
 }

@@ -57,7 +57,7 @@ export function declareSpeciesPart(props: {
     radii: Object.fromEntries(
       Object.entries(row.girths ?? {}).map(([bar, girth]): [string, Measure] => [
         `${bar}Radius`,
-        M.times(girth / (2 * Math.PI), scale),
+        M.times(M.over(girth, M.times(2, Math.PI)), scale),
       ]),
     ),
     saddleBehind: params.saddleBehind,

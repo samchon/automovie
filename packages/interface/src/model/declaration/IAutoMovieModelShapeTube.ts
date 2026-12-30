@@ -60,6 +60,15 @@ export namespace IAutoMovieModelShapeTube {
     inner?: number;
 
     /**
+     * Join this station to the next higher one along an elliptical
+     * meridian. Omit on the last station. Without an ellipse, both
+     * radii vary linearly with height up to the next station.
+     *
+     * The intermediate stations are formed before rounding outer edges.
+     */
+    ellipse?: IEllipse;
+
+    /**
      * Rounds the outer edge of the wall at this station; sharp when absent.
      *
      * The arc touches both faces that meet at the edge. At the first and last
@@ -67,6 +76,38 @@ export namespace IAutoMovieModelShapeTube {
      * shape.
      */
     round?: IRound;
+  }
+
+  /**
+   * Equal angular steps between two stations, shared by both wall faces.
+   * Measure the fraction `t` of the span from `widest` toward the other end.
+   * For span `A`, the fraction of the height change is `sin(tA) / sin(A)`.
+   * The fraction of each radius change is `(sin(tA/2) / sin(A/2))²`.
+   * At zero degrees these fractions are `t` and `t²`, respectively.
+   * Both endpoints keep their stated heights and radii.
+   */
+  export interface IEllipse {
+    /**
+     * Angular span in the plane through the axis, in degrees.
+     *
+     * @minimum 0
+     * @maximum 90
+     */
+    readonly degrees: number;
+
+    /**
+     * End at angle zero, where the meridian is tangent to the axis
+     * direction. `start` is the lower station and `finish` the higher.
+     */
+    readonly widest: "start" | "finish";
+
+    /**
+     * Number of equal steps. One joins the endpoints directly.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly intervals: number;
   }
 
   /** A circular arc that takes the place of an outer edge. */

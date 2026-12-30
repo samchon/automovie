@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -92,11 +93,13 @@ function declareLanding(
   const door = quantity<Dimension>("door");
   const height = quantity<Dimension>("height");
   const doorHeight = quantity<Dimension>("doorHeight");
-  const layers: number = 1 +
-    Math.max(...elevatorLeaves(leaves).map((
-    { layer },
-  ) => layer));
-  const face = scaled(layers, sum(leaf, quantity<Dimension>("leafGap")));
+  const layers = elevatorLeaves(leaves).reduce<IAutoMovieModelDeclaration.IExpression<Dimension>>(
+    (count, { layer }) => larger<Dimension>(count, sum<Dimension>(layer, 1)),
+    0,
+  );
+  const face = {
+    operator: "*", left: layers, right: sum(leaf, quantity<Dimension>("leafGap")),
+  } as const;
   return [
     {
       id: "landing-head",
@@ -115,8 +118,8 @@ function declareLanding(
       [side, sign, inner],
     ): IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension> => ({
       id: `landing-${side}`,
-      size: [sum(scaled(0.5, difference(quantity<Dimension>("width"), door)), wall - sign * aside), height, wall],
-      on: { part: null, offset: { x: sum(scaled<Dimension>(sign / 2, door), aside), z: face } },
+      size: [sum(scaled(0.5, difference(quantity<Dimension>("width"), door)), difference<Dimension>(wall, scaled<Dimension>(sign, aside))), height, wall],
+      on: { part: null, offset: { x: sum(scaled<Dimension>(scaled<never>(sign, 0.5), door), aside), z: face } },
       by: { x: inner, y: "min", z: "min" },
       color,
       roughness: ELEVATOR_ROUGHNESS.landing,

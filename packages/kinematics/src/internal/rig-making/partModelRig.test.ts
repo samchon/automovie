@@ -1,6 +1,6 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryModel } from "@automovie/geometry";
-import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
+import type { IAutoMovieModelLine, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 import { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceProof, AutoMoviePhysicsContentsWeighing } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -47,6 +47,46 @@ const tankAssembly = (density: number): IAutoMoviePartAssembly => ({
 });
 
 describe("partModelRig", (): void => {
+  test.each([8, 16])("%i drawing sites share a named material without invented measurements", (count) => {
+    const assemble = (material: string) => {
+      const cover: IAutoMoviePartLeaf = {
+        ...CUBE,
+        element: { ...CUBE.element, material, weight: { type: "drawing" } },
+        sites: Object.fromEntries(Array.from({ length: count }, (_, i) => [
+          "seat" + i,
+          { frame: { xyz: [0, 0.1, 0], xyzw: [0, 0, 0, 1] },
+            surface: { type: "rectangle", width: 0.2, depth: 0.2 }, material },
+        ])),
+      };
+      const result = AutoMovieGeometryModel.assemblePart({
+        id: "padded",
+        root: { part: {
+          type: "assembly", base: "body",
+          uses: { body: { part: CUBE }, cover: { part: cover } },
+          sites: Object.fromEntries(Array.from({ length: count }, (_, i) => [
+            "top" + i, { use: "cover", name: "seat" + i },
+          ])),
+          joins: { join: {
+            type: "fixed", from: { use: "body", name: "top" }, to: { use: "cover", name: "base" },
+          } },
+        } },
+      });
+      assert.ok(result.success);
+      const made = partModelRig(result.value);
+      assert.ok(made.success);
+      const rig = made.value;
+      assert.equal(rig.links[0]!.solids.length, 1);
+      assert.equal(rig.sites?.filter((site) => site.material === material).length, count);
+      const admitted = AutoMovieKinematicsRigAdmission.admit({ rig });
+      assert.ok(admitted.success, admitted.success ? "" : JSON.stringify(admitted.errors[0]));
+      assert.deepEqual(rig.materials?.filter(({ id }) => id === material), [{ id: material }]);
+      return rig;
+    };
+    const first = assemble("coverA");
+    assert.notDeepEqual(assemble("coverB"), first);
+    assert.deepEqual(assemble("coverA"), first);
+  });
+
   test("a weightless collider stays on its weighed link and unknown mass stays unknown", () => {
     const compiled = AutoMovieGeometryModel.assemblePart({
       id: "covered",
@@ -97,6 +137,19 @@ describe("partModelRig", (): void => {
     assert.ok(made.value.joints?.some(({ id }) => id === target));
     assert.equal(made.value.controls?.swing?.target, target);
     assert.equal(made.value.controls?.swing?.axisId, axisId);
+
+    const expected = axisId === undefined ? { target } : { target, axisId };
+    const names = ["__proto__", "constructor", "toString"];
+    const literal = partModelRig({
+      ...compiled.value,
+      controls: Object.fromEntries(names.map((name) => [name, compiled.value.controls.swing!])),
+    });
+    assert.ok(literal.success && literal.value.controls);
+    assert.deepEqual(Object.keys(literal.value.controls), names);
+    assert.equal(Object.getPrototypeOf(literal.value.controls), Object.prototype);
+    for (const name of names)
+      assert.deepEqual(literal.value.controls[name], expected);
+    assert.deepEqual(partModelRig(compiled.value).value.controls, made.value.controls);
   });
 
   test("includes measured fills in link contents, rest mass and centre of mass, and responds to density edits", (): void => {
@@ -678,5 +731,78 @@ describe("partModelRig", (): void => {
       ),
     );
     assert.deepEqual(stagedOverTurned, stagedOverUpright);
+  });
+
+  test("assembles and lowers a hinged roller guided taut line with drive through partModelRig and RigAdmission (#8853)", () => {
+    const rollerAssembly = (
+      flat: boolean,
+      drive: IAutoMovieModelLine.IDrive | undefined,
+    ): IAutoMoviePartAssembly => ({
+      type: "assembly",
+      base: "support",
+      totalKg: 2.1,
+      uses: {
+        support: { part: CUBE },
+        roller: { part: CUBE },
+      },
+      joins: {
+        spin: {
+          type: "hinge",
+          from: { use: "support", name: "base" },
+          to: { use: "roller", name: "base" },
+          range: [-180, 180],
+        },
+      },
+      lines: {
+        belt: {
+          from: { at: { use: "support", name: "base" }, offset: [-1, 0, 0.18] },
+          to: { at: { use: "support", name: "base" }, offset: [1, 0, 0.18] },
+          through: [{
+            at: { at: { use: "roller", name: "base" } },
+            round: {
+              radius: 0.2,
+              clearance: 0,
+              axis: { x: 0, y: 1, z: 0 },
+              ...(drive !== undefined ? { drive } : {}),
+            },
+          }],
+          ...(flat
+            ? { section: { width: 0.01, thickness: 0.004, across: { x: 0, y: 1, z: 0 } } }
+            : { radius: 0.002 }),
+          length: 2,
+          share: 1,
+          matter: { stretch: 250, bend: 0, twist: 0.001, damping: 0.1, source: "test" },
+        },
+      },
+    });
+
+    for (const flat of [false, true]) {
+      for (const drive of [undefined, { friction: 0 }, { friction: 0.4, sliding: 0.3 }] as const) {
+        const compiled = AutoMovieGeometryModel.assemblePart({
+          id: "roller-drive",
+          root: { part: rollerAssembly(flat, drive) },
+        });
+        assert.ok(compiled.success, JSON.stringify(compiled));
+        const made = AutoMovieKinematicsRigMaking.partModel(compiled.value);
+        assert.ok(made.success, JSON.stringify(made));
+        const [cord] = made.value.loose ?? [];
+        assert.ok(cord?.type === "cord");
+        assert.ok(cord.begin !== undefined);
+        assert.equal(cord.begin.length, cord.rest.length);
+        assert.equal(cord.guides?.length, 1);
+        const guide = cord.guides![0]!;
+        assert.equal(guide.radius, 0.2);
+        assert.deepEqual(guide.drive, drive);
+        assert.ok(nclose(cord.density, 0.1 / 2, 1e-6));
+        const admitted = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: made.value }));
+        assert.equal(admitted.rig.loose?.length, 1);
+      }
+      // Negative control: negative friction rejected cleanly during assembly.
+      const bad = AutoMovieGeometryModel.assemblePart({
+        id: "roller-drive-bad",
+        root: { part: rollerAssembly(flat, { friction: -0.1 }) },
+      });
+      assert.equal(bad.success, false);
+    }
   });
 });

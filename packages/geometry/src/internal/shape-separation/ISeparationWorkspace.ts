@@ -1,12 +1,29 @@
 import type { IHullSegmentWorkspace } from "../convex-hull/physical-hull/hullSegment/IHullSegmentWorkspace";
+import type { ISeparationGap } from "./ISeparationGap";
+import type { prepareFacetSupport } from "./prepareFacetSupport";
 
 /** Buffers that separation reads share one after another. */
 export interface ISeparationWorkspace {
-  /** Outward binary64 bounds and nearest signed gap for two placed spheres. */
+  /** Large fixed vertex sets first indexed when a pair needs many face projections. */
+  facetSupports?: WeakMap<Float64Array, ReturnType<typeof prepareFacetSupport>>;
+  /** Whether the current query supplied both directed bounds, even on rejection. */
+  certified: boolean;
+  /**
+   * Metres by which the true gap may lie below the one just written, zero for a certified query
+   * and infinite where nothing bounds it. A rejected query leaves no such bound.
+   */
+  under: number;
+  /** The same above it. */
+  over: number;
+  /** Stable comparison data for overlapping noncollapsed intervals. */
+  exact?: ISeparationGap;
+  /** Outward binary64 bounds and nearest signed gap of the current certified query. */
   readonly sphere: { near: number; far: number; distance: number };
   readonly simplex: IHullSegmentWorkspace;
   /** The rotation by rows and the translation that carry B's frame into A's. */
   readonly relative: Float64Array;
+  /** Two placements relative to one common origin for widely translated cores. */
+  readonly rebased: Float64Array;
   /** The axis of B's capsule in A's frame. */
   readonly axis: Float64Array;
   /** Where the capsules of both cores come closest along their axes. */

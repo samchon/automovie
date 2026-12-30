@@ -1,5 +1,5 @@
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
-import type { IAutoMovieRenderDrawSubject } from "@automovie/render";
+import { AutoMovieRenderCaptureRecord, type IAutoMovieRenderDrawSubject } from "@automovie/render";
 
 import { HUMAN_CAPTURE_PEOPLE } from "../../../executable/capture/HUMAN_CAPTURE_PEOPLE";
 import type { IHumanCapturePerson } from "../../../executable/capture/IHumanCapturePerson";
@@ -11,6 +11,7 @@ import { F_FINISHED_PARAMETERS } from "../../../executable/capture/skin-appearan
 import { createHumanCommissionedSubject } from "../../../executable/createHumanCommissionedSubject";
 import { subjects as shapeSubjects } from "../../../executable/shapeSubjects";
 import { HUMAN_TEST_PEOPLE } from "./HUMAN_TEST_PEOPLE";
+import { repeatHumanHeadViews } from "./repeatHumanHeadViews";
 
 /**
  * Offer a studio portrait only when the person has an authored finish.
@@ -24,9 +25,10 @@ import { HUMAN_TEST_PEOPLE } from "./HUMAN_TEST_PEOPLE";
  * state no ages, so the list below states that they are adults. The child belongs
  * to the numerical checks alone.
  *
+ * @param record Optional earlier head record.json passed through capture --props.
  * @internal
  */
-export function subjects(): Readonly<Record<string, IAutoMovieRenderDrawSubject>> {
+export function subjects(record?: unknown): Readonly<Record<string, IAutoMovieRenderDrawSubject>> {
   const offered: Record<string, IAutoMovieRenderDrawSubject> = {};
   function clay(name: string, pose: "head" | "mannequin", person: IHumanCapturePerson): void {
     const bare = { ...person, parameters: bareHumanParameters(person.parameters) };
@@ -67,5 +69,11 @@ export function subjects(): Readonly<Record<string, IAutoMovieRenderDrawSubject>
   for (const [name, { parameters }] of Object.entries(HUMAN_CAST)) {
     offer(name, { parameters });
   }
-  return offered;
+  if (record === undefined || record === null) return offered;
+  const earlier = AutoMovieRenderCaptureRecord.comparison(record);
+  const subject = typeof record === "object" && "subject" in record ? record.subject : undefined;
+  const name = subject && typeof subject === "object" && "name" in subject ? subject.name : undefined;
+  if (!earlier || typeof name !== "string" || !name.endsWith("@head") || !Object.hasOwn(offered, name))
+    throw new Error("Expected an earlier record of a head in this survey.");
+  return { [name]: repeatHumanHeadViews(offered[name]!, earlier.rows) };
 }

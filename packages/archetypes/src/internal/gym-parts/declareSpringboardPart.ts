@@ -1,13 +1,13 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
+import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeSpringboard } from "../../models/gym/AutoMovieArchetypeSpringboard";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
-import { builtCount } from "../authored-measures/builtCount";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import { roundRod } from "../part-templates/roundRod";
+import { placedPort } from "../part-templates/placedPort";
 import { dressOf } from "../sport-parts/dressOf";
 import { SPRINGBOARD_BANDS } from "../training-apparatus/SPRINGBOARD_BANDS";
 import { SPRINGBOARD_SHARES } from "../training-apparatus/SPRINGBOARD_SHARES";
@@ -22,13 +22,13 @@ const ALONG_RUN: IStandingBodies.Turn = [0, -Math.SQRT1_2, 0, Math.SQRT1_2];
 /**
  * An arched deck over a flat base, centred on the origin, the run-up along `+Z`.
  *
- * The deck turns down at its run-up edge along `press`. A spring is drawn as two tubes, one on
- * the base and one under the deck, which run into each other as the deck goes down.
+ * The deck turns down at its run-up edge along `press`. Each spring runs from the base to
+ * the underside of the arched deck and shortens as that point descends.
  */
 export function declareSpringboardPart(
   input: AutoMovieArchetypeSpringboard.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const rule = (dimension: "length" | "width" | "height" | "front" | "crest" | "arch"): number =>
+  const rule = (dimension: "length" | "width" | "height" | "front" | "crest" | "arch"): Measure =>
     bandMiddle(SPRINGBOARD_BANDS[dimension]!);
   const {
     length = rule("length"),
@@ -47,7 +47,7 @@ export function declareSpringboardPart(
     massKg = 20,
     material = "composite",
   } = input;
-  const springs: number = builtCount(stated, 1);
+  const springs = { dimension: "{spring.count}" };
   const colors = { ...TRAINING_COLORS.springboard, ...input.colors };
   const back: Measure = M.times(-0.5, length);
   const face = (drop: Measure) => [
@@ -56,38 +56,26 @@ export function declareSpringboardPart(
     { x: crest, y: M.less(height, drop) },
     { x: length, y: M.less(height, drop) },
   ];
-  const lower: Record<string, IStandingBodies.Solid> = {};
-  const upper: Record<string, IStandingBodies.Solid> = {};
-  for (const [row, share] of rows.entries())
-    for (let k: number = 0; k < springs; ++k) {
-      const x: Measure = M.times((k + 0.5) / springs - 0.5, width);
-      const z: Measure = M.plus(back, M.times(share, crest));
-      // The underside of a shallow arch lies over the straight way by a parabola.
-      const under: Measure = M.less(
-        M.plus(
-          M.times(1 - share, front),
-          M.times(share, height),
-          M.times(4 * share * (1 - share), arch),
-        ),
-        deck,
-      );
-      // Three quarters of the way from either end, so that they overlap by half of it.
-      const reach: Measure = M.times(0.75, M.less(under, base));
-      const coil = {
-        material: "steel",
-        color: colors.springs,
-        weight: { type: "drawing" },
-      } as const;
-      const name: string = `spring${row + 1}x${k + 1}`;
-      lower[name] = { ...coil, shape: roundRod(reach, M.times(0.45, spring)), at: [x, base, z] };
-      upper[name] = {
-        ...coil,
-        shape: roundRod(reach, M.times(0.5, spring)),
-        at: [x, under, z],
-        turn: PART_FRAMES.Y_TO_NEG_Y,
-      };
-    }
-  return declareStandingBodies({
+  const ports: Record<string, IAutoMoviePartLeaf.IPort> = {};
+  const sites: Record<string, NonNullable<IAutoMoviePartLeaf["sites"]>[string]> = {};
+  const lines: Record<string, NonNullable<IAutoMoviePartAssembly["lines"]>[string]> = {};
+  const x = M.times(M.less(M.over(M.plus({ dimension: "{spring}" }, 0.5), springs), 0.5), width);
+  for (const [row, share] of rows.entries()) {
+    const run = M.times(share, crest);
+    const name = `spring${row + 1}x{spring.next}`;
+    // In the deck's own frame the run is +X and the gymnast's left is -Z.
+    const { frame } = placedPort({ at: [run, base, M.times(-1, x)] });
+    const project = { type: "enter", toward: [0, 1, 0] } as const;
+    ports[name] = { frame, accepts: "support", project };
+    sites[name] = { frame, project, surface: { type: "point" } };
+    lines[name] = {
+      material: "steel", color: colors.springs, radius: M.times(0.5, spring),
+      from: { at: A.ref("base", "base"), offset: [x, base, M.plus(back, run)] },
+      to: { at: A.ref("deck/deck", name) },
+    };
+  }
+  const contacts = Object.fromEntries(Object.keys(ports).map((name) => [name, A.ref("deck/deck", name)]));
+  const board = declareStandingBodies({
     base: "base",
     bodies: {
       base: {
@@ -100,7 +88,6 @@ export function declareSpringboardPart(
             weight: { type: "allocated" },
             drawing: dressOf(TRAINING_DRESSES.springboard, "base"),
           },
-          ...lower,
         },
       },
       deck: {
@@ -118,7 +105,6 @@ export function declareSpringboardPart(
             color: colors.board,
             weight: { type: "allocated" },
           },
-          ...upper,
         },
         sites: {
           // The level run about the crest, where the board gives most.
@@ -144,6 +130,19 @@ export function declareSpringboardPart(
       },
     },
     totalKg: massKg,
-    counts: { springs: { count: stated, least: 1, reason: "A spring in each row gives the lift." } },
   });
+  return {
+    ...board,
+    groups: [{
+      index: "spring",
+      count: { name: "springs", value: stated, least: 1, reason: "A spring in each row gives the lift." },
+      each: {
+        childPorts: { "deck/deck": ports },
+        childSites: { "deck/deck": sites },
+        sites: contacts,
+        ports: contacts,
+        lines,
+      },
+    }],
+  };
 }

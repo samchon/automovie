@@ -32,3 +32,15 @@ test("places grip inset from the -X edge and face on the upper side", () => {
     assertTriple(site("board", "face").out, [0, 1, 0], "face up");
   });
 });
+
+test("allows an unperforated fabric form with a measured sheet", () =>
+  readObjects({
+    cloth: Palette.part({
+      kind: "cloth", width: 0.28, depth: 0.21, thickness: 0.002, held: 0.06,
+      inset: 0.025, holdLength: 0.04, form: { hole: false, material: "fabric" },
+      sheet: { fabric: { bending: 1e-4 }, source: "woven cloth" },
+    }),
+  }, ({ site }) => {
+    assertTriple(site("cloth", "grip").at, [-0.115, -0.001, 0], "pinch");
+    assertTriple(site("cloth", "face").at, [0.03, 0.001, 0], "working area");
+  }));

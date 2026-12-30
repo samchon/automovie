@@ -42,7 +42,7 @@ export namespace AutoMovieArchetypeSnake {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSnake.Affordance,
-    AutoMovieArchetypeSnake.Dimension
+    AutoMovieArchetypeSnake.DrawKey
   > {
     return declareSnake(params, seed);
   }
@@ -59,6 +59,9 @@ export namespace AutoMovieArchetypeSnake {
 
   /** The drawn length and mass, kilograms. */
   export type Dimension = DrawnDimension | "mass";
+
+  /** Measurements and structural counts checked by the model draw. */
+  export type DrawKey = Dimension | "stations";
 
   /** The model id and any fixed length. */
   export interface IParams
@@ -112,7 +115,7 @@ export namespace AutoMovieArchetypeSnake {
 
   /** Units of the dimensions. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieModelUnit>
+    Record<DrawKey, AutoMovieModelUnit>
   > = SNAKE_UNITS;
 
   /** The corn snake's length band, with its source. */
@@ -136,13 +139,13 @@ export namespace AutoMovieArchetypeSnake {
     readonly headRadius?: PartMeasure;
     readonly radii?: readonly PartMeasure[];
     readonly bend?: PartMeasure;
-    readonly massKg?: number;
+    readonly massKg?: PartMeasure;
     readonly material?: string;
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
 
   /** Declare a pure composable snake part assembly as a serpentine articulated chain. */
-  export function part(params?: IPartParams): IAutoMoviePartAssembly {
-    return declareSnakePart(params);
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareSnakePart(params, REFERENCE);
   }
 }

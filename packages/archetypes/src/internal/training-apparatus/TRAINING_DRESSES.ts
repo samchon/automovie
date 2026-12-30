@@ -1,3 +1,6 @@
+import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
+import { sum } from "../authored-measures/sum";
 import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
@@ -39,12 +42,16 @@ const LAYERS = [0.27, 0.42, 0.57, 0.72, 0.87] as const;
 /** A coil seen at both ends of a rolled mat, whose edge ends at its side. */
 const ROLLED: IDetailForm.Dress = ringForm([
   [0, 0],
-  ...LAYERS.flatMap((at): IDetailForm.Meridian => [[at - 0.05, 0], [at, 0, 0.05], [at + 0.02, 0]]),
+  ...LAYERS.flatMap((at) => [
+    [difference<never>(at, 0.05), 0], [at, 0, 0.05], [sum<never>(at, 0.02), 0],
+  ] as const),
   [0.96, 0],
   [1, 0, 0.04],
   [1, 1, -0.04],
   [0.96, 1],
-  ...[...LAYERS].reverse().flatMap((at): IDetailForm.Meridian => [[at + 0.02, 1], [at, 1, -0.05], [at - 0.05, 1]]),
+  ...[...LAYERS].reverse().flatMap((at) => [
+    [sum<never>(at, 0.02), 1], [at, 1, -0.05], [difference<never>(at, 0.05), 1],
+  ] as const),
   [0, 1],
 ]);
 
@@ -65,8 +72,8 @@ export const TRAINING_DRESSES = {
     ])],
     [/^chain$/, turnedForm([
       [0.5, 0],
-      ...Array.from({ length: 14 }, (_, link): IDetailForm.Meridian =>
-        [[1, (link + 0.2) / 14], [1, (link + 0.7) / 14], [0.45, (link + 0.95) / 14]]).flat(),
+      ...Array.from({ length: 14 }, (_, link): IDetailForm.Meridian<IDetailForm.Length<never>> =>
+        [[1, quotient<never>(sum<never>(link, 0.2), 14)], [1, quotient<never>(sum<never>(link, 0.7), 14)], [0.45, quotient<never>(sum<never>(link, 0.95), 14)]]).flat(),
       [0.5, 1],
     ])],
   ],

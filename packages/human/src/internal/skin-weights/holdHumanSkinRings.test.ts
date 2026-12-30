@@ -6,6 +6,7 @@ import { test } from "vitest";
 
 import { prepareHumanBandAudit } from "../test/skin-rig/prepareHumanBandAudit";
 import { holdHumanSkinRings } from "./holdHumanSkinRings";
+import { humanSkinHolds } from "./humanSkinHolds";
 import { weighSkinRows } from "./weighSkinRows";
 
 const still = { x: 0, y: 0, z: 0, w: 1 };
@@ -249,4 +250,20 @@ test("Test compact corrections on combined bends without moving distant skin", (
     // Halfway to the edge of a single support the C2 polynomial is 7/64.
     assert.ok(Math.abs(solved.value.at([0.1, 1.075, 0])[0] - 7 * lost / 64) < 1e-12);
   }
+});
+
+test("humanSkinHolds keeps chest at axillaHeight and clears upper-arm rings distally by stature share", (): void => {
+  const adult = humanSkinHolds({ axillaHeight: 1244, stature: 1629 });
+  const chest = adult.find((h) => h.bone === "chest")!;
+  const hips = adult.find((h) => h.bone === "hips")!;
+  const left = adult.find((h) => h.bone === "leftUpperArm")!;
+  const right = adult.find((h) => h.bone === "rightUpperArm")!;
+  assert.equal(chest.height, 1.244);
+  assert.ok(nclose(hips.height, 0.6 * 1.629, 1e-12));
+  assert.equal(left.height, right.height);
+  assert.ok(left.height < chest.height - 0.035 && left.height > chest.height - 0.045, String(chest.height - left.height));
+  const child = humanSkinHolds({ axillaHeight: 760, stature: 1000 });
+  const childChest = child.find((h) => h.bone === "chest")!;
+  const childArm = child.find((h) => h.bone === "leftUpperArm")!;
+  assert.ok(nclose((childChest.height - childArm.height) / 1.0, (chest.height - left.height) / 1.629, 1e-12));
 });

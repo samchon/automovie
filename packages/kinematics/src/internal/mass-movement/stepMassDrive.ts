@@ -100,11 +100,11 @@ export function stepMassDrive(
     side: AutoMovieCompilerSide,
   ): readonly AutoMovieKinematicsMassSupport.IContact[] =>
     placeStretchContacts(stretch, second, side);
-  const middle: number = (from + to) / 2;
+  const middle: number = from + seconds / 2;
   const moments: readonly (readonly [second: number, side: AutoMovieCompilerSide])[] =
     [
       [from, "right"],
-      [middle, "right"],
+      [middle, middle === to ? "left" : "right"],
       [to, "left"],
     ];
 

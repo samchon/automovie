@@ -11,13 +11,15 @@ export function pocketMouth(
 ): IAutoMovieGarmentDeclaration.IOpening {
   // Half of the way between the ends, and from there square to it toward the bag.
   const middle = (
-    axis: "x" | "y", other: "x" | "y", aside: number,
+    axis: "x" | "y",
   ): IAutoMovieGarmentDeclaration.Coordinate => ({
     at: 0,
     of: [
       { measure: axis, from: { x: 0, y: 0 }, to: from, times: 1 },
       { measure: axis, from, to, times: 1 / 2 },
-      { measure: other, from, to, times: aside },
+      axis === "x"
+        ? { measure: "y", from: to, to: from, times: gap }
+        : { measure: "x", from, to, times: gap },
     ],
   });
   return {
@@ -30,7 +32,7 @@ export function pocketMouth(
         id: `${id}.lower`,
         allowance,
         opening: id,
-        through: [{ x: middle("x", "y", -gap), y: middle("y", "x", gap) }],
+        through: [{ x: middle("x"), y: middle("y") }],
       },
     ],
   };

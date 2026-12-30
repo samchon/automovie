@@ -4,4 +4,4 @@ Follow the [deterministic arithmetic rules](../../../../../.agents/skills/develo
 
 Rescale lengths by a power of two before multiplying if the product could overflow or underflow.
 
-If the scaled values cannot represent a ratio, report the failure. A rounded zero would hide it.
+If the scaled values cannot represent a ratio, report the failure. Never substitute a rounded zero.

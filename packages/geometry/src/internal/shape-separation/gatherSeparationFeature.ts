@@ -29,9 +29,11 @@ export function gatherSeparationFeature(
   vz: number,
   shiftV: number,
   out: Float64Array,
+  local?: Float64Array,
 ): number {
-  const { vertices, offsets, count, faces, starts, loops, disc } = core;
-  const support: Float64Array = offsets ?? vertices;
+  const { offsets, count, faces, starts, loops, disc } = core;
+  const vertices = local ?? core.vertices;
+  const support: Float64Array = local ?? offsets ?? vertices;
   let offU: number = shiftU, offV: number = shiftV;
   let most: number = -Infinity;
   for (let o: number = 0; o < 3 * count; o += 3)

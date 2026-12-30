@@ -67,6 +67,15 @@ test("pans, tilts and focuses the production gear's camera one apart from anothe
     assertTriple(handle.at, [0.065, 1.26368, -0.43385], "handle");
     assertTriple(handle.along, [0, 12 / 37, 35 / 37], "it runs up to the camera");
     assertTriple(handle.out, [0, 35 / 37, -12 / 37], "the palm comes from above");
+    const moved = site("rig", "panGrip", { pan: 90, tilt: 30 });
+    assertTriple(moved.at, [
+      -0.05832 * sine - 0.43385 * cosine,
+      1.322 - 0.05832 * cosine + 0.43385 * sine,
+      -0.065,
+    ], "the handle follows the drum about the panned axis");
+    assertTriple(moved.along, [
+      (12 * sine + 35 * cosine) / 37, (12 * cosine - 35 * sine) / 37, 0,
+    ], "sleeve axis under pan and tilt");
   }));
 
 test("folds each leg of the production gear's tripod until it hangs straight", () =>

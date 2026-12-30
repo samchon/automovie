@@ -1,7 +1,9 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
+import { buildPart } from "../../internal/test/archetypes/buildPart";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { assertRoundMass } from "../../internal/test/parts/assertRoundMass";
 import { readObjects } from "../../internal/test/parts/readObjects";
@@ -33,6 +35,24 @@ test.each([
 ] as const)("stands the projectile %s at its record's height and mass", (_, part, kg, height) =>
   assertObjectPart(part, { kg, size: [undefined, height, undefined] }),
 );
+
+test("keeps the shaft and reports an invalid count when fletching is specified", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    for (const count of [0, -1, 2.5, 0x1_0000_0000]) {
+      const result = buildPart(compiler, Projectile.part({
+        length: 0.8,
+        fletching: { ...FLETCHING, count },
+      }));
+      assert.deepEqual(result.told, [["count", count]]);
+      assert.deepEqual(result.sites, ["nock", "nockGrip", "shaftGrip", "tip"]);
+      assert.ok(result.parts.every((id) => !id.includes("vane")));
+      assertRoundMass(result.mass, 750 * Math.PI * 0.0055 * 0.0055 * 0.8);
+    }
+  } finally {
+    compiler.close();
+  }
+});
 
 test("gives each kind of projectile every place of its create", () => {
   const shaft = ["nock", "nockGrip", "shaftGrip", "tip"] as const;

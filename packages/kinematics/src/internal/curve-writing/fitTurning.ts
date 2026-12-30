@@ -48,7 +48,7 @@ const ROUNDING: number = 64 * Number.EPSILON;
  * @param fall Size of the free fall, metres per second squared.
  * @param tolerance Greatest shift of the load, metres.
  * @param tell Takes a finding without a place.
- * @param shortest Seconds below which a piece is no longer halved.
+ * @param shortest Seconds below which a stalled derivative fit stops early.
  */
 export function fitTurning(
   bends: readonly number[],
@@ -74,7 +74,7 @@ export function fitTurning(
     depth: number,
     parentRawMiss: number,
     stallStreak: number,
-    thirds: readonly [IMassState, IMassState] | null,
+    thirds: readonly [Sample, Sample] | null,
   ): IAutoMovieStagingResult<null> => {
     const length: number = end - start;
     // Four equal steps within one instant are lost in the rounding of their seconds.
@@ -97,7 +97,7 @@ export function fitTurning(
     }
     let piece: number[];
     const states: IMassState[] = [a, d, ...looks];
-    let inner: readonly [IMassState, IMassState] | null = null;
+    let inner: readonly [Sample, Sample] | null = null;
     if (linear) {
       piece = (["x", "y", "z"] as const).flatMap((axis) => [
         a.turning[axis],
@@ -108,17 +108,15 @@ export function fitTurning(
     } else {
       if (thirds) inner = thirds;
       else {
-        const b: IAutoMovieStagingResult<IMassState> = readInside(
-          start + (1 / 3) * length,
-        );
+        const first = start + (1 / 3) * length;
+        const second = start + (2 / 3) * length;
+        const b: IAutoMovieStagingResult<IMassState> = readInside(first);
         if (!b.success) return b;
-        const c: IAutoMovieStagingResult<IMassState> = readInside(
-          start + (2 / 3) * length,
-        );
+        const c: IAutoMovieStagingResult<IMassState> = readInside(second);
         if (!c.success) return c;
-        inner = [b.value, c.value];
+        inner = [[first, b.value], [second, c.value]];
       }
-      const [b, c]: readonly [IMassState, IMassState] = inner;
+      const [[first, b], [second, c]] = inner;
       states.push(b, c);
       piece = (["x", "y", "z"] as const).flatMap((axis) =>
         throughFour(
@@ -126,6 +124,8 @@ export function fitTurning(
           b.turning[axis],
           c.turning[axis],
           d.turning[axis],
+          first - start,
+          second - start,
           length,
         ),
       );
@@ -191,14 +191,14 @@ export function fitTurning(
       depth > 0 && worstRaw >= STALL * parentRawMiss ? stallStreak + 1 : 0;
     const middle: number = start + length / 2;
     const canHalve: boolean = middle > start && middle < end;
-    // Stop at `shortest` once at least `SHORTEST_HALVINGS` halvings have run (or earlier if
-    // halving stops reducing the miss), so smooth short input spans (< tolerance.time) converge
-    // without letting longer spans subdivide C^1 kinks past `shortest`.
+    // Halving a smooth quartic reduces the raw error sixteenfold and the
+    // torque error eightfold, even below the stated clock tolerance. A
+    // reduction of at most twofold no longer improves the derivative bound.
     const stalled: boolean =
       (depth >= STALL_DEPTH && nextStreak >= STALL_STREAK) ||
-      (length <= shortest &&
-        (depth >= SHORTEST_HALVINGS ||
-          (depth > 0 && worstRaw >= STALL * parentRawMiss)));
+      (length <= shortest && depth > 0 &&
+        (worstRaw >= STALL * parentRawMiss ||
+          (depth >= SHORTEST_HALVINGS && 2 * worstRaw >= parentRawMiss)));
     if (isMet || !canHalve || depth === HALVINGS || unmet === UNMET || stalled) {
       if (!isMet && unmet < UNMET && ++unmet === 1)
         tell(
@@ -225,7 +225,7 @@ export function fitTurning(
       depth + 1,
       worstRaw,
       nextStreak,
-      inner && [before, inner[0]],
+      inner && [[lookTimes[0]!, before], inner[0]],
     );
     return first.success
       ? lay(
@@ -236,7 +236,7 @@ export function fitTurning(
           depth + 1,
           worstRaw,
           nextStreak,
-          inner && [inner[1], after],
+          inner && [inner[1], [lookTimes[2]!, after]],
         )
       : first;
   };
@@ -283,21 +283,34 @@ const STALL_STREAK: number = 5;
 /** Minimum halving depth before a jump stall may stop refinement, protecting localized smooth turns. */
 const STALL_DEPTH: number = 8;
 
-/** Maximum halvings allowed for an input knot span that starts at or below `shortest`. */
+/** Halvings before comparing derivative error on a short span. */
 const SHORTEST_HALVINGS: number = 4;
 
-/** The cubic through four values at equal steps over a length, the lowest power first. */
+/** Child pieces inherit the actual sample clock along with the momentum. */
+type Sample = readonly [second: number, state: IMassState];
+
+/** Interpolate the four readings in seconds from the start, lowest power first. */
 function throughFour(
   a: number,
   b: number,
   c: number,
   d: number,
+  first: number,
+  second: number,
   length: number,
 ): readonly number[] {
+  // The two rounded thirds are not evenly spaced on a short interval
+  // far from zero. Divided differences preserve constant torque there.
+  const ab = (b - a) / first;
+  const bc = (c - b) / (second - first);
+  const cd = (d - c) / (length - second);
+  const abc = (bc - ab) / second;
+  const bcd = (cd - bc) / (length - first);
+  const cubic = (bcd - abc) / length;
   return [
     a,
-    (-11 * a + 18 * b - 9 * c + 2 * d) / (2 * length),
-    (9 * (2 * a - 5 * b + 4 * c - d)) / (2 * length * length),
-    (9 * (d - 3 * c + 3 * b - a)) / (2 * length * length * length),
+    ab - first * (abc - second * cubic),
+    abc - (first + second) * cubic,
+    cubic,
   ];
 }

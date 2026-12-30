@@ -6,7 +6,7 @@ When importing model or motion coordinates, apply only format-declared axes such
 
 Use only the caller's stated assumption for a missing unit. Without one, omit the affected part and identify it in a finding.
 
-Admit generated media as fixed bytes with their provenance. Do not claim that AutoMovie can reproduce them.
+Admit generated media as fixed bytes with their origin records. Never claim AutoMovie can regenerate them.
 
 ## Limit reads
 

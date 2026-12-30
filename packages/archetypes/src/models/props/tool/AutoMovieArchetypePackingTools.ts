@@ -391,13 +391,13 @@ export namespace AutoMovieArchetypePackingTools {
     readonly teeth?: number;
 
     /** Diameter of the full roll, metres. With the two below it gives how the roll turns. */
-    readonly rollDiameter?: number;
+    readonly rollDiameter?: PartMeasure;
 
     /** Diameter of the core that the tape is wound on, metres. */
-    readonly coreDiameter?: number;
+    readonly coreDiameter?: PartMeasure;
 
     /** Diameter of the roller, metres. */
-    readonly rollerDiameter?: number;
+    readonly rollerDiameter?: PartMeasure;
 
     /**
      * A handle in place of its own. Its port `base` meets the frame with `+Y` down from it,

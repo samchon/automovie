@@ -176,7 +176,7 @@ export function constrainDraw(
       const total: number = high + prod;
       if (Math.abs(total) === Infinity) return total > row.minimum;
       const err: number =
-        highErr +
+        highErr + (row.minimumError ?? 0) +
         (absCoeff * HALF_EPS + selfCoeffErr) * Math.abs(x) +
         termCount * Number.EPSILON * (highAbs + Math.abs(prod));
       return lowerOpen ? total > row.minimum + err : total >= row.minimum - err;
@@ -187,7 +187,7 @@ export function constrainDraw(
       const total: number = low + prod;
       if (Math.abs(total) === Infinity) return total < row.maximum;
       const err: number =
-        lowErr +
+        lowErr + (row.maximumError ?? 0) +
         (absCoeff * HALF_EPS + selfCoeffErr) * Math.abs(x) +
         termCount * Number.EPSILON * (lowAbs + Math.abs(prod));
       return upperOpen ? total < row.maximum - err : total <= row.maximum + err;

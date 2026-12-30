@@ -37,27 +37,31 @@ export function placeGarmentSolids(
   const materials: IAutoMovieMaterial[] = [];
   if (!solids?.length || !topology?.sites)
     return { parts, carriers, materials };
-  // Any draw vertex of a particle shows where it lies.
-  const rows: number[] = [];
-  for (const [row, particle] of topology.particles.entries())
-    rows[particle] =
-    row;
+  const sites = new Map<string, IAutoMovieGarmentTopology.ISite>();
+  for (const site of topology.sites)
+    if (!sites.has(site.id)) sites.set(site.id, site);
+  const frames = new Map<string, IAutoMovieRigidTransform | null>();
+  let shut: ReadonlySet<string> | undefined;
+  // Any draw vertex of a particle shows where it lies. Delay the reverse table
+  // until a named site actually needs a point of the cloth.
+  let rows: number[] | undefined;
+  function at(particle: number): IAutoMovieVector3 {
+    if (!rows) {
+      rows = [];
+      for (const [row, id] of topology!.particles.entries()) rows[id] = row;
+    }
+    const i = 3 * rows[particle]!;
+    return { x: positions[i]!, y: positions[i + 1]!, z: positions[i + 2]! };
+  }
   for (const { id, site: host, forms, material } of solids) {
-    const site = topology.sites.find((one) => one.id === host);
-    const frame: IAutoMovieRigidTransform | null = site
-      ? readGarmentSite(
-          site,
-          (particle) => {
-            const at: number = 3 * rows[particle]!;
-            return {
-              x: positions[at]!,
-              y: positions[at + 1]!,
-              z: positions[at + 2]!,
-            };
-          },
-          fastened,
-        )
-      : null;
+    let frame = frames.get(host);
+    if (frame === undefined) {
+      const site = sites.get(host);
+      if (site?.type === "face" && site.stops?.length && fastened?.length && solids.length > 1)
+        shut ??= new Set(fastened);
+      frame = site ? readGarmentSite(site, at, shut ?? fastened) : null;
+      frames.set(host, frame);
+    }
     if (!frame) continue;
     const own: string = nameGarmentPart(layer, id);
     // Two layers may call different materials alike.

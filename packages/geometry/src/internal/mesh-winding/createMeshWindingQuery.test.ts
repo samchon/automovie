@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
+import * as angles from "../binary64/binary64Operations/atan2Binary64";
 import { createSignedMeshQuery } from "../mesh-signed-query/createSignedMeshQuery";
 import { countArrayElements } from "../test/countArrayElements";
 import { createMeshWindingQuery } from "./createMeshWindingQuery";
@@ -14,6 +15,42 @@ const mesh = (positions: number[], indices: number[] | null) => ({ positions, no
 const near = (actual: number, expected: number): void => assert.ok(Math.abs(actual - expected) <= 1e-12, actual + " vs " + expected);
 
 describe("createMeshWindingQuery", () => {
+  test("remote open sheets around the query need no direct solid angles for classification", () => {
+    const atan = vi.spyOn(angles, "atan2Binary64");
+    try {
+      for (const count of [8, 16, 64])
+        for (const shift of [0, 2 ** 34])
+          for (const reversed of [false, true]) {
+            const points: number[] = [];
+            for (let i = 0; i < count; ++i) {
+              const x = shift + (i % 2 ? 128 : -128);
+              const side = reversed ? -1 : 1;
+              points.push(x, 0, 0, x, side, 0, x, 0, 1);
+            }
+            const source = mesh(points, null);
+            const classify = createMeshWindingQuery(source, true);
+            const read = createMeshWindingQuery(source);
+            const middle = [shift, 0.25 * (reversed ? -1 : 1), 0.25];
+            atan.mockClear();
+            const reference = read(middle);
+            if (count <= 32) assert.equal(atan.mock.calls.length, count);
+            assert.equal(reference.inside, false);
+            atan.mockClear();
+            assert.deepEqual(classify(middle).inside, reference.inside);
+            assert.equal(atan.mock.calls.length, 0);
+            for (const x of [128, 127.999, 128.001, 0]) {
+              const point = [shift + x, middle[1]!, middle[2]!];
+              const full = read(point);
+              const answer = classify(point);
+              assert.equal(answer.surface, full.surface);
+              assert.equal(answer.inside, full.inside);
+            }
+          }
+    } finally {
+      atan.mockRestore();
+    }
+  });
+
   test("gives one octant, 1/8 of the sphere, for the axis triangle seen from the origin", () => {
     const query = createMeshWindingQuery(mesh([1, 0, 0, 0, 1, 0, 0, 0, 1], null));
     near(query([0, 0, 0]).winding, 1 / 8);

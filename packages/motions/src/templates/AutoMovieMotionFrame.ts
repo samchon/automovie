@@ -6,7 +6,7 @@ import type {
   IAutoMovieFrameReference,
   IAutoMovieInstantNamed,
   IAutoMovieInstantReference,
-  IAutoMovieNumberSum,
+  IAutoMovieStagingNumber,
   IAutoMovieStagingRotation,
 } from "@automovie/interface";
 
@@ -48,7 +48,7 @@ export namespace AutoMovieMotionFrame {
    */
   export function beside(
     frame: IAutoMovieFrameReference,
-    shift: IAutoMovieFrameOffset.IShift,
+    shift?: IAutoMovieFrameOffset.IShift,
     rotation?: IAutoMovieStagingRotation,
   ): IAutoMovieFrameOffset {
     return shifted(frame, shift, rotation);
@@ -57,7 +57,7 @@ export namespace AutoMovieMotionFrame {
   /** Axes turned about one of their own, degrees by the right-hand rule. */
   export function turned(
     axis: "x" | "y" | "z",
-    degrees: number | IAutoMovieNumberSum,
+    degrees: IAutoMovieStagingNumber,
   ): IAutoMovieStagingRotation {
     return turnedBy(axis, degrees);
   }

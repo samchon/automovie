@@ -269,6 +269,7 @@ function readNode(
         measureLoftGap(joined!, skin, true, nearest, detail),
         detail,
       );
+      if (i + 1 === children.length) return result;
       if (result !== whole.reading)
         whole = result === other ? skin : { reading: result, cell: Math.min(whole.cell, skin.cell), slope: null };
       joined!.push(skin);

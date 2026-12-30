@@ -620,5 +620,25 @@ describe("A round surface that rolls", (): void => {
         near(left.rate[i]!, right.rate[i]!, 1e-4, `rate[${i}] at ${knot}`);
       }
     }
+
+    // read returns null immediately with zero stated reads when the statement is not a rolling relation.
+    let statedReads = 0;
+    const watchedStated = new Proxy([] as readonly AutoMovieKinematicsSurfaceRolling.IStated[], {
+      get(target, prop) {
+        if (prop === "length" || (typeof prop === "string" && /^\d+$/.test(prop))) ++statedReads;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const noRollIndex = driven.staging.statements.findIndex(({ statement }) => statement.type !== "relation");
+    assert.ok(noRollIndex >= 0);
+    assert.equal(
+      acceptStaged(AutoMovieKinematicsSurfaceRolling.read({
+        staging: driven.staging,
+        statement: noRollIndex,
+        stated: watchedStated,
+      })),
+      null,
+    );
+    assert.equal(statedReads, 0);
   });
 });

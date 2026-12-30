@@ -3,6 +3,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { MEASURE as M } from "../authored-measures/MEASURE";
+
 import type { ITackWearer } from "./ITackWearer";
 
 /** A place beside the corners of the mouth, `x` metres to the equid's left. */
@@ -10,11 +12,11 @@ export function placeTackMouth(
   d: Pick<ITackWearer, "body" | "withersHeight">,
   x: IAutoMovieModelDeclaration.IBind<number, string>,
 ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string> {
-  const mouth = d.body.head.mouth * d.withersHeight;
+  const mouth = M.times(d.body.head.mouth, d.withersHeight);
   return {
     part: "head",
     align: { y: "max" },
     axes: "model",
-    offset: { x, y: mouth, z: -mouth },
+    offset: { x, y: mouth, z: M.times(-1, mouth) },
   };
 }

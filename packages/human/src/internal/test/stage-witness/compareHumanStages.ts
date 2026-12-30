@@ -74,15 +74,20 @@ export function compareHumanStages(
       spec.stageDriftTolerance !== undefined &&
       isSameRetentionChain(previousMeshStage.stage, stage)
     ) {
-      const drift = measureVertexDrift(
-        previousMeshStage.mesh.positions,
-        mesh.positions,
-      );
+      const drift = measureVertexDrift(previousMeshStage.mesh, mesh);
+      if (drift.missing > 0) {
+        stageFindings.push({
+          stage, kind: "missingRow", side: drift.side,
+          feature: `${previousMeshStage.stage}->${stage}`,
+          detail: `${drift.missing} referenced physical rows lack a partner between retained stages.`,
+          measured: drift.missing, limit: 0,
+        });
+      }
       if (drift.maxDrift > spec.stageDriftTolerance) {
         stageFindings.push({
           stage,
           kind: "stageDrift",
-          side: drift.side,
+          side: drift.driftSide,
           feature: `${previousMeshStage.stage}->${stage}`,
           detail: `Physical vertex drift between ${previousMeshStage.stage} and ${stage} reached ${(drift.maxDrift * 1000).toFixed(4)} mm (limit ${(spec.stageDriftTolerance * 1000).toFixed(4)} mm).`,
           measured: drift.maxDrift,
@@ -115,26 +120,47 @@ function isSameRetentionChain(
 }
 
 function measureVertexDrift(
-  before: ArrayLike<number>,
-  after: ArrayLike<number>,
-): { readonly maxDrift: number; readonly side: "left" | "right" | "midline" } {
-  const count: number = Math.min(
-    Math.floor(before.length / 3),
-    Math.floor(after.length / 3),
-  );
+  before: IHumanStageWitnessMesh,
+  after: IHumanStageWitnessMesh,
+) {
+  // A trim can change row order or remove unused points. Distinct chart
+  // copies of a referenced row must each agree with the physical point.
+  const rows = (mesh: IHumanStageWitnessMesh): Map<number, number> => {
+    const result = new Map<number, number>();
+    for (let i = 0; i < mesh.indices.length; ++i) {
+      const v = mesh.indices[i]!;
+      result.set(mesh.physicalVertices?.[v] ?? v, v);
+    }
+    return result;
+  };
+  const from = rows(before);
+  const to = rows(after);
+  let missing = 0;
+  let missingZ = 0;
   let maxDrift: number = 0;
   let worstZ: number = 0;
-  for (let v: number = 0; v < count; ++v) {
-    const dx: number = after[3 * v]! - before[3 * v]!;
-    const dy: number = after[3 * v + 1]! - before[3 * v + 1]!;
-    const dz: number = after[3 * v + 2]! - before[3 * v + 2]!;
-    const d: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    if (d > maxDrift) {
-      maxDrift = d;
-      worstZ = after[3 * v + 2]!;
+  for (const [mesh, other, own, opposite] of [
+    [before, after, from, to], [after, before, to, from],
+  ] as const) {
+    for (const [id, v] of own) {
+      if (!opposite.has(id) && missing++ === 0) missingZ = mesh.positions[3 * v + 2]!;
+    }
+    for (const v of new Set(Array.from(mesh.indices))) {
+      const u = opposite.get(mesh.physicalVertices?.[v] ?? v);
+      if (u === undefined) continue;
+      const a = 3 * v;
+      const b = 3 * u;
+      const dx = mesh.positions[a]! - other.positions[b]!;
+      const dy = mesh.positions[a + 1]! - other.positions[b + 1]!;
+      const dz = mesh.positions[a + 2]! - other.positions[b + 2]!;
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (d > maxDrift) {
+        maxDrift = d;
+        worstZ = mesh.positions[a + 2]!;
+      }
     }
   }
-  const side: "left" | "right" | "midline" =
-    worstZ < -1e-4 ? "left" : worstZ > 1e-4 ? "right" : "midline";
-  return { maxDrift, side };
+  const side = (z: number): "left" | "right" | "midline" =>
+    z < -1e-4 ? "left" : z > 1e-4 ? "right" : "midline";
+  return { maxDrift, missing, side: side(missingZ), driftSide: side(worstZ) };
 }

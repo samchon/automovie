@@ -1,3 +1,4 @@
+import { upperSum } from "../clearance/upperSum";
 import type { ICrossedEdge } from "./ICrossedEdge";
 import type { ICrossedSurfaces } from "./ICrossedSurfaces";
 import type { ICrossingAnswer } from "./ICrossingAnswer";
@@ -33,12 +34,17 @@ export function readCrossingPair(
   firstLabels: ArrayLike<number> | null = first.labels,
   secondLabels: ArrayLike<number> | null = second.labels,
 ): ICrossingAnswer | null {
+  // Welding can remove the last triangle of a nonempty index list.
+  if (first.indices.length === 0 || second.indices.length === 0)
+    return { type: "clear" };
   const found: ICrossedSurfaces | null = findCrossedEdges(first, second, budget);
   if (found === null) return null;
   const { edges: crossed, line }: ICrossedSurfaces = found;
   const record: ICrossingRecord = {
     tolerance,
-    error: first.error + second.error,
+    errorA: first.error,
+    errorB: second.error,
+    error: upperSum(first.error, second.error),
     worst: null,
     admitted: null,
     open: false,

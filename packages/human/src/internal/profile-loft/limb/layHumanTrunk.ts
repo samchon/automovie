@@ -15,6 +15,7 @@ import type { IHumanHipHeights } from "./IHumanHipHeights";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import type { IHumanTrunk } from "./IHumanTrunk";
+import type { coupleHumanTrunkTapes } from "./coupleHumanTrunkTapes";
 import { frameHumanLimb } from "./frameHumanLimb";
 import { humanHipHeightsOf } from "./humanHipHeightsOf";
 import { layHumanBack } from "./layHumanBack";
@@ -64,10 +65,15 @@ export function layHumanTrunk(
   const reads: NonNullable<ReturnType<typeof layHumanBust>>[] = [];
   let nearest: IRound | undefined;
   let rest: IHumanLimbTube["rest"];
+  let previous: coupleHumanTrunkTapes.IReading | undefined;
+  let proposal: readonly [number, number] | undefined;
   const effort = { fits: 0, rounds: 0, trials: 0 };
   for (let round: number = 1;; ++round) {
     const told: IAutoMovieConstructionDiagnostic[] = [];
     const miss: HumanGirthMiss = noteHumanGirths(told, "trunk");
+    let neck = 0;
+    let base = 0;
+    let block: layHumanNeckBase.IBlock | undefined;
     // The neck needs the chest under it, and the tape down to the bust starts at the neck. The nape runs freely from the
     // chest up to cervicale, so only the fit of the whole trunk gives the trunk's own neck.
     const laid: IHumanLimbForm = layHumanNeckBase(
@@ -78,6 +84,13 @@ export function layHumanTrunk(
       floor,
       earlier,
       backArc,
+      undefined,
+      (first, second, response) => {
+        neck = first;
+        base = second;
+        block = response;
+      },
+      proposal,
     );
     // Another level of the bust hardly moves the other sections, so each fit starts where the last one rested.
     const tube: IHumanLimbTube = prepareHumanLimbTube(
@@ -105,12 +118,27 @@ export function layHumanTrunk(
       // A failed retry ends the search. Keep that reason on the
       // selected drawing without importing other misses of this trial.
       nearest?.miss.missing ?? miss.missing,
+      block ? { block, previous, radius: body.neckCircumference / (2 * Math.PI) } : undefined,
     );
     const off: number = bust
       ? Math.abs(bust.drawn - body.sideNeckToBustPoint!)
       : body.sideNeckToBustPoint === undefined ? 0 : Infinity;
-    if (!nearest || off < nearest.off) nearest = { off, laid, tube, bust, told, miss };
+    // Eliminate the two neck variables at each chest level before
+    // advancing the remaining path secant. Keep a closed path and
+    // neck girth priority at a pinned base. Once the girth fits,
+    // compare the two remaining excesses in their own tape units.
+    const rank = [
+      Number(!Number.isFinite(off)),
+      Math.max(0, neck - 1),
+      Math.max(0, base - 1, off / BUST - 1),
+      off,
+    ];
+    const first = nearest ? rank.findIndex((value, index) => value !== nearest!.rank[index]) : -1;
+    if (!nearest || (first >= 0 && rank[first]! < nearest.rank[first]!))
+      nearest = { off, rank, laid, tube, bust, told, miss };
     if (bust?.next && round < ROUNDS) {
+      previous = block ? { block, place: bust.place, path: bust.drawn - body.sideNeckToBustPoint! } : undefined;
+      proposal = bust.proposal;
       reads.push(bust);
       [busted, earlier] = [bust.next, laid];
       continue;
@@ -140,6 +168,7 @@ export function layHumanTrunk(
 /** One laid trunk, and how far its tape down to the bust is off, in millimetres. */
 interface IRound {
   readonly off: number;
+  readonly rank: readonly number[];
   readonly laid: IHumanLimbForm;
   readonly tube: IHumanLimbTube;
   readonly bust: ReturnType<typeof layHumanBust>;

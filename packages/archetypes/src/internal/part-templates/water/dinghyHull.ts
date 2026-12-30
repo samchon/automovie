@@ -35,20 +35,21 @@ const MATERIAL = "polyethylene";
  * of its daggerboard, the case of that slot and the floor of the cockpit round it.
  */
 export function dinghyHull(
-  { stern: hind, flat, entry: closes, bow: front, section, floor, slide, fit }: Dinghy.IBuild,
+  { stern: hind, flat, entry: closes, bow: front, section, floor, slide, fit, rig }: Dinghy.IBuild,
   size: Readonly<Record<Dinghy.Dimension, PartMeasure>>,
 ): Readonly<{
   solids: Readonly<Record<string, IPartSolid>>;
-
-  /** Where the inside of its left side is at a place along the boat and a height, metres. */
-  side: (z: PartMeasure, height: PartMeasure) => PartMeasure;
 
   /** The height of its inside over the water in the middle, forward of its broadest part. */
   bilge: (z: PartMeasure) => PartMeasure;
 }> {
   const { length, beam, rim, draft, plank, bilge, boardAhead, boardChord } = size;
   /** How far a bottom lies under the water, by its height in shares of the rim or of the draft. */
-  const under = (share: number): PartMeasure => times(-share, share < 0 ? draft : rim);
+  const under = (share: number): PartMeasure => {
+    const below = least(0, share);
+    const above = minus(share, below);
+    return minus(0, times(below, draft), times(above, rim));
+  };
   const room: PartMeasure = plus(times(0.5, size.boardThickness), slide);
   const slot: PartMeasure = plus(room, plank);
   const middle = (z: PartMeasure): ISection => ({
@@ -62,10 +63,10 @@ export function dinghyHull(
     z: times(along, length),
     half: times(half, beam),
     depth: under(keel),
-    strip: times(section.strip * half, beam),
+    strip: times(section.strip, times(half, beam)),
   });
   const stern: ISection = closing(-0.5, hind.half, hind.keel);
-  const quarter: ISection = middle(times(-flat.aft, length));
+  const quarter: ISection = middle(times(minus(0, flat.aft), length));
   const shoulder: ISection = middle(times(flat.fore, length));
   const entry: ISection = closing(closes.along, closes.half, closes.keel);
   const bow: ISection = closing(0.5, front.half, front.keel);
@@ -78,10 +79,11 @@ export function dinghyHull(
     lift: PartMeasure,
   ): readonly Point[] => {
     const inside: PartMeasure = minus(lift, depth);
+    const side: PartMeasure = times(sign, times(share, half));
     const points: readonly Point[] = [
-      { x: times(sign * share, half), y: rim, z },
-      { x: times(sign * share * section.chine, half), y: plus(inside, bilge), z },
-      { x: times(sign * share * section.flat, half), y: inside, z },
+      { x: side, y: rim, z },
+      { x: times(section.chine, side), y: plus(inside, bilge), z },
+      { x: times(section.flat, side), y: inside, z },
       { x: times(sign, strip), y: inside, z },
     ];
     return sign < 0 ? points : [...points].reverse();
@@ -90,6 +92,16 @@ export function dinghyHull(
     ...BY_VOLUME,
     material: MATERIAL,
     at: [0, 0, 0],
+    ports: {
+      chainplate: {
+        accepts: "support",
+        frame: {
+          xyz: [0, minus(rim, rig.under), minus(size.mastAhead, rig.abaft)],
+          xyzw: [0, 0, 0, 1],
+        },
+        project: { type: "enter", toward: [sign, 0, 0] },
+      },
+    },
     shape: {
       type: "loft",
       outer: run.map((at) => outline(sign, at, 1, 0)),
@@ -123,10 +135,11 @@ export function dinghyHull(
   const slotFore: PartMeasure = plus(boardAhead, reach);
   const caseHeight: PartMeasure = plus(draft, size.trunkTop);
   const caseMiddle: PartMeasure = times(0.5, minus(size.trunkTop, draft));
+  const gapWidth: PartMeasure = plus(slide, plank);
   const cheek = (sign: 1 | -1): IPartSolid =>
     boxSolid(
       MATERIAL,
-      [plank, caseHeight, plus(boardChord, 2 * slide, times(2, plank))],
+      [plank, caseHeight, plus(boardChord, times(2, gapWidth))],
       [times(sign, plus(room, times(0.5, plank))), caseMiddle, boardAhead],
       BY_VOLUME,
     );
@@ -134,13 +147,13 @@ export function dinghyHull(
     boxSolid(
       MATERIAL,
       [times(2, room), caseHeight, plank],
-      [0, caseMiddle, plus(z, times(0.5 * way, plank))],
+      [0, caseMiddle, plus(z, times(0.5, times(way, plank)))],
       BY_VOLUME,
     );
   // The floor follows the sides inside them and lets the case through.
   const breadth: PartMeasure = product(size.floorWidth, beam);
   const edge: readonly (readonly [z: PartMeasure, half: PartMeasure])[] = [
-    [times(-floor.aft.along, length), times(floor.aft.half, breadth)],
+    [times(minus(0, floor.aft.along), length), times(floor.aft.half, breadth)],
     [quarter.z, times(0.5, breadth)],
     [shoulder.z, times(0.5, breadth)],
     [times(floor.fore.along, length), times(floor.fore.half, breadth)],
@@ -184,14 +197,6 @@ export function dinghyHull(
           depth: size.floorBoard,
         },
       },
-    },
-    side: (z, height) => {
-      const half: PartMeasure = times(
-        section.inner,
-        least(times(0.5, beam), tapering(z, [shoulder.z, times(0.5, beam)], [entry.z, entry.half])),
-      );
-      const chine: PartMeasure = minus(plus(plank, bilge), depthAt(z));
-      return tapering(height, [chine, times(section.chine, half)], [rim, half]);
     },
     bilge: (z) => minus(plank, depthAt(z)),
   };

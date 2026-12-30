@@ -1,12 +1,10 @@
 import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
 import type { IQuadrupedFigure } from "../animal-parts/IQuadrupedFigure";
 import type { IQuadrupedFitting } from "../animal-parts/IQuadrupedFitting";
-import { turnAgainst } from "../animal-parts/turnAgainst";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
-import { PART_FRAMES } from "../part-templates/PART_FRAMES";
-import { composedTurn } from "../part-templates/composedTurn";
 import { roundRod } from "../part-templates/roundRod";
+import { splayedFrame } from "../part-templates/splayedFrame";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { QUADRUPED_LEAD_COLORS } from "../quadruped-anatomy/QUADRUPED_LEAD_COLORS";
 
@@ -39,27 +37,18 @@ export function declareCollarFitting(
     : M.arcsine(
         M.over(
           M.less(handHeight, M.plus(neckRoot, M.times(station, M.cosine(neck.lean)))),
-          0.5 * leadLength,
+          M.times(0.5, leadLength),
         ),
       );
   const ring: IStandingBodies.Point = [M.times(sign, outer), station, 0];
-  /** A turn about the model's `+Z`, told in the neck's axes. */
-  const aside = (angle: IStandingBodies.Measure): IStandingBodies.Turn =>
-    turnAgainst(neck.lean, turnedFrame("z", angle));
-  const rope: IStandingBodies.Turn = aside(M.times(sign, M.less(climb, 90)));
-  const half: IStandingBodies.Measure = M.times(0.5 * leadLength, M.sine(climb));
-  const middle: IStandingBodies.Point = [
-    M.plus(ring[0], M.times(sign * 0.5 * leadLength, M.cosine(climb))),
-    M.plus(station, M.times(half, M.cosine(neck.lean))),
-    M.times(-1, M.times(half, M.sine(neck.lean))),
-  ];
+  const upright = M.times(-1, neck.lean);
   return {
     on: {
       neck: {
         solids: {
           collar: {
             shape: roundRod(width, outer, outer, neck.radius),
-            at: [0, M.less(station, width / 2), 0],
+            at: [0, M.less(station, M.times(0.5, width)), 0],
             material: "leather",
             color: colors.collar,
             weight: { type: "drawing" },
@@ -67,23 +56,27 @@ export function declareCollarFitting(
           lead: {
             shape: roundRod(leadLength, leadRadius),
             at: ring,
-            turn: rope,
+            turn: splayedFrame(upright, M.times(sign, M.less(climb, 90))),
             material: "leather",
             color: colors.lead,
             weight: { type: "drawing" },
+            sites: {
+              lead: {
+                at: [0, M.times(0.5, leadLength), 0],
+                turn: {
+                  turns: [
+                    { axis: "z", degrees: M.times(sign, 90) },
+                    { axis: "y", degrees: sign > 0 ? 0 : 180 },
+                  ],
+                },
+                holds: { turnX: { type: "open" } },
+                surface: { type: "span", length: leadLength, radius: leadRadius },
+              },
+            },
           },
         },
         sites: {
-          lead: {
-            at: middle,
-            // `+Y` up and `+X` along the lead, away from the neck.
-            turn: composedTurn(
-              aside(M.times(sign, climb)),
-              sign > 0 ? PART_FRAMES.IDENTITY : PART_FRAMES.TURN_180_Y,
-            ),
-            surface: { type: "span", length: leadLength, radius: leadRadius },
-          },
-          leadRing: { at: ring, turn: aside(0), surface: { type: "point" } },
+          leadRing: { at: ring, turn: turnedFrame("x", upright), holds: {}, surface: { type: "point" } },
         },
       },
     },

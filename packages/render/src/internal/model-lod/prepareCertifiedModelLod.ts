@@ -15,11 +15,10 @@ const SUPPORTED_ATTRIBUTES: ReadonlySet<string> = new Set([
 const COLOR_ATTRIBUTE_TOLERANCE: number = 1 / 255;
 const UV_ATTRIBUTE_TOLERANCE: number = 1e-3;
 const RAD_TO_DEG: number = 180 / Math.PI;
-const POSITION_MATCH_TOLERANCE: number = 1e-6;
 
 /**
  * Prepare a camera-independent certified model LOD set using Geometry `#8133`
- * (`AutoMovieGeometryMeshReduction.reduceCertified` and `.certify`) (#8763).
+ * (`AutoMovieGeometryMeshReduction.prepare`) (#8763).
  *
  * - Refuses grouped/partial-drawRange geometries, morph geometries, geometries
  *   with uncopied attributes (e.g. skinning/tangents/extra UVs) and
@@ -71,8 +70,31 @@ export function prepareCertifiedModelLod(
     sourceTriangles > 0 &&
     isSupportedSourceGeometry(sourceGeometry, indexAttr.count)
   ) {
-    const positions: ArrayLike<number> = posAttr.array;
+    // Geometry certifies the coordinates read by the draw, including normalized
+    // integer positions. Compacting a tier copies the original storage unchanged.
+    const positions: ArrayLike<number> = posAttr.normalized
+      ? Array.from({ length: posAttr.count * 3 }, (_, i: number): number =>
+          readComponent(posAttr, Math.floor(i / 3), i % 3),
+        )
+      : posAttr.array;
     const indices: ArrayLike<number> = indexAttr.array;
+    // A caller may supply a single-use lock iterator. Consume it at most once,
+    // and only when there is a candidate to certify or generate.
+    let prepared: AutoMovieGeometryMeshReduction.IPrepared | undefined;
+    function reduction(): AutoMovieGeometryMeshReduction.IPrepared {
+      return prepared ??= AutoMovieGeometryMeshReduction.prepare({
+        positions,
+        indices,
+        expectedUses: props.expectedUses ?? 1,
+        minUses: props.minUses ?? 2,
+        ...(props.lockedVertices === undefined
+          ? {}
+          : { lockedVertices: props.lockedVertices }),
+        ...(props.faceGroups === undefined
+          ? {}
+          : { faceGroups: props.faceGroups }),
+      });
+    }
 
     // 1. Independently certify any authored reduced candidate tiers first,
     //    verifying that authored.geometry actually matches authored.reduced.
@@ -87,31 +109,15 @@ export function prepareCertifiedModelLod(
       )
         continue;
       const cert: AutoMovieGeometryMeshReduction.ICertificate =
-        AutoMovieGeometryMeshReduction.certify(
-          positions,
-          indices,
-          authored.reduced,
-          authored.error,
-          {
-            ...(props.lockedVertices === undefined
-              ? {}
-              : { lockedVertices: props.lockedVertices }),
-            ...(props.faceGroups === undefined
-              ? {}
-              : { faceGroups: props.faceGroups }),
-          },
-        );
+        reduction().certify(authored.reduced, authored.error);
+      if (!cert.certified || cert.reducedTriangleCount >= sourceTriangles) continue;
       const attrCheck = verifyRemovedVertexAttributes(
         sourceGeometry,
         positions,
         authored.reduced,
         cert.twoSidedError,
       );
-      if (
-        cert.certified &&
-        cert.reducedTriangleCount < sourceTriangles &&
-        attrCheck.preserved
-      ) {
+      if (attrCheck.preserved) {
         const mergedCert: AutoMovieGeometryMeshReduction.ICertificate =
           attrCheck.maxNormalAngleDegrees > cert.maxNormalAngleDegrees
             ? {
@@ -138,25 +144,10 @@ export function prepareCertifiedModelLod(
         props.errors.filter((e: number): boolean => e > 0 && e < Infinity),
       ),
     ].sort((a: number, b: number): number => a - b);
-    const minUses: number = props.minUses ?? 2;
-    const expectedUses: number = props.expectedUses ?? 1;
-
     for (const error of sortedErrors) {
       ++reductionAttempts;
       const result: AutoMovieGeometryMeshReduction.ICertifiedResult =
-        AutoMovieGeometryMeshReduction.reduceCertified({
-          positions,
-          indices,
-          error,
-          expectedUses,
-          minUses,
-          ...(props.lockedVertices === undefined
-            ? {}
-            : { lockedVertices: props.lockedVertices }),
-          ...(props.faceGroups === undefined
-            ? {}
-            : { faceGroups: props.faceGroups }),
-        });
+        reduction().reduceCertified(error);
       if (result.certificate.reason === "unprofitable") {
         skippedUnprofitable = true;
         break;
@@ -265,6 +256,8 @@ function isSupportedSourceGeometry(
   for (const [name, attr] of Object.entries(geometry.attributes)) {
     if (!SUPPORTED_ATTRIBUTES.has(name)) return false;
     if (!(attr instanceof THREE.BufferAttribute)) return false;
+    // A plain compacted BufferAttribute would interpret half-float bits as integers.
+    if (attr instanceof THREE.Float16BufferAttribute) return false;
   }
   return true;
 }
@@ -291,13 +284,12 @@ function authoredGeometryMatchesReduced(
   }
   for (let i: number = 0; i < reduced.vertices.length; ++i) {
     const srcVertex: number = reduced.vertices[i]!;
-    const dx: number = Math.abs(authPos.getX(i) - sourcePositions[srcVertex * 3]!);
-    const dy: number = Math.abs(authPos.getY(i) - sourcePositions[srcVertex * 3 + 1]!);
-    const dz: number = Math.abs(authPos.getZ(i) - sourcePositions[srcVertex * 3 + 2]!);
+    // The certificate covers the source vertices themselves. Even a sub-micron
+    // translation could exceed a zero error bound or move a locked vertex.
     if (
-      dx > POSITION_MATCH_TOLERANCE ||
-      dy > POSITION_MATCH_TOLERANCE ||
-      dz > POSITION_MATCH_TOLERANCE
+      authPos.getX(i) !== sourcePositions[srcVertex * 3] ||
+      authPos.getY(i) !== sourcePositions[srcVertex * 3 + 1] ||
+      authPos.getZ(i) !== sourcePositions[srcVertex * 3 + 2]
     )
       return false;
   }

@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMoviePhysicsClothProperties } from "../index";
 import { acceptedProperty as accepted } from "../internal/test/acceptedProperty";
@@ -11,6 +11,107 @@ function binary(exponent: number): number {
 }
 
 describe("General cloth flexural rigidity and thickness properties", (): void => {
+  test("restores rigidity, bending length and prepared sheets after edits and skips unused derivations", (): void => {
+    const law = AutoMoviePhysicsClothProperties;
+    const rigid = { density: 0.3, gravity: 9.80665, bendingLength: 0.025 };
+    const firstRigid = law.flexuralRigidity(rigid);
+    rigid.bendingLength = 0.05;
+    const editedRigid = law.flexuralRigidity(rigid);
+    assert.notDeepEqual(editedRigid, firstRigid);
+    assert.deepEqual(editedRigid, law.flexuralRigidity(structuredClone(rigid)));
+    rigid.bendingLength = 0.025;
+    assert.deepEqual(law.flexuralRigidity(rigid), firstRigid);
+    assert.deepEqual(law.flexuralRigidity(rigid), law.flexuralRigidity(structuredClone(rigid)));
+
+    const length = { density: 0.3, gravity: 9.80665, bending: 4e-5 };
+    const firstLength = law.bendingLength(length);
+    length.bending = 3.2e-4;
+    const editedLength = law.bendingLength(length);
+    assert.notDeepEqual(editedLength, firstLength);
+    assert.deepEqual(editedLength, law.bendingLength(structuredClone(length)));
+    length.bending = 4e-5;
+    assert.deepEqual(law.bendingLength(length), firstLength);
+    assert.deepEqual(law.bendingLength(length), law.bendingLength(structuredClone(length)));
+
+    const sheetInput: {
+      id: string;
+      density: number;
+      bulkDensity: number;
+      gravity: number;
+      bendingLength: number;
+    } = {
+      id: "linen",
+      density: 0.28,
+      bulkDensity: 700,
+      gravity: 9.80665,
+      bendingLength: 0.025,
+    };
+    const firstSheet = law.prepare(sheetInput);
+    sheetInput.density = -1;
+    const editedSheet = law.prepare(sheetInput);
+    assert.notDeepEqual(editedSheet, firstSheet);
+    assert.deepEqual(editedSheet, law.prepare(structuredClone(sheetInput)));
+    sheetInput.density = 0.28;
+    assert.deepEqual(law.prepare(sheetInput), firstSheet);
+    assert.deepEqual(law.prepare(sheetInput), law.prepare(structuredClone(sheetInput)));
+
+    let bulkReads = 0;
+    let lengthReads = 0;
+    let gravityReads = 0;
+    const explicit = law.prepare({
+      density: 0.3,
+      thickness: 0.0005,
+      bending: 1e-4,
+      get bulkDensity() {
+        ++bulkReads;
+        return 600;
+      },
+      get bendingLength() {
+        ++lengthReads;
+        return 0.025;
+      },
+      get gravity() {
+        ++gravityReads;
+        return 9.80665;
+      },
+    });
+    assert.equal(explicit.success, true);
+    assert.equal(bulkReads, 0);
+    assert.equal(lengthReads, 0);
+    assert.equal(gravityReads, 0);
+
+    const derived = law.prepare({
+      density: 0.3,
+      get bulkDensity() {
+        ++bulkReads;
+        return 600;
+      },
+      get bendingLength() {
+        ++lengthReads;
+        return 0.025;
+      },
+      get gravity() {
+        ++gravityReads;
+        return 9.80665;
+      },
+    });
+    assert.equal(derived.success, true);
+    assert.ok(bulkReads >= 1 && lengthReads >= 1 && gravityReads >= 1);
+
+    const decompose = vi.spyOn(AutoMovieGeometryMath, "decomposeFiniteBinary64");
+    try {
+      accepted(law.flexuralRigidity({ density: 0.3, gravity: 9.80665, bendingLength: 0.025 }));
+      accepted(law.bendingLength({ density: 0.3, gravity: 9.80665, bending: 4e-5 }));
+      assert.equal(decompose.mock.calls.length, 0);
+      accepted(law.flexuralRigidity({ density: binary(600), gravity: binary(600), bendingLength: binary(-400) }));
+      assert.equal(decompose.mock.calls.length, 3);
+      accepted(law.bendingLength({ density: binary(600), gravity: binary(600), bending: 1 }));
+      assert.equal(decompose.mock.calls.length, 6);
+    } finally {
+      decompose.mockRestore();
+    }
+  });
+
   test("preserves rigidity when the weight overflows or loses significant bits", (): void => {
     for (const [density, gravity, bendingLength, expected] of [
       [binary(600), binary(600), binary(-400), 1],
@@ -118,6 +219,19 @@ describe("General cloth flexural rigidity and thickness properties", (): void =>
         bending,
       }));
       assert.ok(nclose(recovered, c, 1e-12));
+    }
+  });
+
+  test("reports unrepresentable thickness and bending before publishing the fallback", () => {
+    for (const input of [
+      { bulkDensity: Infinity }, { bulkDensity: Number.MIN_VALUE },
+      { thickness: Infinity }, { thickness: 0.01, bending: Infinity },
+    ]) {
+      const result = AutoMoviePhysicsClothProperties.prepare({ density: 1, bending: 1, ...input });
+      assert.ok(!result.success);
+      assert.equal(result.errors[0]!.kind, "range");
+      assert.ok(result.value.thickness > 0 && result.value.thickness < Infinity);
+      assert.ok(result.value.bending < Infinity);
     }
   });
 

@@ -6,6 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IMetaballFrontier } from "../../internal/metaball/IMetaballFrontier";
 import { prepareMetaball } from "../../internal/metaball/prepareMetaball";
 
 /** Sample and polygonize a compact cubic density field in metres. */
@@ -16,12 +17,9 @@ export namespace AutoMovieGeometryMetaball {
    * The hierarchy visits overlapping supports in a fixed order. A query
    * inside every support costs linear time in the number of balls.
    *
-   * Ownership & demand: Geometry owns immutable support snapshots and optional
-   * caller-retained tile frontiers without module-level caches; passing `previous`
-   * reuses unchanged tiles on compatible unbounded extractions.
-   * Calculation, accuracy & efficiency: local ball edits only re-traverse tiles
-   * meeting old or new changed support boxes plus a two-cell halo, preserving
-   * exact triangle winding, normals, topology checks and findings in O(dirty tiles).
+   * Compatible unbounded extractions revisit tiles around the changed
+   * support boxes and retain the other tiles with their findings.
+   * Mesh assembly and inspection still cover the whole surface.
    *
    * @param model Editable version-one coefficients.
    * @param previous Optional prior prepared snapshot from which unchanged tile
@@ -37,6 +35,9 @@ export namespace AutoMovieGeometryMetaball {
     return prepareMetaball(model, previous);
   }
 
+  /** Immutable tile-level extraction frontier carried explicitly across prepared snapshots. */
+  export type IFrontier = IMetaballFrontier;
+
   /** Queries over one fixed set of coefficients. */
   export interface IPrepared {
     /** Evaluate density alone without differentiating the kernels. */
@@ -49,11 +50,19 @@ export namespace AutoMovieGeometryMetaball {
      * Extract an indexed approximation with analytic vertex normals.
      *
      * A failure can retain an inspectable mesh when coverage is uncertain.
+     * A density tolerance applies to whole faces, including their interiors.
+     * An inconclusive bound returns the mesh with an unresolved finding.
      * Sampling cannot certify the topology of the continuous level set.
      */
     extract(
       options: IOptions,
     ): IAutoMovieResult<IAutoMovieMesh, IError, IAutoMovieMesh | null>;
+
+    /**
+     * Latest immutable extraction frontier retained by this snapshot, if any.
+     * Exposed explicitly so successor preparations reuse unchanged tiles without hidden state.
+     */
+    readonly frontier?: IFrontier;
   }
 
   /** Density and its first derivative in the part's frame. */
@@ -62,7 +71,11 @@ export namespace AutoMovieGeometryMetaball {
     density: number;
     /** Density change per metre. */
     gradient: AutoMovieVector3Tuple;
-    /** Normalized negative gradient, null at a stationary point. */
+    /**
+     * Normalized negative gradient, null at a stationary point. Near underflow
+     * the direction is recovered before rounding the gradient components, so
+     * it can remain defined even when the returned gradient rounds to zero.
+     */
     normal: AutoMovieVector3Tuple | null;
     /** A stationary sample on the boundary has no unique normal. */
     stationaryThreshold: boolean;
@@ -80,6 +93,14 @@ export namespace AutoMovieGeometryMetaball {
      * @exclusiveMinimum 0
      */
     spacing: number;
+    /**
+     * Optional dimensionless bound on |density(point) - 1| over the mesh.
+     * Each emitting cell encloses its faces. Its density interval can be
+     * wider than their actual range. This does not bound distance in metres.
+     *
+     * @minimum 0
+     */
+    maxDensityError?: number;
     /** Most candidate lattice cells. */
     maxCells?: number;
     /** Most point and box queries combined. */
@@ -97,8 +118,8 @@ export namespace AutoMovieGeometryMetaball {
     /**
      * Reason the requested mesh could not be delivered.
      *
-     * `unresolved` concerns the surface that is reached from outside. A closed hollow within the
-     * body is extracted where a lattice point lies in it and otherwise not looked for.
+     * `unresolved` includes cells that cannot exclude a closed hollow.
+     * A retained mesh in that case can overestimate the enclosed volume.
      */
     type: "budget" | "unresolved" | "singular" | "invalid-mesh" | "empty";
     /** Description of the limiting condition. */

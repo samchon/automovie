@@ -10,7 +10,8 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
-import { ownSizes } from "../object-parts/ownSizes";
+import { passedOn } from "../part-templates/mechanism/passedOn";
+import { deviceCase } from "./deviceCase";
 import { rodPiece } from "../object-parts/rodPiece";
 import { tilted } from "../object-parts/tilted";
 
@@ -31,12 +32,7 @@ export function declarePhonePart(
   models: typeof AutoMovieArchetypePhone.MODELS,
   build: AutoMovieArchetypePhone.IBuild,
 ): IAutoMoviePartAssembly {
-  const { size, kg } = ownSizes(
-    models[params.model ?? "iphone16"] as Readonly<
-      Record<AutoMovieArchetypePhone.Dimension, number>
-    >,
-    params,
-  );
+  const { size, kg, sizing } = deviceCase("phone", params.model ?? "iphone16", models, params);
   const { width, height, thickness } = size;
   const { display, earpiece, lens, microphone, sideButton, selfie, hold } = build;
   const face: Measure = scaled<string>(0.5, thickness);
@@ -62,10 +58,10 @@ export function declarePhonePart(
     scaled<string>(-1, face),
   ];
   const receiver: IObjectPart.Point = [0, scaled<string>(earpiece.y, height), face];
-  return declareObjectPart({
+  const device = declareObjectPart({
     kg,
     pieces: {
-      frame: slab(0, scaled<string>(1 - 2 * build.glass, thickness), {
+      frame: slab(0, scaled<string>(difference<never>(1, scaled<never>(2, build.glass)), thickness), {
         matter: "aluminium",
         kgPerM3: HOUSING,
       }),
@@ -76,22 +72,22 @@ export function declarePhonePart(
         {
           matter: "glass",
           drawn: true,
-          at: [0, middle, sum<string>(face, 0.5 * RELIEF)],
+          at: [0, middle, sum<string>(face, scaled<never>(0.5, RELIEF))],
           slab: {
             along: "z",
             corner: scaled<string>(display.width, corner),
-            round: RIM * RELIEF,
+            round: scaled<string>(RIM, RELIEF),
           },
         },
       ),
       receiver: boxPiece(
         [scaled<string>(earpiece.width, width), scaled<string>(earpiece.height, height), RELIEF],
-        { matter: "plastic", drawn: true, at: [0, receiver[1], sum<string>(face, 1.5 * RELIEF)] },
+        { matter: "plastic", drawn: true, at: [0, receiver[1], sum<string>(face, scaled<never>(1.5, RELIEF))] },
       ),
-      lensGlass: rodPiece(scaled<string>(0.5 * lens.diameter * lens.glass, width), RELIEF, {
+      lensGlass: rodPiece(scaled<string>(scaled<never>(scaled<never>(0.5, lens.diameter), lens.glass), width), RELIEF, {
         matter: "glass",
         drawn: true,
-        at: [lensAt[0], lensAt[1], sum<string>(lensAt[2], -0.5 * RELIEF)],
+        at: [lensAt[0], lensAt[1], sum<string>(lensAt[2], scaled<never>(-0.5, RELIEF))],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
       }),
       sideKey: boxPiece(
@@ -159,7 +155,7 @@ export function declarePhonePart(
       lens: {
         at: lensAt,
         turn: OBJECT_TURNS.NEG_X_FACING_NEG_Z,
-        surface: { type: "round", radius: scaled<string>(0.5 * lens.diameter, width) },
+        surface: { type: "round", radius: scaled<string>(scaled<never>(0.5, lens.diameter), width) },
         matter: "glass",
       },
       microphone: {
@@ -184,4 +180,5 @@ export function declarePhonePart(
       },
     },
   });
+  return passedOn(device, sizing);
 }

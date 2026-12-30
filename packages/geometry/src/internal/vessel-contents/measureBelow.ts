@@ -16,21 +16,26 @@ export function measureBelow(
   triangles: ArrayLike<number>,
   [nx, ny, nz]: readonly number[],
   height: number,
+  corners?: Int32Array,
 ): number {
   const n0: number = nx!;
   const n1: number = ny!;
   const n2: number = nz!;
   let volume: number = 0;
-  for (let at: number = 0; at < triangles.length; at += 9) {
-    const x0: number = triangles[at]!;
-    const y0: number = triangles[at + 1]!;
-    const z0: number = triangles[at + 2]!;
-    const x1: number = triangles[at + 3]!;
-    const y1: number = triangles[at + 4]!;
-    const z1: number = triangles[at + 5]!;
-    const x2: number = triangles[at + 6]!;
-    const y2: number = triangles[at + 7]!;
-    const z2: number = triangles[at + 8]!;
+  const count: number = corners?.length ?? triangles.length / 3;
+  for (let i: number = 0; i < count; i += 3) {
+    const p: number = 3 * (corners ? corners[i]! : i);
+    const q: number = 3 * (corners ? corners[i + 1]! : i + 1);
+    const r: number = 3 * (corners ? corners[i + 2]! : i + 2);
+    const x0: number = triangles[p]!;
+    const y0: number = triangles[p + 1]!;
+    const z0: number = triangles[p + 2]!;
+    const x1: number = triangles[q]!;
+    const y1: number = triangles[q + 1]!;
+    const z1: number = triangles[q + 2]!;
+    const x2: number = triangles[r]!;
+    const y2: number = triangles[r + 1]!;
+    const z2: number = triangles[r + 2]!;
     const a: number = height - n0 * x0 - n1 * y0 - n2 * z0;
     const b: number = height - n0 * x1 - n1 * y1 - n2 * z1;
     const c: number = height - n0 * x2 - n1 * y2 - n2 * z2;

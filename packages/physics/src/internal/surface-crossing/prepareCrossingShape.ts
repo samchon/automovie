@@ -17,9 +17,9 @@ export function prepareCrossingShape(
   return {
     vertices,
     stated,
-    extent: measureCrossingExtent(positions, indices, usedVertices),
+    extent: measureCrossingExtent(positions, usedVertices),
     usedVertices,
-    form: (): ICrossingForm => (form ??= prepareCrossingForm(positions, indices)),
+    form: (): ICrossingForm => (form ??= prepareCrossingForm(positions, indices, usedVertices)),
   };
 }
 

@@ -197,6 +197,44 @@ describe("resolvePartSpace", () => {
     }
   });
 
+  it("offsets a scaled rectangular cut about its fixed mount like an explicit rim", () => {
+    for (const sill of [-0.25, 0.25]) {
+      const space = (explicit: boolean): IAutoMoviePartSpace => ({
+        type: "space", id: "floor", places: [], children: [{
+          name: "hall", frame: frameAt(3), scale: 2,
+          space: {
+            ...saloonSpace("room", {
+              opening: { sill: 0.5 },
+              fills: { cut: explicit
+                ? [[-0.45, sill], [0.45, sill], [0.45, sill + 2], [-0.45, sill + 2]]
+                : { type: "rectangle", width: 0.9, height: 2, sill: { dimension: "offset" } } },
+            }),
+            draw: { family: "opening", units: { offset: "m" }, fixed: { offset: sill } },
+          },
+        }],
+      });
+      const actual = AutoMovieGeometryModel.resolvePartSpace({ space: space(false) });
+      const expected = AutoMovieGeometryModel.resolvePartSpace({ space: space(true) });
+      assert.ok(actual.success && expected.success);
+      assert.deepEqual(actual.value.openings, expected.value.openings);
+      const [door] = actual.value.openings;
+      assert.equal(door!.worldFrame.translation.y, 1);
+      assert.deepEqual(door!.cut, [
+        [-0.9, 2 * sill], [0.9, 2 * sill], [0.9, 4 + 2 * sill], [-0.9, 4 + 2 * sill],
+      ]);
+    }
+    for (const height of [1, Number.MAX_VALUE]) {
+      const space = saloonSpace("room", { fills: {
+        cut: { type: "rectangle", width: 1, height, sill: Number.MAX_VALUE },
+      } });
+      const result = AutoMovieGeometryModel.resolvePartSpace({ space });
+      assert.ok(!result.success && result.value);
+      assert.deepEqual(result.errors.map(({ segments }) => segments), [["openings", 0, "cut", "height"]]);
+      assert.deepEqual(result.value.openings, []);
+      assert.deepEqual(result.value.occurrences.map(({ path }) => path), [["crate"]]);
+    }
+  });
+
   it("reports signed doorway dimensions before cutting and closes only the rejected void", () => {
     const { resolvePartSpace } = AutoMovieGeometryModel;
     const room = (width: number, height: number): IAutoMoviePartSpace =>
@@ -1305,6 +1343,69 @@ describe("resolvePartSpace", () => {
     near(byPath(pairUpdated, ["right", "desk"]).translation.x, 15);
     const pairFresh2 = resolvePartSpace({ space: pairSpace, assembleUse: makeResolver(3, 5).assembleUse });
     assert.deepEqual(pairUpdated, pairFresh2);
+  });
+
+  it("distinguishes a repeated template's nested space from an override with the same literal name", () => {
+    const post: IAutoMoviePartUse = { part: {
+      type: "leaf", element: {
+        shape: { type: "box", width: 1, height: 1, depth: 1 },
+        weight: { type: "measured", kg: 1 }, color: "#808080", roughness: 0.5,
+      },
+      ports: { mark: {
+        accepts: "both", frame: { xyz: [{ dimension: "offset" }, 0, 0], xyzw: [0, 0, 0, 1] },
+      } },
+    } };
+    const leaf = (offset: number): IAutoMoviePartSpace => ({
+      type: "space", id: "bay", places: [{ name: "post", use: post, frame: frameAt(0) }],
+      draw: { family: "bay", units: { offset: "m" }, fixed: { offset } },
+    });
+    const build = (offset: number): IAutoMoviePartSpace => ({
+      type: "space", id: "site", places: [], children: [{
+        name: "row", space: { type: "space", id: "shared", places: [], children: [
+          { name: "b", frame: frameAt(0), space: leaf(0.125) },
+        ] },
+        repeat: {
+          keys: ["a/b", "b", "__proto__"], relation: { type: "grid", columns: 3, stepX: 4, stepZ: 4 },
+          byKey: { b: { space: leaf(offset) }, ["__proto__"]: { space: leaf(0.375) } },
+        },
+      }],
+    });
+    let previous: NonNullable<ReturnType<typeof resolvePartSpace>["value"]> | undefined;
+    for (const offset of [0.25, 0.5, 0.25]) {
+      const space = build(offset);
+      const bound = bindPartSpaceQuantities(space);
+      assert.deepEqual(bound.errors, []);
+      assert.equal(bound.scopes.get(JSON.stringify(["row", null, "b"]))!.values.offset, 0.125);
+      assert.equal(bound.scopes.get(JSON.stringify(["row", "b"]))!.values.offset, offset);
+      assert.equal(bound.scopes.get(JSON.stringify(["row", "__proto__"]))!.values.offset, 0.375);
+      const result = resolvePartSpace({ space, previous });
+      assert.ok(result.success);
+      assert.deepEqual(result, resolvePartSpace({ space }));
+      assert.deepEqual(result.value.occurrences.map(({ path, compiled }) =>
+        [path, compiled.ports.mark!.restFrame.translation.x]), [
+        [["row", "a/b", "b", "post"], 0.125],
+        [["row", "b", "post"], offset],
+        [["row", "__proto__", "post"], 0.375],
+      ]);
+      previous = result.value;
+    }
+    const plain = { type: "space", id: "empty", places: [] } as const;
+    const nested: IAutoMoviePartSpace = { ...plain, children: [{
+      name: "row", scale: 2, space: { ...plain, children: [
+        { name: "b", frame: frameAt(0), scale: 3, space: plain },
+      ] }, repeat: { keys: ["a", "b"], relation: { type: "grid", columns: 2, stepX: 4, stepZ: 4 },
+        byKey: { b: { space: plain } } },
+    }] };
+    const scaled: IAutoMoviePartSpace = { ...plain, children: [
+      { name: "floor", space: nested, scale: 4, frame: frameAt(0) },
+    ] };
+    const cold = bindPartSpaceQuantities(scaled);
+    const reused = bindPartSpaceQuantities(scaled, { previous: cold.pureScaleCache });
+    for (const result of [cold, reused]) {
+      assert.deepEqual(result.errors, []);
+      assert.equal(result.scales.get(JSON.stringify(["floor", "row", null, "b"])), 24);
+      assert.equal(result.scales.get(JSON.stringify(["floor", "row", "b"])), 8);
+    }
   });
 
   it("derives the members of a ring from its count", () => {

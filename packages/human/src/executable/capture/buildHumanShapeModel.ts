@@ -37,7 +37,15 @@ export function buildHumanShapeModel(
       id: parts[owner]!, name: null, material: "clay", attachedBone: null, transform: null,
       geometry: {
         type: "mesh",
-        mesh: { positions: points, normals: directions, uvs: null, indices: own, skin: null },
+        mesh: {
+          positions: points, normals: directions, uvs: null, indices: own, skin: null,
+          // An owner split duplicates points for presentation. Keep the
+          // original rows, including both sides of a closed fissure.
+          physicalVertices: {
+            sources: [{ domain: id, id: 0, count: positions.length / 3 }],
+            vertices: Array.from(places.keys()),
+          },
+        },
       },
     });
   }

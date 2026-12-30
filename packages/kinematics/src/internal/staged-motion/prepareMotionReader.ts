@@ -41,7 +41,7 @@ export function prepareMotionReader(
   }
 
   const playback: IPlayback = prepareStagedMotion(props.motion, asked);
-  let firstOf: ReturnType<typeof firstExistence> | undefined;
+  const firstOf: ReturnType<typeof firstExistence> = firstExistence(props.motion);
   const read = (
     request: AutoMovieKinematicsMotionPlaying.IRead,
   ): IAutoMovieStagedSample =>
@@ -51,23 +51,42 @@ export function prepareMotionReader(
       request.side ?? "right",
       request.rates ?? false,
       undefined,
-      request.stated ? (firstOf ??= firstExistence(props.motion)) : undefined,
+      request.stated ? firstOf : undefined,
     );
+  let batchCursor: Int32Array | undefined;
+  let batchBusy: boolean = false;
   const batch = (
     requests: readonly AutoMovieKinematicsMotionPlaying.IRead[],
   ): IAutoMovieStagedSample[] => {
     if (requests.length === 0) return [];
-    const cursor: Int32Array = new Int32Array(playback.groups.length);
-    return requests.map((request) =>
-      readStagedMotion(
-        playback,
-        request.second,
-        request.side ?? "right",
-        request.rates ?? false,
-        cursor,
-        request.stated ? (firstOf ??= firstExistence(props.motion)) : undefined,
-      ),
-    );
+    const ownCursor: boolean = !batchBusy;
+    let cursor: Int32Array;
+    if (ownCursor) {
+      batchBusy = true;
+      if (batchCursor === undefined)
+        batchCursor = new Int32Array(playback.groups.length);
+      else batchCursor.fill(0);
+      cursor = batchCursor;
+    } else {
+      cursor = new Int32Array(playback.groups.length);
+    }
+    try {
+      const out: IAutoMovieStagedSample[] = new Array<IAutoMovieStagedSample>(requests.length);
+      for (let i: number = 0; i < requests.length; ++i) {
+        const request = requests[i]!;
+        out[i] = readStagedMotion(
+          playback,
+          request.second,
+          request.side ?? "right",
+          request.rates ?? false,
+          cursor,
+          request.stated ? firstOf : undefined,
+        );
+      }
+      return out;
+    } finally {
+      if (ownCursor) batchBusy = false;
+    }
   };
   return answerWith({ read, batch }, errors);
 }

@@ -137,6 +137,6 @@ export namespace AutoMovieArchetypeInhaler {
 
   /** Declare a metered-dose inhaler standing on its foot with `canister` slider and `mouthpiece`. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareInhalerPart(params);
+    return declareInhalerPart(params, REFERENCE);
   }
 }

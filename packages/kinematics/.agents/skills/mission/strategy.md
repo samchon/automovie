@@ -1,8 +1,8 @@
 # Choose how to compile motion
 
-Trace [staging demand](../compiler/reads.md) before choosing a method. Never simulate forces, balance or momentum to reproduce a prescribed path, cycle or base motion.
+Trace [staging demand](../compiler/reads.md) before choosing a method. Never simulate forces, balance or momentum to reproduce a prescribed path, cycle or base motion. Keep that motion as an input to any [required loose-part simulation](../../../../physics/.agents/skills/mission/solvers.md#choose-the-response).
 
-For unmet constraints, [solve poses](../solving/poses.md) only at the affected instants and only over free joints and times. Stop at the [effective tolerance](../solving/tolerances.md).
+For unmet constraints, [solve poses](../solving/poses.md) only at the affected instants. Vary only the root coordinates, joint coordinates and times the declaration leaves free. Stop at the [effective tolerance](../solving/tolerances.md).
 
 For a proven conflict, return the nearest feasible motion with findings. Keep the original tolerances. Report an inconclusive search as undecided.
 

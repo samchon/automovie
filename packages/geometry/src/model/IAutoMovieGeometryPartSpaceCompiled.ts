@@ -15,6 +15,7 @@ import type {
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
+import type { IPartSpacePreparation } from "../internal/part-model/resolvePartSpace";
 import type { IAutoMovieGeometryPartCompiled } from "./IAutoMovieGeometryPartCompiled";
 
 /**
@@ -23,6 +24,13 @@ import type { IAutoMovieGeometryPartCompiled } from "./IAutoMovieGeometryPartCom
  * duplicate static obstacles while keeping routing identity.
  */
 export interface IAutoMovieGeometryPartSpaceCompiled {
+  /**
+   * Dependency records for an incremental resolution through `previous`.
+   * Retain the original result to reuse them. They are read-only, omitted
+   * from serialized scene data and absent when external resolvers are used.
+   */
+  readonly preparation?: IPartSpacePreparation;
+
   /** Root space identifier. */
   readonly id: string;
 

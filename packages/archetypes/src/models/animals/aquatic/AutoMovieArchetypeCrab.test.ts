@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
 import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeCrab as Crab } from "./AutoMovieArchetypeCrab";
 
 test("a crab carries the stated shell, claws, legs and eyes at its measured width and mass", () => {
@@ -33,11 +35,40 @@ test("a crab carries the stated shell, claws, legs and eyes at its measured widt
   }
 });
 
+test("mirrors free hip axes on both sides and only a sideways tail swing", () => {
+  for (const [axis, reverse] of [[[0, 1, 0], true], [[-1, 0, 0], false]] as const) {
+    const tail: Crab.IBuild["bodies"][number] = {
+      id: "tail", color: "shell",
+      shape: { type: "ellipsoid", radii: [0.1, 0.06, 0.15], at: [0, 0.28, -0.55] },
+      joint: {
+        type: "hinge", id: "tailJoint1", at: [0, 0.28, -0.41], axis,
+        along: [0, 0, -1], travel: 30, reverse: 30,
+      },
+    };
+    const { publication } = prepareArchetype(Crab.create({
+      ...Crab.REFERENCE, build: { bodies: [...Crab.BUILD.bodies, tail] },
+    }));
+    const rig = requireArchetypeFixture(archetypeFamilyCompiler.model.product(publication, {
+      type: "statedRig",
+    }));
+    const mirror = rig?.symmetries?.find(({ id }) => id === "mirror");
+    assert.ok(mirror);
+    const mapped = (id: string) => mirror.values
+      .filter(({ coordinate }) => coordinate.of === id)
+      .map(({ coordinate, factor }) => [coordinate.axis, factor]);
+    for (const side of ["left", "right"]) {
+      assert.deepEqual(mapped(side + "Leg1Joint1"), [["abduction", -1], ["twist", -1]]);
+      assert.deepEqual(mapped(side + "Leg1Joint2"), []);
+    }
+    assert.deepEqual(mapped("tailJoint1"), reverse ? [[undefined, -1]] : []);
+  }
+});
+
 test("Crab selects a detailed shell without changing physical parts", () => {
   const crab = Crab.part({ width: 0.15, massKg: Crab.REFERENCE.mass });
   assertPartDualDetail({ crab });
   assertPartDetail(crab, {
-    ports: ["base"],
+    ports: ["base", "leftClawTip", "rightClawTip", "leftFingerTip", "rightFingerTip", "leftLeg1", "rightLeg4"],
     state: { leftClawJoint3: 22.5, rightClawJoint3: 45 },
     label: "Crab",
   });

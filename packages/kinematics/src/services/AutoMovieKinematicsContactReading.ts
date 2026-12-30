@@ -1,10 +1,12 @@
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { prepareContactReader } from "../internal/mass-movement/prepareContactReader";
 import { readMassContacts } from "../internal/mass-movement/readMassContacts";
 import type { AutoMovieKinematicsMassMovement } from "./AutoMovieKinematicsMassMovement";
 
@@ -33,6 +35,9 @@ export namespace AutoMovieKinematicsContactReading {
     /** Second in the phase at which the contacts are read. Absent, its begin. */
     readonly second?: number;
 
+    /** Limit at a placement cut within the phase. Defaults to the phase interior at its ends. */
+    readonly side?: AutoMovieCompilerSide;
+
     /**
      * Whether it is read which contacts slide and what axles pass on. It costs the places of
      * both sides over the phase. Absent, it is.
@@ -55,8 +60,9 @@ export namespace AutoMovieKinematicsContactReading {
    * relation, then from the sites and their materials. What nobody states stays `null`.
    *
    * Two sides without a flat face, such as solids and edges, meet in the plane that both
-   * touch. A bearer that turns is followed by cubics within the staging's tolerance: a
-   * point of `at` goes to `attitude * point + place`.
+   * touch. The relation supplies the tolerances for fitting turns and tracing slip.
+   * Each omitted limit comes from the staging. A point of `at` goes to
+   * `attitude * point + place` on a rigid bearer.
    *
    * A load that changes is written over the phase. A contact slides where one side passes the
    * other by more than twice the tolerance of a distance, and holds in all other times. An open
@@ -70,8 +76,9 @@ export namespace AutoMovieKinematicsContactReading {
    * statement gives the turn and no strength is known, nothing bounds it.
    *
    * An answer with errors still gives every contact that can be told. Two sides that do not lie on
-   * each other are a `conflict`, and press at the place of the borne one. So is a frame that
-   * bodies of both sides place, which bears nothing. A frame whose place nobody can tell gives no
+   * each other are a `conflict`. A separated moving pair keeps a diagnostic point
+   * until the outlines meet again and bears no load while apart. A frame placed
+   * by bodies on both sides also gives a conflict and bears nothing. A frame whose place nobody can tell gives no
    * contact, and one whose rates have no bound is followed at a fixed fineness, with a warning.
    *
    * Whoever weighs, proves or measures a support asks here, so that all of them press
@@ -83,5 +90,17 @@ export namespace AutoMovieKinematicsContactReading {
     props: IProps,
   ): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassMovement.IContact[], readonly AutoMovieKinematicsMassMovement.IContact[]> {
     return readMassContacts(props);
+  }
+
+  /**
+   * Prepare one phase reader for repeated contact reads across timestamps of the same phase.
+   *
+   * The first read prepares the phase. Later reads share its relations and fixed slip samples.
+   * A new anchor can change the slip direction. Prepare again for an edited phase.
+   */
+  export function prepare(
+    props: Omit<IProps, "second" | "side">,
+  ): (second?: number, side?: AutoMovieCompilerSide) => ReturnType<typeof read> {
+    return prepareContactReader(props);
   }
 }

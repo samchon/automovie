@@ -29,19 +29,19 @@ export function cutCoordinates(
     if (typeof c === "number") return c;
     let total: number = c.at;
     for (const name of Object.keys(c.plus ?? {}).sort(compareCodeUnits))
-      total += c.plus![name]! * cutAmount(values, name);
+      total += cutAmount(values, c.plus![name]!) * cutAmount(values, name);
     for (const term of c.of ?? []) {
       if (term.measure === "heading") {
         const way: IAutoMovieVector2 | undefined = chart?.headings.get(term.at);
         if (!way) throw new RangeError(`Missing point ${term.at} on a curve`);
-        total += term.times * turn(way.x, way.y);
+        total += cutAmount(values, term.times) * turn(way.x, way.y);
         continue;
       }
       const a: IAutoMovieVector2 = point(term.from);
       const b: IAutoMovieVector2 = point(term.to);
       const x: number = b.x - a.x;
       const y: number = b.y - a.y;
-      total += term.times * (term.measure === "distance" ? hypotBinary64(x, y)
+      total += cutAmount(values, term.times) * (term.measure === "distance" ? hypotBinary64(x, y)
         : term.measure === "angle" ? turn(x, y)
         : term.measure === "x" ? x : y);
     }

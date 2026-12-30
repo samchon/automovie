@@ -7,6 +7,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsStagingNaming } from "../../services/AutoMovieKinematicsStagingNaming";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
+import { judgeCondition } from "../condition-judging/judgeCondition";
 import { playFirstLeg } from "../test/playFirstLeg";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
@@ -67,13 +68,56 @@ describe("The end of a leg", (): void => {
     assert.deepEqual(before, { success: true, value: null });
     assert.deepEqual([...missed.values()], [{ start: 0, end: 1 + staging.staging.tolerance.time }]);
     assert.deepEqual(read(1), before);
-    assert.equal(drafts, 1);
+    assert.equal(drafts, 0);
     const after = read(3);
     assert.ok(after.success);
     assert.equal(after.value?.second, 2);
-    assert.equal(drafts, 2);
+    assert.equal(drafts, 0);
     assert.deepEqual(read(1), before);
-    assert.equal(drafts, 2);
+    assert.equal(drafts, 0);
+  });
+
+  test("nested schedule predicates need no draft and measured events share one", () => {
+    const clock: IAutoMovieStagingPredicate = {
+      type: "all", of: [
+        { type: "active", statement: "drives" },
+        { type: "not", of: { type: "not", of: { type: "after", moment: atMoment("half") } } },
+      ],
+    };
+    const event: IAutoMovieStagingStatement = {
+      type: "instant", id: "clock", at: { type: "event", that: clock },
+    };
+    for (const physical of [false, true]) {
+      const { staging, timed, motion } = playFirstLeg(createDrive([
+        event,
+        ...(physical ? [{
+          type: "instant" as const, id: "first",
+          at: {
+            type: "event" as const,
+            that: { type: "all" as const, of: [{ type: "active" as const, statement: "drives" }, beyond(1)] },
+          },
+        }, comes("last", 3)] : []),
+      ]));
+      let writes = 0;
+      const result = nextDecision({
+        staging, timed, cut: null,
+        motion: () => { ++writes; return motion; },
+        leg: { second: 0, locks: [], passed: new Map() },
+        finished: Float64Array.from(staging.bodies, () => 4),
+      });
+      assert.ok(result.success && result.value);
+      assert.equal(result.value.moments.length, 1);
+      assert.equal(result.value.moments[0]!.moment, staging.statements[physical ? 5 : 4]!.from);
+      assert.equal(writes, physical ? 1 : 0);
+      const full = judgeCondition({
+        staging: timed.staging, schedule: timed.schedule, tracks: timed.tracks, motion,
+        statement: staging.statements[physical ? 5 : 4]!, interval: { start: 0, end: 4 },
+        first: true, side: "right",
+      });
+      assert.ok(full.success);
+      assert.equal(result.value.second, full.value.first);
+      if (!physical) assert.equal(result.value.second, 2);
+    }
   });
 
   test("an event comes when the finished movement meets it", (): void => {

@@ -12,6 +12,7 @@ import { test } from "vitest";
 
 import type { IAutoMovieHumanPartFactories } from "../../model";
 import { dressHumanSkin } from "../appearance-model/dressHumanSkin";
+import type { IHumanTexturePaint } from "../skin-appearance/IHumanTexturePaint";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
 import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
 import { installHumanAppearance } from "./installHumanAppearance";
@@ -49,9 +50,10 @@ function keep(
             assert.ok(result.value.parts.every(({ id }: { id: string }): boolean => id !== "body"));
           }
           executions.push(definition.name);
-          shared.set(address, structuredClone(result));
+          shared.set(address, definition.opaque ? result : structuredClone(result));
         }
-        return structuredClone(shared.get(address)) as ReturnType<typeof definition.execute>;
+        const value = shared.get(address);
+        return (definition.opaque ? value : structuredClone(value)) as ReturnType<typeof definition.execute>;
       };
     },
   };
@@ -138,14 +140,218 @@ test("the paint is kept without a second body and is drawn as it was painted", (
   const { model }: ReturnType<typeof dressHumanSkin> = dressHumanSkin(skin, { ...author, head: preparation.parameters.head }, 256);
   assert.deepEqual(result.value.model, { ...model, id: result.value.model.id });
   const [, kept] = [...shared].find(([name]) => name.startsWith("human.skinPaint"))! as [string, {
-    readonly value: { readonly parts: typeof model.parts; readonly layout: Readonly<Record<string, unknown>> };
+    readonly value: IHumanTexturePaint;
   }];
-  assert.deepEqual(Object.keys(kept.value.layout).sort(), ["indices", "normals", "sources", "uvs"]);
+  const layout = kept.value.layout!;
+  assert.deepEqual(Object.keys(layout).sort(), ["charts", "density", "indices", "normals", "size", "sources", "texel", "uvs"]);
+  // The extra chart data scales with the surface, never the image area.
+  assert.equal(layout.charts.chart.length, source.bodyMesh.indices!.length / 3);
+  assert.equal(layout.charts.frames.length, 9 * layout.charts.count);
+  assert.equal(layout.density.length, layout.charts.count);
   assert.ok(kept.value.parts.every(({ id }) => id !== "body"));
   // Both reads expand the targets once. Only the first also measures the
   // expression folds for the normal map.
   assert.equal(warm, 1);
   assert.equal(cold, 2);
+});
+
+test("skin edits reuse unchanged maps and keep the same bytes as fresh paint", (): void => {
+  const source: ISkin = bindHumanTube(false).skin;
+  const preparation = prepare(source);
+  let folds: number = 0;
+  const skin: ISkin = {
+    ...source,
+    bodyMesh: {
+      ...source.bodyMesh,
+      get targets(): typeof source.bodyMesh.targets {
+        ++folds;
+        return source.bodyMesh.targets;
+      },
+    },
+  };
+  const pigmentation = { melanin: 0.1, eumelaninShare: 0.7, haemoglobin: 0.02, iris: "green" } as const;
+  const finish = { seed: 27, oiliness: 0.3, wrinkles: 0.2 };
+  const base = { r: 0.4, g: 0.2, b: 0.1, a: 0.5, hex: null };
+  const relief = { at: { owner: "trunk", station: 0.5, phase: 0 }, widthMm: 32, heightMm: 18, reliefMm: 1 };
+  const missing = { ...relief, at: { ...relief.at, owner: "missing" } };
+  const rebuilt: string[][] = [];
+  let layouts = 0;
+  let colors = 0;
+  let author: Parameters<typeof dressHumanSkin>[1] = { pigmentation, appearance: { skin: finish } };
+  const generator: IAutoMovieCompilerGenerator = {
+    version: "tube-paint",
+    products: { tube: ["appearance"] } as IAutoMovieCompilerGenerator["products"],
+    install(registry) {
+      const draw = installHumanAppearance({
+        register: (definition) => registry.register({
+          ...definition,
+          name: "tube." + definition.name,
+          execute(current, key, previous) {
+            const answer = definition.execute(current, key, previous);
+            if (definition.name === "human.skinPaint" && answer.success) {
+              const next = answer.value as IHumanTexturePaint;
+              const last = previous as IHumanTexturePaint | undefined;
+              if (next.layout !== last?.layout) ++layouts;
+              if (next.colors !== last?.colors) ++colors;
+              rebuilt.push((next.images ?? []).filter((image) => !last?.images?.includes(image))
+                .map((image) => image.id.split(".")[1]!));
+            }
+            return answer;
+          },
+        }),
+      }, hand(skin));
+      return (request) => ({
+        product: (() => request.run({}, (current) => draw(current, {
+          input: { preparation, author, size: 256 },
+        }))) as never,
+      });
+    },
+  };
+  let grains: number = 0;
+  const session = new AutoMovieCompiler({
+    generators: [generator],
+    observe({ name, type }) {
+      if (name === "tube.human.skinGrain" && type === "execute") ++grains;
+    },
+  });
+  const reads: number[] = [];
+  try {
+    for (const [melanin, oiliness, wrinkles, paint] of [
+      [0.1, 0.3, 0.2, undefined], [0.2, 0.3, 0.2, undefined],
+      [0.2, 0.8, 0.2, undefined], [0.2, 0.8, 0.6, undefined],
+      [0.2, 0.8, 0.6, { base }], [0.2, 0.8, 0.6, { base, patterns: [relief, missing] }],
+    ] as const) {
+      author = {
+        pigmentation: { ...pigmentation, melanin },
+        appearance: { skin: { ...finish, oiliness, wrinkles, ...(paint && { paint }) } },
+      };
+      folds = 0;
+      const result = session.model.product({ type: "tube", id: "subject" } as never, { type: "appearance" });
+      assert.ok(result.success);
+      reads.push(folds);
+      const fresh = dressHumanSkin(source, { ...author, head: preparation.parameters.head }, 256);
+      assert.deepEqual(result.value.model, { ...fresh.model, id: result.value.model.id });
+      assert.deepEqual(result.value.losses, fresh.losses);
+      assert.deepEqual(result.warnings?.map(({ reason }) => reason), fresh.findings.map(({ path, reason }) => path + ": " + reason));
+    }
+  } finally {
+    session.close();
+  }
+  // Coating reads the targets once. Only a new relief needs a compression measurement.
+  assert.deepEqual(reads, [2, 1, 1, 2, 1, 2]);
+  assert.equal(layouts, 1);
+  assert.equal(colors, 3);
+  // Even a missing projection reports its finding without repainting the colour.
+  assert.deepEqual(rebuilt.slice(2), [["oil"], ["relief"], ["marks"], ["relief"]]);
+  assert.equal(grains, 1);
+});
+
+test("iris edits preserve the whites, while blood and seed changes reach both eyes and the lid", (): void => {
+  const source: ISkin = bindHumanTube(false).skin;
+  // One inner lid triangle and two small globes keep the real texture and chart paths.
+  const bodyMesh: ISkin["bodyMesh"] = {
+    positions: [0, 0, 0, 0, 0.002, 0, 0, 0, 0.002],
+    normals: [1, 0, 0, 1, 0, 0, 1, 0, 0],
+    indices: [0, 1, 2], uvs: null, skin: null,
+  };
+  const eyeMeshes: ISkin["eyeMeshes"] = (["rightEye", "leftEye"] as const).map((bone) => ({
+    name: bone, bone,
+    mesh: { ...bodyMesh, positions: [0.00075, 0, 0, 0, 0.00075, 0, 0, 0, 0.00075] },
+  }));
+  const skin: ISkin = {
+    ...source, bodyMesh, eyeMeshes, restBones: [], owners: ["eyelid.right"],
+    stationSpans: Float64Array.of(0, 1),
+    coordinates: Float64Array.of(0, 0, 0, 0, 1, 0, 0, 0, Math.PI * 1.5),
+    model: {
+      ...source.model,
+      parts: [
+        { ...source.model.parts[0]!, geometry: { type: "mesh", mesh: bodyMesh } },
+        ...eyeMeshes.map(({ name, bone, mesh }): ISkin["model"]["parts"][number] => ({
+          id: name, name, attachedBone: bone, transform: null, material: "human.eye", geometry: { type: "mesh", mesh },
+        })),
+      ],
+    },
+  };
+  const preparation = prepare(skin);
+  const globe = { diameter: 1.5 };
+  const { head } = preparation.parameters;
+  const measured = { ...head, face: { ...head.face!, eyeGlobe: { left: globe, right: globe } } };
+  const input = { ...preparation, parameters: { ...preparation.parameters, head: measured } };
+  const right = { seed: 13, redness: 1, vessels: 2 };
+  const base = { r: 0.2, g: 0.3, b: 0.4, a: 0.25, hex: null };
+  const finish = { oiliness: 0.3, wrinkles: 0.2, paint: { base } };
+  let author: Parameters<typeof dressHumanSkin>[1];
+  const paints: IHumanTexturePaint[] = [];
+  let layouts: number = 0;
+  let walls: number = 0;
+  let colours: number = 0;
+  const generator: IAutoMovieCompilerGenerator = {
+    version: "eye-paint",
+    products: { tube: ["appearance"] } as IAutoMovieCompilerGenerator["products"],
+    install(registry) {
+      const draw = installHumanAppearance({
+        register: (definition) => registry.register({
+          ...definition, name: "tube." + definition.name,
+          execute(current, key, previous) {
+            const result = definition.execute(current, key, previous);
+            if (definition.name === "human.skinPaint" && result.success) {
+              const next = result.value as IHumanTexturePaint;
+              const last = previous as IHumanTexturePaint | undefined;
+              if (next.layout !== last?.layout) ++layouts;
+              if (next.wall !== last?.wall) ++walls;
+              if (next.colors !== last?.colors) ++colours;
+              paints.push(next);
+            }
+            return result;
+          },
+        }),
+      }, hand(skin));
+      return (request) => ({
+        product: (() => request.run({}, (current) => draw(current, {
+          input: { preparation: input, author, size: 64 },
+        }))) as never,
+      });
+    },
+  };
+  const session = new AutoMovieCompiler({ generators: [generator] });
+  try {
+    for (const [iris, redness, vessels, seed] of [
+      ["green", 1, 2, 17], ["blue", 1, 2, 17], ["blue", 3, 2, 17],
+      ["blue", 3, 7, 17], ["blue", 3, 7, 19], ["green", 1, 2, 17],
+    ] as const) {
+      const left = { iris, redness, vessels, seed };
+      author = {
+        pigmentation: { melanin: 0.1, eumelaninShare: 0.7, haemoglobin: 0.02, iris: "green", eyes: { left, right } },
+        appearance: { skin: finish },
+      };
+      const result = session.model.product({ type: "tube", id: "subject" } as never, { type: "appearance" });
+      assert.ok(result.success);
+      const fresh = dressHumanSkin(skin, { ...author, head: measured }, 64);
+      assert.deepEqual(result.value.model, { ...fresh.model, id: result.value.model.id });
+      assert.deepEqual(result.value.losses, fresh.losses);
+      assert.deepEqual(result.warnings?.map(({ reason }) => reason), fresh.findings.map(({ path, reason }) => path + ": " + reason));
+    }
+  } finally {
+    session.close();
+  }
+  const images = (index: number, kind: string) =>
+    paints[index]!.images!.filter(({ id }) => id.startsWith("human." + kind + "."));
+  assert.equal(images(0, "iris").length, 2);
+  assert.equal(images(0, "marks").length, 1);
+  assert.notEqual(images(0, "marks")[0]!.id, images(1, "marks")[0]!.id);
+  assert.equal(images(0, "marks")[0]!.data, images(1, "marks")[0]!.data);
+  assert.deepEqual(paints[0]!.wall, paints[1]!.wall);
+  assert.deepEqual(paints[0]!.colors, paints[1]!.colors);
+  assert.deepEqual(images(0, "iris")[0], images(1, "iris")[0]);
+  assert.notEqual(images(0, "iris")[1]!.data, images(1, "iris")[1]!.data);
+  for (let i: number = 2; i <= 4; ++i) {
+    assert.notDeepEqual(paints[i]!.wall, paints[i - 1]!.wall);
+    for (const side of [0, 1])
+      assert.notEqual(images(i, "iris")[side]!.id, images(i - 1, "iris")[side]!.id);
+  }
+  assert.equal(layouts, 1);
+  assert.equal(walls, paints.length - 1);
+  assert.equal(colours, paints.length - 1);
 });
 
 test("another cut or dye keeps the painted skin, and another pigment paints it again", (): void => {
@@ -169,11 +375,56 @@ test("another cut or dye keeps the painted skin, and another pigment paints it a
     assert.equal(result.warnings?.[0]?.reason, "skin: painted");
     return executions.slice(already);
   };
-  assert.deepEqual(run(shaved, 0.1), ["human.skinPaint", "human.appearance"]);
+  assert.deepEqual(run(shaved, 0.1), ["human.skinPaint", "human.appearanceReader", "human.appearance"]);
   assert.deepEqual(run({ ...shaved, color: "black" }, 0.1), ["human.appearance"]);
   assert.deepEqual(run({ ...shaved, style: "bob" }, 0.1), ["human.appearance"]);
   assert.deepEqual(run(undefined, 0.1), ["human.appearance"]);
-  assert.deepEqual(run(shaved, 0.2), ["human.skinPaint", "human.appearance"]);
+  assert.deepEqual(run(shaved, 0.2), ["human.skinPaint", "human.appearanceReader", "human.appearance"]);
+});
+
+test("a compiler keeps one reader across dye edits on the same dressed base", () => {
+  const skin = bindHumanTube(false).skin;
+  const preparation = prepare(skin);
+  let color = HAIR.color;
+  let size = 256;
+  let readers = 0;
+  const generator: IAutoMovieCompilerGenerator = {
+    version: "tube-hair",
+    products: { tube: ["appearance"] } as IAutoMovieCompilerGenerator["products"],
+    install(registry) {
+      const draw = installHumanAppearance({
+        register: (definition) => registry.register({ ...definition, name: "tube." + definition.name }),
+      }, hand(skin));
+      return (request) => ({
+        product: (() => request.run({}, (current) => draw(current, {
+          input: { preparation, author: { appearance: { hair: { ...HAIR, color } } }, size },
+        }))) as never,
+      });
+    },
+  };
+  const session = new AutoMovieCompiler({
+    generators: [generator],
+    observe({ name, type }) {
+      if (name === "tube.human.appearanceReader" && type === "execute") ++readers;
+    },
+  });
+  try {
+    for (const [dye, edge, expected] of [
+      ["brown", 256, 1], ["black", 256, 1], ["black", 512, 2], ["brown", 256, 2],
+    ] as const) {
+      color = dye;
+      size = edge;
+      const result = session.model.product({ type: "tube", id: "subject" } as never, { type: "appearance" });
+      assert.ok(result.success);
+      const fresh = dressHumanSkin(skin, { appearance: { hair: { ...HAIR, color } } }, size);
+      assert.deepEqual(result.value.model, { ...fresh.model, id: result.value.model.id });
+      assert.deepEqual(result.value.losses, fresh.losses);
+      assert.deepEqual(result.warnings?.map(({ reason }) => reason), fresh.findings.map(({ path, reason }) => path + ": " + reason));
+      assert.equal(readers, expected);
+    }
+  } finally {
+    session.close();
+  }
 });
 
 test("a shared appearance read depends only on the chosen attachment revision", () => {

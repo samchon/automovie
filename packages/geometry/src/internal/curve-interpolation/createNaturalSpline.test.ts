@@ -5,6 +5,17 @@ import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 import { createNaturalSpline } from "./createNaturalSpline";
 
 describe("createNaturalSpline", () => {
+  test("keeps the knots and samples used to solve the natural curvatures", () => {
+    const x = [0, 1, 2];
+    const y = [0, 1, 0];
+    const spline = createNaturalSpline(x, y);
+    x[1] = 1.5;
+    y[1] = 5;
+    assert.deepEqual(spline.xs, [0, 1, 2]);
+    assert.deepEqual(spline.ys, [0, 1, 0]);
+    assert.deepEqual([...spline.curvatures], [0, -3, 0]);
+  });
+
   test("solves the uneven four-knot curvatures by hand", () => {
     // Knots 0, 1, 3, 4 with values 0, 2, 1, 3: the two interior continuity
     // equations 6 M1 + 2 M2 = -15 and 2 M1 + 6 M2 = 15 give -3.75 and 3.75.

@@ -224,7 +224,7 @@ test("cross-edition beside clearances reuse unchanged intervals across a fresh s
   const movedNear = build(0.24);
   const passes = bindPasses();
   const proofs: number[] = [];
-  const counted = (beside?: AutoMovieKinematicsClearanceMeasuring.ILast) =>
+  const counted = (beside?: Parameters<typeof bindClearances>[1]) =>
     bindClearances(
       {
         readClearances: passes.readClearances,
@@ -276,6 +276,23 @@ test("cross-edition beside clearances reuse unchanged intervals across a fresh s
   const moved = measure(movedBound, movedNear);
   assert.deepEqual(proofs, [1, 1]);
   assert.deepEqual(moved, measure(bindClearances(passes), movedNear));
+
+  // A different step can leave a valid local search which does not match
+  // the final look. The matching named edition must still be available.
+  const beside = new Map([["final/0", editionA]]);
+  const mixed = counted(beside);
+  const changed = { ...near, pieces: movedNear.pieces };
+  mixed.enterClearance("step");
+  assert.deepEqual(measure(mixed, changed), moved);
+  assert.deepEqual(proofs, [1, 1, 1]);
+  mixed.enterClearance("final");
+  assert.deepEqual(measure(mixed, near), firstMeasured);
+  assert.deepEqual(proofs, [1, 1, 1]);
+  // Neither saved search describes a third placement.
+  const third = { ...near, pieces: build(0.23).pieces };
+  mixed.enterClearance("final");
+  assert.deepEqual(measure(mixed, third), measure(bindClearances(passes), third));
+  assert.deepEqual(proofs, [1, 1, 1, 1]);
 
   // Regression: when a named cross-edition search exists from an earlier edition (`near` moved),
   // an intra-play search proved in step 1 must beat stale cross-edition history on the final

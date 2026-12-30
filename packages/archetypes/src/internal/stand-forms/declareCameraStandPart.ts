@@ -2,13 +2,22 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCameraStand } from "../../models/props/equipment/AutoMovieArchetypeCameraStand";
 import { MEASURE } from "../authored-measures/MEASURE";
+import { quantity } from "../authored-measures/quantity";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { CAMERA_STAND_BUILD } from "../camera-stand/CAMERA_STAND_BUILD";
+import { CAMERA_STAND_DRESS } from "../camera-stand/CAMERA_STAND_DRESS";
+import { RING_LIGHT } from "../camera-stand/RING_LIGHT";
+import { CAMERA_STAND_COLORS } from "../camera-stand/CAMERA_STAND_COLORS";
+import { CAMERA_STAND_UNITS } from "../camera-stand/CAMERA_STAND_UNITS";
+import { cameraStandConstraints } from "../camera-stand/cameraStandConstraints";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
+import { passedOn } from "../part-templates/mechanism/passedOn";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { sprungClampPieces } from "./sprungClampPieces";
 import { torusPiece } from "./torusPiece";
 import { tripodLegs } from "./tripodLegs";
@@ -17,186 +26,165 @@ type Measure = IObjectPart.Measure;
 
 const { plus, less, times } = MEASURE;
 
-/**
- * The legs, the column and its sleeve: aluminium tubes, drawn as full rods. With this density
- * the reference tripod has its reference mass, kg/m³.
- */
-const TUBES = { matter: "aluminium", kgPerM3: 1690 } as const;
-
-/**
- * Density of the ring light's hollow housing with the lamps in it, kg/m³. With it the
- * reference ring light stand has its reference mass.
- */
-const LAMP: number = 376;
-
-/** The housing of a ring light, its diffuser sunk behind two lips: out of and along its tube. */
-const HOUSING = [
-  [-0.64, -1],
-  [0.64, -1],
-  [0.9, -0.88],
-  [1, -0.6],
-  [1, 0.6],
-  [0.9, 0.88],
-  [0.72, 1],
-  [0.6, 1],
-  [0.56, 0.8],
-  [-0.56, 0.8],
-  [-0.6, 1],
-  [-0.72, 1],
-  [-0.9, 0.88],
-  [-1, 0.6],
-  [-1, -0.6],
-  [-0.9, -0.88],
-] as const;
+const TUBES = { matter: "aluminium" } as const;
 
 /** A telescoping tripod with a sprung clamp on a pan and tilt head, plain or in a ring light. */
 export function declareCameraStandPart(
   params: AutoMovieArchetypeCameraStand.IPartParams,
   reference: typeof AutoMovieArchetypeCameraStand.REFERENCE,
 ): IAutoMoviePartAssembly {
-  const ringed: boolean = params.kind === "ringLightStand";
-  const { size, kg } = ringed
-    ? ownSizes(reference.ringLightStand, params)
-    : ownSizes({ ...reference.tripod, ringDiameter: 0, ringThickness: 0 }, params);
+  const colors = { ...CAMERA_STAND_COLORS, ...params.colors };
+  const light = params.kind === "ringLightStand"
+    ? ownSizes(reference.ringLightStand, params, [params.build])
+    : undefined;
+  const { size, kg } = light ?? ownSizes(reference.tripod, params, [
+    params.build?.sleeve, params.build?.bore, params.build?.knob, params.build?.knobBelow,
+    params.build?.clamp, params.build?.leg,
+  ]);
   const build: AutoMovieArchetypeCameraStand.IBuild = {
     ...CAMERA_STAND_BUILD,
     ...params.build,
   };
   const { leg } = build;
-  const { hubHeight, legDiameter, columnDiameter, columnHeight, overlap } = size;
+  const { mass: _referenceMass, ...bindings } = size;
+  const hubHeight = quantity("hubHeight");
+  const legDiameter = quantity("legDiameter");
+  const columnDiameter = quantity("columnDiameter");
+  const columnHeight = quantity("columnHeight");
+  const overlap = quantity("overlap");
   const column: Measure = times(0.5, columnDiameter);
-  const sleeve: Measure = times(build.sleeve / 2, columnDiameter);
+  const sleeve: Measure = times(times(0.5, build.sleeve), columnDiameter);
   const collar: Measure = less(columnHeight, overlap);
   const inner: Measure = less(collar, overlap);
   const pivot: Measure = times(leg.pivot, columnDiameter);
   const legs = tripodLegs({
     pivot: { y: hubHeight, out: pivot },
-    reach: times(0.5, size.spread),
+    reach: times(0.5, quantity("spread")),
     radius: times(0.5, legDiameter),
-    rod: times(leg.rod / 2, legDiameter),
+    rod: times(times(0.5, leg.rod), legDiameter),
     upper: leg.upper,
     lower: leg.lower,
     first: 180,
     fold: leg.fold,
     draw: times(leg.draw, hubHeight),
     matter: TUBES,
-  });
+    tubeColor: colors.leg,
+    rodColor: colors.tube,
+  }, kg !== undefined);
 
   // The clamp stands on the head. In a ring light half the phone stands under the ring's middle.
   const headTop: Measure = plus(columnHeight, column);
-  const tube: Measure = times(0.5, size.ringThickness);
-  const ringRadius: Measure = times(0.5, size.ringDiameter);
-  const ringY: Measure = plus(headTop, ringRadius, tube);
-  const foot: Measure = ringed
-    ? less(ringY, plus(times(0.5, size.clampHeight), size.plateThickness))
+  const ring = light && ringOnHead(headTop, quantity("ringDiameter"), quantity("ringThickness"));
+  const foot: Measure = ring
+    ? less(ring.y, plus(times(0.5, quantity("clampHeight")), quantity("plateThickness")))
     : headTop;
   const clamp = sprungClampPieces(
     {
-      width: size.plateWidth,
-      depth: size.plateDepth,
-      thickness: size.plateThickness,
-      opening: size.clampHeight,
-      travel: size.clampTravel,
-      backWidth: times(build.clamp.back, size.plateWidth),
-      bevel: times(build.clamp.bevel, size.plateThickness),
+      width: quantity("plateWidth"),
+      depth: quantity("plateDepth"),
+      thickness: quantity("plateThickness"),
+      opening: quantity("clampHeight"),
+      travel: quantity("clampTravel"),
+      backWidth: times(build.clamp.back, quantity("plateWidth")),
+      bevel: times(build.clamp.bevel, quantity("plateThickness")),
     },
     foot,
     "tilt",
+    colors.clamp,
   );
 
-  const knob: Measure = times(build.knob, size.switchDiameter);
-  const knobY: Measure = less(inner, times(build.knobBelow, size.switchDiameter));
+  const knob: Measure = times(build.knob, quantity("switchDiameter"));
+  const knobY: Measure = less(inner, times(build.knobBelow, quantity("switchDiameter")));
   const knobTop: IObjectPart.IPlaced = {
     at: [0, knobY, plus(sleeve, knob)],
     turn: OBJECT_TURNS.Y_TO_POS_Z,
   };
   const head: IObjectPart.Point = [0, columnHeight, 0];
-  return declareObjectPart({
+  const stand = declareObjectPart({
     kg,
-    pieces: {
-      ...legs.pieces,
+    components: legs,
+    pieces: dressPieces({
       hub: rodPiece(plus(pivot, times(0.5, legDiameter)), legDiameter, {
         matter: "plastic",
+        color: colors.hub,
         at: [0, hubHeight, 0],
       }),
       sleeve: rodPiece(sleeve, less(collar, hubHeight), {
         ...TUBES,
-        bore: times(build.bore / 2, columnDiameter),
+        color: colors.hub,
+        bore: times(times(0.5, build.bore), columnDiameter),
         at: [0, times(0.5, plus(hubHeight, collar)), 0],
       }),
       column: rodPiece(column, less(columnHeight, inner), {
         ...TUBES,
+        color: colors.tube,
         at: [0, times(0.5, plus(inner, columnHeight)), 0],
         on: "height",
       }),
       head: {
         shape: { type: "sphere", radius: column },
         matter: "plastic",
+        color: colors.leg,
         at: head,
         on: "pan",
       },
       ...clamp.pieces,
-      powerKnob: rodPiece(times(0.5, size.switchDiameter), knob, {
+      powerKnob: rodPiece(times(0.5, quantity("switchDiameter")), knob, {
         matter: "plastic",
+        color: colors.knob,
         at: [0, knobY, plus(sleeve, times(0.5, knob))],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
-        on: "powerSwitch",
+        on: "switchSlide",
       }),
-      ...(ringed
+      ...(ring
         ? {
             ring: {
-              ...torusPiece(ringRadius, tube, {
+              ...torusPiece(ring.radius, ring.tube, {
                 matter: "plastic",
-                kgPerM3: LAMP,
-                at: [0, ringY, 0],
+                color: colors.ring,
+                at: [0, ring.y, 0],
                 turn: OBJECT_TURNS.Y_TO_POS_Z,
                 on: "tilt",
               }),
-              drawing: {
-                type: "revolve" as const,
-                profile: HOUSING.map(([out, along]) => ({
-                  x: plus(ringRadius, times(out, tube)),
-                  y: times(along, tube),
-                })),
-              },
+              drawing: RING_LIGHT,
             },
-            clampPost: rodPiece(times(build.post / 2, columnDiameter), less(foot, headTop), {
+            clampPost: rodPiece(times(times(0.5, build.post), columnDiameter), less(foot, headTop), {
               ...TUBES,
+              color: colors.leg,
               at: [0, times(0.5, plus(headTop, foot)), 0],
               on: "tilt",
             }),
           }
         : {}),
-    },
+    }, CAMERA_STAND_DRESS),
     moves: {
-      ...legs.moves,
-      height: { type: "slide", range: [0, size.columnTravel], at: [0, inner, 0] },
+      height: { type: "slide", range: [0, quantity("columnTravel")], at: [0, inner, 0] },
       pan: {
         type: "hinge",
-        range: [times(-1, size.panTravel), size.panTravel],
+        range: [times(-1, quantity("panTravel")), quantity("panTravel")],
         at: head,
         on: "height",
       },
       tilt: {
         type: "hinge",
-        range: [times(-1, size.tiltUp), size.tiltDown],
+        range: [times(-1, quantity("tiltUp")), quantity("tiltDown")],
         at: head,
         turn: OBJECT_TURNS.Y_TO_POS_X,
         on: "pan",
       },
       ...clamp.moves,
-      powerSwitch: {
+      switchSlide: {
+        control: "powerSwitch",
         type: "slide",
-        range: [0, size.switchTravel],
+        range: [0, quantity("switchTravel")],
         at: knobTop.at,
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
       },
     },
     sites: {
-      ...legs.sites,
       mount: clamp.mount,
       lensTarget: {
-        at: [0, plus(foot, size.plateThickness, times(0.5, size.clampHeight)), 0],
+        at: [0, plus(foot, quantity("plateThickness"), times(0.5, quantity("clampHeight"))), 0],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
         surface: { type: "point" },
         on: "tilt",
@@ -206,10 +194,28 @@ export function declareCameraStandPart(
       }),
       powerSwitch: {
         ...knobTop,
-        surface: { type: "round", radius: times(0.5, size.switchDiameter) },
+        surface: { type: "round", radius: times(0.5, quantity("switchDiameter")) },
         matter: "plastic",
-        on: "powerSwitch",
+        on: "switchSlide",
       },
     },
   });
+  return passedOn(stand, {
+    bindings,
+    draw: {
+      family: "cameraStand",
+      units: CAMERA_STAND_UNITS,
+      limits: authoredLimits(CAMERA_STAND_UNITS, Object.fromEntries(
+        Object.keys(bindings).map((name) => [name, `A ${params.kind ?? "tripod"} has a ${name}.`]),
+      )),
+      constraints: cameraStandConstraints(build),
+    },
+  });
+}
+
+/** The bottom of the lamp housing rests on the head. */
+function ringOnHead(top: Measure, diameter: Measure, thickness: Measure) {
+  const radius: Measure = times(0.5, diameter);
+  const tube: Measure = times(0.5, thickness);
+  return { radius, tube, y: plus(top, radius, tube) };
 }

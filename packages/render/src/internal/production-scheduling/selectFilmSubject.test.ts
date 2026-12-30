@@ -2111,15 +2111,15 @@ describe("selectFilmSubject", (): void => {
       ],
     };
 
-    const runOrder = async (startPopulated: boolean): Promise<void> => {
+    const runOrder = async (startPopulated: boolean, until = 2): Promise<void> => {
       const base = createTestProduction([{ shot: "switch", duration: 3 }]);
       const production: IAutoMovieProductionReader = Object.assign(
         Object.create(base) as IAutoMovieProductionReader,
         {
           layer(_entryId: string, seconds: number) {
             const populated: boolean = startPopulated
-              ? seconds < 1 || seconds >= 2
-              : seconds >= 1 && seconds < 2;
+              ? seconds < 1 || seconds >= until
+              : seconds >= 1 && seconds < until;
             return {
               success: true as const,
               value: {
@@ -2191,6 +2191,8 @@ describe("selectFilmSubject", (): void => {
 
     await runOrder(false);
     await runOrder(true);
+    // Both the midpoint and the end see the initial set.
+    await runOrder(true, 1.375);
   });
 
   test("restores media on a return to the same second", async (): Promise<void> => {

@@ -1,12 +1,10 @@
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeShear } from "../../models/props/tool/AutoMovieArchetypeShear";
-import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { boxPiece } from "../object-parts/boxPiece";
-import { product } from "../object-parts/product";
-import { tilted } from "../object-parts/tilted";
+import { shearTang } from "./shearTang";
 
 type Measure = IObjectPart.Measure;
 
@@ -30,7 +28,7 @@ export function shearHalf(params: AutoMovieArchetypeShear.IBladeParams): Require
   const side: 1 | -1 = lower === (params.handedness !== "left") ? 1 : -1;
   const y: Measure = scaled<string>(lower ? -0.5 : 0.5, thickness);
   const overlap: Measure = params.overlap ?? scaled<string>(OVERLAP, bladeWidth);
-  const lap: Measure = scaled<string>(0.5 * side, overlap);
+  const lap: Measure = scaled<string>(scaled<string>(0.5, side), overlap);
   const mount: IObjectPart.Point = [
     scaled<string>(side, handleOffset),
     y,
@@ -46,30 +44,7 @@ export function shearHalf(params: AutoMovieArchetypeShear.IBladeParams): Require
         ),
         drawing: bladeOf(bladeLength, bladeWidth, overlap, thickness, side),
       },
-      shank: boxPiece(
-        [
-          bladeWidth,
-          thickness,
-          {
-            function: "sqrt",
-            of: sum<string>(
-              product<string>(handleOffset, handleOffset),
-              product<string>(shankLength, shankLength),
-            ),
-          },
-        ],
-        {
-          matter,
-          at: [scaled<string>(0.5, mount[0]), y, scaled<string>(0.5, mount[2])],
-          turn: tilted(
-            "y",
-            scaled<string>(-side, {
-              function: "atan",
-              of: quotient<string>(handleOffset, shankLength),
-            }),
-          ),
-        },
-      ),
+      shank: shearTang(mount, bladeWidth, thickness, matter),
     },
     sites: {
       cutEdge: {
@@ -92,7 +67,7 @@ function bladeOf(
   side: 1 | -1,
 ): IObjectPart.IPiece["drawing"] {
   const knot = (x: Measure, z: Measure): Sketch.ISection["outline"][number] => ({
-    point: [scaled<string>(0.5 * side, x), z],
+    point: [scaled<string>(scaled<string>(0.5, side), x), z],
     corner: true,
   });
   const back: Measure = scaled<string>(-0.5, length);

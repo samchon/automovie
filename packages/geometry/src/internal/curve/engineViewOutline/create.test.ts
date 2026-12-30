@@ -30,6 +30,7 @@ describe("create", () => {
     );
     assert.ok(result.success);
     assert.deepEqual(result.value.parameter, { type: "angle", bottom: 0, top: 1 });
+    assert.deepEqual(Object.keys(result.value.spline).sort(), ["curvatures", "xs", "ys"]);
     const [x0, x1, x2] = result.value.spline.xs;
     assert.equal(x0, 0);
     assert.ok(Math.abs(x1! - Math.PI / 2) < 1e-15);

@@ -29,79 +29,67 @@ export function shiftPhysicalHullFaces(
   const vertices: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(
     vertexCount,
   );
-  for (let i: number = 0; i < vertexCount; ++i) {
-    const v: IAutoMovieVector3 = srcVertices[i]!;
-    const vx: number = v.x - bx;
-    const vy: number = v.y - byY;
-    const vz: number = v.z - bz;
-    const shifted: IAutoMovieVector3 = { x: vx, y: vy, z: vz };
-    vertices[i] = shifted;
-    shiftedBySource.set(v, shifted);
+  function shift(point: IAutoMovieVector3): IAutoMovieVector3 {
+    const prior: IAutoMovieVector3 | undefined = shiftedBySource.get(point);
+    if (prior !== undefined) return prior;
+    const shifted: IAutoMovieVector3 = { x: point.x - bx, y: point.y - byY, z: point.z - bz };
+    shiftedBySource.set(point, shifted);
+    return shifted;
   }
+  for (let i: number = 0; i < vertexCount; ++i)
+    vertices[i] = shift(srcVertices[i]!);
   for (let f: number = 0; f < faceCount; ++f) {
     const face: IAutoMoviePhysicalHullFaces.IFace = srcFaces[f]!;
     const n: IAutoMovieVector3 = face.normal;
     const srcLoop: readonly IAutoMovieVector3[] = face.loop;
     const loopLen: number = srcLoop.length;
     const loop: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(loopLen);
-    for (let i: number = 0; i < loopLen; ++i) {
-      const p: IAutoMovieVector3 = srcLoop[i]!;
-      loop[i] = shiftedBySource.get(p) ?? {
-        x: p.x - bx,
-        y: p.y - byY,
-        z: p.z - bz,
-      };
-    }
+    for (let i: number = 0; i < loopLen; ++i) loop[i] = shift(srcLoop[i]!);
+    // A world plane's rounded offset can lose the entire local depth.
+    // Anchor it again on a translated corner before packing both views.
+    const anchor = loop[0]!;
     faces[f] = {
       normal: { x: n.x, y: n.y, z: n.z },
-      offset: face.offset - (n.x * bx + n.y * byY + n.z * bz),
+      offset: n.x * anchor.x + n.y * anchor.y + n.z * anchor.z,
       loop,
     };
   }
   let flat: IAutoMoviePhysicalHullFaces.IFlat;
   const { flat: sourceFlat, edges: sourceEdges } = source;
   if (sourceFlat !== undefined) {
-    const srcPlanes: readonly number[] = sourceFlat.planes;
-    const planes: number[] = new Array<number>(srcPlanes.length);
-    for (let p: number = 0; p < srcPlanes.length; p += 4) {
-      const nx: number = srcPlanes[p]!;
-      const ny: number = srcPlanes[p + 1]!;
-      const nz: number = srcPlanes[p + 2]!;
-      planes[p] = nx;
-      planes[p + 1] = ny;
-      planes[p + 2] = nz;
-      planes[p + 3] = srcPlanes[p + 3]! - (nx * bx + ny * byY + nz * bz);
-    }
+    const planes: number[] = new Array<number>(4 * faceCount);
+    const starts: number[] = sourceFlat.starts.slice();
     const srcEdges: readonly number[] = sourceFlat.edges;
     const edgesFlat: number[] = new Array<number>(srcEdges.length);
-    for (
-      let o: number = 0;
-      o < srcEdges.length;
-      o += physicalHullFlatEdgeStride
-    ) {
-      const fx: number = srcEdges[o]! - bx;
-      const fy: number = srcEdges[o + 1]! - byY;
-      const fz: number = srcEdges[o + 2]! - bz;
-      const mx: number = srcEdges[o + 7]!;
-      const my: number = srcEdges[o + 8]!;
-      const mz: number = srcEdges[o + 9]!;
-      edgesFlat[o] = fx;
-      edgesFlat[o + 1] = fy;
-      edgesFlat[o + 2] = fz;
-      edgesFlat[o + 3] = srcEdges[o + 3]!;
-      edgesFlat[o + 4] = srcEdges[o + 4]!;
-      edgesFlat[o + 5] = srcEdges[o + 5]!;
-      edgesFlat[o + 6] = srcEdges[o + 6]!;
-      edgesFlat[o + 7] = mx;
-      edgesFlat[o + 8] = my;
-      edgesFlat[o + 9] = mz;
-      edgesFlat[o + 10] = mx * fx + my * fy + mz * fz;
+    // Translation preserves the edge direction, squared length and inward
+    // normal. The translated loop already supplies the new starting point.
+    for (let f: number = 0; f < faceCount; ++f) {
+      const { normal, offset, loop } = faces[f]!;
+      const plane: number = 4 * f;
+      planes[plane] = normal.x;
+      planes[plane + 1] = normal.y;
+      planes[plane + 2] = normal.z;
+      planes[plane + 3] = offset;
+      for (let i: number = 0; i < loop.length; ++i) {
+        const o: number = physicalHullFlatEdgeStride * (starts[f]! + i);
+        const { x, y, z } = loop[i]!;
+        const mx: number = srcEdges[o + 7]!;
+        const my: number = srcEdges[o + 8]!;
+        const mz: number = srcEdges[o + 9]!;
+        edgesFlat[o] = x;
+        edgesFlat[o + 1] = y;
+        edgesFlat[o + 2] = z;
+        edgesFlat[o + 3] = srcEdges[o + 3]!;
+        edgesFlat[o + 4] = srcEdges[o + 4]!;
+        edgesFlat[o + 5] = srcEdges[o + 5]!;
+        edgesFlat[o + 6] = srcEdges[o + 6]!;
+        edgesFlat[o + 7] = mx;
+        edgesFlat[o + 8] = my;
+        edgesFlat[o + 9] = mz;
+        edgesFlat[o + 10] = mx * x + my * y + mz * z;
+      }
     }
-    flat = {
-      planes,
-      starts: sourceFlat.starts.slice(),
-      edges: edgesFlat,
-    };
+    flat = { planes, starts, edges: edgesFlat };
   } else {
     flat = physicalHullFlat({ faces });
   }
@@ -122,8 +110,7 @@ export function shiftPhysicalHullFaces(
       sourceEdges !== undefined
         ? sourceEdges.map(
             ([a, b]): [IAutoMovieVector3, IAutoMovieVector3] => [
-              shiftedBySource.get(a) ?? { x: a.x - bx, y: a.y - byY, z: a.z - bz },
-              shiftedBySource.get(b) ?? { x: b.x - bx, y: b.y - byY, z: b.z - bz },
+              shift(a), shift(b),
             ],
           )
         : physicalHullEdges({ faces }),

@@ -54,7 +54,7 @@ export interface IDatabase {
   ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
 
   /** Return a registry whose registered queries share only within `installation`. */
-  scopeRegistry(installation: string): IAutoMovieCompilerRegistry;
+  scopeRegistry(installation: string, supplied?: boolean): IAutoMovieCompilerRegistry;
 
   /** The declarations that an operation sees. Its `base` is another object after each edit. */
   seen(context: IAutoMovieCompilerQueryContext): IPlace;

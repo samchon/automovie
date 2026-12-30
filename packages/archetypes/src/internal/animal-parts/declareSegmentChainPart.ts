@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
+import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
@@ -29,13 +30,13 @@ export function declareSegmentChainPart(input: {
     /** With transverse radii the two end sections are oval. */
     readonly widths?: readonly [PartMeasure, PartMeasure];
     readonly mounts?: IAutoMoviePartLeaf["ports"];
-    readonly share: number;
+    readonly share: PartMeasure;
     readonly material?: string;
     readonly color?: string;
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }[];
   readonly bend: PartMeasure;
-  readonly totalKg: number;
+  readonly totalKg: PartMeasure;
   readonly material: string;
   readonly color?: string;
 }): IAutoMoviePartAssembly {
@@ -87,8 +88,9 @@ export function declareSegmentChainPart(input: {
         rest: {
           frame: {
             xyz: [0, scaled(0.5, seg.length), scaled(-1, seg.frontRadius)],
-            xyzw: PART_FRAMES.Y_TO_NEG_Z,
+            xyzw: SITE_FRAMES.OUT_NEG_Z_ALONG_POS_Y,
           },
+          holds: {},
           surface: {
             type: "span",
             length: seg.length,

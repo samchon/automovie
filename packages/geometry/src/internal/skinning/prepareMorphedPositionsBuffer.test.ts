@@ -25,6 +25,92 @@ const SPARSE: IAutoMovieMesh = {
 };
 
 describe("prepareMorphedPositionsBuffer", () => {
+  test("only moving positions allocate a second full surface", () => {
+    const Native = Float64Array;
+    let bytes = 0;
+    globalThis.Float64Array = new Proxy(Native, {
+      construct(target, args) {
+        const data = Reflect.construct(target, args) as Float64Array;
+        if (data.length === SPARSE.positions.length) bytes += data.byteLength;
+        return data;
+      },
+    });
+    try {
+      const empty = prepareMorphedPositionsBuffer({ ...SPARSE, targets: [] });
+      empty([1], undefined, [0]);
+      const read = prepareMorphedPositionsBuffer(SPARSE);
+      const rest = read(undefined);
+      assert.equal(read([0, 0]), rest);
+      assert.equal(read([1, 0], undefined, [0]), rest);
+      assert.equal(bytes, 2 * rest.byteLength);
+      const moved = read([1, 0], undefined, [1]);
+      assert.equal(bytes, 3 * rest.byteLength);
+      assert.equal(moved[4], 4);
+      assert.equal(read([0, 1]), moved);
+      assert.equal(bytes, 3 * rest.byteLength);
+    } finally {
+      globalThis.Float64Array = Native;
+    }
+  });
+
+  test("a masked subset applies only its own components in target order", () => {
+    for (const count of [32, 64]) {
+      const positions = new Array<number>(3 * (count + 2)).fill(1);
+      const shifts = [2 ** 54, -(2 ** 54), 0.25, ...new Array<number>(count).fill(3)];
+      const read = prepareMorphedPositionsBuffer({
+        ...SPARSE, positions,
+        targets: shifts.map((x, i) => ({
+          name: String(i), indices: [i < 3 ? 0 : i - 1], positions: [x, 0, 0], normals: null,
+        })),
+      });
+      const weights = new Array<number>(shifts.length).fill(1);
+      const full = read(weights).slice();
+      assert.equal(full[0], 0.25);
+      const needed = new Uint8Array(count + 2).fill(1);
+      needed[2] = 0;
+      let reads = 0;
+      const measured = new Proxy(weights, {
+        get(data, key) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+          return Reflect.get(data, key);
+        },
+      });
+      const vectors = new Float64Array(positions.length).fill(42);
+      const subset = [1, 2, 0];
+      for (const sign of [1, -1, 0, 1]) {
+        weights[2] = sign;
+        reads = 0;
+        const selected = read(measured, undefined, subset, needed);
+        assert.deepEqual([...selected.slice(0, 6)], [0.25 * sign, 1, 1, 1, 1, 1]);
+        assert.equal(reads, 3);
+        assert.equal(read(measured, vectors, subset, needed), vectors);
+        assert.equal(reads, 6);
+        assert.deepEqual([...vectors.slice(0, 6)], [0.25 * sign, 0, 0, 0, 0, 0]);
+        assert.ok(vectors.subarray(6).every((x) => x === 42));
+      }
+      assert.deepEqual(read(weights), full);
+      assert.deepEqual(read(undefined), Float64Array.from(positions));
+      read(undefined, vectors, [0]);
+      assert.deepEqual(vectors.slice(0, 3), new Float64Array(3));
+      assert.equal(vectors[6], 42);
+    }
+  });
+
+  test("the three moving components of a sparse row read one address", () => {
+    let reads = 0;
+    const indices = [0, 2];
+    Object.defineProperty(indices, 1, { get() { ++reads; return 2; } });
+    const deltas = Float32Array.of(0, -0, 0, 2, -3, 4);
+    const read = prepareMorphedPositionsBuffer({
+      ...DENSE, targets: [{ name: "shift", indices, positions: deltas, normals: null }],
+    });
+    assert.equal(reads, 1);
+    deltas.fill(0);
+    assert.deepEqual(read([0.25]), Float64Array.of(0, 0, 0, 1, 1, 1, 2.5, 1.25, 3));
+    assert.deepEqual(read([-1]), Float64Array.of(0, 0, 0, 1, 1, 1, 0, 5, -2));
+    assert.equal(reads, 1);
+  });
+
   test("successive sparse poses copy no disconnected rest rows into the working buffer", () => {
     for (const extra of [341, 682]) {
       const rest = [...SPARSE.positions, ...new Array<number>(3 * extra).fill(7)];

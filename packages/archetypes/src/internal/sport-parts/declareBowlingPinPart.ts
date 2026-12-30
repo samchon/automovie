@@ -16,16 +16,6 @@ import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 
 type Measure = IStandingBodies.Measure;
 
-/** The round top: shares of its radius over its middle and out from the axis. */
-const CROWN: readonly (readonly [up: number, out: number])[] = [
-  [0.5, Math.sqrt(0.75)],
-  [Math.sqrt(0.75), 0.5],
-  [1, 0],
-];
-
-/** Between the rows of the listed profile on either side of the belly, in heights of the belly. */
-const HELD: number = (5.875 - 3.375) / 4.5;
-
 /**
  * A turned wooden pin that stands on its base.
  *
@@ -37,8 +27,6 @@ export function declareBowlingPinPart(
 ): IAutoMoviePartAssembly {
   const size = { ...BOWLING_PIN_FIGURES, ...input };
   const { stations, radius, middle } = bowlingPinStations<string>(size);
-  for (const [up, out] of CROWN)
-    stations.push({ y: M.plus(middle, M.times(up, radius)), outer: M.times(out, radius) });
   const colors = { ...BOWLING_PIN_COLORS, ...input.colors };
   const footStations = stations.slice(0, BOWLING_PIN_PIECES[0].to);
   const baseRadius: Measure = footStations[0]!.outer;
@@ -53,18 +41,33 @@ export function declareBowlingPinPart(
     base: "pin",
     bodies: {
       pin: {
-        solids: Object.fromEntries(
-          BOWLING_PIN_PIECES.map(({ name, from, to, paint }): [string, IStandingBodies.IWeighed] => [
-            name,
-            {
-              shape: { type: "tube", stations: stations.slice(from, to) },
-              material: input.material ?? "wood",
-              color: colors[paint],
-              weight: { type: "allocated" },
-              ...(name === "foot" ? { drawing: footDrawing } : {}),
+        solids: {
+          ...Object.fromEntries(
+            BOWLING_PIN_PIECES.map(({ name, from, to, paint }): [string, IStandingBodies.IWeighed] => [
+              name,
+              {
+                shape: { type: "tube", stations: stations.slice(from, to) },
+                material: input.material ?? "wood",
+                color: colors[paint],
+                weight: { type: "allocated" },
+                ...(name === "foot" ? { drawing: footDrawing } : {}),
+              },
+            ]),
+          ),
+          crown: {
+            at: [0, middle, 0],
+            shape: {
+              type: "tube",
+              stations: [
+                { y: 0, outer: radius },
+                { y: radius, outer: radius, round: { radius, segments: 3 } },
+              ],
             },
-          ]),
-        ),
+            material: input.material ?? "wood",
+            color: colors.body,
+            weight: { type: "allocated" },
+          },
+        },
         sites: {
           rest: {
             turn: PART_FRAMES.Y_TO_NEG_Y,
@@ -75,7 +78,7 @@ export function declareBowlingPinPart(
             turn: SITE_FRAMES.OUT_NEG_Z_ALONG_POS_Y,
             surface: {
               type: "span",
-              length: M.times(HELD, size.bellyHeight),
+              length: M.less(stations[5]!.y, stations[3]!.y),
               radius: M.times(0.5, size.bellyDiameter),
             },
             holds: { turnX: { type: "open" } },

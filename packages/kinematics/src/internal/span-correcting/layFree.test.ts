@@ -600,4 +600,53 @@ describe("layFree", (): void => {
     const tooTight: ICase = { ...walkCase, limits: { ...walkCase.limits, acceleration: 5000 } };
     assert.equal(layFree(time(tooTight, [holdStatement]), [under], zeroCorr, [0, total]), zeroCorr);
   });
+
+  test("eases acceleration-only cubics inside an interval goal and ignores read-only lag additions while keeping point goals and targeted additions fixed", (): void => {
+    const sample: ICase = {
+      name: "goal-and-lag",
+      turns: true,
+      seconds: 1,
+      places: [0, 1],
+      rates: [0, 0.5],
+      limits: { speed: 2, acceleration: 4, least: -2, most: 2 },
+    };
+    const intervalGoal: IAutoMovieStagingStatement = {
+      type: "goal",
+      id: "window",
+      when: spanOf(atMoment("begin"), atMoment("end")),
+      aim: {
+        type: "measure",
+        measure: { type: "coordinate", coordinate: { body: "leg", of: "joint-1", axis: "turn" } },
+        within: { least: -2, most: 2 },
+      },
+    };
+    const readOnlyLag: IAutoMovieStagingStatement = {
+      type: "addition",
+      id: "trail",
+      during: spanOf(atMoment("begin"), atMoment("end")),
+      ramp: 0,
+      law: { type: "lag", of: { body: "leg", of: "joint-1", axis: "turn" }, delay: 0.1 },
+      on: [{ type: "frame", frame: onBody("leg", "tip"), in: TRIAL_WORLD, move: { x: 0.1, y: 0, z: 0 } }],
+    };
+    const targetedLag: IAutoMovieStagingStatement = {
+      ...readOnlyLag,
+      id: "targeted",
+      law: { type: "decay", from: atMoment("begin"), start: "displacement", frequency: 1, damping: 0.5 },
+      on: [{ type: "coordinate", coordinate: { body: "leg", of: "joint-1", axis: "turn" }, factor: 0.1 }],
+    };
+    const { given, laid, sumOf } = lay(sample, [intervalGoal, readOnlyLag]);
+    assert.notEqual(laid, given);
+    const sum = sumOf(laid);
+    assert.equal(countPassed(sum, sample.limits, 0), 0);
+    for (const at of [0, 1] as const) {
+      near(evaluateStagedCurve(sum, at)[0]!, sample.places[at], 1e-12, "goal endpoint value");
+      near(evaluateStagedCurve(sum, at, 1)[0]!, sample.rates[at], 1e-12, "goal endpoint rate");
+    }
+    // Negative controls: a mid-gap point goal or an addition targeting the coordinate itself stays protected.
+    const pointGoal = goalOnValue({ id: "middle", at: atMoment("mid"), body: "leg", of: "joint-1", axis: "turn", value: 0.5, spread: 0 });
+    const pointed = lay(sample, [intervalGoal, pointGoal]);
+    assert.equal(pointed.laid, pointed.given);
+    const targeted = lay(sample, [intervalGoal, targetedLag]);
+    assert.equal(targeted.laid, targeted.given);
+  });
 });

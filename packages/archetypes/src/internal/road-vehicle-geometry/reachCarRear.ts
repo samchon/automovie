@@ -1,3 +1,7 @@
+import { sum } from "../authored-measures/sum";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import { larger } from "../authored-measures/larger";
 import type { ICarBuild } from "./ICarBuild";
 import type { ICarTraits } from "./ICarTraits";
 
@@ -8,9 +12,9 @@ import type { ICarTraits } from "./ICarTraits";
 export function reachCarRear(
   rear: ICarTraits["rear"],
   build: ICarBuild,
-): number {
+): IAutoMovieModelDeclaration.IExpression<never> {
   const { cargoHandle, door, lamps } = build;
   return rear === "room"
-    ? Math.max(lamps.proud, cargoHandle.depth, cargoHandle.standoff + door.rod)
+    ? larger(lamps.proud, larger(cargoHandle.depth, sum<never>(cargoHandle.standoff, door.rod)))
     : lamps.proud;
 }

@@ -6,6 +6,26 @@ import { AutoMoviePhysicsWind } from "../../physics/dynamics/AutoMoviePhysicsWin
 import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
 
 describe("prepareBeamSway", () => {
+  it.each([8, 16])("reads no custom velocity for %i zero-drag bends", (count) => {
+    let reads: number = 0;
+    const field = {
+      peak: 8,
+      at: () => {
+        ++reads;
+        return CROSSWIND;
+      },
+    };
+    const response = sway({ ...BEAM, drag: 0 }, field);
+    for (let i: number = 0; i < count; ++i) {
+      const bend = response(i);
+      assert.deepEqual(bend.tip, { x: 0, y: 0, z: 0 });
+      assert.equal(bend.angle(1), 0);
+      assert.throws(() => bend.angle(2), RangeError);
+    }
+    assert.equal(response.peak, 0);
+    assert.equal(reads, 0);
+  });
+
   it("bends a cylindrical beam under a uniform crosswind", () => {
     const response = sway(BEAM, wind({ mean: CROSSWIND }))(5);
     const load = 0.5 * AIR_DENSITY * 8 ** 2 * 0.4;
@@ -82,6 +102,38 @@ describe("prepareBeamSway", () => {
     assert.ok(Math.abs(other(2).tip.x - initial.x) > 1e-8);
     assert.deepEqual(same(2).tip, initial);
     assert.deepEqual(first(2).tip, initial);
+  });
+
+  it("preserves bound velocities and bends across gust and damping edits and undo", () => {
+    const air = { mean: { ...CROSSWIND }, gusts: { intensity: 0.15, length: 4, seed: "north" } };
+    const beam = { ...BEAM, damping: 0.2 };
+    const bind = (input: IAutoMovieWind, model: AutoMoviePhysicsWind.ICantilever) => {
+      const field = wind(input);
+      const response = sway(model, field);
+      return (t: number) => {
+        const bend = response(t);
+        return {
+          velocity: field.at(BEAM.base, t), peak: response.peak,
+          tip: bend.tip, axis: bend.axis, angle: bend.angle(0.75),
+        };
+      };
+    };
+    const held = bind(air, beam);
+    const baseline = bind(structuredClone(air), structuredClone(beam));
+    for (const edited of [true, false]) {
+      air.gusts.seed = edited ? "south" : "north";
+      beam.damping = edited ? 0.8 : 0.2;
+      const current = bind(air, beam);
+      const fresh = bind(structuredClone(air), structuredClone(beam));
+      for (const t of [1.25, 0, 1.25]) {
+        assert.deepEqual(current(t), fresh(t));
+        assert.deepEqual(held(t), baseline(t));
+        if (edited) {
+          assert.notDeepEqual(current(t).velocity, held(t).velocity);
+          assert.notDeepEqual(current(t).tip, held(t).tip);
+        } else assert.deepEqual(current(t), held(t));
+      }
+    }
   });
 
   it("bounds the tip's turn at every second by its greatest load", () => {

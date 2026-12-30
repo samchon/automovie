@@ -1,5 +1,6 @@
 import type { IAutoMovieModelBend } from "@automovie/interface";
 
+import { MODEL_ANCHOR_FIELD } from "./MODEL_ANCHOR_FIELD";
 import { MODEL_COORDINATE_FIELD } from "./MODEL_COORDINATE_FIELD";
 import { MODEL_PLACE } from "./MODEL_PLACE";
 import type { ModelField } from "./ModelField";
@@ -16,6 +17,7 @@ export const MODEL_BEND_FIELD: ModelField.IRecord<IAutoMovieModelBend> = {
     shortest: MODEL_PLACE.ratio,
     turn: MODEL_PLACE.degrees,
     sag: MODEL_PLACE.metres,
+    stop: { fields: { point: MODEL_ANCHOR_FIELD, plane: MODEL_ANCHOR_FIELD } },
     wrap: {
       fields: {
         along: MODEL_PLACE.metres,

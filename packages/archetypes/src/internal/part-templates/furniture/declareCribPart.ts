@@ -27,7 +27,7 @@ export function declareCribPart(params: Crib.IPartParams = {}): IAutoMoviePartAs
   const { build: own, sideSlats, endSlats, mass, drawings, ...stated } = params;
   const build = { ...Crib.BUILD, ...own };
   const { bar, post, deck, slat } = build;
-  const listed: Record<string, number> = {};
+  const listed: Record<string, PartMeasure> = {};
   for (const [name, figure] of Object.entries(BED_BANDS.crib)) listed[name] = middling(figure);
   const size = sized<Dimension>(listed, stated);
   const { width, length, height, rail, thickness } = size;
@@ -36,13 +36,13 @@ export function declareCribPart(params: Crib.IPartParams = {}): IAutoMoviePartAs
   const x: PartMeasure = times(0.5, width);
   const z: PartMeasure = times(0.5, length);
   /** The middles of the side and the end frames, which stand outside the mattress. */
-  const sideX: PartMeasure = plus(x, 0.5 * bar);
-  const endZ: PartMeasure = plus(z, 0.5 * bar);
-  const crown: PartMeasure = minus(height, 0.5 * bar);
+  const sideX: PartMeasure = plus(x, times(0.5, bar));
+  const endZ: PartMeasure = plus(z, times(0.5, bar));
+  const crown: PartMeasure = minus(height, times(0.5, bar));
 
   const slats = {
-    material: "beech", radius: 0.5 * slat, length: minus(rail, bar),
-    pitch: build.slatGap + slat, space: "around", ...heft(0.16),
+    material: "beech", radius: times(0.5, slat), length: minus(rail, bar),
+    pitch: plus(build.slatGap, slat), space: "around", ...heft(0.16),
   } as const;
   const side = rodRow({
     ...slats, name: "slatSide", span: length, count: sideSlats, along: "z",
@@ -56,7 +56,7 @@ export function declareCribPart(params: Crib.IPartParams = {}): IAutoMoviePartAs
   const hold = (sign: 1 | -1) =>
     gripContact(
       length,
-      0.5 * bar,
+      times(0.5, bar),
       [times(sign, sideX), crown, 0],
       facing(sign === 1 ? "+x" : "-x", "+z"),
     );
@@ -77,10 +77,10 @@ export function declareCribPart(params: Crib.IPartParams = {}): IAutoMoviePartAs
             heft(4),
           ),
           post: boxSolid("beech", [post, height, post], [0, 0, 0], {
-            copies: cornerCopies(plus(x, 0.5 * post), plus(z, 0.5 * post), times(0.5, height)),
+            copies: cornerCopies(plus(x, times(0.5, post)), plus(z, times(0.5, post)), times(0.5, height)),
             ...heft(1.2),
           }),
-          railSide: tubeSolid("beech", [0.5 * bar, 0], length, [0, 0, 0], {
+          railSide: tubeSolid("beech", [times(0.5, bar), 0], length, [0, 0, 0], {
             turn: facing("+z"),
             copies: {
               left: [sideX, crown, times(-1, z)],
@@ -88,7 +88,7 @@ export function declareCribPart(params: Crib.IPartParams = {}): IAutoMoviePartAs
             },
             ...heft(0.5),
           }),
-          railEnd: tubeSolid("beech", [0.5 * bar, 0], width, [0, 0, 0], {
+          railEnd: tubeSolid("beech", [times(0.5, bar), 0], width, [0, 0, 0], {
             turn: facing("+x"),
             copies: {
               front: [times(-1, x), crown, endZ],
@@ -98,15 +98,15 @@ export function declareCribPart(params: Crib.IPartParams = {}): IAutoMoviePartAs
           }),
           baseSide: boxSolid("beech", [bar, deck, length], [0, 0, 0], {
             copies: {
-              left: [sideX, minus(support, 0.5 * deck), 0],
-              right: [times(-1, sideX), minus(support, 0.5 * deck), 0],
+              left: [sideX, minus(support, times(0.5, deck)), 0],
+              right: [times(-1, sideX), minus(support, times(0.5, deck)), 0],
             },
             ...heft(0.6),
           }),
           baseEnd: boxSolid("beech", [width, deck, bar], [0, 0, 0], {
             copies: {
-              front: [0, minus(support, 0.5 * deck), endZ],
-              rear: [0, minus(support, 0.5 * deck), times(-1, endZ)],
+              front: [0, minus(support, times(0.5, deck)), endZ],
+              rear: [0, minus(support, times(0.5, deck)), times(-1, endZ)],
             },
             ...heft(0.3),
           }),
@@ -118,10 +118,10 @@ export function declareCribPart(params: Crib.IPartParams = {}): IAutoMoviePartAs
           ...cornerGrips(
             sideX,
             minus(z, build.gripInset),
-            minus(support, 0.5 * deck),
+            minus(support, times(0.5, deck)),
             deck,
             "z",
-            2 * build.gripInset,
+            times(2, build.gripInset),
           ),
         },
       },

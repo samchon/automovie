@@ -10,6 +10,7 @@ import type { IJointTransform } from "./IJointTransform";
 import type { IPostStrainMorph } from "./IPostStrainMorph";
 import { prepareJointTransforms } from "./prepareJointTransforms";
 import { prepareMorphedPositionsBuffer } from "./prepareMorphedPositionsBuffer";
+import { shareSkinTransforms } from "./shareSkinTransforms";
 
 /** Blend one pose, preparing any required offsets only on the first position read.
  * The fold patch uses this same blend without an offset source.
@@ -21,6 +22,7 @@ export function prepareSkinBlend(
     mesh: IAutoMovieMesh,
     rest: readonly IAutoMovieResolvedBone[],
   ) => (posed: readonly IAutoMovieResolvedBone[]) => Float64Array) | undefined,
+  transforms = prepareJointTransforms(mesh.skin!.joints, rest),
 ): (
   posed: readonly IAutoMovieResolvedBone[],
   residual?: IPostStrainMorph,
@@ -32,10 +34,9 @@ export function prepareSkinBlend(
   morphWeights?: readonly (number | undefined)[],
   needed?: Uint8Array,
   slots?: Int32Array,
+  plain?: Float64Array,
 ) => void {
   const skin: IAutoMovieMeshSkin = mesh.skin!;
-  const transforms: ReturnType<typeof prepareJointTransforms> =
-    prepareJointTransforms(skin.joints, rest);
   const count: number = mesh.positions.length / 3;
   const stride: number = skin.influences ?? 4;
   const indices: Int32Array = Int32Array.from(skin.boneIndices);
@@ -57,13 +58,15 @@ export function prepareSkinBlend(
   );
   const ready: Uint8Array = new Uint8Array(dual ? 0 : jointCount);
   const jRotDual: Float64Array = new Float64Array(dual ? jointCount * 8 : 0);
-  const map: Float64Array = new Float64Array(12);
+  const shared = shareSkinTransforms(count, stride, indices, weights);
+  let pose = 0;
+  const direct = new Float64Array(12);
+  let map: Float64Array = direct;
   let joints: readonly IJointTransform[];
   let bones: readonly IAutoMovieResolvedBone[];
   let shift: Float64Array | undefined;
   let correct: ReturnType<NonNullable<typeof prepareOffsets>> | undefined;
-  let surface: Float64Array | undefined;
-  let vectors: Float64Array | undefined;
+  let extra: IPostStrainMorph | undefined;
   let morph: ReturnType<typeof prepareMorphedPositionsBuffer> | undefined;
   return (
     posed: readonly IAutoMovieResolvedBone[],
@@ -73,14 +76,11 @@ export function prepareSkinBlend(
     bones = posed;
     shift = offsets;
     joints = transforms(posed);
-    surface = undefined;
-    vectors =
-      residual === undefined
-        ? undefined
-        : (morph ??= prepareMorphedPositionsBuffer(mesh))(
-            residual.weights,
-            residual.vectors,
-          );
+    extra = residual;
+    if (shared && ++pose > 0xffffffff) {
+      shared.stamps.fill(0);
+      pose = 1;
+    }
     if (dual) {
       for (let j: number = 0; j < jointCount; ++j) {
         const joint: IJointTransform = joints[j]!;
@@ -125,20 +125,23 @@ export function prepareSkinBlend(
     morphWeights?: readonly (number | undefined)[],
     needed?: Uint8Array,
     slots?: Int32Array,
+    plain?: Float64Array,
   ): void {
-    const positions: Float64Array | undefined =
-      out === undefined
-        ? undefined
-        : (surface ??= (morph ??= prepareMorphedPositionsBuffer(mesh))(
-            morphWeights,
-          ));
+    const length: number = subset?.length ?? count;
+    if (length === 0) return;
+    let positions: Float64Array | undefined;
+    let vectors: Float64Array | undefined;
+    if (out !== undefined) {
+      morph ??= prepareMorphedPositionsBuffer(mesh);
+      positions = morph(morphWeights, undefined, subset, needed);
+      if (extra) vectors = morph(extra.weights, extra.vectors, subset, needed);
+    }
     if (
       positions !== undefined &&
       skin.correctives !== undefined &&
       prepareOffsets !== undefined
     )
       shift ??= (correct ??= prepareOffsets(mesh, rest))(bones);
-    const length: number = subset?.length ?? count;
 
     // Fast scalar-register path for pure position skinning (prepareSkinMesh /
     // prepareSkinMeshInto) without Jacobian/residual outputs.
@@ -147,7 +150,9 @@ export function prepareSkinBlend(
       positions !== undefined &&
       matrices === undefined &&
       vectors === undefined &&
-      needed === undefined
+      shared === undefined &&
+      needed === undefined &&
+      plain === undefined
     ) {
       const activeShift: Float64Array | undefined = shift;
       if (dual) {
@@ -271,8 +276,21 @@ export function prepareSkinBlend(
       const vertex: number = subset !== undefined ? subset[at]! : at;
       const point: boolean =
         out !== undefined && (needed === undefined || !!needed[vertex]);
-      if (dual) blendDual(vertex, point);
-      else blendLinear(vertex, point);
+      const slot = shared?.slots[vertex] ?? -1;
+      if (shared && slot >= 0) {
+        // The boundary can ask for a point after a matrix-only request
+        // for the same row. Keep all twelve coefficients for this pose.
+        map = shared.maps[slot] ??= new Float64Array(12);
+        if (shared.stamps[slot] !== pose) {
+          if (dual) blendDual(vertex, true);
+          else blendLinear(vertex, true);
+          shared.stamps[slot] = pose;
+        }
+      } else {
+        map = direct;
+        if (dual) blendDual(vertex, point);
+        else blendLinear(vertex, point);
+      }
       if (matrices !== undefined) {
         const base: number = slots?.[vertex] ?? 9 * at;
         if (base >= 0 && base < matrices.length)
@@ -296,6 +314,13 @@ export function prepareSkinBlend(
       let x: number = positions[offset]!;
       let y: number = positions[offset + 1]!;
       let z: number = positions[offset + 2]!;
+      if (plain) {
+        // A normal correction compares two images of the same face.
+        // Both use this exact joint palette and vertex blend.
+        plain[offset] = map[0]! * x + map[1]! * y + map[2]! * z + map[9]!;
+        plain[offset + 1] = map[3]! * x + map[4]! * y + map[5]! * z + map[10]!;
+        plain[offset + 2] = map[6]! * x + map[7]! * y + map[8]! * z + map[11]!;
+      }
       if (shift !== undefined) {
         x += shift[offset]!;
         y += shift[offset + 1]!;

@@ -1,23 +1,27 @@
-import { acosBinary64 } from "../binary64/binary64Operations/acosBinary64";
+import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { buildFastWindingBvh } from "../fast-winding/buildFastWindingBvh";
 import { fillFastWindingBounds } from "../fast-winding/fillFastWindingBounds";
-import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
+import { roundMotionKeyFraction } from "../exact-polynomials/motionKeyFraction/roundMotionKeyFraction";
+import { sqrtMotionKeyFraction } from "../exact-polynomials/motionKeyFraction/sqrtMotionKeyFraction";
+import { upperSum } from "../shape-separation/upperSum";
+import { exactTriangleWitness } from "../triangle-geometry/exactTriangleWitness";
 import type { ICertifyReducedMeshObserver } from "./ICertifyReducedMeshObserver";
 import type { IPreparedReductionSource } from "./IPreparedReductionSource";
 import type { IPreparedReductionSurface } from "./IPreparedReductionSurface";
 import type { IReducedMeshCertificate } from "./IReducedMeshCertificate";
+import { measureProjectedCover } from "./measureProjectedCover";
 import { measureReductionBounds } from "./measureReductionBounds";
+import { packReductionFaces } from "./packReductionFaces";
 import { prepareReductionSurface } from "./prepareReductionSurface";
 
-const OUTWARD_SCALE: number = 1 + 4 * Number.EPSILON;
-const COPLANAR_DOT: number = 1 - 1e-12;
 const MAX_SUBDIV_DEPTH: number = 5;
 const RAD2DEG: number = 180 / Math.PI;
 
 type IPreparedSurface = IPreparedReductionSurface;
 
-/** A hint can certify a point on its own. Only a miss needs the target hierarchy. */
+/** A matching oriented face needs no hierarchy. Build it at the first unmatched face. */
 function searchIndex(
   surface: IPreparedSurface,
   observe?: ICertifyReducedMeshObserver,
@@ -41,6 +45,12 @@ function buildIndex(
   return { tree, bounds, pending: new Int32Array(64) };
 }
 
+/** Lower endpoint after a nonnegative difference, square or sum. */
+function lower(value: number): number {
+  if (value === 0) return 0;
+  return value === Infinity ? Number.MAX_VALUE : adjacentFloat64(value, false);
+}
+
 function boxDistanceSquared(
   boxes: Float64Array, index: number, x: number, y: number, z: number,
 ): number {
@@ -48,13 +58,16 @@ function boxDistanceSquared(
   const dx = x < boxes[i]! ? boxes[i]! - x : x > boxes[i + 3]! ? x - boxes[i + 3]! : 0;
   const dy = y < boxes[i + 1]! ? boxes[i + 1]! - y : y > boxes[i + 4]! ? y - boxes[i + 4]! : 0;
   const dz = z < boxes[i + 2]! ? boxes[i + 2]! - z : z > boxes[i + 5]! ? z - boxes[i + 5]! : 0;
-  return dx * dx + dy * dy + dz * dz;
+  const xGap: number = lower(dx);
+  const yGap: number = lower(dy);
+  const zGap: number = lower(dz);
+  return lower(lower(lower(xGap * xGap) + lower(yGap * yGap)) + lower(zGap * zGap));
 }
 
 /**
  * Certify a reduced mesh against its source over every interior point in both
  * directions (source -> reduced and reduced -> source) using convex triangle
- * and convex coplanar-quad cover before bounded midpoint subdivision.
+ * and projected polygon cover before bounded midpoint subdivision.
  */
 export function certifyReducedMesh(
   positions: ArrayLike<number>,
@@ -110,42 +123,48 @@ export function certifyReducedMesh(
     const v: number = reducedVertices[i]!;
     if (!Number.isInteger(v) || v < 0 || v >= vertexCount)
       return fail("invalid_topology");
-    kept[v] = 1;
   }
-  for (let v: number = 0; v < vertexCount && v < locked.length; ++v) {
-    if (locked[v] && !kept[v]) return fail("locked_vertex_lost");
-  }
-
   const reducedWorld: Int32Array = new Int32Array(reducedIndices.length);
   for (let i: number = 0; i < reducedIndices.length; ++i) {
     const slot: number = reducedIndices[i]!;
     if (!Number.isInteger(slot) || slot < 0 || slot >= reducedVertices.length)
       return fail("invalid_topology");
-    reducedWorld[i] = reducedVertices[slot]!;
+    const vertex: number = reducedVertices[slot]!;
+    kept[vertex] = 1;
+    reducedWorld[i] = vertex;
   }
 
-  const sourceSurf: IPreparedSurface | null =
-    preparedSource !== undefined
-      ? preparedSource.surface
-      : prepareReductionSurface(
-          positions,
-          sourceIndices instanceof Int32Array
-            ? sourceIndices
-            : Int32Array.from(sourceIndices),
-          "source",
-        );
-  const reducedSurf: IPreparedSurface | null = prepareReductionSurface(
-    positions,
-    reducedWorld,
-    "reduced",
-  );
-  if (sourceSurf === null || reducedSurf === null)
+  for (let v: number = 0; v < vertexCount && v < locked.length; ++v)
+    if (locked[v] && !kept[v]) return fail("locked_vertex_lost");
+
+  let sourceSurf: IPreparedSurface | null;
+  if (preparedSource) sourceSurf = preparedSource.surface;
+  else {
+    const packed: Int32Array | null = packReductionFaces(sourceIndices, positions.length / 3);
+    if (packed === null) return fail("invalid_topology");
+    sourceSurf = prepareReductionSurface(positions, packed, "source");
+  }
+  if (sourceSurf === null) return fail("invalid_topology");
+  // Equal ordered vertex identities give the same boxes and face normals.
+  // The two directional passes below also skip all of their coincident faces.
+  const sourceFaces: Int32Array = sourceSurf.verts;
+  const identical: boolean = reducedWorld.length === sourceFaces.length &&
+    reducedWorld.every((v, i) => v === sourceFaces[i]);
+  const reducedSurf: IPreparedSurface | null = identical
+    ? sourceSurf
+    : prepareReductionSurface(positions, reducedWorld, "reduced");
+  if (reducedSurf === null)
     return fail("invalid_topology");
 
-  const weights: Float64Array = new Float64Array(3);
+  type Hit = { readonly tri: number; readonly dist: number };
+  let pendingDistances: Float64Array | undefined;
+  type Square = { readonly numerator: bigint; readonly denominator: bigint };
+  const zero: Square = { numerator: 0n, denominator: 1n };
+  const values: number[] = [];
+  const grid: bigint[] = [];
+
   let subdivisions: number = 0;
   let maxNormalAngleDegrees: number = 0;
-  let hintTarget: number = 0;
 
   const forward = certifyDirection(sourceSurf, reducedSurf);
   if (!forward.certified)
@@ -157,7 +176,6 @@ export function certifyReducedMesh(
       subdivisions,
     );
 
-  hintTarget = 0;
   const reverse = certifyDirection(reducedSurf, sourceSurf);
   if (!reverse.certified)
     return fail(
@@ -191,9 +209,14 @@ export function certifyReducedMesh(
     fromSurf: IPreparedSurface,
     toSurf: IPreparedSurface,
   ): { readonly certified: boolean; readonly bound: number } {
+    if (fromSurf === toSurf) return { certified: true, bound: 0 };
     let worst: number = 0;
     for (let f: number = 0; f < fromSurf.count; ++f) {
       const f3: number = 3 * f;
+      // A shared oriented index triple is its own exact surface and normal witness.
+      if (f < toSurf.count && fromSurf.verts[f3] === toSurf.verts[f3] &&
+          fromSurf.verts[f3 + 1] === toSurf.verts[f3 + 1] &&
+          fromSurf.verts[f3 + 2] === toSurf.verts[f3 + 2]) continue;
       const va: number = 3 * fromSurf.verts[f3]!;
       const vb: number = 3 * fromSurf.verts[f3 + 1]!;
       const vc: number = 3 * fromSurf.verts[f3 + 2]!;
@@ -221,10 +244,31 @@ export function certifyReducedMesh(
     nx: number, ny: number, nz: number,
     toSurf: IPreparedSurface,
     depth: number,
+    previousA?: Hit,
+    previousB?: Hit,
+    previousC?: Hit,
   ): { readonly certified: boolean; readonly bound: number } {
-    const aHit = nearestOnSurface(ax, ay, az, toSurf);
-    const bHit = nearestOnSurface(bx, by, bz, toSurf);
-    const cHit = nearestOnSurface(cx, cy, cz, toSurf);
+    // The upward root is the least binary64 enclosing the exact distance.
+    // If it exceeds a representable budget, no child containing that
+    // corner can certify. Do not report a partial distance as an upper bound.
+    const aHit: Hit = previousA ?? nearestOnSurface(ax, ay, az, toSurf);
+    if (aHit.dist > error) return { certified: false, bound: Infinity };
+    if (aHit.dist === 0) {
+      const offset: number = 3 * aHit.tri;
+      const va: number = 3 * toSurf.verts[offset]!;
+      const vb: number = 3 * toSurf.verts[offset + 1]!;
+      const vc: number = 3 * toSurf.verts[offset + 2]!;
+      if (ax === positions[va] && ay === positions[va + 1] && az === positions[va + 2] &&
+          bx === positions[vb] && by === positions[vb + 1] && bz === positions[vb + 2] &&
+          cx === positions[vc] && cy === positions[vc + 1] && cz === positions[vc + 2]) {
+        recordNormalDeviation(nx, ny, nz, toSurf, aHit.tri);
+        return { certified: true, bound: 0 };
+      }
+    }
+    const bHit: Hit = previousB ?? nearestOnSurface(bx, by, bz, toSurf);
+    if (bHit.dist > error) return { certified: false, bound: Infinity };
+    const cHit: Hit = previousC ?? nearestOnSurface(cx, cy, cz, toSurf);
+    if (cHit.dist > error) return { certified: false, bound: Infinity };
 
     // Case 1: Single convex target triangle covers all three corners within error.
     let bestSingle: number = Infinity;
@@ -238,8 +282,8 @@ export function certifyReducedMesh(
       const dA: number = t === aHit.tri ? aHit.dist : distPointToTri(ax, ay, az, toSurf, t);
       const dB: number = t === bHit.tri ? bHit.dist : distPointToTri(bx, by, bz, toSurf, t);
       const dC: number = t === cHit.tri ? cHit.dist : distPointToTri(cx, cy, cz, toSurf, t);
-      const m: number = Math.max(dA, dB, dC) * OUTWARD_SCALE;
-      if (m < bestSingle) {
+      const m: number = Math.max(dA, dB, dC);
+      if (m < bestSingle || (m === bestSingle && t < bestSingleTri)) {
         bestSingle = m;
         bestSingleTri = t;
       }
@@ -249,29 +293,19 @@ export function certifyReducedMesh(
       return { certified: true, bound: bestSingle };
     }
 
-    // Case 2: Exact coplanar union coverage via convex polygon subtraction (zero subdivisions on proved flat interiors).
-    if (
-      aHit.dist <= error &&
-      bHit.dist <= error &&
-      cHit.dist <= error
-    ) {
-      const coplanarBound: number = measureCoplanarUnionBound(
-        ax, ay, az, bx, by, bz, cx, cy, cz, nx, ny, nz, toSurf,
-      );
-      if (coplanarBound < Infinity) {
-        const flatBound: number =
-          Math.max(aHit.dist, bHit.dist, cHit.dist, coplanarBound) * OUTWARD_SCALE;
-        if (flatBound <= error) return { certified: true, bound: flatBound };
-      }
-    }
+    // Case 2: Cover by projected polygons with a bounded lift to each target face.
+    const projectedBound: number = measureUnionBound(
+      ax, ay, az, bx, by, bz, cx, cy, cz, nx, ny, nz, toSurf,
+    );
+    if (projectedBound <= error) return { certified: true, bound: projectedBound };
 
     // Case 3: Universal exact triangle bound: every interior point is within (2/3)*L of a corner.
-    const lab: number = hypotBinary64(bx - ax, by - ay, bz - az);
-    const lbc: number = hypotBinary64(cx - bx, cy - by, cz - bz);
-    const lca: number = hypotBinary64(ax - cx, ay - cy, az - cz);
+    const lab: number = edgeLength(ax, ay, az, bx, by, bz);
+    const lbc: number = edgeLength(bx, by, bz, cx, cy, cz);
+    const lca: number = edgeLength(cx, cy, cz, ax, ay, az);
     const maxEdge: number = Math.max(lab, lbc, lca);
     const cornerMax: number = Math.max(aHit.dist, bHit.dist, cHit.dist);
-    const lipBound: number = (cornerMax + (2 / 3) * maxEdge) * OUTWARD_SCALE;
+    const lipBound: number = upperSum(cornerMax, upper(adjacentFloat64(2 / 3, true) * maxEdge));
     if (lipBound <= error) {
       for (let k: number = 0; k < candidates.length; ++k)
         recordNormalDeviation(nx, ny, nz, toSurf, candidates[k]!);
@@ -282,37 +316,54 @@ export function certifyReducedMesh(
       return { certified: false, bound: Math.min(bestSingle, lipBound) };
     }
 
-    // Subdivide 1-to-4 at edge midpoints.
-    ++subdivisions;
-    const mabX: number = 0.5 * (ax + bx), mabY: number = 0.5 * (ay + by), mabZ: number = 0.5 * (az + bz);
-    const mbcX: number = 0.5 * (bx + cx), mbcY: number = 0.5 * (by + cy), mbcZ: number = 0.5 * (bz + cz);
-    const mcaX: number = 0.5 * (cx + ax), mcaY: number = 0.5 * (cy + ay), mcaZ: number = 0.5 * (cz + az);
-
-    const subs: readonly (readonly [
-      number, number, number,
-      number, number, number,
-      number, number, number,
-    ])[] = [
-      [ax, ay, az, mabX, mabY, mabZ, mcaX, mcaY, mcaZ],
-      [mabX, mabY, mabZ, bx, by, bz, mbcX, mbcY, mbcZ],
-      [mcaX, mcaY, mcaZ, mbcX, mbcY, mbcZ, cx, cy, cz],
-      [mabX, mabY, mabZ, mbcX, mbcY, mbcZ, mcaX, mcaY, mcaZ],
-    ];
-    let worstSub: number = 0;
-    for (let s: number = 0; s < 4; ++s) {
-      const sub = subs[s]!;
-      const r = certifyTri(
-        sub[0], sub[1], sub[2],
-        sub[3], sub[4], sub[5],
-        sub[6], sub[7], sub[8],
-        nx, ny, nz,
-        toSurf,
-        depth + 1,
-      );
-      if (!r.certified) return r;
-      if (r.bound > worstSub) worstSub = r.bound;
+    // The rounded children cover an affine perturbation of the parent.
+    // Add the largest midpoint displacement once to the child bound.
+    let roundoff: number = 0;
+    function midpoint(a: number, b: number): number {
+      const sum: number = a + b;
+      // Halve before an overflowing addition. Both terms then have normal halves.
+      const value: number = Math.abs(sum) === Infinity ? a / 2 + b / 2 : sum / 2;
+      if (value + value !== sum || upperSum(a, b) !== -upperSum(-a, -b)) {
+        const step: number = Math.abs(value) * Number.EPSILON + Number.MIN_VALUE;
+        roundoff = Math.max(roundoff, 3 * step);
+      }
+      return value;
     }
-    return { certified: true, bound: worstSub };
+    ++subdivisions;
+    const mabX: number = midpoint(ax, bx), mabY: number = midpoint(ay, by), mabZ: number = midpoint(az, bz);
+    const mbcX: number = midpoint(bx, cx), mbcY: number = midpoint(by, cy), mbcZ: number = midpoint(bz, cz);
+    const mcaX: number = midpoint(cx, ax), mcaY: number = midpoint(cy, ay), mcaZ: number = midpoint(cz, az);
+    // Across the four children only three midpoints are new. Visit them
+    // in first-use order, retaining the parent's ties and target ordinals.
+    const ab: Hit = nearestOnSurface(mabX, mabY, mabZ, toSurf);
+    if (ab.dist > error) return { certified: false, bound: Infinity };
+    const ca: Hit = nearestOnSurface(mcaX, mcaY, mcaZ, toSurf);
+    if (ca.dist > error) return { certified: false, bound: Infinity };
+    const left = certifyTri(
+      ax, ay, az, mabX, mabY, mabZ, mcaX, mcaY, mcaZ,
+      nx, ny, nz, toSurf, depth + 1, aHit, ab, ca,
+    );
+    if (!left.certified) return left;
+    const bc: Hit = nearestOnSurface(mbcX, mbcY, mbcZ, toSurf);
+    if (bc.dist > error) return { certified: false, bound: Infinity };
+    const right = certifyTri(
+      mabX, mabY, mabZ, bx, by, bz, mbcX, mbcY, mbcZ,
+      nx, ny, nz, toSurf, depth + 1, ab, bHit, bc,
+    );
+    if (!right.certified) return right;
+    const top = certifyTri(
+      mcaX, mcaY, mcaZ, mbcX, mbcY, mbcZ, cx, cy, cz,
+      nx, ny, nz, toSurf, depth + 1, ca, bc, cHit,
+    );
+    if (!top.certified) return top;
+    const middle = certifyTri(
+      mabX, mabY, mabZ, mbcX, mbcY, mbcZ, mcaX, mcaY, mcaZ,
+      nx, ny, nz, toSurf, depth + 1, ab, bc, ca,
+    );
+    if (!middle.certified) return middle;
+    const worstSub: number = Math.max(left.bound, right.bound, top.bound, middle.bound);
+    const bound: number = upperSum(worstSub, roundoff);
+    return { certified: bound <= error, bound };
   }
 
   function recordNormalDeviation(
@@ -327,123 +378,92 @@ export function certifyReducedMesh(
       nx * toSurf.normals[t3]! +
       ny * toSurf.normals[t3 + 1]! +
       nz * toSurf.normals[t3 + 2]!;
-    if (dot >= 1) return;
-    const clamped: number = dot < -1 ? -1 : dot;
-    const deg: number = acosBinary64(clamped) * RAD2DEG * OUTWARD_SCALE;
+    const x: number = toSurf.normals[t3]!;
+    const y: number = toSurf.normals[t3 + 1]!;
+    const z: number = toSurf.normals[t3 + 2]!;
+    const sine: number = hypotBinary64(ny * z - nz * y, nz * x - nx * z, nx * y - ny * x);
+    const deg: number = atan2Binary64(sine, dot) * RAD2DEG;
     if (deg > maxNormalAngleDegrees) maxNormalAngleDegrees = deg;
   }
 
-  function distPointToTri(
-    px: number,
-    py: number,
-    pz: number,
-    surf: IPreparedSurface,
-    tri: number,
-  ): number {
-    const t3: number = 3 * tri;
-    const a3: number = 3 * surf.verts[t3]!;
-    const b3: number = 3 * surf.verts[t3 + 1]!;
-    const c3: number = 3 * surf.verts[t3 + 2]!;
-    const sq: number = closestPointOnTriangle(
-      px, py, pz,
-      positions[a3]!, positions[a3 + 1]!, positions[a3 + 2]!,
-      positions[b3]!, positions[b3 + 1]!, positions[b3 + 2]!,
-      positions[c3]!, positions[c3 + 1]!, positions[c3 + 2]!,
-      weights,
+  function squared(
+    px: number, py: number, pz: number,
+    surf: IPreparedSurface, tri: number,
+  ): Square {
+    observe?.onPrimitiveTest?.(surf.side);
+    const t: number = 3 * tri;
+    const a: number = 3 * surf.verts[t]!;
+    const b: number = 3 * surf.verts[t + 1]!;
+    const c: number = 3 * surf.verts[t + 2]!;
+    if ((px === positions[a] && py === positions[a + 1] && pz === positions[a + 2]) ||
+        (px === positions[b] && py === positions[b + 1] && pz === positions[b + 2]) ||
+        (px === positions[c] && py === positions[c + 1] && pz === positions[c + 2])) return zero;
+    const { residual, denominator } = exactTriangleWitness(
+      positions, a, b, c, px, py, pz, values, grid,
     );
-    return sq <= 0 ? 0 : Math.sqrt(sq);
+    return { numerator: residual, denominator };
+  }
+
+  function distPointToTri(
+    px: number, py: number, pz: number,
+    surf: IPreparedSurface, tri: number,
+  ): number {
+    return sqrtMotionKeyFraction(squared(px, py, pz, surf, tri), 1);
   }
 
   function nearestOnSurface(
-    px: number,
-    py: number,
-    pz: number,
-    surf: IPreparedSurface,
-  ): { readonly tri: number; readonly dist: number } {
-    let bestTri: number = hintTarget < surf.count ? hintTarget : 0;
-    let bestSq: number = distSqPointToTri(px, py, pz, surf, bestTri);
-    if (bestSq === 0) return { tri: bestTri, dist: 0 };
-    if (surf.index === undefined && bestTri + 1 < surf.count) {
-      const nextTri: number = bestTri + 1;
-      if (distSqPointToTri(px, py, pz, surf, nextTri) === 0) {
-        hintTarget = nextTri;
-        return { tri: nextTri, dist: 0 };
-      }
-    }
-    const hint = bestTri;
-    const index = searchIndex(surf, observe);
-    const { tree, bounds, pending } = index;
-    const onNodeVisit = observe?.onNodeVisit;
-    const onPrimitiveTest = observe?.onPrimitiveTest;
-    const side = surf.side;
-    let size = 1;
+    px: number, py: number, pz: number, surf: IPreparedSurface,
+  ): Hit {
+    const { tree, bounds, pending } = searchIndex(surf, observe);
+    const gaps: Float64Array = pendingDistances ??= new Float64Array(pending.length);
+    gaps[0] = 0;
+    let best: Square | undefined;
+    let bestTri: number = -1;
+    let bestSq: number = Infinity;
+    let size: number = 1;
     pending[0] = 0;
     while (size) {
-      const node = pending[--size]!;
-      if (onNodeVisit !== undefined) onNodeVisit(side);
-      // Min/max select existing endpoints. The same monotone squared box bound
-      // is used at leaves and branches. Keep ties for original ordinal order.
-      if (boxDistanceSquared(bounds, node, px, py, pz) > bestSq * OUTWARD_SCALE) continue;
-      const count = tree.count[node]!;
+      const node: number = pending[--size]!;
+      observe?.onNodeVisit?.(surf.side);
+      // The nearer child may have lowered the incumbent since this push.
+      if (gaps[size]! > bestSq) continue;
+      const count: number = tree.count[node]!;
       if (count === 0) {
-        const left = tree.left[node]!, right = tree.right[node]!;
-        const a = boxDistanceSquared(bounds, left, px, py, pz);
-        const b = boxDistanceSquared(bounds, right, px, py, pz);
-        if (a < b) {
-          if (b <= bestSq * OUTWARD_SCALE) pending[size++] = right;
-          pending[size++] = left;
-        } else {
-          if (a <= bestSq * OUTWARD_SCALE) pending[size++] = left;
-          pending[size++] = right;
+        const left: number = tree.left[node]!;
+        const right: number = tree.right[node]!;
+        const a: number = boxDistanceSquared(bounds, left, px, py, pz);
+        const b: number = boxDistanceSquared(bounds, right, px, py, pz);
+        if (Math.max(a, b) <= bestSq) {
+          pending[size] = a <= b ? right : left;
+          gaps[size++] = Math.max(a, b);
+        }
+        if (Math.min(a, b) <= bestSq) {
+          pending[size] = a <= b ? left : right;
+          gaps[size++] = Math.min(a, b);
         }
         continue;
       }
-      const start = tree.start[node]!;
-      for (let i = start; i < start + count; ++i) {
-        const t = tree.order[i]!;
-        if (t === hint) continue;
-        const earlier = bestTri !== hint && t < bestTri;
-        const bound = boxDistanceSquared(surf.aabb, t, px, py, pz);
-        if (bound > bestSq || (bound === bestSq && !earlier)) continue;
-        if (onPrimitiveTest !== undefined) onPrimitiveTest(side);
-        const sq = distSqPointToTri(px, py, pz, surf, t);
-        if (sq < bestSq || (sq === bestSq && earlier)) {
-          bestSq = sq;
-          bestTri = t;
+      const start: number = tree.start[node]!;
+      for (let i: number = start; i < start + count; ++i) {
+        const t: number = tree.order[i]!;
+        const lowerBound: number = boxDistanceSquared(surf.aabb, t, px, py, pz);
+        if (lowerBound > bestSq || (lowerBound === bestSq && t > bestTri && best)) continue;
+        const candidate: Square = squared(px, py, pz, surf, t);
+        if (best) {
+          const cmp: bigint = candidate.numerator * best.denominator - best.numerator * candidate.denominator;
+          if (cmp > 0n || (cmp === 0n && t > bestTri)) continue;
         }
+        best = candidate;
+        bestTri = t;
+        bestSq = roundMotionKeyFraction(candidate, 1);
       }
     }
-    hintTarget = bestTri;
-    return { tri: bestTri, dist: bestSq <= 0 ? 0 : Math.sqrt(bestSq) };
+    // Take the directed root of the fraction itself. Its square can round
+    // outside binary64 even when the distance is representable.
+    return { tri: bestTri, dist: sqrtMotionKeyFraction(best!, 1) };
   }
 
-  function distSqPointToTri(
-    px: number,
-    py: number,
-    pz: number,
-    surf: IPreparedSurface,
-    tri: number,
-  ): number {
-    const t3: number = 3 * tri;
-    const a3: number = 3 * surf.verts[t3]!;
-    const b3: number = 3 * surf.verts[t3 + 1]!;
-    const c3: number = 3 * surf.verts[t3 + 2]!;
-    return closestPointOnTriangle(
-      px, py, pz,
-      positions[a3]!, positions[a3 + 1]!, positions[a3 + 2]!,
-      positions[b3]!, positions[b3 + 1]!, positions[b3 + 2]!,
-      positions[c3]!, positions[c3 + 1]!, positions[c3 + 2]!,
-      weights,
-    );
-  }
-
-  /**
-   * Prove exact planar coverage of triangle ABC by the set union of coplanar target
-   * triangles via convex polygon subtraction. Overlapping or duplicate triangles cannot
-   * double-count an uncovered hole; fails closed (`Infinity`) if any hole remains or
-   * the residual polygon count exceeds the cap.
-   */
-  function measureCoplanarUnionBound(
+  function measureUnionBound(
     ax: number, ay: number, az: number,
     bx: number, by: number, bz: number,
     cx: number, cy: number, cz: number,
@@ -455,49 +475,13 @@ export function certifyReducedMesh(
     const absZ: number = Math.abs(nz);
     const drop: number =
       absX >= absY && absX >= absZ ? 0 : absY >= absZ ? 1 : 2;
-    const maxN: number = drop === 0 ? absX : drop === 1 ? absY : absZ;
-    if (maxN <= 0) return Infinity;
-    const uAxis: number = drop === 0 ? 1 : 0;
-    const vAxis: number = drop === 2 ? 1 : 2;
-    const nu: number = uAxis === 0 ? nx : ny;
-    const nv: number = vAxis === 1 ? ny : nz;
-    const planeSlope: number = hypotBinary64(nu, nv) / maxN;
-    // Translate into triangle-local coordinates centered at A to avoid cancellation on offset meshes.
-    const projLocal = (x: number, y: number, z: number): readonly [number, number] => {
-      const dx: number = x - ax;
-      const dy: number = y - ay;
-      const dz: number = z - az;
-      return [uAxis === 0 ? dx : dy, vAxis === 1 ? dy : dz];
-    };
-    const [aU, aV] = [0, 0] as const;
-    let [bU, bV] = projLocal(bx, by, bz);
-    let [cU, cV] = projLocal(cx, cy, cz);
-    const signed2: number = (bU - aU) * (cV - aV) - (bV - aV) * (cU - aU);
-    if (Math.abs(signed2) <= 1e-18) return Infinity;
-    if (signed2 < 0) {
-      const tu: number = bU;
-      const tv: number = bV;
-      bU = cU;
-      bV = cV;
-      cU = tu;
-      cV = tv;
-    }
-    const planePad: number = Math.min(1e-11, error * maxN);
-    const aabbPad: number = Math.max(1e-11, error);
-    const minX: number = Math.min(ax, bx, cx) - aabbPad;
-    const minY: number = Math.min(ay, by, cy) - aabbPad;
-    const minZ: number = Math.min(az, bz, cz) - aabbPad;
-    const maxX: number = Math.max(ax, bx, cx) + aabbPad;
-    const maxY: number = Math.max(ay, by, cy) + aabbPad;
-    const maxZ: number = Math.max(az, bz, cz) + aabbPad;
-
+    const minX: number = -upperSum(-Math.min(ax, bx, cx), error);
+    const minY: number = -upperSum(-Math.min(ay, by, cy), error);
+    const minZ: number = -upperSum(-Math.min(az, bz, cz), error);
+    const maxX: number = upperSum(Math.max(ax, bx, cx), error);
+    const maxY: number = upperSum(Math.max(ay, by, cy), error);
+    const maxZ: number = upperSum(Math.max(az, bz, cz), error);
     const aabb: Float64Array = surf.aabb;
-    const sliverLimit: number = Math.min(1e-12, error);
-    let remaining: (readonly [number, number])[][] = [
-      [[aU, aV], [bU, bV], [cU, cV]],
-    ];
-    let maxEuclideanOffset: number = 0;
-
     const { tree, bounds, pending } = searchIndex(surf, observe);
     const onNodeVisit = observe?.onNodeVisit;
     const onPrimitiveTest = observe?.onPrimitiveTest;
@@ -531,189 +515,26 @@ export function certifyReducedMesh(
     }
     // Subtraction order controls the intermediate polygon count and normal witnesses.
     candidates.sort((a, b) => a - b);
-    for (const t of candidates) {
-      if (remaining.length === 0) break;
-      const t3: number = 3 * t;
-      if (
-        nx * surf.normals[t3]! +
-          ny * surf.normals[t3 + 1]! +
-          nz * surf.normals[t3 + 2]! <
-        COPLANAR_DOT
-      )
-        continue;
-      const p0: number = 3 * surf.verts[t3]!;
-      const p1: number = 3 * surf.verts[t3 + 1]!;
-      const p2: number = 3 * surf.verts[t3 + 2]!;
-      const d0: number = Math.abs(
-        nx * (positions[p0]! - ax) + ny * (positions[p0 + 1]! - ay) + nz * (positions[p0 + 2]! - az),
-      );
-      const d1: number = Math.abs(
-        nx * (positions[p1]! - ax) + ny * (positions[p1 + 1]! - ay) + nz * (positions[p1 + 2]! - az),
-      );
-      const d2: number = Math.abs(
-        nx * (positions[p2]! - ax) + ny * (positions[p2 + 1]! - ay) + nz * (positions[p2 + 2]! - az),
-      );
-      const triPlaneDist: number = Math.max(d0, d1, d2);
-      if (triPlaneDist > planePad) continue;
-      // Vertical 3D Euclidean offset between points sharing projected (u, v) is |n . (q - p)| / |n_w|.
-      const triOffset3D: number = (triPlaneDist / maxN) * OUTWARD_SCALE;
-      if (triOffset3D > error) continue;
-
-      const tA = projLocal(positions[p0]!, positions[p0 + 1]!, positions[p0 + 2]!);
-      let tB = projLocal(positions[p1]!, positions[p1 + 1]!, positions[p1 + 2]!);
-      let tC = projLocal(positions[p2]!, positions[p2 + 1]!, positions[p2 + 2]!);
-      const triOrient: number = (tB[0] - tA[0]) * (tC[1] - tA[1]) - (tB[1] - tA[1]) * (tC[0] - tA[0]);
-      if (Math.abs(triOrient) <= 1e-18) continue;
-      if (triOrient < 0) {
-        const tmp = tB;
-        tB = tC;
-        tC = tmp;
-      }
-      const triRing: readonly [
-        readonly [number, number],
-        readonly [number, number],
-        readonly [number, number],
-      ] = [tA, tB, tC];
-
-      const nextRemaining: (readonly [number, number])[][] = [];
-      let contributed: boolean = false;
-      for (let r: number = 0; r < remaining.length; ++r) {
-        let inside: (readonly [number, number])[] = remaining[r]!;
-        const outsideParts: (readonly [number, number])[][] = [];
-        for (let e: number = 0; e < 3 && inside.length >= 3; ++e) {
-          const e1 = triRing[e]!;
-          const e2 = triRing[(e + 1) % 3]!;
-          // Reversed edge retains the portion strictly outside triangle `t`.
-          const outside = clipPolygonHalfPlane(inside, e2[0], e2[1], e1[0], e1[1]);
-          if (outside.length >= 3) outsideParts.push(outside);
-          inside = clipPolygonHalfPlane(inside, e1[0], e1[1], e2[0], e2[1]);
-        }
-        if (inside.length < 3 || polygonArea2(inside) <= 1e-18) {
-          nextRemaining.push(remaining[r]!);
-          continue;
-        }
-        contributed = true;
-        for (let o: number = 0; o < outsideParts.length; ++o) {
-          const piece = outsideParts[o]!;
-          if (polygonArea2(piece) === 0) continue;
-          // By convexity of `piece` and `triRing`, sup_{p in piece} dist(p, triRing) <= max_{v in piece} dist(v, triRing).
-          // Combine orthogonal horizontal (u, v) displacement `d` with exact vertical slope + plane offset along dropped axis `w`.
-          const maxVertDist2D: number = maxPolygonDistToTri2D(piece, triRing);
-          if (maxVertDist2D <= sliverLimit) {
-            const totalOffset: number =
-              hypotBinary64(maxVertDist2D, maxVertDist2D * planeSlope + triOffset3D) * OUTWARD_SCALE;
-            if (totalOffset <= error) {
-              if (totalOffset > maxEuclideanOffset) maxEuclideanOffset = totalOffset;
-              continue;
-            }
-          }
-          nextRemaining.push(piece);
-        }
-        if (nextRemaining.length > 256) return Infinity;
-      }
-      if (contributed) {
-        if (triOffset3D > maxEuclideanOffset) maxEuclideanOffset = triOffset3D;
-        recordNormalDeviation(nx, ny, nz, surf, t);
-      }
-      remaining = nextRemaining;
-    }
-
-    if (remaining.length > 0) return Infinity;
-    return maxEuclideanOffset;
+    return measureProjectedCover(
+      [ax, ay, az, bx, by, bz, cx, cy, cz],
+      positions, surf.verts, candidates, drop, error,
+      (t: number): void => recordNormalDeviation(nx, ny, nz, surf, t),
+    );
   }
 }
 
-function maxPolygonDistToTri2D(
-  poly: readonly (readonly [number, number])[],
-  tri: readonly [
-    readonly [number, number],
-    readonly [number, number],
-    readonly [number, number],
-  ],
+function upper(value: number): number {
+  return value >= Number.MAX_VALUE ? Infinity : adjacentFloat64(value, true);
+}
+
+function edgeLength(
+  ax: number, ay: number, az: number,
+  bx: number, by: number, bz: number,
 ): number {
-  let worst: number = 0;
-  for (let i: number = 0; i < poly.length; ++i) {
-    const [px, py] = poly[i]!;
-    const d: number = distPointToTri2D(px, py, tri);
-    if (d > worst) worst = d;
-  }
-  return worst;
-}
-
-function distPointToTri2D(
-  px: number,
-  py: number,
-  tri: readonly [
-    readonly [number, number],
-    readonly [number, number],
-    readonly [number, number],
-  ],
-): number {
-  let inside: boolean = true;
-  let bestSq: number = Infinity;
-  for (let e: number = 0; e < 3; ++e) {
-    const [ax, ay] = tri[e]!;
-    const [bx, by] = tri[(e + 1) % 3]!;
-    const ex: number = bx - ax;
-    const ey: number = by - ay;
-    if (ex * (py - ay) - ey * (px - ax) < 0) inside = false;
-    const lenSq: number = ex * ex + ey * ey;
-    const t: number =
-      lenSq > 0 ? Math.max(0, Math.min(1, ((px - ax) * ex + (py - ay) * ey) / lenSq)) : 0;
-    const dx: number = px - (ax + t * ex);
-    const dy: number = py - (ay + t * ey);
-    const sq: number = dx * dx + dy * dy;
-    if (sq < bestSq) bestSq = sq;
-  }
-  return inside ? 0 : Math.sqrt(bestSq);
-}
-
-function polygonArea2(poly: readonly (readonly [number, number])[]): number {
-  if (poly.length < 3) return 0;
-  let area2: number = 0;
-  const [x0, y0] = poly[0]!;
-  for (let i: number = 1; i + 1 < poly.length; ++i) {
-    const [x1, y1] = poly[i]!;
-    const [x2, y2] = poly[i + 1]!;
-    area2 += (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
-  }
-  return Math.abs(area2);
-}
-
-function clipPolygonHalfPlane(
-  poly: readonly (readonly [number, number])[],
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-): (readonly [number, number])[] {
-  const ex: number = x2 - x1;
-  const ey: number = y2 - y1;
-  const out: (readonly [number, number])[] = [];
-  const n: number = poly.length;
-  for (let i: number = 0; i < n; ++i) {
-    const a = poly[i]!;
-    const b = poly[(i + 1) % n]!;
-    const da: number = ex * (a[1] - y1) - ey * (a[0] - x1);
-    const db: number = ex * (b[1] - y1) - ey * (b[0] - x1);
-    const inA: boolean = da >= 0;
-    const inB: boolean = db >= 0;
-    if (inA && inB) {
-      out.push(b);
-    } else if (inA && !inB) {
-      const denom: number = da - db;
-      if (denom !== 0) {
-        const t: number = da / denom;
-        out.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]);
-      }
-    } else if (!inA && inB) {
-      const denom: number = da - db;
-      if (denom !== 0) {
-        const t: number = da / denom;
-        out.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]);
-      }
-      out.push(b);
-    }
-  }
-  return out;
+  const x: number = ax < bx ? upperSum(bx, -ax) : upperSum(ax, -bx);
+  const y: number = ay < by ? upperSum(by, -ay) : upperSum(ay, -by);
+  const z: number = az < bz ? upperSum(bz, -az) : upperSum(az, -bz);
+  if (Math.max(x, y, z) === Infinity) return Infinity;
+  // The length routine allows three ulps.
+  return upper(upper(upper(hypotBinary64(x, y, z))));
 }

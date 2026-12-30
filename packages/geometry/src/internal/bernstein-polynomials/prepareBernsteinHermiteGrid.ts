@@ -24,8 +24,8 @@ export function prepareBernsteinHermiteGrid(
     bb: AutoMovieBernsteinPolynomial64 = elevateBernsteinVector(b, degree);
   return [
     aa,
-    addBernsteinVector(aa, elevateBernsteinVector(da, degree), length / 3),
-    addBernsteinVector(bb, elevateBernsteinVector(db, degree), -length / 3),
+    addBernsteinVector(aa, da, length / 3),
+    addBernsteinVector(bb, db, -length / 3),
     bb,
   ];
 }

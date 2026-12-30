@@ -15,7 +15,10 @@ export function collectSectionNames(
     if (term.type === "section" || term.type === "section-height")
       names.add(term.section);
     else if (term.type === "tan") visit(term.degrees);
-    else if (term.type === "leastBy") {
+    else if (term.type === "quotient") {
+      visit(term.numerator);
+      visit(term.denominator);
+    } else if (term.type === "leastBy") {
       for (const { by, value } of term.values) {
         visit(by);
         visit(value);

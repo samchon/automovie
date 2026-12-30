@@ -10,6 +10,9 @@ export interface IBagPartBuild {
   /** What its walls are made of. */
   readonly matter: IObjectPart.Matter;
 
+  readonly sheet?: AutoMovieArchetypeBag.IPartParams["sheet"];
+  readonly cord?: AutoMovieArchetypeBag.IPartParams["cord"];
+
   /** Radius of its handles and straps, metres. */
   readonly bar: IObjectPart.Measure;
 }

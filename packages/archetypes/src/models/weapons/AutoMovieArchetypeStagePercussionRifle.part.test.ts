@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { MATTER_DENSITIES } from "../../internal/object-parts/MATTER_DENSITIES";
+import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
+import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeStagePercussionRifle as Rifle } from "./AutoMovieArchetypeStagePercussionRifle";
@@ -24,6 +26,38 @@ test("gives the percussion rifle every place and control of its create", () => {
     "slingRear", "trigger", "triggerFace",
   ]);
   assert.deepEqual(Object.keys(part.controls!).sort(), ["cock", "ramrod", "trigger"]);
+});
+
+test("places the cap, handholds, swivels and ramrod from the stated build", () => {
+  const gun = Rifle.part({
+    length: 1.2, barrel: 0.8, depth: 0.12, width: 0.05, cap: true,
+    build: {
+      comb: 0.024, butt: 0.08, radius: 0.016, bore: 0.014, plug: 0.04,
+      pull: 0.34, handRoom: 0.06, wristDrop: 0.04, wristRadius: 0.017,
+      gripDrop: 0.008, gripLength: 0.1, foreWidth: 0.8, foreDrop: 0.045,
+      foreShort: 0.12, foreHold: 0.036, foreAt: 0.4, slingBack: 0.08,
+    },
+    lock: {
+      nippleSide: 0.015, nippleFoot: 0.011, nippleHeight: 0.008, nippleAhead: 0.012,
+      nipple: 0.003, cap: 0.001, rod: 0.004, play: 0.001, pipe: 0.002,
+      pipeLength: 0.03, pipeBack: 0.04, cock: 45,
+    },
+  });
+  readObjects({ gun }, ({ site }) => {
+    assertTriple(site("gun", "grip").at, [0, -0.038, 0.34], "wrist");
+    assertTriple(site("gun", "foreEnd").at, [0, -0.02825, 0.72], "forward hand");
+    assertTriple(site("gun", "slingFront").at, [0, -0.045, 1], "front swivel");
+    assertTriple(site("gun", "slingRear").at, [0, -0.096, 0.04], "rear swivel");
+    assertTriple(site("gun", "nipple", { cock: 45 }).at, [-0.015, 0.019, 0.412], "cap seat");
+    for (const ramrod of [0, 0.36, 0.72])
+      assertTriple(site("gun", "ramrod", { ramrod }).at, [0, -0.022, 1.18 + ramrod], "ramrod");
+  });
+  readPartPieces(gun, (extent) => {
+    assertNear(extent("fore-stock").x.size, 0.04, "fore width");
+    assertNear(extent("fore-stock").z.size, 0.68, "fore length");
+    assertNear(extent("nipple").x.size, 0.006, "nipple diameter");
+    assertNear(extent("cap").x.size, 0.009, "cap outside");
+  });
 });
 
 test("draws the hammer off the nipple by its spur", () =>

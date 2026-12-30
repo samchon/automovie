@@ -6,7 +6,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
+import { DECLARATION_KINDS } from "../../test/DECLARATION_KINDS";
 import { box } from "../../test/box";
 import { query } from "../../test/query";
 import { read } from "../../test/read";

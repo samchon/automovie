@@ -1,6 +1,4 @@
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
-import { CARTRIDGE_BOX_PLACES } from "../stage-mechanisms/CARTRIDGE_BOX_PLACES";
-import { countCartridgePlaces } from "./countCartridgePlaces";
 
 /**
  * The cited slot count of the 1841 Ordnance Manual infantry cartridge box: two
@@ -11,5 +9,5 @@ export const HOLSTER_SLOTS: Readonly<
     Record<AutoMovieArchetypeHolster.Kind, AutoMovieArchetypeHolster.ISlots>
   >
 > = {
-  pouch: { capacity: countCartridgePlaces(CARTRIDGE_BOX_PLACES) },
+  pouch: { capacity: 20 },
 };

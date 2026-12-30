@@ -4,6 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
+import { countLimit } from "../authored-measures/countLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { BLINDS_BUILD } from "./BLINDS_BUILD";
 import { CURTAIN_BUILD } from "./CURTAIN_BUILD";
@@ -97,11 +99,13 @@ export function drawWindowCovering(
     Pick<AutoMovieArchetypeWindowCovering.ICurtainPanelParams, "cloth"> &
     Pick<AutoMovieArchetypeWindowCovering.IBlindsParams, "build"> &
     Partial<Record<Dimension, number>> = sizes;
+  const spacings = countLimit<Dimension>(1, "Every side needs two end eyelets.", MOST_COPIES - 1);
   return {
     family: "windowCovering",
     units: WINDOW_COVERING_UNITS,
     ...(seed === undefined ? {} : { seed }),
-    fixed,
+    fixed: kind === "blinds" ? fixed : { ...fixed, spacings: _spacings ?? CURTAIN_BUILD.spacings },
+    ...(kind === "blinds" ? {} : { limits: { spacings } }),
     constraints: constraintsOf(params),
     choices: {
       kind: {
@@ -133,12 +137,12 @@ function curtainConstraints(
   const spacings = params.spacings ?? CURTAIN_BUILD.spacings;
   return [
     {
-      terms: { rodDiameter: ring - tube - 0.5 },
+      terms: { rodDiameter: { operator: "-", left: { operator: "-", left: ring, right: tube }, right: 0.5 } },
       minimum: 0,
       reason: "The rod passes through its rings.",
     },
     {
-      terms: { width: 1, panelWidth: -2, rodDiameter: -2 * (finial + tube) },
+      terms: { width: 1, panelWidth: -2, rodDiameter: { operator: "*", left: -2, right: { operator: "+", left: finial, right: tube } } },
       minimum: 0,
       reason: "Both closed sides hang between the ends of the rod.",
     },
@@ -148,7 +152,7 @@ function curtainConstraints(
         panelWidth: 1,
         hemWidth: -1,
         drawTravel: -1,
-        rodDiameter: -2 * tube * spacings,
+        rodDiameter: { operator: "*", left: { operator: "*", left: -2, right: tube }, right: spacings },
       },
       minimum: 0,
       reason: "The gathered rings stand beside one another.",
@@ -177,7 +181,7 @@ function blindsConstraints(
         drop: 1,
         headHeight: -1,
         bottomHeight: -1,
-        stackPitch: -slatCount - 2,
+        stackPitch: { operator: "-", left: -2, right: slatCount },
       },
       minimum: 0,
       reason: "The lowered slats hang farther apart than in the stack.",

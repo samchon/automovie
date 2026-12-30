@@ -131,12 +131,10 @@ export namespace AutoMovieArchetypeWalker {
     extends
       IWalkerPartParams,
       Readonly<
-        Partial<Record<Exclude<RollatorDimension, "mass" | "brakeTravel">, PartMeasure>>
+        Partial<Record<Exclude<RollatorDimension, "mass">, PartMeasure>>
       > {
     readonly variant: "rollator";
 
-    /** The lever's squeeze, degrees, by which its brake is told and so a plain number. */
-    readonly brakeTravel?: number;
     readonly build?: Readonly<Partial<IRollatorBuild>>;
   }
 
@@ -151,8 +149,8 @@ export namespace AutoMovieArchetypeWalker {
    * `-Z`, where the user stands, and its front bar on `+Z`:
    *
    * - `leftGrip`, `rightGrip`: the side rails' tops on `+X` and `-X` at the
-   *   handle `height`, handles the hands hold in a power grip round the tube's
-   *   `diameter`. Each joins the front and rear tubes, framed at its middle with `+Y`
+   *   handle `height`. The aperture is the tube `diameter` times `build.grip`.
+   *   Each joins the front and rear tubes, framed at its middle with `+Y`
    *   up and `+X` along `+Z`; any turn about it is the same grasp.
    * - `tip`: the floor reference at the model's origin, between the legs, a
    *   surface whose `+Y` points down onto the floor.
@@ -176,10 +174,12 @@ export namespace AutoMovieArchetypeWalker {
    * The rollator's affordance ids:
    *
    * - `leftGrip`, `rightGrip`, `tip`: as on the frame.
-   * - `seat`: the folding seat's top.
+   * - `seat`: midpoint of the folding seat's top edge nearest the walker user.
+   *   The seated person faces model `-Z`. The surface extends toward model `+Z`.
    * - `leftBrakeLever`, `rightBrakeLever`: hinges that squeeze each lever up and
    *   hold the rear wheel on its side.
-   * - `seatFold`: the hinge lifting the seat about its rear edge.
+   * - `leftBrakeLeverPush`, `rightBrakeLeverPush` follow the underside of each lever.
+   * - `seatFold` lifts the seat about its rear edge.
    * - `frontLeftWheelSpin` and the three like it: the wheels' cranks.
    * - `frontLeftSwivel`, `frontRightSwivel`: the front forks, which turn without
    *   end about their upright pins and steer it.
@@ -191,6 +191,8 @@ export namespace AutoMovieArchetypeWalker {
     | "seat"
     | "leftBrakeLever"
     | "rightBrakeLever"
+    | "leftBrakeLeverPush"
+    | "rightBrakeLeverPush"
     | "seatFold"
     | "frontLeftWheelSpin"
     | "rearLeftWheelSpin"

@@ -152,4 +152,41 @@ describe("AutoMovieGeometryTimedOccupancy.join", (): void => {
     });
     assert.deepEqual(join([]), { pairs: [], counts: { tested: 0, skipped: 0 } });
   });
+
+  test("prunes coexisting disjoint boxes spatially across N and 2N items and preserves edit/undo parity", (): void => {
+    for (const n of [32, 64] as const) {
+      let boxReads: number = 0;
+      const items: IAutoMovieTimedOccupancy.IItem[] = Array.from({ length: n }, (_, i) => {
+        const minX: number = 3 * i;
+        return {
+          id: `b-${String(i).padStart(3, "0")}`,
+          start: 0,
+          end: 10,
+          bounds: {
+            min: {
+              get x(): number {
+                ++boxReads;
+                return minX;
+              },
+              y: 0,
+              z: 0,
+            },
+            max: { x: minX + 1, y: 2, z: 1 },
+          },
+        };
+      });
+      const result = join(items);
+      assert.deepEqual(result.pairs, []);
+      assert.equal(result.counts.tested, (n * (n - 1)) / 2);
+      // Spatial sweep reads O(n) bounds instead of O(n^2) all-pairs box checks.
+      assert.ok(boxReads <= 10 * n, `n=${n}: boxReads=${boxReads} vs O(n^2)=${(n * (n - 1)) / 2}`);
+      assert.ok(10 * n < (n * (n - 1)) / 2);
+    }
+    const makePair = (x1: number) => [item("a", 0, 5, 0, 1), item("b", 2, 6, x1, x1 + 1)];
+    const base = join(makePair(0.5));
+    const moved = join(makePair(5));
+    assert.equal(base.pairs.length, 1);
+    assert.equal(moved.pairs.length, 0);
+    assert.deepEqual(join(makePair(0.5)), base);
+  });
 });

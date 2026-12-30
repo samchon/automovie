@@ -18,9 +18,11 @@ export function hoodString(
   strings: Hoodie.IStrings,
   /** The hood is around the head. */
   up: boolean,
-): Required<Pick<IGarmentPart, "pieces" | "seams" | "folds" | "sites" | "limits">> {
+): Required<Pick<IGarmentPart, "figures" | "pieces" | "seams" | "folds" | "sites" | "limits">> {
   const { length, width } = strings;
+  const end = { at: 0, plus: { "strings.length": -1 } };
   return {
+    figures: [{ id: "strings.length", value: length }],
     pieces: SIDES.map(([side]) => {
       const open = { allowance: 0, opening: `${side}.string` };
       return {
@@ -30,7 +32,7 @@ export function hoodString(
         placement: {
           pivot: { x: width, y: 0 },
           translation: {
-            x: (side === "left" ? 1 : -1) * GARMENT_STAND.middle,
+            x: side === "left" ? GARMENT_STAND.middle : -GARMENT_STAND.middle,
             y: up ? GARMENT_STAND.hood : 0,
             z: GARMENT_STAND.lapel,
           },
@@ -39,8 +41,8 @@ export function hoodString(
           layer: 1,
         },
         runs: [
-          { id: "end", from: { x: 0, y: -length }, ...open },
-          { id: "outer", from: { x: width, y: -length }, ...open },
+          { id: "end", from: { x: 0, y: end }, ...open },
+          { id: "outer", from: { x: width, y: end }, ...open },
           { id: "top", from: { x: width, y: 0 }, allowance: 0 },
           { id: "inner", from: { x: 0, y: 0 }, ...open },
         ],

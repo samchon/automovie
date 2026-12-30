@@ -44,6 +44,7 @@ export function followWays(
   pieces: readonly IAutoMovieResolvedPieces[],
   last: { readonly pieces: readonly IAutoMovieResolvedPieces[]; readonly ways: readonly ILedWay[] } | null,
 ): IAutoMovieStagingResult<readonly ILedWay[]> {
+  if (timed.ways.length === 0) return { success: true, value: [] };
   const { staging } = timed;
   const known: ReadonlyMap<IPlayedWay, ILedWay> = new Map(
     last?.ways.map((one) => [one.played, one]),

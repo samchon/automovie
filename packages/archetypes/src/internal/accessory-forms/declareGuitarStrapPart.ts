@@ -15,13 +15,10 @@ import { ownSizes } from "../object-parts/ownSizes";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, times, sine, cosine } = MEASURE;
+const { plus, times } = MEASURE;
 
 /** Soft leather, kg/m³. With this density the reference strap has its reference mass. */
 const LEATHER = { matter: "leather", kgPerM3: 710 } as const;
-
-/** Bearings along the arch from heel (+X) over the shoulder (+Y) to tail (-X), degrees. */
-const ARCH_BEARINGS = [0, 45, 90, 135, 180] as const;
 
 const EDGE_EXPONENTS = {
   upperRight: 4,
@@ -48,6 +45,8 @@ export function declareGuitarStrapPart(
   const halfWidth: Measure = times(0.5, width);
   const across: Measure = plus(times(0.5, size.span), middle);
   const up: Measure = plus(drop, middle);
+  // The solid and the changing sections follow the same arch over the shoulder.
+  const arch = { center: { x: 0, y: 0 }, radii: { x: across, y: up }, from: 0, to: 180 };
   const section = (
     widthShare: number,
     thicknessShare: number,
@@ -83,15 +82,11 @@ export function declareGuitarStrapPart(
         shape: {
           type: "path",
           section: { width, thickness, across: { x: 0, y: 0, z: 1 } },
-          points: [{ center: { x: 0, y: 0 }, radii: { x: across, y: up }, from: 0, to: 180 }],
+          points: [arch],
         },
         drawing: Sketch.sweep<string>({
           spine: {
-            points: ARCH_BEARINGS.map((deg) => ({
-              x: times(across, cosine(deg)),
-              y: times(up, sine(deg)),
-              z: 0,
-            })),
+            points: [{ ...arch, segments: 4 }],
             normal: { x: 0, y: 0, z: 1 },
             tangents: {
               start: { x: 0, y: 1, z: 0 },

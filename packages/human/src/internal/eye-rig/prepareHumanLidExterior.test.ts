@@ -128,6 +128,7 @@ const SIDE: IHumanLidRig.ISide = {
 function prepare(
   told: () => void = (): void => undefined,
   inner: AutoMovieVector3Tuple = INNER!,
+  radius: IHumanLidRig.ISide["radius"] = SIDE.radius,
 ): Exterior {
   // Each answer lies in the same buffer, as a field may give it.
   const answer: Float64Array = new Float64Array(4);
@@ -150,7 +151,7 @@ function prepare(
     },
   };
   return prepareHumanLidExterior(
-    SIDE, [...INNER!, ...FREE!, ...OUTER!],
+    { ...SIDE, radius }, [...INNER!, ...FREE!, ...OUTER!],
     new Map<number, IHumanLidPoint>([[0, { rest: inner, gap: 0.001, turn: [0, 0, 0], lift: 0 }]]),
     new Map<number, IHumanLidPoint>([[1, { rest: FREE!, gap: 0.001, turn: [0, 0, 0], lift: 0 }]]),
     field,
@@ -158,11 +159,16 @@ function prepare(
 }
 
 /** Place of the free vertex once both edges are where they are given. */
-function lay(exterior: Exterior, inner: AutoMovieVector3Tuple, outer: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+function lay(
+  exterior: Exterior,
+  inner: AutoMovieVector3Tuple,
+  outer: AutoMovieVector3Tuple,
+  radius: IHumanLidRig.ISide["radius"] = SIDE.radius,
+): AutoMovieVector3Tuple {
   const carried: Map<number, IHumanLidShift> = new Map();
   const samples: Map<number, IHumanLidSample> = new Map([inner, FREE!, outer].map((point, v) =>
     [v, { posed: [...point], point: [...point], gap: 0.001, upper: 0, lower: 0, conform: 0 }]));
-  exterior.project(samples, SIDE.radius, carried);
+  exterior.project(samples, radius, carried);
   return [...samples.get(1)!.point];
 }
 
@@ -289,4 +295,30 @@ test("the skin round a lid follows its own two edges and nothing that was laid b
   assert.ok(far(extend(exterior, 0), [0, 0, 0]) < 1e-15);
   assert.ok(extend(exterior, 0.0005)[1] > 1e-5);
   assert.equal(exterior.extend(new Map()).size, 0);
+});
+
+test.each([8, 16])("only rays that can reach the globe read its meridian for %i keys", (count) => {
+  let reads = 0;
+  const radius = Object.assign(() => {
+    ++reads;
+    return 0.012;
+  }, { bound: { maxRadius: 0.012, maxAlongSegment: () => 0.012 } });
+  const bounded = prepare(undefined, INNER!, radius);
+  const reference = prepare();
+  const outside = new Map<number, AutoMovieVector3Tuple>([[2, [0, 0.0001, 0]]]);
+  for (let i = 0; i < count; ++i) {
+    const moved: AutoMovieVector3Tuple = [0.012, 0.001 * i / count, 0];
+    assert.deepEqual(lay(bounded, moved, OUTER!, radius), lay(reference, moved, OUTER!));
+    assert.deepEqual(bounded.extend(outside), reference.extend(outside));
+  }
+  assert.equal(reads, 0);
+  // The edge moves through the upper bound. Both kinds of pose must
+  // sample the radius again, then leave it alone once the edge recedes.
+  const inside = new Map<number, AutoMovieVector3Tuple>([[2, [-0.009, 0, 0]]]);
+  assert.deepEqual(bounded.extend(inside), reference.extend(inside));
+  const near: AutoMovieVector3Tuple = [0.004, 0.001, 0];
+  assert.deepEqual(lay(bounded, near, near, radius), lay(reference, near, near));
+  assert.equal(reads, 2);
+  assert.deepEqual(lay(bounded, INNER!, OUTER!, radius), lay(reference, INNER!, OUTER!));
+  assert.equal(reads, 2);
 });

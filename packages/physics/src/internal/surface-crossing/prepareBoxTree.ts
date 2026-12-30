@@ -13,26 +13,41 @@ export function prepareBoxTree(): AutoMoviePhysicsBoxTree.ITree {
   let nextScratch: Float64Array = new Float64Array(6);
   return {
     put: (part, box): void => {
+      const b0: number = box[0]!;
+      const b1: number = box[1]!;
+      const b2: number = box[2]!;
+      const b3: number = box[3]!;
+      const b4: number = box[4]!;
+      const b5: number = box[5]!;
+      if (!(b0 <= b3 && b1 <= b4 && b2 <= b5))
+        throw new RangeError("Box minimum corners must not exceed maximum corners.");
       const before = held.get(part);
       if (before === undefined) {
         const now: Float64Array = new Float64Array(6);
-        now[0] = box[0]!;
-        now[1] = box[1]!;
-        now[2] = box[2]!;
-        now[3] = box[3]!;
-        now[4] = box[4]!;
-        now[5] = box[5]!;
+        now[0] = b0;
+        now[1] = b1;
+        now[2] = b2;
+        now[3] = b3;
+        now[4] = b4;
+        now[5] = b5;
         const leaf: IDynamicAabbNode = placeCrossingLeaf(tree, null, part, now, null);
         leaf.exactBox = now;
         held.set(part, { leaf, box: now });
         return;
       }
-      nextScratch[0] = box[0]!;
-      nextScratch[1] = box[1]!;
-      nextScratch[2] = box[2]!;
-      nextScratch[3] = box[3]!;
-      nextScratch[4] = box[4]!;
-      nextScratch[5] = box[5]!;
+      const previous: Float64Array = before.box;
+      if (
+        Object.is(previous[0], b0) && Object.is(previous[1], b1) &&
+        Object.is(previous[2], b2) && Object.is(previous[3], b3) &&
+        Object.is(previous[4], b4) && Object.is(previous[5], b5)
+      )
+        return;
+      nextScratch[0] = b0;
+      nextScratch[1] = b1;
+      nextScratch[2] = b2;
+      nextScratch[3] = b3;
+      nextScratch[4] = b4;
+      nextScratch[5] = b5;
       const leaf: IDynamicAabbNode = placeCrossingLeaf(
         tree,
         before.leaf,
@@ -40,7 +55,6 @@ export function prepareBoxTree(): AutoMoviePhysicsBoxTree.ITree {
         nextScratch,
         before.box,
       );
-      const previous: Float64Array = before.box;
       before.box = nextScratch;
       before.leaf = leaf;
       leaf.exactBox = nextScratch;
@@ -61,6 +75,7 @@ export function prepareBoxTree(): AutoMoviePhysicsBoxTree.ITree {
       const maxX: number = box[3]!;
       const maxY: number = box[4]!;
       const maxZ: number = box[5]!;
+      if (!(minX <= maxX && minY <= maxY && minZ <= maxZ)) return;
       const base: number = stack.length;
       let top: number = base;
       try {

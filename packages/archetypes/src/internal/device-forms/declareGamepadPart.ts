@@ -1,6 +1,9 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGamepad } from "../../models/props/instrument/AutoMovieArchetypeGamepad";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -8,6 +11,7 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
+import { pieceLeaf } from "../object-parts/pieceLeaf";
 import { rodPiece } from "../object-parts/rodPiece";
 import { cutOutline } from "./cutOutline";
 import { pressedKeys } from "./pressedKeys";
@@ -15,7 +19,7 @@ import { sweptSkin } from "./sweptSkin";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, over, sine, cosine } = MEASURE;
+const { plus, less, times } = MEASURE;
 
 /**
  * Density of the body and the handles with the boards, motors and battery in them, kg/m³.
@@ -43,11 +47,6 @@ const BUTTONS = [
   ["buttonWest", 1, 0],
   ["buttonEast", -1, 0],
 ] as const;
-
-/** The arc of a handle's round end, each 22.5 degrees: radius and height, of its radius. */
-const DOME = [1, 2, 3, 4].map(
-  (step) => [step === 4, cosine(step * 22.5), sine(step * 22.5)] as const,
-);
 
 /** A controller lying flat, its triggers toward `+Z` and its left side toward `+X`. */
 export function declareGamepadPart(
@@ -80,10 +79,10 @@ export function declareGamepadPart(
             [1, build.edge],
           ] as const
         ).map(([y, share]) => ({
-          at: times(y - 0.5, bodyHeight),
+          at: times(difference<never>(y, 0.5), bodyHeight),
           outline: cutOutline(
-            [times(0.5 * share, bodyDepth), times(0.5 * share, width)],
-            times(build.corner * share, bodyDepth),
+            [times(scaled<never>(0.5, share), bodyDepth), times(scaled<never>(0.5, share), width)],
+            times(scaled<never>(build.corner, share), bodyDepth),
           ),
         })),
       ),
@@ -94,7 +93,7 @@ export function declareGamepadPart(
         matter: "plastic",
         at: [
           size.controlSpread,
-          plus(bodyHeight, times(0.5 * build.hubHeight, bodyHeight)),
+          plus(bodyHeight, times(scaled<never>(0.5, build.hubHeight), bodyHeight)),
           padZ,
         ],
         bevel: times(build.hubBevel, bodyHeight),
@@ -102,6 +101,7 @@ export function declareGamepadPart(
     ),
   };
   const moves: Record<string, IObjectPart.IMove> = {};
+  const handles: Record<string, IObjectPart.IComponent> = {};
   const sites: Record<string, IObjectPart.ISite> = {};
   for (const [side, sign] of SIDES) {
     addHandle(side, sign);
@@ -110,9 +110,9 @@ export function declareGamepadPart(
   }
 
   // Each arm runs from its room beside the hub to the end of the cross.
-  const arm: number = (1 - build.arm) / 2 - build.armGap;
+  const arm = difference<never>(scaled<never>(0.5, difference<never>(1, build.arm)), build.armGap);
   const keyHeight: Measure = times(build.key, bodyHeight);
-  const reach: number = 2 * build.buttonSpread + 1;
+  const reach = sum<never>(scaled<never>(2, build.buttonSpread), 1);
   const thumb = (sign: 1 | -1, across: Measure): IObjectPart.ISite => ({
     at: [times(sign, size.controlSpread), plus(bodyHeight, keyHeight), padZ],
     surface: { type: "rectangle", width: across, depth: across },
@@ -122,7 +122,7 @@ export function declareGamepadPart(
     kg,
     pieces,
     moves,
-    components: pressedKeys(
+    components: { ...handles, ...pressedKeys(
       { at: [0, bodyHeight, 0], width, depth: bodyDepth },
       { height: keyHeight, stroke: size.buttonTravel, edge: times(build.armBevel, bodyHeight) },
       [
@@ -130,8 +130,8 @@ export function declareGamepadPart(
           name,
           control: name,
           site: name,
-          x: plus(size.controlSpread, times((x * (1 - arm)) / 2, dPadSize)),
-          z: plus(padZ, times((z * (1 - arm)) / 2, dPadSize)),
+          x: plus(size.controlSpread, times(scaled<never>(0.5, scaled<never>(x, difference<never>(1, arm))), dPadSize)),
+          z: plus(padZ, times(scaled<never>(0.5, scaled<never>(z, difference<never>(1, arm))), dPadSize)),
           width: times(x === 0 ? build.arm : arm, dPadSize),
           depth: times(x === 0 ? arm : build.arm, dPadSize),
         })),
@@ -139,12 +139,12 @@ export function declareGamepadPart(
           name,
           control: name,
           site: name,
-          x: less(times(build.buttonSpread * x, buttonDiameter), size.controlSpread),
-          z: plus(padZ, times(build.buttonSpread * z, buttonDiameter)),
+          x: less(times(scaled<never>(build.buttonSpread, x), buttonDiameter), size.controlSpread),
+          z: plus(padZ, times(scaled<never>(build.buttonSpread, z), buttonDiameter)),
           diameter: buttonDiameter,
         })),
       ],
-    ),
+    ) },
     sites: {
       ...sites,
       dPad: thumb(1, dPadSize),
@@ -164,53 +164,80 @@ export function declareGamepadPart(
 
   /** A round handle that starts in the body and leans outward to the back. */
   function addHandle(side: string, sign: 1 | -1): void {
-    const radius: Measure = times(0.5, gripDiameter);
+    const radius: Measure = { dimension: "radius" };
+    const gripRadius = times(0.5, gripDiameter);
     const end: Measure = times(0.5, less(width, gripDiameter));
-    const front: Measure = less(radius, times(0.5, bodyDepth));
+    const front: Measure = less(gripRadius, times(0.5, bodyDepth));
     const back: Measure = times(-1, plus(times(0.5, bodyDepth), size.gripLength));
-    const aside: Measure = times(sign * (1 - build.handleRoot), end);
+    const aside: Measure = times(scaled<never>(sign, difference<never>(1, build.handleRoot)), end);
     const behind: Measure = less(back, front);
-    const length: Measure = MEASURE.root(plus(times(aside, aside), times(behind, behind)));
-    const [x, z] = [over(aside, length), over(behind, length)];
+    const length: Measure = { dimension: "length" };
     const at: IObjectPart.Point = [
-      times((sign * (1 + build.handleRoot)) / 2, end),
-      radius,
+      times(scaled<never>(0.5, scaled<never>(sign, sum<never>(1, build.handleRoot))), end),
+      gripRadius,
       times(0.5, plus(front, back)),
     ];
     const half: Measure = times(0.5, length);
-    pieces[`${side}Handle`] = {
-      ...rodPiece(radius, length, { matter: "plastic", kgPerM3: HOUSING, at }),
-      // The shortest turn of +Y to a level direction.
-      turn: [times(Math.SQRT1_2, z), 0, times(-Math.SQRT1_2, x), Math.SQRT1_2],
+    const grip: string = `${side}Grip`;
+    const handle = rodPiece(radius, length, {
+      matter: "plastic",
+      kgPerM3: HOUSING,
+      sites: {
+        [grip]: {
+          turn: OBJECT_TURNS.UPRIGHT_FACING_POS_X,
+          surface: { type: "span", length: plus({ dimension: "grip" }, radius), radius },
+          matter: "plastic",
+        },
+      },
       drawing: {
         type: "revolve",
         profile: [
           { x: radius, y: times(-1, half) },
-          { x: radius, y: less(half, radius) },
-          ...DOME.map(([tip, out, up]) => ({
-            x: tip ? 0 : times(out, radius),
-            y: less(half, times(less(1, up), radius)),
-          })),
+          {
+            center: { x: 0, y: less(half, radius) },
+            radii: { x: radius, y: radius },
+            from: 0,
+            to: 90,
+          },
         ],
       },
-    };
-    // Half the turn about +Y that takes +X along the handle.
-    const cosine: Measure = MEASURE.root(times(0.5, plus(1, x)));
-    sites[`${side}Grip`] = {
+    });
+    handles[`${side}Handle`] = {
       at,
-      turn: [0, over(times(-0.5, z), cosine), 0, cosine],
-      surface: { type: "span", length: plus(size.gripLength, radius), radius },
-      matter: "plastic",
+      part: {
+        draw: {
+          family: "gamepadHandle",
+          units: { length: "m", aside: "m", behind: "m", grip: "m", radius: "m" },
+          laws: { length: { type: "distance", offsets: ["aside", "behind"] } },
+        },
+        bindings: { aside, behind, grip: size.gripLength, radius: gripRadius },
+        part: {
+          ...pieceLeaf(handle, kg !== undefined),
+          ports: {
+            base: {
+              // The handle's X is up. Its Y follows the handle to the back.
+              frame: {
+                type: "facing",
+                xyz: [0, 0, 0],
+                out: [1, 0, 0],
+                along: [0, { dimension: "aside" }, { dimension: "behind" }],
+              },
+              accepts: "both",
+            },
+          },
+        },
+      },
+      sites: { [grip]: grip },
     };
   }
 
   /** A stick on a ball in the body's top. Its roll rides its pitch. */
   function addStick(side: string, sign: 1 | -1): void {
-    const x: Measure = times(0.5 * sign, size.stickSpread);
+    const x: Measure = times(scaled<never>(0.5, sign), size.stickSpread);
     const z: Measure = times(-1, stickBack);
     const at = (y: Measure): IObjectPart.Point => [x, plus(bodyHeight, y), z];
     const [pitch, roll] = [`${side}StickPitch`, `${side}StickRoll`];
-    const ball: Measure = times(build.gimbal / 2, stickDiameter);
+    const ball: Measure = times(scaled<never>(0.5, build.gimbal), stickDiameter);
     const rim: Measure = times(build.ringHeight, bodyHeight);
     const cap: Measure = times(build.cap, stickHeight);
     const lean = [times(-1, stickTilt), stickTilt] as const;
@@ -227,9 +254,9 @@ export function declareGamepadPart(
       turn: OBJECT_TURNS.Y_TO_POS_Z,
       on: pitch,
     };
-    pieces[`${side}Ring`] = rodPiece(times(build.ring / 2, stickDiameter), rim, {
+    pieces[`${side}Ring`] = rodPiece(times(scaled<never>(0.5, build.ring), stickDiameter), rim, {
       matter: "plastic",
-      bore: times(build.ringBore / 2, stickDiameter),
+      bore: times(scaled<never>(0.5, build.ringBore), stickDiameter),
       at: at(times(0.5, rim)),
     });
     pieces[`${side}Gimbal`] = {
@@ -238,7 +265,7 @@ export function declareGamepadPart(
       on: pitch,
       at: at(0),
     };
-    pieces[`${side}Shaft`] = rodPiece(times(build.shaft / 2, stickDiameter), stickHeight, {
+    pieces[`${side}Shaft`] = rodPiece(times(scaled<never>(0.5, build.shaft), stickDiameter), stickHeight, {
       matter: "plastic",
       on: roll,
       at: at(times(0.5, stickHeight)),
@@ -282,11 +309,11 @@ export function declareGamepadPart(
           crest,
           { along: 1, ...tip },
         ].map(({ along, tall, middle }) => ({
-          at: times(along - 0.5, triggerLength),
+          at: times(difference<never>(along, 0.5), triggerLength),
           outline: cutOutline(
-            [times(0.5, triggerWidth), times(0.5 * tall, triggerHeight)],
+            [times(0.5, triggerWidth), times(scaled<never>(0.5, tall), triggerHeight)],
             times(build.triggerCorner, triggerHeight),
-            [0, times(middle - crest.middle, bodyHeight)],
+            [0, times(difference<never>(middle, crest.middle), bodyHeight)],
           ),
         })),
       ),
@@ -294,7 +321,7 @@ export function declareGamepadPart(
     sites[`${name}Face`] = {
       at: [
         x,
-        plus(y, times(0.5 * crest.tall, triggerHeight)),
+        plus(y, times(scaled<never>(0.5, crest.tall), triggerHeight)),
         plus(back, times(crest.along, triggerLength)),
       ],
       surface: {

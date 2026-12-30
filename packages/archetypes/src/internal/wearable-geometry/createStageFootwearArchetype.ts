@@ -17,7 +17,7 @@ export function createStageFootwearArchetype(
   AutoMovieArchetypeStageFootwear.Affordance,
   Dimension
 > {
-  const { colors, kind, location, id, ...fixed } = params;
+  const { colors, kind, location, id, sheet: _sheet, ...fixed } = params;
   return declareStageFootwear(
     withReference<Dimension>(
       {

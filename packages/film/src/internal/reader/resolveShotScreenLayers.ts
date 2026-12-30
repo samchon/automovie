@@ -268,6 +268,8 @@ export namespace resolveShotScreenLayers {
     | IAutoMovieSurfaceGraphicLayerFootage;
 
   export interface IShotDeclaration {
+    /** The first bound occurrence, including when its preparation fails. */
+    readonly entryId?: string;
     readonly duration?: number;
     readonly layers: readonly DynamicLayer[];
   }

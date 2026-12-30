@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
+  IAutoMovieRigForm,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -8,9 +9,11 @@ import type {
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
 import type { IPlacedCore } from "../model-runtime/IPlacedCore";
+import type { ModelIssues } from "../model-runtime/ModelIssues";
 import { packPlace } from "../model-runtime/packPlace";
 import type { poseModel } from "../model-runtime/poseModel";
 import type { prepareModelCores } from "../model-runtime/prepareModelCores";
+import { boundRigFormChange } from "../part-model/boundRigFormChange";
 import { identity } from "../rigid-transforms/transform/identity";
 import { rotateVector } from "../rotation/quaternion";
 import type { ISeparation } from "../shape-separation/ISeparation";
@@ -50,7 +53,8 @@ interface IPieceChainInfo {
  *
  * At each step the gap of a pair is divided by the fastest that the joints can
  * close it, and nothing can touch before that. The speed counts each slide along the
- * direction of the gap, and each turn at the farthest point that it carries.
+ * direction of the gap, and each turn at the farthest point that it carries. A part whose
+ * shape a channel changes adds the farthest that its surface can travel.
  *
  * @reference Mirtich, Impulse-based Dynamic Simulation of Rigid Body Systems, 1996:
  *   conservative advancement
@@ -59,36 +63,43 @@ interface IPieceChainInfo {
  * @param pairs The pairs in the order in which simultaneous contacts are preferred.
  * @param obstacles What the pairs name, where it stands. One that no pair names may be null.
  * @param limit The last phase that matters.
+ * @param changing The form of each part whose shape changes on the way. Its pairs name no solid.
+ * @param issues Hears what a shape between two rows of a form misses.
  */
 export function advanceSweep(
   record: IModelRecord, cores: ReturnType<typeof prepareModelCores>, pose: ReturnType<typeof poseModel>,
   moments: readonly ISweepMoment[], pairs: readonly ISweepPair[], obstacles: readonly (ISeparationCore | null)[],
-  limit: number,
+  limit: number, changing: ReadonlyMap<number, IAutoMovieRigForm>, issues: ModelIssues,
 ): ISweepMeeting | null {
   type Joint = IAutoMovieModelProducts.IJoint;
   const still: Float64Array = packPlace(identity());
+  const against: readonly ISeparationCore[] = obstacles.filter((core) => core !== null);
+  /** Where each part is asked first, which gives the solids that keep their shape. */
+  const first: ReturnType<ReturnType<typeof poseModel>> = pose(moments[0]!.state);
   const work: ISeparationWorkspace = createSeparationWorkspace([
-    ...[...new Set(pairs.map(({ part }) => part))].flatMap((part) => cores(part, record.model.parts[part]!).map((
-      { core },
-    ) => core)),
-    ...obstacles.filter((core) => core !== null),
+    ...[...new Set(pairs.map(({ part }) => part))].flatMap((part) =>
+      (changing.has(part) ? [] : cores(part, record.model.parts[part]!, first.solids(part, issues)))
+        .map(({ core }) => core)),
+    ...against,
   ]);
+  /** The solids of one phase may have more faces than those of another. */
+  const works: WeakMap<readonly IPlacedCore[], ISeparationWorkspace> = new WeakMap();
   const found: ISeparation = createSeparation();
   /** The moving joints above each joint, from the base outwards, itself included. */
   const chains: Map<string, readonly Joint[]> = new Map();
-  const moving: Set<string> = new Set();
+  /** The joints and channels that change on the way. */
+  const moving: ReadonlySet<string> = new Set(
+    Object.entries(moments[0]!.state).flatMap(([id, row]) =>
+      moments.some(({ state }) => state[id]!.some((value, i) => value !== row[i])) ? [id] : []),
+  );
   const axisLengths: Map<string, readonly number[]> = new Map();
   for (const joint of record.joints) {
     const above: readonly Joint[] = (joint.parent !== null &&
       chains.get(joint.parent)) ||
       [];
-    const rest: readonly number[] = moments[0]!.state[joint.id]!;
-    const moves: boolean = moments.some(({ state }) =>
-      state[joint.id]!.some((value, i) => value !== rest[i]),
-    );
+    const moves: boolean = moving.has(joint.id);
     chains.set(joint.id, moves ? [...above, joint] : above);
     if (moves) {
-      moving.add(joint.id);
       axisLengths.set(
         joint.id,
         joint.axes.map(({ direction }) => length(direction)),
@@ -267,48 +278,86 @@ export function advanceSweep(
     const { posed, solids } = scene(phase, k);
     let placed = solids.get(pair.part);
     if (!placed) {
-      placed =
-        cores(pair.part, posed.part ? posed.part(pair.part) : posed.parts[pair.part]!);
+      placed = cores(
+        pair.part,
+        posed.part ? posed.part(pair.part) : posed.parts[pair.part]!,
+        posed.solids(pair.part, issues),
+      );
       solids.set(pair.part, placed);
     }
-    const solid: IPlacedCore = placed[pair.shape]!;
-    separateCores(
-      solid.core,
-      solid.place,
-      0,
-      obstacles[pair.obstacle]!,
-      still,
-      0,
-      Infinity,
-      work,
-      found,
-    );
-    const { distance, normal } = found;
-    const speed: number = closing(pair.part, pair.shape, solid, posed, k, phase, normal);
-    const slack: number = speed > 0 ? SWEEP_GAP / speed : 0;
-    if (distance <= SWEEP_GAP)
-      return { met: true, certain: true, phase, slack };
-    const end: number = moments[k + 1]!.phase;
-    const safe: number = speed > 0
-      ? Math.min(end, phase + distance / speed)
-      : end;
+    const form: IAutoMovieRigForm | undefined = changing.get(pair.part);
+    const room: ISeparationWorkspace = form ? roomFor(placed) : work;
+    const surface: number = form ? changeRate(form, k, phase) : 0;
+    let safe: number = moments[k + 1]!.phase;
+    let slack: number = 0;
+    // The next shape lies within the travel of its surface from the solids of this one, so
+    // nothing of it can touch before the first of them could.
+    for (const [shape, solid] of placed.entries()) {
+      if (pair.shape !== null && pair.shape !== shape) continue;
+      separateCores(
+        solid.core,
+        solid.place,
+        0,
+        obstacles[pair.obstacle]!,
+        still,
+        0,
+        Infinity,
+        room,
+        found,
+      );
+      const { distance, normal } = found;
+      const speed: number = closing(pair.part, shape, solid, posed, k, phase, normal, surface);
+      const own: number = speed > 0 ? SWEEP_GAP / speed : 0;
+      if (distance <= SWEEP_GAP)
+        return { met: true, certain: true, phase, slack: own };
+      if (speed > 0 && phase + distance / speed < safe) {
+        safe = phase + distance / speed;
+        slack = own;
+      }
+    }
     // A way too fast for a phase to state its steps cannot be advanced.
     return safe > phase || phase >= 1
       ? { met: false, certain: true, phase: safe, slack }
       : { met: true, certain: false, phase, slack };
   }
 
-  /** Metres per phase by which the joints can close a gap along `towards` in the rest of a piece at most. */
+  /** A workspace that fits the solids of a changed shape. */
+  function roomFor(placed: readonly IPlacedCore[]): ISeparationWorkspace {
+    let room: ISeparationWorkspace | undefined = works.get(placed);
+    if (!room) {
+      room = createSeparationWorkspace([...placed.map(({ core }) => core), ...against]);
+      works.set(placed, room);
+    }
+    return room;
+  }
+
+  /** Metres per phase that the surface of a changing shape can travel in the rest of a piece at most. */
+  function changeRate(form: IAutoMovieRigForm, k: number, phase: number): number {
+    const a: ISweepMoment = moments[k]!;
+    const b: ISweepMoment = moments[k + 1]!;
+    const to: number = b.state[form.channel]![0]!;
+    const rate: number = (to - a.state[form.channel]![0]!) / (b.phase - a.phase);
+    const from: number = to - rate * (b.phase - phase);
+    return boundRigFormChange(form, Math.min(from, to), Math.max(from, to), Math.abs(rate));
+  }
+
+  /**
+   * Metres per phase by which the joints can close a gap along `towards` in the rest of a piece at most.
+   *
+   * @param surface What the changing shape itself adds.
+   */
   function closing(
     part: number, shape: number, solid: IPlacedCore, posed: IScene["posed"],
-    k: number, phase: number, towards: IAutoMovieVector3,
+    k: number, phase: number, towards: IAutoMovieVector3, surface: number,
   ): number {
-    const link: string = record.links[record.model.parts[part]!.id]!;
-    const { joints, turningAbove }: IPieceChainInfo = chainInfo(k, link);
+    const id: string = record.model.parts[part]!.id;
+    // A part of the model's own frame can change its shape where it stands.
+    if (!Object.hasOwn(record.links, id)) return surface;
+    const { joints, turningAbove }: IPieceChainInfo = chainInfo(k, record.links[id]!);
     const left: number = moments[k + 1]!.phase - phase;
-    let speed: number = 0;
-    // How far the joints further out can carry a point from where it is now.
-    let drift: number = 0;
+    let speed: number = surface;
+    // How far the joints further out and the surface can carry a point from where it is now.
+    let drift: number = surface * left;
     const lastIndex: number = joints.length - 1;
     for (let j: number = lastIndex; j >= 0; --j) {
       const { id, slide, turn, way, allMetres } = joints[j]!;
@@ -318,7 +367,7 @@ export function advanceSweep(
       let reach: number = 0;
       if (turn !== 0) {
         let farthest: number;
-        if (j === lastIndex) {
+        if (j === lastIndex && !changing.has(part)) {
           // No moving joint separates the leaf joint from the solid, so pivot reach is invariant.
           leafReachByPart[part] ??= [];
           const byShape: number[] = leafReachByPart[part];

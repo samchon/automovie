@@ -4,6 +4,37 @@ import { test } from "vitest";
 import { AutoMovieCompiler, type IAutoMovieCompilerJobRequest } from "./index";
 import { createStorage } from "./internal/test/createStorage";
 
+test("queued work keeps its admitted producer, verifier and session limits", async () => {
+  const jobs = { concurrency: 1, maximumBytes: 1 };
+  using compiler = new AutoMovieCompiler({ jobs });
+  const storage = createStorage();
+  const calls: string[] = [];
+  const request = {
+    name: "sample", identity: "source", sdkIdentity: "build", maximumBytes: 1, storage,
+    async run() {
+      calls.push("run");
+      return { identity: "source", bytes: Uint8Array.of(7) };
+    },
+    verify(bytes: Uint8Array): string | null {
+      calls.push("verify");
+      return bytes[0] === 7 ? null : "Unexpected bytes";
+    },
+  };
+  const first = compiler.runJob(request);
+  const next = { ...request };
+  request.run = async () => ({ identity: "source", bytes: Uint8Array.of(9) });
+  request.verify = () => "Replaced verifier";
+  jobs.concurrency = jobs.maximumBytes = -1;
+  const peer = compiler.runJob(next);
+  const results = await Promise.all([first, peer]);
+  for (const result of results) {
+    assert.ok(result.success);
+    assert.deepEqual([...result.value.bytes], [7]);
+  }
+  assert.deepEqual(calls, ["run", "verify"]);
+  assert.deepEqual(storage.calls, ["read", "store"]);
+});
+
 test.each(["ABCD", "BADC", "AC"])("shared fresh bytes keep each decision in order %s", async (order: string): Promise<void> => {
   using compiler: AutoMovieCompiler = new AutoMovieCompiler();
   const storage: ReturnType<typeof createStorage> = createStorage();

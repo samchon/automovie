@@ -326,6 +326,7 @@ function readPersistentLayerCollisions(
       layerId: layer.id,
       localSeconds: layer.localSeconds,
       collected,
+      ...(collected.placedBoxes && { placedBoxes: collected.placedBoxes }),
       allowances,
       settledOutcomes,
     },

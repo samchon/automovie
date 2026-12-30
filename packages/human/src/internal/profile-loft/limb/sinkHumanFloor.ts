@@ -4,26 +4,17 @@ import {
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { HUMAN_SKIN_JOINS } from "../HUMAN_SKIN_JOINS";
+import { HUMAN_LIMB_DIRECTIONS as ROUND } from "./HUMAN_LIMB_DIRECTIONS";
+import { HUMAN_PELVIC_FLOOR as FLOOR } from "./HUMAN_PELVIC_FLOOR";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { meetHumanRing } from "./meetHumanRing";
 
-/** Directions round the thigh, in degrees, that stand for its outline at one level. The leg is drawn in the same ones. */
-const ROUND: readonly number[] = Array.from(
-  { length: 42 },
-  (_, i) => 360 * i / 42,
-);
-
 /** Radius with which `HUMAN_SKIN_ASSEMBLY` joins the trunk and the leg, as a share of the thigh's mean radius. */
-const JOIN: number = 0.1836;
+const JOIN: number = HUMAN_SKIN_JOINS.hip.share;
 
 /** DERIVED: two skins farther apart than the join have no part in each other's seam. Own: a tenth more than two such ways. */
 const BURIED: number = 2.2 * JOIN;
-
-/**
- * The trunk has gone that deep this far below the seat, as a share of the thigh's mean radius. ESTIMATE for adults and minors of
- * both sexes: 45 mm on an average woman, whose seat lies 63 mm over the crotch.
- */
-const RUN: number = 0.48;
 
 /**
  * Lead the lower end of the trunk from the seat into one thigh.
@@ -37,15 +28,16 @@ const RUN: number = 0.48;
  * @returns The map of the left half and the half-width inside which only depth can change. At the seat and above, the map keeps the point.
  */
 export function sinkHumanFloor(
-  { reach, girdle, frame, at }: Pick<IHumanLimbTube, "reach" | "girdle" | "frame" | "at">, clear: number,
+  { reach, girdle, frame, at, placeOf }: Pick<IHumanLimbTube, "reach" | "girdle" | "frame" | "at"> &
+    Partial<Pick<IHumanLimbTube, "placeOf">>, clear: number,
 ): {
   (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple;
   readonly width: number;
 } {
-  const [seat, hip, knee]: [number, number, number] = [
+  const [seat, hip, middle]: [number, number, number] = [
     frame(reach.root).origin[1],
     frame(0).origin[1],
-    frame(1).origin[1],
+    frame(0.5).origin[1],
   ];
   // The floor reaches into the thigh as far as the two are joined, or it would hang between them as a blade.
   const join: number = JOIN * girdle;
@@ -53,7 +45,7 @@ export function sinkHumanFloor(
   // A place below the seat is on the exposed thigh only when the
   // limb descends from its root. Its buried end can still take in the
   // sides of the trunk but cannot carry the floor between the legs.
-  const exposed = knee < hip;
+  const exposed = middle < hip;
   let level: number | undefined;
   let left: number = 0;
   let ahead: number = 0;
@@ -68,17 +60,22 @@ export function sinkHumanFloor(
     if (height !== level) {
       level = height;
       const drop: number = seat - height;
-      descent = U.smoothstepBetween(0, RUN * girdle, drop);
+      descent = U.smoothstepBetween(0, FLOOR.buried * girdle, drop);
       // ESTIMATE: the middle starts down as soon as it leaves the seat.
       // Take half its share in the first third of a join, then the rest
       // as the thigh comes under it. One long easing leaves a ledge on
       // a deep hip. Taking it all at once makes a short hip turn too soon.
       const depth = drop / join;
-      const start = depth < 0.35
-        ? U.smoothstepBetween(0, 0.3, depth)
-        : 1 + U.smoothstepBetween(0.35, 0.75, depth);
+      const start = drop < FLOOR.second * girdle
+        ? U.smoothstepBetween(0, FLOOR.first * girdle, drop)
+        : 1 + U.smoothstepBetween(FLOOR.second * girdle, FLOOR.supported * girdle, drop);
       follow = Math.min(1, 0.6 + 0.12 * depth) * (start / 2);
-      const place: number = (height - hip) / (knee - hip);
+      // frame(1) is on the quadratic bend, not the knee joint. The
+      // first half of the thigh is linear. Its inverse agrees with
+      // the height used to place both sets of saddle sections.
+      const straight = middle !== hip ? (height - hip) / (2 * (middle - hip)) : reach.root;
+      const place: number = straight > 0.5 && reach.upright && placeOf
+        ? placeOf(point) ?? straight : straight;
       const section = at(place, 90);
       left = section[0];
       front = exposed ? section[2] : Infinity;

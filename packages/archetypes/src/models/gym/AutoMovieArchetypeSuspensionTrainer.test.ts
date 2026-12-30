@@ -52,6 +52,8 @@ describe("AutoMovieArchetypeSuspensionTrainer", (): void => {
         assertNear(fixture.weigh(key).mass, trainer.mass, `${key} mass`);
       }
 
+      assertNear(fixture.weigh("thick").mass, trainer.mass, "thicker straps retain the total mass");
+      assert.notEqual(fixture.weigh("thick").centre[1], fixture.weigh("full").centre[1]);
       const far = Math.hypot(trainer.spread / 2, trainer.length);
       const rightRest = fixture.port("full", "rightGrip").at;
       for (const [swing, aim, twist] of [

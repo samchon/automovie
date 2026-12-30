@@ -8,6 +8,11 @@ import type {
 import type { AutoMovieArchetypeSnake } from "../../models/animals/wildlife/AutoMovieArchetypeSnake";
 import { ANIMAL_DETAILS } from "../animal-detail/ANIMAL_DETAILS";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
+import { profiledAnimal } from "../animal-detail/profiledAnimal";
+import { countLimit } from "../authored-measures/countLimit";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { dressModel } from "../detail-forms/dressModel";
 import { SNAKE_BANDS } from "./SNAKE_BANDS";
@@ -26,7 +31,7 @@ export function declareSnake(
   const { bend } = { ...SNAKE_BUILD, ...params.build };
   const colors = { ...SNAKE_COLORS, ...params.colors };
   const { radii } = params;
-  const links: number = radii.length - 1;
+  const links = radii.slice(1).length;
   const step = {
     operator: "/",
     left: { dimension: "length" },
@@ -58,14 +63,14 @@ export function declareSnake(
       color: colors.body,
       shape: {
         type: "strut",
-        radius: 0.5 * (from + to),
+        radius: scaled<Dimension>(0.5, sum(from, to)),
         from: {
           part: null,
-          offset: { y: from, z: { operator: "*", left: -i, right: step } },
+          offset: { y: from, z: { operator: "*", left: scaled<never>(-1, i), right: step } },
         },
         to: {
           part: null,
-          offset: { y: to, z: { operator: "*", left: -(i + 1), right: step } },
+          offset: { y: to, z: { operator: "*", left: scaled<never>(-1, i + 1), right: step } },
         },
       },
     });
@@ -106,8 +111,9 @@ export function declareSnake(
       choices: {
         sizes: specimenChoice<Dimension>(params.sizes, SNAKE_BANDS, SNAKE_UNITS),
       },
-      fixed: { length: params.length, mass: params.mass },
+      fixed: { length: params.length, mass: params.mass, stations: radii.length },
       limits: {
+        stations: countLimit<Dimension>(2, "A segment has two end radii.", MOST_COPIES),
         mass: authoredLimit<Dimension>(
           "kg",
           "A living specimen has positive mass.",
@@ -117,8 +123,8 @@ export function declareSnake(
     parts,
     connections,
     fits: [
-      { parts: ["head", "segment-0"], depth: 2 * params.headRadius },
-      ...Array.from({ length: Math.max(0, links - 1) }, (_, index) => {
+      { parts: ["head", "segment-0"], depth: scaled<Dimension>(2, params.headRadius) },
+      ...radii.slice(2).map((_, index) => {
         const i: number = index + 1;
         return {
           parts: [`joint-${i}`, `segment-${i - 1}`, `segment-${i}`],
@@ -129,7 +135,9 @@ export function declareSnake(
     joints,
     physics: { mass: { dimension: "mass" }, material: "skin", acoustic: "soft" },
   };
-  return dressModel(model, detail, ANIMAL_DETAILS.snake);
+  return profiledAnimal(dressModel(model, detail, ANIMAL_DETAILS.snake), {
+    name: "stations", value: radii.length, least: 2, reason: "A segment has two end radii.",
+  });
 }
 
-type Dimension = AutoMovieArchetypeSnake.Dimension;
+type Dimension = AutoMovieArchetypeSnake.DrawKey;

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -63,21 +64,29 @@ export function declareStorage(
   );
   const added: readonly IStorageParts[] = [
     ...(form.base === "legs" ? [declareStorageLegs(body)] : []),
-    ...(form.front === "drawers"
-      ? [declareStorageDrawers(body, count)]
-      : [
-          declareStorageShelves(body, form.shelves, count),
-          ...(form.front === "doors"
-            ? [declareStorageDoors(body, form.hinges)]
-            : []),
-        ]),
+    ...(form.front === "doors" ? [declareStorageDoors(body, form.hinges)] : []),
+    ...(form.front !== "drawers" && form.shelves === "hat"
+      ? [declareStorageShelves(body, form.shelves, count)]
+      : []),
   ];
+  // The whole bay depends on a valid count, including its slide and clearance relations.
+  const groups: readonly IAutoMovieModelDeclaration.IGroup<Dimension>[] =
+    form.front === "drawers" ? [{
+      index: "bay",
+      count: { name: "drawers", value: count, least: 1, most: MOST_COPIES, reason: "A chest has a drawer." },
+      atFirst: declareStorageDrawers(body, count),
+    }] : form.shelves === "hat" ? [] : [{
+      index: "shelf",
+      count: { name: "shelves", value: count, least: 0, most: MOST_COPIES, reason: "A case can be one space." },
+      atFirst: declareStorageShelves(body, form.shelves, count),
+    }];
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "storage",
     name: form.name,
     draw,
+    groups,
     parts: [...shell.parts, ...added.flatMap(({ parts }) => parts)],
     repeats: added.flatMap(({ repeats }) => repeats),
     fits: added.flatMap(({ fits }) => fits),

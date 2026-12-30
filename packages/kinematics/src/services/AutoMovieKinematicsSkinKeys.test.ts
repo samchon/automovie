@@ -17,6 +17,7 @@ import { describe, test } from "vitest";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { foldTube } from "../internal/test/foldTube";
 import { stageOne } from "../internal/test/stageOne";
+import { AutoMovieKinematicsRigAdmission } from "./AutoMovieKinematicsRigAdmission";
 import { AutoMovieKinematicsSkinKeys } from "./AutoMovieKinematicsSkinKeys";
 
 function choose(
@@ -263,5 +264,98 @@ describe("AutoMovieKinematicsSkinKeys", (): void => {
     assert.ok(track !== undefined);
     assert.equal(track.part, "beam-part");
     assert.deepEqual(choose(cut, model, { start: 0.25, end: 1.5 }), choose(motion, model, { start: 0.25, end: 1.5 }));
+  });
+
+  test("cut ignores unrelated bodies and curves, deduplicates shared curve indices, and choose skips re-cutting already-cut motions", (): void => {
+    const { motion, model } = foldTube();
+    const body0 = motion.bodies[0]!;
+    let otherBodyReads: number = 0;
+    let unusedCurveReads: number = 0;
+    const unusedCurve = {
+      ...motion.curves[0]!,
+      coefficients: new Proxy(motion.curves[0]!.coefficients, {
+        get(target, prop) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++unusedCurveReads;
+          const v = Reflect.get(target, prop, target);
+          return typeof v === "function" ? v.bind(target) : v;
+        },
+      }),
+    };
+    const body1 = new Proxy(body0, {
+      get(target, prop, receiver) {
+        ++otherBodyReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    // Body 0 references curve 0 twice to verify shared curve deduplication in cut().
+    const multiBodyMotion: IAutoMovieStagedMotion = {
+      ...motion,
+      curves: [...motion.curves, unusedCurve],
+      bodies: [
+        { ...body0, coordinates: Int32Array.of(0, 0), still: Float64Array.of(body0.still[0]!, body0.still[0]!) },
+        body1,
+      ],
+    };
+    const interval: IAutoMovieMotionInterval = { start: 0.25, end: 1.25 };
+    const cutDup = AutoMovieKinematicsSkinKeys.cut({ motion: multiBodyMotion, body: 0, interval });
+    assert.equal(otherBodyReads, 0);
+    assert.equal(unusedCurveReads, 0);
+    // Both coordinates share deduplicated curve index 0 in the cut motion.
+    assert.equal(cutDup.bodies[0]!.coordinates[0], 0);
+    assert.equal(cutDup.bodies[0]!.coordinates[1], 0);
+
+    // Already-cut motion passed to choose() skips cutSkinMotion and matches full-motion choose().
+    const cutSingle = AutoMovieKinematicsSkinKeys.cut({ motion, body: 0, interval });
+    let sliceTimesMapCalls: number = 0;
+    const watchedCut: IAutoMovieStagedMotion = {
+      ...cutSingle,
+      bodies: [{
+        ...cutSingle.bodies[0]!,
+        coordinates: new Proxy(cutSingle.bodies[0]!.coordinates, {
+          get(target, prop) {
+            if (prop === "map") ++sliceTimesMapCalls;
+            const v = Reflect.get(target, prop, target);
+            return typeof v === "function" ? v.bind(target) : v;
+          },
+        }),
+      }],
+    };
+    const fromCut = choose(watchedCut, model, interval);
+    assert.equal(sliceTimesMapCalls, 0);
+    assert.deepEqual(fromCut, choose(motion, model, interval));
+  });
+
+  test("follow aligns an unrelated multi-branch rig with mismatched model rest poses across scales and edit/restore parity", (): void => {
+    for (const scale of [0.1, 10]) {
+      const makeRig = (id: string, restLeft: number, restRight: number): IAutoMovieRig => ({
+        type: "rig",
+        id,
+        links: ["spine", "left-arm", "left-hand", "right-arm", "right-hand"].map((name) => ({ id: name, mass: null, solids: [] })),
+        joints: [
+          { id: "j-la", parent: "spine", child: "left-arm", frame: { position: { x: -scale, y: scale, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, motion: { type: "axes", axes: [{ id: "bend", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -120, most: 120 }, rest: restLeft }] } },
+          { id: "j-lh", parent: "left-arm", child: "left-hand", frame: { position: { x: -scale, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, motion: { type: "axes", axes: [{ id: "bend", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -120, most: 120 }, rest: 0 }] } },
+          { id: "j-ra", parent: "spine", child: "right-arm", frame: { position: { x: scale, y: scale, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, motion: { type: "axes", axes: [{ id: "bend", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -120, most: 120 }, rest: restRight }] } },
+          { id: "j-rh", parent: "right-arm", child: "right-hand", frame: { position: { x: scale, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, motion: { type: "axes", axes: [{ id: "bend", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -120, most: 120 }, rest: 0 }] } },
+        ],
+      });
+      const stagedRig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: makeRig(`staged-${scale}`, 0, 0) }));
+      const skinRig = {
+        rig: makeRig(`model-${scale}`, 15, -25),
+        root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      };
+      const drawn = AutoMovieKinematicsSkinKeys.follow(stagedRig, skinRig);
+      const poseA = drawn.pose(Float64Array.of(30, -10, -40, 20));
+      const poseB = drawn.pose(Float64Array.of(50, -10, -40, 20));
+      const poseRestored = drawn.pose(Float64Array.of(30, -10, -40, 20));
+      assert.deepEqual(poseRestored.values, poseA.values);
+      assert.deepEqual(poseRestored.frames, poseA.frames);
+      assert.notDeepEqual(poseB.values, poseA.values);
+      // Model links follow staged joint values regardless of mismatched rest angles.
+      assert.ok(Math.abs(poseA.values[0]! - 30) < 1e-6);
+      assert.ok(Math.abs(poseA.values[2]! - (-40)) < 1e-6);
+      // follow() agrees with pose() on the same posed staged frames.
+      const viaFollow = drawn.follow({ values: Float64Array.of(30, -10, -40, 20), frames: drawn.rest.frames });
+      assert.equal(viaFollow.values.length, 4);
+    }
   });
 });

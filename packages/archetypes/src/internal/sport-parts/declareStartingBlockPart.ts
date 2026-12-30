@@ -1,11 +1,11 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStartingBlock } from "../../models/sport/field/AutoMovieArchetypeStartingBlock";
-import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { roundRod } from "../part-templates/roundRod";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { STARTING_BLOCK_MODELS } from "../track-apparatus/STARTING_BLOCK_MODELS";
@@ -32,7 +32,7 @@ export function declareStartingBlockPart(
   input: AutoMovieArchetypeStartingBlock.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { model = "PBS-01", frontFoot = "right", spikes: stated = 5 } = input;
-  const spikes: number = builtCount(stated, 0);
+  const spikes = { dimension: "{spike.count}" };
   const {
     rail,
     railLength,
@@ -63,16 +63,25 @@ export function declareStartingBlockPart(
       drawing: dress("rail"),
     },
   };
-  for (let k = 0; k < spikes; ++k)
-    solids[`spike${k}`] = {
-      ...metal,
-      color: colors.fitting,
-      shape: roundRod(spikeLength, M.times(0.5, spikeDiameter)),
-      at: [0, 0, M.times(-(k + 0.5) / spikes, railLength)],
-      turn: PART_FRAMES.Y_TO_NEG_Y,
-      drawing: dress("spike"),
-    };
-  const bodies: Record<string, IStandingBodies.IBody> = { block: { solids } };
+  const bodies: Record<string, IStandingBodies.IBody> = {
+    block: {
+      solids,
+      solidGroups: [{
+        index: "spike",
+        count: { name: "spikes", value: stated, least: 0, reason: "The rail can lack spikes." },
+        solids: {
+          "spike{spike}": {
+            ...metal,
+            color: colors.fitting,
+            shape: roundRod(spikeLength, M.times(0.5, spikeDiameter)),
+            at: [0, 0, M.times(M.over(M.less(-0.5, { dimension: "{spike}" }), spikes), railLength)],
+            turn: PART_FRAMES.Y_TO_NEG_Y,
+            drawing: dress("spike"),
+          },
+        },
+      }],
+    },
+  };
   const joints: Record<string, IStandingBodies.IJoint> = {};
   // Half of the free rail between the clamps belongs to each.
   const between: Measure = M.times(0.5, M.less(spacing, clampLength));
@@ -90,11 +99,11 @@ export function declareStartingBlockPart(
       range: [M.less(M.plus(behind, clampLength), railLength), between] as const,
     },
   ]) {
-    const x: Measure = M.times(0.5 * side, M.plus(rail, plateWidth));
-    const turn: IStandingBodies.Turn = turnedFrame("x", M.times(-1, lean));
+    const x: Measure = M.times(M.times(0.5, side), M.plus(rail, plateWidth));
+    const turn = turnedFrame("x", M.times(-1, lean));
     // Its back edge lies at the top of the rail and the foot of its face the setting back.
     const edge: IStandingBodies.Point = [
-      x, railHeight, M.less(M.times(-1, back), M.times(deep, M.cosine(lean))),
+      x, railHeight, M.less(M.times(-1, back), { dimension: `${name}Offset` }),
     ];
     const half: Measure = M.times(0.5, plateHeight);
     const clampAt: IStandingBodies.Point = [
@@ -133,18 +142,14 @@ export function declareStartingBlockPart(
             M.less(M.times(-1, plateThickness), M.times(0.5, coverThickness)),
           ],
           drawing: dress(`${name}Cover`),
-        },
-      },
-      sites: {
-        [name]: {
-          at: [
-            x,
-            M.plus(railHeight, M.times(half, M.cosine(lean)), M.times(deep, M.sine(lean))),
-            M.less(M.times(-1, back), M.times(half, M.sine(lean))),
-          ],
-          turn: turnedFrame("x", M.less(90, lean)),
-          surface: { type: "rectangle", width: plateWidth, depth: plateHeight },
-          material: "rubber",
+          sites: {
+            [name]: {
+              at: [0, 0, M.times(0.5, coverThickness)],
+              turn: PART_FRAMES.Y_TO_POS_Z,
+              surface: { type: "rectangle", width: plateWidth, depth: plateHeight },
+              material: "rubber",
+            },
+          },
         },
       },
     };
@@ -157,10 +162,20 @@ export function declareStartingBlockPart(
       range,
     };
   }
-  return declareStandingBodies({
-    counts: {
-      spikes: { count: stated, least: 0, reason: "The rail can lack spikes." },
-    },
+  const block = declareStandingBodies({
     base: "block", bodies, joints, totalKg: massKg,
+  });
+  return passedOn(block, {
+    bindings: { deep, angle, rearAngle },
+    draw: {
+      family: "startingBlock",
+      units: {
+        deep: "m", angle: "degrees", rearAngle: "degrees", frontOffset: "m", rearOffset: "m",
+      },
+      laws: {
+        frontOffset: { type: "projection", length: "deep", angle: "angle", axis: "along" },
+        rearOffset: { type: "projection", length: "deep", angle: "rearAngle", axis: "along" },
+      },
+    },
   });
 }

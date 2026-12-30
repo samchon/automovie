@@ -33,6 +33,7 @@ export function declareCartHandShafts(
       floor: body.floor,
     }),
     fits: joinCartShafts(body.floor),
+    pairs: [["leftGrip", "rightGrip"]],
     sites: [
       ...CART_SIDES.map(({ side, sign }) => ({
         id: `${side}Grip` as const,

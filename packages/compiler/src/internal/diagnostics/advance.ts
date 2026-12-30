@@ -19,10 +19,11 @@ export function advance(
   segments: readonly (string | number)[],
   selection: ISelection,
   iteration?: number,
+  sourcePath: readonly (string | number)[] = segments,
 ): ICursor {
   let { root, data, scope }: ICursor = from;
   const sources: IAutoMovieCompilerLocation[] = [...from.sources];
-  for (const segment of segments) {
+  for (const segment of sourcePath) {
     // Named rows keep their authored path even if the array was reordered.
     const key = Array.isArray(data) && typeof segment === "string"
       ? selectChild(data, { id: segment }, selection)

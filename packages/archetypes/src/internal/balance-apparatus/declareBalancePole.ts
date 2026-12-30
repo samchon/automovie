@@ -37,7 +37,7 @@ export function declareBalancePole(
   type Dimension = AutoMovieArchetypeBalancePole.Dimension;
   const radius = scaled(0.5, diameter);
   const end = (side: 1 | -1) => ({
-    x: scaled(0.5 * side, length),
+    x: scaled(scaled<AutoMovieArchetypeBalancePole.Dimension>(0.5, side), length),
     y: scaled(-1, quantity<Dimension>("drop")),
     z: 0,
   });

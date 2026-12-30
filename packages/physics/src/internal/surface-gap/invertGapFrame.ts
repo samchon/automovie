@@ -30,7 +30,13 @@ export function invertGapFrame(
   }
   const determinant: number =
     frame[0]! * out[0]! + frame[1]! * out[3]! + frame[2]! * out[6]!;
-  if (Math.abs(determinant) <= 4 * Number.EPSILON * sizes) return null;
+  // A subnormal cofactor can be amplified by the first column.
+  const tiny = 16 * Number.MIN_VALUE * Math.max(
+    1, Math.abs(frame[0]!), Math.abs(frame[1]!), Math.abs(frame[2]!),
+  );
+  if (!Number.isFinite(determinant) ||
+      Math.abs(determinant) <= 4 * Number.EPSILON * sizes + tiny)
+    return null;
   for (let i: number = 0; i < 9; ++i) out[i] = out[i]! / determinant;
   for (let axis: number = 0; axis < 3; ++axis)
     out[9 + axis] = -(
@@ -38,5 +44,7 @@ export function invertGapFrame(
       out[3 + axis]! * frame[10]! +
       out[6 + axis]! * frame[11]!
     );
+  for (let i = 0; i < 12; ++i)
+    if (!Number.isFinite(out[i])) return null;
   return out;
 }

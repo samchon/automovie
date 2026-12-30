@@ -370,7 +370,57 @@ test("fitted root attitude has near-zero contact torque at unloaded flight edges
       const accZ = (2 / norm) * (a.z * q.w - q.z * a.w - (a.x * q.y - a.y * q.x));
       return accZ - omegaZ * ((2 * AutoMovieGeometryQuaternion.dot(r, q)) / norm);
     };
-    near(alphaZ(fitted.value.attitude, leave, "left"), 0, 1e-3, "fitted angular acceleration at 0.65 left");
-    near(alphaZ(fitted.value.attitude, land, "right"), 0, 1e-3, "fitted angular acceleration at 1.05 right");
+    near(alphaZ(fitted.value.attitude, leave, "left"), 0, 1e-12, "fitted angular acceleration at 0.65 left");
+    near(alphaZ(fitted.value.attitude, land, "right"), 0, 1e-12, "fitted angular acceleration at 1.05 right");
+  });
+});
+
+test("rootUnderMass keeps exact zero acceleration across a same-body phase seam with root-origin mass", (): void => {
+  const rig = createBlockRig({ id: "block", mass: 20, half: { x: 0.1, y: 0.05, z: 0.3 }, sites: [] });
+  const whole = { start: 0, end: 1 };
+  const first = { start: 0, end: 0.5 };
+  const second = { start: 0.5, end: 1 };
+  withTimed({
+    ...TRIAL_SETTING,
+    id: "same-body-seam",
+    end: atMoment("end"),
+    bodies: [placeBody("block", rig)],
+    statements: [momentAt("begin", 0), momentAt("mid", 0.5), momentAt("end", 1)],
+  }, (timed: ITimed): void => {
+    const upright = standCurve("attitude", [0, 0, 0, 1], whole);
+    const place0 = lineCurve("place", 0, 0.5, [0, 0.52, 0], [0.02, 0.52, 0]);
+    // Introduce a tiny 1e-5 m pose discrepancy between phases for the same single body;
+    // seamBlends must only blend when carried body membership changes, not across same-body seams.
+    const place1 = lineCurve("place", 0.5, 1, [0.02 + 1e-5, 0.52, 0], [0.04, 0.52, 0]);
+    const mass0 = lineCurve("place", 0, 0.5, [0, 0.52, 0], [0.02, 0.52, 0]);
+    const mass1 = lineCurve("place", 0.5, 1, [0.02, 0.52, 0], [0.04, 0.52, 0]);
+    const entries: readonly IAutoMovieResolvedPieces[] = [
+      { interval: first, holder: -1, body: 0, place: place0, attitude: upright, coordinates: [], still: new Float64Array() },
+      { interval: second, holder: -1, body: 0, place: place1, attitude: upright, coordinates: [], still: new Float64Array() },
+    ];
+    const fitted = rootUnderMass(
+      timed,
+      entries,
+      {
+        body: 0, isLed: true, isAhead: false, until: 1,
+        phases: [
+          { phase: 0, interval: first, bodies: [0], contacts: [], burdens: [] },
+          { phase: 1, interval: second, bodies: [0], contacts: [], burdens: [] },
+        ],
+      },
+      [
+        { phase: 0, interval: first, bodies: Int32Array.of(0), centre: mass0, load: null, mass: 20 },
+        { phase: 1, interval: second, bodies: Int32Array.of(0), centre: mass1, load: null, mass: 20 },
+      ],
+      () => false,
+    );
+    assert.ok(fitted.success, fitted.success ? "" : JSON.stringify(fitted.errors));
+    const readRightAcc = (curve: IAutoMovieStagedCurve): number[] => {
+      const { piece, seconds: dt } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(curve.times, 0.5, "right");
+      return [0, 1, 2].map((axis) =>
+        AutoMovieGeometryCubicPieceOperations.cubicAcceleration(curve.coefficients, 12 * piece + 4 * axis, dt),
+      );
+    };
+    assert.deepEqual(readRightAcc(fitted.value.place), readRightAcc(mass1), "no spurious seam-blend acceleration at same-body phase seam");
   });
 });

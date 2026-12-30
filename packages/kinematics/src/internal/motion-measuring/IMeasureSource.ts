@@ -36,6 +36,9 @@ export interface IMeasureSource {
   /** Typed findings observed while preparing or reading this source. */
   readonly findings?: () => readonly StagedFinding[];
 
+  /** Original coefficients on a span between cuts when the measure itself is a cubic. */
+  readonly piece?: (start: number, end: number) => Float64Array | IMeasureOpen;
+
   /** Evaluate the same piece in local seconds, even between adjacent motion times. */
   readonly localValue?: (start: number, offset: number) => number | null;
 

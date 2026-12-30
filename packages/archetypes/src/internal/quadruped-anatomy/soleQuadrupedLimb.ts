@@ -1,24 +1,26 @@
-import type { IAutoMovieModelAnchor } from "@automovie/interface";
+import type { IAutoMovieModelAnchor, IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { soleRim } from "./soleRim";
 
 /**
  * The lowest point of a limb's sole: the middle of the digit's flat end where
  * the digit stands upright, or the low side of its rim where it slopes.
  *
  * @param pastern The limb's last bone.
- * @param slope Its standing direction, degrees from straight down toward the
- *   front.
+ * @param slope Forward component of the last link or its angle from straight down in degrees.
  */
 export function soleQuadrupedLimb(
   pastern: AutoMovieArchetypeQuadrupedBody.LimbBone,
   slope: number,
-): Pick<IAutoMovieModelAnchor, "align"> & { part: string } {
+): Pick<IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>, "align"> & { part: string } {
   return {
     part: pastern,
     align: {
       y: "max",
-      ...(slope === 0 ? {} : { z: slope > 0 ? "max" : "min" }),
+      z: { share: scaled<never>(0.5, sum<never>(1, soleRim(slope))) },
     },
   };
 }

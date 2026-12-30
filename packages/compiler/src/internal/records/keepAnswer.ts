@@ -7,6 +7,7 @@ import type { IRequest } from "./IRequest";
 import { SHARED_STORE } from "./SHARED_STORE";
 import { acceptAnswer } from "./acceptAnswer";
 import { charge } from "./charge";
+import { chargeRecord } from "./chargeRecord";
 import { dependencyOfRecord } from "./dependencyOfRecord";
 import { durabilityOfEdges } from "./durabilityOfEdges";
 import { hasNewlyKept } from "./hasNewlyKept";
@@ -27,13 +28,20 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
   readonly lent?: ReadonlySet<IRecord>;
   readonly input?: Pick<IRecord, "version"> & IOwnedInput;
   readonly fromShared?: boolean;
+  readonly fromArchive?: boolean;
   readonly loanTrace?: string | null;
+  readonly restoredDependency?: string;
   readonly usedRequest?: boolean;
+  readonly observesTrace?: boolean;
+  readonly retry?: boolean;
 }): IAnswer {
   const { store }: IRequest = request;
   const { answer, edges, lent, input, fromShared, usedRequest }: typeof props = props;
   // Even an equal answer can have switched dependencies. A new record has no readers yet.
-  if (record.serial !== 0) request.borrowed = undefined;
+  if (record.serial !== 0) {
+    request.borrowed = undefined;
+    ++store.graphVersion;
+  }
   const accepted: IAnswer = acceptAnswer(store, record, answer, props.before, request.projected);
   if (input) {
     // If execution (a child query or `acceptAnswer`) newly marked any owned input
@@ -59,8 +67,12 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
     // `acceptAnswer` may have newly marked a retained input object as `kept`.
     refreshInputCharge(store, record);
   }
-  record.durability = durabilityOfEdges(edges, place.forest.kinds);
-  record.scope = place.chain.length === 0
+  // A refused edit can leave the declaration and its change tier untouched.
+  // Ordinary readers reuse the value and collect current findings separately.
+  record.observesTrace = !!props.observesTrace;
+  record.retry = !!props.retry;
+  record.durability = record.observesTrace || record.retry ? 0 : durabilityOfEdges(edges, place.forest.kinds);
+  record.scope = !record.retry && place.chain.length === 0 && !(record.observesTrace && place.forest.admissions.size)
     ? scopeOfEdges(store, edges, place.forest)
     : null;
   const ownScope: string = record.query.installation ?? store.installation;
@@ -74,10 +86,13 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
   // The frame already collected distinct children in read order. Reuse the
   // record's slots, updating reverse links only for new or moved children.
   let slot = 0;
+  if (record.depCache) delete record.depCache;
+  if (props.restoredDependency !== undefined) record.restoredDependency = props.restoredDependency;
+  else if (record.restoredDependency !== undefined) delete record.restoredDependency;
   record.loanTrace = props.loanTrace;
   // A planned handoff may release a child before this frame returns. A shared
   // entry cannot retain the session's graph. Capture only under trace demand.
-  if (lent?.size && store.traces.length && (request.plan || store.shared))
+  if (record.loanTrace === undefined && lent?.size && store.traces.at(-1)?.complete && (request.plan || store.shared))
     record.loanTrace = traceLoans(lent, (child) => dependencyOfRecord(store, child));
   for (const child of lent ?? []) {
     const childScope: string = child.installation;
@@ -100,16 +115,26 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
   record.verified = place.forest.stamp;
   record.used = request.number;
   request.admitted.add(record);
-  shareRecord(request, record);
+  if (!mixedScope) shareRecord(request, record);
+  chargeRecord(store, record);
   if (
     !fromShared &&
+    // Flattening removes the original installation and loan boundaries.
+    // Restoration is valid in this archive's scope only.
+    !props.fromArchive &&
     !mixedScope &&
     store.shared !== undefined &&
     record.edges.length === 0 &&
     record.answer !== null &&
     (!record.query.opaque || record.query.shareable)
   ) {
-    const codeVersion: string = store.codeVersion?.(place.entry) ?? "";
+    const codeVersion: string = store.bundle ?? "";
+    // A callback can change the program during execution. Never put that
+    // answer under the identity of either the new or the expired session.
+    if (store.changedBundle || (store.codeVersion && store.codeVersion(place.entry) !== codeVersion)) {
+      store.changedBundle = true;
+      return accepted;
+    }
     store.shared[SHARED_STORE].write(
       record.query.name,
       codeVersion,
@@ -118,6 +143,7 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
       record.owners.answer,
       ownScope,
       slot > 0 ? record.loanTrace ?? null : record.loanTrace,
+      store.charges,
     );
   }
   return accepted;

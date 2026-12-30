@@ -9,21 +9,22 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
  * which the bag reaches toward the centre. The bag keeps at least the stated width below too.
  *
  * @param prefix What the names of all these points begin with.
- * @param width The least width of the bag, positive where the side lies toward `+X`.
+ * @param sign The direction from the centre toward the side.
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): the pocket bag of its
  *   chinos beyond the mouth, and its bottom that ends halfway to the side
  */
 export function slantedBag(
   prefix: string,
-  depth: number,
-  width: number,
+  depth: IAutoMovieGarmentDeclaration.Coordinate,
+  sign: 1 | -1,
 ): readonly IAutoMovieGarmentDeclaration.Construction[] {
   const of = (
     measure: "x" | "y",
     to: string,
-    at: number = 0,
+    clearance: number = 0,
   ): IAutoMovieGarmentDeclaration.Coordinate => ({
-    at,
+    at: 0,
+    ...(clearance && { plus: { "pocket.clear": clearance } }),
     of: [{ measure, from: { x: 0, y: 0 }, to: `${prefix}${to}`, times: 1 }],
   });
   return [
@@ -46,9 +47,9 @@ export function slantedBag(
       id: `${prefix}pocketOuterLow`,
       point: `${prefix}pocketBottom`,
       axis: "x",
-      ...(width < 0
-        ? { maximum: of("x", "pocketBag", width) }
-        : { minimum: of("x", "pocketBag", width) }),
+      ...(sign === -1
+        ? { maximum: of("x", "pocketBag", sign) }
+        : { minimum: of("x", "pocketBag", sign) }),
     },
     {
       type: "point",

@@ -15,7 +15,7 @@ import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IMissingTurns } from "./IMissingTurns";
 import type { ITarget } from "./ITarget";
-import { missingTurns } from "./missingTurns";
+import { missingTurns, type turnFrames } from "./missingTurns";
 
 /**
  * Put the whole turns that the goals of a target state into its pose.
@@ -40,6 +40,7 @@ export function turnsOfTarget(
   from: IAutoMovieResolvedPose,
   pose: IAutoMovieResolvedPose,
   settled: Set<string> = new Set(),
+  prepared?: ReturnType<typeof turnFrames>,
 ): IAutoMovieStagingResult<IAutoMovieResolvedPose, IAutoMovieResolvedPose> {
   const { staging } = timed;
   const findings: IPasses.IFinding[] = [];
@@ -64,6 +65,7 @@ export function turnsOfTarget(
       from,
       turned,
       turns,
+      statements.length === 1 ? prepared : undefined,
     );
     if (!asked.success) {
       findings.push(

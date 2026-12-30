@@ -58,3 +58,20 @@ test("builds a cupboard without a name from its parts", (): void =>
       assert.ok(Math.abs(cupboard.weigh().mass - 28) <= 1e-9);
     },
   ));
+
+test("the receiving case checks its model without losing its shelf count", () => {
+  const wardrobe = Storage.part({ kind: "wardrobe", model: "CLIP top 110", shelves: 2 });
+  const draw = wardrobe.uses[wardrobe.base]!.draw!;
+  assert.equal(draw.choices!.model!.value, "CLIP top 110");
+  readPart(wardrobe, (casework) => {
+    casework.stands("top", [0, 2, 0]);
+    assert.ok(casework.sites().includes("shelf2"));
+    assert.ok(!casework.sites().includes("shelf3"));
+  });
+  for (const [kind, model] of [["wardrobe", "3832-E12"], ["chest", "12x12"]] as const)
+    assert.throws(
+      () => readPart(Storage.part({ kind, model }), (part) => void part.weigh()),
+      (error: unknown) => error instanceof Error && Array.isArray(error.cause) &&
+        error.cause.some((finding) => finding.reason === "Unknown option on model" && finding.value === model),
+    );
+});

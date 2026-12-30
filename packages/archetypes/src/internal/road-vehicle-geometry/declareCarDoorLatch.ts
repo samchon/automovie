@@ -34,12 +34,12 @@ export function declareCarDoorLatch(door: {
   // The leaf's outer face lies in the body's side.
   const panel = difference(l.half, l.build.door.panel);
   // The cup is as deep as the stem goes out of it and stays in it.
-  const depth = sum(pull, latch.foot + latch.held);
+  const depth = sum(pull, sum<never>(latch.foot, latch.held));
   const stand = sum(depth, latch.off);
   const lever = `door-latch-${name}`;
   const stem = `door-latch-stem-${name}`;
   const cup = `door-latch-cup-${name}`;
-  const at = (inside: Bind<number>, z: number): Bind<IAutoMovieModelAnchor> =>
+  const at = (inside: Bind<number>, z: Bind<number>): Bind<IAutoMovieModelAnchor> =>
     shiftCarAnchor(end, {
       x: scaled(sign, difference(panel, inside)),
       y: difference(height, latch.drop),
@@ -63,8 +63,8 @@ export function declareCarDoorLatch(door: {
         shape: {
           type: "strut",
           radius: latch.stem,
-          from: at(latch.foot, latch.ahead + latch.stemAhead),
-          to: at(stand, latch.ahead + latch.stemAhead),
+          from: at(latch.foot, sum<never>(latch.ahead, latch.stemAhead)),
+          to: at(stand, sum<never>(latch.ahead, latch.stemAhead)),
         },
         ...l.looks.metal,
       },
@@ -82,13 +82,13 @@ export function declareCarDoorLatch(door: {
         ...l.looks.dark,
       },
     ],
-    fits: [{ parts: [lever, stem], depth: 0.5 * latch.thickness }],
+    fits: [{ parts: [lever, stem], depth: scaled<never>(0.5, latch.thickness) }],
     connections: [
       { parent: at(stand, latch.ahead), child: { part: lever } },
       {
         parent: {
-          ...at(0, latch.ahead + latch.stemAhead),
-          turn: { z: 90 * sign },
+          ...at(0, sum<never>(latch.ahead, latch.stemAhead)),
+          turn: { z: scaled<never>(90, sign) },
         },
         child: { part: cup, align: { y: "min" } },
       },

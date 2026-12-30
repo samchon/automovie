@@ -4,6 +4,12 @@
  * @reference [ozz-animation](https://github.com/guillaumeblanc/ozz-animation): uniform time-bucket index for O(1) spline piece lookup.
  */
 export interface ITimeGroup {
+  /** Index of the shared clock in the batch cursor when a section skips other clocks. */
+  readonly clock?: number;
+
+  /** Columns in use in this section. Omitted when every component contributes. */
+  readonly columns?: Int32Array;
+
   /** For a single reading only. The chosen piece starts at coefficient zero. */
   readonly at?: {
     readonly pass: number;

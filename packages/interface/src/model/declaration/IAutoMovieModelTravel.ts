@@ -4,12 +4,13 @@ import type { IAutoMovieRigCoordinate } from "../../rig/IAutoMovieRigCoordinate"
  * Copies that run along the course they stand on, all by one coordinate: the links of a chain
  * or a track, the steps of an escalator, the slats of a belt, the leaves of a sectional door.
  *
- * On an `oval` and a `path` all copies go by the same way along the course, so each keeps its
- * distance from the others. On any other course each copy goes from its own place to that of
- * the next one, and so on, straight between two places and turning evenly. Its parts, joints
- * and sites go with it. On a closed course it goes round without end. On an open one it stops
- * at the end, and the other way at the start; a `path` may go on beyond its last copy, and
- * `places` may list more of them than there are copies.
+ * On an `oval` or `path` the copies keep their spacing along the course unless they
+ * share ends. With `sharedEnds` they keep their chord lengths instead.
+ * On any other course each copy moves straight from one place to the next,
+ * turning evenly between them. Its parts, joints and sites go with it.
+ * A closed course loops. On an open course travel stops at either end.
+ * A `path` may go on beyond its last copy, and `places` may list more
+ * places than there are copies.
  *
  * The copies ride what the `at` of the repeat, or the first of its `places`, stands on. Their
  * joints are `<id><number>-x`, `-y`, `-z` and `-turn`, each only where the course needs it.
@@ -22,21 +23,38 @@ export interface IAutoMovieModelTravel {
   by: IAutoMovieRigCoordinate;
 
   /**
-   * A finite nonzero number gives the change in the driving coordinate,
-   * in its own unit, that advances each copy by one place. A negative
-   * number reverses travel.
+   * How far each copy travels as the driving coordinate changes.
    *
-   * With `"distance"`, each unit of the coordinate advances the copies by
-   * one metre regardless of their spacing. Measure along an `oval` or
-   * `path`. For other courses and a straight return to the start, use
-   * the distance between successive frame origins. These origins must
-   * be distinct for each such step.
+   * A finite nonzero number gives the change in the coordinate's own unit
+   * for one pitch on an `oval` or `path`, or one place on any other course.
+   * A negative step reverses travel. Use a number for a `circle`, whose
+   * frames turn about a common origin.
+   *
+   * With `sharedEnds`, travel moves the first rear end along the path by
+   * one `link` per numeric step or one metre per unit with `"distance"`.
+   * The other ends follow in order.
+   *
+   * Otherwise numeric `spacing` fixes the pitch. If it does not divide the lap of an
+   * `oval` or a closed `path`, the last copy crosses the shorter gap to the
+   * first and continues past it within one step. With `count` alone or a
+   * `most` or `least` bound, the pitch is the equal spacing along the course.
+   *
+   * With `"distance"`, one coordinate unit advances each independent copy
+   * one metre along the `oval` or `path`, or straight between successive
+   * frame origins elsewhere.
+   * Only `"distance"` requires distinct origins for each straight move,
+   * including the return to the start.
    */
   step: number | "distance";
 
   /**
-   * States that the last of the `places` lies before the first one again. A `circle` and an
-   * `oval` are closed by themselves, and a `path` says it of itself.
+   * Close an open course with a straight return from the last place to the first.
+   *
+   * On an open `path`, return from the last copy and skip any unused tail.
+   * Omit this option with `sharedEnds`.
+   * On `places`, return from the last listed place. The return takes one
+   * numeric step or its length in metres with `"distance"`. A `circle`,
+   * an `oval` and a closed `path` already loop.
    */
   closed?: true;
 }

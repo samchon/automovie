@@ -13,6 +13,7 @@ import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import type { IDeclareWallPartParams } from "./IDeclareWallPartParams";
+import { contactSite } from "./contactSite";
 import { edgeSite } from "./edgeSite";
 import { padSite } from "./padSite";
 
@@ -141,7 +142,7 @@ export function declareWallPart(
         // use the wall's own coordinates, after its enclosing draw is bound.
         const left = M.times(-0.5, length);
         const right = M.times(0.5, length);
-        const halfWidth = breach.width / 2;
+        const halfWidth = M.times(0.5, breach.width);
         solids["masonry"] = {
           shape: {
             type: "pattern",
@@ -157,8 +158,8 @@ export function declareWallPart(
               shifts: [0, -0.5],
               fill: { outline: rectangle(left, 0, right, height) },
               loose: [rectangle(
-                breach.centre - halfWidth, breach.bottom,
-                breach.centre + halfWidth, breach.bottom + breach.height,
+                M.less(breach.centre, halfWidth), breach.bottom,
+                M.plus(breach.centre, halfWidth), M.plus(breach.bottom, breach.height),
               )],
             },
           },
@@ -176,20 +177,10 @@ export function declareWallPart(
         top: edgeSite(length, [0, height, front]),
         ...(form.seat
           ? {
-              seat: {
-                at: [0, height, front],
-                surface: {
-                  type: "rectangle",
-                  width: length,
-                  depth: thickness,
-                  frame: {
-                    position: { x: 0, y: 0, z: M.times(-0.5, thickness) },
-                    rotation: { x: 0, y: 0, z: 0, w: 1 },
-                  },
-                },
-                width: length,
-                depth: thickness,
-              },
+              seat: contactSite(
+                { type: "seat", width: length, depth: thickness },
+                [0, height, front],
+              ),
             }
           : {}),
       };

@@ -4,6 +4,7 @@ import { test } from "vitest";
 import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
 import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { AutoMovieArchetypeSquid as Squid } from "./AutoMovieArchetypeSquid";
 
@@ -27,10 +28,21 @@ test("spreads the two fins across the stated span and raises both edges together
 });
 
 test("publishes a mirror only for an arm layout without an unmatched arm off centre", () => {
-  for (const arms of [1, 3, 5, 6, 7, 8]) {
+  for (const arms of [1, 3, 5, 6, 7, 8, 9, 10]) {
     const squid = Squid.part({ arms });
-    assert.ok(squid.controls?.[`arm${arms}`]);
-    assert.equal(squid.rig?.symmetries?.length ?? 0, [1, 5, 7].includes(arms) ? 0 : 1);
+    const fixture = openPartFixture({ squid });
+    try {
+      const arm = "arm" + arms;
+      const rest = fixture.port("squid", arm + "Tip");
+      const bent = fixture.port("squid", arm + "Tip", { [arm]: 30 });
+      assert.notDeepEqual(bent.at, rest.at);
+      const rig = requireArchetypeFixture(fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id: "squid" }, { type: "statedRig" },
+      ));
+      assert.equal(rig?.symmetries?.length ?? 0, [1, 3, 5, 7, 9].includes(arms) ? 0 : 1);
+    } finally {
+      fixture.close();
+    }
   }
 });
 

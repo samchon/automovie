@@ -35,3 +35,15 @@ test("places carrier grips on both poles below the panel", () =>
       "face",
     );
   }));
+
+test("attaches a measured fabric panel to the fronts of both poles", () =>
+  readObjects({
+    banner: Banner.part({
+      width: 1.8, poleHeight: 2, poleDiameter: 0.04, panelHeight: 0.8, depth: 0.001,
+      sheet: { fabric: { bending: 1e-4 }, source: "woven banner" },
+    }),
+  }, ({ site }) => {
+    assertTriple(site("banner", "leftSeam").at, [-0.9, 1.6, 0.02], "left seam");
+    assertTriple(site("banner", "rightSeam").at, [0.9, 1.6, 0.02], "right seam");
+    assertTriple(site("banner", "face").at, [0, 1.6, 0.021], "fabric face");
+  }));

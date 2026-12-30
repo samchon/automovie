@@ -76,7 +76,8 @@ export function declareMedalPart(
           matter: "fabric",
           kgPerM3: MATERIAL_DENSITIES.polyester,
           color: colors.ribbon,
-          at: [times(0.5, ribbonWidth), times(0.5, foot), 0],
+          at: [0, foot, 0],
+          mount: [times(0.5, foot), times(0.5, ribbonWidth), 0],
           turn: tilted("z", 90),
           ...(params.sheet !== undefined
             ? { yields: { type: "sheet", along: "x", ...params.sheet } }

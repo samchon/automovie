@@ -6,11 +6,11 @@ import type {
 
 import { AutoMovieArchetypeSignPost as SignPost } from "../../models/architecture/structure/AutoMovieArchetypeSignPost";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { declaredSpan } from "../authored-measures/declaredSpan";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import { catalogued } from "../part-templates/mechanism/catalogued";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { sized } from "../part-templates/mechanism/sized";
@@ -19,6 +19,7 @@ import { STREET_COLORS } from "../street-fixtures/STREET_COLORS";
 import { STREET_FIXTURE_BANDS } from "../street-fixtures/STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_MODELS } from "../street-fixtures/STREET_FIXTURE_MODELS";
 import { STREET_FIXTURE_UNITS } from "../street-fixtures/STREET_FIXTURE_UNITS";
+import { contactSite } from "./contactSite";
 import { padSite } from "./padSite";
 
 type Dimension = SignPost.Dimension;
@@ -49,18 +50,12 @@ export function declareSignPostPart(
       ? SignPost.REFERENCE
       : {
           ...SignPost.REFERENCE,
-          ...catalogued(STREET_FIXTURE_MODELS.signPost, model).figures,
+          ...STREET_FIXTURE_MODELS.signPost[model ?? "STOP 30 in"].figures,
         };
   const ups: readonly number[] = outline?.map(({ y }) => y) ?? [-0.5, 0.5];
   const xs: readonly number[] = outline?.map(({ x }) => x) ?? [-0.5, 0.5];
-  const minY: number = Math.min(...ups);
-  const maxY: number = Math.max(...ups);
-  const minX: number = Math.min(...xs);
-  const maxX: number = Math.max(...xs);
-  const spanY: number = maxY - minY;
-  const spanX: number = maxX - minX;
-  const midX: number = 0.5 * (minX + maxX);
-  const midY: number = 0.5 * (minY + maxY);
+  const { minimum: minY, middle: midY, length: spanY } = declaredSpan(ups);
+  const { middle: midX, length: spanX } = declaredSpan(xs);
   return declareDrawnPart<Dimension>(
     {
       family: "signPost",
@@ -126,12 +121,11 @@ export function declareSignPostPart(
                 [M.times(midX, head), M.plus(signOriginY, M.times(midY, head)), faceZ],
                 facing("+z", "+x"),
               ),
-              post: {
-                at: [0, M.times(0.5, height), 0],
-                turn: facing("+z", "+y"),
-                surface: { type: "span", length: height, radius: M.times(0.5, diameter) },
-                width: height,
-              },
+              post: contactSite(
+                { type: "ledge", length: height, thickness: diameter },
+                [0, M.times(0.5, height), 0],
+                facing("+z", "+y"),
+              ),
             },
           },
         },

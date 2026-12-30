@@ -9,6 +9,328 @@ import { AutoMoviePhysicsClearanceProof as Proof } from "../../services/AutoMovi
 const POINT: Proof.IBall = { centre: { x: 0, y: 0, z: 0 }, radius: 0 };
 const [SLACK, RESOLUTION] = [0.001, 0.001] as const;
 
+/** Exercise the same ordered query through fresh and shared public proofs. */
+function compareProofs(bodies: Proof.IProps["bodies"]) {
+  const shared = Proof.prepare()(bodies);
+  return (asked: Proof.IAsked) => {
+    function run(prove: Proof.Prove) {
+      const times: number[] = [];
+      const result = prove({
+        ...asked,
+        place: (at, out) => {
+          times.push(at[0]!);
+          asked.place(at, out);
+        },
+      });
+      assert.ok(result.success);
+      assert.ok(times.length <= asked.most);
+      return { rows: result.value, times };
+    }
+    const actual = run(shared);
+    assert.deepEqual(actual, run((input) => Proof.prove({ bodies, ...input })));
+    return actual;
+  };
+}
+
+const rotation = { x: 0, y: 0, z: 0, w: 1 };
+function sphere(x: number, y: number, radius = 0.125): IAutoMovieRigSolid {
+  return { kind: "sphere", id: "ball", material: "steel", radius,
+    transform: { position: { x, y, z: 0 }, rotation } };
+}
+
+test("ordered sphere proofs bracket exact squared gaps with either carrier and orientation", () => {
+  const next = (v: number) => AutoMovieGeometryMath.adjacentFloat64(v, true);
+  const prev = (v: number) => AutoMovieGeometryMath.adjacentFloat64(v, false);
+  // The entire slack and all coordinates are integral on this grid.
+  const fixed = (v: number): bigint => BigInt(v * 2 ** 115);
+  const slack = 1e-18;
+  for (const [a, x, y, radius, low, high] of [
+    [0, 0.712, 0, 0.1, prev(0.512), 0.512],
+    [2 ** -54, 1, 0, 0.125, prev(0.75), 0.75],
+    [-(2 ** -53), 1, 0, 0.125, next(0.75), next(0.75)],
+    [0, 1, 0, 0.125, 0.75, 0.75],
+    [0, 1, 1, 0.125, prev(Math.SQRT2 - 0.25), Math.SQRT2 - 0.25],
+    [0, 2, 3, 0.125, Math.sqrt(13) - 0.25, next(Math.sqrt(13) - 0.25)],
+    [0, 3, 4, 0.125, 4.75, 4.75],
+  ] as const) {
+    const dx = fixed(x) - fixed(a), dy = fixed(y);
+    const side = (gap: number, allowance = 0) => {
+      const span = fixed(gap) + 2n * fixed(radius) - fixed(allowance);
+      return dx * dx + dy * dy - span * span;
+    };
+    assert.ok(low === high ? side(low) === 0n : side(low) > 0n && side(high) < 0n);
+    const prepared = Preparing.prepare({
+      links: [sphere(a, 0, radius), sphere(x, y, radius)].map((solid) => ({
+        parent: -1, line: null, solids: [solid],
+      })),
+    });
+    assert.ok(prepared.success);
+    const check = compareProofs(prepared.value);
+    for (const shift of [0, 2 ** 54, 0]) {
+      for (const gap of new Set([prev(low), low, high, next(high)])) {
+        const { rows, times } = check({
+          pairs: [0, 1].map((i) => ({ type: "apart", a: i, b: 1 - i, gap })),
+          domain: [{ from: 0, to: 0 }], slack, most: 8, until: "whole",
+          resolution: Float64Array.of(1e-4), vary: (_, __, out) => out.fill(0),
+          place: (_, out) => out.set([shift, shift, 0, 0, 0, 0, 1, shift, shift, 0, 0, 0, 0, 1]),
+        });
+        assert.deepEqual(times, [0]);
+        assert.deepEqual(rows.map((r) => r.pair), [0, 1]);
+        for (const row of rows) {
+          assert.equal(row.type, side(gap, slack) >= 0n ? "clear" : "below");
+          assert.equal(row.least, low);
+          if (row.type === "clear") assert.deepEqual(row.spans, []);
+          else {
+            assert.equal(row.spans.length, 1);
+            const span = row.spans[0]!;
+            assert.deepEqual(span.from, Float64Array.of(0));
+            assert.deepEqual(span.to, span.from);
+            assert.equal(span.least, low);
+            assert.equal(span.worst!.distance, high);
+            assert.equal(span.worst!.gapUpperBound, high);
+            assert.equal(!!span.worst!.gapUpperBoundExclusive, side(high) < 0n);
+            assert.deepEqual(span.worst!.at, span.from);
+          }
+        }
+        if (side(gap, slack) < 0n) {
+          const [one, other] = rows.map((r) => r.spans[0]!.worst!);
+          assert.deepEqual(one!.pointA, other!.pointB);
+          assert.deepEqual(one!.pointB, other!.pointA);
+        }
+      }
+    }
+  }
+});
+
+test("strict projected shortfalls survive stationary copies, box proofs and opening cutoffs", () => {
+  const tick = 2 ** -55;
+  for (const shift of [0, tick]) {
+    const prepared = Preparing.prepare({
+      links: [sphere(0, 0, 0.875), sphere(2, 0, 0.125 + shift)].map((solid) => ({
+        parent: -1, line: null, solids: [solid],
+      })),
+    });
+    assert.ok(prepared.success);
+    const check = compareProofs(prepared.value);
+    const ask = Proof.prepare()(prepared.value);
+    const pairs = [0, 1].map((a) => ({ type: "apart" as const, a, b: 1 - a, gap: 1 }));
+    for (const origin of [0, 2 ** 54, 0]) {
+      const place: Proof.Place = (_, out) =>
+        out.set([origin, 0, 0, 0, 0, 0, 1, origin, 0, 0, 0, 0, 0, 1]);
+      const vary: Proof.IAsked["vary"] = (_, __, out) => out.fill(0);
+      for (const dimensions of [1, 2]) {
+        const domain = Array.from({ length: dimensions }, () => ({ from: 0, to: 1 }));
+        for (const slack of [tick, tick / 2, 2 * tick]) {
+          const { rows, times } = check({
+            pairs, place, vary, domain, resolution: new Float64Array(dimensions).fill(1),
+            slack, most: 2, until: "whole",
+          });
+          assert.deepEqual(times, dimensions === 1 ? [0, 1] : [0.5]);
+          for (const row of rows) {
+            assert.equal(row.type, shift > slack ? "below" : "clear");
+            assert.equal(row.least, shift ? 1 - 2 ** -53 : 1);
+            if (shift <= slack) continue;
+            const { worst, missed } = row.spans[0]!;
+            assert.ok(worst);
+            assert.equal(worst.gapUpperBound, 1);
+            assert.equal(worst.gapUpperBoundExclusive, true);
+            assert.equal(worst.at[0], times[0]);
+            if (dimensions === 1) {
+              assert.equal(missed.to!.at[0], 1);
+              assert.equal(missed.to!.gapUpperBoundExclusive, true);
+              assert.notEqual(missed.from!.pointA, missed.to!.pointA);
+            }
+          }
+        }
+      }
+      for (const most of [1, 2]) {
+        // Exactly representable padding leaves the original threshold at
+        // one. An unfinished interval keeps only its admitted start pose.
+        const pieces = Proof.proveOpeningPieces({
+          ask, pairs, place, vary, domain: { from: 0, to: 1 }, resolution: 1,
+          gap: 1, slacks: [2 ** -10], most: () => most,
+        });
+        assert.deepEqual(pieces.blocked.map(({ start, end, pair, worst, gapUpperBound }) =>
+          [start, end, pair, gapUpperBound, worst.gapUpperBoundExclusive]),
+        shift ? [0, 1].map((pair) => [0, most - 1, pair, 1, true]) : []);
+        assert.equal(pieces.undecided.length, most === 1 ? 2 : 0);
+      }
+    }
+  }
+});
+
+test("the later deeper breach wins equal upper bounds and an exact tie retains the first pose", () => {
+  const prepared = Preparing.prepare({
+    links: [sphere(0, 0, 0.875), sphere(0, 0, 0.125)].map((solid) => ({
+      parent: -1, line: null, solids: [solid],
+    })),
+  });
+  assert.ok(prepared.success);
+  const check = compareProofs(prepared.value);
+  const tick = 2 ** -55;
+  for (const [left, right] of [[0, 1], [1, 2], [2, 1], [1, 1], [0, 1]] as const) {
+    const { rows, times } = check({
+      pairs: [0, 1].map((a) => ({ type: "apart", a, b: 1 - a, gap: 1.5 })),
+      domain: [{ from: 0, to: 1 }], resolution: Float64Array.of(0.01),
+      slack: tick / 2, until: "whole", most: 2,
+      place: (at, out) => out.set([
+        (left + (right - left) * at[0]!) * tick, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 1,
+      ]),
+      vary: (_, __, out) => { out.fill(0); out[0] = Math.abs(right - left) * tick; },
+    });
+    assert.deepEqual(times, [0, 1]);
+    for (const row of rows) {
+      assert.equal(row.type, "below");
+      const { worst, missed } = row.spans[0]!;
+      assert.equal(missed.from!.gapUpperBound, 1);
+      assert.equal(missed.to!.gapUpperBound, 1);
+      assert.equal(worst!.at[0], right > left ? 1 : 0);
+      assert.equal(worst!.gapUpperBoundExclusive, true);
+    }
+  }
+});
+
+test("fine spans share their endpoints and exhaust each breadth level in time order", () => {
+  const prepared = Preparing.prepare({
+    links: [0, 1].map(() => ({ parent: -1, line: null, solids: [sphere(0, 0)] })),
+  });
+  assert.ok(prepared.success);
+  const check = compareProofs(prepared.value);
+  for (const most of [8, 16]) {
+    let reads = 0;
+    const { rows, times } = check({
+      pairs: [{ type: "measured", a: 0, b: 1, gap: 0, ballA: POINT, ballB: POINT,
+        read: (places) => { ++reads; return places[1]!; } }],
+      domain: [{ from: 0, to: 1 }], resolution: Float64Array.of(1),
+      slack: SLACK, until: "whole", most,
+      place: (at, out) => out.set([at[0]!, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1]),
+      vary: (from, to, out) => { out.fill(0); out[0] = to[0]! - from[0]!; },
+    });
+    const expected = [0, 1];
+    for (let width = 2; expected.length < most; width *= 2)
+      for (let i = 1; i < width && expected.length < most; i += 2)
+        expected.push(i / width);
+    assert.deepEqual(times, expected);
+    assert.equal(reads, 2 * most); // One read per pose for each of the two proofs.
+    assert.equal(rows[0]!.type, "undecided");
+    assert.equal(rows[0]!.spans[0]!.from[0], 0);
+    assert.equal(rows[0]!.spans.at(-1)!.to[0], 1);
+  }
+});
+
+test("the box travel includes every parameter even below the largest slide's spacing", () => {
+  const prepared = Preparing.prepare({
+    links: [0, 1].map(() => ({ parent: -1, line: null, solids: [sphere(0, 0)] })),
+  });
+  assert.ok(prepared.success);
+  const check = compareProofs(prepared.value);
+  const tiny = 2 ** -54;
+  for (const [x, y] of [[1, tiny], [tiny, 1]] as const) {
+    const { rows, times } = check({
+      pairs: [{ type: "measured", a: 0, b: 1, gap: 0, ballA: POINT, ballB: POINT,
+        read: (places) => places[0]! }],
+      domain: [{ from: 0, to: 1 }, { from: 0, to: 1 }],
+      resolution: Float64Array.of(1, 1), slack: Number.EPSILON, until: "whole", most: 1,
+      place: (at, out) => {
+        const i = x === 1 ? 0 : 1;
+        const distance = 2 * (1 - at[i]!) + tiny * (1 - 2 * at[1 - i]!);
+        out.set([distance, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1]);
+      },
+      vary: (from, to, out) => {
+        out.fill(0);
+        const dx = 2 * x * (to[0]! - from[0]!);
+        const dy = 2 * y * (to[1]! - from[1]!);
+        out[0] = dx && dy ? 2 + 2 * Number.EPSILON : dx + dy;
+      },
+    });
+    assert.deepEqual(times, [0.5]);
+    assert.equal(rows[0]!.type, "clear");
+    // At (1, 1) the measured clearance is exactly -2^-54 metres.
+    assert.ok(rows[0]!.least >= -Number.EPSILON && rows[0]!.least <= -tiny);
+  }
+});
+
+test("ordered sphere proofs keep every companion and the last logical pose on edits and undo", () => {
+  const prepared = Preparing.prepare({
+    links: [sphere(0, 0), sphere(1, 0), sphere(1, 0.25)].map((solid) => ({
+      parent: -1, line: null, solids: [solid],
+    })),
+  });
+  assert.ok(prepared.success);
+  const check = compareProofs(prepared.value);
+  const near = { type: "apart", a: 0, b: 1, gap: 0.75 } as const;
+  const graze = { type: "apart", a: 0, b: 2, gap: 0 } as const;
+  const base: Proof.IAsked = {
+    pairs: [near, graze], domain: [{ from: 0, to: 1 }], slack: 1e-18, most: 3, until: "each",
+    resolution: Float64Array.of(1e-4),
+    place: (at, out) => out.set([
+      0, 0, 0, 0, 0, 0, 1, -(2 ** -54), 0, 0, 0, 0, 0, 1, -2 * at[0]!, 0, 0, 0, 0, 0, 1,
+    ]),
+    vary: (from, to, out) => {
+      out.fill(0);
+      out[6] = 2 * (to[0]! - from[0]!);
+    },
+  };
+  const full = check(base);
+  assert.equal(full.times.length, 3);
+  // The inward shift is 2^-54 m, strictly more than the stated slack.
+  assert.equal(full.rows[0]!.type, "below");
+  assert.equal(full.rows[0]!.spans[0]!.worst!.gapUpperBoundExclusive, true);
+  assert.equal(full.rows[1]!.type, "undecided");
+  for (const change of [
+    { pairs: [graze, near] }, { pairs: [near] }, { pairs: [graze] }, { slack: 0.001 },
+    { domain: [{ from: 0, to: 0.5 }] }, { domain: [{ from: 0.5, to: 1 }] }, { most: 1 }, { most: 2 },
+  ]) {
+    const asked = { ...base, ...change };
+    const edited = check(asked);
+    assert.deepEqual(edited.rows.map((r) => r.pair), asked.pairs.map((_, i) => i));
+    if (change.most) assert.equal(edited.times.length, change.most);
+    if (change.slack) assert.equal(edited.rows[0]!.type, "clear");
+    assert.deepEqual(check(base), full);
+  }
+});
+
+test.each([0.1, 1])("midpoint agreement cannot certify the cubic route at vertical speed %d", (speed) => {
+  const box: IAutoMovieRigSolid = {
+    kind: "box", id: "obstacle", material: "stone", halfExtents: { x: 0.001, y: 0.0001, z: 1 },
+    transform: { position: { x: 0.047, y: 0.025 * speed, z: 0 }, rotation },
+  };
+  for (const present of [true, false]) {
+    const prepared = Preparing.prepare({
+      links: [present ? [sphere(0, 0, 1e-5)] : [], [box]].map((solids) => ({ parent: -1, line: null, solids })),
+    });
+    assert.ok(prepared.success);
+    const check = compareProofs(prepared.value);
+    const asked: Proof.IAsked = {
+      pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
+      domain: [{ from: 0, to: 0.1 }], slack: 1e-4, most: 128, until: "first",
+      resolution: Float64Array.of(1e-4),
+      place: (at, out) => {
+        const t = at[0]!, u = t / 0.1;
+        out.set([u * (u - 0.5) * (u - 1), speed * t, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1]);
+      },
+      vary: (from, to, out) => {
+        out.fill(0);
+        // |dx/dt| <= 5 and |dy/dt| <= 1 throughout this knot interval.
+        out[0] = 6 * (to[0]! - from[0]!);
+      },
+    };
+    const limited = check({ ...asked, most: 2 });
+    const all = check(asked);
+    if (!present) {
+      assert.equal(all.rows[0]!.type, "untested");
+      assert.equal(all.times.length, 0);
+      continue;
+    }
+    assert.equal(limited.rows[0]!.type, "undecided");
+    assert.ok(limited.rows[0]!.spans.some((s) => s.from[0]! <= 0.025 && s.to[0]! >= 0.025));
+    assert.ok(all.times.includes(0.025));
+    assert.equal(all.rows[0]!.type, "below");
+    const hit = all.rows[0]!.spans.find((s) => s.worst)?.worst;
+    assert.ok(hit && hit.distance < -1e-4);
+  }
+});
+
 /** One pair whose distance is a known course, with a bound of its rate that is `loose` times too great. */
 function walk(
   course: (second: number) => number,
@@ -1247,7 +1569,8 @@ test("enforces outward sphere boundary rounding and low-work most=1, box most=0,
     });
   const atTie = proveAt712(0.512);
   assert.ok(atTie.success);
-  assert.equal(atTie.value[0]!.type, "undecided");
+  assert.equal(atTie.value[0]!.type, "below");
+  assert.equal(atTie.value[0]!.spans[0]!.worst!.gapUpperBoundExclusive, true);
   assert.equal(atTie.value[0]!.least, AutoMovieGeometryMath.adjacentFloat64(0.512, false));
   const belowTie = proveAt712(AutoMovieGeometryMath.adjacentFloat64(0.512, false));
   assert.ok(belowTie.success && belowTie.value[0]!.type === "clear");
@@ -1256,7 +1579,7 @@ test("enforces outward sphere boundary rounding and low-work most=1, box most=0,
   assert.ok(aboveTie.success && aboveTie.value[0]!.type === "below");
 
   // 1b. End-to-end center-difference + norm + radius enclosure controls (translated, diagonal,
-  //     and exact Pythagorean ties): never classify an uncertain sub-ULP tie as clear or below.
+  //     and exact Pythagorean ties): decide before rounding the projected gap.
   const makeEighthSphere = (id: string) => ({
     kind: "sphere" as const,
     id,
@@ -1298,7 +1621,8 @@ test("enforces outward sphere boundary rounding and low-work most=1, box most=0,
   // is 0.75 - 2^-54 < 0.75; gap = 0.75 must never return clear.
   const shiftIn = proveStatic(Number.EPSILON / 4, 0, 1, 0, 0.75);
   assert.ok(shiftIn.success);
-  assert.equal(shiftIn.value[0]!.type, "undecided");
+  assert.equal(shiftIn.value[0]!.type, "below");
+  assert.equal(shiftIn.value[0]!.spans[0]!.worst!.gapUpperBound, 0.75);
   assert.equal(shiftIn.value[0]!.least, AutoMovieGeometryMath.adjacentFloat64(0.75, false));
   const shiftInSafe = proveStatic(Number.EPSILON / 4, 0, 1, 0, AutoMovieGeometryMath.adjacentFloat64(0.75, false));
   assert.ok(shiftInSafe.success && shiftInSafe.value[0]!.type === "clear");
@@ -1319,7 +1643,8 @@ test("enforces outward sphere boundary rounding and low-work most=1, box most=0,
   const sqrt2Lo: number = AutoMovieGeometryMath.adjacentFloat64(sqrt2Hi, false);
   const diagTie = proveStatic(0, 0, 1, 1, sqrt2Hi - 0.25);
   assert.ok(diagTie.success);
-  assert.equal(diagTie.value[0]!.type, "undecided");
+  assert.equal(diagTie.value[0]!.type, "below");
+  assert.equal(diagTie.value[0]!.spans[0]!.worst!.gapUpperBoundExclusive, true);
   assert.equal(diagTie.value[0]!.least, sqrt2Lo - 0.25);
   const diagClear = proveStatic(0, 0, 1, 1, sqrt2Lo - 0.25);
   assert.ok(diagClear.success && diagClear.value[0]!.type === "clear");
@@ -1327,11 +1652,12 @@ test("enforces outward sphere boundary rounding and low-work most=1, box most=0,
   assert.ok(diagBelow.success && diagBelow.value[0]!.type === "below");
 
   // Diagonal (2, 3, 0): hypot(2, 3, 0) rounds DOWN below sqrt(13). Gap = nextUp(fl(sqrt(13)) - 0.25)
-  // exceeds fl(sqrt(13)) - 0.25 yet is enclosed by normHi; must never falsely report below.
+  // exceeds the exact gap by more than the slack, as the squared comparison above shows.
   const sqrt13Lo: number = AutoMovieGeometryMath.hypot(2, 3, 0);
   const diagDown = proveStatic(0, 0, 2, 3, AutoMovieGeometryMath.adjacentFloat64(sqrt13Lo - 0.25, true));
   assert.ok(diagDown.success);
-  assert.equal(diagDown.value[0]!.type, "undecided");
+  assert.equal(diagDown.value[0]!.type, "below");
+  assert.equal(diagDown.value[0]!.spans[0]!.worst!.gapUpperBoundExclusive, true);
 
   // Exact ties preserved: axis-aligned (1, 0, 0) -> 0.75 and Pythagorean (3, 4, 0) -> 4.75.
   const exactAxis = proveStatic(0, 0, 1, 0, 0.75);

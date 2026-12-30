@@ -4,6 +4,6 @@ Give the compiler every external input that can change the result, such as the S
 
 If an identity cannot be verified, report the gap and skip reuse under that identity.
 
-Use [readProductionSdkIdentity](../../../src/internal/production/imports/readProductionSdkIdentity.ts) because a linked SDK can change without a version or lockfile change.
+Use [readProductionSdkIdentity](../../../src/internal/production/imports/readProductionSdkIdentity.ts) even when a linked SDK's version and lockfile are unchanged.
 
 Track loaded module digests per command session. Retain them across sessions only to mirror Node's module cache.

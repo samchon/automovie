@@ -1,3 +1,4 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -159,9 +160,85 @@ test("carries closed-course chain links around the chainring and sprocket", (): 
         { type: "scene" },
       ),
     );
-    const links = scene.parts.filter((p) => p.id.startsWith("chain:link["));
-    assert.ok(links.length >= 50, `expected >= 50 closed-course chain links, got ${links.length}`);
+    // The fit and axle draws enclose the mechanism. Count each actual chain station once.
+    const links = new Set<number>();
+    for (const { id } of scene.parts) {
+      const match = /^(?:drawn:)*chain:link\[(\d+)\]/.exec(id);
+      if (match) links.add(Number(match[1]));
+    }
+    assert.ok(links.size >= 50, `expected >= 50 closed-course chain links, got ${links.size}`);
+    assert.deepEqual([...links].sort((a, b) => a - b), Array.from({ length: links.size }, (_, i) => i));
   } finally {
     fixture.close();
   }
 });
+
+test("a bicycle's frame takes the diameters stated for its tubes and stays", () => {
+  const fixture = openPartFixture({
+    slim: Bicycle.part({ frameTube: 0.028, stayTube: 0.014 }),
+    stout: Bicycle.part({ frameTube: 0.04, stayTube: 0.02 }),
+  });
+  try {
+    for (const [id, tube, stay] of [["slim", 0.028, 0.014], ["stout", 0.04, 0.02]] as const) {
+      const { parts } = requireArchetypeFixture(fixture.compiler.parts.appearance(id));
+      const across = (solid: string, axis: "x" | "y") => {
+        const { min, max } = AutoMovieGeometryModel.restExtent(parts.filter((part) => part.id.includes(solid)));
+        return max[axis] - min[axis];
+      };
+      // The tubes lie in the middle plane, and the crown lies square across it.
+      for (const solid of ["body-seatTube", "body-topTube", "body-downTube"])
+        assert.ok(Math.abs(across(solid, "x") - tube) <= 1e-6, `${id} ${solid}: ${across(solid, "x")}`);
+      assert.ok(Math.abs(across("steering-forkCrown", "y") - stay) <= 1e-6, `${id}: ${across("steering-forkCrown", "y")}`);
+    }
+  } finally {
+    fixture.close();
+  }
+});
+
+for (const [name, gear, chainstay] of [
+  ["a larger chainring", { chainring: 50, sprocket: 11 }, 0.42],
+  ["equal wheels on a longer stay", { chainring: 20, sprocket: 20 }, 0.46],
+  ["a larger sprocket", { chainring: 22, sprocket: 34 }, 0.44],
+] as const)
+  test(`the chain leaves both wheels along their tangents with ${name}`, () => {
+    const fixture = openPartFixture({ bike: Bicycle.part({ gears: [gear], chainstay }) });
+    try {
+      const scene = requireArchetypeFixture(
+        fixture.compiler.model.product(
+          { type: "reference", target: "part-model", id: "bike" },
+          { type: "scene" },
+        ),
+      );
+      // Up and ahead: the axle lies 68.5 mm over the bracket, the stay's length behind it.
+      const drop = RADIUS - 0.275;
+      const back = Math.sqrt(chainstay ** 2 - drop ** 2);
+      const [up, ahead] = [-drop / chainstay, back / chainstay];
+      const places = scene.parts
+        .filter(({ id }) => /^(?:drawn:)*chain:link\[/.test(id))
+        .map(({ transform }) => {
+          const { y, z } = transform!.translation;
+          const [rise, run] = [y - RADIUS, z + back];
+          return { along: rise * up + run * ahead, side: rise * ahead - run * up };
+        });
+      const pitch = Bicycle.BUILD.chain.pitch / (2 * Math.PI);
+      const [small, large] = [gear.sprocket * pitch, gear.chainring * pitch];
+      for (const sign of [1, -1]) {
+        const run = places.filter(({ along, side }) =>
+          sign * side > 0 && along > 0.3 * chainstay && along < 0.7 * chainstay);
+        assert.ok(run.length >= 8, `${run.length} links`);
+        const [first, last] = [run[0]!, run.at(-1)!];
+        const length = Math.hypot(last.along - first.along, last.side - first.side);
+        for (const [along, radius] of [[0, small], [chainstay, large]] as const) {
+          const away = Math.abs((last.along - first.along) * first.side -
+            (last.side - first.side) * (first.along - along)) / length;
+          assert.ok(Math.abs(away - radius) <= 1e-6, `${away} from the wheel of ${radius}`);
+        }
+      }
+      // The chain wraps the far side of either wheel at its radius.
+      const ends = places.map(({ along }) => along);
+      assert.ok(Math.abs(Math.min(...ends) + small) <= 1e-3);
+      assert.ok(Math.abs(Math.max(...ends) - chainstay - large) <= 1e-3);
+    } finally {
+      fixture.close();
+    }
+  });

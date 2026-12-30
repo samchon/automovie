@@ -1,8 +1,14 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertHighDetailKeeps } from "../../internal/test/archetypes/assertHighDetailKeeps";
+import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../internal/test/archetypes/readPart";
+import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeCableMachine as CableMachine } from "./AutoMovieArchetypeCableMachine";
 import { AutoMovieArchetypeExerciseBike as ExerciseBike } from "./AutoMovieArchetypeExerciseBike";
 import { AutoMovieArchetypeLegPress as LegPress } from "./AutoMovieArchetypeLegPress";
@@ -22,6 +28,57 @@ const near = (
     Math.abs(actual - expected) <= tolerance,
     `${what}: ${actual} instead of ${expected}`,
   );
+
+test("sizes the rails, carriage, handholds and loads of a leg press independently", () => {
+  const press = LegPress.part({
+    incline: 45, rail: 1.6, gauge: 0.6, tube: 0.06, carriage: 0.35,
+    holds: { spacing: 0.64, height: 0.47, length: 0.18, diameter: 0.04 },
+    discs: { load: 35, stack: 0.11, disc: 0.42 },
+  });
+  readPart(press, (built) => {
+    near(built.weigh().mass, 220, "both disc stacks");
+    built.stands("leftSeatGrip", [0.32, 0.47, -0.175]);
+    built.stands("rightSeatGrip", [-0.32, 0.47, -0.175]);
+    built.shifts("leftPegMount", { press: 0.3 }, [0, Math.SQRT1_2 * 0.3, Math.SQRT1_2 * 0.3]);
+  });
+  readPartPieces(press, (extent) => {
+    for (const [name, x] of [["left", 0.3], ["right", -0.3]] as const) {
+      const rail = extent(`rail-${name}`);
+      near((rail.x.low + rail.x.high) / 2, x, "gauge");
+      near(rail.y.size, (1.6 + 0.06) * Math.SQRT1_2, "inclined rail");
+      near(extent(`hold-${name}`).z.size, 0.18, "hand length");
+      near(extent(`hold-${name}`).x.size, 0.04, "hand diameter");
+      near(extent(`discs-${name}`).y.size, 0.42, "disc diameter");
+    }
+    near(extent("runnerLeft").z.size, (0.35 - 0.005 + 0.06) * Math.SQRT1_2, "runner");
+  });
+});
+
+test("follows the rowing handle through the chain outlet at intermediate travel", () => {
+  const machine = RowingMachine.part({
+    length: 2, seatHeight: 0.42, seatThickness: 0.06, handleRise: 0.32,
+    handleInset: 0.55, caseHeight: 0.45, caseDepth: 0.42, handleTravel: 0.8, chain: 0.008,
+  });
+  const compiler = new AutoMovieCompiler();
+  try {
+    const product = readPartProducts(compiler, machine);
+    assert.deepEqual(product.errors, []);
+    const chain = product.lines!.find(({ id }) => id.includes("chain"));
+    assert.ok(chain);
+    near(chain.radius!, 0.004, "chain radius");
+    const model = requireArchetypeFixture(compiler.model.compile(A.model("rower", A.use(machine))));
+    const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["span"], sites: [] }));
+    for (const travel of [0, 0.4, 0.8]) {
+      const { span } = requireArchetypeFixture(reader.read({
+        type: "span", line: chain.id, state: { handleTravel: [travel] },
+      }));
+      assertTriple([span.from.x, span.from.y, span.from.z], [0, 0.68, 0.45 - travel], "moving handle");
+      assertTriple([span.to.x, span.to.y, span.to.z], [0, 0.68, 0.58], "fixed outlet");
+    }
+  } finally {
+    compiler.close();
+  }
+});
 
 test("declares sled, rack, trampoline, exercise bike and rowing machine parts", () => {
   readPart(Sled.part({ model: "Echo Dog" }), (sled) => {

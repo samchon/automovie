@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
-import { builtCount } from "../authored-measures/builtCount";
+import { quotient } from "../authored-measures/quotient";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -35,7 +35,6 @@ export function declareSpatulaPart(
   ]);
   const { handleLength, handleWidth, handleThickness, bladeLength, bladeWidth, bladeThickness } = size;
   const stated: number = params.slots ?? SLOTS;
-  const slots: number = builtCount(stated, 0);
   const axis: Measure = scaled<string>(0.5, handleThickness);
   const neck: Measure = scaled<string>(
     0.5,
@@ -57,9 +56,29 @@ export function declareSpatulaPart(
     scaled<string>(0.5, sum<string>(bladeLength, slotLength)),
   ];
   const steel = { matter: "steel", color: colors.steel } as const;
+  const x = scaled<string>(
+    difference<string>(quotient<string>({ dimension: "{slot}" }, sum<never>(stated, 1)), 0.5),
+    bladeWidth,
+  );
+  const low = difference<string>(x, scaled<string>(0.5, slotWidth));
+  const high = sum<string>(x, scaled<string>(0.5, slotWidth));
   return declareObjectPart({
     kg,
-    counts: { slots: { count: stated, least: 0, reason: "A blade can be without a slot." } },
+    groups: [{
+      index: "slot",
+      first: 1,
+      count: { name: "slots", value: stated, least: 0, reason: "A blade can be without a slot." },
+      each: {
+        childHoles: {
+          blade: [[
+            { x: low, y: near },
+            { x: high, y: near },
+            { x: high, y: far },
+            { x: low, y: far },
+          ]],
+        },
+      },
+    }],
     pieces: {
       handle: {
         matter: "plastic",
@@ -95,19 +114,6 @@ export function declareSpatulaPart(
             { x: scaled<string>(-1, half), y: bladeLength },
             { x: scaled<string>(-1, half), y: shoulder },
           ],
-          holes: Array.from({ length: slots }, (_, index) => {
-            const x: Measure = scaled<string>((index + 1) / (slots + 1) - 0.5, bladeWidth);
-            const [low, high]: readonly [Measure, Measure] = [
-              difference<string>(x, scaled<string>(0.5, slotWidth)),
-              sum<string>(x, scaled<string>(0.5, slotWidth)),
-            ];
-            return [
-              { x: low, y: near },
-              { x: high, y: near },
-              { x: high, y: far },
-              { x: low, y: far },
-            ];
-          }),
           depth: bladeThickness,
         },
       },

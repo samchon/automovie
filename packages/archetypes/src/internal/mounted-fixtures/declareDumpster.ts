@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -67,6 +68,7 @@ export function declareDumpster(
   };
   return {
     type: "model",
+    rig: { symmetries: sidesAlike([["pocket-left", "pocket-right"]]) },
     location: params.location,
     id: params.id ?? "dumpster",
     name: "dumpster",

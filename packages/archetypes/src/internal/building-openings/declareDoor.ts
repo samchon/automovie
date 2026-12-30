@@ -10,7 +10,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { shutUntil } from "../rig-ties/shutUntil";
@@ -53,11 +55,19 @@ export function declareDoor(
     thumbturnDepth: THUMBTURN_DEPTH,
     ...bolt
   } = build.deadbolt;
+  // Both the body of the thumbturn and its contact share this axial offset.
+  const thumbturnZ = scaled<DoorDrawDimension>(
+    -1,
+    sum<DoorDrawDimension>(ROSE_DEPTH, scaled<DoorDrawDimension>(0.5, THUMBTURN_DEPTH)),
+  );
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const thickness = { dimension: "thickness" } as const;
   const backset = { dimension: "backset" } as const;
   const grip = { dimension: "grip" } as const;
+  const force = { dimension: "force" } as const;
+  // From the latch edge to where the hand opens the leaf, at the middle of a lever's arm.
+  const hand: Length = hardware === "lever" ? sum(backset, scaled(0.5, grip)) : backset;
   const turns = hardware === "lever" || hardware === "knob";
   const grasp: Length = hardware === "plate"
     ? pull.y
@@ -143,8 +153,8 @@ export function declareDoor(
               }),
               holes: strikes.map((hole) =>
                 rectangleOutline<DoorDrawDimension>(
-                  hole.depth + 2 * strike,
-                  hole.height + 2 * strike,
+                  sum<DoorDrawDimension>(hole.depth, scaled<DoorDrawDimension>(2, strike)),
+                  sum<DoorDrawDimension>(hole.height, scaled<DoorDrawDimension>(2, strike)),
                   { x: 0, y: hole.y },
                 ),
               ),
@@ -163,7 +173,7 @@ export function declareDoor(
           height: tall,
           depth: {
             operator: "-",
-            left: build.frame / 2 - strike,
+            left: difference<DoorDrawDimension>(scaled<DoorDrawDimension>(0.5, build.frame), strike),
             right: scaled(0.5, thickness),
           },
         },
@@ -208,7 +218,7 @@ export function declareDoor(
             y: "min",
             z: half.near === "min" ? "max" : "min",
           },
-          offset: { z: half.out * strike },
+          offset: { z: scaled<DoorDrawDimension>(half.out, strike) },
         },
         child: {
           part: half.id,
@@ -281,7 +291,7 @@ export function declareDoor(
     sliding
       ? {
           id: "aperture",
-          at: { part: null, offset: { x: -side.sign * 0.5 * build.rest } },
+          at: { part: null, offset: { x: scaled<DoorDrawDimension>(scaled<never>(-side.sign, 0.5), build.rest) } },
           width: slidingOpening,
           height,
         }
@@ -365,7 +375,7 @@ export function declareDoor(
         },
         ...(hardware === "lever"
           ? {
-              aperture: 2 * BAR,
+              aperture: scaled<DoorDrawDimension>(2, BAR),
               length: grip,
             }
           : { aperture: grip }),
@@ -396,7 +406,7 @@ export function declareDoor(
         depth: plate.height,
       });
     } else {
-      const off = out * (pull.clearance + BAR);
+      const off = scaled<DoorDrawDimension>(out, sum<DoorDrawDimension>(pull.clearance, BAR));
       fixed.push(`${face}-bar`);
       parts.push({
         id: `${face}-bar`,
@@ -405,11 +415,11 @@ export function declareDoor(
           type: "strut",
           radius: BAR,
           from: at(edge, {
-            y: { operator: "-", left: grasp, right: pull.length / 2 },
+            y: { operator: "-", left: grasp, right: scaled<DoorDrawDimension>(0.5, pull.length) },
             z: off,
           }),
           to: at(edge, {
-            y: { operator: "+", left: grasp, right: pull.length / 2 },
+            y: { operator: "+", left: grasp, right: scaled<DoorDrawDimension>(0.5, pull.length) },
             z: off,
           }),
         },
@@ -422,7 +432,7 @@ export function declareDoor(
           axes: "model",
           facing: { out: outward, along: UP },
         },
-        aperture: 2 * BAR,
+        aperture: scaled<DoorDrawDimension>(2, BAR),
         length: pull.length,
       });
     }
@@ -431,11 +441,11 @@ export function declareDoor(
   // The latch edge, midway through the leaf's thickness.
   const edgeAt = (
     y: Length,
-    x: number = 0,
+    x: Length = 0,
   ): Node<IAutoMovieModelAnchor> => ({
     part: "leaf",
     align: { x: side.latch, y: "min" },
-    offset: { x: side.sign * x, y },
+    offset: { x: scaled<DoorDrawDimension>(side.sign, x), y },
   });
   if (turns) {
     parts.push({
@@ -459,9 +469,9 @@ export function declareDoor(
       color: colors.bolt,
       shape: {
         type: "strut",
-        radius: bolt.diameter / 2,
+        radius: scaled<DoorDrawDimension>(0.5, bolt.diameter),
         from: edgeAt(above, bolt.sunk),
-        to: edgeAt(above, bolt.sunk + bolt.throw),
+        to: edgeAt(above, sum<DoorDrawDimension>(bolt.sunk, bolt.throw)),
       },
     });
     fixed.push("deadbolt-cylinder", "deadbolt-keyway", "deadbolt-rose");
@@ -511,10 +521,10 @@ export function declareDoor(
     });
     fits.push(
       // A drawn deadbolt lies inside the solid leaf.
-      { parts: ["leaf", "deadbolt-bolt"], depth: bolt.sunk + bolt.throw },
+      { parts: ["leaf", "deadbolt-bolt"], depth: sum<DoorDrawDimension>(bolt.sunk, bolt.throw) },
       {
         parts: ["deadbolt-cylinder", "deadbolt-keyway"],
-        depth: bolt.keywayDepth / 2,
+        depth: scaled<DoorDrawDimension>(0.5, bolt.keywayDepth),
       },
     );
     parts.push({
@@ -544,7 +554,7 @@ export function declareDoor(
     connections.push({
       parent: at("min", {
         y: above,
-        z: -(ROSE_DEPTH + THUMBTURN_DEPTH / 2),
+        z: thumbturnZ,
       }),
       child: { part: "deadbolt-thumbturn" },
     });
@@ -697,7 +707,7 @@ export function declareDoor(
               at: {
                 ...at("min", {
                   y: above,
-                  z: -(ROSE_DEPTH + THUMBTURN_DEPTH / 2),
+                  z: thumbturnZ,
                 }),
                 facing: { out: { x: 0, y: 0, z: -1 }, along: inward },
               },
@@ -716,9 +726,18 @@ export function declareDoor(
             },
           ]),
     ],
-    ...(turns || deadbolt !== undefined
-      ? {
-          rig: {
+    rig: {
+      // Friction holds a slide with the opening force, and a hinge with its moment at the hand.
+      coordinates: [
+        {
+          coordinate: { of: joint },
+          friction: sliding
+            ? force
+            : { operator: "*", left: force, right: difference(width, hand) },
+        },
+      ],
+      ...(turns || deadbolt !== undefined
+        ? {
             couplings: [
               ...(turns
                 ? [
@@ -758,9 +777,9 @@ export function declareDoor(
                     },
                   ]),
             ],
-          },
-        }
-      : {}),
+          }
+        : {}),
+    },
     ...(sliding
       ? {}
       : {

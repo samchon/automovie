@@ -1,6 +1,7 @@
 import type {
   IAutoMovieInstantReference,
   IAutoMovieNumberSum,
+  IAutoMovieStagingNumber,
   IAutoMovieStagingRelation,
 } from "@automovie/interface";
 
@@ -24,7 +25,7 @@ import type { armsOf } from "./armsOf";
  * engine.
  */
 export function exerciseSet(
-  { who, bodies, set: { count, turns }, rests, seconds, arms }: exerciseSet.IProps,
+  { who, bodies, set: { count, turns }, rests, seconds, numbered = true, arms }: exerciseSet.IProps,
 ): exerciseSet.ICycle {
   const [body, ...weights] = bodies;
   const standing = standsOn(who);
@@ -45,10 +46,10 @@ export function exerciseSet(
     );
   });
   const last: number = all.length - 1;
-  const terms: readonly IAutoMovieNumberSum.ITerm[] = all.map(
+  const terms: readonly IAutoMovieNumberSum.ITerm<IAutoMovieStagingNumber>[] = all.map(
     ({ seconds }) => ({ value: seconds }),
   );
-  const period: IAutoMovieNumberSum = { type: "sum", terms };
+  const period: IAutoMovieNumberSum<IAutoMovieStagingNumber> = { type: "sum", terms };
   const lastIdOf = (turn: number): string =>
     `${turns[turn]!.positions.at(-1)!.name}${turn + 1}x`;
   /** A contact or a balance names the same instant as the position it accompanies. */
@@ -76,13 +77,14 @@ export function exerciseSet(
     turn: number,
     name: string,
   ): IAutoMovieInstantReference => {
+    const position = (id: string, visit: number) => numbered
+      ? EXERCISE.at(`reps/way/${id}${visit}`)
+      : { ...EXERCISE.at(`reps/way/${id}`), pass: visit };
     if (name === "begin")
       return pass === 0 && turn === 0
         ? EXERCISE.at("reps/begin")
-        : EXERCISE.at(`reps/way/${lastIdOf(turn === 0 ? turns.length - 1 : turn - 1)}${turn === 0 ? pass - 1 : pass}`);
-    if (name === "end")
-      return EXERCISE.at(`reps/way/${lastIdOf(turn)}${pass}`);
-    return EXERCISE.at(`reps/way/${name}${turn + 1}x${pass}`);
+        : position(lastIdOf(turn === 0 ? turns.length - 1 : turn - 1), turn === 0 ? pass - 1 : pass);
+    return position(name === "end" ? lastIdOf(turn) : `${name}${turn + 1}x`, pass);
   };
 
   const lifts = new Map<string, { turn: number; lift: IExerciseCourse.ILift }[]>();
@@ -123,7 +125,8 @@ export function exerciseSet(
       { from, to },
     ) => ({ bodies: [body, ...weights], from: moment(turn, from), to: moment(turn, to) }))),
     beside,
-    moments: Array.from({ length: count }, (_, pass) => all.map((
+    // A single pass also names the overrides that can address one turn.
+    moments: !numbered && count !== 1 ? [] : Array.from({ length: count }, (_, pass) => all.map((
       { position: { name, as = (n) => `${name}${n}` }, turn, id },
     ) => [as(pass * turns.length + turn + 1), `reps/way/${id}${pass}`] as const)).flat(),
   };
@@ -137,9 +140,10 @@ export namespace exerciseSet {
     readonly bodies: readonly [string, ...string[]];
 
     readonly set: IExerciseCourse.ISet;
+    readonly numbered?: boolean;
     readonly rests: readonly IExerciseCourse.IRest[];
 
-    readonly seconds: timed.ISeconds | undefined;
+    readonly seconds: timed.ISeconds<IAutoMovieStagingNumber> | undefined;
 
     /** What both hands do at each position of a pass. */
     readonly arms: readonly armsOf.IArms[];
@@ -166,7 +170,7 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
 interface IStep {
   readonly position: IExerciseCourse.IRepeated;
   readonly turn: number;
-  readonly seconds: number;
+  readonly seconds: IAutoMovieStagingNumber;
 
   /** Its id in the pass, which no public name of a position is. */
   readonly id: string;

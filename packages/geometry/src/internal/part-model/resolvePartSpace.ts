@@ -140,7 +140,8 @@ interface ICopyBindings {
   overrides?: Map<number, IAutoMoviePartUse>;
 }
 
-interface IRootMemo {
+/** Dependency records of one immutable resolved space, retained only by its caller. */
+export interface IPartSpacePreparation {
   readonly root: ISpaceMemo;
   readonly owns: Map<IAutoMoviePartSpace, IOwn>;
   readonly layoutAnchors: Map<IAutoMoviePartSpace, ILayoutAnchors>;
@@ -151,19 +152,6 @@ interface IRootMemo {
   readonly units: IAutoMovieGeometryPartSpaceInput["units"];
   readonly detail: IAutoMovieGeometryPartSpaceInput["detail"];
   readonly formsOf: IAutoMovieGeometryPartSpaceInput["formsOf"];
-}
-
-/** Immutable plain-data memo bound privately to a compiled space with no persisted callbacks. */
-class PreparedSpaceMemo {
-  readonly #memo: IRootMemo;
-  public constructor(fields: IAutoMovieGeometryPartSpaceCompiled, memo: IRootMemo) {
-    Object.assign(this, fields);
-    this.#memo = memo;
-    Object.setPrototypeOf(this, Object.prototype);
-  }
-  public static read(source: object): IRootMemo | undefined {
-    return #memo in source ? (source as PreparedSpaceMemo).#memo : undefined;
-  }
 }
 
 /** Internal sentinel aborting nested frame lookup after a cycle finding was already emitted. */
@@ -214,11 +202,11 @@ function resolve(
     input.resolveCopy !== undefined ||
     input.assembleUse !== undefined ||
     input.scaleOf !== undefined;
-  const rawPrev: IRootMemo | undefined =
+  const rawPrev: IPartSpacePreparation | undefined =
     !hasExternalResolvers && input.previous !== undefined
-      ? PreparedSpaceMemo.read(input.previous)
+      ? input.previous.preparation
       : undefined;
-  const prevRoot: IRootMemo | undefined =
+  const prevRoot: IPartSpacePreparation | undefined =
     rawPrev !== undefined && rawPrev.formsOf === input.formsOf
       ? rawPrev
       : undefined;
@@ -343,6 +331,8 @@ function resolve(
   if (boundSpace.errors.length > 0) issues.errors.push(...boundSpace.errors);
   if (boundSpace.warnings.length > 0) issues.warnings.push(...boundSpace.warnings);
 
+  const scopeKeys = new Map<readonly string[], string>();
+  const childrenByName = new Map<IAutoMoviePartSpace, Map<string, IAutoMoviePartSpace.IChild>>();
   const rootMemo = visit(boundSpace.space, [], [], identity(), prevRoot?.root);
 
   // Resolve and topologically order riding child spaces (#8811), reporting cycles while keeping outside places intact.
@@ -450,9 +440,11 @@ function resolve(
     replacedPaths,
   };
   if (rootMemo && !hasExternalResolvers) {
-    return new PreparedSpaceMemo(
-      compiled,
-      Object.freeze<IRootMemo>({
+    // Expose the retained dependencies on the result. They are deliberately
+    // outside the scene data serialized by the compiler or compared on undo.
+    Object.defineProperty(compiled, "preparation", {
+      enumerable: false,
+      value: Object.freeze<IPartSpacePreparation>({
         root: rootMemo,
         owns,
         layoutAnchors: layoutAnchorCache,
@@ -464,7 +456,7 @@ function resolve(
         detail: input.detail,
         formsOf: input.formsOf,
       }),
-    ) as unknown as IAutoMovieGeometryPartSpaceCompiled;
+    });
   }
   return compiled;
 
@@ -651,7 +643,8 @@ function resolve(
           stationAnchorsMap.set(stationPathKey([childName]), { position: cw.translation, rotation: cw.rotation });
         }
         const stationSolids: { readonly id: string; readonly bounds: IAutoMovieWorldBounds }[] = [];
-        for (let oi: number = occStart; oi < occurrences.length; ++oi) {
+        const needsBounds: boolean = worldStations.some((station) => station.clearArea !== undefined);
+        for (let oi: number = occStart; needsBounds && oi < occurrences.length; ++oi) {
           const occ = occurrences[oi]!;
           if (!occ.activeStatic) continue;
           for (const solidList of Object.values(occ.compiled.solids)) {
@@ -2399,6 +2392,40 @@ function resolve(
     return false;
   }
 
+  // A target can be read before its space is visited. Follow the bound
+  // declarations, keeping a literal key only where that member has its own
+  // space. A null member denotes a template, even under another template.
+  function bindingKey(path: readonly string[]): string {
+    const known = scopeKeys.get(path);
+    if (known !== undefined) return known;
+    let space = boundSpace.space;
+    const keys: (string | null)[] = [];
+    for (let i = 0; i < path.length; ++i) {
+      let names = childrenByName.get(space);
+      if (!names) {
+        names = new Map();
+        for (const child of space.children ?? [])
+          if (!names.has(child.name)) names.set(child.name, child);
+        childrenByName.set(space, names);
+      }
+      const name = path[i]!;
+      const child = names.get(name);
+      if (!child) return JSON.stringify(path);
+      keys.push(name);
+      space = child.space;
+      if ("repeat" in child && child.repeat) {
+        const key = path[++i]!;
+        const { byKey } = child.repeat;
+        const own = byKey && Object.hasOwn(byKey, key) ? byKey[key]?.space : undefined;
+        keys.push(own ? key : null);
+        if (own) space = own;
+      }
+    }
+    const result = JSON.stringify(keys);
+    scopeKeys.set(path, result);
+    return result;
+  }
+
   function assemble(
     root: IAutoMoviePartUse,
     path: readonly string[],
@@ -2409,18 +2436,18 @@ function resolve(
     readonly source: IAutoMovieGeometryPartCompiled | null;
   } {
     const { resolve, resolveCompiled, resolveCopy, formsOf, detail } = input;
-    const scopeVars = ownerSpacePath !== undefined
-      ? (boundSpace.scopes.get(JSON.stringify(ownerSpacePath)) ??
-          (ownerSpacePath.length > 0
-            ? boundSpace.scopes.get(JSON.stringify(ownerSpacePath.slice(0, -1)))
-            : undefined))
+    const scopeVars = ownerSpacePath !== undefined && boundSpace.scopes.size
+      ? boundSpace.scopes.get(bindingKey(ownerSpacePath))
       : undefined;
     let scopeEntry = scopeVars !== undefined ? scopeBindingCache.get(scopeVars) : undefined;
     if (scopeVars !== undefined && scopeEntry === undefined) {
       const hasValues: boolean = Object.keys(scopeVars.values).length > 0;
       scopeEntry = hasValues
         ? {
-            key: JSON.stringify({ v: scopeVars.values, u: scopeVars.units }),
+            // Preserve signed zero and open bounds. String tokens occur only in
+            // the numeric dictionary, separately from authored unit strings.
+            key: JSON.stringify([Object.entries(scopeVars.values).map(([name, value]) =>
+              [name, Object.is(value, -0) ? "-0" : String(value)]), scopeVars.units]),
             bindings: { ...input.bindings, ...scopeVars.values },
             units: { ...input.units, ...scopeVars.units },
           }
@@ -2692,7 +2719,7 @@ function layOwn(space: IAutoMoviePartSpace): IOwn {
     paths.add(key);
     let outer: IAutoMovieVector2[];
     if ("type" in cut) {
-      const { width, height } = cut;
+      const { width, height, sill = 0 } = cut;
       for (const field of ["width", "height"] as const) {
         const dimension = cut[field];
         if (typeof dimension === "number" && dimension <= 0)
@@ -2704,10 +2731,22 @@ function layOwn(space: IAutoMoviePartSpace): IOwn {
           });
       }
       // A failed binding has already reported its expression.
-      if (typeof width !== "number" || typeof height !== "number" || width <= 0 || height <= 0)
+      if (typeof width !== "number" || typeof height !== "number" || typeof sill !== "number" ||
+          width <= 0 || height <= 0)
         continue;
       const half: number = width / 2;
-      outer = [{ x: -half, y: 0 }, { x: half, y: 0 }, { x: half, y: height }, { x: -half, y: height }];
+      const top: number = sill + height;
+      // The sum can overflow or round back to the sill before ring validation.
+      if (top === Infinity || top === sill) {
+        faults.push({
+          kind: "range",
+          segments: ["openings", i, "cut", "height"],
+          reason: "The top of the opening must be representable above its sill.",
+          value: height,
+        });
+        continue;
+      }
+      outer = [{ x: -half, y: sill }, { x: half, y: sill }, { x: half, y: top }, { x: -half, y: top }];
     } else {
       const rawCut = cut as readonly (readonly [number, number])[];
       outer = rawCut.map(([x, y]) => ({ x, y }));

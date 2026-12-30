@@ -31,7 +31,7 @@ import { sampleLaw } from "./sampleLaw";
  */
 export function shoulderBorder(
   side: "left" | "right",
-  girdle: IGirdleLaw | null,
+  girdle: ISweep | null,
 ): IAutoMovieRigJointBall.IBorder {
   const { rotation, axis } = armBall(side);
   const { axes, border, reach: farthest } = HUMAN_JOINT_LIMITS[`${side}UpperArm`]!.swingTwist!;
@@ -152,6 +152,11 @@ export function shoulderBorder(
       ),
     );
   }
+}
+
+interface ISweep {
+  readonly axes: readonly Pick<IGirdleLaw["axes"][number], "direction">[];
+  readonly coupling: Pick<IGirdleLaw["coupling"], "from" | "rows">;
 }
 
 /** Degrees between two looks along a way from the pole. The measured border has no finer notch. */

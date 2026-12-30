@@ -12,6 +12,7 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { holdsChoice } from "../family/holdsChoice";
+import { expandTubeIntervals } from "../model-form/expandTubeIntervals";
 import type { ModelIssues } from "../model-runtime/ModelIssues";
 import { COMMON_MATERIALS } from "../physical-material/COMMON_MATERIALS";
 import { roundCounts } from "../primitive-meshing/roundCounts";
@@ -255,7 +256,8 @@ export function resolvePartLayers<TShape extends IAutoMovieModelShape>(props: {
       }
       expandedShape = { ...shape, radius: rIn };
     } else if (shape.type === "tube") {
-      const stations = shape.stations;
+      const stations = issues.attempt("model.form", [...layersPath.slice(0, -1), "element", "shape", "stations"],
+        () => expandTubeIntervals(shape.stations)) ?? [];
       let prefix: number = 0;
       for (const { layer, path } of wholeCovers) {
         const nextPrefix: number = prefix + layer.thickness;
@@ -306,7 +308,7 @@ export function resolvePartLayers<TShape extends IAutoMovieModelShape>(props: {
         }
         prefix = nextPrefix;
       }
-      expandedShape = {
+      if (stations.length) expandedShape = {
         ...shape,
         stations: stations.map((st) => ({
           ...st,

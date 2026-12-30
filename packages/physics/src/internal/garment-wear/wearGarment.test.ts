@@ -85,6 +85,69 @@ test("a patch comes to rest on what lies below it, at the distance that it keeps
   }
 });
 
+test("a button and an overlay pull separate faces into contact without welding their centres", (): void => {
+  const panel = patch.pattern.panels[0]!;
+  const placed = patch.placements.patch!;
+  const cloth = patch.topology!;
+  const given: IAutoMovieGarmentSolver.IWearSupport = {
+    ...support, wearer: { positions: [], indices: [], joints: {} }, gravity: { x: 0, y: 0, z: 0 },
+  };
+  for (const plies of [1, 3])
+    for (const fastening of ["open", "button", "overlay"]) {
+      const button = fastening !== "overlay";
+      const cut: IAutoMovieGarmentCut = {
+        ...patch,
+        pattern: { panels: [panel, { ...panel, id: "lap" }] },
+        placements: {
+          patch: placed,
+          lap: { ...placed, translation: { ...placed.translation, y: placed.translation.y + 0.01 } },
+        },
+        closures: button ? [{ id: "button", left: { panel: "patch", point }, right: { panel: "lap", point } }] : [],
+        topology: {
+          ...cloth, flat: [...flat, ...flat], panels: [...cloth.panels, ...flat.map(() => "lap")],
+          particles: [...cloth.particles, ...cloth.particles.map((row) => row + 5)],
+          indices: [...cloth.indices, ...cloth.indices.map((row) => row + 5)],
+          masses: [...cloth.masses, ...cloth.masses.map((mass) => plies * mass)],
+          plies: [...flat.map(() => 1), ...flat.map(() => plies)],
+          ...(button
+            ? { closures: [{ id: "button", left: 4, right: 9 }] }
+            : { overlays: [{ id: "lap", above: [9], below: [4], side: "outer" as const }] }),
+        },
+      };
+      const fit = AutoMoviePhysicsGarment.wear(cut, {
+        ...given, fastened: fastening === "button" ? ["button"] : [],
+      }, left, []);
+      assert.ok(fit.success, JSON.stringify(fit));
+      assert.deepEqual(fit.warnings ?? [], []);
+      const { positions } = fit.value;
+      const gap: number = positions[3 * 9 + 1]! - positions[3 * 4 + 1]!;
+      const thickness: number = (1 + plies) * fabric.thickness / 2;
+      const details = JSON.stringify({ fastening, plies, gap, thickness });
+      if (fastening === "open") assert.ok(Math.abs(gap - 0.01) <= 1e-12, details);
+      else assert.ok(gap >= thickness && gap <= thickness + fabric.thickness / 2, details);
+
+      if (fastening !== "button") continue;
+      // The upper panel must slide as it lands. An initial slant makes
+      // following only the tangent plane pull the button out of its cloth.
+      for (const x of [0.01, 0.02]) {
+        const lap = cut.placements.lap!;
+        const tilted = AutoMoviePhysicsGarment.wear({
+          ...cut,
+          placements: { ...cut.placements, lap: { ...lap, translation: { ...lap.translation, x } } },
+        }, { ...support, fastened: ["button"] }, left, []);
+        assert.ok(tilted.success, tilted.success ? "" : JSON.stringify(tilted.errors));
+        assert.deepEqual(tilted.warnings ?? [], []);
+        const moved = tilted.value.positions;
+        const distance = AutoMovieGeometryMath.hypot(
+          moved[27]! - moved[12]!, moved[28]! - moved[13]!, moved[29]! - moved[14]!,
+        );
+        assert.ok(Math.abs(distance - thickness - fabric.thickness / 4) < 1e-12);
+        assert.ok(moved[28]! - moved[13]! >= thickness);
+        assert.ok(tilted.value.extension <= support.stretch);
+      }
+    }
+});
+
 test("two separated panels close before the joined sheet settles under gravity", (): void => {
   const panel = patch.pattern.panels[0]!;
   const placed = patch.placements.patch!;

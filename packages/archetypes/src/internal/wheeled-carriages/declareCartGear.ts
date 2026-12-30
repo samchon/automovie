@@ -98,6 +98,7 @@ export function declareCartGear(gear: ICartGear): ICartForm[] {
         },
         { parts: ["pole", "pole-pin", "hound-left", "hound-right"], depth: scaled(0.5, hound) },
       ],
+      opposed: ["frontAxle"],
       joints: [
         {
           id: "frontAxle",

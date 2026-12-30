@@ -8,7 +8,9 @@ import { HUMAN_MOUTH_CLOSED } from "../internal/head/mouth/HUMAN_MOUTH_CLOSED";
 import { F1_PARAMETERS } from "./F1_PARAMETERS";
 import { buildExplicitModelScene } from "./buildExplicitModelScene";
 import { HUMAN_SHAPE_REGIONS } from "./capture/HUMAN_SHAPE_REGIONS";
+import { bareHumanParameters } from "./capture/bareHumanParameters";
 import { ownHumanShapeFace } from "./capture/ownHumanShapeFace";
+import { HUMAN_CAST } from "./capture/people/HUMAN_CAST";
 import { reportHumanInspection } from "./capture/reportHumanInspection";
 import { subjects } from "./shapeSubjects";
 
@@ -40,6 +42,14 @@ test("capture without props offers the same named adult shapes as direct inspect
   assert.equal(typeof offered["imani.shape.trunk"]?.create, "function");
   assert.equal(typeof offered["shape"]?.create, "function");
   assert.deepEqual(Object.keys(subjects(F1_PARAMETERS)), Object.keys(HUMAN_SHAPE_REGIONS));
+});
+
+test("the capture host accepts a measured adult with the model's accuracy", () => {
+  const parameters = bareHumanParameters(HUMAN_CAST.caio!.parameters);
+  const offer = (accuracy: number) => subjects({ parameters, construction: { accuracy } });
+  assert.deepEqual(Object.keys(offer(0.00023)), Object.keys(subjects(parameters)));
+  for (const accuracy of [0, -0.0001, NaN, Infinity])
+    assert.throws(() => offer(accuracy), /Invalid construction tolerance/u);
 });
 
 function exampleScene() {
@@ -98,6 +108,24 @@ function exampleScene() {
   };
   return buildExplicitModelScene(model);
 }
+
+test("capture preserves each construction witness in assembly order across a seal", () => {
+  const drawn = exampleScene();
+  try {
+    const notes = [
+      { node: "noseRim.right", contract: "crossing", detail: "Miss on alar.right." },
+      { node: "skin", contract: "clearance", detail: "Before sealing on shoulder." },
+      { node: "skin", contract: "clearance", detail: "After sealing on indextoe.web." },
+    ];
+    const inspected = reportHumanInspection(drawn, "shape", [], notes);
+    const { scene, camera, width, height } = drawn;
+    const { findings } = inspected.inspectPlaced!({ scene, camera, width, height, mode: "capture", time: { filmTime: 0 } });
+    assert.deepEqual(findings.map(({ check, key, code, paths, message }) => [check, key, code, paths, message]),
+      notes.map(({ node, contract, detail }, i) => ["human.construction", String(i), contract, [node], detail]));
+  } finally {
+    drawn.dispose?.();
+  }
+});
 
 test("shape inspection keeps input, construction and settled pose findings on every sample", () => {
   const drawn = exampleScene();

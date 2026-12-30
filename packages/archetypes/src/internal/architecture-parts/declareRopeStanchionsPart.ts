@@ -5,10 +5,12 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { AutoMovieArchetypeRopeStanchions as RopeStanchions } from "../../models/architecture/structure/AutoMovieArchetypeRopeStanchions";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
+import { saggingRope } from "../mounted-fixtures/saggingRope";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
@@ -20,11 +22,12 @@ import { dressOf } from "../sport-parts/dressOf";
 import { gripSite } from "./gripSite";
 import { pointSite } from "./pointSite";
 
-type Dimension = RopeStanchions.Dimension;
+type Dimension = RopeStanchions.Dimension | "gripLength";
 type Measure = IStandingBodies.Measure;
 
 const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
   base: "m",
+  gripLength: "m",
   height: "m",
   length: "m",
   mass: "kg",
@@ -34,14 +37,14 @@ const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
   sag: "m",
 };
 
-/** Share of the rope span that stays level enough to grip at the bottom of a sagging rope. */
-const LEVEL_SHARE: number = 1 / 9;
+/** Reference hand grip span at the bottom of a sagging rope, metres. */
+const DEFAULT_SAG_GRIP: number = 0.1;
 
 /** Declare two freestanding stanchions connected by a straight or sagging rope as a reusable part. */
 export function declareRopeStanchionsPart(
   params: RopeStanchions.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const { sag: statedSag, colors: chosen, ...stated } = params;
+  const { sag: statedSag, gripLength: statedGrip, colors: chosen, ...stated } = params;
   const colors = { ...FIXTURE_COLORS.ropeStanchions, ...chosen };
   const slack: boolean = statedSag !== undefined;
   const measured = "Measure the rope stanchion component in metres.";
@@ -50,32 +53,55 @@ export function declareRopeStanchionsPart(
     height: authoredLimit("m", measured),
     base: authoredLimit("m", measured),
     ropeDiameter: authoredLimit("m", measured),
+    gripLength: authoredLimit("m", "Measure the rope grip span in metres."),
     post: { ...authoredLimit("m", measured), maximum: "length", open: "both" },
     plate: { ...authoredLimit("m", measured), maximum: "height", open: "both" },
     mass: authoredLimit("kg", "Weigh the rope stanchions in kilograms."),
     ...(slack ? { sag: authoredLimit("m", "The rope hangs below its ends.") } : {}),
   };
-  const constraints: IAutoMovieModelConstraint<Dimension>[] = slack
-    ? [
-        {
-          terms: { height: 1, ropeDiameter: -1, sag: -1 },
-          minimum: 0,
-          reason: "The rope hangs clear of the ground.",
-        },
-      ]
-    : [];
+  const constraints: IAutoMovieModelConstraint<Dimension>[] = [
+    {
+      terms: { length: 1, post: -1, gripLength: -1 },
+      minimum: 0,
+      reason: "The rope grip span fits between the posts.",
+    },
+    ...(slack
+      ? [
+          {
+            terms: { height: 1, ropeDiameter: -1, sag: -1 },
+            minimum: 0,
+            reason: "The rope hangs clear of the ground.",
+          },
+        ]
+      : []),
+  ];
   return declareDrawnPart<Dimension>(
     {
       family: "ropeStanchions",
       units: UNITS,
       limits,
+      laws:
+        !slack && statedGrip === undefined
+          ? {
+              gripLength: {
+                operator: "-",
+                left: { dimension: "length" },
+                right: { dimension: "post" },
+              },
+            }
+          : {},
       constraints,
     },
     sized<Dimension>(RopeStanchions.REFERENCE, {
       ...stated,
       ...(slack ? { sag: statedSag } : {}),
+      ...(statedGrip !== undefined
+        ? { gripLength: statedGrip }
+        : slack
+          ? { gripLength: DEFAULT_SAG_GRIP }
+          : {}),
     }),
-    ({ base, height, length, mass, plate, post, ropeDiameter, sag }) => {
+    ({ base, gripLength, height, length, mass, plate, post, ropeDiameter, sag }) => {
       const baseRadius: Measure = M.times(0.5, base);
       const postRadius: Measure = M.times(0.5, post);
       const ropeRadius: Measure = M.times(0.5, ropeDiameter);
@@ -88,7 +114,7 @@ export function declareRopeStanchionsPart(
         ["leftPost", "leftEnd", 1],
         ["rightPost", "rightEnd", -1],
       ] as const) {
-        const x: Measure = M.times(0.5 * sign, length);
+        const x: Measure = M.times(M.times(0.5, sign), length);
         solids[`${id}-base`] = {
           shape: roundRod(plate, baseRadius),
           at: [x, 0, baseRadius],
@@ -122,11 +148,7 @@ export function declareRopeStanchionsPart(
               type: "path",
               radius: ropeRadius,
               round: true,
-              points: [
-                { x: M.times(-0.5, run), y: sag, z: 0 },
-                { bow: { x: 0, y: M.times(-1, sag) } },
-                { x: M.times(0.5, run), y: sag, z: 0 },
-              ],
+              points: saggingRope(run, sag),
             },
             at: [0, M.less(ropeY, sag), baseRadius],
             material: "fabric",
@@ -142,13 +164,14 @@ export function declareRopeStanchionsPart(
             weight: { type: "allocated" },
           };
       sites.rope = gripSite(
-        slack ? M.times(LEVEL_SHARE, run) : run,
+        gripLength,
         ropeRadius,
         [0, slack ? M.less(ropeY, sag) : ropeY, baseRadius],
         facing("+y", "+x"),
       );
       return declareStandingBodies({
         base: "body",
+        rig: { symmetries: sidesAlike([["leftPost", "rightPost"], ["leftEnd", "rightEnd"]]) },
         bodies: { body: { solids, sites } },
         totalKg: mass,
       });

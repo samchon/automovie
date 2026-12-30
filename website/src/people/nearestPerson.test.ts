@@ -33,6 +33,23 @@ test("a finished person is the nearest to their own figure", (): void => {
   for (const person of PEOPLE) assert.equal(nearestPerson(person, PEOPLE), person);
 });
 
+test("a slider edit scores each eligible person at most once and keeps the first tie", () => {
+  for (const count of [4, 8]) {
+    const reads = Array<number>(count).fill(0);
+    const offered = Array.from({ length: count }, (_, i) => ({
+      ...PEOPLE[0]!, id: String(i),
+      get weight() {
+        ++reads[i]!;
+        return 60 + 2 * i;
+      },
+    }));
+    const figure = { ...PEOPLE[0]!, weight: 63 };
+    const other = { ...PEOPLE[2]!, get weight(): number { return assert.fail("scored the other sex"); } };
+    assert.equal(nearestPerson(figure, [other, ...offered]), offered[1]);
+    assert.ok(reads.every((n) => n <= 1), JSON.stringify(reads));
+  }
+});
+
 test("the nearest person has the asked sex, however far the rest lies", (): void => {
   assert.equal(nearestPerson({ sex: "male", age: 30, height: 170, weight: 60 }, PEOPLE).id, "c");
 });

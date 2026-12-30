@@ -22,5 +22,5 @@ export interface IAutoMovieStagingCoupling extends IAutoMovieCompilerNode {
   /** The tie, without the `holds` of a rig, which tells what a gear inside of one body bears. */
   readonly tie:
     | Omit<IAutoMovieRigCouplingSum<IAutoMovieStagingCouplingMember>, "id" | "holds">
-    | Omit<IAutoMovieRigCouplingTable<IAutoMovieStagingCouplingMember>, "id" | "holds">;
+    | Omit<IAutoMovieRigCouplingTable<IAutoMovieStagingCouplingMember>, "id" | "holds" | "closed">;
 }

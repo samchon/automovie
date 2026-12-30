@@ -10,18 +10,12 @@ import type { IChangingShapes } from "./IChangingShapes";
 import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePart } from "./IClearancePart";
 import type { IClearancePose } from "./IClearancePose";
+import type { IResolvedLink } from "./IResolvedLink";
 import { boundPartTravel } from "./boundPartTravel";
 import { clearanceFault } from "./clearanceFault";
 import { prepareClearancePart } from "./prepareClearancePart";
 import { proofFault } from "./proofFault";
 import { upperSum } from "./upperSum";
-
-interface IResolvedLink {
-  readonly part: IClearancePart;
-  readonly solids: readonly IAutoMovieRigSolid[];
-  readonly fault: string | null;
-  readonly dynamic: boolean;
-}
 
 interface IResolvedPair {
   readonly pair: IClearancePair;
@@ -52,18 +46,24 @@ export function prepareChangingShapes(
   onError: (
     error: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>,
   ) => void,
+  domain?: readonly AutoMoviePhysicsClearanceProof.IRange[],
 ): IChangingShapes {
-  const prepareLinks = AutoMoviePhysicsClearancePreparing.prepareSelections();
-  const bySolids: Map<readonly IAutoMovieRigSolid[], IPreparedEntry> = new Map();
-  const byLinkPart: Map<number, Map<readonly IAutoMovieRigSolid[], IResolvedLink>> =
-    new Map();
+  let prepareLinks: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections> | undefined;
+  let bySolids: Map<readonly IAutoMovieRigSolid[], IPreparedEntry> | undefined;
+  let byLinkPart: Map<number, Map<readonly IAutoMovieRigSolid[], IResolvedLink>> | undefined;
   const staticLinks: (IResolvedLink | undefined)[] = new Array(links.length);
-  const poseCache: Map<IClearancePose, Map<number, IResolvedLink | null>> = new Map();
+  const owner = Symbol();
   const staticPairCache: Map<IClearancePair, IResolvedPair> = new Map();
-  const resolvedPairCache: Map<
+  // A common carrier may demand the root shape before either endpoint
+  // is placed. Transfer that exact query to the walk, including null.
+  let start: Float64Array | undefined;
+  let end: Float64Array | undefined;
+  let roots: Map<number, IRootShape> | undefined;
+  let spans: Map<number, IChange> | undefined;
+  let resolvedPairCache: Map<
     IClearancePair,
     { entries: number; byA: Map<IResolvedLink, Map<IResolvedLink, IResolvedPair>> }
-  > = new Map();
+  > | undefined;
 
   function staticLinkOf(link: number, fallback: IClearancePart): IResolvedLink {
     const existing: IResolvedLink | undefined = staticLinks[link];
@@ -81,7 +81,12 @@ export function prepareChangingShapes(
   function staticPairOf(pair: IClearancePair): IResolvedPair {
     let cached: IResolvedPair | undefined = staticPairCache.get(pair);
     if (cached === undefined) {
-      cached = { pair, fault: null };
+      cached = {
+        pair,
+        fault: pair.type === "measured" ? null : computePairFault(
+          pair, staticLinkOf(pair.a.link, pair.a), staticLinkOf(pair.b.link, pair.b),
+        ),
+      };
       staticPairCache.set(pair, cached);
     }
     return cached;
@@ -92,32 +97,32 @@ export function prepareChangingShapes(
     pose: IClearancePose,
     fallback: IClearancePart,
   ): IResolvedLink {
-    let perPose = poseCache.get(pose);
-    if (perPose === undefined) {
-      perPose = new Map();
-      poseCache.set(pose, perPose);
-    }
+    // A proof may finish thousands of spans while others are still open.
+    // Keep the answers with the placement, never a list of past placements.
+    if (pose.resolved?.owner !== owner)
+      pose.resolved = { owner, links: new Map() };
+    const perPose = pose.resolved.links;
     const cached = perPose.get(link);
     if (cached !== undefined) {
       return cached ?? staticLinkOf(link, fallback);
     }
-    const rawSolids: readonly IAutoMovieRigSolid[] | null = shapes.solids(
-      link,
-      pose.at,
-    );
-    if (rawSolids === null) {
+    const initial = roots?.get(link)?.initial;
+    const rawSolids: readonly IAutoMovieRigSolid[] | null =
+      initial !== undefined && samePoint(pose.at, start!) ? initial : shapes.solids(link, pose.at);
+    if (rawSolids === null || rawSolids === links[link]!.solids) {
       perPose.set(link, null);
       return staticLinkOf(link, fallback);
     }
-    let perLink = byLinkPart.get(link);
+    let perLink = byLinkPart?.get(link);
     if (perLink === undefined) {
       perLink = new Map();
-      byLinkPart.set(link, perLink);
+      (byLinkPart ??= new Map()).set(link, perLink);
     }
     let resolved = perLink.get(rawSolids);
     if (resolved === undefined) {
-      let entry = bySolids.get(rawSolids);
+      let entry = bySolids?.get(rawSolids);
       if (entry === undefined) {
+        prepareLinks ??= AutoMoviePhysicsClearancePreparing.prepareSelections();
         const prepared = prepareLinks({
           links: [{ parent: -1, line: links[link]!.line, solids: rawSolids }],
         });
@@ -133,7 +138,7 @@ export function prepareChangingShapes(
           fault: prepFault,
           errors: prepErrors,
         };
-        bySolids.set(rawSolids, entry);
+        (bySolids ??= new Map()).set(rawSolids, entry);
       }
       for (const error of entry.errors) {
         const segments =
@@ -159,13 +164,36 @@ export function prepareChangingShapes(
     from: Float64Array,
     to: Float64Array,
   ): number {
+    // A singleton still needs its actual solids, but no travel envelope.
+    if (from === to || (from.length === 1 && from[0] === to[0])) return 0;
+    const root: IRootShape | undefined = roots?.get(link);
+    if (root && (root.change === 0 || (samePoint(from, start!) && samePoint(to, end!))))
+      return root.change;
+    if (from.length !== 1) return shapes.change(link, from, to);
+    // Split spans reuse both endpoints. Keep only the current scalar
+    // interval for each link, never the mutable coordinate arrays.
+    const previous: IChange | undefined = spans?.get(link);
+    if (previous) {
+      if (Object.is(previous.from, from[0]) && Object.is(previous.to, to[0]))
+        return previous.change;
+      // Independent roots skipped the carrier check. A zero bound first
+      // established by the full time span also covers every subdivision.
+      if (previous.change === 0 && domain?.length === 1 &&
+        Object.is(previous.from, domain[0]!.from) && Object.is(previous.to, domain[0]!.to))
+        return 0;
+    }
     const delta: number = shapes.change(link, from, to);
-    if (delta >= 0) return delta;
-    return -1;
+    if (previous) {
+      previous.from = from[0]!;
+      previous.to = to[0]!;
+      previous.change = delta;
+    } else (spans ??= new Map()).set(link, { from: from[0]!, to: to[0]!, change: delta });
+    return delta;
   }
 
-  let orthFrom: Float64Array = new Float64Array(0);
-  let orthTo: Float64Array = new Float64Array(0);
+  // A time walk never needs scratch for the orthants of a parameter box.
+  let orthFrom: Float64Array | undefined;
+  let orthTo: Float64Array | undefined;
   const varyingAxes: number[] = [];
 
   function readBoxChange(
@@ -174,14 +202,16 @@ export function prepareChangingShapes(
     from: Float64Array,
     to: Float64Array,
   ): number {
+    if (roots?.get(link)?.change === 0) return 0;
     const dim: number = from.length;
     varyingAxes.length = 0;
     for (let k: number = 0; k < dim; ++k) {
       if (from[k]! < to[k]!) varyingAxes.push(k);
     }
     const varying: number = varyingAxes.length;
-    if (varying === 0 || varying > 4) return readChange(link, from, to);
-    if (orthFrom.length !== dim) {
+    if (varying === 0) return 0;
+    if (varying > 4) return readChange(link, from, to);
+    if (!orthFrom || !orthTo || orthFrom.length !== dim) {
       orthFrom = new Float64Array(dim);
       orthTo = new Float64Array(dim);
     }
@@ -209,15 +239,6 @@ export function prepareChangingShapes(
     return best;
   }
 
-  function growBall(ball: Float64Array, pad: number): Float64Array {
-    return Float64Array.of(
-      ball[0]!,
-      ball[1]!,
-      ball[2]!,
-      upperSum(ball[3]!, pad),
-    );
-  }
-
   function computePairFault(
     pair: IClearancePair,
     a: IResolvedLink,
@@ -228,20 +249,28 @@ export function prepareChangingShapes(
     if (b.fault !== null) return b.fault;
     if (a.solids.length === 0 || b.solids.length === 0)
       return `Link ${a.solids.length === 0 ? pair.a.link : pair.b.link} has no solid.`;
-    if (!a.dynamic && !b.dynamic) return null;
     let fault: string | null = clearanceFault(pair.type, a.solids, b.solids);
     if (fault === null && pair.type === "apart") {
-      fault = proofFault(
-        { type: pair.type, a: pair.a.link, b: pair.b.link, gap: pair.gap },
-        a.part,
-        b.part,
-        slack,
-      );
+      fault = proofFault(pair.gap, a.solids, b.solids, slack);
     }
     return fault;
   }
 
   return {
+    isFixedLocal(link: number): boolean {
+      if (!domain) return false;
+      const known = roots?.get(link);
+      if (known) return known.local;
+      start ??= Float64Array.from(domain, (range) => range.from);
+      end ??= Float64Array.from(domain, (range) => range.to);
+      const change: number = samePoint(start, end) ? 0 : shapes.change(link, start, end);
+      const initial = change === 0 ? shapes.solids(link, start) : undefined;
+      const local: boolean = change === 0 &&
+        !(initial ?? links[link]!.solids).some((solid) => solid.kind === "terrain");
+      (roots ??= new Map()).set(link, { change, initial, local });
+      return local;
+    },
+
     resolvePair(
       pair: IClearancePair,
       pose: IClearancePose,
@@ -249,9 +278,9 @@ export function prepareChangingShapes(
       if (pair.type === "measured") return staticPairOf(pair);
       const a: IResolvedLink = resolveLink(pair.a.link, pose, pair.a);
       const b: IResolvedLink = resolveLink(pair.b.link, pose, pair.b);
-      if (!a.dynamic && !b.dynamic && a.part === pair.a && b.part === pair.b && a.solids.length > 0 && b.solids.length > 0)
+      if (!a.dynamic && !b.dynamic)
         return staticPairOf(pair);
-      let perPair = resolvedPairCache.get(pair);
+      let perPair = resolvedPairCache?.get(pair);
       if (perPair !== undefined) {
         const hit: IResolvedPair | undefined = perPair.byA.get(a)?.get(b);
         if (hit !== undefined) return hit;
@@ -282,7 +311,7 @@ export function prepareChangingShapes(
               };
       if (perPair === undefined) {
         perPair = { entries: 0, byA: new Map() };
-        resolvedPairCache.set(pair, perPair);
+        (resolvedPairCache ??= new Map()).set(pair, perPair);
       }
       if (perPair.entries < MAX_RESOLVED_PAIRS_PER_PAIR) {
         let byB = perPair.byA.get(a);
@@ -309,24 +338,16 @@ export function prepareChangingShapes(
       if (change < 0) return -1;
       if (change === Infinity) return Infinity;
       const a: IResolvedLink = resolveLink(part.link, from, part);
-      const activePart: IClearancePart =
-        !a.dynamic && change === 0
-          ? part
-          : {
-              ...a.part,
-              ball: change === 0 ? a.part.ball : growBall(a.part.ball, change),
-              axes: null,
-              spins: false,
-            };
       const rigid: number = boundPartTravel(
         links,
-        activePart,
+        a.part,
         common,
         from.places,
         to.places,
         moves,
         scratch,
         turnsCheck,
+        a.dynamic || change !== 0 ? change : undefined,
       );
       if (rigid < 0) return -1;
       if (rigid === Infinity) return Infinity;
@@ -349,24 +370,16 @@ export function prepareChangingShapes(
       if (change < 0) return -1;
       if (change === Infinity) return Infinity;
       const current: IResolvedLink = resolveLink(part.link, pose, part);
-      const activePart: IClearancePart =
-        !current.dynamic && change === 0
-          ? part
-          : {
-              ...current.part,
-              ball: change === 0 ? current.part.ball : growBall(current.part.ball, change),
-              axes: null,
-              spins: false,
-            };
       const rigid: number = boundPartTravel(
         links,
-        activePart,
+        current.part,
         common,
         pose.places,
         pose.places,
         moves,
         scratch,
         turnsCheck,
+        current.dynamic || change !== 0 ? change : undefined,
       );
       if (rigid < 0) return -1;
       if (rigid === Infinity) return Infinity;
@@ -411,4 +424,23 @@ export function prepareChangingShapes(
       );
     },
   };
+}
+
+interface IRootShape {
+  readonly change: number;
+  readonly initial: readonly IAutoMovieRigSolid[] | null | undefined;
+  readonly local: boolean;
+}
+
+interface IChange {
+  from: number;
+  to: number;
+  change: number;
+}
+
+function samePoint(point: Float64Array, expected: Float64Array): boolean {
+  if (point.length !== expected.length) return false;
+  for (let i = 0; i < expected.length; ++i)
+    if (!Object.is(point[i], expected[i])) return false;
+  return true;
 }

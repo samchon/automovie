@@ -22,7 +22,7 @@ export function playedCue(
   if (entry === undefined)
     throw new Error("Unknown event occurrence " + event.entryId);
   const staging: ReturnType<IAutoMovieProductionReader["staging"]> =
-    plays?.get(event.entryId) ?? reader.staging(event.entryId);
+    plays?.read(event.entryId) ?? reader.staging(event.entryId);
   const known: IAutoMovieStagedMotion["bodies"] = staging.success
     ? staging.value.motion.bodies
     : [];

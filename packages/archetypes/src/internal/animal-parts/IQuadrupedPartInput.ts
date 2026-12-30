@@ -30,7 +30,7 @@ export interface IQuadrupedPartInput {
   /** The heart girth, metres. */
   readonly girth: IStandingBodies.Measure;
 
-  /** Kilograms of the whole animal with everything it wears. */
+  /** Kilograms of the whole animal with everything it wears and without its attachments. */
   readonly massKg: IStandingBodies.Measure;
 
   /** Radii that `body` states by name, metres. */

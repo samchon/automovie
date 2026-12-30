@@ -3,7 +3,6 @@ import type {
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
-import { scale } from "../vectors/vector3";
 import type { ModelIssues } from "./ModelIssues";
 import { prepareFillRoom } from "./prepareFillRoom";
 
@@ -91,17 +90,7 @@ export function resolveFillOutput(
       );
       return null;
     }
-    const { room, indices, positions, up } = prepared;
-    let low: number = Infinity;
-    for (let i: number = 0; i < indices.length; ++i) {
-      const point: number = indices[i]!;
-      const height: number =
-        up.x * positions[3 * point]! +
-        up.y * positions[3 * point + 1]! +
-        up.z * positions[3 * point + 2]!;
-      if (height < low) low = height;
-    }
-    share = low === Infinity ? 0 : room.holds(up, scale(up, low + depth));
+    share = prepared.shareAtDepth(depth);
   } else {
     if (shareInput! < 0 || shareInput! > 1) {
       issues.tell(

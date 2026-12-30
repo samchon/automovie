@@ -27,7 +27,8 @@ export function declareCueTablePart(
   const length: Measure = input.length ?? bandMiddle(CUE_TABLE_BANDS.length!);
   const height: Measure = input.height ?? bandMiddle(CUE_TABLE_BANDS.height!);
   const nose: Measure = input.nose ?? bandMiddle(CUE_TABLE_BANDS.nose!);
-  const ballDiameter: Measure = input.ballDiameter ?? bandMiddle(CUE_TABLE_BANDS.ballDiameter!);
+  const ball = CUE_TABLE_BANDS.ballDiameter;
+  const ballDiameter: Measure = input.ballDiameter ?? M.times(0.5, M.plus(ball.minimum, ball.maximum));
   const rail: Measure = input.rail ?? bandMiddle(CUE_TABLE_BANDS.rail!);
   const mouth: Measure = input.mouth ?? bandMiddle(CUE_TABLE_BANDS.mouth!);
   const sideMouth: Measure = input.sideMouth ?? bandMiddle(CUE_TABLE_BANDS.sideMouth!);
@@ -54,8 +55,8 @@ export function declareCueTablePart(
   const halfRail: Measure = M.times(0.5, rail);
   const halfRun: Measure = M.times(0.5, run);
 
-  const cornerX = (side: 1 | -1): Measure => M.times(side * 0.5, M.less(width, corner));
-  const cornerZ = (end: 1 | -1): Measure => M.times(end * 0.5, M.less(length, corner));
+  const cornerX = (side: 1 | -1): Measure => M.times(M.times(side, 0.5), M.less(width, corner));
+  const cornerZ = (end: 1 | -1): Measure => M.times(M.times(end, 0.5), M.less(length, corner));
 
   const pockets = [
     ["headLeftPocket", cornerX(1), cornerZ(-1)],

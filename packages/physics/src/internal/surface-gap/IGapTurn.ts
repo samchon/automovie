@@ -18,7 +18,7 @@ export interface IGapTurn {
   /** Half of the box along each axis in the world, metres. */
   readonly half: Float64Array;
 
-  /** Half of its diagonal, metres. */
+  /** Greatest distance from the centre to any corner, metres. */
   readonly radius: number;
 
   /** The unit axis of the turn. */

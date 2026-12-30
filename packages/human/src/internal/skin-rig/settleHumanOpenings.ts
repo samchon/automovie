@@ -11,7 +11,7 @@ import { settleHumanOpeningRows } from "./settleHumanOpeningRows";
  * @returns The rows after each opening has been reduced to one rim.
  */
 export function settleHumanOpenings(
-  mesh: Parameters<typeof settleHumanOpeningRows>[0],
+  mesh: Omit<Parameters<typeof settleHumanOpeningRows>[0], "drawing">,
   openings: readonly (readonly string[])[],
   notes: IAutoMovieConstructionDiagnostic[] = [],
 ): Float64Array {

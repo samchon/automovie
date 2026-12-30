@@ -100,6 +100,12 @@ export interface ILooseState {
    */
   marks: Map<number, ILooseMark>;
 
+  /**
+   * What points and pieces of guided cords keep of their analytical round guides, by item index
+   * times the count of guides plus the guide index. Empty when no cord declares round guides.
+   */
+  guideMarks: Map<number, ILooseMark>;
+
   /** Places at which cords touch each other or themselves. */
   laps: readonly ILooseLap[];
 

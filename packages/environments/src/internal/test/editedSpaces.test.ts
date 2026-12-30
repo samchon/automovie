@@ -38,7 +38,7 @@ type Key = keyof typeof xs;
 function read(owner: AutoMovieCompiler, space: IAutoMoviePartSpace, faulty = false) {
   const api = owner.environment;
   const result = api.compile({ id: "grounds", type: "environment", entries: [], space });
-  const errors = result.success ? [] : result.errors.map(({ segments, reason }) => ({ segments, reason }));
+  const errors = result.success ? [] : result.errors.map(({ kind, segments, reason }) => ({ kind, segments, reason }));
   assert.equal(result.success, !faulty, JSON.stringify(errors));
   assert.ok(result.value, JSON.stringify(errors));
   const graph = api.routeGraph(result.value);
@@ -49,6 +49,7 @@ function read(owner: AutoMovieCompiler, space: IAutoMoviePartSpace, faulty = fal
     draws: drawings.value.map(({ placement }) => placement),
     links: graph.value.links.map(({ connectorId, from, to }) => ({ connectorId, from, to })),
     errors,
+    warnings: result.warnings ?? [],
   };
 }
 
@@ -469,11 +470,16 @@ test("WorkLine.compose and Network.compose follow station edits and retain indep
   });
   const failed = edited(owner, net, true);
   assert.equal(failed.links.length, 2);
-  assert.ok(failed.errors.some(({ segments }) => segments.includes("links")));
+  assert.deepEqual(failed.errors.map(({ kind, segments }) => [kind, segments]),
+    [["placement", ["links", "fault", "from"]]], JSON.stringify(failed.errors));
+  assert.deepEqual(failed.warnings, []);
   const replace = (space: IAutoMoviePartSpace) => AutoMovieEnvironmentNetwork.compose({
     id: net.id, links: net.links!.slice(0, 1), nodes: [node("a"), { ...node("b"), space }, node("c")],
   });
   const before = edited(owner, replace(cell));
+  assert.deepEqual(failed.links, before.links);
+  assert.deepEqual(failed.placed, before.placed);
+  assert.deepEqual(failed.draws, before.draws);
   const changed = edited(owner, replace({
     ...cell, places: [taller], ports: { wait: { anchor: ["tower", "mount"], accepts: "both" } },
   }));

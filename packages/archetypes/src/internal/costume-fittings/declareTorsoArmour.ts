@@ -21,7 +21,7 @@ export function declareTorsoArmour(
   const { neck, shoulder, arm, spread } = build.torso;
   const share = (
     of: IArmourShell.Length,
-    factor: number,
+    factor: IArmourShell.Length,
   ): IArmourShell.Length =>
     ({ operator: "*", left: factor, right: of });
   const height = { dimension: "height" } as const;
@@ -29,13 +29,13 @@ export function declareTorsoArmour(
   const depth = { dimension: "depth" } as const;
   const wall = { dimension: "thickness" } as const;
   // A front and a back reach from the neck opening down to the hem, or to the arm openings of mail.
-  const panel = share(height, (mail ? arm : 1) - shoulder);
+  const panel = share(height, { operator: "-", left: mail ? arm : 1, right: shoulder });
   const strap = {
-    width: share(width, (1 - neck) / 2),
+    width: share(width, share({ operator: "-", left: 1, right: neck }, 0.5)),
     height: share(height, shoulder),
   };
   const flank = {
-    height: share(height, 1 - arm),
+    height: share(height, { operator: "-", left: 1, right: arm }),
     depth: { operator: "-", left: depth, right: share(wall, 2) },
   } as const;
   const look = {
@@ -45,7 +45,7 @@ export function declareTorsoArmour(
   const reach = {
     x: share(width, 0.5),
     y: share(height, -0.5),
-    panel: share(height, mail ? 0.5 - arm : -0.5),
+    panel: share(height, mail ? { operator: "-", left: 0.5, right: arm } : -0.5),
     z: share(depth, 0.5),
   };
   const faces = [

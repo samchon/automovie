@@ -54,7 +54,7 @@ export function declareStageSpongeRammerPart(
     woolMass,
   } = size;
 
-  const rammerBody: Measure = times(1 - build.neck, rammerLength);
+  const rammerBody: Measure = times(less(1, build.neck), rammerLength);
   const neckLen: Measure = times(build.neck, rammerLength);
   const staffLen: Measure = less(length, plus(rammerLength, spongeLength));
   const spongeR: Measure = plus(times(0.5, spongeDiameter), loops);
@@ -85,6 +85,7 @@ export function declareStageSpongeRammerPart(
         sponge: rodPiece(spongeR, spongeLength, {
           matter: "fabric",
           kg: woolMass,
+          yields: params.squeeze,
           color: colors.sponge,
           at: [0, less(length, times(0.5, spongeLength)), 0],
         }),

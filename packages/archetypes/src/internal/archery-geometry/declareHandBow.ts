@@ -8,11 +8,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import type { IBowLimbPlace } from "./IBowLimbPlace";
-import { bowLimbCurve } from "./bowLimbCurve";
+
+type Dimension = AutoMovieArchetypeBow.Dimension;
+type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /**
  * A braced bow standing on its lower tip, its string toward `+Z`.
@@ -72,26 +74,22 @@ export function declareHandBow(
     },
     { id: "upperLimb", bend: "upperBend", line: "string-upper", side: 1, hinge },
   ] as const;
-  const curve = bowLimbCurve<AutoMovieArchetypeBow.Dimension>(
-    tip,
-    string,
-    drawLength,
-    build.riser === null ? undefined : hinge,
-  );
-  const place = (
-    side: number,
-    { out, back }: IBowLimbPlace<AutoMovieArchetypeBow.Dimension>,
-  ) => ({ x: 0, y: scaled(side, out), z: back });
-  const bent = (
-    side: number,
-    places: readonly IBowLimbPlace<AutoMovieArchetypeBow.Dimension>[],
-  ) =>
-    ({
-      type: "path",
-      radius,
-      round: true,
-      points: places.map((at) => place(side, at)),
-    }) as const;
+  const reach = difference<Dimension>(tip, hinge);
+  const end = (side: 1 | -1) => ({
+    x: 0, y: scaled<Dimension>(side, reach), z: string,
+  });
+  const bent = (side: 1 | -1, travel: Measure) => ({
+    type: "path",
+    radius,
+    round: true,
+    points: [{ x: 0, y: 0, z: 0 }, end(side)],
+    fixedEnds: {
+      pull: { x: 0, y: 0, z: 1 },
+      offset: hinge,
+      travel,
+      segments: 8,
+    },
+  }) as const;
   return {
     type: "model",
     location,
@@ -108,7 +106,7 @@ export function declareHandBow(
               color: colors.riser,
               shape: {
                 type: "strut",
-                radius: scaled(0.5 * build.riser, depth),
+                radius: scaled<Dimension>(build.riser, radius),
                 from: { part: "grip", offset: { y: lowerHinge } },
                 to: { part: "grip", offset: { y: hinge } },
               },
@@ -122,7 +120,7 @@ export function declareHandBow(
           color: colors.limbs,
           ...look,
           // From its hinge, in the model's axes.
-          shape: bent(limb.side, curve.braced),
+          shape: bent(limb.side, 0),
         }),
       ),
       {
@@ -151,7 +149,7 @@ export function declareHandBow(
             : {
                 operator: "max",
                 left: radius,
-                right: scaled(0.5 * build.riser, depth),
+                right: scaled<Dimension>(build.riser, radius),
               },
       },
     ],
@@ -169,7 +167,7 @@ export function declareHandBow(
       id: limb.bend,
       part: limb.id,
       by: { of: "string" },
-      rows: [{ at: 0 }, { at: draw, shape: bent(limb.side, curve.drawn) }],
+      rows: [{ at: 0 }, { at: draw, shape: bent(limb.side, draw) }],
     })),
     joints: [
       {
@@ -208,7 +206,7 @@ export function declareHandBow(
         id: limb.line,
         color: colors.string,
         radius: build.string,
-        from: { part: limb.id, offset: place(limb.side, curve.braced.at(-1)!) },
+        from: { part: limb.id, offset: end(limb.side) },
         to: { part: "nockingPoint", contact: "nock" },
       }),
     ),

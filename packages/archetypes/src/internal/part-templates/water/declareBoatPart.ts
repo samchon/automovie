@@ -1,7 +1,6 @@
-import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieModelChoice, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBoat as Boat } from "../../../models/vehicles/water/AutoMovieArchetypeBoat";
-import { builtCount } from "../../authored-measures/builtCount";
 import { difference } from "../../authored-measures/difference";
 import { quantity } from "../../authored-measures/quantity";
 import { sum } from "../../authored-measures/sum";
@@ -13,12 +12,12 @@ import { BOAT_MODELS } from "../../watercraft-geometry/BOAT_MODELS";
 import { BOAT_RECIPE_LAUNCH } from "../../watercraft-geometry/BOAT_RECIPE_LAUNCH";
 import { BOAT_RECIPE_UNITS } from "../../watercraft-geometry/BOAT_RECIPE_UNITS";
 import type { IBoatForm } from "../../watercraft-geometry/IBoatForm";
+import { boatFittings } from "../../watercraft-geometry/boatFittings";
 import { listBoatConstraints } from "../../watercraft-geometry/listBoatConstraints";
 import { referBoat } from "../../watercraft-geometry/referBoat";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { alike } from "../mechanism/alike";
-import { catalogued } from "../mechanism/catalogued";
 import { declareDrawnPart } from "../mechanism/declareDrawnPart";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { middled } from "../mechanism/middled";
@@ -26,10 +25,11 @@ import { minus } from "../mechanism/minus";
 import { plus } from "../mechanism/plus";
 import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
-import { statedCounts } from "../statedCounts";
+import { memberGroup } from "../mechanism/memberGroup";
 import type { IBoatSeat } from "./IBoatSeat";
 import { boatSeats } from "./boatSeats";
 import { declareBoatHullPart } from "./declareBoatHullPart";
+import { levelOars } from "./levelOars";
 import { oarHang } from "./oarHang";
 import { oarMembers } from "./oarMembers";
 
@@ -57,53 +57,55 @@ export function declareBoatPart(params: Boat.IPartParams): IAutoMoviePartAssembl
   const { drawings } = params;
   const asked: number =
     ("thwarts" in params ? params.thwarts : undefined) ?? BOAT_RECIPE_LAUNCH.thwarts;
-  const thwarts: number = builtCount(asked, 1);
-  const oared: boolean =
-    form.rowing !== "paddles" && !("oars" in params && params.oars === "none");
+  const oars = "oars" in params ? params.oars : undefined;
+  const oared = form.rowing !== "paddles" && oars !== "none";
   const stated: Partial<Record<Boat.PartDimension, PartMeasure>> = {};
   for (const name of NAMES) stated[name] = params[name];
-  // The thwart count is declared once by statedCounts. Only a fitted oar needs a blade,
+  // The hull and its oars share the same thwart count. Only a fitted oar needs a blade,
   // loom and fittings. A sculling thwart still takes its height from the lock.
   const { thwarts: _count, ...reference } = referBoat(form);
-  const defaults = { ...reference, ...published(params, form) };
-  if (!oared) {
-    for (const name of [
-      "bladeWidth", "lockStep", "loom", "lockBar", "lockShank", "gripDiameter",
-      "bladeThickness", "bladeClear", "oarSweep",
-    ] as const) delete defaults[name];
-    if (form.rowing !== "sculls") delete defaults.lock;
-  }
-  const sizes = sized<Boat.PartDimension>(defaults, stated);
+  const { figures, model } = published(params, form);
+  const defaults = boatFittings<PartMeasure>({ ...reference, ...figures }, form.rowing, oared);
+  const sizes = sized<Boat.PartDimension>(
+    defaults,
+    boatFittings<PartMeasure>(stated, form.rowing, oared),
+  );
   return declareDrawnPart<Dimension>(
     {
       family: "boat",
       units: UNITS,
-      laws: { ...BOAT_LAWS[form.rowing], ...(oared ? HANG : {}) },
-      constraints: listBoatConstraints(form, thwarts),
+      choices: {
+        ...(model === undefined ? {} : { model }),
+        ...(oars === undefined ? {} : {
+          oars: { value: oars, options: form.rowing === "paddles" ? {} : { fitted: {}, none: {} } },
+        }),
+      },
+      laws: { ...boatFittings(BOAT_LAWS[form.rowing], form.rowing, oared), ...(oared ? HANG : {}) },
+      constraints: listBoatConstraints(form, asked, oared),
     },
     sizes,
     (size) => {
-      const seats = boatSeats(form.rowing, thwarts, size);
-      const hull: IAutoMoviePartAssembly = declareBoatHullPart(form, seats, size, drawings);
-      return statedCounts(
-        oared ? oaredBoat(hull, seats, size, drawings, sizes.lockStep === 0) : hull,
-        "boat",
-        form.rowing === "sweeps"
-          ? { thwarts: { count: asked, least: 1, reason: "A crew with sweeps sits on a thwart." } }
-          : {},
+      const seats = boatSeats(form.rowing, asked, size);
+      if (!oared) return declareBoatHullPart(form, seats, size, drawings, asked);
+      // Each assembly resolves its own indexed children, including unknown drawing targets.
+      const entries = Object.entries(drawings ?? {});
+      const hull = declareBoatHullPart(
+        form, seats, size,
+        Object.fromEntries(entries.filter(([name]) => name.startsWith("body-"))),
+        asked,
+      );
+      return oaredBoat(
+        hull, seats, size,
+        Object.fromEntries(entries.filter(([name]) => !name.startsWith("body-"))),
+        form.rowing === "sweeps" ? asked : undefined,
       );
     },
     [
-      "length",
-      "beam",
-      "depth",
-      "draft",
-      "mass",
-      ...(form.stern === "sharp" ? (["endHeight"] as const) : []),
-      ...(form.rowing === "paddles"
-        ? (["seatHeight"] as const)
-        : (["bladeLength"] as const)),
-      ...(oared ? (["bladeWidth"] as const) : []),
+      ...(params.kind === "own" ? (["length", "beam", "depth", "draft", "mass"] as const) : []),
+      ...(params.kind === "rowboat" && params.model === "whitehall17" ? (["draft"] as const) : []),
+      ...(params.kind === "own" && form.stern === "sharp" ? (["endHeight"] as const) : []),
+      ...(params.kind === "own" && form.rowing === "paddles" ? (["seatHeight"] as const) : []),
+      ...(oared ? (["bladeLength", "bladeWidth"] as const) : []),
     ],
   );
 }
@@ -130,7 +132,7 @@ function oaredBoat(
   seats: readonly IBoatSeat[],
   size: Named,
   drawings: Boat.IPartParams["drawings"],
-  level: boolean,
+  count?: number,
 ): IAutoMoviePartAssembly {
   const members: Record<string, IPartMember> = {};
   const pairs: (readonly [string, string])[] = [];
@@ -152,7 +154,7 @@ function oaredBoat(
         oarMembers({
           names: names(side),
           side: sign,
-          pivot: [times(0.5 * sign, size.beam), LOCK[side], minus(edge, size.lockAft)],
+          pivot: [times(times(0.5, sign), size.beam), LOCK[side], minus(edge, size.lockAft)],
           size,
           lock: { bar: size.lockBar, shank: size.lockShank, rise, closed: false },
           rest,
@@ -166,8 +168,17 @@ function oaredBoat(
     for (const key of Object.keys(left) as (keyof typeof left)[])
       pairs.push([left[key], right[key]]);
   }
-  return declareMechanismPart({
-    members: { body: {}, ...members },
+  const crew = { members: { body: {}, ...members }, pairs };
+  const assembly = declareMechanismPart({
+    ...(count === undefined ? crew : {
+      members: { body: {} },
+      pairs: [],
+      groups: [{
+        index: "bench",
+        count: { name: "thwarts", value: count, least: 1, reason: "A crew with sweeps sits on a thwart." },
+        each: memberGroup(crew),
+      }],
+    }),
     fixtures: {
       hull: {
         part: hull,
@@ -177,33 +188,55 @@ function oaredBoat(
       },
     },
     // Stepped locks put the oars at different heights and blade inclinations.
-    ...(level ? { pairs } : {}),
     drawings,
   });
+  return levelOars(count === undefined ? assembly : { ...assembly, forwardGroups: ["hull"] }, size.lockStep);
 }
 
-/** The published sizes of a kind, with those of its model. */
-function published(params: Boat.IPartParams, form: IBoatForm): Sizes {
+/** Reference layups for unseeded parts. Each is a member of that hull's own catalogue. */
+const LAYUP = {
+  prospector16: "tuffStuffExpedition",
+  discovery169: "polyethylene",
+  spiritII: "superLite",
+  minnesotaII: "superLite",
+} as const satisfies { [K in keyof typeof BOAT_MODELS.canoe]: keyof (typeof BOAT_MODELS.canoe)[K]["layups"] };
+
+/** Give the compiler the hull choice and only that hull's layup options. */
+function published(params: Boat.IPartParams, form: IBoatForm): {
+  figures: Sizes;
+  model?: IAutoMovieModelChoice<Dimension>;
+} {
   switch (params.kind) {
     case "rowboat":
       return {
-        ...middled<Boat.PartDimension>(BOAT_BANDS.rowboat),
-        ...catalogued<Sizes>(BOAT_MODELS.rowboat, params.model),
+        figures: middled<Boat.PartDimension>(BOAT_BANDS.rowboat),
+        model: {
+          value: params.model ?? "whitehallSkiff",
+          options: Object.fromEntries(Object.entries(BOAT_MODELS.rowboat).map(
+            ([name, { bladeLength: _length, bladeWidth: _width, ...figures }]) => [name, { figures }],
+          )),
+        },
       };
     case "canoe": {
-      const { layups, ...hull } = catalogued<
-        Readonly<Record<"length" | "beam" | "depth" | "endHeight", number>> &
-          Readonly<{ layups: Readonly<Record<string, number>> }>
-      >(BOAT_MODELS.canoe, params.model);
+      const hulls = Object.keys(BOAT_MODELS.canoe) as (keyof typeof BOAT_MODELS.canoe)[];
       return {
-        ...middled<Boat.PartDimension>(BOAT_BANDS.canoe),
-        ...hull,
-        mass: catalogued<number>(layups, params.layup),
+        figures: middled<Boat.PartDimension>(BOAT_BANDS.canoe),
+        model: {
+          value: params.model ?? "discovery169",
+          options: Object.fromEntries(hulls.map((name) => {
+            const { layups, ...figures } = BOAT_MODELS.canoe[name];
+            const layup = {
+              value: params.layup ?? LAYUP[name],
+              options: Object.fromEntries(Object.entries(layups).map(([key, mass]) => [key, { figures: { mass } }])),
+            };
+            return [name, { figures, choices: { layup } }];
+          })),
+        },
       };
     }
     case "launch":
-      return middled<Boat.PartDimension>(BOAT_BANDS.launch);
+      return { figures: middled<Boat.PartDimension>(BOAT_BANDS.launch) };
     case "own":
-      return form.rowing === "sculls" ? middled<Boat.PartDimension>(BOAT_BLADE_BANDS) : {};
+      return { figures: form.rowing === "sculls" ? middled<Boat.PartDimension>(BOAT_BLADE_BANDS) : {} };
   }
 }

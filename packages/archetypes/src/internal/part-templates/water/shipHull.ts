@@ -16,18 +16,17 @@ import type { ShipSize } from "./ShipSize";
  *
  * @param built What the hull is built of.
  * @param size The sizes of the ship.
- * @param counted The lengths by which the rail's posts are counted, metres.
  * @param stands Where posts stand along the straight of the deck between oars. Absent, they stand
  *   at equal steps of at most `postSpacing`.
  */
 export function shipHull(
   built: ScenicShip.IForm["built"],
   size: ShipSize,
-  counted: Readonly<Record<"straight" | "gate" | "postSpacing", number>>,
   stands?: readonly PartMeasure[],
+  drawings?: ScenicShip.IPartParams["drawings"],
 ): Readonly<Record<string, IPartSolid>> {
   const { length, draft, freeboard, railRadius, railHeight } = size;
-  const { straight, gate, postSpacing } = counted;
+  const { straight, gate, postSpacing } = size;
   const material = built === "steel" ? "steel" : "oak";
   const half = (width: ScenicShip.Dimension): PartMeasure => times(0.5, size[width]);
   const stern: PartMeasure = times(-0.5, length);
@@ -35,9 +34,9 @@ export function shipHull(
   // Each station with its half widths at the bottom, the water and the deck.
   const stations = [
     [stern, half("stemWidth"), half("runWidth"), half("sternWidth")],
-    [-0.5 * straight, half("stemWidth"), half("quarterBeam"), half("beam")],
+    [times(-0.5, straight), half("stemWidth"), half("quarterBeam"), half("beam")],
     [0, half("keelWidth"), half("waterline"), half("beam")],
-    [0.5 * straight, half("stemWidth"), half("quarterBeam"), half("beam")],
+    [times(0.5, straight), half("stemWidth"), half("quarterBeam"), half("beam")],
     [stem, half("stemWidth"), half("stemWidth"), half("stemWidth")],
   ] as const;
   const ring = (
@@ -66,10 +65,14 @@ export function shipHull(
       points: places.map(([x, z]) => ({ x: times(sign, x), y: rail, z })),
     },
   });
-  const steps = (from: number, to: number): readonly number[] => {
-    const bays: number = Math.ceil((to - from) / postSpacing);
-    return Array.from({ length: bays + 1 }, (_, post) => from + ((to - from) * post) / bays);
-  };
+  const row = (sign: -1 | 1, start: PartMeasure, end: PartMeasure): IPartSolid => ({
+    ...tubeSolid(material, [railRadius, 0], railHeight, [times(sign, edge("beam")), freeboard, start], BY_VOLUME),
+    course: {
+      shape: { type: "line", along: "z", align: "min", length: minus(end, start) },
+      spacing: { most: postSpacing },
+    },
+    drawing: drawings?.[sign === 1 ? "body-portPost" : "body-starboardPost"],
+  });
   const posts = (sign: -1 | 1, along: readonly PartMeasure[]): IPartSolid => {
     const copies: Record<string, PartPoint> = {
       stern: [times(sign, edge("sternWidth")), freeboard, stern],
@@ -82,10 +85,10 @@ export function shipHull(
   };
   const ends = {
     stern: [edge("sternWidth"), stern],
-    aft: [edge("beam"), -0.5 * straight],
-    gateAft: [edge("beam"), -0.5 * gate],
-    gateFore: [edge("beam"), 0.5 * gate],
-    fore: [edge("beam"), 0.5 * straight],
+    aft: [edge("beam"), times(-0.5, straight)],
+    gateAft: [edge("beam"), times(-0.5, gate)],
+    gateFore: [edge("beam"), times(0.5, gate)],
+    fore: [edge("beam"), times(0.5, straight)],
     stem: [edge("stemWidth"), stem],
   } as const;
   return {
@@ -117,12 +120,12 @@ export function shipHull(
       [edge("sternWidth"), rail, stern],
       BY_VOLUME,
     ),
-    starboardPost: posts(-1, stands ?? steps(-0.5 * straight, 0.5 * straight)),
-    portPost: posts(
-      1,
-      stands === undefined
-        ? [...steps(-0.5 * straight, -0.5 * gate), ...steps(0.5 * gate, 0.5 * straight)]
-        : [...stands, -0.5 * gate, 0.5 * gate],
-    ),
+    starboardPost: posts(-1, stands ?? []),
+    portPost: posts(1, stands ?? []),
+    ...(stands !== undefined ? {} : {
+      starboardRun: row(-1, ends.aft[1], ends.fore[1]),
+      portAftRun: row(1, ends.aft[1], ends.gateAft[1]),
+      portForeRun: row(1, ends.gateFore[1], ends.fore[1]),
+    }),
   };
 }

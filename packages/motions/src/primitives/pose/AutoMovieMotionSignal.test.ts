@@ -12,6 +12,7 @@ import { placeExcavator } from "../../internal/test/staging/placeExcavator";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
+import { AutoMovieMotionPosture } from "./AutoMovieMotionPosture";
 import { AutoMovieMotionSignal } from "./AutoMovieMotionSignal";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 
@@ -28,13 +29,36 @@ const assertYields = ({ errors }: Pick<ReturnType<typeof drawActs>, "errors">, d
 };
 
 describe("Coordinates that follow a signal", (): void => {
+  test("a spoken shape ramps its addition without retiming its owned coordinate", () => {
+    const cue = {
+      id: "speaks", from: STAGE_START, body: "arm", change: 0.25,
+      shapes: { open: [{ of: "turn", value: 20 }, { of: "lift", value: 10 }] },
+      owns: [{ of: "turn", value: 0 }],
+      cues: [{ shape: "open", begin: 0.25, end: 2.75 }],
+    } as const;
+    for (const ramp of [0, 1, 0]) {
+      const spoken = AutoMovieMotionSignal.speak({ ...cue, ramp });
+      const played = playActs({
+        seconds: 3.5, bodies: [placeReacher({ id: "arm", length: 0.4, at: { x: 0, y: 0, z: 0 } })],
+        statements: [spoken],
+      });
+      const end = played.second("speaks/end");
+      for (const second of [0.5, end - 0.5]) {
+        assertNear(played.value("arm", "turn", second), 20, "owned shape", ANGLE);
+        assertNear(played.value("arm", "lift", second), ramp === 0 ? 50 : 45, "addition at either end", ANGLE);
+      }
+      assertNear(played.value("arm", "lift", 1.5), 50, "full addition", ANGLE);
+      assert.equal(spoken.tracks?.ramp, ramp);
+    }
+  });
+
   test("a cue and a measured signal drive separate axes of one joint", () => {
     const played = playActs({
       seconds: 2, gravity: 0,
       bodies: [{ ...placeWalker({ id: "walker", legs: 1, height: 0.52, speed: 0 }), fixed: true }],
       statements: [
         AutoMovieMotionSignal.speak({
-          id: "opens", body: "walker", from: STAGE_START, change: 0.2,
+          id: "opens", body: "walker", from: STAGE_START, change: 0.2, ramp: 0,
           owns: [{ of: "hip0", axis: "spread", value: 4 }],
           shapes: { open: [{ of: "hip0", axis: "spread", value: 12 }] },
           cues: [{ shape: "open", begin: 0.4, end: 1.2 }],
@@ -62,7 +86,7 @@ describe("Coordinates that follow a signal", (): void => {
       reads: [{ of: "needle", owned: true, rows: [{ number: 0, value: 10 }, { number: 1, value: 20 }] }],
     });
     const shown: IAutoMovieStagingGroup = AutoMovieMotionSignal.speak({
-      id: "state", from: STAGE_START, body: "hinge", change: 0.2,
+      id: "state", from: STAGE_START, body: "hinge", change: 0.2, ramp: 0,
       shapes: { high: [{ of: "angle", get value(): number { ++changes; return 20; } }] },
       owns: [], cues: [{ shape: "high", begin: 0.1, end: 0.6 }],
     });
@@ -90,7 +114,7 @@ describe("Coordinates that follow a signal", (): void => {
             { shape: "shut", begin: 0.7, end: 1.5 },
             { shape: "open", begin: 2, end: 2.1, share: 0.5 },
           ],
-          change: 0.2,
+          change: 0.2, ramp: 0,
         }),
       ],
     });
@@ -178,12 +202,12 @@ describe("Coordinates that follow a signal", (): void => {
         AutoMovieMotionSignal.speak({
           id: "low", from: STAGE_START, body: "arm", rank: 1200,
           shapes: { a: [{ of: "turn", value: 40 }] }, owns: [{ of: "turn", value: 0 }],
-          cues: [{ shape: "a", begin: 0.3, end: 1 }], change: 0.2,
+          cues: [{ shape: "a", begin: 0.3, end: 1 }], change: 0.2, ramp: 0,
         }),
         AutoMovieMotionSignal.speak({
           id: "high", from: STAGE_START, body: "arm", rank: 900,
           shapes: { b: [{ of: "turn", value: -25 }] }, owns: [{ of: "turn", value: 0 }],
-          cues: [{ shape: "b", begin: 0.3, end: 1 }], change: 0.2,
+          cues: [{ shape: "b", begin: 0.3, end: 1 }], change: 0.2, ramp: 0,
         }),
       ],
     });
@@ -202,7 +226,7 @@ describe("Coordinates that follow a signal", (): void => {
         // It begins earlier than half of its change, which has the 1.9 s that this machine needs: 6 degrees
         // of its stick take 6 * 6 / 1.9^2 = 10 degrees per second squared of the 11.5 it has.
         cues: [{ shape: "open", begin: 0.9, end: 4 }],
-        change: 2,
+        change: 2, ramp: 0,
       })],
     });
     assertNear(secondBody.value("machine", "stick", 2.5), stick - 6, "early cue on excavator stick", ANGLE);
@@ -216,10 +240,11 @@ describe("Coordinates that follow a signal", (): void => {
       statements: [AutoMovieMotionSignal.speak({
         id: "tooHigh", from: STAGE_START, body: "arm",
         shapes: { bad: [{ of: "bend", value: 120 }] }, owns: [{ of: "bend", value: -80 }],
-        cues: [{ shape: "bad", begin: 0.3, end: 0.8 }], change: 0.2,
+        cues: [{ shape: "bad", begin: 0.3, end: 0.8 }], change: 0.2, ramp: 0,
       })],
     });
-    assertMissed(outOfRange, "deg", "tooHigh/way/signal0");
+    // The change of 120 degrees is relative to the owned rest of -80.
+    assertSignalLimit(outOfRange, -80 + 120, 0.55);
     assertNear(outOfRange.played.value("arm", "bend", 0.55), -5, "bend clamps at limit", ANGLE);
   });
 
@@ -273,7 +298,60 @@ describe("Coordinates that follow a signal", (): void => {
         reads: [{ of: "bend", owned: true, rows: [{ number: 0, value: -80 }, { number: 10, value: 40 }] }],
       })],
     });
-    assertMissed(outOfRange, "deg", "tooHigh/way/signal0");
+    assertSignalLimit(outOfRange, 40, 1);
     assertNear(outOfRange.played.value("arm", "bend", 1), -5, "bend clamps at limit", ANGLE);
   });
 });
+
+test("a spoken shape yields while another act holds its owned axis off rest", () => {
+  const spoken = AutoMovieMotionSignal.speak({
+    id: "speaks", body: "arm", from: { ...STAGE_START, offset: 0.5 }, change: 0.2, ramp: 0,
+    owns: [{ of: "turn", value: 0 }], shapes: { open: [{ of: "turn", value: 20 }] },
+    cues: [{ shape: "open", begin: 0.3, end: 1.5 }],
+  });
+  const { played, errors } = drawActs({
+    seconds: 2.5, gravity: 0, bodies: [placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } })],
+    statements: [
+      AutoMovieMotionPosture.show({
+        id: "hold", from: STAGE_START, arrives: 0.4, lasts: 0.6,
+        bends: [{ coordinate: { body: "arm", of: "turn" }, value: -10 }],
+      }),
+      spoken,
+    ],
+  });
+  for (const second of [0.4, 0.5, 0.9, 1])
+    assertNear(played.value("arm", "turn", second, undefined, "left"), -10, "the hold wins", 0.5);
+  // At release the stronger goal has kept -10 degrees. The next owned key is
+  // half a change before the cue ends, at 1.9 s. Its cubic joins two rests.
+  assertNear(played.value("arm", "turn", 1.45), 5, "halfway from release to the next key", 0.5);
+  assertNear(played.value("arm", "turn", 1.9), 20, "the cue resumes", 0.5);
+  assert.deepEqual(errors.map(({ kind }) => kind), ["missed"], JSON.stringify(errors.map(({ reason }) => reason)));
+  assert.match(errors[0]!.reason, /speaks\/way\/signal0.*hold\/way/);
+});
+
+test("changing either the sample clock or the reading changes the measured crossing", () => {
+  for (const [seconds, high, crossing] of [[2, 100, 1], [3, 100, 1.5], [2, 200, 0.5]] as const) {
+    const played = playActs({
+      seconds: 3.5, gravity: 0, bodies: [placeReacher({ id: "arm", length: 0.4, at: { x: 0, y: 0, z: 0 } })],
+      statements: [AutoMovieMotionSignal.measure({
+        id: "read", from: STAGE_START, body: "arm", ramp: 0,
+        samples: [{ second: 0, number: 0 }, { second: seconds, number: high }],
+        reads: [{ of: "turn", owned: true, rows: [{ number: 0, value: 0 }, { number: 50, value: 20 }, { number: 100, value: 20 }] }],
+      })],
+    });
+    assertNear(played.second("read/end"), seconds, "authored end", 1e-9);
+    assert.ok(played.value("arm", "turn", crossing / 2) < 19.5);
+    for (const side of ["left", "right"] as const) for (const second of [crossing, seconds])
+      assertNear(played.value("arm", "turn", second, undefined, side), 20, "on the plateau", 0.5);
+  }
+});
+
+function assertSignalLimit(result: ReturnType<typeof drawActs>, requested: number, second: number): void {
+  assertMissed(result, "deg", "tooHigh/way/signal0");
+  const angle = result.played.value("arm", "bend", second);
+  const misses = result.errors.filter(({ kind, reason }) => kind === "missed" && reason.includes("tooHigh/way/signal0"));
+  assert.equal(misses.length, 1, JSON.stringify(result.errors.map(({ reason }) => reason)));
+  assert.match(misses[0]!.reason, /outside of the ranges.*limit `range` of bend of arm/);
+  const gap = /(\S+) deg are missing/.exec(misses[0]!.reason);
+  assertNear(Number(gap?.[1]), requested - angle, misses[0]!.reason, 0.5);
+}

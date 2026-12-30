@@ -23,6 +23,7 @@ export function createFrameTransport(
     const transfer: IFrameTransfer | undefined = transfers.get(id);
     transfers.delete(id);
     transfer?.cancel?.();
+    if (transfer?.bytes) slot?.release(transfer.bytes);
   }
 
   function middleware(
@@ -69,6 +70,7 @@ export function createFrameTransport(
     let offset: number = 0;
     const finish: (status: number, reason?: string) => void =
       (status: number, reason?: string): void => {
+        if (status !== 204 && buffer) slot?.release(buffer);
         buffer = undefined;
         delete transfer.cancel;
         if (status !== 204) transfers.delete(id);
@@ -88,6 +90,9 @@ export function createFrameTransport(
     });
 
     req.on("error", (): void => {
+      if (buffer !== undefined) finish(400);
+    });
+    req.once("aborted", (): void => {
       if (buffer !== undefined) finish(400);
     });
 
@@ -120,7 +125,10 @@ export function createFrameTransport(
       },
       take: (id: string): Uint8Array | undefined => {
         const bytes: Uint8Array | undefined = transfers.get(id)?.bytes;
-        discard(id);
+        // Transfer ownership to the caller. Only a discarded upload can
+        // return to the idle slot before the encoder has borrowed it.
+        if (bytes === undefined) discard(id);
+        else transfers.delete(id);
         return bytes;
       },
       discard,

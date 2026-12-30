@@ -1,64 +1,70 @@
-/** The pitch classes of the black keys, counted from C. */
-const BLACK: readonly number[] = [1, 3, 6, 8, 10];
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
+import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+
+type Index = "{key}";
+type Value = IAutoMovieModelDeclaration.IExpression<Index>;
 
 /**
- * The keys of a keyboard in groups of one shape: the black ones, and the white
- * ones by the sides on which a black key cuts into them.
- *
- * @param count How many keys the keyboard has.
- * @param lowest MIDI number of its lowest key.
- * @returns The groups that have a key.
+ * The white-key boundary before a MIDI pitch. Starting at C, the seven steps
+ * fall at C, D, E, F, G, A and B in each twelve-semitone octave.
  */
-export function listPianoKeys(
-  count: number,
-  lowest: number,
-): readonly IPianoKeys[] {
-  const numbers: number[] = Array.from({ length: count }, (_, k) => k + 1);
-  const black = (key: number): boolean =>
-    key >= 1 && key <= count && BLACK.includes((lowest + key - 1) % 12);
-  const below: number[] = [0];
-  for (const key of numbers) below.push(below[key - 1]! + (black(key) ? 0 : 1));
-  const group = (
-    id: string,
-    keys: readonly number[],
-    cut: IPianoKeys["cut"],
-  ): IPianoKeys => ({
-    id,
-    keys,
-    below: keys.map((key) => below[key - 1]!),
-    cut,
-  });
-  const whites = (id: string, left: boolean, right: boolean): IPianoKeys =>
-    group(
-      id,
-      numbers.filter(
-        (key) =>
-          !black(key) &&
-          black(key - 1) === left &&
-          black(key + 1) === right,
-      ),
-      { left, right },
-    );
-  return [
-    whites("whiteKeyWhole", false, false),
-    whites("whiteKeyLeft", true, false),
-    whites("whiteKeyRight", false, true),
-    whites("whiteKeyBoth", true, true),
-    group("blackKey", numbers.filter(black), null),
-  ].filter(({ keys }) => keys.length > 0);
+function boundary<D extends string>(
+  pitch: IAutoMovieModelDeclaration.IExpression<D>,
+): IAutoMovieModelDeclaration.IFunction<D> {
+  return { function: "floor", of: quotient<D>(sum<D>(scaled<D>(7, pitch), 6), 12) };
 }
 
-/** Keys of one shape. */
-interface IPianoKeys {
-  /** Id of the part they repeat. */
-  id: string;
-
-  /** Their numbers, 1 for the lowest key of the keyboard. */
-  keys: readonly number[];
-
-  /** How many white keys lie below each of them. */
-  below: readonly number[];
-
-  /** Beside which sides of a white key a black one lies; `null` on a black key. */
-  cut: { left: boolean; right: boolean } | null;
+/** The keyboard's span and its five possible key shapes, selected at each pitch. */
+export function listPianoKeys(count: number, lowest: number) {
+  const key = { dimension: "{key}" } as const;
+  const pitch = sum<Index>(lowest, difference<Index>(key, 1));
+  const start = boundary<never>(lowest);
+  const whites = difference<never>(boundary<never>(sum<never>(lowest, count)), start);
+  const before = boundary<Index>(pitch);
+  const after = boundary<Index>(sum<Index>(pitch, 1));
+  const white = difference<Index>(after, before);
+  const left = scaled<Index>(
+    { operator: ">", left: key, right: 1 },
+    difference<Index>(1, difference<Index>(before, boundary<Index>(difference<Index>(pitch, 1)))),
+  );
+  const right = scaled<Index>(
+    { operator: ">", left: count, right: key },
+    difference<Index>(1, difference<Index>(boundary<Index>(sum<Index>(pitch, 2)), after)),
+  );
+  const shape = (
+    name: string,
+    enabled: Value,
+    cut: Readonly<{ left: boolean; right: boolean }> | null,
+  ) => ({
+    id: `${name}{key}`,
+    cut,
+    selection: {
+      enabled,
+      index: "shape",
+      count: { name: "shape", value: 1, least: 1, reason: "Each note has one key shape." },
+    },
+  });
+  const fullLeft = difference<Index>(1, left);
+  const fullRight = difference<Index>(1, right);
+  return {
+    count: { name: "keys", value: count, least: 1, most: MOST_COPIES, reason: "Each key plays one note." },
+    whites,
+    // A black key lies on a boundary. A white one occupies a whole step.
+    offset: difference<Index>(
+      sum<Index>(difference<Index>(before, start), scaled<Index>(0.5, white)),
+      scaled<never>(0.5, whites),
+    ),
+    shapes: [
+      shape("whiteKeyWhole", scaled<Index>(white, scaled<Index>(fullLeft, fullRight)), { left: false, right: false }),
+      shape("whiteKeyLeft", scaled<Index>(white, scaled<Index>(left, fullRight)), { left: true, right: false }),
+      shape("whiteKeyRight", scaled<Index>(white, scaled<Index>(fullLeft, right)), { left: false, right: true }),
+      shape("whiteKeyBoth", scaled<Index>(white, scaled<Index>(left, right)), { left: true, right: true }),
+      shape("blackKey", difference<Index>(1, white), null),
+    ],
+  };
 }

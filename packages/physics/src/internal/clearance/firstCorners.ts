@@ -9,7 +9,8 @@
 export function firstCorners(positions: Float64Array): Int32Array {
   const count: number = positions.length / 3;
   // Adding 0 makes one place of 0 and -0.
-  const places: Float64Array = positions.map((one) => one + 0);
+  const places = new Float64Array(positions.length);
+  for (let i = 0; i < places.length; ++i) places[i] = positions[i]! + 0;
   const words: Uint32Array = new Uint32Array(places.buffer);
   let size: number = 1;
   while (size < 2 * count) size *= 2;

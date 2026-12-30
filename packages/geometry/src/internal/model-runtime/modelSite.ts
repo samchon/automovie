@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { siteSurface } from "../affordance-admission/siteSurface";
-import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import { torusPlan } from "../model-form/torusPlan";
 import { prepareRelative } from "../rigid-transforms/rigidTransform/prepareRelative";
 import { compose } from "../rigid-transforms/transform/compose";
@@ -15,12 +14,12 @@ import { rotateVector } from "../rotation/quaternion";
 import {
   add,
   cross,
-  dot,
   length,
   normalize,
   scale,
   subtract,
 } from "../vectors/vector3";
+import { circularSectionLoad } from "./circularSectionLoad";
 import { modelPartForms } from "./modelPartForms";
 import { modelPartName } from "./modelPartName";
 import type { placeModel } from "./placeModel";
@@ -105,20 +104,13 @@ export function modelSite(
       y: 1,
       z: 0,
     });
-    const arm = Math.abs(
-      dot(
-        axis,
-        subtract(frame.translation, layout.anchor(bears.root).translation),
-      ),
+    result.load = circularSectionLoad(
+      bears.rupture,
+      bar.geometry.shape.radius,
+      axis,
+      layout.anchor(bears.root).translation,
+      frame.translation,
     );
-    // M = force * arm = rupture * I / r. Integrating y² over the disc gives I = πr⁴/4.
-    const load = bears.rupture * Math.PI * powBinary64(bar.geometry.shape.radius, 3) /
-      (4 *
-      arm);
-    // Dividing bending moment by a tiny or zero lever arm can overflow to Infinity.
-    if (load <= 0 || Math.abs(load) === Infinity)
-      throw new RangeError("Invalid rupture stress or lever arm");
-    result.load = load;
   }
   if (cover || outline === "face") {
     const support = part === null ? undefined : layout.placed.get(part);

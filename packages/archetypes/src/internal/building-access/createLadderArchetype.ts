@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeLadder } from "../../models/architecture/structu
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { countLimit } from "../authored-measures/countLimit";
 import { LADDER_BANDS } from "./LADDER_BANDS";
+import { LADDER_LEANS } from "./LADDER_LEANS";
 import { LADDER_UNITS } from "./LADDER_UNITS";
 import { declareLadder } from "./declareLadder";
 
@@ -31,12 +32,20 @@ export function createLadderArchetype(
     ...(seed === undefined ? {} : { seed }),
     fixed: {
       rungs,
+      lean: params.lean ?? LADDER_LEANS[params.kind],
       spacing,
       width,
       rungDiameter,
       mass,
     },
     limits: {
+      lean: {
+        minimum: 0,
+        maximum: 1,
+        open: "maximum",
+        unit: "",
+        source: "A ladder rises from its foot toward the wall.",
+      },
       rungs: countLimit(1, "A ladder has rungs."),
       rungDiameter: {
         required: true,

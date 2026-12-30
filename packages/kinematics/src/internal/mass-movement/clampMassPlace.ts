@@ -23,19 +23,14 @@ export function clampMassPlace(
   near: number,
 ): ILevelPoint {
   if (!regions.length) return place;
+  if (regions.length === 1) return clampOne(place, regions[0]!, rule, near);
   const habit: boolean = rule !== "wished" &&
     regions.some(({ habit }) => habit);
-  const [first, ...more]: readonly ILevelRegion[] = regions.map(
-    ({ whole, habit: own }) => (habit && own ? own : whole),
+  const sides: readonly ILevelSide[] = regions.flatMap(
+    ({ whole, habit: own }) => (habit && own ? own : whole).sides,
   );
-  const sides: readonly ILevelSide[] = [
-    ...first!.sides,
-    ...more.flatMap((one) => one.sides),
-  ];
-  const corners: readonly ILevelPoint[] = more.length === 0
-    ? first!.corners
-    : listRegionCorners(sides, near);
-  if (!corners.length && regions.length > 1) {
+  const corners: readonly ILevelPoint[] = listRegionCorners(sides, near);
+  if (!corners.length) {
     const each: readonly ILevelPoint[] = regions.map((region) =>
       clampOne(place, region, rule, near),
     );
@@ -56,19 +51,16 @@ function clampOne(
 
 function clampRegion(
   place: ILevelPoint,
-  { sides, corners }: ILevelRegion,
+  region: ILevelRegion,
   rule: "wished" | "kept" | "inner",
   habit: boolean,
   near: number,
 ): ILevelPoint {
-  if (!corners.length) return nearest(place, { sides, corners }, near);
-  if (
-    rule === "wished" ||
-    habit ||
-    (rule === "kept" &&
-      measureRegionReserve({ sides, corners }, place, near).reserve >= 0)
-  )
-    return nearest(place, { sides, corners }, near);
+  if (rule === "wished" || habit) return nearest(place, region, near);
+  if (rule === "kept" && measureRegionReserve(region, place, near).reserve >= 0)
+    return place;
+  const { sides, corners } = region;
+  if (!corners.length) return nearest(place, region, near);
   const middle: ILevelPoint = meanOf(corners);
   return nearest(
     place,

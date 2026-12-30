@@ -1,4 +1,4 @@
-import { AutoMovieGeometryGarment } from "@automovie/geometry";
+import { AutoMovieGeometryGarment, AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
@@ -64,6 +64,15 @@ export function dressingCuts(
       );
       continue;
     }
+    // Both placement overrides and section requests address the expanded cut.
+    if (garment.groups !== undefined) {
+      const expanded = AutoMovieGeometryModel.expandGarmentGroups(garment);
+      for (const warning of expanded.warnings ?? [])
+        warnings.push({ ...warning, segments: [...path, ...warning.segments] });
+      if (!expanded.success) for (const error of expanded.errors)
+        errors.push({ ...error, segments: [...path, ...error.segments] });
+      garment = expanded.value;
+    }
     const { placements } = layer;
     if (placements) {
       const missing: Set<string> = new Set(Object.keys(placements));
@@ -89,19 +98,58 @@ export function dressingCuts(
     const sections: Map<string, IAutoMovieGarmentSection> = new Map();
     for (const name of names) {
       const result: ReturnType<typeof section> = section(name, layer.cutFor);
+      warnings.push(...result.warnings ?? []);
       if (result.success) sections.set(name, result.value);
       else errors.push(...result.errors);
     }
     if (sections.size !== names.size) continue;
+    const fits = garment.passages?.flatMap(({ fit }) => fit ? [fit] : []);
+    let wearing: Parameters<typeof cut>[3];
+    if (fits?.length) {
+      const requested: Set<string> = new Set();
+      const inner: Set<string> = new Set();
+      for (const fit of fits) {
+        if (fit.section !== undefined) requested.add(fit.section);
+        for (const id of fit.layers) inner.add(id);
+      }
+      const measured: Map<string, IAutoMovieGarmentSection> = new Map();
+      for (const name of requested) {
+        const same: IAutoMovieGarmentSection | undefined =
+          layer.cutFor === undefined ? sections.get(name) : undefined;
+        if (same) measured.set(name, same);
+        else {
+          const result: ReturnType<typeof section> = section(name, undefined);
+          warnings.push(...result.warnings ?? []);
+          if (result.success) measured.set(name, result.value);
+          else errors.push(...result.errors);
+        }
+      }
+      wearing = {
+        sections: Object.fromEntries(measured),
+        layers: cuts.flatMap(({ layer: earlier }) => {
+          const { id, fabric, clearance } = layers[earlier]!;
+          return inner.has(id) ? [{ id, thickness: fabric.thickness, clearance }] : [];
+        }),
+        ...(layer.fastened && { fastened: layer.fastened }),
+      };
+    }
     const result: ReturnType<typeof cut> = cut(
       context,
       garment,
       Object.fromEntries(sections),
+      wearing,
     );
+    // The same cached cut can inherit a list in one layer and override it in another.
+    function cutPath(segments: readonly (string | number)[]): (string | number)[] {
+      const field = segments[0];
+      return (field === "holds" || field === "passages") && layer[field] !== undefined
+        ? ["layers", index, ...segments]
+        : [...path, ...segments];
+    }
     for (const warning of result.warnings ?? [])
-      warnings.push({ ...warning, segments: [...path, ...warning.segments] });
+      warnings.push({ ...warning, segments: cutPath(warning.segments) });
     if (!result.success) for (const error of result.errors)
-      errors.push({ ...error, segments: [...path, ...error.segments] });
+      errors.push({ ...error, segments: cutPath(error.segments) });
     if (!result.value) continue;
     if (result.value.density !== layer.fabric.density)
       errors.push(humanFinding("human.layers", "range", [...path, "density"],

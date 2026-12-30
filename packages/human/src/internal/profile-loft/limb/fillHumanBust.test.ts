@@ -14,6 +14,26 @@ const BASE = { place: 2, half: 34.5, fold: 0.24, upper: 0.48 } as const;
 const RIBS: IHumanLimbSkin = { middle: () => [0, 0], radius: () => 130 };
 const CAGE: Float64Array = new Float64Array(360).fill(130);
 
+test("a projection step changes the full tape on fixed ribs and restores its accepted height", () => {
+  for (const width of [110, 240]) {
+    const target = { width, girth: 900 };
+    const row = new Float64Array(360);
+    const tape = (height: number): number => {
+      const trial = fillHumanBust.project(RIBS, CAGE, BASE, target, height, row);
+      assert.equal(trial.mound.height, height);
+      assert.deepEqual(trial.full, CAGE.map((radius, d) => raiseHumanBust(radius, trial.mound, d, 0)));
+      return tapeHumanSkin(trial.full);
+    };
+    const girth = tape(20);
+    assert.ok(tape(18) < girth && girth < tape(22));
+    const chosen = fillHumanBust(RIBS, CAGE, BASE, { width, girth }, 18, tapeHumanSkin);
+    assert.ok(Math.abs(chosen.mound.height - 20) < 0.01);
+    assert.ok(Math.abs(tape(chosen.mound.height) - girth) < 0.01);
+    const resumed = fillHumanBust(RIBS, CAGE, BASE, { width, girth }, chosen.mound.height, tapeHumanSkin);
+    assert.deepEqual(resumed, chosen);
+  }
+});
+
 test.each([19, 21])("the bracket about %i retains the accepted endpoint without drawing a third section", (from) => {
   // Construct the target at a known height, independently of the tape search.
   const height = 20;

@@ -9,16 +9,16 @@ const PADS: number = 0.02;
  *
  * @param at The middle of the pinched cloth.
  * @param held Thickness of what lies between the fingers, metres.
- * @param turn The way of the hand, which comes from `+Y`; from above when absent.
+ * @param facing The way of the hand, which comes from `+Y`; from above when absent.
  */
 export function clothPinch(
   at: IObjectPart.Point,
   held: IObjectPart.Measure,
-  turn?: IObjectPart.Turn,
+  facing?: IObjectPart.IPlaced["facing"],
 ): Omit<IObjectPart.ISite, "on"> {
   return {
     at,
-    ...(turn !== undefined ? { turn } : {}),
+    ...(facing !== undefined ? { facing } : {}),
     surface: { type: "span", length: PADS, radius: scaled<string>(0.5, held) },
     matter: "fabric",
   };

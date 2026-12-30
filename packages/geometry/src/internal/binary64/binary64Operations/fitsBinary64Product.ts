@@ -1,4 +1,4 @@
-/** Whether `x * y` stays within binary64, tested before forming it. */
+/** Test the rounded product, multiplying only at a rounded quotient tie. */
 export function fitsBinary64Product(x: number, y: number): boolean {
   if (x === 0 || y === 0) return true;
   const ax: number = Math.abs(x);

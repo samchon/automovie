@@ -9,6 +9,8 @@ import { humanBodyAnatomyPrepare } from "../internal/body-anatomy/body-anatomy/h
 import { humanCanonicalJointsOf } from "../internal/canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { readHumanFingerGirths } from "../internal/digit/readHumanFingerGirths";
 import { humanHeadAnatomyResolve } from "../internal/head/head-anatomy/humanHeadAnatomyResolve";
+import { admitSkinConstruction } from "../internal/model/admitSkinConstruction";
+import type { prepareHumanSkinSurface } from "../internal/model/prepareHumanSkinSurface";
 import { resolveHumanDesign } from "../internal/parameter-resolution/resolveHumanDesign";
 import { HUMAN_SKIN_ASSEMBLY } from "../internal/profile-loft/HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinSketch } from "../internal/profile-loft/IHumanSkinSketch";
@@ -35,6 +37,7 @@ import { tellHumanSkinStage } from "./capture/tellHumanSkinStage";
 type ISketches = Readonly<Record<string, IHumanSkinSketch>>;
 
 interface IDrawing {
+  readonly accuracy: number;
   readonly input: readonly IAutoMovieHumanError[];
   readonly notes: readonly IAutoMovieConstructionDiagnostic[];
   readonly sketches: ISketches;
@@ -43,6 +46,8 @@ interface IDrawing {
 
 /**
  * Draw the selected person's construction in clay, before binding.
+ * Supply parameters alone for the default spacing, or parameters and
+ * construction.accuracy together to reproduce a model request in metres.
  *
  * `shape` meshes every part. Prefix a region with a cast name, as in
  * `hana.shape.head`, or omit it for F1 or the supplied parameters.
@@ -57,12 +62,18 @@ interface IDrawing {
  * camera coordinate. `sketch` draws the section control polygons as
  * `<part>/<sketch>` and `sketch/point` their input points as
  * `<part>/<sketch>/<point>`. The poles are `<part>/start` and `<part>/end`.
- * Right occurrences have a `.right` suffix.
+ * Right occurrences have a `.right` suffix. On a whole figure, `boundary`
+ * follows each anatomical join and opening on the final mesh. Its points
+ * have the path `<boundary>/<sample>/<physical row>` in `boundary/point`.
  */
 export function subjects(
-  parameters?: IAutoMovieHumanParameters | null,
+  props?: IAutoMovieHumanParameters | Pick<prepareHumanSkinSurface.IMeasures, "parameters" | "construction"> | null,
   factories?: IAutoMovieHumanPartFactories,
 ): Readonly<Record<string, IAutoMovieRenderDrawSubject>> {
+  const parameters = props && "construction" in props ? props.parameters : props;
+  const accuracy = props && "construction" in props ? props.construction.accuracy : HUMAN_SKIN_ACCURACY;
+  const errors = admitSkinConstruction({ detail: "draw", accuracy });
+  if (errors.length) throw new RangeError(errors[0]!.reason, { cause: errors });
   const offered: Record<string, IAutoMovieRenderDrawSubject> = {};
   function offer(prefix: string, person: IAutoMovieHumanParameters): void {
     for (const [region, selection] of Object.entries(HUMAN_SHAPE_REGIONS)) {
@@ -70,7 +81,7 @@ export function subjects(
       if (Object.hasOwn(offered, id)) throw new Error(`Duplicate shape name ${id}.`);
       offered[id] = {
         create: async (): Promise<IAutoMovieRenderDrawScene> => {
-          const drawing: IDrawing = sketchPerson(person, selection, factories);
+          const drawing: IDrawing = sketchPerson(person, selection, accuracy, factories);
           return drawShape(id, selection, drawing);
         },
       };
@@ -90,6 +101,7 @@ export function subjects(
 function sketchPerson(
   source: IAutoMovieHumanParameters,
   selection: typeof HUMAN_SHAPE_REGIONS[string],
+  accuracy: number,
   factories?: IAutoMovieHumanPartFactories,
 ): IDrawing {
   const admission = AutoMovieHumanParameters.admit(source, factories);
@@ -100,44 +112,57 @@ function sketchPerson(
   for (const { path, reason } of input) console.error(path, reason);
   if (admission.warnings) input.push(...admission.warnings);
   const findings: IAutoMovieConstructionDiagnostic[] = [];
-  const { measures: body } = humanBodyAnatomyPrepare(person, findings);
-  const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(person);
+  const body = humanBodyAnatomyPrepare(person, findings, "measures");
+  const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(person, body);
   const head: ReturnType<typeof humanHeadAnatomyResolve> = humanHeadAnatomyResolve(person, body);
   const { sketches, face, features, notes } = sketchHumanSkin(
     joints, body, head, readHumanFingerGirths(person.extremities), undefined, person.design?.parts, factories,
-    undefined, undefined, undefined, person.extremities?.legs,
+    accuracy, undefined, undefined, person.extremities?.legs,
   );
   findings.push(...notes);
   let parts: ISketches = selection.beforeSeat ? { ...sketches, head: face.sketches.head! } : sketches;
   if (selection.parts.includes("mouth.sac")) {
-    const { mouth } = registerHumanSkinFace(face, joints, body.sex, HUMAN_SKIN_ACCURACY,
+    const { mouth } = registerHumanSkinFace(face, joints, body.sex, accuracy,
       head.face.mouth.dentition, findings, features);
-    parts = { ...sketches, "mouth.sac": sketchHumanOralLining(mouth, HUMAN_SKIN_ACCURACY) };
+    parts = { ...sketches, "mouth.sac": sketchHumanOralLining(mouth, accuracy) };
   }
   for (const { node, contract, detail } of findings) console.error(node, contract, detail);
-  return { sketches: parts, mouth: face.mouth, input, notes: findings };
+  return { accuracy, sketches: parts, mouth: face.mouth, input, notes: findings };
 }
 
-function drawShape(id: string, selection: typeof HUMAN_SHAPE_REGIONS[string], { sketches, mouth, input, notes }: IDrawing): IAutoMovieRenderDrawScene {
+function drawShape(id: string, selection: typeof HUMAN_SHAPE_REGIONS[string], { accuracy, sketches, mouth, input, notes }: IDrawing): IAutoMovieRenderDrawScene {
   const kept: ReadonlySet<string> = new Set(selection.parts);
   const assembly = selection === HUMAN_SHAPE_REGIONS.shape
     ? HUMAN_SKIN_ASSEMBLY
     : selectHumanShape(HUMAN_SKIN_ASSEMBLY, selection.parts);
-  const surface = meshHumanShape(assembly, sketches, mouth, selection.finish);
-  const visible = surface.notes.filter(({ node }) => !Object.hasOwn(sketches, node) || kept.has(node.replace(/\.right$/u, "")));
+  let surface: ReturnType<typeof meshHumanShape>;
+  try {
+    surface = meshHumanShape(assembly, sketches, mouth, selection.finish, accuracy);
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    throw new RangeError(`Cannot mesh ${id} at ${accuracy} m: ${error.message}`, { cause: { error, input, notes } });
+  }
+  // Only a deliberate regional selection may omit unused drawing notes.
+  // A full inspection must expose a disconnected operand, even if the
+  // selection itself was not updated when that operand was added.
+  const visible = assembly === HUMAN_SKIN_ASSEMBLY ? surface.notes : surface.notes.filter(
+    ({ node }) => !Object.hasOwn(sketches, node) || kept.has(node.replace(/\.right$/u, "")),
+  );
   for (const { node, contract, detail } of visible) console.error(node, contract, detail);
   const prepareMarks: NonNullable<IAutoMovieRenderDrawScene["prepareMarks"]> = (asks) => {
-    const { marks } = markHumanShape(surface.parts, sketches, asks);
+    const { marks } = markHumanShape(surface.parts, sketches, asks, surface);
     return (): readonly IAutoMovieMark[] => marks;
   };
   const { count } = markHumanShape(surface.parts, sketches, () => false);
-  const label: string = `${count} sketch points, ${describeHumanShape(surface)}`;
+  const label: string = `${count} sketch points, ${describeHumanShape(surface)}, requested accuracy ${accuracy} m`;
   tellHumanSkinStage(id, label);
   const model = AutoMovieGeometryModel.assembleModel(buildHumanShapeModel(id, surface));
-  if (!model.value) throw new RangeError(`No part of ${id} could be drawn.`, { cause: model });
+  if (!model.value) throw new RangeError(`No part of ${id} could be drawn.`, {
+    cause: { model, input, notes: [...notes, ...visible] },
+  });
   return reportHumanInspection({
     ...buildExplicitModelScene(model.value),
-    markKinds: ["sketch", "sketch/point"],
+    markKinds: ["sketch", "sketch/point", ...(surface.boundaries ? ["boundary", "boundary/point"] : [])],
     prepareMarks,
     marks: (seconds) => prepareMarks(() => true)(seconds),
     instants: [{ seconds: 0, label }],

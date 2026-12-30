@@ -47,8 +47,8 @@ export function sewPanels(
   finishes: readonly IAutoMovieGarmentFinish[],
   density: number | null,
   spacing?: number,
+  near: number = cutNear(pieces),
 ): { panels: IAutoMovieGarmentPanel[]; topology: IAutoMovieGarmentTopology | null } {
-  const near: number = cutNear(pieces);
   const runs: Map<string, Map<string, ICutRun>> = new Map();
   /** Lines drawn on each piece: a fold, a stretch of an overlay with its stations, or a button inside the piece. */
   const lines: Map<string, {

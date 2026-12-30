@@ -22,7 +22,7 @@ import { encodeHumanSrgb } from "./encodeHumanSrgb";
  * multiply. The colour of the lips is deeper in soft patches. No place takes a shade from
  * the form around it, for a renderer measures that in every pose. Pores darken it by their
  * depth, and skin between them that would turn lighter than its own colour keeps it. Bytes are sRGB. Marks that lighten
- * the skin need a headroom, and the whole image is divided by it.
+ * the skin and lighter vermilion use the room above the skin's own colour.
  *
  * @param unwrap The image layout.
  * @param owners Triangle per texel.
@@ -53,7 +53,7 @@ export function bakeHumanSkinMarks(
 ): Uint8Array {
   const { size, indices, uvs }: IHumanSkinUnwrap = unwrap;
   const pixels: Uint8Array = new Uint8Array(3 * owners.length).fill(255);
-  if (headroom !== null) {
+  if (headroom !== null && !headroom.touches) {
     const bare: number[] = headroom.full.map((rise: number): number =>
       encodeHumanSrgb(1 / rise),
     );
@@ -69,10 +69,11 @@ export function bakeHumanSkinMarks(
   const weights: [number, number, number] = [0, 0, 0];
   const rise: [number, number, number] = [1, 1, 1];
   const local: [number, number, number] = [1, 1, 1];
-  // An image cannot be lighter than the skin under it.
-  const vermilion0: number = Math.min(1, lip?.ratio[0] ?? 1);
-  const vermilion1: number = Math.min(1, lip?.ratio[1] ?? 1);
-  const vermilion2: number = Math.min(1, lip?.ratio[2] ?? 1);
+  // A thin epidermis can leave a lip lighter than the surrounding skin.
+  // Compose in linear light before the image divides out the raised base.
+  const vermilion0: number = lip?.ratio[0] ?? 1;
+  const vermilion1: number = lip?.ratio[1] ?? 1;
+  const vermilion2: number = lip?.ratio[2] ?? 1;
   const hasMarks: ((triangle: number) => boolean) | undefined = marks.hasMarks;
   const rowFlags: Uint8Array | undefined = row?.flags;
   const rowW0: Float64Array | undefined = row?.w0;
@@ -89,6 +90,7 @@ export function bakeHumanSkinMarks(
   let lastLipped: boolean = false;
   let lastPored: boolean = false;
   let lastNailed: boolean = false;
+  let room: IHumanSkinHeadroom | null = headroom;
   let uvReady: boolean = false;
   let u0: number = 0;
   let v0: number = 0;
@@ -109,6 +111,10 @@ export function bakeHumanSkinMarks(
         lastLipped = lip !== null && lip.triangles[t] === 1;
         lastPored = pores !== null && pores.triangles[t] === 1;
         lastNailed = nails !== null && nails.triangles[t] === 1;
+        if (headroom?.touches) {
+          room = headroom.touches(t) ? headroom : null;
+          if (room === null) rise.fill(1);
+        }
         uvReady = false;
       }
       if (
@@ -116,7 +122,7 @@ export function bakeHumanSkinMarks(
         !lastLipped &&
         !lastPored &&
         !lastNailed &&
-        headroom === null &&
+        room === null &&
         ink === undefined
       )
         continue;
@@ -157,7 +163,7 @@ export function bakeHumanSkinMarks(
       let red0: number = 1;
       let green0: number = 1;
       let blue0: number = 1;
-      let touched: boolean = headroom !== null || ink !== undefined;
+      let touched: boolean = room !== null || ink !== undefined;
       weights[0] = w0;
       weights[1] = w1;
       weights[2] = w2;
@@ -219,7 +225,7 @@ export function bakeHumanSkinMarks(
         green0 *= AutoMovieGeometryMath.exp(-deep * hollow1);
         blue0 *= AutoMovieGeometryMath.exp(-deep * hollow2);
       }
-      if (headroom !== null) headroom.read(t, weights, rise);
+      if (room !== null) room.read(t, weights, rise);
       if (ink) {
         local[0] = red0;
         local[1] = green0;

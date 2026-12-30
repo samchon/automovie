@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
+import { prepareClearanceReader } from "../clearance/prepareClearanceReader";
 import { createFindingReport } from "../findings/createFindingReport";
 import type { IFlightCase } from "./IFlightCase";
 import type { IFlightWay } from "./IFlightWay";
@@ -99,6 +100,54 @@ function makePlate(
 }
 
 describe("free-flight optimization guards (R11, W29, W48)", (): void => {
+  test.each([-1, 1])("retains the first hit of a rotated offset at either distant origin (%i)", (sign) => {
+    for (const origin of [0, sign * 2 ** 54, 0]) {
+      const x = origin - 2 * sign;
+      for (const offset of [2 * sign, 0, 2 * sign]) {
+        // The half turn takes +2 to -2. Adding +2 to 2^54 first rounds
+        // away the offset and puts the stationary bound two metres off.
+        const obstacle: AutoMoviePhysicsFlight.ISolid = {
+          ...makePlate(ZERO, { x: 1, y: 1, z: 1 }, makeLine("place", [origin, 0, 0])),
+          keeps: false,
+          attitude: makeLine("attitude", [0, 0, 1, 0]),
+          solid: {
+            kind: "sphere", id: "stop", material: "stone", radius: 0.125,
+            transform: { position: { x: offset, y: 0, z: 0 }, rotation: STILL },
+          },
+        };
+        const props: AutoMoviePhysicsFlight.IProps = {
+          body: makeBall(0.125, 1), gravity: ZERO, outside: null, wishes: [], solids: [obstacle],
+          tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+          interval: { start: 0, end: 1 },
+          start: {
+            place: { x, y: 0.75, z: 0 }, velocity: { x: 0, y: -1, z: 0 },
+            attitude: STILL, turning: ZERO,
+          },
+        };
+        const given = prepareFlightCase(createFindingReport("rotated-stop"), props, 0, 1);
+        const way = prepareArc({
+          state: Float64Array.of(x, 0.75, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0),
+          start: 0, end: 1, pull: [0, 0, 0], twist: [0, 0, 0],
+        });
+        const direct = findMeeting(given, way, 0, 0, 1, null, false);
+        const flight = AutoMoviePhysicsFlight.fly(props);
+        assert.ok(flight.success);
+        const { stopped } = flight.value;
+        if (offset === 0) {
+          assert.equal(direct, null);
+          assert.equal(stopped, null);
+        } else {
+          assert.ok(direct && stopped);
+          assert.equal(stopped.solid, 0);
+          assert.equal(stopped.second, direct.second);
+          assert.ok(Math.abs(stopped.second - 0.5) < 1e-9);
+          assert.equal(stopped.point.x, x);
+          assert.equal(stopped.normal.y, 1);
+        }
+      }
+    }
+  });
+
   test.each([8, 16])("flight output shares a firm shape and visits %i knots in order", (count): void => {
     const given = prepareFlightBody(makeBall(0.1, 1));
     let reads = 0;
@@ -187,6 +236,39 @@ describe("free-flight optimization guards (R11, W29, W48)", (): void => {
     assert.ok(sweep.reach >= 0.3);
     const flown = walkFlight(given, state, 0, 1);
     assert.ok(flown.stopped && Math.abs(flown.stopped.second - 0.25) < 1e-7);
+  });
+
+  test.each([8, 16])("finds a hidden meeting between a changing centre and %i moving plates", (count) => {
+    const ball = makeBall(0.1, 1);
+    const shape = [0, 0.2, 0].map((x, i) => ({
+      ...ball.shape[0]!, second: i / 2, centre: { ...ZERO, x },
+    }));
+    const place = makeLine("place", [-0.26, 0, 0]);
+    place.coefficients[1] = 0.1;
+    const given = prepareFlightCase(createFindingReport("moving-plates"), {
+      body: { ...ball, shape }, gravity: ZERO, outside: null,
+      tolerance: { distance: 0.0001, angle: 0.1, time: 0.001 },
+      solids: Array.from({ length: count }, () =>
+        makePlate(ZERO, { x: 0.01, y: 0.01, z: 0.01 }, place)),
+    }, 0, 1);
+    const state = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
+    const way = prepareArc({ state, start: 0, end: 1, pull: [0, 0, 0], twist: [0, 0, 0] });
+    const sweep = prepareFlightSweep(given, way, 0, 1);
+    const reader = given.gapReader!;
+    let reads = 0;
+    const run = { ...given, gapReader: {
+      ...reader,
+      readPair: (...args: Parameters<typeof reader.readPair>) => {
+        ++reads;
+        return reader.readPair(...args);
+      },
+    } };
+    // The endpoints are clear. At a quarter second the body has moved
+    // 0.125 m and the plate 0.025 m, closing their initial 0.15 m gap.
+    const hits = given.meets.map((solid) => findMeeting(run, way, solid, 0, 1, null, false, sweep));
+    assert.equal(hits.length, count);
+    assert.ok(hits.every((hit) => hit && Math.abs(hit.second - 0.25) < 1e-7), JSON.stringify(hits[0]));
+    assert.ok(reads > count && reads <= 160 * count, String(reads));
   });
 
   test("Bound turning terrain locally and certify separation from held walls", () => {
@@ -621,6 +703,27 @@ describe("free-flight optimization guards (R11, W29, W48)", (): void => {
       const touch = readGap(flightCase, move, 0, 0.25);
       // Ball of radius 0.1 at y=1 above top of box at y=0 => gap = 0.9.
       assert.ok(Math.abs(touch.gap - 0.9) < 1e-6, `expected 0.9, got ${touch.gap}`);
+    }
+    const prepared = flightCase.links;
+    assert.ok(prepared);
+    let lookups = 0;
+    const links = {
+      ...prepared,
+      get links() { ++lookups; return prepared.links; },
+    };
+    const gapReader = prepareClearanceReader(links);
+    const tracked = { ...flightCase, links, gapReader };
+    lookups = 0;
+    const first = readGap(tracked, move, 0, 0.25);
+    assert.ok(lookups > 0);
+    lookups = 0;
+    for (const count of [8, 16]) {
+      for (let i = 0; i < count; ++i)
+        assert.deepEqual(readGap(tracked, move, 0, 0.25), first);
+      assert.equal(lookups, 0);
+      // A cached validation cannot supply missing coordinates.
+      assert.equal(gapReader.isValidPair("apart", 1, 0, 7), false);
+      assert.equal(gapReader.isValidPair("apart", 1, 0, 14), true);
     }
     for (let i = 1; i <= 16; ++i) {
       state.set([i, -2, 3, 4], 3);

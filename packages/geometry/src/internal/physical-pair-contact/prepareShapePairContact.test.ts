@@ -15,6 +15,172 @@ import { prepareShapePairContact } from "./prepareShapePairContact";
 const ORIGIN: IAutoMovieRigidTransform = pose(point());
 
 describe("prepareShapePairContact", () => {
+  it("preserves polyhedral overlap, midpoint and exactly placed capsule witnesses below a world tick", () => {
+    const x = 2 ** 54;
+    const frame = pose(point(x));
+    const left = box(point(0.5, 0.5, 0.5), pose(point(2)));
+    const right = box(left.halfExtents, pose(point(2.5)));
+    const capsule = { ...sphere(0.5), kind: "capsule" as const, halfLength: 0.25 };
+    const thin = box(point(0.5 - 2 ** -54, 0.5, 0.5), right.transform);
+    for (const reverse of [false, true]) {
+      const meet = reverse ? prepareShapePairContact(right, left) : prepareShapePairContact(left, right);
+      const overlap = meet(frame, frame);
+      assert.equal(overlap.distance, -0.5);
+      assert.equal(overlap.normal.x, reverse ? -1 : 1);
+      assert.equal(overlap.midpoint?.x, x + 4);
+      assert.equal((reverse ? overlap.pointB : overlap.pointA).x, x + 4);
+      assert.equal((reverse ? overlap.pointA : overlap.pointB).x, x);
+      const apart = reverse ? prepareShapePairContact(thin, capsule) : prepareShapePairContact(capsule, thin);
+      const bounds = { near: 0, far: 0, distance: 0 };
+      assert.equal(apart(frame, frame, 1.5, bounds), null);
+      assert.deepEqual(bounds, { near: 1.5, far: 1.5 + Number.EPSILON, distance: 1.5 });
+      const hit = apart(frame, frame, bounds.far);
+      assert.ok(hit);
+      assert.equal((reverse ? hit.pointA : hit.pointB).x, x + 4);
+      assert.equal((reverse ? hit.pointB : hit.pointA).x, x);
+    }
+  });
+
+  it("keeps mixed placement, witnesses and directed cutoffs below a translation tick", () => {
+    const failures: string[] = [];
+    for (const x of [0, 2 ** 54]) {
+      const frame = pose(point(x));
+      for (const [a, b, distance, near, far] of [
+        [2, 2.5, -0.5, -0.5, -0.5],
+        [0, 2, 1, 1, 1],
+        [-(2 ** -54), 2, 1, 1, 1 + Number.EPSILON],
+        [2 ** -57, 0.875, -0.125, -0.125 - 2 ** -55, -0.125],
+      ] as const) {
+        const ball = { ...sphere(0.5), transform: pose(point(a)) };
+        const tube = { ...ball, kind: "capsule" as const, halfLength: 0.25 };
+        const half = point(0.5, 0.5, 0.5);
+        const block = box(half, pose(point(b)));
+        const polyhedron = { ...hull(half), transform: block.transform };
+        for (const solid of [block, polyhedron])
+          for (const shape of [ball, tube])
+            for (const reverse of [false, true]) {
+              const read = reverse ? prepareShapePairContact(solid, shape) : prepareShapePairContact(shape, solid);
+              const gap = { distance: NaN, near: NaN, far: NaN };
+              const hit = read(frame, frame, distance, gap);
+              const full = read(frame, frame);
+              if (gap.distance !== distance || gap.near !== near || gap.far !== far ||
+                  (hit === null) !== (far > distance) || full.distance !== distance ||
+                  full.normal.x !== (reverse ? -1 : 1) ||
+                  full.midpoint?.x !== x + (a + b) / 2 ||
+                  (reverse ? full.pointB : full.pointA).x !== x + (a + 0.5) ||
+                  (reverse ? full.pointA : full.pointB).x !== x + (b - 0.5))
+                failures.push(JSON.stringify({ x, a, b, reverse, solid: solid.kind, shape: shape.kind, gap, full }));
+            }
+      }
+    }
+    assert.deepEqual(failures, []);
+  });
+
+  it("retains the directed round gap for strict inspection even on a prediction miss", () => {
+    const ball = sphere(0.5);
+    const tube = { ...ball, kind: "capsule" as const, halfLength: 1 };
+    const gap = { distance: 99, near: 99, far: 99 };
+    for (const first of [ball, tube])
+      for (const second of [ball, tube]) {
+        const read = prepareShapePairContact(first, second);
+        const right = pose(point(0.875));
+        for (const sign of [1, 0, -1]) {
+          const hit = read(pose(point(sign * 2 ** -57)), right, -0.125, gap);
+          assert.equal(hit === null, sign < 0);
+          assert.equal(gap.distance, -0.125);
+          assert.equal(gap.near, sign > 0 ? -0.125 - 2 ** -55 : -0.125);
+          assert.equal(gap.far, sign < 0 ? -0.125 + 2 ** -56 : -0.125);
+        }
+      }
+    const block = prepareShapePairContact(ball, box(point(1, 1, 1)));
+    const far = pose(point(4));
+    assert.equal(block(ORIGIN, far, 0, gap), null);
+    const distance = block(ORIGIN, far).distance;
+    assert.deepEqual(gap, { near: distance, far: distance, distance });
+  });
+
+  it("compares unrounded capsule predictions and projects both halves of the axis difference", () => {
+    const capsule = { ...sphere(0.5), kind: "capsule" as const, halfLength: 1 };
+    for (const y of [-3, 3]) {
+      const hit = prepareShapePairContact(capsule, capsule)(ORIGIN, pose(point(0, y, 0)));
+      assert.equal(hit.distance, 0);
+      vector(hit.normal, point(0, Math.sign(y), 0));
+      vector(hit.pointA, point(0, 1.5 * Math.sign(y), 0));
+      vector(hit.pointB, hit.pointA);
+    }
+    const tilted = { ...capsule, transform: {
+      position: point(), rotation: { x: 0.5, y: 0.5, z: 0.5, w: 0.5 },
+    } };
+    const read = prepareShapePairContact(capsule, tilted);
+    for (const sign of [-1, 1]) {
+      const first = pose(point(sign * 2 ** -54));
+      const second = pose(point(2, 0.5, -0.75));
+      const hit = read(first, second);
+      assert.equal(hit.distance, 1);
+      vector(hit.normal, point(1));
+      vector(hit.pointB, point(1.5, 0.5, 0));
+      assert.equal(read(first, second, 1) === null, sign < 0);
+    }
+  });
+
+  it("projects capsule axes before rounding away a shared translation", () => {
+    for (const x of [0, 2 ** 54, -(2 ** 54)])
+      for (const [a, b, gap] of [[2, 2.5, -0.5], [0, 2, 1]] as const)
+        for (const otherCapsule of [false, true])
+          for (const reverse of [false, true]) {
+            const capsule = (offset: number) => ({
+              ...sphere(0.5), kind: "capsule" as const, halfLength: 1, transform: pose(point(offset)),
+            });
+            const first = capsule(a);
+            const second = otherCapsule ? capsule(b) : { ...sphere(0.5), transform: pose(point(b)) };
+            const read = reverse ? prepareShapePairContact(second, first) : prepareShapePairContact(first, second);
+            const frame = pose(point(x));
+            const hit = read(frame, frame);
+            assert.equal(hit.distance, gap);
+            vector(hit.normal, point(reverse ? -1 : 1));
+            assert.equal((reverse ? hit.pointB : hit.pointA).x, x + (a + 0.5));
+            assert.equal((reverse ? hit.pointA : hit.pointB).x, x + (b - 0.5));
+            assert.equal(hit.midpoint?.x, x + (a + b) / 2);
+            assert.deepEqual(read(frame, frame, gap), hit);
+            assert.equal(read(frame, frame, gap - Number.EPSILON), null);
+          }
+  });
+
+  it("keeps the chosen local X witness on coincident spheres below a translation tick", () => {
+    const shape = { ...sphere(0.5), transform: pose(point(2)) };
+    const frame = pose(point(2 ** 54));
+    const hit = prepareShapePairContact(shape, shape)(frame, frame);
+    vector(hit.normal, point(1));
+    assert.equal(hit.pointA.x, 2 ** 54 + 4);
+    assert.equal(hit.pointB.x, 2 ** 54);
+  });
+
+  it("keeps the signed sphere gap and direction below a common translation tick", () => {
+    const ball = (x: number) => ({ ...sphere(0.5), transform: pose(point(x)) });
+    for (const x of [0, 2 ** 54, -(2 ** 54)])
+      for (const [a, b, gap] of [[2, 2.5, -0.5], [0, 2, 1], [2.5, 2, -0.5]] as const) {
+        const read = prepareShapePairContact(ball(a), ball(b));
+        const frame = pose(point(x));
+        const contact = read(frame, frame);
+        assert.equal(contact.distance, gap);
+        vector(contact.normal, point(Math.sign(b - a)));
+        assert.equal(contact.pointA.x, x + (a + 0.5 * Math.sign(b - a)));
+        assert.equal(contact.pointB.x, x + (b - 0.5 * Math.sign(b - a)));
+        assert.equal(contact.midpoint?.x, x + (a + b) / 2);
+        assert.deepEqual(read(frame, frame, gap), contact);
+      }
+  });
+
+  it("compares the sphere prediction before rounding the signed gap", () => {
+    const read = prepareShapePairContact(sphere(0.5), sphere(0.5));
+    const far = pose(point(2));
+    for (const sign of [-1, 0, 1]) {
+      const near = pose(point(sign * 2 ** -54));
+      assert.equal(read(near, far).distance, 1);
+      assert.equal(read(near, far, 1) === null, sign < 0);
+    }
+  });
+
   it("reads each hull once and retains independent contacts through edits and undo", () => {
     const target = box(point(1, 1, 1));
     for (const count of [8, 16]) {

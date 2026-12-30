@@ -4,11 +4,15 @@ import type {
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
 
+import { PASSAGE } from "../../../internal/statement/PASSAGE";
+import { sharedFrame } from "../../../internal/statement/sharedFrame";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { armBends } from "../../../internal/whole-body/armBends";
 import { beat } from "../../../internal/whole-body/beat";
 import { beatsOf } from "../../../internal/whole-body/beatsOf";
 import { kneelWays } from "../../../internal/whole-body/kneelWays";
 import { stanceOf } from "../../../internal/whole-body/stanceOf";
-import { underFeet } from "../../../internal/whole-body/underFeet";
+import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
@@ -24,9 +28,15 @@ export namespace AutoMovieMotionKneel {
   export interface IWho extends IAutoMovieMotionStart {
     readonly body: IAutoMovieMotionBody;
 
-    /** The level ground below the body, with `+Y` up and `+Z` ahead of it. Between both soles as they stand when absent. */
-    readonly ground?: IAutoMovieFrameReference;
+    /** The level ground that bears the body, with `+Y` up and `+Z` ahead of it. */
+    readonly ground: IAutoMovieFrameReference;
+
+    /** Initial stand before the body moves. */
+    readonly still: AutoMovieMotionWhen;
   }
+
+  /** Seconds of the shifts of weight in an unhurried kneel, to spread into `seconds`. */
+  export const SHIFTS = { load: 0.3, follows: 0.2, rest: 0.4 } as const satisfies Pick<kneelWays.IKneel["seconds"], "load" | "follows" | "rest">;
 
   /** A crouch. */
   export interface ICrouch extends IWho, kneelWays.ICrouch {}
@@ -37,55 +47,56 @@ export namespace AutoMovieMotionKneel {
   /**
    * Crouch.
    *
-   * @returns The act with the moments `begin`, `still`, `lowest`, `kept` where the body rests, `stood`
-   *   where it rises, and `end`.
+   * @returns The act with `begin`, `still`, `lowest` and `end`. A hold other than literal zero adds
+   *   `kept`. A rise adds `stood`.
    */
   export function crouch(
     { low, braced, seconds, ...who }: ICrouch,
   ): IAutoMovieStagingGroup {
-    return goes(who, ({ crouch: way }) =>
-      way({ low, seconds, ...(braced === undefined ? {} : { braced }) }),
-    );
+    return goes(who, braced, ({ crouch: way }) => way({ low, braced, seconds }));
   }
 
   /**
    * Kneel.
    *
-   * @returns The act with the moments `begin`, `still`, `down`, at which the first knee bears, `second`,
-   *   at which the other one does, `settled`, `kept` where the body rests, `up` and `rest` where it
-   *   rises, and `end`.
+   * @returns The first knee bears at `down` after the step from `load` through `out` to `back`.
+   *   A second knee bears at `second`. A hold other than literal zero adds `kept` after `settled`.
+   *   On rising, the return step runs from `up` through `returns` to `home` before `rest`.
    */
   export function kneel(
     { side, on, leans, braced, seconds, rises, ...who }: IKneel,
   ): IAutoMovieStagingGroup {
-    return goes(who, ({ kneel: way }) =>
-      way({
-        side,
-        on,
-        seconds,
-        ...(leans === undefined ? {} : { leans }),
-        ...(braced === undefined ? {} : { braced }),
-        ...(rises === undefined ? {} : { rises }),
-      }),
+    return goes(who, braced, ({ kneel: way }) =>
+      way({ side, on, leans, braced, seconds, rises }),
     );
   }
 
   function goes(
-    { body, ground, ...start }: IWho,
+    { body, ground: deck, still, ...start }: IWho,
+    braced: boolean,
     write: (ways: ReturnType<typeof kneelWays>) => kneelWays.IWay,
   ): IAutoMovieStagingGroup {
-    const stood: IAutoMovieInstantReference = start.from;
+    const stood: IAutoMovieInstantReference = PASSAGE.at("begin");
+    const ground = sharedFrame("@Passage/ground", deck);
+    const standing = { body, stood, supportFrame: ground };
     const { positions, contacts, balanced } = write(
-      kneelWays({ body, stood, ground: ground ?? underFeet(body, stood) }),
+      kneelWays({ body, stood, ground }),
     );
+    const beats = beatsOf(standing, positions);
     return AutoMovieMotionPassage.course({
       ...start,
       contacts,
       balanced,
       // It stands until `still`. The way down states joints, so without this the hips would sink from the begin on.
       beats: [
-        beat("still", 0.3, { ...stanceOf({ body, stood }, { hips: {} }), sets: "begin" }),
-        ...beatsOf({ body, stood }, positions),
+        beat("still", still, { ...stanceOf(standing, { hips: {} }), sets: "begin" }),
+        ...(braced ? beats : beats.map((position, index) => ({
+          ...position,
+          bends: [
+            ...(position.bends ?? []),
+            ...SIDES.flatMap((side) => armBends({ body, side }, positions[index]!.arms)),
+          ],
+        }))),
       ],
     });
   }

@@ -85,12 +85,12 @@ export function declarePlatformBedPart(
           ...bedContacts(size.width, size.length, size.height),
           ...(raised
             ? cornerGrips(
-                minus(x, 0.5 * build.sideBoard),
+                minus(x, times(0.5, build.sideBoard)),
                 minus(z, build.gripInset),
-                plus(footHeight!, 0.5 * build.sideBoard),
+                plus(footHeight!, times(0.5, build.sideBoard)),
                 build.sideBoard,
                 "z",
-                2 * build.gripInset,
+                times(2, build.gripInset),
               )
             : {}),
         },

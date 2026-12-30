@@ -14,53 +14,162 @@ export const SupportLoadSolver4x4 = {
    * Mirrors `eliminateDenseRows` + `preparePivotGate(4)` with zero heap allocations.
    */
   factor4x4(src: Float64Array, lu: Float64Array, piv: Int32Array): boolean {
-    for (let i: number = 0; i < 16; ++i) lu[i] = src[i]!;
-    piv[0] = 0;
-    piv[1] = 1;
-    piv[2] = 2;
-    piv[3] = 3;
+    let a00: number = src[0]!;
+    let a01: number = src[1]!;
+    let a02: number = src[2]!;
+    let a03: number = src[3]!;
+    let a10: number = src[4]!;
+    let a11: number = src[5]!;
+    let a12: number = src[6]!;
+    let a13: number = src[7]!;
+    let a20: number = src[8]!;
+    let a21: number = src[9]!;
+    let a22: number = src[10]!;
+    let a23: number = src[11]!;
+    let a30: number = src[12]!;
+    let a31: number = src[13]!;
+    let a32: number = src[14]!;
+    let a33: number = src[15]!;
+    let p0: number = 0;
+    let p1: number = 1;
+    let p2: number = 2;
+    let p3: number = 3;
     let carried: number = 1;
-    for (let col: number = 0; col < 4; ++col) {
-      let best: number = col;
-      let bestAbs: number = Math.abs(lu[col * 4 + col]!);
-      for (let row: number = col + 1; row < 4; ++row) {
-        const cand: number = Math.abs(lu[row * 4 + col]!);
-        if (cand > bestAbs) {
-          bestAbs = cand;
-          best = row;
-        }
-      }
-      const leadOff: number = best * 4;
-      let taken: number = 0;
-      for (let prior: number = 0; prior < col; ++prior)
-        taken += Math.abs(lu[leadOff + prior]! * lu[prior * 4 + col]!);
-      const reach: number = Math.abs(lu[leadOff + col]!);
-      const gate: number = PIVOT_ROUNDING * (taken * carried);
-      // Eliminating with far places can overflow a pivot, which then resolves nothing.
-      const resolves: boolean = reach > gate && reach < Infinity;
-      if (!resolves) return false;
-      carried = Math.max(carried, taken / reach);
-      if (best !== col) {
-        const colOff: number = col * 4;
-        for (let k: number = 0; k < 4; ++k) {
-          const tmp: number = lu[colOff + k]!;
-          lu[colOff + k] = lu[leadOff + k]!;
-          lu[leadOff + k] = tmp;
-        }
-        const pTmp: number = piv[col]!;
-        piv[col] = piv[best]!;
-        piv[best] = pTmp;
-      }
-      const diagOff: number = col * 4;
-      const diag: number = lu[diagOff + col]!;
-      for (let row: number = col + 1; row < 4; ++row) {
-        const rowOff: number = row * 4;
-        const factor: number = lu[rowOff + col]! / diag;
-        lu[rowOff + col] = factor;
-        for (let k: number = col + 1; k < 4; ++k)
-          lu[rowOff + k]! -= factor * lu[diagOff + k]!;
-      }
+    let tmp: number;
+    let pTmp: number;
+
+    // Column 0
+    let best: number = 0;
+    let bestAbs: number = Math.abs(a00);
+    let cand: number = Math.abs(a10);
+    if (cand > bestAbs) {
+      bestAbs = cand;
+      best = 1;
     }
+    cand = Math.abs(a20);
+    if (cand > bestAbs) {
+      bestAbs = cand;
+      best = 2;
+    }
+    cand = Math.abs(a30);
+    if (cand > bestAbs) {
+      bestAbs = cand;
+      best = 3;
+    }
+    if (!(bestAbs > 0 && bestAbs < Infinity)) return false;
+    if (best === 1) {
+      tmp = a00; a00 = a10; a10 = tmp;
+      tmp = a01; a01 = a11; a11 = tmp;
+      tmp = a02; a02 = a12; a12 = tmp;
+      tmp = a03; a03 = a13; a13 = tmp;
+      pTmp = p0; p0 = p1; p1 = pTmp;
+    } else if (best === 2) {
+      tmp = a00; a00 = a20; a20 = tmp;
+      tmp = a01; a01 = a21; a21 = tmp;
+      tmp = a02; a02 = a22; a22 = tmp;
+      tmp = a03; a03 = a23; a23 = tmp;
+      pTmp = p0; p0 = p2; p2 = pTmp;
+    } else if (best === 3) {
+      tmp = a00; a00 = a30; a30 = tmp;
+      tmp = a01; a01 = a31; a31 = tmp;
+      tmp = a02; a02 = a32; a32 = tmp;
+      tmp = a03; a03 = a33; a33 = tmp;
+      pTmp = p0; p0 = p3; p3 = pTmp;
+    }
+    a10 /= a00;
+    a11 -= a10 * a01;
+    a12 -= a10 * a02;
+    a13 -= a10 * a03;
+    a20 /= a00;
+    a21 -= a20 * a01;
+    a22 -= a20 * a02;
+    a23 -= a20 * a03;
+    a30 /= a00;
+    a31 -= a30 * a01;
+    a32 -= a30 * a02;
+    a33 -= a30 * a03;
+
+    // Column 1
+    best = 1;
+    bestAbs = Math.abs(a11);
+    cand = Math.abs(a21);
+    if (cand > bestAbs) {
+      bestAbs = cand;
+      best = 2;
+    }
+    cand = Math.abs(a31);
+    if (cand > bestAbs) {
+      bestAbs = cand;
+      best = 3;
+    }
+    let taken: number =
+      best === 1
+        ? Math.abs(a10 * a01)
+        : best === 2
+          ? Math.abs(a20 * a01)
+          : Math.abs(a30 * a01);
+    if (!(bestAbs > PIVOT_ROUNDING * (taken * carried) && bestAbs < Infinity))
+      return false;
+    let ratio: number = taken / bestAbs;
+    if (ratio > carried) carried = ratio;
+    if (best === 2) {
+      tmp = a10; a10 = a20; a20 = tmp;
+      tmp = a11; a11 = a21; a21 = tmp;
+      tmp = a12; a12 = a22; a22 = tmp;
+      tmp = a13; a13 = a23; a23 = tmp;
+      pTmp = p1; p1 = p2; p2 = pTmp;
+    } else if (best === 3) {
+      tmp = a10; a10 = a30; a30 = tmp;
+      tmp = a11; a11 = a31; a31 = tmp;
+      tmp = a12; a12 = a32; a32 = tmp;
+      tmp = a13; a13 = a33; a33 = tmp;
+      pTmp = p1; p1 = p3; p3 = pTmp;
+    }
+    a21 /= a11;
+    a22 -= a21 * a12;
+    a23 -= a21 * a13;
+    a31 /= a11;
+    a32 -= a31 * a12;
+    a33 -= a31 * a13;
+
+    // Column 2
+    best = 2;
+    bestAbs = Math.abs(a22);
+    cand = Math.abs(a32);
+    if (cand > bestAbs) {
+      bestAbs = cand;
+      best = 3;
+    }
+    taken =
+      best === 2
+        ? Math.abs(a20 * a02) + Math.abs(a21 * a12)
+        : Math.abs(a30 * a02) + Math.abs(a31 * a12);
+    if (!(bestAbs > PIVOT_ROUNDING * (taken * carried) && bestAbs < Infinity))
+      return false;
+    ratio = taken / bestAbs;
+    if (ratio > carried) carried = ratio;
+    if (best === 3) {
+      tmp = a20; a20 = a30; a30 = tmp;
+      tmp = a21; a21 = a31; a31 = tmp;
+      tmp = a22; a22 = a32; a32 = tmp;
+      tmp = a23; a23 = a33; a33 = tmp;
+      pTmp = p2; p2 = p3; p3 = pTmp;
+    }
+    a32 /= a22;
+    a33 -= a32 * a23;
+
+    // Column 3
+    bestAbs = Math.abs(a33);
+    taken =
+      Math.abs(a30 * a03) + Math.abs(a31 * a13) + Math.abs(a32 * a23);
+    if (!(bestAbs > PIVOT_ROUNDING * (taken * carried) && bestAbs < Infinity))
+      return false;
+
+    lu[0] = a00; lu[1] = a01; lu[2] = a02; lu[3] = a03;
+    lu[4] = a10; lu[5] = a11; lu[6] = a12; lu[7] = a13;
+    lu[8] = a20; lu[9] = a21; lu[10] = a22; lu[11] = a23;
+    lu[12] = a30; lu[13] = a31; lu[14] = a32; lu[15] = a33;
+    piv[0] = p0; piv[1] = p1; piv[2] = p2; piv[3] = p3;
     return true;
   },
 

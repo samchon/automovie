@@ -16,21 +16,21 @@ import { waistDart } from "../garment-pattern/waistDart";
  * is found, and that place along the chord decides its shape.
  *
  * @param bows Those two places along the chord, the block defaults unless the author states others.
- * @param length Waist to hem.
+ * @param length Name of the waist-to-hem measurement.
  * @param sign The side of the chart the quarter lies on.
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): how far the side's
  *   corner stands above the centre's in its skirt
  */
 export function skirtPoints(
   bows: Skirt.IBlock["side"],
-  length: number,
+  length: string,
   face: "front" | "back",
   side: "left" | "right",
   sign: 1 | -1,
 ): readonly IAutoMovieGarmentDeclaration.Construction[] {
   const figure = (name: string): string => `${face}.${side}.${name}`;
   // A right angle turned toward the quarter's side of the chart.
-  const across: number = 90 * sign;
+  const across: number = sign === 1 ? 90 : -90;
   const darted: IAutoMovieGarmentDeclaration.IPresence = {
     figure: figure("intake"),
     positive: true,
@@ -46,7 +46,7 @@ export function skirtPoints(
       type: "point",
       id: `${side}.hem`,
       x: share(figure("low"), sign),
-      y: { at: -length, plus: { [figure("tilt")]: side === "left" ? -1 : 1 } },
+      y: { at: 0, plus: { [length]: -1, [figure("tilt")]: side === "left" ? -1 : 1 } },
     },
     // 148 and 155.
     {
@@ -154,10 +154,10 @@ function dartPoints(
 ): readonly IAutoMovieGarmentDeclaration.Construction[] {
   const figure = (name: string): string => `${face}.${side}.${name}`;
   // A right angle turned toward the quarter's side of the chart.
-  const across: number = 90 * sign;
+  const across: number = sign === 1 ? 90 : -90;
   const mouth = (sideways: 1 | -1): Coordinate => ({
     at: 0,
-    plus: { [figure("centre")]: 1, [figure("intake")]: sideways / 2 },
+    plus: { [figure("centre")]: 1, [figure("intake")]: sideways === 1 ? 0.5 : -0.5 },
   });
   return [
     {

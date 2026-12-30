@@ -108,11 +108,14 @@ export function writeStagedMotion(
     shared,
   );
   errors.push(...leading.errors);
+  const turners = new Map<number, (typeof leading.turners)[number]>();
+  for (let index = 0; index < edged.length; ++index)
+    turners.set(edged[index]!, leading.turners[index]!);
   const events: readonly IAutoMovieStagedEvent[] = placeEvents(
     staging,
     numbers,
     moments,
-    new Map(edged.map((number, index) => [number, leading.turners[index]!])),
+    turners,
   );
   checkSeams(staging, motion, events, ({ second, side, rates }) =>
     readStagedMotion(shared!, second, side ?? "right", rates ?? false), report, schedule);

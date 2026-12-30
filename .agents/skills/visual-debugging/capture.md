@@ -1,20 +1,26 @@
 # Capture
 
+Use these checks when the assignment includes visual verification and the workflow reaches that step. Plan from existing records and source until then.
+
 ## Restoring the instrument
 
-Restore a broken viewer or capture first. Verify the repair through the affected consumer. Leave other owners' processes running.
+Separate a broken viewer, capture or selection from a defect in the subject. Keep the failing request and inputs. Discard conclusions that depend on faulty output and finish independent observations. In a separate diagnostic round, identify the first mismatch between the request, evaluated state, record and picture.
 
-Add missing capabilities such as views, passes or selections at their owner for all consumers.
+Repair the instrument at its owner before drawing conclusions about the subject. Add missing views, passes or selections there for all consumers. If the owner is outside scope or an installed dependency, report the reproducer and missing capability to that owner. Leave other owners' processes running.
+
+Verify the repair through the affected consumer with the original request. Start a fresh round with the working instrument. Never substitute a different subject, renderer or pass for a blocked observation.
 
 ## Screening
 
-For a first impression, inspect the whole subject at viewing scale. For limited views or passes, report only what they show. One visible defect warrants rejection. Acceptance requires the subject skill's full inspection.
+For a first impression, inspect the whole subject at viewing scale. For limited views or passes, report only what they show. Reject even one visible defect. Require the subject skill's full inspection for acceptance.
 
 ## Conditions
 
 Capture the actual consumer. Record the revision, uncommitted changes affecting the picture and inputs for reproduction. After subject or dependency changes, recapture every affected [cell](#cells) on the revision under review.
 
-Judge pose, contacts, form, staging and silhouette in clay under scene lighting with material detail off. Inspect passes together because clay alone hides material, texture, hair, brow, contrast, orientation and fold defects.
+Separate construction, finished appearance and delivery. Select the geometry and state before shading. Never rely on clay shading to remove clothing, attachments or other occluders.
+
+Judge form, pose, apparent contact, staging and silhouette in `clay` under scene lighting with material detail off. Use measurements for physical contact. Compare the structural passes together. Add `beauty` and `albedo` for finished appearance. Inspect delivery in the delivery renderer without diagnostic marks.
 
 | Pass | Inspect |
 | --- | --- |
@@ -24,17 +30,29 @@ Judge pose, contacts, form, staging and silhouette in clay under scene lighting 
 | `faces` | Flipped winding |
 | `outline` | Silhouette and fold breaks |
 
-Check every requested cell against its record and open its still. Successful commands can omit cells or parts. Report causes of missing or failed cells and leave them unverified.
+Check every requested cell and part against the record and open each still. Report the cause of each missing, failed, stale or substituted view and leave the corresponding request unverified.
 
 Read findings and warnings in both record and host output. Separate observations from measurements. Attribute a finding to a visible defect only after tracing it to the same place and state.
 
 ## Cells
 
-Capture all required combinations of subject, time or pose, view and pass in one run, one cell per combination.
+Plan one cell per required combination of subject, stage, time or pose, view and pass. Cover the full plan in one inspection round. Group compatible cells in one request and split requests when subjects, settings or host limits require it. Reconcile the combined records against the plan before judging coverage.
 
 ### Subject
 
-Select the whole, each unit alone, each unit with the neighbors it touches, each build-up stage and each defect's region.
+Select the whole, each unit alone, each unit with the neighbors it touches, each build-up stage and each defect's region. Inspect the original operands for each join and cut. Check actual membership and visibility.
+
+### Human subjects
+
+Apply these safeguards only to views depicting a human figure or its parts. Continue numerical work and inspection of inanimate subjects or loft curves that depict no person.
+
+Before drawing any such view, including finished, dressed and fallback views, read each person's age in completed years from the figure parameters or subject record. For a reference without numeric age, accept a reliable record explicitly establishing age 18 or older only when the assignment permits an age category. Never infer adulthood from appearance, a preset name or a substituted age. If age is unknown, invalid or conflicting, or required coverage is uncertain, omit the view and report it as unverified. Continue the remaining work.
+
+Never depict photorealistic nudity or sexualize a minor.
+
+For figure inspections of anyone under 18, require age-appropriate opaque sportswear covering the torso and legs throughout every pose and intermediate frame. Check coverage before drawing even portraits, isolated parts, passes, sections and overlays. Never expose the underlying covered surfaces. Assess them by numerical measurements only.
+
+For authorized anatomical inspection of adults aged 18 or older, isolate the bare construction in nonphotorealistic matte gray clay and structural passes. Remove hair, clothing, makeup and skin materials from the inspection subject. Use only nonsexual anatomical views. Inspect outfits only when explicitly in scope and keep their findings separate.
 
 ### Views
 
@@ -42,9 +60,9 @@ Add angles to expose occlusions and a second view to tell shape from foreshorten
 
 ### Passes
 
-For each subject, time and view, keep the camera and evaluated state fixed across passes and overlays. Use one color per kind of mark throughout the capture.
+For each subject, time and view, compare passes and overlays only for the same evaluated state, shot set and resolved camera. At transitions, inspect the delivery mix separately from each shot. Report mismatches and leave unmatched comparisons unverified. Use one color per kind of mark throughout the capture.
 
-Mark measured defects in a reserved color and name each finding in the legend. Marks locate measurements. Unmarked areas may still have defects.
+Mark measured defects in a reserved color and name each finding in the legend. Inspect unmarked areas for defects too.
 
 ### Times
 

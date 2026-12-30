@@ -1,6 +1,5 @@
 import type {
   IAutoMoviePartAssembly,
-  IAutoMoviePartFixed,
   IAutoMoviePartRef,
   IAutoMoviePartUse,
 } from "@automovie/interface";
@@ -60,18 +59,31 @@ export function declareSleevePart(
       }),
     ),
   };
-  const joins: Record<string, IAutoMoviePartFixed> = {};
+  // Keep each installation separate until the compiler merges the named children.
+  // Repeated keys must reach the compiler instead of overwriting an earlier plate.
+  const plates: IAutoMoviePartAssembly.IGroupBody[] = [];
   let mount: IAutoMoviePartRef = A.ref("body", "mount");
   for (const { key, part, port = "base" } of params.plates ?? []) {
-    uses[key] = asPartUse(part);
-    joins[`install/${key}`] = A.fixed(mount, A.ref(key, port));
+    plates.push({
+      uses: { [key]: asPartUse(part) },
+      joins: { [`install/${key}`]: A.fixed(mount, A.ref(key, port)) },
+    });
     mount = A.ref(key, "next");
   }
   return A.assemble({
     base: "bearing",
     uses,
+    ...(plates.length > 0 && {
+      groups: [{
+        index: "installation",
+        count: {
+          name: "plates", value: plates.length, least: 1,
+          reason: "Every installed plate has its own name and bore.",
+        },
+        cycle: plates,
+      }],
+    }),
     joins: {
-      ...joins,
       spin: A.hinge(
         A.ref("bearing", "axle"),
         A.ref("body", "pivot"),

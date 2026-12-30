@@ -1,3 +1,5 @@
+import { difference } from "../authored-measures/difference";
+import { sum } from "../authored-measures/sum";
 import type { ICellDress } from "./ICellDress";
 import type { IDetailForm } from "./IDetailForm";
 import { block } from "./block";
@@ -22,13 +24,13 @@ export function carcass(
   return bodies(
     block([[[-0.5, 0.05], [0.5, -0.05]], [-0.5, low], [[-0.5, 0.05], [0.5, -0.1]]], "y"),
     {
-      ...block([FULL, [low - 0.06, 0.5], FULL], "z"),
+      ...block([FULL, [difference<never>(low, 0.06), 0.5], FULL], "z"),
       openings: spans.flatMap((x) => [
-        pocket([0.5, -0.03], 0.5, x, [low + 0.02, 0.45]),
-        pocket(-0.5, [-0.5, 0.03], x, [low + 0.02, 0.45]),
+        pocket([0.5, -0.03], 0.5, x, [sum<never>(low, 0.02), 0.45]),
+        pocket(-0.5, [-0.5, 0.03], x, [sum<never>(low, 0.02), 0.45]),
       ]),
     },
     ...evenSpans(columns, 0.66).map((x): ICellDress.IBody =>
-      block([x, [low + 0.09, 0.38], [[-0.5, 0.012], [0.5, -0.012]]], "z")),
+      block([x, [sum<never>(low, 0.09), 0.38], [[-0.5, 0.012], [0.5, -0.012]]], "z")),
   );
 }

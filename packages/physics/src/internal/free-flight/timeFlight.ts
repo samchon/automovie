@@ -24,18 +24,22 @@ export function timeFlight(
     props.wishes,
     begins,
   );
-  // How long it lasts is not known yet, so forces are taken as changing at every second.
-  const given: IFlightCase = prepareFlightCase(
-    report,
-    { ...props, solids: [] },
-    begins,
-    Infinity,
-  );
+  const inputs = { ...props, solids: [] };
   // A place with a second is no question of the time. An attitude decides where the root lies.
-  const open: readonly AutoMoviePhysicsFlight.IWish[] = wishes.filter(
-    (wish) => wish.type !== "place" || wish.second === null,
-  );
-  if (open.some(({ type }) => type === "place")) {
+  let stated: number = 0;
+  let height: AutoMoviePhysicsFlight.IWishHeight | undefined;
+  let aims: boolean = false;
+  for (const wish of wishes) {
+    if (wish.type === "height") height ??= wish;
+    if (wish.type !== "place") continue;
+    if (wish.second === null) aims = true;
+    else stated = Math.max(stated, wish.second - begins);
+  }
+  if (aims) {
+    const open = stated === 0 ? wishes : wishes.filter(
+      (wish) => wish.type !== "place" || wish.second === null,
+    );
+    const given: IFlightCase = prepareFlightCase(report, inputs, begins, Infinity);
     const { least, most, prefers } = aimFlight(
       given,
       start,
@@ -44,14 +48,10 @@ export function timeFlight(
     ).time!;
     return answerWith({ least, most, prefers }, report.findings);
   }
-  const stated: number = Math.max(
-    0,
-    ...wishes.map((wish) => (wish.type === "place" && wish.second !== null ? wish.second - begins : 0)),
-  );
+  const gravity = prepareFlightCase(report, inputs, begins, Infinity, true);
   if (stated > 0)
     return answerWith({ least: stated, most: stated, prefers: stated }, report.findings);
-  const height = open.find((wish) => wish.type === "height");
-  const weight: number = Vector.length(given.gravity);
+  const weight: number = Vector.length(gravity);
   const prefers: number = height && height.above > 0 && weight > 0
     ? 2 * Math.sqrt((2 * height.above) / weight)
     : ASSUMED;

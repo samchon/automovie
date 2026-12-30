@@ -127,13 +127,13 @@ const SETTLED: readonly Dimension[] = [
  * models of a named vessel.
  *
  * @param reference What a named vessel measures where its author says nothing.
- * @param level Where the drink's surface stands, or `null` in an empty vessel.
+ * @param filled Whether the vessel contains a drink.
  */
 export function drawDrinkware(
   params: AutoMovieArchetypeDrinkware.IParams,
   form: AutoMovieArchetypeDrinkware.IForm,
   reference: Readonly<Partial<Record<Dimension, number>>>,
-  level: number | null,
+  filled: boolean,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
   const own = drinkwareSizes(form);
@@ -147,22 +147,24 @@ export function drawDrinkware(
     (size) => form.outline === "straight" && params[size] === undefined,
   );
   const { level: _statedLevel, ...fixedParams } = params;
-  const omitLevel: boolean = level === null && params.fill === 0;
+  const omitLevel: boolean = !filled && params.fill === 0;
   return withReference<Dimension>(
     {
       family: "drinkware",
       units: DRINKWARE_UNITS,
       ...(seed === undefined ? {} : { seed }),
-      fixed: {
-        ...(omitLevel ? fixedParams : params),
-        ...(level === null ? {} : { level }),
+      fixed: omitLevel ? fixedParams : params,
+      laws: {
+        ...Object.fromEntries(
+          upright.map((size) => [
+            size,
+            scaled<Dimension>(1, quantity<Dimension>("diameter")),
+          ]),
+        ),
+        ...(filled && params.level === undefined
+          ? { level: scaled<Dimension>(form.full, quantity<Dimension>("fill")) }
+          : {}),
       },
-      laws: Object.fromEntries(
-        upright.map((size) => [
-          size,
-          scaled<Dimension>(1, quantity<Dimension>("diameter")),
-        ]),
-      ),
       limits: {
         ...authoredLimits<Dimension>(DRINKWARE_UNITS, {
           ...Object.fromEntries(
@@ -176,7 +178,7 @@ export function drawDrinkware(
               .map((size) => [size, `The vessel has a ${size}.`]),
           ),
           ...(models === undefined ? { mass: "Weigh the empty vessel." } : {}),
-          ...(level === null && params.fullContents === undefined
+          ...(!filled && params.fullContents === undefined
             ? {}
             : { fullContents: "Weigh a full charge." }),
         }),
@@ -210,7 +212,7 @@ export function drawDrinkware(
               ),
             }),
         contents: {
-          value: level === null ? "empty" : "drink",
+          value: !filled ? "empty" : "drink",
           options: {
             empty: {},
             drink: {

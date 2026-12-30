@@ -97,7 +97,7 @@ export namespace AutoMovieArchetypeHalter {
   export const COLORS: Readonly<Record<Colored, string>> = HALTER_COLORS;
 
   /** The measures a halter is fitted to, metres. */
-  export type Dimension = keyof IHead;
+  export type Dimension = keyof IHead | "width" | "loopLength" | "halfWidth";
 
   /** The head a halter is fitted to. */
   export interface IHead {
@@ -134,7 +134,7 @@ export namespace AutoMovieArchetypeHalter {
     readonly strapWidth?: PartMeasure;
     readonly strapThickness?: PartMeasure;
     readonly openAngle?: PartMeasure;
-    readonly massKg?: number;
+    readonly massKg?: PartMeasure;
     readonly material?: string;
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }

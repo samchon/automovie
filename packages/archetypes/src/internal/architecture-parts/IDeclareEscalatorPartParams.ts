@@ -6,10 +6,10 @@ export interface IDeclareEscalatorPartParams
   extends Partial<
     Record<AutoMovieArchetypeEscalator.Drawn | "mass", PartMeasure>
   > {
-  /** Inclination in degrees. Default `30`. */
+  /** Inclination in degrees, default 30. Supply custom transitions for an unrated incline. */
   readonly incline?: number;
 
-  /** KONE speed rating (`0.5`, `0.65`, `0.75` m/s) deciding EN 115-1 transitions when `transition` is omitted. */
+  /** Speed rating in m/s, default 0.5. A rated 35 degree incline requires 0.5 m/s and at most 6 m of rise. Stated transitions supersede the rating. */
   readonly speed?: AutoMovieArchetypeEscalator.Speed;
 
   /** Custom horizontal step count and upper/lower transition radii. */

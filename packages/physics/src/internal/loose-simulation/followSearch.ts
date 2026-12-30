@@ -1,5 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { upperHypot3 } from "../clearance/upperHypot3";
+import { upperProduct } from "../clearance/upperProduct";
+import { upperSum } from "../clearance/upperSum";
 import { FRAME } from "../influence/FRAME";
 import { readPoint } from "../influence/readPoint";
 import { turnInto } from "../influence/turnInto";
@@ -47,7 +50,7 @@ export function followSearch(
   const turned: number = readTurned(before, poses, a, b);
   return {
     gap: gap + way[0]! * reading.normal.x + way[1]! * reading.normal.y + way[2]! * reading.normal.z,
-    moved: Math.sqrt(way[0]! * way[0]! + way[1]! * way[1]! + way[2]! * way[2]!) + (turned > 0 ? wide * turned : 0),
+    moved: upperSum(upperHypot3(way[0]!, way[1]!, way[2]!), upperProduct(wide, turned)),
     contacts: (near?.contacts ?? []).map((contact) => follow(contact)),
   };
 
@@ -148,7 +151,7 @@ function readTurned(
   const [x, y, z, w] = from!;
   const [u, v, s] = multiplyTurns(to!, [-x, -y, -z, w]);
   // A turn is no more than half of pi times its chord.
-  return Math.PI * Math.sqrt(u * u + v * v + s * s);
+  return upperProduct(Math.PI, upperHypot3(u, v, s));
 }
 
 function frameOf(poses: Float64Array, link: number): Float64Array {

@@ -54,8 +54,8 @@ export function holdHumanSkinRings({ positions, indices, rest, holds, onTrunkPla
   );
   const cut: ReturnType<typeof prepareHumanSkinContours> =
     prepareHumanSkinContours({
-      positions: Float64Array.from(positions),
-      indices: Uint32Array.from(indices),
+      positions: positions instanceof Float64Array ? positions : Float64Array.from(positions),
+      indices: indices instanceof Uint32Array ? indices : Uint32Array.from(indices),
     });
   const limbs: readonly (readonly [IAutoMovieVector3, IAutoMovieVector3])[] = holds.flatMap(
     ({ bone, toward }) =>

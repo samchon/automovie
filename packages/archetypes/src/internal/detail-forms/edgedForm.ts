@@ -1,3 +1,4 @@
+import { scaled } from "../authored-measures/scaled";
 import type { IDetailForm } from "./IDetailForm";
 
 /**
@@ -16,7 +17,7 @@ export function edgedForm(
   axis: IDetailForm.Axis,
   unit: IDetailForm.Axis | "shortest",
   corner: number,
-  edge: readonly (readonly [at: number, inset: number, rise?: number])[],
+  edge: readonly (readonly [at: IDetailForm.Length<never>, inset: number, rise?: number])[],
 ): IDetailForm.Dress {
   return {
     type: "finish",
@@ -27,10 +28,10 @@ export function edgedForm(
         type: "drawn",
         axis,
         stations: edge.map(([at, inset, rise = 0]) => {
-          const half = inset === 0 ? 1 : [1, -2 * inset] as const;
+          const half = inset === 0 ? 1 : [1, scaled<never>(-2, inset)] as const;
           return {
-            at: rise === 0 ? at : [at, 2 * rise] as const,
-            section: { type: "rectangle", half: [half, half], round: 2 * corner },
+            at: rise === 0 ? at : [at, scaled<never>(2, rise)] as const,
+            section: { type: "rectangle", half: [half, half], round: scaled<never>(2, corner) },
           };
         }),
       },

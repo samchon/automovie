@@ -2,7 +2,6 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { AutoMovieGeometryBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinSubdivision64";
 import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
-import { powBinary64 } from "../../binary64/binary64Operations";
 import { clone } from "../../curve/engineCurveMath64/clone";
 
 /**
@@ -18,10 +17,12 @@ export function controls(
   if (
     leaf.original === undefined ||
     leaf.path === undefined ||
-    leaf.path < 0 ||
-    leaf.path >= powBinary64(2, leaf.depth) ||
+    !Number.isSafeInteger(leaf.depth) ||
+    !Number.isSafeInteger(leaf.path) ||
     leaf.depth < 0 ||
-    leaf.depth > 30
+    leaf.depth > 30 ||
+    leaf.path < 0 ||
+    leaf.path >= 1 << leaf.depth
   )
     throw new Error("Source leaf lacks its generating restriction");
   const path: number = leaf.path;
@@ -30,8 +31,9 @@ export function controls(
   );
   for (let level: number = leaf.depth - 1; level >= 0; level--)
     net =
-      AutoMovieGeometryBernsteinSubdivision64.split(net, 0.5)[Math.floor(path / powBinary64(2, level)) %
-      2];
+      AutoMovieGeometryBernsteinSubdivision64.split(net, 0.5)[
+        (path >>> level) & 1
+      ];
   leaf.net = net;
   return net;
 }

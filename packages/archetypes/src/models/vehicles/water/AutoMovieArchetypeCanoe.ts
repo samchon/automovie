@@ -1,11 +1,8 @@
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareBoatPart } from "../../../internal/part-templates/water/declareBoatPart";
-
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BOAT_MODELS } from "../../../internal/watercraft-geometry/BOAT_MODELS";
-import { createBoatArchetype } from "../../../internal/watercraft-geometry/createBoatArchetype";
-import type { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
+import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
 
 /** Declares a tandem canoe with two fixed seats. */
 export namespace AutoMovieArchetypeCanoe {
@@ -31,7 +28,7 @@ export namespace AutoMovieArchetypeCanoe {
     AutoMovieArchetypeCanoe.Affordance,
     AutoMovieArchetypeCanoe.Dimension
   > {
-    return createBoatArchetype({ ...params, kind: "canoe" }, seed);
+    return AutoMovieArchetypeBoat.create({ ...params, kind: "canoe" }, seed);
   }
 
   /**
@@ -110,6 +107,6 @@ export namespace AutoMovieArchetypeCanoe {
 
   /** Declare a tandem canoe that floats at its waterline, with its bow toward local `+Z`. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareBoatPart({ ...params, kind: "canoe" });
+    return AutoMovieArchetypeBoat.part({ ...params, kind: "canoe" });
   }
 }

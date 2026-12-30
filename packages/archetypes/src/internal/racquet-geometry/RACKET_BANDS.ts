@@ -56,16 +56,6 @@ export const RACKET_BANDS: Readonly<
         noted(RACKET_ITF_SOURCE, "at most 73.7 cm long"),
       ),
     ),
-    ruleWidth: AutoMovieArchetypeBand.value(
-      "m",
-      0.292,
-      noted(RACKET_ITF_SOURCE, "the hitting surface at most 29.2 cm wide"),
-    ),
-    ruleLength: AutoMovieArchetypeBand.value(
-      "m",
-      0.394,
-      noted(RACKET_ITF_SOURCE, "the hitting surface at most 39.4 cm long"),
-    ),
     gripCircumference: AutoMovieArchetypeBand.metres(
       4 * AutoMovieArchetypeUnits.INCH,
       4.5 * AutoMovieArchetypeUnits.INCH,

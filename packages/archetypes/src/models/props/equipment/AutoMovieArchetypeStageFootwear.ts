@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
@@ -153,6 +154,9 @@ export namespace AutoMovieArchetypeStageFootwear {
 
     /** What differs from {@link COLORS} of its kind, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Measured cloth of the upper, toe, heel and sole. Without it the pieces stay rigid. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /** The names a caller may choose from, by the parameter that takes them. */
@@ -167,6 +171,9 @@ export namespace AutoMovieArchetypeStageFootwear {
     readonly kind?: Kind;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     readonly kg?: number;
+
+    /** Measured cloth of the upper, toe, heel and sole. Without it the pieces stay rigid. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /** Declare an open stage shoe or ankle sock resting on its sole with pull and wear sites. */

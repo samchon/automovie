@@ -171,15 +171,26 @@ describe("AutoMovieGeometryImplicitSkinning", (): void => {
       const vertsA: number[] = Array.from({ length: countA }, (_: unknown, i: number): number => i);
       const vertsB: number[] = Array.from({ length: countA }, (_: unknown, i: number): number => countA + i);
 
+      let membershipReads = 0;
+      const selected = new Proxy(vertsA, {
+        get(target, name) {
+          if (typeof name === "string" && /^\d+$/.test(name)) ++membershipReads;
+          return Reflect.get(target, name);
+        },
+      });
       const regionA: IAutoMovieImplicitRegion | null =
         AutoMovieGeometryImplicitSkinning.fitRegion(
           restPositions,
           restNormals,
-          vertsA,
+          selected,
           null,
           [false, false],
           14,
         );
+      assert.equal(membershipReads, countA);
+      assert.deepEqual(regionA, AutoMovieGeometryImplicitSkinning.fitRegion(
+        restPositions, restNormals, vertsA, null, [false, false], 14,
+      ));
       const regionB: IAutoMovieImplicitRegion | null =
         AutoMovieGeometryImplicitSkinning.fitRegion(
           restPositions,
@@ -256,7 +267,13 @@ describe("AutoMovieGeometryImplicitSkinning", (): void => {
           clearance: 1e-3 * scale,
         },
       };
-      const meshContact = AutoMovieGeometryImplicitSkinning.prepareMeshContact(mesh, restBones, { index });
+      let requests = 0;
+      const counted = {
+        ...index,
+        membersOf(r: number) { ++requests; return index.membersOf!(r); },
+      };
+      const meshContact = AutoMovieGeometryImplicitSkinning.prepareMeshContact(mesh, restBones, { index: counted });
+      assert.equal(requests, 2);
       const sparse = meshContact.instantiate()(overlappingBones);
       assert.ok(sparse.vertices.length > 0);
       const placement = meshContact.instantiatePositions();
@@ -279,6 +296,29 @@ describe("AutoMovieGeometryImplicitSkinning", (): void => {
       const gap = placedBuf[back]! - placedBuf[front]!;
       assert.ok(gap >= 1e-3 * scale, `opposing poles leave only ${gap} metres`);
       assert.ok(placedBuf.every((v: number): boolean => Number.isFinite(v)));
+      const posed = placedBuf.slice();
+      const other = meshContact.instantiate();
+      const fresh = AutoMovieGeometryImplicitSkinning.prepareMeshContact(mesh, restBones, { index });
+      assert.deepEqual(fresh.instantiate()(overlappingBones), sparse);
+      for (const count of [8, 16]) {
+        for (let i = 0; i < count; ++i) {
+          const bones = i % 2 ? overlappingBones : restBones;
+          const points = i % 2 ? pushedPositions : restPositions;
+          assert.deepEqual(projectContact(bones, points), i % 2 ? pushed : atRest);
+          placement.skin(bones, placedBuf);
+          placement.project(bones, placedBuf);
+          if (i % 2) {
+            assert.deepEqual(other(bones), sparse);
+            assert.deepEqual(placedBuf, posed);
+          } else {
+            assert.equal(other(bones).vertices.length, 0);
+            assert.deepEqual(Array.from(placedBuf), restPositions);
+          }
+        }
+        assert.equal(requests, 2);
+      }
+      assert.throws(() => placement.skin(restBones, placedBuf.subarray(1)), RangeError);
+      assert.throws(() => placement.project(restBones, placedBuf.subarray(1)), RangeError);
     }
 
     // No-value & refusal cases: < 4 vertices -> null; nonpositive/Inf deviation; negative clearance; missing contact/skin
@@ -383,4 +423,73 @@ test("retries failed skin preparations without publishing an incomplete index", 
   assert.deepEqual(index.regionTrisOf(0), Int32Array.of(0, 1, 2));
   const surface = index.restSurfaceOf(0);
   assert.ok(surface && surface.open);
+});
+
+test("implicit work partitions and requests only unresolved intervals once per angle", () => {
+  const skin = AutoMovieGeometryImplicitSkinning;
+  for (const count of [8, 16]) {
+    for (const n of [count - 1, count, count + 1, 2 ** 32 + count]) {
+      const parts = skin.partitionRange(n, count + 0.5, 2.5);
+      assert.equal(parts.length, Math.min(count, Math.floor(n / 2)));
+      const widths = parts.map(({ start, end }) => end - start);
+      assert.equal(widths.reduce((a, b) => a + b), n);
+      assert.ok(Math.max(...widths) - Math.min(...widths) <= 1);
+    }
+    for (const bend of [0, 1, 0]) {
+      const specs = Array.from({ length: count }, (_, i) => ({
+        from: 0, to: 1, tolerance: 1 / 64, limit: i === 0 ? 2 : 8,
+      }));
+      function sample(i: number, angle: number) {
+        return {
+          vertices: Int32Array.of(i),
+          shifts: Float64Array.of(i % 2 ? angle * angle * bend : angle, 0, 0),
+        };
+      }
+      const requested = specs.map(() => new Set<number>());
+      const rows = skin.bakeInBetweensBatch(specs, (wave) =>
+        wave.map(({ specIndex: i, angle }) => {
+          assert.ok(!requested[i]!.has(angle));
+          requested[i]!.add(angle);
+          return sample(i, angle);
+        }),
+      );
+      for (const [i, row] of rows.entries()) {
+        assert.equal(requested[i]!.size, i === 0 ? 2 : 5 + 4 * (row.length - 2));
+        assert.equal(row.length, i % 2 && bend ? 5 : 2);
+        assert.deepEqual(row, skin.bakeInBetweens({
+          ...specs[i]!, sample: (angle) => sample(i, angle),
+        }));
+      }
+    }
+  }
+});
+
+test("implicit work keeps angles finite and unique at the ends of binary64 intervals", () => {
+  const max = Number.MAX_VALUE;
+  for (const [from, to, count] of [
+    [max / 2, max, 5], [-max, -max / 2, 5], [1, 1 + Number.EPSILON, 2],
+    [0, Number.MIN_VALUE * 2, 3], [0, Number.MIN_VALUE * 4, 5],
+  ] as const) {
+    const seen = new Set<number>();
+    const result = AutoMovieGeometryImplicitSkinning.bakeInBetweens({
+      from, to, limit: 8, tolerance: 0,
+      sample(angle) {
+        assert.ok(angle >= from && angle <= to);
+        assert.ok(!seen.has(angle));
+        seen.add(angle);
+        const height = to < 1e-300 && from === 0 && angle > from && angle < to ? 1 : 0;
+        return { vertices: Int32Array.of(0), shifts: Float64Array.of(height, 0, 0) };
+      },
+    });
+    assert.equal(seen.size, count);
+    assert.equal(result[0]!.angle, from);
+    assert.equal(result.at(-1)!.angle, to);
+    for (let i = 1; i < result.length; ++i) assert.ok(result[i]!.angle > result[i - 1]!.angle);
+  }
+  let calls = 0;
+  assert.throws(() => AutoMovieGeometryImplicitSkinning.bakeInBetweensBatch(
+    [{ from: NaN, to: 1, limit: 3, tolerance: 0 }],
+    () => { ++calls; return []; },
+  ));
+  assert.equal(calls, 0);
 });

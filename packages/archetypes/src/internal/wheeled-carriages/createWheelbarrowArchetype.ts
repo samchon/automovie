@@ -175,7 +175,7 @@ function declareWheelbarrow(): ICartForm {
         },
         ...CART_SIDES.flatMap(({ side, sign }): Bind<IBarRow>[] => {
           const knee = placeCart(scaled(sign, spread), deck, bend);
-          const hand = scaled(sign / 2, handleSpacing);
+          const hand = scaled(scaled<never>(0.5, sign), handleSpacing);
           return [
             {
               id: `rail-${side}`,
@@ -262,6 +262,7 @@ function declareWheelbarrow(): ICartForm {
         rides: null,
       },
     ],
+    pairs: [["leftGrip", "rightGrip"]],
     sites: [
       ...CART_SIDES.map(({ side }) => ({
         id: `${side}Grip` as const,

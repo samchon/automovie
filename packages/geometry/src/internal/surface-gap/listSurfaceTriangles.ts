@@ -20,7 +20,7 @@ export function listSurfaceTriangles(
 ): ISurfaceTriangles | null {
   const drawn: ISurfaceTriangles | null = solid.kind === "terrain"
     ? listGroundCorners(solid.ground, tell)
-    : { ...listMeshCorners(solid, tell), floor: null, spread: 0 };
+    : { ...listMeshCorners(solid, tell, true), floor: null, spread: 0 };
   if (drawn !== null && drawn.corners.length > 0) return drawn;
   tell(missSurface(solid.kind));
   return null;

@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
@@ -49,4 +50,20 @@ test("moves each control of the console part apart from its neighbours", () =>
         assertTriple(now.along, own && turned ? [0, 0, -1] : [1, 0, 0], `${name} turned by ${control}`);
       }
     }
+  }));
+
+test("a wider deck separates the platters and admits the full custom fader throw", () =>
+  readObjects({
+    deck: Deck.part({
+      width: 0.7, depth: 0.36, height: 0.06, platterDiameter: 0.18, platterHeight: 0.02,
+      faderTravel: 0.08, buttonSize: 0.021, buttonTravel: 0.003, knobDiameter: 0.018,
+      build: { spindleHeight: 0.15 }, kg: 3.8,
+    }),
+  }, ({ site, weigh }) => {
+    assertTriple(site("deck", "leftPlatter").at, [-0.224, 0.083, -0.036], "left");
+    assertTriple(site("deck", "rightPlatter").at, [0.224, 0.083, -0.036], "right");
+    for (const limit of [-0.04, 0.04])
+      assert.ok(Math.abs(site("deck", "crossfader", { crossfader: limit }).at[0] - limit) < 1e-9);
+    assert.throws(() => site("deck", "crossfader", { crossfader: 0.041 }));
+    assert.ok(Math.abs(weigh("deck").mass - 3.8) <= 1e-9);
   }));

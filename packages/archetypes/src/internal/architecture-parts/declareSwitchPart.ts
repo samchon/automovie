@@ -172,6 +172,10 @@ export function declareSwitchPart(
             at: [0, height, plateDepth],
             turn: facing("-x", "+y"),
             range: [M.times(-1, tilt), tilt],
+            stops: [
+              { point: [0, M.plus(height, halfSize), plateDepth], plane: { turn: facing("+z") } },
+              { point: [0, M.less(height, halfSize), plateDepth], plane: { turn: facing("+z") } },
+            ],
           },
         },
         totalKg: mass,

@@ -12,14 +12,14 @@ import { station as stationViewParameter } from "../engineViewParameter/station"
 export function criticalStations(
   outline: IAutoMovieViewOutline.IOutline,
 ): number[] {
-  if (outline.hermite !== undefined)
-    return criticalViewHermite(outline.hermite).map(
-      (x: number): number =>
-        stationViewParameter(outline.parameter, x),
-    );
+  const stations: number[] = outline.knots.map(({ station }) => station);
+  if (outline.hermite !== undefined) {
+    for (const x of criticalViewHermite(outline.hermite))
+      stations.push(stationViewParameter(outline.parameter, x));
+    return [...new Set(stations)].sort((a, b) => a - b);
+  }
   const { xs, ys, curvatures } = outline.spline;
   const roots = new Float64Array(2);
-  const stations: number[] = [];
   const p = outline.parameter;
   for (let i: number = 0; i + 1 < xs.length; i++) {
     const x0: number = xs[i]!;

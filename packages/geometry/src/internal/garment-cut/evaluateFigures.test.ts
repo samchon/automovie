@@ -6,6 +6,31 @@ import { evaluateFigures } from "./evaluateFigures";
 
 const garment = { name: "band", pieces: [], seams: [], density: null };
 
+test("a ratio checks both operands and keeps independent figures after a failed division", () => {
+  const ratio = (numerator: Garment.Formula, denominator: Garment.Formula): Garment.Formula =>
+    ({ type: "quotient", numerator, denominator });
+  const result = evaluateFigures({
+    garment: { ...garment, figures: [
+      { id: "span", value: 6 },
+      { id: "scaled", value: ratio("span", { type: "sum", values: [1, -3] }) },
+      { id: "missing", value: ratio("a", "b") },
+      { id: "singular", value: ratio(0, 0) },
+      { id: "dependent", value: ratio("singular", 2) },
+      { id: "overflow", value: ratio(Number.MAX_VALUE, 0.5) },
+      { id: "kept", value: ratio(0, 2) },
+    ] },
+    sections: {},
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ kind, segments }) => [kind, segments]), [
+    ["reference", ["figures", 2, "value", "numerator"]],
+    ["reference", ["figures", 2, "value", "denominator"]],
+    ["range", ["figures", 3, "value", "denominator"]],
+    ["range", ["figures", 5, "value"]],
+  ]);
+  assert.deepEqual([...result.value], [["span", 6], ["scaled", -3], ["kept", 0]]);
+});
+
 test("a formula that overflows on its way has no value and says so", () => {
   for (const value of [
     { type: "product", values: [1e308, 1e308, 0] },

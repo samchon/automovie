@@ -14,7 +14,6 @@ export function inspectHumanStageOpening(
   stage: HumanStageWitnessStage,
   positions: ArrayLike<number>,
   indices: ArrayLike<number>,
-  physicalVertexOf: Int32Array,
   physicalPositions: readonly AutoMovieVector3Tuple[],
   physicalAdjacency: readonly (readonly number[])[],
   opening: IHumanStageWitnessOpening,
@@ -26,7 +25,7 @@ export function inspectHumanStageOpening(
     opening.axis[1],
     opening.axis[2],
   );
-  if (rawAxisLen <= 1e-12) return;
+  if (!(rawAxisLen > 0)) throw new RangeError(`Missing axis for ${opening.feature}.`);
   const ax: number = opening.axis[0] / rawAxisLen;
   const ay: number = opening.axis[1] / rawAxisLen;
   const az: number = opening.axis[2] / rawAxisLen;
@@ -88,13 +87,16 @@ export function inspectHumanStageOpening(
   // behind a front plug are never counted as cavity interior.
   const r2: number = opening.radius * opening.radius;
   const maxAllowedDepth: number = hadRayHit ? maxReachableDepth + 1e-4 : -Infinity;
-  const vertexCount: number = Math.floor(positions.length / 3);
   let maxVertexDepth: number = -Infinity;
   let interiorCount: number = 0;
-  for (let v: number = 0; v < vertexCount; ++v) {
-    const dx: number = positions[3 * v]! - cx;
-    const dy: number = positions[3 * v + 1]! - cy;
-    const dz: number = positions[3 * v + 2]! - cz;
+  // A chart split and a discarded construction point supply no extra
+  // evidence of depth. Count each referenced physical vertex once.
+  for (let v = 0; v < physicalPositions.length; ++v) {
+    if (!physicalAdjacency[v]!.length) continue;
+    const point = physicalPositions[v]!;
+    const dx: number = point[0] - cx;
+    const dy: number = point[1] - cy;
+    const dz: number = point[2] - cz;
     const depth: number = dx * ax + dy * ay + dz * az;
     if (depth <= 0 || depth > maxAllowedDepth) continue;
     const rx: number = dx - depth * ax;
@@ -134,11 +136,11 @@ export function inspectHumanStageOpening(
     });
   }
 
-  if (opening.orderedRim !== undefined && opening.orderedRim.length >= 3) {
+  if (opening.orderedRim !== undefined) {
+    if (opening.orderedRim.length < 3)
+      throw new RangeError(`A cyclic rim for ${opening.feature} needs at least three samples.`);
     inspectOrderedRim(
       stage,
-      positions,
-      physicalVertexOf,
       physicalPositions,
       physicalAdjacency,
       opening,
@@ -151,8 +153,6 @@ export function inspectHumanStageOpening(
 
 function inspectOrderedRim(
   stage: HumanStageWitnessStage,
-  positions: ArrayLike<number>,
-  physicalVertexOf: Int32Array,
   physicalPositions: readonly AutoMovieVector3Tuple[],
   physicalAdjacency: readonly (readonly number[])[],
   opening: IHumanStageWitnessOpening,
@@ -163,33 +163,26 @@ function inspectOrderedRim(
   const rim: readonly AutoMovieVector3Tuple[] = opening.orderedRim!;
   const tol: number = opening.rimTolerance ?? 0.002;
   const tol2: number = tol * tol;
-  const vertexCount: number = Math.floor(positions.length / 3);
   let worstRimDist: number = 0;
   const matchedPhysical: number[] = [];
 
   for (let k: number = 0; k < rim.length; ++k) {
     const [rx, ry, rz] = rim[k]!;
     let bestDist2: number = Infinity;
-    let bestVertex: number = -1;
     let bestPv: number = -1;
-    for (let v: number = 0; v < vertexCount; ++v) {
-      const dx: number = positions[3 * v]! - rx;
-      const dy: number = positions[3 * v + 1]! - ry;
-      const dz: number = positions[3 * v + 2]! - rz;
+    for (let v = 0; v < physicalPositions.length; ++v) {
+      if (!physicalAdjacency[v]!.length) continue;
+      const point = physicalPositions[v]!;
+      const dx: number = point[0] - rx;
+      const dy: number = point[1] - ry;
+      const dz: number = point[2] - rz;
       const d2: number = dx * dx + dy * dy + dz * dz;
       if (d2 < bestDist2) {
         bestDist2 = d2;
-        bestVertex = v;
-        bestPv = physicalVertexOf[v]!;
+        bestPv = v;
       }
     }
-    const dist: number = bestVertex >= 0
-      ? AutoMovieGeometryMath.hypot(
-          positions[3 * bestVertex]! - rx,
-          positions[3 * bestVertex + 1]! - ry,
-          positions[3 * bestVertex + 2]! - rz,
-        )
-      : Infinity;
+    const dist: number = Math.sqrt(bestDist2);
     if (dist > worstRimDist) worstRimDist = dist;
     if (bestDist2 <= tol2 && bestPv >= 0) matchedPhysical.push(bestPv);
   }
@@ -376,7 +369,8 @@ function orthonormalBasis(
   return [u, v];
 }
 
-function rayHitsTriangle(
+/** A forward ray hit in metres, with the face orientation in the direction of travel. */
+export function rayHitsTriangle(
   ox: number,
   oy: number,
   oz: number,

@@ -261,7 +261,8 @@ describe("prepared skin archive", (): void => {
     assert.deepEqual(Skin.encode(watched, identity, maximumBytes, { onSubStage }), bytes);
     const vertices = prepared.bodyMesh.positions.length / 3;
     const indices = prepared.bodyMesh.indices!.length;
-    assert.deepEqual(seen.filter(({ subStage }) => subStage === "heat").map(({ counts }) => counts?.vertices), [vertices]);
+    assert.deepEqual(seen.filter(({ stage }) => stage === "bodyWeights")
+      .map(({ counts }) => counts?.vertices), [vertices]);
     assert.deepEqual(seen.filter(({ subStage }) => subStage === "targetShapeFan")
       .map(({ counts }) => [counts?.fanVertices, counts?.fanIndices]), [[vertices, indices]]);
     assert.deepEqual(seen.filter(({ stage }) => stage === "encode").map(({ subStage, counts }) => [subStage, counts]), [

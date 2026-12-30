@@ -11,6 +11,8 @@ import { HUMAN_LEG_FORM } from "./HUMAN_LEG_FORM";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
+import { measureHumanLimb } from "./measureHumanLimb";
+import { placeHumanHeight } from "./placeHumanHeight";
 import { shapeHumanLimb } from "./shapeHumanLimb";
 import { tapeHumanPoints } from "./tapeHumanPoints";
 
@@ -140,6 +142,30 @@ test.each([8, 16])("a profile of %d levels reads each end ring once and bounds b
 // Own limits, a tenth of a finger's breadth: a bow or a hollow of 5 mm showed as a band over the knee.
 const EVEN: number = 2;
 
+test.each(["woman", "man"] as const)("the patella, its pads and the two tendon attachments of a %s have distinct relief", (name) => {
+  // Hold the underlying girths fixed. A second fit would spend the
+  // missing relief elsewhere on the same tape and hide its location.
+  const { girths, swellings } = measureHumanLimb(HUMAN_LEG_FORM, PEOPLE[name]);
+  const radii = girths.map((girth) => girth / (2 * Math.PI));
+  const skin = shapeHumanLimb(HUMAN_LEG_FORM, radii, swellings);
+  const relief = (mark: string) => {
+    const bare = shapeHumanLimb(HUMAN_LEG_FORM, radii, { ...swellings, [mark]: 0 });
+    return (place: number, turn: number) => skin.radius(place, turn) - bare.radius(place, turn);
+  };
+  const pads = relief("retinacula");
+  const bone = relief("patella");
+  const tendon = relief("quadricepsTendon");
+  const shin = relief("tibialTuberosity");
+  const top = 1.015 - 22 / (0.251 * PEOPLE[name].stature);
+  const bottom = 1.015 + 22 / (0.251 * PEOPLE[name].stature);
+  assert.ok(tendon(top, 90) > tendon(1.015, 90) && tendon(1.015, 90) > tendon(bottom, 90));
+  assert.ok(bone(1.015, 90) > bone(top, 90) && bone(1.015, 90) > bone(bottom, 90));
+  assert.ok(pads(1.015, 120) / pads(1.015, 90) > bone(1.015, 120) / bone(1.015, 90));
+  assert.ok(shin(1.128, 102) > shin(bottom, 102) && shin(bottom, 102) > shin(1.015, 102));
+  assert.ok(shin(1.128, 102) > shin(1.128, 78));
+  for (const read of [pads, bone, tendon, shin]) assert.equal(read(1.015, 270), 0);
+});
+
 test.each(["woman", "man"] as const)("the thigh of a %s runs down to the kneecap in front without a ledge", (name): void => {
   const leg: IHumanLimbTube = legOf(name);
   const bows = bowsOf(leg, [0.85, 0.905, 0.95], () => [0.8, 1.016], ([, , ahead]) => ahead);
@@ -181,6 +207,12 @@ test.each(["woman", "man"] as const)("behind the knee of a %s lies one hollow be
 test.each(["female", "male"] as const)("behind the knee of a standing %s the joint does not divide the hollow", (sex): void => {
   const person = drawHumanTestBody(HUMAN_AVERAGE_PARAMETERS[sex], undefined, "leg");
   const { leftUpperLeg, leftLowerLeg, leftFoot } = person.joints;
+  const leg = person.sketches.leg!;
+  const joints = [leftUpperLeg!, leftLowerLeg!, leftFoot!];
+  const level = HUMAN_AVERAGE_PARAMETERS[sex].extremities?.legs?.left.midpatellaHeight ?? person.body.midpatellaHeight!;
+  const pole = placeHumanHeight(joints, level - 0.235 * person.body.kneeBreadth)!;
+  assert.ok(leg.places!.some((place) => Math.abs(place - pole) < 1e-10), `missing inferior pole at ${pole}`);
+  assert.ok(leg.profile!.tapes!.every((place) => Math.abs(place - pole) > 1e-10));
   const knee: number = leftLowerLeg![1];
   const low: number = knee - 0.3 * (knee - leftFoot![1]);
   const high: number = knee + 0.2 * (leftUpperLeg![1] - knee);

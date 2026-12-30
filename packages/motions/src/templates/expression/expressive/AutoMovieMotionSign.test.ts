@@ -16,11 +16,14 @@ import { AutoMovieMotionSign } from "./AutoMovieMotionSign";
 
 const START = { from: STAGE_START, body: "a", side: "right" } as const;
 
+/** A palm whose place counts from the chest. */
+const PALM = { from: "chest", surface: "Palm" } as const;
+
 const timesOf = (
   sign: AutoMovieMotionSign.Name | AutoMovieMotionSign.ISign,
   override: Partial<AutoMovieMotionSign.ISign.ITimes> = {},
 ): AutoMovieMotionSign.IResolvedTimes => ({
-  passes: 0, cycle: 0.5, keep: 1, back: 0.5,
+  passes: 0, cycle: 0.5, keep: 1, overlap: 0.2, back: 0.5,
   ...(typeof sign === "string" ? SIGNS[sign].times : sign.times),
   ...override,
 });
@@ -62,7 +65,7 @@ function metresOf({ terms, by = [] }: Pick<IAutoMovieNumberSum<IAutoMovieStaging
 
 describe("Signs by their names", (): void => {
   test.each([8, 16] as const)("Reject incompatible sign mount timing dance and hold options, %i passes", (passes) => {
-    const times = { arrives: 0.25, lasts: 0.5, back: null, cycle: 0.5, passes, keep: 1 } as const;
+    const times = { arrives: 0.25, lasts: 0.5, back: null, cycle: 0.5, passes, keep: 1, overlap: 0.2 } as const;
     const tilt = { ...START, id: "tilt", sign: "tilt", times } as const;
     expectTypeOf<typeof tilt>().not.toExtend<AutoMovieMotionSign.IGive>();
     expectTypeOf<typeof tilt>().not.toExtend<AutoMovieMotionSign.IPhrase.ISaid>();
@@ -87,7 +90,7 @@ describe("Signs by their names", (): void => {
 
   test.each([8, 16])("Compress repeated sign visits without losing tails or far only fingers, %i passes", (passes) => {
     let places = 0, fingers = 0;
-    const place = (out: number) => ({ out, up: 0.1, ahead: 0.4, fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 } });
+    const place = (out: number) => ({ ...PALM, out, up: 0.1, ahead: 0.4, fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 } });
     const sign: TwoPoses = {
       near: { lead: { get at() { ++places; return place(0.2); } } },
       far: { lead: {
@@ -114,7 +117,7 @@ describe("Signs by their names", (): void => {
 
   test.each([8, 16])("Declare sign channel inheritance and return decay explicitly, %i passes", (passes) => {
     let reads = 0;
-    const times = { arrives: 0.25, passes, cycle: 0.5, ends: "far", lasts: 0.25, back: 0.25, keep: 1 } as const;
+    const times = { arrives: 0.25, passes, cycle: 0.5, ends: "far", lasts: 0.25, back: 0.25, keep: 1, overlap: 0.2 } as const;
     const phrase = (degrees: number) => AutoMovieMotionSign.phrase({
       ...START, id: "counted",
       signs: [
@@ -169,7 +172,7 @@ describe("Signs by their names", (): void => {
   });
 
   test.each([8, 16])("another sign can move the neck without freeing it during %i head cycles", (passes) => {
-    const times = { arrives: 0.25, passes, cycle: 0.5, ends: "far", lasts: 0.25, back: 0.25, keep: 1 } as const;
+    const times = { arrives: 0.25, passes, cycle: 0.5, ends: "far", lasts: 0.25, back: 0.25, keep: 1, overlap: 0.2 } as const;
     const head = { sign: { near: { bends: { "neck.flexion": 3 } }, far: { bends: { "head.flexion": 7 } }, times }, times };
     const neck = { sign: { near: {}, far: { bends: { "neck.flexion": 5 } }, times }, times };
     for (const side of ["left", "right"] as const) {
@@ -295,6 +298,35 @@ describe("Signs by their names", (): void => {
     assert.deepEqual(contact.b, facing(onPart("a", "rightMiddlePad")));
   });
 
+  test("a palm holds its roll and finger pads face each other until requested otherwise", () => {
+    const show = (rolls?: boolean, alike?: boolean) => {
+      const times = onceOf("thumbUp", { lasts: 0.3 });
+      const sign = {
+        near: {
+          lead: { at: {
+            ...PALM, out: 0.2, up: 0.1, ahead: 0.4, fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 },
+            ...(rolls === undefined ? {} : { rolls }),
+          } },
+          meets: [{ end: "leadMiddlePad", on: "leadIndexPad", ...(alike === undefined ? {} : { alike }) }],
+        },
+        times: { arrives: times.arrives, lasts: times.lasts },
+      };
+      return AutoMovieMotionSign.give({ ...START, id: "shows", sign, times });
+    };
+    const ordinary = show();
+    assert.deepEqual(ordinary, show(false, false));
+    const turn = (group: IAutoMovieStagingGroup) => placed(group, "way/strokes/way/places0x0/way/arrives").hold?.turnY;
+    const pad = (group: IAutoMovieStagingGroup) => findStatement(group, "way/meetsx0/way/holds", "relation").a;
+    const rolling = show(true, false);
+    const parallel = show(false, true);
+    assert.equal(turn(ordinary)?.type, "bounded");
+    assert.deepEqual(turn(rolling), { type: "open" });
+    assert.deepEqual(turn(parallel), turn(ordinary));
+    assert.deepEqual(pad(ordinary), onPart("a", "rightIndexPad"));
+    assert.deepEqual(pad(rolling), pad(ordinary));
+    assert.deepEqual(pad(parallel), facing(onPart("a", "rightIndexPad")));
+  });
+
   test("binds an instant reference in times.lasts to leaves", (): void => {
     const group = AutoMovieMotionSign.give({ ...START, id: "shows", sign: "thumbUp", times: onceOf("thumbUp", { lasts: at("cue") }) });
     assert.deepEqual(findStatement(group, "leaves", "instant").bounds?.at(-1), { after: at("cue"), least: 0, most: 0 });
@@ -358,7 +390,7 @@ describe("Signs by their names", (): void => {
   });
 
   test.each([false, true])("a periodic gesture reads each fixed hand once and preserves a changing tail, both %s", (both) => {
-    const place = { out: 0.2, up: 0.1, ahead: 0.4, fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 } } as const;
+    const place = { ...PALM, out: 0.2, up: 0.1, ahead: 0.4, fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 } } as const;
     const show = (vary: boolean) => {
       let reads = 0;
       const sign: TwoPoses = {
@@ -378,6 +410,23 @@ describe("Signs by their names", (): void => {
     assert.deepEqual(repeat.group, fixed.group);
     const hands = both ? 2 : 1;
     assert.deepEqual([fixed.reads, changing.reads, repeat.reads], [hands, hands, hands]);
+  });
+
+  test.each([0, 0.35])("fingers and bends that go there and back set out by the authored share %d before they arrive", (overlap): void => {
+    const sign: TwoPoses = {
+      near: { lead: { fingers: { Index: [10, 10, 10] } }, bends: { "head.flexion": 6 } },
+      far: { lead: { fingers: { Index: [70, 70, 40] } }, bends: { "head.flexion": -4 } },
+      times: { arrives: 0.3, passes: 2, cycle: 0.4, lasts: 0, back: 0.3 },
+    };
+    const group = AutoMovieMotionSign.give({ ...START, id: "taps", sign, times: { ...timesOf(sign), overlap } });
+    for (const [id, channels] of [["fingers", 3], ["bends", 1]] as const) {
+      const goals = findStatement(group, `way/${id}/way/pass`, "cycle").members.flatMap(({ statements }) =>
+        statements.filter((one) => one.type === "goal"));
+      // Each channel goes to the far pose, which opens the pass, and then to the near one.
+      assert.deepEqual(goals.map(({ approach }) => approach?.overlap), [
+        ...Array.from({ length: channels }, () => undefined), ...Array.from({ length: channels }, () => overlap),
+      ], id);
+    }
   });
 
   test("anchors holds after fingers/end on custom finger-only periodic signs without hand places", (): void => {
@@ -406,7 +455,7 @@ describe("Signs by their names", (): void => {
   });
 
   test("a hand that keeps its shape through three poses is told it once, and one that changes it at each pose", (): void => {
-    const place = { out: 0.2, up: 0.1, ahead: 0.4, fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 } } as const;
+    const place = { ...PALM, out: 0.2, up: 0.1, ahead: 0.4, fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 } } as const;
     const give = (fingers?: { readonly Index: readonly [number, number, number] }) => {
       const sign: TwoPoses = {
         near: { lead: { fingers: { Index: [10, 20, 30] }, at: place } }, far: { lead: { ...(fingers === undefined ? {} : { fingers }), at: { ...place, out: 0.4 } } },
@@ -426,7 +475,7 @@ describe("Signs by their names", (): void => {
   });
 
   test("both poses that state a shape are followed as they are stated, also where the shapes are the same", (): void => {
-    const [place, shape] = [{ out: 0.2, up: 0.1, ahead: 0.4, fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 } }, { Index: [10, 20, 30] }] as const;
+    const [place, shape] = [{ ...PALM, out: 0.2, up: 0.1, ahead: 0.4, fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 } }, { Index: [10, 20, 30] }] as const;
     const sign: TwoPoses = {
       near: { lead: { fingers: shape, at: place } }, far: { lead: { fingers: shape, at: { ...place, out: 0.4 } } },
       times: { arrives: 0.3, passes: 1, cycle: 0.4, lasts: 0.2, back: 0.3 },
@@ -485,7 +534,7 @@ describe("Signs by their names", (): void => {
           } },
           times: { arrives: 0.2, lasts: 0.3 },
         },
-        times: { arrives: 0.2, lasts: 0.3, cycle: 0.5, keep: 1, passes: 0, back },
+        times: { arrives: 0.2, lasts: 0.3, cycle: 0.5, keep: 1, overlap: 0, passes: 0, back },
       });
       const group = AutoMovieMotionSign.phrase({
         ...START, id: "touch", signs: [one(0), ...Array.from({ length: count - 1 }, (_, i) => one(i + 1))],
@@ -599,7 +648,7 @@ describe("Signs by their names", (): void => {
 
   test("passes=0 without ends emits no far-only shape or dangling stroke1 reference", (): void => {
     let reads = 0;
-    const place = { out: 0.2, up: 0.1, ahead: 0.4, fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 } } as const;
+    const place = { ...PALM, out: 0.2, up: 0.1, ahead: 0.4, fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 } } as const;
     const withFar: TwoPoses = {
       near: { lead: { at: place } },
       get far(): AutoMovieMotionSign.ISign.IPose {

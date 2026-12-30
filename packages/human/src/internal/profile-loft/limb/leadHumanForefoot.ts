@@ -75,21 +75,23 @@ export function leadHumanForefoot(
     : span(ball, to, middle, end, slope / after, outgoing / after);
   let previous: number | undefined;
   let current: ISection | undefined;
-  const section = (place: number): ISection | undefined => {
+  const section = (place: number, point?: AutoMovieVector3Tuple): ISection | undefined => {
     if (place === previous) return current;
     const frame: IHumanRigFrame = foot.frame(place);
+    // A fitted centre locates the sole before any dorsal ray is drawn.
+    // A carried foot may instead know the centre only at contact.
+    let centre = foot.over.centre?.(place);
+    if (point && centre && V.dot(V.sub(point, centre), frame.front) <= 0) return undefined;
     const top: AutoMovieVector3Tuple = foot.at(place, 90);
-    const target: number = place < ball ? approach(place) : closing(place);
-    // The bone can lie off the fitted axis in both directions. Read
-    // the centre once for all bearings of this section.
+    if (!centre) foot.over(top, place, (_, middle) => { centre = middle; });
     current = undefined;
-    foot.over(top, place, (_, centre) => {
-      if (!centre) return;
+    if (centre) {
+      const target: number = place < ball ? approach(place) : closing(place);
       const level: number = V.dot(V.sub(centre, frame.origin), frame.front);
       const depth: number = V.dot(V.sub(top, centre), frame.front);
       const height: number = target - level;
       current = { frame, centre, top, height, scale: height / depth };
-    });
+    }
     previous = place;
     return current;
   };
@@ -134,7 +136,7 @@ export function leadHumanForefoot(
     },
     over: (point, place, contact) => {
       if (place <= from || place >= to || place === ball) return foot.over(point, place, contact);
-      const row: ISection | undefined = section(place);
+      const row: ISection | undefined = section(place, point);
       if (!row) return foot.over(point, place, contact);
       const off: AutoMovieVector3Tuple = V.sub(point, row.centre);
       const y: number = V.dot(off, row.frame.front);

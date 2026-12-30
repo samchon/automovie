@@ -9,5 +9,5 @@ import { humanBodyAnatomyPrepare } from "./humanBodyAnatomyPrepare";
 export function humanBodyAnatomyResolve(
   params: IAutoMovieHumanParameters,
 ): IAutoMovieHumanBodyMeasures {
-  return humanBodyAnatomyPrepare(params).measures;
+  return humanBodyAnatomyPrepare(params, undefined, "measures");
 }

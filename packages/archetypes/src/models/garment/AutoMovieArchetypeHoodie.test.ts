@@ -161,6 +161,12 @@ describe("AutoMovieArchetypeHoodie", (): void => {
       // The string and the hood share the particles of the seam at which it folds.
       const { particles, panels } = topology!;
       for (const [i, side] of ["left", "right"].entries()) {
+        const string = result.value.pattern.panels.find(({ id }) => id === `${side}.string`)!;
+        const end = string.edges.find(({ id }) => id === "end")!;
+        const top = string.edges.find(({ id }) => id === "top")!;
+        assert.ok(end.points.every(({ y }) => nclose(y, -0.2, 1e-12)));
+        assert.ok(top.points.every(({ y }) => nclose(y, 0, 1e-12)));
+        assert.ok(nclose(Math.abs(end.points.at(-1)!.x - end.points[0]!.x), 0.01, 1e-12));
         const hood = new Set(particles.filter((_, v) => panels[v] === `${side}.hood`));
         assert.ok(topology!.folds![i]!.edges.flat().every((v) => hood.has(particles[v]!)), side);
       }

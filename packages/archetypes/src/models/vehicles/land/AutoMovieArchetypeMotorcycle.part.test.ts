@@ -101,6 +101,10 @@ test("stands a scooter on its published wheels with a floor for the feet", (): v
   }));
 
 test("makes a motorcycle of another model or of its author's own sizes", (): void => {
+  // @ts-expect-error The scooter catalogue does not contain this motorcycle.
+  refusePart(Motorcycle.part({ kind: "scooter", model: "mt07" }), /model|mt07/);
+  // @ts-expect-error A missing foot fitting must not select the pegs.
+  refusePart(Motorcycle.part({ kind: "motorcycle", feet: "stirrups" }), /feet|stirrups/);
   readPart(Motorcycle.part({ kind: "motorcycle", model: "mt07" }), (mt07) => {
     mt07.stands("seat", [0, 0.805, -0.07], [0, 1, 0]);
     steers(mt07, { rake: 24 + 50 / 60, ahead: 0.7 + 0.09, lock: 35 });

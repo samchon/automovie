@@ -8,8 +8,14 @@ export function prepareFormationCueRatio(
   cue: Pick<IAutoMovieFormationMotion, "start" | "end" | "easing">,
 ): (t: number) => number {
   const { start, end } = cue;
-  const duration = end - start;
+  // Avoid rounding the last pre-end tick onto a step's discontinuity.
+  if (cue.easing === "step" || end === start)
+    return (t): number => t < end ? 0 : 1;
+  const duration: number = end - start;
   const ease = prepareEase(cue.easing);
-  return (t: number): number =>
-    ease(Math.max(0, Math.min(1, (t - start) / duration)));
+  if (duration === Infinity)
+    return (t): number => t <= start ? 0 : t >= end ? 1 :
+      ease((t / 2 - start / 2) / (end / 2 - start / 2));
+  // Every prepared easing clamps the elapsed fraction.
+  return (t: number): number => ease((t - start) / duration);
 }

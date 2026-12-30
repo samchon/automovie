@@ -146,9 +146,9 @@ function fingerGun(shots: 1 | 2): IStagedCase {
 function spelling(): IStagedCase {
   const letter = (index: number, middle: number, arrives: number): AutoMovieMotionSign.IPhrase.ISaid => ({
     sign: {
-      near: { lead: { at: { out: 0.26, up: 0.17, ahead: 0.41, fingers: AXES.up, palm: AXES.ahead }, fingers: { Index: [index, index, index / 2], Middle: [middle, middle, middle / 2] } } }, times: { arrives, lasts: 0.15, back: 0.6 },
+      near: { lead: { at: { from: "chest", surface: "Palm", out: 0.26, up: 0.17, ahead: 0.41, fingers: AXES.up, palm: AXES.ahead }, fingers: { Index: [index, index, index / 2], Middle: [middle, middle, middle / 2] } } }, times: { arrives, lasts: 0.15, back: 0.6 },
     },
-    times: { arrives, passes: 0, cycle: 0.5, keep: 1, lasts: 0.15, back: 0.6 },
+    times: { arrives, passes: 0, cycle: 0.5, keep: 1, overlap: 0, lasts: 0.15, back: 0.6 },
   });
   return standingCase("expressive-fingerspell", 2.65, () => [
     AutoMovieMotionSign.phrase({ id: "gesture", location: here(), from: BEGIN, body: "a", side: "right", stood: STAGE_START, signs: [letter(0, 80, 0.6), letter(0, 0, 0.2), letter(80, 0, 0.2)] }),

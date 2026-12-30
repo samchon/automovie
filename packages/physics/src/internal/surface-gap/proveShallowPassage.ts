@@ -1,6 +1,8 @@
-import type { AutoMovieGeometrySpatialSearchOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMath, type AutoMovieGeometrySpatialSearchOperations } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsSurfaceGap } from "../../services/AutoMoviePhysicsSurfaceGap";
+import { lowerSum } from "../clearance/lowerSum";
+import { upperSum } from "../clearance/upperSum";
 import type { ICrossingSlot } from "../surface-crossing/ICrossingSlot";
 import type { IGapWay } from "./IGapWay";
 
@@ -20,38 +22,36 @@ export function proveShallowPassage({
   const one: IGapWay = a as IGapWay;
   const other: IGapWay = b as IGapWay;
   if (
-    one.slots[0].shape.stated.indices.length === 0 ||
-    other.slots[0].shape.stated.indices.length === 0
-  )
-    return true;
-  if (
     one.slots[0].shape !== one.slots[1].shape ||
     other.slots[0].shape !== other.slots[1].shape
   )
     return false;
+  if (
+    one.slots[0].shape.stated.indices.length === 0 ||
+    other.slots[0].shape.stated.indices.length === 0
+  )
+    return true;
   const arcOne: number | null = one.arc();
   if (arcOne === null) return false;
   const arcOther: number | null = other.arc();
   if (arcOther === null) return false;
-  const least: number =
-    -depth - tolerance + arcOne + one.unsure + arcOther + other.unsure;
+  const loss: number = upperSum(upperSum(arcOne, one.unsure), upperSum(arcOther, other.unsure));
+  if (loss === Infinity) return false;
+  const required: number = upperSum(upperSum(-depth, -tolerance), loss);
+  // Each support adds four three-term dots and three products to placement.
+  // Eight placement allowances cover those operations, and eight epsilons
+  // cover the norm and division used to normalize a candidate direction.
+  const projectionError: number = 8 * upperSum(one.rounding, other.rounding);
+  const least: number = upperSum(required, upperSum(projectionError,
+    8 * Number.EPSILON * Math.abs(required) + 32 * Number.MIN_VALUE));
+  if (least === Infinity) return false;
 
   // Pack up to 9 candidate unit directions into flat scratch (zero tuple/array allocations).
-  let dirCount: number = 0;
+  // Each direction is tried in both orientations. Count coordinate axes
+  // once even when either frame permutes or reflects them.
+  let dirCount: number = 3;
   if (one.unbent) dirCount = appendFrameAxes(one.slots[0].place, dirCount);
   if (other.unbent) dirCount = appendFrameAxes(other.slots[0].place, dirCount);
-  DIR_SCRATCH[3 * dirCount] = 1;
-  DIR_SCRATCH[3 * dirCount + 1] = 0;
-  DIR_SCRATCH[3 * dirCount + 2] = 0;
-  ++dirCount;
-  DIR_SCRATCH[3 * dirCount] = 0;
-  DIR_SCRATCH[3 * dirCount + 1] = 1;
-  DIR_SCRATCH[3 * dirCount + 2] = 0;
-  ++dirCount;
-  DIR_SCRATCH[3 * dirCount] = 0;
-  DIR_SCRATCH[3 * dirCount + 1] = 0;
-  DIR_SCRATCH[3 * dirCount + 2] = 1;
-  ++dirCount;
 
   // Candidate pairs (direction index, orientation flag 0 = (one, other) | 1 = (other, one))
   // whose box bounds did not already prove or refute the plane.
@@ -65,13 +65,13 @@ export function proveShallowPassage({
       const lower: IGapWay = swap === 0 ? other : one;
       boundLowInto(upper.slots[0], dx, dy, dz, 1, RANGE_A);
       boundLowInto(lower.slots[0], dx, dy, dz, -1, RANGE_B);
-      const from0: number = RANGE_A[0]! + RANGE_B[0]!;
-      const to0: number = RANGE_A[1]! + RANGE_B[1]!;
+      const from0: number = lowerSum(RANGE_A[0]!, RANGE_B[0]!);
+      const to0: number = upperSum(RANGE_A[1]!, RANGE_B[1]!);
       if (to0 < least) continue;
       boundLowInto(upper.slots[1], dx, dy, dz, 1, RANGE_A);
       boundLowInto(lower.slots[1], dx, dy, dz, -1, RANGE_B);
-      const from1: number = RANGE_A[0]! + RANGE_B[0]!;
-      const to1: number = RANGE_A[1]! + RANGE_B[1]!;
+      const from1: number = lowerSum(RANGE_A[0]!, RANGE_B[0]!);
+      const to1: number = upperSum(RANGE_A[1]!, RANGE_B[1]!);
       if (from0 >= least && from1 >= least) return true;
       if (to1 >= least) {
         OPEN_DIRS[openCount] = (d << 1) | swap;
@@ -90,12 +90,10 @@ export function proveShallowPassage({
     const upper: IGapWay = swap === 0 ? one : other;
     const lower: IGapWay = swap === 0 ? other : one;
     if (
-      measureLow(upper.slots[0], dx, dy, dz, 1) +
-        measureLow(lower.slots[0], dx, dy, dz, -1) >=
-        least &&
-      measureLow(upper.slots[1], dx, dy, dz, 1) +
-        measureLow(lower.slots[1], dx, dy, dz, -1) >=
-        least
+      lowerSum(measureLow(upper.slots[0], dx, dy, dz, 1),
+        measureLow(lower.slots[0], dx, dy, dz, -1)) >= least &&
+      lowerSum(measureLow(upper.slots[1], dx, dy, dz, 1),
+        measureLow(lower.slots[1], dx, dy, dz, -1)) >= least
     )
       return true;
   }
@@ -104,6 +102,7 @@ export function proveShallowPassage({
 
 /** Synchronous call-local scratch buffers (proveShallowPassage makes no callbacks). */
 const DIR_SCRATCH: Float64Array = new Float64Array(27);
+DIR_SCRATCH[0] = DIR_SCRATCH[4] = DIR_SCRATCH[8] = 1;
 const OPEN_DIRS: Int32Array = new Int32Array(18);
 const RANGE_A: Float64Array = new Float64Array(2);
 const RANGE_B: Float64Array = new Float64Array(2);
@@ -111,15 +110,22 @@ const BVH_STACK: number[] = [];
 
 function appendFrameAxes(place: Float64Array, offset: number): number {
   let count: number = offset;
-  for (let at: number = 0; at < 9; at += 3) {
+  axis: for (let at: number = 0; at < 9; at += 3) {
     const x: number = place[at]!;
     const y: number = place[at + 1]!;
     const z: number = place[at + 2]!;
-    const length: number = Math.sqrt(x * x + y * y + z * z);
-    if (length === 0 || length === Infinity) continue;
-    DIR_SCRATCH[3 * count] = x / length;
-    DIR_SCRATCH[3 * count + 1] = y / length;
-    DIR_SCRATCH[3 * count + 2] = z / length;
+    const scale: number = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
+    if (scale === 0 || (x === 0 ? y === 0 || z === 0 : y === 0 && z === 0)) continue;
+    const sx: number = x / scale, sy: number = y / scale, sz: number = z / scale;
+    const length: number = AutoMovieGeometryMath.hypot(sx, sy, sz);
+    const dx: number = sx / length, dy: number = sy / length, dz: number = sz / length;
+    for (let i = 9; i < 3 * count; i += 3)
+      if ((dx === DIR_SCRATCH[i] && dy === DIR_SCRATCH[i + 1] && dz === DIR_SCRATCH[i + 2]) ||
+        (-dx === DIR_SCRATCH[i] && -dy === DIR_SCRATCH[i + 1] && -dz === DIR_SCRATCH[i + 2]))
+        continue axis;
+    DIR_SCRATCH[3 * count] = dx;
+    DIR_SCRATCH[3 * count + 1] = dy;
+    DIR_SCRATCH[3 * count + 2] = dz;
     ++count;
   }
   return count;
@@ -193,10 +199,10 @@ function measureLow(
   const w: number = sign * (x * place[6]! + y * place[7]! + z * place[8]!);
   const origin: number = sign * (x * place[9]! + y * place[10]! + z * place[11]!);
 
-  const form = shape.form();
-  const tree: AutoMovieGeometrySpatialSearchOperations.IRayHierarchy = form.tree;
+  const tree: AutoMovieGeometrySpatialSearchOperations.IRayHierarchy | undefined =
+    local === shape.stated.positions ? shape.form().tree : undefined;
   // Unbent surfaces share rest-frame BVH bounds: descend nearer child first and prune subtrees >= best.
-  if (local === shape.stated.positions && tree.order.length > 0) {
+  if (tree && tree.order.length > 0) {
     const { box, leftChild, rightChild, first, span, corner } = tree;
     let low: number = Infinity;
     let top: number = 1;
@@ -237,15 +243,12 @@ function measureLow(
   }
 
   let low: number = Infinity;
-  for (const piece of form.pieces) {
-    for (let i: number = 0; i < piece.length; ++i) {
-      const vertex: number = piece[i]!;
-      const dot: number =
-        u * local[3 * vertex]! +
-        v * local[3 * vertex + 1]! +
-        w * local[3 * vertex + 2]!;
-      if (dot < low) low = dot;
-    }
+  const used: Uint32Array | null = shape.usedVertices;
+  const count: number = used?.length ?? local.length / 3;
+  for (let i = 0; i < count; ++i) {
+    const at: number = 3 * (used === null ? i : used[i]!);
+    const dot: number = u * local[at]! + v * local[at + 1]! + w * local[at + 2]!;
+    if (dot < low) low = dot;
   }
   return low + origin;
 }

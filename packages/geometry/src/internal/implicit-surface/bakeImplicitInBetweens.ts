@@ -51,9 +51,13 @@ export function bakeImplicitInBetweens(input: {
         requests,
         (
           request: IImplicitInBetweenWaveRequest,
-        ): { vertices: Int32Array; shifts: Float64Array } =>
-          input.sample(request.angle),
+        ): { vertices: Int32Array; shifts: Float64Array } => {
+          // The next call may overwrite the same sparse workspace.
+          const { vertices, shifts } = input.sample(request.angle);
+          return { vertices: vertices.slice(), shifts: shifts.slice() };
+        },
       ),
+    true,
   );
   return result[0]!;
 }

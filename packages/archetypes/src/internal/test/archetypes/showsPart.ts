@@ -1,8 +1,11 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-/** Whether a compiled part is the named part of a declaration, or a copy of it where a repeat stands it up. */
-export function showsPart<Id extends string, D extends string>(
-  { repeats, mirrors }: Pick<IAutoMovieModelDeclaration<Id, D>, "repeats" | "mirrors">,
+import { requireArchetypeFixture } from "./requireArchetypeFixture";
+
+/** Compare an expanded declaration name or course with a published part name. */
+export function showsPart(
+  { repeats, mirrors }: Pick<IAutoMovieModelDeclaration, "repeats" | "mirrors">,
   declared: string,
   compiled: string | null,
   dimensions: Readonly<Partial<Record<string, number>>> = {},
@@ -21,17 +24,15 @@ export function showsPart<Id extends string, D extends string>(
   if (!/^(0|[1-9][0-9]*)$/.test(number)) return false;
   const value = Number(number);
   if (!Number.isSafeInteger(value)) return false;
-  const bound = (item: unknown): number | undefined => {
+  const bound = (item: IAutoMovieModelDeclaration.IExpression<string> | undefined): number | undefined => {
+    if (item === undefined) return undefined;
     if (typeof item === "number") return item;
-    if (!item || typeof item !== "object") return undefined;
-    if ("dimension" in item && typeof item.dimension === "string" && !("model" in item))
-      return dimensions[item.dimension];
-    if ("operator" in item && item.operator === "-" && "left" in item && "right" in item) {
-      const left = bound(item.left);
-      const right = bound(item.right);
-      if (left !== undefined && right !== undefined) return left - right;
-    }
-    return undefined;
+    const values = Object.fromEntries(Object.entries(dimensions)
+      .filter((entry): entry is [string, number] => entry[1] !== undefined));
+    const result = AutoMovieGeometryModel.evaluatePartExpression(item, values, {});
+    if (!result.success && result.errors.every(({ kind, reason }) =>
+      kind === "range" && reason.startsWith("Missing bound quantity"))) return undefined;
+    return requireArchetypeFixture(result);
   };
   if (row.numbers) return row.numbers.some((own) => bound(own) === value);
   const first = bound(row.first ?? 0);

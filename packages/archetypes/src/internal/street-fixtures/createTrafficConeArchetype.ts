@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrafficCone } from "../../models/architecture/structure/AutoMovieArchetypeTrafficCone";
+import { pickSizes } from "../authored-measures/pickSizes";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { specimenChoice } from "../authored-measures/specimenChoice";
@@ -24,7 +25,10 @@ export function createTrafficConeArchetype(
       family: "streetFixture",
       units: STREET_FIXTURE_UNITS,
       seed,
-      fixed: { ...params, wall: params.wall ?? WALL },
+      fixed: {
+        ...pickSizes<Dimension, number>(params, Object.keys(STREET_FIXTURE_UNITS) as Dimension[]),
+        wall: params.wall ?? WALL,
+      },
       limits: {
         baseHeight: { ...length, maximum: "height", open: "both" },
         wall: length,
@@ -41,7 +45,7 @@ export function createTrafficConeArchetype(
           : [
               {
                 terms: { height: 1, baseHeight: -1 },
-                minimum: last.below + last.height,
+                minimum: { operator: "+" as const, left: last.below, right: last.height },
                 reason: "The collars lie on the cone.",
               },
             ]),

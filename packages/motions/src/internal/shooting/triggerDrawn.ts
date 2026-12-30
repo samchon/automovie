@@ -4,10 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
+import { AutoMovieMotionFrame } from "../../templates/AutoMovieMotionFrame";
 import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import type { AutoMovieMotionShooting } from "../../templates/archery/AutoMovieMotionShooting";
-import { facing } from "../statement/facing";
-import { onPart } from "../statement/onPart";
 import { tilted } from "../whole-body/tilted";
 
 /**
@@ -20,8 +19,8 @@ export function triggerDrawn(
 ): AutoMovieMotionShooting.IShoot.ITrigger {
   return {
     by: {
-      a: onPart(thing, "triggerFace"),
-      b: facing(onPart(body, `${side}IndexPad`)),
+      a: AutoMovieMotionFrame.on(thing, "triggerFace"),
+      b: AutoMovieMotionFrame.facing(AutoMovieMotionFrame.on(body, `${side}IndexPad`)),
       hold: tilted(45),
     },
     meets,

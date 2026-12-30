@@ -16,6 +16,7 @@ import { widestLoftRoom } from "./widestLoftRoom";
 export function composeLoftNodes(
   tree: ILoftNode,
   view: ILoftFrame | null,
+  retainSections: boolean = false,
 ): ILoftComposition {
   const solids: Map<ILoftSolidSketch, ILoftSolid> = new Map();
   const blend = (
@@ -57,7 +58,7 @@ export function composeLoftNodes(
       ];
     }
     const { name, sketch, places } = node;
-    const solid: ILoftSolid = solids.get(sketch) ?? prepareLoftSolid(sketch);
+    const solid: ILoftSolid = solids.get(sketch) ?? prepareLoftSolid(sketch, false, retainSections);
     solids.set(sketch, solid);
     const stands: readonly (ILoftFrame | null)[] = places?.length
       ? places

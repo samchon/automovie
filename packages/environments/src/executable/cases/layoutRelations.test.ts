@@ -111,22 +111,28 @@ describe("room relations", () => {
           }) }],
         });
         assert.ok(result.value);
-        const placements = result.value.placements.map(({ path, frame }) => ({ path, frame }));
+        const placements = result.value.placements.map(({ path, frame, iterations }) => ({ path, frame, iterations }));
         const errors = result.success ? [] : result.errors;
-        assert.deepEqual(errors.map(({ segments }) => segments.slice(-2)),
-          keys.includes(key) ? [] : [["overrides", name]]);
+        assert.deepEqual(errors.map(({ kind, segments }) => [kind, segments]),
+          keys.includes(key) ? [] : [["placement", ["entries", "room", "content", "overrides", name]]]);
+        assert.deepEqual(result.warnings ?? [], []);
         assert.deepEqual(placements.map(({ path }) => path), keys.map((id) =>
           lead ? ["room", "bank-" + id] : ["room", "bank-" + id, "cube"]));
         const sign = turned ? -1 : 1;
-        for (const [i, { frame: { position } }] of placements.entries()) {
+        for (const [i, { frame: { position }, iterations }] of placements.entries()) {
+          assert.deepEqual(iterations, [i]);
           assert.ok(nclose(position.z * sign, keys[i] === key ? 1 : -3.8, 1e-9), JSON.stringify({ name, position }));
-          if (keys[i] === key) assert.ok(nclose(position.x * sign, 1, 1e-9));
+          assert.ok(nclose(position.x * sign, keys[i] === key ? 1 : i === 0 ? -3.8 : -3.4, 1e-9),
+            JSON.stringify({ name, position }));
         }
         return { placements, errors, warnings: result.warnings ?? [] };
       };
       const first = read(kept, ["A/B", "C"], "C", false);
-      for (const [key, turned] of [["missing/key", false], ["A/B", false], ["A/B", true], ["C", false]] as const) {
-        const keys = turned ? ["C", "A/B"] : ["A/B", "C"];
+      for (const [key, reversed, turned] of [
+        ["missing/key", false, false], ["A/B", false, false], ["A/B", true, false],
+        ["A/B", true, true], ["A/B", false, true], ["A/B", false, false], ["C", false, false],
+      ] as const) {
+        const keys = reversed ? ["C", "A/B"] : ["A/B", "C"];
         using fresh = new AutoMovieCompiler();
         const edited = read(kept, keys, key, turned);
         assert.deepEqual(edited, read(fresh, keys, key, turned));

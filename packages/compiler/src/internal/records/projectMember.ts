@@ -29,39 +29,7 @@ export function projectMember(
       digest: seen,
       root,
       inner: frame.inner,
-      field,
-    };
-  }
-  /** A value that was read. It is encoded only when an edit or an archive asks what it was. */
-  function valueOf(
-    path: IInputEdge["path"],
-    field: IField | undefined,
-    item: unknown,
-  ): IInputEdge {
-    let digest: string | undefined;
-    let origin: { readonly field: IField | undefined; readonly item: unknown } | undefined = {
-      field,
-      item,
-    };
-    return {
-      type: "input",
-      collection,
-      id: node.id,
-      path,
-      mode: "value",
-      get digest(): string {
-        if (origin !== undefined) {
-          digest = path.length === 1 && origin.field !== undefined
-            ? origin.field.digest
-            : Plain.digestPlainContent(origin.item);
-          // An edit may leave this edge with an equal value of a later edition, and then the older one is free.
-          origin = undefined;
-        }
-        return digest!;
-      },
-      root,
-      inner: frame.inner,
-      field,
+      field: field?.token ?? field,
     };
   }
   function project(
@@ -70,8 +38,11 @@ export function projectMember(
     selector: string | number | ISelector,
   ): object | undefined {
     check();
-    const key: PropertyKey | undefined = selectChild(value, selector, request);
-    const next: IInputEdge["path"] = [...path, selector];
+    // The caller can reuse a selector object, change its id or attach
+    // request handles. Selection and all future reads use the same id.
+    const step = typeof selector === "object" ? { id: selector.id } : selector;
+    const key: PropertyKey | undefined = selectChild(value, step, request);
+    const next: IInputEdge["path"] = [...path, step];
     const name: string = next[0] as string;
     const field: IField | undefined = node.fields.get(name);
     const inputKey: string | undefined = frame.edges
@@ -90,17 +61,18 @@ export function projectMember(
     }
     const activeTrace = request.store.traces[request.store.traces.length - 1];
     if (activeTrace !== undefined && activeTrace.depth === request.store.recordDepth) {
+      if (frame.forest.admissions.size && frame.forest.admissions.has(root)) activeTrace.complete = false;
       activeTrace.inputs.add(
         `p|${collection.length}:${collection}|${node.id.length}:${node.id}|${pathKey(next)}|${key === undefined ? "0" : "1"}`,
       );
     }
     if (key === undefined) return undefined;
     const item: unknown = (value as Record<PropertyKey, unknown>)[key];
-    const projection: object = {
+    const projection = {
       get value(): unknown {
         check();
         if (frame.edges && inputKey !== undefined && frame.inputs.get(inputKey) !== "value") {
-          const read: IInputEdge = valueOf(next, field, item);
+          const read: IInputEdge = valueEdge(collection, node.id, next, root, frame.inner, field, item);
           frame.inputs.set(inputKey, "value");
           // A value also proves presence. Reads in between keep their order.
           if (edge !== undefined && frame.edges.at(-1) === edge)
@@ -114,6 +86,7 @@ export function projectMember(
             next.length === 1 && field !== undefined
               ? field.digest
               : Plain.digestPlainContent(item);
+          if (frame.forest.admissions.size && frame.forest.admissions.has(root)) readTrace.complete = false;
           readTrace.inputs.add(
             `v|${collection.length}:${collection}|${node.id.length}:${node.id}|${pathKey(next)}|${seenDigest}`,
           );
@@ -138,15 +111,22 @@ export function projectMember(
       child: (step: string | number): object | undefined => project(item, next, step),
       named: (id: string): object | undefined => project(item, next, { id }),
     };
-    handles.add(projection);
+    handles.add(projection).add(projection.child).add(projection.named);
+    handles.add(Object.getOwnPropertyDescriptor(projection, "value")!.get!);
     return projection;
   }
   function child(name: string): object | undefined {
     return project(node.data, [], name);
   }
-  const member: object = {
+  const member = {
     get id(): string {
       check();
+      // The projection can predate a nested trace that reads only its id.
+      const trace = request.store.traces.at(-1);
+      if (trace && trace.depth === request.store.recordDepth) {
+        if (frame.forest.admissions.size && frame.forest.admissions.has(root)) trace.complete = false;
+        trace.inputs.add(`m|${collection.length}:${collection}|${node.id.length}:${node.id}|1`);
+      }
       return node.id;
     },
     field: child,
@@ -163,6 +143,7 @@ export function projectMember(
       }
       const digestTrace = request.store.traces[request.store.traces.length - 1];
       if (digestTrace !== undefined && digestTrace.depth === request.store.recordDepth) {
+        if (frame.forest.admissions.size && frame.forest.admissions.has(root)) digestTrace.complete = false;
         digestTrace.inputs.add(
           `d|${collection.length}:${collection}|${node.id.length}:${node.id}|${seen}`,
         );
@@ -170,8 +151,39 @@ export function projectMember(
       return seen;
     },
   };
-  handles.add(member);
+  handles.add(member).add(child).add(member.digest);
+  handles.add(Object.getOwnPropertyDescriptor(member, "id")!.get!);
   return member;
+}
+
+/**
+ * Keep a lazy digest outside the projection's closure. A nested read needs
+ * only the selected child, never its enclosing field or the request.
+ */
+function valueEdge(
+  collection: string,
+  id: string,
+  path: IInputEdge["path"],
+  root: string,
+  inner: IInputEdge["inner"],
+  field: IField | undefined,
+  item: unknown,
+): IInputEdge {
+  const token: object | undefined = field?.token ?? field;
+  if (path.length !== 1) field = undefined;
+  else if (field) item = undefined;
+  let digest: string | undefined;
+  return {
+    type: "input", collection, id, path, mode: "value", root, inner, field: token,
+    get digest(): string {
+      if (digest === undefined) {
+        digest = field?.digest ?? Plain.digestPlainContent(item);
+        field = undefined;
+        item = undefined;
+      }
+      return digest;
+    },
+  };
 }
 
 /** Unambiguous length-delimited typed key for an input read path at every depth. */

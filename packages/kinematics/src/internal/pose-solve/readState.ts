@@ -87,7 +87,7 @@ export function readState(
       for (const row of measureAsk(staging, scene, ask, number, findings)) {
         own.push(poseRow(freedoms, row, { statement: number, ask, weight: weightOf(staging, number), spared: later[place++] }));
         if (problem.patches?.has(number) && (row.part === "turnX" || row.part === "turnZ") &&
-          row.asked.most > 0 && row.asked.least === -row.asked.most && Number.isFinite(row.asked.most))
+          row.asked.most > 0 && row.asked.least === -row.asked.most && row.asked.most < Infinity)
           rankOf(2, 2).push(poseRow(freedoms, {
             ...row,
             asked: { least: 0, most: 0, leastRate: 0, mostRate: 0 },

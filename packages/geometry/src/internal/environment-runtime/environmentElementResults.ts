@@ -5,7 +5,6 @@ import type {
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentFinish,
-  IAutoMovieEnvironmentMechanism,
   IAutoMovieEnvironmentPassage,
   IAutoMovieModel,
   IAutoMoviePhysicalShape,
@@ -20,13 +19,13 @@ import { weldDistance } from "../mesh-topology/weldDistance";
 import { detachModelData } from "../model-runtime/detachModelData";
 import { restExtent } from "../model-runtime/restExtent";
 import type { IPathTree } from "../path-tree/IPathTree";
-import { pathNode } from "../path-tree/pathNode";
 import { pathValue } from "../path-tree/pathValue";
 import { preparePhysicalShapeBoundsFromFrame } from "../physical-bounds/preparePhysicalShapeBoundsFromFrame";
 import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
 import { rotateVector } from "../rotation/quaternion";
+import { planeHeight } from "../surface-ground/planeHeight";
 import { ENVIRONMENT_KINDS } from "./ENVIRONMENT_KINDS";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
@@ -36,20 +35,25 @@ import type { IVisualFinish } from "./IVisualFinish";
 import type { IEntryFinding } from "./IEntryFinding";
 import { bindChildLayout } from "./bindChildLayout";
 import { canShareChildLayout } from "./canShareChildLayout";
+import { checkPlacementSpans } from "./checkPlacementSpans";
 import { environmentFaults } from "./environmentFaults";
 import { environmentFrame } from "./environmentFrame";
 import { environmentLayout } from "./environmentLayout";
+import { environmentLocalKey } from "./environmentLocalKey";
 import { environmentMaterial } from "./environmentMaterial";
 import { environmentShape } from "./environmentShape";
-import { groundShape } from "./groundShape";
 import { prepareGroundShapes } from "./prepareGroundShapes";
+import { includeSpacePaths } from "./includeSpacePaths";
+import { installationKey } from "./installationKey";
 import { isUprightFrame } from "./isUprightFrame";
 import { layPassage } from "./layPassage";
 import { mapEnvironmentFixtures } from "./mapEnvironmentFixtures";
 import { passageFrame } from "./passageFrame";
 import { placedFrameKey } from "./placedFrameKey";
 import { prepareModelBoxes } from "./prepareModelBoxes";
+import { selectLightSets } from "./selectLightSets";
 import { prepareOverlapIndex } from "./prepareOverlapIndex";
+import { stationPathKey } from "./stationPathKey";
 
 /**
  * Element-granularity incremental environment lowering supporting D14 (#8793) and
@@ -102,7 +106,7 @@ export namespace environmentElementResults {
     readonly contentKey: string | null;
     /** Physical inputs of a child whose generated drawings have one finish owner. */
     readonly paintKey?: string;
-    readonly frameKey: string;
+    readonly frameKey: IAutoMovieRigidTransform;
     readonly frame: IAutoMovieRigidTransform;
     /** True when `localState` was lowered already at `frame` and must not be rigidly reprojected. */
     readonly isWorldState: boolean;
@@ -148,6 +152,14 @@ export namespace environmentElementResults {
     readonly fullKey: string | null | undefined;
   }
 
+  /** A first joint sample can reuse the other entries of this rest layout. */
+  export function separatesPoses(input: IEnvironmentInput): boolean {
+    if (usesProvider(input)) return false;
+    if (input.layouts?.length && !hasAmbiguousNames(input) &&
+      input.layouts.some((layout) => isIndependentChild(input, layout))) return true;
+    return input.source.entries.length > 1 && !requiresFullLayoutFallback(input);
+  }
+
   /**
    * Lower an environment incrementally from an optional previous snapshot, returning
    * the full assembled products, exact ordered findings, and work counts.
@@ -174,22 +186,24 @@ export namespace environmentElementResults {
 
     const rootFrameFaults: EnvironmentFault[] = [];
     const rootFrame: IAutoMovieRigidTransform = unitFrame(
-      input.source.frame ?? environmentFrame(),
+      input.source.frame ? { position: { ...input.source.frame.position }, rotation: { ...input.source.frame.rotation } }
+        : environmentFrame(),
       ["frame", "rotation"],
       (fault) => { rootFrameFaults.push(fault); },
     );
     const rootWorld = prepareCompose(rootFrame);
     // Repeated occurrences share a definition for this request only. World
     // frames, findings and projected placements remain occurrence-specific.
-    const signatures = new Map<IEnvironmentInput, string>();
+    const signatures = new Map<IEnvironmentInput, { readonly id: string; readonly key: string }>();
     const paintKeys = new Map<string, string>();
     let definitions: Map<string, ICachedChild> | undefined;
 
     // Preserve complete production `environmentLayout` for inputs that use top-level parts, ways,
-    // couplings, lightSets, furnishings, or props (guaranteeing exact tracks, mechanism, sites and
+    // couplings, connected furnishings, or props (guaranteeing exact tracks, mechanism, sites and
     // duplicate-path fault parity).
-    if (requiresFullLayoutFallback(input)) {
-      const fullKey = usesProvider(input) ? undefined : digest(serializeFullInput(input));
+    const entryPoses: EntryPoses | undefined = input.postures?.size ? new Map() : undefined;
+    if (requiresFullLayoutFallback(input, entryPoses)) {
+      const fullKey = usesProvider(input) ? undefined : environmentLocalKey(serializeFullInput(input));
       if (fullKey !== undefined && previous?.fullKey === fullKey) {
         return { ...previous, counts, overlapsOf: previous.overlapIndex.bind(null, counts) };
       }
@@ -256,17 +270,19 @@ export namespace environmentElementResults {
         ? unitFrame(rootWorld(layoutSpec.frame), ["space", ...layoutSpec.path, "layout", "frame", "rotation"],
             (fault) => { frameFaults.push(fault); })
         : rootFrame;
-      const frameKey: string = digest(childWorldFrame);
-      let contentKey = layoutSpec.input.key ?? signatures.get(layoutSpec.input);
-      if (contentKey === undefined) {
-        contentKey = digest(serializeInputContent(layoutSpec.input));
-        signatures.set(layoutSpec.input, contentKey);
-      }
-
       const child: IEnvironmentInput = layoutSpec.input;
       const dynamic: boolean = Boolean(child.postures?.size) || usesProvider(child);
       const prior = previous?.children.get(pathKey);
-      let retained = !dynamic && prior?.contentKey === contentKey ? prior : undefined;
+      const frameKey: IAutoMovieRigidTransform = placedFrameKey(childWorldFrame, prior?.frameKey);
+      // Bindings and draws have already been resolved under the occurrence ID.
+      // Only that ID's resolver-added path is absent from a local definition.
+      const id: string = layoutSpec.definitionId ?? child.source.id;
+      const known = signatures.get(child);
+      const contentKey: string = known?.id === id ? known.key :
+        environmentLocalKey(serializeInputContent(child, id));
+      if (!known) signatures.set(child, { id, key: contentKey });
+      let retained = !dynamic && prior?.contentKey === contentKey && prior.localState.layout.id === child.source.id
+        ? prior : undefined;
       let paintKey = retained?.paintKey;
       const only = child.source.entries.length === 1 ? child.source.entries[0] : undefined;
       if (!retained && !dynamic && !child.parts?.length && !child.layouts?.length && !child.ways?.length &&
@@ -275,15 +291,16 @@ export namespace environmentElementResults {
         if (finish) {
           paintKey = paintKeys.get(contentKey);
           if (paintKey === undefined) {
-            paintKey = digest({
-              ...serializeInputContent(child),
-              source: { ...stripFrame(child.source), entries: [
+            paintKey = environmentLocalKey({
+              ...serializeInputContent(child, id),
+              source: { ...stripFrame(child.source), id, entries: [
                 { ...only, content: stripVisualFinish(only.content, finish) },
               ] },
             });
             paintKeys.set(contentKey, paintKey);
           }
-          if (prior?.paintKey === paintKey && !prior.localFaults.length && !prior.isWorldState) {
+          if (prior?.paintKey === paintKey && prior.localState.layout.id === child.source.id &&
+              !prior.localFaults.length && !prior.isWorldState) {
             const drawings = recolorDrawings(prior.localState.drawings, finish, prior.localState.buildingFinish);
             counts.appearancesEvaluated += drawings.length;
             retained = {
@@ -308,7 +325,7 @@ export namespace environmentElementResults {
         // frame cannot dictate the order of operations after a return to upright.
         const direct: boolean = dynamic || Boolean(child.parts?.length) ||
           Boolean(child.ways?.length) || Boolean(child.layouts?.length) ||
-          child.source.entries.some(({ content }) => content.type === "terrain" || content.type === "light") ||
+          child.source.entries.some(({ content }) => needsWorldFrame(content)) ||
           !isUprightFrame(childWorldFrame);
         // Index only on a path miss. A matching definition may occur later in
         // declaration order or have lost its old path altogether.
@@ -324,6 +341,7 @@ export namespace environmentElementResults {
         if (shared) {
           state = bindChildLayout(
             shared.localState, qualifyId(input.source.id, shared.path), qualifyId(input.source.id, layoutSpec.path),
+            child.source.id,
           );
         } else {
           ++counts.childSpacesLowered;
@@ -349,7 +367,8 @@ export namespace environmentElementResults {
         const shareable: boolean = !!shared || (!direct && !faults.length && canShareChildLayout(child, state));
         cached = direct
           ? wrapChildWorldState(pathKey, layoutSpec.path, dynamic ? null : contentKey, frameKey, childWorldFrame, state, faults)
-          : projectChildToWorld(pathKey, layoutSpec.path, contentKey, frameKey, childWorldFrame, state, faults, shareable, digest);
+          : projectChildToWorld(pathKey, layoutSpec.path, shared?.contentKey ?? contentKey, frameKey,
+              childWorldFrame, state, faults, shareable, digest);
         if (!shared && shareable) definitions?.set(contentKey, cached);
       }
 
@@ -376,14 +395,14 @@ export namespace environmentElementResults {
       input.unavailable?.length ? new Set(input.unavailable) : undefined;
     const resolvedAnchors = new Map<string, IAutoMovieRigidTransform>(childAnchorMap);
     const anchorNamesByEntry = new Map<string, string[]>();
-    const resolvedFixtures: IPathTree<string, IAutoMovieEnvironmentMechanism> = { next: new Map() };
+    const resolvedFixtures: IEnvironmentState["fixtures"] = { next: new Map() };
     const resolvedLandings = new Map<string, string>();
     // Child layouts own their local fixture paths. Qualify those paths only at the
     // boundary where the enclosing passage requests them.
     for (const child of nextChildren.values()) {
       for (const [key, spaceId] of child.localState.landings ?? [])
         resolvedLandings.set(key, spaceId);
-      mergeFixtures(child.worldState.fixtures, child.path);
+      includeSpacePaths(resolvedFixtures, child.path, child.worldState.fixtures);
     }
     const failedOrigins = new Map<string, EnvironmentFault>();
     const drafted = new Set<string>();
@@ -461,14 +480,6 @@ export namespace environmentElementResults {
       if (landings) for (const [key, value] of landings) resolvedLandings.set(key, value);
     }
 
-    function mergeFixtures(
-      source: IPathTree<string, IAutoMovieEnvironmentMechanism>,
-      prefix: readonly string[],
-    ): void {
-      if (source.value) pathNode(resolvedFixtures, prefix).value = source.value;
-      for (const [k, child] of source.next) mergeFixtures(child, [...prefix, k]);
-    }
-
     /** Take one placed entry up as laid out, with what it met on the way to its place. */
     function settle(id: string, trace: Trace, placing: Trace, cached: ICachedElement): void {
       nextElements.set(id, cached);
@@ -483,7 +494,7 @@ export namespace environmentElementResults {
         return;
       }
       publishElementAnchors(id, cached.worldAnchors, cached.localState.landings);
-      mergeFixtures(cached.worldState.fixtures, []);
+      includeSpacePaths(resolvedFixtures, [], cached.worldState.fixtures);
     }
 
     function resolveEntry(id: string): void {
@@ -533,9 +544,10 @@ export namespace environmentElementResults {
           const prev = previous?.elements.get(id);
           const finish = readEnvironmentFinish(body);
           const stopPositions = stops.map((s) => s ?? null);
-          const structuralKey: string = digest({
+          const structuralKey: string = environmentLocalKey({
             type: "connect",
             id,
+            scope: input.scope,
             layerFrame: layerFrame ?? null,
             from: startFrame,
             to: endFrame,
@@ -549,7 +561,7 @@ export namespace environmentElementResults {
             content: stripVisualFinish(body, finish),
           });
           const appearanceKey = visualFinishKey(finish, prev?.appearanceKey);
-          const frameKey: string = digest({
+          const frameKey: string = environmentLocalKey({
             ownFrame,
             startFrame,
             endFrame,
@@ -621,17 +633,25 @@ export namespace environmentElementResults {
           [...at, "place", "turn"],
           (fault) => { placing.push(fault); },
         );
-        const prev = previous?.elements.get(id);
+        const retained = previous?.elements.get(id);
+        // Reparenting can leave the frame unchanged. Retain the geometry but
+        // keep the new literal dependency for the next edit.
+        const priorPath = retained?.parentAnchorPath;
+        const prev = retained && priorPath !== parentAnchorPath &&
+          (!priorPath || !parentAnchorPath || priorPath.length !== parentAnchorPath.length ||
+            priorPath.some((name, i) => parentAnchorPath[i] !== name))
+          ? { ...retained, parentAnchorPath } : retained;
         const worldFrame: IAutoMovieRigidTransform = placedFrameKey(
           prepareCompose(parentFrame)(offset),
           prev?.frameKey,
         );
         const finish = readEnvironmentFinish(entry.content);
         const missing = unavailable?.has(id) ?? false;
-        const posture = input.postures?.get(qualifyId(input.source.id, [id]));
-        const structuralKey: string = digest({
+        const postures = entryPoses?.get(id);
+        const structuralKey: string = environmentLocalKey({
           id,
-          ...(posture && { posture: posture.sample.state }),
+          scope: input.scope,
+          ...(postures && { postures: Array.from(postures, ([key, { sample }]) => [key, sample.state]) }),
           seed: input.source.seed ?? null,
           by: placeReq?.by ?? null,
           models: serializeModelTree(input.models.next.get(id)),
@@ -683,7 +703,7 @@ export namespace environmentElementResults {
         ++counts.elementsLowered;
         const findings: IEntryFinding[] = [];
         const directWorld: boolean =
-          entry.content.type === "terrain" || entry.content.type === "light" ||
+          needsWorldFrame(entry.content) ||
           !isUprightFrame(worldFrame) || !isUprightFrame(rootFrame);
         const localEntry: IEnvironmentInput["source"]["entries"][number] = directWorld
           ? {
@@ -702,7 +722,7 @@ export namespace environmentElementResults {
           {
             scope: input.scope,
             models: input.models,
-            ...(posture && { postures: input.postures }),
+            ...(postures && { postures }),
             unavailable: missing ? [id] : undefined,
             source: {
               type: "environment",
@@ -789,7 +809,7 @@ export namespace environmentElementResults {
     const rooms: IEnvironmentState["rooms"][number][] = [];
     const mounts: IEnvironmentState["mounts"][number][] = [];
     const sweeps: IEnvironmentState.ISweeps = { leaves: [], obstacles: [] };
-    const fixtures: IEnvironmentState["fixtures"] = { next: new Map() };
+    const fixtures: IEnvironmentState["fixtures"] = resolvedFixtures;
     const hosts: IEnvironmentState["hosts"] = { next: new Map() };
     const tracks: IEnvironmentState["tracks"] = { next: new Map() };
     const mechanism: IEnvironmentState["mechanism"] = {
@@ -834,9 +854,8 @@ export namespace environmentElementResults {
         mounts.push(...ws.mounts);
         sweeps.leaves.push(...ws.sweeps.leaves);
         sweeps.obstacles.push(...ws.sweeps.obstacles);
-        mergeTree(ws.fixtures, fixtures, []);
-        mergeTree(ws.hosts, hosts, []);
-        mergeTree(ws.tracks, tracks, []);
+        includeSpacePaths(hosts, [], ws.hosts);
+        includeSpacePaths(tracks, [], ws.tracks);
         mechanism.joints.push(...ws.mechanism.joints);
         mechanism.laws.push(...ws.mechanism.laws);
         mechanism.slides.push(...ws.mechanism.slides);
@@ -844,10 +863,13 @@ export namespace environmentElementResults {
       }
     }
     faults.push(...wholeFaults);
-    const plantedModels: NonNullable<IEnvironmentState["instanceModels"]> = [...instanceModels.values()];
+    if (input.source.lightSets?.length)
+      selectLightSets(input.source, sets, new Map(lights.map((row) => [row.light.id, row])),
+        (fault) => { faults.push(fault); });
     for (const child of nextChildren.values()) {
       const ws = child.worldState;
-      if (ws.instanceModels) plantedModels.push(...ws.instanceModels);
+      for (const row of ws.instanceModels ?? [])
+        if (!instanceModels.has(row.key)) instanceModels.set(row.key, row);
       const prefix = child.path;
       const atPath = (p: readonly [string, ...string[]]): readonly [string, ...string[]] =>
         prefix.length ? [prefix[0]!, ...prefix.slice(1), ...p] : p;
@@ -888,16 +910,25 @@ export namespace environmentElementResults {
       mounts.push(...ws.mounts);
       sweeps.leaves.push(...ws.sweeps.leaves);
       sweeps.obstacles.push(...ws.sweeps.obstacles);
-      mergeTree(ws.fixtures, fixtures, prefix);
-      mergeTree(ws.hosts, hosts, prefix);
-      mergeTree(ws.tracks, tracks, prefix);
+      includeSpacePaths(hosts, prefix, ws.hosts);
+      includeSpacePaths(tracks, prefix, ws.tracks);
       for (const joint of ws.mechanism.joints) mechanism.joints.push({ ...joint, thing: atPath(joint.thing) });
       for (const slide of ws.mechanism.slides) mechanism.slides.push({ ...slide, car: atPath(slide.car) });
       for (const way of ws.mechanism.ways) mechanism.ways.push({ path: atPath(way.path) });
       mechanism.laws.push(...ws.mechanism.laws);
     }
 
-    // Exact production finalizer matching environmentLayout.ts:241-274.
+    // A move alone can erase a span, so this finding belongs to the world
+    // placement and must never be carried forward with a local definition.
+    const reportSpan = (fault: EnvironmentFault): void => { faults.push(fault); };
+    for (const id of declarationOrder) {
+      const entry = nextElements.get(id);
+      if (entry && !entry.failed)
+        checkPlacementSpans(entry.worldPlacements, entry.localState.extents, reportSpan);
+    }
+    for (const child of nextChildren.values())
+      checkPlacementSpans(child.worldPlacements, child.localState.extents, reportSpan, ["space", ...child.path, "layout"]);
+
     const worldKey: string = digest(collisions);
     const layoutKey: string = digest({
       id: input.source.id,
@@ -942,7 +973,7 @@ export namespace environmentElementResults {
       waters,
       ...(waterRegions.length ? { regions: waterRegions } : {}),
       instances,
-      instanceModels: plantedModels,
+      instanceModels: [...instanceModels.values()],
       props,
       fixtures,
       hosts,
@@ -1048,7 +1079,13 @@ function dependsOnParent({ source, spaceLinks }: IEnvironmentInput): boolean {
   return Boolean(source.links?.length || spaceLinks?.length || source.openings?.length) ||
     source.entries.some(({ content }) =>
       (content.type === "object" && content.prop !== undefined) || content.type === "enclosed" ||
+      hasFurnishingProps(content) ||
       (content.type === "terrain" && Boolean(content.borders?.length)));
+}
+
+function hasFurnishingProps(content: IEnvironmentInput["source"]["entries"][number]["content"]): boolean {
+  return content.type === "furnishing" && Boolean(content.pieces?.some((piece) => piece.prop) ||
+    content.rows?.some((row) => row.pieces.some((piece) => piece.prop)));
 }
 
 /** Whether nothing that the parent joins, poses or drives reaches into a child. */
@@ -1073,13 +1110,10 @@ function localChildState({ isWorldState, localState, worldState }: {
   readonly localState: IEnvironmentState;
   readonly worldState: IEnvironmentState;
 }): IEnvironmentState {
-  // A link's control is written among the fixtures, so the retained ones are not lent.
-  const fixtures = mapEnvironmentFixtures(worldState.fixtures, (fixture) => fixture);
-  if (isWorldState) return { ...worldState, fixtures };
+  if (isWorldState) return worldState;
   const { placements, spaces } = localState.layout;
   return {
     ...worldState,
-    fixtures,
     layout: {
       ...worldState.layout,
       placements: worldState.layout.placements.map((row, i) => ({ ...row, path: placements[i]!.path })),
@@ -1089,19 +1123,37 @@ function localChildState({ isWorldState, localState, worldState }: {
   };
 }
 
-function requiresFullLayoutFallback(input: IEnvironmentInput): boolean {
-  // Only an individual top-level object's joint state is local to one entry.
-  // A displaced carrier or a nested pose can drive a different owner's opening.
+type EntryPoses = Map<string, Map<string, IEnvironmentInput.IPosture>>;
+
+function requiresFullLayoutFallback(input: IEnvironmentInput, poses?: EntryPoses): boolean {
+  // Only the owning entry receives its joint samples. Any unmatched path or
+  // moving frame may drive a relation in another layout and needs the full join.
   if (input.postures?.size) {
-    if (input.layouts?.length) return true;
-    let found = 0;
-    for (const entry of input.source.entries) {
-      const posture = input.postures.get(qualifyId(input.source.id, [entry.id]));
-      if (!posture) continue;
-      if (posture.frame || entry.content.type !== "object") return true;
-      ++found;
+    const pending = new Map(input.postures);
+    for (const { id, content } of input.source.entries) {
+      if (!pending.size) break;
+      const take = (path: readonly string[]): void => {
+        const key = qualifyId(input.source.id, path);
+        const posture = pending.get(key);
+        if (!posture || posture.frame || posture.slide !== undefined) return;
+        pending.delete(key);
+        if (!poses) return;
+        let local = poses.get(id);
+        if (!local) poses.set(id, local = new Map());
+        local.set(key, posture);
+      };
+      if (content.type === "object") {
+        const model = content.model;
+        if (model && typeof model === "object" && "part" in model && model.copies !== undefined) {
+          for (const copy of model.copies) take([id, copy.key]);
+        } else take([id]);
+      } else if (content.type === "building") {
+        for (const level of content.levels)
+          for (const opening of level.openings ?? [])
+            if (opening.fill.type === "model") take([id, level.id, opening.id]);
+      }
     }
-    if (found !== input.postures.size) return true;
+    if (pending.size) return true;
   }
   // Lower intersecting entry namespaces together so that only the first owner
   // publishes a frame, a drawable and a collision shape for the shared path.
@@ -1114,7 +1166,8 @@ function requiresFullLayoutFallback(input: IEnvironmentInput): boolean {
   if (input.parts?.length || input.ways?.length) return true;
   if (
     input.source.couplings?.length ||
-    input.source.lightSets?.length ||
+    // Without root entries there is no element work to separate from selection.
+    (!input.source.entries.length && input.source.lightSets?.length) ||
     input.source.openings?.length ||
     input.source.links?.length ||
     input.spaceLinks?.length ||
@@ -1125,10 +1178,12 @@ function requiresFullLayoutFallback(input: IEnvironmentInput): boolean {
     if (entry.type === "place") {
       if (!Object.hasOwn(ENVIRONMENT_KINDS, entry.content.type)) return true;
       if (
-        entry.content.type === "furnishing" ||
+        (entry.content.type === "furnishing" && (
+          entry.content.room.type === "room" ||
+          entry.content.keepClear?.some((area) => "threshold" in area) ||
+          hasFurnishingProps(entry.content)
+        )) ||
         (entry.content.type === "light" && entry.content.practical !== undefined) ||
-        (entry.content.type === "object" && "part" in entry.content.model &&
-          entry.content.model.copies !== undefined) ||
         (entry.content.type === "terrain" && (entry.content.borders?.length ||
           entry.content.pads?.some((pad) => pad.area.type === "entry" || pad.area.on ||
             pad.height?.type === "anchor") ||
@@ -1153,19 +1208,22 @@ function serializePart(part: IEnvironmentInput.IPart): unknown {
     frame: part.frame,
     opening: part.opening,
     openingJoints: part.openingJoints,
+    ...(part.installation && { installation: installationKey(part.installation) }),
     iterations: part.iterations,
     model: serializeModelResource(part.model),
   };
 }
 
-function serializeInputContent(input: IEnvironmentInput): object {
+function serializeInputContent(input: IEnvironmentInput, id: string = input.source.id): object {
   return {
-    source: stripFrame(input.source),
+    source: { ...stripFrame(input.source), id },
     scope: input.scope,
     models: serializeModelTree(input.models),
     unavailable: input.unavailable ?? null,
     parts: input.parts ? input.parts.map(serializePart) : null,
-    ways: input.ways ?? null,
+    ways: input.ways?.map(({ path, track, sections }) => ({
+      path, track, sections: sections.map(({ source }) => source),
+    })) ?? null,
     spaceSights: input.spaceSights ?? null,
     spaceLinks: input.spaceLinks ?? null,
     spaceStationAnchors: input.spaceStationAnchors ?? null,
@@ -1183,8 +1241,8 @@ function serializeInputContent(input: IEnvironmentInput): object {
 
 function serializeFullInput(input: IEnvironmentInput): unknown {
   return {
-    ...(input.postures && { postures: Array.from(input.postures, ([id, { sample, frame }]) =>
-      [id, sample.state, frame]) }),
+    ...(input.postures && { postures: Array.from(input.postures, ([id, { sample, frame, slide }]) =>
+      [id, sample.state, frame, slide]) }),
     frame: input.source.frame ?? null,
     content: serializeInputContent(input),
   };
@@ -1209,7 +1267,7 @@ function wrapChildWorldState(
   pathKey: string,
   path: readonly string[],
   contentKey: string | null,
-  frameKey: string,
+  frameKey: IAutoMovieRigidTransform,
   worldFrame: IAutoMovieRigidTransform,
   worldState: IEnvironmentState,
   localFaults: readonly EnvironmentFault[],
@@ -1269,15 +1327,6 @@ function buildSnapshotFromFullState(
     children,
     fullKey,
   };
-}
-
-function mergeTree<T>(
-  source: IPathTree<string, T>,
-  target: IPathTree<string, T>,
-  prefix: readonly string[],
-): void {
-  if (source.value !== undefined) pathNode(target, prefix).value = source.value;
-  for (const [k, child] of source.next) mergeTree(child, target, [...prefix, k]);
 }
 
 function stripFrame(
@@ -1419,22 +1468,32 @@ function updateAppearanceOnly<T extends {
       finish: detachModelData<IAutoMovieEnvironmentFinish>(finish),
     }));
   const localDrawings = recolorDrawings(prev.localState.drawings, finish, inherited);
-  const worldDrawings = recolorDrawings(prev.worldDrawings, finish, inherited);
+  const worldDrawings = prev.worldDrawings === prev.localState.drawings
+    ? localDrawings : recolorDrawings(prev.worldDrawings, finish, inherited);
+  const terrain = repaintTerrain(prev.localState);
   return {
     ...prev,
     appearanceKey,
     localState: {
       ...prev.localState,
-      terrain: repaintTerrain(prev.localState),
+      terrain,
       drawings: localDrawings,
     },
     worldState: {
       ...prev.worldState,
-      terrain: repaintTerrain(prev.worldState),
+      terrain: prev.worldState.terrain === prev.localState.terrain ? terrain : repaintTerrain(prev.worldState),
       drawings: worldDrawings,
     },
     worldDrawings,
   };
+}
+
+/** World lattices, carrier tracks and emitted lights are resolved in their final frame. */
+function needsWorldFrame(content: IEnvironmentInput["source"]["entries"][number]["content"]): boolean {
+  return content.type === "terrain" || content.type === "light" || content.type === "carrier" ||
+    content.type === "enclosed" || (content.type === "object" && Boolean(content.space?.surfaces?.some(
+      ({ height }) => height.kind === "heightfield" || height.kind === "graded",
+    )));
 }
 
 function canProjectStateRigidly(
@@ -1492,7 +1551,7 @@ function projectChildToWorld(
   pathKey: string,
   path: readonly string[],
   contentKey: string,
-  frameKey: string,
+  frameKey: IAutoMovieRigidTransform,
   worldFrame: IAutoMovieRigidTransform,
   localState: IEnvironmentState,
   localFaults: readonly EnvironmentFault[],
@@ -1520,22 +1579,25 @@ function projectStateToWorld(
   prefix: readonly string[],
   digest: (value: unknown) => string,
 ) {
-  const compose = prepareCompose(worldFrame);
-  const mapPoint = preparePoint(worldFrame);
+  const identity = environmentFrame();
+  const moved: boolean = placedFrameKey(worldFrame, identity) !== identity;
+  const compose = moved ? prepareCompose(worldFrame) : (frame: IAutoMovieRigidTransform) => frame;
+  const mapPoint = moved ? preparePoint(worldFrame) : (point: IAutoMovieVector3) => point;
   const mapNormal = (n: IAutoMovieVector3): IAutoMovieVector3 =>
-    rotateVector(worldFrame.rotation, n);
+    moved ? rotateVector(worldFrame.rotation, n) : n;
   const withPrefix = (p: readonly [string, ...string[]]): readonly [string, ...string[]] =>
     prefix.length ? [prefix[0]!, ...prefix.slice(1), ...p] : p;
 
-  // A turned box around a box is too wide, so what turns is bounded by its own form again.
-  const { x, y, z } = worldFrame.rotation;
-  const turned: boolean = x !== 0 || y !== 0 || z !== 0;
+  // Bound the original form at the composed frame. Even a translation can
+  // uncover a span that was smaller than one ulp at the local origin.
+  const solidBounds = new Map<IAutoMovieWorldBounds, IAutoMovieWorldBounds>();
   const worldPlacements = localState.layout.placements.map((row) => {
     const frame = compose(row.frame);
-    const extent = turned ? localState.extents?.get(row.id) : undefined;
+    const extent = moved ? localState.extents?.get(row.id) : undefined;
     const bounds = extent
       ? placedExtent(extent, of(frame.position, frame.rotation))
-      : row.bounds ? transformWorldBounds(row.bounds, worldFrame) : null;
+      : moved && row.bounds ? transformWorldBounds(row.bounds, worldFrame) : row.bounds;
+    if (row.bounds && bounds) solidBounds.set(row.bounds, bounds);
     return { ...row, path: withPrefix(row.path), frame, bounds };
   });
   const worldSpaces = localState.layout.spaces.map((row) => ({
@@ -1550,17 +1612,19 @@ function projectStateToWorld(
   }));
   const dy: number = worldFrame.position.y;
   const worldPatches = localState.patches.map((patch) => {
+    if (!moved) return patch;
     let rule = patch.rule;
-    if (rule.kind === "constant") {
+    // A rule in layer coordinates moves with its frame, unchanged.
+    if (!patch.layerFrame && rule.kind === "constant") {
       if (dy !== 0) rule = { ...rule, value: rule.value + dy };
-    } else if (rule.kind === "plane") {
+    } else if (!patch.layerFrame && rule.kind === "plane") {
       const up = mapNormal({ x: -rule.slopeX, y: 1, z: -rule.slopeZ });
       const slopeX: number = -up.x / up.y;
       const slopeZ: number = -up.z / up.y;
       const foot = mapPoint({ x: 0, y: rule.originHeight, z: 0 });
       rule = {
         kind: "plane",
-        originHeight: foot.y - slopeX * foot.x - slopeZ * foot.z,
+        originHeight: planeHeight(foot.y, -slopeX, -slopeZ, foot.x, foot.z),
         slopeX,
         slopeZ,
       };
@@ -1569,6 +1633,7 @@ function projectStateToWorld(
     return {
       ...patch,
       rule,
+      ...(patch.layerFrame && { layerFrame: compose(patch.layerFrame) }),
       ...(onward ? { onward: { x: onward.x, z: onward.z } } : {}),
       support: {
         ...patch.support,
@@ -1578,23 +1643,23 @@ function projectStateToWorld(
     };
   });
   const groundById = new Map<string, IAutoMovieEnvironmentCollisionShape>();
-  for (const patch of worldPatches) {
-    const shape = groundShape(patch, digest);
-    groundById.set(shape.id, shape);
+  if (moved && worldPatches.length) {
+    const shapeOf = prepareGroundShapes(digest);
+    for (const patch of worldPatches)
+      for (const shape of shapeOf(patch)) groundById.set(shape.id, shape);
   }
   // A solid and the obstacle that it is share one box.
-  const solidBounds = new Map<IAutoMovieWorldBounds, IAutoMovieWorldBounds>();
   const worldCollisions = localState.collisions.map((c) => {
     if (c.geometry.kind === "ground") {
       return groundById.get(c.id) ?? c;
     }
     const frame = compose(c.frame);
     const own = { id: c.id, material: "", transform: frame };
-    const bounds: IAutoMovieWorldBounds = turned
+    const bounds: IAutoMovieWorldBounds = moved
       ? preparePhysicalShapeBoundsFromFrame(c.geometry.kind === "hull"
           ? { ...c.geometry, ...own, points: [...c.geometry.points] }
           : { ...c.geometry, ...own })(frame.position, frame.rotation)
-      : transformWorldBounds(c.bounds, worldFrame);
+      : c.bounds;
     solidBounds.set(c.bounds, bounds);
     return { ...c, frame, bounds };
   });
@@ -1692,7 +1757,7 @@ function projectStateToWorld(
     })),
     obstacles: localState.sweeps.obstacles.map((obs) => {
       const box = obs.box ? { ...obs.box, transform: compose(obs.box.transform) } : null;
-      const bounds = solidBounds.get(obs.bounds) ?? (turned && box
+      const bounds = solidBounds.get(obs.bounds) ?? (!moved ? obs.bounds : box
         ? preparePhysicalShapeBoundsFromFrame(box)(box.transform.position, box.transform.rotation)
         : transformWorldBounds(obs.bounds, worldFrame));
       return { ...obs, bounds, box };
@@ -1711,6 +1776,7 @@ function projectStateToWorld(
   }));
   const worldState: IEnvironmentState = {
     ...localState,
+    instances: localState.instances.map((set) => ({ ...set, frame: compose(set.frame) })),
     fixtures: mapEnvironmentFixtures(localState.fixtures, (fixture) => ({
       ...fixture, frame: compose(fixture.frame),
       stops: fixture.stops?.map((stop) => ({ ...stop, frame: compose(stop.frame) })) ?? null,
@@ -1776,9 +1842,7 @@ function buildElementRecord(
 }
 
 function qualifyId(sourceId: string, path: readonly string[]): string {
-  return [sourceId, ...path]
-    .map((s) => s.replaceAll("%", "%25").replaceAll("/", "%2F"))
-    .join("/");
+  return stationPathKey([sourceId, ...path]);
 }
 
 function unitFrame(
@@ -1810,7 +1874,7 @@ function lowerConnectEntry(
   ownAnchors: readonly IAutoMovieEnvironmentAnchor[],
   stops: readonly (IAutoMovieVector3 | undefined)[],
   resolvedAnchors: ReadonlyMap<string, IAutoMovieRigidTransform>,
-  resolvedFixtures: IPathTree<string, IAutoMovieEnvironmentMechanism>,
+  resolvedFixtures: IEnvironmentState["fixtures"],
   resolvedLandings: ReadonlyMap<string, string>,
   layerFrame: IAutoMovieRigidTransform | undefined,
   digest: (value: unknown) => string,
@@ -1821,8 +1885,10 @@ function lowerConnectEntry(
   const placements: IAutoMovieEnvironment.IPlacement[] = [];
   const spaces: IAutoMovieEnvironment.ISpace[] = [];
   const spaceIds = new Set<string>();
+  const extents: NonNullable<IEnvironmentState["extents"]> = new Map();
   const state: IEnvironmentState = {
     layout: { id: input.source.id, scope: input.scope, placements, spaces, key: "" },
+    extents,
     anchors: [...ownAnchors],
     patches: [],
     grounds: [],
@@ -1856,7 +1922,7 @@ function lowerConnectEntry(
     }
   };
   const qualify = (path: Path): string => qualifyId(input.source.id, path);
-  const address = (path: Path): string => [input.source.id, ...path].join("/");
+  const address = (path: Path): string => stationPathKey(path);
   const anchor = (path: Path): Frame => {
     const found = resolvedAnchors.get(JSON.stringify(path));
     if (!found) throw new EnvironmentFault([], `Unknown anchor ${JSON.stringify(path)}`);
@@ -1903,6 +1969,7 @@ function lowerConnectEntry(
     extent = restExtent(scene.parts),
   ): void => {
     const qualifiedId: string = qualify(path);
+    extents.set(qualifiedId, extent);
     const bounds: IAutoMovieWorldBounds = placedExtent(
       extent,
       of(frame.position, frame.rotation),

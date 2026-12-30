@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { CARE_INPUTS } from "../../../executable/cases/internal/CARE_INPUTS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
@@ -64,4 +66,17 @@ describe("AutoMovieArchetypeToothbrush", (): void => {
       fixture.close();
     }
   });
+});
+
+test("spreads two rows on the head and reports fractional or missing rows", () => {
+  const brush = (rows: number) => AutoMovieArchetypeToothbrush.create({
+    ...BRUSH_DIMS,
+    mass: BRUSH_MASS,
+    build: { rows, rowSpacing: 0.4 },
+  });
+  const { model, site } = prepareArchetype(brush(2));
+  assert.equal(model.dimensions.rows, 2);
+  assert.ok(Math.abs(site("face").y - 0.017) < 1e-9);
+  for (const rows of [0, 1.5])
+    assertArchetypeFault(brush(rows), /rows?|whole|integer/i);
 });

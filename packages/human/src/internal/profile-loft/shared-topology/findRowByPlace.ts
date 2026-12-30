@@ -3,26 +3,15 @@ export function findRowByPlace(places: readonly number[], targetPlace: number): 
   const n: number = places.length;
   if (n <= 1) return 0;
   const rising: boolean = places[n - 1]! >= places[0]!;
-  if (rising) {
-    if (targetPlace <= places[0]!) return 0;
-    if (targetPlace >= places[n - 1]!) return n - 1;
-    for (let i: number = 0; i < n - 1; ++i) {
-      const a: number = places[i]!;
-      const b: number = places[i + 1]!;
-      if (targetPlace >= a && targetPlace <= b) {
-        return b > a ? i + (targetPlace - a) / (b - a) : i;
-      }
-    }
-    return n - 1;
+  if (rising ? targetPlace <= places[0]! : targetPlace >= places[0]!) return 0;
+  if (rising ? targetPlace >= places[n - 1]! : targetPlace <= places[n - 1]!) return n - 1;
+  // A plateau is addressed by its first interior sample in either direction.
+  let low = 0;
+  let high = n - 1;
+  while (high - low > 1) {
+    const mid = (low + high) >>> 1;
+    if (rising ? places[mid]! < targetPlace : places[mid]! > targetPlace) low = mid;
+    else high = mid;
   }
-  if (targetPlace >= places[0]!) return 0;
-  if (targetPlace <= places[n - 1]!) return n - 1;
-  for (let i: number = 0; i < n - 1; ++i) {
-    const a: number = places[i]!;
-    const b: number = places[i + 1]!;
-    if (targetPlace <= a && targetPlace >= b) {
-      return a > b ? i + (a - targetPlace) / (a - b) : i;
-    }
-  }
-  return n - 1;
+  return low + (targetPlace - places[low]!) / (places[high]! - places[low]!);
 }

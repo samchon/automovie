@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
+import { HALF_EASED_STEP } from "../path-timing/easedStep";
 import { stepShare } from "../path-timing/stepShare";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IWayPart } from "./IWayPart";
@@ -44,12 +44,7 @@ export function layFreeEnd(
   findings: StagedFinding[],
 ): IAutoMovieStagingResult<{ readonly place: IWayPart; readonly attitude: IAutoMovieStagedCurve }> {
   const list = ({ x, y, z }: IAutoMovieVector3): readonly number[] => [x, y, z];
-  const step = AutoMovieKinematicsEasedStep.shape({
-    peak: 0.5,
-    meets: { type: "share", share: 1 },
-  });
-  if (!step.success) return step;
-  const cross = crossStates(step.value.bends);
+  const cross = crossStates(HALF_EASED_STEP.bends);
   const zero: readonly number[] = [0, 0, 0];
   const ends = [from, to].map((end) => ({
     value: list(end.at.position),
@@ -159,7 +154,7 @@ export function layFreeEnd(
     next,
     0,
     1,
-    step.value.bends,
+    HALF_EASED_STEP.bends,
     tolerance,
   );
   const complete = (place: IWayPart): ReturnType<typeof layFreeEnd> => ({
@@ -191,7 +186,7 @@ export function layFreeEnd(
 
   /** The share of the time at which the eased step has gone some of the metres. */
   const shareAt = (metres: number): number => stepShare(
-    step.value,
+    HALF_EASED_STEP,
     metres / size,
   );
   const lifted: number = first

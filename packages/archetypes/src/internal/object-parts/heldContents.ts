@@ -18,7 +18,9 @@ import type { IObjectPart } from "./IObjectPart";
  */
 export function heldContents(
   room: Pick<IObjectPart.IPiece, "shape" | "at" | "turn" | "on">,
-  fill: Omit<IAutoMovieModelOutputFill, "type" | "part">,
+  fill: Omit<IAutoMovieModelOutputFill, "type" | "part" | "share"> & {
+    readonly share: IObjectPart.Measure;
+  },
   look: Pick<IObjectPart.IPiece, "color" | "roughness">,
 ): {
   readonly pieces: { readonly contents: IObjectPart.IPiece };

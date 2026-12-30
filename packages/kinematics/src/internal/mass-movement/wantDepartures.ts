@@ -88,6 +88,10 @@ export function wantDepartures(
           return y === 0 || length <= COLLINEAR ? asked : {
             direction: { x: x / length, y: 0, z: z / length },
             place: (asked.place - y * height) / length,
+            ...(asked.within && { within: {
+              least: (asked.within.least - y * height) / length,
+              most: (asked.within.most - y * height) / length,
+            } }),
             ...(asked.rate === undefined ? {} : { rate: (asked.rate - y * speed) / length }),
           };
         }) };

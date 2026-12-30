@@ -13,6 +13,7 @@ import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { prepareDeepestHullSegment } from "../convex-hull/physical-hull/prepareDeepestHullSegment";
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 import { refinePatchNetwork } from "../patch-network/refinePatchNetwork";
 import { cross, dot, length, normalize, subtract } from "../vectors/vector3";
@@ -115,7 +116,27 @@ test("separates curved tapered hollow branch profiles (#8856) and revolved bottl
     },
     formsOf: (req) => {
       ++formBuilds;
-      return AutoMovieGeometryModel.buildForms(req);
+      const built = AutoMovieGeometryModel.buildForms(req);
+      if (req.shape.type === "extrusion" && built.success) {
+        const hollow: boolean = req.shape.wall !== undefined;
+        const centre = (i: number): IAutoMovieVector3 => {
+          const angle: number = i * Math.PI / 48;
+          return { x: arcRadius * (1 - cosBinary64(angle)), y: 0, z: arcRadius * sinBinary64(angle) };
+        };
+        const crossings = built.value.map(({ cell }) => prepareDeepestHullSegment(cell!.hull.faces));
+        const contains = (p: IAutoMovieVector3): boolean => built.value.some(({ cell }) =>
+          cell!.hull.faces.every(({ normal, offset }) => dot(p, normal) <= offset));
+        for (let i: number = 0; i < 12; ++i) {
+          const a = centre(i), b = centre(i + 1);
+          assert.equal(crossings.every((crosses) => crosses(a, b) === null), hollow);
+          const middle = { x: (a.x + b.x) / 2, y: 0, z: (a.z + b.z) / 2 };
+          assert.equal(contains(middle), !hollow);
+          const scale: number = 1 - 0.4 * (i + 0.5) / 12;
+          for (const side of [-1, 1])
+            assert.ok(contains({ ...middle, y: side * scale * 0.008 }));
+        }
+      }
+      return built;
     },
   });
   assert.ok(curvedAntler.success, JSON.stringify(curvedAntler));
@@ -191,7 +212,28 @@ test("separates curved tapered hollow branch profiles (#8856) and revolved bottl
     },
     formsOf: (req) => {
       ++bottleBuilds;
-      return AutoMovieGeometryModel.buildForms(req);
+      const built = AutoMovieGeometryModel.buildForms(req);
+      if (!built.success) return built;
+      const outer = new Map<number, number>();
+      for (const { cell } of built.value)
+        for (const { x, y, z } of cell!.points)
+          outer.set(y, Math.max(outer.get(y) ?? 0, Math.sqrt(x * x + z * z)));
+      // With a 45-degree shoulder the 5 mm arc meets the vertical and sloping tangents here.
+      const start: number = 0.08 - 0.005 * (Math.SQRT2 - 1);
+      const end: number = start + 0.005 * Math.SQRT1_2;
+      const shoulder = [...outer].filter(([y]) => y > 0.003 && y < 0.1);
+      assert.ok(shoulder.length >= 2);
+      assert.ok(Math.abs(Math.min(...shoulder.map(([y]) => y)) - start) < 1e-15);
+      assert.ok(Math.abs(Math.max(...shoulder.map(([y]) => y)) - end) < 1e-15);
+      for (const [y, r] of shoulder) {
+        const dx: number = r - 0.035, dy: number = y - start;
+        assert.ok(Math.abs(Math.sqrt(dx * dx + dy * dy) - 0.005) < 1e-15);
+      }
+      for (const [y, radius] of [
+        [0.105, neck], [0.106, neck + 0.002], [0.11, neck + 0.002],
+        [0.111, neck], [0.119, neck], [0.12, neck - 0.001],
+      ] as const) assert.ok(Math.abs(outer.get(y)! - radius) < 1e-15);
+      return built;
     },
   });
   assert.ok(bottle.success, JSON.stringify(bottle));

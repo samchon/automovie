@@ -18,6 +18,7 @@ export function checkPartMirrorAxes(
   names: IAssemblyNames,
   path: readonly (string | number)[],
   issues: ModelIssues,
+  sourceIndices?: readonly number[],
 ): void {
   if (row.map.type !== "mirror") return;
   const { normal } = row.map;
@@ -74,7 +75,7 @@ export function checkPartMirrorAxes(
     issues.tell(
       "model.assembly",
       "conflict",
-      index === undefined ? [...path, "values"] : [...path, "values", index, "factor"],
+      index === undefined ? [...path, "values"] : [...path, "values", sourceIndices?.[index] ?? index, "factor"],
       `The reflected ${joint.kind} axis of "${id}" does not match "${image}" with factor ${factor}.`,
       id,
     );

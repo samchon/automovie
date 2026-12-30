@@ -16,6 +16,8 @@ export function pushPosition(
 ): IAutoMovieVector3 | null {
   if (sweep.type === "clear") return desired;
   if (sweep.type !== "hit") return null;
+  // An unresolved origin supplies no certified position for the camera.
+  if (sweep.undecided && sweep.unsafeFraction === 0) return null;
   return AutoMovieGeometryVector3.addScaled(
     safe,
     AutoMovieGeometryVector3.subtract(desired, safe),

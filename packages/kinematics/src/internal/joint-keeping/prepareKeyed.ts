@@ -10,7 +10,12 @@ import { listKeys } from "./listKeys";
 /** Read the rows of a statement once. Only an interior value needs a curve. */
 export function prepareKeyed(resolved: IAutoMovieResolvedStatement, seconds: Float64Array): {
   readonly keys: ReturnType<typeof listKeys>;
+  /** Outer bounds only. Rows can have gaps and different endpoints. */
+  readonly first: number;
+  readonly last: number;
   has(second: number, held?: boolean): boolean;
+  /** Only the last arriving scalar key can specify the rate at a cut. */
+  hasRate(second: number, coordinate: number): boolean;
   waiting(second: number): ReadonlySet<number>;
   read(second: number, purpose?: "solve" | "measure"): ReadonlyMap<number, IWanted>;
 } {
@@ -19,11 +24,15 @@ export function prepareKeyed(resolved: IAutoMovieResolvedStatement, seconds: Flo
   const between = pace?.type === "keyed" || pace?.type === "eased" || pace?.type === "even";
   const rows = new Map<string, IRow>();
   const named = new Set<number>();
+  let first: number = Infinity;
+  let last: number = -Infinity;
   for (const key of keys) {
     for (const coordinate of key.use.coordinates) named.add(coordinate);
     const second = seconds[key.moment]!;
     if (second === Infinity) continue;
     const { coordinates } = key.use;
+    first = Math.min(first, second);
+    last = Math.max(last, second);
     const name = coordinates.join();
     let row = rows.get(name);
     if (!row) {
@@ -43,10 +52,15 @@ export function prepareKeyed(resolved: IAutoMovieResolvedStatement, seconds: Flo
 
   return {
     keys,
+    first,
+    last,
     has(second: number, held = false): boolean {
       for (const row of rows.values())
         if (row.coordinates.length && holds(row, second, held)) return true;
       return false;
+    },
+    hasRate(second: number, coordinate: number): boolean {
+      return (rows.get(String(coordinate))?.own.get(second)?.rate ?? null) !== null;
     },
     waiting(second: number): ReadonlySet<number> {
       // An unreachable key still names its coordinates. Any active row for one

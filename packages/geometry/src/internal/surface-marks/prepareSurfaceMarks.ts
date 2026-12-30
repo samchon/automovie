@@ -5,9 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometrySurfaceMarks } from "../../space/AutoMovieGeometrySurfaceMarks";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { missGeometry } from "../geometry-result/missGeometry";
 import { inverse } from "../rotation/quaternion/inverse";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { searchSorted } from "../sorted-search/searchSorted";
 import { subtract } from "../vectors/vector3/subtract";
 import type { ICorners } from "./ICorners";
 import type { INearSolid } from "./INearSolid";
@@ -15,6 +17,7 @@ import { depthAlong } from "./depthAlong";
 import { divideNear } from "./divideNear";
 import { joinSpans } from "./joinSpans";
 import { listNearSolids } from "./listNearSolids";
+import { prepareSurfaceClock } from "./prepareSurfaceClock";
 import { prepareCorners } from "./prepareCorners";
 import { readCorner } from "./readCorner";
 import { spanPoints } from "./spanPoints";
@@ -34,11 +37,22 @@ export function prepareSurfaceMarks({
   AutoMovieGeometrySurfaceMarks.IPrepared
 > {
   const errors: IAutoMovieGeometryError[] = [];
-  const near: readonly INearSolid[] = listNearSolids(
+  const near: readonly INearSolid[] = presses.length === 0 ? [] : listNearSolids(
     presses,
     spanPoints(positions),
     (error) => void errors.push(error),
   );
+  if (near.length === 0) {
+    const value: AutoMovieGeometrySurfaceMarks.IPrepared = {
+      indices: Uint32Array.from(indices),
+      middles: new Uint32Array(0),
+      moved: new Uint32Array(0),
+      read: () => new Float32Array(0),
+    };
+    return errors.length === 0
+      ? { success: true, value }
+      : { success: false, value, errors };
+  }
   const divided: ReturnType<typeof divideNear> = divideNear(
     positions,
     indices,
@@ -51,14 +65,14 @@ export function prepareSurfaceMarks({
     }));
   const count: number = divided.positions.length / 3;
   const outward: Float64Array = new Float64Array(3 * count);
-  outward.set(Array.from(normals));
+  outward.set(normals);
   for (let i: number = 0; 2 * i < divided.middles.length; ++i) {
     const a: number = divided.middles[2 * i]!;
     const b: number = divided.middles[2 * i + 1]!;
     const sx: number = outward[3 * a]! + outward[3 * b]!;
     const sy: number = outward[3 * a + 1]! + outward[3 * b + 1]!;
     const sz: number = outward[3 * a + 2]! + outward[3 * b + 2]!;
-    const length: number = Math.sqrt(sx * sx + sy * sy + sz * sz);
+    const length: number = hypotBinary64(sx, sy, sz);
     const dst: number = 3 * (positions.length / 3 + i);
     if (length > 0) {
       outward[dst] = sx / length;
@@ -73,8 +87,10 @@ export function prepareSurfaceMarks({
 
   /** The greatest depth of each corner in each row in which it is pressed. */
   const rows: Map<number, Map<number, number>> = new Map();
+  const changes: Set<number> = new Set();
   const corners: ICorners = prepareCorners(divided.positions);
   for (const { body, place, row, span } of near) {
+    if (row < 0 || row >= seconds.length || !Number.isInteger(row)) continue;
     const back: IAutoMovieQuaternion = inverse(place.rotation);
     corners.within(span, greatest, (corner, point) => {
       const depth: number = depthAlong(
@@ -84,8 +100,12 @@ export function prepareSurfaceMarks({
         greatest,
       );
       if (depth === 0) return;
-      const own: Map<number, number> = rows.get(corner) ?? new Map();
-      rows.set(corner, own);
+      changes.add(row);
+      let own: Map<number, number> | undefined = rows.get(corner);
+      if (own === undefined) {
+        own = new Map();
+        rows.set(corner, own);
+      }
       own.set(row, Math.max(own.get(row) ?? 0, depth));
     });
   }
@@ -93,9 +113,9 @@ export function prepareSurfaceMarks({
     [...rows.keys()].sort((a, b) => a - b),
   );
   const tracks: readonly ITrack[] = Array.from(moved, (corner) =>
-    trackOf(rows.get(corner)!),
+    trackOf(rows.get(corner)!, keeps > 0),
   );
-  const secondCount: number = seconds.length;
+  const clock = prepareSurfaceClock(seconds, changes, true);
 
   const value: AutoMovieGeometrySurfaceMarks.IPrepared = {
     middles: divided.middles,
@@ -103,18 +123,13 @@ export function prepareSurfaceMarks({
     moved,
     read: (second) => {
       const out: Float32Array = new Float32Array(moved.length);
-      if (secondCount === 0) return out;
-      const next: number = upperBound(seconds, second);
-      const row: number = next >= secondCount ? secondCount - 1 : next - 1;
+      if (tracks.length === 0) return out;
+      const { row, share } = clock(second);
       if (row < 0) return out;
-      const share: number =
-        next >= secondCount
-          ? 0
-          : (second - seconds[row]!) / (seconds[next]! - seconds[row]!);
       const oneMinusShare: number = 1 - share;
       for (let i: number = 0; i < tracks.length; ++i) {
         const { rows: trackRows, values: trackValues, prefixMax } = tracks[i]!;
-        const idx: number = lastRowAt(trackRows, row);
+        const idx: number = searchSorted(trackRows, row, "right") - 1;
         const d0: number =
           idx >= 0 && trackRows[idx] === row ? trackValues[idx]! : 0;
         const d1: number =
@@ -122,7 +137,7 @@ export function prepareSurfaceMarks({
             ? trackValues[idx + 1]!
             : 0;
         const now: number = oneMinusShare * d0 + share * d1;
-        const past: number = idx >= 0 ? prefixMax[idx]! : 0;
+        const past: number = idx >= 0 && prefixMax !== undefined ? prefixMax[idx]! : 0;
         const kept: number = keeps * (now > past ? now : past);
         out[i] = now > kept ? now : kept;
       }
@@ -137,52 +152,30 @@ export function prepareSurfaceMarks({
 /** What is known of one corner over the rows, stored in flat typed arrays for one O(log M) lookup per frame. */
 interface ITrack {
   /** Sorted row indices at which this corner was pressed. */
-  readonly rows: Int32Array;
+  readonly rows: Uint32Array;
 
   /** Press depth at each entry of `rows`. */
   readonly values: Float64Array;
 
   /** Running maximum depth over `0..i` for each entry of `rows`. */
-  readonly prefixMax: Float64Array;
+  readonly prefixMax: Float64Array | undefined;
 }
 
-function trackOf(depths: ReadonlyMap<number, number>): ITrack {
+function trackOf(depths: ReadonlyMap<number, number>, retain: boolean): ITrack {
   const sorted = [...depths].sort(([a], [b]) => a - b);
   const length: number = sorted.length;
-  const rows: Int32Array = new Int32Array(length);
+  const rows: Uint32Array = new Uint32Array(length);
   const values: Float64Array = new Float64Array(length);
-  const prefixMax: Float64Array = new Float64Array(length);
+  const prefixMax: Float64Array | undefined = retain ? new Float64Array(length) : undefined;
   let peak: number = 0;
   for (let i: number = 0; i < length; ++i) {
     const [row, depth] = sorted[i]!;
     rows[i] = row;
     values[i] = depth;
-    if (depth > peak) peak = depth;
-    prefixMax[i] = peak;
+    if (prefixMax !== undefined) {
+      if (depth > peak) peak = depth;
+      prefixMax[i] = peak;
+    }
   }
   return { rows, values, prefixMax };
-}
-
-/** First index in sorted `values` strictly greater than `target`, or `values.length`. */
-function upperBound(values: readonly number[], target: number): number {
-  let lo: number = 0;
-  let hi: number = values.length;
-  while (lo < hi) {
-    const mid: number = (lo + hi) >> 1;
-    if (values[mid]! <= target) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
-}
-
-/** Last index in sorted `rows` with `rows[index] <= row`, or `-1`. */
-function lastRowAt(rows: Int32Array, row: number): number {
-  let lo: number = 0;
-  let hi: number = rows.length;
-  while (lo < hi) {
-    const mid: number = (lo + hi) >> 1;
-    if (rows[mid]! <= row) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo - 1;
 }

@@ -56,7 +56,6 @@ export function declareDoorPart(
   const colors = { ...DOOR_COLORS, ...params.colors };
   const turns: boolean = hardware === "lever" || hardware === "knob";
   const kit: keyof typeof DOOR_BANDS = sliding ? "sliding" : hardware!;
-  const leverFigures = DOOR_SIZES.lever[params.lever ?? "ATH"].figures;
   const sign: 1 | -1 = hinge === "right" ? 1 : -1;
 
   const { jamb: JAMB, bar: BAR, plate, pull, latchBolt, strike } = build;
@@ -81,12 +80,15 @@ export function declareDoorPart(
         : DOOR_SIZES.backset[params.latchBackset ?? "2-3/4in"].figures.backset),
     mass: params.mass,
     force: params.force,
+    // Explicit dimensions of absent hardware reach the unused-input diagnostic.
     swing: params.swing,
     hardwareHeight: params.hardwareHeight,
-    grip: params.grip ?? (hardware === "lever" ? leverFigures.grip : hardware === "knob" ? 0.055 : undefined),
-    projection:
-      params.projection ??
-      (hardware === "lever" ? leverFigures.projection : hardware === "knob" ? 0.06 : undefined),
+    grip: params.grip ?? (hardware === "lever"
+      ? DOOR_SIZES.lever[params.lever ?? "ATH"].figures.grip
+      : hardware === "knob" ? 0.055 : undefined),
+    projection: params.projection ?? (hardware === "lever"
+      ? DOOR_SIZES.lever[params.lever ?? "ATH"].figures.projection
+      : hardware === "knob" ? 0.06 : undefined),
     latchTurn: params.latchTurn ?? (hardware === "knob" ? 45 : undefined),
     deadboltRise: params.deadbolt?.rise,
     deadboltCylinderDiameter: params.deadbolt?.cylinderDiameter,
@@ -95,10 +97,15 @@ export function declareDoorPart(
     deadboltTurn: params.deadbolt?.turn,
   };
 
-  const assembled = declareDrawnPart<DoorDrawDimension>(
+  const assembled = declareDrawnPart<DoorDrawDimension | "leafSpace">(
     {
       family: "door",
-      units: DOOR_DRAW_UNITS,
+      units: { ...DOOR_DRAW_UNITS, leafSpace: "m" },
+      laws: {
+        leafSpace: {
+          operator: "-", left: build.frame, right: { operator: "*", left: 2, right: strike },
+        },
+      },
       bands: DOOR_BANDS[kit],
       limits: {
         width: {
@@ -117,7 +124,7 @@ export function declareDoorPart(
         },
         thickness: {
           minimum: 0,
-          maximum: build.frame - 2 * strike,
+          maximum: "leafSpace",
           open: "both",
           unit: "m",
           source: "A positive leaf thickness that fits inside the door frame.",
@@ -258,7 +265,7 @@ export function declareDoorPart(
       const frameSolids: Record<string, IStandingBodies.Solid> = {
         head: {
           shape: { type: "box", width, height: JAMB, depth: build.frame },
-          at: [0, M.plus(height, JAMB / 2), 0],
+          at: [0, M.plus(height, M.times(0.5, JAMB)), 0],
           material: "wood",
           color: colors.frame,
           share: 1,
@@ -275,7 +282,7 @@ export function declareDoorPart(
 
       for (const jamb of jambDefs) {
         const isStruck: boolean = strikes.length > 0 && jamb.xSign === -sign;
-        const cx = M.times(jamb.xSign, M.plus(halfW, JAMB / 2));
+        const cx = M.times(jamb.xSign, M.plus(halfW, M.times(0.5, JAMB)));
         if (isStruck) {
           // Struck jamb keeps its cut bolt mortises as a holed extrusion without workedEdge.
           frameSolids[jamb.id] = {
@@ -287,8 +294,8 @@ export function declareDoorPart(
               }),
               holes: strikes.map((hole) =>
                 rectangleOutline<string>(
-                  hole.depth + 2 * strike,
-                  hole.height + 2 * strike,
+                  M.plus(hole.depth, M.times(2, strike)),
+                  M.plus(hole.height, M.times(2, strike)),
                   { x: 0, y: hole.y },
                 ),
               ),
@@ -313,8 +320,8 @@ export function declareDoorPart(
       }
 
       if (sliding) {
-        const pocketDepth = M.less(build.frame / 2 - strike, halfT);
-        const pocketX = M.times(sign, M.plus(halfW, JAMB / 2));
+        const pocketDepth = M.less(M.less(M.times(0.5, build.frame), strike), halfT);
+        const pocketX = M.times(sign, M.plus(halfW, M.times(0.5, JAMB)));
         for (const [id, out] of [
           ["jamb-pocket-front", 1],
           ["jamb-pocket-back", -1],
@@ -348,7 +355,7 @@ export function declareDoorPart(
       const leafSites: Record<string, IStandingBodies.ISite> = {};
 
       if (!turns) {
-        const barOff = pull.clearance + BAR;
+        const barOff = M.plus(pull.clearance, BAR);
         const barZ = M.plus(halfT, barOff);
         leafSolids["pull-bar"] = {
           shape: { type: "cylinder", radius: BAR, height: pull.length },
@@ -381,7 +388,7 @@ export function declareDoorPart(
             facing("-z", "+y"),
           );
         } else {
-          const plateZ = M.times(-1, M.plus(halfT, plate.thickness / 2));
+          const plateZ = M.times(-1, M.plus(halfT, M.times(0.5, plate.thickness)));
           leafSolids["push-plate"] = {
             shape: {
               type: "box",
@@ -434,7 +441,7 @@ export function declareDoorPart(
         };
         leafSolids["deadbolt-rose"] = {
           shape: { type: "cylinder", radius: cylRadius, height: ROSE_DEPTH },
-          at: [axisX, above, M.times(-1, M.plus(halfT, ROSE_DEPTH / 2))],
+          at: [axisX, above, M.times(-1, M.plus(halfT, M.times(0.5, ROSE_DEPTH)))],
           turn: facing("-z", "+x"),
           material: "steel",
           color: colors.bolt,
@@ -459,7 +466,7 @@ export function declareDoorPart(
           : larger(mainReach, M.times(0.5, q.deadboltCylinderDiameter));
       })();
       const knockWidth = M.less(width, M.plus(backset, hardwareReach));
-      const knockCenterX = M.less(hingeX, M.times(sign * 0.5, knockWidth));
+      const knockCenterX = M.less(hingeX, M.times(M.times(sign, 0.5), knockWidth));
       leafSites["knockPanel"] = padSite(
         [knockWidth, height],
         [knockCenterX, halfH, halfT],
@@ -475,7 +482,7 @@ export function declareDoorPart(
           sites: {
             aperture: apertureSite(
               [sliding ? slidingOpening : width, height, build.frame],
-              [sliding ? -sign * 0.5 * build.rest : 0, 0, 0],
+              [sliding ? M.times(M.times(-sign, 0.5), build.rest) : 0, 0, 0],
             ),
           },
         },
@@ -524,7 +531,7 @@ export function declareDoorPart(
             drawing: dressOf(DOOR_DRESSES, `${face}-stem`),
           };
           if (hardware === "lever") {
-            const gripX = M.plus(axisX, M.times(sign * 0.5, q.grip));
+            const gripX = M.plus(axisX, M.times(M.times(sign, 0.5), q.grip));
             latchSolids[`${face}-grip`] = {
               shape: { type: "cylinder", radius: BAR, height: q.grip },
               at: [gripX, grasp, gripZ],
@@ -565,7 +572,7 @@ export function declareDoorPart(
                 height: latchBolt.height,
                 depth: latchBolt.thickness,
               },
-              at: [M.less(latchX, M.times(sign, latchBolt.throw / 2)), grasp, 0],
+              at: [M.less(latchX, M.times(sign, M.times(0.5, latchBolt.throw))), grasp, 0],
               material: "steel",
               color: colors.bolt,
               share: 0.08,
@@ -593,7 +600,7 @@ export function declareDoorPart(
       }
 
       if (deadbolt !== undefined) {
-        const thumbZ = M.times(-1, M.plus(halfT, ROSE_DEPTH + THUMBTURN_DEPTH / 2));
+        const thumbZ = M.times(-1, M.plus(halfT, M.plus(ROSE_DEPTH, M.times(0.5, THUMBTURN_DEPTH))));
         bodies["deadboltThumbturn"] = {
           solids: {
             "deadbolt-thumbturn": {
@@ -616,11 +623,11 @@ export function declareDoorPart(
             "deadbolt-bolt": {
               shape: {
                 type: "cylinder",
-                radius: bolt.diameter / 2,
+                radius: M.times(0.5, bolt.diameter),
                 height: bolt.throw,
               },
               at: [
-                M.plus(latchX, sign * (bolt.sunk + bolt.throw / 2)),
+                M.plus(latchX, M.times(sign, M.plus(bolt.sunk, M.times(0.5, bolt.throw)))),
                 above,
                 0,
               ],
@@ -692,12 +699,30 @@ export function declareDoorPart(
             ]),
       ];
 
+      // Record opening resistance on the leaf joint: N on a slide, N·m (force × pull lever arm) on a hinge.
+      const pullArm: PartMeasure =
+        hardware === "lever"
+          ? M.less(width, M.plus(backset, M.times(0.5, q.grip)))
+          : M.less(width, backset);
+      const coordinates: IAutoMovieModelDeclaration.IBind<
+        NonNullable<NonNullable<IAutoMoviePartAssembly["rig"]>["coordinates"]>,
+        string
+      > = [
+        {
+          coordinate: { of: mainJoint },
+          friction: sliding ? q.force : M.times(q.force, pullArm),
+        },
+      ];
+
       return declareStandingBodies({
         base: "frame",
         totalKg: mass,
         bodies,
         joints,
-        ...(couplings.length > 0 ? { rig: { couplings } } : {}),
+        rig: {
+          ...(couplings.length > 0 ? { couplings } : {}),
+          coordinates,
+        },
       }, { leaf: "leaf" });
     },
   );

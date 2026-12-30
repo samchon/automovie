@@ -4,6 +4,9 @@ import type { IClearancePose } from "./IClearancePose";
 
 /** Request-scoped dynamic-shape lookup, fault propagation and conservative surface-travel helper. */
 export interface IChangingShapes {
+  /** Whether this link can share a moving carrier without moving a world terrain. */
+  readonly isFixedLocal: (link: number) => boolean;
+
   /**
    * Resolve `pair` at `pose`, checking empty solids, dynamic preparation faults,
    * `clearanceFault` and `proofFault`. Returns `pair` unchanged when both sides are

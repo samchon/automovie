@@ -67,30 +67,57 @@ export function prepareHumanMouthTargets(
   const rows: Int32Array = new Int32Array(posed.length / 3);
   const marked: Uint32Array = new Uint32Array(rows.length);
   let stamp: number = 0;
+  const edgeMask: Uint8Array = new Uint8Array(positions.length / 3);
+  for (let i: number = 0; i < seal.edges.length; ++i) edgeMask[seal.edges[i]!] = 1;
+  const sealVerts: Int32Array = Int32Array.from(seal.vertices);
+  const gatherOwn: [number, number, number] = [0, 0, 0];
+  const gatherBack: [number, number, number] = [0, 0, 0];
 
   /** Add a target's shifts, or those of some of its rows, to the rest skin. */
   function add(
     target: IAutoMovieMeshMorphTarget,
-    rows: Iterable<number> = target.indices!.keys(),
+    rows?: readonly number[],
   ): void {
-    for (const row of rows) {
-      const v: number = target.indices![row]!;
-      for (let axis: number = 0; axis < 3; ++axis)
-        posed[3 * v +
-        axis]! += target.positions[3 * row +
-        axis]!;
+    const idx = target.indices!;
+    const pos = target.positions;
+    if (rows === undefined) {
+      for (let row: number = 0; row < idx.length; ++row) {
+        const vOff: number = 3 * idx[row]!;
+        const rOff: number = 3 * row;
+        posed[vOff] = posed[vOff]! + pos[rOff]!;
+        posed[vOff + 1] = posed[vOff + 1]! + pos[rOff + 1]!;
+        posed[vOff + 2] = posed[vOff + 2]! + pos[rOff + 2]!;
+      }
+      return;
+    }
+    for (let i: number = 0; i < rows.length; ++i) {
+      const row: number = rows[i]!;
+      const vOff: number = 3 * idx[row]!;
+      const rOff: number = 3 * row;
+      posed[vOff] = posed[vOff]! + pos[rOff]!;
+      posed[vOff + 1] = posed[vOff + 1]! + pos[rOff + 1]!;
+      posed[vOff + 2] = posed[vOff + 2]! + pos[rOff + 2]!;
     }
   }
   function reset(
     target: IAutoMovieMeshMorphTarget,
-    rows: Iterable<number> = target.indices!.keys(),
+    rows?: readonly number[],
   ): void {
-    for (const row of rows) {
-      const v: number = target.indices![row]!;
-      for (let axis: number = 0; axis < 3; ++axis)
-        posed[3 * v +
-        axis] = positions[3 * v +
-        axis]!;
+    const idx = target.indices!;
+    if (rows === undefined) {
+      for (let row: number = 0; row < idx.length; ++row) {
+        const vOff: number = 3 * idx[row]!;
+        posed[vOff] = positions[vOff]!;
+        posed[vOff + 1] = positions[vOff + 1]!;
+        posed[vOff + 2] = positions[vOff + 2]!;
+      }
+      return;
+    }
+    for (let i: number = 0; i < rows.length; ++i) {
+      const vOff: number = 3 * idx[rows[i]!]!;
+      posed[vOff] = positions[vOff]!;
+      posed[vOff + 1] = positions[vOff + 1]!;
+      posed[vOff + 2] = positions[vOff + 2]!;
     }
   }
   /** Put a target's shifts, or a share of them, under the stored ones. */
@@ -99,16 +126,21 @@ export function prepareHumanMouthTargets(
     weight: number,
     moved: Set<number>,
   ): void {
-    target.indices!.forEach((v: number, row: number): void => {
-      const x: number = target.positions[3 * row]!;
-      const y: number = target.positions[3 * row + 1]!;
-      const z: number = target.positions[3 * row + 2]!;
-      if (x === 0 && y === 0 && z === 0) return;
+    const idx = target.indices!;
+    const pos = target.positions;
+    for (let row: number = 0; row < idx.length; ++row) {
+      const rOff: number = 3 * row;
+      const x: number = pos[rOff]!;
+      const y: number = pos[rOff + 1]!;
+      const z: number = pos[rOff + 2]!;
+      if (x === 0 && y === 0 && z === 0) continue;
+      const v: number = idx[row]!;
       moved.add(v);
-      shift[3 * v]! += weight * x;
-      shift[3 * v + 1]! += weight * y;
-      shift[3 * v + 2]! += weight * z;
-    });
+      const vOff: number = 3 * v;
+      shift[vOff] = shift[vOff]! + weight * x;
+      shift[vOff + 1] = shift[vOff + 1]! + weight * y;
+      shift[vOff + 2] = shift[vOff + 2]! + weight * z;
+    }
   }
   /** Store the gathered shifts less what the corrected targets shade already. */
   function store(
@@ -124,25 +156,39 @@ export function prepareHumanMouthTargets(
       list,
       pose,
     );
-    for (const v of list) shift.fill(0, 3 * v, 3 * v + 3);
+    for (let i: number = 0; i < list.length; ++i) {
+      const vOff: number = 3 * list[i]!;
+      shift[vOff] = 0;
+      shift[vOff + 1] = 0;
+      shift[vOff + 2] = 0;
+    }
     if (shaded.length > 0) {
       if (stamp === 0xffffffff) {
         marked.fill(0);
         stamp = 0;
       }
       ++stamp;
-      for (let row: number = 0; row < stored.indices.length; ++row) {
-        const v: number = stored.indices[row]!;
+      const sIdx = stored.indices!;
+      const sNorm = stored.normals!;
+      for (let row: number = 0; row < sIdx.length; ++row) {
+        const v: number = sIdx[row]!;
         marked[v] = stamp;
         rows[v] = row;
       }
-      for (const [target, weight] of shaded)
-        target.indices!.forEach((v: number, from: number): void => {
-          if (marked[v] !== stamp) return;
-          const row: number = rows[v]!;
-          for (let axis: number = 0; axis < 3; ++axis)
-            stored.normals[3 * row + axis]! -= weight * target.normals![3 * from + axis]!;
-        });
+      for (let si: number = 0; si < shaded.length; ++si) {
+        const [target, weight] = shaded[si]!;
+        const tIdx = target.indices!;
+        const tNorm = target.normals!;
+        for (let from: number = 0; from < tIdx.length; ++from) {
+          const v: number = tIdx[from]!;
+          if (marked[v] !== stamp) continue;
+          const dst: number = 3 * rows[v]!;
+          const src: number = 3 * from;
+          sNorm[dst] = sNorm[dst]! - weight * tNorm[src]!;
+          sNorm[dst + 1] = sNorm[dst + 1]! - weight * tNorm[src + 1]!;
+          sNorm[dst + 2] = sNorm[dst + 2]! - weight * tNorm[src + 2]!;
+        }
+      }
     }
     return stored;
   }
@@ -151,19 +197,31 @@ export function prepareHumanMouthTargets(
     moved: Set<number>,
     turnBack?: (v: number, shift: readonly number[], out: number[]) => void,
   ): void {
-    const back: number[] = [0, 0, 0];
-    seal.vertices.forEach((v: number, i: number): void => {
-      const px: number = parting[3 * i]!;
-      const py: number = parting[3 * i + 1]!;
-      const pz: number = parting[3 * i + 2]!;
-      const cutoff: number = edges.has(v) ? 1e-9 : leastShift;
-      if (AutoMovieGeometryMath.hypot(px, py, pz) <= cutoff) return;
-      const own: readonly [number, number, number] = [px, py, pz];
-      if (turnBack) turnBack(v, own, back);
+    const n: number = sealVerts.length;
+    for (let i: number = 0; i < n; ++i) {
+      const pOff: number = 3 * i;
+      const px: number = parting[pOff]!;
+      const py: number = parting[pOff + 1]!;
+      const pz: number = parting[pOff + 2]!;
+      const v: number = sealVerts[i]!;
+      const cutoff: number = edgeMask[v] === 1 ? 1e-9 : leastShift;
+      if (AutoMovieGeometryMath.hypot(px, py, pz) <= cutoff) continue;
       moved.add(v);
-      for (let axis: number = 0; axis < 3; ++axis)
-        shift[3 * v + axis]! += (turnBack ? back : own)[axis]!;
-    });
+      const vOff: number = 3 * v;
+      if (turnBack !== undefined) {
+        gatherOwn[0] = px;
+        gatherOwn[1] = py;
+        gatherOwn[2] = pz;
+        turnBack(v, gatherOwn, gatherBack);
+        shift[vOff] = shift[vOff]! + gatherBack[0];
+        shift[vOff + 1] = shift[vOff + 1]! + gatherBack[1];
+        shift[vOff + 2] = shift[vOff + 2]! + gatherBack[2];
+      } else {
+        shift[vOff] = shift[vOff]! + px;
+        shift[vOff + 1] = shift[vOff + 1]! + py;
+        shift[vOff + 2] = shift[vOff + 2]! + pz;
+      }
+    }
   }
 
   /** Store the gathered shifts over the skin that stands posed. */
@@ -192,6 +250,10 @@ export function prepareHumanMouthTargets(
     return stored;
   }
 
+  const observeSubStage = input.onSubStage;
+  const tPartStart: number = observeSubStage === undefined ? 0 : performance.now();
+  let reusedCount: number = 0;
+  let solvedCount: number = 0;
   const across: ReadonlyMap<string, string> | undefined = partners && moving.length > 1
     ? nameAcross(moving, seal, partners, leastShift, rimTolerance, input.gains)
     : undefined;
@@ -202,7 +264,10 @@ export function prepareHumanMouthTargets(
     names: readonly string[],
     solve: () => IStored | undefined,
   ): IStored | undefined {
-    if (!across?.size) return solve();
+    if (!across?.size) {
+      ++solvedCount;
+      return solve();
+    }
     const key = (list: readonly string[]): string => `${work} ${nameHumanMixture(list)}`;
     const others: string = key(
       names.map((name: string): string => across.get(name) ?? ""),
@@ -210,7 +275,10 @@ export function prepareHumanMouthTargets(
     const known: IStored | undefined = solved.get(others);
     const reflected: IStored | undefined = known &&
       reflectHumanShape(known, partners!);
-    const stored: IStored | undefined = reflected || (solved.has(others) && !known)
+    const reused: boolean = Boolean(reflected || (solved.has(others) && !known));
+    if (reused) ++reusedCount;
+    else ++solvedCount;
+    const stored: IStored | undefined = reused
       ? reflected
       : solve();
     solved.set(key(names), stored);
@@ -256,6 +324,7 @@ export function prepareHumanMouthTargets(
   }
   if (!needsPose) return face;
 
+  const tCrossStart: number = observeSubStage === undefined ? 0 : performance.now();
   // Most pairs leave the lips apart, which their edges alone tell.
   const rims: number[][] = oral.length < 2 ? [] : oral.map(
     (target: IAutoMovieMeshMorphTarget): number[] =>
@@ -296,6 +365,7 @@ export function prepareHumanMouthTargets(
       });
     }
 
+  const tCloseStart: number = observeSubStage === undefined ? 0 : performance.now();
   // Keep the lips sealed when `mouthClose` is combined with any lip-moving expression.
   if (sealed) add(sealed);
   const baseSeparation: number = seal.separation(posed);
@@ -340,6 +410,7 @@ export function prepareHumanMouthTargets(
     }
   }
 
+  const tJawStart: number = observeSubStage === undefined ? 0 : performance.now();
   if (jaw) {
     const { corrective, full, limit }: NonNullable<IHumanMouthTargetInput["jaw"]> = jaw;
     const rimSubset: Int32Array = Int32Array.from(
@@ -521,6 +592,24 @@ export function prepareHumanMouthTargets(
         }
       });
     }
+  }
+  if (observeSubStage !== undefined) {
+    const tEnd: number = performance.now();
+    observeSubStage({
+      stage: "faceUnits",
+      subStage: "mouthTargets.detail",
+      milliseconds: tEnd - tPartStart,
+      counts: {
+        acrossCount: across?.size ?? 0,
+        oralCount: oral.length,
+        reusedCount,
+        solvedCount,
+        partMs: Math.round(tCrossStart - tPartStart),
+        crossMs: Math.round(tCloseStart - tCrossStart),
+        closeMs: Math.round(tJawStart - tCloseStart),
+        jawMs: Math.round(tEnd - tJawStart),
+      },
+    });
   }
   return [...face, ...correctives];
 }

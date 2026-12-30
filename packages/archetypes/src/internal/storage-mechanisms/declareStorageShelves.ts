@@ -18,16 +18,6 @@ export function declareStorageShelves(
 ): IStorageParts {
   const panel = quantity<Dimension>("panel");
   const hat: boolean = shelves === "hat";
-  if (!hat && count === 0)
-    return {
-      parts: [],
-      fits: [],
-      connections: [],
-      joints: [],
-      sites: [],
-      repeats: [],
-      relations: [],
-    };
   const raised: boolean = floor.part === "plinth";
   return {
     parts: [

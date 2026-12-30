@@ -3,12 +3,11 @@
  * escalator's steps, the track around the wheels of a tank, the rail of a sectional door.
  *
  * It starts at the repeat's frame toward its `+Z`, and each piece goes on where the one
- * before it ends, in the same direction. The copies stand one `spacing` apart, measured
- * along it. A closed path holds as many as its length gives, and the last one stands nearer
- * to the first where they do not divide it. An open one holds as many as fit from its start,
- * or `count` of them.
+ * before it ends, in the same direction. Unless the copies share ends, measure their
+ * spacing along the path. Fixed spacing can leave a shorter last interval on a closed
+ * path. An open path holds as many copies as fit from its start or the given `count`.
  *
- * Each copy's frame is turned about `+Y` until `+Z` runs along the path.
+ * By default, `+Z` follows the path tangent at a point or the chord of a rigid link.
  */
 export interface IAutoMovieModelCoursePath {
   /** Discriminator. */
@@ -31,16 +30,33 @@ export interface IAutoMovieModelCoursePath {
   turns?: boolean;
 
   /**
-   * How long a copy is that lies on the path with both of its ends, such as the stiff link of
-   * a chain or the pallet of a walkway, metres. Its frame is then the middle between the two
-   * places half this length before and behind it along the path, with `+Z` from the one to the
-   * other. On an arc that middle lies inside of the path. Beyond an open end the path goes
-   * straight on. Absent, a copy lies on the path with its own origin alone, such as a car that
-   * hangs from one point.
+   * Straight distance in metres between the two ends of a rigid link.
+   *
+   * Use a length shorter than the path. The frame origin lies midway
+   * along the chord. By default its ends lie
+   * equal distances along the path before and after the copy's station.
+   * Beyond either open end the path continues straight. Without `link`,
+   * only the frame origin follows the path.
    *
    * @exclusiveMinimum 0
    */
   link?: number;
+
+  /**
+   * Join each link's front end to the next link's rear end.
+   *
+   * At rest the first rear end lies half a `link` before the path starts.
+   * Travel moves that end along the path. From each rear end, take the
+   * first point ahead at straight-line distance `link` as the front end.
+   * The frame's `+Z` points from rear to front.
+   *
+   * Supply `link` and an explicit `count`. Omit `spacing` or set it to
+   * `link`. Keep turns enabled and both the path and travel open. The
+   * available travel in metres is the path length minus `(count - 1) * link`
+   * and must be nonnegative. Without `sharedEnds`, each link is centred
+   * independently.
+   */
+  sharedEnds?: true;
 }
 export namespace IAutoMovieModelCoursePath {
   /** A straight piece. */

@@ -167,10 +167,8 @@ export namespace AutoMovieGeometrySolidVector {
   /**
    * The unit vector along a vector.
    *
-   * @param a The vector. The unit-length result requires a representable
-   *   positive norm; this routine does not apply max-component scaling for
-   *   extreme inputs.
-   * @returns `a / |a|` when the computed norm is positive, otherwise null.
+   * @param a A finite vector, including one whose length exceeds binary64.
+   * @returns The unit direction, or null for the zero vector.
    */
   export function unit(
     a: Readonly<AutoMovieVector3Tuple>,

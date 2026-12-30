@@ -18,10 +18,7 @@ import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, sine, cosine } = MEASURE;
-
-/** Helical control stations per turn for each iron branch path. */
-const SAMPLES_PER_TURN: number = 12;
+const { plus, less, times } = MEASURE;
 
 /**
  * A 6-pdr field gun worm standing along `+Y` on its iron coil, ash staff above.
@@ -52,7 +49,7 @@ export function declareStageWormPart(
   const ironKg: Measure | undefined =
     params.ironMass ?? (published ? FIELD_IMPLEMENTS_WORM.wormMass : undefined);
   const kg: Measure | undefined = published
-    ? plus(FIELD_IMPLEMENTS_WORM.mass - FIELD_IMPLEMENTS_WORM.wormMass, ironKg!)
+    ? plus(less(FIELD_IMPLEMENTS_WORM.mass, FIELD_IMPLEMENTS_WORM.wormMass), ironKg!)
     : known;
   const build = { ...STAGE_WORM_BUILD, ...params.build };
   const colors = { ...STAGE_WORM_COLORS, ...params.colors };
@@ -72,31 +69,40 @@ export function declareStageWormPart(
   const branchR: Measure = times(0.5, branchDiameter);
   const staffLen: Measure = less(length, ironLength);
   const staffMidY: Measure = plus(ironLength, times(0.5, staffLen));
-  const steps: number = Math.max(4, Math.round(build.turns * SAMPLES_PER_TURN));
-  const woundH: Measure = times(build.wound, room);
-
-  const branchPath = (startDeg: number): IObjectPart.IPiece => {
-    const points = Array.from({ length: steps + 1 }, (_, i) => {
-      const share: number = i / steps;
-      const degrees: number = startDeg + 360 * build.turns * share;
-      return {
-        x: times(cosine(degrees), out),
-        y: times(share, woundH),
-        z: times(times(-1, sine(degrees)), out),
-      };
-    });
-    points.push({ x: 0, y: room, z: 0 });
-    return {
-      shape: { type: "path", points, radius: branchR, round: true },
-      matter: "iron",
-      color: colors.iron,
-    };
-  };
+  const tip = times(build.point, branchDiameter);
+  const point = (x: Measure): IObjectPart.IPiece =>
+    turnedPiece(
+      [
+        { y: 0, radius: times(build.tip, branchDiameter) },
+        { y: tip, radius: times(build.taper, branchR) },
+      ],
+      { matter: "iron", color: colors.iron, at: [x, 0, 0] },
+    );
+  const branchPath = (start: number): IObjectPart.IPiece => ({
+    shape: {
+      type: "path",
+      points: [{ x: 0, y: tip, z: 0 }, { x: 0, y: room, z: 0 }],
+      radius: branchR,
+      round: true,
+      helix: {
+        start,
+        turns: build.turns,
+        radius: out,
+        rise: less(times(build.wound, room), tip),
+        segmentsPerTurn: 12,
+        taper: build.taper,
+      },
+    },
+    matter: "iron",
+    color: colors.iron,
+  });
 
   const iron = declareObjectPart({
     kg: ironKg ?? (kg === undefined ? undefined : "allocated"),
     pieces: dressPieces(
       {
+        branchLeftPoint: point(out),
+        branchRightPoint: point(times(-1, out)),
         branchLeft: branchPath(0),
         branchRight: branchPath(180),
         socket: turnedPiece(

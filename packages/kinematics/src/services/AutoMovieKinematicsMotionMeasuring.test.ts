@@ -452,4 +452,41 @@ describe("A measure of a motion", (): void => {
       [["AutoMovieKinematicsMotionMeasuring.trace", "missing", "warning"]],
     );
   });
+
+  test("public trace skips context/curve reads on invalid requests and preserves edit/restore/fresh parity", (): void => {
+    const { staging, schedule, motion } = writeBoom(30);
+    let curveReads: number = 0;
+    const countedMotion = {
+      ...motion,
+      get curves() {
+        ++curveReads;
+        return motion.curves;
+      },
+    };
+    const stmt = askBoom(staging, { type: "within", measure: angle, within: { most: 0 }, tolerance: 0.1 });
+    // Invalid interval (zero length), invalid statement index, and invalid measure index must refuse before touching motion.curves.
+    assert.equal(refuseStaged(AutoMovieKinematicsMotionMeasuring.trace({
+      staging, schedule, motion: countedMotion, interval: { start: 2, end: 2 }, measure: 0, tolerance: 0.01, statement: stmt,
+    })).length, 1);
+    assert.equal(refuseStaged(AutoMovieKinematicsMotionMeasuring.trace({
+      staging, schedule, motion: countedMotion, interval: { start: 0, end: 6 }, measure: 0, tolerance: 0.01, statement: 999,
+    })).length, 1);
+    assert.equal(refuseStaged(AutoMovieKinematicsMotionMeasuring.trace({
+      staging, schedule, motion: countedMotion, interval: { start: 0, end: 6 }, measure: 99, tolerance: 0.01, statement: stmt,
+    })).length, 1);
+    assert.equal(curveReads, 0);
+
+    // Edit tolerance -> fresh parity -> restore tolerance -> initial parity.
+    const t1 = acceptStaged(AutoMovieKinematicsMotionMeasuring.trace({
+      staging, schedule, motion, interval: { start: 0, end: 6 }, measure: 0, tolerance: 0.1, statement: stmt,
+    }));
+    const t2 = acceptStaged(AutoMovieKinematicsMotionMeasuring.trace({
+      staging, schedule, motion, interval: { start: 0, end: 6 }, measure: 0, tolerance: 0.001, statement: stmt,
+    }));
+    assert.ok(t2.error <= 0.001 + 1e-12);
+    const t1Restored = acceptStaged(AutoMovieKinematicsMotionMeasuring.trace({
+      staging, schedule, motion, interval: { start: 0, end: 6 }, measure: 0, tolerance: 0.1, statement: stmt,
+    }));
+    assert.deepEqual(t1Restored, t1);
+  });
 });

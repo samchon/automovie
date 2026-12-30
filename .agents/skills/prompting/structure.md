@@ -4,8 +4,8 @@
 
 - Give each rule one owner, the page governing that work. Resolve overlaps and conflicts there.
 - Repeat a rule outside its owner only in an [entry file](#entry-files) or on a page whose readers or checks cannot open the owner.
-- If a rule already covers a failure, fix the work that violated it.
-- Correct missing or conflicting rules at their owner and in inbound links.
+- If a rule already covers a failure, identify the work that violated it. Correct that work only within the assignment.
+- For authorized instruction changes, correct missing or conflicting rules at their owner and update inbound links.
 - Incorporate lessons at the owner of the affected rule, never in a separate list.
 
 ## Sections
@@ -14,9 +14,7 @@ Give each section one purpose and a short, distinct sentence-case heading. Group
 
 ## Entry files
 
-<!-- @reference [Claude Code memory](https://code.claude.com/docs/en/memory) recommends fewer than 200 lines per CLAUDE.md file to limit context use and improve adherence. -->
-
-- Use only `AGENTS.md` as the entry to agent instructions. Keep agent rules out of READMEs, which introduce projects to people.
+- Use only `AGENTS.md` as the entry to agent instructions. Keep agent rules out of READMEs.
 - Put the most consequential points first, one per line, and open each group with a lead sentence.
 - Repeat only rules consequential in that folder, one line each with a link to the owner and no change in scope.
 

@@ -49,7 +49,7 @@ const FIGHT_STANCE: AutoMovieMotionFight.IStance = {
   fist: { arrives: 0.35, out: 0.05, ahead: 0.28 },
 };
 const FIGHT_TIMING: AutoMovieMotionFight.ITiming = {
-  winds: 0.35, finish: 0.3, settles: 0.5, elbowSpread: 3, push: 0.107, sinks: 0.075,
+  winds: 0.35, finish: 0.3, settles: 0.5, elbowSpread: 3, lowers: 0.075,
   hopTimes: { hops: 0.12, swapped: 0.14 }, kickTimes: { bears: 0.3, draws: 0.28, lands: 0.3, stands: 0.3, drawLift: 0.321 },
 };
 
@@ -67,7 +67,7 @@ interface IStruck {
 
 /** One blow of `a` out of the guard on `b`. */
 function struck(name: string, { kind, lead = "left", on, distance = (BLOWS[kind].ends.z + 0.2) / limbs.inLegs(1) }: IStruck): IStagedCase {
-  const { kicks = false, faces: [, turned] = [0, 0], elbow, ...row }: IBlow = BLOWS[kind];
+  const { kicks, faces: [, turned], elbow, ...row }: IBlow = BLOWS[kind];
   const { side, end, along } = ownOf(kind, lead);
   const met: string = on ?? (lead === "left" ? row.on : row.on.replace(/^(left|right)/, (one) => otherOf(one as AutoMovieBodySide)));
   const low: boolean = /Foot/.test(met);
@@ -78,7 +78,7 @@ function struck(name: string, { kind, lead = "left", on, distance = (BLOWS[kind]
       // It comes the way its name says, and touches.
       seen.moved(end, "strikes/turn", "strikes/contact", { least: limbs.metre(0.03) }, along), seen.apart(end, onPart("b", met), "strikes/contact", { most: low ? 0.12 : 0.05 }),
       ...(elbow === undefined ? [] : [seen.bent(`${side}LowerArm`, "strikes/contact", ...ELBOWS[elbow]!)]),
-      ...(kicks && !low ? [liftedAt(side, "strikes/contact")] : []),
+      ...(kicks !== null && !low ? [liftedAt(side, "strikes/contact")] : []),
       // Half way round, the back looks at the partner.
       ...(Math.abs(turned) > 200 ? [seen.past("upperBack", "sternum", AXES.ahead, "strikes/turn", { least: limbs.leg(0.054) }), seen.past("sternum", "upperBack", AXES.ahead, "strikes/goes/lands", { least: limbs.leg(0.054) })] : []),
     ],

@@ -33,6 +33,7 @@ export * from "./AutoMovieKinematicsMotionWriting";
 export * from "./AutoMovieKinematicsMovementJoining";
 export * from "./AutoMovieKinematicsMovementWriting";
 export * from "./AutoMovieKinematicsNumberWriting";
+export * from "./AutoMovieKinematicsOpeningClearance";
 export * from "./AutoMovieKinematicsPathLaying";
 export * from "./AutoMovieKinematicsPathPlaying";
 export * from "./AutoMovieKinematicsPathTiming";

@@ -6,6 +6,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { projected } from "../authored-measures/projected";
 import { BELL_FRAME_UNITS } from "../mounted-fixtures/BELL_FRAME_UNITS";
 import { BELL_PROFILE } from "../mounted-fixtures/BELL_PROFILE";
+import { BELL_FRAME_REFERENCE as REF } from "../mounted-fixtures/BELL_FRAME_REFERENCE";
 import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -18,23 +19,6 @@ import type { IDeclareBellFramePartParams } from "./IDeclareBellFramePartParams"
 import { padSite } from "./padSite";
 
 type Dimension = AutoMovieArchetypeBellFrame.Dimension;
-
-const REF = {
-  width: 1.55,
-  depth: 1.3,
-  height: 2.75,
-  postWidth: 0.14,
-  roofRise: 0.4,
-  plinthHeight: 0.22,
-  stepDepth: 0.38,
-  bellDiameter: 0.81,
-  bellHeight: 0.65,
-  bellWall: 0.02,
-  bellTravel: 40,
-  clapperLength: 0.714,
-  clapperTravel: 28,
-  mass: 155,
-} as const;
 
 /**
  * Declare a swinging civic bell in an open timber frame on a stepped plinth,
@@ -82,13 +66,13 @@ export function declareBellFramePart(
           reason: "The side beams run from post to post.",
         },
         {
-          terms: { bellDiameter: 0.5 * crown, bellWall: -1 },
+          terms: { bellDiameter: { operator: "*", left: 0.5, right: crown }, bellWall: -1 },
           minimum: 0,
           open: "minimum",
           reason: "The bell is hollow up to its crown.",
         },
         {
-          terms: { bellHeight: 1 - flareHeight - lipHeight, bellWall: -1 },
+          terms: { bellHeight: { operator: "-", left: { operator: "-", left: 1, right: flareHeight }, right: lipHeight }, bellWall: -1 },
           minimum: 0,
           open: "minimum",
           reason: "The bell's shoulder rises over its flare.",
@@ -148,13 +132,13 @@ export function declareBellFramePart(
       const shoulderH = M.less(M.less(M.less(bellHeight, flareH), lipH), wall);
       const crossMinY = M.less(eave, post);
       const axleY = M.less(crossMinY, M.times(form.drop, mouthR));
-      const crownTopY = M.less(crossMinY, M.times(form.drop + form.yoke, mouthR));
+      const crownTopY = M.less(crossMinY, M.times(M.plus(form.drop, form.yoke), mouthR));
       const crownBotY = M.less(crownTopY, wall);
       const shoulderBotY = M.less(crownBotY, shoulderH);
       const flareBotY = M.less(shoulderBotY, flareH);
       const lipBotY = M.less(flareBotY, lipH);
       const lipMidY = M.plus(lipBotY, M.times(0.5, lipH));
-      const reach = M.times(form.hanger + form.iron, mouthR);
+      const reach = M.times(M.plus(form.hanger, form.iron), mouthR);
       const boardDress = dressOf(FITTING_DETAILS.bellFrame, "crossbeam");
       const axleDress = dressOf(FITTING_DETAILS.bellFrame, "axle");
       const crownDress = dressOf(FITTING_DETAILS.bellFrame, "bell-crown");
@@ -232,7 +216,7 @@ export function declareBellFramePart(
           share: 1,
           drawing: boardDress,
         };
-        const hx = M.times(side * form.hanger, mouthR);
+        const hx = M.times(M.times(side, form.hanger), mouthR);
         frameSolids[`hanger-${side}`] = {
           shape: {
             type: "cylinder",
@@ -372,7 +356,7 @@ export function declareBellFramePart(
             range: [M.times(-1, clapperTravel), clapperTravel],
           },
         },
-      });
+      }, "growth");
     },
   );
 }

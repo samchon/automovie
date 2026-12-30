@@ -39,3 +39,9 @@ test("turns the foot of a mattress up as far as a hand lifts it", (): void =>
 
 test("refuses a mattress without a thickness", (): void =>
   refusePart(Mattress.part({ thickness: 0 }), /positive/));
+
+test("a foot lift beyond the flap fails the declared reach", (): void =>
+  refusePart(
+    Mattress.part({ length: 2, footLift: 0.81 }),
+    /The perpendicular offset exceeds the distance/,
+  ));

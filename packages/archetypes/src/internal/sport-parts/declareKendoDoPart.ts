@@ -2,12 +2,12 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelOutlinePoint,
   IAutoMoviePartAssembly,
-  IAutoMovieVector2,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeKendoDo } from "../../models/sport/equipment/AutoMovieArchetypeKendoDo";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { ellipsePoint } from "../object-parts/ellipsePoint";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -15,19 +15,6 @@ import { KENDO_DO_REFERENCE } from "../sport-implements/KENDO_DO_REFERENCE";
 import { SPORT_COLORS } from "../sport-implements/SPORT_COLORS";
 
 type Measure = IStandingBodies.Measure;
-
-const QUARTER = [
-  [1, 0],
-  [0.9239, 0.3827],
-  [0.7071, 0.7071],
-  [0.3827, 0.9239],
-  [0, 1],
-] as const;
-
-const HALF = [
-  ...QUARTER.slice(0, 4),
-  ...QUARTER.map(([u, v]) => [-v, u] as const),
-] as const;
 
 /**
  * The do, the breastplate of kendo armour, standing as worn facing `+Z`, `+Y` up and wearer's
@@ -76,16 +63,19 @@ export function declareKendoDoPart(
     },
     stations: ([[0, 0], [0.05, 0], [0.055, 0.14], [0.945, 0.14], [0.95, 0], [1, 0]] as const).map(
       ([at, cut]) => {
-        const arc = (within: number) =>
-          HALF.map(([u, v]) => ({
-            x: M.times(u, M.less(half, M.times(within, pad))),
-            y: M.times(v, M.less(wrap, M.times(within, pad))),
-          }));
+        const arc = (within: Measure, from: number, to: number) => ({
+          center: { x: 0, y: 0 },
+          radii: {
+            x: M.less(half, M.times(within, pad)),
+            y: M.less(wrap, M.times(within, pad)),
+          },
+          from, to, segments: 8,
+        });
         return {
           at,
           section: {
             type: "polygon" as const,
-            points: [...arc(cut), ...arc(1 - cut).reverse()] as readonly IAutoMovieVector2[],
+            points: [arc(cut, 0, 180), arc(M.less(1, cut), 180, 0)],
           },
         };
       },
@@ -93,10 +83,11 @@ export function declareKendoDoPart(
   });
 
   const plateMidY: Measure = M.plus(foot, M.times(0.5, plateHeight));
-  const strikeX: Measure = M.times(Math.SQRT1_2, half);
-  const strikeZ: Measure = M.plus(back, M.times(Math.SQRT1_2, wrap));
+  const strike = ellipsePoint("kendoDo", half, wrap, 45);
+  const strikeX: Measure = strike.x;
+  const strikeZ: Measure = M.plus(back, strike.y);
 
-  return declareStandingBodies({
+  const plate = declareStandingBodies({
     base: "do",
     bodies: {
       do: {
@@ -147,4 +138,5 @@ export function declareKendoDoPart(
       ? { rig: { materials: [{ id: "fabric", pressed: input.pressed }] } }
       : {}),
   });
+  return strike.bind(plate);
 }

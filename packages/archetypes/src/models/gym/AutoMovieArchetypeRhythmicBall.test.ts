@@ -5,7 +5,23 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { partMass } from "../../internal/test/archetypes/partMass";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeRhythmicBall } from "./AutoMovieArchetypeRhythmicBall";
+
+test("keeps the palm under the drawn ball as its diameter and mass change", () => {
+  for (const [diameter, mass] of [[0.18, 0.4], [0.2, 0.45]] as const) {
+    const { affordance, site, publication, reader } = prepareArchetype(
+      AutoMovieArchetypeRhythmicBall.create({ diameter, mass }, 1),
+    );
+    assertNear(site("push").y, 0, "palm");
+    assertNear(site("grip").y, diameter / 2, "grip centre");
+    assertNear(affordance("grip").aperture!, diameter, "grip aperture");
+    assertNear(archetypeExtent(reader, "z").size, diameter, "ball depth");
+    assertNear(partMass(publication, "ball"), mass, "rubber shell");
+  }
+});
 
 describe("AutoMovieArchetypeRhythmicBall", (): void => {
   test("rests on the floor, carries its weight in its thin skin, and keeps authored restitution", (): void => {

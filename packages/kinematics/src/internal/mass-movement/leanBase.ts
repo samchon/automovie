@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieVector3 as Vector,
@@ -12,7 +15,10 @@ import type { IMassPoint } from "./IMassPoint";
 import type { IMassStretch } from "./IMassStretch";
 import type { IMassWorld } from "./IMassWorld";
 import { clampMassPlace } from "./clampMassPlace";
+import { cutLevelCurve } from "./cutLevelCurve";
 import { listCurveKnots } from "./listCurveKnots";
+import { listPressureCuts } from "./listPressureCuts";
+import { listSwingKnots } from "./listSwingKnots";
 import { outlineMassRegion } from "./outlineMassRegion";
 import { prepareGroundLift } from "./prepareGroundLift";
 import { readInnerRate } from "./readInnerRate";
@@ -40,6 +46,7 @@ const AXES: readonly Vector[] = [
  * at once. A flight between such times belongs to them.
  *
  * @param burdens What other groups lay on this one, for a place of its centre.
+ * @param pressure The contact force cuts used again when writing the mass.
  * @returns For each stretch its way, or `null` where the way of the bodies is borne or keys lead.
  */
 export function leanBase(
@@ -51,8 +58,9 @@ export function leanBase(
     side: AutoMovieCompilerSide,
     centre: Vector,
   ) => readonly IMassBurden[],
+  pressure: readonly ReturnType<typeof listPressureCuts>[] = stretches.map((stretch) => listPressureCuts(stretch, world.near)),
 ): readonly (IMassLean | null)[] {
-  const { frame, fall, close, near, tolerance } = world;
+  const { frame, fall, close, tolerance } = world;
   const found: (IMassLean | null)[] = stretches.map(() => null);
   if (!(fall > 0)) return found;
   const level = ({ x, z }: Vector): Vector => ({ x, y: 0, z });
@@ -65,6 +73,8 @@ export function leanBase(
 
   /** Mean height of the supports, or `null` where a stretch is not led here. */
   const lifts: NonNullable<ReturnType<typeof prepareGroundLift>>[] = [];
+  const baseCuts: (readonly number[])[] = [];
+  const limits: (readonly { end: number; speed: number }[])[] = [];
   const grounds: readonly (number | null)[] = stretches.map(readGround);
   let run: number = 0;
   for (let first: number = 0; first < stretches.length; ++first) {
@@ -90,7 +100,9 @@ export function leanBase(
     const { law, begin, end: until, holders, pushes, source: { contacts } } = stretch;
     if (law !== "borne" || holders.length || pushes.length || !contacts.length)
       return null;
-    const heights: number[] = [];
+    let highest: number = -Infinity;
+    let total: number = 0;
+    let count: number = 0;
     for (const { at: { normal, corners, pull }, moves } of contacts) {
       if (moves && !lifts[index]) {
         const lift = prepareGroundLift(stretch, frame);
@@ -99,14 +111,37 @@ export function leanBase(
       }
       if (!normal || frame.enter(normal).y <= 0 || pull === Infinity)
         return null;
-      heights.push(...corners.map((corner) => frame.enter(corner).y));
+      for (const corner of corners) {
+        const height: number = frame.enter(corner).y;
+        highest = Math.max(highest, height);
+        total += height;
+        ++count;
+      }
     }
-    const top: number = Math.min(
-      ...[begin, (begin + until) / 2, until].map((second) => baseAt(second, "left").place.y),
-    );
-    return Math.max(...heights) + (lifts[index]?.highest ?? 0) < top
-      ? heights.reduce((sum, one) => sum + one, 0) / heights.length
-      : null;
+    // A low point can lie between all three probes of a base cubic.
+    // Use its full vertical range, on the inward side of each cut.
+    const knots: readonly number[] = sortSeconds(listCurveKnots(base, begin, until), 0);
+    baseCuts[index] = knots;
+    const floor: number = highest + (lifts[index]?.highest ?? 0);
+    const bounds: { end: number; speed: number }[] = [];
+    let since: number = begin;
+    for (const end of [...knots, until]) {
+      if (end <= since) continue;
+      const { y } = cutLevelCurve(base, { begin: since, end }, frame);
+      const span: number = end - since;
+      const least: number = Cubic.cubicRange(Float64Array.from(y), 0, 0, span).least;
+      if (least <= floor) return null;
+      // The acceleration is affine. Its maximum and the least clearance
+      // need not coincide, but their ratio bounds the squared frequency.
+      const pressed: number = fall + 2 * y[2]! + Math.max(0, 6 * y[3]! * span);
+      bounds.push({
+        end,
+        speed: Math.sqrt(Math.max(0, pressed) / Math.max(close, least - floor)),
+      });
+      since = end;
+    }
+    limits[index] = bounds;
+    return count ? total / count : null;
   }
 
   function leadRun(first: number, after: number, number: number): void {
@@ -265,37 +300,50 @@ export function leanBase(
 
   function partStretch(index: number): readonly IPiece[] {
     const { begin, end: until, source: { inner } } = stretches[index]!;
+    const cuts = pressure[index];
     const borders: readonly number[] = [
       begin,
       ...sortSeconds(
-        [...(lifts[index]?.knots ?? []), ...listCurveKnots(base, begin + near, until - near), ...(inner ? listCurveKnots(inner, begin + near, until - near) : [])].filter((
-          second,
-        ) => second > begin + near && second < until - near),
-        near,
+        [
+          ...(cuts?.active ?? []),
+          ...(baseCuts[index] ?? listCurveKnots(base, begin, until)),
+          ...(inner ? listCurveKnots(inner, begin, until) : []),
+        ].filter((second) => second > begin && second < until),
+        0,
       ),
       until,
     ];
+    const bounds = limits[index];
+    let cursor: number = 0;
     return borders.slice(0, -1).flatMap((since, border) => {
-      const over: number = borders[border + 1]! - since;
+      const end: number = borders[border + 1]!;
+      const over: number = end - since;
+      const first = readEnd(index, since, "right");
+      const last = readEnd(index, end, "left");
+      while (bounds && cursor < bounds.length && bounds[cursor]!.end <= since) ++cursor;
       const count: number = Math.max(
         1,
-        Math.ceil(
-          (over * Math.max(...[0, over / 2, over].map((passed) => speedAt(index, since + passed, "left")))) / FINE,
-        ),
+        Math.ceil((over * Math.max(first.speed, bounds?.[cursor]?.speed ?? 0, last.speed)) / FINE),
       );
-      const cut = (part: number): number => (part === count
-        ? borders[border + 1]!
-        : since + (over * part) / count);
-      return Array.from({ length: count }, (_, part): IPiece => {
-        const [from, to]: readonly [number, number] = [cut(part), cut(part + 1)];
-        return {
+      const interior: readonly number[] = count === 1 ? [] : listSwingKnots(since, end, over / count, world);
+      const pieces: IPiece[] = [];
+      let from: number = since;
+      for (let part = 0; part <= interior.length; ++part) {
+        const to: number = interior[part] ?? end;
+        const at: number = from + (to - from) / 2;
+        pieces.push({
           stretch: index,
           begin: from,
           seconds: to - from,
-          speed: speedAt(index, (from + to) / 2, "left"),
-          ends: [readEnd(index, from, "right"), readEnd(index, to, "left")],
-        };
-      });
+          speed: at === since ? first.speed : at === end ? last.speed : speedAt(index, at, at === from ? "right" : "left"),
+          ends: [
+            from === since ? first : readEnd(index, from, "right"),
+            to === end ? last : readEnd(index, to, "left"),
+          ],
+        });
+        from = to;
+      }
+      return pieces;
     });
   }
 
@@ -304,10 +352,11 @@ export function leanBase(
     index: number,
     second: number,
     side: AutoMovieCompilerSide,
+    sample?: ReturnType<typeof baseAt>,
   ): number {
     const ground: number | null = grounds[index]!;
     if (ground === null) return 0;
-    const { place, change } = baseAt(second, side);
+    const { place, change } = sample ?? baseAt(second, side);
     return Math.sqrt(
       Math.max(0, fall + change.y) / Math.max(close, place.y - ground - (lifts[index]?.read(second, side) ?? 0)),
     );
@@ -318,8 +367,9 @@ export function leanBase(
     second: number,
     side: AutoMovieCompilerSide,
   ): IEnd {
-    const speed: number = speedAt(index, second, side);
-    const { place, change } = baseAt(second, side);
+    const sample = baseAt(second, side);
+    const speed: number = speedAt(index, second, side, sample);
+    const { place, change } = sample;
     const region: ILevelRegion | null = speed > 0
       ? outlineMassRegion(
           stretches[index]!,

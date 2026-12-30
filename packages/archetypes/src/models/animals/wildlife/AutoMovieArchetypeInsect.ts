@@ -172,17 +172,28 @@ export namespace AutoMovieArchetypeInsect {
   export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     INSECT_BANDS;
 
-  /** Parameters for the pure declarative insect part template. */
+  /** Body size, walking pairs and optional wings of a standing insect. */
   export interface IPartParams {
+    /** Body length in metres, 0.014 by default. */
     readonly length?: PartMeasure;
-    readonly massKg?: number;
+    /** Total mass in kilograms, 0.0001 by default. */
+    readonly massKg?: PartMeasure;
+    /** Nonnegative whole number of wing pairs, one by default. */
     readonly wingPairs?: number;
+    /** Positive whole number of walking pairs, three by default. */
     readonly legPairs?: number;
+    /** Body and legs, chitin by default. Wings retain their own material. */
     readonly material?: string;
+    /** Optional replacement for the thorax drawing. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
 
-  /** Declare a pure composable insect part assembly with articulated legs and wing pairs. */
+  /**
+   * Mount both sets of limbs on the thorax. A single pair uses `leftWing`
+   * and `rightWing`. Multiple pairs use numbers starting at one. Each wing
+   * exposes a tip port and a hinge from −45° to 90°. With zero pairs the
+   * walking legs retain their numbered hinges and foot sites.
+   */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareInsectPart(params);
   }

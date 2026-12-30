@@ -1,5 +1,6 @@
 import type { IAutoMovieStagingOpponentLimit } from "@automovie/interface";
 
+import { boundDifference } from "../motion-measuring/boundDifference";
 import type { IComparedRow } from "../statement-measuring/IComparedRow";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
 import type { IPoseProblem } from "./IPoseProblem";
@@ -8,11 +9,32 @@ import type { IPoseRow } from "./IPoseRow";
 /** Bring one compared number to tolerances and to radians and metres. */
 export function poseRow(
   freedoms: readonly IPoseProblem.IFreedom[],
-  { part, pair, value, unit, asked, tolerance, change, along, drifts, active, key }: IComparedRow,
+  { part, pair, value, reading, unit, asked, tolerance, change, along, drifts, active, key }: IComparedRow,
   { statement, ask, weight = 1, limit, spared = 0 }: IRowSource,
 ): IPoseRow {
   const least: number = asked.least + spared;
   const most: number = asked.most + spared;
+  // Keep the reported value rounded, but require the whole interval to fit.
+  // Subtract the bound before restoring a correction smaller than one ulp.
+  const difference = (limit: number, upper: boolean): number => {
+    if (!reading || limit === Infinity || limit === -Infinity)
+      return limit - value;
+    const key = upper ? "far" : "near";
+    const residual = reading.near === reading.far ? undefined : reading.residual;
+    return residual
+      ? -boundDifference(value, limit, residual[key], upper)
+      : -boundDifference(reading[key], limit, 0, upper);
+  };
+  const lower = difference(least, false) / tolerance;
+  const upper = difference(most, true) / tolerance;
+  // An interval wider than the request has no shift that fits it.
+  // Aim the step at the minimax shift, retaining the larger endpoint
+  // miss for ranking, termination and the public answer.
+  const crossed = reading !== undefined && lower > upper;
+  const aim = !crossed ? 0
+    : lower < Infinity && upper > -Infinity
+      ? lower / 2 + upper / 2
+      : (least / 2 + most / 2 - value) / tolerance;
   const count: number = freedoms.length;
   const scaled = (of: Float64Array): Float64Array => {
     const out: Float64Array = new Float64Array(count);
@@ -38,8 +60,9 @@ export function poseRow(
     unit,
     tolerance,
     weight,
-    lower: (least - value) / tolerance,
-    upper: (most - value) / tolerance,
+    lower: crossed ? aim : lower,
+    upper: crossed ? aim : upper,
+    ...(crossed && { enclosedError: lower >= -upper ? -lower : -upper }),
     change: scaled(change),
     along: along === undefined
       ? null

@@ -1,7 +1,7 @@
 import { AutoMovieGeometryMath as Math3, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMoviePhysicsImpact } from "./AutoMoviePhysicsImpact";
 
@@ -232,6 +232,42 @@ describe("Speeds after an impact", (): void => {
       touches: [0, 1, 2, 3].map((one) => touch(side(one), side(one + 1), V.create(one + 0.5), answer(0), V.create(1))),
     });
     for (const { linear } of bodies) near(linear.x, 0.6, 1e-12);
+  });
+
+  test("four sliding supports separate in either order when the body lands at a tilt", () => {
+    const center = V.create(0, 0.4655, 0);
+    const feet = [V.create(0.1, 0, 0.25), V.create(-0.1, 0, 0.25),
+      V.create(0.1, 0, -0.25), V.create(-0.1, 0, -0.25)];
+    const failures: string[] = [];
+    const offset = feet.map(({ x, z }) => V.create(x - 0.015026, 0, z + 0.0189));
+    for (const order of [feet, feet.slice().reverse(), offset, offset.slice().reverse()])
+      for (const friction of [0.6, 0.8, 1])
+        for (const vx of [-0.04427611248477706, -0.08938992995698229, -0.15, -0.4])
+          for (const vy of [-0.001, -0.01, -0.04, -0.040875, -0.2, -0.4])
+            for (const [wx, wz] of [[-2, 3], [0.5, -0.5], [1, -4], [-0.5, 0], [0, 0]] as const) {
+              const result = ask({
+                bodies: [{
+                  body: 0, root: "answers", freedoms: [],
+                  links: [{
+                    origin: center, centre: center, mass: 20,
+                    inertia: Float64Array.of(0.6, 0.8, 0.3, 0, 0, 0),
+                    linear: V.create(vx, vy, 0.01), angular: V.create(wx, 0, wz),
+                  }],
+                }],
+                touches: order.map((point) => touch(side(-1), side(0), point, answer(0, friction))),
+              });
+              for (const { impulse } of result.value.touches) {
+                assert.ok(impulse.y >= -1e-12);
+                assert.ok(Math.hypot(impulse.x, impulse.z) <= friction * Math.max(0, impulse.y) + 1e-11);
+              }
+              const after = result.value.bodies[0]!;
+              const speeds = order.map((point) =>
+                after.linear.y + V.cross(spin(after.angular), V.subtract(point, center)).y);
+              if (!result.success || speeds.some((speed) => speed < -1e-9))
+                failures.push([order[0]!.x, order[0]!.z, friction, vx, vy, wx, wz,
+                  Math.min(...speeds), result.success ? "closing" : result.errors[0]?.value].join(" "));
+            }
+    assert.deepEqual(failures, []);
   });
 
   test("a level box leaves its four corners without turning", (): void => {
@@ -476,6 +512,49 @@ describe("Speeds after an impact", (): void => {
     near(result.value.bodies[0]?.linear.x, 2, 1e-12);
   });
 
+  test.each([8, 16])("uses a point list only on overflow for %i pushes and restores the same motion", (count) => {
+    const mean = vi.spyOn(V, "mean");
+    try {
+      const run = (x: number) => {
+        const center = V.create(x);
+        return resolve({
+          bodies: [ball(2, zero, center)],
+          pushes: Array.from({ length: count }, () => ({
+            on: side(0), point: center, impulse: V.create(0, 2 / count), moment: null,
+          })),
+        });
+      };
+      const original = run(0);
+      same(original.bodies[0]?.linear, up, 1e-12);
+      same(original.bodies[0]?.angular, zero, 1e-12);
+      const shifted = run(1e6);
+      const finitePoints = mean.mock.calls.reduce((sum, [points]) => sum + points.length, 0);
+      assert.deepEqual(shifted, original);
+      assert.deepEqual(run(Number.MAX_VALUE), original);
+      assert.deepEqual(run(0), original);
+      assert.equal(finitePoints, 0);
+      assert.deepEqual(mean.mock.calls.map(([points]) => points.length), [count]);
+    } finally {
+      mean.mockRestore();
+    }
+  });
+
+  test("matches fresh impulses and findings after contact edits and undo", () => {
+    const bodies = [ball(2, V.create(0, -2), V.create(0, 0.1))];
+    const touches = [touch(side(-1), side(0), zero, answer(0.5))];
+    const original = ask({ bodies, touches });
+    for (const restitution of [1, 0, 0.5]) {
+      touches[0] = touch(side(-1), side(0), zero, answer(restitution));
+      const actual = ask({ bodies, touches });
+      assert.deepEqual(actual, ask({
+        bodies: [ball(2, V.create(0, -2), V.create(0, 0.1))],
+        touches: [touch(side(-1), side(0), zero, answer(restitution))],
+      }));
+      near(actual.value.touches[0]?.impulse.y, 4 * (1 + restitution), 1e-12);
+      if (restitution === 0.5) assert.deepEqual(actual, original);
+    }
+  });
+
   test("a declared push changes speed and turning by its mass", (): void => {
     const { bodies: [after], lost } = resolve({
       bodies: [ball(2, V.create(1))],
@@ -598,6 +677,25 @@ describe("Speeds after an impact", (): void => {
     near(base.moments.x, 0.696, 1e-12);
     near(scaled.mass / base.mass, Math3.pow(sL, 3), 1e-12);
     near(scaled.moments.x / base.moments.x, Math3.pow(sL, 5), 1e-12);
+  });
+
+  test("a common velocity cannot hide a rebound or an impossible pair of closing walls", () => {
+    for (const speed of [0, 2 ** 31, -(2 ** 31)]) {
+      const bodies: Body[] = [
+        ball(1, V.create(0, speed)),
+        { ...ball(1, V.create(0, speed + 1), V.create(0, -0.2)), body: 1, root: "keeps" },
+        { ...ball(1, V.create(0, speed - 1), V.create(0, 0.2)), body: 2, root: "keeps" },
+      ];
+      const touches = [
+        touch(side(1, 0, false), side(0), V.create(0, -0.1), answer(0)),
+        touch(side(2, 0, false), side(0), V.create(0, 0.1), answer(0), V.create(0, -1)),
+      ];
+      const trapped = ask({ bodies, touches });
+      assert.ok(!trapped.success && trapped.errors.some(({ kind }) => kind === "undecided"), String(speed));
+      const free = resolve({ bodies, touches: [touches[0]!] });
+      assert.equal(free.bodies[0]!.linear.y - speed, 1);
+      assert.equal(free.touches[0]!.impulse.y, 1);
+    }
   });
 
   test("reports undecided when opposing non-answering walls close on a body, and rescales respond compliance by units", (): void => {

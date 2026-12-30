@@ -37,3 +37,18 @@ test("leans the wand of a cleaner back with its loop and its trigger", () =>
     assertTriple(spin(0).at, [0, 0.045, z], "axle");
     assertTriple(spin(90).along, [0, 0, -1], "mark that was under the axle");
   }));
+
+test("carries a longer trigger stroke along the partly leaned wand", () =>
+  readObjects({ cleaner: VacuumCleaner.part({ triggerTravel: 0.01 }) }, ({ site }) => {
+    const tilted = { neckHinge: 30 };
+    const rest = site("cleaner", "powerTriggerPush", tilted).at;
+    for (const powerTrigger of [0.005, 0.01]) {
+      const pose = { ...tilted, powerTrigger };
+      assertTriple(site("cleaner", "powerTriggerPush", pose).at, [
+        rest[0], rest[1] + powerTrigger * Math.sqrt(3) / 2, rest[2] - powerTrigger / 2,
+      ], "trigger follows the wand");
+      assertTriple(site("cleaner", "grip", pose).at,
+        site("cleaner", "grip", tilted).at, "the fixed grip stays on the loop");
+      assertTriple(site("cleaner", "floorHead", pose).at, [0, 0, 0], "floor head stays");
+    }
+  }));

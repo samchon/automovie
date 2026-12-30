@@ -1,5 +1,7 @@
 import type { IAutoMovieGarmentSeam } from "@automovie/interface";
 
+import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
+
 /**
  * Sew whole runs of two pieces that lie side by side with their outer faces the
  * same way up, so the second walks the seam backward.
@@ -16,9 +18,10 @@ export function sewRuns(
   runs: readonly string[],
   others: readonly string[] = runs,
 ): IAutoMovieGarmentSeam {
-  return {
-    id,
-    a: runs.map((edge) => ({ panel: a, edge, from: 0, to: 1 })),
-    b: others.map((edge) => ({ panel: b, edge, from: 1, to: 0 })),
-  };
+  const port = (piece: string, edges: readonly string[]): G.IPort => ({
+    spans: edges.map((edge) => ({ panel: piece, edge, from: 0, to: 1 })),
+    runs: edges.map((run) => ({ piece, run })),
+  });
+  // Callers list the second edges in correspondence order. A port follows its own chart.
+  return G.join({ id, a: port(a, runs), b: port(b, [...others].reverse()) }).seams![0]!;
 }

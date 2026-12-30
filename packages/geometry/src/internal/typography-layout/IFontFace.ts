@@ -11,6 +11,6 @@ export interface IFontFace {
   /** Glyph and its position in the font, by code point. */
   glyphs: ReadonlyMap<number, { glyph: IAutoMovieFontGlyph; index: number }>;
 
-  /** Kerning in font units by `left,right` code points. */
-  kerning: ReadonlyMap<string, number>;
+  /** Kerning in font units by packed `left * 0x110000 + right` code points. */
+  kerning: ReadonlyMap<number, number>;
 }

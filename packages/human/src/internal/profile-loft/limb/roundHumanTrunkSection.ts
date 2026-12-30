@@ -1,4 +1,5 @@
 import { HUMAN_SQUARE_LIMITS } from "./HUMAN_SQUARE_LIMITS";
+import type { IHumanSectionResponse } from "./IHumanSectionResponse";
 import { roundHumanSection } from "./roundHumanSection";
 
 /**
@@ -25,8 +26,10 @@ import { roundHumanSection } from "./roundHumanSection";
  */
 export function roundHumanTrunkSection(
   square: number,
+  derivative: boolean = false,
+  response?: IHumanSectionResponse,
 ): ReturnType<typeof roundHumanSection> {
-  if (square === 0) return roundHumanSection(0);
+  if (square === 0 && !derivative) return roundHumanSection(0);
   if (square > 0) {
     // The outward quartic x² + y² - k x²y² = 1 has the same first
     // variation 4x²y² at the ellipse as the inward oval. Set k by
@@ -38,7 +41,12 @@ export function roundHumanTrunkSection(
       const y = ahead * ahead;
       const difference = x - y;
       const root = Math.sqrt(difference * difference + 4 * x * y * spare * spare);
-      return Math.sqrt(2 / (x + y + root));
+      const radius: number = Math.sqrt(2 / (x + y + root));
+      if (response) {
+        response.radius = radius;
+        response.horizontal = x * (1 + (difference + 2 * y * spare * spare) / root) / (x + y + root);
+      }
+      return derivative ? radius * 8 * x * y * spare / (q * q * q * root * (x + y + root)) : radius;
     };
   }
   if (square < HUMAN_SQUARE_LIMITS[0]) {
@@ -51,7 +59,16 @@ export function roundHumanTrunkSection(
       const sum = x + y;
       const d = Math.sqrt(b * b + (1 - b * b) * 4 * x * y / (sum * sum));
       const slope = (d - b) / (d * (1 - b));
-      return (edge * (1 - slope) + q * slope) * Math.sqrt(2 / (sum * (1 + d)));
+      const base = Math.sqrt(2 / (sum * (1 + d)));
+      if (response) {
+        const off = (x - y) / sum;
+        const product = 4 * x * y / (sum * sum);
+        const beyond = q - edge;
+        response.radius = (edge * (1 - slope) + q * slope) * base;
+        response.horizontal = x / sum * (1 + (1 - (1 - b * b) * off) / d) / (1 + d) +
+          beyond * b * (1 + b) * product * off / (d * d * d * (edge + beyond * slope));
+      }
+      return (derivative ? slope : edge * (1 - slope) + q * slope) * base;
     };
   }
   const diagonal: number = (1 + square) * (1 + square);
@@ -61,6 +78,14 @@ export function roundHumanTrunkSection(
     const y: number = ahead * ahead;
     const sum: number = x + y;
     const difference: number = x - y;
-    return Math.sqrt(2 * diagonal / (sum + Math.sqrt(sum * sum - bend * difference * difference)));
+    const root: number = Math.sqrt(sum * sum - bend * difference * difference);
+    const radius: number = Math.sqrt(2 * diagonal / (sum + root));
+    if (response) {
+      response.radius = radius;
+      response.horizontal = x * (1 + (sum - bend * difference) / root) / (sum + root);
+    }
+    return derivative
+      ? radius * (1 / (1 + square) + 2 * (1 + square) * (1 - 2 * diagonal) * difference * difference / (root * (sum + root)))
+      : radius;
   };
 }

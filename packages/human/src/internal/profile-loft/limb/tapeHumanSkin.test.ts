@@ -2,6 +2,8 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
+import { prepareHumanTape } from "./prepareHumanTape";
 import { spanHumanSkin } from "./spanHumanSkin";
 import { tapeHumanPoints } from "./tapeHumanPoints";
 import { tapeHumanSkin } from "./tapeHumanSkin";
@@ -11,6 +13,51 @@ const near = (actual: number, expected: number, tolerance: number): void =>
 
 test("a tape round a circle is its circumference", (): void => {
   near(tapeHumanSkin(() => 100), 200 * Math.PI, 0.01);
+});
+
+test("a nested relief reading cannot overwrite the active hull or the next bare tape", () => {
+  const workspace = prepareHumanTape();
+  const samples = Float64Array.from({ length: 360 }, (_, i) => i > 20 && i < 50 ? 30 : 80);
+  const starts = new Uint32Array(361);
+  starts.fill(1, 1);
+  const values = new Float64Array([1]);
+  const expected = { terms: { starts, values }, value: 0 };
+  const full = tapeHumanSkin(samples, expected);
+  let reads = 0;
+  const nested = { terms: { starts, get values() {
+    ++reads;
+    tapeHumanSkin((i) => i > 200 ? 20 : 120);
+    return values;
+  } }, value: 0 };
+  assert.equal(tapeHumanSkin(samples, nested, workspace), full);
+  assert.ok(reads > 0);
+  assert.equal(nested.value, expected.value);
+  const next = new Float64Array(360).fill(15);
+  assert.equal(tapeHumanSkin(next, undefined, workspace), tapeHumanSkin(next));
+});
+
+test.each([0, 90])("a flat wall through %d degrees retains the supported derivatives", (angle) => {
+  const rays = HUMAN_TAPE_DIRECTIONS;
+  const radii = Float64Array.from(rays, (_, d) => {
+    const normal = rays[(360 + d - angle) % 360]!.cos;
+    return normal > 0 ? Math.min(100, 60 / normal) : 100;
+  });
+  const starts = new Uint32Array(361);
+  const supported = angle + 90;
+  starts.fill(1, supported + 1);
+  const radial = new Float64Array(360).fill(NaN);
+  const growth = { terms: { starts, values: Float64Array.of(2) }, radial, value: 0 };
+  const girth = tapeHumanSkin(radii, growth);
+  const tape = (step: number) => tapeHumanPoints(rays.map(({ cos, sin }, i): [number, number] => {
+    const length = radii[i]! + (i === supported ? step : 0);
+    return [length * cos, length * sin];
+  }));
+  near(girth, tape(0), 1e-9);
+  const derivative = (tape(0.0001) - tape(-0.0001)) / 0.0002;
+  assert.ok(derivative > 0);
+  near(radial[supported]!, derivative, 1e-7);
+  near(radial[angle]!, 0, 1e-10);
+  near(growth.value, girth - 2 * derivative, 1e-6);
 });
 
 test("a second tape read halfway round does not overwrite the first semicircle", (): void => {

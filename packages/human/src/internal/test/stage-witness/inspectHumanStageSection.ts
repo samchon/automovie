@@ -38,10 +38,11 @@ export function inspectHumanStageSection(
   return evaluateSectionSegments(stage, segments, section, sampleCounts);
 }
 
-function slicePhysicalPlane(
+/** Return the segments in the supplied section frame, expressed in metres. */
+export function slicePhysicalPlane(
   positions: ArrayLike<number>,
   indices: ArrayLike<number>,
-  section: IHumanStageWitnessSection,
+  section: Pick<IHumanStageWitnessSection, "origin" | "normal" | "uAxis" | "vAxis" | "maxRadius">,
 ): [number, number, number, number][] {
   const [ox, oy, oz] = section.origin;
   const [nx, ny, nz] = section.normal;

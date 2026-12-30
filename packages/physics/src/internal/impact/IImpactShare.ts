@@ -6,6 +6,9 @@ export interface IImpactShare {
   /** Speed of this side along the row before, signed as it enters the row. */
   readonly speed: number;
 
+  /** Speed in the two sides' common translating frame, used for relative motion only. */
+  readonly relative?: number;
+
   /**
    * Componentwise pre-cancellation magnitude bound (`Σ|turn_i spin_i| + Σ|way_i base_i|`) of the
    * dot-product terms that entered `speed`, in the same units as `speed`. Defaults to `|speed|` when omitted.

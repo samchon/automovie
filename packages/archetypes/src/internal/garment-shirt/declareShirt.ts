@@ -6,23 +6,21 @@ import type {
   IAutoMovieGarmentSeam,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
 import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
-import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sectionArc } from "../garment-pattern/sectionArc";
 import { sectionLimits } from "../garment-pattern/sectionLimits";
 import { segmentsLimit } from "../garment-pattern/segmentsLimit";
 import { sewRuns } from "../garment-pattern/sewRuns";
-import type { IShirtStyle } from "./IShirtStyle";
 import { hemBandDepth } from "./hemBandDepth";
 import { shirtArmhole } from "./shirtArmhole";
 import { shirtBlock } from "./shirtBlock";
 import { shirtBlockLimits } from "./shirtBlockLimits";
 import { shirtCap } from "./shirtCap";
 import { shirtNeck } from "./shirtNeck";
-import { shirtPocket } from "./shirtPocket";
 import { shirtStyle } from "./shirtStyle";
 import { shirtWidths } from "./shirtWidths";
 import { sideLevels } from "./sideLevels";
@@ -50,27 +48,22 @@ const CAP = ["cap", "cap.pitch", "cap.crown"] as const;
 export function declareShirt(
   location: IAutoMovieCompilerLocation | undefined,
   params: Shirt.IDraft,
-  style: IShirtStyle = shirtStyle(params),
+  style: Shirt.IStyle = shirtStyle(params),
 ): IAutoMovieGarmentDeclaration {
-  const { name, neck, closed, sleeveless, attachedWaist, plies } = style;
-  const hemDepth: number = attachedWaist ? 0 : hemBandDepth(params);
+  const { name, neck, closed, attachedWaist, plies } = style;
+  const sleeveless = params.sleeveless === true;
+  const hemBand: number | undefined = attachedWaist ? undefined : hemBandDepth(params);
+  const hemDepth: number = hemBand ?? 0;
   const stations: readonly number[] = closed ? [] : (params.stations ?? []);
-  const parts: readonly IGarmentPart[] = [
+  const parts: readonly Shirt.IAddition[] = [
     ...(neck ? [neck] : []),
     ...(style.parts ?? []),
   ];
-  return {
-    type: "garment",
-    location,
-    id: name,
-    name,
-    density: params.density,
-    fabric: params.fabric,
-    spacing: params.spacing,
-    figures: [...figures(params, sleeveless), ...parts.flatMap((part) => part.figures ?? [])],
-    pieces: [
-      ...SIDES.flatMap((side) => pieces(params, side, style)),
-      ...parts.flatMap((part) => part.pieces),
+  const torso: G.IPart = {
+    figures: [
+      ...figures(params, sleeveless, hemDepth),
+      ...(style.lapped ? [{ id: "front.lap", value: params.placket }] : []),
+      ...(style.lapel?.gorge === undefined ? [] : [{ id: "front.gorge", value: style.lapel.gorge }]),
     ],
     unknowns: [
       ...(typeof params.frontDrop === "number" ? []
@@ -85,7 +78,6 @@ export function declareShirt(
             from: `${side}.capStart`,
             below: `${side}.sleeveLength`,
           }))),
-      ...parts.flatMap((part) => part.unknowns ?? []),
     ],
     solve: [
       // The front is cut as deep as makes the neckline fit.
@@ -118,20 +110,19 @@ export function declareShirt(
               },
             ],
           }))),
-      ...parts.flatMap((part) => part.solve ?? []),
     ],
     seams: [
       ...(closed
         ? [
             sewRuns("front", "left.placket", "right.placket", ["front"]),
-            ...(hemDepth > 0
+            ...(hemBand !== undefined
               ? [sewRuns("front.hem", "left.placket.hem", "right.placket.hem", ["front"])]
               : []),
           ]
         : []),
       ...parts.flatMap((part) => part.seams ?? []),
       sewRuns("back", "left.back", "right.back", ["centre"]),
-      ...(hemDepth > 0
+      ...(hemBand !== undefined
         ? [sewRuns("back.hem", "left.back.hem", "right.back.hem", ["centre"])]
         : []),
       ...SIDES.flatMap((side) => {
@@ -144,7 +135,7 @@ export function declareShirt(
             ["join"],
             ["centre"],
           ),
-          ...(hemDepth > 0
+          ...(hemBand !== undefined
             ? [
                 ...(closed
                   ? [
@@ -201,10 +192,8 @@ export function declareShirt(
         ];
       }),
     ],
-    overlays: parts.flatMap((part) => part.overlays ?? []),
     folds: [
       ...(sleeveless ? [] : SIDES.flatMap((side) => rolled(params as Shirt.IParams, side))),
-      ...parts.flatMap((part) => part.folds ?? []),
     ],
     closures: [
       ...stations.map((y, i) => ({
@@ -212,29 +201,39 @@ export function declareShirt(
         left: { panel: "left.placket", point: { x: 0, y } },
         right: { panel: "right.placket", point: { x: 0, y } },
       })),
-      ...parts.flatMap((part) => part.closures ?? []),
     ],
     finishes: [
-      ...(hemDepth > 0 || attachedWaist ? [] : [{ opening: "hem", plies: plies.hem }]),
+      ...(hemBand !== undefined || attachedWaist ? [] : [{ opening: "hem", plies: plies.hem }]),
       ...(sleeveless ? SIDES.map((side) => ({ opening: `${side}.armhole`, plies: plies.cuff })) : []),
       // A neck to which nothing is sewn is bound as the armholes are.
       ...(neck ? [] : [{ opening: "neck", plies: plies.cuff }]),
-      ...parts.flatMap((part) => part.finishes ?? []),
     ],
-    sites: [...style.sites, ...parts.flatMap((part) => part.sites ?? [])],
-    solids: [...(style.solids ?? []), ...parts.flatMap((part) => part.solids ?? [])],
-    passages: sleeveless
-      ? []
-      : SIDES.map((side) => ({
-          opening: `${side}.cuff`,
-          girth: ((params as Shirt.IParams)[side] ?? (params as Shirt.IParams).left).passage,
-        })),
-    limits: [
-      ...limits(params, style),
-      ...parts.flatMap((part) => part.limits ?? []),
-      ...(style.limits ?? []),
-    ],
+    sites: style.sites,
+    solids: style.solids,
+    passages: params.sleeveless ? [] : SIDES.map((side) => {
+      const arm: Shirt.ISide = params[side] ?? params.left;
+      return {
+        opening: `${side}.cuff`,
+        girth: arm.passage,
+        ...(arm.passageFit && { fit: arm.passageFit }),
+      };
+    }),
+    limits: limits(params, style),
   };
+  return G.draft(location, {
+    id: name,
+    density: params.density,
+    fabric: params.fabric,
+    spacing: params.spacing,
+    parts: [
+      torso,
+      ...SIDES.flatMap((side) => pieces(params, side, style)).map(G.panel),
+      // The front, trim seams and body seams keep their sewing order above.
+      ...parts.map(({ seams: _seams, ...part }) => part),
+    ],
+    passages: params.passages,
+    limits: style.limits,
+  });
 }
 
 /** One figure as a coordinate. */
@@ -248,7 +247,8 @@ function figure(name: string): IAutoMovieGarmentDeclaration.Coordinate {
  */
 function figures(
   params: Shirt.IDraft,
-  sleeveless?: true,
+  sleeveless: boolean,
+  hemDepth: number,
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
   const { torso, depth, frontDrop, backDrop } = params;
   const block: Shirt.IBlock = shirtBlock(params);
@@ -258,12 +258,20 @@ function figures(
     part: number,
   ): IAutoMovieGarmentDeclaration.Formula => ({
     type: "sum",
-    values: [length, { type: "product", values: [-share, part] }],
+    values: [length, { type: "product", values: [-1, share, part] }],
   });
   return [
+    ...(sleeveless ? [] : [
+      { id: "cap.fixed", value: { type: "product" as const, values: [0.5, block.cap.width] } },
+      { id: "cap.adjusted", value: {
+        type: "quotient" as const,
+        numerator: { type: "sum" as const, values: [0.5, { type: "product" as const, values: [-0.5, block.cap.width] }] },
+        denominator: block.cap.height,
+      } },
+    ]),
     { id: "hemLevel", value: { type: "product", values: [-1, torso] } },
     { id: "underarm", value: below(torso, 1, depth) },
-    { id: "sideDrop", value: below("underarm", 1, hemBandDepth(params)) },
+    { id: "sideDrop", value: below("underarm", 1, hemDepth) },
     { id: "pitchLevel", value: below(torso, 1 / 2, depth) },
     { id: "upperLevel", value: below(torso, 1 / 4, depth) },
     // A fifth of half the armhole's depth.
@@ -318,6 +326,7 @@ function figures(
             ],
           },
         },
+        { id: `${side}.forward`, value: s.forward ?? 0 },
         { id: `${side}.girth`, value: { type: "sum", values: [s.arm, s.ease] } },
         {
           id: `${side}.capStart`,
@@ -325,6 +334,10 @@ function figures(
         },
         // The cuff takes the rest of the sleeve's length.
         { id: `${side}.sleeveLength`, value: below(s.length, 1, band) },
+        { id: `${side}.slack`, value: below(s.length, 1, s.reach ?? s.length) },
+        ...(s.rolled === undefined ? [] : [
+          { id: `${side}.past`, value: below(s.rolled, 1, band) },
+        ]),
         { id: `${side}.cuffHalf`, value: { type: "product", values: [s.cuff, 1 / 2] } },
       ];
     }),
@@ -338,19 +351,26 @@ function figures(
 function rolled(params: Shirt.IParams, side: Side): IAutoMovieGarmentFold[] {
   const length: number | undefined = (params[side] ?? params.left).rolled;
   if (length === undefined) return [];
-  return FACES.map((face) => ({
-    id: `${side}.${face}.roll`,
-    degrees: 180,
-    ...(length > params.band
-      ? { piece: `${side}.${face}.sleeve`, points: ["rollOuter", "rollInner"] }
-      : {
-          piece: `${side}.${face}.cuff`,
-          points: [
-            { x: 0, y: length },
-            { x: figure(`${side}.cuffHalf`), y: length },
-          ],
-        }),
-  }));
+  const figureId: string = `${side}.past`;
+  return FACES.flatMap((face): IAutoMovieGarmentFold[] => [
+    {
+      id: `${side}.${face}.roll`,
+      degrees: 180,
+      when: { figure: figureId, positive: true },
+      piece: `${side}.${face}.sleeve`,
+      points: ["rollOuter", "rollInner"],
+    },
+    {
+      id: `${side}.${face}.roll`,
+      degrees: 180,
+      when: { figure: figureId, positive: false },
+      piece: `${side}.${face}.cuff`,
+      points: [
+        { x: 0, y: length },
+        { x: figure(`${side}.cuffHalf`), y: length },
+      ],
+    },
+  ]);
 }
 
 /**
@@ -382,10 +402,10 @@ function sewArmhole(side: Side): IAutoMovieGarmentSeam {
 function pieces(
   params: Shirt.IDraft,
   side: Side,
-  style: IShirtStyle,
+  style: Shirt.IStyle,
 ): IAutoMovieGarmentDeclaration.IPiece[] {
   const { depth, placket, segments } = params;
-  const sleeveless: boolean = style.sleeveless === true;
+  const sleeveless: boolean = params.sleeveless === true;
   const attachedWaist: boolean = style.attachedWaist === true;
   const stations: readonly number[] = style.closed
     ? []
@@ -393,7 +413,7 @@ function pieces(
   // The neck and the front edges are open unless something is sewn to them.
   const neckline = style.neck === undefined ? { opening: "neck" } : {};
   const edge = style.closed ? {} : { opening: `${side}.placket` };
-  const lap: number = style.lapped ? placket : 0;
+  const lap = style.lapped ? { at: 0, plus: { "front.lap": -1 } } : 0;
   const { seam, neck, hem } = params.allowance;
   const rim: number = params.allowance.cuff ?? seam;
   const shoulder: number = (params[side] ?? params.left).shoulder;
@@ -401,10 +421,10 @@ function pieces(
     ? undefined
     : ((params as Shirt.IParams)[side] ?? (params as Shirt.IParams).left);
   const band: number = params.band ?? 0;
-  const out: number = side === "left" ? 1 : -1;
-  const trunk = (face: Face, gap: number) => ({
+  const frontOffset = side === "left" ? GARMENT_STAND.middle : -GARMENT_STAND.middle;
+  const trunk = (face: Face) => ({
     translation: {
-      x: out * gap,
+      x: face === "front" ? frontOffset : 0,
       y: figure("hemLevel"),
       z: GARMENT_STAND.bodice[face],
     },
@@ -419,16 +439,12 @@ function pieces(
       z: GARMENT_STAND.sleeve[face],
     },
     turn: {
-      x: -(s?.forward ?? 0),
+      x: { at: 0, plus: { [`${side}.forward`]: -1 } },
       y: face === "front" ? 0 : 180,
       z: figure(`${side}.roll`),
     },
     around: `${side}Arm` as const,
   });
-  // What a bent arm does not take of the sleeve's length starts above the shoulder.
-  const slack: number = s === undefined || s.reach === undefined
-    ? 0
-    : s.length - s.reach;
   const curve = { segments, allowance: seam };
   const front = shirtNeck(
     params,
@@ -443,17 +459,16 @@ function pieces(
   );
   // A level of the sleeve's chart, the cuff's share of the length below the
   // crown.
-  const above = (rise: number): IAutoMovieGarmentDeclaration.Coordinate => ({
-    at: rise,
-    plus: { [`${side}.sleeveLength`]: -1 },
+  const above = (rolled: boolean): IAutoMovieGarmentDeclaration.Coordinate => ({
+    at: 0,
+    plus: { [`${side}.sleeveLength`]: -1, ...(rolled && { [`${side}.past`]: 1 }) },
     of: [{ measure: "y", from: { x: 0, y: 0 }, to: "crown", times: 1 }],
   });
-  const wrist: IAutoMovieGarmentDeclaration.Coordinate = above(0);
+  const wrist: IAutoMovieGarmentDeclaration.Coordinate = above(false);
   // A roll within the cuff folds the cuff and leaves the sleeve whole.
-  const past: number | undefined = s?.rolled !== undefined && s.rolled > band
-    ? s.rolled - band
-    : undefined;
-  const hemDepth: number = attachedWaist ? 0 : hemBandDepth(params);
+  const past = { figure: `${side}.past`, positive: true };
+  const hemBand: number | undefined = attachedWaist ? undefined : hemBandDepth(params);
+  const hemDepth: number = hemBand ?? 0;
   const armholeOpening = sleeveless ? { opening: `${side}.armhole` } : {};
   return [
     {
@@ -461,24 +476,28 @@ function pieces(
       grain: UP,
       plies: style.plies.placket,
       mirror: side === "right",
-      placement: trunk("front", GARMENT_STAND.middle),
+      placement: {
+        ...trunk("front"),
+        // The button side lies over the opposite facing before the pair closes.
+        ...(style.lapped && side === "left" && { layer: 1 }),
+      },
       points: front.points,
       // Both buttons and holes lie on the centre front, half the width of the stand from
       // its edge.
       runs: [
         ...(attachedWaist
           ? [
-              { id: "waist", from: { x: -lap, y: 0 }, allowance: seam },
+              { id: "waist", from: { x: lap, y: 0 }, allowance: seam },
               { id: "join", from: { x: placket, y: 0 }, allowance: seam },
             ]
-          : hemDepth > 0 && style.closed
+          : hemBand !== undefined && style.closed
             ? [
-                { id: "band", from: { x: -lap, y: hemDepth }, allowance: seam },
+                { id: "band", from: { x: lap, y: hemDepth }, allowance: seam },
                 { id: "join", from: { x: placket, y: hemDepth }, allowance: seam },
               ]
             : [
-                { id: "hem", from: { x: -lap, y: 0 }, allowance: hem, opening: "hem" },
-                ...(hemDepth > 0
+                { id: "hem", from: { x: lap, y: 0 }, allowance: hem, opening: "hem" },
+                ...(hemBand !== undefined
                   ? [
                       { id: "join.hem", from: { x: placket, y: 0 }, allowance: seam },
                       { id: "join", from: { x: placket, y: hemDepth }, allowance: seam },
@@ -497,7 +516,7 @@ function pieces(
         {
           id: "front",
           ...(lap
-            ? { from: style.lapped === "stand" ? { x: -lap, y: figure("front.neck") } : "neckline" }
+            ? { from: style.lapped === "stand" ? { x: lap, y: figure("front.neck") } : "neckline" }
             : { from: "neckline", through: [...stations].reverse().map((
               y,
             ) => ({ x: 0, y })) }),
@@ -506,7 +525,7 @@ function pieces(
         },
       ],
     },
-    ...(hemDepth > 0 && style.closed
+    ...(hemBand !== undefined && style.closed
       ? [
           {
             id: `${side}.placket.hem`,
@@ -514,7 +533,7 @@ function pieces(
             plies: style.plies.hem,
             ...(params.hemFabric && { fabric: params.hemFabric }),
             mirror: side === "right",
-            placement: trunk("front", GARMENT_STAND.middle),
+            placement: trunk("front"),
             runs: [
               { id: "hem", from: { x: 0, y: 0 }, allowance: hem, opening: "hem" },
               { id: "join", from: { x: placket, y: 0 }, allowance: seam },
@@ -538,22 +557,20 @@ function pieces(
           grain: UP,
           mirror,
           // The two sides of the front stay apart until they are closed.
-          placement: trunk(face, isFront ? GARMENT_STAND.middle : 0),
+          placement: trunk(face),
           points: [
             ...collar.points,
             ...(isFront && gorge !== undefined ? [{
-              type: "cross" as const, id: "gorge", curve: collar.curve, y: { at: params.torso - gorge, plus: { "front.shoulderRise": 1 } },
+              type: "cross" as const, id: "gorge", curve: collar.curve, y: { at: 0, plus: { "front.neckSide": 1, "front.gorge": -1 } },
             }] : []),
             ...shirtArmhole({ side, face, depth }),
-            ...(params.breastPocket && id === "left.front"
-              ? shirtPocket(params)
-              : []),
+            ...(isFront ? style.frontPoints?.[side] ?? [] : []),
           ],
           ...(isFront && style.openings && { openings: style.openings[side] }),
           runs: [
             attachedWaist
               ? { id: "waist", from: { x: centre, y: 0 }, allowance: seam }
-              : hemDepth > 0
+              : hemBand !== undefined
                 ? { id: "band", from: { x: centre, y: hemDepth }, allowance: seam }
                 : {
                     id: "hem",
@@ -616,7 +633,7 @@ function pieces(
             },
           ],
         },
-        ...(hemDepth > 0
+        ...(hemBand !== undefined
           ? [
               {
                 id: `${id}.hem`,
@@ -624,7 +641,7 @@ function pieces(
                 plies: style.plies.hem,
                 ...(params.hemFabric && { fabric: params.hemFabric }),
                 mirror,
-                placement: trunk(face, isFront ? GARMENT_STAND.middle : 0),
+                placement: trunk(face),
                 runs: [
                   { id: "hem", from: { x: centre, y: 0 }, allowance: hem, opening: "hem" },
                   { id: "side", from: { x: hips, y: 0 }, allowance: seam },
@@ -641,7 +658,8 @@ function pieces(
                 grain: UP,
                 mirror: !mirror,
                 placement: arm(face, { x: 0, y: {
-                  at: -slack, of: [{ measure: "y", from: { x: 0, y: 0 }, to: "crown", times: 1 }],
+                  at: 0, plus: { [`${side}.slack`]: -1 },
+                  of: [{ measure: "y", from: { x: 0, y: 0 }, to: "crown", times: 1 }],
                 } }),
                 points: [
                   ...cap.points,
@@ -649,14 +667,15 @@ function pieces(
                   { type: "point" as const, id: "wrist", x: 0, y: wrist },
                   { type: "point" as const, id: "wristInner", x: half, y: wrist },
                   // Where a sleeve that is rolled past its cuff folds.
-                  ...(past !== undefined
+                  ...(s.rolled !== undefined
                     ? ([
-                        { type: "point" as const, id: "rollOuter", x: 0, y: above(past) },
+                        { type: "point" as const, id: "rollOuter", when: past, x: 0, y: above(true) },
                         {
                           type: "meet" as const,
                           id: "rollInner",
+                          when: past,
                           a: ["wristInner", `${face}.underarm`],
-                          b: ["rollOuter", { x: half, y: above(past) }],
+                          b: ["rollOuter", { x: half, y: above(true) }],
                         },
                       ] as const)
                     : []),
@@ -674,7 +693,7 @@ function pieces(
                 plies: style.plies.cuff,
                 fabric: params.cuffFabric,
                 mirror: !mirror,
-                placement: arm(face, { x: 0, y: s.length - slack }),
+                placement: arm(face, { x: 0, y: s.reach ?? s.length }),
                 runs: [
                   {
                     id: "rim",
@@ -702,14 +721,21 @@ function pieces(
 
 function limits(
   params: Shirt.IDraft,
-  style: IShirtStyle,
+  style: Shirt.IStyle,
 ): IAutoMovieGarmentLimit[] {
   const { torso, depth, halfNeck, placket, frontDrop, backDrop } = params;
-  const sleeveless: boolean = style.sleeveless === true;
+  const sleeveless: boolean = params.sleeveless === true;
   const stations: readonly number[] = style.closed
     ? []
     : (params.stations ?? []);
-  const hemDepth: number = style.attachedWaist ? 0 : hemBandDepth(params);
+  const hemBand: number | undefined = style.attachedWaist ? undefined : hemBandDepth(params);
+  const eased = (level: string, path: string): IAutoMovieGarmentLimit[] =>
+    GARMENT_QUARTERS.map((quarter) => ({
+      path: `${path}.${quarter}`,
+      value: figure(`${level}.eased.${quarter}`),
+      above: 0,
+      reason: "each eased quarter stays positive before balancing the side seams",
+    }));
   const necklines = (
     drops: Readonly<Record<string, number>>,
   ): IAutoMovieGarmentLimit[] => Object.entries(drops).flatMap(
@@ -738,12 +764,12 @@ function limits(
     reason: "a cut line lies outside its stitch line",
   };
   return [
-    ...shirtBlockLimits(shirtBlock(params)),
+    ...shirtBlockLimits(shirtBlock(params), sleeveless),
     ...garmentLimits("", params, ["torso", "halfNeck", "density"], {
       above: 0,
       reason: "a measure is positive",
     }),
-    ...(!sleeveless || params.band !== undefined
+    ...(!sleeveless
       ? [
           {
             path: "band",
@@ -753,7 +779,7 @@ function limits(
           },
         ]
       : []),
-    ...(params.hemBand !== undefined
+    ...(!style.attachedWaist && params.hemBand !== undefined
       ? [
           {
             path: "hemBand",
@@ -806,21 +832,24 @@ function limits(
       below: halfNeck,
       reason: "the facing is narrower than half the neck",
     },
-    ...garmentLimits("allowance", params.allowance, ["seam", "neck", "hem"], cuts),
-    ...(params.allowance.cuff === undefined
+    ...garmentLimits("allowance", params.allowance, style.attachedWaist ? ["seam", "neck"] : ["seam", "neck", "hem"], cuts),
+    ...(sleeveless || params.allowance.cuff === undefined
       ? []
       : [{ path: "allowance.cuff", value: params.allowance.cuff, ...cuts }]),
     ...sectionLimits("chest", params.chest),
+    ...eased("chest", "chestEase"),
     ...sectionLimits("hip", params.hip),
+    ...eased("hip", "hipEase"),
     ...params.levels.flatMap((level, i) => [
       {
         path: `levels[${i}].drop`,
         value: level.drop,
         above: params.levels[i - 1]?.drop ?? 0,
-        below: hemDepth > 0 ? "sideDrop" : "underarm",
+        below: hemBand !== undefined ? "sideDrop" : "underarm",
         reason: "each level lies below the last, between the armhole and the hem",
       },
       ...sectionLimits(`levels[${i}].arcs`, level.arcs),
+      ...eased(`level${i}`, `levels[${i}].ease`),
     ]),
     ...stations.map((y, i) => ({
       path: `stations[${i}]`,
@@ -873,7 +902,7 @@ function limits(
                     },
                     {
                       path: `${side}.rolled`,
-                      value: { at: s.rolled - band, plus: { [`${side}.cap`]: 1 } },
+                      value: { at: 0, plus: { [`${side}.past`]: 1, [`${side}.cap`]: 1 } },
                       below: `${side}.sleeveLength`,
                       reason: "a rolled sleeve folds below the underarm",
                     },

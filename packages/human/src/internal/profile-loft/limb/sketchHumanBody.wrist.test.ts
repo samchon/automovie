@@ -10,8 +10,10 @@ import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
 import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
 import { reflectHumanJoints } from "../reflectHumanJoints";
+import { HUMAN_PALM_FORM } from "./HUMAN_PALM_FORM";
 import { drawHumanArms } from "./drawHumanArms";
 import { projectHumanWrist } from "./projectHumanWrist";
+import { sketchHumanHand } from "./sketchHumanHand";
 import { tapeHumanPoints } from "./tapeHumanPoints";
 
 /** Way between two tapes, in millimetres. */
@@ -20,6 +22,32 @@ const STEP: number = 2;
 const ROWS: number = 0.5;
 /** Own: a tape that turns by more than this over one step meets an edge round the wrist, millimetres. */
 const EDGE: number = 2;
+
+test.each([0.874, 0.899])("an explicit palm retains the wrist tape and the oblique knuckle plane at %s", (knuckle) => {
+  const params = HUMAN_TEST_PEOPLE.averageWoman.params;
+  const body = humanBodyAnatomyResolve(params);
+  const own = humanCanonicalJointsOf(params);
+  const palm = {
+    ...HUMAN_PALM_FORM,
+    stations: HUMAN_PALM_FORM.stations.map((station) =>
+      station.girth.handCircumference === 1 ? { ...station, place: knuckle } : station),
+    reach: { ...HUMAN_PALM_FORM.reach, lean: { ...HUMAN_PALM_FORM.reach.lean!, to: knuckle } },
+  };
+  const drawing = { palm, fingers: {} };
+  const { hands } = drawHumanArms({ body, hands: [{ own, drawing, fingers: {} }], separateArm: false });
+  const { arm } = hands[0]!;
+  const places = arm.places!;
+  const first = places.find((place) => place > arm.profile!.reach.to)!;
+  const index = (place: number) => places.findIndex((at) => Math.abs(at - first - (place - palm.reach.from)) < 1e-10);
+  assert.ok(index(-0.103) > 0);
+  assert.deepEqual(arm.palmStations, { wrist: places[index(-0.103)], knuckle: places[index(knuckle)] });
+  const row = arm.rows[index(knuckle)]!;
+  const direct = sketchHumanHand(own, body, [], {}, drawing).palm;
+  const { origin, side, front } = direct.frame(knuckle);
+  const normal = V.cross(side, front);
+  for (const point of row) assert.ok(Math.abs(V.dot(V.sub(point, origin), normal)) < 1e-8);
+  assert.deepEqual(row[0], direct.at(knuckle, 0));
+});
 
 test.each(["averageWoman", "averageMan", "heavyMan", "smallWoman", "child"] as const)(
   "the arm of %s narrows to its wrist once and widens into the hand without an edge", (name): void => {
@@ -111,6 +139,12 @@ test("unequal hands and a one-sided finger edit preserve the opposite arm and fi
       { own: editedMirror, fingers: { indexFingerGirth: 66 } },
     ],
   });
+  for (const { arm } of [...baseline.hands, ...edited.hands]) {
+    assert.ok(arm.profile);
+    assert.equal(arm.wristBearings?.length, arm.rows[0]!.length);
+    assert.ok(!Object.keys(arm).includes("profile"));
+    assert.ok(arm.wristBearings!.every(Number.isFinite));
+  }
   assert.deepEqual(edited.hands[0]!.arm, baseline.hands[0]!.arm);
   assert.deepEqual(edited.hands[0]!.digits.index, baseline.hands[0]!.digits.index);
   assert.deepEqual(edited.hands[0]!.digits.thumb, baseline.hands[0]!.digits.thumb);

@@ -29,6 +29,8 @@ import { settleHumanOpeningRows } from "./settleHumanOpeningRows";
  * surface keeps every position and triangle.
  */
 export function registerHumanSurface(input: {
+  /** A shell alone needs the oral lining and clearance findings, but no loose dental meshes. */
+  readonly purpose?: "surface" | "binding";
   readonly surface: Omit<IHumanSurface, "normals">;
   /** Arches prepared before binding when the crowns affect the lip opening. */
   readonly preparedMouth?: {
@@ -49,28 +51,28 @@ export function registerHumanSurface(input: {
 }): IRegisteredHumanConstruction.IPacked {
   const { surface, face, skeleton, bind, sex, eyeGlobe, feet, options } = input;
   const accuracy: number = options.accuracy ?? HUMAN_SKIN_ACCURACY;
-  const { positions, indices, charts } = surface;
+  const { positions, indices } = surface;
   const owners: string[] = humanSurfaceOwners(surface.parts);
-  const drawn: Float64Array = new Float64Array(positions.length);
-  for (let v = 0; v < surface.owners.length; ++v) {
-    drawn[3 * v] = surface.owners[v]!;
-    drawn[3 * v + 1] = charts[2 * v]!;
-    drawn[3 * v + 2] = 2 * Math.PI * charts[2 * v + 1]!;
-  }
   const notes: IAutoMovieConstructionDiagnostic[] = [...surface.notes];
+  const openingRows: number[] = [];
   const { coordinates, incident } = settleHumanOpeningRows(
-    { positions, indices, owners, coordinates: drawn },
+    { positions, indices, owners, coordinates: new Float64Array(positions.length), drawing: surface },
     [
       ...POCKETS.map(({ pocket }) => [pocket]),
       [...HUMAN_MOUTH_LINING_OWNERS],
     ],
     notes,
+    openingRows,
   );
+  const surfacePartners: Int32Array | undefined = surface.partners;
   const mesh: IRegisteredHumanConstruction.IPacked["mesh"] = {
     positions,
     indices,
     owners,
     coordinates,
+    ...(surfacePartners !== undefined && { partners: surfacePartners }),
+    ...(surface.boundaries && { boundaries: surface.boundaries }),
+    ...(surface.openBoundaries && { openBoundaries: surface.openBoundaries }),
   };
 
   const { frames, leftFrames } = registerHumanSkinFrames(bind, {
@@ -86,10 +88,11 @@ export function registerHumanSurface(input: {
   const byOwner = owners.map((_, i) =>
     pockets.find(({ owner }) => owner === i),
   );
-  for (let i = 0; i < positions.length; i += 3) {
+  for (const v of openingRows) {
+    const i = 3 * v;
     const patch = byOwner[mesh.coordinates[i]!];
     if (!patch) continue;
-    patch.rows.set(i / 3, patch.points.length);
+    patch.rows.set(v, patch.points.length);
     patch.points.push([positions[i]!, positions[i + 1]!, positions[i + 2]!]);
   }
   for (let t = 0; t < incident.length; t += 3) {
@@ -136,7 +139,9 @@ export function registerHumanSurface(input: {
       ...face,
       eyePieces,
       diagnostics: notes,
-      mouthPieces: input.preparedMouth?.pieces ?? buildHumanMouthPieces(face.mouth, accuracy),
+      ...(input.purpose !== "surface" && {
+        mouthPieces: input.preparedMouth?.pieces ?? buildHumanMouthPieces(face.mouth, accuracy),
+      }),
     },
   };
 }

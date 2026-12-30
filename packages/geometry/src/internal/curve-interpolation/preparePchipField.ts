@@ -1,5 +1,6 @@
 import type { AutoMovieGeometryPchipField64 } from "../../geometry/curve/AutoMovieGeometryPchipField64";
 import type { IPchipField } from "./IPchipField";
+import { pchipSecant } from "./pchipSecant";
 import { readPchipWidths } from "./readPchipWidths";
 import { resolvePchipPowers } from "./resolvePchipPowers";
 import { resolvePchipSlopes } from "./resolvePchipSlopes";
@@ -21,46 +22,41 @@ export function preparePchipField(
   for (const row of y)
     if (row.length !== dimension)
       throw new Error("Matching PCHIP supports required");
-  const m: number[][] = widths.map((width: number, i: number): number[] =>
-    y[i]!.map((v: number, k: number): number => (y[i + 1]![k]! - v) / width),
-  );
-  const columns: number[][] = y[0]!.map((_: number, k: number): number[] =>
-    resolvePchipSlopes(
-      widths,
-      m.map((row: number[]): number => row[k]!),
-    ),
-  );
-  const resolved: number[][] = x.map((_: number, i: number): number[] =>
-    columns.map((column: number[]): number => column[i]!),
-  );
-  function replace(index: number, row: readonly number[]): void {
+  function copyRow(row: readonly number[]): number[] {
     if (row.length !== dimension)
       throw new Error("PCHIP derivative rows must match the components");
-    resolved[index] = Array.from(row);
+    return Array.from(row);
   }
-  if (derivatives !== undefined) {
-    switch (derivatives.type) {
-      case "stations":
-        if (derivatives.rows.length !== x.length)
-          throw new Error("PCHIP derivatives need one row per station");
-        for (let i: number = 0; i < x.length; ++i)
-          replace(i, derivatives.rows[i]!);
-        break;
-      case "endpoints":
-        if (derivatives.start !== undefined) replace(0, derivatives.start);
-        if (derivatives.end !== undefined)
-          replace(x.length - 1, derivatives.end);
-        break;
+  let resolved: number[][];
+  const m: number[][] = [];
+  if (derivatives?.type === "stations") {
+    if (derivatives.rows.length !== x.length)
+      throw new Error("PCHIP derivatives need one row per station");
+    resolved = derivatives.rows.map(copyRow);
+  } else {
+    for (let i: number = 0; i < widths.length; ++i)
+      m.push(y[i]!.map((value: number, k: number): number =>
+        pchipSecant(value, y[i + 1]![k]!, widths[i]!),
+      ));
+    resolved = x.map((): number[] => new Array<number>(dimension));
+    const secants: number[] = new Array<number>(widths.length);
+    const slopes: number[] = new Array<number>(x.length);
+    for (let k: number = 0; k < dimension; ++k) {
+      for (let i: number = 0; i < widths.length; ++i) secants[i] = m[i]![k]!;
+      resolvePchipSlopes(widths, secants, slopes);
+      for (let i: number = 0; i < slopes.length; ++i) resolved[i]![k] = slopes[i]!;
     }
+    if (derivatives?.start !== undefined) resolved[0] = copyRow(derivatives.start);
+    if (derivatives?.end !== undefined) resolved[x.length - 1] = copyRow(derivatives.end);
   }
   return {
     derivatives: resolved,
     coefficients: widths.map((width: number, i: number): number[][] =>
-      y[0]!.map((_: number, k: number): number[] =>
+      y[i]!.map((value: number, k: number): number[] =>
         resolvePchipPowers(
           width,
-          m[i]![k]!,
-          y[i]![k]!,
+          m[i]?.[k] ?? pchipSecant(value, y[i + 1]![k]!, width),
+          value,
           resolved[i]![k]!,
           resolved[i + 1]![k]!,
         ),

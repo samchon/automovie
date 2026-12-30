@@ -3,9 +3,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { declareServiceHubPart } from "../../../internal/part-templates/wheel-service/declareServiceHubPart";
-import { createWheelServiceHub } from "../../../internal/wheel-service/createWheelServiceHub";
-import type { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
+import { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
 
 /** Constructs the hub that a detachable wheel seats on. */
 export namespace AutoMovieArchetypeWheelHub {
@@ -38,7 +36,7 @@ export namespace AutoMovieArchetypeWheelHub {
   export function create(
     params: IParams,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createWheelServiceHub(params);
+    return AutoMovieArchetypeWheelService.createHub(params);
   }
 
   /** Reference hub mass in kilograms. */
@@ -49,6 +47,6 @@ export namespace AutoMovieArchetypeWheelHub {
 
   /** The same hub as a part, whose ports `mount` and `fastenerMount` turn with `spin`. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareServiceHubPart(params);
+    return AutoMovieArchetypeWheelService.partHub(params);
   }
 }

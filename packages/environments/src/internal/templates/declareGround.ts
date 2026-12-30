@@ -1,34 +1,32 @@
-import type { IAutoMoviePartSpace } from "@automovie/interface";
+import type { IAutoMovieEnvironmentEntryPlaced, IAutoMoviePartSpace } from "@automovie/interface";
 
+import { AutoMovieEnvironmentSite } from "../../primitives/AutoMovieEnvironmentSite";
 import type { AutoMovieEnvironmentGround } from "../../templates/ground/AutoMovieEnvironmentGround";
-import { AutoMovieEnvironmentSpace } from "../../primitives/AutoMovieEnvironmentSpace";
 
+/** Keep each ground point and the object it supports under the same literal name. */
 export function declareGround(
   props: AutoMovieEnvironmentGround.IProps,
 ): IAutoMoviePartSpace {
   const { id, seed, terrain, paths, landmarks } = props;
-  return AutoMovieEnvironmentSpace.compose({
+  const terrainId: string = "ground";
+  return AutoMovieEnvironmentSite.terrain({
     id,
-    places: [],
-    layout: {
-      type: "environment", id,
-      ...(seed === undefined ? {} : { seed }),
-      entries: [
-        {
-          type: "place", id: "ground",
-          content: {
-            ...terrain, type: "terrain", paths,
-            amenities: landmarks.map(({ point }) => point),
-          },
-        },
-        ...landmarks.map(({ point, content, by }) => ({
-          type: "place" as const, id: point.id, content,
-          place: {
-            on: ["ground", "amenities", point.id] as const,
-            ...(by === undefined ? {} : { by }),
-          },
-        })),
-      ],
+    layoutId: id,
+    terrainId,
+    ...(seed === undefined ? {} : { seed }),
+    terrain: {
+      ...terrain,
+      paths,
+      amenities: landmarks.map(({ point }) => point),
     },
+    entries: landmarks.map(({ point, content, by }): IAutoMovieEnvironmentEntryPlaced => ({
+      type: "place",
+      id: point.id,
+      content,
+      place: {
+        on: [terrainId, "amenities", point.id],
+        ...(by === undefined ? {} : { by }),
+      },
+    })),
   });
 }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { readPart } from "../../../internal/test/archetypes/readPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeLaptop as Laptop } from "./AutoMovieArchetypeLaptop";
 
@@ -15,6 +16,18 @@ test.each([
     assertTriple([max.x - min.x, max.y - min.y, max.z - min.z], [width, height, depth], "size");
     assert.ok(Math.abs(min.y) <= 1e-9 && Math.abs(weigh("laptop").mass - kg) <= 1e-9);
   }));
+
+test("the margin sets the power key while the hinge stops at the stated opening", () => {
+  const laptop = Laptop.part({ margin: 0.01, opening: 90 });
+  readObjects({ laptop }, ({ site }) => {
+    const open = { hinge: 90 };
+    assertTriple(site("laptop", "face", open).at, [0, 0.1128, -0.1075], "upright display");
+    assertTriple(site("laptop", "powerButton", open).at, [0.14705, 0.0053, -0.0975], "power key");
+    assertTriple(site("laptop", "powerButton", { ...open, powerButton: 0.001 }).at,
+      [0.14705, 0.0043, -0.0975], "independent key travel");
+  });
+  readPart(laptop, (part) => part.refuses({ hinge: 91 }));
+});
 
 test("lifts the display and its grips on the lid of a laptop and leaves the keys", () => {
   const palmRest = { depth: 0.1, trackpadWidth: 0.12, trackpadDepth: 0.08 };

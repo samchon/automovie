@@ -60,7 +60,7 @@ export function declareCelloBow(
             { y: 0, outer: scaled(0.5, stickDiameter) },
             {
               y: difference(length, screw),
-              outer: scaled(build.taper / 2, stickDiameter),
+              outer: scaled(scaled<Dimension>(0.5, build.taper), stickDiameter),
             },
           ],
         },
@@ -69,10 +69,10 @@ export function declareCelloBow(
       roundPart("screw", scaled(build.screwRadius, stickDiameter), screw, colors.screw),
       roundPart(
         "winding",
-        scaled(build.winding.thick / 2, stickDiameter),
+        scaled(scaled<Dimension>(0.5, build.winding.thick), stickDiameter),
         scaled(build.winding.length, frogLength),
         colors.winding,
-        scaled(build.windingBore / 2, stickDiameter),
+        scaled(scaled<Dimension>(0.5, build.windingBore), stickDiameter),
       ),
       boxPart(
         "hair",
@@ -107,9 +107,11 @@ export function declareCelloBow(
       placeAt("tipHead", { x: front }, { x: "max", y: "min" }),
     ],
     fits: [
-      ...(build.windingBore < 1
-        ? [{ parts: ["stick", "winding"], depth: scaled((1 - build.windingBore) / 2, stickDiameter) }]
-        : []),
+      {
+        enabled: { operator: ">", left: 1, right: build.windingBore },
+        parts: ["stick", "winding"],
+        depth: scaled(difference<Dimension>(1, build.windingBore), scaled(0.5, stickDiameter)),
+      },
       { parts: ["stick", "tipHead"], depth: scaled(build.tipOver, stickDiameter) },
     ],
     joints: [

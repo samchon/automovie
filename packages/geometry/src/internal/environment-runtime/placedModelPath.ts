@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { ownerPath } from "../path-tree/ownerPath";
-import { digestPlainContent } from "../plain-content/digestPlainContent";
+import { environmentLocalKey } from "./environmentLocalKey";
 
 /** What decides which model one entry places: the entry, the family, the id and how the scope is chosen. */
 export function placedModelPath(
@@ -26,7 +26,7 @@ export function placedModelPath(
         ...(model.part.scope ? ["scoped", ...ownerPath(model.part.scope)] : ["lexical"]),
       ];
     }
-    return [entry, "part-use", digestPlainContent(model)];
+    return [entry, "part-use", environmentLocalKey(model)];
   }
   if (model.type !== "reference")
     return [entry, model.type, model.id, "inline"];
@@ -46,6 +46,7 @@ function isPlainPartReference(
 ): boolean {
   return (
     use.when === undefined &&
+    use.enabled === undefined &&
     use.detail === undefined &&
     use.seed === undefined &&
     use.values === undefined &&

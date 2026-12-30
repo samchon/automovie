@@ -77,12 +77,12 @@ export function declareBoxCutterPart(
     const lip: Measure = scaled<string>(0.5, difference<string>(bodyWidth, slit));
     pieces[`side${name}`] = boxPiece([wall, channel, bodyLength], {
       matter: "plastic",
-      at: [scaled<string>(0.5 * sign, difference<string>(bodyWidth, wall)), middle, half],
+      at: [scaled<string>(scaled<string>(0.5, sign), difference<string>(bodyWidth, wall)), middle, half],
     });
     pieces[`lip${name}`] = boxPiece([lip, plate, bodyLength], {
       matter: "plastic",
       at: [
-        scaled<string>(0.5 * sign, difference<string>(bodyWidth, lip)),
+        scaled<string>(scaled<string>(0.5, sign), difference<string>(bodyWidth, lip)),
         difference<string>(bodyThickness, scaled<string>(0.5, plate)),
         half,
       ],
@@ -159,13 +159,13 @@ function sliderOf(
     [
       [0, -0.5],
       [0, 0.5],
-      [1, 0.5 * ridge],
-      [hollow.up, 0.5 * hollow.long],
-      [hollow.up, -0.5 * hollow.long],
-      [1, -0.5 * ridge],
+      [1, scaled<string>(0.5, ridge)],
+      [hollow.up, scaled<string>(0.5, hollow.long)],
+      [hollow.up, scaled<string>(-0.5, hollow.long)],
+      [1, scaled<string>(-0.5, ridge)],
     ] as const
   ).map(([up, along]): Sketch.ISection["outline"][number] => ({
-    point: [scaled<string>(0.5 - up, rise), scaled<string>(along, length)],
+    point: [scaled<string>(difference<string>(0.5, up), rise), scaled<string>(along, length)],
     corner: true,
   }));
   return Sketch.loft<string>([

@@ -49,6 +49,7 @@ export function nestStatedRig(
     shares,
     channels,
     carriers,
+    restPairs,
     symmetries,
     habits,
     loose,
@@ -88,6 +89,9 @@ export function nestStatedRig(
         link: name(row.link),
         ends: row.ends.map(endName),
       })),
+    }),
+    ...(restPairs && {
+      restPairs: restPairs.map(({ from, to }) => ({ from: name(from), to: name(to) })),
     }),
     ...(symmetries && { symmetries: symmetries.map(symmetry) }),
     ...(habits && {
@@ -273,6 +277,17 @@ export function nestStatedRig(
         return {
           ...row,
           ...own,
+          ...(row.guides && {
+            guides: row.guides.map((guide) => ({
+              ...guide,
+              link: name(guide.link),
+              ...(guide.link === nested.root && {
+                center: pointOnLink(guide.center),
+                axis: guide.axis ? rotateVector(link.rotation, guide.axis) : null,
+                side: guide.side ? rotateVector(link.rotation, guide.side) : null,
+              }),
+            })),
+          }),
           ...(row.flat && {
             flat: {
               ...row.flat,

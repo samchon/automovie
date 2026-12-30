@@ -1,4 +1,5 @@
 import { AutoMovieEnvironmentFeature } from "../../primitives/AutoMovieEnvironmentFeature";
+import { AutoMovieEnvironmentSpace } from "../../primitives/AutoMovieEnvironmentSpace";
 import type { AutoMovieEnvironmentSite } from "../../primitives/AutoMovieEnvironmentSite";
 import type {
   IAutoMovieEnvironmentDeclaration,
@@ -18,6 +19,9 @@ export function declareTerrainSpace(
     type: "environment",
     id: input.layoutId ?? `${input.id}-layout`,
     ...(input.seed === undefined ? {} : { seed: input.seed }),
+    ...(input.frame === undefined ? {} : { frame: input.frame }),
+    ...(input.axes === undefined ? {} : { axes: input.axes }),
+    ...(input.choices === undefined ? {} : { choices: input.choices }),
     entries: [
       {
         id: terrainId,
@@ -28,13 +32,12 @@ export function declareTerrainSpace(
       ...(input.entries ?? []),
     ],
   };
-  return {
-    type: "space",
+  return AutoMovieEnvironmentSpace.compose({
     id: input.id,
     layout,
     places: input.places ?? [],
     ...(input.openings === undefined ? {} : { openings: input.openings }),
     ...(input.children === undefined ? {} : { children: input.children }),
     ...(input.location === undefined ? {} : { location: input.location }),
-  };
+  });
 }

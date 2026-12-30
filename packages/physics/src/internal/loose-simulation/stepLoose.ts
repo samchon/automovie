@@ -50,6 +50,7 @@ import { turnPieces } from "./turnPieces";
 import { twistCords } from "./twistCords";
 import { writeBends } from "./writeBends";
 import { writeCurls } from "./writeCurls";
+import { writeGuides } from "./writeGuides";
 import { writeHolds } from "./writeHolds";
 import { writeJoints } from "./writeJoints";
 import { writeLaps } from "./writeLaps";
@@ -186,6 +187,26 @@ export function stepLoose(
     const begin: Float64Array = readRigidFrame(one, from.rigids, rigid, second, shift, "right", begun[rigid]);
     return [begin, begin];
   });
+  const guideFrames: [Float64Array, Float64Array][] =
+    one.guides.length > 0
+      ? one.guides.map(({ mover, rigid, shift }) => {
+          if (rigid < 0)
+            return [
+              readMover(movers[mover]!, null, second, "right"),
+              readMover(movers[mover]!, null, end, "left"),
+            ];
+          const begin: Float64Array = readRigidFrame(
+            one,
+            from.rigids,
+            rigid,
+            second,
+            shift,
+            "right",
+            begun[rigid],
+          );
+          return [begin, begin];
+        })
+      : [];
   /** What was found of the solids that lie on each other, kept over the steps of the span. */
   const searched: Map<ILooseMeet, ILooseSearch> = span.searched ?? new Map();
   const listed = listNearPairs(
@@ -244,6 +265,13 @@ export function stepLoose(
   const held: Map<number, readonly [number, number, number]> = new Map();
   const stuck: Map<string, readonly ILooseSpot[]> = new Map();
   let touches: readonly ILooseTouch[] = [];
+  let guided: ReturnType<typeof writeGuides> = {
+    depth: 0,
+    strikes: false,
+    turns: false,
+    loads: [],
+    marks: new Map(),
+  };
   const glued: Parameters<typeof writeLaps>[9] = new Map();
   let lapped: ReturnType<typeof writeLaps> = { touches: [], sunk: new Map() };
   let hits: readonly ILooseHit[] = [];
@@ -277,6 +305,19 @@ export function stepLoose(
         frames[solid]![1] =
           readRigidFrame(one, states, rigid, stop, shift, "right", roots[rigid]);
     }
+    for (let g: number = 0; g < one.guides.length; ++g) {
+      const { rigid, shift } = one.guides[g]!;
+      if (rigid >= 0)
+        guideFrames[g]![1] = readRigidFrame(
+          one,
+          states,
+          rigid,
+          stop,
+          shift,
+          "right",
+          roots[rigid],
+        );
+    }
     clamped = readClamps(one, states, end, "left", clamped);
     attitudes = turnPieces(one, base, from.attitudes, places, twisted, clamped);
   }
@@ -287,11 +328,16 @@ export function stepLoose(
    * change no answer that is given within it.
    */
   let cost: number = 100 * (span.pairs.length + span.meets.length);
+  const guideWork: number =
+    one.guides.length > 0
+      ? 200 * one.guides.reduce((sum, { cord }) => sum + cords[cord]!.count, 0)
+      : 0;
   const each: number = elimination.work +
     100 * strung +
     2000 * rigids.length +
     400 * (pairs.length +
     laps.length) +
+    guideWork +
     4000 * meets.length +
     2000 * one.relations.length;
   const changeLimit: number = SETTLED_FORCE * distance;
@@ -407,6 +453,18 @@ export function stepLoose(
         : undefined;
     touches =
       writeTouches(one, system, pairs, places, states, from, frames, readPairs(one, pairs, places, states, end, undefined, roundPoses), length, old, reach, held, left, stop);
+    if (one.guides.length > 0)
+      guided = writeGuides(
+        one,
+        system,
+        places,
+        states,
+        from,
+        guideFrames,
+        length,
+        old,
+        reach,
+      );
     lapped =
       writeLaps(one, span.weave, system, laps, places, from, length, old, reach, glued);
     nears =
@@ -532,6 +590,7 @@ export function stepLoose(
       return pull !== 0 && prior === 0;
     }) ||
     woven.strikes ||
+    guided.strikes ||
     touches.some(({ strikes }) => strikes);
   if (jumps && ratio > 0)
     return stepLoose(one, span, { ...from, step: 0 }, second, end, opens, budget, rounds);
@@ -572,7 +631,7 @@ export function stepLoose(
   for (const { meet: { rule }, depth: own } of hits)
     depth =
     Math.max(depth, sinks(rule, own));
-  depth = Math.max(depth, woven.depth);
+  depth = Math.max(depth, woven.depth, guided.depth);
 
   /** Share of a load in this step that acts at least, since a push of one second lasts no longer than what counts as nothing. */
   const lasting: number = kicked ? length / one.time : 1;
@@ -689,6 +748,7 @@ export function stepLoose(
   ]);
   /** Whether the friction of a touch jumps behind this step. The force there is another one, and the parts that touch are the same. */
   const turned: boolean = woven.turns ||
+    guided.turns ||
     [touches, hits, rolls].some((
     all: readonly { readonly turns: boolean }[],
   ) => all.some((
@@ -712,6 +772,7 @@ export function stepLoose(
 
   const loads: readonly ILooseLoad[] = [
     ...holding, ...touches.map(({ load }) => load),
+    ...guided.loads,
     ...hits.flatMap(({ meet, force, place: point }) => shareLoad(one, meet, { force, point })),
     ...rolls.flatMap(({ meet, moment, place: point }) => shareLoad(one, meet, { force: [0, 0, 0], moment, point })),
     ...one.ties.filter(({ point }) => point < strung).map((
@@ -778,6 +839,7 @@ export function stepLoose(
       attitudesBefore: from.attitudes,
       pulls,
       marks,
+      guideMarks: guided.marks,
       laps: woven.laps,
       jumped,
       step: caught ? 0 : length,

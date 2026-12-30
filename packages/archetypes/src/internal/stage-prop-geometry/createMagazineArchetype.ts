@@ -1,13 +1,14 @@
 import type {
-  IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { withReference } from "../authored-measures/withReference";
 import { MAGAZINE_BANDS } from "./MAGAZINE_BANDS";
+import { BOX, LOADED } from "./MAGAZINE_FIT";
 import { MAGAZINE_LAWS } from "./MAGAZINE_LAWS";
 import { MAGAZINE_REFERENCE } from "./MAGAZINE_REFERENCE";
 import { MAGAZINE_ROUND } from "./MAGAZINE_ROUND";
@@ -16,42 +17,13 @@ import { declareMagazine } from "./declareMagazine";
 
 type Dimension = AutoMovieArchetypeMagazine.Dimension;
 
-/** What the lips, the follower and a round need of one another. */
-const LOADED: readonly IAutoMovieModelConstraint<Dimension>[] = [
-  {
-    terms: { width: 1, flange: -2, wall: -2, roundDiameter: -1 },
-    minimum: 0,
-    reason: "A round lies between the walls.",
-  },
-  {
-    terms: { depth: 1, curve: -1, wall: -2, roundLength: -1 },
-    minimum: 0,
-    reason: "A round lies between front and back.",
-  },
-  {
-    terms: { roundLength: 1, noseLength: -1 },
-    minimum: 0,
-    reason: "A round's nose is a part of its length.",
-  },
-  {
-    terms: {
-      length: 0.5,
-      followerDrop: -1,
-      roundDiameter: -1,
-      follower: -1,
-      wall: -1,
-    },
-    minimum: 0,
-    reason: "The follower lies in the upper half under the topmost round.",
-  },
-];
-
 /** Declare a pistol's or a rifle's box magazine for the screen. */
 export function createMagazineArchetype(
   params: AutoMovieArchetypeMagazine.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeMagazine.Affordance, Dimension> {
   const { kind, loaded = false } = params;
+  const { rounds, ...display } = MAGAZINE_ROUND[kind];
   const { colors: _colors, build: _build, ...fixed } = params;
   const choice = (
     name: AutoMovieArchetypeMagazine.Kind,
@@ -70,7 +42,7 @@ export function createMagazineArchetype(
         fixed,
         laws: {
           ...MAGAZINE_LAWS.box,
-          ...(loaded ? MAGAZINE_LAWS.round : {}),
+          ...(loaded ? { ...MAGAZINE_LAWS.round, rounds } : {}),
         },
         limits: {
           upperCurve: {
@@ -82,6 +54,7 @@ export function createMagazineArchetype(
           },
           ...(loaded
             ? {
+                rounds: authoredLimit<Dimension>("kg", "The rounds have a mass."),
                 tipDiameter: {
                   required: true,
                   minimum: 0,
@@ -100,35 +73,7 @@ export function createMagazineArchetype(
             source: "A magazine is straight or bends forward to its base.",
           },
         },
-        constraints: [
-          {
-            terms: { depth: 1, curve: -1, wall: -2 },
-            minimum: 0,
-            reason: "The magazine is hollow from front to back.",
-          },
-          {
-            terms: { width: 1, flange: -2, wall: -2, lip: -2 },
-            minimum: 0,
-            reason: "The lips leave the feed open between them.",
-          },
-          {
-            terms: { depth: 1, curve: -1, lipLength: -1 },
-            minimum: 0,
-            reason: "The lips lie on the walls.",
-          },
-          {
-            terms: { length: 0.5, wall: -1, front: -1 },
-            minimum: 0,
-            open: "minimum",
-            reason: "The front wall ends in the upper half.",
-          },
-          {
-            terms: { length: 0.5, followerDrop: -1, follower: -1, wall: -1 },
-            minimum: 0,
-            reason: "The follower lies in the upper half.",
-          },
-          ...(loaded ? LOADED : []),
-        ],
+        constraints: loaded ? [...BOX, ...LOADED] : BOX,
         choices: {
           kind: {
             value: kind,
@@ -159,7 +104,7 @@ export function createMagazineArchetype(
               }),
         },
       },
-      { ...MAGAZINE_REFERENCE[kind], ...(loaded ? MAGAZINE_ROUND[kind] : {}) },
+      { ...MAGAZINE_REFERENCE[kind], ...(loaded ? display : {}) },
     ),
     params,
   );

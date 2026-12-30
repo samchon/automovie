@@ -1,7 +1,11 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { checkPartDetailCoverage } from "../../executable/cases/internal/checkPartDetailCoverage";
+import { assertNear } from "../../internal/test/archetypes/assertNear";
+import { readObjects } from "../../internal/test/parts/readObjects";
+import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { AutoMovieArchetypeWeaponRack as WeaponRack } from "./AutoMovieArchetypeWeaponRack";
 
@@ -28,15 +32,33 @@ test.each([
 );
 
 test("exposes numbered slot and rail sites matching the slot count", () => {
-  const sites = Object.keys(WeaponRack.part({ slots: 4 }).sites!).sort();
-  assert.deepEqual(sites, [
-    "rail1",
-    "rail2",
-    "rail3",
-    "rail4",
-    "slot1",
-    "slot2",
-    "slot3",
-    "slot4",
-  ]);
+  const rack = WeaponRack.part({ slots: 4, width: 0.75 });
+  readObjects({ rack }, ({ sites, site, port }) => {
+    assert.deepEqual([...sites("rack")].sort(), [
+      "rail1", "rail2", "rail3", "rail4",
+      "slot1", "slot2", "slot3", "slot4",
+    ]);
+    for (const [index, x] of [-0.3, -0.1, 0.1, 0.3].entries()) {
+      const slot = `slot${index + 1}`;
+      assertNear(site("rack", slot).at[0], x, slot);
+      assertNear(port("rack", slot).at[0], x, slot);
+      assertNear(site("rack", `rail${index + 1}`).at[0], x, slot);
+    }
+  });
+  readObjects({ rack: WeaponRack.part({ slots: 1 }) }, ({ site }) => {
+    assertNear(site("rack", "slot1").at[0], 0, "single seat");
+    assertNear(site("rack", "rail1").at[0], 0, "single notch");
+  });
+});
+
+test("refuses a fractional slot count without adding a partial bay", () => {
+  const rack = WeaponRack.part({ slots: 2.5 });
+  refusePart(rack, /slots/);
+  const findings: unknown[] = [];
+  const partial = AutoMovieGeometryModel.expandPartGroups(rack, ({ segments, value }) =>
+    findings.push([segments.at(-1), value]),
+  );
+  assert.deepEqual(findings, [["slots", 2.5]]);
+  assert.deepEqual(Object.keys(partial.sites ?? {}), []);
+  assert.deepEqual(Object.keys(partial.ports!), ["base"]);
 });

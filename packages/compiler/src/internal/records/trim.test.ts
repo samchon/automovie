@@ -20,6 +20,34 @@ import { ownerForests } from "./ownerForests";
 import { releaseRecord } from "./releaseRecord";
 import { versionOf } from "./versionOf";
 
+test.each([8, 16])("releasing %i oversized admissions does not copy the older record table", (count) => {
+  const evictions: string[] = [];
+  const db = createDatabase({
+    capacity: 0,
+    observe(event) {
+      if (event.type === "evict") evictions.push(event.name);
+    },
+  });
+  const records = db.store.records;
+  const values = records.values;
+  let enumerations = 0;
+  try {
+    const queries = Array.from({ length: count }, (_, i) =>
+      query(db, "item." + i, () => new Uint8Array(128)));
+    records.values = function () {
+      ++enumerations;
+      return values.call(this);
+    };
+    const sizes = read(db, (context) => queries.map((ask) => ask(context, "").length));
+    assert.deepEqual(sizes, new Array(count).fill(128));
+    assert.deepEqual(evictions, queries.map((_, i) => "item." + i).reverse());
+    assert.deepEqual([enumerations, records.size, db.store.bytes], [0, 0, 0]);
+  } finally {
+    records.values = values;
+    db.close();
+  }
+});
+
 test.each([0, 1, 2, 8, 16])("Avoid empty version scans and account for cold store and release allocations for %i units", (count) => {
   const db = createDatabase();
   try {
@@ -1959,6 +1987,9 @@ test("Planned finite capacity isolates retained records from caller mutation and
             (r) => r.query.name === "drain.step" && r.version === versionOf(i),
           )!;
           recordsByKey.push(rec);
+          req.admitted.add(rec);
+          req.planUses ??= new Map();
+          req.planUses.set(rec, 0);
           if (drainDb.store.bytes > drainDb.store.capacity) drainExhausted(req);
           exhausted.add(rec);
         }
@@ -1967,6 +1998,8 @@ test("Planned finite capacity isolates retained records from caller mutation and
       // Exactly 1 head visit per overflow (count - keepCount = 8 at N=16, 16 at N=32), never K * (N - K)!
       assert.equal(iteratorSteps, count - keepCount);
       assert.equal(exhausted.size, keepCount);
+      assert.equal(req.admitted.size, keepCount);
+      assert.equal(req.planUses?.size, keepCount);
       assert.equal(recordsByKey.slice(0, count - keepCount).every((r) => r.released), true);
       assert.equal(recordsByKey.slice(count - keepCount).every((r) => !r.released && r.answer !== null), true);
       auditStore(drainDb.store);

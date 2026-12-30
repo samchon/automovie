@@ -1,4 +1,3 @@
-import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -18,7 +17,7 @@ type Point = IStandingBodies.Point;
  */
 export function declareOpenHook(
   name: string,
-  { radius, opening, depth }: Readonly<AutoMovieArchetypeQuadrupedEquipment.IHook>,
+  { radius, opening, depth }: Readonly<Record<"radius" | "opening" | "depth", IStandingBodies.Measure>>,
   held: Point,
   middle: Point,
   place: (point: Point) => Point = (point) => point,
@@ -27,8 +26,10 @@ export function declareOpenHook(
   readonly face: Point;
 } {
   /** From the lower bar's middle to the axis of an upright. */
-  const half: number = opening / 2 + radius;
-  const from = (up: number, ahead: number): Point => [
+  const half = M.plus(M.times(0.5, opening), radius);
+  const rear = M.times(-1, half);
+  const top = M.plus(radius, depth);
+  const from = (up: IStandingBodies.Measure, ahead: IStandingBodies.Measure): Point => [
     middle[0],
     M.plus(middle[1], up),
     M.plus(middle[2], ahead),
@@ -41,9 +42,9 @@ export function declareOpenHook(
   return {
     solids: {
       [`${name}Link`]: bar(held, middle),
-      [`${name}Foot`]: bar(from(0, -half), from(0, half)),
-      [`${name}Back`]: bar(from(0, -half), from(radius + depth, -half)),
-      [`${name}Front`]: bar(from(0, half), from(radius + depth, half)),
+      [`${name}Foot`]: bar(from(0, rear), from(0, half)),
+      [`${name}Back`]: bar(from(0, rear), from(top, rear)),
+      [`${name}Front`]: bar(from(0, half), from(top, half)),
     },
     face: place(from(radius, 0)),
   };

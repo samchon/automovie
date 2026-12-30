@@ -9,6 +9,9 @@ export interface IPartMember {
   /** The member that carries it. Absent, `body`. */
   readonly on?: string;
 
+  /** Where a fixed member's local origin and axes stand on its carrier. */
+  readonly mount?: IPartPlace;
+
   /** What lets it move. Absent, it is fixed. */
   readonly joint?: IPartJoint;
 

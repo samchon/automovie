@@ -1,3 +1,4 @@
+import { AutoMovieGeometryTolerance } from "@automovie/geometry";
 import type { IAutoMovieRig, IAutoMovieRigJoint, IAutoMovieRigLink } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -17,12 +18,16 @@ import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
+import { reacherTip } from "../../internal/test/staging/reacherTip";
+import { rotatedBy } from "../../internal/test/staging/rotatedBy";
 import { AutoMovieMotionClosing } from "./AutoMovieMotionClosing";
 import { readClosingGap } from "../../internal/test/staging/readClosingGap";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 
 useStageCompiler();
 
+// The jaw moves along X. Its face is 20 mm from the back of the solid.
+const JAW_ERROR = 0.005 * 0.02;
 const STILL = { x: 0, y: 0, z: 0, w: 1 };
 const SIDES = [{ id: "left", sign: 1 }, { id: "right", sign: -1 }] as const;
 
@@ -121,10 +126,10 @@ describe("Members that close and members that stand between others", (): void =>
     assertNear(played.second("grips/closed"), 1, "closed");
     assertNear(played.value("vice", "left", 0.4), 0.09, "left open");
     assertNear(played.value("vice", "right", 0.4), 0.07, "right open");
-    for (const second of [1, 1.5, 2]) assertNear(played.value("vice", "left", second), half, `left at ${second}`, 0.0021);
-    for (const second of [1.2, 1.5, 2]) assertNear(played.value("vice", "right", second), half, `right at ${second}`, 0.0021);
+    for (const second of [1, 1.5, 2]) assertNear(played.value("vice", "left", second), half, `left at ${second}`, JAW_ERROR);
+    for (const second of [1.2, 1.5, 2]) assertNear(played.value("vice", "right", second), half, `right at ${second}`, JAW_ERROR);
     assert.ok(played.value("vice", "right", 1) > half + 0.001, "the second one is still on its way");
-    for (let step = 0; step <= 100; step++) for (const { id } of SIDES) assert.ok(played.value("vice", id, step / 50) >= half - 0.0021, `${id} goes in at ${step / 50}`);
+    for (let step = 0; step <= 100; step++) for (const { id } of SIDES) assert.ok(played.value("vice", id, step / 50) >= half - JAW_ERROR, `${id} goes in at ${step / 50}`);
   });
 
   test.each([0, 0.5, { type: "drawn", law: "even", mean: 0.4, deviation: 0.1, per: "occurrence", seed: 7 }] as const)(
@@ -151,7 +156,7 @@ describe("Members that close and members that stand between others", (): void =>
       if (typeof lasts === "number") assertNear(end, 1 + lasts, "end");
       else assertNear(end, 1.4, "drawn end", 0.1);
       for (const second of [1, end]) for (const side of ["left", "right"] as const) {
-        assertNear(played.value("vice", "left", second, "along", side), 0.03, `left ${second} ${side}`, 0.0021);
+        assertNear(played.value("vice", "left", second, "along", side), 0.03, `left ${second} ${side}`, JAW_ERROR);
         assertNear(played.value("vice", "right", second, "along", side), 0.03, `right ${second} ${side}`);
       }
     },
@@ -200,12 +205,38 @@ describe("Members that close and members that stand between others", (): void =>
     assert.deepEqual(after.map(({ answer }) => answer.interval), solid > 0 && left === half ? [{ start: 2, end: 2.2 }] : [], JSON.stringify(played.report.pairs));
     for (const { id } of SIDES) {
       for (const second of [0, 0.1, 0.2]) assertNear(played.value("vice", id, second), 0.08, `${id} rests before the act at ${second}`);
-      for (const second of [1.3, 1.6]) assertNear(played.value("vice", id, second), half, `${id} is closed at ${second}`, 0.0021);
+      for (const second of [1.3, 1.6]) assertNear(played.value("vice", id, second), half, `${id} is closed at ${second}`, JAW_ERROR);
       if (id === "right" || left === 0.06) assert.ok(played.value("vice", id, 1.8) > half + 0.003, `${id} is on its way`);
       else assertNear(played.value("vice", id, 1.8), half, "the left jaw stays against the block");
     }
     assertNear(played.value("vice", "left", 2), left, "left at its stated place");
     assertNear(played.value("vice", "right", 2), 0.09, "right open again");
+  });
+
+  test.each([0.0001, 0.001])("two delayed jaws stop at their own contacts with %d m of allowed penetration", (depth) => {
+    const half = 0.03;
+    const played = playActs({
+      seconds: 2,
+      bodies: [
+        { id: "vice", rig: VICE, fixed: true, start: { in: { type: "world" }, place: { position: ORIGIN, rotation: STILL } } },
+        placeBox({ id: "block", half: { x: half, y: 0.05, z: 0.05 }, mass: null, at: ORIGIN }),
+      ],
+      statements: [AutoMovieMotionClosing.close({
+        id: "grips", from: STAGE_START, on: { bodies: ["block"] }, arrives: 0.4, closes: 0.6, depth, lasts: null,
+        opens: [{ coordinate: { body: "vice", of: "left" }, value: 0.09, spread: 0.001 }, { coordinate: { body: "vice", of: "right" }, value: 0.07, spread: 0.001 }],
+        members: [member("left", 0.1), member("right", 0.4)], parts: null,
+      })],
+    });
+    for (const [index, id, contact] of [[0, "left", 1.1], [1, "right", 1.4]] as const) {
+      assert.ok(played.value("vice", id, contact - 0.2) > half + JAW_ERROR);
+      for (const side of ["left", "right"] as const) {
+        assertNear(played.value("vice", id, contact, "along", side), half, "jaw face", JAW_ERROR);
+        const state = played.reader.read({ second: contact, side, rates: true }).bodies[0];
+        assert.ok(state?.type === "present" && state.rates);
+        assertNear(state.rates[index]!, 0, "jaw stops", 0.001);
+      }
+      for (let i = 0; i <= 100; i++) assert.ok(played.value("vice", id, i / 50) >= half - depth);
+    }
   });
 
   test("a member stands in the middle of its gap and goes with it", (): void => {
@@ -253,7 +284,13 @@ describe("Members that close and members that stand between others", (): void =>
     if (spread === 0.001) assert.ok(listMissed(played).includes("grips/way/closes0"));
     else assert.ok(answer.answers.every(({ outcome }) => outcome.type === "met"));
     assert.ok(listMissed(played).includes("grips/way/closes1"));
-    assertNear(played.value("vice", "left", 1.2), 0.04, "left stops at nearest limit", 0.002);
+    assertNear(played.value("vice", "left", 1.2), 0.04, "left stops at nearest limit", JAW_ERROR);
+    if (spread === 0.001) {
+      const outcome = answer.answers[0]!.outcome;
+      assert.ok(outcome.type === "nearest" || outcome.type === "impossible");
+      assert.equal(outcome.remains.unit, "m");
+      assertNear(outcome.remains.value, 0.03, "gap from jaw stop to block", JAW_ERROR);
+    }
   });
 
   /** An arm that rests in a block, opens to above it and turns two joints to close on it. */
@@ -370,6 +407,39 @@ describe("Members that close and members that stand between others", (): void =>
       })],
     });
     assert.ok(listMissed(played).includes("far/way/gap0"));
-    assert.ok(played.frame("arm", "tip", 0.75).position.z > 0.9, "arm reaches toward the unreachable gap");
+    const tip = played.frame("arm", "tip", 0.75).position;
+    assert.ok(tip.z > 0.9, "arm reaches toward the unreachable gap");
+    const answer = played.report.statements.find(({ statement }) => statement.path.join("/") === "far/way/gap0");
+    assert.ok(answer);
+    const gaps = answer.answers.flatMap(({ outcome }) =>
+      (outcome.type === "nearest" || outcome.type === "impossible") && outcome.remains.unit === "m"
+        ? [outcome.remains.value] : []);
+    // Each held direction has its own answer. Compare the greatest miss with the largest component.
+    const worst = Math.max(Math.abs(0.05 - tip.x), Math.abs(0.7 - tip.y), Math.abs(3 - tip.z));
+    assertNear(Math.max(...gaps), worst, "worst axis of the unreachable gap", 0.001);
   });
+});
+
+test("a three-frame gap carries the held orientation of its member", () => {
+  // The forearm finishes level, with the tip's own quarter turn about X.
+  const target = reacherTip(0.5, { turn: 0, lift: 60, bend: -60 });
+  const rotation = rotatedBy("x", 90);
+  const mark = (x: number) => ({ type: "offset" as const, from: { type: "world" as const }, by: { position: { ...target, x }, rotation } });
+  const zero = { type: "held", value: 0 } as const;
+  const played = playActs({
+    seconds: 2, gravity: 0, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+    statements: [AutoMovieMotionClosing.thread({
+      id: "thread", from: STAGE_START, arrives: 1, lasts: 0.5,
+      members: [{
+        frame: onPart("arm", "tip"), gap: [mark(-0.12), mark(0.03), mark(0.09)],
+        by: ["turn", "lift", "bend"].map((of) => ({ body: "arm", of })),
+        hold: { x: zero, y: zero, z: zero, turnX: zero, turnY: zero, turnZ: zero },
+      }],
+    })],
+  });
+  for (const second of [1, 1.25, 1.5]) for (const side of ["left", "right"] as const) {
+    const tip = played.frame("arm", "tip", second, side);
+    assert.ok(AutoMovieGeometryTolerance.withinPosition(tip.position, target, 0.5));
+    assert.ok(AutoMovieGeometryTolerance.withinRotation(tip.rotation, rotation));
+  }
 });

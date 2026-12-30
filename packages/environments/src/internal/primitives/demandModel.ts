@@ -17,6 +17,8 @@ export function demandModel(
   model: IAutoMoviePartUse,
   demand: IAutoMoviePartSlot.IDemand,
 ): IAutoMoviePartUse {
+  // The receiving occurrence owns the finding for a missing use.
+  if (!model) return model;
   const own: IAutoMoviePartSlot.IDemand = model.slot?.demand ?? {};
   return {
     ...model,

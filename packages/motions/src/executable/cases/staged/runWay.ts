@@ -3,6 +3,7 @@ import type { IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automo
 import { runHelpers } from "../../../internal/locomotion/runHelpers";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AutoMovieMotionRun } from "../../../templates/locomotion/walking/AutoMovieMotionRun";
 
 /** `AutoMovieMotionRun` for the person `a`, whose places count from the begin of the staging. */
@@ -14,8 +15,10 @@ export namespace runWay {
   }
   export type IParts = runHelpers.IParts;
 
-  /** A run in `AutoMovieMotionRun.FORM`, with the right foot first, but for what it states. */
-  export interface IRun extends Omit<AutoMovieMotionRun.IRun, "body" | "first" | "steps" | keyof AutoMovieMotionRun.IForm>, Partial<Pick<AutoMovieMotionRun.IRun, "first" | keyof AutoMovieMotionRun.IForm>> {
+  type IStated = "first" | "swings" | "heels" | keyof AutoMovieMotionRun.IForm;
+
+  /** A run in `AutoMovieMotionRun.FORM`, with the right foot first, both arms and the heels down, but for what it states. */
+  export interface IRun extends Omit<AutoMovieMotionRun.IRun, "body" | "steps" | IStated>, Partial<Pick<AutoMovieMotionRun.IRun, IStated>> {
     readonly steps: readonly [IStep, ...IStep[]];
     readonly leans?: number;
     readonly person?: string;
@@ -47,4 +50,4 @@ export namespace runWay {
   export const HALT: number = 1;
 }
 
-const STATED = { ...AutoMovieMotionRun.FORM, first: "right" } as const;
+const STATED = { ...AutoMovieMotionRun.FORM, first: "right", swings: SIDES, heels: true } as const;

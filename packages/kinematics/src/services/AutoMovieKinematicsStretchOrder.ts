@@ -49,6 +49,9 @@ export namespace AutoMovieKinematicsStretchOrder {
     /** Numbers of the statements that read one of them. What moves for these comes later. */
     readonly readers: Int32Array;
 
+    /** Goals that read a completed run at a later moment, even outside the goal's own interval. */
+    readonly held?: readonly { readonly statement: number; readonly moment: number }[];
+
     /** Number of the moment at which the run begins. */
     readonly from: number;
 
@@ -120,8 +123,9 @@ export namespace AutoMovieKinematicsStretchOrder {
    * So nothing is repeated until two bodies agree. What a contact does to a body
    * begins behind its moment, and only that stretch waits for the other body.
    * What is not finished when it is read is read from its base. A value that is
-   * kept from a later moment is no reading here, because it is found before all
-   * movements.
+   * kept from a later moment is normally previewed before all movements.
+   * A goal can wait for the complete flight of an independent target, so
+   * its later place includes the motion after its starting pose.
    *
    * A body that goes to a contact in `open` waits for its target up to `to`, because
    * the second is found from the whole movement of the target until then. What hangs on

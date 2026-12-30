@@ -20,6 +20,7 @@ import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import { approachOf } from "../target-solving/approachOf";
 import { indexArrivals } from "../target-solving/indexArrivals";
 import { listArrivals } from "../target-solving/listArrivals";
+import { preparePeakShapes } from "../target-solving/preparePeakShapes";
 import { lengthOfWay } from "../way-playing/lengthOfWay";
 import type { IAskedDuration } from "./IAskedDuration";
 import { fastestNeed } from "./fastestNeed";
@@ -47,6 +48,7 @@ export function boundApproaches(
   plans: readonly IApproachPlan[],
 ): IAutoMovieStagingResult<readonly IAskedDuration[]> {
   const { passes, staging, reads, schedule } = timed;
+  const shapeOf = preparePeakShapes(passes);
   const { seconds } = schedule;
   const hasGravity: boolean =
     AutoMovieGeometryVector3.length(staging.staging.gravity) > 0;
@@ -187,13 +189,10 @@ export function boundApproaches(
       return { success: true, value: speed === null ? null : { seconds: way / speed.limit.value, limit: speed } };
     if (fastest)
       return { success: true, value: fastestNeed(way, speed, acceleration) };
-    const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep(
-      {
-        peak,
-        meets: share === null
-          ? { type: "product", product: 0 }
-          : { type: "share", share },
-      },
+    const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = shapeOf(peak)(
+      share === null
+        ? { type: "product", product: 0 }
+        : { type: "share", share },
     );
     if (!step.success) return step;
     const { bends, thirds, greatest, share: met, done } = step.value;

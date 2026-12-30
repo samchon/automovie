@@ -1,21 +1,22 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeLariat } from "../../models/sport/equipment/AutoMovieArchetypeLariat";
 import { MEASURE as M } from "../authored-measures/MEASURE";
-import { builtCount } from "../authored-measures/builtCount";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import { standingRow } from "../part-templates/standingRow";
-import { statedCounts } from "../part-templates/statedCounts";
+import { passedOn } from "../part-templates/mechanism/passedOn";
+import { placedPort } from "../part-templates/placedPort";
+import { repeatedRow } from "../part-templates/repeatedRow";
 import { LARIAT_REFERENCE } from "../sport-implements/LARIAT_REFERENCE";
 import { SPORT_COLORS } from "../sport-implements/SPORT_COLORS";
 
 type Measure = IStandingBodies.Measure;
 
 /** What the hand gives way for each metre the hondo runs in: a circle's rope less that metre. */
-const GIVEN: number = 2 * Math.PI - 1;
+const GIVEN: Measure = M.less(M.times(2, Math.PI), 1);
 
 /**
  * A lariat laid open on the floor: loop centred over `base`, hondo at its `+Z` edge, spoke to
@@ -36,8 +37,14 @@ export function declareLariatPart(
   const holdLength: Measure = input.holdLength ?? LARIAT_REFERENCE.holdLength;
   const turns: number = input.turns ?? 5;
   const lengths: number = input.lengths ?? 16;
-  const rounds: number = builtCount(lengths, 4);
-  const coils: number = rounds === 0 ? 0 : builtCount(turns, 1);
+  const rounds = {
+    name: "lengths", value: lengths, least: 4,
+    reason: "The rope bends round a ring in straight lengths.",
+  };
+  const coils = {
+    name: "turns", value: turns, least: 1,
+    reason: "The rope left over lies in a coil.",
+  };
   const massKg: Measure = input.massKg ?? 0.6;
   const colors = { ...SPORT_COLORS.lariat, ...input.colors };
 
@@ -49,103 +56,73 @@ export function declareLariatPart(
   const coilZ: Measure = M.plus(handZ, M.plus(slack, coilRadius));
   const hondoY: Measure = M.plus(hondoRadius, radius);
 
-  const assembly = declareStandingBodies({
-    base: "loop",
-    bodies: {
-      loop: rounds === 0 ? {} : {
-        solids: {
-          loop: {
-            material: "fabric",
-            color: colors.rope,
-            weight: { type: "allocated" },
-            shape: { type: "torus", radius: loopRadius, tube: radius, segments: rounds },
-            at: [0, diameter, 0],
-            drawing: ROUND_DRESSES.ring,
-          },
-        },
-        sites: {
-          loop: {
-            at: [0, diameter, 0],
-            surface: { type: "round", radius: loopRadius },
-          },
-        },
-      },
-      hondo: {
-        solids: {
-          hondo: {
-            material: "fabric",
-            color: colors.hondo,
-            weight: { type: "allocated" },
-            shape: { type: "torus", radius: hondoRadius, tube: radius },
-            at: [0, hondoY, M.plus(loopRadius, M.times(0.5, hondoLength))],
-            turn: PART_FRAMES.Y_TO_POS_X_ROLL,
-            drawing: ROUND_DRESSES.ring,
-          },
-        },
-        sites: {
-          hondo: {
-            at: [0, hondoY, loopRadius],
-            turn: PART_FRAMES.Y_TO_POS_Z,
-            surface: { type: "point" },
-          },
-          eye: {
-            at: [0, hondoY, M.plus(loopRadius, M.times(0.5, hondoLength))],
-            surface: { type: "point" },
-          },
-          tail: {
-            at: [0, hondoY, M.plus(loopRadius, hondoLength)],
-            surface: { type: "point" },
-          },
+  const { matter } = input;
+  const tailZ = M.plus(loopRadius, M.times(0.5, hondoLength));
+  const rope = { material: "fabric", color: colors.rope, weight: { type: "allocated" } } as const;
+  const cord = matter === undefined ? {} : { yields: { type: "cord" as const, matter } };
+  const stack = repeatedRow("spokeAndCoils/coil", A.leaf({
+    element: {
+      ...rope,
+      shape: { type: "torus", radius: coilRadius, tube: radius, segments: lengths },
+    },
+    ports: {},
+    ...cord,
+    drawing: ROUND_DRESSES.ring,
+  }), {
+    shape: {
+      type: "line", along: "y", align: "min", space: "around",
+      length: M.times(turns, diameter),
+    },
+    count: turns, first: 0,
+  }, []);
+  const bodies = {
+    loop: {},
+    hondo: {
+      solids: {
+        hondo: {
+          material: "fabric",
+          color: colors.hondo,
+          weight: { type: "allocated" },
+          shape: { type: "torus", radius: hondoRadius, tube: radius },
+          at: [0, hondoY, loopRadius],
+          turn: PART_FRAMES.Y_TO_POS_X_ROLL,
+          drawing: ROUND_DRESSES.ring,
         },
       },
-      spokeAndCoils: {
-        solids: {
-          spoke: {
-            material: "fabric",
-            color: colors.rope,
-            weight: { type: "allocated" },
-            shape: {
-              type: "strut",
-              radius,
-              from: { part: null, offset: { y: hondoY, z: M.plus(loopRadius, hondoLength) } },
-              to: { part: null, offset: { y: radius, z: handZ } },
-            },
-          },
+      sites: {
+        hondo: {
+          at: [0, hondoY, loopRadius],
+          turn: PART_FRAMES.Y_TO_POS_Z,
+          surface: { type: "point" },
         },
-        sites: {
-          spoke: {
-            at: [0, radius, handZ],
-            surface: { type: "span", length: holdLength, radius: diameter },
-          },
-          ...(coils === 0 ? {} : {
-            coils: {
-              at: [0, radius, M.less(coilZ, coilRadius)],
-              surface: { type: "span", length: holdLength, radius: M.times(0.5 * coils, diameter) },
-            },
-          }),
+        eye: {
+          at: [0, hondoY, loopRadius],
+          surface: { type: "point" },
+        },
+        tail: {
+          at: [0, hondoY, tailZ],
+          surface: { type: "point" },
         },
       },
     },
-    ...(coils === 0 ? {} : {
-      mounts: {
-        coils: {
-          body: "spokeAndCoils",
-          at: [0, radius, coilZ] as const,
-          part: standingRow("spokeAndCoils", "coil", {
-            shape: { type: "line", along: "y", align: "min" },
-            count: coils,
-            spacing: diameter,
-            first: 0,
-          }, {
-            shape: { type: "torus", radius: coilRadius, tube: radius, segments: rounds },
-            material: "fabric",
-            color: colors.rope,
-            weight: { type: "allocated" },
-          }, ROUND_DRESSES.ring),
+    spokeAndCoils: {
+      sites: {
+        spoke: {
+          at: [0, radius, handZ],
+          surface: { type: "span", length: holdLength, radius: diameter },
         },
       },
-    }),
-    joints: {
+    },
+  } satisfies Record<string, IStandingBodies.IBody>;
+  const body = declareStandingBodies({
+    base: "loop",
+    bodies: matter === undefined ? bodies : {
+      loop: {
+        solids: bodies.hondo.solids,
+        sites: { ...bodies.hondo.sites, ...bodies.spokeAndCoils.sites },
+      },
+    },
+    joints: matter === undefined ? {
       close: {
         type: "slide",
         parent: "loop",
@@ -163,24 +140,158 @@ export function declareLariatPart(
         range: [0, M.times(GIVEN, closeTravel)],
         drive: "follower",
       },
-    },
-    rig: {
+    } : undefined,
+    rig: matter === undefined ? {
       couplings: [
         {
           type: "sum",
           id: "ropeLength",
           terms: [
             { coordinate: { of: "draw" }, factor: 1 },
-            { coordinate: { of: "close" }, factor: -GIVEN },
+            { coordinate: { of: "close" }, factor: M.times(-1, GIVEN) },
           ],
           range: { least: 0, most: 0 },
         },
       ],
-    },
+    } : undefined,
     totalKg: massKg,
   });
-  return statedCounts(assembly, "lariat", {
-    turns: { count: turns, least: 1, reason: "The rope left over lies in a coil." },
-    lengths: { count: lengths, least: 4, reason: "The rope bends round a ring in straight lengths." },
+  const ring = (size: Measure) => ({
+    type: "torus" as const, radius: size, tube: radius, segments: lengths,
+  });
+  const opening = A.leaf({
+    element: { ...rope, shape: ring(loopRadius) },
+    ports: {
+      anchor: placedPort({
+        accepts: "base",
+        at: matter === undefined ? [0, 0, 0] : [0, M.less(hondoY, diameter), loopRadius],
+      }),
+    },
+    ...cord,
+    ...(matter === undefined ? {
+      form: {
+        control: "closing",
+        follows: { solid: true, ports: true, mass: "kept" },
+        rows: [{ at: 0 }, { at: 1, shape: ring(M.times(0.5, hondoLength)) }],
+      },
+    } as const : {}),
+  });
+  const strand = A.leaf({
+    element: {
+      ...rope,
+      shape: {
+        type: "strut", radius,
+        from: { part: null, offset: { y: hondoY, z: tailZ } },
+        to: { part: null, offset: { y: radius, z: matter === undefined ? handZ : M.plus(handZ, slack) } },
+      },
+    },
+    ports: {
+      anchor: placedPort({
+        accepts: "base",
+        at: matter === undefined ? [0, radius, handZ] : [0, hondoY, tailZ],
+      }),
+    },
+    ...cord,
+  });
+  const carrier = matter === undefined ? "spokeAndCoils" : "loop";
+  const coilPort = placedPort({ at: [0, radius, M.less(coilZ, coilRadius)] });
+  const loopPort = placedPort({ at: [0, diameter, 0] });
+  const loopSite = A.ref("loop", "loop");
+  const coilSite = A.ref(carrier, "coils");
+  const stackBody: IAutoMoviePartAssembly.IGroupBody = {
+    ports: { coils: coilSite },
+    sites: { coils: coilSite },
+    childSites: {
+      [carrier]: {
+        coils: {
+          frame: coilPort.frame,
+          surface: { type: "span", length: holdLength, radius: M.times(turns, radius) },
+        },
+      },
+    },
+    ...(matter === undefined ? {
+      childPorts: { [carrier]: { coils: coilPort, "mount/coils": placedPort({ at: [0, 0, coilZ] }) } },
+      uses: { coils: A.use(stack) },
+      joins: { coils: A.fixed(A.ref(carrier, "mount/coils"), A.ref("coils", "base")) },
+    } : {
+      // A loose stack has a resting place but no fixed join holding the cord.
+      childPorts: { [carrier]: { coils: coilPort } },
+      uses: {
+        coils: A.use(stack, {
+          course: {
+            shape: { type: "line", along: "z", align: "min", length: M.times(2, coilZ), space: "around" },
+            count: 1,
+          },
+        }),
+      },
+    }),
+  };
+  const counted: IAutoMoviePartAssembly = {
+    ...body,
+    groups: [{
+      index: "length", count: rounds,
+      empty: { groups: [{ index: "coil", count: coils }] },
+      atFirst: {
+        uses: { "loop/loop": A.use(opening) },
+        joins: {
+          opening: A.fixed(A.ref("loop", matter === undefined ? "loop" : "eye"), A.ref("loop/loop", "anchor")),
+        },
+        ports: { loop: loopSite },
+        sites: { loop: loopSite },
+        childPorts: { loop: { loop: loopPort } },
+        childSites: { loop: { loop: { frame: loopPort.frame, surface: { type: "round", radius: loopRadius } } } },
+        groups: [{ index: "coil", count: coils, atFirst: stackBody }],
+        ...(matter === undefined ? {
+          controls: { closing: A.ref("loop/loop", "closing") },
+          rig: {
+            couplings: [{
+              type: "table" as const,
+              id: "eyeRadius",
+              leader: { of: "close" }, follower: { of: "closing" },
+              rows: [{ leader: 0, follower: 0 }, { leader: closeTravel, follower: 1 }],
+            }],
+          },
+        } : {}),
+      },
+    }],
+    uses: { ...body.uses, strand: A.use(strand) },
+    joins: {
+      ...body.joins,
+      strand: A.fixed(
+        matter === undefined ? A.ref("spokeAndCoils", "spoke") : A.ref("loop", "tail"),
+        A.ref("strand", "anchor"),
+      ),
+    },
+    ...(matter === undefined ? {
+      lines: {
+        given: {
+          material: "fabric", color: colors.rope, radius: M.times(0.9, radius),
+          from: { at: A.ref("hondo", "tail") },
+          to: { at: A.ref("spokeAndCoils", "spoke") },
+        },
+      },
+    } : {}),
+  };
+  if (input.length === undefined) return counted;
+  // The stated stock covers the eye, open loop, spoke and every turn of the tail.
+  // The measured strand extends beyond the hand to the first coil.
+  return passedOn(counted, {
+    bindings: {
+      stock: input.length,
+      run: matter === undefined ? spoke : M.plus(spoke, slack),
+      rise: M.less(hondoY, radius),
+      rings: M.plus(loop, M.times(2, hondoRadius), M.times(2, M.times(turns, coilRadius))),
+    },
+    draw: {
+      family: "lariatStock",
+      units: { stock: "m", run: "m", rise: "m", rings: "m", strand: "m" },
+      laws: { strand: { type: "distance", offsets: ["run", "rise"] } },
+      constraints: [{
+        requires: [rounds, coils],
+        terms: { strand: 1, rings: Math.PI, stock: -1 },
+        maximum: 0,
+        reason: "The lariat stock must reach through the eye, loop, spoke and coiled tail.",
+      }],
+    },
   });
 }

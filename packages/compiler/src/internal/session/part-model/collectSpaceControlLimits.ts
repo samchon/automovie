@@ -10,6 +10,7 @@ import type {
  */
 export function collectSpaceControlLimits(
   space: IAutoMoviePartSpace,
+  members?: Map<IAutoMoviePartSpace.IChildRepeat, ReadonlySet<string>>,
 ): readonly collectSpaceControlLimits.IScopedLimit[] {
   const out: collectSpaceControlLimits.IScopedLimit[] = [];
   const active: Set<IAutoMoviePartSpace> = new Set();
@@ -62,9 +63,18 @@ export function collectSpaceControlLimits(
     for (let i: number = 0; i < (current.children?.length ?? 0); ++i) {
       const child = current.children![i]!;
       if ("repeat" in child && child.repeat !== undefined) {
-        const { keys } = AutoMovieGeometryEnvironment.expandPartSpaceRepeat(child.repeat);
+        // A replacement in the same request must select from these same surviving
+        // members. Leave unresolved quantity expressions to the bound space.
+        let keys: Iterable<string> | undefined = members?.get(child.repeat);
+        if (!keys) {
+          const expanded = AutoMovieGeometryEnvironment.expandPartSpaceRepeat(child.repeat);
+          keys = expanded.keys;
+          if (members && (child.repeat.keys || !expanded.errors.length))
+            members.set(child.repeat, new Set(expanded.keys));
+        }
         for (const key of keys) {
-          const overrideSpace = child.repeat.byKey?.[key]?.space;
+          const { byKey } = child.repeat;
+          const overrideSpace = byKey && Object.hasOwn(byKey, key) ? byKey[key]?.space : undefined;
           const memberSpace = overrideSpace ?? child.space;
           const memberSource =
             overrideSpace !== undefined

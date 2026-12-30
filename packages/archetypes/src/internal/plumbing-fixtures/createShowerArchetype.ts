@@ -7,7 +7,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
-import { streamsOf } from "../vessel-contents/streamsOf";
+import { streamOf } from "../vessel-contents/streamOf";
 import { SANITARY_COLORS } from "./SANITARY_COLORS";
 import { SHOWER_BUILD } from "./SHOWER_BUILD";
 import type { SanitaryDimension } from "./SanitaryDimension";
@@ -42,18 +42,19 @@ export function createShowerArchetype(
   const headY = sum(threshold, quantity<Dimension>("sprayHeight"));
   const armY = sum(sum(headY, headThickness), armRadius);
   // One thread of water from each hole of the ring in the head's face.
+  const flowing = { operator: ">", left: threads, right: 0 } as const;
   const water =
     stream === undefined
       ? null
-      : streamsOf<Dimension>({
+      : streamOf<Dimension>({
           ...stream,
           id: "water",
-          at: Array.from({ length: threads }, (_, hole) => ({
-            part: "head",
-            align: { y: "min" as const },
-            turn: { x: 180, y: (360 * hole) / threads },
-            reach: { x: scaled(ring, quantity<Dimension>("headRadius")) },
-          })),
+          flow: { operator: "/", left: stream.flow, right: threads },
+          at: {
+            part: null,
+            offset: { x: scaled(ring, quantity<Dimension>("headRadius")) },
+            turn: { x: 180 },
+          },
         });
   return {
     type: "model",
@@ -192,7 +193,16 @@ export function createShowerArchetype(
       },
       ...(water?.connections ?? []),
     ],
-    ...(water && { outputs: water.outputs, rig: { channels: water.channels } }),
+    ...(water && {
+      repeats: [{
+        parts: ["water"],
+        at: { part: "head", align: { y: "min" as const } },
+        course: { type: "circle" as const },
+        count: threads,
+      }],
+      outputs: water.outputs.map((output) => ({ ...output, enabled: flowing })),
+      rig: { enabled: flowing, channels: water.channels },
+    }),
     joints: [
       {
         id: "control",

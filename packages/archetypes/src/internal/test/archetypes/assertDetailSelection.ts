@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 
 import type { AutoMovieArchetypeDetail } from "../../../models/core/AutoMovieArchetypeDetail";
 import { assertArchetypeDetail } from "./assertArchetypeDetail";
-import { showsPart } from "./showsPart";
+import { separateModelDrawings } from "./separateModelDrawings";
 
 /** Exercise a dynamically supplied option and inspect the selected rigid piece. */
 export function assertDetailSelection<Id extends string, D extends string>(
@@ -20,12 +20,12 @@ export function assertDetailSelection<Id extends string, D extends string>(
   const high = create({ detail: "high" });
   assert.ok(!Object.hasOwn(low.draw.fixed ?? {}, "detail"), "detail leaked into dimensions");
   assert.deepEqual(low, original);
-  const { drawings, ...physical } = high;
+  const { drawings, physical } = separateModelDrawings(high);
   assert.deepEqual(physical, original);
-  assert.ok(drawings?.length, "high detail needs a drawing");
+  assert.ok(drawings.length, "high detail needs a drawing");
   const pair = assertArchetypeDetail(low, high, states);
-  const { base, detailed } = pair;
-  assert.ok(detailed.some(({ name }) => showsPart(low, target, name, pair.dimensions)), target);
+  const { base, detailed, shows } = pair;
+  assert.ok(detailed.some(({ name }) => shows(target, name)), target);
   const drawn = [target, ...pair.names];
   // A surface over several cells has no single cell to match end for end.
   const whole = new Set(detailed.filter((part, i) => part.material !== base[i]!.material).map(({ name }) => name));
@@ -33,7 +33,7 @@ export function assertDetailSelection<Id extends string, D extends string>(
     const source = base[i]!;
     assert.equal(source.id, part.id);
     if (whole.has(part.name)) continue;
-    if (!drawn.some((name) => showsPart(low, name, part.name, pair.dimensions))) continue;
+    if (!drawn.some((name) => shows(name, part.name))) continue;
     assert.ok(part.geometry.type === "mesh", part.id);
     assert.notDeepEqual(part.geometry, source.geometry, part.id);
     const before = ends(source.geometry);

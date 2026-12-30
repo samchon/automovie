@@ -27,7 +27,7 @@ export function declareYokeFitting(
 ): IQuadrupedFitting {
   const colors = { ...QUADRUPED_EQUIPMENT_COLORS, ...stated };
   /** From the neck's axis out to the beam's, over the crest. */
-  const over: Measure = M.plus(neck.radius, clearance + radius);
+  const over: Measure = M.plus(neck.radius, M.plus(clearance, radius));
   const place = (point: IStandingBodies.Point): IStandingBodies.Point => {
     const [x, y, z] = pointAgainst(neck.lean, point);
     return [x, M.plus(neckAt, y), M.less(z, over)];
@@ -37,7 +37,7 @@ export function declareYokeFitting(
     hook,
     [0, 0, 0],
     // The hook's rear upright stands a bar's radius ahead of the beam.
-    [0, 0, radius + hook.opening / 2 + 2 * hook.radius],
+    [0, 0, M.plus(radius, M.times(0.5, hook.opening), M.times(2, hook.radius))],
     place,
   );
   const wood = {
@@ -50,18 +50,18 @@ export function declareYokeFitting(
         solids: {
           yokeBeam: {
             shape: roundRod(width, radius),
-            at: [-width / 2, neckAt, M.times(-1, over)],
+            at: [M.times(-0.5, width), neckAt, M.times(-1, over)],
             turn: PART_FRAMES.Y_TO_POS_X,
             ...wood,
           },
           yokeBearing: {
             shape: {
               type: "box",
-              width: 2 * radius,
-              height: 2 * radius,
-              depth: clearance + radius,
+              width: M.times(2, radius),
+              height: M.times(2, radius),
+              depth: M.plus(clearance, radius),
             },
-            at: [0, neckAt, M.times(-1, M.plus(neck.radius, (clearance + radius) / 2))],
+            at: [0, neckAt, M.times(-1, M.plus(neck.radius, M.times(0.5, M.plus(clearance, radius))))],
             ...wood,
           },
           ...hitch.solids,
@@ -69,7 +69,8 @@ export function declareYokeFitting(
         sites: {
           hitch: {
             at: hitch.face,
-            turn: turnAgainst(neck.lean, PART_FRAMES.IDENTITY),
+            turn: turnAgainst(neck.lean),
+            holds: {},
             surface: { type: "point" },
           },
         },

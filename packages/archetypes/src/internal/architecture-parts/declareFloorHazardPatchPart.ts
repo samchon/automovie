@@ -3,6 +3,7 @@ import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/inte
 import { AutoMovieArchetypeFloorHazardPatch as FloorHazard } from "../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { STOCK_ROUGHNESS } from "../authored-measures/STOCK_ROUGHNESS";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { quantity } from "../authored-measures/quantity";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
@@ -18,7 +19,8 @@ import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { sized } from "../part-templates/mechanism/sized";
 import { roundRod } from "../part-templates/roundRod";
-import { geared } from "../rig-ties/geared";
+import { AutoMovieArchetypeChain as Chain } from "../../templates/AutoMovieArchetypeChain";
+import { AutoMovieArchetypeDrive as Drive } from "../../templates/AutoMovieArchetypeDrive";
 import { gripSite } from "./gripSite";
 
 type Measure = IStandingBodies.Measure;
@@ -80,7 +82,7 @@ function declareWaterPart(params: FloorHazard.IWaterPartParams): IAutoMoviePartA
         element: {
           shape: {
             type: "extrusion",
-            outer: footprint.map(({ x, z }) => ({ x, y: -z })),
+            outer: footprint.map(({ x, z }) => ({ x, y: M.times(-1, z) })),
             depth: thickness,
           },
           material: "composite",
@@ -97,7 +99,7 @@ function declareWaterPart(params: FloorHazard.IWaterPartParams): IAutoMoviePartA
         {
           base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
           waterMount: {
-            frame: { xyz: [0, half, 0], xyzw: facing("-z", "+x") },
+            frame: { xyz: [0, half, 0], type: "facing", ...facing("-z", "+x") },
             accepts: "support",
           },
           perimeter: { frame: { xyz: [0, thickness, 0], xyzw: [0, 0, 0, 1] }, accepts: "support" },
@@ -139,7 +141,9 @@ function declareSignPart(params: FloorHazard.ISignPartParams): IAutoMoviePartAss
   const { kind: _kind, build, colors: chosen, ...stated } = params;
   const { bar, rod, rise, cap, capDepth, warning } = { ...WET_FLOOR_SIGN_BUILD, ...build };
   const colors = { ...WET_FLOOR_SIGN_COLORS, ...chosen };
-  const headDrop: number = rise + rod + cap;
+  const headDrop = {
+    operator: "+", left: { operator: "+", left: rise, right: rod }, right: cap,
+  } as const;
   return declareDrawnPart<SignDimension>(
     {
       family: "floorHazardPatch",
@@ -162,35 +166,13 @@ function declareSignPart(params: FloorHazard.ISignPartParams): IAutoMoviePartAss
             right: quantity<SignDimension>("panel"),
           },
         },
-        panelLength: {
-          function: "sqrt",
-          of: {
-            operator: "+",
-            left: {
-              operator: "*",
-              left: quantity<SignDimension>("upperEdge"),
-              right: quantity<SignDimension>("upperEdge"),
-            },
-            right: {
-              operator: "*",
-              left: quantity<SignDimension>("halfSpan"),
-              right: quantity<SignDimension>("halfSpan"),
-            },
-          },
-        },
-        lean: {
-          function: "atan",
-          of: {
-            operator: "/",
-            left: quantity<SignDimension>("halfSpan"),
-            right: quantity<SignDimension>("upperEdge"),
-          },
-        },
+        panelLength: { type: "distance", offsets: ["upperEdge", "halfSpan"] },
+        lean: { type: "inclination", rise: "halfSpan", run: "upperEdge" },
       },
       constraints: [
         {
-          terms: { height: 1 },
-          minimum: headDrop,
+          terms: { upperEdge: 1 },
+          minimum: 0,
           open: "minimum",
           reason: "The cap stays over the floor.",
         },
@@ -203,20 +185,13 @@ function declareSignPart(params: FloorHazard.ISignPartParams): IAutoMoviePartAss
       ],
     },
     sized<SignDimension>(FLOOR_HAZARD_REFERENCE.wetFloorSign, stated),
-    ({ width, panel, mass, upperEdge, halfSpan, panelLength, lean }) => {
+    ({ width, panel, mass, upperEdge, panelLength, lean }) => {
       const capTop: Measure = M.plus(upperEdge, cap);
-      const halfLean: Measure = M.times(0.5, lean);
-      const sinLean: Measure = M.sine(lean);
-      const sinHalf: Measure = M.sine(halfLean);
-      const cosHalf: Measure = M.cosine(halfLean);
-      const panelCenterY: Measure = M.plus(M.times(0.5, upperEdge), M.times(0.5, M.times(panel, sinLean)));
-      const panelCenterZ: Measure = M.times(0.5, halfSpan);
-      const endX = (side: 1 | -1): number => side * 0.5 * bar;
-      const capCenterY: Measure = M.plus(upperEdge, 0.5 * cap);
+      const endX = (side: 1 | -1): Measure => M.times(M.times(side, 0.5), bar);
+      const capCenterY: Measure = M.plus(upperEdge, M.times(0.5, cap));
       const handleY: Measure = M.plus(capTop, rise);
       // A thin printed layer on each outside face turns with its own panel.
       const ink = M.times(0.01, panel);
-      const offset = M.times(0.5, M.plus(panel, ink));
       const scale = ({ x, y }: FloorHazard.IMark) => ({ x: M.times(x, width), y: M.times(y, width) });
       const mark = {
         type: "extrusion",
@@ -226,32 +201,82 @@ function declareSignPart(params: FloorHazard.ISignPartParams): IAutoMoviePartAss
       } as const;
       // Mould the upright edges and the top. The full lower edge bears on the floor.
       const panelFinish = edgedForm("y", "z", 0.15, [[0, 0], [1, 0, -0.15], [1, 0.15]]);
-      const makePanel = (side: 1 | -1): IStandingBodies.IBody => ({
-        solids: {
-          panel: {
-            shape: { type: "box", width, height: panelLength, depth: panel },
-            at: [0, panelCenterY, M.times(side, panelCenterZ)],
-            turn: [M.times(-side, sinHalf), 0, 0, cosHalf],
-            material: "plastic",
-            color: colors.sign,
-            weight: { type: "allocated" },
-            drawing: panelFinish,
+      const identity = { xyz: [0, 0, 0] as const, xyzw: [0, 0, 0, 1] as const };
+      const makePanel = (side: 1 | -1): IAutoMoviePartAssembly => {
+        const hingeAxis = facing(side === 1 ? "+x" : "-x");
+        const panelOffsetZ: Measure = M.times(M.times(0.5, side), panel);
+        const warningOffsetZ: Measure = M.times(side, M.plus(panel, M.times(0.5, ink)));
+        return A.assemble({
+          base: "hinge",
+          uses: {
+            hinge: A.use(
+              A.frame({
+                base: { frame: { xyz: [0, 0, 0], type: "facing", ...hingeAxis }, accepts: "base" },
+                lean: {
+                  frame: {
+                    type: "turns",
+                    xyz: [0, 0, 0],
+                    turns: [{ axis: "x", degrees: M.times(-side, lean) }],
+                  },
+                  accepts: "support",
+                },
+              }),
+            ),
+            mount: A.use(
+              A.frame({
+                base: { frame: identity, accepts: "base" },
+                panel: {
+                  frame: { xyz: [0, M.times(-0.5, panelLength), panelOffsetZ], xyzw: [0, 0, 0, 1] },
+                  accepts: "support",
+                },
+                warning: {
+                  frame:
+                    side === 1
+                      ? { xyz: [0, M.times(-0.5, panelLength), warningOffsetZ], xyzw: [0, 0, 0, 1] }
+                      : {
+                          type: "turns",
+                          xyz: [0, M.times(-0.5, panelLength), warningOffsetZ],
+                          turns: [{ axis: "y", degrees: 180 }],
+                        },
+                  accepts: "support",
+                },
+              }),
+            ),
+            panel: A.use(
+              A.leaf({
+                element: {
+                  shape: { type: "box", width, height: panelLength, depth: panel },
+                  material: "plastic",
+                  color: colors.sign,
+                  roughness: STOCK_ROUGHNESS,
+                  weight: { type: "allocated" },
+                },
+                ports: { origin: { frame: identity, accepts: "base" } },
+                drawing: panelFinish,
+              }),
+            ),
+            warning: A.use(
+              A.leaf({
+                element: {
+                  shape: mark,
+                  material: "plastic",
+                  color: colors.warning,
+                  roughness: STOCK_ROUGHNESS,
+                  weight: { type: "drawing" },
+                },
+                ports: { origin: { frame: identity, accepts: "base" } },
+              }),
+            ),
           },
-          warning: {
-            shape: mark,
-            at: [
-              0,
-              M.plus(panelCenterY, M.times(offset, sinLean)),
-              M.times(side, M.plus(panelCenterZ, M.times(offset, M.cosine(lean)))),
-            ],
-            turn: side === 1 ? [M.times(-1, sinHalf), 0, 0, cosHalf] : [0, cosHalf, sinHalf, 0],
-            material: "plastic",
-            color: colors.warning,
-            weight: { type: "drawing" },
+          joins: {
+            mount: A.fixed(A.ref("hinge", "lean"), A.ref("mount", "base")),
+            panel: A.fixed(A.ref("mount", "panel"), A.ref("panel", "origin")),
+            warning: A.fixed(A.ref("mount", "warning"), A.ref("warning", "origin")),
           },
-        },
-      });
-      return declareStandingBodies({
+          ports: { base: A.ref("hinge", "base") },
+        });
+      };
+      const head = declareStandingBodies({
         base: "body",
         bodies: {
           body: {
@@ -265,7 +290,7 @@ function declareSignPart(params: FloorHazard.ISignPartParams): IAutoMoviePartAss
                 drawing: FIXTURE_DRESSES.sheet,
               },
               "handle-post-left": {
-                shape: roundRod(rise + 0.5 * cap, rod),
+                shape: roundRod(M.plus(rise, M.times(0.5, cap)), rod),
                 at: [endX(1), capCenterY, 0],
                 material: "plastic",
                 color: colors.sign,
@@ -273,7 +298,7 @@ function declareSignPart(params: FloorHazard.ISignPartParams): IAutoMoviePartAss
                 drawing: FIXTURE_DRESSES.roseOnFace,
               },
               "handle-post-right": {
-                shape: roundRod(rise + 0.5 * cap, rod),
+                shape: roundRod(M.plus(rise, M.times(0.5, cap)), rod),
                 at: [endX(-1), capCenterY, 0],
                 material: "plastic",
                 color: colors.sign,
@@ -290,42 +315,56 @@ function declareSignPart(params: FloorHazard.ISignPartParams): IAutoMoviePartAss
                 drawing: JOINERY_DRESSES.pull,
               },
             },
+            ports: {
+              frontFold: { at: [0, upperEdge, 0], turn: facing("+x") },
+              backFold: { at: [0, upperEdge, 0], turn: facing("-x") },
+            },
             sites: {
               signGrip: gripSite(
-                bar - 2 * rod,
+                M.less(bar, M.times(2, rod)),
                 rod,
                 [0, handleY, 0],
                 facing("+y", "+x"),
               ),
             },
           },
-          front: makePanel(1),
-          back: makePanel(-1),
         },
-        joints: {
-          frontFold: {
-            type: "hinge",
-            parent: "body",
-            child: "front",
-            at: [0, upperEdge, 0],
-            turn: facing("+x"),
-            range: [0, lean],
+      });
+      const panels = Chain.growth(
+        { base: "body", body: head },
+        {
+          front: {
+            part: makePanel(1),
+            at: A.ref("body", "frontFold"),
+            demand: { mount: "base" },
+            joinName: "frontFold",
+            joint: { type: "hinge", range: [0, lean] },
           },
-          backFold: {
-            type: "hinge",
-            parent: "body",
-            child: "back",
-            at: [0, upperEdge, 0],
-            turn: facing("-x"),
-            range: [0, lean],
-            drive: "follower",
+          back: {
+            part: makePanel(-1),
+            at: A.ref("body", "backFold"),
+            demand: { mount: "base" },
+            joinName: "backFold",
+            joint: { type: "hinge", range: [0, lean], drive: "follower" },
           },
+        },
+      );
+      return {
+        ...panels,
+        ports: {
+          base: A.ref("body", "base"),
+          signGrip: A.ref("body", "signGrip"),
+        },
+        sites: {
+          signGrip: A.ref("body", "signGrip"),
         },
         rig: {
-          couplings: [geared<string>("backFold", "frontFold")],
+          couplings: [
+            Drive.follow({ id: "backFoldGear", leader: "frontFold", follower: "backFold" }),
+          ],
         },
         totalKg: mass,
-      });
+      };
     },
   );
 }

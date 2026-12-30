@@ -53,7 +53,7 @@ export function declareParallelBarsPart(
 ): IAutoMoviePartAssembly {
   const kind: AutoMovieArchetypeParallelBars.Kind = input.kind ?? "dipStation";
   const form = PARALLEL_BARS_FORMS[kind];
-  const size = (dimension: AutoMovieArchetypeParallelBars.Dimension): number | undefined => {
+  const size = (dimension: AutoMovieArchetypeParallelBars.Dimension): Measure | undefined => {
     const figure = PARALLEL_BARS_BANDS[kind][dimension];
     return figure !== undefined ? publishedSize(figure) : STOCK[kind][dimension];
   };
@@ -93,7 +93,7 @@ export function declareParallelBarsPart(
   });
   const low: Measure = M.times(0.5, girder);
   const rails = SIDES.map(({ name, bar, side }) => {
-    const x: Measure = M.times(0.5 * side, spacing);
+    const x: Measure = M.times(M.times(0.5, side), spacing);
     return saggingSpan({
       name: bar,
       on: "frame",
@@ -133,14 +133,14 @@ export function declareParallelBarsPart(
   });
   const solids: Record<string, IStandingBodies.Solid> = {};
   for (const { name, side } of SIDES) {
-    const x: Measure = M.times(0.5 * side, spacing);
+    const x: Measure = M.times(M.times(0.5, side), spacing);
     solids[`${name}Girder`] = frame(
       `girder-${name}`,
       { type: "box", width: girder, height: girder, depth: M.plus(posts, M.times(2, girder)) },
       [x, low, 0],
     );
     for (const { name: end, old, ahead } of ENDS) {
-      const z: Measure = M.times(0.5 * ahead, posts);
+      const z: Measure = M.times(M.times(0.5, ahead), posts);
       solids[`${name}${end}Upright`] = frame(
         `upright-${name}-${old}`,
         roundRod(M.less(M.less(height, half), girder), upright),
@@ -150,7 +150,7 @@ export function declareParallelBarsPart(
         solids[`${name}${end}Foot`] = frame(
           `foot-${name}-${old}`,
           { type: "box", width: foot, height: girder, depth: girder },
-          [M.times(0.5 * side, M.plus(spacing, girder, foot)), low, z],
+          [M.times(M.times(0.5, side), M.plus(spacing, girder, foot)), low, z],
         );
     }
   }
@@ -159,9 +159,9 @@ export function declareParallelBarsPart(
       solids[`${old}Crossbar`] = frame(
         `crossbar-${old}`,
         { type: "box", width: M.less(spacing, girder), height: girder, depth: girder },
-        [0, low, M.times(0.5 * ahead, M.plus(posts, girder))],
+        [0, low, M.times(M.times(0.5, ahead), M.plus(posts, girder))],
       );
-  return declareStandingBodies({
+  const assembly = declareStandingBodies({
     base: "frame",
     bodies: {
       frame: {
@@ -179,7 +179,8 @@ export function declareParallelBarsPart(
           ...(sag !== undefined ? [["barLeftSag", "barRightSag"] as const] : []),
         ]),
       ],
-      couplings: rails.flatMap(({ couplings }) => couplings),
     },
   });
+  const bends = rails.flatMap(({ bends }) => bends);
+  return bends.length ? { ...assembly, bends } : assembly;
 }

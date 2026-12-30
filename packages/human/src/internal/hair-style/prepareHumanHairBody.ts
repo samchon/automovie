@@ -28,8 +28,25 @@ export function prepareHumanHairBody(
   centre: AutoMovieVector3Tuple,
   neck: number,
 ): IHumanHairBody {
-  const { positions, indices }: IAutoMovieMesh = skin.bodyMesh;
   const roof: number = neck - centre[1] + ROOF;
+  // A short lock can test the roof without ever reaching the shoulders.
+  let maps: IHumanHairBody | undefined;
+  return {
+    roof,
+    get side(): IHumanHairBody["side"] {
+      return (maps ??= project(skin.bodyMesh, centre, roof)).side;
+    },
+    get clear(): IHumanHairBody["clear"] {
+      return (maps ??= project(skin.bodyMesh, centre, roof)).clear;
+    },
+  };
+}
+
+function project(
+  { positions, indices }: IAutoMovieMesh,
+  centre: AutoMovieVector3Tuple,
+  roof: number,
+): IHumanHairBody {
   let lowest: number = Infinity;
   for (let at: number = 1; at < positions.length; at += 3)
     lowest = Math.min(lowest, positions[at]! - centre[1]);
@@ -39,20 +56,24 @@ export function prepareHumanHairBody(
   const top: Float64Array = new Float64Array(DEEP * WIDE).fill(-Infinity);
   const corner: Float64Array = new Float64Array(9);
   for (let i: number = 0; i < indices!.length; i += 3) {
-    for (let c: number = 0; c < 3; ++c) {
-      for (let axis: number = 0; axis < 3; ++axis)
-        corner[3 * c +
-          axis] =
-          positions[3 * indices![i +
-          c]! +
-          axis]! - centre[axis]!;
-    }
-    // A triangle can cross either edge. Clip the samples it contributes.
+    const first: number = 3 * indices![i]!;
+    const second: number = 3 * indices![i + 1]!;
+    const third: number = 3 * indices![i + 2]!;
+    // Reject a whole face only when all corners lie beyond the same edge.
+    corner[1] = positions[first + 1]! - centre[1];
+    corner[4] = positions[second + 1]! - centre[1];
+    corner[7] = positions[third + 1]! - centre[1];
+    if (Math.min(corner[1]!, corner[4]!, corner[7]!) > roof) continue;
+    corner[2] = positions[first + 2]! - centre[2];
+    corner[5] = positions[second + 2]! - centre[2];
+    corner[8] = positions[third + 2]! - centre[2];
     if (
-      Math.min(corner[1]!, corner[4]!, corner[7]!) > roof ||
       Math.min(corner[2]!, corner[5]!, corner[8]!) > WIDE / 2 * CELL ||
       Math.max(corner[2]!, corner[5]!, corner[8]!) < -WIDE / 2 * CELL
     ) continue;
+    corner[0] = positions[first]! - centre[0];
+    corner[3] = positions[second]! - centre[0];
+    corner[6] = positions[third]! - centre[0];
     const size: number = Math.max(
       AutoMovieGeometryMath.hypot(
         corner[3]! - corner[0]!,

@@ -41,7 +41,7 @@ export function cartWheels(
     rollingWheel(
       name,
       {
-        centre: [times(0.5 * side, track), radius, z],
+        centre: [times(times(0.5, side), track), radius, z],
         radius,
         build: {
           width: CART_SIZE.wheelWidth,

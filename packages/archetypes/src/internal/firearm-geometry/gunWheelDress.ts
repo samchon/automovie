@@ -1,4 +1,7 @@
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { carvedForm } from "../detail-forms/carvedForm";
 import { piecedForm } from "../detail-forms/piecedForm";
@@ -17,10 +20,21 @@ const SPOKE: readonly (readonly [at: number, wide: number, deep: number, power: 
 ];
 
 /** Two opposite spokes in one bar through the nave. */
-const PAIR: readonly IDetailForm.Station[] = [
-  ...[...SPOKE].reverse().map(([at, wide, deep, power]): IDetailForm.Station => [0.5 - 0.5 * at, wide, deep, power]),
-  ...SPOKE.map(([at, wide, deep, power]): IDetailForm.Station => [0.5 + 0.5 * at, wide, deep, power]),
-];
+const PAIR: IDetailForm.Dress = {
+  type: "finish",
+  bodies: [{
+    form: {
+      type: "drawn",
+      axis: "y",
+      stations: ([-1, 1] as const).flatMap((side) =>
+        (side === -1 ? [...SPOKE].reverse() : SPOKE).map(([at, wide, deep, power]) => ({
+          at: sum<never>(0.5, scaled<never>(side, scaled<never>(0.5, at))),
+          section: { type: "ellipse" as const, half: [wide, deep] as const, power },
+        })),
+      ),
+    },
+  }],
+};
 
 /** The rim on the wheel's disc, open between the spokes. */
 const RIM: IDetailForm.Row = [/^disc$/, ringForm(GUN_WHEEL_RIM)];
@@ -28,14 +42,13 @@ const RIM: IDetailForm.Row = [/^disc$/, ringForm(GUN_WHEEL_RIM)];
 /** A spoked wheel whose outer face looks along `+X` or `-X` of its own frame. */
 export const gunWheelDress = (
   side: 1 | -1,
-  { carriage, spoke }: Readonly<AutoMovieArchetypeCannon.IFieldGunBuild>,
-): readonly IDetailForm.Row[] => [
-  RIM,
-  GUN_WHEEL_NAVE,
-  [/^spoke$/, piecedForm({
-    dress: carvedForm("y", carriage.spokes % 2 === 0 ? PAIR : SPOKE),
+  { spoke }: Readonly<AutoMovieArchetypeCannon.IFieldGunBuild>,
+): { rows: readonly IDetailForm.Row[]; pair: IDetailForm.Dress; single: IDetailForm.Dress } => {
+  const bar = (dress: IDetailForm.Dress) => piecedForm({
+    dress,
     size: [1, 1, 1],
     // The bars lie on the plain disc's outer face, and the spokes stand in the rim's middle.
-    at: [-side * (0.5 + 0.25 / spoke), 0, 0],
-  })],
-];
+    at: [scaled<never>(-side, sum<never>(0.5, quotient<never>(0.25, spoke))), 0, 0],
+  });
+  return { rows: [RIM, GUN_WHEEL_NAVE], pair: bar(PAIR), single: bar(carvedForm("y", SPOKE)) };
+};

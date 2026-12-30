@@ -61,4 +61,24 @@ export interface IHumanBodySkinInput extends Pick<
 
   /** Per vertex, the number of the rigid plate to which it belongs, or -1. */
   readonly plates: Int32Array;
+
+  /**
+   * Surface part names indexed by owner id in `coordinates`.
+   * When present alongside `coordinates` on a human skeleton, binding derives
+   * weights directly from authored anatomical-region correspondence.
+   */
+  readonly owners?: readonly string[];
+
+  /** Per-vertex `[owner, station, phase]` triples aligned with `positions`. */
+  readonly coordinates?: ArrayLike<number>;
+
+  /** Optional sagittal vertex partner indices aligned with `positions`. */
+  readonly partners?: Int32Array;
+
+  /**
+   * Optional explicit limb/trunk hold heights (e.g. from `humanSkinHolds`),
+   * allowing authored weighting to enforce chest/hip/arm holds directly without
+   * plane-slicing the mesh in `holdHumanSkinRings`.
+   */
+  readonly holds?: readonly import("./IHumanSkinHold").IHumanSkinHold[];
 }

@@ -15,6 +15,8 @@ export function arrangeLoftGrid(grid: {
   readonly starts: Int32Array;
   /** Vertex at a corner of the quads, up to and including the last line and column. */
   readonly corner: (row: number, column: number) => number;
+  /** Carry the original section cell through the same hierarchy permutation. */
+  readonly placeSection?: (row: number, column: number, slot: number) => void;
 }): { triangles: Int32Array; bounds: Float64Array; nodes: Int32Array; loose: Int32Array } {
   const { positions, rows, columns, source, starts, corner } = grid;
   const vertexCount: number = positions.length / 3;
@@ -64,6 +66,16 @@ export function arrangeLoftGrid(grid: {
     for (let a: number = 0; a < 3; ++a) {
       bounds[box + a] = Infinity;
       bounds[box + 3 + a] = -Infinity;
+    }
+    if (grid.placeSection) {
+      let slot: number = from;
+      for (let c: number = c0; c < c1; ++c)
+        for (let r: number = r0; r < r1; ++r) {
+          const i: number = c * rows + r;
+          const size: number = starts[i + 1]! - starts[i]!;
+          if (size > 0) grid.placeSection(r, c, slot);
+          slot += size;
+        }
     }
     for (let c: number = c0; c < c1; ++c)
       for (

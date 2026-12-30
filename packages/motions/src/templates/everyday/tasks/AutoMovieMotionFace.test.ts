@@ -7,6 +7,7 @@ import { LEVEL } from "../../../internal/statement/LEVEL";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -51,6 +52,8 @@ describe("Things that are brought before a face and worked there", (): void => {
     });
     // Shown at 1, the press from 1.7 to 1.8, the slide from 2.3 to 2.7, and 0.4 s of a last look.
     for (const [name, second] of [["shown", 1], ["leaves", 3.1], ["end", 3.6]] as const) assertNear(played.second(`reads/${name}`), second, name);
+    for (const id of ["shows", "helps", "eye", "works"])
+      assertActJoins(played, id, ["tip"], ["reads/shown", "reads/way/works0/end", "reads/way/starts1", "reads/way/works1/end", "reads/leaves", "reads/end"]);
     for (const second of [1, 1.8, 2.5, 3.1]) {
       assertNear(distanceOf(played.frame("shows", "tip", second, "left").position, place), 0, `place at ${second}`);
       assertNear(distanceOf(played.frame("helps", "tip", second, "left").position, place), 0, `second end at ${second}`);
@@ -101,6 +104,7 @@ describe("Things that are brought before a face and worked there", (): void => {
       assertNear(played.second(`strikes/${name}`), second, name);
     }
     for (const [second, x] of [[1, -0.1], [1.3, 0]] as const) assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, { x, y: 0.6, z: 0.65 }), 0, `strip at ${second}`);
+    assertActJoins(played, "arm", ["tip"], ["strikes/contact", "strikes/struck", "strikes/lit", "strikes/leaves", "strikes/out", "strikes/end"]);
     for (const second of [1.05, 1.15, 1.25]) assertNear(played.frame("arm", "tip", second).position.y, 0.6, `it touches at ${second}`);
     for (const second of [1, 1.3]) assertNear(distanceOf(played.frame("other", "tip", second, "left").position, holds), 0, `the other end at ${second}`);
     for (const second of [2, 2.5]) assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, lit), 0, `flame at ${second}`);

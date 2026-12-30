@@ -6,7 +6,6 @@ import type {
   IAutoMovieModelFit,
   IAutoMovieModelJoint,
   IAutoMovieModelRelation,
-  IAutoMovieModelSite,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -56,18 +55,18 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
     boardThickness, boardLength, bridgeHeight, projection, spacing, nutSpacing,
     pegboxLength, soundHole, bridge, tailpiece, stops, lay, out, facing,
   } = input;
-  const share = (value: number): Bind<D> => scaled(value, bodyLength);
-  const alongNeck = (value: number): Bind<D> =>
+  const share = (value: Bind<D>): Bind<D> => scaled(value, bodyLength);
+  const alongNeck = (value: Bind<D>): Bind<D> =>
     sum(bodyLength, scaled(value, neckLength));
   const front: Bind<D> = scaled(0.5, depth);
   /** A height off the belly, in bridge heights. */
-  const off = (value: number): Bind<D> => sum(
+  const off = (value: Bind<D>): Bind<D> => sum(
     front,
     scaled(value, bridgeHeight),
   );
   const plate: Bind<D> = scaled(input.plate, depth);
   const bridgeY: Bind<D> = difference(bodyLength, stop);
-  const stringRadius: Bind<D> = scaled(input.string / 2, spacing);
+  const stringRadius: Bind<D> = scaled(scaled<D>(0.5, input.string), spacing);
   /** The board's face where it meets the nut. */
   const nutFoot = off(input.boardRise);
   /** How far the board's line rises off the belly for each metre from the nut. */
@@ -79,12 +78,12 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
   /** The board's face this far below the nut. */
   const face = (below: Bind<D>): Bind<D> =>
     sum(nutFoot, { operator: "*", left: lean, right: below });
-  const onNeck = (value: number): Bind<D> => scaled(value, neckLength);
+  const onNeck = (value: Bind<D>): Bind<D> => scaled(value, neckLength);
   const neckHalf: Bind<D> = scaled(0.5, neckDepth);
   /** Middle of the neck behind the board, this far below the nut. */
   const neckZ = (below: Bind<D>): Bind<D> =>
     difference(face(below), sum(boardThickness, neckHalf));
-  const nutTop = off(input.boardRise + input.nutRise);
+  const nutTop = off(sum<D>(input.boardRise, input.nutRise));
   const nutEnd: Bind<D> = sum(alongNeck(1), scaled(input.nutLength, neckWidth));
   /** Middle of the pegbox this far beyond the nut, from which it leans back. */
   const pegboxZ = (beyond: Bind<D>): Bind<D> =>
@@ -121,9 +120,9 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
     chamferedSection<D>(
       "xy",
       z,
-      scaled(wide / 2, spacing),
-      scaled(thick / 2, bridgeHeight),
-      scaled(input.bridgeChamfer * thick, bridgeHeight),
+      scaled(scaled<D>(0.5, wide), spacing),
+      scaled(scaled<D>(0.5, thick), bridgeHeight),
+      scaled(scaled<D>(input.bridgeChamfer, thick), bridgeHeight),
       { x: 0, other: bridgeY },
     );
   // The strings lie in the bridge's upper edge.
@@ -134,17 +133,17 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
     roundedOutline<D>(
       scaled(soundHole.width, waist),
       share(soundHole.length),
-      scaled(input.soundHoleCorner * soundHole.width, waist),
-      { x: scaled(soundHole.across * side, waist), y: bridgeY },
+      scaled(scaled<D>(input.soundHoleCorner, soundHole.width), waist),
+      { x: scaled(scaled<D>(side, soundHole.across), waist), y: bridgeY },
     );
   const strings = STRINGS.map((string, index) => ({
     id: string.id,
-    across: string.across * input.high,
-    side: string.side * input.high,
+    across: scaled<D>(input.high, string.across),
+    side: scaled<D>(input.high, string.side),
     beyond: input.pegs[index]!,
   }));
   /** Where a string crosses the bridge and where it ends on the nut. */
-  const endsOf = (across: number) => ({
+  const endsOf = (across: Bind<D>) => ({
     bridgeAt: lay(scaled(across, spacing), bridgeY, off(1)),
     nutAt: lay(scaled(across, nutSpacing), nutEnd, nutTop),
   });
@@ -174,7 +173,7 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
       extrudedPart<D>(
         "body",
         bowedOutline(input, input.outline, input.ribs[0]),
-        scaled(1 - 2 * input.plate, depth),
+        difference(depth, scaled(2, plate)),
         input.colors.rib,
         [bowedOutline(input, input.outline, input.ribs[1])],
       ),
@@ -186,16 +185,16 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
       loft("neckHeel", [
         level(share(input.heelFoot[0]), scaled(0.5, neckWidth), scaled(input.heelFoot[1], depth), scaled(input.heelFoot[2], depth)),
         level(alongNeck(input.heelMiddle[0]), scaled(0.5, neckWidth), scaled(input.heelMiddle[1], depth), scaled(input.heelMiddle[2], depth)),
-        level(alongNeck(input.heelTop), scaled(0.5, neckWidth), neckHalf, neckZ(onNeck(1 - input.heelTop))),
+        level(alongNeck(input.heelTop), scaled(0.5, neckWidth), neckHalf, neckZ(onNeck(difference<D>(1, input.heelTop)))),
       ], input.colors.back),
       loft("neck", [
         level(bodyLength, scaled(0.5, neckWidth), neckHalf, neckZ(onNeck(1))),
-        level(alongNeck(1), scaled(input.neckAtNut / 2, neckWidth), neckHalf, neckZ(onNeck(0))),
+        level(alongNeck(1), scaled(scaled<D>(0.5, input.neckAtNut), neckWidth), neckHalf, neckZ(onNeck(0))),
       ], input.colors.back),
       loft("fingerboard", [
         level(
           difference(alongNeck(1), boardLength),
-          scaled(input.flare / 2, neckWidth),
+          scaled(scaled<D>(0.5, input.flare), neckWidth),
           scaled(0.5, boardThickness),
           boardZ(boardLength),
         ),
@@ -214,8 +213,8 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
         input.colors.board,
       ),
       loft("pegbox", [
-        level(alongNeck(1), scaled(input.neckAtNut / 2, neckWidth), neckHalf, neckZ(onNeck(0))),
-        level(pegboxEnd, scaled(input.pegboxTip[0] / 2, neckWidth), scaled(input.pegboxTip[1] / 2, neckWidth), scroll.z),
+        level(alongNeck(1), scaled(scaled<D>(0.5, input.neckAtNut), neckWidth), neckHalf, neckZ(onNeck(0))),
+        level(pegboxEnd, scaled(scaled<D>(0.5, input.pegboxTip[0]), neckWidth), scaled(scaled<D>(0.5, input.pegboxTip[1]), neckWidth), scroll.z),
       ], input.colors.back),
       roundPart<D>("scroll", scaled(input.scrollSize[0], neckWidth), scaled(input.scrollSize[1], neckWidth), input.colors.rib),
       roundPart<D>("scrollEyes", scaled(input.scrollEyes[0], neckWidth), scaled(input.scrollEyes[1], neckWidth), input.colors.back),
@@ -226,22 +225,22 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
       loft(
         "tailpiece",
         [lower, upper].map((end) =>
-          level(share(end.up), scaled(end.wide / 2, spacing), plate, off(end.off))),
+          level(share(end.up), scaled(scaled<D>(0.5, end.wide), spacing), plate, off(end.off))),
         input.colors.board,
       ),
       rodPart<D>(
         "tailGut",
         scaled(input.tailGut, stringRadius),
-        lay(0, share(lower.up + input.tailGutTuck), off(lower.off)),
-        lay(0, share(-input.tailGutBend[0]), scaled(input.tailGutBend[1], front)),
+        lay(0, share(sum<D>(lower.up, input.tailGutTuck)), off(lower.off)),
+        lay(0, share(scaled<D>(-1, input.tailGutBend[0])), scaled(input.tailGutBend[1], front)),
         input.colors.board,
         true,
       ),
       rodPart<D>(
         "tailGutEnd",
         scaled(input.tailGut, stringRadius),
-        lay(0, share(-input.tailGutBend[0]), scaled(input.tailGutBend[1], front)),
-        lay(0, share(-input.tailGutEnd), 0),
+        lay(0, share(scaled<D>(-1, input.tailGutBend[0])), scaled(input.tailGutBend[1], front)),
+        lay(0, share(scaled<D>(-1, input.tailGutEnd)), 0),
         input.colors.board,
         true,
       ),
@@ -254,7 +253,7 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
           rodPart<D>(
             `${id}Tail`,
             stringRadius,
-            lay(wide, share(upper.up - input.tailGutTuck), sum(off(upper.off), plate)),
+            lay(wide, share(difference<D>(upper.up, input.tailGutTuck)), sum(off(upper.off), plate)),
             bridgeAt,
             input.colors.string,
             false,
@@ -274,8 +273,8 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
           rodPart<D>(
             `${id}Peg`,
             scaled(input.pegRadius, neckWidth),
-            pegAt(beyond, scaled(-input.pegReach[0] * side, neckWidth)),
-            pegAt(beyond, scaled(input.pegReach[1] * side, neckWidth)),
+            pegAt(beyond, scaled(scaled(-1, scaled(input.pegReach[0], side)), neckWidth)),
+            pegAt(beyond, scaled(scaled(input.pegReach[1], side), neckWidth)),
             input.colors.board,
             false,
           ),
@@ -294,8 +293,8 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
     ],
     connections: [
       put("body", {}),
-      put("back", { z: scaled((input.plate - 1) / 2, depth) }),
-      put("belly", { z: scaled((1 - input.plate) / 2, depth) }),
+      put("back", { z: scaled(scaled<D>(0.5, difference<D>(input.plate, 1)), depth) }),
+      put("belly", { z: scaled(scaled<D>(0.5, difference<D>(1, input.plate)), depth) }),
       ...["neckHeel", "neck", "fingerboard", "pegbox", "bridge", "tailpiece"].map((
         id,
       ) => put(id, {})),
@@ -305,7 +304,7 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
       ...strings.map(({ id, beyond, side }) => ({
         parent: {
           part: null,
-          offset: pegAt(beyond, scaled(input.pegHeadAt * side, neckWidth)),
+          offset: pegAt(beyond, scaled(scaled(input.pegHeadAt, side), neckWidth)),
           facing,
         },
         child: { part: `${id}PegHead` },
@@ -327,7 +326,7 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
       { type: "apart", things: STRINGS.map(({ id }) => id), from: ["fingerboard"] },
     ],
     fits: [
-      { parts: ["neckHeel", "body", "back", "belly"], depth: share(1 - input.heelFoot[0]) },
+      { parts: ["neckHeel", "body", "back", "belly"], depth: share(difference<D>(1, input.heelFoot[0])) },
       { parts: ["neckHeel", "neck"], depth: neckHalf },
       {
         parts: ["scroll", "scrollEyes"],
@@ -336,14 +335,11 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
           scaled(input.scrollEyes[0], neckWidth),
         ),
       },
-      ...(input.scrollSize[0] > input.scrollBeyond
-        ? [
-            {
-              parts: ["scroll", "pegbox"],
-              depth: scaled(input.scrollSize[0] - input.scrollBeyond, neckWidth),
-            },
-          ]
-        : []),
+      {
+        enabled: { operator: ">", left: input.scrollSize[0], right: input.scrollBeyond },
+        parts: ["scroll", "pegbox"],
+        depth: scaled(difference<D>(input.scrollSize[0], input.scrollBeyond), neckWidth),
+      },
       { parts: ["tailpiece", "tailGut"], depth: scaled(input.tailGut, stringRadius) },
       { parts: ["tailGut", "tailGutEnd"], depth: scaled(input.tailGut, stringRadius) },
       ...strings.flatMap(({ id }) => [
@@ -357,7 +353,7 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
         },
       ]),
     ],
-    places: strings.flatMap(({ id, across: place }) => {
+    places: strings.map(({ id, across: place }): IAutoMovieModelDeclaration.IGroup<D> => {
       const { bridgeAt, nutAt } = endsOf(place);
       const to = { part: null, offset: nutAt };
       /** The string's middle this far along the instrument. */
@@ -371,29 +367,32 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
         axes: "model" as const,
         facing: { out, along: { to } },
       });
-      return [
-        ...Array.from({ length: stops }, (_, k) => ({
-          id: `${id}Stop${k + 1}` as const,
-          at: {
-            ...on(alongNeck(1)),
-            spread: {
-              index: k + 1,
-              count: stops + 1,
-              to: { part: null, offset: bridgeAt },
-              space: { octave: 12 },
+      return {
+        count: { name: "stops", value: stops, least: 0, reason: "Each stop raises the pitch one semitone." },
+        index: "stop",
+        first: 1,
+        extra: 1,
+        beforeLast: {
+          sites: [{
+            id: `${id}Stop{stop}`,
+            at: {
+              ...on(alongNeck(1)),
+              spread: {
+                index: { dimension: "{stop}" },
+                count: sum<never>(stops, 1),
+                to: { part: null, offset: bridgeAt },
+                space: { octave: 12 },
+              },
             },
-          },
-        })),
-        {
-          id: `${id}Bow` as const,
-          at: on(
-            sum(
-              bridgeY,
-              scaled(0.5, difference(sum(stop, neckLength), boardLength)),
-            ),
-          ),
+          }],
         },
-      ];
+        atLast: {
+          sites: [{
+            id: `${id}Bow`,
+            at: on(sum(bridgeY, scaled(0.5, difference(sum(stop, neckLength), boardLength)))),
+          }],
+        },
+      };
     }),
     nutTop,
     nutY: alongNeck(1),
@@ -479,13 +478,7 @@ interface IBowedBody<D extends string> {
    * where the bow crosses it, midway between the bridge and the board's end.
    * Each has `+Y` out of the belly and `+X` along the string toward the nut.
    */
-  places: readonly Node<
-    IAutoMovieModelSite<
-      | `string${1 | 2 | 3 | 4}Stop${number}`
-      | `string${1 | 2 | 3 | 4}Bow`
-    >,
-    D
-  >[];
+  places: readonly IAutoMovieModelDeclaration.IGroup<D>[];
 
   /** The nut's upper edge off the ribs' middle and its place along the instrument. */
   nutTop: Bind<D>;

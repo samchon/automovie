@@ -23,6 +23,7 @@ import type { ILocked } from "./ILocked";
 import { holdLocks } from "./holdLocks";
 import { listStated } from "./listStated";
 import { releaseLocks } from "./releaseLocks";
+import { releasesAt } from "./releasesAt";
 import { stopsOfLocks } from "./stopsOfLocks";
 
 const LIFE = { start: 0, end: 4 };
@@ -68,6 +69,37 @@ function lay(timed: ITimed, locked: readonly ILocked[]): readonly IAutoMovieReso
 
 describe("A lock", (): void => {
   const { distance, angle } = TRIAL_SETTING.tolerance;
+
+  test("joint readers share declaration numbers and read each new clock and movement", () => {
+    const initial = time([lock("catch", "1", "3", ["h0"])]);
+    let visits = 0;
+    const statements = initial.staging.statements.map((one) =>
+      one.statement.type !== "instant" ? one : {
+        ...one,
+        get statement() {
+          ++visits;
+          return one.statement;
+        },
+      });
+    const timed = { ...initial, staging: { ...initial.staging, statements } };
+    const index = statements.findIndex(({ statement }) => statement.type === "lock");
+    visits = 0;
+    const first = holdLocks(timed, PIECES);
+    assert.equal(first[0]!.value, SPEED);
+    const once = visits;
+    assert.ok(once > 0);
+    const seconds = timed.schedule.seconds.slice();
+    seconds[statements[index]!.from] = 2;
+    const retimed = { ...timed, schedule: { ...timed.schedule, seconds } };
+    assert.equal(holdLocks(retimed, PIECES)[0]!.value, 2 * SPEED);
+    const paused = [{ ...PIECES[0]!, coordinates: [null, null], still: Float64Array.of(-3, 0) }];
+    assert.equal(holdLocks(timed, paused)[0]!.value, -3);
+    assert.deepEqual(releasesAt(timed, 0, LIFE), []);
+    assert.equal(visits, once);
+    const removed = { ...timed.staging, statements: statements.filter((_, i) => i !== index) };
+    assert.deepEqual(holdLocks({ ...timed, staging: removed }, PIECES), []);
+    assert.deepEqual(holdLocks(timed, PIECES), first);
+  });
 
   test("keeps the value that is there, and goes on from it until the next reading", (): void => {
     const timed: ITimed = time([lock("first", "1", "2", ["h0"]), lock("second", "3", "4", ["h0"])]);

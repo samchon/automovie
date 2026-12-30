@@ -2,28 +2,45 @@
 
 ## Model compiler boundary
 
-Trace each [role and choice](catalog.md#declaration-and-composition-coverage) from the family's SDK declarations through its public callers. Show where the author declares each variant and control and where the compiler derives the result.
+Show where the author declares each model variant and control and where the compiler derives the result.
 
-Name the template each preset fills. Use no template for garments or subjects without a matching relation.
+Name the [template](../construction/composition.md#write-a-preset) each preset fills. Use no template for garments or subjects without a matching relation.
 
-- For a reusable part, primitive, sketch or relation, give the units, local frame, input ranges and public outputs. Show how an independent caller binds or replaces it using only that interface.
-- For an assembly or whole model, trace each child, connection, joint, control, coupling and site to the public names it uses. Check explicit symmetries. Rotate the parent and verify that hinges turn about the port's local `+Y` and slides follow it.
+Follow each child, connection, joint, coupling and site by its public name. For a rigged actor, include the body plan, rest frames, axes and limits. Leave human figure generation to Human and actions and timing to Motions.
+
+A thing may expose its own surfaces, openings, fittings and fixed paths. Leave the place graph, world placement and routes of the whole thing to the caller and Environments. Independent rooms and floors inside a vehicle also belong to its place.
+
+For a way across a model, identify the caller's place anchors at `from` and `to`. Trace the model's ordered local points between them, its direction of travel and any joints that gate passage.
 
 ## No hidden calculation
 
-Trace each declaration through its API calls to the parts, dimensions, joints, materials and relations it states. Follow helpers, callbacks, choice tables and fallbacks.
+For a reusable part, primitive, sketch or relation, identify its units, local frame, input ranges and public outputs. Show how an independent caller binds or replaces it through that interface.
 
-Declare symbolic relations and constraints. Leave sampling, fitting, placement, meshing, mass integration, motion and clearance to their owners.
+For each public operation of a model, primitive or template, trace every role, choice, variant and control from its SDK declaration through its actual callers to the compiled result. Identify who consumes each returned value and the compiled result. Include callers and consumers in other packages.
 
-Mark `satisfied: false` for any [local domain calculation](../construction/principle.md#recognize-a-bypass) or hidden input repair.
+Follow calls and references through aliases, registrations, helpers, tables, callbacks and fallbacks. Report every untraced path, reference, caller or consumer.
 
-Verify that an inactive choice contributes no constraints, mass or usable sites and that a reference never overrides an explicit value.
+A builder may delegate to its own implementation. Compose other builders only through [permitted public APIs](../construction/files.md#primitive-and-template-bodies). Reject calls to another builder's private implementation even when they perform no calculation.
+
+Show where the builder selects, names and connects declarations. Identify the owner that evaluates each symbolic relation. Reject [local solutions](../construction/principle.md#recognize-a-bypass) and hidden input repairs. Verify that references preserve explicit values and inactive choices contribute no constraints, mass or usable sites.
+
+For models, trace dimensions, parts, materials, joints and constraints to public declarations. Leave sampling, placement, meshing, mass integration, motion and clearance to the compiler and engines.
+
+For garments and coverings, trace the [cut](../garments/composition.md), material, seams, openings, supports, closures and layer order to their declarations. Preserve the cut during fitting. Leave deformation and drape to the engines.
 
 ## Feature promise test
 
-Check [variation and cost](catalog.md#variation-and-cost) in the finished composition. Verify joint limits and contact sites. Check closure of the surface and mass when the model's use requires them.
+Exercise each relation through an independent caller and each control in the finished model. Audit [variation and cost](catalog.md#variation-and-cost) separately across the catalog.
 
-Exercise the relation through an independent caller and the assembled model through its controls, including coupled motion. Check fit, usable surfaces and travel at the limits and between them.
+Check fit, coupled motion, joint limits, travel, contact sites and usable surfaces at and between limits. Verify surface closure for closed solids and mass for uses that depend on it.
+
+Check explicit symmetries. Rotate the parent and verify that hinges turn about the port's local `+Y` and slides follow it. Move a receiving frame and check the attached part through its travel. Break a reference and verify the finding identifies the affected end.
+
+For a way, test travel in both directions through the public composition. Verify that exactly the declared directions pass when open. An omitted direction permits both. If joints gate the way, vary them and verify that closing the gate blocks travel.
+
+For paired fittings, match the sites, leaf order and motion on both sides of each entrance.
+
+For a [dressing](../garments/fit.md), check seam alignment, opening passage, support after release and requested coverage in each required closure state. Distinguish uncovered from unresolved areas. Check clearance against the wearer and between layers. Repeat after a layer change and on a second wearer with the same cuts.
 
 For optional, mirrored and repeated parts, verify presence, handedness, site frames and identity. Distinguish one unkeyed use, empty copies, keyed copies and repetition along a course. Reorder copies and verify their keys. Require rejection of simultaneous `copies` and `course`.
 

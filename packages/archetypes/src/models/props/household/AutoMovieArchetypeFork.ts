@@ -37,12 +37,17 @@ export namespace AutoMovieArchetypeFork {
     AutoMovieArchetypeFork.Affordance,
     HandToolDrawDimension
   > {
-    return dressModel(
-      createForkArchetype(params, seed),
-      detail,
-      CUTLERY_DRESSES.steel,
-      () => detailFork(params),
-    );
+    const model = createForkArchetype(params, seed);
+    if (detail !== "high") return model;
+    const { form, group } = detailFork(params);
+    const dressed = dressModel(model, detail, CUTLERY_DRESSES.steel);
+    return {
+      ...dressed,
+      groups: [
+        ...(dressed.groups ?? []),
+        { ...group, atFirst: { drawings: [{ part: "tines", form }] } },
+      ],
+    };
   }
 
   /** Precision `grip` near the tines and axial `face` at their positive-Y tip. */

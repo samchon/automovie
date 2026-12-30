@@ -19,7 +19,7 @@ export function signCase(name: string, sign: AutoMovieMotionSign.Name | AutoMovi
   const rides: boolean = near.lead === undefined && near.other === undefined && Object.keys(near.bends ?? {}).some((key) => /^(chest|spine)|Shoulder/.test(key));
   const moves = (one: AutoMovieBodySide): boolean => rides || (one === side ? near.lead !== undefined : (both ?? paired) || near.other !== undefined);
   const said = (): AutoMovieMotionSign.IPhrase.ISaid => {
-    const choice = { sign, times: { passes: 0, cycle: 0.5, keep: 1, back: 0.5, ...given.times, ...times } };
+    const choice = { sign, times: { passes: 0, cycle: 0.5, keep: 1, overlap: 0.2, back: 0.5, ...given.times, ...times } };
     assure(hasPoses(choice), () => `${name} needs a far pose for the requested passes`);
     return choice;
   };

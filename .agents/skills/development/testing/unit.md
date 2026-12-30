@@ -12,7 +12,7 @@ Start no host process or GPU rendering in a unit test.
 
 For each guarantee a change adds, repairs or risks, keep a test that proves it now and catches a specific future failure. Reuse existing cases that do both. Assert all relevant results, boundaries, ordered findings, state transitions and side effects that expose the failure to the caller. Leave implementation choices open.
 
-For a [repair](../repair.md#verification), confirm the test catches the original defect. For example, an error alone cannot prove that rejection preserved a value. Store the value, submit an invalid replacement, check the finding and read back the original.
+For a [repair](../repair.md#verification), confirm the test catches the original defect. To prove rejection preserves a value, store it, submit an invalid replacement, check the finding and read back the original.
 
 ## Cases
 
@@ -26,7 +26,9 @@ Cover distinct decisions, boundaries and interactions. Omit redundant combinatio
 
 ## Expectations
 
-Derive expectations independently by hand, from a closed form, invariant or conservation law, or from a published reference. Check approximation error against the [tolerance](../../optimization/solving.md#tolerance), never by deep equality. Check the required quality in the final result. Keep regression inputs and independent assertions when correcting a tolerance.
+Never weaken tests, stated tolerances, lint rules or quality gates to pass a check. Correct an unjustified test threshold only against an [independently established tolerance](../../optimization/solving.md#tolerance). Keep the regression inputs and independent assertions.
+
+Derive expectations independently by hand, from a closed form, invariant or conservation law, or from a published reference. Check approximation error against the tolerance, never by deep equality. Check the required quality in the final result.
 
 For spatial approximations, test errors just below, at and just above each limit. Check equivalent orientations, invariance under a common translation and zero reference sizes. Show a nonzero error within tolerance and [count the work saved](#work-count-guards) on the same input.
 
@@ -52,7 +54,9 @@ When sampling a prepared reader over time, compare it with a fresh reader at sev
 
 Put each suite beside its source as `<owner>.test.ts` or `<owner>.test.tsx`, with `assert` from `node:assert/strict` and the comparison helpers of `@automovie/config`. Assert the result a helper returns.
 
-Build inputs in memory from typed declarations. Where an operation needs real files, use a temporary folder outside the checkout and remove it in `finally`. Keep fixtures that several suites share in the package's `src/internal/test/`. Never put a fixture choice, a counter or another test-only parameter into production code.
+Build inputs in memory from typed declarations. Only when an operation requires real files, have the test process create them in its own temporary folder outside the checkout and remove that folder in `finally`.
+
+Keep fixture data and builders shared by several suites in the package's `src/internal/test/`. Never put a fixture choice, a counter or another test-only parameter into production code.
 
 Replace a module only at a process or external boundary. Call `vi.mock` and related mocking functions in the test file itself under the name `vi`.
 

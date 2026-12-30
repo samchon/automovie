@@ -1,11 +1,12 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { QuadrupedProportion } from "./QuadrupedProportion";
 
 /** A length of the body in metres, its fractions taken of `withers`. */
 export function measureQuadruped(
   length: QuadrupedProportion,
-  withers: number,
+  withers: IAutoMovieModelDeclaration.IBind<number, string>,
 ): IAutoMovieModelDeclaration.IBind<number, string> {
-  return typeof length === "number" ? length * withers : length;
+  return typeof length === "number" ? M.times(length, withers) : length;
 }

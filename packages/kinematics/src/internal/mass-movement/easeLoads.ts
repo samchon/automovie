@@ -13,6 +13,7 @@ import type { IMassLaid } from "./IMassLaid";
 import type { IMassLed } from "./IMassLed";
 import type { IMassPoint } from "./IMassPoint";
 import type { IMassStretch } from "./IMassStretch";
+import type { IMassTrack } from "./IMassTrack";
 import type { IMassWorld } from "./IMassWorld";
 import { readInnerRate } from "./readInnerRate";
 import { sortSeconds } from "./sortSeconds";
@@ -104,7 +105,10 @@ export function easeLoads(
   { seconds, read }: Pick<IMassLaid, "seconds" | "read">,
   leans: readonly boolean[],
   verticalSeconds: readonly number[] = seconds,
-): Pick<IMassLaid, "seconds" | "read" | "landings" | "releases"> {
+): IMassTrack & {
+  /** Fit the shear once the clock of the recorded mass is known. */
+  readonly atCuts?: (cuts: readonly number[]) => IMassTrack["read"];
+} {
   if (base || !(fall > 0)) return { seconds, read };
   const isBorne = (index: number): boolean => {
     const one: IMassStretch | undefined = stretches[index];
@@ -140,9 +144,30 @@ export function easeLoads(
         index,
       ) => edge + sign * length * shareAt(profile, index + 1))),
     ],
-    read: (second, side, bearer) => {
+    read: along(eased),
+    ...(eased.some(({ fit }) => fit) && {
+      atCuts: (cuts: readonly number[]) => along(eased.map((one) => {
+        if (!one.fit) return one;
+        const { edge, sign } = one;
+        let low = 0;
+        let high = cuts.length;
+        while (low < high) {
+          const mid = (low + high) >>> 1;
+          if (cuts[mid]! < edge) low = mid + 1;
+          else high = mid;
+        }
+        const next = cuts[low + sign];
+        if (cuts[low] !== edge || next === undefined) return one;
+        const lack = one.fit(sign * (next - edge));
+        return lack === one.lack ? one : { ...one, lack };
+      })),
+    }),
+  };
+
+  function along(edges: readonly IEased[]): IMassTrack["read"] {
+    return (second, side, bearer) => {
       let { place, rate }: IMassPoint = read(second, side, bearer);
-      for (const { edge, sign, length, lack, profile } of eased) {
+      for (const { edge, sign, length, lack, profile } of edges) {
         const v: number = (sign * (second - edge)) / length;
         if (v <= 0 || v >= 1) continue;
         const [way, pace]: readonly [number, number] = addedAt(v, profile);
@@ -150,8 +175,8 @@ export function easeLoads(
         rate = V.addScaled(rate, lack, sign * length * pace);
       }
       return { place, rate };
-    },
-  };
+    };
+  }
 
   /**
    * What is added on one side of an edge.
@@ -216,6 +241,7 @@ export function easeLoads(
       tolerance
     )
       return [];
+    let fit: IEased["fit"];
     const lack: Vector = leans[index]
       ? beside()
       : closing && !stretches[index]!.source.applied.length
@@ -223,7 +249,7 @@ export function easeLoads(
         : braking
           ? V.scale(change, y / change.y)
           : adjusted;
-    return [{ edge, sign, length, lack, profile, landing: sign > 0 && !braking }];
+    return [{ edge, sign, length, lack, profile, landing: sign > 0 && !braking, ...(fit && { fit }) }];
 
     /**
      * Keep the reaction parallel at both ends of the first cubic over a leaning support.
@@ -249,6 +275,15 @@ export function easeLoads(
         }
         if (seconds === verticalSeconds) break;
       }
+      // A calculated knot can merge into the edge. Keep the original
+      // height partition for the interior impulse and use only the
+      // retained neighbour for the shear of the written Hermite cubic.
+      const initial = shear(step, plain);
+      fit = (span) => Math.abs(span - step) <= near ? initial : shear(span, plain);
+      return initial;
+    }
+
+    function shear(step: number, plain: Vector): Vector {
       const dt: number = sign * step;
       if (edge + dt === edge) return plain;
       const next: IMassPoint = read(edge + dt, free!);
@@ -464,6 +499,9 @@ function addedAt(v: number, profile: typeof ADDED): readonly [way: number, rate:
 
 /** What is added beside one edge of a flight. */
 interface IEased {
+  /** Refit the edge acceleration to the duration of its recorded cubic. */
+  readonly fit?: (step: number) => Vector;
+
   readonly profile: typeof ADDED;
   /** The edge has zero initial reaction, with no reserved braking load. */
   readonly landing: boolean;

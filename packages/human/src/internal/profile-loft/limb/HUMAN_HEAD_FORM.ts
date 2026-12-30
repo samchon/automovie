@@ -57,10 +57,10 @@ export const HUMAN_HEAD_FORM: IHumanLimbForm = {
     // The source prints the difference between the sexes only, 1.6 mm on 84. The mean of both is the relief fitted to the skin.
     browRidge: { place: 2.192, direction: 73.3, height: 0.014, above: 0.14, below: 0.095, width: 16, paired: true, sex: { female: 0.55, male: 1.2 } },
     browTail: { place: 2.119, direction: 55.5, height: 0.003, above: 0.13, below: 0.11, width: 17, paired: true, sex: { female: 0.6, male: 1.4 } },
-    eyeSocket: { place: 2.058, direction: 66, height: -0.042, above: 0.105, below: 0.095, width: 14, paired: true, sex: { female: 0.9, male: 1.0 } },
+    eyeSocket: { place: 2.058, direction: 66, height: -0.034, above: 0.085, below: 0.095, width: 14, paired: true, sex: { female: 0.85, male: 1.0 } },
     // The wall of the nose falls back to the edge of the orbit at the inner end of the socket, to the depth that `measureHumanHead` holds.
-    // ESTIMATE: the form goes part of that way over the whole height up to the brow without stacking a deep circular pit onto `eyeSocket`.
-    innerSocket: { place: 2.066, direction: 80, height: -0.01, above: 0.095, below: 0.075, width: 12, paired: true },
+    // ESTIMATE: moderate medial orbital recess kept strictly inside the orbit so it does not pull a supraorbital frown hollow above the medial eye.
+    innerSocket: { place: 2.045, direction: 83, height: -0.028, above: 0.075, below: 0.08, width: 10, paired: true },
     // The base on which the nose stands. `drawHumanNose` draws the nose itself.
     noseBridge: { place: 2.002, direction: 90, height: 0.03, above: 0.103, below: 0.113, width: 6.9 },
     // Two low ridges that run apart from the columella to the peaks of the red, with a groove between them that is deepest over the red.

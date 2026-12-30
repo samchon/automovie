@@ -1,3 +1,4 @@
+import { readPieceBounds } from "../../../internal/test/archetypes/readPieceBounds";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -71,6 +72,32 @@ test("points the grip and the strike face down through the cork, which leads in 
       const port = fixture.port("shuttle", id);
       assertTriple(port.out, [0, -1, 0], `${id} faces down`);
       assert.ok(Math.abs(port.at[1] - height) <= 1e-12, `${id} height`);
+    }
+  } finally {
+    fixture.close();
+  }
+});
+
+test("every quill and vane reaches the same skirt circle", () => {
+  // A 25 mm radial increase and 60 mm rise give a 65 mm feather.
+  const shuttle = AutoMovieArchetypeShuttlecock.part({
+    corkHeight: 0.024, quillCircle: 0.02, skirtDiameter: 0.07, featherLength: 0.065,
+    seatDepth: 0.006, rootWidth: 0.002, vaneThickness: 0.001, vaneLength: 0.039,
+    vaneTipWidth: 0.012,
+  });
+  const fixture = openPartFixture({ shuttle });
+  try {
+    const scene = requireArchetypeFixture(fixture.compiler.parts.appearance("shuttle"));
+    const bounds = readPieceBounds(fixture.compiler, "shuttle");
+    for (const piece of ["quill", "vane"]) {
+      const parts = scene.parts.filter(({ id }) => id.includes(piece));
+      assert.equal(parts.length, 16);
+      const { min, max } = bounds(parts);
+      const rim: number = 0.035 + 0.0005 * 12 / 13;
+      assertTriple([min.x, max.y, max.z], [-rim, 0.084 + 0.0005 * 5 / 13, rim], piece);
+      assertTriple([max.x, min.y, min.z], [
+        rim, piece === "quill" ? 0.018 - 0.001 * 5 / 13 : 0.048 - 0.0005 * 5 / 13, -rim,
+      ], piece);
     }
   } finally {
     fixture.close();

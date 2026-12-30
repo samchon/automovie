@@ -8,6 +8,7 @@ import type { IClearanceWalk } from "./IClearanceWalk";
 import type { IPartBounds } from "./IPartBounds";
 import { boundBoxWidth } from "./boundBoxWidth";
 import { boundPartTravel } from "./boundPartTravel";
+import { deeperBreach } from "./deeperBreach";
 import { placeClearancePose } from "./placeClearancePose";
 import { preparePartBounds } from "./preparePartBounds";
 import { lowerSum } from "./lowerSum";
@@ -47,24 +48,6 @@ import type { IClearancePart } from "./IClearancePart";
 export function proveOverBox(walk: IClearanceWalk): boolean {
   const { props, links, pairs, closed, open, findings, work, shapes } = walk;
   const { slack, most, domain, resolution, empty, close } = props;
-  // Defer all multi-axis bound/scratch allocations until a non-zero pose budget is confirmed.
-  if (most < 1) {
-    const first: Float64Array = Float64Array.from(domain, (range) => range.from);
-    const last: Float64Array = Float64Array.from(domain, (range) => range.to);
-    if (empty !== undefined && empty(first, last)) return true;
-    for (const finding of findings) {
-      finding.admitted = true;
-      finding.least = -Infinity;
-      finding.spans.push({
-        from: first,
-        to: last,
-        least: -Infinity,
-        worst: null,
-        missed: UNREAD,
-      });
-    }
-    return false;
-  }
   const count: number = domain.length;
   /** The moves of the whole box, then those by each parameter alone. */
   const moves: readonly Float64Array[] = Array.from(
@@ -135,8 +118,12 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     return result;
   }
   /** By each entry of `moves` from there, first for each pair and then for each closed distance. */
-  const travels: readonly IPartBounds[] = moves.map((own, axis) =>
-    preparePartBounds([...pairs, ...closed], (part, common) =>
+  // Every axis uses the same (part, common carrier) slots. Only the
+  // movement and its per-box values differ.
+  const ordered = closed.length === 0 ? pairs : [...pairs, ...closed];
+  const travels: IPartBounds[] = [];
+  for (const [axis, own] of moves.entries()) {
+    const bound = (part: IClearancePart, common: number): number =>
       shapes !== undefined && !part.measured && activePose !== null
         ? axis === 0
           ? shapes.boxTravelOf(
@@ -175,9 +162,9 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
             own,
             scratch,
             turnsCheck,
-          ),
-    ),
-  );
+          );
+    travels.push(axis === 0 ? preparePartBounds(ordered, bound) : travels[0]!.fork(bound));
+  }
   const whole: IPartBounds = travels[0]!;
   /** The travel that settles each pair in the box that was read last, not above 0 when none does. */
   const rooms: Float64Array = new Float64Array(pairs.length);
@@ -228,7 +215,7 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     for (const bounds of travels) bounds.renew();
     /** What the travel of each closed distance may not reach if the box is to be dropped. */
     const misses: readonly number[] = closed.map(
-      (_, index) => Math.abs(readClosedDistance(closed, pose, index)) - open,
+      (_, index) => lowerSum(Math.abs(readClosedDistance(closed, pose, index)), -open),
     );
     // A measured distance can overflow, and an infinite one proves no opening.
     if (
@@ -260,7 +247,8 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     admitted ||= pose.counts;
     // A side that no number divides counts as fine.
     const fine: boolean = centre.every(
-      (value, k) => box.to[k]! - box.from[k]! <= resolution[k]! || value <= box.from[k]! || value >= box.to[k]!,
+      (value, k) => upperSum(box.to[k]!, -box.from[k]!) <= resolution[k]! ||
+        value <= box.from[k]! || value >= box.to[k]!,
     );
     const read: IRead = { box, pose, fine };
     const kept: number[] = last
@@ -392,8 +380,9 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       return true;
     }
     let { breach } = reading;
+    let excess = reading.far;
     // At the last a place that misses the gap is moved until it is admitted.
-    if (fine && breach === null && reading.far < upperSum(finding.deepest, -slack)) {
+    if (fine && !pose.counts && breach === null && reading.far < upperSum(finding.deepest, -slack)) {
       const near: IClearancePose | null = nearest(read);
       if (near !== null) {
         let nearPair = basePair;
@@ -416,14 +405,29 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
           work,
         );
         breach = there.breach;
+        excess = there.far;
+        // Closing a loop can move the sample into a neighbouring box.
+        // Its own admitted point is evidence, but not for this box.
+        if (breach && !near.at.every((value, k) => from[k]! <= value && value <= to[k]!)) {
+          finding.least = Math.min(finding.least, there.near);
+          finding.deepest = Math.min(finding.deepest, excess);
+          const deepest = deeperBreach(worst[index] ?? null, breach);
+          if (deepest === breach)
+            finding.spans.push({
+              from: near.at,
+              to: near.at,
+              least: lowerSum(there.near, nearPair.gap),
+              worst: breach,
+              missed: UNREAD,
+            });
+          worst[index] = deepest;
+          breach = null;
+        }
       }
     }
     if (breach !== null) {
-      const breachExcess: number = upperSum(breach.distance, -pairs[index]!.gap);
-      if (breachExcess < finding.deepest) {
-        finding.deepest = breachExcess;
-        worst[index] = breach;
-      }
+      finding.deepest = Math.min(finding.deepest, excess);
+      worst[index] = deeperBreach(worst[index] ?? null, breach);
     }
     let low: number = lowerSum(reading.near, -travel);
     const deepFloor: number = finding.deepest < 0 ? upperSum(finding.deepest, -slack) : 0;
@@ -463,10 +467,16 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     if (read.pose.counts) read.near = read.pose;
     else if (close === undefined) read.near = null;
     else {
-      const pose: IClearancePose = placeClearancePose(
-        walk,
-        close(read.pose.at, open),
-      );
+      // The closure solver may update its argument in place or return
+      // reusable scratch. Neither may overwrite a retained box centre.
+      const input = read.pose.at.slice();
+      const at: Float64Array = close(input, open);
+      if (at.length !== domain.length ||
+        !domain.every((range, k) => range.from <= at[k]! && at[k]! <= range.to)) {
+        read.near = null;
+        return null;
+      }
+      const pose: IClearancePose = placeClearancePose(walk, at === input ? at : at.slice());
       read.near = pose.counts ? pose : null;
     }
     admitted ||= read.near !== null;
@@ -490,7 +500,7 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     let across: number = 0;
     for (const [k, value] of centre.entries()) {
       if (value <= from[k]! || value >= to[k]!) continue;
-      const left: number = (to[k]! - from[k]!) / resolution[k]!;
+      const left: number = upperSum(to[k]!, -from[k]!) / resolution[k]!;
       // Beyond its resolution a side is halved only when no other one is left.
       const part: number = left <= 1
         ? 0
@@ -513,14 +523,20 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     all.fill(0);
     lowScratch.set(centre);
     highScratch.set(centre);
+    let varying = false;
     for (const [k, part] of parts.entries()) {
       const ck: number = centre[k]!;
       lowScratch[k] = from[k]!;
       highScratch[k] = to[k]!;
-      if (highScratch[k]! > lowScratch[k]!) {
-        props.vary(lowScratch, centre, halves[0]);
-        props.vary(centre, highScratch, halves[1]);
-      } else for (const half of halves) half.fill(0);
+      if (from[k]! === to[k]!) {
+        part.fill(0);
+        continue;
+      }
+      varying = true;
+      if (from[k]! < ck) props.vary(lowScratch, centre, halves[0]);
+      else halves[0].fill(0);
+      if (ck < to[k]!) props.vary(centre, highScratch, halves[1]);
+      else halves[1].fill(0);
       lowScratch[k] = ck;
       highScratch[k] = ck;
       for (const [at, value] of halves[0].entries()) {
@@ -529,19 +545,14 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
           value >= 0 && other >= 0 ? Math.max(value, other) : -1;
         part[at] = combined;
         if (at % 3 < 2)
-          all[at] = all[at]! < 0 || combined < 0 ? -1 : all[at]! + combined;
+          all[at] = all[at]! < 0 || combined < 0 ? -1 : upperSum(all[at]!, combined);
       }
     }
-    if (count === 0) return;
+    if (!varying) return;
     // How far a link stands from its turning point depends on all parameters together.
     props.vary(from, to, halves[0]);
     for (let at: number = 2; at < all.length; at += 3)
-      for (
-      const each of
-      moves
-    )
-      each[at] =
-      halves[0][at]!;
+      for (const each of moves) each[at] = halves[0][at]!;
   }
 }
 

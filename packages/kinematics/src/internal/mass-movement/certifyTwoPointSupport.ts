@@ -208,7 +208,7 @@ export function certifyTwoPointSupport(
   const balanced = forceErr <= 1e-11 * size &&
     momentErr <= 1e-11 * size * Math.max(1, length);
   const posErr: number = (momentErr + forceErr * length) / fyAbs;
-  return balanced && posErr >= 0 && posErr <= near;
+  return balanced && posErr >= 0 && posErr <= Math.min(near, question.tolerance ?? Infinity);
 }
 
 function verifyCorner(

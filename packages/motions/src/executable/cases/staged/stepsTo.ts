@@ -11,7 +11,7 @@ import { GROUND_TOP } from "./GROUND_TOP";
 /** `AutoMovieMotionWalk.onMarks` for the person `a`, who has stood since the begin of the staging. */
 export function stepsTo({ steps, ground = GROUND_TOP, ...way }: stepsTo.IWay): IAutoMovieStagingGroup {
   const defaultLift = limbsOf("a").leg(0.055);
-  const [first, ...rest] = steps.map(({ lift = defaultLift, ...step }): AutoMovieMotionWalk.IMark => ({ ...step, lift }));
+  const [first, ...rest] = steps.map(({ lift = defaultLift, leans = 0.5, ...step }): AutoMovieMotionWalk.IMark => ({ ...step, lift, leans }));
   return AutoMovieMotionWalk.onMarks({
     ...way, marks: [first!, ...rest], shared: walkSteps.SHARED, loads: walkSteps.LOAD, ground, location: here(), body: "a", stood: STAGE_START,
   });
@@ -41,7 +41,8 @@ export namespace stepsTo {
     /** Where each sole is at the begin, on something that moves. Where it was in the world when absent. */
     readonly rests?: AutoMovieMotionWalk.IMarks["rests"];
   }
-  export type IStep = Omit<AutoMovieMotionWalk.IMark, "lift" | "waits"> & { readonly lift?: sized.ILength; readonly waits?: number };
+  /** A step, 0.055 of a leg high with the hips half way between both feet at its landing, but for what it states. */
+  export type IStep = Omit<AutoMovieMotionWalk.IMark, "lift" | "leans" | "waits"> & { readonly lift?: sized.ILength; readonly leans?: number; readonly waits?: number };
 
   /** Seconds from the begin to the last landing. */
   export function lasts({ steps, seconds }: Pick<IWay, "steps" | "seconds">): number {

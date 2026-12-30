@@ -4,13 +4,11 @@ import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetyp
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeFootballFlag } from "../../models/sport/equipment/AutoMovieArchetypeFootballFlag";
 import { MEASURE as M } from "../authored-measures/MEASURE";
-import { builtCount } from "../authored-measures/builtCount";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { placedPort } from "../part-templates/placedPort";
-import { statedCounts } from "../part-templates/statedCounts";
 import { SPORT_COLORS } from "../sport-implements/SPORT_COLORS";
 
 type Measure = IStandingBodies.Measure;
@@ -34,16 +32,14 @@ export function declareFootballFlagPart(
   const massKg: Measure = input.massKg ?? 0.02;
   const colors = { ...SPORT_COLORS.footballFlag, ...input.colors };
 
-  const strips: number = builtCount(lengths, 1);
+  const strips = { dimension: "{strip.count}" };
   const belt = A.use(
     A.frame(
       { base: placedPort({ accepts: "both" }), mount: placedPort({}) },
       { mount: { frame: placedPort({}).frame, surface: { type: "point" } } },
     ),
   );
-  const counts = {
-    lengths: { count: lengths, least: 1, reason: "A flag hangs in one length at least." },
-  };
+  const count = { name: "lengths", value: lengths, least: 1, reason: "A flag hangs in one length at least." };
   const mount = A.ref("belt", "mount");
   const drop: Measure = { operator: "/", left: length, right: strips };
   const middle: Measure = M.times(-0.5, drop);
@@ -55,7 +51,7 @@ export function declareFootballFlagPart(
           cloth: {
             material: "fabric",
             color: colors.flag,
-            weight: { type: "allocated" },
+            weight: { type: "measured", kg: M.over(massKg, strips) },
             shape: { type: "box", width, height: drop, depth: thickness },
             at: [0, middle, 0],
             drawing: APPARATUS_DRESSES.sheetZ,
@@ -68,7 +64,11 @@ export function declareFootballFlagPart(
         sites: {
           // The middle of an even number of strips is the fold above the middle one.
           grip: {
-            at: [0, strips % 2 === 0 ? 0 : middle, 0],
+            at: [0, middle, 0],
+            surface: { type: "span", length: drop, radius: M.times(0.5, thickness) },
+          },
+          foldGrip: {
+            at: [0, 0, 0],
             surface: { type: "span", length: drop, radius: M.times(0.5, thickness) },
           },
           tip: {
@@ -80,36 +80,42 @@ export function declareFootballFlagPart(
       },
     },
   });
-  const held = {
-    mount,
-    grip: A.ref("strip", "grip", `${Math.floor(strips / 2) + 1}`),
-    tip: A.ref("strip", "tip", `${strips}`),
+  const grip = (name: string): IAutoMoviePartAssembly.IGroupBody => {
+    const held = A.ref("strip", name, "{strip}");
+    return { ports: { grip: held }, sites: { grip: held } };
   };
-  return statedCounts(
-    A.assemble({
-      base: "belt",
-      uses: {
-        belt,
-        strip: A.use(strip, {
-          course: {
-            count: strips,
-            least: 0,
-            first: 1,
-            chain: {
-              from: "lower",
-              to: "upper",
-              joint: { type: "hinge", range: [M.times(-1, fold), fold] },
-              control: "fold",
-            },
+  const tip = A.ref("strip", "tip", "{strip}");
+  return A.assemble({
+    base: "belt",
+    uses: { belt },
+    joins: {},
+    ports: { base: A.ref("belt", "base"), mount },
+    sites: { mount },
+    groups: [
+      {
+        index: "strip", count, first: 1,
+        atFirst: {
+          uses: {
+            strip: A.use(strip, {
+              course: {
+                count: lengths,
+                least: 1,
+                first: 1,
+                chain: {
+                  from: "lower",
+                  to: "upper",
+                  joint: { type: "hinge", range: [M.times(-1, fold), fold] },
+                  control: "fold",
+                },
+              },
+            }),
           },
-        }),
+        },
+        atMiddle: grip("grip"),
+        atLast: { ports: { tip }, sites: { tip } },
       },
-      joins: {},
-      ports: { base: A.ref("belt", "base"), ...held },
-      sites: held,
-      ...(strips === 0 ? {} : { totalKg: massKg }),
-    }),
-    "footballFlag",
-    counts,
-  );
+      // With an even number of strips, the next strip starts at the centre fold.
+      { index: "strip", count, first: 1, extra: 1, atMiddle: grip("foldGrip") },
+    ],
+  });
 }

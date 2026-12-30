@@ -2,6 +2,7 @@ import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/i
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
+import { sum } from "../../../internal/statement/sum";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -137,11 +138,16 @@ function stepsOf({ beat, opens, apart, beside, figures, rises = [], meter = 4, s
     const [first, ...others] = danced.map((place, index): danceWay.IStep => {
       const [to, before] = [place[person], danced[index - 1]?.[person] ?? { x: 0, z: 0, turn: 0 }];
       const side: AutoMovieBodySide = (index % 2 === 0) === (person === "a") ? "left" : "right";
-      const beatOfBar: number = ((place.n - 1) % meter) + 1;
+      const barBeat = (n: number): number => ((n - 1) % meter) + 1;
+      const beatOfBar: number = barBeat(place.n);
+      const last: IPlaces | undefined = danced[index - 1];
       const turned: number = ((((to.turn - before.turn) % 360) + 540) % 360) - 180;
       const up: boolean = rises.includes(beatOfBar);
       return {
+        until: danced[index + 2] === undefined ? null : `off beat${danced[index + 2]!.n}`,
         name: `beat${place.n}`, at: opens + (place.n - 1) * beat, side, foot: danceWay.footAt(side, to), ball: up, rises: up ? 0.032 : beatOfBar === 1 ? -0.043 : -0.022,
+        // The feet step in turn, so the one that stays is up where the beat before was one that rises.
+        bears: last !== undefined && rises.includes(barBeat(last.n)) ? "ToePads" : "Sole",
         // The body comes after the foot.
         hips: { x: before.x + LEANS * (to.x - before.x), z: before.z + LEANS * (to.z - before.z), turn: to.turn - (1 - LEANS) * turned },
       };
@@ -149,6 +155,17 @@ function stepsOf({ beat, opens, apart, beside, figures, rises = [], meter = 4, s
     return [first!, ...others];
   };
   return { a: of("a"), b: of("b") };
+}
+
+/** In these figures the leader starts left, the follower right, and the feet alternate. */
+function alternating(steps: ISteps, person: "a" | "b"): Pick<danceWay.ISteps, "opening" | "endFacing" | "steps"> {
+  const first: string = `off ${steps[0].name}`;
+  const second: string | null = steps[1] ? `off ${steps[1].name}` : null;
+  return {
+    steps,
+    opening: person === "a" ? { left: first, right: second } : { left: second, right: first },
+    endFacing: sum({ value: steps.at(-2)?.foot.turn ?? 0, factor: 0.5 }, { value: steps.at(-1)!.foot.turn ?? 0, factor: 0.5 }),
+  };
 }
 
 interface IDance {
@@ -174,7 +191,7 @@ function danced(name: string, { style, holds, offers, person, also }: IDance): I
   return companyCase(`dance-${name}`, {
     seconds: lasting + 0.5, persons: [{ id: "a", moves: true }, { id: "b", moves: true, at: { x: -2 * beside, y: 0, z: apart }, facing: 180, ...(person === undefined ? {} : { person }) }],
     does: () => [
-      ...(["a", "b"] as const).map((who) => danceWay.steps({ person: who, id: `${who} dances`, steps: steps[who], lift: 0.027, closes })),
+      ...(["a", "b"] as const).map((who) => danceWay.steps({ person: who, id: `${who} dances`, ...alternating(steps[who], who), lift: 0.027, closes })),
       ...[...holds, ...(offers === null ? [] : [["joins", joined] as const])].map(([id, held, until = lasting]) => AutoMovieMotionGrappling.hold({
         id, location: here(), from: BEGIN, holds: held, arrives: taken, loads: 0, lasts: until - 0.3 - taken, stance: UNSTATED, returns: [],
       })),
@@ -227,7 +244,7 @@ function alone(): IStagedCase {
       arrives: 0.55, lasts: steps.at(-1)!.at - 0.6,
       hands: { left: { at: SIDEWAYS, fingers: FINGERS.eased }, right: { at: { ...limbs.reach(0.241, 0.172, 0.552), fingers: { x: -1, y: 0, z: 0.2 }, palm: AXES.back }, fingers: FINGERS.eased } },
     }],
-    back: null, stands: () => [danceWay.steps({ steps, lift: 0.027 })],
+    back: null, stands: () => [danceWay.steps({ ...alternating(steps, "a"), lift: 0.027 })],
     also: [
       ...([["beat3", AXES.left], ["beat6", AXES.back], ["stood", AXES.ahead]] as const).map(([when, way]) => seen.past("sternum", "upperBack", way, `dances/${when}`, { least: limbs.leg(0.108) })),
     ],

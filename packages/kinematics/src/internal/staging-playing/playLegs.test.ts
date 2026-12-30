@@ -17,6 +17,7 @@ import { AutoMovieKinematicsMovementJoining } from "../../services/AutoMovieKine
 import { AutoMovieKinematicsMovementWriting } from "../../services/AutoMovieKinematicsMovementWriting";
 import { AutoMovieKinematicsStagingOpening } from "../../services/AutoMovieKinematicsStagingOpening";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
+import { InstantList } from "../staged-motion/InstantList";
 import { bindPasses } from "../test/bindPasses";
 import { playInLegs } from "../test/playInLegs";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
@@ -31,6 +32,7 @@ import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
+import { withTimed } from "../test/trial/withTimed";
 import type { IEditionLeg } from "./IEditionLeg";
 import { compileStagingMotion } from "./compileStagingMotion";
 import { draftWindow } from "./draftWindow";
@@ -110,6 +112,61 @@ describe("A loose run across a cancellation", (): void => {
       ],
     };
   }
+
+  test("a cut clips a nested hold without losing named clocks or emitting the cancelled contact", () => {
+    const base = falling(true);
+    const run = (cut: boolean) => playInLegs({
+      ...base,
+      statements: [
+        ...base.statements.slice(0, 3),
+        {
+          type: "group", id: "outer", ...(cut && { until: atMoment("cut") }),
+          statements: [{
+            type: "group", id: "inner", statements: [
+              momentAt("arrival", 0.75), momentAt("finish", 1),
+              {
+                type: "relation", id: "held", during: spanOf(atMoment("begin"), atMoment("arrival")),
+                a: onBody("pin"), b: onBody("stone"), meet: "frames",
+              },
+              {
+                type: "relation", id: "later", during: spanOf(atMoment("arrival"), atMoment("finish")),
+                a: onBody("pin"), b: onBody("stone"), meet: "frames",
+              },
+            ],
+          }],
+        },
+      ],
+    }).motion;
+    const whole = run(false);
+    const cut = run(true);
+    assert.deepEqual(cut.interval, { start: 0, end: 1 });
+    assert.deepEqual(cut.instants, whole.instants);
+    assert.deepEqual(cut.instants.filter(({ statement }) => statement.path[0] === "outer"), [
+      { statement: { path: ["outer", "inner", "arrival"], passes: [] }, second: 0.75 },
+      { statement: { path: ["outer", "inner", "finish"], passes: [] }, second: 1 },
+    ]);
+    const holds = (motion: typeof cut) => motion.relations.map(({ statement, interval }) =>
+      [statement.path.join("/"), interval.start, interval.end]);
+    assert.deepEqual(holds(whole), [["outer/inner/held", 0, 0.75], ["outer/inner/later", 0.75, 1]]);
+    assert.deepEqual(holds(cut), [["outer/inner/held", 0, 0.5]]);
+    assert.ok(cut.events.every(({ relation, second }) => relation === -1 || (relation === 0 && second <= 0.5)));
+    const childEvents = (motion: typeof cut) => motion.events
+      .filter(({ kind, statement }) => kind === "instant" && statement.path[0] === "outer")
+      .map(({ second }) => second);
+    assert.deepEqual(childEvents(whole), [0.75, 1]);
+    assert.deepEqual(childEvents(cut), []);
+  });
+
+  test("an undecided event keeps its own null clock and lends none to an action waiting on it", () => {
+    withTimed(stage([comes("unreached", 8), goes("waiting", "box", atMoment("unreached"), 3)]), ({
+      staging, schedule,
+    }) => {
+      const { instants } = new InstantList(staging, schedule, { start: 0, end: 4 });
+      assert.deepEqual(instants.filter(({ second }) => second === null), [
+        { statement: { path: ["unreached"], passes: [] }, second: null },
+      ]);
+    });
+  });
 
   test("what it could meet begins anew only when it is pushed", (): void => {
     const base = falling(true);
@@ -211,7 +268,7 @@ describe("A staging that is played from one decision to the next", (): void => {
     const run = (
       staging: IAutoMovieStaging,
       edition: readonly IEditionLeg[],
-      mode: "none" | "all" | "components" | "instants",
+      mode: "none" | "all" | "components" | "instants" | "prefix",
     ) => {
       const opened = AutoMovieKinematicsStagingOpening.read({ passes, staging, rig: () => assert.fail("Every rig is inline.") });
       assert.ok(opened.success);
@@ -232,7 +289,7 @@ describe("A staging that is played from one decision to the next", (): void => {
               for (const [index, { looks, solved }] of seen.entries()) {
                 if (mode === "instants") assert.equal(looks, earlier[index]!.looks);
                 else assert.equal(looks.size, 0);
-                assert.equal(solved.componentsOnly, true);
+                assert.equal(solved.componentsOnly, mode === "prefix" ? undefined : true);
                 assert.equal(solved.targets, earlier[index]!.solved.targets);
                 assert.equal(solved.spans, earlier[index]!.solved.spans);
                 assert.deepEqual(solved.folds, []);
@@ -276,6 +333,18 @@ describe("A staging that is played from one decision to the next", (): void => {
     assert.deepEqual(undone.findings, old.findings);
     assert.deepEqual(undone.played.checked.violations, old.played.checked.violations);
     assert.deepEqual(undone.played.checked.untested, old.played.checked.untested);
+    const earlier = stage([goes("first", "box", atMoment("half"), 1.3)]);
+    const later = { ...earlier, statements: [...earlier.statements, second.statements.at(-1)!] };
+    const prefix = cold(earlier);
+    const extended = run(later, prefix.legs, "prefix");
+    const restarted = cold(later);
+    const restored = run(earlier, extended.legs, "prefix");
+    for (const [actual, expected] of [[extended, restarted], [restored, prefix]] as const) {
+      assert.deepEqual(actual.motion, expected.motion);
+      assert.deepEqual(actual.findings, expected.findings);
+      assert.deepEqual(actual.played.checked.violations, expected.played.checked.violations);
+      assert.deepEqual(actual.played.checked.untested, expected.played.checked.untested);
+    }
     assert.deepEqual(run(first, old.legs, "all").motion, old.motion);
     const swapped = { ...first, bodies: [...first.bodies].reverse() };
     assert.deepEqual(run(swapped, old.legs, "none").motion, cold(swapped).motion);
@@ -486,10 +555,13 @@ describe("A staging that is played from one decision to the next", (): void => {
     assert.equal(cycleReads, 1);
     assert.equal(durationReads, 1);
 
-    // End-to-end playLegs guard: static choice leg skips draft on repeated `ends` calls,
-    // while a leg with an event drafts each state once, however often its end is asked.
+    // A choice or a clock event needs no draft to find its second.
+    // A measured event drafts each state at most once.
     for (const [label, stmts, expectDrafts] of [
       ["static-choice", [choice], false],
+      ["clock-event", [{
+        type: "instant", id: "byClock", at: { type: "event", that: { type: "after", moment: atMoment("half") } },
+      }], false],
       ["dynamic-event", [...half, goes("reaches", "box", atMoment("half way", 1), 3)], true],
     ] as const) {
       const currentStage = stage(stmts);

@@ -7,6 +7,7 @@
  *
  * @module
  */
+export { PLACEMENT_ACCURACY } from "../internal/built-environment-limits/PLACEMENT_ACCURACY";
 export { DIRECTION_NAMES } from "../internal/rig-reading/DIRECTION_NAMES";
 export { IDENTITY } from "../internal/rig-reading/IDENTITY";
 export type { IModelTree } from "../internal/rig-reading/IModelTree";

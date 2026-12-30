@@ -113,7 +113,7 @@ export namespace AutoMovieArchetypeGroomingBrush {
     readonly width?: PartMeasure;
     readonly bristle?: PartMeasure;
     readonly backThickness?: PartMeasure;
-    readonly massKg?: number;
+    readonly massKg?: PartMeasure;
     readonly material?: string;
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }

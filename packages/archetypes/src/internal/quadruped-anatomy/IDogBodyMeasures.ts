@@ -1,5 +1,5 @@
 /**
- * Source measurements, all centimetres; no body mass occurs in this table.
+ * Source measurements, in metres; no body mass occurs in this table.
  */
 export interface IDogBodyMeasures {
   /**

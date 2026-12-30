@@ -136,8 +136,12 @@ export function readGroundSpot(
   const levelRimMax: number = levelPlane && levelYsHi > 0 ? levelYsHi : 0;
 
   {
-    if (work.groundWalls?.ground !== ground)
-      work.groundWalls = prepareWalls(ground, rings, levelPlane);
+    if (work.groundWalls?.ground !== ground) {
+      const previous = work.groundWalls;
+      if (previous && work.overlaps.has(previous.ground))
+        (work.wallsByGround ??= new Map()).set(previous.ground, previous);
+      work.groundWalls = work.wallsByGround?.get(ground) ?? prepareWalls(ground, rings, levelPlane);
+    }
     const { edges, hasInfiniteEdge } = work.groundWalls;
     if (hasInfiniteEdge) minMagLo = 0;
     const stride: number = levelPlane ? LEVEL_EDGE_STRIDE : SLOPED_EDGE_STRIDE;

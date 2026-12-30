@@ -81,12 +81,6 @@ export function prepareBeamSway(
         axis: { ...axis },
       };
     const slopeScale: number = pressure * loadToSlope;
-    const slope = (ratio: number): number => {
-      const remaining: number = 1 - ratio;
-      const localRadius: number = remaining + taper * ratio;
-      const u: number = remaining / localRadius;
-      return slopeScale * (ratio / localRadius) * (1 + u + u * u);
-    };
     const slopeAtTip: number = slopeScale / taper;
     const stretch: number = AutoMovieGeometryMath.hypot(1, slopeAtTip);
     const displacement: number = pressure * loadToTip / stretch;
@@ -98,7 +92,13 @@ export function prepareBeamSway(
         direction,
         -displacement * (slopeAtTip / (stretch + 1)),
       ),
-      angle: (ratio) => AutoMovieGeometryMath.atan2(slope(checkRatio(ratio)), 1) * 180 / Math.PI,
+      angle: (ratio) => {
+        const remaining: number = 1 - checkRatio(ratio);
+        const localRadius: number = remaining + taper * ratio;
+        const u: number = remaining / localRadius;
+        const slope: number = slopeScale * (ratio / localRadius) * (1 + u + u * u);
+        return AutoMovieGeometryMath.atan2(slope, 1) * 180 / Math.PI;
+      },
       axis: { ...axis },
     };
   };
@@ -112,12 +112,14 @@ export function prepareBeamSway(
         ? 0
         : AutoMovieGeometryMath.atan2(pressure * loadToSlope / taper, 1) * 180 / Math.PI,
     });
+  if (loadToSlope === 0)
+    return bounded(() => bend(fallback, 0, fallback), 0);
   const transverse = (wind: IAutoMovieVector3): IAutoMovieVector3 =>
     Vector.addScaled(wind, direction, -Vector.dot(wind, direction));
   const spectrum: IWindSpectrum | undefined = field[windSpectrum]?.(midpoint);
   if (spectrum === undefined) {
-    // A beam that takes no load or has no mode of its own follows every load at once.
-    if (loadToSlope > 0 && beam.omega < Infinity) {
+    // A beam without a mode of its own follows every load at once.
+    if (beam.omega < Infinity) {
       const own: number = beam.omega / (2 * Math.PI);
       assumeWind(
         told,
@@ -158,24 +160,26 @@ export function prepareBeamSway(
       mean,
     );
   }
-  const modes: IWindSpectrum["harmonics"][number][] = spectrum.harmonics.map((
-    { amplitude, rate, phase },
-  ) => {
+  const { harmonics, along } = spectrum;
+  const modes = new Float64Array(3 * (harmonics.length / 4));
+  let peak: number = mean;
+  let next: number = 0;
+  for (let i: number = 0; i < harmonics.length; i += 4) {
+    const amplitude: number = harmonics[i]!;
+    const rate: number = harmonics[i + 2]!;
+    const phase: number = harmonics[i + 1]! * along + harmonics[i + 3]!;
     const { gain, lag } = respondBeamMode(beam, rate);
-    return {
-      // Linearize squared flow speed about its transverse mean.
-      amplitude: 2 * mean * amplitude * gain,
-      rate,
-      phase: phase + lag,
-    };
-  });
+    // Linearize squared flow speed about its transverse mean.
+    const load: number = 2 * mean * amplitude * gain;
+    modes[next++] = load;
+    modes[next++] = rate;
+    modes[next++] = phase + lag;
+    peak += Math.abs(load);
+  }
   return bounded((t) => {
     let pressure: number = mean;
-    for (const mode of modes)
-      pressure += mode.amplitude * AutoMovieGeometryMath.cos(mode.phase - mode.rate * t);
+    for (let i: number = 0; i < modes.length; i += 3)
+      pressure += modes[i]! * AutoMovieGeometryMath.cos(modes[i + 2]! - modes[i + 1]! * t);
     return bend(lateral, pressure, axis);
-  }, modes.reduce(
-    (sum, { amplitude }): number => sum + Math.abs(amplitude),
-    mean,
-  ));
+  }, peak);
 }

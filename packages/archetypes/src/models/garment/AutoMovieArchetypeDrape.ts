@@ -4,9 +4,8 @@ import type {
   IAutoMovieGarmentSite,
 } from "@automovie/interface";
 
-import { assembleGarment } from "../../internal/garment-assembly/assembleGarment";
 import { declareSling } from "../../internal/garment-cover/declareSling";
-import type { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
 
 /** Shoulder-supported sheets and strapped mounts. Add hardware on the named sites. */
 export namespace AutoMovieArchetypeDrape {
@@ -31,12 +30,12 @@ export namespace AutoMovieArchetypeDrape {
     location: IAutoMovieCompilerLocation | undefined,
     params: IDraft,
   ): D {
-    return assembleGarment(location, {
+    return G.draft(location, {
       id: params.cut.panel.id,
       density: params.density,
       fabric: params.fabric,
       spacing: params.spacing,
-      parts: [declareSling(params.cut)],
+      parts: [sling(params.cut)],
     });
   }
 }

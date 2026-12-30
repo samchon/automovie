@@ -38,6 +38,7 @@ import type { IEnvironmentState } from "./IEnvironmentState";
 import type { IModelBoxes } from "./IModelBoxes";
 import { appendSpaceLayout } from "./appendSpaceLayout";
 import { checkOpenRegionWaterLevels } from "./checkOpenRegionWaterLevels";
+import { checkPlacementSpans } from "./checkPlacementSpans";
 import { checkRegionOverlaps } from "./checkRegionOverlaps";
 import { environmentCouplings } from "./environmentCouplings";
 import { environmentFaults } from "./environmentFaults";
@@ -47,6 +48,7 @@ import { environmentPose } from "./environmentPose";
 import { environmentProps } from "./environmentProps";
 import { environmentShape } from "./environmentShape";
 import { applyTerrainBorders } from "./applyTerrainBorders";
+import { includeSpacePaths } from "./includeSpacePaths";
 import { prepareGroundShapes } from "./prepareGroundShapes";
 import { isUprightFrame } from "./isUprightFrame";
 import { joinEnvironmentLinks } from "./joinEnvironmentLinks";
@@ -112,6 +114,7 @@ export function environmentLayout(
   type Frame = IAutoMovieRigidTransform;
   type Path = IAutoMovieEnvironmentAnchor["path"];
   let step: IEntryFinding["step"] = "shape";
+  let hostReports: EnvironmentFault[] | undefined;
   const entries: Map<string, IAutoMovieEnvironmentEntry> = new Map();
   const pending: Set<string> = new Set();
   /** Why each entry that is left out is. */
@@ -191,6 +194,7 @@ export function environmentLayout(
     place,
     sites,
     modelSites,
+    ...(postures?.size && { poseAt, postureAt: (path: Path) => postures.get(qualify(path)) }),
     rooms: new Map(),
     landings,
     installations,
@@ -247,6 +251,7 @@ export function environmentLayout(
         )), false, { id: source.id, path, installations, actuators });
       }
       children.push(child);
+      includeSpacePaths(state.fixtures, path, child.fixtures);
       for (const prop of child.props)
         propPaths.set(prop.node, ["space", ...path, "layout"]);
       for (const [key, spaceId] of child.landings ?? []) landings.set(key, spaceId);
@@ -322,6 +327,12 @@ export function environmentLayout(
     }
     builder.couplings.push({ coupling: lowered.value, segments: ["couplings", i] });
   }
+  // Couplings can name a joint of a host fill. Place it before resolving the
+  // joint table, retaining the declaration order of coupling, light and cut findings.
+  const openings: EnvironmentFault[] = [];
+  hostReports = openings;
+  lowerHostOpenings(builder, source, root, entries, frames, spaces, digest, placements);
+  hostReports = undefined;
   environmentCouplings(builder, things);
   environmentLights(source, state, report, namespace ? (id) => qualify([id]) : undefined, 1,
     (id, part) => things.get(id)?.model.fixed.includes(part) ?? false);
@@ -329,10 +340,14 @@ export function environmentLayout(
   for (const link of source.links ?? [])
     declaredSpaceLinks.push(detachModelData<IAutoMovieEnvironmentSpaceLink>(link));
   if (spaceLinks) declaredSpaceLinks.push(...spaceLinks);
-  lowerHostOpenings(builder, source, root, entries, frames, spaces, digest, placements);
+  for (const fault of openings) report(fault);
   if (namespace) return state;
-  for (const [index, child] of children.entries())
-    appendSpaceLayout(state, placements, spaces, layouts![index]!.path, child, layouts![index]!.iterations);
+  const prototypes = state.instanceModels && children.some((child) => child.instanceModels?.length)
+    ? new Set(state.instanceModels.map(({ key }) => key)) : undefined;
+  for (const [index, child] of children.entries()) {
+    const { path, iterations } = layouts![index]!;
+    appendSpaceLayout(state, placements, spaces, path, child, iterations, prototypes);
+  }
   state.anchors.push(...anchors);
   const toRootFrame: (frame: Frame) => Frame = source.frame
     ? prepareCompose(source.frame)
@@ -382,8 +397,7 @@ export function environmentLayout(
   }
   if (declaredSpaceLinks.length > 0) {
     const anchorByKey = new Map<string, Frame>();
-    const port = (path: Path): string => path.map((part) =>
-      part.replaceAll("%", "%25").replaceAll("/", "%2F")).join("/");
+    const port = stationPathKey;
     for (const a of state.anchors) anchorByKey.set(port(a.path), a.frame);
     const occurrence = port([source.id]);
     const landing = (path: Path): string => builder.landings.get(qualify(path)) ?? qualify(path);
@@ -502,6 +516,12 @@ export function environmentLayout(
       }
     }
   }
+  // The incremental assembler checks its own entries after projecting them.
+  if (!watch) {
+    checkPlacementSpans(placements, extents, report);
+    for (const [index, child] of children.entries())
+      checkPlacementSpans(child.layout.placements, child.extents, report, ["space", ...layouts![index]!.path, "layout"]);
+  }
   const worldKey: string = digest(state.collisions);
   return {
     ...state,
@@ -540,7 +560,8 @@ export function environmentLayout(
   };
 
   function report(fault: EnvironmentFault): void {
-    hear(fault, false);
+    if (hostReports) hostReports.push(fault);
+    else hear(fault, false);
   }
 
   function hear(fault: EnvironmentFault, fatal: boolean): void {
@@ -574,14 +595,12 @@ export function environmentLayout(
 
   function qualify(path: Path): string {
     const full = namespace ? [namespace.id, ...namespace.path, ...path] : [source.id, ...path];
-    return full.map((s: string): string => s.replaceAll("%", "%25").replaceAll("/", "%2F")).join(
-      "/",
-    );
+    return stationPathKey(full);
   }
 
   function address(path: Path): string {
     const full = namespace ? [...namespace.path, ...path] : path;
-    return full.join("/");
+    return stationPathKey(full);
   }
 
   /**
@@ -609,8 +628,8 @@ export function environmentLayout(
   ): IEnvironmentInput.IModel {
     const model = pathValue(models, placedModelPath(id, ref));
     if (!model) {
-      const label: string = "part" in ref
-        ? (ref.part.type === "reference" ? ref.part.id : ref.part.type)
+      const label = !ref || typeof ref !== "object" ? undefined : "part" in ref
+        ? (ref.part?.type === "reference" ? ref.part.id : ref.part?.type)
         : ref.id;
       throw new EnvironmentFault([], `Missing placed model ${label}`,
         undefined, undefined, undefined, undefined, unavailable?.includes(id));
@@ -619,10 +638,14 @@ export function environmentLayout(
   }
 
   function currentModel(path: Path, model: IEnvironmentInput.IModel): IEnvironmentInput.IModel {
-    if (!postures || !posed) return model;
+    return poseAt(path, model) ?? model;
+  }
+
+  function poseAt(path: Path, model: IEnvironmentInput.IModel): IEnvironmentInput.IModel | undefined {
+    if (!postures || !posed) return undefined;
     const id = qualify(path);
     const posture = postures.get(id);
-    if (!posture) return model;
+    if (!posture) return undefined;
     const known = posed.get(id);
     if (known) return known;
     const value = environmentPose(model, posture.sample);
@@ -762,7 +785,7 @@ export function environmentLayout(
         rotation: joint.rest.rotation,
       };
       let frame = joint.parent ? prepareCompose(joints.get(joint.parent)!)(own) : own;
-      const values = model.state?.[joint.id];
+      const values = model.state && Object.hasOwn(model.state, joint.id) ? model.state[joint.id] : undefined;
       if (values) for (const [i, axis] of joint.axes.entries()) {
         const home = axis.home ?? 0;
         const delta = (values[i] ?? home) - home;
@@ -885,7 +908,7 @@ export function environmentLayout(
     const { surfaces, material, substances } = model.publication.model;
     for (const [part, shapes] of Object.entries(model.solids)) {
       const partAnchored: boolean = fixedSet !== undefined && fixedSet.has(part);
-      const surface = surfaces[part] ?? material;
+      const surface = Object.hasOwn(surfaces, part) ? surfaces[part] ?? material : material;
       for (const [index, shape] of shapes.entries())
         state.collisions.push(environmentShape(id, part, index, frame, shape, partAnchored, surface, substances));
     }

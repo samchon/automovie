@@ -3,11 +3,12 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
 import { rodBetween } from "../object-parts/rodBetween";
+import { caughtUntil } from "../rig-ties/caughtUntil";
 import type { IFirearmFlintlock } from "../stage-mechanisms/IFirearmFlintlock";
 import type { IPropPieces } from "../stage-prop-parts/IPropPieces";
-import { caughtBy } from "../stage-prop-parts/caughtBy";
 
-const { plus, less } = MEASURE;
+
+const { plus, less, times } = MEASURE;
 
 /**
  * A flintlock on the right of a gun's breech, its muzzle toward `+Z`.
@@ -24,69 +25,69 @@ const { plus, less } = MEASURE;
 export function flintlockPieces(
   lock: Readonly<IFirearmFlintlock>,
   hole: Readonly<Record<"y" | "z" | "flank", IObjectPart.Measure>>,
-  freed: number,
+  freed: IObjectPart.Measure,
 ): IPropPieces {
   const { side, jaw, spur, height, plate, depth, steel } = lock;
-  const at = (x: IObjectPart.Measure, y: number, z: number): IObjectPart.Point => [
+  const at = (x: IObjectPart.Measure, y: IObjectPart.Measure, z: IObjectPart.Measure): IObjectPart.Point => [
     x,
     plus(hole.y, y),
     plus(hole.z, z),
   ];
-  const head: IObjectPart.Point = at(-side, lock.rise + height, lock.frizzen);
+  const head: IObjectPart.Point = at(times(-1, side), plus(lock.rise, height), lock.frizzen);
   const thumb: IObjectPart.Point = at(
-    -side,
-    lock.rise + height + spur.up,
-    lock.frizzen - spur.back,
+    times(-1, side),
+    plus(plus(lock.rise, height), spur.up),
+    less(lock.frizzen, spur.back),
   );
   const cock = { matter: "steel", on: "cock" } as const;
   const frizzen = { matter: "steel", on: "frizzen" } as const;
   return {
     pieces: {
-      "lock-plate": boxPiece([plate, height, lock.cock + lock.frizzen], {
+      "lock-plate": boxPiece([plate, height, plus(lock.cock, lock.frizzen)], {
         matter: "steel",
-        at: at(less(-0.5 * plate, hole.flank), 0, 0.5 * (lock.frizzen - lock.cock)),
+        at: at(less(times(-0.5, plate), hole.flank), 0, times(0.5, less(lock.frizzen, lock.cock))),
       }),
       pan: boxPiece([lock.pan, depth, lock.pan], {
         matter: "steel",
-        at: at(-side, lock.rise, lock.pan),
+        at: at(times(-1, side), lock.rise, lock.pan),
       }),
       frizzen: boxPiece([lock.pan, height, steel], {
         ...frizzen,
-        at: at(-side, lock.rise + 0.5 * height, lock.frizzen),
+        at: at(times(-1, side), plus(lock.rise, times(0.5, height)), lock.frizzen),
       }),
-      cock: rodBetween(jaw, at(-side, 0, -lock.cock), head, cock),
+      cock: rodBetween(jaw, at(times(-1, side), 0, times(-1, lock.cock)), head, cock),
       spur: rodBetween(jaw, head, thumb, cock),
     },
     moves: {
       frizzen: {
         type: "hinge",
-        at: at(-side, lock.rise, lock.frizzen),
+        at: at(times(-1, side), lock.rise, lock.frizzen),
         turn: OBJECT_TURNS.Y_TO_POS_X,
         range: [0, lock.open],
       },
       cock: {
         type: "hinge",
-        at: at(-side, 0, -lock.cock),
+        at: at(times(-1, side), 0, times(-1, lock.cock)),
         turn: OBJECT_TURNS.Y_TO_NEG_X_ROLL,
         range: [0, lock.full],
       },
     },
     sites: {
       pan: {
-        at: at(-side, lock.rise + 0.5 * depth, lock.pan),
+        at: at(times(-1, side), plus(lock.rise, times(0.5, depth)), lock.pan),
         turn: OBJECT_TURNS.X_TO_POS_Z,
         surface: { type: "rectangle", width: lock.pan, depth: lock.pan },
         matter: "steel",
       },
       frizzen: {
         ...frizzen,
-        at: at(-side, lock.rise + 0.5 * height, lock.frizzen - 0.5 * steel),
+        at: at(times(-1, side), plus(lock.rise, times(0.5, height)), less(lock.frizzen, times(0.5, steel))),
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
         surface: { type: "rectangle", width: lock.pan, depth: height },
       },
       cock: { ...cock, at: head, surface: { type: "point" } },
-      spur: { ...cock, at: thumb, surface: { type: "span", length: 2 * jaw, radius: jaw } },
+      spur: { ...cock, at: thumb, surface: { type: "span", length: times(2, jaw), radius: jaw } },
     },
-    couplings: [caughtBy("cock", "trigger", freed, [lock.full])],
+    couplings: [caughtUntil<string>("cock", "trigger", freed, [lock.full])],
   };
 }

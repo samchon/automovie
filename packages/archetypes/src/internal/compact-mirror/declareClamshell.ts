@@ -46,8 +46,8 @@ export function declareClamshell<Id extends string>(
 ): IClamshell<Id> {
   const { knuckle, ...build } = { ...CLAMSHELL_BUILD, ...made };
   const colors = { ...COMPACT_MIRROR_COLORS.clamshellCompact, ...chosen };
-  const near: number = knuckle.width / 2 + knuckle.play;
-  const far: number = near + knuckle.width;
+  const near = sum<never>(scaled<never>(0.5, knuckle.width), knuckle.play);
+  const far = sum<never>(near, knuckle.width);
   const diameter = quantity<Dimension>("diameter");
   const thickness = quantity<Dimension>("thickness");
   const radius = scaled(0.5, diameter);
@@ -62,7 +62,7 @@ export function declareClamshell<Id extends string>(
     -1,
     sum<Dimension>(radius, scaled(knuckle.behind, chamfer)),
   );
-  const leafFront = scaled(knuckle.leaf - 1, radius);
+  const leafFront = scaled(difference<never>(knuckle.leaf, 1), radius);
   const tabWidth = scaled(build.tab, diameter);
   const knuckles: readonly {
     readonly id: "hingeLeft" | "hingeRight" | "hingeLid";
@@ -78,25 +78,28 @@ export function declareClamshell<Id extends string>(
     },
     {
       id: "hingeRight",
-      from: scaled(-far, radius),
-      to: scaled(-near, radius),
+      from: scaled(scaled<never>(-1, far), radius),
+      to: scaled(scaled<never>(-1, near), radius),
       leafFoot: difference(half, chamfer),
     },
     {
       id: "hingeLid",
-      from: scaled(-knuckle.width / 2, radius),
-      to: scaled(knuckle.width / 2, radius),
+      from: scaled(scaled<never>(0.5, scaled<never>(-1, knuckle.width)), radius),
+      to: scaled(scaled<never>(0.5, knuckle.width), radius),
       leafFoot: half,
     },
   ];
   const constraints: IAutoMovieModelConstraint<Dimension>[] = [
     {
-      terms: { thickness: 2 * build.chamfer, diameter: -0.5 * knuckle.leaf },
+      terms: {
+        thickness: scaled<never>(2, build.chamfer),
+        diameter: scaled<never>(-0.5, knuckle.leaf),
+      },
       minimum: 0,
       reason: "The case's wall holds the hinge.",
     },
     {
-      terms: { diameter: 0.5, thickness: -3 * build.chamfer },
+      terms: { diameter: 0.5, thickness: scaled<never>(-3, build.chamfer) },
       minimum: 0,
       reason: "The rim leaves a mirror inside it.",
     },
@@ -251,7 +254,7 @@ export function declareClamshell<Id extends string>(
       parent: {
         part: "lidRim",
         align: { y: "max", z: "max" },
-        offset: { z: scaled(-build.tabRoot, radius) },
+        offset: { z: scaled(scaled<never>(-1, build.tabRoot), radius) },
       },
       child: { part: "tab", align: { y: "max", z: "min" } },
     },

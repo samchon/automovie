@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeSculptingStand } from "../../models/props/househ
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
@@ -14,7 +15,7 @@ type Dimension = AutoMovieArchetypeSculptingStand.Dimension;
 
 /** The estimated law of the lesser size whose author states none. */
 const LAWS = {
-  rimLength: scaled<Dimension>(2 / 7, { dimension: "discDiameter" }),
+  rimLength: scaled<Dimension>(quotient<never>(2, 7), { dimension: "discDiameter" }),
 } as const;
 
 /** A round base, a column and a disc that turns freely on it. */

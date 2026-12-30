@@ -11,6 +11,7 @@ import { BED_BUILD } from "./BED_BUILD";
 import { BED_UNITS } from "./BED_UNITS";
 import type { IBedInputs } from "./IBedInputs";
 import { MATTRESS_SIZES } from "./MATTRESS_SIZES";
+import { sum } from "../authored-measures/sum";
 
 type Option = IAutoMovieModelOption<IBedInputs.Dimension>;
 
@@ -125,7 +126,7 @@ export function drawBed(
           constraints: [
             {
               terms: { height: 1, thickness: -1, footHeight: -1 },
-              minimum: build.sideBoardDrop + build.leastBase,
+              minimum: sum<never>(build.sideBoardDrop, build.leastBase),
               reason: "The base keeps its depth between feet and mattress.",
             },
           ],

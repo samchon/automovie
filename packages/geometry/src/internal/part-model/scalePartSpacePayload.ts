@@ -40,7 +40,7 @@ export function scalePartSpacePayload(
     };
   }
   const layout = space.layout !== undefined
-    ? (scaleLayoutNode(space.layout, scale, undefined, false) as IAutoMoviePartSpace.Layout)
+    ? (scaleLayoutNode(space.layout, scale, undefined) as IAutoMoviePartSpace.Layout)
     : undefined;
   const places: readonly IAutoMoviePartPlacement[] = space.places.map((place) =>
     scalePlacement(place, scale),
@@ -221,7 +221,7 @@ function scaleOpening(
   scale: number,
 ): IAutoMoviePartOpening {
   if ("type" in opening.cut) {
-    const { width, height } = opening.cut;
+    const { width, height, sill } = opening.cut;
     return {
       ...opening,
       use: scalePartUse(opening.use, scale),
@@ -229,6 +229,7 @@ function scaleOpening(
         type: "rectangle",
         width: typeof width === "number" ? width * scale : width,
         height: typeof height === "number" ? height * scale : height,
+        ...(sill !== undefined && { sill: typeof sill === "number" ? sill * scale : sill }),
       },
     };
   }
@@ -541,7 +542,7 @@ function scaleLayoutNode(
   node: unknown,
   scale: number,
   inheritedMetre: boolean | undefined,
-  inLiteralMap: boolean,
+  literalLevels: number = 0,
 ): unknown {
   if (typeof node === "number") {
     return inheritedMetre === true ? node * scale : node;
@@ -552,7 +553,7 @@ function scaleLayoutNode(
     let out: unknown[] | undefined;
     for (let i: number = 0; i < node.length; ++i) {
       const item = node[i];
-      const mapped = scaleLayoutNode(item, scale, inheritedMetre, false);
+      const mapped = scaleLayoutNode(item, scale, inheritedMetre);
       if (out !== undefined) out[i] = mapped;
       else if (!Object.is(mapped, item)) {
         out = node.slice(0, i);
@@ -562,14 +563,13 @@ function scaleLayoutNode(
     return out ?? node;
   }
   const record = node as Readonly<Record<string, unknown>>;
-  if (inLiteralMap) {
-    // Literal string-keyed maps (`furnishing.overrides`, `object.anchors`) hold user keys such as
-    // `"part"`, `"copies"`, `"seed"`, or `"rotation"` that must never be treated as schema fields.
+  if (literalLevels > 0) {
+    // Names such as "part" and "seed" have no schema meaning inside a map.
     let out: Record<string, unknown> | undefined;
     const entries = Object.entries(record);
     for (let i: number = 0; i < entries.length; ++i) {
       const [key, value] = entries[i]!;
-      const mapped = scaleLayoutNode(value, scale, undefined, false);
+      const mapped = scaleLayoutNode(value, scale, undefined, literalLevels - 1);
       if (out !== undefined) setOwnProperty(out, key, mapped);
       else if (!Object.is(mapped, value)) {
         out = copyPrefix(entries, i);
@@ -657,14 +657,15 @@ function scaleLayoutNode(
       }
       continue;
     }
-    // `furnishing.overrides` and `object.anchors` are literal-keyed maps whose values hold metric fields.
-    if (
-      (key === "overrides" || key === "anchors") &&
-      value !== null &&
-      typeof value === "object" &&
-      !Array.isArray(value)
-    ) {
-      const mapped = scaleLayoutNode(value, scale, undefined, true);
+    // Rows select a group and then a piece. Outlines select only a station.
+    let levels: number = 0;
+    if (key === "overrides" || key === "anchors") levels = 1;
+    else if (key === "byKey") {
+      if (record.type === "outline") levels = 1;
+      else if (Array.isArray(record.keys) && Array.isArray(record.pieces)) levels = 2;
+    }
+    if (levels && value !== null && typeof value === "object" && !Array.isArray(value)) {
+      const mapped = scaleLayoutNode(value, scale, undefined, levels);
       if (out !== undefined) setOwnProperty(out, key, mapped);
       else if (!Object.is(mapped, value)) {
         out = copyPrefix(entries, i);
@@ -689,7 +690,7 @@ function scaleLayoutNode(
     } else {
       childMetre = inheritedMetre;
     }
-    const mapped = scaleLayoutNode(value, scale, childMetre, false);
+    const mapped = scaleLayoutNode(value, scale, childMetre);
     if (out !== undefined) setOwnProperty(out, key, mapped);
     else if (!Object.is(mapped, value)) {
       out = copyPrefix(entries, i);

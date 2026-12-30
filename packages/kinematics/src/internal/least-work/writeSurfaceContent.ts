@@ -9,6 +9,7 @@ import type {
 import type { IContent } from "./IContent";
 import type { IProblemImage } from "./IProblemImage";
 import { mapDirection } from "./mapDirection";
+import { problemValue } from "./problemValue";
 
 /**
  * Write the surface of a site in the axes of its frame. `false` when it has no image, as a
@@ -32,11 +33,10 @@ export function writeSurfaceContent(
     for (const point of points) part.place(point);
   };
   const writeClosed = (points: readonly IAutoMovieVector3[]): void => {
-    if (content.step === undefined || points.length <= 1) {
-      content.least(turnsOf(points).map(writeWay));
+    if (points.length <= 1) {
+      content.least([writeWay(points)]);
       return;
     }
-    const step: number = content.step;
     const n: number = points.length;
     const mapped: IAutoMovieVector3[] = new Array(n);
     const labels: string[] = new Array(n);
@@ -44,7 +44,7 @@ export function writeSurfaceContent(
     for (let i: number = 0; i < n; ++i) {
       const p: IAutoMovieVector3 = mapDirection(hand, side, points[i]!);
       mapped[i] = p;
-      const label: string = `${Math.round(p.x / step) + 0} ${Math.round(p.y / step) + 0} ${Math.round(p.z / step) + 0} `;
+      const label: string = `${problemValue(p.x)} ${problemValue(p.y)} ${problemValue(p.z)} `;
       labels[i] = label;
       if (minLabel === undefined || label < minLabel) minLabel = label;
     }
@@ -105,20 +105,9 @@ export function writeSurfaceContent(
       ): boolean => link.id === on.id)!.solids.find(
         (one): boolean => one.id === surface.solid,
       )!;
-      content.text(JSON.stringify(solid));
+      content.text(problemValue(solid));
       return true;
     }
   }
 }
 
-/** The same closed way from each of its corners and in both senses. */
-function turnsOf(
-  points: readonly IAutoMovieVector3[],
-): readonly (readonly IAutoMovieVector3[])[] {
-  return [points, [...points].reverse()].flatMap((way) =>
-    way.map((_, first: number): readonly IAutoMovieVector3[] => [
-      ...way.slice(first),
-      ...way.slice(0, first),
-    ]),
-  );
-}

@@ -60,20 +60,23 @@ export function shareHumanRings(
   const threshold: number = 1 - resolution;
   const chosenPart: Int32Array = new Int32Array(vertexCount).fill(-1);
   const chosenWhole: Float64Array = new Float64Array(vertexCount);
+  const firstSlot: Int32Array = new Int32Array(vertexCount).fill(-1);
+  const knownMaps: (Map<number, number> | undefined)[] = new Array(vertexCount);
+  const knownVertices: number[] = [];
   for (let v: number = 0; v < vertexCount; ++v) {
     const bone: string | undefined = bones.get(v);
     if (bone !== undefined) {
       const part: number = partOf(bone);
       chosenPart[v] = part;
       chosenWhole[v] = partSums[part]![v]!;
-      known.set(v, new Map());
+      knownVertices.push(v);
     } else {
       for (let part: number = 0; part < partCount; ++part) {
         const sum: number = partSums[part]![v]!;
         if (sum > threshold) {
           chosenPart[v] = part;
           chosenWhole[v] = sum;
-          known.set(v, new Map());
+          knownVertices.push(v);
           break;
         }
       }
@@ -81,21 +84,63 @@ export function shareHumanRings(
   }
 
   // Populate normalized shares in slot-major order (ascending slot order per vertex).
+  // Vertices whose entire chosen-part weight comes from a single bone reuse one
+  // shared read-only unit map per slot instead of allocating a Map per vertex.
+  const unitMaps: (Map<number, number> | undefined)[] = new Array(weights.length);
+  const firstWeight: Float64Array = new Float64Array(vertexCount);
   for (let slot: number = 0; slot < weights.length; ++slot) {
     const part: number = partOfSlot[slot]!;
     const col: ArrayLike<number> = weights[slot]!;
     for (let v: number = 0; v < vertexCount; ++v) {
       if (chosenPart[v] !== part) continue;
       const w: number = col[v]!;
-      if (w > 0) known.get(v)!.set(slot, w / chosenWhole[v]!);
+      if (!(w > 0)) continue;
+      const prior: number = firstSlot[v]!;
+      if (prior === -1) {
+        firstSlot[v] = slot;
+        firstWeight[v] = w;
+      } else {
+        let map: Map<number, number> | undefined = knownMaps[v];
+        const whole: number = chosenWhole[v]!;
+        if (map === undefined) {
+          map = new Map([[prior, firstWeight[v]! / whole]]);
+          knownMaps[v] = map;
+        }
+        map.set(slot, w / whole);
+      }
     }
   }
 
-  // A ring vertex with zero heat on its own part falls back to its assigned bone.
-  for (const [v, bone] of bones.entries()) {
-    const shares = known.get(v);
-    if (shares !== undefined && shares.size === 0)
-      shares.set(slotOf.get(bone)!, 1);
+  const unitMapOf = (slot: number): Map<number, number> => {
+    let map: Map<number, number> | undefined = unitMaps[slot];
+    if (map === undefined) {
+      map = new Map([[slot, 1]]);
+      unitMaps[slot] = map;
+    }
+    return map;
+  };
+  for (let i: number = 0; i < knownVertices.length; ++i) {
+    const v: number = knownVertices[i]!;
+    const multi: Map<number, number> | undefined = knownMaps[v];
+    if (multi !== undefined) {
+      known.set(v, multi);
+      continue;
+    }
+    const single: number = firstSlot[v]!;
+    if (single >= 0) {
+      const normalized: number = firstWeight[v]! / chosenWhole[v]!;
+      known.set(
+        v,
+        normalized === 1 ? unitMapOf(single) : new Map([[single, normalized]]),
+      );
+      continue;
+    }
+    // A ring vertex with zero heat on its own part falls back to its assigned bone.
+    const assigned: string | undefined = bones.get(v);
+    known.set(
+      v,
+      assigned !== undefined ? unitMapOf(slotOf.get(assigned)!) : new Map(),
+    );
   }
   return known;
 }

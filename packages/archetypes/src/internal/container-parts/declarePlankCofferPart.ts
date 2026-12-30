@@ -32,7 +32,7 @@ export function declarePlankCofferPart(
     left: width,
     right: depth,
   });
-  const rim: Measure = scaled<string>(1 - build.lid, height);
+  const rim: Measure = scaled<string>(difference<never>(1, build.lid), height);
   const box = {
     width: scaled<string>(build.bodyWidth, width),
     height: rim,

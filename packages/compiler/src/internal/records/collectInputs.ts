@@ -22,6 +22,8 @@ export function collectInputs(
   record: IRecord,
   known: Map<IRecord, IBasis>,
 ): readonly IRead[] | null {
+  // Flattening removes the inline declaration and the finding that belongs to it.
+  if (record.inlineAdmissions) return null;
   const result = new Map<string, IRead>();
   const pending: {
     readonly next: ReturnType<IBasis["reads"]["entries"]>;
@@ -70,9 +72,19 @@ export function collectInputs(
     let basis = known.get(from);
     if (basis === undefined || basis.edges !== from.edges) {
       const reads = new Map<string | number, IRead | null | { record: IRecord; roots: readonly string[] }>();
+      // Flattened reads cannot distinguish an embedded dependency from
+      // its child value or represent a refusal on a retained input.
+      if (from.observesTrace || from.retry) reads.set(reads.size, null);
       for (const edge of from.edges) {
         const inner = edge.inner;
         if (edge.type === "record") {
+          // No flattened set of current leaves can stand for a version of
+          // a child that the parent did not consume.
+          if (edge.record.released || edge.record.version !== edge.version ||
+              edge.record.serial !== edge.serial) {
+            reads.set(reads.size, null);
+            break;
+          }
           reads.set(reads.size, { record: edge.record, roots: inner.map(({ key }) => key) });
           continue;
         }

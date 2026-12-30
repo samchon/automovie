@@ -62,24 +62,24 @@ export function evaluateSectionSegments(
 
   let maxRadialError: number = 0;
   let worstRadialAngle: number = 0;
-  if (section.expectedRadius !== undefined) {
-    for (let i: number = 0; i < fineCount; ++i) {
-      const radius: number | null = fineSamples[i]!;
-      const angle: number = (2 * Math.PI * i) / fineCount;
-      const expected: number = section.expectedRadius(angle);
+  for (const samples of [coarseSamples, fineSamples]) {
+    for (let i: number = 0; i < samples.length; ++i) {
+      const radius: number | null = samples[i]!;
+      const angle: number = (2 * Math.PI * i) / samples.length;
       if (radius === null) {
         findings.push({
           stage,
           kind: "missingPart",
           side: section.side,
           feature: section.feature,
-          detail: `Physical section ray at ${((angle * 180) / Math.PI).toFixed(1)} deg missed the surface.`,
+          detail: `Physical section ray ${i} of ${samples.length} at ${((angle * 180) / Math.PI).toFixed(1)} deg missed the surface.`,
           measured: 0,
-          limit: expected,
+          limit: 1,
         });
         return findings;
       }
-      const err: number = Math.abs(radius - expected);
+      if (section.expectedRadius === undefined) continue;
+      const err: number = Math.abs(radius - section.expectedRadius(angle));
       if (err > maxRadialError) {
         maxRadialError = err;
         worstRadialAngle = angle;
@@ -97,17 +97,20 @@ export function evaluateSectionSegments(
     section.curvatureTolerance !== undefined &&
     (fineDerivs.maxCurvature > section.curvatureTolerance ||
       coarseDerivs.maxCurvature > section.curvatureTolerance);
-  const spacingSlopeGap: number = Math.abs(fineDerivs.maxSlope - coarseDerivs.maxSlope);
+  const spacingGap: number = Math.max(
+    Math.abs(fineDerivs.maxSlope - coarseDerivs.maxSlope),
+    Math.abs(fineDerivs.maxCurvature - coarseDerivs.maxCurvature),
+  );
   const hasSpacingJump: boolean =
     section.spacingStabilityTolerance !== undefined &&
-    spacingSlopeGap > section.spacingStabilityTolerance;
+    spacingGap > section.spacingStabilityTolerance;
 
   if (hasShelfSlope || hasShelfCurvature || hasSpacingJump) {
     const measured: number = hasShelfCurvature
       ? Math.max(fineDerivs.maxCurvature, coarseDerivs.maxCurvature)
       : hasShelfSlope
         ? Math.max(fineDerivs.maxSlope, coarseDerivs.maxSlope)
-        : spacingSlopeGap;
+        : spacingGap;
     const limit: number = hasShelfCurvature
       ? section.curvatureTolerance!
       : hasShelfSlope
@@ -122,7 +125,8 @@ export function evaluateSectionSegments(
       measured,
       limit,
     });
-  } else if (
+  }
+  if (
     section.expectedRadius !== undefined &&
     maxRadialError > section.positionTolerance
   ) {

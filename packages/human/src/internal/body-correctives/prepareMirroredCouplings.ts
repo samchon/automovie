@@ -27,9 +27,25 @@ export function prepareMirroredCouplings(
       for (const name of names) {
         let own = definitions.get(name);
         if (!own) definitions.set(name, own = new Map());
-        if (name.startsWith("left"))
-          reflected ??= JSON.stringify(entry, (_key, value: unknown) =>
-            typeof value === "string" ? mirrorBoneName(value) ?? value : value);
+        if (name.startsWith("left")) {
+          if (reflected === undefined) {
+            // A swing coupling's `from` direction sits in the joint's local frame,
+            // so sagittal reflection negates its Z component (normalizing -0 to 0).
+            const mirroredEntry: IAutoMovieRigCoupling =
+              entry.type === "swing"
+                ? {
+                    ...entry,
+                    from: {
+                      x: entry.from.x,
+                      y: entry.from.y,
+                      z: entry.from.z === 0 ? 0 : -entry.from.z,
+                    },
+                  }
+                : entry;
+            reflected = JSON.stringify(mirroredEntry, (_key, value: unknown) =>
+              typeof value === "string" ? mirrorBoneName(value) ?? value : value);
+          }
+        }
         const key = name.startsWith("left") ? reflected! : direct;
         own.set(key, (own.get(key) ?? 0) + 1);
       }

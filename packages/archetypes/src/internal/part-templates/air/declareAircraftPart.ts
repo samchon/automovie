@@ -1,6 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeAircraft as Aircraft } from "../../../models/vehicles/air/AutoMovieArchetypeAircraft";
+import { AIRCRAFT_SIDES } from "../../aircraft-geometry/AIRCRAFT_SIDES";
+import { product } from "../mechanism/product";
 import type { IPartMember } from "../mechanism/IPartMember";
 import { CLEAR_PANE } from "../mechanism/CLEAR_PANE";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -60,7 +62,7 @@ function airframe(
   size: Readonly<Record<"length" | "span" | "height" | "wingArea", PartMeasure>>,
   ratio: Readonly<Record<Aircraft.FormDimension, number>>,
   build: Aircraft.IBuild,
-  totalKg: number,
+  totalKg: PartMeasure,
   drawings: Aircraft.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const { propeller, wheelbase, skin, door, seat, panel, yoke, pedals, surfaces, fittings } = build;
@@ -79,31 +81,31 @@ function airframe(
   const brow = minus(front, seat.behind);
   const face = plus(front, panel.ahead);
   // Heights over the ground.
-  const axis: number = propeller.clearance + 0.5 * propeller.diameter;
+  const axis: PartMeasure = plus(propeller.clearance, times(0.5, propeller.diameter));
   const bottom = times(ratio.fuselageBottomRatio, height);
   const roof = times(ratio.roofRatio, height);
-  const cowl: number = axis + ratio.cowlHalfHeight;
+  const cowl: PartMeasure = plus(axis, ratio.cowlHalfHeight);
   const tailTop = times(ratio.tailTopRatio, height);
   const floor = plus(bottom, skin);
   const low = plus(bottom, door.sill);
   const high = minus(roof, door.header);
-  const waist = plus(low, times(1 - door.window, minus(high, low)));
+  const waist = plus(low, product(minus(1, door.window), minus(high, low)));
   // Distances from the middle.
-  const half = times(0.5 * ratio.fuselageWidthRatio, span);
+  const half = product(times(0.5, ratio.fuselageWidthRatio), span);
   const inside = minus(half, skin);
   const halfSpan = times(0.5, span);
   const thick = times(ratio.wingThicknessRatio, chord);
   const wingY = plus(roof, times(0.5, thick));
   const plane = times(ratio.tailplaneChordRatio, length);
-  const planeHalf = times(0.5 * ratio.tailplaneSpanRatio, length);
+  const planeHalf = product(times(0.5, ratio.tailplaneSpanRatio), length);
   const planeThick = times(ratio.tailplaneThicknessRatio, plane);
-  const rudderChord = times(surfaces.rudder.chord * ratio.finTipRatio, length);
+  const rudderChord = product(product(surfaces.rudder.chord, ratio.finTipRatio), length);
   const rudderFoot = plus(tailTop, times(0.5, planeThick), surfaces.gap);
   const hub: PartPoint = [0, axis, disc];
   const seatTop = plus(floor, seat.height);
-  const wheelZ = minus(face, yoke.push + fittings.yoke.clear);
+  const wheelZ = minus(face, plus(yoke.push, fittings.yoke.clear));
   const wheelY = plus(floor, yoke.height);
-  const shelf: number = cowl - fittings.knob.below;
+  const shelf: PartMeasure = minus(cowl, fittings.knob.below);
   const { flap, aileron, elevator, rudder } = surfaces;
   const { knob, handle, leaf, pedal, seat: chair } = fittings;
 
@@ -120,12 +122,12 @@ function airframe(
     boxSolid(
       "aluminium",
       [
-        minus(times(place.to - place.from, reach), 2 * surfaces.gap),
+        minus(product(minus(place.to, place.from), reach), times(2, surfaces.gap)),
         times(0.5, depth),
         minus(times(place.chord, whole), surfaces.gap),
       ],
       [
-        times(0.5 * sign * (place.from + place.to), reach),
+        product(product(times(0.5, sign), plus(place.from, place.to)), reach),
         y,
         plus(edge, times(0.5, minus(times(place.chord, whole), surfaces.gap))),
       ],
@@ -146,7 +148,7 @@ function airframe(
         "aluminium",
         [skin, minus(to[0], from[0]), minus(to[1], from[1])],
         [
-          times(sign, minus(half, 0.5 * skin)),
+          times(sign, minus(half, times(0.5, skin))),
           times(0.5, plus(from[0], to[0])),
           times(0.5, plus(from[1], to[1])),
         ],
@@ -158,17 +160,17 @@ function airframe(
     shell[`${side}Header`] = wall([high, rear], [roof, front]);
     shell[`${side}WingRoot`] = boxSolid(
       "aluminium",
-      [times(aileron.from, halfSpan), thick, times(1 - flap.chord, chord)],
-      [times(0.5 * sign * aileron.from, halfSpan), wingY, minus(lead, times(0.5 * (1 - flap.chord), chord))],
+      [times(aileron.from, halfSpan), thick, product(minus(1, flap.chord), chord)],
+      [product(product(times(0.5, sign), aileron.from), halfSpan), wingY, minus(lead, product(times(0.5, minus(1, flap.chord)), chord))],
       heft(40),
     );
     shell[`${side}WingTip`] = boxSolid(
       "aluminium",
-      [times(1 - aileron.from, halfSpan), thick, times(1 - aileron.chord, chord)],
+      [product(minus(1, aileron.from), halfSpan), thick, product(minus(1, aileron.chord), chord)],
       [
-        times(0.5 * sign * (1 + aileron.from), halfSpan),
+        product(product(times(0.5, sign), plus(1, aileron.from)), halfSpan),
         wingY,
-        minus(lead, times(0.5 * (1 - aileron.chord), chord)),
+        minus(lead, product(times(0.5, minus(1, aileron.chord)), chord)),
       ],
       heft(25),
     );
@@ -176,14 +178,14 @@ function airframe(
       "aluminium",
       [ratio.strutRadius, 0],
       [times(sign, half), plus(bottom, times(ratio.strutRootRatio, minus(roof, bottom))), strut],
-      [times(sign * ratio.strutReachRatio, halfSpan), roof, strut],
+      [product(times(sign, ratio.strutReachRatio), halfSpan), roof, strut],
       heft(6),
     );
     const track = times(ratio.trackRatio, halfSpan);
     shell[`${side}GearLeg`] = barSolid(
       "steel",
       [ratio.gearLegRadius, 0],
-      [times(sign, minus(track, 0.5 * ratio.tyreWidth)), ratio.mainTyreRadius, 0],
+      [times(sign, minus(track, times(0.5, ratio.tyreWidth))), ratio.mainTyreRadius, 0],
       [times(sign, half), bottom, 0],
       heft(8),
     );
@@ -211,7 +213,7 @@ function airframe(
     );
 
     // ---- the seat
-    const place: number = sign * seat.across;
+    const place: PartMeasure = times(sign, seat.across);
     const placed = cabinSeat(
       { ...seat, cushion: chair.cushion, backThickness: chair.back, base: chair.base },
       [place, seatTop, brow],
@@ -226,14 +228,14 @@ function airframe(
         type: "slide",
         at: [place, wheelY, wheelZ],
         turn: facing("-z"),
-        range: [-yoke.push, yoke.pull],
+        range: [times(-1, yoke.push), yoke.pull],
         ...follows,
       },
       solids: {
         tube: tubeSolid(
           "aluminium",
-          [0.5 * fittings.yoke.column, 0],
-          minus(plus(face, yoke.pull + fittings.yoke.spare), wheelZ),
+          [times(0.5, fittings.yoke.column), 0],
+          minus(plus(face, plus(yoke.pull, fittings.yoke.spare)), wheelZ),
           [place, wheelY, wheelZ],
           { turn: facing("+z"), ...heft(1) },
         ),
@@ -241,7 +243,7 @@ function airframe(
     };
     const { grip } = fittings.yoke;
     const horns = SIDES.map(
-      ([horn, way]) => [horn, place + 0.5 * way * yoke.width] as const,
+      ([horn, way]) => [horn, plus(place, product(times(0.5, way), yoke.width))] as const,
     );
     members[`${side}Yoke`] = {
       on: `${side}Column`,
@@ -249,15 +251,15 @@ function airframe(
         type: "hinge",
         at: [place, wheelY, wheelZ],
         turn: facing("-z"),
-        range: [-yoke.turn, yoke.turn],
+        range: [times(-1, yoke.turn), yoke.turn],
         ...follows,
       },
       solids: {
         bar: tubeSolid(
           "aluminium",
-          [0.5 * fittings.yoke.bar, 0],
+          [times(0.5, fittings.yoke.bar), 0],
           yoke.width,
-          [place - 0.5 * yoke.width, wheelY, wheelZ],
+          [minus(place, times(0.5, yoke.width)), wheelY, wheelZ],
           { turn: facing("+x"), ...heft(0.5) },
         ),
         ...Object.fromEntries(
@@ -265,8 +267,8 @@ function airframe(
             `${horn}Horn`,
             tubeSolid(
               "aluminium",
-              [0.5 * grip.diameter, 0],
-              grip.below + grip.above,
+              [times(0.5, grip.diameter), 0],
+              plus(grip.below, grip.above),
               [x, minus(wheelY, grip.below), wheelZ],
               heft(0.2),
             ),
@@ -277,9 +279,9 @@ function airframe(
         horns.map(([horn, x]) => [
           `${side}Yoke${horn === "left" ? "Left" : "Right"}Grip`,
           gripContact(
-            grip.below + grip.above,
-            0.5 * grip.diameter,
-            [x, plus(wheelY, 0.5 * (grip.above - grip.below)), wheelZ],
+            plus(grip.below, grip.above),
+            times(0.5, grip.diameter),
+            [x, plus(wheelY, times(0.5, minus(grip.above, grip.below))), wheelZ],
             facing("-z", "+y"),
           ),
         ]),
@@ -288,14 +290,14 @@ function airframe(
 
     // ---- the pedals of this seat
     for (const [foot, way] of SIDES) {
-      const x: number = place + 0.5 * way * pedals.apart;
-      const pad: PartPoint = [x, plus(floor, 0.5 * pedal.height), plus(front, pedals.ahead)];
+      const x: PartMeasure = plus(place, product(times(0.5, way), pedals.apart));
+      const pad: PartPoint = [x, plus(floor, times(0.5, pedal.height)), plus(front, pedals.ahead)];
       pedalPads[foot].push({
         solids: {
           [`${side}Seat`]: boxSolid(
             "aluminium",
             [pedal.width, pedal.height, pedal.thickness],
-            [pad[0], pad[1], plus(pad[2], 0.5 * pedal.thickness)],
+            [pad[0], pad[1], plus(pad[2], times(0.5, pedal.thickness))],
             heft(0.5),
           ),
         },
@@ -321,7 +323,7 @@ function airframe(
       solids: { blade: trailing(sign, halfSpan, chord, flap, trail, wingY, thick) },
       ports: {
         [`${side}FlapEdge`]: {
-          at: [times(0.5 * sign * (flap.from + flap.to), halfSpan), wingY, trail],
+          at: [product(product(times(0.5, sign), plus(flap.from, flap.to)), halfSpan), wingY, trail],
         },
       },
     };
@@ -330,13 +332,13 @@ function airframe(
         type: "hinge",
         at: [0, wingY, plus(trail, times(aileron.chord, chord))],
         turn: facing(out, "-z"),
-        range: [-aileron.turn, aileron.turn],
+        range: [times(-1, aileron.turn), aileron.turn],
         drive: "follower",
       },
       solids: { blade: trailing(sign, halfSpan, chord, aileron, trail, wingY, thick) },
       ports: {
         [`${side}AileronEdge`]: {
-          at: [times(0.5 * sign * (aileron.from + aileron.to), halfSpan), wingY, trail],
+          at: [product(product(times(0.5, sign), plus(aileron.from, aileron.to)), halfSpan), wingY, trail],
         },
       },
     };
@@ -351,14 +353,14 @@ function airframe(
         type: "slide",
         at: [0, floor, plus(front, pedals.ahead)],
         turn: facing(way),
-        range: [-pedals.travel, pedals.travel],
+        range: [times(-1, pedals.travel), pedals.travel],
         ...(foot === "left" ? {} : { drive: "follower" as const }),
       },
       solids: Object.assign({}, ...pedalPads[foot].map(({ solids }) => solids)),
       sites: Object.assign({}, ...pedalPads[foot].map(({ sites }) => sites)),
     };
 
-  const stem = (x: number, z: PartMeasure): PartPoint => [x, shelf, z];
+  const stem = (x: PartMeasure, z: PartMeasure): PartPoint => [x, shelf, z];
   const shifted = minus(face, knob.reach);
   const hinge = (whole: PartMeasure, share: number, edge: PartMeasure): PartMeasure =>
     plus(edge, times(share, whole));
@@ -421,7 +423,7 @@ function airframe(
                 {
                   y: minus(trail, tail),
                   outer: times(ratio.tailHalfWidthRatio, half),
-                  inner: times(0.5 * ratio.tailHalfWidthRatio, half),
+                  inner: product(times(0.5, ratio.tailHalfWidthRatio), half),
                 },
               ],
             },
@@ -435,23 +437,23 @@ function airframe(
           ),
           fin: blockSolid(
             "aluminium",
-            [-0.5 * ratio.finThickness, tailTop, plus(tail, rudderChord, surfaces.gap)],
+            [times(-0.5, ratio.finThickness), tailTop, plus(tail, rudderChord, surfaces.gap)],
             [
-              0.5 * ratio.finThickness,
+              times(0.5, ratio.finThickness),
               height,
-              plus(tail, times(0.5 * (ratio.finRootRatio + ratio.finTipRatio), length)),
+              plus(tail, product(times(0.5, plus(ratio.finRootRatio, ratio.finTipRatio)), length)),
             ],
             heft(8),
           ),
           panel: blockSolid(
             "aluminium",
-            [times(-1, inside), cowl - panel.height, face],
-            [inside, cowl - fittings.panel.shield, plus(face, fittings.panel.thickness)],
+            [times(-1, inside), minus(cowl, panel.height), face],
+            [inside, minus(cowl, fittings.panel.shield), plus(face, fittings.panel.thickness)],
             heft(12),
           ),
           shield: blockSolid(
             "aluminium",
-            [times(-1, inside), cowl - fittings.panel.shield, face],
+            [times(-1, inside), minus(cowl, fittings.panel.shield), face],
             [inside, cowl, firewall],
             heft(2),
           ),
@@ -470,7 +472,7 @@ function airframe(
             heft(16),
           ),
         },
-        ports: { propellerTip: { at: [0, axis + 0.5 * propeller.diameter, disc] } },
+        ports: { propellerTip: { at: [0, plus(axis, times(0.5, propeller.diameter)), disc] } },
       },
       ...members,
       throttle: {
@@ -481,16 +483,16 @@ function airframe(
           range: [0, knob.push],
         },
         solids: {
-          stem: tubeSolid("steel", [0.5 * knob.stem, 0], knob.reach, stem(knob.across, shifted), {
+          stem: tubeSolid("steel", [times(0.5, knob.stem), 0], knob.reach, stem(knob.across, shifted), {
             turn: facing("+z"),
             ...heft(0.1),
           }),
-          knob: ballSolid("abs", 0.5 * knob.diameter, stem(knob.across, shifted), heft(0.05)),
+          knob: ballSolid("abs", times(0.5, knob.diameter), stem(knob.across, shifted), heft(0.05)),
         },
         sites: {
           throttleKnob: roundContact(
-            0.5 * knob.diameter,
-            stem(knob.across, minus(shifted, 0.5 * knob.diameter)),
+            times(0.5, knob.diameter),
+            stem(knob.across, minus(shifted, times(0.5, knob.diameter))),
             facing("-z"),
           ),
         },
@@ -498,21 +500,21 @@ function airframe(
       flapLever: {
         joint: {
           type: "hinge",
-          at: stem(-knob.across, face),
+          at: stem(times(-1, knob.across), face),
           turn: facing("-x", "-z"),
           range: [0, knob.turn],
         },
         solids: {
-          stem: tubeSolid("steel", [0.5 * knob.stem, 0], knob.reach, stem(-knob.across, shifted), {
+          stem: tubeSolid("steel", [times(0.5, knob.stem), 0], knob.reach, stem(times(-1, knob.across), shifted), {
             turn: facing("+z"),
             ...heft(0.1),
           }),
-          knob: ballSolid("abs", 0.5 * knob.diameter, stem(-knob.across, shifted), heft(0.05)),
+          knob: ballSolid("abs", times(0.5, knob.diameter), stem(times(-1, knob.across), shifted), heft(0.05)),
         },
         sites: {
           flapKnob: roundContact(
-            0.5 * knob.diameter,
-            stem(-knob.across, minus(shifted, 0.5 * knob.diameter)),
+            times(0.5, knob.diameter),
+            stem(times(-1, knob.across), minus(shifted, times(0.5, knob.diameter))),
             facing("-z"),
           ),
         },
@@ -522,7 +524,7 @@ function airframe(
           type: "hinge",
           at: [0, tailTop, hinge(plane, elevator.chord, tail)],
           turn: facing("+x", "-z"),
-          range: [-elevator.down, elevator.up],
+          range: [times(-1, elevator.down), elevator.up],
           drive: "follower",
         },
         solids: Object.fromEntries(
@@ -538,14 +540,14 @@ function airframe(
           type: "hinge",
           at: [0, rudderFoot, plus(tail, rudderChord)],
           turn: facing("-y", "-z"),
-          range: [-rudder.turn, rudder.turn],
+          range: [times(-1, rudder.turn), rudder.turn],
           drive: "follower",
         },
         solids: {
           blade: blockSolid(
             "aluminium",
-            [-0.25 * ratio.finThickness, rudderFoot, tail],
-            [0.25 * ratio.finThickness, height, plus(tail, rudderChord)],
+            [times(-0.25, ratio.finThickness), rudderFoot, tail],
+            [times(0.25, ratio.finThickness), height, plus(tail, rudderChord)],
             heft(5),
           ),
         },
@@ -556,15 +558,15 @@ function airframe(
           type: "hinge",
           at: [0, ratio.noseTyreRadius, wheelbase],
           turn: facing("+y", "+z"),
-          range: [-build.steer, build.steer],
+          range: [times(-1, build.steer), build.steer],
           drive: "follower",
         },
         solids: {
           leg: tubeSolid(
             "steel",
             [ratio.gearLegRadius, 0],
-            axis - 2 * ratio.noseTyreRadius,
-            [0, 2 * ratio.noseTyreRadius, wheelbase],
+            minus(axis, times(2, ratio.noseTyreRadius)),
+            [0, times(2, ratio.noseTyreRadius), wheelbase],
             heft(8),
           ),
         },
@@ -576,7 +578,7 @@ function airframe(
         ...SIDES.map(([side, sign]) =>
           wheelFixture({
             name: `${side}Wheel`,
-            centre: [times(sign * ratio.trackRatio, halfSpan), ratio.mainTyreRadius, 0],
+            centre: [product(times(sign, ratio.trackRatio), halfSpan), ratio.mainTyreRadius, 0],
             radius: ratio.mainTyreRadius,
             width: ratio.tyreWidth,
             kg: 9,
@@ -596,25 +598,25 @@ function airframe(
     couplings: [
       ...SIDES.map(([side]) => catching(`${side}Door`, `${side}DoorRelease`)),
       stroking("rightColumn", "leftColumn", [
-        [-yoke.push, -yoke.push],
+        [times(-1, yoke.push), times(-1, yoke.push)],
         [yoke.pull, yoke.pull],
       ]),
       stroking("rightYoke", "leftYoke", [
-        [-yoke.turn, -yoke.turn],
+        [times(-1, yoke.turn), times(-1, yoke.turn)],
         [yoke.turn, yoke.turn],
       ]),
       stroking("rightPedal", "leftPedal", [
-        [-pedals.travel, -pedals.travel],
+        [times(-1, pedals.travel), times(-1, pedals.travel)],
         [pedals.travel, pedals.travel],
       ]),
       stroking("elevator", "leftColumn", [
-        [-yoke.push, -elevator.down],
+        [times(-1, yoke.push), times(-1, elevator.down)],
         [0, 0],
         [yoke.pull, elevator.up],
       ]),
       ...SIDES.flatMap(([side]) => [
         stroking(`${side}Aileron`, "leftYoke", [
-          [-yoke.turn, -aileron.turn],
+          [times(-1, yoke.turn), times(-1, aileron.turn)],
           [yoke.turn, aileron.turn],
         ]),
         stroking(`${side}Flap`, "flapLever", [
@@ -623,26 +625,15 @@ function airframe(
         ]),
       ]),
       stroking("rudder", "leftPedal", [
-        [-pedals.travel, -rudder.turn],
+        [times(-1, pedals.travel), times(-1, rudder.turn)],
         [pedals.travel, rudder.turn],
       ]),
       stroking("noseSteer", "leftPedal", [
-        [-pedals.travel, -build.steer],
+        [times(-1, pedals.travel), times(-1, build.steer)],
         [pedals.travel, build.steer],
       ]),
     ],
-    pairs: [
-      ...["Door", "DoorGrip", "DoorPull", "DoorRelease", "SillEdge", "Seat", "Flap", "Aileron", "Wheel",
-        "Column", "Yoke", "Pedal"].map((name) => [`left${name}`, `right${name}`] as const),
-      ["leftSeatLeftPedal", "rightSeatRightPedal"],
-      ["leftSeatRightPedal", "rightSeatLeftPedal"],
-      ["leftYokeLeftGrip", "rightYokeRightGrip"],
-      ["leftYokeRightGrip", "rightYokeLeftGrip"],
-    ],
-    opposed: [
-      "propeller", "leftAileron", "rightAileron", "rudder", "noseSteer",
-      "leftYoke", "rightYoke", "leftPedal", "rightPedal",
-    ],
+    ...AIRCRAFT_SIDES,
     totalKg,
     drawings,
   });

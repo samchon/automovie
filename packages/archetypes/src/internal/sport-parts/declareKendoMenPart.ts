@@ -1,7 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKendoMen } from "../../models/sport/equipment/AutoMovieArchetypeKendoMen";
-import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -36,7 +35,7 @@ export function declareKendoMenPart(
   const shoulderSpread: Measure = input.shoulderSpread ?? KENDO_MEN_REFERENCE.shoulderSpread;
   const shoulderSwing: Measure = input.shoulderSwing ?? KENDO_MEN_REFERENCE.shoulderSwing;
   const stated: number = input.bars ?? 14;
-  const bars: number = builtCount(stated, 2);
+  const bars = { dimension: "{bar.count}" };
   const massKg: Measure = input.massKg ?? 1.2;
   const colors = { ...SPORT_COLORS.kendoMen, ...input.colors };
 
@@ -46,7 +45,7 @@ export function declareKendoMenPart(
   const middle: Measure = M.times(-0.5, bulge);
   const front: Measure = M.less(M.times(0.5, depth), bar);
   const beside: Measure = M.less(M.times(0.5, width), bar);
-  const step: Measure = bars === 0 ? 0 : M.times(1 / bars, grilleHeight);
+  const step: Measure = M.times(M.over(1, bars), grilleHeight);
   const throatHeight: Measure = M.less(chin, bar);
 
   const shellSolids: Record<string, IStandingBodies.Solid> = {
@@ -90,7 +89,8 @@ export function declareKendoMenPart(
       },
       drawing: dressOf(SPORT_DRESSES.kendoMen, "sideBarRight"),
     },
-    ...(bars === 0 ? {} : { middleBar: {
+  };
+  const middleBar: IStandingBodies.Solid = {
       material: "steel",
       color: colors.grille,
       weight: { type: "allocated" },
@@ -101,34 +101,36 @@ export function declareKendoMenPart(
         to: { part: null, offset: { y: M.less(brow, step), z: front } },
       },
       drawing: dressOf(SPORT_DRESSES.kendoMen, "middleBar"),
-    } }),
   };
-
-  for (let i: number = 0; i < bars; i += 1) {
-    shellSolids[`grille${i}`] = {
-      material: "steel",
-      color: colors.grille,
-      weight: { type: "allocated" },
-      shape: {
-        type: "path",
-        radius: bar,
-        points: [
-          {
-            center: { x: 0, y: 0 },
-            radii: { x: beside, y: M.less(front, middle) },
-            from: 0,
-            to: 180,
-          },
-        ],
-      },
-      at: [0, M.plus(chin, M.times(i, step)), middle],
-      turn: PART_FRAMES.Y_TO_POS_Z,
-    };
-  }
+  const grille: IStandingBodies.Solid = {
+    material: "steel",
+    color: colors.grille,
+    weight: { type: "allocated" },
+    shape: {
+      type: "path",
+      radius: bar,
+      points: [
+        {
+          center: { x: 0, y: 0 },
+          radii: { x: beside, y: M.less(front, middle) },
+          from: 0,
+          to: 180,
+        },
+      ],
+    },
+    at: [0, M.plus(chin, M.times({ dimension: "{bar}" }, step)), middle],
+    turn: PART_FRAMES.Y_TO_POS_Z,
+  };
 
   const bodies: Record<string, IStandingBodies.IBody> = {
     men: {
       solids: shellSolids,
+      solidGroups: [{
+        index: "bar",
+        count: { name: "bars", value: stated, least: 2, reason: "The central upright joins two bars." },
+        atFirst: { middleBar },
+        solids: { "grille{bar}": grille },
+      }],
       sites: {
         wear: {
           at: [0, M.less(height, pad), middle],
@@ -177,7 +179,7 @@ export function declareKendoMenPart(
     { name: "Left", side: 1 },
     { name: "Right", side: -1 },
   ] as const) {
-    const hingeX: Measure = M.times(side * 0.5, width);
+    const hingeX: Measure = M.times(M.times(side, 0.5), width);
     const hingeZ: Measure = M.less(middle, bar);
     const angle: Measure = M.times(side, shoulderSpread);
     bodies[`shoulder${name}`] = {
@@ -188,7 +190,7 @@ export function declareKendoMenPart(
           weight: { type: "allocated" },
           shape: { type: "box", width: pad, height: shoulderLength, depth: shoulderDepth },
           origin: [
-            M.times(side * 0.5, pad),
+            M.times(M.times(side, 0.5), pad),
             M.times(0.5, shoulderLength),
             M.times(0.5, shoulderDepth),
           ],
@@ -209,9 +211,6 @@ export function declareKendoMenPart(
   }
 
   return declareStandingBodies({
-    counts: {
-      bars: { count: stated, least: 2, reason: "The central upright joins two bars." },
-    },
     base: "men",
     bodies,
     joints,

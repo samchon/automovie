@@ -1,18 +1,19 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeAccessHardware as Access } from "../../../models/architecture/interior/AutoMovieArchetypeAccessHardware";
+import { keyBladeOutline } from "../../device-parts/keyBladeOutline";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
-import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { edgeContact } from "../mechanism/edgeContact";
 import { facing } from "../mechanism/facing";
 import { heft } from "../mechanism/heft";
 import { padContact } from "../mechanism/padContact";
+import { minus } from "../mechanism/minus";
 import { plus } from "../mechanism/plus";
 import { pointContact } from "../mechanism/pointContact";
 import { roundContact } from "../mechanism/roundContact";
@@ -36,7 +37,7 @@ export function declareAccessHardwarePart(params: Access.IPartParams): IAutoMovi
   }
 }
 
-/** A flat key along `+X` about the middle of its bow, whose cuts are steps of the blade's height. */
+/** A flat key along `+X` about the middle of its bow, with the blade cut to its stated outline. */
 function key(params: Access.IKeyPartParams): IAutoMoviePartAssembly {
   const { kind: _kind, mass = Access.REFERENCE.key.mass, build, drawings, ...stated } = params;
   const { bowHole, bowHolePlace, gripPlace, blade } = { ...Access.BUILD, ...build };
@@ -46,21 +47,6 @@ function key(params: Access.IKeyPartParams): IAutoMoviePartAssembly {
   const bow: PartMeasure = times(0.5, bowSize);
   const middle: PartMeasure = times(0.5, keyThickness);
   const along = (share: number): PartMeasure => plus(bow, times(share, bladeLength));
-  // The corners run round from the back of the shoulder, so the cuts follow the tip.
-  const tip: number = blade.findIndex(
-    (corner) => corner.along === Math.max(...blade.map((other) => other.along)),
-  );
-  const steps: Record<string, IPartSolid> = {};
-  blade.slice(tip).forEach((from, index, corners) => {
-    const to = corners[index + 1];
-    if (to === undefined) return;
-    steps[`blade${index}`] = blockSolid(
-      "brass",
-      [along(to.along), 0, times(blade[0]!.across, bladeWidth)],
-      [along(from.along), keyThickness, times(0.5 * (from.across + to.across), bladeWidth)],
-      heft(0.3),
-    );
-  });
   return declareMechanismPart({
     members: {
       body: {
@@ -72,14 +58,24 @@ function key(params: Access.IKeyPartParams): IAutoMoviePartAssembly {
             [bow, keyThickness, bow],
             {
               x: [
-                times(-bowHolePlace - bowHole, bowSize),
-                times(bowHole - bowHolePlace, bowSize),
+                times(minus(0, bowHolePlace, bowHole), bowSize),
+                times(minus(bowHole, bowHolePlace), bowSize),
               ],
-              z: [times(-bowHole, bowSize), times(bowHole, bowSize)],
+              z: [times(-1, times(bowHole, bowSize)), times(bowHole, bowSize)],
             },
             heft(1.3),
           ),
-          ...steps,
+          blade: {
+            material: "brass",
+            shape: {
+              type: "extrusion",
+              outer: keyBladeOutline(bladeLength, bladeWidth, blade),
+              depth: keyThickness,
+            },
+            at: [bow, middle, 0],
+            turn: facing("+z"),
+            ...heft(3),
+          },
         },
         sites: {
           bowGrip: padContact(

@@ -1,15 +1,19 @@
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
-
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
+import { DIGIT_EXIT } from "../shared-topology/readHumanWeb";
 import { HUMAN_DIGIT_DETAIL } from "./HUMAN_DIGIT_DETAIL";
 import { HUMAN_DIGIT_TURNS } from "./HUMAN_DIGIT_TURNS";
 import type { IHumanDigitForm } from "./IHumanDigitForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import type { IHumanNail } from "./IHumanNail";
+import { attachHumanProfile } from "./attachHumanProfile";
 import { drawHumanNail } from "./drawHumanNail";
 import { drawHumanTube } from "./drawHumanTube";
+import type { fitHumanBandSections } from "./fitHumanBandSections";
+import { humanReliefPlaces } from "./humanReliefPlaces";
 import { layHumanDigitSkin } from "./layHumanDigitSkin";
 import { layHumanNail } from "./layHumanNail";
+import { readHumanDigitPoint } from "./readHumanDigitPoint";
+import { sketchHumanDigitRelief } from "./sketchHumanDigitRelief";
 
 /** Maximum spacing of the digit sketches, millimetres. */
 const STEP: number = 2.2;
@@ -24,48 +28,36 @@ const STEP: number = 2.2;
  */
 export function drawHumanDigit(
   form: IHumanDigitForm, tube: IHumanLimbTube, detail: number = HUMAN_DIGIT_DETAIL,
-): { readonly skin: IHumanSkinSketch; readonly nail: IHumanSkinSketch } {
+  findings?: fitHumanBandSections.IFindings,
+): {
+  readonly skin: IHumanSkinSketch;
+  readonly nail: IHumanSkinSketch;
+  readonly extensor: IHumanSkinSketch;
+  readonly crease: IHumanSkinSketch;
+} {
   const nail: IHumanNail = layHumanNail(form, tube);
-  const law = layHumanDigitSkin(tube, nail);
-  const offsets = HUMAN_DIGIT_TURNS.map(law.offsetAt);
-  let station: number | undefined;
-  let share: number = 0;
-  let beforeBank: boolean = true;
-  const distances = new Float64Array(offsets.length);
-  const normals: (AutoMovieVector3Tuple | undefined)[] = [];
-  const prepareBank = (place: number): void => {
-    station = place;
-    share = law.shareAt(place);
-    beforeBank = law.beforeBank(share);
-    if (beforeBank) return;
-    const turns: number[] = [];
-    const indices: number[] = [];
-    for (let i = 0; i < offsets.length; ++i) {
-      normals[i] = undefined;
-      distances[i] = law.distance(share, offsets[i]!);
-      if (distances[i]! >= law.beyond) continue;
-      turns.push(HUMAN_DIGIT_TURNS[i]!);
-      indices.push(i);
-    }
-    if (turns.length === 0) return;
-    const row = nail.out.row?.(place, turns) ?? turns.map((turn) => nail.out(place, turn));
-    for (let i = 0; i < indices.length; ++i) normals[indices[i]!] = row[i]!;
-  };
-  // The row spacing was measured on this same point before the nail was cut.
-  const lay = (
-    place: number, turn: number, bare: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple => {
-    if (!Object.is(place, station)) prepareBank(place);
-    if (beforeBank) return law.lay(place, turn, bare, share, law.beyond, undefined);
-    const index: number = Math.round(turn * HUMAN_DIGIT_TURNS.length / 360);
-    return law.lay(place, turn, bare, share, distances[index]!, normals[index]);
-  };
   const step: number = STEP * Math.min(1, detail / HUMAN_DIGIT_DETAIL);
+  const joints: number[] = form.joints.slice(2).map((_, i) => i + 2);
+  const girth: number | undefined = form.ring === undefined ? undefined : form.skin.stations[form.ring]?.place;
+  const at: IHumanLimbTube["at"] = readHumanDigitPoint(tube, nail, layHumanDigitSkin(tube, nail));
+  const relief = sketchHumanDigitRelief(form, { ...tube, at });
+  const plate: IHumanSkinSketch = drawHumanNail(nail, tube, detail / 2);
+  // The plate seats on complete sections. Do not interpolate the bed
+  // across a change of slope or the web across the first free shaft.
+  const sections: number[] = [
+    ...form.skin.stations.map(({ place }) => place), ...joints,
+    1, DIGIT_EXIT, ...(tube.supports ?? []), ...plate.nail!.places,
+    ...humanReliefPlaces(relief.extensor, relief.crease),
+  ];
   return {
-    skin: {
-      ...drawHumanTube(tube, HUMAN_DIGIT_TURNS, step, detail, lay, [], true),
+    skin: attachHumanProfile({
+      ...drawHumanTube({ reach: tube.reach, at }, HUMAN_DIGIT_TURNS, step, detail, at, sections, true, findings),
+      digitStations: { joints, ...(girth === undefined ? {} : { girth }) },
       half: tube.girdle,
-    },
-    nail: { ...drawHumanNail(nail, tube, detail / 2), half: nail.wide },
+    }, {
+      at, frame: tube.frame, placeOf: tube.placeOf, reach: tube.reach, tapes: tube.tapes,
+    }),
+    nail: { ...plate, half: nail.wide },
+    ...relief,
   };
 }

@@ -1,6 +1,6 @@
 import type {
   IAutoMovieInstantReference,
-  IAutoMovieNumberSum,
+  IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
 import type { IOwnNames } from "./IOwnNames";
@@ -17,12 +17,13 @@ import type { IOwnNames } from "./IOwnNames";
  */
 export function shareOf(
   cycle: string,
-  share: number | IAutoMovieNumberSum,
+  share: IAutoMovieStagingNumber,
   passed: string | true | undefined,
-  of: number | IAutoMovieNumberSum | undefined,
+  of: IAutoMovieStagingNumber | undefined,
   { at, edge }: IOwnNames,
 ): IAutoMovieInstantReference {
-  if (share === 0) return edge(cycle, "begin");
+  // A stated total must still resolve and be positive at the start of the pass.
+  if (share === 0 && of === undefined) return edge(cycle, "begin");
   if (share === 1 && of === undefined) return edge(cycle, "end");
   return {
     type: "between",

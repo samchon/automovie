@@ -6,6 +6,25 @@ import { partLook } from "./partLook";
 const BOX = { type: "box", width: 0.1, height: 0.1, depth: 0.1 } as const;
 
 describe("partLook", () => {
+  it("retains distinct linear swatches and locates contradictory labels", () => {
+    const issues = new ModelIssues();
+    const baseColor = { r: 0.5, g: 0.25, b: 0.1, a: null, hex: null };
+    const read = (r: number, hex: string | null = null) =>
+      partLook({ shape: BOX, roughness: 0.4, baseColor: { ...baseColor, r, hex } },
+        issues, ["root", "element"]);
+    const first = read(0.5);
+    expect(first.material?.baseColor).toEqual(baseColor);
+    expect(first.unstated).toEqual([]);
+    expect(first.material?.id).not.toBe(read(0.50001).material?.id);
+    expect(issues.errors).toEqual([]);
+    read(0.5, "#ffffff");
+    read(1.1);
+    expect(issues.errors.map(({ segments }) => segments)).toEqual([
+      ["root", "element", "baseColor", "hex"],
+      ["root", "element", "baseColor", "r"],
+    ]);
+  });
+
   it("preserves emissive radiance and decal flag on distinct material ids", () => {
     const issues = new ModelIssues();
     const plain = partLook(

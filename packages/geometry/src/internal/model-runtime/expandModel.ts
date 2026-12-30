@@ -4,8 +4,10 @@ import type {
   IAutoMovieModelCoupling,
   IAutoMovieModelDrawing,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
   IAutoMovieModelMirror,
+  IAutoMovieModelOutput,
   IAutoMovieModelRepeat,
   IAutoMovieModelSite,
   IAutoMovieTransform,
@@ -169,15 +171,23 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     if (!row || issues.blocked.has(element.id)) continue;
     const from: number = issues.errors.length;
     const { [element.id]: colors = [] } = row.spec.colors ?? {};
+    if (row.spec.fill?.length && element.shape.type !== "box") {
+      issues.tell("model.assembly", "unsupported", [...row.path, "fill"],
+        "A filled repeat needs box templates", element.id);
+      issues.block(element.id, from);
+      continue;
+    }
     for (let k: number = 0; k < row.course.count; ++k) {
       const id = partName(row, element.id, k);
-      const color: string | undefined = colors[k %
-        colors.length] ??
-        element.color;
+      const phase = row.spec.cross ? Math.floor(k / row.spec.count!) + k % row.spec.count! : k;
+      const color = colors[phase % colors.length] ?? element.color;
       const node = stopped(from)
         ? undefined
         : attempt(
-            { ...element, id, ...(color !== undefined && { color }) },
+            { ...element, id, ...(color !== undefined && { color }),
+              ...(row.spec.fill?.length && element.shape.type === "box" && {
+                shape: { ...element.shape, [row.spec.fill.length]: row.course.copyLengths![k]! },
+              }) },
             MODEL_ELEMENT_FIELD,
             row,
             k,
@@ -295,10 +305,10 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
       lines: externals(input.lines, MODEL_LINE_FIELD),
       ...(input.equations && { equations: externals(input.equations, MODEL_EQUATION_FIELD) }),
       ...(input.bends && { bends: externals(input.bends, MODEL_BEND_FIELD) }),
-      ...(input.fits && { fits: externals(input.fits, MODEL_FIT_FIELD) }),
+      ...(input.fits && { fits: input.fits.flatMap(expandFit) }),
       ...(input.formings && { formings: externals(input.formings, MODEL_FORMING_FIELD) }),
       ...(input.lights && { lights: externals(input.lights, MODEL_LIGHT_FIELD) }),
-      ...(input.outputs && { outputs: externals(input.outputs, MODEL_OUTPUT_FIELD) }),
+      ...(input.outputs && { outputs: input.outputs.flatMap(expandOutput) }),
       ...(origin && { origin }),
       ...(couplings.length && { rig: { ...input.rig, couplings } }),
     },
@@ -324,6 +334,44 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
 
   function indexOfPart(i: number): number {
     return input.partIndices?.[i] ?? i;
+  }
+
+  /** A depth fit names a group. A contact fit needs an oriented pair at each station. */
+  function expandFit(fit: IAutoMovieModelFit.IDeclared): IAutoMovieModelFit.IDeclared[] {
+    if (!fit.contact) return externals([fit], MODEL_FIT_FIELD);
+    if (fit.parts.length !== 2) return [fit];
+    const [a, b] = fit.parts;
+    const left = owners.get(a!);
+    const right = owners.get(b!);
+    const row = left ?? right;
+    if (!row) return [fit];
+    if (left && right && left !== right) {
+      issues.tell("model.fit", "reference", [...path(fit), "parts"],
+        "A contact fit across separate repeats needs explicit copy names.", null);
+      return [];
+    }
+    const result: IAutoMovieModelFit.IDeclared[] = [];
+    for (let k = 0; k < row.course.count; ++k) {
+      const first = left ? partName(left, a!, k) : a!;
+      const second = right ? partName(right, b!, k) : b!;
+      if (skipped.has(first) || skipped.has(second)) continue;
+      const copy = { ...fit, parts: [first, second] };
+      paths.set(copy, path(fit));
+      result.push(copy);
+    }
+    return result;
+  }
+
+  /** Keep a channel's stated factor on each surviving copy of its target. */
+  function expandOutput(output: IAutoMovieModelOutput.IDeclared): IAutoMovieModelOutput.IDeclared[] {
+    const { to } = output;
+    if (!("part" in to) || !owners.has(to.part))
+      return externals([output], MODEL_OUTPUT_FIELD);
+    return copiesOf(to.part).map((part) => {
+      const node: IAutoMovieModelOutput.IDeclared = { ...output, to: { ...to, part } };
+      paths.set(node, path(output));
+      return node;
+    });
   }
 
   function expandDrawing(
@@ -494,8 +542,13 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
         )
           node["count"] = row.course.count;
       }
-      if (row && "part" in value && value.part === null)
-        frames.set(node, { course: row.course, index: indexOf(row, own) });
+      if (row && "part" in value && value.part === null) {
+        // The next station of a filled cell ends at its own opening,
+        // even when the next named copy starts across that opening.
+        const index = own === "next" && row.spec.fill && row.spec.course.type === "line" &&
+          row.spec.course.space === "start" ? row.course.count + k : indexOf(row, own);
+        frames.set(node, { course: row.course, index });
+      }
       return node;
     }
 

@@ -14,7 +14,8 @@ import { placeCameraLinks } from "./placeCameraLinks";
  * instant and past all that stands still. The bodies are placed once for all lines,
  * and swept-ball advancement and loose-part distance are delegated to `@automovie/physics`.
  *
- * @returns A function that gives the first thing in the way of a line, by its id.
+ * @returns The Physics result unchanged, including an undecided hit at the
+ * origin even for a line with zero travel.
  */
 export function prepareCameraSweep(
   links: ICameraLinks,
@@ -69,7 +70,7 @@ export function prepareCameraSweep(
       solids,
       loose,
     });
-  return ({ from, to, ball, excluded, allowed }) => {
+  return ({ from, to, ball, excluded, allowed }): IAutoMovieCompilerFilm.ISweep => {
     const { link, pair } = links[ball];
     const effectiveAllowed: ReadonlySet<string> | undefined =
       takenOverStaticIds === undefined

@@ -22,22 +22,41 @@ export function chainBetween(
   { rig, from, to, free, values }: AutoMovieKinematicsReach.IProps,
 ): IReachChain {
   const may: ReadonlySet<number> | null = free === null ? null : new Set(free);
-  const posed: Float64Array = Float64Array.from(
-    rig.coordinates,
-    ({ rest }, index: number): number => (may === null || may.has(index)
-      ? rest
-      : values[index]!),
-  );
+  const up: readonly number[] = linkChain(rig, from.link);
+  const down: readonly number[] = linkChain(rig, to.link);
+  const skip: Uint8Array = new Uint8Array(rig.links.length).fill(1);
+  for (let i: number = 0; i < down.length; ++i) skip[down[i]!] = 0;
+  let common: number = 0;
+  for (let i: number = 0; i < up.length; ++i) {
+    const link: number = up[i]!;
+    if (skip[link] === 0) {
+      common = link;
+      break;
+    }
+  }
+  for (let i: number = 0; i < up.length; ++i) skip[up[i]!] = 0;
+  // Populate only coordinates belonging to links on the swept paths to avoid scanning off-chain coordinates.
+  const posed: Float64Array = new Float64Array(rig.coordinates.length);
+  const fillLink = (link: number): void => {
+    const { first, count } = rig.links[link]!;
+    if (first < 0 || count <= 0) return;
+    for (let offset: number = 0; offset < count; ++offset) {
+      const index: number = first + offset;
+      posed[index] = may === null || may.has(index)
+        ? rig.coordinates[index]!.rest
+        : values[index]!;
+    }
+  };
+  for (let i: number = 0; i < down.length; ++i) fillLink(down[i]!);
+  for (let i: number = 0; i < up.length; ++i) {
+    const link: number = up[i]!;
+    if (link === common) break;
+    fillLink(link);
+  }
   const root = {
     position: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   };
-  const up: readonly number[] = linkChain(rig, from.link);
-  const down: readonly number[] = linkChain(rig, to.link);
-  const skip: Uint8Array = new Uint8Array(rig.links.length).fill(1);
-  for (const link of down) skip[link] = 0;
-  const common = up.find((link) => skip[link] === 0)!;
-  for (const link of up) skip[link] = 0;
   const swept: ISweptLinks = sweepFrames(
     rig,
     { body: 0, root, values: posed, velocity: null, rates: null },
@@ -53,13 +72,17 @@ export function chainBetween(
   ) {
     const joint = readReachJoint(rig, link, swept, posed, may);
     turn += joint.turn;
-    for (const step of joint.steps.slice().reverse())
+    for (let i: number = joint.steps.length - 1; i >= 0; --i) {
+      const step: ReachStep = joint.steps[i]!;
       steps.push(step.type === "swing" ? step : { ...step, least: -step.most, most: -step.least });
+    }
   }
-  for (const link of down.slice(0, down.indexOf(common)).reverse()) {
-    const joint = readReachJoint(rig, link, swept, posed, may);
+  const commonAt: number = down.indexOf(common);
+  for (let i: number = commonAt - 1; i >= 0; --i) {
+    const joint = readReachJoint(rig, down[i]!, swept, posed, may);
     turn += joint.turn;
-    steps.push(...joint.steps);
+    for (let j: number = 0; j < joint.steps.length; ++j)
+      steps.push(joint.steps[j]!);
   }
 
   const out = new Float64Array(3);

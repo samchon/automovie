@@ -38,7 +38,7 @@ export function matchPieces(
   const carried = { matter: "wood", ...(on !== undefined ? { on } : {}) } as const;
   const [first, second, ...rest] = profile.map(({ along, out }) => ({
     y: scaled<string>(along, headLength),
-    radius: scaled<string>(0.5 * out, headDiameter),
+    radius: scaled<string>(scaled<never>(0.5, out), headDiameter),
   }));
   return {
     stick: {

@@ -52,11 +52,11 @@ export function snapshotRoot(
   told: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = errors,
   brands?: IBrands,
   known: InputKinds = new WeakMap(),
+  identity: IAutoMovieCompilerOwner = { type: node.type, id: node.id },
 ): IRoot {
   const beforeErrors: number = errors.length;
   const beforeTold: number = told.length;
-  const rootType: IAutoMovieDeclaration["type"] = node.type;
-  const rootId: string = node.id;
+  const { type: rootType, id: rootId } = identity;
   let reorderedMap: boolean = false;
   const locations: Map<object, IAutoMovieCompilerLocation> = new Map();
   const scopes: Map<object, readonly IAutoMovieCompilerOwner[]> = new Map();
@@ -319,18 +319,26 @@ export function snapshotRoot(
   ): Record<string, unknown> | typeof OMITTED_ROW {
     // Only a record has a row name. Maps and binary inputs have already
     // been copied by their intrinsic kind, regardless of their prototype.
+    // Read a nested name and tag once. An accessor must not give the
+    // published row a different identity from its scope and duplicate checks.
+    const row = held?.row ? held.rows : undefined;
+    const nameField = row?.nameField ?? "id";
+    const namedHere = !naming && !held?.member;
+    const id = !path.length ? identity.id : namedHere ? record[nameField] : undefined;
+    const type = !path.length ? rootType : naming ? undefined
+      : namedHere && nameField === "type" ? id : record.type;
     let nameless = false;
     let owner: IAutoMovieCompilerOwner | undefined;
-    if (!path.length) owner = { type: node.type, id: node.id };
+    if (!path.length) owner = identity;
     else if (!naming && held?.member) owner = held.member;
-    else if (!naming && held?.row)
-      owner = ownerOf(kinds, record, held.rows, (field, expected) => {
+    else if (!naming && row)
+      owner = ownerOf(kinds, record, id, type, row, (field, expected) => {
         nameless = true;
         told.push(finding("range", [...segments, ...path, field], [...sources], null, expected,
           "The row cannot be told from the others of its list, so it is left out.",
           "State it on the row."));
       });
-    else if (!naming) owner = ownerOf(kinds, record, undefined);
+    else if (!naming) owner = ownerOf(kinds, record, id, type, undefined);
     if (nameless) return OMITTED_ROW;
     const source: unknown = record.location;
     // A keyed dictionary has authored names, including "location". Its entries
@@ -369,7 +377,7 @@ export function snapshotRoot(
     // Rows of several fields of one declaration that may not share an id.
     let shared: Map<string, Map<string, ISibling[]>> | undefined;
     const named: boolean = naming;
-    naming ||= record.type === "reference";
+    naming ||= type === "reference";
     for (const name of Object.keys(record).sort(Plain.comparePlainKeys)) {
       if (
         name === "location" &&
@@ -390,11 +398,15 @@ export function snapshotRoot(
         shared.set(rows.ids, siblings);
       }
       const keyed = held?.rows.keyed;
+      const field = !named && name === "type" ? type
+        : namedHere && name === nameField ? id
+        : name === "location" ? source
+        : record[name];
       const copied: unknown = keyed
-        ? visit(record[name], { rows: keyed.fields, member: { type: keyed.type, id: name } })
+        ? visit(field, { rows: keyed.fields, member: { type: keyed.type, id: name } })
         : rows
-          ? visit(record[name], { rows, siblings })
-          : copyOnce(record[name]);
+          ? visit(field, { rows, siblings })
+          : copyOnce(field);
       setOwnProperty(data, name, copied);
       path.pop();
     }
@@ -456,8 +468,8 @@ export function snapshotRoot(
     else children.push(member);
   }
 
-  if (!kinds.has(node.type))
-    errors.push(finding("unsupported", [...segments, "type"], [], node.type,
+  if (!kinds.has(rootType))
+    errors.push(finding("unsupported", [...segments, "type"], [], rootType,
       `One of ${[...kinds.keys()].join(", ")}`, "The session knows no such kind of declaration.", "Use a kind that is registered."));
   visit(node);
   // `content` below lives as long as the root and would keep the author's objects.
@@ -470,7 +482,7 @@ export function snapshotRoot(
     errors.length === beforeErrors && told.length === beforeTold;
   let content: string | undefined;
   return {
-    key: rootKey(kinds, node),
+    key: rootKey(kinds, identity),
     node: root!,
     children,
     locations,

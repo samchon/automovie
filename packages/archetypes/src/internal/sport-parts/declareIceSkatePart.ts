@@ -51,11 +51,11 @@ export function declareIceSkatePart(
   const colors = { ...SPORT_COLORS.iceSkate, ...input.colors };
 
   // Shallow circular sagitta: half-chord squared over twice radius.
-  const grind: Measure = M.over(M.times(thickness, thickness), M.times(8, hollow));
-  const rise: Measure = M.over(M.times(blade, blade), M.times(8, rocker));
-  const edgeY = (st: number): Measure => M.times(st * st, rise);
-  const alongZ = (st: number): Measure => M.times(0.5 * st, blade);
-  const halfT = (sign: 1 | -1): Measure => M.times(0.5 * sign, thickness);
+  const grind: Measure = M.times(thickness, M.over(thickness, M.times(8, hollow)));
+  const rise: Measure = M.times(blade, M.over(blade, M.times(8, rocker)));
+  const edgeY = (st: number): Measure => M.times(M.times(st, st), rise);
+  const alongZ = (st: number): Measure => M.times(M.times(0.5, st), blade);
+  const halfT = (sign: 1 | -1): Measure => M.times(M.times(0.5, sign), thickness);
 
   const ankle: Measure = M.times(0.5, cuffWidth);
   const back: Measure = M.times(-0.5, foot);

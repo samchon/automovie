@@ -1,5 +1,6 @@
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import type { fightCourse } from "../../../internal/fight/fightCourse";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -70,13 +71,13 @@ interface IBlow extends Pick<fightAct.IBlow, "end" | "back" | "along" | "chest">
 
   /** The hand that leaves the guard, or the foot that leaves the ground. */
   readonly hand?: AutoMovieBodySide;
-  readonly kicks?: AutoMovieBodySide;
+  readonly kicks?: fightCourse.IKick;
 }
 
 const JAB: IBlow = { end: fightAct.knuckles("left"), hand: "left", distance: 1.02, back: v(0.08, -0.06, -0.45), along: v(0, 0.05, 1), speed: 6, drives: 0.14, chest: [-12, -35], faces: [-5, -14] };
 const CROSS: IBlow = { end: fightAct.knuckles("right"), hand: "right", distance: 1.08, back: v(-0.12, -0.06, -0.5), along: v(0, 0.05, 1), speed: 8, drives: 0.14, chest: [-25, 40], faces: [-10, 16] };
 const HOOK: IBlow = { end: fightAct.knuckles("left"), hand: "left", distance: 0.85, back: v(0.3, -0.08, -0.2), along: v(-0.95, 0, 0.3), speed: 7, drives: 0.14, chest: [20, -45], faces: [8, -18] };
-const ROUND_KICK: IBlow = { end: onPart("a", "rightShin"), kicks: "right", distance: 1.15, back: v(-0.4, -0.3, -0.35), along: v(0.75, 0.1, 0.65), speed: 9, drives: 0.17, faces: [15, 60] };
+const ROUND_KICK: IBlow = { end: onPart("a", "rightShin"), kicks: { foot: "right", bears: 7.5, draws: null }, distance: 1.15, back: v(-0.4, -0.3, -0.35), along: v(0.75, 0.1, 0.65), speed: 9, drives: 0.17, faces: [15, 60] };
 
 interface IDefence {
   readonly blow: IBlow;

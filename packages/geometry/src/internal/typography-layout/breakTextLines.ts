@@ -25,14 +25,23 @@ export function breakTextLines(
       const direction: IAutoMovieLayoutText.ITextLine["direction"] = readTextDirection(paragraph);
       const lines: IAutoMovieLayoutText.ITextLine[] = [];
       let line: string = "";
-      for (const piece of cutTextPieces(paragraph)) {
-        const longer: string = line + piece;
-        if (line !== "" && !fits({ text: trimTextLine(longer), direction })) {
-          lines.push({ text: trimTextLine(line), direction });
+      let broken: string | undefined;
+      for (const raw of cutTextPieces(paragraph)) {
+        // A piece containing only break spaces leaves the last visible
+        // ending unchanged. Otherwise the old ending is now internal.
+        const piece: string = raw.replace(/\u200B/gu, "");
+        const ending: string = trimTextLine(piece);
+        const candidate: string = ending === "" ? broken ?? "" : line + ending;
+        if (broken !== undefined && !fits({ text: candidate, direction })) {
+          lines.push({ text: broken, direction });
           line = piece;
-        } else line = longer;
+          broken = ending;
+        } else {
+          line = ending === piece && piece !== "" ? candidate : line + piece;
+          broken = candidate;
+        }
       }
-      lines.push({ text: line.replace(/\u200B/gu, ""), direction });
+      lines.push({ text: line, direction });
       return lines;
     });
 }

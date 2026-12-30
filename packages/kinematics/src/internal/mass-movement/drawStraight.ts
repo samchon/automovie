@@ -9,8 +9,8 @@ const READ: readonly number[] = [1 / 4, 1 / 2, 3 / 4];
 /**
  * Write numbers that are known at each second as straight pieces.
  *
- * A piece is halved until it meets the numbers between its ends, or until it is as short as an
- * instant may be wrong, as beside a jump. Numbers that never change are one piece.
+ * A piece is halved until it meets the numbers between its ends. A miss at
+ * the last permitted split leaves the curve undecided.
  *
  * @param cuts Seconds of all jumps, with both ends, rising.
  * @param allowed Greatest distance of the numbers from their piece.
@@ -35,16 +35,19 @@ export function drawStraight(
     ];
     for (let piece = open.pop(); piece; piece = open.pop()) {
       const { from, to, first, last } = piece;
-      const between = READ.map((part) =>
-        read(stretch, from + part * (to - from)),
+      const duration: number = to - from;
+      const timesOf = READ.map((part) => from + part * duration);
+      const between = timesOf.map((at) =>
+        at === from ? first : at === to ? last : read(stretch, at),
       );
       if (between.some((one) => !one)) return null;
-      const met: boolean = to - from <= shortest || between.every((
+      const met: boolean = between.every((
         one,
         place,
       ) =>
         Math.sqrt(one!.reduce((sum, value, number) => {
-          const error = value - first[number]! - READ[place]! * (last[number]! - first[number]!);
+          const share: number = (timesOf[place]! - from) / duration;
+          const error = value - first[number]! - share * (last[number]! - first[number]!);
           return sum + error * error;
         }, 0)) <= allowed);
       if (met) {
@@ -52,8 +55,8 @@ export function drawStraight(
         pieces.push([first, last, to - from]);
         continue;
       }
-      const middle = from + (to - from) / 2;
-      if (middle <= from || middle >= to) return null;
+      const middle: number = timesOf[1]!;
+      if (duration <= shortest || middle <= from || middle >= to) return null;
       open.push(
         { from: middle, to, first: between[1]!, last },
         { from, to: middle, first, last: between[1]! },

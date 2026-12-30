@@ -11,6 +11,8 @@ export interface IPendingJob {
   /** Shared abort controller and verifier deduplication across joined peers of this cohort. */
   readonly cohort: {
     readonly controller: AbortController;
+    /** Number of live subscribers in each entry sharing this address. */
+    readonly entries: Map<string, number>;
     readonly verdicts: Map<
       IAutoMovieCompilerJobRequest["verify"],
       {

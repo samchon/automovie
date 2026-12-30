@@ -133,7 +133,11 @@ export namespace AutoMovieArchetypeTransitBus {
     axle: { front: number; wheelbase: number };
 
     /** A tyre's width, its radius and how far it stands in from the body's side. */
-    tyre: { width: number; radius: number; inset: number };
+    tyre: {
+      width: number;
+      radius: IAutoMovieModelDeclaration.IExpression<never>;
+      inset: number;
+    };
 
     /** A hub's radius, how deep it sits in the tyre and how far it stands proud. */
     hub: { radius: number; inside: number; proud: number };
@@ -468,6 +472,7 @@ export namespace AutoMovieArchetypeTransitBus {
     readonly standingFittings?: IStandingFittings;
     readonly fareReader?: boolean;
     readonly cab?: Readonly<Partial<ICab>>;
+    /** Each passenger row station locates the forward edge of the cushion and its seat contact. */
     readonly build?: Readonly<Partial<IBuild>>;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
@@ -478,7 +483,8 @@ export namespace AutoMovieArchetypeTransitBus {
    *
    * Its curbside doorways slide both leaves together, its front wheels follow the steering wheel
    * `wheel`, all four road wheels roll endlessly, and optional standing fittings and fare reader
-   * expose their published sites and controls.
+   * expose their published sites and controls. Each doorway publishes the meeting edges as
+   * `<id>DoorMark` and `<id>DoorFollowerMark`. They coincide at rest and separate along Z.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
     return declareTransitBusPart(params);

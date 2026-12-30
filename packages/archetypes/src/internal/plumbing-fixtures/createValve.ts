@@ -8,7 +8,7 @@ import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { geared } from "../rig-ties/geared";
+import { AutoMovieArchetypeDrive as Drive } from "../../templates/AutoMovieArchetypeDrive";
 import { VALVE_COLORS } from "./VALVE_COLORS";
 import { VALVE_MODELS } from "./VALVE_MODELS";
 import { VALVE_UNITS } from "./VALVE_UNITS";
@@ -57,7 +57,7 @@ export function createValve(
   const half = (length: typeof gate) => scaled(0.5, difference(length, gate));
   /** The middle of such a length along the pipe. */
   const beside = (length: typeof gate, sign: 1 | -1) =>
-    scaled(0.25 * sign, sum(length, gate));
+    scaled(scaled<never>(0.25, sign), sum(length, gate));
   const hub = {
     part: "stem",
     align: { y: "max" },
@@ -356,7 +356,12 @@ export function createValve(
       },
     ]),
     rig: {
-      couplings: [geared<Dimension>("gate", "wheel", { operator: "/", left: lead, right: 360 })],
+      couplings: [
+        Drive.follow<Dimension>(
+          { id: "gateGear", leader: "wheel", follower: "gate" },
+          { operator: "/", left: lead, right: 360 },
+        ),
+      ],
     },
     physics: {
       mass: quantity<Dimension>("mass"),

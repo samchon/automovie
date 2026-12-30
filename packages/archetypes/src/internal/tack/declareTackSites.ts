@@ -82,7 +82,7 @@ export function declareTackSites(
             stop: "exit",
           },
           ...UPRIGHT,
-          offset: { y: -d.udder.drop },
+          offset: { y: scaled<never>(-1, d.udder.drop) },
         },
       } as const] : []),
       aim("aimNeck", "neck"),

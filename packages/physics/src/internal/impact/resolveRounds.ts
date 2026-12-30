@@ -102,6 +102,10 @@ export function resolveRounds(
       }),
     );
     if (aims.length === 0) return 0;
+    // When only some of the supports approach, start with the fastest
+    // closing ones. Others may be driven into this round later.
+    if (aims.length > 1 && aims.length < contacts.length)
+      aims.sort((a, b) => speeds[a.contact.row]! - speeds[b.contact.row]!);
     let compressionRes: IImpactResidual = { max: 0 };
     let found: IImpactPush = pushTogether(
       system,
@@ -112,8 +116,11 @@ export function resolveRounds(
     );
     for (;;) {
       const { speeds: after } = found;
+      // A failed subset cannot establish which other supports stay open.
+      // Include their unilateral constraints before accepting the round.
+      const uncertain: boolean = compressionRes.max > STILL;
       const driven: readonly IImpactContact[] = contacts.filter(
-        (one) => one.restitution === 0 && nearing(one, after) && !aims.some((
+        (one) => one.restitution === 0 && (uncertain || nearing(one, after)) && !aims.some((
           { contact },
         ) => contact === one),
       );
@@ -123,6 +130,8 @@ export function resolveRounds(
       // nothing to accepted impulses or restitution inputs; track separately as discarded.
       recordDiscarded(compressionRes);
       aims.push(...driven.map((contact) => ({ contact, aim: 0, fixed: null })));
+      if (uncertain)
+        aims.sort((a, b) => speeds[a.contact.row]! - speeds[b.contact.row]!);
       compressionRes = { max: 0 };
       found = pushTogether(system, aims, compressionRes, found, contacts);
     }

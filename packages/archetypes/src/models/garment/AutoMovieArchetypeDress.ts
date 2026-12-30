@@ -142,7 +142,8 @@ export namespace AutoMovieArchetypeDress {
    * (`leftCuffEdge`, `rightCuffEdge`, plus `leftCuffButton` and `rightCuffButton` on open
    * sleeved bodices) or `leftArmhole` and `rightArmhole` when sleeveless, `button0` and so
    * on when `bodice.closed` is false, any collar and pocket sites, and `zipPull` with its
-   * slider when `skirt.zip` is stated.
+   * slider when `skirt.zip` has teeth. Use `bodice.passages` to request measurements
+   * at the open armholes of a sleeveless dress.
    *
    * @param params The bodice and skirt measures with signed ease.
    * @returns The combined bodice and skirt pieces, waist seams, closures and sites.

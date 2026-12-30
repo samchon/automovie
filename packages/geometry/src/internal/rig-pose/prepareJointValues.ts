@@ -46,8 +46,8 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
  */
 export function prepareJointValues(
   rig: INumberedRig,
+  followers: readonly number[] = listRigFollowers(rig, new Set()),
 ): (link: number, frames: ArrayLike<number>) => readonly IRead[] {
-  const followers: readonly number[] = listRigFollowers(rig, new Set());
   const followerSet: ReadonlySet<number> = new Set(
     followers.filter((one) => one >= 0),
   );
@@ -68,13 +68,11 @@ export function prepareJointValues(
       return false;
     },
   );
-  const plans: readonly (ILinkPlan | null)[] = rig.links.map((_, link) =>
-    linkHasFollowers[link]
-      ? buildPlan(rig, followers, followerSet, couplingOf, link)
-      : null,
-  );
+  const plans: (ILinkPlan | undefined)[] = [];
   return (link, frames): readonly IRead[] => {
-    const plan: ILinkPlan | null = plans[link] ?? null;
+    const plan = linkHasFollowers[link]
+      ? (plans[link] ??= buildPlan(rig, followers, followerSet, couplingOf, link))
+      : null;
     if (plan === null) return readJoint(rig, followerSet, link, frames, null);
     return resolveWithPlan(
       rig,

@@ -5,4 +5,7 @@ import type { IMassSolution } from "./IMassSolution";
 export interface IBoundedReach {
   readonly type: IMassSolution["type"];
   readonly place: ILoadPlace;
+
+  /** Displacement induced by the original force and constraint residuals, metres. */
+  readonly error?: number;
 }

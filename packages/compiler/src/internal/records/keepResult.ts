@@ -13,6 +13,8 @@ import type { IArchive } from "./IArchive";
 import type { IArchiveRow } from "./IArchiveRow";
 import type { IStore } from "./IStore";
 import { archiveKey } from "./archiveKey";
+import { describeSession } from "./describeSession";
+import { payloadView } from "./inputs/payloadView";
 import { readArchive } from "./readArchive";
 import { rowKey } from "./rowKey";
 import { writeArchive } from "./writeArchive";
@@ -34,8 +36,8 @@ export async function keepResult<
   /** Where the result stands in the declarations, for the findings of the storage. */
   readonly segments: readonly (string | number)[];
 
-  /** The declarations now, another object after each edit. Null when they are gone. */
-  readonly look: () => object | null;
+  /** Stable for one generation only. Null when the view or session closes. */
+  readonly look: (source?: string) => object | number | null;
   readonly request: IAutoMovieCompilerKeepRequest<Value, Finding, Fallback>;
   readonly storage: IAutoMovieCompilerStorage;
 }): Promise<IAutoMovieResult<
@@ -87,30 +89,58 @@ export async function keepResult<
     };
   }
 
-  const base: object | null = look();
+  const { key, run } = request;
+  const base = look();
   if (base === null)
     return stale("The session closed or its compiler bundle changed.");
-  const program: string | null = identity
-    ? describeSession(identity(entry))
-    : null;
-  const isCurrent = (): boolean =>
-    look() === base &&
-    (identity ? describeSession(identity(entry)) : null) === program;
+  // A session snapshot has already sampled the host. Reading it again can
+  // pair a different program with the generation that opened this request.
+  const sampled = store.codeVersion !== undefined;
+  const origin = sampled ? undefined : identity?.(entry);
+  const production: string | undefined = origin?.productionDigest;
+  const program = sampled ? store.bundle ?? null : origin ? describeSession(origin) : null;
+  const sources: IArchive["sources"] = new Map();
+  function isCurrent(): boolean {
+    if (look() !== base) return false;
+    for (const [source, observed] of sources)
+      if (source !== entry && look(source) !== observed) return false;
+    if (sampled) return true;
+    const current: IAutoMovieCompilerStorage.IIdentity | undefined = identity?.(entry);
+    return current === undefined ? program === null :
+      current.productionDigest === production && describeSession(current) === program;
+  }
   const address: string = Plain.digestPlainContent([
     "kept-result",
     entry,
-    request.key,
+    key,
     program,
+    ...(store.providerIdentity.digest ? [store.providerIdentity.digest] : []),
   ]);
 
-  let stored: IAutoMovieCompilerStorage.IStored | null = null;
+  let expectedGeneration: string | null = null;
+  let payload: Uint8Array | undefined;
   // Without the generation that was read nobody knows what a write would replace.
-  let isRead: boolean = identity !== undefined;
+  let isRead: boolean = identity !== undefined && store.providerIdentity.complete;
   if (!identity)
     warn("A result is stored only when the session has an identity.");
+  else if (!store.providerIdentity.complete)
+    warn("A result is stored only when all installed providers have portable versions.");
   else
     try {
-      stored = await storage.read(address);
+      const stored = await storage.read(address);
+      if (stored !== null) {
+        // Capture the generation with its payload. The host can reuse its
+        // result object while the request runs or another writer publishes.
+        const { generation, bytes, size } = stored;
+        if (typeof generation !== "string")
+          throw new TypeError("Missing stored archive generation");
+        expectedGeneration = generation;
+        const view = payloadView(bytes);
+        const length: number = view.byteLength;
+        if (size !== length)
+          warn(`Refused stored archive reporting ${size} bytes with a ${length}-byte payload.`);
+        else payload = new Uint8Array(view);
+      }
     } catch (error) {
       isRead = false;
       warn(`The stored result could not be read: ${String(error)}.`);
@@ -118,7 +148,13 @@ export async function keepResult<
   if (!isCurrent())
     return stale("The declarations changed while the storage was read.");
 
-  const rows: readonly IArchiveRow[] = stored ? readArchive(stored.bytes, warn) : [];
+  const storedSize = payload?.length ?? 0;
+  let damaged: boolean = false;
+  const rows: readonly IArchiveRow[] = payload ? readArchive(payload, (reason) => {
+    damaged = true;
+    warn(reason);
+  }) : [];
+  payload = undefined;
   const saved: Map<string, IArchiveRow[]> = new Map();
   for (const row of rows) {
     const key: string = archiveKey(row.name, row.version);
@@ -129,7 +165,26 @@ export async function keepResult<
     }
     bucket.push(row);
   }
+  // The writer emits at most one answer for an exact set of reads. A
+  // conflicting duplicate has no trustworthy first or last occurrence.
+  for (const [key, bucket] of saved) {
+    if (bucket.length < 2) continue;
+    const unique = new Map<string, IArchiveRow | null>();
+    for (const row of bucket) {
+      const address: string = rowKey(row);
+      const previous: IArchiveRow | null | undefined = unique.get(address);
+      if (previous === undefined) unique.set(address, row);
+      else if (previous && (previous.dependency !== row.dependency ||
+          !sameBytes(previous.answer, row.answer))) {
+        damaged = true;
+        warn(`Refused conflicting stored answers for "${row.name}" with identical reads.`);
+        unique.set(address, null);
+      }
+    }
+    saved.set(key, [...unique.values()].filter((row): row is IArchiveRow => row !== null));
+  }
   const archive: IArchive = {
+    sources,
     saved,
     asked: new Map(),
     noted: new Map(),
@@ -138,10 +193,11 @@ export async function keepResult<
     validated: new WeakSet(),
   };
   const before: IArchive | undefined = store.archive;
-  store.archive = archive;
+  // A refused store cannot consume records. Do not flatten or hash their reads.
+  store.archive = isRead ? archive : undefined;
   let made: IAutoMovieResult<Value, Finding, Fallback>;
   try {
-    made = request.run();
+    made = run.call(request);
   } finally {
     store.archive = before;
   }
@@ -153,9 +209,9 @@ export async function keepResult<
 
   let isRestored: boolean = false;
   let size: number = 0;
-  if (archive.asked.size === 0) {
+  if (isRead && archive.asked.size === 0) {
     warn("The result asked the session for nothing that can be stored.");
-  } else {
+  } else if (isRead) {
     const askedBuckets: Set<string> = new Set();
     for (const row of archive.asked.values())
       askedBuckets.add(archiveKey(row.name, row.version));
@@ -168,11 +224,17 @@ export async function keepResult<
       for (let i: number = 0; i < bucket.length; ++i) {
         const row: IArchiveRow = bucket[i]!;
         const key: string = rowKey(row);
-        if (!archive.asked.has(key) || known.has(key)) continue;
+        const asked = archive.asked.get(key);
+        if (!asked || known.has(key)) continue;
+        if (asked.dependency !== undefined && asked.dependency !== row.dependency) {
+          if (row.dependency !== undefined)
+            warn(`Refused stored answer row "${row.name}": dependency identity mismatch.`);
+          continue;
+        }
         if (!archive.validated.has(row)) {
           let expected: Uint8Array | undefined = encoded.get(key);
           if (expected === undefined) {
-            expected = Plain.encodePlainContent(archive.asked.get(key)!.answer).bytes;
+            expected = Plain.encodePlainContent(asked.answer).bytes;
             encoded.set(key, expected);
           }
           if (!sameBytes(row.answer, expected)) {
@@ -188,10 +250,12 @@ export async function keepResult<
       }
     }
     isRestored =
+      !damaged &&
       survivingCount === rows.length &&
+      archive.refused.length === 0 &&
       known.size === archive.asked.size;
-    size = isRestored ? stored!.bytes.length : 0;
-    if (!isRestored && isRead) {
+    size = isRestored ? storedSize : 0;
+    if (!isRestored) {
       const bytes: Uint8Array = writeArchive(
         [...archive.asked].map(([key, row]) => ({
           ...row,
@@ -202,9 +266,13 @@ export async function keepResult<
         })),
       );
       const length: number = bytes.length;
+      // Encoding can demand a deferred field. Validate the generation again
+      // before transferring the bytes to the conditional writer.
+      if (!isCurrent())
+        return stale("The declarations changed while the result was encoded.", made);
       try {
         if (
-          await storage.store({ address, expected: stored?.generation ?? null, bytes })
+          await storage.store({ address, expected: expectedGeneration, bytes })
         )
           size = length;
         else warn("Another process wrote the stored result first.");
@@ -215,6 +283,8 @@ export async function keepResult<
         return stale("The declarations changed while the result was stored.", made);
     }
   }
+  if (isRestored && !isCurrent())
+    return stale("The declarations changed while the stored result was verified.", made);
   const kept: Omit<IAutoMovieCompilerKeepRequest.IKept<never>, "value"> = {
     type: isRestored ? "restored" : "rebuilt",
     address,
@@ -232,18 +302,6 @@ export async function keepResult<
         errors: made.errors,
         ...beside(made.warnings),
       };
-}
-
-/** Name the program and the machine that compile. Another one may compute another last bit. */
-function describeSession(
-  identity: IAutoMovieCompilerStorage.IIdentity,
-): string {
-  return JSON.stringify([
-    identity.compilerDigest,
-    identity.runtime,
-    identity.platform,
-    identity.architecture,
-  ]);
 }
 
 /** Exact byte-for-byte equality between two Uint8Array payloads. */

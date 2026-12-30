@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryTolerance,
 } from "@automovie/geometry";
+import type { IAutoMovieResolvedRig } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -36,7 +37,7 @@ test("a straight rolling step uses two rate readings and keeps both sides of a b
         };
       },
     });
-    assert.ok(typeof walked !== "string");
+    assert.ok(typeof walked !== "string" && !("undecided" in walked));
     // Two steps per smooth piece give three positions for the end slopes.
     const steps = 4;
     assert.equal(moves, 2 * steps);
@@ -62,7 +63,7 @@ test("a retimed accelerating joint takes the same work and keeps its displacemen
         },
       }),
     });
-    assert.ok(typeof walked !== "string");
+    assert.ok(typeof walked !== "string" && !("undecided" in walked));
     assert.ok(Math.abs(walked.state[7]! - 90) <= 0.1, String(walked.state[7]));
     return moves;
   });
@@ -143,30 +144,30 @@ test("walkRolling merges only floating-point smooth splits and preserves small r
 
   // Genuinely C1-smooth spline knot (Horner rounding O(1e-13)) merges into one stretch.
   const merged = runCase({ posJump: 1e-13, rateJump: 1e-12 });
-  assert.ok(typeof merged.walked !== "string");
+  assert.ok(typeof merged.walked !== "string" && !("undecided" in merged.walked));
   assert.equal(merged.walked.stretches.length, 1);
 
   // Small real discontinuities (which a loose 1e-6 / 1e-3 guard would erase) MUST split:
   // 1) 5e-7 m real position step splits AND short-circuits before calling left/right move(zeros).
   const posSplit = runCase({ posJump: 5e-7 });
-  assert.ok(typeof posSplit.walked !== "string");
+  assert.ok(typeof posSplit.walked !== "string" && !("undecided" in posSplit.walked));
   assert.equal(posSplit.walked.stretches.length, 2);
   assert.equal(posSplit.moves, merged.moves - 2, "position jump skips extra seam move() probes");
 
   // 2) 5e-4 deg/s real rate corner (e.g., slow reversal / start from rest) splits cleanly.
   const rateSplit = runCase({ rateJump: 5e-4 });
-  assert.ok(typeof rateSplit.walked !== "string");
+  assert.ok(typeof rateSplit.walked !== "string" && !("undecided" in rateSplit.walked));
   assert.equal(rateSplit.walked.stretches.length, 2);
 
   // 3) 1e-5 deg unled joint value jump splits AND skips seam move() probes.
   const valSplit = runCase({ valJump: 1e-5 });
-  assert.ok(typeof valSplit.walked !== "string");
+  assert.ok(typeof valSplit.walked !== "string" && !("undecided" in valSplit.walked));
   assert.equal(valSplit.walked.stretches.length, 2);
   assert.equal(valSplit.moves, merged.moves - 2, "joint jump skips extra seam move() probes");
 
   // 4) Explicit mustSplit always splits even when smooth and skips seam move() probes.
   const forced = runCase({ forceSplit: true });
-  assert.ok(typeof forced.walked !== "string");
+  assert.ok(typeof forced.walked !== "string" && !("undecided" in forced.walked));
   assert.equal(forced.walked.stretches.length, 2);
   assert.equal(forced.moves, merged.moves - 2, "mustSplit skips extra seam move() probes");
 });
@@ -286,7 +287,7 @@ test("walkRolling turnBudget handles nonlinear, multi-revolution, varying/revers
         };
       },
     });
-    assert.ok(typeof walked !== "string");
+    assert.ok(typeof walked !== "string" && !("undecided" in walked));
     const finalTheta = 2 * AutoMovieGeometryMath.atan2(walked.state[5]!, walked.state[6]!);
     const finalX = walked.state[0]!;
     return {
@@ -494,4 +495,122 @@ test("walkRolling turnBudget handles nonlinear, multi-revolution, varying/revers
     true,
     `reversing spin failed: degErr=${reversing.degErr}, relPosErr=${reversing.relPosErr}`,
   );
+});
+
+test("walkRolling reports undecided at the binary64 representability floor when turnBudget cannot be met, while converged adjacent floats succeed", (): void => {
+  const t0 = 1;
+  const t1 = 1 + Number.EPSILON;
+  const dt = t1 - t0;
+  // Converged adjacent-float step: turn over dt is tiny (<< budget), so it succeeds cleanly.
+  const ok = walkRolling({
+    rig,
+    begin,
+    cuts: [t0, t1],
+    slow: 0,
+    ready: true,
+    turnBudget: { angle: AutoMovieGeometryMath.radians(0.5), distance: 1e-3 },
+    look: () => ({
+      root: TRIAL_ORIGIN,
+      stated: TRIAL_ORIGIN,
+      reach: 0.25,
+      values: Float64Array.of(0),
+      headings: [],
+      move: () => Float64Array.of(0, 0, 0, 0, 0, 0.5, 0, 0),
+    }),
+  });
+  assert.ok(typeof ok !== "string" && !("undecided" in ok));
+
+  // Unresolvable adjacent-float step: angular speed requires > 1 rad over 1 ULP, exceeding turnBudget.
+  const omega = 1 / dt;
+  const blocked = walkRolling({
+    rig,
+    begin,
+    cuts: [t0, t1],
+    slow: 0,
+    ready: true,
+    turnBudget: { angle: AutoMovieGeometryMath.radians(0.5), distance: 1e-3 },
+    look: () => ({
+      root: TRIAL_ORIGIN,
+      stated: TRIAL_ORIGIN,
+      reach: 0.25,
+      values: Float64Array.of(0),
+      headings: [],
+      move: () => Float64Array.of(0, 0, 0, 0, 0, omega / 2, 0, 0),
+    }),
+  });
+  assert.ok(typeof blocked === "object" && "undecided" in blocked, JSON.stringify(blocked));
+  assert.equal(blocked.second, t0);
+  assert.equal(blocked.end, t1);
+  assert.ok(blocked.residual > blocked.limit);
+
+  // Steered branch also reports undecided rather than silently accepting an over-budget binary64 floor step.
+  const steeredBlocked = walkRolling({
+    rig,
+    begin,
+    cuts: [t0, t1],
+    slow: 0,
+    ready: true,
+    turnBudget: { angle: AutoMovieGeometryMath.radians(0.5), distance: 1e-3 },
+    look: (_s, _side, state) => ({
+      root: TRIAL_ORIGIN,
+      stated: TRIAL_ORIGIN,
+      reach: 0.25,
+      values: Float64Array.of(0),
+      headings: [{ coordinate: 0, trail: 0, speed: 1, angle: state[7]!, way: 0, change: Float64Array.of(1) }],
+      move: () => Float64Array.of(0, 0, 0, 0, 0, omega / 2, 0, 0),
+    }),
+  });
+  assert.ok(typeof steeredBlocked === "object" && "undecided" in steeredBlocked, JSON.stringify(steeredBlocked));
+  assert.ok(steeredBlocked.residual > steeredBlocked.limit);
+});
+
+test("walkRolling refines a non-spinning wheel across a symmetric velocity peak where v(0) == v(2/3) while keeping constant speed O(1)", (): void => {
+  const rig: IAutoMovieResolvedRig = {
+    coordinates: [{ unit: "deg", least: -Infinity, most: Infinity }],
+  } as unknown as IAutoMovieResolvedRig;
+  const begin: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0);
+  const radius: number = 0.1;
+  // Exact cubic z(t) = 0.6 * (3*(t/2)^2 - 2*(t/2)^3) on [0, 1.5]:
+  // v(t) = 0.9 * (t - t^2 / 2), so on [0.75, 1.5] we have v(0.75) === v(1.25) === 0.421875.
+  const rateDeg = (t: number): number => AutoMovieGeometryMath.degrees((0.9 * (t - 0.5 * t * t)) / radius);
+  const walked = walkRolling({
+    rig,
+    begin,
+    cuts: [0, 1.5],
+    slow: 0,
+    ready: true,
+    turnBudget: { angle: AutoMovieGeometryMath.radians(0.5), distance: 1e-3 },
+    look: (second) => ({
+      root: TRIAL_ORIGIN,
+      stated: TRIAL_ORIGIN,
+      reach: radius,
+      values: Float64Array.of(0),
+      headings: [],
+      move: () => Float64Array.of(0, 0, 0, 0, 0, 0, 0, rateDeg(second)),
+    }),
+  });
+  assert.ok(typeof walked !== "string" && !("undecided" in walked));
+  const views = walked.stretches.flat();
+  const secondHalfCount: number = views.filter(({ second }) => second > 0.75 && second < 1.5).length;
+  assert.ok(secondHalfCount >= 1, `expected refinement inside (0.75, 1.5) across symmetric peak, got ${secondHalfCount}`);
+
+  // Constant-speed control still takes O(1) views (0, 0.75, 1.5) with no extra splits.
+  const constant = walkRolling({
+    rig,
+    begin,
+    cuts: [0, 1.5],
+    slow: 0,
+    ready: true,
+    turnBudget: { angle: AutoMovieGeometryMath.radians(0.5), distance: 1e-3 },
+    look: () => ({
+      root: TRIAL_ORIGIN,
+      stated: TRIAL_ORIGIN,
+      reach: radius,
+      values: Float64Array.of(0),
+      headings: [],
+      move: () => Float64Array.of(0, 0, 0, 0, 0, 0, 0, 180),
+    }),
+  });
+  assert.ok(typeof constant !== "string" && !("undecided" in constant));
+  assert.equal(constant.stretches.flat().length, 3);
 });

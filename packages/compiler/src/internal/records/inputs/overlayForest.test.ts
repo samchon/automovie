@@ -2,7 +2,7 @@ import type { IAutoMovieDeclaration, IAutoMovieScene, IAutoMovieSuppliedModel } 
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
+import { DECLARATION_KINDS } from "../../test/DECLARATION_KINDS";
 import { box } from "../../test/box";
 import { sequence } from "../../test/sequence";
 import { stillBall } from "../../test/stillBall";
@@ -171,6 +171,108 @@ test.each([16, 32])("an overlay or single edit does not copy or regroup %i unrel
   assert.ok(edited.success);
   assert.deepEqual({ copied, visits }, { copied: 0, visits: 0 });
   assert.deepEqual([...laid.roots.keys()], [...edited.value.roots.keys()]);
+});
+
+test.each([8, 16])("switching one of %i model kinds defers ordering until enumeration", (count) => {
+  const before = supplied("before");
+  const after = supplied("after");
+  const neighbors = Array.from({ length: count - 1 }, (_, i) => ({ ...box(), id: "box-" + i }));
+  const initial = stage(emptyForest(DECLARATION_KINDS, 1),
+    [before, neighbors[0]!, box(), after, ...neighbors.slice(1)], 2);
+  assert.ok(initial.success);
+  const base = initial.value;
+  const models = collectionKey("model");
+  const assets = collectionKey("supplied-model");
+  const inserted = snapshotRoot(DECLARATION_KINDS, base.collections, supplied("box"), [], []);
+  const original = base.roots.get(inserted.key)!;
+  let visits = 0;
+  const iterate = base.roots[Symbol.iterator].bind(base.roots);
+  Object.defineProperty(base.roots, Symbol.iterator, { *value() {
+    for (const entry of iterate()) {
+      ++visits;
+      yield entry;
+    }
+  } });
+  const switched = overlayForest(base, inserted, 3);
+  const restored = overlayForest(switched, original, 4);
+  const switchedModels = switched.collections.get(models)!.members;
+  const switchedAssets = switched.collections.get(assets)!.members;
+  const restoredModels = restored.collections.get(models)!.members;
+  assert.equal(switchedModels.size, count - 1);
+  assert.equal(switchedModels.has("box"), false);
+  assert.equal(switchedAssets.size, 3);
+  assert.equal(switchedAssets.get("box"), inserted.node);
+  assert.equal(switchedAssets.get("after"), base.collections.get(assets)!.members.get("after"));
+  assert.equal(restored.collections.get(assets)!.members.has("box"), false);
+  assert.equal(restoredModels.size, count);
+  assert.equal(restoredModels.get("box"), original.node);
+  assert.equal(visits, 0);
+  assert.deepEqual([...switchedAssets.keys()], ["before", "box", "after"]);
+  assert.deepEqual([...restoredModels.keys()], [...base.collections.get(models)!.members.keys()]);
+  assert.deepEqual([...restored.collections.get(assets)!.members.keys()], ["before", "after"]);
+  assert.equal(visits, count + 2);
+});
+
+test.each([8, 16])("nested overlays select one of %i scenes without copying siblings or refusals", (count) => {
+  const rows = Array.from({ length: count }, (_, i) => scene("scene-" + i, "act"));
+  const initial = stage(emptyForest(DECLARATION_KINDS, 1), rows, 2);
+  assert.ok(initial.success);
+  const refusal = stage(initial.value, {
+    update: rows.map((row) => ({ ...row, unsupported: Symbol("bad") })),
+  }, 3);
+  assert.ok(!refusal.success);
+  const base = refusal.value;
+  const parent = collectionKey("scene");
+  const chosen = rows.at(-1)!;
+  const own = collectionKey("staging", [chosen]);
+  const sibling = collectionKey("staging", [rows[0]!]);
+  const named = scene(chosen.id, "edited");
+  const clean = snapshotRoot(DECLARATION_KINDS, base.collections, named, [], []);
+  const located = { ...named, location: { file: "scene", line: 0, column: 1 } };
+  const partial = snapshotRoot(DECLARATION_KINDS, base.collections, located, [], [], []);
+  assert.ok(partial.told?.length);
+  const old = base.collections.get(parent)!;
+  const unrelated = base.collections.get(sibling)!;
+  const previous = base.admissions.get(clean.key);
+  assert.ok(previous?.length);
+  let visits = 0;
+  function observe<T>(map: ReadonlyMap<string, T>): void {
+    for (const method of ["entries", "keys", "values", Symbol.iterator] as const) {
+      const iterate = map[method].bind(map);
+      Object.defineProperty(map, method, { *value() {
+        for (const item of iterate()) {
+          ++visits;
+          yield item;
+        }
+      } });
+    }
+  }
+  observe(base.roots);
+  observe(base.collections);
+  observe(base.admissions);
+  observe(old.members);
+  observe(unrelated.members);
+  const edited = overlayForest(base, partial, 4);
+  const repaired = overlayForest(edited, clean, 5);
+  assert.equal(edited.admissions.get(clean.key), partial.told);
+  assert.equal(edited.admissions.size, count);
+  assert.equal(repaired.admissions.has(clean.key), false);
+  assert.equal(repaired.admissions.get(clean.key), undefined);
+  assert.equal(repaired.admissions.size, count - 1);
+  assert.equal(base.admissions.get(clean.key), previous);
+  for (const view of [edited, repaired]) {
+    assert.equal(view.revision, base.revision);
+    assert.equal(view.collections.get(parent)!.members.get(chosen.id), view.roots.get(clean.key)!.node);
+    assert.equal(view.collections.get(own)!.members.has("act"), false);
+    assert.ok(view.collections.get(own)!.members.has("edited"));
+    assert.equal(view.collections.get(sibling), unrelated);
+    assert.ok(unrelated.members.has("act"));
+  }
+  assert.equal(visits, 0);
+  assert.deepEqual([...repaired.collections.get(parent)!.members.keys()], rows.map(({ id }) => id));
+  assert.deepEqual([...repaired.admissions], [...base.admissions].filter(([key]) => key !== clean.key));
+  assert.deepEqual([...base.collections.get(own)!.members.keys()], ["act"]);
+  expectEquivalent(base, [named, chosen, named]);
 });
 
 test("a root that is new, equal in name, of another kind or with children is laid over without a visit to the others", (): void => {

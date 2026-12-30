@@ -17,7 +17,7 @@ import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMa
 import { searchSorted } from "../../sorted-search/searchSorted";
 import { addLineStation } from "../addLineStation";
 import { local as canonicalLocal64 } from "../engineCanonicalBoundary64/local";
-import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
+import { atlasPhaseRange } from "../engineCurve/atlasPhaseRange";
 import { atlasSampleSide } from "../engineCurve/atlasSampleSide";
 import { bicubicAtlasVertex64 } from "../engineCurve/bicubicAtlasVertex64";
 import { triangulateParameterCell64 } from "../engineCurve/triangulateParameterCell64";
@@ -42,7 +42,7 @@ export function* emit(
     norm,
     cross,
   }: IAutoMovieBicubicAtlasPlan64.IResult = prepared;
-  const { root }: typeof boundary = boundary;
+
   const {
     lastUses,
     patchEdges,
@@ -53,6 +53,10 @@ export function* emit(
     comparePhase,
   }: IAutoMovieBicubicAtlasRegistry64.IResult = registered;
 
+  // Each root can be shared by several authorities at a corner.
+  const releases: string[][] = [];
+  for (const [point, last] of lastUses)
+    (releases[last] ??= new Array<string>()).push(point);
   const cursor: IEmitCursor = { nextIndex: input.vertexOffset ?? 0 };
   for (let p: number = 0; p < plans.length; p++) {
     const plan: IAutoMovieBicubicAtlas64.IPlan = plans[p]!,
@@ -319,24 +323,10 @@ export function* emit(
           );
         const { start, end }: IAutoMovieBicubicAtlas64.IOccurrence["binding"] =
           occurrence.binding;
-        const direction: number = Math.sign(end - start),
-          first: IAutoMovieCanonicalBoundaryPhase64 = canonicalPhase64(
-            start,
-            end,
-            0,
-          ),
-          last: IAutoMovieCanonicalBoundaryPhase64 = canonicalPhase64(
-            start,
-            end,
-            1,
-          );
-        for (const phase of edge.samples) {
-          // Exact interval membership is checked by local(), not by its rounded view.
-          if (
-            comparePhase(phase, first) * direction < 0 ||
-            comparePhase(phase, last) * direction > 0
-          )
-            continue;
+        const direction: number = Math.sign(end - start);
+        const [lo, hi] = atlasPhaseRange(edge.samples, occurrence.binding, comparePhase);
+        for (let i: number = lo; i < hi; ++i) {
+          const phase: IAutoMovieCanonicalBoundaryPhase64 = edge.samples[i]!;
           let t: number;
           try {
             t =
@@ -524,14 +514,15 @@ export function* emit(
       }
     }
     qualify();
-    yield chunk;
-    for (const edge of patchEdges[p]!)
-      for (const phase of edge?.samples ?? []) {
-        const point: string = root(`authority:${edge!.authority}:${phase.key}`);
-        if (lastUses.get(point) !== p) continue;
+    const finished: string[] | undefined = releases[p];
+    if (finished !== undefined) {
+      for (const point of finished) {
         fanVertices.delete(point);
         boundary.positions.delete(point);
       }
+      finished.length = 0;
+    }
+    yield chunk;
   }
   return summary;
 }

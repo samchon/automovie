@@ -46,6 +46,7 @@ import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { nameSwings } from "../span-correcting/nameSwings";
 import { bindPoses } from "../target-solving/bindPoses";
 import { leadTargets } from "../target-solving/leadTargets";
+import { prepareTargetBodies } from "../target-solving/prepareTargetBodies";
 import { recallPoses } from "../target-solving/recallPoses";
 import type { ICorrected } from "./ICorrected";
 import type { ILegAsked } from "./ILegAsked";
@@ -162,6 +163,7 @@ export function playSteps(
   // All steps speak of one staging at one set of seconds, so what hangs on these alone is prepared once.
   let timed: ITimed = {
     ...declared,
+    targetBodies: prepareTargetBodies(),
     passes: {
       ...declared.passes,
       measureClearances,

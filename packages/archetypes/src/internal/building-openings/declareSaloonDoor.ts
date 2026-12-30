@@ -3,9 +3,11 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/building/AutoMovieArchetypeSaloonDoor";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { SALOON_DOOR_COLOR } from "./SALOON_DOOR_COLOR";
 
@@ -32,7 +34,7 @@ export function declareSaloonDoor(
   const mass = { dimension: "mass" } as const;
   const half = difference<AutoMovieArchetypeSaloonDoor.Dimension>(
     scaled(0.5, opening),
-    build.jamb + build.meeting / 2,
+    sum<never>(build.jamb, scaled<never>(0.5, build.meeting)),
   );
   const leaves = [
     {
@@ -66,8 +68,8 @@ export function declareSaloonDoor(
         part: null,
         offset: {
           x: difference<AutoMovieArchetypeSaloonDoor.Dimension>(
-            scaled(sign * 0.5, opening),
-            sign * build.jamb,
+            scaled(scaled<never>(sign, 0.5), opening),
+            scaled<never>(sign, build.jamb),
           ),
           y: gap,
         },
@@ -80,7 +82,7 @@ export function declareSaloonDoor(
       at: {
         part,
         align: { x: jamb },
-        offset: { x: scaled(-0.5 * sign, thickness) },
+        offset: { x: scaled(scaled<never>(-0.5, sign), thickness) },
         facing: {
           out: { x: 0, y: sign, z: 0 },
           along: { x: -sign, y: 0, z: 0 },
@@ -110,6 +112,7 @@ export function declareSaloonDoor(
       },
     ]),
     rig: {
+      symmetries: sidesAlike([["leftLeaf", "rightLeaf"], ["leftPush", "rightPush"]]),
       coordinates: leaves.map(({ hinge }) => ({
         coordinate: { of: hinge },
         ...build.spring,

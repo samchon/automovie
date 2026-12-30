@@ -19,7 +19,19 @@ export interface ISpanWork {
    */
   readonly between: readonly number[];
 
-  /** What was solved, in order of time. */
+  /** Requested splits that failed to settle on the surrounding contact branch. */
+  readonly unjoined?: readonly number[];
+
+  /** Excursions at rejected contacts, restricted to the gap in which the trial failed. */
+  readonly failedFolds?: readonly (IAutoMovieMotionInterval & {
+    readonly second: number;
+    readonly statement: number;
+    readonly body: number;
+    readonly axis: number;
+    readonly through: number;
+  })[];
+
+  /** Poses used to join the correction, in order of time. */
   readonly knots: readonly ISolvedKnot[];
 
   /** The differences that came of it. */

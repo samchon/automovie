@@ -56,17 +56,18 @@ export function prepareRoundSupport(
       })),
       corners: region.corners.map(({ point, forces }: Corner) => {
         const rise: number = (height - point.y) / force.y;
-        const loads: readonly Vector[] | null = witnesses ? forces!() : null;
+        const bearers: number[] = [];
+        if (witnesses) {
+          const loads: readonly Vector[] = forces!();
+          for (let i = 0; i < loads.length; ++i) {
+            const owner: number = corners[i]!.owner;
+            if (owner !== bearers.at(-1) && V.length(loads[i]!) > least) bearers.push(owner);
+          }
+        }
         return {
           x: point.x + rise * force.x,
           z: point.z + rise * force.z,
-          bearers: loads === null ? [] : contacts.flatMap((_, owner) =>
-            loads.some(
-              (load, corner) => corners[corner]!.owner === owner && V.length(load) > least,
-            )
-              ? [owner]
-              : [],
-          ),
+          bearers,
         };
       }),
     };

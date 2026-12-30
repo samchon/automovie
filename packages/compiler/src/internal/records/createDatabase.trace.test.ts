@@ -12,6 +12,318 @@ import { measureEdges } from "./measureEdges";
 import { releaseRecord } from "./releaseRecord";
 import { TRACE_PROJECTION } from "./TRACE_PROJECTION";
 
+test.each([0, 1, Infinity])("admission findings follow direct and planned reads at capacity %s", (capacity) => {
+  const db = createDatabase({ capacity });
+  try {
+    const a = sequence("a", "A");
+    const b = sequence("b", "B");
+    assert.ok(db.submit("", [a, b]).success);
+    const label = query(db, "label", (context, id) =>
+      context.member("sequence", id)?.field("name")?.value);
+    const plan = createUsePlan({ entries: [{ query: "label", uses: 1 }] });
+    const live = db.bind("", []).withPlan(plan);
+    function ask(binding: typeof live) {
+      return binding.trace(() => binding<string, never, string>({}, (context) => ({
+        success: true,
+        value: String(label(context, "a")) + context.member("sequence", "b")?.field("name")?.value,
+      })));
+    }
+    const original = ask(live);
+    assert.deepEqual(original.value, { success: true, value: "AB" });
+    assert.ok(original.dependency.complete);
+    const update = [b, a].map((item) => ({ ...item, extra: Symbol(item.id) }));
+    const refused = db.submit("", { update });
+    assert.ok(!refused.success);
+    assert.equal(refused.errors.length, 2);
+    const pin = db.pin("");
+    try {
+      const expected = {
+        value: { success: false, value: "AB", errors: [...refused.errors].reverse() },
+        dependency: { complete: false, digest: null },
+      };
+      assert.deepEqual(ask(live), expected);
+      assert.deepEqual(ask(db.bind("", [])), expected);
+      assert.ok(db.submit("", { update: [a, b] }).success);
+      assert.deepEqual(ask(live), original);
+      assert.deepEqual(ask(db.bind(pin, []).withPlan(plan)), expected);
+    } finally {
+      pin.release();
+    }
+    if (capacity < 2) assert.equal(db.memory().retained, 0);
+  } finally {
+    db.close();
+  }
+});
+
+test.each([0, Infinity])("nested overlay refusals follow the selected child at capacity %s", (capacity) => {
+  const db = createDatabase({ capacity });
+  try {
+    const inner = db.bind("", []);
+    const bad = sequence("a", "A", { file: "bad.ts", line: 0, column: 1 });
+    const valid = sequence("a", "A");
+    const label = query(db, "label", (context, id) => context.member("sequence", id)?.field("name")?.value);
+    const select = query(db, "select", (context) => {
+      const local = context.member("sequence", "selector")?.field("name")?.value === "bad" ? bad : valid;
+      const result = inner({ local }, (nested) => ({
+        success: true, value: label(nested, "a"),
+      }));
+      assert.ok(result.success);
+      return result.value;
+    });
+    const parent = query(db, "parent", (context) => select(context, ""));
+    const outer = inner.withPlan(createUsePlan({ entries: [{ query: "parent", uses: 1 }] }));
+    for (const name of ["good", "bad", "bad", "good"]) {
+      assert.ok(db.submit("", [sequence("selector", name)]).success);
+      const observed = outer.trace(() => outer({}, (context) => ({
+        success: true, value: parent(context, ""),
+      })));
+      assert.equal(observed.value.value, "A");
+      if (name === "bad") {
+        assert.ok(!observed.value.success);
+        assert.deepEqual(observed.value.errors.map(({ kind, segments }) => [kind, segments]), [["range", ["location"]]]);
+        assert.deepEqual(observed.dependency, { complete: false, digest: null });
+      } else {
+        assert.ok(observed.value.success);
+        assert.ok(observed.dependency.complete);
+      }
+    }
+  } finally {
+    db.close();
+  }
+});
+
+test("a released pin invalidates its enclosing trace even after the last read", () => {
+  const db = createDatabase();
+  try {
+    assert.ok(db.submit("", [sequence("a", "A")]).success);
+    const pin = db.pin("");
+    const held = db.bind(pin, []);
+    const live = db.bind("", []);
+    const label = query(db, "label", (context, id) => context.member("sequence", id)?.field("name")?.value);
+    const ask = (view: typeof live) => view({}, (context) => ({
+      success: true, value: label(context, "a"),
+    })).value;
+    const before = held.trace(() => ask(held));
+    assert.ok(before.dependency.complete);
+    assert.ok(db.submit("", [sequence("a", "B")]).success);
+    assert.deepEqual(held.trace(() => ask(held)), before);
+    const current = live.trace(() => ask(live));
+    assert.equal(current.value, "B");
+    assert.ok(current.dependency.complete);
+    assert.notEqual(current.dependency.digest, before.dependency.digest);
+    const outer = live.trace(() => held.trace(() => {
+      const value = ask(held);
+      pin.release();
+      return value;
+    }));
+    const incomplete = { complete: false, digest: null };
+    assert.deepEqual(outer, {
+      value: { value: "A", dependency: incomplete }, dependency: incomplete,
+    });
+    assert.deepEqual(live.trace(() => ask(live)), current);
+    assert.equal(db.memory().snapshots, 0);
+  } finally {
+    db.close();
+  }
+});
+
+test.each([0, 1, Infinity])("a trace subscriber follows changed evidence behind an equal answer at capacity %s", (capacity) => {
+  const db = createDatabase({ capacity });
+  try {
+    const a = sequence("a", "A");
+    const b = sequence("b", "B");
+    assert.ok(db.submit("", [a, b]).success);
+    const binding = db.bind("", []);
+    const length = query(db, "length", (context, id) =>
+      context.member("sequence", id)?.field("name")?.value?.length);
+    const select = query(db, "select", (context, id) => length(context, id));
+    let calls = 0;
+    const subscribe = query(db, "subscribe", (context, id) => {
+      ++calls;
+      return binding.trace(() => select(context, id));
+    });
+    const frame = query(db, "frame", (context, id) => subscribe(context, id));
+    const ask = () => binding.trace(() => binding({}, (context) => ({
+      success: true, value: frame(context, "a"),
+    })));
+    const first = ask();
+    assert.ok(first.value.success && first.value.value.dependency.complete);
+    assert.equal(first.value.value.value, 1);
+    assert.ok(first.dependency.complete);
+    assert.deepEqual(ask(), first);
+    assert.ok(db.submit("", { update: [sequence("b", "different")] }).success);
+    assert.deepEqual(ask(), first);
+    if (capacity === Infinity) assert.equal(calls, 1);
+
+    const next = sequence("a", "Z");
+    assert.ok(db.submit("", { update: [next] }).success);
+    // A separate consumer can update the child before the subscriber validates it.
+    const direct = binding.trace(() => read(db, (context) => select(context, "a")));
+    assert.equal(direct.value, 1);
+    assert.ok(direct.dependency.complete);
+    assert.notEqual(direct.dependency.digest, first.value.value.dependency.digest);
+    const changed = ask();
+    assert.deepEqual(changed.value, { success: true, value: direct });
+    assert.ok(changed.dependency.complete);
+    assert.notEqual(changed.dependency.digest, first.dependency.digest);
+    assert.deepEqual(ask(), changed);
+
+    const invalid = { ...next, invalid: Symbol("bad") };
+    const refused = db.submit("", { update: [invalid] });
+    assert.ok(!refused.success);
+    const incomplete = { complete: false, digest: null };
+    const expected = {
+      value: { success: false, value: { value: 1, dependency: incomplete }, errors: refused.errors },
+      dependency: incomplete,
+    };
+    assert.deepEqual(ask(), expected);
+    assert.deepEqual(ask(), expected);
+    assert.ok(db.submit("", { update: [next] }).success);
+    assert.deepEqual(ask(), changed);
+    assert.ok(db.submit("", { update: [a] }).success);
+    assert.deepEqual(ask(), first);
+  } finally {
+    db.close();
+  }
+});
+
+test("nested traces see a refusal before publication, including repeated reads and absent children", () => {
+  const db = createDatabase();
+  try {
+    const a = sequence("a", "A");
+    const b = sequence("b", "B");
+    assert.ok(db.submit("", [a, b]).success);
+    const invalid = { ...a, invalid: Symbol("refused") };
+    const refused = db.submit("", { update: [invalid] });
+    assert.ok(!refused.success);
+    const binding = db.bind("", []);
+    const label = query(db, "label", (context, id) => context.member("sequence", id)?.field("name")?.value);
+    const incomplete = { complete: false, digest: null };
+    const scope = [{ type: "sequence", id: "a" }];
+    const direct = binding({}, (context) => {
+      const member = context.member("sequence", "a")!;
+      const name = member.field("name")!;
+      for (const read of [
+        () => member.id, () => member.digest(), () => name.value,
+        () => context.member("sequence", "a"), () => context.index("sequence"),
+        () => context.member("scene", "missing", scope), () => context.index("scene", scope),
+        () => label(context, "a"), () => label(context, "a"),
+      ]) assert.deepEqual(binding.trace(() => read()).dependency, incomplete);
+      assert.ok(binding.trace(() => label(context, "b")).dependency.complete);
+      return { success: true, value: "done" };
+    });
+    assert.deepEqual(direct, { success: false, value: "done", errors: refused.errors });
+    const missed = binding.trace(() => binding({}, (context) => ({
+      success: true, value: context.index("scene", scope).length,
+    })));
+    assert.deepEqual(missed, {
+      value: { success: false, value: 0, errors: refused.errors }, dependency: incomplete,
+    });
+    const caught = binding.trace(() => {
+      assert.throws(() => binding({}, (context) => {
+        context.member("sequence", "a");
+        throw new Error("after the read");
+      }), /after the read/);
+    });
+    assert.deepEqual(caught.dependency, incomplete);
+  } finally {
+    db.close();
+  }
+});
+
+test("named selectors and literal fields have distinct record dependencies", () => {
+  function capture(named: boolean) {
+    const db = createDatabase();
+    try {
+      assert.ok(db.submit("", [sequence("a")]).success);
+      const probe = query(db, "probe", (context, id) => {
+        const entries = context.member("sequence", id)!.child("entries")!;
+        return (named ? entries.named("x") : entries.child("#x" as never)) !== undefined;
+      });
+      const traced = db.bind("", []).trace(() => read(db, (context) => probe(context, "a")));
+      assert.equal(traced.value, false);
+      assert.ok(traced.dependency.complete);
+      return traced.dependency.digest;
+    } finally {
+      db.close();
+    }
+  }
+  assert.notEqual(capture(true), capture(false));
+});
+
+test.each([0, 1, Infinity])("a cached recovery keeps the failed child's input reads at capacity %s", (capacity) => {
+  const db = createDatabase({ capacity });
+  try {
+    const label = query(db, "label", (context, id) => context.member("sequence", id)?.field("name")?.value);
+    const probe = query(db, "maybe", (context, id) => {
+      const name = label(context, id);
+      if (name === "bad") throw new Error(name);
+      return String(name);
+    });
+    const recover = query(db, "recover", (context, id) => {
+      try {
+        return probe(context, id);
+      } catch (error) {
+        if (!(error instanceof Error && error.message === "bad")) throw error;
+        return "fallback";
+      }
+    });
+    const bind = db.bind("", []);
+    const ask = () => bind.trace(() => read(db, (context) => recover(context, "a")));
+    assert.ok(db.submit("", [sequence("a", "bad")]).success);
+    for (let i = 0; i < 2; ++i)
+      assert.deepEqual(ask(), { value: "fallback", dependency: { complete: false, digest: null } });
+    assert.ok(db.submit("", [sequence("a", "good")]).success);
+    const repaired = ask();
+    assert.equal(repaired.value, "good");
+    assert.ok(repaired.dependency.complete);
+    assert.deepEqual(ask(), repaired);
+  } finally {
+    db.close();
+  }
+});
+
+test("a caught query failure cannot certify the reads of its discarded frame", () => {
+  const db = createDatabase();
+  try {
+    assert.ok(db.submit("", [sequence("a", "A")]).success);
+    const probe = query(db, "throw", (context, id) => {
+      throw new Error(String(context.member("sequence", id)?.field("name")?.value));
+    });
+    const binding = db.bind("", []);
+    const result = binding.trace(() => {
+      assert.throws(() => read(db, (context) => probe(context, "a")), /^Error: A$/u);
+      return "caught";
+    });
+    assert.deepEqual(result, { value: "caught", dependency: { complete: false, digest: null } });
+  } finally {
+    db.close();
+  }
+});
+
+test("a bundle change after the final read invalidates the inner and outer trace", () => {
+  let compilerDigest = "first";
+  const db = createDatabase({ identity: () => ({
+    compilerDigest, productionDigest: "input", runtime: "node", platform: "test", architecture: "test",
+  }) });
+  try {
+    const names = labels(db);
+    names.submit("A");
+    const binding = db.bind("", []);
+    const result = binding.trace(() => binding.trace(() => {
+      const value = names.get();
+      compilerDigest = "second";
+      return value;
+    }));
+    assert.equal(result.value.value, "A");
+    assert.deepEqual(result.value.dependency, { complete: false, digest: null });
+    assert.deepEqual(result.dependency, result.value.dependency);
+    assert.ok(db.signal.aborted);
+  } finally {
+    db.close();
+  }
+});
+
 test("only a repeated source read can disappear behind a report projection", () => {
   function capture(mode: "direct" | "once" | "repeat" | "extra" | "loan", other: string) {
     const db = createDatabase();

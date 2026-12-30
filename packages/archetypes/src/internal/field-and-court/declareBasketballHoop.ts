@@ -6,10 +6,11 @@ import type {
 
 import type { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoMovieArchetypeBasketballHoop";
 import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { squareNet } from "../contact-surfaces/squareNet";
 import { touching } from "../contact-surfaces/touching";
-import { sheetOf } from "../yielding-parts/sheetOf";
 import { BASKETBALL_HOOP_BASKET } from "./BASKETBALL_HOOP_BASKET";
 import { COURT_COLORS } from "./COURT_COLORS";
 import { netHem } from "./netHem";
@@ -81,8 +82,10 @@ export function declareBasketballHoop(
     right: { dimension: "bar" },
   } as const);
   /** The ring's turn, degrees, `rods` rod sectors on from `start`. */
-  const turn = (start: number, rods: number): number =>
-    start + 360 * rods / BASKETBALL_HOOP_RING_RODS;
+  const turn = (start: number, rods: number) =>
+    sum<AutoMovieArchetypeBasketballHoop.Dimension>(
+      start, quotient<AutoMovieArchetypeBasketballHoop.Dimension>(scaled<never>(360, rods), BASKETBALL_HOOP_RING_RODS),
+    );
   /*
    * Three bars of the ring are named for hands. The author turns them to where the
    * ring is taken.
@@ -93,21 +96,14 @@ export function declareBasketballHoop(
       ? null
       : { ...BASKETBALL_HOOP_BASKET, ...params.basket };
   const { pole } = params;
-  /** Half a flat panel's width and its distance from the middle, of a radius. */
-  const flat: number = basket === null ? 0 : 180 / basket.loops;
-  const edge = (radius: Length): Length =>
-    ({ operator: "*", left: radius, right: { function: "sin", of: flat } });
-  const near = (radius: Length): Length =>
-    ({ operator: "*", left: radius, right: { function: "cos", of: flat } });
+  const rimEdge = { dimension: "rimEdge" } as const;
+  const mouthEdge = { dimension: "mouthEdge" } as const;
+  const rimNear = { dimension: "rimNear" } as const;
+  const mouthNear = { dimension: "mouthNear" } as const;
   const { mesh } = params;
-  /** The net's sides, one below each loop. */
-  const loops: readonly number[] = Array.from(
-    { length: basket?.loops ?? 0 },
-    (_, loop) => loop,
-  );
   const grips = [
     { name: "rimGrip", turn: 0 },
-    { name: "leftRimGrip", turn: -hold },
+    { name: "leftRimGrip", turn: scaled<never>(-1, hold) },
     { name: "rightRimGrip", turn: hold },
   ] as const;
   return {
@@ -115,7 +111,27 @@ export function declareBasketballHoop(
     location: params.location,
     id: params.id ?? "basketballHoop",
     name: "basketball hoop",
-    draw,
+    groups: basket === null || mesh === undefined ? [] : [{
+      index: "loop",
+      count: { name: "loops", value: basket.loops, least: 3, reason: "At least three loops hold the basket." },
+      each: {
+        held: { "net-stop": ["loop{loop}"] },
+        sheetCarries: { "net-stop": ["net-{loop}"] },
+      },
+    }],
+    draw: basket === null ? draw : {
+      ...draw,
+      laws: {
+        ...draw.laws,
+        rimRadius: around,
+        halfSector: { operator: "/", left: 180, right: basket.loops },
+        mouthRadius: { operator: "*", left: 0.5, right: basket.mouth },
+        rimEdge: { type: "projection", length: "rimRadius", angle: "halfSector", axis: "across" },
+        rimNear: { type: "projection", length: "rimRadius", angle: "halfSector", axis: "along" },
+        mouthEdge: { type: "projection", length: "mouthRadius", angle: "halfSector", axis: "across" },
+        mouthNear: { type: "projection", length: "mouthRadius", angle: "halfSector", axis: "along" },
+      },
+    },
     parts: [
       {
         id: "backboard",
@@ -156,10 +172,10 @@ export function declareBasketballHoop(
               ...(mesh === undefined ? {} : { drawn: true as const }),
               shape: squareNet<AutoMovieArchetypeBasketballHoop.Dimension>({
                 corners: [
-                  { x: scaled(-1, edge(around)), y: 0 },
-                  { x: edge(around), y: 0 },
-                  { x: edge(basket.mouth / 2), y: basket.length },
-                  { x: scaled(-1, edge(basket.mouth / 2)), y: basket.length },
+                  { x: scaled(-1, rimEdge), y: 0 },
+                  { x: rimEdge, y: 0 },
+                  { x: mouthEdge, y: basket.length },
+                  { x: scaled(-1, mouthEdge), y: basket.length },
                 ],
                 pitch: basket.pitch,
                 twine: basket.twine,
@@ -178,20 +194,23 @@ export function declareBasketballHoop(
                       type: "loft" as const,
                       closed: true,
                       outer: [
-                        { y: -basket.length, radius: basket.mouth / 2, segments: basket.loops },
+                        { y: scaled<never>(-1, basket.length), radius: { dimension: "mouthRadius" as const }, segments: basket.loops },
                         { y: 0, radius: around, segments: basket.loops },
                       ],
                       inner: [
-                        { y: -basket.length, radius: basket.mouth / 2 - basket.twine, segments: basket.loops },
+                        { y: scaled<never>(-1, basket.length), radius: difference<AutoMovieArchetypeBasketballHoop.Dimension>({ dimension: "mouthRadius" }, basket.twine), segments: basket.loops },
                         { y: 0, radius: difference(around, basket.twine), segments: basket.loops },
                       ],
                     },
-                    ...sheetOf(
-                      mesh,
-                      "y",
-                      loops.map((loop) => `loop${loop}`),
-                      { carries: loops.map((loop) => `net-${loop}`), open: netOpening(basket) },
-                    ),
+                    yields: {
+                      type: "sheet" as const,
+                      along: "y" as const,
+                      fabric: mesh.fabric,
+                      source: mesh.source,
+                      held: [],
+                      carries: [],
+                      open: netOpening<AutoMovieArchetypeBasketballHoop.Dimension>(basket),
+                    },
                   },
                 ]),
           ]),
@@ -203,8 +222,8 @@ export function declareBasketballHoop(
               shape: {
                 type: "strut" as const,
                 radius: pole.radius,
-                from: { part: null, offset: { z: -pole.behind } },
-                to: { part: null, offset: { y: middle, z: -pole.behind } },
+                from: { part: null, offset: { z: scaled<never>(-1, pole.behind) } },
+                to: { part: null, offset: { y: middle, z: scaled<never>(-1, pole.behind) } },
               },
             },
             {
@@ -213,7 +232,7 @@ export function declareBasketballHoop(
               shape: {
                 type: "strut" as const,
                 radius: pole.radius,
-                from: { part: null, offset: { y: middle, z: -pole.behind } },
+                from: { part: null, offset: { y: middle, z: scaled<never>(-1, pole.behind) } },
                 to: { part: "backboard", align: { z: "min" as const } },
               },
             },
@@ -234,17 +253,17 @@ export function declareBasketballHoop(
                       netHem<string, AutoMovieArchetypeBasketballHoop.Dimension>(
                         "loop",
                         {
-                          x: scaled(-1, edge(around)),
+                          x: scaled(-1, rimEdge),
                           y: 0,
-                          z: near(around),
+                          z: rimNear,
                         },
                         {
-                          x: edge(around),
+                          x: rimEdge,
                           y: 0,
-                          z: near(around),
+                          z: rimNear,
                         },
                         { x: 0, y: 0, z: 1 },
-                        4 * basket.twine,
+                        scaled<AutoMovieArchetypeBasketballHoop.Dimension>(4, basket.twine),
                       ),
                     ]),
               at: { part: null, offset: { y: under, z: reach } },
@@ -259,7 +278,7 @@ export function declareBasketballHoop(
       { parts: ["bracket", "ring"], depth: rod },
       ...(pole ? [{ parts: ["pole", "pole-arm"], depth: pole.radius }] : []),
       // Neighbouring panels share the twine between them.
-      ...(basket === null ? [] : [{ parts: ["net"], depth: basket.twine / 2 }]),
+      ...(basket === null ? [] : [{ parts: ["net"], depth: scaled<AutoMovieArchetypeBasketballHoop.Dimension>(0.5, basket.twine) }]),
     ],
     connections: [
       ...(basket === null
@@ -273,7 +292,7 @@ export function declareBasketballHoop(
                     parent: {
                       part: null,
                       offset: { y: under, z: reach },
-                      turn: { y: -90 - 180 / basket.loops },
+                      turn: { y: difference<AutoMovieArchetypeBasketballHoop.Dimension>(-90, { dimension: "halfSector" }) },
                     },
                     child: { part: "net-stop" },
                   },
@@ -282,11 +301,11 @@ export function declareBasketballHoop(
               // From the ring in toward the narrower mouth below.
               parent: {
                 part: null,
-                offset: { z: near(around) },
+                offset: { z: rimNear },
                 facing: {
                   out: { x: 1, y: 0, z: 0 },
                   along: {
-                    to: { part: null, offset: { y: -basket.length, z: near(basket.mouth / 2) } },
+                    to: { part: null, offset: { y: scaled<never>(-1, basket.length), z: mouthNear } },
                   },
                 },
               },
@@ -360,5 +379,3 @@ const BASKETBALL_HOOP_HOLD: number = 45;
  * and 150 mm above the backboard's bottom edge.
  */
 const BASKETBALL_HOOP_BOARD_BELOW_RING: number = 0.15;
-
-type Length = IAutoMovieModelDeclaration.IExpression<AutoMovieArchetypeBasketballHoop.Dimension>;

@@ -11,7 +11,9 @@ export namespace AutoMoviePhysicsBoxTree {
      */
     readonly put: (part: number, box: ArrayLike<number>) => void;
 
-    /** Take a box out. A number that has none changes nothing. */
+    /**
+     * Take a box out. A number that has none changes nothing.
+     */
     readonly drop: (part: number) => void;
 
     /**

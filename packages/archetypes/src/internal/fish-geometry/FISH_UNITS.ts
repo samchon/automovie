@@ -9,4 +9,6 @@ export const FISH_UNITS: Readonly<
   length: "m",
   peduncle: "m",
   mass: "kg",
+  dorsal: "",
+  sections: "",
 };

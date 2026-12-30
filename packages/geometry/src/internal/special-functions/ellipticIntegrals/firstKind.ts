@@ -15,6 +15,8 @@ import { polevl } from "./polevl";
  */
 export function firstKind(m1: number): number {
   if (m1 < 0) throw new Error(`ellpk: m1 ${m1} is negative`);
+  // The reciprocal-modulus limit grows logarithmically above a square-root denominator.
+  if (m1 === Infinity) return 0;
   if (m1 > 1) {
     return firstKind(1 / m1) / Math.sqrt(m1);
   }

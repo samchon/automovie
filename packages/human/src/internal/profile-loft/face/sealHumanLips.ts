@@ -36,10 +36,17 @@ export function sealHumanLips(
     const displacement = spread * (1 - peak) * (1 - peak) * (1 - 2 * run / 3);
     travel -= Math.min(1, clearance / displacement);
   }
+  // Most vertices on the sagittal strip lie on the torso or the skull.
+  // Discard whole heights before evaluating the seal at their abscissa.
+  const range = mouth.middle.range;
+  const low = range ? range[0] - spread : -Infinity;
+  const high = range ? range[1] + spread : Infinity;
   for (let i: number = 0; i < positions.length; i += 3) {
+    const height = 1000 * positions[i + 1]!;
+    if (height < low || height > high) continue;
     const side: number = Math.abs(1000 * positions[i + 2]!) / half;
     if (side >= 1) continue;
-    const off: number = 1000 * positions[i + 1]! - mouth.middle(side);
+    const off: number = height - mouth.middle(side);
     const far: number = Math.abs(off);
     if (far === 0 || far >= spread) continue;
     const [, ahead] = mouth.contact(side);

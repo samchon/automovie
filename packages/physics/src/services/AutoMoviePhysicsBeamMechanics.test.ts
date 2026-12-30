@@ -21,6 +21,138 @@ describe("Tapered beam elasticity, subtree turning inertia, and critical damping
     stiffness: 1e9,
   };
 
+  test("balances large and small radii without forming a fourth power", () => {
+    for (const radius of [2 ** 280, 2 ** -280]) {
+      const value = accepted(AutoMoviePhysicsBeamMechanics.hingeStiffness({
+        radius, tip: 1 / radius, length: radius, stiffness: 1 / radius,
+      }));
+      assert.equal(value, 3 * Math.PI / 4);
+    }
+  });
+
+  test("restores beam section, stiffness, damping, inertia and hinge after edits and skips uncarried work", () => {
+    const law = AutoMoviePhysicsBeamMechanics;
+    const baseI = law.circularSecondMoment(0.02);
+    assert.notDeepEqual(law.circularSecondMoment(0.04), baseI);
+    assert.deepEqual(law.circularSecondMoment(0.02), baseI);
+
+    const beamInput = { ...beam };
+    const baseK = law.hingeStiffness(beamInput);
+    beamInput.radius = 0.04;
+    const editedK = law.hingeStiffness(beamInput);
+    assert.notDeepEqual(editedK, baseK);
+    assert.deepEqual(editedK, law.hingeStiffness(structuredClone(beamInput)));
+    beamInput.radius = beam.radius;
+    assert.deepEqual(law.hingeStiffness(beamInput), baseK);
+
+    const dampInput = { stiffness: 100, inertia: 4, damping: 0.25 };
+    const baseC = law.criticalDamping(dampInput);
+    dampInput.damping = 0;
+    const undamped = law.criticalDamping(dampInput);
+    assert.deepEqual(undamped, { success: true, value: 0 });
+    dampInput.damping = 0.25;
+    assert.deepEqual(law.criticalDamping(dampInput), baseC);
+    assert.deepEqual(law.criticalDamping(dampInput), law.criticalDamping(structuredClone(dampInput)));
+
+    for (const count of [8, 16]) {
+      let reads = 0;
+      const masses = Array.from({ length: count }, () => pointMass(2, 3));
+      const links = Array.from({ length: count }, (_, i) => ({
+        id: String(i),
+        get mass() {
+          ++reads;
+          return masses[i]!;
+        },
+      }));
+      const props = {
+        ...beam,
+        damping: 0.1,
+        link: "0",
+        axis: { x: 0, y: 1, z: 0 },
+        joints: [],
+        links,
+      };
+      const first = law.beamHinge(props);
+      assert.equal(reads, 1);
+      masses[0] = pointMass(0, 0);
+      const zeroInertia = law.beamHinge(props);
+      assert.equal(zeroInertia.success, true);
+      assert.equal(zeroInertia.value.inertia, 0);
+      assert.equal(zeroInertia.value.damping, 0);
+      masses[0] = pointMass(2, 3);
+      const restored = law.beamHinge(props);
+      assert.equal(reads, 3);
+      assert.deepEqual(restored, first);
+      assert.deepEqual(restored, law.beamHinge({
+        ...beam,
+        damping: 0.1,
+        link: "0",
+        axis: { x: 0, y: 1, z: 0 },
+        joints: [],
+        links: Array.from({ length: count }, (_, i) => ({ id: String(i), mass: pointMass(2, 3) })),
+      }));
+    }
+  });
+
+  test.each([8, 16])("reads only carried masses among %i link declarations", (count) => {
+    let reads = 0;
+    const links = Array.from({ length: count }, (_, i) => ({
+      id: String(i),
+      get mass() {
+        ++reads;
+        return pointMass(2, 3);
+      },
+    }));
+    const value = accepted(AutoMoviePhysicsBeamMechanics.subtreeTurningInertia({
+      link: "0", axis: { x: 0, y: 1, z: 0 }, joints: [], links,
+    }));
+    assert.equal(value, 18);
+    assert.equal(reads, 1);
+  });
+
+  test("refuses a negative principal minor or triangle-inequality violation even when the selected axis has positive inertia", () => {
+    const invalidTensors: readonly { readonly moments: { x: number; y: number; z: number }; readonly products: { x: number; y: number; z: number } }[] = [
+      { moments: { x: 1, y: 1, z: 1 }, products: { x: 2, y: 0, z: 0 } },
+      { moments: { x: 1, y: 1, z: 1 }, products: { x: -0.75, y: 0.75, z: 0.75 } },
+      // Principal moments (1, 2, 4) violate the rigid-body triangle inequality (1 + 2 < 4).
+      { moments: { x: 1, y: 2, z: 4 }, products: ZERO },
+      { moments: { x: 1, y: 2, z: 4 }, products: { x: 0.5, y: 0.25, z: -0.3 } },
+      // Positive definite rotated tensor with eigenvalues (0.9, 2, 3.1): 0.9 + 2 < 3.1.
+      { moments: { x: 2, y: 2, z: 2 }, products: { x: 1.1, y: 0, z: 0 } },
+    ];
+    for (const { moments, products } of invalidTensors) {
+      const mass = { mass: 1, centre: ZERO, moments, products };
+      const result = AutoMoviePhysicsBeamMechanics.subtreeTurningInertia({
+        link: "base", axis: { x: 1, y: 0, z: 0 }, joints: [],
+        links: [{ id: "base", mass }],
+      });
+      assert.ok(!result.success);
+      assert.equal(result.value, null);
+      assert.equal(result.errors[0]!.kind, "range");
+      const hinged = AutoMoviePhysicsBeamMechanics.beamHinge({
+        ...beam, damping: 0.1, link: "base", axis: { x: 1, y: 0, z: 0 }, joints: [],
+        links: [{ id: "base", mass }],
+      });
+      assert.ok(!hinged.success);
+      assert.equal(hinged.value.inertia, null);
+      assert.equal(hinged.value.damping, null);
+      assert.equal(hinged.errors[0]!.kind, "range");
+    }
+    // Boundary physical tensors (thin rod, flat plate, 45-degree rotated plate) remain accepted.
+    for (const { moments, products } of [
+      { moments: { x: 1, y: 1, z: 0 }, products: ZERO },
+      { moments: { x: 1, y: 1, z: 2 }, products: ZERO },
+      { moments: { x: 1, y: 1.5, z: 1.5 }, products: { x: 0.5, y: 0, z: 0 } },
+    ]) {
+      const ok = AutoMoviePhysicsBeamMechanics.subtreeTurningInertia({
+        link: "base", axis: { x: 1, y: 0, z: 0 }, joints: [],
+        links: [{ id: "base", mass: { mass: 1, centre: ZERO, moments, products } }],
+      });
+      assert.equal(ok.success, true);
+      assert.equal(ok.value, 1);
+    }
+  });
+
   test("distinguishes an undamped hinge from invalid section, elastic and damping inputs", (): void => {
     const law = AutoMoviePhysicsBeamMechanics;
     assert.equal(accepted(law.criticalDamping({ stiffness: 1, inertia: 2, damping: 0 })), 0);
@@ -226,7 +358,7 @@ describe("Tapered beam elasticity, subtree turning inertia, and critical damping
           mass: {
             mass: 0,
             centre: ZERO,
-            moments: { x: 1, y: 2, z: 4 },
+            moments: { x: 2.5, y: 2, z: 4 },
             products: { x: 0.5, y: 0.25, z: -0.3 },
           },
         },

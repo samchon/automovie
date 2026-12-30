@@ -144,7 +144,7 @@ export function declareSki(
         sum(
           stance,
           scaled(
-            away / 2,
+            scaled<Dimension>(0.5, away),
             sum(
               quantity<Dimension>("soleLength"),
               quantity<Dimension>("bindingLength"),

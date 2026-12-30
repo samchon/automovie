@@ -72,6 +72,7 @@ export function layHumanOpenings(
   let lips = features ? trace() : undefined;
   return {
     head,
+    ...(head.mapped !== undefined && { mapped: head.mapped }),
     lids: right ? [left, right] : [left],
     mouth,
     right: opposite,

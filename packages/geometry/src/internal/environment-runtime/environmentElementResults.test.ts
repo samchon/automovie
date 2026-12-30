@@ -204,6 +204,51 @@ function yaw(degrees: number, length: number = 1): IAutoMovieRigidTransform["rot
 }
 
 describe("environmentElementResults D14 (#8793 / #7809 GV32)", () => {
+  it("selects root lights after edits without lowering unrelated placements", () => {
+    for (const count of [4, 8]) {
+      const site = (color: string, entries: string[], move = 0): IEnvironmentInput => ({
+        scope: [], models: { next: new Map() },
+        source: {
+          type: "environment", id: "yard",
+          entries: [
+            ...Array.from({ length: count }, (_, i) => massEntry("block" + i, i * 4, 0, i ? {} : { color })),
+            { type: "place", id: "lamp/a", place: { offset: { x: move, y: 2, z: 0 } }, content: {
+              type: "light", light: {
+                type: "point", intensity: 1, range: 4, color: { r: 1, g: 1, b: 1, a: null, hex: null },
+              },
+            } },
+          ],
+          lightSets: [
+            { id: "night", entries, image: null },
+            ...(entries.length > 1 ? [{ id: "night", entries: [], image: null }] : []),
+          ],
+        },
+      });
+      const off = site("#334455", []);
+      const paint = site("#778899", []);
+      const lit = site("#778899", ["lamp/a"]);
+      const invalid = site("#778899", ["lamp/a", "missing", "lamp/a"]);
+      const moved = site("#778899", ["lamp/a"], 3);
+      let previous: environmentElementResults.ISnapshot | undefined;
+      for (const input of [off, paint, lit, invalid, moved, off]) {
+        const result = environmentElementResults.evaluate(input, digestTestContent, previous);
+        const fresh = environmentElementResults.evaluate(input, digestTestContent);
+        assertMatchesProductionLayout(input, result);
+        assert.deepEqual(result.state, fresh.state);
+        assert.deepEqual(result.faults.map((f) => f.message), input === invalid ? [
+          "Repeated light selection night", "Missing emitter missing", "Repeated light selection night",
+        ] : []);
+        assert.equal(fresh.counts.elementsLowered, count + 1);
+        if (previous) {
+          assert.equal(result.counts.elementsLowered, input === off || input === moved ? 1 : 0);
+          assert.equal(result.counts.collisionsEvaluated, 0);
+          assert.equal(previous.state.worldKey, result.state.worldKey);
+        }
+        previous = result;
+      }
+    }
+  });
+
   it("limits digests to structure and output keys across independent edits", () => {
     const work: [number, number][] = [];
     for (const count of [12, 24]) {
@@ -360,6 +405,94 @@ describe("environmentElementResults D14 (#8793 / #7809 GV32)", () => {
         assert.equal(snapshot.counts.supportsEvaluated, 0);
       assertMatchesProductionLayout(input, snapshot);
       previous = snapshot;
+    }
+  });
+
+  it("diagnoses unknown room outlines and relations without losing independent neighbors", () => {
+    const house = makeHouseInput(2);
+    const entry = house.source.entries[0]!;
+    assert.ok(entry.type === "place" && entry.content.type === "building");
+    const level = entry.content.levels[0]!;
+    const broken = level.rooms[0]!;
+    const outline = { ...broken.outline, type: "triangle" } as unknown as typeof broken.outline;
+    const faults: (readonly (string | number)[])[] = [];
+    const state = environmentLayout({ ...house, source: { ...house.source, entries: [
+      { ...entry, content: { ...entry.content, levels: [{ ...level, rooms: [
+        { ...broken, outline }, level.rooms[1]!,
+      ] }] } },
+    ] } }, digestTestContent, (fault) => faults.push(fault.segments));
+    assert.deepEqual(faults, [["entries", "bldg", "content", "levels", "L0", "rooms", "room_0", "outline", "type"]]);
+    assert.equal(state.rooms.length, 1);
+    const chair = { type: "reference", target: "model", id: "chair" } as const;
+    const models: IEnvironmentInput["models"] = { next: new Map() };
+    pathNode(models, placedModelPath("unit", chair)).value = makeObjectModel(0.5, "chair");
+    const seat = { id: "seat", model: chair, relation: { type: "at", at: { x: 1, z: 0 } } } as const;
+    for (const missing of [false, true]) {
+      faults.length = 0;
+      const invalid = missing ? { ...seat, id: "target", model: { part: undefined } }
+        : { ...seat, id: "target", relation: { type: "unplaced" } };
+      const result = environmentLayout({
+        scope: [], models, ...(missing && { unavailable: ["unit"] }),
+        source: { type: "environment", id: "house", entries: [{
+          type: "place", id: "unit", content: {
+            type: "furnishing", room: { type: "size", width: 8, depth: 6 },
+            pieces: [invalid as unknown as typeof seat, seat],
+          },
+        }] },
+      }, digestTestContent, (fault) => faults.push(fault.segments));
+      assert.deepEqual(faults, missing ? [] : [["entries", "unit", "content", "pieces", "target", "relation", "type"]]);
+      assert.ok(result.anchors.some(({ path }) => path[1] === "seat"));
+      assert.ok(!result.anchors.some(({ path }) => path[1] === "target"));
+    }
+  });
+
+  it("projects independent furnished entries and follows a moved piece without touching siblings", () => {
+    for (const count of [4, 8]) {
+      const chair = { type: "reference", target: "model", id: "chair" } as const;
+      const models: IEnvironmentInput["models"] = { next: new Map() };
+      let reads = 0;
+      const model = makeObjectModel(0.5, "chair");
+      const entries: IAutoMovieEnvironmentEntry[] = [];
+      for (let i = 0; i < count; ++i) {
+        const id = "room" + i;
+        pathNode(models, placedModelPath(id, chair)).value = {
+          ...model, get scene() { ++reads; return model.scene; },
+        };
+        entries.push({
+          type: "place", id, place: { offset: { x: 12 * i, y: 0, z: 0 } },
+          content: {
+            type: "furnishing", room: { type: "size", width: 8, depth: 6 },
+            pieces: [{ id: "seat", model: chair, relation: { type: "at", at: { x: 1, z: 0 } } }],
+          },
+        });
+      }
+      const site = (x: number): IEnvironmentInput => ({
+        scope: [], models, source: {
+          type: "environment", id: "street",
+          entries: [
+            massEntry("mark", 0, 0, { on: ["room0", "seat"] }),
+            ...entries.map((entry, i) => i || entry.type !== "place" ? entry
+              : { ...entry, place: { offset: { x, y: 0, z: 0 }, turn: { x: 0, y: 1, z: 0, w: 0 } } }),
+          ],
+        },
+      });
+      const first = environmentElementResults.evaluate(site(0), digestTestContent);
+      assert.ok(reads >= count);
+      let previous = first;
+      for (const x of [2, 0]) {
+        reads = 0;
+        const input = site(x);
+        const current = environmentElementResults.evaluate(input, digestTestContent, previous);
+        assert.equal(reads, 0);
+        assert.equal(current.counts.elementsLowered, 0);
+        assert.equal(current.counts.framesEvaluated, 2);
+        assert.deepEqual(current.faults, []);
+        assert.equal(current.anchors.find(({ path }) => path[0] === "mark")!.frame.position.x, x - 1);
+        assertMatchesProductionLayout(input, current);
+        assert.ok(reads >= count);
+        previous = current;
+      }
+      assert.deepEqual(previous.state, first.state);
     }
   });
 
@@ -551,6 +684,81 @@ describe("environmentElementResults D14 (#8793 / #7809 GV32)", () => {
     const shared = environmentElementResults.evaluate(input, digestTestContent);
     assert.deepEqual(shared.state.fixtures, direct.fixtures);
     assert.equal(shared.counts.childSpacesLowered, 1);
+  });
+
+  it("shares a qualified definition across literal paths without sharing ids or different seeds", () => {
+    for (const count of [4, 8]) {
+      const keys = ["__proto__", "a/b", ...Array.from({ length: count - 2 }, (_, i) => String(i))];
+      const site = (order: string[], seed: number, name: string): IEnvironmentInput => ({
+        scope: [], source: { type: "environment", id: "court", entries: [] }, models: { next: new Map() },
+        layouts: order.map((key, i) => {
+          const path = ["row", key];
+          const definitionId = key === "a/b" ? name : "bay";
+          const source: IAutoMovieEnvironmentDeclaration = {
+            type: "environment", id: JSON.stringify([...path, definitionId]),
+            seed: key === "__proto__" ? seed : 1, entries: [massEntry("desk", 0, 0)],
+          };
+          return { path, definitionId, iterations: [i],
+            input: { source, scope: [], models: { next: new Map() }, key: digestTestContent(source) },
+            frame: { position: { x: 4 * i, y: 0, z: 0 }, rotation: yaw(0) } };
+        }),
+      });
+      const initial = site(keys, 1, "bay");
+      let previous: environmentElementResults.ISnapshot | undefined;
+      const work = [];
+      for (const input of [initial, site([...keys].reverse(), 1, "bay"), site(keys, 2, "annex"), initial]) {
+        const current = environmentElementResults.evaluate(input, digestTestContent, previous);
+        work.push(current.counts.childSpacesLowered);
+        assert.deepEqual(current.faults, []);
+        assertMatchesProductionLayout(input, current);
+        assert.deepEqual(current.state, environmentElementResults.evaluate(input, digestTestContent).state);
+        for (const { path, input: child } of input.layouts!)
+          assert.equal(current.children.get(JSON.stringify(path))!.localState.layout.id, child.source.id);
+        previous = current;
+      }
+      assert.deepEqual(work, [1, 0, 2, 0]);
+    }
+  });
+
+  it("shares a locally turned rectangular mass across oblique keyed moves, edits and restore", () => {
+    const site = (keys: string[], width: number, shift: number): IEnvironmentInput => ({
+      scope: [], models: { next: new Map() },
+      source: { type: "environment", id: "yard", entries: [] },
+      layouts: keys.map((key, index) => {
+        const source: IAutoMovieEnvironmentDeclaration = {
+          type: "environment", id: "bay", entries: [{
+            type: "place", id: "bench", place: { turn: yaw(29), offset: { x: 1, y: 0, z: -1 } },
+            content: {
+              type: "mass", height: 1.5, finish: { color: "#888888" },
+              outline: { type: "rectangle", x: 0, z: 0, width: key === "b" ? width : 2, depth: 0.5 },
+            },
+          }],
+        };
+        return {
+          path: ["bay", key], iterations: [index],
+          input: { scope: [], models: { next: new Map() }, source, key: digestTestContent(source) },
+          frame: { position: { x: 12 * index + shift, y: 0, z: index }, rotation: yaw(37 + index * 11) },
+        };
+      }),
+    });
+    for (const count of [4, 8]) {
+      const keys = Array.from({ length: count }, (_, i) => String.fromCharCode(97 + i));
+      const reversed = [...keys].reverse();
+      const first = site(keys, 2, 0);
+      let previous: environmentElementResults.ISnapshot | undefined;
+      const work: number[] = [];
+      for (const input of [first, site(reversed, 2, 3), site(reversed, 3, 3), site(keys, 3, 0), first]) {
+        const next = environmentElementResults.evaluate(input, digestTestContent, previous);
+        const fresh = environmentElementResults.evaluate(input, digestTestContent);
+        assert.deepEqual(next.faults, []);
+        assert.deepEqual(next.state, fresh.state);
+        assert.deepEqual(next.placements.map((p) => p.bounds), fresh.placements.map((p) => p.bounds));
+        assertMatchesProductionLayout(input, next, { exactKeys: false });
+        work.push(next.counts.childSpacesLowered);
+        previous = next;
+      }
+      assert.deepEqual(work, [1, 0, 1, 0, 0]);
+    }
   });
 
   it("separates keyed rotated copies from a child with a registered provider", () => {

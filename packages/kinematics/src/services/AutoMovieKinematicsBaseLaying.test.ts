@@ -80,6 +80,24 @@ describe("Curves of a base", (): void => {
     assert.deepEqual(changed.pieces, acceptStaged(AutoMovieKinematicsBaseLaying.lay(edited)));
     assert.notDeepEqual(changed.pieces, first.pieces);
     assert.deepEqual(acceptStaged(AutoMovieKinematicsBaseLaying.revise(original, changed)), first);
+
+    // Demand pruning skips unrequested bodies (body 1 curves stay null) and matches fresh lay across edit/restore.
+    const demanded = acceptStaged(AutoMovieKinematicsBaseLaying.lay({
+      ...original,
+      demand: {
+        unknowns: [{ unknown: { body: 0, root: true, coordinates: new Int32Array(0) }, from: 0, to: 1 }],
+        statements: new Int32Array(0),
+        unread: new Int32Array(0),
+      },
+    }));
+    const skippedBody1 = demanded.find((one) => one.body === 1);
+    assert.ok(skippedBody1 !== undefined);
+    assert.ok(skippedBody1.coordinates.every((curve) => curve === null));
+    const laidOriginal = acceptStaged(AutoMovieKinematicsBaseLaying.lay(original));
+    const laidEdited = acceptStaged(AutoMovieKinematicsBaseLaying.lay(edited));
+    const laidRestored = acceptStaged(AutoMovieKinematicsBaseLaying.lay(original));
+    assert.notDeepEqual(laidEdited, laidOriginal);
+    assert.deepEqual(laidRestored, laidOriginal);
   });
 
   test("a coordinate has the stated values at its keys and lies between them", (): void => {
@@ -418,6 +436,36 @@ describe("One coordinate through its bases", (): void => {
         assert.ok(Math.abs(at(curve, 0)[1] - start) < 1e-6 && Math.abs(evaluate(curve, 6) - 10) < 1e-9);
       }
     });
+    // Damped pace meets the explicit staging tolerance tightly and refuses incompatible end rates or tight unresolvable tolerances with a finding.
+    const tightStaging = stageBases(
+      [EXCAVATOR_RIG],
+      [[{ of: "boom", value: 0, rate: 4 }]],
+      [{ from: 0, to: 6, pace: { type: "damped", frequency: 0.5 }, keys: [[0, [{ of: "boom", value: 0 }]], [6, [{ of: "boom", value: 10 }]]] }],
+      7,
+    );
+    const angleTol: number = tightStaging.staging.staging.tolerance.angle;
+    const [tightPiece] = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ ...tightStaging, carried: [] }));
+    const tightCurve = tightPiece!.coordinates.find((one) => one !== null)!;
+    const pull: number = Math.PI;
+    for (let step: number = 0; step <= 120; step += 1) {
+      const second: number = step / 20;
+      const wanted: number = 10 - (10 + (pull * 10 - 4) * second) * Math.exp(-pull * second);
+      assert.ok(
+        Math.abs(evaluate(tightCurve, second) - wanted) <= angleTol,
+        `err ${Math.abs(evaluate(tightCurve, second) - wanted)} > angleTol ${angleTol} at ${second} s`,
+      );
+    }
+    const refused = AutoMovieKinematicsBaseLaying.lay({
+      ...stageBases(
+        [EXCAVATOR_RIG],
+        [[{ of: "boom", value: 0 }]],
+        [{ from: 0, to: 2, pace: { type: "damped", frequency: 2 }, keys: [[0, [{ of: "boom", value: 0 }]], [2, [{ of: "boom", value: 8, rate: 5 }]]] }],
+        3,
+      ),
+      carried: [],
+    });
+    assert.equal(refused.success, false);
+    assert.ok(refused.errors.length > 0);
   });
 
   test("a rate at a key is met by the paces that can end with one", (): void => {

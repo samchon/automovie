@@ -128,6 +128,22 @@ describe("Layers, pairs that are drawn shut and cords that are given out", (): v
     near(placeOf(lace, 0, 0)[0], 0.03, TOLERANCE, "what settles first is shut then");
   });
 
+  test.each([0.45, 0.525, 0.6])("a settled grip at %d m leaves both ends of its piece in place", (length) => {
+    const rest = Float64Array.of(0, 0, 0, 0, -0.35, 0, 0, -0.7, 0);
+    const played = simulate({
+      bodies: [body(rope({ rest, stretch: 200, fixed: [{ link: "root", points: Uint32Array.of(0) }] }))],
+      gravity: { x: 0, y: 0, z: 0 }, led: [{ ...holder, move: stands }],
+      holds: [{
+        statement: 3, during: always, directions: EVERY, turns: false, breaks: null,
+        a: { type: "along", body: 0, part: 0, at: curve("scalar", [length]) },
+        b: linkAt(0, -length, 0),
+      }],
+    });
+    for (const point of [1, 2])
+      for (const axis of [0, 1, 2])
+        near(placeOf(played, 0, point)[axis]!, rest[3 * point + axis]!, TOLERANCE, `point ${point}, axis ${axis}`);
+  });
+
   test("a rope that is given out hangs lower by its length, and one that is taken up higher", (): void => {
     for (const [from, rate] of [[0.25, 0.4], [0.75, -0.5]]) {
       const { end } = simulate({

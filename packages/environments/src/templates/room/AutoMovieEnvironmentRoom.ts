@@ -33,9 +33,11 @@ export namespace AutoMovieEnvironmentRoom {
   export interface IPlan {
     readonly room: IProps["room"];
     readonly slots: Readonly<Record<string, Slot>>;
+    /** Place a supplied piece independently before resolving dependencies on empty slots. */
+    readonly overrides?: IProps["overrides"];
   }
 
-  /** Omit empty optional slots and fixtures that depend on them. */
+  /** Name empty optional slots so the compiler can omit their dependents after overrides. */
   export function plannedRoom(props: IPlan): IAutoMovieEnvironmentFurnishing {
     return declarePlannedRoom(props);
   }

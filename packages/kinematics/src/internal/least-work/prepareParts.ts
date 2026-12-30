@@ -1,8 +1,8 @@
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
-import { sameContent } from "../frame-reading/sameContent";
 import { partStaging } from "../movement-plan/partStaging";
 import { groupPieces } from "../piece-joining/groupPieces";
 import { isSameList } from "../piece-joining/isSameList";
+import { sameInput } from "../span-recalling/sameInput";
 import type { IFindings } from "./IFindings";
 import { looseCuts } from "./looseCuts";
 import type { prepareWantedPlaces } from "./prepareWantedPlaces";
@@ -46,7 +46,7 @@ export function prepareParts(
       Object.is(interval.start, last.inputs.interval.start) && Object.is(interval.end, last.inputs.interval.end) &&
       isSameList(tracks ?? [], last.inputs.tracks ?? []) &&
       isSameList(masses, last.inputs.masses) && isSameList(loose ?? [], last.inputs.loose ?? []) &&
-      isSameList(blows ?? [], last.inputs.blows ?? []) && sameContent(opened, last.inputs.opened)
+      isSameList(blows ?? [], last.inputs.blows ?? []) && sameInput(opened, last.inputs.opened)
       ? last : undefined;
     const count: number = staging.bodies.length;
     const rows: (readonly IFindings[])[] = new Array(
@@ -61,7 +61,7 @@ export function prepareParts(
       wanted === old.inputs.wanted || isSameList(wanted, old.inputs.wanted))) {
       // Only a compatible earlier answer can supply a group. A fresh
       // preparation may instead reuse individual curve checks alone.
-      groups ??= partStaging(next);
+      groups ??= partStaging(next, undefined, next.schedule.seconds);
       const pieces = identical ? undefined : (nextGrouped = groupPieces(next.pieces));
       const previous = identical ? undefined : (old.grouped ??= groupPieces(old.ordered));
       // Only active statements asked for a slot. Recheck every one they

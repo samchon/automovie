@@ -61,6 +61,25 @@ describe("surveyed", () => {
     assert.ok(open.floats - closed.floats >= 2 * 3 * 24, `open=${open.floats}, closed=${closed.floats}`);
   });
 
+  test("defers gap surface preparation until .surface is accessed and caches it", () => {
+    let reads: number = 0;
+    const m: IAutoMovieMesh = mesh([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 2, 0, 2, 0], [0, 1, 2, 0, 4, 3]);
+    Object.defineProperty(m.positions, 0, {
+      get(): number {
+        ++reads;
+        return 0;
+      },
+    });
+    const part: IPlacedContactPart = surveyed("p", "part", m);
+    // 1 bounds read + 2 incident triangles in survey = 3 reads (0 gap-surface reads).
+    assert.equal(reads, 3);
+    const first = part.surface;
+    // Accessing .surface builds the gap hierarchy once (+2 reads for vertex 0 in 2 triangles).
+    assert.equal(reads, 5);
+    assert.strictEqual(part.surface, first);
+    assert.equal(reads, 5);
+  });
+
   test("refuses a mesh without triangles by its label", () => {
     assert.throws(() => surveyed("p", "lid part", mesh([], [])), /lid part has no triangle/);
   });

@@ -15,10 +15,12 @@ Use the general sheet solver for carried and worn sheets in place of any separat
 
 Correct misread inputs or missing couplings for all matter of the same kind. Never tune a branch, option or value to one subject.
 
-Add a term only when the picture shows the missing effect.
+Add a term only for an effect missing from the required picture, physical result or check.
 
 ## Choose the response
 
-[Simulate](../../../../../.agents/skills/optimization/work.md#method) only responses that no declared path, cycle, lag, constraint or channel supplies. Never solve for the lift or thrust carrying a body.
+Honor [declared loose-part simulation](../dynamics/loose-parts.md#simulate) even when a path prescribes the carrier's motion. Supply that motion to the solver as a known input. Never solve for the lift or thrust carrying a body.
 
-Treat wind and water as loads. For declared lag they may also drive a damped mode or pendulum in closed form.
+For other responses, [simulate](../../../../../.agents/skills/optimization/work.md#method) only what no declared path, cycle, lag, constraint or channel supplies.
+
+Treat wind and water as loads. For declared lag, allow them to drive a damped mode or pendulum in closed form.

@@ -3,8 +3,9 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
-import { sameContent } from "../frame-reading/sameContent";
+import type { IContactMotion } from "../mass-movement/IContactMotion";
 import type { IMovingContact as IContact } from "../mass-movement/IMovingContact";
+import { sameInput } from "../span-recalling/sameInput";
 import { curveChanges } from "./curveChanges";
 
 /**
@@ -23,7 +24,7 @@ export function contactChanges(
   for (const [index, contact] of now.entries()) {
     const known: IContact = before[index]!;
     if (known === contact) continue;
-    if (!sameContent(settledOf(known), settledOf(contact))) return null;
+    if (!sameInput(settledOf(known), settledOf(contact))) return null;
     const old: readonly (IAutoMovieStagedCurve | null)[] = curvesOf(known);
     for (const [place, curve] of curvesOf(contact).entries())
       changed.push(...curveChanges(old[place]!, curve, interval));
@@ -37,8 +38,23 @@ function settledOf(
 ): unknown {
   return {
     at,
-    patches,
-    moves: moves && { body: moves.body, holder: moves.holder, interval: moves.interval, still: moves.still },
+    // The same fitted samples can transport a contact differently between keys.
+    transport: (moves as IContactMotion | null)?.transport,
+    patches: patches && {
+      sites: patches.sites,
+      transport: patches.motions.map((motion) => motion && {
+        interval: motion.interval,
+        law: (motion as IContactMotion).transport,
+      }),
+      tolerance: patches.tolerance,
+      pinned: patches.pinned,
+      separatedAtAnchor: patches.separatedAtAnchor,
+      placement: patches.placement,
+    },
+    moves: !patches && moves && {
+      body: moves.body, holder: moves.holder, interval: moves.interval,
+      still: moves.still, count: moves.coordinates.length,
+    },
     load: load === undefined,
     slides: slides.map(({ interval, friction }) => ({ interval, friction })),
     passes: passes === undefined,
@@ -47,12 +63,14 @@ function settledOf(
 
 /** Its curves, in the same order for two contacts that state the same beside them. */
 function curvesOf(
-  { moves, load, slides = [], passes }: IContact,
+  { moves, patches, load, slides = [], passes }: IContact,
 ): readonly (IAutoMovieStagedCurve | null)[] {
   return [
-    moves?.place ?? null,
-    moves?.attitude ?? null,
-    ...(moves?.coordinates ?? []),
+    // placeContactAt reads the two displacements instead of the single
+    // bearer when it must clip the intersection at the requested second.
+    ...(patches
+      ? patches.motions.flatMap((one) => [one?.place ?? null, one?.attitude ?? null])
+      : [moves?.place ?? null, moves?.attitude ?? null, ...(moves?.coordinates ?? [])]),
     load ?? null,
     ...slides.map(({ against }): IAutoMovieStagedCurve => against),
     passes?.along ?? null,

@@ -53,6 +53,15 @@ export namespace AutoMovieMotionFingerActs {
     return act(props, ({ voices, stance, places, returns }) => {
       const back = returned(location, at("typed"), returns, own);
       return { moments: [after("typed", at("way/taps/end"), 0), back.end], way: [
+        // The supporting frames arrive before any voice touches, in either voice order.
+        ...(places.length === 0 ? [] : [{
+          type: "instant" as const,
+          id: "ready",
+          bounds: [
+            ...places.map((_, index: number) => ({ after: at(`places${index}/arrival`), least: 0 })),
+            ...voices.map(({ id }) => ({ after: at(`taps/way/${id}/contact0`), most: 0 })),
+          ],
+        }]),
         AutoMovieMotionHandling.play({
           id: "taps",
           location,
@@ -77,6 +86,9 @@ export namespace AutoMovieMotionFingerActs {
 
     /** The hinge of the leaf. */
     readonly hinge: IAutoMovieCoordinateReference;
+
+    /** Its value while the leaf still lies, degrees. The turn begins there as the edge is held. */
+    readonly lies: IAutoMovieStagingNumber;
 
     /** Its value when the leaf is turned, degrees. */
     readonly angle: IAutoMovieStagingNumber;
@@ -106,7 +118,7 @@ export namespace AutoMovieMotionFingerActs {
     const { location } = props;
     return act(
       props,
-      ({ grip, hinge, angle, arrives, turns, pace, stance, returns }) => ({
+      ({ grip, hinge, lies, angle, arrives, turns, pace, stance, returns }) => ({
         moments: [
           after("held", at("way/turns/contact"), 0),
           after("turned", at("way/turns/end"), 0),
@@ -127,7 +139,8 @@ export namespace AutoMovieMotionFingerActs {
             lasts: 0,
             stance: standing(stance),
             coordinate: hinge,
-            values: [{ value: angle, when: turns }],
+            // A pace runs only between two stated values, so the turn states where it begins.
+            values: [{ value: lies, when: 0 }, { value: angle, when: turns }],
             pace,
           }),
           ...(returns === null ? [] : [brought("returns", location, at("turns/end"), returns)]),

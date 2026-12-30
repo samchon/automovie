@@ -16,17 +16,19 @@ export function taperedDrawing(
     readonly depth: IObjectPart.Measure;
     readonly x?: IObjectPart.Measure;
     readonly z?: IObjectPart.Measure;
+    /** How the sides run to the next station. */
+    readonly curve?: Sketch.ISection<string>["curve"];
   }[],
 ): IObjectPart.IPiece["drawing"] {
   return Sketch.loft<string>(
-    stations.map(({ y, width, depth, x = 0, z = 0 }) => {
+    stations.map(({ y, width, depth, x = 0, z = 0, curve }) => {
       const corner = (
         right: 1 | -1,
         front: 1 | -1,
       ): Sketch.ISection["outline"][number] => ({
         point: [
-          sum<string>(x, scaled<string>(0.5 * right, width)),
-          sum<string>(z, scaled<string>(0.5 * front, depth)),
+          sum<string>(x, scaled<string>(scaled<string>(0.5, right), width)),
+          sum<string>(z, scaled<string>(scaled<string>(0.5, front), depth)),
         ],
         corner: true,
       });
@@ -35,7 +37,7 @@ export function taperedDrawing(
         corner(1, 1),
         corner(-1, 1),
         corner(-1, -1),
-      ]);
+      ], curve);
     }),
   );
 }

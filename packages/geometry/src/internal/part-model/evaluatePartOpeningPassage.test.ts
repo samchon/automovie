@@ -33,6 +33,30 @@ function near(actual: number, expected: number): void {
 }
 
 describe("evaluatePartOpeningPassage", () => {
+  it("keeps individual XY candidates when large world coordinates cancel in the wall frame", () => {
+    const opening = {
+      worldFrame: {
+        translation: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0.1375624048859627, z: 0, w: 0.9904931018245359 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      basePassage: [[-0.45, 0], [0.45, 0], [0.45, 2], [-0.45, 2]] as const,
+    };
+    for (const scale of [0.5, 1]) {
+      const boxes = Array.from({ length: 5 }, (_, i): IAutoMoviePhysicalShape => ({
+        id: String(i), kind: "box", material: "wood",
+        halfExtents: { x: 0.375, y: 0.5, z: 0.5 },
+        transform: {
+          position: { x: 2725092262198797.5 * scale, y: 1, z: 9621531695239808 * scale },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      }));
+      const expected = boxes.flatMap((box) => AutoMovieGeometryModel.prepareOpeningBlockers([box])(opening));
+      assert.equal(expected.length, boxes.length);
+      assert.deepEqual(AutoMovieGeometryModel.prepareOpeningBlockers(boxes)(opening), expected);
+    }
+  });
+
   it("prepares space solids once across wall frames and keeps the round silhouette margin", () => {
     const opening = install();
     for (const count of [8, 16]) {

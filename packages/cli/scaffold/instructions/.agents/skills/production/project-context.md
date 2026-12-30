@@ -2,13 +2,13 @@
 
 Keep current production choices in `PROJECT.md`. Read it when starting or resuming. Record each change and affected owners before relying on it.
 
+Put each production-owned skill in a separate folder under `.agents/skills/`. Link its `SKILL.md` from the production's `PROJECT.md` with the task that calls for it.
+
 ## Intake
 
 Read the request, instructions and existing work. Reuse settled decisions. Confirm [scope](#commissioned-scope) and [authority](#authority-and-open-choices). For standalone assets, confirm intended use, views, movement and controls.
 
 ## What to record
-
-<!-- @reference [ai-3d-animator-skill](https://github.com/matinsizen/ai-3d-animator-skill): Style Lab compares different art directions on the same character. -->
 
 Record only commissioned topics. Link to creative instructions, canon and reviews without repeating them.
 
@@ -27,8 +27,6 @@ Record the output, scope, authorized portions, deferred work and exclusions. Sup
 Record fixed user decisions, delegated decisions with reasons, open choices and any authorized exception's scope.
 
 ### The delivery profile
-
-<!-- @reference [YouTube upload encoding](https://support.google.com/youtube/answer/1722171) gives one platform's scan, color and audio requirements. -->
 
 Include these details for each delivered video.
 

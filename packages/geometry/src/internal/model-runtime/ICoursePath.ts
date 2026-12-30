@@ -16,4 +16,11 @@ export interface ICoursePath {
 
   /** The frame at a way, in the frame of the course. */
   readonly at: (way: number) => IAutoMovieTransform;
+
+  /** Consecutive rigid links driven by the travel of the first rear pin. */
+  readonly chain?: {
+    /** Length of the initial straight before the first bend. */
+    readonly straight: number;
+    readonly frames: (travel: number, count: number) => readonly IAutoMovieTransform[];
+  };
 }

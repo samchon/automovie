@@ -4,6 +4,13 @@ import { describe, test } from "vitest";
 import { AutoMovieGeometryGarment } from "../../index";
 
 describe("AutoMovieGeometryGarment.rimWeights", (): void => {
+  test("a rim with no perimeter shares its weight equally", () => {
+    for (const count of [1, 3, 8, 16]) {
+      const points = Array.from({ length: count }, () => ({ x: -1, y: 2, z: 3 }));
+      assert.deepEqual(AutoMovieGeometryGarment.rimWeights(points), points.map(() => 1 / count));
+    }
+  });
+
   test("computes chord-length barycentric weights summing to 1 around a closed rim", (): void => {
     // 2 m x 1 m rectangle: perimeter = 6 m, each corner touches one 2 m and one 1 m side -> (2 + 1) / 12 = 0.25.
     const rectWeights = AutoMovieGeometryGarment.rimWeights([

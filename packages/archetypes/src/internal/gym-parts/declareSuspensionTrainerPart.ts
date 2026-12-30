@@ -74,7 +74,7 @@ export function declareSuspensionTrainerPart(
     },
   };
   const joints: Record<string, IStandingBodies.IJoint> = {};
-  const webs: Record<string, IStandingBodies.IWeb> = {};
+  const lines: Record<string, IStandingBodies.ILine> = {};
 
   for (const { name, side } of SIDES) {
     const cx: Measure = M.times(side, halfSpread);
@@ -91,7 +91,9 @@ export function declareSuspensionTrainerPart(
           material: "rubber",
           color: colors.handles,
           weight: { type: "allocated" },
-          ...strutBetween([minX, level, 0], [maxX, level, 0], handleRadius),
+          shape: roundRod(handleLength, handleRadius),
+          at: [minX, level, 0],
+          turn: PART_FRAMES.Y_TO_POS_X,
           drawing: dress(`handle-${name}`),
         },
         cradle: {
@@ -172,19 +174,13 @@ export function declareSuspensionTrainerPart(
       range: [0, gather],
     };
 
-    webs[`strap-${name}`] = {
+    lines[`strap-${name}`] = {
       material: "fabric",
       color: colors.straps,
-      lines: [
-        [
-          { on: "anchor", at: [M.times(-1, thin), pivot, 0] },
-          { on: `${name}End`, at: [M.less(cx, thin), yokeTopY, 0] },
-        ],
-        [
-          { on: "anchor", at: [thin, pivot, 0] },
-          { on: `${name}End`, at: [M.plus(cx, thin), yokeTopY, 0] },
-        ],
-      ],
+      density: 1,
+      section: { width: webbing, thickness, across: { x: 1, y: 0, z: 0 } },
+      from: { on: `${name}End`, at: [cx, yokeTopY, 0] },
+      to: { on: "anchor", at: [0, pivot, 0] },
     };
   }
 
@@ -192,7 +188,7 @@ export function declareSuspensionTrainerPart(
     base: "anchor",
     bodies,
     joints,
-    webs,
+    lines,
     totalKg: massKg,
     rig: {
       symmetries: [

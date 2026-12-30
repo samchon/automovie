@@ -2,7 +2,6 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
-  IAutoMoviePart,
   IAutoMoviePartAssembly,
   IAutoMoviePartUse,
 } from "@automovie/interface";
@@ -63,15 +62,16 @@ export namespace AutoMovieArchetypeCrutch {
 
   /** What differs from the published crutch, metres. */
   export interface IPartParams
-    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    extends Readonly<Partial<Record<Exclude<AuthoredDimension, "mass">, PartMeasure>>> {
     /** Wall of the tubes; an estimate when absent. */
     readonly tubeWall?: PartMeasure;
 
     /**
-     * Another handle with a site `grip`. Its port `base` comes to the shaft's axis at `height`,
-     * `+Y` forward.
+     * An inline or registered handle, optionally bound as a use, with a site `grip`.
+     * Its port `base` meets the shaft axis at `height` with `+Y` forward.
+     * A replacement supplies both grip dimensions.
      */
-    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+    readonly handle?: IAutoMoviePartUse["part"] | IAutoMoviePartUse;
 
     /** Mass of the whole crutch, kilograms. */
     readonly kg?: number;
@@ -97,7 +97,7 @@ export namespace AutoMovieArchetypeCrutch {
    * `height` is the distance from the floor to the handle axis and `rise` from
    * there to the cuff. Metres, and kilograms for the mass.
    */
-  export type Dimension =
+  export type AuthoredDimension =
     | "height"
     | "shaft"
     | "baseHeight"
@@ -109,6 +109,9 @@ export namespace AutoMovieArchetypeCrutch {
     | "handleDiameter"
     | "cuffDiameter"
     | "mass";
+
+  /** The sizes and the offset of the cuff's inclined ends. */
+  export type Dimension = AuthoredDimension | "endLean" | "endOffset";
 
   /** What of a crutch has a colour of its own. */
   export type Colored = keyof typeof CRUTCH_COLORS;

@@ -2,7 +2,6 @@ import type { AutoMovieEnvironmentTrack } from "../../primitives/AutoMovieEnviro
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieCompilerReference,
-  IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentModelSource,
   IAutoMovieMotionSpatialPath,
@@ -161,7 +160,7 @@ export namespace AutoMovieEnvironmentRide {
 
   /** One waiting platform station positioned in a tracked ride space. */
   export interface IFramedStation {
-    /** Literal station identifier, placed under `stops/<id>`. */
+    /** The platform placement name is the single literal segment `stops/<id>`. */
     readonly id: string;
 
     /** Metres along the track where a car waits beside this platform. Omit for a deck alone. */
@@ -194,17 +193,20 @@ export namespace AutoMovieEnvironmentRide {
     /** Rail cross-section and gauge parameters. */
     readonly rail: AutoMovieEnvironmentTrack.IRail;
 
-    /** Waiting platform dimensions and finish. */
+    /** A supplied deck or the dimensions and finish of a deck to declare. */
     readonly platform: IPlatform | { readonly part: IRidePartSlot; readonly gap?: number };
 
     /** Named ride cars placed once each in `places` for single-ownership staging replacement. */
     readonly cars: readonly IRideCarPlacement[];
 
-    /** Optional waiting station platforms placed under `stops/<id>`. */
+    /** Each stop on way `track` names its platform by one literal segment `stops/<id>`. */
     readonly stations?: readonly IRideStationPlacement[];
 
-    /** Optional base environment layout (such as terrain or a station building). */
-    readonly layout?: IAutoMovieEnvironmentDeclaration;
+    /**
+     * Base layout for the terrain or station building. Its frame and entries
+     * may refer to space quantities. Place nested spaces in `children`.
+     */
+    readonly layout?: IAutoMoviePartSpace.Layout;
 
     /** Additional placements in the ride space. */
     readonly places?: readonly IAutoMoviePartPlacement[];

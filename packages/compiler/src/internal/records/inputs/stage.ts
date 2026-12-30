@@ -18,6 +18,7 @@ import { admitRoot } from "./admitRoot";
 import { indexEditedForest } from "./indexEditedForest";
 import { indexForest } from "./indexForest";
 import { matchesRoot } from "./matchesRoot";
+import { orderedIndex } from "./orderedIndex";
 import { rootKey } from "./rootKey";
 import { snapshotRoot } from "./snapshotRoot";
 
@@ -41,23 +42,21 @@ export function stage(
     ? { add: change as readonly IAutoMovieDeclaration[] }
     : change as IAutoMovieCompilerEdit;
   const roots: Map<string, IRoot> | undefined = replace ? new Map() : undefined;
-  let admissions:
-    | Map<string, readonly IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[]>
-    | undefined = replace && prior.admissions.size > 0 ? new Map() : undefined;
-  const setAdmission = (
-    key: string,
-    items: readonly IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[],
-  ): void => {
-    admissions ??= replace ? new Map() : new Map(prior.admissions);
-    admissions.set(key, items);
-  };
-  const clearAdmission = (key: string): void => {
-    if (admissions !== undefined) admissions.delete(key);
-    else if (!replace && prior.admissions.has(key)) {
-      admissions = new Map(prior.admissions);
-      admissions.delete(key);
+  type Findings = NonNullable<IRoot["told"]>;
+  // A replacement supplies the complete set. In an edit the first operation
+  // on each name wins, so only that name's previous findings need comparison.
+  let replacement: Map<string, Findings> | undefined;
+  let changes: Map<string, Findings | undefined> | undefined;
+  function setAdmission(key: string, items?: Findings): void {
+    if (replace) {
+      if (items !== undefined) (replacement ??= new Map()).set(key, items);
+      return;
     }
-  };
+    if (!items && !prior.admissions.size) return;
+    const previous = prior.admissions.get(key);
+    if (previous === items || (previous && items && equalValues(previous, items))) return;
+    (changes ??= new Map()).set(key, items);
+  }
   const edits: IRootEdit[] = [];
   let deltaBytes: number = 0;
   const touched: Map<string, readonly IAutoMovieCompilerLocation[]> = new Map();
@@ -72,18 +71,18 @@ export function stage(
       const path: (string | number)[] = replace ? [index] : [op, index];
       const before: number = errors.length;
       const admitted = admitRoot(item, path, errors, prior.brands, known);
-      const owner = admitted ? item : statedName(item);
+      const owner = admitted ?? statedName(item);
       if (!owner) continue;
       const key: string = rootKey(prior.kinds, owner);
       const existing: IRoot | undefined = prior.roots.get(key);
       const candidate: IAutoMovieDeclaration | undefined = !admitted || op === "remove"
         ? undefined
-        : batch[op]![index]!;
+        : item as IAutoMovieDeclaration;
       const next: IRoot | undefined = candidate === undefined
         ? undefined
         : existing !== undefined &&
             existing.clean &&
-            matchesRoot(existing, candidate, prior.brands, known)
+            matchesRoot(existing, candidate, prior.brands, known, owner)
           ? existing
           : snapshotRoot(
               prior.kinds,
@@ -94,6 +93,7 @@ export function stage(
               told,
               prior.brands,
               known,
+              owner,
             );
       const sound: boolean = errors.length === before;
       const rootTold: typeof errors = told.splice(0);
@@ -141,7 +141,7 @@ export function stage(
           setAdmission(key, rootErrors);
         }
       } else if (!next) {
-        clearAdmission(key);
+        setAdmission(key);
         if (replace) roots!.delete(key);
         else if (existing !== undefined) {
           edits.push({ key, before: existing });
@@ -149,8 +149,7 @@ export function stage(
         }
       } else {
         const kept: IRoot = existing && unchanged(existing, next) ? existing : next;
-        if (rootTold.length > 0) setAdmission(key, rootTold);
-        else clearAdmission(key);
+        setAdmission(key, rootTold.length > 0 ? rootTold : undefined);
         if (replace) {
           roots!.set(key, kept);
         } else if (kept !== existing) {
@@ -160,18 +159,17 @@ export function stage(
       }
     }
   }
-  const nextAdmissions: IForest["admissions"] = admissions ?? prior.admissions;
-  const admissionsSame: boolean =
-    nextAdmissions === prior.admissions ||
-    sameAdmissions(prior.admissions, nextAdmissions);
-  const finalAdmissions: IForest["admissions"] = admissionsSame
-    ? prior.admissions
-    : nextAdmissions;
+  let finalAdmissions = prior.admissions;
+  if (changes) finalAdmissions = orderedIndex(prior.admissions, changes);
+  else if (replace && (replacement || prior.admissions.size)) {
+    const next = replacement ?? new Map<string, Findings>();
+    if (!sameAdmissions(prior.admissions, next)) finalAdmissions = orderedIndex(next);
+  }
   const rootsSame: boolean = replace
     ? isSameOrder(prior.roots, roots!)
     : edits.length === 0;
   const value: IForest = rootsSame
-    ? admissionsSame
+    ? finalAdmissions === prior.admissions
       ? prior
       : {
           kinds: prior.kinds,

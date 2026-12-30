@@ -8,8 +8,13 @@ import type {
 import type { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
 import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { profiledAnimal } from "../animal-detail/profiledAnimal";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";
+import { smaller } from "../authored-measures/smaller";
+import { sum } from "../authored-measures/sum";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { FISH_BANDS } from "./FISH_BANDS";
 import { FISH_BUILD } from "./FISH_BUILD";
@@ -29,23 +34,28 @@ export function declareFish(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeFish.Affordance, Dimension> {
   const build = { ...FISH_BUILD, ...params.build };
   const colors = { ...FISH_COLORS, ...params.colors };
-  const links: number = params.sections.length - 1;
-  const dorsal: number = Math.max(1, Math.min(build.dorsal, links - 1));
+  const links = params.sections.slice(1);
+  const count = {
+    name: "sections", value: params.sections.length, least: SECTION_COUNT.minimum, reason: SECTION_COUNT.source,
+  };
+  // Each hinged link offers a dorsal mount. The compiler selects the one
+  // nearest the stated station and reports an invalid station on the draw.
+  const dorsal = { dimension: "dorsal" } as const;
   const length = { dimension: "length" } as const;
   const step = {
     operator: "/",
     left: { dimension: "peduncle" },
-    right: links,
+    right: links.length,
   } as const;
-  const depths = params.sections.map(({ depth }): number => depth / 2);
-  const widths = params.sections.map(({ width }): number => width / 2);
+  const depths = params.sections.map(({ depth }) => scaled<Dimension>(0.5, depth));
+  const widths = params.sections.map(({ width }) => scaled<Dimension>(0.5, width));
   // The deepest section touches the floor.
-  const axis: number = Math.max(...depths);
+  const axis = depths.reduce<IAutoMovieModelDeclaration.IExpression<Dimension>>((a, b) => larger<Dimension>(a, b), 0);
   const thickness = params.finThickness;
   const parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[] = [];
   const connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>[] = [];
-  const joints: IAutoMovieModelJoint<AutoMovieArchetypeFish.Affordance>[] = [];
-  for (let i: number = 0; i < links; i++) {
+  const joints: IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<AutoMovieArchetypeFish.Affordance>, Dimension>[] = [];
+  for (const i of links.keys()) {
     parts.push({
       id: `segment-${i}`,
       color: i === 0 ? colors.head : colors.flanks,
@@ -73,7 +83,34 @@ export function declareFish(
     }
     const ahead = { part: `segment-${i - 1}`, align: { y: "max" } } as const;
     connections.push({ parent: ahead, child: { part: `segment-${i}` } });
-    joints.push({
+    const here = scaled<Dimension>(
+      i === 1 ? 1 : { operator: ">", left: dorsal, right: difference(i, 0.5) },
+      i === links.length - 1 ? 1 : difference(1, { operator: ">", left: dorsal, right: sum(i, 0.5) }),
+    );
+    parts.push({
+      enabled: here,
+      id: "dorsal-fin",
+      color: colors.fins,
+      shape: {
+        type: "extrusion",
+        outer: [
+          { x: 0, y: depths[i]! },
+          { x: step, y: depths[i + 1]! },
+          {
+            x: { operator: "*", left: build.dorsalPeak, right: step },
+            y: sum(depths[i]!, params.dorsalHeight),
+          },
+        ],
+        holes: [],
+        depth: thickness,
+      },
+    });
+    connections.push({
+      enabled: here,
+      parent: { part: `segment-${i}`, axes: "model", facing: AFT },
+      child: { part: "dorsal-fin" },
+    });
+    const hinge = {
       id: `segment${i}`,
       kind: "hinge",
       at: {
@@ -83,12 +120,12 @@ export function declareFish(
       },
       travel: build.bend,
       reverse: build.bend,
-      carries: [
-        `segment-${i}`,
-        ...(i === dorsal ? ["dorsal-fin"] : []),
-        ...(i === links - 1 ? ["caudal-fin"] : []),
-      ],
-    });
+    } as const;
+    const carries = [`segment-${i}`, ...(i === links.length - 1 ? ["caudal-fin"] : [])];
+    joints.push(
+      { ...hinge, enabled: here, carries: [...carries, "dorsal-fin"] },
+      { ...hinge, enabled: difference(1, here), carries },
+    );
   }
 
   // One skin over the links behind the head. It leaves the head at its rim and
@@ -110,14 +147,14 @@ export function declareFish(
             },
             {
               at: { part: "segment-1", align: { y: { share: COLLAR } } },
-              across: widths[1]! + COLLAR * (widths[2]! - widths[1]!),
-              along: depths[1]! + COLLAR * (depths[2]! - depths[1]!),
+              across: sum(widths[1]!, scaled(COLLAR, difference(widths[2]!, widths[1]!))),
+              along: sum(depths[1]!, scaled(COLLAR, difference(depths[2]!, depths[1]!))),
               influences: [
                 { part: "segment-0", weight: 0.5 },
                 { part: "segment-1", weight: 0.5 },
               ],
             },
-            ...Array.from({ length: links - 2 }, (_, i) => ({
+            ...links.slice(2).map((_, i) => ({
               at: { part: `segment-${i + 2}`, align: { y: "min" } } as const,
               across: widths[i + 2]!,
               along: depths[i + 2]!,
@@ -127,10 +164,10 @@ export function declareFish(
               ],
             })),
             {
-              at: { part: `segment-${links - 1}`, align: { y: "max" } },
-              across: widths[links]!,
-              along: depths[links]!,
-              influences: [{ part: `segment-${links - 1}`, weight: 1 }],
+              at: { part: `segment-${links.length - 1}`, align: { y: "max" } },
+              across: widths[links.length]!,
+              along: depths[links.length]!,
+              influences: [{ part: `segment-${links.length - 1}`, weight: 1 }],
             },
           ],
         },
@@ -139,43 +176,26 @@ export function declareFish(
   });
 
   // The median fins' outlines run back from their roots and up.
-  const peduncle: number = depths[links]!;
+  const peduncle = depths[links.length]!;
   const tail = {
     operator: "-",
     left: length,
     right: { dimension: "peduncle" },
   } as const;
-  const spread: number = params.caudalSpread / 2;
+  const spread = scaled<Dimension>(0.5, params.caudalSpread);
   // A tail deeper than the body has an asymmetric fan. Keep its full tip
   // height, with the lower lobe no lower than the belly at rest.
-  const lower: number = Math.min(spread, axis);
+  const lower = smaller<Dimension>(spread, axis);
   parts.push(
-    {
-      id: "dorsal-fin",
-      color: colors.fins,
-      shape: {
-        type: "extrusion",
-        outer: [
-          { x: 0, y: depths[dorsal]! },
-          { x: step, y: depths[dorsal + 1]! },
-          {
-            x: { operator: "*", left: build.dorsalPeak, right: step },
-            y: depths[dorsal]! + params.dorsalHeight,
-          },
-        ],
-        holes: [],
-        depth: thickness,
-      },
-    },
     {
       id: "caudal-fin",
       color: colors.fins,
       shape: {
         type: "extrusion",
         outer: [
-          { x: 0, y: -peduncle },
-          { x: tail, y: -lower },
-          { x: tail, y: params.caudalSpread - lower },
+          { x: 0, y: scaled(-1, peduncle) },
+          { x: tail, y: scaled(-1, lower) },
+          { x: tail, y: difference(params.caudalSpread, lower) },
           { x: 0, y: peduncle },
         ],
         holes: [],
@@ -185,12 +205,8 @@ export function declareFish(
   );
   connections.push(
     {
-      parent: { part: `segment-${dorsal}`, axes: "model", facing: AFT },
-      child: { part: "dorsal-fin" },
-    },
-    {
       parent: {
-        part: `segment-${links - 1}`,
+        part: `segment-${links.length - 1}`,
         align: { y: "max" },
         axes: "model",
         facing: AFT,
@@ -204,9 +220,9 @@ export function declareFish(
   // determine the triangle area independently of the rake.
   const pectoral: number = params.pectoralLength;
   const rake = { operator: "min", left: pectoral, right: step } as const;
-  const down: number = -build.pectoralRoot * depths[1]!;
+  const down = scaled<Dimension>(scaled(-1, build.pectoralRoot), depths[1]!);
   for (const [side, x] of SIDES) {
-    const out: number = x * pectoral;
+    const out = scaled<Dimension>(x, pectoral);
     // Find the actual side at this depth on the gill section. Its maximum
     // width lies at the equator, above the root of the fin.
     const gill = {
@@ -230,7 +246,7 @@ export function declareFish(
         type: "loft",
         outer: [0, thickness].map((y: number) => [
           { x: 0, y, z: 0 },
-          { x: 0, y, z: -pectoral },
+          { x: 0, y, z: scaled<Dimension>(-1, pectoral) },
           { x: out, y, z: rake },
         ]),
       },
@@ -256,10 +272,9 @@ export function declareFish(
     });
   }
 
-  const bulge: number = Math.max(
-    0,
-    ...widths.slice(2).map((w) => w - widths[1]!),
-  );
+  const bulge = widths.slice(2)
+    .map((width) => difference<Dimension>(width, widths[1]!))
+    .reduce<IAutoMovieModelDeclaration.IExpression<Dimension>>((a, b) => larger<Dimension>(a, b), 0);
   const sizes = specimenChoice<Dimension>(params.sizes, FISH_BANDS, FISH_UNITS);
   const model: IAutoMovieModelDeclaration<AutoMovieArchetypeFish.Affordance, Dimension> = {
     type: "model",
@@ -287,8 +302,15 @@ export function declareFish(
         length: params.length,
         peduncle: params.peduncle,
         mass: params.mass,
+        dorsal: build.dorsal,
+        sections: params.sections.length,
       },
       limits: {
+        sections: SECTION_COUNT,
+        dorsal: {
+          whole: true, minimum: null, maximum: null, unit: "",
+          source: "The dorsal fin starts at a numbered section.",
+        },
         peduncle: {
           required: true, minimum: 0, maximum: "length", open: "both",
           unit: "m", source: "The caudal fin starts between the snout and tail tip.",
@@ -297,80 +319,83 @@ export function declareFish(
       },
       constraints: [
         {
-          terms: {},
-          minimum: 1 - build.dorsal,
-          maximum: links - 1 - build.dorsal,
+          terms: { dorsal: 1 },
+          minimum: 1,
+          maximum: difference<never>(links.length, 1),
+          requires: [count],
           reason: "The dorsal fin stands on a link behind the head's.",
         },
       ],
-
     },
     parts: parts.map((part) => ({ roughness: 0.8, ...part })),
     connections,
-    ...(bulge > 0
-      ? {
-          fits: SIDES.map(([side]) => ({
-            parts: [
-              `${side}-pectoral-fin`,
-              ...Array.from({ length: links - 1 }, (_, i) => `segment-${i + 1}`),
-            ],
-            depth: bulge + thickness,
-          })),
-        }
-      : {}),
+    fits: SIDES.map(([side]) => ({
+      enabled: { operator: ">", left: bulge, right: 0 },
+      parts: [
+        `${side}-pectoral-fin`,
+        ...links.slice(1).map((_, i) => `segment-${i + 1}`),
+      ],
+      depth: sum(bulge, thickness),
+    })),
     joints,
     physics: { mass: { dimension: "mass" }, material: "skin", acoustic: "soft" },
   };
-  if (params.detail !== "high") return model;
+  if (params.detail !== "high") return profiledAnimal(model, count);
   // The head's local +Z points towards the dorsal fin. Symmetric shoulder knots
   // keep the tangents at the four measured extremes parallel to the axes.
   const head = HEAD_RUN.map(({ at, across, up }) => {
-    const x: number = widths[0]! + across * (widths[1]! - widths[0]!);
-    const z: number = depths[0]! + up * (depths[1]! - depths[0]!);
+    const x = sum<Dimension>(widths[0]!, scaled(across, difference(widths[1]!, widths[0]!)));
+    const z = sum<Dimension>(depths[0]!, scaled(up, difference(depths[1]!, depths[0]!)));
     return Sketch.section<Dimension>(
       scaled(at, step),
       HEAD_SECTION.map(([i, j]) => ({
-        point: [i * x, j * z] as const,
+        point: [scaled<Dimension>(i, x), scaled<Dimension>(j, z)] as const,
       })),
     );
   });
   // Across the tail fin, from its leading edge at the root to the fork. It is thickest in its ridge.
-  const blade = (y: number, share: number): Sketch.ISection<Dimension> => Sketch.section<Dimension>(
+  const blade = (y: IAutoMovieModelDeclaration.IExpression<Dimension>, share: number): Sketch.ISection<Dimension> => Sketch.section<Dimension>(
     y,
     [
       { point: [scaled(share, tail), 0], corner: true },
-      { point: [scaled(0.7 * share, tail), 0.4 * thickness] },
-      { point: [scaled(0.4 * share, tail), thickness / 2], corner: true },
-      { point: [scaled(0.2 * share, tail), 0.4 * thickness] },
+      { point: [scaled(scaled(0.7, share), tail), scaled(0.4, thickness)] },
+      { point: [scaled(scaled(0.4, share), tail), scaled(0.5, thickness)], corner: true },
+      { point: [scaled(scaled(0.2, share), tail), scaled(0.4, thickness)] },
       { point: [0, 0], corner: true },
-      { point: [scaled(0.2 * share, tail), -0.4 * thickness] },
-      { point: [scaled(0.4 * share, tail), -thickness / 2], corner: true },
-      { point: [scaled(0.7 * share, tail), -0.4 * thickness] },
+      { point: [scaled(scaled(0.2, share), tail), scaled(-0.4, thickness)] },
+      { point: [scaled(scaled(0.4, share), tail), scaled(-0.5, thickness)], corner: true },
+      { point: [scaled(scaled(0.7, share), tail), scaled(-0.4, thickness)] },
     ],
   );
-  const tip = (y: number): Sketch.ISection<Dimension> => Sketch.section<Dimension>(
+  const tip = (y: IAutoMovieModelDeclaration.IExpression<Dimension>): Sketch.ISection<Dimension> => Sketch.section<Dimension>(
     y,
     [{ point: [tail, 0] }],
   );
-  const upper: number = params.caudalSpread - lower;
-  return AutoMovieArchetypeDetail.apply(model, {
+  const upper = difference<Dimension>(params.caudalSpread, lower);
+  return profiledAnimal(AutoMovieArchetypeDetail.apply(model, {
     detail: params.detail,
     drawings: [
       { part: "segment-0", form: Sketch.loft<Dimension>(head) },
       // A tail that does not spread beyond its root has no lobes to draw.
-      ...(Math.min(lower, upper) > peduncle
-        ? [{
-            part: "caudal-fin",
-            form: Sketch.loft<Dimension>([
-              tip(-lower), blade(-peduncle, 0.74), blade(0, 0.6), blade(peduncle, 0.74), tip(upper),
-            ]),
-          }]
-        : []),
+      {
+        enabled: { operator: ">", left: smaller(lower, upper), right: peduncle },
+        part: "caudal-fin",
+        form: Sketch.loft<Dimension>([
+          tip(scaled(-1, lower)), blade(scaled(-1, peduncle), 0.74),
+          blade(0, 0.6), blade(peduncle, 0.74), tip(upper),
+        ]),
+      },
     ],
-  });
+  }), count);
 }
 
 type Dimension = AutoMovieArchetypeFish.Dimension;
+
+/** At least the snout, gill and peduncle sections are needed. */
+const SECTION_COUNT = {
+  minimum: 3, maximum: null, whole: true, unit: "",
+  source: "The body needs a head link and at least one hinged link.",
+} as const;
 
 /**
  * Across the head, in shares of its half width and half depth, with an

@@ -13,7 +13,7 @@ import { SECTION_AXES } from "./SECTION_AXES";
 export function arcSpine(
   { axis = "y", from, to, half = [1, 1] }: IAutoMovieModelDrawingFinish.IArc,
   ruler: IFinishRuler,
-): IAutoMovieSweepSpine {
+): Omit<IAutoMovieSweepSpine, "points"> & { points: IAutoMovieVector3[] } {
   if (to <= from || to - from > 360)
     throw new RangeError("An arc runs up from its first angle by at most a whole turn.");
   const [first, second] = SECTION_AXES[axis];

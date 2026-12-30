@@ -1,4 +1,4 @@
-import type { AutoMovieBodySide } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingNumber } from "@automovie/interface";
 
 import type { IAutoMovieMotionBend } from "../../primitives/act/IAutoMovieMotionBend";
 import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
@@ -11,7 +11,7 @@ import { outOf } from "./outOf";
 /** The joints of an arm that hangs, swings or is held up. No place of the palm is stated, so it fits an arm of any length. */
 export function armBends(
   { body, side }: armBends.IWhose,
-  [swing, elbow, aside = 0, pronates]: IArm,
+  [swing, elbow, aside = 0, pronates]: IArm<IAutoMovieStagingNumber>,
 ): readonly IAutoMovieMotionBend[] {
   const bend = (
     joint: string,

@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { scaled } from "../authored-measures/scaled";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IBoneTree } from "../part-templates/IBoneTree";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -7,7 +8,7 @@ import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
 import { domedRod } from "../part-templates/domedRod";
 import { roundRod } from "../part-templates/roundRod";
-import { turnedFrame } from "../part-templates/turnedFrame";
+import type { IQuadrupedJointRanges } from "../quadruped-anatomy/IQuadrupedJointRanges";
 import { QUADRUPED_BONE_JOINTS } from "../quadruped-anatomy/QUADRUPED_BONE_JOINTS";
 import { QUADRUPED_LIMB_PLACES } from "../quadruped-anatomy/QUADRUPED_LIMB_PLACES";
 import { ANIMAL_FLESH_DENSITY } from "./ANIMAL_FLESH_DENSITY";
@@ -15,7 +16,6 @@ import type { IQuadrupedFigure } from "./IQuadrupedFigure";
 import type { IQuadrupedPartInput } from "./IQuadrupedPartInput";
 import { QUADRUPED_RUMP_LEAN } from "./QUADRUPED_RUMP_LEAN";
 import { declareQuadrupedAxes } from "./declareQuadrupedAxes";
-import { turnAgainst } from "./turnAgainst";
 
 type Measure = IStandingBodies.Measure;
 
@@ -46,14 +46,15 @@ export function declareQuadrupedLimbBones(
     const right: boolean = across < 0;
     const own = ranges?.[bone];
     const mirrored = (
-      stated: { readonly least: number; readonly most: number } | undefined,
-    ): { readonly least: number; readonly most: number } | undefined =>
+      stated: IQuadrupedJointRanges["twist"] | undefined,
+    ): IQuadrupedJointRanges["twist"] | undefined =>
       stated !== undefined && right
-        ? { least: 0 - stated.most, most: 0 - stated.least }
+        ? { least: scaled(-1, stated.most), most: scaled(-1, stated.least) }
         : stated;
     // An author states a right joint's range in the axes of the left one.
     const [abduction, twist] = [mirrored(own?.abduction), mirrored(own?.twist)];
     return declareQuadrupedAxes(
+      figure.directions,
       bone,
       right,
       {
@@ -72,12 +73,12 @@ export function declareQuadrupedLimbBones(
     ? {
         parent: "hindquarters",
         at: [track, 0, M.less(height, barrel.axis)],
-        turn: turnedFrame("x", M.less(bars[0].lean, QUADRUPED_RUMP_LEAN)),
+        turn: { turns: [{ axis: "x", degrees: M.less(bars[0].lean, QUADRUPED_RUMP_LEAN) }] },
       }
     : {
         parent: blade,
         at: [track, scapula.length, 0],
-        turn: turnedFrame("x", M.less(bars[0].lean, scapula.lean)),
+        turn: { turns: [{ axis: "x", degrees: M.less(bars[0].lean, scapula.lean) }] },
       };
 
   const [upper, lower, , digit] = bars;
@@ -88,6 +89,7 @@ export function declareQuadrupedLimbBones(
   ): IStandingBodies.ISite => ({
     at: [0, 0, M.times(to === "front" ? -1 : 1, radius)],
     turn: to === "front" ? PART_FRAMES.Y_TO_NEG_Z : PART_FRAMES.Y_TO_POS_Z,
+    holds: {},
     surface: { type: "point" },
   });
   const sites: readonly IBoneTree.IBone["sites"][] = [
@@ -99,7 +101,13 @@ export function declareQuadrupedLimbBones(
     {
       [limb]: {
         at: [0, digit.length, M.times(rim, digit.radius)],
-        turn: turnAgainst(digit.lean, [0, 0, 1, 0]),
+        turn: {
+          turns: [
+            { axis: "x", degrees: M.times(-1, digit.lean) },
+            { axis: "z", degrees: 180 },
+          ],
+        },
+        holds: {},
         surface: { type: "point" },
         ...(footMaterial !== undefined ? { material: footMaterial } : {}),
       },
@@ -109,6 +117,7 @@ export function declareQuadrupedLimbBones(
         turn: across > 0
           ? SITE_FRAMES.OUT_POS_X_ALONG_POS_Y
           : SITE_FRAMES.OUT_NEG_X_ALONG_POS_Y,
+        holds: { turnX: { type: "open" } },
         surface: { type: "span", length: digit.length, radius: digit.radius },
       },
     },
@@ -128,7 +137,7 @@ export function declareQuadrupedLimbBones(
           : {
               parent: names[k - 1]!,
               at: [0, bars[k - 1]!.length, 0] as const,
-              turn: turnedFrame("x", M.less(bar.lean, above)),
+              turn: { turns: [{ axis: "x", degrees: M.less(bar.lean, above) }] },
             }),
         axes: axes(name, bar.lean, above),
         solids: {
@@ -154,12 +163,8 @@ export function declareQuadrupedLimbBones(
       blade,
       {
         parent: "trunk",
-        at: [
-          0,
-          M.less(height, M.times(scapula.length, M.cosine(scapula.lean))),
-          M.less(shoulders, M.times(scapula.length, M.sine(scapula.lean))),
-        ],
-        turn: turnedFrame("x", scapula.lean),
+        basis: { at: [0, height, shoulders], turn: { turns: [{ axis: "x", degrees: scapula.lean }] } },
+        at: [0, M.times(-1, scapula.length), 0],
         axes: axes(blade, scapula.lean, 0),
         solids: {
           bar: {

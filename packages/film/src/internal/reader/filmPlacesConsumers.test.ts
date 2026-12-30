@@ -476,7 +476,13 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
       ],
     };
 
-    const buildFilm = (trimStart: number, trimDuration: number, playbackRate: number = 1) => {
+    const buildFilm = (
+      trimStart: number,
+      trimDuration: number,
+      playbackRate: number = 1,
+      plays: number = 1,
+      motion: typeof baseMotion | IAutoMovieStagedMotion = baseMotion,
+    ) => {
       const members: readonly object[] = [
         baseEnvDecl,
         {
@@ -518,17 +524,15 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
           id: "edit",
           name: null,
           rate: { numerator: 24, denominator: 1 },
-          entries: [
-            {
-              type: "play",
-              id: "play-1",
-              shot: { type: "reference", target: "shot", id: "shot-trim" },
-              trim: { type: "seconds", start: 0, duration: trimDuration },
-              playbackRate,
-              transition: null,
-              continuity: [],
-            },
-          ],
+          entries: Array.from({ length: plays }, (_, i) => ({
+            type: "play",
+            id: "play-" + (i + 1),
+            shot: { type: "reference", target: "shot", id: "shot-trim" },
+            trim: { type: "seconds", start: 0, duration: trimDuration },
+            playbackRate,
+            transition: null,
+            continuity: [],
+          })),
         },
       ];
       const registry: IAutoMovieCompilerRegistry = {
@@ -600,7 +604,7 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
         } as unknown as IAutoMovieCompilerEnvironment,
         motion: {} as IAutoMovieCompilerMotion,
         staging: {
-          compile: () => ({ success: true, value: { motion: baseMotion, report: { statements: [] } } }),
+          compile: () => ({ success: true, value: { motion, report: { statements: [] } } }),
         } as unknown as IAutoMovieCompilerRequest["staging"],
         with: () => request,
         run: (_s, ev) => ev(context) as never,
@@ -649,6 +653,34 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
     assert.deepEqual(uAt1.value.picture.view.media, tAt0.value.picture.view.media);
     assert.deepEqual(uAt0.value.picture.view.media, [underwaterMedium]);
     assert.deepEqual(uBack0.value.picture.view.media, [underwaterMedium]);
+
+    for (const plays of [8, 16]) {
+      const rows = 4 * plays;
+      const motion: IAutoMovieStagedMotion = {
+        ...baseMotion,
+        environmentStates: Array.from({ length: rows }, (_, i) => ({
+          from: i / rows,
+          choices: { '["set-8919"]': { phase: i % 2 ? "late" : "early" } },
+        })),
+      };
+      const read = (production: ReturnType<typeof buildFilm>, offset: number) =>
+        [1, 0, 3, 2].map((index) => {
+          const result = production.read(offset + index / rows);
+          assert.ok(result.success && result.value.picture.type === "play");
+          const { environment, draws, lighting } = result.value.picture.view;
+          return [environment?.id, draws[0]!.placement, lighting?.lights[0]!.light.id, result.warnings];
+        });
+      compiledChoicesSeen.length = 0;
+      const shared = buildFilm(0, 1, 1, plays, motion);
+      const samples = Array.from({ length: plays }, (_, i) => read(shared, i));
+      assert.deepEqual(compiledChoicesSeen, ["early", "late"]);
+      compiledChoicesSeen.length = 0;
+      for (const sample of samples) {
+        assert.deepEqual(sample, read(buildFilm(0, 1, 1, 1, motion), 0));
+        assert.deepEqual(sample.map((row) => row[0]), ["set-late", "set-early", "set-late", "set-early"]);
+      }
+      assert.equal(compiledChoicesSeen.length, 2 * plays);
+    }
   });
 
   test("samples scene sky and nested media in the active set", (): void => {

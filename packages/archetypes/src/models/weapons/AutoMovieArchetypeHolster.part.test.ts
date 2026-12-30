@@ -1,14 +1,80 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { COSTUME_INPUTS } from "../../executable/cases/internal/COSTUME_INPUTS";
 import { MATTER_DENSITIES } from "../../internal/object-parts/MATTER_DENSITIES";
+import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
+import { buildPart } from "../../internal/test/archetypes/buildPart";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { readPart } from "../../internal/test/archetypes/readPart";
+import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
+import { listPublicNames } from "../../internal/test/part-changes/listPublicNames";
+import { turnParent } from "../../internal/test/part-changes/turnParent";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeHolster as Holster } from "./AutoMovieArchetypeHolster";
 import { AutoMovieArchetypeSword as Sword } from "./AutoMovieArchetypeSword";
 
 const INCH = 0.0254;
+
+test("hangs the holster from a thicker belt loop at an explicit ride", () => {
+  const holster = Holster.part({
+    ride: -0.03, exposed: 0.04, depth: 0.16, width: 0.08, thickness: 0.05,
+    wall: 0.004, loopThickness: 0.012, loopHeight: 0.07, loopWidth: 0.045,
+  });
+  readObjects({ holster }, ({ site }) =>
+    assertTriple(site("holster", "mount").at, [0.031, -0.07, 0], "mouth"));
+  readPartPieces(holster, (extent) => {
+    const loop = extent("loop");
+    assertTriple([loop.x.size, loop.y.size, loop.z.size], [0.012, 0.07, 0.045], "loop");
+    const side = extent("wallLeft");
+    assertTriple([side.x.size, side.y.low, side.z.size], [0.004, -0.23, 0.08], "pouch");
+  });
+});
+
+test.each(["sheath", "scabbard"] as const)("keeps the opening through the lip of a %s", (kind) => {
+  const carrier = Holster.part({
+    kind, length: 0.5, thickness: 0.03, width: 0.08, wall: 0.004, throat: 0.05, throatLip: 0.008,
+  });
+  readPartPieces(carrier, (extent) => {
+    const throat = extent("throat");
+    assertTriple([throat.x.size, throat.y.low, throat.z.size], [0.038, 0.45, 0.088], "lip");
+    for (const name of ["throat", "wall"]) {
+      assertNear(extent(`${name}Left`).x.low, 0.011, "clearance across");
+      assertNear(extent(`${name}Front`).z.low, 0.036, "clearance along");
+    }
+  });
+});
+
+test("fits a wider flap above the box and places both belt loops on its back", () => {
+  const box = Holster.part({
+    kind: "pouch", length: 0.2, thickness: 0.05, depth: 0.17, width: 0.22,
+    wall: 0.004, flapThickness: 0.006, flapOpen: 115, build: { belt: 0.12, strap: 0.04, sheet: 0.001 },
+  });
+  readPartPieces(box, (extent) => {
+    const lid = extent("lid");
+    assertTriple([lid.x.size, lid.y.high, lid.z.size], [0.05, 0.176, 0.22], "flap");
+    assertNear(extent("bottom").z.size, 0.192, "inside length");
+    assertNear(extent("tins").y.size, 0.001, "sheet");
+  });
+  const moved = turnParent(box, { xyz: [1, 2, 3], xyzw: [0.5, 0.5, 0.5, 0.5] });
+  readObjects({ box, moved }, ({ site }) => {
+    for (const lid of [0, 45, 115]) {
+      for (const name of ["belt", "strap", "lid"]) {
+        const [x, y, z] = site("box", name, { lid }).at;
+        const [nx, ny, nz] = site("box", name, { lid }).out;
+        assertTriple(site("moved", name, { lid }).at, [1 + z, 2 + x, 3 + y], name);
+        assertTriple(site("moved", name, { lid }).out, [nz, nx, ny], name);
+      }
+    }
+    assertNear(site("box", "belt").at[1], 0.12, "waist");
+    assertNear(site("box", "strap").at[1], 0.04, "shoulder");
+    assert.ok(site("box", "lid", { lid: 115 }).at[0] < 0);
+  });
+  readPart(box, ({ refuses }) => refuses({ lid: 116 }));
+});
 
 // The scabbard stands 15 mm longer and 20 mm wider than the Knight's blade, its throat 6 mm more. The
 // box is the 1841 manual's with its loops at its back.
@@ -39,8 +105,10 @@ test("gives each carrier every place and control of its create", () => {
     ["pouch", Holster.part({ kind: "pouch" }), ["belt", "lid", "strap", ...slots(20)], ["lid"]],
   ] as const;
   for (const [name, part, sites, controls] of cases) {
-    assert.deepEqual(Object.keys(part.sites!).sort(), [...sites].sort(), name);
-    assert.deepEqual(Object.keys(part.controls ?? {}), controls, name);
+    readObjects({ carrier: part }, (fixture) =>
+      assert.deepEqual([...fixture.sites("carrier")].sort(), [...sites].sort(), name),
+    );
+    assert.deepEqual(listPublicNames(part, "controls"), controls, name);
   }
 });
 
@@ -79,6 +147,33 @@ test("makes a scabbard 15 mm longer than the blade of its sword", () =>
     },
   ));
 
+test("keeps the carrier when a slot count or a row is refused", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const quiver = buildPart(compiler, Holster.part({ kind: "quiver", slots: 1.5 }));
+    assert.deepEqual(quiver.told, [["slots", 1.5]]);
+    assert.deepEqual(quiver.sites, ["belt", "mount", "strap"]);
+    const full = buildPart(compiler, Holster.part({ kind: "pouch", slots: 21 }));
+    assert.deepEqual(full.told, [["slots", 21]]);
+    assert.deepEqual(full.sites, ["belt", "lid", "strap"]);
+    const { tins } = Holster.BOX_BUILD;
+    const partial = buildPart(compiler, Holster.part({
+      kind: "pouch",
+      slots: 1,
+      build: {
+        tins: {
+          ...tins,
+          tins: tins.tins.map((tin, index) => index === 0 ? { ...tin, rows: 2.5 } : tin),
+        },
+      },
+    }));
+    assert.deepEqual(partial.told, [["rows0", 2.5]]);
+    assert.deepEqual(partial.sites, ["belt", "lid", "slot1", "strap"]);
+  } finally {
+    compiler.close();
+  }
+});
+
 test("stands the arrows apart on a quiver's bottom", () =>
   readObjects({ quiver: Holster.part({ kind: "quiver" }) }, ({ site }) => {
     const places = Array.from({ length: 12 }, (_, k) => site("quiver", `slot${k + 1}`).at);
@@ -92,7 +187,11 @@ test("stands the arrows apart on a quiver's bottom", () =>
 
 test("fills a cartridge box's tins by rows and opens its lid over its back", () =>
   readObjects(
-    { box: Holster.part({ kind: "pouch" }), half: Holster.part({ kind: "pouch", slots: 10 }) },
+    {
+      box: Holster.part({ kind: "pouch" }),
+      half: Holster.part({ kind: "pouch", slots: 10 }),
+      odd: Holster.part({ kind: "pouch", slots: 7 }),
+    },
     ({ site, sites, weigh }) => {
       const floor: number = (5.8 - 2.7) * INCH;
       const [near, far] = [(0.8 - 1.35 / 4) * INCH, (0.8 + 1.35 / 4) * INCH] as const;
@@ -100,6 +199,10 @@ test("fills a cartridge box's tins by rows and opens its lid over its back", () 
       assertTriple(site("box", "slot1").at, [near, floor, (-3.35 + 1 / 3) * INCH], "slot1");
       assertTriple(site("box", "slot2").at, [far, floor, (-3.35 + 1 / 3) * INCH], "slot2");
       assertTriple(site("box", "slot7").at, [near, floor, (-1.35 + 1.35 / 4) * INCH], "slot7");
+      assertTriple(site("odd", "slot7").at, [near, floor, (-1.35 + 1.35 / 4) * INCH], "odd row");
+      assert.deepEqual(sites("odd").filter((id) => id.startsWith("slot")).sort(), [
+        "slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slot7",
+      ]);
       const open = site("box", "lid", { lid: 150 }).at;
       assert.ok(open[0] < 0 && open[1] > 5.8 * INCH, `${open.join(", ")}`);
       assert.equal(sites("half").filter((id) => id.includes("slot")).length, 10);
@@ -122,3 +225,26 @@ test("weighs a changed carrier by its matter and a stated one as stated", () =>
       assert.ok(Math.abs(weigh("longer").mass - weigh("own").mass - more) <= 1e-9);
     },
   ));
+
+test("the model and part fill the same columns when one tin ends partway through the order", () => {
+  const original = Holster.BOX_BUILD.tins;
+  const build = {
+    tins: {
+      ...original,
+      tins: original.tins.map((tin, index) => ({ ...tin, rows: index === 0 ? 1 : 2 })),
+    },
+  };
+  const model = prepareArchetype(Holster.create({
+    ...COSTUME_INPUTS.pouch, kind: "pouch", slots: 5, build,
+  }, 3));
+  assert.deepEqual(model.model.affordances.map(({ id }) => id).filter((id) => id.startsWith("slot")).sort(),
+    ["slot1", "slot2", "slot3", "slot4", "slot5"]);
+  readObjects({ box: Holster.part({ kind: "pouch", slots: 5, build, thickness: model.model.dimensions.thickness! }) }, ({ site }) => {
+    for (const slot of ["slot1", "slot2", "slot3", "slot4", "slot5"] as const) {
+      const measured = model.site(slot);
+      const [x, , z] = site("box", slot).at;
+      assertNear(measured.x, x, `${slot} column`);
+      assertNear(measured.z, z, `${slot} row`);
+    }
+  });
+});

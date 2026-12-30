@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantNamed, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -6,6 +6,7 @@ import { describe, test } from "vitest";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { drawActs } from "../../../internal/test/staging/drawActs";
@@ -16,6 +17,7 @@ import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { reacherTip } from "../../../internal/test/staging/reacherTip";
 import { turnedBy } from "../../../internal/statement/turnedBy";
+import { velocityAt } from "../../../internal/test/staging/velocityAt";
 import { walkerHips } from "../../../internal/test/staging/walkerHips";
 import { walkerSteps } from "../../../internal/test/staging/walkerSteps";
 import { worldAt } from "../../../internal/test/staging/worldAt";
@@ -65,6 +67,50 @@ function walkWithLoad(props: Parameters<typeof playActs>[0]): ReturnType<typeof 
   return played;
 }
 
+/** Wherever a foot lands or leaves, trunk and load go on at their speed, and no foot jumps. */
+function assertStepsJoin(played: ReturnType<typeof playActs>, seconds: number): void {
+  const ground = played.motion.bodies.findIndex(({ id }) => id === "ground");
+  const joins = new Set(played.motion.relations
+    .filter(({ a, b }) => [a, b].some((side) => side.type === "fixed" && side.body === ground))
+    .flatMap(({ interval }) => [interval.start, interval.end])
+    .filter((second) => second > 0.001 && second < seconds - 0.001));
+  assert.ok(joins.size >= 8, `contact changes at ${[...joins]}`);
+  // One two-second pass. The four legs land half a second apart and stand for 1.6 s.
+  // Check the incoming and outgoing partial stances as well as the complete ones.
+  const expected = [
+    ["foot0", 0, 0.1], ["foot0", 0.5, 2.1], ["foot0", 2.5, 3.5],
+    ["foot1", 0, 1.1], ["foot1", 1.5, 3.1],
+    ["foot2", 0, 1.6], ["foot2", 2, 3.5],
+    ["foot3", 0, 0.6], ["foot3", 1, 2.6], ["foot3", 3, 3.5],
+  ] as const;
+  const walker = played.motion.bodies.findIndex(({ id }) => id === "walker");
+  const contacts = played.motion.relations.flatMap(({ a, b, interval }, index) =>
+    a.type === "fixed" && a.body === ground && b.type === "fixed" && b.body === walker
+      ? [{ site: played.motion.bodies[walker]!.rig.rig.sites?.[b.site]?.id, interval, index }] : []);
+  assert.equal(contacts.length, expected.length);
+  for (const [foot, start, end] of expected) {
+    const contact = contacts.find(({ site, interval }) => site === foot && Math.abs(interval.start - start) < 0.001);
+    assert.ok(contact, foot + " touches at " + start);
+    assertNear(contact.interval.end, end, foot + " leaves");
+    for (const [second, active] of [[contact.interval.start, "right"], [contact.interval.end, "left"]] as const) {
+      if (second === 0 || second === played.motion.interval.end) continue;
+      for (const side of ["left", "right"] as const)
+        assert.equal(played.reader.read({ second, side }).relations.includes(contact.index), side === active, foot + " " + side + " " + second);
+    }
+  }
+  for (const second of joins) {
+    for (const [body, part] of [["walker", null], ["load", "top"], ...[0, 1, 2, 3].map((leg) => ["walker", `foot${leg}`] as const)] as const) {
+      const [before, behind] = (["left", "right"] as const).map((side) => played.frame(body, part, second, side));
+      assertNear(distanceOf(before!.position, behind!.position), 0, `${body} ${part} at ${second}`);
+      assertNear(AutoMovieGeometryQuaternion.angle(before!.rotation, behind!.rotation), 0, `${body} ${part} turns at ${second}`, Math.PI / 360);
+    }
+    for (const [body, part] of [["walker", null], ["load", "top"]] as const) {
+      const [before, behind] = (["left", "right"] as const).map((side) => velocityAt(played, body, part, second, side));
+      assertNear(distanceOf(before!, behind!), 0, `${body} keeps its speed at ${second}`);
+    }
+  }
+}
+
 describe("Loads that several holders move", (): void => {
   test("a load slides along the surface and takes both holders along", (): void => {
     const before: readonly IAutoMovieStagingStatement[] = [
@@ -80,6 +126,12 @@ describe("Loads that several holders move", (): void => {
       })],
     });
     assertNear(played.second("slides/end"), 1.8, "end");
+    // The grips and the surface of the act take over from the statements before it.
+    for (const [body, part] of [["arm", "tip"], ["other", "tip"], ["load", "top"]] as const) {
+      assertActJoins(played, body, [null, part], ["slides/begin"]);
+      for (const [second, side] of [[1, "left"], [1, "right"], [1.8, "left"]] as const)
+        assertNear(distanceOf(velocityAt(played, body, part, second, side), ORIGIN), 0, `${body} lies still at ${second} from the ${side}`);
+    }
     assertNear(distanceOf(played.frame("load", null, 1.8, "left").position, { x: 0.15, y: 0.64, z: 0.6 }), 0, "place");
     for (const second of [1, 1.4, 1.8]) {
       const { x, y, z } = played.frame("load", null, second, "left").position;
@@ -155,8 +207,9 @@ describe("Loads that several holders move", (): void => {
     assertNear(AutoMovieGeometryMath.hypot(load.position.x - trunk.position.x, load.position.z - trunk.position.z), 0.2, "distance from the trunk");
   });
 
-  test.each(["carry", "carryHang"] as const)("%s: a load that hangs from a walker goes along and stays level", (act): void => {
+  test.each(["carry", "carryHang", "carry what another statement holds"] as const)("%s: a load that hangs from a walker goes along and stays level", (act): void => {
     const speed: number = 0.24;
+    const isOutside: boolean = act === "carry what another statement holds";
     const { steps, seconds } = walkerSteps({ legs: 4, height: HEIGHT, speed, passes: 1 });
     const start: IAutoMovieVector3 = { x: 0, y: HEIGHT + 0.21, z: 0.2 };
     const hung = { a: beside("walker", undefined, { x: 0, y: 0.25, z: 0.2 }), b: onPart("load", "top"), hold: OPEN, lead: 1 };
@@ -166,12 +219,26 @@ describe("Loads that several holders move", (): void => {
       seconds, bodies: [
         ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed }),
         placeBox({ id: "load", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: start, velocity: { x: 0, y: 0, z: speed } }),
+        ...(isOutside ? [member()] : []),
       ],
-      statements: [act === "carry"
-        ? AutoMovieMotionCarrying.carry({ ...base, grips: [hung], steps, keeps: level, arrival: null })
-        : AutoMovieMotionCarrying.carryHang({ ...base, loads: [{ grip: hung, place: level, limb: null }], moves: { type: "walks", steps } })],
+      statements: act === "carryHang"
+        ? [AutoMovieMotionCarrying.carryHang({ ...base, loads: [{ grip: hung, place: level, limb: null }], moves: { type: "walks", steps } })]
+        : [
+          ...(isOutside ? [AutoMovieMotionContact.hold({ ...hung, id: "external", from: STAGE_START, lasts: instant("goes/end"), stance: UNSTATED })] : []),
+          AutoMovieMotionCarrying.carry({ ...base, grips: isOutside ? [] : [hung], steps, keeps: isOutside ? { ...level, arrives: 0.8, stance: bent } : level, arrival: null }),
+        ],
     });
     assertNear(played.second("goes/end"), seconds, "end");
+    if (isOutside) assertNear(played.value("member", "bend", 0.8), -60, "stance as the load is level", 0.5);
+    assertStepsJoin(played, seconds);
+    const grips = played.motion.relations.filter(({ b }) =>
+      b.type === "fixed" && played.motion.bodies[b.body]?.id === "load");
+    assert.equal(grips.length, 1);
+    const [grasp] = grips;
+    assert.ok(grasp);
+    assert.equal(grasp.statement.path.join("/"), isOutside ? "external/way/holds" : "goes/way/grips0/way/holds");
+    assertNear(grasp.interval.start, 0, "the grip precedes the first landing");
+    assertNear(grasp.interval.end, 3.5, "the grip spans all four legs");
     const detail: string = JSON.stringify({
       placement: played.motion.bodies.filter(({ id }) => id === "walker" || id === "load")
         .map(({ id, placements }) => [id, ...placements.map(({ interval, place }) => [interval, [...played.motion.curves[place]!.times]])]),
@@ -269,6 +336,17 @@ describe("Loads that several holders move", (): void => {
     assertNear(yawAt(delayed, 0.5), 0, "the approach starts half a second later", 0.5);
     assert.ok(yawAt(delayed, 0.75) > 2 && yawAt(delayed, 0.75) < 10);
     assertNear(yawAt(delayed, 1), 12, "the delayed approach has the same deadline", 0.5);
+    // Balance can translate the trunk while its heading stays fixed. Compare the flank with
+    // the trunk centre and check the heading independently on both sides of the start.
+    for (const [played, second, sides] of [[emptyGrips, 0, ["right"]], [delayed, 0.5, ["left", "right"]]] as const) for (const side of sides) {
+      const dt = side === "left" ? -1e-6 : 1e-6;
+      const yawRate = (yawAt(played, second + dt) - yawAt(played, second)) / dt;
+      const sway = velocityAt(played, "walker", null, second, side);
+      const flank = velocityAt(played, "walker", "flank0", second, side);
+      assertNear(distanceOf(flank, sway), 0, `the flank follows the centre at ${second} from the ${side}`);
+      assertNear(yawRate, 0, `the turn sets in from rest at ${second} from the ${side}`);
+      for (const leg of [0, 1, 2, 3]) assertNear(distanceOf(velocityAt(played, "walker", `foot${leg}`, second, side), ORIGIN), 0, `foot ${leg} stands at ${second} from the ${side}`);
+    }
 
     const helperStart: IAutoMovieVector3 = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
     const twoHolders = playActs({
@@ -317,6 +395,11 @@ describe("Loads that several holders move", (): void => {
       })],
     });
     assertNear(played.second("carries/end"), seconds, "end matches steps end");
+    for (const second of [0.35, 1.75, 3.25, seconds]) {
+      const hand = played.frame("helper", "tip", second, "left").position;
+      const bottom = played.frame("load", "bottom", second, "left").position;
+      assertNear(distanceOf(hand, bottom), 0, "the helper holds the underside at " + second);
+    }
     assertNear(played.value("member", "bend", seconds), -60, "arrival stance", 0.5);
     assertNear(distanceOf(played.frame("load", "middle", seconds, "left").position, endMiddle), 0, "arrival goal met at steps end");
   });
@@ -336,6 +419,10 @@ describe("Loads that several holders move", (): void => {
         }),
       ],
     });
+    const grasps = played.motion.relations.filter(({ b }) => b.type === "fixed" && played.motion.bodies[b.body]?.id === "kept");
+    assert.deepEqual(grasps.map(({ statement }) => statement.path.join("/")), ["external/way/holds"]);
+    for (const [body, part] of [["kept", "top"], ["arm", "tip"]] as const)
+      assertActJoins(played, body, [null, part], ["holds/way/places0/arrival"]);
     assertNear(distanceOf(played.frame("kept", "middle", 1.2, "left").position, place), 0, "externally held load kept at place");
     assertNear(played.value("member", "bend", 0.7), -60, "placement stance", 0.5);
     assertNear(distanceOf(played.frame("arm", "tip", 1.2).position, played.frame("kept", "top", 1.2).position), 0, "external grip kept");

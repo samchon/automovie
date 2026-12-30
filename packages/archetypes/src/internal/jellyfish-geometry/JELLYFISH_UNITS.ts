@@ -4,11 +4,15 @@ import type { AutoMovieArchetypeJellyfish } from "../../models/animals/aquatic/A
 
 /** Units of the measurements. */
 export const JELLYFISH_UNITS: Readonly<
-  Record<AutoMovieArchetypeJellyfish.Dimension, AutoMovieModelUnit>
+  Record<AutoMovieArchetypeJellyfish.DrawKey, AutoMovieModelUnit>
 > = {
   bellDiameter: "m",
   bellHeight: "m",
   bellWall: "m",
   tentacleLength: "m",
   mass: "kg",
+  arms: "",
+  armLinks: "",
+  tentacles: "",
+  tentacleLinks: "",
 };

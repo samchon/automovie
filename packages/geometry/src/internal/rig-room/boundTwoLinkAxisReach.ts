@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { midpoint } from "../scalar-arithmetic/scalarArithmetic/midpoint";
 import type { IBoundAxisReach } from "./IBoundAxisReach";
 
 /**
@@ -36,9 +37,9 @@ export function boundTwoLinkAxisReach(
     return { status: "unreachable", intervals: [], nearest: null };
   }
 
-  let intervals: { readonly least: number; readonly most: number }[] = [
-    { least: limits.least, most: limits.most },
-  ];
+  let low = limits.least;
+  let high = limits.most;
+  const holes: { least: number; most: number }[] = [];
 
   for (let i: number = 0; i < pins.length; ++i) {
     const pin = pins[i]!;
@@ -61,7 +62,7 @@ export function boundTwoLinkAxisReach(
     const r: number = hypotBinary64(px, py, pz);
     const outer: number = b + c;
     // Scale-homogeneous rounding bound (no unit-scale `+ 1` floor that erases small links).
-    const pad: number = 8 * Number.EPSILON * (outer + vNorm);
+    const pad: number = 8 * Number.EPSILON * outer + 8 * Number.EPSILON * vNorm;
 
     // Outer reach sphere `r <= b + c` (scaled without squaring overflow/underflow).
     const outerHi: number = outer + pad;
@@ -78,18 +79,9 @@ export function boundTwoLinkAxisReach(
     const pinLo: number = a - outerRad - pad;
     const pinHi: number = a + outerRad + pad;
 
-    // Intersect existing intervals with `[pinLo, pinHi]`.
-    const intersected: { readonly least: number; readonly most: number }[] = [];
-    for (let k: number = 0; k < intervals.length; ++k) {
-      const iv = intervals[k]!;
-      const lo: number = iv.least > pinLo ? iv.least : pinLo;
-      const hi: number = iv.most < pinHi ? iv.most : pinHi;
-      if (lo <= hi) intersected.push({ least: lo, most: hi });
-    }
-    intervals = intersected;
-    if (intervals.length === 0) {
-      return { status: "unreachable", intervals: [], nearest: null };
-    }
+    low = Math.max(low, pinLo);
+    high = Math.min(high, pinHi);
+    if (low > high) return { status: "unreachable", intervals: [], nearest: null };
 
     // Remove strictly open inner reach hole `(a - holeHalf, a + holeHalf)` when `r < |b - c|`.
     const inner: number = Math.abs(b - c);
@@ -103,26 +95,26 @@ export function boundTwoLinkAxisReach(
       if (holeHalf > 0) {
         const holeLo: number = a - holeHalf;
         const holeHi: number = a + holeHalf;
-        const carved: { readonly least: number; readonly most: number }[] = [];
-        for (let k: number = 0; k < intervals.length; ++k) {
-          const iv = intervals[k]!;
-          if (iv.most <= holeLo || iv.least >= holeHi) {
-            carved.push(iv);
-            continue;
-          }
-          if (iv.least <= holeLo) carved.push({ least: iv.least, most: holeLo });
-          if (iv.most >= holeHi) carved.push({ least: holeHi, most: iv.most });
-        }
-        intervals = carved;
-        if (intervals.length === 0) {
-          return { status: "unreachable", intervals: [], nearest: null };
-        }
+        if (holeLo < holeHi) holes.push({ least: holeLo, most: holeHi });
       }
     }
   }
 
+  // Intersect the closed outer intervals once. Subtracting ordered open
+  // holes preserves a singleton when two holes share an endpoint.
+  const intervals: { least: number; most: number }[] = [];
+  holes.sort((a, b) => a.least - b.least);
+  for (const hole of holes) {
+    if (hole.most <= low) continue;
+    if (hole.least >= high) break;
+    if (low <= hole.least) intervals.push({ least: low, most: hole.least });
+    low = hole.most;
+    if (low > high) break;
+  }
+  if (low <= high) intervals.push({ least: low, most: high });
+
   const satisfiesOriginal = (s: number): boolean => {
-    if (!(s >= limits.least && s <= limits.most)) return false;
+    if (!Number.isFinite(s) || !(s >= limits.least && s <= limits.most)) return false;
     for (let i: number = 0; i < pins.length; ++i) {
       const pin = pins[i]!;
       const outer: number = pin.firstLength + pin.secondLength;
@@ -138,7 +130,8 @@ export function boundTwoLinkAxisReach(
       const tol: number =
         32 *
         Number.EPSILON *
-        (outer + hypotBinary64(vx, vy, vz) + Math.abs(s));
+        outer + 32 * Number.EPSILON * hypotBinary64(vx, vy, vz) +
+        32 * Number.EPSILON * Math.abs(s);
       if (dist > outer + tol) return false;
       if (inner > 0 && dist < inner - tol) return false;
     }
@@ -161,24 +154,32 @@ export function boundTwoLinkAxisReach(
     const iv = intervals[k]!;
     const rep: number =
       iv.least > -Infinity && iv.most < Infinity
-        ? iv.least + 0.5 * (iv.most - iv.least)
+        ? midpoint(iv.least, iv.most)
         : clampTo(target, iv.least, iv.most);
     const clamped: number = clampTo(target, iv.least, iv.most);
-    const clampedOk: boolean = satisfiesOriginal(clamped);
-    const repOk: boolean = satisfiesOriginal(rep);
-    const loOk: boolean = iv.least > -Infinity && satisfiesOriginal(iv.least);
-    const hiOk: boolean = iv.most < Infinity && satisfiesOriginal(iv.most);
-    if (!clampedOk && !repOk && !loOk && !hiOk) continue;
+    if (!Number.isFinite(clamped)) continue;
+    let candidate = clamped;
+    if (!satisfiesOriginal(candidate)) {
+      // A rounded outer endpoint can lie just outside actual reach.
+      // Shrink only its ambiguous edge to the nearest accepted double.
+      let inside = rep;
+      if (!satisfiesOriginal(inside)) {
+        if (Number.isFinite(iv.least) && satisfiesOriginal(iv.least)) inside = iv.least;
+        else if (Number.isFinite(iv.most) && satisfiesOriginal(iv.most)) inside = iv.most;
+        else continue;
+      }
+      let outside = candidate;
+      for (;;) {
+        const next = midpoint(inside, outside);
+        if (next === inside || next === outside) break;
+        if (satisfiesOriginal(next)) inside = next;
+        else outside = next;
+      }
+      candidate = inside;
+    }
     verifiedIntervals.push(iv);
-    const candidate: number = clampedOk
-      ? clamped
-      : repOk
-        ? rep
-        : loOk
-          ? iv.least
-          : iv.most;
     const dist: number = Math.abs(candidate - target);
-    if (dist < bestDist) {
+    if (nearest === null || dist < bestDist) {
       bestDist = dist;
       nearest = candidate;
     }

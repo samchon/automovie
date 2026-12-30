@@ -1,7 +1,6 @@
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
-  IAutoMovieModelBand,
   IAutoMovieModelChoice,
   IAutoMovieModelDraw,
   IAutoMovieModelOption,
@@ -10,7 +9,9 @@ import type {
 
 import { familyFinding } from "../family/familyFinding";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import type { IModelMeasure } from "./IModelMeasure";
 import { modelBand } from "./modelBand";
+import { modelBound } from "./modelBound";
 import { sourceText } from "./sourceText";
 import { wrongSide } from "./wrongSide";
 
@@ -27,7 +28,8 @@ export function chooseModelOptions(
   draw: Draw, random: (kind: string, name: string) => number,
   errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[],
   unavailable: Set<string>,
-): Map<string, { name: string; option: Option }> {
+  constants?: Map<object, IModelMeasure>,
+): Map<string, ISelection> {
   type Axis = [string, Choice];
   type Spec = NonNullable<Draw["bands"]>[string];
   type Limit = NonNullable<Draw["limits"]>[string];
@@ -42,13 +44,15 @@ export function chooseModelOptions(
     readonly hasBand: boolean;
     readonly band: Spec | undefined;
     readonly hasLaw: boolean;
-    readonly narrow: IAutoMovieModelBand | undefined;
+    readonly narrow: Narrow | undefined;
   }
   interface IPreparedOption {
     readonly childAxes: readonly Axis[];
     readonly deltas: readonly IKeyDelta[];
+    readonly figures: ReadonlyMap<string, number> | undefined;
+    readonly invalidFigures: readonly [string, string][];
   }
-  const chosen: Map<string, { name: string; option: Option }> = new Map();
+  const chosen: Map<string, ISelection> = new Map();
   /** The chosen options that later axes have to fit, and the candidate under trial. */
   const selectedAxes: Set<string> = new Set();
   const pending: Axis[] = axes(draw.choices);
@@ -189,8 +193,16 @@ export function chooseModelOptions(
         fits ? eligible[seeded ? Math.floor(random("axis", axis) * eligible.length) : 0]! : names[0]!;
     }
     const option = optionOf(choice, name);
-    chosen.set(axis, { name, option });
     const prepared: IPreparedOption = prepareOption(option);
+    chosen.set(axis, { name, option, figures: prepared.figures });
+    if (fits)
+      for (const [key, reason] of prepared.invalidFigures) {
+        unavailable.add(key);
+        errors.push(familyFinding(
+          "model.draw", "range", ["choices", axis, "options", name, "figures", key],
+          null, reason, "Supply a closed figure in the declared unit.",
+        ));
+      }
     // The conflict of an option that fits nothing is told, and does not disqualify others.
     if (fits) {
       selectedAxes.add(axis);
@@ -234,6 +246,26 @@ export function chooseModelOptions(
     const childAxes: readonly Axis[] = childAxesOf(option);
     const fixedRec = option.fixed;
     const figureRec = option.figures;
+    const figures = figureRec && new Map<string, number>();
+    const invalidFigures: [string, string][] = [];
+    if (figureRec && figures)
+      for (const key of Object.keys(figureRec).sort(compareCodeUnits)) {
+        const expression = figureRec[key];
+        if (expression === undefined) continue;
+        try {
+          const unit = draw.units[key];
+          if (unit === undefined || !Object.hasOwn(draw.units, key))
+            throw new RangeError(`Unknown figure ${key}.`);
+          const value: number = typeof expression === "number"
+            ? expression
+            : modelBound(expression, unit, constants).value;
+          if (!Number.isFinite(value)) throw new RangeError("A figure must be finite.");
+          figures.set(key, value);
+        } catch (error) {
+          if (!(error instanceof RangeError)) throw error;
+          invalidFigures.push([key, error.message]);
+        }
+      }
     const limitRec = option.limits;
     const bandRec = option.bands;
     const lawRec = option.laws;
@@ -250,18 +282,18 @@ export function chooseModelOptions(
     for (const idx of touched) {
       const key: string = keys[idx]!;
       const hasFixed: boolean = fixedRec !== undefined && Object.hasOwn(fixedRec, key);
-      const hasFigure: boolean = figureRec !== undefined && Object.hasOwn(figureRec, key);
+      const hasFigure: boolean = figures?.has(key) ?? false;
       const hasLimit: boolean = limitRec !== undefined && Object.hasOwn(limitRec, key);
       const hasBand: boolean = bandRec !== undefined && Object.hasOwn(bandRec, key);
       const hasLaw: boolean = lawRec !== undefined && Object.hasOwn(lawRec, key);
-      const narrow: IAutoMovieModelBand | undefined =
+      const narrow: Narrow | undefined =
         narrowRec !== undefined && Object.hasOwn(narrowRec, key) ? narrowRec[key] : undefined;
       deltas.push({
         keyIndex: idx,
         hasFixed,
         fixed: hasFixed ? fixedRec![key] : undefined,
         hasFigure,
-        figure: hasFigure ? figureRec![key] : undefined,
+        figure: figures?.get(key),
         hasLimit,
         limit: hasLimit ? limitRec![key] : undefined,
         hasBand,
@@ -270,7 +302,7 @@ export function chooseModelOptions(
         narrow,
       });
     }
-    const prepared: IPreparedOption = { childAxes, deltas };
+    const prepared: IPreparedOption = { childAxes, deltas, figures, invalidFigures };
     preparedOptions.set(option, prepared);
     return prepared;
   }
@@ -417,17 +449,22 @@ export function chooseModelOptions(
         fixed !== figure
       )
         return reject(`${key} differs from the published figure`, key, k);
-      if (limit && fixed !== undefined) {
-        const { minimum, maximum, open, whole } = limit;
-        if ((whole &&
-          !Number.isSafeInteger(fixed)) || (typeof minimum === "number" && (fixed < minimum ||
-            (fixed === minimum && (open === "minimum" || open === "both")))) ||
-          (typeof maximum === "number" && (fixed > maximum ||
-            (fixed === maximum && (open === "maximum" || open === "both")))))
-          return reject(`${key} outside ${sourceText(limit.source)}`, key, k);
-      }
+      if (limit && fixed !== undefined && outside(fixed, limit))
+        return reject(`${key} outside ${sourceText(limit.source)}`, key, k);
     }
     return null;
+  }
+
+  function outside(fixed: number, limit: NonNullable<Limit>): boolean {
+    const { maximum, open, whole, unit } = limit;
+    const minimum = limit.minimum !== null && typeof limit.minimum === "object"
+      ? modelBound(limit.minimum, unit, constants).value
+      : limit.minimum;
+    return (!!whole && !Number.isSafeInteger(fixed)) ||
+      (typeof minimum === "number" && (fixed < minimum ||
+        (fixed === minimum && (open === "minimum" || open === "both")))) ||
+      (typeof maximum === "number" && (fixed > maximum ||
+        (fixed === maximum && (open === "maximum" || open === "both"))));
   }
 
   function check(
@@ -437,6 +474,8 @@ export function chooseModelOptions(
   ): IFailure | null {
     if (selectedAxes.has(axis)) return reject(`repeated choice ${axis}`);
     const prepared: IPreparedOption = prepareOption(option);
+    if (prepared.invalidFigures.length)
+      return reject(prepared.invalidFigures.map(([key, reason]) => `${key}: ${reason}`).join(". "));
     selectedAxes.add(axis);
     for (const delta of prepared.deltas) keyOps[delta.keyIndex]!.push(delta);
     try {
@@ -509,7 +548,7 @@ export function chooseModelOptions(
       let law: boolean = baseLaw[k]!;
       let figure: number | undefined;
       let supplied: boolean = false;
-      const narrows: IAutoMovieModelBand[] = [];
+      const narrows: Narrow[] = [];
       const ops: readonly IKeyDelta[] = keyOps[k]!;
       for (let i: number = 0; i < ops.length; ++i) {
         const op: IKeyDelta = ops[i]!;
@@ -554,25 +593,18 @@ export function chooseModelOptions(
         )
           return reject(`missing ${key} from ${sourceText(limit.source)}`, undefined, k);
       }
-      if (limit && fixed !== undefined) {
-        const { minimum, maximum, open, whole } = limit;
-        if ((whole &&
-          !Number.isSafeInteger(fixed)) || (typeof minimum === "number" && (fixed < minimum ||
-            (fixed === minimum && (open === "minimum" || open === "both")))) ||
-          (typeof maximum === "number" && (fixed > maximum ||
-            (fixed === maximum && (open === "maximum" || open === "both")))))
-          return reject(`${key} outside ${sourceText(limit.source)}`, key, k);
-      }
+      if (limit && fixed !== undefined && outside(fixed, limit))
+        return reject(`${key} outside ${sourceText(limit.source)}`, key, k);
       if (spec && figure === undefined) {
-        const band = modelBand(spec);
+        const band = modelBand(spec, constants);
         let low: number = band.minimum;
         let high: number = band.maximum;
         let whole: boolean = !!band.whole;
         for (const narrow of narrows) {
-          modelBand(narrow);
-          low = Math.max(low, narrow.minimum);
-          high = Math.min(high, narrow.maximum);
-          whole ||= !!narrow.whole;
+          const checked = modelBand(narrow, constants);
+          low = Math.max(low, checked.minimum);
+          high = Math.min(high, checked.maximum);
+          whole ||= !!checked.whole;
         }
         if (low > high || (fixed !== undefined && ((whole &&
           !Number.isSafeInteger(fixed)) ||
@@ -601,3 +633,9 @@ type Draw = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDraw>;
 type Choice = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelChoice>;
 
 type Option = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelOption>;
+interface ISelection {
+  readonly name: string;
+  readonly option: Option;
+  readonly figures: ReadonlyMap<string, number> | undefined;
+}
+type Narrow = NonNullable<NonNullable<Option["narrows"]>[string]>;

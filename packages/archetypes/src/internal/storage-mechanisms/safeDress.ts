@@ -1,3 +1,4 @@
+import { scaled } from "../authored-measures/scaled";
 import type { ICellDress } from "../detail-forms/ICellDress";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { JOINERY_DRESSES as JOINERY } from "../detail-forms/JOINERY_DRESSES";
@@ -29,7 +30,7 @@ export function safeDress(hinge: 1 | -1): readonly IDetailForm.Row[] {
     stud: [[0.16, 0], [0.18, 0.02], [0.18, 0.98], [0.16, 1]],
     toward: "y",
     // The pin turns on the front edge shared with the frame, as in declareSafe.
-    at: [0.5 * hinge, at, 0.5],
+    at: [scaled<never>(0.5, hinge), at, 0.5],
   })));
   return [
     [/^door$/, {

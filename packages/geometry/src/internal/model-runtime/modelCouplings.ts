@@ -11,6 +11,7 @@ import { affordanceTravelRange } from "../affordance-admission/affordanceTravelR
 import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import { isInvertible } from "../articulated-rig/isInvertible";
 import { lawLeaders } from "../articulated-rig/lawLeaders";
+import { tableClosureFault } from "../articulated-rig/tableClosureFault";
 import { writeJointLaw } from "../articulated-rig/writeJointLaw";
 import type { ILineDrive } from "./ILineDrive";
 import { LeftOut } from "./LeftOut";
@@ -58,11 +59,40 @@ export function modelCouplings(
   const pending: {
     follower: IAutoMovieModelPlaceJoint; missing: string; step: () => readonly IAutoMovieModelPlaceJoint[] | null;
   }[] = [];
+  const invalid = new Set<IAutoMovieModelCoupling>();
+  for (const source of layout.input.rig?.couplings ?? []) {
+    if (source.type === "table" && source.closed) {
+      const fault = tableClosureFault(source, layout.path(source));
+      if (fault) {
+        invalid.add(source);
+        issues.tell("model.assembly", fault.kind, fault.segments, fault.reason, fault.value);
+      }
+    }
+    if (source.type !== "sum") continue;
+    for (let i: number = 0; i < source.terms.length; ++i) {
+      const term = source.terms[i]!;
+      if (
+        term.count &&
+        !(Number.isSafeInteger(term.factor) && term.factor > 0)
+      ) {
+        invalid.add(source);
+        issues.tell(
+          "model.assembly",
+          "range",
+          [...layout.path(source), "terms", i, "factor"],
+          "A counted coupling factor must be a positive safe integer.",
+          term.factor,
+        );
+      }
+    }
+  }
   /** Each coupling with what a pose reads of it. */
-  const ties = (layout.input.rig?.couplings ?? []).map((source) => ({
-    source,
-    tie: readTie(source),
-  }));
+  const ties = (layout.input.rig?.couplings ?? [])
+    .filter((source) => !invalid.has(source))
+    .map((source) => ({
+      source,
+      tie: readTie(source),
+    }));
   for (const { source, tie } of ties) {
     if (!tie) continue;
     if (

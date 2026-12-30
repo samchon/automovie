@@ -89,6 +89,7 @@ export function findJoints(
         continue;
       }
       if (!moves(links)) continue;
+      const distance: number = relation.tolerance ?? Reading.PLACEMENT_ACCURACY;
       // The plane and edge rows give exact local directions at a flat contact.
       // The additional row asks about the whole surface, even between those points.
       for (const { lower, upper, at, corner, outline, radius } of points())
@@ -103,7 +104,7 @@ export function findJoints(
             a: fixed(lower, at),
             b: fixed(upper, corner),
             directions: [null, held(radius), null, null, null, null],
-            tolerance: { distance: relation.tolerance, angle: relation.tolerance },
+            tolerance: { distance, angle: distance },
           },
         });
       const identity: IAutoMovieRigidTransform = {
@@ -122,7 +123,7 @@ export function findJoints(
           a: fixed(cover.b, identity),
           b: fixed(cover.a, identity),
           directions: [null, null, null, null, null, null],
-          tolerance: { distance: relation.tolerance, angle: tolerance.angle },
+          tolerance: { distance, angle: tolerance.angle },
         },
       });
     }

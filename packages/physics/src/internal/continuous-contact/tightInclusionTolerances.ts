@@ -1,52 +1,45 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
+import { upperSum } from "../clearance/upperSum";
 import type { ITightInclusionTolerances } from "./ITightInclusionTolerances";
 
-/**
- * Scale-normalized infinity-norm tolerances for Tight-Inclusion interval CCD.
- *
- * @reference [Tight-Inclusion](https://github.com/Continuous-Collision-Detection/Tight-Inclusion):
- *   the tolerances of its interval search
- */
-function linfDiff(a: Vector, b: Vector): number {
-  const dx: number = Math.abs(b.x - a.x);
-  const dy: number = Math.abs(b.y - a.y);
-  const dz: number = Math.abs(b.z - a.z);
-  return dx >= dy ? (dx >= dz ? dx : dz) : (dy >= dz ? dy : dz);
+/** Upper bound on the change of the signed difference a - b. */
+function rate(a0: number, a1: number, b0: number, b1: number): number {
+  return upperSum(upperSum(a1, -a0), upperSum(b0, -b1));
 }
 
-function maxLinf4(
-  p1: Vector,
-  p2: Vector,
-  p3: Vector,
-  p4: Vector,
-  p1e: Vector,
-  p2e: Vector,
-  p3e: Vector,
-  p4e: Vector,
-): number {
-  const d1: number = linfDiff(p1, p1e);
-  const d2: number = linfDiff(p2, p2e);
-  const d3: number = linfDiff(p3, p3e);
-  const d4: number = linfDiff(p4, p4e);
-  const a: number = d1 >= d2 ? d1 : d2;
-  const b: number = d3 >= d4 ? d3 : d4;
-  return a >= b ? a : b;
+/** Include both signs before choosing the infinity norm. */
+function relative(a0: number, a1: number, b0: number, b1: number): number {
+  return Math.max(rate(a0, a1, b0, b1), rate(b0, b1, a0, a1));
 }
 
-function sub(a: Vector, b: Vector): Vector {
-  return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z };
+/** Measure the edge directly, before subtracting a possibly distant other feature. */
+function width(a: Vector, b: Vector): number {
+  return Math.max(
+    upperSum(Math.max(a.x, b.x), -Math.min(a.x, b.x)),
+    upperSum(Math.max(a.y, b.y), -Math.min(a.y, b.y)),
+    upperSum(Math.max(a.z, b.z), -Math.min(a.z, b.z)),
+  );
 }
 
-function clampDiv(
-  numerator: number,
-  denominator: number,
-  maxVal: number,
-): number {
-  if (denominator <= 0) return maxVal;
-  const ratio: number = numerator / denominator;
-  return ratio < maxVal ? ratio : maxVal;
+/** Reserve a third of the distance for each of time, u and v. */
+function limit(distance: number, speed: number, cap: number): number {
+  if (speed === 0) return cap;
+  const divisor: number = upperSum(upperSum(speed, speed), speed);
+  // Three times a finite speed may overflow even when the tolerance
+  // is comparable. Round down both divisions in that case.
+  let ratio: number;
+  if (divisor === Infinity) {
+    const share = distance / speed;
+    if (!(share > 0)) return 0;
+    ratio = AutoMovieGeometryMath.adjacentFloat64(share, false) / 3;
+  } else ratio = distance / divisor;
+  if (ratio > cap) return cap;
+  return ratio > 0 ? AutoMovieGeometryMath.adjacentFloat64(ratio, false) : 0;
 }
+
+const AXES = ["x", "y", "z"] as const;
 
 function computeVertexFaceTolerances(
   v0: Vector,
@@ -61,35 +54,26 @@ function computeVertexFaceTolerances(
   maxTimeTolerance: number = 1,
   maxCoordTolerance: number = 1,
 ): ITightInclusionTolerances {
-  const p000: Vector = sub(v0, f00);
-  const p001: Vector = sub(v0, f20);
-  const p011: Vector = {
-    x: v0.x - (f10.x + f20.x - f00.x),
-    y: v0.y - (f10.y + f20.y - f00.y),
-    z: v0.z - (f10.z + f20.z - f00.z),
-  };
-  const p010: Vector = sub(v0, f10);
-
-  const p100: Vector = sub(v1, f01);
-  const p101: Vector = sub(v1, f21);
-  const p111: Vector = {
-    x: v1.x - (f11.x + f21.x - f01.x),
-    y: v1.y - (f11.y + f21.y - f01.y),
-    z: v1.z - (f11.z + f21.z - f01.z),
-  };
-  const p110: Vector = sub(v1, f11);
-
-  const dl: number = 3 *
-    maxLinf4(p000, p001, p011, p010, p100, p101, p111, p110);
-  const edge0: number = 3 *
-    maxLinf4(p000, p100, p101, p001, p010, p110, p111, p011);
-  const edge1: number = 3 *
-    maxLinf4(p000, p100, p110, p010, p001, p101, p111, p011);
-
+  let speed: number = 0;
+  for (const k of AXES) {
+    const forward: number = rate(v0[k], v1[k], f10[k], f11[k]);
+    const backward: number = rate(f10[k], f11[k], v0[k], v1[k]);
+    // Include the fourth corner of the rectangular enclosure, u = v = 1.
+    // Its relative position is (v - f1) + (f0 - f2).
+    speed = Math.max(
+      speed,
+      relative(v0[k], v1[k], f00[k], f01[k]),
+      relative(v0[k], v1[k], f20[k], f21[k]),
+      forward,
+      backward,
+      upperSum(forward, rate(f00[k], f01[k], f20[k], f21[k])),
+      upperSum(backward, rate(f20[k], f21[k], f00[k], f01[k])),
+    );
+  }
   return {
-    time: clampDiv(distanceTolerance, dl, maxTimeTolerance),
-    u: clampDiv(distanceTolerance, edge0, maxCoordTolerance),
-    v: clampDiv(distanceTolerance, edge1, maxCoordTolerance),
+    time: limit(distanceTolerance, speed, maxTimeTolerance),
+    u: limit(distanceTolerance, Math.max(width(f00, f10), width(f01, f11)), maxCoordTolerance),
+    v: limit(distanceTolerance, Math.max(width(f00, f20), width(f01, f21)), maxCoordTolerance),
   };
 }
 
@@ -106,27 +90,19 @@ function computeEdgeEdgeTolerances(
   maxTimeTolerance: number = 1,
   maxCoordTolerance: number = 1,
 ): ITightInclusionTolerances {
-  const p000: Vector = sub(ea00, eb00);
-  const p001: Vector = sub(ea00, eb10);
-  const p010: Vector = sub(ea10, eb00);
-  const p011: Vector = sub(ea10, eb10);
-
-  const p100: Vector = sub(ea01, eb01);
-  const p101: Vector = sub(ea01, eb11);
-  const p110: Vector = sub(ea11, eb01);
-  const p111: Vector = sub(ea11, eb11);
-
-  const dl: number = 3 *
-    maxLinf4(p000, p001, p011, p010, p100, p101, p111, p110);
-  const edge0: number = 3 *
-    maxLinf4(p000, p100, p101, p001, p010, p110, p111, p011);
-  const edge1: number = 3 *
-    maxLinf4(p000, p100, p110, p010, p001, p101, p111, p011);
-
+  let speed: number = 0;
+  for (const k of AXES)
+    speed = Math.max(
+      speed,
+      relative(ea00[k], ea01[k], eb00[k], eb01[k]),
+      relative(ea00[k], ea01[k], eb10[k], eb11[k]),
+      relative(ea10[k], ea11[k], eb00[k], eb01[k]),
+      relative(ea10[k], ea11[k], eb10[k], eb11[k]),
+    );
   return {
-    time: clampDiv(distanceTolerance, dl, maxTimeTolerance),
-    u: clampDiv(distanceTolerance, edge0, maxCoordTolerance),
-    v: clampDiv(distanceTolerance, edge1, maxCoordTolerance),
+    time: limit(distanceTolerance, speed, maxTimeTolerance),
+    u: limit(distanceTolerance, Math.max(width(ea00, ea10), width(ea01, ea11)), maxCoordTolerance),
+    v: limit(distanceTolerance, Math.max(width(eb00, eb10), width(eb01, eb11)), maxCoordTolerance),
   };
 }
 

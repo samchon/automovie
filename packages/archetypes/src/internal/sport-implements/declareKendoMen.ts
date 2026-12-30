@@ -1,6 +1,7 @@
 import type { AutoMovieArchetypeKendoMen } from "../../models/sport/equipment/AutoMovieArchetypeKendoMen";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import type { IKendoPiece } from "./IKendoPiece";
@@ -45,7 +46,7 @@ export function declareKendoMen(
   const middle = scaled(-0.5, bulge);
   const front = difference(scaled(0.5, depth), bar);
   const beside = difference(scaled(0.5, width), bar);
-  const step = scaled(1 / bars, grilleHeight);
+  const step = scaled(quotient<Dimension>(1, bars), grilleHeight);
   const padded = kendoPad(params, colors.pad);
   const metal = {
     color: colors.grille,
@@ -153,7 +154,7 @@ export function declareKendoMen(
         parent: {
           part: null,
           offset: {
-            x: scaled(side * 0.5, width),
+            x: scaled(scaled<Dimension>(side, 0.5), width),
             y: brow,
             z: difference(middle, bar),
           },

@@ -14,7 +14,7 @@ import type { ICartModels } from "../../wheeled-carriages/ICartModels";
 import { addCartTerms } from "../../wheeled-carriages/addCartTerms";
 import { measureCartTerms } from "../../wheeled-carriages/measureCartTerms";
 import { readCartAnimal } from "../../wheeled-carriages/readCartAnimal";
-import { catalogued } from "../mechanism/catalogued";
+import type { PartMeasure } from "../mechanism/PartMeasure";
 import { middled } from "../mechanism/middled";
 import { CART_STOCK } from "./CART_STOCK";
 import type { CartPaint } from "./CartPaint";
@@ -36,18 +36,26 @@ import { cartPole } from "./cartPole";
 
 type Rows = Readonly<Record<string, ICartFigures>>;
 
+/** The named reference for each carrier with a catalogue. */
+const REFERENCE_MODEL: Readonly<Partial<Record<Cart.Kind, Cart.Model>>> = {
+  cart: "multiUse",
+  rickshaw: "edo90360001",
+  chariot: "carter122",
+  carriage: "minerStevens",
+};
+
 /** The parts and the published sizes of a kind of carrier, with those of its model. */
 export function planNamedCart(params: Cart.INamedPartParams, paint: CartPaint): ICartPlan {
   const { kind } = params;
   const model: Cart.Model | "specimen" | undefined = "model" in params ? params.model : undefined;
   const catalogue: Readonly<ICartModels> = CART_MODELS;
   const rows: Rows = measured(kind, (catalogue.figures[kind] ?? {}) as Rows);
-  const listed: ICartFigures =
-    model === "specimen" || Object.keys(rows).length === 0
-      ? {}
-      : catalogued<ICartFigures>(rows, model);
+  const selected = model ?? REFERENCE_MODEL[kind];
+  const listed: ICartFigures = selected === "specimen" || selected === undefined ? {} : rows[selected] ?? {};
   const { clearance, ...bands } = middled<Cart.Dimension>(CART_BANDS[kind]);
-  const { outfits, sizes = {} } = build(params, clearance, listed, paint);
+  const multiUse = kind === "cart" && selected === "multiUse";
+  const { outfits, sizes = {} } = build(params, clearance, multiUse, paint);
+  const shaft = params.kind === "cart" ? params.shaft : undefined;
   const reference = { ...CART_REFERENCE[kind], ...bands, ...listed, ...sizes };
   // A horse cart's floor ends at the single tree. Only a hood has clearance over the bench.
   if (kind === "cart") delete reference.footRoom;
@@ -55,9 +63,27 @@ export function planNamedCart(params: Cart.INamedPartParams, paint: CartPaint): 
   return {
     outfits,
     sizes: reference,
+    ...(model === undefined && shaft === undefined ? {} : {
+      choices: {
+        ...(model === undefined ? {} : {
+          model: {
+            value: model,
+            options: Object.fromEntries([...Object.keys(rows), "specimen"].map((key) => [key, {}])),
+          },
+        }),
+        ...(shaft === undefined ? {} : {
+          shaft: {
+            value: shaft,
+            options: multiUse
+              ? Object.fromEntries(Object.keys(CART_MODELS.shafts.multiUse).map((key) => [key, {}]))
+              : {},
+          },
+        }),
+      },
+    }),
     limits: {
       ...CART_LIMITS[kind],
-      ...(reference.withersHeight !== undefined && listed === CART_MODELS.figures.cart.multiUse
+      ...(reference.withersHeight !== undefined && multiUse
         ? CART_MODELS.ranges.multiUse
         : {}),
       ...(model === undefined || model === "specimen" ? {} : CART_MODEL_LIMITS[model]),
@@ -68,8 +94,8 @@ export function planNamedCart(params: Cart.INamedPartParams, paint: CartPaint): 
 
 function build(
   params: Cart.INamedPartParams,
-  clearance: number | undefined,
-  listed: ICartFigures,
+  clearance: PartMeasure | undefined,
+  multiUse: boolean,
   paint: CartPaint,
 ): Pick<ICartPlan, "outfits"> & Partial<Pick<ICartPlan, "sizes">> {
   const { spokes } = params;
@@ -92,11 +118,11 @@ function build(
       );
       // Read shafts come at their own length, unless the author keeps a room behind the animal.
       const shafts: Rows | undefined =
-        listed === CART_MODELS.figures.cart.multiUse ? CART_MODELS.shafts.multiUse : undefined;
+        multiUse ? CART_MODELS.shafts.multiUse : undefined;
       const read: ICartFigures =
         shafts === undefined || (params.shaft === undefined && params.clearance !== undefined)
           ? {}
-          : catalogued<ICartFigures>(shafts, params.shaft);
+          : shafts[params.shaft ?? "in89"] ?? {};
       const given: boolean = params.shaftLength !== undefined || read.shaftLength !== undefined;
       return {
         outfits: [

@@ -1,5 +1,3 @@
-import { positiveModulo } from "./positiveModulo";
-
 /**
  * Wrap an angle in degrees to [-180, 180).
  *
@@ -7,5 +5,8 @@ import { positiveModulo } from "./positiveModulo";
  * between them.
  */
 export function wrapDegrees(degrees: number): number {
-  return positiveModulo(degrees + 180, 360) - 180;
+  // Reduce before any shift. Adding 180 can erase a tiny heading or
+  // round to an entire turn at the scale of the original angle.
+  const turn = degrees % 360;
+  return turn >= 180 ? turn - 360 : turn < -180 ? turn + 360 : turn + 0;
 }

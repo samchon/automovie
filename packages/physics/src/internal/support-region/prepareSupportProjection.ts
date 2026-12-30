@@ -8,12 +8,14 @@ import type { ISupportRegionProps } from "./ISupportRegionProps";
 import type { IUnbalancedSupport } from "./IUnbalancedSupport";
 import { SUPPORT_RESOLUTION } from "./SUPPORT_RESOLUTION";
 import { SupportHullProjection } from "./SupportHullProjection";
-import { prepareSupportSearch } from "./prepareSupportSearch";
+import {
+  type ICoplanarContacts,
+  prepareSupportSearch,
+} from "./prepareSupportSearch";
 import { traceSupportRegion } from "./traceSupportRegion";
 
 const ZERO: Vector = { x: 0, y: 0, z: 0 };
 type Arms = ReturnType<typeof prepareSupportSearch>["bearings"];
-
 
 /**
  * Trace the same round cones for a boundary and for a proof of balance.
@@ -32,14 +34,10 @@ export function prepareSupportProjection<T extends ISupportOutline = never>(
     push: Vector,
   ) => T,
 ) {
-  const { middle, bearings, extent, limit, carry }: ReturnType<typeof prepareSupportSearch> = prepareSupportSearch(
-    { contacts },
-  );
-  const coplanar: ICoplanarPlane | null = detectCoplanarPlane(
-    contacts,
-    bearings,
-    extent,
-  );
+  const { middle, bearings, extent, coplanar: detected, limit, carry }: ReturnType<typeof prepareSupportSearch> =
+    prepareSupportSearch({ contacts });
+  const coplanar: ICoplanarPlane | null =
+    detected !== null ? { ...detected } : null;
 
   return (
     force: Vector,
@@ -72,13 +70,15 @@ export function prepareSupportProjection<T extends ISupportOutline = never>(
       outline === undefined,
     );
     if (!carried.success) return carried;
-    const { push, reach } = carried;
+    const { push, reach, captureLoads } = carried;
 
     // Half the tolerance is for the sides, the other half for the excess of the searches.
     const trace: ReturnType<typeof traceSupportRegion> = traceSupportRegion(
       reach,
       extent,
       tolerance / 2,
+      tolerance / 4,
+      captureLoads,
     );
 
     if (outline) return outline(trace, middle, push);
@@ -133,41 +133,8 @@ function finishRegion(
   };
 }
 
-interface ICoplanarPlane {
-  readonly normal: Vector;
-  readonly minFriction: number;
-  readonly level: boolean;
+interface ICoplanarPlane extends ICoplanarContacts {
   hull?: ReturnType<typeof SupportHullProjection.project>;
-}
-
-/** Check once at preparation time whether all contacts share one plane, one normal, and zero pull. */
-function detectCoplanarPlane(
-  contacts: ISupportRegionProps["contacts"],
-  bearings: Arms,
-  extent: number,
-): ICoplanarPlane | null {
-  if (bearings.length < 3) return null;
-  const first = bearings[0]!;
-  if (contacts[0]!.pull !== 0) return null;
-  let level = true;
-  const n: Vector = {
-    x: first.normal.x,
-    y: first.normal.y,
-    z: first.normal.z,
-  };
-  let minFriction: number = contacts[0]!.friction;
-  const planeTol: number = SUPPORT_RESOLUTION * extent;
-  for (let i: number = 0; i < bearings.length; ++i) {
-    const b = bearings[i]!;
-    if (contacts[i]!.pull !== 0) return null;
-    // Signed zeros must also survive projection along either direction.
-    if (b.arm.y !== 0 || Object.is(b.arm.x, -0) || Object.is(b.arm.z, -0)) level = false;
-    if (1 - V.dot(b.normal, n) > SUPPORT_RESOLUTION) return null;
-    if (Math.abs(V.dot(b.arm, n)) > planeTol) return null;
-    const f: number = contacts[i]!.friction;
-    if (f < minFriction) minFriction = f;
-  }
-  return { normal: n, minFriction, level };
 }
 
 /**

@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeMovingWalkway } from "./AutoMovieArchetypeMovingWalkway";
 
@@ -11,28 +14,43 @@ const PLACED: number = 1e-6;
 
 describe("AutoMovieArchetypeMovingWalkway band", (): void => {
   test("carries a pallet and both grips by metres while the landing and band stay fixed", () => {
-    const part = AutoMovieArchetypeMovingWalkway.part({
+    const params = {
       width: 1, length: 12, handrail: 1, railOffset: 0.1,
+      mass: 7500, plate: 0.05, landing: 1, railDiameter: 0.08,
       pallets: { pitch: 0.4, turn: 0.25 },
-    });
+    };
+    const part = AutoMovieArchetypeMovingWalkway.part(params);
+    const model = prepareArchetype(AutoMovieArchetypeMovingWalkway.create(params, 6));
     const fixture = openPartFixture({ walkway: part });
     try {
       const halfLap = 12 + Math.PI * 0.25;
       const entry = fixture.port("walkway", "entryLanding");
       const band = fixture.port("walkway", "band");
-      for (const run of [1, 1.1, 2 * halfLap + 1]) {
-        const z = run % (2 * halfLap);
+      for (const run of [1, 1.1, 11, 2 * halfLap + 1, 1 - 2 * halfLap]) {
+        const z = (run + 2 * halfLap) % (2 * halfLap);
         for (const [place, x, y] of [
           ["pallet0", 0, 0],
           ["leftGrip0", 0.6, 1],
           ["rightGrip0", -0.6, 1],
         ] as const) {
           const { at, out } = fixture.port("walkway", place, { run });
+          const site = model.site(place, { run: [run] });
+          assert.ok(Math.hypot(site.x - x, site.y - y, site.z - z) < PLACED,
+            `${place} at ${run} m: ${site.x}, ${site.y}, ${site.z}`);
           assert.ok(Math.hypot(at[0] - x, at[1] - y, at[2] - z) < PLACED, `${place}: ${at}`);
           assert.ok(Math.hypot(out[0], out[1] - 1, out[2]) < PLACED);
         }
         assert.deepEqual(fixture.port("walkway", "entryLanding", { run }), entry);
         assert.deepEqual(fixture.port("walkway", "band", { run }), band);
+      }
+      for (const [name, x, y] of [
+        ["pallet0", 0, -0.5], ["leftGrip0", 0.6, -1.5], ["rightGrip0", -0.6, -1.5],
+      ] as const) {
+        const run = halfLap + 1;
+        const { at } = fixture.port("walkway", name, { run });
+        const site = model.site(name, { run: [run] });
+        assert.ok(Math.hypot(at[0] - x, at[1] - y, at[2] - 11) < PLACED, name);
+        assert.ok(Math.hypot(site.x - x, site.y - y, site.z - 11) < PLACED, name);
       }
       const below = fixture.port("walkway", "pallet0", { run: halfLap + 1 });
       assert.ok(Math.hypot(below.at[0], below.at[1] + 0.5, below.at[2] - 11) < PLACED);
@@ -114,12 +132,7 @@ describe("AutoMovieArchetypeMovingWalkway band", (): void => {
   });
 
   test("places the skirts and panels from custom sides", (): void => {
-    const skirt = {
-      ...AutoMovieArchetypeMovingWalkway.SIDES.skirt,
-      above: 0.2,
-      gap: 0.01,
-    };
-    const part = AutoMovieArchetypeMovingWalkway.part({
+    const params = {
       width: 1,
       length: 6,
       plate: 0.04,
@@ -128,14 +141,47 @@ describe("AutoMovieArchetypeMovingWalkway band", (): void => {
       landing: 1,
       railOffset: 0.1,
       railDiameter: 0.08,
-      sides: { skirt },
-    });
+      pallets: { turn: 0.3 },
+      sides: {
+        skirt: { above: 0.2, gap: 0.01, thickness: 0.025 },
+        balustrade: { thickness: 0.012, opacity: 0.45 },
+      },
+    };
+    const part = AutoMovieArchetypeMovingWalkway.part(params);
     const fixture = openPartFixture({ walkway: part });
     try {
       const appearance = requireArchetypeFixture(fixture.compiler.parts.appearance("walkway"));
-      const leftPanel = appearance.parts.find(({ id }) => /leftPanel/.test(id));
-      const leftSkirt = appearance.parts.find(({ id }) => /leftSkirt/.test(id));
-      assert.ok(leftPanel !== undefined && leftSkirt !== undefined);
+      const partReader = requireArchetypeFixture(fixture.compiler.model.prepare(
+        { target: "part-model", id: "walkway" },
+        { tables: ["extent"], sites: [] },
+      ));
+      const model = prepareArchetype(AutoMovieArchetypeMovingWalkway.create(params, 6), {
+        tables: ["extent"], sites: [],
+      });
+      for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
+        const panel = appearance.parts.find(({ id }) => id.includes(side + "Panel"));
+        const skirt = appearance.parts.find(({ id }) => id.includes(side + "Skirt"));
+        assert.ok(panel && skirt, side);
+        for (const [reader, glass, steel] of [
+          [partReader, panel.id, skirt.id],
+          [model.reader, side + "Panel", side + "Skirt"],
+        ] as const) {
+          const skirtX = archetypeExtent(reader, "x", [steel]);
+          const skirtY = archetypeExtent(reader, "y", [steel]);
+          const panelX = archetypeExtent(reader, "x", [glass]);
+          const panelY = archetypeExtent(reader, "y", [glass]);
+          // A 10 mm gap separates each skirt from the metre-wide band.
+          assertNear(sign > 0 ? skirtX.low : -skirtX.high, 0.51, steel);
+          assertNear(skirtX.size, 0.025, steel);
+          assertNear(skirtY.low, -0.6, steel);
+          assertNear(skirtY.high, 0.2, steel);
+          // The glass sits on the deck with its outer face under the rail centre.
+          assertNear(sign > 0 ? panelX.high : -panelX.low, 0.6, glass);
+          assertNear(panelX.size, 0.012, glass);
+          assertNear(panelY.low, skirtY.high, glass);
+          assertNear(panelY.high, 1, glass);
+        }
+      }
     } finally {
       fixture.close();
     }

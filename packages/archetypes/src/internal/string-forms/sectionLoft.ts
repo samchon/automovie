@@ -22,7 +22,7 @@ export function sectionLoft(
   plane: "xz" | "xy",
   sections: readonly ISection[],
   more: Omit<IObjectPart.IPiece, "shape" | "drawing"> & {
-    readonly chamfer: number;
+    readonly chamfer: Measure;
     readonly carving?: (rows: readonly Row[]) => IObjectPart.IPiece["drawing"];
   },
 ): IObjectPart.IPiece {

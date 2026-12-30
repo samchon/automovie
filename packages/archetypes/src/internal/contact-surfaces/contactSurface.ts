@@ -37,7 +37,7 @@ export function contactSurface(
             width,
             depth: height,
             frame: {
-              position: { x: 0, y: share(0.5, height), z: 0 },
+              position: { x: 0, y: scaled(0.5, height), z: 0 },
               rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
             },
           },
@@ -72,10 +72,6 @@ function stated(size: Size): size is Bind {
 
 /** The radius of a round body of a thickness. A part gives half its size itself. */
 function halved(thickness: Size): Size | undefined {
-  if (stated(thickness)) return share(0.5, thickness);
+  if (stated(thickness)) return scaled(0.5, thickness);
   return "part" in thickness ? thickness : undefined;
-}
-
-function share(factor: number, size: Bind): Bind {
-  return typeof size === "number" ? factor * size : scaled(factor, size);
 }

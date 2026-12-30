@@ -1,22 +1,19 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
+import { AutoMovieArchetypeContact as Contact } from "../../primitives/AutoMovieArchetypeContact";
+import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import { MEASURE as M } from "../authored-measures/MEASURE";
-import { authoredLimit } from "../authored-measures/authoredLimit";
-import { countLimit } from "../authored-measures/countLimit";
-import { difference } from "../authored-measures/difference";
+import { STOCK_ROUGHNESS } from "../authored-measures/STOCK_ROUGHNESS";
+import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
-import { turnedFrame } from "../part-templates/turnedFrame";
-import { ESCALATOR_BANDS } from "../passenger-conveyance/ESCALATOR_BANDS";
 import { ESCALATOR_BUILD } from "../passenger-conveyance/ESCALATOR_BUILD";
 import { ESCALATOR_COLORS } from "../passenger-conveyance/ESCALATOR_COLORS";
-import { ESCALATOR_TRANSITIONS as runs } from "../passenger-conveyance/ESCALATOR_TRANSITIONS";
-import { ESCALATOR_UNITS } from "../passenger-conveyance/ESCALATOR_UNITS";
+import { escalatorDraw } from "../passenger-conveyance/escalatorDraw";
 import { dressOf } from "../sport-parts/dressOf";
 import type { IDeclareEscalatorPartParams } from "./IDeclareEscalatorPartParams";
 import { declarePassengerBand } from "./declarePassengerBand";
@@ -25,6 +22,11 @@ import { padSite } from "./padSite";
 import { pointSite } from "./pointSite";
 
 type Dimension = AutoMovieArchetypeEscalator.Dimension;
+
+const IDENTITY_FRAME = {
+  xyz: [0, 0, 0] as const,
+  xyzw: [0, 0, 0, 1] as const,
+};
 
 /**
  * Declare an escalator between two floors with lower/upper landings, stepped
@@ -47,153 +49,58 @@ export function declareEscalatorPart(
   const colors = { ...ESCALATOR_COLORS, ...params.colors };
   const { pitch, turn, skirt, balustrade } = build;
   const rise = params.rise ?? 4;
-  const speed = params.speed ?? 0.5;
-  const trans = params.transition ?? (speed === 0.5 ? runs.low : runs[speed]);
-  const bound = params.transition === undefined && speed === 0.5;
-  const drop: number = 2 * turn + pitch;
-  const sinInc = M.sine(incline);
-  const cosInc = M.cosine(incline);
-  const halfSinInc = M.sine(incline / 2);
-  const fallen = difference<never>({ function: "cos", of: incline }, 1);
+  const { transition } = params;
+  const drop = M.plus(M.times(2, turn), pitch);
 
   return declareDrawnPart<Dimension>(
-    {
-      family: "escalator",
-      units: ESCALATOR_UNITS,
-      ...(bound ? {
-        laws: {
-          level: {
-            source: "KONE planning guide 5.7, horizontal steps at 0.5 m/s",
-            inputs: [{ dimension: "rise", unit: "m" }],
-            value: {
-              operator: "+",
-              left: runs.low.level,
-              right: { operator: ">", left: { dimension: "rise" }, right: runs.threshold },
-            },
-            unit: "",
-          },
-          flat: {
-            source: "Horizontal run of the level treads at the declared pitch",
-            inputs: [{ dimension: "level", unit: "" }],
-            value: { operator: "*", left: { dimension: "level" }, right: pitch },
-            unit: "m",
-          },
-        },
-      } : {}),
-      bands: {
-        width: ESCALATOR_BANDS.width,
-        handrail: ESCALATOR_BANDS.handrail,
-      },
-      limits: {
-        rise: authoredLimit("m", "The upper floor lies above the lower one."),
-        incline: {
-          ...authoredLimit("degrees", "The steps rise from level to less than upright."),
-          maximum: 90,
-          open: "both",
-        },
-        level: countLimit(1, "At least one level step lies before each comb."),
-        flat: authoredLimit("m", "The level steps have a run."),
-        upperRadius: authoredLimit("m", "The upper transition has a radius."),
-        lowerRadius: authoredLimit("m", "The lower transition has a radius."),
-        mass: {
-          minimum: 0,
-          maximum: null,
-          open: "minimum",
-          unit: "kg",
-          source: "Installed escalator mass.",
-        },
-      },
-      constraints: [
-        {
-          terms: { rise: 1, upperRadius: fallen, lowerRadius: fallen },
-          minimum: 0,
-          reason: "The two transitions leave an incline between them.",
-        },
-        {
-          terms: { handrail: 1 },
-          minimum: skirt.above,
-          open: "minimum",
-          reason: "The handrail runs above the deck beside the steps.",
-        },
-      ],
-    },
+    escalatorDraw(incline, transition === undefined ? params.speed ?? 0.5 : undefined, pitch, skirt.above),
     {
       rise,
       width: params.width,
       handrail: params.handrail,
       mass: params.mass ?? 7500,
-      incline,
-      level: bound ? undefined : trans.level,
-      flat: bound ? undefined : trans.level * pitch,
-      upperRadius: trans.upperRadius,
-      lowerRadius: trans.lowerRadius,
+      ...(transition === undefined ? {} : {
+        incline,
+        ...transition,
+      }),
     },
     (q) => {
-      const { rise, width, handrail, flat, upperRadius, lowerRadius, mass } = q;
+      const { width, handrail, flat, upperRadius, lowerRadius, mass, tangentLength: climb } = q;
       const side = M.times(0.5, width);
       const rail = M.plus(side, railOffset);
       const across = M.times(2, rail);
-      const oneMinusCos = M.less(1, cosInc);
-      const climbLiftLower = M.times(oneMinusCos, lowerRadius);
-      const climbAlongLower = M.times(sinInc, lowerRadius);
-      const climbLiftUpper = M.times(oneMinusCos, upperRadius);
-      const climbAlongUpper = M.times(sinInc, upperRadius);
-      const climb = M.times(
-        M.over(1, sinInc),
-        M.less(rise, M.plus(climbLiftLower, climbLiftUpper)),
-      );
-      const inclineFootZ = M.plus(flat, climbAlongLower);
-      const inclineHeadZ = M.plus(inclineFootZ, M.times(cosInc, climb));
-      const headZ = M.plus(inclineHeadZ, climbAlongUpper);
-      const endZ = M.plus(headZ, flat);
-
+      const slope = [
+        { radius: lowerRadius, turn: M.times(-1, q.incline) },
+        { length: climb },
+        { radius: upperRadius, turn: q.incline },
+      ] as const;
+      const ascentPieces = [{ length: flat }, ...slope, { length: flat }] as const;
+      // Only the tread edge reaches the comb. The rail and skirt continue to it.
+      const level = { length: M.less(flat, M.times(0.5, pitch)) };
+      const courseTurn = facing("+x", "-y");
       const sheetDress = (name: string) => dressOf(FIXTURE_DETAILS.conveyance, name);
-      const railDress = dressOf(FIXTURE_DETAILS.conveyance, "leftlowerRail");
-
-      const waypoints: readonly (readonly [PartMeasure, PartMeasure])[] = [
-        [0, 0],
-        [0, flat],
-        [climbLiftLower, inclineFootZ],
-        [M.less(rise, climbLiftUpper), inclineHeadZ],
-        [rise, headZ],
-        [rise, endZ],
-      ];
 
       const solids: Record<string, IStandingBodies.Solid> = {
         lowerLanding: {
           shape: { type: "box", width: across, height: plate, depth: landing },
-          at: [0, -plate / 2, -landing / 2],
+          at: [0, M.times(-0.5, plate), M.times(-0.5, landing)],
           material: "steel",
           color: colors.landings,
           share: 2,
           drawing: sheetDress("lowerLanding"),
         },
-        upperLanding: {
-          shape: { type: "box", width: across, height: plate, depth: landing },
-          at: [0, M.less(rise, plate / 2), M.plus(endZ, landing / 2)],
-          material: "steel",
-          color: colors.landings,
-          share: 2,
-          drawing: sheetDress("upperLanding"),
-        },
         soffit: {
           shape: {
-            type: "path",
-            points: [
-              { x: 0, y: -(drop + skirt.thickness / 2), z: -landing },
-              ...waypoints.map(([y, z]) => ({
-                x: 0,
-                y: M.less(y, drop + skirt.thickness / 2),
-                z,
-              })),
-              { x: 0, y: M.less(rise, drop + skirt.thickness / 2), z: M.plus(endZ, landing) },
-            ],
-            section: {
-              width: across,
-              thickness: skirt.thickness,
-              across: { x: 1, y: 0, z: 0 },
+            type: "extrusion",
+            outer: rectangleOutline<string>(skirt.thickness, across),
+            course: {
+              along: {
+                pieces: [{ length: landing }, ...ascentPieces, { length: landing }],
+              },
             },
           },
+          at: [0, M.less(M.times(-1, drop), M.times(0.5, skirt.thickness)), M.times(-1, landing)],
+          turn: courseTurn,
           material: "steel",
           color: colors.skirts,
           share: 3,
@@ -201,106 +108,346 @@ export function declareEscalatorPart(
       };
 
       const sites: Record<string, IStandingBodies.ISite> = {
-        lowerLanding: padSite([width, landing], [0, 0, -landing / 2]),
-        upperLanding: padSite([width, landing], [0, rise, M.plus(endZ, landing / 2)]),
+        lowerLanding: padSite([width, landing], [0, 0, M.times(-0.5, landing)]),
         lowerRun: padSite([width, flat], [0, 0, M.times(0.5, flat)]),
-        lowerBend: padSite(
-          [width, M.times(M.times(2, halfSinInc), lowerRadius)],
-          [0, M.times(0.5, climbLiftLower), M.plus(flat, M.times(0.5, climbAlongLower))],
-          turnedFrame("x", -incline / 2),
-        ),
-        incline: padSite(
-          [width, climb],
-          [
-            0,
-            M.plus(climbLiftLower, M.times(M.times(0.5, sinInc), climb)),
-            M.plus(inclineFootZ, M.times(M.times(0.5, cosInc), climb)),
-          ],
-          turnedFrame("x", -incline),
-        ),
-        upperBend: padSite(
-          [width, M.times(M.times(2, halfSinInc), upperRadius)],
-          [
-            0,
-            M.less(rise, M.times(0.5, climbLiftUpper)),
-            M.less(headZ, M.times(0.5, climbAlongUpper)),
-          ],
-          turnedFrame("x", -incline / 2),
-        ),
-        upperRun: padSite([width, flat], [0, rise, M.plus(headZ, M.times(0.5, flat))]),
         lowerCurve: pointSite([0, 0, flat]),
-        inclineFoot: pointSite([0, climbLiftLower, inclineFootZ]),
-        inclineHead: pointSite([0, M.less(rise, climbLiftUpper), inclineHeadZ]),
-        upperCurve: pointSite([0, rise, headZ]),
       };
 
-      // Skirts, balustrades, decks, and handrails on left (+X) and right (-X).
+      // Skirts, balustrades and handrails follow the same ascent course on left (+X) and right (-X).
       for (const [sideName, sign] of [
         ["left", 1 as const],
         ["right", -1 as const],
       ] as const) {
         const railX = M.times(sign, rail);
-        const panelX = M.times(sign, M.less(rail, balustrade.thickness / 2));
-        const skirtX = M.times(sign, M.plus(side, skirt.gap + skirt.thickness / 2));
-        for (let k = 0; k < waypoints.length - 1; k += 1) {
-          const [y0, z0] = waypoints[k]!;
-          const [y1, z1] = waypoints[k + 1]!;
-          solids[`${sideName}Rail${k}`] = {
-            shape: {
-              type: "strut",
-              radius: railDiameter / 2,
-              from: { part: null, offset: { x: railX, y: M.plus(y0, handrail), z: z0 } },
-              to: { part: null, offset: { x: railX, y: M.plus(y1, handrail), z: z1 } },
-            },
-            material: "rubber",
-            color: colors.rails,
-            share: 0.2,
-            drawing: railDress,
-          };
-        }
+        const panelX = M.times(sign, M.less(rail, M.times(0.5, balustrade.thickness)));
+        const skirtX = M.times(sign, M.plus(side, M.plus(skirt.gap, M.times(0.5, skirt.thickness))));
+        solids[`${sideName}Rail`] = {
+          shape: {
+            type: "extrusion",
+            outer: [
+              {
+                center: { x: 0, y: 0 },
+                radii: { x: M.times(0.5, railDiameter), y: M.times(0.5, railDiameter) },
+                from: 0,
+                to: 360,
+              },
+            ],
+            course: { along: { pieces: ascentPieces } },
+          },
+          at: [railX, handrail, 0],
+          turn: courseTurn,
+          material: "rubber",
+          color: colors.rails,
+          share: 1,
+        };
         solids[`${sideName}Panel`] = {
           shape: {
-            type: "path",
-            points: waypoints.map(([y, z]) => ({
-              x: panelX,
-              y: M.plus(y, M.times(0.5, M.plus(skirt.above, handrail))),
-              z,
-            })),
-            section: {
-              width: balustrade.thickness,
-              thickness: M.less(handrail, skirt.above),
-              across: { x: 1, y: 0, z: 0 },
-            },
+            type: "extrusion",
+            outer: rectangleOutline<string>(
+              M.less(handrail, skirt.above),
+              balustrade.thickness,
+            ),
+            course: { along: { pieces: ascentPieces } },
           },
+          at: [panelX, M.times(0.5, M.plus(skirt.above, handrail)), 0],
+          turn: courseTurn,
           material: "glass",
           color: colors.panels,
+          opacity: balustrade.opacity,
           share: 0.8,
         };
         solids[`${sideName}Skirt`] = {
           shape: {
-            type: "path",
-            points: waypoints.map(([y, z]) => ({
-              x: skirtX,
-              y: M.plus(y, (skirt.above - drop) / 2),
-              z,
-            })),
-            section: {
-              width: skirt.thickness,
-              thickness: skirt.above + drop,
-              across: { x: 1, y: 0, z: 0 },
-            },
+            type: "extrusion",
+            outer: rectangleOutline<string>(M.plus(skirt.above, drop), skirt.thickness),
+            course: { along: { pieces: ascentPieces } },
           },
+          at: [skirtX, M.times(0.5, M.less(skirt.above, drop)), 0],
+          turn: courseTurn,
           material: "steel",
           color: colors.skirts,
           share: 1.5,
         };
         sites[`${sideName}Handrail`] = gripSite(
           flat,
-          railDiameter / 2,
+          M.times(0.5, railDiameter),
           [railX, handrail, M.times(0.5, flat)],
           facing("+y", "+z"),
         );
       }
+
+      // Chain the transition arcs and incline by declared frame turns to place the upper landing and climb sites.
+      const inclineLevelFrame = {
+        type: "turns" as const,
+        xyz: [0, 0, 0] as const,
+        turns: [{ axis: "x" as const, degrees: q.incline }],
+      };
+      const inclineHeadFrame = {
+        type: "turns" as const,
+        xyz: [0, 0, climb] as const,
+        turns: [{ axis: "x" as const, degrees: q.incline }],
+      };
+      const upperLandingDress = sheetDress("upperLanding");
+      const climbChain: IAutoMoviePartAssembly = A.assemble({
+        base: "lowerArc",
+        uses: {
+          lowerArc: A.use(
+            A.frame({
+              base: {
+                frame: { xyz: [0, M.times(-1, lowerRadius), 0], xyzw: [0, 0, 0, 1] },
+                accepts: "base",
+              },
+              mid: {
+                frame: {
+                  type: "turns",
+                  xyz: [0, 0, 0],
+                  turns: [{ axis: "x", degrees: M.times(-1, q.halfIncline) }],
+                },
+                accepts: "support",
+              },
+              end: {
+                frame: {
+                  type: "turns",
+                  xyz: [0, 0, 0],
+                  turns: [{ axis: "x", degrees: M.times(-1, q.incline) }],
+                },
+                accepts: "support",
+              },
+            }),
+          ),
+          lowerBendPad: A.use(
+            A.frame(
+              {
+                base: {
+                  frame: {
+                    xyz: [0, q.lowerApothem, 0],
+                    xyzw: [0, 0, 0, 1],
+                  },
+                  accepts: "base",
+                },
+                lowerBend: { frame: IDENTITY_FRAME, accepts: "support" },
+              },
+              {
+                lowerBend: Contact.of({
+                  frame: IDENTITY_FRAME,
+                  shape: { type: "pad", width, depth: M.times(2, q.lowerHalfChord) },
+                }),
+              },
+            ),
+          ),
+          inclineRun: A.use(
+            A.frame(
+              {
+                base: {
+                  frame: { xyz: [0, lowerRadius, 0], xyzw: [0, 0, 0, 1] },
+                  accepts: "base",
+                },
+                end: {
+                  frame: { xyz: [0, 0, climb], xyzw: [0, 0, 0, 1] },
+                  accepts: "support",
+                },
+                inclineFoot: { frame: inclineLevelFrame, accepts: "support" },
+                incline: {
+                  frame: { xyz: [0, 0, M.times(0.5, climb)], xyzw: [0, 0, 0, 1] },
+                  accepts: "support",
+                },
+                inclineHead: { frame: inclineHeadFrame, accepts: "support" },
+              },
+              {
+                inclineFoot: { frame: inclineLevelFrame, surface: { type: "point" } },
+                incline: Contact.of({
+                  frame: { xyz: [0, 0, M.times(0.5, climb)], xyzw: [0, 0, 0, 1] },
+                  shape: { type: "pad", width, depth: climb },
+                }),
+                inclineHead: { frame: inclineHeadFrame, surface: { type: "point" } },
+              },
+            ),
+          ),
+          upperArc: A.use(
+            A.frame({
+              base: {
+                frame: { xyz: [0, upperRadius, 0], xyzw: [0, 0, 0, 1] },
+                accepts: "base",
+              },
+              mid: {
+                frame: {
+                  type: "turns",
+                  xyz: [0, 0, 0],
+                  turns: [{ axis: "x", degrees: q.halfIncline }],
+                },
+                accepts: "support",
+              },
+              end: {
+                frame: {
+                  type: "turns",
+                  xyz: [0, 0, 0],
+                  turns: [{ axis: "x", degrees: q.incline }],
+                },
+                accepts: "support",
+              },
+            }),
+          ),
+          upperBendPad: A.use(
+            A.frame(
+              {
+                base: {
+                  frame: {
+                    xyz: [0, M.times(-1, q.upperApothem), 0],
+                    xyzw: [0, 0, 0, 1],
+                  },
+                  accepts: "base",
+                },
+                upperBend: { frame: IDENTITY_FRAME, accepts: "support" },
+              },
+              {
+                upperBend: Contact.of({
+                  frame: IDENTITY_FRAME,
+                  shape: { type: "pad", width, depth: M.times(2, q.upperHalfChord) },
+                }),
+              },
+            ),
+          ),
+          upperLevel: A.use(
+            A.frame(
+              {
+                base: {
+                  frame: { xyz: [0, M.times(-1, upperRadius), 0], xyzw: [0, 0, 0, 1] },
+                  accepts: "base",
+                },
+                landingMount: {
+                  frame: {
+                    xyz: [0, M.times(-0.5, plate), M.plus(flat, M.times(0.5, landing))],
+                    xyzw: [0, 0, 0, 1],
+                  },
+                  accepts: "support",
+                },
+                upperCurve: { frame: IDENTITY_FRAME, accepts: "support" },
+                upperRun: {
+                  frame: { xyz: [0, 0, M.times(0.5, flat)], xyzw: [0, 0, 0, 1] },
+                  accepts: "support",
+                },
+                upperLanding: {
+                  frame: { xyz: [0, 0, M.plus(flat, M.times(0.5, landing))], xyzw: [0, 0, 0, 1] },
+                  accepts: "support",
+                },
+              },
+              {
+                upperCurve: { frame: IDENTITY_FRAME, surface: { type: "point" } },
+                upperRun: Contact.of({
+                  frame: { xyz: [0, 0, M.times(0.5, flat)], xyzw: [0, 0, 0, 1] },
+                  shape: { type: "pad", width, depth: flat },
+                }),
+                upperLanding: Contact.of({
+                  frame: { xyz: [0, 0, M.plus(flat, M.times(0.5, landing))], xyzw: [0, 0, 0, 1] },
+                  shape: { type: "pad", width, depth: landing },
+                }),
+              },
+            ),
+          ),
+          upperLandingSolid: A.use(
+            A.leaf({
+              element: {
+                shape: { type: "box", width: across, height: plate, depth: landing },
+                material: "steel",
+                color: colors.landings,
+                roughness: STOCK_ROUGHNESS,
+                weight: { type: "allocated", share: 2 },
+              },
+              ports: { origin: { frame: IDENTITY_FRAME, accepts: "base" } },
+              ...(upperLandingDress !== undefined ? { drawing: upperLandingDress } : {}),
+            }),
+          ),
+        },
+        joins: {
+          lowerBendPad: A.fixed(A.ref("lowerArc", "mid"), A.ref("lowerBendPad", "base")),
+          inclineRun: A.fixed(A.ref("lowerArc", "end"), A.ref("inclineRun", "base")),
+          upperArc: A.fixed(A.ref("inclineRun", "end"), A.ref("upperArc", "base")),
+          upperBendPad: A.fixed(A.ref("upperArc", "mid"), A.ref("upperBendPad", "base")),
+          upperLevel: A.fixed(A.ref("upperArc", "end"), A.ref("upperLevel", "base")),
+          upperLandingSolid: A.fixed(
+            A.ref("upperLevel", "landingMount"),
+            A.ref("upperLandingSolid", "origin"),
+          ),
+        },
+        ports: {
+          base: A.ref("lowerArc", "base"),
+          lowerBend: A.ref("lowerBendPad", "lowerBend"),
+          inclineFoot: A.ref("inclineRun", "inclineFoot"),
+          incline: A.ref("inclineRun", "incline"),
+          inclineHead: A.ref("inclineRun", "inclineHead"),
+          upperBend: A.ref("upperBendPad", "upperBend"),
+          upperCurve: A.ref("upperLevel", "upperCurve"),
+          upperRun: A.ref("upperLevel", "upperRun"),
+          upperLanding: A.ref("upperLevel", "upperLanding"),
+        },
+        sites: {
+          lowerBend: A.ref("lowerBendPad", "lowerBend"),
+          inclineFoot: A.ref("inclineRun", "inclineFoot"),
+          incline: A.ref("inclineRun", "incline"),
+          inclineHead: A.ref("inclineRun", "inclineHead"),
+          upperBend: A.ref("upperBendPad", "upperBend"),
+          upperCurve: A.ref("upperLevel", "upperCurve"),
+          upperRun: A.ref("upperLevel", "upperRun"),
+          upperLanding: A.ref("upperLevel", "upperLanding"),
+        },
+      });
+      const climbExports = {
+        lowerBend: A.ref("climbChain", "lowerBend"),
+        inclineFoot: A.ref("climbChain", "inclineFoot"),
+        incline: A.ref("climbChain", "incline"),
+        inclineHead: A.ref("climbChain", "inclineHead"),
+        upperBend: A.ref("climbChain", "upperBend"),
+        upperCurve: A.ref("climbChain", "upperCurve"),
+        upperRun: A.ref("climbChain", "upperRun"),
+        upperLanding: A.ref("climbChain", "upperLanding"),
+      };
+      const band = declarePassengerBand({
+        name: "step",
+        start: M.times(0.5, pitch),
+        pitch,
+        width,
+        rail,
+        handrail,
+        railDiameter,
+        shape: {
+          type: "path",
+          closed: true,
+          turns: false,
+          pieces: [
+            level,
+            ...slope,
+            level,
+            { radius: turn, turn: 180 },
+            level,
+            { radius: upperRadius, turn: M.times(-1, q.incline) },
+            { length: climb },
+            { radius: lowerRadius, turn: q.incline },
+            level,
+            { radius: turn, turn: 180 },
+          ],
+        },
+        solid: {
+          // The round riser lets the next step level out against it at a bend.
+          shape: {
+            type: "extrusion",
+            outer: [
+              {
+                center: { x: 0, y: M.times(0.5, pitch) },
+                radii: { x: pitch, y: pitch },
+                from: -90,
+                to: M.plus(-90, q.incline),
+              },
+              { x: plate, y: M.times(0.5, pitch) },
+              { x: 0, y: M.times(0.5, pitch) },
+            ],
+            depth: width,
+          },
+          turn: facing("+z", "+x"),
+          material: "steel",
+          color: colors.steps,
+          share: 0.4,
+        },
+      });
 
       return declareStandingBodies({
         base: "truss",
@@ -311,42 +458,15 @@ export function declareEscalatorPart(
             sites,
           },
         },
-        ...declarePassengerBand({
-          name: "step", pitch, width, rail, handrail, railDiameter,
-          shape: {
-            type: "path", closed: true, turns: false,
-            pieces: [
-              { length: flat },
-              { radius: lowerRadius, turn: -incline },
-              { length: climb },
-              { radius: upperRadius, turn: incline },
-              { length: flat },
-              { radius: turn, turn: 180 },
-              { length: flat },
-              { radius: upperRadius, turn: -incline },
-              { length: climb },
-              { radius: lowerRadius, turn: incline },
-              { length: flat },
-              { radius: turn, turn: 180 },
-            ],
-          },
-          solid: {
-            // The round riser lets the next step level out against it at a bend.
-            shape: {
-              type: "convex",
-              points: [M.times(-1, side), side].flatMap((y) => [
-                ...[0, 0.25, 0.5, 0.75, 1].map((share) => ({
-                  x: M.times(pitch, M.sine(share * incline)),
-                  y,
-                  z: M.times(pitch, M.less(0.5, M.cosine(share * incline))),
-                })),
-                { x: 0, y, z: pitch / 2 },
-                { x: plate, y, z: pitch / 2 },
-              ]),
-            },
-            material: "steel", color: colors.steps, share: 0.4,
-          },
-        }),
+        mounts: {
+          ...band.mounts,
+          climbChain: { body: "truss", part: climbChain, at: [0, 0, flat] },
+        },
+        exports: {
+          ports: { ...band.exports?.ports, ...climbExports },
+          sites: { ...band.exports?.sites, ...climbExports },
+          controls: band.exports?.controls,
+        },
       });
     },
   );

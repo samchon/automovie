@@ -2,8 +2,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { LONG_TOOL_INPUTS } from "../../../executable/cases/internal/LONG_TOOL_INPUTS";
-import { publishedSize } from "../../../internal/authored-measures/publishedSize";
-import { THROWERS_BANDS } from "../../../internal/handheld-accessories/THROWERS_BANDS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
@@ -29,8 +27,8 @@ describe("AutoMovieArchetypeStageSling", (): void => {
   test("meets its two cords where each has run half of what the pouch leaves of the length", (): void => {
     const cases = [
       {
-        length: publishedSize(THROWERS_BANDS.sling.length!),
-        pouchLength: publishedSize(THROWERS_BANDS.sling.pouchLength!),
+        length: 1.78,
+        pouchLength: 0.155,
         own: {},
       },
       { length: 1.2, pouchLength: 0.3, own: { length: 1.2, pouchLength: 0.3 } },
@@ -54,7 +52,7 @@ describe("AutoMovieArchetypeStageSling", (): void => {
         );
         const loopParts = scene.parts
           .map(({ id }) => id)
-          .filter((id) => id === "loop" || id.startsWith("loop:"));
+          .filter((id) => id.split(":").includes("loop"));
         const loop = archetypeExtent(reader, "y", loopParts);
         const height: number = (loop.low + loop.high) / 2;
         assert.ok(

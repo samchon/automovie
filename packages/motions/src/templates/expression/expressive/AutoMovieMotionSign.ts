@@ -6,6 +6,7 @@ import type {
   IAutoMovieInstantReference,
   IAutoMovieNumberSum,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingNumber,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -27,6 +28,10 @@ import { facing } from "../../../internal/statement/facing";
 import { labelled } from "../../../internal/statement/labelled";
 import { located } from "../../../internal/statement/located";
 import { onPart } from "../../../internal/statement/onPart";
+import { sharedDirections } from "../../../internal/statement/sharedDirections";
+import { sharedFrame } from "../../../internal/statement/sharedFrame";
+import { sharedMoment } from "../../../internal/statement/sharedMoment";
+import { sharedNumber } from "../../../internal/statement/sharedNumber";
 import { shifted } from "../../../internal/statement/shifted";
 import { sum } from "../../../internal/statement/sum";
 import type { IFingers } from "../../../internal/whole-body/IFingers";
@@ -35,6 +40,7 @@ import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { sideOfPart } from "../../../internal/whole-body/sideOfPart";
+import { sized } from "../../../internal/whole-body/sized";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionBend } from "../../../primitives/act/IAutoMovieMotionBend";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
@@ -47,6 +53,7 @@ import { AutoMovieMotionAttention } from "../../interaction/social/AutoMovieMoti
 import { AutoMovieMotionGesture } from "./AutoMovieMotionGesture";
 
 const { act, at } = labelled("Sign");
+const gesture = labelled("Gesture");
 const rhythm = labelled("SignPass");
 
 /**
@@ -81,11 +88,22 @@ export namespace AutoMovieMotionSign {
     readonly passes: number;
     /** With `far`, it goes there once more and stands there at last. */
     readonly ends?: "far";
-    readonly cycle: number;
-    readonly keep: number;
+    /** Seconds of one pass there and back. All visits of this sign share one period. */
+    readonly cycle: IAutoMovieStagingNumber;
+    /** Share of the bends that is left each time it comes back. 1, it does not fade. */
+    readonly keep: IAutoMovieStagingNumber;
+    /**
+     * Share of each way between both poses by which bends and fingers that go there and back set
+     * out before they arrive. 0, they stop at each pose. It has no effect on fewer than two passes.
+     *
+     * @minimum 0
+     * @maximum 0.5
+     */
+    readonly overlap: IAutoMovieStagingNumber;
+    /** How long it stands at last. */
     readonly lasts: AutoMovieMotionWhen;
     /** Seconds to return, a shared arrival moment, or `null` to stay. */
-    readonly back: number | IAutoMovieInstantReference | null;
+    readonly back: IAutoMovieStagingNumber | IAutoMovieInstantReference | null;
   }
 
   /** Who gives which sign, and when. */
@@ -202,6 +220,7 @@ export namespace AutoMovieMotionSign {
     { body, toward, side, with: by, arrives, lasts: stays, back, within, palmUp, stood, ...start }: IPoint,
   ): IAutoMovieStagingGroup {
     const palm = by === "palm";
+    const pointed = gesture.at("stroke0");
     return AutoMovieMotionGesture.gesture({
       ...start, stance: UNSTATED, strokes: [{
         arrives, lasts: stays, shakes: [], shape: grip.shape({ body, side }, POINTED[by]),
@@ -213,11 +232,11 @@ export namespace AutoMovieMotionSign {
         }] : [],
       }],
       aims: [
-        { frame: onPart(body, `${side}${palm ? "Palm" : by === "thumb" ? "ThumbTip" : "IndexTip"}`), axis: palm ? AHEAD : UP, toward, within: within.aim, arrives },
+        { frame: onPart(body, `${side}${palm ? "Palm" : by === "thumb" ? "ThumbTip" : "IndexTip"}`), axis: palm ? AHEAD : UP, toward, within: within.aim, arrives: pointed },
         // An open palm is turned up, as far as the arm allows.
-        ...(palm ? [{ frame: onPart(body, `${side}Palm`), axis: UP, toward: shifted({ type: "aligned", place: onPart(body, `${side}Palm`), attitude: { type: "world" } }, palmUp?.shift), within: palmUp?.within, arrives }] : []),
+        ...(palm ? [{ frame: onPart(body, `${side}Palm`), axis: UP, toward: shifted({ type: "aligned", place: onPart(body, `${side}Palm`), attitude: { type: "world" } }, palmUp?.shift), within: palmUp?.within, arrives: pointed }] : []),
       ],
-      returns: back === null ? [] : [grip.home({ body, side, stood: stood ?? start.from, arrives: back })],
+      returns: back === null ? [] : [grip.home({ body, side, stood: homeOrigin(stood), arrives: back })],
     });
   }
 
@@ -227,16 +246,16 @@ export namespace AutoMovieMotionSign {
     "toward" | "side" | "with" | "within" | "palmUp"
   > {
     /** Metres between the palms, true to what is meant. */
-    readonly metres: number;
+    readonly metres: IAutoMovieStagingNumber;
 
     /** Second length and transition time when the shown size changes. */
-    readonly to?: { readonly metres: number; readonly arrives: AutoMovieMotionWhen };
+    readonly to?: { readonly metres: IAutoMovieStagingNumber; readonly arrives: AutoMovieMotionWhen };
 
     /** The hands: flat beside a length, or cupped round a ball. */
     readonly fingers: grip.Shape;
 
     /** Where the palms are held before the chest, in arm shares. */
-    readonly place: { readonly up: number; readonly ahead: number };
+    readonly place: { readonly up: IAutoMovieStagingNumber; readonly ahead: IAutoMovieStagingNumber };
   }
 
   /**
@@ -247,9 +266,13 @@ export namespace AutoMovieMotionSign {
   export function size(
     { body, metres, to, fingers, place, arrives, lasts: stays, back, stood, ...start }: ISize,
   ): IAutoMovieStagingGroup {
-    const { arm } = limbsOf(body);
+    const { armSpan } = limbsOf(body);
+    const up = sized.of(armSpan, sharedNumber("@Gesture/sizeUp", place.up));
+    const ahead = sized.of(armSpan, sharedNumber("@Gesture/sizeAhead", place.ahead));
+    const width = sharedNumber("@Gesture/sizeWidth", metres);
+    const origin = homeOrigin(stood);
     const apart = (
-      width: number,
+      distance: IAutoMovieStagingNumber,
       when: AutoMovieMotionWhen,
       stands: AutoMovieMotionWhen,
     ): AutoMovieMotionGesture.IStroke => ({
@@ -264,11 +287,10 @@ export namespace AutoMovieMotionSign {
         target: grip.placeFor({
           body,
           side,
-          out: sum({ value: width, factor: 0.5 }),
-          up: arm(place.up),
-          ahead: arm(place.ahead),
-          fingers: { x: 0, y: 0.25, z: 1 },
-          palm: { x: -1, y: 0, z: 0 },
+          out: sum({ value: distance, factor: 0.5 }),
+          up,
+          ahead,
+          ...BESIDE,
         }),
       })),
     });
@@ -277,15 +299,25 @@ export namespace AutoMovieMotionSign {
       aims: [],
       stance: UNSTATED,
       strokes: to === undefined
-        ? [apart(metres, arrives, stays)]
-        : [apart(metres, arrives, 0), apart(to.metres, to.arrives, stays)],
+        ? [apart(width, arrives, stays)]
+        : [apart(width, arrives, 0), apart(sharedNumber("@Gesture/sizeTo", to.metres), to.arrives, stays)],
       returns: back === null
         ? []
-        : SIDES.map((side) =>
-            grip.home({ body, side, stood: stood ?? start.from, arrives: back }),
+        : SIDES.map((side, index) =>
+            grip.home({
+              body, side, stood: origin,
+              arrives: index === 0 ? back : gesture.at("returns0/arrival"),
+            }),
           ),
     });
   }
+}
+
+/** The palms return to one observation of the hands. */
+function homeOrigin(
+  stood?: IAutoMovieInstantReference,
+): IAutoMovieInstantReference {
+  return stood === undefined ? gesture.at("begin") : sharedMoment("@Gesture/stood", stood);
 }
 
 /** Signs in turn, whose moments have names of their own. */
@@ -299,6 +331,8 @@ interface IShow extends AutoMovieMotionSign.IPhrase {
 /** One sign and the distinct poses it visits. */
 interface ISaid {
   readonly times: AutoMovieMotionSign.IResolvedTimes;
+  /** Period as referenced by the release in the outer group. */
+  readonly period: IAutoMovieStagingNumber;
   readonly near: Sign.IPose;
   readonly far: Sign.IPose | null;
   readonly roles: readonly Role[];
@@ -310,20 +344,24 @@ interface ISaid {
 function shown(props: IShow): IAutoMovieStagingGroup {
   const { location } = props;
   return act(props, (
-    { body, signs, names, side, toward, stood = at("begin") },
+    { body, signs, names, side, toward: target, stood: origin = at("begin") },
   ) => {
+    const stood = sharedMoment("@Sign/stood", origin);
+    const toward = target === undefined ? undefined : sharedFrame("@Sign/toward", target);
     const said: readonly ISaid[] = signs.map(posed);
-    const back = said.at(-1)!.times.back ?? null;
+    const back = said.at(-1)!.times.back;
     const from = (index: number): IAutoMovieInstantNamed => at(index === 0 ? "begin" : names.leaves(index - 1));
     const shows = (index: number): IAutoMovieInstantNamed => at(names.shown(index));
     const left = (index: number): IAutoMovieInstantNamed => at(names.leaves(index));
     /** The moment at which a sign has gone there and back as often as it does. */
     const rode = (
-      { times: { passes, cycle, ends }, far }: ISaid,
+      { times: { passes, ends }, period, far }: ISaid,
       index: number,
     ): IAutoMovieInstantNamed =>
-      far === null ? shows(index) : at(names.shown(index), sum({ value: cycle, factor: passes }, ...(ends === undefined ? [] : [{ value: cycle, factor: 0.5 }])));
-    const homes = back === null ? [] : ROLES.filter((role) => said.some((one) => one.roles.includes(role))).map((role) => grip.home({ body, side: sideOf(role, side), stood, arrives: back }));
+      far === null ? shows(index) : visitAt(shows(index), period, passes, ends === "far");
+    // Only the outer end reads the return duration or instant.
+    const homeAt = back === null ? null : at("end");
+    const homes = homeAt === null ? [] : ROLES.filter((role) => said.some((one) => one.roles.includes(role))).map((role) => grip.home({ body, side: sideOf(role, side), stood, arrives: homeAt }));
     return {
       moments: [
         ...said.flatMap((one, index): readonly StatementDraft[] => [
@@ -334,7 +372,7 @@ function shown(props: IShow): IAutoMovieStagingGroup {
       ],
       way: [
         ...said.flatMap((one, index): readonly StatementDraft[] => {
-          const { times: { passes, cycle, ends, lasts }, near, far, roles, looks } = one;
+          const { times: { passes, cycle, overlap, ends, lasts }, near, far, roles, looks } = one;
           // What stands for a while is a touch, and what only passes is a place.
           const touches: boolean = far === null && lasts !== 0;
           const suffix: string = said.length === 1 ? "" : String(index);
@@ -349,25 +387,29 @@ function shown(props: IShow): IAutoMovieStagingGroup {
             ) => ({ end: onPart(body, Sign.named(end, side)), target: facing(skin(body, side, meet)), hold, stance: UNSTATED }))),
           ];
           const cyclic: boolean = far !== null && passes > 1;
-          const motion: readonly StatementDraft[] = roles.length === 0 ? [] : cyclic
-            ? periodicHand({ location, body, side, suffix, roles, from: from(index), shows: shows(index), left: left(index), passes, cycle, ends, lasts, near, far: far!, placesOf, homeReturns })
+          const hasPlaces = roles.length > 0 || (!touches && (near.meets?.length || far?.meets?.length));
+          const motion: readonly StatementDraft[] = !hasPlaces ? [] : cyclic
+            ? periodicHand({ location, body, side, suffix, roles, from: from(index), shows: shows(index), left: left(index), passes, cycle, overlap, ends, lasts, near, far: far!, placesOf, homeReturns })
             : (() => {
-              // Only a single visit or one return reaches this branch. Longer signs use the cycle above.
-              const count = far === null ? 1 : passes === 0 ? 2 : ends === "far" ? 4 : 3;
-              const kept = keptShapes(one, roles, count);
-              const varies: readonly Role[] = roles.filter((role) => !kept.some((
-                shape,
-              ) => shape.role === role));
-              const stroke = (pose: Sign.IPose, order: number): AutoMovieMotionGesture.IStroke => ({
-                arrives: order === 0 ? shows(index) : oneWay(cycle), lasts: order < count - 1 || lasts === 0 ? 0 : left(index), shakes: [],
+              // A finger shape first stated at the last visit belongs to that stroke alone.
+              const { kept, moving } = fingerRoles(one);
+              const stroke = (
+                pose: Sign.IPose,
+                arrives: IAutoMovieInstantNamed,
+                last: boolean,
+              ): AutoMovieMotionGesture.IStroke => ({
+                arrives, lasts: last && lasts !== 0 ? left(index) : 0, shakes: [],
                 places: placesOf(pose),
-                shape: varies.flatMap((role) => grip.bends({ body, side: sideOf(role, side) }, pose[role]?.fingers ?? {})),
+                shape: moving.flatMap((role) => grip.bends({ body, side: sideOf(role, side) }, pose[role]?.fingers ?? {})),
               });
-              const strokes: [AutoMovieMotionGesture.IStroke, ...AutoMovieMotionGesture.IStroke[]] = [stroke(near, 0)];
+              const first = shows(index);
+              const strokes: [AutoMovieMotionGesture.IStroke, ...AutoMovieMotionGesture.IStroke[]] = [stroke(near, first, far === null)];
               if (far !== null) {
-                strokes.push(stroke(far, 1));
-                if (count >= 3) strokes.push(stroke(near, 2));
-                if (count === 4) strokes.push(stroke(far, 3));
+                strokes.push(stroke(far, visitAt(first, cycle, 0, true), passes === 0));
+                if (passes !== 0) {
+                  strokes.push(stroke(near, visitAt(first, cycle, 1, false), ends !== "far"));
+                  if (ends === "far") strokes.push(stroke(far, visitAt(first, cycle, 1, true), true));
+                }
               }
               return [
                 AutoMovieMotionGesture.gesture({
@@ -401,7 +443,7 @@ function shown(props: IShow): IAutoMovieStagingGroup {
             ...home, id: `returns${order}`, location, from: left(said.length - 1),
             stance: { ...home.stance, bearings: [], balanced: [] },
           }))),
-        ...bent({ location, body, side, said, back, shows, left }),
+        ...bent({ location, body, side, said, back: homeAt, shows, left }),
       ],
     };
   });
@@ -409,7 +451,7 @@ function shown(props: IShow): IAutoMovieStagingGroup {
 
 /** Lower a repeated periodic hand sign (`passes > 1`) into `AutoMovieMotionReach.repeat` and `AutoMovieMotionPassage.repeat` cycles (preserving verified goals). */
 function periodicHand({
-  location, body, side, suffix, roles, from, shows, left, passes, cycle, ends, lasts, near, far, placesOf, homeReturns,
+  location, body, side, suffix, roles, from, shows, left, passes, cycle, overlap, ends, lasts, near, far, placesOf, homeReturns,
 }: {
   readonly location: IAutoMovieMotionStart["location"];
   readonly body: IAutoMovieMotionBody;
@@ -420,7 +462,8 @@ function periodicHand({
   readonly shows: IAutoMovieInstantNamed;
   readonly left: IAutoMovieInstantNamed;
   readonly passes: number;
-  readonly cycle: number;
+  readonly cycle: IAutoMovieStagingNumber;
+  readonly overlap: IAutoMovieStagingNumber;
   readonly ends: "far" | undefined;
   readonly lasts: AutoMovieMotionWhen;
   readonly near: Sign.IPose;
@@ -432,10 +475,10 @@ function periodicHand({
 }): readonly StatementDraft[] {
   const nearPlaces = placesOf(near);
   const farPlaces = placesOf(far);
+  const fixedBends: IAutoMovieMotionBend[] = [];
   const nearBends: IAutoMovieMotionBend[] = [];
   const farBends: IAutoMovieMotionBend[] = [];
   const delayed: StatementDraft[] = [];
-  let fingersVary = false;
   for (const role of roles) {
     const hand = { body, side: sideOf(role, side) };
     const fixed = near[role]?.fingers;
@@ -451,12 +494,11 @@ function periodicHand({
       continue;
     }
     const first = grip.bends(hand, fixed);
-    if (change !== undefined) {
-      if (!fingersVary) farBends.push(...nearBends);
+    if (change === undefined) fixedBends.push(...first);
+    else {
+      nearBends.push(...first);
       farBends.push(...grip.bends(hand, change));
-      fingersVary = true;
-    } else if (fingersVary) farBends.push(...first);
-    nearBends.push(...first);
+    }
   }
   const repeatPlaces = [
     ...farPlaces.map((
@@ -467,15 +509,13 @@ function periodicHand({
     ): AutoMovieMotionReach.IRepeat.IPlace => ({ ...place, share: 1, sets: null })),
   ];
   const [firstPlace, ...otherPlaces] = repeatPlaces;
-  const [firstNearBend, ...otherNearBends] = nearBends;
-  const hasFingers: boolean = fingersVary &&
-    nearBends.length > 0 &&
-    farBends.length > 0;
+  const [firstFixed, ...otherFixed] = fixedBends;
+  const hasFingers = nearBends.length > 0 && farBends.length > 0;
   const cycleEnd: IAutoMovieInstantNamed = firstPlace !== undefined
     ? at(`sways${suffix}/end`)
     : hasFingers
       ? at(`fingers${suffix}/end`)
-      : { ...shows, offset: sum({ value: cycle, factor: passes }) };
+      : visitAt(shows, cycle, passes, false);
   const tail: readonly StatementDraft[] = ends === "far"
     ? [
         AutoMovieMotionGesture.gesture({
@@ -484,11 +524,11 @@ function periodicHand({
           from: cycleEnd,
           strokes: [
             {
-              arrives: oneWay(cycle),
+              arrives: visitAt(shows, cycle, passes, true),
               lasts: lasts === 0 ? 0 : left,
               places: farPlaces,
               shakes: [],
-              shape: fingersVary ? farBends : [],
+              shape: farBends,
             },
           ],
           aims: [],
@@ -508,7 +548,7 @@ function periodicHand({
                 lasts: left,
                 places: nearPlaces,
                 shakes: [],
-                shape: fingersVary ? nearBends : [],
+                shape: nearBends,
               },
             ],
             aims: [],
@@ -529,23 +569,23 @@ function periodicHand({
     AutoMovieMotionGesture.gesture({
       id: delayed.length ? `strokes${suffix}` : `enter${suffix}`, location, from,
       strokes: [
-        { arrives: shows, lasts: 0, places: nearPlaces, shakes: [], shape: fingersVary ? nearBends : [] },
+        { arrives: shows, lasts: 0, places: nearPlaces, shakes: [], shape: nearBends },
         // Name the first far visit for a shape that starts there. The cycle places the hands.
-        ...(delayed.length ? [{ arrives: oneWay(cycle), lasts: 0, places: [], shakes: [], shape: [] }] : []),
+        ...(delayed.length ? [{ arrives: visitAt(shows, cycle, 0, true), lasts: 0, places: [], shakes: [], shape: [] }] : []),
       ],
       aims: [], returns: [], stance: UNSTATED,
     }),
     ...delayed,
-    ...(!fingersVary && firstNearBend !== undefined ? [AutoMovieMotionPosture.show({
-      id: `shape${suffix}`, location, from, bends: [firstNearBend, ...otherNearBends], arrives: shows, lasts: left,
+    ...(firstFixed === undefined ? [] : [AutoMovieMotionPosture.show({
+      id: `shape${suffix}`, location, from, bends: [firstFixed, ...otherFixed], arrives: shows, lasts: left,
     })] : []),
     ...(firstPlace === undefined ? [] : [AutoMovieMotionReach.repeat({
       id: `sways${suffix}`, location, from: shows, period: { least: cycle, most: cycle }, count: passes, touches: [], places: [firstPlace, ...otherPlaces],
     })]),
     ...(hasFingers ? [AutoMovieMotionPassage.repeat({
-      id: `fingers${suffix}`, location, from: shows, period: { least: cycle, most: cycle }, count: passes,
+      id: `fingers${suffix}`, location, from: shows, period: { least: cycle, most: cycle }, count: passes, numbered: false,
       parts: [{
-        id: "fingers", phase: 0, contacts: [], joints: [],
+        id: "fingers", phase: 0, overlap, contacts: [], joints: [],
         positions: [
           { name: "far", share: 0.5, root: null, named: [], bends: farBends },
           { name: "near", share: 1, root: null, named: [], bends: nearBends },
@@ -558,20 +598,38 @@ function periodicHand({
 
 /** A sign with the poses that it goes through. The other hand does what the leading one does, where it is one of both. */
 function posed(
-  { sign, both, times, face }: AutoMovieMotionSign.IPhrase.ISaid,
+  { sign, both, times: timing, face }: AutoMovieMotionSign.IPhrase.ISaid,
+  index: number,
 ): ISaid {
+  const { cycle, keep, overlap, ...rest } = timing;
+  const period = sharedNumber(`@Sign/cycle${index}`, cycle);
+  // Child gestures are under the second Sign label. Use the enclosing sign's period.
+  const times = {
+    ...rest,
+    cycle: sharedNumber(`@Sign/../cycle${index}`, cycle),
+    keep: sharedNumber(`@Sign/keep${index}`, keep),
+    overlap: sharedNumber(`@Sign/overlap${index}`, overlap),
+  };
   const given: Sign = typeof sign === "string" ? SIGNS[sign] : sign;
-  const mirrored = (pose: Sign.IPose): Sign.IPose => ((both ?? given.both) && pose.lead !== undefined && pose.other === undefined
-    ? { ...pose, other: pose.lead }
-    : pose);
+  const paired = both ?? given.both;
+  const mirrored = ({ meets, ...pose }: Sign.IPose, name: "near" | "far"): Sign.IPose => ({
+    ...pose,
+    ...(paired && pose.lead !== undefined && pose.other === undefined ? { other: pose.lead } : {}),
+    ...(meets === undefined ? {} : {
+      meets: meets.map(({ hold, ...meet }, order) => hold === undefined ? meet : {
+        ...meet, hold: sharedDirections(`@Sign/${name}${index}.meet${order}`, hold),
+      }),
+    }),
+  });
   const { passes, ends } = times;
-  const near: Sign.IPose = mirrored(given.near);
+  const near: Sign.IPose = mirrored(given.near, "near");
   const visited = passes === 0 && ends === undefined ? undefined : given.far;
-  const far: Sign.IPose | null = visited === undefined ? null : mirrored(visited);
+  const far: Sign.IPose | null = visited === undefined ? null : mirrored(visited, "far");
   const uses = (pose: Sign.IPose, role: Role): boolean =>
     pose[role] !== undefined || pose.meets?.some(({ end }) => end.startsWith(role)) === true;
   return {
     times,
+    period,
     near,
     far,
     looks: given.looks,
@@ -584,20 +642,19 @@ function posed(
  * The hands whose fingers one of both poses states alone, and the first stroke that has them. They
  * keep that shape until the sign leaves. Where no stroke follows, the stroke itself states it.
  */
-function keptShapes(
-  { near, far }: ISaid,
-  roles: readonly Role[],
-  count: number,
-): readonly { readonly role: Role; readonly order: number; readonly fingers: IFingers }[] {
-  return roles.flatMap((role) => {
-    const [first, second] = [near[role]?.fingers, far?.[role]?.fingers];
-    const alone = second === undefined
-      ? { order: 0, fingers: first }
-      : { order: 1, fingers: first === undefined ? second : undefined };
-    return alone.fingers === undefined || alone.order >= count - 1
-      ? []
-      : [{ role, order: alone.order, fingers: alone.fingers }];
-  });
+function fingerRoles({ near, far, roles, times }: ISaid) {
+  const kept: { role: Role; order: 0 | 1; fingers: IFingers }[] = [];
+  const moving: Role[] = [];
+  for (const role of roles) {
+    const first = near[role]?.fingers;
+    const second = far?.[role]?.fingers;
+    if (far !== null && first !== undefined && second === undefined)
+      kept.push({ role, order: 0, fingers: first });
+    else if (first === undefined && second !== undefined && times.passes !== 0)
+      kept.push({ role, order: 1, fingers: second });
+    else moving.push(role);
+  }
+  return { kept, moving };
 }
 
 type Role = "lead" | "other";
@@ -611,7 +668,7 @@ function placed(
   place: Sign.IPlace | undefined,
 ): AutoMovieMotionGesture.IStroke["places"] {
   if (place === undefined) return [];
-  const { from = "chest", surface = "Palm", rolls = false, out, up, ahead, ...directions } = place;
+  const { from, surface, rolls = false, out, up, ahead, ...directions } = place;
   const { arm } = limbsOf(body);
   return [
     {
@@ -671,8 +728,8 @@ function sideOf(role: Role, side: AutoMovieBodySide): AutoMovieBodySide {
 function bent(
   { location, body, side, said, back, shows, left }: IBent,
 ): readonly StatementDraft[] {
-  // A channel is at rest in signs that do not name it. A far pose inherits
-  // the near bends it does not change. Keep an unchanged channel out of the cycle.
+  // A bend or a weight is an offset from rest, so a channel is at 0 in signs that do not name it.
+  // A far pose keeps the near bends it does not change, and an unchanged channel stays out of the cycle.
   if (!said.some(({ near, far, face }) => near.bends || far?.bends || Object.keys(face).length)) return [];
   const moving = new Set<string>();
   const all = new Set<string>();
@@ -730,7 +787,7 @@ function bent(
     }));
   };
   for (const [index, { start, finish, times, varies, repeated, fades }] of signs.entries()) {
-    const { passes, ends, cycle, keep, lasts } = times;
+    const { passes, ends, cycle, overlap, keep, lasts } = times;
     const arrival = key(shows(index), start, changing);
     keys.push(arrival);
     if (repeated) {
@@ -739,9 +796,9 @@ function bent(
       if (said.length === 1 && ends === undefined) {
         // A stand-alone oscillation has always been a pair of postures to reach.
         way.push(AutoMovieMotionPassage.repeat({
-          id: name, location, from: shows(index), period: { least: cycle, most: cycle }, count: passes,
+          id: name, location, from: shows(index), period: { least: cycle, most: cycle }, count: passes, numbered: false,
           parts: [{
-            id: "bends", phase: 0, contacts: [], joints: [],
+            id: "bends", phase: 0, overlap, contacts: [], joints: [],
             positions: [
               { name: "far", share: 0.5, root: null, named: [], bends: goals(finish, varies) },
               { name: "near", share: 1, root: null, named: [], bends: goals(start, varies) },
@@ -786,22 +843,22 @@ function bent(
       keys = [{ when: 0, values: arrival.values }];
     }
     if ((fades || varies.length > 0) && (!repeated || ends === "far")) {
-      const half = oneWay(cycle);
       // Both halves after a return use that pass's power of the authored share.
-      const visit = (pose: ISignValues, pass: number) => {
-        if (!fades || pass === 0) return key(half, pose, changing);
+      const visit = (pose: ISignValues, pass: number, far: boolean) => {
+        const when = visitAt(shows(index), cycle, pass, far);
+        if (!fades || pass === 0) return key(when, pose, changing);
         const by = [{ terms: [{ value: keep }], power: pass }];
-        return key(half, Object.fromEntries(Object.entries(pose).map(([name, value]) =>
+        return key(when, Object.fromEntries(Object.entries(pose).map(([name, value]) =>
           [name, typeof value === "number" ? value : { ...value, by }])), changing);
       };
       if (!repeated && passes > 0) {
-        keys.push(visit(finish, 0));
+        keys.push(visit(finish, 0, true));
         for (let pass = 1; pass <= passes; ++pass) {
-          keys.push(visit(start, pass));
-          if (pass < passes) keys.push(visit(finish, pass));
+          keys.push(visit(start, pass, false));
+          if (pass < passes) keys.push(visit(finish, pass, true));
         }
       }
-      if (ends === "far") keys.push(visit(finish, passes));
+      if (ends === "far") keys.push(visit(finish, passes, true));
     }
     if (lasts !== 0 || (!repeated && !fades && !varies.length && said[index]!.far !== null))
       keys.push({ when: left(index), values: keys.at(-1)!.values });
@@ -815,12 +872,12 @@ interface IBent extends Pick<IAutoMovieMotionStart, "location"> {
   readonly body: IAutoMovieMotionBody;
   readonly side: AutoMovieBodySide;
   readonly said: readonly ISaid[];
-  readonly back: AutoMovieMotionSign.IResolvedTimes["back"];
+  readonly back: IAutoMovieInstantReference | null;
   readonly shows: (index: number) => IAutoMovieInstantNamed;
   readonly left: (index: number) => IAutoMovieInstantNamed;
 }
 
-type ISignValues = Readonly<Record<string, number | IAutoMovieNumberSum>>;
+type ISignValues = Readonly<Record<string, number | IAutoMovieNumberSum<IAutoMovieStagingNumber>>>;
 
 /** Bends for the side that leads. What the trunk and the head turn or lean is mirrored for a right one. */
 function bends(shows: IShown, side: AutoMovieBodySide): ISignValues {
@@ -835,9 +892,17 @@ function bends(shows: IShown, side: AutoMovieBodySide): ISignValues {
   );
 }
 
-/** The time from one pose to the other, half of the way there and back. */
-function oneWay(cycle: number): IAutoMovieNumberSum {
-  return sum({ value: cycle, factor: 0.5 });
+/** The far pose falls halfway between successive returns to the shown pose. */
+function visitAt(
+  shown: IAutoMovieInstantNamed,
+  cycle: IAutoMovieStagingNumber,
+  pass: number,
+  far: boolean,
+): IAutoMovieInstantNamed {
+  return {
+    ...shown,
+    offset: sum({ value: cycle, factor: pass }, ...(far ? [{ value: cycle, factor: 0.5 }] : [])),
+  };
 }
 
 /** The axes of the head in those of a temple. */
@@ -853,6 +918,9 @@ const POINTED = {
   gun: "gun",
   thumb: "thumbUp",
 } as const;
+
+/** The palms that show a size face each other, with the fingers ahead and slightly up. */
+const BESIDE = { fingers: { x: 0, y: 0.25, z: 1 }, palm: { x: -1, y: 0, z: 0 } } as const;
 
 /** A hand in the air says the same within ten degrees. */
 const TEN = bounded(10);

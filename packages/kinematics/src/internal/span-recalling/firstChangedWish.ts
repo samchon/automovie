@@ -1,5 +1,6 @@
 import type {
   IAutoMovieResolvedFrame,
+  IAutoMovieResolvedReads,
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
@@ -20,15 +21,11 @@ export function firstChangedWish(
   now: IReplay.IGround,
 ): number {
   if (was === now) return Infinity;
-  const { staging: old, ...left } = was;
-  const { staging: next, ...right } = now;
-  if (
-    old.statements.length !== next.statements.length ||
-    !sameInput(left, right)
-  )
-    return -Infinity;
-  const { statements: previous, staging: declaration, ...before } = old;
-  const { statements: current, staging: edited, ...after } = next;
+  const { staging: old, reads: formerReads, ...left } = was;
+  const { staging: next, reads: newReads, ...right } = now;
+  if (!sameInput(left, right)) return -Infinity;
+  const { statements: previous, staging: declaration, durations: oldBounds, ...before } = old;
+  const { statements: current, staging: edited, durations: newBounds, ...after } = next;
   const { statements: _old, ...rules } = declaration;
   const { statements: _new, ...other } = edited;
   if (!sameInput(rules, other) || !sameInput(before, after)) return -Infinity;
@@ -36,7 +33,33 @@ export function firstChangedWish(
   const { seconds } = now.schedule;
   let change: number = Infinity;
   let posture: number = Infinity;
-  for (const [number, one] of current.entries()) {
+  const common = Math.min(previous.length, current.length);
+  if (previous.length === current.length) {
+    if (!sameInput(oldBounds, newBounds) || !sameInput(formerReads, newReads)) return -Infinity;
+  } else {
+    // A trailing goal leaves every retained address and number in place. Compare
+    // the retained incidence lists too, in case the edit changed another reader.
+    const added = current.length > previous.length;
+    const longer = added ? current : previous;
+    const dependencies = added ? newReads : formerReads;
+    if (!sameBounds(added ? was : now, added ? now : was) ||
+      dependencies.statements.length !== longer.length ||
+      !sameInput(retainedReads(dependencies, common), added ? formerReads : newReads))
+      return -Infinity;
+    for (let number = common; number < longer.length; ++number) {
+      const { statement, from, to, moments, cuts } = longer[number]!;
+      if (statement.type !== "goal" || statement.when.type !== "moment" ||
+        from < 0 || from !== to || !Number.isFinite(seconds[from]) || cuts.length ||
+        dependencies.statements[number]!.statements.length) return -Infinity;
+      let first = seconds[from] ?? -Infinity;
+      for (const moment of moments) first = Math.min(first, seconds[moment] ?? -Infinity);
+      change = Math.min(change, first);
+      if (statement.aim.type === "measure" && statement.aim.measure.type === "coordinate")
+        posture = Math.min(posture, first);
+    }
+  }
+  for (let number = 0; number < common; ++number) {
+    const one = current[number]!;
     const prior: IAutoMovieResolvedStatement = previous[number]!;
     if (sameInput(prior, one)) continue;
     const { statement, ...fields } = one;
@@ -88,8 +111,9 @@ export function firstChangedWish(
   }
   // Crossed, forward and cyclic reads must give the same cut in any declaration order.
   const reads: { from: number; at: number }[] = [];
-  for (const [number, read] of now.reads.statements.entries()) {
-    const from: number = seconds[current[number]!.from] ?? -Infinity;
+  const longer = previous.length > current.length ? was : now;
+  for (const [number, read] of longer.reads.statements.entries()) {
+    const from: number = seconds[longer.staging.statements[number]!.from] ?? -Infinity;
     for (const { moment } of read.values) {
       const at: number = seconds[moment] ?? Infinity;
       if (at > from) reads.push({ from, at });
@@ -101,6 +125,49 @@ export function firstChangedWish(
     change = Math.min(from, change);
   }
   return change;
+}
+
+/**
+ * A trailing goal can append a lower bound from the staging begin to its
+ * arrival (boundMoments). It cannot renumber an existing bound, move a
+ * second, introduce a preference or change which durations gave way.
+ */
+function sameBounds(shorter: IReplay.IGround, longer: IReplay.IGround): boolean {
+  const { durations: kept, statements: prefix } = shorter.staging;
+  const { durations, statements, staging } = longer.staging;
+  if (durations.length === kept.length) return sameInput(kept, durations);
+  const { seconds, missed } = longer.schedule;
+  if (durations.length < kept.length || !sameInput(kept, durations.slice(0, kept.length)) ||
+    missed.some(({ duration }) => duration >= kept.length)) return false;
+  let index = kept.length;
+  for (let i = prefix.length; i < statements.length && index < durations.length; ++i) {
+    const { statement, address, from } = statements[i]!;
+    const bound = durations[index]!;
+    if (!sameInput(bound.statement, address)) continue;
+    if (statement.type !== "goal" || statement.approach?.from !== undefined ||
+      bound.from !== 0 || bound.to !== from || bound.least !== staging.tolerance.time ||
+      bound.most !== Infinity || bound.prefers !== null || bound.limit !== null ||
+      !(seconds[from]! - seconds[0]! >= bound.least)) return false;
+    ++index;
+  }
+  return index === durations.length;
+}
+
+/** Project only the reverse references owned by the removed suffix. */
+function retainedReads(reads: IAutoMovieResolvedReads, count: number): IAutoMovieResolvedReads {
+  const prefix = (list: Int32Array): Int32Array => {
+    let end = list.length;
+    while (end > 0 && list[end - 1]! >= count) --end;
+    return end === list.length ? list : list.subarray(0, end);
+  };
+  return {
+    ...reads,
+    statements: reads.statements.slice(0, count),
+    bodies: reads.bodies.map(({ root, coordinates }) => ({
+      root: prefix(root),
+      coordinates: coordinates.map(prefix),
+    })),
+  };
 }
 
 function withoutFrames(

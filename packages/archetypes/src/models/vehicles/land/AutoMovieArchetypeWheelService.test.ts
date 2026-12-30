@@ -38,6 +38,24 @@ function posed(part: ReturnType<typeof build>, state: Readonly<Record<string, re
 }
 
 describe("AutoMovieArchetypeWheelService", (): void => {
+  for (const [component, create, named, slots, mass] of [
+    ["hub", AutoMovieArchetypeWheelService.createHub, AutoMovieArchetypeWheelHub.create, ["carrier", "flange", "pilot"], 5],
+    ["wheel", AutoMovieArchetypeWheelService.createWheel, AutoMovieArchetypeServiceWheel.create, ["tyre", "rim"], 18],
+    ["fastener", AutoMovieArchetypeWheelService.createFastener, AutoMovieArchetypeWheelFastener.create, ["stem", "clamp", "hex"], 0.24],
+    ["wrench", AutoMovieArchetypeWheelService.createWrench, AutoMovieArchetypeLugWrench.create, ["socket", "extension", "bar"], 1.1],
+    ["jack", AutoMovieArchetypeWheelService.createJack, AutoMovieArchetypeServiceJack.create, ["jackHousing", "jackSteel", "crankGrip"], 4.8],
+  ] as const)
+    test(`the named ${component} passes each selected finish through to the visible parts`, () => {
+      const selected = ["#452124", "#345160", "#712542"].slice(0, slots.length);
+      const colors = Object.fromEntries(slots.map((key, index) => [key, selected[index]!]));
+      const params = { mass, colors };
+      const declaration = named(params);
+      assert.deepEqual(declaration, create(params));
+      const { model } = build(declaration);
+      const palette = new Map(model.materials.map((m) => [m.id, m.baseColor.hex]));
+      assert.deepEqual(new Set(model.parts.map((part) => part.material && palette.get(part.material))), new Set(selected));
+    });
+
   test("weighs every component at the author's mass", (): void => {
     for (const [create, mass] of [
       [AutoMovieArchetypeWheelHub.create, 5],

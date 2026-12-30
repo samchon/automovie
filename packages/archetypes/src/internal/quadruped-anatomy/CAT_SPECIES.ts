@@ -1,3 +1,4 @@
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { CAT_COLORS } from "./CAT_COLORS";
 import { DOG_JOINTS } from "./DOG_JOINTS";
@@ -48,7 +49,7 @@ export const CAT_SPECIES: IQuadrupedSpecies<"adult"> = {
       body: buildQuadrupedBodyProfile({
         measures: {
           withers: WITHERS,
-          body: 0.5577 - HEAD - NECK,
+          body: difference<never>(difference(0.5577, HEAD), NECK),
           neck: NECK,
           neckRadius: 0.035,
           neckBlend: 0.028,
@@ -75,9 +76,9 @@ export const CAT_SPECIES: IQuadrupedSpecies<"adult"> = {
           barRadii: [0.072, 0.05, 0.036, 0.047],
         },
         ears: {
-          length: 0.04 / WITHERS,
-          width: 0.029 / WITHERS,
-          plateThickness: 0.006 / WITHERS,
+          length: { operator: "/", left: 0.04, right: WITHERS },
+          width: { operator: "/", left: 0.029, right: WITHERS },
+          plateThickness: { operator: "/", left: 0.006, right: WITHERS },
           direction: { x: 0.25, y: 1, z: 0.06 },
         },
         colors: CAT_COLORS,

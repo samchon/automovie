@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
+import { sum } from "../authored-measures/sum";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -27,7 +28,7 @@ export function beltBuckle(
 ): Node<IAutoMovieModelElement> {
   const thickness = quantity("thickness");
   const half = scaled(0.5, quantity("buckleWidth"));
-  const outer = scaled(round + bar, thickness);
+  const outer = scaled(sum<never>(round, bar), thickness);
   const inner = scaled(round, thickness);
   const centre = difference(half, outer);
   const ring = (
@@ -37,7 +38,7 @@ export function beltBuckle(
       center: { x: scaled(x, centre), y: scaled(y, centre) },
       radii: { x: radius, y: radius },
       from,
-      to: from + 90,
+      to: sum<never>(from, 90),
       segments: 4,
     }));
   return {

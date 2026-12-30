@@ -26,6 +26,7 @@ import { clampMassPlace } from "./clampMassPlace";
 import { followMassLeads } from "./followMassLeads";
 import { joinMass } from "./joinMass";
 import { listCurveKnots } from "./listCurveKnots";
+import { listPressureCuts } from "./listPressureCuts";
 import { measureRegionReserve } from "./measureRegionReserve";
 import { nearestOf } from "./nearestOf";
 import { outlineMassRegion } from "./outlineMassRegion";
@@ -36,7 +37,9 @@ import { pullMassPlace } from "./pullMassPlace";
 import { readInnerRate } from "./readInnerRate";
 import { readMassLeads } from "./readMassLeads";
 import { readMassWay as readWay } from "./readMassWay";
+import { readPressure } from "./readPressure";
 import { sameSupportContacts } from "./sameSupportContacts";
+import { settledMassLean } from "./settledMassLean";
 import { solveLeanGains } from "./solveLeanGains";
 import { solveMassLean } from "./solveMassLean";
 import { sortSeconds } from "./sortSeconds";
@@ -117,6 +120,9 @@ const LEVEL: readonly Vector[] = [
  *
  * @param burdens What other groups lay on this one, for a place of its centre.
  * @param rising Its height, or `null` where that changes evenly.
+ * @param pressure Contact force cuts shared across the preview, correction and writing passes.
+ * @param preparedLeads Contact directions and readers prepared once for both pressure fits.
+ * @param preparedTurns Angular momentum knots shared with the recorder and a second pressure fit.
  * @returns For each stretch its way, or `null` where keys lead.
  */
 export function leanMass(
@@ -128,6 +134,9 @@ export function leanMass(
     centre: Vector,
   ) => readonly IMassBurden[],
   rising: IMassTrack | null = null,
+  pressure: readonly ReturnType<typeof listPressureCuts>[] = stretches.map((stretch) => listPressureCuts(stretch, world.near)),
+  preparedLeads?: readonly (readonly IMassLed[])[],
+  preparedTurns?: readonly (readonly number[])[],
 ): readonly (IMassLean | null)[] {
   const { frame, fall, close, near } = world;
   const from: number = stretches[0]!.begin;
@@ -139,9 +148,7 @@ export function leanMass(
 
   const found: (IMassLean | null)[] = stretches.map(() => null);
   if (!(fall > 0)) return found;
-  const leads: readonly (readonly IMassLed[])[] = stretches.map((one) =>
-    readMassLeads(one, frame),
-  );
+  const leads = preparedLeads ?? stretches.map((one) => readMassLeads(one, frame));
   /** Whether contacts without a joint to the root settle the whole level way of a stretch. */
   const pins: readonly boolean[] = leads.map((own) =>
     own.some((one) => one.level.length > 1),
@@ -156,7 +163,7 @@ export function leanMass(
   /** Supports under the way itself, by stretch, side and second. Each is asked for by its clamp and by its checks. */
   const outlined: Map<string, Region | null> = new Map();
   /** Request-scoped load shifter reusing prepared quadratic solvers across passes in this lean. */
-  const shift = prepareShiftLoads();
+  let shift: ReturnType<typeof prepareShiftLoads> | undefined;
   // The contact geometry can stay fixed while pressure and torque change.
   // Compare after rotation and ray expansion, including all force limits.
   let lastRound: {
@@ -193,7 +200,11 @@ export function leanMass(
   }
   const liftCuts: (readonly number[])[] = [];
   const liftKnots: (readonly number[])[] = [];
-  const turns: (readonly number[])[] = [];
+  const turns: (readonly number[])[] = preparedTurns?.slice() ?? [];
+  // A support can change its pressure limits without acquiring another
+  // relation. Keep the native load and moving patch clocks in that case.
+  const pressureCuts = pressure.map((one, index) => heights[index] && one ? one.active : null);
+  const sharedCuts = pressureCuts.map((cuts) => cuts?.length ? new Set(cuts) : null);
   let run: number = 0;
   for (let first: number = 0; first < stretches.length; ++first) {
     if (!heights[first]) continue;
@@ -276,34 +287,22 @@ export function leanMass(
     );
     const found: (readonly [number, Vector])[] = [[from, level(start.place)]];
     const times = wants.map((one) => one.second);
-    const seconds = sortSeconds([...times, ...pinned.map(([one]) => one)], near);
-    // Keep declaration order. A wish between two kept times may be within
-    // tolerance of both, even though the kept times are farther apart.
-    for (const [index, time] of times.entries()) {
-      const wish = wants[index]!;
-      if (!end && Math.abs(time - to) <= near) closing.push(wish);
-      let low = 0;
-      let high = seconds.length;
-      while (low < high) {
-        const mid = (low + high) >>> 1;
-        if (time - seconds[mid]! > near) low = mid + 1;
-        else high = mid;
-      }
-      for (let i = low; i < seconds.length && seconds[i]! - time <= near; ++i) {
-        const second = seconds[i]!;
-        const list = bySecond.get(second);
-        if (list) list.push(wish);
-        else bySecond.set(second, [wish]);
-      }
+    const seconds = sortSeconds([...times, ...pinned.map(([one]) => one)], 0);
+    // Preserve declaration order among wishes at exactly the same instant.
+    for (const wish of wants) {
+      if (!end && wish.second === to) closing.push(wish);
+      const list = bySecond.get(wish.second);
+      if (list) list.push(wish);
+      else bySecond.set(wish.second, [wish]);
     }
     let first = 0;
     for (const second of seconds) {
-      if (end && to - second <= near) break;
-      while (first < pinned.length && second - pinned[first]![0] > near) ++first;
+      if (end && second >= to) break;
+      while (first < pinned.length && pinned[first]![0] < second) ++first;
       const candidate = pinned[first];
-      const pin = candidate && candidate[0] - second <= near ? candidate : undefined;
+      const pin = candidate?.[0] === second ? candidate : undefined;
       const own = pin ? [] : (bySecond.get(second) ?? []).filter((one) =>
-        one.along.some(({ direction: { x, z } }) => x || z),
+        one.transferLimits?.length || one.along.some(({ direction: { x, z } }) => x || z),
       );
       const before: Vector = found[found.length - 1]![1];
       if (pin) found.push([second, pin[1]]);
@@ -335,26 +334,174 @@ export function leanMass(
       (_, index) => first + index,
     );
     const laid: ILoads = placeLoads(own);
-    let way: IWay = followLoads(own, laid);
-    const aimed: ILoads | null = aimLoads(own, laid, way);
-    if (aimed) way = followLoads(own, aimed);
-    way = tightenTurning(own, aimed ?? laid, way);
+    const initial = followLoads(own, laid);
+    // Pressure can jump when the set of contacts changes. Keep the smoother
+    // path if it already meets the ranges on both sides of every transfer.
+    const transfers: ITransfers = { ranges: new Map(), refine: new Set(), split: new Set() };
+    for (const index of own) {
+      if (!heights[index]) continue;
+      const here = stretches[index]!;
+      // The same relations can transfer pressure at a load, push or
+      // footprint cut. Check the very cuts used to place the pressure nodes.
+      for (const second of pressureCuts[index] ?? []) consider(index, index, second);
+      if (index + 1 < after && heights[index + 1] && !stretches[index + 1]!.joins.length)
+        consider(index, index + 1, here.end);
+    }
+
+    function consider(index: number, following: number, second: number): void {
+      const at = bySecond.get(second);
+      if (!at) return;
+      const ranges: ITransfer[] = [];
+      const declared = at.some(({ along, transferLimits }) =>
+        transferLimits?.length || along.some(({ within }) => within !== undefined));
+      let height: number | undefined;
+      const add = (direction: Vector, least: number, most: number): void => {
+        const horizontal = level(direction);
+        const length = V.length(horizontal);
+        if (length === 0) return;
+        const offset = direction.y === 0 ? 0 :
+          direction.y * (height ??= rising ? readRise(second, "left").height : heightAt(second));
+        ranges.push({
+          direction: V.scale(horizontal, 1 / length),
+          least: (least - offset) / length,
+          most: (most - offset) / length,
+        });
+      };
+      for (const { along, transferLimits } of at) {
+        for (const { direction, within, place } of along)
+          if (within) add(direction, within.least, within.most);
+          else if (!declared && index === following && at.length === 1)
+            add(direction, place - world.tolerance, place + world.tolerance);
+        if (transferLimits)
+          for (const { direction, least, most } of transferLimits) add(direction, least, most);
+      }
+      if (!ranges.length) return;
+      const contacts = stretches[index]!.source.contacts;
+      const other = stretches[following]!.source.contacts;
+      // Equal footprints can still carry a declared transfer between
+      // pressure limits. Only an inferred range needs a change of outline.
+      if (!declared &&
+        (contacts === other || (contacts.length === other.length &&
+          contacts.every(({ at }) => other.some((one) => one.at.relation === at.relation))))) {
+        const left = regionOf(index, second, "left")?.whole.sides;
+        const right = regionOf(following, second, "right")?.whole.sides;
+        if (left && right && left.length === right.length && left.every(({ x, z, most }, i) =>
+          right[i]!.x === x && right[i]!.z === z && right[i]!.most === most,
+        )) return;
+      }
+      transfers.ranges.set(second, ranges);
+      transfers.refine.add(index);
+      if (following !== index) {
+        // The forward and backward boundary conditions both see this
+        // transfer. Resolve the departure from the cut as well as its approach.
+        transfers.refine.add(following);
+        transfers.split.add(index);
+      }
+    }
+    // Evaluate the actual response, including all lift iterations. Windowed
+    // coefficients predict a correction but cannot certify its result.
+    const meets = (candidate: IWay): boolean => {
+      const entry = beginOf(first);
+      if (entry) {
+        const pace = speedOf(first);
+        const capture = V.addScaled(level(entry.place), level(entry.rate), 1 / pace);
+        const outside = V.subtract(capture, place(first, stretches[first]!.begin, "right", capture, "wished"));
+        const distance = V.length(outside);
+        const miss = V.subtract(level(entry.rate), candidate[0]!.read(0).rate);
+        const residual = distance <= close
+          ? Math.max(Math.abs(miss.x), Math.abs(miss.z))
+          : Math.abs(miss.x * outside.z - miss.z * outside.x) / distance;
+        if (!(residual <= pace * (world.tolerance / 100 + close))) return false;
+      }
+      for (const [second, ranges] of transfers.ranges) {
+        const { place } = readWay(candidate, second, "left");
+        for (const { direction, least, most } of ranges) {
+          const at = V.dot(place, direction);
+          if (!(at >= least && at <= most)) return false;
+        }
+      }
+      return true;
+    };
+    let aimed: ILoads = laid;
+    let way: IWay = initial;
+    let protectedRanges: boolean = false;
+    if (transfers.ranges.size > 0) {
+      protectedRanges = meets(initial);
+      // An interval already met is not a demand to move to its midpoint.
+      // Only an unmet entry, interval or independent wish needs a fit.
+      const fitted = aimLoads(own, laid, initial, undefined, transfers);
+      if (fitted) {
+        const candidate = followLoads(own, fitted);
+        if (meets(candidate)) {
+          aimed = fitted;
+          way = candidate;
+          protectedRanges = true;
+        }
+      }
+    }
+    // If no constrained path was available, retain the nearest ordinary fit.
+    if (!protectedRanges) {
+      const fitted = aimLoads(own, laid, initial);
+      if (fitted) {
+        aimed = fitted;
+        way = followLoads(own, fitted);
+        protectedRanges = transfers.ranges.size > 0 && meets(way);
+      }
+    }
+    // A required pressure correction takes precedence over a desired
+    // location. The final curve and its missed distances remain observable.
+    way = tightenTurning(own, aimed, way, protectedRanges ? transfers : undefined, meets);
     let cursor = 0;
     for (const index of own) {
       const begin = cursor;
       while (cursor < way.length && way[cursor]!.stretch === index) ++cursor;
       const mine = way.slice(begin, cursor);
       const { end: until } = stretches[index]!;
+      const unsettled = mine.find((one) => one.unsettled)?.begin;
+      const angular = turns[index]?.length ? new Set(turns[index]) : null;
+      let unresolved: number | undefined;
+      let remaining = 65536;
       found[index] = {
         run: number,
+        ...(unsettled !== undefined && { unsettled }),
         // A bend of the load is a knot already, so the ones between are counted from there.
         seconds: mine.flatMap(({ begin, law, read, lift }, piece) => {
           const step = stepOf(law, read, lift);
           const over: number = mine[piece + 1]?.begin ?? until;
-          // A part too short to be read would take the place of the bend behind it.
-          const count: number = Math.max(1, Math.min(Math.ceil((over - begin) / step), Math.floor((over - begin) / world.fine)));
-          return Array.from({ length: count }, (_, part) => begin + ((over - begin) * part) / count).slice(piece ? 0 : 1);
+          const cuts = piece ? [begin] : [];
+          const span = over - begin;
+          if (span <= step) return cuts;
+          // Read a very short turn on its original law. Only its recording
+          // knots may coalesce, and only within the position allowance.
+          const turn = angular && (angular.has(begin) || angular.has(over));
+          if (turn && span <= world.fine && !sharedCuts[index]?.has(begin) &&
+            !sharedCuts[index]?.has(over) && law.load) {
+            const start = read(0);
+            const fixed: IWay[number]["law"] = { ...law, load: [start.place, NONE, NONE] };
+            if (settledMassLean(fixed, law, () => start, read, READ * world.tolerance))
+              return cuts;
+            unresolved ??= begin;
+          }
+          const requested = Math.ceil(span / step);
+          // The rate-based writer can resolve a turn inside a retained
+          // span even where position differences alone lose precision.
+          const spacing = turn && span > world.fine ? world.near : world.fine;
+          const available = Math.max(1, Math.ceil(span / spacing) - 1);
+          const count = Math.min(requested, remaining + 1, available);
+          // Keep every law boundary even if the clock or work budget cannot fit its interior.
+          if (!(count >= requested)) unresolved ??= begin;
+          if (!(count > 1)) return cuts;
+          remaining -= count - 1;
+          let previous = begin;
+          for (let part = 1; part <= count; ++part) {
+            const next = part === count ? over : begin + span * (part / count);
+            if (!(next - previous > spacing && next - previous <= step)) unresolved ??= begin;
+            if (part < count && previous < next && next < over) cuts.push(next);
+            previous = next;
+          }
+          return cuts;
         }),
+        ...(unresolved !== undefined && { unresolved }),
         read: (second, side) => readWay(mine, second, side),
       };
     }
@@ -366,12 +513,14 @@ export function leanMass(
    * chamfering polygon corners inward beyond what zero-acceleration `outlineAt` sees,
    * or where wide-stance horizontal acceleration exceeds the Coulomb friction cone
    * (`||a_horiz|| > mu * (g + a_y)`, #8517).
-   * Skips immediately with zero extra work when no stretch has `inner` or finite friction.
+   * A static pressure region with no internal moment and open friction needs no checks.
    */
   function tightenTurning(
     own: readonly number[],
     initial: ILoads,
     way: IWay,
+    transfers: ITransfers | undefined,
+    meets: (candidate: IWay) => boolean,
   ): IWay {
     const maxFrictionOf = (index: number): number => {
       const contacts = stretches[index]!.source.contacts;
@@ -381,14 +530,14 @@ export function leanMass(
         if (pull === Infinity || friction === null) return Infinity;
         if (friction > highest) highest = friction;
       }
-      return highest > 0 ? highest : Infinity;
+      return highest;
     };
     const frictions: readonly number[] = own.map((index) =>
       heights[index]! > 0 ? maxFrictionOf(index) : Infinity,
     );
     const active = own.filter((index, slot) =>
       heights[index]! > 0 &&
-      (stretches[index]!.source.inner !== null || frictions[slot]! < Infinity),
+      (stretches[index]!.source.inner !== null || pressureCuts[index] || frictions[slot]! < Infinity),
     );
     if (!active.length) return way;
     const checksByStretch: (readonly number[])[] = [];
@@ -417,28 +566,32 @@ export function leanMass(
         const nodes = current.get(index)!;
         const samples: { readonly second: number; readonly node: Vector; readonly existing: boolean }[] = [];
         const vertical = liftKnots[index] ?? [];
-        const checks: readonly number[] = !inner
+        const changing = pressureCuts[index];
+        const checks: readonly number[] = !inner && !changing
           ? vertical
           : flies
             ? mine.map(({ begin }) => begin)
-            : (checksByStretch[index] ??= sortSeconds([...turns[index]!, ...vertical], near));
+            : (checksByStretch[index] ??= sortSeconds([
+                ...(turns[index] ?? []), ...vertical, ...(changing ?? []),
+              ], changing ? 0 : near));
+        const spacing = changing ? 0 : near;
         let cut = 0;
         for (let i = 0; i < nodes.length; ++i) {
           const [t, p] = nodes[i]!;
           samples.push({ second: t, node: p, existing: true });
           if (i + 1 === nodes.length) continue;
           const [tNext, pNext] = nodes[i + 1]!;
-          const mid = (t + tNext) / 2;
-          let midpoint = pass === 0 && mid > t + near && tNext > mid + near;
+          const mid = t + (tNext - t) / 2;
+          let midpoint = pass === 0 && mid > t + spacing && tNext > mid + spacing;
           const insert = (second: number): void => {
             const node = V.addScaled(p, V.subtract(pNext, p), (second - t) / (tNext - t));
             samples.push({ second, node, existing: false });
           };
-          while (cut < checks.length && checks[cut]! < tNext - near) {
+          while (cut < checks.length && checks[cut]! < tNext - spacing) {
             const second = checks[cut++]!;
-            if (second <= t + near) continue;
-            if (midpoint && mid < second - near) insert(mid);
-            if (mid <= second + near) midpoint = false;
+            if (second <= t + spacing) continue;
+            if (midpoint && mid < second - spacing) insert(mid);
+            if (mid <= second + spacing) midpoint = false;
             insert(second);
           }
           if (midpoint) insert(mid);
@@ -466,17 +619,18 @@ export function leanMass(
           const rightY = second === sEnd
             ? sampleVerticalAcceleration(before, second, true)
             : sampleVerticalAcceleration(second, after, false);
-          const rightLift = Math.max(fall * LIFT_FLOOR, fall + rightY);
+          // The positive floor used to integrate the pendulum supplies no
+          // additional friction. At release the true lift can reach zero.
+          const rightLift = Math.max(0, fall + rightY);
           const left = knot ? sampleWay(mine[piece - 1]!, second) : null;
           const leftY = left ? sampleVerticalAcceleration(before, second, true) : 0;
-          const leftLift = Math.max(fall * LIFT_FLOOR, fall + leftY);
+          const leftLift = Math.max(0, fall + leftY);
           const useLeft = left !== null &&
             V.length(left.acceleration) * rightLift > V.length(right.acceleration) * leftLift;
           // A smaller shear ratio can still lose the contact at a lift
           // change. Either side alone can require the first correction.
-          const shared = left && vertical[bend] === second;
-          let candidate = node;
-          let prior: Region | undefined;
+          const shared = left !== null && (vertical[bend] === second || !!inner || !!changing);
+          let corrections: Region[] | undefined;
           for (let check = 0; check < (shared ? 2 : 1); ++check) {
             const previous = check === 0 ? useLeft : !useLeft;
             const side: AutoMovieCompilerSide = previous || second === sEnd ? "left" : "right";
@@ -494,15 +648,17 @@ export function leanMass(
               maxFriction < Infinity && horizAcc > maxFriction * lift * 0.99;
             const hasYawCoupling: boolean =
               (turning.x !== 0 || turning.z !== 0) &&
-              Math.abs(accHoriz.x * turning.x + accHoriz.z * turning.z) / lift >
-                1e-4 * mass * lift * Math.max(world.tolerance, 1e-3);
-            if (!exceedsFriction && !hasYawCoupling) continue;
+              Math.abs(accHoriz.x * turning.x + accHoriz.z * turning.z) >
+                1e-4 * mass * lift * lift * Math.max(world.tolerance, 1e-3);
+            if (!exceedsFriction && !hasYawCoupling && turning.y === 0 && !changing) continue;
             const c: Vector = {
               x: levelPlace.x,
               y: rising ? readRise(second, side).height : heightAt(second),
               z: levelPlace.z,
             };
             const acc: Vector = { x: accHoriz.x, y: ay, z: accHoriz.z };
+            const carried = burdens(second, side, c);
+            const pressure = readPressure(stretch, second, side, c, carried, frame);
             const raw = outlineMassRegion(
               stretch,
               second,
@@ -510,46 +666,36 @@ export function leanMass(
               c,
               acc,
               turning,
-              burdens(second, side, c),
+              carried,
               false,
               world,
               round,
+              pressure,
             );
             if (!raw) {
-              // No contact placement can bear this horizontal acceleration (e.g., wide-stance
-              // Coulomb friction violation ||a_horiz|| > mu * (g + a_y)): pull `node` radially
-              // toward the centre of mass along `accHoriz` and add the corresponding half-space
-              // so `aimLoads` preserves the friction-cone limit.
-              if (horizAcc > 0 && maxFriction < Infinity) {
-                const omegaSq: number = sample.speed * sample.speed;
-                const targetAcc: number = 0.95 * maxFriction * lift;
-                const ratio: number =
-                  horizAcc > targetAcc ? targetAcc / horizAcc : 0.85;
-                const pullScale: number = (1 - ratio) / omegaSq;
-                const targetNode: Vector = {
-                  x: node.x + pullScale * accHoriz.x,
-                  y: 0,
-                  z: node.z + pullScale * accHoriz.z,
-                };
-                const ux: number = accHoriz.x / horizAcc;
-                const uz: number = accHoriz.z / horizAcc;
-                const sideLimit: ILevelSide = {
-                  x: -ux,
-                  z: -uz,
-                  most: -(ux * targetNode.x + uz * targetNode.z),
-                };
-                constrain(second, [sideLimit]);
-                const clamped: Vector = clampBy(
-                  targetNode,
-                  [regionOf(index, second, side)],
-                  "wished",
-                );
-                if (V.distance(clamped, node) > close) {
-                  candidate = clamped;
-                  needsFrictionPass = true;
-                  break;
-                }
-              }
+              // Only the force left for the contacts consumes friction.
+              // A push can reverse its direction, even on a level track.
+              if (maxFriction === Infinity) continue;
+              let force = stretch.source.applied.length
+                ? frame.enter(pressure.applied)
+                : NONE;
+              for (const burden of carried) force = V.add(force, burden.force);
+              const x = accHoriz.x - force.x / mass;
+              const z = accHoriz.z - force.z / mass;
+              const shear = Math.sqrt(x * x + z * z);
+              const normal = Math.max(0, fall + ay - force.y / mass);
+              if (!(shear > 0)) continue;
+              const limit = 0.95 * maxFriction * normal;
+              // Yaw can consume the remaining friction below the radial limit.
+              if (shear <= limit && !hasYawCoupling && turning.y === 0) continue;
+              const target = shear > limit ? limit : 0.85 * shear;
+              const ux = x / shear;
+              const uz = z / shear;
+              const shift = (shear - target) / (sample.speed * sample.speed);
+              const sideLimit = { x: -ux, z: -uz, most: -(ux * node.x + uz * node.z + shift) };
+              constrain(second, [sideLimit]);
+              (corrections ??= []).push({ whole: { sides: [sideLimit], corners: [] }, habit: null });
+              needsFrictionPass = true;
               continue;
             }
             const dx = node.x - c.x;
@@ -572,12 +718,23 @@ export function leanMass(
                 z: z + dz,
               })),
             };
-            const limit = check === 0 ? close : world.tolerance;
-            if (measureRegionReserve(shifted, node, close).reserve >= -limit) continue;
+            if (measureRegionReserve(shifted, node, close).reserve >= -close) continue;
             constrain(second, shifted.sides);
-            const pressure = { whole: shifted, habit: null };
-            candidate = clampBy(node, [regionOf(index, second, side), prior ?? null, pressure], "wished");
-            prior = pressure;
+            (corrections ??= []).push({ whole: shifted, habit: null });
+          }
+          // The first failing side cannot decide a common node alone.
+          // Intersect its correction with the other side before re-aiming.
+          let candidate = node;
+          if (corrections) {
+            const areas = [
+              regionOf(index, second, second === sEnd ? "left" : "right"),
+              shared ? regionOf(index, second, "left") : null,
+            ];
+            candidate = clampBy(node, [...areas, ...corrections], "wished");
+            // Incompatible corrections leave the nearest point on the
+            // original support. The measured load still exposes the miss.
+            if (areas.some((area) => area && measureRegionReserve(area.whole, candidate, close).reserve < -close))
+              candidate = clampBy(candidate, areas, "wished");
           }
           if (candidate !== node && V.distance(candidate, node) > close) {
             updated.push([second, candidate]);
@@ -591,12 +748,18 @@ export function leanMass(
       }
       if (!changed) break;
       const beforePass = current;
+      const beforeWay = way;
       current = nextLoads;
       way = followLoads(own, current);
-      const reaimed: ILoads | null = aimLoads(own, current, way, extraSides);
+      const reaimed: ILoads | null = aimLoads(own, current, way, extraSides, transfers);
       if (reaimed) {
-        current = reaimed;
-        way = followLoads(own, current);
+        const candidate = followLoads(own, reaimed);
+        // The response used in the program can differ from the final
+        // varying-lift recurrence. Preserve an already feasible correction.
+        if (!transfers || meets(candidate) || !meets(way)) {
+          current = reaimed;
+          way = candidate;
+        }
       }
       checkStretches = new Set();
       for (let slot = 0; slot < own.length; ++slot) {
@@ -607,13 +770,23 @@ export function leanMass(
         if (!moved) {
           for (let i = 0; i < curr!.length; ++i) {
             if (
-              Math.abs(prev![i]![0] - curr![i]![0]) > near ||
+              prev![i]![0] !== curr![i]![0] ||
               V.distance(prev![i]![1], curr![i]![1]) > close
             ) {
               moved = true;
               break;
             }
           }
+        }
+        if (!moved && heights[index]) {
+          // Corrections propagate through the pendulum beyond adjacent
+          // stretches. Equal pressure and initial state determine the
+          // same solution throughout this stretch.
+          const second = stretches[index]!.begin;
+          const previous = readWay(beforeWay, second, "right");
+          const next = readWay(way, second, "right");
+          moved = V.distance(previous.place, next.place) > close ||
+            V.distance(previous.rate, next.rate) > close * speedOf(index);
         }
         if (moved) {
           checkStretches.add(index);
@@ -680,15 +853,14 @@ export function leanMass(
         const seconds: number = cuts[part + 1]! - begin;
         owners.push({ stretch: index, begin });
         const speed: number = speedOver(index, begin, cuts[part + 1]!, LIFT_FLOOR);
-        const mid = begin + seconds / 2;
-        const node = heights[index] ? readNodeSegment(nodes.get(index)!, begin, mid) : null;
+        const node = heights[index] ? readNodeSegment(nodes.get(index)!, begin, cuts[part + 1]!) : null;
         /** Exact parabola `[place, rate, bend]` of the load over `[begin, begin + seconds]`. */
         const read = (): readonly [Vector, Vector, Vector] => {
           const [nodePlace, nodeRate] = node!;
           if (!inner) return [nodePlace, nodeRate, NONE];
           const spot = Cubic.locateCurvePiece(
             inner.times,
-            mid,
+            begin,
             "right",
             inner.repeats?.count ?? 1,
           );
@@ -752,8 +924,10 @@ export function leanMass(
     const varies: boolean = lifts.some((one) => one !== null);
     let led: typeof pieces = pieces;
     let written = solveMassLean(led, begun, ended);
+    let unsettled: number | undefined;
     for (let round: number = 0; varies && round < AGAIN; ++round) {
       const before: typeof written = written;
+      const prior = led;
       led = pieces.map((piece, index) => {
         const [lift, { load, seconds }] = [lifts[index]!, piece];
         if (!lift || !load) return piece;
@@ -776,22 +950,17 @@ export function leanMass(
         };
       });
       written = solveMassLean(led, begun, ended);
-      let settled: boolean = true;
+      unsettled = undefined;
       for (let index: number = 0; index < pieces.length; ++index) {
         if (!lifts[index] || !pieces[index]!.load) continue;
-        const { seconds } = pieces[index]!;
-        if (
-          V.distance(written[index]!(0).place, before[index]!(0).place) > close / 4 ||
-          V.distance(written[index]!(seconds / 2).place, before[index]!(seconds / 2).place) > close / 4 ||
-          V.distance(written[index]!(seconds).place, before[index]!(seconds).place) > close / 4
-        ) {
-          settled = false;
+        if (!settledMassLean(prior[index]!, led[index]!, before[index]!, written[index]!, close / 4)) {
+          unsettled = index;
           break;
         }
       }
-      if (settled) break;
+      if (unsettled === undefined) break;
     }
-    return { led, written };
+    return { led, written, unsettled };
   }
 
   /**
@@ -839,9 +1008,10 @@ export function leanMass(
         : comeTo(first, readNode(nodes.get(first)!, stretches[first]!.begin)),
       terminal(),
     ];
-    const { led, written } = followPieces(pieces, lifts, begun, ended);
+    const { led, written, unsettled } = followPieces(pieces, lifts, begun, ended);
     return owners.map((owner, piece) => ({
       ...owner,
+      unsettled: piece === unsettled,
       law: led[piece]!,
       read: written[piece]!,
       lift: lifts[piece]!,
@@ -902,6 +1072,7 @@ export function leanMass(
     laid: ILoads,
     way: IWay,
     extraSides?: ReadonlyMap<number, ReadonlyMap<number, readonly ILevelSide[]>>,
+    transfers?: ITransfers,
   ): ILoads | null {
     const [first, final]: readonly [number, number] = [
       own[0]!,
@@ -922,12 +1093,16 @@ export function leanMass(
     // closes the run without prescribing a terminal velocity.
     const closes = final + 1 === stretches.length && !stop && (
       lines.at(-1)![0] <= since ||
+      (transfers !== undefined && !closing.length) ||
       (closing.length > 0 && !closing.some(({ along }) => along.some(({ rate }) => rate !== undefined)))
     );
     // The load moves only as long as something later may be wrong by it.
     let until: number = known ? since + AHEAD / pace : -Infinity;
     /** What the mass has to go along each direction, at a second or, without one, by its first speed. */
-    const wished: (Pick<ILoadAsk, "x" | "z" | "miss" | "rank"> & { readonly second: number | null })[] = [];
+    const wished: (Pick<ILoadAsk, "x" | "z" | "miss" | "rank"> & {
+      readonly second: number | null;
+      readonly range?: ITransfer;
+    })[] = [];
     // First comes the speed at the begin, then the places that the supports bear, and at last what they cannot give in any time.
     const ask = (
       missing: Vector,
@@ -958,24 +1133,36 @@ export function leanMass(
     for (let line = Math.max(1, firstNode(lines, since)); line < lines.length; ++line) {
       const [second, place] = lines[line]!;
       // Its supports before a flight decide where the mass is in it and where it lands.
-      while (owner <= final && second > stretches[owner]!.end + near) ++owner;
+      while (owner <= final && second > stretches[owner]!.end) ++owner;
       if (owner > final) break;
       const index = owner;
       if (stretches[index]!.begin >= second) continue;
       const next: number = index + 1;
-      const meets: boolean = next <= final &&
-        Math.abs(stretches[index]!.end - second) <= near;
+      const meets: boolean = next <= final && stretches[index]!.end === second;
       // What joins at a landing moves the common centre, so its place says nothing before.
       if (meets && !heights[index] && stretches[next]!.joins.length) continue;
       while (firstPiece < way.length && way[firstPiece]!.stretch < index) ++firstPiece;
       afterPiece = Math.max(firstPiece, afterPiece);
       while (afterPiece < way.length && way[afterPiece]!.stretch === index) ++afterPiece;
       const there = readWay(way, second, "left", firstPiece, afterPiece).place;
-      if (stop && Math.abs(second - over) <= near) {
+      const ranges = transfers?.ranges.get(second);
+      if (ranges) {
+        for (const range of ranges) {
+          const { direction, least, most } = range;
+          wished.push({
+            x: direction.x, z: direction.z, second, range, rank: 1,
+            miss: (least + most) / 2 - V.dot(there, direction),
+          });
+        }
+      }
+      if (stop && second === over) {
         ask(V.subtract(level(stop.place), there), second, LEVEL, true);
         continue;
       }
-      const along: readonly Vector[] = directionsAt(second);
+      // Remove bounded axes before replacing two independent directions
+      // with the level basis. Otherwise a rotated pair adds two soft rows.
+      const along = directionsAt(second, ranges);
+      if (!along.length) continue;
       const missing: Vector = V.subtract(place, there);
       const pulled: Vector = along.reduce(
         (sum, one) => V.addScaled(sum, one, V.dot(missing, one)),
@@ -988,6 +1175,7 @@ export function leanMass(
       const regions: readonly (Region | null)[] = [
         ...(heights[index] ? [regionOf(index, second, "left")] : changes ? [] : [null]),
         ...(changes ? [regionOf(next, second, "right")] : []),
+        ...(sharedCuts[index]?.has(second) ? [regionOf(index, second, "right")] : []),
       ];
       // Along one direction alone the supports may bear it anywhere aside of its way.
       const borne: Vector = nearestOf(
@@ -1006,12 +1194,17 @@ export function leanMass(
       else if (along.length > 1)
         ask(short, second, [V.scale({ x: -out.z, y: 0, z: out.x }, 1 / V.length(out))], true);
     }
-    if (wished.every(({ miss }) => Math.abs(miss) <= world.tolerance))
-      return null;
+    if (wished.every(({ miss, range, second }) =>
+      Math.abs(miss) <= (range ? (range.most - range.least) / 2 :
+        second === null ? world.tolerance / 100 : world.tolerance),
+    )) return null;
     for (const { miss, second } of wished)
       if (second !== null && Math.abs(miss) > world.tolerance)
         until = Math.max(until, second + TAKEN / pace);
 
+    // A missed transfer is the exceptional constrained solve. Use the full
+    // run for it, including the closing pressure and all nonzero responses.
+    if (transfers) until = over;
     // Between two nodes that are far from each other more of them may move.
     const moving: { readonly sides: ILevelSide[]; readonly phase: number; time: number }[] = [];
     const spans: ISpan[] = [];
@@ -1034,12 +1227,14 @@ export function leanMass(
       const nodes: IParted[] = [];
       for (
         const [second, place] of
-        partLoads(laid.get(index)!, until, STEP / speedOf(index))
+        // Bisect twice on the two supports adjoining a missed transfer.
+        partLoads(laid.get(index)!, until, (transfers?.refine.has(index) ? STEP / 4 : STEP) / speedOf(index))
       ) {
         const before: IParted | undefined = nodes.length
           ? undefined
           : parted.get(index - 1)?.slice(-1)[0];
         const goesOn: boolean = !joins.length &&
+          !transfers?.split.has(index - 1) &&
           before !== undefined &&
           before.node >= 0 &&
           V.distance(before.place, place) <= close;
@@ -1059,13 +1254,12 @@ export function leanMass(
             ? before!.node
             : moving.push({ sides: [], phase, time: 0 }) - 1;
         if (node >= 0) {
-          const nodeSide: AutoMovieCompilerSide = second === over ? "left" : "right";
-          for (
-            const { x, z, most } of
-            regionOf(index, second, nodeSide)?.whole.sides ??
-            []
-          )
-            moving[node]!.sides.push({ x, z, most: most - x * place.x - z * place.z });
+          const addSides = (side: AutoMovieCompilerSide): void => {
+            for (const { x, z, most } of regionOf(index, second, side)?.whole.sides ?? [])
+              moving[node]!.sides.push({ x, z, most: most - x * place.x - z * place.z });
+          };
+          addSides(second === over ? "left" : "right");
+          if (sharedCuts[index]?.has(second)) addSides("left");
           for (const { x, z, most } of extraSides?.get(index)?.get(second) ?? [])
             moving[node]!.sides.push({ x, z, most: most - x * place.x - z * place.z });
         }
@@ -1101,8 +1295,9 @@ export function leanMass(
     let span: number = 0;
     const intervals: solveLeanGains.IInterval[] = prepared.owners.map(({ begin }, index) => {
       const piece = prepared.pieces[index]!;
-      const middle: number = begin + piece.seconds / 2;
-      while (span + 1 < spans.length && spans[span + 1]!.begin <= middle)
+      // Every pressure node survived the lift partition. Its outgoing
+      // segment owns the new piece even without an interior clock value.
+      while (span + 1 < spans.length && spans[span + 1]!.begin <= begin)
         ++span;
       const ownSpan = spans[span]!;
       return {
@@ -1120,19 +1315,20 @@ export function leanMass(
         changes: prepared.lifts[index]?.changes,
       };
     });
-    const gains: readonly number[][] = solveLeanGains({
+    const gains = solveLeanGains({
+      sparse: true,
       intervals,
       moving,
       wished,
       since,
       over,
       pace,
-      near,
+      near: 0,
       close,
       closes,
-      felt: FELT,
+      felt: transfers ? Infinity : FELT,
       again: AGAIN,
-      faint: FAINT,
+      faint: transfers ? 0 : FAINT,
     });
     const whole: number = moving.reduce((sum, { time }) => sum + time, 0);
     const offset = (second: number | null): Vector => baseline === way
@@ -1146,13 +1342,17 @@ export function leanMass(
             readWay(way, second, "left").place,
             readWay(baseline, second, "left").place,
           );
+    shift ??= prepareShiftLoads();
     const shifts = shift(
-      moving.map(({ sides, time }) => ({ sides, share: time / whole })),
+      moving.map(({ sides, time }) => ({
+        sides, share: time / whole, required: sides.some(({ most }) => most < -close),
+      })),
       // Half of the tolerance is left to the cubics between the knots, and no first speed is seen below a hundredth of it.
-      wished.map(({ x, z, miss, rank, second }, row) => ({
+      wished.map(({ x, z, miss, rank, second, range }, row): ILoadAsk => ({
         x, z, miss: miss + V.dot(offset(second), { x, y: 0, z }), rank, gains: gains[row]!, ...(second === null
           ? { spare: world.tolerance / 100, weight: BEGUN }
           : { spare: world.tolerance / 2, weight: MET }),
+        ...(range && { within: changeWithin(range, second!) }),
       })),
       close,
     );
@@ -1163,15 +1363,27 @@ export function leanMass(
         return [second, { x: place.x + x, y: 0, z: place.z + z }] as const;
       }),
     ]));
+
+    function changeWithin({ direction, least, most }: ITransfer, second: number): readonly [number, number] {
+      const at = V.dot(readWay(baseline, second, "left").place, direction);
+      const margin = Math.min(READ * world.tolerance, (most - least) / 2);
+      return [least + margin - at, most - margin - at];
+    }
   }
 
   /** The level directions along which the mass is wanted somewhere at a second. Two that differ leave no place open. */
-  function directionsAt(second: number): readonly Vector[] {
+  function directionsAt(second: number, ranges?: readonly ITransfer[]): readonly Vector[] {
+    // Two independent inequalities already cover the level plane, even
+    // when neither of their normals is a soft pose axis.
+    if (ranges?.length && ranges.some(({ direction }) =>
+      Math.abs(V.dot(ranges[0]!.direction, direction)) < 1 - SAME)) return [];
     const [along, ...others]: readonly Vector[] = (bySecond.get(second) ?? [])
       .flatMap((one) => one.along)
       .map(({ direction }) => level(direction))
       .filter((one) => V.length(one) > 0)
-      .map((one) => V.scale(one, 1 / V.length(one)));
+      .map((one) => V.scale(one, 1 / V.length(one)))
+      .filter((axis) => !ranges?.some(({ direction }) => Math.abs(V.dot(axis, direction)) >= 1 - SAME));
+    if (!along && ranges) return [];
     return !along || others.some((one) => Math.abs(V.dot(one, along)) < 1 - SAME)
       ? LEVEL
       : [along];
@@ -1241,10 +1453,10 @@ export function leanMass(
     return [
       begin,
       ...sortSeconds(
-        [...nodes, ...(inner ? (turns[index] ??= listCurveKnots(inner, begin + near, until - near)) : [])].filter(
-          (second) => second > begin + near && second < until - near,
+          [...nodes, ...(inner ? (turns[index] ??= listCurveKnots(inner, begin, until)) : [])].filter(
+            (second) => second > begin && second < until,
         ),
-        near,
+          0,
       ),
       until,
     ];
@@ -1274,11 +1486,26 @@ export function leanMass(
               : place(index, begin, "right", lineAt(begin), "inner"),
         ],
       ];
-      for (let line = firstNode(lines, begin + near); line < lines.length; ++line) {
-        const [second, wanted] = lines[line]!;
-        if (second >= until - near) break;
-        if (second > begin + near)
-          nodes.push([second, place(index, second, "right", wanted, "wished")]);
+      // A force-law boundary fixes the sampling time. A wish at that
+      // instant still supplies the target, subject to both support areas.
+      const cuts = pressureCuts[index] ?? [];
+      let cut = 0;
+      let line = firstNode(lines, begin);
+      while (cut < cuts.length || line < lines.length) {
+        const at = cuts[cut] ?? Infinity;
+        const time = lines[line]?.[0] ?? Infinity;
+        if (Math.min(at, time) >= until) break;
+        if (time < at) {
+          if (time > begin)
+            nodes.push([time, place(index, time, "right", lines[line]![1], "wished")]);
+          ++line;
+        } else {
+          const target = time === at ? lines[line++]![1] : lineAt(at);
+          nodes.push([at, clampBy(target, [
+            regionOf(index, at, "left"), regionOf(index, at, "right"),
+          ], "wished")]);
+          ++cut;
+        }
       }
       nodes.push([until, endOf(index, until)]);
       placed.set(index, nodes);
@@ -1347,8 +1574,7 @@ export function leanMass(
 
   function wantedAt(second: number): boolean {
     const next = Math.max(1, firstNode(lines, second));
-    return (next > 1 && second - lines[next - 1]![0] <= near) ||
-      (next < lines.length && Math.abs(lines[next]![0] - second) <= near);
+    return lines[next]?.[0] === second;
   }
 
   /** The load of a stretch with more mass, from that of the mass before. */
@@ -1430,6 +1656,7 @@ export function leanMass(
   ): Region | null {
     const stretch: IMassStretch = stretches[index]!;
     const pushes: readonly IMassBurden[] = burdens(second, side, at);
+    const pressure = readPressure(stretch, second, side, at, pushes, frame);
     const outline = (habit: boolean, turning: Vector) =>
       outlineMassRegion(
         stretch,
@@ -1442,6 +1669,7 @@ export function leanMass(
         habit,
         world,
         round,
+        pressure,
       );
     const { y }: Vector = frame.enter(
       readInnerRate(stretch.source.inner, second, side),
@@ -1490,30 +1718,48 @@ export function leanMass(
     speed: number,
   ): readonly number[] {
     const time: number = until - begin;
-    const [first, middle, last]: readonly number[] = [
-      readRise(begin, "right").rate, readRise(begin + time / 2, "right").rate, readRise(until, "left").rate,
-    ];
-    const change = (second: number, lifted: number): number =>
-      Math.max(0, fall + lifted) / (tallOver(index, second, second) *
+    const first = readRise(begin, "right").rate;
+    const last = readRise(until, "left").rate;
+    const [a, b] = liftEnds(begin, until, first, last);
+    const change = (second: number, lifted: number, side: AutoMovieCompilerSide): number =>
+      Math.max(0, fall + lifted) / (tallOver(index, second, second, side) *
         speed *
         speed) -
         1;
     return [
-      change(begin, (4 * middle! - 3 * first! - last!) / time),
-      change(begin + time / 2, (last! - first!) / time),
-      change(until, (3 * last! - 4 * middle! + first!) / time),
+      change(begin, a, "right"),
+      change(begin + time / 2, (last - first) / time, "right"),
+      change(until, b, "left"),
+    ];
+  }
+
+  /** A quadratic velocity has secants equal to acceleration at their own midpoints. */
+  function liftEnds(begin: number, end: number, first: number, last: number): readonly [number, number] {
+    const time = end - begin;
+    const mid = begin + time / 2;
+    if (!(begin < mid && mid < end)) {
+      const mean = (last - first) / time;
+      return [mean, mean];
+    }
+    const rate = readRise(mid, "right").rate;
+    const left = (rate - first) / (mid - begin);
+    const right = (last - rate) / (end - mid);
+    return [
+      left - (right - left) * ((mid - begin) / time),
+      right + (right - left) * ((end - mid) / time),
     ];
   }
 
   /** How high the mass is over the ground of a stretch in the middle between two seconds. */
-  function tallOver(index: number, begin: number, until: number): number {
+  function tallOver(index: number, begin: number, until: number, edge?: AutoMovieCompilerSide): number {
     const mean: number = heights[index]!;
     const lift = platforms[index];
     if (!rising && !lift) return mean;
     const { begin: from, end: to } = stretches[index]!;
-    const mid = (begin + until) / 2;
-    const tall = mean + (rising ? readRise(mid, "left").height : heightAt(mid)) -
-      heightAt((from + to) / 2) - (lift?.read(mid, "left") ?? 0);
+    const mid = begin + (until - begin) / 2;
+    const side = edge ?? (mid === until ? "left" : "right");
+    const tall = mean + (rising ? readRise(mid, side).height : heightAt(mid)) -
+      heightAt((from + to) / 2) - (lift?.read(mid, side) ?? 0);
     return tall > 0 ? tall : mean;
   }
 
@@ -1525,14 +1771,14 @@ export function leanMass(
   ): readonly number[] {
     if (!rising) return [];
     // The first pressure fit visits the stretches in order. Later fits
-    // reuse liftCuts. Merge near neighbours only inside their own stretch.
+    // reuse liftCuts. Each change separates two independent velocity laws.
     orderedRise ??= [...rising.seconds].sort((a, b) => a - b);
     const knots: number[] = [begin];
     while (nextRise < orderedRise.length && orderedRise[nextRise]! < until) {
       const second = orderedRise[nextRise++]!;
-      if (second - knots[knots.length - 1]! > near) knots.push(second);
+      if (second > knots[knots.length - 1]!) knots.push(second);
     }
-    if (until - knots[knots.length - 1]! > near) knots.push(until);
+    knots.push(until);
     liftKnots[stretchIndex] = knots;
     return knots.flatMap((since, index) => {
       const next: number | undefined = knots[index + 1];
@@ -1548,9 +1794,7 @@ export function leanMass(
         rateSpread * dt > world.tolerance / 2 ||
         rateSpread > (fall * LIFT_CHANGE * dt) / 8;
       if (!turns) return [since];
-      const midRate: number = readRise(since + dt / 2, "right").rate;
-      const a0: number = (4 * midRate - 3 * one.rate - other.rate) / dt;
-      const a1: number = (3 * other.rate - 4 * midRate + one.rate) / dt;
+      const [a0, a1] = liftEnds(since, next, one.rate, other.rate);
       const l0: number = Math.max(0, fall + a0);
       const l1: number = Math.max(0, fall + a1);
       const meanLift: number = Math.max(fall * LIFT_FLOOR, fall + (other.rate - one.rate) / dt);
@@ -1587,11 +1831,26 @@ export function leanMass(
 
 type Region = Parameters<typeof clampMassPlace>[1][number];
 
+/** Position rows by wish time and the stretches whose pressure nodes can move independently. */
+interface ITransfers {
+  readonly ranges: Map<number, readonly ITransfer[]>;
+  readonly refine: Set<number>;
+  readonly split: Set<number>;
+}
+
+/** Declared range at a transfer between two supporting sets. */
+interface ITransfer {
+  readonly direction: Vector;
+  readonly least: number;
+  readonly most: number;
+}
+
 /** The nodes of the load in each stretch that has supports. It goes straight between them. */
 type ILoads = ReadonlyMap<number, readonly (readonly [second: number, place: Vector])[]>;
 
 /** The movement over a run, piece by piece. */
 type IWay = readonly {
+  readonly unsettled: boolean;
   readonly stretch: number;
   readonly begin: number;
   readonly law: Parameters<typeof solveMassLean>[0][number];
@@ -1698,13 +1957,13 @@ function readNode(
   );
 }
 
-/** Value at `begin` and constant slope of the linear node segment spanning `mid`. */
+/** Every node is a cut. The first node at or beyond the end closes this segment. */
 function readNodeSegment(
   nodes: readonly (readonly [second: number, place: Vector])[],
   begin: number,
-  mid: number,
+  end: number,
 ): readonly [place: Vector, rate: Vector] {
-  const next = Math.min(nodes.length - 1, Math.max(1, firstNode(nodes, mid)));
+  const next = Math.min(nodes.length - 1, Math.max(1, firstNode(nodes, end)));
   const [since, before] = nodes[next - 1]!;
   const [until, after] = nodes[next]!;
   const span: number = until - since;

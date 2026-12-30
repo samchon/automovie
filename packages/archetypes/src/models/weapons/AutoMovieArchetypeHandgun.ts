@@ -71,8 +71,15 @@ export namespace AutoMovieArchetypeHandgun {
    * at 46.02 oz less its 40.8 oz; a flintlock's ball and charge, the Graz
    * pistol's 14.45 g and 5.00 g, borrowed.
    */
-  export const AMMUNITION: Readonly<Record<Frame, number>> =
-    HANDGUN_AMMUNITION;
+  export const AMMUNITION: Readonly<Record<Frame, number>> = {
+    fullSize: 0.237,
+    compact: 0.185,
+    revolver: 0.1479845107125,
+    flintlock: 0.01945,
+  };
+
+  /** The compiler relations behind the numeric load readings in {@link AMMUNITION}. */
+  export const LOAD_MASSES: typeof HANDGUN_AMMUNITION = HANDGUN_AMMUNITION;
 
   /**
    * The build's measures where the author gives none. The travel of a
@@ -253,6 +260,7 @@ export namespace AutoMovieArchetypeHandgun {
   /**
    * The free dimensions, metres unless stated:
    *
+   * - `load`: the mass of the active ammunition in kilograms, absent on an empty frame.
    * - `length`, `height`, `width`: overall length, height with magazine and slide
    *   width.
    * - `sightRadius`: from the rear sight to the front sight.
@@ -274,6 +282,7 @@ export namespace AutoMovieArchetypeHandgun {
     | "gripDepth"
     | "barrel"
     | "ball"
+    | "load"
     | "mass";
 
   /**

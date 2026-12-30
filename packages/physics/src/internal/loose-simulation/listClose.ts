@@ -1,3 +1,4 @@
+import { upperSum } from "../clearance/upperSum";
 import type { ICloseCollector } from "./ICloseCollector";
 import type { ILooseClose } from "./ILooseClose";
 import type { ILooseGlue } from "./ILooseGlue";
@@ -31,7 +32,7 @@ export function listClose(
   const { facets, edges: lines } = one.meshes!;
   const collector: ICloseCollector = createCloseCollector(given, way);
   const weights: Float64Array = new Float64Array(3);
-  const reach: number = 2 * (way + drift);
+  const reach: number = 2 * upperSum(way, drift);
   for (let at: number = 0; at < corners.length; at += 2) {
     if (cornerGaps && cornerGaps[at / 2]! > reach) continue;
     const point: number = corners[at]!;

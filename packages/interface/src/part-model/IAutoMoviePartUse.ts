@@ -23,6 +23,13 @@ export interface IAutoMoviePartUse {
   /** Draw choice conditions gating whether this occurrence is active. */
   readonly when?: IAutoMovieModelDeclaration.IOccurrence["when"];
 
+  /**
+   * For a child of an assembly, read this unitless condition in the enclosing
+   * draw before resolving the child. One includes it, zero omits it and the
+   * joins and exports that depend on it. Absent, only choices decide.
+   */
+  readonly enabled?: IAutoMovieModelDeclaration.IExpression<string>;
+
   /** Visual detail intent for appearance generation; defaults to `"low"` when absent. */
   readonly detail?: "low" | "high";
 

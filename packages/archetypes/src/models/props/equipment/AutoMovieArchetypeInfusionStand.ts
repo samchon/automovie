@@ -49,7 +49,12 @@ export namespace AutoMovieArchetypeInfusionStand {
    * the author states no other.
    *
    * It stands as {@link create} stands it, with the same places and controls and a tread on
-   * each castor. The published mass holds at every height, and a stand of other sizes weighs
+   * each castor. Ports `swivel0` and `axle0` follow the first fork and wheel.
+   * The sliding `hook` port carries the crown. Each wire exposes its own
+   * `bagHook0`, `bagHook1` and subsequent ports at the matching contact.
+   * With zero wires only the crown port remains at the top.
+   *
+   * The published mass holds at every height, and a stand of other sizes weighs
    * by its matter unless `kg` states it.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
@@ -91,8 +96,7 @@ export namespace AutoMovieArchetypeInfusionStand {
    *   frame with `+Y` up.
    * - `bagHook0` and on: the bend of each wire hook round the top, where an
    *   infusion bag hangs.
-   * - `castorSwivel0` and on: each castor's fork turning about its pin, half a
-   *   turn each way.
+   * - `castorSwivel0` and on: each castor's fork turning freely about its pin.
    * - `castorRoll0` and on: each castor's wheel.
    * - `tip`: the floor reference at the model's origin under the hub, a surface
    *   whose `+Y` points down onto the floor.

@@ -3,21 +3,25 @@ import type {
   AutoMovieVector3Tuple,
 } from "@automovie/interface";
 
-import { elevateBernsteinScalar } from "./elevateBernsteinScalar";
+import { clone } from "../curve/engineCurveMath64/clone";
 
 /** Raise each vector coordinate to one common Bernstein degree. */
 export function elevateBernsteinVector(
   c: readonly AutoMovieVector3Tuple[],
   degree: number,
 ): AutoMovieBernsteinPolynomial64 {
-  const axes: number[][] = [0, 1, 2].map((k: number): number[] =>
-    elevateBernsteinScalar(
-      c.map((p: AutoMovieVector3Tuple): number => p[k]!),
-      degree,
-    ),
-  );
-  return axes[0]!.map(
-    (_: number, i: number): AutoMovieVector3Tuple =>
-      axes.map((a: number[]): number => a[i]!) as AutoMovieVector3Tuple,
-  );
+  if (degree < c.length - 1)
+    throw new Error("Degree reduction is not an elevation");
+  const out: AutoMovieBernsteinPolynomial64 = c.map(clone);
+  for (let n: number = c.length; n <= degree; ++n) {
+    out.push(clone(out[n - 1]!));
+    for (let i: number = n - 1; i >= 1; --i) {
+      const alpha: number = i / n;
+      const previous: AutoMovieVector3Tuple = out[i - 1]!;
+      const current: AutoMovieVector3Tuple = out[i]!;
+      for (let axis: number = 0; axis < 3; ++axis)
+        current[axis] = alpha * previous[axis]! + (1 - alpha) * current[axis]!;
+    }
+  }
+  return out;
 }

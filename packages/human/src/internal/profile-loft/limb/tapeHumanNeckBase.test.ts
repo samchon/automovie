@@ -35,6 +35,27 @@ function near(drawn: number, expected: number): void {
 }
 
 describe("tapeHumanNeckBase", (): void => {
+  test("a level tape crosses the skin at a narrow neck between height samples", (): void => {
+    const u: number = 8.5 / 16;
+    const at = (place: number, direction: number): AutoMovieVector3Tuple => {
+      const turn: number = direction * Math.PI / 180;
+      const front: number = Math.max(0, Math.sin(turn));
+      const offset: number = (place - u) / 0.06;
+      const radius: number = RADIUS - 3 * Math.exp(-offset * offset) * front * front;
+      return [radius * Math.cos(turn), 100 * place, radius * Math.sin(turn)];
+    };
+    // Every point of this strictly convex level section lies at place u.
+    // Sum its three-degree chords independently of the plane solver.
+    let expected: number = 0;
+    for (let turn: number = 0; turn < 360; turn += 3) {
+      const [x, , z] = at(u, turn);
+      const [a, , b] = at(u, turn + 3);
+      expected += Math.hypot(x - a, z - b);
+    }
+    const actual: number = lengthOf(at, { cervicale: u, sideNeck: 100 * u, low: 0, high: 1 });
+    assert.ok(Math.abs(actual - expected) < 0.01, `${actual} vs ${expected} mm`);
+  });
+
   test("the side finder keeps the accepted height sample and never traces a zero refinement twice", () => {
     const counts = [2, 4].map((n) => {
       let reads = 0;

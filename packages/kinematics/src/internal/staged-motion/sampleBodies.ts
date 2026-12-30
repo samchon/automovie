@@ -27,7 +27,26 @@ export function sampleBodies(
     const side: AutoMovieCompilerSide = body.entered ? "right" : played.side;
     const section = body.entered ?? played.section;
     const { links: { frames, velocities }, values, rates } = body;
-    const spans: readonly (ILooseSpan | null)[] = playback.loose[number]!.map(
+    const parted: readonly number[] = section.partedLinks[number]!;
+    const opened: readonly number[] = section.opened[number]!;
+    const changes = playback.motion.bodies[number]!.ties;
+    const ties = changes && tiesAt(changes, played.second, side);
+    const looseBlocks = playback.loose[number]!;
+    if (looseBlocks.length === 0)
+      return {
+        ...(ties && { ties }),
+        ...(parted.length > 0 ? { parted: parted.slice() } : {}),
+        ...(opened.length > 0 ? { opened: opened.slice() } : {}),
+        type: "present",
+        frames,
+        velocities,
+        values,
+        rates,
+        loose: [],
+        looseSpeeds: velocities && [],
+        cells: [],
+      };
+    const spans: readonly (ILooseSpan | null)[] = looseBlocks.map(
       (blocks) => findLooseSpan(blocks, played.second, side),
     );
     const loose = spans.map((span) => (span
@@ -42,10 +61,6 @@ export function sampleBodies(
           : { format: block.memory.format, data: block.memory.data.slice() },
     );
     const rest: readonly (Float64Array | null)[] = ends.map((block) => block?.rest?.slice() ?? null);
-    const parted: readonly number[] = section.partedLinks[number]!;
-    const opened: readonly number[] = section.opened[number]!;
-    const changes = playback.motion.bodies[number]!.ties;
-    const ties = changes && tiesAt(changes, played.second, side);
     return {
       ...(ties && { ties }),
       ...(memory.some((one) => one !== null) ? { memory } : {}),

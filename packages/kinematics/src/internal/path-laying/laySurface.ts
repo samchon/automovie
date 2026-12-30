@@ -10,8 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
+import { HALF_EASED_STEP } from "../path-timing/easedStep";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { ISurfaceChart } from "./ISurfaceChart";
 import type { IUpright } from "./IUpright";
@@ -71,11 +71,6 @@ export function laySurface(
       return sum + difference * difference;
     }, 0),
   );
-  const step = AutoMovieKinematicsEasedStep.shape({
-    peak: 0.5,
-    meets: { type: "share", share: 1 },
-  });
-  if (!step.success) return step;
   const chart: ISurfaceChart = surface === null
     ? chartFlat(null)
     : chartSurface(surface, solid, LINE_SHARE * tolerance, findings);
@@ -202,7 +197,7 @@ export function laySurface(
   );
   const blended = blendLegs(vertices, direction && {
     direction, bend: start.bend ? chart.turn(start.at.position, start.bend) : direction.map(() => 0),
-  }, step.value.bends, JOIN_SHARE * tolerance);
+  }, HALF_EASED_STEP.bends, JOIN_SHARE * tolerance);
   const whole: number = blended.passes.at(-1)!;
   const width: number = begin.length;
   const rates: IWayPart = {

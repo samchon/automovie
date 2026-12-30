@@ -1,4 +1,5 @@
 import type { AutoMovieModelUnit } from "./AutoMovieModelUnit";
+import type { IAutoMovieModelDeclaration } from "./IAutoMovieModelDeclaration";
 import type { IAutoMovieModelSource } from "./IAutoMovieModelSource";
 
 /**
@@ -19,8 +20,8 @@ export interface IAutoMovieModelLimit<Dimension extends string = string> {
    */
   required?: true;
 
-  /** Literal or named lower bound in `unit`, or null when unbounded below. */
-  minimum: number | Dimension | null;
+  /** Constant expression or named lower bound in `unit`, or null when unbounded below. */
+  minimum: IAutoMovieModelDeclaration.IExpression<never> | Dimension | null;
 
   /** Literal or named upper bound in `unit`, or null when unbounded above. */
   maximum: number | Dimension | null;

@@ -364,6 +364,18 @@ describe("AutoMovieArchetypeTrousers", (): void => {
     }
   });
 
+  it("keeps only the selected pair of pockets and its mouth limits", () => {
+    for (const face of ["front", "back"] as const) {
+      const cut = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, {
+        ...params, pockets: { front: face === "front", back: face === "back" },
+        mouths: face === "front" ? { back: { width: 0 } } : { front: { side: -1, bag: 0 } },
+      }));
+      assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+      const mouths = cut.value.pattern.panels.flatMap(({ openings }) => openings?.map(({ id }) => id) ?? []);
+      assert.deepEqual(mouths.sort(), [`${face}LeftPocket`, `${face}RightPocket`]);
+    }
+  });
+
   it("reports impossible leg shares and pocket mouths in public path order", (): void => {
     const { BLOCK, MOUTHS }: typeof AutoMovieArchetypeTrousers = AutoMovieArchetypeTrousers;
     const cut: ReturnType<typeof cutGarment> = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, {

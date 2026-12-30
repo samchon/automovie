@@ -25,6 +25,12 @@ export const CANNON_BANDS: Readonly<
   >
 > = {
   fieldGun: {
+    // Numeric catalogue readings for clients of Cannon.BANDS. The draw uses the component law.
+    mass: AutoMovieArchetypeBand.value(
+      "kg",
+      809.20878808,
+      noted(FIELD_GUN_SOURCE, "884 lb piece and 900 lb complete carriage without implements, 1,784 lb together"),
+    ),
     length: AutoMovieArchetypeBand.value(
       "m",
       FIELD_GUN_TUBE.whole,
@@ -45,13 +51,6 @@ export const CANNON_BANDS: Readonly<
       FIELD_GUN_CARRIAGE.track,
       FIELD_GUN_SOURCE,
     ),
-    mass: AutoMovieArchetypeBand.value(
-      "kg",
-      FIELD_GUN_TUBE.mass +
-        FIELD_GUN_CARRIAGE.mass +
-        2 * FIELD_GUN_CARRIAGE.wheelMass,
-      noted(FIELD_GUN_SOURCE, "the piece's 884 lb and the gun-carriage complete without implements, 900 lb"),
-    ),
     ball: AutoMovieArchetypeBand.value(
       "m",
       FIELD_GUN_SERVICE.shot,
@@ -69,6 +68,11 @@ export const CANNON_BANDS: Readonly<
     ),
   },
   navalGun: {
+    mass: AutoMovieArchetypeBand.value(
+      "kg",
+      3543.46359444,
+      noted(CANNON_GRIFFITHS, "56 cwt piece and 13 cwt 3 qr carriage including its trucks, 7,812 lb together"),
+    ),
     length: AutoMovieArchetypeBand.value(
       "m",
       CANNON_FIGURES.navalGun.length,
@@ -83,11 +87,6 @@ export const CANNON_BANDS: Readonly<
       6.14 * AutoMovieArchetypeUnits.INCH,
       6.2 * AutoMovieArchetypeUnits.INCH,
       noted(CANNON_GRIFFITHS, "p. 59: the 32-pounder's shot low and high gauges, 6.14 and 6.20 in, distinct from its 6.41 in bore"),
-    ),
-    mass: AutoMovieArchetypeBand.value(
-      "kg",
-      CANNON_FIGURES.navalGun.piece + CANNON_FIGURES.navalGun.carriage,
-      noted(CANNON_GRIFFITHS, "the gun's 56 cwt and the carriage's 13 cwt 3 qr at 112 lb the hundredweight"),
     ),
   },
   mortar: {},

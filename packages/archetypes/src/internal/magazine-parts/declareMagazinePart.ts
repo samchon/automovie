@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
 import { MEASURE } from "../authored-measures/MEASURE";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { publishedSize } from "../authored-measures/publishedSize";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -9,11 +10,12 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { tilted } from "../object-parts/tilted";
 import { turnedPiece } from "../object-parts/turnedPiece";
 import { MAGAZINE_BANDS } from "../stage-prop-geometry/MAGAZINE_BANDS";
 import { MAGAZINE_BUILD } from "../stage-prop-geometry/MAGAZINE_BUILD";
 import { MAGAZINE_DRESS } from "../stage-prop-geometry/MAGAZINE_DRESS";
+import { BOX, LOADED } from "../stage-prop-geometry/MAGAZINE_FIT";
+import { MAGAZINE_UNITS } from "../stage-prop-geometry/MAGAZINE_UNITS";
 import { MAGAZINE_REFERENCE } from "../stage-prop-geometry/MAGAZINE_REFERENCE";
 import { MAGAZINE_ROUND } from "../stage-prop-geometry/MAGAZINE_ROUND";
 import { magazineRoundForm } from "../stage-prop-geometry/magazineRoundForm";
@@ -22,7 +24,7 @@ import { magazineBox } from "./magazineBox";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, over, arctangent } = MEASURE;
+const { plus, less, times, over } = MEASURE;
 
 /**
  * A box magazine on its base plate at the origin, its feed lips on top and its front toward `+Z`.
@@ -50,7 +52,7 @@ export function declareMagazinePart(
   const upperCurve: Measure = params.upperCurve ?? times(0.25, curve);
   const { rounds: load, ...shown } = MAGAZINE_ROUND[kind];
   const { roundDiameter, roundLength, noseLength } = ownSizes(shown, params).size;
-  const rounds: number = loaded ? (params.rounds ?? load) : 0;
+  const rounds: Measure = loaded ? (params.rounds ?? load) : 0;
 
   /** Front to back, the same at every height. */
   const deep: Measure = less(size.depth, curve);
@@ -67,7 +69,8 @@ export function declareMagazinePart(
   const bend = (depth: Measure): Measure => plus(top, times(depth, slope));
 
   const radius: Measure = times(0.5, roundDiameter);
-  const tip: Measure = times(0.5, params.tipDiameter ?? times(0.2, roundDiameter));
+  const tipDiameter: Measure = params.tipDiameter ?? times(0.2, roundDiameter);
+  const tip: Measure = times(0.5, tipDiameter);
   const { nose } = { ...MAGAZINE_BUILD, ...params.build };
   const mouth: Measure = less(roundLength, noseLength);
   /** What stands over the follower: the drop, and the topmost round of a full magazine. */
@@ -131,7 +134,7 @@ export function declareMagazinePart(
                 { y: mouth, radius },
                 {
                   y: plus(mouth, times(nose.along, noseLength)),
-                  radius: plus(times(nose.closed, tip), times(1 - nose.closed, radius)),
+                  radius: plus(times(nose.closed, tip), times(less(1, nose.closed), radius)),
                 },
                 { y: roundLength, radius: tip },
               ],
@@ -151,14 +154,14 @@ export function declareMagazinePart(
         }
       : {}),
   };
-  return declareObjectPart({
-    ...(kg !== undefined ? { kg: kg + rounds } : {}),
+  const assembly = declareObjectPart({
+    ...(kg !== undefined ? { kg: plus(kg, rounds) } : {}),
     pieces: dressPieces(pieces, MAGAZINE_DRESS),
     moves: {
       follower: {
         type: "slide",
         at: press,
-        turn: tilted("x", less(180, arctangent(slope))),
+        facing: { out: [0, less(waist, rim), upperCurve], along: [1, 0, 0] },
         // Until its foot is where the box takes the rest of its bend.
         range: [0, less(less(seat, follower), waist)],
       },
@@ -183,4 +186,44 @@ export function declareMagazinePart(
       },
     },
   });
+  const base = assembly.uses[assembly.base]!;
+  return {
+    ...assembly,
+    uses: {
+      ...assembly.uses,
+      [assembly.base]: {
+        ...base,
+        bindings: {
+          length, width, depth: size.depth, flange: size.flange, wall,
+          lip, lipLength, front, follower, followerDrop: size.followerDrop, curve, upperCurve,
+          ...(loaded && { rounds, roundDiameter, roundLength, noseLength, tipDiameter }),
+        },
+        draw: {
+          family: "magazine",
+          units: MAGAZINE_UNITS,
+          constraints: loaded ? [...BOX, ...LOADED] : BOX,
+          limits: {
+            curve: {
+              unit: "m", minimum: 0, maximum: null,
+              source: "The box is straight or bends forward.",
+            },
+            upperCurve: {
+              unit: "m", minimum: 0, maximum: "curve",
+              source: "Only part of the bend lies above the middle.",
+            },
+            ...(loaded && {
+              rounds: authoredLimit<string>("kg", "The rounds have a mass."),
+              roundLength: authoredLimit<string>("m", "A round has a length."),
+              roundDiameter: authoredLimit<string>("m", "A round has a diameter."),
+              noseLength: authoredLimit<string>("m", "A round has a nose."),
+              tipDiameter: {
+                unit: "m", minimum: 0, maximum: "roundDiameter", open: "minimum",
+                source: "The round narrows to its point.",
+              },
+            } as const),
+          },
+        },
+      },
+    },
+  };
 }

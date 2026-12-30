@@ -72,3 +72,42 @@ test("what counts from the value that it finds is never beyond reach, and what n
   assert.deepEqual(faults([{ ...sum, while: [] }]), [["missing", "0.while"]]);
   assert.deepEqual(faults([{ ...sum, oneWay: { toward: "greater", pitch: 0 } }]), [["range", "0.oneWay.pitch"]]);
 });
+
+test("counted sum terms require positive safe-integer factors while uncounted terms preserve signed factors", (): void => {
+  const withFactor = (factor: number, count?: true): Sum => ({
+    type: "sum",
+    id: "ratio",
+    terms: [
+      { coordinate: { of: "j1" }, factor: -2.5 },
+      { coordinate: { of: "j2" }, factor, ...(count ? { count } : {}) },
+    ],
+    range: { least: -100, most: 100 },
+  });
+
+  // Positive controls: count: true admits positive safe integers; absent count preserves signed/fractional factors.
+  for (const good of [1, 2, 12, Number.MAX_SAFE_INTEGER]) {
+    const [resolved] = read([withFactor(good, true)]);
+    assert.ok(resolved?.type === "sum");
+    assert.deepEqual([...resolved.factors], [-2.5, good]);
+  }
+  for (const signed of [-1, -0.25, 0.5, 3.75]) {
+    const [resolved] = read([withFactor(signed)]);
+    assert.ok(resolved?.type === "sum");
+    assert.deepEqual([...resolved.factors], [-2.5, signed]);
+  }
+
+  // Negative controls: count: true rejects zero, negative, fractional, unsafe, infinite and NaN at terms[index].factor and mends cleanly.
+  for (const bad of [0, -1, -3, 1.5, Number.MAX_SAFE_INTEGER + 1, Infinity, -Infinity, Number.NaN]) {
+    const answer = admit([withFactor(bad, true)]);
+    assert.equal(answer.success, false, `Expected failure for factor ${bad}`);
+    assert.deepEqual(
+      answer.errors.map(({ kind, segments }) => [kind, segments.slice(1).join(".")]),
+      [["range", "0.terms.1.factor"]],
+    );
+    assert.ok(answer.value !== null);
+    const reAdmitted = AutoMovieKinematicsRigAdmission.admit({ rig: answer.value.rig });
+    assert.ok(reAdmitted.success);
+  }
+  // Uncounted zero factor still rejected at terms[index].factor.
+  assert.deepEqual(faults([withFactor(0)]), [["range", "0.terms.1.factor"]]);
+});

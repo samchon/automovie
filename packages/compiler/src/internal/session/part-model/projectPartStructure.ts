@@ -8,7 +8,11 @@ import type {
   IAutoMoviePartWeb,
 } from "@automovie/interface";
 
+import { setOwnProperty } from "../../records/setOwnProperty";
 import { canProjectLook } from "./canProjectLook";
+import type { createPartGroupReader } from "./createPartGroupReader";
+
+type Expand = ReturnType<typeof createPartGroupReader>;
 
 /** Canonical neutral swatch sentinel keeping stated-vs-unstated warnings and face splits invariant on recolour. */
 const STRUCTURAL_COLOR_SENTINEL = "#808080" as const;
@@ -26,24 +30,28 @@ const STRUCTURAL_ROUGHNESS_SENTINEL = 0.5 as const;
  * `joins`, `controls`, `outputs`, `rig`, `totalKg`, `balance`, `share`, `copies`,
  * `course`, `mirror`, `slot`, and `detail`.
  *
- * Normalizes valid leaf/web/zone/coat swatches, metallic, roughness, opacity, emissive,
+ * Normalizes valid leaf/web/cover/zone/coat swatches, metallic, roughness, opacity, emissive,
  * decal, and image bindings so editing appearance alone leaves the structural projection
  * deep-equal and stops `partModel.compile` invalidation.
  */
 export function projectPartStructure(
   use: IAutoMoviePartUse,
+  expand?: Expand,
 ): IAutoMoviePartUse {
+  // A raw referenced assembly can still contain an unselected or missing
+  // source. Binding owns that decision and its authored finding path.
+  if (use.part === undefined || use.part === null) return use;
   const projectedPart =
     use.part.type === "reference"
       ? use.part
-      : projectPartValue(use.part);
+      : projectPartValue(use.part, expand);
   if (projectedPart === use.part) return use;
   return { ...use, part: projectedPart };
 }
 
-function projectPartValue(part: IAutoMoviePart): IAutoMoviePart {
+function projectPartValue(part: IAutoMoviePart, expand?: Expand): IAutoMoviePart {
   if (part.type === "leaf") return projectLeafStructure(part);
-  if (part.type === "assembly") return projectAssemblyStructure(part);
+  if (part.type === "assembly") return projectAssemblyStructure(expand ? expand(part) : part, expand);
   return part;
 }
 
@@ -78,7 +86,7 @@ function projectLeafStructure(leaf: IAutoMoviePartLeaf): IAutoMoviePartLeaf {
   }
 
   const nextColor =
-    el.color !== undefined ? STRUCTURAL_COLOR_SENTINEL : undefined;
+    el.color !== undefined || el.baseColor !== undefined ? STRUCTURAL_COLOR_SENTINEL : undefined;
   const nextRoughness =
     el.roughness !== undefined ? STRUCTURAL_ROUGHNESS_SENTINEL : undefined;
   const nextMetallic = el.metallic !== undefined ? 0 : undefined;
@@ -88,13 +96,14 @@ function projectLeafStructure(leaf: IAutoMoviePartLeaf): IAutoMoviePartLeaf {
     el.material === undefined &&
     el.substance === undefined &&
     el.metallic === undefined &&
-    el.color === undefined &&
+    nextColor === undefined &&
     el.roughness === undefined &&
     (el.opacity !== undefined || el.emissive !== undefined || el.decal === true);
   const nextOpacity = needsOpacitySentinel ? 1 : undefined;
 
   const elementChanged: boolean =
     shape !== el.shape ||
+    el.baseColor !== undefined ||
     el.color !== nextColor ||
     el.roughness !== nextRoughness ||
     el.metallic !== nextMetallic ||
@@ -164,6 +173,7 @@ function projectLeafStructure(leaf: IAutoMoviePartLeaf): IAutoMoviePartLeaf {
 
   const {
     color: _c,
+    baseColor: _baseColor,
     opacity: _o,
     roughness: _r,
     metallic: _m,
@@ -189,54 +199,44 @@ function projectLeafStructure(leaf: IAutoMoviePartLeaf): IAutoMoviePartLeaf {
 
 function projectAssemblyStructure(
   assembly: IAutoMoviePartAssembly,
+  expand?: Expand,
 ): IAutoMoviePartAssembly {
   let usesChanged: boolean = false;
   const nextUses: Record<string, IAutoMoviePartUse> = {};
   for (const [key, childUse] of Object.entries(assembly.uses)) {
-    const projected = projectPartStructure(childUse);
+    const projected = projectPartStructure(childUse, expand);
     if (projected !== childUse) usesChanged = true;
-    nextUses[key] = projected;
+    setOwnProperty(nextUses, key, projected);
   }
 
-  let websChanged: boolean = false;
-  let nextWebs: IAutoMoviePartAssembly["webs"] = assembly.webs;
-  if (assembly.webs !== undefined) {
-    const strippedWebs: Record<
-      string,
-      IAutoMovieModelDeclaration.IBind<IAutoMoviePartWeb, string>
-    > = {};
-    for (const [key, web] of Object.entries(assembly.webs)) {
-      if (!canProjectLook(web)) {
-        strippedWebs[key] = web;
-        continue;
-      }
-      const nextColor =
-        web.color !== undefined ? STRUCTURAL_COLOR_SENTINEL : undefined;
-      const nextRoughness =
-        web.roughness !== undefined ? STRUCTURAL_ROUGHNESS_SENTINEL : undefined;
-      if (
-        web.color !== nextColor ||
-        web.roughness !== nextRoughness ||
-        web.opacity !== undefined
-      ) {
-        websChanged = true;
-        const { color: _c, opacity: _o, roughness: _r, ...restWeb } = web;
-        strippedWebs[key] = {
-          ...restWeb,
-          ...(nextColor !== undefined ? { color: nextColor } : {}),
-          ...(nextRoughness !== undefined ? { roughness: nextRoughness } : {}),
-        };
-      } else {
-        strippedWebs[key] = web;
-      }
-    }
-    if (websChanged) nextWebs = strippedWebs;
-  }
-
-  if (!usesChanged && !websChanged) return assembly;
+  const webs = assembly.webs && projectWebs(assembly.webs);
+  const covers = assembly.covers && projectWebs(assembly.covers);
+  if (!usesChanged && webs === assembly.webs && covers === assembly.covers) return assembly;
   return {
     ...assembly,
     uses: usesChanged ? nextUses : assembly.uses,
-    ...(websChanged ? { webs: nextWebs } : {}),
+    ...(webs && { webs }),
+    ...(covers && { covers }),
   };
+}
+
+/** Sector covers and explicitly anchored webs share the same finish fields. */
+function projectWebs<
+  T extends IAutoMovieModelDeclaration.IBind<IAutoMoviePartWeb | IAutoMoviePartWeb.ICover, string>,
+>(rows: Readonly<Record<string, T>>): Readonly<Record<string, T>> {
+  let changed: Record<string, T> | undefined;
+  for (const [key, web] of Object.entries(rows)) {
+    if (!canProjectLook(web)) continue;
+    const color = web.color !== undefined ? STRUCTURAL_COLOR_SENTINEL : undefined;
+    const roughness = web.roughness !== undefined ? STRUCTURAL_ROUGHNESS_SENTINEL : undefined;
+    if (web.color === color && web.roughness === roughness && web.opacity === undefined) continue;
+    changed ??= { ...rows };
+    const { color: _c, opacity: _o, roughness: _r, ...rest } = web;
+    setOwnProperty(changed, key, {
+      ...rest,
+      ...(color !== undefined && { color }),
+      ...(roughness !== undefined && { roughness }),
+    });
+  }
+  return changed ?? rows;
 }

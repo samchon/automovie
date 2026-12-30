@@ -25,8 +25,8 @@ export function tieTripodArms<Dimension extends string>(
     channels: [releaseChannel("release")],
     couplings: [
       neverBack<Dimension>(hub, turn, STEP),
-      ...[0, 1, 2].map((arm) => {
-        const level = { least: arm * STEP, most: arm * STEP };
+      ...[0, 120, 240].map((angle, arm) => {
+        const level = { least: angle, most: angle };
         return {
           type: "sum" as const,
           id: `${hub}Catch${arm}`,

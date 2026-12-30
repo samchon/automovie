@@ -40,7 +40,7 @@ export function declareWristRollerPart({
   const rise: Measure = M.less(strap, core);
   const hung: Measure = M.times(-1, strap);
   // Metres of the strap for a degree of the bar.
-  const arc: Measure = M.times(Math.PI / 180, wound);
+  const arc: Measure = M.times(M.over(Math.PI, 180), wound);
   const dress = (piece: string) => dressOf(STRENGTH_DRESSES.wristRoller, piece);
   const solids: Record<string, IStandingBodies.Solid> = {
     middle: {

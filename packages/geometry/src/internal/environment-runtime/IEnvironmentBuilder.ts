@@ -51,6 +51,12 @@ export interface IEnvironmentBuilder extends IModelBoxes {
   modelSites(
     model: IEnvironmentInput.IModel,
   ): ReadonlyMap<string, IAutoMovieRigidTransform>;
+  /** Sampled model at this occurrence, before applying any default opening pose. */
+  readonly poseAt?: (
+    path: IAutoMovieEnvironmentAnchor["path"], model: IEnvironmentInput.IModel,
+  ) => IEnvironmentInput.IModel | undefined;
+  /** Sampled car coordinate and frame before testing which stops it serves. */
+  readonly postureAt?: (path: IAutoMovieEnvironmentAnchor["path"]) => IEnvironmentInput.IPosture | undefined;
   sites(
     path: IAutoMovieEnvironmentAnchor["path"],
     frame: IAutoMovieRigidTransform,

@@ -57,33 +57,8 @@ export function partBody(
     );
   let piecesMassValid: boolean = true;
   let piecesInertiaValid: boolean = true;
-  for (const [index, piece] of pieces.entries()) {
-    const massOk: boolean = piece.mass >= 0;
-    const inertiaOk: boolean = massOk && isValidInertia(piece.inertia);
-    if (!massOk) piecesMassValid = false;
-    if (!inertiaOk) piecesInertiaValid = false;
-    if (massOk && inertiaOk) continue;
-    report.tell(
-      "range",
-      index,
-      "a mass of 0 or more and an inertia that a body can have, on every piece",
-      `Piece ${index} states a mass below 0 or an inertia that no body has.`,
-      "Give every piece a mass of 0 or more and its inertia about its centre.",
-    );
-  }
   const spin: IAutoMovieVector3 = V.scale(whole.angular, Math3.radians(1));
-  function speedAt(place: IAutoMovieVector3): IAutoMovieVector3 {
-    return V.add(whole.linear, V.cross(spin, V.subtract(place, whole.centre)));
-  }
-  const moved: readonly AutoMoviePhysicsBodyParting.IMoved[] = pieces.map(
-    ({ mass, centre, inertia, origin }) => ({
-      linear: speedAt(origin),
-      angular: whole.angular,
-      momentum: V.scale(speedAt(centre), mass),
-      moment: turnBy(inertia, spin),
-    }),
-  );
-
+  const moved: AutoMoviePhysicsBodyParting.IMoved[] = new Array(pieces.length);
   let [momentum, moment]: [IAutoMovieVector3, IAutoMovieVector3] = [
     V.scale(whole.linear, whole.mass),
     turnBy(whole.inertia, spin),
@@ -91,21 +66,49 @@ export function partBody(
   let mass: number = whole.mass;
   /** Mass times place of all pieces about the centre of the whole, and their inertia there. */
   let first: IAutoMovieVector3 = V.create();
-  const second: Float64Array = new Float64Array(6);
-  for (const [index, piece] of pieces.entries()) {
+  let xx: number = 0;
+  let yy: number = 0;
+  let zz: number = 0;
+  let yz: number = 0;
+  let zx: number = 0;
+  let xy: number = 0;
+  for (let index: number = 0; index < pieces.length; ++index) {
+    const piece = pieces[index]!;
+    const massOk: boolean = piece.mass >= 0;
+    const inertiaOk: boolean = massOk && isValidInertia(piece.inertia);
+    if (!massOk) piecesMassValid = false;
+    if (!inertiaOk) piecesInertiaValid = false;
+    if (!inertiaOk) report.tell(
+      "range",
+      index,
+      "a mass of 0 or more and an inertia that a body can have, on every piece",
+      `Piece ${index} states a mass below 0 or an inertia that no body has.`,
+      "Give every piece a mass of 0 or more and its inertia about its centre.",
+    );
     const arm: IAutoMovieVector3 = V.subtract(piece.centre, whole.centre);
     const { x, y, z } = arm;
+    const speed = V.add(whole.linear, V.cross(spin, arm));
+    const linear = piece.origin === piece.centre
+      ? speed
+      : V.add(whole.linear, V.cross(spin, V.subtract(piece.origin, whole.centre)));
+    const item = {
+      linear,
+      angular: whole.angular,
+      momentum: V.scale(speed, piece.mass),
+      moment: turnBy(piece.inertia, spin),
+    };
+    moved[index] = item;
     mass -= piece.mass;
     first = V.addScaled(first, arm, piece.mass);
-    momentum = V.subtract(momentum, moved[index].momentum);
-    moment =
-      V.subtract(moment, V.add(moved[index].moment, V.cross(arm, moved[index].momentum)));
-    for (
-      const [k, far] of
-      [y * y + z * z, z * z + x * x, x * x + y * y, -y * z, -z * x, -x * y].entries()
-    )
-      second[k] +=
-      piece.inertia[k] + piece.mass * far;
+    momentum = V.subtract(momentum, item.momentum);
+    moment = V.subtract(moment, V.add(item.moment, V.cross(arm, item.momentum)));
+    if (!wholeValid || !piecesInertiaValid) continue;
+    xx += piece.inertia[0]! + piece.mass * (y * y + z * z);
+    yy += piece.inertia[1]! + piece.mass * (z * z + x * x);
+    zz += piece.inertia[2]! + piece.mass * (x * x + y * y);
+    yz += piece.inertia[3]! + piece.mass * (-y * z);
+    zx += piece.inertia[4]! + piece.mass * (-z * x);
+    xy += piece.inertia[5]! + piece.mass * (-x * y);
   }
 
   if (wholeMassValid && piecesMassValid) {
@@ -129,7 +132,12 @@ export function partBody(
     if (!isCentred)
       report.tell("missed", aside, "pieces whose common centre is that of the whole", `The common centre of the pieces lies ${aside} metres beside that of the body, so the centre of all jumps at this second.`, "Give the pieces the places and masses that they have in the body.");
     const apart: number = Math.max(
-      ...second.map((value, k) => Math.abs(value - whole.inertia[k])),
+      Math.abs(xx - whole.inertia[0]!),
+      Math.abs(yy - whole.inertia[1]!),
+      Math.abs(zz - whole.inertia[2]!),
+      Math.abs(yz - whole.inertia[3]!),
+      Math.abs(zx - whole.inertia[4]!),
+      Math.abs(xy - whole.inertia[5]!),
     );
     const isInert: boolean = apart <= share * greatest;
     if (!isInert)
@@ -270,6 +278,9 @@ function isValidInertia(inertia: Float64Array): boolean {
   const zx: number = inertia[4]!;
   const xy: number = inertia[5]!;
   if (xx < 0 || yy < 0 || zz < 0) return false;
+  // An overflowing tensor cannot be normalized or decomposed into dyadic factors.
+  if (Math3.overflowsBinary64(Math.max(xx, yy, zz, Math.abs(yz), Math.abs(zx), Math.abs(xy))))
+    return false;
   const scale: number = Math.max(xx, yy, zz);
   if (scale === 0) return yz === 0 && zx === 0 && xy === 0;
   // Diagonal inertia (rods, plates, boxes): PSD is exact and triangle inequality is exact via FastTwoSum.

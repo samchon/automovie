@@ -8,4 +8,6 @@ description: Verifies motion declarations and their playback.
 | Task | Guide |
 | --- | --- |
 | Check a declaration across inputs and bodies | [Declaration checks](declarations.md) |
-| Check variation, contacts, interruptions and garment support | [Playback checks](playback.md) |
+| Check timing, contacts, outcomes and findings | [Performance checks](performance.md) |
+| Check manner selection, shifts, draws and tables | [Variation checks](variation.md) |
+| Inspect transitions, interruptions and garment support | [Playback checks](playback.md) |

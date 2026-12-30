@@ -19,13 +19,13 @@ export interface IAutoMoviePartOpening {
   readonly use: IAutoMoviePartUse;
 
   /**
-   * Public port name on `use` aligned to the wall-center cut plane at the opening's bottom
-   * midpoint, with `+Z` pointing toward the destination room or outdoors.
+   * Public port name on `use` aligned to the bare opening's bottom midpoint
+   * in the wall's centre plane, with `+Z` toward the destination room or outdoors.
    */
   readonly mount: string;
 
   /**
-   * Rectangle dimensions or ordered rim vertices `[x, y]` in wall-plane metres
+   * Rectangle or ordered rim vertices `[x, y]` in metres from the mount
    * (+X across, +Y up). Either winding is valid for an explicit rim.
    */
   readonly cut: IAutoMovieModelDeclaration.IBind<

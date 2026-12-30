@@ -57,12 +57,18 @@ export function measureInfluence(
     0,
     roots.length,
   );
+  const sample: NonNullable<Parameters<typeof prepareInfluences>[5]> = {
+    epoch: 0,
+    told: new Map(),
+  };
   // Each curve has a knot where a face enters, so a jump there is exact.
   const { influences, pushes, weigh, fill, assume } = prepareInfluences(
     PRODUCER,
     { bodies, laws, gravity, interval },
     told,
     0,
+    undefined,
+    sample,
   );
 
   const root: Float64Array = new Float64Array(FRAME);
@@ -152,6 +158,7 @@ export function measureInfluence(
     const pulls = parts ? new Map<number, number>() : null;
     const depths = entry ? new Map<number, number>() : null;
     const read = (second: number, out: Float64Array): void => {
+      ++sample.epoch;
       const placed: readonly Float64Array[] = place(second, reads);
       if (inside && within.length === 0) {
         const [link, depth] = inside(second, placed);
@@ -167,7 +174,10 @@ export function measureInfluence(
     };
     const readSigns: typeof law.signs = law.signs;
     const signs = readSigns &&
-      ((second: number, sign?: number) => readSigns(second, place(second, reads), sign));
+      ((second: number, sign?: number) => {
+        ++sample.epoch;
+        return readSigns(second, place(second, reads), sign);
+      });
     const first: number = Math.max(start, law.during.start);
     const known: number | undefined = partings.get(source);
     // An interval without a length still has its forces, held for a second.
@@ -209,8 +219,12 @@ export function measureInfluence(
       surrounded.set(source, (surrounded.get(source) ?? 0) + 1);
     }
     if (parts && known === undefined && last > first) {
-      const over = (second: number): number => pulls!.get(second) ??
-        parts.pull(second, place(second, reads)) - parts.most;
+      const over = (second: number): number => {
+        const saved = pulls!.get(second);
+        if (saved !== undefined) return saved;
+        ++sample.epoch;
+        return parts.pull(second, place(second, reads)) - parts.most;
+      };
       const second: number | null = over(first) > 0
         ? first
         : findRise(over, marks);
@@ -221,7 +235,12 @@ export function measureInfluence(
     }
     if (entry) {
       const second: number | null = findRise(
-        (one) => depths!.get(one) ?? -entry(one, place(one, reads)),
+        (one) => {
+          const saved = depths!.get(one);
+          if (saved !== undefined) return saved;
+          ++sample.epoch;
+          return -entry(one, place(one, reads));
+        },
         marks,
         ENTRY_EVENT_WIDTH,
       );
@@ -280,6 +299,7 @@ export function measureInfluence(
       { body, load, reads, law, place: readPlace, axes },
     ): readonly AutoMoviePhysicsInfluenceMeasuring.IPushed[] => {
       const { during: { start: second }, size, impulse, moment, statement } = law;
+      ++sample.epoch;
       const placed: readonly Float64Array[] = place(second, reads);
       const at = point!.fill(0);
       const frame = axesFrame!.fill(0);

@@ -201,8 +201,8 @@ test("Resolve wave prerequisites and isolate missing constraints in showcase mot
             id: "greet", body: "host", from: mark("start", delay), stood: START,
             toward: frame("guest", "head"), side: "right",
             signs: [
-              { sign: "wave", times: { arrives: 0.42, lasts: 0.15, back: null, passes: 2, cycle: 0.48, keep: 1 } },
-              { sign: "welcome", times: { arrives: 0.5, lasts: 0.8, back: 0.6, passes: 0, cycle: 0, keep: 1 } },
+              { sign: "wave", times: { arrives: 0.42, lasts: 0.15, back: null, passes: 2, cycle: 0.48, keep: 1, overlap: 0.2 } },
+              { sign: "welcome", times: { arrives: 0.5, lasts: 0.8, back: 0.6, passes: 0, cycle: 0, keep: 1, overlap: 0 } },
             ],
           }),
         ],

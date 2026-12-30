@@ -128,7 +128,7 @@ test("a novice sways as much more than an elite as was measured", (): void => {
 test("a combat blow varies delivery by skill table and aim by seed without changing statements outside manner.of", (): void => {
   const target: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0.7 };
   const bystanderTarget: IAutoMovieVector3 = { x: 1, y: 0.95, z: 0.5 };
-  const spread = { deviation: 0.015, most: 0.03 } as const;
+  const spread = { law: "normal", deviation: 0.015, most: 0.03 } as const;
   const playStrike = (skill: number, seed: number): IPlayedActs => playActs({
     seconds: 2,
     bodies: [
@@ -160,37 +160,35 @@ test("a combat blow varies delivery by skill table and aim by seed without chang
     ],
   });
 
-  const noviceSeed7A = playStrike(0, 7);
-  const noviceSeed7B = withStageCompiler.fresh(() => playStrike(0, 7));
-  const noviceSeed19 = playStrike(0, 19);
+  const novice = (seed: number) => {
+    const played = playStrike(0, seed);
+    const contact = played.second("hits/contact");
+    return { contact, tip: played.frame("arm", "tip", contact).position, other: played.frame("other", "tip", 0.5).position };
+  };
+  const noviceSeed7 = withStageCompiler.replay(7, novice);
+  const noviceSeed19 = withStageCompiler.replay(19, novice);
   const eliteSeed7 = playStrike(1, 7);
 
-  // Same seed and values repeat identically.
-  assert.equal(noviceSeed7A.second("hits/contact"), noviceSeed7B.second("hits/contact"));
-  const pos7A = noviceSeed7A.frame("arm", "tip", noviceSeed7A.second("hits/contact")).position;
-  const pos7B = noviceSeed7B.frame("arm", "tip", noviceSeed7B.second("hits/contact")).position;
-  assert.deepEqual(pos7A, pos7B);
-
   // Distinct skill value sets change the tabled delivery duration (0.45 s vs 0.30 s after 0.6 s preparation).
-  assert.ok(Math.abs(noviceSeed7A.second("hits/contact") - 1.05) <= TOLERANCE, `novice contact ${noviceSeed7A.second("hits/contact")}`);
+  assert.ok(Math.abs(noviceSeed7.contact - 1.05) <= TOLERANCE, `novice contact ${noviceSeed7.contact}`);
   assert.ok(Math.abs(eliteSeed7.second("hits/contact") - 0.9) <= TOLERANCE, `elite contact ${eliteSeed7.second("hits/contact")}`);
 
   // Different seed produces a distinct contact aim within the declared bound while keeping delivery time.
-  assert.ok(Math.abs(noviceSeed19.second("hits/contact") - 1.05) <= TOLERANCE);
-  const pos19 = noviceSeed19.frame("arm", "tip", noviceSeed19.second("hits/contact")).position;
-  const dx: number = pos7A.x - pos19.x;
-  const dy: number = pos7A.y - pos19.y;
-  assert.ok(Math.sqrt(dx * dx + dy * dy) > TOLERANCE, `two seeds must differ: ${JSON.stringify({ pos7A, pos19 })}`);
-  for (const pos of [pos7A, pos19]) {
+  assert.ok(Math.abs(noviceSeed19.contact - 1.05) <= TOLERANCE);
+  const pos7 = noviceSeed7.tip;
+  const pos19 = noviceSeed19.tip;
+  const dx: number = pos7.x - pos19.x;
+  const dy: number = pos7.y - pos19.y;
+  assert.ok(Math.sqrt(dx * dx + dy * dy) > TOLERANCE, `two seeds must differ: ${JSON.stringify({ pos7, pos19 })}`);
+  for (const pos of [pos7, pos19]) {
     assert.ok(Math.abs(pos.x - target.x) <= spread.most + TOLERANCE);
     assert.ok(Math.abs(pos.y - target.y) <= spread.most + TOLERANCE);
     assert.ok(Math.abs(pos.z - target.z) <= TOLERANCE);
   }
 
   // Statements outside manner.of do not change across seeds or skill value sets.
-  const otherA = noviceSeed7A.frame("other", "tip", 0.5).position;
-  assert.deepEqual(noviceSeed19.frame("other", "tip", 0.5).position, otherA);
-  assert.deepEqual(eliteSeed7.frame("other", "tip", 0.5).position, otherA);
+  assert.deepEqual(noviceSeed19.other, noviceSeed7.other);
+  assert.deepEqual(eliteSeed7.frame("other", "tip", 0.5).position, noviceSeed7.other);
 });
 
 test("a manner says how high a blow lands and how far a gait steps", (): void => {
@@ -215,7 +213,7 @@ test("a manner says how high a blow lands and how far a gait steps", (): void =>
       AutoMovieMotionLegs.go({
         id: "walks", from: STAGE_START, body: "walker", trunk: onPart("walker"),
         feet: { foot0: 0, foot1: 0.5, foot2: 0.5, foot3: 0, foot4: 0, foot5: 0.5 }, passes: 1,
-        stride: { z: tabled("stride", 0.12, 0.16) }, period: 2, duty: 0.75, lift: 0.02, sinks: 0.03, near: 0.015,
+        stride: { x: 0, z: tabled("stride", 0.12, 0.16) }, period: 2, duty: 0.75, lift: 0.02, sinks: 0.03, near: 0.015,
       }),
       AutoMovieMotionVariation.manner({ id: "arm way", location: here(), body: "arm", during: during(STAGE_START, null), values: [{ name: "height", value }] }),
       AutoMovieMotionVariation.manner({ id: "leg way", location: here(), body: "walker", during: during(STAGE_START, null), values: [{ name: "stride", value }] }),
@@ -246,7 +244,7 @@ test("a locomotion gait varies pass period by skill table without changing state
     statements: [
       AutoMovieMotionLegs.go({
         id: "walks", from: STAGE_START, body: "walker", trunk: onPart("walker"),
-        feet: tripods, passes: 1, stride: { z: 0.16 },
+        feet: tripods, passes: 1, stride: { x: 0, z: 0.16 },
         period: { type: "table", by: "skill", rows: [{ at: 0, value: 2.2 }, { at: 1, value: 1.8 }] },
         duty: 0.75, lift: 0.02, sinks: 0.03, near: 0.015,
       }),
@@ -284,7 +282,7 @@ test.each(["occurrence", "body"] as const)("a locomotion gait varies pass period
     statements: [
       AutoMovieMotionLegs.go({
         id: "walks", from: STAGE_START, body: "walker", trunk: onPart("walker"),
-        feet: tripods, passes: 1, stride: { z: 0.16 },
+        feet: tripods, passes: 1, stride: { x: 0, z: 0.16 },
         period: { type: "drawn", law: "normal", mean: 2, deviation: 0.12, most: 0.2, per, key: "cadence" },
         duty: 0.75, lift: 0.02, sinks: 0.03, near: 0.015,
       }),
@@ -299,20 +297,22 @@ test.each(["occurrence", "body"] as const)("a locomotion gait varies pass period
     ],
   });
 
-  const seed7A = playBySeed(7);
-  const seed7B = withStageCompiler.fresh(() => playBySeed(7));
-  const seed19 = playBySeed(19);
-  assert.equal(seed7A.second("walks/end"), seed7B.second("walks/end"));
-  assert.ok(Math.abs(seed7A.second("walks/end") - seed19.second("walks/end")) > TOLERANCE, `two seeds must differ: ${seed7A.second("walks/end")} vs ${seed19.second("walks/end")}`);
-  for (const run of [seed7A, seed19]) {
-    const end = run.second("walks/end");
+  const finish = (seed: number) => {
+    const played = playBySeed(seed);
+    const end = played.second("walks/end");
+    return { end, walker: played.frame("walker", null, end).position, other: played.frame("other", "tip", 0.5).position };
+  };
+  const seed7 = withStageCompiler.replay(7, finish);
+  const seed19 = withStageCompiler.replay(19, finish);
+  assert.ok(Math.abs(seed7.end - seed19.end) > TOLERANCE, `two seeds must differ: ${seed7.end} vs ${seed19.end}`);
+  for (const { end, walker } of [seed7, seed19]) {
     assert.ok(end >= 1.5 * 1.8 - TOLERANCE && end <= 1.5 * 2.2 + TOLERANCE, `drawn end within bound: ${end}`);
-    assert.ok(Math.abs(run.frame("walker", null, end).position.z - 0.24) <= 0.02);
+    assert.ok(Math.abs(walker.z - 0.24) <= 0.02);
   }
-  assert.deepEqual(seed19.frame("other", "tip", 0.5).position, seed7A.frame("other", "tip", 0.5).position);
+  assert.deepEqual(seed19.other, seed7.other);
 });
 
-test("five variation plays reuse one drawn and one table act per body and replay the first seed in a fresh session", (): void => {
+test("six variation plays reuse one drawn and one table act per body and replay both seeds in fresh sessions", (): void => {
   const built = { named: [] as string[], beside: [] as string[] };
   const bodies = { named: 0, beside: 0 };
   const waits = { named: [] as number[], beside: [] as number[] };
@@ -347,14 +347,16 @@ test("five variation plays reuse one drawn and one table act per body and replay
   });
   assert.deepEqual(bodies, { named: 1, beside: 1 });
   assert.deepEqual(built, { named: ["drawn", "table"], beside: ["drawn", "table"] });
-  assert.deepEqual(waits.beside, [1, 1, 1, 1, 1]);
-  assert.equal(waits.named.length, 5);
+  assert.deepEqual(waits.beside, [1, 1, 1, 1, 1, 1]);
+  assert.equal(waits.named.length, 6);
   assert.equal(waits.named[1], waits.named[0]);
   assert.notEqual(waits.named[2], waits.named[0]);
-  assert.deepEqual(waits.named.slice(3), [0.875, 1.125]);
-  assert.equal(sessions.length, 5);
-  assert.ok(sessions[0] && sessions[1] && sessions[0] !== sessions[1]);
-  for (const session of sessions.slice(2)) assert.equal(session, sessions[0]);
+  assert.equal(waits.named[3], waits.named[2]);
+  assert.deepEqual(waits.named.slice(4), [0.875, 1.125]);
+  assert.equal(sessions.length, 6);
+  assert.ok(sessions[0] && sessions[1] && sessions[3]);
+  assert.equal(new Set([sessions[0], sessions[1], sessions[3]]).size, 3);
+  for (const index of [2, 4, 5]) assert.equal(sessions[index], sessions[0]);
 });
 
 test("two statements on one body share a body draw and draw separately per occurrence", (): void => {

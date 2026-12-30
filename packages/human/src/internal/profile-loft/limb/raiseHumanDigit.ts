@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryIllinois,
-  AutoMovieGeometryMath,
   AutoMovieGeometryUnitStepOperations as U,
   AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
@@ -8,6 +7,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
+import { turnHumanSection } from "./turnHumanSection";
 
 /** Directions round a section from which its middle is read. */
 const TURNS: readonly number[] = Array.from({ length: 12 }, (_, i) => 30 * i);
@@ -44,6 +44,8 @@ export function raiseHumanDigit(
   const release = back && crest
     ? Math.max(band.to, back.start + (crest.to - back.start) / 4)
     : band.to;
+  const supports: readonly number[] | undefined = back
+    ? [...(digit.supports ?? []), back.start, release] : digit.supports;
   /** Share of its way under the skin of the base that a section has gone. */
   const under = (place: number): number => {
     const t = (place - band.from) / (band.to - band.from);
@@ -74,13 +76,17 @@ export function raiseHumanDigit(
     // ESTIMATE: cover that gap before the cap, with half the root depth in reserve.
     // The toe still leaves the web at its own sides and keeps its sole.
     const extra = dorsal > 0 ? dorsal * Math.max(0, gap + burial / 2 - sink) : 0;
-    return V.sub(point, V.scale(base.bearing(point, level).out, sink + extra));
+    if (sink === 0 && extra === 0) return point;
+    const out = base.bearing(point, level).out;
+    const down = sink + extra;
+    if (base.offset) return base.offset(point, V.scale(out, -down));
+    return [point[0] - out[0] * down, point[1] - out[1] * down, point[2] - out[2] * down];
   };
   const bare = (place: number, direction: number): AutoMovieVector3Tuple => {
     const share = under(place);
     const skin = digit.at(place, direction);
-    if (!back) return press(skin, share);
-    const up = Math.max(0, AutoMovieGeometryMath.sin(direction * Math.PI / 180));
+    if (!back || place >= Math.max(release, crest!.to)) return press(skin, share);
+    const up = Math.max(0, turnHumanSection(direction).sin);
     if (up === 0) return press(skin, share);
     const point = back.lift(skin, place, up);
     if (place >= release || burial <= 0) return press(point, share);
@@ -88,7 +94,7 @@ export function raiseHumanDigit(
     return press(point, share, up * up * cover);
   };
   const root: number | undefined = round.find((end) => end.to < end.from)?.from;
-  if (root === undefined) return { ...digit, at: bare };
+  if (root === undefined) return { ...digit, supports, at: bare };
   // Every closing section draws the same pressed root at its own scale.
   // Its twelve centre bearings also occur on the sections themselves.
   const points = new Map<number, AutoMovieVector3Tuple>();
@@ -111,6 +117,7 @@ export function raiseHumanDigit(
   const left: number = 1 - under(root);
   return {
     ...digit,
+    supports,
     at: (place, direction) => {
       if (place > root) return bare(place, direction);
       if (place === root) return atRoot(direction);
@@ -126,10 +133,12 @@ export function raiseHumanDigit(
           share: left > 0 ? 1 - (1 - under(place)) / left : 1,
         };
       }
-      const closed: AutoMovieVector3Tuple = V.add(
-        row.centre,
-        V.scale(V.sub(atRoot(direction), middle), row.scale),
-      );
+      const start = atRoot(direction);
+      const closed: AutoMovieVector3Tuple = [
+        row.centre[0] + (start[0] - middle[0]) * row.scale,
+        row.centre[1] + (start[1] - middle[1]) * row.scale,
+        row.centre[2] + (start[2] - middle[2]) * row.scale,
+      ];
       return press(closed, row.share);
     },
   };
@@ -159,10 +168,36 @@ function leadBack(
   let top: AutoMovieVector3Tuple = digit.at(start, BACK);
   let bestPlace: number = base.placeOf(top) ?? base.reach.to;
   let least: number = Math.abs(bestPlace - last);
+  let before: number = start;
+  let previous: number = bestPlace;
   for (let i: number = 1; i <= PLACES; ++i) {
     const place: number = crest.from + (crest.to - crest.from) * i / PLACES;
     const point: AutoMovieVector3Tuple = digit.at(place, BACK);
     const onBase: number = base.placeOf(point) ?? base.reach.to;
+    // Refine the first bracket on the actual lifted axis. An oblique
+    // metatarsal can meet the cap between two sample stations. Use
+    // physical distance along the base for the same tolerance as the
+    // subsequent height fit. Keep the nearest sample on a missed ray.
+    if ((previous < last) !== (onBase < last)) {
+      const origin: AutoMovieVector3Tuple = base.frame(last).origin;
+      const gap = (at: number): number => {
+        const projected: number = base.placeOf(digit.at(at, BACK)) ?? base.reach.to;
+        return Math.sign(projected - last) * V.distance(base.frame(projected).origin, origin);
+      };
+      const crossing: number | null = AutoMovieGeometryIllinois.root(gap, before, place, LEVEL, ROUNDS);
+      if (crossing !== null) {
+        const candidate = digit.at(crossing, BACK);
+        const station = base.placeOf(candidate);
+        if (station !== null && Math.abs(station - last) <= least && Math.abs(station - last) <= Math.abs(onBase - last)) {
+          start = crossing;
+          top = candidate;
+          bestPlace = station;
+          break;
+        }
+      }
+    }
+    before = place;
+    previous = onBase;
     const distance: number = Math.abs(onBase - last);
     if (distance < least) {
       start = place;
@@ -170,6 +205,7 @@ function leadBack(
       bestPlace = onBase;
       least = distance;
     }
+    if (least === 0) break;
   }
   // A crest ending at its nearest section has no room to fall back to
   // the digit. Preserve the original skin throughout that interval.
@@ -177,7 +213,14 @@ function leadBack(
   // Measure the base's dorsal height at this digit's own forefoot exit rather than extrapolating to the distal cap.
   const atBase: number = Math.min(last, bestPlace);
   const { front }: ReturnType<IHumanLimbTube["frame"]> = digit.frame(start);
-  const over = (way: number): number => base.over(V.add(top, V.scale(front, way)), atBase);
+  // The digit and the base have independent ground slopes. Solve
+  // on the same transported radial line used by the dorsal loft.
+  const placeBack = (point: AutoMovieVector3Tuple, direction: AutoMovieVector3Tuple, way: number): AutoMovieVector3Tuple => {
+    if (way === 0) return point;
+    const delta = V.scale(direction, way);
+    return digit.offset ? digit.offset(point, delta) : V.add(point, delta);
+  };
+  const over = (way: number): number => base.over(placeBack(top, front, way), atBase);
   // A back that stands out of the base comes down to it, by less than its own mean radius. One that passes beside the base keeps its own way.
   const [low, high]: readonly [number, number] = over(0) > 0 ? [-digit.girdle, 0] : [0, base.girdle];
   const rise: number | null = AutoMovieGeometryIllinois.root(over, low, high, LEVEL, ROUNDS);
@@ -191,7 +234,7 @@ function leadBack(
     lift: (point, place, up) => {
       if (place >= crest.to || lift === 0) return point;
       const share = 1 - U.smoothstepBetween(start, crest.to, place);
-      return V.add(point, V.scale(digit.frame(place).front, lift * share * up * up));
+      return placeBack(point, digit.frame(place).front, lift * share * up * up);
     },
   };
 }

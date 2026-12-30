@@ -28,6 +28,8 @@ import { spanOf } from "../internal/test/trial/spanOf";
 import { turnBy } from "../internal/test/trial/turnBy";
 import { AutoMovieKinematicsMotionAddition } from "./AutoMovieKinematicsMotionAddition";
 import { AutoMovieKinematicsMotionFolding } from "./AutoMovieKinematicsMotionFolding";
+import { AutoMovieKinematicsPoseJoining } from "./AutoMovieKinematicsPoseJoining";
+import { AutoMovieKinematicsPoseSolve } from "./AutoMovieKinematicsPoseSolve";
 
 describe("Additions on frames over a finished movement", (): void => {
   const END: number = 4;
@@ -392,5 +394,54 @@ describe("Additions on frames over a finished movement", (): void => {
     assert.deepEqual(raised.value, []);
     assert.deepEqual((raised.warnings ?? []).map(({ segments, kind }) => [segments, kind]), [[["statements", stated.numbers.get("sways")], "conflict"]]);
     near(raised.warnings![0]!.value as number, LIFT, stated.staging.staging.tolerance.distance, "missing lift");
+  });
+
+  test("raise reuses bound pose rig layouts across keys and matches fresh/edit/restore parity", (): void => {
+    const stated = build(true);
+    const bindSpy = vi.spyOn(AutoMovieKinematicsPoseSolve, "bind");
+    const solveSpy = vi.spyOn(AutoMovieKinematicsPoseSolve, "solve");
+    const keys = [0.5, 1, 1.5, 2, 2.5, 3, 3.5];
+    let base: Raised;
+    try {
+      base = raise(stated, [], keys, [], ...pulseOf(LIFT));
+      // Bound solver is constructed once per raise() call and unbound solve() is never called directly.
+      assert.equal(bindSpy.mock.calls.length, 1);
+      assert.deepEqual(bindSpy.mock.calls[0], [{ kept: true }]);
+      assert.equal(solveSpy.mock.calls.length, 0);
+    } finally {
+      bindSpy.mockRestore();
+      solveSpy.mockRestore();
+    }
+    // Compare against fresh baseline, edited lift, and restored lift parity.
+    const fresh = raise(stated, [], keys, [], ...pulseOf(LIFT));
+    assert.ok(base.success && fresh.success);
+    assert.deepEqual(base.value, fresh.value);
+    const edited = raise(stated, [], keys, [], ...pulseOf(LIFT * 0.5));
+    assert.ok(edited.success);
+    assert.notDeepEqual(edited.value, fresh.value);
+    const restored = raise(stated, [], keys, [], ...pulseOf(LIFT));
+    assert.deepEqual(restored.value, fresh.value);
+
+    // Localized refinement wave skips already-converged outer spans when calling PoseJoining.join.
+    const joinSpy = vi.spyOn(AutoMovieKinematicsPoseJoining, "join");
+    try {
+      const localPulse = (second: number): number => {
+        const u = Math.max(0, 1 - 4 * (second - 1.5) * (second - 1.5));
+        return -0.2 * u * u;
+      };
+      const localSpeed = (second: number): number => {
+        const d = second - 1.5;
+        const u = Math.max(0, 1 - 4 * d * d);
+        return u > 0 ? 3.2 * d * u : 0;
+      };
+      const localized = raise(stated, [], [0.5, 1, 2, 2.5, 3, 3.5], [], localPulse, localSpeed);
+      assert.ok(localized.success);
+      const waveKnotCounts = joinSpy.mock.calls.map(([arg]) => arg.knots.length);
+      const finalCount = waveKnotCounts.at(-1)!;
+      assert.ok(waveKnotCounts.length >= 2);
+      assert.ok(waveKnotCounts.slice(0, -1).some((n) => n < finalCount), `wave counts ${JSON.stringify(waveKnotCounts)}`);
+    } finally {
+      joinSpy.mockRestore();
+    }
   });
 });

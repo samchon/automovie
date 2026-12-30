@@ -7,9 +7,8 @@ import type {
 
 import {
   acosBinary64,
-  cosBinary64,
   hypotBinary64,
-  sinBinary64,
+  writeSineCosine,
 } from "../binary64/binary64Operations";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
@@ -39,7 +38,9 @@ export function prepareRouteBody(
   ground: IRouteGround,
   spacing: number,
 ): IRouteBody {
-  const { contacts, step, slope, gap } = body;
+  const { step, slope, gap } = body;
+  const contacts: IAutoMovieEnvironmentPlanPoint[] = body.contacts.map(({ x, z }) => ({ x, z }));
+  const facing: Float64Array = new Float64Array(2);
   const cores: readonly ISeparationCore[] = body.shapes.map(
     prepareSeparationCore,
   );
@@ -106,7 +107,8 @@ export function prepareRouteBody(
     course: number,
     turn: number | null,
   ): IRouteStand {
-    const sin: number = sinBinary64(pose.heading), cos: number = cosBinary64(pose.heading);
+    writeSineCosine(pose.heading, facing, 0);
+    const sin: number = facing[0]!, cos: number = facing[1]!;
     let breach: IRouteBreach | null = null;
     function miss(
       limit: IRouteBreach["limit"],
@@ -119,14 +121,23 @@ export function prepareRouteBody(
     }
     // A turn on the spot goes no way.
     const goes: boolean = from !== null && turn !== null;
-    const goesX: number = goes ? sinBinary64(pose.heading + course) : 0;
-    const goesZ: number = goes ? cosBinary64(pose.heading + course) : 0;
+    let goesX: number = 0, goesZ: number = 0;
+    let directed: boolean = false;
+    function direction(): void {
+      if (!goes || directed) return;
+      writeSineCosine(pose.heading + course, facing, 0);
+      goesX = facing[0]!;
+      goesZ = facing[1]!;
+      directed = true;
+    }
     function follow(under: number): void {
       const onward: IAutoMovieEnvironmentPlanPoint | null = goes && under >= 0
         ? ground.onward(under)
         : null;
       if (onward === null) return;
+      direction();
       const along: number = goesX * onward.x + goesZ * onward.z;
+      if (along >= 0) return;
       miss(
         "direction",
         -along * spacing,
@@ -163,6 +174,7 @@ export function prepareRouteBody(
       }
       if (before !== null) {
         // The way of the contact: the body's own, and its turn about the origin.
+        direction();
         const way: number = turn === null ? 0 : 1, spin: number = turn === null ? 1 : turn;
         const wayX: number = way * goesX + spin * (z - pose.z);
         const wayZ: number = way * goesZ - spin * (x - pose.x);
@@ -189,9 +201,9 @@ export function prepareRouteBody(
         { x, z, height: expected, slopeX: 0, slopeZ: 0, ground: -1 };
     }
 
-    const half: number = pose.heading / 2;
-    const halfSin: number = sinBinary64(half);
-    const halfCos: number = cosBinary64(half);
+    writeSineCosine(pose.heading / 2, facing, 0);
+    const halfSin: number = facing[0]!;
+    const halfCos: number = facing[1]!;
     if (singleCentered) {
       const y: number = feet[0]!.height;
       return {

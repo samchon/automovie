@@ -25,36 +25,36 @@ export function longGunReceiver(
   matter: IObjectPart.Matter,
 ): Record<string, IObjectPart.IPiece> {
   const { back, front, top } = span;
-  const w: number = 0.5 * build.receiverWidth;
-  const low: number = -0.5 * build.receiverHeight;
+  const w: Measure = times(0.5, build.receiverWidth);
+  const low: Measure = times(-0.5, build.receiverHeight);
   const block = (
-    [left, right]: readonly [number, number],
+    [left, right]: readonly [Measure, Measure],
     [bottom, upper]: readonly [Measure, Measure],
     end: Measure = front,
   ): IObjectPart.IPiece =>
-    boxPiece([right - left, less(upper, bottom), less(end, back)], {
+    boxPiece([less(right, left), less(upper, bottom), less(end, back)], {
       matter,
-      at: [0.5 * (left + right), times(0.5, plus(upper, bottom)), times(0.5, plus(end, back))],
+      at: [times(0.5, plus(left, right)), times(0.5, plus(upper, bottom)), times(0.5, plus(end, back))],
     });
   switch (type) {
     case "solid":
-      return { receiver: block([-w, w], [low, top]) };
+      return { receiver: block([times(-1, w), w], [low, top]) };
     case "block": {
       const c: number = breech.radius;
       return {
-        "receiver-over": block([-w, w], [c, top]),
-        "receiver-under": block([-w, w], [low, -c]),
-        "receiver-left": block([c, w], [-c, c]),
-        "receiver-side": block([-w, -c], [-c, c], less(front, breech.port)),
+        "receiver-over": block([times(-1, w), w], [c, top]),
+        "receiver-under": block([times(-1, w), w], [low, times(-1, c)]),
+        "receiver-left": block([c, w], [times(-1, c), c]),
+        "receiver-side": block([times(-1, w), times(-1, c)], [times(-1, c), c], less(front, breech.port)),
       };
     }
     case "bolt": {
-      const well: number = 0.5 * bolt.stack;
+      const well: Measure = times(0.5, bolt.stack);
       return {
-        "receiver-left": block([bolt.radius, w], [-bolt.radius, top]),
-        "receiver-keel-left": block([well, w], [low, -bolt.radius]),
-        "receiver-keel-right": block([-w, -well], [low, -bolt.radius]),
-        "receiver-floor": block([-well, well], [low, -bolt.floor]),
+        "receiver-left": block([bolt.radius, w], [times(-1, bolt.radius), top]),
+        "receiver-keel-left": block([well, w], [low, times(-1, bolt.radius)]),
+        "receiver-keel-right": block([times(-1, w), times(-1, well)], [low, times(-1, bolt.radius)]),
+        "receiver-floor": block([times(-1, well), well], [low, times(-1, bolt.floor)]),
       };
     }
   }

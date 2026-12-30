@@ -55,6 +55,51 @@ function inspect(compiler: AutoMovieCompiler, environment: IAutoMovieCompiledEnv
   return { faces, area, sights: sights.value, graph: graph.value, layers: layers.value };
 }
 
+test("a prepared door keeps its model, sight findings and path selection beyond the session", () => {
+  const work: string[] = [];
+  const prepared = (() => {
+    using compiler = new AutoMovieCompiler({
+      capacity: 0,
+      observe({ type, name }) { if (type === "execute") work.push(name); },
+    });
+    const rest = place(compiler);
+    const api = compiler.environment;
+    const foreign = api.preparePose!({ ...rest }, [DOOR]);
+    const paths = [DOOR];
+    const read = api.preparePose!(rest, paths);
+    paths.pop();
+    assert.ok(compiler.update({ ...YARD, sights: [] }).success);
+    assert.deepEqual(api.sights("yard").value, []);
+    return { api, read, foreign };
+  })();
+  const before = work.length;
+  const refused = prepared.foreign({ states: [state(90, 0)] });
+  assert.ok(!refused.success && refused.value === null);
+  assert.equal(refused.errors[0]!.kind, "reference");
+  using fresh = new AutoMovieCompiler();
+  const rest = place(fresh);
+  const changed = [state(90, 0)];
+  for (const angle of [0, 90, 60, 30, 0]) {
+    changed[0] = state(angle, 0);
+    const actual = prepared.read({ states: changed });
+    const expected = fresh.environment.pose({ environment: rest, states: changed });
+    assert.deepEqual(actual, expected);
+    assert.ok(actual.value && expected.value);
+    assert.deepEqual(prepared.api.sights(actual.value), fresh.environment.sights(expected.value));
+    assert.deepEqual(prepared.api.display(actual.value), fresh.environment.display(expected.value));
+    assert.deepEqual(prepared.api.collisionWorld(actual.value), fresh.environment.collisionWorld(expected.value));
+    if (!actual.success) Reflect.set(actual.errors[0]!, "reason", "changed by caller");
+  }
+  const partial = prepared.read({
+    states: [state(60, 0), { ...state(90, 0), path: ["r1", ...SALOON] }],
+    released: ["unknown"],
+  });
+  assert.ok(!partial.success && partial.value);
+  assert.deepEqual(partial.errors.map((row) => row.segments), [["states", 1, "path"], ["released", 0]]);
+  assert.equal(partial.value.key, fresh.environment.pose({ environment: rest, states: [state(60, 0)] }).value!.key);
+  assert.equal(work.length, before);
+});
+
 test("retains named saloon poses and keyed sight answers across seeks and edits", () => {
   const layouts: string[] = [];
   using compiler = new AutoMovieCompiler({

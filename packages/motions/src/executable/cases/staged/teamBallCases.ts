@@ -77,7 +77,7 @@ function spiked(side: AutoMovieBodySide): IStagedCase {
   return companyCase(named("volleyballSpike", side), {
     seconds: 3.2, persons: [{ id: "a", moves: true }], things: () => [ballAct.ball("volleyball")],
     does: () => [
-      jumpWay({ flight: 0.5 }),
+      jumpWay({ flight: 0.5, ahead: 0 }),
       ...overhead(side, { meets: place(0.2, 2.3, 0.42), toward: v(0, -0.45, 0.89), leaves: 15, through: place(0.02, 1.55, 0.55), waits: true, preparation: at("goes/takeoff"), delivery: at("goes/air") }),
       seen.moved(onPart("a"), "goes/still", "hit/contact", { least: limbs.leg(0.216) }, AXES.up), seen.moved(`${side}Palm`, "hit/contact", "hit/finish", { most: limbs.arm(-0.345) }, AXES.up), ballAct.LANDS,
     ],
@@ -119,7 +119,7 @@ function block(): IStagedCase {
   return companyCase("sport-ball-volleyballBlock", {
     seconds: 3.2, persons: [{ id: "a", moves: true }],
     does: () => [
-      jumpWay({ flight: 0.5 }),
+      jumpWay({ flight: 0.5, ahead: 0 }),
       ...SIDES.flatMap((side) => {
         const { place } = sidedOf(side);
         const palm = `${side}Palm`;

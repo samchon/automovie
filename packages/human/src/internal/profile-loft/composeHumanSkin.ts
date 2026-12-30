@@ -3,8 +3,8 @@ import type { IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 
 import type { IHumanSkinNode } from "./IHumanSkinNode";
 import type { IHumanSkinSketch } from "./IHumanSkinSketch";
-import { HUMAN_TRUNK_FORM } from "./limb/HUMAN_TRUNK_FORM";
-import { measureHumanFingerGap } from "./measureHumanFingerGap";
+import { prepareHumanJoinWidths } from "./prepareHumanJoinWidths";
+import { resolveSketchPlaces } from "./shared-topology/resolveSketchPlaces";
 
 /** The plane between left and right, and the place of a left part on the right side. */
 const MIDDLE: AutoMovieGeometryLoftAssembly.IPlane = {
@@ -15,26 +15,8 @@ const RIGHT: AutoMovieGeometryLoftAssembly.IPlace = AutoMovieGeometryLoftAssembl
   MIDDLE,
 );
 
-/** Common place on the form, in bones from the pelvis. */
-const NOTCH: number = HUMAN_TRUNK_FORM.stations.find(
-  ({ level }) => level === "suprasternale",
-)!.place;
-
-/**
- * Minimum local blend cell share supported by `AutoMovieGeometryLoftAssembly.IBlend.detail`
- * (`COARSE.parting = 1/4`). Transitions down to this fraction of the part's sampling cell size
- * are resolved locally along the active blend boundary without widening the physical join.
- */
-const MIN_LOCAL_BLEND_SHARE: number = 1 / 4;
-
 type Side = "left" | "right" | "both";
-
-interface IMeasuredWidth {
-  readonly requested: number;
-  readonly effective: number;
-  readonly detail: number | undefined;
-  readonly notes: readonly IAutoMovieConstructionDiagnostic[];
-}
+type IMeasuredWidth = ReturnType<ReturnType<typeof prepareHumanJoinWidths>>;
 
 /**
  * Set the sketches of one person into the tree of their joins, with every width in millimetres.
@@ -42,17 +24,20 @@ interface IMeasuredWidth {
  * Each unilateral join measures only its own side so a narrower right part cannot shift the
  * physical left surface. When a central join meets an independent zero-radius pair whose sides
  * have different breadths, it splits into left and right joins with each side's own width while
- * keeping genuinely bilateral pair joins coupled. When a join's requested physical width is narrower
- * than a part's sampling cell size, transitions down to one quarter of a cell are resolved locally
- * via `IBlend.detail` without widening; narrower requests stay clamped to that local refinement floor
- * and emit an explicit finding.
+ * keeping genuinely bilateral pair joins coupled. A measured round normally spans one
+ * cell, or a quarter cell with local refinement via `IBlend.detail`. Where a finger gap
+ * is narrower still, preserve the opening and report the unresolved sampling floor.
  *
  * @param sketches Every part that the assembly names. A paired part is the left one, and
  *   its reflection is the right one unless a part of its name with `.right` stands beside it.
  * @returns The tree, the plane across which it is its own reflection if it is, the names of the
  *   parts in it, and any findings for joins narrower than their sampling grid.
  */
-export function composeHumanSkin(assembly: IHumanSkinNode, sketches: Readonly<Record<string, IHumanSkinSketch>>): {
+export function composeHumanSkin(
+  assembly: IHumanSkinNode,
+  sketches: Readonly<Record<string, IHumanSkinSketch>>,
+  measureWidth: ReturnType<typeof prepareHumanJoinWidths> = prepareHumanJoinWidths(sketches),
+): {
   readonly tree: AutoMovieGeometryLoftAssembly.INode;
   readonly mirror: AutoMovieGeometryLoftAssembly.IPlane | undefined;
   readonly used: ReadonlySet<string>;
@@ -73,60 +58,6 @@ export function composeHumanSkin(assembly: IHumanSkinNode, sketches: Readonly<Re
     return part;
   };
   const right = (name: string): string => `${name}.right`;
-  const sideNames = (name: string, side: Side): readonly string[] => {
-    if (side === "left") return [name];
-    if (side === "right") return [sketches[right(name)] ? right(name) : name];
-    return sketches[right(name)] ? [name, right(name)] : [name];
-  };
-  const measureWidth = (
-    radius: IHumanSkinNode.IBlend["radius"],
-    side: Side,
-  ): IMeasuredWidth => {
-    if (typeof radius === "number")
-      return { requested: radius, effective: radius, detail: undefined, notes: [] };
-    const gap = (rightHand: boolean): number => measureHumanFingerGap(
-      radius.of.map((name) => find(rightHand && sketches[right(name)] ? right(name) : name)),
-    );
-    const limit = !radius.fingerWebs ? Infinity
-      : side === "both" ? Math.min(gap(false), gap(true)) : gap(side === "right");
-    let requested: number = Infinity;
-    let effective: number = Infinity;
-    let localDetail: number | undefined;
-    let clampedBy: {
-      readonly node: string;
-      readonly requested: number;
-      readonly detail: number;
-      readonly floor: number;
-    } | null = null;
-    for (const base of radius.of)
-      for (const name of sideNames(base, side)) {
-        const { half, detail } = find(name);
-        if (half === undefined)
-          throw new RangeError(`A join is measured by a part without a breadth: ${name}`);
-        const width = radius.share * half;
-        const physical: number = Math.min(width, limit);
-        if (physical < requested) requested = physical;
-        // Conservative local blend refinement resolves transitions down to 1/4 of the part's
-        // sampling cell size; narrower requests stay clamped to that local floor and emit a finding.
-        const floor: number = MIN_LOCAL_BLEND_SHARE * detail;
-        const widened: number = width > 0 ? Math.max(floor, physical) : 0;
-        if (widened < effective) {
-          effective = widened;
-          localDetail = width > 0 && widened < detail ? widened : undefined;
-          clampedBy = width > 0 && floor > physical
-            ? { node: name, requested: physical, detail, floor }
-            : null;
-        }
-      }
-    const widthNotes: IAutoMovieConstructionDiagnostic[] = clampedBy
-      ? [{
-          node: clampedBy.node,
-          contract: "each join is resolved by the sampling grid",
-          detail: `The requested join width of ${clampedBy.requested.toFixed(4)} mm is narrower than the ${clampedBy.floor.toFixed(4)} mm local refinement floor (1/4 of ${clampedBy.detail.toFixed(4)} mm cell size of ${clampedBy.node}); widened to ${clampedBy.floor.toFixed(4)} mm to avoid aliasing.`,
-        }]
-      : [];
-    return { requested, effective, detail: localDetail, notes: widthNotes };
-  };
   const independentPairChild = (
     node: IHumanSkinNode,
   ): { readonly left: IHumanSkinNode; readonly right: IHumanSkinNode } | null => {
@@ -139,10 +70,12 @@ export function composeHumanSkin(assembly: IHumanSkinNode, sketches: Readonly<Re
       node.children.length >= 2 &&
       node.children.every((child) => typeof child !== "string" && child.type === "pair" && child.radius === 0)
     ) {
-      const unwrapped: readonly IHumanSkinNode[] = node.children.map((child) =>
-        (child as IHumanSkinNode.IPair).child,
-      );
-      const branch: IHumanSkinNode = { type: "difference", radius: 0, children: unwrapped };
+      // Split only the stock. Both pinnae still shield the head from
+      // each hollow, even for a displaced or asymmetric ear drawing.
+      const stock: IHumanSkinNode = (node.children[0] as IHumanSkinNode.IPair).child;
+      const branch: IHumanSkinNode = {
+        type: "difference", radius: 0, children: [stock, ...node.children.slice(1)],
+      };
       return { left: branch, right: branch };
     }
     return null;
@@ -287,7 +220,7 @@ function areReflectedSubtrees(
  * sweeps (such as lips/lipSlit where `start = reflect(end)`, `rows[r] = reflect(rows[n - 1 - r])`,
  * and `turns` match across mirrored rows).
  */
-function isSelfSymmetricSketch(sketch: AutoMovieGeometryLoftAssembly.ISketch): boolean {
+export function isSelfSymmetricSketch(sketch: AutoMovieGeometryLoftAssembly.ISketch): boolean {
   const { start, end, rows, corners, turns } = sketch;
   if (rows.length === 0) return false;
   const pointReflected = (
@@ -305,35 +238,22 @@ function isSelfSymmetricSketch(sketch: AutoMovieGeometryLoftAssembly.ISketch): b
   if (tipsOnMidplane) {
     const firstRow = rows[0]!;
     const m: number = firstRow.length;
-    const mirrorOf: Int32Array = new Int32Array(m).fill(-1);
-    let ringInvolutionOk: boolean = m > 0;
-    for (let i: number = 0; i < m && ringInvolutionOk; ++i) {
-      let partner: number = -1;
-      for (let j: number = 0; j < m; ++j) {
-        if (pointReflected(firstRow[i]!, firstRow[j]!)) {
-          partner = j;
-          break;
-        }
-      }
-      if (partner < 0) ringInvolutionOk = false;
-      else mirrorOf[i] = partner;
-    }
-    if (ringInvolutionOk) {
-      for (let i: number = 0; i < m; ++i) {
-        if (mirrorOf[mirrorOf[i]!] !== i) {
-          ringInvolutionOk = false;
-          break;
-        }
-      }
-    }
-    for (let r: number = 1; r < rows.length && ringInvolutionOk; ++r) {
+    // A reflected closed ring reverses its traversal. One counterpart
+    // determines every edge and its mate. An unordered point permutation
+    // could pass a coordinate check while connecting different neighbours.
+    const mirrorOf = new Int32Array(m);
+    const offset = firstRow.findIndex((point) => pointReflected(firstRow[0]!, point));
+    let ringInvolutionOk = offset >= 0;
+    for (let i = 0; i < m; ++i) mirrorOf[i] = (offset + m - i) % m;
+    for (let r: number = 0; r < rows.length && ringInvolutionOk; ++r) {
       const row = rows[r]!;
       if (row.length !== m) {
         ringInvolutionOk = false;
         break;
       }
       for (let i: number = 0; i < m; ++i) {
-        if (!pointReflected(row[i]!, row[mirrorOf[i]!]!)) {
+        const partner = mirrorOf[i]!;
+        if (partner >= i && !pointReflected(row[i]!, row[partner]!)) {
           ringInvolutionOk = false;
           break;
         }
@@ -422,22 +342,7 @@ function addressNotch(
   if (!places || row < 0 || !turns?.some((turn) => turn.row === row &&
     (turn.landmark === undefined || turn.landmark === "suprasternale")))
     throw new RangeError("The sternal notch needs a turn at its measured section.");
-  const low: number = Math.floor(NOTCH);
-  const high: number = low + 1;
-  const common = (place: number): number => {
-    if (
-      notch <= low ||
-      notch >= high ||
-      notch === NOTCH ||
-      place <= low ||
-      place >= high
-    )
-      return place;
-    if (place === notch) return NOTCH;
-    const end: number = place < notch ? low : high;
-    return end + (place - end) / (notch - end) * (NOTCH - end);
-  };
-  const addresses: number[] = places.map(common);
+  const addresses: readonly number[] = resolveSketchPlaces(sketch);
   for (let i = 1; i < addresses.length; ++i)
     if (addresses[i]! <= addresses[i - 1]!)
       throw new RangeError("The sections on either side of the sternal notch must rise.");

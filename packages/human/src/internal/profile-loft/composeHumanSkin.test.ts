@@ -9,7 +9,7 @@ import { drawHumanTestBody } from "../test/skin-rig/drawHumanTestBody";
 import { HUMAN_SKIN_ASSEMBLY } from "./HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinNode } from "./IHumanSkinNode";
 import type { IHumanSkinSketch } from "./IHumanSkinSketch";
-import { composeHumanSkin } from "./composeHumanSkin";
+import { composeHumanSkin, isSelfSymmetricSketch } from "./composeHumanSkin";
 import { keepHumanSkinParts } from "./keepHumanSkinParts";
 
 /** A short octagonal tube in millimetres. The fourth point after the back is the front. */
@@ -21,6 +21,26 @@ function tube(places: number[], notch: number): IHumanSkinSketch {
     turns: [{ row: places.indexOf(notch), points: [4] }],
   };
 }
+
+test.each([64, 128])("reflection follows the reversed edges of a rotated %i-point ring in one scan", (count) => {
+  const ring = Array.from({ length: count }, (_, i): AutoMovieVector3Tuple => {
+    const k = (i + 1) % count;
+    const distance = Math.min(k, count - k);
+    return [k === count / 2 ? 0 : k < count / 2 ? distance : -distance, 0, distance];
+  });
+  let reads = 0;
+  const row = new Proxy(ring, {
+    get(target, key) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+      return Reflect.get(target, key);
+    },
+  });
+  const sketch = { detail: 1, rows: [row, row] };
+  assert.ok(isSelfSymmetricSketch(sketch));
+  assert.ok(reads <= 4 * count + 4, `${reads} point reads`);
+  [ring[1], ring[2]] = [ring[2]!, ring[1]!];
+  assert.equal(isSelfSymmetricSketch(sketch), false);
+});
 
 test("the ring and little finger leave a web through the rounded palm join on both hands", () => {
   const { sketches } = drawHumanTestBody(HUMAN_TEST_PEOPLE.heavyMan.params, undefined, "arm");
@@ -54,14 +74,16 @@ test("each finger blend follows its own narrowest web without changing a section
     type: "pair", radius: 0,
     child: { type: "union", radius: { share: 2, of: fingers, fingerWebs: true }, children: fingers },
   };
-  const finger = (x: number): IHumanSkinSketch => ({
+  const finger = (x: number, stagger = 0): IHumanSkinSketch => ({
     places: [0.85, 1.1, 1.4, 1.5, 2], detail: 0.8, half: 5,
-    rows: [6, 5, 4, 2, 2].map((width, i) =>
-      [[x + width, i, 0], [x, i, 3], [x - width, i, 0], [x, i, -3]] as AutoMovieVector3Tuple[]),
+    rows: [6, 5, 4, 2, 2].map((width, i) => {
+      const y = i + stagger;
+      return [[x + width, y, 0], [x, y, 3], [x - width, y, 0], [x, y, -3]] as AutoMovieVector3Tuple[];
+    }),
   });
   const sketches = Object.fromEntries(fingers.map((name, i) => [name, finger(10 * i)]));
-  const widths = (x: number) => {
-    const parts: Record<string, IHumanSkinSketch> = { ...sketches, "pinky.right": finger(x) };
+  const widths = (x: number, stagger = 0) => {
+    const parts: Record<string, IHumanSkinSketch> = { ...sketches, "pinky.right": finger(x, stagger) };
     const { tree, mirror, notes } = composeHumanSkin(assembly, parts);
     assert.equal(mirror, undefined);
     assert.equal(tree.type, "union");
@@ -77,6 +99,9 @@ test("each finger blend follows its own narrowest web without changing a section
   };
   // Each wall is 3 mm from its center at the interpolated exit.
   assert.deepEqual(widths(28), { radii: [4, 2], notes: [] });
+  // Moving a knuckle along the shaft leaves the same 2 mm between the walls.
+  assert.deepEqual(widths(28, -2), widths(28));
+  assert.deepEqual(widths(26, 2), widths(26));
   const touching = widths(26);
   assert.deepEqual(touching.radii, [4, 0.2]);
   assert.equal(touching.notes.length, 1);
@@ -120,8 +145,13 @@ test.each([8, 16])("Prove which reflected loft settlements survive a unilateral 
   };
   const rest = read({});
   assert.ok(rest.mirror);
-  assert.equal(rest.order.length - rest.cutters.length, 57);
-  assert.equal(rest.shared.length, 26);
+  assert.equal(rest.order.length - rest.cutters.length, 68);
+  assert.equal(rest.shared.length, 31);
+  for (const name of ["helix", "conchaBack", "noseRim", "patella", "scapula"])
+    assert.ok(rest.shared.includes(name), name);
+  assert.ok(rest.parts.has("noseTip"));
+  for (const name of ["earCanal", "concha", "nostril", "earHollow", "globe"])
+    for (const side of ["", ".right"]) assert.ok(rest.cutters.includes(name + side), name + side);
   const socket = tube(places, 2.5);
   const change = { "globe.right": { ...socket, detail: 0.2, end: [1, 10, 0] as AutoMovieVector3Tuple } };
   const edited = read(change);
@@ -133,8 +163,8 @@ test.each([8, 16])("Prove which reflected loft settlements survive a unilateral 
   assert.notDeepEqual(edited.parts.get("globe.right"), rest.parts.get("globe.right"));
   // Matching local shapes and frames alone do not certify a settlement.
   // The cutter differs even when the entire additive list is unchanged.
-  const limbs = edited.shared.filter((name) => !["lids", "ear", "noseWing"].includes(name));
-  assert.equal(limbs.length, 23);
+  const limbs = edited.shared.filter((name) => !["lids", "ear", "helix", "conchaBack", "noseWing", "noseRim"].includes(name));
+  assert.equal(limbs.length, 25);
   for (const name of limbs) {
     assert.deepEqual(edited.parts.get(name), rest.parts.get(name));
     assert.deepEqual(edited.parts.get(name + ".right"), rest.parts.get(name + ".right"));

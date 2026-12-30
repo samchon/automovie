@@ -4,23 +4,19 @@ Build from the [subject record](../story/settings.md#canon-records), [project co
 
 ## Coarse first
 
-Verify movement, timing and framing on solid-colored coarse forms. Stage every subject a direct render must show. For generated films, describe unstaged subjects in the diffusion prompt.
+Stage movement, timing and framing on solid-colored coarse forms. Include every subject a direct render must show. For generated films, describe unstaged subjects in the diffusion prompt.
 
 ### Performers
 
-<!-- @reference Installed Human declarations, IAutoMovieCompilerModel.product and IAutoMovieHumanPolygonLook in @automovie/interface. -->
-
 Declare each performer's body and rig once for both coarse and detailed options. Use an [archetype](../3d-modeling/archetypes.md) for animals or machines.
 
-For people, declare body parameters and request the polygon man with `compiler.model.product(person, { type: "polygon", face: true })` unless commissioned otherwise. Draw and pose it like any other model.
+For people, declare body parameters and request the polygon man with `compiler.model.product(person, { type: "polygon", face: true })` unless commissioned otherwise. Apply the [human subject safeguards](../visual-debugging/capture.md#human-subjects) before drawing any pose, including coarse forms.
 
-The cartoon face shows head direction and gaze. Omit `face` for faceless silhouettes or custom faces.
+Use the cartoon face to show head direction and gaze. Omit `face` for faceless silhouettes or custom faces.
 
 Keep clothing, tack, modeled faces, skin and unrecorded build changes out of the coarse body. Fit [garments and other coverings](../3d-modeling/archetypes.md#combine-coverings) separately. Follow [rigging](../3d-modeling/rigging.md#attachments) for rigid worn or held objects.
 
 ## Atmosphere, effects and cloth
-
-<!-- @reference Installed stage, effect, water and wind declarations in @automovie/interface and motion and model package guides. -->
 
 Declare only the visible effect. For fog, haze, waves, pinned cloth, flags, sails and fracture, name the visible surface, attachment or break in installed declarations.
 
@@ -32,8 +28,6 @@ Across adjoining shots, share one shot wind and gust seed for foliage and match 
 
 ## Flames, screens and lettering
 
-<!-- @reference Flame cues, surface graphics, affordances and font sources in @automovie/interface. -->
-
 Author a flame cue at each lit candle, lantern, torch, lighter or fire ring's flame frame, bound to its practical light.
 
 Put pictures and text on a prop's `screen` or `face` surface with `IAutoMovieSurfaceGraphicTrack`, using a feed layer for staged camera views. Use only font sources the shot lists under [media records](../production/media-records.md#fonts-and-stills).
@@ -44,7 +38,7 @@ Choose each part's detail source and level by required views, contacts and contr
 
 Finish surfaces under [materials](../3d-modeling/parts.md#materials). Find missing textures in [asset sources](../3d-modeling/sources.md). For generation, specify appearance beyond coarse forms in canon references and the [shared description](../video/diffusion/prompts.md#shared-description).
 
-Author motion, accept catalog cases and review passages on coarse forms. Then compare coarse and detailed options on the same passages for proportion, pivots, contacts, deformation, visibility, timing and silhouette.
+During verification, check catalog cases and passages on coarse forms first. Compare coarse and detailed options on the same passages for proportion, pivots, contacts, deformation, visibility, timing and silhouette.
 
 ## Inspection
 

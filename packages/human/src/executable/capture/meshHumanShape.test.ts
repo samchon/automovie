@@ -8,6 +8,31 @@ import { smoothSkinNormals } from "../../internal/skin-rig/smoothSkinNormals";
 import { HUMAN_SHAPE_REGIONS } from "./HUMAN_SHAPE_REGIONS";
 import { meshHumanShape } from "./meshHumanShape";
 
+test("a paired seal needs two coincident lips and a distinct lining", () => {
+  const mouth = {
+    half: 25, middle: () => 0, contact: () => [0, 140] as const,
+    slit: { cut: 0.9, open: { from: 0.4, to: 0.7 }, front: () => 146, behind: () => 9 },
+  };
+  const position = Float64Array.of(0.14, 0, -0.02, 0.14, 0, 0, 0.14, 0, 0.02, 0.14, 0, 0, 0.14, 0.0009, 0);
+  const source = {
+    parts: ["lips", "lipSlit"],
+    owners: Int32Array.of(0, 0, 0, 0, 1),
+    boundaries: { "lip.upper": Int32Array.of(0, 1, 2), "lip.lower": Int32Array.of(0, 3, 2) },
+  };
+  const sealed = position.slice();
+  sealHumanMeshLips(mouth, sealed, source);
+  assert.deepEqual(sealed.slice(0, 12), position.slice(0, 12));
+  assert.ok(sealed[13]! < position[13]!);
+  const displaced = position.slice();
+  displaced[10] = 0.0001;
+  assert.throws(() => sealHumanMeshLips(mouth, displaced, source), /Unpaired lip contact/u);
+  source.owners[3] = 1;
+  assert.throws(() => sealHumanMeshLips(mouth, position, source), /Unpaired lip contact/u);
+  source.owners[3] = 0;
+  source.boundaries["lip.lower"][1] = 1;
+  assert.throws(() => sealHumanMeshLips(mouth, position, source), /Unpaired lip contact/u);
+});
+
 // Count actual allocations, including buffers discarded before the caller sees them.
 function measure(draw: () => ReturnType<typeof meshHumanShape>) {
   const real = globalThis.Float64Array;

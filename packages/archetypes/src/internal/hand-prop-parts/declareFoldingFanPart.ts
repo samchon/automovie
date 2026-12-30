@@ -1,7 +1,10 @@
-import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandFan } from "../../models/props/equipment/AutoMovieArchetypeHandFan";
-import { builtCount } from "../authored-measures/builtCount";
+import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { HAND_FAN_BUILDS } from "../hand-fan/HAND_FAN_BUILDS";
 import { HAND_FAN_DRESS } from "../hand-fan/HAND_FAN_DRESS";
@@ -36,94 +39,105 @@ export function declareFoldingFanPart(
     params,
     [params.ribs, params.stickLength, params.build],
   );
-  const stated: number = params.ribs ?? usual;
-  const ribs: number = builtCount(stated, 2);
+  const ribs = params.ribs ?? usual;
   const build = { ...HAND_FAN_BUILDS.folding, ...params.build };
   const { radius, thickness, openAngle } = size;
   const stick: Measure = params.stickLength ?? times(0.4, radius);
   const foot: Measure = times(0.5, size.ribWidth);
   const tip: Measure = times(0.5, size.leafWidth);
   const high: Measure = times(build.shoulder, radius);
-  const last: number = ribs - 1;
+  const intervals = difference<never>(ribs, 1);
   const wood = { matter: "wood", kgPerM3: PIERCED } as const;
-  const moveOf = (index: number): string | undefined =>
-    index === 0 ? undefined : index === last ? "spread" : `rib${index}`;
-  const carried = (index: number): Pick<IObjectPart.IPlaced, "on"> => {
-    const on: string | undefined = moveOf(index);
-    return on !== undefined ? { on } : {};
-  };
-
-  const pieces: Record<string, IObjectPart.IPiece> = {
-    rivet: rodPiece(times(build.rivet, foot), times(ribs + 1, thickness), {
+  const count = { name: "ribs", value: ribs, least: 2, reason: "Two guards open away from each other." };
+  const pin = (length: number) => dressPieces({
+    rivet: rodPiece(times(build.rivet, foot), times(sum<never>(length, 1), thickness), {
       matter: "steel",
-      at: [0, foot, times(last / 2, thickness)],
+      at: [0, foot, times(scaled<never>(0.5, difference<never>(length, 1)), thickness)],
       turn: OBJECT_TURNS.Y_TO_POS_Z,
     }),
+  }, HAND_FAN_DRESS);
+  const at = (index: Measure): IObjectPart.Point => [0, foot, times(index, thickness)];
+  const blade = (index: Measure, on?: string): IObjectPart.IPiece => ({
+    ...cutPiece(
+      [
+        { center: { x: 0, y: 0 }, radii: { x: foot, y: foot }, from: 180, to: 360 },
+        { x: foot, y: stick },
+        { x: tip, y: high },
+        {
+          center: { x: 0, y: high },
+          radii: { x: tip, y: times(difference<never>(1, build.shoulder), radius) },
+          from: build.corner,
+          to: less(180, build.corner),
+        },
+        { x: times(-1, tip), y: high },
+        { x: times(-1, foot), y: stick },
+      ],
+      thickness,
+      { ...wood, ...(on && { on }), at: at(index) },
+    ),
+    drawing: fanBladeForm({ radius, stick, foot, tip, thickness }, build),
+  });
+  const face: IObjectPart.ISite = {
+    at: [0, plus(foot, times(0.5, plus(stick, radius))), times(sum<never>(intervals, 0.5), thickness)],
+    turn: OBJECT_TURNS.Y_TO_POS_Z,
+    surface: { type: "rectangle", width: radius, depth: less(radius, stick) },
+    matter: "wood",
   };
-  const moves: Record<string, IObjectPart.IMove> = {};
-  const couplings: IAutoMovieModelCoupling[] = [];
-  for (let index: number = 0; index < ribs; ++index) {
-    const at: IObjectPart.Point = [0, foot, times(index, thickness)];
-    pieces[`rib${index}`] = {
-      ...cutPiece(
-        [
-          { center: { x: 0, y: 0 }, radii: { x: foot, y: foot }, from: 180, to: 360 },
-          { x: foot, y: stick },
-          { x: tip, y: high },
-          {
-            center: { x: 0, y: high },
-            radii: { x: tip, y: times(1 - build.shoulder, radius) },
-            from: build.corner,
-            to: 180 - build.corner,
-          },
-          { x: times(-1, tip), y: high },
-          { x: times(-1, foot), y: stick },
-        ],
-        thickness,
-        { ...wood, ...carried(index), at },
-      ),
-      drawing: fanBladeForm({ radius, stick, foot, tip, thickness }, build),
-    };
-    const move: string | undefined = moveOf(index);
-    if (move === undefined) continue;
-    moves[move] = {
-      type: "hinge",
-      range: [0, times(index / last, openAngle)],
-      at,
-      turn: OBJECT_TURNS.Y_TO_POS_Z,
-      ...(index < last ? { drive: "follower" } : {}),
-    };
-    if (index < last) couplings.push(followingJoint(move, "spread", index / last));
-  }
+  const index = { dimension: "{inner}" } as const;
+  const ratio = quotient<string>(index, intervals);
+  const hinge = {
+    type: "hinge",
+    turn: OBJECT_TURNS.Y_TO_POS_Z,
+  } as const;
   return declareObjectPart({
-    counts: {
-      ribs: { count: stated, least: 2, reason: "Two guards open away from each other." },
-    },
     kg,
-    pieces: dressPieces(pieces, HAND_FAN_DRESS),
-    moves,
-    sites: ribs === 0 ? {} : {
-      // The free side of the first guard, which the others open away from.
-      grip: {
-        at: [foot, plus(foot, times(0.5, stick)), times(last / 2, thickness)],
-        turn: OBJECT_TURNS.UPRIGHT_FACING_POS_X,
-        surface: { type: "span", length: stick, radius: times(ribs / 2, thickness) },
-        matter: "wood",
+    pieces: {},
+    groups: [{
+      index: "blade",
+      count,
+      empty: { pieces: pin(0) },
+      atFirst: {
+        pieces: {
+          ...pin(ribs),
+          rib0: blade(0),
+          "rib{blade.last}": blade(intervals, "spread"),
+        },
+        moves: {
+          spread: { ...hinge, at: at(intervals), range: [0, openAngle] },
+        },
+        groups: [{
+          index: "inner",
+          first: 1,
+          extra: -2,
+          count,
+          empty: { sites: { face } },
+          atFirst: { sites: { face: { ...face, on: "rib{blade.middle}" } } },
+          each: {
+            pieces: { "rib{inner}": blade(index, "rib{inner}") },
+            moves: {
+              "rib{inner}": {
+                ...hinge, at: at(index), range: [0, times(ratio, openAngle)], drive: "follower",
+              },
+            },
+            rig: { couplings: [followingJoint("rib{inner}", "spread", ratio)] },
+          },
+        }],
+        sites: {
+          // The free side of the first guard, which the others open away from.
+          grip: {
+            at: [foot, plus(foot, times(0.5, stick)), times(scaled<never>(0.5, intervals), thickness)],
+            turn: OBJECT_TURNS.UPRIGHT_FACING_POS_X,
+            surface: { type: "span", length: stick, radius: times(scaled<never>(0.5, ribs), thickness) },
+            matter: "wood",
+          },
+          tip: {
+            at: [0, plus(foot, radius), times(intervals, thickness)],
+            surface: { type: "span", length: foot, radius: times(0.5, thickness) },
+            matter: "wood",
+            on: "spread",
+          },
+        },
       },
-      tip: {
-        at: [0, plus(foot, radius), times(last, thickness)],
-        surface: { type: "span", length: foot, radius: times(0.5, thickness) },
-        matter: "wood",
-        on: "spread",
-      },
-      face: {
-        ...carried(Math.floor(last / 2)),
-        at: [0, plus(foot, times(0.5, plus(stick, radius))), times(last + 0.5, thickness)],
-        turn: OBJECT_TURNS.Y_TO_POS_Z,
-        surface: { type: "rectangle", width: radius, depth: less(radius, stick) },
-        matter: "wood",
-      },
-    },
-    rig: { couplings },
+    }],
   });
 }

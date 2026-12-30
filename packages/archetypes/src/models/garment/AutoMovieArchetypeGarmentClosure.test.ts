@@ -69,6 +69,47 @@ it("preserves each fastener's own solid when its body is supplied", () => {
     assert.ok(nclose(cut.value.solids![i]!.mass, 4 * Math.PI * 0.005 ** 3 * density / 3, 1e-10));
 });
 
+it("scopes the opening in a metal frame and omits a disabled frame and its site", () => {
+  const plate = C.hardware({
+    site: { type: "ledge", id: "frame", at: at(0.25), when: { figure: "present", positive: true } },
+    body: {
+      density: 7000, offset: { x: "shift", z: 0.002 },
+      shape: {
+        type: "extrusion", depth: 0.004,
+        outer: [
+          { x: 0, y: 0 }, { x: 0.05, y: 0 }, { x: 0.05, y: 0.034 }, { x: 0, y: 0.034 },
+        ],
+        holes: [[
+          { x: 0.005, y: 0.005 }, { x: 0.005, y: "top" },
+          { x: "right", y: "top" }, { x: "right", y: 0.005 },
+        ]],
+      },
+    },
+  });
+  const part = (id: string, present: number, right: number, shift: number): G.IBlock =>
+    G.block({ id, part: {
+      ...tab, ...plate,
+      figures: [
+        { id: "present", value: present }, { id: "right", value: right },
+        { id: "top", value: 0.029 }, { id: "shift", value: shift },
+      ],
+    } });
+  const result = cutGarment(G.draft(undefined, {
+    id: "buckles", density: 0.2, parts: [
+      part("wide", 1, 0.045, 0.01), part("absent", 0, 0.04, 0), part("narrow", 1, 0.035, -0.01),
+    ],
+  }));
+  assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+  const { sites, solids } = result.value;
+  assert.deepEqual(sites.map(({ id }) => id), ["wide.frame", "narrow.frame"]);
+  assert.deepEqual(solids!.map(({ site }) => site), ["wide.frame", "narrow.frame"]);
+  for (const [i, [width, centre]] of [[0.04, 0.035], [0.03, 0.015]].entries()) {
+    const { mass, line } = solids![i]!;
+    assert.ok(nclose(mass, (0.05 * 0.034 - width! * 0.024) * 0.004 * 7000, 1e-10));
+    assert.ok(nclose((line[0].x + line[1].x) / 2, centre!, 1e-10));
+  }
+});
+
 it("refuses lacing without a crossover", () => {
   const cut = cutGarment(G.draft(undefined, {
     id: "empty", density: 0.2, parts: [tab, C.lacing({ id: "cord", pairs: [] })],

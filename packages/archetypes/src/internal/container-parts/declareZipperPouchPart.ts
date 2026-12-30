@@ -1,10 +1,15 @@
 import type {
   IAutoMovieModelCoupling,
+  IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { AutoMovieArchetypeZipperPouch } from "../../models/props/container/AutoMovieArchetypeZipperPouch";
-import { ZIPPER_POUCH_SIZE } from "../handheld-accessories/ZIPPER_POUCH_SIZE";
+import { ZIPPER_POUCH_LIPS as LIPS, ZIPPER_POUCH_SIZE } from "../handheld-accessories/ZIPPER_POUCH_SIZE";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { framed } from "../detail-forms/framed";
 import { FIXTURE_DRESSES } from "../fixture-detail/FIXTURE_DRESSES";
@@ -15,9 +20,7 @@ import { boxSites } from "../object-parts/boxSites";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { openBoxPieces } from "../object-parts/openBoxPieces";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
-
-/** The lips along each side of the mouth. */
-const LIPS = 4;
+import { sewnWalls } from "./sewnWalls";
 
 const SIDES = [
   { name: "front", sign: 1, turn: OBJECT_TURNS.Y_TO_POS_X },
@@ -27,25 +30,27 @@ const SIDES = [
 /**
  * A pouch whose lips part one pair after the other behind the tab of its zipper.
  *
- * The sizes are plain numbers, because the rows of the law between the tab and a lip are.
+ * Each lip starts opening when the trailing face of the slider has passed it.
  */
 export function declareZipperPouchPart(
   params: AutoMovieArchetypeZipperPouch.IPartParams,
 ): IAutoMoviePartAssembly {
-  const { kg, ...own } = params;
+  const { kg, sheet, ...own } = params;
   const stated = Object.fromEntries(
     Object.entries(own).filter(([, value]) => value !== undefined),
   );
   const size: AutoMovieArchetypeZipperPouch.ISize = { ...ZIPPER_POUCH_SIZE, ...stated };
   const { width, depth, height, skin, seam, tab, travel } = size;
-  const under: number = height - skin;
+  const under = difference<never>(height, skin);
   const box = { width, height: under, depth, wall: skin };
-  const lip: number = (width - 2 * seam) / LIPS;
+  const lip = quotient<never>(difference<never>(width, scaled<never>(2, seam)), LIPS);
   // The closed tab stands half its run back of the middle.
-  const start: number = -travel / 2;
-  const pull: number = height + size.tabRise;
-  const forward: number = (size.tabDepth - size.stemDepth) / 2;
-  const pieces: Record<string, IObjectPart.IPiece> = openBoxPieces(box, { matter: "fabric" });
+  const start = scaled<never>(0.5, scaled<never>(-1, travel));
+  const pull = sum<never>(height, size.tabRise);
+  const forward = scaled<never>(0.5, difference<never>(size.tabDepth, size.stemDepth));
+  const pieces: Record<string, IObjectPart.IPiece> = sewnWalls(
+    openBoxPieces(box, { matter: "fabric" }), sheet,
+  );
   const moves: Record<string, IObjectPart.IMove> = {
     zipper: {
       type: "slide",
@@ -54,57 +59,57 @@ export function declareZipperPouchPart(
       range: [0, travel],
     },
   };
-  const couplings: IAutoMovieModelCoupling[] = [];
+  const couplings: IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, string>[] = [];
   for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
     pieces[`${side}Seam`] = boxPiece([seam, skin, depth], {
       matter: "fabric",
-      at: [(sign * (width - seam)) / 2, height - skin / 2, 0],
+      at: [scaled<never>(0.5, scaled<never>(sign, difference<never>(width, seam))), difference<never>(height, scaled<never>(0.5, skin)), 0],
     });
     pieces[`${side}Stop`] = boxPiece([skin, size.stopHeight, size.stopDepth], {
       matter: "steel",
-      at: [(sign * (travel + tab + skin)) / 2, height + size.stopHeight / 2, 0],
+      at: [scaled<never>(0.5, scaled<never>(sign, sum<never>(sum<never>(travel, tab), skin))), sum<never>(height, scaled<never>(0.5, size.stopHeight)), 0],
     });
   }
   pieces["slider"] = boxPiece([tab, size.tabRise, size.stemDepth], {
     matter: "steel",
     on: "zipper",
-    at: [start, height + size.tabRise / 2, 0],
+    at: [start, sum<never>(height, scaled<never>(0.5, size.tabRise)), 0],
   });
   pieces["tab"] = boxPiece([tab, size.tabThickness, size.tabDepth], {
     matter: "steel",
     on: "zipper",
     at: [start, pull, forward],
   });
-  for (let index = 0; index < LIPS; index++) {
-    const near: number = seam - width / 2 + index * lip;
-    // The slider's trailing face has passed the lip's far edge.
-    const passed: number = near + lip + tab / 2 - start;
-    for (const { name, sign, turn } of SIDES) {
-      const id = `${name}Lip${index + 1}`;
-      pieces[`${id}Cloth`] = boxPiece([lip, skin, depth / 2], {
-        matter: "fabric",
-        on: id,
-        at: [near + lip / 2, height - skin / 2, (sign * depth) / 4],
-      });
-      moves[id] = {
-        type: "hinge",
-        at: [near + lip / 2, under, (sign * depth) / 2],
-        turn,
-        range: [0, size.opening],
-        drive: "follower",
-      };
-      couplings.push({
-        type: "table",
-        id: `${id}Parting`,
-        leader: { of: "zipper" },
-        follower: { of: id },
-        rows: [
-          { leader: 0, follower: 0 },
-          { leader: passed, follower: 0 },
-          { leader: passed + size.lipRun, follower: size.opening },
-        ],
-      });
-    }
+  const cloth: Record<string, IObjectPart.IPiece> = {};
+  const hinges: Record<string, IObjectPart.IMove> = {};
+  const middle = sum<string>(
+    difference<never>(seam, scaled<never>(0.5, width)),
+    scaled<string>(difference<string>({ dimension: "{pair}" }, 0.5), lip),
+  );
+  for (const { name, sign, turn } of SIDES) {
+    const id = `${name}Lip{pair}`;
+    const across = scaled<never>(sign, depth);
+    cloth[`${id}Cloth`] = boxPiece([lip, skin, scaled<never>(0.5, depth)], {
+      matter: "fabric",
+      on: id,
+      at: [middle, difference<never>(height, scaled<never>(0.5, skin)), scaled<never>(0.25, across)],
+    });
+    hinges[id] = {
+      type: "hinge",
+      at: [middle, under, scaled<never>(0.5, across)],
+      turn,
+      range: [0, size.opening],
+      drive: "follower",
+    };
+    couplings.push({
+      type: "passing",
+      id: `${id}Parting`,
+      leader: { of: "zipper" },
+      follower: { of: id },
+      point: { part: "slider", offset: { x: scaled<never>(-0.5, tab) } },
+      plane: { part: `${id}Cloth`, offset: { x: scaled<never>(0.5, lip) }, turn: { z: -90 } },
+      over: size.lipRun,
+    });
   }
   const pinch: IObjectPart.ISite["surface"] = {
     type: "rectangle",
@@ -120,24 +125,33 @@ export function declareZipperPouchPart(
       [/./, JOINERY_DRESSES.board],
     ]),
     moves,
-    rig: { couplings },
+    groups: [{
+      index: "pair",
+      first: 1,
+      count: { name: "pairs", value: LIPS, least: 1, reason: "Each pair opens behind the slider." },
+      each: {
+        pieces: dressPieces(cloth, [[/Cloth$/, JOINERY_DRESSES.board]]),
+        moves: hinges,
+        rig: { couplings },
+      },
+    }],
     sites: {
       ...boxSites(box, "fabric"),
       thumb: {
         on: "zipper",
-        at: [start, pull + size.tabThickness / 2, forward],
+        at: [start, sum<never>(pull, scaled<never>(0.5, size.tabThickness)), forward],
         surface: pinch,
         matter: "steel",
       },
       index: {
         on: "zipper",
-        at: [start, pull - size.tabThickness / 2, forward],
+        at: [start, difference<never>(pull, scaled<never>(0.5, size.tabThickness)), forward],
         turn: OBJECT_TURNS.Y_TO_NEG_Y,
         surface: pinch,
         matter: "steel",
       },
       brace: {
-        at: [start - tab, height, size.brace ?? BRACE * depth],
+        at: [difference<never>(start, tab), height, size.brace ?? scaled<never>(BRACE, depth)],
         surface: { type: "point" },
         matter: "fabric",
       },

@@ -373,6 +373,39 @@ describe("What is known of a pair from an earlier look", (): void => {
     }
   });
 
+  test.each([8, 16])("measuring %i cuts reads each distinct rig's solid list just once", (count) => {
+    const { staging, schedule, motion } = playStated({
+      end: 1, clearance: { margin: 0.1 }, statements: [],
+      bodies: [{ id: "post", rig: BOX, fixed: true }, { id: "runner", rig: BOX, place: [[1, 1], 0, 0] }],
+    });
+    const prepared = acceptStaged(Measuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
+    const pieces = viewPieces(staging, motion);
+    const moving = Array.from({ length: count }, (_, i) => ({
+      body: 1, interval: { start: i / count, end: (i + 1) / count },
+    }));
+    const base = prepareMovementGround({ staging, schedule, prepared });
+    const context = base.open(pieces);
+    const { rig } = context.motion.bodies[0]!;
+    let reads = 0;
+    const shared = {
+      ...rig, rig: {
+        ...rig.rig, links: rig.rig.links.map((link) => ({
+          ...link, get solids() { ++reads; return link.solids; },
+        })),
+      },
+    };
+    const bodies = context.motion.bodies.map((body) => ({ ...body, rig: shared }));
+    const measured = { ...context, motion: { ...context.motion, bodies } };
+    const ground = { ...base, open: () => measured };
+    const input = { staging, schedule, prepared, pieces, moving, later: [], last: null };
+    const cold = acceptStaged(Measuring.measure(input));
+    reads = 0;
+    const result = acceptStaged(Measuring.measure({ ...input, ground }));
+    assert.deepEqual(result.map(({ clearance }) => clearance), cold.map(({ clearance }) => clearance));
+    assert.deepEqual(result.map(({ clearance }) => clearance.answer), ["clear"]);
+    assert.equal(reads, 1);
+  });
+
   test("a shared pose budget follows the whole group, a companion break and undo", (): void => {
     const { staging, schedule, motion } = playStated({
       end: 1, clearance: { margin: 0.1 }, statements: [],
@@ -442,6 +475,29 @@ describe("What is known of a pair from an earlier look", (): void => {
       if (last) assert.deepEqual(reportPairs(context, false, last.measured), report);
       last = { ...input, measured: warm };
     }
+
+    // Keep one complete search while a different path is tried. Returning
+    // to the original may reuse all three pairs only as a group.
+    const original: Measuring.ILast = { ...props, measured: acceptStaged(Measuring.measure({ ...props, last: null })) };
+    const changed: Measuring.ILast = { ...jump, measured: acceptStaged(Measuring.measure({ ...jump, last: null })) };
+    calls.length = 0;
+    assert.deepEqual(acceptStaged(Measuring.measure({ ...jump, last: null, lastSearch: original })), changed.measured);
+    assert.deepEqual(calls.map(([pairs, start, end]) => [pairs, start, end]), [[3, 0, 0.5], [3, 0.5, 1]]);
+    calls.length = 0;
+    for (const previous of [null, changed])
+      assert.deepEqual(acceptStaged(Measuring.measure({ ...props, last: previous, lastSearch: original })), original.measured);
+    assert.equal(calls.length, 0);
+
+    // The preceding step and the latest complete search here may both
+    // differ from the group at the same point of the previous edition.
+    const smaller: Measuring.ILast = { ...few, measured: acceptStaged(Measuring.measure({ ...few, last: null })) };
+    calls.length = 0;
+    const histories = { last: smaller, lastSearch: changed, besideSearch: original };
+    assert.deepEqual(acceptStaged(Measuring.measure({ ...props, ...histories })), original.measured);
+    assert.equal(calls.length, 0);
+    const detached = { ...original, measured: [...original.measured] };
+    assert.deepEqual(acceptStaged(Measuring.measure({ ...props, ...histories, besideSearch: detached })), original.measured);
+    assert.deepEqual(calls.map(([pairs, start, end]) => [pairs, start, end]), [[3, 0, 1]]);
   });
 
   test("a changed solid at the same ordinal invalidates an earlier box bound without a staging token", () => {

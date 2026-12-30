@@ -49,13 +49,51 @@ test.each(["smallWoman", "largeMan"] as const)("external ear profiles draw both 
   assert.deepEqual(calls, ["left", "right"]);
   assert.deepEqual(result.landmarks, baseline.landmarks);
   assert.deepEqual(Object.keys(result.sketches), [
-    "head", "ear", "earHollow", "ear.right", "earHollow.right", "lids", "globe",
-    "nose", "noseWing", "columella", "nostril", "lips", "lipSlit",
+    "head", "ear", "earHollow", "concha", "helix", "conchaBack", "earCanal",
+    "ear.right", "earHollow.right", "concha.right", "helix.right", "conchaBack.right", "earCanal.right", "lids", "globe",
+    "nose", "noseWing", "columella", "nostril", "noseTip", "noseRim", "lips", "lipSlit",
   ]);
   assert.deepEqual(notes.filter((note) => note.contract === "rim").map((note) => note.node), ["ear.right"]);
   for (const [id, sketch] of Object.entries(baseline.sketches))
     assert.deepEqual(result.sketches[id], sketch);
   assert.notDeepEqual(result.sketches["ear.right"], baseline.sketches.ear);
+  assert.notDeepEqual(result.sketches["helix.right"], baseline.sketches.helix);
+  assert.notDeepEqual(result.sketches["conchaBack.right"], baseline.sketches.conchaBack);
+  assert.deepEqual(result.sketches["earCanal.right"]!.rows, baseline.sketches.earCanal!.rows);
   assert.equal(traced, result.sketches["ear.right"]!.rows[0]!.length);
   assert.equal(traced, result.sketches["earHollow.right"]!.rows[0]!.length);
+  const failed: IAutoMovieConstructionDiagnostic[] = [];
+  const single = drawHumanFace(joints, measures, head, neck, failed, undefined,
+    { left: selection, right: selection }, { ears: { studio: {
+      ...studio,
+      prepare(input) {
+        if (input.side === "right") return studio.prepare(input);
+        throw new RangeError("Missing pinna section.");
+      },
+    } } }, 0.00025);
+  assert.deepEqual(single.sketches, result.sketches);
+  assert.deepEqual(failed.filter(({ node }) => node.startsWith("ear")).map(({ node, contract }) => [node, contract]),
+    [["ear", "requested ear profile"], ...notes.filter(({ node }) => node.startsWith("ear")).map(({ node, contract }) => [node, contract])]);
+  assert.match(failed.find(({ contract }) => contract === "requested ear profile")!.detail, /studio@one.*Missing pinna section/);
+  const delayed: IAutoMovieConstructionDiagnostic[] = [];
+  let tracedUntil = 0;
+  const sampled = drawHumanFace(joints, measures, head, neck, delayed, undefined,
+    { left: selection, right: selection }, { ears: { studio: {
+      ...studio,
+      prepare(input) {
+        if (input.side === "right") return studio.prepare(input);
+        const plain = input.anatomical();
+        return {
+          ...plain,
+          furrow(turn) {
+            if (++tracedUntil === 3) throw new RangeError("Incomplete scapha.");
+            return plain.furrow(turn);
+          },
+        };
+      },
+    } } }, 0.00025);
+  assert.equal(tracedUntil, 3);
+  assert.deepEqual(sampled.sketches, result.sketches);
+  assert.deepEqual(delayed.map(({ node, contract }) => [node, contract]), failed.map(({ node, contract }) => [node, contract]));
+  assert.match(delayed.find(({ contract }) => contract === "requested ear profile")!.detail, /studio@one.*Incomplete scapha/);
 });

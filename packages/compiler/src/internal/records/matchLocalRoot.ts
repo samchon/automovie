@@ -1,4 +1,4 @@
-import type { IAutoMovieDeclaration } from "@automovie/interface";
+import type { IAutoMovieCompilerOwner, IAutoMovieDeclaration } from "@automovie/interface";
 
 import type { IForest } from "./inputs/IForest";
 import type { IRoot } from "./inputs/IRoot";
@@ -12,11 +12,12 @@ export function matchLocalRoot(
   bound: readonly IRoot[],
   local: IAutoMovieDeclaration,
   known: InputKinds,
+  owner: IAutoMovieCompilerOwner,
   current?: IForest,
 ): { readonly forest: IForest; readonly match?: IRoot } {
-  if (typeof local.type !== "string" || typeof local.id !== "string")
+  if (typeof owner.type !== "string" || typeof owner.id !== "string")
     return { forest: base };
-  const key: string = rootKey(base.kinds, local);
+  const key: string = rootKey(base.kinds, owner);
   let after: IForest | undefined = base;
   for (const root of bound) {
     if (after.roots.get(root.key) === root) continue;
@@ -41,6 +42,6 @@ export function matchLocalRoot(
     base.roots.get(key),
   ]);
   for (const root of candidates)
-    if (root?.clean && matchesRoot(root, local, base.brands, known)) return { forest, match: root };
+    if (root?.clean && matchesRoot(root, local, base.brands, known, owner)) return { forest, match: root };
   return { forest };
 }

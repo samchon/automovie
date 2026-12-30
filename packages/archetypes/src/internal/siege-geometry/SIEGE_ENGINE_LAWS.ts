@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
 import { quantity } from "../authored-measures/quantity";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { SIEGE_ENGINE_SHARES } from "./SIEGE_ENGINE_SHARES";
 
@@ -13,7 +14,9 @@ type Laws = Readonly<
 const pouchWidth = quantity<Dimension>("pouchWidth");
 
 /** Timbers that grow with the long arm by their shares of it. */
-const timbers = (shares: Readonly<Record<string, number>>): Laws =>
+const timbers = (
+  shares: Readonly<Record<string, IAutoMovieModelDeclaration.IArithmetic<never>>>,
+): Laws =>
   Object.fromEntries(
     Object.entries(shares).map(([key, share]) => [
       key,
@@ -24,7 +27,7 @@ const timbers = (shares: Readonly<Record<string, number>>): Laws =>
 const SHARED: Laws = {
   drumDiameter: scaled(1, quantity<Dimension>("beam")),
   pouchDepth: scaled(0.5, pouchWidth),
-  pouchWall: scaled(1 / 6, pouchWidth),
+  pouchWall: quotient(pouchWidth, 6),
 };
 
 /**

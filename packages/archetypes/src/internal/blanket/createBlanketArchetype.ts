@@ -32,8 +32,8 @@ export function createBlanketArchetype(
   // The rounded rim: the height from the middle layer and the inset from the
   // sides there, both as shares of the thickness.
   const rims = [
-    { up: 0.5 * build.edge, inset: 0 },
-    { up: 0.5 * build.shoulder.height, inset: build.shoulder.inset },
+    { up: mul<never>(0.5, build.edge), inset: 0 },
+    { up: mul<never>(0.5, build.shoulder.height), inset: build.shoulder.inset },
     { up: 0.5, inset: build.flat },
   ];
   const width = { dimension: "width" } as const;
@@ -41,7 +41,7 @@ export function createBlanketArchetype(
   const thickness = { dimension: "thickness" } as const;
   /** What lies flat of the top face, between its rounded rims. */
   const flat = (side: typeof width | typeof length) =>
-    sub<Dimension>(side, mul(2 * build.flat, thickness));
+    sub<Dimension>(side, mul<Dimension>(mul<never>(2, build.flat), thickness));
   const up = {
     out: { x: 0, y: 1, z: 0 },
     along: { x: 1, y: 0, z: 0 },
@@ -59,9 +59,9 @@ export function createBlanketArchetype(
       part: "panel",
       axes: "model",
       offset: {
-        x: mul(0.5 * x, width),
-        y: mul(0.5 * build.edge, thickness),
-        z: mul(0.5 * z, length),
+        x: mul<Dimension>(mul<never>(0.5, x), width),
+        y: mul<Dimension>(mul<never>(0.5, build.edge), thickness),
+        z: mul<Dimension>(mul<never>(0.5, z), length),
       },
       facing: up,
     },
@@ -79,7 +79,7 @@ export function createBlanketArchetype(
                 x,
                 sub(mul<Dimension>(0.5, width), mul(rim.inset, thickness)),
               ),
-              y: mul<Dimension>(y * rim.up, thickness),
+              y: mul<Dimension>(mul<never>(y, rim.up), thickness),
               z: mul(
                 z,
                 sub(mul<Dimension>(0.5, length), mul(rim.inset, thickness)),

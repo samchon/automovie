@@ -1,9 +1,9 @@
-import type {
-  IAutoMovieRigidTransform,
-  IAutoMovieTransform,
-} from "@automovie/interface";
+import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { prepareCompose } from "../rigidTransform/prepareCompose";
+import { multiply } from "../../rotation/quaternion/multiply";
+import { normalize } from "../../rotation/quaternion/normalize";
+import { rotateVector } from "../../rotation/quaternion/rotateVector";
+import { add } from "../../vectors/vector3/add";
 import { of } from "./of";
 
 /**
@@ -19,9 +19,9 @@ export function compose(
   parent: IAutoMovieTransform,
   child: IAutoMovieTransform,
 ): IAutoMovieTransform {
-  const frame: IAutoMovieRigidTransform = prepareCompose({
-    position: parent.translation,
-    rotation: parent.rotation,
-  })({ position: child.translation, rotation: child.rotation });
-  return of(frame.position, frame.rotation, { ...child.scale });
+  return of(
+    add(parent.translation, rotateVector(parent.rotation, child.translation)),
+    normalize(multiply(parent.rotation, child.rotation)),
+    { ...child.scale },
+  );
 }

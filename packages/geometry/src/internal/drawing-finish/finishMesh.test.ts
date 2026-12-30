@@ -12,7 +12,10 @@ import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 import type { IFinishCell } from "./IFinishCell";
 import { finishMesh } from "./finishMesh";
+import { finishRuler } from "./finishRuler";
 import { finishUnit } from "./finishUnit";
+import { roundWall } from "./roundWall";
+import { sectionRings } from "./sectionRings";
 
 type Form = IAutoMovieModelDrawingFinish.IForm;
 type Axis = IAutoMovieModelDrawingFinish.Axis;
@@ -52,6 +55,86 @@ function radiiAt(mesh: IAutoMovieMesh, height: number): number[] {
       radii.push(Math.hypot(mesh.positions[i]!, mesh.positions[i + 2]!));
   return radii;
 }
+
+test("rounded rectangles resolve each half side before scaling and bound every quarter chord", () => {
+  const ruler = finishRuler({ x: 4, y: 2, z: 1 }, 0.25);
+  const section = (round: IAutoMovieModelDrawingFinish.IRectangle["round"]) =>
+    ({ type: "rectangle", round, half: [0.5, 0.5] } as const);
+  const [ellipse, circle] = sectionRings([
+    { section: section([0.25, 0.75]), scale: [2, 3] },
+    { section: section(1), scale: [1, 1] },
+  ], "z", ruler);
+  assert.ok(ellipse && circle);
+  assert.equal(ellipse.length, circle.length);
+  assert.deepEqual(ellipse[0], { x: 4, y: 0.75 });
+  assert.deepEqual(circle[0], { x: 2, y: 0.75 });
+  const steps = ellipse.length / 4 - 1;
+  for (let k = 0; k < steps; ++k) {
+    const angle = (k + 0.5) * Math.PI / (2 * steps);
+    const a = ellipse[k]!;
+    const b = ellipse[k + 1]!;
+    assert.ok(Math.hypot(
+      (a.x + b.x) / 2 - (3 + Math.cos(angle)),
+      (a.y + b.y) / 2 - (0.75 + 2.25 * Math.sin(angle)),
+    ) <= DRAWN_DEVIATION);
+  }
+  const ring = (round: number | readonly [number, number]) =>
+    sectionRings([{ section: section(round), scale: [1, 1] }], "z", ruler);
+  assert.deepEqual(ring(1), ring([0.125, 0.25]));
+  assert.deepEqual(ring(0), ring([0, 0]));
+  for (const pair of [[-0.1, 0.1], [0, 1.01], [Number.NaN, 0]] as const)
+    assert.throws(() => ring(pair), /corner radius/);
+});
+
+test("a disabled finish body skips its whole nested drawing and all repetitions", () => {
+  const visible: Form = { type: "block", edge: 0.01 };
+  const frame = cell(1, 0.5, 0.25);
+  const nested: IAutoMovieModelDrawingFinish.IBody = {
+    enabled: 0, form: one(visible), size: { x: -1 }, repeat: { type: "round", count: 1000000 },
+  };
+  const draw = (bodies: readonly IAutoMovieModelDrawingFinish.IBody[]) =>
+    finishMesh({ type: "finish", bodies }, frame);
+  assert.deepEqual(draw([nested, { enabled: 1, form: visible }]), draw([{ form: visible }]));
+  assert.throws(() => draw([{ ...nested, enabled: 2 }]), /0 or 1/);
+  assert.throws(() => draw([nested]), /enabled body/);
+});
+
+test("round finishes use the physical quarter-ellipse stations even on a descending wall", () => {
+  for (const descending of [false, true]) {
+    const sections = (r: number) => {
+      const rows = [{ radius: r, y: 0 }, { radius: r * 2, y: 1 }];
+      return descending ? rows.reverse() : rows;
+    };
+    const wall = roundWall({
+      type: "loft", closed: true, outer: sections(1), inner: sections(0.5),
+      curves: [{ after: 0, axis: "y", quarter: descending ? "end" : "start", segments: 2 }],
+    });
+    assert.ok(wall);
+    assert.equal(wall.outer.length, 3);
+    near(wall.outer[1]!.y, Math.SQRT1_2);
+    near(wall.inner[1]!.x, 1 - 0.5 * Math.SQRT1_2);
+  }
+});
+
+test("a circular lip uses finish units for both offsets and follows the stated flare", () => {
+  const lip = one({
+    type: "turned", wall: true,
+    meridian: [
+      [1, 0], { center: [[1, -1], [1, -1]], radius: 1, from: 0, to: 180, segments: 2, flare: 1 },
+      [0, 0], [1, 0],
+    ],
+  }, "wall");
+  const tube = cell(0.1, 0.2, 0.1, {
+    type: "tube", stations: [
+      { y: -0.2, outer: 0.1, inner: 0.08 }, { y: 0.2, outer: 0.1, inner: 0.08 },
+    ],
+  });
+  const mesh = finishMesh(lip, tube);
+  near(read(mesh).max.y, 0.2);
+  near(Math.max(...radiiAt(mesh, 0.2)), 0.09);
+  near(Math.min(...radiiAt(mesh, 0.19)), 0.08);
+  near(Math.max(...radiiAt(mesh, 0.19)), 0.1);
+});
 
 test("one finish fills cells of every proportion and keeps the length of its edge", (): void => {
   const foot = one({ type: "turned", meridian: [[[1, -0.01], 0], [1, [0, 0.01]], [1, 1]] });
@@ -135,6 +218,32 @@ test("the four edges along the axis of a block may have a radius of their own", 
     const [x, z] = [Math.abs(mesh.positions[i]!), Math.abs(mesh.positions[i + 2]!)];
     if (x > 0.95 && z > 0.95) assert.ok(Math.hypot(x - 0.95, z - 0.95) <= 0.05 + 1e-9);
   }
+});
+
+test("a row draws one form and charges the full number of copies before reading the step", () => {
+  let reads = 0;
+  const frame = cell(1, 1, 1);
+  const form: Form = { type: "block", cut: true, get edge() { ++reads; return 0.1; } };
+  const row = (count: number, excess = false) => finishMesh({
+    type: "finish", bodies: [{ form, repeat: { type: "row", count, step: {
+      get x() {
+        if (excess) assert.fail("An over-budget row reached placement.");
+        return 3;
+      },
+    } } }],
+  }, frame);
+  const single = row(1);
+  assert.equal(reads, 1);
+  for (const count of [4, 8]) {
+    reads = 0;
+    const mesh = row(count);
+    assert.equal(reads, 1);
+    assert.equal(mesh.positions.length, count * single.positions.length);
+    assert.equal(mesh.indices!.length, count * single.indices!.length);
+    near(read(mesh).max.x, 1 + 3 * (count - 1));
+  }
+  const work = Math.max(single.positions.length / 3, single.indices!.length / 6);
+  assert.throws(() => row(Math.floor(1_000_000 / work) + 1, true), /Drawing work budget exceeded/u);
 });
 
 test("copies stand round an axis or in a row and carry their own turn", (): void => {

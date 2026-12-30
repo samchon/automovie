@@ -6,6 +6,7 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { rodPiece } from "../object-parts/rodPiece";
 import type { IBagPartBuild } from "./IBagPartBuild";
+import { bagWebbing } from "./bagWebbing";
 
 type Measure = IObjectPart.Measure;
 
@@ -23,13 +24,13 @@ const STRAPS = [
  * flat on the back.
  */
 export function bagStraps(
-  { size, build, bar }: IBagPartBuild,
+  { size, build, bar, cord }: IBagPartBuild,
   clearance: Measure | undefined,
 ): Pick<IObjectPart, "pieces" | "sites"> {
   const low: Measure = scaled<string>(build.straps.low, size.height);
   const high: Measure = scaled<string>(build.straps.high, size.height);
   const middle: Measure = scaled<string>(
-    0.5 * (build.straps.low + build.straps.high),
+    scaled<never>(0.5, sum<never>(build.straps.low, build.straps.high)),
     size.height,
   );
   const length: Measure = difference<string>(high, low);
@@ -39,7 +40,7 @@ export function bagStraps(
   const pieces: Record<string, IObjectPart.IPiece> = {};
   const sites: Record<string, IObjectPart.ISite> = {};
   for (const { side, sign, turn } of STRAPS) {
-    const x: Measure = scaled<string>(0.5 * sign * build.straps.apart, size.width);
+    const x: Measure = scaled<string>(scaled<never>(scaled<never>(0.5, sign), build.straps.apart), size.width);
     const name = `${side}Strap`;
     const end = (y: Measure): IObjectPart.ISite => ({
       at: [x, y, behind],
@@ -47,12 +48,16 @@ export function bagStraps(
       surface: { type: "point" },
       matter: "fabric",
     });
-    pieces[name] = rodPiece(bar, length, { matter: "fabric", at: [x, middle, behind] });
     sites[`${name}Low`] = end(low);
     sites[`${name}High`] = end(high);
-    sites[`${name}Grip`] = bodyGrip([x, middle, behind], "y-z", length, bar, {
+    const grip = bodyGrip([x, middle, behind], "y-z", length, bar, {
       matter: "fabric",
     });
+    if (cord === undefined) {
+      pieces[name] = rodPiece(bar, length, { matter: "fabric", at: [x, middle, behind] });
+      sites[`${name}Grip`] = grip;
+    } else
+      pieces[name] = bagWebbing(cord, bar, [[x, low, behind], [x, high, behind]], `${name}Grip`, grip);
     if (clearance === undefined) continue;
     const post: Measure = scaled<string>(build.loops.post, bar);
     for (const [key, y] of [["Low", low], ["High", high]] as const)

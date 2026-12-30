@@ -5,10 +5,13 @@ import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { roundRod } from "../part-templates/roundRod";
 import { strutBetween } from "../part-templates/strutBetween";
 import { CRICKET_WICKET_REFERENCE } from "../sport-implements/CRICKET_WICKET_REFERENCE";
 import { CRICKET_WICKET_SIZES } from "../sport-implements/CRICKET_WICKET_SIZES";
+import { CRICKET_WICKET_UNITS } from "../sport-implements/CRICKET_WICKET_UNITS";
+import { WICKET_GROOVE } from "../sport-implements/WICKET_GROOVE";
 import { SPORT_COLORS } from "../sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../sport-implements/SPORT_DRESSES";
 import { dressOf } from "./dressOf";
@@ -38,7 +41,25 @@ export function declareCricketWicketPart(
     massKg = 1.5,
     bails = true,
   } = input;
-  const colors = { ...SPORT_COLORS.cricketWicket, ...input.colors };
+  return declareDrawnPart<AutoMovieArchetypeCricketWicket.Dimension>({
+    family: "cricketWicket",
+    units: CRICKET_WICKET_UNITS,
+    laws: WICKET_GROOVE,
+  }, {
+    height, width, diameter, buried, groove, grooveWidth, crown, mass: massKg,
+    ...(bails ? { barrelLength, barrelDiameter, longSpigot, shortSpigot, spigotDiameter } : {}),
+  }, (size) => buildWicket(size, bails, input.colors));
+}
+
+function buildWicket(
+  {
+    height, width, diameter, buried, groove, grooveFoot, grooveTop, crown,
+    barrelLength, barrelDiameter, longSpigot, shortSpigot, spigotDiameter, mass,
+  }: Readonly<Record<AutoMovieArchetypeCricketWicket.Dimension, Measure>>,
+  bails: boolean,
+  paint: AutoMovieArchetypeCricketWicket.IPartParams["colors"],
+): IAutoMoviePartAssembly {
+  const colors = { ...SPORT_COLORS.cricketWicket, ...paint };
   const dress = (piece: string) => dressOf(SPORT_DRESSES.cricketWicket, piece);
 
   const radius: Measure = M.times(0.5, diameter);
@@ -47,8 +68,6 @@ export function declareCricketWicketPart(
   const stumpHeight: Measure = M.less(grooveY, stumpFootY);
   const stumpMidY: Measure = M.plus(stumpFootY, M.times(0.5, stumpHeight));
   const outerX: Measure = M.times(0.5, M.less(width, diameter));
-  const grooveFoot: Measure = M.arcsine(M.over(grooveWidth, diameter));
-  const grooveTop: Measure = M.arcsine(M.over(grooveWidth, crown));
   const crownRadius: Measure = M.times(0.5, crown);
 
   const solids: Record<string, IStandingBodies.Solid> = {};
@@ -80,12 +99,12 @@ export function declareCricketWicketPart(
             {
               y: 0,
               radius,
-              arc: { from: M.plus(from, grooveFoot), to: M.less(from + 180, grooveFoot) },
+              arc: { from: M.plus(from, grooveFoot), to: M.less(M.plus(from, 180), grooveFoot) },
             },
             {
               y: groove,
               radius: crownRadius,
-              arc: { from: M.plus(from, grooveTop), to: M.less(from + 180, grooveTop) },
+              arc: { from: M.plus(from, grooveTop), to: M.less(M.plus(from, 180), grooveTop) },
             },
           ],
         },
@@ -140,7 +159,7 @@ export function declareCricketWicketPart(
     bodies: {
       wicket: { solids, sites },
     },
-    totalKg: massKg,
+    totalKg: mass,
     rig: {
       symmetries: [
         declareMirrorSymmetry([

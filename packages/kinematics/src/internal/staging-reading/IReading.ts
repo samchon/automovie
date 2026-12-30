@@ -14,6 +14,7 @@ import type { IReadingDecisions } from "./IReadingDecisions";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingOrder } from "./IReadingOrder";
 import type { IReadingScope } from "./IReadingScope";
+import type { PlainFrame } from "./PlainFrame";
 
 /** A staging while it is read. */
 export interface IReading {
@@ -99,6 +100,12 @@ export interface IReading {
 
   /** What the numbers inside moments, frames and rotations gave, by their occurrence and place. */
   operands?: Map<string, number>;
+
+  /** Named inputs of a group or member occurrence, before each reader applies its own symmetry. */
+  shared?: Map<string, {
+    readonly source: unknown;
+    readonly value: number | PlainFrame;
+  }>;
 
   /** Other nearest values of interpolated offsets by occurrence and moment field. */
   offsetTies?: Map<string, number>;

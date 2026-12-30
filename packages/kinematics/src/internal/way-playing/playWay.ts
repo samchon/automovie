@@ -15,6 +15,7 @@ import { AutoMovieKinematicsNumberWriting } from "../../services/AutoMovieKinema
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
 import type { AutoMovieKinematicsPathPlaying } from "../../services/AutoMovieKinematicsPathPlaying";
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
+import { cutCurve } from "../curve-writing/cutCurve";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { stagingFinding } from "../finding-placing/stagingFinding";
@@ -51,7 +52,16 @@ export function playWay(props: {
     start: seconds[resolved.from]!,
     end: seconds[resolved.to]!,
   };
-  const duration: number = interval.end - interval.start;
+  // A call-off moves the path's own end but leaves the instant named by
+  // the author alone. Time the entire way before taking the played prefix.
+  const named = way.laid !== null && resolved.cuts.length > 0
+    ? staging.durations.find(({ to, least, most }) => to === resolved.to && least === 0 && most === 0)
+    : undefined;
+  const end = named && seconds[named.from];
+  const plan = end !== undefined && Number.isFinite(end) && end > interval.end
+    ? { start: interval.start, end }
+    : interval;
+  const duration: number = plan.end - plan.start;
 
   let laid: AutoMovieKinematicsPathLaying.ILaid;
   let progress: IAutoMovieStagedCurve;
@@ -112,7 +122,7 @@ export function playWay(props: {
   } else {
     laid = way.laid;
     const timing: IAutoMovieStagingResult<ITimedWay, ITimedWay | null> = timeIn(
-      { ...props, laid, interval },
+      { ...props, laid, interval: plan },
     );
     if (timing.value === null)
       return { success: false, value: null, errors: [...findingsOf(timing)] };
@@ -123,7 +133,7 @@ export function playWay(props: {
     slower = timing.value.slower;
   }
 
-  const turns: Turns = turnsOf(props, resolved, interval, origin);
+  const turns: Turns = turnsOf(props, resolved, plan, origin);
   const answer: IAutoMovieStagingResult<
     AutoMovieKinematicsPathPlaying.IPlayed,
     AutoMovieKinematicsPathPlaying.IPlayed | null
@@ -160,17 +170,19 @@ export function playWay(props: {
         fix: "Give the way more time, or a wider turn.",
       }),
     );
+  const joints = playJoints(way, progress, interval.start, scalar);
+  const prefix = (curve: IAutoMovieStagedCurve) => cutCurve(curve, interval.start, interval.end);
   return {
     success: true,
     value: {
       way,
       interval,
-      joints: playJoints(way, progress, interval.start, scalar),
-      place: played.place,
-      attitude: played.attitude,
+      joints: plan === interval ? joints : joints.map((joint) => ({ ...joint, curve: prefix(joint.curve) })),
+      place: plan === interval ? played.place : prefix(played.place),
+      attitude: plan === interval || played.attitude === null ? played.attitude : prefix(played.attitude),
       bends: bendsOf(interval, progress, origin),
       passes: corners ?? passesOf(interval, laid, progress, staging.staging.tolerance.time),
-      slower,
+      slower: plan === interval ? slower : 0,
     },
   };
 }
@@ -367,7 +379,7 @@ function bendsOf(
     progress.times.subarray(1, -1),
     (second) => origin + second,
   );
-  return Float64Array.of(interval.start, ...inner, interval.end);
+  return Float64Array.of(interval.start, ...inner.filter((second) => second < interval.end), interval.end);
 }
 
 /**

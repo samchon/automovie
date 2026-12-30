@@ -109,7 +109,10 @@ export function openLeg(props: {
         : [])),
       ...locked.flatMap((number) => idsOf(reads.statements[number]!.changes)),
     ],
-    together: [...moved, ...requested],
+    together: [
+      ...moved, ...requested,
+      ...finished.rounds.filter(({ interval }) => interval.end > second).map(({ bodies }) => bodies),
+    ],
     led: running.map(({ bodies, leaders }) => ({ bodies: idsOf(bodies), leaders: idsOf(leaders) })),
   });
   const bodies: ReadonlySet<number> = new Set(

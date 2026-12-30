@@ -9,6 +9,7 @@ import { MODEL_ARC_FIELD } from "./MODEL_ARC_FIELD";
 import { MODEL_BOW_FIELD } from "./MODEL_BOW_FIELD";
 import { MODEL_ELLIPTIC_ARC_FIELD } from "./MODEL_ELLIPTIC_ARC_FIELD";
 import { MODEL_FINISH_FIELD } from "./MODEL_FINISH_FIELD";
+import { MODEL_LOFT_ORDER_FIELD } from "./MODEL_LOFT_ORDER_FIELD";
 import { MODEL_PART_PATH_FIELD } from "./MODEL_PART_PATH_FIELD";
 import { MODEL_PLACE } from "./MODEL_PLACE";
 import type { ModelField } from "./ModelField";
@@ -122,6 +123,7 @@ const FORM: ModelField.IUnion<IAutoMovieModelDrawing.IForm> = {
           fields: {
             name: word,
             hole: fixed,
+            order: MODEL_LOFT_ORDER_FIELD,
             sections: {
               list: {
                 fields: {
@@ -132,7 +134,17 @@ const FORM: ModelField.IUnion<IAutoMovieModelDrawing.IForm> = {
                         point: { list: metres },
                         corner: fixed,
                         mark: word,
+                        ...MODEL_ELLIPTIC_ARC_FIELD.fields,
+                        start: { fields: { corner: fixed, mark: word } },
+                        end: { fields: { corner: fixed, mark: word } },
                       },
+                    },
+                  },
+                  curve: {
+                    fields: {
+                      segments: ratio,
+                      bow: { list: metres },
+                      quarter: fixed,
                     },
                   },
                 },
@@ -164,7 +176,7 @@ const FORM: ModelField.IUnion<IAutoMovieModelDrawing.IForm> = {
           spine: {
             fields: {
               corners: fixed,
-              points: { list: point },
+              points: { list: { fields: { ...point.fields, ...MODEL_ELLIPTIC_ARC_FIELD.fields } } },
               normal: direction,
               tangents: { fields: { start: direction, end: direction } },
             },
@@ -175,7 +187,7 @@ const FORM: ModelField.IUnion<IAutoMovieModelDrawing.IForm> = {
                 at: ratio,
                 section,
                 holes: { list: section },
-                rotation: { fields: { x: ratio, y: ratio, z: ratio, w: ratio } },
+                rotation: { fields: { x: ratio, y: ratio, z: ratio, w: ratio, axes: { list: direction } } },
               },
             },
           },
@@ -183,8 +195,41 @@ const FORM: ModelField.IUnion<IAutoMovieModelDrawing.IForm> = {
         },
       },
     },
-    revolve: { type: fixed, profile: { list: plane }, arc: MODEL_ARC_FIELD },
+    revolve: {
+      type: fixed,
+      closed: fixed,
+      profile: {
+        list: {
+          fields: {
+            ...plane.fields,
+            ...MODEL_ELLIPTIC_ARC_FIELD.fields,
+            samples: { list: { list: ratio } },
+            span: { list: ratio },
+            length: metres,
+            radii: { fields: { ...plane.fields, perimeter: metres }, list: metres },
+          },
+        },
+      },
+      arc: MODEL_ARC_FIELD,
+    },
     truncate: { type: fixed, share: ratio },
+    padded: {
+      type: fixed,
+      width: metres,
+      height: metres,
+      depth: metres,
+      along: fixed,
+      round: metres,
+      corner: metres,
+      crown: metres,
+    },
+    tube: {
+      type: fixed,
+      start: point,
+      runs: { list: { fields: { toward: direction, length: metres } } },
+      radius: metres,
+      setback: metres,
+    },
     bevel: {
       type: fixed,
       width: metres,

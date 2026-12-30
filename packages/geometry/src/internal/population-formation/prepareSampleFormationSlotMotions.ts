@@ -22,11 +22,12 @@ export function prepareSampleFormationSlotMotions(
   const bySlot: Map<number, IAutoMovieFormationSlotMotion[]> = new Map();
   for (const cue of motions) {
     if (cue.formation !== formation) continue;
-    for (const slot of new Set(cue.slots)) {
+    // All occurrences within one cue append to the same tail for that slot.
+    for (const slot of cue.slots) {
       if (!selected.has(slot)) continue;
       const cues = bySlot.get(slot);
       if (cues === undefined) bySlot.set(slot, [cue]);
-      else cues.push(cue);
+      else if (cues[cues.length - 1] !== cue) cues.push(cue);
     }
   }
 
@@ -44,18 +45,29 @@ export function prepareSampleFormationSlotMotions(
     return segment;
   }
 
-  const readers = new Map<number, (t: number) => IAutoMovieFormationSlotState>();
-  for (const slot of selected) {
-    const cues = bySlot.get(slot);
-    if (cues === undefined) continue;
-    cues.sort(compareFormationSlotCues);
-    readers.set(
-      slot,
-      prepareHeldFormationSegments(
-        cues.map(segmentOf),
-        IAutoMovieGeometryIdentityFormationSlotState,
-      ),
+  type Reader = (t: number) => IAutoMovieFormationSlotState;
+  const readers = new Map<number, Reader>();
+  // Slots often receive a whole sequence together. Only reuse a reader
+  // when every cue in its source order matches, including simultaneous cues.
+  const tracks = new Map<IAutoMovieFormationSlotMotion, {
+    readonly cues: readonly IAutoMovieFormationSlotMotion[];
+    readonly read: Reader;
+  }>();
+  for (const [slot, cues] of bySlot) {
+    const first: IAutoMovieFormationSlotMotion = cues[0]!;
+    const prior = tracks.get(first);
+    if (prior !== undefined && cues.length === prior.cues.length &&
+        cues.every((cue, index) => cue === prior.cues[index])) {
+      readers.set(slot, prior.read);
+      continue;
+    }
+    const ordered = cues.length === 1 ? cues : [...cues].sort(compareFormationSlotCues);
+    const read: Reader = prepareHeldFormationSegments(
+      ordered.map(segmentOf),
+      IAutoMovieGeometryIdentityFormationSlotState,
     );
+    readers.set(slot, read);
+    tracks.set(first, { cues, read });
   }
   return (slot) => readers.get(slot) ?? identity;
 }

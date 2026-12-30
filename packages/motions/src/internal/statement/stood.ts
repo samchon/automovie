@@ -1,7 +1,7 @@
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieInstantNamed,
-  IAutoMovieStagingInterval,
+  IAutoMovieStagingBase,
 } from "@automovie/interface";
 
 import type { IAutoMovieMotionPose } from "../../primitives/act/IAutoMovieMotionPose";
@@ -17,15 +17,13 @@ import { posed } from "./posed";
  * @param tag Ending of the ids, where one act states several poses.
  */
 export function stood(
-  interval: IAutoMovieStagingInterval,
+  interval: IAutoMovieStagingBase["during"],
   moment: AutoMovieResolvedNumbers<IAutoMovieInstantNamed>,
   pose: IAutoMovieMotionPose,
   tag: string = "",
 ): readonly StatementDraft[] {
-  const { from } = interval;
-  const stands: boolean = from.type === "instant" && from.id === moment.id;
   return [
     ...based(interval, moment, pose.joints, tag),
-    ...posed(moment, pose, tag, stands ? undefined : from),
+    ...posed(moment, pose, tag, interval.from, true),
   ];
 }

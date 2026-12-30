@@ -1,6 +1,7 @@
 import type { IRecord } from "./IRecord";
 import type { IStore } from "./IStore";
 import { besideOf } from "./besideOf";
+import { chargeRecord } from "./chargeRecord";
 
 /**
  * Hold a record as a further version of its unit, so that the address of the unit is free for another one.
@@ -28,6 +29,7 @@ export function moveBeside(
   if (record.address !== null) store.records.delete(record.address);
   record.address = address;
   record.beside = unit;
+  chargeRecord(store, record);
   store.records.set(address, record);
   const others: Set<IRecord> | undefined = store.beside.get(unit);
   if (others) others.add(record);

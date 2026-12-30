@@ -1,3 +1,5 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { QuadrupedChainOffsets } from "./QuadrupedChainOffsets";
 
 /**
@@ -9,5 +11,5 @@ export interface IQuadrupedProportionsChain {
   offsets: QuadrupedChainOffsets;
 
   /** The top joint's height, a fraction of the height at the withers. */
-  joint: number;
+  joint: IAutoMovieModelDeclaration.IExpression<never>;
 }

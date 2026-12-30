@@ -1,3 +1,6 @@
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "./IDetailForm";
 
 /**
@@ -10,14 +13,14 @@ import type { IDetailForm } from "./IDetailForm";
  *   high. That of the part itself when absent, which a solid part does not have.
  */
 export function ringForm(
-  section: IDetailForm.Meridian,
-  bore?: number | "square",
+  section: readonly (readonly [share: IDetailForm.Length<never>, height: IDetailForm.Length<never>, rise?: number])[],
+  bore?: IDetailForm.Length<never> | "square",
 ): IDetailForm.Dress {
   // The wall is two of its units, and a stated one is a share of the radius.
-  const wall: number = typeof bore === "number" ? 1 - bore : 2;
+  const wall = bore === undefined || bore === "square" ? 2 : difference<never>(1, bore);
   const points = section.map(([share, height, rise = 0]) => [
-    bore === undefined ? share : bore === "square" ? [1, 2 * share - 2] as const : bore + share * wall,
-    rise === 0 ? height : [height, rise * wall] as const,
+    bore === undefined ? share : bore === "square" ? [1, difference<never>(scaled<never>(2, share), 2)] as const : sum<never>(bore, scaled<never>(share, wall)),
+    rise === 0 ? height : [height, scaled<never>(rise, wall)] as const,
   ] as const);
   return {
     type: "finish",

@@ -49,25 +49,6 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   const { props, links, pairs, closed, open: gape, findings, work, shapes } = walk;
   const { slack, until, most, domain, bend, empty } = props;
   const { from, to }: AutoMoviePhysicsClearanceProof.IRange = domain[0]!;
-  // Defer all bound/slot/rate allocations until a non-zero pose budget is confirmed.
-  if (most < 1) {
-    // The whole domain is one unproved span. As on subdivision, each
-    // pair refers to the same two endpoints of this walk.
-    const first = Float64Array.of(from);
-    const last = Float64Array.of(to);
-    for (const finding of findings) {
-      finding.admitted = true;
-      finding.least = -Infinity;
-      finding.spans.push({
-        from: first,
-        to: last,
-        least: -Infinity,
-        worst: null,
-        missed: { from: null, to: null },
-      });
-    }
-    return false;
-  }
   const resolution: number = props.resolution[0]!;
   const moves: Float64Array = new Float64Array(3 * links.length);
   let rates: Float64Array | undefined;
@@ -163,18 +144,23 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   /** Where the walk stopped although the deepest place of the span is not known to the slack. */
   const stopped: Map<AutoMoviePhysicsClearanceProof.ISpan, ISpan> = new Map();
 
-  const start: IClearancePose = place(from);
+  const firstAt = Float64Array.of(from);
+  const lastAt = to > from ? Float64Array.of(to) : firstAt;
+  if (empty?.(firstAt, lastAt)) return true;
+  const start: IClearancePose = placeClearancePose(walk, firstAt);
+  ++placed;
   if (to > from && placed >= most) {
-    const last = Float64Array.of(to);
     for (let index: number = 0; index < pairs.length; ++index) {
       const finding: IClearanceFinding = findings[index]!;
-      const { breach }: IClearanceEnd = read(index, start, 0);
+      const first: IClearanceEnd = read(index, start, 0);
+      const { breach } = first;
       if (finding.fault !== null) continue;
+      if (stopAtFirst(index, first)) continue;
       finding.admitted = true;
       finding.least = -Infinity;
       finding.spans.push({
         from: start.at,
-        to: last,
+        to: lastAt,
         least: -Infinity,
         worst: breach,
         missed: { from: breach, to: null },
@@ -182,7 +168,20 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     }
     return false;
   }
-  const end: IClearancePose = to > from ? place(to) : start;
+  // A breach at the admitted origin settles an ordered query before
+  // asking for a future pose, shape or motion bound. Keep the readings
+  // of the remaining pairs to avoid measuring the origin twice.
+  let origin: IClearanceEnd[] | undefined;
+  if (until === "first" && start.counts && to > from) {
+    origin = pairs.map((_, index) => {
+      const reading = read(index, start, 0);
+      stopAtFirst(index, reading);
+      return reading;
+    });
+    if (findings.every((finding) => finding.done)) return true;
+  }
+  const end: IClearancePose = to > from ? placeClearancePose(walk, lastAt) : start;
+  if (end !== start) ++placed;
   vary(start, end);
   for (let l: number = 0; l < links.length; ++l)
     rootStaticLinks[l] = moves[3 * l] === 0 && moves[3 * l + 1] === 0 ? 1 : 0;
@@ -192,22 +191,39 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       from: start,
       to: end,
       pairs: pairs.map((pair, index) => {
+        const initial = origin?.[index];
+        if (initial && findings[index]!.done)
+          return { index, first: initial, last: initial };
         const enough: number = travels.of(index);
-        const first: IClearanceEnd = read(index, start, enough);
-        const invariantClear: boolean =
-          enough === 0 &&
-          pair.type !== "measured" &&
-          first.breach === null &&
-          first.near >= -slack &&
-          (shapes === undefined || !shapes.isDynamic(pair, start, end));
-        return {
-          index,
-          first,
-          last:
-            end === start || invariantClear
-              ? first
-              : read(index, end, enough),
-        };
+        // Only a censored lower bound may need a wider search after
+        // the travel is known. A measured value is never censored.
+        const first: IClearanceEnd = initial === undefined ||
+          (pair.type !== "measured" && initial.far === Infinity &&
+            initial.near >= 0 && initial.near < enough)
+          ? read(index, start, enough)
+          : initial;
+        if (end === start || stopAtFirst(index, first)) return { index, first, last: first };
+        if (enough === 0 && pair.type !== "measured") {
+          const breach = first.breach;
+          if (!breach && first.near >= -slack &&
+            (shapes === undefined || !shapes.isDynamic(pair, start, end)))
+            return { index, first, last: first };
+          // Cancelling a common carrier preserves distance but can move
+          // both witnesses. Reuse them only in the same world frames.
+          if (breach && shapes === undefined && unchanged(pair.a.link) && unchanged(pair.b.link)) {
+            const last: IClearanceEnd = {
+              ...first,
+              breach: end.counts ? {
+                ...breach, at: end.at, pointA: { ...breach.pointA },
+                pointB: { ...breach.pointB }, normal: { ...breach.normal },
+              } : null,
+            };
+            if (last.breach && breach.projection)
+              Object.defineProperty(last.breach, "projection", { value: breach.projection });
+            return { index, first, last };
+          }
+        }
+        return { index, first, last: read(index, end, enough) };
       }),
     },
   ]);
@@ -215,26 +231,70 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     for (const index of pairs.keys()) deepen(index);
   return enough;
 
+  /**
+   * The first admitted breach closes an ordered prefix at its own pose.
+   * Earlier unresolved spans stay in the answer. Later poses cannot
+   * improve the time, even when they would give a deeper witness.
+   */
+  function stopAtFirst(index: number, reading: IClearanceEnd): boolean {
+    const witness = reading.breach;
+    if (until !== "first" || witness === null) return false;
+    const finding = found[index]!;
+    finding.admitted = true;
+    finding.done = true;
+    finding.least = -Infinity;
+    finding.spans.push({
+      from: witness.at,
+      to: witness.at,
+      least: lowerSum(reading.near, pairs[index]!.gap),
+      worst: witness,
+      missed: { from: witness, to: witness },
+    });
+    return true;
+  }
+
+  function unchanged(link: number): boolean {
+    const begin = 7 * link;
+    for (let i = begin; i < begin + 7; ++i)
+      if (!Object.is(start.places[i], end.places[i])) return false;
+    return true;
+  }
+
   /** Settle the pairs of open spans, the earliest one first. Returns whether the poses were enough. */
-  function walkOver(open: readonly ISpan[]): boolean {
-    const stack: ISpan[] = [...open].reverse();
+  function walkOver(open: ISpan[]): boolean {
+    let stack: ISpan[] = open.reverse();
     // Open spans at the resolution wait for all others, each one halved before any of its halves.
     // So a pair that stays at its limit does not spend the poses of what comes after it.
-    const late: ISpan[] = [];
-    let next: number = 0;
-    while (stack.length > 0 || next < late.length) {
-      const isLate: boolean = stack.length === 0;
-      const span: ISpan = isLate ? late[next++]! : stack.pop()!;
+    let late: ISpan[] = [];
+    let isLate: boolean = false;
+    while (stack.length > 0 || late.length > 0) {
+      if (stack.length === 0) {
+        // Process a breadth level in order. Pop its poses as we go and
+        // reuse its empty stack for the children of the following level.
+        const emptyStack = stack;
+        stack = late.reverse();
+        late = emptyStack;
+        isLate = true;
+      }
+      const span: ISpan = stack.pop()!;
       const one: number = span.from.at[0]!;
       const other: number = span.to.at[0]!;
-      if (empty !== undefined && empty(span.from.at, span.to.at)) continue;
+      if (until === "first" && span.pairs.every(({ index }) => found[index]!.done))
+        continue;
+      if (empty !== undefined && (span.from !== start || span.to !== end) &&
+        empty(span.from.at, span.to.at)) continue;
       vary(span.from, span.to);
       const loops: "unbound" | "open" | "closed" = checkLoops(span);
       if (loops === "unbound") {
         for (const open of span.pairs) {
           const finding: IClearanceFinding = found[open.index]!;
           if (finding.done) continue;
-          leave(finding, span, { ...open, worst: null });
+          leave(finding, span, {
+            ...open,
+            worst: until === "first"
+              ? open.first.breach ?? open.last.breach
+              : deeperBreach(open.first.breach, open.last.breach),
+          });
           finding.done = true;
         }
         continue;
@@ -243,7 +303,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       const middle: number = one + (other - one) / 2;
       /** No number lies between the two ends. */
       const last: boolean = middle <= one || middle >= other;
-      const fine: boolean = last || other - one <= resolution;
+      const fine: boolean = last || upperSum(other, -one) <= resolution;
       spanBendsKnown = false;
       // Compact active pairs in place to avoid per-span `pairs.filter` and `{ ...span }` copies.
       const spanPairs: IClearanceOpen[] = span.pairs;
@@ -300,16 +360,19 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       if (isLate) late.push(earlier, later);
       else stack.push(later, earlier);
     }
-    if (stack.length === 0 && next === late.length) return true;
-    while (stack.length > 0 || next < late.length) {
-      const span: ISpan = stack.length > 0 ? stack.pop()! : late[next++]!;
+    if (stack.length === 0 && late.length === 0) return true;
+    late.reverse();
+    while (stack.length > 0 || late.length > 0) {
+      const span: ISpan = stack.pop() ?? late.pop()!;
       for (const open of span.pairs) {
         const finding: IClearanceFinding = found[open.index]!;
         if (finding.done) continue;
+        if (stopAtFirst(open.index, open.first)) continue;
         leave(finding, span, {
           ...open,
-          worst: deeperBreach(open.first.breach, open.last.breach),
+          worst: until === "first" ? open.last.breach : deeperBreach(open.first.breach, open.last.breach),
         });
+        if (until === "first" && open.last.breach !== null) finding.done = true;
       }
     }
     return false;
@@ -339,14 +402,20 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
    */
   function deepen(index: number): void {
     const { spans, unbound }: IClearanceFinding = findings[index]!;
-    if (unbound) return;
+    if (unbound) {
+      for (const part of spans) stopped.delete(part);
+      return;
+    }
     const parts: readonly AutoMoviePhysicsClearanceProof.ISpan[] = [...spans].sort(
       (one, other) => one.from[0]! - other.from[0]!,
     );
     const breaches: readonly AutoMoviePhysicsClearanceProof.ISpan[] = joinUnproven(
       parts,
     );
-    if (breaches.length < 2) return;
+    if (breaches.length < 2) {
+      for (const part of parts) stopped.delete(part);
+      return;
+    }
     const { gap }: IClearancePair = pairs[index]!;
     spans.length = 0;
     let next: number = 0;
@@ -359,10 +428,11 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         next,
       );
       const isShallow = ({ least }: AutoMoviePhysicsClearanceProof.ISpan): boolean =>
-        worst !== null && least < worst.distance - slack;
-      const open: readonly (ISpan | undefined)[] = own
+        worst !== null && least < upperSum(worst.gapUpperBound, -slack);
+      const open: (ISpan | undefined)[] = own
         .filter(isShallow)
         .map((part) => stopped.get(part));
+      for (const part of own) stopped.delete(part);
       if (worst === null || open.length === 0 || !open.every((one) => one !== undefined)) {
         spans.push(breach);
         continue;
@@ -373,7 +443,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         done: false,
         unbound: false,
         fault: null,
-        deepest: worst.distance - gap,
+        deepest: upperSum(worst.gapUpperBound, -gap),
         spans: [],
       };
       found[index] = alone;
@@ -407,6 +477,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     const { index, first, last: second }: IClearanceOpen = open;
     const finding: IClearanceFinding = found[index]!;
     if (finding.done) return true;
+    if (stopAtFirst(index, first)) return true;
     const travel: number = travels.of(index);
     if (travel < 0) {
       finding.unbound = true;
@@ -423,22 +494,24 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       AutoMovieGeometryMath.overflowsBinary64(first.near) ||
       AutoMovieGeometryMath.overflowsBinary64(second.near)
     ) {
-      leave(finding, span, { ...open, worst: null });
+      leave(finding, span, { ...open, worst: deeperBreach(first.breach, second.breach) });
       finding.done = true;
       return true;
     }
-    const midNear: number = lowerSum(
-      lowerHalf(first.near),
-      lowerHalf(second.near),
-    );
-    let low: number = lowerSum(midNear, -upperHalf(travel));
+    // With no relative travel either endpoint bounds the whole span.
+    // Halving the same odd subnormal twice would lose a tick at a tie.
+    let low: number = travel === 0
+      ? Math.max(first.near, second.near)
+      : lowerSum(lowerSum(lowerHalf(first.near), lowerHalf(second.near)), -upperHalf(travel));
     if (low < -slack) {
       const widened: number = straight(index, first, second, span);
       if (widened > low) low = widened;
     }
     if (low >= -slack) return admit(finding, low);
     const breached: boolean = first.breach !== null || second.breach !== null;
-    const below: boolean =
+    // When the left endpoint is excluded, a whole span below the gap
+    // still does not locate the earliest admitted pose.
+    const below: boolean = until !== "first" &&
       upperSum(
         upperSum(upperHalf(first.far), upperHalf(second.far)),
         upperHalf(travel),
@@ -466,8 +539,8 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     };
     finding.spans.push(part);
     // No breach is less deep than one of its places, so one known well enough here stays so.
-    if (until === "each" &&
-      (part.worst === null || part.least < part.worst.distance - slack))
+    if (until === "each" && finding === findings[index] &&
+      (part.worst === null || part.least < upperSum(part.worst.gapUpperBound, -slack)))
       stopped.set(part, { ...span, pairs: [open] });
     if (until !== "first" || !breached) return admit(finding, low);
     // Nothing is known of what follows the first breach.
@@ -616,7 +689,9 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     const reading: IClearanceEnd = readClearanceEnd(
       activePair,
       pose,
-      enough,
+      // A negative travel is the missing-bound sentinel. It must not
+      // shrink the requested gap when deciding a single placed pose.
+      Math.max(0, enough),
       slack,
       gape,
       work,

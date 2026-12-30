@@ -91,12 +91,20 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
   // At zero tolerance even a row outside all columns must be emitted.
   const touched = leastShift > 0 ? new Uint32Array(Math.ceil(vertices.length / 32)) : undefined;
   const words: number[] = [];
+  const reachSq: number = reach * reach;
+  const invReach: number = 1 / reach;
   function near(at: ArrayLike<number>, row: number, centre: ICentre): number {
-    const d: number = AutoMovieGeometryMath.hypot(
-      at[4 * row]! - centre[0], at[4 * row + 1]! - centre[1],
-      at[4 * row + 2]! - centre[2], at[4 * row + 3]! - centre[3],
-    ) / reach;
-    return d >= 1 ? 0 : AutoMovieGeometryMath.pow(1 - d, 5) * (5 * d + 1);
+    const o: number = 4 * row;
+    const dx: number = at[o]! - centre[0];
+    const dy: number = at[o + 1]! - centre[1];
+    const dz: number = at[o + 2]! - centre[2];
+    const dw: number = at[o + 3]! - centre[3];
+    const d2: number = dx * dx + dy * dy + dz * dz + dw * dw;
+    if (d2 >= reachSq) return 0;
+    const d: number = Math.sqrt(d2) * invReach;
+    const u: number = 1 - d;
+    const u2: number = u * u;
+    return u2 * u2 * u * (5 * d + 1);
   }
   const system = prepareHumanFaceSystems(near);
   function column(centre: ICentre): IColumn {
@@ -132,18 +140,23 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
         at[k]! += share * sides[side][station][k]!;
     for (let k: number = 0; k < 3; ++k) at[k]! += unit * (place.by?.[k] ?? 0);
     at[2] *= side;
-    let nearest: number = Infinity;
+    let nearestSq: number = Infinity;
     let depth: number = at[0];
-    for (const n of mobile) {
-      if (place.lip !== undefined && lips[n] !== place.lip) continue;
-      const far: number = AutoMovieGeometryMath.hypot(
-        points[4 * n]! - at[0],
-        points[4 * n + 1]! - at[1],
-        points[4 * n + 2]! - at[2],
-      );
-      if (far >= nearest) continue;
-      nearest = far;
-      depth = points[4 * n]!;
+    const ax: number = at[0];
+    const ay: number = at[1];
+    const az: number = at[2];
+    const lipFilter: number | undefined = place.lip;
+    for (let mi: number = 0; mi < mobile.length; ++mi) {
+      const n: number = mobile[mi]!;
+      if (lipFilter !== undefined && lips[n] !== lipFilter) continue;
+      const o: number = 4 * n;
+      const dx: number = points[o]! - ax;
+      const dy: number = points[o + 1]! - ay;
+      const dz: number = points[o + 2]! - az;
+      const d2: number = dx * dx + dy * dy + dz * dz;
+      if (d2 >= nearestSq) continue;
+      nearestSq = d2;
+      depth = points[o]!;
     }
     const centre: ICentre = [
       depth,

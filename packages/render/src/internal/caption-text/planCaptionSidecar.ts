@@ -20,9 +20,7 @@ export function planCaptionSidecar(
   props: IAutoMoviePlanCaptionSidecarProps,
   readSchedule: typeof productionSchedule = productionSchedule,
 ): IAutoMovieCaptionSidecar {
-  const schedule: IAutoMovieCompilerFilm.ISchedule = readSchedule(
-    props.production,
-  );
+  const { value: schedule, warnings } = readSchedule(props.production);
   const fps: number = schedule.rate.numerator / schedule.rate.denominator;
   const captions: Map<string, IAutoMovieBeatCaption> = buildBeatCaptions(
     props.script,
@@ -57,6 +55,7 @@ export function planCaptionSidecar(
     target: props.production.sequenceId,
     fps,
     frameCount: schedule.frames.length,
+    ...(warnings?.length && { scheduleFindings: warnings }),
     entries,
   };
 }

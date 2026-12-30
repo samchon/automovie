@@ -14,11 +14,7 @@ import { readHumanJoint } from "../profile-loft/readHumanJoint";
 import type { IHumanHeadLayout } from "./IHumanHeadLayout";
 import type { IHumanHeadLayoutKey } from "./IHumanHeadLayoutKey";
 
-/**
- * Lay the trunk and head once for one person, returning the opaque runtime layout
- * with its diagnostics separated by stage so both `human.jaw` and `human.skinSurface`
- * preserve exact diagnostic ordering without repeating `layHumanTrunk` or `layHumanHead`.
- */
+/** Lay out one trunk and head, preserving the diagnostic order of each stage. */
 export function layHumanHeadLayout(
   input: IHumanHeadLayoutKey,
   factories?: IAutoMovieHumanPartFactories,
@@ -52,6 +48,9 @@ export function layHumanHeadLayout(
     readHumanJoint(joints, "leftEye"),
     measures,
     head,
+    undefined,
+    undefined,
+    readHumanJoint(joints, "rightEye"),
   );
   const trunkNotes: IAutoMovieConstructionDiagnostic[] = [];
   const trunk: IHumanTrunk = layHumanTrunk(

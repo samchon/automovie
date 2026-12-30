@@ -1,6 +1,6 @@
 # Choose dependencies
 
-Declare every dependency the starter's files and commands use so one install suffices.
+Declare every dependency the starter's files and commands need in one install.
 
 Identify SDK packages by the published list, never by spelling.
 

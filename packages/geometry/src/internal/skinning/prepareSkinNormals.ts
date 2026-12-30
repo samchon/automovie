@@ -35,11 +35,13 @@ export function prepareSkinNormals(
   mesh: IAutoMovieMesh,
   vertices: Int32Array,
   rest: readonly IAutoMovieResolvedBone[],
+  smooth: Int32Array = vertices.length ? resolveSmoothVertices(mesh) : new Int32Array(0),
 ): (
   posed: readonly IAutoMovieResolvedBone[],
   offsets: Float64Array,
   out: Float64Array,
 ) => void {
+  if (!vertices.length) return () => {};
   const size: number = mesh.positions.length;
   const corners: ArrayLike<number> = mesh.indices ??
     Int32Array.from({ length: size / 3 }, (
@@ -48,7 +50,6 @@ export function prepareSkinNormals(
   ): number => i);
   // The sum of a listed vertex, one for all of its smooth copies, and -1 at a
   // point that no listed vertex stands on.
-  const smooth: Int32Array = resolveSmoothVertices(mesh);
   const slots: Int32Array = new Int32Array(size / 3).fill(-1);
   for (let i: number = 0; i < vertices.length; ++i)
     slots[smooth[vertices[i]!]!] = i;
@@ -86,15 +87,22 @@ export function prepareSkinNormals(
     rest,
   );
   const points: Float64Array = new Float64Array(size);
-  const none: Float64Array = new Float64Array(size);
+  const base: Float64Array = new Float64Array(size);
   const sums: Float64Array = new Float64Array(3 * vertices.length);
   const plain: Float64Array = new Float64Array(3 * vertices.length);
   const blends: Float64Array = new Float64Array(9 * vertices.length);
   const back: Float64Array = new Float64Array(3);
 
   return (posed, offsets, out): void => {
-    shade(posed, none, plain);
-    shade(posed, offsets, sums, blends);
+    const read = evaluate(posed, undefined, offsets);
+    read(vertices, blends, points, undefined, undefined, undefined, base);
+    if (rim.length) read(rim, undefined, points, undefined, undefined, undefined, base);
+    plain.fill(0);
+    sums.fill(0);
+    for (let t = 0; t < triangles.length; t += 3) {
+      add(t, plain, base);
+      add(t, sums, points);
+    }
     for (let i: number = 0; i < sums.length; i += 3)
       subtractUnitNormals(sums, plain, i);
     for (let i: number = 0; i < vertices.length; ++i) {
@@ -113,26 +121,8 @@ export function prepareSkinNormals(
     }
   };
 
-  /** Sum the faces round each listed vertex as the pose places them. */
-  function shade(
-    posed: readonly IAutoMovieResolvedBone[],
-    offsets: Float64Array,
-    into: Float64Array,
-    matrices?: Float64Array,
-  ): void {
-    const read: ReturnType<typeof evaluate> = evaluate(
-      posed,
-      undefined,
-      offsets,
-    );
-    read(vertices, matrices, points);
-    read(rim, undefined, points);
-    into.fill(0);
-    for (let t: number = 0; t < triangles.length; t += 3) add(t, into);
-  }
-
   /** Add one posed face to the sums of its corners. */
-  function add(t: number, into: Float64Array): void {
+  function add(t: number, into: Float64Array, points: Float64Array): void {
     const a: number = 3 * triangles[t]!;
     const b: number = 3 * triangles[t + 1]!;
     const c: number = 3 * triangles[t + 2]!;

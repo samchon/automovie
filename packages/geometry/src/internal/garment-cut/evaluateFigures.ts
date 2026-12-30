@@ -133,6 +133,17 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
         );
         return null;
       }
+      case "quotient": {
+        const numerator: number | null = child(expression.numerator, path, "numerator");
+        const denominator: number | null = child(expression.denominator, path, "denominator");
+        if (denominator === 0) {
+          errors.push(familyFinding("garment.figures", "range", [...path, "denominator"], denominator,
+            "A ratio needs a nonzero divisor.", "Choose a nonzero denominator."));
+          return null;
+        }
+        // evaluate checks the quotient for binary64 overflow.
+        return numerator === null || denominator === null ? null : numerator / denominator;
+      }
       case "tan": {
         const evaluated: number | null = child(
           expression.degrees,

@@ -50,7 +50,10 @@ export namespace AutoMovieArchetypeShrub {
   export type Affordance = `stem${number}`;
 
   /** Metres: the ground to the crown's top and the crown's width; the mass, kilograms. */
-  export type Dimension = "height" | "width" | "mass";
+  export type AuthoredDimension = "height" | "width" | "mass";
+
+  /** The specimen and the slope of each stem from the root to the crown. */
+  export type Dimension = AuthoredDimension | "stemRise" | "stemRun" | "stemLength";
 
   /**
    * Where the sizes come from: `published` draws a common boxwood's, `specimen`
@@ -88,7 +91,7 @@ export namespace AutoMovieArchetypeShrub {
   /** Source location, model id, source, form and any fixed dimensions. */
   export interface IParams
     extends
-      Partial<Record<Dimension, number>>,
+      Partial<Record<AuthoredDimension, number>>,
       AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
@@ -112,7 +115,7 @@ export namespace AutoMovieArchetypeShrub {
   > = SHRUB_UNITS;
 
   /** Common boxwood's bands, with their sources. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
+  export const BANDS: Readonly<Record<AuthoredDimension, IAutoMovieModelBand>> =
     SHRUB_BANDS;
 
   /** Parameters for the pure declarative shrub part template. */

@@ -26,13 +26,10 @@ import { tellBeside } from "../motion-archive/tellBeside";
 import type { IBinding } from "../records/IBinding";
 import { createUsePlan } from "../records/createUsePlan";
 import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
-import { DRAWN_READERS } from "../rig-reading/DRAWN_READERS";
 import { isWornBy } from "../rig-reading/isWornBy";
 import { sessionRigReaders } from "../rig-reading/sessionRigReaders";
 import type { IServiceHost } from "../session/IServiceHost";
-import { WORN_RELATIONS } from "../session/WORN_RELATIONS";
 import { checkStagedEnvironmentLimits } from "../session/part-model/checkStagedEnvironmentLimits";
-import { createPartModelDrawnReader } from "../session/part-model/createPartModelDrawnReader";
 import { resolveStagingRidingSupports } from "../session/part-model/resolveStagingRidingSupports";
 import { resolveStagedControls } from "../session/part-model/resolveStagedControls";
 import { resolveStagedReport } from "../session/part-model/resolveStagedReport";
@@ -58,15 +55,22 @@ export function installStaging(
   {
     database,
     identity,
-    generators,
+    kinds,
     openPartModelQueries,
     hasModelProduct,
     readPartSceneRidingSupports,
     waters,
   }: IServiceHost,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerStaging {
+  const bindings = sessionRigReaders(kinds, () => openPartModelQueries(registry));
   const records = AutoMovieCompilerRecording.create({ registry });
   const passes = registerPasses(records);
+  const readRig = AutoMovieCompilerRigReading.install({
+    records,
+    admit: (context, rig) => passes(context).admitRig(rig.id, { rig }),
+    readers: bindings.readers,
+    drawn: bindings.drawn,
+  });
   // Transient active request environment bound synchronously around staging calls so cached
   // `played` evaluation can compile D2 switched environment layouts with zero extra reads on
   // warm hits or stagings without `set` changes.
@@ -86,24 +90,13 @@ export function installStaging(
   const { normalized: { compile, motion, report }, loads, prepareLoads } = registerStaging(
     {
       records,
-      rig: AutoMovieCompilerRigReading.install({
-        records,
-        admit: (context, rig) => passes(context).admitRig(rig.id, { rig }),
-        readers: sessionRigReaders(generators, () =>
-          openPartModelQueries(registry),
-        ),
-        drawn: {
-          ...DRAWN_READERS,
-          "part-model": createPartModelDrawnReader(() =>
-            openPartModelQueries(registry),
-          ),
-        },
-      }),
+      rig: (context, key, options) =>
+        readRig(context, key, bindings.requiresDrawn.has(key.target) ? { drawn: true } : options),
       inspect: (context, played) =>
         tellWorn(
           played.bodies,
           { motion: played.motion, timed: played.timed },
-          isWornBy(context, WORN_RELATIONS),
+          isWornBy(context, bindings.relations),
         ),
     },
     passes,
@@ -169,8 +162,6 @@ export function installStaging(
       return { motion: updatedMotion, findings: [...outcome.findings, ...limits] };
     },
     (context, staging) => {
-      const scoped = readPartSceneRidingSupports?.(staging.id);
-      if (scoped !== undefined) return scoped;
       return resolveStagingRidingSupports({
         staging,
         readEnvironment: (envId, envScope) =>
@@ -242,10 +233,16 @@ export function installStaging(
     } => {
       const { id, scope = [] } = select(staging);
       const { state, findings } = join(context, continues);
+      // A part scene binds its carriers outside the staging declaration. Capture them
+      // before the first record lookup, including for a later replay of this input.
+      const ridingSupports = typeof staging === "object" && "type" in staging
+        ? readPartSceneRidingSupports?.(id)
+        : undefined;
       const raw: ICompilationInput = {
         id,
         scope,
         continues: state,
+        ...(ridingSupports !== undefined && { ridingSupports }),
         ...(demand && { demand }),
       };
       // Load readers normalize their own requests just before the load record.

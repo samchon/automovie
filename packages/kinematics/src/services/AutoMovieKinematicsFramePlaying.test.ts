@@ -374,4 +374,20 @@ describe("Following frames of a motion", (): void => {
     assert.deepEqual(held({ type: "instant", id: "start", offset: -0.1 }), held({ type: "instant", id: "start" }));
     assert.equal(held({ type: "instant", id: "never" }), null);
   });
+
+  test("unasked bodies perform zero rig reads and playback performs zero preparation reads from first read", (): void => {
+    const base: IAutoMovieStagedMotion = carryMotion();
+    let unaskedReads = 0;
+    const watchedBodies = base.bodies.map((b, i) => i === 2
+      ? { ...b, get rig() { ++unaskedReads; return b.rig; } }
+      : b);
+    const motion: IAutoMovieStagedMotion = { ...base, bodies: watchedBodies };
+    const reader = follow(motion, on(0));
+    const readsAfterPrepare = unaskedReads;
+    const first = reader.read({ second: 0.25 });
+    const batch = reader.batch([{ second: 0.25 }, { second: 0.75 }]);
+    assert.equal(unaskedReads, readsAfterPrepare);
+    assert.deepEqual(batch[0], first);
+    assert.deepEqual(reader.read({ second: 0.25 }), first);
+  });
 });

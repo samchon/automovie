@@ -4,17 +4,15 @@ Validate arguments, names, folders and settings before writing. Reject a nonempt
 
 Write only to the target and its workspace file. Report completed changes.
 
-Record the digest of each instruction's shipped text, even when retaining a user's edits. Normalize line endings before hashing so a checkout cannot turn an unchanged page into a user edit.
+Record the digest of each instruction's shipped text, even when retaining a user's edits. Normalize line endings before hashing.
 
 ## Reinstall
-
-<!-- @reference Debian Policy Manual, section 10.7.3: local changes must be preserved during an upgrade, and obsolete files without local changes removed. dpkg(1), --force-confold: a modified file stays when the shipped version changed. -->
 
 Replace or remove an instruction only if its digest matches the previous installation's record.
 
 Preserve user additions. Keep and list modified instructions, including those no longer shipped.
 
-Remove obsolete, unchanged instructions before writing replacements so case-only renames survive on case-insensitive file systems.
+Remove obsolete, unchanged instructions before writing replacements, including case-only renames on case-insensitive file systems.
 
 Never remove files when reinstalling a workspace member.
 

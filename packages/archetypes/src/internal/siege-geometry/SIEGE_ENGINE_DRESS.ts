@@ -1,3 +1,7 @@
+import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { easedForm } from "../detail-forms/easedForm";
@@ -35,11 +39,11 @@ export const SIEGE_ENGINE_DRESS: readonly IDetailForm.Row[] = [
   [/^counterweight$/, piecedForm(
     ...Array.from({ length: BOARDS }, (_, index) => ({
       dress: BOARD,
-      size: [0.94, 0.97 / BOARDS, 0.94],
-      at: [0, (index + 0.5) / BOARDS - 0.5, 0],
+      size: [0.94, quotient<never>(0.97, BOARDS), 0.94],
+      at: [0, difference<never>(quotient<never>(sum<never>(index, 0.5), BOARDS), 0.5), 0],
     } as const)),
     ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([x, z]) => ({
-      dress: STRAP, size: [0.09, 1, 0.09], at: [0.455 * x!, 0, 0.455 * z!],
+      dress: STRAP, size: [0.09, 1, 0.09], at: [scaled<never>(0.455, x!), 0, scaled<never>(0.455, z!)],
     } as const)),
     ...[-0.32, 0.32].map((y) => ({ dress: STRAP, size: [0.99, 0.06, 0.99], at: [0, y, 0] } as const)),
   )],

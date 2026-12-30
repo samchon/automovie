@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypePresentationTools } from "../../models/props/instrument/AutoMovieArchetypePresentationTools";
+import { difference } from "../authored-measures/difference";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -67,7 +68,7 @@ export function declareMarkerPart(
         tip: turnedPiece(
           [
             { y: 0, radius: times(build.nibBase, radius) },
-            { y: times(1 - build.neck, tipLength), radius: times(build.nibEnd, radius) },
+            { y: times(difference<never>(1, build.neck), tipLength), radius: times(build.nibEnd, radius) },
           ],
           { matter: "fabric", ...place(nib) },
         ),

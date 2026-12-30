@@ -76,7 +76,7 @@ export interface IModelInput extends IModelDraw {
   /** Child products by declaration ordinal, before repeat expansion. */
   readonly assemblies?: Readonly<Record<number, IModelRecord>>;
   readonly connections: readonly IAutoMovieModelConnection[];
-  readonly fits?: readonly IAutoMovieModelFit[];
+  readonly fits?: readonly IAutoMovieModelFit.IDeclared[];
   readonly unknowns?: readonly IAutoMovieModelUnknown[];
   readonly equations?: readonly IAutoMovieModelEquation[];
   readonly joints: readonly IAutoMovieModelJoint[];

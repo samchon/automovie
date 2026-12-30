@@ -28,7 +28,7 @@ export function declareJumpPitPart(
   const { kind = "longJump", pressed } = input;
   const rule: Readonly<Partial<Record<AutoMovieArchetypeJumpPit.Dimension, number>>> =
     JUMP_PIT_REFERENCE[kind];
-  const size = (dimension: AutoMovieArchetypeJumpPit.Dimension): number =>
+  const size = (dimension: AutoMovieArchetypeJumpPit.Dimension): IStandingBodies.Measure =>
     rule[dimension] ?? publishedSize(JUMP_PIT_BANDS[kind][dimension]!);
   const {
     boardLength = size("boardLength"),

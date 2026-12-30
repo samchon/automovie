@@ -89,7 +89,12 @@ export function packMemory(
         ...packMesh(matter), ...head, ...points(state.before), ...points(state.past), ...points(state.rest), ...points(state.bases),
         ...state.lengths.subarray(start, start + pieces), ...state.pulls.subarray(start, start + pieces),
         ...state.attitudes.subarray(4 * start, 4 * (start + pieces)), ...state.attitudesBefore.subarray(4 * start, 4 * (start + pieces)),
-        ...packMarks(state, items, count), ...(state.swept ? packSwept(one, state.swept, number) : []), ...packLaps(one, state.laps, number),
+        ...packMarks(state, items, count),
+        ...(one.guides.length > 0 && number < cords.length
+          ? [one.guides.length, ...packMarks({ marks: state.guideMarks }, items, one.guides.length)]
+          : []),
+        ...(state.swept ? packSwept(one, state.swept, number) : []),
+        ...packLaps(one, state.laps, number),
       ]),
     };
   });

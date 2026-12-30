@@ -4,18 +4,18 @@ import type { IAutoMovieGarmentTopology } from "@automovie/interface";
 /**
  * For each material direction d, |draw d|² <= (1 + stretch)² |flat d|².
  * Test the two diagonal entries and determinant of the difference of Gram
- * matrices. Reject collapsed draw triangles. Binary64 admits a triangle whose margins exceed
+ * matrices. Reject collapsed triangles. Binary64 admits a triangle whose margins exceed
  * its rounding. Any other is judged exactly, on the common dyadic grid.
  */
 export function garmentStretchAdmitted(
   topology: IAutoMovieGarmentTopology,
-  draw: Float32Array,
+  draw: ArrayLike<number>,
   stretch: number,
 ): boolean {
   if (stretch < 0) return false;
-  // Detects float32 conversion overflow in draw positions.
+  // Detects nonfinite coordinates in physical or draw buffers.
   for (let i: number = 0; i < draw.length; ++i)
-    if (Math.abs(draw[i]!) === Infinity) return false;
+    if (!Number.isFinite(draw[i]!)) return false;
   for (let i: number = 0; i < topology.indices.length; i += 3) {
     if (admittedBeyondRounding(topology, draw, stretch, i)) continue;
     const values: number[] = [1, stretch];
@@ -64,7 +64,7 @@ export function garmentStretchAdmitted(
  */
 function admittedBeyondRounding(
   { flat, indices }: IAutoMovieGarmentTopology,
-  draw: Float32Array,
+  draw: ArrayLike<number>,
   stretch: number,
   at: number,
 ): boolean {
@@ -90,6 +90,10 @@ function admittedBeyondRounding(
   const first: number = limit * (u * u + v * v);
   const mixed: number = limit * (u * s + v * t);
   const second: number = limit * (s * s + t * t);
+  if (
+    !(Math.min(xx, yy) > LEAST && Math.max(xx, yy, first, second) < MOST)
+  )
+    return false;
   const [a, b, c]: [number, number, number] = [
     first - xx,
     mixed - xy,
@@ -104,3 +108,7 @@ function admittedBeyondRounding(
 
 /** 2^-45, as the bound of the margins above. */
 const ROUNDING: number = 1 / 35_184_372_088_832;
+
+/** Bounds within which squared edge lengths and their products neither underflow nor overflow binary64. */
+const LEAST: number = 1e-200;
+const MOST: number = 1e140;

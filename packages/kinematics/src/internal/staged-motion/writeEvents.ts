@@ -5,8 +5,10 @@ import type {
   IAutoMovieStagedEvent,
 } from "@automovie/interface";
 
+import { pushedBodies } from "../least-work/pushedBodies";
 import { addressKey } from "../staging-reading/addressKey";
 import type { ReportFinding } from "./ReportFinding";
+import { beforeCut, meetsAtCut } from "./beforeCut";
 import { namedBodies } from "./namedBodies";
 import { orderEvents } from "./orderEvents";
 import { spanOf } from "./spanOf";
@@ -18,7 +20,8 @@ import { spanOf } from "./spanOf";
  * A statement that lasts begins and ends. One that lasts to the end of the staging, or
  * goes on where the motion ends earlier, has no end, because nothing ends there but the
  * motion. A statement that changes a body, and a body that comes or goes meanwhile, give a
- * change. Where a relation begins or ends is not known here.
+ * change. An impulse begins at one moment and changes the outgoing rate
+ * of the bodies it pushes. Where a relation begins or ends is not known here.
  *
  * @param interval The time of the motion.
  * @param numbers Number of each statement among the written relations, -1 for others.
@@ -33,7 +36,7 @@ export function writeEvents(
 ): readonly IAutoMovieStagedEvent[] {
   const nothing = { normal: null, point: null, impulse: null, speed: null };
   const events: IAutoMovieStagedEvent[] = [];
-  let relations: Map<string, number> | undefined;
+  let sources: Map<string, number> | undefined;
   let changed: Map<number, Set<number>> | undefined;
   for (const [number, one] of staging.statements.entries()) {
     const { address, statement: { type }, from, to, cuts } = one;
@@ -55,7 +58,7 @@ export function writeEvents(
     const single: boolean = from === to;
     const second: number = schedule.seconds[from]!;
     if (type === "instant") {
-      if (second >= start && second <= end)
+      if (second >= start && second <= end && beforeCut(one, schedule.seconds, second))
         add(second, "instant", new Int32Array(0));
       continue;
     }
@@ -65,8 +68,15 @@ export function writeEvents(
       type === "cut" ||
       type === "shape";
     if (single) {
-      if (changes === false || (second >= start &&
-        second <= end) === false)
+      if (one.statement.type === "influence" && one.statement.law.type === "impulse") {
+        // The axes of the impulse name a reference, not another recipient.
+        // A cut at the impulse cancels it before the outgoing span begins.
+        if (second >= start && second < end && beforeCut(one, schedule.seconds, second))
+          add(second, "begin", Int32Array.from(new Set(pushedBodies(one))));
+        continue;
+      }
+      if (!changes || !(second >= start && second <= end) ||
+        !beforeCut(one, schedule.seconds, second))
         continue;
       const bodies = namedBodies(one);
       changed ??= new Map();
@@ -116,14 +126,21 @@ export function writeEvents(
       impact.second >= start &&
       impact.second <= end
     ) {
-      if (relations === undefined) {
-        relations = new Map();
+      if (sources === undefined) {
+        sources = new Map();
         for (const [number, one] of staging.statements.entries()) {
-          const relation = numbers[number]!;
-          if (relation >= 0) relations.set(addressKey(one.address), relation);
+          // An omitted relation has no number but can still cancel an impact.
+          if (numbers[number]! >= 0 || one.cuts.length > 0)
+            sources.set(addressKey(one.address), number);
         }
       }
-      events.push({ ...impact, relation: relations.get(addressKey(impact.statement)) ?? -1 });
+      const source = sources.get(addressKey(impact.statement));
+      if (source !== undefined) {
+        const declared = staging.statements[source]!;
+        const accepts = declared.statement.type === "meeting" ? meetsAtCut : beforeCut;
+        if (!accepts(declared, schedule.seconds, impact.second)) continue;
+      }
+      events.push({ ...impact, relation: source === undefined ? -1 : numbers[source]! });
     } else
       report({
         kind: "conflict", segments: ["events", index], value: impact.second, expected: `An impact from ${start} to ${end} s`,

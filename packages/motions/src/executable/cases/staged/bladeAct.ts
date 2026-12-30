@@ -101,7 +101,7 @@ export namespace bladeAct {
     return [
       AutoMovieMotionStriking.guard({
         id, location: here(), from, goes: null, arrives, lasts, sways: [], looks: [], stance: UNSTATED,
-        raises: [{ end: onPart(name, "grip"), target: bodyWish.spot(person, grip, turned(stands)), hold: propAct.nearly(6), arrives, stance: UNSTATED }],
+        raises: [{ end: onPart(name, "grip"), target: bodyWish.spot(person, grip, turned(stands)), hold: propAct.nearly(6), arrives: "guard", stance: UNSTATED }],
       }),
       seen.apart(onPart(name, "grip"), bodyWish.spot(person, grip), `${id}/arrival`, { most: 0.03 }),
     ];

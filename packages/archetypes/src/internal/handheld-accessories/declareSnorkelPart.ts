@@ -8,7 +8,6 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
-import { tilted } from "../object-parts/tilted";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { SNORKEL_BUILD } from "./SNORKEL_BUILD";
 import { SNORKEL_COLORS } from "./SNORKEL_COLORS";
@@ -16,7 +15,7 @@ import { SNORKEL_DRESS } from "./SNORKEL_DRESS";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, arctangent } = MEASURE;
+const { plus, less, times } = MEASURE;
 
 const TUBE_DEFAULTS = {
   diameter: 0.022,
@@ -44,24 +43,16 @@ export function declareSnorkelPart(
   const footX: Measure = times(way.x, reach);
   const footY: Measure = times(way.y, reach);
   const footZ: Measure = times(way.z, reach);
-  const floorY: Measure = times(2 * way.y, reach);
-  const chamberH: Measure = times(-2 * way.y, reach);
-  const chamberYaw: Measure =
-    way.x < 0
-      ? arctangent(way.z / -way.x)
-      : way.x > 0
-        ? plus(way.z >= 0 ? 180 : -180, arctangent(way.z / -way.x))
-        : way.z >= 0
-          ? 90
-          : -90;
+  const floorY: Measure = times(2, footY);
+  const chamberH: Measure = times(-2, footY);
 
   // The coupling, keeper and guard fit over the airway without reducing its bore.
   const band = (from: number, to: number, build: number): IObjectPart.IPiece =>
-    rodPiece(plus(outer, times(build, wall)), times(to - from, length), {
+    rodPiece(plus(outer, times(build, wall)), times(less(to, from), length), {
       bore: outer,
       matter: "plastic",
       color: colors.barrel,
-      at: [footX, times((from + to) / 2, length), footZ],
+      at: [footX, times(times(0.5, plus(from, to)), length), footZ],
     });
   return declareObjectPart({
     kg,
@@ -88,7 +79,8 @@ export function declareSnorkelPart(
           matter: "rubber",
           color: colors.rubber,
           at: [footX, floorY, footZ],
-          turn: tilted("y", chamberYaw),
+          // The opening faces back toward the mouthpiece, in the horizontal plane.
+          facing: { out: [0, 1, 0], along: [times(-1, way.x), 0, times(-1, way.z)] },
         },
         drain: rodPiece(outer, wall, {
           matter: "rubber",

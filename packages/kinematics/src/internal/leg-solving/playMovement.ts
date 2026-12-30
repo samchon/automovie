@@ -87,11 +87,19 @@ export function playMovement(
         : [...movement.corrections, ...movement.raised];
   const inner: IAutoMovieResolvedPieces[] = [];
   const outer: IAutoMovieResolvedPieces[] = [];
+  let nullCoordsByLength: Map<number, readonly null[]> | undefined;
   for (const one of solved) {
     if (one.place === null) inner.push(one);
     else if (one.coordinates.some((curve) => curve !== null)) {
+      const length = one.coordinates.length;
+      nullCoordsByLength ??= new Map();
+      let empty = nullCoordsByLength.get(length);
+      if (empty === undefined) {
+        empty = new Array<null>(length).fill(null);
+        nullCoordsByLength.set(length, empty);
+      }
       inner.push({ ...one, holder: -1, place: null, attitude: null });
-      outer.push({ ...one, coordinates: one.coordinates.map(() => null) });
+      outer.push({ ...one, coordinates: empty });
     } else outer.push(one);
   }
   const moved: readonly IAutoMovieResolvedPieces[] =
@@ -208,6 +216,7 @@ export function playMovement(
     listPieces(rooted.value),
     movement.led,
     made?.kept,
+    movement.masses,
   );
   if (!kept.success) return kept;
   const laid: IAutoMovieStagingResult<IMadeMovement.IParts> = layByBody(

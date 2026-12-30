@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
@@ -51,3 +52,18 @@ test("weighs an author's own ashtray without the glass of its notches", () =>
       assertRoundMass(weigh("own").mass, 2600 * Math.PI * (whole + notched));
     },
   ));
+
+test("an uncut glass or ceramic rim has no notch sites and retains the entire wall", () => {
+  const size = { diameter: 0.12, height: 0.04, wall: 0.006, notches: { count: 0 } };
+  const glass = Ashtray.part({ ...size, matter: "glass" });
+  const ceramic = Ashtray.part({ ...size, matter: "ceramic" });
+  readObjects({ glass, ceramic }, ({ weigh, sites, site, extent }) => {
+    assert.deepEqual(extent("glass"), extent("ceramic"));
+    for (const [id, density] of [["glass", 2600], ["ceramic", 2400]] as const) {
+      assert.deepEqual([...sites(id)].sort(), ["body", "edge", "inside", "leftGrip", "mouth", "rest", "rightGrip"]);
+      assertTriple(site(id, "inside").at, [0, 0.006, 0], "floor");
+      assertTriple(site(id, "edge").at, [0, 0.04, 0], "uncut wall");
+      assertRoundMass(weigh(id).mass, density * Math.PI * (0.06 ** 2 * 0.04 - 0.054 ** 2 * 0.034));
+    }
+  });
+});

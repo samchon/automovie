@@ -1,6 +1,7 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
 
-import { closestPointsBetweenSegments } from "./closestPointsBetweenSegments";
+import { readResidual } from "../closestSegmentDistanceSquared/readResidual";
+import { segmentResidualDistance } from "../segmentResidualDistance";
 
 /**
  * Minimum separation of bounded segments in one metre coordinate frame. The
@@ -14,6 +15,5 @@ export function segmentSegmentDistance(
   c: IAutoMovieVector3,
   d: IAutoMovieVector3,
 ): number {
-  return closestPointsBetweenSegments(a, b, c, d)
-    .distance;
+  return readResidual(a, b, c, d, segmentResidualDistance);
 }

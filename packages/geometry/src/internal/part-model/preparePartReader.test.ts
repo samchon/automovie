@@ -875,4 +875,153 @@ describe("preparePartReader", () => {
       null,
     );
   });
+
+  test("memoizes active law plans and skips unmoved branches across repeated poses and solids", () => {
+    const movedLinkFrameReads: number[] = [];
+    for (const branchCount of [16, 32]) {
+      const uses: Record<string, { readonly part: IAutoMoviePartLeaf }> = {
+        base: { part: boxLeaf(0.4) },
+      };
+      const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
+      const ports: Record<string, { readonly use: string; readonly name: string }> = {};
+      const controls: Record<string, { readonly joint: string }> = {};
+      const couplings: NonNullable<NonNullable<IAutoMoviePartAssembly["rig"]>["couplings"]>[number][] = [];
+      for (let i: number = 0; i < branchCount; ++i) {
+        uses[`lead_${i}`] = { part: boxLeaf(0.1) };
+        uses[`follow_${i}`] = { part: boxLeaf(0.1) };
+        joins[`lead_${i}`] = {
+          type: i % 2 === 0 ? "hinge" : "slide",
+          from: { use: "base", name: "top" },
+          to: { use: `lead_${i}`, name: "base" },
+          range: i % 2 === 0 ? [-90, 90] : [-0.5, 0.5],
+        };
+        joins[`follow_${i}`] = {
+          type: "hinge",
+          from: { use: `lead_${i}`, name: "top" },
+          to: { use: `follow_${i}`, name: "base" },
+          range: [-90, 90],
+          drive: "follower",
+        };
+        ports[`tip_${i}`] = { use: `follow_${i}`, name: "top" };
+        controls[`lead_${i}`] = { joint: `lead_${i}` };
+        controls[`follow_${i}`] = { joint: `follow_${i}` };
+        couplings.push({
+          type: "table",
+          id: `law_${i}`,
+          leader: { of: `lead_${i}` },
+          follower: { of: `follow_${i}` },
+          rows: [
+            { leader: -90, follower: -45 },
+            { leader: 0, follower: 0 },
+            { leader: 90, follower: 45 },
+          ],
+        });
+      }
+      const assembly: IAutoMoviePartAssembly = {
+        type: "assembly",
+        base: "base",
+        uses,
+        joins,
+        ports,
+        controls,
+        rig: { couplings },
+      };
+      const made = AutoMovieGeometryModel.assemblePart({
+        id: `sparse-branches-${branchCount}`,
+        root: { part: assembly },
+        mass: "omit",
+      });
+      assert.ok(made.success, JSON.stringify(made));
+
+      let lawTermReads: number = 0;
+      let linkFrameReads: number = 0;
+      const tracked: IAutoMovieGeometryPartCompiled = {
+        ...made.value,
+        laws: made.value.laws.map((law) => ({
+          ...law,
+          get terms() {
+            ++lawTermReads;
+            return law.terms;
+          },
+        })),
+        linkFrames: new Proxy(made.value.linkFrames, {
+          get(target, prop, receiver) {
+            ++linkFrameReads;
+            return Reflect.get(target, prop, receiver);
+          },
+        }),
+      };
+
+      const allPorts: string[] = Array.from({ length: branchCount }, (_, i) => `tip_${i}`);
+      const allControls: string[] = Array.from({ length: branchCount }, (_, i) => `lead_${i}`);
+      const reader = AutoMovieGeometryModel.preparePart(tracked, {
+        ports: allPorts,
+        controls: allControls,
+      });
+      assert.ok(reader.success);
+
+      // Frame 0 primes the active-law plan and unmoved rest port frames.
+      const restPose = reader.value.pose({ lead_0: 0 });
+      assert.ok(restPose.success);
+      const readsAfterWarmup: number = lawTermReads;
+      assert.equal(linkFrameReads, 0);
+
+      // Repeated frames with the same commanded control key reuse the cached active-law plan
+      // and never re-traverse the coupling graph.
+      for (let frame: number = 1; frame <= 16; ++frame) {
+        const angle: number = frame * 5;
+        const posed: ReturnType<IAutoMovieGeometryPartPoseReader["pose"]> =
+          reader.value.pose({ lead_0: angle });
+        assert.ok(posed.success);
+        // Independent analytic verification: lead_0 rotates by `angle` and coupled follow_0 by `angle/2`,
+        // yielding total Y rotation of 1.5 * angle degrees.
+        const totalHalfRad: number = ((1.5 * angle) * Math.PI) / 360;
+        assert.ok(Math.abs(posed.value.ports.tip_0!.xyzw[1] - Math.sin(totalHalfRad)) < 1e-12);
+        assert.ok(Math.abs(posed.value.ports.tip_0!.xyzw[3] - Math.cos(totalHalfRad)) < 1e-12);
+        // Unmoved branch ports remain bit-exact equal to rest.
+        assert.deepEqual(posed.value.ports.tip_1, restPose.value.ports.tip_1);
+      }
+      assert.equal(
+        lawTermReads,
+        readsAfterWarmup,
+        `expected 0 law-graph re-reads across 16 repeated frames for n=${branchCount}`,
+      );
+
+      // Undo back to 0 matches initial rest pose bit-for-bit and cold fresh reader.
+      const undone = reader.value.pose({ lead_0: 0 });
+      const cold = AutoMovieGeometryModel.preparePart(made.value, {
+        ports: allPorts,
+        controls: allControls,
+      });
+      assert.ok(undone.success && cold.success);
+      assert.deepEqual(undone.value, restPose.value);
+      assert.deepEqual(reader.value.pose({ lead_0: 60 }).value, cold.value.pose({ lead_0: 60 }).value);
+
+      // Solids: moving only branch 0 reads linkFrames only for branch 0's 2 moving links (O(1) vs O(N)).
+      linkFrameReads = 0;
+      const solidsRest = reader.value.solids({});
+      assert.ok(solidsRest.success);
+      assert.equal(linkFrameReads, 0, "expected 0 linkFrame reads for rest solids");
+
+      const solidsMoved0 = reader.value.solids({ lead_0: 45 });
+      assert.ok(solidsMoved0.success);
+      const branch0Reads: number = linkFrameReads;
+      movedLinkFrameReads.push(branch0Reads);
+      assert.equal(branch0Reads, 2, `expected 2 linkFrame reads for 1 moved 2-link branch, got ${branch0Reads}`);
+
+      // Positive control: commanding slide branch 1 too adds only branch 1's 2 moving links (2 -> 4).
+      const solidsMoved01 = reader.value.solids({ lead_0: 45, lead_1: 0.25 });
+      assert.ok(solidsMoved01.success);
+      assert.equal(linkFrameReads, 4);
+      // Fresh cold solids parity on both hinge and slide branches.
+      const coldSolids01 = cold.value.solids({ lead_0: 45, lead_1: 0.25 });
+      assert.ok(coldSolids01.success);
+      assert.deepEqual(solidsMoved01.value, coldSolids01.value);
+    }
+    assert.equal(
+      movedLinkFrameReads[0],
+      movedLinkFrameReads[1],
+      `expected O(1) moved linkFrame reads across N=16,32, got ${movedLinkFrameReads.join(",")}`,
+    );
+  });
 });

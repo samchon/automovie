@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { assertArchetypeDetail } from "../../../internal/test/archetypes/assertArchetypeDetail";
 import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
@@ -22,6 +23,19 @@ function near(got: number, wanted: number, label: string): void {
 }
 
 describe("AutoMovieArchetypeFeedingBottle", (): void => {
+test("turns the barrel heel at the bore without shifting the solid or the teat", () => {
+  const { kg, ...sizes } = fixture;
+  const bottle = { ...sizes, mass: kg };
+  const { drawn, after } = assertArchetypeDetail(
+    AutoMovieArchetypeFeedingBottle.create(bottle),
+    AutoMovieArchetypeFeedingBottle.create({ ...bottle, detail: "high" }),
+  );
+  assert.ok(drawn.has("barrel"));
+  const heel = after("barrel").filter(({ x, y, z }) => Math.abs(y) < 1e-8 && Math.hypot(x, z) > 1e-8);
+  assert.ok(heel.length > 0);
+  for (const { x, z } of heel) assert.ok(Math.abs(Math.hypot(x, z) - 0.0282) < 1e-7);
+});
+
 test("tops the barrel with the teat, holds the barrel round its middle and feeds from the teat's tip", (): void => {
   for (const step of [1, 2, 3]) {
     const height = 0.14 + 0.02 * step;

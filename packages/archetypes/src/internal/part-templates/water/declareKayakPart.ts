@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeKayak as Kayak } from "../../../models/vehicles/water/AutoMovieArchetypeKayak";
+import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -10,7 +11,6 @@ import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
-import { leaning } from "../mechanism/leaning";
 import { middled } from "../mechanism/middled";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
@@ -19,7 +19,6 @@ import { seatContact } from "../mechanism/seatContact";
 import { sized } from "../mechanism/sized";
 import { tilted } from "../mechanism/tilted";
 import { times } from "../mechanism/times";
-import { turning } from "../mechanism/turning";
 import { hullWall } from "./hullWall";
 import { slabAlong } from "./slabAlong";
 
@@ -48,8 +47,8 @@ export function declareKayakPart(params: Kayak.IPartParams = {}): IAutoMoviePart
   const rim: PartMeasure = minus(size.depth, size.draft);
   const under: PartMeasure = minus(rim, wall);
   const opening: PartMeasure = times(0.5, size.cockpitWidth);
-  const end = (share: number): PartMeasure => times(0.5 * share, size.length);
-  const middle = (share: number): PartMeasure => times(0.5 * share, size.cockpitLength);
+  const end = (share: PartMeasure): PartMeasure => product(times(0.5, share), size.length);
+  const middle = (share: PartMeasure): PartMeasure => product(times(0.5, share), size.cockpitLength);
   const stations: readonly (readonly [
     z: PartMeasure,
     half: PartMeasure,
@@ -57,9 +56,9 @@ export function declareKayakPart(params: Kayak.IPartParams = {}): IAutoMoviePart
     open: PartMeasure,
   ])[] = [
     [end(-1), stern.half, minus(rim, stern.high), 0],
-    [end(-aft.along), times(aft.half, beam), times(aft.keel, bottom), 0],
+    [end(times(-1, aft.along)), times(aft.half, beam), times(aft.keel, bottom), 0],
     [middle(-1), times(cockpit.aft, beam), bottom, 0],
-    [middle(-cockpit.straight), times(0.5, beam), bottom, opening],
+    [middle(times(-1, cockpit.straight)), times(0.5, beam), bottom, opening],
     [middle(cockpit.straight), times(0.5, beam), bottom, opening],
     [middle(1), times(cockpit.fore, beam), bottom, 0],
     [end(fore.along), times(fore.half, beam), times(fore.keel, bottom), 0],
@@ -70,20 +69,18 @@ export function declareKayakPart(params: Kayak.IPartParams = {}): IAutoMoviePart
       "polyethylene",
       stations.map(([z, half, , open]) => ({
         z,
-        x: [times(side * section.rim * section.inner, half), times(side, open)] as const,
+        x: [product(product(times(side, section.rim), section.inner), half), times(side, open)] as const,
         y: [under, rim] as const,
       })),
     );
   const seat: PartMeasure = plus(bottom, size.seatHeight);
   const hind: PartMeasure = minus(times(-1, size.seatAstern), times(0.5, seatDepth));
   const backHeight: PartMeasure = plus(size.backHeight, back.sunk);
-  const lean = leaning(times(0.5, backHeight), back.recline);
   const level: PartMeasure = plus(bottom, size.footHeight);
   const track: PartMeasure = times(RAIL, beam);
   const reach: PartMeasure = plus(footTravel, brace.spare);
-  const face = leaning(0.5 * brace.thick, size.plateTilt);
   const footbrace = (name: "left" | "right", side: -1 | 1): IPartMember => {
-    const x: PartMeasure = times(0.5 * side, size.footSpacing);
+    const x: PartMeasure = product(times(0.5, side), size.footSpacing);
     const at: PartPoint = [x, level, footAhead];
     return {
       joint: {
@@ -94,23 +91,25 @@ export function declareKayakPart(params: Kayak.IPartParams = {}): IAutoMoviePart
         home: 0,
       },
       solids: {
-        plate: boxSolid("polyethylene", [size.plateWidth, brace.thick, size.plateHeight], at, {
-          ...BY_VOLUME,
-          turn: tilted("x", times(-1, size.plateTilt)),
-        }),
+        plate: {
+          ...boxSolid("polyethylene", [size.plateWidth, brace.thick, size.plateHeight], at, {
+            ...BY_VOLUME,
+            turn: tilted("x", times(-1, size.plateTilt)),
+          }),
+          sites: {
+            [`${name}Foot`]: padContact(
+              [size.plateHeight, size.plateWidth],
+              [0, times(0.5, brace.thick), 0],
+              facing("+y", "+z"),
+            ),
+          },
+        },
         arm: barSolid(
           "polyethylene",
-          [0.5 * brace.rail, 0],
+          [times(0.5, brace.rail), 0],
           at,
           [times(side, track), level, footAhead],
           BY_VOLUME,
-        ),
-      },
-      sites: {
-        [`${name}Foot`]: padContact(
-          [size.plateHeight, size.plateWidth],
-          [x, plus(level, face.up), minus(footAhead, face.aside)],
-          turning("x", times(-1, size.plateTilt), facing("+y", "+z")),
         ),
       },
     };
@@ -118,7 +117,7 @@ export function declareKayakPart(params: Kayak.IPartParams = {}): IAutoMoviePart
   const rail = (side: -1 | 1) =>
     barSolid(
       "polyethylene",
-      [0.5 * brace.rail, 0],
+      [times(0.5, brace.rail), 0],
       [times(side, track), level, minus(footAhead, reach)],
       [times(side, track), level, plus(footAhead, reach)],
       BY_VOLUME,
@@ -159,11 +158,11 @@ export function declareKayakPart(params: Kayak.IPartParams = {}): IAutoMoviePart
               closed: true,
               points: [
                 { x: 0, y: rim, z: middle(-1) },
-                { x: opening, y: rim, z: middle(-cockpit.straight) },
+                { x: opening, y: rim, z: middle(times(-1, cockpit.straight)) },
                 { x: opening, y: rim, z: middle(cockpit.straight) },
                 { x: 0, y: rim, z: middle(1) },
                 { x: times(-1, opening), y: rim, z: middle(cockpit.straight) },
-                { x: times(-1, opening), y: rim, z: middle(-cockpit.straight) },
+                { x: times(-1, opening), y: rim, z: middle(times(-1, cockpit.straight)) },
               ],
             },
           },
@@ -174,16 +173,15 @@ export function declareKayakPart(params: Kayak.IPartParams = {}): IAutoMoviePart
             BY_VOLUME,
           ),
           // Its foot is set into the hind edge of the seat.
-          seatBack: boxSolid(
-            "polyethylene",
-            [times(back.wide, seatWidth), backHeight, back.thick],
-            [
-              0,
-              plus(seat, -back.sunk, lean.up),
-              minus(times(-1, size.seatAstern), times(back.behind, seatDepth), lean.aside),
-            ],
-            { ...BY_VOLUME, turn: tilted("x", -back.recline) },
-          ),
+          seatBack: {
+            ...boxSolid(
+              "polyethylene",
+              [times(back.wide, seatWidth), backHeight, back.thick],
+              [0, minus(seat, back.sunk), minus(times(-1, size.seatAstern), times(back.behind, seatDepth))],
+              { ...BY_VOLUME, turn: tilted("x", times(-1, back.recline)) },
+            ),
+            origin: [0, times(-0.5, backHeight), 0],
+          },
           leftFootRail: rail(1),
           rightFootRail: rail(-1),
         },

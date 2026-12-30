@@ -20,6 +20,7 @@ export function createSackLoad(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeLoad.Affordance, Dimension> {
   const edge = params.edge ?? LOAD_SACK_BUILD.edge;
+  const edges = scaled<never>(2, edge);
   const depth = quantity<Dimension>("depth");
   const length = quantity<Dimension>("length");
   const height = quantity<Dimension>("height");
@@ -71,8 +72,8 @@ export function createSackLoad(
       { parent: { part: null }, child: { part: "sack", align: { y: "min" } } },
     ],
     limits: {
-      length: [2 * edge, "Both rounded edges fit."],
-      height: [2 * edge, "Both rounded edges fit."],
+      length: [edges, "Both rounded edges fit."],
+      height: [edges, "Both rounded edges fit."],
       depth: [0, "The sack has a breadth."],
       mass: "Weighed sack with its contents.",
     },

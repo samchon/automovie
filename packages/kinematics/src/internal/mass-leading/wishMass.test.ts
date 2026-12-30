@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import { standCurve } from "../curve-writing/standCurve";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -120,6 +121,85 @@ describe("How explicit mass wishes combine with solved target poses", (): void =
       const wishes = valueOf(wishMass(timed, first.pieces, group, [target]));
       assert.equal(wishes.length, 1);
       assert.equal(wishes[0]!.statement, goalIndex, "root goal must own the mass wish rather than an unranked foot relation");
+    });
+  });
+
+  test.each([[-0.03, false], [0.05, false], [0.04, true]] as const)("a final balance interval keeps the solved root at %s m over unchanged contacts (partial %s)", (z, partial) => {
+    const staging: IAutoMovieStaging = {
+      ...TRIAL_SETTING, id: "standing", end: atMoment("end"),
+      bodies: [
+        placeGround(),
+        placeBody("post", createPostRig(), { place: { position: { x: 0, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
+        placeBody("other", createPostRig(), { place: { position: { x: 2, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
+      ],
+      statements: [
+        momentAt("begin", 0), momentAt("middle", 0.5), momentAt("end", 1),
+        meetAt("stands", spanOf(atMoment("begin")), onBody("ground", "floor"), onBody("post", "sole")),
+        {
+          type: "goal", id: "placed", when: { type: "moment", at: atMoment("middle") },
+          aim: {
+            type: "frame", in: offsetFrom(onBody("ground", "floor"), { x: 0, y: 0.1, z }), frame: onBody("post"),
+            ...(partial && { hold: { x: { type: "open" as const }, y: { type: "open" as const } } }),
+          },
+        },
+        {
+          type: "goal", id: "balanced", when: spanOf(atMoment("middle")),
+          aim: { type: "measure", measure: { type: "support", bodies: ["post"] }, within: { least: 0 } },
+        },
+        {
+          type: "goal", id: "elsewhere", when: { type: "moment", at: atMoment("end") },
+          aim: { type: "frame", in: offsetFrom(onBody("ground", "floor"), { x: 2, y: 0.1, z: 0 }), frame: onBody("other") },
+        },
+      ],
+    };
+    withTimed(staging, (timed) => {
+      const step = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === POST));
+      const first = valueOf(firstWay(timed, { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] }, step));
+      const group = valueOf(findMassGroups(
+        timed, first.pieces, step, [{ body: POST, interval: { start: 0, end: 1 }, isLed: true }], first.outside,
+      )).groups.find(({ body }) => body === POST)!;
+      const target = (second: number, at: number, statements: number[]): IPosedTarget => {
+        const pose: IAutoMovieResolvedPose = {
+          bodies: [
+            { body: 0, root: TRIAL_ORIGIN, values: new Float64Array(), velocity: null, rates: null },
+            { body: POST, root: { ...TRIAL_ORIGIN, position: { x: partial && second === 0.5 ? 0.02 : 0, y: 0.1, z: at } }, values: Float64Array.of(0), velocity: null, rates: null },
+          ],
+        };
+        const laid = [{ body: POST, root: true, coordinates: Int32Array.of(0) }];
+        return { second, statements, open: laid, roots: [POST], laid, knot: { second, pose, asked: [], parts: [] }, near: pose, starts: () => "rest" };
+      };
+      const begin = target(0.5, z, [4, 5]);
+      const end = target(1, 0, [3, 5]);
+      const finish = (targets: IPosedTarget[]) =>
+        valueOf(wishMass(timed, first.pieces, group, targets)).find((one) => one.second === 1)!.along[2]!.place;
+      const unplaced = finish([end]);
+      near(finish([end, begin]) - unplaced, z, 1e-10, "settled root");
+      near(finish([begin, target(1, 0, [3, 5, 6])]) - unplaced, z, 1e-10, "an unrelated simultaneous goal");
+      const interval = { start: 0, end: 1 };
+      const corrected: IAutoMovieResolvedPieces = {
+        body: POST, holder: -1, interval,
+        place: standCurve("place", [0, 0.1, 0], interval),
+        attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+        coordinates: [null], still: Float64Array.of(30),
+      };
+      const phase = group.phases.at(-1)!;
+      const split = { ...group, phases: [
+        ...group.phases.slice(0, -1),
+        { ...phase, interval: { ...phase.interval, end: 0.75 } },
+        { ...phase, interval: { start: 0.75, end: 1 } },
+      ] };
+      const terminal = valueOf(wishMass(
+        timed, [corrected, ...first.pieces.filter((part) => part.body !== POST)],
+        split, [begin, end], undefined, [corrected],
+      )).find((one) => one.second === 1)!.along;
+      // A 1 kg foot turns its centre through 30 degrees at radius 0.05 m.
+      near(terminal[2]!.place, z - 0.05 * 0.5 / 10, 1e-10, "terminal arm after the contact correction");
+      near(terminal[0]!.place, 0, 1e-10, "an open axis does not inherit the earlier pose");
+      const close = z + staging.tolerance.distance * 0.9;
+      const settled = target(1, close, [3, 5]);
+      near(finish([begin, settled]), finish([settled]), 1e-10, "the last pose already agrees within tolerance");
+      near(finish([begin, target(1, 0, [3, 4, 5])]), unplaced, 1e-10, "a new root request wins");
+      near(finish([begin, target(1, 0, [3])]), unplaced, 1e-10, "a contact alone");
     });
   });
 
@@ -458,6 +538,19 @@ describe("How explicit mass wishes combine with solved target poses", (): void =
     });
   });
 
+  test("a rotated mass goal keeps the declared range on its own axes beside a contact", () => {
+    const [explicit] = collectWishes(
+      { x: { type: "held", value: 0.04 }, y: { type: "open" }, z: { type: "held", value: -0.02 } },
+      35, 0, true, undefined, undefined, [], 0.013,
+    );
+    assert.equal(explicit!.along.length, 2);
+    for (const { direction, place, within } of explicit!.along) {
+      assert.ok(within && Math.abs(direction.y) <= 1e-12);
+      near(within.least, place - 0.013, 1e-12, "lower limit");
+      near(within.most, place + 0.013, 1e-12, "upper limit");
+    }
+  });
+
   test("a contact beside a mass goal leaves its open directions free", (): void => {
     const wishes = collectWishes(
       { x: { type: "open" }, y: { type: "open" }, z: { type: "held", value: 0 } },
@@ -548,6 +641,12 @@ describe("How explicit mass wishes combine with solved target poses", (): void =
     assert.deepEqual(secondsOf(bends("bends", "still"), bends("other", null)), [0.5], "one begins at once");
     const leaves = meetAt("leaves", spanOf(atMoment("begin"), atMoment("early")), onBody("ground", "floor"), onBody("post", "sole"));
     assert.deepEqual(secondsOf(bends("bends", "still"), leaves), [0.5], "the load moves over what is left");
+    for (const end of ["still", "later"] as const) {
+      const release = meetAt("release", spanOf(atMoment("begin"), atMoment(end)),
+        onBody("ground", "floor"), onBody("post", "sole"));
+      assert.deepEqual(secondsOf(bends("bends", "still"), release),
+        end === "still" ? [0.5] : [0.2, 0.5], "the approach needs the support on its outgoing side");
+    }
   });
 });
 
@@ -587,6 +686,7 @@ function collectWishes(
   terminalSpeed?: number,
   seat?: IAutoMovieDirections,
   asked: readonly IAutoMovieStagingStatement[] = [],
+  radius?: number,
 ): readonly AutoMovieKinematicsMassMovement.IWish[] {
   const at: string = terminalSpeed === undefined ? "middle" : "end";
   const weight = { type: "mass" as const, bodies: ["post"] };
@@ -609,6 +709,7 @@ function collectWishes(
             type: "goal" as const, id: "above", when: { type: "moment" as const, at: atMoment(at) },
             aim: {
               type: "frame" as const, in: ref, frame: weight, hold,
+              ...(radius === undefined ? {} : { tolerance: { distance: radius } }),
               ...(terminalSpeed === undefined ? {} : {
                 velocity: { linear: { x: 0, y: 0, z: terminalSpeed } }, speedTolerance: 0.01,
               }),

@@ -16,6 +16,9 @@ import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
 import type { IBoundPartTree } from "./IBoundPartTree";
 import type { IPartModelSource } from "./IPartModelSource";
 import { bindPartTree } from "./bindPartTree";
+import { createPartGroupReader } from "./createPartGroupReader";
+import { projectPartStructure } from "./projectPartStructure";
+import { readPartFacts } from "./readPartFacts";
 import { resolvePartDraw } from "./resolvePartDraw";
 
 const source = { type: "estimate", reason: "test fixture" } as const;
@@ -155,6 +158,476 @@ function lies(actual: readonly number[] | undefined, expected: readonly number[]
 }
 
 describe("bindPartTree, the draw of a part", () => {
+  test("binds generated references and their seeds through edits and undo", () => {
+    const floor = row({});
+    assert.ok(floor.part.type === "assembly");
+    const initial = floor.part;
+    const stand = (value: number): IAutoMoviePartUse => ({
+      part: {
+        ...initial,
+        groups: [{
+          index: "i", first: 1,
+          count: { name: "legs", value, least: 0, most: 2, reason: "At most two legs fit." },
+          each: {
+            uses: { "leg{i}": refer("post{i}") },
+            joins: { "leg{i}": {
+              type: "fixed", from: { use: "floor", name: "foot" }, to: { use: "leg{i}", name: "foot" },
+            } },
+            ports: { "leg{i}": { use: "leg{i}", name: "end" } },
+          },
+        }],
+      },
+    });
+    const generated = stand(2);
+    assert.deepEqual(readPartFacts(generated).references, [
+      { id: "post1", reached: true }, { id: "post2", reached: true },
+    ]);
+    assert.deepEqual(readPartFacts(stand(0)).references, []);
+    const alias = refer("stand", { seed: 41 });
+    const post1 = post({ bands: { width: band(1, 2), height: band(2, 3) } });
+    using compiler = new AutoMovieCompiler();
+    for (const [count, height] of [[2, 4], [1, 4], [2, 5], [2, 4]] as const) {
+      const post2 = post({ fixed: { width: 2, height } });
+      const models = { alias, stand: stand(count), post1, post2 };
+      const names = count === 1 ? ["leg1"] : ["leg1", "leg2"];
+      const explicit = row({ leg1: refer("post1"), ...(count === 2 && { leg2: refer("post2") }) });
+      const oracle = read({ ...models, stand: explicit }, names);
+      assert.deepEqual(oracle.refused, []);
+      assert.deepEqual(oracle.warned, []);
+      assert.ok(compiler.parts.replace(Object.entries(models).map(([id, root]) => ({
+        type: "part-model", id, root,
+      }))).success);
+      const ready = compiler.parts.prepare("alias", { ports: names, controls: [] });
+      assert.ok(ready.success);
+      assert.deepEqual(ready.warnings ?? [], []);
+      try {
+        const pose = ready.value.pose({});
+        assert.ok(pose.success);
+        for (const name of names)
+          assert.deepEqual(pose.value.ports[name]!.xyz, [...oracle.at[name]!, 0]);
+        if (count === 2) assert.deepEqual(pose.value.ports.leg2!.xyz, [2, height, 0]);
+      } finally {
+        ready.value.close();
+      }
+    }
+  });
+
+  test("selects one carrier at either angular boundary and between them without changing the public port", () => {
+    const floor = row({});
+    assert.ok(floor.part.type === "assembly");
+    const branch = (
+      id: string, enabled: NonNullable<IAutoMoviePartAssembly.IGroup["enabled"]>, value = 1,
+    ): IAutoMoviePartAssembly.IGroup => ({
+      enabled, index: "i",
+      count: { name: "carriers", value, least: 1, most: 1, reason: "A single carrier supports the end." },
+      each: {
+        uses: { arm: refer(id) },
+        joins: { mount: { type: "fixed", from: { use: "floor", name: "foot" }, to: { use: "arm", name: "foot" } } },
+        ports: { end: { use: "arm", name: "end" } },
+      },
+    });
+    using compiler = new AutoMovieCompiler();
+    for (const [angle, id, height] of [
+      [30, "low", 1], [45, "middle", 2], [60, "high", 3], [45, "middle", 2], [30, "low", 1],
+    ] as const) {
+      const past = { operator: ">", left: angle, right: 30 } as const;
+      const before = { operator: ">", left: 60, right: angle } as const;
+      const root: IAutoMoviePartUse = {
+        part: {
+          ...floor.part,
+          groups: [
+            branch("low", { operator: "-", left: 1, right: past }),
+            branch("middle", { operator: "*", left: past, right: before }),
+            branch("high", { operator: "-", left: 1, right: before }),
+            branch("absent", 0, -1),
+          ],
+        },
+      };
+      assert.deepEqual(readPartFacts(root).references, [{ id, reached: true }]);
+      assert.ok(compiler.parts.replace([
+        { type: "part-model", id: "stand", root },
+        { type: "part-model", id, root: post({ fixed: { width: 1, height } }) },
+      ]).success);
+      const ready = compiler.parts.prepare("stand", { ports: ["end"], controls: [] });
+      assert.ok(ready.success);
+      try {
+        const pose = ready.value.pose({});
+        assert.ok(pose.success);
+        assert.deepEqual(pose.value.ports.end!.xyz, [1, height, 0]);
+      } finally {
+        ready.value.close();
+      }
+    }
+  });
+
+  test("forwards generated ports through two assemblies as the child count changes and returns", () => {
+    const wrap = (child: IAutoMoviePartUse): IAutoMoviePartUse => ({
+      part: { type: "assembly", base: "child", uses: { child }, joins: {}, forwardGroups: ["child"] },
+    });
+    const floor = row({});
+    assert.ok(floor.part.type === "assembly");
+    using compiler = new AutoMovieCompiler();
+    for (const value of [2, 1, 2]) {
+      const root = wrap(wrap({ part: { ...floor.part, groups: [{
+        index: "i", first: 1, count: { name: "posts", value, least: 1, most: 2, reason: "One or two posts." },
+        each: {
+          uses: { "post{i}": refer("post{i}") },
+          joins: { "post{i}": {
+            type: "fixed", from: { use: "floor", name: "foot" }, to: { use: "post{i}", name: "foot" },
+          } },
+          ports: { "top{i}": { use: "post{i}", name: "end" } },
+        },
+      }] } }));
+      const heights = Array.from({ length: value }, (_, i) => i + 1);
+      assert.deepEqual(readPartFacts(root).references, heights.map((i) => ({ id: `post${i}`, reached: true })));
+      assert.ok(compiler.parts.replace([
+        { type: "part-model", id: "rack", root },
+        ...heights.map((height) => ({
+          type: "part-model" as const, id: `post${height}`, root: post({ fixed: { width: 1, height } }),
+        })),
+      ]).success);
+      const ready = compiler.parts.prepare("rack", { ports: heights.map((i) => `top${i}`), controls: [] });
+      assert.ok(ready.success);
+      assert.deepEqual(ready.warnings ?? [], []);
+      try {
+        const pose = ready.value.pose({});
+        assert.ok(pose.success);
+        for (const i of heights) assert.deepEqual(pose.value.ports[`top${i}`]!.xyz, [1, i, 0]);
+      } finally {
+        ready.value.close();
+      }
+    }
+  });
+
+  test("expands a shared nested group once and reports every occurrence at its own path", () => {
+    const floor = row({});
+    assert.ok(floor.part.type === "assembly");
+    let counts = 0;
+    const shared: IAutoMoviePartUse = {
+      part: { ...floor.part, groups: [{
+        index: "i",
+        get count() {
+          ++counts;
+          return { name: "pins", value: -2, least: 0, reason: "Pins are counted." };
+        },
+        each: { uses: { "pin{i}": refer("unreachable") } },
+      }] },
+    };
+    const rail = row({ left: shared, right: shared });
+    assert.ok(rail.part.type === "assembly");
+    for (const forwardGroups of [undefined, ["left", "right"]]) {
+      counts = 0;
+      const result = bindPartTree("rail", { part: { ...rail.part, forwardGroups } }, {
+        resolve: () => assert.fail("An invalid count must not enter the template."),
+        outline: () => ({ cyclic: false, draws: false }),
+      });
+      assert.equal(counts, 1);
+      assert.deepEqual(result.errors.map(({ segments, value }) => [segments, value]),
+        ["left", "right"].map((name) => [
+          ["root", "part", "uses", name, "part", "groups", 0, "count", "pins"], -2,
+        ]));
+    }
+  });
+
+  test("keeps a shared count failure at the draw and independent constraints at their groups", () => {
+    const floor = row({});
+    assert.ok(floor.part.type === "assembly");
+    const reason = "Each rail needs one to three pins.";
+    const models: IPartModelSource = {
+      resolve: () => null, outline: () => ({ cyclic: false, draws: false }),
+    };
+    for (const value of [0, 1.5, 4]) for (const support of [false, true]) for (const nested of [false, true]) {
+      const limits = {
+        pins: { minimum: 1, maximum: 3, unit: "", source: reason, required: true, whole: true },
+      } as const;
+      const draw: IAutoMovieModelDraw = {
+        family: "rails", units: { pins: "" }, fixed: { pins: value },
+        choices: { kind: { value: "rail", options: {
+          rail: nested ? { choices: { style: { value: "short", options: {
+            long: { limits: { pins: { ...limits.pins, maximum: 6 } } },
+            short: { limits },
+          } } } } : { limits },
+        } } },
+      };
+      const count = { name: "pins", value, least: 1, most: 3, reason };
+      const result = bindPartTree("rail", {
+        ...(!support && { draw }),
+        part: {
+          ...floor.part,
+          uses: { floor: { ...floor.part.uses.floor!, ...(support && { draw }) } },
+          groups: [
+            { index: "i", count, each: { uses: { "pin{i}": refer("unused") } } },
+            { index: "j", count: { ...count, reason: "A distinct constraint." }, each: {} },
+            { index: "k", count: { ...count, name: "ends" }, each: {} },
+            { index: "m", count: { ...count, least: 2 }, each: {} },
+          ],
+        },
+      }, models);
+      const original = [["root", ...(support ? ["part", "uses", "floor"] : []), "draw", "fixed", "pins"], value];
+      const independent = [
+        [["root", "part", "groups", 1, "count", "pins"], value],
+        [["root", "part", "groups", 2, "count", "ends"], value],
+        [["root", "part", "groups", 3, "count", "pins"], value],
+      ];
+      assert.deepEqual(result.errors.map((error) => [error.segments, error.value]),
+        support ? [...independent, original] : [original, ...independent]);
+    }
+  });
+
+  test("applies a child drawing without a group and leaves the shared leaf unchanged", () => {
+    const leg = post({ fixed: { width: 1, height: 2 } });
+    const stand = row({ front: leg, back: leg });
+    assert.ok(stand.part.type === "assembly");
+    const drawing = { type: "bevel", width: 1, height: 2, depth: 0.1, inset: 0.01 } as const;
+    const result = bindPartTree("stand", {
+      part: { ...stand.part, childDrawings: { front: drawing } },
+    }, { resolve: () => null, outline: () => ({ cyclic: false, draws: false }) });
+    assert.deepEqual(result.errors, []);
+    const bound = result.root.part;
+    assert.ok(bound.type === "assembly");
+    const front = bound.uses.front!.part;
+    const back = bound.uses.back!.part;
+    assert.ok(front.type === "leaf" && back.type === "leaf");
+    assert.deepEqual(front.drawing, drawing);
+    assert.equal(back.drawing, undefined);
+    assert.equal(POST.drawing, undefined);
+  });
+
+  test("projects the structure of generated descendants without losing literal use names", () => {
+    const floor = row({});
+    assert.ok(floor.part.type === "assembly");
+    const base = floor.part;
+    const projected = (color: string) => projectPartStructure({
+      part: {
+        ...base,
+        groups: [{
+          count: { name: "panels", value: 1, least: 1, reason: "One panel is required." },
+          index: "i",
+          each: { uses: {
+            ["__proto__"]: {
+              part: { ...base, groups: [{
+                count: { name: "legs", value: 2, least: 1, reason: "One leg is required." },
+                index: "j",
+                each: { uses: { "leg{j}": { part: { ...POST, element: { ...POST.element, color } } } } },
+              }] },
+            },
+          } },
+        }],
+      },
+    }, createPartGroupReader());
+    const before = projected("#123456");
+    assert.deepEqual(projected("#abcdef"), before);
+    assert.ok(before.part.type === "assembly");
+    assert.ok(Object.hasOwn(before.part.uses, "__proto__"));
+    const nested = before.part.uses["__proto__"]!.part;
+    assert.ok(nested.type === "assembly");
+    assert.deepEqual(Object.keys(nested.uses), ["floor", "leg0", "leg1"]);
+  });
+
+  test("drops a forwarded generated port only while its source is disabled", () => {
+    const floor = row({});
+    assert.ok(floor.part.type === "assembly");
+    const outer: IAutoMoviePartUse = {
+      part: {
+        type: "assembly", base: "child", uses: { child: refer("stand") }, joins: {},
+        ports: { end: { use: "child", name: "foot0" } },
+      },
+    };
+    for (const enabled of [1, 0, 1]) {
+      const child: IAutoMoviePartUse = {
+        part: {
+          ...floor.part,
+          groups: [{
+            count: { name: "feet", value: 1, least: 1, reason: "One foot is required." },
+            index: "i",
+            each: { ports: { "foot{i}": { use: "floor", name: "foot", enabled } } },
+          }],
+        },
+      };
+      const tree = bindPartTree("outer", outer, {
+        resolve: (id) => id === "stand" ? child : null,
+        outline: () => ({ cyclic: false, draws: false }),
+      });
+      assert.deepEqual(tree.errors, []);
+      assert.ok(tree.root.part.type === "assembly");
+      assert.deepEqual(Object.keys(tree.root.part.ports ?? {}), enabled ? ["end"] : []);
+    }
+  });
+
+  test("resolves a measured guard before binding a mount or merging its export", () => {
+    const present = { operator: ">", left: { dimension: "count" }, right: 0 } as const;
+    const absent = { operator: "-", left: 1, right: present } as const;
+    const support = row({ panel: { ...refer("panel"), enabled: present } });
+    assert.ok(support.part.type === "assembly");
+    const root: IAutoMoviePartUse = {
+      draw: {
+        family: "panels", units: { count: "" },
+        limits: { count: { minimum: 1, maximum: 3, unit: "", source, required: true, whole: true } },
+      },
+      part: {
+        ...support.part,
+        ports: {
+          ...support.part.ports,
+          edge: { use: "panel", name: "end", enabled: present },
+        },
+        variants: [{ when: [], ports: { edge: { use: "floor", name: "foot", enabled: absent } } }],
+      },
+    };
+    for (const count of [2, 0, 1.5, 4, 2]) {
+      const resolved: string[] = [];
+      const result = bindPartTree("rail", root, {
+        resolve: (id) => {
+          resolved.push(id);
+          return post({ fixed: { width: 1, height: 2 } });
+        },
+        outline: () => ({ cyclic: false, draws: false }),
+      }, { values: { count }, units: { count: "" } });
+      const active = count === 2;
+      const part = result.root.part;
+      assert.ok(part.type === "assembly");
+      assert.equal(Object.hasOwn(part.uses, "panel"), active);
+      assert.equal(Object.hasOwn(part.joins, "panel"), active);
+      assert.equal(Object.hasOwn(part.ports!, "panel"), active);
+      assert.deepEqual(part.ports!.edge, active
+        ? { use: "panel", name: "end" } : { use: "floor", name: "foot" });
+      assert.equal(resolved.includes("panel"), active);
+      assert.equal(result.errors.length, active ? 0 : 1);
+    }
+  });
+
+  test("keeps a failed numerical condition at its source and skips choices that omit it", () => {
+    const original = row({});
+    assert.ok(original.part.type === "assembly");
+    const root: IAutoMoviePartUse = {
+      draw: {
+        family: "panel", units: {},
+        choices: { kind: { value: "open", options: { open: {}, shut: {} } } },
+      },
+      part: {
+        ...original.part,
+        ports: {
+          bad: { use: "floor", name: "foot", enabled: 2 },
+          hidden: {
+            use: "floor", name: "foot", enabled: { dimension: "missing" },
+            when: { axis: "kind", option: "shut" },
+          },
+          safe: { use: "floor", name: "foot", enabled: 1 },
+        },
+      },
+    };
+    const result = bindPartTree("panel", root, {
+      resolve: () => null,
+      outline: () => ({ cyclic: false, draws: false }),
+    });
+    assert.deepEqual(result.errors.map(({ segments }) => segments),
+      [["root", "part", "ports", "bad", "enabled"]]);
+    assert.ok(result.root.part.type === "assembly");
+    assert.deepEqual(Object.keys(result.root.part.ports!), ["safe"]);
+  });
+
+  test("reports active use collisions at their declarations and preserves neighboring uses", () => {
+    const original = row({ body: post({ fixed: { width: 1, height: 2 } }) });
+    assert.ok(original.part.type === "assembly");
+    const assembly = original.part;
+    const root: IAutoMoviePartUse = {
+      part: {
+        ...assembly,
+        variants: [
+          { when: [], uses: { body: refer("other"), extra: refer("side") } },
+          { when: [], uses: { body: refer("third") } },
+        ],
+      },
+    };
+    const bound = bindPartTree("stand", root, {
+      resolve: (id) => id === "side" ? post({ fixed: { width: 3, height: 2 } }) : null,
+      outline: () => ({ cyclic: false, draws: false }),
+    });
+    assert.deepEqual(bound.errors.map(({ kind, segments }) => [kind, segments]), [
+      ["conflict", ["root", "part", "variants", 0, "uses", "body"]],
+      ["conflict", ["root", "part", "variants", 1, "uses", "body"]],
+    ]);
+    assert.ok(bound.root.part.type === "assembly");
+    assert.deepEqual(Object.keys(bound.root.part.uses), ["body", "floor", "extra"]);
+    assert.equal(bound.root.part.uses.body!.part.type, "leaf");
+    assert.deepEqual(readPartFacts(root).references.map(({ id }) => id), ["other", "side", "third"]);
+  });
+
+  test("binds only the selected variant use and tracks changes to its referenced model", () => {
+    const when = (option: string) => ({ axis: "style", option });
+    const original = row({ panel: refer("plain", { when: when("plain") }) });
+    assert.ok(original.part.type === "assembly");
+    const part: IAutoMoviePartAssembly = {
+      ...original.part,
+      variants: [
+        { when: when("tall"), uses: { panel: refer("tall") } },
+        { when: [], uses: { panel: refer("unused", { when: when("off") }) } },
+      ],
+    };
+    using compiler = new AutoMovieCompiler();
+    for (const [style, height] of [["plain", 2], ["tall", 3], ["tall", 4], ["plain", 2]] as const) {
+      const root: IAutoMoviePartUse = {
+        part, draw: { family: "panels", units: {}, choices: {
+          style: { value: style, options: { plain: {}, tall: {}, off: {} } },
+        } },
+      };
+      const models = {
+        stand: root,
+        plain: post({ fixed: { width: 1, height: 2 } }),
+        tall: post({ fixed: { width: 1, height } }),
+      };
+      assert.ok(compiler.parts.replace(Object.entries(models).map(([id, use]) => ({
+        type: "part-model", id, root: use,
+      }))).success);
+      const ready = compiler.parts.prepare("stand", { ports: ["panel"], controls: [] });
+      assert.ok(ready.success, JSON.stringify(!ready.success && ready.errors));
+      try {
+        const pose = ready.value.pose({});
+        assert.ok(pose.success);
+        assert.deepEqual(pose.value.ports.panel!.xyz, [1, height, 0]);
+        assert.deepEqual(read(models, ["panel"]).at.panel, [1, height]);
+      } finally {
+        ready.value.close();
+      }
+    }
+  });
+
+  test("keeps grouped covers on the selected sectors without hiding absent declarations", () => {
+    const floor = row({});
+    assert.ok(floor.part.type === "assembly");
+    const when = { axis: "kind", option: "full" };
+    for (const value of ["bare", "full", "bare"]) {
+      const result = bindPartTree("screen", {
+        draw: { family: "screen", units: {}, choices: { kind: { value, options: { bare: {}, full: {} } } } },
+        part: {
+          ...floor.part,
+          groups: [{
+            index: "i", count: { name: "panels", value: 1, least: 1, reason: "One optional panel." },
+            each: {
+              uses: { "panel{i}": { ...post({ fixed: { width: 1, height: 1 } }), when } },
+              covers: {
+                ["__proto__"]: { parts: ["floor"] },
+                optional: { parts: ["panel{i}"] },
+                guarded: { parts: ["floor"], when },
+                typo: { parts: ["unknown"] },
+                empty: { parts: [] },
+              },
+              coverParts: { ["__proto__"]: ["panel{i}"] },
+            },
+          }],
+        },
+      }, { resolve: () => null, outline: () => ({ cyclic: false, draws: false }) });
+      assert.deepEqual(result.errors, []);
+      const part = result.root.part;
+      assert.ok(part.type === "assembly");
+      assert.deepEqual(part.covers, {
+        ["__proto__"]: { parts: value === "full" ? ["floor", "panel0"] : ["floor"] },
+        ...(value === "full" && { optional: { parts: ["panel0"] }, guarded: { parts: ["floor"] } }),
+        typo: { parts: ["unknown"] },
+        empty: { parts: [] },
+      });
+    }
+  });
+
   test.each([2, 4])("removes the connections of %i absent uses without hiding bad names", (count) => {
     const base = post({ fixed: { width: 1, height: 1 } });
     const names = Array.from({ length: count }, (_, i) => `optional${i}`);

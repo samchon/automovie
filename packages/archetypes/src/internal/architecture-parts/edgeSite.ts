@@ -1,15 +1,11 @@
+import { contactSite } from "./contactSite";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 
 /** Straight working edge site along its local `+X`. */
 export function edgeSite(
   length: IStandingBodies.Measure,
   at: IStandingBodies.Point,
-  turn?: IStandingBodies.Turn,
+  turn?: IStandingBodies.IPlace["turn"],
 ): IStandingBodies.ISite {
-  return {
-    at,
-    ...(turn === undefined ? {} : { turn }),
-    surface: { type: "span", length },
-    width: length,
-  };
+  return contactSite({ type: "edge", length }, at, turn);
 }

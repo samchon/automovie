@@ -13,10 +13,14 @@ export function selectFormationLod<
   if (levels.length === 0)
     throw new Error("A compiled formation requires at least one level of detail.");
   if (levels.length === 1) return { lod: levels[0]! };
-  const reached: number = levels.findIndex(
-    ({ minimumPixels }): boolean => projectedPixels >= minimumPixels,
-  );
-  const desired: number = reached < 0 ? levels.length - 1 : reached;
+  // The last tier is the fallback even when its own threshold is missed.
+  let desired: number = 0;
+  let high: number = levels.length - 1;
+  while (desired < high) {
+    const mid: number = desired + Math.floor((high - desired) / 2);
+    if (projectedPixels >= levels[mid]!.minimumPixels) high = mid;
+    else desired = mid + 1;
+  }
   if (previous === null || previous === undefined)
     return { lod: levels[desired]! };
   const last: number = levels.findIndex(

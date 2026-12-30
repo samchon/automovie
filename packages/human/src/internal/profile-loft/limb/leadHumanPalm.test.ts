@@ -1,5 +1,5 @@
 import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -43,6 +43,18 @@ test("the palm lies on the skin of the arm at the wrist and is its own beyond th
   ], { from: -0.12, root: -0.12, to: 1, depth: 0, band: BAND }, [wrist, [12, -310, 0]]);
   const palm: IHumanLimbTube = leadHumanPalm(own, arm);
   const missed = leadHumanPalm(own, { ...arm, placeOf: () => null });
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const contact = leadHumanPalm(own, { ...arm, placeOf: () => 1, over: () => 0 }, notes);
+  const outside = leadHumanPalm(own, { ...arm, placeOf: () => 1, over: () => 1 }, notes);
+  assert.deepEqual(contact.at(BAND.from, 0), own.at(BAND.from, 0));
+  assert.deepEqual(outside.at(0, 0), own.at(0, 0));
+  const empty: IAutoMovieConstructionDiagnostic[] = [];
+  assert.deepEqual(notes, empty);
+  for (const turn of [0, 90])
+    assert.deepEqual(outside.at(BAND.from, turn), own.at(BAND.from, turn));
+  assert.equal(notes.length, 1);
+  assert.equal(notes[0]!.node, "palm");
+  assert.match(notes[0]!.detail, /radial crossing/u);
   const away = (point: AutoMovieVector3Tuple): number => arm.over(point, arm.placeOf(point)!);
   for (let direction: number = 0; direction < 360; direction += 30) {
     const first: AutoMovieVector3Tuple = palm.at(BAND.from, direction);

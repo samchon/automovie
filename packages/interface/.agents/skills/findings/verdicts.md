@@ -13,4 +13,4 @@ For geometric checks, record whether the check used displayed geometry, decoded 
 
 Include proofs that apply to the published result so reports can use them without repeating the calculation.
 
-Distinguish a valid negative answer from a query that could not run. A flight that meets no surface is a miss.
+Distinguish an untested condition from an attempted check that remains undecided. Keep both separate from a valid negative answer. Report a flight proven to meet no surface as a miss.

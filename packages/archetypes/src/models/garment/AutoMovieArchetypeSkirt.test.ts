@@ -333,17 +333,16 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
     const width = (mouths?: AutoMovieArchetypeSkirt.IDraft["mouths"]): number => {
       const cut = cutGarment(AutoMovieArchetypeSkirt.draft(undefined, draft({ pockets: { back: 0.12 }, mouths })));
       assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut));
-      const { panels } = cut.value.pattern;
-      assert.ok(panels.length > 0);
-      const { points } = AutoMovieArchetypeSkirt.draft(undefined, draft({ pockets: { back: 0.12 }, mouths })).pieces.find(({ id }) => id === "back")!;
-      const across = (id: string): number => {
-        const point = points!.find((one) => one.id === id)!;
-        assert.ok(point.type === "point" && typeof point.x === "object");
-        return point.x.of![0]!.times;
-      };
-      return across("left.pocketOuter") - across("left.pocketInner");
+      const back = cut.value.pattern.panels.find(({ id }) => id === "back")!;
+      const waist = back.edges.find(({ id }) => id === "waist.right.out" || id === "waist.right")!;
+      const span = Math.abs(waist.points[0]!.x);
+      assert.ok(span > 0);
+      const opening = back.openings!.find(({ id }) => id === "backRightPocket")!;
+      const lip = opening.lips.find(({ id }) => id === "backRightPocket.upper")!.points;
+      return Math.abs(lip.at(-1)!.x - lip[0]!.x) / span;
     };
     assert.ok(Math.abs(width() - AutoMovieArchetypeSkirt.MOUTHS.back.width) < 1e-12);
     assert.ok(Math.abs(width({ back: { width: 0.4 } }) - 0.4) < 1e-12);
+    assert.ok(Math.abs(width({ front: { side: -1, bag: 0 }, back: { width: 0.4 } }) - 0.4) < 1e-12);
   });
 });

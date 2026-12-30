@@ -20,12 +20,12 @@ export function declareTotePocket(
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const pull = quantity<Dimension>("zipPullLength");
-  const end: Bind = scaled(pocket.width / 2, width);
-  const start: Bind = scaled(-pocket.width / 2, width);
+  const end: Bind = scaled(scaled<never>(0.5, pocket.width), width);
+  const start: Bind = scaled(scaled<never>(0.5, scaled<never>(-1, pocket.width)), width);
   const wall = scaled<Dimension>(0.5, quantity("depth"));
   const y = sum<Dimension>(scaled(pocket.top, height), radius);
   const z = sum<Dimension>(wall, radius);
-  const front = sum<Dimension>(wall, 3 * radius);
+  const front = sum<Dimension>(wall, scaled<never>(3, radius));
   return {
     parts: [
       {
@@ -34,7 +34,7 @@ export function declareTotePocket(
           type: "box",
           width: scaled(pocket.width, width),
           height: scaled(pocket.height, height),
-          depth: 2 * radius,
+          depth: scaled<never>(2, radius),
         },
         color: build.colors.pocket,
       },
@@ -105,7 +105,7 @@ export function declareTotePocket(
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: -1, z: 0 } },
         },
-        aperture: 2 * radius,
+        aperture: scaled<never>(2, radius),
         length: pull,
       },
     ],

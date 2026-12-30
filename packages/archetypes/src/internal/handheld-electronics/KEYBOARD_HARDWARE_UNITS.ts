@@ -15,4 +15,5 @@ export const KEYBOARD_HARDWARE_UNITS: Readonly<
   lidMass: "kg",
   opening: "degrees",
   margin: "m",
+  keyPitch: "m",
 };

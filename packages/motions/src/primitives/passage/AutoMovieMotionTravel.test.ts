@@ -10,10 +10,13 @@ import { at } from "../../internal/statement/at";
 import { bounded } from "../../internal/statement/bounded";
 import { during } from "../../internal/statement/during";
 import { onPart } from "../../internal/statement/onPart";
+import { sum } from "../../internal/statement/sum";
 import { STAGE_GRAVITY } from "../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
+import { assertEventOrder } from "../../internal/test/staging/assertEventOrder";
 import { assertMissed } from "../../internal/test/staging/assertMissed";
 import { assertNear } from "../../internal/test/staging/assertNear";
+import { assertRelationGap } from "../../internal/test/staging/assertRelationGap";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { drawActs } from "../../internal/test/staging/drawActs";
 import { findStatement } from "../../internal/test/staging/findStatement";
@@ -284,8 +287,17 @@ describe("Bodies that travel, follow and are towed", (): void => {
       })],
     });
     assertNear(result.played.frame("fixed", null, 0.5).position.x, 0.53, "fixed follower", 0.001);
-    if (room) assert.deepEqual(result.errors, []);
-    else assert.ok(result.errors.some(({ reason }) => reason.includes("tracks/") && reason.includes("0.03")));
+    const path = "tracks/way/follows0";
+    if (room) {
+      assert.deepEqual(result.errors, []);
+      const entry = result.played.report.statements.find(({ statement }) => statement.path.join("/") === path);
+      assert.ok(entry && entry.answers.length > 0 && entry.answers.every(({ outcome }) => outcome.type === "met"));
+    } else {
+      assert.ok(result.errors.some(({ reason }) => reason.includes("tracks/") && reason.includes("0.03")));
+      assertRelationGap(result.played, [path],
+        () => ({ position: { ...ORIGIN, x: 0.5 }, rotation: STILL }),
+        (time, _, side) => result.played.frame("fixed", null, time, side).position, result.errors);
+    }
   });
 
   test.each([0.001, 0.005])("travel judges the same fixed 4 mm miss at %s m", (distance) => {
@@ -415,6 +427,14 @@ describe("Bodies that travel, follow and are towed", (): void => {
     assert.ok(Math.abs(played.value("craft", "wingA", 0.5) - played.value("craft", "wingB", 0.5)) > 5, "trails offsets wing beats");
     assertNear(played.value("craft", "wingA", 0.1), 0, "before beat from", 0.5);
     assertNear(played.value("craft", "wingA", 1.9), 0, "after beat to", 0.5);
+    for (const second of [0.2, 1.8]) for (const side of ["left", "right"] as const) {
+      const hull = played.reader.read({ second, side, rates: true }).bodies[0];
+      assert.ok(hull?.type === "present" && hull.rates);
+      for (const [i, wing] of ["wingA", "wingB"].entries()) {
+        assertNear(played.value("craft", wing, second, "beat", side), 0, wing + " at boundary", 0.001);
+        assertNear(hull.rates[i + 2]!, 0, wing + " at rest", 0.01);
+      }
+    }
   });
 
   test("go reports the conflict between a pinned craft and its path", (): void => {
@@ -507,7 +527,7 @@ describe("Bodies that travel, follow and are towed", (): void => {
     for (const id of ["craft", "wing"]) assertNear(played.value(id, "rotor", 0.7) - played.value(id, "rotor", 0.3), 36, `${id} turns its rotor`, 0.5);
   });
 
-  test("a manner draws the numbers of go for the acts it names alone, and one seed repeats them", (): void => {
+  test("a manner draws the numbers of go for the acts it names alone, and both seeds repeat them", (): void => {
     const spread = { rate: 30, flap: 10, size: 5, lasts: 0.2 };
     const drawn = (mean: number, deviation: number, key: string): IAutoMovieNumberDrawn => ({ type: "drawn", law: "even", mean, deviation, per: "occurrence", key });
     const playSeed = (seed: number) => {
@@ -530,8 +550,8 @@ describe("Bodies that travel, follow and are towed", (): void => {
         rate: 2 * (played.value(body, "rotor", 1) - played.value(body, "rotor", 0.5)), flap: played.value(body, "flap", 1), size: played.value(body, "wingA", 0.2), lasts: played.second(`${body} flies/end`),
       }));
     };
-    const [seven, again, nineteen] = [playSeed(7), withStageCompiler.fresh(() => playSeed(7)), playSeed(19)];
-    assert.deepEqual(again, seven);
+    const seven = withStageCompiler.replay(7, playSeed);
+    const nineteen = withStageCompiler.replay(19, playSeed);
     const means = { rate: 90, flap: 30, size: 20, lasts: 1.5 };
     for (const [act, other] of [seven, nineteen]) {
       assertNear(act!.way, 1, "the mark is met whatever is drawn");
@@ -545,22 +565,68 @@ describe("Bodies that travel, follow and are towed", (): void => {
   });
 
   test("a follower does the same as its leader, so many seconds later", (): void => {
+    const later = sum({ value: 0.2, factor: 2 });
+    const leader = onPart("leader");
+    const behind = AutoMovieMotionTravel.follow({
+      id: "behind", from: STAGE_START, leader, lasts: null, members: [{ frame: onPart("foal"), later, aside: { x: 0.5 } }],
+    });
+    const joint = findStatement(behind, "way/follows0", "relation");
+    assert.ok(joint.a.type === "offset" && joint.a.from.type === "delayed");
+    assert.equal(joint.a.from.frame, leader);
+    assert.equal(joint.a.from.seconds, later);
+    assert.deepEqual(joint.a.shift, { x: 0.5 });
+    assert.deepEqual(joint.during, during(at("@Travel/begin"), null));
     const played = playActs({
       seconds: 2, gravity: 0,
       bodies: [0, 0.5].map((x, index) => placeBox({ id: ["leader", "foal"][index]!, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: { x, y: 0.1, z: 0 } })),
       statements: [
         AutoMovieMotionTravel.go({ id: "leads", from: STAGE_START, body: "leader", frame: onPart("leader"), marks: [{ at: 0 }, { at: 0.5, z: 0.4 }, { at: 1.5, z: 0.5 }], faces: "keyed", lasts: null }),
-        AutoMovieMotionTravel.follow({ id: "behind", from: STAGE_START, leader: onPart("leader"), lasts: null, members: [{ frame: onPart("foal"), later: 0.4, aside: { x: 0.5 } }] }),
+        behind,
       ],
     });
-    assertNear(played.frame("foal", null, 0.2).position.z, 0, "it waits while the leader sets out");
-    for (const second of [0.6, 1, 1.4, 1.8]) {
-      const [own, then] = [played.frame("foal", null, second).position, played.frame("leader", null, second - 0.4).position];
+    const path = "behind/way/follows0";
+    const relation = played.motion.relations.find(({ statement }) => statement.path.join("/") === path);
+    assert.ok(relation && relation.a.type === "derived" && relation.a.rule.type === "offset", path);
+    assert.deepEqual(relation.interval, { start: 0, end: 2 });
+    const earlier = relation.a.of[0];
+    assert.ok(earlier?.type === "derived" && earlier.rule.type === "delayed", path);
+    assert.equal(earlier.rule.seconds, 0.4);
+    const report = played.report.statements.find(({ statement }) => statement.path.join("/") === path);
+    assert.ok(report && report.answers.length > 0, path);
+    assert.ok(report.answers.every(({ outcome }) => outcome.type === "met"), JSON.stringify(report));
+    assert.ok(report.answers.some(({ interval }) => interval.start === 0 && interval.end === 2), path);
+    for (const second of [0, 0.2, 0.4])
+      assertNear(distanceOf(played.frame("foal", null, second).position, { x: 0.5, y: 0.1, z: 0 }), 0, "it waits while the leader sets out", 0.001);
+    for (const second of [0.6, 1, 1.4, 1.8, 2]) {
+      const own = played.frame("foal", null, second, second === 2 ? "left" : "right").position;
+      const then = played.frame("leader", null, second - 0.4).position;
       assertNear(distanceOf(own, { ...then, x: then.x + 0.5 }), 0, `where the leader was before ${second}`);
     }
   });
 
   test("follow supports finite lasts, later: 0, bounded hold, rolling members, a second body kind", (): void => {
+    const leader = onPart("leader");
+    const hold = { x: bounded(0.05), y: bounded(0.05), z: bounded(0.05) };
+    const follow = AutoMovieMotionTravel.follow({
+      id: "follows", from: STAGE_START, leader, lasts: 1.5,
+      members: [
+        { frame: onPart("wingman"), later: 0, aside: { x: 0.5 }, hold },
+        { frame: onPart("cart"), later: 0, aside: { x: -0.5 }, rolls: { on: onPart("ground", "top"), treads: [onPart("cart", "roll")] } },
+      ],
+    });
+    for (const [index, member, x] of [[0, "wingman", 0.5], [1, "cart", -0.5]] as const) {
+      const joint = findStatement(follow, "way/follows" + index, "relation");
+      assert.deepEqual(joint.during, during(at("@Travel/begin"), at("@Travel/end")));
+      assert.deepEqual(joint.b, onPart(member));
+      assert.deepEqual(joint.hold, index === 0 ? hold : undefined);
+      assert.ok(joint.a.type === "offset");
+      assert.equal(joint.a.from, leader);
+      assert.deepEqual(joint.a.shift, { x });
+    }
+    const tread = findStatement(follow, "way/rolls1-0/way/rolls", "relation");
+    assert.equal(tread.meet, "surfaces");
+    assert.deepEqual(tread.a, onPart("ground", "top"));
+    assert.deepEqual(tread.b, onPart("cart", "roll"));
     const played = playActs({
       seconds: 2.2,
       gravity: 0,
@@ -572,13 +638,7 @@ describe("Bodies that travel, follow and are towed", (): void => {
       ],
       statements: [
         AutoMovieMotionTravel.go({ id: "leads", from: STAGE_START, body: "leader", frame: onPart("leader"), marks: [{ at: 0 }, { at: 2, z: 0.6 }], faces: "keyed", lasts: null }),
-        AutoMovieMotionTravel.follow({
-          id: "follows", from: STAGE_START, leader: onPart("leader"), lasts: 1.5,
-          members: [
-            { frame: onPart("wingman"), later: 0, aside: { x: 0.5 }, hold: { x: bounded(0.05), y: bounded(0.05), z: bounded(0.05) } },
-            { frame: onPart("cart"), later: 0, aside: { x: -0.5 }, rolls: { on: onPart("ground", "top"), treads: [onPart("cart", "roll")] } },
-          ],
-        }),
+        follow,
       ],
     });
     assertNear(played.second("follows/end"), 1.5, "finite lasts end");
@@ -586,6 +646,42 @@ describe("Bodies that travel, follow and are towed", (): void => {
     assertNear(played.frame("wingman", null, 1.2).position.z, played.frame("leader", null, 1.2).position.z, "later: 0 tracks leader", 0.06);
     assertNear(played.frame("cart", null, 1.2).position.z, played.frame("leader", null, 1.2).position.z, "rolling cart tracks leader", 0.01);
     assert.ok(Math.abs(played.value("cart", "axle", 1.2)) > 100, "rolling wheel axle turned along ground");
+    assertEventOrder(played, ["follows/begin", "follows/end"]);
+    assertEventOrder(played, ["follows/way/rolls1-0/begin", "follows/way/rolls1-0/end"]);
+    const paths = ["follows/way/follows0", "follows/way/follows1", "follows/way/rolls1-0/way/rolls"];
+    const end = played.second("follows/end");
+    assert.equal(played.second("follows/begin"), 0);
+    assert.equal(played.second("follows/way/rolls1-0/begin"), 0);
+    assert.equal(played.second("follows/way/rolls1-0/end"), end);
+    for (const path of paths) {
+      const report = played.report.statements.find(({ statement }) => statement.path.join("/") === path);
+      assert.ok(report && report.answers.length > 0, path);
+      assert.ok(report.answers.every(({ outcome }) => outcome.type === "met"), JSON.stringify(report));
+      assert.ok(report.answers.some(({ interval }) => interval.start === 0 && interval.end === end), path);
+    }
+    const initial = played.value("cart", "axle", 0);
+    for (const second of [0, 0.375, 0.75, 1.125, 1.2, 1.238, end]) {
+      const side = second === end ? "left" : "right";
+      const sample = played.reader.read({ second, side });
+      const active = Array.from(sample.relations, (i) => played.motion.relations[i]!.statement.path.join("/"));
+      assert.deepEqual(active.sort(), paths, `following at ${second} s`);
+      const { position: lead, rotation: heading } = played.pose("leader", sample)(null);
+      const { position: wing, rotation: attitude } = played.pose("wingman", sample)(null);
+      const pose = played.pose("cart", sample);
+      const { position: cart, rotation: chassis } = pose(null);
+      assertNear(wing.x, lead.x + 0.5, "wingman x", 0.051);
+      assertNear(wing.y, lead.y, "wingman y", 0.051);
+      assertNear(wing.z, lead.z, "wingman z", 0.051);
+      assertNear(distanceOf(cart, { ...lead, x: lead.x - 0.5 }), 0, `cart at ${second} s`, 0.001);
+      const turn = played.value("cart", "axle", second, undefined, side) - initial;
+      assertNear(turn, degreesOf(cart.z / 0.1), `wheel travel at ${second} s`, 0.6);
+      const Q = AutoMovieGeometryQuaternion;
+      assertNear(Q.angle(attitude, heading), 0, `wingman heading at ${second} s`, 0.5 * Q.DEG2RAD);
+      assertNear(Q.angle(chassis, heading), 0, `chassis heading at ${second} s`, 0.5 * Q.DEG2RAD);
+      const rolling = Q.multiply(heading, rotatedBy("x", initial + degreesOf(cart.z / 0.1)));
+      assertNear(Q.angle(pose("rim").rotation, rolling), 0, `rim at ${second} s`, 0.5 * Q.DEG2RAD);
+    }
+    assert.deepEqual(Array.from(played.reader.read({ second: end, side: "right" }).relations), []);
   });
 
   test("follow reports the fixed follower missing its leader", (): void => {
@@ -605,6 +701,15 @@ describe("Bodies that travel, follow and are towed", (): void => {
       ],
     });
     assertMissed(stuck, "m", "cant/way/follows0");
+    // The leader follows a keyed path on +Z, with no turn, while the follower is fixed.
+    assertRelationGap(stuck.played, ["cant/way/follows0"],
+      (time, _, side) => {
+        const { position, rotation } = stuck.played.frame("leader", null, time, side);
+        assertNear(AutoMovieGeometryQuaternion.angle(rotation, STILL), 0, "keyed heading", 0.5 * AutoMovieGeometryQuaternion.DEG2RAD);
+        const shift = AutoMovieGeometryQuaternion.rotateVector(rotation, { ...ORIGIN, x: 0.5 });
+        return { position: { x: position.x + shift.x, y: position.y + shift.y, z: position.z + shift.z }, rotation };
+      },
+      (time, _, side) => stuck.played.frame("pinned", null, time, side).position, stuck.errors);
   });
 
   test("tow supports finite lasts, authored hold, a sledge without rolls", (): void => {
@@ -650,4 +755,54 @@ describe("Bodies that travel, follow and are towed", (): void => {
     });
     assertMissed(impossible, "m", "breaks/way/drawn");
   });
+});
+
+test.each([0.1, 0.35])("a follower reverses with its leader after %d s", (later) => {
+  const played = playActs({
+    seconds: 2.5, gravity: 0,
+    bodies: ["leader", "foal"].map((id, i) => placeBox({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: { ...ORIGIN, x: i * 0.5 } })),
+    statements: [
+      AutoMovieMotionTravel.go({
+        id: "leads", from: STAGE_START, body: "leader", frame: onPart("leader"), faces: "keyed", lasts: null,
+        marks: [{ at: 0, velocity: ORIGIN }, { at: 1, z: 0.4, velocity: ORIGIN }, { at: 2, velocity: ORIGIN }],
+      }),
+      AutoMovieMotionTravel.follow({
+        id: "behind", from: STAGE_START, leader: onPart("leader"), lasts: null,
+        members: [{ frame: onPart("foal"), later, aside: { x: 0.5 } }],
+      }),
+    ],
+  });
+  for (const [time, z, speed] of [[0.5, 0.2, 0.6], [1, 0.4, 0], [1.5, 0.2, -0.6]] as const) {
+    const second = time + later;
+    for (const side of ["left", "right"] as const) {
+      assertNear(played.frame("foal", null, second, side).position.z, z, "delayed path", 0.001);
+      const body = played.reader.read({ second, side, rates: true }).bodies[1];
+      assert.ok(body?.type === "present" && body.velocities);
+      assertNear(body.velocities[2]!, speed, "delayed cubic velocity", 0.01);
+    }
+  }
+});
+
+test("a hitch joins and releases two translating and spinning bodies", () => {
+  const bodies = ["tractor", "sledge"].map((id, i) => {
+    const body = placeBox({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: { ...ORIGIN, z: i === 0 ? 0.5 : 0 } });
+    return { ...body, start: { ...body.start!, velocity: { linear: { ...ORIGIN, z: 0.2 }, angular: { ...ORIGIN, z: 30 } } } };
+  });
+  const played = playActs({
+    seconds: 2, gravity: 0, bodies,
+    statements: [AutoMovieMotionTravel.tow({
+      id: "tows", from: at("start", 0.5), lasts: 1,
+      by: { type: "offset", from: onPart("tractor"), by: { position: { ...ORIGIN, z: -0.5 }, rotation: STILL } },
+      at: onPart("sledge"),
+    })],
+  });
+  for (const second of [0.5, 1, 1.5, 1.75]) for (const side of ["left", "right"] as const) {
+    const frame = played.frame("sledge", null, second, side);
+    assertNear(frame.position.z, 0.2 * second, "sledge position", 0.001);
+    assertNear(AutoMovieGeometryQuaternion.angle(frame.rotation, rotatedBy("z", 30 * second)), 0, "sledge roll", Math.PI / 360);
+    const body = played.reader.read({ second, side, rates: true }).bodies[1];
+    assert.ok(body?.type === "present" && body.velocities);
+    assertNear(body.velocities[2]!, 0.2, "sledge velocity", 0.001);
+    assertNear(body.velocities[5]!, 30, "sledge spin", 0.5);
+  }
 });

@@ -145,6 +145,17 @@ test("a mounted tyre changes the rolling radius of the axle without a host band"
       } finally {
         reader.close();
       }
+      const bands = requireArchetypeFixture(compiler.model.product(
+        { type: "reference", target: "part-model", id: "axle" }, { type: "rollingBands" },
+      ));
+      // The replacement is 260 mm wide. The explicit band on the opposite wheel stays put.
+      const left = step === 1 ? [0.026, 0.234, 0.104] as const : [0.02, 0.18, 0.08] as const;
+      for (const [name, low, high] of [
+        ["leftRoad", left[0], left[1]], ["rightRoad", 0.02, 0.18],
+      ] as const) {
+        assert.ok(nclose(bands[name]!.interval[0], low, 1e-12), name);
+        assert.ok(nclose(bands[name]!.interval[1], high, 1e-12), name);
+      }
       const motion = requireArchetypeFixture(compiler.staging.motion({
         staging: {
           type: "staging", id: "rolling", clearance: null,
@@ -163,7 +174,9 @@ test("a mounted tyre changes the rolling radius of the axle without a host band"
       const { rig } = motion.bodies[0]!.rig;
       const treads = (rig.sites ?? []).filter((site) => site.rolls);
       assert.equal(treads.length, 2);
-      for (const [control, expected] of [["leftSpin", radius], ["rightSpin", 0.24]] as const) {
+      for (const [control, expected, halfLength] of [
+        ["leftSpin", radius, left[2]], ["rightSpin", 0.24, 0.08],
+      ] as const) {
         const target = rig.controls![control]!.target;
         const link = rig.links.find(({ id }) => id === target);
         const surface = treads.find(({ on }) => on.type === "link" && on.id === target)?.surface;
@@ -171,7 +184,7 @@ test("a mounted tyre changes the rolling radius of the axle without a host band"
         const solid = link.solids.find(({ id }) => id === surface.solid);
         assert.ok(solid?.kind === "cylinder");
         assert.ok(nclose(solid.radius, expected, 1e-12), control);
-        assert.ok(nclose(solid.halfLength, 0.08, 1e-12), control);
+        assert.ok(nclose(solid.halfLength, halfLength, 1e-12), control);
       }
     }
   } finally {
@@ -193,18 +206,33 @@ test("a rolling band reads the rim perpendicular to the axle and respects explic
   ).bands;
   assert.ok(nclose(bands({ wheel: rotated }).road!.radius, 0.2, 1e-12));
   assert.equal(bands({ wheel: rotated, band: null }).road, undefined);
-  assert.ok(nclose(bands({ wheel: W.spokedRing({ outerRadius: 0.4 }) }).road!.radius, 0.4, 1e-12));
-  const caster = (wheelRadius?: number) => requireArchetypeFixture(
+  for (const [thickness, low, high] of [[0.04, 0.004, 0.036], [0.08, 0.008, 0.072]] as const) {
+    const road = bands({ wheel: W.spokedRing({ outerRadius: 0.4, thickness }) }).road!;
+    assert.ok(nclose(road.radius, 0.4, 1e-12));
+    assert.ok(nclose(road.interval[0], low, 1e-12));
+    assert.ok(nclose(road.interval[1], high, 1e-12));
+  }
+  const caster = (wheelWidth: number, wheelRadius?: number) => W.caster({
+    wheel: W.tyre({ radius: 0.075, width: wheelWidth }), wheelWidth,
+    ...(wheelRadius === undefined ? {} : { wheelRadius }),
+  });
+  const contact = (wheelWidth: number, wheelRadius?: number) => requireArchetypeFixture(
     AutoMovieGeometryModel.assemblePart({
       id: "caster",
-      root: A.use(W.caster({
-        wheel: W.tyre({ radius: 0.075, width: 0.03 }),
-        ...(wheelRadius === undefined ? {} : { wheelRadius }),
-      })),
+      root: A.use(caster(wheelWidth, wheelRadius)),
     }),
   ).bands.road!;
-  assert.ok(nclose(caster().radius, 0.075, 1e-12));
-  assert.ok(nclose(caster(0.07).radius, 0.07, 1e-12));
+  for (const [width, low, high] of [[0.03, 0.003, 0.027], [0.05, 0.005, 0.045]] as const) {
+    const road = contact(width);
+    assert.ok(nclose(road.radius, 0.075, 1e-12));
+    assert.ok(nclose(contact(width, 0.07).radius, 0.07, 1e-12));
+    assert.ok(nclose(road.interval[0], low, 1e-12));
+    assert.ok(nclose(road.interval[1], high, 1e-12));
+    reading(caster(width), ["mark"], ["swivel", "roll"], (reader) => {
+      expectAt(place(reader, "mark", {}), [0, -0.16, -0.03]);
+      expectAt(place(reader, "mark", { swivel: 90 }), [-0.03, -0.16, 0]);
+    });
+  }
 });
 
 test("refuses a bore that bites into the pilot or stands loose on it", (): void => {
@@ -303,12 +331,18 @@ test("steers the two wheels of an axle by different angles", (): void => {
         const angle = (degrees * Math.PI) / 180;
         return [0.5 + 0.14 * Math.cos(angle), -0.3, -0.14 * Math.sin(angle)];
       };
-      const state = { leftSteer: 30, rightSteer: 0 };
-      expectAt(place(reader, "leftMark", state), swung(30));
-      expectAt(place(reader, "rightMark", state), [-0.64, 0.3, 0]);
-      for (const limit of [-35, 35])
-        expectAt(place(reader, "leftMark", { leftSteer: limit }), swung(limit));
+      for (const angle of [-35, -30, 0, 30, 35]) {
+        const state = { leftSteer: angle, rightSteer: 0 };
+        expectAt(place(reader, "leftMark", state), swung(angle));
+        expectAt(place(reader, "rightMark", state), [-0.64, 0.3, 0]);
+        const right = { leftSteer: 0, rightSteer: angle };
+        const [x, y, z] = swung(angle);
+        expectAt(place(reader, "rightMark", right), [-x, -y, -z]);
+        expectAt(place(reader, "leftMark", right), swung(0));
+      }
       assert.equal(reader.pose({ leftSteer: 36 }).success, false);
+      assert.equal(reader.pose({ leftSteer: -36 }).success, false);
+      assert.equal(reader.pose({ rightSteer: 36 }).success, false);
       assert.equal(reader.pose({ rightSteer: -36 }).success, false);
     },
   );
@@ -326,6 +360,7 @@ test("turns a mounted helm between its stops without a ground tread", (): void =
     for (const limit of [-360, 360])
       expectAt(place(reader, "mark", { steer: limit }), [0.35, 0.9, 0.02]);
     assert.equal(reader.pose({ steer: 361 }).success, false);
+    assert.equal(reader.pose({ steer: -361 }).success, false);
   });
   assert.equal(helm.bands, undefined);
 });

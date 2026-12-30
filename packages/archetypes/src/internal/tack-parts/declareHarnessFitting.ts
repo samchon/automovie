@@ -5,7 +5,6 @@ import { pointAgainst } from "../animal-parts/pointAgainst";
 import { turnAgainst } from "../animal-parts/turnAgainst";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
-import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { jointedRods } from "../part-templates/jointedRods";
 import type { ITackBearer } from "./ITackBearer";
 import { declareBarrelBand } from "./declareBarrelBand";
@@ -41,7 +40,7 @@ export function declareHarnessFitting(
   const looks = { material: "leather", weight: { type: "drawing" } } as const;
   const ball = (
     at: Point,
-    radius: number,
+    radius: Measure,
     material: string = "steel",
   ): IStandingBodies.IWeighed => ({
     shape: { type: "sphere", radius },
@@ -49,12 +48,13 @@ export function declareHarnessFitting(
     ...looks,
     material,
   });
-  const point = (at: Point, turn?: IStandingBodies.Turn): IStandingBodies.ISite => ({
+  const point = (at: Point, turn?: IStandingBodies.ITurns): IStandingBodies.ISite => ({
     at,
     ...(turn !== undefined ? { turn } : {}),
+    holds: {},
     surface: { type: "point" },
   });
-  const plumb: IStandingBodies.Turn = turnAgainst(figure.head.lean, PART_FRAMES.IDENTITY);
+  const plumb = turnAgainst(figure.head.lean);
 
   // The collar goes round the chest at the height of the shoulder joints.
   const chest: readonly Point[] = roundHalfEllipse(wide, M.plus(along, strap)).map(
@@ -70,7 +70,7 @@ export function declareHarnessFitting(
     ]),
   );
   /** Degrees round the chest from its side to the neck strap. */
-  const branch: number = 180 * own.neckStrap;
+  const branch: Measure = M.times(180, own.neckStrap);
   const sides = ([["left", 1], ["right", -1]] as const).map(([side, sign]) => {
     const fast: Point = [
       M.times(sign, M.times(M.cosine(branch), wide)),
@@ -81,7 +81,7 @@ export function declareHarnessFitting(
     const cheek: Point = [M.times(sign, beside), 0, 0];
     const middle = (share: number, from: Point, to: Point): Point =>
       [0, 1, 2].map((k) =>
-        M.plus(M.times(1 - share, from[k]!), M.times(share, to[k]!)),
+        M.plus(M.times(M.less(1, share), from[k]!), M.times(share, to[k]!)),
       ) as unknown as Point;
     const [x, y, z] = middle(blinker.along, cheek, bit);
     return {
@@ -92,8 +92,8 @@ export function declareHarnessFitting(
       cheek,
       end: [M.times(sign, wide), height, elbows] as Point,
       ring: middle(0.5, fast, crest),
-      terret: placeOnBack(figure, sign * terret.x, terret.rise, 0),
-      blinker: [M.plus(x, sign * (strap + own.blinker / 2)), y, z] as Point,
+      terret: placeOnBack(figure, M.times(sign, terret.x), terret.rise, 0),
+      blinker: [M.plus(x, M.times(sign, M.plus(strap, M.times(0.5, own.blinker)))), y, z] as Point,
     };
   });
   const each = <T>(
@@ -104,33 +104,33 @@ export function declareHarnessFitting(
   return {
     on: {
       trunk: {
-        solids: {
-          drivingPad: {
-            shape: { type: "box", width: pad.width, height: pad.thickness, depth: pad.length },
-            at: placeOnBack(figure, 0, pad.thickness / 2, 0),
-            ...looks,
-          },
+        solidGroups: [
           ...declareBarrelBand(figure, {
             name: "girth",
             along: figure.saddle,
-            from: 90 - own.girth,
-            to: 180,
-            width: 2 * strap,
-            thickness: 2 * strap,
+            course: { aboveFlank: own.girth },
+            width: M.times(2, strap),
+            thickness: M.times(2, strap),
           }),
           ...declareBarrelBand(figure, {
             name: "hipStrap",
             along: M.times(-0.5, trunk),
-            from: 0,
-            to: 90,
-            width: 2 * strap,
-            thickness: 2 * strap,
+            course: "back",
+            width: M.times(2, strap),
+            thickness: M.times(2, strap),
           }),
+        ],
+        solids: {
+          drivingPad: {
+            shape: { type: "box", width: pad.width, height: pad.thickness, depth: pad.length },
+            at: placeOnBack(figure, 0, M.times(0.5, pad.thickness), 0),
+            ...looks,
+          },
           ...jointedRods(
             "backstrap",
             [
               [0, M.plus(figure.back, strap), M.times(-0.5, trunk)],
-              placeOnBack(figure, 0, strap, -pad.length / 2),
+              placeOnBack(figure, 0, strap, M.times(-0.5, pad.length)),
             ],
             strap,
             "leather",
@@ -149,7 +149,7 @@ export function declareHarnessFitting(
             [`${side}TerretRing`]: ball(eye, ring),
             [`${side}TugLoop`]: ball(
               [M.times(sign, wide), axis, figure.saddle],
-              own.tug * ring,
+              M.times(own.tug, ring),
               "leather",
             ),
           })),
@@ -169,13 +169,13 @@ export function declareHarnessFitting(
         solids: jointedRods(
           "breeching",
           roundHalfEllipse(wide, M.plus(rump, strap)).map(([aside, out]) =>
-            rump0([aside, -breechingDrop, M.times(-1, out)]),
+            rump0([aside, M.times(-1, breechingDrop), M.times(-1, out)]),
           ),
           strap,
           "leather",
         ),
         sites: {
-          buttock: point([0, rump, 0], turnAgainst(QUADRUPED_RUMP_LEAN, PART_FRAMES.IDENTITY)),
+          buttock: point([0, rump, 0], turnAgainst(QUADRUPED_RUMP_LEAN)),
         },
       },
       head: {
@@ -190,7 +190,7 @@ export function declareHarnessFitting(
             strap,
             "leather",
           ),
-          ...jointedRods("bit", sides.map(({ bit }) => bit), own.bit * ring, "steel"),
+          ...jointedRods("bit", sides.map(({ bit }) => bit), M.times(own.bit, ring), "steel"),
           ...each(({ side, bit, cheek, blinker: at }) => ({
             ...jointedRods(`${side}Cheek`, [cheek, bit], strap, "leather"),
             [`${side}BitRing`]: ball(bit, ring),

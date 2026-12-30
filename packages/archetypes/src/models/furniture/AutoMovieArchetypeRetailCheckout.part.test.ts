@@ -7,6 +7,7 @@ import { openPartFixture } from "../../internal/test/archetypes/openPartFixture"
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeRetailCheckout as RetailCheckout } from "./AutoMovieArchetypeRetailCheckout";
 
 test("presses the trigger of a barcode scanner back toward its grip", (): void =>
@@ -30,6 +31,24 @@ test("presses the trigger of a barcode scanner back toward its grip", (): void =
     scanner.shifts("scanWindow", { trigger: 0.004 }, [0, 0, 0]);
     scanner.refuses({ trigger: 0.0041 }, { trigger: -0.0001 });
   }));
+
+test("sets a barcode scanner grip and trigger from the stated handle and mass", () => {
+  // Same handle height, with the inclinations of a 5:12:13 and a 3:4:5 triangle.
+  for (const [handleLean, front, up] of [[0.05, 5 / 13, 12 / 13], [0.09, 3 / 5, 4 / 5]] as const)
+    readPart(RetailCheckout.part({
+      kind: "barcodeScanner", mass: 0.23, handleLength: 0.12, handleLean,
+      handleDepth: 0.052, triggerTravel: 0.007,
+    }), (scanner) => {
+      assert.ok(Math.abs(scanner.weigh().mass - 0.23) < 1e-9);
+      scanner.stands("grip", [0, 0.075, -handleLean / 2], [0, front, -up]);
+      scanner.stands("triggerPush", [0, 0.12 - 0.026 * front, 0.006 + 0.026 * up], [0, 0, 1]);
+      for (const trigger of [0.0035, 0.007]) {
+        scanner.shifts("triggerPush", { trigger }, [0, 0, -trigger]);
+        scanner.shifts("grip", { trigger }, [0, 0, 0]);
+      }
+      scanner.refuses({ trigger: 0.0071 });
+    });
+});
 
 test("lays the belt, the glass and the packing area along a checkout counter", (): void =>
   readPart(RetailCheckout.part(), (counter) => {
@@ -55,6 +74,11 @@ test("runs goods along the belt of a checkout counter", (): void =>
     counter.shifts("belt", { run: 1 }, [0, 0, 0]);
     counter.refuses({ run: 1.11 }, { run: -0.01 });
   }));
+
+test("refuses fractional, empty and unrepresentable counts of straight belt patches", () => {
+  for (const slats of [2.5, 0, -1, 0x100000000])
+    refusePart(RetailCheckout.part({ slats }), /slats/);
+});
 
 test("refuses a checkout counter without a length of belt", (): void =>
   refusePart(RetailCheckout.part({ beltLength: 0 }), /positive/));
@@ -93,6 +117,98 @@ test("moves each default contact with its rib through the return and closing sea
   }
 });
 
+test("runs the same slat by metres on the checkout model and part", () => {
+  const fixture = openPartFixture({ counter: RetailCheckout.part() });
+  try {
+    const counter = RetailCheckout.create({
+      kind: "checkoutCounter", ...RetailCheckout.REFERENCE.checkoutCounter,
+    });
+    const sites = ["slat0", "slat22"];
+    const reader = requireArchetypeFixture(
+      fixture.compiler.model.prepare(counter, { tables: ["site"], sites }),
+    );
+    const placement = {
+      translation: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    };
+    const lap = 2 * 1.09 + Math.PI * 0.01;
+    const quarterTurn = Math.PI * 0.005 / 2;
+    const runs = [0, 0.1, 0.545, 1.09, 1.09 + quarterTurn, lap / 2, lap - quarterTurn, lap];
+    for (const id of sites)
+      for (const run of runs) {
+        const { frame } = requireArchetypeFixture(reader.read({
+          type: "site", state: { run: [run] }, id, placement,
+        }));
+        const { x, y, z } = frame.translation;
+        const { at, out } = fixture.port("counter", id, { run });
+        assertTriple([x, y, z], at, `${id} at ${run} m`);
+        const q = frame.rotation;
+        assertTriple([
+          2 * (q.x * q.y - q.z * q.w),
+          1 - 2 * (q.x ** 2 + q.z ** 2),
+          2 * (q.y * q.z + q.x * q.w),
+        ], out, `${id} face at ${run} m`);
+      }
+  } finally {
+    fixture.close();
+  }
+});
+
+test("keeps a custom checkout belt on its rollers across reverse travel and repeated laps", () => {
+  const sizes = { length: 2.2, beltLength: 0.82, beltThickness: 0.02, height: 1, mass: 75 };
+  const counter = RetailCheckout.part(sizes);
+  const rounded = RetailCheckout.part({
+    ...sizes,
+    drawings: {
+      "body-top": { type: "bevel", width: 2.2, height: 0.04, depth: 0.9, inset: 0.004 },
+    },
+  });
+  const fixture = openPartFixture({
+    stock: { part: counter, detail: "high" }, rounded: { part: rounded, detail: "high" },
+  });
+  try {
+    const top = (id: string) => {
+      const shown = requireArchetypeFixture(fixture.compiler.parts.appearance(id));
+      const piece = shown.parts.find((p) => p.id.includes("body-top"));
+      assert.ok(piece);
+      return piece.geometry;
+    };
+    assert.notDeepEqual(top("stock"), top("rounded"));
+    assert.deepEqual(fixture.weigh("stock"), fixture.weigh("rounded"));
+    assert.ok(Math.abs(fixture.weigh("rounded").mass - 75) < 1e-8);
+    const lap = 1.6 + 0.02 * Math.PI;
+    const model = RetailCheckout.create({
+      kind: "checkoutCounter", ...RetailCheckout.REFERENCE.checkoutCounter, ...sizes,
+    });
+    const reader = requireArchetypeFixture(
+      fixture.compiler.model.prepare(model, { tables: ["site"], sites: ["slat0"] }),
+    );
+    // The packing area and glass take 1.05 m at the right. Each axle is 10 mm inside the belt.
+    for (const turns of [-2, -1, 0, 1, 3]) {
+      for (const back of [false, true]) {
+        const run = turns * lap + (back ? lap / 2 : 0) + 0.2;
+        const expected = back ? [-0.16, 0.98, 0] as const : [-0.56, 1, 0] as const;
+        const { frame } = requireArchetypeFixture(reader.read({
+          type: "site", id: "slat0", state: { run: [run] },
+          placement: {
+            translation: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
+          },
+        }));
+        const { x, y, z } = frame.translation;
+        assertTriple([x, y, z], expected, `model at ${run}`);
+        for (const id of ["stock", "rounded"])
+          assertTriple(fixture.port(id, "slat0", { run }).at, expected, `${id} at ${run}`);
+      }
+    }
+  } finally {
+    fixture.close();
+  }
+  refusePart(RetailCheckout.part({ ...sizes, length: 1.85 }), /fit along the counter/);
+});
+
 test("carries belt grip ribs around the closed oval course as run advances", (): void => {
   const fixture: IPartFixture = openPartFixture({ counter: RetailCheckout.part() });
   try {
@@ -107,4 +223,53 @@ test("carries belt grip ribs around the closed oval course as run advances", ():
   } finally {
     fixture.close();
   }
+});
+
+test("sizes three load surfaces from the installed belt while keeping the glass fixed", () => {
+  const counter = RetailCheckout.part({ slats: 3, beltLength: { dimension: "carry" } });
+  for (const [carry, width, centres] of [
+    [0.9, 0.3, [-0.6, -0.3, 0]],
+    [1.05, 0.35, [-0.725, -0.375, -0.025]],
+  ] as const) {
+    const fitted = A.use(counter, {
+      draw: { family: "checkout", units: { carry: "m" }, fixed: { carry } },
+    });
+    const fixture = openPartFixture({ fitted });
+    try {
+      const { model } = requireArchetypeFixture(
+        fixture.compiler.model.compile({ target: "part-model", id: "fitted" }),
+      );
+      for (const [index, x] of centres.entries()) {
+        const id = `slat${index}`;
+        const patch = model.affordances.find((site) => site.id === id);
+        assert.ok(patch?.surface?.type === "patch" && patch.width !== undefined);
+        assert.ok(Math.abs(patch.width - width) < 1e-9, id);
+        const edges = patch.surface.outline.map((corner) => corner.x);
+        assert.ok(Math.abs(Math.min(...edges) + width / 2) < 1e-9, id);
+        assert.ok(Math.abs(Math.max(...edges) - width / 2) < 1e-9, id);
+        for (const run of [0, carry / 2, carry])
+          assertTriple(fixture.port("fitted", id, { run }).at, [x + run, 0.95, 0], id);
+      }
+      assertTriple(fixture.port("fitted", "scannerTop", { run: carry }).at,
+        [0.325, 0.95, 0], "glass at the end of the stroke");
+    } finally {
+      fixture.close();
+    }
+  }
+});
+
+test("shares a shortened straight belt between one or three moving load patches", () => {
+  for (const slats of [1, 3])
+    readPart(RetailCheckout.part({ slats, beltLength: 0.9 }), (counter) => {
+      assert.deepEqual(counter.sites().filter((name) => name.startsWith("slat")),
+        slats === 1 ? ["slat0"] : ["slat0", "slat1", "slat2"]);
+      const centres = slats === 1 ? [-0.3] : [-0.6, -0.3, 0];
+      for (const [index, x] of centres.entries()) {
+        const name = `slat${index}`;
+        counter.stands(name, [x, 0.95, 0], [0, 1, 0]);
+        for (const run of [0.45, 0.9]) counter.shifts(name, { run }, [run, 0, 0]);
+      }
+      counter.shifts("scannerTop", { run: 0.9 }, [0, 0, 0]);
+      counter.refuses({ run: -0.001 }, { run: 0.901 });
+    });
 });

@@ -40,7 +40,7 @@ export function roundedOutline<D extends string>(
     },
     radii: { x: corner, y: corner },
     from,
-    to: from + 90,
+    to: sum<never>(from, 90),
   });
   return [arc(1, 1, 0), arc(-1, 1, 90), arc(-1, -1, 180), arc(1, -1, 270)];
 }

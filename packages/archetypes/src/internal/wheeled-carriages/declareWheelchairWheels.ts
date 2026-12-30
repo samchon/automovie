@@ -102,7 +102,7 @@ export function declareWheelchairWheels(
               shape: {
                 type: "strut" as const,
                 radius: scaled(0.5, quantity<Dimension>("rimStay")),
-                from: { part: null, offset: { x: root, y: scaled(sign / 2, tyreWidth) } },
+                from: { part: null, offset: { x: root, y: scaled(scaled<never>(0.5, sign), tyreWidth) } },
                 to: { part: null, offset: { x: rimRadius, y: scaled(sign, out) } },
               },
             },
@@ -150,7 +150,7 @@ export function declareWheelchairWheels(
           ...(rims
             ? [
                 `handrim-${side}`,
-                ...Array.from({ length: counts.rim }, (_, k) => `handrim-${side}-stay-${k}`),
+                `handrim-${side}-stay`,
               ]
             : []),
         ],

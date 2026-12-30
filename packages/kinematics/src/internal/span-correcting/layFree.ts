@@ -24,6 +24,7 @@ import { statementInterval } from "../least-work/statementInterval";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { scalePieces } from "../motion-addition/scalePieces";
+import { listAtoms } from "../staging-reading/listAtoms";
 import { PLAIN_APPROACH } from "../target-solving/PLAIN_APPROACH";
 import { approachOf } from "../target-solving/approachOf";
 import type { ISolvedKnot } from "./ISolvedKnot";
@@ -158,6 +159,8 @@ export function layFree(
     const shapeOf = () => (shapes ??= readShapes(axis, axisLocks));
     const shaped = (gap: IAutoMovieMotionInterval, insideHold = false) =>
       shapeOf().shaped(gap, insideHold);
+    const hasHold = (gap: IAutoMovieMotionInterval) =>
+      shapeOf().hasHold(gap);
     const hasCorrection = (gap: IAutoMovieMotionInterval) =>
       shapeOf().hasCorrection(gap);
     // If a gap ends at an existing knot, the right polynomial is
@@ -217,7 +220,9 @@ export function layFree(
         }
       } else if (!incoming && shaped(gap)) {
         if (!axisUncoupled || passed !== 1 || shaped(gap, true)) continue;
-        contact = easeContactOrCollapse(sum, gap, limits, tolerance, hasCorrection);
+        contact = hasHold(gap)
+          ? easeContactOrCollapse(sum, gap, limits, tolerance, hasCorrection)
+          : easeContactGap(sum, limits, tolerance);
         if (!contact) continue;
       }
       let laid: IAutoMovieStagedCurve | null = incoming ?? contact ?? layBetween(
@@ -331,6 +336,7 @@ export function layFree(
   function readShapes(axis: number, locks: readonly IAutoMovieMotionInterval[]) {
     const fixed = [...locks, ...bodyRuns];
     const holds: IAutoMovieMotionInterval[] = [];
+    const goals: IAutoMovieMotionInterval[] = [];
     const bases: IAutoMovieMotionInterval[] = [];
     const edges: IAutoMovieMotionInterval[] = [];
     const approaches = new Map<number, number[]>();
@@ -338,6 +344,18 @@ export function layFree(
       const resolved = staging.statements[number]!;
       const { statement } = resolved;
       if (statement.type === "condition" || statement.type === "meeting") continue;
+      if (
+        statement.type === "addition" &&
+        !listAtoms(resolved).some(
+          (atom) =>
+            atom.path[0] === "on" &&
+            atom.path[2] !== "in" &&
+            atom.type === "coordinate" &&
+            atom.use.body === body &&
+            atom.use.coordinates.includes(axis),
+        )
+      )
+        continue;
       const during = statementInterval(resolved, schedule);
       if (!during) continue;
       if (statement.type === "relation") {
@@ -347,6 +365,12 @@ export function layFree(
         // Within a hold, only crossing either edge or meeting its blend
         // prevents an otherwise free contact repair.
         edges.push({ start, end: during.start }, { start: during.end, end });
+      } else if (statement.type === "goal" && during.start < during.end) {
+        // An interval goal is solved at knots and verified continuously after join;
+        // inside the window, allow tangent-preserving acceleration easing when no
+        // boundary or prescribed shape crosses the gap.
+        goals.push(during);
+        edges.push({ start: during.start, end: during.start }, { start: during.end, end: during.end });
       } else if (statement.type === "base") {
         // A bare base stays protected for correctSpans splitting, while a base
         // underneath an active contact hold may use easeContactGap to preserve
@@ -368,15 +392,17 @@ export function layFree(
     const stated = overlaps(fixed);
     const corrected = overlaps(correctedKnots);
     const held = overlaps(holds);
+    const aimed = overlaps(goals);
     const based = overlaps(bases);
     const crossing = overlaps(edges);
     return {
+      hasHold: (gap: IAutoMovieMotionInterval): boolean => held(gap),
       hasCorrection: (gap: IAutoMovieMotionInterval): boolean => corrected(gap),
       shaped: (gap: IAutoMovieMotionInterval, insideHold: boolean): boolean => {
         if (stated(gap)) return true;
         if (insideHold) {
           if (crossing(gap) || (!held(gap) && based(gap))) return true;
-        } else if (held(gap) || based(gap) || corrected(gap)) return true;
+        } else if (held(gap) || aimed(gap) || based(gap) || corrected(gap)) return true;
         return approaches.get(gap.end)?.some((number) => {
           const resolved = staging.statements[number]!;
           const approach = approachOf(resolved);

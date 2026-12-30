@@ -11,6 +11,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import { placeMasses } from "./placeMasses";
 import { placesRoot } from "./placesRoot";
+import { prepareCentreRank } from "./prepareCentreRank";
 
 /**
  * Tell the poses that give a root its place where the mass of their body really is, if it misses them.
@@ -33,6 +34,7 @@ export function hearMasses(
   targets: readonly Pick<IPosedTarget, "second" | "laid">[],
 ): IAutoMovieStagingResult<ReadonlyMap<number, readonly AutoMovieKinematicsPoseSolve.IMassPlace[]>> {
   const { reads, schedule, staging } = timed;
+  const rank = prepareCentreRank(timed);
   const places: Map<number, readonly AutoMovieKinematicsPoseSolve.IMassPlace[]> = new Map();
   for (const { second, laid } of targets) {
     const missed = held.filter((one) => one.second === second);
@@ -59,6 +61,7 @@ export function hearMasses(
       movement,
       second,
       true,
+      rank,
     );
     if (!there.success) return there;
     places.set(

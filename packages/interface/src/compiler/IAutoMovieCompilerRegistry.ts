@@ -45,7 +45,10 @@ export namespace IAutoMovieCompilerRegistry {
 
   /** One path relative to a parent occurrence. */
   export interface IHop {
+    /** Public steps from the parent occurrence. */
     readonly segments: readonly (string | number)[];
+    /** Authored steps to follow for sources and values. Omit to follow the public steps. */
+    readonly sourcePath?: readonly (string | number)[];
     /**
      * Local repeat ordinal, absent outside a repeat.
      *

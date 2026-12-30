@@ -7,14 +7,15 @@ import type {
 
 import type { ModelIssues } from "../model-runtime/ModelIssues";
 import { courseStations } from "../model-runtime/courseStations";
+import { fillLine } from "../model-runtime/fillLine";
 import { modelCourse } from "../model-runtime/modelCourse";
 import { identity } from "../rigid-transforms/transform/identity";
 import { scatterPartFace } from "./scatterPartFace";
 
 /**
- * Expand a bound `IAutoMoviePartCourse` into deterministic copy keys, rest frames, and
- * optional travel station generators using the shared `modelCourse` engine or keyed
- * surface scatter (`scatterPartFace`, #8832).
+ * Expand a bound `IAutoMoviePartCourse` into deterministic copy keys, rest frames,
+ * optional fill interval/cell lengths, and optional travel station generators using the
+ * shared `modelCourse` engine or keyed surface scatter (`scatterPartFace`, #8832).
  */
 export function expandPartCourse(
   spec: IAutoMoviePartCourse,
@@ -34,6 +35,7 @@ export function expandPartCourse(
   readonly closed: boolean;
   readonly keys: readonly string[];
   readonly frames: readonly IAutoMovieTransform[];
+  readonly copyLengths?: readonly number[];
   readonly stationsOf: (
     copy: number,
   ) => readonly { readonly steps: number; readonly frame: IAutoMovieTransform }[];
@@ -105,6 +107,9 @@ export function expandPartCourse(
         stationsOf: () => [],
       };
     }
+  }
+  if (spec.fill !== undefined) {
+    return expandFillCourse(spec, minCount, path, issues);
   }
   if (spec.scatter !== undefined) {
     if (!surface) {
@@ -279,3 +284,298 @@ function buildCourseKeys(
   }
   return keys;
 }
+
+function expandFillCourse(
+  spec: IAutoMoviePartCourse,
+  minCount: number,
+  path: readonly (string | number)[],
+  issues: ModelIssues,
+): {
+  readonly count: number;
+  readonly closed: boolean;
+  readonly keys: readonly string[];
+  readonly frames: readonly IAutoMovieTransform[];
+  readonly copyLengths: readonly number[];
+  readonly stationsOf: (
+    copy: number,
+  ) => readonly { readonly steps: number; readonly frame: IAutoMovieTransform }[];
+} | null {
+  const fill = spec.fill!;
+  const fillPath: readonly (string | number)[] = [...path, "fill"];
+  let valid: boolean = true;
+
+  if (!fill.length) {
+    issues.tell(
+      "model.assembly",
+      "range",
+      [...fillPath, "length"],
+      "Course fill length dimension name cannot be empty.",
+      fill.length,
+    );
+    valid = false;
+  } else if (spec.ordinal !== undefined && fill.length === spec.ordinal) {
+    issues.tell(
+      "model.assembly",
+      "duplicate",
+      [...fillPath, "length"],
+      `Course fill length "${fill.length}" cannot duplicate course ordinal "${spec.ordinal}".`,
+      fill.length,
+    );
+    valid = false;
+  }
+  if (spec.count !== undefined) {
+    issues.tell(
+      "model.assembly",
+      "conflict",
+      [...path, "count"],
+      "A filled line course determines its copy count from remaining intervals and cannot state `count`.",
+      spec.count,
+    );
+    valid = false;
+  }
+  if (spec.pattern !== undefined) {
+    issues.tell(
+      "model.assembly",
+      "conflict",
+      [...path, "pattern"],
+      "A filled line course cannot state `pattern`.",
+      spec.pattern.length,
+    );
+    valid = false;
+  }
+  if (spec.chain !== undefined) {
+    issues.tell(
+      "model.assembly",
+      "conflict",
+      [...path, "chain"],
+      "A filled line course cannot state `chain`.",
+      spec.chain.from,
+    );
+    valid = false;
+  }
+  if (spec.scatter !== undefined) {
+    issues.tell(
+      "model.assembly",
+      "conflict",
+      [...path, "scatter"],
+      "A filled line course cannot state `scatter`.",
+      spec.scatter.on,
+    );
+    valid = false;
+  }
+  if (spec.travels !== undefined) {
+    issues.tell(
+      "model.assembly",
+      "conflict",
+      [...path, "travels"],
+      "A filled line course cannot state `travels`.",
+      spec.travels.by,
+    );
+    valid = false;
+  }
+  if (spec.shape?.type !== "line") {
+    issues.tell(
+      "model.assembly",
+      "unsupported",
+      [...path, "shape"],
+      "Course `fill` requires a straight `line` shape.",
+      spec.shape?.type ?? null,
+    );
+    return null;
+  }
+  const line = spec.shape;
+  if (line.space !== undefined) {
+    issues.tell(
+      "model.assembly",
+      "conflict",
+      [...path, "shape", "space"],
+      "A filled line course cannot state `space`.",
+      typeof line.space === "string" ? line.space : "octave",
+    );
+    valid = false;
+  }
+  const lineLength: number | undefined = line.length;
+  if (lineLength === undefined || !(lineLength > 0 && lineLength < Infinity)) {
+    issues.tell(
+      "model.assembly",
+      "range",
+      [...path, "shape", "length"],
+      "A filled line course requires a positive finite `length`.",
+      lineLength ?? null,
+    );
+    valid = false;
+  }
+
+  let most: number | undefined;
+  if (spec.spacing !== undefined) {
+    if (typeof spec.spacing === "object" && "most" in spec.spacing) {
+      most = spec.spacing.most;
+      if (!(most > 0 && most < Infinity)) {
+        issues.tell(
+          "model.assembly",
+          "range",
+          [...path, "spacing", "most"],
+          `Filled line course spacing.most must be finite and positive; received ${most}.`,
+          most,
+        );
+        valid = false;
+      }
+    } else {
+      issues.tell(
+        "model.assembly",
+        "unsupported",
+        [...path, "spacing"],
+        "A filled line course accepts only `spacing: { most }`.",
+        typeof spec.spacing === "number" ? spec.spacing : "least",
+      );
+      valid = false;
+    }
+  }
+
+  const rawExcludes = fill.exclude ?? [];
+  const validExcludes: (readonly [number, number])[] = [];
+  for (let i: number = 0; i < rawExcludes.length; ++i) {
+    const pair = rawExcludes[i]!;
+    const low: number = pair[0];
+    const high: number = pair[1];
+    if (!(Number.isFinite(low) && Number.isFinite(high) && low <= high)) {
+      issues.tell(
+        "model.assembly",
+        "range",
+        [...fillPath, "exclude", i],
+        `Exclude interval [${low}, ${high}] must be finite with low <= high.`,
+        low,
+      );
+      valid = false;
+      continue;
+    }
+    // Equal endpoints remove no length and must not split a continuous remainder.
+    if (low < high) validExcludes.push([low, high]);
+  }
+
+  let intervalMode: "only" | "except" | undefined;
+  let intervalSet: Set<number> | undefined;
+  if (fill.intervals !== undefined) {
+    const rawIntervals = fill.intervals as {
+      readonly only?: readonly number[];
+      readonly except?: readonly number[];
+    };
+    const hasOnly: boolean = rawIntervals.only !== undefined;
+    const hasExcept: boolean = rawIntervals.except !== undefined;
+    if (hasOnly && hasExcept) {
+      issues.tell(
+        "model.assembly",
+        "conflict",
+        [...fillPath, "intervals"],
+        "Filled line course intervals cannot state both `only` and `except`.",
+        null,
+      );
+      valid = false;
+    } else if (!hasOnly && !hasExcept) {
+      issues.tell(
+        "model.assembly",
+        "range",
+        [...fillPath, "intervals"],
+        "Filled line course intervals must state either `only` or `except`.",
+        null,
+      );
+      valid = false;
+    } else {
+      intervalMode = hasOnly ? "only" : "except";
+      const list: readonly number[] = hasOnly ? rawIntervals.only! : rawIntervals.except!;
+      intervalSet = new Set();
+      for (let i: number = 0; i < list.length; ++i) {
+        const index: number = list[i]!;
+        if (!Number.isSafeInteger(index) || index < 0) {
+          issues.tell(
+            "model.assembly",
+            "range",
+            [...fillPath, "intervals", intervalMode, i],
+            `Filled line course interval index must be a nonnegative safe integer; received ${index}.`,
+            index,
+          );
+          valid = false;
+          continue;
+        }
+        intervalSet.add(index);
+      }
+    }
+  }
+  if (!valid || lineLength === undefined) return null;
+
+  const filled = issues.attempt("model.assembly", fillPath, () =>
+    fillLine(lineLength, line.align, validExcludes, intervalMode, intervalSet, most),
+  );
+  if (!filled) return null;
+  const { centers, copyLengths } = filled;
+
+  const count: number = centers.length;
+  if (count < minCount || count > 0xffff_ffff) {
+    issues.tell(
+      "model.assembly",
+      "range",
+      path,
+      count < minCount
+        ? `Filled line course produced ${count} copies, below the least count ${minCount}.`
+        : `Filled line course copy count ${count} exceeds the limit 4294967295.`,
+      count,
+    );
+    return null;
+  }
+  if (count === 0) {
+    if (spec.first !== undefined) {
+      const conflict = spec.keys !== undefined;
+      if (conflict || !Number.isSafeInteger(spec.first) || spec.first < 0) {
+        issues.tell(
+          "model.assembly",
+          conflict ? "conflict" : "range",
+          [...path, "first"],
+          conflict
+            ? "A numbered course cannot also state copy keys."
+            : "Every course number from the first to the last must be a nonnegative safe integer.",
+          spec.first,
+        );
+        return null;
+      }
+    }
+    if (spec.keys !== undefined && spec.keys.length !== 0) {
+      issues.tell(
+        "model.assembly",
+        "range",
+        [...path, "keys"],
+        `Course keys length ${spec.keys.length} must match generated copy count 0.`,
+        spec.keys.length,
+      );
+      return null;
+    }
+    return {
+      count: 0,
+      closed: false,
+      keys: [],
+      frames: [],
+      copyLengths: [],
+      stationsOf: () => [],
+    };
+  }
+
+  const keys = buildCourseKeys(spec, count, path, issues);
+  if (!keys) return null;
+
+  const frames: IAutoMovieTransform[] = centers.map((center): IAutoMovieTransform => ({
+    ...identity(),
+    translation: {
+      x: line.along === "x" ? center : 0,
+      y: line.along === "y" ? center : 0,
+      z: line.along === "z" ? center : 0,
+    },
+  }));
+  return {
+    count,
+    closed: false,
+    keys,
+    frames,
+    copyLengths,
+    stationsOf: () => [],
+  };
+}
+

@@ -1,4 +1,4 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTablet } from "../../models/props/instrument/AutoMovieArchetypeTablet";
 import { difference } from "../authored-measures/difference";
@@ -9,7 +9,8 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
-import { ownSizes } from "../object-parts/ownSizes";
+import { passedOn } from "../part-templates/mechanism/passedOn";
+import { deviceCase } from "./deviceCase";
 import { rodPiece } from "../object-parts/rodPiece";
 
 type Measure = IObjectPart.Measure;
@@ -29,12 +30,7 @@ export function declareTabletPart(
   models: typeof AutoMovieArchetypeTablet.MODELS,
   build: AutoMovieArchetypeTablet.IBuild,
 ): IAutoMoviePartAssembly {
-  const { size, kg } = ownSizes(
-    models[params.model ?? "wifi"] as Readonly<
-      Record<AutoMovieArchetypeTablet.Dimension, number>
-    >,
-    params,
-  );
+  const { size, kg, sizing } = deviceCase("tablet", params.model ?? "wifi", models, params);
   const { width, height, thickness } = size;
   const { display, lens, topButton } = build;
   const face: Measure = scaled<string>(0.5, thickness);
@@ -42,13 +38,13 @@ export function declareTabletPart(
   const plate: Measure = scaled<string>(build.glass, thickness);
   const stroke: Measure = scaled<string>(topButton.travel, thickness);
   const slab = (
-    from: number,
-    share: number,
+    from: IAutoMovieModelDeclaration.IBind<number, never>,
+    share: IAutoMovieModelDeclaration.IBind<number, never>,
     more: Pick<IObjectPart.IPiece, "matter" | "kgPerM3">,
   ): IObjectPart.IPiece =>
     boxPiece([width, height, scaled<string>(share, thickness)], {
       ...more,
-      at: [0, middle, scaled<string>(from + 0.5 * share - 0.5, thickness)],
+      at: [0, middle, scaled<string>(difference<never>(sum<never>(from, scaled<never>(0.5, share)), 0.5), thickness)],
       slab: {
         along: "z",
         corner: scaled<string>(build.corner, width),
@@ -66,28 +62,28 @@ export function declareTabletPart(
     scaled<string>(topButton.length, width),
     scaled<string>(topButton.breadth, thickness),
   ] as const;
-  return declareObjectPart({
+  const device = declareObjectPart({
     kg,
     pieces: {
-      shell: slab(0, 1 - build.glass, { matter: "aluminium", kgPerM3: HOUSING }),
-      glass: slab(1 - build.glass, build.glass, { matter: "glass" }),
+      shell: slab(0, difference<never>(1, build.glass), { matter: "aluminium", kgPerM3: HOUSING }),
+      glass: slab(difference<never>(1, build.glass), build.glass, { matter: "glass" }),
       display: boxPiece(
         [scaled<string>(display.width, width), scaled<string>(display.height, height), RELIEF],
         {
           matter: "glass",
           drawn: true,
-          at: [0, middle, sum<string>(face, 0.5 * RELIEF)],
+          at: [0, middle, sum<string>(face, scaled<never>(0.5, RELIEF))],
           slab: {
             along: "z",
             corner: scaled<string>(display.corner, width),
-            round: 0.3 * RELIEF,
+            round: scaled<string>(0.3, RELIEF),
           },
         },
       ),
-      lensGlass: rodPiece(scaled<string>(0.5 * lens.diameter, width), RELIEF, {
+      lensGlass: rodPiece(scaled<string>(scaled<never>(0.5, lens.diameter), width), RELIEF, {
         matter: "glass",
         drawn: true,
-        at: [lensAt[0], lensAt[1], difference<string>(lensAt[2], 0.5 * RELIEF)],
+        at: [lensAt[0], lensAt[1], difference<string>(lensAt[2], scaled<never>(0.5, RELIEF))],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
       }),
       topKey: boxPiece([keyLength, stroke, keyBreadth], {
@@ -119,7 +115,7 @@ export function declareTabletPart(
       lens: {
         at: lensAt,
         turn: OBJECT_TURNS.NEG_X_FACING_NEG_Z,
-        surface: { type: "round", radius: scaled<string>(0.5 * lens.diameter, width) },
+        surface: { type: "round", radius: scaled<string>(scaled<never>(0.5, lens.diameter), width) },
         matter: "glass",
       },
       topButtonPush: {
@@ -130,4 +126,5 @@ export function declareTabletPart(
       },
     },
   });
+  return passedOn(device, sizing);
 }

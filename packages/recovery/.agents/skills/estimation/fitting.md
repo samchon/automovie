@@ -8,7 +8,7 @@ Treat each unverified intrinsic as a nuisance column, even in a trial that holds
 
 Record the reason for each rejected corner and view. Once refinement starts, never remove an observation to improve a trial.
 
-Require full undamped rank before each camera trial. Damping can hide a singular camera mode.
+Require full undamped rank before each camera trial.
 
 Compare costs only under the same robust loss.
 

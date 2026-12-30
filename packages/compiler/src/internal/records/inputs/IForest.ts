@@ -11,8 +11,8 @@ import type { IRoot } from "./IRoot";
 /**
  * All declarations at one moment, with inline ones laid over them.
  *
- * Its content never changes. `overlays` and `used` only remember which forests
- * were laid over it.
+ * Its content never changes. Overlay and job lifetimes belong to this
+ * generation and never transfer to the next one.
  */
 export interface IForest {
   /** The kinds that the session takes. */
@@ -44,6 +44,14 @@ export interface IForest {
 
   /** Latest overlay by root key, earlier versions by a hash prefixed with #. */
   readonly overlays: Map<string, IForest>;
+
+  /** The only input added by this overlay. Its inherited roots belong to the base. */
+  readonly overlayRoot?: IRoot;
+
+  /** Editing this forest disconnects its job subscribers. Pins retain the data. */
+  jobs?: AbortController;
+  /** A fresh token on every observed change, even when the digest reverts. */
+  production?: { readonly digest: string };
 
   /** Number of the last request that used this forest as an overlay. */
   used: number;

@@ -27,7 +27,8 @@ export function bakeHumanIris(
   tint: Float32Array,
 ): Uint8Array {
   // The front hemisphere's radius `rho` lies `HUMAN_GLOBE_FRONT rho / radial` from the centre.
-  const scale: number = (radial / limbusRadius) / (HUMAN_GLOBE_FRONT * size);
+  const equator: number = radial / limbusRadius;
+  const scale: number = equator / (HUMAN_GLOBE_FRONT * size);
   const pupil: number = pupilRadius / limbusRadius;
   const pixels: Uint8Array = new Uint8Array(3 * size * size);
   const sample: [number, number, number, number] = [0, 0, 0, 0];
@@ -40,7 +41,7 @@ export function bakeHumanIris(
       sampleHumanIris(ix, iy, scale, pupil, palette, pattern, seed, sample);
       const cover: number = sample[3];
       if (cover < 1)
-        sampleHumanSclera(ix, iy, radial / limbusRadius, sclera, tint.subarray(p, p + 3), white);
+        sampleHumanSclera(ix, iy, equator, sclera, tint, white, p);
       for (let c: number = 0; c < 3; ++c)
         pixels[p + c] = Math.round(encodeHumanSrgb(cover === 0
           ? white[c]!

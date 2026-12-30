@@ -30,19 +30,11 @@ export function measureFormRowMass(
   form: IAutoMovieRigForm,
   rowIndex: number,
 ): IAutoMovieCombinePhysicalMassProperties.IPart | null {
-  if (form.restMass !== null && form.restMass > 0 && form.restMass < Infinity) {
-    // Positive finite rest mass continues below.
-  } else {
-    return null;
-  }
+  if (form.restMass === null || form.restMass <= 0) return null;
   const row = form.rows[rowIndex];
   if (!row) return null;
   const matter = analyticMatter(row.shape);
-  if (matter !== null && matter.volume > 0 && matter.volume < Infinity) {
-    // Valid positive finite row volume.
-  } else {
-    return null;
-  }
+  if (matter === null || !(matter.volume > 0 && matter.volume < Infinity)) return null;
 
   const mass: number =
     form.mass === "kept"
@@ -50,11 +42,7 @@ export function measureFormRowMass(
       : form.restVolume > 0
         ? form.restMass * (matter.volume / form.restVolume)
         : 0;
-  if (mass > 0 && mass < Infinity) {
-    // Valid positive finite row mass.
-  } else {
-    return null;
-  }
+  if (!(mass > 0 && mass < Infinity)) return null;
 
   const mirroredCom: IAutoMovieVector3 =
     form.mirror === "x"
@@ -115,7 +103,8 @@ function analyticMatter(
     try {
       const m = primitiveMatter(shape);
       return { ...m, inertiaRotation: { x: 0, y: 0, z: 0, w: 1 } };
-    } catch {
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
       return null;
     }
   }
@@ -127,8 +116,11 @@ function analyticMatter(
   ) {
     const rings = extrusionRings(shape);
     const outer = outlinePoints(rings.outer);
-    const holes = (rings.holes ?? []).map(outlinePoints);
-    const outerM = polygonMoments2D(outer);
+    // Integrate every ring about the same nearby point. A large translation
+    // must not dominate the subtraction of the parallel-axis contribution.
+    const origin = outer[0];
+    if (!origin) return null;
+    const outerM = polygonMoments2D(outer, origin);
     if (outerM === null) return null;
     let area: number = outerM.area;
     let sx: number = outerM.area * outerM.cx;
@@ -136,8 +128,8 @@ function analyticMatter(
     let ixxOrigin: number = outerM.ixxOrigin;
     let iyyOrigin: number = outerM.iyyOrigin;
     let ixyOrigin: number = outerM.ixyOrigin;
-    for (const hole of holes) {
-      const hm = polygonMoments2D(hole);
+    for (const hole of rings.holes ?? []) {
+      const hm = polygonMoments2D(outlinePoints(hole), origin);
       if (hm === null) return null;
       area -= hm.area;
       sx -= hm.area * hm.cx;
@@ -146,27 +138,24 @@ function analyticMatter(
       iyyOrigin -= hm.iyyOrigin;
       ixyOrigin -= hm.ixyOrigin;
     }
-    if (area > 0 && area < Infinity) {
-      // Valid positive planar area.
-    } else {
-      return null;
-    }
+    if (!(area > 0 && area < Infinity)) return null;
     const cx: number = sx / area;
     const cy: number = sy / area;
     const d: number = shape.depth;
     // Centroidal area second moments: Jxx = int (y-cy)^2 dA, Jyy = int (x-cx)^2 dA, Jxy = int (x-cx)(y-cy) dA.
     // Rigid inertia tensor in XY plane has diagonal (Jxx, Jyy) and off-diagonal (-Jxy).
-    const jxx: number = Math.max(1e-18, ixxOrigin - area * cy * cy);
-    const jyy: number = Math.max(1e-18, iyyOrigin - area * cx * cx);
+    const jxx: number = ixxOrigin - area * cy * cy;
+    const jyy: number = iyyOrigin - area * cx * cx;
     const jxy: number = ixyOrigin - area * cx * cy;
-    const mean: number = 0.5 * (jxx + jyy);
-    const diff: number = 0.5 * (jxx - jyy);
-    const radius: number = hypotBinary64(diff, jxy, 0);
-    // Eigenvalues of [[jxx, -jxy], [-jxy, jyy]] are mean +/- radius.
-    const lam1: number = Math.max(1e-18, mean + radius);
-    const lam2: number = Math.max(1e-18, mean - radius);
-    const theta: number = radius > 0 ? 0.5 * atan2Binary64(-2 * jxy, jxx - jyy) : 0;
-    const halfTheta: number = 0.5 * theta;
+    const diff = (jxx - jyy) / 2;
+    const radius = hypotBinary64(diff, jxy, 0);
+    // Rationalize radius - |diff|. Computing mean - radius directly
+    // erases the smaller principal moment of a thin axis-aligned section.
+    const correction = jxy === 0 ? 0 : jxy * (jxy / (radius + Math.abs(diff)));
+    const lam1 = Math.max(jxx, jyy) + correction;
+    const lam2 = Math.min(jxx, jyy) - correction;
+    if (!(lam2 > 0 && lam1 < Infinity)) return null;
+    const halfTheta = radius > 0 ? 0.25 * atan2Binary64(-jxy, diff) : 0;
     const inertiaRotation: IAutoMovieQuaternion = {
       x: 0,
       y: 0,
@@ -175,10 +164,10 @@ function analyticMatter(
     };
     const unitX: number = lam1 / area + (d * d) / 12;
     const unitY: number = lam2 / area + (d * d) / 12;
-    const unitZ: number = (jxx + jyy) / area;
+    const unitZ = jxx / area + jyy / area;
     return {
       volume: area * d,
-      centroid: { x: cx, y: cy, z: 0 },
+      centroid: { x: origin.x + cx, y: origin.y + cy, z: 0 },
       unit: { x: unitX, y: unitY, z: unitZ },
       inertiaRotation,
     };
@@ -188,6 +177,7 @@ function analyticMatter(
 
 function polygonMoments2D(
   ring: readonly IAutoMovieVector2[],
+  origin: IAutoMovieVector2,
 ): {
   readonly area: number;
   readonly cx: number;
@@ -207,21 +197,21 @@ function polygonMoments2D(
   for (let i: number = 0; i < n; ++i) {
     const a = ring[i]!;
     const b = ring[(i + 1) % n]!;
-    const cross: number = a.x * b.y - b.x * a.y;
+    const ax = a.x - origin.x;
+    const ay = a.y - origin.y;
+    const bx = b.x - origin.x;
+    const by = b.y - origin.y;
+    const cross: number = ax * by - bx * ay;
     twiceArea += cross;
-    sx += (a.x + b.x) * cross;
-    sy += (a.y + b.y) * cross;
-    ixx += (a.y * a.y + a.y * b.y + b.y * b.y) * cross;
-    iyy += (a.x * a.x + a.x * b.x + b.x * b.x) * cross;
-    ixy += (a.x * b.y + 2 * a.x * a.y + 2 * b.x * b.y + b.x * a.y) * cross;
+    sx += (ax + bx) * cross;
+    sy += (ay + by) * cross;
+    ixx += (ay * ay + ay * by + by * by) * cross;
+    iyy += (ax * ax + ax * bx + bx * bx) * cross;
+    ixy += (ax * by + 2 * ax * ay + 2 * bx * by + bx * ay) * cross;
   }
   const sign: number = twiceArea >= 0 ? 1 : -1;
   const area: number = Math.abs(twiceArea) / 2;
-  if (area > 0 && area < Infinity) {
-    // Positive ring area.
-  } else {
-    return null;
-  }
+  if (!(area > 0 && area < Infinity)) return null;
   return {
     area,
     cx: (sign * sx) / (6 * area),

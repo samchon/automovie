@@ -15,6 +15,7 @@ import { findMassGroups } from "../mass-leading/findMassGroups";
 import { findOpenRoots } from "../mass-leading/findOpenRoots";
 import { moveMasses } from "../mass-leading/moveMasses";
 import { placeMasses } from "../mass-leading/placeMasses";
+import { prepareCentreRank } from "../mass-leading/prepareCentreRank";
 import { supportAtRest } from "../mass-leading/supportAtRest";
 import { supportFlights } from "../mass-leading/supportFlights";
 import { supportsAt } from "../mass-leading/supportsAt";
@@ -166,12 +167,14 @@ export function weighTargets(
   );
   if (!moved.success) return moved;
   const { movement: preview } = moved.value;
+  const rank = prepareCentreRank(silent);
   // Every group gets a movement, also where its contacts do not bear it. At a second where a body
   // would fall in the preview, its pose hears no place of it because that pose is what brings the
   // contacts under it; other seconds of the same body that are borne keep their previewed places.
   for (const [second, bodies] of changed) {
+    const readings = supportsAt(silent, preview, second);
     const fallen: ReadonlySet<number> = new Set(
-      supportsAt(silent, preview, second).flatMap(({ record, support }) =>
+      readings.flatMap(({ record, support }) =>
         support.reserve >= -staging.staging.tolerance.distance
           ? []
           : groups.flatMap(({ body }, index) =>
@@ -185,8 +188,19 @@ export function weighTargets(
       const { from, start } = staging.bodies[body]!;
       return !fallen.has(body) || (start !== null && second === schedule.seconds[from]);
     });
-    if (borne.length === 0) changed.delete(second);
-    else changed.set(second, borne);
+    if (borne.length === 0) {
+      changed.delete(second);
+      continue;
+    }
+    changed.set(second, borne);
+    // Finish both sides of this transfer together. The observer receives the
+    // completed preview and no later placement depends on that map.
+    const there = placeMasses(silent, preview, second, true, rank, readings);
+    if (!there.success) return there;
+    places.set(second, [
+      ...places.get(second)!,
+      ...there.value.filter((place) => borne.some((body) => place.bodies.includes(body))),
+    ]);
   }
   if (changed.size === 0) return { success: true, value: places };
   if (onMoved) {
@@ -200,19 +214,6 @@ export function weighTargets(
         ]);
       }
     onMoved(changed, preview.pieces, arrivals);
-  }
-  for (const [second, bodies] of changed) {
-    const there: ReturnType<typeof placeMasses> = placeMasses(
-      silent,
-      preview,
-      second,
-      true,
-    );
-    if (!there.success) return there;
-    places.set(second, [
-      ...places.get(second)!,
-      ...there.value.filter((place) => bodies.some((body) => place.bodies.includes(body))),
-    ]);
   }
   return { success: true, value: places };
 }

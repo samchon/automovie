@@ -6,7 +6,7 @@ export interface IQuadrupedProportionsCroup {
   rise: IAutoMovieModelDeclaration.IBind<number, string>;
 
   /** Centre behind the hip joints as a fraction of withers height. */
-  behind: number;
+  behind: IAutoMovieModelDeclaration.IExpression<never>;
 
   /** Distance from centre to loin in metres. */
   depth: IAutoMovieModelDeclaration.IBind<number, string>;

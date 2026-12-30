@@ -66,6 +66,9 @@ export namespace AutoMovieArchetypeFireExtinguisher {
   /** What differs from the chosen unit, metres. */
   export interface IPartParams
     extends Readonly<Partial<Record<Exclude<UnitDimension, "mass">, PartMeasure>>> {
+    /** Colours of the built-in pieces, overriding only the named entries of {@link COLORS}. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Which unit; the 5 lb one when absent. */
     readonly kind?: Exclude<Kind, "specimen">;
 

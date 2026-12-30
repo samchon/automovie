@@ -1,7 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeShowcase as Showcase } from "../../../models/furniture/AutoMovieArchetypeShowcase";
-import { builtCount } from "../../authored-measures/builtCount";
+import { MOST_COPIES } from "../../authored-measures/MOST_COPIES";
+import { catalogueSizing } from "../../authored-measures/catalogueSizing";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
@@ -9,27 +10,25 @@ import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
 import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
-import { catalogued } from "../mechanism/catalogued";
 import { cornerCopies } from "../mechanism/cornerCopies";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { edgeContact } from "../mechanism/edgeContact";
 import { facing } from "../mechanism/facing";
 import { heft } from "../mechanism/heft";
 import { ledgeContact } from "../mechanism/ledgeContact";
+import { memberGroup } from "../mechanism/memberGroup";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
 import { plus } from "../mechanism/plus";
-import { sized } from "../mechanism/sized";
+import { passedOn } from "../mechanism/passedOn";
 import { times } from "../mechanism/times";
 
 /** Declare a glass display case whose two rear panes slide past each other for the clerk. */
 export function declareShowcasePart(params: Showcase.IPartParams = {}): IAutoMoviePartAssembly {
   const { model, shelves: asked = 2, mass, drawings, ...stated } = params;
-  const shelves: number = builtCount(asked, 0);
-  const { mass: usual, length: long } = catalogued(Showcase.MODELS, model);
-  const size = sized<Exclude<Showcase.Dimension, "mass">>(
-    { ...Showcase.REFERENCE, length: long },
-    stated,
+  const { size, sizing } = catalogueSizing(
+    "showcase", model ?? "PW/SC482", Showcase.UNITS, Showcase.MODELS,
+    { ...stated, mass }, Showcase.REFERENCE,
   );
   const { length, height, depth, base, post, glass, slotHeight, slotWidth } = size;
   const x: PartMeasure = times(0.5, length);
@@ -41,31 +40,29 @@ export function declareShowcasePart(params: Showcase.IPartParams = {}): IAutoMov
   const travel: PartMeasure = minus(side, times(0.5, size.overlap));
   const middle: PartMeasure = plus(base, times(0.5, tall));
 
-  const boards: Record<string, IPartSolid> = {};
   const sites: Record<string, IPartContact> = {
     top: padContact([length, depth], [0, height, 0], facing("+y")),
     edge: edgeContact(length, [0, height, z], facing("+y")),
     inside: padContact([times(2, side), minus(depth, times(2, post))], [0, base, 0], facing("+y")),
   };
   const fore: PartMeasure = minus(z, glass);
-  for (let shelf = 1; shelf <= shelves; ++shelf) {
-    const at: PartPoint = [
-      0,
-      plus(base, times(shelf / (shelves + 1), tall)),
-      minus(fore, times(0.5, size.shelfDepth)),
-    ];
-    boards[`shelf${shelf}`] = boxSolid(
-      "glass",
-      [times(2, side), glass, size.shelfDepth],
-      at,
-      heft(7),
-    );
-    sites[`shelf${shelf}`] = padContact(
-      [times(2, side), size.shelfDepth],
-      [0, plus(at[1], times(0.5, glass)), at[2]],
-      facing("+y"),
-    );
-  }
+  const shelf = { dimension: "{shelf}" } as const;
+  const at: PartPoint = [
+    0,
+    plus(base, times({ operator: "/", left: shelf, right: plus(asked, 1) }, tall)),
+    minus(fore, times(0.5, size.shelfDepth)),
+  ];
+  const board = boxSolid(
+    "glass",
+    [times(2, side), glass, size.shelfDepth],
+    at,
+    heft(7),
+  );
+  const top = padContact(
+    [times(2, side), size.shelfDepth],
+    [0, plus(at[1], times(0.5, glass)), at[2]],
+    facing("+y"),
+  );
 
   const doors: Record<string, IPartMember> = {};
   for (const [name, sign, rear] of [
@@ -113,7 +110,7 @@ export function declareShowcasePart(params: Showcase.IPartParams = {}): IAutoMov
       sites: { [`${name}Pull`]: ledgeContact(slotHeight, glass, slot, facing("-z", "+y")) },
     };
   }
-  return declareMechanismPart({
+  const showcase = declareMechanismPart({
     members: {
       body: {
         solids: {
@@ -140,7 +137,6 @@ export function declareShowcasePart(params: Showcase.IPartParams = {}): IAutoMov
             [minus(glass, x), lid, minus(z, post)],
             heft(6),
           ),
-          ...boards,
         },
         sites,
       },
@@ -150,8 +146,15 @@ export function declareShowcasePart(params: Showcase.IPartParams = {}): IAutoMov
       ["leftDoor", "rightDoor"],
       ["leftPull", "rightPull"],
     ],
-    totalKg: mass ?? usual,
+    totalKg: size.mass,
     drawings,
-    counts: { shelves: { count: asked, least: 0, reason: "A case can show goods on its base." } },
+    groups: [{
+      count: { name: "shelves", value: asked, least: 0, most: MOST_COPIES, reason: "A case can show goods on its base." },
+      index: "shelf", first: 1,
+      each: memberGroup({
+        members: { body: { solids: { "shelf{shelf}": board }, sites: { "shelf{shelf}": top } } },
+      }),
+    }],
   });
+  return passedOn(showcase, sizing);
 }

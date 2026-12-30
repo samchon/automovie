@@ -1,3 +1,5 @@
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
@@ -21,10 +23,10 @@ const POLE: IDetailForm.Meridian = [
 /** A round-ended length of a bent bar whose middle is knurled for the hand. */
 const KNURLED_LENGTH: IDetailForm.Dress = turnedForm([
   ...POLE,
-  ...Array.from({ length: 12 }, (_, ring): IDetailForm.Meridian => [
-    [1, 0.26 + 0.04 * ring], [0.95, 0.27 + 0.04 * ring], [0.95, 0.28 + 0.04 * ring], [1, 0.29 + 0.04 * ring],
+  ...Array.from({ length: 12 }, (_, ring): IDetailForm.Meridian<IDetailForm.Length<never>> => [
+    [1, sum<never>(0.26, scaled<never>(0.04, ring))], [0.95, sum<never>(0.27, scaled<never>(0.04, ring))], [0.95, sum<never>(0.28, scaled<never>(0.04, ring))], [1, sum<never>(0.29, scaled<never>(0.04, ring))],
   ]).flat(),
-  ...[...POLE].reverse().map(([radius, , rise = 0]) => [radius, 1, -rise] as const),
+  ...[...POLE].reverse().map(([radius, , rise = 0]) => [radius, 1, scaled<never>(-1, rise)] as const),
 ]);
 
 /** Where the channels round a foam roller begin. */
@@ -38,7 +40,7 @@ const ROLLER: IDetailForm.Dress = {
     type: "drawn", axis: "y", bored: true,
     stations: [
       { at: 0, scale: 0.94, section: { type: "ellipse", half: [1, 1] } }, { at: [0, 0.06] },
-      ...CHANNELS.flatMap((at) => [{ at }, { at: at + 0.01, scale: 0.95 }, { at: at + 0.03, scale: 0.95 }, { at: at + 0.04 }]),
+      ...CHANNELS.flatMap((at) => [{ at }, { at: sum<never>(at, 0.01), scale: 0.95 }, { at: sum<never>(at, 0.03), scale: 0.95 }, { at: sum<never>(at, 0.04) }]),
       { at: [1, -0.06] }, { at: 1, scale: 0.94 },
     ],
   } }],

@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import { AutoMovieEnvironmentFeature } from "../../index";
 import { plainBox } from "../../internal/test/place-changes/plainBox";
+import { routeCart } from "../../internal/test/place-changes/routeCart";
 import { requireFixture } from "./requireFixture";
 
 function deck(
@@ -52,14 +53,7 @@ test("a supplied deck joins the two grounds by its named way", () => {
 
 test("preserves exact physical limits when welding geometry", () => {
   using compiler = new AutoMovieCompiler();
-  const body: IAutoMovieRoutePlan.IBody = {
-    shapes: [{
-      kind: "box", id: "cart", material: "wood",
-      halfExtents: { x: 0.375, y: 1, z: 0.375 },
-      transform: { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-    }],
-    contacts: [{ x: 0, z: 0 }], slope: 0, step: 0, gap: 0, turning: { radius: 0, courses: [0] },
-  };
+  const body: IAutoMovieRoutePlan.IBody = routeCart(0.375, 1);
   const read = (owner: AutoMovieCompiler, support: IAutoMovieRouteManner.Support, shortfall: number) => {
     const width = support === "floor" ? 0.75 - shortfall : 0.75;
     const environment = deck(owner, width, support);

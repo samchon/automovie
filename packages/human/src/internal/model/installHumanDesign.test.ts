@@ -22,9 +22,11 @@ import { verifyHumanPreparation } from "./verifyHumanPreparation";
 
 test("Human design drives both registrations and partial reads without observing paint", (): void => {
   const runs: string[] = [];
+  let prepared = 0;
   const compiler = new AutoMovieCompiler({
     observe: (event) => {
       if (event.type === "execute") runs.push(event.name);
+      if (event.type === "service" && event.name === "human.admittedParameters") ++prepared;
     },
   });
   const { parameters } = Human.fromRecord({ sex: "female", measures: { stature: 1540 } });
@@ -41,6 +43,7 @@ test("Human design drives both registrations and partial reads without observing
   };
   try {
     const neutral = read(subject);
+    assert.deepEqual(compiler.model.product(subject, { type: "skeleton" }).value, neutral.skeleton);
     const human = { ...subject, parameters: { ...parameters, design: { targets: [
       { name: "headHeight", reference: "stature", ratio: 0.16 },
       { name: "forearmLength", side: "right", mm: 270 },
@@ -83,6 +86,7 @@ test("Human design drives both registrations and partial reads without observing
     assert.deepEqual(painted, shape);
     assert.deepEqual(read(subject), neutral);
     assert.equal(runs.filter((name) => name === "human.admittedParameters").length, 2);
+    assert.equal(prepared, 4);
   } finally {
     compiler.close();
   }

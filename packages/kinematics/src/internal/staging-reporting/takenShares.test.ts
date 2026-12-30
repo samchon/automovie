@@ -110,6 +110,34 @@ describe("What corrections took from additions", (): void => {
     near(second?.taken, 0);
   });
 
+  test("what a joint stop took is read from the curve that was asked", () => {
+    const { links, joints } = createRowRig("lever", ["bend"]);
+    const motion = (...coefficients: [number, number, number, number]) => stageOne(
+      { links: links.map(({ id }) => id), joints },
+      [{ times: [0, 1], coefficients }],
+    );
+    // The additions rise to 8 and 4 above a base of 40, and the joint stops at 46.
+    const line = (statement: number, rise: number) =>
+      ({ body: 0, coordinate: 0, statement, curve: motion(0, rise, 0, 0).curves[0]! });
+    const [parts, asked] = [[line(3, 8), line(4, 4)], motion(40, 12, 0, 0).curves[0]!];
+    const rising = { ...asked, times: Float64Array.of(0, 0.5, 1) };
+    const stopped = stageOne({ links: links.map(({ id }) => id), joints },
+      [{ times: [0, 0.5, 1], coefficients: [40, 12, 0, 0, 46, 0, 0, 0] }]);
+    for (const curve of [asked, { ...rising, coefficients: Float64Array.of(40, 12, 0, 0, 46, 12, 0, 0) }]) {
+      const [first, second] = takenValues(stopped, stopped, parts, 1e-3, curve);
+      near(first?.taken, 4);
+      near(first?.size, 8);
+      near(second?.taken, 2);
+    }
+    // Without what was asked the stopped motion shows no loss, and one that never stopped has none.
+    near(takenValues(stopped, stopped, parts)[0]?.taken, 0);
+    const free = motion(40, 12, 0, 0);
+    near(takenValues(free, free, parts, 1e-3, asked)[0]?.taken, 0);
+    // A base that already lies beyond the stop leaves nothing of what is added to it.
+    const [whole] = takenValues(motion(46, 0, 0, 0), motion(46, 0, 0, 0), [line(3, 8)], 1e-3, motion(50, 8, 0, 0).curves[0]!);
+    near(whole?.taken, 8);
+  });
+
   test("a frame is compared with the place to which its additions led it", (): void => {
     const { staging, schedule, motion } = writeBoom(30);
     const context = createContext({ staging, schedule, motion, tracks: [] }, null);

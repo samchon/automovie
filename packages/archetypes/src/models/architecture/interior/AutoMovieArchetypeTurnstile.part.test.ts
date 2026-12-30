@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
 import { assertPartPlay } from "../../../internal/test/archetypes/assertPartPlay";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
@@ -39,8 +40,46 @@ test("opens both leaves of a flap gate away from the person who enters", (): voi
     gate.refuses({ ...open, leftPaddleLeaf: 90.1 }, { ...open, rightPaddleLeaf: -0.1 });
   }));
 
-test("holds the arm of a tripod until a card lets it go", () =>
-  assertPartPlay.catchAtRest(Turnstile.part({ kind: "tripod" }), "barrierArm", 120, "release"));
+test("holds the arm of a tripod and the leaves of a flap gate until a card lets them go", () => {
+  assertPartPlay.catchAtRest(Turnstile.part({ kind: "tripod" }), "barrierArm", 120, "release");
+  assertPartPlay.catchAtRest(Turnstile.part({ kind: "flap" }), "leftPaddleLeaf", 45, "release");
+});
+
+test("honours custom turnstile sizes, mass, build.swing and drawing overrides", (): void => {
+  const tripodCustom = Turnstile.part({
+    kind: "tripod",
+    passageWidth: 0.6,
+    cabinetWidth: 0.24,
+    cabinetHeight: 1.05,
+    armHeight: 0.9,
+    armLength: 0.45,
+    mass: 75,
+    drawings: {
+      "body-rightCabinet": { type: "bevel", width: 0.24, height: 0.85, depth: 0.9, inset: 0.005 },
+    },
+  });
+  readPart(tripodCustom, (gate) => {
+    assert.ok(Math.abs(gate.weigh().mass - 75) <= 1e-9);
+    // headX = -0.3 + 0.055 = -0.245; armBar center = -0.245 + 0.5 * (0.45 + 0.045) = 0.0025.
+    gate.stands("armBar", [0.0025, 0.9, 0], [0, 1, 0]);
+  });
+  assertPartDetail(tripodCustom, { ports: ["armBar", "cardReader"], label: "turnstile-tripod" });
+
+  const flapCustom = Turnstile.part({
+    kind: "flap",
+    mass: 135,
+    build: { swing: 75 },
+    passageWidth: 0.7,
+    drawings: {
+      "leftPaddleLeaf-pane": { type: "bevel", width: 0.322, height: 0.8, depth: 0.012, inset: 0.002 },
+    },
+  });
+  readPart(flapCustom, (gate) => {
+    assert.ok(Math.abs(gate.weigh().mass - 135) <= 1e-9);
+    gate.refuses({ leftPaddleLeaf: 75.1, rightPaddleLeaf: 0, release: 1 });
+  });
+  assertPartDetail(flapCustom, { ports: ["leftLeafFace", "rightLeafFace"], label: "turnstile-flap" });
+});
 
 test("refuses a gate whose rounded ends are longer than its cabinet", (): void =>
   refusePart(Turnstile.part({ kind: "tripod", endRadius: 0.5 }), /positive/));

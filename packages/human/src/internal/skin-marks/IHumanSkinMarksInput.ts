@@ -11,7 +11,7 @@ import type { IHumanSkinMarkField } from "./IHumanSkinMarkField";
  */
 export interface IHumanSkinMarksInput {
   /** Flat rest vertex positions `[x,y,z,...]` of the body mesh, metres. */
-  positions: number[];
+  positions: number[] | Float32Array;
 
   /** Triangle vertex indices, three per triangle. */
   indices: ArrayLike<number>;

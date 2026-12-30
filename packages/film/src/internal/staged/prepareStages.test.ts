@@ -5,6 +5,7 @@ import type {
   IAutoMovieCompilerRequest,
   IAutoMovieCompilerSelection,
   IAutoMovieEnvironment,
+  IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentLightSet,
   IAutoMovieSequence,
   IAutoMovieStagedMotion,
@@ -63,6 +64,70 @@ test("isolates equal-key publications, findings and dependencies across edit and
   assert.equal(queries, 10);
 });
 
+test("keeps mixed poses on their own traced publication after close", () => {
+  const first = Object.freeze({ id: "set", key: "same" }) as unknown as IAutoMovieCompiledEnvironment;
+  const second = Object.freeze({ ...first });
+  let closed = false;
+  let prepares = 0;
+  let reads = 0;
+  const stages = prepareStages({
+    trace(run: () => unknown) {
+      assert.ok(!closed, "no trace may be opened for a prepared sample");
+      const value = run();
+      return { value, dependency: { complete: true, digest: String(prepares) } };
+    },
+    environment: {
+      pose() { assert.fail("a prepared pose must not call the compiler"); },
+      preparePose(base: IAutoMovieCompiledEnvironment) {
+        ++prepares;
+        const owner = base === first ? "first" : "second";
+        return ({ states, released }: Omit<IAutoMovieCompilerEnvironment.IPose, "environment">) => {
+          ++reads;
+          const key = [owner, states![0]!.state.turn![0], ...(released ?? [])].join("/");
+          return { success: true, value: { ...base, key }, warnings: [{ reason: owner }] };
+        };
+      },
+      display: (stage: IAutoMovieCompiledEnvironment) => ({ success: true, value: [stage.key] }),
+      instances: () => ({ success: true, value: [] }),
+      sights: () => ({ success: true, value: [] }),
+      roomFaces: () => ({ success: true, value: [] }),
+    },
+  } as unknown as IAutoMovieCompilerRequest);
+  const bind = (base: IAutoMovieCompiledEnvironment) =>
+    stages.captureDependencies!(() => stages.preparePose!(base, [["door"]])!);
+  const a = bind(first);
+  const b = bind(second);
+  const again = bind(first);
+  assert.equal(prepares, 2);
+  assert.deepEqual(a.dependencies, again.dependencies);
+  assert.notDeepEqual(a.dependencies, b.dependencies);
+  closed = true;
+  const turn = [30];
+  const released = ["panel"];
+  const read = (prepared: typeof a, owner: string) => {
+    const sampled = stages.captureDependencies!(() => {
+      const pose = prepared.value({ states: [{ path: ["door"], state: { turn } }], released });
+      const stage = pose.value!;
+      assert.equal(pose.warnings![0]!.reason, owner);
+      assert.deepEqual(stages.display(stage).value, [[owner, turn[0], ...released].join("/")]);
+      stages.instances(stage);
+      stages.roomFaces!(stage, "hall");
+      stages.sights!(stage);
+    });
+    assert.deepEqual(sampled.dependencies, Array(5).fill(prepared.dependencies[0]));
+  };
+  read(a, "first");
+  read(b, "second");
+  read(again, "first");
+  assert.equal(reads, 2);
+  released.pop();
+  read(a, "first");
+  turn[0] = 60;
+  read(a, "first");
+  assert.equal(reads, 4);
+  assert.equal(prepares, 2);
+});
+
 test.each([16, 32])("bounds retained poses over %i seeks and preserves signed zero", (count) => {
   let calls = 0;
   const environment = Object.freeze({ id: "set", key: "k" }) as unknown as IAutoMovieCompiledEnvironment;
@@ -89,6 +154,61 @@ test.each([16, 32])("bounds retained poses over %i seeks and preserves signed ze
   assert.equal(calls, count + 3);
   assert.deepEqual(read(0, 0), first);
   assert.equal(calls, count + 4);
+});
+
+test.each([8, 16])("shares ordered choices and failed layout reads across %i plays without losing uses", (count) => {
+  let matched = 0;
+  let declarations = 0;
+  const requests: string[] = [];
+  const stages = prepareStages({
+    trace(read: () => unknown) {
+      const value = read();
+      return { value, dependency: { complete: true, digest: String(requests.length) } };
+    },
+    environment: {
+      compile(input: IAutoMovieEnvironmentDeclaration) {
+        const selected = input.choices!.lamp!;
+        requests.push(selected);
+        return selected === "missing"
+          ? { success: false, value: null, errors: [{ reason: "missing bulb" }] }
+          : { success: true, value: { id: input.id }, warnings: [{ reason: "dim" }] };
+      },
+    },
+  } as unknown as IAutoMovieCompilerRequest);
+  const rows = Array.from({ length: 4 * count }, (_, i) => ({
+    from: Math.floor(i / 2),
+    get choices() {
+      ++matched;
+      return { '["deck"]': { lamp: i % 2 ? "missing" : "on" }, '["elsewhere"]': { lamp: "off" } };
+    },
+  }));
+  const play = (scope: string) => stages.captureDependencies!(() => {
+    const declaration = stages.declaration({
+      target: "environment", id: "yard", scope: [{ type: "scene", id: scope }],
+    }, () => {
+      ++declarations;
+      return { type: "environment", id: "yard", entries: [] };
+    })!;
+    const findings: string[] = [];
+    const spans = stages.timeline(declaration, "deck", rows, ({ result }) => {
+      findings.push(result.success ? result.warnings![0]!.reason : result.errors[0]!.reason);
+    });
+    return { findings, spans };
+  });
+  const first = play("one");
+  assert.deepEqual(first.value.findings, ["dim", ...Array(2 * count).fill("missing bulb")]);
+  assert.deepEqual(first.value.spans.map(({ from, layout }) => [from, layout!.result.success]),
+    rows.map(({ from }, i) => [from, i % 2 === 0]));
+  assert.deepEqual(first.dependencies.map((dependency) => dependency.digest),
+    ["0", "1", ...Array(2 * count).fill("2")]);
+  for (let i = 1; i < count; ++i) assert.deepEqual(play("one"), first);
+  assert.deepEqual(requests, ["on", "missing"]);
+  assert.deepEqual([matched, declarations], [rows.length, 1]);
+  const other = play("two");
+  assert.deepEqual(other.value.findings, first.value.findings);
+  assert.notDeepEqual(other.dependencies, first.dependencies);
+  assert.deepEqual(requests, ["on", "missing", "on", "missing"]);
+  assert.deepEqual([matched, declarations], [2 * rows.length, 2]);
 });
 
 test("a motion and an environment are prepared once for all shots that share them", (): void => {

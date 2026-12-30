@@ -2,7 +2,7 @@ import type { IPhotoDetectorResult } from "./IPhotoDetectorResult";
 import type { IPhotoEngineRequest } from "./IPhotoEngineRequest";
 import type { IPhotoEngineSession } from "./IPhotoEngineSession";
 
-/** A program that runs one kind of model inside the detector's worker. */
+/** A program that runs one kind of model in the page. */
 export interface IPhotoEngine {
   /**
    * Build a detector from verified files.

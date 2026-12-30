@@ -1,9 +1,6 @@
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
-import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
-import { composedTurn } from "../part-templates/composedTurn";
 import type { IInstrumentLay } from "./IInstrumentLay";
-import { turnAlong } from "./turnAlong";
 
 type Measure = IObjectPart.Measure;
 
@@ -35,10 +32,12 @@ export function stringRun(
     less(to[1], from[1]),
     less(to[2], from[2]),
   ];
-  const along = turnAlong(way);
-  const turn: IObjectPart.Turn = lay.turn(
-    composedTurn(along.turn, OBJECT_TURNS.UPRIGHT_FACING_POS_Z),
-  );
+  const [x, y, z] = way;
+  const facing = {
+    along: lay.vector(x, y, z),
+    out: lay.vector(0, times(-1, z), y),
+  };
+  const length = MEASURE.root(plus(times(x, x), times(y, y), times(z, z)));
   const place = (y: Measure): IObjectPart.Point => {
     const share: Measure = over(less(y, from[1]), way[1]);
     return lay.at(
@@ -50,10 +49,10 @@ export function stringRun(
   return {
     bar: {
       at: place(times(0.5, plus(from[1], to[1]))),
-      turn,
-      surface: { type: "span", length: along.length, radius },
+      facing,
+      surface: { type: "span", length, radius },
       matter: "steel",
     },
-    pointAt: (y) => ({ at: place(y), turn, surface: { type: "point" }, matter: "steel" }),
+    pointAt: (y) => ({ at: place(y), facing, surface: { type: "point" }, matter: "steel" }),
   };
 }

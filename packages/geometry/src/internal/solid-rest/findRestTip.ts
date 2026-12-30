@@ -1,5 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { orient2d } from "../binary64/orient2d";
 import { dot, normalize, scale, subtract } from "../vectors/vector3";
 import type { IRestCorner } from "./IRestCorner";
 import type { IRestTip } from "./IRestTip";
@@ -23,15 +25,10 @@ export function findRestTip(
 
   // The outline turns one way round. The sign of its area tells which side of an edge is outside.
   let area: number = 0;
-  for (let at: number = 2; at < support.length; ++at) {
+  for (let at: number = 2; area === 0 && at < support.length; ++at) {
     const a: IRestCorner = support[at - 1]!;
     const b: IRestCorner = support[at]!;
-    area +=
-      (a.x -
-      first.x) * (b.z -
-      first.z) - (a.z -
-      first.z) * (b.x -
-      first.x);
+    area = orient2d(first.x, first.z, a.x, a.z, b.x, b.z);
   }
   const way: number = area < 0 ? -1 : 1;
 
@@ -47,7 +44,7 @@ export function findRestTip(
     const end: IRestCorner = support[(at + 1) % support.length]!;
     const x: number = end.x - start.x;
     const z: number = end.z - start.z;
-    const length: number = Math.sqrt(x * x + z * z);
+    const length: number = hypotBinary64(x, z);
     if (length <= tolerance) continue;
     const out: IAutoMovieVector3 = {
       x: (way * z) / length,
@@ -59,14 +56,14 @@ export function findRestTip(
       outside = beyond;
       border = { start, end, out };
     }
-    const along: number = -(start.x * x + start.z * z) / (length * length);
+    const along: number = -(start.x * (x / length) + start.z * (z / length));
     const corner: IRestCorner | null = along <= 0
       ? start
-      : along >= 1
+      : along >= length
         ? end
         : null;
     const distance: number = corner
-      ? Math.sqrt(corner.x * corner.x + corner.z * corner.z)
+      ? hypotBinary64(corner.x, corner.z)
       : Math.abs(beyond);
     if (distance >= nearest) continue;
     nearest = distance;
@@ -81,9 +78,7 @@ export function findRestTip(
   return stays(fall) ? null : fall;
 
   function aboutCorner(corner: IRestCorner): IRestTip | null {
-    const distance: number = Math.sqrt(
-      corner.x * corner.x + corner.z * corner.z,
-    );
+    const distance: number = hypotBinary64(corner.x, corner.z);
     if (distance > tolerance) return leaning(corner, distance);
     const fall: IRestTip = {
       pivot: corner,

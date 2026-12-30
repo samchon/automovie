@@ -186,7 +186,7 @@ export namespace AutoMovieArchetypeGamepad {
   /** One section of a trigger. */
   export interface ITriggerSection {
     /** Its height, of the trigger's greatest. */
-    tall: number;
+    tall: IAutoMovieModelDeclaration.IExpression<never>;
 
     /** Height of its middle, of the body's. */
     middle: number;

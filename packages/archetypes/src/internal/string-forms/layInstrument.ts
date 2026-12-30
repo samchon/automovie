@@ -1,7 +1,6 @@
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
-import { composedTurn } from "../part-templates/composedTurn";
 import type { IInstrumentLay } from "./IInstrumentLay";
 
 const { plus } = MEASURE;
@@ -20,10 +19,12 @@ export function layInstrument(
   return stance === "upright"
     ? {
         at: (x, y, z) => [plus(x0, x), plus(y0, y), plus(z0, z)],
-        turn: (own = OBJECT_TURNS.IDENTITY) => own,
+        vector: (x, y, z) => [x, y, z],
+        turn: OBJECT_TURNS.IDENTITY,
       }
     : {
         at: (x, y, z) => [plus(x0, y), plus(y0, z), plus(z0, x)],
-        turn: (own = OBJECT_TURNS.IDENTITY) => composedTurn(OBJECT_TURNS.Y_TO_POS_X, own),
+        vector: (x, y, z) => [y, z, x],
+        turn: OBJECT_TURNS.Y_TO_POS_X,
       };
 }

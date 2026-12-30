@@ -1078,6 +1078,62 @@ test("reuses an opening in independent rooms", () => {
         upperLampModel,
       ]),
     );
+    const installed = (space: IAutoMoviePartSpace) => {
+      const environment = requireFixture(compiler.environment.compile(
+        AutoMovieEnvironmentLayout.create({ id: "site", entries: [], space }),
+      ));
+      const layers = requireFixture(compiler.environment.spaceLayers(environment));
+      const drawings = requireFixture(compiler.environment.display(environment));
+      const wing = (side: "west" | "east") => {
+        const matches = layers.filter(({ id }) => id === `site/${side}/house`);
+        assert.equal(matches.length, 1);
+        const layer = matches[0]!;
+        assert.deepEqual(layer.openings.map(({ id, fill }) => [id, fill]), [
+          ["ground/doorway", "ground/doorway"], ["ground/serviceSlider", "ground/serviceSlider"],
+          ["ground/view", null], ["upper/doorway", "upper/doorway"],
+        ]);
+        const placements = environment.placements.filter(({ path }) => path[0] === side);
+        const item = (path: readonly string[]) => {
+          const selected = placements.filter((one) => one.path.length === path.length &&
+            path.every((key, i) => one.path[i] === key));
+          assert.equal(selected.length, 1, JSON.stringify(path));
+          const { id, frame, bounds } = selected[0]!;
+          assert.equal(drawings.filter(({ placement }) => placement === id).length, 1);
+          return { id, frame, bounds };
+        };
+        assert.equal(placements.filter(({ path }) => path.at(-1) === "view").length, 0);
+        const fixtures = ([
+          ["ground", "doorway", 2], ["upper", "doorway", 2], ["ground", "serviceSlider", 1],
+        ] as const).map(([floor, name, drives]) => {
+          const path = [side, "house", floor, name] as const;
+          const placed = item(path);
+          const fixture = requireFixture(compiler.environment.fixture({ environment, path }));
+          assert.equal(fixture.entryId, placed.id);
+          assert.equal(new Set(fixture.jointIds).size, drives);
+          return { placed, mount: fixture.frame };
+        });
+        assert.ok(nclose(fixtures[0]!.mount.position.x, side === "west" ? -6 : 18, 1e-9));
+        assert.ok(nclose(fixtures[0]!.mount.position.y, 0, 1e-9));
+        assert.ok(nclose(fixtures[1]!.mount.position.y, 3.4, 1e-9));
+        const lamps = [item([side, "groundLamp"]), item([side, "upperLamp"])];
+        assert.ok(nclose(lamps[1]!.frame.position.y - lamps[0]!.frame.position.y, 3.4, 1e-9));
+        return {
+          fixtures, lamps, ground: openingWidthOf(layer, "ground/doorway"),
+          upper: openingWidthOf(layer, "upper/doorway"),
+        };
+      };
+      return { west: wing("west"), east: wing("east") };
+    };
+    const shared = { ...campus, children: campus.children!.map((child) => ({ ...child, space: westBuilding })) };
+    const initial = installed(shared);
+    const widened = installed(campus);
+    assert.deepEqual(widened.west, initial.west);
+    assert.deepEqual(widened.east.fixtures, initial.east.fixtures);
+    assert.deepEqual(widened.east.lamps, initial.east.lamps);
+    assert.equal(widened.east.ground, initial.east.ground);
+    assert.ok(nclose(initial.east.upper, 1.2, 1e-9));
+    assert.ok(nclose(widened.east.upper, 1.5, 1e-9));
+    assert.deepEqual(installed(shared), initial);
     const doorReader = requireFixture(
       compiler.parts.prepare(doubleDoorModel.id, {
         ports: ["mount"],
@@ -1325,6 +1381,14 @@ test("binds an unlisted fill by its public names", () => {
         strict.errors.map(({ path }) => path).sort(),
         ["controls.lock", "controls.raise.unit", "maxSize.x", "maxSize.z", "sites.sill"].map((name) => at + name),
       );
+      const size = strict.errors.find(({ path }) => path === at + "maxSize.x")!;
+      assert.equal(size.kind, "dependency");
+      assert.deepEqual(size.causes?.map(({ kind, value }) => [kind, value]), [["range", 0.9]]);
+      assert.match(size.reason, /0\.9 m.*0\.8 m/);
+      const frames = strict.value.placements.filter(({ path }) => path.at(-1) === "kitchen");
+      assert.deepEqual(frames.map(({ path }) => path), [["house", "ground", "kitchen"]]);
+      const bounds = frames[0]!.bounds!;
+      assert.ok(nclose(bounds.max.x - bounds.min.x, 0.9, 1e-9));
     }
 
     // A wider bound of the caller leaves that of the hole, and a mount that it names is the one used.
@@ -1337,6 +1401,8 @@ test("binds an unlisted fill by its public names", () => {
     }]);
     assert.ok(!wide.success && wide.value !== null);
     assert.deepEqual(wide.errors.map(({ path }) => path), [at + "maxSize.x"]);
+    assert.deepEqual(wide.errors[0]!.causes?.map(({ kind, value }) => [kind, value]), [["range", 1.2]]);
+    assert.match(wide.errors[0]!.reason, /1\.2 m.*0\.9 m/);
     requireFixture(
       compile([{
         id: "kitchen", offset: 0, sill: 1,
@@ -1907,6 +1973,8 @@ test("declares coasterCarPart and single-ownership trackedRideSpace inside a ter
       AutoMovieArchetypeCoasterCar.part({
         mass: 340,
         wheel: customWheel,
+        wheelDiameter: 0.24,
+        wheelWidth: 0.06,
       });
 
     const carModel: IAutoMoviePartModel = A.model("coaster-car", A.use(bareCar));
@@ -2399,8 +2467,9 @@ test("binds a replacement kitchen appliance and both counters to their explicit 
 test("keeps the keys of lockers along a wall when a middle group goes", () => {
   using compiler = new AutoMovieCompiler();
   const locker = appliance(0.75);
-  const layout = (keys: readonly string[]) => {
-    const room = requireFixture(compiler.environment.compile({
+  const tall = A.use(finishedBlock(0.75, 1.5, 0.5), { slot: { demand: { mount: "base" } } });
+  const layout = (keys: readonly string[], replace = false, owner = compiler) => {
+    const room = requireFixture(owner.environment.compile({
       type: "environment", id: "corridor",
       entries: [{
         type: "place", id: "row",
@@ -2408,26 +2477,41 @@ test("keeps the keys of lockers along a wall when a middle group goes", () => {
           room: { type: "size", width: 4, depth: 2 },
           rows: [{
             id: "locker", keys, wall: "-z", along: { align: "start" }, lead: "case",
+            ...(replace && { byKey: { b: { case: tall } } }),
             pieces: [{ id: "case", model: locker, relation: { type: "at", at: { x: 0, z: 0 } } }],
           }],
         }),
       }],
     }));
     const edges = [-2, -1.25, -0.5, 0.25];
+    const ids = keys.map((key) => `corridor/row/locker-${key}`);
+    assert.deepEqual(room.placements.map(({ id }) => id), ids);
+    const drawings = requireFixture(owner.environment.display(room));
+    assert.deepEqual(drawings.map(({ placement }) => placement).sort(), [...ids].sort());
     for (const [i, { bounds }] of room.placements.entries()) {
       assert.ok(nclose(bounds!.min.x, edges[i]!, 0.005 * 0.75));
       assert.ok(nclose(bounds!.max.x, edges[i + 1]!, 0.005 * 0.75));
+      assert.ok(nclose(bounds!.max.y - bounds!.min.y, replace && keys[i] === "b" ? 1.5 : 1, 1e-9));
     }
-    return room.placements.map(({ path }) => path);
+    return room.placements.map(({ path, frame, bounds }) => ({ path, frame, bounds }));
   };
   const a = ["row", "locker-a"];
   const b = ["row", "locker-b"];
   const c = ["row", "locker-c"];
-  assert.deepEqual(layout(["a", "b", "c"]), [a, b, c]);
-  assert.deepEqual(layout(["a", "c"]), [a, c]);
-  assert.deepEqual(layout(["c", "a"]), [c, a]);
+  const all = ["a", "b", "c"];
+  const original = layout(all);
+  assert.deepEqual(original.map(({ path }) => path), [a, b, c]);
+  const changed = layout(all, true);
+  assert.deepEqual(changed[0], original[0]);
+  assert.deepEqual(changed[2], original[2]);
+  using fresh = new AutoMovieCompiler();
+  assert.deepEqual(layout(all, true, fresh), changed);
+  assert.deepEqual(layout(["a", "c"]).map(({ path }) => path), [a, c]);
+  assert.deepEqual(layout(["c", "a"]).map(({ path }) => path), [c, a]);
+  assert.deepEqual(layout(["c", "b", "a"], true).map(({ path }) => path), [c, b, a]);
   assert.deepEqual(layout([]), []);
-  assert.deepEqual(layout(["a"]), [a]);
+  assert.deepEqual(layout(["a"]).map(({ path }) => path), [a]);
+  assert.deepEqual(layout(all), original);
 });
 
 for (const count of [8, 16])

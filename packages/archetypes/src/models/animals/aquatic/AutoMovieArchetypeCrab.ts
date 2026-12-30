@@ -116,16 +116,28 @@ export namespace AutoMovieArchetypeCrab {
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     CRAB_REFERENCE;
 
-  /** Parameters for the pure declarative crab part template. */
+  /** Sizes and appearance of a crab standing over its ground frame. */
   export interface IPartParams {
+    /** Shell width in metres, 0.08 by default. All limb dimensions follow it. */
     readonly width?: PartMeasure;
-    readonly massKg?: number;
+    /** Mass of the whole assembly in kilograms, 0.15 by default. */
+    readonly massKg?: PartMeasure;
+    /** Positive whole number of walking pairs, four by default. */
     readonly legPairs?: number;
+    /** Shell, leg and claw material, chitin by default. */
     readonly material?: string;
+    /** Optional replacement for the shell drawing. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
 
-  /** Declare a pure composable crab part assembly with articulated walking legs and claws. */
+  /**
+   * Mount the shell above `base` with its claws toward +Z and its left side at +X.
+   *
+   * Each numbered leg has two hinge controls and a foot site. A lone pair stands
+   * at the front. Each claw has three hinges. The `ClawTip` site on each side
+   * stays on its palm while the `FingerTip` port travels with the third hinge.
+   * The shell offers its upper face as `top`.
+   */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareCrabPart(params);
   }

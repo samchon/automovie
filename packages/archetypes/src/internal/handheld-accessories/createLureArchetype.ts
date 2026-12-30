@@ -28,7 +28,7 @@ export function createLureArchetype(
     declareTrebleHook(
       hook,
       {
-        y: scaled(-build.hangs[hook].down, thickness),
+        y: scaled(scaled<never>(-1, build.hangs[hook].down), thickness),
         z: scaled(build.hangs[hook].ahead, length),
       },
       build,
@@ -60,7 +60,7 @@ export function createLureArchetype(
           type: "tube",
           stations: build.section.map(([along, out]) => ({
             y: scaled<Dimension>(along, length),
-            outer: scaled<Dimension>(0.5 * out, thickness),
+            outer: scaled<Dimension>(scaled<never>(0.5, out), thickness),
           })),
         },
         color: colors.body,
@@ -74,7 +74,7 @@ export function createLureArchetype(
       ),
       ...hooks.flatMap((hook) => hook.parts),
     ],
-    repeats: hooks.flatMap((hook) => hook.repeats),
+    groups: hooks.map((hook) => hook.group),
     connections: [
       {
         parent: { part: null, turn: { x: 90 } },
@@ -89,14 +89,6 @@ export function createLureArchetype(
       { parts: ["body", "lip"], depth: quantity<Dimension>("wire") },
       {
         parts: ["body", "frontHook", "rearHook"],
-        depth: scaled<Dimension>(0.5, quantity("wire")),
-      },
-      {
-        parts: ["frontHook", "frontHookPoint"],
-        depth: scaled<Dimension>(0.5, quantity("wire")),
-      },
-      {
-        parts: ["rearHook", "rearHookPoint"],
         depth: scaled<Dimension>(0.5, quantity("wire")),
       },
     ],

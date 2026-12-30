@@ -48,8 +48,8 @@ const leaves = (
 ): Row => ({
   terms: Object.fromEntries([
     [whole, 1],
-    ...Object.entries(taken).map(([name, times]) => [name, -times] as const),
-  ]) as Partial<Record<Dimension, number>>,
+    ...Object.entries(taken).map(([name, times]) => [name, scaled<never>(-1, times)] as const),
+  ]) as Row["terms"],
   minimum: 0,
   reason,
 });

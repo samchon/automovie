@@ -2,7 +2,6 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDeskTools } from "../../models/props/household/AutoMovieArchetypeDeskTools";
 import { difference } from "../authored-measures/difference";
-import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { FOLDER_COLOR } from "../desk-tools/FOLDER_COLOR";
@@ -54,7 +53,8 @@ export function declareFileFolderPart(
       // It opens over the spine until its edge lies on the ground.
       frontCover: {
         type: "hinge",
-        range: [0, sum<string>(180, { function: "asin", of: quotient<string>(spine, width) })],
+        range: [0, 270],
+        stop: { point: [right, spine, 0], plane: {} },
         at: [left, spine, 0],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
       },

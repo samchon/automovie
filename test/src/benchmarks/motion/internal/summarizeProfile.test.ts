@@ -21,6 +21,88 @@ function phase(phase: string, ms: number) {
     heapBytes: 0, externalBytes: 0, maxRssKiB: 1024 };
 }
 
+const stages = ["call", "preparation", "surface", "human.surfaceMeasures", "human.surfaceHead",
+  "human.sketchSkin", "human.fitTrunk", "human.sketchFace", "human.sketchBody",
+  "human.faceStations", "human.oralLining", "human.buildSurface", "human.prepareField",
+  "human.buildCharts", "human.contour", "human.finalize", "human.sealLips", "human.sealedClearance",
+  "human.registerSurface", "trim", "normals", "materialized", "consume", "inspect", "complete"];
+
+function construction(ms: number) {
+  const name = "human-first";
+  const { write, report } = capture(name);
+  const boot = {
+    stage: "bootstrap", fixture: "HUMAN_CAST.hana", detail: "coordinates", profile: false,
+    platform: "win32", arch: "x64", release: "10", node: "node", threads: 1, cpu: "cpu",
+    memoryBytes: 1024, uptimeMs: 20,
+  };
+  const mesh = {
+    stage: "mesh", vertices: 4, triangles: 4, normals: 4, digest: "a".repeat(64),
+    inspection: { vertices: 4, triangles: 4, components: 1, eulerCharacteristic: 2,
+      closedSphereLike: true, selfIntersections: 0, findings: [] },
+    boundaryHash: "b".repeat(64), inputHash: "c".repeat(64), boundaryCount: 1,
+    diagnostics: [{ node: "head", contract: "width", detail: "first" },
+      { node: "head", contract: "width", detail: "second" }],
+  };
+  const phases = stages.map((key, i) => ({
+    ...phase(key, i < stages.indexOf("materialized") ? i : ms + i - stages.indexOf("materialized") + 1),
+    ...(i === 0 && { label: "1" }),
+  }));
+  write(name, "result.jsonl", boot, mesh);
+  write(name, "phases.jsonl", ...phases);
+  return { name, write, report, mesh, phases, boot };
+}
+
+test("the 100 ms first construction includes every operation up to the last normal", () => {
+  const exact = construction(100).report();
+  assert.deepEqual(exact.failures, []);
+  assert.match(exact.summary, /Target of 100 ms met\./u);
+  assert.match(exact.summary, /head width\. first\n- head width\. second/u);
+  const over = construction(101).report();
+  assert.match(over.summary, /Target of 100 ms missed\./u);
+  assert.match(over.summary, /Target of 250 ms met\./u);
+});
+
+test("a sampled, repeated, partial or out-of-order construction cannot earn a first-build verdict", () => {
+  const { name, write, report, mesh, phases, boot } = construction(55);
+  const reject = () => {
+    const result = report();
+    assert.ok(result.failures.length);
+    assert.doesNotMatch(result.summary, /Target of/u);
+  };
+  for (const omitted of stages) {
+    write(name, "phases.jsonl", ...phases.filter((row) => row.phase !== omitted));
+    reject();
+  }
+  write(name, "phases.jsonl", ...phases.slice().reverse());
+  reject();
+  write(name, "phases.jsonl", ...phases);
+  for (const rows of [[{ ...boot, profile: true }, mesh], [boot, mesh, mesh],
+    [boot, { ...mesh, normals: 3 }], [boot, { ...mesh, diagnostics: undefined }],
+    [boot, { ...mesh, inspection: undefined }],
+    [boot, { ...mesh, inspection: { ...mesh.inspection, vertices: 3 } }],
+    [boot, { ...mesh, inspection: { ...mesh.inspection, selfIntersections: 1 } }],
+    [boot, { ...mesh, inspection: { ...mesh.inspection, findings: [{ kind: "rimOrder", detail: "broken" }] } }],
+    [boot, { ...mesh, diagnostics: [{ node: "skin", contract: "crossing", detail: "missed fibre" }] }],
+    [boot, { ...mesh, boundaryCount: 0 }], [boot, mesh, { stage: "error", message: "failed" }]]) {
+    write(name, "result.jsonl", ...rows);
+    reject();
+  }
+});
+
+test("the sampled shell must match the measured input, physical paths and ordered findings", () => {
+  const { mesh, phases, boot } = construction(55);
+  const { write, report } = capture("human-first", "human-stacks");
+  for (const name of ["human-first", "human-stacks"]) write(name, "phases.jsonl", ...phases);
+  write("human-first", "result.jsonl", boot, mesh);
+  write("human-stacks", "result.jsonl", { ...boot, profile: true }, {
+    ...mesh, inputHash: "d".repeat(64), boundaryHash: "e".repeat(64), diagnostics: mesh.diagnostics.slice().reverse(),
+  });
+  const { failures, summary } = report();
+  assert.doesNotMatch(summary, /Target of/u);
+  for (const field of ["inputs", "physical paths", "ordered findings"])
+    assert.ok(failures.includes("Human " + field + " differ"));
+});
+
 test("motion profile keeps stance measurements separate from mismatches and excess work after exit 1", () => {
   const { write, report } = capture("audit-2", "audit-2-fresh");
   for (const fresh of [false, true]) {

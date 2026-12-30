@@ -831,6 +831,13 @@ test.each(["heavyMan", "averageWoman", "averageMan", "jun"] as const)(
     const draw = prepareHumanBodyDrawing(body);
     const tube = draw.arm(joints, [], undefined, source.form.shoulder);
     const { arm } = draw.hand(tube, joints, {});
+    const pit = tube.rest!.stations.findIndex(({ across, place }) => across !== undefined && place > 1 && place < 1.5);
+    assert.ok(pit >= 2);
+    assert.deepEqual(arm.deltoid, tube.rest!.stations.slice(pit - 2, pit).map(({ place }) => place));
+    for (const place of arm.deltoid!) {
+      assert.ok(arm.places!.includes(place));
+      assert.equal(arm.places!.indexOf(place), arm.places!.lastIndexOf(place));
+    }
     const joined = joinHumanShoulders(source, [{ joints, rows: arm.rows, half: arm.half }], body);
     // The trunk rows tilt. Read the two curved parts independently,
     // before assembly can hide a second crossing behind the shoulder.

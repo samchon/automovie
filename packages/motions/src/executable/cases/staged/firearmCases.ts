@@ -71,7 +71,7 @@ function drawn(): IStagedCase {
     does: () => [
       ...wears(), inHand.holds("gun", { a: TAIL, b: seat() }, at("takes/end")), jointKept("gun", "slide", 0), jointKept("gun", "trigger", 0),
       AutoMovieMotionHandling.takeFromCarrier({
-        id: "takes", location: here(), from: BEGIN, grip: propAct.worked(pistolGrip({ body: "a", gun: "gun", ...PISTOL_GRIPS.primary })), arrives: 0.45, loads: 0.12, holds: null,
+        id: "takes", location: here(), from: BEGIN, grip: propAct.worked(pistolGrip({ body: "a", gun: "gun", side: "right", hand: "right", ...PISTOL_GRIPS.primary })), arrives: 0.45, loads: 0.12, holds: null,
         closes: graspOf({ on: "gun", digits: ["Thumb", "Middle", "Ring", "Little"], open: "cupped" }), stance: UNSTATED,
       }),
       // The index lies along the frame, off the trigger.
@@ -295,7 +295,7 @@ function givesUp(name: string, place: IAutoMovieVector3, palm: IAutoMovieVector3
 
 /** The right hand has the grip from the begin on, its index free. */
 function inRightHand(lasts: IAutoMovieInstantReference | null): readonly IAutoMovieStagingGroup[] {
-  return [inHand.holds("gun", pistolGrip({ body: "a", gun: "gun", ...PISTOL_GRIPS.primary }), lasts), propAct.shapes("right holds", STAGE_START, "right", triggerPulled.HAND, 0.2, lasts)];
+  return [inHand.holds("gun", pistolGrip({ body: "a", gun: "gun", side: "right", hand: "right", ...PISTOL_GRIPS.primary }), lasts), propAct.shapes("right holds", STAGE_START, "right", triggerPulled.HAND, 0.2, lasts)];
 }
 
 /** The rear sight at a place before the person, the muzzle ahead. */

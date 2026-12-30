@@ -1,3 +1,4 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
   IAutoMovieModel,
   IAutoMovieModelPlace,
@@ -17,6 +18,7 @@ import type { IPartDetailCheck } from "./IPartDetailCheck";
 import { checkPartDetailCoverage } from "./checkPartDetailCoverage";
 import { collectCommittedPartFamilies } from "./collectCommittedPartFamilies";
 import { comparePartPhysics } from "./comparePartPhysics";
+import { drawsJoinedBodies } from "./drawsJoinedBodies";
 import { partSurfaceDigest } from "./partSurfaceDigest";
 import { readArchetypeMigration } from "./readArchetypeMigration";
 
@@ -124,6 +126,56 @@ function meshModel(
 }
 
 describe("part low-vs-high detail inventory coverage", (): void => {
+  test("only the counted leaf with a paired drawing may share a drawn edge", () => {
+    const form = {
+      type: "revolve",
+      profile: [{ x: 0.04, y: -0.05 }, { x: 0.04, y: 0.05 }],
+    } as const;
+    const part = A.assemble({
+      base: "stand",
+      uses: {
+        stand: A.use(A.frame({
+          base: BASE_PORT,
+          mount0: { frame: BASE_PORT.frame, accepts: "support" },
+          mount1: { frame: { ...BASE_PORT.frame, xyz: [0.3, 0, 0] }, accepts: "support" },
+        })),
+      },
+      ports: { base: A.ref("stand", "base") },
+      joins: {},
+      groups: [{
+        index: "pad",
+        count: { name: "pads", value: 2, least: 1, reason: "The stand holds a pad." },
+        each: {
+          uses: { "pad{pad}": A.use(plainBox()) },
+          joins: { "mount{pad}": A.fixed(A.ref("stand", "mount{pad}"), A.ref("pad{pad}", "base")) },
+        },
+        atFirst: {
+          childDrawings: {
+            "pad{pad}": {
+              type: "group",
+              bodies: [{ form, offset: { x: -0.05 } }, { form, offset: { x: 0.05 } }],
+            },
+          },
+        },
+        atLast: { childDrawings: { "pad{pad}": form } },
+      }],
+    });
+    const fixture = openPartFixture({ stand: A.use(part, { detail: "high" }) });
+    try {
+      const appearance = requireArchetypeFixture(fixture.compiler.parts.appearance("stand"));
+      assert.ok(appearance);
+      const expand = AutoMovieGeometryModel.createPartGroupReader();
+      assert.equal(appearance.parts.length, 2);
+      const joined = Object.fromEntries(appearance.parts.map(({ id, geometry }) => {
+        assert.equal(geometry.type, "mesh", id);
+        return [id.split(":")[0], drawsJoinedBodies(part, id, expand)];
+      }));
+      assert.deepEqual(joined, { pad0: true, pad1: false });
+    } finally {
+      fixture.close();
+    }
+  });
+
   for (const count of [8, 16]) {
     test(`isolates a refused registration among ${count} declarations`, () => {
       let builds = 0;

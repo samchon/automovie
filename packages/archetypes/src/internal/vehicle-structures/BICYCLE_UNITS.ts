@@ -38,5 +38,8 @@ export const BICYCLE_UNITS: Readonly<
   frontHub: "m",
   rearHub: "m",
   chainLine: "m",
+  chainStep: "m",
+  chainRun: "m",
+  chainLean: "degrees",
   steeringLock: "degrees",
 };

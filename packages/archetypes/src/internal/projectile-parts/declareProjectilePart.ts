@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
-import { builtCount } from "../authored-measures/builtCount";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
@@ -19,9 +19,9 @@ import { projectileShaft } from "./projectileShaft";
 type Kind = AutoMovieArchetypeProjectile.Kind;
 type CastKind = AutoMovieArchetypeProjectile.CastKind;
 type ShaftKind = AutoMovieArchetypeProjectile.ShaftKind;
-type Figures = Readonly<Record<AutoMovieArchetypeProjectile.Dimension, number>>;
+type Figures = Readonly<Record<AutoMovieArchetypeProjectile.Dimension, IObjectPart.Measure>>;
 type Reference = typeof AutoMovieArchetypeProjectile.REFERENCE;
-type Projectile = Pick<IObjectPart, "kg" | "pieces" | "sites" | "counts">;
+type Projectile = Pick<IObjectPart, "kg" | "pieces" | "sites" | "groups">;
 
 /** Estimated density of a grenade's filled steel body and of its fuze, kg/m³. */
 const GRENADE: number = 2600;
@@ -117,14 +117,14 @@ function ballOf<K extends CastKind>(
 /** A stone is as large as its mass asks, or as heavy as its stated size. */
 function stoneOf(params: AutoMovieArchetypeProjectile.IStonePartParams): Projectile {
   const { mass, gravity: published } = PROJECTILE_BANDS.stone;
-  const gravity: number = params.gravity ?? publishedSize(published!);
-  const kg: number = params.kg ?? publishedSize(mass!);
+  const gravity: IObjectPart.Measure = params.gravity ?? publishedSize(published!);
+  const kg: IObjectPart.Measure = params.kg ?? publishedSize(mass!);
   return {
     ...projectileBall(
       "stone",
       params.diameter ?? solidBallDiameter<string>(kg, gravity),
       undefined,
-      { matter: "stone", kgPerM3: 1000 * gravity },
+      { matter: "stone", kgPerM3: MEASURE.times(1000, gravity) },
     ),
     kg: params.diameter === undefined ? kg : params.kg,
   };
@@ -146,15 +146,12 @@ function shaftOf<K extends ShaftKind>(
   ]);
   const count: number = fletching?.count ?? PROJECTILE_SHAFTS[kind].vanes;
   return {
-    ...(fletching === undefined ? {} : {
-      counts: { count: { count, least: 0, reason: "The shaft can be bare." } },
-    }),
     ...projectileShaft(
       { ...size, pinch: params.pinch ?? pinch },
       head !== undefined && headWidth !== undefined
         ? { length: head, width: headWidth, kg: params.headKg }
         : undefined,
-      fletching && { ...fletching, count: builtCount(count, 0) },
+      fletching && { ...fletching, count },
       params.matter,
     ),
     kg,

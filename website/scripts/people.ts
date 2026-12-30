@@ -46,16 +46,16 @@ async function build(performer: IPerformer): Promise<void> {
   const person = personEntry(performer);
   const { value, errors, failed } = preparePerson({ id, massKg, sex: person.sex, parameters });
   for (const { path: at, reason } of errors) console.error(`  ${id}: ${at}: ${reason}`);
-  const took: string = `${((Date.now() - started) / 1000).toFixed(1)} s`;
+  const elapsed = (): string => `${((Date.now() - started) / 1000).toFixed(1)} s`;
   if (value === null) {
     reportSiteFailure({ type: "person", index: OFFERED.indexOf(id), stage: failed.stage, findings: errors });
     console.error(`${id} failed at ${failed.stage}`, JSON.stringify(failed.measurement ?? null));
-    console.log(`${id}: left out after ${took}`);
+    console.log(`${id}: left out after ${elapsed()}`);
     return;
   }
   const size: number = await bake<IAutoMovieModel>("people", id, value);
   fs.writeFileSync(entryOf(id), JSON.stringify(person));
-  console.log(`${id}: ${size} KiB, built in ${took}`);
+  console.log(`${id}: ${size} KiB, built in ${elapsed()}`);
 }
 
 main().catch((error: unknown): void => {

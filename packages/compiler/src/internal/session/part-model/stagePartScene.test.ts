@@ -152,6 +152,39 @@ describe("stagePartScene request validation without discarded pose-reader builds
     }
   });
 
+  test("retains the source of counted factors across a signed coupling edit and repair", () => {
+    using compiler = new AutoMovieCompiler();
+    const model = saloonModel();
+    const { part } = model.root;
+    assert.ok(part.type === "assembly");
+    for (const [first, second, counted, expected] of [
+      [36, 12, true, []],
+      [36, -12, true, [["range", "terms[1].factor", -12]]],
+      [36, -12, false, []],
+      [0, 1.5, true, [["range", "terms[0].factor", 0], ["range", "terms[1].factor", 1.5]]],
+      [36, 12, true, []],
+    ] as const) {
+      const door: IAutoMoviePartModel = {
+        ...model,
+        root: { part: {
+          ...part,
+          rig: { couplings: [{
+            type: "sum", id: "drive", range: { least: 0, most: 0 },
+            terms: [
+              { coordinate: { of: "leftSwing" }, factor: first, ...(counted && { count: true as const }) },
+              { coordinate: { of: "rightSwing" }, factor: second, ...(counted && { count: true as const }) },
+            ],
+          }] },
+        } },
+      };
+      assert.ok(compiler.parts.replace([door]).success);
+      const result = compiler.model.product({ target: "part-model", id: door.id }, { type: "joints" });
+      assert.deepEqual(result.success ? [] : result.errors.map(({ kind, path, value }) =>
+        [kind, path.slice(path.lastIndexOf("terms[")), value]), expected);
+      assert.ok(result.value);
+    }
+  });
+
   test.each(["catch", "range", "oneWay"] as const)("a keyed move cannot cross a %s constraint", (kind) => {
     const model = saloonModel();
     const { part } = model.root;

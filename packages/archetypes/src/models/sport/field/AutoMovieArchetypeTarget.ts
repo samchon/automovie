@@ -137,7 +137,7 @@ export namespace AutoMovieArchetypeTarget {
   /** One scoring ring. */
   export interface IRing {
     /** Its outer radius, of the face's. */
-    to: number;
+    to: IAutoMovieModelDeclaration.IExpression<never>;
 
     /**
      * Its color, or the two that its sectors take in turn, the first at the top.

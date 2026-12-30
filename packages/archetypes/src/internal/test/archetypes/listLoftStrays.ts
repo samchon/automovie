@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieConstructionLoft,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDrawing,
   IAutoMovieModelElement,
@@ -9,9 +8,10 @@ import assert from "node:assert/strict";
 
 import { prepareArchetype } from "./prepareArchetype";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
+import { separateModelDrawings } from "./separateModelDrawings";
 import { type IRow, type IStatedRow, rounding, strayRow } from "./strayRow";
 
-type Loft = IAutoMovieModelDeclaration.IBind<IAutoMovieConstructionLoft, string>;
+type Loft = IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.ILoft, string>;
 type Loop = Loft["loops"][number];
 type Form = IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, string>["form"];
 type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;
@@ -33,7 +33,7 @@ const BOX: Part["shape"] = { type: "box", width: 1, height: 1, depth: 1 };
  */
 export function listLoftStrays(declaration: IAutoMovieModelDeclaration): string[] {
   const probes: Map<string, IProbe> = new Map();
-  for (const { part, form, when } of declaration.drawings ?? []) {
+  for (const { part, form, when } of separateModelDrawings(declaration).drawings) {
     // A drawing that another choice shows has no dimensions here.
     if (when) continue;
     for (const loft of loftsOf(form))
@@ -51,7 +51,10 @@ export function listLoftStrays(declaration: IAutoMovieModelDeclaration): string[
       [`probe${index}`, body(loop.sections)],
       ...loop.sections.slice(1).map((above, k): [string, Loft] => [`probe${index}-${k}`, body(
         [loop.sections[k]!, above].map(({ station, outline }) => ({
-          station, outline: outline.length > 1 ? outline.map((knot) => ({ ...knot, corner: true })) : outline,
+          station,
+          outline: outline.length > 1
+            ? outline.map((knot) => "point" in knot ? { ...knot, corner: true } : knot)
+            : outline,
         })),
       )]),
     ];

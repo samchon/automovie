@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMattress } from "../../models/furniture/AutoMovieArchetypeMattress";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { bentByShare } from "../bending-parts/bentByShare";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
@@ -29,7 +30,7 @@ export function createMattressArchetype(
     part: "mattress",
     about: { x: 1, y: 0, z: 0 },
     sag: params.footLift,
-    start: scaled(1 - FLAP, length),
+    start: scaled(difference<never>(1, FLAP), length),
     length: scaled(FLAP, length),
     held: "first",
   });
@@ -63,7 +64,7 @@ export function createMattressArchetype(
         at: {
           part: "mattress",
           align: { x: side, y: "min", z: "max" },
-          offset: { x: inward * INSET.side, z: -INSET.end },
+          offset: { x: scaled<never>(inward, INSET.side), z: scaled<never>(-1, INSET.end) },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
         },
       } as const)),

@@ -18,12 +18,38 @@ function triangleArea(
   const px: number = p[0],
     py: number = p[1],
     pz: number = p[2];
-  const ux: number = q[0] - px,
+  let ux: number = q[0] - px,
     uy: number = q[1] - py,
     uz: number = q[2] - pz;
-  const vx: number = r[0] - px,
+  let vx: number = r[0] - px,
     vy: number = r[1] - py,
     vz: number = r[2] - pz;
+  const maxEdge: number = Math.max(
+    Math.abs(ux),
+    Math.abs(uy),
+    Math.abs(uz),
+    Math.abs(vx),
+    Math.abs(vy),
+    Math.abs(vz),
+  );
+  if (maxEdge > 1e150 || (maxEdge > 0 && maxEdge < 1e-150)) {
+    const inv: number = 1 / maxEdge;
+    ux *= inv;
+    uy *= inv;
+    uz *= inv;
+    vx *= inv;
+    vy *= inv;
+    vz *= inv;
+    return (
+      (hypotBinary64(
+        uy * vz - uz * vy,
+        uz * vx - ux * vz,
+        ux * vy - uy * vx,
+      ) *
+        (maxEdge / 2)) *
+      maxEdge
+    );
+  }
   return (
     hypotBinary64(
       uy * vz - uz * vy,
@@ -243,7 +269,9 @@ export function tessellateContourStrip64(
       for (let k: number = 0; k < tileCount; ++k) all[k] = k;
       return fail(all, reason);
     }
-    const faces: Map<string, number> = new Map();
+    const packFaceNumeric: boolean = edgeStride <= 2_097_151;
+    const faceStrideBig: bigint = packFaceNumeric ? 0n : BigInt(edgeStride);
+    const faces: Map<number | bigint, number> = new Map();
     const edges: Map<number, IContourEdgeRowsUse> = new Map();
     const links: Map<number, Map<number, Set<number>>> = new Map();
     for (let ti: number = 0; ti < tileCount; ti++) {
@@ -274,7 +302,9 @@ export function tessellateContourStrip64(
         s0 = s1;
         s1 = tmp;
       }
-      const face: string = `${s0},${s1},${s2}`;
+      const face: number | bigint = packFaceNumeric
+        ? (s0 * edgeStride + s1) * edgeStride + s2
+        : (BigInt(s0) * faceStrideBig + BigInt(s1)) * faceStrideBig + BigInt(s2);
       const previous: number | undefined = faces.get(face);
       if (previous !== undefined)
         fail([previous, ti], "A contour tiling repeats a sheet face");

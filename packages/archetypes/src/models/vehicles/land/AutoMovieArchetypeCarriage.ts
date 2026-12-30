@@ -3,12 +3,9 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { declareCartPart } from "../../../internal/part-templates/land/declareCartPart";
-
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
-import { createCarriageArchetype } from "../../../internal/wheeled-carriages/createCarriageArchetype";
-import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
 /** A closed horse-drawn carriage, a brougham. */
 export namespace AutoMovieArchetypeCarriage {
@@ -32,7 +29,7 @@ export namespace AutoMovieArchetypeCarriage {
     AutoMovieArchetypeCarriage.Affordance,
     AutoMovieArchetypeCart.Dimension
   > {
-    return createCarriageArchetype(params, seed);
+    return AutoMovieArchetypeCart.create({ ...params, kind: "carriage" }, seed);
   }
 
   /**
@@ -146,6 +143,6 @@ export namespace AutoMovieArchetypeCarriage {
 
   /** Declare an enclosed carriage as a part with steerable front axle, spoked wheels and side doors. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCartPart({ ...params, kind: "carriage" });
+    return AutoMovieArchetypeCart.part({ ...params, kind: "carriage" });
   }
 }

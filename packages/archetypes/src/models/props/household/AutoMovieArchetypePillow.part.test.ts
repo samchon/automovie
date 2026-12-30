@@ -37,3 +37,18 @@ test("places upper, lower and corner grips on a bed pillow", () =>
       "rightCornerGrip",
     ]);
   }));
+
+test("mirrors a stated pillow corner across its width without moving the two faces", () => {
+  const size = { width: 0.6, length: 0.4, thickness: 0.14, seam: 0.01 };
+  readObjects({
+    inner: Pillow.part({ ...size, build: { corner: 0.3 } }),
+    outer: Pillow.part({ ...size, build: { corner: 0.4 } }),
+  }, ({ site }) => {
+    for (const [id, x, z] of [["inner", 0.18, 0.12], ["outer", 0.24, 0.16]] as const) {
+      assertTriple(site(id, "leftCornerGrip").at, [x, 0.07, z], "left");
+      assertTriple(site(id, "rightCornerGrip").at, [-x, 0.07, z], "right");
+      assertTriple(site(id, "restFace").at, [0, 0.14, 0], "upper face");
+      assertTriple(site(id, "centerHug").at, [0, 0, 0], "lower face");
+    }
+  });
+});

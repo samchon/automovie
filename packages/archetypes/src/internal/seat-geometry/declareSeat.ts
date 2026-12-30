@@ -257,7 +257,7 @@ export function declareSeat(
                     part: "seat",
                     align: { x: edge, z: "min" },
                     offset: {
-                      x: scaled(-0.5 * sign, quantity<Dimension>("post")),
+                      x: scaled(scaled<never>(-0.5, sign), quantity<Dimension>("post")),
                       z: scaled(0.5, quantity<Dimension>("armLength")),
                     },
                   },

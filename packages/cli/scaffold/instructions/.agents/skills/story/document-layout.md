@@ -18,6 +18,6 @@ Create only locations you use.
 | Ignored `docs/review/draft/<layer>/<relative-file>.md` | Unit reviews |
 | Ignored `docs/review/draft/<layer>/verdict/index.md` | Findings, decisions and verdict of a pass |
 
-Use one screenplay folder per delivered video. Its path determines the [film name](../development/source-layout.md#scenes-and-films). Play files in numeric order.
+Use one screenplay folder per delivered video. Derive the [film name](../development/source-layout.md#scenes-and-films) from its path. Play files in numeric order.
 
 For long work, use `docs/body/screenplay/<film>/NNN-part/NNN-episode/NNN-<scene>.md`.

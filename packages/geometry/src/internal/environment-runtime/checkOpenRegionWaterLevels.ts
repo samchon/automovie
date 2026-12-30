@@ -1,7 +1,7 @@
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { ICompiledWaterBody } from "./ICompiledWaterBody";
 import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
-import { stationPathKey } from "./stationPathKey";
+import { prepareWaterRegions } from "./prepareWaterRegions";
 
 /**
  * Report open connected regions whose rest water levels differ without preparing
@@ -14,24 +14,18 @@ export function checkOpenRegionWaterLevels(
     readonly fromSpaceId: string;
     readonly toSpaceId: string;
   }[],
+  resolved?: ReadonlyMap<string, ICompiledWaterBody>,
 ): EnvironmentFault[] {
   const faults: EnvironmentFault[] = [];
   if (waters.length < 2 || regions.length === 0 || openPortals.length === 0) {
     return faults;
   }
-  const regionBySpace = new Map<string, IEnvironmentRegionRecord>();
-  const regionByPath = new Map<string, IEnvironmentRegionRecord>();
-  for (const r of regions) {
-    regionBySpace.set(r.spaceId, r);
-    regionByPath.set(stationPathKey(r.path), r);
-  }
-  const byRegionSpace = new Map<string, ICompiledWaterBody>();
-  for (const body of waters) {
-    if (!body.regionSpaceId) continue;
-    const region =
-      regionBySpace.get(body.regionSpaceId) ??
-      regionByPath.get(body.regionSpaceId);
-    if (region) byRegionSpace.set(region.spaceId, body);
+  let byRegionSpace: ReadonlyMap<string, ICompiledWaterBody> | undefined = resolved;
+  if (!byRegionSpace) {
+    const levels: Map<string, ICompiledWaterBody> = new Map();
+    const bind = prepareWaterRegions(regions, levels);
+    for (const body of waters) bind(body);
+    byRegionSpace = levels;
   }
   for (const portal of openPortals) {
     const wA = byRegionSpace.get(portal.fromSpaceId);

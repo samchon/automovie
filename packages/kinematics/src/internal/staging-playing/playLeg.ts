@@ -12,10 +12,14 @@ import { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinemati
 import { AutoMovieKinematicsTimeSetting } from "../../services/AutoMovieKinematicsTimeSetting";
 import { AutoMovieKinematicsTouchFinding } from "../../services/AutoMovieKinematicsTouchFinding";
 import { AutoMovieKinematicsWayLaying } from "../../services/AutoMovieKinematicsWayLaying";
+import { solidGroups } from "../movement-plan/solidGroups";
+import { silenceStatements } from "../staging-opening/silenceStatements";
 import type { ILegPlayed } from "./ILegPlayed";
 import type { IPlayedStaging } from "./IPlayedStaging";
 import { finishedSeconds } from "./finishedSeconds";
 import { keepDemandedBase } from "./keepDemandedBase";
+import type { resolveDemand } from "./resolveDemand";
+import { canOmitWays, unreadWays } from "./unreadWays";
 
 /**
  * Play a staging from the begin of a leg to its end, as if nothing undecided came.
@@ -37,6 +41,8 @@ export function playLeg(
   asked: AutoMovieKinematicsStepPlaying.ILegAsked,
   seen: readonly AutoMovieKinematicsStepPlaying.IHistory[] = [],
   previous: IPlayedStaging | null = null,
+  trace?: resolveDemand.IResolved["trace"],
+  selectWays: boolean = true,
 ): IAutoMovieStagingResult<ILegPlayed> {
   const { leg } = asked;
   let told: ILegPlayed.IRemark[] = [];
@@ -51,10 +57,11 @@ export function playLeg(
     cutPhases: AutoMovieKinematicsPhaseCut.bind(asked.passes.cutPhases),
     tell,
   };
+  const omitted = selectWays && asked.demand ? unreadWays(asked) : undefined;
   const found: ReturnType<typeof AutoMovieKinematicsWayLaying.lay> = AutoMovieKinematicsWayLaying.lay(
     {
       passes,
-      staging: asked.staging,
+      staging: omitted?.size ? silenceStatements(asked.staging, omitted) : asked.staging,
       reads: asked.reads,
       demand: asked.demand,
     },
@@ -64,6 +71,9 @@ export function playLeg(
   );
   const ways: readonly AutoMovieKinematicsWayLaying.IWay[] = found.value;
   const statedWays = new Set(ways.map((way) => way.statement));
+  // Only the laying pass omits these rows. The clock, events, reporting
+  // and subsequent editions still see each path at its original address.
+  if (omitted) for (const index of omitted) statedWays.add(index);
   const silent = new Set<number>();
   for (const [index, { statement }] of asked.staging.statements.entries())
     if (statement.type === "path" && statement.course.type !== "rate" && !statedWays.has(index))
@@ -101,12 +111,22 @@ export function playLeg(
           : {}),
       },
     );
+    // Moment numbers alone cannot exclude a meeting. Revisit the closure
+    // after each clock change, before any selected step is played.
+    const groups = timed.success && trace && asked.demand && !asked.ridingSupports?.length &&
+      !touches?.length && !staging.choices.length && !staging.cycles.length &&
+      staging.staging.clearance !== null && timed.value.staging.bodies === staging.bodies
+      ? solidGroups(staging, timed.value.schedule.seconds) : undefined;
+    const refined = groups && groups.length > 1
+      ? trace!(staging, reading.reads, groups) : null;
     return timed.success
       ? {
           success: true,
           value: {
             ...timed.value,
             touches,
+            ...(refined && { demand: refined }),
+            ...(omitted?.size && { unreadWays: omitted }),
             ...(asked.rigs === undefined ? {} : { rigs: asked.rigs }),
             passes: { ...timed.value.passes, tell },
           },
@@ -173,6 +193,11 @@ export function playLeg(
   const first: IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ITimed> = solve(
     state,
   );
+  // A collapsed or unrepresentable clock can itself produce a path
+  // finding. Return to the owner before opening or playing any leg.
+  if (omitted?.size && (!first.success || told.length || first.value.told.length ||
+    !canOmitWays(omitted, first.value)))
+    return playLeg(asked, seen, previous, trace, false);
   if (!first.success) return first;
   let timed: AutoMovieKinematicsStepPlaying.ITimed = first.value;
   if (previous && asked.demand && leg.second === -Infinity && !told.length && !timed.told.length) {

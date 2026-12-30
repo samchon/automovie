@@ -43,6 +43,7 @@ export function encloseSection(
   askedLinks?: readonly number[],
   lastSweepLinks?: Int32Array,
   lastActiveCoords?: Int32Array,
+  placeAt?: (second: number, side: "left" | "right") => AutoMovieKinematicsTreeSweep.ISweep,
 ): IEnclosedSection {
   const { start, end } = interval;
   const seconds: number = end - start;
@@ -67,6 +68,7 @@ export function encloseSection(
       askedLinks,
       lastSweepLinks,
       lastActiveCoords,
+      placeAt,
     );
     if (early.failed) return early;
     const late: IEnclosedSection = encloseSection(
@@ -83,6 +85,7 @@ export function encloseSection(
       askedLinks,
       lastSweepLinks,
       lastActiveCoords,
+      placeAt,
     );
     return late.failed
       ? late
@@ -95,11 +98,16 @@ export function encloseSection(
         };
   }
   const begins: AutoMovieKinematicsTreeSweep.ISweep =
-    beginsOverride ?? placeLast(chain, start, sides[0], lastSweepLinks, lastActiveCoords);
+    beginsOverride ??
+    (placeAt
+      ? placeAt(start, sides[0])
+      : placeLast(chain, start, sides[0], lastSweepLinks, lastActiveCoords));
   const ends: AutoMovieKinematicsTreeSweep.ISweep =
     seconds === 0 && sides[0] === sides[1]
       ? begins
-      : placeLast(chain, end, sides[1], lastSweepLinks, lastActiveCoords);
+      : placeAt
+        ? placeAt(end, sides[1])
+        : placeLast(chain, end, sides[1], lastSweepLinks, lastActiveCoords);
   const nLinks: number = sizes.length;
   const maps: ILinkMaps[] = new Array<ILinkMaps>(nLinks);
   if (askedLinks !== undefined && boxesOnly) {

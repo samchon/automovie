@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { readObjects } from "../../../internal/test/parts/readObjects";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { portSites } from "../../../internal/test/parts/portSites";
@@ -34,4 +35,21 @@ test("stands a fitted stage carrier on y = 0 at its reference mass in both detai
   } finally {
     fixture.close();
   }
+});
+
+test("fits a short display and separately accepts a measured channel", () => {
+  const display = {
+    display: 1, gripLength: 0.18, guardThickness: 0.02, bladeWidth: 0.04,
+    bladeThickness: 0.014, gap: 0.003, wall: 0.005,
+  };
+  readObjects({
+    fitted: Carrier.part(display),
+    measured: Carrier.part({ ...display, length: 0.83, opening: 0.05, openingDepth: 0.024 }),
+  }, ({ site }) => {
+    assertTriple(site("fitted", "mouth").at, [0, 0.805, 0], "blade length");
+    assertTriple(site("fitted", "belt").at, [-0.015, 0.777, 0], "fitted channel");
+    assertTriple(site("measured", "seated").at, [0, 1.008, 0], "seat");
+    assertTriple(site("measured", "opening").at, [0, 1.833, 0], "withdrawn");
+    assertTriple(site("measured", "belt").at, [-0.017, 0.8, 0], "measured channel");
+  });
 });

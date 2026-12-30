@@ -1,11 +1,14 @@
 import type { IAutoMovieColor } from "../color/IAutoMovieColor";
+import type { IAutoMovieModelAnchor } from "../model/declaration/IAutoMovieModelAnchor";
 import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMovieModelDrawing } from "../model/declaration/IAutoMovieModelDrawing";
 import type { IAutoMovieModelElement } from "../model/declaration/IAutoMovieModelElement";
 import type { IAutoMovieModelPhysics } from "../model/declaration/IAutoMovieModelPhysics";
+import type { IAutoMovieModelSite } from "../model/declaration/IAutoMovieModelSite";
 import type { IAutoMovieModelSubstance } from "../model/declaration/IAutoMovieModelSubstance";
 import type { IAutoMoviePartBoundary } from "./IAutoMoviePartBoundary";
 import type { IAutoMoviePartForm } from "./IAutoMoviePartForm";
+import type { IAutoMoviePartFrame } from "./IAutoMoviePartFrame";
 import type { IAutoMoviePartLayer } from "./IAutoMoviePartLayer";
 import type { IAutoMoviePartPort } from "./IAutoMoviePartPort";
 import type { IAutoMoviePartSurface } from "./IAutoMoviePartSurface";
@@ -25,13 +28,13 @@ export interface IAutoMoviePartLeaf {
   readonly element: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.IElement, string>;
 
   /** Local ports exposed on this leaf, keyed by local port name. */
-  readonly ports: Readonly<Record<string, IAutoMoviePartPort>>;
+  readonly ports: Readonly<Record<string, IAutoMoviePartLeaf.IPort>>;
 
   /** Optional high-detail replacement form in this leaf's local frame. Absent draws the physical shape. */
   readonly drawing?: IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing["form"], string>;
 
   /** Optional usable contact or passage sites in this leaf's local frame. */
-  readonly sites?: Readonly<Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartSurface, string>>>;
+  readonly sites?: Readonly<Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>>>;
 
   /** Optional exportable visual boundaries on this leaf's support loft. Absent exposes no boundaries. */
   readonly boundaries?: Readonly<Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartBoundary, string>>>;
@@ -63,6 +66,100 @@ export interface IAutoMoviePartLeaf {
 }
 
 export namespace IAutoMoviePartLeaf {
+  /** A mounting frame on this leaf. */
+  export interface IPort extends IAutoMoviePartPort {
+    /** Place the port on the physical shape. Absent, use the stated frame. */
+    readonly project?: IAutoMovieModelDeclaration.IBind<IProjection, string>;
+  }
+
+  /** A contact or passage on this leaf. */
+  export interface ISurface extends IAutoMoviePartSurface {
+    /** Place the site on the physical shape. Absent, use the stated frame. */
+    readonly project?: IProjection;
+
+    /**
+     * Bending strength of a solid round section fixed at one end. It gives the
+     * transverse force in newtons at this site that breaks the section at its
+     * root, neglecting its own weight. The lever arm uses the projected
+     * origin when present. Without a valid strength the site remains
+     * available with no known load limit.
+     */
+    readonly bears?: IBears;
+  }
+
+  /**
+   * Place a frame on the leaf's shape at rest, independent of its drawing.
+   * A failed projection omits that port or site and reports a finding there.
+   */
+  export type IProjection = IFarthest | IRay | IArc | IEdge;
+
+  /** Add the frame's `xyz` to the farthest point, keeping the frame's orientation. */
+  export interface IFarthest {
+    readonly type: "farthest";
+
+    /** Nonzero direction in the leaf's axes. Its length does not matter. */
+    readonly toward: readonly [number, number, number];
+  }
+
+  /**
+   * Cast a ray from the frame's `xyz` in leaf metres. Use the first forward
+   * entry or the last forward exit across the leaf's solids. An entry ray
+   * starting inside a solid or a ray with no forward hit fails.
+   */
+  export interface IRay {
+    readonly type: "enter" | "exit";
+
+    /** Nonzero direction in the leaf's axes. Its length does not matter. */
+    readonly toward: IFarthest["toward"];
+
+    /**
+     * Signed distance in metres from the hit along the outward unit normal.
+     * Positive moves outward and negative moves inward. Defaults to zero.
+     * A nonzero distance requires a defined normal even when the frame keeps its orientation.
+     */
+    readonly normalOffset?: number;
+
+    /**
+     * Translation in leaf axes after `normalOffset`, in metres.
+     * Defaults to `[0, 0, 0]`. Neither shift changes the selected hit or its normal.
+     */
+    readonly offset?: IAutoMoviePartFrame["xyz"];
+
+    /**
+     * Turn `+Y` to the outward normal and keep `+X` along its projection
+     * onto the tangent plane. If `+X` is normal to it, keep `+Z` instead.
+     * Absent, keep the stated orientation.
+     */
+    readonly normal?: true;
+  }
+
+  /**
+   * Apply the stated frame in the frame of an elliptic arc of a `path`.
+   * Its `+X` follows the arc and `+Y` points out of the ellipse. A missing
+   * arc or an angle outside it gives a finding.
+   */
+  export interface IArc extends Readonly<IAutoMovieModelAnchor.IArc> {
+    readonly type: "arc";
+  }
+
+  /** Station on a straight outer edge at mid-depth of a straight extrusion. */
+  export interface IEdge extends Readonly<IAutoMovieModelAnchor.IEdge> {
+    readonly type: "edge";
+
+    /**
+     * Read the frame's offset and orientation in leaf axes when set.
+     * Otherwise use the station axes, with +X along the ring in authored
+     * order and +Y outward for either winding.
+     */
+    readonly axes?: "leaf";
+  }
+
+  /** Strength and fixed point of a straight, solid circular section. */
+  export interface IBears extends Readonly<Pick<IAutoMovieModelSite.IBears, "rupture">> {
+    /** Fixed point in leaf metres. Its axial distance to the site must be positive. */
+    readonly root: IAutoMoviePartFrame["xyz"];
+  }
+
   /**
    * Solid or patterned shapes of a leaf part. A `from`, `to` or point of a shape is a place
    * in the leaf's own frame, `{ part: null }`, and never names another part.
@@ -187,6 +284,9 @@ export namespace IAutoMoviePartLeaf {
      * @pattern ^#[0-9A-Fa-f]{6}$
      */
     readonly color?: IAutoMovieModelElement["color"];
+
+    /** Linear colour before lighting. Overrides `color` and the substance's swatch. */
+    readonly baseColor?: IAutoMovieColor;
 
     /**
      * Opacity; opaque when absent. Zero keeps the part's mass and collider without drawing it.

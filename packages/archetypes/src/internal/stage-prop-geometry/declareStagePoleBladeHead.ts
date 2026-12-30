@@ -16,7 +16,7 @@ import type { StagePoleBladePropSection } from "./StagePoleBladePropSection";
  * height, with an ornament beside it where it has a side blade.
  */
 export function declareStagePoleBladeHead(
-  { sections, edge }: IStagePoleBladePropBlade,
+  { sections, edge, tip, rear }: IStagePoleBladePropBlade,
   sided: boolean,
   color: string,
 ): IStageWeaponHead {
@@ -80,7 +80,7 @@ export function declareStagePoleBladeHead(
         id: "tip",
         at: {
           part: "blade",
-          station: { edge: sections.length - 1, at: 0.5 },
+          station: { edge: tip, at: 0.5 },
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 } },
         },
@@ -93,7 +93,7 @@ export function declareStagePoleBladeHead(
         id: "rear",
         at: {
           part: "blade",
-          station: { edge: 2 * (sections.length - 1) - edge, at: 0.5 },
+          station: { edge: rear, at: 0.5 },
         },
       },
       ...(sided

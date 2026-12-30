@@ -3,6 +3,8 @@ import {
   type AutoMovieGeometrySparseQuadratic as Quadratic,
 } from "@automovie/geometry";
 
+import { measureSupportRowSizes } from "./measureSupportRowSizes";
+
 /**
  * Sum the violations of the support rows in units of each row's length.
  * Return null when the solution misses any original row beyond the solver's margin.
@@ -12,33 +14,21 @@ export function measureSupportRows(
   x: readonly number[],
   lower: readonly number[],
   upper: readonly number[],
+  sizes = measureSupportRowSizes(matrix),
+  ax: Float64Array = new Float64Array(matrix.rows),
 ): number | null {
-  const ax: Float64Array = new Float64Array(matrix.rows);
-  const rowMax: Float64Array = new Float64Array(matrix.rows);
+  ax.fill(0);
   const { start, index, value } = matrix;
   for (let col: number = 0; col < matrix.columns; ++col) {
     const xVal: number = x[col]!;
+    if (xVal === 0) continue;
     for (let at: number = start[col]!; at < start[col + 1]!; ++at) {
       const r: number = index[at]!;
       const a: number = value[at]!;
-      const absA: number = Math.abs(a);
-      if (absA > rowMax[r]!) rowMax[r] = absA;
-      if (xVal === 0) continue;
       // Catch overflow in the row product before another term can cancel it.
       const sum = ax[r]! + a * xVal;
       if (AutoMovieGeometryMath.overflowsBinary64(sum)) return null;
       ax[r] = sum;
-    }
-  }
-  const rowNormSq: Float64Array = new Float64Array(matrix.rows);
-  for (let col: number = 0; col < matrix.columns; ++col) {
-    for (let at: number = start[col]!; at < start[col + 1]!; ++at) {
-      const r: number = index[at]!;
-      const mVal: number = rowMax[r]!;
-      if (mVal > 0) {
-        const s: number = value[at]! / mVal;
-        rowNormSq[r] = rowNormSq[r]! + s * s;
-      }
     }
   }
   let rowViolSum: number = 0;
@@ -46,7 +36,7 @@ export function measureSupportRows(
     const v: number = ax[row]!;
     const lo: number = lower[row]!;
     const hi: number = upper[row]!;
-    const mVal: number = rowMax[row]!;
+    const mVal: number = sizes.most[row]!;
     const boundScale: number = Math.max(
       lo > -Infinity ? Math.abs(lo) : 0,
       hi < Infinity ? Math.abs(hi) : 0,
@@ -58,7 +48,7 @@ export function measureSupportRows(
     }
     // IEEE 754 binary64 subnormal safety floor (`1e-290`) preventing underflow in `rowNorm`.
     if (mVal < 1e-290) return null;
-    const rowNorm: number = mVal * Math.sqrt(rowNormSq[row]!);
+    const rowNorm: number = sizes.length[row]!;
     // Recovering the row length from scaled entries can overflow.
     if (rowNorm === Infinity) return null;
     const geomScale: number = Math.max(rowNorm, boundScale);

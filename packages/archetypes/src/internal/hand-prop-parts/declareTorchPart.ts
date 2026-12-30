@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTorch } from "../../models/props/equipment/AutoMovieArchetypeTorch";
 import { MEASURE } from "../authored-measures/MEASURE";
+import { LIGHT_COLORS } from "../practical-lighting/LIGHT_COLORS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -20,17 +21,12 @@ const { plus, less, times } = MEASURE;
 /** Estimated diameter of a switch whose author states none, metres. */
 const SWITCH: number = 0.012;
 
-/**
- * Densities of the barrel with its batteries and of the hollow head, kg/m³. The masses of the
- * two published lights, which differ by one battery and its barrel, follow from them.
- */
-const DENSITIES = { barrel: 2497, head: 133 } as const;
-
 /** A flashlight standing on its tail, whose switch on the `+Z` side goes in until it is flush. */
 export function declareTorchPart(
   params: AutoMovieArchetypeTorch.IPartParams,
   reference: typeof AutoMovieArchetypeTorch.REFERENCE,
 ): IAutoMoviePartAssembly {
+  const colors = { ...LIGHT_COLORS.torch, ...params.colors };
   const { size, kg } = ownSizes(
     { ...reference, switchDiameter: SWITCH, ...TORCH_MODELS[params.model ?? "twoCellD"] },
     params,
@@ -47,13 +43,13 @@ export function declareTorchPart(
       {
         barrel: rodPiece(radius, barrel, {
           matter: "aluminium",
-          kgPerM3: DENSITIES.barrel,
+          color: colors.barrel,
           at: grip,
         }),
         head: {
           ...rodPiece(times(0.5, size.headDiameter), headLength, {
             matter: "aluminium",
-            kgPerM3: DENSITIES.head,
+            color: colors.head,
             at: [0, plus(barrel, times(0.5, headLength)), 0],
           }),
           drawing: TORCH_HEAD,
@@ -61,6 +57,7 @@ export function declareTorchPart(
         // As deep in the barrel as it stands out of it, so it ends flush.
         button: rodPiece(button, times(2, switchTravel), {
           matter: "rubber",
+          color: colors.button,
           at: [0, buttonY, radius],
           turn: OBJECT_TURNS.Y_TO_POS_Z,
           on: "switch",

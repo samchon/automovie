@@ -43,7 +43,23 @@ export function stateAssemblyCoupling(
         (name) => names.end(name) ?? lack("link or site", name, path),
         id,
       );
-    case "sum":
+    case "sum": {
+      let invalidCount: boolean = false;
+      for (const [i, term] of coupling.terms.entries()) {
+        if (term.count && !(Number.isSafeInteger(term.factor) && term.factor > 0)) {
+          issues.tell(
+            "model.assembly",
+            "range",
+            [...path, "terms", i, "factor"],
+            "A counted coupling factor must be a positive safe integer.",
+            term.factor,
+          );
+          invalidCount = true;
+        }
+      }
+      if (invalidCount) return null;
+      return renameCoupling(coupling, (name) => coordinate(name, path), id);
+    }
     case "table":
     case "rod":
     case "swing":

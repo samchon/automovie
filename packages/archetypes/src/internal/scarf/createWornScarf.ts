@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScarf } from "../../models/props/equipment/AutoMovieArchetypeScarf";
-import { authoredLimits } from "../authored-measures/authoredLimits";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -16,27 +15,13 @@ import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { SCARF_LOOK } from "./SCARF_LOOK";
 import { SCARF_TURNS } from "./SCARF_TURNS";
-import { SCARF_UNITS } from "./SCARF_UNITS";
+import { scarfDraw } from "./scarfDraw";
+import { rollSection } from "./rollSection";
 
 type Dimension = AutoMovieArchetypeScarf.Dimension;
 type Affordance = AutoMovieArchetypeScarf.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** Half a side of a regular octagon over the distance from its middle to it. */
-const SIDE: number = Math.SQRT2 - 1;
-
-/** The eight flats a round roll is drawn with, as shares of half its thickness. */
-const SECTION = [
-  { x: 1, y: -SIDE },
-  { x: 1, y: SIDE },
-  { x: SIDE, y: 1 },
-  { x: -SIDE, y: 1 },
-  { x: -1, y: SIDE },
-  { x: -1, y: -SIDE },
-  { x: -SIDE, y: -1 },
-  { x: SIDE, y: -1 },
-] as const;
 
 /** A frame that looks out of the front of the neck. */
 const FORWARD = { x: 0, y: 0, z: 1 } as const;
@@ -73,7 +58,7 @@ export function createWornScarf(
   const roll = scaled(0.5, quantity("gatherDiameter"));
   const round = quantity("wrapRadius");
   /** Degrees an open roll ends short of the front on either side. */
-  const opening = 180 - turn / 2;
+  const opening = difference<never>(180, scaled<never>(0.5, turn));
   // Folding the cloth to the tail's width keeps its section.
   const tailDepth: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
     operator: "/",
@@ -102,17 +87,17 @@ export function createWornScarf(
     // An open scarf's end hangs from the end of its roll and still faces ahead.
     connection: {
       parent: open
-        ? { part: null, turn: { y: sign * opening }, reach: { y: under, z: round } }
+        ? { part: null, turn: { y: scaled<never>(sign, opening) }, reach: { y: under, z: round } }
         : {
             part: null,
             offset: knotted
-              ? { y: under, z: sum(front, scaled(0.5 * sign, tailDepth)) }
-              : { x: scaled(0.5 * sign, tailWidth), y: under, z: front },
+              ? { y: under, z: sum(front, scaled(scaled<never>(0.5, sign), tailDepth)) }
+              : { x: scaled(scaled<never>(0.5, sign), tailWidth), y: under, z: front },
           },
       child: {
         part: `${side}-tail`,
         align: { y: "max" },
-        ...(open ? { turn: { y: sign * opening } } : {}),
+        ...(open ? { turn: { y: scaled<never>(sign, opening) } } : {}),
       },
     } satisfies Node<IAutoMovieModelConnection>,
     sites: [
@@ -178,77 +163,21 @@ export function createWornScarf(
     id: id ?? "scarf",
     name: "scarf",
     draw: {
-      family: "scarf",
-      units: SCARF_UNITS,
+      ...scarfDraw(knotted, turn),
       seed,
       fixed,
-      limits: authoredLimits(SCARF_UNITS, {
-        length: "A scarf has a length.",
-        width: "A scarf has a width.",
-        thickness: "The weave has a thickness.",
-        arealMass: "The cloth has a weight.",
-        neckRadius: "The roll goes round a neck.",
-        gatherDiameter: "Gathered cloth has a thickness.",
-        tailWidth: "A folded tail has a width.",
-        leftTailLength: "The left end hangs down.",
-        ...(knotted
-          ? {
-              knotSize: "A knot has a size.",
-              knotCut: "A knot has round corners.",
-            }
-          : {}),
-      }),
-      laws: {
-        wrapRadius: sum(quantity("neckRadius"), roll),
-        wound: scaled(turn * (Math.PI / 180), quantity("wrapRadius")),
-        rightTailLength: difference(
-          difference(quantity("length"), quantity("wound")),
-          quantity("leftTailLength"),
-        ),
-        ...(knotted ? { knotCut: scaled(0.125, knotSize) } : {}),
-      },
-      constraints: [
-        {
-          terms: { rightTailLength: 1 },
-          minimum: 0,
-          open: "minimum",
-          reason: "What the neck and the left end leave hangs below the roll.",
-        },
-        {
-          terms: { width: 1, tailWidth: -1 },
-          minimum: 0,
-          reason: "A tail is folded from the cloth's width.",
-        },
-        ...(knotted
-          ? [
-              {
-                terms: { knotSize: 1, gatherDiameter: -1 },
-                minimum: 0,
-                reason: "The knot closes round the roll.",
-              },
-              {
-                terms: { knotSize: 0.5, knotCut: -1 },
-                minimum: 0,
-                reason: "The knot keeps a face between its corners.",
-              },
-            ]
-          : []),
-      ],
     },
     parts: [
       {
         id: "roll",
         shape: {
           type: "ring",
-          profile: SECTION.map(({ x, y }) => ({
-            x: sum(round, scaled(x, roll)),
-            y: scaled(y, roll),
-          })),
+          profile: [rollSection<Dimension>(round, roll)],
           segments: 24,
           // The flats, not the corners between them, leave the neck its radius.
           radii: "face",
           // The front, +Z, is a quarter turn from +X.
-          ...(open ? { arc: { from: 90 + opening, to: 450 - opening } } : {}),
+          ...(open ? { arc: { from: sum<never>(90, opening), to: difference<never>(450, opening) } } : {}),
         },
         ...look,
       },

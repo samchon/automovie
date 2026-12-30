@@ -5,10 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
+import { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
 import { asPartUse } from "./asPartUse";
-import { declareTyrePart } from "./declareTyrePart";
-import { declareWheelHubPart } from "./declareWheelHubPart";
 
 /**
  * Compose a rotating wheel module by permanently mounting a wheel onto a rotating hub flange.
@@ -19,11 +17,11 @@ export function declareWheelModulePart(
   const hubUse =
     params.hub !== undefined
       ? asPartUse(params.hub)
-      : A.use(declareWheelHubPart());
+      : A.use(AutoMovieArchetypeWheelModule.hub());
   const baseWheelUse =
     params.wheel !== undefined
       ? asPartUse(params.wheel)
-      : A.use(declareTyrePart());
+      : A.use(AutoMovieArchetypeWheelModule.tyre());
   const wheelUse =
     params.wheelDetail !== undefined
       ? { ...baseWheelUse, detail: params.wheelDetail }
@@ -47,7 +45,9 @@ export function declareWheelModulePart(
             coaxialGap: bandSpec?.coaxialGap ?? 0,
             coaxialAngle: bandSpec?.coaxialAngle ?? 0,
             radius: bandSpec === undefined ? A.ref("wheel", "mark") : bandSpec.radius,
-            interval: bandSpec === undefined ? [0.02, 0.18] : bandSpec.interval,
+            interval: bandSpec === undefined
+              ? { middle: A.ref("wheel", "mark"), fractions: [0.2, 1.8] }
+              : bandSpec.interval,
             material: bandSpec?.material ?? "rubber",
           },
         };

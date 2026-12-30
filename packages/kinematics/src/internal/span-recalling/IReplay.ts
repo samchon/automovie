@@ -29,10 +29,21 @@ export interface IReplay {
     readonly now: IReplay.IGround;
     readonly change: number;
     readonly sameClock: boolean;
+    readonly prefixes: Map<IAutoMovieStagedCurve, IReplay.IPrefix>;
   };
 }
 
 export namespace IReplay {
+  /** Exact agreement of two curves before the next knot, local to one comparison. */
+  export interface IPrefix {
+    readonly other: IAutoMovieStagedCurve;
+    /** A shared input may split into separate curves after an edit. */
+    alternatives?: Map<IAutoMovieStagedCurve, IPrefix>;
+    next: number;
+    until: number;
+    rest?: boolean;
+  }
+
   /** Only the inputs and completed results pass to a later edition. */
   export interface IHistory {
     /** Changed statement numbering permits only independently matched pose requests. */

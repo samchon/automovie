@@ -16,7 +16,7 @@ import { createDatabase } from "../../records/createDatabase";
 import { emptyForest } from "../../records/inputs/emptyForest";
 import { read } from "../../test/read";
 import { SALOON, cubeModel, saloonModel, saloonRooms } from "../../test/saloonRooms";
-import { DECLARATION_KINDS } from "../DECLARATION_KINDS";
+import { DECLARATION_KINDS } from "../../test/DECLARATION_KINDS";
 import { registerPartModelQueries } from "./registerPartModelQueries";
 import { toRelativePartFinding } from "./toRelativePartFinding";
 

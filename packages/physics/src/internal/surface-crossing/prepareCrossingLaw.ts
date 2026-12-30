@@ -30,10 +30,13 @@ export function prepareCrossingLaw(
     ({ one, other }): boolean => one === null && other === null,
   );
   function allow(label: number | null, held: number | null): number {
-    let depth: number = Infinity;
+    let depth: number | undefined;
     for (const row of rows)
-      if (names(row.one, label) && names(row.other, held)) depth = Math.min(depth, row.depth);
-    return depth === Infinity ? constant : Math.max(constant, depth);
+      if (names(row.one, label) && names(row.other, held)) {
+        if (row.depth <= constant) return constant;
+        if (depth === undefined || row.depth < depth) depth = row.depth;
+      }
+    return depth ?? constant;
   }
   const asked: ReadonlySet<number> | null = gather(first);
   const held: ReadonlySet<number> | null = gather(second);

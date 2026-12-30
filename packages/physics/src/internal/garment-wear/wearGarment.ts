@@ -297,7 +297,7 @@ export function wearGarment(
       start,
       solids,
       levels,
-      listGarmentTies(topology, fastened),
+      { ties: listGarmentTies(topology, fastened) },
       gravity ?? Gravity.down(),
       moves.weight,
       stretch,

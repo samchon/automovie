@@ -16,13 +16,16 @@ import type { IBoundedValues } from "./IBoundedValues";
 import type { ILevelPoint } from "./ILevelPoint";
 import type { IMassSolution } from "./IMassSolution";
 import { certifyTwoPointSupport } from "./certifyTwoPointSupport";
+import { excludesRoundSupport } from "./excludesRoundSupport";
 import { extractActiveProjection } from "./extractActiveProjection";
 import { isLimitedContact } from "./isLimitedContact";
 import { measureSupportError } from "./measureSupportError";
+import { measureSupportRowSizes } from "./measureSupportRowSizes";
 import { measureSupportRows } from "./measureSupportRows";
 import { prepareBoundedProgram } from "./prepareBoundedProgram";
 import type { preparePyramidSeparation } from "./preparePyramidSeparation";
 import { solveActiveProjection } from "./solveActiveProjection";
+import { supportExtent } from "./supportExtent";
 
 /** Inscribed circle factor of the regular friction pyramid (`cos(pi / FRICTION_EDGES)`). */
 const PYRAMID_INRADIUS: number = AutoMovieGeometryMath.cos(
@@ -60,8 +63,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     );
     if (allCorners.length === 0) return false;
     const about: Vector = { x: line.x, y: height, z: line.z };
-    const length: number =
-      Math.max(...allCorners.map((corner) => V.distance(corner, about))) || 1;
+    const length: number = supportExtent(allCorners, about);
     // Exact 0-LP closed-form witness for 2 distinct unrestricted point contacts.
     if (
       allCorners.length === 2 &&
@@ -101,6 +103,14 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
       prevFeasible = null;
       return false;
     }
+    const rows = measureSupportRows(ready.matrix, result.value.x, system.lower, system.upper);
+    const error = rows === null ? null : measureSupportError(
+      question, about, length, system, result.value.x, 0, 0, rows,
+    );
+    if (error === null || error > (question.tolerance ?? question.near)) {
+      prevFeasible = null;
+      return false;
+    }
     prevFeasible = extractCornerForces(system, result.value.x);
     return true;
   }
@@ -115,8 +125,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     );
     if (allCorners.length === 0) return { type: "fallback" };
     const about: Vector = { ...V.mean(allCorners), y: height };
-    const length: number =
-      Math.max(...allCorners.map((corner) => V.distance(corner, about))) || 1;
+    const length: number = supportExtent(allCorners, about);
     const targetX: number = (line.x - about.x) / length;
     const targetZ: number = (line.z - about.z) / length;
     if (
@@ -165,7 +174,9 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
       const empty: boolean = result.errors.some(
         ({ quadraticStatus }) => quadraticStatus === "infeasible",
       );
-      return empty ? { type: "empty" } : { type: "fallback" };
+      return empty && excludesRoundSupport(question, about, length)
+        ? { type: "empty" }
+        : { type: "fallback" };
     }
     const raw: readonly number[] = result.value.x;
     const px: number = raw[0]! * length;
@@ -215,7 +226,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     // If Clarabel stops slightly above `near` (within its ~1e-7 interior-point tolerance)
     // or with `posErr` exceeding `near - dist`, test exact feasibility at `(targetX, targetZ)`
     // via the 5-check interior equality projection (which also enforces `posErr <= near`).
-    if (dist + posErr <= near) {
+    if (dist + posErr <= Math.min(near, question.tolerance ?? Infinity)) {
       active = extractActiveProjection(
         ready.matrix,
         raw,
@@ -264,7 +275,8 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     // Certify negative reserve directly only when outside max(near, 1e-5 * scale) (dimensionless
     // Clarabel separation margin) and induced positional error is <= 1e-4 of `dist` (0.01% relative).
     const clearOutside: number = Math.max(near, 1e-5 * scale);
-    if (dist > clearOutside && posErr <= 1e-4 * dist && dist - posErr > near) {
+    if (dist > clearOutside && posErr <= Math.min(1e-4 * dist, question.tolerance ?? Infinity) &&
+        dist - posErr > near) {
       active = extractActiveProjection(
         ready.matrix,
         raw,
@@ -272,6 +284,16 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
         system.upper,
         false,
       );
+      // The primal residual alone only bounds the error of the wrench.
+      // A metric query needs a lower bound on the nearest distance too.
+      // Use the same dual enclosure as a warm projection, or outline.
+      if (question.tolerance !== undefined) {
+        const hit = active && solveActiveProjection(
+          question, line, about, length, targetX, targetZ, system, ready.matrix, active,
+        );
+        active = hit?.nextState ?? null;
+        return hit?.result ?? { type: "fallback" };
+      }
       return { type: "certified", reserve: -dist };
     }
     active = null;
@@ -279,7 +301,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
   }
 
   function search(
-    question: Pick<IBearingQuestion, "contacts" | "force" | "twist">,
+    question: Pick<IBearingQuestion, "contacts" | "force" | "twist" | "tolerance">,
     about: Vector,
     length: number,
     farthest: number,
@@ -294,10 +316,12 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
       });
     const { system } = ready;
     const { units, lower, upper, corners, size } = system;
-    const count: number = system.columns;
     const linear: number[] = ready.linear;
     linear.fill(0);
-    const { contacts } = question;
+    // Each direction changes only the objective. Keep the row lengths
+    // and product buffer with this search, including across other searches.
+    const sizes = measureSupportRowSizes(ready.matrix);
+    const ax = new Float64Array(ready.matrix.rows);
     return (x: number, z: number): IBoundedReach => {
       linear[0] = -x;
       linear[1] = -z;
@@ -319,28 +343,25 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
       const raw: readonly number[] = result.value.x;
       const xPos: number = raw[0]! * units[0]!;
       const zPos: number = raw[1]! * units[1]!;
-      if (!witnesses)
-        return { type: "solved", place: { x: xPos, z: zPos, bearers: [] } };
-      const values: Float64Array = new Float64Array(count);
-      for (let unknown: number = 0; unknown < count; ++unknown)
-        values[unknown] = raw[unknown]! * units[unknown]!;
-      const bearers: readonly number[] = contacts.flatMap((_, contact) =>
-        corners.some((one) => {
-          if (one.contact !== contact) return false;
-          const mag: number =
-            one.normal !== null
-              ? Math.abs(values[one.first]!) * V.length(one.normal)
-              : V.length({
-                  x: values[one.first]!,
-                  y: values[one.first + 1]!,
-                  z: values[one.first + 2]!,
-                });
-          return mag > LOADED * size;
-        })
-          ? [contact]
-          : [],
+      const violation = measureSupportRows(ready.matrix, raw, lower, upper, sizes, ax);
+      const error = violation === null ? null : measureSupportError(
+        question, about, length, system, raw, xPos, zPos, violation,
       );
-      return { type: "solved", place: { x: xPos, z: zPos, bearers } };
+      if (error === null || error > (question.tolerance ?? Infinity))
+        return { type: "stalled", place: { x: 0, z: 0, bearers: [] } };
+      if (!witnesses)
+        return { type: "solved", error, place: { x: xPos, z: zPos, bearers: [] } };
+      // Columns are grouped by contact. Stop reading its forces at the first witness.
+      const bearers: number[] = [];
+      const value = (column: number): number => raw[column]! * units[column]!;
+      for (const { contact, first, normal } of corners) {
+        if (bearers.at(-1) === contact) continue;
+        const magnitude: number = normal !== null
+          ? Math.abs(value(first)) * V.length(normal)
+          : V.length({ x: value(first), y: value(first + 1), z: value(first + 2) });
+        if (magnitude > LOADED * size) bearers.push(contact);
+      }
+      return { type: "solved", error, place: { x: xPos, z: zPos, bearers } };
     };
   }
 
@@ -626,5 +647,5 @@ function projectWarmFeasible(
   const balanced = forceErr <= 1e-11 * size &&
     momentErr <= 1e-11 * size * Math.max(1, length);
   const posErr: number = (momentErr + forceErr * length) / fyAbs;
-  return balanced && posErr >= 0 && posErr <= near ? nextF : null;
+  return balanced && posErr >= 0 && posErr <= Math.min(near, question.tolerance ?? Infinity) ? nextF : null;
 }

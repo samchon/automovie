@@ -112,26 +112,14 @@ export function proveClearance(
   };
 
   const faults: (string | null)[] = new Array<string | null>(pairs.length);
+  const spent: boolean = props.most < 1;
   const tested: IClearancePair[] = [];
-  const testedIndex: Int32Array = new Int32Array(pairs.length).fill(-1);
+  const testedIndex: Int32Array = new Int32Array(spent ? 0 : pairs.length).fill(-1);
   // Contiguous packed ball buffer for all tested pairs and closed loops (zero per-pair Float64Array(8)).
-  const totalBallSlots: number = pairs.length + (props.closed?.length ?? 0);
+  const totalBallSlots: number = spent ? 0 : pairs.length + (props.closed?.length ?? 0);
   const pairBalls: Float64Array = new Float64Array(8 * totalBallSlots);
   let nextBallOffset: number = 0;
-  // When `props.shapes` is present, prove per-link static non-terrain status across the root domain
-  // once so unaffected static pairs retain common-ancestor motion cancellation.
-  let domainFrom: Float64Array | null = null;
-  let domainTo: Float64Array | null = null;
-  let linkStaticNonTerrain: Int8Array | null = null;
-  if (props.shapes !== undefined && isBounded) {
-    domainFrom = new Float64Array(domain.length);
-    domainTo = new Float64Array(domain.length);
-    for (let k: number = 0; k < domain.length; ++k) {
-      domainFrom[k] = domain[k]!.from;
-      domainTo[k] = domain[k]!.to;
-    }
-    linkStaticNonTerrain = new Int8Array(links.length); // 0 = unknown, 1 = static non-terrain, -1 = dynamic or terrain
-  }
+  let shapes: ReturnType<typeof prepareChangingShapes> | undefined;
   for (let number: number = 0; number < pairs.length; ++number) {
     const pair = pairs[number]!;
     if (!isBounded) {
@@ -148,6 +136,7 @@ export function proveClearance(
     }
     if (pair.type === "measured") {
       faults[number] = null;
+      if (spent) continue;
       testedIndex[number] = tested.length;
       tested.push(prepareMeasured(pair, number));
       continue;
@@ -165,34 +154,52 @@ export function proveClearance(
       faults[number] = `Link ${first.length === 0 ? pair.a : pair.b} has no solid.`;
       continue;
     }
-    let partA: IClearancePart | undefined;
-    let partB: IClearancePart | undefined;
-    if (first.length > 0 && second.length > 0) {
-      const staticFault: string | null = clearanceFault(pair.type, first, second);
+    // A replacement may make an unsupported rest pair testable, or
+    // introduce an open surface. Check the pair actually used at each pose.
+    if (props.shapes === undefined && first.length > 0 && second.length > 0) {
+      const staticFault: string | null = clearanceFault(pair.type, first, second) ??
+        (pair.type === "apart" ? proofFault(pair.gap, first, second, slack) : null);
       if (staticFault !== null) {
         faults[number] = staticFault;
         continue;
       }
-      if (pair.type !== "inside") {
-        partA = partOf(pair.a, slack);
-        partB = partOf(pair.b, slack);
-        const pf: string | null = proofFault(pair, partA, partB, slack);
-        if (pf !== null) {
-          faults[number] = pf;
-          continue;
-        }
-      }
     }
     faults[number] = null;
+    if (spent) continue;
+    if (props.shapes && !shapes)
+      shapes = prepareChangingShapes(links, props.shapes, slack, (error) => {
+        errors.push(error);
+      }, domain);
     testedIndex[number] = tested.length;
     tested.push(
       buildPair(
         pair,
         number,
-        partA ?? partOf(pair.a, slack),
-        partB ?? partOf(pair.b, slack),
+        partOf(pair.a, slack),
+        // Inside reads the analytic cylinder. Its prism only encloses
+        // motion, so the prepared one works across every requested slack.
+        partOf(pair.b, pair.type === "inside" && second.some((s) => s.kind === "cylinder")
+          ? Infinity : slack),
       ),
     );
+  }
+  const time: boolean = domain.length === 1 && (!props.closed?.length || until !== "whole");
+  // Passage and reference faults are known from the declarations. No pose,
+  // motion enclosure or refined cylinder can contribute to a spent proof.
+  if (spent || tested.length === 0) {
+    const from = Float64Array.from(domain, (range) => range.from);
+    const to = Float64Array.from(domain, (range) => range.to);
+    const empty = faults.includes(null) && props.empty?.(from, to);
+    const value = faults.map((fault, pair): AutoMoviePhysicsClearanceProof.IAnswer => ({
+      pair,
+      type: fault === null ? "undecided" : "untested",
+      least: -Infinity,
+      spans: fault !== null || empty ? [] : [{
+        from, to, least: -Infinity, worst: null, missed: { from: null, to: null },
+      }],
+      reason: fault ?? (empty ? "No pose of the domain is admitted." : reasonOf("undecided", false)),
+    }));
+    return errors.length > 0 ? { success: false, value, errors } : { success: true, value };
   }
   const closed: readonly IClearancePair[] = props.closed === undefined
     ? []
@@ -214,15 +221,10 @@ export function proveClearance(
     open: closed.length === 0 ? 0 : LOOP_SHARE * slack,
     findings,
     work: workspace(),
-    ...(props.shapes && {
-      shapes: prepareChangingShapes(links, props.shapes, slack, (error) => {
-        errors.push(error);
-      }),
-    }),
+    ...(shapes && { shapes }),
     met: false,
   };
-  const enough: boolean = tested.length === 0 ||
-    (domain.length === 1 && (walk.closed.length === 0 || until !== "whole") ? proveOverTime(walk) : proveOverBox(walk));
+  const enough: boolean = time ? proveOverTime(walk) : proveOverBox(walk);
   const value: readonly AutoMoviePhysicsClearanceProof.IAnswer[] = pairs.map((
     _,
     number,
@@ -267,31 +269,6 @@ export function proveClearance(
     );
   }
 
-  function isLinkStaticNonTerrain(link: number, part: IClearancePart): boolean {
-    if (hasWorldTerrain(part)) return false;
-    if (props.shapes === undefined) return true;
-    if (linkStaticNonTerrain === null) return false;
-    const cached: number = linkStaticNonTerrain[link]!;
-    if (cached !== 0) return cached === 1;
-    // By `IShapes.change` contract, `change(link, domainFrom, domainTo) === 0` guarantees
-    // constant shape across the entire domain; verify its solids at `domainFrom` have no terrain.
-    if (props.shapes.change(link, domainFrom!, domainTo!) !== 0) {
-      linkStaticNonTerrain[link] = -1;
-      return false;
-    }
-    const overridden = props.shapes.solids(link, domainFrom!);
-    if (overridden !== null) {
-      for (let i: number = 0; i < overridden.length; ++i) {
-        if (overridden[i]!.kind === "terrain") {
-          linkStaticNonTerrain[link] = -1;
-          return false;
-        }
-      }
-    }
-    linkStaticNonTerrain[link] = 1;
-    return true;
-  }
-
   function buildPair(
     pair: AutoMoviePhysicsClearanceProof.IPair | AutoMoviePhysicsClearanceProof.IMeasured,
     number: number,
@@ -310,10 +287,13 @@ export function proveClearance(
     // Common-ancestor motion cancels only when rigid invariance is established:
     // - measured pairs/loops require explicit `relative: true`;
     // - solid pairs retain cancellation whenever neither link has static or dynamic terrain.
-    const cancels: boolean =
-      pair.type === "measured"
-        ? pair.relative === true
-        : isLinkStaticNonTerrain(pair.a, a) && isLinkStaticNonTerrain(pair.b, b);
+    let common: number = pair.type === "measured" && !pair.relative
+      ? -1 : walkToCommonLink(parents, pair.a, pair.b);
+    // Independent roots share no motion. Their solids and change bounds
+    // are first needed by the walk, never by this topology lookup.
+    if (common >= 0 && pair.type !== "measured" &&
+      (shapes ? !shapes.isFixedLocal(pair.a) || !shapes.isFixedLocal(pair.b)
+        : hasWorldTerrain(a) || hasWorldTerrain(b))) common = -1;
     return {
       number,
       type: pair.type,
@@ -321,7 +301,7 @@ export function proveClearance(
       b,
       gap: pair.gap,
       balls,
-      common: cancels ? walkToCommonLink(parents, pair.a, pair.b) : -1,
+      common,
       read: pair.type === "measured" ? pair.read : null,
     };
   }

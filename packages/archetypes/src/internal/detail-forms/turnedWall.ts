@@ -25,7 +25,10 @@ export function turnedWall<D extends string>(
     readonly rim: IDetailForm.Length<D>;
     readonly wall: IDetailForm.Length<D>;
     readonly height: IDetailForm.Length<D>;
-    readonly rows?: readonly (readonly [at: number, share: number])[];
+    readonly rows?: readonly (readonly [
+      at: IAutoMovieModelDeclaration.IExpression<never>,
+      share: number,
+    ])[];
     readonly bead?: IDetailForm.Length<D>;
     readonly arc?: IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.IRevolve, D>["arc"];
   },
@@ -35,21 +38,19 @@ export function turnedWall<D extends string>(
   const lip = scaled(0.5, sum(wall, bead));
   const up = difference(height, lip);
   const side = rows.map(([at, share]) => ({
-    x: sum(scaled(1 - share, foot), scaled(share, rim)),
+    x: sum(scaled(difference<D>(1, share), foot), scaled(share, rim)),
     y: scaled(at, up),
   }));
-  const out = sum(rim, bead);
-  const cut: number = 1 - Math.SQRT1_2;
-  const high = difference(height, scaled(cut, lip));
   return Sketch.revolve<D>([
     ...side,
     // A bead leaves the wall on a slope below its widest place.
     ...(bead === 0 ? [] : [{ x: rim, y: difference(up, scaled(1.5, bead)) }]),
-    { x: out, y: up },
-    { x: difference(out, scaled(cut, lip)), y: high },
-    { x: difference(out, lip), y: height },
-    { x: sum(inner, scaled(cut, lip)), y: high },
-    { x: inner, y: up },
+    {
+      center: { x: sum(inner, lip), y: up },
+      radii: { x: lip, y: lip },
+      from: 0,
+      to: 180,
+    },
     ...side.map(({ x, y }) => ({ x: difference(x, wall), y })).reverse(),
     side[0]!,
   ], arc);

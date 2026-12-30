@@ -121,7 +121,9 @@ export namespace AutoMovieGeometryGroundImprint {
 
   /** The ground through the film. */
   export interface IPrepared {
-    /** The ground at a film second, with what was pressed at that second. */
+    /**
+     * The ground at a film second, with what was pressed at that second.
+     */
     readonly at: (t: number) => IAutoMovieMotionGround;
 
     /** Every change of the ground in order of time. */

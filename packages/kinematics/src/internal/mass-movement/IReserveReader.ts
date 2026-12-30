@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IMovementPart } from "../least-work/IMovementPart";
+import type { ReserveOrigin } from "./ReserveOrigin";
 import type { limitsOfLoad } from "./limitsOfLoad";
 
 /** Tells at any second of a phase how far bodies are from tipping over their contacts. */
@@ -23,7 +24,10 @@ export interface IReserveReader {
     second: number,
     side: AutoMovieCompilerSide,
     exact?: boolean,
-  ) => IAutoMovieStagingResult<number>;
+  ) => IAutoMovieStagingResult<number> & { readonly origin?: ReserveOrigin };
+
+  /** After a successful right-hand reading, prove the whole smooth interval or defer to sampling. */
+  readonly within?: (part: IMovementPart) => boolean;
 
   /** Name what the contacts would have to give at a second at which no place would help, as {@link limitsOfLoad} does. */
   readonly limits: (

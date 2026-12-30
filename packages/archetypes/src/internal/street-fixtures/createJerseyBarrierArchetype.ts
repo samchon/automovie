@@ -1,8 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
+import { pickSizes } from "../authored-measures/pickSizes";
 import { foreignSizes } from "../authored-measures/foreignSizes";
-import { quantity } from "../authored-measures/quantity";
 import type { ObstacleDimension } from "../mounted-fixtures/ObstacleDimension";
 import { fixtureDrawObstacle } from "../mounted-fixtures/fixtureDrawObstacle";
 import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
@@ -17,7 +17,7 @@ export function createJerseyBarrierArchetype(
     family: "obstacle",
     units: fixtureDrawObstacle,
     seed,
-    fixed: params,
+    fixed: pickSizes<Dimension, number>(params, Object.keys(fixtureDrawObstacle) as Dimension[]),
     bands: OBSTACLE_BANDS.jerseyBarrier,
     limits: {
       lowerAngle: {
@@ -29,11 +29,7 @@ export function createJerseyBarrierArchetype(
       },
     },
     laws: {
-      lowerRun: {
-        operator: "/",
-        left: quantity("lowerFace"),
-        right: { function: "tan", of: quantity("lowerAngle") },
-      },
+      lowerRun: { type: "run", rise: "lowerFace", angle: "lowerAngle" },
     },
     constraints: [
       {

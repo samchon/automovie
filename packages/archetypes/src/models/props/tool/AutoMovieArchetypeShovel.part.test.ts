@@ -14,6 +14,24 @@ test("stands a shovel on the edge of its dished blade", () => {
   assertObjectPart(Shovel.part(), { kg: 2.3, size: [0.22, 1.12, 0.0175 + 0.025 + lip] });
 });
 
+test("draws the dish from its chord at two depths", () =>
+  readObjects(
+    {
+      shallow: Shovel.part({ width: 0.24, dish: 0.03 }),
+      deep: Shovel.part({ width: 0.24, dish: 0.06 }),
+    },
+    ({ extent, site }) => {
+      for (const [id, dish] of [["shallow", 0.03], ["deep", 0.06]] as const) {
+        const { min, max } = extent(id);
+        // A 2 mm sheet ends normal to the circle, beyond the outer edge in Z.
+        const radius = (0.12 ** 2 + dish ** 2) / (2 * dish);
+        const lip = 0.002 * (radius - dish) / radius;
+        assertTriple([min.x, max.x, max.z], [-0.12, 0.12, dish + lip], id);
+        assertTriple(site(id, "step").at, [0, 0.29, (dish - 0.015) / 2], id);
+      }
+    },
+  ));
+
 test("keeps the tread and both hands at the ends of a longer shaft", () =>
   readObjects(
     { short: Shovel.part({ length: 1.12 }), long: Shovel.part({ length: 1.3 }) },

@@ -431,6 +431,14 @@ function readMemory(
           return null;
         state.marks.set(slot, { mark, anchor: [x, y, z], sunk });
       }
+      if (one.guides.length > 0 && number < cords.length) {
+        if (take(1)[0] !== one.guides.length) return null;
+        for (const [slot, mark, x, y, z, sunk] of rows(MARK)) {
+          if (slot < 0 || slot >= (masses.length + gives.length) * one.guides.length)
+            return null;
+          state.guideMarks.set(slot, { mark, anchor: [x, y, z], sunk });
+        }
+      }
     } else {
       const { first, count, joint, joints: hinges, coordinate, coordinates: own } = groups[number -
         matters.length];

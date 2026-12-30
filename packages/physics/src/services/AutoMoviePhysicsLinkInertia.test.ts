@@ -42,6 +42,48 @@ function bar(
 }
 
 describe("Composite link mass and inertia aggregation", (): void => {
+  test("restores combined mass and inertia after editing and undoing parts and skips empty work", () => {
+    for (const count of [8, 16]) {
+      let reads: number = 0;
+      const raw = Array.from({ length: count }, (_, i) => ({
+        mass: 0,
+        centerOfMass: { x: i, y: 0, z: 0 },
+        inertia: { x: 1, y: 2, z: 2 },
+        inertiaRotation: UPRIGHT,
+      }));
+      const proxy = new Proxy(raw, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      const empty = AutoMoviePhysicsLinkInertia.combine({ parts: proxy });
+      assert.equal(empty.mass, 0);
+      assert.equal(reads, count);
+    }
+    const parts = [
+      { mass: 1, centerOfMass: { x: -1, y: 0, z: 0 }, inertia: { x: 0.2, y: 0.3, z: 0.4 }, inertiaRotation: UPRIGHT },
+      { mass: 2, centerOfMass: { x: 1, y: 0, z: 0 }, inertia: { x: 0.4, y: 0.5, z: 0.6 }, inertiaRotation: UPRIGHT },
+    ];
+    const initial = AutoMoviePhysicsLinkInertia.combine({ parts });
+    for (const mass of [4, 0, 2]) {
+      parts[1] = { ...parts[1]!, mass };
+      const measured = AutoMoviePhysicsLinkInertia.combine({ parts });
+      const fresh = AutoMoviePhysicsLinkInertia.combine({ parts: structuredClone(parts) });
+      assert.deepEqual(measured, fresh);
+      if (mass === 2) assert.deepEqual(measured, initial);
+    }
+  });
+
+  test("zero total mass leaves no principal moment even with a stated tensor", () => {
+    const zero = { x: 0, y: 0, z: 0 };
+    const result = AutoMoviePhysicsLinkInertia.combine({
+      parts: [{ mass: 0, centerOfMass: { x: 4, y: 1, z: 3 },
+        inertia: { x: 1, y: 2, z: 2 }, inertiaRotation: UPRIGHT }],
+    });
+    assert.deepEqual(result, { mass: 0, centre: zero, moments: zero, products: zero });
+  });
+
   test("does not depend on how a rigid bar is partitioned", (): void => {
     for (const pieces of [1, 2, 7]) {
       const { mass, centre, moments, products } = bar(pieces);

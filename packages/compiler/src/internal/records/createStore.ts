@@ -7,6 +7,8 @@ import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { ISharedStore } from "./ISharedStore";
 import type { IStore } from "./IStore";
 import { SHARED_STORE } from "./SHARED_STORE";
+import { describeSession } from "./describeSession";
+import { generatorInstallation } from "./generatorInstallation";
 
 /**
  * What the answers of a session may take, 1 GiB, when its caller states nothing. An answer goes with its owner,
@@ -46,11 +48,12 @@ export function createStore(props: AutoMovieCompiler.IProps): IStore {
     capacity,
     ...(props.observe && { observe: props.observe }),
     ...(shared && { shared }),
-    ...(identity && { codeVersion: (entry: string): string => identity(entry).compilerDigest }),
+    ...(identity && { codeVersion: (entry: string): string => describeSession(identity(entry)) }),
     ...(props.brands && { brands: props.brands }),
     providerIdentity,
     traces: [],
     recordDepth: 0,
+    graphVersion: 0,
     get installation(): string {
       if (installation === undefined)
         installation = shared
@@ -59,7 +62,7 @@ export function createStore(props: AutoMovieCompiler.IProps): IStore {
               props.modelFactories,
               environmentKinds,
             )
-          : "";
+          : generatorInstallation(props.generators) ?? "";
       return installation;
     },
     queries: new Map(),
@@ -104,11 +107,17 @@ function resolveProviderIdentity(
     return { complete: true, digest: "" };
   const versions: string[] = [];
   for (let i: number = 0; i < generators.length; ++i) {
-    const item = generators[i] as { readonly version?: unknown } | undefined;
-    if (typeof item?.version !== "string" || item.version.length === 0)
+    const version = generators[i]?.version;
+    if (typeof version !== "string" || version.length === 0)
       return { complete: false, digest: null };
-    versions.push(item.version);
+    versions.push(version);
   }
-  // Preserve exact generator order because `sessionKinds` uses last-wins precedence on overlapping kinds.
-  return { complete: true, digest: Plain.digestPlainContent(versions) };
+  // Hash the captured order once, only for a trace or a portable archive.
+  let digest: string | undefined;
+  return {
+    complete: true,
+    get digest(): string {
+      return digest ??= Plain.digestPlainContent(versions);
+    },
+  };
 }

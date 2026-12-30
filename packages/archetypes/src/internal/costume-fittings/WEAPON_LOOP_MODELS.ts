@@ -1,4 +1,3 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
 
 /**
@@ -15,8 +14,8 @@ import type { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovi
 export const WEAPON_LOOP_MODELS = {
   belt: {
     safariland692s: { aperture: 0.035 },
-    rothco: { aperture: 1.5 * AutoMovieArchetypeUnits.INCH },
-    highSpeedGear: { aperture: 1.5 * AutoMovieArchetypeUnits.INCH },
+    rothco: { aperture: 0.0381 },
+    highSpeedGear: { aperture: 0.0381 },
   },
 } satisfies Readonly<
   Partial<

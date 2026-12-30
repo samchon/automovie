@@ -6,7 +6,6 @@ import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { blockSolid } from "../mechanism/blockSolid";
 import { caseSolids } from "../mechanism/caseSolids";
-import { catalogued } from "../mechanism/catalogued";
 import { cornerCopies } from "../mechanism/cornerCopies";
 import { cornerGrips } from "../mechanism/cornerGrips";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
@@ -36,13 +35,16 @@ export function declareTablePart(params: Table.IPartParams = {}): IAutoMoviePart
   const { mass: usual, ...reference } = Table.REFERENCE[like];
   const listed: Readonly<Record<string, Readonly<Partial<Record<Table.Dimension, number>>>>> =
     Table.SIZES[like] ?? { only: {} };
-  const size: Size = sized<Dimension>({ ...reference, ...catalogued(listed, name) }, stated);
+  // Keep required dimensions present while the draw reports a name from another catalogue.
+  const standard = like === "serviceCounter" ? "length36" : like === "pupilDesk" ? "height25" : "only";
+  const figures = listed[name ?? standard] ?? listed[standard];
+  const size: Size = sized<Dimension>({ ...reference, ...figures }, stated);
   const { length, depth, height } = size;
   const under: PartMeasure = minus(height, size.top);
   const x: PartMeasure = times(0.5, length);
   const z: PartMeasure = times(0.5, depth);
   const lifts = grips(support, size);
-  return declareMechanismPart({
+  const table = declareMechanismPart({
     members: {
       body: {
         solids: {
@@ -73,6 +75,24 @@ export function declareTablePart(params: Table.IPartParams = {}): IAutoMoviePart
     totalKg: mass ?? usual,
     drawings,
   });
+  if (name === undefined) return table;
+  // The compiler checks the stated size against this form's own catalogue.
+  return {
+    ...table,
+    uses: {
+      ...table.uses,
+      [table.base]: {
+        ...table.uses[table.base]!,
+        draw: {
+          family: like,
+          units: {},
+          choices: {
+            size: { value: name, options: Object.fromEntries(Object.keys(listed).map((key) => [key, {}])) },
+          },
+        },
+      },
+    },
+  };
 }
 
 const BOX = ["left", "right", "back", "front", "bottom", "roof"] as const;

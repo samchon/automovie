@@ -24,6 +24,7 @@ export async function runResolvedArchive(
 ): ReturnType<IAutoMovieCompilerJobRequest["run"]> {
   if (!bundle.success) return { stage: "build", message: bundle.message };
   const { output, signal } = options;
+  signal?.throwIfAborted();
   try {
     const report: IPageArchiveOutcome = await runPageArchivePreparation({
       ...options,
@@ -49,9 +50,18 @@ export async function runResolvedArchive(
       )
         return { stage: "report", message: "The size of the archive does not match the bounded report." };
       const bytes: Uint8Array<ArrayBuffer> = new Uint8Array(info.size);
-      const read = await file.read(bytes, 0, bytes.length, 0);
-      if (read.bytesRead !== bytes.length)
-        return { stage: "report", message: "The archive is incomplete." };
+      let offset = 0;
+      while (offset < bytes.length) {
+        signal?.throwIfAborted();
+        const { bytesRead } = await file.read(bytes, offset, bytes.length - offset, offset);
+        if (bytesRead === 0)
+          return { stage: "report", message: "The archive is incomplete." };
+        offset += bytesRead;
+      }
+      signal?.throwIfAborted();
+      const after = await file.stat();
+      if (after.size !== info.size || after.ctimeMs !== info.ctimeMs || after.mtimeMs !== info.mtimeMs)
+        return { stage: "report", message: "The archive changed during delivery." };
       return { identity: report.identity, bytes };
     } finally {
       await file.close();

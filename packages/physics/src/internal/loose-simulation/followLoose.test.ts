@@ -184,4 +184,20 @@ describe("Loose parts that follow what holds them", (): void => {
     for (let axis: number = 0; axis < 3; ++axis)
       assert.ok(Math.abs(scaledTip[axis]! - baseTip[axis]! * sL) < 2e-3 * sL, `axis ${axis}: ${scaledTip[axis]} vs ${baseTip[axis]! * sL}`);
   });
+
+  test("restores followed cord end state and findings after editing and undoing bend stiffness", (): void => {
+    const half: number = Math.SQRT1_2;
+    const props = hang([[0], [0], [0]], [0, 0, half, half], { bend: 0 });
+    const cord = props.bodies[0]!.rig.rig.loose![0] as { bend: number };
+    const first = AutoMoviePhysicsLooseFollowing.follow(props);
+    assert.ok(first.success);
+    for (const bend of [1e6, 0]) {
+      cord.bend = bend;
+      const measured = AutoMoviePhysicsLooseFollowing.follow(props);
+      const fresh = AutoMoviePhysicsLooseFollowing.follow(hang([[0], [0], [0]], [0, 0, half, half], { bend }));
+      assert.deepEqual(measured, fresh);
+      if (bend === 0) assert.deepEqual(measured, first);
+      else assert.notDeepEqual(measured.value.end[0]!.places, first.value.end[0]!.places);
+    }
+  });
 });

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { listLoftStrays } from "../../internal/test/archetypes/listLoftStrays";
+import { separateModelDrawings } from "../../internal/test/archetypes/separateModelDrawings";
 import { archetypeFamilyCompiler } from "../cases/internal/archetypeFamilyCompiler";
 import { listArchetypeFamilies } from "../cases/internal/listArchetypeFamilies";
 import { listArchetypeCases } from "../cases/listArchetypeCases";
@@ -49,8 +50,8 @@ test("pairs the unbanded fittings with their own public high declarations", () =
   for (const [name, { create }] of Object.entries(fittingCaptureDetails())) {
     assert.ok(catalog[name] && catalog[`${name}-detail-high`], name);
     const base = create({});
-    const { drawings, ...physical } = create({ detail: "high" });
-    assert.ok(drawings?.length, name);
+    const { drawings, physical } = separateModelDrawings(create({ detail: "high" }));
+    assert.ok(drawings.length, name);
     assert.deepEqual(physical, base, name);
     assert.deepEqual(create({ detail: "low" }), base, name);
   }
@@ -61,7 +62,7 @@ test("offers a detailed capture of every family that draws a profile, and of no 
   for (const [name, family] of Object.entries(listArchetypeFamilies())) {
     const subject: string = name.replace("/", "-");
     assert.ok(catalog[subject], name);
-    const drawn: boolean = (family.create({ detail: "high" }, 1).drawings?.length ?? 0) > 0;
+    const drawn = separateModelDrawings(family.create({ detail: "high" }, 1)).drawings.length > 0;
     if (drawn !== (catalog[`${subject}-detail-high`] !== undefined)) unpaired.push(name);
   }
   assert.deepEqual(unpaired, []);

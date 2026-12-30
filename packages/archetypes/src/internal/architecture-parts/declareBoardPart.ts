@@ -16,7 +16,6 @@ import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
 import { FIXTURE_SIZES } from "../mounted-fixtures/FIXTURE_SIZES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import { catalogued } from "../part-templates/mechanism/catalogued";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { sized } from "../part-templates/mechanism/sized";
@@ -26,6 +25,12 @@ import { padSite } from "./padSite";
 
 type Dimension = Board.Dimension;
 type Measure = IStandingBodies.Measure;
+
+const DEFAULT_SIZE: Readonly<Record<Board.Kind, Board.Size>> = {
+  whiteboard: "48-15/32x72-1/2",
+  blackboard: "4x6ft",
+  noticeBoard: "4x5ft",
+};
 
 const KIND_REFERENCE: Readonly<Record<Board.Kind, Readonly<Partial<Record<Dimension, number>>>>> = {
   whiteboard: { mass: 18 },
@@ -56,9 +61,11 @@ export function declareBoardPart(
   const form: Board.IForm = customForm ?? BOARD_FORMS[kind];
   const bands: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
     customForm === undefined && source === "published" ? BOARD_BANDS[kind] : {};
+  const sheets: Readonly<Partial<Record<Board.Size, Readonly<Partial<Record<Dimension, number>>>>>> =
+    BOARD_SIZES[kind];
   const sheet: Readonly<Partial<Record<Dimension, number>>> =
     customForm === undefined && source === "published"
-      ? catalogued(BOARD_SIZES[kind], size)
+      ? sheets[size ?? DEFAULT_SIZE[kind]]!
       : {};
   const defaults: Readonly<Partial<Record<Dimension, number>>> = {
     ...(customForm === undefined ? KIND_REFERENCE[kind] : {}),

@@ -81,7 +81,7 @@ export function declareTripodBarrier(
             from: { part: "head" },
             to: {
               part: "head",
-              turn: { y: 120 * k, z: -45 },
+              turn: { y: scaled<Dimension>(120, k), z: -45 },
               reach: { y: armLength },
             },
           },
@@ -93,7 +93,7 @@ export function declareTripodBarrier(
       // The leaning hub enters the cabinet so its end leaves no gap.
       {
         parts: ["cabinet-right", "hub"],
-        depth: scaled(1 + Math.SQRT1_2, hubRadius),
+        depth: sum(hubRadius, scaled({ function: "cos", of: 45 }, hubRadius)),
       },
       // The hub and its three arms meet at the round head's centre.
       {

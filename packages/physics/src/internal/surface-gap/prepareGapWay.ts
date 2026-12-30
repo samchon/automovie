@@ -1,4 +1,5 @@
 import type { AutoMoviePhysicsSurfaceGap } from "../../services/AutoMoviePhysicsSurfaceGap";
+import { upperSum } from "../clearance/upperSum";
 import type { ICrossingSlot } from "../surface-crossing/ICrossingSlot";
 import type { ICrossingSurface } from "../surface-crossing/ICrossingSurface";
 import type { IGapTurn } from "./IGapTurn";
@@ -7,6 +8,7 @@ import { boundGapRounding } from "./boundGapRounding";
 import { isUnbent } from "./isUnbent";
 import { measureTurnArc } from "./measureTurnArc";
 import { readGapTurn } from "./readGapTurn";
+import { reverseGapTurn } from "./reverseGapTurn";
 import { sweepGapWay } from "./sweepGapWay";
 
 /** Join the two ends of a surface on its way. */
@@ -17,11 +19,12 @@ export function prepareGapWay({
   const first: ICrossingSlot = (from as ICrossingSurface).slot;
   const last: ICrossingSlot = (to as ICrossingSurface).slot;
   const slots: readonly [ICrossingSlot, ICrossingSlot] = [first, last];
-  const unbent: boolean = isUnbent(first) && isUnbent(last);
-  const unsure: number = Math.max(
-    first.error + boundGapRounding(first.extent, first.place),
-    last.error + boundGapRounding(last.extent, last.place),
-  );
+  const unbent: boolean = isUnbent(first) && (first === last || isUnbent(last));
+  const startRound: number = boundGapRounding(first.extent, first.place);
+  const endRound: number = first === last ? startRound : boundGapRounding(last.extent, last.place);
+  const startError: number = upperSum(first.error, startRound);
+  const unsure: number = first === last ? startError : Math.max(startError, upperSum(last.error, endRound));
+  let reverse: IGapTurn | undefined;
   let turnReady: boolean = false;
   let turnValue: IGapTurn | null = null;
   let arcReady: boolean = false;
@@ -37,11 +40,24 @@ export function prepareGapWay({
   return {
     slots,
     unsure,
+    rounding: Math.max(startRound, endRound),
     unbent,
     turn: readTurn,
+    reverse: () => {
+      const turn: IGapTurn | null = readTurn();
+      return turn === null ? null : (reverse ??= reverseGapTurn(turn));
+    },
     arc: (): number | null => {
       if (!arcReady) {
-        arcValue = unbent ? measureTurnArc(readTurn()) : 0;
+        // Under pure translation every point follows its chord exactly.
+        let turns: boolean = false;
+        if (unbent && first !== last)
+          for (let i = 0; i < 9; ++i)
+            if (first.place[i] !== last.place[i]) {
+              turns = true;
+              break;
+            }
+        arcValue = turns ? measureTurnArc(readTurn()) : 0;
         arcReady = true;
       }
       return arcValue;

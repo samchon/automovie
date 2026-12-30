@@ -72,33 +72,29 @@ export function registerHumanEye(
   });
 
   // Join the first and last meridian and both poles.
-  const local: number[] = [];
-  const map: number[] = [];
-  for (let i = 0; i < mesh.positions.length / 3; ++i) {
-    const row: number = i % profile.length;
-    if (
-      i >= profile.length &&
-      (row === 0 ||
-      row === profile.length - 1 ||
-      i >= segments * profile.length)
-    ) {
-      map.push(map[row]!);
-      continue;
+  const rows = profile.length;
+  const local = new Float64Array(3 * (2 + segments * (rows - 2)));
+  const map = new Uint32Array(mesh.positions.length / 3);
+  let vertex = 0;
+  for (let sector = 0; sector < segments; ++sector) {
+    const first = sector * rows;
+    map[first] = 0;
+    map[first + rows - 1] = rows - 1;
+    for (let row = sector ? 1 : 0; row < (sector ? rows - 1 : rows); ++row) {
+      const i = 3 * (first + row);
+      map[first + row] = vertex;
+      local[3 * vertex] = mesh.positions[i + 1]!;
+      local[3 * vertex + 1] = mesh.positions[i]!;
+      local[3 * vertex + 2] = -mesh.positions[i + 2]!;
+      ++vertex;
     }
-    map.push(local.length / 3);
-    local.push(
-      mesh.positions[3 * i + 1]!,
-      mesh.positions[3 * i]!,
-      -mesh.positions[3 * i + 2]!,
-    );
   }
+  map.copyWithin(segments * rows, 0, rows);
   const indices: number[] = [];
   for (let t = 0; t < mesh.indices!.length; t += 3) {
-    const [a, b, c] = [
-      map[mesh.indices![t]!]!,
-      map[mesh.indices![t + 1]!]!,
-      map[mesh.indices![t + 2]!]!,
-    ];
+    const a = map[mesh.indices![t]!]!;
+    const b = map[mesh.indices![t + 1]!]!;
+    const c = map[mesh.indices![t + 2]!]!;
     if (a !== b && b !== c && c !== a) indices.push(a, b, c);
   }
 
@@ -172,9 +168,12 @@ export function registerHumanEye(
           ? `The pocket passes through the centre of the ${side} eye.`
           : `The globe of the ${side} eye reaches up to ${(-1000 * room).toFixed(2)} mm through its pocket. It is drawn in its own size.`,
       });
-    return {
-      indices: indices.slice(),
-      positions: local.map((value, i) => centre[i % 3]! + value),
-    };
+    const positions = new Array<number>(local.length);
+    for (let i = 0; i < local.length; i += 3) {
+      positions[i] = centre[0] + local[i]!;
+      positions[i + 1] = centre[1] + local[i + 1]!;
+      positions[i + 2] = centre[2] + local[i + 2]!;
+    }
+    return { indices: indices.slice(), positions };
   };
 }

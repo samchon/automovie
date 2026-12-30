@@ -13,7 +13,10 @@ export interface IAutoMovieGeometryPartSpaceInput {
   /** Root space declaration to resolve. */
   readonly space: IAutoMoviePartSpace;
 
-  /** Optional prior compiled result enabling incremental reuse of unchanged child frames. */
+  /**
+   * Retain a prior compiled result to reuse its prepared dependencies.
+   * A serialized or copied result without preparation starts a fresh resolution.
+   */
   readonly previous?: IAutoMovieGeometryPartSpaceCompiled;
 
   /** Leave mass products to finishPartMass when only placement is needed. */
@@ -23,26 +26,6 @@ export interface IAutoMovieGeometryPartSpaceInput {
    * Supply the settled assembly for this exact bound use and occurrence path,
    * including its relative findings. Return undefined to assemble with the
    * readers below when a dependency cannot be tracked independently.
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-   *
-   * Caller-supplied assembly hook on `IAutoMovieGeometryPartSpaceInput` consumed by `resolvePartSpace`, keeping cross-request part-assembly caching in the compiler without subject rules. Unverified at HEAD (`a1d017bdfc6`) on green CI. Owner: Geometry implementation. Repair: verify on green CI.
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-   *
-   * Consumer: `resolvePartSpace` (`src/internal/part-model/resolvePartSpace.ts`).
-   * - Demand, early exits, reuse | used | Called once per active non-replaced occurrence before falling back to inline `assemblePartModel`.
-   * - Staging, independent groups, shared results, cancellation, declared motion, closed forms, solving, simulation, representation, simplify, approximation, final errors, count, instancing, GPU | inapplicable | Caller hook verified through `resolvePartSpace.test.ts` (HEAD unverified on green CI).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-   *
-   * Delegates cross-request part assembly reuse to the caller/compiler with zero Geometry global cache. Unverified at HEAD (`a1d017bdfc6`) on green CI. Owner: Geometry implementation. Repair: verify on green CI.
-   *
-   * - satisfied: false
    */
   readonly assembleUse?: (
     root: IAutoMoviePartUse,
@@ -58,26 +41,6 @@ export interface IAutoMovieGeometryPartSpaceInput {
   /**
    * Read a compiled reference at an occurrence. The separate space path
    * distinguishes a slash in a name from a boundary between names.
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-   *
-   * Caller-supplied compiled-reference hook on `IAutoMovieGeometryPartSpaceInput` consumed by `resolvePartSpace`, keeping session storage outside Geometry without subject rules. Unverified at HEAD (`a1d017bdfc6`) on green CI. Owner: Geometry implementation. Repair: verify on green CI.
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-   *
-   * Consumer: `resolvePartSpace`.
-   * - Demand, early exits, reuse | used | Invoked only when `assembleUse` returns `undefined` for a referenced part model.
-   * - Staging, independent groups, shared results, cancellation, declared motion, closed forms, solving, simulation, representation, simplify, approximation, final errors, count, instancing, GPU | inapplicable | Caller hook verified through `resolvePartSpace.test.ts` (HEAD unverified on green CI).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-   *
-   * Delegates compiled-reference reuse to the caller/compiler with zero Geometry global cache. Unverified at HEAD (`a1d017bdfc6`) on green CI. Owner: Geometry implementation. Repair: verify on green CI.
-   *
-   * - satisfied: false
    */
   readonly resolveCompiled?: (
     id: string,
@@ -87,26 +50,6 @@ export interface IAutoMovieGeometryPartSpaceInput {
 
   /**
    * Optional supplier of the bound use of one keyed copy, as an assembled part takes it.
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-   *
-   * Caller-supplied keyed-copy callback on `IAutoMovieGeometryPartSpaceInput` consumed by `resolvePartSpace`, keeping per-copy binding outside Geometry without subject rules. Unverified at HEAD (`a1d017bdfc6`) on green CI. Owner: Geometry implementation. Repair: verify on green CI.
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-   *
-   * Consumer: `resolvePartSpace`.
-   * - Demand, early exits | used | Invoked only for keyed repeated copies in active child spaces.
-   * - Staging, independent groups, shared results, cancellation, declared motion, closed forms, solving, simulation, representation, simplify, approximation, final errors, reuse, count, instancing, GPU | inapplicable | Caller callback verified through `resolvePartSpace.test.ts` (HEAD unverified on green CI).
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-   *
-   * Stateless caller callback with no Geometry cache. Unverified at HEAD (`a1d017bdfc6`) on green CI. Owner: Geometry implementation. Repair: verify on green CI.
-   *
-   * - satisfied: false
    */
   readonly resolveCopy?: (
     occurrencePath: readonly string[],
@@ -129,26 +72,6 @@ export interface IAutoMovieGeometryPartSpaceInput {
    * Optional supplier of the effective positive uniform scale for one scoped occurrence
    * or opening path when the caller pre-compiled and stripped `use.scale` on a reference
    * (`#8814`). Absent reads `use.scale` directly from the resolved space declaration.
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-   *
-   * Caller-supplied uniform-scale lookup callback added in `a1d017bdfc6` (`#8814`) on `IAutoMovieGeometryPartSpaceInput`, consumed by `resolvePartSpace` without subject-specific rules. Unverified at HEAD (`a1d017bdfc6`) on green CI. Owner: Geometry implementation. Repair: verify on green CI.
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-   *
-   * Consumer: `resolvePartSpace` (`src/internal/part-model/resolvePartSpace.ts`).
-   * - Demand, early exits | used | Invoked only when present to supply an occurrence's pre-stripped `#8814` positive uniform scale.
-   * - Staging, independent groups, shared results, cancellation, declared motion, closed forms, solving, simulation, representation, simplify, approximation, final errors, reuse, count, instancing, GPU | inapplicable | Caller scale callback; added in `a1d017bdfc6` and unverified on green CI.
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-   *
-   * Stateless caller callback with no Geometry cache. Unverified at HEAD (`a1d017bdfc6`) on green CI. Owner: Geometry implementation. Repair: verify on green CI.
-   *
-   * - satisfied: false
    */
   readonly scaleOf?: (path: readonly string[]) => number | undefined;
 

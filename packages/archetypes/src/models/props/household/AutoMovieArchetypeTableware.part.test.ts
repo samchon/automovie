@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { readPartPieces } from "../../../internal/test/archetypes/readPartPieces";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { assertRoundMass } from "../../../internal/test/parts/assertRoundMass";
 import { readObjects } from "../../../internal/test/parts/readObjects";
@@ -73,3 +74,19 @@ test("weighs an author's own bowl-like dish by its matter", () =>
       );
     },
   ));
+
+test.each([[0.22, 0.1], [0.2, 0.1], [0.22, 0.12]])(
+  "changes the two spans of a platter foot independently at %s by %s m",
+  (footLength, footWidth) => {
+    const platter = Tableware.part({ kind: "platter", footLength, footWidth, thickness: 0.004 });
+    readPartPieces(platter, (extent) => {
+      const floor = extent("floor");
+      assertTriple([floor.x.size, floor.y.size, floor.z.size], [footLength, 0.004, footWidth], "floor");
+    });
+    readObjects({ platter }, ({ site }) => {
+      assertTriple(site("platter", "top").at, [0, 0.004, 0], "top");
+      assertTriple(site("platter", "underside").at, [0, 0, 0], "foot");
+      assertTriple(site("platter", "leftEdge").at, [0.133, 0.028, 0], "unchanged rim");
+    });
+  },
+);

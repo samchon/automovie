@@ -1,3 +1,4 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type { IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -7,8 +8,10 @@ import { MEASURE as M } from "../authored-measures/MEASURE";
 import { quantity } from "../authored-measures/quantity";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { assertTriple } from "../test/archetypes/assertTriple";
 import { openPartFixture } from "../test/archetypes/openPartFixture";
+import type { IQuadrupedFigure } from "./IQuadrupedFigure";
 import { barTowards } from "./barTowards";
 
 /** A body whose port `tip` stands where the lean and the length of a bar put its far end. */
@@ -16,8 +19,9 @@ const barTo = (
   rise: IStandingBodies.Measure,
   ahead: IStandingBodies.Measure,
 ): IAutoMoviePartAssembly => {
-  const { lean, length } = barTowards(rise, ahead);
-  return declareStandingBodies({
+  const bars: IQuadrupedFigure.IBars = { bindings: {}, units: {}, laws: {} };
+  const { lean, length } = barTowards(bars, "bar", rise, ahead, "m");
+  const body = declareStandingBodies({
     base: "body",
     bodies: {
       body: {
@@ -38,6 +42,10 @@ const barTo = (
         },
       },
     },
+  });
+  return passedOn(body, {
+    bindings: bars.bindings,
+    draw: { family: "bar", units: bars.units, laws: bars.laws },
   });
 };
 
@@ -74,6 +82,7 @@ test("puts the far end of a bar where its rise and its reach say", () => {
     [0, 0.4],
     [0, -0.4],
     [0.3, 0],
+    [-0.3, 0],
   ] as const;
   const [rise, ahead] = [quantity<string>("rise"), quantity<string>("ahead")];
   const fixture = openPartFixture(
@@ -82,35 +91,33 @@ test("puts the far end of a bar where its rise and its reach say", () => {
         [`stated ${up} ${on}`, barTo(up, on)],
         [`drawn rise ${up} ${on}`, drawn(barTo(rise, on), { rise: up })],
         [`drawn ${up} ${on}`, drawn(barTo(rise, ahead), { rise: up, ahead: on })],
-        ...(up < 0
-          ? []
-          : [[`drawn reach ${up} ${on}`, drawn(barTo(up, ahead), { ahead: on })] as const]),
+        [`drawn reach ${up} ${on}`, drawn(barTo(up, ahead), { ahead: on })],
       ]),
     ),
   );
   try {
     for (const [up, on] of places)
       for (const way of ["stated", "drawn rise", "drawn", "drawn reach"])
-        if (way !== "drawn reach" || up >= 0)
-          assertTriple(
-            fixture.port(`${way} ${up} ${on}`, "tip").at,
-            [0, up, on],
-            `${way} ${up} ${on}`,
-          );
+        assertTriple(
+          fixture.port(`${way} ${up} ${on}`, "tip").at,
+          [0, up, on],
+          `${way} ${up} ${on}`,
+        );
   } finally {
     fixture.close();
   }
 });
 
 test("counts the lean of a stated bar on from straight up through the front", () => {
-  const leans = [
-    [barTowards(0, 1), 90],
-    [barTowards(0, -1), -90],
-    [barTowards(1, 0), 0],
-    [barTowards(-1, 0), 180],
-  ] as const;
-  for (const [{ lean, length }, degrees] of leans) {
-    assert.equal(lean, degrees);
-    assert.equal(length, 1);
+  for (const [up, forward, degrees] of [[0, 1, 90], [0, -1, -90], [1, 0, 0], [-1, 0, 180]] as const) {
+    const bars: IQuadrupedFigure.IBars = { bindings: {}, units: {}, laws: {} };
+    barTowards(bars, "bar", up, forward, "m");
+    const result = AutoMovieGeometryModel.resolveDraw({
+      family: "bar", units: bars.units, laws: bars.laws,
+      fixed: { barUp: up, barForward: forward },
+    });
+    assert.ok(result.success);
+    assert.equal(result.value.dimensions.barInclination, degrees);
+    assert.equal(result.value.dimensions.barDistance, 1);
   }
 });

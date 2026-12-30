@@ -1,15 +1,23 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMovieArchetypeRaceRail";
+import { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMovieArchetypeRaceRail";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
+import { repeatedRow } from "../part-templates/repeatedRow";
 import { roundRod } from "../part-templates/roundRod";
-import { RACE_RAIL_REFERENCE } from "../track-apparatus/RACE_RAIL_REFERENCE";
+import { standingRow } from "../part-templates/standingRow";
+import { RACE_RAIL_LIMITS } from "../track-apparatus/RACE_RAIL_LIMITS";
+import { RACE_RAIL_UNITS } from "../track-apparatus/RACE_RAIL_UNITS";
 import { TRACK_COLORS } from "../track-apparatus/TRACK_COLORS";
 import { TRACK_DRESSES } from "../track-apparatus/TRACK_DRESSES";
 import { dressOf } from "./dressOf";
+
+type Measure = IStandingBodies.Measure;
+
+type Dimension = AutoMovieArchetypeRaceRail.Dimension;
 
 /**
  * A rail on posts round an oval of two straights and two half circles.
@@ -20,67 +28,128 @@ import { dressOf } from "./dressOf";
 export function declareRaceRailPart(
   input: AutoMovieArchetypeRaceRail.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const {
-    lap = RACE_RAIL_REFERENCE.lap, radius = 140, height = 1, post = 0.04, spacing = 8, massKg = 15,
-  } = input;
-  const color: string = input.colors?.rail ?? TRACK_COLORS.raceRail.rail;
-  const drawing = dressOf(TRACK_DRESSES.raceRail, "post");
-  const turn: number = Math.PI * radius;
-  const straight: number = lap / 2 - turn;
-  const [steps, bends]: readonly number[] = [straight, turn].map((length) =>
-    Math.ceil(length / spacing));
+  const { colors, massKg, ...stated } = input;
+  const reference = AutoMovieArchetypeRaceRail.REFERENCE;
+  return declareDrawnPart<Dimension>({
+    family: "raceRail",
+    units: RACE_RAIL_UNITS,
+    limits: RACE_RAIL_LIMITS,
+    constraints: [{
+      terms: { lap: 1, radius: { operator: "*", left: -2, right: Math.PI } },
+      minimum: 0,
+      reason: "The two turns fit in the lap.",
+    }],
+  }, {
+    ...reference, ...stated, mass: massKg ?? reference.mass,
+  }, (size) => layOval(size, colors?.rail ?? TRACK_COLORS.raceRail.rail));
+}
+
+/** Two equal halves of the oval, each a straight and the turn that follows it. */
+function layOval(
+  size: Readonly<Record<Dimension, Measure>>,
+  color: string,
+): IAutoMoviePartAssembly {
+  const { lap, radius, height, post, spacing, mass } = size;
   const matter = { material: "aluminium", color, weight: { type: "allocated" } } as const;
-  const solids: Record<string, IStandingBodies.Solid> = {};
-  for (const [name, side] of [["home", -1], ["back", 1]] as const) {
-    // From the start of the stretch, the way that the runners go.
-    const from: number = (side * straight) / 2;
-    if (straight > 0)
-      solids[`${name}Rail`] = {
-        ...matter,
-        shape: roundRod(straight, post),
-        at: [side * radius, height, -straight / 2],
-        turn: PART_FRAMES.Y_TO_POS_Z,
-      };
-    solids[`${name}Turn`] = {
-      ...matter,
-      shape: {
-        type: "torus",
-        radius,
-        tube: post,
-        segments: bends!,
-        arc: side < 0 ? { from: 0, to: 180 } : { from: 180, to: 360 },
+  const drawing = dressOf(TRACK_DRESSES.raceRail, "post");
+  const halfLap: Measure = M.times(0.5, lap);
+  const turn: Measure = M.times(Math.PI, radius);
+  const straight: Measure = M.less(halfLap, turn);
+
+  // A post and the rail from its head to the next post's.
+  const length: Measure = { dimension: STRETCH };
+  const start: Measure = M.times(-0.5, length);
+  const stretch = declareStandingBodies({
+    base: "stretch",
+    bodies: {
+      stretch: {
+        solids: {
+          post: { ...matter, shape: roundRod(height, post), at: [0, 0, start], drawing },
+          rail: {
+            ...matter,
+            shape: roundRod(length, post),
+            at: [0, height, start],
+            turn: PART_FRAMES.Y_TO_POS_Z,
+          },
+        },
       },
-      at: [0, height, -from],
-    };
-    for (let k = 0; k < steps!; ++k)
-      solids[`${name}Post${k}`] = {
-        ...matter,
-        shape: roundRod(height, post),
-        at: [side * radius, 0, from - (side * straight * k) / steps!],
-        drawing,
-      };
-    for (let k = 0; k < bends!; ++k) {
-      const angle: number = (180 * k) / bends!;
-      solids[`${name}TurnPost${k}`] = {
-        ...matter,
-        shape: roundRod(height, post),
-        at: [
-          M.times(side * radius, M.cosine(angle)),
-          0,
-          M.less(M.times(-side * radius, M.sine(angle)), from),
-        ],
-        drawing,
-      };
-    }
-  }
+    },
+    totalKg: mass,
+  });
+
+  // The fewest posts that stand no farther apart than the spacing.
+  const posts: Measure = M.times(-1, {
+    function: "floor",
+    of: M.over(M.times(-1, turn), spacing),
+  });
+  const bend = declareStandingBodies({
+    base: "bend",
+    bodies: {
+      bend: {
+        solids: {
+          rail: {
+            ...matter,
+            shape: { type: "torus", radius, tube: post, segments: posts, arc: { from: 0, to: 180 } },
+            at: [radius, height, 0],
+          },
+        },
+      },
+    },
+    mounts: {
+      posts: {
+        body: "bend",
+        part: standingRow("bend", "post", {
+          shape: { type: "path", pieces: [{ radius, turn: 180 }] },
+          count: posts,
+          spacing: { operator: "/", left: turn, right: posts },
+        }, { ...matter, shape: roundRod(height, post) }, drawing),
+      },
+    },
+    totalKg: M.times(posts, mass),
+  });
+
+  const half = declareStandingBodies({
+    base: "half",
+    bodies: { half: {} },
+    mounts: {
+      straight: {
+        body: "half",
+        at: [M.times(-1, radius), 0, M.times(-0.5, straight)],
+        // What the turn takes of half a lap is left out, which may leave no straight at all.
+        part: repeatedRow("half/stretch", stretch, {
+          shape: { type: "line", along: "z", align: "min", length: halfLap },
+          least: 0,
+          spacing: { most: spacing },
+          fill: { length: STRETCH, exclude: [[straight, halfLap]] },
+        }, []),
+      },
+      bend: {
+        body: "half",
+        at: [M.times(-1, radius), 0, M.times(0.5, straight)],
+        part: bend,
+      },
+    },
+  });
   return declareStandingBodies({
     base: "rail",
     bodies: {
       rail: {
-        solids,
-        sites: { start: { at: [-radius, 0, -straight / 2], surface: { type: "point" } } },
+        sites: {
+          start: {
+            at: [M.times(-1, radius), 0, M.times(-0.5, straight)],
+            surface: { type: "point" },
+          },
+        },
       },
     },
-    totalKg: M.times(2 * (Math.max(steps!, 0) + bends!), massKg),
+    mounts: {
+      halves: {
+        body: "rail",
+        part: repeatedRow("rail/half", half, { shape: { type: "circle" }, count: 2 }, []),
+      },
+    },
   });
 }
+
+/** Name of the length that a post's own stretch of the straight has. */
+const STRETCH = "stretch";

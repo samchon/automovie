@@ -947,4 +947,131 @@ describe("Ways of every kind", (): void => {
     assert.equal(r32.windows.length, 32);
     assert.equal(r32.possibleWindows.length, 32);
   });
+
+  test("admitLink fails closed on non-finite blocked/undecided spans, selects possibleOpen brackets and scales linearly from N=16 to 2N=32", (): void => {
+    // Non-finite blocked span must fail closed as refused.
+    const corruptBlocked = AutoMovieKinematicsPathLaying.admitLink({
+      domain: { start: 0, end: 5 },
+      crossingSeconds: 1,
+      blocked: [{ start: Number.NaN, end: 2 }],
+    });
+    assert.equal(corruptBlocked.verdict, "refused");
+    assert.equal(corruptBlocked.admitted, false);
+    assert.equal(corruptBlocked.windows.length, 0);
+
+    // Non-finite undecided span must fail closed on certainSpans while surfacing domain bracket as undecided.
+    const corruptUndecided = AutoMovieKinematicsPathLaying.admitLink({
+      domain: { start: 0, end: 5 },
+      crossingSeconds: 1,
+      undecided: [{ start: 1, end: Number.POSITIVE_INFINITY }],
+    });
+    assert.equal(corruptUndecided.verdict, "undecided");
+    assert.equal(corruptUndecided.admitted, false);
+    assert.equal(corruptUndecided.certainSpans.length, 0);
+    assert.deepEqual(corruptUndecided.bracket, [0, 5]);
+
+    // possibleOpen beyond open produces an undecided bracket on the uncertain extension.
+    const extended = AutoMovieKinematicsPathLaying.admitLink({
+      domain: { start: 0, end: 5 },
+      crossingSeconds: 2.5,
+      open: [{ start: 0, end: 2 }],
+      possibleOpen: [{ start: 2, end: 3 }],
+    });
+    assert.equal(extended.verdict, "undecided");
+    assert.equal(extended.admitted, false);
+    assert.deepEqual(extended.bracket, [2, 3]);
+
+    // Work-count guard: span reads grow linearly (<= 2.2x) from N=16 to 2N=32 intervals.
+    const measureReads = (count: number): number => {
+      let reads: number = 0;
+      const track = (spans: readonly { readonly start: number; readonly end: number }[]) =>
+        spans.map((span) => ({
+          get start() {
+            ++reads;
+            return span.start;
+          },
+          get end() {
+            ++reads;
+            return span.end;
+          },
+        }));
+      const res = AutoMovieKinematicsPathLaying.admitLink({
+        domain: { start: 0, end: 4 * count },
+        crossingSeconds: 1,
+        open: track(Array.from({ length: count }, (_, i) => ({ start: 4 * i, end: 4 * i + 2 }))),
+        blocked: track(Array.from({ length: count }, (_, i) => ({ start: 4 * i + 3, end: 4 * i + 3.5 }))),
+        undecided: track(Array.from({ length: count }, (_, i) => ({ start: 4 * i + 1.5, end: 4 * i + 1.8 }))),
+      });
+      assert.equal(res.verdict, "open");
+      assert.equal(res.windows.length, count);
+      return reads;
+    };
+    const reads16 = measureReads(16);
+    const reads32 = measureReads(32);
+    assert.ok(reads16 > 0 && reads32 <= 2.2 * reads16, `reads16=${reads16}, reads32=${reads32}`);
+  });
+
+  test("lay skips height and attitude passes on plain free courses, handles timed multi-corner turnInPassing, and preserves edit/restore parity", (): void => {
+    const basePoints = [
+      { place: { x: 1, y: 0, z: 0 } },
+      { place: { x: 2, y: 0.5, z: 0 } },
+      { place: { x: 3, y: 0.5, z: 1 } },
+      { place: { x: 4, y: 0, z: 1 } },
+    ];
+    const startEnd = {
+      at: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      along: null,
+      bend: null,
+      rate: null,
+    };
+    const makePlain = (points: typeof basePoints): AutoMovieKinematicsPathLaying.IProps => ({
+      tolerance: { distance: 1e-3, angle: 0.5, time: 1e-3 },
+      way: {
+        type: "course",
+        course: { type: "points", frame: { type: "world" }, in: { type: "world" }, points, attitude: { type: "free" } },
+        seconds: null,
+        keys: null,
+        surface: null,
+        solid: null,
+        heights: null,
+        start: startEnd,
+      },
+    });
+    const plain = acceptStaged(AutoMovieKinematicsPathLaying.lay(makePlain(basePoints)));
+    assert.equal(plain.attitude, null);
+    assert.equal(plain.corners.length, 0);
+    // Edit one interior point, verify change, then restore and assert bit-for-bit parity.
+    const editedPoints = basePoints.map((p, i) => (i === 1 ? { place: { x: 2, y: 1.5, z: 0 } } : p));
+    const edited = acceptStaged(AutoMovieKinematicsPathLaying.lay(makePlain(editedPoints)));
+    assert.notDeepEqual(edited.place, plain.place);
+    const restored = acceptStaged(AutoMovieKinematicsPathLaying.lay(makePlain(basePoints)));
+    assert.deepEqual(restored, plain);
+
+    // Timed multi-corner course exercises turnInPassing with Set-based corner lookup.
+    const cornered = AutoMovieKinematicsPathLaying.lay({
+      tolerance: { distance: 1e-3, angle: 0.5, time: 1e-3 },
+      way: {
+        type: "course",
+        course: {
+          type: "points",
+          frame: { type: "world" },
+          in: { type: "world" },
+          points: [
+            { place: { x: 0, y: 0, z: 2 }, corner: true },
+            { place: { x: 2, y: 0, z: 2 }, corner: true },
+            { place: { x: 2, y: 0, z: 4 } },
+          ],
+          attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } },
+        },
+        seconds: Float64Array.of(1, 2, 3),
+        duration: 3,
+        keys: null,
+        surface: null,
+        solid: null,
+        heights: null,
+        start: startEnd,
+      },
+    });
+    assert.ok(cornered.value !== null && cornered.value.attitude !== null);
+  });
 });

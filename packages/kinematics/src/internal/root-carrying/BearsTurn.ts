@@ -7,9 +7,12 @@ import type { IMassGroup } from "../mass-leading/IMassGroup";
  *
  * @param windup Where the turn ends, and whether it lies behind that second or before it.
  */
-export type BearsTurn = (
+export type BearsTurn = ((
   phase: IMassGroup.IPhase,
   second: number,
   windup: { readonly edge: number; readonly sign: 1 | -1 },
   change: IAutoMovieVector3,
-) => boolean;
+) => boolean) & {
+  /** The changes of force and moment in the longest candidate, on the side of the support. */
+  readonly knots?: (edge: number, sign: 1 | -1, length: number) => readonly number[] | ReadonlySet<number>;
+};

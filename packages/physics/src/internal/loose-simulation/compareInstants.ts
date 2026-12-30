@@ -5,19 +5,23 @@ import { SAME } from "./SAME";
 export function compareInstants(
   { before, after }: AutoMoviePhysicsLooseSimulation.ICompared,
 ): readonly AutoMoviePhysicsLooseSimulation.IDifference[] {
-  const [former, latter] = [group(before), group(after)];
-  return [...new Set([...former.keys(), ...latter.keys()])].flatMap((
-    name: string,
-  ) => {
-    const [old, now] = [former.get(name) ?? [], latter.get(name) ?? []];
-    return Array.from({ length: Math.max(old.length, now.length) }, (
-      _,
-      order: number,
-    ): AutoMoviePhysicsLooseSimulation.IDifference => ({
-      name, order, before: old[order] ?? null, after: now[order] ?? null,
-    })).filter(({ before: one, after: other }): boolean =>
-      one === null || other === null || Math.abs(other - one) > SAME);
-  });
+  const former = group(before);
+  const latter = group(after);
+  const changes: AutoMoviePhysicsLooseSimulation.IDifference[] = [];
+  for (const [name, old] of former) compare(name, old, latter.get(name));
+  for (const [name, now] of latter)
+    if (!former.has(name)) compare(name, undefined, now);
+  return changes;
+
+  function compare(name: string, old?: readonly number[], now?: readonly number[]): void {
+    const count = Math.max(old?.length ?? 0, now?.length ?? 0);
+    for (let order = 0; order < count; ++order) {
+      const a = old?.[order] ?? null;
+      const b = now?.[order] ?? null;
+      if (a === null || b === null || Math.abs(b - a) > SAME)
+        changes.push({ name, order, before: a, after: b });
+    }
+  }
 }
 
 /** The seconds of each name in order of time. */

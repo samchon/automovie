@@ -18,10 +18,10 @@ export function createHumanConstructionLedger(
   ) => void;
   readonly complete: (stage: string, detail?: string) => void;
   readonly interrupt: (reason: string) => IHumanConstructionBoundary | null;
-  readonly observeCompiler: (event: {
-    readonly type: string;
-    readonly name?: string;
-  }) => void;
+  readonly observeCompiler: (
+    event: { readonly type: string; readonly name?: string },
+    onComplete?: (close: () => void) => void,
+  ) => void;
   readonly chargeExclusive: (
     intervalName: string,
     units: number,
@@ -51,10 +51,12 @@ export function createHumanConstructionLedger(
   readonly boundaries: () => readonly IHumanConstructionBoundary[];
   readonly exclusiveCharges: () => ReadonlyMap<string, number>;
   readonly snapshot: () => IHumanConstructionCounts;
+  readonly calls: (type: "service" | "execute" | "reuse", name: string) => number;
 } {
   const entries: IHumanConstructionBoundary[] = [];
   const activeStack: IHumanConstructionBoundary[] = [];
   const charges: Map<string, number> = new Map();
+  const events = { service: new Map<string, number>(), execute: new Map<string, number>(), reuse: new Map<string, number>() };
   let seq: number = 0;
   let last: IHumanConstructionBoundary | null = null;
 
@@ -62,6 +64,10 @@ export function createHumanConstructionLedger(
     path,
     scenario,
     sketchFits: 0,
+    surfaces: 0,
+    registrations: 0,
+    oralLinings: 0,
+    finalNormals: 0,
     armSketches: 0,
     headLayouts: 0,
     solidPreparations: 0,
@@ -116,7 +122,9 @@ export function createHumanConstructionLedger(
 
   function complete(stage: string, detail?: string): void {
     const open = activeStack.length > 0 ? activeStack[activeStack.length - 1] : undefined;
-    if (open !== undefined && open.stage === stage) activeStack.pop();
+    if (!open || open.stage !== stage)
+      throw new Error(`Cannot finish ${stage} while ${open?.stage ?? "no stage"} is active.`);
+    activeStack.pop();
     const boundary: IHumanConstructionBoundary = {
       sequence: ++seq,
       stage,
@@ -145,16 +153,26 @@ export function createHumanConstructionLedger(
     return boundary;
   }
 
-  function observeCompiler(event: {
-    readonly type: string;
-    readonly name?: string;
-  }): void {
+  function observeCompiler(
+    event: { readonly type: string; readonly name?: string },
+    onComplete?: (close: () => void) => void,
+  ): void {
     const name: string = event.name ?? "";
-    if (event.type === "execute") {
+    if (event.type !== "execute" && event.type !== "service" && event.type !== "reuse") return;
+    const observed = events[event.type];
+    observed.set(name, (observed.get(name) ?? 0) + 1);
+    if (event.type === "execute" || event.type === "service") {
       enter(name, "host", name);
       if (name === "human.armSketches") ++counts.armSketches;
       else if (name === "human.headLayout") ++counts.headLayouts;
-      else if (name === "human.skinSurface") ++counts.sketchFits;
+      else if (name === "human.sketchSkin") ++counts.sketchFits;
+      else if (name === "human.buildSurface") ++counts.surfaces;
+      else if (name === "human.oralLining") ++counts.oralLinings;
+      else if (name === "human.mouthPieces") ++counts.oralPieces;
+      else if (name === "human.sealLips") ++counts.sealingPasses;
+      else if (name === "human.registerSurface") ++counts.registrations;
+      else if (name === "human.trimSkin") ++counts.trimPasses;
+      else if (name === "human.skinNormals") ++counts.finalNormals;
       else if (name === "human.boundSkin") ++counts.bindPasses;
       else if (name === "human.skinBodyMesh") ++counts.skinBodyMeshes;
       else if (name === "human.drawSkin") ++counts.drawSkins;
@@ -163,7 +181,8 @@ export function createHumanConstructionLedger(
         ++counts.appearancePasses;
       else if (name === "model.assembly") ++counts.modelAssemblies;
       else if (name === "model.form") ++counts.modelForms;
-      complete(name);
+      if (onComplete) onComplete(() => complete(name));
+      else complete(name);
     } else if (event.type === "reuse") {
       enter(name, "cache", name);
       complete(name, "reused");
@@ -183,6 +202,7 @@ export function createHumanConstructionLedger(
     complete,
     interrupt,
     observeCompiler,
+    calls: (type, name) => events[type].get(name) ?? 0,
     chargeExclusive,
     addCount(field, delta = 1): void {
       counts[field] += delta;

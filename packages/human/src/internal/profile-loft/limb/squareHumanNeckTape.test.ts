@@ -12,6 +12,21 @@ function tilt(degrees: number) {
   return { x: Math.sin(half), y: 0, z: 0, w: Math.cos(half) };
 }
 
+test("the moving plane locates a bracketed neck minimum and remeasures its length", () => {
+  const calls: number[] = [];
+  const value = squareHumanNeckTape(([, y, z], motion) => {
+    assert.ok(motion);
+    const angle = Math.atan2(z, y) * 180 / Math.PI;
+    const d = angle - 28;
+    calls.push(angle);
+    motion.slope = 2 * d * (y * motion.normal[2] - z * motion.normal[1]) * 180 / Math.PI;
+    return 380 + d * d;
+  }, 45, true);
+  assert.equal(value, 380);
+  assert.equal(calls.length, 4);
+  assert.ok(Math.abs(calls[3]! - 28) < 1e-10);
+});
+
 test("the oblique tape includes the final angular and relative size boundaries", () => {
   for (const [error, pass] of [[0.499, true], [0.5, true], [0.501, false]] as const) {
     assert.equal(T.withinRotation(tilt(360 - error), tilt(0)), pass);

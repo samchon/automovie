@@ -4,13 +4,15 @@ import type {
   IAutoMoviePartRef,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoMovieArchetypeSquid";
 import { AutoMovieArchetypeChain as Chain } from "../../templates/AutoMovieArchetypeChain";
 import type { IMountedPart } from "../templates/IMountedPart";
-import { builtCount } from "../authored-measures/builtCount";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
+import { MEASURE as M } from "../authored-measures/MEASURE";
 import { scaled } from "../authored-measures/scaled";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import { bearingPoint } from "../part-templates/bearingPoint";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
-import { statedCounts } from "../part-templates/statedCounts";
 import { partPort } from "../part-templates/partPort";
 import { SQUID_BUILD } from "../squid-geometry/SQUID_BUILD";
 import { SQUID_COLORS } from "../squid-geometry/SQUID_COLORS";
@@ -25,29 +27,16 @@ import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
  * Declares all structural joins directly without computing interpenetration overlap depths
  * (remediating legacy H4).
  */
-export function declareSquidPart(input: {
-  readonly mantleLength?: PartMeasure;
-  readonly mantleDiameter?: PartMeasure;
-  readonly finSpan?: PartMeasure;
-  readonly armLength?: PartMeasure;
-  readonly tentacleLength?: PartMeasure;
-  readonly arms?: number;
-  readonly finBeat?: PartMeasure;
-  readonly massKg?: number;
-  readonly material?: string;
-  readonly drawing?: IAutoMoviePartLeaf["drawing"];
-} = {}): IAutoMoviePartAssembly {
+export function declareSquidPart(
+  input: AutoMovieArchetypeSquid.IPartParams = {},
+): IAutoMoviePartAssembly {
   const mantleLength = input.mantleLength ?? 0.3;
   const mantleDiameter = input.mantleDiameter ?? 0.08;
   const finSpan = input.finSpan ?? 0.14;
   const armLength = input.armLength ?? 0.18;
   const tentacleLength = input.tentacleLength ?? 0.32;
-  const counts = {
-    arms: { count: input.arms ?? 8, least: 0, reason: "The tentacles remain without arms." },
-  };
-  const armCount: number = builtCount(counts.arms.count, counts.arms.least);
   const finBeat = input.finBeat ?? 35;
-  const massKg: number = input.massKg ?? 0.45;
+  const massKg = input.massKg ?? 0.45;
   const material: string = input.material ?? "skin";
 
   const mantleR = scaled(0.5, mantleDiameter);
@@ -63,7 +52,7 @@ export function declareSquidPart(input: {
     headMount: partPort([0, 0, scaled(-0.5, headR)], "support", PART_FRAMES.IDENTITY),
   });
 
-  const closedR = scaled(1 - SQUID_BUILD.jet, mantleR);
+  const closedR = M.times(M.less(1, SQUID_BUILD.jet), mantleR);
   const mantleShape = (radius: PartMeasure) => ({
     type: "tube" as const,
     stations: [
@@ -103,18 +92,6 @@ export function declareSquidPart(input: {
     leftTentacleRoot: partPort([scaled(0.45, headR), 0, scaled(-1, headR)], "support", PART_FRAMES.Y_TO_POS_X),
     rightTentacleRoot: partPort([scaled(-0.45, headR), 0, scaled(-1, headR)], "support", PART_FRAMES.Y_TO_POS_X),
   };
-  const armRing: readonly (readonly [number, number])[] = [
-    [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5],
-    [0.35, 0.35], [-0.35, 0.35], [0.35, -0.35], [-0.35, -0.35],
-  ];
-  for (let i: number = 0; i < armCount; i += 1) {
-    const [ox, oy] = armRing[i % armRing.length]!;
-    headPorts[`arm${i + 1}Root`] = partPort(
-      [scaled(ox, headR), scaled(oy, headR), scaled(-1, headR)],
-      "support",
-      PART_FRAMES.Y_TO_POS_X,
-    );
-  }
 
   const head: IAutoMoviePartLeaf = A.leaf({
     element: {
@@ -141,7 +118,7 @@ export function declareSquidPart(input: {
       drawing: APPARATUS_DRESSES.sheetZ,
     });
 
-  const makeLimb = (len: PartMeasure, radius: PartMeasure, share: number): IAutoMoviePartLeaf =>
+  const makeLimb = (len: PartMeasure, radius: PartMeasure, share: PartMeasure): IAutoMoviePartLeaf =>
     A.leaf({
       element: {
         shape: {
@@ -161,7 +138,7 @@ export function declareSquidPart(input: {
       },
     });
 
-  const limb = (name: string, length: PartMeasure, radius: PartMeasure, share: number): IMountedPart => ({
+  const limb = (name: string, length: PartMeasure, radius: PartMeasure, share: PartMeasure): IMountedPart => ({
     part: makeLimb(length, radius, share), at: A.ref("head", name + "Root"),
     demand: { mount: "root" }, joint: { type: "hinge", range: "endless" },
   });
@@ -198,23 +175,44 @@ export function declareSquidPart(input: {
     ["leftFin", "rightFin"],
     ["leftTentacle", "rightTentacle"],
   ];
-  let paired = true;
-  for (let i: number = 1; i <= armCount; i += 1) {
-    const key: string = `arm${i}`;
-    branches[key] = limb(key, armLength, scaled(0.14, mantleDiameter), 0.16 / armCount);
-    ports[`${key}Tip`] = A.ref(key, "tip");
-    const [across] = armRing[(i - 1) % armRing.length]!;
-    if (across < 0) pairs.push([`arm${i - 1}`, key]);
-    else if (across > 0 && i === armCount) paired = false;
-  }
-
   const growth = Chain.growth({ base: "root", body: root }, branches);
-  const assembly: IAutoMoviePartAssembly = A.assemble({
+  const key = "arm{arm}";
+  const count = { dimension: "{arm.count}" };
+  const bearing = M.less(90, scaled(360, M.over({ dimension: "{arm.previous}" }, count)));
+  const [x, , y] = bearingPoint(bearing, scaled(0.5, headR), 0);
+  return A.assemble({
     ...growth,
     ports,
     controls: { contraction: A.ref("mantle", "contraction"), ...growth.controls },
     totalKg: massKg,
-    ...(paired ? { rig: { symmetries: [declareMirrorSymmetry(pairs)] } } : {}),
+    groups: [{
+      count: {
+        name: "arms", value: input.arms ?? 8, least: 0, most: MOST_COPIES,
+        reason: "The tentacles remain without arms.",
+      },
+      index: "arm",
+      first: 1,
+      each: {
+        childPorts: {
+          head: {
+            [key + "Root"]: partPort([x, y, scaled(-1, headR)], "support", PART_FRAMES.Y_TO_POS_X),
+          },
+        },
+        uses: {
+          [key]: A.use(
+            makeLimb(armLength, scaled(0.14, mantleDiameter), M.over(0.16, count)),
+            { slot: { demand: { mount: "root" } } },
+          ),
+        },
+        joins: { [key]: A.hinge(A.ref("head", key + "Root"), A.ref(key, "root"), "endless") },
+        controls: { [key]: { joint: key } },
+        ports: { [key + "Tip"]: A.ref(key, "tip") },
+      },
+      // Starting at +X, a half turn must span a whole number of arms for an X mirror.
+      evenCount: { rig: { symmetries: [declareMirrorSymmetry(pairs)] } },
+      whenReflected: {
+        symmetries: { mirror: { parts: [{ from: key, to: "arm{arm.reflected}" }] } },
+      },
+    }],
   });
-  return statedCounts(assembly, "squid", counts);
 }

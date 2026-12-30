@@ -19,6 +19,7 @@ import { environmentCalls } from "./environmentCalls";
 import { plainBox } from "./place-changes/plainBox";
 import { plainDoor } from "./place-changes/plainDoor";
 import { plantedParcel } from "./place-changes/plantedParcel";
+import { routeCart } from "./place-changes/routeCart";
 
 type Published = typeof environments;
 
@@ -399,7 +400,7 @@ const CATALOG: Catalog = {
         id: "rise", from: { level: "low", room: "hall" }, to: { level: "high", room: "hall" },
         width: 1, run: { type: "between", from: { x: 1, z: 1 }, to: { x: 5, z: 1 } }, steps: { count: 16 },
       }],
-    }),
+    }, ["packages/motions/src/executable/cases/staged/composedSettings.test.ts"]),
   },
   AutoMovieEnvironmentFixture: {
     placementSet: {
@@ -441,7 +442,7 @@ const CATALOG: Catalog = {
   AutoMovieEnvironmentRoom: {
     plannedRoom: composition(environments.AutoMovieEnvironmentRoom.plannedRoom, {
       room, slots: { stand: { model: block, relation: fixture.relation } },
-    }, {}),
+    }, { overrides: { stand: { type: "at", at: { x: 1, z: 0 } } } }),
     roomSpace: composition(environments.AutoMovieEnvironmentRoom.roomSpace, {
       id: "floor", layout: hallLayout, pieces: [{ name: "chair", frame: at(1), part: block }],
     }, { layout: { ...layout, id: "second" }, openings, children: [west] }, [
@@ -450,6 +451,7 @@ const CATALOG: Catalog = {
     furnishedRoom: composition(environments.AutoMovieEnvironmentRoom.furnishedRoom, {
       room, pieces: [fixture], rows: [{ id: "row", count: 1, aisle: 1, pieces: [fixture] }],
     }, {
+      absent: ["stand"],
       keepClear: [{ id: "exit", outline: { type: "rectangle", x: -0.5, z: -0.5, width: 1, depth: 1 } }],
       pieces: [{ ...fixture, id: "second" }],
       rows: [{ id: "row", count: 2, aisle: 1, pieces: [fixture] }],
@@ -1025,17 +1027,21 @@ test("Site.passage retains both directed links of each remaining crossing after 
     const result = session.environment.compile({ type: "environment", id: "site", entries: [], space });
     const errors = result.success ? [] : result.errors;
     assert.ok(result.value);
-    if (broken) {
-      assert.ok(errors.some(({ segments, reason }) => segments.includes("east") && reason.includes("absent")),
-        JSON.stringify(errors));
-    } else assert.deepEqual(errors, []);
+    assert.deepEqual(result.warnings ?? [], []);
+    assert.deepEqual(errors.map(({ kind, segments, reason }) => [kind, segments, reason]), broken ? [
+      ["placement", ["space", "layout", "entries", "east", "content", "from"], 'Unknown anchor ["absent"]'],
+    ] : [], JSON.stringify(errors));
     const graph = session.environment.routeGraph(result.value);
-    assert.ok(graph.value);
+    assert.ok(graph.success);
+    assert.deepEqual(graph.warnings ?? [], []);
     return graph.value.links.map(({ connectorId, from, to }) => ({ connectorId, from, to }));
   };
   const first = read(owner, ["west", "east"]);
   assert.equal(first.length, 4);
   const kept = first.filter(({ connectorId }) => connectorId.split("/").includes("west"));
+  assert.equal(kept.length, 2);
+  assert.notEqual(kept[0]!.from, kept[0]!.to);
+  assert.deepEqual([kept[0]!.from, kept[0]!.to], [kept[1]!.to, kept[1]!.from]);
   using clean = new AutoMovieCompiler();
   assert.deepEqual(read(owner, ["west", "east"], true), kept);
   assert.deepEqual(read(clean, ["west", "east"], true), kept);
@@ -1242,6 +1248,43 @@ describe("environment catalog", (): void => {
     assert.deepEqual(cut(base), original);
   });
 
+  test("furnishedRoom keeps a row member named like an absent support", () => {
+    const { base, stand } = CATALOG.AutoMovieEnvironmentRoom.furnishedRoom;
+    const lamp = {
+      id: "lamp", model: plainBox([0.1, 0.1, 0.1]),
+      relation: { type: "on", piece: "stand", site: "top" },
+    } as const;
+    const request = (filled: boolean, count = 1): environments.AutoMovieEnvironmentRoom.IProps => ({
+      ...base,
+      absent: filled ? [] : ["stand"],
+      pieces: filled ? [fixture, lamp] : [lamp],
+      rows: [{ id: "row", count, aisle: 1, pieces: [fixture] }],
+    });
+    const read = (owner: AutoMovieCompiler, filled: boolean) => stand(request(filled), "absent", owner);
+    const row = ["unit", "row-1", "stand"];
+    const full = read(compiler, true);
+    assert.deepEqual(full, [[], [["unit", "stand"], ["unit", "lamp"], row]]);
+    const placed = stand(request(true));
+    const empty = read(compiler, false);
+    assert.deepEqual(empty, [[], [row]]);
+    assert.deepEqual(stand(request(false)), [placed[2]]);
+    using fresh = new AutoMovieCompiler();
+    assert.deepEqual(read(fresh, false), empty);
+    assert.deepEqual(stand(request(false), undefined, fresh), [placed[2]]);
+    assert.deepEqual(read(compiler, true), full);
+    assert.deepEqual(stand(request(true)), placed);
+    for (const count of [0, 1.5]) {
+      using clean = new AutoMovieCompiler();
+      const invalid = stand(request(true, count), "absent", compiler);
+      assert.deepEqual(invalid, [
+        [["placement", ["entries", "unit", "content", "rows", "row", "count"], count]],
+        [["unit", "stand"], ["unit", "lamp"]],
+      ]);
+      assert.deepEqual(stand(request(true, count), "absent", clean), invalid);
+      assert.deepEqual(stand(request(true)), placed);
+    }
+  });
+
   test("keeps the two legs of a detour when the direct link closes", () => {
     const { base } = CATALOG.AutoMovieEnvironmentNetwork.compose;
     const read = (owner: AutoMovieCompiler, closed: boolean) => {
@@ -1265,6 +1308,61 @@ describe("environment catalog", (): void => {
     using fresh = new AutoMovieCompiler();
     assert.deepEqual(read(fresh, true), closed);
     assert.deepEqual(read(compiler, false), open);
+  });
+
+  test("Network.compose routes the load by width, headroom and direction through the named ports", () => {
+    const read = (owner: AutoMovieCompiler, width: number, height: number, bypass: boolean) => {
+      const space = environments.AutoMovieEnvironmentNetwork.compose({
+        id: "crossing",
+        nodes: [west, { ...middle, frame: { ...at(0), xyz: [0, 0, 1.5] } }, east],
+        links: [
+          { ...link, width, height, duration: 3, direction: "forward" },
+          ...(bypass ? detour.map((edge) => ({ ...edge, width: 1, height: 2.5 })) : []),
+        ],
+      });
+      const result = owner.environment.compile(environments.AutoMovieEnvironmentLayout.create({
+        id: "town", entries: [], space,
+      }));
+      assert.ok(result.success, JSON.stringify(!result.success && result.errors));
+      assert.deepEqual(result.warnings ?? [], []);
+      const graph = owner.environment.routeGraph(result.value);
+      assert.ok(graph.success);
+      const direct = graph.value.links.filter(({ connectorId }) => connectorId === "cross");
+      assert.deepEqual(direct.map(({ from, to, duration }) => [from, to, duration]),
+        [["town/west/wait", "town/east/wait", 3]]);
+      const travel = (from: string, to: string) => {
+        const route = owner.environment.linkRoute({
+          environment: result.value, from, to, body: routeCart(0.375, 1),
+        });
+        assert.deepEqual(route.warnings ?? [], []);
+        if (route.success) return [route.value.length, ...route.value.pieces.map(({ connectorId }) => connectorId)];
+        assert.equal(route.value, null);
+        return route.errors.map((error) => {
+          assert.ok(error.domain === "route");
+          return [error.kind, error.connectorId, error.measured, error.bound];
+        });
+      };
+      return [travel("town/west/wait", "town/east/wait"), travel("town/east/wait", "town/west/wait")];
+    };
+    const back = [5, "last", "first"];
+    const first = read(compiler, 0.75, 2, true);
+    assert.deepEqual(first, [[4, "cross"], back]);
+    for (const [width, height, kind, measured, bound] of [
+      [0.625, 2, "width", 0.625, 0.75],
+      [0.75, 1.875, "headroom", 1.875, 2],
+    ] as const) {
+      using fresh = new AutoMovieCompiler();
+      const diverted = read(compiler, width, height, true);
+      assert.deepEqual(diverted, [[5, "first", "last"], back]);
+      assert.deepEqual(read(fresh, width, height, true), diverted);
+      using isolated = new AutoMovieCompiler();
+      const blocked = read(compiler, width, height, false);
+      assert.deepEqual(blocked, [
+        [[kind, "cross", measured, bound]], [["disconnected", null, null, null]],
+      ]);
+      assert.deepEqual(read(isolated, width, height, false), blocked);
+      assert.deepEqual(read(compiler, 0.75, 2, true), first);
+    }
   });
 
   test("locates a blocked stage view and keeps the other tiers", () => {
@@ -1404,6 +1502,10 @@ describe("environment catalog", (): void => {
             assert.deepEqual(after[0], value);
           }
         } else assert.notDeepEqual(after, before, name + "." + key);
+        if (key === "absent") {
+          assert.deepEqual(before, [[], [["unit", "stand"], ["unit", "row-1", "stand"]]]);
+          assert.deepEqual(after, [[["duplicate", ["entries", 0, "content", "absent", 0], "stand"]], before[1]]);
+        }
         if (key === "ways" && name === "AutoMovieEnvironmentFeature.model") assert.deepEqual(after, [4, 4]);
         if (key === "ways" && name === "AutoMovieEnvironmentSpace.compose") {
           assert.deepEqual(before, [{ x: 2, y: 0, z: 0 }]);

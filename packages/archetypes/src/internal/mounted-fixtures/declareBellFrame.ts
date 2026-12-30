@@ -52,8 +52,8 @@ export function declareBellFrame(
   const overhang: Quantity = sum(scaled(0.5, width), eaves);
   const inner: Quantity = difference(width, scaled(2, post));
   /** A share of the bell's mouth radius. */
-  const times = (factor: number): Quantity =>
-    scaled(0.5 * factor, dim("bellDiameter"));
+  const times = (factor: Quantity): Quantity =>
+    scaled(factor, scaled(0.5, dim("bellDiameter")));
   const wall: Quantity = dim("bellWall");
   const inside = (outer: Quantity): Quantity => difference(outer, wall);
   const waist: Quantity = times(form.waist);
@@ -67,15 +67,15 @@ export function declareBellFrame(
     wall,
   );
   /** A place under the crossbeam's middle. */
-  const under = (x: Quantity, down: number) => ({
+  const under = (x: Quantity, down: Quantity) => ({
     part: "crossbeam",
     align: { y: "min" as const },
-    offset: { x, y: times(-down) },
+    offset: { x, y: times(scaled(-1, down)) },
   });
   const axle = under(0, form.drop);
-  const crownTop = under(0, form.drop + form.yoke);
+  const crownTop = under(0, sum<Dimension>(form.drop, form.yoke));
   // The axle ends at the far side of each hanger.
-  const reach = form.hanger + form.iron;
+  const reach = sum<Dimension>(form.hanger, form.iron);
   const forward = {
     out: { x: 1, y: 0, z: 0 },
     along: { x: 0, y: 0, z: 1 },
@@ -211,8 +211,8 @@ export function declareBellFrame(
           shape: {
             type: "strut",
             radius: iron,
-            from: under(times(form.hanger * side), 0),
-            to: under(times(form.hanger * side), form.drop),
+            from: under(times(scaled<Dimension>(side, form.hanger)), 0),
+            to: under(times(scaled<Dimension>(side, form.hanger)), form.drop),
           },
         }),
       ),
@@ -222,7 +222,7 @@ export function declareBellFrame(
         shape: {
           type: "strut",
           radius: iron,
-          from: under(times(-reach), form.drop),
+          from: under(times(scaled(-1, reach)), form.drop),
           to: under(times(reach), form.drop),
         },
       },

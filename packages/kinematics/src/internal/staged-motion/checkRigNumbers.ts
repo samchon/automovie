@@ -56,6 +56,10 @@ export function checkRigNumbers(
     if (site.carried)
       point(["sites", number, "carried", "link"], site.carried.link, links);
   });
+  rig.restPairs?.forEach(({ from, to }, number) => {
+    point(["restPairs", number, "from"], from, sites);
+    point(["restPairs", number, "to"], to, sites);
+  });
   rig.shares.forEach((share, number) => {
     points(["shares", number, "coordinates"], share.coordinates, coordinates);
     if (share.shares)

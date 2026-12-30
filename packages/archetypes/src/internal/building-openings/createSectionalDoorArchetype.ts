@@ -1,7 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSectionalDoor } from "../../models/architecture/building/AutoMovieArchetypeSectionalDoor";
-import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -9,7 +8,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { SECTIONAL_DOOR_BUILD } from "./SECTIONAL_DOOR_BUILD";
 import { SECTIONAL_DOOR_COLORS } from "./SECTIONAL_DOOR_COLORS";
-import { SECTIONAL_DOOR_UNITS } from "./SECTIONAL_DOOR_UNITS";
+import { sectionalDoorDraw } from "./sectionalDoorDraw";
 
 /**
  * Level panels, each hinged to the next along their inner edges, which run up two
@@ -29,12 +28,15 @@ export function createSectionalDoorArchetype(
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const thickness = quantity<Dimension>("thickness");
-  const panel: Value = scaled(1 / panels, height);
+  const count = quantity<Dimension>("panels");
+  const enabled = { operator: ">", left: count, right: 0 } as const;
+  const panel = { operator: "/", left: height, right: count } as const;
   const half: Value = scaled(0.5, panel);
   // The door is up when its handle reaches the opening's head.
-  const lowest: number = handle.above + handle.height / 2;
+  const { draw, handleTop } = sectionalDoorDraw(handle);
   // Up the inner face of the shut door: `+Z` of the run goes up, `+X` inward.
   const run = {
+    enabled,
     at: {
       part: null,
       offset: { y: half, z: scaled(-1, thickness) },
@@ -43,24 +45,27 @@ export function createSectionalDoorArchetype(
     course: {
       type: "path",
       link: panel,
+      sharedEnds: true,
       pieces: [
         { length: difference(height, half) },
         { radius, turn: 90 },
         { length: height },
       ],
     },
-    spacing: panel,
   } as const;
   const outward = {
     out: { x: -1, y: 0, z: 0 },
     along: { x: 0, y: -1, z: 0 },
   } as const;
   // The tracks' side view: `x` runs inward from the shut door's outer face.
-  const near: Value = difference(thickness, track / 2);
-  const far: Value = sum(thickness, track / 2);
+  const halfTrack = scaled<Dimension>(0.5, track);
+  const inner = difference<Dimension>(radius, halfTrack);
+  const outer = sum<Dimension>(radius, halfTrack);
+  const near: Value = difference(thickness, halfTrack);
+  const far: Value = sum(thickness, halfTrack);
   const middle: Value = sum(thickness, radius);
   const end: Value = sum(middle, height);
-  const bend = (size: number, from: number, to: number) => ({
+  const bend = (size: Value, from: number, to: number) => ({
     center: { x: middle, y: height },
     radii: { x: size, y: size },
     from,
@@ -76,27 +81,14 @@ export function createSectionalDoorArchetype(
     id: id ?? "sectionalDoor",
     name: "sectional door",
     draw: {
-      family: "sectionalDoor",
-      units: SECTIONAL_DOOR_UNITS,
+      ...draw,
       seed,
-      fixed,
-      limits: authoredLimits(SECTIONAL_DOOR_UNITS, {
-        width: "The door closes an opening.",
-        height: "The door closes an opening.",
-        thickness: "A panel is solid.",
-        mass: "Weigh the panels and their tracks.",
-      }),
-      constraints: [
-        {
-          terms: { height: 1 / panels },
-          minimum: lowest,
-          reason: "The handle stands on the lowest panel.",
-        },
-      ],
+      fixed: { ...fixed, panels },
     },
     parts: [
       {
         id: "panel",
+        enabled,
         color: colors.panel,
         shape: {
           type: "box",
@@ -107,6 +99,7 @@ export function createSectionalDoorArchetype(
       },
       {
         id: "handle",
+        enabled,
         color: colors.handle,
         shape: {
           type: "box",
@@ -123,10 +116,10 @@ export function createSectionalDoorArchetype(
           outer: [
             { x: near, y: 0 },
             { x: far, y: 0 },
-            bend(radius - track / 2, 180, 90),
-            { x: end, y: sum(height, radius - track / 2) },
-            { x: end, y: sum(height, radius + track / 2) },
-            bend(radius + track / 2, 90, 180),
+            bend(inner, 180, 90),
+            { x: end, y: sum(height, inner) },
+            { x: end, y: sum(height, outer) },
+            bend(outer, 90, 180),
           ],
           depth: track,
         },
@@ -134,10 +127,12 @@ export function createSectionalDoorArchetype(
     ],
     connections: [
       {
+        enabled,
         parent: { part: null },
         child: { part: "panel", align: { x: "max" } },
       },
       {
+        enabled,
         parent: {
           part: null,
           offset: {
@@ -151,7 +146,7 @@ export function createSectionalDoorArchetype(
         parent: {
           part: null,
           offset: {
-            x: scaled(sign, sum(scaled(0.5, width), side + track / 2)),
+            x: scaled(sign, sum(scaled(0.5, width), sum<Dimension>(side, halfTrack))),
           },
           turn: { y: 90 },
         },
@@ -162,8 +157,8 @@ export function createSectionalDoorArchetype(
       {
         ...run,
         parts: ["panel"],
-        count: panels,
-        travels: { id: "panel", by: { of: "lift" }, step: panel },
+        count,
+        travels: { id: "panel", by: { of: "lift" }, step: "distance" },
         sites: touching([
           {
             id: "panel",
@@ -178,7 +173,7 @@ export function createSectionalDoorArchetype(
         ...run,
         parts: ["handle"],
         count: 1,
-        travels: { id: "handle", by: { of: "lift" }, step: panel },
+        travels: { id: "handle", by: { of: "lift" }, step: "distance" },
         sites: touching([
           {
             id: "grip",
@@ -192,11 +187,12 @@ export function createSectionalDoorArchetype(
     ],
     sites: touching([{ id: "passage", at: { part: null }, width, height }]),
     rig: {
+      enabled,
       channels: [
         {
           id: "lift",
           unit: "m",
-          range: { least: 0, most: difference(height, lowest) },
+          range: { least: 0, most: difference(height, handleTop) },
           rest: 0,
         },
       ],
@@ -204,6 +200,6 @@ export function createSectionalDoorArchetype(
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
-type Dimension = AutoMovieArchetypeSectionalDoor.Dimension;
+type Dimension = AutoMovieArchetypeSectionalDoor.DrawDimension;
 
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;

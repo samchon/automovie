@@ -5,19 +5,14 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryMetaball } from "../../geometry/surface/AutoMovieGeometryMetaball";
+import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
 import { buildMeshQueryHierarchy } from "../mesh-query-hierarchy/buildMeshQueryHierarchy";
+import { upperSum } from "../shape-separation/upperSum";
 import type { IMetaballFrontier } from "./IMetaballFrontier";
 import type { IMetaballSupport } from "./IMetaballSupport";
 import { evaluateMetaball } from "./evaluateMetaball";
 import { extractMetaball } from "./extractMetaball";
 import { sampleMetaball } from "./sampleMetaball";
-
-/** Instance-local non-enumerable slot carrying the latest immutable extraction frontier. */
-const METABALL_FRONTIER: unique symbol = Symbol("metaball.frontier");
-
-interface IPreparedWithFrontier extends AutoMovieGeometryMetaball.IPrepared {
-  readonly [METABALL_FRONTIER]?: () => IMetaballFrontier | undefined;
-}
 
 /** Build the shared median hierarchy once, with an ID tie-break for equal centres. */
 export function prepareMetaball(
@@ -41,23 +36,29 @@ export function prepareMetaball(
         throw new RangeError("Metaball radius and strength must be positive.");
       // The largest possible derivative component is bounded by 6w/R.
       const centre: AutoMovieVector3Tuple = [center[0], center[1], center[2]];
-      peak += strength;
-      const derivative: number = -6 * (strength / radius);
-      slope -= derivative;
-      // Accumulated peak density, slope bound, or padded support center can overflow binary64.
+      peak = upperSum(peak, strength);
+      const ratio: number = strength / radius;
+      // A subnormal quotient can vanish before the factor of six restores it.
+      const derivative: number = ratio < MINIMUM_NORMAL_BINARY64
+        ? (-6 * strength) / radius
+        : -6 * ratio;
+      slope = upperSum(slope, -derivative);
+      // Round the support outwards. Exact endpoints stay fixed at lattice boundaries.
+      const low: number[] = centre.map((x: number): number => -upperSum(-x, radius));
+      const high: number[] = centre.map((x: number): number => upperSum(x, radius));
+      // Accumulated peak, slope or an outward support endpoint can exceed binary64.
       if (
         Math.abs(peak) === Infinity ||
         Math.abs(slope) === Infinity ||
-        centre.some(
-          (x: number): boolean => Math.abs(x) + radius === Infinity,
-        )
+        low.includes(-Infinity) ||
+        high.includes(Infinity)
       )
         throw new RangeError("Metaball support or density is outside the field domain.");
       return {
         id,
         centre,
-        low: centre.map((x: number): number => x - radius),
-        high: centre.map((x: number): number => x + radius),
+        low,
+        high,
         radius,
         strength,
         derivative,
@@ -66,11 +67,9 @@ export function prepareMetaball(
   );
   const root: IAutoMovieMeshQueryHierarchy<IMetaballSupport> =
     buildMeshQueryHierarchy(supports);
-  const inheritedFrontier: IMetaballFrontier | undefined = (
-    previous as IPreparedWithFrontier | undefined
-  )?.[METABALL_FRONTIER]?.();
+  const inheritedFrontier: IMetaballFrontier | undefined = previous?.frontier;
   let latestFrontier: IMetaballFrontier | undefined;
-  const prepared: AutoMovieGeometryMetaball.IPrepared = {
+  return {
     density(point: Readonly<AutoMovieVector3Tuple>): number {
       return evaluateMetaball(root, point);
     },
@@ -86,13 +85,8 @@ export function prepareMetaball(
           latestFrontier = next;
         },
       }),
+    get frontier(): IMetaballFrontier | undefined {
+      return latestFrontier ?? inheritedFrontier;
+    },
   };
-  Object.defineProperty(prepared, METABALL_FRONTIER, {
-    enumerable: false,
-    configurable: false,
-    writable: false,
-    value: (): IMetaballFrontier | undefined =>
-      latestFrontier ?? inheritedFrontier,
-  });
-  return prepared;
 }

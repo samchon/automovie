@@ -13,6 +13,8 @@ import type { IReading } from "./IReading";
 import { addressKey } from "./addressKey";
 import { answerReading } from "./answerReading";
 import { createReading } from "./createReading";
+import { expandOscillation } from "./expandOscillation";
+import { goalWindow } from "./goalWindow";
 import { isLateChoice } from "./isLateChoice";
 import { listStagingRemedies } from "./listStagingRemedies";
 import { listStatements } from "./listStatements";
@@ -22,6 +24,7 @@ import { readStatement } from "./readStatement";
 import { readWinding } from "./readWinding";
 import { recallDecisions } from "./recallDecisions";
 import { recallParts } from "./recallParts";
+import { tieMoments } from "./tieMoments";
 
 /** Read one more statement with the names and the moments of a staging that was read. */
 export function resolveStatement(
@@ -58,6 +61,9 @@ function prepare(
   for (const duration of durations) reading.durations.push(duration);
   recallParts(reading, { statements, durations });
   reading.resolved = statements;
+  let ties: ReturnType<typeof tieMoments> | undefined;
+  const coincides = (from: number, to: number): boolean =>
+    (ties ??= tieMoments(reading))(from, to);
   return (statement) => {
     const { value, errors, warnings } = readMended(
       { statement },
@@ -68,7 +74,7 @@ function prepare(
         order: [],
       },
     );
-    return answerReading(value, errors, warnings);
+    return answerReading(value === null ? null : goalWindow(reading, value, coincides), errors, warnings);
   };
 
   /** Find again which moments an offset, a share, a called off group or a late choice has made. */
@@ -76,20 +82,22 @@ function prepare(
     { durations, moments: all, statements }: Pick<IAutoMovieResolvedStaging, "moments" | "durations" | "statements">,
     listed: number,
   ): void {
-    const owners: ReadonlySet<string> = new Set([
-      ...statements.flatMap(({ address, cuts }): readonly string[] => (cuts.length > 0 ? [addressKey(address)] : [])),
-      ...reading.entries.flatMap(({ address, node }): readonly string[] => (node.type === "choice" && isLateChoice(node) ? [addressKey(address)] : [])),
-    ]);
+    let owners: Set<string> | undefined;
     all.forEach((
       { between, statement: owner, side }: IAutoMovieResolvedMoment,
       moment: number,
     ): void => {
       if (between !== null)
         reading.derived.set(`${between.from} ${between.to} ${between.share}`, moment);
-      if (
-        moment < listed || owner === null || side === "at" || owners.has(addressKey(owner)) === false
-      )
-        return;
+      if (moment < listed || owner === null || side === "at") return;
+      if (owners === undefined) {
+        owners = new Set();
+        for (const { address, cuts } of statements)
+          if (cuts.length > 0) owners.add(addressKey(address));
+        for (const { address, node } of reading.entries)
+          if (node.type === "choice" && isLateChoice(node)) owners.add(addressKey(address));
+      }
+      if (!owners.has(addressKey(owner))) return;
       // An offset of the edge has the same owner and side, and it always comes later.
       const key: string = ownMomentKey(owner, side);
       if (reading.derived.has(key) === false) reading.derived.set(key, moment);
@@ -172,7 +180,9 @@ function readAgainst(
     });
     return { report, value: undefined as never };
   }
-  const node = readWinding(statement);
+  const node = statement.type === "keys" && statement.oscillation !== undefined
+    ? expandOscillation(statement, report, segments)
+    : readWinding(statement);
   if (node === null) {
     Reading.addFinding(report, {
       kind: "missing",

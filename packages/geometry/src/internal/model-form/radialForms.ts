@@ -26,6 +26,7 @@ import { betweenForm } from "./betweenForm";
 import { circleSection } from "./circleSection";
 import { convexCell } from "./convexCell";
 import { convexForm } from "./convexForm";
+import { meridianPoints } from "./meridianPoints";
 import { polygonSection } from "./polygonSection";
 import { radialDirections } from "./radialDirections";
 import { roundSegments } from "./roundSegments";
@@ -57,6 +58,11 @@ export function radialForms(
     (around <= 0 || around > 360)
   )
     throw new RangeError("An arc must span more than 0 and at most 360 degrees");
+  const ring = shape.type === "ring"
+    ? shape.profile.every((item): item is IAutoMovieVector2 => "x" in item)
+      ? shape.profile
+      : meridianPoints(shape.profile, "implicit")
+    : undefined;
   let segments: number = shape.type === "torus"
     ? plan!.count
     : shape.type === "tube"
@@ -64,9 +70,7 @@ export function radialForms(
         { outer },
       ) => outer)), around, { from: start, touch: shape.radii }))
       : shape.type === "ring"
-        ? (shape.segments ?? roundSegments(Math.max(...shape.profile.map((
-          { x },
-        ) => x)), around, { from: start, touch: shape.radii }))
+        ? (shape.segments ?? roundSegments(ring!.reduce((largest, point) => Math.max(largest, point.x), 0), around, { from: start, touch: shape.radii }))
         : (shape.longitudes ?? bands(around, start));
   if (shape.type === "tube" && segments < 3) {
     tell("segments", "A tube needs at least three sectors; drawn with three");
@@ -175,8 +179,9 @@ export function radialForms(
       break;
     }
     case "ring": {
-      let profiles: readonly (readonly IAutoMovieVector2[])[] = [shape.profile];
-      const crossesAxis: boolean = shape.profile.some(
+      const profile = ring!;
+      let profiles: readonly (readonly IAutoMovieVector2[])[] = [profile];
+      const crossesAxis: boolean = profile.some(
         (p: IAutoMovieVector2): boolean => p.x < 0,
       );
       if (crossesAxis) {
@@ -184,10 +189,14 @@ export function radialForms(
           "profile",
           "A ring profile extends past its axis (x < 0); only the side at x >= 0 is revolved",
         );
-        const maxX: number = Math.max(0, ...shape.profile.map(({ x }) => x)) +
-          1;
-        const minY: number = Math.min(...shape.profile.map(({ y }) => y)) - 1;
-        const maxY: number = Math.max(...shape.profile.map(({ y }) => y)) + 1;
+        let maxX = 1;
+        let minY = Infinity;
+        let maxY = -Infinity;
+        for (const { x, y } of profile) {
+          maxX = Math.max(maxX, x + 1);
+          minY = Math.min(minY, y - 1);
+          maxY = Math.max(maxY, y + 1);
+        }
         const halfPlane: IAutoMoviePlanarRegion = {
           outer: [
             { x: 0, y: minY },
@@ -197,7 +206,7 @@ export function radialForms(
           ],
         };
         const clipped = combinePlanarRegions(
-          [{ outer: shape.profile }],
+          [{ outer: profile }],
           [halfPlane],
           "intersection",
         );

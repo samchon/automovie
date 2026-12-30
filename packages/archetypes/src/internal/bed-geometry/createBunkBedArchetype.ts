@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
+import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -47,11 +48,15 @@ export function createBunkBedArchetype(
   };
   const colors = { ...BED_COLORS.bunk, ...params.colors };
   const { post: POST, bar: BAR, base: BASE, rung: RUNG } = build;
+  const barRadius = scaled<never>(0.5, BAR);
+  const rungRadius = scaled<never>(0.5, RUNG);
+  const postHalf = scaled<never>(0.5, POST);
+  const rungLength = difference<never>(build.guardGap, postHalf);
   // Guard height must clear the thickest mattress the frame admits.
   const guard = {
     operator: "+",
     left: { operator: "+", left: clearance, right: gap },
-    right: build.guardMattress + build.guardRise - BAR / 2,
+    right: difference<never>(sum<never>(build.guardMattress, build.guardRise), barRadius),
   } as const;
   const rail = { operator: "-", left: overallLength, right: POST } as const;
   const guardrail = (
@@ -63,12 +68,12 @@ export function createBunkBedArchetype(
     id: part,
     shape: {
       type: "strut",
-      radius: BAR / 2,
+      radius: barRadius,
       from: { part: head, align: { y: "min" }, offset: { y: guard } },
       to: {
         part: foot,
         align: { y: "min" },
-        offset: { y: guard, z: -short },
+        offset: { y: guard, z: scaled<never>(-1, short) },
       },
     },
     color: colors.frame,
@@ -81,7 +86,7 @@ export function createBunkBedArchetype(
   ) => ({
     part: "post-1",
     align: { y: "min" } as const,
-    offset: { x: (POST - RUNG) / 2, y, z: -build.guardGap },
+    offset: { x: difference<never>(postHalf, rungRadius), y, z: scaled<never>(-1, build.guardGap) },
   });
   const rungs: IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, IBedInputs.Dimension> = {
     parts: ["rung"],
@@ -95,7 +100,7 @@ export function createBunkBedArchetype(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         aperture: RUNG,
-        length: build.guardGap - POST / 2,
+        length: rungLength,
       },
     ]),
     at: stile(0),
@@ -149,7 +154,7 @@ export function createBunkBedArchetype(
         id: "ladder",
         shape: {
           type: "strut",
-          radius: RUNG / 2,
+          radius: rungRadius,
           from: stile(0),
           to: stile(guard),
         },
@@ -160,9 +165,9 @@ export function createBunkBedArchetype(
         id: "rung",
         shape: {
           type: "strut",
-          radius: RUNG / 2,
+          radius: rungRadius,
           from: { part: null },
-          to: { part: null, offset: { z: build.guardGap - POST / 2 } },
+          to: { part: null, offset: { z: rungLength } },
         },
         color: colors.frame,
         surface: "wood",
@@ -171,9 +176,9 @@ export function createBunkBedArchetype(
     repeats: [rungs],
     // The guard rails end in the middles of their posts, and the ladder holds its rungs.
     fits: [
-      { parts: ["guard-left", "post-2", "post-4"], depth: POST / 2 },
-      { parts: ["guard-right", "post-3"], depth: POST / 2 },
-      { parts: ["guard-right", "ladder", "rung"], depth: larger(BAR / 2, RUNG / 2) },
+      { parts: ["guard-left", "post-2", "post-4"], depth: postHalf },
+      { parts: ["guard-right", "post-3"], depth: postHalf },
+      { parts: ["guard-right", "ladder", "rung"], depth: larger(barRadius, rungRadius) },
     ],
     connections: [
       ...BED_CORNERS.map(
@@ -183,8 +188,8 @@ export function createBunkBedArchetype(
           parent: {
             part: null,
             offset: {
-              x: { operator: "*", left: 0.5 * sx, right: overallWidth },
-              z: { operator: "*", left: 0.5 * sz, right: overallLength },
+              x: { operator: "*", left: scaled<never>(0.5, sx), right: overallWidth },
+              z: { operator: "*", left: scaled<never>(0.5, sz), right: overallLength },
             },
           },
           child: { part: `post-${k}`, align: { x, y: "min", z } },

@@ -8,6 +8,7 @@ import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMov
 import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAxis";
 import type { IAutoMovieViewAxisJet } from "../../../geometry/loft/IAutoMovieViewAxisJet";
 import { AutoMovieGeometryViewAxisJet } from "../../../geometry/surface/AutoMovieGeometryViewAxisJet";
+import { readNaturalSpline } from "../../curve-interpolation/readNaturalSpline";
 
 /**
  * Level plane at each world height, its origin on a horizontal path.
@@ -22,10 +23,15 @@ export function level(
   function spline(
     knots: readonly IAutoMovieViewAxis.IAxisKnot1[],
   ): IAutoMovieNaturalCubicSpline {
-    return AutoMovieGeometryNaturalSpline.create(
-      knots.map((k: IAutoMovieViewAxis.IAxisKnot1): number => k.station),
-      knots.map((k: IAutoMovieViewAxis.IAxisKnot1): number => k.value),
-    );
+    const n: number = knots.length;
+    const stations: number[] = new Array<number>(n);
+    const values: number[] = new Array<number>(n);
+    for (let i: number = 0; i < n; ++i) {
+      const knot: IAutoMovieViewAxis.IAxisKnot1 = knots[i]!;
+      stations[i] = knot.station;
+      values[i] = knot.value;
+    }
+    return AutoMovieGeometryNaturalSpline.create(stations, values);
   }
   const sx: IAutoMovieNaturalCubicSpline = spline(x);
   const sz: IAutoMovieNaturalCubicSpline = spline(z);
@@ -46,19 +52,17 @@ export function level(
       station: number,
       parameter?: IAutoMovieConstructionOutlineParameter,
     ): IAutoMovieViewAxisJet.IJet | null => {
-      const dx: [number, number] = AutoMovieGeometryNaturalSpline.derivative(
-        sx,
-        station,
-      );
-      const dz: [number, number] = AutoMovieGeometryNaturalSpline.derivative(
-        sz,
-        station,
-      );
+      const rx: [number, number, number] = readNaturalSpline(sx, station);
+      const rz: [number, number, number] = readNaturalSpline(sz, station);
       return AutoMovieGeometryViewAxisJet.parameter(
         AutoMovieGeometryViewAxisJet.fixed(
-          at(station),
-          [dx[0], 1, dz[0]],
-          [dx[1], 0, dz[1]],
+          {
+            origin: [rx[0], station, rz[0]],
+            u: [1, 0, 0],
+            v: [0, 0, 1],
+          },
+          [rx[1], 1, rz[1]],
+          [rx[2], 0, rz[2]],
         ),
         parameter,
         station,

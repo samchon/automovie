@@ -21,6 +21,7 @@ import type { IAutoMovieGeneratorInputs } from "./IAutoMovieGeneratorInputs";
  *     }
  */
 export interface IAutoMovieModelProductSubjects {
+  readonly rollingBands: "part-model";
   readonly anthropometry: "human";
   readonly tailorMeasurements: "human";
   readonly bodySections: "human";

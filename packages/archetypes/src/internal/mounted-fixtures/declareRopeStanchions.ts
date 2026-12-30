@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { AutoMovieArchetypeRopeStanchions } from "../../models/architecture/structure/AutoMovieArchetypeRopeStanchions";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -14,6 +15,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
 import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
+import { saggingRope } from "./saggingRope";
 import type { ObstacleDimension } from "./ObstacleDimension";
 
 /**
@@ -48,6 +50,7 @@ export function declareRopeStanchions(
   const sag = quantity<Dimension>("sag");
   return {
     type: "model",
+    rig: { symmetries: sidesAlike([["leftPost", "rightPost"], ["leftEnd", "rightEnd"]]) },
     location: params.location,
     id: params.id ?? "ropeAndPosts",
     name: "rope and posts",
@@ -104,11 +107,7 @@ export function declareRopeStanchions(
               radius: scaled(0.5, ropeDiameter),
               round: true,
               // Measured from its lowest place, which stands in the middle.
-              points: [
-                { x: scaled(-0.5, run), y: sag, z: 0 },
-                { bow: { x: 0, y: scaled(-1, sag) } },
-                { x: scaled(0.5, run), y: sag, z: 0 },
-              ],
+              points: saggingRope(run, sag),
             }
           : {
               type: "strut",
@@ -227,4 +226,4 @@ export function declareRopeStanchions(
 type Dimension = ObstacleDimension;
 
 /** The nearly level middle of a hanging rope that a hand takes, as a share of its run. */
-const LEVEL: number = 1 / 9;
+const LEVEL: IAutoMovieModelDeclaration.IArithmetic<never> = { operator: "/", left: 1, right: 9 };

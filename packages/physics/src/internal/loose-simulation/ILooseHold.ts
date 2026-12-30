@@ -27,6 +27,9 @@ export interface ILooseHold {
    */
   readonly gap?: number;
 
+  /** The gap joins two touching surfaces at their local contact radii. */
+  readonly contactGap?: true;
+
   /**
    * Places through which a way leads from the first end to the second one. With this list, also with an empty
    * one, the hold keeps that way from becoming longer than a length. Its only row then bounds the length of the

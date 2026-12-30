@@ -2,6 +2,7 @@ import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geome
 import type { IAutoMovieHumanFace, IAutoMovieMeshMorphTarget } from "@automovie/interface";
 
 import type { IHumanLipSeal } from "./IHumanLipSeal";
+import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
 
 /** What the mouth's own correctives read (`prepareHumanMouthTargets`). */
 export interface IHumanMouthTargetInput {
@@ -61,6 +62,9 @@ export interface IHumanMouthTargetInput {
       ) => IPosed;
     };
   };
+
+  /** Optional sub-stage profiler for lip parting, closure and jaw refinement. */
+  onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
 }
 
 interface IPosed {

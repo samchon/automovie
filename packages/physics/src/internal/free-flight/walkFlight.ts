@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
+import { upperSum } from "../clearance/upperSum";
 import { findRise } from "../influence/findRise";
 import { standsWithin } from "../loose-simulation/standsWithin";
 import type { IFlightCase } from "./IFlightCase";
@@ -24,6 +25,7 @@ import { rideSolid } from "./rideSolid";
 import { rollBall } from "./rollBall";
 import { slowFlight } from "./slowFlight";
 import { stepFreely } from "./stepFreely";
+import { writeBallBox } from "./writeBallBox";
 import { writeFlightPieces } from "./writeFlightPieces";
 import { writeRoot } from "./writeRoot";
 
@@ -106,14 +108,20 @@ export function walkFlight(
     else stretches.push({ kind, solid, interval: { start: now, end: to } });
   };
   let placed: Float64Array | undefined;
+  let placedAt: number | undefined;
   let at: Float64Array | undefined;
   const readNow = (solid: number): IFlightTouch => {
-    if (!placed || at !== state) {
+    if (!placed || at !== state || placedAt !== now) {
       placed = writeRoot(body, now, state, 1);
       at = state;
+      placedAt = now;
     }
     return readGap(given, placed, solid, now);
   };
+  function apart(read: IFlightTouch): boolean {
+    return (read.projected ? read.upper ?? read.gap : read.lower ?? read.gap) > near;
+  }
+  let force: Float64Array | undefined;
   /** Whether a ball that leaves a touch so slowly comes back before it is away by more than the error. */
   const settles = (
     { solid, second, normal: [nx, ny, nz] }: IFlightTouch,
@@ -124,15 +132,17 @@ export function walkFlight(
     const [x, y, z] = readPassing(solids[solid], second, own);
     const leave: number = x * nx + y * ny + z * nz;
     const { outside } = current;
-    const force: Float64Array = new Float64Array(6);
-    if (outside) outside.read(second, writeRoot(body, second, own, 1), force);
-    const share: number = outside ? 1 / mass : 0;
-    const pull: number = -((gravity.x +
-      share * force[0]) * nx +
-      (gravity.y +
-      share * force[1]) * ny +
-      (gravity.z +
-      share * force[2]) * nz);
+    let ax = gravity.x, ay = gravity.y, az = gravity.z;
+    if (outside) {
+      if (force) force.fill(0);
+      else force = new Float64Array(6);
+      outside.read(second, writeRoot(body, second, own, 1), force);
+      const share = 1 / mass;
+      ax += share * force[0]!;
+      ay += share * force[1]!;
+      az += share * force[2]!;
+    }
+    const pull = -(ax * nx + ay * ny + az * nz);
     return pull > 0 &&
       (leave *
         (either ? Math.abs(leave) : Math.max(0, leave))) / (2 *
@@ -142,42 +152,33 @@ export function walkFlight(
   const meets: readonly number[] = given.links && end > start
     ? given.meets
     : [];
-  // Precompute world bounding spheres once for solids that remain stationary across `[start, end]`.
-  const staticSpheres: Float64Array | null = given.links && meets.length > 0
-    ? new Float64Array(4 * solids.length)
+  // Keep stationary bounds across all arcs. Moving and unbounded solids
+  // retain the whole space and go through the contact search.
+  const staticBoxes: Float64Array | null = given.links && meets.length > 0
+    ? new Float64Array(6 * solids.length)
     : null;
-  if (staticSpheres !== null && given.links) {
-    staticSpheres.fill(-1);
+  if (staticBoxes !== null && given.links) {
     const solidPose: Float64Array = new Float64Array(7);
+    const offset = new Float64Array(3);
+    const { balls } = given.links;
     for (const solid of meets) {
-      if (!standsWithin(solids[solid]!, start, end, "right")) continue;
       const base: number = 4 * (solid + 1);
-      const sr: number = given.links.balls[base + 3]!;
-      if (sr < Infinity) {
-        placeMove(solids[solid]!, start, solidPose, 0);
-        const lx: number = given.links.balls[base]!;
-        const ly: number = given.links.balls[base + 1]!;
-        const lz: number = given.links.balls[base + 2]!;
-        const qx: number = solidPose[3]!;
-        const qy: number = solidPose[4]!;
-        const qz: number = solidPose[5]!;
-        const qw: number = solidPose[6]!;
-        const tx: number = 2 * (qy * lz - qz * ly);
-        const ty: number = 2 * (qz * lx - qx * lz);
-        const tz: number = 2 * (qx * ly - qy * lx);
-        const outBase: number = 4 * solid;
-        staticSpheres[outBase] = solidPose[0]! + lx + qw * tx + (qy * tz - qz * ty);
-        staticSpheres[outBase + 1] = solidPose[1]! + ly + qw * ty + (qz * tx - qx * tz);
-        staticSpheres[outBase + 2] = solidPose[2]! + lz + qw * tz + (qx * ty - qy * tx);
-        staticSpheres[outBase + 3] = sr;
+      const box = 6 * solid;
+      const radius = balls[base + 3]!;
+      if (radius === Infinity || !standsWithin(solids[solid]!, start, end, "right")) {
+        staticBoxes.fill(-Infinity, box, box + 3);
+        staticBoxes.fill(Infinity, box + 3, box + 6);
+        continue;
       }
+      placeMove(solids[solid]!, start, solidPose, 0);
+      writeBallBox(solidPose, 0, balls, base, radius, offset, staticBoxes, box);
     }
   }
   for (const solid of meets) {
     const read: IFlightTouch = readNow(solid);
-    if (read.gap > near) continue;
+    if (apart(read)) continue;
     const { response, keeps } = solids[solid];
-    if (response === null && keeps && read.gap < -near) {
+    if (response === null && keeps && (read.projected ? read.lower ?? read.gap : read.upper ?? read.gap) < -near) {
       // It begins inside, so it is slowed from the begin on.
       need("mass");
       passed.add(solid);
@@ -185,7 +186,8 @@ export function walkFlight(
     }
     // A ball that lies still on a surface, or moves along it, is borne by it.
     if (
-      ball !== null && support < 0 && keeps && response !== null && response !== "sticks" && Math.abs(read.gap) <= distance
+      ball !== null && support < 0 && keeps && response !== null && response !== "sticks"
+      && (read.lower ?? read.gap) >= -distance && (read.upper ?? read.gap) <= distance
       && settles(read, state, true)
     )
       support = solid;
@@ -304,32 +306,29 @@ export function walkFlight(
         if (out && out.second < last)
           [last, left, gives] = [out.second, solid, null];
       }
-      if (meets.length > (ride >= 0 ? 1 : 0)) {
+      let first = 0;
+      while (first < meets.length &&
+        (meets[first] === ride || meets[first] === support || passed.has(meets[first]!)))
+        ++first;
+      if (first < meets.length) {
         const sweep = prepareFlightSweep(current, way, now, last);
         let wayBox: Float64Array | null = null;
-        if (way.bound) {
-          const reach = sweep.reach + near;
-          if (reach < Infinity) {
-            wayBox = new Float64Array(6);
-            way.bound(now, last, reach, wayBox);
-          }
+        const reach = upperSum(sweep.reach, near);
+        if (way.bound && reach < Infinity) {
+          wayBox = new Float64Array(6);
+          way.bound(now, last, reach, wayBox);
         }
-        for (const solid of meets) {
+        for (let index = first; index < meets.length; ++index) {
+          const solid = meets[index]!;
           if (solid === ride || passed.has(solid) || solid === support) continue;
-          if (wayBox !== null && staticSpheres !== null) {
-            const outBase: number = 4 * solid;
-            const sr: number = staticSpheres[outBase + 3]!;
-            if (sr >= 0) {
-              const cx: number = staticSpheres[outBase]!;
-              const cy: number = staticSpheres[outBase + 1]!;
-              const cz: number = staticSpheres[outBase + 2]!;
-              if (
-                wayBox[3]! < cx - sr || wayBox[0]! > cx + sr ||
-                wayBox[4]! < cy - sr || wayBox[1]! > cy + sr ||
-                wayBox[5]! < cz - sr || wayBox[2]! > cz + sr
-              )
-                continue;
-            }
+          if (wayBox !== null && staticBoxes !== null) {
+            const box = 6 * solid;
+            if (
+              wayBox[3]! < staticBoxes[box]! || wayBox[0]! > staticBoxes[box + 3]! ||
+              wayBox[4]! < staticBoxes[box + 1]! || wayBox[1]! > staticBoxes[box + 4]! ||
+              wayBox[5]! < staticBoxes[box + 2]! || wayBox[2]! > staticBoxes[box + 5]!
+            )
+              continue;
           }
           const met: IFlightTouch | null = findMeeting(
             current,
@@ -344,7 +343,7 @@ export function walkFlight(
           if (met && (met.second < last || !touch)) {
             [last, touch, left, gives] = [met.second, met, -1, null];
             if (wayBox !== null && way.bound)
-              way.bound(now, last, sweep.reach + near, wayBox);
+              way.bound(now, last, reach, wayBox);
           }
         }
       }
@@ -374,7 +373,7 @@ export function walkFlight(
     }
     if (now < end)
       for (const solid of [...held.keys()])
-        if (solid !== touch?.solid && readNow(solid).gap > near)
+        if (solid !== touch?.solid && apart(readNow(solid)))
           held.delete(solid);
 
     if (gives !== null) {

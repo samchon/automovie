@@ -1,6 +1,7 @@
 import type {
   IAutoMovieInstantNamed,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
@@ -8,6 +9,7 @@ import { brought } from "../../../internal/statement/brought";
 import { comes } from "../../../internal/statement/comes";
 import { labelled } from "../../../internal/statement/labelled";
 import { returned } from "../../../internal/statement/returned";
+import { sharedNumber } from "../../../internal/statement/sharedNumber";
 import { stood } from "../../../internal/statement/stood";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionBend } from "../../../primitives/act/IAutoMovieMotionBend";
@@ -46,8 +48,16 @@ export namespace AutoMovieMotionGesture {
      */
     readonly shakes: readonly Omit<AutoMovieMotionPosture.ILayOver, keyof IAutoMovieMotionStart | "lasts">[];
 
-    /** How long it stands. 0, it only passes, and then nothing can lie over it. */
+    /** How long it stands. 0, it is left as it is reached, and then nothing can lie over it. */
     readonly lasts: AutoMovieMotionWhen;
+
+    /**
+     * Share of the approach to this stroke that can begin before the previous stroke is reached,
+     * from 0 to one half. A positive share lets a joint keep moving through a stroke of zero
+     * duration. Holds and reversals still stop it. A place can state its own `approach.overlap`.
+     * Absent, 0.
+     */
+    readonly overlap?: IAutoMovieStagingNumber;
   }
 
   /** Strokes in turn, and the way back. */
@@ -119,10 +129,13 @@ export namespace AutoMovieMotionGesture {
   /** What one stroke states. */
   function shown(
     { location }: IAutoMovieMotionStart,
-    { places, shape, shakes, lasts }: IStroke,
+    { places, shape, shakes, lasts, overlap }: IStroke,
     index: number,
     from: IAutoMovieInstantNamed,
   ): readonly StatementDraft[] {
+    const early = overlap === undefined ? {} : {
+      overlap: sharedNumber(`@Gesture/overlap${index}`, overlap),
+    };
     const arrives: IAutoMovieInstantNamed = at(`stroke${index}`);
     // An interval has a length, so what only passes is asked for at its moment.
     const stays: AutoMovieMotionWhen = lasts === 0 ? 0 : at(`left${index}`);
@@ -131,8 +144,8 @@ export namespace AutoMovieMotionGesture {
       ...places.map((
         place: IStroke["places"][number],
         order: number,
-      ): StatementDraft => brought(`places${index}x${order}`, location, from, { ...place, arrives }, stays)),
-      ...(first === undefined ? [] : [AutoMovieMotionPosture.show({ id: `shape${index}`, location, from, bends: [first, ...others], arrives, lasts: stays })]),
+      ): StatementDraft => brought(`places${index}x${order}`, location, from, { ...place, arrives, approach: { ...early, ...place.approach } }, stays)),
+      ...(first === undefined ? [] : [AutoMovieMotionPosture.show({ id: `shape${index}`, location, from, bends: [first, ...others], arrives, lasts: stays, approach: early })]),
       ...shakes.map((
         shake: IStroke["shakes"][number],
         order: number,

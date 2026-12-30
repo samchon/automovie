@@ -9,6 +9,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { findPieces } from "../pose-joining/findPieces";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { ILocked } from "./ILocked";
+import { jointRows } from "./jointRows";
 import { tiedToLocked } from "./tiedToLocked";
 
 /**
@@ -26,10 +27,12 @@ import { tiedToLocked } from "./tiedToLocked";
  *   for. Never one of which a single pose is known, since a later knot would move the value.
  */
 export function holdLocks(
-  { staging, schedule, opened }: Pick<ITimed, "staging" | "schedule" | "opened">,
+  timed: Pick<ITimed, "staging" | "schedule" | "opened" | "jointIndex">,
   settled: readonly IAutoMovieResolvedPieces[],
 ): readonly ILocked[] {
-  const asked = staging.statements.flatMap((resolved, statement) => {
+  const { staging, schedule, opened } = timed;
+  const asked = jointRows(timed).locks.flatMap((statement) => {
+    const resolved = staging.statements[statement]!;
     if (resolved.statement.type !== "lock") return [];
     const whole: IAutoMovieMotionInterval = statementInterval(
       staging,
@@ -40,15 +43,14 @@ export function holdLocks(
       ? [whole]
       : (opened.get(statement) ?? []);
     // The remaining references are read by the predicate alone.
-    const named = resolved.coordinates.slice(0, resolved.statement.coordinates.length);
-    const bodies: ReadonlySet<number> = new Set(named.map(({ body }) => body));
-    return [...bodies].flatMap((body) => {
+    const bodies = new Map<number, number[]>();
+    for (const use of resolved.coordinates.slice(0, resolved.statement.coordinates.length)) {
+      let own = bodies.get(use.body);
+      if (!own) bodies.set(use.body, own = []);
+      for (const coordinate of use.coordinates) own.push(coordinate);
+    }
+    return [...bodies].flatMap(([body, coordinates]) => {
       const { from, to } = staging.bodies[body]!;
-      const coordinates: readonly number[] = named.filter((
-        use,
-      ) => use.body === body).flatMap(
-        (use) => Array.from(use.coordinates),
-      );
       return times.flatMap((time) => {
         const start: number = Math.max(
           whole.start,
@@ -67,32 +69,31 @@ export function holdLocks(
   );
 
   const locked: ILocked[] = [];
+  const find = asked.length > 1 ? findPieces.prepare(settled).at : undefined;
   const byBody = new Map<number, Map<number, ILocked>>();
   const ends = new Map<number, Map<number, number>>();
   for (const { statement, body, coordinates, interval } of asked) {
-    const pieces: IAutoMovieResolvedPieces | null = findPieces(
-      settled,
-      body,
-      interval.start,
-      "left",
-    );
+    const pieces = find
+      ? find(body, interval.start, "left")
+      : findPieces(settled, body, interval.start, "left");
     // The step of this body has not come yet, so nobody knows its values.
     if (pieces === null) continue;
     const { start } = interval;
+    const named = new Set(coordinates);
+    const { rig } = staging.bodies[body]!;
     const values: Float64Array = pieces.still.slice();
     const rates: Float64Array = new Float64Array(values.length);
     // A body that begins together with the lock has its values on the right side alone.
     const side: "left" | "right" = pieces.interval.start < start
       ? "left"
       : "right";
-    pieces.coordinates.forEach((
-      curve: IAutoMovieStagedCurve | null,
-      coordinate: number,
-    ): void => {
+    // A coupled follower may stand only on part of its leader's range.
+    // Keep the whole pose for that decision, including all incoming rates.
+    for (const coordinate of rig.couplings.length ? pieces.coordinates.keys() : named) {
+      const curve: IAutoMovieStagedCurve | null = pieces.coordinates[coordinate]!;
       if (curve !== null)
         AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, start, side, values, rates, coordinate);
-    });
-    const { rig } = staging.bodies[body]!;
+    }
     // What an earlier lock holds here counts for the couplings and for the value.
     let active = byBody.get(body);
     if (!active) byBody.set(body, active = new Map());
@@ -107,7 +108,6 @@ export function holdLocks(
     if (!explicit) ends.set(body, explicit = new Map());
     for (const [coordinate, end] of explicit)
       if (end <= start) explicit.delete(coordinate);
-    const named = new Set(coordinates);
     for (const coordinate of named)
       explicit.set(coordinate, Math.max(interval.end, explicit.get(coordinate) ?? start));
 

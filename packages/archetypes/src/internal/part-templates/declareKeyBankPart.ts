@@ -1,9 +1,6 @@
 import type {
   IAutoMoviePartAssembly,
-  IAutoMoviePartFixed,
   IAutoMoviePartPort,
-  IAutoMoviePartRef,
-  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
@@ -27,17 +24,33 @@ export function declareKeyBankPart(
     bedPorts[slot] = partPort([x, y, z], "support");
     return { ...copy, at: A.ref("bed", slot) };
   });
-  const uses: Record<string, IAutoMoviePartUse> = {};
-  const joins: Record<string, IAutoMoviePartFixed> = {};
-  const controls: Record<string, IAutoMoviePartRef> = {};
-  const sites: Record<string, IAutoMoviePartRef> = {};
+  const pedals: IAutoMoviePartAssembly.IVariant[] = [];
   for (const { name, x, y, z, part } of params.pedals ?? []) {
     const mount = `pedalMount:${name}`;
     bedPorts[mount] = partPort([x, y, z], "support");
-    uses[name] = asPartUse(part);
-    joins[`pedal:${name}`] = A.fixed(A.ref("bed", mount), A.ref(name, "base"));
-    controls[name] = A.ref(name, "depress");
-    sites[name] = A.ref(name, "push");
+    const use = asPartUse(part);
+    const demand = use.slot?.demand;
+    // Separate rows keep collisions with the bed, keys and other pedals visible to the compiler.
+    pedals.push({
+      when: [],
+      uses: {
+        [name]: {
+          ...use,
+          slot: {
+            ...use.slot,
+            demand: {
+              ...demand,
+              mount: "base",
+              controls: { ...demand?.controls, depress: { unit: "degrees" } },
+              sites: { push: {}, ...demand?.sites },
+            },
+          },
+        },
+      },
+      joins: { [`pedal:${name}`]: A.fixed(A.ref("bed", mount), A.ref(name, "base")) },
+      controls: { [name]: A.ref(name, "depress") },
+      sites: { [name]: A.ref(name, "push") },
+    });
   }
   const field = Field.part({
     base: "bed",
@@ -54,12 +67,7 @@ export function declareKeyBankPart(
       ...(params.totalKg !== undefined ? { totalKg: params.totalKg } : {}),
     },
   });
-  if (!params.pedals?.length) return field;
-  return A.assemble({
-    ...field,
-    uses: { ...field.uses, ...uses },
-    joins: { ...field.joins, ...joins },
-    controls: { ...field.controls, ...controls },
-    sites: { ...field.sites, ...sites },
-  });
+  return pedals.length === 0
+    ? field
+    : A.assemble({ ...field, variants: [...(field.variants ?? []), ...pedals] });
 }

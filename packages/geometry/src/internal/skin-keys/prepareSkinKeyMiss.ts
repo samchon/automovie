@@ -32,13 +32,14 @@ export function prepareSkinKeyMiss(
     const a: ArrayLike<number> = from.corrected;
     const b: ArrayLike<number> = to.corrected;
     const c: ArrayLike<number> = solved.corrected;
-    if (a.length !== 0)
+    const corrected = a.length !== 0 || b.length !== 0 || c.length !== 0;
+    if (corrected)
       for (let i: number = 0; i < reach.length; ++i) {
         const at: number = 3 * reach[i]!;
         const e: number = 3 * i;
-        off[at] = p * a[e]! + q * b[e]! - r * c[e]!;
-        off[at + 1] = p * a[e + 1]! + q * b[e + 1]! - r * c[e + 1]!;
-        off[at + 2] = p * a[e + 2]! + q * b[e + 2]! - r * c[e + 2]!;
+        off[at] = p * (a[e] ?? 0) + q * (b[e] ?? 0) - r * (c[e] ?? 0);
+        off[at + 1] = p * (a[e + 1] ?? 0) + q * (b[e + 1] ?? 0) - r * (c[e + 1] ?? 0);
+        off[at + 2] = p * (a[e + 2] ?? 0) + q * (b[e + 2] ?? 0) - r * (c[e + 2] ?? 0);
       }
     const pressed = [
       [from, 1 - share],
@@ -53,7 +54,7 @@ export function prepareSkinKeyMiss(
         }
     let square = 0;
     let extreme = 0;
-    if (a.length !== 0) measure(reach);
+    if (corrected) measure(reach);
     for (const [{ vertices }] of pressed) measure(vertices);
     return Math.max(Math.sqrt(square), extreme);
 

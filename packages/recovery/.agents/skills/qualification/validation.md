@@ -1,6 +1,6 @@
 # Validate a fit
 
-Check each claim independently of the cost that produced the fit. Convergence proves only that the solver stopped.
+Check each claim independently of the cost that produced the fit. Treat convergence only as a stopping condition.
 
 Never tune a seed, weight or threshold to one photo or object. Correct the camera or shape model or identify the missing evidence. Check the change on independent observations.
 

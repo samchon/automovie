@@ -5,6 +5,8 @@ import type { ILooseCase } from "./ILooseCase";
 /** A pair of which nothing can be read is so far apart that nothing happens between both. */
 const FAR: AutoMoviePhysicsClearanceReading.IReading = {
   distance: Infinity,
+  near: Infinity,
+  far: Infinity,
   exact: false,
   pointA: { x: 0, y: 0, z: 0 },
   pointB: { x: 0, y: 0, z: 0 },

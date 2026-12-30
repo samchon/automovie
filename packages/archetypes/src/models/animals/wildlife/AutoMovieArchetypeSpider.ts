@@ -113,7 +113,7 @@ export namespace AutoMovieArchetypeSpider {
   /** Parameters for the pure declarative spider part template. */
   export interface IPartParams {
     readonly length?: PartMeasure;
-    readonly massKg?: number;
+    readonly massKg?: PartMeasure;
     readonly legPairs?: number;
     readonly material?: string;
     readonly drawing?: IAutoMoviePartLeaf["drawing"];

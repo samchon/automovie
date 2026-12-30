@@ -23,8 +23,8 @@ export function declareExerciseBallPart({
   massKg = 1.2,
   material = "plastic",
   color = EXERCISE_BALL_COLORS[fill],
-  drawing = dressOf(EXERCISE_BALL_DRESSES[fill], "ball"),
   squeeze,
+  drawing = squeeze === undefined ? dressOf(EXERCISE_BALL_DRESSES[fill], "ball") : undefined,
   rebound,
   ...traits
 }: AutoMovieArchetypeExerciseBall.IPartParams = {}): IAutoMoviePartAssembly {
@@ -43,7 +43,7 @@ export function declareExerciseBallPart({
     material,
     hollow: fill === "air",
     color,
-    drawing: squeeze === undefined ? drawing : undefined,
+    drawing,
     sites: {
       leftGrip: palm(PART_FRAMES.Y_TO_POS_X),
       rightGrip: palm(PART_FRAMES.Y_TO_NEG_X),

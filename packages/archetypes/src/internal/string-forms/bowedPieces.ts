@@ -4,7 +4,6 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { roundedOutline } from "../device-parts/roundedOutline";
 import type { IObjectPart } from "../object-parts/IObjectPart";
-import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
@@ -55,16 +54,16 @@ export function bowedPieces(input: IBowedPieces): IBowedResult {
   const { bodyLength, waist, depth, stop, neckLength, neckWidth, neckDepth } = size;
   const { boardThickness, boardLength, bridgeHeight, spacing, nutSpacing, pegboxLength } = size;
   const place = lay.at(0, 0, 0);
-  const turn: IObjectPart.Turn = lay.turn();
-  const share = (value: number): Measure => times(value, bodyLength);
-  const alongNeck = (value: number): Measure => plus(bodyLength, times(value, neckLength));
-  const wide = (value: number): Measure => times(value, neckWidth);
+  const turn: IObjectPart.Turn = lay.turn;
+  const share = (value: Measure): Measure => times(value, bodyLength);
+  const alongNeck = (value: Measure): Measure => plus(bodyLength, times(value, neckLength));
+  const wide = (value: Measure): Measure => times(value, neckWidth);
   const front: Measure = times(0.5, depth);
   /** A height off the belly, in bridge heights. */
-  const off = (value: number): Measure => plus(front, times(value, bridgeHeight));
+  const off = (value: Measure): Measure => plus(front, times(value, bridgeHeight));
   const plank: Measure = times(plate, depth);
   const bridgeY: Measure = less(bodyLength, stop);
-  const stringRadius: Measure = times(size.string / 2, spacing);
+  const stringRadius: Measure = times(times(0.5, size.string), spacing);
 
   /** The board's face where it meets the nut. */
   const nutFoot: Measure = off(form.boardRise);
@@ -78,7 +77,7 @@ export function bowedPieces(input: IBowedPieces): IBowedResult {
   const neckHalf: Measure = times(0.5, neckDepth);
   /** Middle of the neck behind the board, this far below the nut. */
   const neckZ = (below: Measure): Measure => less(face(below), plus(boardThickness, neckHalf));
-  const nutTop: Measure = off(form.boardRise + form.nutRise);
+  const nutTop: Measure = off(plus(form.boardRise, form.nutRise));
   const nutEnd: Measure = plus(alongNeck(1), wide(form.nutLength));
   const nutThick: Measure = plus(boardThickness, times(form.nutRise, bridgeHeight));
   /** Middle of the pegbox this far beyond the nut, from which it leans back. */
@@ -97,11 +96,11 @@ export function bowedPieces(input: IBowedPieces): IBowedResult {
   const hole: readonly [Measure, Measure, Measure] = [
     times(soundHole.width, waist),
     share(soundHole.length),
-    times(form.soundHoleCorner * soundHole.width, waist),
+    times(times(form.soundHoleCorner, soundHole.width), waist),
   ];
   const opening = (side: 1 | -1) =>
-    roundedOutline<string>(...hole, { x: times(soundHole.across * side, waist), y: bridgeY });
-  const ribs: Measure = times(1 - 2 * plate, depth);
+    roundedOutline<string>(...hole, { x: times(times(soundHole.across, side), waist), y: bridgeY });
+  const ribs: Measure = times(less(1, times(2, plate)), depth);
   const backShape = { type: "extrusion", outer: outline(1), depth: plank } as const;
   const bellyShape = { ...backShape, holes: [opening(1), opening(-1)] } as const;
   const sheet = (z: Measure) => ({ at: lay.at(0, 0, z), turn });
@@ -109,12 +108,12 @@ export function bowedPieces(input: IBowedPieces): IBowedResult {
     rodPiece(wide(radius!), wide(width!), {
       ...WOODS.maple,
       at: scroll,
-      turn: lay.turn(OBJECT_TURNS.Y_TO_POS_X_ROLL),
+      facing: { out: lay.vector(1, 0, 0), along: lay.vector(0, -1, 0) },
     }),
   );
   const gut: Measure = times(form.tailGut, stringRadius);
   const { lower, upper } = tailpiece;
-  const bend = lay.at(0, share(-form.tailGutBend[0]), times(form.tailGutBend[1], front));
+  const bend = lay.at(0, share(times(-1, form.tailGutBend[0])), times(form.tailGutBend[1], front));
   const pieces: Record<string, IObjectPart.IPiece> = {
     body: {
       matter: "wood",
@@ -130,13 +129,13 @@ export function bowedPieces(input: IBowedPieces): IBowedResult {
     },
     back: {
       ...WOODS.maple,
-      ...sheet(times((plate - 1) / 2, depth)),
+      ...sheet(times(times(0.5, less(plate, 1)), depth)),
       shape: backShape,
       drawing: drawPlate<string>(backShape, false),
     },
     belly: {
       ...WOODS.spruce,
-      ...sheet(times((1 - plate) / 2, depth)),
+      ...sheet(times(times(0.5, less(1, plate)), depth)),
       shape: bellyShape,
       drawing: drawPlate<string>(bellyShape, true),
     },
@@ -156,7 +155,7 @@ export function bowedPieces(input: IBowedPieces): IBowedResult {
         {
           at: alongNeck(form.heelTop),
           half: [wide(0.5), neckHalf],
-          middle: neckZ(times(1 - form.heelTop, neckLength)),
+          middle: neckZ(times(less(1, form.heelTop), neckLength)),
         },
       ],
       { ...level, ...WOODS.maple, carving: carved.roundedBack },
@@ -165,7 +164,7 @@ export function bowedPieces(input: IBowedPieces): IBowedResult {
       "xz",
       [
         { at: bodyLength, half: [wide(0.5), neckHalf], middle: neckZ(neckLength) },
-        { at: alongNeck(1), half: [wide(form.neckAtNut / 2), neckHalf], middle: neckZ(0) },
+        { at: alongNeck(1), half: [wide(times(0.5, form.neckAtNut)), neckHalf], middle: neckZ(0) },
       ],
       { ...level, ...WOODS.maple, carving: carved.roundedBack },
     ),
@@ -174,7 +173,7 @@ export function bowedPieces(input: IBowedPieces): IBowedResult {
       [
         {
           at: less(alongNeck(1), boardLength),
-          half: [wide(size.flare / 2), times(0.5, boardThickness)],
+          half: [wide(times(0.5, size.flare)), times(0.5, boardThickness)],
           middle: board(boardLength),
         },
         { at: alongNeck(1), half: [wide(0.5), times(0.5, boardThickness)], middle: board(0) },
@@ -185,7 +184,7 @@ export function bowedPieces(input: IBowedPieces): IBowedResult {
       ...WOODS.ebony,
       at: lay.at(
         0,
-        plus(alongNeck(1), wide(form.nutLength / 2)),
+        plus(alongNeck(1), wide(times(0.5, form.nutLength))),
         less(nutTop, times(0.5, nutThick)),
       ),
       turn,
@@ -193,10 +192,10 @@ export function bowedPieces(input: IBowedPieces): IBowedResult {
     pegbox: sectionLoft(
       "xz",
       [
-        { at: alongNeck(1), half: [wide(form.neckAtNut / 2), neckHalf], middle: neckZ(0) },
+        { at: alongNeck(1), half: [wide(times(0.5, form.neckAtNut)), neckHalf], middle: neckZ(0) },
         {
           at: pegboxEnd,
-          half: [wide(form.pegboxTip[0] / 2), wide(form.pegboxTip[1] / 2)],
+          half: [wide(times(0.5, form.pegboxTip[0])), wide(times(0.5, form.pegboxTip[1]))],
           middle: pegboxZ(pegboxLength),
         },
       ],
@@ -209,35 +208,38 @@ export function bowedPieces(input: IBowedPieces): IBowedResult {
       bridge.map((row, index) => ({
         // The strings lie in its upper edge.
         at: index === bridge.length - 1 ? bridgeTop : off(row.up),
-        half: [times(row.wide / 2, spacing), times(row.thick / 2, bridgeHeight)],
+        half: [times(times(0.5, row.wide), spacing), times(times(0.5, row.thick), bridgeHeight)],
         middle: bridgeY,
       })),
-      { ...level, ...WOODS.maple, chamfer: 2 * form.bridgeChamfer, carving: drawBridge },
+      { ...level, ...WOODS.maple, chamfer: times(2, form.bridgeChamfer), carving: drawBridge },
     ),
     tailpiece: sectionLoft(
       "xz",
       [
-        { at: share(lower.up), half: [times(lower.wide / 2, spacing), plank], middle: off(lower.off) },
-        { at: share(upper.up), half: [times(upper.wide / 2, spacing), plank], middle: off(upper.off) },
+        { at: share(lower.up), half: [times(times(0.5, lower.wide), spacing), plank], middle: off(lower.off) },
+        { at: share(upper.up), half: [times(times(0.5, upper.wide), spacing), plank], middle: off(upper.off) },
       ],
       { ...level, ...WOODS.ebony, carving: carved.crownedFace },
     ),
     tailGut: rodBetween(
       gut,
       bend,
-      lay.at(0, share(lower.up + form.tailGutTuck), off(lower.off)),
+      lay.at(0, share(plus(lower.up, form.tailGutTuck)), off(lower.off)),
       { matter: "plastic" },
     ),
-    tailGutEnd: rodBetween(gut, lay.at(0, share(-form.tailGutEnd), 0), bend, {
+    tailGutEnd: rodBetween(gut, lay.at(0, share(times(-1, form.tailGutEnd)), 0), bend, {
       matter: "plastic",
     }),
   };
 
   const moves: Record<string, IObjectPart.IMove> = {};
   const sites: Record<string, IObjectPart.ISite> = {};
+  const stops: Record<string, IObjectPart.ISite> = {};
+  const sounding: Measure = plus(stop, neckLength);
+  const stopped: Measure = plus(bridgeY, times(stringLeft({ dimension: "{stop}" }), sounding));
   for (const [index, { id, across, side: own }] of STRINGS.entries()) {
-    const side = (own * input.high) as 1 | -1;
-    const spaces: number = across * input.high;
+    const side = own === input.high ? 1 : -1;
+    const spaces: Measure = times(across, input.high);
     const beyond: Measure = size.pegs[index]!;
     const bridgeAt: IObjectPart.Point = [times(spaces, spacing), bridgeY, off(1)];
     const nutAt: IObjectPart.Point = [times(spaces, nutSpacing), nutEnd, nutTop];
@@ -250,7 +252,7 @@ export function bowedPieces(input: IBowedPieces): IBowedResult {
         stringRadius,
         lay.at(
           times(spaces, spacing),
-          share(upper.up - form.tailGutTuck),
+          share(less(upper.up, form.tailGutTuck)),
           plus(off(upper.off), plank),
         ),
         lay.at(...bridgeAt),
@@ -260,7 +262,7 @@ export function bowedPieces(input: IBowedPieces): IBowedResult {
         stringRadius,
         lay.at(...nutAt),
         lay.at(
-          times(0.5 * spaces, nutSpacing),
+          times(times(0.5, spaces), nutSpacing),
           plus(alongNeck(1), beyond),
           plus(pegboxZ(beyond), wide(form.stringEnd)),
         ),
@@ -268,13 +270,13 @@ export function bowedPieces(input: IBowedPieces): IBowedResult {
       ),
       [peg]: rodBetween(
         wide(form.pegRadius),
-        pegAt(wide(-form.pegReach[0] * side)),
-        pegAt(wide(form.pegReach[1] * side)),
+        pegAt(wide(times(times(-1, side), form.pegReach[0]))),
+        pegAt(wide(times(side, form.pegReach[1]))),
         { ...WOODS.ebony, on: peg },
       ),
       [`${id}PegHead`]: boxPiece(
         [wide(form.pegHead[0]), wide(form.pegHead[1]), wide(form.pegHead[2])],
-        { ...WOODS.ebony, at: pegAt(wide(form.pegHeadAt * side)), turn, on: peg },
+        { ...WOODS.ebony, at: pegAt(wide(times(side, form.pegHeadAt))), turn, on: peg },
       ),
     } satisfies Record<string, IObjectPart.IPiece>);
     // A peg turns alone. Its string stays drawn tight.
@@ -282,18 +284,21 @@ export function bowedPieces(input: IBowedPieces): IBowedResult {
       type: "hinge",
       range: "endless",
       at: pegAt(0),
-      turn: lay.turn(side === 1 ? OBJECT_TURNS.Y_TO_POS_X : OBJECT_TURNS.Y_TO_NEG_X),
+      facing: { out: lay.vector(side, 0, 0), along: lay.vector(0, 0, 1) },
     };
     const run = stringRun(lay, bridgeAt, nutAt, stringRadius);
     sites[id] = run.bar;
-    // The open string sounds between the nut and the bridge.
-    const sounding: Measure = plus(stop, neckLength);
-    for (let k = 1; k <= form.stops; ++k)
-      sites[`${id}Stop${k}`] = run.pointAt(plus(bridgeY, times(stringLeft(k), sounding)));
+    stops[`${id}Stop{stop}`] = run.pointAt(stopped);
     sites[`${id}Bow`] = run.pointAt(plus(bridgeY, times(0.5, less(sounding, boardLength))));
   }
   return {
     panels: ["body", "back", "belly"],
+    groups: [{
+      index: "stop",
+      first: 1,
+      count: { name: "stops", value: form.stops, least: 0, reason: "Each stop raises the pitch one semitone." },
+      each: { sites: stops },
+    }],
     pieces: dressPieces(pieces, [
       ...STRINGED_CELLS,
       [/^string\dPeg$/, STRINGED_DRESS.peg],
@@ -388,6 +393,7 @@ interface IBowedPieces {
 
 interface IBowedResult {
   readonly panels: readonly string[];
+  readonly groups: readonly IObjectPart.IGroup[];
   readonly pieces: Record<string, IObjectPart.IPiece>;
   readonly moves: Record<string, IObjectPart.IMove>;
   readonly sites: Record<string, IObjectPart.ISite>;

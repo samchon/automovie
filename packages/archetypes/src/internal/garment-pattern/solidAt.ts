@@ -1,26 +1,9 @@
-import type {
-  IAutoMovieGarmentSolid,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieGarmentSolid } from "@automovie/interface";
 
-/**
- * Fix a solid to a site and call it like the site.
- *
- * @param shift Metres along the site's axes besides the solid's own offset.
- */
+/** Bind a solid to the named site in the same coordinate frame. */
 export function solidAt(
   site: string,
-  { offset, ...body }: IAutoMovieGarmentSolid.IBody,
-  shift: Readonly<Partial<IAutoMovieVector3>> = {},
+  body: IAutoMovieGarmentSolid.IBody,
 ): IAutoMovieGarmentSolid {
-  const sum = (axis: "x" | "y" | "z"): number => (offset?.[axis] ??
-    0) +
-    (shift[axis] ??
-    0);
-  return {
-    id: site,
-    site,
-    ...body,
-    offset: { x: sum("x"), y: sum("y"), z: sum("z") },
-  };
+  return { ...body, id: site, site };
 }

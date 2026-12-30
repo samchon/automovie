@@ -1,11 +1,13 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSpectacles } from "../../models/props/equipment/AutoMovieArchetypeSpectacles";
+import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { cutOutline } from "../device-forms/cutOutline";
+import { SPECTACLES_COLORS } from "../wearable-geometry/SPECTACLES_COLORS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -42,6 +44,7 @@ export function declareSpectaclesPart(
   reference: typeof AutoMovieArchetypeSpectacles.REFERENCE,
   reading: typeof AutoMovieArchetypeSpectacles.READING_REFERENCE,
 ): IAutoMoviePartAssembly {
+  const colors = { ...SPECTACLES_COLORS, ...params.colors };
   const { spectacles } = WORN_PROP_DRAW_BANDS;
   const low: Measure | undefined =
     params.lensHeight ?? (params.style === "reading" ? reading.lensHeight : undefined);
@@ -78,7 +81,7 @@ export function declareSpectaclesPart(
   const halfRim: Measure = times(0.25, less(width, bridge));
   const rimX: Measure = plus(times(0.5, bridge), halfRim);
   const templeX: Measure = less(times(0.5, width), half);
-  const frame = { matter: "plastic", kgPerM3: ACETATE } as const;
+  const frame = { matter: "plastic", color: colors.frame, kgPerM3: ACETATE } as const;
   const [rim, lens] = [
     [halfRim, middle],
     [less(halfRim, thickness), times(0.5, lensHeight)],
@@ -111,7 +114,7 @@ export function declareSpectaclesPart(
   };
   for (const { name, own, sign, back, hold: turn } of SIDES) {
     const x: Measure = times(sign, templeX);
-    const hinge: Measure = times(-back, thickness);
+    const hinge: Measure = times(scaled<never>(-1, back), thickness);
     const temple: string = `${name}Temple`;
     const front: IObjectPart.Point = [times(sign, rimX), middle, half];
     pieces[`${name}Rim`] = cutPiece(rim!.outline, thickness, {
@@ -119,9 +122,10 @@ export function declareSpectaclesPart(
       at: front,
       holes: [lens!.outline],
     });
-    pieces[`lens${own}`] = cutPiece(lens!.outline, half, { matter: "glass", at: front });
+    pieces[`lens${own}`] = cutPiece(lens!.outline, half, { matter: "glass", color: colors.lens, at: front });
     pieces[`${name}NosePad`] = {
       matter: "rubber",
+      color: colors.pads,
       shape: { type: "ellipsoid", radii: { x: half, y: pad, z: half } },
       at: [times(sign, plus(times(0.5, bridge), half)), nose, times(-1, half)],
     };
@@ -147,7 +151,7 @@ export function declareSpectaclesPart(
       turn: sign === 1 ? OBJECT_TURNS.IDENTITY : OBJECT_TURNS.Y_TO_NEG_Y,
     };
     sites[`${name}RimGrip`] = bodyGrip(
-      [times(sign / 2, width), middle, half],
+      [times(scaled<never>(0.5, sign), width), middle, half],
       sign === 1 ? "y+x" : "y-x",
       lensHeight,
       half,

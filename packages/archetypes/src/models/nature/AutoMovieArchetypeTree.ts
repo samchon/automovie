@@ -197,10 +197,10 @@ export namespace AutoMovieArchetypeTree {
     seed: number;
 
     /** Length, metres, or the limbs' own unit where `scaled`. */
-    length: number;
+    length: IAutoMovieModelDeclaration.IExpression<never>;
 
     /** Greatest width, in the same unit. */
-    width: number;
+    width: IAutoMovieModelDeclaration.IExpression<never>;
 
     /** Where it is widest, as a share of its length. */
     widest: number;
@@ -227,7 +227,7 @@ export namespace AutoMovieArchetypeTree {
   /** How a tree is drawn, `#rrggbb` for its colors. */
   export interface IForm {
     /** Estimated ground radius between buttresses' cardinal axes, as a multiple of bole radius. */
-    readonly root?: { readonly spread: number };
+    readonly root?: { readonly spread: IAutoMovieModelDeclaration.IExpression<never> };
     readonly wood: Readonly<IWood>;
     readonly leaf: Readonly<ILeaf>;
     readonly colors: Readonly<Record<Colored, string>>;
@@ -284,7 +284,7 @@ export namespace AutoMovieArchetypeTree {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<TreeDimension, IAutoMovieModelBand>>>
+    Record<Kind, Readonly<Record<TreeDimension, IAutoMovieModelBand<IAutoMovieModelDeclaration.IExpression<never>>>>>
   > = TREE_BANDS;
 
   /** The names a caller may choose from, by the parameter that takes them. */
@@ -311,7 +311,7 @@ export namespace AutoMovieArchetypeTree {
 
     /** Width of the spreading roots and proportions of the drawn crown. */
     readonly form?: {
-      readonly root?: { readonly spread?: number };
+      readonly root?: { readonly spread?: IAutoMovieModelDeclaration.IExpression<never> };
       readonly wood?: Pick<IWood, "width">;
       readonly leaf?: Partial<Pick<ILeaf, "length" | "width" | "pitch">>;
     };
@@ -327,6 +327,9 @@ export namespace AutoMovieArchetypeTree {
 
     /** Estimated 0.14 when absent. */
     readonly branchDiameter?: PartMeasure;
+
+    /** Root bending strength in pascals. Without it the branch and seat load limits are unknown. */
+    readonly rupture?: PartMeasure;
 
     /** Degrees that a branch gives up or down where it leaves the trunk, estimated 18 when absent. */
     readonly branchBend?: PartMeasure;
@@ -351,7 +354,8 @@ export namespace AutoMovieArchetypeTree {
    * Declare a tree as one part that stands on its `base`.
    *
    * A size without a figure is the middle of its band. The trunk, the crown collider, their
-   * masses and the sites are as in {@link create}, which also draws the limbs and the leaves.
+   * masses and contact positions follow {@link create}. With `rupture`, each branch
+   * and seat reports the load it bears at its own distance from the trunk.
    * The lower branches weigh what their green wood does, over `massKg`. Each gives on its hinge
    * `branch<k>Bend`, positive down, and the first of them points toward `+Z`. The port
    * `branch<k>Tip` is its end and `crownTop` the tree's.

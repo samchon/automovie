@@ -6,6 +6,7 @@ import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { layTrack } from "./layTrack";
 import { placeRate } from "./placeRate";
 import { placeStep } from "./placeStep";
+import { prepareTermSum } from "./prepareTermSum";
 import { prepareUnitStep } from "./prepareUnitStep";
 import { readTerm } from "./readTerm";
 import { shareForRate } from "./shareForRate";
@@ -14,6 +15,52 @@ import { solveSizes } from "./solveSizes";
 import { stepProduct } from "./stepProduct";
 import { sumTerms } from "./sumTerms";
 import { writeSum } from "./writeSum";
+
+test.each([16, 32])("one coordinate with %i adjoining contributions reads each a bounded number of times", (count) => {
+  let reads = 0;
+  const step = prepareUnitStep(0.5);
+  const targets = Array.from({ length: count }, (_, k) => {
+    const coefficients = Float64Array.of(0, 1, 0, 0);
+    return {
+      number: k, second: k + 1, value: Float64Array.of(k + 1), rate: Float64Array.of(1),
+      time: { begin: k, peak: step.peak, share: 1, stop: null }, step, bows: false,
+      through: [{ second: k + 0.5, value: Float64Array.of(k + 0.5) }],
+      beside: [{
+        times: Float64Array.of(k, k + 1), sizes: Float64Array.of(1),
+        get coefficients() { ++reads; return coefficients; },
+      }],
+    };
+  });
+  const findings: StagedFinding[] = [];
+  const { curve } = layTrack({
+    name: "wheel", kind: "scalar", start: 0, value: Float64Array.of(0), rate: Float64Array.of(0),
+    over: [], tolerance: 1e-6, targets,
+  }, new Set(), findings);
+  assert.deepEqual(findings, []);
+  assert.ok(curve);
+  // Each term enters two sweeps, is read on the adjoining sides and retires once
+  // in each, then supplies the coefficients for the emitted sum.
+  assert.ok(reads >= count && reads <= 10 * count, String(reads));
+  for (let k = 0; k <= 2 * count; ++k) {
+    assert.deepEqual(evaluateStagedCurve(curve, k / 2), [k / 2]);
+    assert.deepEqual(evaluateStagedCurve(curve, k / 2, 1), [1]);
+  }
+});
+
+test("the sweep preserves both limits, declaration order, repeated terms and late passages", () => {
+  const term = (start: number, end: number, first: number, size: number) => ({
+    times: Float64Array.of(start, end), coefficients: Float64Array.of(first, 1, -0.25, 0.125),
+    sizes: Float64Array.of(size, -size),
+  });
+  const held = term(3, 4, 1, 0.25);
+  const terms = [term(1, 4, 0, 1e16), term(0, 2, 0, 1), term(1, 4, 0, -1e16), held, held];
+  const read = prepareTermSum(terms, 2);
+  for (const second of [0, 1, 2, 3, 4, 3, 4, 5, 6]) {
+    if (second === 2) terms.push(term(1, 2, 0, -0.75));
+    for (const side of ["left", "right", "left"] as const)
+      assert.deepEqual(read(second, side), sumTerms(terms, 2, second, side));
+  }
+});
 
 test.each([0, 0.2, 0.4])("a delayed half turn bows from the first motion at %d s", (first) => {
   const step = prepareUnitStep(0.5);

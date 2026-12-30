@@ -6,6 +6,7 @@ import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { roundRod } from "../part-templates/roundRod";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { dressOf } from "../sport-parts/dressOf";
@@ -24,6 +25,37 @@ type Measure = IStandingBodies.Measure;
 export function declareWeightPlatePart(
   input: AutoMovieArchetypeWeightPlate.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  if (input.openings === undefined) return buildPlate(input);
+  const units = {
+    diameter: "m", thickness: "m", bore: "m", sleeveDiameter: "m", massKg: "kg",
+    inner: "m", outer: "m", span: "degrees", rise: "degrees", half: "degrees",
+    rimMiddle: "m", mouthX: "m", mouthY: "m", halfChord: "m",
+  } as const;
+  return declareDrawnPart<keyof typeof units>({
+    family: "weightPlate",
+    units,
+    laws: {
+      rimMiddle: {
+        operator: "+",
+        left: { operator: "*", left: 0.25, right: { dimension: "diameter" } },
+        right: { operator: "*", left: 0.5, right: { dimension: "outer" } },
+      },
+      half: { operator: "*", left: 0.5, right: { dimension: "span" } },
+      mouthX: { type: "projection", length: "rimMiddle", angle: "rise", axis: "along" },
+      mouthY: { type: "projection", length: "rimMiddle", angle: "rise", axis: "across" },
+      halfChord: { type: "projection", length: "rimMiddle", angle: "half", axis: "across" },
+    },
+  }, {
+    diameter: input.diameter ?? 0.45, thickness: input.thickness ?? 0.058,
+    bore: input.bore ?? 0.0505, sleeveDiameter: input.sleeveDiameter ?? 0.05,
+    massKg: input.massKg ?? 25, ...input.openings,
+  }, (size) => buildPlate({ ...input, ...size }, size));
+}
+
+function buildPlate(
+  input: AutoMovieArchetypeWeightPlate.IPartParams,
+  openings?: Readonly<Record<"inner" | "outer" | "half" | "rise" | "mouthX" | "mouthY" | "halfChord", Measure>>,
+): IAutoMoviePartAssembly {
   // A competition disc of 25 kg.
   const {
     diameter = 0.45,
@@ -31,7 +63,6 @@ export function declareWeightPlatePart(
     bore = 0.0505,
     massKg = 25,
     material = "rubber",
-    openings,
   } = input;
   const radius: Measure = M.times(0.5, diameter);
   const hole: Measure = M.times(0.5, bore);
@@ -51,18 +82,15 @@ export function declareWeightPlatePart(
       drawing: dressOf(STRENGTH_DRESSES.weightPlate, name),
     },
   });
-  /** On the middle plane of the plate, `away` from its axis at an angle from level. */
+  /** A hold in the middle plane of the plate, relative to the hub. */
   const spoke = (
     side: 1 | -1,
     angle: Measure,
-    away: Measure,
+    x: Measure,
+    y: Measure,
     length: Measure,
   ): IStandingBodies.ISite => ({
-    at: [
-      M.times(side, M.times(away, M.cosine(angle))),
-      M.plus(radius, M.times(away, M.sine(angle))),
-      0,
-    ],
+    at: [M.times(side, x), M.plus(radius, y), 0],
     turn: turnedFrame("z", M.times(side, M.less(angle, 90))),
     surface: { type: "rectangle", width: length, depth: thickness },
   });
@@ -71,7 +99,7 @@ export function declareWeightPlatePart(
   if (openings === undefined)
     Object.assign(solids, piece("disc", roundRod(thickness, radius, radius, hole)));
   else {
-    const { inner, outer, span, rise } = openings;
+    const { inner, outer, half, rise, mouthX, mouthY, halfChord } = openings;
     const web = (from: Measure, to: Measure): IStandingBodies.ISolid["shape"] => ({
       type: "tube",
       stations: [
@@ -80,7 +108,6 @@ export function declareWeightPlatePart(
       ],
       arc: { from, to },
     });
-    const half: Measure = M.times(0.5, span);
     // A wall's angles run from `+X` toward the floor, so an opening on that side that rises
     // by an angle lies at minus that angle.
     Object.assign(
@@ -90,10 +117,9 @@ export function declareWeightPlatePart(
       piece("webLower", web(M.less(half, rise), M.less(M.plus(180, rise), half))),
       piece("webUpper", web(M.plus(180, rise, half), M.less(M.less(360, rise), half))),
     );
-    const middle: Measure = M.times(0.5, M.plus(outer, radius));
-    const chord: Measure = M.times(2, M.times(middle, M.sine(half)));
-    mouths["leftMouth"] = spoke(1, rise, middle, chord);
-    mouths["rightMouth"] = spoke(-1, rise, middle, chord);
+    const chord = M.times(2, halfChord);
+    mouths["leftMouth"] = spoke(1, rise, mouthX, mouthY, chord);
+    mouths["rightMouth"] = spoke(-1, rise, mouthX, mouthY, chord);
   }
   const face = (
     z: Measure,
@@ -125,9 +151,9 @@ export function declareWeightPlatePart(
           next: { ...nextAt, surface: round },
           frontFace: face(front!, PART_FRAMES.Y_TO_POS_Z),
           backFace: face(back!, PART_FRAMES.Y_TO_NEG_Z),
-          topRimEdge: spoke(1, 90, radius, radius),
-          leftRimEdge: spoke(1, 0, radius, radius),
-          rightRimEdge: spoke(-1, 0, radius, radius),
+          topRimEdge: spoke(1, 90, 0, radius, radius),
+          leftRimEdge: spoke(1, 0, radius, 0, radius),
+          rightRimEdge: spoke(-1, 0, radius, 0, radius),
           ...mouths,
         },
       },

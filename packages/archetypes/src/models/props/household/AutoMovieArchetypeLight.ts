@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeLight {
     AutoMovieArchetypeLight.Affordance,
     AutoMovieArchetypeLight.Dimension
   > {
-    return createLightArchetype(params, seed);
+    return createLightArchetype(PRODUCERS, params, seed);
   }
 
   /** Signatures of the named constructors selected by the six kinds. */
@@ -173,8 +173,9 @@ export namespace AutoMovieArchetypeLight {
    *   lamp's shade within `mass`.
    * - Pendant `cord` and `wire` measure the cord's length from its hook to the
    *   shade and its diameter. `sway` is its farthest swing in degrees.
-   *   Of it follow `swayDrop`, the depth of the shade's upper end under the
-   *   hook, and `swayRise`, the height the shade's width then spans.
+   *   The pendant checks the shade and lid against the ceiling at full swing.
+   *   `swayDrop` and `swayRise` remain unit keys for older measurements. The
+   *   current draw supplies neither as a dimension.
    * - Standing lamp `overall`, `stem` and `base` measure overall height, socket
    *   height and base diameter, `plate` and `post` the base's thickness and the
    *   stem's diameter, and `spoke` the diameter of the wires under its shade.

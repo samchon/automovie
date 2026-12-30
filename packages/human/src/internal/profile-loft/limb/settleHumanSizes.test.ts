@@ -11,6 +11,20 @@ const near = (actual: readonly number[], expected: readonly number[]): void =>
 const box = ([wide, deep]: readonly number[]): readonly [round: number, across: number] => [4 * (wide! + deep!), 2 * Math.sqrt(wide! * wide! + deep! * deep!)];
 
 describe("sizes that are found together", (): void => {
+  test("an active Jacobian takes one coupled trial without axis probes", () => {
+    const calls: number[][] = [];
+    const solve = (rate: boolean) => settleHumanSizes((values) => {
+      calls.push([...values]);
+      const [x, y] = values;
+      return [2 * x! + y! - 4, x! + 3 * y! - 7];
+    }, [0, 0], [[-5, 5], [-5, 5]], 1, undefined, () => rate ? [[2, 1], [1, 3]] : undefined);
+    const analytic = solve(true);
+    assert.equal(calls.length, 2);
+    near(analytic, [1, 2]);
+    calls.length = 0;
+    near(solve(false), analytic);
+    assert.equal(calls.length, 4);
+  });
   test("only a rib with both a free corner and a lateral target probes its squareness", () => {
     const costs = [16, 32].map((n) => {
       let idle = 0;

@@ -13,7 +13,7 @@ import { orient2d } from "../binary64/orient2d";
 import type { IKeyedSegmentFault } from "./IKeyedSegmentFault";
 import type { ISampledKeyedChain } from "./ISampledKeyedChain";
 import type { ISampledKeyedSegment } from "./ISampledKeyedSegment";
-import { evaluateLawExpression } from "./evaluateLawExpression";
+import { prepareLawExpression } from "./prepareLawExpression";
 import { validateLawExpression } from "./validateLawExpression";
 
 const DEG_TO_RAD: number = Math.PI / 180;
@@ -314,7 +314,7 @@ export function sampleKeyedChain(
   const sortedEdges: readonly IEdgeRecord[] = [...edges].sort(
     (u, v) => u.minX - v.minX || u.edgeIndex - v.edgeIndex,
   );
-  const reportedPairs = new Set<string>();
+  let reportedPairs: Set<string> | undefined;
 
   for (let i = 0; i < sortedEdges.length; ++i) {
     const e1: IEdgeRecord = sortedEdges[i]!;
@@ -333,7 +333,8 @@ export function sampleKeyedChain(
       const first: IEdgeRecord = e1.edgeIndex < e2.edgeIndex ? e1 : e2;
       const second: IEdgeRecord = e1.edgeIndex < e2.edgeIndex ? e2 : e1;
       const pairTag: string = `${first.segmentKey}\0${second.segmentKey}\0${first.edgeIndex}\0${second.edgeIndex}`;
-      if (reportedPairs.has(pairTag)) continue;
+      if (reportedPairs?.has(pairTag)) continue;
+      reportedPairs ??= new Set();
       reportedPairs.add(pairTag);
 
       faults.push({
@@ -405,11 +406,13 @@ function sampleSegment(
   const steps: number =
     seg.segments !== undefined && seg.segments >= 1 ? Math.floor(seg.segments) : 16;
   const unit: "rad" | "deg" = seg.angleUnit ?? "rad";
+  const evalX = prepareLawExpression(seg.x, seg.parameter, unit);
+  const evalY = prepareLawExpression(seg.y, seg.parameter, unit);
   const pts: IAutoMovieVector2[] = [];
   for (let s = 0; s <= steps; ++s) {
     const t: number = seg.from + ((seg.to - seg.from) * s) / steps;
-    const x: number = evaluateLawExpression(seg.x, seg.parameter, t, unit);
-    const y: number = evaluateLawExpression(seg.y, seg.parameter, t, unit);
+    const x: number = evalX(t);
+    const y: number = evalY(t);
     // Guard evaluated law coordinates against arithmetic overflow or domain failure.
     if (Math.abs(x) < Infinity && Math.abs(y) < Infinity) {
       pts.push({ x, y });

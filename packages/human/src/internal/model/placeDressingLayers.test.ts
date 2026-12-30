@@ -197,7 +197,7 @@ for (const around of [undefined, "post", "missing"]) {
       }],
     };
     try {
-      const result = compiler.model.product({
+      const dressing: IAutoMovieDressing = {
         type: "dressing", id: "cover",
         wearer: {
           type: "surface", joints: {},
@@ -219,7 +219,8 @@ for (const around of [undefined, "post", "missing"]) {
           id: layer.id, fabric: layer.fabric, clearance: layer.clearance,
           at: { x: 0, y: 0, z: 0 }, garment, stretch: 1, color: "#123456",
         }],
-      }, { type: "layers" });
+      };
+      const result = compiler.model.product(dressing, { type: "layers" });
       const errors = result.success ? [] : result.errors;
       assert.deepEqual(result.value?.map(({ id }) => id), ["patch"], JSON.stringify(errors));
       const points = result.value![0]!.surface.mesh.positions;
@@ -233,6 +234,40 @@ for (const around of [undefined, "post", "missing"]) {
         // its sides. The same strip with no ring stands flat in front.
         if (around) assert.ok(Math.min(...depth) < Math.max(...depth));
         else for (const z of depth) assert.ok(nclose(z, 1 / 2, Number.EPSILON));
+      }
+      if (around === undefined) {
+        const { placement, ...panel } = garment.pieces[0]!;
+        const grouped: IAutoMovieGarmentDeclaration = {
+          ...garment, pieces: [],
+          groups: [{
+            index: "i", count: { name: "bands", value: 1, least: 1, reason: "One band is required." },
+            each: { pieces: [{ ...panel, id: "wrap{i}" }] },
+          }],
+        };
+        const ask = (use: IAutoMovieDressing.ILayer["garment"]) => compiler.model.product({
+          ...dressing, layers: [{
+            ...dressing.layers[0]!, garment: use, placements: { wrap0: placement! },
+          }],
+        }, { type: "layers" });
+        const inline = ask(grouped);
+        assert.ok(inline.success);
+        assert.deepEqual(inline.value[0]!.surface.mesh.positions, points);
+        const ref = { type: "reference", target: "garment", id: grouped.id } as const;
+        assert.ok(compiler.add(grouped).success);
+        assert.deepEqual(ask(ref), inline);
+        assert.ok(compiler.update({
+          ...grouped, groups: [...grouped.groups!, {
+            index: "j", count: { name: "extra", value: -1, least: 0, reason: "A nonnegative count." },
+            each: { pieces: [{ ...panel, id: "extra{j}" }] },
+          }],
+        }).success);
+        const broken = ask(ref);
+        assert.ok(!broken.success);
+        assert.deepEqual(broken.errors.map(({ segments, value }) => [segments.slice(0, 3), value]),
+          [[["layers", 0, "garment"], -1]]);
+        assert.deepEqual(broken.value?.[0]!.surface.mesh.positions, points);
+        assert.ok(compiler.update(grouped).success);
+        assert.deepEqual(ask(ref), inline);
       }
     } finally {
       compiler.close();

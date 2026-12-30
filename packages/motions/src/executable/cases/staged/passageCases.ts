@@ -150,7 +150,7 @@ function selected(side: AutoMovieBodySide, digits: NonNullable<graspOf.IHand["di
   const half: IAutoMovieVector3 = { x: 0.015, y: 0.01, z: 0.015 };
   const lies = (x: number): IAutoMovieVector3 => ({ x: x * out, y: top, z: 0.45 });
   const takesOff = (id: string, from: IAutoMovieVector3, up: number) => ({
-    support: { a: worldAt(from), b: onPart(id, "bottom"), clear: 0.03 }, grip: gripOf({ side, on: onPart(id, "middle"), out: AXES.up, fingers: AXES.ahead }), arrives: 0.45, loads: 0.12, closes: graspOf({ side, on: id, digits, open: "pinched" }),
+    support: { a: worldAt(from), b: onPart(id, "bottom"), clear: 0.03 }, grip: gripOf({ side, on: onPart(id, "middle"), out: AXES.up, fingers: AXES.ahead }), arrives: 0.45, loads: 0.12, closes: graspOf({ side, on: id, digits, open: "pinched", opening: "digits" }),
     carry: { end: onPart(id, "middle"), target: worldAt({ ...from, y: top + up }), arrives: 0.4, hold: propAct.nearly(40), stance: UNSTATED }, stance: UNSTATED,
   });
   const selectedBlock = onPart("selected", "middle");

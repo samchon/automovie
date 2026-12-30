@@ -72,7 +72,7 @@ export namespace AutoMovieArchetypeGrass {
     blades: number;
 
     /** A blade's lean from upright, degrees. */
-    bladeLean: number;
+    bladeLean: IAutoMovieModelDeclaration.IExpression<never>;
 
     /** A blade's thickness, metres. */
     bladeThickness: number;

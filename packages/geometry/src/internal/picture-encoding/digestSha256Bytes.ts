@@ -11,7 +11,7 @@ const ROUNDS: Int32Array = new Int32Array(SHA256_ROUND_CONSTANTS);
  * @reference NIST FIPS PUB 180-4 (2015), "Secure Hash Standard (SHS)", §§4.2.2,
  *   5.1.1, 5.3.3, 6.2.
  */
-export function digestSha256Bytes(bytes: Uint8Array): string {
+export function digestSha256Bytes(bytes: ArrayLike<number>): string {
   const { length } = bytes;
   const state: Int32Array = new Int32Array(SHA256_INITIAL_STATE);
   const words: Int32Array = new Int32Array(64);

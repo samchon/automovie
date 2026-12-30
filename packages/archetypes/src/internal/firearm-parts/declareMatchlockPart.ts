@@ -21,7 +21,7 @@ export function declareMatchlockPart(
     matchlockPieces(
       { ...MATCHLOCK_SIZES, ...params.lock },
       MEASURE.less(sized.size.length, sized.size.barrel),
-      build.release * build.triggerTravel,
+      MEASURE.times(build.release, build.triggerTravel),
     ),
   );
 }

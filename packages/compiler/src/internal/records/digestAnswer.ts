@@ -24,7 +24,13 @@ function repeatedObjects(answer: IAnswer): readonly number[] {
   const first = new Map<object, number>();
   const pairs: number[] = [];
   let next: number = 0;
+  const pending: Iterator<unknown>[] = [];
   visit(answer);
+  while (pending.length) {
+    const step = pending[pending.length - 1]!.next();
+    if (step.done) pending.pop();
+    else visit(step.value);
+  }
   return pairs;
 
   function visit(value: unknown): void {
@@ -37,18 +43,24 @@ function repeatedObjects(answer: IAnswer): readonly number[] {
     }
     first.set(value, index);
     if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer) return;
-    if (Array.isArray(value)) {
-      for (let i: number = 0; i < value.length; ++i) visit(value[i]);
-    } else if (value instanceof Map) {
-      for (const [key, part] of value) {
-        visit(key);
-        visit(part);
-      }
-    } else {
-      if (Object.getPrototypeOf(value) === null) pairs.push(index, -1);
-      const record = value as Readonly<Record<string, unknown>>;
-      for (const name of Object.keys(record).sort((a, b) => a < b ? -1 : a > b ? 1 : 0))
-        visit(record[name]);
+    if (!Array.isArray(value) && !(value instanceof Map) && Object.getPrototypeOf(value) === null)
+      pairs.push(index, -1);
+    pending.push(children(value));
+  }
+}
+
+/** Keep the original preorder without recursion or a second copy of a wide list. */
+function* children(value: object): Generator<unknown> {
+  if (Array.isArray(value)) {
+    for (let i: number = 0; i < value.length; ++i) yield value[i];
+  } else if (value instanceof Map) {
+    for (const [key, part] of value) {
+      yield key;
+      yield part;
     }
+  } else {
+    const record = value as Readonly<Record<string, unknown>>;
+    for (const name of Object.keys(record).sort((a, b) => a < b ? -1 : a > b ? 1 : 0))
+      yield record[name];
   }
 }

@@ -24,16 +24,19 @@ import { turnMarks } from "./turnMarks";
  * settled particle positions and findings. Preserves post-settle overlap and
  * conflict checks at `interval.start`.
  *
+ * @param tieLength Whether sheet ties preserve the original separation or draw the surfaces into contact.
  * @returns The places with their findings, and whether they are known to be the rest.
  */
 export function settleLooseRest(
   given: AutoMoviePhysicsLooseSimulation.IProps,
+  tieLength: "rest" | "contact" = "rest",
 ): IAutoMovieStagingResult<Float64Array, Float64Array> & { readonly rests: boolean } {
   const report: IFindingReport = createFindingReport(LOOSE);
   const prepared: ILooseCase = prepareLoose(
     report,
     given,
     readMeshes(given.start),
+    tieLength,
   );
   const whole: ILooseCase = loseJoints(
     prepared,

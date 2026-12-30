@@ -7,7 +7,7 @@ import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
 import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
-import { catching } from "../mechanism/catching";
+import { AutoMovieArchetypeDrive as Drive } from "../../../templates/AutoMovieArchetypeDrive";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
 import { heft } from "../mechanism/heft";
@@ -22,9 +22,6 @@ type Dimension = Exclude<
   OverheadBin.AuthoredDimension,
   "mass" | "cornerRadius" | "latchTravel"
 >;
-
-/** Shares of half the height of the door at which the boards that close its ends stop. */
-const STEPS = [0.6, 0.85] as const;
 
 /**
  * Declare a bin that opens toward `+Z`, whose bulging door hangs from its top edge until its latch
@@ -61,25 +58,34 @@ export function declareOverheadBinPart(
   );
   const sunk: PartMeasure = minus(radius, bulge);
   const spread: PartMeasure = { function: "asin", of: quotient(half, radius) };
-  const cheeks: Record<string, IPartSolid> = {};
-  STEPS.forEach((step, index) => {
-    // The deepest board that lies within the arc over its height, from the lip of the shell.
-    const high: PartMeasure = times(step, half);
-    const reach: PartMeasure = plus(
-      minus({ function: "sqrt", of: minus(squared(minus(radius, wall)), squared(high)) }, sunk),
-      wall,
-    );
-    for (const [side, sign] of [
-      ["Left", 0.5],
-      ["Right", -0.5],
-    ] as const)
-      cheeks[`cheek${side}${index}`] = boxSolid(
-        "polycarbonate",
-        [wall, times(2, high), reach],
-        [times(sign, minus(width, wall)), middle, plus(lip, times(0.5, reach))],
-        heft(0.05),
-      );
-  });
+  const innerRadius: PartMeasure = minus(radius, wall);
+  const cheekShape = {
+    type: "extrusion" as const,
+    outer: [
+      {
+        center: { x: 0, y: 0 },
+        radii: { x: innerRadius, y: innerRadius },
+        from: times(-1, spread),
+        to: spread,
+      },
+    ],
+    depth: wall,
+  };
+  const cheeks: Record<string, IPartSolid> = Object.fromEntries(
+    ([
+      ["cheekLeft", 0.5],
+      ["cheekRight", -0.5],
+    ] as const).map(([id, sign]) => [
+      id,
+      {
+        material: "polycarbonate" as const,
+        at: [times(sign, minus(width, wall)), middle, minus(front, sunk)] as const,
+        turn: facing("+y", "+z"),
+        shape: cheekShape,
+        ...heft(0.1),
+      },
+    ]),
+  );
   const face: PartMeasure = plus(front, bulge);
   const latch: PartPoint = [0, middle, plus(face, latchDepth)];
   return declareMechanismPart({
@@ -169,7 +175,12 @@ export function declareOverheadBinPart(
         },
       },
     },
-    couplings: [catching("doorHinge", "latch", release * latchTravel)],
+    couplings: [
+      Drive.catchAtHome(
+        { id: "doorHingeCatch", leader: "latch", follower: "doorHinge" },
+        times(release, latchTravel),
+      ),
+    ],
     totalKg: mass,
     drawings,
   });

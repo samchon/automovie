@@ -1,3 +1,6 @@
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "./IDetailForm";
 
 /**
@@ -11,7 +14,11 @@ import type { IDetailForm } from "./IDetailForm";
 export function ribbedForm(
   count: number,
   pitch: readonly (readonly [turn: number, rib: number])[],
-  stations: readonly (readonly [at: number, body: number, rib: number])[],
+  stations: readonly (readonly [
+    at: IDetailForm.Length<never>,
+    body: IDetailForm.Length<never>,
+    rib: IDetailForm.Length<never>,
+  ])[],
   axis: IDetailForm.Axis = "y",
 ): IDetailForm.Dress {
   return {
@@ -28,7 +35,10 @@ export function ribbedForm(
               type: "ribs",
               count,
               pitch: pitch.map(
-                ([turn, rib]) => [turn, body + (raised - body) * rib] as const,
+                ([turn, rib]) => [
+                  turn,
+                  sum<never>(body, scaled<never>(rib, difference<never>(raised, body))),
+                ] as const,
               ),
             },
           })),

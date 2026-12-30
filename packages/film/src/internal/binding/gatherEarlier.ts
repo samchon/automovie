@@ -29,7 +29,8 @@ export function gatherEarlier(
         { segments: [...path, "staging"], value: earlier.staging.id },
         earlier.result,
       );
-    if (scene.handoffReport)
+    if (scene.handoffReport &&
+        (!scene.handoffReport.value.success || scene.handoffReport.value.warnings?.length))
       gatherCauses(
         found,
         "film.bind",

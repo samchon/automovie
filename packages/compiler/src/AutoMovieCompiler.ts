@@ -1,13 +1,16 @@
 import {
   type AutoMovieGeometryEnvironment,
+  AutoMovieGeometryModel,
   AutoMovieGeometryPlainContentOperations as Plain,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerCollection,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerMotion,
   IAutoMovieCompilerParts,
   IAutoMovieCompilerSharedStore,
   IAutoMovieError,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieResult,
   IAutoMovieStagingAudit,
   IAutoMovieStagingCompilation,
@@ -20,7 +23,8 @@ import { AutoMovieCompilerMotion } from "./AutoMovieCompilerMotion";
 import { AutoMovieCompilerStaging } from "./AutoMovieCompilerStaging";
 import { auditStagings } from "./internal/audit/auditStagings";
 import { refresh } from "./internal/bundle/refresh";
-import { describeFinding } from "./internal/diagnostics";
+import { collection } from "./internal/content/collection";
+import { describeFinding, renderPath } from "./internal/diagnostics";
 import { jobAddress } from "./internal/job/jobAddress";
 import { createSharedStore } from "./internal/records/createSharedStore";
 import { AutoMovieCompilerModule } from "./internal/session";
@@ -60,6 +64,40 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
 
   public constructor(props: AutoMovieCompiler.IProps = {}) {
     super(props);
+  }
+
+  /**
+   * Build independent declarations in ascending index order without opening a session.
+   *
+   * Reject an invalid count or either invalid inclusive bound before calling the
+   * builder. A zero count in range succeeds with an empty collection.
+   */
+  public static readonly collection: IAutoMovieCompilerCollection = collection;
+
+  /**
+   * Read the concrete names of grouped garment pieces, runs and ports before cutting.
+   * Independent contributions remain available alongside any count findings.
+   */
+  public static expandGarmentGroups(
+    input: IAutoMovieGarmentDeclaration.IGroupBody,
+  ): IAutoMovieResult<IAutoMovieGarmentDeclaration.IGroupBody, IAutoMovieCompilerFinding> {
+    // Blocks can also carry limits for the later cut. A names-only request
+    // ends here, so it must report its own rejected counts.
+    const { limits: _limits, ...body }: IAutoMovieGarmentDeclaration.IGroupBody &
+      Pick<IAutoMovieGarmentDeclaration, "limits"> = input;
+    const result = AutoMovieGeometryModel.expandGarmentGroups(body);
+    if (result.success && !result.warnings) return result;
+    const beside = result.warnings ? { warnings: result.warnings.map(publish) } : {};
+    return result.success
+      ? { success: true, value: result.value, ...beside }
+      : { success: false, value: result.value, errors: result.errors.map(publish), ...beside };
+
+    function publish(entry: IAutoMovieCompilerFinding): IAutoMovieCompilerFinding {
+      return {
+        ...entry, path: renderPath(entry.segments),
+        ...(entry.causes && { causes: entry.causes.map(publish) }),
+      };
+    }
   }
 
   /**

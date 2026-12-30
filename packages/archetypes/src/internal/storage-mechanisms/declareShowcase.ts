@@ -9,6 +9,7 @@ import type {
 
 import type { AutoMovieArchetypeShowcase } from "../../models/furniture/AutoMovieArchetypeShowcase";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -136,7 +137,6 @@ export function declareShowcase(
       sheet("front", clear, tall, glass),
       sheet("end-left", glass, tall, difference(depth, scaled(2, post))),
       sheet("end-right", glass, tall, difference(depth, scaled(2, post))),
-      sheet("shelf", clear, glass, quantity<Dimension>("shelfDepth")),
       ...PANES.map(
         ({ part, sign }): Node<IAutoMovieModelElement> => ({
           id: part,
@@ -152,29 +152,34 @@ export function declareShowcase(
         }),
       ),
     ],
-    repeats: [
-      {
-        parts: ["shelf"],
-        // Between the base and the top, each shelf as far over the last.
-        at: { part: "front", align: { y: "min", z: "min" } },
-        course: {
-          type: "line",
-          along: "y",
-          align: "min",
-          length: tall,
-          space: "evenly",
-        },
-        count: shelves,
-        first: 1,
-        sites: touching([
-          {
+    groups: [{
+      index: "shelf",
+      count: { name: "shelves", value: shelves, least: 0, most: MOST_COPIES, reason: "A case can show goods on its base." },
+      atFirst: {
+        parts: [sheet("shelf", clear, glass, quantity<Dimension>("shelfDepth"))],
+        connections: [{
+          parent: { part: null },
+          child: { part: "shelf", align: { z: "max" } },
+        }],
+        repeats: [{
+          parts: ["shelf"],
+          at: { part: "front", align: { y: "min", z: "min" } },
+          course: { type: "line", along: "y", align: "min", length: tall, space: "evenly" },
+          count: { dimension: "{shelf.count}" },
+          first: 1,
+          sites: touching([{
             id: "shelf",
             outline: "face",
             at: { part: "shelf", align: { y: "max" } },
-          },
-        ]),
+          }]),
+        }],
+        relations: [{
+          type: "apart",
+          things: ["shelf"],
+          from: ["front", "door-left", "door-right"],
+        }],
       },
-    ],
+    }],
     connections: [
       { parent: { part: null }, child: { part: "base", align: { y: "min" } } },
       ...POSTS.map(
@@ -202,10 +207,6 @@ export function declareShowcase(
           child: { part, align: { x, y: "min" } },
         }),
       ),
-      {
-        parent: { part: null },
-        child: { part: "shelf", align: { z: "max" } },
-      },
       ...PANES.map(
         ({ part, sign, edge }): Node<IAutoMovieModelConnection> => ({
           parent: {
@@ -272,11 +273,6 @@ export function declareShowcase(
       ),
     ]),
     relations: [
-      {
-        type: "apart",
-        things: ["shelf"],
-        from: ["front", "door-left", "door-right"],
-      },
       { type: "apart", things: ["door-left"], from: ["door-right"] },
     ],
     physics: {

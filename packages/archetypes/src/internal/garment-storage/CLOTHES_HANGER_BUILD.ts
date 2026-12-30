@@ -20,5 +20,6 @@ export const CLOTHES_HANGER_BUILD: AutoMovieArchetypeGarmentStorage.IHangerBuild
       { out: 0.95, fall: 0.94, joint: 0, tip: 1 },
       { out: 1, fall: 1, joint: 0, tip: 0.6 },
     ],
+    support: 2,
     flat: { across: 0.45, up: 0.55 },
   };

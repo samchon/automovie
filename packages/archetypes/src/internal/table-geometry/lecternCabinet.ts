@@ -57,11 +57,11 @@ export function lecternCabinet(): IAutoMovieModelDeclaration.INode<IAutoMovieMod
         form: Sketch.bevel<Dimension>({
           width: scaled(0.7, width),
           height: scaled(0.66, rear),
-          depth: 2 * PANEL,
-          inset: 0.6 * PANEL,
+          depth: scaled<never>(2, PANEL),
+          inset: scaled<never>(0.6, PANEL),
         }),
         offset: {
-          y: sum(scaled(0.5, rear), 0.5 * BASE.high),
+          y: sum(scaled(0.5, rear), scaled<never>(0.5, BASE.high)),
           z: scaled(-1, half),
         },
       },

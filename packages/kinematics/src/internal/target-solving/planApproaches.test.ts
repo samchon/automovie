@@ -26,6 +26,53 @@ import { placeGround } from "../test/trial/placeGround";
 import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
 import { leadTargets } from "./leadTargets";
+import { planApproaches } from "./planApproaches";
+
+test.each([8, 16])("approaches read one row for %i independently paced axes", (count) => {
+  const rig = createReachRig("rig", Array.from({ length: count }, () => "y" as const), 0.1, 0);
+  withTimed({
+    ...TRIAL_SETTING, id: "axes", end: atMoment("last"),
+    bodies: [placeBody("rig", rig, {}, true)],
+    statements: [momentAt("first", 0), momentAt("last", 2), {
+      type: "keys", id: "drive", body: "rig", rank: 0, pace: { type: "keyed" },
+      keys: ["first", "last"].map((id, i) => ({
+        at: atMoment(id),
+        values: Array.from({ length: count }, (_, j) => ({ of: "h" + j, value: i * (j + 1) })),
+      })),
+    }],
+  }, (timed) => {
+    const index = timed.staging.statements.findIndex(({ statement }) => statement.id === "drive");
+    const row = timed.staging.statements[index]!;
+    assert.ok(row.statement.type === "keys");
+    let visits: number = 0;
+    const keys = row.statement.keys.map(({ at, values }) => ({
+      at, get values() { ++visits; return values; },
+    }));
+    const statements = [...timed.staging.statements];
+    statements[index] = { ...row, statement: { ...row.statement, keys } };
+    const posed = { ...timed, staging: { ...timed.staging, statements } };
+    const laid = [{ body: 0, root: false, coordinates: Int32Array.from({ length: count }, (_, i) => i) }];
+    const pose = { bodies: [] };
+    const asked = [{ statements: Int32Array.of(index), unknowns: laid, after: new Int32Array() }];
+    const plans = planApproaches(posed, 0, [{
+      second: 2, open: laid, laid, roots: [], near: pose, starts: () => "given",
+      statements: [index], knot: { second: 2, pose, asked, parts: [] },
+    }]);
+    assert.deepEqual(plans.map(({ freedom, paced, stands }) => [freedom, paced, stands]),
+      Array.from({ length: count }, (_, i) => [i, { statement: index, interval: { start: 0, end: 2 } }, false]));
+    assert.ok(visits > 0 && visits <= keys.length, String(visits));
+    visits = 0;
+    for (let i = 0; i < count; ++i) {
+      const one = [{ ...laid[0]!, coordinates: Int32Array.of(i) }];
+      const single = planApproaches(posed, 0, [{
+        second: 2, open: one, laid: one, roots: [], near: pose, starts: () => "given",
+        statements: [index], knot: { second: 2, pose, asked, parts: [] },
+      }]);
+      assert.deepEqual(single, [plans[i]]);
+    }
+    assert.ok(visits > keys.length);
+  });
+});
 
 test("a free root reaches its stated attitudes at release and catch of an articulated end", (): void => {
   const floor = onBody("ground", "floor");

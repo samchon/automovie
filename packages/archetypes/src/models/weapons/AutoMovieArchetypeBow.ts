@@ -624,15 +624,16 @@ export namespace AutoMovieArchetypeBow {
         material,
         weight: childWeight(1, limbFraction, 700),
         ports: {
+          tip: partPort([0, scaled(scaled<never>(0.5, nameSign), limbLen), 0], "support"),
           root: partPort(
-            [0, scaled(-0.5 * nameSign, limbLen), 0],
+            [0, scaled(scaled<never>(-0.5, nameSign), limbLen), 0],
             "base",
             nameSign === 1 ? PART_FRAMES.Y_TO_POS_X : PART_FRAMES.Y_TO_NEG_X,
           ),
         },
         sites: {
           tip: {
-            frame: partFrame([0, scaled(0.5 * nameSign, limbLen), 0]),
+            frame: partFrame([0, scaled(scaled<never>(0.5, nameSign), limbLen), 0]),
             surface: { type: "point" },
           },
         },
@@ -728,34 +729,12 @@ export namespace AutoMovieArchetypeBow {
           ? [caughtUntil<string>("string", "trigger", scaled(CROSSBOW.release, triggerTravel), [drawTravel])]
           : []),
         ...(hasCranequin
-          ? [pushedBy<string>("string", "crank", drawTravel, 360 * CROSSBOW.turns)]
+          ? [pushedBy<string>("string", "crank", drawTravel, scaled<string>(360, CROSSBOW.turns))]
           : []),
-        {
-          type: "formula",
-          id: "upperLimbFlex",
-          leader: { of: "string" },
-          follower: { of: "upperLimb" },
-          value: {
-            type: "*",
-            left: "leader",
-            right: { type: "/", left: limbFlex, right: drawTravel },
-          },
-        },
-        {
-          type: "formula",
-          id: "lowerLimbFlex",
-          leader: { of: "string" },
-          follower: { of: "lowerLimb" },
-          value: {
-            type: "*",
-            left: "leader",
-            right: { type: "/", left: limbFlex, right: drawTravel },
-          },
-        },
       ],
     };
 
-    return declareArticulatedPart({
+    const bow = declareArticulatedPart({
       base: "riser",
       parts,
       joins,
@@ -765,5 +744,30 @@ export namespace AutoMovieArchetypeBow {
       rig,
       ...(params.totalKg !== undefined ? { totalKg: params.totalKg } : {}),
     });
+    const radius: number = kind === "crossbow" ? CROSSBOW.string : HAND_BOW_BUILD[kind].string;
+    const strand = (limb: string) => ({
+      from: { at: Part.ref(limb, "tip") },
+      to: { at: Part.ref("string", "track") },
+      tension: { leader: "string", follower: limb },
+      material: "cord",
+      radius,
+    });
+    return {
+      ...bow,
+      lines: { upperString: strand("upperLimb"), lowerString: strand("lowerLimb") },
+      bends: (["upperLimb", "lowerLimb"] as const).map((part) => ({
+        form: "free",
+        part,
+        bend: {
+          id: `${part}Bend`,
+          held: part === "upperLimb" ? "first" : "last",
+          about: { x: -1, y: 0, z: 0 },
+          turn: limbFlex,
+          by: { coordinate: { of: "string" }, full: drawTravel },
+          longest: scaled(0.125, limbLen),
+          halvings: 3,
+        },
+      })),
+    };
   }
 }

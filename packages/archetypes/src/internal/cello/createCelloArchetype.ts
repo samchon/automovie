@@ -1,6 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { waistUnderBout } from "../stringed-instruments/waistUnderBout";
 import { waistUnderLowerBout } from "../stringed-instruments/waistUnderLowerBout";
@@ -54,7 +56,7 @@ export function createCelloArchetype(
     params.kind,
     params,
     seed,
-    [
+    params.kind === "cello" ? [
       {
         terms: waistUnderBout(outline),
         minimum: 0,
@@ -69,24 +71,25 @@ export function createCelloArchetype(
         // At the nut, where they lie closest.
         terms: {
           neckWidth: 1,
-          stringSpacing: -3 * strings.nut - strings.thick,
+          stringSpacing: difference<never>(scaled<never>(-3, strings.nut), strings.thick),
         },
         minimum: 0,
         reason: "Four strings fit over the neck.",
       },
       {
         terms: {
-          waist: soundHole.across - soundHole.width / 2,
-          stringSpacing: -bridge[0]!.wide / 2,
+          waist: difference<never>(soundHole.across, scaled<never>(0.5, soundHole.width)),
+          stringSpacing: scaled<never>(-0.5, bridge[0]!.wide),
         },
         minimum: 0,
         reason: "The bridge stands between the sound holes.",
       },
+    ] : [
       {
         terms: {
           length: 1,
-          frogLength: -1 - screw.length - winding.length,
-          stickDiameter: -head,
+          frogLength: difference<never>(difference<never>(-1, screw.length), winding.length),
+          stickDiameter: scaled<never>(-1, head),
         },
         minimum: 0,
         reason: "The winding ahead of the frog ends before the tip's head.",

@@ -55,6 +55,7 @@ export function straightWays(
   plans: readonly IApproachPlan[],
   lay: (passed: readonly IPassedPose[]) => IAutoMovieStagingResult<IMovement>,
   shapeOf: ReturnType<typeof preparePeakShapes> = preparePeakShapes(timed.passes),
+  participants?: Int32Array,
 ): IAutoMovieStagingResult<IMovement> {
   const { passes, staging } = timed;
   const { tolerance } = staging.staging;
@@ -251,7 +252,7 @@ export function straightWays(
       passes,
       staging,
       pieces: movement.pieces,
-      bodies: staging.bodies.keys(),
+      bodies: participants ?? staging.bodies.keys(),
       second,
       side: "left",
     });
@@ -260,6 +261,7 @@ export function straightWays(
       return null;
     }
     const solved: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(wished, {
+      participants,
       unit: `${staging.staging.id}/${nameSecond(timed, second)}/${part}`,
       second,
       pieces: movement.pieces,

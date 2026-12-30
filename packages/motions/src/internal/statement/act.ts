@@ -13,8 +13,9 @@ import { stated } from "./stated";
  * inner group `way`, which ends when the act is called off.
  *
  * @param write States the act. It gets what the author gave.
- * @param label Label of both groups, with which the act names what it states itself. A name
- *   without it is one that the author gave.
+ * @param label Label for the planned instants and lasting statements.
+ * @param wayLabel Label for the cuttable group. A distinct label lets both groups refer
+ *   to inputs owned by the outer group.
  */
 export function act<Props extends IAutoMovieMotionStart>(
   props: Props,
@@ -22,6 +23,7 @@ export function act<Props extends IAutoMovieMotionStart>(
     given: Omit<Props, "id" | "location">,
   ) => IActParts & Pick<IAutoMovieStagingGroup, "bindings">,
   label: string,
+  wayLabel: string = label,
 ): IAutoMovieStagingGroup {
   const { id, location, ...given } = props;
   const { moments, lasting = [], way, bindings }: ReturnType<typeof write> = write(
@@ -38,7 +40,7 @@ export function act<Props extends IAutoMovieMotionStart>(
         type: "group" as const,
         id: "way",
         location,
-        label,
+        label: wayLabel,
         statements: located(location, way),
         bindings,
         until: props.until,

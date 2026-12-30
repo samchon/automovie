@@ -43,7 +43,19 @@ function readProductionEvents(
   );
 }
 
+/** Undefined identifies a reader whose edit clock Film does not own. */
+function screenClock(
+  production: Pick<IAutoMovieProductionReader, "layerClock">,
+  entryId: string,
+  source: number,
+): number | null | undefined {
+  return production instanceof ProductionReader
+    ? production.screenClock(entryId, source)
+    : undefined;
+}
+
 const STATELESS_FILM: ReturnType<typeof filmTransport> & {
+  readonly screenClock: typeof screenClock;
   readonly viewKeypoints: typeof viewKeypoints;
   readonly schedule: (
     production: IAutoMovieProductionReader,
@@ -53,6 +65,7 @@ const STATELESS_FILM: ReturnType<typeof filmTransport> & {
   ) => ReturnType<IAutoMovieCompilerFilm["events"]>;
 } = Object.freeze({
   ...filmTransport(),
+  screenClock,
   viewKeypoints,
   schedule: readProductionSchedule,
   events: readProductionEvents,

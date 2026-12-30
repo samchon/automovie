@@ -10,6 +10,26 @@ import { frameHumanLimb } from "./frameHumanLimb";
 import { partHumanLegs } from "./partHumanLegs";
 import { scaleHumanAnkle } from "./scaleHumanAnkle";
 
+test("changed knee stations retain their authored and shared mesh addresses", () => {
+  const form: IHumanLimbForm = {
+    ...HUMAN_LEG_FORM,
+    stations: HUMAN_LEG_FORM.stations.map((station) => ({
+      ...station, place: station.place === 0.957 ? 0.95 : station.place === 1.015 ? 1.02 : station.place,
+    })),
+    swellings: { ...HUMAN_LEG_FORM.swellings,
+      tibialTuberosity: { ...HUMAN_LEG_FORM.swellings.tibialTuberosity!, place: 1.13 },
+    },
+  };
+  const { legStations } = adaptHumanLegForm(form, [[90, 900, 0], [90, 500, 0], [120, 100, 0]], {
+    stature: 1750, midpatellaHeight: 480, kneeCircumference: 370, calfCircumference: 360,
+    ankleCircumference: 220, thighCircumference: 550, lowerThighCircumference: 400,
+  } as Parameters<typeof adaptHumanLegForm>[2]);
+  for (const [key, place] of [[0.957, 0.95], [1.015, 1.02], [1.128, 1.13]] as const) {
+    assert.ok(Number.isFinite(legStations[place]));
+    assert.equal(legStations[key], legStations[place]);
+  }
+});
+
 test.each([4, 8])("only the active landmarks of %d legs need a reading or a new ankle band", (count): void => {
   let calves = 0;
   let folds = 0;
@@ -51,7 +71,7 @@ test.each([[1.12, 1.15], [0.94, 1.65], [1.015, 1.311]])("the shin keeps its land
     stature: 1750, midpatellaHeight: 900 - 400 * knee, calfHeight: 900 - 400 * calf,
     kneeCircumference: 370, calfCircumference: 360, ankleCircumference: 220, thighCircumference: 550, lowerThighCircumference: 400,
   } as Parameters<typeof adaptHumanLegForm>[2];
-  const { stations, swellings } = adaptHumanLegForm(HUMAN_LEG_FORM, [[90, 900, 0], [90, 500, 0], [120, 100, 0]], body);
+  const { stations, swellings, legStations } = adaptHumanLegForm(HUMAN_LEG_FORM, [[90, 900, 0], [90, 500, 0], [120, 100, 0]], body);
   const tapes = stations.filter(({ girth }) => girth.calfCircumference !== undefined);
   const ankle = stations.find(({ girth }) => girth.ankleCircumference === 1 && Object.keys(girth).length === 1)!;
   const order = [knee, swellings.patella!.place, swellings.lateralCondyle!.place, swellings.fibularHead!.place,
@@ -62,7 +82,24 @@ test.each([[1.12, 1.15], [0.94, 1.65], [1.015, 1.311]])("the shin keeps its land
   assert.deepEqual(tapes.map(({ girth }) => girth.calfCircumference), [0.94, 0.983, 1, 0.987, 0.48]);
   assert.ok(Math.abs(tapes[2]!.place - calf) < 1e-12);
   assert.equal(stations.filter(({ place }) => place === swellings.tibialTuberosity!.place).length, 1);
+  assert.equal(legStations[1.128], swellings.tibialTuberosity!.place);
+  assert.ok(Math.abs(legStations[1.015]! - knee) < 1e-12);
+  assert.equal(legStations[1.311], tapes[2]!.place);
+  assert.equal(legStations[1.876], ankle.place);
+  for (const { place } of HUMAN_LEG_FORM.stations)
+    assert.ok(stations.some((station) => station.place === legStations[place]), `lost station ${place}`);
   assert.equal(swellings.medialMalleolus!.place, 1.976);
+  const original = HUMAN_LEG_FORM.swellings.vastusMedialis!;
+  const belly = swellings.vastusMedialis!;
+  // The thick part is on the thigh, with the same fraction of its
+  // length above the lower tape. Its tip inserts on the kneecap.
+  const border = stations.find(({ girth }) => girth.lowerThighCircumference === 1)!.place;
+  const share = (place: number, low: number) => (place - 0.252) / (low - 0.252);
+  assert.ok(Math.abs(share(belly.place, border) - share(original.place, 0.957)) < 1e-12);
+  assert.ok(Math.abs(share(belly.place - belly.above, border) - share(original.place - original.above, 0.957)) < 1e-12);
+  assert.ok(Math.abs(belly.place + belly.below - knee - (original.place + original.below - 1.015)) < 1e-12);
+  assert.equal(belly.direction, original.direction);
+  assert.equal(belly.width, original.width);
 });
 
 test.each([1, 2])("moving the calf locates all landmarks together at %s times the station count", (scale): void => {
@@ -255,4 +292,8 @@ test.each([500, 560])("a shin ending at %d mm with no single height inverse iden
   const fitted = adaptHumanLegForm(HUMAN_LEG_FORM, joints, body, { midpatellaHeight: 480 }, miss);
   assert.deepEqual(found, [["midpatellaHeight", 1.015, 480], ["calfHeight", 1.311, 360]]);
   assert.equal(fitted.swellings, HUMAN_LEG_FORM.swellings);
+  found.length = 0;
+  const fromInseam = adaptHumanLegForm(HUMAN_LEG_FORM, joints, { ...body, glutealFurrowHeight: 710 }, { inseam: 560 }, miss);
+  assert.deepEqual(found, [["calfHeight", 1.311, 360], ["thighCircumference", 0.252, 550]]);
+  assert.equal(fromInseam.legStations[0.252], fitted.legStations[0.252]);
 });

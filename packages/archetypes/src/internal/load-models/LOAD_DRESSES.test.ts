@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { AutoMovieArchetypeBarbell as Barbell } from "../../models/gym/AutoMovieArchetypeBarbell";
 import { AutoMovieArchetypeBench as Bench } from "../../models/gym/AutoMovieArchetypeBench";
@@ -94,4 +95,15 @@ describe("high detail of bars, bells, benches and racks", (): void => {
       assert.equal(holes.size, 2 * pins);
     }
   });
+});
+
+test("Rack reports the original pins count before expanding its members", () => {
+  for (const pins of [0, 2.5, 0x1_0000_0000]) {
+    const result = compiler.model.compile(
+      Rack.create({ ...GYM_INPUTS.rack, pin: 0, pins }, 1),
+    );
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ kind, segments, value }) =>
+      kind === "range" && segments.at(-1) === "pins" && value === pins), JSON.stringify(result.errors));
+  }
 });

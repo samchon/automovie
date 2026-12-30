@@ -1,8 +1,8 @@
 # Render
 
-`@automovie/render` draws compiled scenes and guide passes. It owns the draw-only page, inspection, capture requests and records, and encoding instructions.
+Use `@automovie/render` to draw compiled scenes and guide passes. Keep the draw-only page, inspection, capture requests and records, and encoding instructions here.
 
-Render plans GPU passes, manages GPU resources, handles irradiance probe shading, lays out morphs and surface detail, and draws semantic masks.
+Plan GPU passes, manage GPU resources, apply irradiance probe shading, lay out morphs and surface detail, and draw semantic masks in Render.
 
 Check [who computes scene state](.agents/skills/mission/ownership.md) and [who judges physical contact](.agents/skills/mission/ownership.md#physical-verdicts).
 

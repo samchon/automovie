@@ -33,7 +33,7 @@ export function createBeverageCan(
   const colors = { ...BEVERAGE_CAN_COLORS, ...chosen };
   const { mouth, rivet, sheet, finger, lift, fold } = made;
   // The opening's edge nearest the rivet, a share of the lid's radius.
-  const edge: number = mouth.centre - mouth.along;
+  const edge = difference<never>(mouth.centre, mouth.along);
   const radius = scaled(0.5, quantity<Dimension>("diameter"));
   const neckRadius = scaled(0.5, quantity<Dimension>("neckDiameter"));
   const height = quantity<Dimension>("height");
@@ -90,7 +90,7 @@ export function createBeverageCan(
         outer: ellipse(0, lidRadius, lidRadius, 48),
         holes: [
           ellipse(
-            scaled(-mouth.centre, lidRadius),
+            scaled(scaled<never>(-1, mouth.centre), lidRadius),
             scaled(mouth.across, lidRadius),
             scaled(mouth.along, lidRadius),
             24,
@@ -106,9 +106,9 @@ export function createBeverageCan(
       shape: {
         type: "extrusion",
         outer: ellipse(
-          scaled(-mouth.centre, lidRadius),
-          scaled(mouth.flap * mouth.across, lidRadius),
-          scaled(mouth.flap * mouth.along, lidRadius),
+          scaled(scaled<never>(-1, mouth.centre), lidRadius),
+          scaled(scaled<never>(mouth.flap, mouth.across), lidRadius),
+          scaled(scaled<never>(mouth.flap, mouth.along), lidRadius),
           24,
         ),
         depth: scaled(sheet, wall),
@@ -231,14 +231,14 @@ export function createBeverageCan(
           reason: "The can's two tapers and its recess fit in its height.",
         },
         {
-          terms: { tabLength: 1, tabWidth: -(1 + finger + rivet.hole) },
+          terms: { tabLength: 1, tabWidth: scaled<never>(-1, sum<never>(1, sum<never>(finger, rivet.hole))) },
           minimum: 0,
           reason: "The finger hole lies clear of the rivet.",
         },
         {
           terms: {
             tabWidth: 0.5,
-            neckDiameter: -0.5 * edge,
+            neckDiameter: scaled<never>(-0.5, edge),
             wallThickness: edge,
           },
           minimum: 0,
@@ -341,7 +341,7 @@ export function createBeverageCan(
             z: difference(neckRadius, scaled(0.5, wall)),
           },
         },
-        width: scaled(2 * mouth.across, lidRadius),
+        width: scaled(scaled<never>(2, mouth.across), lidRadius),
         depth: wall,
         rides: null,
       },

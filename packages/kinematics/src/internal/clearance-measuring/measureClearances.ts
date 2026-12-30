@@ -54,8 +54,16 @@ export function measureClearances(
     ]),
     ground?.pairs,
   );
-  const earlier: ReturnType<typeof prepareEarlier> = prepareEarlier(props);
-  let retained: ReturnType<typeof prepareEarlier> | undefined;
+  const history = [props.last, props.lastSearch, props.besideSearch].filter(
+    (last, index, all): last is AutoMovieKinematicsClearanceMeasuring.ILast =>
+      !!last && !last.findings && all.indexOf(last) === index,
+  ).map((last) => {
+    let read: ReturnType<typeof prepareEarlier> | undefined;
+    return {
+      last,
+      reader: () => read ??= prepareEarlier({ last, pieces, schedule, staging }),
+    };
+  });
   const solidCache = new Map<
     IAutoMovieResolvedRig,
     Map<
@@ -171,12 +179,8 @@ export function measureClearances(
       }
       set.add(link);
     };
-    const recalledSource = props.last ?? props.lastSearch ?? null;
-    const recalledRead = props.last
-      ? earlier
-      : props.lastSearch
-        ? (retained ??= prepareEarlier({ last: props.lastSearch, pieces, schedule, staging }))
-        : null;
+    const recalledSource = history[0]?.last;
+    const recalledRead = history[0]?.reader() ?? null;
     let recalledSearch: AutoMovieKinematicsClearanceMeasuring.IPairSearch | undefined;
     let recalledRows: (readonly IKnownPair[])[] | null = recalledSource?.measured.searches?.size
       ? []
@@ -188,7 +192,7 @@ export function measureClearances(
       if (recalledRead !== null) {
         const previous = recalledRead(a, b, law, time);
         if (previous && "whole" in previous) {
-          if (previous.independent && law.type !== "inside" && props.last !== null) {
+          if (previous.independent && law.type !== "inside" && recalledSource === props.last) {
             const bound = previous.whole[0];
             if (
               bound?.answer === "clear" &&
@@ -244,32 +248,7 @@ export function measureClearances(
         return;
       }
     }
-    if (
-      props.last !== null &&
-      props.lastSearch &&
-      props.lastSearch !== props.last &&
-      props.lastSearch.measured.searches?.size
-    ) {
-      retained ??= prepareEarlier({ last: props.lastSearch, pieces, schedule, staging });
-      const rows: (readonly IKnownPair[])[] = [];
-      let previous: AutoMovieKinematicsClearanceMeasuring.IPairSearch | undefined;
-      for (const [index, { a, b, law }] of remaining.entries()) {
-        const candidate = retained(a, b, law, time);
-        if (!candidate || !("whole" in candidate) || candidate.entry?.pair !== index) break;
-        previous ??= candidate.entry.search;
-        if (previous !== candidate.entry.search || previous.size !== remaining.length) break;
-        rows.push(candidate.whole);
-      }
-      if (rows.length === remaining.length && previous !== undefined) {
-        const search = searchForRemaining();
-        if (search && samePairSearch(previous, search, time)) {
-          for (const [index, row] of rows.entries())
-            for (const [position, one] of row.entries())
-              add(remaining[index]!, one, time, row.length, position, search, index);
-          return;
-        }
-      }
-    }
+    if (recall(remaining, 1, searchForRemaining)) return;
     const distance: ReturnType<typeof boundApartLinks> | null = apartLinks.size > 0
       ? boundApartLinks(motion, apartLinks, time, solidCache)
       : null;
@@ -293,32 +272,10 @@ export function measureClearances(
       nearSet.add(asked[i]!.b);
     }
     const near: readonly ISolidUnit[] = [...nearSet];
-    const search = pairSearch(motion, time, asked.length, near.map(({ body }) => body));
-    // Try whole looks separately. Two individually valid rows from
-    // different runs have no shared ordering, cuts or pose budget.
-    if (search) for (const last of [props.last, props.lastSearch]) {
-      if (!last?.measured.searches?.size) continue;
-      let read = earlier;
-      if (last !== props.last) {
-        retained ??= prepareEarlier({ last, pieces, schedule, staging });
-        read = retained;
-      }
-      const rows: (readonly IKnownPair[])[] = [];
-      let previous: AutoMovieKinematicsClearanceMeasuring.IPairSearch | undefined;
-      for (const [index, { a, b, law }] of asked.entries()) {
-        const candidate = read(a, b, law, time);
-        if (!candidate || !("whole" in candidate) || candidate.entry?.pair !== index) break;
-        previous ??= candidate.entry.search;
-        if (previous !== candidate.entry.search || previous.size !== asked.length) break;
-        rows.push(candidate.whole);
-      }
-      if (rows.length === asked.length && samePairSearch(previous, search, time)) {
-        for (const [index, row] of rows.entries())
-          for (const [position, one] of row.entries())
-            add(asked[index]!, one, time, row.length, position, search, index);
-        return;
-      }
-    }
+    const search = asked.length === remaining.length && remainingSearch !== undefined
+      ? remainingSearch
+      : pairSearch(motion, time, asked.length, near.map(({ body }) => body));
+    if (search && asked.length !== remaining.length && recall(asked, 0, () => search)) return;
     const numbers: ReadonlyMap<ISolidUnit, number> = new Map(
       near.map((unit, number) => [unit, number]),
     );
@@ -358,6 +315,37 @@ export function measureClearances(
         for (const [position, one] of misses.entries())
           add(pair, one, time, misses.length, position, search, index);
       }
+    }
+
+    // Test each complete search separately. A different companion can
+    // change both the cuts and the budget available to an unchanged pair.
+    function recall(
+      pairs: readonly IPair[],
+      first: number,
+      current: () => ReturnType<typeof pairSearch>,
+    ): boolean {
+      for (let i = first; i < history.length; ++i) {
+        const source = history[i]!;
+        if (!source.last.measured.searches?.size) continue;
+        const read = source.reader();
+        const rows: (readonly IKnownPair[])[] = [];
+        let previous: AutoMovieKinematicsClearanceMeasuring.IPairSearch | undefined;
+        for (const [index, { a, b, law }] of pairs.entries()) {
+          const candidate = read(a, b, law, time);
+          if (!candidate || !("whole" in candidate) || candidate.entry?.pair !== index) break;
+          previous ??= candidate.entry.search;
+          if (previous !== candidate.entry.search || previous.size !== pairs.length) break;
+          rows.push(candidate.whole);
+        }
+        if (rows.length !== pairs.length) continue;
+        const search = current();
+        if (!search || !samePairSearch(previous, search, time)) continue;
+        for (const [index, row] of rows.entries())
+          for (const [position, one] of row.entries())
+            add(pairs[index]!, one, time, row.length, position, search, index);
+        return true;
+      }
+      return false;
     }
   }
 }

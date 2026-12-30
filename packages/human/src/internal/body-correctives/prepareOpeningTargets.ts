@@ -19,7 +19,6 @@ import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
 import { reflectHumanShape } from "../skin-rig/reflectHumanShape";
 import { listHungVertices } from "./listHungVertices";
-import { isFullMirror } from "./isFullMirror";
 import { isMirroredBodyTurn } from "./isMirroredBodyTurn";
 import { isSagittalMirrorVec } from "./isSagittalMirrorVec";
 import { mirrorBoneName } from "./mirrorBoneName";
@@ -90,10 +89,14 @@ export function prepareOpeningTargets(
     skin,
     parentOf,
     hinges.map(({ child }) => child),
+    "shared",
   );
   /** The reader wants the shift of every vertex. It is laid for one shape at a time and taken out again. */
   const whole: Float64Array = new Float64Array(positions.length);
-  const fullPartners: Int32Array | undefined = isFullMirror(partners) ? partners : undefined;
+  const fullPartners: Int32Array | undefined =
+    partners !== undefined && partners.length === positions.length / 3
+      ? partners
+      : undefined;
   const solved: Map<string, {
     readonly worldAxis: IAutoMovieVector3 | undefined;
     readonly start: number;
@@ -159,7 +162,7 @@ export function prepareOpeningTargets(
         mirroredPieces(above, prior.above) &&
         mirroredPieces(below, prior.below) &&
         pairedLimits(mirror!, id) &&
-        isMirroredBodyTurn(prior, mirrorAxis, 1, hung[hinge]!.shared, skin, normals, fullPartners)
+        isMirroredBodyTurn(prior, mirrorAxis, 1, hung[hinge]!.shared, skin, positions, normals, fullPartners)
       ) {
         if (prior.targets.length === 0) return [];
         const reflected: (IAutoMovieMeshMorphTarget | undefined)[] = prior.targets.map(
@@ -200,42 +203,135 @@ export function prepareOpeningTargets(
       return [];
     }
     // Skin that the joint moves by a part.
-    const straight: readonly IPiece[] = [...above, ...below];
-    const kept: Float64Array = Float64Array.from(vertices, (v) => nearestOn(straight, pointOf(positions, v)).way);
+    const aboveFlat: Float64Array = packPieces(above);
+    const straightFlat: Float64Array = packPieces([...above, ...below]);
+    const bothFlat: Float64Array = new Float64Array(
+      (above.length + below.length) * 7,
+    );
+    bothFlat.set(aboveFlat, 0);
+    const belowCount: number = below.length;
+    const aboveCount: number = above.length;
+    const kept: Float64Array = new Float64Array(vertices.length);
+    for (let k: number = 0; k < vertices.length; ++k) {
+      const o: number = 3 * vertices[k]!;
+      kept[k] = nearestDistFlat(
+        straightFlat,
+        aboveCount + belowCount,
+        positions[o]!,
+        positions[o + 1]!,
+        positions[o + 2]!,
+      );
+    }
     const matrices: Float64Array = new Float64Array(9 * vertices.length);
-    const samples = Array.from({ length: STEPS }, (_, i) => {
+    const sampleAt = (i: number): { value: number; shift: Float64Array; most: number } => {
       const value: number = start + (end - start) * (i + 1) / STEPS;
       const { posed: taken, bones } = Object.is(value, end) ? endpoint : place([{ coordinate, value }]);
       const move: IMove = moveOf(child, rest, bones);
-      const both: readonly IPiece[] = [...above, ...below.map(({ from, to }) => ({ from: moveBy(move, from), to: moveBy(move, to) }))];
+      for (let b: number = 0; b < belowCount; ++b) {
+        const piece: IPiece = below[b]!;
+        const f: IAutoMovieVector3 = moveBy(move, piece.from);
+        const t: IAutoMovieVector3 = moveBy(move, piece.to);
+        const ax: number = t.x - f.x;
+        const ay: number = t.y - f.y;
+        const az: number = t.z - f.z;
+        const sq: number = ax * ax + ay * ay + az * az;
+        const off: number = (aboveCount + b) * 7;
+        bothFlat[off] = f.x;
+        bothFlat[off + 1] = f.y;
+        bothFlat[off + 2] = f.z;
+        bothFlat[off + 3] = ax;
+        bothFlat[off + 4] = ay;
+        bothFlat[off + 5] = az;
+        bothFlat[off + 6] = sq === 0 ? 0 : 1 / sq;
+      }
+      const totalPieces: number = aboveCount + belowCount;
       skinInto(bones, posed, undefined, vertices, undefined, matrices);
       const shift: Float64Array = new Float64Array(3 * vertices.length);
       let most: number = 0;
-      vertices.forEach((v, k) => {
-        const point: IAutoMovieVector3 = pointOf(posed, v);
-        const { near, way } = nearestOn(both, point);
-        if (way === 0) return;
-        const back: IAutoMovieVector3 = V.scale(V.subtract(point, near), kept[k]! / way - 1);
-        most = Math.max(most, V.length(back));
-        restoreSkinShift(matrices, 9 * k, back.x, back.y, back.z, shift, 3 * k);
-      });
+      for (let k: number = 0; k < vertices.length; ++k) {
+        const o: number = 3 * vertices[k]!;
+        const px: number = posed[o]!;
+        const py: number = posed[o + 1]!;
+        const pz: number = posed[o + 2]!;
+        let bestD2: number = Infinity;
+        let nx: number = px;
+        let ny: number = py;
+        let nz: number = pz;
+        for (let p: number = 0; p < totalPieces; ++p) {
+          const po: number = p * 7;
+          const fx: number = bothFlat[po]!;
+          const fy: number = bothFlat[po + 1]!;
+          const fz: number = bothFlat[po + 2]!;
+          const ax: number = bothFlat[po + 3]!;
+          const ay: number = bothFlat[po + 4]!;
+          const az: number = bothFlat[po + 5]!;
+          const invSq: number = bothFlat[po + 6]!;
+          let share: number =
+            invSq === 0
+              ? 0
+              : ((px - fx) * ax + (py - fy) * ay + (pz - fz) * az) * invSq;
+          if (share < 0) share = 0;
+          else if (share > 1) share = 1;
+          const atx: number = fx + ax * share;
+          const aty: number = fy + ay * share;
+          const atz: number = fz + az * share;
+          const dx: number = px - atx;
+          const dy: number = py - aty;
+          const dz: number = pz - atz;
+          const d2: number = dx * dx + dy * dy + dz * dz;
+          if (d2 < bestD2) {
+            bestD2 = d2;
+            nx = atx;
+            ny = aty;
+            nz = atz;
+          }
+        }
+        if (bestD2 === 0 || bestD2 === Infinity) continue;
+        const way: number = Math.sqrt(bestD2);
+        const factor: number = kept[k]! / way - 1;
+        const bx: number = (px - nx) * factor;
+        const by: number = (py - ny) * factor;
+        const bz: number = (pz - nz) * factor;
+        const mag: number = Math.abs(kept[k]! - way);
+        if (mag > most) most = mag;
+        restoreSkinShift(matrices, 9 * k, bx, by, bz, shift, 3 * k);
+      }
       return { value: valueOf(taken), shift, most };
-    });
-    if (samples.every(({ most }) => most < SEEN)) {
+    };
+    // Nearest bone pieces can change during the turn. A small endpoint
+    // residual alone cannot rule out a visible correction in between.
+    const samples = Array.from({ length: STEPS }, (_, i) => sampleAt(i));
+    if (samples.every(({ most }): boolean => most < SEEN)) {
       if (fullPartners !== undefined) solved.set(id, { worldAxis: mirrorAxis, start, range, childPos: childRest.worldPosition, from, direction, opensLeast, opensMost, above, below, vertices, targets: [] });
       return [];
     }
     const curves: ReturnType<typeof rampSkinSamples> = rampSkinSamples(start, samples.map((
       { value },
     ) => value));
-    const targets: IAutoMovieMeshMorphTarget[] = samples.map(({ shift }, i) => ({
-      name: `${id}_opening${i + 1}`,
-      ...shape(spreadSkinShift(shift, vertices, whole), Array.from(vertices).filter((
-        v,
-      ) => V.length(pointOf(whole, v)) >= least)),
-      weight: { factors: [{ coordinate, curve: { points: curves[i]! } }] },
-    }));
-    for (const v of vertices) whole.fill(0, 3 * v, 3 * v + 3);
+    const least2: number = least * least;
+    const targets: IAutoMovieMeshMorphTarget[] = samples.map(({ shift }, i) => {
+      spreadSkinShift(shift, vertices, whole);
+      const moved: number[] = [];
+      for (let k: number = 0; k < vertices.length; ++k) {
+        const v: number = vertices[k]!;
+        const o: number = 3 * v;
+        const wx: number = whole[o]!;
+        const wy: number = whole[o + 1]!;
+        const wz: number = whole[o + 2]!;
+        if (wx * wx + wy * wy + wz * wz >= least2) moved.push(v);
+      }
+      return {
+        name: `${id}_opening${i + 1}`,
+        ...shape(whole, moved),
+        weight: { factors: [{ coordinate, curve: { points: curves[i]! } }] },
+      };
+    });
+    for (let k: number = 0; k < vertices.length; ++k) {
+      const o: number = 3 * vertices[k]!;
+      whole[o] = 0;
+      whole[o + 1] = 0;
+      whole[o + 2] = 0;
+    }
     if (fullPartners !== undefined) solved.set(id, { worldAxis: mirrorAxis, start, range, childPos: childRest.worldPosition, from, direction, opensLeast, opensMost, above, below, vertices, targets });
     return targets;
   });
@@ -265,11 +361,6 @@ const moveBy = (
   { turn, from, to }: IMove,
   point: IAutoMovieVector3,
 ): IAutoMovieVector3 => V.add(to, turnBy(turn, V.subtract(point, from)));
-const pointOf = (list: ArrayLike<number>, v: number): IAutoMovieVector3 => ({
-  x: list[3 * v]!,
-  y: list[3 * v + 1]!,
-  z: list[3 * v + 2]!,
-});
 
 function moveOf(
   bone: string,
@@ -303,21 +394,56 @@ function nearestTo(
   );
 }
 
-/** The nearest place on some pieces and the way to it. */
-function nearestOn(
-  pieces: readonly IPiece[],
-  point: IAutoMovieVector3,
-): { readonly near: IAutoMovieVector3; readonly way: number } {
-  let [near, way]: [IAutoMovieVector3, number] = [point, Infinity];
-  for (const { from, to } of pieces) {
-    const along: IAutoMovieVector3 = V.subtract(to, from);
-    const square: number = V.dot(along, along);
-    const share: number = square === 0
-      ? 0
-      : Math.min(1, Math.max(0, V.dot(V.subtract(point, from), along) / square));
-    const at: IAutoMovieVector3 = V.addScaled(from, along, share);
-    const away: number = V.length(V.subtract(point, at));
-    if (away < way) [near, way] = [at, away];
+/** Pack segment endpoints and inverse squared lengths into a flat Float64Array (`7` scalars per piece). */
+function packPieces(pieces: readonly IPiece[]): Float64Array {
+  const flat: Float64Array = new Float64Array(pieces.length * 7);
+  for (let i: number = 0; i < pieces.length; ++i) {
+    const { from, to } = pieces[i]!;
+    const ax: number = to.x - from.x;
+    const ay: number = to.y - from.y;
+    const az: number = to.z - from.z;
+    const sq: number = ax * ax + ay * ay + az * az;
+    const o: number = i * 7;
+    flat[o] = from.x;
+    flat[o + 1] = from.y;
+    flat[o + 2] = from.z;
+    flat[o + 3] = ax;
+    flat[o + 4] = ay;
+    flat[o + 5] = az;
+    flat[o + 6] = sq === 0 ? 0 : 1 / sq;
   }
-  return { near, way };
+  return flat;
+}
+
+/** Distance from `(px, py, pz)` to the nearest point on packed pieces. */
+function nearestDistFlat(
+  flat: Float64Array,
+  count: number,
+  px: number,
+  py: number,
+  pz: number,
+): number {
+  let bestD2: number = Infinity;
+  for (let i: number = 0; i < count; ++i) {
+    const o: number = i * 7;
+    const fx: number = flat[o]!;
+    const fy: number = flat[o + 1]!;
+    const fz: number = flat[o + 2]!;
+    const ax: number = flat[o + 3]!;
+    const ay: number = flat[o + 4]!;
+    const az: number = flat[o + 5]!;
+    const invSq: number = flat[o + 6]!;
+    let share: number =
+      invSq === 0
+        ? 0
+        : ((px - fx) * ax + (py - fy) * ay + (pz - fz) * az) * invSq;
+    if (share < 0) share = 0;
+    else if (share > 1) share = 1;
+    const dx: number = px - (fx + ax * share);
+    const dy: number = py - (fy + ay * share);
+    const dz: number = pz - (fz + az * share);
+    const d2: number = dx * dx + dy * dy + dz * dz;
+    if (d2 < bestD2) bestD2 = d2;
+  }
+  return Math.sqrt(bestD2);
 }

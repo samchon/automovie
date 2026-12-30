@@ -5,6 +5,7 @@ import {
 
 import type { IKept } from "./IKept";
 import type { IStore } from "./IStore";
+import { chargeMetadata } from "./chargeMetadata";
 
 /** Note that a value was answered, so that an input made of it needs no walk again. */
 export function keepValue(
@@ -17,10 +18,20 @@ export function keepValue(
   let version: string | undefined;
   let contentDigest: string | undefined;
   let encodedSize: number | undefined;
-  function materialize(): void {
+  function retain(bytes: number): void {
+    if (store.kept.get(value) !== kept) return;
+    kept.metadataBytes = (kept.metadataBytes ?? 0) + bytes;
+    store.bytes += bytes;
+    store.peak = Math.max(store.peak, store.bytes);
+  }
+  function materialize(digest: boolean): void {
     const encoded: Uint8Array = Plain.encodePlainContent(value).bytes;
+    if (encodedSize === undefined) retain(8);
     encodedSize = encoded.length;
-    contentDigest = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded);
+    if (digest) {
+      contentDigest = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded);
+      retain(2 * contentDigest.length);
+    }
   }
   /** Write the value once as it stands in another one. */
   function name(): Pick<IKept, "digest" | "bytes" | "named"> {
@@ -31,6 +42,12 @@ export function keepValue(
     named = bytes.length < Plain.PLAIN_LARGE
       ? { digest: null, bytes: bytes.slice(), named: parts }
       : { digest: AutoMovieGeometryPicture.digestAutoMovieBytes(bytes), bytes: undefined, named: [] };
+    if (named.bytes && store.kept.get(value) === kept) {
+      kept.encoding = named.bytes.buffer;
+      chargeMetadata(store, kept.encoding, kept.encoding.byteLength);
+    }
+    // Each named part has an item, a digest, two offsets and a child range.
+    retain(3 * 8 + 2 * (named.digest?.length ?? 0) + named.named.length * 6 * 8);
     return named;
   }
   const kept: IKept = {
@@ -49,15 +66,16 @@ export function keepValue(
       if (version === undefined) {
         const part: string | null = kept.digest;
         version = `content:${part ?? AutoMovieGeometryPicture.digestAutoMovieBytes(kept.bytes!)}`;
+        retain(2 * version.length);
       }
       return version;
     },
     get contentDigest(): string {
-      if (contentDigest === undefined) materialize();
+      if (contentDigest === undefined) materialize(true);
       return contentDigest!;
     },
     get encodedSize(): number {
-      if (encodedSize === undefined) materialize();
+      if (encodedSize === undefined) materialize(false);
       return encodedSize!;
     },
   };

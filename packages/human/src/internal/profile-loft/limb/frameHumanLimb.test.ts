@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import type { IHumanRigFrame } from "../IHumanRigFrame";
 import { frameHumanLimb } from "./frameHumanLimb";
+import { turnHumanLimbSections } from "./turnHumanLimbSections";
 
 const JOINTS: readonly AutoMovieVector3Tuple[] = [[0, 0, 0], [10, -300, 0], [0, -560, 60], [30, -640, 90]];
 const frame: (place: number) => IHumanRigFrame = frameHumanLimb(JOINTS, [0, 0, 1]);
@@ -62,5 +63,101 @@ test("a bend reads the three joint positions once without drawing the straight s
     reads = 0;
     assert.equal(drawn.ahead(point, place), V.dot(along, V.sub(point, origin)));
     assert.equal(reads, 3 * joints);
+  }
+
+  // A rejected plane has no contact. An accepted one supplies the whole
+  // transported frame without a second read of the three joint positions.
+  const accepted: [number, IHumanRigFrame][] = [];
+  const contact = {
+    tolerance: 0.01,
+    keep(place: number, section: IHumanRigFrame): void { accepted.push([place, section]); },
+  };
+  for (const place of [0.75, 1.25, 1.75, 2.25]) {
+    const section = frame(place);
+    const missed = V.add(section.origin, V.scale(section.along, 2 * contact.tolerance));
+    const before = accepted.length;
+    reads = 0;
+    assert.ok(drawn.ahead(missed, place, contact) > contact.tolerance);
+    assert.equal(accepted.length, before);
+    assert.equal(reads, 9);
+    reads = 0;
+    assert.equal(drawn.ahead(section.origin, place, contact), 0);
+    assert.equal(accepted.length, before + 1);
+    assert.equal(reads, 9);
+  }
+  assert.deepEqual(accepted, [0.75, 1.25, 1.75, 2.25].map((place) => [place, frame(place)]));
+});
+
+test("a turned single bone searches every plane without drawing a trial frame", (): void => {
+  const bone = [JOINTS[0]!, JOINTS[1]!] as const;
+  const raw = frameHumanLimb(bone, [0, 0, 1]);
+  const lean = { from: 0.2, to: 1.05 };
+  const lines: AutoMovieVector3Tuple[] = [[21, 7, 1], [-28, -7, 5], raw(0).side];
+  for (const line of lines) {
+    let draws = 0;
+    const turned = turnHumanLimbSections((place) => {
+      ++draws;
+      return raw(place);
+    }, lean, line, bone);
+    const reference = turnHumanLimbSections(raw, lean, line);
+    const accepted: IHumanRigFrame[] = [];
+    const contact: frameHumanLimb.IContact = {
+      tolerance: 0.01,
+      keep: (_, section) => { accepted.push(section); },
+    };
+    for (const place of [-0.1, lean.from, 0.61, lean.to, 1.1]) {
+      const section = reference(place);
+      assert.deepEqual(turned(place), section);
+      const miss = V.add(section.origin, V.scale(section.along, 0.1));
+      const before = accepted.length;
+      assert.equal(turned.ahead(miss, place, contact), V.dot(section.along, V.sub(miss, section.origin)));
+      assert.equal(accepted.length, before);
+      assert.ok(turned.ahead(section.origin, place, contact) === 0);
+      assert.equal(accepted.length, before + 1);
+      assert.deepEqual(accepted.at(-1), section);
+    }
+    // One frame fixes the angle and basis for the entire bone.
+    assert.equal(draws, 1);
+  }
+});
+
+test("private section destinations are written only on a hit and never change a published basis", () => {
+  const raw = frameHumanLimb(JOINTS, [0, 0, 1]);
+  const bone = [JOINTS[0]!, JOINTS[1]!] as const;
+  const turned = turnHumanLimbSections(frameHumanLimb(bone, [0, 0, 1]), { from: 0.25, to: 1 }, [1, 1, 0], bone);
+  for (const draw of [raw, turned]) {
+    const publicFrame = draw(-0);
+    const snapshot = structuredClone(publicFrame);
+    const out = structuredClone(publicFrame);
+    let hits = 0;
+    const contact: frameHumanLimb.IContact = {
+      tolerance: 0.001,
+      destination: () => { ++hits; return out; },
+      keep: (_, section) => { assert.equal(section, out); },
+    };
+    for (const place of [-0, 0, 0.6, 1.25, 2.05, 2.9]) {
+      const expected = draw(place);
+      assert.equal(draw.into!(place, out), out);
+      assert.deepEqual(out, expected);
+      const before = hits;
+      draw.ahead(V.add(expected.origin, expected.along), place, contact);
+      assert.equal(hits, before);
+      assert.deepEqual(out, expected);
+      draw.ahead(expected.origin, place, contact);
+      assert.equal(hits, before + (draw === raw && (place < 0.5 || place >= 2.5) ? 0 : 1));
+      assert.deepEqual(out, expected);
+    }
+    assert.deepEqual(publicFrame, snapshot);
+  }
+});
+
+test("a turned joint keeps the basis of each moving section", (): void => {
+  const turns = turnHumanLimbSections(frame, { from: 0.25, to: 2.1 }, [41, -6, 5]);
+  const point: AutoMovieVector3Tuple = [20, -505, 32];
+  for (const place of [0.1, 0.65, 1.4, 2.4]) {
+    const section = turns(place);
+    assert.deepEqual(section.origin, frame(place).origin);
+    assert.deepEqual(section.front, frame(place).front);
+    assert.equal(turns.ahead(point, place), V.dot(section.along, V.sub(point, section.origin)));
   }
 });

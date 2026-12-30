@@ -43,6 +43,11 @@ export function judgeSource(
     if (value.type === "open")
       return { interval, miss: { least: 0, most: Infinity, first: Infinity, last: Infinity }, reached: 0, by: "proof", missing: value.missing, value: null };
     const miss: IEnclosed = missSpan(span, holds, half, tolerance);
+    if (span.uncertain && answerMiss(miss) === null)
+      return {
+        interval, miss, reached: Math.max(miss.first, miss.last), value, by: value.by, missing: null,
+        stalled: "The bounds of the measured distance straddle the requested tolerance.",
+      };
     if (source.crossesPlane?.(interval.start, interval.end)) {
       const reached: number = Math.max(miss.first, miss.last);
       const stalled: boolean = answerMiss(miss) === null && (!every || reached <= 1);

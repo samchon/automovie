@@ -290,8 +290,13 @@ test("proveClearance reuses prepared parents across repeated intervals and resol
     assert.equal(setupParentReads, count + 1);
 
     let partLookups: number = 0;
+    let workspaces: number = 0;
     const countedGrounds = {
       ...grounds,
+      workspace: () => {
+        ++workspaces;
+        return grounds.workspace();
+      },
       partOf: (link: number, slack: number) => {
         ++partLookups;
         return grounds.partOf(link, slack);
@@ -315,7 +320,8 @@ test("proveClearance reuses prepared parents across repeated intervals and resol
     const beforeZeroParts: number = partLookups;
     const zeroAns = proveClearance(countedGrounds, zeroAsked);
     assert.ok(zeroAns.success && zeroAns.value.every((ans) => ans.type === "undecided"));
-    assert.equal(partLookups - beforeZeroParts, 2 * count);
+    assert.equal(partLookups - beforeZeroParts, 0);
+    assert.equal(workspaces, 0);
     assert.equal(parentReads, setupParentReads, "proveClearance setup must read 0 link.parent fields");
 
     const intervals: readonly (readonly [number, number])[] = [
@@ -357,6 +363,7 @@ test("proveClearance reuses prepared parents across repeated intervals and resol
     }
     // Only boundPartTravel's chain walk (sum_{i=1..count} i per interval) reads link.parent;
     // proveClearance adds 0 per-call parent array scans across all 4 intervals.
+    assert.equal(workspaces, intervals.length);
     const chainStepsPerInterval: number = (count * (count + 1)) / 2;
     assert.equal(parentReads - setupParentReads, intervals.length * chainStepsPerInterval);
   }
@@ -383,8 +390,12 @@ test.each([8, 16])("prepareChangingShapes caches static and repeated dynamic pai
     a: parts[0]!,
     b: parts[i + 1]!,
   }));
+  let resolutions = 0;
   const shapes: AutoMoviePhysicsClearanceProof.IShapes = {
-    solids: (link, at) => (link % 2 === 0 ? (at[0]! < 0.5 ? dynA : dynB) : null),
+    solids: (link, at) => {
+      ++resolutions;
+      return link % 2 === 0 ? (at[0]! < 0.5 ? dynA : dynB) : null;
+    },
     change: () => 0,
   };
   const changing = prepareChangingShapes(raw.value.links, shapes, 0.01, () => {});
@@ -427,4 +438,19 @@ test.each([8, 16])("prepareChangingShapes caches static and repeated dynamic pai
   } finally {
     Float64Array.of = origOf;
   }
+  // Neighbouring spans share the same endpoint. Re-reading the endpoint
+  // for all its pairs resolves no link twice and stores no other pose.
+  for (const pose of poses) {
+    for (const pair of pairs) changing.resolvePair(pair, pose);
+    assert.equal(pose.resolved?.links.size, count + 1);
+  }
+  assert.equal(resolutions, poses.length * (count + 1));
+  const first = poses[0]!;
+  const other = prepareChangingShapes(raw.value.links, {
+    solids: () => dynB, change: () => 0,
+  }, 0.01, () => {});
+  assert.equal(other.resolvePair(pairs[0]!, first).pair.balls[3], 0.05);
+  assert.equal(first.resolved?.links.size, 2);
+  assert.equal(changing.resolvePair(pairs[0]!, first).pair.balls[3], 0.1);
+  assert.equal(resolutions, poses.length * (count + 1) + 2);
 });

@@ -11,7 +11,7 @@ import { AutoMovieArchetypeChain as Chain } from "../../templates/AutoMovieArche
 import { AutoMovieArchetypeSkin as Skin } from "../../templates/AutoMovieArchetypeSkin";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { IMountedPart } from "../templates/IMountedPart";
-import { declareLeavesPart } from "../templates/declareLeavesPart";
+import { AutoMovieArchetypeLeaves as Leaves } from "../../templates/AutoMovieArchetypeLeaves";
 import type { IStandingBodies } from "./IStandingBodies";
 import { asPartUse } from "./asPartUse";
 import { layBody } from "./layBody";
@@ -32,6 +32,7 @@ export function declareStandingBodies(
   layout?: "growth" | { readonly leaf: string },
 ): IAutoMoviePartAssembly {
   const uses: Record<string, IAutoMoviePartUse> = {};
+  const groups: IAutoMoviePartAssembly.IGroup[] = [];
   const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {};
   const ports: Record<string, IAutoMoviePartRef> = {
     base: A.ref(input.base, "base"),
@@ -57,8 +58,14 @@ export function declareStandingBodies(
     const { parent, child, at, turn } = joint;
     const port = `joint/${key}`;
     frame(parent)[port] = placedPort({ at, turn });
-    frame(child)[port] = placedPort({ at, turn, accepts: "base" });
-    return { key, joint, parent, child, port };
+    frame(child)[port] = placedPort({ ...(joint.childPlace ?? { at, turn }), accepts: "base" });
+    const stops = joint.stops?.map(({ point, plane }, index) => {
+      const name = `stop/${key}/${index}`;
+      frame(child)[name] = placedPort({ at: point });
+      frame(parent)[name] = placedPort(plane);
+      return { point: A.ref(child, name), plane: A.ref(parent, name) };
+    });
+    return { key, joint, parent, child, port, stops };
   });
   const mounted: Record<string, IAutoMoviePartUse> = {};
   for (const [key, mount] of Object.entries(input.mounts ?? {})) {
@@ -68,6 +75,15 @@ export function declareStandingBodies(
     mounted[key] = asPartUse(mount.part);
     connections[key] = A.fixed(A.ref(body, port), A.ref(key, mount.port ?? "base"));
   }
+  const lineAnchor = ({ on, at }: IStandingBodies.IAnchor) => {
+    frame(on)["line/anchor"] ??= placedPort({});
+    return { at: A.ref(on, "line/anchor"), offset: at };
+  };
+  const lines = input.lines === undefined ? undefined : Object.fromEntries(
+    Object.entries(input.lines).map(([name, { from, to, ...line }]) => [
+      name, { ...line, from: lineAnchor(from), to: lineAnchor(to) },
+    ] as const),
+  );
   const webs = input.webs === undefined ? undefined : Object.fromEntries(
     Object.entries(input.webs).flatMap(([name, { lines, ...web }]) => {
       const surface = Skin.declare({
@@ -86,17 +102,19 @@ export function declareStandingBodies(
   for (const [name, body] of Object.entries(input.bodies)) {
     const laid = layBody(name, body, frames.get(name) ?? {});
     Object.assign(uses, laid.uses);
+    groups.push(...laid.groups);
     Object.assign(joins, laid.joins);
     Object.assign(ports, laid.ports);
     Object.assign(sites, laid.sites);
   }
   Object.assign(uses, mounted);
   const branches: Record<string, IMountedPart> = {};
-  for (const { key, joint, parent, child, port } of joints) {
+  for (const { key, joint, parent, child, port, stops } of joints) {
     const { type, range, home, drive, travel } = joint;
     const from = A.ref(parent, port);
     const motion = {
       type, range,
+      ...(stops === undefined ? {} : { stops }),
       ...(home === undefined ? {} : { home }),
       ...(drive === undefined ? {} : { drive }),
     };
@@ -105,8 +123,8 @@ export function declareStandingBodies(
         part: uses[child]!, at: from, demand: { mount: port }, joinName: key, joint: motion,
       };
     } else if (layout !== "growth" && layout?.leaf === child && type === "hinge" && range !== "endless" &&
-      drive === undefined && travel === undefined) {
-      const opening = declareLeavesPart({
+      drive === undefined && travel === undefined && stops === undefined) {
+      const opening = Leaves.part({
         base: parent, body: uses[parent]!,
         leaves: {
           [child]: {
@@ -134,6 +152,7 @@ export function declareStandingBodies(
 
   const assembly: IAutoMoviePartAssembly = A.assemble({
     base: input.base,
+    ...(groups.length ? { groups } : {}),
     uses,
     joins,
     ports: { ...ports, ...input.exports?.ports },
@@ -141,6 +160,7 @@ export function declareStandingBodies(
     controls: { ...controls, ...input.exports?.controls },
     ...(input.exports?.bands !== undefined ? { bands: input.exports.bands } : {}),
     ...(webs === undefined ? {} : { webs }),
+    ...(lines === undefined ? {} : { lines }),
     ...(variants.length === 0 ? {} : { variants }),
     ...(input.totalKg !== undefined ? { totalKg: input.totalKg } : {}),
     ...(input.rig !== undefined ? { rig: input.rig } : {}),

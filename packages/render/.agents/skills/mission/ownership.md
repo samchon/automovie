@@ -1,21 +1,21 @@
 # Assign a calculation
 
-Compute only drawing data in Render. Take geometry, poses, optics, contacts, collision verdicts and schedules from `@automovie/compiler`.
+Compute only drawing data in Render. Use `@automovie/compiler` to request compiled scene state and the domain results it depends on.
 
-If the compiler lacks a calculation, add a general solution at its owner or report the omission there.
+Report missing calculations to their owner. When implementation is in scope, follow the [SDK handoff](../../../../compiler/.agents/skills/mission/ownership.md#missing-capabilities) through the affected readers.
 
 | Responsibility | Owner |
 | --- | --- |
-| Geometry and poses | `@automovie/geometry`, `@automovie/kinematics` |
+| Shapes, static queries and skin binding | `@automovie/geometry` |
 | Camera optics and edit timing | `@automovie/film` |
-| Motion schedules | `@automovie/kinematics` |
-| Compiled scene state | `@automovie/compiler` |
-| Collision mechanics | `@automovie/physics`, `@automovie/compiler` |
+| Poses and motion schedules | `@automovie/kinematics` |
+| Query orchestration, sessions and reuse | `@automovie/compiler` |
+| Collision, continuous clearance and contact mechanics | `@automovie/physics` |
 | Interactive inspector controls, canvas mounting, transport and Web Audio | `@automovie/viewer` |
 | Serving pages and managing files and processes | `@automovie/host` |
 
 ## Physical verdicts
 
-Only `@automovie/physics` and `@automovie/compiler` judge penetration and contact acceptance in binary64 using the declared physical tolerances. Move any physical searches in Render to `@automovie/physics`.
+Supply placed parts and declared tolerances to the physical queries. Leave physical searches and binary64 decisions on penetration and contact acceptance to `@automovie/physics`. Preserve witnesses and findings. Distinguish unchecked pairs and undecided intervals from accepted ones. Never infer clearance between frames from frame observations alone.
 
 Report display or GPU binary32 rounding and mesh excess over a solid only as drawing observations. Never use them to declare a physical error or widen a penetration allowance.

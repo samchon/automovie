@@ -132,7 +132,152 @@ describe("AutoMovieKinematicsMovementJoining", (): void => {
     const f1: IAutoMovieResolvedFrame = { type: "fixed", body: 1, link: 2, site: 0, transform: { position: { x: 1, y: 2, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
     const f2: IAutoMovieResolvedFrame = { type: "fixed", body: 1, link: 2, site: 0, transform: { position: { x: 1, y: 2, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
     const f3: IAutoMovieResolvedFrame = { type: "fixed", body: 2, link: 2, site: 0, transform: { position: { x: 1, y: 2, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
+    const looseA: IAutoMovieResolvedFrame = {
+      type: "loose", body: 0, site: 1,
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
+    const looseB: IAutoMovieResolvedFrame = { ...looseA, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
+    const delayedA: IAutoMovieResolvedFrame = {
+      type: "derived", bodies: Int32Array.of(1), statements: new Int32Array(0), moment: -1,
+      of: [f1], rule: { type: "delayed", frame: { type: "world" }, seconds: 0.25 },
+    };
+    const delayedB: IAutoMovieResolvedFrame = {
+      type: "derived", bodies: Int32Array.of(1), statements: new Int32Array(0), moment: -1,
+      of: [f2], rule: { type: "delayed", frame: { type: "world" }, seconds: 0.25 },
+    };
+    const heldA: IAutoMovieResolvedFrame = {
+      type: "derived", bodies: Int32Array.of(1), statements: new Int32Array(0), moment: 3,
+      of: [f1], rule: { type: "held", frame: { type: "world" }, at: { type: "instant", id: "m" } },
+    };
+    assert.equal(AutoMovieKinematicsMovementJoining.isSameFrame(f1, f1), true);
     assert.equal(AutoMovieKinematicsMovementJoining.isSameFrame(f1, f2), true);
     assert.equal(AutoMovieKinematicsMovementJoining.isSameFrame(f1, f3), false);
+    assert.equal(AutoMovieKinematicsMovementJoining.isSameFrame(looseA, looseB), true);
+    assert.equal(AutoMovieKinematicsMovementJoining.isSameFrame(delayedA, delayedB), true);
+    assert.equal(AutoMovieKinematicsMovementJoining.isSameFrame(delayedA, heldA), false);
+  });
+
+  test("cut, cutCurve, follow, and layRuns preserve identity fast paths, repeats, terminals, parted links, and linear overlay scaling", (): void => {
+    const plain: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.of(0, 4),
+      coefficients: Float64Array.of(0, 2, 0, 0),
+    };
+    // Covering interval on a non-repeating curve returns the exact curve object with zero copy.
+    assert.equal(AutoMovieKinematicsMovementJoining.cutCurve(plain, -1, 5), plain);
+    const repeating: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.of(0, 1),
+      coefficients: Float64Array.of(0, 2, 0, 0),
+      repeats: { count: 5, rise: Float64Array.of(2) },
+      terminal: Float64Array.of(10),
+    };
+    const repSlice = AutoMovieKinematicsMovementJoining.cutCurve(repeating, 1.5, 3.5);
+    assert.ok(Math.abs(readScalar(repSlice, 1.5) - 3) < 1e-12);
+    assert.ok(Math.abs(readScalar(repSlice, 3.5) - 7) < 1e-12);
+    // Out-of-range cut matches direct evaluation of the repeating curve and preserves terminal.
+    const clamped = AutoMovieKinematicsMovementJoining.cutCurve(repeating, 5, 6);
+    assert.ok(Math.abs(readScalar(clamped, 5.5) - readScalar(repeating, 5.5)) < 1e-12);
+    const full = AutoMovieKinematicsMovementJoining.cutCurve(repeating, 0, 5);
+    assert.deepEqual(full.terminal, Float64Array.of(18));
+
+    // follow skips curve allocation on stationary equal-still coordinates and handles one-sided null root and parted links.
+    const partedA = [{ link: 1, place: linePlace(0, 2, 0, 2), attitude: stillAttitude(0, 2) }];
+    const partedB = [{ link: 1, place: linePlace(2, 4, 2, 4), attitude: stillAttitude(2, 4) }];
+    const front: IAutoMovieResolvedPieces = {
+      body: 0, holder: -1, interval: { start: 0, end: 2 },
+      place: linePlace(0, 2, 0, 2), attitude: null,
+      coordinates: [null, null], still: Float64Array.of(3, 4), parted: partedA,
+    };
+    const behind: IAutoMovieResolvedPieces = {
+      body: 0, holder: -1, interval: { start: 2, end: 4 },
+      place: null, attitude: null,
+      coordinates: [null, null], still: Float64Array.of(3, 4), parted: partedB,
+    };
+    const chained = AutoMovieKinematicsMovementJoining.follow(front, behind);
+    assert.equal(chained.coordinates[0], null);
+    assert.equal(chained.coordinates[1], null);
+    assert.ok(chained.place !== null);
+    assert.equal(chained.parted?.length, 1);
+
+    // Covering cut returns the exact pieces object by identity; zero-length cut and restore match.
+    assert.equal(AutoMovieKinematicsMovementJoining.cut(chained, { start: 0, end: 4 }), chained);
+    const pointCut = AutoMovieKinematicsMovementJoining.cut(chained, { start: 2, end: 2 });
+    assert.deepEqual(pointCut.interval, { start: 2, end: 2 });
+    assert.deepEqual(AutoMovieKinematicsMovementJoining.cut(chained, { start: 1, end: 3 }), AutoMovieKinematicsMovementJoining.cut(chained, { start: 1, end: 3 }));
+
+    // layRuns empty fast path, untouched body identity, stacked overlapping runs, zero-length interval, and linear scaling.
+    const untouched: IAutoMovieResolvedPieces = {
+      body: 1, holder: -1, interval: { start: 0, end: 4 },
+      place: linePlace(0, 4, 0, 4), attitude: stillAttitude(0, 4),
+      coordinates: [null], still: Float64Array.of(1),
+    };
+    const baseList = [chained, untouched];
+    assert.equal(AutoMovieKinematicsMovementJoining.layRuns(baseList, []), baseList);
+    assert.equal(AutoMovieKinematicsMovementJoining.layRuns(baseList, [{ pieces: [] }]), baseList);
+
+    const run1: IAutoMovieResolvedPieces = {
+      body: 0, holder: -1, interval: { start: 1, end: 3 },
+      place: linePlace(1, 3, 5, 7), attitude: stillAttitude(1, 3),
+      coordinates: [{ kind: "scalar", width: 1, times: Float64Array.of(1, 3), coefficients: Float64Array.of(10, 0, 0, 0) }, null],
+      still: Float64Array.of(10, 4),
+    };
+    const run2: IAutoMovieResolvedPieces = {
+      body: 0, holder: -1, interval: { start: 1.5, end: 2.5 },
+      place: null, attitude: null,
+      coordinates: [null, { kind: "scalar", width: 1, times: Float64Array.of(1.5, 2.5), coefficients: Float64Array.of(20, 0, 0, 0) }],
+      still: Float64Array.of(0, 20),
+    };
+    const stacked = AutoMovieKinematicsMovementJoining.layRuns(baseList, [{ pieces: [run1] }, { pieces: [run2] }]);
+    assert.equal(stacked.at(-1), untouched);
+    const middle = stacked.find((p) => p.body === 0 && p.interval.start === 1.5 && p.interval.end === 2.5);
+    assert.ok(middle !== undefined);
+    assert.ok(Math.abs(readScalar(middle.coordinates[0]!, 2) - 10) < 1e-12);
+    assert.ok(Math.abs(readScalar(middle.coordinates[1]!, 2) - 20) < 1e-12);
+
+    // Zero-length base interval with stacked overlays applies in priority order.
+    const instantBase: IAutoMovieResolvedPieces = {
+      body: 0, holder: -1, interval: { start: 2, end: 2 },
+      place: null, attitude: null, coordinates: [null, null], still: Float64Array.of(0, 0),
+    };
+    const instantOut = AutoMovieKinematicsMovementJoining.layRuns([instantBase], [{ pieces: [run1] }, { pieces: [run2] }]);
+    assert.equal(instantOut.length, 1);
+    assert.equal(instantOut[0]!.still[0], 10);
+    assert.equal(instantOut[0]!.still[1], 20);
+
+    // N=8 vs 2N=16 disjoint overlays scale linearly in piece visits.
+    const measureVisits = (n: number): number => {
+      let reads = 0;
+      const pieces: IAutoMovieResolvedPieces[] = Array.from({ length: n }, (_, i) => ({
+        body: 0, holder: -1, interval: { start: i, end: i + 1 },
+        place: linePlace(i, i + 1, i, i + 1), attitude: stillAttitude(i, i + 1),
+        coordinates: [null], still: Float64Array.of(0),
+      }));
+      const runs = Array.from({ length: n }, (_, i) => {
+        const piece: IAutoMovieResolvedPieces = {
+          body: 0, holder: -1, interval: { start: i + 0.25, end: i + 0.75 },
+          place: linePlace(i + 0.25, i + 0.75, 0, 1), attitude: stillAttitude(i + 0.25, i + 0.75),
+          coordinates: [null], still: Float64Array.of(0),
+        };
+        return {
+          pieces: [{
+            ...piece,
+            get coordinates() {
+              ++reads;
+              return piece.coordinates;
+            },
+          }],
+        };
+      });
+      const out = AutoMovieKinematicsMovementJoining.layRuns(pieces, runs);
+      assert.equal(out.length, 3 * n);
+      return reads;
+    };
+    const r8 = measureVisits(8);
+    const r16 = measureVisits(16);
+    assert.ok(r8 > 0);
+    assert.equal(r16, 2 * r8);
   });
 });

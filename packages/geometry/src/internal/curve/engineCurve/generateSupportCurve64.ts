@@ -7,9 +7,10 @@ import {
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import {
   hypotBinary64,
-  powBinary64,
   writeSineCosine,
 } from "../../binary64/binary64Operations";
+import { decomposeFiniteBinary64 } from "../../binary64/binary64Operations/decomposeFiniteBinary64";
+import { powerOfTwo } from "../../binary64/binary64Operations/powerOfTwo";
 import type { ISectionPlace } from "../../loft/ISectionPlace";
 import { placeSectionPoint } from "../../loft/placeSectionPoint";
 import { boundSupportRadius } from "./boundSupportRadius";
@@ -59,10 +60,13 @@ export function generateSupportCurve64(
   }
   const scaleExp: number =
     maxCoeff > 0 && maxCoeff < Infinity
-      ? Math.max(-1000, Math.min(1000, Math.floor(Math.log2(maxCoeff))))
+      ? Math.max(
+          -1000,
+          Math.min(1000, decomposeFiniteBinary64(maxCoeff).exponent + 52),
+        )
       : 0;
-  const invScale: number = scaleExp === 0 ? 1 : powBinary64(2, -scaleExp);
-  const scale: number = scaleExp === 0 ? 1 : powBinary64(2, scaleExp);
+  const invScale: number = powerOfTwo(-scaleExp);
+  const scale: number = powerOfTwo(scaleExp);
   const scaledCoeffs: readonly IAutoMovieGenerateSupportCurve64.IHarmonic[] =
     scaleExp === 0
       ? coefficients

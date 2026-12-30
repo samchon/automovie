@@ -12,6 +12,7 @@ import { declareGatePart } from "../../../internal/architecture-parts/declareGat
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { GATE_BANDS } from "../../../internal/building-openings/GATE_BANDS";
+import { GATE_REFERENCE } from "../../../internal/building-openings/GATE_REFERENCE";
 import { GATE_BUILD } from "../../../internal/building-openings/GATE_BUILD";
 import { GATE_COLORS } from "../../../internal/building-openings/GATE_COLORS";
 import { GATE_PASSAGES } from "../../../internal/building-openings/GATE_PASSAGES";
@@ -203,10 +204,7 @@ export namespace AutoMovieArchetypeGate {
   export const CHOICES = { kind: KINDS } as const;
 
   /** Reference measurements for each kind, in metres and kilograms. */
-  export const REFERENCE = {
-    turnstile: { mass: 60 },
-    speedGate: { wing: 0.02, mass: 150 },
-  } as const;
+  export const REFERENCE = GATE_REFERENCE;
 
   /** Parameters for declaring a turnstile or speed gate as a reusable part. */
   export type IPartParams = IDeclareGatePartParams;

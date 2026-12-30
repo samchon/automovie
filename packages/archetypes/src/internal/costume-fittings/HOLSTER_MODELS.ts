@@ -1,4 +1,3 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 
 /**
@@ -25,7 +24,7 @@ export const HOLSTER_MODELS: Readonly<
 > = {
   holster: {
     midRide: { ride: 0 },
-    lowRide: { ride: -1.5 * AutoMovieArchetypeUnits.INCH },
-    highRide: { ride: 1.5 * AutoMovieArchetypeUnits.INCH },
+    lowRide: { ride: -0.0381 },
+    highRide: { ride: 0.0381 },
   },
 };

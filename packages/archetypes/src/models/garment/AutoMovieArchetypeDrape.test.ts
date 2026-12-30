@@ -35,7 +35,8 @@ it("sews both ends of the shoulder strap onto an uncut sheet", () => {
   }
   assert.ok(nclose(topology.masses.reduce((a, b) => a + b, 0), (0.54 + 0.016) * 0.2, 1e-10));
   for (const [i, overlay] of topology.overlays!.entries()) {
-    for (const draw of overlay.above) {
+    for (const [j, draw] of overlay.above.entries()) {
+      assert.notEqual(topology.particles[draw], topology.particles[overlay.below[j]!]!);
       assert.equal(topology.panels[draw], "strap");
       assert.ok(nclose(topology.flat[draw]!.y, i === 0 ? 0 : 0.4, 1e-10));
     }

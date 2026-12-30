@@ -1,8 +1,9 @@
 # Compiler
 
-`@automovie/compiler` is the executable SDK. It plans and runs declaration compilation on demand, owns sessions, the dependency-tracked database, stores, archive integrity and prepared-reader bindings, and delegates domain calculations to implementation packages.
+Use `@automovie/compiler` as the executable SDK. Plan and run declaration compilation on demand. Keep sessions, the dependency-tracked database, stores, archive integrity and prepared-reader bindings here. Delegate domain calculations to implementation packages.
 
 - Keep services general for [any declaration](.agents/skills/mission/ownership.md).
+- Resolve a [missing capability](.agents/skills/mission/ownership.md#missing-capabilities) through the owning engine and every affected public consumer.
 - Resolve kinds, readers, relations and products through [owner registration](.agents/skills/mission/registration.md).
 - [Plan](.agents/skills/mission/planning.md) from the whole declaration and request before preparing inputs.
 - [Install each family](.agents/skills/mission/registration.md) on first request.

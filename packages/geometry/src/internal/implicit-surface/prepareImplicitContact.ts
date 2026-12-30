@@ -7,9 +7,10 @@ import { prepareImplicitRegions } from "./prepareImplicitRegions";
 /** Resolve the crease on positions a caller has already skinned. */
 export function prepareImplicitContact(
   input: AutoMovieGeometryImplicitSkinning.IContactInput,
+  index?: AutoMovieGeometryImplicitSkinning.IRegionIndex,
 ): AutoMovieGeometryImplicitSkinning.IProjectContact {
   const projection: IImplicitProjector =
-    prepareImplicitRegions(input).instantiate();
+    prepareImplicitRegions(input, index).instantiate();
   return (
     posed: readonly IAutoMovieResolvedBone[],
     positions: ArrayLike<number>,

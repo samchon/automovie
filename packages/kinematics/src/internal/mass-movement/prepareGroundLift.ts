@@ -2,6 +2,7 @@ import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geome
 import type { AutoMovieCompilerSide, IAutoMovieStagedCurve } from "@automovie/interface";
 
 import { equalCurves } from "../staged-motion/equalCurves";
+import type { IContactMotion } from "./IContactMotion";
 import type { ILevelFrame } from "./ILevelFrame";
 import type { IMassStretch } from "./IMassStretch";
 import type { IMovingContact } from "./IMovingContact";
@@ -21,6 +22,7 @@ export function prepareGroundLift(
   for (const contact of contacts) {
     const { moves, patches, slides, passes }: IMovingContact = contact;
     if (patches || slides?.length || passes || !moves?.place || moves.attitude ||
+        (moves as IContactMotion).transport ||
         !equalCurves(place, moves.place)) return null;
   }
   const { times, coefficients } = place;

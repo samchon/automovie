@@ -1,23 +1,23 @@
 # Slots
 
-Each owner implements, verifies and repairs a whole outcome and takes one slot. Limit concurrent owners to eight unless the user sets another cap.
+Assign one slot to each owner responsible for implementing, verifying and repairing a whole outcome. Limit concurrent owners to eight unless the user sets another cap.
 
-The supervisor, coordinator, auditor, researchers and single-task agents such as document editors take no slot until they take over an outcome.
+Count the supervisor, coordinator, auditor, researchers and single-task agents against the owner cap only if they take over an outcome. Count all subagents toward the user's total headcount regardless of slots.
 
 ## Filling
 
-The coordinator asks the supervisor to start an owner as soon as all four conditions hold.
+As coordinator, ask the supervisor to start an owner as soon as all these conditions hold.
 
 - A user order covers the outcome.
-- The inputs needed to start exist.
+- The current stage allows work with the available inputs.
 - No existing owner holds the outcome or shares its cause, contract or files.
-- A slot is free.
+- Both the owner cap and the authorized team size permit the assignment.
 
-Assign work to an existing owner that holds the outcome or shares its cause, contract or files. If that owner is idle, the coordinator asks the supervisor to resume that owner when a slot is free.
+Assign related work to the current owner. Request resumption only for an [eligible owner](every-role.md#authority) with ready work and available capacity. Transfer remaining authorized work from a retired or replaced owner to its successor.
 
-Keep only independent ready work active. Never split an outcome, fill a vacancy automatically or start an agent only to fill a slot.
+Keep only independent ready work active. Never split an outcome or start an agent solely to fill a vacancy.
 
-If the user orders another owner when all slots are taken, the supervisor asks the user which order takes precedence.
+If simultaneous user orders cannot fit the user's limits, report the conflict to the supervisor for the user to resolve. Continue unaffected work.
 
 ## Counting
 

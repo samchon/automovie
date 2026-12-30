@@ -4,9 +4,9 @@ Stay within authorized budget, take limits, media rights and submission permissi
 
 ## First path
 
-Test each unproven cue on one representative [request](requests.md) with the planned inputs. Decode the result and verify cue, identity and action. [Listen](../../audio/listening.md) to native sound with picture.
+During [verification](../../development/workflow.md#rounds), test each unproven cue on one representative [request](requests.md) with the planned inputs. Decode the result and verify cue, identity and action. [Listen](../../audio/listening.md) to native sound with picture.
 
-Fix source, input or model failures before preparing more requests. Apply the same [adoption checks](#inspection-and-choice) to trial takes.
+Apply the same [adoption checks](#inspection-and-choice) to trial takes. Hold requests that depend on a failed source, input or model. Continue independent work. Finish the full round before correcting failures by cause.
 
 ## Submission
 
@@ -14,13 +14,11 @@ Fix source, input or model failures before preparing more requests. Apply the sa
 2. Log exact input bytes and source revision.
 3. Verify content policy, refusal billing and account limits.
 
-For refused beats, ask the user for an allowed alternative. Check existing jobs before retrying.
+For refused beats, choose a permitted alternative within delegated authority. Refer any change to a fixed decision to the user. Check existing jobs before retrying.
 
 ## Inspection and choice
 
-<!-- @reference [fal's clay-render case study](https://blog.fal.ai/from-clay-3d-render-to-a-real-action-short-a-3d-to-ai-pipeline-with-total-control/) describes correcting the framing in the source camera. -->
-
-Halt a batch on repeated failure from a shared input or setting. Compare matched hint and take frames for contacts, outcomes, identity, placement, camera and motion (including crops, zooms and recentering).
+On repeated failure, identify all requests sharing the faulty input or setting. Compare matched hint and take frames for contacts, outcomes, identity, placement, camera and motion (including crops, zooms and recentering).
 
 Before adoption, decode under [capture timing](../../visual-debugging/capture.md#times) and watch continuously. Obtain any missing listening or playback observations from the designated reviewer before accepting the take.
 

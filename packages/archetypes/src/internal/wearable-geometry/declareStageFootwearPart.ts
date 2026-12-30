@@ -64,9 +64,20 @@ export function declareStageFootwearPart(
   const pullZ: Measure = less(times(-1, outerZ), pullBack);
   const heelMidY: Measure = plus(sole, times(0.5, height));
   const heelMidZ: Measure = plus(times(-1, outerZ), times(0.5, wall));
+  const innerSeat: Measure = less(seat, halfZ);
+  const sideMid: Measure = plus(times(-1, outerZ), times(0.5, upperDepth));
+  const grip: IObjectPart.Point = [0, pullY, pullZ];
+  const leftGrip: IObjectPart.Point = [beside, rim, innerSeat];
+  const rightGrip: IObjectPart.Point = [times(-1, beside), rim, innerSeat];
+  const mouth: IObjectPart.Point = [0, rim, halfZ];
+  const wear: IObjectPart.Point = [0, sole, innerSeat];
+  const upperMount: IObjectPart.Point = [0, times(0.5, height), less(innerSeat, sideMid)];
+  const soleMatter = kind === "sock" && params.sheet ? "fabric" : "rubber";
   const halfSpan: Measure = times(0.5, span);
   const matter = kind === "shoe" ? "leather" : "fabric";
 
+  const cloth = (along: "y" | "z"): IObjectPart.IPiece["yields"] =>
+    params.sheet && { type: "sheet", along, ...params.sheet };
   const arch = (x: Measure, y: Measure, back: boolean) => ({
     center: { x: 0, y: bend },
     radii: { x, y },
@@ -89,20 +100,26 @@ export function declareStageFootwearPart(
               arch(outerX, plus(toe, wall), false),
             ],
           },
-          matter: "rubber",
+          matter: soleMatter,
           color: colors.upper,
-          at: [0, times(0.5, sole), 0],
+          yields: cloth("y"),
+          at: wear,
+          mount: [0, innerSeat, times(-0.5, sole)],
           turn: tilted("x", 90),
         },
         "left-upper": boxPiece([wall, height, upperDepth], {
           matter,
           color: colors.upper,
-          at: [beside, heelMidY, plus(times(-1, outerZ), times(0.5, upperDepth))],
+          yields: cloth("y"),
+          at: leftGrip,
+          mount: upperMount,
         }),
         "right-upper": boxPiece([wall, height, upperDepth], {
           matter,
           color: colors.upper,
-          at: [times(-1, beside), heelMidY, plus(times(-1, outerZ), times(0.5, upperDepth))],
+          yields: cloth("y"),
+          at: rightGrip,
+          mount: upperMount,
         }),
         toe: {
           shape: {
@@ -112,13 +129,17 @@ export function declareStageFootwearPart(
           },
           matter,
           color: colors.upper,
-          at: [0, heelMidY, 0],
+          yields: cloth("z"),
+          at: mouth,
+          mount: [0, halfZ, times(-0.5, height)],
           turn: tilted("x", 90),
         },
         heel: boxPiece([width, height, wall], {
           matter,
           color: colors.upper,
-          at: [0, heelMidY, heelMidZ],
+          yields: cloth("y"),
+          at: grip,
+          mount: [0, less(pullY, heelMidY), less(pullZ, heelMidZ)],
         }),
         "left-pull-stay": rodBetween(
           stayR,
@@ -135,7 +156,7 @@ export function declareStageFootwearPart(
         pull: rodPiece(times(0.5, pullDiameter), span, {
           matter,
           color: colors.pull,
-          at: [0, pullY, pullZ],
+          at: grip,
           turn: OBJECT_TURNS.Y_TO_POS_X,
         }),
       },
@@ -143,33 +164,33 @@ export function declareStageFootwearPart(
     ),
     sites: {
       grip: {
-        at: [0, pullY, pullZ],
+        at: grip,
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
         surface: { type: "span", length: span, radius: times(0.5, pullDiameter) },
         matter,
       },
       leftGrip: {
-        at: [beside, rim, less(seat, halfZ)],
+        at: leftGrip,
         turn: OBJECT_TURNS.Y_TO_POS_X,
         surface: { type: "span", length: wall, radius: times(0.5, wall) },
         matter,
       },
       rightGrip: {
-        at: [times(-1, beside), rim, less(seat, halfZ)],
+        at: rightGrip,
         turn: OBJECT_TURNS.Y_TO_NEG_X,
         surface: { type: "span", length: wall, radius: times(0.5, wall) },
         matter,
       },
       mouth: {
-        at: [0, rim, halfZ],
+        at: mouth,
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
         surface: { type: "rectangle", width, depth: length },
         matter,
       },
       wear: {
-        at: [0, sole, less(seat, halfZ)],
+        at: wear,
         surface: { type: "point" },
-        matter: "rubber",
+        matter: soleMatter,
       },
     },
   });

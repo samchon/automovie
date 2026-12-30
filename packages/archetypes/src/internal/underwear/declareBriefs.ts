@@ -2,6 +2,7 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
+import { garmentDifference } from "../garment-pattern/garmentDifference";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import { BRIEFS_BACK_LEG } from "./BRIEFS_BACK_LEG";
@@ -42,7 +43,7 @@ export function declareBriefs(
         id: "rimDepth",
         value: { type: "sum", values: [
           { type: "product", values: [waistToHips, cut.rise] },
-          { type: "product", values: [waistToSeat, 1 - cut.rise] },
+          { type: "product", values: [waistToSeat, garmentDifference(1, cut.rise)] },
         ] },
       },
       // The cloth left at the side above the leg opening, and the least of it.
@@ -93,6 +94,13 @@ export function declareBriefs(
         above: 0,
         reason: "a piece has a width and a height",
       }),
+      {
+        path: "cut.briefs.rise",
+        value: cut.rise,
+        minimum: 0,
+        maximum: 1,
+        reason: "the waistband lies between seat and hip",
+      },
       {
         path: "cut.briefs.backExposure",
         value: cut.backExposure,
@@ -157,7 +165,7 @@ function piece(
     placement: {
       ...(around !== undefined && { around }),
       translation: {
-        x: (side === "left" ? 1 : -1) * GARMENT_STAND.middle,
+        x: side === "left" ? GARMENT_STAND.middle : -GARMENT_STAND.middle,
         // Keep the laid split and free leg edge at their original waist-relative heights.
         y: { at: 0, plus: { rimDepth: 1 } },
         z: GARMENT_STAND.bottoms[face],

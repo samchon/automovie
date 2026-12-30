@@ -130,6 +130,8 @@ test.each(["pilot", "bore"] as const)("a mounted wheel with a %s hub publishes i
     for (const [i, mark] of [0.2, 0.19, null, 0.2].entries()) {
       const models = [vehicle, wheel(mark)];
       assert.ok(live.session.database.submit("", i === 0 ? models : { update: [wheel(mark)] }).success);
+      const reference = { ...key, type: "reference" } as const;
+      const bands = live.view.model.product(reference, { type: "rollingBands" });
       const answer = live.reader(live.view, key);
       const builds = live.count("partModel.forms");
       assert.equal(builds, 2);
@@ -139,16 +141,22 @@ test.each(["pilot", "bore"] as const)("a mounted wheel with a %s hub publishes i
       try {
         assert.ok(fresh.session.database.submit("", models).success);
         assert.deepEqual(answer, fresh.reader(fresh.view, key));
+        assert.deepEqual(bands, fresh.view.model.product(reference, { type: "rollingBands" }));
       } finally {
         fresh.session.database.close();
       }
       if (mark === null) {
+        assert.ok(!bands.success && bands.errors.some(({ kind }) => kind === "reference"));
         assert.ok(!answer.success && answer.value !== null);
         assert.ok(answer.errors.some((error) => error.kind === "reference" && error.value === "mark"));
         assert.ok(!answer.value.sites?.some((site) => site.id.endsWith("#tread")));
         continue;
       }
       assert.ok(answer.success, JSON.stringify(answer.success ? [] : answer.errors));
+      assert.ok(bands.success);
+      assert.equal(bands.value.road!.material, "rubber");
+      assert.deepEqual(bands.value.road!.interval, [-0.05, 0.05]);
+      assert.ok(nclose(bands.value.road!.radius, mark, 1e-12));
       const site = answer.value.sites?.find((one) => one.id.endsWith("#tread"));
       assert.ok(site && site.rolls && site.on.type === "link");
       const linkId = site.on.id;
@@ -1153,6 +1161,55 @@ describe("partModelProvider fills, lines and beams", () => {
     assert.deepEqual(result.errors.map((e) => e.path), ["$.root.element.roughness"]);
     assert.equal(result.value?.materials[0]?.opacity, 0.75);
     assert.equal(result.value?.materials[0]?.roughness, 1);
+  });
+
+  test.each(["web", "cover"] as const)("recolours a grouped %s named __proto__ without losing its anchors or assembling again", (kind) => {
+    const line = (name: string) => [
+      { at: { use: "post", name } }, { at: { use: "post", name }, offset: [1, 0, 0] },
+    ] as const;
+    const post: IAutoMoviePartLeaf = kind === "web" ? BLOCK : {
+      ...BLOCK,
+      element: {
+        ...BLOCK.element,
+        shape: { type: "ellipsoid", radii: { x: 1, y: 1, z: 1 }, latitudes: 6, longitudes: 16 },
+      },
+    };
+    const model = (color: `#${string}`): IAutoMoviePartModel => ({
+      type: "part-model", id: "frame",
+      root: { part: {
+        type: "assembly", base: "post", joins: {}, uses: { post: { part: post } },
+        groups: [{
+          index: "i", count: { name: "sheets", value: 1, least: 1, reason: "One sheet spans the post." },
+          each: kind === "web" ? {
+            webs: { ["__proto__"]: { lines: [line("base")], color, roughness: 0.75 } },
+            webLines: { ["__proto__"]: [line("top")] },
+          } : {
+            covers: { ["__proto__"]: { parts: ["post"], meridians: 4, color, roughness: 0.75 } },
+          },
+        }],
+      } },
+    });
+    let assemblies = 0;
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) { if (type === "execute" && name === "partModel.compile") ++assemblies; },
+    });
+    for (const color of ["#aa9999", "#22cc33", "#aa9999"] as const) {
+      assert.ok(compiler.parts.replace([model(color)]).success);
+      const result = compiler.parts.appearance("frame");
+      assert.ok(result.success, JSON.stringify(!result.success && result.errors));
+      const web = result.value.parts.find((part) => part.id === "__proto__");
+      assert.ok(web);
+      const material = result.value.materials.find(({ id }) => id === web.material);
+      assert.equal(material?.baseColor.hex, color);
+      assert.equal(material?.roughness, 0.75);
+      const specs = compiler.model.product({ target: "part-model", id: "frame" }, { type: "webs" });
+      assert.ok(specs.success);
+      assert.deepEqual(specs.value.map(({ partId, rows, cols, anchors, closed }) =>
+        [partId, rows, cols, anchors.length, closed]), kind === "web"
+        ? [["__proto__", 2, 2, 4, false]]
+        : [["__proto__", 4, 7, 28, true]]);
+      assert.equal(assemblies, 1);
+    }
   });
 
   test("a projected finish preserves web range findings and corrected swatches", (): void => {

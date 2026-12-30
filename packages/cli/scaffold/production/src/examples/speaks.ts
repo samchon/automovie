@@ -91,6 +91,7 @@ export function prepareSpeech(
     owns: [{ of: "jawOpen", value: 0 }],
     cues: [first, ...others],
     change: CHANGE,
+    ramp: 0,
   });
   return errors.length === 0
     ? { success: true, value, warnings }

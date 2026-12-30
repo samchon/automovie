@@ -1,7 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { quantity } from "./quantity";
-
 /**
  * The length of a sloped piece over its level run.
  *
@@ -12,10 +10,6 @@ import { quantity } from "./quantity";
 export function inclined<D extends string>(
   run: D,
   angle: D,
-): IAutoMovieModelDeclaration.IArithmetic<D> {
-  return {
-    operator: "/",
-    left: quantity(run),
-    right: { function: "cos", of: quantity(angle) },
-  };
+): IAutoMovieModelDeclaration.ITriangle<D> {
+  return { type: "incline", projection: run, angle, axis: "along" };
 }

@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScarf } from "../../models/props/equipment/AutoMovieArchetypeScarf";
-import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
@@ -12,7 +11,7 @@ import { touching } from "../contact-surfaces/touching";
 import type { ITextilePanel } from "../yielding-parts/ITextilePanel";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { SCARF_LOOK } from "./SCARF_LOOK";
-import { SCARF_UNITS } from "./SCARF_UNITS";
+import { FLAT_SCARF_DRAW } from "./scarfDraw";
 
 type Dimension = AutoMovieArchetypeScarf.Dimension;
 type Affordance = AutoMovieArchetypeScarf.Affordance;
@@ -54,16 +53,9 @@ export function createFlatScarf(
     id: id ?? "scarf",
     name: "scarf",
     draw: {
-      family: "scarf",
-      units: SCARF_UNITS,
+      ...FLAT_SCARF_DRAW,
       seed,
       fixed,
-      limits: authoredLimits(SCARF_UNITS, {
-        length: "A scarf has a length.",
-        width: "A scarf has a width.",
-        thickness: "The weave has a thickness.",
-        arealMass: "The cloth has a weight.",
-      }),
     },
     parts: [panel],
     connections: [

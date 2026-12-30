@@ -3,6 +3,9 @@ import { test } from "vitest";
 
 import { MATTER_DENSITIES } from "../../../internal/object-parts/MATTER_DENSITIES";
 import { declareObjectPart } from "../../../internal/object-parts/declareObjectPart";
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { portSites } from "../../../internal/test/parts/portSites";
@@ -118,4 +121,59 @@ test("compiles desktop keyboard in both low and high detail with equal mass and 
   } finally {
     fixture.close();
   }
+});
+
+test("a stepped keyboard keeps its margins, character targets and independent strokes when rows move", () => {
+  const rows = [
+    { row: 0, keys: [["a", 2, "a"], ["semicolon", 1, ";"]] },
+    { row: 1, left: 1, keys: [["enter", 2]] },
+  ] as const;
+  const size = { width: 0.12, depth: 0.09, height: 0.02, build: { pitch: 0.02 } };
+  const blocks = [{ left: 7, rows }];
+  const layout = { ...size, margin: 0.01, blocks };
+  const model = prepareArchetype(Keyboard.create({ ...layout, sizes: "specimen", mass: 0.4 }));
+  const keys = Keyboard.part(layout);
+  const moved = Keyboard.part({ ...size, margin: 0.015, blocks: [{ left: -2, rows: [...rows].reverse() }] });
+  readObjects({ keys, moved }, ({ site, weigh, compiler }) => {
+    const faces = requireArchetypeFixture(compiler.model.product(
+      { type: "reference", target: "part-model", id: "keys" }, { type: "affordances" },
+    ));
+    for (const [key, x, z, width] of [
+      ["a", -0.01, 0.005, 0.02], [";", 0.02, 0.005, 0.02], ["enter", 0.01, 0.025, 0.04],
+    ] as const) {
+      const at = model.site(key);
+      assertTriple([at.x, at.y, at.z], [x, 0.02, z], key);
+      assertTriple(site("keys", key).at, [x, 0.02, z], key);
+      assertTriple(site("moved", key).at, [x, 0.02, z - 0.005], key);
+      assertNear(model.affordance(key).width!, width, key);
+      assertNear(faces.find(({ id }) => id === key)!.width!, width, key);
+    }
+    for (const aPress of [0, 0.002, 0.004]) {
+      assertNear(model.site("a", { aPress: [aPress] }).y, 0.02 - aPress, "A");
+      assertTriple(site("keys", "a", { aPress }).at, [-0.01, 0.02 - aPress, 0.005], "A");
+      assertTriple(site("keys", ";", { aPress }).at, [0.02, 0.02, 0.005], "semicolon");
+    }
+    // The two rows remove five full pitches, leaving a one-pitch shoulder beside Enter.
+    const floor = 0.12 * 0.09 * 0.006;
+    const board = (0.12 * 0.09 - 5 * 0.02 ** 2) * 0.01;
+    const caps = (2 * 0.0376 + 0.0176) * 0.0176 * 0.008;
+    for (const id of ["keys", "moved"])
+      assertNear(weigh(id).mass, MATTER_DENSITIES.plastic * (floor + board + caps), id);
+  });
+});
+
+test("the Touch ID model changes the recorded mass while the margin moves only the keys", () => {
+  const numeric = Keyboard.part({ model: "numericKeypad" });
+  const touch = Keyboard.part({ model: "touchId" });
+  const inset = Keyboard.part({ model: "touchId", margin: 0.012 });
+  readObjects({ numeric, touch, inset }, ({ weigh, extent, site }) => {
+    assertNear(weigh("numeric").mass, 0.39, "numeric keypad");
+    assertNear(weigh("touch").mass, 0.369, "Touch ID");
+    assertNear(weigh("inset").mass, 0.369, "margin keeps the published mass");
+    for (const id of ["numeric", "touch", "inset"]) {
+      assert.deepEqual(extent(id), extent("numeric"));
+      const z = id === "inset" ? ROW - 0.002 : ROW;
+      assertTriple(site(id, "a").at, [-5.25 * 0.01905, 0.0109, z], id);
+    }
+  });
 });

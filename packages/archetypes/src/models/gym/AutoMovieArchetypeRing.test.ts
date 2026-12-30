@@ -4,6 +4,7 @@ import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeRing } from "./AutoMovieArchetypeRing";
 
 const gym = GYM_INPUTS.ring;
@@ -73,4 +74,29 @@ describe("AutoMovieArchetypeRing", (): void => {
     }
     assertPartDualDetail({ guide: parts.guide, training: parts.training });
   });
+});
+
+test("the highest of three unordered ropes carries the public contact through its full give", () => {
+  const levels = [0.4, 1.1, 0.7];
+  const give = 0.12;
+  for (const topRope of [undefined, 1.32]) {
+    const model = prepareArchetype(AutoMovieArchetypeRing.create({ ...gym, levels, give, topRope }));
+    const fixture = openPartFixture({
+      ring: AutoMovieArchetypeRing.part({ levels, give, topRope }),
+    });
+    try {
+      const north = model.site("northRope");
+      assertNear(north.y, 1 + (topRope ?? 1.1), "top level above the canvas");
+      for (const sag of [0, 0.06, give, 0]) {
+        const shifted = model.site("northRope", { northRope2Sag: [sag] });
+        const placed = fixture.port("ring", "northRope", { northRope2Sag: sag });
+        assertNear(shifted.y, placed.at[1], "grip height on both models");
+        assertNear(shifted.z, placed.at[2], "grip depth on both models");
+        assertNear(shifted.z - north.z, sag, "outward movement at the top rope");
+      }
+      assertNear(model.site("northRope", { northRope1Sag: [give] }).z, north.z, "lower rope alone");
+    } finally {
+      fixture.close();
+    }
+  }
 });

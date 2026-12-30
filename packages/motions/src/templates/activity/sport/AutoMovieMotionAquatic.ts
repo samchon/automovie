@@ -13,6 +13,7 @@ import { during } from "../../../internal/statement/during";
 import { labelled } from "../../../internal/statement/labelled";
 import { located } from "../../../internal/statement/located";
 import { settled } from "../../../internal/statement/settled";
+import { sharedNumber } from "../../../internal/statement/sharedNumber";
 import { sum } from "../../../internal/statement/sum";
 import type { IAutoMovieMotionCarrier } from "../../../primitives/act/IAutoMovieMotionCarrier";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
@@ -36,8 +37,7 @@ export namespace AutoMovieMotionAquatic {
 
     /**
      * Seconds of one cycle. For a person who holds the head above the water, {@link CYCLE}
-     * gives it by the stature. The base and every limb wave read it, so use a shared
-     * `key` and `per: "body"` for a drawn period.
+     * gives it by the stature. The base and every limb wave use one period per act.
      */
     readonly period: IAutoMovieStagingNumber;
 
@@ -62,7 +62,7 @@ export namespace AutoMovieMotionAquatic {
      *
      * @minimum 0
      */
-    readonly ramp: number;
+    readonly ramp: IAutoMovieStagingNumber;
 
     /**
      * Where a frame of the swimmer stays, such as the head above the surface. In the frame of a
@@ -77,7 +77,7 @@ export namespace AutoMovieMotionAquatic {
       readonly id: string;
 
       /** Share of the cycle by which it is ahead. Two legs in turn stand at 0 and 0.5. */
-      readonly phase: number;
+      readonly phase: IAutoMovieStagingNumber;
 
       /**
        * Its joints.
@@ -120,8 +120,10 @@ export namespace AutoMovieMotionAquatic {
   export function treadWater(props: ITreadWater): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, (
-      { body, period, limbs, cycles, ramp, stays },
+      { body, period: tempo, limbs, cycles, ramp: fade, stays },
     ) => {
+      const period: IAutoMovieStagingNumber = sharedNumber("@Aquatic/period", tempo);
+      const ramp = sharedNumber("@Aquatic/ramp", fade);
       const from = at("begin");
       const to = at("holds/end");
       const means: readonly IAutoMovieStagingValue[] = limbs.flatMap(
@@ -135,7 +137,7 @@ export namespace AutoMovieMotionAquatic {
       return {
         moments: [after("end", at("way/holds/end"), 0)],
         way: [
-          // Keep the named edges. The base owns the clock so a per-body draw names the swimmer.
+          // Every wave ends at the edge of the same keyed base.
           {
             type: "group", id: "holds", label: PASSAGE.label,
             statements: located(location, [after("begin", from, 0), after("end", edge("means", "end"), 0)]),
@@ -145,13 +147,13 @@ export namespace AutoMovieMotionAquatic {
             during: during(from, at("begin", sum({ value: period, factor: cycles }))),
             keys: [{ at: from, values: means }],
           },
-          ...limbs.flatMap(({ id, phase, joints }: ITreadWater.ILimb) => joints.flatMap((
+          ...limbs.flatMap(({ id, phase, joints }: ITreadWater.ILimb, limb) => joints.flatMap((
             { sign, curve: { sines }, ...of }: ITreadWater.IJoint,
             joint: number,
           ): readonly StatementDraft[] =>
             sines.length === 0 ? [] : [AutoMovieMotionPosture.layOver({
               id: `${id}-${joint}`, location, from, lasts: to, ramp, on: [{ type: "coordinate", coordinate: { ...of, body }, factor: sign }],
-              law: { type: "wave", period, sines, phase },
+              law: { type: "wave", period, sines, phase: sharedNumber(`@Aquatic/phase${limb}`, phase) },
             })])),
           settled("stays", during(from, to), stays),
         ],

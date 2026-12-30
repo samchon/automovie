@@ -1,6 +1,6 @@
 # Write a family
 
-Define a family by what every variant must fit, bear or let turn. Specify the dimensions and variants its [template](composition.md) accepts.
+Define a family by what every variant must fit, bear or let turn. Specify the dimensions and variants accepted by its [template](composition.md#write-a-preset), [garment cut](../garments/composition.md) or [direct model declaration](files.md).
 
 Keep unrelated objects and coverings in separate families even when they share profiles, panels or fasteners.
 
@@ -16,11 +16,11 @@ Define each measure by its landmarks, path, units and reference pose. Publish re
 
 Publish the range for each size drawn from a seed when omitted. Never cap an explicit positive size by that range, a norm or a maker's limits.
 
-Constrain only the options that require a shape limit, such as a bore inside a wall. Draw coupled sizes together. Fixing one size must leave unrelated draws unchanged.
+Constrain only the options that require a shape limit, such as a bore inside a wall. Draw coupled sizes together. Preserve unrelated draws when fixing one size.
 
-Define a dependent size by its inputs and a relation supported by measurements or sources across the family. Without that support, expose the ratio and keep the specimen's value in a preset.
+Define a dependent size by its inputs and a relation supported by measurements or sources across the family. Without that support, expose the ratio. Keep the specimen's value in its preset or, for an untemplated subject, in its own declaration.
 
-Use bounded, flat symbolic expressions and closed forms. Nested iterations can expand the expression tree exponentially.
+Use bounded, flat symbolic expressions and closed forms. Avoid exponential expansion from nested iterations.
 
 Never branch on whether a size is a number. Check [equivalent inputs](../verification/declarations.md#vary-one-input).
 

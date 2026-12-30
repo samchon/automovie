@@ -5,6 +5,7 @@ import type {
   IAutoMovieFrameOffset,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
+  IAutoMovieStagingNumber,
   IAutoMovieStagingRotation,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -14,6 +15,7 @@ import type { IAutoMovieMotionJoin } from "../../primitives/act/IAutoMovieMotion
 import type { AutoMovieMotionClosing } from "../../primitives/closing/AutoMovieMotionClosing";
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
+import { AutoMovieMotionFrame } from "../../templates/AutoMovieMotionFrame";
 import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import { AHEAD } from "../statement/AHEAD";
 import { ORIGIN } from "../statement/ORIGIN";
@@ -22,11 +24,8 @@ import { UP } from "../statement/UP";
 import { ZERO } from "../statement/ZERO";
 import { bodyOf } from "../statement/bodyOf";
 import { bounded } from "../statement/bounded";
-import { facing } from "../statement/facing";
-import { held } from "../statement/held";
 import { leaning } from "../statement/leaning";
-import { onPart } from "../statement/onPart";
-import { shifted } from "../statement/shifted";
+import { sharedNumber } from "../statement/sharedNumber";
 import { FINGERS } from "../whole-body/FINGERS";
 import type { IFingers as Fingers } from "../whole-body/IFingers";
 import { limbsOf } from "../whole-body/limbsOf";
@@ -35,6 +34,8 @@ import { sized } from "../whole-body/sized";
 import { squareTo } from "../whole-body/squareTo";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
+const DIGITS = ["Thumb", "Index", "Middle", "Ring", "Little"] as const;
+type Digit = (typeof DIGITS)[number];
 
 /**
  * Internal hand-grip helpers shared by motion templates and staged cases.
@@ -59,7 +60,7 @@ export namespace grip {
   export function bar(props: IBar): IAutoMovieMotionJoin {
     return {
       a: placeOf(props),
-      b: facing(closedOn(props)),
+      b: AutoMovieMotionFrame.facing(closedOn(props)),
       hold: HOLDS[props.hold ?? "free"],
     };
   }
@@ -95,7 +96,7 @@ export namespace grip {
     }), hold = {} }: IThin,
   ): IAutoMovieMotionJoin {
     return {
-      a: shifted(onPart(body, `${side}Palm`), before),
+      a: AutoMovieMotionFrame.beside(AutoMovieMotionFrame.on(body, `${side}Palm`), before),
       hold,
       b: {
         type: "offset",
@@ -163,27 +164,37 @@ export namespace grip {
     return [first!, ...others];
   }
 
+  /** All digits close together from a cup. A narrower selection leaves the other digits free. */
+  export const CUPPED = {
+    digits: DIGITS, open: "cupped", opening: "digits", opposes: false,
+    later: { Thumb: 0, Index: 0, Middle: 0, Ring: 0, Little: 0 },
+  } as const;
+
   /** Which digits close on what. */
   export interface ICloses extends IHand {
     readonly on: string;
 
-    /** Whether the thumb also swings across the palm at its base as it closes, on a body whose thumb can. It only bends there when absent, unless `open` spreads it. */
-    readonly opposes?: boolean;
-    readonly digits?: readonly (typeof DIGITS)[number][];
-    /** A whole-hand pose. Without one, only the digits that close open into a cup. */
-    readonly open?: Shape;
+    /** Whether the thumb can swing across the palm even when the opening has no spread. */
+    readonly opposes: boolean;
+    readonly digits: readonly [Digit, ...Digit[]];
+
+    /** The opening pose must define every digit that can open. The ring gesture leaves the index free. */
+    readonly open: Exclude<Shape, "ring">;
+
+    /** Apply the opening pose to the closing digits alone or to the whole hand. */
+    readonly opening: "digits" | "hand";
 
     /** The shape of the closed digits, for a thing whose size is known. Its digits come together, so neither `later` nor `spread` counts. */
     readonly closed?: Shape;
 
-    /** Seconds by which a digit has closed later than the first one. 0 when absent. */
-    readonly later?: Readonly<Partial<Record<(typeof DIGITS)[number], number>>>;
+    /** Seconds by which each digit finishes after the first one. */
+    readonly later: Readonly<Record<Digit, IAutoMovieStagingNumber>>;
 
     /** Metres by which the digits and the thing may press into each other. */
-    readonly depth: number;
+    readonly depth: IAutoMovieStagingNumber;
 
     /** Metres from the surface at which a digit still counts as closed. */
-    readonly spread: number;
+    readonly spread: IAutoMovieStagingNumber;
 
     /** Seconds before the end of the hold at which the digits begin to open, and after it for which they and the thing still stop each other. `null`, they stay closed. */
     readonly parts: Pick<AutoMovieMotionClosing.IClose.IParting, "begins" | "solid"> | null;
@@ -191,17 +202,11 @@ export namespace grip {
 
   /** Digits that close on a body until each segment touches it or has the angles of a shape, and open again when the hold ends. */
   export function closes(
-    { body, side, on, opposes = false, digits = DIGITS, open, closed, later = {}, depth, spread, parts }: ICloses,
+    { body, side, on, opposes, digits, open, opening, closed, later, depth, spread, parts }: ICloses,
   ): AutoMovieMotionClosing.IGrasp {
-    const selected = (fingers: IFingers): IFingers =>
-      Object.fromEntries(
-        digits.flatMap((digit) => (fingers[digit] === undefined
-          ? []
-          : [[digit, fingers[digit]]])),
-      );
-    const posture: IFingers = open === undefined && digits.length > 0
-      ? selected(FINGERS.cupped)
-      : FINGERS[open ?? "cupped"];
+    const selected = (fingers: IFingers, names: readonly Digit[]): IFingers =>
+      Object.fromEntries(names.flatMap((digit) => fingers[digit] === undefined ? [] : [[digit, fingers[digit]]]));
+    const posture: IFingers = selected(FINGERS[open], opening === "hand" ? DIGITS : digits);
     const [firstBend, ...rest] = bends({ body, side }, posture);
     const opens = [firstBend!, ...rest] as const;
     const grasp = {
@@ -215,19 +220,21 @@ export namespace grip {
       return {
         ...grasp,
         members: [],
-        stands: bends({ body, side }, selected(fingers)),
+        stands: bends({ body, side }, selected(fingers, digits)),
       };
     }
+    const tolerance = sharedNumber("@Closing/gripSpread", spread);
     const members = digits.flatMap((
       digit,
     ): readonly AutoMovieMotionClosing.IClose.IMember[] => {
       const bend = (joint: string): IAutoMovieCoordinateReference => bodyOf.joint(body, `${side}${digit}${joint}`, "flexion");
       const [base, middle] = digit === "Thumb" ? (["Metacarpal", "Proximal"] as const) : (["Proximal", "Intermediate"] as const);
+      const delay = sharedNumber(`@Closing/gripLater${digit}`, later[digit]);
       const member = (
         segment: string,
         by: AutoMovieMotionClosing.IClose.IMember["by"],
       ): AutoMovieMotionClosing.IClose.IMember =>
-        ({ solid: { body: bodyOf.id(body), part: bodyOf.part(body, `${side}${digit}${segment}`) }, by, later: later[digit] ?? 0, spread });
+        ({ solid: { body: bodyOf.id(body), part: bodyOf.part(body, `${side}${digit}${segment}`) }, by, later: delay, spread: tolerance });
       // Both interphalangeal joints place the fingertip. Solve their contacts together
       // so the last joint can extend while the middle phalanx comes down. A thumb has
       // just one interphalangeal joint.
@@ -263,8 +270,8 @@ export namespace grip {
       palm,
       side === "right" ? "x" : undefined,
     );
-    return shifted(
-      typeof from === "string" ? onPart(body, from) : from,
+    return AutoMovieMotionFrame.beside(
+      typeof from === "string" ? AutoMovieMotionFrame.on(body, from) : from,
       { x: sized.times(out, outOf(side)), y: up, z: ahead },
       surface === "Palm"
         ? flat
@@ -290,13 +297,13 @@ export namespace grip {
   export function home(
     { body, side, stood, arrives }: IHome,
   ): AutoMovieMotionReach.IThrough.IPlace {
-    const palm = onPart(body, `${side}Palm`);
-    return { end: palm, target: held(palm, stood), arrives, stance: UNSTATED };
+    const palm = AutoMovieMotionFrame.on(body, `${side}Palm`);
+    return { end: palm, target: AutoMovieMotionFrame.held(palm, stood), arrives, stance: UNSTATED };
   }
 }
 
 function placeOf({ on, x = 0, turn = 0 }: grip.IBar): IAutoMovieFrameReference {
-  return shifted(on, { x }, leaning({ yaw: turn }));
+  return AutoMovieMotionFrame.beside(on, { x }, leaning({ yaw: turn }));
 }
 
 /**
@@ -304,8 +311,8 @@ function placeOf({ on, x = 0, turn = 0 }: grip.IBar): IAutoMovieFrameReference {
  * and oblique, further from the roots of the fingers at the little one than at the index.
  */
 function closedOn({ body, side, radius }: grip.IBar): IAutoMovieFrameReference {
-  return shifted(
-    onPart(body, `${side}Palm`),
+  return AutoMovieMotionFrame.beside(
+    AutoMovieMotionFrame.on(body, `${side}Palm`),
     {
       ...sized.place({ body, from: `${side}Hand`, to: `${side}MiddleProximal` }, { z: 0.4 }),
       y: radius,
@@ -313,8 +320,6 @@ function closedOn({ body, side, radius }: grip.IBar): IAutoMovieFrameReference {
     leaning({ yaw: side === "right" ? 20 : -20 }),
   );
 }
-
-const DIGITS = ["Thumb", "Index", "Middle", "Ring", "Little"] as const;
 
 /** Degrees within which a digit is bent as a shape says. */
 const SHAPED: number = 3;

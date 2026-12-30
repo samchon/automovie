@@ -1,6 +1,7 @@
 import type { IAutoMoviePartSpace } from "@automovie/interface";
 
 import { AutoMovieEnvironmentFixture } from "../../primitives/AutoMovieEnvironmentFixture";
+import { AutoMovieEnvironmentSpace } from "../../primitives/AutoMovieEnvironmentSpace";
 import { AutoMovieEnvironmentTrack } from "../../primitives/AutoMovieEnvironmentTrack";
 import type { AutoMovieEnvironmentRide } from "../../templates/ride/AutoMovieEnvironmentRide";
 import { RIDE_PLATFORM } from "./RIDE_PLATFORM";
@@ -37,7 +38,7 @@ export function declareRideSpace(
   const stops: { id: string; at: number; place: string }[] = [];
   if (input.stations?.length) {
     const { platform } = input;
-    const deck = platformDeck(platform);
+    const deck = platform && platformDeck(platform);
     for (const station of input.stations) {
       const name = `stops/${station.id}`;
       const placement = {
@@ -48,7 +49,7 @@ export function declareRideSpace(
         pieces.push({ ...placement, frame: station.frame });
       } else {
         const { car, boarding, side, edge } = station;
-        const gap = station.gap ?? platform.gap;
+        const gap = station.gap ?? platform?.gap;
         pieces.push({
           ...placement,
           atStop: {
@@ -62,8 +63,7 @@ export function declareRideSpace(
     }
   }
   const places = AutoMovieEnvironmentFixture.placementSet({ pieces });
-  return {
-    type: "space",
+  return AutoMovieEnvironmentSpace.compose({
     id: input.id,
     ...(input.layout === undefined ? {} : { layout: input.layout }),
     ways: [{
@@ -74,14 +74,18 @@ export function declareRideSpace(
     ...(input.openings === undefined ? {} : { openings: input.openings }),
     ...(input.children === undefined ? {} : { children: input.children }),
     ...(input.location === undefined ? {} : { location: input.location }),
-  };
+  });
 }
 
 function platformDeck(
   platform: (AutoMovieEnvironmentRide.IPlatform & { readonly part?: never })
     | { readonly part: AutoMovieEnvironmentRide.IRidePartSlot },
 ): AutoMovieEnvironmentFixture.Source {
-  if (platform.part !== undefined) return platform.part;
+  const supplied: AutoMovieEnvironmentRide.IRidePartSlot | undefined = platform.part;
+  if (supplied !== undefined) return supplied;
+  // A missing part without authored dimensions is still an unfilled slot.
+  if (!("width" in platform || "length" in platform || "thickness" in platform))
+    return platform.part;
   const { color, roughness, metallic, material } = platform.finish ?? RIDE_PLATFORM.finish;
   const top = { operator: "/", left: platform.thickness, right: 2 } as const;
   return { part: {

@@ -38,8 +38,6 @@ export function createSiegeEngineArchetype(
       kind,
       boxed,
       slung,
-      // An arm that a crew hauls may start level, with no travel below it.
-      hasReverse: boxed || (params.cocked !== undefined && params.cocked > 0),
       location: params.location,
       id: params.id,
       colors: params.colors,

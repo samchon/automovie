@@ -16,8 +16,13 @@ const START = { from: STAGE_START, body: "a", gun: "gun", grips: GRIPS, reach: 0
 
 const carry = (side: AutoMovieBodySide, how: AutoMovieMotionPistol.Carriage, toward?: IAutoMovieFrameReference) =>
   AutoMovieMotionPistol.carry({ ...START, id: "raises", side, how, ...(toward === undefined ? {} : { toward }) });
-const fire = (side: AutoMovieBodySide, body: AutoMovieMotionPistol.IFire["body"] = START.body, reach: number = START.reach) => AutoMovieMotionPistol.fire({
-  ...START, body, reach, id: "fires", side, travel: 0.012, lock: 0.01, breaks: 0.3, recovers: 0.32, stays: 0.1, trigger: { meets: 0.1, releases: 0.15 }, kick: KICK, shots: [],
+const fire = (
+  side: AutoMovieBodySide,
+  body: AutoMovieMotionPistol.IFire["body"] = START.body,
+  reach: number = START.reach,
+  shots: AutoMovieMotionPistol.IFire["shots"] = [],
+) => AutoMovieMotionPistol.fire({
+  ...START, body, reach, id: "fires", side, travel: 0.012, lock: 0.01, breaks: 0.3, recovers: 0.32, stays: 0.1, trigger: { meets: 0.1, releases: 0.15 }, kick: KICK, shots,
 });
 
 /** The frame that the rear sight is asked to, which has to lie beside another one. */
@@ -29,6 +34,33 @@ function sightOf(group: IAutoMovieStagingGroup) {
 }
 
 describe("A pistol in both hands", (): void => {
+  test("one draw brings the support to the sights and a separate draw brings the head and eyes to the mark", () => {
+    const arrives = { type: "drawn", law: "even", mean: 0.6, deviation: 0.05, per: "occurrence", key: "arrival" } as const;
+    const looksArrives = { ...arrives };
+    const start = {
+      ...START, side: "right", arrives, toward: worldAt({ x: 0.2, y: 1.5, z: 5 }),
+      closing: { ...CLOSING, looksArrives },
+    } as const;
+    for (const group of [
+      AutoMovieMotionPistol.carry({ ...start, id: "raises", how: "aim" }),
+      AutoMovieMotionPistol.fire({
+        ...start, id: "fires", travel: 0.012, lock: 0.01, breaks: 0.3, recovers: 0.32, stays: 0.1,
+        trigger: { meets: 0.1, releases: 0.15 }, kick: KICK, shots: [],
+      }),
+    ]) {
+      const last = (path: string) => findStatement(group, "way/" + path, "instant").bounds?.at(-1);
+      assert.equal(last("sights/arrival")?.prefers, arrives);
+      assert.equal(last("looks0/arrival")?.prefers, looksArrives);
+      assert.notEqual(last("sights/arrival")?.prefers, last("looks0/arrival")?.prefers);
+      for (const path of ["helped/contact", "supportHand/open"])
+        assert.deepEqual(last(path), { after: at("@Pistol/sights/arrival"), least: 0, most: 0 });
+      for (const path of ["looks1/arrival", "looks2/arrival"])
+        assert.deepEqual(last(path), { after: at("@Pistol/looks0/arrival"), least: 0, most: 0 });
+      assert.equal(last("supportHand/closed")?.prefers, CLOSING.supportCloses);
+      assert.equal(last("hand/open")?.prefers, CLOSING.handArrives);
+    }
+  });
+
   test.each([8, 16])("one sight line serves the lift and recovery for each of %i shots", (count) => {
     let eyes = 0, lines = 0;
     for (let i = 0; i < count; ++i) {
@@ -79,6 +111,21 @@ describe("A pistol in both hands", (): void => {
     assert.equal(findStatement(carry(side, "aim"), "way", "group").statements.some(({ id }) => id === "looks0"), false);
   });
 
+  test.each(["aim", "lowReady"] as const)("goes on from another act with its place in %s counted from the stated stand", (how): void => {
+    const begin = at("@Pistol/begin");
+    const carriage: AutoMovieMotionPistol.Carriage = how === "aim" ? "aim" : AutoMovieMotionPistol.READY_CARRIAGES[how];
+    for (const [stood, expected] of [[undefined, begin], [at("waits/end"), at("waits/end")]] as const) {
+      const { from } = sightOf(AutoMovieMotionPistol.carry({ ...START, id: "raises", side: "right", how: carriage, ...(stood === undefined ? {} : { stood }) }));
+      if (from.type === "aligned") {
+        assert.ok(from.place.type === "held" && from.attitude.type === "held");
+        assert.deepEqual([from.place.at, from.attitude.at], [expected, expected]);
+      } else {
+        assert.ok(from.type === "held");
+        assert.deepEqual(from.at, expected);
+      }
+    }
+  });
+
   test("is carried ready on the side of the hand that shoots, with the muzzle up or down", (): void => {
     for (const [name, turn] of [["highReady", -1], ["lowReady", 1]] as const) for (const [side, out] of [["left", 1], ["right", -1]] as const) {
       const ready = carry(side, AutoMovieMotionPistol.READY_CARRIAGES[name]);
@@ -107,6 +154,37 @@ describe("A pistol in both hands", (): void => {
     assert.equal(closing("hand").some((part) => part.includes("Index")), false, "the index of the hand that shoots closes on nothing");
     assert.ok(closing("supportHand").includes("leftIndexDistal"));
     for (const id of ["shown", "end"]) assert.equal(findStatement(group, id, "instant").bounds?.at(-1)?.most, 0, `${id} adds no time of its own`);
+  });
+
+  test("the shot takes its target or speed from launch without retiming the grip or recovery", () => {
+    const thing = onPart("shot", "middle");
+    const grip = { a: onPart("gun", "mouth"), b: thing, lead: 1 } as const;
+    const target = onPart("mark", "centre");
+    const arrives = at("impact");
+    const velocity = { linear: { x: 0, y: 0, z: 20 } };
+    const toMark = fire("right", "a", 0.5, [{ grip, thing, leaves: { type: "place", target, arrives } }]);
+    const bySpeed = fire("right", "a", 0.5, [{ grip, thing, leaves: { type: "speed", in: { type: "world" }, velocity, speedTolerance: 0.5 } }]);
+    const shot = "way/fires/way/shots0";
+    for (const act of [toMark, bySpeed]) {
+      const hold = findStatement(act, "way/fires/way/grips0", "relation");
+      assert.deepEqual([hold.a, hold.b], [grip.a, thing]);
+      assert.deepEqual(hold.during, { type: "interval", from: at("@Shooting/begin"), to: at("@Shooting/launch") });
+      assert.deepEqual(findStatement(act, shot + "/begin", "instant").bounds,
+        [{ after: at("@Shooting/launch"), least: 0, most: 0 }]);
+    }
+    for (const path of ["way/held", "way/helped", "way/fires/way/returns0", "way/stays"])
+      assert.deepEqual(findStatement(toMark, path, "group"), findStatement(bySpeed, path, "group"));
+    const aimed = findStatement(toMark, shot + "/way/arrives", "goal");
+    assert.ok(aimed.required && aimed.aim.type === "frame");
+    assert.deepEqual([aimed.aim.frame, aimed.aim.in], [thing, target]);
+    assert.deepEqual(aimed.when, { type: "moment", at: at("@Strike/end") });
+    assert.deepEqual(findStatement(toMark, shot + "/end", "instant").bounds?.at(-1), { after: arrives, least: 0, most: 0 });
+    const sent = findStatement(bySpeed, shot + "/way/leavesWith", "goal");
+    assert.ok(sent.aim.type === "frame");
+    assert.deepEqual(sent.when, { type: "moment", at: at("@Strike/begin") });
+    assert.deepEqual([sent.aim.frame, sent.aim.in, sent.aim.velocity, sent.aim.speedTolerance], [thing, { type: "world" }, velocity, 0.5]);
+    assert.deepEqual(findStatement(bySpeed, shot + "/end", "instant").bounds,
+      [{ after: at("@Strike/begin"), least: 0, most: 0 }]);
   });
 
   test("is fired once the sights are there, taken by the kick and brought back on the same mark", (): void => {

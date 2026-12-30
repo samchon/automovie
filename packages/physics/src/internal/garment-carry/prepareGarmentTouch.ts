@@ -63,50 +63,85 @@ export function prepareGarmentTouch(
   }
 
   function pose(next: ArrayLike<number>): void {
+    positions = next;
     if (snapshot !== undefined && snapshot.length === next.length) {
-      let same: boolean = true;
+      let rows: Set<number> | undefined;
+      let work: number = 0;
+      let last: number = -1;
       for (let k: number = 0; k < next.length; ++k) {
-        if (!Object.is(snapshot[k], next[k])) {
-          same = false;
-          break;
+        const value: number = next[k]!;
+        if (Object.is(snapshot[k], value)) continue;
+        snapshot[k] = value;
+        const row: number = Math.floor(k / 3);
+        if (row === last) continue;
+        last = row;
+        rows ??= new Set();
+        // Moving one vertex changes the normal at all three corners of
+        // each incident face. Stop gathering once a full pass costs less.
+        for (let at: number = starts[row]!; at < starts[row + 1]!; ++at) {
+          const first: number = 3 * faces[at]!;
+          for (let i: number = first; i < first + 3; ++i) {
+            const corner: number = indices[i]!;
+            if (rows.has(corner)) continue;
+            rows.add(corner);
+            work += starts[corner + 1]! - starts[corner]!;
+          }
         }
+        if (work >= indices.length / 3) break;
       }
-      if (same) {
-        positions = next;
+      if (!rows) return;
+      boxes = undefined;
+      if (work < indices.length / 3) {
+        // Incidence is in declaration order. Sum from zero so edits and
+        // undo round exactly as they do in a freshly prepared pose.
+        for (const row of rows) {
+          normals.fill(0, 3 * row, 3 * row + 3);
+          for (let at: number = starts[row]!; at < starts[row + 1]!; ++at)
+            addFace(3 * faces[at]!, 3 * row);
+        }
         return;
       }
-    }
-    if (snapshot === undefined || snapshot.length !== next.length)
+      snapshot.set(next);
+    } else {
       snapshot = Float64Array.from(next);
-    else snapshot.set(next);
-    [positions, boxes] = [next, undefined];
-    normals.fill(0);
-    for (let i: number = 0; i < indices.length; i += 3) {
-      const a: number = 3 * indices[i]!;
-      const b: number = 3 * indices[i + 1]!;
-      const c: number = 3 * indices[i + 2]!;
-      const ax: number = next[a]!;
-      const ay: number = next[a + 1]!;
-      const az: number = next[a + 2]!;
-      const ux: number = next[b]! - ax;
-      const uy: number = next[b + 1]! - ay;
-      const uz: number = next[b + 2]! - az;
-      const vx: number = next[c]! - ax;
-      const vy: number = next[c + 1]! - ay;
-      const vz: number = next[c + 2]! - az;
-      const x: number = uy * vz - uz * vy;
-      const y: number = uz * vx - ux * vz;
-      const z: number = ux * vy - uy * vx;
-      normals[a]! += x;
-      normals[a + 1]! += y;
-      normals[a + 2]! += z;
-      normals[b]! += x;
-      normals[b + 1]! += y;
-      normals[b + 2]! += z;
-      normals[c]! += x;
-      normals[c + 1]! += y;
-      normals[c + 2]! += z;
+      boxes = undefined;
     }
+    normals.fill(0);
+    for (let i: number = 0; i < indices.length; i += 3) addFace(i, -1);
+  }
+
+  /** Add a face's area normal to one incident row or to all three. */
+  function addFace(i: number, row: number): void {
+    const a: number = 3 * indices[i]!;
+    const b: number = 3 * indices[i + 1]!;
+    const c: number = 3 * indices[i + 2]!;
+    const ax: number = positions[a]!;
+    const ay: number = positions[a + 1]!;
+    const az: number = positions[a + 2]!;
+    const ux: number = positions[b]! - ax;
+    const uy: number = positions[b + 1]! - ay;
+    const uz: number = positions[b + 2]! - az;
+    const vx: number = positions[c]! - ax;
+    const vy: number = positions[c + 1]! - ay;
+    const vz: number = positions[c + 2]! - az;
+    const x: number = uy * vz - uz * vy;
+    const y: number = uz * vx - ux * vz;
+    const z: number = ux * vy - uy * vx;
+    if (row >= 0) {
+      normals[row]! += x;
+      normals[row + 1]! += y;
+      normals[row + 2]! += z;
+      return;
+    }
+    normals[a]! += x;
+    normals[a + 1]! += y;
+    normals[a + 2]! += z;
+    normals[b]! += x;
+    normals[b + 1]! += y;
+    normals[b + 2]! += z;
+    normals[c]! += x;
+    normals[c + 1]! += y;
+    normals[c + 2]! += z;
   }
 
   function own(x: number, y: number, z: number): number {

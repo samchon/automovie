@@ -13,8 +13,10 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
   IAutoMovieSite,
+  IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { IMadeRig } from "../../rig-reading/IMadeRig";
 import type { IPartModelKey } from "./IPartModelKey";
 import type { IPartOpeningKey } from "./IPartOpeningKey";
 import type { IPartSpaceKey } from "./IPartSpaceKey";
@@ -24,6 +26,12 @@ import type { openingBlockers } from "./openingBlockers";
 export interface IPartModelQueries {
   /** The passage reader prepared with the blockers of this opening. */
   readonly preparePassage: ReturnType<typeof openingBlockers>["prepare"];
+
+  readonly rig: (
+    context: IAutoMovieCompilerQueryContext,
+    compiled: IAutoMovieGeometryPartCompiled,
+    fills: IAutoMovieModelProducts["fills"],
+  ) => IAutoMovieStagingResult<IMadeRig, IMadeRig>;
 
   readonly compile: (
     context: IAutoMovieCompilerQueryContext,
@@ -41,6 +49,16 @@ export interface IPartModelQueries {
     IAutoMovieModel,
     IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
     IAutoMovieModel | null
+  >;
+
+  /** Realized surfaces and link bindings, before applying finishes or aggregating body mass. */
+  readonly drawing: (
+    context: IAutoMovieCompilerQueryContext,
+    key: IPartModelKey,
+  ) => IAutoMovieResult<
+    IPartDrawing,
+    IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+    IPartDrawing | null
   >;
 
   /** Measured carried content mass tables for every filled room of a part model. */
@@ -117,4 +135,11 @@ export interface IPartModelQueries {
     IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
     readonly IAutoMoviePhysicalShape[] | null
   >;
+}
+
+interface IPartDrawing {
+  readonly scene: IAutoMovieModel;
+  readonly joints: IAutoMovieGeometryPartCompiled["joints"];
+  readonly fixedParts: IAutoMovieGeometryPartCompiled["fixedParts"];
+  readonly lines: IAutoMovieGeometryPartCompiled["model"]["spans"];
 }

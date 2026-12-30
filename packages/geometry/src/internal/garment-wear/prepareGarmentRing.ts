@@ -55,10 +55,22 @@ export function prepareGarmentRing(
       const spread: IAutoMovieVector3 = V.subtract(place(at + radius), place(at - radius));
       // A line that is folded back on itself has no mean way there, so its own way counts.
       const along: IAutoMovieVector3 = V.length(spread) > 0 ? V.normalize(spread) : ways[segmentOf(at)]!;
-      const ahead: IAutoMovieVector3 = (square(front, along) ??
-        points.map((point) => square(V.subtract(point, middle), along)).find((
-          way,
-        ) => way !== null))!;
+      let ahead = square(front, along);
+      if (ahead === null) {
+        for (const point of points) {
+          ahead = square(V.subtract(point, middle), along);
+          if (ahead !== null) break;
+        }
+      }
+      // A section may collapse onto the tangent of a different segment.
+      // Use the least aligned coordinate axis to complete that frame.
+      if (ahead === null) {
+        const x = Math.abs(along.x);
+        const y = Math.abs(along.y);
+        const z = Math.abs(along.z);
+        ahead = square(x <= y && x <= z ? { x: 1, y: 0, z: 0 } :
+          y <= z ? { x: 0, y: 1, z: 0 } : { x: 0, y: 0, z: 1 }, along)!;
+      }
       return { origin: place(at), along, side: V.cross(along, ahead), front: ahead };
     },
   };
@@ -88,9 +100,14 @@ export function prepareGarmentRing(
     return best;
   }
   function segmentOf(along: number): number {
-    let i: number = 0;
-    while (i < ways.length - 1 && starts[i + 1]! <= along) ++i;
-    return i;
+    let low = 0;
+    let high = ways.length;
+    while (high - low > 1) {
+      const mid = low + Math.floor((high - low) / 2);
+      if (starts[mid]! <= along) low = mid;
+      else high = mid;
+    }
+    return low;
   }
   function place(along: number): IAutoMovieVector3 {
     const i: number = segmentOf(along);

@@ -11,6 +11,142 @@ import { isArrayBuffer } from "./inputs/isArrayBuffer";
 import { inspectOpaque } from "./inspectOpaque";
 import { releaseRecord } from "./releaseRecord";
 
+test.each([8, 12, 16])("attributes opaque warning visits for %i rows per actor", (count) => {
+  for (const rigs of [[0], [0, 0], [0, 1]]) measureWarnings(count, rigs);
+});
+
+/** Track aliases outside the inspected objects. One enumeration may have several paths. */
+function measureWarnings(count: number, rigs: number[]): void {
+  const db = createDatabase({ brands: types });
+  const ownKeys = Reflect.ownKeys;
+  const kept = db.store.opaqueKept;
+  const get = kept.get;
+  const labels = new Map<object, { id: number; paths: Set<string>; first?: string }>();
+  const events: { id: number; first: string; paths: Set<string> }[] = [];
+  const lookups: { item: object; hit: boolean }[] = [];
+  const sources = new Map<number, ReturnType<typeof makeSource>>();
+  function makeSource() {
+    return Array.from({ length: count }, (_, i) => ({
+      domain: "compiler" as const, producer: "test.played", kind: "range" as const,
+      severity: "warning" as const, path: "" as const, segments: [i],
+      sources: [] as const, iterations: [] as const, value: i,
+      expected: "One sample", reason: "Two samples", fix: "Choose one sample",
+    }));
+  }
+  const warnings = rigs.flatMap((rig, actor) => {
+    const rows = sources.get(rig) ?? makeSource();
+    sources.set(rig, rows);
+    const here = ["bodies", actor, "rig"];
+    return rows.map((row) => ({
+      ...row, segments: here, causes: [{ ...row, via: [{ segments: here }] }],
+    }));
+  });
+  const value = { motion: [1, 2] };
+  const answer = { success: true as const, value, warnings };
+  const detached = structuredClone(warnings);
+  let phase: string | undefined;
+  function tag(item: unknown, path: string): void {
+    if (typeof item !== "object" || item === null) return;
+    let label = labels.get(item);
+    if (!label) labels.set(item, label = { id: labels.size, paths: new Set() });
+    label.paths.add(path);
+    for (const [key, child] of Object.entries(item)) tag(child, path + "." + key);
+  }
+  function start(name: string, wrapper: object): void {
+    tag(wrapper, name);
+    phase = name;
+  }
+  try {
+    for (const [rig, rows] of sources) tag(rows, "rig." + rig);
+    tag(value, "raw");
+    Reflect.ownKeys = (item) => {
+      if (phase) {
+        const tag = labels.get(item);
+        assert.ok(tag, "unclassified enumeration during " + phase);
+        tag.first ??= phase;
+        events.push({ id: tag.id, first: tag.first, paths: tag.paths });
+      }
+      return ownKeys(item);
+    };
+    kept.get = (item) => {
+      const owners = get.call(kept, item);
+      if (phase) lookups.push({ item, hit: owners !== undefined });
+      return owners;
+    };
+    const played = db.register<null, typeof value, "range">({
+      name: "test.played", opaque: true, borrowable: true, settled: true,
+      execute() {
+        start("child", answer);
+        return answer;
+      },
+    });
+    const forward = db.register<string, typeof value, "range">({
+      name: "test.wrapped", opaque: true, borrowable: true,
+      execute(context, { input }) {
+        const held = played(context, { input: null });
+        assert.ok(held.success);
+        if (input === "hidden")
+          Object.defineProperty(detached[0]!.causes[0]!.segments, Symbol(), { value: context });
+        const made = input === "whole" ? held
+          : input === "value" ? { success: true as const, value: held.value }
+          : {
+              success: true as const,
+              value: held.value,
+              warnings: input === "same" ? held.warnings!
+                : input === "clone" || input === "hidden" ? detached : held.warnings!.slice(),
+            };
+        start(input, made);
+        return made;
+      },
+    });
+    function ask(input: string) {
+      events.length = lookups.length = 0;
+      return read(db, (context) => {
+        // A retained read has no execute callback to start its measurement.
+        phase = input;
+        try {
+          return input === "child" ? played(context, { input: null }) : forward(context, { input });
+        } finally {
+          phase = undefined;
+        }
+      });
+    }
+    const repeats = sources.size * 3 * count + rigs.length * (5 * count + 1);
+    function check(name: string, first: number, repeated: number, raw: number): void {
+      assert.equal(events.length, first + repeated, name);
+      assert.equal(new Set(events.map((event) => event.id)).size, events.length, name);
+      assert.equal(events.filter((event) => event.first === name).length, first, name);
+      assert.equal(events.filter((event) => event.paths.has("raw")).length, raw, name);
+      assert.equal(events.filter((event) => event.paths.has("raw.motion")).length, raw, name);
+    }
+    assert.equal(ask("child"), answer);
+    check("child", repeats + 4, 0, 1);
+    assert.equal(ask("whole"), answer);
+    check("whole", 0, 0, 0);
+    assert.deepEqual(lookups.filter(({ hit }) => hit).map(({ item }) => item), [value, answer]);
+    assert.equal(ask("value").value, value);
+    check("value", 1, 0, 0);
+    assert.equal(ask("same").warnings, warnings);
+    check("same", 1, repeats + 1, 0);
+    const wrapped = ask("list");
+    assert.equal(wrapped.warnings?.length, rigs.length * count);
+    assert.notEqual(wrapped.warnings, warnings);
+    check("list", 2, repeats, 0);
+    assert.equal(events.filter(({ paths }) => [...paths].some((path) => path.startsWith("rig."))).length,
+      sources.size * 3 * count);
+    assert.equal(ask("list"), wrapped);
+    check("retained", 0, 0, 0);
+    assert.deepEqual(lookups, []);
+    assert.deepEqual(ask("clone").warnings, warnings);
+    check("clone", repeats + 2, 0, 0);
+    assert.throws(() => ask("hidden"), /A query handle escaped/u);
+  } finally {
+    Reflect.ownKeys = ownKeys;
+    kept.get = get;
+    db.close();
+  }
+}
+
 test.each([8, 16])("inspects %i projected parts through edit and undo without describing them again", (size) => {
   const db = createDatabase({ brands: types });
   const describe = Object.getOwnPropertyDescriptor;
@@ -208,6 +344,7 @@ function checkForwarding(settled: boolean, size: number): void {
     const owners = [...db.store.records.values()].filter((record) => record.answer === result);
     assert.equal(owners.length, 2);
     assert.deepEqual(owners[0]!.owners.answer, owners[1]!.owners.answer);
+    assert.equal(owners[0]!.owners.answer === owners[1]!.owners.answer, settled);
     assert.equal(db.store.opaqueKept.get(result.value)?.has(detail), false);
     assert.deepEqual(db.store.charges.get(detail), { bytes: 128, references: 2 });
     releaseRecord(db.store, owners.find((record) => record.query.name === "test.settledWarnings")!);

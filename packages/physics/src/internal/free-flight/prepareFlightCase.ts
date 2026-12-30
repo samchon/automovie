@@ -14,6 +14,7 @@ import { readInner } from "../loose-simulation/readInner";
 import type { IFlightBody } from "./IFlightBody";
 import type { IFlightCase } from "./IFlightCase";
 import { STATE } from "./STATE";
+import { checkShapeTimes } from "./checkShapeTimes";
 import { fillShape } from "./fillShape";
 import { prepareFlightBody } from "./prepareFlightBody";
 
@@ -25,6 +26,8 @@ const ROUNDING: number = 1 / 1_073_741_824;
 
 /** Metres and degrees that count as met when the request admits none. A guess, which the finding names. */
 const [NEAR, CLOSE]: readonly [number, number] = [0.001, 0.1];
+
+type Inputs = Pick<AutoMoviePhysicsFlight.IProps, "body" | "gravity" | "outside" | "tolerance" | "solids">;
 
 /**
  * Prepare what a flight needs beside its begin.
@@ -40,10 +43,25 @@ const [NEAR, CLOSE]: readonly [number, number] = [0.001, 0.1];
  */
 export function prepareFlightCase(
   report: IFindingReport,
-  { body: given, gravity, outside, tolerance, solids: declared }: Pick<AutoMoviePhysicsFlight.IProps, "body" | "gravity" | "outside" | "tolerance" | "solids">,
+  inputs: Inputs,
   from: number,
   to: number,
-): IFlightCase {
+): IFlightCase;
+/** A stated arrival or height needs only validated timing inputs and effective gravity. */
+export function prepareFlightCase(
+  report: IFindingReport,
+  inputs: Inputs,
+  from: number,
+  to: number,
+  timingOnly: true,
+): IAutoMovieVector3;
+export function prepareFlightCase(
+  report: IFindingReport,
+  { body: given, gravity, outside, tolerance, solids: declared }: Inputs,
+  from: number,
+  to: number,
+  timingOnly: boolean = false,
+): IFlightCase | IAutoMovieVector3 {
   const near: number = tolerance.distance > 0 ? tolerance.distance : NEAR;
   const degrees: number = tolerance.angle > 0 ? tolerance.angle : CLOSE;
   if (near !== tolerance.distance || degrees !== tolerance.angle)
@@ -68,9 +86,15 @@ export function prepareFlightCase(
     },
   );
 
+  if (timingOnly) {
+    checkShapeTimes(report, given.body, given.shape);
+    if (!outside) return gravity;
+  }
   const known: boolean = given.mass !== null && given.mass > 0;
   const mass: number = known ? given.mass! : assumeMass(given.solids);
-  const { shape, assumed } = fillShape(report, given, mass, from);
+  const { shape, assumed } = timingOnly
+    ? { shape: given.shape, assumed: false }
+    : fillShape(report, given, mass, from);
   const need = (what: "mass" | "inertia"): void => {
     if (what === "mass" ? known : !assumed) return;
     if (what === "mass")
@@ -79,7 +103,6 @@ export function prepareFlightCase(
       report.tell("missing", [given.body, shape[0].inertia[0]], "an inertia about each axis", `Body ${given.body} has no inertia about some axis. It turns like an even ball with ${shape[0].inertia[0]} kg m².`, "Give the body a solid with a volume, or state its inertia.");
   };
 
-  const body: IFlightBody = prepareFlightBody({ shape });
   let weight: IAutoMovieVector3 = gravity;
   let reader: IFlightCase["outside"] = outside;
   if (outside) need("mass");
@@ -100,6 +123,8 @@ export function prepareFlightCase(
     reader = null;
   }
 
+  if (timingOnly) return weight;
+  const body: IFlightBody = prepareFlightBody({ shape });
   const [only] = given.solids;
   const [{ centre, inertia }] = shape;
   const [xx, yy, zz, yz, zx, xy] = inertia;
@@ -107,14 +132,23 @@ export function prepareFlightCase(
     && Vector.distance(only.transform.position, centre) <= ROUNDING * only.radius;
   const greatest: number = Math.max(xx, yy, zz);
   const { links, read } = prepareLinks(report, given, solids);
+  const meets: number[] = [];
+  for (let solid: number = 0; solid < solids.length; ++solid)
+    if (read[solid] && (solids[solid]!.response !== null || (solids[solid]!.resists ?? 0) > 0))
+      meets.push(solid);
+  // Keep the original link numbers and findings, but gather only active pairs.
+  const selected: Set<number> | undefined =
+    meets.length > 0 && meets.length < solids.length ? new Set([0]) : undefined;
+  if (selected) for (const solid of meets) selected.add(solid + 1);
   const gapReader: IClearanceReader | null =
-    links !== null ? prepareClearanceReader(links) : null;
+    links !== null && meets.length > 0 ? prepareClearanceReader(links, selected) : null;
   let gapPlaces: Float64Array | null = null;
-  if (links !== null) {
+  if (gapReader !== null) {
     gapPlaces = new Float64Array(7 * (solids.length + 1));
-    for (let link: number = 0; link <= solids.length; ++link)
-      gapPlaces[7 * link + 6] = 1;
   }
+  let thick = near;
+  if (links && meets.length > 0)
+    for (const core of links.cores[0]!) thick = Math.max(thick, readInner(core));
   return {
     report,
     number: given.body,
@@ -127,11 +161,9 @@ export function prepareFlightCase(
     links,
     gapReader,
     gapPlaces,
-    meets: [...solids.keys()].filter(
-      (solid) => read[solid] && (solids[solid].response !== null || solids[solid].resists !== null),
-    ),
+    meets,
     ball: round && only.kind === "sphere" ? only.radius : null,
-    thick: Math.max(near, ...(links?.cores[0] ?? []).map(readInner)),
+    thick,
     equal: body.firm && [greatest - xx, greatest - yy, greatest - zz, Math.abs(yz), Math.abs(zx), Math.abs(xy)].every((
       one,
     ) => one <= ROUNDING * greatest),

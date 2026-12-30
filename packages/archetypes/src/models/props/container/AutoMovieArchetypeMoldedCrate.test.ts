@@ -2,6 +2,7 @@ import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeDetail } from "../../../internal/test/archetypes/assertArchetypeDetail";
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
@@ -73,4 +74,30 @@ test("omitting the crate openings restores full ribs and removes the lift sites"
     assert.equal(model.parts.filter(({ id }) => /^(post|sill)-z-/.test(id)).length, handHolds ? 4 : 0);
     if (!handHolds) assert.deepEqual(model.affordances.map(({ id }) => id), ["inside"]);
   }
+});
+
+test("the crate's centre post clears a hand by the thickness of its actual wall", () => {
+  const sizes = { sizes: "specimen", width: 0.2, height: 0.3, depth: 0.27, mass: 2.3 } as const;
+  const held = { ...sizes, handHolds: true } as const;
+  const { model, site, affordance } = prepareArchetype(Crate.create(held));
+  // A 12 mm end wall and half a 12 mm middle post leave 117 mm for a 115 mm reach.
+  assertNear(model.dimensions.handSpace!, 0.002, "room left");
+  assertNear(model.dimensions.ribHeight!, 0.179, "rib below the sill");
+  const { x, y, z } = site("frontLeftGrip");
+  assertTriple([x, y, z], [0.094, 0.276, 0.058], "under the rail");
+  assertNear(affordance("frontLeftGrip").aperture!, 0.012, "wall");
+  assertNear(affordance("frontLeftGrip").length!, 0.1, "hand breadth");
+  assertArchetypeFault(Crate.create({ ...held, depth: 0.26 }), "Two hands fit");
+  // With the same depth, a 14 mm wall consumes the remaining clearance.
+  assertArchetypeFault(Crate.create({ ...held, build: { wall: 0.07 } }), "Two hands fit");
+  const thin = prepareArchetype(Crate.create({ ...held, depth: 0.26, build: { wall: 0.04 } }));
+  assertNear(thin.model.dimensions.handSpace!, 0.003, "clearance with an 8 mm wall");
+  assertNear(thin.affordance("frontLeftGrip").aperture!, 0.008, "thinner rim");
+  const hold = { height: 0.04, sill: 0.015, fromEnd: 0.05 };
+  const custom = prepareArchetype(Crate.create({ ...held, build: { hold } }));
+  assertNear(custom.affordance("rearRightGrip").length!, 0.1, "ends at the corner");
+  assertNear(custom.model.dimensions.handSpace!, 0.017, "shorter reach");
+  const bare = prepareArchetype(Crate.create({ ...sizes, depth: 0.26 }));
+  assert.equal(bare.model.dimensions.handSpace, undefined);
+  assert.deepEqual(bare.model.affordances.map(({ id }) => id), ["inside"]);
 });

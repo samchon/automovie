@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMovieModelYieldSqueeze,
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
@@ -85,6 +86,9 @@ export namespace AutoMovieArchetypeStageSpongeRammer {
 
   /** The scene id, the dimensions to fix, the build and the colors. */
   export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "spongeRammer" }>, "kind"> & AutoMovieArchetypeDetail.IOptions & {
+    /** Measured indentation of the wool. Omit for a rigid surface. */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
+
     /** What differs from {@link BUILD}. */
     build?: Partial<IBuild>;
 
@@ -113,6 +117,9 @@ export namespace AutoMovieArchetypeStageSpongeRammer {
   /** What a sponge and rammer is made of as a part. */
   export interface IPartParams
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Measured indentation of the wool. Omit for a rigid surface. */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
+
     /** What differs from {@link BUILD}. */
     readonly build?: Partial<IBuild>;
 

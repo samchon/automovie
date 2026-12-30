@@ -69,6 +69,15 @@ export function createRakeArchetype(
   const front = scaled<Dimension>(0.5, headSize);
   const root = scaled<Dimension>(RAKE_COMB.root, headSize);
   const sheet = scaled<Dimension>(0.5, thickness);
+  const plate = bladed
+    ? undefined
+    : combOutline<Dimension>(
+        params.tines ?? RAKE_COMB.tines,
+        params.tineGap ?? RAKE_COMB.gap,
+        width,
+        root,
+        sum(root, reach),
+      );
   return {
     type: "model",
     location: params.location,
@@ -119,6 +128,7 @@ export function createRakeArchetype(
       },
       params.form === undefined ? REFERENCE[params.kind] : {},
     ),
+    ...(plate === undefined ? {} : { groups: [plate.group] }),
     parts: [
       {
         id: "head",
@@ -127,7 +137,7 @@ export function createRakeArchetype(
         density: MATERIAL_DENSITIES.steel,
       },
       {
-        ...(bladed
+        ...(plate === undefined
           ? sectionBar<Dimension>(
               "tines",
               [
@@ -136,12 +146,7 @@ export function createRakeArchetype(
               ],
               colors.head,
             )
-          : extrudedPart<Dimension>(
-              "tines",
-              combOutline(params.tines ?? RAKE_COMB.tines, params.tineGap ?? RAKE_COMB.gap, width, root, sum(root, reach)),
-              thickness,
-              colors.head,
-            )),
+          : extrudedPart<Dimension>("tines", plate.outer, thickness, colors.head)),
         density: MATERIAL_DENSITIES.steel,
       },
       {

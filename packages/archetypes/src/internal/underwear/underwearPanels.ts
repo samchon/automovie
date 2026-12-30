@@ -15,10 +15,14 @@ export function underwearPanels(
   const band: boolean = garment === "bra";
   const opening: string = band ? "band" : "waist";
   const edge: string = band ? "rim" : "waist";
-  const quarter = (...panels: string[]): G.IPort => ({
-    runs: panels.map((piece) => ({ piece, run: edge })),
-    spans: panels.map((panel) => ({ panel, edge, from: 0, to: 1 })),
-  });
+  const pieces: Map<string, D.IPiece> = new Map(part.pieces.map((piece) => [piece.id, piece]));
+  const quarter = (...panels: string[]): G.IPort => {
+    const edges = panels.map((id) => G.panel(pieces.get(id)!).ports[edge]!);
+    return {
+      runs: edges.flatMap((port) => port.runs),
+      spans: edges.flatMap((port) => port.spans),
+    };
+  };
   const flank = (side: string): string[] => garment === "boxerBriefs"
     ? [`${side}.side`]
     : [];

@@ -1,8 +1,10 @@
-import { CARE_INPUTS } from "../../../executable/cases/internal/CARE_INPUTS";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { CARE_INPUTS } from "../../../executable/cases/internal/CARE_INPUTS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeShavingRazor } from "./AutoMovieArchetypeShavingRazor";
@@ -38,4 +40,31 @@ describe("AutoMovieArchetypeShavingRazor", (): void => {
     assert.equal(stock.dimensions.bladeRise, 0.0003);
     assert.equal(raised.dimensions.bladeRise, 0.0005);
   });
+});
+
+test("the pivot carries the stated blades and the face follows their cutting edges", () => {
+  const razor = prepareArchetype(AutoMovieArchetypeShavingRazor.create({
+    ...CARE_INPUTS.razor, model: "gilletteMach3", blades: 4, pivot: 30,
+  }, 1));
+  assert.deepEqual(razor.affordance("pivot").parts!.slice().sort(), [
+    "blade-0", "blade-1", "blade-2", "blade-3", "head",
+  ]);
+  for (const angle of [0, 15, 30, 0]) {
+    const state = { pivot: [angle] };
+    const heights = ["blade-0", "blade-3"].map((id) =>
+      archetypeExtent(razor.reader, "y", [id], state).high);
+    assert.equal(Math.abs(heights[0]! - heights[1]!) > 1e-9, angle > 0);
+    if (!angle) assert.ok(Math.abs(razor.site("face", state).y - heights[0]!) < 1e-9);
+  }
+});
+
+test("ShavingRazor reports the original blades count before expanding its members", () => {
+  for (const blades of [0, 2.5, 0x1_0000_0000]) {
+    const result = compiler.model.compile(
+      AutoMovieArchetypeShavingRazor.create({ ...CARE_INPUTS.razor, model: "gilletteMach3", blades }, 1),
+    );
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ kind, segments, value }) =>
+      kind === "range" && segments.at(-1) === "blades" && value === blades), JSON.stringify(result.errors));
+  }
 });

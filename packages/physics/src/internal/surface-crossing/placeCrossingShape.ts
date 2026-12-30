@@ -15,12 +15,11 @@ export function placeCrossingShape({
   const slot: ICrossingSlot = takeCrossingPart({ shape, error });
   slot.place.set(frame);
   if (positions !== undefined) {
-    slot.local = positions;
-    slot.extent = measureCrossingExtent(
-      positions,
-      slot.shape.stated.indices,
-      slot.shape.usedVertices,
-    );
+    if (positions.length !== slot.shape.stated.positions.length)
+      throw new RangeError("A bent surface must retain its vertex count.");
+    const copy: Float64Array = new Float64Array(positions.length);
+    slot.extent = measureCrossingExtent(positions, slot.shape.usedVertices, copy);
+    slot.local = copy;
   }
   if (slot.shape.stated.indices.length !== 0) boxCrossingPart(slot);
   return { shape, slot };

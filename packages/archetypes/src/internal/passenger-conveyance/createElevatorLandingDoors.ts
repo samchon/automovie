@@ -34,7 +34,7 @@ export function createElevatorLandingDoors(
   // The door stands in the middle of its own frame, wherever that is in the shaft.
   const leaves = declareElevatorLeaves(
     { leaf: params.leaf, leaves: layout },
-    { z: -params.wall / 2, into: -1 },
+    { z: scaled<AutoMovieArchetypeElevator.Dimension>(-0.5, params.wall), into: -1 },
     1,
     color,
   );
@@ -68,7 +68,7 @@ export function createElevatorLandingDoors(
         ): IAutoMovieModelDeclaration.IBind<IBoxRow, AutoMovieArchetypeElevator.Dimension> => ({
           id: `jamb-${side}`,
           size: [frame, { dimension: "doorHeight" }, params.wall],
-          on: { part: null, offset: { x: { operator: "*", left: sign * 0.5, right: { dimension: "door" } } } },
+          on: { part: null, offset: { x: { operator: "*", left: { operator: "*" as const, left: 0.5, right: sign }, right: { dimension: "door" } } } },
           by: { x: inner, y: "min" },
           color,
           roughness: ELEVATOR_ROUGHNESS.doors,

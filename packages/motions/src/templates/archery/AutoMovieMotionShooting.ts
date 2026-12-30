@@ -18,6 +18,10 @@ import { joined } from "../../internal/statement/joined";
 import { labelled } from "../../internal/statement/labelled";
 import { presented } from "../../internal/statement/presented";
 import { returned } from "../../internal/statement/returned";
+import { sharedDirections } from "../../internal/statement/sharedDirections";
+import { sharedFrame } from "../../internal/statement/sharedFrame";
+import { sharedMoment } from "../../internal/statement/sharedMoment";
+import { sharedNumber } from "../../internal/statement/sharedNumber";
 import { stated } from "../../internal/statement/stated";
 import { stood } from "../../internal/statement/stood";
 import { windowOf } from "../../internal/statement/windowOf";
@@ -35,6 +39,8 @@ import type { AutoMovieMotionFace } from "../everyday/tasks/AutoMovieMotionFace"
 
 const own = labelled("Shooting");
 const { act, at, borne } = own;
+// The approach and the continuing relation both use the outer group's inputs.
+const bow = labelled("Shooting", "ShootingWay");
 
 /**
  * Weapons and engines that send something off, whether a string or a charge drives it.
@@ -49,6 +55,9 @@ export namespace AutoMovieMotionShooting {
   export interface IDrawBow extends IAutoMovieMotionStart {
     /**
      * What draws, `a`, and the place on the string, `b`. One end or several do it.
+     *
+     * The joint of the string is free before `contact` as well. Several ends that come to it share
+     * the way between them and the string, so keep that joint until `contact` in a statement.
      *
      * @minItems 1
      */
@@ -105,57 +114,68 @@ export namespace AutoMovieMotionShooting {
    */
   export function drawBow(props: IDrawBow): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, (
-      { draws, meets, anchors, pulls, raises, aims, lasts, holds, stance },
-    ) => ({
-      moments: [comes("contact", at("begin"), meets), comes("drawn", at("contact"), pulls), comes("end", at("drawn"), lasts)],
-      lasting: [
-        ...draws.map((
-          { a, b, drawn, ...join }: IDrawBow.IDraw,
-          index: number,
-        ): StatementDraft =>
-          joined(
-            `draws${index}`,
-            during(at("contact"), holds),
-            a,
-            b,
-            join.lead === 0
-              ? { ...join, begin: approached(join.begin, at("begin")) }
-              : { ...join, ...(drawn === undefined ? {} : { hold: drawn }), begin: undefined },
-          )),
-        ...borne(stance, at("end")),
-      ],
-      way: [
-        ...draws.flatMap((
-          { a, b, ...join }: IAutoMovieMotionJoin,
-          index: number,
-        ): readonly StatementDraft[] =>
-          join.lead === 0
-            ? []
-            : [{
-                type: "goal" as const,
-                id: `meets${index}`,
-                when: windowOf(at("contact")),
-                aim: stated({ type: "frame" as const, in: b, frame: a, hold: join.hold, tolerance: join.tolerance }),
-                approach: { from: at("begin"), ...join.begin?.approach },
-              }]),
-        ...anchors.map((
-          anchor: IDrawBow["anchors"][number],
-          index: number,
-        ): StatementDraft =>
-          presented(`anchors${index}`, location, at("contact"), anchor, at("drawn"), at("end"))),
-        ...raises.map((
-          place: AutoMovieMotionReach.IThrough.IPlace,
-          index: number,
-        ): StatementDraft => brought(`raises${index}`, location, at("begin"), place, at("end"))),
-        ...aims.map((
-          aim: IDrawBow["aims"][number],
-          index: number,
-        ): StatementDraft =>
-          AutoMovieMotionReach.look({ ...aim, id: `aims${index}`, location, from: at("begin"), lasts: at("end") })),
-        ...stood(during(at("begin"), at("drawn")), at("drawn"), stance),
-      ],
-    }));
+    return bow.act(props, ({ draws: pairs, meets, anchors, pulls, raises, aims, lasts, holds: release, stance }) => {
+      const holds = release === null ? null : sharedMoment("@Shooting/holds", release);
+      const relations: StatementDraft[] = [];
+      const approaches: StatementDraft[] = [];
+      for (const [index, pair] of pairs.entries()) {
+        const { a: hand, b: nock, begin, drawn, hold: grasp, tolerance: limits, ...join } = pair;
+        const interval = during(at("contact"), holds);
+        const id = `draws${index}`;
+        // The join alone can lead the hand to the string when the same hold continues.
+        if (join.lead === 0 && drawn === undefined) {
+          relations.push(joined(id, interval, hand, nock, {
+            ...join, hold: grasp, tolerance: limits, begin: approached(begin, at("begin")),
+          }));
+          continue;
+        }
+        const name = `@Shooting/draw${index}`;
+        const a = sharedFrame(`${name}.a`, hand);
+        const b = sharedFrame(`${name}.b`, nock);
+        const hold = grasp === undefined || drawn !== undefined
+          ? grasp : sharedDirections(`${name}.hold`, grasp);
+        const tolerance = limits === undefined ? undefined : Object.fromEntries(
+          Object.entries(limits).flatMap(([field, value]) =>
+            value === undefined ? [] : [[field, sharedNumber(`${name}.${field}`, value)]]),
+        );
+        // The frame goal owns the approach. The contact still owns its physical edge.
+        approaches.push({
+          type: "goal",
+          id: `meets${index}`,
+          when: windowOf(at("contact")),
+          aim: stated({ type: "frame" as const, in: b, frame: a, hold, tolerance }),
+          approach: { from: at("begin"), ...begin?.approach },
+        });
+        relations.push(joined(id, interval, a, b, {
+          ...join,
+          hold: drawn === undefined ? hold : drawn,
+          tolerance,
+          begin: begin === undefined ? undefined : stated({ ...begin, approach: undefined }),
+        }));
+      }
+      return {
+        moments: [comes("contact", at("begin"), meets), comes("drawn", at("contact"), pulls), comes("end", at("drawn"), lasts)],
+        lasting: [...relations, ...borne(stance, at("end"))],
+        way: [
+          ...approaches,
+          ...anchors.map((
+            anchor: IDrawBow["anchors"][number],
+            index: number,
+          ): StatementDraft =>
+            presented(`anchors${index}`, location, at("contact"), anchor, at("drawn"), at("end"))),
+          ...raises.map((
+            place: AutoMovieMotionReach.IThrough.IPlace,
+            index: number,
+          ): StatementDraft => brought(`raises${index}`, location, at("begin"), place, at("end"))),
+          ...aims.map((
+            aim: IDrawBow["aims"][number],
+            index: number,
+          ): StatementDraft =>
+            AutoMovieMotionReach.look({ ...aim, id: `aims${index}`, location, from: at("begin"), lasts: at("end") })),
+          ...stood(during(at("begin"), at("drawn")), at("drawn"), stance),
+        ],
+      };
+    });
   }
 
   /** Something that is sent off. */
@@ -271,12 +291,13 @@ export namespace AutoMovieMotionShooting {
   export function shoot(props: IShoot): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, (
-      { keeps, trigger, breaks, lock, drives, shots, kicks, springs, recovers, stance },
+      { keeps, trigger, breaks, lock, drives: inputs, shots, kicks, springs, recovers, stance },
     ) => {
       const back = returned(location, at("launch"), recovers, own);
       // Consecutive literal bends share one clock. A varied bend keeps its own statement
       // and coordinate path so it draws exactly as it would in a separate posture.
       const postures: StatementDraft[] = [];
+      const drives = inputs.map((bend) => ({ ...bend }));
       for (let index = 0; index < drives.length;) {
         const id = `drives${index}`;
         const first = drives[index++]!;

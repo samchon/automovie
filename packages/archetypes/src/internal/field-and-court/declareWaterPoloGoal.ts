@@ -7,6 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWaterPoloGoal } from "../../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
+import { sum } from "../authored-measures/sum";
+import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { COURT_COLORS } from "./COURT_COLORS";
 import { WATER_POLO_GOAL_BUILD } from "./WATER_POLO_GOAL_BUILD";
@@ -38,8 +40,8 @@ export function declareWaterPoloGoal(
   // A post's middle stands half a bar outside the mouth.
   const post = (side: number) => ({
     operator: "+",
-    left: { operator: "*", left: { dimension: "width" }, right: side * 0.5 },
-    right: { operator: "*", left: { dimension: "bar" }, right: side * 0.5 },
+    left: { operator: "*", left: { dimension: "width" }, right: { operator: "*" as const, left: side, right: 0.5 } },
+    right: { operator: "*", left: { dimension: "bar" }, right: { operator: "*" as const, left: side, right: 0.5 } },
   } as const);
   const crown = ({
     operator: "+",
@@ -49,7 +51,7 @@ export function declareWaterPoloGoal(
   const half = (side: number) => ({
     operator: "*",
     left: { dimension: "width" },
-    right: side * 0.5,
+    right: { operator: "*" as const, left: side, right: 0.5 },
   } as const);
   // The frame's back face and the net's rear, behind the mouth.
   const behind = ({
@@ -90,7 +92,7 @@ export function declareWaterPoloGoal(
       name: "right",
       x: post(-1),
       mouth: half(-1),
-      float: -buoy.out,
+      float: scaled<AutoMovieArchetypeWaterPoloGoal.Dimension>(-1, buoy.out),
       inner: "max",
       edge: 0,
     },
@@ -140,9 +142,9 @@ export function declareWaterPoloGoal(
     : declareWaterPoloNet({
         mesh: params.mesh,
         color: colors.net,
-        twine: 2 * line,
+        twine: { operator: "*", left: 2, right: line },
         rear,
-        deep: 4 * stay.radius,
+        deep: { operator: "*", left: 4, right: stay.radius },
         post,
       });
   return {
@@ -239,7 +241,7 @@ export function declareWaterPoloGoal(
       {
         parts: ["net-top", "net-back"],
         course: { type: "line", along: "x", align: "center", length: width },
-        count: columns + 1,
+        count: sum<AutoMovieArchetypeWaterPoloGoal.Dimension>(columns, 1),
         first: 0,
       },
       {
@@ -248,7 +250,7 @@ export function declareWaterPoloGoal(
         at: { part: null, offset: { y: rear } },
         course: { type: "line", along: "y", align: "max" },
         count: rows,
-        spacing: rear / rows,
+        spacing: { operator: "/", left: rear, right: rows },
         first: 1,
       },
     ],
@@ -281,7 +283,7 @@ export function declareWaterPoloGoal(
           parent: {
             part: `post-${name}`,
             align: { y: "min" },
-            offset: { x: float, y: -buoy.sink, z: abeam },
+            offset: { x: float, y: scaled<AutoMovieArchetypeWaterPoloGoal.Dimension>(-1, buoy.sink), z: abeam },
           },
           child: { part: `float-${name}` },
         },

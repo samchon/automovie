@@ -5,7 +5,7 @@ import type {
   IAutoMovieHumanParts,
 } from "@automovie/interface";
 
-/** Inputs shared by `human.jaw` and `human.skinSurface` for laying trunk and head once. */
+/** Anatomical inputs for the jaw and the independently constructed skin. */
 export interface IHumanHeadLayoutKey {
   readonly joints: Readonly<Record<string, AutoMovieVector3Tuple>>;
   readonly measures: IAutoMovieHumanBodyMeasures;

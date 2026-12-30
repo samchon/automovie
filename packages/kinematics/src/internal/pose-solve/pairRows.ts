@@ -5,7 +5,7 @@ import type { IAskedRange } from "../statement-measuring/IAskedRange";
 import type { IComparedRow } from "../statement-measuring/IComparedRow";
 import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
 import type { ISolidGap } from "../statement-measuring/ISolidGap";
-import { bodyOfSolid } from "../statement-measuring/bodyOfSolid";
+import { prepareSolidOwners } from "../statement-measuring/bodyOfSolid";
 import { boundSolids } from "../statement-measuring/boundSolids";
 import { readSolids } from "../statement-measuring/readSolids";
 import { AT_BOUND } from "./AT_BOUND";
@@ -35,6 +35,8 @@ export function pairRows(
   const { solids, staging } = props;
   if (solids === null) return [];
   const { pairs, slack, first } = solids;
+  const owner = (scene.clearance?.solids === solids ? scene.clearance.owner : undefined) ??
+    prepareSolidOwners(solids);
   const found: IRankedRow[] = [];
   const add = (row: IComparedRow): void => {
     const { statement, rank, pair } = pairs[row.pair]!;
@@ -49,7 +51,7 @@ export function pairRows(
       return;
     }
     // Only the shared margin asks for it, so the link stands for it in a report.
-    const body: number = bodyOfSolid(first, pair.a);
+    const body: number = owner(pair.a);
     const { id, rig } = staging.bodies[body]!;
     const limit: IAutoMovieStagingOpponentLimit = {
       type: "limit",
@@ -97,7 +99,7 @@ export function pairRows(
   const ballOf = (solid: number): IWorldBall | null => {
     const cached: IWorldBall | null | undefined = ballCache.get(solid);
     if (cached !== undefined) return cached;
-    const body: number = bodyOfSolid(first, solid);
+    const body: number = owner(solid);
     const firstStart: number | undefined = body >= 0 ? first[body] : undefined;
     const swept = body >= 0 ? scene.placing.links[body] : undefined;
     const linkInfo = solids.bodies.links[solid];
@@ -158,7 +160,15 @@ export function pairRows(
     return world;
   };
 
-  let columnsByBody: Map<number, IMeasuringScene.IColumns> | null = null;
+  let columnsByBody = scene.columnsByBody;
+  const columnsOf = (body: number): IMeasuringScene.IColumns | undefined => {
+    if (columnsByBody === undefined) {
+      const byBody: (IMeasuringScene.IColumns | undefined)[] = [];
+      for (const column of scene.columns) byBody[column.body] = column;
+      columnsByBody = byBody;
+    }
+    return columnsByBody[body];
+  };
   // A step bound and a distance derivative use the same sweep. Keep its
   // original columns only for the links asked for in this call.
   const byBody = new Map<number, Map<number, Float64Array>>();
@@ -179,16 +189,7 @@ export function pairRows(
   const moveBoundOf = (solid: number, ball: IWorldBall): number => {
     const cached: number | undefined = moveBoundCache.get(solid);
     if (cached !== undefined) return cached;
-    if (columnsByBody === null) {
-      columnsByBody = new Map();
-      for (let i: number = 0; i < scene.columns.length; ++i) {
-        const col: IMeasuringScene.IColumns = scene.columns[i]!;
-        columnsByBody.set(col.body, col);
-      }
-    }
-    const own: IMeasuringScene.IColumns | undefined = columnsByBody.get(
-      ball.body,
-    );
+    const own = columnsOf(ball.body);
     if (own === undefined || own.freedoms.length === 0) {
       moveBoundCache.set(solid, 0);
       return 0;
@@ -254,8 +255,8 @@ export function pairRows(
   const stepOf = (solid: number): number => {
     const ball: IWorldBall | null = ballOf(solid);
     if (ball !== null) return moveBoundOf(solid, ball);
-    const body: number = bodyOfSolid(first, solid);
-    return scene.columns.some((one) => one.body === body) ? Infinity : 0;
+    const body: number = owner(solid);
+    return columnsOf(body) === undefined ? 0 : Infinity;
   };
   /** Metres beside its gap beyond which every bounded pair is met behind any step, or infinite where one asks for its distance. */
   let cutoff: number = prunedOut === undefined ? Infinity : 0;

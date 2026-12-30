@@ -48,21 +48,39 @@ export function prepareImpactBody(
       way: turns ? V.cross(V.subtract(place, origin), axis) : axis,
     }])),
   ];
-
-  const unknown: readonly number[] = links.flatMap(({ mass }, link) =>
-    (mass === null && movements.some((one) => one.link <= link && link <= one.last) ? [link] : []));
+  const unknown: number[] = [];
+  let total: number = 0;
+  let count: number = 0;
+  let cover: Int32Array | undefined;
+  let moving: number = 0;
+  for (let at: number = 0; at < links.length; ++at) {
+    const { mass } = links[at]!;
+    // Only missing masses need the union of the moving subtrees. Differences
+    // also work for overlapping movements supplied outside preorder.
+    if (mass === null && root !== "answers" && cover === undefined) {
+      cover = new Int32Array(links.length + 1);
+      for (const { link, last } of movements) {
+        if (last < at) continue;
+        ++cover[Math.max(at, link)]!;
+        --cover[last + 1]!;
+      }
+    }
+    if (cover) moving += cover[at]!;
+    if (mass !== null) {
+      total += mass;
+      ++count;
+    } else if (root === "answers" || moving > 0) unknown.push(at);
+  }
   let weighed: AutoMoviePhysicsImpact.IBody = source;
   if (unknown.length > 0) {
-    const known: readonly number[] = links.flatMap(({ mass }) => mass ?? []);
-    const mean: number = known.length > 0
-      ? known.reduce((sum, mass) => sum + mass, 0) / known.length
-      : UNKNOWN;
-    weighed =
-      { ...source, links: links.map((link, at) => (unknown.includes(at) ? { ...link, mass: mean } : link)) };
+    const mean: number = count > 0 ? total / count : UNKNOWN;
+    const filled = links.slice();
+    for (const at of unknown) filled[at] = { ...links[at]!, mass: mean };
+    weighed = { ...source, links: filled };
     told.push(tellImpact(
       ["bodies", index],
       "missing", [index, ...unknown], "The mass of each link that answers an impact",
-      `Link ${unknown.join(" and ")} of body ${index} has to answer the impact and has no mass. It counts as ${mean} kilograms${known.length > 0 ? ", the mean of the other links" : ""}.`,
+      `Link ${unknown.join(" and ")} of body ${index} has to answer the impact and has no mass. It counts as ${mean} kilograms${count > 0 ? ", the mean of the other links" : ""}.`,
       "State the mass of the link, or let this side go on as it was.",
     ));
   }

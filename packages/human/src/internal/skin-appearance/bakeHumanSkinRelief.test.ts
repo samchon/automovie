@@ -8,6 +8,7 @@ import { test } from "vitest";
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
 import { rasterizeHumanSkinTexels } from "../skin-charts/rasterizeHumanSkinTexels";
 import { unwrapHumanSkin } from "../skin-charts/unwrapHumanSkin";
+import { prepareHumanCompressionWrinkles } from "../skin-relief/prepareHumanCompressionWrinkles";
 import { bakeHumanSkinMarks } from "./bakeHumanSkinMarks";
 import { bakeHumanSkinRelief } from "./bakeHumanSkinRelief";
 import { prepareHumanReliefRows } from "./prepareHumanReliefRows";
@@ -124,6 +125,62 @@ test("the stored normal shades the surface gradient of the height on slanted ski
   }
   assert.ok(compared > 20000, String(compared));
   assert.ok(steepest > 0.15, String(steepest));
+});
+
+test.each([128, 256])("compressed skin keeps local relief without printing bands every 4.8 mm at %i texels", (size) => {
+  // A flat patch with a single compression direction isolates what survives
+  // into the normal image. At 0.3 mm per texel the old pitch spans 16 rows.
+  const span: number = size * 0.0003;
+  const positions: number[] = [0, 0, 0, span, 0, 0, span, span, 0, 0, span, 0];
+  const normals: number[] = [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1];
+  const unwrap: IHumanSkinUnwrap = {
+    size,
+    sources: Int32Array.of(0, 1, 2, 3),
+    indices: Uint32Array.of(0, 1, 2, 0, 2, 3),
+    uvs: Float32Array.of(0, 0, 1, 0, 1, 1, 0, 1),
+    charts: {
+      chart: Int32Array.of(0, 0),
+      frames: Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1),
+      count: 1,
+    },
+    density: Float64Array.of(size / span),
+  };
+  const owners = rasterizeHumanSkinTexels(unwrap);
+  const axis: IVector = [0, 1, 0];
+  for (const seed of [23, 42]) {
+    let products: number = 0;
+    const imul = Math.imul;
+    let pixels: Uint8Array;
+    try {
+      Math.imul = (a, b) => { ++products; return imul(a, b); };
+      const wrinkle = prepareHumanCompressionWrinkles(0.11, seed);
+      pixels = bakeHumanSkinRelief(
+        unwrap, prepareHumanReliefRows(size), owners, positions, normals, Uint8Array.of(1, 1),
+        (point, normal) => wrinkle(point, normal, 1, axis),
+      );
+    } finally {
+      Math.imul = imul;
+    }
+    let first: number = 0;
+    let next: number = 0;
+    let cross: number = 0;
+    for (let i: number = size; i < (size - 17) * size; ++i) {
+      const a: number = pixels[3 * i + 1]! - 128;
+      const b: number = pixels[3 * (i + 16 * size) + 1]! - 128;
+      first += a * a;
+      next += b * b;
+      cross += a * b;
+    }
+    // Keep slopes above quantization. A shifted copy must explain less
+    // than a quarter of their energy, even across a uniform strain field.
+    const correlation: number = cross / Math.sqrt(first * next);
+    const rms: number = Math.sqrt(first / (size * (size - 18)));
+    const details = JSON.stringify({ size, seed, rms, correlation, products });
+    assert.ok(rms > 1 && Math.abs(correlation) < 0.5, details);
+    // At most one set of eight corner hashes (five integer products each)
+    // per 9.6 mm interval crossed by the scanline, including the first.
+    assert.ok(products <= size * (size / 32) * 8 * 5, details);
+  }
 });
 
 test("a sine of 0.05 mm over 1 mm stands as steep in the image as on the skin", (): void => {

@@ -20,6 +20,7 @@ import type { ILoadRegion } from "./ILoadRegion";
 import type { IMassLoad } from "./IMassLoad";
 import type { IMultiLevelGroup } from "./IMultiLevelGroup";
 import type { IRegionReserve } from "./IRegionReserve";
+import { MASS_READING } from "./MASS_READING";
 import { boundLoadPlaces } from "./boundLoadPlaces";
 import { certifyMultiLevelSupport } from "./certifyMultiLevelSupport";
 import { clearTwist } from "./clearTwist";
@@ -37,6 +38,7 @@ import { preparePlainReserve } from "./preparePlainReserve";
 import { preparePyramidSeparation } from "./preparePyramidSeparation";
 import { prepareRoundSupport } from "./prepareRoundSupport";
 import { prepareWeightSpread } from "./prepareWeightSpread";
+import { refuseMass } from "./refuseMass";
 import { supportRounding } from "./supportRounding";
 import { widestPair } from "./widestPair";
 
@@ -90,7 +92,7 @@ export function prepareBearingReader(
     )
       return false;
     const n: Vector = normal;
-    if (!(n.y >= 1 - ROUNDING)) return false;
+    if (n.y < 1 - ROUNDING) return false;
     const transverse: number = AutoMovieGeometryMath.hypot(n.x, n.z);
     // Check transverse components directly: second-order `1 - n.y` hides first-order tilts
     // such as `1e-7` or `2^-48`. Require the contact's actual friction cone to contain the
@@ -299,15 +301,26 @@ export function prepareBearingReader(
     { force, moment, rounding }: IMassLoad,
     about: Vector,
     exact: boolean,
-  ): IAutoMovieStagingResult<number> {
+  ): ReturnType<IBearingReader["read"]> {
     const length: number = V.length(force);
     if (length > 0) {
-      const along: Vector = V.scale(force, 1 / length);
-      const shift: Vector = V.scale(
-        V.cross(force, moment),
-        1 / (length * length),
-      );
-      const twist: number = clearTwist(V.dot(force, moment) / length, rounding, V.length(shift));
+      // A load and its moment can scale together beyond the range of their product.
+      if (length === Infinity) return outsideRange();
+      const along: Vector = V.normalize(force);
+      // Retain the ordinary wrench arithmetic when both the reciprocal
+      // square and the sum of three products fit. Scale before crossing otherwise.
+      const square = length * length;
+      const direct = square >= Number.MIN_VALUE / Number.EPSILON && square < Infinity &&
+        Math.max(Math.abs(moment.x), Math.abs(moment.y), Math.abs(moment.z)) <= Number.MAX_VALUE / 3 / length;
+      const arm: Vector = V.cross(direct ? force : along, moment);
+      const shift: Vector = direct
+        ? V.scale(arm, 1 / square)
+        : { x: arm.x / length, y: arm.y / length, z: arm.z / length };
+      const distance: number = V.length(shift);
+      const spin: number = direct ? V.dot(force, moment) / length : V.dot(along, moment);
+      // Neither an overflowing lever arm nor a moment outside binary64 proves a physical limit.
+      if (distance === Infinity || AutoMovieGeometryMath.overflowsBinary64(spin)) return outsideRange();
+      const twist: number = clearTwist(spin, rounding, distance);
       const frame: ILevelFrame = V.dot(force, up) <= ROUNDING * length
         ? prepareLevelFrame(along)
         : level;
@@ -316,6 +329,9 @@ export function prepareBearingReader(
         : turnContacts(frame);
       const centre: Vector = frame.enter(V.subtract(about, origin));
       const line: Vector = V.add(centre, frame.enter(shift));
+      // Even representable offsets can add to a line outside the local coordinate range.
+      if (AutoMovieGeometryMath.overflowsBinary64(line.x) || AutoMovieGeometryMath.overflowsBinary64(line.y) ||
+          AutoMovieGeometryMath.overflowsBinary64(line.z)) return outsideRange();
       const askNear: number = supportRounding(centre, turned, turned === fixed ? reaches : undefined);
       if (
         cachedAsk !== null &&
@@ -327,11 +343,7 @@ export function prepareBearingReader(
         Object.is(cachedAsk.height, line.y) &&
         Object.is(cachedAsk.near, askNear)
       ) {
-        if (!cachedAsk.region.bears) return { success: true, value: -Infinity };
-        return {
-          success: true,
-          value: measureRegionReserve(cachedAsk.region, line, askNear).reserve,
-        };
+        return inRegion(cachedAsk.region, line, askNear);
       }
       // Compute the region directly and cache it for identical subsequent (force, twist, height, near) queries.
       const whole: IBearingQuestion = {
@@ -340,6 +352,7 @@ export function prepareBearingReader(
         twist,
         height: line.y,
         near: askNear,
+        tolerance,
       };
       const flat: ILoadRegion | undefined = measureFlatSupport(
         whole,
@@ -357,11 +370,7 @@ export function prepareBearingReader(
           fromFlat: true,
           region: flat,
         };
-        if (!flat.bears) return { success: true, value: -Infinity };
-        return {
-          success: true,
-          value: measureRegionReserve(flat, line, askNear).reserve,
-        };
+        return inRegion(flat, line, askNear);
       }
       const bearers: IBearingQuestion["contacts"] = turned === fixed
         ? bearing
@@ -378,9 +387,9 @@ export function prepareBearingReader(
           line,
         );
         if (projected.type === "certified")
-          return { success: true, value: projected.reserve };
+          return measured(projected.reserve);
         if (projected.type === "empty")
-          return { success: true, value: -Infinity };
+          return { success: true, value: -Infinity, origin: "empty" };
       }
       // For unrestricted contacts with `exact = false`, test single-point feasibility in 1 LP
       // using the inscribed 16-gon friction pyramid before outlining with round friction cones.
@@ -404,9 +413,9 @@ export function prepareBearingReader(
         )
           lastAway = { force, twist, line, away: nearestOf(question, line) };
         const { away } = lastAway;
-        if (!away.success) return { success: true, value: -Infinity };
+        if (!away.success) return { success: true, value: -Infinity, origin: "empty" };
         if (away.distance !== null)
-          return { success: true, value: away.distance <= askNear ? 0 : -away.distance };
+          return measured(away.distance <= askNear ? 0 : -away.distance);
       }
       const computed: ILoadRegion | undefined = limited
         ? measureBoundedSupport(question, tolerance, false, getSolver().search)
@@ -423,12 +432,11 @@ export function prepareBearingReader(
           fromFlat: false,
           region: computed,
         };
-        if (!computed.bears) return { success: true, value: -Infinity };
-        return {
-          success: true,
-          value: measureRegionReserve(computed, line, askNear).reserve,
-        };
+        return inRegion(computed, line, askNear);
       }
+      return refuseMass(MASS_READING, "undecided", null, "The limits of the support region",
+        "The bounded contact search could not establish the region for this load.",
+        "Check the stated contact limits and the requested distance tolerance.");
     }
     const zero: Vector = { x: 0, y: 0, z: 0 };
     const answer: IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> = measureMassSupport(
@@ -444,10 +452,9 @@ export function prepareBearingReader(
         tolerance,
         loads: false,
       },
-      length > 0 ? getSolver().search : undefined,
     );
     return answer.success
-      ? { success: true, value: answer.value.reserve }
+      ? { success: true, value: answer.value.reserve, origin: "equilibrium" }
       : answer;
   }
 
@@ -455,11 +462,11 @@ export function prepareBearingReader(
     load: IMassLoad,
     about: Vector,
     exact: boolean = true,
-  ): IAutoMovieStagingResult<number> {
+  ): ReturnType<IBearingReader["read"]> {
     if (!region) {
       if (!exact && plainSubsets.length > 0) {
         const push: Vector = level.enter(load.force);
-        const lean: number = Math.sqrt(push.x * push.x + push.z * push.z);
+        const lean: number = AutoMovieGeometryMath.hypot(push.x, push.z);
         if (push.y > 0) {
           const turn: Vector = level.enter(load.moment);
           const { x, y, z }: Vector = level.enter(V.subtract(about, origin));
@@ -467,8 +474,11 @@ export function prepareBearingReader(
             if (lean > sub.minRough * push.y) continue;
             const awayX: number = ((y - sub.height) * push.x - turn.z) / push.y;
             const awayZ: number = ((y - sub.height) * push.z + turn.x) / push.y;
+            // An overflowing projection cannot certify support on this subset.
+            if (AutoMovieGeometryMath.overflowsBinary64(awayX) || AutoMovieGeometryMath.overflowsBinary64(awayZ))
+              continue;
             const twist: number = twistAbout(load, push, turn, { x: awayX, y: y - sub.height, z: awayZ });
-            if (twist > sub.maxTwistFactor * push.y) continue;
+            if (twist === Infinity || twist > sub.maxTwistFactor * push.y) continue;
             const place: ILevelPoint = { x: x - awayX, z: z - awayZ };
             const reserve: IRegionReserve = measureRegionReserve(
               sub.region,
@@ -476,16 +486,13 @@ export function prepareBearingReader(
               sub.near,
             );
             if (reserve.reserve < 0) continue;
-            if (twist === 0) return { success: true, value: reserve.reserve };
+            if (twist === 0) return measured(reserve.reserve);
             if (reserve.reserve > 0 && sub.wide > 0) {
               const held: number =
                 ((sub.minRough * push.y - lean) / sub.wide) *
                 spreadOver(sub.region, place);
               if (twist < held)
-                return {
-                  success: true,
-                  value: reserve.reserve * (1 - twist / held),
-                };
+                return measured(reserve.reserve * (1 - twist / held));
             }
           }
           if (
@@ -498,11 +505,15 @@ export function prepareBearingReader(
       return ask(load, about, exact);
     }
     const push: Vector = level.enter(load.force);
-    const lean: number = Math.sqrt(push.x * push.x + push.z * push.z);
+    const lean: number = AutoMovieGeometryMath.hypot(push.x, push.z);
     if (push.y === 0 && push.x === 0 && push.z === 0)
       return ask(load, about, exact);
-    if (push.y <= 0 || lean > maxRough * push.y)
-      return { success: true, value: -Infinity };
+    // A finite resultant may overflow when its horizontal components
+    // are squared. Only the scaled norm can prove friction insufficient.
+    if (push.y <= 0)
+      return { success: true, value: -Infinity, origin: "normal" };
+    if (lean > maxRough * push.y)
+      return { success: true, value: -Infinity, origin: "friction" };
     if (lean > minRough * push.y) return ask(load, about, exact);
 
     // The place on the plane about which the load has no moment but that about the upright.
@@ -511,19 +522,25 @@ export function prepareBearingReader(
     const { x, y, z }: Vector = centre;
     const awayX: number = ((y - height) * push.x - turn.z) / push.y;
     const awayZ: number = ((y - height) * push.z + turn.x) / push.y;
+    // A vanishing normal force can put the pressure point outside binary64.
+    if (AutoMovieGeometryMath.overflowsBinary64(awayX) || AutoMovieGeometryMath.overflowsBinary64(awayZ))
+      return outsideRange();
     const twist: number = twistAbout(load, push, turn, { x: awayX, y: y - height, z: awayZ });
     const place: ILevelPoint = { x: x - awayX, z: z - awayZ };
+    // Overflow of the arm or its moment is not a physical twist limit.
+    if (twist === Infinity || AutoMovieGeometryMath.overflowsBinary64(place.x) ||
+        AutoMovieGeometryMath.overflowsBinary64(place.z)) return outsideRange();
     if (twist > maxTwistFactor * push.y)
-      return { success: true, value: -Infinity };
+      return { success: true, value: -Infinity, origin: "twist" };
     const rounding = (): number => supportRounding(centre, fixed, reaches);
     if (!exact && twist === 0 && region.corners.length >= 3)
-      return { success: true, value: (plainReserve ??= preparePlainReserve(region, near))(place, rounding) };
+      return measured((plainReserve ??= preparePlainReserve(region, near))(place, rounding));
     const reserve: IRegionReserve = measureRegionReserve(region, place, rounding);
-    if (twist === 0) return { success: true, value: reserve.reserve };
+    if (twist === 0) return measured(reserve.reserve);
     if (reserve.reserve > 0 && !exact) {
       const held: number = turnMost(region, place, push.y, lean);
       return twist < held
-        ? { success: true, value: reserve.reserve * (1 - twist / held) }
+        ? measured(reserve.reserve * (1 - twist / held))
         : ask(load, about, exact);
     }
     // Every feasible pressure point lies in the hull. If its nearest point
@@ -534,7 +551,7 @@ export function prepareBearingReader(
         z: place.z + reserve.reserve * reserve.z,
       };
       if (twist < turnMost(region, nearest, push.y, lean))
-        return { success: true, value: reserve.reserve };
+        return measured(reserve.reserve);
     }
     return ask(load, about, exact);
   }
@@ -555,7 +572,43 @@ export function prepareBearingReader(
     spreads.set(held, spread);
     return spread(place);
   }
+  if (
+    region && region.corners.length >= 3 && up.x === 0 && up.y === 1 && up.z === 0 &&
+    places.every(({ y }) => y === 0) &&
+    fixed.every(({ normal }) => normal?.x === 0 && normal.y === 1 && normal.z === 0)
+  ) return {
+    read,
+    containsTranslation: (centre, across, rise, ratio) => {
+      if (ratio >= minRough) return false;
+      // With zero intrinsic moment the line of action moves by at most
+      // horizontal travel plus height times the shear to lift ratio.
+      const x = centre.x - origin.x;
+      const z = centre.z - origin.z;
+      const reach = across + (Math.abs(centre.y - origin.y) + rise) * ratio;
+      const margin = reach + near + ROUNDING * (1 + Math.abs(x) + Math.abs(z) + reach);
+      return region.sides.every((side) =>
+        side.most - side.x * x - side.z * z > margin);
+    },
+  };
   return { read };
+}
+
+/** Replaying a prepared outline preserves its physical meaning, including a plane with no edges. */
+function inRegion(region: ILoadRegion, line: ILevelPoint, near: number): ReturnType<IBearingReader["read"]> {
+  if (!region.bears) return { success: true, value: -Infinity, origin: "empty" };
+  if (!region.sides.length) return { success: true, value: Infinity, origin: "unbounded" };
+  return measured(measureRegionReserve(region, line, near).reserve);
+}
+
+function measured(value: number): ReturnType<IBearingReader["read"]> {
+  // A distance to a real edge can overflow but cannot prove an empty or unbounded region.
+  return AutoMovieGeometryMath.overflowsBinary64(value) ? outsideRange() : { success: true, value };
+}
+
+function outsideRange(): ReturnType<IBearingReader["read"]> {
+  return refuseMass(MASS_READING, "range", null, "A representable load line and distance",
+    "The pressure calculation exceeds the range of the support coordinates.",
+    "Check the force, moment and lever arm of the applied load.");
 }
 
 /**
@@ -574,8 +627,23 @@ function twistAbout(
   turn: Vector,
   away: Vector,
 ): number {
+  let spin = turn.y;
+  if (turn.x !== 0 || turn.z !== 0) {
+    const a = away.z * push.x;
+    const b = away.x * push.z;
+    // Cancel the common height term algebraically before subtracting overflowing products.
+    if (AutoMovieGeometryMath.overflowsBinary64(a) || AutoMovieGeometryMath.overflowsBinary64(b) ||
+        AutoMovieGeometryMath.overflowsBinary64(spin + a)) {
+      const x = turn.x * (push.x / push.y);
+      const z = turn.z * (push.z / push.y);
+      if (AutoMovieGeometryMath.overflowsBinary64(x) || AutoMovieGeometryMath.overflowsBinary64(z)) return Infinity;
+      spin = spin + x + z;
+    } else spin = spin + a - b;
+  }
+  // An overflowing moment cannot be removed by a rounding allowance.
+  if (AutoMovieGeometryMath.overflowsBinary64(spin)) return Infinity;
   return Math.abs(clearTwist(
-    turn.x === 0 && turn.z === 0 ? turn.y : turn.y + away.z * push.x - away.x * push.z,
+    spin,
     rounding,
     V.length(away),
     V.length(push) / push.y,

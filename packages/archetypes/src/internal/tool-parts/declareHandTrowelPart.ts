@@ -108,15 +108,15 @@ function scoopOf(
       const row = (side: 1 | -1): Sketch.ISection["outline"] =>
         trough.map(({ across, up }) => ({
           point: [
-            scaled<string>(across * size, width),
+            scaled<string>(scaled<string>(across, size), width),
             difference<string>(
-              scaled<string>(-0.5 * side, thickness),
-              scaled<string>(up * size, depth),
+              scaled<string>(scaled<string>(-0.5, side), thickness),
+              scaled<string>(scaled<string>(up, size), depth),
             ),
           ],
           corner: true,
         }));
-      return Sketch.section<string>(scaled<string>(along - 0.5, length), [
+      return Sketch.section<string>(scaled<string>(difference<string>(along, 0.5), length), [
         ...[...row(-1)].reverse(),
         ...row(1),
       ]);

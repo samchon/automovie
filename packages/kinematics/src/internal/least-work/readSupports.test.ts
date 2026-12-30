@@ -167,6 +167,40 @@ test.each(["held", "delayed"] as const)("support follows the source of a %s cont
   }
 });
 
+test("support reporting separates nonfinite inputs, shear and twist from a finite edge miss", () => {
+  const input = checkInput(1, [seat, push]);
+  const phase = 1;
+  const { interval } = input.schedule.phases[phase]!;
+  const statement = input.staging.statements.findIndex((one) => one.statement.type === "influence");
+  const read = (x: number, y: number, z: number): IFindings => {
+    const force = standCurve("place", [x, 0, 0], interval);
+    const moment = standCurve("place", [0, y, z], interval);
+    const props = {
+      ...input,
+      forces: [{ phase, bodies: Int32Array.of(1), applied: [{ statement, force, moment }] }],
+    };
+    return acceptStaged(readSupports(props, keepAnswers(props), prepareHeldReads(props)))[phase]!;
+  };
+  const invalid = read(NaN, 0, 0);
+  assert.deepEqual(invalid.violations, []);
+  assert.ok(invalid.untested.some(({ missing }) => missing.includes("finite range")));
+  assert.ok(stands(read(0, 0, 0)));
+  // A 10 kg load on a one-metre square. Neither pure shear nor a
+  // vertical couple this large can be relieved by shifting its centre.
+  for (const [x, y] of [[200, 0], [0, 200]] as const) {
+    const result = read(x, y, 0);
+    assert.deepEqual(result.untested, []);
+    assert.deepEqual(result.violations.map(({ remains }) => remains.value), [-Infinity]);
+    const limit = result.violations[0]!.against?.find((one) => one.type === "limit");
+    assert.ok(limit?.type === "limit" && limit.field === "friction" && limit.asked);
+    const needed = x ? x / 98.1 : y * Math.sqrt(3) / (98.1 * Math.SQRT2);
+    assert.ok(Math.abs(limit.asked.value - needed) < 1e-6);
+  }
+  const finite = read(0, 0, 200);
+  assert.deepEqual(finite.untested, []);
+  assert.ok(finite.violations.some(({ remains }) => Number.isFinite(remains.value) && remains.value < 0));
+});
+
 test("moving an applied load off the patch invalidates balance with unchanged bodies and force", (): void => {
   const weight = { x: 0, y: -100, z: 0 };
   const input = checkInput(1, [seat, {

@@ -50,13 +50,19 @@ export namespace AutoMovieGeometryVesselContents {
     /** Cubic metres. */
     readonly volume: number;
 
-    /** Find the surface of the contents. */
+    /**
+     * Find the surface of the contents.
+     */
     readonly surface: (filling: IFilling) => ISurface;
 
-    /** Cut out what lies below a surface. */
+    /**
+     * Cut out what lies below a surface.
+     */
     readonly cut: (surface: ISurface) => ICut;
 
-    /** Read the share that stays below its lip while the given direction is up. */
+    /**
+     * Read the share that stays below its lip while the given direction is up.
+     */
     readonly holds: (up: IAutoMovieVector3, lip: IAutoMovieVector3) => number;
 
     /**
@@ -72,7 +78,9 @@ export namespace AutoMovieGeometryVesselContents {
     ) => (share: number) => number;
   }
 
-  /** Prepare a room for its contents. */
+  /**
+   * Prepare a room for its contents.
+   */
   export function prepare(props: IProps): IPrepared {
     return fillVessel(props);
   }
@@ -115,7 +123,9 @@ export namespace AutoMovieGeometryVesselContents {
     readonly radius: number;
   }
 
-  /** Read a stream as the curve of a thrown body, which gets thinner as it gets faster. */
+  /**
+   * Read a stream as the curve of a thrown body, which gets thinner as it gets faster.
+   */
   export function stream(props: IStream): readonly IStreamPlace[] {
     return throwStream(props);
   }

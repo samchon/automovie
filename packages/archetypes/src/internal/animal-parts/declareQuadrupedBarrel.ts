@@ -1,3 +1,4 @@
+import { larger } from "../authored-measures/larger";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { turnedForm } from "../detail-forms/turnedForm";
 import type { IBoneTree } from "../part-templates/IBoneTree";
@@ -15,7 +16,7 @@ import { declareQuadrupedAxes } from "./declareQuadrupedAxes";
 type Measure = IStandingBodies.Measure;
 
 /** Half an ellipsoid holds this share of the cylinder round it. */
-const DOME: number = 2 / 3;
+const DOME: Measure = M.over(2, 3);
 
 /** Smoothly tapered barrel profile for high-detail quadruped trunks when no bespoke drawing is supplied. */
 const BARREL_DRESS = turnedForm([
@@ -39,45 +40,49 @@ const BARREL_DRESS = turnedForm([
  * hindquarters behind in a dome.
  */
 export function declareQuadrupedBarrel(
-  { barrel, saddle, back, withers, hump }: IQuadrupedFigure,
+  { directions, barrel, saddle, back, withers, hump }: IQuadrupedFigure,
   {
     joints,
     ranges,
     material,
     drawing,
+    colors,
     aims: own,
     udder,
   }: IQuadrupedPartInput,
 ): Readonly<Record<"trunk" | "hindquarters", IBoneTree.IBone>> {
-  const { across, along, axis, trunk, rump, shape } = barrel;
+  const { across, along, axis, trunk, rump, wide, deep, radius, level, upright } = barrel;
   const aims = { ...EQUID_AIMS, ...own };
-  const radius: Measure = shape === "wide" ? along : across;
-  const aside: Measure = shape === "wide" ? M.less(across, along) : M.less(along, across);
-  const signs: readonly number[] = shape === "round" ? [0] : [0, 1, -1];
+  const oval = larger<never>(wide, deep);
   const flesh = material !== undefined ? { material } : {};
   /** One bundle; `place` puts a bar at its offsets to the left and up. */
   const bundle = (
+    name: string,
     form: IStandingBodies.ISolid["shape"],
     share: Measure,
     place: (x: Measure, y: Measure) => IStandingBodies.IPlace,
-  ): Record<string, IStandingBodies.Solid> =>
-    Object.fromEntries(
-      signs.map((sign): [string, IStandingBodies.Solid] => {
-        const offset: Measure = M.times(sign, aside);
-        return [
-          `bar${sign}`,
-          {
-            shape: form,
-            ...place(shape === "wide" ? offset : 0, shape === "wide" ? 0 : offset),
-            ...flesh,
-            share,
-          },
-        ];
-      }),
-    );
+  ): Pick<IBoneTree.IBone, "solids" | "solidGroups"> => {
+    const bar = (sign: number): IStandingBodies.Solid => ({
+      shape: form,
+      ...place(M.times(sign, level), M.times(sign, upright)),
+      ...flesh,
+      color: colors.coat,
+      share,
+    });
+    return {
+      solids: { bar0: bar(0) },
+      solidGroups: [{
+        index: "section",
+        enabled: oval,
+        count: { name, value: 1, least: 1, reason: "An oval has one pair of offset bars." },
+        solids: { bar1: bar(1), "bar-1": bar(-1) },
+      }],
+    };
+  };
   /** A place along the trunk's axis, a share from the hip joints to the shoulders. */
-  const station = (share: number): Measure => M.times(share - 0.5, trunk);
+  const station = (share: number): Measure => M.times(M.less(share, 0.5), trunk);
   const bars = bundle(
+    "trunkSection",
     domedRod(trunk, radius, along),
     M.plus(1, M.times(DOME, M.over(along, trunk))),
     (x, y) => ({ at: [x, M.plus(axis, y), station(0)], turn: PART_FRAMES.Y_TO_POS_Z }),
@@ -85,9 +90,9 @@ export function declareQuadrupedBarrel(
 
   return {
     trunk: {
+      solidGroups: bars.solidGroups,
       solids: {
-        ...bars,
-        bar0: { ...bars["bar0"]!, drawing: drawing ?? BARREL_DRESS },
+        bar0: { ...bars.solids!.bar0!, drawing: drawing ?? BARREL_DRESS },
         withers: {
           // Its top is the height at the withers, just behind the neck's root.
           shape: { type: "sphere", radius: hump },
@@ -106,41 +111,48 @@ export function declareQuadrupedBarrel(
         },
       },
       sites: {
-        saddle: { at: [0, back, saddle], surface: { type: "point" } },
+        saddle: { at: [0, back, saddle], holds: {}, surface: { type: "point" } },
         sternum: {
           at: [0, M.less(axis, along), station(1)],
           turn: PART_FRAMES.Y_TO_NEG_Y,
+          holds: {},
           surface: { type: "point" },
         },
         leftFlank: {
           at: [across, axis, 0],
           turn: PART_FRAMES.Y_TO_POS_X,
+          holds: {},
           surface: { type: "point" },
         },
         rightFlank: {
           at: [M.times(-1, across), axis, 0],
           turn: PART_FRAMES.Y_TO_NEG_X,
+          holds: {},
           surface: { type: "point" },
         },
         // A brush strokes backward along the coat, over a strip as deep as the barrel's half.
         leftGroom: {
           at: [across, axis, 0],
           turn: [0.5, 0.5, -0.5, 0.5],
+          holds: {},
           surface: { type: "rectangle", width: trunk, depth: along },
         },
         rightGroom: {
           at: [M.times(-1, across), axis, 0],
           turn: [-0.5, 0.5, 0.5, 0.5],
+          holds: {},
           surface: { type: "rectangle", width: trunk, depth: along },
         },
         aimShoulder: {
           at: [0, axis, station(aims.aimShoulder)],
           turn: PART_FRAMES.Y_TO_POS_Z,
+          holds: {},
           surface: { type: "point" },
         },
         aimBarrel: {
           at: [0, axis, station(aims.aimBarrel)],
           turn: PART_FRAMES.Y_TO_POS_Z,
+          holds: {},
           surface: { type: "point" },
         },
         ...(udder !== undefined
@@ -151,6 +163,7 @@ export function declareQuadrupedBarrel(
                   M.less(M.less(axis, along), udder.drop),
                   station(udder.station),
                 ],
+                holds: {},
                 surface: { type: "point" },
               },
             }
@@ -162,13 +175,15 @@ export function declareQuadrupedBarrel(
       at: [0, axis, station(0)],
       turn: PART_FRAMES.Y_TO_NEG_Z,
       axes: declareQuadrupedAxes(
+        directions,
         "hindquarters",
         false,
         { ...joints.loin, ...ranges?.hindquarters },
         QUADRUPED_RUMP_LEAN,
         QUADRUPED_RUMP_LEAN,
       ),
-      solids: bundle(
+      ...bundle(
+        "rumpSection",
         domedRod(0, radius, rump),
         M.times(DOME, M.over(rump, trunk)),
         (x, y) => ({ at: [x, 0, y] }),
@@ -178,10 +193,12 @@ export function declareQuadrupedBarrel(
         haunches: {
           at: [0, M.times(0.8, rump), M.less(M.times(0.4, radius), along)],
           turn: turnedFrame("x", -45),
+          holds: {},
           surface: { type: "point" },
         },
         aimHindquarters: {
           at: [0, M.times(aims.aimHindquarters, rump), 0],
+          holds: {},
           surface: { type: "point" },
         },
       },

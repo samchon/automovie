@@ -8,6 +8,13 @@ export const LACE_UP_SHOE_UNITS: Readonly<
 > = {
   length: "m",
   width: "m",
+  halfBall: "m",
+  midOffset: "m",
+  endOffset: "m",
+  tipOffset: "m",
+  midChord: "m",
+  endChord: "m",
+  tipChord: "m",
   mass: "kg",
   soleThickness: "m",
   wall: "m",

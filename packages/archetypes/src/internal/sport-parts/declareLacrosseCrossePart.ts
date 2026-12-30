@@ -1,15 +1,18 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeLacrosseCrosse } from "../../models/sport/equipment/AutoMovieArchetypeLacrosseCrosse";
-import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
+import { placedPort } from "../part-templates/placedPort";
 import { roundRod } from "../part-templates/roundRod";
 import { LACROSSE_CROSSE_BANDS } from "../sport-implements/LACROSSE_CROSSE_BANDS";
+import { LACROSSE_CROSSE_DRAW } from "../sport-implements/LACROSSE_CROSSE_DRAW";
 import { LACROSSE_CROSSE_REFERENCE } from "../sport-implements/LACROSSE_CROSSE_REFERENCE";
 import { SPORT_COLORS } from "../sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../sport-implements/SPORT_DRESSES";
@@ -34,23 +37,29 @@ export function declareLacrosseCrossePart(
   const pocketDepth: Measure = input.pocketDepth ?? LACROSSE_CROSSE_REFERENCE.pocketDepth;
   const ballDiameter: Measure = input.ballDiameter ?? LACROSSE_CROSSE_REFERENCE.ballDiameter;
   const massKg: Measure = input.massKg ?? 0.28;
+  return declareDrawnPart<AutoMovieArchetypeLacrosseCrosse.Dimension>(LACROSSE_CROSSE_DRAW, {
+    length, head, width, depth, rim, string, pocketDepth, ballDiameter, mass: massKg,
+    ...(input.mesh === undefined ? {} : { meshFoot: input.meshFoot }),
+  }, (size) => buildCrosse(size, input));
+}
+
+function buildCrosse(
+  {
+    length, head, width, depth, rim, string, pocketDepth, ballDiameter, mass, rimReach: across, ballSeat, meshFoot,
+  }: Readonly<Record<AutoMovieArchetypeLacrosseCrosse.Dimension, Measure>>,
+  input: AutoMovieArchetypeLacrosseCrosse.IPartParams,
+): IAutoMoviePartAssembly {
   const stated: number = input.laces ?? 12;
-  const laces: number = builtCount(stated, 0);
+  const { mesh } = input;
+  const least = mesh === undefined ? 0 : 3;
+  const laces = { dimension: "{lace.count}" };
   const colors = { ...SPORT_COLORS.lacrosseCrosse, ...input.colors };
 
   const middle: Measure = M.times(0.5, head);
-  const across: Measure = M.plus(M.times(0.5, width), rim);
   const up: Measure = M.less(middle, M.times(0.5, rim));
   const centre: Measure = M.plus(middle, M.times(0.5, rim));
   const throatY: Measure = M.plus(centre, up);
   const shaftRadius: Measure = M.times(0.5, depth);
-  const stringRun: Measure = M.root(
-    M.plus(M.times(across, across), M.times(pocketDepth, pocketDepth)),
-  );
-  const ballSeat: Measure = M.over(
-    M.times(M.plus(M.times(0.5, ballDiameter), string), stringRun),
-    across,
-  );
 
   const solids: Record<string, IStandingBodies.Solid> = {
     shaft: {
@@ -109,11 +118,15 @@ export function declareLacrosseCrossePart(
     },
   };
 
-  for (let i: number = 0; i < laces; i += 1) {
-    const angle: number = 90 - (i * 360) / laces;
-    const lx: Measure = M.times(across, M.cosine(angle));
-    const ly: Measure = M.plus(centre, M.times(up, M.sine(angle)));
-    solids[`mesh${i}`] = {
+  const count = {
+    name: "laces", value: stated, least,
+    reason: "A measured pocket needs at least three ties around the rim.",
+  };
+  const angle = M.less(90, M.times(360, M.over({ dimension: "{lace}" }, laces)));
+  const lx = M.times(across, M.cosine(angle));
+  const y = M.times(up, M.sine(angle));
+  const ly = M.plus(centre, y);
+  const line: IStandingBodies.Solid = {
       material: "composite",
       color: colors.mesh,
       weight: { type: "allocated" },
@@ -124,23 +137,56 @@ export function declareLacrosseCrossePart(
         to: { part: null, offset: { x: 0, y: middle, z: M.times(-1, pocketDepth) } },
       },
     };
-    sites[`lace${i}`] = {
-      at: [lx, ly, 0],
-      surface: { type: "point" },
-    };
-  }
 
-  return declareStandingBodies({
-    counts: {
-      laces: { count: stated, least: 0, reason: "Laces run round the rim individually." },
-    },
+  const part = declareStandingBodies({
     base: "crosse",
     bodies: {
       crosse: {
         solids,
         sites,
+        solidGroups: [{
+          index: "lace",
+          count,
+          ...(mesh === undefined ? { solids: { "mesh{lace}": line } } : {}),
+          sites: { "lace{lace}": { at: [lx, ly, 0], surface: { type: "point" } } },
+        }],
       },
     },
-    totalKg: massKg,
+    totalKg: mass,
   });
+  if (mesh === undefined) return part;
+  const wall = M.times(2, string);
+  const bag = A.leaf({
+    element: {
+      material: "fabric", color: colors.mesh, weight: { type: "allocated" },
+      shape: {
+        type: "loft", closed: true,
+        outer: [
+          { y: 0, radius: { x: across, z: up }, segments: laces },
+          { y: pocketDepth, radius: meshFoot, segments: laces },
+        ],
+        inner: [
+          { y: 0, radius: { x: M.less(across, wall), z: M.less(up, wall) }, segments: laces },
+          { y: pocketDepth, radius: M.less(meshFoot, wall), segments: laces },
+        ],
+      },
+    },
+    ports: {},
+    yields: { type: "sheet", along: "z", fabric: mesh.fabric, source: mesh.source },
+  });
+  const tie = "lace{lace}";
+  return {
+    ...part,
+    groups: [...(part.groups ?? []), {
+      index: "lace",
+      count,
+      atFirst: { uses: { bag: A.use(bag) } },
+      each: {
+        childPorts: {
+          bag: { [tie]: placedPort({ at: [lx, 0, y], turn: PART_FRAMES.Y_TO_POS_Z, accepts: "base" }) },
+        },
+        joins: { [tie]: A.fixed(A.ref("crosse", tie), A.ref("bag", tie)) },
+      },
+    }],
+  };
 }

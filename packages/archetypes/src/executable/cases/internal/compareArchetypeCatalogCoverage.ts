@@ -89,6 +89,8 @@ export function compareArchetypeCatalogCoverage(props: {
     ]))
       if (!entry.variants.includes(variant))
         report("omitted-variant", key, variant);
+    for (const input of original.get(key)?.parameters ?? [])
+      if (!entry.parameters.includes(input)) report("omitted-input", key, input);
     for (const id of original.get(key)?.affordances ?? [])
       if (!entry.contactNames.includes(id) && !entry.controlNames.includes(id))
         report("omitted-affordance", key, id);

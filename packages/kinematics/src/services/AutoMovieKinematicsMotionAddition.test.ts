@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
   IAutoMovieRig,
   IAutoMovieRigidTransform,
   IAutoMovieStagedCurve,
@@ -26,12 +27,14 @@ import { drawRig } from "../internal/test/drawRig";
 import { evaluateStagedCurve } from "../internal/test/evaluateStagedCurve";
 import { layAdditions } from "../internal/test/layAdditions";
 import { readStaged } from "../internal/test/readStaged";
+import { relateBodies } from "../internal/test/relateBodies";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { TRIAL_ORIGIN } from "../internal/test/trial/TRIAL_ORIGIN";
 import { atMoment } from "../internal/test/trial/atMoment";
 import { near } from "../internal/test/trial/near";
 import { nearAll } from "../internal/test/trial/nearAll";
 import { spanOf } from "../internal/test/trial/spanOf";
+import { AutoMovieKinematicsMotionAddition } from "./AutoMovieKinematicsMotionAddition";
 import { AutoMovieKinematicsPhaseCut } from "./AutoMovieKinematicsPhaseCut";
 import { AutoMovieKinematicsRigAdmission } from "./AutoMovieKinematicsRigAdmission";
 import { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
@@ -357,6 +360,120 @@ describe("Laws over a chain of hinges", (): void => {
     for (const [index, expected] of [ERROR / 3, ERROR / 15, 1e-4 / 0.1].entries())
       assert.ok(Math.abs(laid[index]!.factor / expected - 1) < 0.01, `${laid[index]!.factor} of ${expected}`);
     assert.equal(laid[3]!.factor, Infinity);
+  });
+
+  test("tolerate covers lag, decay, keys and frame targets across unrelated rigs with closed-form non-trailing work", (): void => {
+    const follows = { measure: { type: "coordinate", coordinate: { body: "drawn", of: "j1", axis: "turn" } }, factors: [{ at: 0, factor: 1 }, { at: 1, factor: 2 }] } as const;
+    const below: IAutoMovieStagedCurve = { kind: "scalar", width: 1, times: Float64Array.of(0, 1, 3), coefficients: Float64Array.of(0, 30, 0, 0, 30, 0, 0, 0) };
+    const result = layAdditions({
+      rig: drawRig([-1, 0, 1]),
+      end: 3,
+      instants: { stop: 1, mid: 1.5 },
+      below: { 0: below },
+      additions: [
+        lay("keyed", { type: "keys", curve: { keys: [{ at: at("start"), value: 0 }, { at: at("mid"), value: 4 }, { at: at("stop"), value: 2 }] } }, [on(1)], { follows }),
+        lay("decay-disp", { type: "decay", from: at("start"), frequency: 2, damping: 0.3, start: "displacement" }, [on(1, 5)], { follows }),
+        lay("trail", { type: "lag", of: { body: "drawn", of: "j1", axis: "turn" }, delay: 0.2 }, [on(2)], { follows }),
+      ],
+    }).tolerate();
+    assert.deepEqual(result.map(({ addition }) => addition), [0, 1, 2]);
+    // keyed peak = 4 deg -> ERROR / 4; decay-disp peak = 5 deg -> ERROR / 5.
+    assert.ok(Math.abs(result[0]!.factor / (ERROR / 4) - 1) < 0.01, `${result[0]!.factor}`);
+    assert.ok(Math.abs(result[1]!.factor / (ERROR / 5) - 1) < 0.01, `${result[1]!.factor}`);
+    // lag trailing curve produces a finite positive bound from the leader's motion.
+    assert.ok(Number.isFinite(result[2]!.factor) && result[2]!.factor > 0, `${result[2]!.factor}`);
+
+    // decay with start: "motion" on a resolved moving link frame uses frameMotion linear/angular velocity.
+    const { staging: baseStaging, schedule } = relateBodies({
+      bodies: [{ rig: drawRig([-1, 0, 1]) }],
+      relations: [],
+      instants: { start: 0, stop: 1 },
+      end: 3,
+    });
+    const rig = baseStaging.bodies[0]!.rig;
+    const stopMoment = baseStaging.statements.find(({ address }) => address.path[0] === "stop")!.from;
+    const decayMotion = lay(
+      "decay-motion",
+      { type: "decay", from: at("stop"), frequency: 2, damping: 0.3, start: "motion" },
+      [{ type: "frame", frame: { type: "body", body: "drawn", frame: "l2" }, in: { type: "world" }, move: { x: 0.05, y: 0.05, z: 0.05 } }],
+      { follows },
+    );
+    const identity = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+    const worldFrame: IAutoMovieResolvedFrameFixed = { type: "fixed", body: -1, link: -1, site: -1, transform: identity };
+    const link2Frame: IAutoMovieResolvedFrameFixed = { type: "fixed", body: 0, link: 2, site: -1, transform: identity };
+    const stmtIndex = baseStaging.statements.length;
+    const framed = AutoMovieKinematicsMotionAddition.tolerate({
+      staging: {
+        ...baseStaging,
+        statements: [
+          ...baseStaging.statements,
+          {
+            address: { path: ["decay-motion"], passes: [] },
+            location: decayMotion.location,
+            from: 0,
+            to: 1,
+            cuts: new Int32Array(0),
+            sets: [],
+            statements: new Int32Array(0),
+            rank: null,
+            statement: decayMotion as IAutoMovieResolvedStatement["statement"],
+            bodies: new Int32Array(0),
+            moments: Int32Array.of(0, 1, stopMoment),
+            frames: [link2Frame, worldFrame],
+            coordinates: [],
+          },
+        ],
+      },
+      schedule,
+      pieces: [{
+        body: 0,
+        interval: { start: 0, end: 3 },
+        holder: -1,
+        place: { kind: "place", width: 3, times: Float64Array.of(0, 3), coefficients: new Float64Array(12) },
+        attitude: { kind: "attitude", width: 4, times: Float64Array.of(0, 3), coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0) },
+        coordinates: rig.coordinates.map((_, c) => (c === 0 ? below : null)),
+        still: Float64Array.from(rig.coordinates, ({ rest }) => rest),
+      }],
+      additions: Int32Array.of(stmtIndex),
+      tolerance: { distance: 1e-4, angle: 1e-3, time: 1e-3 },
+    });
+    assert.equal(framed.length, 1);
+    assert.ok(Number.isFinite(framed[0]!.factor) && framed[0]!.factor > 0, `${framed[0]!.factor}`);
+
+    // Work-count & edit/restore parity: non-trailing tolerate skips unrelated additions and scales with target weight edits.
+    const unrelatedAddition = lay("unrelated", sine(0.3, 12), [on(2)]);
+    let unrelatedLawReads: number = 0;
+    const spiedUnrelated: Addition = new Proxy(unrelatedAddition, {
+      get(target, prop, receiver) {
+        if (prop === "law") ++unrelatedLawReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const closedOnly = layAdditions({
+      rig: drawRig([-1, 0, 1]),
+      end: 3,
+      instants: { stop: 1 },
+      additions: [lay("w", sine(1, 3), [on(1)], { follows }), spiedUnrelated],
+    });
+    const closedBefore: number = unrelatedLawReads;
+    const tolA = closedOnly.tolerate();
+    // tolerate() never inspects the law of an unrelated non-following addition when no trailing lag needs it.
+    assert.equal(unrelatedLawReads, closedBefore);
+    // Doubling target weight halves allowed factor tolerance; restoring returns exact initial value.
+    const tolDouble = layAdditions({
+      rig: drawRig([-1, 0, 1]),
+      end: 3,
+      instants: { stop: 1 },
+      additions: [lay("w", sine(1, 3), [on(1, 2)], { follows })],
+    }).tolerate();
+    assert.ok(Math.abs(tolDouble[0]!.factor / tolA[0]!.factor - 0.5) < 1e-12);
+    const tolRestored = layAdditions({
+      rig: drawRig([-1, 0, 1]),
+      end: 3,
+      instants: { stop: 1 },
+      additions: [lay("w", sine(1, 3), [on(1)], { follows })],
+    }).tolerate();
+    assert.deepEqual(tolRestored, tolA);
   });
 
   test("a frame gets its shift and its turn over time, and no coordinate changes", (): void => {

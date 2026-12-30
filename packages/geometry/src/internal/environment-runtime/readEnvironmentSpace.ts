@@ -20,6 +20,7 @@ import { familyFinding } from "../family/familyFinding";
 import { compose } from "../rigid-transforms/transform/compose";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import { preparePlacementIterations } from "./preparePlacementIterations";
+import { prepareRepeatSelection } from "./prepareRepeatSelection";
 import { publishPartModel } from "./publishPartModel";
 
 /** Ask the owning session for the space once, without implying a staging replacement. */
@@ -28,15 +29,16 @@ export function readEnvironmentSpace(
   selection: IAutoMovieCompilerSelection<"environment">,
   space: IAutoMoviePartSpace,
   resolve: readEnvironmentSpace.Resolve | undefined,
-  readLayout: (layout: IAutoMovieEnvironmentDeclaration) => IAutoMovieResult<
+  readLayout: (layout: IAutoMovieEnvironmentDeclaration, site: IAutoMovieCompilerRequest.ISite) => IAutoMovieResult<
     IEnvironmentInput, readEnvironmentSpace.Finding, IEnvironmentInput | null
   >,
   errors: readEnvironmentSpace.Finding[],
   warnings: readEnvironmentSpace.Finding[],
   links?: readonly IAutoMovieEnvironmentSpaceLink[],
+  repeats = prepareRepeatSelection(space),
 ): Pick<
   IEnvironmentInput,
-  "parts" | "layouts" | "ways" | "spaceLinks" | "spaceStationAnchors" | "spaceStations"
+  "parts" | "riding" | "layouts" | "ways" | "spaceLinks" | "spaceStationAnchors" | "spaceStations"
 > {
   const parts: IEnvironmentInput.IPart[] = [];
   const layouts: IEnvironmentInput.ILayout[] = [];
@@ -70,24 +72,72 @@ export function readEnvironmentSpace(
   for (const cause of placed.warnings ?? [])
     warnings.push({ ...cause, kind: "dependency", causes: [cause] });
   if (!placed.value) return {};
-  const iterations = preparePlacementIterations(space);
+  const iterations = preparePlacementIterations(space, repeats);
   const published = new Map<IAutoMovieGeometryPartCompiled, IEnvironmentInput.IModel>();
   for (const { path, worldFrame, compiled, activeStatic } of placed.value.occurrences)
-    if (activeStatic) add(path, worldFrame, compiled, false);
-  for (const { path, modelWorldFrame, compiled, replaced, controls } of placed.value.openings)
-    if (!replaced) add(path, modelWorldFrame, compiled, true,
-      controls.flatMap((control) => control.kind === "joint" ? [control.target] : []));
+    if (activeStatic) add(path, worldFrame, compiled);
+  for (const opening of placed.value.openings)
+    if (!opening.replaced) add(opening.path, opening.modelWorldFrame, opening.compiled, opening);
   // A move changes the world composition, not the selection or bindings
   // of the entries in this child. Keep it out of the tracked source.
   for (const { path, layout: { frame, ...layout } } of placed.value.layouts) {
-    const result = readLayout(layout);
-    if (!result.success) errors.push(...result.errors);
+    const sourcePath: (string | number)[] = ["space"];
+    const ordinals = iterations(path, sourcePath);
+    sourcePath.push("layout");
+    const result = readLayout(layout, {
+      selection, sourcePath, segments: ["space", ...path, "layout"], iterations: ordinals,
+    });
+    if (!result.success) for (const finding of result.errors) {
+      // The inline layout is admitted again under its occurrence id. Keep the
+      // original admission, including the locations of both declarations.
+      if (finding.producer === "compiler") {
+        const authored = [...sourcePath, ...finding.segments];
+        if (errors.some((outer) => outer.producer === finding.producer && outer.kind === finding.kind &&
+          outer.reason === finding.reason && Object.is(outer.value, finding.value) &&
+          outer.segments.length >= authored.length &&
+          authored.every((part, i) => outer.segments[outer.segments.length - authored.length + i] === part)))
+          continue;
+      }
+      errors.push(finding);
+    }
     if (result.warnings) warnings.push(...result.warnings);
-    if (result.value) layouts.push({ path, frame, iterations: iterations(path), input: result.value });
+    if (result.value) {
+      // Only the part-space resolver uses this encoding. Retain the full
+      // selection id for binding, diagnostics and occurrence-specific reuse.
+      let definitionId: string | undefined;
+      if (layout.id.startsWith("[") && layout.id === result.value.source.id) {
+        try {
+          const parts: unknown = JSON.parse(layout.id);
+          if (Array.isArray(parts) && parts.length === path.length + 1 &&
+              path.every((part, i) => part === parts[i]) && typeof parts[path.length] === "string")
+            definitionId = parts[path.length];
+        } catch (error) {
+          if (!(error instanceof SyntaxError)) throw error;
+        }
+      }
+      layouts.push({ path, frame, sourcePath, iterations: ordinals, input: result.value,
+        ...(definitionId !== undefined && { definitionId }) });
+    }
   }
-  const anchors = linkAnchors(space, placed.value, links);
+  const anchors = linkAnchors(space, placed.value, links, repeats);
+  const rides = placed.value.ridingPlaces;
+  const carriers = rides?.length
+    ? new Map(placed.value.occurrences.map((part) => [JSON.stringify(part.path), part]))
+    : undefined;
+  const riding = rides?.flatMap(({ path, parentPath, part, port, restOffset }) => {
+    const carrier = carriers?.get(JSON.stringify(part));
+    if (!carrier) return [];
+    const frame = port !== null && Object.hasOwn(carrier.compiled.ports, port)
+      ? carrier.compiled.ports[port]?.restFrame : undefined;
+    return [{
+      path, parentPath, part, port, restOffset,
+      carrier: { position: carrier.worldFrame.translation, rotation: carrier.worldFrame.rotation },
+      portFrame: frame ? { position: frame.translation, rotation: frame.rotation } : null,
+    }];
+  });
   return {
     parts,
+    ...(riding?.length && { riding }),
     layouts,
     ...(placed.value.ways && { ways: placed.value.ways }),
     ...(placed.value.links?.length && { spaceLinks: placed.value.links }),
@@ -98,16 +148,19 @@ export function readEnvironmentSpace(
   };
 
   function add(
-    path: readonly string[], frame: IAutoMovieTransform, compiled: IAutoMovieGeometryPartCompiled, opening: boolean,
-    openingJoints?: readonly string[],
+    path: readonly string[], frame: IAutoMovieTransform, compiled: IAutoMovieGeometryPartCompiled,
+    installation?: IAutoMovieGeometryPartSpaceCompiled.IOpening,
   ): void {
     let model = published.get(compiled);
     if (!model) {
       model = publishPartModel(request.model, compiled);
       published.set(compiled, model);
     }
-    parts.push({ path: [path[0]!, ...path.slice(1)], model, opening, iterations: iterations(path),
-      ...(openingJoints && { openingJoints }),
+    parts.push({ path: [path[0]!, ...path.slice(1)], model, opening: !!installation, iterations: iterations(path),
+      ...(installation && {
+        installation,
+        openingJoints: installation.controls.flatMap((control) => control.kind === "joint" ? [control.target] : []),
+      }),
       frame: { position: frame.translation, rotation: frame.rotation } });
   }
 }
@@ -117,6 +170,7 @@ function linkAnchors(
   space: IAutoMoviePartSpace,
   compiled: IAutoMovieGeometryPartSpaceCompiled,
   links: readonly IAutoMovieEnvironmentSpaceLink[] | undefined,
+  repeats: ReturnType<typeof prepareRepeatSelection>,
 ): readonly IAutoMovieEnvironmentAnchor[] | undefined {
   if (!compiled.links?.length && !links?.length) return compiled.stationAnchors;
   type Occurrence = IAutoMovieGeometryPartSpaceCompiled.IOccurrence;
@@ -163,9 +217,10 @@ function linkAnchors(
       if (child.repeat) {
         const member = tail[1];
         if (member === undefined) return;
+        if (repeats.ordinal(child.repeat, prefix, prefix.length - 1, member) === undefined) return;
         prefix.push(member);
         const overrides = child.repeat.byKey;
-        if (overrides && Object.hasOwn(overrides, member)) owner = overrides[member]!.space ?? owner;
+        if (overrides && Object.hasOwn(overrides, member)) owner = overrides[member]?.space ?? owner;
         tail = tail.slice(2);
       } else tail = tail.slice(1);
     }

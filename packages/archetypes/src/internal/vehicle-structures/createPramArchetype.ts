@@ -12,6 +12,7 @@ import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { dressPram } from "../vehicle-detail/dressPram";
 import { AXLE } from "./AXLE";
@@ -97,7 +98,7 @@ export function createPramArchetype(
   // From one leg's middle to the other's, each beside its wheel.
   const barLength: Bind<number> = difference(
     across,
-    sum(grip, 2 * build.beside),
+    sum(grip, scaled<never>(2, build.beside)),
   );
   const middle: Bind<number> = scaled(0.5, difference(width, thickness));
   // A trailing wheel's crown passes over it to the pin it turns about.
@@ -217,7 +218,7 @@ export function createPramArchetype(
           },
           {
             terms: { width: 1, wheelWidth: -2, grip: -1 },
-            minimum: 2 * build.beside,
+            minimum: scaled<never>(2, build.beside),
             reason: "The push bar runs from one of its rods to the other.",
           },
           {
@@ -272,7 +273,7 @@ export function createPramArchetype(
                 : {
                     part: `${end}Axle`,
                     axes: "model",
-                    offset: { x: scaled(outward / 2, barLength) },
+                    offset: { x: scaled(scaled<never>(0.5, outward), barLength) },
                   },
               {
                 part: "bassinet",
@@ -285,7 +286,7 @@ export function createPramArchetype(
         // One arm inside each front wheel carries its axle and turns with it.
         ...(free
           ? SIDES.flatMap(({ side, sign }): Bar[] => {
-              const inside = scaled(sign / 2, barLength);
+              const inside = scaled(scaled<never>(0.5, sign), barLength);
               const over = scaled(sign, middle);
               return [
                 bar(`front${side}Stub`, point(inside, frontRadius, ahead), point(over, frontRadius, ahead)),
@@ -304,7 +305,7 @@ export function createPramArchetype(
           bar(
             rod,
             { part: on, align: { x: inner, y: "max", z: "min" } },
-            point(scaled(side / 2, barLength), quantity<Dim>("handleHeight"), behind),
+            point(scaled(scaled<never>(0.5, side), barLength), quantity<Dim>("handleHeight"), behind),
           ),
         ),
         bar(
@@ -481,6 +482,11 @@ export function createPramArchetype(
         ]
       : [],
     rig: {
+      symmetries: sidesAlike([
+        ["frontLeftSpin", "frontRightSpin"],
+        ["backLeftSpin", "backRightSpin"],
+        ...(free ? [["frontLeftSwivel", "frontRightSwivel"] as const] : []),
+      ], "x", free ? [{ of: "frontLeftSwivel" }, { of: "frontRightSwivel" }] : []),
       couplings: [
         ...hood.couplings,
         ...(brake === undefined
@@ -490,7 +496,7 @@ export function createPramArchetype(
               id: `${spin}Brake`,
               locked: { of: spin },
               by: { of: "brake" },
-              free: { least: 0, most: build.hold * brake.travel },
+              free: { least: 0, most: scaled<never>(build.hold, brake.travel) },
             }))),
       ],
     },

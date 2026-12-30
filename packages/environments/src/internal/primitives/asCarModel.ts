@@ -6,6 +6,7 @@ import type { AutoMovieEnvironmentTrack } from "../../primitives/AutoMovieEnviro
 export function asCarModel(
   model: AutoMovieEnvironmentTrack.ICar["model"],
 ): IAutoMovieEnvironmentModelSource {
+  if (!model) return model;
   return "part" in model || model.type === "model" || model.type === "supplied-model" ||
     (model.type === "reference" && model.target !== "part-model")
     ? model

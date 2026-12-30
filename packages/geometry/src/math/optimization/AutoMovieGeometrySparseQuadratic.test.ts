@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieGeometrySparseQuadratic as SparseQp } from "./AutoMovieGeometrySparseQuadratic";
 
@@ -28,6 +28,48 @@ function csc(
 }
 
 describe("AutoMovieGeometrySparseQuadratic", (): void => {
+  test("rebuilds only the invalidated factor and matches fresh constrained minima", () => {
+    const constraints = csc(1, 2, [[0, 0, 1], [0, 1, 1]]);
+    const pattern = { hessian: csc(2, 2, [[0, 0, 2], [1, 1, 2]]), constraints };
+    const solver = SparseQp.prepare(pattern);
+    // A new conic owns one copy of the active sides. Each initial numeric
+    // factor fills the barrier diagonal starting just after the equalities.
+    const sides = vi.spyOn(Uint8Array.prototype, "slice");
+    const fills = vi.spyOn(Float64Array.prototype, "fill");
+    try {
+      for (const [h, linear, bound, symbolic, numeric] of [
+        [2, -4, 3, 1, 1], [2, -4, 3, 0, 0], [2, -4, 5, 0, 0],
+        [2, -2, 5, 0, 0], [4, -2, 5, 0, 1], [4, -2, 5, 0, 0],
+        [2, -4, 3, 0, 1], [2, -4, 3, 0, 0],
+      ] as const) {
+        const problem = {
+          hessian: csc(2, 2, [[0, 0, h], [1, 1, 2]]), constraints,
+          linear: [linear, -2], lower: [bound], upper: [bound],
+        };
+        sides.mockClear();
+        fills.mockClear();
+        const actual = solver.solve(problem);
+        const symbolicBuilds = sides.mock.calls.length;
+        // Interior initialization always fills its workspace once. Only a new
+        // factor also fills a separate diagonal for the initial factorization.
+        const diagonalFills = fills.mock.calls.filter(
+          ([value, start]) => value === 1 && start === 1,
+        ).length;
+        assert.equal(symbolicBuilds, symbolic);
+        assert.equal(diagonalFills, 1 + numeric);
+        assert.deepEqual(actual, SparseQp.prepare(pattern).solve(problem));
+        assert.ok(actual.success);
+        // Substitute y = bound - x and solve the resulting scalar quadratic.
+        const x = (2 * bound - 2 - linear) / (h + 2);
+        assert.ok(Math.abs(actual.value.x[0]! - x) <= 1e-7);
+        assert.ok(Math.abs(actual.value.x[1]! - (bound - x)) <= 1e-7);
+      }
+    } finally {
+      fills.mockRestore();
+      sides.mockRestore();
+    }
+  });
+
   test("solves convex sparse QPs across scales, equality/inequality patterns, RHS reuse and refusals", (): void => {
     const pattern: SparseQp.IPattern = {
       hessian: csc(2, 2, [

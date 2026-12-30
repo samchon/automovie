@@ -10,7 +10,9 @@ import assert from "node:assert/strict";
 import { isDeepStrictEqual } from "node:util";
 import { test } from "vitest";
 
+import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { layBase } from "../root-carrying/layBase";
+import { prepareSolvePlan } from "../solve-order/prepareSolvePlan";
 import { acceptStaged } from "../test/acceptStaged";
 import { drawRig } from "../test/drawRig";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
@@ -623,6 +625,9 @@ test.each([4, 8])("a carried payload probes only the paired links of %i obstacle
   for (const [start, guess] of [[0, 0], [0, 1.9], [1.9, 0]] as const) {
     const sweeps: number[] = [];
     const ordered: number[][] = [];
+    const selections: number[][] = [];
+    const plan = prepareSolvePlan(timed.passes.orderSolve);
+    let preparations = 0;
     const result = acceptStaged(solveSecond({
       ...timed, passes: {
         ...timed.passes,
@@ -633,23 +638,118 @@ test.each([4, 8])("a carried payload probes only the paired links of %i obstacle
           }
           return timed.passes.sweepTree(props);
         },
-        orderSolve: (props) => {
-          ordered.push(Array.from(props.rows ?? []));
-          return timed.passes.orderSolve(props);
-        },
       },
     }, {
       unit: "probe", second: 1, pieces, solved: [], stated: () => false,
+      plan: {
+        ...plan,
+        order: (props) => {
+          ordered.push(Array.from(props.rows ?? []));
+          return plan.order(props);
+        },
+        carriedReader: (solids) => {
+          ++preparations;
+          assert.equal(solids.pairs.length, count);
+          const reader = plan.carriedReader(solids);
+          return {
+            width: reader.width,
+            read: (places, cutoff, selection) => {
+              assert.equal(cutoff, solids.slack + 2 * timed.staging.staging.tolerance.distance);
+              assert.ok(selection);
+              selections.push([...selection]);
+              return reader.read(places, cutoff, selection);
+            },
+          };
+        },
+      },
       open: [{ body: 0, root: true, coordinates: new Int32Array() }],
       near: pose(start), guess: pose(guess),
     }));
     assert.deepEqual(ordered, [start === 0 && guess === 0 ? [] : [held]]);
     const probes = start === 0 ? 2 : 1;
+    assert.equal(preparations, 1);
+    assert.deepEqual(selections, Array.from({ length: probes }, () => Array.from({ length: count }, (_, i) => i)));
     assert.equal(sweeps.length, probes * (count + 1));
     for (let body = 1; body <= count + 1; ++body) assert.equal(sweeps.filter((item) => item === body).length, probes);
     const load = result.pose.bodies.find(({ body }) => body === 1)!;
     near(load.root.position.x, 0, TRIAL_SETTING.tolerance.distance, "the carrier brought its load");
   }
+});
+
+test.each([false, true])("only the second payload still needs a mesh distance at the guess, close %s", (close) => {
+  const block = createBlockRig({ id: "body", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 1, sites: [] });
+  const link = block.links[0]!;
+  const carrier = { ...block, links: [{ ...link, solids: [] }] };
+  const payload: IAutoMovieRig = { ...block, id: "payload", links: [{ ...link, solids: [{
+    kind: "sphere", id: "ball", material: "surface", transform: TRIAL_ORIGIN, radius: 0.05,
+  }] }] };
+  const plate: IAutoMovieRig = { ...block, id: "plate", links: [{ ...link, mass: null, solids: [{
+    kind: "mesh", id: "face", material: "surface", transform: TRIAL_ORIGIN, closed: false,
+    positions: Float64Array.of(0, -1, -1, 0, 1, -1, 0, 0, 1), indices: Uint32Array.of(0, 1, 2),
+  }] }] };
+  const root = (x: number) => ({ ...TRIAL_ORIGIN, position: { x, y: 0, z: 0 } });
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "twoLoads", end: atMoment("end"), clearance: { margin: 0.01 },
+    bodies: [
+      placeBody("one", carrier), placeBody("first", payload),
+      placeBody("two", carrier, { place: root(4) }), placeBody("second", payload, { place: root(4) }),
+      placeBody("wall", plate, { place: root(2) }, true),
+    ],
+    statements: [
+      momentAt("begin", 0), momentAt("end", 1),
+      { type: "relation", id: "left", during: spanOf(atMoment("begin")), meet: "frames", a: onBody("one"), b: onBody("first"), lead: 1 },
+      { type: "relation", id: "right", during: spanOf(atMoment("begin")), meet: "frames", a: onBody("two"), b: onBody("second"), lead: 1 },
+      goalOnPlace("targetA", atMoment("end"), onBody("one"), root(0).position),
+      goalOnPlace("targetB", atMoment("end"), onBody("two"), root(4).position),
+    ],
+  });
+  const { pieces } = acceptStaged(layBase(timed));
+  const { first, bodies: original } = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({
+    rigs: timed.staging.bodies.map(({ rig }) => rig),
+  }));
+  const pairs = [1, 3].map((body) => ({
+    pair: { type: "apart" as const, a: first[body]!, b: first[4]!, gap: 0.01 },
+    statement: null, rank: 0 as const,
+  }));
+  let gathers = 0;
+  const bodies = { ...original, get trees() { ++gathers; return original.trees; } };
+  const pose = (left: number, right: number) => ({ bodies: [left, left, right, right, 2].map((x, body) => ({
+    body, root: root(x), values: new Float64Array(), velocity: null, rates: null,
+  })) });
+  const ordered: number[][] = [];
+  const selections: number[][] = [];
+  const plan = prepareSolvePlan((props) => {
+    ordered.push(Array.from(props.rows ?? []));
+    return timed.passes.orderSolve(props);
+  });
+  acceptStaged(solveSecond(timed, {
+    unit: "both", second: 1, pieces, solved: [], stated: () => false,
+    open: [0, 2].map((body) => ({ body, root: true, coordinates: new Int32Array() })),
+    near: pose(1.945, 4), guess: pose(0, close ? 2.055 : 4),
+    solids: () => ({ first, solids: { bodies, first, pairs, slack: 0 } }),
+    plan: {
+      ...plan,
+      carriedReader: (solids) => {
+        const reader = plan.carriedReader(solids);
+        assert.ok(gathers > 0);
+        gathers = 0;
+        return {
+          width: reader.width,
+          read: (places, cutoff, selection) => {
+            assert.ok(selection);
+            selections.push([...selection]);
+            const result = reader.read(places, cutoff, selection);
+            assert.ok(result.success);
+            assert.equal(gathers, 0);
+            return result;
+          },
+        };
+      },
+    },
+  }));
+  assert.deepEqual(selections, [[0, 1], [1]]);
+  const number = (id: string) => timed.staging.statements.findIndex(({ statement }) => statement.id === id);
+  assert.deepEqual(ordered, [close ? [number("left"), number("right")] : [number("left")]]);
 });
 
 /** Solve the second at which a slide closes on a block. The place of its joint is the room between both faces. */

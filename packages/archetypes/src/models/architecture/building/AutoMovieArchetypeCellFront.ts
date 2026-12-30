@@ -15,7 +15,7 @@ import { CELL_FRONT_BANDS } from "../../../internal/mounted-fixtures/CELL_FRONT_
 import { CELL_FRONT_UNITS } from "../../../internal/mounted-fixtures/CELL_FRONT_UNITS";
 import { createCellFrontArchetype } from "../../../internal/mounted-fixtures/createCellFrontArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { CELL_FRONT_REFERENCE } from "../../../internal/mounted-fixtures/CELL_FRONT_REFERENCE";
 
 /** Declares the barred front of a prison cell, as wide as the cell. */
 export namespace AutoMovieArchetypeCellFront {
@@ -132,10 +132,7 @@ export namespace AutoMovieArchetypeCellFront {
    * the door "a minimum of 6'8" high and 2'4" wide"
    * (https://www.law.cornell.edu/regulations/illinois/Ill-Admin-Code-tit-20-SS-720.160).
    */
-  export const REFERENCE: Readonly<Omit<IParams, "location">> = {
-    width: 2 * AutoMovieArchetypeUnits.FOOT + 4 * AutoMovieArchetypeUnits.INCH,
-    mass: 7.5,
-  };
+  export const REFERENCE: Readonly<Omit<IParams, "location">> = CELL_FRONT_REFERENCE;
 
   /** The published figure of each free dimension. */
   export const BANDS: Readonly<

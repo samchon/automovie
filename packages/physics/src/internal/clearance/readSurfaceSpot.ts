@@ -13,9 +13,10 @@ import { nearestSurfacePoint } from "./nearestSurfacePoint";
 export function readSurfaceSpot(
   { tree, holds }: IClearanceSurface,
   point: Float64Array,
-  { spot, weights, surfacePoint: found, surfaceStack }: IClearanceWorkspace,
+  work: IClearanceWorkspace,
   deeperThan: number = -Infinity,
 ): number {
+  const { spot, weights, surfacePoint: found, surfaceStack } = work;
   const [x, y, z]: readonly [number, number, number] = [
     point[0]!,
     point[1]!,
@@ -31,6 +32,7 @@ export function readSurfaceSpot(
     Infinity,
     deeperThan,
     surfaceStack,
+    work,
   );
   if (length === Infinity && deeperThan >= 0) return Infinity;
   const inside: boolean = holds(tree, x, y, z, surfaceStack);

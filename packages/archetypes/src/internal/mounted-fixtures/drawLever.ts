@@ -1,14 +1,15 @@
 import type {
-  IAutoMovieModelConstraint,
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeControl } from "../../models/architecture/interior/AutoMovieArchetypeControl";
+import { pickSizes } from "../authored-measures/pickSizes";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { optionalLimit } from "../authored-measures/optionalLimit";
 import { projected } from "../authored-measures/projected";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { CONTROL_BANDS } from "./CONTROL_BANDS";
+import { CONTROL_LEVER_FIT } from "./CONTROL_LEVER_FIT";
 import { CONTROL_LEVERS } from "./CONTROL_LEVERS";
 import { CONTROL_UNITS } from "./CONTROL_UNITS";
 import { FIXTURE_SIZES } from "./FIXTURE_SIZES";
@@ -22,17 +23,13 @@ export function drawLever(
     family: "control",
     units: CONTROL_UNITS,
     seed,
-    fixed: { ...params, rise: params.rise ?? FIXTURE_SIZES.lever.rise },
+    fixed: {
+      ...pickSizes<Dimension, number>(params, Object.keys(CONTROL_UNITS) as Dimension[]),
+      rise: params.rise ?? FIXTURE_SIZES.lever.rise,
+    },
     bands: CONTROL_BANDS,
     limits: {
-      rise: {
-        required: true,
-        unit: "degrees",
-        minimum: 0,
-        maximum: 90,
-        open: "maximum",
-        source: "The arm leans off the panel, less than straight out.",
-      },
+      rise: CONTROL_LEVER_FIT.rise,
       turn: optionalLimit(
         "degrees",
         "The lever turns so far from rest to its stop.",
@@ -40,7 +37,7 @@ export function drawLever(
       reverse: optionalLimit("degrees", "The lever turns so far the other way."),
     },
     laws: { radius: projected("length", "rise") },
-    constraints: ROWS,
+    constraints: CONTROL_LEVER_FIT.constraints,
     choices: {
       source: specimenChoice<Dimension>(
         params.source,
@@ -80,11 +77,3 @@ export function drawLever(
 }
 
 type Dimension = AutoMovieArchetypeControl.Dimension;
-
-const ROWS: readonly IAutoMovieModelConstraint<Dimension>[] = [
-  {
-    terms: { length: 1, hub: -0.5, knob: -0.5 },
-    minimum: 0,
-    reason: "The knob lies beyond the hub.",
-  },
-];

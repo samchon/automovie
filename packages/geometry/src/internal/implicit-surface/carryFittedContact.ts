@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { midpoint } from "../scalar-arithmetic/scalarArithmetic/midpoint";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import type { IFittedContact } from "./IFittedContact";
 import type { IImplicitContactRings } from "./IImplicitContactRings";
@@ -33,6 +34,7 @@ export function carryFittedContact(
     readonly rest: readonly IAutoMovieResolvedBone[];
   },
 ): Pick<IFittedContact, "contact" | "index"> {
+  if (positions === to.mesh.positions && rest === to.rest) return { contact, index };
   const beforeByBone: Map<string, IAutoMovieResolvedBone> = new Map();
   for (const item of rest) {
     const key: string = item.bone;
@@ -58,8 +60,11 @@ export function carryFittedContact(
       after,
     );
   });
-  if (ways.every((way) => way === null)) return { contact, index };
-  const carried: IAutoMovieMeshContact = {
+  // Box equality preserves the field, but an interior vertex can still
+  // change the rest distance, seam lengths and smoothing weights.
+  const unchanged = ways.every((way) => way === null);
+  if (unchanged && positions === to.mesh.positions) return { contact, index };
+  const carried: IAutoMovieMeshContact = unchanged ? contact : {
     ...contact,
     regions: contact.regions.map((region, at) => {
       const way: IWay | null = ways[at]!;
@@ -70,6 +75,13 @@ export function carryFittedContact(
   const grids: (Grid | undefined)[] = [];
   const surfaces: (IRegionSurfaceQuery | null | undefined)[] = [];
   let seams: IImplicitRegionIndex | undefined;
+  const distances = (): IImplicitRegionIndex => seams ??= prepareImplicitRegionIndex({
+    regions: carried.regions,
+    restPositions: to.mesh.positions,
+    vertexRegions: contact.vertexRegions,
+    indices: to.mesh.indices,
+    restNormals: to.mesh.normals,
+  }, index);
   return {
     contact: carried,
     index: {
@@ -84,29 +96,10 @@ export function carryFittedContact(
         surface?.refit(to.mesh.positions);
         return (surfaces[region] = surface);
       },
-      geodesicToPartner: (self, partner): Map<number, number> | null => {
-        // Regions without a common seam have none on any shape.
-        if (index.geodesicToPartner(self, partner) === null) return null;
-        seams ??= prepareImplicitRegionIndex({
-          regions: carried.regions,
-          restPositions: to.mesh.positions,
-          vertexRegions: contact.vertexRegions,
-          indices: to.mesh.indices,
-          restNormals: to.mesh.normals,
-        });
-        return seams.geodesicToPartner(self, partner);
-      },
-      regionRingsOf: (region): IImplicitContactRings | null => {
-        if (index.regionTrisOf(region) === null) return null;
-        seams ??= prepareImplicitRegionIndex({
-          regions: carried.regions,
-          restPositions: to.mesh.positions,
-          vertexRegions: contact.vertexRegions,
-          indices: to.mesh.indices,
-          restNormals: to.mesh.normals,
-        });
-        return seams.regionRingsOf?.(region) ?? null;
-      },
+      seamEdgesOf: index.seamEdgesOf,
+      geodesicToPartner: (self, partner) => distances().geodesicToPartner(self, partner),
+      regionRingsOf: (region): IImplicitContactRings | null =>
+        distances().regionRingsOf?.(region) ?? null,
     },
   };
 }
@@ -161,8 +154,8 @@ function boxOf(
         if (along < low) low = along;
         if (along > high) high = along;
       }
-      middle[k] = (low + high) / 2;
-      half[k] = (high - low) / 2;
+      middle[k] = midpoint(low, high);
+      half[k] = high - low === Infinity ? high / 2 - low / 2 : (high - low) / 2;
     });
   return { axes, middle, half };
 }

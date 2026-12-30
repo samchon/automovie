@@ -57,10 +57,7 @@ export function resolveImpact(
 ): IAutoMovieStagingResult<AutoMoviePhysicsImpact.IImpact, AutoMoviePhysicsImpact.IImpact> {
   const { bodies, joins, pushes } = props;
   const told: IFinding[] = [];
-  const places: readonly Vector[] = [...props.touches, ...joins, ...pushes].map(
-    ({ point }) => point,
-  );
-  const origin: Vector = places.length ? V.mean(places) : V.create();
+  const origin: Vector = impactOrigin(props);
   const touches: readonly IImpactTouch[] = props.touches.map((given, index) => {
     const lies: boolean = V.length(given.normal) > 0;
     const source: AutoMoviePhysicsImpact.ITouch = lies ? given : directTouch(given, bodies);
@@ -106,25 +103,26 @@ export function resolveImpact(
   });
 
   const [rows, free] = writeImpactRows(props, prepared, touches, origin);
-  const goals: Float64Array = Float64Array.from(
-    joins.flatMap(({ speeds }) => [...speeds]),
-  );
-  const joinOf = joins.flatMap(({ speeds }, index) =>
-    Array.from(speeds, () => index),
-  );
-  const joinRowGeometry: readonly (readonly [pureTurnMag: number, wayMag: number, lever: number])[] =
-    joins.flatMap(({ point, rows: held, speeds }) => {
-      const lever: number = V.length(V.subtract(point, origin));
-      return Array.from({ length: speeds.length }, (_, index) => {
-        const [rx, ry, rz, x, y, z] = held.subarray(6 * index, 6 * index + 6);
-        return [
-          Math.sqrt(rx! * rx! + ry! * ry! + rz! * rz!),
-          Math.sqrt(x! * x! + y! * y! + z! * z!),
-          lever,
-        ] as const;
-      });
-    });
-  const statements = joinOf.map((index) => joins[index]!.statement);
+  const goals: Float64Array = new Float64Array(joins.reduce((sum, join) => sum + join.speeds.length, 0));
+  const joinOf: number[] = [];
+  const statements: number[] = [];
+  const joinRowGeometry: [pureTurnMag: number, wayMag: number, lever: number][] = [];
+  for (const [index, { point, rows: held, speeds, statement }] of joins.entries()) {
+    const lever: number = V.length(V.subtract(point, origin));
+    goals.set(speeds, joinOf.length);
+    for (let i: number = 0; i < speeds.length; ++i) {
+      const at: number = 6 * i;
+      const rx = held[at]!, ry = held[at + 1]!, rz = held[at + 2]!;
+      const x = held[at + 3]!, y = held[at + 4]!, z = held[at + 5]!;
+      joinOf.push(index);
+      statements.push(statement);
+      joinRowGeometry.push([
+        Math.sqrt(rx * rx + ry * ry + rz * rz),
+        Math.sqrt(x * x + y * y + z * z),
+        lever,
+      ]);
+    }
+  }
   const groups = groupImpactRows(bodies.length, touches.length, rows).map(
     ([label, indices]) => {
       const local = indices.map((index) => rows[index]!);
@@ -377,4 +375,27 @@ export function resolveImpact(
     },
     told,
   );
+}
+
+/** Average the application points in row order. Only overflow needs Geometry's exact sum. */
+function impactOrigin({ touches, joins, pushes }: AutoMoviePhysicsImpact.IProps): Vector {
+  const count: number = touches.length + joins.length + pushes.length;
+  if (count === 0) return V.create();
+  let x: number = 0;
+  let y: number = 0;
+  let z: number = 0;
+  for (const rows of [touches, joins, pushes])
+    for (const { point } of rows) {
+      x += point.x;
+      y += point.y;
+      z += point.z;
+    }
+  if (Math.abs(x) === Infinity || Math.abs(y) === Infinity || Math.abs(z) === Infinity) {
+    const places: Vector[] = [];
+    for (const rows of [touches, joins, pushes])
+      for (const { point } of rows) places.push(point);
+    return V.mean(places);
+  }
+  const share: number = 1 / count;
+  return V.create(x * share, y * share, z * share);
 }

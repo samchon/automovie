@@ -1,6 +1,7 @@
 import type { IAutoMovieModelShapeTorus } from "@automovie/interface";
 
 import { sinBinary64, tanBinary64 } from "../binary64/binary64Operations";
+import { MAX_COIL_BARS } from "./MAX_COIL_BARS";
 import { roundSegments } from "./roundSegments";
 
 /** The straight bars of a coil and what length of rope they take. */
@@ -42,6 +43,3 @@ export function torusPlan(shape: IAutoMovieModelShapeTorus): {
     throw new RangeError("Unrepresentable rope length");
   return { count, turns, chord, length };
 }
-
-/** Upper bound on materialized coil bar/sector cells before allocation. */
-const MAX_COIL_BARS: number = 1_000_000;

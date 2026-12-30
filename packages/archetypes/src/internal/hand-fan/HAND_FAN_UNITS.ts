@@ -6,6 +6,7 @@ import type { AutoMovieArchetypeHandFan } from "../../models/props/equipment/Aut
 export const HAND_FAN_UNITS: Readonly<
   Record<AutoMovieArchetypeHandFan.Dimension, AutoMovieModelUnit>
 > = {
+  ribs: "",
   radius: "m",
   ribWidth: "m",
   leafWidth: "m",

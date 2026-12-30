@@ -309,9 +309,9 @@ function hasUnledMass(masses: readonly IMovement.IMass[]): boolean {
 /** Tell what is still missed of a kind when the work ends. */
 function stopped(
   { staging }: ITimed,
-  { kind, rounds }: IRound.IEnded,
+  { kind, rounds, termination, attempts }: IRound.IEnded,
   { tipped, corrected }: IStepRound,
-): readonly IAutoMovieStagingReportRound[] {
+): readonly (IAutoMovieStagingReportRound & { readonly attempts: IRound.IAttempts })[] {
   const missed: readonly IAutoMovieResolvedViolation[] =
     kind === "momentum"
       ? tipped
@@ -333,6 +333,8 @@ function stopped(
         end: Math.max(...missed.map(({ interval }) => interval.end)),
       },
       rounds,
+      termination,
+      attempts,
       remains: worst.remains,
     },
   ];

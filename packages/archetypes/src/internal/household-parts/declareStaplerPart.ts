@@ -2,7 +2,6 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDeskTools } from "../../models/props/household/AutoMovieArchetypeDeskTools";
 import { difference } from "../authored-measures/difference";
-import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { DESK_TOOLS_COLORS } from "../desk-tools/DESK_TOOLS_COLORS";
@@ -43,7 +42,7 @@ export function declareStaplerPart(
   const long: Measure = scaled<string>(magazine.length, length);
   const front: Measure = scaled<string>(0.5, long);
   const pin: Measure = sum<string>(back, post);
-  const lid: Measure = scaled<string>(1 - magazine.height, arm);
+  const lid: Measure = scaled<string>(difference<never>(1, magazine.height), arm);
   const [anvilDepth, staples]: readonly [Measure, Measure] = [
     scaled<string>(build.anvilDepth, length),
     scaled<string>(build.staples, length),
@@ -119,7 +118,7 @@ export function declareStaplerPart(
             depth: long,
           },
         },
-        staples: boxPiece([scaled<string>(2 * build.strip.width, inner), strip, staples], {
+        staples: boxPiece([scaled<string>(scaled<never>(2, build.strip.width), inner), strip, staples], {
           ...steel,
           on,
           at: [
@@ -141,16 +140,11 @@ export function declareStaplerPart(
       // The front of the magazine comes down to the anvil.
       pressTop: {
         type: "hinge",
-        range: [
-          0,
-          {
-            function: "asin",
-            of: quotient<string>(
-              difference<string>(throat, anvil),
-              difference<string>(front, pin),
-            ),
-          },
-        ],
+        range: [0, 90],
+        stop: {
+          point: [0, open, front],
+          plane: { at: [0, sum<string>(base, anvil), 0] },
+        },
         at: [0, open, pin],
         turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
       },

@@ -1,142 +1,120 @@
-import type {
-  IAutoMoviePartAssembly,
-  IAutoMoviePartFixed,
-  IAutoMoviePartRef,
-  IAutoMoviePartUse,
-} from "@automovie/interface";
+import type { IAutoMoviePartAssembly, IAutoMoviePartRef } from "@automovie/interface";
 
-import { scaled } from "../authored-measures/scaled";
-import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
-import { PART_FRAMES } from "../part-templates/PART_FRAMES";
-import { partPort } from "../part-templates/partPort";
-import { dressOf } from "../sport-parts/dressOf";
-import { TACK_DRESSES } from "../tack/TACK_DRESSES";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import type { PartMeasure } from "./PartMeasure";
+import type { AutoMovieArchetypeQuadrupedEquipment as Equipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
+import { MEASURE as M } from "../authored-measures/MEASURE";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import type { IStandingBodies } from "../part-templates/IStandingBodies";
+import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { BY_VOLUME } from "../part-templates/mechanism/BY_VOLUME";
+import { roundRod } from "../part-templates/roundRod";
+import { strutBetween } from "../part-templates/strutBetween";
+import { dressOf } from "../sport-parts/dressOf";
+import { declareOpenHook } from "../tack-parts/declareOpenHook";
+import { TACK_DRESSES } from "../tack/TACK_DRESSES";
+import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 
-/**
- * Pure declarative quadruped yoke and pack-frame equipment assembly.
- *
- * Exposes `hitch` for a yoke crossbeam and independently selectable `leftLoad`/`rightLoad`
- * support ports for a pack frame.
- */
-export function declareQuadrupedEquipmentPart(input: {
-  readonly yoke?: {
-    readonly width: PartMeasure;
-    readonly radius: PartMeasure;
-    readonly hookOpening?: PartMeasure;
-    readonly massKg?: number;
-  };
-  readonly pack?: {
-    readonly length: PartMeasure;
-    readonly width: PartMeasure;
-    readonly thickness: PartMeasure;
-    readonly halfSpan: PartMeasure;
-    readonly massKg?: number;
-  };
-  readonly material?: string;
-} = {}): IAutoMoviePartAssembly {
-  const material: string = input.material ?? "wood";
-  const hasYoke: boolean = input.yoke !== undefined;
-  const hasPack: boolean = input.pack !== undefined || !hasYoke;
-  const pack = input.pack ?? {
-    length: 0.55,
-    width: 0.3,
-    thickness: 0.04,
-    halfSpan: 0.28,
-    massKg: 6,
-  };
-
-  const carrier = A.frame({
-    base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
-    yokeMount: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_X),
-    leftPadMount: partPort([pack.halfSpan, 0, 0], "support", PART_FRAMES.Y_TO_POS_X),
-    rightPadMount: partPort([scaled(-1, pack.halfSpan), 0, 0], "support", PART_FRAMES.Y_TO_NEG_X),
-  });
-
-  const uses: Record<string, IAutoMoviePartUse> = { carrier: A.use(carrier) };
-  const joins: Record<string, IAutoMoviePartFixed> = {};
-  const ports: Record<string, IAutoMoviePartRef> = {
-    base: A.ref("carrier", "base"),
-  };
+/** A yoke and a pack frame, each with its own mass and hooks. The pads face outwards. */
+export function declareQuadrupedEquipmentPart(
+  input: Equipment.IPartParams = {},
+): IAutoMoviePartAssembly {
+  const wood = { material: input.material ?? "wood", color: "#7a5230", ...BY_VOLUME };
+  const mounts: Record<string, IStandingBodies.IMount> = {};
   const sites: Record<string, IAutoMoviePartRef> = {};
-
+  const pack = input.pack ?? (input.yoke === undefined
+    ? { length: 0.55, width: 0.3, thickness: 0.04, halfSpan: 0.28, massKg: 6 }
+    : undefined);
   if (input.yoke !== undefined) {
-    const y = input.yoke;
-    const halfW = scaled(0.5, y.width);
-    const beam = A.leaf({
-      element: {
-        shape: {
-          type: "tube",
-          stations: [
-            { y: scaled(-1, halfW), outer: y.radius, inner: 0 },
-            { y: halfW, outer: y.radius, inner: 0 },
-          ],
+    const { width, radius, hookOpening: opening = radius, massKg = 4 } = input.yoke;
+    const bar = M.times(0.25, radius);
+    const hitch = declareOpenHook(
+      "hitch",
+      { radius: bar, opening, depth: M.times(2, radius) },
+      [0, 0, 0],
+      [0, 0, M.plus(radius, M.plus(M.times(0.5, opening), M.times(2, bar)))],
+    );
+    mounts.yoke = {
+      body: "carrier",
+      // When both are present, the back of the beam meets the front of the side pads.
+      at: [0, 0, pack === undefined ? 0 : M.plus(M.times(0.5, pack.length), radius)],
+      part: declareStandingBodies({
+        base: "yoke",
+        totalKg: massKg,
+        bodies: {
+          yoke: {
+            solids: {
+              beam: {
+                ...wood,
+                shape: roundRod(width, radius),
+                at: [M.times(-0.5, width), 0, 0],
+                turn: PART_FRAMES.Y_TO_POS_X,
+                drawing: dressOf(TACK_DRESSES.worn, "yoke-beam"),
+              },
+              ...hitch.solids,
+            },
+            sites: { hitch: { at: hitch.face, holds: {}, surface: { type: "point" } } },
+          },
         },
-        material,
-        color: "#7a5230",
-        weight: { type: "measured", kg: y.massKg ?? 4 },
-      },
-      ports: {
-        center: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
-        hitch: partPort([0, 0, y.radius], "support", PART_FRAMES.Y_TO_POS_Z),
-      },
-      sites: {
-        hitch: {
-          frame: { xyz: [0, 0, y.radius], xyzw: PART_FRAMES.Y_TO_POS_Z },
-          surface: { type: "round", radius: y.hookOpening ?? y.radius },
-        },
-      },
-      drawing: dressOf(TACK_DRESSES.worn, "yoke-beam"),
-    });
-    uses["yokeBeam"] = A.use(beam);
-    joins["yokeMount"] = A.fixed(A.ref("carrier", "yokeMount"), A.ref("yokeBeam", "center"));
-    ports["hitch"] = A.ref("yokeBeam", "hitch");
-    sites["hitch"] = A.ref("yokeBeam", "hitch");
+      }),
+    };
+    sites.hitch = A.ref("yoke", "hitch");
   }
 
-  if (hasPack) {
-    const padHalfT = scaled(0.5, pack.thickness);
-    const makePad = () =>
-      A.leaf({
-        element: {
-          shape: {
-            type: "box",
-            width: pack.length,
-            height: pack.thickness,
-            depth: pack.width,
-          },
-          material,
-          color: "#7a5230",
-          weight: { type: "measured", kg: (pack.massKg ?? 6) * 0.5 },
-        },
-        ports: {
-          inner: partPort([0, scaled(-1, padHalfT), 0], "base", PART_FRAMES.IDENTITY),
-          load: partPort([0, padHalfT, 0], "support", PART_FRAMES.IDENTITY),
-        },
-        sites: {
-          load: {
-            frame: { xyz: [0, padHalfT, 0], xyzw: PART_FRAMES.IDENTITY },
-            surface: { type: "rectangle", width: pack.length, depth: pack.width },
-          },
-        },
+  if (pack !== undefined) {
+    const { length, width, thickness, halfSpan } = pack;
+    const side = M.plus(halfSpan, M.times(0.5, thickness));
+    const rail = M.times(0.25, thickness);
+    const high = M.plus(M.times(0.5, width), rail);
+    const ends = [M.times(-0.5, length), M.times(0.5, length)] as const;
+    const solids: Record<string, IStandingBodies.Solid> = {};
+    const loads: Record<string, IStandingBodies.ISite> = {};
+    const frame = (from: IStandingBodies.Point, to: IStandingBodies.Point): IStandingBodies.Solid =>
+      ({ ...wood, ...strutBetween(from, to, rail) });
+    for (const [name, sign] of [["left", 1], ["right", -1]] as const) {
+      const x = M.times(sign, side);
+      const outside = M.times(sign, M.plus(halfSpan, thickness));
+      const turn = sign === 1 ? PART_FRAMES.Y_TO_POS_X : PART_FRAMES.Y_TO_NEG_X;
+      solids[`${name}Pad`] = {
+        ...wood,
+        shape: { type: "box", width: length, height: thickness, depth: width },
+        at: [x, 0, 0],
+        turn,
         drawing: APPARATUS_DRESSES.matY,
-      });
-    uses["leftPad"] = A.use(makePad());
-    uses["rightPad"] = A.use(makePad());
-    joins["leftPadMount"] = A.fixed(A.ref("carrier", "leftPadMount"), A.ref("leftPad", "inner"));
-    joins["rightPadMount"] = A.fixed(A.ref("carrier", "rightPadMount"), A.ref("rightPad", "inner"));
-    ports["leftLoad"] = A.ref("leftPad", "load");
-    ports["rightLoad"] = A.ref("rightPad", "load");
-    sites["leftLoad"] = A.ref("leftPad", "load");
-    sites["rightLoad"] = A.ref("rightPad", "load");
+      };
+      solids[`${name}Rail`] = frame([x, high, ends[0]], [x, high, ends[1]]);
+      const hook = declareOpenHook(
+        `${name}Hook`,
+        { radius: rail, opening: M.times(0.2, width), depth: M.times(2, thickness) },
+        [x, high, 0],
+        [M.plus(outside, M.times(sign, rail)), high, 0],
+      );
+      Object.assign(solids, hook.solids);
+      const load = `${name}Load`;
+      loads[load] = {
+        at: [outside, 0, 0],
+        turn,
+        holds: {},
+        surface: { type: "rectangle", width: length, depth: width },
+      };
+      sites[load] = A.ref("pack", load);
+    }
+    for (const [name, z] of [["back", ends[0]], ["front", ends[1]]] as const)
+      solids[`${name}Crossbar`] = frame([M.times(-1, side), high, z], [side, high, z]);
+    mounts.pack = {
+      body: "carrier",
+      part: declareStandingBodies({
+        base: "frame",
+        totalKg: pack.massKg ?? 6,
+        bodies: { frame: { solids, sites: loads } },
+      }),
+    };
   }
-
-  return A.assemble({
+  return declareStandingBodies({
     base: "carrier",
-    uses,
-    joins,
-    ports,
-    sites,
+    bodies: { carrier: {} },
+    mounts,
+    exports: { ports: sites, sites },
+    ...(pack === undefined ? {} : { rig: { symmetries: [declareMirrorSymmetry([["leftLoad", "rightLoad"]])] } }),
   });
 }

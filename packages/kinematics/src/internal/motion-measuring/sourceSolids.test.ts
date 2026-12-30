@@ -3,14 +3,115 @@ import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { judgeSource } from "../condition-judging/judgeSource";
 import { stagedFinding } from "../staged-motion/stagedFinding";
 import { playStated } from "../test/playStated";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { boundNumber } from "./boundNumber";
 import { createContext } from "./createContext";
 import { measureMotion } from "./measureMotion";
 import { sourceSolids } from "./sourceSolids";
 import { traceMotion } from "./traceMotion";
+
+for (const upper of [true, false])
+  test(`a solid gap whose rounded value ties a ${upper ? "maximum" : "minimum"} retains its signed miss`, () => {
+    const offset = 2 ** -54;
+    const ball = (id: string, x: number): playStated.IBody => ({
+      id, place: [x, 0, 0],
+      rig: {
+        type: "rig", id, materials: [{ id: "shell", friction: 0, restitution: 0, compliance: 0, damping: 0 }],
+        links: [{
+          id: "ball", mass: null, solids: [{
+            kind: "sphere", id: "surface", material: "shell", radius: 0.5,
+            transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          }],
+        }],
+      },
+    });
+    const played = playStated({
+      end: 1,
+      bodies: [ball("one", upper ? -offset : offset), ball("two", 2), ball("farther", upper ? -2 * offset : offset / 2)],
+      statements: [],
+    });
+    const set = (body: number) => ({
+      parts: [{ body, links: Int32Array.of(0), solids: new Int32Array() }], carried: false,
+    });
+    for (const end of [0, 0.1]) {
+      const interval = { start: 0, end };
+      // Both alternatives round to 1. With a span, present the farther one first.
+      const first = end === 0 ? set(0) : { parts: [...set(2).parts, ...set(0).parts], carried: false };
+      const source = sourceSolids(createContext(played, null), first, set(1), false, interval);
+      const bound = boundNumber(1);
+      for (const tolerance of [offset / 4, offset, 2 * offset]) {
+        const leaf = judgeSource({
+          source, question: { least: upper ? null : bound, most: upper ? bound : null, tolerance },
+          measure: 0, follows: false, side: "right", time: 0.001, resolution: tolerance, cost: 1, every: true,
+        });
+        const parts = leaf.ask(interval);
+        assert.equal(parts.length, 1);
+        const { miss, value } = parts[0]!;
+        assert.ok(value);
+        assert.deepEqual([value.first, value.last], [1, 1]);
+        assert.deepEqual([value.least, value.most], upper ? [1, 1 + Number.EPSILON] : [1 - Number.EPSILON / 2, 1]);
+        const ratio = offset / tolerance;
+        assert.deepEqual(miss, { least: ratio, most: ratio, first: ratio, last: ratio });
+      }
+    }
+  });
+
+test.each([-1, 1])("an exact sphere gap survives subtraction at the tolerance boundary (sign %i)", (sign) => {
+  const tolerance = 2 ** -10;
+  const ball = (id: string, x: number): playStated.IBody => ({
+    id, place: [x, 0, 0],
+    rig: {
+      type: "rig", id, materials: [{ id: "shell", friction: 0, restitution: 0, compliance: 0, damping: 0 }],
+      links: [{
+        id: "ball", mass: null, solids: [{
+          kind: "sphere", id: "surface", material: "shell", radius: 0.5,
+          transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        }],
+      }],
+    },
+  });
+  const set = (body: number) => ({
+    parts: [{ body, links: Int32Array.of(0), solids: new Int32Array() }], carried: false,
+  });
+  for (const side of [1, 0, -1]) {
+    const x = sign * side * 2 ** -65;
+    const played = playStated({ end: 1, bodies: [ball("one", x), ball("two", 1)], statements: [] });
+    for (const end of [0, 0.1]) {
+      const interval = { start: 0, end };
+      const source = sourceSolids(createContext(played, null), set(0), set(1), false, interval);
+      const bound = boundNumber(sign * tolerance);
+      const [part] = judgeSource({
+        source, question: { least: sign > 0 ? bound : null, most: sign < 0 ? bound : null, tolerance },
+        measure: 0, follows: false, side: "right", time: 0.001, resolution: tolerance, cost: 1, every: true,
+      }).ask(interval);
+      assert.ok(part?.value);
+      assert.equal(part.value.least, -x || 0);
+      assert.equal(part.value.most, -x || 0);
+      assert.equal(part.stalled, undefined);
+      assert.equal(part.reached > 1, side === 1);
+      assert.equal(part.miss.least > 1, side === 1);
+    }
+  }
+});
+
+test("a distance enclosure at a single instant cannot witness a violation by its farther endpoint", () => {
+  const interval = { start: 0, end: 0 };
+  const read = () => ({
+    type: "range" as const, by: "proof" as const, least: 1, most: 1 + Number.EPSILON, first: 1, last: 1,
+    state: null, samples: null, offsets: [[0, Number.EPSILON]] as const,
+  });
+  const [part] = judgeSource({
+    source: { unit: "m", cuts: [], read, enclose: read },
+    question: { least: null, most: boundNumber(1), tolerance: Number.EPSILON / 4 },
+    measure: 0, follows: false, side: "right", time: 0.001, resolution: 0.001, cost: 1, every: true,
+  }).ask(interval);
+  assert.ok(part?.stalled);
+  assert.deepEqual([part.miss.least, part.miss.most, part.reached], [0, 4, 0]);
+});
 
 test("reversing a distance reuses both shapes within a motion", () => {
   const body = (id: string, x: number): playStated.IBody => ({

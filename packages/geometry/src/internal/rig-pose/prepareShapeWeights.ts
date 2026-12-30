@@ -22,6 +22,8 @@ export function prepareShapeWeights(
   { rig, valueOf }: Pick<IRigPoser, "rig" | "valueOf">,
   outputs?: readonly Pick<IAutoMovieModelOutput, "channel" | "factor" | "to">[],
 ): (posed: IPosedRig) => number[] {
+  if (targets.length === 0) return () => [];
+  if (targets.every(({ weight }) => weight)) return prepareSharedWeights(targets, valueOf, []);
   const shares: readonly (readonly ITargetShare[])[] = listTargetShares(
     targets.map(({ name }) => name),
     rig,

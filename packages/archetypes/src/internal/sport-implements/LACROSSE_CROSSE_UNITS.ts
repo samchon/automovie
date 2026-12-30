@@ -8,6 +8,7 @@ export const LACROSSE_CROSSE_UNITS: Readonly<
 > = {
   length: "m",
   head: "m",
+  laces: "",
   width: "m",
   depth: "m",
   rim: "m",

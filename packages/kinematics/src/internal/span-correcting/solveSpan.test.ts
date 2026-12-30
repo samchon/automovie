@@ -1,5 +1,6 @@
 import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  IAutoMovieDirections,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedSpan,
   IAutoMovieRig,
@@ -77,6 +78,361 @@ test.each([8, 16])("the held source skips %i independent roots and still returns
   assert.equal(actual.bodies[0]!.root.position.x, 1);
   assert.deepEqual(actual.bodies.slice(1), current.bodies.slice(1));
   assert.equal(reads, once);
+});
+
+/** Replay the three solved knots through the production join and movement reader. */
+function contactSplit(
+  left: readonly [second: number, degrees: number, rate: number],
+  split: number,
+  right: readonly [second: number, degrees: number, rate: number],
+  stopped: "stalled" | "rounds",
+  rounds: number,
+  hold: IAutoMovieDirections,
+  retained?: number,
+) {
+  const start = left[0];
+  const end = right[0];
+  const during = spanOf(atMoment("begin"), atMoment("end"));
+  const reader: IAutoMovieStaging["statements"] = retained === undefined ? [] : [
+    momentAt("anchor", retained),
+    {
+      type: "goal", id: "return", when: { type: "moment", at: atMoment("end") },
+      aim: {
+        type: "frame", in: { type: "world" }, frame: onBody("lever", "tip"),
+        hold: {
+          x: { type: "open" }, y: { type: "open" }, z: { type: "kept", at: atMoment("anchor") },
+          turnX: { type: "bounded", least: -90, most: 90 }, turnY: { type: "open" }, turnZ: { type: "open" },
+        },
+      },
+    },
+  ];
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "branch", end: atMoment("end"),
+    bodies: [{
+      ...placeBody("lever", drawChain("lever", [{ length: 1 }]), {}, true),
+      ...(start > 0 && { exists: during }),
+    }],
+    statements: [
+      momentAt("begin", start), momentAt("decision", split), momentAt("end", end),
+      {
+        type: "relation", id: "pin", meet: "frames",
+        a: { type: "world" }, b: onBody("lever", "tip"),
+        during, hold,
+      },
+      ...reader,
+    ],
+  });
+  const below = acceptStaged(playMovement(timed, {
+    ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [],
+  }));
+  const pin = timed.staging.statements.findIndex((one) => one.statement.id === "pin");
+  const frames = timed.staging.statements[pin]!.frames.filter((frame) => frame.type === "fixed" && frame.body === 0);
+  const interval = { start, end };
+  const span: IAutoMovieResolvedSpan = {
+    interval, violated: interval, worst: split, violations: new Int32Array(),
+    seconds: Float64Array.of(start, end),
+    statements: retained === undefined ? Int32Array.of(pin)
+      : Int32Array.of(pin, timed.staging.statements.findIndex((one) => one.statement.id === "return")),
+    unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+  };
+  const at = (second: number, value: number, rate: number): ISolvedKnot => ({
+    second, asked: [], parts: [],
+    pose: { bodies: [{
+      body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(value), rates: Float64Array.of(rate),
+      velocity: { linear: TRIAL_ORIGIN.position, angular: TRIAL_ORIGIN.position },
+    }] },
+  });
+  const failed = at(split, 0, 0);
+  const middle: ISolvedKnot = {
+    ...failed, asked: [{ statements: span.statements, unknowns: span.unknowns, after: new Int32Array() }],
+    parts: [{
+      stopped, rounds, pose: failed.pose, eased: false, limits: [],
+      answers: [{ statement: pin, part: "z", pair: -1, outcome: {
+        type: "undecided", reason: "The search ended with the tip outside the pin.",
+        termination: stopped === "rounds" ? "exhausted" : "stalled",
+      } }],
+    }],
+  };
+  const knots = [at(...left), middle, at(...right)];
+  const prior: ISpanWork = {
+    ...joinSpan(timed, span, below.pieces, knots, below), span,
+    between: [split], knots, halved: [interval], under: [],
+  };
+  const sample = (work: ISpanWork) => {
+    const { pieces } = acceptStaged(playMovement(timed, { ...below, corrections: work.corrections }));
+    return (second: number, side: "left" | "right") =>
+      acceptStaged(readPose({ ...timed, pieces, bodies: [0], second, side }));
+  };
+  return { timed, below, frames, span, middle, knots, prior, sample, at };
+}
+
+test("the stalled walking knee transition at 0.853304 s does not force a 10303.954 degree/s peak", () => {
+  // Seed 307, person-1 RightLowerLeg.flexion, join 21, movement 58.
+  // Use the recorded endpoints and tangents, with a simple hold that
+  // accepts the bent branch and rejects the straight intermediate pose.
+  const start = 0.8452697709777172;
+  const split = 0.8533042422128285;
+  const end = 0.8616173235731303;
+  const peak = 0.8575909016911278;
+  const a = 36.43061248016268;
+  const u = 881.692050658185;
+  const b = 57.66213255436221;
+  const v = 386.61871674318746;
+  const { timed, below, prior, sample, frames } = contactSplit([start, a, u], split, [end, b, v], "stalled", 19, {
+    x: { type: "held", value: 0 }, y: { type: "open" }, z: { type: "bounded", least: 0.5 },
+    turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" },
+  });
+  const original = sample(prior);
+  for (const side of ["left", "right"] as const) {
+    const failed = original(split, side).bodies[0]!;
+    near(failed.values[0]!, 0, 1e-9, "stalled knee");
+    near(failed.rates![0]!, 0, 1e-8, "stalled tangent");
+    const high = original(peak, side).bodies[0]!;
+    near(high.values[0]!, 29.7705213991576, 1e-9, "recorded flexion at the peak");
+    near(high.rates![0]!, 10303.953988710446, 1e-8, "recorded peak");
+  }
+  const fixed = acceptStaged(solveSpan(timed, below, prior, []));
+  assert.deepEqual(fixed.unjoined, [split]);
+  assert.deepEqual(fixed.knots.map(({ second }) => second), [start, end]);
+  const read = sample(fixed);
+  // In Bernstein form the derivative is a convex combination of these
+  // three speeds. Positive coefficients exclude a reversal anywhere.
+  const h = end - start;
+  const middleRate = 3 * (b - a) / h - u - v;
+  assert.ok(Math.min(u, middleRate, v) > 0);
+  for (const second of [end, peak, split, start, peak]) {
+    const t = (second - start) / h;
+    const s = 1 - t;
+    const value = s * s * s * a + 3 * s * s * t * (a + h * u / 3) +
+      3 * s * t * t * (b - h * v / 3) + t * t * t * b;
+    const rate = s * s * u + 2 * s * t * middleRate + t * t * v;
+    for (const side of ["right", "left"] as const) {
+      if ((second === end && side === "right") || (second === start && side === "left")) continue;
+      const pose = read(second, side);
+      near(pose.bodies[0]!.values[0]!, value, 1e-9, "flexion between the two settled poses");
+      near(pose.bodies[0]!.rates![0]!, rate, 1e-8, "rate between the two settled poses");
+      const tip = acceptStaged(placeFramesIn({ ...timed, pose, frames, relations: [] }))[0]!.at.position;
+      assert.ok(tip.z >= 0.5);
+    }
+  }
+});
+
+test("a generated reversal leading into a stalled hold gives way with the failed split", () => {
+  // The two earlier settled samples of join 21 are available to six decimal places.
+  const start = 0.829201;
+  const lead = 0.837235;
+  const dip = 0.8452697709777172;
+  const split = 0.8533042422128285;
+  const end = 0.8616173235731303;
+  const peak = 0.8575909016911278;
+  const { timed, below, frames, span, knots, middle, prior, sample, at } = contactSplit(
+    [start, 33.986953, 749.538714], split, [end, 57.66213255436221, 386.61871674318746], "stalled", 19, {
+      x: { type: "held", value: 0 }, y: { type: "open" }, z: { type: "bounded", least: 0.5 },
+      turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" },
+    },
+  );
+  const before = at(lead, 40.384966, 825.442862);
+  const reversal = at(dip, 36.43061248016268, 881.692050658185);
+  const all = [knots[0]!, before, reversal, middle, knots[2]!];
+  const request = { ...span, seconds: Float64Array.of(start, lead, end) };
+  const work: ISpanWork = {
+    ...prior, ...joinSpan(timed, request, below.pieces, all, below),
+    span: request, between: [dip, split], knots: all,
+  };
+  const original = sample(work);
+  const from = original(lead, "right").bodies[0]!;
+  const to = original(dip, "left").bodies[0]!;
+  near(from.values[0]! - to.values[0]!, 3.95435351983732, 1e-9, "the recorded reversal");
+  assert.ok(from.rates![0]! > 0 && to.rates![0]! > 0);
+  near(original(peak, "left").bodies[0]!.rates![0]!, 10303.953988710446, 1e-8, "the following peak");
+  const fixed = acceptStaged(solveSpan(timed, below, work, []));
+  assert.deepEqual(fixed.unjoined, [dip, split]);
+  assert.deepEqual(fixed.knots, [all[0], before, all[4]]);
+  const read = sample(fixed);
+  // Positive Bernstein coefficients bound both emitted derivatives across the join.
+  for (const [a, b] of [[all[0]!, before], [before, all[4]!]] as const) {
+    const left = a.pose.bodies[0]!;
+    const right = b.pose.bodies[0]!;
+    const h = b.second - a.second;
+    const u = left.rates![0]!;
+    const v = right.rates![0]!;
+    const w = 3 * (right.values[0]! - left.values[0]!) / h - u - v;
+    assert.ok(Math.min(u, w, v) > 0);
+    for (const second of [a.second, (a.second + b.second) / 2, dip, split, peak, b.second]) {
+      if (second < a.second || second > b.second) continue;
+      const t = (second - a.second) / h;
+      const s = 1 - t;
+      for (const side of ["left", "right"] as const) {
+        if ((second === start && side === "left") || (second === end && side === "right")) continue;
+        const pose = read(second, side);
+        near(pose.bodies[0]!.rates![0]!, s * s * u + 2 * s * t * w + t * t * v, 1e-8, "joined rate");
+        const tip = acceptStaged(placeFramesIn({ ...timed, pose, frames, relations: [] }))[0]!.at.position;
+        assert.ok(tip.z >= 0.5);
+      }
+    }
+  }
+  const required = acceptStaged(solveSpan(timed, below, {
+    ...work, span: { ...span, seconds: Float64Array.of(start, lead, dip, end) }, between: [split],
+  }, []));
+  assert.equal(required.knots[2], reversal);
+  const cut = { ...reversal, before: reversal.pose };
+  const broken = acceptStaged(solveSpan(timed, below, {
+    ...work, knots: [all[0]!, before, cut, middle, all[4]!],
+  }, []));
+  assert.equal(broken.knots[2], cut);
+});
+
+test("a later subdivision can expose the reversal beside an already rejected split", () => {
+  // Seed 307, joins 19–21. The first join tries the straight pose before
+  // the two nearby settled poses on either side of it are available.
+  const start = 0.829201;
+  const lead = 0.837235;
+  const dip = 0.8452697709777172;
+  const split = 0.8533042422128285;
+  const right = 0.8616173235731303;
+  const end = 0.8782434862937336;
+  const { timed, below, frames, knots, middle, prior, sample, at } = contactSplit(
+    [start, 33.986953, 749.538714], split, [end, 60.68554197066111, 17.323928492603407], "stalled", 17, {
+      x: { type: "held", value: 0 }, y: { type: "open" }, z: { type: "bounded", least: 0.5 },
+      turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" },
+    },
+  );
+  let calls = 0;
+  const measured: ITimed = { ...timed, passes: { ...timed.passes, solvePose: (unit, props) => {
+    ++calls;
+    return timed.passes.solvePose(unit, props);
+  } } };
+  const first = acceptStaged(solveSpan(measured, below, prior, []));
+  assert.deepEqual(first.unjoined, [split]);
+  assert.deepEqual(first.knots, [knots[0], knots[2]]);
+  const before = at(lead, 40.384966, 825.442862);
+  const pose = at(dip, 36.43061248016268, 881.692050658185).pose;
+  const reversal: ISolvedKnot = {
+    second: dip, pose, asked: middle.asked,
+    parts: [{
+      ...middle.parts[0]!, pose, rounds: 6, stopped: "settled",
+      answers: [{ ...middle.parts[0]!.answers[0]!, outcome: {
+        type: "met", remains: { value: 0, unit: "m" }, by: "samples",
+      } }],
+    }],
+  };
+  const after = at(right, 57.66213255436221, 386.61871674318746);
+  const later = at(0.869930404933432, 59.981515, 163.564082);
+  const next: ISpanWork = {
+    ...first, between: [lead, dip, split, right, later.second],
+    knots: [knots[0]!, before, reversal, after, later, knots[2]!],
+  };
+  // The same settled reversal without evidence of a missed fold stands.
+  const control = acceptStaged(solveSpan(measured, below, { ...next, failedFolds: undefined }, []));
+  assert.equal(control.knots[2], reversal);
+  const fixed = acceptStaged(solveSpan(measured, below, next, []));
+  assert.deepEqual(fixed.unjoined, [dip, split]);
+  assert.deepEqual(fixed.knots, [knots[0], before, after, later, knots[2]]);
+  assert.equal(fixed.failedFolds, undefined);
+  assert.equal(calls, 0);
+  const read = sample(fixed);
+  const u = 825.442862;
+  const v = 386.61871674318746;
+  const w = 3 * (57.66213255436221 - 40.384966) / (right - lead) - u - v;
+  assert.ok(Math.min(u, w, v) > 0);
+  for (const second of [dip, split, 0.8575909016911278]) {
+    const t = (second - lead) / (right - lead);
+    const s = 1 - t;
+    for (const side of ["right", "left"] as const) {
+      const placed = read(second, side);
+      near(placed.bodies[0]!.rates![0]!, s * s * u + 2 * s * t * w + t * t * v, 1e-8, "refined rate");
+      const tip = acceptStaged(placeFramesIn({ ...timed, pose: placed, frames, relations: [] }))[0]!.at.position;
+      assert.ok(tip.z >= 0.5);
+    }
+  }
+});
+
+test.each(["stalled", "rounds"] as const)("an unresolved contact split stays off the joined curve after %s", (stopped) => {
+  const split = 1 / 120;
+  const end = 2 * split;
+  const { timed, below, frames, span, middle, knots, prior, sample } = contactSplit(
+    [0, 60, 0], split, [end, 60, 0], stopped, 17, {
+      x: { type: "held", value: 0 }, y: { type: "held", value: 0.5 },
+      z: { type: "held", value: Math.sqrt(3) / 2 },
+      turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" },
+    },
+  );
+  // A cubic between stationary endpoints peaks at 3/2 of the mean speed.
+  const peak = sample(prior)(1.5 * split, "right").bodies[0]!.rates![0]!;
+  near(peak, 10800, 1e-8, "speed forced by the unresolved split");
+  let calls = 0;
+  const measured: ITimed = { ...timed, passes: { ...timed.passes, solvePose: (unit, props) => {
+    ++calls;
+    return timed.passes.solvePose(unit, props);
+  } } };
+  const fixed = acceptStaged(solveSpan(measured, below, prior, []));
+  assert.deepEqual(fixed.unjoined, [split]);
+  assert.deepEqual(fixed.knots, [knots[0], knots[2]]);
+  assert.deepEqual(fixed.findings, []);
+  const read = sample(fixed);
+  for (const second of [1.5 * split, 0.5 * split, split, 1.5 * split])
+    for (const side of ["right", "left"] as const) {
+      const pose = read(second, side);
+      const tip = acceptStaged(placeFramesIn({ ...timed, pose, frames, relations: [] }))[0]!.at.position;
+      near(tip.y, 0.5, TRIAL_SETTING.tolerance.distance, "held height");
+      near(tip.z, Math.sqrt(3) / 2, TRIAL_SETTING.tolerance.distance, "held depth");
+      near(pose.bodies[0]!.rates![0]!, 0, 1e-10, "held rate");
+    }
+  const repeated = acceptStaged(solveSpan(measured, below, fixed, []));
+  assert.deepEqual(repeated.corrections, fixed.corrections);
+  assert.equal(calls, 0);
+  // Neither an authored second nor a velocity break may disappear.
+  const boundary = acceptStaged(solveSpan(measured, below, {
+    ...prior, span: { ...span, seconds: Float64Array.of(0, split, end) }, between: [],
+  }, []));
+  assert.equal(boundary.knots[1], middle);
+  const cut = { ...middle, before: middle.pose };
+  const event = acceptStaged(solveSpan(measured, below, {
+    ...prior, knots: [knots[0]!, cut, knots[2]!],
+  }, []));
+  assert.equal(event.knots[1], cut);
+  assert.equal(event.knots[1]!.parts[0]!.stopped, stopped);
+  // A different missed row cannot authorize dropping the pin.
+  const part = middle.parts[0]!;
+  const other = { ...middle, parts: [{ ...part, answers: [{ ...part.answers[0]!, statement: -1 }] }] };
+  const unrelated = acceptStaged(solveSpan(measured, below, {
+    ...prior, knots: [knots[0]!, other, knots[2]!],
+  }, []));
+  assert.equal(unrelated.knots[1], other);
+  const decision = timed.staging.moments.findIndex(({ statement }) => statement?.path.at(-1) === "decision");
+  assert.ok(decision >= 0);
+  const dependent = { ...knots[2]!, kept: [{ moment: decision, pose: middle.pose }] };
+  const readByAnother = acceptStaged(solveSpan(measured, below, {
+    ...prior, knots: [knots[0]!, middle, dependent],
+  }, []));
+  assert.equal(readByAnother.knots[1], middle);
+});
+
+test.each([
+  { fraction: 0.25, degrees: 50.625, preserve: true },
+  { fraction: 0, degrees: 60, preserve: false },
+])("a later goal reads the depth at fraction $fraction of the first gap", ({ fraction, degrees, preserve }) => {
+  // A stationary 60° → 0° cubic passes 50.625° one quarter of the way through.
+  // The closing goal reads that depth without prescribing a rotation.
+  const split = 0.5;
+  const anchor = fraction * split;
+  const { timed, below, frames, prior, middle, sample } = contactSplit(
+    [0, 60, 0], split, [1, degrees, 0], "stalled", 17, {
+      x: { type: "held", value: 0 }, y: { type: "open" }, z: { type: "bounded", least: 0.5 },
+      turnX: { type: "bounded", least: -90, most: 90 }, turnY: { type: "open" }, turnZ: { type: "open" },
+    }, anchor,
+  );
+  const fixed = acceptStaged(solveSpan(timed, below, prior, []));
+  const read = sample(fixed);
+  const depth = (second: number, side: "left" | "right") =>
+    acceptStaged(placeFramesIn({ ...timed, pose: read(second, side), frames, relations: [] }))[0]!.at.position.z;
+  near(depth(anchor, "right"), depth(1, "left"), 1e-9, "retained depth");
+  near(read(anchor, "right").bodies[0]!.values[0]!, degrees, 1e-9, "permitted turn");
+  if (preserve) {
+    assert.equal(fixed.knots[1], middle);
+    assert.equal(fixed.knots[1]!.parts[0]!.answers[0]!.outcome.type, "undecided");
+    near(read(split, "left").bodies[0]!.values[0]!, 0, 1e-9, "turn at the unresolved split");
+  } else assert.deepEqual(fixed.unjoined, [split]);
 });
 
 test("a continuing hold cannot carry a root offset into a declared base", (): void => {
@@ -1943,4 +2299,77 @@ test("reopening two neighbours leaves an independent earlier pose in place", () 
   const angles = work.knots.map(({ pose }) => pose.bodies[0]!.values[0]!);
   assert.equal(angles[0], 0);
   for (const i of [1, 2]) assert.ok(Math.abs(angles[i]! - angles[i - 1]!) <= 20 + 1e-10, JSON.stringify(angles));
+});
+
+test("reopening strained interior between knots passes both adjacent neighbours and keeps untouched interior knots", () => {
+  const mark = { x: 0, y: Math.sqrt(3), z: 0 };
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "interior-reopen", end: atMoment("end"),
+    bodies: [placeBody("arm", drawChain("arm", [
+      { length: 1, freedom: { acceleration: 100 } },
+      { length: 1, freedom: { acceleration: 100 } },
+    ]), {}, true)],
+    statements: [
+      momentAt("begin", 0), momentAt("t0", 0.25), momentAt("t1", 0.5), momentAt("t2", 1), momentAt("t3", 1.5), momentAt("end", 2),
+      goalOnPlace("g0", atMoment("begin"), onBody("arm", "tip"), mark),
+      goalOnPlace("g05", atMoment("t0"), onBody("arm", "tip"), mark),
+      goalOnPlace("g1", atMoment("t1"), onBody("arm", "tip"), mark),
+      goalOnPlace("g2", atMoment("t2"), onBody("arm", "tip"), mark),
+      goalOnPlace("g3", atMoment("t3"), onBody("arm", "tip"), mark),
+      goalOnPlace("g4", atMoment("end"), onBody("arm", "tip"), mark),
+    ],
+  });
+  const initial = acceptStaged(playMovement(timed, {
+    ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [],
+  }));
+  const foldStep = (a: number, b: number) => {
+    const coefficients = new Float64Array(12);
+    Cubic.writeCubicPiece(coefficients, 0, 1, a, 0, a, 0);
+    Cubic.writeCubicPiece(coefficients, 4, 0.5, a, 0, b, 0);
+    Cubic.writeCubicPiece(coefficients, 8, 0.5, b, 0, b, 0);
+    return { kind: "scalar" as const, width: 1 as const, times: Float64Array.of(0, 1, 1.5, 2), coefficients };
+  };
+  const below: IMovement = {
+    ...initial,
+    pieces: initial.pieces.map((one) => ({
+      ...one,
+      coordinates: [foldStep(-30, 30), foldStep(60, -60)],
+    })),
+  };
+  const interval = { start: 0, end: 2 };
+  const reopenedOver: Map<string, readonly number[]> = new Map();
+  const asks: string[] = [];
+  const work = acceptStaged(solveSpan({ ...timed, passes: {
+    ...timed.passes,
+    solvePose: (unit, request) => {
+      if (request.rounds > 0) {
+        asks.push(unit);
+        if (asks.filter((entry) => entry === unit).length > 1 && request.reach?.jointsOnly) {
+          reopenedOver.set(unit, [
+            request.reach.over,
+            ...(request.reach.other ? [request.reach.other.over] : []),
+          ].sort((a, b) => a - b));
+        }
+      }
+      return timed.passes.solvePose(unit, request);
+    },
+  } }, below, {
+    span: {
+      interval, violated: interval, violations: new Int32Array(), worst: 1.5,
+      seconds: Float64Array.of(0, 2),
+      statements: Int32Array.from(["g0", "g05", "g1", "g2", "g3", "g4"], (id) =>
+        timed.staging.statements.findIndex(({ statement }) => statement.id === id)),
+      unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
+    },
+    between: [0.25, 0.5, 1, 1.5], knots: [], corrections: [], findings: [], swings: [], halved: [], under: null,
+  }, []));
+  // Only interior gaps around t2=1 are strained; reopening them passes both adjacent neighbours
+  // (0.5 s on each side of t2) while keeping untouched boundary and interior knots (0, 0.25, 2) once.
+  const unitAt = (second: number): string => `interior-reopen/${nameSecond(timed, second)}/arm`;
+  assert.equal(asks.filter((entry) => entry === unitAt(0)).length, 1, JSON.stringify(asks));
+  assert.equal(asks.filter((entry) => entry === unitAt(0.25)).length, 1, JSON.stringify(asks));
+  assert.equal(asks.filter((entry) => entry === unitAt(2)).length, 1, JSON.stringify(asks));
+  assert.deepEqual(reopenedOver.get(unitAt(1)), [0.5, 0.5], JSON.stringify([...reopenedOver]));
+  assert.deepEqual(reopenedOver.get(unitAt(1.5)), [0.5, 0.5], JSON.stringify([...reopenedOver]));
+  assert.deepEqual(work.knots.map(({ second }) => second), [0, 0.25, 0.5, 1, 1.5, 2]);
 });

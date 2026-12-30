@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
@@ -49,3 +50,16 @@ test("stops a string of the violin part an octave up at half its length for eith
   ));
 
 test("turns each peg of the violin part alone", () => assertTurnsAlone(Violin.part(), PEGS));
+
+test("a different scale moves the octave and the end of the fingerboard", () =>
+  readObjects({
+    fiddle: Violin.part({
+      neck: 0.13, scale: 0.32, bridgeSpacing: 0.035, nutSpacing: 0.017,
+      build: { neck: { ...Violin.BUILD.neck, length: 0.8 } }, kg: 0.49,
+    }),
+  }, ({ site, weigh }) => {
+    // The bridge is 190 mm behind the neck root. The board leaves 64 mm free.
+    assert.ok(Math.abs(site("fiddle", "string1Stop12").at[0] + 0.03) < 1e-9);
+    assert.ok(Math.abs(site("fiddle", "string1Bow").at[0] + 0.158) < 1e-9);
+    assert.ok(Math.abs(weigh("fiddle").mass - 0.49) <= 1e-9);
+  }));

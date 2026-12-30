@@ -49,13 +49,15 @@ function cheers(): readonly IStagedCase[] {
   const down = fists({ ...limbs.reach(0.466, 0.517, 0.207), fingers: AXES.up, palm: { x: -0.5, y: 0, z: 1 } });
   const wears: playRows.IShown = { ...FACES.grin, "chest.flexion": -6, "head.flexion": -8 };
   const over = (moment: string) => SIDES.map((side) => seen.past(`${side}Palm`, "head", AXES.up, `gesture/${moment}`, { least: limbs.arm(0.259) }));
-  const flies: number = hopping.airtime(0.08);
+  const flies = 0.25542;
   return [
     signCase("gesture-cheer-bouncing", "cheer", { also: [dips([[0.7, 0], [0.19, 0.05], [0.19, 0], [0.19, 0.05], [0.19, 0]]), ...over("shown")] }),
     seated(signCase("gesture-cheer-seated", "cheer", { also: over("shown") })),
     // The first drop is the crouch that it hops from, and the fists stay up through the hop.
     handCase("gesture-cheer-hopping", {
-      wears, stands: () => hopping({ still: 0.8, sinks: 0.25, dips: 0.1, pushes: 0.2, apex: 0.08 }), also: over("stroke0"),
+      wears, stands: () => hopping({
+        still: 0.8, sinks: 0.25, low: { hips: { y: -0.1, z: -0.08 }, chest: { z: 0.08 } }, pushes: 0.2, flight: flies, apex: 0.08,
+      }), also: over("stroke0"),
       strokes: [
         { arrives: 0.5, hands: up }, { arrives: 0.25, hands: down }, { arrives: 0.2, lasts: flies + 0.35, hands: up }, { arrives: 0.25, hands: down }, { arrives: 0.2, lasts: 0.5, hands: up },
       ],

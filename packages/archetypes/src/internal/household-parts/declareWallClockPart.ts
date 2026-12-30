@@ -1,8 +1,8 @@
-import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWallClock } from "../../models/props/household/AutoMovieArchetypeWallClock";
-import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
@@ -14,7 +14,7 @@ import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
-import { tilted } from "../object-parts/tilted";
+
 import { PROP_DRESSES } from "../prop-detail/PROP_DRESSES";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { WALL_CLOCK_COLORS } from "../wall-clock/WALL_CLOCK_COLORS";
@@ -101,26 +101,23 @@ export function declareWallClockPart(
       turn: OBJECT_TURNS.Y_TO_POS_Z,
     }),
   };
-  for (let hour = 0; hour < 12; ++hour) {
-    const degrees: number = 30 * hour;
-    pieces[`mark${hour}`] = boxPiece([share("markWidth"), markLength, handThickness], {
+  const mark: IObjectPart.IPiece = {
+    ...boxPiece([share("markWidth"), markLength, handThickness], {
       matter: "plastic",
       color: colors.marks,
       drawn: true,
-      at: [
-        MEASURE.times(MEASURE.sine(degrees), markAt),
-        MEASURE.times(MEASURE.cosine(degrees), markAt),
-        sum<string>(dial, scaled<string>(0.5, handThickness)),
-      ],
-      turn: tilted("z", -degrees),
-    });
-  }
+      at: [0, 0, sum<string>(dial, scaled<string>(0.5, handThickness))],
+      mount: [0, scaled<string>(-1, markAt), 0],
+      turns: [{ axis: "z", degrees: scaled<string>(-30, { dimension: "{hour}" }) }],
+    }),
+    drawing: FIXTURE_DRESSES.keyFront,
+  };
   const moves: Record<string, IObjectPart.IMove> = {};
-  const couplings: IAutoMovieModelCoupling[] = [];
+  const couplings: IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, string>[] = [];
   for (const [index, { hand, turns }] of HANDS.entries()) {
     const move: string = `${hand}Hand`;
     const long: Measure = size[`${hand}Length`];
-    const face: Measure = sum<string>(dial, scaled<string>(index + 1, layer));
+    const face: Measure = sum<string>(dial, scaled<string>(sum<never>(index, 1), layer));
     pieces[`${hand}Pointer`] = boxPiece([share(`${hand}Width`), long, handThickness], {
       matter: "aluminium",
       color: colors[hand],
@@ -144,7 +141,7 @@ export function declareWallClockPart(
         id: `${hand}Gear`,
         terms: [
           { coordinate: { of: move }, factor: 1 },
-          { coordinate: { of: "secondHand" }, factor: -1 / turns },
+          { coordinate: { of: "secondHand" }, factor: quotient(-1, turns) },
         ],
         range: { least: 0, most: 0 },
       });
@@ -154,9 +151,13 @@ export function declareWallClockPart(
     pieces: dressPieces(pieces, [
       [/^case$/, ROUND_DRESSES.ring],
       [/^arbor$/, PROP_DRESSES.button],
-      [/^mark\d+$/, FIXTURE_DRESSES.keyFront],
       [/Pointer$/, JOINERY_DRESSES.board],
     ]),
+    groups: [{
+      index: "hour",
+      count: { name: "hours", value: 12, least: 1, reason: "One dial mark for each hour." },
+      each: { pieces: { "mark{hour}": mark } },
+    }],
     moves,
     sites: {
       wall: {

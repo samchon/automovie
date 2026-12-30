@@ -110,7 +110,7 @@ function crawlsDown(): IStagedCase {
   return companyCase("floor-crawl-down", {
     seconds: 3.6, persons: [{ id: "a", moves: true }],
     does: () => [
-      AutoMovieMotionFloor.down({ id: "set", location: here(), from: STAGE_START, body: "a", onto: "fours", ground: GROUND_TOP, still: 0.3 }),
+      AutoMovieMotionFloor.down({ id: "set", location: here(), from: STAGE_START, body: "a", onto: "fours", side: "right", ground: GROUND_TOP, form: AutoMovieMotionFloor.FORM, still: 0.3 }),
       ...SIDES.flatMap((side) => [seen.past(`${side}Palm`, GROUND_TOP, AXES.up, "set/folds", { least: -0.01, most: 0.02 }), seen.past(`${side}Knee`, GROUND_TOP, AXES.up, "set/folds", { least: limbs.metre(0.15) }), seen.past(`${side}Knee`, GROUND_TOP, AXES.up, ["set/fours", null], { least: -0.02, most: 0.03 })]),
       rollWay.faces("down", ["set/fours", null]),
     ],

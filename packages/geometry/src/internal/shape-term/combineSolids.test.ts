@@ -257,6 +257,63 @@ test("regularizes coincident box faces and keeps the closure of occupied cells a
   }
 });
 
+test("measures unequal perpendicular cylinders and retains the two curved face owners", () => {
+  const radius = 5 / 512;
+  for (const r of [0.005, 0.0078125]) {
+    const a = rod("y", radius), b = rod("x", r);
+    const operands = { a, b };
+    const term = union("a", "b");
+    const both = read({ operands, term: { ...term, type: "intersection" }, deviation });
+    const joined = read({ operands, term, deviation });
+    const cut = read({ operands, term: { ...term, type: "difference" }, deviation });
+    const va = Math.PI * radius * radius * a.height;
+    const vb = Math.PI * r * r * b.height;
+    assert.ok(Math.abs(joined.result.volume + both.result.volume - va - vb) < 1e-19);
+    assert.ok(Math.abs(cut.result.volume + both.result.volume - va) < 1e-19);
+    assert.equal(cut.result.handles, 1);
+    assert.deepEqual(new Set(both.result.ranges.map((range) => range.operand)), new Set(["a", "b"]));
+    assert.ok(both.contains([0, 0, r]) && !both.contains([0, 0, r + 0.00001]));
+  }
+});
+
+test("keeps an eccentric bore under axis permutations, duplicated cuts and later edits", () => {
+  for (const [i, axis] of (["x", "y", "z"] as const).entries()) {
+    const point = (radial: number, axial: number): [number, number, number] => {
+      const p: [number, number, number] = [0, 0, 0];
+      p[i] = axial;
+      p[(i + 1) % 3] = radial;
+      return p;
+    };
+    const center = point(0.5, 0);
+    const blank: Solid.ICylinder = { type: "cylinder", axis, center: point(0, 0), radius: 1, height: 2 };
+    const drill: Solid.ICylinder = { type: "cylinder", axis, center, radius: 0.25, height: 4 };
+    const input: Solid = {
+      operands: { blank, drill }, deviation: 0.002, single: true,
+      term: { type: "difference", children: [ref("blank"), ref("drill"), ref("drill")] },
+    };
+    const first = read(input);
+    assert.equal(first.result.handles, 1);
+    assert.equal(first.result.volume, Math.PI * 1.875);
+    for (const end of [-1, 0, 1]) {
+      assert.ok(first.contains(point(0.25, end)) && first.contains(point(0.75, end)));
+      assert.ok(!first.contains(point(0.5, end)) && first.contains(point(0, end)));
+    }
+    center[(i + 1) % 3] = -0.5;
+    const next = read(input);
+    assert.ok(!next.contains(point(-0.5, 0)) && next.contains(point(0.5, 0)));
+    assert.ok(first.contains(point(-0.5, 0)) && !first.contains(point(0.5, 0)));
+    const empty = AutoMovieGeometrySolid.prepare({
+      ...input, term: { type: "difference", children: [ref("blank"), ref("blank")] },
+    });
+    assert.ok(!empty.success && empty.value.operands === input.operands);
+    assert.match(empty.errors[0]!.reason, /empty/);
+    center[(i + 1) % 3] = 0.75;
+    const tangent = AutoMovieGeometrySolid.prepare(input);
+    assert.ok(!tangent.success && tangent.value.operands === input.operands);
+    assert.equal(tangent.errors[0]!.kind, "undecided");
+  }
+});
+
 test("separates unresolved curves, tangencies, empty and nonmanifold results with the original operands", () => {
   const r = 5 / 512;
   const a = rod("y", r);
@@ -279,7 +336,9 @@ test("separates unresolved curves, tangencies, empty and nonmanifold results wit
   assert.equal(read(separated).result.components, 2);
   rejected({ ...separated, single: true }, /connected/);
   rejected({ operands: { a, b: { ...rod("x", r), height: r } }, term, deviation }, /end plane/);
-  rejected({ operands: { a, b: rod("x", 0.005) }, term, deviation }, /mixed-radius/);
+  const branch = rod("x", 0.005);
+  rejected({ operands: { a, b: branch, c: { ...branch, center: [0, 0.009, 0] } },
+    term: union("a", "b", "c"), deviation }, /Offset/);
   const cube = box([0, 0, 0], [1, 1, 1]);
   rejected({ operands: { a: cube, b: cube }, term: { ...term, type: "difference" }, deviation }, /empty/);
   rejected({ operands: { a: cube, b: box([1, 1, 0], [2, 2, 1]) }, term, deviation }, /nonmanifold/);

@@ -6,6 +6,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { ICurvePhaseProbe } from "./ICurvePhaseProbe";
 import { assertCurve64Count } from "./assertCurve64Count";
 
 /**
@@ -16,7 +17,10 @@ import { assertCurve64Count } from "./assertCurve64Count";
  * increase the cumulative phase. An analytic oval needs orthonormal axes and
  * positive radii over one turn. Throws on failure.
  */
-export function assertCurve64(curve: IAutoMovieCurvePrimitive64): void {
+export function assertCurve64(
+  curve: IAutoMovieCurvePrimitive64,
+  probe?: ICurvePhaseProbe,
+): void {
   if (!curve.name.trim())
     throw new Error("Explicit curve identity, topology and units required");
   if (curve.type === "analyticOval") {
@@ -40,12 +44,22 @@ export function assertCurve64(curve: IAutoMovieCurvePrimitive64): void {
   assertCurve64Count(pieces);
   assertCurve64Count(curve.phaseIntervals, pieces.length);
   let cumulative: number = 0;
-  for (const width of curve.phaseIntervals) {
+  for (let i: number = 0; i < pieces.length; ++i) {
+    const width: number = curve.phaseIntervals[i]!;
     const next: number = cumulative + width;
     // A width too small to advance the running sum leaves an unresolved
     // phase boundary.
     if (!(width > 0) || !(next > cumulative))
       throw new Error("Unresolved parameter partition");
+    if (probe !== undefined && probe.index < 0) {
+      // An interior seam opens to the right. Only the final span includes its end.
+      const last: boolean = i + 1 === pieces.length;
+      if (probe.parameter < next || (last && probe.parameter === next)) {
+        probe.index = i;
+        probe.width = width;
+        probe.local = probe.parameter === next ? 1 : (probe.parameter - cumulative) / width;
+      }
+    }
     cumulative = next;
   }
   if (curve.type === "cubicBezier") return;

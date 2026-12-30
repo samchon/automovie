@@ -4,12 +4,14 @@ import type {
 } from "@automovie/interface";
 
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { binary64SumProductsSign } from "../binary64/binary64SumProductsSign";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ISupportSectionCorner } from "./ISupportSectionCorner";
-import { directionTurn } from "./directionTurn";
 import { groupSupportDirections } from "./groupSupportDirections";
+import { supportCrossing } from "./supportCrossing";
 import { sweepSupportSection } from "./sweepSupportSection";
+import { weakDirectionPair } from "./weakDirectionPair";
 
 /**
  * Prepare the sections of one set of plane directions. The directions are sorted
@@ -59,10 +61,7 @@ export function createSupportSectionQuery(
       if (minimumDirectionSine !== undefined)
         for (const [at, first] of tight.entries())
           for (const second of tight.slice(at + 1)) {
-            const sine: number = Math.abs(
-              directionTurn(normals[first]!, normals[second]!),
-            );
-            if (sine !== 0 && sine < minimumDirectionSine)
+            if (weakDirectionPair(normals[first]!, normals[second]!, minimumDirectionSine))
               return refuseGeometry(
                 "surface",
                 "weak-support-boundary: feasible plane pair is unresolved",
@@ -72,9 +71,14 @@ export function createSupportSectionQuery(
       const [i, j]: [number, number] = pair;
       const a: readonly [number, number] = normals[i]!;
       const b: readonly [number, number] = normals[j]!;
-      const determinant: number = directionTurn(a, b);
-      const x: number = (offsets[i]! * b[1] - a[1] * offsets[j]!) / determinant;
-      const z: number = (a[0] * offsets[j]! - offsets[i]! * b[0]) / determinant;
+      const crossing = supportCrossing(a, b, offsets[i]!, offsets[j]!);
+      if (crossing === null)
+        return refuseGeometry(
+          "surface",
+          "unresolved-support-intersection: a nonzero coordinate rounds to zero",
+          { path: "$input.offsets", value: pair },
+        );
+      const [x, z] = crossing;
       // A near-parallel pair's tiny determinant can overflow its quotient.
       if (overflowsBinary64(x) || overflowsBinary64(z))
         return refuseGeometry(
@@ -94,25 +98,31 @@ export function createSupportSectionQuery(
       ],
       [0, 0],
     );
-    let area: number = 0;
+    // The sign of the shoelace sum decides admission. Neither the area
+    // nor any individual product has to fit in a binary64 coordinate.
+    const terms: [number, number][] = [];
     for (let i: number = 0; i < result.length; i++) {
       const a: [number, number] = result[i]!.point;
       const b: [number, number] = result[(i + 1) % result.length]!.point;
-      area +=
-        (a[0] - centre[0]) * (b[1] - centre[1]) -
-        (a[1] - centre[1]) * (b[0] - centre[0]);
+      terms.push([a[0], b[1]], [-a[1], b[0]]);
     }
-    if (area <= 0 || overflowsBinary64(area))
+    const area = binary64SumProductsSign(terms);
+    if (area !== 1)
       return refuseGeometry("surface", "unsupported-support-section: unresolved signed area", {
         path: "$input.offsets",
         value: area,
       });
     // The sweep's order is exact; only the first corner is chosen here, as the
     // one at the lowest angle about the centre.
-    const angles: number[] = result.map(({ point }): number =>
-      atan2Binary64(point[1] - centre[1], point[0] - centre[0]),
-    );
-    const start: number = angles.indexOf(Math.min(...angles));
+    let start = 0, lowest = Infinity;
+    for (let i = 0; i < result.length; ++i) {
+      const point = result[i]!.point;
+      const angle = atan2Binary64(point[1] - centre[1], point[0] - centre[0]);
+      if (angle < lowest) {
+        lowest = angle;
+        start = i;
+      }
+    }
     return {
       success: true,
       value: [...result.slice(start), ...result.slice(0, start)],

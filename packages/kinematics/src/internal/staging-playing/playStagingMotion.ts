@@ -67,6 +67,7 @@ export function playStagingMotion(
           : withDemand,
         seen,
         ridingSupports?.length ? null : previous,
+        resolved.trace,
       );
     },
     write: (timed, movement, loose, end, ties, point) =>

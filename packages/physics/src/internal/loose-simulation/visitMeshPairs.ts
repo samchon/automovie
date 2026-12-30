@@ -1,9 +1,12 @@
+import { lowerSum } from "../clearance/lowerSum";
+import { upperSum } from "../clearance/upperSum";
 import type { IBoxTree } from "./IBoxTree";
 import type { ICloseCollector } from "./ICloseCollector";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import { buildBoxTree } from "./buildBoxTree";
 import { findBoxes } from "./findBoxes";
+import { meshFeaturesApart } from "./meshFeaturesApart";
 import { nearestOnFacet } from "./nearestOnFacet";
 import { nearestShares } from "./nearestShares";
 import { refitBoxTree } from "./refitBoxTree";
@@ -141,22 +144,18 @@ export function visitMeshPairs(
       const p0: number = facets[3 * f]!;
       const p1: number = facets[3 * f + 1]!;
       const p2: number = facets[3 * f + 2]!;
-      const w: number = Math.max(radii[p0]!, radii[p1]!, radii[p2]!) + slack;
+      const w: number = upperSum(Math.max(radii[p0]!, radii[p1]!, radii[p2]!), slack);
       wide[local] = w;
       const i0: number = 3 * p0;
       const i1: number = 3 * p1;
       const i2: number = 3 * p2;
       const b: number = 6 * local;
-      around[b] = Math.min(places[i0]!, places[i1]!, places[i2]!) - w;
-      around[b + 1] =
-        Math.min(places[i0 + 1]!, places[i1 + 1]!, places[i2 + 1]!) - w;
-      around[b + 2] =
-        Math.min(places[i0 + 2]!, places[i1 + 2]!, places[i2 + 2]!) - w;
-      around[b + 3] = Math.max(places[i0]!, places[i1]!, places[i2]!) + w;
-      around[b + 4] =
-        Math.max(places[i0 + 1]!, places[i1 + 1]!, places[i2 + 1]!) + w;
-      around[b + 5] =
-        Math.max(places[i0 + 2]!, places[i1 + 2]!, places[i2 + 2]!) + w;
+      around[b] = lowerSum(Math.min(places[i0]!, places[i1]!, places[i2]!), -w);
+      around[b + 1] = lowerSum(Math.min(places[i0 + 1]!, places[i1 + 1]!, places[i2 + 1]!), -w);
+      around[b + 2] = lowerSum(Math.min(places[i0 + 2]!, places[i1 + 2]!, places[i2 + 2]!), -w);
+      around[b + 3] = upperSum(Math.max(places[i0]!, places[i1]!, places[i2]!), w);
+      around[b + 4] = upperSum(Math.max(places[i0 + 1]!, places[i1 + 1]!, places[i2 + 1]!), w);
+      around[b + 5] = upperSum(Math.max(places[i0 + 2]!, places[i1 + 2]!, places[i2 + 2]!), w);
     }
     const existing = matterFacetTrees[m];
     if (existing) refitBoxTree(existing, around);
@@ -171,17 +170,17 @@ export function visitMeshPairs(
     const point: number = points[at]!;
     const m1: number = owners[point]!;
     if (!asks[m1]) continue;
-    const w: number = radii[point]! + slack;
+    const w: number = upperSum(radii[point]!, slack);
     const px: number = places[3 * point]!;
     const py: number = places[3 * point + 1]!;
     const pz: number = places[3 * point + 2]!;
     const b: number = 6 * at;
-    spots[b] = px - w;
-    spots[b + 1] = py - w;
-    spots[b + 2] = pz - w;
-    spots[b + 3] = px + w;
-    spots[b + 4] = py + w;
-    spots[b + 5] = pz + w;
+    spots[b] = lowerSum(px, -w);
+    spots[b + 1] = lowerSum(py, -w);
+    spots[b + 2] = lowerSum(pz, -w);
+    spots[b + 3] = upperSum(px, w);
+    spots[b + 4] = upperSum(py, w);
+    spots[b + 5] = upperSum(pz, w);
     const targetMatters = partners[m1]!;
     for (let k: number = 0; k < targetMatters.length; ++k) {
       const m2: number = targetMatters[k]!;
@@ -199,7 +198,7 @@ export function visitMeshPairs(
           isOne(facets[3 * facet + 2]!, point)
         )
           continue;
-        const reach: number = w + wide[local]!;
+        const reach: number = upperSum(w, wide[local]!);
         const distSq: number = nearestOnFacet(
           places,
           point,
@@ -207,7 +206,9 @@ export function visitMeshPairs(
           facet,
           shares,
         );
-        if (distSq <= reach * reach) {
+        if (distSq <= reach * reach || !meshFeaturesApart(
+          places, point, f0, facets[3 * facet + 1]!, facets[3 * facet + 2]!, true, shares, reach,
+        )) {
           ++count;
           record?.corners.push(point, facet);
           record?.cornerGaps?.push(boxGap(spots, at, around, local, slack));
@@ -236,15 +237,15 @@ export function visitMeshPairs(
         places[ia + 2] === places[ib + 2];
       const w: number = folded
         ? Infinity
-        : Math.max(radii[a]!, radii[bPt]!) + slack;
+        : upperSum(Math.max(radii[a]!, radii[bPt]!), slack);
       long[local] = w;
       const boxAt: number = 6 * local;
-      along[boxAt] = Math.min(places[ia]!, places[ib]!) - w;
-      along[boxAt + 1] = Math.min(places[ia + 1]!, places[ib + 1]!) - w;
-      along[boxAt + 2] = Math.min(places[ia + 2]!, places[ib + 2]!) - w;
-      along[boxAt + 3] = Math.max(places[ia]!, places[ib]!) + w;
-      along[boxAt + 4] = Math.max(places[ia + 1]!, places[ib + 1]!) + w;
-      along[boxAt + 5] = Math.max(places[ia + 2]!, places[ib + 2]!) + w;
+      along[boxAt] = lowerSum(Math.min(places[ia]!, places[ib]!), -w);
+      along[boxAt + 1] = lowerSum(Math.min(places[ia + 1]!, places[ib + 1]!), -w);
+      along[boxAt + 2] = lowerSum(Math.min(places[ia + 2]!, places[ib + 2]!), -w);
+      along[boxAt + 3] = upperSum(Math.max(places[ia]!, places[ib]!), w);
+      along[boxAt + 4] = upperSum(Math.max(places[ia + 1]!, places[ib + 1]!), w);
+      along[boxAt + 5] = upperSum(Math.max(places[ia + 2]!, places[ib + 2]!), w);
     }
     const existing = matterEdgeTrees[m];
     if (existing) refitBoxTree(existing, along);
@@ -282,7 +283,7 @@ export function visitMeshPairs(
             isOne(bPt, d)
           )
             continue;
-          const reach: number = longEdge + long2[local2]!;
+          const reach: number = upperSum(longEdge, long2[local2]!);
           const firstEdge: number = edge < other ? edge : other;
           const secondEdge: number = edge < other ? other : edge;
           if (reach === Infinity) {
@@ -309,7 +310,10 @@ export function visitMeshPairs(
               edges[2 * secondEdge + 1]!,
               shares,
             );
-            if (distSq <= reach * reach) {
+            if (distSq <= reach * reach || !meshFeaturesApart(
+              places, edges[2 * firstEdge]!, edges[2 * firstEdge + 1]!,
+              edges[2 * secondEdge]!, edges[2 * secondEdge + 1]!, false, shares, reach,
+            )) {
               ++count;
               record?.edges.push(firstEdge, secondEdge);
               record?.edgeGaps?.push(boxGap(along1, local1, along2, local2, slack));
@@ -334,7 +338,7 @@ interface IMeshPairs {
 /**
  * The largest axis separation of the two boxes bounds the distance from below.
  * Remove only the two search margins, leaving both original radii even after thinning.
- * Allow for rounding in the expanded bounds, subtraction, drift and weighted positions.
+ * The boxes were expanded upward, so restoring exactly two margins still gives a lower bound.
  */
 function boxGap(
   a: Float64Array,
@@ -344,12 +348,11 @@ function boxGap(
   slack: number,
 ): number {
   let gap: number = -Infinity;
-  let scale: number = Math.max(1, slack);
+  if (!Number.isFinite(slack)) return -Infinity;
   for (let axis: number = 0; axis < 3; ++axis) {
     const i = 6 * first + axis;
     const j = 6 * second + axis;
-    gap = Math.max(gap, a[i]! - b[j + 3]!, b[j]! - a[i + 3]!);
-    scale = Math.max(scale, -a[i]!, a[i + 3]!, -b[j]!, b[j + 3]!);
+    gap = Math.max(gap, lowerSum(a[i]!, -b[j + 3]!), lowerSum(b[j]!, -a[i + 3]!));
   }
-  return gap + 2 * slack - 32 * Number.EPSILON * scale;
+  return lowerSum(lowerSum(gap, slack), slack);
 }

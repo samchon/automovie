@@ -4,7 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCar as Car } from "../../../models/vehicles/land/AutoMovieArchetypeCar";
+import { sum } from "../../authored-measures/sum";
 import { MEASURE as M } from "../../authored-measures/MEASURE";
+import { sidesAlike } from "../../contact-surfaces/sidesAlike";
 import { shutUntilAny } from "../../rig-ties/shutUntilAny";
 import { CAR_BANDS } from "../../road-vehicle-geometry/CAR_BANDS";
 import { CAR_BANDS_DATA_SHARED } from "../../road-vehicle-geometry/CAR_BANDS_DATA_SHARED";
@@ -18,9 +20,13 @@ import { CAR_READINGS } from "../../road-vehicle-geometry/CAR_READINGS";
 import { CAR_TRANSIT } from "../../road-vehicle-geometry/CAR_TRANSIT";
 import type { ICarBuild } from "../../road-vehicle-geometry/ICarBuild";
 import type { ICarTraits } from "../../road-vehicle-geometry/ICarTraits";
+import { carSidePairs } from "../../road-vehicle-geometry/carSidePairs";
 import { referCarBody } from "../../road-vehicle-geometry/referCarBody";
+import { steerWheel } from "../../road-vehicle-geometry/steerWheel";
+import { steeringRange } from "../../road-vehicle-geometry/steeringRange";
 import { traitCarBody } from "../../road-vehicle-geometry/traitCarBody";
 import type { IPartTravel } from "../IPartTravel";
+import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import { CLEAR_PANE } from "../mechanism/CLEAR_PANE";
 import type { IPartContact } from "../mechanism/IPartContact";
@@ -32,7 +38,6 @@ import type { PartPoint } from "../mechanism/PartPoint";
 import { barSolid } from "../mechanism/barSolid";
 import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
-import { catalogued } from "../mechanism/catalogued";
 import { catching } from "../mechanism/catching";
 import { declareDrawnPart } from "../mechanism/declareDrawnPart";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
@@ -55,14 +60,17 @@ import { tubeSolid } from "../mechanism/tubeSolid";
 import { zeroOrMore } from "../zeroOrMore";
 import { fitCarBelt } from "./fitCarBelt";
 import { fitCarConsole } from "./fitCarConsole";
+import { REAR_DOOR_UNITS, rearDoorLaws } from "./rearDoorLaws";
 import { vehicleLamps } from "./vehicleLamps";
 
 type Dimension = Car.Dimension;
-type Size = Readonly<Record<Dimension, PartMeasure>>;
+type Drawn = Dimension | keyof typeof REAR_DOOR_UNITS | "heelReach" | "pedalRise"
+  | "brakeLength" | "brakeRun" | "brakeRise";
+type Size = Readonly<Record<Drawn, PartMeasure>>;
 type Paint = Readonly<Record<Car.Colored, string>>;
 
 /** Default specimen baseline where a read model or class leaves a figure open. */
-const BASE_FALLBACK: Readonly<Partial<Record<Dimension, number>>> = {
+const BASE_FALLBACK: Readonly<Partial<Record<Dimension, PartMeasure>>> = {
   length: 4.63,
   width: 1.78,
   height: 1.435,
@@ -72,7 +80,7 @@ const BASE_FALLBACK: Readonly<Partial<Record<Dimension, number>>> = {
   frontWheelhouse: 0.42,
   rearWheelhouse: 0.27,
   floorHeight: 0.3,
-  beltHeight: CAR_READINGS.rocker + CAR_READINGS.belt,
+  beltHeight: plus(CAR_READINGS.rocker, CAR_READINGS.belt),
   frontDoor: CAR_READINGS.doorSpan,
   rearDoorAxle: 0.25,
   rearDoorCut: 45,
@@ -121,6 +129,14 @@ const SEAT_BACKS: IPartTravel = { axis: "seatBacks", moving: "reclining", fixed:
 
 /** What any other car is offered on, which has the sizes of the car itself. */
 const SINGLE_TYRE: Tyres = { single: {} };
+
+/** Reference body used by an unseeded part with no requested catalogue model. */
+const REFERENCE_MODEL = {
+  sedan: "corolla",
+  hatchback: "jazzElegance",
+  van: "transitL1",
+  pickup: "ranger4x2",
+} as const satisfies Record<Car.Kind, Car.Model>;
 
 /**
  * Declare a four-wheeled road car (sedan, hatchback, van, pickup or authored body) as a composable
@@ -199,10 +215,8 @@ function drawnCar(params: Omit<Car.IPartParams, "tyre">): IAutoMoviePartAssembly
       : (CAR_MODELS.figures[kind] as Readonly<Record<string, Readonly<Partial<Record<Dimension, number>>>>>);
   const modelKeys = Object.keys(models);
   const chosenModel: string | undefined =
-    model === "specimen" || modelKeys.length === 0
-      ? undefined
-      : model ?? modelKeys[0];
-  const listed = chosenModel === undefined ? {} : catalogued(models, chosenModel);
+    model === "specimen" || kind === "own" ? undefined : model ?? REFERENCE_MODEL[kind];
+  const listed = chosenModel === undefined ? {} : models[chosenModel];
   const rangesMap = CAR_MODELS.ranges as Readonly<
     Record<string, Readonly<Partial<Record<Dimension, Parameters<typeof middled<Dimension>>[0][Dimension]>>>>
   >;
@@ -227,6 +241,7 @@ function drawnCar(params: Omit<Car.IPartParams, "tyre">): IAutoMoviePartAssembly
   else omit("sideStep", "sideDoorWidth", "sideDoorHeight");
   if (traits.rear !== "room") omit("loadLength", "cargoFloor");
   if (traits.rear !== "bed") omit("bedFloor", "bedWidth", "bedLength", "bedDepth");
+  else omit("beltHeight");
   if (traits.parted) omit("bootSwing", "rearWheelhouse");
   if (traits.rows === 1) omit("rearWindowTravel");
   if (traits.rows === 1 || traits.parted) omit("rearDoorAxle", "rearSeatPillar");
@@ -236,14 +251,25 @@ function drawnCar(params: Omit<Car.IPartParams, "tyre">): IAutoMoviePartAssembly
   if (cockpit?.parkingBrake !== "lever") omit("parkingSwing");
   if (cockpit?.parkingBrake !== "button" && cockpit?.start !== "button") omit("buttonPress");
 
-  return declareDrawnPart<Dimension>(
+  return declareDrawnPart<Drawn>(
     {
       family: "car",
-      units: CAR_RECIPE_UNITS,
+      units: {
+        ...CAR_RECIPE_UNITS, ...REAR_DOOR_UNITS,
+        heelReach: "m", pedalRise: "m", brakeLength: "m", brakeRun: "m", brakeRise: "m",
+      },
+      laws: {
+        ...rearDoorLaws(traits, build),
+        ...(cockpit?.parkingBrake === "lever" ? {
+          brakeLength: { type: "distance", offsets: ["brakeRun", "brakeRise"] },
+        } : {}),
+        heelReach: { type: "projection", length: "footLength", angle: "pedalPlane", axis: "along" },
+        pedalRise: { type: "projection", length: "footLength", angle: "pedalPlane", axis: "across" },
+      },
       constraints: [
         {
           terms: { frontWheelhouse: 1, wheelInset: -1, tyreWidth: -1 },
-          minimum: build.hub.cap + build.sheet.liner,
+          minimum: sum<never>(build.hub.cap, build.sheet.liner),
           reason: "The front wheelhouse is deeper than its tyre is wide.",
         },
         {
@@ -267,7 +293,7 @@ function drawnCar(params: Omit<Car.IPartParams, "tyre">): IAutoMoviePartAssembly
         seatAft: {
           unit: "m",
           minimum: 0,
-          maximum: Infinity,
+          maximum: null,
           open: "minimum",
           required: true,
           source: "Driver seating reference aft of the accelerator heel point.",
@@ -282,7 +308,13 @@ function drawnCar(params: Omit<Car.IPartParams, "tyre">): IAutoMoviePartAssembly
         },
       },
       choices: {
-        [SEAT_BACKS.axis]: zeroOrMore<Dimension>(
+        ...(model === undefined ? {} : {
+          model: {
+            value: model,
+            options: Object.fromEntries([...modelKeys, "specimen"].map((key) => [key, {}])),
+          },
+        }),
+        [SEAT_BACKS.axis]: zeroOrMore<Drawn>(
           "recline",
           "degrees",
           { zero: SEAT_BACKS.fixed, more: SEAT_BACKS.moving },
@@ -290,7 +322,13 @@ function drawnCar(params: Omit<Car.IPartParams, "tyre">): IAutoMoviePartAssembly
         ),
       },
     },
-    sized<Dimension>(defaults, stated),
+    {
+      ...sized<Dimension>(defaults, stated),
+      ...(cockpit?.parkingBrake === "lever" ? {
+        brakeRun: plus(build.parking.behind, build.parking.ahead),
+        brakeRise: build.parking.rise,
+      } : {}),
+    },
     (size) =>
       carAssembly(
         size,
@@ -326,29 +364,29 @@ function carAssembly(
   const bonnetY: PartMeasure = minus(beltY, S.bonnetDrop);
   const frontDoorFront: PartMeasure = minus(halfWb, S.doorAxle);
   const frontDoorBack: PartMeasure = minus(frontDoorFront, S.frontDoor);
-  const rearDoorBack: PartMeasure = traits.parted
-    ? minus(frontDoorBack, S.frontDoor)
-    : minus(S.rearDoorAxle, halfWb);
+  const rearDoorBack: PartMeasure = traits.passes
+    ? minus(S.jambAhead, halfWb)
+    : traits.parted ? minus(frontDoorBack, S.frontDoor) : minus(S.rearDoorAxle, halfWb);
   const rearDoorSpan = minus(frontDoorBack, rearDoorBack);
-  const cabinBack: PartMeasure = traits.rows === 2 ? rearDoorBack : frontDoorBack;
+  const cabinBack: PartMeasure = traits.rear === "bed"
+    ? minus(S.bedFront, halfWb)
+    : traits.rows === 2 ? rearDoorBack : frontDoorBack;
   const seatY: PartMeasure = minus(plus(floorY, S.seatHeight), S.hipAboveSeat);
   const driverX: PartMeasure = times(driverSign, S.occupantOffset);
-  const passengerX: PartMeasure = times(-driverSign, S.occupantOffset);
+  const passengerX: PartMeasure = product(times(-1, driverSign), S.occupantOffset);
   const seatZ: PartMeasure = plus(frontDoorBack, S.pillarSeat);
   const rearSeatZ = traits.parted ? minus(seatZ, S.rowPitch) : plus(rearDoorBack, S.rearSeatPillar);
   const firewallZ = plus(seatZ, S.footwell);
+  const firewallFront = plus(firewallZ, build.sheet.skin);
+  const bumperBack = minus(frontZ, build.sheet.bumper);
   const pedalZ = plus(seatZ, S.seatAft);
-  const heelZ = minus(pedalZ, M.times(S.footLength, M.cosine(S.pedalPlane)));
+  const heelZ = minus(pedalZ, S.heelReach);
   const wheelCenterZ = minus(pedalZ, S.steeringAft);
   const wheelCenterY: PartMeasure = plus(floorY, S.steeringHeight);
 
   // The steering face points up and toward the driver. Positive offsets follow that normal.
   const wheelTurn = tilted("x", minus(S.steeringAngle, 90));
-  const onColumn = (offset: number): PartPoint => [
-    driverX,
-    plus(wheelCenterY, times(offset, M.sine(S.steeringAngle))),
-    minus(wheelCenterZ, times(offset, M.cosine(S.steeringAngle))),
-  ];
+  const hub: PartPoint = [driverX, wheelCenterY, wheelCenterZ];
 
   const bodyFinish = { ...BY_VOLUME, color: paint.body };
   const doorFinish = { ...BY_VOLUME, color: paint.doors };
@@ -375,7 +413,7 @@ function carAssembly(
     ),
     bumper: blockSolid(
       "abs",
-      [times(-1, halfW), minus(S.bumperTop, 0.25), minus(frontZ, build.sheet.bumper)],
+      [times(-1, halfW), minus(S.bumperTop, 0.25), bumperBack],
       [halfW, S.bumperTop, frontZ],
       trimFinish,
     ),
@@ -388,7 +426,7 @@ function carAssembly(
     firewall: blockSolid(
       "steel",
       [times(-1, halfW), floorY, firewallZ],
-      [halfW, beltY, plus(firewallZ, build.sheet.skin)],
+      [halfW, beltY, firewallFront],
       bodyFinish,
     ),
     windshield: blockSolid(
@@ -397,32 +435,32 @@ function carAssembly(
       [minus(halfW, build.sheet.wall), minus(roofY, build.sheet.roof), plus(frontDoorFront, build.sheet.pane)],
       glassFinish,
     ),
-    steeringColumn: barSolid(
-      "steel",
-      [0.5 * build.steering.column, 0],
-      onColumn(-build.steering.length),
-      [driverX, wheelCenterY, wheelCenterZ],
-      columnFinish,
-    ),
+    steeringColumn: {
+      ...tubeSolid("steel", [times(0.5, build.steering.column), 0], build.steering.length, hub,
+        { ...columnFinish, turn: wheelTurn }),
+      origin: [0, build.steering.length, 0],
+    },
     driverCushion: boxSolid(
       "foamRubber",
       [build.seat.width, build.seat.cushion, build.seat.depth],
-      [driverX, minus(seatY, 0.5 * build.seat.cushion), seatZ],
+      [driverX, minus(seatY, times(0.5, build.seat.cushion)), seatZ],
       seatFinish,
     ),
     passengerCushion: boxSolid(
       "foamRubber",
       [build.seat.width, build.seat.cushion, build.seat.depth],
-      [passengerX, minus(seatY, 0.5 * build.seat.cushion), seatZ],
+      [passengerX, minus(seatY, times(0.5, build.seat.cushion)), seatZ],
       seatFinish,
     ),
   };
 
   if (hasEngine) {
-    solids.engine = boxSolid(
+    const { width, height, gap } = build.engine;
+    const halfEngine: PartMeasure = times(width, minus(halfW, S.frontWheelhouse));
+    solids.engine = blockSolid(
       "aluminium",
-      [0.65, 0.55, 0.65],
-      [0, plus(floorY, 0.35), halfWb],
+      [times(-1, halfEngine), floorY, plus(firewallFront, gap)],
+      [halfEngine, plus(floorY, times(height, minus(bonnetY, floorY))), minus(bumperBack, gap)],
       engineFinish,
     );
   }
@@ -430,11 +468,11 @@ function carAssembly(
   const sites: Record<string, IPartContact> = {
     driverSeat: seatContact(
       [build.seat.width, build.seat.depth],
-      [driverX, seatY, plus(seatZ, 0.5 * build.seat.depth)],
+      [driverX, seatY, plus(seatZ, times(0.5, build.seat.depth))],
     ),
     passengerSeat: seatContact(
       [build.seat.width, build.seat.depth],
-      [passengerX, seatY, plus(seatZ, 0.5 * build.seat.depth)],
+      [passengerX, seatY, plus(seatZ, times(0.5, build.seat.depth))],
     ),
     driverLeftRest: padContact(
       [0.14, 0.25],
@@ -459,20 +497,20 @@ function carAssembly(
   const lampRoom: PartMeasure = minus(bonnetY, S.bumperTop);
   const noseY: PartMeasure = plus(S.bumperTop, times(0.5, lampRoom));
   const headH: PartMeasure = times(headLamp.height, lampRoom);
-  const frontLensZ: PartMeasure = plus(frontZ, 0.5 * proud);
+  const frontLensZ: PartMeasure = plus(frontZ, times(0.5, proud));
   const frontBeamZ: PartMeasure = plus(frontZ, proud);
-  const rearLensZ: PartMeasure = minus(rearZ, 0.5 * proud);
-  const rearTailY: PartMeasure = minus(beltY, rearLamp.below + 0.5 * rearLamp.height);
+  const rearLensZ: PartMeasure = minus(rearZ, times(0.5, proud));
+  const rearTailY: PartMeasure = minus(beltY, plus(rearLamp.below, times(0.5, rearLamp.height)));
   const rearIndY: PartMeasure = minus(
     beltY,
-    rearLamp.below + rearLamp.height + 0.5 * rearLamp.indicator,
+    plus(plus(rearLamp.below, rearLamp.height), times(0.5, rearLamp.indicator)),
   );
   const headX = (sign: 1 | -1): PartMeasure =>
-    times(sign, minus(halfW, margin + frontInd + 0.5 * headLamp.width));
+    times(sign, minus(halfW, plus(plus(margin, frontInd), times(0.5, headLamp.width))));
   const frontIndX = (sign: 1 | -1): PartMeasure =>
-    times(sign, minus(halfW, margin + 0.5 * frontInd));
+    times(sign, minus(halfW, plus(margin, times(0.5, frontInd))));
   const rearLampX = (sign: 1 | -1): PartMeasure =>
-    times(sign, minus(halfW, margin + 0.5 * rearLamp.width));
+    times(sign, minus(halfW, plus(margin, times(0.5, rearLamp.width))));
   const lit = vehicleLamps(build.lamps, {
     heads: [
       { name: "headlampLeft", solid: "headlampLeft", at: [headX(1), noseY, frontBeamZ] },
@@ -528,12 +566,17 @@ function carAssembly(
   }
 
   // The angle of recline decides whether the seat backs turn or are fixed.
+  const backControls: Record<string, IAutoMoviePartAssembly.IJointControl> = {};
   const addSeatBack = (name: string, x: PartMeasure, z: PartMeasure, width: PartMeasure): void => {
-    const hingeZ: PartMeasure = minus(z, 0.5 * build.seat.depth);
+    backControls[name] = {
+      joint: name,
+      when: { axis: SEAT_BACKS.axis, option: SEAT_BACKS.moving },
+    };
+    const hingeZ: PartMeasure = minus(z, times(0.5, build.seat.depth));
     const backSolid = boxSolid(
       "foamRubber",
       [width, build.seat.backHeight, build.seat.backDepth],
-      [x, plus(seatY, 0.5 * build.seat.backHeight), minus(hingeZ, 0.5 * build.seat.backDepth)],
+      [x, plus(seatY, times(0.5, build.seat.backHeight)), minus(hingeZ, times(0.5, build.seat.backDepth))],
       seatFinish,
     );
     members[name] = {
@@ -545,7 +588,20 @@ function carAssembly(
         home: 0,
         travel: SEAT_BACKS,
       },
-      solids: { back: backSolid },
+      solids: {
+        back: {
+          ...backSolid,
+          ...(name !== "rearSeatBack" && {
+            sites: {
+              [`${name}Top`]: padContact(
+                [width, build.seat.backDepth],
+                [0, times(0.5, build.seat.backHeight), 0],
+                facing("+y"),
+              ),
+            },
+          }),
+        },
+      },
     };
   };
   addSeatBack("driverSeatBack", driverX, seatZ, build.seat.width);
@@ -556,12 +612,12 @@ function carAssembly(
     solids.rearCushion = boxSolid(
       "foamRubber",
       [rearSeatWidth, build.seat.cushion, build.seat.depth],
-      [0, minus(seatY, 0.5 * build.seat.cushion), rearSeatZ],
+      [0, minus(seatY, times(0.5, build.seat.cushion)), rearSeatZ],
       seatFinish,
     );
     sites.rearSeat = seatContact(
       [rearSeatWidth, build.seat.depth],
-      [0, seatY, plus(rearSeatZ, 0.5 * build.seat.depth)],
+      [0, seatY, plus(rearSeatZ, times(0.5, build.seat.depth))],
     );
     addSeatBack("rearSeatBack", 0, rearSeatZ, rearSeatWidth);
   }
@@ -577,37 +633,40 @@ function carAssembly(
   members.wheel = {
     joint: {
       type: "hinge",
-      at: [driverX, wheelCenterY, wheelCenterZ],
+      at: hub,
       turn: wheelTurn,
       range: [times(-1, maxWheelTurn), maxWheelTurn],
       home: 0,
     },
     solids: {
-      rim: tubeSolid(
-        "rubber",
-        [plus(wheelR2, 0.5 * build.steering.rim), minus(wheelR2, 0.5 * build.steering.rim)],
-        build.steering.rim,
-        onColumn(-0.5 * build.steering.rim),
-        { ...trimFinish, turn: wheelTurn },
-      ),
+      rim: {
+        ...tubeSolid(
+          "rubber",
+          [plus(wheelR2, times(0.5, build.steering.rim)), minus(wheelR2, times(0.5, build.steering.rim))],
+          build.steering.rim,
+          hub,
+          { ...trimFinish, turn: wheelTurn },
+        ),
+        origin: [0, times(0.5, build.steering.rim), 0],
+      },
       spoke: barSolid(
         "steel",
-        [0.5 * build.steering.spoke, 0],
+        [times(0.5, build.steering.spoke), 0],
         [minus(driverX, wheelR2), wheelCenterY, wheelCenterZ],
         [plus(driverX, wheelR2), wheelCenterY, wheelCenterZ],
-        trimFinish,
+        metalFinish,
       ),
     },
     sites: {
       leftSteeringGrip: gripContact(
         0.1,
-        0.5 * build.steering.rim,
+        times(0.5, build.steering.rim),
         [plus(driverX, wheelR2), wheelCenterY, wheelCenterZ],
         facing("+x", "+y"),
       ),
       rightSteeringGrip: gripContact(
         0.1,
-        0.5 * build.steering.rim,
+        times(0.5, build.steering.rim),
         [minus(driverX, wheelR2), wheelCenterY, wheelCenterZ],
         facing("-x", "+y"),
       ),
@@ -615,7 +674,7 @@ function carAssembly(
   };
 
   // Accelerator pedal (plus optional cockpit brake/clutch/horn/stalk/ignition).
-  const pedalY = plus(floorY, M.times(S.footLength, M.sine(S.pedalPlane)));
+  const pedalY = plus(floorY, S.pedalRise);
   const pedalTurn = tilted("x", times(-1, S.pedalPlane));
   const addPedal = (name: string, x: PartMeasure, width: number, depth: number): void => {
     members[name] = {
@@ -627,24 +686,46 @@ function carAssembly(
         home: 0,
       },
       solids: {
-        pad: boxSolid(
-          "rubber",
-          [width, build.pedal.thickness, depth],
-          [
-            x,
-            minus(pedalY, times(0.5 * build.pedal.thickness, M.cosine(S.pedalPlane))),
-            plus(pedalZ, times(0.5 * build.pedal.thickness, M.sine(S.pedalPlane))),
-          ],
-          { ...trimFinish, turn: pedalTurn },
-        ),
-      },
-      sites: {
-        [`${name}Face`]: padContact([width, depth], [x, pedalY, pedalZ], pedalTurn),
+        pad: {
+          ...boxSolid("rubber", [width, build.pedal.thickness, depth], [x, pedalY, pedalZ],
+            { ...trimFinish, turn: pedalTurn }),
+          origin: [0, times(0.5, build.pedal.thickness), 0],
+          sites: {
+            [`${name}Face`]: padContact([width, depth], [0, times(0.5, build.pedal.thickness), 0], facing("+y")),
+          },
+        },
       },
     };
   };
   addPedal("accelerator", minus(driverX, S.footOffset), build.pedal.accelerator.width, build.pedal.accelerator.depth);
+  function fitMirror(
+    host: Record<string, IPartSolid>,
+    name: string,
+    mirror: ICarBuild["mirror"] | ICarBuild["doorMirror"],
+    center: PartPoint,
+    finish: typeof trimFinish,
+  ): void {
+    const { housing, width, height, glass } = mirror;
+    const [x, y, z] = center;
+    host.mirrorHousing = boxSolid("abs", housing, center, finish);
+    host.mirrorGlass = {
+      ...boxSolid("glass", [width, height, glass], [x, y, minus(z, times(0.5, housing[2]))],
+        { ...BY_VOLUME, color: paint.glass }),
+      origin: [0, 0, times(0.5, glass)],
+      sites: {
+        [name]: padContact([width, height], [0, 0, times(-0.5, glass)], facing("-z", "-x")),
+      },
+    };
+  }
+
   if (cockpit !== undefined) {
+    const { mirror } = build;
+    const mountY: PartMeasure = minus(roofY, mirror.below);
+    const mirrorZ: PartMeasure = plus(seatZ, mirror.ahead);
+    solids.mirrorStem = barSolid("abs", [mirror.stem, 0],
+      [0, minus(roofY, times(0.5, build.sheet.roof)), mirrorZ], [0, mountY, mirrorZ], trimFinish);
+    fitMirror(solids, "rearviewMirror", mirror,
+      [0, minus(mountY, times(0.5, mirror.housing[1])), mirrorZ], trimFinish);
     fitCarConsole(solids, members, build, paint, S, cockpit.parkingBrake, floorY, seatZ);
     const lever = cockpit.parkingBrake === "lever";
     if (!lever) channels.push(releasing("parkingBrakeSet"));
@@ -657,20 +738,20 @@ function carAssembly(
 
     const held = build.belt;
     const guideX = minus(pillarX, held.inside);
-    const frontStalkZ = plus(minus(seatZ, 0.5 * build.seat.depth), held.front.ahead);
+    const frontStalkZ = plus(minus(seatZ, times(0.5, build.seat.depth)), held.front.ahead);
     for (const side of [1, -1] as const) {
-      const inner = times(side, minus(S.occupantOffset, 0.5 * build.seat.width));
+      const inner = times(side, minus(S.occupantOffset, times(0.5, build.seat.width)));
       const x = times(side, guideX);
       fitCarBelt(solids, sites, members, held, paint, {
         name: side === driverSign ? "driver" : "passenger",
         side,
         floor: [x, floorY, plus(frontDoorBack, held.aheadPillar)],
-        stalk: [inner, minus(seatY, 0.5 * build.seat.cushion), frontStalkZ],
-        buckle: [minus(inner, side * held.front.beside), minus(seatY, held.front.below), frontStalkZ],
+        stalk: [inner, minus(seatY, times(0.5, build.seat.cushion)), frontStalkZ],
+        buckle: [minus(inner, times(side, held.front.beside)), minus(seatY, held.front.below), frontStalkZ],
       });
       if (traits.rows === 2) {
-        const rearX = side * held.rear.apart;
-        const rearStalkZ = plus(rearSeatZ, held.rear.ahead - 0.5 * build.seat.depth);
+        const rearX = times(side, held.rear.apart);
+        const rearStalkZ = plus(rearSeatZ, minus(held.rear.ahead, times(0.5, build.seat.depth)));
         fitCarBelt(solids, sites, members, held, paint, {
           name: side === 1 ? "rearLeft" : "rearRight",
           side,
@@ -688,22 +769,19 @@ function carAssembly(
       on: "wheel",
       joint: {
         type: "slide",
-        at: onColumn(build.horn.thickness),
+        at: hub,
         turn: tilted("x", plus(S.steeringAngle, 90)),
         range: [0, S.hornPress],
         home: 0,
       },
       solids: {
-        pad: tubeSolid(
-          "abs",
-          [build.horn.pad, 0],
-          build.horn.thickness,
-          onColumn(0),
-          { ...trimFinish, turn: wheelTurn },
-        ),
-      },
-      sites: {
-        hornFace: roundContact(build.horn.pad, onColumn(build.horn.thickness), wheelTurn),
+        pad: {
+          ...tubeSolid("abs", [build.horn.pad, 0], build.horn.thickness, hub,
+            { ...trimFinish, turn: wheelTurn }),
+          sites: {
+            hornFace: roundContact(build.horn.pad, [0, build.horn.thickness, 0], facing("+y")),
+          },
+        },
       },
     };
     const stalkAt: PartPoint = [plus(driverX, 0.05), wheelCenterY, plus(wheelCenterZ, build.stalk.behind)];
@@ -711,8 +789,8 @@ function carAssembly(
       joint: {
         type: "hinge",
         at: stalkAt,
-        turn: facing("+z"),
-        range: [-build.stalk.swing, build.stalk.swing],
+        turn: facing("-z"),
+        range: [times(-1, build.stalk.swing), build.stalk.swing],
         home: 0,
       },
       solids: {
@@ -720,7 +798,7 @@ function carAssembly(
           "abs",
           [build.stalk.radius, 0],
           stalkAt,
-          [plus(driverX, 0.05 + build.stalk.tip), wheelCenterY, plus(wheelCenterZ, build.stalk.behind)],
+          [plus(driverX, plus(0.05, build.stalk.tip)), wheelCenterY, plus(wheelCenterZ, build.stalk.behind)],
           trimFinish,
         ),
       },
@@ -728,7 +806,7 @@ function carAssembly(
         turnSignalGrip: gripContact(
           build.stalk.grip,
           build.stalk.radius,
-          [plus(driverX, 0.05 + build.stalk.tip - 0.5 * build.stalk.grip), wheelCenterY, plus(wheelCenterZ, build.stalk.behind)],
+          [plus(driverX, minus(plus(0.05, build.stalk.tip), times(0.5, build.stalk.grip))), wheelCenterY, plus(wheelCenterZ, build.stalk.behind)],
           facing("-z", "+x"),
         ),
       },
@@ -777,7 +855,6 @@ function carAssembly(
   // Four road wheels with vertical suspension; front pair steers from `wheel`.
   const wheelX: PartMeasure = minus(halfW, S.wheelInset, times(0.5, S.tyreWidth));
   const spinTurn = facing("+x", "+z");
-  const wheelScale: PartMeasure = { operator: "/", left: 1, right: S.steeringRatio };
   for (const [end, z, steered] of [
     ["front", halfWb, true],
     ["rear", times(-1, halfWb), false],
@@ -804,12 +881,19 @@ function carAssembly(
             type: "hinge",
             at: [x, wheelR, z],
             turn: facing("+y"),
-            range: [times(-1, maxRoadSteer), maxRoadSteer],
+            range: steeringRange(maxRoadSteer, S.wheelbase, x),
             home: 0,
             drive: "follower",
           },
         };
-        couplings.push(following(steerName, "wheel", wheelScale));
+        couplings.push(
+          steerWheel<string>({
+            id: steerName,
+            ratio: S.steeringRatio,
+            wheelbase: S.wheelbase,
+            offset: x,
+          }),
+        );
         spinOn = steerName;
       }
       const near: PartPoint = [minus(x, times(0.5, S.tyreWidth)), wheelR, z];
@@ -853,37 +937,33 @@ function carAssembly(
     const doorName = `${prefix}Door`;
     const releaseName = `${prefix}DoorRelease`;
     addRelease(releaseName);
-    const x: PartMeasure = times(sign, minus(halfW, 0.5 * build.door.panel));
+    const x: PartMeasure = times(sign, minus(halfW, times(0.5, build.door.panel)));
     const outerX: PartMeasure = times(sign, halfW);
     const aftZ: PartMeasure = minus(foreZ, span);
     const midZ: PartMeasure = times(0.5, plus(foreZ, aftZ));
     const doorHeight: PartMeasure = minus(beltY, floorY);
     const panels: Record<string, IPartSolid> = {};
+    if (cockpit && !rearSill) {
+      const mirror = build.doorMirror;
+      const mirrorX: PartMeasure = plus(outerX, times(sign, mirror.outside));
+      const mirrorZ: PartMeasure = minus(foreZ, mirror.behind);
+      panels.mirrorArm = barSolid("abs", [mirror.arm, 0],
+        [minus(outerX, { operator: "/", left: times(sign, build.door.panel), right: 8 }), minus(beltY, mirror.root), mirrorZ],
+        [mirrorX, plus(beltY, { operator: "/", left: mirror.housing[1], right: 6 }), mirrorZ], trimFinish);
+      fitMirror(panels, `${prefix}SideMirror`, mirror,
+        [mirrorX, plus(beltY, times(0.5, mirror.housing[1])), mirrorZ], doorFinish);
+    }
     let sillZ = aftZ;
     if (rearSill && traits.passes) {
-      // The cut is tangent to the lip of the arch at full bump. In the YZ plane
-      // sin(angle) * (y - centre) + cos(angle) * (z + halfWb) = radius.
-      const centre = M.most(plus(wheelR, S.bumpTravel), plus(floorY, build.sheet.liner));
-      const radius = plus(wheelR, S.wheelClearance, build.sheet.lip);
-      const sin = M.sine(S.rearDoorCut);
-      const cos = M.cosine(S.rearDoorCut);
-      // Dividing a length by a direction cosine leaves a length in metres.
-      const edge = (y: PartMeasure) =>
-        M.most(aftZ, minus({
-          operator: "/", left: minus(radius, M.times(sin, minus(y, centre))), right: cos,
-        }, halfWb));
-      sillZ = edge(floorY);
-      const head = plus(centre, {
-        operator: "/", left: minus(radius, M.times(cos, plus(aftZ, halfWb))), right: sin,
-      });
-      const corner = M.most(plus(floorY, build.door.gap), M.least(head, minus(beltY, build.door.gap)));
+      const edge = (ahead: PartMeasure) => M.most(aftZ, minus(ahead, halfWb));
+      sillZ = edge(S.sillAhead);
       const profile = (side: number) => {
-        const across = plus(x, side * build.door.panel / 2);
+        const across = plus(x, { operator: "/", left: times(side, build.door.panel), right: 2 });
         return [
           { x: across, y: floorY, z: foreZ },
           { x: across, y: floorY, z: sillZ },
-          { x: across, y: corner, z: edge(corner) },
-          { x: across, y: beltY, z: edge(beltY) },
+          { x: across, y: S.cutHeight, z: edge(S.cornerAhead) },
+          { x: across, y: beltY, z: edge(S.beltAhead) },
           { x: across, y: beltY, z: foreZ },
         ];
       };
@@ -931,15 +1011,15 @@ function carAssembly(
     else {
       const name = prefix + "InteriorDoorLatch";
       const { latch } = build;
-      const depth = plus(S.latchPull, latch.foot + latch.held);
+      const depth = plus(S.latchPull, plus(latch.foot, latch.held));
       const stand = plus(depth, latch.off);
       const inside = facing(sign > 0 ? "-x" : "+x", "+z");
-      const place = (inset: PartMeasure, ahead: number): PartPoint => [
+      const place = (inset: PartMeasure, ahead: PartMeasure): PartPoint => [
         times(sign, minus(halfW, build.door.panel, inset)),
         minus(beltY, latch.drop), plus(aftZ, ahead),
       ];
-      const stem = latch.ahead + latch.stemAhead;
-      const contact = place(minus(stand, latch.thickness / 2), latch.ahead);
+      const stem = plus(latch.ahead, latch.stemAhead);
+      const contact = place(minus(stand, { operator: "/", left: latch.thickness, right: 2 }), latch.ahead);
       panels.cup = tubeSolid("abs", [latch.cup, latch.bore], depth, place(0, stem),
         { ...trimFinish, turn: inside });
       members[name] = {
@@ -1010,20 +1090,20 @@ function carAssembly(
     solids: {
       lid: boxSolid(
         "steel",
-        [minus(S.width, 2 * build.bonnet.inset), build.bonnet.lid, bonnetLength],
-        [0, minus(bonnetY, 0.5 * build.bonnet.lid), bonnetMidZ],
+        [minus(S.width, times(2, build.bonnet.inset)), build.bonnet.lid, bonnetLength],
+        [0, minus(bonnetY, times(0.5, build.bonnet.lid)), bonnetMidZ],
         bodyFinish,
       ),
     },
     sites: {
       bonnetGrip: gripContact(
         build.handle.length,
-        0.5 * build.bonnet.lid,
+        times(0.5, build.bonnet.lid),
         [0, bonnetY, frontZ],
         facing("+z", "+x"),
       ),
       perchEdge: edgeContact(
-        minus(S.width, 2 * build.bonnet.inset),
+        minus(S.width, times(2, build.bonnet.inset)),
         [0, bonnetY, frontZ],
         facing("+y", "+x"),
       ),
@@ -1049,15 +1129,15 @@ function carAssembly(
       solids: {
         lid: boxSolid(
           "steel",
-          [minus(S.width, 2 * build.boot.inset), lidThick, rearLen],
-          [0, minus(hingeY, 0.5 * lidThick), rearMidZ],
+          [minus(S.width, times(2, build.boot.inset)), lidThick, rearLen],
+          [0, minus(hingeY, times(0.5, lidThick)), rearMidZ],
           bodyFinish,
         ),
       },
       sites: {
         bootGrip: gripContact(
           build.handle.length,
-          0.5 * lidThick,
+          times(0.5, lidThick),
           [0, minus(hingeY, lidThick), rearZ],
           facing("-z", "+x"),
         ),
@@ -1072,13 +1152,16 @@ function carAssembly(
   } else if (traits.rear === "bed") {
     addRelease("tailgateRelease");
     const bedFloorY: PartMeasure = S.bedFloor;
+    const inner = plus(rearZ, build.sheet.rear);
     solids.bedFloor = blockSolid(
       "steel",
-      [times(-0.5, S.bedWidth), minus(bedFloorY, build.sheet.bed), rearZ],
+      [times(-0.5, S.bedWidth), minus(bedFloorY, build.sheet.bed), inner],
       [times(0.5, S.bedWidth), bedFloorY, cabinBack],
       bodyFinish,
     );
-    sites.bed = padContact([S.bedWidth, S.bedLength], [0, bedFloorY, rearMidZ], facing("+y"));
+    sites.bed = padContact(
+      [S.bedWidth, S.bedLength], [0, bedFloorY, plus(inner, times(0.5, S.bedLength))], facing("+y"),
+    );
     members.tailgate = {
       joint: {
         type: "hinge",
@@ -1091,14 +1174,14 @@ function carAssembly(
         gate: boxSolid(
           "steel",
           [S.bedWidth, S.bedDepth, build.sheet.rear],
-          [0, plus(bedFloorY, times(0.5, S.bedDepth)), plus(rearZ, 0.5 * build.sheet.rear)],
+          [0, plus(bedFloorY, times(0.5, S.bedDepth)), plus(rearZ, times(0.5, build.sheet.rear))],
           bodyFinish,
         ),
       },
       sites: {
         tailgateGrip: gripContact(
           build.handle.length,
-          0.5 * build.sheet.rear,
+          times(0.5, build.sheet.rear),
           [0, plus(bedFloorY, S.bedDepth), rearZ],
           facing("-z", "+x"),
         ),
@@ -1113,7 +1196,7 @@ function carAssembly(
     solids.cargoFloor = boxSolid(
       "steel",
       [loadWidth, build.sheet.floor, S.loadLength],
-      [0, minus(S.cargoFloor, 0.5 * build.sheet.floor), loadCenter],
+      [0, minus(S.cargoFloor, times(0.5, build.sheet.floor)), loadCenter],
       bodyFinish,
     );
     sites.cargo = padContact(
@@ -1139,7 +1222,7 @@ function carAssembly(
           leaf: boxSolid(
             "steel",
             [doorW, doorH, build.sheet.rear],
-            [times(0.5 * sign, doorW), plus(S.cargoFloor, times(0.5, doorH)), rearZ],
+            [product(times(0.5, sign), doorW), plus(S.cargoFloor, times(0.5, doorH)), rearZ],
             doorFinish,
           ),
         },
@@ -1147,7 +1230,7 @@ function carAssembly(
           [`${name}Grip`]: gripContact(
             build.handle.length,
             build.door.rod,
-            [times(0.1 * sign, doorW), plus(S.cargoFloor, times(0.5, doorH)), rearZ],
+            [product(times(0.1, sign), doorW), plus(S.cargoFloor, times(0.5, doorH)), rearZ],
             facing("-z", "+y"),
           ),
         },
@@ -1170,7 +1253,7 @@ function carAssembly(
           type: "slide",
           at: [kerbX, S.cargoFloor, slideMidZ],
           turn: facing(kerbSign > 0 ? "+x" : "-x"),
-          range: [0, build.sliding.panel + 0.01],
+          range: [0, plus(build.sliding.panel, 0.01)],
           home: 0,
           drive: "follower",
         },
@@ -1208,41 +1291,50 @@ function carAssembly(
     }
   }
 
-  return declareMechanismPart({
+  const assembly = declareMechanismPart({
     members: { body: { solids, sites }, ...members },
     channels,
     lights: lit.lights,
     outputs: lit.outputs,
     couplings,
-    // The driver's grips straddle the off-centre steering column.
-    opposed: [
-      "wheel", "frontLeftWheel", "frontRightWheel",
-      ...(cockpit === undefined ? [] : ["turnSignalStalk"]),
-      ...(cockpit === undefined || cockpit.start === "button" ? [] : ["ignition"]),
-      ...(traits.sliding ? ["slidingDoorOut"] : []),
-    ],
-    pairs: [
-      ["driverSeat", "passengerSeat"],
-      ["driverSeatBack", "passengerSeatBack"],
-      ...["Door", "DoorRelease", "DoorGrip", "Window", "WindowMouth", "Aperture",
-        ...(cockpit ? ["InteriorDoorLatch", "InteriorDoorLatchFace"] : [])]
-        .flatMap((key) => [
-          [`driver${key}`, `passenger${key}`] as const,
-          ...(traits.rows === 2 ? [[`rearLeft${key}`, `rearRight${key}`] as const] : []),
-        ]),
-      ...(traits.rows === 2 ? [["rearLeftSillEdge", "rearRightSillEdge"] as const] : []),
-      ...(traits.rear === "room"
-        ? ["Door", "DoorGrip", "DoorRelease"].map(
-            (key) => [`cargoLeft${key}`, `cargoRight${key}`] as const,
-          )
-        : []),
-      ["frontLeftSpin", "frontRightSpin"],
-      ["rearLeftSpin", "rearRightSpin"],
-      ["frontLeftWheel", "frontRightWheel"],
-      ["frontLeftSuspension", "frontRightSuspension"],
-      ["rearLeftSuspension", "rearRightSuspension"],
-    ],
     totalKg: S.mass,
     ...(drawings === undefined ? {} : { drawings }),
   });
+  // The driver's grips straddle the off-centre steering column.
+  const opposed = [
+    { of: "wheel" },
+    { of: "frontLeftWheel" },
+    { of: "frontRightWheel" },
+    ...(cockpit === undefined ? [] : [{ of: "turnSignalStalk" }]),
+  ];
+  const pairs: readonly (readonly [string, string])[] = [
+    ...carSidePairs(traits, cockpit !== undefined),
+    ["driverSeatBackTop", "passengerSeatBackTop"],
+    ...(cockpit ? [
+      ["driverInteriorDoorLatchFace", "passengerInteriorDoorLatchFace"] as const,
+      ...(traits.rows === 2
+        ? [["rearLeftInteriorDoorLatchFace", "rearRightInteriorDoorLatchFace"] as const]
+        : []),
+    ] : []),
+  ];
+  // The top contacts survive both joins. Only reclining backs have controls to exchange.
+  const reclining = { operator: ">" as const, left: S.recline, right: 0 };
+  return {
+    ...assembly,
+    controls: { ...assembly.controls, ...backControls },
+    rig: {
+      ...assembly.rig,
+      restPairs: [{ from: "leftSteeringGrip", to: "rightSteeringGrip" }],
+      symmetries: [
+        {
+          ...sidesAlike([...pairs, ["driverSeatBack", "passengerSeatBack"]], "x", opposed)[0]!,
+          enabled: reclining,
+        },
+        {
+          ...sidesAlike(pairs, "x", opposed)[0]!,
+          enabled: minus(1, reclining),
+        },
+      ],
+    },
+  };
 }

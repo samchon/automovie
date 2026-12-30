@@ -1,5 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryModel, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelPlace,
@@ -170,20 +170,30 @@ for (const [family, make] of [
   });
 
 test("Preserve clear gaps and pitch in repeated assemblies by leaving out an incomplete spring row alone", () => {
-  const whole = Trampoline.part();
-  const names = Object.keys(whole.lines!);
+  const rows = (springs: { side?: number; end?: number }, rejected: readonly string[]) => {
+    const told: string[] = [];
+    const expanded = AutoMovieGeometryModel.expandPartGroups(Trampoline.part({ springs }), (finding) => {
+      assert.equal(finding.kind, "range");
+      told.push(String(finding.segments.at(-1)));
+    });
+    assert.deepEqual(told, rejected);
+    return expanded.lines ?? {};
+  };
+  const whole = rows({}, []);
+  const names = Object.keys(whole);
   const sides = names.filter((name) => /^spring-(left|right)-/.test(name));
   const ends = names.filter((name) => /^spring-(front|back)-/.test(name));
   assert.deepEqual([names.length, sides.length, ends.length], [72, 48, 24]);
-  const kept = (rows: readonly string[]) => Object.fromEntries(rows.map((name) => [name, whole.lines![name]]));
+  const kept = (names: readonly string[]) => Object.fromEntries(names.map((name) => [name, whole[name]]));
+  const both = ["sideSprings", "endSprings"];
   for (const count of [-1, 0, 1, 2.5, NaN, Infinity, 0x100000000]) {
-    assert.deepEqual(Trampoline.part({ springs: { side: count } }).lines, kept(ends));
-    assert.deepEqual(Trampoline.part({ springs: { end: count } }).lines, kept(sides));
-    assert.deepEqual(Trampoline.part({ springs: { side: count, end: count } }).lines, {});
+    assert.deepEqual(rows({ side: count }, ["sideSprings"]), kept(ends));
+    assert.deepEqual(rows({ end: count }, ["endSprings"]), kept(sides));
+    assert.deepEqual(rows({ side: count, end: count }, both), {});
   }
   // Each count could stand alone, and both together are more than an assembly holds.
-  assert.deepEqual(Trampoline.part({ springs: { side: 0x7ffffff0, end: 0x7ffffff0 } }).lines, {});
-  assert.equal(Object.keys(Trampoline.part({ springs: { side: 2, end: 2 } }).lines!).length, 8);
+  assert.deepEqual(rows({ side: 0x7ffffff0, end: 0x7ffffff0 }, both), {});
+  assert.equal(Object.keys(rows({ side: 2, end: 2 }, [])).length, 8);
 });
 
 test("Preserve clear gaps and pitch in repeated assemblies beside a spring row that the compiler reports", () => {
@@ -208,7 +218,7 @@ test("Preserve clear gaps and pitch in repeated assemblies beside a spring row t
       [{ side: 1 }, /^spring-(front|back)-/, [["sideSprings", 1]]],
       [{ side: 2.5 }, /^spring-(front|back)-/, [["sideSprings", 2.5]]],
       [{ end: 0 }, /^spring-(left|right)-/, [["endSprings", 0]]],
-      [{ side: -1, end: 0x100000000 }, /^$/, [["endSprings", 0x100000000], ["sideSprings", -1]]],
+      [{ side: -1, end: 0x100000000 }, /^$/, [["sideSprings", -1], ["endSprings", 0x100000000]]],
     ] as const) {
       const partial = compile(springs);
       assert.deepEqual(partial.springs, whole.springs.filter((id) => row.test(id)));
@@ -216,7 +226,7 @@ test("Preserve clear gaps and pitch in repeated assemblies beside a spring row t
       assert.deepEqual(partial.sites, whole.sites);
       assert.deepEqual(partial.body, whole.body);
       assert.deepEqual(partial.told, told.map(([name, value]) =>
-        ["error", `$.root.part.uses.bed.draw.fixed.${name}`, value]));
+        ["error", `$.root.part.groups[${name === "sideSprings" ? 0 : 1}].count.${name}`, value]));
     }
     // A repaired count takes its report away.
     assert.deepEqual(compile({ side: 24 }), whole);

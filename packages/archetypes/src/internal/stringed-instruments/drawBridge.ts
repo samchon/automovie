@@ -6,6 +6,7 @@ import type {
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { smaller } from "../authored-measures/smaller";
 import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 
@@ -55,16 +56,16 @@ export function drawBridge<D extends string>(
     side: 1 | -1,
   ) => {
     const mix = (
-      share: number,
+      share: IDetailForm.Length<D>,
       a: IDetailForm.Length<D>,
       b: IDetailForm.Length<D>,
     ) =>
       sum(a, scaled(share, difference(b, a)));
     return Sketch.loft<D>(edge.map(([up, inner, outer]) => {
-      const half = mix(Math.min(up, 1), from.half, to.half);
-      const near = mix(Math.min(up, 1), from.near, to.near);
-      const far = mix(Math.min(up, 1), from.far, to.far);
-      const edges = [scaled(side * inner, half), scaled(side * outer, half)] as const;
+      const half = mix(smaller<D>(up, 1), from.half, to.half);
+      const near = mix(smaller<D>(up, 1), from.near, to.near);
+      const far = mix(smaller<D>(up, 1), from.far, to.far);
+      const edges = [scaled(scaled<D>(side, inner), half), scaled(scaled<D>(side, outer), half)] as const;
       const [left, right] = side === 1 ? edges : [edges[1], edges[0]];
       return Sketch.section<D>(mix(up, from.at, to.at), [
         { point: [near, left], corner: true }, { point: [far, left], corner: true },

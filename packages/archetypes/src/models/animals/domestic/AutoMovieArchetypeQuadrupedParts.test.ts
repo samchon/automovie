@@ -4,8 +4,11 @@ import { test } from "vitest";
 
 import { quantity } from "../../../internal/authored-measures/quantity";
 import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
+import { refusePart } from "../../../internal/test/archetypes/refusePart";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { tallyPartColors } from "../../../internal/test/archetypes/tallyPartColors";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
@@ -56,15 +59,63 @@ const KINDS: Readonly<Record<Quadruped.Kind, readonly [withers: number, mass: nu
   deer: [0.836, 60.4],
 };
 
+/** Compare the contacts the model publishes with the ports used to fit other parts. */
+function checkContactFrames({ compiler }: IPartFixture, id: string): void {
+  const contacts = requireArchetypeFixture(compiler.model.product(
+    { type: "reference", target: "part-model", id },
+    { type: "affordances" },
+  ));
+  const ports = contacts.map((contact) => contact.id);
+  assert.equal(new Set(ports).size, ports.length, id);
+  const reader = requireArchetypeFixture(compiler.parts.prepare(id, { ports, controls: [] }));
+  try {
+    const rest = requireArchetypeFixture(reader.pose({}));
+    for (const { id: name, frame, surface, holds } of contacts) {
+      const label = id + " " + name;
+      const { xyz, xyzw } = rest.ports[name]!;
+      const { x, y, z } = frame.translation;
+      assertTriple(xyz, [x, y, z], label);
+      const q = frame.rotation;
+      near(Math.abs(xyzw[0] * q.x + xyzw[1] * q.y + xyzw[2] * q.z + xyzw[3] * q.w), 1, label);
+      assert.ok(surface, label);
+      if (surface.type === "patch") {
+        assert.equal(surface.outline.length, 4, label);
+        const [a, , c] = surface.outline;
+        assert.ok(a!.x < c!.x && a!.z < c!.z, label);
+        if (name === "seat" || name === "pillion")
+          near(surface.frame!.position.z, a!.z, label + " front edge");
+      } else if (surface.type === "line") {
+        assert.equal(surface.points.length, 2, label);
+        const [a, b] = surface.points;
+        assert.ok(a!.x < 0 && b!.x > 0, label);
+        near(a!.x, -b!.x, label + " midpoint");
+        if (surface.radius > 0) assert.deepEqual(holds, { turnX: { type: "open" } }, label);
+      } else assert.equal(surface.type, "point", label);
+    }
+  } finally {
+    reader.close();
+  }
+}
+
 test("stands every kind of animal level on its own four soles", () => {
   withParts(
     Object.fromEntries(Quadruped.KINDS.map((kind) => [kind, Quadruped.part({ kind })])),
     (fixture) => {
       for (const kind of Quadruped.KINDS) {
+        checkContactFrames(fixture, kind);
         const [withers, mass] = KINDS[kind];
         near(fixture.weigh(kind).mass, mass, `${kind} mass`, 1e-6 * mass);
-        for (const limb of LIMBS)
-          near(fixture.port(kind, limb).at[1], 0, `${kind} ${limb} sole`, 1e-6);
+        for (const limb of LIMBS) {
+          const foot = fixture.port(kind, limb);
+          near(foot.at[1], 0, `${kind} ${limb} sole`, 1e-6);
+          assertTriple(foot.out, [0, -1, 0], `${kind} ${limb} sole`);
+        }
+        for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
+          const stroke = fixture.port(kind, side + "Groom");
+          assertTriple(stroke.at, fixture.port(kind, side + "Flank").at, side + " coat");
+          assertTriple(stroke.out, [sign, 0, 0], side + " outward");
+          assertTriple(stroke.along, [0, 0, -1], side + " toward the tail");
+        }
         const [left, right] = [fixture.port(kind, "leftFore").at, fixture.port(kind, "rightFore").at];
         assertTriple(right, [-left[0], left[1], left[2]], `${kind} pair`);
         assert.ok(left[0] > 0, `${kind} left is on +X`);
@@ -381,7 +432,14 @@ test("offers every bone and every contact of the tack that an animal wears", () 
   withParts(parts, (fixture) => {
     for (const [id, part] of Object.entries(parts)) {
       const sites: ReadonlySet<string> = new Set(fixture.sites(id));
+      checkContactFrames(fixture, id);
       const [name, kind] = id.split("/");
+      if (name === "side") assert.ok(!sites.has("rightStirrup"), id);
+      if (name !== "bare") assert.ok(!sites.has("udder"), id);
+      if (name === "bare")
+        for (const group of Object.values(CONTACTS))
+          if (group !== CONTACTS.bare)
+            for (const contact of group) assert.ok(!sites.has(contact), contact);
       for (const contact of CONTACTS[name as keyof typeof CONTACTS])
         assert.ok(sites.has(contact), `${id} has no ${contact}`);
       for (const bone of ["hindquarters", "neck", "head", ...Body.TAIL, ...LIMBS.flatMap((limb) => Body.BONES[limb])])
@@ -411,6 +469,21 @@ test("tells the measured Huskies apart and leads one by its collar", () => {
       // The height of the back is that of the tail's base in the table.
       for (const [id, back] of [["pet", 0.5532], ["show", 0.5403], ["sled", 0.5837]] as const)
         near(fixture.port(id, "saddle").at[1], back, `${id} back`, 1e-6);
+      for (const [id, height, eyes, fore] of [
+        ["pet", 0.5692, 0.0445, 0.0991],
+        ["show", 0.5685, 0.0442, 0.1024],
+        ["sled", 0.6022, 0.0411, 0.1013],
+      ] as const) {
+        const skull = 0.0789 * height;
+        const reach = skull - fore / (2 * Math.PI);
+        const [, y, z] = fixture.port(id, "head").at;
+        for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
+          const [x, top, ahead] = fixture.port(id, side + "Ear").at;
+          near(Math.hypot(x, top - y), reach, `${id} ${side} ear depth`);
+          near(x / (top - y), sign * eyes / (2 * skull), `${id} ${side} ear bearing`);
+          near(ahead, z, `${id} ${side} ear plane`);
+        }
+      }
       const [lead, ring] = ["lead", "leadRing"].map((port) => fixture.port("sled", port).at);
       assertTriple(
         [lead![0] - ring![0], lead![1], lead![2]],
@@ -462,6 +535,9 @@ test("gives an ox its horns, the places of a roper's loop, a yoke and a pack", (
       const poll = fixture.port("ox", "poll").at;
       const horns = fixture.port("ox", "horns").at;
       assertTriple(horns, [0, poll[1] + 0.25 * 0.1693, poll[2]], "between the horns");
+      const lifted = fixture.port("ox", "horns", { head: 5 }).at;
+      near(Math.hypot(lifted[1] - poll[1], lifted[2] - poll[2]), 0.25 * 0.1693, "horn bases");
+      assert.ok(Math.abs(lifted[2] - horns[2]) > 0.001);
       const [left, right] = ["left", "right"].map((side) => fixture.port("ox", `${side}HindCannon`).at);
       assertTriple(
         fixture.port("ox", "hind").at,
@@ -493,6 +569,14 @@ test("lays a camel's humps along its back and passes a pack over them", () => {
       }),
       none: Camel.part({ humps: [] }),
       pack: Camel.part({ humps: [{ radius: 0.12, behind: 0 }], equipment: { pack: FRAME } }),
+      rear: Camel.part({
+        humps: [{ radius: 0.12, behind: -0.2 }, { radius: 0.1, behind: 0.2, rise: 0.06 }],
+        equipment: { pack: FRAME },
+      }),
+      front: Camel.part({
+        humps: [{ radius: 0.14, behind: -0.2 }, { radius: 0.1, behind: 0.2 }],
+        equipment: { pack: FRAME },
+      }),
     },
     (fixture) => {
       const moved = (id: string): number => fixture.weigh(id).centre[1] - fixture.weigh("none").centre[1];
@@ -511,6 +595,43 @@ test("lays a camel's humps along its back and passes a pack over them", () => {
         "load at the rail",
       );
       near(fixture.weigh("pack").mass, 450, "mass");
+      for (const id of ["pack", "rear", "front"]) {
+        const ref = { type: "reference", target: "part-model", id } as const;
+        const scene = requireArchetypeFixture(fixture.compiler.model.product(ref, { type: "scene" }));
+        const reader = requireArchetypeFixture(fixture.compiler.model.prepare(ref, { tables: ["extent", "mesh"], sites: [] }));
+        const span = (name: RegExp, axis: "x" | "y" | "z" = "y") => {
+          const parts = scene.parts.filter((part) => name.test(part.id)).map((part) => part.id);
+          assert.ok(parts.length > 0, String(name));
+          return archetypeExtent(reader, axis, parts);
+        };
+        near(span(/bridge/).low - span(/hump/).high, FRAME.clearance, `${id} pack clearance`);
+        // Measure the rounded shoulder from the trunk solids, independently of the fitting.
+        const radius = span(/trunk.*bar0/, "x").size / 2;
+        const shoulder = span(/trunk.*bar-?\d/).high - radius;
+        const beside = span(/trunk.*bar-?\d/, "x").high - radius;
+        for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
+          const bearing = new RegExp(`${side}Bearing.*bearing`);
+          const x = span(bearing, "x");
+          const y = span(bearing);
+          const dx = sign * (x.low + x.high) / 2 - beside;
+          const dy = (y.low + y.high) / 2 - shoulder;
+          assert.ok(dx > 0, `${id} ${side} bearing stays on its flank`);
+          // A rotated polygon's horizontal width is shorter than its diameter.
+          const radii: number[] = [];
+          for (const part of scene.parts.filter((part) => bearing.test(part.id))) {
+            const { mesh } = requireArchetypeFixture(reader.read({ type: "mesh", state: {}, part: part.id }));
+            for (let i = 0; i < mesh.positions.length; i += 3)
+              radii.push(Math.hypot(
+                mesh.positions[i]! - (x.low + x.high) / 2,
+                mesh.positions[i + 1]! - (y.low + y.high) / 2,
+              ));
+          }
+          const outer = Math.max(...radii);
+          near(outer, FRAME.railRadius, `${id} ${side} bearing radius`);
+          near(span(bearing, "z").size, FRAME.length, `${id} ${side} bearing length`);
+          near(Math.hypot(dx, Math.max(0, dy)), radius + outer, `${id} ${side} contact`);
+        }
+      }
     },
   );
 });
@@ -531,12 +652,24 @@ test("crowns a stag to the measured width and leaves a hind bare", () => {
       // Beams 0.489 m long whose tips lie 0.269 m apart climb between 0.45 and 0.5 m.
       assert.ok(top("stag") - poll("stag") > 0.45, `${top("stag") - poll("stag")}`);
       assert.ok(top("shed") - poll("shed") < 0.2, `${top("shed") - poll("shed")}`);
+      for (const head of [0, 5])
+        assertTriple(
+          fixture.port("stag", "head", { head }).at,
+          fixture.port("shed", "head", { head }).at,
+          "the crown leaves the poll on its joint",
+        );
       assert.ok(top("horned") - top("hind") > 0.3, "a hind with antlers");
       const { min, max } = fixture.extent("wide");
       near(max.x, 0.3, "half the tip width", 0.02);
       near(min.x, -max.x, "even");
     },
   );
+});
+
+test("refuses an impossible antler spread and invalid numbers of tines", () => {
+  refusePart(Deer.part({ antlerForm: { tipWidth: 1.4 } }), /perpendicular offset exceeds/);
+  for (const tines of [2.5, -1, 0x100000000])
+    refusePart(Deer.part({ antlerForm: { tines } }), /tines/);
 });
 
 test("tells coat, tail, horns and tack apart by color", () => {

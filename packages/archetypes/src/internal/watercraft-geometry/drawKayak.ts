@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMo
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { smaller } from "../authored-measures/smaller";
 import { withReference } from "../authored-measures/withReference";
 import { KAYAK_BANDS } from "./KAYAK_BANDS";
 import { KAYAK_REFERENCE } from "./KAYAK_REFERENCE";
@@ -42,12 +43,12 @@ export function drawKayak(
           reason: "The gunwale stands over the water.",
         },
         {
-          terms: { length: Math.min(aft.along, fore.along) / 2, cockpitLength: -0.5 },
+          terms: { length: scaled<never>(0.5, smaller<never>(aft.along, fore.along)), cockpitLength: -0.5 },
           minimum: 0,
           reason: "The decks close the hull ahead of the cockpit and behind it.",
         },
         {
-          terms: { beam: section.rim * section.inner, cockpitWidth: -1, coaming: -1 },
+          terms: { beam: scaled<never>(section.rim, section.inner), cockpitWidth: -1, coaming: -1 },
           minimum: 0,
           reason: "The deck runs along both sides of the cockpit.",
         },
@@ -57,7 +58,7 @@ export function drawKayak(
           reason: "The paddler reaches the seat through the cockpit.",
         },
         {
-          terms: { beam: section.flat * section.inner, seatWidth: -1 },
+          terms: { beam: scaled<never>(section.flat, section.inner), seatWidth: -1 },
           minimum: 0,
           reason: "The seat stands on the flat of the bottom.",
         },
@@ -67,7 +68,7 @@ export function drawKayak(
           reason: "The seat stands over the hull's bottom.",
         },
         {
-          terms: { cockpitLength: cockpit.straight / 2, seatAstern: -1, seatDepth: -0.5 },
+          terms: { cockpitLength: scaled<never>(0.5, cockpit.straight), seatAstern: -1, seatDepth: -0.5 },
           minimum: 0,
           reason: "The seat stands inside the cockpit.",
         },

@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypeGarmentClosure {
 
   /** Join the free ends at one knot. */
   export function tie(params: D.IClosure): G.IPart {
-    return declarePairs({ id: params.id, pairs: [params] }, true);
+    return { closures: [params] };
   }
 
   export function hardware(params: IHardware): G.IPart {

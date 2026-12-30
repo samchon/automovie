@@ -15,6 +15,7 @@ import { roundPart } from "../device-parts/roundPart";
 import { ROLLATOR_BUILD } from "./ROLLATOR_BUILD";
 import { ROLLATOR_COLORS } from "./ROLLATOR_COLORS";
 import { ROLLATOR_UNITS } from "./ROLLATOR_UNITS";
+import { rollatorFits } from "./rollatorFits";
 
 type Dimension = AutoMovieArchetypeWalker.RollatorDimension;
 
@@ -54,7 +55,7 @@ export function createRollatorArchetype(
   AutoMovieArchetypeWalker.RollatorAffordance,
   Dimension
 > {
-  const { build, colors: stated, ...sizes } = params;
+  const { build, colors: stated, id, location, variant, ...sizes } = params;
   const made = { ...ROLLATOR_BUILD, ...build };
   const { grip: gripWidth, rod, lever, rim, trail } = made;
   const colors = { ...ROLLATOR_COLORS, ...stated };
@@ -67,7 +68,7 @@ export function createRollatorArchetype(
   const seatDepth = quantity<Dimension>("seatDepth");
   const gripLength = quantity<Dimension>("gripLength");
   const radius = scaled(0.5, diameter);
-  const thin = scaled(rod / 2, diameter);
+  const thin = scaled(rod, radius);
   const wheelRadius = scaled(0.5, wheelDiameter);
   // The wheels' inner faces, and the frame tubes a little inside them.
   const wheelX = difference(scaled(0.5, width), wheelWidth);
@@ -82,7 +83,7 @@ export function createRollatorArchetype(
   const crownTop = sum(crownY, crownRise);
   const yokeY = sum(crownY, scaled(0.5, crownRise));
   // A grip's top stands at the handle height.
-  const gripRadius = scaled(gripWidth / 2, diameter);
+  const gripRadius = scaled(gripWidth, radius);
   const gripY = difference(quantity<Dimension>("height"), gripRadius);
   const leverY = difference(gripY, scaled(lever.drop, diameter));
   const leverZ = difference(backZ, scaled(made.leverBehind, diameter));
@@ -102,37 +103,10 @@ export function createRollatorArchetype(
   );
   return {
     type: "model",
-    location: params.location,
-    id: params.id ?? "rollator",
-    name: "rollator",
-    draw: authoredDraw<Dimension>("rollator", ROLLATOR_UNITS, sizes, seed, [
-      {
-        // A whole tube of air is left between the levers and the seat's rails.
-        terms: {
-          height: 1,
-          seatHeight: -1,
-          diameter: -(gripWidth / 2 + lever.drop + rod / 2 + 1),
-        },
-        minimum: 0,
-        reason: "The grips stand above the seat and the brake levers.",
-      },
-      {
-        // The front leg stands on its fork's crown.
-        terms: { seatHeight: 1, wheelDiameter: -1, diameter: -(rod / 2 + made.crownRise) },
-        minimum: 0,
-        reason: "The wheels turn under the seat.",
-      },
-      {
-        terms: { depth: 1, wheelDiameter: -1, seatDepth: -1, diameter: -made.seatAhead },
-        minimum: 0,
-        reason: "The seat fits between the axles.",
-      },
-      {
-        terms: { width: 1, wheelWidth: -2, diameter: -(2 * made.inset + 1) },
-        minimum: 0,
-        reason: "The two side frames do not meet.",
-      },
-    ]),
+    location,
+    id: id ?? variant,
+    name: variant,
+    draw: authoredDraw<Dimension>(variant, ROLLATOR_UNITS, sizes, seed, rollatorFits(made)),
     stands: true,
     parts: [
       ...SIDES.flatMap(({ side, grip, sign }) => {
@@ -155,7 +129,7 @@ export function createRollatorArchetype(
             metal,
             false,
           ),
-          roundPart<Dimension>(`crown${side}`, scaled(made.crown / 2, diameter), crownRise, colors.crowns),
+          roundPart<Dimension>(`crown${side}`, scaled(made.crown, radius), crownRise, colors.crowns),
           rodPart<Dimension>(
             `yoke${side}`,
             thin,
@@ -262,7 +236,7 @@ export function createRollatorArchetype(
       },
       {
         parts: [`fork${side}`, `crown${side}`, `yoke${side}`, `arm${side}`, `front${side}WheelAxle`],
-        depth: scaled(made.crown / 2, diameter),
+        depth: scaled(made.crown, radius),
       },
     ]),
     connections: [
@@ -296,7 +270,7 @@ export function createRollatorArchetype(
         placeAt<Dimension>(
           `${id}Rim`,
           {
-            x: scaled(sign, sum(wheelX, scaled((1 - made.rimWidth) / 2, wheelWidth))),
+            x: scaled(sign, sum(wheelX, scaled(difference<Dimension>(1, made.rimWidth), scaled(0.5, wheelWidth)))),
             y: wheelRadius,
             z,
           },
@@ -377,18 +351,41 @@ export function createRollatorArchetype(
         aperture: scaled<Dimension>(gripWidth, diameter),
         length: gripLength,
       })),
+      ...SIDES.map(({ brake, side }) => ({
+        id: `${brake}Push` as const,
+        surface: { type: "point" as const },
+        at: {
+          part: `lever${side}`,
+          align: { y: "max" as const },
+          axes: "model" as const,
+          offset: { y: scaled(-1, thin), z: scaled(2, thin) },
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        rides: brake,
+      })),
       {
         id: "seat",
         at: {
           part: "seat",
-          align: { y: "max" },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          align: { y: "max", z: "min" },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: -1, y: 0, z: 0 } },
         },
         width: seatWidth,
         depth: seatDepth,
+        holds: {},
+        surface: {
+          type: "rectangle",
+          width: seatWidth,
+          depth: seatDepth,
+          frame: {
+            position: { x: 0, y: 0, z: scaled<Dimension>(-0.5, seatDepth) },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+        },
       },
       {
         id: "tip",
+        surface: { type: "point" },
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
     ]),
@@ -414,6 +411,7 @@ export function createRollatorArchetype(
         [
           ["leftGrip", "rightGrip"],
           ["leftBrakeLever", "rightBrakeLever"],
+          ["leftBrakeLeverPush", "rightBrakeLeverPush"],
           ["frontLeftSwivel", "frontRightSwivel"],
           ["frontLeftWheelSpin", "frontRightWheelSpin"],
           ["rearLeftWheelSpin", "rearRightWheelSpin"],

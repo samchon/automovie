@@ -2,9 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { LONG_TOOL_INPUTS } from "../../../executable/cases/internal/LONG_TOOL_INPUTS";
-import { publishedSize } from "../../../internal/authored-measures/publishedSize";
 import { ATLATL_SPUR } from "../../../internal/hand-tool-geometry/ATLATL_SPUR";
-import { THROWERS_BANDS } from "../../../internal/handheld-accessories/THROWERS_BANDS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
@@ -57,8 +55,8 @@ describe("AutoMovieArchetypeStageAtlatl", (): void => {
       const spurParts = scene.parts
         .map(({ id }) => id)
         .filter((id) => id === "spur" || id.startsWith("spur:"));
-      const length: number = publishedSize(THROWERS_BANDS.atlatl.length!);
-      const spurSetback: number = publishedSize(THROWERS_BANDS.atlatl.spurSetback!);
+      const length: number = 0.6604;
+      const spurSetback: number = 0.0762;
       const spurLength: number = ATLATL_SPUR.spurLength;
       const thickness: number = ATLATL_DIMS.thickness;
       const spur = affordances.find(({ id }) => id === "spur");
@@ -90,7 +88,21 @@ describe("AutoMovieArchetypeStageAtlatl", (): void => {
       assert.ok(typeof shape === "object" && "type" in shape && shape.type === "extrusion");
       const first = shape.outer[0];
       assert.ok(first && "y" in first);
-      assert.ok(Math.abs((first.y as number) - 0.5 * ATLATL_SPUR.spurLength) <= 1e-12);
+      assert.deepEqual(first.y, { operator: "*", left: 0.5, right: ATLATL_SPUR.spurLength });
+      const source = { type: "reference", target: "part-model", id: "atlatl" } as const;
+      const scene = requireArchetypeFixture(fixture.compiler.model.product(source, { type: "scene" }));
+      const reader = requireArchetypeFixture(
+        fixture.compiler.model.prepare(source, { tables: ["mesh"], sites: [] }),
+      );
+      const shoulder = 0.6604 - 0.0762 + 0.5 * ATLATL_SPUR.spurLength;
+      assert.ok(scene.parts.some(({ id }) => {
+        if (!id.startsWith("spur:")) return false;
+        const { positions } = requireArchetypeFixture(
+          reader.read({ type: "mesh", part: id, state: {} }),
+        ).mesh;
+        return positions.some((value, index) =>
+          index % 3 === 1 && Math.abs(value - shoulder) <= 1e-12);
+      }), "the undercut reaches the stated station");
       assert.ok(fixture.weigh("atlatl").mass > 0);
     } finally {
       fixture.close();

@@ -16,6 +16,7 @@ import { tellFreed } from "../finding-placing/tellFreed";
 import { tellLedJoints } from "../finding-placing/tellLedJoints";
 import { rigidFrame } from "../frame-moving/rigidFrame";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
+import { bodiesRead } from "../frame-owners/bodiesRead";
 import { movesFrame } from "../frame-owners/movesFrame";
 import { movesIn } from "../frame-owners/movesIn";
 import { releaseJoints } from "../joint-keeping/releaseJoints";
@@ -27,6 +28,7 @@ import { reachOf } from "../mass-leading/reachOf";
 import { freeSpans } from "../root-carrying/freeSpans";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
 import { statementInterval } from "../schedule-setting/statementInterval";
+import { heldFrames } from "../solve-order/heldFrames";
 import type { ILooseRequest } from "./ILooseRequest";
 import { contactsOfLoose } from "./contactsOfLoose";
 import { drawnReach } from "./drawnReach";
@@ -175,6 +177,25 @@ export function groupLoose(
       case "set":
       case "shape":
         break;
+    }
+  }
+
+  // A goal may finish before the body it reads even comes free. Keep
+  // those references by their own moment, including inside an offset.
+  const later = new Map<number, Map<number, Set<number>>>();
+  for (const { number, resolved } of readerStatements) {
+    if (resolved.statement.type !== "goal" || resolved.from < 0) continue;
+    for (const { moment, of } of timed.reads.statements[number]!.values) {
+      const at = seconds[moment]!;
+      if (of.type !== "frame" || at === Infinity || at <= seconds[resolved.from]!) continue;
+      for (const frame of heldFrames(resolved.frames[of.frame]!, moment))
+        for (const body of bodiesRead(staging, frame)) {
+          const moments = later.get(number) ?? new Map<number, Set<number>>();
+          const bodies = moments.get(moment) ?? new Set<number>();
+          bodies.add(body);
+          moments.set(moment, bodies);
+          later.set(number, moments);
+        }
     }
   }
 
@@ -393,10 +414,24 @@ export function groupLoose(
       { frames },
     ) => frames.flatMap(bodiesOfFrame));
     const readers: number[] = [];
-    for (const { number, resolved } of readerStatements)
-      if (reads(resolved, own)) readers.push(number);
+    const held: { statement: number; moment: number }[] = [];
+    for (const { number, resolved } of readerStatements) {
+      const before = held.length;
+      for (const [moment, bodies] of later.get(number) ?? []) {
+        const at = seconds[moment]!;
+        if (own.some(({ part, from, to }) => part.loose === null && bodies.has(part.body) &&
+          seconds[from]! < at && at <= seconds[to]!))
+          held.push({ statement: number, moment });
+      }
+      if (!reads(resolved, own)) continue;
+      // A frame on the same body can also be read live. Keep both edges
+      // only when something besides the later frame needs this run now.
+      if (before === held.length || own.some((one) =>
+        resolved.frames.some((frame) => movesFrame(staging, frame, moving.get(one)!))))
+        readers.push(number);
+    }
     const readerBodies: ReadonlySet<number> = new Set(
-      readers.flatMap((number) =>
+      [...readers, ...held.map(({ statement }) => statement)].flatMap((number) =>
         timed.reads.statements[number]!.may.map(({ body }) => body),
       ),
     );
@@ -462,6 +497,7 @@ export function groupLoose(
         members: own,
         leaders: Int32Array.from(waits.filter(isLed)).sort(),
         readers: Int32Array.from(readers),
+        ...(held.length > 0 && { held }),
         from,
         to,
       },

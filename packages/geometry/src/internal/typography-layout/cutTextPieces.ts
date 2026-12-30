@@ -1,24 +1,32 @@
 /** Cut a paragraph into the pieces no line may part. */
 export function cutTextPieces(paragraph: string): string[] {
-  const words: Set<number> = new Set(
-    [...WORDS.segment(paragraph)].map(
-      ({ index }: Intl.SegmentData): number => index,
-    ),
-  );
+  let words: Set<number> | undefined;
   const pieces: string[] = [];
   let piece: string = "";
   let before: Kind | null = null;
   for (const { segment, index } of GRAPHEMES.segment(paragraph)) {
     const after: Kind = kindOf(segment);
-    if (before !== null && mayBreak(before, after, words.has(index))) {
-      pieces.push(piece);
-      piece = "";
+    if (before !== null) {
+      const canBreak: boolean =
+        before === "dictionary" && after === "dictionary"
+          ? (words ??= wordStarts(paragraph)).has(index)
+          : mayBreakNonDictionary(before, after);
+      if (canBreak) {
+        pieces.push(piece);
+        piece = "";
+      }
     }
     piece += segment;
     before = after;
   }
   if (piece !== "") pieces.push(piece);
   return pieces;
+}
+
+function wordStarts(paragraph: string): Set<number> {
+  const starts: Set<number> = new Set();
+  for (const { index } of WORDS.segment(paragraph)) starts.add(index);
+  return starts;
 }
 
 type Kind =
@@ -37,12 +45,11 @@ type Kind =
   | "small"
   | "space";
 
-function mayBreak(before: Kind, after: Kind, word: boolean): boolean {
+function mayBreakNonDictionary(before: Kind, after: Kind): boolean {
   if (after === "space") return false;
   if (before === "break") return true;
   if (before === "glue" || after === "glue")
-    return before === "space" &&
-    after !== "glue";
+    return before === "space" && after !== "glue";
   if (
     after === "close" ||
     after === "parenthesis" ||
@@ -55,7 +62,6 @@ function mayBreak(before: Kind, after: Kind, word: boolean): boolean {
   if (before === "quote" || after === "quote") return false;
   if (after === "small" || after === "hyphen") return false;
   if (before === "hyphen") return after !== "number";
-  if (before === "dictionary" && after === "dictionary") return word;
   if (
     before === "ideograph" ||
     after === "ideograph" ||
@@ -67,8 +73,13 @@ function mayBreak(before: Kind, after: Kind, word: boolean): boolean {
 }
 
 function kindOf(segment: string): Kind {
-  return KINDS.find(([, pattern]: readonly [Kind, RegExp]): boolean => pattern.test(segment))?.[0] ??
-    "letter";
+  const code: number = segment.charCodeAt(0);
+  if (code < 0x80) return ASCII_KINDS[code]!;
+  for (let i: number = 0; i < KINDS.length; ++i) {
+    const entry = KINDS[i]!;
+    if (entry[1].test(segment)) return entry[0];
+  }
+  return "letter";
 }
 
 /** The first pattern that a character meets gives its kind. */
@@ -97,6 +108,15 @@ const KINDS: readonly (readonly [Kind, RegExp])[] = [
     /^[\p{Ideographic}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Bopomofo}\p{Script=Yi}\p{Extended_Pictographic}\p{Regional_Indicator}\u3000-\u303F\uFF02-\uFF5A]/u,
   ],
 ];
+
+/** Precomputed ASCII kind table matching {@link KINDS} exactly for `0x00..0x7F`. */
+const ASCII_KINDS: readonly Kind[] = Array.from({ length: 128 }, (_, code): Kind => {
+  const ch: string = String.fromCharCode(code);
+  for (let i: number = 0; i < KINDS.length; ++i) {
+    if (KINDS[i]![1].test(ch)) return KINDS[i]![0];
+  }
+  return "letter";
+});
 
 const GRAPHEMES: Intl.Segmenter = new Intl.Segmenter("und", {
   granularity: "grapheme",

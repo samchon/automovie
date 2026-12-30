@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypePoolWater } from "../../models/sport/field/AutoMovieArchetypePoolWater";
+import { MEASURE as M } from "../authored-measures/MEASURE";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { COURT_COLORS } from "../field-and-court/COURT_COLORS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -31,7 +32,7 @@ export function declarePoolWaterPart(
             roughness: 0.42,
             weight: { type: "drawing" },
             shape: { type: "box", width, height: SURFACE_THICKNESS, depth: length },
-            at: [0, -0.5 * SURFACE_THICKNESS, 0],
+            at: [0, M.times(-0.5, SURFACE_THICKNESS), 0],
             drawing: APPARATUS_DRESSES.sheetY,
           },
         },

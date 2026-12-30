@@ -46,14 +46,15 @@ describe("AutoMovieArchetypeSeat", (): void => {
   test("stands a column on as many spokes as its form states", (): void => {
     const { office } = AutoMovieArchetypeSeat.FORMS;
     assert.ok(office.base === "column");
-    for (const spokes of [4, 5]) {
-      const fixture = openPartFixture({
-        seat: AutoMovieArchetypeSeat.part({
-          ...AutoMovieArchetypeSeat.REFERENCE.office,
-          form: { ...office, spokes },
-          mass: 14,
-        }),
+    const sizes: number[] = [];
+    for (const spokes of [4, 5, 8]) {
+      const seat = AutoMovieArchetypeSeat.part({
+        ...AutoMovieArchetypeSeat.REFERENCE.office,
+        form: { ...office, spokes },
+        mass: 14,
       });
+      sizes.push(Object.keys(seat.uses).length);
+      const fixture = openPartFixture({ seat });
       try {
         const appearance = requireArchetypeFixture(fixture.compiler.parts.appearance("seat"));
         for (const piece of ["spoke", "caster"]) {
@@ -65,10 +66,12 @@ describe("AutoMovieArchetypeSeat", (): void => {
           );
           assert.equal(matching.size, spokes, `${piece} count`);
         }
+        assert.ok(Math.abs(fixture.extent("seat").min.y) < 1e-9);
       } finally {
         fixture.close();
       }
     }
+    assert.equal(sizes[2], sizes[0], "doubling spokes must reuse the declared spoke and caster");
   });
 });
 

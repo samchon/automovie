@@ -1,15 +1,13 @@
-import { builtCount } from "../../authored-measures/builtCount";
 import type { IPartSolid } from "./IPartSolid";
 import type { ISpokedWheelForm } from "./ISpokedWheelForm";
 import type { PartFinish } from "./PartFinish";
 import type { PartMeasure } from "./PartMeasure";
 import type { PartPoint } from "./PartPoint";
+import { barSolid } from "./barSolid";
 import { facing } from "./facing";
 import { minus } from "./minus";
 import { plus } from "./plus";
-import { product } from "./product";
 import { spokeCount } from "./spokeCount";
-import { tilted } from "./tilted";
 import { times } from "./times";
 import { tubeSolid } from "./tubeSolid";
 
@@ -45,26 +43,15 @@ export function spokedWheel(
     const at: PartPoint = axis === "x" ? [plus(x, back), y, z] : [x, y, plus(z, back)];
     return tubeSolid(materials[of], [outer, inner], length, at, { ...finish(of), turn });
   };
-  const spokes: number = builtCount(build.spokes, spokeCount(build.spokes).least);
-  const spoke = (order: number): IPartSolid => {
-    const angle: number = (360 * order) / spokes;
-    const up: PartMeasure = plus(y, product(build.hub, { function: "cos", of: angle }));
-    // About `x` a spoke leans ahead, and about `z` toward `-x`.
-    const aside: PartMeasure = product(build.hub, { function: "sin", of: angle });
-    return tubeSolid(
-      materials.spoke,
-      [build.spoke, 0],
-      minus(well, build.hub),
-      axis === "x" ? [x, up, plus(z, aside)] : [minus(x, aside), up, z],
-      { ...finish("spoke"), turn: tilted(axis, angle) },
-    );
-  };
   return {
     tyre: ring("tyre", radius, seat, build.width),
     rim: ring("rim", seat, well, build.width),
     hub: ring("rim", build.hub, build.axle, build.hubLength),
-    ...Object.fromEntries(
-      Array.from({ length: spokes }, (_, order) => [`spoke${order}`, spoke(order)]),
-    ),
+    spoke: {
+      ...barSolid(materials.spoke, [build.spoke, 0], [build.hub, 0, 0], [well, 0, 0], finish("spoke")),
+      at: centre,
+      turn: facing(axis === "x" ? "+x" : "+z", "+y"),
+      course: { shape: { type: "circle" }, count: build.spokes, least: spokeCount(build.spokes).least, first: 0 },
+    },
   };
 }

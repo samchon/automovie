@@ -29,6 +29,7 @@ export { prepareJointValues } from "../internal/rig-pose/prepareJointValues";
 export { prepareRigFollowing } from "../internal/rig-pose/prepareRigFollowing";
 export { prepareRigNumbers } from "../internal/rig-pose/prepareRigNumbers";
 export { prepareRigPoser } from "../internal/rig-pose/prepareRigPoser";
+export { prepareSharedWeights } from "../internal/rig-pose/prepareSharedWeights";
 export { prepareShapeWeights } from "../internal/rig-pose/prepareShapeWeights";
 export { prepareWholeRig } from "../internal/rig-pose/prepareWholeRig";
 export { readAxisTurns } from "../internal/rig-pose/readAxisTurns";

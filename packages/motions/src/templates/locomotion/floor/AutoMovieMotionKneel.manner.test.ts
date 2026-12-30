@@ -5,6 +5,7 @@ import { during } from "../../../internal/statement/during";
 import { onPart } from "../../../internal/statement/onPart";
 import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { checkVaried } from "../../../internal/test/staging/checkVaried";
 import { drawActs } from "../../../internal/test/staging/drawActs";
@@ -17,9 +18,9 @@ useStageCompiler();
 
 const { actOf, aside, secondOf, span } = checkVaried;
 
-const crouch = (who: checkVaried.Who, seconds: AutoMovieMotionKneel.ICrouch["seconds"]) =>
+const crouch = (who: checkVaried.Who, seconds: AutoMovieMotionKneel.ICrouch["seconds"], stop?: Pick<AutoMovieMotionKneel.ICrouch, "until">) =>
   AutoMovieMotionKneel.crouch({
-    id: actOf(who), from: STAGE_START, body: who, ground: onPart("ground", "top"), low: "half", braced: false, seconds,
+    ...stop, id: actOf(who), from: STAGE_START, body: who, ground: onPart("ground", "top"), still: 0.3, low: "half", braced: false, seconds,
   });
 
 describe("Crouching under a manner", (): void => {
@@ -37,8 +38,11 @@ describe("Crouching under a manner", (): void => {
         holds: span(0.3, "lowest", "kept"),
         rises: span(0.6, "kept", "stood"),
       },
-      act: (who, seconds) => [crouch(who, seconds)],
+      cut: ["still", "lowest"],
+      act: (who, seconds, stop) => [crouch(who, seconds, stop)],
       holds: (played, who) => {
+        const joins = ["still", "lowest", "kept", "stood"].map((beat) => actOf(who) + "/" + beat);
+        assertActJoins(played, who, [null, "leftHeel", "rightHeel", "leftToePads", "rightToePads"], joins);
         const restY = played.frame(who, null, 0).position.y;
         const lowest = secondOf(played, who, "lowest");
         const kept = secondOf(played, who, "kept");

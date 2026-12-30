@@ -1,6 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCane } from "../../models/props/equipment/AutoMovieArchetypeCane";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { CANE_COLORS } from "./CANE_COLORS";
 import { drawMobilityAid } from "./drawMobilityAid";
@@ -17,18 +20,13 @@ export function createCaneArchetype(
   AutoMovieArchetypeCane.Dimension
 > {
   const colors = { ...CANE_COLORS, ...params.colors };
-  const height = { dimension: "height" } as const;
-  const diameter = { dimension: "diameter" } as const;
-  const mass = { dimension: "mass" } as const;
-  const handleLength = { dimension: "handleLength" } as const;
-  const handleDiameter = { dimension: "handleDiameter" } as const;
-  const radius = { operator: "*", left: 0.5, right: diameter } as const;
-  const gripRadius = {
-    operator: "*",
-    left: 0.5,
-    right: handleDiameter,
-  } as const;
-  const shaft = { operator: "-", left: height, right: gripRadius } as const;
+  const size = quantity<AutoMovieArchetypeCane.Dimension>;
+  const diameter = size("diameter");
+  const handleLength = size("handleLength");
+  const handleDiameter = size("handleDiameter");
+  const radius = scaled(0.5, diameter);
+  const gripRadius = scaled(0.5, handleDiameter);
+  const shaft = difference(size("height"), gripRadius);
   return {
     type: "model",
     id: params.id ?? "mobilityAid",
@@ -54,12 +52,12 @@ export function createCaneArchetype(
           from: {
             part: "shaft",
             align: { y: "max" },
-            offset: { z: { operator: "*", left: -0.5, right: diameter } },
+            offset: { z: scaled(-1, radius) },
           },
           to: {
             part: "shaft",
             align: { y: "max" },
-            offset: { z: { operator: "-", left: handleLength, right: radius } },
+            offset: { z: difference(handleLength, radius) },
           },
         },
         color: colors.handle,
@@ -82,8 +80,9 @@ export function createCaneArchetype(
       {
         id: "tip",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
+        radius,
       },
     ]),
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: { mass: size("mass"), material: "composite", acoustic: "metal" },
   };
 }

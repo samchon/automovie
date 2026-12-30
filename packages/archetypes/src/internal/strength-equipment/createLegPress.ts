@@ -288,7 +288,7 @@ export function createLegPress(
         {
           id: foot,
           at: {
-            part: "foot-plate", align: { z: "min" }, offset: { x: scaled(side * 0.25, q("plateWidth")) },
+            part: "foot-plate", align: { z: "min" }, offset: { x: scaled(scaled<never>(side, 0.25), q("plateWidth")) },
             facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
           },
           width: halfPlate, depth: q("plateHeight"), rides: "press",

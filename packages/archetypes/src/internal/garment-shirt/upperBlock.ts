@@ -27,15 +27,15 @@ export function upperBlock<T extends Pick<Shirt.IDraft, "hemBand" | "hemFabric">
   } = declare(cut, attachedWaist);
   const edge: string = attachedWaist ? "waist" : "hem";
   // An open facing reaches the hem even when the other panels have separate bands.
-  const pieces: Set<string> = new Set(part.pieces.map((piece) => piece.id));
+  const pieces: Map<string, D.IPiece> = new Map(part.pieces.map((piece) => [piece.id, piece]));
   const ports: Record<string, G.IPort> = {};
   for (const quarter of G.QUARTERS) {
-    const panels: string[] = PANELS[quarter].map((panel) =>
-      pieces.has(`${panel}.hem`) ? `${panel}.hem` : panel,
+    const edges = PANELS[quarter].map((panel) =>
+      G.panel(pieces.get(`${panel}.hem`) ?? pieces.get(panel)!).ports[edge]!,
     );
     ports[`${edge}.${quarter}`] = {
-      spans: panels.map((panel) => ({ panel, edge, from: 0, to: 1 })),
-      runs: panels.map((piece) => ({ piece, run: edge })),
+      spans: edges.flatMap((port) => port.spans),
+      runs: edges.flatMap((port) => port.runs),
     };
   }
   return id === undefined ? { ...part, ports } : G.block({ id, part, ports });

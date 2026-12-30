@@ -81,6 +81,7 @@ export function prepareFluidLaw(
     });
   }
 
+  const flowScratch: IFlowPoint[] = [];
   /** The share of a solid that the fluids before this one leave. */
   function leave(
     solid: IFlowSolid,
@@ -93,7 +94,7 @@ export function prepareFluidLaw(
       if (rest === 0) break;
       if (!reached.has(solid)) continue;
       rest -= ends
-        ? Math.min(rest, readShare(readFlowPoints(solid, links[body], second, frame, surface, width)))
+        ? Math.min(rest, readShare(readFlowPoints(solid, links[body], second, frame, surface, width, flowScratch)))
         : rest;
     }
     return rest;
@@ -157,6 +158,7 @@ export function prepareFluidLaw(
           other,
           surface,
           width,
+          flowScratch,
         );
         let lowest: number = Infinity;
         let highest: number = -Infinity;
@@ -206,7 +208,7 @@ export function prepareFluidLaw(
         const middle: [number, number, number] = readPoint(frame, 0, centre);
         const known: IAutoMovieRigFlow = stated[link].flow ?? {};
         const points: readonly IFlowPoint[] = bounded
-          ? readFlowPoints(solid, frames, second, carrier, own, width)
+          ? readFlowPoints(solid, frames, second, carrier, own, width, flowScratch)
           : [];
         const wet: number = bounded ? readShare(points) : 1;
         if (wet === 0) continue;

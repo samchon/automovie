@@ -34,10 +34,20 @@ export function reviseFields(
       ++kept;
       continue;
     }
+    let token: object | undefined;
     let digest: string | undefined;
+    let source: unknown = value;
     fields.set(name, {
+      get token(): object {
+        return token ??= {};
+      },
       get digest(): string {
-        if (digest === undefined) digest = Plain.digestPlainContent(value);
+        if (digest === undefined) {
+          digest = Plain.digestPlainContent(source);
+          // An edge can outlive its snapshot. Only the digest and the
+          // identity of the field are needed after the first comparison.
+          source = undefined;
+        }
         return digest;
       },
     });

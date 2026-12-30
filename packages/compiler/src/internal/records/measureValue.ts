@@ -67,6 +67,9 @@ export function measureValue(
   let elsewhere: number = 0;
   let depth: number = 0;
   const settled: boolean = options?.settled === true;
+  // Plain records can be frozen. Maps and binary storage stay writable
+  // even when frozen, and an unsettled provider may keep another alias.
+  const copyMutable: boolean = detach || (snapshot && !settled);
   /** Whether the walk is inside a part that is kept as it stands, all the way down. */
   let verified: boolean = settled;
   /** Whether an empty slot of an ordinary list could read something. Asked once, at the first list. */
@@ -99,7 +102,7 @@ export function measureValue(
     const kept: IKept | undefined = store.kept.get(item);
     if (kept) {
       ++elsewhere;
-      includeKept(item, kept, owners, walked);
+      includeKept(item, kept, owners);
       settle(item);
       return item;
     }
@@ -119,7 +122,7 @@ export function measureValue(
         owners.set(owner, held.bytes);
         // A view that was a whole answer has a charge of its own beside its buffer.
         const prior = store.kept.get(previous);
-        if (prior) includeKept(previous, prior, owners, walked);
+        if (prior) includeKept(previous, prior, owners);
         // A matched list holds numbers alone and is frozen.
         if (isMutable(previous)) ++mutable;
         return previous;
@@ -208,7 +211,7 @@ export function measureValue(
 
   function visitBinary(item: ArrayBuffer | ArrayBufferView): unknown {
     const whole: boolean =
-      !detach &&
+      !copyMutable &&
       (!ArrayBuffer.isView(item) ||
         (item.buffer instanceof ArrayBuffer &&
           item.byteLength === item.buffer.byteLength));
@@ -294,13 +297,13 @@ export function measureValue(
   function visitMap(
     item: ReadonlyMap<unknown, unknown>,
   ): ReadonlyMap<unknown, unknown> {
-    if (item.size === 0) return detach ? new Map() : item;
+    if (item.size === 0) return copyMutable ? new Map() : item;
     const keys: unknown[] = [...item.keys()];
-    const sorted: unknown[] = detach
+    const sorted: unknown[] = copyMutable
       ? keys.sort(Plain.comparePlainKeys)
       : keys.slice().sort(Plain.comparePlainKeys);
     const own: Map<unknown, unknown> = new Map();
-    let same: boolean = !detach;
+    let same: boolean = !copyMutable;
     for (let i: number = 0; i < sorted.length; ++i) {
       const key: unknown = sorted[i];
       const part: unknown = item.get(key);

@@ -12,7 +12,12 @@ export namespace AutoMovieArchetypeShell {
     readonly publish?: Pick<IAutoMoviePartAssembly, "ports" | "controls" | "sites" | "bands" | "totalKg" | "rig">;
   }
 
-  /** Walls and detachable covers on a spine, with optional seams between their boundaries. */
+  /**
+   * Mount the selected panels and join their drawn boundaries at the stated seams.
+   *
+   * Use a panel choice to omit a cover at assembly. For pickup or release during
+   * playback, publish its socket and attach a separate cover in the scene.
+   */
   export function part(input: IInput): IAutoMoviePartAssembly {
     return declareShellPart(input);
   }

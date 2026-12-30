@@ -95,7 +95,7 @@ export namespace IHumanLimbForm {
      */
     readonly section?: "waist" | "chest" | "forearm" | "hip";
     /** Independent calipers in local side, front order. The palm turns the wrist axes. */
-    readonly calipers?: readonly ["thumbBreadth" | "heelBreadth" | "ballBreadth" | "bimalleolarBreadth" | "elbowSkinBreadth"] |
+    readonly calipers?: readonly ["thumbBreadth" | "heelBreadth" | "ballBreadth" | "knuckleBreadth" | "bimalleolarBreadth" | "elbowSkinBreadth"] |
       readonly ["hipBreadth", "buttockDepth"] | readonly ["wristSkinBreadth", "wristDepth"] | readonly ["wristDepth", "wristSkinBreadth"];
     /**
      * From the bone back to the skin without its swellings. The sections of a sharp

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelBend,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelJointTravel,
 } from "@automovie/interface";
 
 /**
@@ -8,7 +9,7 @@ import type {
  * an arch that widens over a head, a pin whose prongs part, a tuft that is pressed.
  *
  * @param bent The channel's name, the part, the direction in its own axes that it
- *   bends about, how far the place that moves the most goes in metres, the length that
+ *   bends about, the greatest sag in metres or the stop of a carried point, the length that
  *   bends, where on the part that length starts, what is held, what goes along,
  *   whether it bends to the other side as well, down to a share of -1, and a part of the
  *   same shape that lies on it as a coat and bends alike.
@@ -18,21 +19,23 @@ export function bentByShare<D extends string>(bent: {
   readonly name: string;
   readonly part: string;
   readonly about: IAutoMovieModelBend["about"];
-  readonly sag: number | undefined;
   readonly length: IAutoMovieModelDeclaration.IBind<number, D>;
   readonly start?: IAutoMovieModelDeclaration.IBind<number, D>;
   readonly held: NonNullable<IAutoMovieModelBend["held"]>;
   readonly carries?: readonly string[];
   readonly bothWays?: true;
   readonly coat?: string;
-}): Pick<IAutoMovieModelDeclaration<never, D>, "bends" | "rig"> {
-  const { name, part, about, sag, length, start, held, carries, bothWays, coat } = bent;
-  if (sag === undefined) return {};
+} & (
+  | { readonly sag: number | undefined; readonly stop?: never }
+  | { readonly sag?: never; readonly stop: IAutoMovieModelDeclaration.IBind<IAutoMovieModelJointTravel.IEnd, D> | undefined }
+)): Pick<IAutoMovieModelDeclaration<never, D>, "bends" | "rig"> {
+  const { name, part, about, sag, stop, length, start, held, carries, bothWays, coat } = bent;
+  if (sag === undefined && stop === undefined) return {};
   const course: Omit<IAutoMovieModelDeclaration.INode<IAutoMovieModelBend, D>, "id" | "part"> = {
     ...(start === undefined ? {} : { start, length }),
     about,
-    sag,
-    longest: { operator: "*", left: 1 / (1 << HALVINGS), right: length },
+    ...(stop === undefined ? { sag } : { stop }),
+    longest: { operator: "/", left: length, right: 8 },
     halvings: HALVINGS,
     held,
     by: { coordinate: { of: name }, full: 1 },

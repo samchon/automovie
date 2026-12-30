@@ -4,9 +4,6 @@ import { pointAgainst } from "../animal-parts/pointAgainst";
 import { turnAgainst } from "../animal-parts/turnAgainst";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
-import { PART_FRAMES } from "../part-templates/PART_FRAMES";
-import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
-import { composedTurn } from "../part-templates/composedTurn";
 import { splayedFrame } from "../part-templates/splayedFrame";
 import type { ITackBearer } from "./ITackBearer";
 import { placeOnBone } from "./placeOnBone";
@@ -15,8 +12,8 @@ import { placeOnBone } from "./placeOnBone";
  * A lead rope as the run that a handler holds beside the head on the animal's left, up toward
  * the halter's ring.
  *
- * The held run stays with the trunk and the ring goes with the head. A part has no rope, so
- * what lies between the two is staged between the sites `lead` and `leadRing`.
+ * The held run stays with the trunk and the ring goes with the head. The two sites
+ * `lead` and `leadRing` are the endpoints for staging the rope.
  */
 export function declareLeadFitting(
   { figure, fit }: ITackBearer,
@@ -27,22 +24,23 @@ export function declareLeadFitting(
   const halter: IStandingBodies.Point = [M.times(ring.x, withers), 0, M.times(ring.z, withers)];
   const [x, y, z] = pointAgainst(head.lean, halter);
   // The rope's way from the hand to the ring, which lies above it.
-  const [dx, dy, dz] = [M.less(halter[0], hand.x), -hand.y, M.less(halter[2], hand.z)];
-  const upright: IStandingBodies.Measure = M.root(M.plus(dy * dy, M.times(dz, dz)));
+  const [dx, dy, dz] = [M.less(halter[0], hand.x), M.times(-1, hand.y), M.less(halter[2], hand.z)];
+  const upright: IStandingBodies.Measure = M.root(M.plus(M.times(dy, dy), M.times(dz, dz)));
+  const rope = splayedFrame(
+    M.arctangent(M.over(dz, dy)),
+    M.times(-1, M.arctangent(M.over(dx, upright))),
+  );
   return {
     on: {
       trunk: {
         sites: {
           lead: {
             at: placeOnBone(figure, "head", [hand.x, hand.y, hand.z]),
-            turn: composedTurn(
-              splayedFrame(
-                M.arctangent(M.over(dz, dy)),
-                M.times(-1, M.arctangent(M.over(dx, upright))),
-              ),
-              SITE_FRAMES.OUT_POS_X_ALONG_POS_Y,
-            ),
-            surface: { type: "span", length: grip, radius: diameter / 2 },
+            turn: {
+              turns: [...rope.turns, { axis: "z", degrees: 90 }, { axis: "x", degrees: 180 }],
+            },
+            holds: { turnX: { type: "open" } },
+            surface: { type: "span", length: grip, radius: M.times(0.5, diameter) },
             material: "fabric",
           },
         },
@@ -51,7 +49,8 @@ export function declareLeadFitting(
         sites: {
           leadRing: {
             at: [x, M.plus(head.length, y), z],
-            turn: turnAgainst(head.lean, PART_FRAMES.IDENTITY),
+            turn: turnAgainst(head.lean),
+            holds: {},
             surface: { type: "point" },
           },
         },

@@ -11,10 +11,10 @@ import { pocketMouths } from "../garment-pattern/pocketMouths";
  * middle of its mouth, and a back bag is as long as the seat is below the waistband.
  */
 export function trouserPocket(
-  { rise, band, depth, allowance, pockets, mouths }: Trousers.IParams,
+  { allowance, pockets, mouths }: Trousers.IParams,
   side: "left" | "right",
   face: "front" | "back",
-): (IGarmentPocket & { readonly depth: number }) | null {
+): IGarmentPocket | null {
   const own: boolean | number = pockets[face];
   if (own === false) return null;
   const name: string = side === "left" ? "Left" : "Right";
@@ -31,13 +31,13 @@ export function trouserPocket(
         id: `front${name}Pocket`,
         mouth: ["pocketEnd", "pocketTop"],
         corners: ["pocketBag", "pocketInnerLow", "pocketOuterLow"],
-        depth: own === true ? rise - (band + depth) / 2 : own,
+        depth: own === true ? { at: 0, plus: { "pocket.frontDepth": 1 } } : own,
       }
     : {
         ...common,
         id: `back${name}Pocket`,
         mouth: ["pocketOuter", "pocketInner"],
         corners: ["pocketInnerLow", "pocketOuterLow"],
-        depth: own === true ? depth - band : own,
+        depth: own === true ? { at: 0, plus: { "pocket.backDepth": 1 } } : own,
       };
 }

@@ -3,9 +3,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { declareServiceWheelPart } from "../../../internal/part-templates/wheel-service/declareServiceWheelPart";
-import { createWheelServiceWheel } from "../../../internal/wheel-service/createWheelServiceWheel";
-import type { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
+import { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
 
 /** Constructs a road wheel that comes off its hub. */
 export namespace AutoMovieArchetypeServiceWheel {
@@ -35,7 +33,7 @@ export namespace AutoMovieArchetypeServiceWheel {
   export function create(
     params: IParams,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createWheelServiceWheel(params);
+    return AutoMovieArchetypeWheelService.createWheel(params);
   }
 
   /** Reference wheel mass in kilograms. */
@@ -49,6 +47,6 @@ export namespace AutoMovieArchetypeServiceWheel {
    * and takes a fastener's clamp at its port `fastenerSeat`.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareServiceWheelPart(params);
+    return AutoMovieArchetypeWheelService.partWheel(params);
   }
 }

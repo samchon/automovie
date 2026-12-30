@@ -23,7 +23,7 @@ export function declareFoamRollerPart({
 }: AutoMovieArchetypeFoamRoller.IPartParams = {}): IAutoMoviePartAssembly {
   const radius: IStandingBodies.Measure = M.times(0.5, diameter);
   const palm = (side: 1 | -1): IStandingBodies.ISite => ({
-    at: [M.times(0.25 * side, length), radius, 0],
+    at: [M.times(M.times(0.25, side), length), radius, 0],
     surface: { type: "span", length: M.times(0.5, length), radius },
     holds: { turnX: { type: "open" } },
   });

@@ -160,7 +160,17 @@ export namespace AutoMovieArchetypeBicycle {
     | "frontHub"
     | "rearHub"
     | "chainLine"
-    | "steeringLock";
+    | "steeringLock"
+    | Drawn;
+
+  /**
+   * What the compiler finds from the gear that the chain lies on, and no author states:
+   *
+   * - `chainStep`: the chainring's radius less the sprocket's.
+   * - `chainRun`: either straight run of the chain between the two wheels.
+   * - `chainLean`: how far that run leans from the chainstay, degrees.
+   */
+  export type Drawn = "chainStep" | "chainRun" | "chainLean";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -211,7 +221,7 @@ export namespace AutoMovieArchetypeBicycle {
   export interface IParams
     extends
       AutoMovieArchetypeDetail.IOptions,
-      Partial<Record<Exclude<Dimension, "stem">, number>> {
+      Partial<Record<Exclude<Dimension, "stem" | Drawn>, number>> {
     readonly location?: IAutoMovieCompilerLocation;
     readonly id?: string;
     /** Stem length in metres. Omit for the Syncros stock sizes. */
@@ -382,7 +392,7 @@ export namespace AutoMovieArchetypeBicycle {
   export interface IPartParams
     extends Readonly<
       Partial<
-        Record<Exclude<Dimension, "lean">, IAutoMovieModelDeclaration.IBind<number, string>>
+        Record<Exclude<Dimension, "lean" | Drawn>, IAutoMovieModelDeclaration.IBind<number, string>>
       >
     > {
     /**
@@ -414,7 +424,8 @@ export namespace AutoMovieArchetypeBicycle {
    *
    * Its port `base` lies on the ground under the bottom bracket. Each wheel rolls by the band
    * `frontSpinRoad` or `rearSpinRoad`, and the ports `frontSpinMark` and `rearSpinMark` lie on the
-   * treads, at rest straight ahead of the axles. The chain does not run round its wheels.
+   * treads, at rest straight ahead of the axles. The chain runs round both of its wheels with the
+   * crank.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
     return declareBicyclePart(params);

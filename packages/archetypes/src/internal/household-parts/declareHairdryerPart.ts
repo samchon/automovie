@@ -1,9 +1,9 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
-import { builtCount } from "../authored-measures/builtCount";
+import { difference } from "../authored-measures/difference";
 import { chamferedSection } from "../authored-measures/chamferedSection";
-import { MEASURE } from "../authored-measures/MEASURE";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { HAIR_CARE_COLORS } from "../hair-care/HAIR_CARE_COLORS";
@@ -44,7 +44,7 @@ export function declareHairdryerPart(
   const back: Measure = params.handleSetback ?? scaled<string>(0.3, bodyLength);
   const front: Measure = sum<string>(back, scaled<string>(0.5, handleDepth));
   const grille: Measure = scaled<string>(form.grilleBack, bodyLength);
-  const motor: Measure = scaled<string>(form.motorEnd - form.grilleBack, bodyLength);
+  const motor: Measure = scaled<string>(difference<never>(form.motorEnd, form.grilleBack), bodyLength);
   const ring: Measure = scaled<string>(form.grilleRing, body);
   const wire: Measure = scaled<string>(form.grilleWire, body);
   const spoke: Measure = scaled<string>(form.grilleReach, body);
@@ -74,10 +74,23 @@ export function declareHairdryerPart(
       corner,
       { x: 0, other: back },
     );
-  const spokes: number = builtCount(form.spokes, 0);
   return declareObjectPart({
     kg,
-    counts: { spokes: { count: form.spokes, least: 0, reason: "A grille can be a ring alone." } },
+    groups: [{
+      index: "spoke",
+      first: 1,
+      count: { name: "spokes", value: form.spokes, least: 0, reason: "A grille can be a ring alone." },
+      each: {
+        pieces: {
+          "grilleSpoke{spoke}": rodPiece(scaled<string>(form.spokeWire, body), spoke, {
+            ...steel,
+            at: [0, axis, grille],
+            mount: [0, scaled<string>(-0.5, spoke), 0],
+            turn: tilted("z", quotient<string>(scaled<string>(360, { dimension: "{spoke.previous}" }), form.spokes)),
+          }),
+        },
+      },
+    }],
     pieces: {
       housing: turnedPiece(
         [
@@ -112,23 +125,6 @@ export function declareHairdryerPart(
         turn: lengthwise,
         shape: { type: "torus", radius: ring, tube: wire, sides: 6 },
       },
-      ...Object.fromEntries(
-        Array.from({ length: spokes }, (_, index) => {
-          const bearing: number = (360 * index) / spokes;
-          return [
-            `grilleSpoke${index + 1}`,
-            rodPiece(scaled<string>(form.spokeWire, body), spoke, {
-              ...steel,
-              at: [
-                MEASURE.times(-0.5, MEASURE.times(MEASURE.sine(bearing), spoke)),
-                sum<string>(axis, MEASURE.times(0.5, MEASURE.times(MEASURE.cosine(bearing), spoke))),
-                grille,
-              ],
-              turn: tilted("z", bearing),
-            }),
-          ];
-        }),
-      ),
       handle: {
         ...shell,
         shape: { type: "loft", outer: [section(0), section(tall)] },

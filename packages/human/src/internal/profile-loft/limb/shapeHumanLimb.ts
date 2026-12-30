@@ -550,6 +550,14 @@ export function shapeHumanLimb(
         for (let i: number = 0; i < radii.length; ++i)
           radii[i] = radiusAt(i, walled, terms) * closeAt(SIN_TABLE[i]!);
       }
+      if (wall && cachedClose === 1 && cachedCloseFront === 1) {
+        const mean = (cachedBreadth + cachedDepth) / 2;
+        // At either width limit the smoothing span follows the mean
+        // radius. Between the limits it follows the central overlap.
+        const limit = cachedCorner === EASE * mean ? EASE
+          : cachedCorner === HUMAN_WALL_CORNER * mean ? HUMAN_WALL_CORNER : undefined;
+        return { section, radii, terms, wall: { distance: cachedWall, width: cachedCorner, limit } };
+      }
       return { section, radii, terms };
     },
     radius: (place, direction) => {
@@ -662,6 +670,7 @@ export namespace shapeHumanLimb {
   /** A reading in a single fit. Its radii and the individual lifts are read only. */
   export interface ISample {
     readonly radii: Float64Array;
+    readonly wall?: { readonly distance: number; readonly width: number; readonly limit: number | undefined };
     readonly terms: ITerms | undefined;
     readonly section: readonly number[] | undefined;
   }

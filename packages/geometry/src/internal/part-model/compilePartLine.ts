@@ -192,6 +192,39 @@ export function compilePartLine(
         );
         return null;
       }
+      let drive: IAutoMovieModelLine.IDrive | undefined;
+      if (pass.round.drive !== undefined) {
+        const rawDrive: IAutoMovieModelLine.IDrive = pass.round.drive;
+        if (!(rawDrive.friction >= 0 && rawDrive.friction !== Infinity)) {
+          issues.tell(
+            "model.line",
+            "range",
+            [...passPath, "round", "drive", "friction"],
+            `Invalid round support drive friction on line "${lineName}".`,
+            rawDrive.friction,
+          );
+          return null;
+        }
+        if (
+          rawDrive.sliding !== undefined &&
+          !(rawDrive.sliding >= 0 && rawDrive.sliding <= rawDrive.friction)
+        ) {
+          issues.tell(
+            "model.line",
+            "range",
+            [...passPath, "round", "drive", "sliding"],
+            `Invalid round support sliding friction on line "${lineName}".`,
+            rawDrive.sliding,
+          );
+          return null;
+        }
+        drive = {
+          friction: rawDrive.friction,
+          ...(rawDrive.sliding !== undefined
+            ? { sliding: rawDrive.sliding }
+            : {}),
+        };
+      }
       round = {
         radius: pass.round.radius,
         ...(pass.round.clearance !== undefined
@@ -199,6 +232,7 @@ export function compilePartLine(
           : {}),
         axis: axisVec,
         side: sideVec,
+        ...(drive !== undefined ? { drive } : {}),
       };
     }
     through.push({ at, round });

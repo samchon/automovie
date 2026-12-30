@@ -1,6 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
+import { quotient } from "../authored-measures/quotient";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -99,100 +101,126 @@ function createMap(
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const thickness = quantity<Dimension>("thickness");
-  const layer: Bind = scaled(1 / panels, thickness);
-  const shape = { type: "box", width, height: layer, depth: length } as const;
-  const crease = (index: number) =>
-    index === 0 ? ("fold" as const) : (`fold-${index + 1}` as const);
-  // The layers above the lowest, each on the one named `under` it.
-  const folds = Array.from({ length: panels - 1 }, (_, index) => ({
-    part: index === 0 ? "panel" : `panel-${index + 1}`,
-    joint: crease(index),
-    under: index === 0 ? "map" : index === 1 ? "panel" : `panel-${index}`,
-    rides: index === 0 ? null : crease(index - 1),
-    // The creases lie at `+X` and `-X` by turns.
-    side: index % 2 === 0 ? 1 : -1,
-  }));
-  const last = folds[folds.length - 1]!;
+  const count = {
+    name: "panels", value: panels, least: 2, most: MOST_COPIES,
+    reason: "A crease joins two panels.",
+  };
+  const layer: Bind = scaled(quotient<never>(1, panels), thickness);
+  const base = (height: Bind) => ({
+    id: "map", shape: { type: "box" as const, width, height, depth: length },
+    color: colors.paper, roughness: UNCOATED,
+  });
+  const fold = (
+    part: string, joint: string, under: string, rides: string | null, side: 1 | -1,
+  ): IAutoMovieModelDeclaration.IGroupBody<Dimension> => ({
+    parts: [{
+      id: part, shape: { type: "box", width, height: layer, depth: length },
+      color: colors.folded, roughness: UNCOATED,
+    }],
+    connections: [{
+      parent: { part: under, align: { y: "max" } },
+      child: { part, align: { y: "min" } },
+    }],
+    joints: [{
+      id: joint,
+      kind: "hinge",
+      at: {
+        part: under,
+        align: { x: side === 1 ? "max" : "min", y: "max" },
+        facing: { out: { x: 0, y: 0, z: -side }, along: { x: -side, y: 0, z: 0 } },
+      },
+      travel: 180,
+      carries: [part],
+      rides,
+    }],
+  });
+  const later = (side: 1 | -1) => fold(
+    "panel-{crease}", "fold-{crease}", "panel-{crease.previous}", "fold-{crease.previous}", side,
+  );
+  // The free edge is across from the uppermost crease.
+  const exposed = (part: string, x: "min" | "max"): IAutoMovieModelDeclaration.IGroupBody<Dimension> => ({
+    sites: touching([
+      {
+        id: "face",
+        at: { part, align: { y: "max" } },
+        width,
+        depth: length,
+      },
+      {
+        id: "foldEdge",
+        symmetry: "none",
+        at: {
+          part,
+          align: { x },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: "z" },
+        },
+        aperture: layer,
+      },
+    ]),
+  });
   return {
     type: "model",
     location,
     id: id ?? "stationery",
     name: STATIONERY_DRAW_NAMES.map,
     draw: drawStationery("map", fixed, seed),
-    parts: [
-      { id: "map", shape, color: colors.paper, roughness: UNCOATED },
-      ...folds.map(({ part }) => ({
-        id: part,
-        shape,
-        color: colors.folded,
-        roughness: UNCOATED,
-      })),
-    ],
-    connections: [
-      { parent: { part: null }, child: { part: "map", align: { y: "min" } } },
-      ...folds.map(
-        ({ part, under }) =>
-          ({
-            parent: { part: under, align: { y: "max" } },
-            child: { part, align: { y: "min" } },
-          }) as const,
-      ),
-    ],
-    joints: folds.map(
-      ({ part, joint, under, rides, side }) =>
-        ({
-          id: joint,
-          kind: "hinge",
-          at: {
-            part: under,
-            align: { x: side === 1 ? "max" : "min", y: "max" },
-            facing: {
-              out: { x: 0, y: 0, z: -side },
-              along: { x: -side, y: 0, z: 0 },
-            },
+    parts: [],
+    connections: [{ parent: { part: null }, child: { part: "map", align: { y: "min" } } }],
+    groups: [{
+      index: "sheet",
+      count,
+      oddCount: exposed("panel-{sheet.last}", "max"),
+      evenCount: {
+        groups: [{
+          index: "extraPanel",
+          count,
+          extra: -2,
+          empty: exposed("panel", "min"),
+          atFirst: exposed("panel-{sheet.last}", "min"),
+        }],
+      },
+      empty: { parts: [base(thickness)] },
+      atFirst: {
+        parts: [base(layer)],
+        groups: [{
+          index: "joint",
+          first: 1,
+          extra: -1,
+          count,
+          atFirst: fold("panel", "fold", "map", null, 1),
+          atSecond: {
+            ...fold("panel-2", "fold-2", "panel", "fold", -1),
+            groups: [{
+              index: "crease",
+              first: 3,
+              extra: -3,
+              count,
+              odd: later(1),
+              even: later(-1),
+            }],
           },
-          travel: 180,
-          carries: [part],
-          rides,
-        }) as const,
-    ),
-    sites: touching([
-      {
-        id: "grip",
-        symmetry: "none",
-        at: {
-          part: null,
-          offset: { y: scaled(0.5, thickness), z: scaled(0.5, length) },
-        },
-        aperture: thickness,
-        length: width,
+        }],
+        sites: touching([
+          {
+            id: "grip",
+            symmetry: "none",
+            at: {
+              part: null,
+              offset: { y: scaled(0.5, thickness), z: scaled(0.5, length) },
+            },
+            aperture: thickness,
+            length: width,
+          },
+          {
+            id: "supportGrip",
+            symmetry: "none",
+            at: { part: "map", align: { z: "max" } },
+            aperture: layer,
+            length: width,
+          },
+        ]),
       },
-      {
-        // On the map's uppermost panel, which its folds turn.
-        id: "face",
-        at: { part: last.part, align: { y: "max" } },
-        width,
-        depth: length,
-      },
-      {
-        id: "supportGrip",
-        symmetry: "none",
-        at: { part: "map", align: { z: "max" } },
-        aperture: layer,
-        length: width,
-      },
-      {
-        // The uppermost panel's free edge, across from its crease.
-        id: "foldEdge",
-        symmetry: "none",
-        at: {
-          part: last.part,
-          align: { x: last.side === 1 ? "min" : "max" },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: "z" },
-        },
-        aperture: layer,
-      },
-    ]),
+    }],
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "paper",

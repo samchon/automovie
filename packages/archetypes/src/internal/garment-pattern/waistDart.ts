@@ -31,7 +31,7 @@ export function waistDart(props: {
 }): readonly IAutoMovieGarmentDeclaration.Construction[] {
   const { name, turn, curve, mouth, depth } = props;
   const when = props.when === undefined ? {} : { when: props.when };
-  const square: number = -90 * turn;
+  const square: number = turn === 1 ? -90 : 90;
   const inner: string = name("dartMouthIn");
   const outer: string = name("dartMouthOut");
   const middle: string = name("dartMid");

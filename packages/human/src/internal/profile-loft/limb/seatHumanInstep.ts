@@ -42,6 +42,10 @@ export function seatHumanInstep(foot: IHumanLimbTube, joint: AutoMovieVector3Tup
   return {
     ...foot,
     at: (place, turn) => shift(foot.at(place, turn), false),
+    offset: (point, delta) => {
+      const start = shift(point, true);
+      return shift(foot.offset ? foot.offset(start, delta) : V.add(start, delta), false);
+    },
     placeOf: inverse.placeOf,
     bearing: (point, place) => {
       const own = shift(point, true);

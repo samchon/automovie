@@ -25,30 +25,36 @@ export function moverOfLoose(
   const part = rig.rig.loose?.[loose];
   if (part === undefined) return "simulation";
   const { id } = part;
+  const fromSecond: number = seconds[from]!;
+  const toSecond: number = seconds[to]!;
+  const stated: AutoMoviePhysicsLooseFollowing.IStated[] = [];
+  for (let i: number = 0; i < staging.statements.length; ++i) {
+    const resolved: IAutoMovieResolvedStatement = staging.statements[i]!;
+    if (seconds[resolved.from]! <= toSecond && fromSecond <= seconds[resolved.to]!) {
+      const kind: AutoMoviePhysicsLooseFollowing.IStated | null = statedBy(resolved);
+      if (kind !== null) stated.push(kind);
+    }
+  }
   return AutoMoviePhysicsLooseFollowing.choose({
     type: part.type,
     simulated: simulates.includes(loose),
-    stated: staging.statements.flatMap((resolved) =>
-      seconds[resolved.from]! <= seconds[to]! && seconds[from]! <= seconds[resolved.to]!
-        ? statedBy(resolved)
-        : [],
-    ),
+    stated,
   }).by;
 
   /** What one statement does with the part. */
   function statedBy(
     { statement, frames, sets, bodies }: IAutoMovieResolvedStatement,
-  ): readonly AutoMoviePhysicsLooseFollowing.IStated[] {
+  ): AutoMoviePhysicsLooseFollowing.IStated | null {
     switch (statement.type) {
       case "relation":
-        return (frames[0] && isOnPart(frames[0])) || (frames[1] && isOnPart(frames[1])) ? ["held"] : [];
+        return (frames[0] && isOnPart(frames[0])) || (frames[1] && isOnPart(frames[1])) ? "held" : null;
       case "cut":
       case "shape":
         return bodies[0] === body && statement.loose === id
-          ? [statement.type === "cut" ? "cut" : "shaped"]
-          : [];
+          ? (statement.type === "cut" ? "cut" : "shaped")
+          : null;
       case "meeting":
-        return isReached(sets) ? ["met"] : [];
+        return isReached(sets) ? "met" : null;
       case "addition":
       case "base":
       case "condition":
@@ -62,17 +68,17 @@ export function moverOfLoose(
       case "release":
       case "replace":
       case "set":
-        return [];
+        return null;
       case "influence":
         switch (statement.law.type) {
           case "force":
           case "impulse":
-            return isOnPart(frames[0]!) ? ["pushed"] : [];
+            return isOnPart(frames[0]!) ? "pushed" : null;
           case "tie":
-            return frames.some(isOnPart) ? ["held"] : [];
+            return frames.some(isOnPart) ? "held" : null;
           case "field":
           case "fluid":
-            return isReached(sets) ? ["immersed"] : [];
+            return isReached(sets) ? "immersed" : null;
         }
     }
   }

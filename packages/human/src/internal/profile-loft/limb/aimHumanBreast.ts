@@ -5,6 +5,8 @@ import {
 
 import type { IHumanBreastBase } from "./IHumanBreastBase";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
+import type { IHumanMound } from "./IHumanMound";
+import { moundHumanBreast } from "./moundHumanBreast";
 import { raiseHumanBust } from "./raiseHumanBust";
 
 /** The points of the breasts stand no farther to the side than this direction, in degrees. */
@@ -144,21 +146,52 @@ export function aimHumanBreast(
           slant,
         };
       }
-      const dpProbe: number = p + DIFF <= 90 ? DIFF : -DIFF;
-      const nextP = evalState(p + dpProbe, o);
-      const fp: number = (nextP.f - cur.f) / dpProbe;
+      let fp: number;
+      let gp: number;
+      let fo: number;
+      let go: number;
+      const gap = 90 - (p - o);
+      if (ribs.angular && !clampedHigh && !clampedLow && o < usual &&
+        gap !== half && gap !== half / 2) {
+        // Move the whole half-degree stencil with the point, keeping
+        // the mound centre fixed within each reading. At fixed offset
+        // the opposite mound recedes at twice the angular speed.
+        const inner = Math.min(half, Math.max(half / 2, gap));
+        const gains = (at: number): readonly [point: number, offset: number] => {
+          const [left, a] = moundHumanBreast.slopeZero(half, inner, at - p + o);
+          const [right, b] = moundHumanBreast.slopeZero(half, inner, 180 - at - p + o);
+          const span = inner === gap ? a + b : 0;
+          return [
+            ribs.angular!(place, at) - height * (2 * right + span),
+            height * (left + right + span),
+          ];
+        };
+        const [rp, ro] = gains(p);
+        const [pp, po] = gains(p + NEAR);
+        const [mp, mo] = gains(p - NEAR);
+        const { cos, sin, turn } = cur.rib;
+        fp = rp * cos - cur.total * DEGREE * sin;
+        fo = ro * cos;
+        gp = (pp - mp) / (2 * NEAR) + rp * turn - cur.total * DEGREE * DEGREE / (sin * sin);
+        go = (po - mo) / (2 * NEAR) + ro * turn;
+      } else {
+        // A moving limit, the extension beyond the steepest slope,
+        // or an arbitrary authored skin needs a one-sided reading.
+        const dpProbe: number = p + DIFF <= 90 ? DIFF : -DIFF;
+        const nextP = evalState(p + dpProbe, o);
+        fp = (nextP.f - cur.f) / dpProbe;
+        gp = (nextP.g - cur.g) / dpProbe;
+        const doProbe: number = o + DIFF <= most ? DIFF : -DIFF;
+        const nextO = clampedHigh || clampedLow ? cur : evalState(p, o + doProbe, cur.rib);
+        fo = (nextO.f - cur.f) / doProbe;
+        go = (nextO.g - cur.g) / doProbe;
+      }
       let dp: number;
       let doff: number = 0;
       if (clampedHigh || clampedLow) {
         if (Math.abs(fp) < 1e-12) break;
         dp = -cur.f / fp;
       } else {
-        const doProbe: number = o + DIFF <= most ? DIFF : -DIFF;
-        // Perturbing `off` alone reuses `cur.rib`, costing zero extra `ribs.radius` reads.
-        const nextO = evalState(p, o + doProbe, cur.rib);
-        const fo: number = (nextO.f - cur.f) / doProbe;
-        const gp: number = (nextP.g - cur.g) / dpProbe;
-        const go: number = (nextO.g - cur.g) / doProbe;
         const det: number = fp * go - fo * gp;
         if (Math.abs(det) < 1e-12) break;
         dp = -(go * cur.f - fo * cur.g) / det;
@@ -232,6 +265,83 @@ export function aimHumanBreast(
     ahead: radius * cosSinDeg(point)[1],
     slant,
   };
+}
+
+export namespace aimHumanBreast {
+  /**
+   * Eliminate point and centre from the width and half-degree slope
+   * equations. A clamped offset follows its active limit. Beyond the
+   * steepest permitted slope only the constraint uses the extension,
+   * while the residual always measures the physical skin.
+   */
+  export function differentiate(
+    ribs: IHumanLimbSkin, mound: IHumanMound, point: number,
+    columns: readonly IHumanLimbSkin[], heightScale: number,
+  ): readonly { direction: number; ahead: number; slant: number }[] | undefined {
+    const { height, place, half, direction } = mound;
+    const off = point - direction;
+    const usual = FARTHEST * half;
+    const least = Math.max(-usual, point - 90);
+    if (!ribs.angular || height <= 0 || point <= SIDE || point >= 90 || off === usual) return undefined;
+    const [cos, sin] = cosSinDeg(point);
+    const turn = DEGREE * cos / sin;
+    // Components are point, offset, then the independent rib and height inputs.
+    const sample = (at: number, offset: number) => {
+      const middle = point - offset;
+      const gap = 90 - middle;
+      const inner = Math.min(half, Math.max(half / 2, gap));
+      const [left, a] = moundHumanBreast.slopeZero(half, inner, at - middle);
+      const [right, b] = moundHumanBreast.slopeZero(half, inner, 180 - at - middle);
+      const span = inner === gap ? a + b : 0;
+      const lift = raiseHumanBust(0, { ...mound, height: 1, direction: middle }, at, 0);
+      return {
+        radius: ribs.radius(place, at) + height * lift,
+        gains: [
+          ribs.angular!(place, at) - height * (2 * right + span),
+          height * (left + right + span),
+          ...columns.map((column, i) => i === 0 ? lift * heightScale : column.radius(place, at)),
+        ],
+      };
+    };
+    const slope = (offset: number) => {
+      const centre = sample(point, offset);
+      const plus = sample(point + NEAR, offset);
+      const minus = sample(point - NEAR, offset);
+      return {
+        centre,
+        value: (plus.radius - minus.radius) / (2 * NEAR) + centre.radius * turn,
+        gains: centre.gains.map((gain, j) => (plus.gains[j]! - minus.gains[j]!) / (2 * NEAR)
+          + gain * turn - (j === 0 ? centre.radius * DEGREE * DEGREE / (sin * sin) : 0)),
+      };
+    };
+    const actual = slope(off);
+    const { radius, gains } = actual.centre;
+    const f = gains.map((gain, j) => gain * cos - (j === 0 ? radius * DEGREE * sin : 0));
+    let g = actual.gains;
+    if (off >= LAST * half - 1e-12 || off <= least + 1e-12) {
+      g = g.map((_, j) => j === 1 ? 1 : j === 0 && off <= least + 1e-12 && least === point - 90 ? -1 : 0);
+    } else if (off > usual) {
+      const edge = slope(usual);
+      const before = slope(usual - NEAR);
+      const fall = (edge.value - before.value) / NEAR;
+      if (fall >= 0) return undefined;
+      g = edge.gains.map((gain, j) => j === 1 ? fall : gain + (gain - before.gains[j]!) * (off - usual) / NEAR);
+    }
+    const det = f[0]! * g[1]! - f[1]! * g[0]!;
+    if (!(Math.abs(det) > 1e-12 * Math.max(1, Math.abs(f[0]! * g[1]!), Math.abs(f[1]! * g[0]!)))) return undefined;
+    const result = columns.map((_, i) => {
+      const j = i + 2;
+      const dp = (f[1]! * g[j]! - f[j]! * g[1]!) / det;
+      const delta = (f[j]! * g[0]! - f[0]! * g[j]!) / det;
+      const total = (rates: readonly number[]) => rates[j]! + rates[0]! * dp + rates[1]! * delta;
+      return {
+        direction: dp - delta,
+        ahead: total(gains) * sin + radius * cos * DEGREE * dp,
+        slant: total(actual.gains),
+      };
+    });
+    return result.every(({ direction, ahead, slant }) => Number.isFinite(direction + ahead + slant)) ? result : undefined;
+  }
 }
 
 /** Where a reading passes zero between two directions. Beside an earlier answer it is found in half the readings, and elsewhere as without one. */

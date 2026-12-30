@@ -2,6 +2,7 @@ import type { IAutoMovieModelFriction, IAutoMovieRigLink } from "@automovie/inte
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
 import { AutoMovieKinematicsRigMaking } from "../../services/AutoMovieKinematicsRigMaking";
 import { modelSource } from "../test/modelSource";
 import { modelMaterials } from "./modelMaterials";
@@ -15,6 +16,41 @@ const ball = (id: string, material: string) => ({
 const links: readonly IAutoMovieRigLink[] = [{ id: "root", mass: null, solids: [ball("a", "felt"), ball("b", "slate"), ball("c", "tin")] }];
 
 describe("The materials of a model", (): void => {
+  test.each([8, 16])("%i stated sites share the declared surface even without a collider", (count) => {
+    const base = modelSource({
+      fixedParts: ["axle"], solids: { axle: [ball("axle", "metal")] }, masses: { axle: 2 },
+      substances: {
+        felt: { id: "felt", friction: [pair("felt", 0.7, 0.5)] },
+        cloth: { id: "cloth", friction: [] },
+        unused: { id: "unused", friction: [] },
+      },
+    });
+    const original = AutoMovieKinematicsRigMaking.model(base).value;
+    const on = { type: "link" as const, id: original.links[0]!.id, frame: ball("axle", "metal").transform };
+    const make = (material: string) => AutoMovieKinematicsRigMaking.model({
+      ...base,
+      statedRig: {
+        sites: Array.from({ length: count }, (_, i) => ({
+          id: "pad" + i, on, material, surface: { type: "point" as const },
+        })),
+        materials: [{ id: "felt", restitution: 0.2 }],
+      },
+    }).value;
+    const made = make("felt");
+    const check = AutoMovieKinematicsRigAdmission.admit({ rig: made });
+    assert.ok(check.success, JSON.stringify(check));
+    assert.deepEqual(made.materials?.map(({ id }) => id), ["metal", "felt"]);
+    assert.deepEqual(made.materials?.[1], { id: "felt", friction: 0.7, sliding: 0.5, restitution: 0.2 });
+    assert.equal(made.sites?.length, count);
+    const plain = make("cloth");
+    assert.ok(AutoMovieKinematicsRigAdmission.admit({ rig: plain }).success);
+    assert.deepEqual(plain.materials?.map(({ id }) => id), ["metal", "cloth", "felt"]);
+    const missing = AutoMovieKinematicsRigAdmission.admit({ rig: make("unknown") });
+    assert.ok(!missing.success);
+    assert.equal(missing.errors.filter(({ value }) => value === "unknown").length, count);
+    assert.deepEqual(make("felt"), made);
+  });
+
   test.each([16, 32])("indexes incoming and overridden friction once across %i surfaces", (count) => {
     const ids = Array.from({ length: count }, (_, i) => "part" + i);
     let reads = 0;

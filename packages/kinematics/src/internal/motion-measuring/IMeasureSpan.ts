@@ -27,6 +27,9 @@ export interface IMeasureSpan {
    */
   readonly keeps: boolean | null;
 
+  /** The enclosure at one observed instant straddles a decision boundary. */
+  readonly uncertain?: true;
+
   /** Retained when projecting the crossings loses an intervening sign. */
   readonly local?: IAutoMovieStagingOutcomeUndecided.ILocal;
 

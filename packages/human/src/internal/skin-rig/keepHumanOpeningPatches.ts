@@ -7,12 +7,17 @@
  * @param labels Zero for outer skin or the opening's number, per vertex, changed
  *   in place.
  * @param near Receives the triangles incident to the original openings in drawing order.
+ * @param used One byte per source row. A fresh zeroed mask is filled during
+ *   the corner pass and can be used again for the same triangles.
+ * @param retained Receives the surviving opening rows in drawing order.
  * @returns Whether a patch changed sides.
  */
 export function keepHumanOpeningPatches(
   indices: ArrayLike<number>,
   labels: Int32Array,
   near?: number[],
+  used: Uint8Array = new Uint8Array(labels.length),
+  retained?: number[],
 ): boolean {
   // A root stores the negative size of its patch. Join at the lower
   // vertex as before so equal sizes still favour the first drawn patch.
@@ -25,20 +30,19 @@ export function keepHumanOpeningPatches(
     }
     return v;
   };
-  const join = (a: number, b: number): void => {
-    const i: number = find(a);
-    const j: number = find(b);
-    if (i === j) return;
+  const join = (i: number, j: number): number => {
+    if (i === j) return i;
     const root = Math.min(i, j);
     const other = Math.max(i, j);
     parents[root]! += parents[other]!;
     parents[other] = root;
+    return root;
   };
   // Only an edge from outer skin to an opening can join new neighbours
   // after filling. Keep those edges in winding order to resolve ties.
   const border: number[] = [];
   const connect = (a: number, b: number, left: number, right: number): void => {
-    if (left === right) join(a, b);
+    if (left === right) join(find(a), find(b));
     else if (left === 0) border.push(a, b);
     else if (right === 0) border.push(b, a);
   };
@@ -46,20 +50,25 @@ export function keepHumanOpeningPatches(
     const a = indices[t]!;
     const b = indices[t + 1]!;
     const c = indices[t + 2]!;
+    used[a] = used[b] = used[c] = 1;
     const x = labels[a]!;
     const y = labels[b]!;
     const z = labels[c]!;
     if (x || y || z) near?.push(a, b, c);
-    // Two edges already connect all three corners of a single patch.
-    connect(a, b, x, y);
-    connect(b, c, y, z);
-    if (x !== y || y !== z) connect(c, a, z, x);
+    if (x === y && y === z) {
+      // The first joined root is also the second corner's root.
+      join(join(find(a), find(b)), find(c));
+    } else {
+      connect(a, b, x, y);
+      connect(b, c, y, z);
+      connect(c, a, z, x);
+    }
   }
 
   const measure = (): Map<number, number> => {
     const largest = new Map<number, number>();
     for (let v = 0; v < labels.length; ++v) {
-      if (parents[v]! >= 0) continue;
+      if (parents[v]! >= 0 || !used[v]) continue;
       const best = largest.get(labels[v]!);
       if (best === undefined || parents[v]! < parents[best]!)
         largest.set(labels[v]!, v);
@@ -83,15 +92,20 @@ export function keepHumanOpeningPatches(
     for (let i = 0; i < border.length; i += 2) {
       const a = border[i]!;
       const b = border[i + 1]!;
-      if (labels[a] === labels[b]) join(a, b);
+      if (labels[a] === labels[b]) join(find(a), find(b));
     }
     kept = measure();
   }
   let changed = enclosing.size > 0;
-  for (let v = 0; v < labels.length; ++v)
-    if (labels[v] !== 0 && find(v) !== kept.get(labels[v]!)) {
+  if (retained) retained.length = 0;
+  for (let v = 0; v < labels.length; ++v) {
+    if (!used[v]) continue;
+    const label = labels[v]!;
+    if (!label) continue;
+    if (find(v) !== kept.get(label)) {
       labels[v] = 0;
       changed = true;
-    }
+    } else retained?.push(v);
+  }
   return changed;
 }

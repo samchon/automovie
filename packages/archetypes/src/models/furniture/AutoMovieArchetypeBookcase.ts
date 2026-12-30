@@ -4,9 +4,8 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import { declareStoragePart } from "../../internal/part-templates/furniture/declareStoragePart";
 import { createBookcaseArchetype } from "../../internal/storage-mechanisms/createBookcaseArchetype";
-import type { AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
+import { AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
 
 /** Constructs an open bookcase with individually addressable shelves. */
 export namespace AutoMovieArchetypeBookcase {
@@ -90,6 +89,6 @@ export namespace AutoMovieArchetypeBookcase {
    * `base` port is on the floor under its middle.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareStoragePart({ ...params, kind: "bookcase" });
+    return AutoMovieArchetypeStorage.part({ ...params, kind: "bookcase" });
   }
 }

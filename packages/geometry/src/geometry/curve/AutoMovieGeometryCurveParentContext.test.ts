@@ -66,13 +66,17 @@ describe("AutoMovieGeometryCurveParentContext and AutoMovieGeometryCurveAssembly
     assert.ok(products <= 60);
     assert.deepEqual(context.inverseDirection("root", [-0, -0, -0]), [-0, -0, -0]);
     assert.deepEqual(context.inversePoint("root", [-0, -0, -0]), [-0, -0, -0]);
+    let inversions = 0;
     class CustomContext extends AutoMovieGeometryCurveParentContext {
       public override inverseDirection(_bone: string, [x, y, z]: readonly [number, number, number]) {
+        ++inversions;
         return [y, z, x] as const;
       }
     }
     const custom = new CustomContext([{ ...axis, translationMm: [1, 2, 3] }], []);
-    assert.deepEqual(custom.inversePoint("root", [3, 5, 7]), [3, 4, 2]);
+    for (let i = 0; i < 16; ++i)
+      assert.deepEqual(custom.inversePoint("root", [3, 5, 7]), [3, 4, 2]);
+    assert.equal(inversions, 16);
   });
 
   test("resolves hierarchical rigid frames, transforms points/directions, authenticates boundaries and assembles DAGs across scales", (): void => {
@@ -239,5 +243,165 @@ describe("AutoMovieGeometryCurveParentContext and AutoMovieGeometryCurveAssembly
         ],
       }),
     );
+  });
+
+  test("rejects NaN frames/points, bounds deep-chain orthogonality, avoids redundant clones on publish/bind, and preserves edit/undo parity", (): void => {
+    const idRot = [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+    ] as const;
+
+    // NaN translation and NaN rotation are refused during construction; NaN point is refused in point().
+    assert.throws(
+      () =>
+        new AutoMovieGeometryCurveParentContext(
+          [{ bone: "root", parent: null, rotation: idRot, translationMm: [Number.NaN, 0, 0] }],
+          [],
+        ),
+      /finite/,
+    );
+    assert.throws(
+      () =>
+        new AutoMovieGeometryCurveParentContext(
+          [
+            {
+              bone: "root",
+              parent: null,
+              rotation: [[Number.NaN, 0, 0], [0, 1, 0], [0, 0, 1]],
+              translationMm: [0, 0, 0],
+            },
+          ],
+          [],
+        ),
+      /orthonormal/,
+    );
+    const simple = new AutoMovieGeometryCurveParentContext(
+      [{ bone: "root", parent: null, rotation: idRot, translationMm: [1, 2, 3] }],
+      [],
+    );
+    assert.throws(() => simple.point("root", [Number.NaN, 0, 0]), /finite/);
+
+    // Deep 16-bone rotated chain preserves bounded orthogonality drift and O(1) frame() lookups.
+    const angle: number = Math.PI / 17;
+    const c: number = Math.cos(angle);
+    const s: number = Math.sin(angle);
+    const stepRot = [
+      [c, -s, 0],
+      [s, c, 0],
+      [0, 0, 1],
+    ] as const;
+    const makeChain = (shiftX: number): IAutoMovieCurveHierarchyFrame64[] =>
+      Array.from({ length: 16 }, (_, i: number) => ({
+        bone: `b${i}`,
+        parent: i === 0 ? null : `b${i - 1}`,
+        rotation: stepRot,
+        translationMm: [i === 0 ? shiftX : 10, 0, 1] as const,
+      }));
+    const edge: IAutoMovieCurveBoundaryEdge64 = {
+      id: "tip",
+      ownerRegion: "r0",
+      ownerBone: "b0",
+      consumerRegion: "r1",
+      consumerBone: "b15",
+    };
+    const chainCtx = new AutoMovieGeometryCurveParentContext(makeChain(0), [edge]);
+
+    // frame() does 1 Map lookup per call and returns an isolated copy.
+    const origGet = Map.prototype.get;
+    let frameLookups: number = 0;
+    try {
+      Map.prototype.get = new Proxy(origGet, {
+        apply(target, receiver, args) {
+          if (args[0] === "b15") ++frameLookups;
+          return Reflect.apply(target, receiver, args);
+        },
+      });
+      for (let k: number = 0; k < 8; ++k) {
+        const f = chainCtx.frame("b15");
+        assert.equal(f.bone, "b15");
+      }
+    } finally {
+      Map.prototype.get = origGet;
+    }
+    assert.equal(frameLookups, 8);
+    const detached = chainCtx.frame("b15");
+    const original = chainCtx.frame("b15");
+    Reflect.set(detached.rotation[0], 0, 77);
+    Reflect.set(detached.translationMm, 1, -77);
+    assert.notDeepEqual(detached, original);
+    assert.deepEqual(chainCtx.frame("b15"), original);
+
+    // Transpose round-trip across 16 composed rotations stays tight.
+    const probePt = [3, -4, 5] as const;
+    const probeDir = [0.6, -0.8, 0] as const;
+    const worldPt = chainCtx.point("b15", probePt);
+    const backPt = chainCtx.inversePoint("b15", worldPt);
+    const worldDir = chainCtx.direction("b15", probeDir);
+    const backDir = chainCtx.inverseDirection("b15", worldDir);
+    for (let k: number = 0; k < 3; ++k) {
+      assert.ok(Math.abs(backPt[k]! - probePt[k]!) <= 1e-10);
+      assert.ok(Math.abs(backDir[k]! - probeDir[k]!) <= 1e-12);
+    }
+
+    // publish() clones once only after validation; bind() performs zero cloning.
+    const boundary: IAutoMovieCurveBoundary64 = {
+      id: "tip",
+      longitudinalUnit: "mm",
+      longitudinalAxis: [0, 1, 0],
+      section: {
+        type: "cubicBezier",
+        name: "tip",
+        unit: "mm",
+        closed: true,
+        phaseUnit: "turn",
+        phaseIntervals: [1],
+        spans: [[[1, 0, 0], [1, 0, 1], [-1, 0, 1], [1, 0, 0]]],
+      },
+      fullJ: [[[0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]]],
+    };
+    const origClone = globalThis.structuredClone;
+    let cloneCalls: number = 0;
+    try {
+      globalThis.structuredClone = ((...args: Parameters<typeof origClone>) => {
+        ++cloneCalls;
+        return origClone(...args);
+      }) as typeof origClone;
+      assert.throws(() => chainCtx.publish("wrongRegion", "b0", boundary));
+      assert.equal(cloneCalls, 0);
+      const token = chainCtx.publish("r0", "b0", boundary);
+      assert.equal(cloneCalls, 1);
+      assert.throws(() => chainCtx.publish("r0", "b0", boundary));
+      assert.equal(cloneCalls, 1);
+      const bound1 = chainCtx.bind("r1", "b15", token);
+      const bound2 = chainCtx.bind("r1", "b15", token);
+      assert.equal(cloneCalls, 1);
+      assert.equal(bound1, token.value);
+      assert.equal(bound2, token.value);
+    } finally {
+      globalThis.structuredClone = origClone;
+    }
+
+    // Edit -> undo parity across fresh contexts.
+    const editedCtx = new AutoMovieGeometryCurveParentContext(makeChain(25), [edge]);
+    const restoredCtx = new AutoMovieGeometryCurveParentContext(makeChain(0), [edge]);
+    const restored = restoredCtx.publish("r0", "b0", boundary);
+    const value = restored.value.section.spans[0]![1][0];
+    Reflect.set(boundary.section.spans[0]![1], 0, 123);
+    assert.equal(restoredCtx.bind("r1", "b15", restored).section.spans[0]![1][0], value);
+    const changed = editedCtx.publish("r0", "b0", boundary);
+    assert.equal(editedCtx.bind("r1", "b15", changed).section.spans[0]![1][0], 123);
+    Reflect.set(boundary.section.spans[0]![1], 0, value);
+    const fresh = new AutoMovieGeometryCurveParentContext(makeChain(0), [edge]);
+    const undo = fresh.publish("r0", "b0", boundary);
+    assert.deepEqual(fresh.bind("r1", "b15", undo), restored.value);
+    assert.throws(() => chainCtx.bind("r1", "b15", restored), /Stale/);
+    assert.throws(() => editedCtx.bind("r1", "b15", restored), /Stale/);
+    assert.notDeepEqual(editedCtx.point("b15", probePt), worldPt);
+    assert.deepEqual(restoredCtx.frame("b15"), chainCtx.frame("b15"));
+    assert.deepEqual(restoredCtx.point("b15", probePt), worldPt);
+    assert.deepEqual(restoredCtx.direction("b15", probeDir), worldDir);
+    assert.deepEqual(restoredCtx.inversePoint("b15", worldPt), backPt);
+    assert.deepEqual(restoredCtx.inverseDirection("b15", worldDir), backDir);
   });
 });

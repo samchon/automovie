@@ -24,10 +24,11 @@ export function listMeets(
   const together = joinedPairs(one);
   const formerly = before && joinedPairs(before);
   for (const [a, { part, solid, rigid }] of solids.entries()) {
-    if (rigid < 0) continue;
+    if (rigid < 0 || one.links?.links[a]?.solids.length === 0) continue;
     for (const [b, other] of solids.entries()) {
       // Two solids that both move stand in the list once.
       if (other.rigid === rigid || (other.rigid >= 0 && b < a)) continue;
+      if (one.links?.links[b]?.solids.length === 0) continue;
       const joined = together(rigid, b);
       if (formerly) {
         if (joined || !formerly(rigid, b)) continue;

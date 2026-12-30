@@ -27,12 +27,21 @@ export function writeImpactShares(
   origin: Vector,
   needHalf: boolean = true,
 ): IImpactShare[] {
+  // The same translation on both sides contributes nothing to closing
+  // speed. Keep the world speed separately for work on each body.
+  const first = sides[0]?.[0];
+  const drift = first && first.body >= 0 && sides.length === 2 &&
+    sides[1]![0].body >= 0 && sides[0]![1] === -sides[1]![1]
+    ? bodies[first.body]!.links[first.link]!.linear : null;
   return sides.filter(([{ body }]) => body >= 0).map(
     ([{ body, link, answers }, sign]) => {
       const { origin: own, linear, angular } = bodies[body].links[link];
       const spin: Vector = V.scale(angular, Math3.radians(1));
       const arm: Vector = V.subtract(own, origin);
-      const base: Vector = V.add(linear, V.cross(arm, spin));
+      const rotation: Vector = V.cross(arm, spin);
+      const base: Vector = V.add(drift ? V.subtract(linear, drift) : linear, rotation);
+      const turning: number = V.dot(turn, spin);
+      const relative: number = sign * (turning + V.dot(way, base));
       const one: IImpactBody | null = prepared[body];
       const read: Float64Array = Float64Array.from(
         one?.movements ?? [],
@@ -51,7 +60,8 @@ export function writeImpactShares(
       return {
         body,
         read,
-        speed: sign * (V.dot(turn, spin) + V.dot(way, base)),
+        speed: drift ? sign * (turning + V.dot(way, V.add(linear, rotation))) : relative,
+        relative,
         scale,
         moved: null,
         half: needHalf && one ? solveHalfSymmetric(one.mass, read) : null,

@@ -77,7 +77,7 @@ export namespace AutoMovieArchetypeTent {
    * tent's, `innerWidth` and `innerHeight` its doors', and `canvas` is the
    * thickness of every sheet, an estimated 0.00075 when absent.
    */
-  export type Dimension =
+  export type Size =
     | "width"
     | "ridge"
     | "centre"
@@ -94,6 +94,9 @@ export namespace AutoMovieArchetypeTent {
     | "innerHeight"
     | "canvas"
     | "mass";
+
+  /** The roof pitch determines how far the ridge pole must lie below the roof. */
+  export type Dimension = Size | "roofRun" | "roofRise" | "roofPitch" | "poleRadius" | "poleDrop";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -155,7 +158,7 @@ export namespace AutoMovieArchetypeTent {
    */
   export interface IParams
     extends
-      Partial<Record<Dimension, number>>,
+      Partial<Record<Size, number>>,
       AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
@@ -186,7 +189,7 @@ export namespace AutoMovieArchetypeTent {
   export const BANDS: Readonly<
     Record<
       Kind,
-      Readonly<Record<Exclude<Dimension, "canvas">, IAutoMovieModelBand>>
+      Readonly<Record<Exclude<Size, "canvas">, IAutoMovieModelBand<IAutoMovieModelDeclaration.IExpression<never>>>>
     >
   > = TENT_BANDS;
 
@@ -195,7 +198,7 @@ export namespace AutoMovieArchetypeTent {
 
   /** The sizes of a tent that is one part, metres. */
   export interface IPartParams
-    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    extends Readonly<Partial<Record<Exclude<Size, "mass">, PartMeasure>>> {
     readonly kind?: Kind;
 
     /** What holds the tent up and out, over {@link BUILD}. */

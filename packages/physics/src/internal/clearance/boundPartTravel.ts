@@ -23,6 +23,8 @@ import { upperSum } from "./upperSum";
  *   then the lever takes all of `inner`.
  * @param moves Three numbers for each link: metres of its slides, radians of its turns,
  *   and the distance of its origin from the point about which it turns.
+ * @param change Extra radius for a supplied changing shape. Its symmetry need not
+ *   match the static link, even at zero local shape travel.
  */
 export function boundPartTravel(
   links: readonly AutoMoviePhysicsClearancePreparing.ILink[],
@@ -33,6 +35,7 @@ export function boundPartTravel(
   moves: Float64Array,
   scratch: Float64Array,
   turnsCheck?: (link: number, part: IClearancePart, places: Float64Array) => boolean,
+  change?: number,
 ): number {
   const { link: outer, ball, solids } = part;
   // Pure world-fixed terrain/ground does not move with its link pose (avoiding infinite radius * turn).
@@ -102,6 +105,7 @@ export function boundPartTravel(
     if (
       inner > 0 ||
       turns > 0 ||
+      change !== undefined ||
       !(link === outer
         ? part.spins
         : turnsCheck !== undefined
@@ -114,7 +118,8 @@ export function boundPartTravel(
   }
   // A ground has no end and never turns.
   if (turns === 0) return inner >= 0 ? inner : -1;
-  const spin: number = upperProduct(ball[3]!, turns);
+  const radius: number = change === undefined ? ball[3]! : upperSum(ball[3]!, change);
+  const spin: number = upperProduct(radius, turns);
   const total: number = upperSum(inner, spin);
   return total >= 0 ? total : -1;
 }

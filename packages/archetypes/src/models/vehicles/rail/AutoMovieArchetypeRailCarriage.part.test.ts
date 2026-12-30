@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
+import { isDeepStrictEqual } from "node:util";
 import { test } from "vitest";
 
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
+import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeRailCarriage as RailCarriage } from "./AutoMovieArchetypeRailCarriage";
 
 const { BUILD } = RailCarriage;
@@ -96,8 +100,158 @@ test("builds a rail car on three trucks of three axles with doors in one side", 
     },
   ));
 
+test("builds a rail car to the sizes that its author states", (): void =>
+  readPart(
+    RailCarriage.part({
+      seatHeight: 0.45,
+      build: {
+        length: 20, width: 3, height: 3.4, floor: 1, ceiling: 2.2, mass: 30_000, wall: 0.05, threshold: 0.3,
+        doorways: { platform: [{ id: "door", station: 1 }], far: [] },
+        door: { ...BUILD.door, leaf: 0.65, height: 2 },
+        pole: { ...BUILD.pole, inboard: 0.4, beyondDoor: 0.2 },
+        seat: { ...BUILD.seat, width: 0.5, depth: 0.4 },
+        rows: [{ station: -6, count: 2, side: "far" }],
+        trucks: [{ id: "rearTruck", station: -6 }, { id: "frontTruck", station: 6 }],
+      },
+    }),
+    (car) => {
+      car.spans([-1.5, 0, -10], [1.5, 3.4, 10]);
+      assert.ok(Math.abs(car.weigh().mass - 30_000) <= 1e-6);
+      car.stands("aisle", [0, 1, 0], [0, 1, 0]);
+      car.stands("threshold", [1.35, 1, 1], [0, 1, 0]);
+      car.stands("doorway", [1.5, 1, 1], [0, 1, 0]);
+      car.stands("grabRail", [1.1, 2.1, 1.85], [-1, 0, 0]);
+      // The seat by an aisle of 0.9 m, in the rearmost row.
+      car.stands("seat", [-0.7, 1.45, -5.6], [0, 1, 0]);
+      car.shifts("doorMark", { door: 0.65 }, [0, 0, 0.65]);
+      car.refuses({ door: 0.651 });
+    },
+  ));
+
 test("refuses a rail car whose windows begin over its doors", (): void =>
   refusePart(
     RailCarriage.part({ build: { window: { ...BUILD.window, sill: 2.1 } } }),
     /positive/,
   ));
+
+test("keeps the named principal doorway and its fittings when the list is reordered", () => {
+  const { platform, far } = BUILD.doorways;
+  for (const doors of [platform, [...platform].reverse()]) {
+    readPart(RailCarriage.part({
+      principal: "rearDoor",
+      build: { doorways: { platform: doors, far } },
+      standingFittings: { straps: 1 },
+    }), (car) => {
+      car.stands("doorway", [1.6002, 1.016, -7.62]);
+      car.stands("threshold", [1.4202, 1.016, -7.62]);
+      car.stands("grabRail", [1.1302, 2.1082, -6.7742]);
+      car.stands("stopButtonFace", [1.0757375, 1.9582, -6.7742]);
+    });
+  }
+});
+
+test("fills rail car windows between unsorted openings without crossing a doorway", () => {
+  const { platform, far } = BUILD.doorways;
+  const car = RailCarriage.part({ build: { doorways: { platform: [...platform].reverse(), far } } });
+  const fixture = openPartFixture({ car });
+  try {
+    const solids = requireArchetypeFixture(fixture.compiler.model.product(
+      { type: "reference", target: "part-model", id: "car" },
+      { type: "solids" },
+    ));
+    const panes = Object.values(solids).flat().filter((solid) => solid.kind === "box" &&
+      Math.abs(solid.halfExtents.x - 0.004) < 1e-9 &&
+      Math.abs(solid.halfExtents.y - 0.475) < 1e-9);
+    // Two outer spans of 2.7742 m and two inner spans of 6.2484 m on each side.
+    assert.equal(panes.length, 2 * (2 + 5 + 5 + 2));
+    for (const pane of panes) {
+      assert.ok(pane.kind === "box");
+      const { z } = pane.transform.position;
+      const half = pane.halfExtents.z;
+      assert.ok(2 * half + BUILD.window.post <= BUILD.window.pitch + 1e-9);
+      for (const { station } of platform)
+        assert.ok(Math.abs(z - station) >= half + BUILD.door.leaf - 1e-9);
+    }
+  } finally {
+    fixture.close();
+  }
+});
+
+test("omits principal sites for a rail car without the named platform door", () =>
+  readPart(RailCarriage.part({ principal: "door9" }), (car) =>
+    assert.deepEqual(car.sites(), ["aisle", "seat"]),
+  ));
+
+test("applies a rail car drawing to exactly one gap before it is divided into panes", () => {
+  const { platform, far } = BUILD.doorways;
+  const car = (inset: number) =>
+    A.use(
+      RailCarriage.part({
+        build: { doorways: { platform: [...platform].reverse(), far } },
+        drawings: {
+          "body-platformPane1": { type: "bevel", width: 0.008, height: 0.95, depth: 1.14968, inset },
+          "body-farSill0": { type: "bevel", width: 0.04, height: 0.96, depth: 2.7742, inset },
+        },
+      }),
+      { detail: "high" },
+    );
+  const fixture = openPartFixture({
+    plain: RailCarriage.part({ build: { doorways: { platform: [...platform].reverse(), far } } }),
+    first: car(0.001),
+    second: car(0.002),
+  });
+  try {
+    const appearance = (id: "plain" | "first" | "second") =>
+      requireArchetypeFixture(fixture.compiler.parts.appearance(id)).parts;
+    const first = appearance("first");
+    const second = appearance("second");
+    assert.equal(first.length, appearance("plain").length);
+    assert.deepEqual(first.map((p) => p.id), second.map((p) => p.id));
+    const changed = first
+      .filter((p, index) => !isDeepStrictEqual(p.geometry, second[index]!.geometry))
+      .map((p) => {
+        assert.ok(p.transform, p.id);
+        return p.transform.translation;
+      });
+    assert.equal(changed.length, 6);
+    assert.equal(changed.filter(({ x, z }) => x > 0 && z > -7.62 && z < 0).length, 5);
+    assert.equal(changed.filter(({ x, z }) => x < 0 && z < -7.62).length, 1);
+    const plain = fixture.weigh("plain");
+    const drawn = fixture.weigh("first");
+    assert.ok(Math.abs(plain.mass - drawn.mass) < 1e-6);
+    plain.centre.forEach((v, i) => assert.ok(Math.abs(v - drawn.centre[i]!) < 1e-9));
+    assert.deepEqual(drawn, fixture.weigh("second"));
+    assert.deepEqual(fixture.port("first", "doorway"), fixture.port("second", "doorway"));
+  } finally {
+    fixture.close();
+  }
+});
+
+test("uses one rail car sill drawing for the whole side without doorways", () => {
+  const build = { doorways: { platform: BUILD.doorways.platform, far: [] } };
+  const plain = RailCarriage.part({ build });
+  const drawn = RailCarriage.part({
+    build,
+    drawings: {
+      "body-farSill0": { type: "bevel", width: 0.04, height: 0.96, depth: 22.16, inset: 0.005 },
+    },
+  });
+  const fixture = openPartFixture({
+    plain: A.use(plain, { detail: "high" }),
+    drawn: A.use(drawn, { detail: "high" }),
+  });
+  try {
+    const shapes = (id: "plain" | "drawn") =>
+      requireArchetypeFixture(fixture.compiler.parts.appearance(id)).parts
+        .filter((p) => p.transform && p.transform.translation.x < -1.5 &&
+          Math.abs(p.transform.translation.y - 1.496) < 1e-9);
+    const before = shapes("plain");
+    const after = shapes("drawn");
+    assert.equal(before.length, 1);
+    assert.equal(after.length, 1);
+    assert.deepEqual(before[0]!.transform, after[0]!.transform);
+    assert.notDeepEqual(before[0]!.geometry, after[0]!.geometry);
+  } finally {
+    fixture.close();
+  }
+});

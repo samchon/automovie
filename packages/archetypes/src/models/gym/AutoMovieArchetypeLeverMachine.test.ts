@@ -6,6 +6,7 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../internal/test/archetypes/readPart";
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeLeverMachine } from "./AutoMovieArchetypeLeverMachine";
 
 const { extension, proneCurl, seatedCurl, chestPress } = GYM_INPUTS.leverMachine;
@@ -19,6 +20,21 @@ function toPartParams<T extends { readonly mass: number }>(
 }
 
 describe("AutoMovieArchetypeLeverMachine", (): void => {
+  test("lifts the stack by a drawn length over a drawn angle", () => {
+    const machine = AutoMovieArchetypeLeverMachine.part({
+      ...toPartParams(extension),
+      stack: { ...extension.stack, rise: { dimension: "rise" } },
+      lever: { ...extension.lever, travel: { dimension: "travel" } },
+    });
+    readPart(A.use(machine, {
+      draw: { family: "lever", units: { rise: "m", travel: "degrees" }, fixed: { rise: 0.3, travel: 60 } },
+    }), (part) => {
+      assertNear(part.follows("stack", "lever", 30), 0.15, "half travel");
+      assertNear(part.follows("stack", "lever", 60), 0.3, "full travel");
+      part.refuses({ lever: 61 });
+    });
+  });
+
   test("swings its end round the axis and lifts the coupled weight stack across all variants", (): void => {
     const parts = {
       extension: AutoMovieArchetypeLeverMachine.part(toPartParams(extension)),

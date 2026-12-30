@@ -75,5 +75,38 @@ describe("AutoMovieGeometryAffordanceArticulation", (): void => {
       ),
       undefined,
     );
+    // Skinned mesh, morph-target mesh, duplicate joint id, and duplicate part id return undefined (stopping on second match).
+    assert.equal(
+      AutoMovieGeometryAffordanceArticulation.surfaceCarrier(
+        place({ id: "top", rides: "hingeJoint" }),
+        [hinge],
+        [part("tray", { geometry: { type: "mesh", mesh: { skin: { joints: ["j"] }, targets: [] } } })],
+      ),
+      undefined,
+    );
+    assert.equal(
+      AutoMovieGeometryAffordanceArticulation.surfaceCarrier(
+        place({ id: "top", rides: "hingeJoint" }),
+        [hinge],
+        [part("tray", { geometry: { type: "mesh", mesh: { skin: null, targets: [{ name: "morph" }] } } })],
+      ),
+      undefined,
+    );
+    assert.equal(
+      AutoMovieGeometryAffordanceArticulation.surfaceCarrier(
+        place({ id: "top", rides: "hingeJoint" }),
+        [hinge, hinge],
+        [tray],
+      ),
+      undefined,
+    );
+    assert.equal(
+      AutoMovieGeometryAffordanceArticulation.surfaceCarrier(
+        place({ id: "top", rides: "hingeJoint" }),
+        [hinge],
+        [tray, tray],
+      ),
+      undefined,
+    );
   });
 });

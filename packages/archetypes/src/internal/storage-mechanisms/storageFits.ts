@@ -1,6 +1,8 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
 /**
  * How the parts of a piece of storage fit in each other.
@@ -67,8 +69,8 @@ function shelfFits(
     {
       terms:
         base === "plinth"
-          ? { height: 1, plinth: -1, panel: -(count + 1) }
-          : { height: 1, panel: -(count + 2) },
+          ? { height: 1, plinth: -1, panel: scaled<never>(-1, sum<never>(count, 1)) }
+          : { height: 1, panel: scaled<never>(-1, sum<never>(count, 2)) },
       minimum: 0,
       reason: "Every shelf has room above it.",
     },
@@ -80,18 +82,20 @@ function drawerFits(
   base: AutoMovieArchetypeStorage.IForm["base"],
   count: number,
 ): readonly Constraint[] {
-  const bay = {
-    height: 1 / count,
-    ...(base === "plinth" ? { plinth: -1 / count } : {}),
+  // State the combined height of the bays so a bad count cannot divide the case height by zero.
+  const available = {
+    height: 1,
+    ...(base === "plinth" ? { plinth: -1 } : {}),
   };
+  const rows = scaled<never>(-1, count);
   return [
     {
-      terms: { ...bay, boxRoom: -2, wall: -1 },
+      terms: { ...available, boxRoom: scaled<never>(-2, count), wall: rows },
       minimum: 0,
       reason: "Each drawer has walls above its bottom.",
     },
     {
-      terms: { ...bay, slideHeight: -1 },
+      terms: { ...available, slideHeight: rows },
       minimum: 0,
       reason: "The slides of one drawer end below the next.",
     },

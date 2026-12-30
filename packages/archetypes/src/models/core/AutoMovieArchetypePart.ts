@@ -96,7 +96,7 @@ export namespace AutoMovieArchetypePart {
     from: IAutoMoviePartRef,
     to: IAutoMoviePartRef,
     range: IAutoMoviePartAxis["range"],
-    options?: Pick<IAutoMoviePartAxis, "home" | "drive">,
+    options?: Pick<IAutoMoviePartAxis, "home" | "drive" | "stops" | "when">,
   ): IAutoMoviePartAxis {
     return options !== undefined
       ? { ...options, type: "hinge", from, to, range }
@@ -110,7 +110,7 @@ export namespace AutoMovieArchetypePart {
     from: IAutoMoviePartRef,
     to: IAutoMoviePartRef,
     range: Exclude<IAutoMoviePartAxis["range"], "endless">,
-    options?: Pick<IAutoMoviePartAxis, "home" | "drive">,
+    options?: Pick<IAutoMoviePartAxis, "home" | "drive" | "stops" | "when">,
   ): IAutoMoviePartAxis {
     return options !== undefined
       ? { ...options, type: "slide", from, to, range }

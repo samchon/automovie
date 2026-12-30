@@ -1,7 +1,6 @@
-import type { IAutoMovieModelElement } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelElement } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
-import { sheetOf } from "../yielding-parts/sheetOf";
 import { netOpening } from "./netOpening";
 
 /**
@@ -13,14 +12,17 @@ import { netOpening } from "./netOpening";
  * @param held Ids of the sites where the net is tied to the rigid rest.
  * @param carries Ids of the parts that draw the net.
  */
-export function limpNet(
+export function limpNet<D extends string>(
   mesh: AutoMovieArchetypeFieldGoal.IMesh,
-  size: { readonly pitch: number; readonly twine: number },
+  size: { readonly pitch: number; readonly twine: IAutoMovieModelDeclaration.IBind<number, D> },
   held: readonly string[],
   carries: readonly string[],
-): Pick<IAutoMovieModelElement, "massPer" | "yields"> {
+): Pick<IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>, "massPer" | "yields"> {
   return {
     massPer: { squareMetre: mesh.weight, across: "z" },
-    ...sheetOf(mesh, "y", held, { carries, open: netOpening(size) }),
+    yields: {
+      type: "sheet", along: "y", held, carries,
+      fabric: mesh.fabric, source: mesh.source, open: netOpening<D>(size),
+    },
   };
 }

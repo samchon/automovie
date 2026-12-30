@@ -6,4 +6,4 @@ Give the author the editable input path and the authored value or measurement. E
 
 Include the subject, [action occurrence](../domains/identity.md), time and witness point when known.
 
-Keep execution counters and store diagnostics separate from findings.
+Keep execution counters and routine storage telemetry separate from findings. Warn when storage discards [damaged or refused rows or bytes](../../../../compiler/.agents/skills/incremental/findings.md), even after a successful rebuild.

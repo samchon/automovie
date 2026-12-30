@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
-import { sameContent } from "../frame-reading/sameContent";
+import { sameInput } from "../span-recalling/sameInput";
 import type { IMovingPlace } from "./IMovingPlace";
 import type { IPlaceState } from "./IPlaceState";
 import type { IRootAxes } from "./IRootAxes";
@@ -120,7 +120,7 @@ export function rootAxes(
         ? standingFrame(staging, named)
         : null;
       if (standing !== null) return standing;
-      const same = known.find((one): boolean => sameContent(one.named, named));
+      const same = known.find((one): boolean => sameInput(one.named, named));
       if (same !== undefined) return same.place;
       const frame: IMovingPlace = movingFrame(ground, named);
       const place: IMovingPlace = {

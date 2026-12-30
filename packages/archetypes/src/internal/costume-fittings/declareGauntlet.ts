@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import { difference } from "../authored-measures/difference";
 import type { IArmourShell } from "./IArmourShell";
 import { armourSleeve } from "./armourSleeve";
 
@@ -22,14 +23,14 @@ export function declareGauntlet(
   const thickness = { dimension: "thickness" } as const;
   const share = (
     of: IArmourShell.Length,
-    factor: number,
+    factor: IArmourShell.Length,
   ): IArmourShell.Length =>
     ({ operator: "*", left: factor, right: of });
   const cuff = share(height, hand.cuff);
-  const fingers = share(height, 1 - hand.palm);
+  const fingers = share(height, difference<IArmourShell.Dimension>(1, hand.palm));
   const palm = share(depth, hand.depth);
-  const thumb = share(depth, 1 - hand.depth);
-  const back = share(height, hand.palm - hand.cuff);
+  const thumb = share(depth, difference<IArmourShell.Dimension>(1, hand.depth));
+  const back = share(height, difference<IArmourShell.Dimension>(hand.palm, hand.cuff));
   const palmSide = right ? "max" : "min";
   const facing = {
     out: { x: 0, y: 0, z: right ? 1 : -1 },

@@ -1,7 +1,10 @@
+import type { IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
+import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
@@ -86,6 +89,16 @@ test("steers a dinghy by its tiller and the extension on that", (): void =>
     );
   }));
 
+test("holds a dinghy's sheet above or behind its block", (): void => {
+  for (const run of [0, -0.5]) {
+    const sheet = { ...Dinghy.BUILD.sheet, handAhead: Dinghy.BUILD.sheet.ahead + run };
+    const free = Math.hypot(0.57, run);
+    readPart(Dinghy.part({ build: { sheet } }), (dinghy) =>
+      dinghy.stands("mainSheet", [0, 0.7, sheet.handAhead], [0, run / free, -0.57 / free]),
+    );
+  }
+});
+
 test("leads the tail of a dinghy's sheet from its block to the hand", (): void =>
   readPart(Dinghy.part(), (dinghy) => {
     const [rise, run] = [0.57, 0.5];
@@ -145,8 +158,99 @@ test("routes a live mainsheet return line between the swinging boom and sheet bl
         { type: "scene" },
       ),
     );
-    assert.ok(scene.parts.some((p) => p.id === "mainSheetReturn"));
+    const returns = scene.parts.filter(({ id }) => /^(?:drawn:)*mainSheetReturn$/.test(id));
+    assert.equal(returns.length, 1, "one return line across the nested sail draws");
   } finally {
     fixture.close();
   }
+});
+
+test("both shrouds stop on the inner hull at the measured chainplate height", () => {
+  const spec: Dinghy.IPartParams = {
+    jib: "none", beam: { dimension: "breadth" }, mastAhead: 0.6, gooseneck: 1.1,
+    boom: 2.5, mainArea: 5, rim: 0.31, draft: 0.2, bilge: 0.06, plank: 0.017,
+    build: { rig: { ...Dinghy.BUILD.rig, under: 0.2165, abaft: 0.15, stay: 0.008, hounds: 0.6 } },
+  };
+  const boat = Dinghy.part(spec);
+  const drawn = boat.uses["drawn"]!;
+  const hull = drawn.part;
+  assert.ok(hull.type === "assembly");
+  for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
+    const shell: IAutoMoviePartUse["part"] = hull.uses[`body-${side}Shell`]!.part;
+    assert.ok(shell.type === "leaf");
+    assert.deepEqual(shell.ports?.["chainplate"]?.project, { type: "enter", toward: [sign, 0, 0] });
+  }
+  // Retain the rig, but fit a right shell with a thicker wall and a higher chainplate farther aft.
+  const replacement = Dinghy.part({
+    ...spec,
+    build: {
+      section: { ...Dinghy.BUILD.section, inner: 0.92 },
+      rig: { ...Dinghy.BUILD.rig, under: 0.10825, abaft: 0.25 },
+    },
+  }).uses["drawn"]!.part;
+  assert.ok(replacement.type === "assembly");
+  const right = replacement.uses["body-rightShell"]!;
+  const fitted = (shell: IAutoMoviePartUse) => {
+    const assembled = A.assemble({
+      ...hull,
+      uses: { ...hull.uses, "body-rightShell": shell },
+      ports: {
+        ...hull.ports,
+        leftPlate: A.ref("body-leftShell", "chainplate"),
+        rightPlate: A.ref("body-rightShell", "chainplate"),
+      },
+    });
+    return A.assemble({
+      ...boat,
+      uses: { ...boat.uses, drawn: A.use(assembled, drawn) },
+      ports: { ...boat.ports, leftPlate: A.ref("drawn", "leftPlate"), rightPlate: A.ref("drawn", "rightPlate") },
+    });
+  };
+  const same = fitted(hull.uses["body-rightShell"]!);
+  const changed = fitted(right);
+  // From the inside chine at -123 mm to the rim at 310 mm, the original plate is halfway
+  // up (88% of the inside half-beam), the replacement three quarters up (94%).
+  for (const [breadth, reach, inset] of [[1.5, 0.6204, 0.6486], [1.6, 0.66176, 0.69184]] as const) {
+    const draw = { family: "hull", units: { breadth: "m" }, fixed: { breadth } } as const;
+    const fixture = openPartFixture({ same: A.use(same, { draw }), changed: A.use(changed, { draw }) });
+    try {
+      for (const id of ["same", "changed"]) {
+        const spans = requireArchetypeFixture(fixture.compiler.model.product(
+          { type: "reference", target: "part-model", id }, { type: "lines" },
+        ));
+        for (const side of ["left", "right"]) {
+          const stays = spans.filter((line) => line.id.split(":").at(-1) === `${side}Shroud`);
+          assert.equal(stays.length, 1);
+          const { from, to, radius } = stays[0]!;
+          assert.ok(from.type === "part" && from.part === null);
+          assert.ok(to.type === "part" && to.part === null);
+          const plate = `${side}Plate`;
+          const port = fixture.port(id, plate);
+          const expected: IPartFixture.Triple = side === "right" && id === "changed"
+            ? [-inset, 0.20175, 0.35]
+            : [side === "left" ? reach : -reach, 0.0935, 0.45];
+          assertTriple(port.at, expected, plate);
+          assert.deepEqual(fixture.port(id, plate, { boom: 30, rudder: -20 }), port);
+          assertTriple([from.at.x, from.at.y, from.at.z], expected, side);
+          assertTriple([from.at.x, from.at.y, from.at.z], port.at, `${side} shroud foot`, 1e-9);
+          assertTriple([to.at.x, to.at.y, to.at.z], [0, 3.5, 0.6], "hounds");
+          assert.ok(radius !== null);
+          assertNear(radius, 0.004, "shroud radius");
+        }
+      }
+      assert.deepEqual(fixture.port("changed", "leftPlate"), fixture.port("same", "leftPlate"));
+      assert.deepEqual(fixture.port("changed", "clew"), fixture.port("same", "clew"));
+    } finally {
+      fixture.close();
+    }
+  }
+
+  // The right line cannot take the left port or a guessed point when its own fitting is absent.
+  assert.ok(right.part.type === "leaf");
+  const bare = A.leaf({ ...right.part, ports: { origin: right.part.ports["origin"]! } });
+  const broken = A.assemble({ ...hull, uses: { ...hull.uses, "body-rightShell": A.use(bare) } });
+  const missing = A.assemble({ ...boat, uses: { drawn: A.use(broken, drawn) } });
+  refusePart(A.use(missing, {
+    draw: { family: "hull", units: { breadth: "m" }, fixed: { breadth: 1.5 } },
+  }), /rightShroud|chainplate/);
 });

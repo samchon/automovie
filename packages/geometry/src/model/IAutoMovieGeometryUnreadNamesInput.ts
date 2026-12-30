@@ -19,26 +19,6 @@ export interface IAutoMovieGeometryUnreadNamesInput {
    * Optional resolver for `"part-model"` references returning raw root occurrences.
    *
    * Returns `null` when the referenced declaration is absent.
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-   *
-   * Caller-supplied reference resolver callback on `IAutoMovieGeometryUnreadNamesInput` consumed by `findUnreadNames` (`src/internal/part-model/findUnreadNames.ts`), keeping declaration storage outside Geometry without subject rules. Unverified on green CI (run 52459461403 red overall). Owner: Geometry implementation. Repair: verify on green CI.
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-   *
-   * Consumer: `findUnreadNames`.
-   * - Demand, early exits | used | Invoked only for active `"part-model"` references reached during unread-name traversal.
-   * - Staging, independent groups, shared results, cancellation, declared motion, closed forms, solving, simulation, representation, simplify, approximation, final errors, reuse, count, instancing, GPU | inapplicable | Caller callback verified through `findUnreadNames.test.ts`; engine CI run 52459461403 was red overall.
-   *
-   * - satisfied: false
-   *
-   * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-   *
-   * Stateless caller callback with no Geometry cache. Unverified on green CI. Owner: Geometry implementation. Repair: verify on green CI.
-   *
-   * - satisfied: false
    */
   readonly resolve?: (id: string) => IAutoMoviePartUse | null;
 

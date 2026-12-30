@@ -27,8 +27,9 @@ export function preparePackLoadArchetype(
     name: "pack load",
     draw: {
       family: "packLoad",
-      units: { length: "m", height: "m", thickness: "m", mass: "kg" },
-      fixed: { length, height, thickness, mass },
+      units: { length: "m", height: "m", thickness: "m", mass: "kg", padAcross: "m", padSide: "m" },
+      fixed: { length, height, thickness, mass, padAcross: pad.across },
+      laws: { padSide: { operator: "*", left: 0.5, right: { dimension: "padAcross" } } },
       limits: {
         length: {
           ...positive,
@@ -37,7 +38,7 @@ export function preparePackLoadArchetype(
         },
         height: {
           ...positive,
-          maximum: pad.across / 2,
+          maximum: "padSide",
           source: "One side of the pad",
         },
         thickness: positive,

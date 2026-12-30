@@ -3,6 +3,8 @@ import type {
   IAutoMovieMeshQueryHierarchy,
 } from "@automovie/interface";
 
+import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
+import { upperSum } from "../shape-separation/upperSum";
 import type { IMetaballSupport } from "./IMetaballSupport";
 
 /**
@@ -50,6 +52,7 @@ export function certifyMetaballCell(
     boxLow: AutoMovieVector3Tuple,
     boxHigh: AutoMovieVector3Tuple,
     level: number,
+    line: boolean,
     known?: [number, number],
   ): boolean {
     let range: [number, number];
@@ -61,22 +64,38 @@ export function certifyMetaballCell(
       --remaining;
       // Only halves ask the elements that are left, and the last box has none.
       reached = level === 12 ? undefined : [];
-      range = bounds(current, boxLow, boxHigh, domain === "bridge", reached);
+      range = bounds(current, boxLow, boxHigh, line, reached);
     }
     const [min, max]: [number, number] = range;
     if (inside ? min >= 1 : max <= 1) return true;
     if (level === 12 || (inside ? max < 1 : min > 1)) return false;
     const rest: IAutoMovieMeshQueryHierarchy<IMetaballSupport> =
       reached ? { type: "leaf", low: boxLow, high: boxHigh, triangles: reached } : current;
-    if (domain === "bridge") {
-      const midpoint: AutoMovieVector3Tuple = [
-        boxLow[0] + (boxHigh[0] - boxLow[0]) / 2,
-        boxLow[1] + (boxHigh[1] - boxLow[1]) / 2,
-        boxLow[2] + (boxHigh[2] - boxLow[2]) / 2,
-      ];
+    if (line) {
+      // Rounding three coordinates independently can leave the segment.
+      // If the midpoint is inexact, cover both halves with overlapping boxes.
+      const lower: AutoMovieVector3Tuple = [0, 0, 0];
+      const upper: AutoMovieVector3Tuple = [0, 0, 0];
+      let exact: boolean = true;
+      for (let i: number = 0; i < 3; ++i) {
+        const a: number = boxLow[i]!, b: number = boxHigh[i]!;
+        const sum: number = a + b;
+        // A sum outside binary64 requires halving its like-signed terms first.
+        if (Math.abs(sum) === Infinity) {
+          lower[i] = -upperSum(-a / 2, -b / 2);
+          upper[i] = upperSum(a / 2, b / 2);
+        } else if (sum / 2 + sum / 2 !== sum) {
+          lower[i] = Math.max(a, adjacentFloat64(sum / 2, false));
+          upper[i] = Math.min(b, adjacentFloat64(sum / 2, true));
+        } else {
+          lower[i] = Math.max(a, -upperSum(-a, -b) / 2);
+          upper[i] = Math.min(b, upperSum(a, b) / 2);
+        }
+        if (lower[i] !== upper[i]) exact = false;
+      }
       return (
-        step(rest, boxLow, midpoint, level + 1) &&
-        step(rest, midpoint, boxHigh, level + 1)
+        step(rest, boxLow, upper, level + 1, exact) &&
+        step(rest, lower, boxHigh, level + 1, exact)
       );
     }
     let axis: number = 0;
@@ -88,10 +107,10 @@ export function certifyMetaballCell(
     left[axis] = middle;
     right[axis] = middle;
     return (
-      step(rest, boxLow, left, level + 1) &&
-      step(rest, right, boxHigh, level + 1)
+      step(rest, boxLow, left, level + 1, false) &&
+      step(rest, right, boxHigh, level + 1, false)
     );
   }
 
-  return step(node, low, high, depth, interval);
+  return step(node, low, high, depth, domain === "bridge", interval);
 }

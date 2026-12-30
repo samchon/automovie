@@ -4,6 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeViolinBow } from "../../models/music/AutoMovieArchetypeViolinBow";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { saggingBar } from "../rig-ties/saggingBar";
 import { VIOLIN_BOW_10_31 } from "./VIOLIN_BOW_10_31";
@@ -27,7 +30,7 @@ export function createViolinBow(
   const overall: number = params.length ?? VIOLIN_BOW_10_31.length;
   const hair: number = params.hair ?? VIOLIN_BOW_10_31.hair;
   const head: number = params.head ?? VIOLIN_BOW_10_31.head;
-  const frog: number = overall - hair;
+  const frog = difference<never>(overall, hair);
   const { radius, grip } = params;
   const paint = { ...VIOLIN_BOW_COLORS, ...params.colors };
   const touch = (
@@ -59,8 +62,8 @@ export function createViolinBow(
         shape: {
           type: "strut",
           radius,
-          from: { part: null, offset: { y: head - radius } },
-          to: { part: null, offset: { x: overall, y: head - radius } },
+          from: { part: null, offset: { y: difference<never>(head, radius) } },
+          to: { part: null, offset: { x: overall, y: difference<never>(head, radius) } },
         },
         color: paint.stick,
       },
@@ -111,11 +114,11 @@ export function createViolinBow(
         at: {
           part: "stick",
           align: { y: "min" },
-          offset: { x: frog + grip / 2 },
+          offset: { x: sum<never>(frog, scaled<never>(0.5, grip)) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
           axes: "model",
         },
-        aperture: 2 * radius,
+        aperture: scaled<never>(2, radius),
         length: grip,
       },
       touch("hairFrog", "min"),

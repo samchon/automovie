@@ -19,10 +19,13 @@ import { prepareSeparationHull } from "./prepareSeparationHull";
  * @param axis Unit axis square to the disc.
  * @param disc Its radius, metres, above 0.
  * @param radius Metres by which the whole is grown after that.
+ * @param position Translation applied after preparing the axis and the rim.
  */
 export function prepareSeparationRound(
   points: readonly IAutoMovieVector3[], axis: IAutoMovieVector3, disc: number, radius: number,
+  position?: IAutoMovieVector3,
 ): ISeparationCore {
+  const transform = position && { position, rotation: { x: 0, y: 0, z: 0, w: 1 } };
   // Of the three axes the one that leans most from the disc's own gives the clearest direction across.
   const [x, y, z]: readonly [number, number, number] = [
     Math.abs(axis.x),
@@ -58,7 +61,7 @@ export function prepareSeparationRound(
     margin: reach - disc,
     outer: prepareSeparationHull(
       points.flatMap((point) => rim.map((corner) => add(point, corner))),
-      radius,
+      radius, null, transform,
     ),
-  });
+  }, transform);
 }

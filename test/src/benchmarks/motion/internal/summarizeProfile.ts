@@ -1,3 +1,4 @@
+import type { buildHuman } from "./buildHuman.ts";
 import type { readWalk } from "./readWalk.ts";
 
 interface IRun {
@@ -51,8 +52,8 @@ type IResult =
   | { stage: "error"; message: string }
   | ({ stage: "module-load"; seed: number } & IRunner)
   | ({ stage: "bootstrap"; arch: string; platform: string; release: string; memoryBytes: number;
-      fixture: string; detail: string; uptimeMs: number } & IRunner)
-  | { stage: "mesh"; vertices: number; triangles: number; normals: number; digest: string }
+      fixture: string; detail: string; profile: boolean; uptimeMs: number } & IRunner)
+  | ({ stage: "mesh" } & ReturnType<ReturnType<typeof buildHuman>>)
   | { stage: "lofts"; union: number; difference: number; parts: number; built: number; placements: number };
 
 type Counts = Record<string, number>;
@@ -135,9 +136,12 @@ export function summarizeProfile(run: IRun, read: (path: string) => string | und
   const failures: string[] = [];
   const casts = new Map<string, ICast>();
   const audits = new Map<string, IAudit>();
-  const meshes = new Map<string, string>();
+  const meshes = new Map<string, ReturnType<ReturnType<typeof buildHuman>>>();
+  let firstUs: number | undefined;
+  let sampledVerified = !run.cases.includes("human-stacks");
   let started: number | undefined;
   for (const name of [...run.cases].sort(byName)) {
+    const previousFailures = failures.length;
     lines.push("", "### " + name);
     const fail = (reason: string) => failures.push(name + " " + reason);
     function rows<T>(file: string): T[] {
@@ -222,22 +226,52 @@ export function summarizeProfile(run: IRun, read: (path: string) => string | und
         if (boot) lines.push("Runner " + [boot.platform, boot.arch, boot.release, boot.cpu, boot.threads + " logical CPUs",
           Math.round(boot.memoryBytes / 1048576) + " MiB", "Node " + boot.node].join(", ") + ".",
           "Input " + boot.fixture + ", " + boot.detail + ". Startup through setup " + ms(boot.uptimeMs) + " ms.");
-        const mesh = results.find((row) => row.stage === "mesh");
-        if (!mesh?.digest) fail("has no mesh");
-        else {
-          meshes.set(name, mesh.digest);
+        const builds = results.filter((row) => row.stage === "mesh");
+        const mesh = builds[0];
+        if (builds.length !== 1 || !mesh || ![mesh.digest, mesh.inputHash, mesh.boundaryHash].every(
+          (hash) => typeof hash === "string" && /^[0-9a-f]{64}$/u.test(hash),
+        ) || ![mesh.vertices, mesh.triangles, mesh.boundaryCount].every(
+          (value) => Number.isSafeInteger(value) && value > 0,
+        ) || mesh.vertices !== mesh.normals || !Array.isArray(mesh.diagnostics) ||
+          !mesh.diagnostics.every((note) => note && [note.node, note.contract, note.detail]
+            .every((field) => typeof field === "string"))) {
+          fail("requires one fully consumed mesh, its input, ordered findings and boundary paths");
+        } else {
+          meshes.set(name, mesh);
+          const { inspection } = mesh;
+          if (mesh.diagnostics.some(({ node }) => node === "skin"))
+            fail("has unresolved surface construction findings");
+          if (!inspection || inspection.vertices !== mesh.vertices || inspection.triangles !== mesh.triangles ||
+            inspection.components !== 1 || inspection.eulerCharacteristic !== 2 || inspection.closedSphereLike !== true ||
+            inspection.selfIntersections !== 0 || !Array.isArray(inspection.findings) || inspection.findings.length)
+            fail("requires an independently inspected sealed mesh without geometric defects");
+          if (Array.isArray(inspection?.findings))
+            for (const finding of inspection.findings) lines.push("- " + finding.kind + ". " + finding.detail);
           lines.push("Consumed " + mesh.vertices + " vertices, " + mesh.triangles + " triangles and " + mesh.normals + " normals. SHA-256 " + mesh.digest + ".");
+          lines.push("Input SHA-256 " + mesh.inputHash + ". " + mesh.boundaryCount +
+            " physical paths, SHA-256 " + mesh.boundaryHash + ". Ordered findings " + mesh.diagnostics.length + ".");
+          for (const note of mesh.diagnostics) lines.push("- " + note.node + " " + note.contract + ". " + note.detail);
         }
+        const expected = ["call", "preparation", "surface", "human.surfaceMeasures", "human.surfaceHead",
+          "human.sketchSkin", "human.fitTrunk", "human.sketchFace", "human.sketchBody",
+          "human.faceStations", "human.oralLining", "human.buildSurface", "human.prepareField",
+          "human.buildCharts", "human.contour", "human.finalize", "human.sealLips", "human.sealedClearance",
+          "human.registerSurface", "trim", "normals", "materialized", "consume", "inspect", "complete"];
+        if (phases.length !== expected.length || phases[0]?.label !== "1" ||
+          phases.some((p, i) => p.phase !== expected[i] || !Number.isSafeInteger(p.atUs) ||
+            p.atUs < 0 || (i > 0 && p.atUs < phases[i - 1]!.atUs)))
+          fail("requires one ordered fresh construction through mesh consumption");
+        if (boot?.fixture !== "HUMAN_CAST.hana" || boot.detail !== "coordinates" ||
+          boot.profile !== (name === "human-stacks") || results.filter((r) => r.stage === "bootstrap").length !== 1 ||
+          errors.length) fail("has no matching successful construction setup");
         if (name === "human-first") {
           const start = phases.find((p) => p.phase === "preparation");
           const end = phases.find((p) => p.phase === "materialized");
-          if (start && end && mesh?.digest && done?.exit === 0) {
-            const us = end.atUs - start.atUs;
-            lines.push("**First construction " + us / 1000 + " ms.**");
-            for (const target of [1000, 250])
-              lines.push("Target of " + target + " ms " + (us <= target * 1000 ? "met" : "missed") + ".");
+          if (start && end && end.atUs > start.atUs && done?.exit === 0 && failures.length === previousFailures) {
+            firstUs = end.atUs - start.atUs;
+            lines.push("**First construction " + firstUs / 1000 + " ms.**");
           } else lines.push("First construction unverified. No target verdict.");
-          lines.push("Includes preparation through materialization. Cleanup and full mesh consumption follow.");
+          lines.push("Includes preparation through materialization. Cleanup, full mesh consumption and independent inspection follow.");
         }
         for (const row of results.filter((row) => row.stage === "lofts"))
           lines.push("Assembly " + row.union + " unions, " + row.difference + " differences, " + row.parts +
@@ -260,16 +294,35 @@ export function summarizeProfile(run: IRun, read: (path: string) => string | und
       }
       if (name.startsWith("people-") || name === "human-stacks") {
         if (!describeCpu(rows<ISlice>("cpu-slices.jsonl"), lines)) fail("has no CPU intervals");
+        if (name === "human-stacks") sampledVerified = failures.length === previousFailures;
       }
     } catch (error) {
       fail("invalid capture data");
       lines.push("Could not finish this case. " + String(error));
     }
   }
+  const beforeComparison = failures.length;
   if (meshes.has("human-first") && meshes.has("human-stacks")) {
-    const same = meshes.get("human-first") === meshes.get("human-stacks");
+    const first = meshes.get("human-first")!;
+    const sampled = meshes.get("human-stacks")!;
+    const same = first.digest === sampled.digest && first.vertices === sampled.vertices &&
+      first.triangles === sampled.triangles && first.normals === sampled.normals;
     lines.push("", "Same geometry as the timed build " + same + ".");
     if (!same) failures.push("Human geometry differs");
+    if (first.inputHash !== sampled.inputHash) failures.push("Human inputs differ");
+    if (first.boundaryHash !== sampled.boundaryHash || first.boundaryCount !== sampled.boundaryCount)
+      failures.push("Human physical paths differ");
+    if (JSON.stringify(first.diagnostics) !== JSON.stringify(sampled.diagnostics))
+      failures.push("Human ordered findings differ");
+  }
+  // A faster mesh with different geometry, paths or ordered findings
+  // cannot establish that the sampled construction met its target.
+  if (firstUs !== undefined) {
+    lines.push("", "### Human construction");
+    if (sampledVerified && failures.length === beforeComparison) {
+      for (const target of [1000, 250, 100])
+        lines.push("Target of " + target + " ms " + (firstUs <= target * 1000 ? "met" : "missed") + ".");
+    } else lines.push("Sampled construction unverified or inconsistent. No target verdict.");
   }
   if (run.cases.includes("audit-2") && run.cases.includes("audit-2-fresh"))
     compareAudits(audits, lines, failures);

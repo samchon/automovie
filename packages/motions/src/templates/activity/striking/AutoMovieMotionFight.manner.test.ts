@@ -1,8 +1,10 @@
 import type { IAutoMovieStagingBody } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { checkVaried } from "../../../internal/test/staging/checkVaried";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
@@ -51,7 +53,7 @@ const BASE_STANCE: AutoMovieMotionFight.IStance = {
 };
 
 const BASE_TIMING: AutoMovieMotionFight.ITiming = {
-  winds: 0.35, finish: 0.3, settles: 0.5, elbowSpread: 3, push: 0.107, sinks: 0.075,
+  winds: 0.35, finish: 0.3, settles: 0.5, elbowSpread: 3, lowers: 0.075,
   hopTimes: { hops: 0.12, swapped: 0.14 }, kickTimes: { bears: 0.3, draws: 0.28, lands: 0.3, stands: 0.3, drawLift: 0.321 },
 };
 
@@ -61,8 +63,9 @@ describe("Fight templates under a manner", (): void => {
       seconds: 1.6,
       props: [ground],
       body: fighter,
-      act: (who, { still, loads, passes, guard }) => [AutoMovieMotionFight.guard({
-        id: actOf(who), from: STAGE_START, body: fighterBody(who), lead: "left", ground: onPart("ground", "top"),
+      cut: ["way/goes/loads", "way/goes/passes", "leftSole"],
+      act: (who, { still, loads, passes, guard }, stop) => [AutoMovieMotionFight.guard({
+        ...stop, id: actOf(who), from: STAGE_START, body: fighterBody(who), lead: "left", ground: onPart("ground", "top"),
         stance: { ...BASE_STANCE, still, loads, passes, guard },
       })],
       numbers: {
@@ -73,6 +76,8 @@ describe("Fight templates under a manner", (): void => {
       },
       holds: (played, who) => {
         const arrival: number = secondOf(played, who, "arrival");
+        assertActJoins(played, who, [null, "leftPalm", "rightPalm", "leftSole", "rightToePads"],
+          ["way/goes/still", "way/goes/loads", "way/goes/passes", "arrival"].map((beat) => `${actOf(who)}/${beat}`));
         assertNear(played.frame(who, "leftSole", arrival, "left").position.y, 0, `${who} lead sole landed`);
         assertNear(played.frame(who, "rightToePads", arrival, "left").position.y, 0, `${who} rear ball on ground`);
         assertNear(played.value(who, "leftIndexProximal", arrival, "flexion"), 85, `${who} left fist closed`, 3.5);
@@ -86,8 +91,9 @@ describe("Fight templates under a manner", (): void => {
       seconds: 2.6,
       props: [ground],
       body: fighter,
-      act: (who, { winds, drives, settles }) => [AutoMovieMotionFight.strike({
-        id: actOf(who), from: STAGE_START, body: fighterBody(who), lead: "left", ground: onPart("ground", "top"),
+      cut: ["turn", "contact", "leftPalm"],
+      act: (who, { winds, drives, settles }, stop) => [AutoMovieMotionFight.strike({
+        ...stop, id: actOf(who), from: STAGE_START, body: fighterBody(who), lead: "left", ground: onPart("ground", "top"),
         stance: BASE_STANCE,
         blow: { ...AutoMovieMotionFight.BLOWS.jab, drives },
         timing: { ...BASE_TIMING, winds, settles },
@@ -102,6 +108,19 @@ describe("Fight templates under a manner", (): void => {
         const guard: number = secondOf(played, who, "guard");
         const contact: number = secondOf(played, who, "contact");
         const end: number = secondOf(played, who, "end");
+        for (const name of ["goes/guard", "blow/begin", "way/leftFist/arrival", "way/leftFist/end", "way/leftFist/way/raises0/end"])
+          assert.equal(secondOf(played, who, name), guard, who + " " + name);
+        const goal = actOf(who) + "/way/leftFist/way/raises0/way/arrives";
+        const answer = played.report.statements.find(({ statement }) => statement.path.join("/") === goal);
+        assert.ok(answer && answer.answers.length > 0, goal);
+        for (const { outcome, interval } of answer.answers) {
+          assert.equal(outcome.type, "met", goal);
+          assert.equal(interval.start, guard, goal);
+          assert.equal(interval.end, guard, goal);
+        }
+        assertActJoins(played, who, [null, "chest", "leftPalm", "leftSole", "rightToePads"],
+          ["guard", "turn", "contact", "goes/settles"].map((beat) => `${actOf(who)}/${beat}`));
+        assertNear(played.value(who, "leftLowerArm", contact, "flexion"), 16, "jab elbow", BASE_TIMING.elbowSpread);
         assertNear(played.frame(who, "leftSole", contact, "left").position.y, 0, `${who} lead sole on ground`);
         assertNear(played.frame(who, "rightToePads", contact, "left").position.y, 0, `${who} rear ball on ground`);
         const atGuard: number = played.frame(who, "leftPalm", guard, "left").position.z;

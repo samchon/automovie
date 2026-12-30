@@ -123,8 +123,12 @@ export function readLooseRule(
       // A give that the statement does not know is still that of the materials.
       const soft: ILooseRuleCache.ISoft = pressed
         ? (() => {
+            const known = cache?.measured?.get(pressed);
+            if (known) return known;
             const layers: readonly ILooseLayer[] = shareLayer(pressed);
-            return { give: null, layers, sides: null, preparedLayers: prepareLayers(layers) };
+            const shared = { give: null, layers, sides: null, preparedLayers: prepareLayers(layers) };
+            if (cache) (cache.measured ??= new Map()).set(pressed, shared);
+            return shared;
           })()
         : compliance === null
           ? preparedSoftOf(stated)
@@ -163,7 +167,7 @@ export function readLooseRule(
       breaks,
     };
   }
-  const response = readMaterialResponse(first, second, own, preparedSoftOf(own?.restitution !== undefined));
+  const response = readMaterialResponse(first, second, own, preparedSoftOf(own?.restitution !== undefined), cache);
   return {
     statement: named?.statement ?? -1,
     kind: "meets",

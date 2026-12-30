@@ -1,55 +1,65 @@
-import { AutoMovieGeometrySurfaceTreeOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometrySurfaceTreeOperations,
+} from "@automovie/geometry";
 
+import { upperHypot3 } from "../clearance/upperHypot3";
+import { upperSum } from "../clearance/upperSum";
 import type { ICrossingSlot } from "../surface-crossing/ICrossingSlot";
 import type { IGapSide } from "./IGapSide";
 import { invertGapFrame } from "./invertGapFrame";
+import { isUnbent } from "./isUnbent";
 import { joinGapFrames } from "./joinGapFrames";
+import { readGapInverse } from "./readGapInverse";
+import { upperFrameProduct } from "./upperFrameProduct";
 
-/**
- * Whether a piece of one surface lies within another one that it does not touch.
- *
- * A piece hangs together, so one of its vertices tells for all. A surface that is not closed and
- * one that is flat hold nothing.
- *
- * @param mover The surface whose pieces are asked, read as `side`.
- * @param holder The other one, read as `around`.
- */
+/** One representative suffices per connected piece if mapping it cannot cross the gap. */
 export function doesPieceLieWithin(
   mover: ICrossingSlot,
   side: IGapSide,
   holder: ICrossingSlot,
   around: IGapSide,
-  precomputedBetween?: Float64Array | null,
-): boolean {
+  gap: number,
+): boolean | null {
   if (!holder.shape.stated.closed) return false;
-  let between: Float64Array;
-  if (precomputedBetween !== undefined) {
-    if (precomputedBetween === null) return false;
-    between = precomputedBetween;
-  } else {
-    const inverse: Float64Array | null = invertGapFrame(around.frame);
-    if (inverse === null) return false;
-    between = joinGapFrames(inverse, side.frame);
+  const f = around.frame;
+  const inverse = isUnbent(holder) ? readGapInverse(holder) : invertGapFrame(f);
+  if (inverse === null) {
+    // An exactly flat frame holds nothing. A failed numerical inversion
+    // on an invertible holder says nothing about containment.
+    const sign = AutoMovieGeometryBinary64Operations.binary64SumProductsSign([
+      [f[0]!, f[4]!, f[8]!], [f[3]!, f[7]!, f[2]!], [f[6]!, f[1]!, f[5]!],
+      [-f[6]!, f[4]!, f[2]!], [-f[3]!, f[1]!, f[8]!], [-f[0]!, f[7]!, f[5]!],
+    ]);
+    return sign === 0 ? false : null;
   }
-  const { box }: IGapSide["tree"] = around.tree;
-  const { points }: IGapSide = side;
+  const between = joinGapFrames(inverse, side.frame);
+  const { box } = around.tree;
+  const point = new Float64Array(3);
   const place: [number, number, number] = [0, 0, 0];
-  for (const piece of mover.shape.form().pieces) {
-    const at: number = 3 * piece[0]!;
-    let near: boolean = true;
-    for (let axis: number = 0; near && axis < 3; ++axis) {
-      const along: number =
-        between[axis]! * points[at]! +
-        between[3 + axis]! * points[at + 1]! +
-        between[6 + axis]! * points[at + 2]! +
-        between[9 + axis]!;
-      place[axis] = along;
-      near = along >= box[axis]! && along <= box[axis + 3]!;
+  function residual(axis: number): number {
+    let high = upperSum(side.frame[9 + axis]!, -f[9 + axis]!);
+    let low = upperSum(f[9 + axis]!, -side.frame[9 + axis]!);
+    for (let i = 0; i < 3; ++i) {
+      const a = side.frame[3 * i + axis]!, b = f[3 * i + axis]!;
+      high = upperSum(high, upperSum(upperFrameProduct(a, point[i]!), upperFrameProduct(-b, place[i]!)));
+      low = upperSum(low, upperSum(upperFrameProduct(-a, point[i]!), upperFrameProduct(b, place[i]!)));
     }
-    if (
-      near &&
-      AutoMovieGeometrySurfaceTreeOperations.countSurfaceTurns(around.tree, ...place) !== 0
-    )
+    return Math.max(high, low);
+  }
+  for (const piece of mover.shape.form().pieces) {
+    const at = 3 * piece[0]!;
+    for (let i = 0; i < 3; ++i) point[i] = side.points[at + i]!;
+    let near = true;
+    for (let axis = 0; axis < 3; ++axis) {
+      const along = between[axis]! * point[0]! + between[3 + axis]! * point[1]! +
+        between[6 + axis]! * point[2]! + between[9 + axis]!;
+      if (!Number.isFinite(along)) return null;
+      place[axis] = along;
+      near &&= along >= box[axis]! && along <= box[axis + 3]!;
+    }
+    if (!(upperHypot3(residual(0), residual(1), residual(2)) < gap)) return null;
+    if (near && AutoMovieGeometrySurfaceTreeOperations.countSurfaceTurns(around.tree, ...place) !== 0)
       return true;
   }
   return false;

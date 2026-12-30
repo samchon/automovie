@@ -58,9 +58,13 @@ export function prepareLocalHermiteField(
   const h: number[] = new Array<number>(count - 1);
   for (let i: number = 0; i + 1 < count; ++i)
     h[i] = stations[i + 1]! - stations[i]!;
-  const stencils: ILocalHermiteStencilItem[][] = new Array(count);
-  for (let j: number = 0; j < count; ++j)
-    stencils[j] = prepareLocalHermiteStencil(h, count, j);
+  const stencils: ILocalHermiteStencilItem[][] = [];
+  if (interpolation === "quadratic")
+    for (let j: number = 0; j < count; ++j)
+      stencils.push(prepareLocalHermiteStencil(h, count, j));
+  // Each caller-owned field retains only the partitions it actually reads.
+  // Cells and their mutable grids belong to the individual interval result.
+  const partitions: number[][] = new Array(count - 1);
 
   function combine(
     j: number,
@@ -95,26 +99,22 @@ export function prepareLocalHermiteField(
     interval: (index: number): IAutoMovieLocalHermiteField64.ICell[] => {
       if (!Number.isInteger(index) || index < 0 || index >= count - 1)
         throw new Error("Station interval index outside field");
-      const support: number[] =
-        interpolation === "ruled"
-          ? [index, index + 1]
-          : [
-              ...new Set([
-                index,
-                index + 1,
-                ...[...stencils[index]!, ...stencils[index + 1]!].flatMap(
-                  (s: ILocalHermiteStencilItem): number[] => [
-                    s.interval,
-                    s.interval + 1,
-                  ],
-                ),
-              ]),
-            ].sort((a: number, b: number): number => a - b);
-      const partition: number[] = [
-        ...new Set(support.flatMap((j: number): number[] => knots[j]!)),
-      ].sort((a: number, b: number): number => a - b);
-      // Advance each support path's span cursor monotonically across sorted partition.
-      const cursors: Int32Array = new Int32Array(support.length);
+      // A quadratic endpoint stencil adds at most one neighbouring path on
+      // either side of the incident pair. The end stencils point inward.
+      const firstPath: number =
+        interpolation === "ruled" ? index : Math.max(0, index - 1);
+      const lastPath: number =
+        interpolation === "ruled" ? index + 1 : Math.min(count - 1, index + 2);
+      let partition: number[] | undefined = partitions[index];
+      if (partition === undefined) {
+        const phases: Set<number> = new Set();
+        for (let j: number = firstPath; j <= lastPath; ++j)
+          for (const phase of knots[j]!) phases.add(phase);
+        partition = [...phases].sort((a: number, b: number): number => a - b);
+        partitions[index] = partition;
+      }
+      // Advance each support path's span cursor monotonically across the partition.
+      const cursors: Int32Array = new Int32Array(lastPath - firstPath + 1);
       const cellCount: number = partition.length - 1;
       const cells: IAutoMovieLocalHermiteField64.ICell[] = new Array(cellCount);
       const values: Map<number, AutoMovieBernsteinPolynomial64> = new Map();
@@ -122,8 +122,8 @@ export function prepareLocalHermiteField(
         const a: number = partition[k]!;
         const b: number = partition[k + 1]!;
         values.clear();
-        for (let si: number = 0; si < support.length; ++si) {
-          const j: number = support[si]!;
+        for (let j: number = firstPath; j <= lastPath; ++j) {
+          const si: number = j - firstPath;
           const pathKnots: number[] = knots[j]!;
           const lastSpan: number = pathKnots.length - 2;
           let piece: number = cursors[si]!;

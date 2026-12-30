@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCountedGroup,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
 } from "@automovie/interface";
@@ -10,13 +11,17 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import type { ShipFittings } from "./ShipFittings";
 
 type Dimension = AutoMovieArchetypeScenicShip.Dimension;
 type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
+type Scoped = Dimension | IAutoMovieCountedGroup.Index;
+type Bound = IAutoMovieModelDeclaration.IBind<number, Scoped>;
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Scoped>;
 
 /** A mast's place along the ship, its height and its yards. */
 interface IMast {
@@ -60,7 +65,8 @@ const FILL = [
 export function declareShipSails({
   masts,
   sheet,
-}: Pick<AutoMovieArchetypeScenicShip.IParams, "masts" | "sheet">, colors: Readonly<Record<AutoMovieArchetypeScenicShip.Colored, string>>, build: AutoMovieArchetypeScenicShip.IBuild): ShipFittings {
+  detail,
+}: Pick<AutoMovieArchetypeScenicShip.IParams, "masts" | "sheet" | "detail">, colors: Readonly<Record<AutoMovieArchetypeScenicShip.Colored, string>>, build: AutoMovieArchetypeScenicShip.IBuild): ShipFittings {
   const { top, taper, span, over, strap } = build.sails;
   const own = (dimension: Dimension): Expr => quantity<Dimension>(dimension);
   const deck: Expr = own("freeboard");
@@ -75,151 +81,167 @@ export function declareShipSails({
       height: scaled<Dimension>(height, own("beam")),
       yards,
     }));
-  const sails = rig.flatMap(({ at, height, yards }, mast) => {
+
+  const groups = rig.map(({ at, height, yards }, mast): IAutoMovieModelDeclaration.IGroup<Dimension> => {
+    const tier = { dimension: "{tier}" } as const;
     const step: Expr = scaled<Dimension>(
-      1 / yards,
+      { operator: "/" as const, left: 1, right: yards },
       difference<Dimension>(scaled<Dimension>(top, height), own("sailFoot")),
     );
-    let share = 1;
-    return Array.from({ length: yards }, (_, tier) => {
+    const row = (lowest: boolean): IAutoMovieModelDeclaration.IGroupBody<Dimension> => {
       // Each yard is shorter than the one below it by the taper.
-      if (tier !== 0) share *= 1 - taper;
-      const wide: Expr = scaled<Dimension>(share, own("yardLength"));
-      return {
-        id: `${mast}-${tier}` as const,
+      const share: Bound = { operator: "^", left: difference<never>(1, taper), right: tier };
+      const wide: Bound = scaled<Scoped>(share, own("yardLength"));
+      const sail = {
+        id: `${mast}-{tier}` as const,
         // Against the mast's fore side.
         z: sum<Dimension>(at, sum<Dimension>(own("mastRadius"), radius)),
-        yard: sum<Dimension>(
+        yard: sum<Scoped>(
           sum<Dimension>(deck, own("sailFoot")),
-          scaled<Dimension>(tier + 1, step),
+          scaled<Scoped>(sum<Scoped>(tier, 1), step),
         ),
-        half: scaled<Dimension>(0.5, wide),
-        width: scaled<Dimension>(span, wide),
+        half: scaled<Scoped>(0.5, wide),
+        width: scaled<Scoped>(span, wide),
         // From under its yard to `sailFoot`, or to `over` the next yard down.
         drop: difference<Dimension>(
           step,
-          tier === 0 ? radius : sum<Dimension>(scaled<Dimension>(2, radius), over),
+          lowest ? radius : sum<Dimension>(scaled<Dimension>(2, radius), over),
         ),
       };
-    });
+      const sails = [sail];
+      return {
+        symmetries: {
+          sides: { parts: sidesAlike([[`clewPort-${sail.id}`, `clewStarboard-${sail.id}`]])[0]!.parts },
+        },
+        // Filled cloth, deepest in its middle, between the bolt ropes along both of its sides.
+        drawings: (sheet !== undefined || detail !== "high" ? [] : sails).map((
+          { id, z, yard, width, drop },
+        ) => ({
+          part: `sail-${id}`,
+          form: Sketch.loft<Scoped>([...CUTS].reverse().map(([down, filled]) => {
+            const face = (side: 1 | -1) => FILL.map(([across, share, thick]) => ({
+              point: [
+                scaled<Scoped>(scaled<never>(0.5, across), width),
+                sum<Scoped>(
+                  sum<Scoped>(z, scaled<Scoped>(scaled<never>(filled, share), own("sailBelly"))),
+                  scaled<Scoped>(scaled<never>(scaled<never>(0.5, side), thick), canvas),
+                ),
+              ] as const,
+              ...(across === 1 || across === -1 ? { corner: true } : {}),
+            }));
+            return Sketch.section<Scoped>(
+              difference<Scoped>(difference<Scoped>(yard, radius), scaled<Scoped>(down, drop)),
+              [...face(-1), ...face(1).reverse()],
+            );
+          })),
+        })),
+        parts: [
+          ...declareBars<Scoped>([
+            ...sails.map(({ id, z, yard, half }) => ({
+              id: `yard-${id}`,
+              radius,
+              from: { part: null, offset: { x: scaled<Scoped>(-1, half), y: yard, z } },
+              to: { part: null, offset: { x: half, y: yard, z } },
+              ...spar,
+            })),
+          ]),
+          ...sails.map(({ id, z, yard, width, drop }): Part => {
+            const cloth = {
+              id: `sail-${id}`,
+              color: colors.sails,
+              surface: "fabric",
+              // Woven canvas is taken as the polyester that sailcloth is made of.
+              density: MATERIAL_DENSITIES.polyester,
+            } as const;
+            if (sheet !== undefined)
+              return {
+                ...cloth,
+                shape: { type: "box", width, height: drop, depth: canvas },
+                ...sheetOf(sheet, "y", [`head-${id}`, `clewPort-${id}`, `clewStarboard-${id}`]),
+              };
+            return {
+              ...cloth,
+              shape: {
+                type: "loft",
+                outer: CUTS.map(([down, filled]) => {
+                  const y: Bound = difference<Scoped>(
+                    difference<Scoped>(yard, radius),
+                    scaled<Scoped>(down, drop),
+                  );
+                  const middle: Bound = sum<Scoped>(z, scaled<Scoped>(filled, own("sailBelly")));
+                  const east: Bound = scaled<Scoped>(0.5, width);
+                  const west: Bound = scaled<Scoped>(-0.5, width);
+                  const back: Bound = difference<Scoped>(middle, scaled<Scoped>(0.5, canvas));
+                  const front: Bound = sum<Scoped>(middle, scaled<Scoped>(0.5, canvas));
+                  return [
+                    { x: west, y, z: back },
+                    { x: west, y, z: front },
+                    { x: east, y, z: front },
+                    { x: east, y, z: back },
+                  ];
+                }),
+              },
+            };
+          }),
+        ],
+        // A cut sail stands in the model's own frame, a flat one under its yard.
+        connections:
+          sheet === undefined
+            ? []
+            : sails.map(({ id, yard, z }) => ({
+                parent: {
+                  part: null,
+                  offset: { y: difference<Scoped>(yard, radius), z },
+                },
+                child: { part: `sail-${id}`, align: { y: "max" as const } },
+              })),
+        sites: touching(sails.flatMap(({ id, yard, z, width, drop }) => {
+          const site = (
+            name: string,
+            x: Bound,
+            down: Bound,
+            wide: Bound,
+          ) => ({
+            id: name,
+            at: {
+              part: null,
+              offset: {
+                x,
+                y: difference<Scoped>(difference<Scoped>(yard, radius), down),
+                z: difference<Scoped>(z, scaled<Scoped>(0.5, canvas)),
+              },
+              facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
+            },
+            width: wide,
+            depth: strap,
+          });
+          const corner: Bound = scaled<Scoped>(0.5, difference<Scoped>(width, strap));
+          const foot: Bound = difference<Scoped>(drop, scaled<never>(0.5, strap));
+          return [
+            site(`head-${id}`, 0, scaled<never>(0.5, strap), width),
+            site(`clewPort-${id}`, corner, foot, strap),
+            site(`clewStarboard-${id}`, scaled<Scoped>(-1, corner), foot, strap),
+          ];
+        })),
+      };
+    };
+    return {
+      index: "tier",
+      count: { name: `yards${mast}`, value: yards, least: 0, reason: "A mast can stand bare." },
+      atFirst: row(true),
+      afterFirst: row(false),
+    };
   });
   return {
-    // Filled cloth, deepest in its middle, between the bolt ropes along both of its sides.
-    drawings: () => (sheet !== undefined ? [] : sails).map((
-      { id, z, yard, width, drop },
-    ) => ({
-      part: `sail-${id}`,
-      form: Sketch.loft<Dimension>([...CUTS].reverse().map(([down, filled]) => {
-        const face = (side: 1 | -1) => FILL.map(([across, share, thick]) => ({
-          point: [
-            scaled<Dimension>(0.5 * across, width),
-            sum<Dimension>(
-              sum<Dimension>(z, scaled<Dimension>(filled * share, own("sailBelly"))),
-              scaled<Dimension>(0.5 * side * thick, canvas),
-            ),
-          ] as const,
-          ...(across === 1 || across === -1 ? { corner: true } : {}),
-        }));
-        return Sketch.section<Dimension>(
-          difference<Dimension>(difference<Dimension>(yard, radius), scaled<Dimension>(down, drop)),
-          [...face(-1), ...face(1).reverse()],
-        );
+    groups,
+    parts: declareBars<Dimension>(
+      rig.map(({ at, height }, mast) => ({
+        id: `mast-${mast}`,
+        radius: own("mastRadius"),
+        from: { part: null, offset: { y: deck, z: at } },
+        to: { part: null, offset: { y: sum<Dimension>(deck, height), z: at } },
+        ...spar,
       })),
-    })),
-    parts: [
-      ...declareBars<Dimension>([
-        ...rig.map(({ at, height }, mast) => ({
-          id: `mast-${mast}`,
-          radius: own("mastRadius"),
-          from: { part: null, offset: { y: deck, z: at } },
-          to: { part: null, offset: { y: sum<Dimension>(deck, height), z: at } },
-          ...spar,
-        })),
-        ...sails.map(({ id, z, yard, half }) => ({
-          id: `yard-${id}`,
-          radius,
-          from: { part: null, offset: { x: scaled<Dimension>(-1, half), y: yard, z } },
-          to: { part: null, offset: { x: half, y: yard, z } },
-          ...spar,
-        })),
-      ]),
-      ...sails.map(({ id, z, yard, width, drop }): Part => {
-        const cloth = {
-          id: `sail-${id}`,
-          color: colors.sails,
-          surface: "fabric",
-          // Woven canvas is taken as the polyester that sailcloth is made of.
-          density: MATERIAL_DENSITIES.polyester,
-        } as const;
-        if (sheet !== undefined)
-          return {
-            ...cloth,
-            shape: { type: "box", width, height: drop, depth: canvas },
-            ...sheetOf(sheet, "y", [`head-${id}`, `clewPort-${id}`, `clewStarboard-${id}`]),
-          };
-        return {
-          ...cloth,
-          shape: {
-            type: "loft",
-            outer: CUTS.map(([down, filled]) => {
-              const y: Expr = difference<Dimension>(
-                difference<Dimension>(yard, radius),
-                scaled<Dimension>(down, drop),
-              );
-              const middle: Expr = sum<Dimension>(z, scaled<Dimension>(filled, own("sailBelly")));
-              const east: Expr = scaled<Dimension>(0.5, width);
-              const west: Expr = scaled<Dimension>(-0.5, width);
-              const back: Expr = difference<Dimension>(middle, scaled<Dimension>(0.5, canvas));
-              const front: Expr = sum<Dimension>(middle, scaled<Dimension>(0.5, canvas));
-              return [
-                { x: west, y, z: back },
-                { x: west, y, z: front },
-                { x: east, y, z: front },
-                { x: east, y, z: back },
-              ];
-            }),
-          },
-        };
-      }),
-    ],
-    // A cut sail stands in the model's own frame, a flat one under its yard.
-    connections:
-      sheet === undefined
-        ? []
-        : sails.map(({ id, yard, z }) => ({
-            parent: {
-              part: null,
-              offset: { y: difference<Dimension>(yard, radius), z },
-            },
-            child: { part: `sail-${id}`, align: { y: "max" as const } },
-          })),
-    sites: sails.flatMap(({ id, yard, z, width, drop }) => {
-      const site = (
-        name: `${"head" | "clewPort" | "clewStarboard"}-${number}-${number}`,
-        x: Expr,
-        down: Expr,
-        wide: Expr,
-      ) => ({
-        id: name,
-        at: {
-          part: null,
-          offset: {
-            x,
-            y: difference<Dimension>(difference<Dimension>(yard, radius), down),
-            z: difference<Dimension>(z, scaled<Dimension>(0.5, canvas)),
-          },
-          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
-        },
-        width: wide,
-        depth: strap,
-      });
-      const corner: Expr = scaled<Dimension>(0.5, difference<Dimension>(width, strap));
-      const foot: Expr = difference<Dimension>(drop, strap / 2);
-      return [
-        site(`head-${id}`, 0, strap / 2, width),
-        site(`clewPort-${id}`, corner, foot, strap),
-        site(`clewStarboard-${id}`, scaled<Dimension>(-1, corner), foot, strap),
-      ];
-    }),
+    ),
   };
 }

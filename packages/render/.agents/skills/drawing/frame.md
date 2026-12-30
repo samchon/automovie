@@ -4,7 +4,7 @@ For playback, seeking, capture and encoding, place the compiler sample at the re
 
 ## Frame times
 
-For frame sampling, take counts and seconds from the same published grid. Only the presentation grid includes the exact end.
+For frame sampling, take counts and seconds from the same published grid. Include the exact end only on the presentation grid. Apply the [capture sampling rules](../../../docs/capture-requests.md#times-and-views) before identifying the native frames.
 
 | Use | Grid |
 | --- | --- |
@@ -12,7 +12,7 @@ For frame sampling, take counts and seconds from the same published grid. Only t
 | Drawn video with cuts | Edited production |
 | Takes and timeline controls | Presentation |
 
-Keep explicitly requested still times exact, even between frames or at the end.
+Keep explicitly requested drawn still times exact, even between frames or at the end. For an encoded file, accept only instants on its native frame grid.
 
 ## Pose
 
@@ -21,15 +21,15 @@ Read only the rig and sample, never an action or body part. In pose views, draw 
 Correct a wrong pose in the declaration or compiler service that produced it. Never offset, smooth or solve it in Render.
 
 - Apply morph weights before posing. Read skin contacts and strain from the geometry service using both morphs and pose.
-- Request a compiler contact solve only for a live pose without a matching retained result.
+- Read prepared motion without solving again. Request a contact solve through the SDK only for a live pose without a matching retained result.
 - Invalidate each affected skinned mesh's pose after writing bones or morph influences outside the pose writer.
 - Restore rest vertices when a contact ends.
 
-Move a staged fluid's surface only with the waves listed in its motion. The same waves support floating objects.
+Move a staged fluid's surface only with the waves listed in its motion. Use the same waves for floating objects.
 
 ## Passes and seeks
 
-Run only requested passes and their dependencies. Reuse prepared schedules and geometry.
+Run only the [passes for the selected mode](../../../docs/capture-requests.md#passes) and their dependencies. Reuse prepared schedules and geometry.
 
 After sampling shutter times or trails, place the drawn second again. Let a seek replace a placement while its pass is pending.
 

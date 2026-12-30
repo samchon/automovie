@@ -20,6 +20,9 @@ export const BATTLE_ROPE_UNITS: Readonly<
   aside: "m",
   fall: "m",
   taut: "m",
+  cord: "m",
+  transverse: "m",
+  extended: "m",
   pay: "m",
   gather: "m",
 };

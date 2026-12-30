@@ -5,7 +5,7 @@
 Use the [sheet solver](../mission/solvers.md) with one set of measured coefficients for all pieces of the same fabric.
 
 - Take rest lengths, angles and areas from the flat panel to preserve preload.
-- Measure strain over whole faces. An edge check can miss a face failure.
+- Measure strain over whole faces even when all edges pass.
 - Keep fabric thickness separate from added collision clearance.
 - Distinguish the fabric's extension limit from the delivery threshold.
 

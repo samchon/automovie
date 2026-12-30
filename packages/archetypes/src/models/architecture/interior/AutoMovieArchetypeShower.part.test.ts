@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeShower as Shower } from "./AutoMovieArchetypeShower";
 
 test("puts the valve and the head of a shower across from its seat", (): void =>
@@ -38,11 +41,64 @@ test("keeps the seat and the valve of a shower within the ranges of the standard
     });
 });
 
-test("lets water run from every hole of a shower head where a stream is stated", (): void =>
-  readPart(
-    Shower.part({ stream: { flow: 1.5e-4, speed: 3, falls: 1.9 }, build: { threads: 5 } }),
-    (shower) => shower.shifts("spray", { pouring: 1 }, [0, 0, 0]),
-  ));
+test("lets water run from every hole of a shower head on the declared ring", (): void => {
+  const part = Shower.part({
+    stream: { flow: 1.5e-4, speed: 3, falls: 1.9 },
+    build: { threads: 5, ring: 0.7 },
+    headRadius: 0.05,
+  });
+  readPart(part, (shower) => shower.shifts("spray", { pouring: 1 }, [0, 0, 0]));
+  const fixture = openPartFixture({ shower: part });
+  try {
+    const scene = requireArchetypeFixture(
+      fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id: "shower" },
+        { type: "scene" },
+      ),
+    );
+    const streams = (scene.outputs ?? []).filter((o) => o.to.type === "stream");
+    assert.equal(streams.length, 5);
+    const byId = new Map(scene.parts.map((p) => [p.id, p]));
+    const spray = fixture.port("shower", "spray").at;
+    for (const out of streams) {
+      assert.ok(Math.abs(out.factor - 1.5e-4 / 5) <= 1e-12);
+      assert.equal(out.to.type, "stream");
+      const partObj = byId.get(out.to.part);
+      assert.ok(partObj?.transform);
+      const t = partObj.transform.translation;
+      const dx = t.x - spray[0];
+      const dz = t.z - spray[2];
+      const r = Math.sqrt(dx * dx + dz * dz);
+      assert.ok(Math.abs(r - 0.7 * 0.05) <= 1e-6, `outlet radius ${r}`);
+      assert.ok(Math.abs(t.y - spray[1]) <= 1e-6, `outlet height ${t.y}`);
+    }
+  } finally {
+    fixture.close();
+  }
+});
+
+test("honours custom shower sizes, mass and drawing overrides", (): void => {
+  const custom = Shower.part({
+    interior: 1.0,
+    wall: 0.06,
+    threshold: 0.02,
+    wallHeight: 2.1,
+    sprayReach: 0.2,
+    sprayHeight: 1.95,
+    valveTurn: 120,
+    mass: 95,
+    drawings: {
+      "body-tray": { type: "bevel", width: 1.12, height: 0.02, depth: 1.06, inset: 0.003 },
+    },
+  });
+  readPart(custom, (shower) => {
+    shower.spans([-0.56, 0, 0], [0.56, 2.1, 1.06]);
+    assert.ok(Math.abs(shower.weigh().mass - 95) <= 1e-9);
+    shower.stands("spray", [-0.3, 1.97, 0.5225], [0, -1, 0]);
+    shower.refuses({ control: 120.1 });
+  });
+  assertPartDetail(custom, { ports: ["spray", "controlFace"], label: "shower-custom" });
+});
 
 test("refuses a shower with no room left for its seat", (): void =>
   refusePart(Shower.part({ seatGap: 1 }), /positive/));

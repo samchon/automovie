@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { AutoMovieArchetypeAccessHardware as Access } from "./AutoMovieArchetypeAccessHardware";
@@ -13,6 +14,19 @@ test("lays a key along its blade from the middle of its bow", (): void =>
     key.stands("bladeAxis", [0.0285, 0.00125, 0], [0, 1, 0]);
     key.stands("tip", [0.046, 0.00125, 0], [1, 0, 0]);
   }));
+
+test("retains the pointed end and both sloping edges of a key blade", () => {
+  const blade = [
+    { along: 0, across: -0.5 }, { along: 1, across: 0.4 }, { along: 0, across: 0.5 },
+  ];
+  const fixture = openPartFixture({ key: Access.part({ kind: "key", build: { blade } }) });
+  try {
+    const { centre } = fixture.weigh("key");
+    assert.ok(centre[2] > 0, "the off-centre tip shifts brass toward +Z");
+  } finally {
+    fixture.close();
+  }
+});
 
 test("offers one end of a keycard to the fingers and the other to a reader", (): void =>
   readPart(Access.part({ kind: "keycard" }), (card) => {

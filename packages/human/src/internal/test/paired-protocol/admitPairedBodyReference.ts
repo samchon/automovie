@@ -60,7 +60,21 @@ export function admitPairedBodyReference(
       detail: "No authorized local licensed editable adult reference is present; paired claim remains unverified.",
     });
   }
-  if (!record.provenance.achievedContoursPresent || record.contours.length === 0) {
+  const provenance = record.provenance;
+  if (!(record.ageYears >= 18) || [
+    provenance.engine, provenance.engineVersion, provenance.rigVersion,
+    provenance.identityVersion, provenance.detailLevel,
+  ].some((value) => !value.trim()) || (!provenance.syntheticControl &&
+    provenance.comparisonKind !== "presetRemeasured" &&
+    (!provenance.pluginVersion?.trim() || provenance.heightScaling === undefined ||
+      provenance.conformedToTargetMesh !== false))) {
+    rejections.push({
+      code: "missingProvenance", field: "provenance",
+      detail: "Pin an adult identity, solver, rig, detail and independent evaluation settings.",
+    });
+  }
+  if (!record.provenance.achievedContoursPresent || record.contours.length === 0 ||
+      record.contours.some((c) => !c.feature.trim() || c.points.length < 3)) {
     rejections.push({
       code: "missingContours",
       field: "provenance.achievedContoursPresent",
@@ -88,7 +102,25 @@ export function admitPairedBodyReference(
     });
   }
   const expectedScale: number = record.frame.unit === "cm" ? 10 : 1;
-  if (Math.abs(record.frame.unitToMmScale - expectedScale) > 1e-9) {
+  const spans = new Set<string>();
+  for (const { between: [from, to], lengthMm, toleranceMm } of record.scaleChecks) {
+    const a = record.landmarks[from];
+    const b = record.landmarks[to];
+    const measured = a && b
+      ? expectedScale * Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+      : NaN;
+    if (lengthMm > 0 && measured > 0 && toleranceMm >= 0 &&
+        Math.abs(measured - lengthMm) <= toleranceMm) spans.add([from, to].sort().join("/"));
+    else rejections.push({
+      code: "unitConversionMismatch", field: `landmarks.${from}.${to}`,
+      detail: `Exported distance ${measured} mm disagrees with ${lengthMm} ± ${toleranceMm} mm.`,
+    });
+  }
+  if (spans.size < 2) rejections.push({
+    code: "unitConversionMismatch", field: "scaleChecks",
+    detail: "Two different measured landmark spans must confirm the export scale.",
+  });
+  if (!(Math.abs(record.frame.unitToMmScale - expectedScale) <= 1e-9)) {
     rejections.push({
       code: "unitConversionMismatch",
       field: "frame.unitToMmScale",
@@ -102,7 +134,12 @@ export function admitPairedBodyReference(
       detail: `Reference frame handedness "${record.frame.handedness}" requires explicit reflection before comparison.`,
     });
   }
-  if (record.frame.rootTransform.length === 16) {
+  if (record.frame.rootTransform.length !== 16 || record.frame.forwardAxis === record.frame.upAxis) {
+    rejections.push({
+      code: "nonRigidFrame", field: "frame",
+      detail: "A neutral frame needs distinct forward and up axes and a four-by-four root transform.",
+    });
+  } else {
     const m = record.frame.rootTransform;
     const det: number =
       m[0]! * (m[5]! * m[10]! - m[6]! * m[9]!) -
@@ -115,6 +152,17 @@ export function admitPairedBodyReference(
         detail: `Reference root transform has non-positive orientation determinant ${det.toFixed(6)}.`,
       });
     }
+    // A positive determinant still admits shear or compensating axis scales.
+    let rigid = m[3] === 0 && m[7] === 0 && m[11] === 0 && m[15] === 1;
+    for (let i = 0; i < 12; i += 4)
+      for (let j = 0; j <= i; j += 4) {
+        const dot = m[i]! * m[j]! + m[i + 1]! * m[j + 1]! + m[i + 2]! * m[j + 2]!;
+        rigid &&= Math.abs(dot - (i === j ? 1 : 0)) <= 1e-9;
+      }
+    if (!rigid) rejections.push({
+      code: "nonRigidFrame", field: "frame.rootTransform",
+      detail: "The root transform changes scale, angle or homogeneous weight.",
+    });
   }
 
   const seenFields: Set<string> = new Set();
@@ -129,6 +177,7 @@ export function admitPairedBodyReference(
       continue;
     }
     if (
+      ![c.target, c.readbackTarget, c.min, c.max, c.achieved].every(Number.isFinite) ||
       c.target < c.min - 1e-9 ||
       c.target > c.max + 1e-9 ||
       Math.abs(c.readbackTarget - c.target) > 1e-6
@@ -149,7 +198,10 @@ export function admitPairedBodyReference(
           field: c.name,
           detail: `Shoulder control "${c.name}" ("${c.siteDefinition}") cannot be silently equated to biacromial or bideltoid breadth.`,
         });
-      }
+      } else rejections.push({
+        code: "unmappedControl", field: c.name,
+        detail: `No homologous Human measurement for ${c.name} at ${c.siteDefinition}.`,
+      });
       continue;
     }
 
@@ -163,6 +215,16 @@ export function admitPairedBodyReference(
       continue;
     }
 
+    // The current tape adapter has one value per field. A unilateral
+    // observation cannot supply an absent contralateral observation.
+    const site = requiredShoulderSite ?? (mappedField === "waistCircumference" ? "naturalWaist" : mappedField);
+    if (c.side !== "midline" || (c.siteDefinition !== site && c.siteDefinition !== mappedField)) {
+      rejections.push({
+        code: "unmappedControl", field: c.name,
+        detail: `Expected a shared measure of ${site}, received ${c.side} at "${c.siteDefinition}".`,
+      });
+      continue;
+    }
     if (seenFields.has(mappedField)) {
       rejections.push({
         code: "duplicateTape",
@@ -181,6 +243,10 @@ export function admitPairedBodyReference(
     mappedFields.push({ controlName: c.name, field: mappedField, targetMm, achievedMm });
   }
 
+  if (!mappedFields.length) rejections.push({
+    code: "unmappedControl", field: "constraints",
+    detail: "No independently measured control has a matching anatomical site.",
+  });
   return {
     rejections,
     targetAnatomy: targetAnatomy as Partial<IAutoMovieHumanBodyAnatomy>,

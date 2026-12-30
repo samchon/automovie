@@ -23,6 +23,12 @@ export function gatherNearestSurfaces(
   spots.length = 0;
   sum.fill(0);
   walkSurfaces(a, b, work, 0, 0);
+  // One isolated contact already has independently rounded witnesses.
+  // Reconstructing B from A can discard its entire radial offset.
+  if (work.dimension === 0 && spots.length === 3) {
+    best.only = best.only && !work.several;
+    return;
+  }
   const { normal, pointA, pointB } = best;
   pointA.x = sum[0]! / sum[3]!;
   pointA.y = sum[1]! / sum[3]!;

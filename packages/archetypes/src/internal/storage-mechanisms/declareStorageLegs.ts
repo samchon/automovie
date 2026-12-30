@@ -48,8 +48,8 @@ export function declareStorageLegs({
         parent: {
           part: null,
           offset: {
-            x: scaled(0.5 * sx, quantity<Dimension>("width")),
-            z: scaled(0.5 * sz, quantity<Dimension>("depth")),
+            x: scaled(scaled<never>(0.5, sx), quantity<Dimension>("width")),
+            z: scaled(scaled<never>(0.5, sz), quantity<Dimension>("depth")),
           },
         },
         child: { part: leg, align: { x, y: "min", z } },

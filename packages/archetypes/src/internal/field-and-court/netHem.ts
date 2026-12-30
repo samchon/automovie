@@ -20,7 +20,7 @@ export function netHem<Id extends string, Dimension extends string>(
   from: Place<Dimension>,
   to: Place<Dimension>,
   out: IAutoMovieVector3,
-  deep: number,
+  deep: IAutoMovieModelDeclaration.IBind<number, Dimension>,
 ): { readonly id: Id } & Omit<
   IAutoMovieModelDeclaration.INode<IAutoMovieModelSite, Dimension>,
   "id" | "rides"

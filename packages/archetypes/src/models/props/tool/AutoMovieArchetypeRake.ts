@@ -38,12 +38,13 @@ export namespace AutoMovieArchetypeRake {
     AutoMovieArchetypeRake.Affordance,
     AutoMovieArchetypeRake.Dimension
   > {
-    return dressModel(
-      createRakeArchetype(params, seed),
-      detail,
-      GROUND_TOOL_DRESSES.rake,
-      () => detailRake(params),
-    );
+    const model = createRakeArchetype(params, seed);
+    if (detail !== "high") return model;
+    const { drawings, group } = detailRake(params);
+    const dressed = dressModel(model, detail, GROUND_TOOL_DRESSES.rake, () => drawings);
+    return group === undefined
+      ? dressed
+      : { ...dressed, groups: [...(dressed.groups ?? []), group] };
   }
 
   /**

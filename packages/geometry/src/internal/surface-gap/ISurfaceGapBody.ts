@@ -1,7 +1,13 @@
+import type { IAutoMovieRigidTransform } from "@automovie/interface";
+
 import type { ISeparationCore } from "../shape-separation/ISeparationCore";
 
 /** A solid or a surface in the form in which gaps are read, in the frame that places it. */
 export interface ISurfaceGapBody {
+  /** Mesh-local index and bounds when the public enclosing ball is in link space. */
+  readonly local?: ISurfaceGapBody;
+  /** Placement of a mesh index in its link. The index retains the original mesh coordinates. */
+  readonly frame?: IAutoMovieRigidTransform;
   /**
    * A tree of boxes over the parts, eight numbers for each node: the least and the greatest corner,
    * then for a leaf its first part and how many it holds, and for a branch the number of its second

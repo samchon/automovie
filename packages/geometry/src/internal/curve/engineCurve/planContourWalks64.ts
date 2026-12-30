@@ -40,53 +40,53 @@ export function planContourWalks64<R extends IAutoMoviePlanContourWalks64Ring>(
     if (selection.length < 2) return;
     const node = pathNode(walks, names(rings, selection));
     if (node.value) return;
-    let points: AutoMovieVector3Tuple[] = [...rings[selection[0]].points];
+    let points: AutoMovieVector3Tuple[] = rings[selection[0]!]!.points;
     for (let i: number = 1; i < selection.length; i++)
       points = AutoMovieGeometryContourSlit64.join(
-        [...points],
-        [...rings[selection[i]].points],
+        points,
+        rings[selection[i]!]!.points,
         inserted,
       );
     node.value = points;
   }
   function resolve(rings: R[], selection: number[]): AutoMovieVector3Tuple[] {
-    resolving = true;
-    if (selection.length === 1) return rings[selection[0]].points;
-    const walk: AutoMovieVector3Tuple[] | undefined = pathValue(
-      walks,
-      names(rings, selection),
-    );
+    if (selection.length === 1) {
+      resolving = true;
+      return rings[selection[0]!]!.points;
+    }
+    const walk: AutoMovieVector3Tuple[] | undefined =
+      selection.length === 0
+        ? undefined
+        : pathValue(walks, names(rings, selection));
     if (!walk)
       throw new Error("Branch contour walk was not prepared before emission");
+    resolving = true;
     const output: AutoMovieVector3Tuple[] = [];
     for (let i: number = 0; i < walk.length; i++) {
-      const p: AutoMovieVector3Tuple = walk[i];
-      const q: AutoMovieVector3Tuple = walk[(i + 1) % walk.length];
+      const p: AutoMovieVector3Tuple = walk[i]!;
+      const q: AutoMovieVector3Tuple = walk[(i + 1) % walk.length]!;
       const ring: R | undefined = owner(p);
       output.push(p);
-      if (!ring || owner(q) !== ring || identity(p) === identity(q)) continue;
-      if (!indices.has(ring))
-        indices.set(
-          ring,
-          new Map(
-            ring.points.map(
-              (
-                point: AutoMovieVector3Tuple,
-                index: number,
-              ): [string, number] => {
-                const key: string | undefined = identity(point);
-                if (key === undefined)
-                  throw new Error(
-                    "Refined contour point has no sheet identity",
-                  );
-                return [key, index];
-              },
-            ),
-          ),
-        );
-      const lookup: Map<string, number> = indices.get(ring)!;
-      const start: number | undefined = lookup.get(identity(p)!);
-      const end: number | undefined = lookup.get(identity(q)!);
+      if (!ring || owner(q) !== ring) continue;
+      const idP: string | undefined = identity(p);
+      const idQ: string | undefined = identity(q);
+      if (idP === idQ) continue;
+      let lookup: Map<string, number> | undefined = indices.get(ring);
+      if (lookup === undefined) {
+        lookup = new Map<string, number>();
+        const ringPoints: AutoMovieVector3Tuple[] = ring.points;
+        for (let idx: number = 0; idx < ringPoints.length; ++idx) {
+          const key: string | undefined = identity(ringPoints[idx]!);
+          if (key === undefined)
+            throw new Error("Refined contour point has no sheet identity");
+          lookup.set(key, idx);
+        }
+        indices.set(ring, lookup);
+      }
+      const start: number | undefined =
+        idP === undefined ? undefined : lookup.get(idP);
+      const end: number | undefined =
+        idQ === undefined ? undefined : lookup.get(idQ);
       if (start === undefined || end === undefined)
         throw new Error(
           "Prepared slit endpoint left its shared generating contour",
@@ -96,7 +96,7 @@ export function planContourWalks64<R extends IAutoMoviePlanContourWalks64Ring>(
         j !== end;
         j = (j + 1) % ring.points.length
       )
-        output.push(ring.points[j]);
+        output.push(ring.points[j]!);
     }
     return output;
   }

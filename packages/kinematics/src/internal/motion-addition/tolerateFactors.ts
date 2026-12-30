@@ -221,6 +221,12 @@ function closedBound(work: IAdditionWork): number {
   return scaled;
 }
 
+const FRAME_MOTION_PASSES = {
+  sweepTree: AutoMovieKinematicsTreeSweep.sweep,
+  placeFrames: AutoMovieKinematicsFrameReading.place,
+  prepareSurfaces: <T>(stage: T): T => stage,
+};
+
 /** Add the worst displacements of all targets that move the same frame. */
 function frameLimit(
   props: Omit<AutoMovieKinematicsMotionAddition.IProps, "follows">,
@@ -249,11 +255,7 @@ function frameLimit(
     if (law.type === "decay" && law.start === "motion") {
       const result = frameMotion({
         staging, schedule,
-        passes: {
-          sweepTree: AutoMovieKinematicsTreeSweep.sweep,
-          placeFrames: AutoMovieKinematicsFrameReading.place,
-          prepareSurfaces: (stage) => stage,
-        },
+        passes: FRAME_MOTION_PASSES,
       }, pieces, [frame, frames[at + 1]!], work.given as number, "left");
       if (!result.success) return 0;
       const moving = result.value[0]!;

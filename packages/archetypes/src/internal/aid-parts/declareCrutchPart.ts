@@ -3,19 +3,18 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeCrutch } from "../../models/props/equipment/AutoMovieArchetypeCrutch";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
+import { scaled } from "../authored-measures/scaled";
 import { CRUTCH_BANDS } from "../handheld-accessories/CRUTCH_BANDS";
 import { CRUTCH_PUBLISHED } from "../handheld-accessories/CRUTCH_PUBLISHED";
 import type { IObjectPart } from "../object-parts/IObjectPart";
-import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
-import { bodyGrip } from "../object-parts/bodyGrip";
-import { declareObjectPart } from "../object-parts/declareObjectPart";
-import { fitHandle } from "../object-parts/fitHandle";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { AID_DRESSES } from "./AID_DRESSES";
+import { aidHandle } from "./aidHandle";
+import { declareTubularAid } from "./declareTubularAid";
 import { rubberFoot } from "./rubberFoot";
 
 type Measure = IObjectPart.Measure;
@@ -45,11 +44,11 @@ export function declareCrutchPart(
     params,
     [params.tubeWall, params.handle],
   );
-  const { height, shaft, cuffSection, handleLength } = size;
-  const palm: Measure = times(0.5, size.handleDiameter);
+  const { height, shaft, cuffSection } = size;
+  const tubeWall: Measure = params.tubeWall ?? WALL;
   const tubes = {
     matter: "aluminium",
-    bore: less(shaft, params.tubeWall ?? WALL),
+    bore: less(shaft, tubeWall),
   } as const;
   const foot = rubberFoot(shaft, [0, 0, 0], { radius: size.baseRadius, height: size.baseHeight });
 
@@ -57,27 +56,46 @@ export function declareCrutchPart(
   const cuffY: Measure = plus(height, size.rise);
   const back: Measure = times(-1, size.topSetback);
   const opening: Measure = times(0.5, size.cuffDiameter);
-  const wall: Measure = times(2 * BAND.thick, cuffSection);
+  const wall: Measure = times(2, times(BAND.thick, cuffSection));
   const half: Measure = times(BAND.high, cuffSection);
   const cuff: IObjectPart.Point = [0, cuffY, plus(back, shaft, opening)];
   const middle: Measure = plus(opening, times(0.5, wall));
 
-  const grip: IObjectPart.Point = [0, height, times(0.5, handleLength)];
-  const held = fitHandle(
-    params.handle,
-    { at: [0, height, 0], turn: OBJECT_TURNS.Y_TO_POS_Z },
+  const held = aidHandle(params.handle, [0, height, 0], size);
+  return declareTubularAid("crutch", {
+    height, shaft, cuffSection, tubeWall,
+    baseRadius: size.baseRadius,
+    baseHeight: size.baseHeight,
+    rise: size.rise,
+    topSetback: size.topSetback,
+    cuffDiameter: size.cuffDiameter,
+    ...held.bindings,
+  }, [
     {
-      pieces: {
-        handle: rodPiece(palm, handleLength, {
-          matter: "plastic",
-          at: grip,
-          turn: OBJECT_TURNS.Y_TO_POS_Z,
-        }),
-      },
-      sites: { grip: bodyGrip(grip, "z+y", handleLength, palm, { matter: "plastic" }) },
+      terms: { shaft: 1, tubeWall: -1 },
+      minimum: 0,
+      open: "minimum",
+      reason: "The shaft radius leaves an open bore.",
     },
-  );
-  return declareObjectPart({
+    {
+      terms: { height: 1, baseHeight: -1 },
+      minimum: 0,
+      open: "minimum",
+      reason: "The foot ends below the handle socket.",
+    },
+    {
+      terms: { baseRadius: foot.lipShare, shaft: -1 },
+      minimum: 0,
+      open: "minimum",
+      reason: "The lip of the rubber foot surrounds the shaft.",
+    },
+    {
+      terms: { rise: 1, cuffSection: scaled<never>(-1, BAND.high) },
+      minimum: 0,
+      open: "minimum",
+      reason: "The inclined post rises from the socket to the bottom of the cuff.",
+    },
+  ], {
     kg,
     pieces: dressPieces(
       {

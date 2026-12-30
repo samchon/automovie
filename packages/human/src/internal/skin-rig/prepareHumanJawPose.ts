@@ -5,6 +5,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import { prepareHumanFoldActivity } from "../body-correctives/prepareHumanFoldActivity";
 import type { IHumanMouthTargetInput } from "./IHumanMouthTargetInput";
 import type { IHumanSkinPoser } from "./IHumanSkinPoser";
 import { prepareHumanSkinTurnBack } from "./prepareHumanSkinTurnBack";
@@ -33,16 +34,18 @@ export function prepareHumanJawPose(input: {
     prepareHumanSkinTurnBack(mesh, rest);
   // Prepare skinning weights and joint transforms once; pre-skinning morph
   // deltas are accumulated into `combined` and passed as pre-skinning offsets.
+  const bareSkin = mesh.skin === null
+    ? null
+    : { ...mesh.skin, correctives: undefined };
   const skinInto: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
     AutoMovieGeometrySkinning.prepareSkinMeshInto(
-      { ...mesh, targets: undefined },
+      { ...mesh, skin: bareSkin, targets: undefined },
       rest,
     );
-  // The pose alone decides these offsets, whatever targets the skin carries.
-  const offsets: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinOffsets> | undefined =
-    mesh.skin?.correctives === undefined
-      ? undefined
-      : AutoMovieGeometrySkinning.prepareSkinOffsets(mesh, rest);
+  // Lazily build fold offsets only if jaw flexion actually bends a corrective
+  // fold past onset, avoiding full-body fold graphs and zero-array copies.
+  const hasActiveFold = prepareHumanFoldActivity(mesh.skin?.correctives, rest);
+  let offsets: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinOffsets> | undefined;
   const size: number = mesh.positions.length;
   const vertexCount: number = size / 3;
   const combined: Float64Array = new Float64Array(size);
@@ -53,15 +56,16 @@ export function prepareHumanJawPose(input: {
   let accumTick: number = 0;
   let callTick: number = 0;
 
-  // Build vertex-to-triangle CSR once when indices are present so `ensure(moved)`
-  // expands the exact 2-ring normal fan without scanning the mesh per corrective.
+  // Lazily build vertex-to-triangle CSR only when `ensure(moved)` is actually called.
   const meshIndices: ArrayLike<number> | null = mesh.indices;
   let triStart: Int32Array | undefined;
   let triFan: Int32Array | undefined;
   let ring1Mark: Int32Array | undefined;
   let ring2Mark: Int32Array | undefined;
   let ringTick: number = 0;
-  if (meshIndices !== null && meshIndices.length > 0) {
+  function ensureAdjacency(): boolean {
+    if (triStart !== undefined) return true;
+    if (meshIndices === null || meshIndices.length === 0) return false;
     const start: Int32Array = new Int32Array(vertexCount + 1);
     for (let k: number = 0; k < meshIndices.length; ++k)
       ++start[meshIndices[k]! + 1]!;
@@ -78,6 +82,7 @@ export function prepareHumanJawPose(input: {
     triFan = fan;
     ring1Mark = new Int32Array(vertexCount);
     ring2Mark = new Int32Array(vertexCount);
+    return true;
   }
 
   interface IFlexionState {
@@ -94,8 +99,9 @@ export function prepareHumanJawPose(input: {
     const bones: readonly IAutoMovieResolvedBone[] = place([
       { coordinate: { of: "jaw", axis: "flexion" }, value: flexion },
     ]).bones;
-    const base: Float64Array | undefined =
-      offsets === undefined ? undefined : offsets(bones).slice();
+    const base: Float64Array | undefined = !hasActiveFold(bones)
+      ? undefined
+      : (offsets ??= AutoMovieGeometrySkinning.prepareSkinOffsets(mesh, rest))(bones).slice();
     const created: IFlexionState = { bones, base };
     states.set(key, created);
     return created;
@@ -261,25 +267,23 @@ export function prepareHumanJawPose(input: {
       skinnedStamp[subset[i]!] = myTick;
 
     const ensure = (moved: Iterable<number>): void => {
-      if (
-        meshIndices === null ||
-        triStart === undefined ||
-        triFan === undefined ||
-        ring1Mark === undefined ||
-        ring2Mark === undefined
-      )
-        return;
+      if (!ensureAdjacency()) return;
+      const start: Int32Array = triStart!;
+      const fan: Int32Array = triFan!;
+      const r1: Int32Array = ring1Mark!;
+      const r2: Int32Array = ring2Mark!;
+      const indices: ArrayLike<number> = meshIndices!;
       const tick: number = ++ringTick;
       const ring1: number[] = [];
       for (const m of moved) {
-        const begin: number = triStart[m]!;
-        const end: number = triStart[m + 1]!;
+        const begin: number = start[m]!;
+        const end: number = start[m + 1]!;
         for (let q: number = begin; q < end; ++q) {
-          const baseIdx: number = 3 * triFan[q]!;
+          const baseIdx: number = 3 * fan[q]!;
           for (let k: number = 0; k < 3; ++k) {
-            const v: number = meshIndices[baseIdx + k]!;
-            if (ring1Mark[v] === tick) continue;
-            ring1Mark[v] = tick;
+            const v: number = indices[baseIdx + k]!;
+            if (r1[v] === tick) continue;
+            r1[v] = tick;
             ring1.push(v);
           }
         }
@@ -287,14 +291,14 @@ export function prepareHumanJawPose(input: {
       const missing: number[] = [];
       for (let i: number = 0; i < ring1.length; ++i) {
         const v: number = ring1[i]!;
-        const begin: number = triStart[v]!;
-        const end: number = triStart[v + 1]!;
+        const begin: number = start[v]!;
+        const end: number = start[v + 1]!;
         for (let q: number = begin; q < end; ++q) {
-          const baseIdx: number = 3 * triFan[q]!;
+          const baseIdx: number = 3 * fan[q]!;
           for (let k: number = 0; k < 3; ++k) {
-            const w: number = meshIndices[baseIdx + k]!;
-            if (skinnedStamp[w] === myTick || ring2Mark[w] === tick) continue;
-            ring2Mark[w] = tick;
+            const w: number = indices[baseIdx + k]!;
+            if (skinnedStamp[w] === myTick || r2[w] === tick) continue;
+            r2[w] = tick;
             missing.push(w);
           }
         }

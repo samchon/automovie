@@ -41,7 +41,7 @@ export function nearTarget(
   solved: readonly ISolvedKnot[],
   placed: readonly IAutoMovieResolvedPieces[] = pieces,
   start?: {
-    readonly before: (at: number) => ISolvedKnot | undefined;
+    readonly before?: (at: number) => ISolvedKnot | undefined;
     readonly read?: () => ReturnType<typeof readPose>;
     readonly wishes?: ReturnType<typeof wishesAt>;
   },
@@ -65,7 +65,7 @@ export function nearTarget(
     schedule.seconds,
     second,
   );
-  const last = start ? start.before(second) : solved.reduce<ISolvedKnot | null>(
+  const last = start?.before ? start.before(second) : solved.reduce<ISolvedKnot | null>(
     (found, one) => (one.second < second && (found === null || found.second < one.second)
       ? one
       : found),

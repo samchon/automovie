@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { measureStatement } from "../statement-measuring/measureStatement";
 import type { IFaults } from "./IFaults";
 import type { ISampled } from "./ISampled";
 import type { IStatementLook } from "./IStatementLook";
@@ -43,6 +44,7 @@ export function statementFaults(
     bounds: statementBounds(one, schedule.seconds),
     rolled,
   };
+  const measure = measureStatement.prepare();
   return searchFaults({
     held: one.statement.type === "relation",
     ...(wanted === null && rolled === null && one.statement.type === "goal" && one.statement.aim.type === "frame"
@@ -61,6 +63,6 @@ export function statementFaults(
     side: one.from === one.to ? "left" : "right",
     time: staging.staging.tolerance.time,
     read: (second, side): ISampled | string =>
-      sampleStatement(props, look, second, side, readPose(second, side)),
+      sampleStatement(props, look, second, side, readPose(second, side), measure),
   });
 }

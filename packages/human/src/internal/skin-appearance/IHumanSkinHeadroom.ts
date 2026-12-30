@@ -7,6 +7,9 @@ export interface IHumanSkinHeadroom {
   /** Base over the skin's own colour wherever that base stays below white. */
   readonly full: readonly [number, number, number];
 
+  /** When only the lips need room, include every triangle sharing a raised corner. */
+  readonly touches?: (triangle: number) => boolean;
+
   /**
    * Write the base over the skin's own colour at one place, three channels.
    *

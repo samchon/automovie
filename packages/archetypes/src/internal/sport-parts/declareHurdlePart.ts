@@ -44,8 +44,8 @@ export function declareHurdlePart(
   const { kind = "men110" } = input;
   const race = HURDLE_BANDS[kind];
   const {
-    height = bandMiddle(race.height!),
-    width = bandMiddle(race.width!),
+    height = M.times(0.5, M.plus(race.height.minimum, race.height.maximum)),
+    width = bandMiddle(race.width),
     footLength = 0.6,
     postThickness = 0.03,
     barHeight,

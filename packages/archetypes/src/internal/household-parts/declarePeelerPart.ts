@@ -102,7 +102,7 @@ export function declarePeelerPart(
           moves: {
             swivel: {
               type: "hinge" as const,
-              range: [-params.swivel, params.swivel] as const,
+              range: [scaled<never>(-1, params.swivel), params.swivel] as const,
               at: [0, radius, end] as const,
               turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
             },

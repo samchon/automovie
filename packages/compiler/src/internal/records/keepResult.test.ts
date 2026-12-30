@@ -92,9 +92,60 @@ function accept(kept: Kept, type: "restored" | "rebuilt", value: number): void {
 /** A storage into which an earlier process wrote its sum: 1 and 2, and 100 and 2 under the inline declaration. */
 async function made(declarations: readonly IAutoMovieDeclaration[] = DECLARED, value: number = 105): Promise<ReturnType<typeof createStorage>> {
   const storage: ReturnType<typeof createStorage> = createStorage();
-  accept(await open(declarations).keep(storage), "rebuilt", value);
-  return storage;
+  const session = open(declarations);
+  try {
+    accept(await session.keep(storage), "rebuilt", value);
+    return storage;
+  } finally {
+    session.db.close();
+  }
 }
+
+test("portable results follow provider versions and retain the requested operation", async () => {
+  const storage = createStorage();
+  const runs: number[] = [];
+  async function take(version: string | undefined, current: number): Promise<Kept> {
+    const db = createDatabase({ generators: [{
+      ...(version !== undefined && { version }),
+      products: {},
+      install() { throw new Error("Unexpected model installation"); },
+    }] });
+    try {
+      const product = query(db, "product", () => {
+        runs.push(current);
+        return current;
+      });
+      const request = {
+        key: "product",
+        run: () => ({ success: true as const, value: read(db, (context) => product(context, "same")) }),
+      };
+      const pending = keepResult<number, IAutoMovieCompilerFinding, null>({
+        store: db.store, entry: "", segments: [], look: () => db.snapshot("") ?? null, storage,
+        identity: () => ({
+          productionDigest: "same", compilerDigest: "same", runtime: "node", platform: "test", architecture: "test",
+        }),
+        request,
+      });
+      request.run = () => ({ success: true, value: -1 });
+      return await pending;
+    } finally {
+      db.close();
+    }
+  }
+  accept(await take("one", 1), "rebuilt", 1);
+  accept(await take("two", 2), "rebuilt", 2);
+  accept(await take("one", 1), "restored", 1);
+  assert.equal(storage.objects.size, 2);
+  assert.deepEqual(storage.calls, ["read", "store", "read", "store", "read"]);
+  for (const version of [undefined, ""]) {
+    const local = await take(version, 3);
+    assert.ok(local.success);
+    assert.deepEqual([local.value.type, local.value.value, local.value.size], ["rebuilt", 3, 0]);
+    assert.deepEqual(local.warnings?.map(({ kind }) => kind), ["storage"]);
+  }
+  assert.deepEqual(storage.calls, ["read", "store", "read", "store", "read"]);
+  assert.deepEqual(runs, [1, 2, 3, 3]);
+});
 
 describe("A result that another process kept", (): void => {
   test("flattened archive reads cannot certify the original computation graph", async () => {
@@ -145,6 +196,30 @@ describe("A result that another process kept", (): void => {
     }
     accept(await run(count + 1, 24.5), "restored", sum(count + 1, 24.5));
     accept(await run(count + 1, 30), "rebuilt", sum(count + 1, 30));
+  });
+
+  test("a host reusing its read object cannot change the generation of a pending replacement", async () => {
+    const storage = await made();
+    const [address, current] = [...storage.objects][0]!;
+    const winning = await made([sequence("a", "3"), ...DECLARED.slice(1)], 107);
+    const newer = { ...winning.objects.get(address)!, generation: "next" };
+    const losing = open([sequence("a", "2"), ...DECLARED.slice(1)]);
+    const restored = open([sequence("a", "3"), ...DECLARED.slice(1)]);
+    try {
+      const result = await losing.keep(storage, () => {
+        Object.assign(current, newer);
+        return losing.sum();
+      });
+      assert.ok(result.success);
+      assert.deepEqual([result.value.value, result.value.size], [106, 0]);
+      assert.deepEqual(result.warnings?.map(({ kind }) => kind), ["storage"]);
+      assert.equal(storage.objects.get(address), current);
+      accept(await restored.keep(storage), "restored", 107);
+      assert.deepEqual(restored.runs, []);
+    } finally {
+      losing.db.close();
+      restored.db.close();
+    }
   });
 
   test("a replacement compares the observed generation and leaves a newer writer intact", async () => {

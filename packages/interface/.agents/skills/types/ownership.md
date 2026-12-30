@@ -2,7 +2,7 @@
 
 Keep a type used by one package in that package.
 
-Keep source type-only and free of runtime dependencies. The executable SDK, database, sessions and stores belong to `@automovie/compiler`.
+Keep source type-only and free of runtime dependencies. Leave the executable SDK, database, sessions and stores to `@automovie/compiler`.
 
 ## Public declarations
 

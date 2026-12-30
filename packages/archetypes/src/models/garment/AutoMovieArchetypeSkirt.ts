@@ -10,8 +10,7 @@ import { CHARLIE_POCKETS } from "../../internal/garment-pattern/CHARLIE_POCKETS"
 import { SKIRT_BLOCK } from "../../internal/garment-skirt/SKIRT_BLOCK";
 import { declareSkirt } from "../../internal/garment-skirt/declareSkirt";
 import { declareSkirtFromSections } from "../../internal/garment-skirt/declareSkirtFromSections";
-import { skirtPanels } from "../../internal/garment-skirt/skirtPanels";
-import type { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
 import type { AutoMovieArchetypeTrousers } from "./AutoMovieArchetypeTrousers";
 
 /** Unlined flared panels held at the waist, in metres, `+Y` up. */
@@ -173,8 +172,9 @@ export namespace AutoMovieArchetypeSkirt {
      */
     readonly zip?: readonly number[];
     /**
-     * The slider of the zip, in the frame of the site `zipPull`: `+X` up the side, `+Y` away
-     * from the front and `+Z` out of it. Absent: an estimated metal one with a pull 30 mm long.
+     * The slider sits at `zipPull`. Its `+X` points up the side at each tooth and toward
+     * the centre at the free waist stop. Its `+Y` points away from the front and `+Z`
+     * out of it. The default metal slider has an estimated 30 mm pull.
      */
     readonly slider?: IAutoMovieGarmentSolid.IBody;
   }
@@ -210,7 +210,7 @@ export namespace AutoMovieArchetypeSkirt {
 
   /** Join each `waist.<quarter>` port to its upper counterpart with Garment.join. */
   export function block(input: IBlockDraft, options?: IBlockOptions): G.IBlock {
-    return skirtPanels(input, options);
+    return declareSkirt(input, options);
   }
 
   /**
@@ -228,7 +228,13 @@ export namespace AutoMovieArchetypeSkirt {
     location: IAutoMovieCompilerLocation | undefined,
     input: IDraft,
   ): IAutoMovieGarmentDeclaration {
-    return declareSkirt(location, input);
+    return G.draft(location, {
+      id: "skirt",
+      density: input.density,
+      fabric: input.fabric,
+      spacing: input.spacing,
+      parts: [block(input)],
+    });
   }
 
   /**

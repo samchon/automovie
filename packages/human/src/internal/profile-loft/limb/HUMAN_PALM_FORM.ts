@@ -17,7 +17,7 @@ export const HUMAN_PALM_FORM: IHumanLimbForm = {
     // Interpolate the lateral centre from the wrist (-.103) to mid-palm (.55).
     { place: 0.25, girth: { handCircumference: 0.52, wristCircumference: 0.5 }, ratio: 0.598, square: 0.044, side: -0.229 * 0.353 / 0.653, front: -0.13 },
     { place: 0.55, girth: { handCircumference: 1.041 }, ratio: 0.4, square: 0.044, side: -0.229, front: -0.171 },
-    { place: HUMAN_KNUCKLE_PLACE, girth: { handCircumference: 1 }, ratio: 0.412, square: 0.044, side: -0.302, front: -0.058 },
+    { place: HUMAN_KNUCKLE_PLACE, girth: { handCircumference: 1 }, ratio: 0.412, square: 0.044, side: -0.302, front: -0.058, calipers: ["knuckleBreadth"] },
     { place: 1.048, girth: { handCircumference: 0.841 }, ratio: 0.631, square: 0.044, side: -0.458, front: -0.119 },
     { place: 1.232, girth: { handCircumference: 0.388 }, ratio: 0.929, square: 0.044, side: -0.416, front: -0.97 },
   ],

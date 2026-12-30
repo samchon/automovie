@@ -108,7 +108,7 @@ export function createNecklaceArchetype(
         value: { dimension: "length" },
         // No ellipse is shorter than four times one of its semi-axes.
         minimum: 0,
-        maximum: scaled<NecklaceDimension>(1 / 4, quantity("length")),
+        maximum: scaled<NecklaceDimension>(0.25, quantity("length")),
       },
     },
   };

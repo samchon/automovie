@@ -6,7 +6,7 @@ export interface IPhotoSegmenterSpec {
   id: string;
 
   /**
-   * `tflite-segmenter`, which the packaged worker holds, or a module under the
+   * `tflite-segmenter` from the installed runtime, or a module under the
    * models root whose default export is an {@link IPhotoEngine} that answers
    * with one masked instance for each class.
    */

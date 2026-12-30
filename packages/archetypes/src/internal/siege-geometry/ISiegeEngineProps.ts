@@ -11,7 +11,4 @@ export interface ISiegeEngineProps
 
   /** Whether the pouch hangs beyond the arm's tip. */
   slung: boolean;
-
-  /** Whether the arm can turn below level. */
-  hasReverse: boolean;
 }

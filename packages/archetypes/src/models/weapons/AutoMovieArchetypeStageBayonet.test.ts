@@ -117,3 +117,14 @@ test("reports a nonpositive blade or barrel radius", (): void => {
   refusePart(AutoMovieArchetypeStageBayonet.part({ blade: 0 }), /positive|volume|zero|blade/i);
   refusePart(AutoMovieArchetypeStageBayonet.part({ barrelRadius: -0.01 }), /positive|radius|bore/i);
 });
+
+test("draws the socket bore from both the caller's barrel and the stated radial gap", () => {
+  for (const [barrelRadius, gap, expected] of [[0.012, 0.001, 0.026], [0.016, 0.002, 0.036]] as const) {
+    const bayonet = AutoMovieArchetypeStageBayonet.create({ barrelRadius, build: { gap, crank: 0.065 } });
+    const sizes = requireArchetypeFixture(compiler.model.product(bayonet, { type: "dimensions" }));
+    assert.ok(Math.abs(sizes["bore"]! - expected) <= 1e-9);
+    const sites = requireArchetypeFixture(compiler.model.product(bayonet, { type: "affordances" }));
+    const mount = sites.find(({ id }) => id === "mount")!;
+    assert.deepEqual(mount.frame.translation, { x: 0, y: 0, z: -0.065 });
+  }
+});

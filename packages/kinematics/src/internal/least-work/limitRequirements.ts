@@ -61,6 +61,7 @@ export function limitRequirements(
       const rates = order === 0 ? undefined : shared();
       list.push({
         of: limitOf(id, coordinateName(rig, number), field, limit, per),
+        ...(rates && { readsRates: true as const }),
         statement: -1,
         bodies: [body],
         reads: [{ body, root: false, coordinates: Int32Array.of(number) }],

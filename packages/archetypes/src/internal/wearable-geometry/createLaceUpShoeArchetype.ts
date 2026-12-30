@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCountedGroup,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
@@ -8,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLaceUpShoe } from "../../models/props/equipment/AutoMovieArchetypeLaceUpShoe";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -19,6 +21,7 @@ import { LACE_UP_SHOE_TOE } from "./LACE_UP_SHOE_TOE";
 import { drawLaceUpShoe } from "./drawLaceUpShoe";
 
 type Affordance = AutoMovieArchetypeLaceUpShoe.Affordance;
+type Scoped = Dimension | IAutoMovieCountedGroup.Index;
 type Dimension = AutoMovieArchetypeLaceUpShoe.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
@@ -72,7 +75,7 @@ export function createLaceUpShoeArchetype(
   const heelLine = difference<Dimension>(heelDepth, halfLength);
   const eyeletY = sum<Dimension>(collar, railHeight);
   const rear = scaled<Dimension>(-1, quantity<Dimension>("eyeletBack"));
-  const row = scaled<Dimension>(rows - 1, pitch);
+  const row = scaled<Dimension>(difference<never>(rows, 1), pitch);
   // The foot goes in between the heel's wall and the tongue's rear end.
   const throat = difference<Dimension>(
     sum<Dimension>(vamp, wall),
@@ -119,32 +122,32 @@ export function createLaceUpShoeArchetype(
   const toward = (ahead: number): Bind =>
     sum<Dimension>(ball, scaled<Dimension>(ahead, toeDepth));
   const vault = (inner: boolean): Node<IAutoMovieModelRoundSection>[] =>
-    LACE_UP_SHOE_TOE.map(({ ahead, wide }) => arch(toward(ahead), scaled<Dimension>(wide, halfWidth), ahead, inner)).reverse();
+    LACE_UP_SHOE_TOE.map(({ ahead, half }) =>
+      arch(toward(ahead), quantity<Dimension>(half), ahead, inner),
+    ).reverse();
   /** The upper over the ball, behind the toe's. */
   const cover = (inner: boolean): Node<IAutoMovieModelRoundSection>[] => [
     arch(ball, halfWidth, 0, inner),
     arch(vamp, halfWidth, 0, inner),
   ];
-  const eyelets = SIDES.flatMap(({ side, sign, outer }) =>
-    Array.from({ length: rows }, (_, index) => {
-      const z = sum<Dimension>(rear, scaled<Dimension>(index, pitch));
-      return {
-        id: `${side}-eyelet-${index + 1}`,
-        centre: {
-          x: scaled<Dimension>(sign, quantity<Dimension>("eyeletReach")),
-          y: eyeletY,
-          z,
-        },
-        end: {
-          x: scaled<Dimension>(sign, quantity<Dimension>("railReach")),
-          y: eyeletY,
-          z,
-        },
-        sign,
-        outer,
-      };
-    }),
-  );
+  const eyelets = SIDES.map(({ side, sign, outer }) => {
+    const z = sum<Scoped>(rear, scaled<Scoped>({ dimension: "{row.previous}" }, pitch));
+    return {
+      id: `${side}-eyelet-{row}`,
+      centre: {
+        x: scaled<Dimension>(sign, quantity<Dimension>("eyeletReach")),
+        y: eyeletY,
+        z,
+      },
+      end: {
+        x: scaled<Dimension>(sign, quantity<Dimension>("railReach")),
+        y: eyeletY,
+        z,
+      },
+      sign,
+      outer,
+    };
+  });
   const uprights = [
     { id: "heel-counter", run: [heel] },
     {
@@ -162,12 +165,17 @@ export function createLaceUpShoeArchetype(
       ],
     },
   ];
+  const count = {
+    name: "rows", value: rows, least: 1, most: MOST_COPIES,
+    reason: "The lace runs through a pair of eyelets.",
+  };
+  const draw = drawLaceUpShoe(stated, count, seed);
   return {
     type: "model",
     location,
     id: id ?? "laceUpShoe",
     name: "lace-up shoe",
-    draw: drawLaceUpShoe(stated, rows, seed),
+    draw,
     parts: [
       {
         id: "sole",
@@ -246,53 +254,6 @@ export function createLaceUpShoeArchetype(
         },
         color: colors.tongue,
       },
-      ...SIDES.map(
-        ({ side }): Node<IAutoMovieModelElement> => ({
-          id: `${side}-lace-rail`,
-          shape: {
-            type: "box",
-            width: quantity<Dimension>("railWidth"),
-            height: railHeight,
-            depth: sum<Dimension>(row, quantity<Dimension>("railEnds")),
-          },
-          color: colors.upper,
-        }),
-      ),
-      ...eyelets.flatMap(
-        ({ id: name, end, sign, outer }): Node<IAutoMovieModelElement>[] => [
-          {
-            id: `${name}-tab`,
-            shape: {
-              type: "strut",
-              section: {
-                width: quantity<Dimension>("tabWidth"),
-                depth: sum<Dimension>(scaled<Dimension>(2, bore), scaled<Dimension>(4, wire)),
-              },
-              // The tab ends in the middle of the wire.
-              from: {
-                part: name,
-                align: { x: outer },
-                offset: { x: scaled<Dimension>(-1.5 * sign, wire) },
-              },
-              to: { part: null, offset: end },
-            },
-            color: colors.upper,
-          },
-          {
-            id: name,
-            shape: {
-              type: "torus",
-              radius: sum<Dimension>(bore, wire),
-              tube: wire,
-              segments: 12,
-              radii: "face",
-              round: true,
-            },
-            color: colors.eyelets,
-            surface: "steel",
-          },
-        ],
-      ),
     ],
     connections: [
       ...["sole", "toe-sole"].map(
@@ -322,25 +283,6 @@ export function createLaceUpShoeArchetype(
         parent: { part: null, offset: { y: instep, z: sum<Dimension>(vamp, wall) } },
         child: { part: "tongue", align: { y: "min", z: "max" } },
       },
-      ...SIDES.map(
-        ({ side, sign }): Node<IAutoMovieModelConnection> => ({
-          parent: {
-            part: null,
-            offset: {
-              x: scaled<Dimension>(sign, quantity<Dimension>("railReach")),
-              y: collar,
-              z: sum<Dimension>(rear, scaled<Dimension>(0.5, row)),
-            },
-          },
-          child: { part: `${side}-lace-rail`, align: { y: "min" } },
-        }),
-      ),
-      ...eyelets.map(
-        ({ id: part, centre }): Node<IAutoMovieModelConnection> => ({
-          parent: { part: null, offset: centre },
-          child: { part },
-        }),
-      ),
     ],
     joints: [
       {
@@ -356,13 +298,6 @@ export function createLaceUpShoeArchetype(
       },
     ],
     sites: touching([
-      ...SIDES.map(
-        ({ side, lace }): Node<IAutoMovieModelSite<Affordance>> => ({
-          id: lace,
-          at: { part: `${side}-eyelet-1`, offset: { y: wire } },
-          radius: bore,
-        }),
-      ),
       {
         id: "wear",
         at: {
@@ -383,25 +318,111 @@ export function createLaceUpShoeArchetype(
         height: difference<Dimension>(throat, heelInside),
       },
     ]),
-    relations: [
-      ...eyelets.map(
-        ({ id: name }): Node<IAutoMovieModelRelation<Affordance>> => ({
-          type: "apart",
-          things: [name],
-          from: ["tongue"],
-        }),
-      ),
-    ],
-    fits: eyelets.flatMap(({ id: name, sign }) => [
-      { parts: [name, `${name}-tab`], depth: scaled(1.5, wire) },
-      {
-        parts: [`${sign === 1 ? "left" : "right"}-lace-rail`, `${name}-tab`],
-        depth: scaled(0.5, quantity<Dimension>("railWidth")),
+    groups: [{
+      count,
+      index: "row",
+      first: 1,
+      atFirst: {
+        parts: [
+          ...SIDES.map(
+            ({ side }): Node<IAutoMovieModelElement> => ({
+              id: `${side}-lace-rail`,
+              shape: {
+                type: "box",
+                width: quantity<Dimension>("railWidth"),
+                height: railHeight,
+                depth: sum<Dimension>(row, quantity<Dimension>("railEnds")),
+              },
+              color: colors.upper,
+            }),
+          ),
+        ],
+        connections: [
+          ...SIDES.map(
+            ({ side, sign }): Node<IAutoMovieModelConnection> => ({
+              parent: {
+                part: null,
+                offset: {
+                  x: scaled<Dimension>(sign, quantity<Dimension>("railReach")),
+                  y: collar,
+                  z: sum<Dimension>(rear, scaled<Dimension>(0.5, row)),
+                },
+              },
+              child: { part: `${side}-lace-rail`, align: { y: "min" } },
+            }),
+          ),
+        ],
+        sites: touching([
+          ...SIDES.map(
+            ({ side, lace }): Node<IAutoMovieModelSite<Affordance>> => ({
+              id: lace,
+              at: { part: `${side}-eyelet-1`, offset: { y: wire } },
+              radius: bore,
+            }),
+          ),
+        ]),
+        rig: { symmetries: sidesAlike([["leftLaceMouth", "rightLaceMouth"]]) },
       },
-    ]),
-    rig: {
-      symmetries: sidesAlike([["leftLaceMouth", "rightLaceMouth"]]),
-    },
+      each: {
+        parts: eyelets.flatMap(
+            ({ id: name, end, sign, outer }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Scoped>[] => [
+              {
+                id: `${name}-tab`,
+                shape: {
+                  type: "strut",
+                  section: {
+                    width: quantity<Dimension>("tabWidth"),
+                    depth: sum<Dimension>(scaled<Dimension>(2, bore), scaled<Dimension>(4, wire)),
+                  },
+                  // The tab ends in the middle of the wire.
+                  from: {
+                    part: name,
+                    align: { x: outer },
+                    offset: { x: scaled<Dimension>(scaled<never>(-1.5, sign), wire) },
+                  },
+                  to: { part: null, offset: end },
+                },
+                color: colors.upper,
+              },
+              {
+                id: name,
+                shape: {
+                  type: "torus",
+                  radius: sum<Dimension>(bore, wire),
+                  tube: wire,
+                  segments: 12,
+                  radii: "face",
+                  round: true,
+                },
+                color: colors.eyelets,
+                surface: "steel",
+              },
+            ],
+          ),
+        connections: eyelets.map(
+            ({ id: part, centre }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Scoped> => ({
+              parent: { part: null, offset: centre },
+              child: { part },
+            }),
+          ),
+        relations: [
+          ...eyelets.map(
+            ({ id: name }): Node<IAutoMovieModelRelation<Affordance>> => ({
+              type: "apart",
+              things: [name],
+              from: ["tongue"],
+            }),
+          ),
+        ],
+        fits: eyelets.flatMap(({ id: name, sign }) => [
+          { parts: [name, `${name}-tab`], depth: scaled(1.5, wire) },
+          {
+            parts: [`${sign === 1 ? "left" : "right"}-lace-rail`, `${name}-tab`],
+            depth: scaled(0.5, quantity<Dimension>("railWidth")),
+          },
+        ]),
+      },
+    }],
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

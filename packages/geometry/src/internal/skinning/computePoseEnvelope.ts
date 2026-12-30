@@ -1,4 +1,5 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { upperSum } from "../shape-separation/upperSum";
 import type { ISkinEnvelopeInput } from "./ISkinEnvelopeInput";
 import type { ISkinEnvelopeResult } from "./ISkinEnvelopeResult";
 import type { ISkinEnvelopeWorkspace } from "./ISkinEnvelopeWorkspace";
@@ -53,7 +54,11 @@ export function computePoseEnvelope(
       for (let i: number = 1; i < usedCount; ++i)
         for (let j: number = 0; j < i; ++j) meet(used[i]!, used[j]!);
     const square: number = least + (1 - least) / (input.widest ?? usedCount);
-    growth = square > 0 ? 1 / Math.sqrt(square) : Infinity;
+    // A dot product of two unit rotations has four products and three
+    // sums. A lower bound within that rounding interval cannot exclude
+    // cancellation. Identical rotations have exact unit growth.
+    const lower = least === 1 ? 1 : square - 8 * Number.EPSILON;
+    growth = lower > 0 ? 1 / Math.sqrt(lower) : Infinity;
   }
 
   if (workspace.reaches.length < usedCount) {
@@ -70,31 +75,59 @@ export function computePoseEnvelope(
   const cy: number = input.restSphere.center.y;
   const cz: number = input.restSphere.center.z;
 
-  for (let i: number = 0; i < usedCount; ++i) {
-    const o: number = used[i]! * jointStride;
-    const invW: number =
-      1 / (t[o + 3]! * cx + t[o + 7]! * cy + t[o + 11]! * cz + t[o + 15]!);
-    imageX[i] =
-      (t[o]! * cx + t[o + 4]! * cy + t[o + 8]! * cz + t[o + 12]!) * invW;
-    imageY[i] =
-      (t[o + 1]! * cx + t[o + 5]! * cy + t[o + 9]! * cz + t[o + 13]!) * invW;
-    imageZ[i] =
-      (t[o + 2]! * cx + t[o + 6]! * cy + t[o + 10]! * cz + t[o + 14]!) * invW;
+  let norm = 1;
+  let changing = 0;
+  let low = Infinity;
+  let high = -Infinity;
+  for (let i = 0; i < usedCount; ++i) {
+    const o = used[i]! * jointStride;
+    const ax = t[o]!, ay = t[o + 1]!, az = t[o + 2]!;
+    const bx = t[o + 4]!, by = t[o + 5]!, bz = t[o + 6]!;
+    const dx = t[o + 8]!, dy = t[o + 9]!, dz = t[o + 10]!;
+    const invW = 1 / (t[o + 3]! * cx + t[o + 7]! * cy + t[o + 11]! * cz + t[o + 15]!);
+    const x = (ax * cx + bx * cy + dx * cz + t[o + 12]!) * invW;
+    const y = (ay * cx + by * cy + dy * cz + t[o + 13]!) * invW;
+    const z = (az * cx + bz * cy + dz * cz + t[o + 14]!) * invW;
+    imageX[i] = x;
+    imageY[i] = y;
+    imageZ[i] = z;
+    if (x !== imageX[0]) changing |= 1;
+    if (y !== imageY[0]) changing |= 2;
+    if (z !== imageZ[0]) changing |= 4;
     reaches[i] = 0;
-  }
-
-  for (let i: number = 0; i < usedCount; ++i) {
-    const ix: number = imageX[i]!;
-    const iy: number = imageY[i]!;
-    const iz: number = imageZ[i]!;
-    for (let j: number = i + 1; j < usedCount; ++j) {
-      const dx: number = ix - imageX[j]!;
-      const dy: number = iy - imageY[j]!;
-      const dz: number = iz - imageZ[j]!;
-      const distance: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (distance > reaches[i]!) reaches[i] = distance;
-      if (distance > reaches[j]!) reaches[j] = distance;
+    if (input.paletteMethod === "linear") {
+      // The symmetric Gram matrix needs only six distinct products.
+      const aa = ax * ax + ay * ay + az * az - 1;
+      const bb = bx * bx + by * by + bz * bz - 1;
+      const dd = dx * dx + dy * dy + dz * dz - 1;
+      const ab = ax * bx + ay * by + az * bz;
+      const ad = ax * dx + ay * dy + az * dz;
+      const bd = bx * dx + by * dy + bz * dz;
+      const square = aa * aa + bb * bb + dd * dd + 2 * (ab * ab + ad * ad + bd * bd);
+      const frobenius = square < Infinity ? Math.sqrt(square) :
+        hypotBinary64(hypotBinary64(aa, bb, dd), Math.SQRT2 * hypotBinary64(ab, ad, bd));
+      norm = Math.max(norm, Math.sqrt(1 + frobenius));
     }
+  }
+  // On a line parallel to a coordinate axis, either extreme realizes
+  // the farthest point for every anchor. Keep the same first tie.
+  if (changing === 1 || changing === 2 || changing === 4) {
+    const line = changing === 1 ? imageX : changing === 2 ? imageY : imageZ;
+    for (let i = 0; i < usedCount; ++i) {
+      low = Math.min(low, line[i]!);
+      high = Math.max(high, line[i]!);
+    }
+    for (let i = 0; i < usedCount; ++i)
+      reaches[i] = Math.max(line[i]! - low, high - line[i]!);
+  } else if (changing) {
+    for (let i = 0; i < usedCount; ++i)
+      for (let j = i + 1; j < usedCount; ++j) {
+        const distance = hypotBinary64(
+          imageX[i]! - imageX[j]!, imageY[i]! - imageY[j]!, imageZ[i]! - imageZ[j]!,
+        );
+        if (distance > reaches[i]!) reaches[i] = distance;
+        if (distance > reaches[j]!) reaches[j] = distance;
+      }
   }
 
   let anchor: number = 0;
@@ -107,38 +140,18 @@ export function computePoseEnvelope(
     }
   }
 
-  const r: number = input.restSphere.radius + morphMargin;
-  let localReach: number = r;
-  if (input.paletteMethod === "linear") {
-    let norm: number = 1;
-    for (let i: number = 0; i < usedCount; ++i) {
-      const o: number = used[i]! * jointStride;
-      let frobenius: number = 0;
-      for (let rIdx: number = 0; rIdx < 3; ++rIdx)
-        for (let cIdx: number = 0; cIdx < 3; ++cIdx) {
-          const gram: number =
-            t[o + rIdx * 4]! * t[o + cIdx * 4]! +
-            t[o + rIdx * 4 + 1]! * t[o + cIdx * 4 + 1]! +
-            t[o + rIdx * 4 + 2]! * t[o + cIdx * 4 + 2]!;
-          const departure: number = gram - (rIdx === cIdx ? 1 : 0);
-          frobenius += departure * departure;
-        }
-      const n: number = Math.sqrt(1 + Math.sqrt(frobenius));
-      if (n > norm) norm = n;
-    }
-    localReach = r * norm;
-  }
-
+  const r = upperSum(input.restSphere.radius, morphMargin);
+  const localReach = r === 0 ? 0 : r * norm;
   const envX: number = imageX[anchor]!;
   const envY: number = imageY[anchor]!;
   const envZ: number = imageZ[anchor]!;
-  const baseRadius: number = growth < Infinity
-    ? localReach + spread * growth
-    : 0;
-  const centerNorm: number = hypotBinary64(envX, envY, envZ);
-  const radius: number = growth < Infinity
-    ? baseRadius + (centerNorm + baseRadius) * relError
-    : Infinity;
+  const baseRadius = growth < Infinity ? upperSum(localReach, spread * growth) : Infinity;
+  const centerNorm = hypotBinary64(envX, envY, envZ);
+  // Scale before addition. An infinite intermediate sum times zero
+  // would otherwise turn a valid unbounded envelope into NaN.
+  const radius = relError === 0 || baseRadius === Infinity
+    ? baseRadius
+    : upperSum(baseRadius, upperSum(centerNorm * relError, baseRadius * relError));
 
   return {
     center: { x: envX, y: envY, z: envZ },

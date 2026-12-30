@@ -1,8 +1,37 @@
 import { AutoMovieGeometryKeyframeSearch as Search } from "./AutoMovieGeometryKeyframeSearch";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 describe("key and segment search", () => {
+  test("bounds probes on sorted clocks and overlapping priority intervals", () => {
+    const halves = vi.spyOn(Math, "floor");
+    try {
+      for (const n of [128, 256]) {
+        let reads = 0;
+        const entries = Array.from({ length: n }, (_, i) => ({
+          get start(): number { ++reads; return i; },
+          get end(): number { ++reads; return i + 1; },
+        }));
+        const sorted = Search.prepareFirstContaining(entries);
+        const priority = Search.prepareFirstContaining([...entries].reverse());
+        for (const t of [0, n / 2 + 0.25, n - 1, n, -1]) {
+          const expected = entries[Math.floor(t)];
+          for (const probe of [sorted, priority]) {
+            reads = 0;
+            halves.mockClear();
+            const actual = probe(t);
+            const steps = halves.mock.calls.length;
+            assert.equal(actual, expected);
+            assert.ok(steps <= Math.ceil(Math.log2(n + 2)));
+            assert.ok(reads <= (probe === priority ? 0 : steps + 1));
+          }
+        }
+      }
+    } finally {
+      halves.mockRestore();
+    }
+  });
+
   test("uses the chosen exact-key segment and clamps ends on an irregular clock", () => {
     const keys = [0, 0.5, 2, 2.25, 10];
     const timeAt = (index: number): number => keys[index]!;

@@ -151,11 +151,10 @@ export function createHammerArchetype(
   if (detail !== "high") return model;
   const radius = scaled(0.5, quantity<HandToolDrawDimension>("gripDiameter"));
   const half = scaled(0.5, shaft);
-  // Both lengths come from the author or the tool's published defaults.
   // A grip that reaches the head leaves no stock to turn above it.
-  const { gripLength, headHeight } = draw.fixed!;
-  const tapered = gripLength! < params.length - headHeight!;
-  const start = difference(quantity<HandToolDrawDimension>("gripLength"), half);
+  const grip = quantity<HandToolDrawDimension>("gripLength");
+  const tapered = { operator: ">", left: shaft, right: grip } as const;
+  const start = difference(grip, half);
   const waist = sum(start, scaled(0.6, difference(half, start)));
   return Detail.apply(model, {
     detail,
@@ -163,15 +162,22 @@ export function createHammerArchetype(
       { part: "head", form: roundedPanel(width, height, depth, 0.12) },
       {
         part: "handle",
+        enabled: tapered,
         // Straight segments along the meridian keep the whole grip cylindrical.
         // A natural spline through the waist would bow out between the grip ends.
         form: Sketch.revolve<HandToolDrawDimension>([
           { y: scaled(-1, half), x: radius },
-          ...(tapered ? [
-            { y: start, x: radius },
-            { y: waist, x: scaled(0.74, radius) },
-          ] : []),
-          { y: half, x: tapered ? scaled(0.82, radius) : radius },
+          { y: start, x: radius },
+          { y: waist, x: scaled(0.74, radius) },
+          { y: half, x: scaled(0.82, radius) },
+        ]),
+      },
+      {
+        part: "handle",
+        enabled: difference<HandToolDrawDimension>(1, tapered),
+        form: Sketch.revolve<HandToolDrawDimension>([
+          { y: scaled(-1, half), x: radius },
+          { y: half, x: radius },
         ]),
       },
     ],
@@ -199,11 +205,11 @@ function clawArm(
       y: scaled(along, quantity("peenLength")),
       width: scaled(0.5, difference(width, scaled(along, gap))),
       depth: sum(
-        scaled(1 - along, height),
+        scaled(difference<HandToolDrawDimension>(1, along), height),
         scaled(along, quantity("clawThickness")),
       ),
-      x: scaled(0.25 * sign, sum(width, scaled(along, gap))),
-      z: scaled(-along * along, quantity("clawDrop")),
+      x: scaled(scaled<HandToolDrawDimension>(0.25, sign), sum(width, scaled(along, gap))),
+      z: scaled(scaled<HandToolDrawDimension>(-along, along), quantity("clawDrop")),
     })),
     color,
   );

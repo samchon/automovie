@@ -26,7 +26,7 @@ export const UPRIGHT_PIANO_DRESS: readonly IDetailForm.Row[] = [
   // The lower face of a white key is the front of its outline.
   [/^whiteKey/, workedEdge("z", [[0, 0.06], [0.06, 0], [1, 0]])],
   // An ebony leans in on all sides and is round along its top.
-  [/^blackKey$/, edgedForm("y", "x", 0.15, [[0, 0], [0.5, 0], [0.88, 0.09], [0.96, 0.13], [1, 0.22]])],
+  [/^blackKey\{key\}$/, edgedForm("y", "x", 0.15, [[0, 0], [0.5, 0], [0.88, 0.09], [0.96, 0.13], [1, 0.22]])],
   [/-pedal-neck$/, roundedBox(0.2)],
   // A cast tongue that widens to a round front.
   [/-pedal-plate$/, slabForm("y", [

@@ -2,8 +2,31 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { checkPartDetailCoverage } from "../../executable/cases/internal/checkPartDetailCoverage";
+import { assertNear } from "../../internal/test/archetypes/assertNear";
+import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
+import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
+import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeShield as Shield } from "./AutoMovieArchetypeShield";
+
+test("meets the shield face and the handle at opposite sides of the board", () => {
+  const shield = Shield.part({ diameter: 0.6, thickness: 0.02, kg: 3 });
+  readObjects({ shield }, ({ site, weigh }) => {
+    assertNear(weigh("shield").mass, 3, "whole shield");
+    assertTriple(site("shield", "face").at, [0, 0, 0.01], "front");
+    assertTriple(site("shield", "edge").at, [0, 0.3, 0], "upper rim");
+    assertTriple(site("shield", "grip").at, [0, 0, -0.035], "back of handle");
+    assertTriple(site("shield", "grip").out, [0, 0, -1], "toward the hand");
+  });
+  readPartPieces(shield, (extent) => {
+    const board = extent("board");
+    const handle = extent("handle");
+    assertNear(board.z.high, 0.01, "front of board");
+    assertNear(board.z.low, -0.01, "back of board");
+    assertNear(handle.z.high, board.z.low, "mount");
+    assertNear(handle.z.low, -0.035, "grip");
+  });
+});
 
 test.each([
   ["round-bound", Shield.part({ kind: "round", edge: "bound" }), 4.2],

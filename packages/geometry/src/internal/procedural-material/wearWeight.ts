@@ -20,21 +20,32 @@ export function wearWeight(
   seed: number,
   point: IAutoMovieVector3,
 ): number {
+  const { amount, at, width }: IAutoMovieMaterialWear.ILayer = layer;
+  if (amount === 0) return 0;
+  function reach(share: number): number {
+    if (share >= 1) return 1;
+    if (share <= 0) return 0;
+    if (amount === 1) return smoothstep(share);
+    return smoothstep(Math.max(0, 1 - (1 - share) / amount));
+  }
+  // Divide by coverage first. width * amount could vanish, and subtracting
+  // either the distance fraction or the coverage from one can erase it.
+  const weight: number =
+    at === "everywhere"
+      ? 1
+      : at === "facing"
+        ? reach(measure)
+        : smoothstep(Math.max(0, 1 - Math.max(0, measure) / amount / width));
+  if (weight === 0) return 0;
   const noise: number =
     0.5 +
     0.5 *
       proceduralFractal(
         seed,
         layer.noise ?? WEAR_NOISE,
-        point.x / layer.width,
-        point.y / layer.width,
-        point.z / layer.width,
+        point.x / width,
+        point.y / width,
+        point.z / width,
       );
-  function reach(share: number): number {
-    const low: number = 1 - layer.amount;
-    return smoothstep(Math.max(0, Math.min(1, (share - low) / (1 - low))));
-  }
-  if (layer.at === "everywhere") return reach(noise);
-  return reach(layer.at === "facing" ? measure : 1 - measure / layer.width) *
-    noise;
+  return at === "everywhere" ? reach(noise) : weight * noise;
 }

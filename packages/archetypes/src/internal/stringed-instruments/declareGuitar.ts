@@ -91,7 +91,7 @@ export function declareGuitar(
   const bridgeHigh = scaled(build.bridge.high, bodyDepth);
   const headWidth = scaled(params.headWidthRatio, nut);
   const thick = scaled(build.headstock.thick, neckThickness);
-  const outline = (grow: number) =>
+  const outline = (grow: Bind) =>
     bowedOutline<Dimension>(
       {
         bodyLength,
@@ -146,11 +146,11 @@ export function declareGuitar(
     child: { ...child, part },
   });
   const neckZ = difference(bodyDepth, neckHalf);
-  const heelHalf = scaled(build.heel / 2, bodyDepth);
+  const heelHalf = scaled(scaled<Dimension>(0.5, build.heel), bodyDepth);
   /** Height of the headstock's face this far beyond the nut. */
-  const headFace = (beyond: number): Bind =>
-    difference(bodyDepth, build.headstock.lean * beyond);
-  const headSection = (beyond: number, halfWidth: Bind) =>
+  const headFace = (beyond: Bind): Bind =>
+    difference(bodyDepth, scaled(build.headstock.lean, beyond));
+  const headSection = (beyond: Bind, halfWidth: Bind) =>
     section(
       sum(reach, beyond),
       halfWidth,
@@ -158,27 +158,27 @@ export function declareGuitar(
       difference(headFace(beyond), scaled(0.5, thick)),
     );
   const strings = STRINGS.map((string, index) => {
-    const radius = scaled<Dimension>(build.strings.gauges[index]! / 2, nut);
-    const beyond = build.pegs.along[string.post]! * params.head;
-    const side = string.side * high;
-    return { ...string, radius, beyond, side, across: string.across * high };
+    const radius = scaled<Dimension>(scaled<Dimension>(0.5, build.strings.gauges[index]!), nut);
+    const beyond = scaled<Dimension>(build.pegs.along[string.post]!, params.head);
+    const side = scaled<Dimension>(high, string.side);
+    return { ...string, radius, beyond, side, across: scaled<Dimension>(high, string.across) };
   });
-  const tunerY = (beyond: number): Bind =>
+  const tunerY = (beyond: Bind): Bind =>
     difference(headFace(beyond), sum(thick, scaled(build.postRadius, nut)));
   /** A point between the outer strings, which lie at -1 and 1, at the nut or the saddle, from the neck's own top at the nut. */
-  const edge = (side: number, end: "nut" | "saddle"): Anchor => ({
+  const edge = (side: Bind, end: "nut" | "saddle"): Anchor => ({
     part: "neck",
     align: { x: "center", y: "max", z: "max" },
     offset: end === "nut"
-      ? { x: scaled(side / 2, span), z: sum(board, low) }
+      ? { x: scaled(scaled<Dimension>(0.5, side), span), z: sum(board, low) }
       : {
-          x: scaled(side / 2, saddle),
+          x: scaled(scaled<Dimension>(0.5, side), saddle),
           y: scaled(-1, scale),
           z: sum(board, tall),
         },
   });
   /** Where that line of the strings passes over a fret's place. */
-  const cross = (side: number): Anchor => ({
+  const cross = (side: Bind): Anchor => ({
     part: null,
     cast: {
       from: edge(side, "nut"),
@@ -207,26 +207,26 @@ export function declareGuitar(
       extrudedPart<Dimension>(
         "body",
         outline(1),
-        scaled(1 - 2 * build.plate, bodyDepth),
+        difference(bodyDepth, scaled(2, plate)),
         colors.side,
-        [outline(1 - 2 * build.side)],
+        [outline(difference<Dimension>(1, scaled<Dimension>(2, build.side)))],
       ),
       extrudedPart<Dimension>("back", outline(1), plate, colors.side),
       extrudedPart<Dimension>("belly", outline(1), plate, colors.top, [
-        circleOutline(scaled(build.soundHole.wide / 2, bodyWidth), {
+        circleOutline(scaled(scaled<Dimension>(0.5, build.soundHole.wide), bodyWidth), {
           x: 0,
           y: scaled(build.soundHole.up, bodyLength),
         }),
       ]),
       loft("neckHeel", [
-        section(scaled(-build.heelFoot, bodyLength), halfAt(reach), heelHalf, difference(bodyDepth, heelHalf)),
+        section(scaled(scaled<Dimension>(-1, build.heelFoot), bodyLength), halfAt(reach), heelHalf, difference(bodyDepth, heelHalf)),
         section(
           scaled(build.heelMiddle[0], reach),
           halfAt(reach),
           scaled(build.heelMiddle[1], heelHalf),
           difference(bodyDepth, scaled(build.heelMiddle[1], heelHalf)),
         ),
-        section(scaled(build.heelTop, reach), halfAt(scaled(1 - build.heelTop, reach)), neckHalf, neckZ),
+        section(scaled(build.heelTop, reach), halfAt(scaled(difference<Dimension>(1, build.heelTop), reach)), neckHalf, neckZ),
       ], colors.neck),
       loft("neck", [
         section(0, halfAt(reach), neckHalf, neckZ),
@@ -240,7 +240,7 @@ export function declareGuitar(
       boxPart<Dimension>("nut", scaled(build.nutLength, nut), sum(board, low), nut, colors.bone),
       loft("headstock", [
         headSection(0, scaled(0.5, nut)),
-        headSection(build.headTaper * params.head, scaled(0.5, headWidth)),
+        headSection(scaled<Dimension>(build.headTaper, params.head), scaled(0.5, headWidth)),
         headSection(params.head, scaled(0.5, headWidth)),
       ], colors.neck),
       bevelledBlock<Dimension>(
@@ -255,7 +255,7 @@ export function declareGuitar(
       ),
       boxPart<Dimension>(
         "saddle",
-        scaled(build.saddleSize[0] * build.bridge.broad, bodyLength),
+        scaled(scaled<Dimension>(build.saddleSize[0], build.bridge.broad), bodyLength),
         sum(board, tall),
         scaled(build.saddleSize[1], saddle),
         colors.bone,
@@ -266,7 +266,7 @@ export function declareGuitar(
         const height = (under: Bind): Bind => sum(face, sum(under, radius));
         const atNut = { x: reach, y: height(low), z: scaled(across, span) };
         const atSaddle = { x: bridgeX, y: height(tall), z: scaled(across, saddle) };
-        const post = scaled(side * build.pegs.across, headWidth);
+        const post = scaled(scaled(build.pegs.across, side), headWidth);
         const x = sum(reach, beyond);
         const y = tunerY(beyond);
         return [
@@ -275,7 +275,7 @@ export function declareGuitar(
             `${id}Tail`,
             radius,
             {
-              x: difference(bridgeX, scaled(build.stringTail[0] * build.bridge.broad, bodyLength)),
+              x: difference(bridgeX, scaled(scaled<Dimension>(build.stringTail[0], build.bridge.broad), bodyLength)),
               y: sum(bodyDepth, scaled(build.stringTail[1], bridgeHigh)),
               z: atSaddle.z,
             },
@@ -287,7 +287,7 @@ export function declareGuitar(
             `${id}End`,
             radius,
             atNut,
-            { x, y: sum(headFace(beyond), scaled(build.postRise[0], nut)), z: difference(post, scaled(build.postRadius * side, nut)) },
+            { x, y: sum(headFace(beyond), scaled(build.postRise[0], nut)), z: difference(post, scaled(scaled(build.postRadius, side), nut)) },
             colors.metal,
             false,
           ),
@@ -304,7 +304,7 @@ export function declareGuitar(
             `${id}Peg`,
             scaled(build.pegRadius, nut),
             { x, y, z: post },
-            { x, y, z: sum(scaled(side / 2, headWidth), scaled(build.pegReach[0] * side, nut)) },
+            { x, y, z: sum(scaled(scaled<Dimension>(0.5, side), headWidth), scaled(scaled(build.pegReach[0], side), nut)) },
             colors.metal,
             false,
           ),
@@ -325,7 +325,7 @@ export function declareGuitar(
       put("nut", { x: reach, y: bodyDepth }, undefined, { align: { x: "min", y: "min" } }),
       put(
         "bridge",
-        { x: difference(bridgeX, scaled(build.bridgeAhead * build.bridge.broad, bodyLength)), y: bodyDepth },
+        { x: difference(bridgeX, scaled(scaled<Dimension>(build.bridgeAhead, build.bridge.broad), bodyLength)), y: bodyDepth },
         undefined,
         { align: { y: "min" } },
       ),
@@ -336,12 +336,12 @@ export function declareGuitar(
         put(`${id}Gear`, {
           x: sum(reach, beyond),
           y: tunerY(beyond),
-          z: scaled(side * build.pegs.across, headWidth),
+          z: scaled(scaled(build.pegs.across, side), headWidth),
         }),
         put(`${id}PegHead`, {
           x: sum(reach, beyond),
           y: tunerY(beyond),
-          z: sum(scaled(side / 2, headWidth), scaled(build.pegReach[1] * side, nut)),
+          z: sum(scaled(scaled<Dimension>(0.5, side), headWidth), scaled(scaled(build.pegReach[1], side), nut)),
         }),
       ]),
     ],
@@ -365,7 +365,7 @@ export function declareGuitar(
       { parts: ["neckHeel", "neck"], depth: neckHalf },
       {
         parts: ["bridge", "saddle"],
-        depth: scaled(0.5 * build.saddleSize[0] * build.bridge.broad, bodyLength),
+        depth: scaled(scaled<Dimension>(0.5, scaled<Dimension>(build.saddleSize[0], build.bridge.broad)), bodyLength),
       },
       { parts: ["fingerboard", "fretWire"], depth: fret },
       ...strings.flatMap(({ id, radius }) => [
@@ -393,6 +393,14 @@ export function declareGuitar(
       carries: [`${id}Peg`, `${id}PegHead`],
       rides: null,
     })),
+    groups: [
+      declareStrings<Dimension>(
+        6,
+        { at: { part: null, offset: { x: reach, y: sum(face, low) } }, span },
+        { at: { part: null, offset: { x: bridgeX, y: sum(face, tall) } }, span: saddle },
+        params.handed,
+      ),
+    ],
     sites: touching([
       {
         id: "lap",
@@ -400,9 +408,9 @@ export function declareGuitar(
         at: {
           part: null,
           offset: {
-            x: scaled(build.outline.waist[Math.floor(build.outline.waist.length / 2)]!.up - 1, bodyLength),
+            x: scaled(difference<Dimension>(build.lapStation, 1), bodyLength),
             y: scaled(0.5, bodyDepth),
-            z: scaled(high * build.waist / 2, bodyWidth),
+            z: scaled(scaled<Dimension>(0.5, scaled<Dimension>(high, build.waist)), bodyWidth),
           },
           facing: { out: { x: 0, y: 0, z: high }, along: "x" },
         },
@@ -411,12 +419,6 @@ export function declareGuitar(
       },
       { id: "strapTail", materialPart: "tailButton", at: tail },
       { id: "strapHeel", materialPart: "heelButton", at: heelSide },
-      ...declareStrings<Dimension>(
-        6,
-        { at: { part: null, offset: { x: reach, y: sum(face, low) } }, span },
-        { at: { part: null, offset: { x: bridgeX, y: sum(face, tall) } }, span: saddle },
-        params.handed,
-      ),
       {
         id: "neck",
         symmetry: "half",
@@ -478,7 +480,7 @@ export function declareGuitar(
           ...strings.map(({ id, across }) => ({
             id: `${id}Fret` as const,
             at: {
-              ...cross(2 * across),
+              ...cross(scaled(2, across)),
               axes: "model" as const,
               facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
             },

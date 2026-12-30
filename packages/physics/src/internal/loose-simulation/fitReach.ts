@@ -25,10 +25,12 @@ import { squared } from "./squared";
 export function fitReach(
   one: ILooseCase,
   { system, weave: { chains: { befores, behinds } } }: ILooseSpan,
-  { places, rigids: states, lengths }: Pick<ILooseState, "places" | "rigids" | "lengths">,
+  state: Pick<ILooseState, "places" | "rigids" | "lengths">,
   seconds: readonly number[],
 ): Float64Array {
   const { cords, pieces, ties, holds, distance, report } = one;
+  if (!cords.some(({ cord }) => cord.stretch === null)) return state.lengths;
+  const { places, rigids: states, lengths } = state;
   let out: Float64Array = lengths;
   function isLed(end: ILooseEnd): boolean {
     return leavesOf(end).every(({ mover }) => mover >= 0);

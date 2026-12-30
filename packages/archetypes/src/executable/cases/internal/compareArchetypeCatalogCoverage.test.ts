@@ -156,6 +156,19 @@ describe("compareArchetypeCatalogCoverage parity guards", (): void => {
     });
   }
 
+  test("a field must be recorded for each call that accepts it", () => {
+    const report = compareArchetypeCatalogCoverage({
+      graph: { entries: [published("create"), published("part", { parameters: ["mass", "width"] })] },
+      baseline: { commit: "", calls: [] },
+      inventory: [entry("create", { parameters: ["mass", "width"] }), entry("part")],
+      destinations: [{ target, owner: "AC31", variants: ["default"], uses: [] }],
+      fixtures: [],
+    });
+    assert.deepEqual(report.findings, [
+      { kind: "omitted-input", subject: `${baseModule}#${baseExport}.part`, detail: "width" },
+    ]);
+  });
+
   test("distinguishes a grouped reader from a sibling serving the same destination", () => {
     const path = "packages/motions/src/hub.ts";
     const uses = { motions: [path] };

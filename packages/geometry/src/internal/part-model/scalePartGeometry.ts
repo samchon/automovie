@@ -78,7 +78,7 @@ export function scalePartGeometry(
       break;
   }
 
-  let scaledCell: IAutoMovieCompiledModel.ICell | null = null;
+  let scaledCell: (ReturnType<typeof scalePartHull> & IAutoMovieCompiledModel.ICell) | null = null;
   if (cell !== null) {
     const { points, hull } = scalePartHull(cell.points, cell.hull, factor);
     scaledCell = {
@@ -105,7 +105,7 @@ export function scalePartGeometry(
   return {
     geometry: scaledGeometry,
     cell: scaledCell,
-    solids: scalePartSolids(solids, factor, cell),
+    solids: scalePartSolids(solids, factor, cell, scaledCell),
   };
 }
 

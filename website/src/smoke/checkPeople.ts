@@ -30,12 +30,28 @@ export async function checkPeople(page: Page, problems: string[]): Promise<void>
   if (await people.count() < 2) problems.push("There is no second person to choose.");
   const sexes = page.getByRole("group", { name: "Sex" }).getByRole("button");
   if (await sexes.count() !== 2) problems.push("The choice of sex is incomplete.");
+  const firstFrame = await page.locator("[data-person]").evaluateHandle((view) => {
+    const canvas = view.querySelector("canvas")!;
+    let ready: string | undefined;
+    const observer = new MutationObserver(() => {
+      if (view.getAttribute("data-state") === "ready") ready = canvas.toDataURL();
+    });
+    observer.observe(view, { attributeFilter: ["data-state"] });
+    return async () => {
+      observer.disconnect();
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      return ready === canvas.toDataURL();
+    };
+  });
   for (const sex of await sexes.all()) {
     await sex.click();
     await page.waitForSelector(READY);
     if ((await sex.getAttribute("aria-pressed")) !== "true")
       problems.push(`${await sex.textContent()} did not become the chosen sex.`);
   }
+  if (!await firstFrame.evaluate((matches) => matches()))
+    problems.push("The canvas changed after the selected person was reported ready.");
+  await firstFrame.dispose();
   for (const person of await people.all()) {
     await person.click();
     await page.waitForSelector(READY);

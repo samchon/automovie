@@ -6,18 +6,17 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
+import { AutoMovieMotionFrame } from "../../templates/AutoMovieMotionFrame";
 import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import { OPEN } from "../statement/OPEN";
 import { ZERO } from "../statement/ZERO";
 import { bounded } from "../statement/bounded";
-import { facing } from "../statement/facing";
 import { gone } from "../statement/gone";
-import { held } from "../statement/held";
 import { leaning } from "../statement/leaning";
-import { onPart } from "../statement/onPart";
-import { shifted } from "../statement/shifted";
 import { sideOfPart } from "./sideOfPart";
 import type { sized } from "./sized";
+
+const { on: onPart, beside: shifted, held, facing } = AutoMovieMotionFrame;
 
 /**
  * A part of a foot on a level where it is when the foot has gone somewhere and turned there.

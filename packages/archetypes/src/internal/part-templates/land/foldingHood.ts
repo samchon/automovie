@@ -1,5 +1,7 @@
-import type { IAutoMovieModelCoupling } from "@automovie/interface";
+import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { product } from "../mechanism/product";
+import { plus } from "../mechanism/plus";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -8,7 +10,7 @@ import { facing } from "../mechanism/facing";
 import { following } from "../mechanism/following";
 import { heft } from "../mechanism/heft";
 import { minus } from "../mechanism/minus";
-import { plus } from "../mechanism/plus";
+import { tilted } from "../mechanism/tilted";
 import { times } from "../mechanism/times";
 
 /** How many gores a hood has from its foot to its lip. */
@@ -41,15 +43,15 @@ export function foldingHood(
   color?: string,
 ): Readonly<{
   foot: IPartSolid;
-  members: Readonly<Record<"hood" | "hoodFold", IPartMember>>;
-  couplings: readonly IAutoMovieModelCoupling[];
+  members: Readonly<Record<"hood" | "hoodFold" | "hoodLip", IPartMember>>;
+  couplings: readonly IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, string>[];
 }> {
   const { radius, cover, cloth = CLOTH } = hood;
-  const gore: number = cover / GORES;
+  const gore: PartMeasure = { operator: "/", left: cover, right: GORES };
   // A positive turn goes from upright toward the foot.
   const turn = facing(foot === "+z" ? "+x" : "-x", "+y");
   const piece = (order: number): IPartSolid => {
-    const inside: number = 2 * order * cloth;
+    const inside: PartMeasure = product(times(2, order), cloth);
     return {
       material: "polyester",
       ...(color === undefined ? {} : { color }),
@@ -58,31 +60,32 @@ export function foldingHood(
       shape: {
         type: "dome",
         radii: {
-          x: radius - inside,
+          x: minus(radius, inside),
           y: minus(times(0.5, across), inside),
-          z: radius - inside,
+          z: minus(radius, inside),
         },
         wall: cloth,
         latitude: { from: -90, to: 90 },
         // From level at its foot, up and over.
-        arc: { from: order * gore - 90, to: (order + 1) * gore - 90 },
+        arc: { from: minus(product(order, gore), 90), to: minus(product(plus(order, 1), gore), 90) },
       },
       ...heft(share),
     };
   };
-  const lip: number = radius - 2 * (GORES - 1) * cloth;
-  const edge: PartPoint = [
-    line[0],
-    plus(line[1], times(lip, { function: "sin", of: cover })),
-    plus(line[2], times(foot === "+z" ? lip : -lip, { function: "cos", of: cover })),
-  ];
+  const lip: PartMeasure = minus(radius, product(times(2, minus(GORES, 1)), cloth));
+  const direction = foot === "+z" ? 1 : -1;
   return {
     foot: piece(0),
     members: {
       hood: {
-        joint: { type: "hinge", at: line, turn, range: [0, (GORES - 1) * gore], home: 0 },
+        joint: { type: "hinge", at: line, turn, range: [0, product(minus(GORES, 1), gore)], home: 0 },
         solids: { lip: piece(2) },
-        ports: { hoodEdge: { at: edge, turn: facing("+y") } },
+      },
+      hoodLip: {
+        on: "hood",
+        mount: { at: line, turn: tilted("x", product(times(-1, direction), cover)) },
+        // The edge follows the last radius but faces up when the hood is open.
+        ports: { hoodEdge: { at: [0, 0, product(direction, lip)], turn: tilted("x", product(direction, cover)) } },
       },
       hoodFold: {
         joint: { type: "hinge", at: line, turn, range: [0, gore], home: 0, drive: "follower" },

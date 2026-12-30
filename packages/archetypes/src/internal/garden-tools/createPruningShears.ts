@@ -13,6 +13,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { GARDEN_TOOLS_COLORS } from "./GARDEN_TOOLS_COLORS";
 import { GARDEN_TOOLS_FORMS } from "./GARDEN_TOOLS_FORMS";
+import { shearGripHeight } from "./shearGripHeight";
 import { GARDEN_TOOLS_OPTIONS } from "./GARDEN_TOOLS_OPTIONS";
 import { GARDEN_TOOLS_UNITS } from "./GARDEN_TOOLS_UNITS";
 
@@ -45,10 +46,7 @@ export function createPruningShears(
 
   // The grips lie on the floor with their thickest place, half of it above and
   // half below the plane that the two plates share.
-  const middle = scaled(
-    0.5 * Math.max(...form.grip.map(({ size }) => size)),
-    handleThickness,
-  );
+  const middle = shearGripHeight(form.grip);
   const tangLength = difference(handleLength, gripLength);
   const halfTang = scaled(form.tang, handleWidth);
 
@@ -62,7 +60,7 @@ export function createPruningShears(
   });
   /** A tang corner: a share of its length back, on its outer or inner side. */
   const tang = (back: number, side: 1 | -1, rim: 1 | -1): Corner => ({
-    x: scaled(-back, tangLength),
+    x: scaled(scaled<never>(-1, back), tangLength),
     y: scaled(side, sum(scaled(back, spread), scaled(rim, halfTang))),
   });
   // Both outlines run counterclockwise, X forward and Y to the left (+X).
@@ -115,10 +113,10 @@ export function createPruningShears(
         chamferedSection<Dimension>(
           "xy",
           scaled(-1, sum(tangLength, scaled(back, gripLength))),
-          scaled(0.5 * size, handleWidth),
-          scaled(0.5 * size, handleThickness),
-          scaled(form.gripCut * size, handleThickness),
-          { x: scaled(side * out, spread), other: middle },
+          scaled(scaled<Dimension>(0.5, size), handleWidth),
+          scaled(scaled<Dimension>(0.5, size), handleThickness),
+          scaled(scaled<Dimension>(form.gripCut, size), handleThickness),
+          { x: scaled(scaled<Dimension>(side, out), spread), other: middle },
         ),
       ),
     },
@@ -133,7 +131,7 @@ export function createPruningShears(
     at: {
       part: name,
       align: { y: "center", z: "center" },
-      offset: { x: scaled(form.gripHold * side, spread) },
+      offset: { x: scaled(scaled<Dimension>(form.gripHold, side), spread) },
       axes: "model",
       facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
     },
@@ -148,10 +146,10 @@ export function createPruningShears(
     shape: {
       type: "tube",
       stations: [
-        { y: bottom, outer: scaled(0.5 * form.bolt, bladeWidth) },
+        { y: bottom, outer: scaled(scaled<Dimension>(0.5, form.bolt), bladeWidth) },
         {
           y: sum(bottom, scaled(form.boltHead, thickness)),
-          outer: scaled(0.5 * form.bolt, bladeWidth),
+          outer: scaled(scaled<Dimension>(0.5, form.bolt), bladeWidth),
         },
       ],
     },
@@ -181,12 +179,12 @@ export function createPruningShears(
           reason: "The grip leaves a tang behind the pivot.",
         },
         {
-          terms: { handleWidth: 0.5, handleThickness: -form.gripCut },
+          terms: { handleWidth: 0.5, handleThickness: scaled<never>(-1, form.gripCut) },
           minimum: 0,
           reason: "The grip is wide enough for its cut corners.",
         },
         {
-          terms: { handleThickness: 0.5 - form.gripCut },
+          terms: { handleThickness: difference<never>(0.5, form.gripCut) },
           minimum: 0,
           reason: "The grip is thick enough for its cut corners.",
         },
@@ -204,7 +202,7 @@ export function createPruningShears(
       grip("lowerGrip", 1),
       grip("upperGrip", -1),
       boltHead("bolt", sum(middle, thickness)),
-      boltHead("nut", difference(middle, scaled(1 + form.boltHead, thickness))),
+      boltHead("nut", difference(middle, scaled(sum<Dimension>(1, form.boltHead), thickness))),
     ],
     connections: [
       lay("lowerBlade", difference(middle, thickness)),

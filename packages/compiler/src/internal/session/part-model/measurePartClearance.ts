@@ -5,13 +5,9 @@ import type {
   IAutoMoviePartPlay,
   IAutoMoviePartUndecided,
   IAutoMovieResult,
-  IAutoMovieRigSolid,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
-import {
-  AutoMoviePhysicsClearancePreparing,
-  AutoMoviePhysicsClearanceProof,
-} from "@automovie/physics";
+import { AutoMovieKinematicsOpeningClearance } from "@automovie/kinematics";
 
 import { finding } from "../../diagnostics/finding";
 import type { IPlayedOpening } from "./IPlayedOpening";
@@ -31,9 +27,7 @@ export function measurePartClearance(
 ): IAutoMoviePartPlay["clearance"] {
   const numbers: ReadonlyMap<string, number> =
     bodyIndexById ?? new Map(motion.bodies.map(({ id }, i) => [id, i]));
-  const extents = new WeakMap<readonly IAutoMovieRigSolid[], number>();
-  let prepareSolids: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections> | undefined;
-  let prepareProof: ReturnType<typeof AutoMoviePhysicsClearanceProof.prepare> | undefined;
+  const measure = AutoMovieKinematicsOpeningClearance.prepare();
   return (input) =>
     reducePieces(
       measurePartClearancePieces({
@@ -41,11 +35,7 @@ export function measurePartClearance(
         motion,
         openings,
         numbers,
-        extents,
-        getPrepareSolids: () =>
-          (prepareSolids ??= AutoMoviePhysicsClearancePreparing.prepareSelections()),
-        getPrepareProof: () =>
-          (prepareProof ??= AutoMoviePhysicsClearanceProof.prepare()),
+        measure,
         input,
       }),
       input,
@@ -53,7 +43,7 @@ export function measurePartClearance(
 }
 
 function reducePieces(
-  pieces: measurePartClearancePieces.IResult,
+  pieces: AutoMovieKinematicsOpeningClearance.IResult,
   input: IAutoMoviePartPlay.IClearanceInput,
 ): IAutoMovieResult<
   IAutoMoviePartClearance,
@@ -66,10 +56,15 @@ function reducePieces(
   const { from, to, gap } = input;
   const basis = { interval: [from, to], shape: "proxy" } as const;
   if (pieces.blocked.length > 0) {
-    let deepest: measurePartClearancePieces.IBlockedPiece = pieces.blocked[0]!;
+    let deepest: AutoMovieKinematicsOpeningClearance.IBlockedPiece = pieces.blocked[0]!;
     for (let i: number = 1; i < pieces.blocked.length; ++i) {
       const candidate = pieces.blocked[i]!;
-      if (candidate.gapUpperBound < deepest.gapUpperBound) deepest = candidate;
+      // A strict endpoint proves a smaller separation at the same rounded bound.
+      // Equal-strength witnesses stay in the caller's order.
+      if (candidate.gapUpperBound < deepest.gapUpperBound ||
+          (candidate.gapUpperBound === deepest.gapUpperBound &&
+            candidate.gapUpperBoundExclusive && !deepest.gapUpperBoundExclusive))
+        deepest = candidate;
     }
     const blocked: IAutoMoviePartBlocked = {
       type: "blocked",
@@ -77,6 +72,7 @@ function reducePieces(
       bracket: [deepest.start, deepest.end],
       witness: deepest.witness,
       gapUpperBound: deepest.gapUpperBound,
+      ...(deepest.gapUpperBoundExclusive && { gapUpperBoundExclusive: true as const }),
       ...basis,
     };
     return { success: true, value: blocked };

@@ -29,15 +29,20 @@ export function readMaterialResponse(
   second: IAutoMovieRigMaterial | null,
   own: AutoMoviePhysicsLooseSimulation.IMeets | null,
   soft: ILooseRuleCache.ISoft = readSoftness(first, second, own?.restitution !== undefined),
+  cache?: ILooseRuleCache,
 ): Pick<ILooseRule, "friction" | "sliding" | "restitution" | "guesses" | "stated"> & ILooseRuleCache.ISoft {
   const stated = own?.restitution !== undefined;
   /** Share of the speed that measured matter gives back at most. */
-  const returned: number | null = stated ? null : returnOfLayers(soft.layers);
+  let returned: number | null = null;
+  if (!stated && soft.layers.length > 0) {
+    const known = cache?.returns?.get(soft.layers);
+    if (known === undefined) {
+      returned = returnOfLayers(soft.layers);
+      if (cache) (cache.returns ??= new Map()).set(soft.layers, returned);
+    } else returned = known;
+  }
   const guesses: ILooseGuess[] = [];
-  const moving: number | null | readonly [number, number] = readSlidingPair(
-    first,
-    second,
-  );
+  const moving = own?.friction === undefined ? readSlidingPair(first, second) : null;
   // One stated friction counts for a touch that slides too.
   const slides: number | null = own?.friction !== undefined
     ? null
@@ -56,7 +61,7 @@ export function readMaterialResponse(
       return Math.min(found ?? first?.restitution ?? second?.restitution ?? 1, most);
     if (typeof found === "number") return found;
     const value: number = found
-      ? found[0]
+      ? Math.min(found[0], most ?? Infinity)
       : (first?.[field] ?? second?.[field] ?? (field === "friction" ? slides : null) ?? ASSUMED[field]);
     guesses.push({ field, value, stated: found });
     return value;

@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { quotient } from "../authored-measures/quotient";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -12,6 +13,7 @@ import { dressOf } from "../sport-parts/dressOf";
 import { RING_GUIDE } from "../suspended-apparatus/RING_GUIDE";
 import { SUSPENDED_COLORS } from "../suspended-apparatus/SUSPENDED_COLORS";
 import { SUSPENDED_DRESSES } from "../suspended-apparatus/SUSPENDED_DRESSES";
+import { declareRopeLevels } from "../suspended-apparatus/declareRopeLevels";
 
 type Measure = IStandingBodies.Measure;
 
@@ -53,7 +55,7 @@ export function declareRingPart(
     material = "composite",
   } = { ...RING_GUIDE, ...input };
   const colors = { ...SUSPENDED_COLORS.ring, ...input.colors };
-  const highest: number = Math.max(...levels);
+  const { highest, grips } = declareRopeLevels(levels);
   const topRope: Measure = input.topRope ?? highest;
   const deck: Measure = M.plus(size, M.times(2, apron));
   const half: Measure = M.times(0.5, size);
@@ -61,13 +63,26 @@ export function declareRingPart(
   const radius: Measure = M.times(0.5, postDiameter);
   const cord: Measure = M.times(0.5, rope);
   const heights: readonly Measure[] = levels.map((level) =>
-    M.plus(platform, M.times(level / highest, topRope)));
+    M.plus(platform, input.topRope === undefined ? level : M.times(quotient(level, highest), topRope)));
   const matter = { material, weight: { type: "allocated" } } as const;
   const dress = (piece: string) => dressOf(SUSPENDED_DRESSES.ring, piece);
   const spans = SIDES.flatMap(({ name, x, z, along, toward, in: turn }) =>
     heights.map((height, k) => {
       const middle: IStandingBodies.Point = [M.times(x, half), height, M.times(z, half)];
-      return saggingSpan({
+      const grip = {
+        index: "grip",
+        enabled: grips[k]!,
+        count: { name: "grips", value: 1, least: 1, reason: "One grip lies at the middle of a side." },
+        sites: {
+          [`${name}Rope`]: {
+            at: middle,
+            turn,
+            surface: { type: "span", length: size, radius: cord },
+            holds: { turnX: { type: "open" } },
+          },
+        },
+      } as const;
+      const span = saggingSpan({
         name: `${name}Rope${k + 1}`,
         on: "ring",
         middle,
@@ -78,17 +93,15 @@ export function declareRingPart(
         wire: true,
         rod: (reach) => ({ ...matter, color: colors.ropes, shape: roundRod(reach, cord) }),
         drawing: dress(`${name}Rope${k + 1}`),
-        sites: levels[k] === highest
-          ? {
-              [`${name}Rope`]: {
-                at: middle,
-                turn,
-                surface: { type: "span", length: size, radius: cord },
-                holds: { turnX: { type: "open" } },
-              },
-            }
-          : {},
+        sites: {},
       });
+      return {
+        ...span,
+        grip,
+        bodies: Object.fromEntries(Object.entries(span.bodies).map(([key, body]) => [
+          key, { ...body, solidGroups: [grip] },
+        ])),
+      };
     }),
   );
   const solids: Record<string, IStandingBodies.Solid> = {
@@ -106,6 +119,7 @@ export function declareRingPart(
       surface: { type: "rectangle", width: size, depth: size },
     },
   };
+  const ties: string[] = [];
   for (const { name, x, z } of CORNERS) {
     const post = (height: Measure): IStandingBodies.Point =>
       [M.times(x, stand), height, M.times(z, stand)];
@@ -120,27 +134,37 @@ export function declareRingPart(
       at: post(M.plus(platform, topRope)),
       surface: { type: "round", radius },
     };
-    // Posts at the corners of the ropes leave nothing to tie.
-    if (postInset !== apron)
-      for (const [k, height] of heights.entries())
-        solids[`${name}Tie${k + 1}`] = {
-          ...matter,
-          color: colors.posts,
-          ...strutBetween([M.times(x, half), height, M.times(z, half)], post(height), cord),
-          drawing: dress(`${name}Tie${k + 1}`),
-        };
+    for (const [k, height] of heights.entries()) {
+      const tie = `${name}Tie${k + 1}`;
+      ties.push(`ring/${tie}`);
+      solids[tie] = {
+        ...matter,
+        color: colors.posts,
+        ...strutBetween([M.times(x, half), height, M.times(z, half)], post(height), cord),
+        drawing: dress(tie),
+      };
+    }
   }
-  return declareStandingBodies({
+  const assembly = declareStandingBodies({
     base: "ring",
     bodies: {
       ring: {
         solids: Object.assign(solids, ...spans.map(({ body }) => body.solids)),
-        sites: Object.assign(sites, ...spans.map(({ body }) => body.sites)),
+        sites,
+        ...(give === undefined && { solidGroups: spans.map(({ grip }) => grip) }),
       },
       ...Object.assign({}, ...spans.map(({ bodies }) => bodies)),
     },
     joints: Object.assign({}, ...spans.map(({ joints }) => joints)),
     totalKg: massKg,
-    rig: { couplings: spans.flatMap(({ couplings }) => couplings) },
   });
+  const bends = spans.flatMap(({ bends }) => bends);
+  // A post at a rope corner leaves nothing to tie, including after the draw binds its inset.
+  const uses = { ...assembly.uses };
+  for (const tie of ties)
+    uses[tie] = {
+      ...uses[tie]!,
+      enabled: { operator: ">", left: apron, right: postInset },
+    };
+  return { ...assembly, uses, ...(bends.length && { bends }) };
 }

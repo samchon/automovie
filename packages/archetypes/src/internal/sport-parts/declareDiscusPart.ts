@@ -14,12 +14,6 @@ import { SPORT_COLORS } from "../sport-implements/SPORT_COLORS";
 type Measure = IStandingBodies.Measure;
 
 /**
- * Half a side of an octagon round a circle of radius 1. The rim's round section is that
- * octagon, so it reaches the stated diameter and stands on neither face.
- */
-const HALF_SIDE: number = Math.SQRT2 - 1;
-
-/**
  * A disc lying flat on the floor, level across its middle and tapering straight from there to
  * a steel rim of a round section, whose inner half lies in the body.
  */
@@ -74,17 +68,18 @@ export function declareDiscusPart(
           },
           rim: {
             shape: {
-              type: "tube",
-              stations: ([
-                [-1, HALF_SIDE],
-                [-HALF_SIDE, 1],
-                [HALF_SIDE, 1],
-                [1, HALF_SIDE],
-              ] as const).map(([up, out]) => ({
-                y: M.times(up, bar),
-                inner: M.less(seat, M.times(out, bar)),
-                outer: M.plus(seat, M.times(out, bar)),
-              })),
+              type: "ring",
+              // The outer face of the octagon reaches the stated diameter.
+              profile: [
+                {
+                  center: { x: seat, y: 0 },
+                  radii: { x: bar, y: bar },
+                  from: 22.5,
+                  to: 382.5,
+                  segments: 8,
+                  touch: "face",
+                },
+              ],
             },
             at: [0, middle, 0],
             material: "steel",

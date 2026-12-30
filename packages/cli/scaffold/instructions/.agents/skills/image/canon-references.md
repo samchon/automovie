@@ -1,10 +1,8 @@
 # Canon references
 
-Generate commissioned views and those the adopted model requires. Embed candidates in [subject records](../story/settings.md#canon-records) and keep them pending until the user accepts them. Model-neutral casting photographs may precede model selection.
+Generate commissioned views and those the adopted model requires. Before model selection, limit casting photographs to model-neutral views. Embed candidates in [subject records](../story/settings.md#canon-records). Decide acceptance within [delegated authority](../production/project-context.md#authority-and-open-choices). Keep reserved choices pending until the user decides.
 
 ## Views
-
-<!-- @reference [Runway’s Gen-4 reference guide](https://help.runwayml.com/hc/en-us/articles/40042718905875-Gen-4-Image-References-Guide) recommends even lighting and a neutral expression. -->
 
 Unless commissioned or specified otherwise, show one performer per image in canonical wardrobe or tack under flat light against a plain background.
 
@@ -17,7 +15,7 @@ For location plates, show empty sets in target light.
 
 Match all views to the medium or style in the [shared description](../video/diffusion/prompts.md#shared-description). Add renders only as [control images](render-control.md#control-images).
 
-Save views separately within the model's per-shot reference limits. If the model bars real human faces or minors, ask the user how to establish identity and record the answer in [project context](../production/project-context.md).
+Save views separately within the model's per-shot reference limits. If the model bars real human faces or minors, choose a permitted way to establish identity within delegated authority. Refer reserved choices to the user and record the decision in [project context](../production/project-context.md).
 
 ## Accepted and derived images
 

@@ -7,39 +7,28 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { builtCount } from "../authored-measures/builtCount";
+import type { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
+import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { difference } from "../authored-measures/difference";
+import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
+import { sum } from "../authored-measures/sum";
+import { MEASURE as M } from "../authored-measures/MEASURE";
 import { scaled } from "../authored-measures/scaled";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { INSECT_COLORS } from "../insect-geometry/INSECT_COLORS";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
-import { statedCounts } from "../part-templates/statedCounts";
 import { partPort } from "../part-templates/partPort";
-import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import type { PartMeasure } from "./PartMeasure";
 import { declareLimbChainPart } from "./declareLimbChainPart";
+import { walkingLegPairs } from "./walkingLegPairs";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 
-/**
- * Pure declarative insect assembly with head, thorax, abdomen, three pairs of articulated legs,
- * configurable wing pairs (0 for ant, 1 for bee, 2 for dragonfly), and sagittal symmetry.
- */
-export function declareInsectPart(input: {
-  readonly length?: PartMeasure;
-  readonly massKg?: number;
-  readonly wingPairs?: number;
-  readonly legPairs?: number;
-  readonly material?: string;
-  readonly drawing?: IAutoMoviePartLeaf["drawing"];
-} = {}): IAutoMoviePartAssembly {
+/** A grounded thorax with independently counted pairs of walking legs and wings. */
+export function declareInsectPart(
+  input: AutoMovieArchetypeInsect.IPartParams = {},
+): IAutoMoviePartAssembly {
   const length = input.length ?? 0.014;
-  const massKg: number = input.massKg ?? 0.0001;
-  const counts = {
-    wingPairs: { count: input.wingPairs ?? 1, least: 0, reason: "An insect can be wingless." },
-    legPairs: { count: input.legPairs ?? 3, least: 1, reason: "Walking legs come in pairs." },
-  };
-  const wingPairs: number = builtCount(counts.wingPairs.count, counts.wingPairs.least);
-  const legPairs: number = builtCount(counts.legPairs.count, counts.legPairs.least);
+  const massKg = input.massKg ?? 0.0001;
   const material: string = input.material ?? "chitin";
 
   const thoraxR = scaled(0.14, length);
@@ -52,6 +41,7 @@ export function declareInsectPart(input: {
   const wingChord = scaled(0.18, length);
   const wingThick = scaled(0.006, length);
 
+  const hip = scaled(-0.5, thoraxR);
   const ground = A.frame({
     base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
     bodyOrigin: partPort([0, standH, 0], "support", PART_FRAMES.IDENTITY),
@@ -62,16 +52,6 @@ export function declareInsectPart(input: {
     headRoot: partPort([0, 0, thoraxR], "support", PART_FRAMES.IDENTITY),
     abdomenRoot: partPort([0, 0, scaled(-1, thoraxR)], "support", PART_FRAMES.Y_TO_NEG_Z),
   };
-  for (let i: number = 1; i <= legPairs; i += 1) {
-    const zShare: number = 0.6 - ((i - 1) / Math.max(1, legPairs - 1)) * 1.2;
-    thoraxPorts[`leftLeg${i}Root`] = partPort([thoraxR, scaled(-0.5, thoraxR), scaled(zShare, thoraxR)], "support", PART_FRAMES.IDENTITY);
-    thoraxPorts[`rightLeg${i}Root`] = partPort([scaled(-1, thoraxR), scaled(-0.5, thoraxR), scaled(zShare, thoraxR)], "support", PART_FRAMES.IDENTITY);
-  }
-  for (let i: number = 1; i <= wingPairs; i += 1) {
-    const zShare: number = wingPairs === 1 ? 0 : 0.4 - ((i - 1) / Math.max(1, wingPairs - 1)) * 0.8;
-    thoraxPorts[`leftWing${i}Root`] = partPort([thoraxR, scaled(0.6, thoraxR), scaled(zShare, thoraxR)], "support", PART_FRAMES.Y_TO_POS_Z);
-    thoraxPorts[`rightWing${i}Root`] = partPort([scaled(-1, thoraxR), scaled(0.6, thoraxR), scaled(zShare, thoraxR)], "support", PART_FRAMES.Y_TO_NEG_Z);
-  }
 
   const thorax = A.leaf({
     element: {
@@ -132,85 +112,94 @@ export function declareInsectPart(input: {
   };
   const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
   const ports: Record<string, IAutoMoviePartRef> = { base: A.ref("ground", "base") };
-  const sites: Record<string, IAutoMoviePartRef> = {};
-  const pairs: [string, string][] = [];
-
-  for (let i: number = 1; i <= legPairs; i += 1) {
-    for (const side of ["left", "right"] as const) {
-      const k: string = `${side}Leg${i}`;
-      uses[k] = A.use(
-        declareLimbChainPart({
-          material,
-          color: INSECT_COLORS.limbs,
-          bones: [
-            {
-              key: "femur", jointName: `${k}Joint1`, length: legLen,
-              drop: -0.04 / 0.26, toward: side,
-              radius: legR, range: [-50, 50], share: 0.01,
-            },
-            {
-              key: "tibia", jointName: `${k}Joint2`, length: legLen,
-              drop: 0.235 / 0.26, toward: side,
-              radius: scaled(0.75, legR), range: [-90, 20], share: 0.008,
-            },
-          ],
-        }),
-      );
-      joins[`${k}Mount`] = A.fixed(A.ref("thorax", `${k}Root`), A.ref(k, "base"));
-      controls[`${k}Joint1`] = A.ref(k, `${k}Joint1`);
-      controls[`${k}Joint2`] = A.ref(k, `${k}Joint2`);
-      ports[k] = A.ref(k, "tip");
-      sites[k] = A.ref(k, "foot");
-    }
-    pairs.push(
-      [`leftLeg${i}Joint1`, `rightLeg${i}Joint1`],
-      [`leftLeg${i}Joint2`, `rightLeg${i}Joint2`],
-      [`leftLeg${i}`, `rightLeg${i}`],
-    );
-  }
-
-  for (let i: number = 1; i <= wingPairs; i += 1) {
-    const suffix: string = wingPairs === 1 ? "Wing" : `Wing${i}`;
-    const leftName: string = `left${suffix}`;
-    const rightName: string = `right${suffix}`;
-    const makeBlade = (dir: 1 | -1): IAutoMoviePartLeaf =>
-      A.leaf({
-        element: {
-          shape: { type: "box", width: wingSpan, height: wingThick, depth: wingChord },
-          material: "wing",
-          color: INSECT_COLORS.wings,
-          weight: { type: "allocated", share: 0.01 },
+  const makeWalkingLeg = (side: "left" | "right"): IAutoMoviePartAssembly => {
+    const k = side + "Leg{pair}";
+    return declareLimbChainPart({
+      height: sum(standH, hip),
+      material,
+      color: INSECT_COLORS.limbs,
+      bones: [
+        {
+          key: "femur", jointName: `${k}Joint1`, length: legLen,
+          drop: scaled(-0.04, length), toward: side,
+          radius: legR, range: [-50, 50], share: 0.01,
         },
-        ports: {
-          root: partPort(
-            [scaled(-0.5 * dir, wingSpan), 0, 0],
-            "base",
-            dir === 1 ? PART_FRAMES.Y_TO_POS_Z : PART_FRAMES.Y_TO_NEG_Z,
-          ),
-          tip: partPort([scaled(0.5 * dir, wingSpan), 0, 0], "support"),
+        {
+          key: "tibia", jointName: `${k}Joint2`, length: legLen,
+          drop: "ground", toward: side,
+          radius: scaled(0.75, legR), range: [-90, 20], share: 0.008,
         },
-        drawing: APPARATUS_DRESSES.sheetY,
-      });
-    uses[leftName] = A.use(makeBlade(1));
-    uses[rightName] = A.use(makeBlade(-1));
-    joins[leftName] = A.hinge(A.ref("thorax", `leftWing${i}Root`), A.ref(leftName, "root"), [-45, 90]);
-    joins[rightName] = A.hinge(A.ref("thorax", `rightWing${i}Root`), A.ref(rightName, "root"), [-45, 90]);
-    ports[`${leftName}Tip`] = A.ref(leftName, "tip");
-    ports[`${rightName}Tip`] = A.ref(rightName, "tip");
-    controls[leftName] = { joint: leftName };
-    controls[rightName] = { joint: rightName };
-    pairs.push([leftName, rightName]);
-  }
-
-  const assembly: IAutoMoviePartAssembly = A.assemble({
+      ],
+    });
+  };
+  const makeBlade = (dir: 1 | -1): IAutoMoviePartLeaf =>
+    A.leaf({
+      element: {
+        shape: { type: "box", width: wingSpan, height: wingThick, depth: wingChord },
+        material: "wing",
+        color: INSECT_COLORS.wings,
+        weight: { type: "allocated", share: 0.01 },
+      },
+      ports: {
+        root: partPort(
+          [scaled(-0.5, scaled(dir, wingSpan)), 0, 0],
+          "base",
+          dir === 1 ? PART_FRAMES.Y_TO_POS_Z : PART_FRAMES.Y_TO_NEG_Z,
+        ),
+        tip: partPort([scaled(0.5, scaled(dir, wingSpan)), 0, 0], "support"),
+      },
+      drawing: APPARATUS_DRESSES.sheetY,
+    });
+  const wings = input.wingPairs ?? 1;
+  const several = { operator: ">", left: wings, right: 1 } as const;
+  const step = M.over({ dimension: "{wing.previous}" }, M.most(1, M.less({ dimension: "{wing.count}" }, 1)));
+  const row = { operator: ">", left: { dimension: "{wing.count}" }, right: 1 } as const;
+  const z = M.times(M.less(M.times(0.4, row), M.times(0.8, step)), thoraxR);
+  const wingGroup = (
+    wing: string,
+    enabled: IAutoMoviePartAssembly.IGroup["enabled"],
+  ): IAutoMoviePartAssembly.IGroup => {
+    const left = "left" + wing;
+    const right = "right" + wing;
+    return {
+      enabled,
+      count: { name: "wingPairs", value: wings, least: 0, most: MOST_COPIES, reason: "An insect can be wingless." },
+      index: "wing",
+      first: 1,
+      each: {
+        childPorts: {
+          thorax: {
+            "leftWing{wing}Root": partPort([thoraxR, scaled(0.6, thoraxR), z], "support", PART_FRAMES.Y_TO_POS_Z),
+            "rightWing{wing}Root": partPort([scaled(-1, thoraxR), scaled(0.6, thoraxR), z], "support", PART_FRAMES.Y_TO_NEG_Z),
+          },
+        },
+        uses: { [left]: A.use(makeBlade(1)), [right]: A.use(makeBlade(-1)) },
+        joins: {
+          [left]: A.hinge(A.ref("thorax", "leftWing{wing}Root"), A.ref(left, "root"), [-45, 90]),
+          [right]: A.hinge(A.ref("thorax", "rightWing{wing}Root"), A.ref(right, "root"), [-45, 90]),
+        },
+        ports: { [left + "Tip"]: A.ref(left, "tip"), [right + "Tip"]: A.ref(right, "tip") },
+        controls: { [left]: { joint: left }, [right]: { joint: right } },
+        symmetries: { mirror: { parts: declareMirrorSymmetry([[left, right]]).parts } },
+      },
+    };
+  };
+  return A.assemble({
     base: "ground",
     uses,
     joins,
     ports,
     controls,
-    sites,
     totalKg: massKg,
-    ...(pairs.length === 0 ? {} : { rig: { symmetries: [declareMirrorSymmetry(pairs)] } }),
+    rig: { symmetries: [declareMirrorSymmetry([])] },
+    groups: [
+      walkingLegPairs({
+        count: input.legPairs ?? 3, body: "thorax", side: thoraxR,
+        height: hip, front: scaled(0.6, thoraxR),
+        left: makeWalkingLeg("left"), right: makeWalkingLeg("right"),
+      }),
+      wingGroup("Wing", difference<never>(1, several)),
+      wingGroup("Wing{wing}", several),
+    ],
   });
-  return statedCounts(assembly, "insect", counts);
 }

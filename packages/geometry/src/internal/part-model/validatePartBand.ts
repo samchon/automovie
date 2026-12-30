@@ -23,7 +23,10 @@ import { transformToPartFrame } from "./transformToPartFrame";
  * perpendicular separation and directed angular deviation within the declared tolerances.
  */
 export function validatePartBand(
-  band: Omit<IAutoMoviePartBand, "radius"> & { readonly radius: number },
+  band: Omit<IAutoMoviePartBand, "radius" | "interval"> & {
+    readonly radius: number;
+    readonly interval: readonly [number, number];
+  },
   port: IAutoMovieGeometryPartCompiled.IPort,
   jointId: string,
   jointKind: "hinge" | "slide",

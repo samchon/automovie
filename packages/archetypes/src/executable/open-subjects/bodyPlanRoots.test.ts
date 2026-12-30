@@ -125,7 +125,7 @@ function bodyPlan(length: number, coat?: IAutoMoviePartCage) {
       publish: { ports: { tip: "tip", root: "root" } },
     },
     places: Object.fromEntries(Object.keys(roots).map((key, i) => [key, {
-      at: A.ref("trunk", key), side: i < 2 ? "left" : "right", phase: i / 4,
+      at: A.ref("trunk", key), side: i < 2 ? "left" : "right",
     }])),
   });
 }

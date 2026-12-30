@@ -9,7 +9,7 @@ import type { IStatedCount } from "./IStatedCount";
  *
  * One use of the assembly carries them, which stands whatever the counts are.
  *
- * @param assembly The assembly, already built from what `builtCount` leaves of each count.
+ * @param assembly The assembly that carries these independent count constraints.
  * @param family The object, which names the counts in a finding.
  * @param counts Each count by the name of its input.
  * @param on The use that carries them; the assembly's base when absent.

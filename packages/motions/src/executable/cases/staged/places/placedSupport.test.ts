@@ -43,6 +43,10 @@ describe("AutoMovieEnvironmentLayout support report", (): void => {
   const mirror = AutoMovieArchetypeMirror.create({ kind: "wall", bottom: 1.016, mass: 9 }, 1019);
 
   test("rests every supplied cafe piece on a terrain pad's ground", (): void => {
+    const furniture = [
+      ["counter", 0, -3], ["table-1", -2, 0], ["table-2", 2, 0],
+      ["seat-1", -2, -1], ["seat-2", -2, 1], ["seat-3", 2, -1], ["seat-4", 2, 1],
+    ] as const;
     const set: IAutoMovieCompiledEnvironment = requireFixture(
       create({
         id: "set",
@@ -89,11 +93,8 @@ describe("AutoMovieEnvironmentLayout support report", (): void => {
             place: { on: ["land", "amenities", "cafe"] },
             type: "place", content: AutoMovieEnvironmentRoom.furnishedRoom({
               room: { type: "size", width: 10, depth: 8 },
-              pieces: [
-                ["counter", 0, -3], ["table-1", -2, 0], ["table-2", 2, 0],
-                ["seat-1", -2, -1], ["seat-2", -2, 1], ["seat-3", 2, -1], ["seat-4", 2, 1],
-              ].map(([id, x, z]) => ({
-                id: String(id), relation: { type: "at", at: { x: Number(x), z: Number(z) } },
+              pieces: furniture.map(([id, x, z]) => ({
+                id, relation: { type: "at", at: { x, z } },
                 model: {
                   type: "leaf", ports: {}, element: {
                     shape: { type: "box", width: 0.6, height: 0.75, depth: 0.6 },
@@ -111,6 +112,22 @@ describe("AutoMovieEnvironmentLayout support report", (): void => {
     );
     // One counter and two tables with two chairs each.
     assert.equal(cafe.length, 7);
+    const ids = furniture.map(([id]) => `set/cafe/${id}`);
+    assert.deepEqual(cafe.map(({ node }) => node), ids);
+    const placed = set.placements.filter(({ path }) => path[0] === "cafe");
+    assert.deepEqual(placed.map(({ path }) => path), furniture.map(([id]) => ["cafe", id]));
+    const pad = environmentAnchor(set, "land", "amenities", "cafe").position;
+    assert.ok(Math.abs(pad.y - 0.5) <= 1e-9);
+    for (const [index, { bounds, frame }] of placed.entries()) {
+      const [, x, z] = furniture[index]!;
+      assert.ok(bounds);
+      assert.ok(Math.abs(frame.position.x - pad.x - x) <= 1e-9);
+      assert.ok(Math.abs(frame.position.z - pad.z - z) <= 1e-9);
+      assert.ok(Math.abs(bounds.min.y - pad.y) <= 1e-9);
+    }
+    const drawings = requireFixture(environmentCompiler.environment.display(set));
+    assert.deepEqual(drawings.map(({ placement }) => placement).filter((id) => id.startsWith("set/cafe/")).sort(),
+      [...ids].sort());
     for (const entry of cafe)
       assert.deepEqual(
         [entry.status, entry.support],

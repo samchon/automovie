@@ -9,5 +9,5 @@ import { sumDoubledArea } from "./sumDoubledArea";
 export function measureTuplePlanarArea(
   points: readonly Readonly<AutoMovieVector2Tuple>[],
 ): number {
-  return sumDoubledArea(points, 0, 1) / 2;
+  return sumDoubledArea(points, 0, 1, true);
 }

@@ -9,10 +9,13 @@ import type { IHumanLimbMeasures } from "./IHumanLimbMeasures";
 import type { IHumanLimbRest } from "./IHumanLimbRest";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 import type { IHumanMound } from "./IHumanMound";
+import { aimHumanBreast } from "./aimHumanBreast";
 import { bareHumanRibs } from "./bareHumanRibs";
 import { fillHumanBust } from "./fillHumanBust";
 import { lineHumanStations } from "./lineHumanStations";
+import { moundHumanBreast } from "./moundHumanBreast";
 import { pointHumanBust } from "./pointHumanBust";
+import { prepareHumanTape } from "./prepareHumanTape";
 import { raiseHumanBust } from "./raiseHumanBust";
 import { rankHumanLimbFit } from "./rankHumanLimbFit";
 import { settleHumanSizes } from "./settleHumanSizes";
@@ -98,7 +101,7 @@ const CHEST: readonly [string, string] = ["chestBreadth", "chestDepth"];
  *
  * The depth of the chest is taken over the breasts, as the tape over the bust is, and its breadth over the ribs, as `bareHumanRibs`
  * leaves them. What the tape has beyond the ribs then goes round the muscles beside them and not into corners. Each of the three changes with the axes and the squareness of the ribs and with the height of the breasts. On given ribs only one pair of breasts fills the tape with its
- * points in their places, so `fillHumanBust` finds that pair and `settleHumanSizes` both axes and the front and back corners of the ribs together. Of the chests
+ * points in their places, so `settleHumanSizes` moves the projection, axes and both corners together. `fillHumanBust` remeasures the winning projection on its own cage. Of the chests
  * that have the three measures, it is the one whose breasts stand foremost at the bust points, and whose ribs then come nearest to the
  * girth of the form. If none has all three, the tape goes before the breadth and the depth, and what
  * this leaves of them is told.
@@ -117,6 +120,11 @@ export function fitHumanLimb(
     : -1;
   // All trials of this fit carry the same swellings. A changed tape across a bone starts a fresh fit.
   const readings: Map<number, shapeHumanLimb.ISample> = new Map();
+  const workspace = prepareHumanTape();
+  let chestResponse: ReturnType<typeof prepareChestResponse> | undefined;
+  const tape = (samples: Float64Array, growth?: Parameters<typeof tapeHumanSkin>[1]): number =>
+    tapeHumanSkin(samples, growth, workspace);
+  let radial: Float64Array | undefined;
   const sampleSection = (
     skin: shapeHumanLimb.ISkin,
     place: number,
@@ -351,10 +359,14 @@ export function fitHumanLimb(
         outside === undefined && ceiling === undefined && section !== "waist" && !Object.is(place, -0)
         ? { terms: readings.get(place)!.terms, value: 0 }
         : undefined;
-      const taped: number = tapeHumanSkin(sampled, growth);
+      const corner = own && !held[i] && !least && clearOfCorners(place) &&
+        own[0] !== undefined && own[1] !== undefined
+        ? { terms: undefined, value: 0, radial: radial ??= new Float64Array(HUMAN_TAPE_DIRECTIONS.length) }
+        : undefined;
+      const taped: number = tape(sampled, corner ?? growth);
       const drawn: number = Math.min(taped, ...(least ? TIGHTEST.map((
         share,
-      ) => tapeHumanSkin(sampleSection(cut, place + share * least))) : []));
+      ) => tape(sampleSection(cut, place + share * least))) : []));
       const error: number = girths[i]! - drawn;
       const measure = owns[i] ?? girth;
       misses.push(weigh(measure, place, girths[i]!, drawn, TOLERANCE));
@@ -362,7 +374,7 @@ export function fitHumanLimb(
       if (
         section === "waist" && girths[i]! < Math.min(girths[i - 1] ?? 0, girths[i + 1] ?? 0)
       ) {
-        const [below, above]: [number, number] = [tapeHumanSkin(sampleSection(cut, place - LEVEL)), tapeHumanSkin(sampleSection(cut, place + LEVEL))];
+        const [below, above]: [number, number] = [tape(sampleSection(cut, place - LEVEL)), tape(sampleSection(cut, place + LEVEL))];
         const rise: number = (above - below) / (2 * LEVEL);
         misses.push({ measure, place, asked: girths[i]!, drawn: Math.min(below, above), off: Math.abs(rise) / LEAN, yields: false });
         next.stations[i] = { ...next.stations[i]!, lean: (stations[i]!.lean ?? 0) - rise / Math.PI };
@@ -393,7 +405,10 @@ export function fitHumanLimb(
       if (depth !== undefined)
         misses.push(weigh(calipers?.[1] ?? `${section}${SPANS[1]}`, place, own[1]!, depth, CALLIPER, both ? held[i] : beyond));
       if (beyond) next.radii[i] = radii[i]! + error / (2 * Math.PI);
-      else step(i, sampled, [own[0], own[1]], error, { drawn: taped, breadth, depth });
+      else step(i, sampled, [own[0], own[1]], error, {
+        drawn: taped, breadth, depth, radial: corner?.radial, side: stations[i]!.side,
+        wall: corner && open.wall ? readings.get(place)?.wall : undefined,
+      });
     });
     /** How far the chest still goes to where its sizes rest, against a calliper. */
     let moved: number = 0;
@@ -408,6 +423,7 @@ export function fitHumanLimb(
         base,
         breast,
         state.height,
+        tape,
       );
       mound = filled.mound;
       const { mound: { height }, full: drawn } = filled;
@@ -418,7 +434,7 @@ export function fitHumanLimb(
           "chestCircumference",
           place,
           breast.girth,
-          tapeHumanSkin(drawn),
+          filled.girth ?? tape(drawn),
           TOLERANCE,
           true,
         ),
@@ -436,7 +452,7 @@ export function fitHumanLimb(
         // corner weights and projection against the median. The reports above stay in actual mm.
         const scale: number = breast.girth / (2 * Math.PI * SQUARED);
         const lay = (
-          [across, ahead, square, front]: readonly number[],
+          [, across, ahead, square, front]: readonly number[],
         ): { readonly radius: number; readonly station: IHumanLimbForm.IStation } => {
           const radius: number = scale * (across! + ahead!) / 2;
           const { behind }: { behind?: number } = sides[ribs]!;
@@ -451,8 +467,6 @@ export function fitHumanLimb(
             },
           };
         };
-        // The breasts of one trial are nearly those of the last one.
-        let near: number = height;
         const canDirect: boolean = !open.wall && !Object.is(place, -0) && clearOfCorners(place);
         const directRibs: boolean = canDirect && place === own.place
           && !own.alone && own.median?.front !== null && own.median?.behind !== null;
@@ -460,8 +474,15 @@ export function fitHumanLimb(
         const localSampler = !directRibs && canDirect
           ? prepareChestSampler(stations, radii, form.reach.even, ribs, relief, place, cut.outline, baseTerms)
           : undefined;
-        const missesOf = (sizes: readonly number[]): readonly number[] => {
-          const { radius, station } = lay(sizes);
+        const directRow = directRibs ? new Float64Array(HUMAN_TAPE_DIRECTIONS.length) : undefined;
+        // The stored balance of an isolated unmarked station is
+        // defined by a bounded displacement of every size. Retain
+        // that independent reading when certifying its movement.
+        const isolated = (begun || round) && directRibs && !short && !baseTerms &&
+          !lifts.ribs.length && (waist < 0 || ribs <= waist + 1);
+        const response = directRow && !isolated
+          ? (chestResponse ??= prepareChestResponse(directRow.length)) : undefined;
+        const sampleCage = ({ station, radius }: ReturnType<typeof lay>): Float64Array => {
           let cage: Float64Array;
           if (directRibs) {
             const breadthAt: number = ((2 / (1 + station.ratio) + station.side) * radius
@@ -479,6 +500,14 @@ export function fitHumanLimb(
               station.square,
               station.squareAhead ?? station.square,
               baseTerms,
+              directRow,
+              response && {
+                columns: response.ribs.columns, scale,
+                shift: station.median?.middle === undefined ? 0 : station.front / 2,
+                back: (sides[ribs]!.behind !== undefined ? 0 : (station.behind ?? -station.front) / 2)
+                  + (station.median?.middle === undefined ? station.front / 2 : 0),
+                followsDepth: station.behind === undefined,
+              },
             );
           } else if (localSampler) {
             cage = localSampler(station, radius);
@@ -495,39 +524,116 @@ export function fitHumanLimb(
             );
             cage = sampleSection(skin, place);
           }
+          return cage;
+        };
+        // The first Jacobian column changes only the projection. It shares
+        // the trial's rib contour, hull, and callipers. The scratch row
+        // never escapes the residual evaluation.
+        const row = new Float64Array(HUMAN_TAPE_DIRECTIONS.length);
+        let previousCage: {
+          sizes: readonly number[]; cage: Float64Array; width: number; acrossCage: number; girth: number;
+        } | undefined;
+        const ribsOf = (sizes: readonly number[]) => {
+          if (previousCage && sizes.every((size, i) => i === 0 || Object.is(size, previousCage!.sizes[i])))
+            return previousCage;
+          const cage = sampleCage(lay(sizes));
+          const width = spanRibs(cage, place, (bare) => spanHumanRays(bare, 0, response?.bare));
+          const acrossCage = lifts.ribs.length ? spanHumanRays(cage, 0, response?.ribs) : width;
+          previousCage = { sizes, cage, width, acrossCage, girth: tape(cage, response?.cageTape) };
+          return previousCage;
+        };
+        let projection: ReturnType<typeof fillHumanBust.project> | undefined;
+        let trialSizes: readonly number[] | undefined;
+        const missesOf = (sizes: readonly number[]): readonly number[] => {
           ++chests;
-          const { mound: { height: filled }, full, ahead, slant } = fillHumanBust(
-            readBetweenRays(cage),
-            cage,
-            base,
-            breast,
-            near,
+          const { cage, width, acrossCage, girth } = ribsOf(sizes);
+          trialSizes = sizes;
+          projection = fillHumanBust.project(
+            readBetweenRays(cage), cage, base, breast, scale * sizes[0]!, row,
           );
-          near = filled;
-          const width: number = spanRibs(cage, place, spanHumanRays);
-          const [acrossFull, depth] = spanHumanRays(full, "both");
-          const acrossCage = lifts.ribs.length ? spanHumanRays(cage, 0) : width;
+          const { full, ahead, slant } = projection;
+          // A low apex may lie behind the skin between the breasts.
+          // Read both jaws and the first quadrant from the tape's own
+          // coordinates before any subsequent trial touches them.
+          const fullGirth = tape(full, response?.fullTape);
+          const [acrossFull, depth, crest] = spanHumanRays(full, workspace);
           const square: number = form.stations[ribs]!.square;
-          // Low breasts can leave the skin between them farther forward than their own points,
-          // even where the median itself lies behind both.
-          let crest: number = -Infinity;
-          for (let d: number = 0; d <= 90; ++d)
-            crest = Math.max(crest, full[d]! * HUMAN_TAPE_DIRECTIONS[d]!.sin);
           return [
-            (tapeHumanSkin(full) - breast.girth) / (scale * FIRST),
+            (fullGirth - breast.girth) / (scale * FIRST),
             // If the tape cannot surround the requested box, preserve its proportion while both callipers yield.
             (width - chest[0]) / (scale * (short ? CAGE.breadth : CALLIPER)),
             short ? (depth - width * chest[1] / chest[0]) / (scale * FIRST) : (depth - chest[1]) / (scale * CALLIPER),
             slant / (scale * SLANT), Math.min(0, (ahead - full[90]!) / scale - BEFORE, (ahead - crest) / scale) / CALLIPER,
-            (tapeHumanSkin(cage) - girths[ribs]!) / (scale * CAGE.girth),
+            (girth - girths[ribs]!) / (scale * CAGE.girth),
             // A tape too short for the box leaves no room for breasts that stand too far before the ribs.
             short ? 0 : (cage[90]! + cage[270]! - RIBS * chest[1]) / (scale * CAGE.depth),
             (acrossFull - acrossCage) / (scale * CAGE.beside),
-            (station.square - square) / CAGE.square, (station.squareAhead! - square) / CAGE.square,
+            (sizes[3]! / SQUARED - square) / CAGE.square, (sizes[4]! / SQUARED - square) / CAGE.square,
           ];
+        };
+        const differentiate = (sizes: readonly number[]) => {
+          if (!response) return undefined;
+          // A shortened trial can lose to its full step. Restore the
+          // accepted support before reading any of its derivatives.
+          if (sizes !== trialSizes) missesOf(sizes);
+          if (!projection || !previousCage || !response.fullTape.value || !response.cageTape.value)
+            return undefined;
+          const { mound, point, ahead, full } = projection;
+          const apex = aimHumanBreast.differentiate(readBetweenRays(previousCage.cage), mound, point,
+            response.ribs.columns.map(readBetweenRays), scale);
+          if (!apex) return undefined;
+          const { direction, half, height } = mound;
+          const gap = 90 - direction;
+          const inner = Math.min(half, Math.max(half / 2, gap));
+          if (gap === half || gap === half / 2) return undefined;
+          const columns = response.full.columns;
+          for (let j = 0; j < columns.length; ++j) columns[j]!.set(response.ribs.columns[j]!);
+          const lift = moundHumanBreast.prepareZero(half, inner);
+          const wraps = direction < half;
+          const end = wraps ? 359 : 90;
+          for (let d = 0; d <= end; ++d) {
+            const left = wraps ? AutoMovieGeometryMath.shortestDegrees(d - direction) : d - direction;
+            const right = wraps ? AutoMovieGeometryMath.shortestDegrees(180 - direction - d) : 180 - direction - d;
+            const [l, a] = moundHumanBreast.slopeZero(half, inner, left);
+            const [r, b] = moundHumanBreast.slopeZero(half, inner, right);
+            const rate = -height * (l + r + (inner === gap ? a + b : 0));
+            const raised = scale * (lift(left) + lift(right));
+            for (let j = 0; j < columns.length; ++j) {
+              const column = columns[j]!;
+              const change = (j === 0 ? raised : 0) + rate * apex[j]!.direction;
+              column[d] = response.ribs.columns[j]![d]! + change;
+              if (!wraps) column[180 - d] = column[d]!;
+            }
+          }
+          const [, , crest] = spanHumanRays(full, workspace, response.full);
+          const middle = full[90]! + scale * BEFORE;
+          const cageWidth = lifts.ribs.length ? response.ribs.width : response.bare.width;
+          return columns.map((column, j) => {
+            const bare = response.ribs.columns[j]!;
+            const width = response.bare.width[j]!;
+            const depth = response.full.depth[j]!;
+            const low = apex[j]!.ahead - (middle >= crest ? column[90]! : response.full.crest[j]!);
+            let tapeGain = 0, ribGain = 0;
+            for (let k = 0; k < column.length; ++k) {
+              tapeGain += column[k]! * response.fullTape.radial[k]!;
+              ribGain += bare[k]! * response.cageTape.radial[k]!;
+            }
+            return [
+              tapeGain / (scale * FIRST),
+              width / (scale * (short ? CAGE.breadth : CALLIPER)),
+              short ? (depth - width * chest[1] / chest[0]) / (scale * FIRST) : depth / (scale * CALLIPER),
+              apex[j]!.slant / (scale * SLANT),
+              ahead < Math.max(middle, crest) ? low / (scale * CALLIPER) : 0,
+              ribGain / (scale * CAGE.girth),
+              short ? 0 : (bare[90]! + bare[270]!) / (scale * CAGE.depth),
+              (response.full.width[j]! - cageWidth[j]!) / (scale * CAGE.beside),
+              j === 3 ? 1 / (SQUARED * CAGE.square) : 0, j === 4 ? 1 / (SQUARED * CAGE.square) : 0,
+            ];
+          });
         };
         const across: number = 2 * radii[ribs]! / ((1 + own.ratio) * scale);
         const from: readonly number[] = [
+          height / scale,
           across,
           across * own.ratio,
           own.square * SQUARED,
@@ -541,8 +647,9 @@ export function fitHumanLimb(
           HUMAN_SQUARE_LIMITS[0] * SQUARED,
           HUMAN_SQUARE_LIMITS[1] * SQUARED,
         ];
+        const bounds = [[0, SQUARED], axis, axis, corners, corners] as const;
         const settle = (sizes: readonly number[], rounds: number): readonly number[] =>
-          settleHumanSizes(missesOf, sizes, [axis, axis, corners, corners], rounds);
+          settleHumanSizes(missesOf, sizes, bounds, rounds, undefined, differentiate);
         // Ribs that are too deep already fill the tape, so no breast stands out and the slopes do not tell the way back. From shallow
         // ones the breasts come down as the ribs come forward. Scaling an oversized box to the tape still leaves the same deep ratio.
         // A settled round keeps the current skin, never its proposed step.
@@ -551,10 +658,9 @@ export function fitHumanLimb(
         // ten residuals at every probe, including the first projection seed.
         // A different corner target alone can change the descent even if
         // every tape agrees. Never infer movement from a small tape error.
-        const inputs = (begun || round) && directRibs && !short && !baseTerms &&
-          !lifts.ribs.length && (waist < 0 || ribs <= waist + 1) &&
+        const inputs = isolated &&
           from.every((size, i) => {
-            const [low, high] = i < 2 ? axis : corners;
+            const [low, high] = bounds[i]!;
             return size > low && size < high;
           })
           ? [
@@ -572,9 +678,17 @@ export function fitHumanLimb(
           moved = previous.movement;
           direct = previous;
         } else {
-          const to: readonly number[] = begun || round
-            ? settle(from, TOGETHER)
-            : settle([across, SHALLOW * across, 0, 0], ALONE);
+          let to: readonly number[];
+          if (begun || round) to = settle(from, TOGETHER);
+          else {
+            // At zero height a deep cage has no slope into the shallow
+            // basin. Start that competing fit on its actual tape.
+            const start = [0, across, SHALLOW * across, 0, 0];
+            const { cage } = ribsOf(start);
+            const seed = fillHumanBust(readBetweenRays(cage), cage, base, breast, height, tape);
+            to = settle([seed.mound.height / scale, ...start.slice(1)], ALONE);
+          }
+          next.height = scale * to[0]!;
           moved = scale * Math.max(...to.map((size, i) => Math.abs(size - from[i]!))) / CALLIPER;
           if (inputs) direct = { movement: moved, section: inputs };
           const { radius, station } = lay(to);
@@ -647,7 +761,7 @@ export function fitHumanLimb(
             ribTerms,
           );
           return [
-            tapeHumanSkin(section) - girths[i]!,
+            tape(section) - girths[i]!,
             upper <= lower ? -Infinity : spanRibs(section, place, spanHumanRays)
               - lower - (upper - lower) * (place - low) / (high - low),
           ];
@@ -663,7 +777,7 @@ export function fitHumanLimb(
           const section = sampleSection(skin, place);
           const upper = spanRibs(sampleSection(skin, high), high, spanHumanRays);
           return [
-            tapeHumanSkin(section) - girths[i]!,
+            tape(section) - girths[i]!,
             upper <= lower ? -Infinity : spanRibs(section, place, spanHumanRays)
               - lower - (upper - lower) * (place - low) / (high - low),
           ];
@@ -691,7 +805,7 @@ export function fitHumanLimb(
     const rank = rankHumanLimbFit(offs, best?.rank);
     trials = round + 1;
     if (rank !== best?.rank) {
-      best = { state, misses, rank, mound };
+      best = { state: mound ? { ...state, height: mound.height } : state, misses, rank, mound };
       selected = trials;
       movement = moved;
       balance = rank.settled ? direct : undefined;
@@ -989,6 +1103,16 @@ function prepareChestSampler(
   };
 }
 
+/** One trial has five independent inputs, two active hulls and three sets of jaw supports. */
+function prepareChestResponse(length: number) {
+  const tape = () => ({ radial: new Float64Array(length), terms: undefined, value: 0 });
+  const rays = () => Array.from({ length: 5 }, () => new Float64Array(length));
+  const jaws = (columns: Float64Array[]) =>
+    ({ columns, width: new Array<number>(5), depth: new Array<number>(5), crest: new Array<number>(5) });
+  const columns = rays();
+  return { ribs: jaws(columns), bare: jaws(columns), full: jaws(rays()), cageTape: tape(), fullTape: tape() };
+}
+
 /** Sample one unwalled, unclosed station knot directly from its axes, corners and cached swelling terms. */
 function sampleStationDirect(
   outline: shapeHumanLimb.ISkin["outline"],
@@ -998,18 +1122,39 @@ function sampleStationDirect(
   square: number,
   squareAhead: number,
   terms: shapeHumanLimb.ITerms | undefined,
+  radii: Float64Array = new Float64Array(HUMAN_TAPE_DIRECTIONS.length),
+  gains?: {
+    columns: Float64Array[]; scale: number; shift: number; back: number; followsDepth: boolean;
+  },
 ): Float64Array {
-  const roundBack = outline(square);
-  const roundFront = outline(squareAhead);
-  const radii: Float64Array = new Float64Array(HUMAN_TAPE_DIRECTIONS.length);
+  const response = { radius: 0, horizontal: 0 };
+  const roundBack = gains ? outline(square, true, response) : outline(square);
+  const roundFront = square === squareAhead ? roundBack
+    : gains ? outline(squareAhead, true, response) : outline(squareAhead);
+  const shared = square === squareAhead && depth === behind;
+  // Moving the fitted centre changes the front and rear depths in
+  // opposite directions. A fixed posterior wall has no depth term.
+  const record = (front: boolean, i: number, j: number, corner: number) => {
+    const { columns, scale, shift, back, followsDepth } = gains!;
+    const horizontal = response.radius * response.horizontal / breadth;
+    const vertical = response.radius * (1 - response.horizontal) / (front ? depth : behind);
+    const move = (front ? shift : back) * vertical;
+    columns[1]![i] = columns[1]![j] = scale * (horizontal + move);
+    columns[2]![i] = columns[2]![j] = scale * ((front || followsDepth ? vertical : 0) + move);
+    columns[front ? 4 : 3]![i] = columns[front ? 4 : 3]![j] = corner / SQUARED;
+  };
   for (let d: number = 0; d <= 90; ++d) {
     const { cos, sin } = HUMAN_TAPE_DIRECTIONS[d]!;
     const x: number = cos / breadth;
-    const front: number = roundFront(x, sin / depth);
+    const first = roundFront(x, sin / depth);
+    if (gains) record(true, d, 180 - d, first);
+    const front: number = gains ? response.radius : first;
     radii[180 - d] = front;
     radii[d] = front;
     if (d > 0) {
-      const back: number = roundBack(x, sin / behind);
+      const second = shared ? first : roundBack(x, sin / behind);
+      if (gains) record(false, 180 + d, 360 - d, second);
+      const back: number = gains ? response.radius : second;
       radii[180 + d] = back;
       radii[360 - d] = back;
     }
@@ -1036,6 +1181,22 @@ function readBetweenRays(radii: Float64Array): IHumanLimbSkin {
   const count: number = radii.length;
   return {
     middle: () => [0, 0],
+    angular: (_, direction) => {
+      const low = Math.floor(direction);
+      const at = (off: number): number => radii[(low + off + count) % count]!;
+      // Differentiate the actual six-point interpolant. The centred
+      // differences give the coefficients of t(t²-1)(t²-4) and
+      // t²(t²-1), with the lower whole degree at t = 0.
+      const t = direction - low;
+      const a = at(-2), b = at(-1), c = at(0), d = at(1), e = at(2), f = at(3);
+      const second = b - 2 * c + d;
+      const third = (e - a) / 2 - (d - b);
+      const fourth = a - 4 * b + 6 * c - 4 * d + e;
+      const fifth = f - 5 * e + 10 * d - 10 * c + 5 * b - a;
+      const u = t * t;
+      return (d - b) / 2 + second * t + third * (3 * u - 1) / 6 +
+        fourth * t * (2 * u - 1) / 12 + fifth * (5 * u * u - 15 * u + 4) / 120;
+    },
     radius: (_, direction) => {
       const low: number = Math.floor(direction);
       const part: number = direction - low;

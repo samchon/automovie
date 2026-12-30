@@ -1,8 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { HUMAN_SKIN_JOINS } from "../HUMAN_SKIN_JOINS";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
-import { HUMAN_NOSTRIL_DROP } from "./HUMAN_NOSTRIL_DROP";
 import type { IHumanNose } from "./IHumanNose";
 import { humanNostrilCentre } from "./humanNostrilCentre";
 
@@ -47,37 +47,46 @@ interface IPlace {
  * turns about the rear end, and the passage behind it leads up and back.
  */
 export function drawHumanNostril(
-  { half, long, place, nostril: { left, ahead, length, breadth, turned, rear, tilt } }: IHumanNose,
+  { half, long, place, nostril: { left, ahead, length, breadth, profile, rear, tilt } }: IHumanNose,
 ): IHumanSkinSketch {
-  const [sin, cos]: [number, number] = [
-    AutoMovieGeometryMath.sin(turned),
-    AutoMovieGeometryMath.cos(turned),
-  ];
-  const row = ({ out: share, back, turn, size }: IPlace): AutoMovieVector3Tuple[] => {
-    const out: number = share * long;
-    const centre: number = humanNostrilCentre(left, out);
-    const [rise, run]: [number, number] = [
-      AutoMovieGeometryMath.sin(turn * Math.PI / 180),
-      AutoMovieGeometryMath.cos(turn * Math.PI / 180),
-    ];
-    return HUMAN_NOSTRIL_DROP.map(([front, side]) => {
-      const [along, across]: [number, number] = [
-        size * length / 2 * front,
-        size * breadth / 2 * side,
-      ];
-      const on: number = along * cos + across * sin;
-      return place(
-        centre - along * sin + across * cos,
-        ahead - back * long + on * run,
-        out - on * rise + tilt * (ahead + on - rear),
-      );
-    });
-  };
-  const middle = ({ out, back }: Pick<IPlace, "out" | "back">): AutoMovieVector3Tuple => place(
-    humanNostrilCentre(left, out * long),
-    ahead - back * long,
-    out * long + tilt * (ahead - rear),
+  const inner = Math.min(...profile.map(([, x]) => x));
+  const elevation = tilt * (ahead - rear);
+  // The cut must run through the underside even on a short, broad
+  // nose. Count the round normal to the tilted plane of the opening.
+  // The pole stays another full exterior span beyond that first ring.
+  const clearance = 2 * HUMAN_SKIN_JOINS.nostrilCut.share * half * Math.sqrt(1 + tilt * tilt);
+  const outside = Math.max(
+    PASSAGE[0]!.out * long,
+    clearance - PASSAGE[0]!.back * long * tilt,
   );
+  // Keep the medial wall at least as far from the septal plane as
+  // the measured rim. Only the reduction of the drop frees lateral
+  // space for the passage to lean towards the midline.
+  const axis = (out: number, size: number): number =>
+    Math.max(humanNostrilCentre(left, out), left + (1 - size) * inner);
+  const row = ({ out: share, back, turn, size }: IPlace): AutoMovieVector3Tuple[] => {
+    const out: number = share > 0 ? outside : share * long;
+    const centre: number = axis(out, size);
+    // The three stations crossing the rim all lie parallel to the
+    // opening. The two axes and the retreat are fixed within a ring.
+    const angle = turn * Math.PI / 180;
+    const rise = turn === 0 ? 0 : AutoMovieGeometryMath.sin(angle);
+    const run = turn === 0 ? 1 : AutoMovieGeometryMath.cos(angle);
+    const base = ahead - back * long;
+    // Turn the entire tilted section about its transverse axis.
+    // Rotating only its flat component shears the valve on the bend.
+    const forward = size * (run + tilt * rise);
+    const down = size * (tilt * run - rise);
+    return profile.map(([on, x]) => place(
+      centre + size * x,
+      base + on * forward,
+      out + elevation + on * down,
+    ));
+  };
+  const middle = ({ out, back }: Pick<IPlace, "out" | "back">): AutoMovieVector3Tuple => {
+    const offset = out > 0 ? outside * out / PASSAGE[0]!.out : out * long;
+    return place(axis(offset, 0), ahead - back * long, offset + elevation);
+  };
   return {
     detail: Math.max(
       DETAIL_BOUNDS[0],

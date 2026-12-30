@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRigMaterial } from "@automovie/interface";
 
 /**
@@ -26,5 +27,5 @@ export function readMaterialPair(
     a[field],
     b[field],
   ];
-  return own === undefined || other === undefined ? null : (own + other) / 2;
+  return own === undefined || other === undefined ? null : AutoMovieGeometryMath.midpoint(own, other);
 }

@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
@@ -13,20 +14,17 @@ export const WOOD_SECTIONS = {
   roundedBack<D extends string>(row: Row<D>) {
     const { y, right, left, face, back } = sides(row);
     const middle = mix(0.5, back, face);
-    // Half an ellipse at every 30 degrees between the two flat sides.
-    const high = mix(0.25, back, face);
-    const low = mix(0.5 - 0.5 * Math.sqrt(0.75), back, face);
-    const near = Math.sqrt(0.75);
     return Sketch.section<D>(y, [
       { point: [right, face], corner: true },
       { point: [left, face], corner: true },
-      { point: [left, middle], corner: true },
-      { point: [scaled(near, left), high] },
-      { point: [scaled(0.5, left), low] },
-      { point: [0, back] },
-      { point: [scaled(0.5, right), low] },
-      { point: [scaled(near, right), high] },
-      { point: [right, middle], corner: true },
+      {
+        center: { x: mix(0.5, left, right), y: middle },
+        radii: { x: scaled(0.5, difference(right, left)), y: difference(middle, back) },
+        from: 180,
+        to: 360,
+        start: { corner: true },
+        end: { corner: true },
+      },
     ]);
   },
 
@@ -84,5 +82,5 @@ function mix<D extends string>(
   from: IDetailForm.Length<D>,
   to: IDetailForm.Length<D>,
 ) {
-  return sum(scaled(1 - share, from), scaled(share, to));
+  return sum(scaled(difference<D>(1, share), from), scaled(share, to));
 }

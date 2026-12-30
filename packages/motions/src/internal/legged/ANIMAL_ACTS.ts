@@ -21,9 +21,12 @@ function between(
   from: string,
   at: IAnimalAct.IPlace = {},
 ): NonNullable<IAnimalAct["stands"]> {
-  const list = [{ to }, { from, at }];
+  const list = [{ from: "begin", to }, { from, to: null, at }];
   return { [`left${end}`]: list, [`right${end}`]: list };
 }
+
+/** Feet that a row does not name stand where they were from the begin to the end. */
+const STAY: readonly IAnimalAct.IStand[] = [{ from: "begin", to: null }];
 
 /** A foot alone. */
 function one(
@@ -32,7 +35,7 @@ function one(
   from: string,
   at: IAnimalAct.IPlace = {},
 ): NonNullable<IAnimalAct["stands"]> {
-  return { [foot]: [{ to }, { from, at }] };
+  return { [foot]: [{ from: "begin", to }, { from, to: null, at }] };
 }
 
 const STAND: IAnimalAct.ITrunk = {};
@@ -88,6 +91,7 @@ function raised(degrees: number, y: number, stays: number): IAnimalAct {
   return {
     over: HIND,
     stands: between("Fore", "gathers", "lands"),
+    others: STAY,
     beats: [
       {
         name: "gathers",
@@ -128,6 +132,7 @@ function kicks(
   return {
     over: FORE,
     stands: between("Hind", "gathers", "lands"),
+    others: STAY,
     beats: [
       {
         name: "gathers",
@@ -165,6 +170,7 @@ function lifts(
   );
   return {
     stands: one(foot, "shifts", "sets"),
+    others: STAY,
     beats: [
       // The weight goes over the three others first.
       { name: "shifts", arrives: 0.4, trunk: away },
@@ -198,6 +204,7 @@ function leaps({ peak, lands, far, half, strikes = {} }: ILeap): IAnimalAct {
       ...between("Fore", "gathers", "lands", { z: far }),
       ...between("Hind", "leaves", "settles", { z: far }),
     },
+    others: [],
     beats: [
       {
         name: "gathers",
@@ -242,6 +249,7 @@ function shifts(
 ): IAnimalAct {
   const shown = Object.keys(bends).length > 0;
   return {
+    others: STAY,
     beats: [
       {
         name: "goes",
@@ -279,6 +287,7 @@ function swings(
   ramp: number,
 ): IAnimalAct {
   return {
+    others: STAY,
     swings: { joints, period, ramp },
     beats: [{ name: "rests", arrives: seconds, trunk: STAND }],
   };
@@ -290,11 +299,12 @@ const LIES: IAnimalAct = {
   stands: {
     ...between("Fore", "kneels", "props", {}), ...between("Hind", "sinks", "pushes", {}),
   },
+  others: [],
   rests: [
-    { site: "leftCarpus", from: "sinks", to: "props", sets: "kneels" },
-    { site: "rightCarpus", from: "sinks", to: "props", sets: "kneels" },
-    { site: "sternum", from: "lies", to: "props", sets: "sinks" },
-    { site: "haunches", from: "lies", to: "props", sets: "sinks" },
+    { site: "leftCarpus", on: null, from: "sinks", to: "props", sets: "kneels" },
+    { site: "rightCarpus", on: null, from: "sinks", to: "props", sets: "kneels" },
+    { site: "sternum", on: null, from: "lies", to: "props", sets: "sinks" },
+    { site: "haunches", on: null, from: "lies", to: "props", sets: "sinks" },
   ],
   beats: [
     { name: "kneels", arrives: 0.9, trunk: { y: null, pitch: -14 }, bends: { neck: 15, ...FORE_HALF } },
@@ -313,13 +323,17 @@ const SITS: IAnimalAct = {
   openTrunk: true,
   over: FORE,
   stands: {
-    leftHind: [{ to: "folds" }, { from: "sits", at: { z: 0.2 }, sets: "folds" }],
+    leftHind: [
+      { from: "begin", to: "folds" },
+      { from: "sits", to: null, at: { z: 0.2 }, sets: "folds" },
+    ],
     rightHind: [
-      { to: "folds" },
-      { from: "sits", at: { z: 0.2 }, sets: "folds" },
+      { from: "begin", to: "folds" },
+      { from: "sits", to: null, at: { z: 0.2 }, sets: "folds" },
     ],
   },
-  rests: [{ site: "haunches", from: "sits", sets: "folds" }],
+  others: STAY,
+  rests: [{ site: "haunches", on: null, from: "sits", to: null, sets: "folds" }],
   beats: [
     { name: "folds", arrives: 0.4, trunk: { y: null, pitch: 12 } },
     {
@@ -336,12 +350,13 @@ const SITS: IAnimalAct = {
 const FALLS: IAnimalAct = {
   openTrunk: true,
   stands: {
-    leftFore: [{ to: "tips" }],
-    rightFore: [{ to: "slips" }],
-    leftHind: [{ to: "tips" }],
-    rightHind: [{ to: "slips" }],
+    leftFore: [{ from: "begin", to: "tips" }],
+    rightFore: [{ from: "begin", to: "slips" }],
+    leftHind: [{ from: "begin", to: "tips" }],
+    rightHind: [{ from: "begin", to: "slips" }],
   },
-  rests: [{ site: "leftFlank", from: "falls", sets: "tips" }],
+  others: [],
+  rests: [{ site: "leftFlank", on: null, from: "falls", to: null, sets: "tips" }],
   beats: [
     { name: "slips", arrives: 0.25, trunk: { y: null, x: 0.1, roll: -15 } },
     {
@@ -365,12 +380,13 @@ const BOWS: IAnimalAct = {
   over: HIND,
   stands: {
     leftFore: [
-      { to: "gathers" },
+      { from: "begin", to: "gathers" },
       { from: "bows", to: "holds", at: { z: 0.25 } },
-      { from: "rises", at: {} },
+      { from: "rises", to: null },
     ],
-    rightFore: [{ to: "gathers" }, { from: "rises", at: {} }],
+    rightFore: [{ from: "begin", to: "gathers" }, { from: "rises", to: null }],
   },
+  others: STAY,
   beats: [
     { name: "gathers", arrives: 0.4, trunk: { y: -0.03, z: -0.05 } },
     {
@@ -400,17 +416,17 @@ const SPIN: IAnimalAct = {
   over: HIND,
   stands: {
     leftFore: [
-      { to: "step1" },
+      { from: "begin", to: "step1" },
       { from: "lands2", turn: 45, sets: "step1", to: "step3" },
       { from: "lands4", turn: 90, sets: "step3", to: null },
     ],
     rightHind: [
-      { to: "lifts2" },
+      { from: "begin", to: "lifts2" },
       { from: "step2", turn: 45, sets: "lifts2", to: "lifts4" },
       { from: "step4", turn: 90, sets: "lifts4", to: null },
     ],
     rightFore: [
-      { to: "lifts1" },
+      { from: "begin", to: "lifts1" },
       { from: "step1", turn: 22.5, sets: "lifts1", to: "lifts3" },
       { from: "step3", turn: 67.5, sets: "lifts3", to: "lifts5" },
       { from: "step5", turn: 90, sets: "lifts5", to: null },
@@ -421,6 +437,7 @@ const SPIN: IAnimalAct = {
       { from: "lands5", turn: 90, sets: "step4", to: null },
     ],
   },
+  others: [],
   beats: [
     { name: "lands1", arrives: 0.175 },
     { name: "lifts1", arrives: 0.0875 },

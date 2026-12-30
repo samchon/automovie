@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly as Assembly, AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import { test } from "vitest";
 
@@ -11,16 +11,85 @@ import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatom
 import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
+import { HUMAN_SKIN_ASSEMBLY } from "../HUMAN_SKIN_ASSEMBLY";
+import { composeHumanSkin } from "../composeHumanSkin";
+import { keepHumanSkinParts } from "../keepHumanSkinParts";
 import { HUMAN_EAR_FACTORIES } from "./HUMAN_EAR_FACTORIES";
 import { HUMAN_EAR_FORM } from "./HUMAN_EAR_FORM";
 import { drawHumanEar } from "./drawHumanEar";
 import { drawHumanEarHollow } from "./drawHumanEarHollow";
+import { humanSkinGenerator } from "./intersectHumanSkinStrip";
 import { layHumanFace } from "./layHumanFace";
 import { roundHumanCourse } from "./roundHumanCourse";
 import { shapeHumanEar } from "./shapeHumanEar";
+import { traceHumanConchaJoin } from "./traceHumanConchaJoin";
+import { traceHumanHelixJoin } from "./traceHumanHelixJoin";
 
 /** Differences and quotients of places a few centimetres from the origin. */
 const ROUND_OFF: number = 1e-9;
+
+test("the turned ear follows the exposed helix and the oblique meatus across inserted plate knots", () => {
+  const plate = shapeHumanEar({ tragion: [65, 1500, 0], side: () => 65 },
+    { length: 64, breadth: 30, protrusion: 16 });
+  const { ear, helix, concha, earCanal } = drawHumanEar(plate, 73);
+  const columns = Float64Array.from(ear.rows[0]!, (_, i) => i);
+  const left = traceHumanHelixJoin(ear, helix, columns, false);
+  const right = traceHumanHelixJoin(ear, helix, columns, true);
+  assert.ok(left.some(Boolean) && left.some((site) => !site));
+  for (const [i, site] of left.entries()) {
+    if (!site) {
+      assert.equal(right[i], undefined);
+      continue;
+    }
+    const [x, y, z] = site.point;
+    assert.deepEqual(right[i]!.point, [-x, y, z]);
+    assert.equal(site.share, 0.5);
+    assert.equal(helix.helixTurns![Math.round(site.station)], i / columns.length);
+    assert.ok(V.distance(site.point, helix.rows[Math.round(site.station)]![helix.rows[0]!.length / 2]!) < ROUND_OFF);
+  }
+  const entrance = traceHumanConchaJoin(concha, earCanal, columns, false);
+  assert.deepEqual(entrance.notes, []);
+  for (const site of entrance.bore[0]!) {
+    const at = humanSkinGenerator(earCanal, site.share * earCanal.rows[0]!.length);
+    assert.ok(V.distance(site.point, at(site.station)) < ROUND_OFF);
+  }
+});
+
+test("the helix and conchal backing add tissue and the external meatus enters the conchal floor", () => {
+  const plate = shapeHumanEar({ tragion: [65, 1500, 0], side: () => 65 },
+    { length: 64, breadth: 30, protrusion: 16 });
+  const parts = drawHumanEar(plate);
+  const sketches = { ...parts, ear: { ...parts.ear, half: 15 } };
+  const read = (omit?: string) => {
+    const keep = new Set(Object.keys(sketches).filter((key) => key !== omit));
+    const { tree, mirror } = composeHumanSkin(keepHumanSkinParts(HUMAN_SKIN_ASSEMBLY, keep)!, sketches);
+    return Assembly.prepareDistance(tree, mirror);
+  };
+  const skin = read();
+  for (const part of ["helix", "conchaBack"] as const) {
+    const without = read(part);
+    // A surface point on the added part has to be outside the other
+    // solids. A buried duplicate cannot satisfy this test.
+    const exposed = parts[part].rows.some((row) => row.some((point) =>
+      without(point) > 0.1 && skin(point) < without(point) - 0.1));
+    assert.ok(exposed, part);
+  }
+  const beforeBowl = read("concha");
+  assert.ok(parts.concha.rows[2]!.some((floor, k) => {
+    const roof = parts.ear.rows[2]![k]!;
+    const inside = V.scale(V.add(roof, floor), 0.5);
+    return beforeBowl(inside) < -0.1 && skin(inside) > 0.1;
+  }), "a conchal cut must remove plate tissue outside the meatus");
+  const solid = read("earCanal");
+  for (const [index, row] of parts.earCanal.rows.entries()) {
+    const middle = V.scale(V.add(row[0]!, row[row.length / 2]!), 0.5);
+    for (const side of [-1, 1]) {
+      const at: AutoMovieVector3Tuple = [middle[0] * side, middle[1], middle[2]];
+      assert.ok(skin(at) > 0, `filled external meatus ${index}`);
+      if (index === 2) assert.ok(solid(at) < 0);
+    }
+  }
+});
 /** A corner turns within half a helix, and its last point lies an eighth of the curve before its end. */
 const ROUNDING: number = 0.5 / (8 * 8);
 

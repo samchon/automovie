@@ -2,14 +2,15 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryUnitStepOperations as U,
   AutoMovieGeometrySolidVector as V,
-  type AutoMovieGeometryLoftAssembly,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanSkinPoint } from "../IHumanSkinPoint";
+import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { limitHumanOffset } from "../limitHumanOffset";
 import { HUMAN_DIGIT_DETAIL } from "./HUMAN_DIGIT_DETAIL";
 import { HUMAN_NAIL_BLUNT } from "./HUMAN_NAIL_BLUNT";
+import { HUMAN_NAIL_SECTIONS } from "./HUMAN_NAIL_SECTIONS";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import type { IHumanNail } from "./IHumanNail";
 
@@ -45,9 +46,7 @@ const RIM: number = 0.13;
 const BODY: number = 0.45;
 
 /** Sketches by their shares of the plate's length. */
-const ALONG: readonly number[] = [
-  -0.18, -0.1, -0.025, 0.05, 0.125, 0.25, 0.5, 0.7, 0.85, 0.94, 1,
-];
+const ALONG: readonly number[] = HUMAN_NAIL_SECTIONS.places;
 /**
  * At the free edge the last sketch closes towards the middle of the digit under
  * it, by these shares of the way. The skin of the tip closes round before it, so
@@ -64,7 +63,7 @@ export function drawHumanNail(
   nail: IHumanNail,
   tube: IHumanLimbTube,
   detail: number = DETAIL,
-): AutoMovieGeometryLoftAssembly.ISketch {
+): IHumanSkinSketch {
   const { wide, span, placeAt, distance, out, far, free } = nail;
   const skin = (share: number, x: number): AutoMovieVector3Tuple => tube.at(
     placeAt(share),
@@ -76,7 +75,8 @@ export function drawHumanNail(
   );
   const middle: number = (STIFF.from + STIFF.to) / 2;
 
-  const centre = skin(middle, 0);
+  const axisPlace: number = placeAt(middle);
+  const centre = tube.at(axisPlace, 90);
 
   /** Point of the outer side. */
   const put = (
@@ -124,14 +124,17 @@ export function drawHumanNail(
     ...ACROSS,
   ];
   // The two banks and the centre also set the depth of the adjacent sections.
+  const places: number[] = ALONG.map((share) => placeAt(share));
+  const bearings: number[][] = [];
   const plate: IHumanSkinPoint[][] = ALONG.map(
-    (share: number): IHumanSkinPoint[] => {
+    (share: number, index: number): IHumanSkinPoint[] => {
       const half: number = halfAt(share);
       const xs = [-0.92, ...outer, 0.92].map((x) => x * half);
       const turns = xs.map((x) => 90 - x * span);
-      const axis = xs.map((x) => x === 0 ? centre : skin(middle, x));
-      const bare = xs.map((x) => skin(share, x));
-      const place = placeAt(share);
+      bearings.push(turns);
+      const place: number = places[index]!;
+      const axis = turns.map((turn, i) => xs[i] === 0 ? centre : tube.at(axisPlace, turn));
+      const bare = turns.map((turn) => tube.at(place, turn));
       const normals = out.row?.(place, turns) ?? turns.map((turn) => out(place, turn));
       return xs.map((x, i) => put(share, x, bare[i]!, normals[i]!, axis[i]!));
     },
@@ -145,8 +148,11 @@ export function drawHumanNail(
   ): AutoMovieVector3Tuple => {
     const own: IHumanSkinPoint = plate[i]![column]!;
     const beside: IHumanSkinPoint[] = [];
-    if (i > 0) beside.push(plate[i - 1]![column]!);
-    if (i + 1 < plate.length) beside.push(plate[i + 1]![column]!);
+    // The two banks can close transversely as well as along the
+    // shaft. Include both diagonals before choosing a burial depth.
+    for (let j = Math.max(0, i - 1); j <= Math.min(plate.length - 1, i + 1); ++j)
+      for (let k = Math.max(0, column - 1); k <= Math.min(plate[j]!.length - 1, column + 1); ++k)
+        if (i !== j || column !== k) beside.push(plate[j]![k]!);
     return V.sub(
       own.at,
       V.scale(own.out, limitHumanOffset(own, beside, wide * depth)),
@@ -160,7 +166,7 @@ export function drawHumanNail(
   ]);
   const edge: AutoMovieVector3Tuple[] = rows.at(-1)!;
   const inside: AutoMovieVector3Tuple = V.combine(
-    [0, 90, 180, 270].map((turn) => [1 / 4, tube.at(placeAt(1), turn)]),
+    [0, 90, 180, 270].map((turn) => [1 / 4, tube.at(places.at(-1)!, turn)]),
   );
   rows.push(
     ...FRONT.map((share) => edge.map((point) => V.add(V.scale(point, 1 - share), V.scale(inside, share)))),
@@ -170,5 +176,8 @@ export function drawHumanNail(
     V.add(rows[0]![1 + ACROSS.length]!, rows[0]!.at(-1)!),
     1 / 2,
   );
-  return { detail, rows, corners: [0, edge.length - 2], start, end: inside };
+  return {
+    detail, rows, corners: [0, edge.length - 2], start, end: inside,
+    nail: { places, turns: bearings },
+  };
 }

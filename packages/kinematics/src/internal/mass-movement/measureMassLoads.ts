@@ -46,10 +46,11 @@ export function measureMassLoads(
         ? contacts.map(({ corners }) => ({ force: ZERO, point: V.mean(corners), moment: ZERO }))
         : [];
   }
-  const scale: number = Math.max(...contacts.flatMap(({ corners }) => corners.map((
-    corner,
-  ) => V.distance(corner, centre)))) ||
-    1;
+  let radius: number = 0;
+  for (const { corners } of contacts)
+    for (const corner of corners)
+      radius = Math.max(radius, V.distance(corner, centre));
+  const scale: number = radius || 1;
   const parts: readonly number[][] | undefined =
     force.y > 0 && Math.abs(twist) <= near * length
       ? shareMassLoad(contacts, force, V.add(centre, shift), scale)
@@ -70,7 +71,7 @@ export function measureMassLoads(
       return { force: V.scale(force, whole), point: whole > 0 ? average(corners, own, whole) : V.mean(corners), moment: ZERO };
     });
   const size: number = Math.max(length, torque / scale, required);
-  const loads = braceMassLoad(contacts, { force, moment }, centre, scale, size);
+  const loads = braceMassLoad(contacts, { force, moment }, centre, scale, size, witness);
   if (loads === undefined || loads === "undecided") return loads;
   return witness
     ? loads.map((forces, index) => gatherCornerLoad(contacts[index]!, forces))

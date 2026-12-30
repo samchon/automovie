@@ -15,7 +15,8 @@ export function listGarmentTies(
   return [
     ...overlays.flatMap(({ above, below }) =>
       above.map((draw, i): [number, number] => [particles[draw]!, particles[below[i]!]!])),
-    ...closures.filter(({ id }) => fastened.includes(id))
+    // At a sewn endpoint there is only one particle, with no gap to hold.
+    ...closures.filter(({ id, left, right }) => fastened.includes(id) && particles[left] !== particles[right])
       .map(({ left, right }): [number, number] => [particles[left]!, particles[right]!]),
   ];
 }

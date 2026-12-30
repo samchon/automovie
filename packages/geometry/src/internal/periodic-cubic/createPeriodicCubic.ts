@@ -16,8 +16,9 @@ import { periodicCubicCell } from "./periodicCubicCell";
  * @reference [Unser 1999, Splines: a perfect fit for signal and image processing](https://doi.org/10.1109/79.799930): the two recursions of the cubic spline's inverse filter.
  */
 export function createPeriodicCubic(
-  values: readonly number[],
+  samples: readonly number[],
 ): IAutoMoviePeriodicCubic.IPrepared {
+  const values: number[] = Array.from(samples);
   const m: number = values.length;
   const h: number = (2 * Math.PI) / m;
   /** Read value `j`, wrapped periodically. */
@@ -31,15 +32,20 @@ export function createPeriodicCubic(
   const M: number[] = runRoundCycle(runRoundCycle(right, 1), -1).map(
     (value: number): number => -ROOT * value,
   );
+  const slopes: number[] = M.map((a: number, j: number): number =>
+    (y(j + 1) - values[j]!) / h - (h * (2 * a + M[(j + 1) % m]!)) / 6,
+  );
+  const divisor: number = 6 * h;
+  let enclosure: readonly [number, number] | undefined;
 
   /** Read the value at a phase, through its rounded phase cell. */
   function at(psi: number): number {
     const x: number = positiveModulo(psi, 2 * Math.PI);
     const j: number = Math.min(m - 1, Math.floor(x / h));
     const t: number = x - j * h;
-    const [a, b]: [number, number] = [M[j]!, M[(j + 1) % m]!];
-    const slope: number = (y(j + 1) - y(j)) / h - (h * (2 * a + b)) / 6;
-    return y(j) + t * (slope + t * (a / 2 + (t * (b - a)) / (6 * h)));
+    const a: number = M[j]!;
+    const b: number = M[(j + 1) % m]!;
+    return values[j]! + t * (slopes[j]! + t * (a / 2 + (t * (b - a)) / divisor));
   }
 
   /**
@@ -48,6 +54,7 @@ export function createPeriodicCubic(
    * A failure leaves the value reader unchanged.
    */
   function range(): readonly [number, number] {
+    if (enclosure !== undefined) return enclosure;
     try {
       if (m < 3)
         throw new Error("needs at least three controls and curvatures");
@@ -56,19 +63,19 @@ export function createPeriodicCubic(
       for (let j: number = 0; j < m; j++) {
         const a: number = M[j]!;
         const b: number = M[(j + 1) % m]!;
-        const slope: number = (y(j + 1) - y(j)) / h - (h * (2 * a + b)) / 6;
         const span: IOutwardInterval = enclosePeriodicCubicSpan(
-          y(j),
-          slope,
+          values[j]!,
+          slopes[j]!,
           a / 2,
           b - a,
-          6 * h,
+          divisor,
           periodicCubicCell(j, m, h),
         );
         low = Math.min(low, span[0]);
         high = Math.max(high, span[1]);
       }
-      return encloseOutwardInterval(low, high);
+      enclosure = Object.freeze(encloseOutwardInterval(low, high));
+      return enclosure;
     } catch (error) {
       throw new Error(
         "periodic cubic range unavailable: " +

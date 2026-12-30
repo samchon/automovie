@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeSpacecraft as Spacecraft } from "../../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
 import { PART_FRAMES } from "../PART_FRAMES";
+import { product } from "../mechanism/product";
 import { CLEAR_PANE } from "../mechanism/CLEAR_PANE";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
@@ -22,6 +23,8 @@ import { tilted } from "../mechanism/tilted";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 
+type Dimension = Spacecraft.DrawnDimension | "noseRun" | "taper" | "cheek" | "angle";
+
 /** Declare a fictional spacecraft with a hollow cabin, a rear hatch and a crew station. */
 export function declareSpacecraftPart(
   params: Spacecraft.IPartParams = {},
@@ -29,7 +32,7 @@ export function declareSpacecraftPart(
   const { walkway = true, engines = false, build: stated, drawings, ...sizes } = params;
   const { walkwayLength, ...hull } = Spacecraft.BANDS;
   const build: Spacecraft.IBuild = { ...Spacecraft.BUILD, ...stated };
-  return declareDrawnPart(
+  return declareDrawnPart<Dimension>(
     {
       family: "spacecraft",
       units: {
@@ -39,6 +42,16 @@ export function declareSpacecraftPart(
         hatchWidth: "m",
         hatchHeight: "m",
         walkwayLength: "m",
+        noseRun: "m",
+        taper: "m",
+        cheek: "m",
+        angle: "degrees",
+      },
+      laws: {
+        noseRun: { operator: "*", left: build.nose.length, right: { dimension: "length" } },
+        taper: { operator: "*", left: { operator: "*", left: 0.5, right: { operator: "-", left: 1, right: build.nose.width } }, right: { dimension: "width" } },
+        cheek: { type: "distance", offsets: ["noseRun", "taper"] },
+        angle: { type: "inclination", rise: "taper", run: "noseRun" },
       },
       bands: { ...hull, ...(walkway ? { walkwayLength } : {}) },
     },
@@ -53,7 +66,7 @@ const SIDES = [
 ] as const;
 
 function craft(
-  size: Readonly<Record<Spacecraft.DrawnDimension, PartMeasure>>,
+  size: Readonly<Record<Dimension, PartMeasure>>,
   build: Spacecraft.IBuild,
   options: Readonly<{ walkway: boolean; engines: boolean }>,
   drawings: Spacecraft.IPartParams["drawings"],
@@ -64,10 +77,10 @@ function craft(
   const inside = minus(half, skin);
   const stern = times(-0.5, length);
   const bow = times(0.5, length);
-  const cabin = times(1 - snout.length, length);
+  const cabin = minus(length, size.noseRun);
   const shoulder = plus(stern, cabin);
   const mouth = times(0.5, hatchWidth);
-  const tip = times(0.5 * snout.width, size.width);
+  const tip = minus(half, size.taper);
   const sill = times(snout.sill, cabinHeight);
   const pane = plus(sill, times(snout.windscreen, cabinHeight));
   // The furniture keeps the line from the hatch to the crew station clear.
@@ -77,13 +90,11 @@ function craft(
   const shell: Record<string, IPartSolid> = {};
   const sites: Record<string, IPartContact> = {};
   for (const [side, sign] of SIDES) {
-    const run = minus(length, cabin);
-    const taper = minus(half, tip);
     shell[`${side}Wall`] = boxSolid(
       "aluminium",
       [skin, cabinHeight, cabin],
       [
-        times(sign, minus(half, 0.5 * skin)),
+        times(sign, minus(half, times(0.5, skin))),
         times(0.5, cabinHeight),
         times(0.5, plus(stern, shoulder)),
       ],
@@ -91,7 +102,7 @@ function craft(
     shell[`${side}Jamb`] = boxSolid(
       "aluminium",
       [minus(inside, mouth), cabinHeight, skin],
-      [times(0.5 * sign, plus(inside, mouth)), times(0.5, cabinHeight), plus(stern, 0.5 * skin)],
+      [product(times(0.5, sign), plus(inside, mouth)), times(0.5, cabinHeight), plus(stern, times(0.5, skin))],
     );
     // The cheek runs from the cabin's side to the narrower windscreen.
     shell[`${side}Cheek`] = boxSolid(
@@ -99,31 +110,28 @@ function craft(
       [
         skin,
         cabinHeight,
-        { function: "sqrt", of: plus(squared(run), squared(taper)) },
+        size.cheek,
       ],
       [
-        times(0.5 * sign, minus(plus(half, tip), skin)),
+        product(times(0.5, sign), minus(plus(half, tip), skin)),
         times(0.5, cabinHeight),
         times(0.5, plus(shoulder, bow)),
       ],
       {
-        turn: tilted(
-          "y",
-          times(-sign, { function: "atan", of: { operator: "/", left: taper, right: run } }),
-        ),
+        turn: tilted("y", times(-sign, size.angle)),
       },
     );
     if (options.engines)
       shell[`${side}Engine`] = {
         material: "aluminium",
         // Its bell stands on the middle of the jamb, clear of the open hatch.
-        at: [times(0.5 * sign, plus(inside, mouth)), engine.height, stern],
+        at: [product(times(0.5, sign), plus(inside, mouth)), engine.height, stern],
         turn: facing("-z"),
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: engine.throat, inner: engine.throat - engine.wall },
-            { y: engine.length, outer: engine.mouth, inner: engine.mouth - engine.wall },
+            { y: 0, outer: engine.throat, inner: minus(engine.throat, engine.wall) },
+            { y: engine.length, outer: engine.mouth, inner: minus(engine.mouth, engine.wall) },
           ],
         },
       };
@@ -138,7 +146,7 @@ function craft(
       "steel",
       [grip, 0],
       handrail.length,
-      [x, handrail.height, minus(z, 0.5 * handrail.length)],
+      [x, handrail.height, minus(z, times(0.5, handrail.length))],
       { turn: facing("+z") },
     );
     for (const [end, way] of [
@@ -147,11 +155,11 @@ function craft(
     ] as const)
       shell[`${name}${end}`] = boxSolid(
         "steel",
-        [handrail.standoff, 2 * grip, 2 * grip],
+        [handrail.standoff, times(2, grip), times(2, grip)],
         [
-          minus(x, 0.5 * handrail.standoff),
+          minus(x, times(0.5, handrail.standoff)),
           handrail.height,
-          plus(z, 0.5 * way * handrail.length),
+          plus(z, product(times(0.5, way), handrail.length)),
         ],
       );
     sites[name] = gripContact(
@@ -163,15 +171,15 @@ function craft(
   }
 
   /** An upright control on the console, seen from its foot. */
-  const foot = (aside: number): PartPoint => [
+  const foot = (aside: PartMeasure): PartPoint => [
     plus(station, aside),
     desk.height,
-    plus(shoulder, desk.ahead - controls.aft),
+    plus(shoulder, minus(desk.ahead, controls.aft)),
   ];
-  const neck: number = controls.length - controls.grip;
+  const neck: PartMeasure = minus(controls.length, controls.grip);
   const handled = (name: string, at: PartPoint): Pick<IPartMember, "solids" | "sites"> => ({
     solids: {
-      stem: tubeSolid("steel", [0.5 * controls.radius, 0], neck, at),
+      stem: tubeSolid("steel", [times(0.5, controls.radius), 0], neck, at),
       grip: tubeSolid("rubber", [controls.radius, 0], controls.grip, [
         at[0],
         plus(at[1], neck),
@@ -182,18 +190,18 @@ function craft(
       [name]: gripContact(
         controls.grip,
         controls.radius,
-        [at[0], plus(at[1], neck + 0.5 * controls.grip), at[2]],
+        [at[0], plus(at[1], plus(neck, times(0.5, controls.grip))), at[2]],
         facing("-z", "+y"),
       ),
     },
   });
   // The seated crew faces the nose, so the right hand lies toward starboard.
-  const stick: PartPoint = foot(-0.5 * controls.apart);
-  const lever: PartPoint = foot(0.5 * controls.apart);
+  const stick: PartPoint = foot(times(-0.5, controls.apart));
+  const lever: PartPoint = foot(times(0.5, controls.apart));
   const held: PartPoint = [
     minus(mouth, hatch.gripInset),
     hatch.gripHeight,
-    minus(stern, skin + 2 * grip),
+    minus(stern, plus(skin, times(2, grip))),
   ];
 
   return declareMechanismPart({
@@ -203,7 +211,7 @@ function craft(
         solids: {
           deck: blockSolid(
             "aluminium",
-            [times(-1, half), -skin, stern],
+            [times(-1, half), times(-1, skin), stern],
             [half, 0, shoulder],
           ),
           roof: blockSolid(
@@ -218,7 +226,7 @@ function craft(
           ),
           noseDeck: blockSolid(
             "aluminium",
-            [times(-1, tip), -skin, shoulder],
+            [times(-1, tip), times(-1, skin), shoulder],
             [tip, 0, bow],
           ),
           noseRoof: blockSolid(
@@ -245,33 +253,33 @@ function craft(
           seatPan: boxSolid(
             "polyurethaneFoam",
             [seat.width, skin, seat.depth],
-            [station, seat.height - 0.5 * skin, minus(brow, 0.5 * seat.depth)],
+            [station, minus(seat.height, times(0.5, skin)), minus(brow, times(0.5, seat.depth))],
           ),
           seatBase: boxSolid(
             "aluminium",
-            [seat.base, seat.height - skin, seat.base],
-            [station, 0.5 * (seat.height - skin), minus(brow, 0.5 * seat.depth)],
+            [seat.base, minus(seat.height, skin), seat.base],
+            [station, times(0.5, minus(seat.height, skin)), minus(brow, times(0.5, seat.depth))],
           ),
           seatBack: boxSolid(
             "polyurethaneFoam",
             [seat.width, seat.back, skin],
-            [station, seat.height + 0.5 * seat.back, minus(brow, seat.depth - 0.5 * skin)],
+            [station, plus(seat.height, times(0.5, seat.back)), minus(brow, minus(seat.depth, times(0.5, skin)))],
           ),
           consoleTop: boxSolid(
             "aluminium",
             [desk.width, skin, desk.depth],
-            [station, desk.height - 0.5 * skin, plus(shoulder, desk.ahead)],
+            [station, minus(desk.height, times(0.5, skin)), plus(shoulder, desk.ahead)],
           ),
           consoleBase: boxSolid(
             "aluminium",
-            [desk.base, desk.height - skin, desk.base],
-            [station, 0.5 * (desk.height - skin), plus(shoulder, desk.ahead)],
+            [desk.base, minus(desk.height, skin), desk.base],
+            [station, times(0.5, minus(desk.height, skin)), plus(shoulder, desk.ahead)],
           ),
           ...(options.walkway
             ? {
                 walkway: blockSolid(
                   "aluminium",
-                  [times(-1, mouth), -skin, minus(stern, walkwayLength)],
+                  [times(-1, mouth), times(-1, skin), minus(stern, walkwayLength)],
                   [mouth, 0, stern],
                 ),
               }
@@ -325,7 +333,7 @@ function craft(
           ),
           grip: tubeSolid("steel", [grip, 0], hatch.grip, [
             held[0],
-            hatch.gripHeight - 0.5 * hatch.grip,
+            minus(hatch.gripHeight, times(0.5, hatch.grip)),
             held[2],
           ]),
           ...Object.fromEntries(
@@ -333,8 +341,8 @@ function craft(
               end === 1 ? "upperBracket" : "lowerBracket",
               boxSolid(
                 "steel",
-                [2 * grip, 2 * grip, 2 * grip],
-                [held[0], hatch.gripHeight + 0.5 * end * hatch.grip, minus(stern, skin + grip)],
+                [times(2, grip), times(2, grip), times(2, grip)],
+                [held[0], plus(hatch.gripHeight, product(times(0.5, end), hatch.grip)), minus(stern, plus(skin, grip))],
               ),
             ]),
           ),
@@ -347,7 +355,7 @@ function craft(
           type: "hinge",
           at: stick,
           turn: facing("+x"),
-          range: [-controls.tilt, controls.tilt],
+          range: [times(-1, controls.tilt), controls.tilt],
         },
       },
       attitudeRoll: {
@@ -356,7 +364,7 @@ function craft(
           type: "hinge",
           at: stick,
           turn: facing("-z"),
-          range: [-controls.tilt, controls.tilt],
+          range: [times(-1, controls.tilt), controls.tilt],
         },
         ...handled("attitudeGrip", stick),
       },
@@ -365,15 +373,11 @@ function craft(
           type: "slide",
           at: lever,
           turn: facing("+z"),
-          range: [-controls.slide, controls.slide],
+          range: [times(-1, controls.slide), controls.slide],
         },
         ...handled("thrustGrip", lever),
       },
     },
     drawings,
   });
-}
-
-function squared(length: PartMeasure): PartMeasure {
-  return { operator: "*", left: length, right: length };
 }
